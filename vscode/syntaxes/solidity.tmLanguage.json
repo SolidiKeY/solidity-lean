@@ -62,7 +62,7 @@
     },
     {
       "name": "comment.block.documentation.solidity",
-      "begin": "/\\*\\*(?!/)",
+      "begin": "/\\*\\*(?![*/])",
       "end": "\\*/",
       "patterns": [
         {
