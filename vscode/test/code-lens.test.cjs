@@ -5,7 +5,7 @@ const grammar = require("../syntaxes/solidity.tmLanguage.json");
 const range = {start:{line:2,character:2},end:{line:2,character:5}};
 const row = (status,extra={}) => ({contract:"C", function:"f", signature:"f(uint)", range, status, elapsedMs:12,...extra});
 test("lenses retain overload identity and project result timing and status", () => {
-  const rows = [row("ready"), row("proved"), row("refuted",{verification:"direct"}), row("pending"), row("unsupported",{reason:"C.sol:3: unsupported form"}), row("unsupported",{verification:"direct"}),row("excluded")];
+  const rows = [row("ready"), row("proved"), row("refuted",{verification:"direct"}), row("pending"), row("unsupported",{source:"/path/C.sol",reason:"C.sol:3: unsupported form"}), row("unsupported",{verification:"direct"}),row("excluded")];
   const values = lenses({results:rows},"file:///a.sol",7);
   assert.deepEqual(values.map(x=>x.command.title),["Verify","Verify","proved (12 ms)","Verify","wrong (12 ms)","Verify","unknown (12 ms)","Verify","import gap (12 ms)","Verify","unknown (12 ms)","Verify","import gap (12 ms)"]);
   assert.deepEqual(values[0].command.arguments,[{uri:"file:///a.sol",version:7,contract:"C",function:"f(uint)"}]);
@@ -135,6 +135,11 @@ test("direct outcomes do not claim a kernel proof", () => {
 });
 
 test("located import gaps remain visible when direct mode was requested", () => {
-  const result=lenses({results:[row("unsupported",{verification:"direct",reason:"C.sol:3: unsupported form"})]},"file:///a.sol",1);
+  const result=lenses({results:[row("unsupported",{verification:"direct",source:"/path/C.sol",reason:"C.sol:3: unsupported form"})]},"file:///a.sol",1);
   assert.equal(result[1].command.title,"import gap (12 ms)");
+});
+
+test("unrelated location-like reason is not asserted as an import gap", () => {
+  const result=lenses({results:[row("unsupported",{source:"/path/C.sol",reason:"proof:3: undecided"})]},"file:///a.sol",1);
+  assert.equal(result[1].command.title,"unknown (12 ms)");
 });
