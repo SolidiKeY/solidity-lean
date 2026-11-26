@@ -54,6 +54,8 @@ test("client refreshes current reports and routes selections through extension c
   assert.equal(provider.provideCodeLenses(doc).length,2);
   service.emit("report",{uri:doc.uri.toString(),version:3,sourceHash,selection:{function:"f(uint)"},report:{results:[row("ready",{sourceHash})],errors:[]}});
   assert.equal(provider.provideCodeLenses(doc).length,2);
+  retained.set(doc.uri.toString(),{results:[row("ready",{sourceHash:createHash("sha256").update("\uFEFF"+doc.getText()).digest("hex")})],errors:[]});
+  assert.equal(provider.provideCodeLenses(doc).length,1);
   retained.set(doc.uri.toString(),{results:[row("ready",{sourceHash})],errors:[]});
   service.emit("report",{uri:doc.uri.toString(),version:3,sourceHash,report:{results:[row("ready",{sourceHash})],errors:[]}});
   assert.equal(fires,2);const values=provider.provideCodeLenses(doc);assert.equal(values.length,1);
@@ -109,4 +111,9 @@ test("server projects only current retained document reports", () => {
   assert.deepEqual(forDocument(service,{textDocument:{uri,version:2}}),[]);
   assert.deepEqual(forDocument(service,{textDocument:{uri:"file:///other.sol"}}),[]);
   doc.report=null;assert.deepEqual(forDocument(service,{textDocument:{uri}}),[]);
+});
+
+test("skipped and internal results retain honest timed statuses", () => {
+  const result=lenses({results:[row("skipped"),row("internal")]},"file:///a.sol",1);
+  assert.deepEqual(result.map(lens=>lens.command.title),["Verify","skipped (12 ms)","Verify","internal (12 ms)"]);
 });

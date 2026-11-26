@@ -8,8 +8,8 @@ function activate(context, {vscode, service, output}) {
   const changed = new vscode.EventEmitter();
   const api = () => vscode.extensions.getExtension("SolidiKeY.solidity-lean")?.exports;
   function stateFor(doc) {
-    const hash = digest(doc.getText()), report = api()?.reports?.get(doc.uri.toString());
-    if (!report || !report.results.length || report.results.some(row => row.sourceHash !== hash)) return null;
+    const text = doc.getText(), hash = digest(text), accepted = new Set([hash, digest("\uFEFF" + text)]), report = api()?.reports?.get(doc.uri.toString());
+    if (!report || !report.results.length || report.results.some(row => !accepted.has(row.sourceHash))) return null;
     return {version:doc.version, hash, report};
   }
   const onReport = params => {
