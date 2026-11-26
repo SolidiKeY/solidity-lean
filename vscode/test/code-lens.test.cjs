@@ -91,6 +91,13 @@ test("TextMate tokenizes specification documentation fixtures", async t => {
   tokenize(" */");tokens=tokenize("function g() {}");assert.ok(has(tokens,"function","keyword.control.solidity"));
   tokens=tokenize("// @custom:key ensures \\old(x)");assert.equal(has(tokens,"\\old","keyword.operator.specification.solidity"),false);
   tokenize("/// @custom:key");tokens=tokenize("/// ensures \\old(x)");assert.ok(has(tokens,"ensures","keyword.control.specification.solidity"));assert.ok(has(tokens,"\\old","keyword.operator.specification.solidity"));
+  tokens=tokenize("contract C { /// @custom:key ensures true");assert.ok(has(tokens,"ensures","keyword.control.specification.solidity"));
+  tokens=tokenize("function f() {}");assert.ok(has(tokens,"function","keyword.control.solidity"));
+  tokens=tokenize("/**/ function f() {}");assert.ok(has(tokens,"function","keyword.control.solidity"));
+  tokens=tokenize("function g() {}");assert.ok(has(tokens,"function","keyword.control.solidity"));
+  tokens=tokenize("string s = \"/// @custom:key ensures true\";");assert.equal(has(tokens,"ensures","keyword.control.specification.solidity"),false);
+  tokens=tokenize("// ordinary /// @custom:key ensures true");assert.equal(has(tokens,"ensures","keyword.control.specification.solidity"),false);
+
 });
 
 test("unsupported proof search is not mislabeled as an import gap", () => {
