@@ -1,2 +1,15 @@
 | `Goals/TotalWide.lean` | Exact eleven-recognizer union at a fixed base and fresh fragment; acceptance with conditional static refusal (H1658), including separate candidate and selected-result bounds. |
 | `Examples/Goals/TotalWide.lean` | Goal-status guard and raised constructor-name coverage ratchet: 25 of 36, up from the intrinsic t0 domain's 14. |
+| `Backend/CompilerTotalWideCommon.lean` | Public first-success selection, exact union equivalence, numeric refusal characterization, and shared branch-totality argument. |
+| `Backend/CompilerTotalWide.lean` | Aggregate accepted-language theorem for all eleven branches. |
+| `Backend/CompilerTotalWideCore.lean` | Core branch domain acceptance and exact candidate/public refusal boundaries. Preserves `ProgOk []` and the original `compiler_total` guarantee. |
+| `Backend/CompilerTotalWideMemory.lean` | Memory branch domain acceptance and exact candidate/public refusal boundaries. |
+| `Backend/CompilerTotalWideReferenceArrays.lean` | ReferenceArrays branch domain acceptance and exact candidate/public refusal boundaries. |
+| `Backend/CompilerTotalWideObjects.lean` | Objects branch domain acceptance and exact candidate/public refusal boundaries. |
+| `Backend/CompilerTotalWideConstruction.lean` | Construction branch domain acceptance and exact candidate/public refusal boundaries. |
+| `Backend/CompilerTotalWideMemoryLoops.lean` | MemoryLoops branch domain acceptance and exact candidate/public refusal boundaries. |
+| `Backend/CompilerTotalWideMemoryLoopScopes.lean` | MemoryLoopScopes branch domain acceptance and exact candidate/public refusal boundaries. |
+| `Backend/CompilerTotalWideMemoryCalls.lean` | MemoryCalls branch domain acceptance and exact candidate/public refusal boundaries. |
+| `Backend/CompilerTotalWideMemoryCopy.lean` | MemoryCopy branch domain acceptance and exact candidate/public refusal boundaries. |
+| `Backend/CompilerTotalWideFixedMemory.lean` | FixedMemory branch domain acceptance and exact candidate/public refusal boundaries. |
+| `Backend/CompilerTotalWideCopyConstruction.lean` | CopyConstruction branch domain acceptance and exact candidate/public refusal boundaries. |

@@ -1,8 +1,8 @@
-import Solidity.Goals.TotalWide
+import Solidity.Backend.CompilerTotalWide
 
 namespace Solidity.Goals
 
-/-- info: open Solidity.Goals.compilerTotalWide ← Solidity.Backend.compiler_total_wide plan ac-accepted-coverage -/
+/-- info: proved Solidity.Goals.compilerTotalWide ← Solidity.Backend.compiler_total_wide plan ac-accepted-coverage -/
 #guard_msgs in
 #roadmap_goal compilerTotalWide
 
