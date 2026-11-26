@@ -33,8 +33,10 @@ function activate(context, {vscode, service, output}) {
       const state = reports.get(target.uri);
       if (!doc || doc.isClosed || doc.version !== target.version || !state || state.version !== doc.version || state.hash !== digest(doc.getText())) return;
       if (!state.report.results.some(r => r.contract === target.contract && (r.signature || r.function) === target.function)) return;
-      const cfg = vscode.workspace.getConfiguration("solidityLean", doc.uri);
-      await service.verify({document:doc, contract:target.contract, function:target.function, counterexamples:cfg.get("counterexamples",false), auditPreconditions:cfg.get("auditPreconditions",false), timeoutMs:cfg.get("timeoutMs",600000)});
+      const api = vscode.extensions.getExtension("SolidiKeY.solidity-lean")?.exports;
+      if (typeof api?.verify !== "function") throw new Error("Verification controller is unavailable");
+      await vscode.window.withProgress({location:vscode.ProgressLocation.Notification, title:"Verifying Solidity", cancellable:true},
+        (_, token) => api.verify(doc, {contract:target.contract, function:target.function, token}));
     } catch (error) {if (![-32800,-32801].includes(error.code) && error.code !== "CANCELLED") {output.appendLine("Verification failed: " + error.message); vscode.window.showErrorMessage?.("Solidity Lean: " + error.message);}}
   });
   const config = vscode.workspace.onDidChangeConfiguration(event => {if (event.affectsConfiguration("solidityLean.codeLens")) changed.fire();});

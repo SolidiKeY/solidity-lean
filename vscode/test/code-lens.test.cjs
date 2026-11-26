@@ -30,3 +30,33 @@ test("certified refutation is not reported as a direct wrong verdict", () => {
   const result = lenses({results:[row("refuted",{elapsedMs:undefined})]},"file:///a.sol",1);
   assert.equal(result[1].command.title,"refuted; certified model prestate (time unavailable)");
 });
+
+test("client refreshes current reports and routes selections through extension controller", async () => {
+  const {EventEmitter} = require("node:events"), {createHash} = require("node:crypto");
+  const service = new EventEmitter(), commands = new Map(), handlers = {}, subs = [], calls = [];
+  let provider, fires=0, enabled=true;
+  const doc = {uri:{toString:()=>"file:///a.sol"},version:3,isClosed:false,getText:()=>"contract C {}"};
+  const vscode = {
+    EventEmitter:class {constructor(){this.event=()=>{};} fire(){fires++;} dispose(){}},
+    CodeLens:class {constructor(range,command){this.range=range;this.command=command;}},
+    Range:class {constructor(...args){this.args=args;}},
+    ProgressLocation:{Notification:1},
+    extensions:{getExtension:id=>{assert.equal(id,"SolidiKeY.solidity-lean");return {exports:{verify:async (...args)=>calls.push(args)}};}},
+    languages:{registerCodeLensProvider(_selector,p){provider=p;return {dispose(){}};}},
+    commands:{registerCommand(name,fn){commands.set(name,fn);return {dispose(){commands.delete(name);}};}},
+    window:{withProgress:async (_options,fn)=>fn(null,{token:true}),showErrorMessage:e=>{throw Error(e);}},
+    workspace:{isTrusted:true,textDocuments:[doc],getConfiguration:()=>({get:()=>enabled}),
+      onDidChangeConfiguration:fn=>{handlers.config=fn;return {dispose(){}};},onDidCloseTextDocument:fn=>{handlers.close=fn;return {dispose(){}};}}
+  };
+  require("../src/features/code-lens.cjs").activate({subscriptions:subs},{vscode,service,output:{appendLine(){}}});
+  const sourceHash=createHash("sha256").update(doc.getText()).digest("hex");
+  service.emit("report",{uri:doc.uri.toString(),version:3,sourceHash,report:{results:[row("ready")],errors:[]}});
+  assert.equal(fires,1);const values=provider.provideCodeLenses(doc);assert.equal(values.length,1);
+  await commands.get("solidityLean.codeLens.verify")(values[0].command.arguments[0]);
+  assert.deepEqual(calls,[[doc,{contract:"C",function:"f(uint)",token:{token:true}}]]);
+  doc.version=4;assert.deepEqual(provider.provideCodeLenses(doc),[]);
+  await commands.get("solidityLean.codeLens.verify")(values[0].command.arguments[0]);assert.equal(calls.length,1);
+  doc.version=3;enabled=false;assert.deepEqual(provider.provideCodeLenses(doc),[]);
+  handlers.close(doc);enabled=true;assert.deepEqual(provider.provideCodeLenses(doc),[]);
+  for(const sub of subs)sub.dispose();assert.equal(service.listenerCount("report"),0);
+});
