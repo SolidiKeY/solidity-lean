@@ -4,12 +4,12 @@
   "patterns": [
     {
       "name": "comment.line.documentation.solidity",
-      "begin": "///",
-      "end": "(?=^(?![ \\t]*///))",
+      "begin": "///(?!/)",
+      "end": "(?=^(?![ \\t]*///(?!/)))",
       "patterns": [
         {
           "name": "meta.specification.solidity",
-          "begin": "(?:\\G[ \\t]*|^[ \\t]*///[ \\t]*)(@custom:key)[ \\t]+(box|skip|invariant|requires|ensures|assignable|decreases|unwind)\\b",
+          "begin": "(?:\\G[ \\t]*|^[ \\t]*///(?!/)[ \\t]*)(@custom:key)[ \\t]+(box|skip|invariant|requires|ensures|assignable|decreases|unwind)\\b",
           "beginCaptures": {
             "1": {
               "name": "storage.type.annotation.specification.solidity"
@@ -18,7 +18,7 @@
               "name": "keyword.control.specification.solidity"
             }
           },
-          "end": "(?=^[ \\t]*///[ \\t]*@[A-Za-z])|(?=^(?![ \\t]*///))",
+          "end": "(?=^[ \\t]*///(?!/)[ \\t]*@[A-Za-z])|(?=^(?![ \\t]*///(?!/)))",
           "patterns": [
             {
               "name": "keyword.operator.specification.solidity",
@@ -32,16 +32,16 @@
         },
         {
           "name": "meta.specification.solidity",
-          "begin": "(?:\\G[ \\t]*|^[ \\t]*///[ \\t]*)(@custom:key)[ \\t]*$",
+          "begin": "(?:\\G[ \\t]*|^[ \\t]*///(?!/)[ \\t]*)(@custom:key)[ \\t]*$",
           "beginCaptures": {
             "1": {
               "name": "storage.type.annotation.specification.solidity"
             }
           },
-          "end": "(?=^[ \\t]*///[ \\t]*@[A-Za-z])|(?=^(?![ \\t]*///))",
+          "end": "(?=^[ \\t]*///(?!/)[ \\t]*@[A-Za-z])|(?=^(?![ \\t]*///(?!/)))",
           "patterns": [
             {
-              "match": "^[ \\t]*///[ \\t]*(box|skip|invariant|requires|ensures|assignable|decreases|unwind)\\b",
+              "match": "^[ \\t]*///(?!/)[ \\t]*(box|skip|invariant|requires|ensures|assignable|decreases|unwind)\\b",
               "captures": {
                 "1": {
                   "name": "keyword.control.specification.solidity"
