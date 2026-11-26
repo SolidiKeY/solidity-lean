@@ -1,6 +1,6 @@
 /** Closed, scalar arithmetic contracts. Solidity performs the typing; the
  * differential runner must independently admit each program before comparison. */
-export const operators = ['+', '-', '*', '/', '%', '<<', '>>', '&', '|', '^',
+export const operators = ['+', '-', '*', '**', '/', '%', '<<', '>>', '&', '|', '^',
   '==', '!=', '<', '<=', '>', '>='];
 const comparisons = new Set(['==', '!=', '<', '<=', '>', '>=']);
 export function generate(rng, size) {
@@ -20,9 +20,12 @@ export function generate(rng, size) {
   const statements = [];
   for (let i = 0; i < size; i++) {
     const op = operators[rng.int(operators.length)];
-    const rhs = ['<<', '>>'].includes(op) ? `uint256(${rng.int(2) ? width : rng.int(257)})` : 'b';
+    const rhs = op === '**' ? `uint8(${rng.int(9)})` : ['<<', '>>'].includes(op) ? `uint256(${rng.int(2) ? width : rng.int(257)})` : 'b';
     if (comparisons.has(op)) statements.push(`a = (a ${op} ${rhs}) ? ${type}(1) : ${type}(0);`);
     else statements.push(`a = a ${op} ${rhs};`);
+    if (rng.int(8) === 0) statements.push('a = ~a;');
+    if (signed && rng.int(8) === 0) statements.push('a = -a;');
+    if (rng.int(8) === 0) statements.push(`a = ${type}(${signed ? 'uint' : 'int'}${width}(a));`);
     // Explicit narrowing and widening conversions, preserving signedness.
     if (rng.int(4) === 0) {
       const castWidth = 8 * (1 + rng.int(32));
