@@ -38,6 +38,11 @@ Commands for people; they prove nothing beyond the certificates they check.
 
 | `Tools/FastMode/Engine.lean` | Compiled JSON verdicts over exact frontend obligations, proved rule/closer execution, native open-sequent diagnostics and `#fast_export` executable definitions; no result theorem. |
 | `Tools/FastMode/Meta.lean` | Compiled extended-reading tactics over exact frontend targets; detached candidate audit/discard, native open-goal diagnostics and per-function reading discovery; no final result theorem. |
+| `Automation/LeafSpine.lean` | Structural leaf checking with a validity proof. |
+| `Automation/LeafReflection.lean` | Reflected premise selection with verified fallback. |
+| `Automation/Certificate.lean` | Typed leaf witnesses and certificates reconstruct calculus proofs. |
+| `Examples/Automation/CertificateKernel.lean` | Tactic-free certificate and fallback regression checks. |
+| `Correctness/Automation/CertificateSound.lean` | Proves the certificate kernel goal. |
 | `Automation/SummaryCache.lean` | Proof-carrying verdict cache with exact semantic-input keys. |
 | `Automation/SummaryContracts.lean` | Reusable typed function specifications and callee certificates. |
 | `Automation/SummaryTests.lean` | Regression tests for cache collision, invalidation, retry and typed summary reuse. |

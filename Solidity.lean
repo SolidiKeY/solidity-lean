@@ -4,9 +4,12 @@
 -- (with `Solidity/Solkey/TestSuite.lean`) belong to their own libraries, and
 -- `Solidity/Scratch/` to none.
 import Solidity.AST
+import Solidity.Automation.Certificate
 import Solidity.Automation.H28.Chain
 import Solidity.Automation.H28.Context
 import Solidity.Automation.H28.Prove
+import Solidity.Automation.LeafReflection
+import Solidity.Automation.LeafSpine
 import Solidity.Automation.SummaryCache
 import Solidity.Automation.SummaryContracts
 import Solidity.Automation.SummaryTests
@@ -2441,6 +2444,7 @@ import Solidity.Calculus.UpdateRules
 import Solidity.Calculus.VisitedSet
 import Solidity.Calculus.WalkSyntax
 import Solidity.Calculus.WkOver
+import Solidity.Correctness.Automation.CertificateSound
 import Solidity.Correctness.Elab.Congruence
 import Solidity.Correctness.Elab.Total
 import Solidity.Correctness.IntrinsicSession.Laws.Boundary
