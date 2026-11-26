@@ -1,21 +1,10 @@
 import Solidity.Yul.Compilation.AcceptedEmission
-import Solidity.Yul.Compilation.ArtifactPreparation
-import Solidity.Yul.Compilation.WordExecution
+import Solidity.Yul.Compilation.ProducerArtifact
 
 /-! Totality and exact artifact production for the frozen accepted language. -/
 namespace Solidity.Yul.Compilation.AcceptedArtifact
 open Solidity.Goals.YulArtifact
 open Backend Scalar
-
-/-- A successful emitted and selected producer result already supplies both
-artifact directions, without a new source or machine assumption. -/
-def ofCompiled {c : Control} {n fuel : Nat} {stmt : Stmt [] [] c n}
-    (compiled : ProducerStatements.Compiled fuel stmt) (depth : Nat)
-    (p : Backend.Program) (code : List Evm.Instr)
-    (emitted : compiled.lowered.code depth = some p)
-    (selected : WordMachine.selectCode p = some code) : Artifact depth stmt :=
-  Artifact.ofTotalRun compiled.profile code fuel compiled.update compiled.source
-    (WordExecution.loweredStmt_machine compiled.lowered depth p code emitted selected)
 
 /-- A common upper bound lets both recursive operands use the same fuel. -/
 theorem expression_total {n : Nat} {expr : Expr [] [] n 1}

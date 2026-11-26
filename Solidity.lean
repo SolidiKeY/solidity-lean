@@ -5311,6 +5311,7 @@ import Solidity.Yul.Compilation.PhysicalHash
 import Solidity.Yul.Compilation.PhysicalHashControls
 import Solidity.Yul.Compilation.PhysicalStore
 import Solidity.Yul.Compilation.PhysicalStoreControls
+import Solidity.Yul.Compilation.ProducerArtifact
 import Solidity.Yul.Compilation.ProducerExpressions
 import Solidity.Yul.Compilation.ProducerStatements
 import Solidity.Yul.Compilation.PureAssignmentShapes
