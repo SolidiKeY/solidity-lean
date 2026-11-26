@@ -128,3 +128,8 @@ test("skipped and internal results retain honest timed statuses", () => {
   const result=lenses({results:[row("skipped"),row("internal")]},"file:///a.sol",1);
   assert.deepEqual(result.map(lens=>lens.command.title),["Verify","skipped (12 ms)","Verify","internal (12 ms)"]);
 });
+
+test("direct outcomes do not claim a kernel proof", () => {
+  const result=lenses({results:[row("proved",{verification:"direct"}),row("proved")]},"file:///a.sol",1);
+  assert.deepEqual(result.map(lens=>lens.command.title),["Verify","correct; direct (12 ms)","Verify","proved (12 ms)"]);
+});
