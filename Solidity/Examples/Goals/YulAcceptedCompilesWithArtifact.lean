@@ -1,11 +1,12 @@
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
+import Solidity.Yul.Compilation.AcceptedArtifact
 
 /-! Pin and controls for the plan goal `yulAcceptedCompilesWithArtifact`. -/
 
 namespace Solidity.Goals
 
 /--
-info: open Solidity.Goals.yulAcceptedCompilesWithArtifact ← Solidity.Yul.accepted_compiles_with_artifact plan y1-yul-artifact-producers
+info: proved Solidity.Goals.yulAcceptedCompilesWithArtifact ← Solidity.Yul.accepted_compiles_with_artifact plan y1-yul-artifact-producers
 -/
 #guard_msgs in
 #roadmap_goal yulAcceptedCompilesWithArtifact
