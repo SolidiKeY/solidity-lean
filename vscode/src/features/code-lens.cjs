@@ -5,29 +5,20 @@ const {selector} = require("../editor-document.cjs");
 const digest = text => createHash("sha256").update(text, "utf8").digest("hex");
 function activate(context, {vscode, service, output}) {
   if (!vscode.EventEmitter || !vscode.languages.registerCodeLensProvider) return;
-  const changed = new vscode.EventEmitter(), reports = new Map();
+  const changed = new vscode.EventEmitter();
   const api = () => vscode.extensions.getExtension("SolidiKeY.solidity-lean")?.exports;
   function stateFor(doc) {
-    const uri = doc.uri.toString(), hash = digest(doc.getText()), state = reports.get(uri);
-    if (state) return state.version === doc.version && state.hash === hash ? state : null;
-    const report = api()?.reports?.get(uri);
+    const hash = digest(doc.getText()), report = api()?.reports?.get(doc.uri.toString());
     if (!report || !report.results.length || report.results.some(row => row.sourceHash !== hash)) return null;
     return {version:doc.version, hash, report};
   }
   const onReport = params => {
     const doc = vscode.workspace.textDocuments.find(d => d.uri.toString() === params.uri);
     if (!doc || doc.isClosed || doc.version !== params.version || digest(doc.getText()) !== params.sourceHash) return;
-    const old = reports.get(params.uri);
-    const retained = old?.version === params.version && old.hash === params.sourceHash ? old.report : api()?.reports?.get(params.uri);
-    let report = params.report;
-    if (params.selection?.function && retained?.results?.every(row => row.sourceHash === params.sourceHash)) {
-      const rows = report.results;
-      report = {...report, results: [...retained.results.filter(a => !rows.some(b => a.contract === b.contract && (a.signature || a.function) === (b.signature || b.function))), ...rows]};
-    }
-    reports.set(params.uri, {version:params.version, hash:params.sourceHash, report}); changed.fire();
+    changed.fire();
   };
-  const invalidate = params => {reports.delete(params.uri); changed.fire();};
-  service.on("report", onReport); service.on("invalidated", invalidate);
+  const invalidate = () => changed.fire();
+  service.on("report", onReport); service.on("invalidated", invalidate); service.on("serverError", invalidate);
   const provider = vscode.languages.registerCodeLensProvider(selector, {
     onDidChangeCodeLenses: changed.event,
     provideCodeLenses(doc) {
@@ -50,8 +41,8 @@ function activate(context, {vscode, service, output}) {
         (_, token) => controller.verify(doc, {contract:target.contract, function:target.function, token}));
     } catch (error) {if (![-32800,-32801].includes(error.code) && error.code !== "CANCELLED") {output.appendLine("Verification failed: " + error.message); vscode.window.showErrorMessage?.("Solidity Lean: " + error.message);}}
   });
-  const config = vscode.workspace.onDidChangeConfiguration(event => {if (event.affectsConfiguration("solidityLean.codeLens")) changed.fire();});
-  const close = vscode.workspace.onDidCloseTextDocument(doc => {reports.delete(doc.uri.toString());});
-  context.subscriptions.push(provider, command, config, close, changed, {dispose() {service.removeListener("report",onReport);service.removeListener("invalidated",invalidate);reports.clear();}});
+  const config = vscode.workspace.onDidChangeConfiguration(event => {if (event.affectsConfiguration("solidityLean")) changed.fire();});
+  const close = vscode.workspace.onDidCloseTextDocument(() => changed.fire());
+  context.subscriptions.push(provider, command, config, close, changed, {dispose() {service.removeListener("report",onReport);service.removeListener("invalidated",invalidate);service.removeListener("serverError",invalidate);}});
 }
 module.exports = {activate};

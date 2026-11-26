@@ -54,15 +54,16 @@ test("client refreshes current reports and routes selections through extension c
   assert.equal(provider.provideCodeLenses(doc).length,2);
   service.emit("report",{uri:doc.uri.toString(),version:3,sourceHash,selection:{function:"f(uint)"},report:{results:[row("ready",{sourceHash})],errors:[]}});
   assert.equal(provider.provideCodeLenses(doc).length,2);
+  retained.set(doc.uri.toString(),{results:[row("ready",{sourceHash})],errors:[]});
   service.emit("report",{uri:doc.uri.toString(),version:3,sourceHash,report:{results:[row("ready",{sourceHash})],errors:[]}});
   assert.equal(fires,2);const values=provider.provideCodeLenses(doc);assert.equal(values.length,1);
   service.emit("report",{uri:doc.uri.toString(),version:2,sourceHash,report:{results:[],errors:[]}});
   assert.equal(fires,2);assert.equal(provider.provideCodeLenses(doc).length,1);
   await commands.get("solidityLean.codeLens.verify")(values[0].command.arguments[0]);
   assert.deepEqual(calls,[[doc,{contract:"C",function:"f(uint)",token:{token:true}}]]);
-  doc.version=4;assert.deepEqual(provider.provideCodeLenses(doc),[]);
+  doc.version=4;retained.clear();assert.deepEqual(provider.provideCodeLenses(doc),[]);
   await commands.get("solidityLean.codeLens.verify")(values[0].command.arguments[0]);assert.equal(calls.length,1);
-  doc.version=3;enabled=false;assert.deepEqual(provider.provideCodeLenses(doc),[]);
+  doc.version=3;retained.set(doc.uri.toString(),{results:[row("ready",{sourceHash})],errors:[]});enabled=false;assert.deepEqual(provider.provideCodeLenses(doc),[]);
   retained.clear();handlers.close(doc);enabled=true;assert.deepEqual(provider.provideCodeLenses(doc),[]);
   for(const sub of subs)sub.dispose();assert.equal(service.listenerCount("report"),0);
 });
