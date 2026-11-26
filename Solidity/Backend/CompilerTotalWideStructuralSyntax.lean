@@ -24,16 +24,4 @@ inductive MemoryPointerSyntax : {R : RefTy} → MPath C Γ (.ref R) → Prop whe
       (hf : C.fieldType s f = some (.ref R)) (hp : MemoryPointerSyntax parent) :
       MemoryPointerSyntax (.loc (.field parent f hf))
 
-/-- Source alias lifetime, independent of the compiler's fragment representation. -/
-inductive AliasLife where
-  | stable | indexed | unreadable deriving DecidableEq
-/-- A free path cannot traverse an indexed alias; unreadable aliases are excluded. -/
-inductive AliasReadable : Bool → AliasLife → Prop where
-  | stable (free : Bool) : AliasReadable free .stable
-  | indexed : AliasReadable false .indexed
-/-- Shrinking storage invalidates indexed aliases, preserving the other lifetimes. -/
-def AliasLife.afterShrink : AliasLife → AliasLife
-  | .indexed => .unreadable
-  | life => life
-
 end Solidity.Backend.CompilerTotalWide.Structural
