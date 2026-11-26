@@ -149,3 +149,10 @@ test("non-string reason in an accepted report does not break other lenses", () =
   require("../src/report.cjs").parseReport(JSON.stringify({...report,results:report.results.map(r=>({...r,source:r.source||"/path/C.sol"}))}));
   assert.deepEqual(lenses(report,"file:///a.sol",1).map(lens=>lens.command.title),["Verify","unknown (12 ms)","Verify","proved (12 ms)"]);
 });
+
+test("malformed signature cannot become a verification selector", () => {
+  const report={results:[row("ready",{source:"/path/C.sol",signature:{bad:1}}),row("ready",{source:"/path/C.sol",signature:"f(uint)"})],errors:[]};
+  require("../src/report.cjs").parseReport(JSON.stringify(report));
+  const result=lenses(report,"file:///a.sol",1);
+  assert.equal(result.length,1);assert.equal(result[0].command.arguments[0].function,"f(uint)");
+});
