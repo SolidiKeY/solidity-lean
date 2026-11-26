@@ -13,10 +13,10 @@ test("lenses retain overload identity and project result timing and status", () 
 test("specification grammar recognizes frontend clauses and expression tokens in documentation", () => {
   const doc = grammar.patterns[0], spec = doc.patterns[0];
   assert.equal(doc.name,"comment.line.documentation.solidity");
-  const clause = new RegExp(spec.begin), op = new RegExp(spec.patterns[0].match,"g");
-  for (const keyword of ["requires","ensures","invariant","assignable","skip","decreases","unwind"]) {
+  const clause = new RegExp(spec.begin.replace("\\G", "^")), op = new RegExp(spec.patterns[0].match,"g");
+  for (const keyword of ["box","requires","ensures","invariant","assignable","skip","decreases","unwind"]) {
     const sample = `/// @custom:key ${keyword} \\old(x) == \\result`;
-    assert.equal(clause.exec(sample)?.[2],keyword);
+    assert.equal(clause.exec(sample.slice(3))?.[2],keyword);
   }
   const example = "/// @custom:key ensures \\forall uint x; \\old(x) == \\result && x \\in uint(x; 1)";
   assert.deepEqual([...example.matchAll(op)].map(m=>m[1]),["forall","old","result","in"]);

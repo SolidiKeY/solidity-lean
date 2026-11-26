@@ -4,12 +4,12 @@
   "patterns": [
     {
       "name": "comment.line.documentation.solidity",
-      "begin": "(?=///)",
-      "end": "$",
+      "begin": "^[ \\t]*///",
+      "end": "(?=^(?![ \\t]*///))",
       "patterns": [
         {
           "name": "meta.specification.solidity",
-          "begin": "(@custom:key)\\s+(requires|ensures|invariant|assignable|skip|decreases|unwind)\\b",
+          "begin": "(?:\\G[ \\t]*|^[ \\t]*///[ \\t]*)(@custom:key)[ \\t]+(box|skip|invariant|requires|ensures|assignable|decreases|unwind)\\b",
           "beginCaptures": {
             "1": {
               "name": "storage.type.annotation.specification.solidity"
@@ -18,7 +18,37 @@
               "name": "keyword.control.specification.solidity"
             }
           },
-          "end": "$",
+          "end": "(?=^[ \\t]*///[ \\t]*@[A-Za-z])|(?=^(?![ \\t]*///))",
+          "patterns": [
+            {
+              "name": "keyword.operator.specification.solidity",
+              "match": "\\\\(old|result|forall|exists|in|nothing)\\b"
+            },
+            {
+              "name": "support.function.specification.solidity",
+              "match": "\\b(net|address|uint)\\b(?=\\s*\\()"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "comment.block.documentation.solidity",
+      "begin": "/\\*\\*",
+      "end": "\\*/",
+      "patterns": [
+        {
+          "name": "meta.specification.solidity",
+          "begin": "(?:\\G[ \\t]*|^[ \\t]*\\*?[ \\t]*)(@custom:key)[ \\t]+(box|skip|invariant|requires|ensures|assignable|decreases|unwind)\\b",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.annotation.specification.solidity"
+            },
+            "2": {
+              "name": "keyword.control.specification.solidity"
+            }
+          },
+          "end": "(?=^[ \\t]*\\*?[ \\t]*@[A-Za-z])|(?=\\*/)",
           "patterns": [
             {
               "name": "keyword.operator.specification.solidity",
