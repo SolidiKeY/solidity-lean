@@ -2,6 +2,15 @@ import Solidity.Backend.CompilerTotalWide
 
 namespace Solidity.Goals
 
+/-- Direct consumption complements the reflective roadmap pin. -/
+example : compilerTotalWide := Solidity.Backend.compiler_total_wide
+
+/-- The original intrinsic fragment remains inside the wider union. -/
+example {C : Solidity.Contract} {Γ Δ : Solidity.Ctx} {P : Solidity.Prog C Γ Δ}
+    (h : Solidity.Backend.AbiWorld.PublicCompilerTotal.ProgOk [] P) (b : Nat) :
+    AcceptedCoverage.Domain b P :=
+  ⟨.core, (Solidity.Backend.CompilerTotalWide.progOk_preserved h b).1⟩
+
 /-- info: proved Solidity.Goals.compilerTotalWide ← Solidity.Backend.compiler_total_wide plan ac-accepted-coverage -/
 #guard_msgs in
 #roadmap_goal compilerTotalWide
