@@ -29,6 +29,34 @@
               "match": "\\b(net|address|uint)\\b(?=\\s*\\()"
             }
           ]
+        },
+        {
+          "name": "meta.specification.solidity",
+          "begin": "(?:\\G[ \\t]*|^[ \\t]*///[ \\t]*)(@custom:key)[ \\t]*$",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.annotation.specification.solidity"
+            }
+          },
+          "end": "(?=^[ \\t]*///[ \\t]*@[A-Za-z])|(?=^(?![ \\t]*///))",
+          "patterns": [
+            {
+              "match": "^[ \\t]*///[ \\t]*(box|skip|invariant|requires|ensures|assignable|decreases|unwind)\\b",
+              "captures": {
+                "1": {
+                  "name": "keyword.control.specification.solidity"
+                }
+              }
+            },
+            {
+              "name": "keyword.operator.specification.solidity",
+              "match": "\\\\(old|result|forall|exists|in|nothing)\\b"
+            },
+            {
+              "name": "support.function.specification.solidity",
+              "match": "\\b(net|address|uint)\\b(?=\\s*\\()"
+            }
+          ]
         }
       ]
     },
@@ -39,7 +67,7 @@
       "patterns": [
         {
           "name": "meta.specification.solidity",
-          "begin": "(?:\\G[ \\t]*|^[ \\t]*\\*?[ \\t]*)(@custom:key)[ \\t]+(box|skip|invariant|requires|ensures|assignable|decreases|unwind)\\b",
+          "begin": "(?:\\G[ \\t]*|^[ \\t]*\\*?[ \\t]*)(@custom:key)[ \\t]+(box|skip|invariant|requires|ensures|assignable)\\b",
           "beginCaptures": {
             "1": {
               "name": "storage.type.annotation.specification.solidity"
@@ -50,6 +78,34 @@
           },
           "end": "(?=^[ \\t]*\\*?[ \\t]*@[A-Za-z])|(?=\\*/)",
           "patterns": [
+            {
+              "name": "keyword.operator.specification.solidity",
+              "match": "\\\\(old|result|forall|exists|in|nothing)\\b"
+            },
+            {
+              "name": "support.function.specification.solidity",
+              "match": "\\b(net|address|uint)\\b(?=\\s*\\()"
+            }
+          ]
+        },
+        {
+          "name": "meta.specification.solidity",
+          "begin": "(?:\\G[ \\t]*|^[ \\t]*\\*?[ \\t]*)(@custom:key)[ \\t]*$",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.annotation.specification.solidity"
+            }
+          },
+          "end": "(?=^[ \\t]*\\*?[ \\t]*@[A-Za-z])|(?=\\*/)",
+          "patterns": [
+            {
+              "match": "^[ \\t]*\\*?[ \\t]*(box|skip|invariant|requires|ensures|assignable)\\b",
+              "captures": {
+                "1": {
+                  "name": "keyword.control.specification.solidity"
+                }
+              }
+            },
             {
               "name": "keyword.operator.specification.solidity",
               "match": "\\\\(old|result|forall|exists|in|nothing)\\b"

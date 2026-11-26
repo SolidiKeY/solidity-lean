@@ -81,4 +81,5 @@ test("TextMate tokenizes specification documentation fixtures", async t => {
   tokenize("/**");tokens=tokenize(" * @custom:key requires \\old(x)");assert.ok(has(tokens,"requires","keyword.control.specification.solidity"));
   tokenize(" */");tokens=tokenize("function g() {}");assert.ok(has(tokens,"function","keyword.control.solidity"));
   tokens=tokenize("// @custom:key ensures \\old(x)");assert.equal(has(tokens,"\\old","keyword.operator.specification.solidity"),false);
+  tokenize("/// @custom:key");tokens=tokenize("/// ensures \\old(x)");assert.ok(has(tokens,"ensures","keyword.control.specification.solidity"));assert.ok(has(tokens,"\\old","keyword.operator.specification.solidity"));
 });
