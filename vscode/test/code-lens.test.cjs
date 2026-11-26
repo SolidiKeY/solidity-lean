@@ -133,3 +133,8 @@ test("direct outcomes do not claim a kernel proof", () => {
   const result=lenses({results:[row("proved",{verification:"direct"}),row("proved")]},"file:///a.sol",1);
   assert.deepEqual(result.map(lens=>lens.command.title),["Verify","correct; direct (12 ms)","Verify","proved (12 ms)"]);
 });
+
+test("located import gaps remain visible when direct mode was requested", () => {
+  const result=lenses({results:[row("unsupported",{verification:"direct",reason:"C.sol:3: unsupported form"})]},"file:///a.sol",1);
+  assert.equal(result[1].command.title,"import gap (12 ms)");
+});
