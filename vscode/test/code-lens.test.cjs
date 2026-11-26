@@ -60,3 +60,25 @@ test("client refreshes current reports and routes selections through extension c
   handlers.close(doc);enabled=true;assert.deepEqual(provider.provideCodeLenses(doc),[]);
   for(const sub of subs)sub.dispose();assert.equal(service.listenerCount("report"),0);
 });
+
+test("TextMate tokenizes specification documentation fixtures", async t => {
+  let tm,onig,wasm;
+  try {tm=require("vscode-textmate");onig=require("vscode-oniguruma");wasm=require.resolve("vscode-oniguruma/release/onig.wasm");}
+  catch {t.skip("Optional TextMate test tools unavailable");return;}
+  const fs=require("node:fs"),path=require("node:path"),bytes=fs.readFileSync(wasm);
+  await onig.loadWASM(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+  const registry=new tm.Registry({onigLib:Promise.resolve({createOnigScanner:p=>new onig.OnigScanner(p),createOnigString:s=>new onig.OnigString(s)}),loadGrammar:async()=>tm.parseRawGrammar(fs.readFileSync(path.join(__dirname,"../syntaxes/solidity.tmLanguage.json"),"utf8"),"solidity.json")});
+  const parsed=await registry.loadGrammar("source.solidity");let stack=tm.INITIAL;
+  const tokenize=line=>{const result=parsed.tokenizeLine(line,stack);stack=result.ruleStack;return result.tokens.map(token=>({text:line.slice(token.startIndex,token.endIndex),scopes:token.scopes}));};
+  const has=(tokens,text,scope)=>tokens.some(token=>token.text===text&&token.scopes.includes(scope));
+  let tokens=tokenize("/// @custom:key ensures \\forall uint x;");
+  assert.ok(has(tokens,"@custom:key","storage.type.annotation.specification.solidity"));
+  assert.ok(has(tokens,"ensures","keyword.control.specification.solidity"));
+  assert.ok(has(tokens,"\\forall","keyword.operator.specification.solidity"));
+  tokens=tokenize("/// \\old(x) == \\result");assert.ok(has(tokens,"\\old","keyword.operator.specification.solidity"));
+  tokens=tokenize("/// @notice \\old(y)");assert.equal(has(tokens,"\\old","keyword.operator.specification.solidity"),false);
+  tokens=tokenize("function f() {}");assert.ok(has(tokens,"function","keyword.control.solidity"));
+  tokenize("/**");tokens=tokenize(" * @custom:key requires \\old(x)");assert.ok(has(tokens,"requires","keyword.control.specification.solidity"));
+  tokenize(" */");tokens=tokenize("function g() {}");assert.ok(has(tokens,"function","keyword.control.solidity"));
+  tokens=tokenize("// @custom:key ensures \\old(x)");assert.equal(has(tokens,"\\old","keyword.operator.specification.solidity"),false);
+});
