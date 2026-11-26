@@ -5,7 +5,7 @@ const grammar = require("../syntaxes/solidity.tmLanguage.json");
 const range = {start:{line:2,character:2},end:{line:2,character:5}};
 const row = (status,extra={}) => ({contract:"C", function:"f", signature:"f(uint)", range, status, elapsedMs:12,...extra});
 test("lenses retain overload identity and project result timing and status", () => {
-  const rows = [row("ready"), row("proved"), row("refuted",{verification:"direct"}), row("pending"), row("unsupported"), row("unsupported",{verification:"direct"}),row("excluded")];
+  const rows = [row("ready"), row("proved"), row("refuted",{verification:"direct"}), row("pending"), row("unsupported",{reason:"C.sol:3: unsupported form"}), row("unsupported",{verification:"direct"}),row("excluded")];
   const values = lenses({results:rows},"file:///a.sol",7);
   assert.deepEqual(values.map(x=>x.command.title),["Verify","Verify","proved (12 ms)","Verify","wrong (12 ms)","Verify","unknown (12 ms)","Verify","import gap (12 ms)","Verify","unknown (12 ms)","Verify","import gap (12 ms)"]);
   assert.deepEqual(values[0].command.arguments,[{uri:"file:///a.sol",version:7,contract:"C",function:"f(uint)"}]);
@@ -89,4 +89,9 @@ test("TextMate tokenizes specification documentation fixtures", async t => {
   tokenize(" */");tokens=tokenize("function g() {}");assert.ok(has(tokens,"function","keyword.control.solidity"));
   tokens=tokenize("// @custom:key ensures \\old(x)");assert.equal(has(tokens,"\\old","keyword.operator.specification.solidity"),false);
   tokenize("/// @custom:key");tokens=tokenize("/// ensures \\old(x)");assert.ok(has(tokens,"ensures","keyword.control.specification.solidity"));assert.ok(has(tokens,"\\old","keyword.operator.specification.solidity"));
+});
+
+test("unsupported proof search is not mislabeled as an import gap", () => {
+  const result=lenses({results:[row("unsupported",{reason:"proof uses nonstandard axioms"})]},"file:///a.sol",1);
+  assert.equal(result[1].command.title,"unknown (12 ms)");
 });
