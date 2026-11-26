@@ -28,22 +28,6 @@ def Views {E Γ} (F : Source.Fr) (ps ts : List (ScalarPath E.layout (E.lay F.thi
   finiteView ps (source.2.ex.world.accounts F.this).storage maps.1 ∧
   finiteView ts (source.2.ex.transient.cells F.this) maps.2
 
-/-- Both banks of the finite typed-cell view are instances of the same
-recursive layout view, with no restriction on the residual memory. -/
-theorem views_layout (P : Goals.Shrink.Params) {E Γ} (F : Source.Fr)
-    (ps ts : List (ScalarPath E.layout (E.lay F.this)))
-    (source : Source.EMState E Γ) (m : Goals.Shrink.Phys) :
-    Views F ps ts source (m.storage, m.transient) ↔
-      (∀ c ∈ ps, ((source.2.ex.world.accounts F.this).storage.read c.path).map
-          (fun v => Goals.Shrink.Tree.leaf (c.codec.encode v).val) =
-        Layout.geometry.read P (.scalar c.field.width) ⟨.storage, c.slot.val, c.field.offset⟩ m) ∧
-      (∀ c ∈ ts, ((source.2.ex.transient.cells F.this).read c.path).map
-          (fun v => Goals.Shrink.Tree.leaf (c.codec.encode v).val) =
-        Layout.geometry.read P (.scalar c.field.width) ⟨.transient, c.slot.val, c.field.offset⟩ m) := by
-  exact and_congr
-    (finiteView_layout P ps (source.2.ex.world.accounts F.this).storage .storage m trivial)
-    (finiteView_layout P ts (source.2.ex.transient.cells F.this) .transient m trivial)
-
 theorem step {E Γ} (F : Source.Fr) (s : Source.EMState E Γ)
     (ps ts : List (ScalarPath E.layout (E.lay F.this))) (psep : finiteSeparated ps) (tsep : finiteSeparated ts)
     (request : Request E F.this) (registered : Registered ps ts request)
