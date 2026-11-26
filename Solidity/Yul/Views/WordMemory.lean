@@ -96,4 +96,14 @@ theorem mstore_mload (m : ByteView) (a : Nat) : mstore m a (mload m a) = m := by
     rw [hb, wordByte_mload, he]
   · exact mstore_outside m a b (mload m a) h
 
+theorem mstore_disjoint_commute (m : ByteView) (a b : Nat) (x y : Roadmap.Word)
+    (separate : a + 32 ≤ b ∨ b + 32 ≤ a) : mstore (mstore m a x) b y = mstore (mstore m b y) a x := by
+  funext i
+  by_cases atA : a ≤ i ∧ i < a + 32
+  · have notB : ¬ (b ≤ i ∧ i < b + 32) := by omega
+    simp only [mstore, dif_pos atA, dif_neg notB]
+  · by_cases atB : b ≤ i ∧ i < b + 32
+    · simp only [mstore, dif_neg atA, dif_pos atB]
+    · simp only [mstore, dif_neg atA, dif_neg atB]
+
 end Solidity.Yul.Views
