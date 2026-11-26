@@ -64,8 +64,8 @@ test("client refreshes current reports and routes selections through extension c
   doc.version=4;retained.clear();assert.deepEqual(provider.provideCodeLenses(doc),[]);
   await commands.get("solidityLean.codeLens.verify")(values[0].command.arguments[0]);assert.equal(calls.length,1);
   doc.version=3;retained.set(doc.uri.toString(),{results:[row("ready",{sourceHash})],errors:[]});enabled=false;assert.deepEqual(provider.provideCodeLenses(doc),[]);
-  retained.clear();handlers.close(doc);enabled=true;assert.deepEqual(provider.provideCodeLenses(doc),[]);
-  for(const sub of subs)sub.dispose();assert.equal(service.listenerCount("report"),0);
+  retained.clear();service.emit("identity",{});assert.equal(fires,3);handlers.close(doc);enabled=true;assert.deepEqual(provider.provideCodeLenses(doc),[]);
+  for(const sub of subs)sub.dispose();assert.equal(service.listenerCount("report"),0);assert.equal(service.listenerCount("identity"),0);
 });
 
 test("TextMate tokenizes specification documentation fixtures", async t => {

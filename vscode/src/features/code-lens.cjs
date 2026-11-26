@@ -18,7 +18,7 @@ function activate(context, {vscode, service, output}) {
     changed.fire();
   };
   const invalidate = () => changed.fire();
-  service.on("report", onReport); service.on("invalidated", invalidate); service.on("serverError", invalidate);
+  service.on("report", onReport); service.on("invalidated", invalidate); service.on("serverError", invalidate); service.on("identity", invalidate);
   const provider = vscode.languages.registerCodeLensProvider(selector, {
     onDidChangeCodeLenses: changed.event,
     provideCodeLenses(doc) {
@@ -43,6 +43,6 @@ function activate(context, {vscode, service, output}) {
   });
   const config = vscode.workspace.onDidChangeConfiguration(event => {if (event.affectsConfiguration("solidityLean")) changed.fire();});
   const close = vscode.workspace.onDidCloseTextDocument(() => changed.fire());
-  context.subscriptions.push(provider, command, config, close, changed, {dispose() {service.removeListener("report",onReport);service.removeListener("invalidated",invalidate);service.removeListener("serverError",invalidate);}});
+  context.subscriptions.push(provider, command, config, close, changed, {dispose() {service.removeListener("report",onReport);service.removeListener("invalidated",invalidate);service.removeListener("serverError",invalidate);service.removeListener("identity",invalidate);}});
 }
 module.exports = {activate};
