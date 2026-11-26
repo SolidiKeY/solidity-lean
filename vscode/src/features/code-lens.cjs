@@ -9,17 +9,18 @@ function activate(context, {vscode, service, output}) {
   const api = () => vscode.extensions.getExtension("SolidiKeY.solidity-lean")?.exports;
   function stateFor(doc) {
     const uri = doc.uri.toString(), hash = digest(doc.getText()), state = reports.get(uri);
-    if (state?.version === doc.version && state.hash === hash) return state;
+    if (state) return state.version === doc.version && state.hash === hash ? state : null;
     const report = api()?.reports?.get(uri);
     if (!report || !report.results.length || report.results.some(row => row.sourceHash !== hash)) return null;
     return {version:doc.version, hash, report};
   }
   const onReport = params => {
     const old = reports.get(params.uri);
+    const retained = old?.version === params.version && old.hash === params.sourceHash ? old.report : api()?.reports?.get(params.uri);
     let report = params.report;
-    if (params.selection?.function && old?.version === params.version && old.hash === params.sourceHash) {
+    if (params.selection?.function && retained?.results?.every(row => row.sourceHash === params.sourceHash)) {
       const rows = report.results;
-      report = {...report, results: [...old.report.results.filter(a => !rows.some(b => a.contract === b.contract && (a.signature || a.function) === (b.signature || b.function))), ...rows]};
+      report = {...report, results: [...retained.results.filter(a => !rows.some(b => a.contract === b.contract && (a.signature || a.function) === (b.signature || b.function))), ...rows]};
     }
     reports.set(params.uri, {version:params.version, hash:params.sourceHash, report}); changed.fire();
   };
