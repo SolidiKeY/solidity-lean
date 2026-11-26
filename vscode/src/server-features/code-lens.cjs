@@ -1,8 +1,9 @@
 "use strict";
+const {validRange} = require("../model.cjs");
 // Project retained verifier rows without starting discovery or verification.
 function lenses(report, uri, version) {
   if (!report || !Array.isArray(report.results)) return [];
-  return report.results.filter(row => row.range && typeof row.contract === "string" && typeof row.function === "string").flatMap(row => {
+  return report.results.filter(row => validRange(row.range) && typeof row.contract === "string" && typeof row.function === "string").flatMap(row => {
     const target = {uri, version, contract: row.contract, function: row.signature || row.function};
     const out = [{range: row.range, command: {title: "Verify", command: "solidityLean.codeLens.verify", arguments: [target]}}];
     const statuses = {proved: "proved", refuted: row.verification === "direct" ? "wrong" : "refuted; certified model prestate", pending: "unknown", notRun: "unknown", unsupported: row.verification !== "direct" && /:\d+: /.test(row.reason || "") ? "import gap" : "unknown", excluded: "import gap", error: "unknown"};

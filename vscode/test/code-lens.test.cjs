@@ -95,3 +95,8 @@ test("unsupported proof search is not mislabeled as an import gap", () => {
   const result=lenses({results:[row("unsupported",{reason:"proof uses nonstandard axioms"})]},"file:///a.sol",1);
   assert.equal(result[1].command.title,"unknown (12 ms)");
 });
+
+test("malformed or missing ranges cannot create editor lenses", () => {
+  const result=lenses({results:[row("ready",{range:null}),row("ready",{range:{start:{line:-1,character:0},end:{line:2,character:0}}})]},"file:///a.sol",1);
+  assert.deepEqual(result,[]);
+});
