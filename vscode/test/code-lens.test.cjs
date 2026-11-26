@@ -100,3 +100,13 @@ test("malformed or missing ranges cannot create editor lenses", () => {
   const result=lenses({results:[row("ready",{range:null}),row("ready",{range:{start:{line:-1,character:0},end:{line:2,character:0}}})]},"file:///a.sol",1);
   assert.deepEqual(result,[]);
 });
+
+test("server projects only current retained document reports", () => {
+  const {forDocument}=require("../src/server-features/code-lens.cjs"),uri="file:///a.sol";
+  const doc={uri,version:3,report:{results:[row("ready")]}};
+  const service={docs:new Map([[uri,doc]])};
+  assert.equal(forDocument(service,{textDocument:{uri,version:3}}).length,1);
+  assert.deepEqual(forDocument(service,{textDocument:{uri,version:2}}),[]);
+  assert.deepEqual(forDocument(service,{textDocument:{uri:"file:///other.sol"}}),[]);
+  doc.report=null;assert.deepEqual(forDocument(service,{textDocument:{uri}}),[]);
+});

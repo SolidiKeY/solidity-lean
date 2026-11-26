@@ -12,5 +12,11 @@ function lenses(report, uri, version) {
     return out;
   });
 }
+// Read only an open document snapshot. Never trigger analysis or verification.
+function forDocument(service, params) {
+  const target = params?.textDocument, doc = target && service.docs.get(target.uri);
+  if (!doc || (target.version !== undefined && target.version !== doc.version)) return [];
+  return lenses(doc.report, doc.uri, doc.version);
+}
 function register() {}
-module.exports = {register, lenses};
+module.exports = {register, lenses, forDocument};
