@@ -1,4 +1,5 @@
 import Solidity.Yul.Views.ScalarWorld
+import Solidity.Yul.Layout.ScalarPilot
 
 /-! Constructive finite canonical path collections over actual Source.Storage.
 Every entry carries an actual path-indexed codec and bounded physical field/slot.
@@ -29,6 +30,22 @@ def finiteSeparated {D L} (cs : List (ScalarPath D L)) : Prop :=
 
 def finiteView {D L} (cs : List (ScalarPath D L)) (s : Source.Storage D L) (m : SlotView) : Prop :=
   ∀ c ∈ cs, scalarPathView c.path c.codec c.slot s m
+
+/-- A finite path view is the recursive scalar view at each registered path,
+for either slot region and every layout parameter. -/
+theorem finiteView_layout (P : Goals.Shrink.Params) {D L}
+    (cs : List (ScalarPath D L)) (s : Source.Storage D L)
+    (r : Goals.Shrink.Region) (m : Goals.Shrink.Phys) (hr : r.slotted) :
+    finiteView cs s (m.slots r) ↔
+      ∀ c ∈ cs, (s.read c.path).map (fun v => Goals.Shrink.Tree.leaf (c.codec.encode v).val) =
+        Layout.geometry.read P (.scalar c.field.width) ⟨r, c.slot.val, c.field.offset⟩ m := by
+  constructor
+  · intro h c hc
+    exact ((Layout.scalarPilot (fun _ _ _ _ => none)).scalarPathRead
+      P c.path c.codec c.slot s r m hr).mp (h c hc)
+  · intro h c hc
+    exact ((Layout.scalarPilot (fun _ _ _ _ => none)).scalarPathRead
+      P c.path c.codec c.slot s r m hr).mpr (h c hc)
 
 def finiteEncode {D L} : List (ScalarPath D L) → Source.Storage D L → SlotView → Option SlotView
   | [], _, m => some m
