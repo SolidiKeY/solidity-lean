@@ -56,6 +56,8 @@ test("client refreshes current reports and routes selections through extension c
   assert.equal(provider.provideCodeLenses(doc).length,2);
   service.emit("report",{uri:doc.uri.toString(),version:3,sourceHash,report:{results:[row("ready",{sourceHash})],errors:[]}});
   assert.equal(fires,2);const values=provider.provideCodeLenses(doc);assert.equal(values.length,1);
+  service.emit("report",{uri:doc.uri.toString(),version:2,sourceHash,report:{results:[],errors:[]}});
+  assert.equal(fires,2);assert.equal(provider.provideCodeLenses(doc).length,1);
   await commands.get("solidityLean.codeLens.verify")(values[0].command.arguments[0]);
   assert.deepEqual(calls,[[doc,{contract:"C",function:"f(uint)",token:{token:true}}]]);
   doc.version=4;assert.deepEqual(provider.provideCodeLenses(doc),[]);

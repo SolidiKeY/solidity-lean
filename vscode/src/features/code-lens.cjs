@@ -15,6 +15,8 @@ function activate(context, {vscode, service, output}) {
     return {version:doc.version, hash, report};
   }
   const onReport = params => {
+    const doc = vscode.workspace.textDocuments.find(d => d.uri.toString() === params.uri);
+    if (!doc || doc.isClosed || doc.version !== params.version || digest(doc.getText()) !== params.sourceHash) return;
     const old = reports.get(params.uri);
     const retained = old?.version === params.version && old.hash === params.sourceHash ? old.report : api()?.reports?.get(params.uri);
     let report = params.report;
