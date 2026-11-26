@@ -7,7 +7,7 @@ function lenses(report, uri, version) {
     const target = {uri, version, contract: row.contract, function: row.signature || row.function};
     const out = [{range: row.range, command: {title: "Verify", command: "solidityLean.codeLens.verify", arguments: [target]}}];
     const sourceName = typeof row.source === "string" ? row.source.replace(/\\/g, "/").split("/").pop() : "";
-    const reason = row.reason || "";
+    const reason = typeof row.reason === "string" ? row.reason : "";
     const locatedImport = !!sourceName && reason.startsWith(sourceName + ":") && /^\d+: /.test(reason.slice(sourceName.length + 1));
     const statuses = {proved: row.verification === "direct" ? "correct; direct" : "proved", refuted: row.verification === "direct" ? "wrong" : "refuted; certified model prestate", pending: "unknown", notRun: "unknown", skip: "skipped", skipped: "skipped", internal: "internal", unsupported: locatedImport ? "import gap" : "unknown", excluded: "import gap", error: "unknown"};
     const status = statuses[row.status];

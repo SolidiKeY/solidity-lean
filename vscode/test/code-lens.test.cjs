@@ -143,3 +143,9 @@ test("unrelated location-like reason is not asserted as an import gap", () => {
   const result=lenses({results:[row("unsupported",{source:"/path/C.sol",reason:"proof:3: undecided"})]},"file:///a.sol",1);
   assert.equal(result[1].command.title,"unknown (12 ms)");
 });
+
+test("non-string reason in an accepted report does not break other lenses", () => {
+  const report={results:[row("pending",{source:"/path/C.sol",reason:42}),row("proved")],errors:[]};
+  require("../src/report.cjs").parseReport(JSON.stringify({...report,results:report.results.map(r=>({...r,source:r.source||"/path/C.sol"}))}));
+  assert.deepEqual(lenses(report,"file:///a.sol",1).map(lens=>lens.command.title),["Verify","unknown (12 ms)","Verify","proved (12 ms)"]);
+});
