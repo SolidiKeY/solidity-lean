@@ -203,6 +203,7 @@ import Solidity.Backend.CompilerTotalWideMemoryLoops
 import Solidity.Backend.CompilerTotalWideMemoryProgramSyntax
 import Solidity.Backend.CompilerTotalWideMemoryShapes
 import Solidity.Backend.CompilerTotalWideMemorySyntax
+import Solidity.Backend.CompilerTotalWideMemoryValues
 import Solidity.Backend.CompilerTotalWideObjectSyntax
 import Solidity.Backend.CompilerTotalWideObjects
 import Solidity.Backend.CompilerTotalWideReferenceArraySyntax

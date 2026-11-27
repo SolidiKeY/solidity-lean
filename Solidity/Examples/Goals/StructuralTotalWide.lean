@@ -3,6 +3,7 @@ import Solidity.Backend.CompilerTotalWideLeaves
 import Solidity.Backend.CompilerTotalWideAliasState
 import Solidity.Backend.CompilerTotalWideCoreSelectors
 import Solidity.Backend.CompilerTotalWideCoreSources
+import Solidity.Backend.CompilerTotalWideMemoryValues
 import Solidity.Backend.CompilerTotalWideStructuralCore
 import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
 import Solidity.Backend.CompilerTotalWideMemoryProgramSyntax
@@ -623,5 +624,28 @@ example (b L frame : Nat) (hL : L ≤ Evm.Lmax) :
   obtain ⟨hd, ht⟩ := progOk_preserved
     (P := .cons .revert (.nil : Prog C Γ Γ)) (.cons .revert .nil) b
   exact ⟨hd, ht L frame hL⟩
+
+-- Memory recursion admits a memory-valued index even at base zero.
+example (K : AliasEnv) : ∃ out, Evm.Memory.compileVal 0
+    (AliasEnv.toFrag [.mem (.array .uint), .val .uint] K)
+    (.readMem (.index .dyn (.var .here rfl)
+      (.readMem (.index .dyn (.var .here rfl) (.simple (.local (.there .here)))))) :
+        Val C [.mem (.array .uint), .val .uint] .uint) = some out := by
+  exact (FiniteMemoryValSyntax.readArray (.local .here rfl)
+    (.readArray (.local .here rfl) (.core (.simple (.local (.there .here)))))).accepts 0
+-- Fixed-array reads belong to another family, even with otherwise supported operands.
+example (b : Nat) (K : AliasEnv) {n : Nat} (q : MPath C Γ (.ref (.fixed .uint n)))
+    (i : Val C Γ .uint) : ¬ ∃ out, Evm.Memory.compileVal b (AliasEnv.toFrag Γ K)
+      (.readMem (.index .fixed q i)) = some out := by
+  intro h
+  have hs := (finiteMemoryValSyntax_iff b _).mpr h
+  cases hs with | core hc => nomatch hc
+example (b : Nat) (K : AliasEnv) : ¬ ∃ out,
+    Evm.Memory.compileVal b (AliasEnv.toFrag Γ K)
+      (.simple (.env .selfBalance rfl) : Val C Γ .uint) = some out := by
+  intro h
+  have hs := (finiteMemoryValSyntax_iff b _).mpr h
+  cases hs with | core hc => cases hc with | simple hc =>
+    cases hc with | env _ _ hn => exact hn rfl
 
 end Solidity.Examples.StructuralTotalWide
