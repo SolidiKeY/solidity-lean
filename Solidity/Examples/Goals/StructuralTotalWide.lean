@@ -1,3 +1,4 @@
+import Solidity.Goals.StructuralTotalWide
 import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
 import Solidity.Backend.CompilerTotalWideMemoryProgramSyntax
 import Solidity.Backend.CompilerTotalWideReferenceArraySyntax
@@ -10,7 +11,11 @@ import Solidity.Backend.CompilerTotalWideCallsSyntax
 
 /-! Source-domain boundary checks for the structural-totality development.
 These establish grammar membership, not compiler acceptance or the goal status.
-The distinct goal/open guard will be added after all eleven domains are concrete. -/
+All eleven source domains are concrete; the distinct target is pinned open below. -/
+/-- info: open Solidity.Goals.compilerStructuralTotalWide ← Solidity.Backend.compiler_structural_total_wide plan ac-accepted-coverage -/
+#guard_msgs in
+#roadmap_goal Solidity.Goals.compilerStructuralTotalWide
+
 namespace Solidity.Examples.StructuralTotalWide
 open Solidity.Backend.CompilerTotalWide.Structural
 

@@ -15,7 +15,7 @@
 | `Backend/CompilerTotalWideCopyConstruction.lean` | CopyConstruction branch domain acceptance and exact candidate/public refusal boundaries. |
 | `Backend/CompilerTotalWideStructuralSyntax.lean` | Independent simple-value and memory struct-pointer syntax foundations; no compiler-success, emitted-code, semantic-certificate or resource premise. |
 | `Backend/CompilerTotalWideCoreSyntax.lean` | Independent alias-state, path, value, target, argument, binding, storage-copy, push-initializer and call-return domains; no recognizer-success premise. |
-| `Examples/Goals/StructuralTotalWide.lean` | Positive and negative source-domain boundary controls; structural goal registration and recognition proofs remain pending. |
+| `Examples/Goals/StructuralTotalWide.lean` | Positive and negative source-domain boundary controls and open pin for the distinct structural goal; recognition proofs remain pending. |
 | `Backend/CompilerTotalWideCoreProgramSyntax.lean` | Independent core statement/program domains with exact alias transitions and syntactic effects; recognition proofs pending. |
 | `Backend/CompilerTotalWideMemorySyntax.lean` | Independent finite-memory values, ordinary targets and restricted capture targets; no compiler-success premise. |
 | `Backend/CompilerTotalWideMemoryShapes.lean` | Independent finite defaults, field-copy checks, memory initializers, writes and deletion shapes. |
@@ -28,3 +28,4 @@
 | `Backend/CompilerTotalWideCopyConstructionSyntax.lean` | Independent sequential construction/copy union; scopes retain the fixed-copy language. |
 | `Backend/CompilerTotalWideMemoryCopySyntax.lean` | Independent memory-to-storage copy grammar with primitive-only struct defaults and recursive family scopes. |
 | `Backend/CompilerTotalWideCallsSyntax.lean` | Independent call expansion grammar at exact source call height, retaining the public push guard. |
+| `Goals/StructuralTotalWide.lean` | Distinct exact eleven-family structural-totality goal, bidirectional admission, original-fragment inclusion and candidate/selected refusal boundaries. |
