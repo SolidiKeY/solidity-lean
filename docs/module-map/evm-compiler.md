@@ -173,6 +173,7 @@
 | `Backend/CompilerTotalWideLeaves.lean` | Bidirectional executable recognition for simple values and legacy memory pointer syntax. |
 | `Backend/CompilerTotalWideAliasState.lean` | Exact arbitrary-list alias/fragment conversion, lifecycle transitions and read-test correspondence. |
 | `Backend/CompilerTotalWideCoreOperands.lean` | Exact bidirectional recognition for core paths, locations and values under arbitrary alias knowledge and free-path mode. |
+| `Backend/CompilerTotalWideCoreSelectors.lean` | Exact target, scalar-argument and priority-sensitive binding recognition; call returns preserve arbitrary caller knowledge lists. |
 | `Backend/Payments/EntrySuccess.lean` | Actual checked-entry acceptance and successful execution on every supported core input; reuses payment-exact success, with pinned standard axioms. |
 | `Evm/MachineV2.lean` | Versioned pair (H57) of the frozen machine: `OutV2` with `revert data`/`ret m data`, `MachineV2` with return buffer, callee reply oracle and call journal, `InstrV2` (`REVERT`/`RETURN` with data, `RETURNDATASIZE`, `RETURNDATACOPY`, `CALLIN` with input bytes); migration to the frozen run (`forget_run_lift`, `callIn_forget`, `callIn_step`) and the return-buffer law `callIn_returndata`. |
 | `Evm/MachineV2Controls.lean` | Kernel-checked joint witness (call, buffer, copy, revert with data), `RETURN` with data, and negative controls (reply-dependent revert data, blind frozen projection, input window read, slot window, copy past buffer, unentered, refused and self calls, partial cell write). |
