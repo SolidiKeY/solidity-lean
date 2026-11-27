@@ -1,4 +1,6 @@
 import Solidity.Goals.StructuralTotalWide
+import Solidity.Backend.CompilerTotalWideLeaves
+import Solidity.Backend.CompilerTotalWideAliasState
 import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
 import Solidity.Backend.CompilerTotalWideMemoryProgramSyntax
 import Solidity.Backend.CompilerTotalWideReferenceArraySyntax
@@ -389,5 +391,53 @@ example (b : Nat) (K L : AliasEnv) : ¬ MemoryCallsAtDepthSyntax (C := C) (Γ :=
     (.cons (.call "empty" .nil .none (.nil : Prog C [] [])) .nil) L := by
   intro h
   cases h with | zero h => cases h with | cons h _ => nomatch h
+
+-- Executable leaf boundaries: unsupported environment reads and indexed pointers refuse.
+example : Evm.simpleIn (.env .selfBalance rfl : Simple C Γ .uint) ≠ true := by
+  intro h
+  have hs := (simpleSyntax_iff _).mpr h
+  cases hs with | env _ _ hk => exact hk rfl
+example (b : Nat) {s : Name} (i : Idx Γ (.mem (.struct s)))
+    (hm : (Ty.ref (.struct s)).mapFree = true) (f : Name)
+    (hf : C.fieldType s f = some (.ref R)) :
+    ∃ out, Evm.Memory.compilePtr b (.loc (.field (.var i hm) f hf)) = some out :=
+  (memoryPointerSyntax_iff b _).mp (.field _ hf (.local i hm))
+example (b : Nat) (q : MPath C Γ (.array (.ref R))) (i : Val C Γ .uint) :
+    Evm.Memory.compilePtr b (.loc (.index .dyn q i)) = none := by
+  cases hc : Evm.Memory.compilePtr b (.loc (.index .dyn q i)) with
+  | none => rfl
+  | some out =>
+    have hs := (memoryPointerSyntax_iff b _).mpr ⟨out, hc⟩
+    nomatch hs
+
+-- These malformed-length cases distinguish exact list correspondence from a length invariant.
+example : AliasEnv.ofFrag (Evm.Frag.init [.val .uint, .alias (.array .uint)]) =
+    [.stable, .stable] := by
+  rw [← AliasEnv.toFrag_initial]
+  exact AliasEnv.ofFrag_toFrag _ _
+example : (AliasEnv.toFrag [] (AliasEnv.ofFrag
+    (⟨[.dead, .fragile, .ok]⟩ : Evm.Frag []))).fl = [.dead, .fragile, .ok] :=
+  congrArg Evm.Frag.fl (AliasEnv.toFrag_ofFrag _)
+example : (AliasEnv.toFrag [.val .uint] []).get .here = .dead :=
+  AliasEnv.toFrag_get [] .here
+example : ((AliasEnv.toFrag [.val .uint] []).set .here .fragile).fl = [] :=
+  congrArg Evm.Frag.fl (AliasEnv.toFrag_set [] (.here : Idx [.val .uint] (.val .uint)) .indexed).symm
+example : ((AliasEnv.toFrag [.val .uint] [.stable, .indexed, .unreadable]).restrict []).fl =
+    [.fragile, .dead] := by
+  rw [← AliasEnv.toFrag_restrict]
+  rfl
+example : ((AliasEnv.toFrag [] [.indexed, .stable]).meet (AliasEnv.toFrag [] [.indexed])).fl =
+    [.fragile] := by
+  rw [← AliasEnv.toFrag_meet]
+  rfl
+example : ((AliasEnv.toFrag [] [.indexed, .stable, .unreadable]).dropFragile).fl =
+    [.dead, .ok, .dead] :=
+  congrArg Evm.Frag.fl (AliasEnv.toFrag_after [] [.indexed, .stable, .unreadable] true).symm
+example : Evm.spathIn (C := C) (AliasEnv.toFrag [.alias (.array .uint)] [.indexed]) true
+    (.alias .here) ≠ true := by
+  intro h
+  have hr : AliasReadable true .indexed := (aliasReadable_iff true .indexed).mpr (by
+    simpa only [Evm.spathIn, AliasEnv.toFrag_get, AliasEnv.at, Idx.toNat, List.getD_cons_zero] using h)
+  nomatch hr
 
 end Solidity.Examples.StructuralTotalWide
