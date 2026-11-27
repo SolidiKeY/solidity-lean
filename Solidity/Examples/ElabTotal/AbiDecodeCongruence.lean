@@ -68,19 +68,22 @@ theorem slice_instantiated (sc : ElabScope) :
   · rfl
   · exact agree_refl _ _
 
-/-- The same exact view boundary preserves a byte callback's error; the two
-byte callbacks may disagree on every nonmatching request. -/
-theorem slice_error_instantiated (sc : ElabScope) :
+/-- A value decode supplies a nonempty generated statement list. The
+statement callbacks disagree on empty input, so universal congruence is unavailable. -/
+theorem value_instantiated (sc : ElabScope) :
     Agree sc
-      (abiDecodeWith C (rejectH C) (rejectM C) (rejectS C) (echoD C) abiDecodeName
-        [.call sliceViewName [.name "input", .num 0, .num 64], .name "string", .num 1, .num 2])
-      (abiDecodeWith C (fun e => pure ([],e)) (fun _ => pure ([],"different"))
-        (fun _ => pure []) (fun _ _ _ _ => throw "unexpected decoder arguments") abiDecodeName
-        [.call sliceViewName [.name "input", .num 0, .num 64], .name "string", .num 1, .num 2]) := by
-  apply abiDecodeWith_slice_bytes_agree
-  · decide
-  · rfl
-  · exact agree_refl _ _
+      (abiDecodeWith C (fun e => pure ([],e)) (fun _ => pure ([],"input"))
+        (fun _ => pure []) (echoD C) abiDecodeName
+        [.name "payload", .name "uint256", .num 0, .num 1])
+      (abiDecodeWith C (fun e => pure ([],e)) (fun _ => pure ([],"input"))
+        (fun ss => match ss with | [] => throw "empty statement request" | _::_ => pure [])
+        (echoD C) abiDecodeName [.name "payload", .name "uint256", .num 0, .num 1]) := by
+  apply abiDecodeWith_agree
+  · intro _ _; exact agree_refl _ _
+  · intro _ _ _ _ _; exact agree_refl _ _
+  · intro _ d ss _ _ hsite
+    cases hsite <;> exact agree_refl _ _
+  · intro _ _ _ _ _ _; exact agree_refl _ _
 
 /-- Ordinary bytes flow from hoist's rewritten expression through memory's
 returned name. Byte callbacks may disagree elsewhere; emitted prefixes remain
@@ -93,11 +96,13 @@ theorem memory_instantiated (sc : ElabScope) (P Q R : SProg C) :
       (abiDecodeWith C (fun _ => pure (P,.name "captured")) (fun _ => pure (Q,"input"))
         (rejectS C) (fun _ _ _ _ => pure (R,"decoded"))
         abiDecodeName [.name "payload", .name "bytes", .num 1, .num 2]) := by
-  apply abiDecodeWith_source_agree
-  · intro _; exact agree_refl _ _
-  · intro _ _ _ _; exact agree_refl _ _
-  · intro _; exact agree_refl _ _
-  · intro ty d ht _ hsrc
+  apply abiDecodeWith_agree
+  · intro _ _; exact agree_refl _ _
+  · intro _ _ _ _ _; exact agree_refl _ _
+  · intro _ d ss hsrc hnb _
+    have h := hnb "bytes" rfl
+    cases h
+  · intro _ ty d ht _ hsrc
     cases ht
     cases hsrc with
     | view base o L h => cases h
@@ -105,6 +110,15 @@ theorem memory_instantiated (sc : ElabScope) (P Q R : SProg C) :
       have he : data = "input" := congrArg Prod.snd hq.pure_value
       subst data
       exact agree_refl _ _
+
+private def C0 : Contract := { vars := [] }
+
+/-- Scalar decoding keeps both allocator steps, the context and the memo. -/
+theorem scalar_fresh_success (sc : ElabScope) (Γ : ECtx) (k : Nat) (m : CallMemo) :
+    abiDecodeWith C0 (rejectH C0) (rejectM C0) (fun _ => pure []) (echoD C0) abiDecodeName
+      [.call sliceViewName [.name "input", .num 0, .num 32], .name "uint", .num 0, .num 1]
+      sc (Γ,k) m = .ok ((([], .name (toString (Var.fresh "se" (k+1)))), (Γ,k+2)), m) := by
+  rfl
 
 /-- A malformed public call refuses before invoking any callback. -/
 theorem public_arity_failure (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
