@@ -162,6 +162,7 @@ import Solidity.Backend.CompilerEndpointWitnesses
 import Solidity.Backend.CompilerOptimized
 import Solidity.Backend.CompilerTotal
 import Solidity.Backend.CompilerTotalWide
+import Solidity.Backend.CompilerTotalWideCallsSyntax
 import Solidity.Backend.CompilerTotalWideCommon
 import Solidity.Backend.CompilerTotalWideConstruction
 import Solidity.Backend.CompilerTotalWideConstructionSyntax
@@ -176,6 +177,7 @@ import Solidity.Backend.CompilerTotalWideLoopSyntax
 import Solidity.Backend.CompilerTotalWideMemory
 import Solidity.Backend.CompilerTotalWideMemoryCalls
 import Solidity.Backend.CompilerTotalWideMemoryCopy
+import Solidity.Backend.CompilerTotalWideMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideMemoryLoopScopes
 import Solidity.Backend.CompilerTotalWideMemoryLoops
 import Solidity.Backend.CompilerTotalWideMemoryProgramSyntax

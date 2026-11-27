@@ -5,6 +5,8 @@ import Solidity.Backend.CompilerTotalWideObjectSyntax
 import Solidity.Backend.CompilerTotalWideLoopSyntax
 import Solidity.Backend.CompilerTotalWideConstructionSyntax
 import Solidity.Backend.CompilerTotalWideCopyConstructionSyntax
+import Solidity.Backend.CompilerTotalWideMemoryCopySyntax
+import Solidity.Backend.CompilerTotalWideCallsSyntax
 
 /-! Source-domain boundary checks for the structural-totality development.
 These establish grammar membership, not compiler acceptance or the goal status.
@@ -351,5 +353,36 @@ example (b : Nat) (K L : AliasEnv) (i : Idx Γ (.val .bool)) :
   cases h with
   | construction h => cases h with | object h => nomatch h
   | fixed h => cases h with | block h => cases h with | cons h _ => nomatch h
+
+-- Storage-copy defaults retain the older primitive-field boundary.
+example : MemoryCopyInitSyntax (C := C) (Γ := Γ) 1
+    (none : Option (MRhs C Γ (.struct "Token"))) :=
+  .struct "Token" (by decide) (.cons "value" .uint .nil)
+example (b : Nat) : ¬ MemoryCopyInitSyntax (C := C) (Γ := Γ) b
+    (none : Option (MRhs C Γ (.struct "Account"))) := by
+  intro h
+  cases h with | struct _ _ h => cases h with | cons _ _ h => cases h
+example (b : Nat) (K L : AliasEnv) {s : Name} {q : MPath C Γ (.struct s)}
+    (f : Name) (hf : C.fieldType s f = some (.array .uint)) (n : Simple C Γ .uint) :
+    ¬ MemoryCopyStmtSyntax b K (.assignNew (.mem (.field q f hf)) n rfl) L := fun h => nomatch h
+example (b : Nat) (K : AliasEnv) {p : PrimTy} {dst : Loc C Γ (.array (.prim p))}
+    {src : MPath C Γ (.array (.prim p))} (hl : CoreLocSyntax K false dst)
+    (hp : MemoryPointerSyntax src) : MemoryCopyProgSyntax b K
+    (.cons (.assignFromMem dst src) (.cons (.require (.simple (.bool true))) .nil)) (K.after true) :=
+  .cons (.arrayCopy hl hp) (.cons (.require (.core (.simple (.bool true)))) (.nil _))
+
+-- A direct empty call is admitted from source expansion at its exact height, even at base zero.
+example : MemoryCallsProgSyntax (C := C) (Γ := []) 0 []
+    (.cons (.call "empty" .nil .none (.nil : Prog C [] [])) .nil) [] := by
+  refine ⟨?_, rfl⟩
+  exact .cons 0 (.none 0 "empty" .nil .nil
+    (.zero (.cons (.block (.cons (.block (.nil [])) (.nil []))) (.nil [])))) (.nil 0 [])
+example (b n : Nat) (K L : AliasEnv) (ann : LoopAnn C Γ) {Δ : Ctx} (body : Prog C Γ Δ) :
+    ¬ MemoryCallsStmtSyntax b (n + 1) K (.loop ann (.simple (.bool true)) body) L :=
+  fun | .finite _ h => nomatch h
+example (b : Nat) (K L : AliasEnv) : ¬ MemoryCallsAtDepthSyntax (C := C) (Γ := []) b 0 K
+    (.cons (.call "empty" .nil .none (.nil : Prog C [] [])) .nil) L := by
+  intro h
+  cases h with | zero h => cases h with | cons h _ => nomatch h
 
 end Solidity.Examples.StructuralTotalWide

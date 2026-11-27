@@ -26,3 +26,5 @@
 | `Backend/CompilerTotalWideConstructionSyntax.lean` | Independent construction defaults, allocation shapes and statement/program domain; preserves literal-zero admission. |
 | `Backend/CompilerTotalWideFixedSyntax.lean` | Independent fixed-memory storage-copy domain with exact alias invalidation and restricted scopes. |
 | `Backend/CompilerTotalWideCopyConstructionSyntax.lean` | Independent sequential construction/copy union; scopes retain the fixed-copy language. |
+| `Backend/CompilerTotalWideMemoryCopySyntax.lean` | Independent memory-to-storage copy grammar with primitive-only struct defaults and recursive family scopes. |
+| `Backend/CompilerTotalWideCallsSyntax.lean` | Independent call expansion grammar at exact source call height, retaining the public push guard. |
