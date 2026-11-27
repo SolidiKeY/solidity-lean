@@ -166,10 +166,12 @@ import Solidity.Backend.CompilerTotalWideCommon
 import Solidity.Backend.CompilerTotalWideConstruction
 import Solidity.Backend.CompilerTotalWideConstructionSyntax
 import Solidity.Backend.CompilerTotalWideCopyConstruction
+import Solidity.Backend.CompilerTotalWideCopyConstructionSyntax
 import Solidity.Backend.CompilerTotalWideCore
 import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
 import Solidity.Backend.CompilerTotalWideCoreSyntax
 import Solidity.Backend.CompilerTotalWideFixedMemory
+import Solidity.Backend.CompilerTotalWideFixedSyntax
 import Solidity.Backend.CompilerTotalWideLoopSyntax
 import Solidity.Backend.CompilerTotalWideMemory
 import Solidity.Backend.CompilerTotalWideMemoryCalls

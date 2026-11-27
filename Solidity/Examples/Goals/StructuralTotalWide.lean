@@ -4,6 +4,7 @@ import Solidity.Backend.CompilerTotalWideReferenceArraySyntax
 import Solidity.Backend.CompilerTotalWideObjectSyntax
 import Solidity.Backend.CompilerTotalWideLoopSyntax
 import Solidity.Backend.CompilerTotalWideConstructionSyntax
+import Solidity.Backend.CompilerTotalWideCopyConstructionSyntax
 
 /-! Source-domain boundary checks for the structural-totality development.
 These establish grammar membership, not compiler acceptance or the goal status.
@@ -318,5 +319,37 @@ example (K : AliasEnv) (x : Var) : ConstructionProgSyntax (C := C) (Γ := Γ) 1 
   .cons (.defaultRef _ x rfl rfl (by decide) (.fixedPrimitive .uint 0)) (.nil _)
 example (b : Nat) (K L : AliasEnv) (P : Prog C Γ Γ) :
     ¬ ConstructionStmtSyntax b K (.block P) L := fun | .object h => nomatch h
+
+-- Dynamic copies invalidate indexed aliases even though the source statement does not shrink.
+example {p : PrimTy} {dst : Loc C Γ (.array (.prim p))}
+    {src : MPath C Γ (.array (.prim p))} (hl : CoreLocSyntax [.indexed] false dst)
+    (hp : MemoryPointerSyntax src) :
+    FixedMemoryStmtSyntax [.indexed] (.assignFromMem dst src) [.unreadable] := .array hl hp
+example (K : AliasEnv) {n : Nat} {dst : Loc C Γ (.ref (.fixed .uint n))}
+    {src : MPath C Γ (.ref (.fixed .uint n))} (hl : CoreLocSyntax K false dst)
+    (hp : MemoryPointerSyntax src) (hn : n < Evm.W) :
+    FixedMemoryStmtSyntax K (.assign dst (.copyMem src)) K := .copy hl hp hn
+example (K L : AliasEnv) (dst : Loc C Γ (.ref (.fixed .uint Evm.W)))
+    (src : MPath C Γ (.ref (.fixed .uint Evm.W))) :
+    ¬ FixedMemoryStmtSyntax K (.assignFromMem dst src) L := by
+  intro h
+  cases h with
+  | fixed _ _ h => exact (Nat.lt_irrefl _ h)
+example (K L : AliasEnv) (i : Idx Γ (.val .bool)) :
+    ¬ FixedMemoryStmtSyntax (C := C) K (.assignLocal i (.simple (.bool true))) L := fun h => nomatch h
+
+-- The union accepts construction and checks in sequence, including at base zero.
+example (K : AliasEnv) (i : Idx Γ (.val .bool)) : CopyConstructionProgSyntax (C := C) 0 K
+    (.cons (.assignLocal i (.simple (.bool true))) (.cons (.require (.simple (.bool true))) .nil)) K :=
+  .cons (.construction (.object (.assign i (.core (.simple (.bool true))))))
+    (.cons (.fixed (.require (.core (.simple (.bool true))))) (.nil _))
+-- Moving the same construction leaf inside a block is outside this family's language.
+example (b : Nat) (K L : AliasEnv) (i : Idx Γ (.val .bool)) :
+    ¬ CopyConstructionStmtSyntax (C := C) b K
+      (.block (.cons (.assignLocal i (.simple (.bool true))) .nil)) L := by
+  intro h
+  cases h with
+  | construction h => cases h with | object h => nomatch h
+  | fixed h => cases h with | block h => cases h with | cons h _ => nomatch h
 
 end Solidity.Examples.StructuralTotalWide

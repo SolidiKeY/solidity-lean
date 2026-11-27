@@ -165,6 +165,8 @@
 | `Backend/CompilerTotalWideObjectSyntax.lean` | Independent object pointers, values, sources and statement/program domains for both array layouts. |
 | `Backend/CompilerTotalWideLoopSyntax.lean` | Independent memory-loop and scoped-loop domains with finite bodies and exact restored alias knowledge. |
 | `Backend/CompilerTotalWideConstructionSyntax.lean` | Independent construction defaults, allocation shapes and statement/program domain; preserves literal-zero admission. |
+| `Backend/CompilerTotalWideFixedSyntax.lean` | Independent fixed-memory storage-copy domain with exact alias invalidation and restricted scopes. |
+| `Backend/CompilerTotalWideCopyConstructionSyntax.lean` | Independent sequential construction/copy union; scopes retain the fixed-copy language. |
 | `Backend/Payments/EntrySuccess.lean` | Actual checked-entry acceptance and successful execution on every supported core input; reuses payment-exact success, with pinned standard axioms. |
 | `Evm/MachineV2.lean` | Versioned pair (H57) of the frozen machine: `OutV2` with `revert data`/`ret m data`, `MachineV2` with return buffer, callee reply oracle and call journal, `InstrV2` (`REVERT`/`RETURN` with data, `RETURNDATASIZE`, `RETURNDATACOPY`, `CALLIN` with input bytes); migration to the frozen run (`forget_run_lift`, `callIn_forget`, `callIn_step`) and the return-buffer law `callIn_returndata`. |
 | `Evm/MachineV2Controls.lean` | Kernel-checked joint witness (call, buffer, copy, revert with data), `RETURN` with data, and negative controls (reply-dependent revert data, blind frozen projection, input window read, slot window, copy past buffer, unentered, refused and self calls, partial cell write). |

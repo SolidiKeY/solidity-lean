@@ -24,3 +24,5 @@
 | `Backend/CompilerTotalWideObjectSyntax.lean` | Independent object pointers, values, sources and statement/program domains for both array layouts. |
 | `Backend/CompilerTotalWideLoopSyntax.lean` | Independent memory-loop and scoped-loop domains with finite bodies and exact restored alias knowledge. |
 | `Backend/CompilerTotalWideConstructionSyntax.lean` | Independent construction defaults, allocation shapes and statement/program domain; preserves literal-zero admission. |
+| `Backend/CompilerTotalWideFixedSyntax.lean` | Independent fixed-memory storage-copy domain with exact alias invalidation and restricted scopes. |
+| `Backend/CompilerTotalWideCopyConstructionSyntax.lean` | Independent sequential construction/copy union; scopes retain the fixed-copy language. |
