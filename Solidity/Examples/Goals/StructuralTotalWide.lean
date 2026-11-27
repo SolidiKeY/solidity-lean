@@ -3,6 +3,7 @@ import Solidity.Backend.CompilerTotalWideLeaves
 import Solidity.Backend.CompilerTotalWideAliasState
 import Solidity.Backend.CompilerTotalWideCoreSelectors
 import Solidity.Backend.CompilerTotalWideCoreSources
+import Solidity.Backend.CompilerTotalWideCoreRecognition
 import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
 import Solidity.Backend.CompilerTotalWideMemoryProgramSyntax
 import Solidity.Backend.CompilerTotalWideReferenceArraySyntax
@@ -537,5 +538,31 @@ example (K : AliasEnv) (q : SPath C Γ (.array (.array .uint))) :
   intro h
   have hs := ((corePushSyntax_iff _ _).mpr h).2
   nomatch hs
+
+-- Stateful recognition preserves exact knowledge, including unbounded list lengths.
+example (K : AliasEnv) (ann : LoopAnn C Γ) :
+    Evm.inFrag (AliasEnv.toFrag Γ K)
+      (.loop ann (.simple (.bool true)) (.nil : Prog C Γ Γ)) = some (AliasEnv.toFrag Γ K) :=
+  (CoreStmtSyntax.loop ann (.simple (.bool true)) (.nil K)
+    (by simp only [AliasEnv.restrict, Nat.sub_self, List.drop_zero])).accepts
+example : Evm.inFragP (C := C) (AliasEnv.toFrag [.alias (.array .uint)] [.indexed])
+    (.cons (.push (.alias .here) none rfl) (.cons (.pop (.alias .here)) .nil)) =
+      some (AliasEnv.toFrag [.alias (.array .uint)] [.unreadable]) :=
+  (CoreProgSyntax.cons (Γ := [.alias (.array .uint)]) (K := [.indexed]) (.push rfl (.alias .here .indexed) (.empty .uint))
+    (.cons (.pop (.alias .here .indexed)) (.nil _))).accepts
+example (r : Name) (hr : C.rootType r = some (.array .uint)) :
+    Evm.inFrag (AliasEnv.toFrag [] [.indexed, .stable])
+      (.call "shrink" .nil .none (.cons (.pop (.loc (.root r hr))) (.nil : Prog C [] []))) =
+      some (AliasEnv.toFrag [] [.unreadable, .stable]) :=
+  (CoreStmtSyntax.call "shrink" .nil .none
+    (.cons (.pop (.loc (.root false r hr))) (.nil _))).accepts
+example (r : Name) (hr : C.rootType r = some (.array .uint)) :
+    Evm.Prog.pushes (.cons (.push (.loc (.root r hr)) none rfl)
+      (.cons (.pop (.loc (.root r hr))) (.nil : Prog C [] []))) = 1 ∧
+    Evm.Prog.shrinks (.cons (.push (.loc (.root r hr)) none rfl)
+      (.cons (.pop (.loc (.root r hr))) (.nil : Prog C [] []))) = true := by
+  have hs := (CoreProgSyntax.cons (Γ := []) (K := []) (.push rfl (.loc (.root false r hr)) (.empty .uint))
+    (.cons (.pop (.loc (.root false r hr))) (.nil _))).effects
+  exact ⟨hs.1.symm, hs.2.2.symm⟩
 
 end Solidity.Examples.StructuralTotalWide

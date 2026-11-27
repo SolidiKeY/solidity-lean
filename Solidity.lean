@@ -170,8 +170,10 @@ import Solidity.Backend.CompilerTotalWideConstructionSyntax
 import Solidity.Backend.CompilerTotalWideCopyConstruction
 import Solidity.Backend.CompilerTotalWideCopyConstructionSyntax
 import Solidity.Backend.CompilerTotalWideCore
+import Solidity.Backend.CompilerTotalWideCoreEffects
 import Solidity.Backend.CompilerTotalWideCoreOperands
 import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
+import Solidity.Backend.CompilerTotalWideCoreRecognition
 import Solidity.Backend.CompilerTotalWideCoreSelectors
 import Solidity.Backend.CompilerTotalWideCoreSources
 import Solidity.Backend.CompilerTotalWideCoreSyntax
