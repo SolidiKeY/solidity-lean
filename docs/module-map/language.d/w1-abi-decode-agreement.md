@@ -1,0 +1,2 @@
+| `Correctness/Elab/AbiDecodeCongruence.lean` | Run-level callback agreement for `abiDecodeWith`, preserving errors, programs, fresh state and memo; public rewrite agreement uses its synthesized internal request. Helper agreement only, not elaborator totality. |
+| `Examples/ElabTotal/AbiDecodeCongruence.lean` | Instantiated decoder checks for a successful calldata slice, malformed public arity and a malformed slice that must still hoist. |
