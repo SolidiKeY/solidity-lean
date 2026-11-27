@@ -51,6 +51,8 @@ theorem bool_not_false_source (G : Glob E) (F : Fr)
       (.ok (.normal (.cons (.bool true) (.cons (.bool false) .nil))), (.nil, st)) := by
   rfl
 
+example : (!true : Bool) ≠ !false := by decide
+
 theorem bool_not_identity_refused (D : Layout) (C : Contract) (H : HTy) :
     ¬ LocalsRel D C H [.bool,.bool]
       (.cons (.bool false) (.cons (.bool true) .nil)) (true,true,()) := by
