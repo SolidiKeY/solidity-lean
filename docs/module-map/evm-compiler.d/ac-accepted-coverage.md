@@ -22,3 +22,4 @@
 | `Backend/CompilerTotalWideMemoryProgramSyntax.lean` | Independent finite-memory statement/program domains with exact alias transitions; recognition proofs pending. |
 | `Backend/CompilerTotalWideReferenceArraySyntax.lean` | Independent dynamic reference-pointer and reference-array statement/program domains. |
 | `Backend/CompilerTotalWideObjectSyntax.lean` | Independent object pointers, values, sources and statement/program domains for both array layouts. |
+| `Backend/CompilerTotalWideLoopSyntax.lean` | Independent memory-loop and scoped-loop domains with finite bodies and exact restored alias knowledge. |

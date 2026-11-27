@@ -2,6 +2,7 @@ import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
 import Solidity.Backend.CompilerTotalWideMemoryProgramSyntax
 import Solidity.Backend.CompilerTotalWideReferenceArraySyntax
 import Solidity.Backend.CompilerTotalWideObjectSyntax
+import Solidity.Backend.CompilerTotalWideLoopSyntax
 
 /-! Source-domain boundary checks for the structural-totality development.
 These establish grammar membership, not compiler acceptance or the goal status.
@@ -248,5 +249,39 @@ example (K L : AliasEnv) (P : Prog C Γ Γ) :
     ¬ ObjectStmtSyntax K (.block P) L := fun h => nomatch h
 example (K L : AliasEnv) (P : Prog C Γ Γ) :
     ¬ ReferenceArrayStmtSyntax K (.block P) L := fun h => nomatch h
+
+-- Memory loops may allocate scoped locals; no extra runtime-capacity premise is imposed.
+example (K : AliasEnv) (ann : LoopAnn C []) (x : Var) : MemoryLoopStmtSyntax 1 K
+    (.loop ann (.simple (.bool true)) (.cons (.declMem (.array .uint) x none rfl rfl) .nil)) K :=
+  .loop ann (.core (.simple (.bool true)))
+    (.cons (.declMem _ _ _ _ _ (.array .uint (by decide))) (.nil _)) rfl
+example (b : Nat) (K : AliasEnv) : MemoryLoopProgSyntax (C := C) (Γ := Γ) b K
+    (.cons .revert .nil) K := .cons (.finite (.revert K)) (.nil K)
+
+-- Scoped loops admit surrounding blocks and conditionals; the basic family does not.
+example (ann : LoopAnn C []) : MemoryLoopScopeStmtSyntax 0 []
+    (.block (.cons (.loop ann (.simple (.bool true)) .nil) .nil)) [] :=
+  .block (.cons (.base (.loop ann (.core (.simple (.bool true))) (.nil []) rfl)) (.nil []))
+example (ann : LoopAnn C []) : MemoryLoopScopeStmtSyntax 0 []
+    (.ite (.simple (.bool true)) (.cons (.loop ann (.simple (.bool true)) .nil) .nil) .nil) [] :=
+  .ite (.core (.simple (.bool true)))
+    (.cons (.base (.loop ann (.core (.simple (.bool true))) (.nil []) rfl)) (.nil [])) (.nil [])
+example (b : Nat) (K L : AliasEnv) (ann : LoopAnn C Γ) : ¬ MemoryLoopStmtSyntax b K
+    (.block (.cons (.loop ann (.simple (.bool true)) .nil) .nil)) L := by
+  intro h
+  cases h with
+  | finite h => cases h with
+    | block hp => cases hp with
+      | cons hs _ => nomatch hs
+
+-- Even the scoped family keeps loop bodies finite: no nested loop is admitted.
+example (b : Nat) (K L : AliasEnv) (ann : LoopAnn C Γ) : ¬ MemoryLoopScopeStmtSyntax b K
+    (.loop ann (.simple (.bool true)) (.cons (.loop ann (.simple (.bool true)) .nil) .nil)) L := by
+  intro h
+  cases h with
+  | base h => cases h with
+    | finite h => nomatch h
+    | loop _ _ hp _ => cases hp with
+      | cons hs _ => nomatch hs
 
 end Solidity.Examples.StructuralTotalWide
