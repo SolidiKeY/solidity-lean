@@ -1,5 +1,7 @@
 import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
 import Solidity.Backend.CompilerTotalWideMemoryProgramSyntax
+import Solidity.Backend.CompilerTotalWideReferenceArraySyntax
+import Solidity.Backend.CompilerTotalWideObjectSyntax
 
 /-! Source-domain boundary checks for the structural-totality development.
 These establish grammar membership, not compiler acceptance or the goal status.
@@ -206,5 +208,45 @@ example (b : Nat) (K : AliasEnv) (r : Name) (hr : C.rootType r = some .uint) :
       (.simple (.local (.there .here))))))) K :=
   .storageWrite (.root false r hr)
     (.readArray (.local .here rfl) (.core (.simple (.local (.there .here)))))
+
+-- Object pointers admit fixed indexing; reference-array pointers exclude it.
+example (K : AliasEnv) (n : Nat) (hm : (Ty.ref (.fixed (.ref R) n)).mapFree = true) :
+    ObjectPointerSyntax (C := C) (Γ := [.mem (.fixed (.ref R) n), .val .uint]) K
+    (.loc (.index .fixed (.var .here hm) (.simple (.local (.there .here))))) :=
+  .index .fixed (.local .here hm) (.simple (.local (.there .here)))
+example (K : AliasEnv) (n : Nat) (q : MPath C Γ (.ref (.fixed (.ref R) n))) (i : Val C Γ .uint) :
+    ¬ ReferencePointerSyntax K (.loc (.index .fixed q i)) := fun h => nomatch h
+example (K : AliasEnv) : ReferencePointerSyntax (C := C)
+    (Γ := [.mem (.array (.array .uint)), .val .uint]) K
+    (.loc (.index .dyn (.var .here rfl) (.simple (.local (.there .here))))) :=
+  .index (.local .here rfl) (.simple (.local (.there .here)))
+
+-- Objects read fixed primitive arrays, but read indices cannot themselves read memory.
+example (K : AliasEnv) (n : Nat) : ObjectValSyntax (C := C)
+    (Γ := [.mem (.fixed .uint n), .val .uint]) K
+    (.readMem (.index .fixed (.var .here rfl) (.simple (.local (.there .here))))) :=
+  .read .fixed (.local .here rfl) (.simple (.local (.there .here)))
+example (K : AliasEnv) (q : MPath C Γ (.array .uint)) (i : Val C Γ .uint) :
+    ¬ ObjectValSyntax K (.readMem (.index .dyn q (.readMem (.index .dyn q i)))) :=
+  fun | .core h => nomatch h | .read _ _ h => nomatch h
+
+-- Reference-array writes preserve knowledge and do not admit scalar declarations.
+example (K : AliasEnv) : ReferenceArrayProgSyntax (C := C) (Γ := [.mem (.array .uint), .val .uint]) K
+    (.cons (.assignMem (.index .dyn (.var .here rfl) (.simple (.local (.there .here))))
+      (.val (.simple (.local (.there .here))))) .nil) K :=
+  .cons (.primitive (.local .here rfl) (.simple (.local (.there .here)))
+    (.simple (.local (.there .here)))) (.nil K)
+example (K L : AliasEnv) (x : Var) :
+    ¬ ReferenceArrayStmtSyntax (C := C) (Γ := Γ) K (.declLocal .bool x (some (.simple (.bool true)))) L :=
+  fun h => nomatch h
+example (K : AliasEnv) (x : Var) : ObjectProgSyntax (C := C) (Γ := Γ) K
+    (.cons (.declLocal .bool x (some (.simple (.bool true)))) .nil) (.stable :: K) :=
+  .cons (.declare x (.core (.simple (.bool true)))) (.nil _)
+example (K L : AliasEnv) (x : Var) :
+    ¬ ObjectStmtSyntax (C := C) (Γ := Γ) K (.declLocal .bool x none) L := fun h => nomatch h
+example (K L : AliasEnv) (P : Prog C Γ Γ) :
+    ¬ ObjectStmtSyntax K (.block P) L := fun h => nomatch h
+example (K L : AliasEnv) (P : Prog C Γ Γ) :
+    ¬ ReferenceArrayStmtSyntax K (.block P) L := fun h => nomatch h
 
 end Solidity.Examples.StructuralTotalWide
