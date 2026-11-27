@@ -79,9 +79,16 @@ example (K : AliasEnv) : ¬ CorePushSyntax (C := C) (Γ := Γ) K
     (T := .ref R) none := fun h => nomatch h
 example (K : AliasEnv) (v : Val C Γ .bool) (hv : CoreValSyntax K v) :
     CorePushSyntax K (some (.val v)) := .value (.val hv)
-example (K : AliasEnv) (q : SPath C Γ (.ref R)) (hm : (Ty.ref R).mapFree = true)
-    (hs : Evm.static (.ref R) = true) (fits : ∀ o ∈ Evm.leaves (.ref R), o < Evm.W)
-    (hq : CorePathSyntax K false q) : CoreSourceSyntax K (.copy q hm) := .copy hm hs fits hq
+example (K : AliasEnv) (q : SPath C Γ (.ref (.fixed .uint 1)))
+    (hq : CorePathSyntax K false q) : CoreSourceSyntax K (.copy q rfl) := by
+  apply CoreSourceSyntax.copy rfl rfl ?_ hq
+  change ∀ o ∈ [0], o < Evm.W
+  intro o ho
+  have h : o = 0 := List.mem_singleton.mp ho
+  subst o
+  exact Evm.W_pos
+example (K : AliasEnv) (q : SPath C Γ (.array .uint)) :
+    ¬ CoreSourceSyntax K (.copy q rfl) := fun | .copy _ hs _ _ => nomatch hs
 example (K : AliasEnv) (q : MPath C Γ (.ref R)) :
     ¬ CoreSourceSyntax K (.copyMem q) := fun h => nomatch h
 
