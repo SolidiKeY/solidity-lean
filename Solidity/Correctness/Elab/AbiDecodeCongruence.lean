@@ -25,31 +25,6 @@ theorem Out.pure_value {α : Type} {sc : ElabScope} {a b : α}
   cases h
   rfl
 
-/-- Positional evidence for a decoder's unchanged list computations. -/
-inductive AbiDecodePairs {α β : Type} (R : α → β → Prop) : List α → List β → Prop
-  | nil : AbiDecodePairs R [] []
-  | cons {a b as bs} : R a b → AbiDecodePairs R as bs → AbiDecodePairs R (a :: as) (b :: bs)
-
-/-- A successful list loop relates every input to its corresponding output. -/
-theorem Out.mapM {α β : Type} {sc : ElabScope} (f : α → ElabM β)
-    {xs : List α} {ys : List β} (h : Out sc (xs.mapM f) ys) :
-    AbiDecodePairs (fun x y => Out sc (f x) y) xs ys := by
-  induction xs generalizing ys with
-  | nil => rcases h with ⟨_, _, _, _, h⟩; cases h; exact .nil
-  | cons x xs ih =>
-    simp only [List.mapM_cons] at h
-    obtain ⟨y, hy, h⟩ := h.bind
-    obtain ⟨ys', hys, h⟩ := h.bind
-    rcases h with ⟨_, _, _, _, h⟩
-    cases h
-    exact .cons hy (ih hys)
-
-/-- A decoded member's emitted statements, described without a second word
-producer. Its read and value are those of the unchanged `abiDecodeAt`. -/
-def AbiDecodeWord (d : ByteSrc) (k : AbiKind) (o : RawExpr)
-    (put : RawExpr → RawStmt) (ss : List RawStmt) : Prop :=
-  ∃ w reads v, abiDecodeAt k.tyName d w o = some (reads, v) ∧ ss = reads ++ [put v]
-
 private theorem decode_call_name {f g : String} {as bs : List RawExpr}
     (h : RawExpr.call f as = .call g bs) : f = g := by
   cases h
@@ -86,55 +61,6 @@ inductive AbiDecodeSource (sc : ElabScope)
   | memory (P Q : SProg C) (b' : RawExpr) (d : String) (hv : AbiDecodeOrdinary b)
       (hh : Out sc (H b) (P, b')) (hm : Out sc (M b') (Q, d)) :
       AbiDecodeSource sc H M b (d : ByteSrc)
-
-/-- Statement callback inputs described by existing helper outputs, never by
-another statement producer. Fresh spellings are parameters of these shapes. -/
-inductive AbiDecodeStmts (sc : ElabScope) (Te : RawExpr) (d : ByteSrc)
-    (i : Nat) (enough : RawStmt) : List RawStmt → Prop
-  | enum (ty w x : String) (ms : List Name) (reads : List RawStmt) (v : RawExpr)
-      (ht : Te = .name ty) (hd : dynBytesTy ty = false)
-      (he : lookupBy ty C.enums = some ms) (hr : abiDecodeAt "uint8" d w (.num (32*i)) = some (reads,v)) :
-      AbiDecodeStmts sc Te d i enough ([enough] ++ reads ++
-        [.require (.binop .lt (.name w) (.num ms.length)), .decl (.named ty) x (some (.call ty [.name w]))])
-  | value (ty w x : String) (reads : List RawStmt) (v : RawExpr)
-      (ht : Te = .name ty) (hd : dynBytesTy ty = false) (he : lookupBy ty C.enums = none)
-      (hk : (valueKind? ty).isSome = true) (hr : abiDecodeAt ty d w (.num (32*i)) = some (reads,v)) :
-      AbiDecodeStmts sc Te d i enough ([enough] ++ reads ++ [.decl (.named ty) x (some v)])
-  | nested (t : AbiTy) (T : RawTy) (x : String) (ss : List RawStmt)
-      (hk : decodeKind? C Te = none) (ht : abiDecodeTy? C Te = some (t,T))
-      (hb : (((abiEnumBelow? Te).map (·.2)).getD []).all (fun (k, _) => (t.valKeys "").contains k) = true)
-      (hd : t.dynamic = false)
-      (hr : Out sc (abiReadGen C d t T (.num (32*i)) (fun v => .declMemory T x (some v))
-        (((abiEnumBelow? Te).map (·.2)).getD [])) ss) :
-      AbiDecodeStmts sc Te d i enough ([enough] ++ ss)
-  | nestedDyn (t : AbiTy) (T : RawTy) (x at0 : String) (s1 ss : List RawStmt) (off : RawExpr)
-      (hk : decodeKind? C Te = none) (ht : abiDecodeTy? C Te = some (t,T))
-      (hb : (((abiEnumBelow? Te).map (·.2)).getD []).all (fun (k, _) => (t.valKeys "").contains k) = true)
-      (hd : t.dynamic = true) (hw : Out sc (abiWordAt d (.uint 256) (.num (32*i))) (s1,off))
-      (hr : Out sc (abiReadGen C d t T (.name at0) (fun v => .declMemory T x (some v))
-        (((abiEnumBelow? Te).map (·.2)).getD [])) ss) :
-      AbiDecodeStmts sc Te d i enough ([enough] ++ (s1 ++ [.decl (.named "uint") at0 (some off)] ++ ss))
-  | struct (st : String) (ty x : String) (reads : List (List RawStmt))
-      (hk : decodeKind? C Te = some (.tuple st)) (ht : Te = .name ty)
-      (hr : AbiDecodePairs (fun ((g,kk),j) r => AbiDecodeWord d kk (.num (32*(i+j)))
-        (fun v => .assign (.field (.name x) g) v) r) ((AbiKind.ofStruct st).getD []).zipIdx reads) :
-      AbiDecodeStmts sc Te d i enough ([enough, .declMemory (.named ty) x none] ++ reads.flatten)
-  | fixed (kk : AbiKind) (m : Nat) (ty x : String) (len : RawExpr) (reads : List (List RawStmt))
-      (hk : decodeKind? C Te = some (.fixed kk m)) (ht : Te = .index (.name ty) len)
-      (hr : AbiDecodePairs (fun j r => AbiDecodeWord d kk (.num (32*(i+j)))
-        (fun v => .assign (.index (.name x) (.num j)) v) r) (List.range m) reads) :
-      AbiDecodeStmts sc Te d i enough ([enough, .declMemory (.fixed (.named ty) m) x none] ++ reads.flatten)
-  | array (kk : AbiKind) (ty x o L j : String) (body : List RawStmt)
-      (hk : decodeKind? C Te = some (.arr kk)) (ht : Te = .name ty)
-      (hr : AbiDecodeWord d kk (.binop .add ((RawExpr.name o).addN 32) (.binop .mul (.name j) (.num 32)))
-        (fun v => .assign (.index (.name x) (.name j)) v) body) :
-      AbiDecodeStmts sc Te d i enough ([enough] ++ abiAssemble d o (.num (32*i)) 32 ++
-        abiBounds d (.name o) (.num 32) ++ abiAssemble d L (.name o) 32 ++
-        abiSeqBounds d 32 (.name L) ((RawExpr.name o).addN 32) ++ [
-          .declMemory (.array (.named (ty.dropRight 2))) x (some (.newArr (.array (.named (ty.dropRight 2))) (.name L))),
-          .decl (.named "uint") j (some (.num 0)),
-          .whileLoop {} (.binop .lt (.name j) (.name L))
-            (body ++ [.assign (.name j) (.binop .add (.name j) (.num 1))])])
 
 /-- Decoder callbacks preserve the complete run, including failures and memo.
 The memory callback receives the expression returned by the preceding hoist.
