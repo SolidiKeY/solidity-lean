@@ -18,6 +18,14 @@ theorem normal_nil (ps : List PrimTy) (G : Glob E) (F : Fr)
     subst ls'
     exact ⟨⟨model, List.prefix_refl _⟩, rfl, related⟩
 
+example (ps : List PrimTy) (G : Glob E) (F : Fr)
+    (nps : Nat) (ph : Option (Ph E))
+    (ls : Locals E.layout (sourceContext ps)) (st : St E) :
+    (execItems G F 0 nps ph
+      (.nil : RItems E R M k (sourceContext ps) (sourceContext ps)) ls).run (.nil, st) =
+      (.error .timeout, (.nil, st)) := by
+  rfl
+
 theorem normal_cons {ps ms qs : List PrimTy} (G : Glob E) (F : Fr)
     (nps : Nat) (ph : Option (Ph E))
     (s : RStmt E R M k (sourceContext ps) (sourceContext ms))

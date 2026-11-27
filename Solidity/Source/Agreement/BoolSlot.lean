@@ -12,6 +12,18 @@ def modelBoolSlot (tail : List PrimTy) : (pre : List PrimTy) →
   | [] => .here
   | _::ps => .there (modelBoolSlot tail ps)
 
+example (pre tail : List PrimTy) :
+    (sourceBoolSlot tail pre).toNat = pre.length := by
+  induction pre with
+  | nil => rfl
+  | cons p ps ih => exact congrArg Nat.succ ih
+
+example (pre tail : List PrimTy) :
+    (modelBoolSlot tail pre).toNat = pre.length := by
+  induction pre with
+  | nil => rfl
+  | cons p ps ih => exact congrArg Nat.succ ih
+
 theorem bool_slot_position (pre tail : List PrimTy) :
     (sourceBoolSlot tail pre).toNat = (modelBoolSlot tail pre).toNat := by
   induction pre with
