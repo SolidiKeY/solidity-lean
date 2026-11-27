@@ -14,3 +14,5 @@
 | `Backend/CompilerTotalWideFixedMemory.lean` | FixedMemory branch domain acceptance and exact candidate/public refusal boundaries. |
 | `Backend/CompilerTotalWideCopyConstruction.lean` | CopyConstruction branch domain acceptance and exact candidate/public refusal boundaries. |
 | `Backend/CompilerTotalWideStructuralSyntax.lean` | Independent simple-value and memory struct-pointer syntax foundations; no compiler-success, emitted-code, semantic-certificate or resource premise. |
+| `Backend/CompilerTotalWideCoreSyntax.lean` | Independent alias-state, core storage-path, value, compound-target and scalar-argument domains; no recognizer-success premise. |
+| `Examples/Goals/StructuralTotalWide.lean` | Positive and negative source-domain boundary controls; structural goal registration and recognition proofs remain pending. |
