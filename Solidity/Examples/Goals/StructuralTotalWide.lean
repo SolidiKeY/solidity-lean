@@ -3,6 +3,7 @@ import Solidity.Backend.CompilerTotalWideLeaves
 import Solidity.Backend.CompilerTotalWideAliasState
 import Solidity.Backend.CompilerTotalWideCoreSelectors
 import Solidity.Backend.CompilerTotalWideCoreSources
+import Solidity.Backend.CompilerTotalWideMemoryTargets
 import Solidity.Backend.CompilerTotalWideMemoryValues
 import Solidity.Backend.CompilerTotalWideStructuralCore
 import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
@@ -647,5 +648,26 @@ example (b : Nat) (K : AliasEnv) : ¬ ∃ out,
   have hs := (finiteMemoryValSyntax_iff b _).mpr h
   cases hs with | core hc => cases hc with | simple hc =>
     cases hc with | env _ _ hn => exact hn rfl
+
+-- Ordinary increments accept struct-field array pointers at base zero.
+example (K : AliasEnv) (op : IncDec) {s f : Name}
+    (hm : (Ty.ref (.struct s)).mapFree = true)
+    (hf : C.fieldType s f = some (.array .uint)) : ∃ out,
+    Evm.Memory.compileBump 0 (AliasEnv.toFrag [.mem (.struct s), .val .uint] K) op rfl
+      (.mindex .dyn (.loc (.field (.var .here hm) f hf)) (.local (.there .here))) = some out :=
+  (FiniteMemoryTargetSyntax.array (.field (.var .here hm) hf (.local .here hm))
+    (.local (.there .here))).accepts 0 op rfl
+example (K : AliasEnv) (b : Nat) (op : IncDec) (r : Name)
+    (hr : C.rootType r = some .uint) : ¬ ∃ out,
+    Evm.Memory.compileBump b (AliasEnv.toFrag Γ K) op rfl (.root r hr) = some out := by
+  intro h
+  have hs := (finiteMemoryTargetSyntax_iff (.root r hr) b op rfl).mpr h
+  nomatch hs
+example (K : AliasEnv) (b : Nat) (op : IncDec) : ¬ ∃ out,
+    Evm.Memory.compileBump (C := C) b (AliasEnv.toFrag [.mem (.array .uint)] K) op rfl
+      (.mindex .dyn (.var .here rfl) (.env .selfBalance rfl)) = some out := by
+  intro h
+  have hs := (finiteMemoryTargetSyntax_iff _ b op rfl).mpr h
+  cases hs with | array _ hi => cases hi with | env _ _ hn => exact hn rfl
 
 end Solidity.Examples.StructuralTotalWide
