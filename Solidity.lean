@@ -177,6 +177,7 @@ import Solidity.Backend.CompilerTotalWideConstructionSyntax
 import Solidity.Backend.CompilerTotalWideCopyConstruction
 import Solidity.Backend.CompilerTotalWideCopyConstructionSyntax
 import Solidity.Backend.CompilerTotalWideCore
+import Solidity.Backend.CompilerTotalWideCoreConverse
 import Solidity.Backend.CompilerTotalWideCoreEffects
 import Solidity.Backend.CompilerTotalWideCoreOperands
 import Solidity.Backend.CompilerTotalWideCoreProgramSyntax

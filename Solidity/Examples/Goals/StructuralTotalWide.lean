@@ -3,7 +3,7 @@ import Solidity.Backend.CompilerTotalWideLeaves
 import Solidity.Backend.CompilerTotalWideAliasState
 import Solidity.Backend.CompilerTotalWideCoreSelectors
 import Solidity.Backend.CompilerTotalWideCoreSources
-import Solidity.Backend.CompilerTotalWideCoreRecognition
+import Solidity.Backend.CompilerTotalWideCoreConverse
 import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
 import Solidity.Backend.CompilerTotalWideMemoryProgramSyntax
 import Solidity.Backend.CompilerTotalWideReferenceArraySyntax
@@ -564,5 +564,39 @@ example (r : Name) (hr : C.rootType r = some (.array .uint)) :
   have hs := (CoreProgSyntax.cons (Γ := []) (K := []) (.push rfl (.loc (.root false r hr)) (.empty .uint))
     (.cons (.pop (.loc (.root false r hr))) (.nil _))).effects
   exact ⟨hs.1.symm, hs.2.2.symm⟩
+
+-- Converse controls reject invalid knowledge and nonquiet loops, regardless of output.
+example (F : Evm.Frag [.alias (.array .uint)]) :
+    Evm.inFrag (C := C) (AliasEnv.toFrag [.alias (.array .uint)] [])
+      (.pop (.alias .here)) ≠ some F := by
+  intro h
+  obtain ⟨e, hs⟩ := coreStmtSyntax_of [] _ F h
+  generalize AliasEnv.ofFrag F = L at hs
+  cases hs with | pop hp => cases hp with | alias _ hr => nomatch hr
+example (ann : LoopAnn C [.alias (.array .uint)]) (F : Evm.Frag [.alias (.array .uint)]) :
+    Evm.inFrag (AliasEnv.toFrag [.alias (.array .uint)] [.stable])
+      (.loop ann (.simple (.bool true)) (.cons (.pop (.alias .here)) .nil)) ≠ some F := by
+  intro h
+  obtain ⟨e, hs⟩ := coreStmtSyntax_of [.stable] _ F h
+  generalize AliasEnv.ofFrag F = L at hs
+  cases hs with | loop _ _ hb _ =>
+    have he := hb.effects.2.2
+    cases he
+example (K L : AliasEnv) (i : Idx Γ (.val .uint)) :
+    (∃ e, CoreStmtSyntax (C := C) K (.assignLocal i (.simple (.lit 1 rfl))) L e) ↔ L = K := by
+  rw [coreStmtSyntax_iff]
+  constructor
+  · intro h
+    have he := congrArg AliasEnv.ofFrag (Option.some.inj h)
+    simpa only [AliasEnv.ofFrag_toFrag] using he.symm
+  · rintro rfl; rfl
+example (K L : AliasEnv) :
+    (∃ e, CoreProgSyntax (C := C) (Γ := Γ) K (.cons .revert .nil) L e) ↔ L = K := by
+  rw [coreProgSyntax_iff]
+  constructor
+  · intro h
+    have he := congrArg AliasEnv.ofFrag (Option.some.inj h)
+    simpa only [AliasEnv.ofFrag_toFrag] using he.symm
+  · rintro rfl; rfl
 
 end Solidity.Examples.StructuralTotalWide

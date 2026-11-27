@@ -36,3 +36,4 @@
 | `Backend/CompilerTotalWideCoreSources.lean` | Exact storage assignment and push selector admission, retaining static-copy offsets and primitive-only empty initializers. |
 | `Backend/CompilerTotalWideCoreEffects.lean` | Exact push, payment and shrink effects for independent core statement/program derivations. |
 | `Backend/CompilerTotalWideCoreRecognition.lean` | Forward core statement/program recognition with exact arbitrary-list alias outputs, calls and quiet loops. |
+| `Backend/CompilerTotalWideCoreConverse.lean` | Complete core recognizer converse and exact statement/program output equivalences for arbitrary alias knowledge. |

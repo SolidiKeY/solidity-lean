@@ -177,6 +177,7 @@
 | `Backend/CompilerTotalWideCoreSources.lean` | Exact storage assignment and push selector admission, retaining static-copy offsets and primitive-only empty initializers. |
 | `Backend/CompilerTotalWideCoreEffects.lean` | Exact push, payment and shrink effects for independent core statement/program derivations. |
 | `Backend/CompilerTotalWideCoreRecognition.lean` | Forward core statement/program recognition with exact arbitrary-list alias outputs, calls and quiet loops. |
+| `Backend/CompilerTotalWideCoreConverse.lean` | Complete core recognizer converse and exact statement/program output equivalences for arbitrary alias knowledge. |
 | `Backend/Payments/EntrySuccess.lean` | Actual checked-entry acceptance and successful execution on every supported core input; reuses payment-exact success, with pinned standard axioms. |
 | `Evm/MachineV2.lean` | Versioned pair (H57) of the frozen machine: `OutV2` with `revert data`/`ret m data`, `MachineV2` with return buffer, callee reply oracle and call journal, `InstrV2` (`REVERT`/`RETURN` with data, `RETURNDATASIZE`, `RETURNDATACOPY`, `CALLIN` with input bytes); migration to the frozen run (`forget_run_lift`, `callIn_forget`, `callIn_step`) and the return-buffer law `callIn_returndata`. |
 | `Evm/MachineV2Controls.lean` | Kernel-checked joint witness (call, buffer, copy, revert with data), `RETURN` with data, and negative controls (reply-dependent revert data, blind frozen projection, input window read, slot window, copy past buffer, unentered, refused and self calls, partial cell write). |
