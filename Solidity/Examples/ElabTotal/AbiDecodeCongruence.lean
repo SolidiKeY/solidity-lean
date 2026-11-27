@@ -11,7 +11,7 @@ private def rejectM (_ : RawExpr) : ElabM (SProg C × String) := throw "unused m
 private def rejectS (_ : List RawStmt) : ElabM (SProg C) := throw "unused statements"
 private def echoD (ty : String) (d : ByteSrc) (off n : Nat) : ElabM (SProg C × String) :=
   match d.off, d.len? with
-  | none, some (.num 64) =>
+  | none, none | none, some (.num 64) =>
     if ty == "bytes" && d.d == "input" && off == 32 && n == 2 then pure ([], "decoded")
     else throw "unexpected decoder arguments"
   | _, _ => throw "unexpected slice bounds"
@@ -38,6 +38,58 @@ theorem public_instantiated (sc : ElabScope) (b : RawExpr) (P : SProg C) :
   apply abiDecodeWith_public_agree
   intro _
   exact agree_refl _ _
+
+/-- Exact view congruence permits arbitrary differences in all bypassed
+callbacks and in byte decoding away from this successful request. -/
+theorem slice_instantiated (sc : ElabScope) :
+    Agree sc
+      (abiDecodeWith C (rejectH C) (rejectM C) (rejectS C) (echoD C) abiDecodeName
+        [.call sliceViewName [.name "input", .num 0, .num 64], .name "bytes", .num 1, .num 2])
+      (abiDecodeWith C (fun e => pure ([],e)) (fun _ => pure ([],"different"))
+        (fun _ => pure []) (fun _ _ _ _ => pure ([],"decoded")) abiDecodeName
+        [.call sliceViewName [.name "input", .num 0, .num 64], .name "bytes", .num 1, .num 2]) := by
+  apply abiDecodeWith_slice_bytes_agree
+  · decide
+  · rfl
+  · exact agree_refl _ _
+
+/-- The same exact view boundary preserves a byte callback's error; the two
+byte callbacks may disagree on every nonmatching request. -/
+theorem slice_error_instantiated (sc : ElabScope) :
+    Agree sc
+      (abiDecodeWith C (rejectH C) (rejectM C) (rejectS C) (echoD C) abiDecodeName
+        [.call sliceViewName [.name "input", .num 0, .num 64], .name "string", .num 1, .num 2])
+      (abiDecodeWith C (fun e => pure ([],e)) (fun _ => pure ([],"different"))
+        (fun _ => pure []) (fun _ _ _ _ => throw "unexpected decoder arguments") abiDecodeName
+        [.call sliceViewName [.name "input", .num 0, .num 64], .name "string", .num 1, .num 2]) := by
+  apply abiDecodeWith_slice_bytes_agree
+  · decide
+  · rfl
+  · exact agree_refl _ _
+
+/-- Ordinary bytes flow from hoist's rewritten expression through memory's
+returned name. Byte callbacks may disagree elsewhere; emitted prefixes remain
+arbitrary complete programs. -/
+theorem memory_instantiated (sc : ElabScope) (P Q R : SProg C) :
+    Agree sc
+      (abiDecodeWith C (fun _ => pure (P,.name "captured")) (fun _ => pure (Q,"input"))
+        (rejectS C) (fun ty d off n => do let _ ← echoD C ty d off n; pure (R,"decoded"))
+        abiDecodeName [.name "payload", .name "bytes", .num 1, .num 2])
+      (abiDecodeWith C (fun _ => pure (P,.name "captured")) (fun _ => pure (Q,"input"))
+        (rejectS C) (fun _ _ _ _ => pure (R,"decoded"))
+        abiDecodeName [.name "payload", .name "bytes", .num 1, .num 2]) := by
+  apply abiDecodeWith_source_agree
+  · intro _; exact agree_refl _ _
+  · intro _ _ _ _; exact agree_refl _ _
+  · intro _; exact agree_refl _ _
+  · intro ty d ht _ hsrc
+    cases ht
+    cases hsrc with
+    | view base o L h => cases h
+    | memory p q b' data _ _ hq =>
+      have he : data = "input" := congrArg Prod.snd hq.pure_value
+      subst data
+      exact agree_refl _ _
 
 /-- A malformed public call refuses before invoking any callback. -/
 theorem public_arity_failure (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
