@@ -164,6 +164,7 @@ import Solidity.Backend.CompilerTotal
 import Solidity.Backend.CompilerTotalWide
 import Solidity.Backend.CompilerTotalWideCommon
 import Solidity.Backend.CompilerTotalWideConstruction
+import Solidity.Backend.CompilerTotalWideConstructionSyntax
 import Solidity.Backend.CompilerTotalWideCopyConstruction
 import Solidity.Backend.CompilerTotalWideCore
 import Solidity.Backend.CompilerTotalWideCoreProgramSyntax

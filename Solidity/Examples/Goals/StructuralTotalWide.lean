@@ -3,6 +3,7 @@ import Solidity.Backend.CompilerTotalWideMemoryProgramSyntax
 import Solidity.Backend.CompilerTotalWideReferenceArraySyntax
 import Solidity.Backend.CompilerTotalWideObjectSyntax
 import Solidity.Backend.CompilerTotalWideLoopSyntax
+import Solidity.Backend.CompilerTotalWideConstructionSyntax
 
 /-! Source-domain boundary checks for the structural-totality development.
 These establish grammar membership, not compiler acceptance or the goal status.
@@ -283,5 +284,39 @@ example (b : Nat) (K L : AliasEnv) (ann : LoopAnn C Γ) : ¬ MemoryLoopScopeStmt
     | finite h => nomatch h
     | loop _ _ hp _ => cases hp with
       | cons hs _ => nomatch hs
+
+-- Construction defaults differ from finite defaults: fixed primitives are supported.
+example (n : Nat) : ConstructionDefaultSyntax (.fixed .uint n) := .fixedPrimitive .uint n
+example : ConstructionDefaultSyntax (.struct "Token") := .struct "Token" (.cons "value" .uint .nil)
+example (n : Nat) : ¬ ConstructionDefaultSyntax (.fixed (.ref (.struct "Account")) n) := by
+  intro h
+  cases h with
+  | fixedReference _ h => cases h with
+    | struct _ h => cases h with
+      | cons _ _ h => cases h
+
+-- Literal zero bypasses unsupported element defaults; an arbitrary local does not.
+example : ConstructionNewSyntax (C := C) (Γ := Γ) (E := .ref (.struct "Account")) (.lit 0 rfl) :=
+  .empty _
+example (i : Idx Γ (.val .uint)) :
+    ¬ ConstructionNewSyntax (C := C) (E := .ref (.struct "Account")) (.local i) := by
+  intro h
+  cases h with
+  | reference _ _ h => cases h with
+    | struct _ h => cases h with
+      | cons _ _ h => cases h
+example (i : Idx Γ (.val .uint)) :
+    ConstructionNewSyntax (C := C) (E := .array (.ref (.struct "Account"))) (.local i) :=
+  .nested _ (.local i)
+
+-- Nonallocating object clauses remain available at base zero; defaults allocate.
+example (K : AliasEnv) (x : Var) : ConstructionProgSyntax (C := C) (Γ := Γ) 0 K
+    (.cons (.declLocal .bool x (some (.simple (.bool true)))) .nil) (.stable :: K) :=
+  .cons (.object (.declare x (.core (.simple (.bool true))))) (.nil _)
+example (K : AliasEnv) (x : Var) : ConstructionProgSyntax (C := C) (Γ := Γ) 1 K
+    (.cons (.declMem (.fixed .uint 0) x none rfl rfl) .nil) (.stable :: K) :=
+  .cons (.defaultRef _ x rfl rfl (by decide) (.fixedPrimitive .uint 0)) (.nil _)
+example (b : Nat) (K L : AliasEnv) (P : Prog C Γ Γ) :
+    ¬ ConstructionStmtSyntax b K (.block P) L := fun | .object h => nomatch h
 
 end Solidity.Examples.StructuralTotalWide

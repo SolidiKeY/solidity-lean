@@ -23,3 +23,4 @@
 | `Backend/CompilerTotalWideReferenceArraySyntax.lean` | Independent dynamic reference-pointer and reference-array statement/program domains. |
 | `Backend/CompilerTotalWideObjectSyntax.lean` | Independent object pointers, values, sources and statement/program domains for both array layouts. |
 | `Backend/CompilerTotalWideLoopSyntax.lean` | Independent memory-loop and scoped-loop domains with finite bodies and exact restored alias knowledge. |
+| `Backend/CompilerTotalWideConstructionSyntax.lean` | Independent construction defaults, allocation shapes and statement/program domain; preserves literal-zero admission. |
