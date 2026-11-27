@@ -3,7 +3,7 @@ import Solidity.Backend.CompilerTotalWideLeaves
 import Solidity.Backend.CompilerTotalWideAliasState
 import Solidity.Backend.CompilerTotalWideCoreSelectors
 import Solidity.Backend.CompilerTotalWideCoreSources
-import Solidity.Backend.CompilerTotalWideCoreConverse
+import Solidity.Backend.CompilerTotalWideStructuralCore
 import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
 import Solidity.Backend.CompilerTotalWideMemoryProgramSyntax
 import Solidity.Backend.CompilerTotalWideReferenceArraySyntax
@@ -598,5 +598,30 @@ example (K L : AliasEnv) :
     have he := congrArg AliasEnv.ofFrag (Option.some.inj h)
     simpa only [AliasEnv.ofFrag_toFrag] using he.symm
   · rintro rfl; rfl
+
+-- A concrete pushing core program gets candidate/public acceptance and separate exact bounds.
+example (b : Nat) (r : Name) (hr : C.rootType r = some (.array .uint)) :
+    let P : Prog C [] [] := .cons (.push (.loc (.root r hr)) none rfl) .nil
+    ∃ candidate result, Goals.AcceptedCoverage.candidate .core b P = some candidate ∧
+      Evm.Compiler.compile b (Evm.Frag.init []) P = some result ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused candidate L frame = false ↔
+        Goals.AcceptedCoverage.Fits candidate L frame) ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused result L frame = false ↔
+        Goals.AcceptedCoverage.Fits result L frame) := by
+  exact (core_total C [] [] b _).2
+    ⟨[], _, .cons (.push rfl (.loc (.root false r hr)) (.empty .uint)) (.nil [])⟩
+example (b : Nat) : ¬ ∃ r, Goals.AcceptedCoverage.candidate .core b
+    (.cons .assumeFalse (.nil : Prog C Γ Γ)) = some r := by
+  intro h
+  obtain ⟨L, e, hs⟩ := (core_domain_iff b _).mpr h
+  cases hs with | cons hs _ => nomatch hs
+-- Original-fragment inclusion retains the original no-static-refusal conclusion.
+example (b L frame : Nat) (hL : L ≤ Evm.Lmax) :
+    Goals.StructuralCoverage.BranchDomain .core b (.cons .revert (.nil : Prog C Γ Γ)) ∧
+      ∃ r, Evm.Compiler.compile (C := C) b (Evm.Frag.init Γ) (.cons .revert .nil) = some r ∧
+        Backend.Passes.WholeProgram.staticRefused r L frame = false := by
+  obtain ⟨hd, ht⟩ := progOk_preserved
+    (P := .cons .revert (.nil : Prog C Γ Γ)) (.cons .revert .nil) b
+  exact ⟨hd, ht L frame hL⟩
 
 end Solidity.Examples.StructuralTotalWide
