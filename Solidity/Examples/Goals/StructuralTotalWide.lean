@@ -1,5 +1,5 @@
 import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
-import Solidity.Backend.CompilerTotalWideMemorySyntax
+import Solidity.Backend.CompilerTotalWideMemoryProgramSyntax
 
 /-! Source-domain boundary checks for the structural-totality development.
 These establish grammar membership, not compiler acceptance or the goal status.
@@ -172,5 +172,39 @@ example : FiniteMemoryCaptureSyntax (C := C) (Γ := [.mem (.array .uint), .val .
 example (r : Name) (hr : C.rootType r = some .uint) :
     ¬ FiniteMemoryTargetSyntax (Γ := Γ) (.root r hr) := fun h => nomatch h
 example (i : Idx Γ (.val .uint)) : FiniteMemoryCaptureSyntax (C := C) (.local i) := .local i
+
+-- Finite defaults admit nested source structs, but not even empty fixed arrays.
+example : FiniteDefaultSyntax (.ref (.struct "Account")) :=
+  .struct "Account" (.cons "balance" (.prim .uint)
+    (.cons "token" (.struct "Token" (.cons "value" (.prim .uint) .nil)) .nil))
+example (T : Ty) (n : Nat) : ¬ FiniteDefaultSyntax (.ref (.fixed T n)) := fun h => nomatch h
+example : ¬ FiniteDefaultSyntax (.array (.ref R)) := fun h => nomatch h
+
+-- Allocating defaults require a positive base; alias declarations do not.
+example (K : AliasEnv) (x : Var) : FiniteMemoryStmtSyntax (C := C) (Γ := [.mem (.array .uint)])
+    0 K (.declMem (.array .uint) x (some (.alias (.var .here rfl))) rfl rfl) (.stable :: K) :=
+  .declMem _ _ _ _ _ (.explicit (.alias (.local .here rfl)))
+example (K : AliasEnv) (x : Var) : FiniteMemoryStmtSyntax (C := C) (Γ := []) 1 K
+    (.block (.cons (.declMem (.array .uint) x none rfl rfl) .nil)) K :=
+  .block (.cons (.declMem _ _ _ _ _ (.array .uint (by decide))) (.nil _))
+example : ¬ FiniteMemoryInitSyntax (C := C) (Γ := Γ) 0 (R := .array .uint) none :=
+  fun | .array _ h => Nat.not_lt_zero _ h
+
+-- Memory deletion preserves indexed storage aliases, unlike core storage deletion.
+example : FiniteMemoryStmtSyntax (C := C) (Γ := [.mem (.array .uint), .alias (.array .uint)])
+    1 [.stable, .indexed] (.deleteMem (.var .here rfl) rfl) [.stable, .indexed] :=
+  .deleteMem rfl (.array (by decide) (.local .here rfl))
+example (b : Nat) (K L : AliasEnv) (c : Val C Γ .bool) :
+    ¬ FiniteMemoryStmtSyntax b K (.assert c) L := fun h => nomatch h
+example (b : Nat) (K L : AliasEnv) (q : SPath C Γ (.array .uint)) :
+    ¬ FiniteMemoryStmtSyntax b K (.pop q) L := fun h => nomatch h
+
+-- This branch supports a memory RHS written into scalar storage.
+example (b : Nat) (K : AliasEnv) (r : Name) (hr : C.rootType r = some .uint) :
+    FiniteMemoryStmtSyntax (Γ := [.mem (.array .uint), .val .uint]) b K
+    (.assign (.root r hr) (.val (.readMem (.index .dyn (.var .here rfl)
+      (.simple (.local (.there .here))))))) K :=
+  .storageWrite (.root false r hr)
+    (.readArray (.local .here rfl) (.core (.simple (.local (.there .here)))))
 
 end Solidity.Examples.StructuralTotalWide

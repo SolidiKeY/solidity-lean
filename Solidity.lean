@@ -174,6 +174,8 @@ import Solidity.Backend.CompilerTotalWideMemoryCalls
 import Solidity.Backend.CompilerTotalWideMemoryCopy
 import Solidity.Backend.CompilerTotalWideMemoryLoopScopes
 import Solidity.Backend.CompilerTotalWideMemoryLoops
+import Solidity.Backend.CompilerTotalWideMemoryProgramSyntax
+import Solidity.Backend.CompilerTotalWideMemoryShapes
 import Solidity.Backend.CompilerTotalWideMemorySyntax
 import Solidity.Backend.CompilerTotalWideObjects
 import Solidity.Backend.CompilerTotalWideReferenceArrays

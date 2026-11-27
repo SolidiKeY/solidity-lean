@@ -18,3 +18,5 @@
 | `Examples/Goals/StructuralTotalWide.lean` | Positive and negative source-domain boundary controls; structural goal registration and recognition proofs remain pending. |
 | `Backend/CompilerTotalWideCoreProgramSyntax.lean` | Independent core statement/program domains with exact alias transitions and syntactic effects; recognition proofs pending. |
 | `Backend/CompilerTotalWideMemorySyntax.lean` | Independent finite-memory values, ordinary targets and restricted capture targets; no compiler-success premise. |
+| `Backend/CompilerTotalWideMemoryShapes.lean` | Independent finite defaults, field-copy checks, memory initializers, writes and deletion shapes. |
+| `Backend/CompilerTotalWideMemoryProgramSyntax.lean` | Independent finite-memory statement/program domains with exact alias transitions; recognition proofs pending. |
