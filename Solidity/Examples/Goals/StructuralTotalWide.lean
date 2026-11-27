@@ -62,4 +62,32 @@ example (K : AliasEnv) (x : Var) : CoreArgsSyntax (C := C) (Γ := Γ) K
 example (K : AliasEnv) (x : Var) (b : SPath C Γ (.ref R)) :
     ¬ CoreArgsSyntax K (.snocStorage .nil R x b) := fun h => nomatch h
 
+-- Binding classification preserves the free-path priority, not just readability.
+example : CoreBindingSyntax (C := C) (Γ := [.alias R]) [.stable] (.alias .here) .stable :=
+  .stable (.alias .here (.stable true))
+example : CoreBindingSyntax (C := C) (Γ := [.alias R]) [.indexed] (.alias .here) .indexed :=
+  .indexed (.alias .here .indexed) (fun | .alias _ h => nomatch h)
+example : ¬ CoreBindingSyntax (C := C) (Γ := [.alias R]) [.stable] (.alias .here) .indexed :=
+  fun | .indexed _ h => h (.alias .here (.stable true))
+example (K : AliasEnv) (q : SPath C Γ (.ref R)) :
+    ¬ CoreBindingSyntax K q .unreadable := fun h => nomatch h
+
+-- Push/copy boundaries are independent of runtime storage capacity.
+example (K : AliasEnv) (p : PrimTy) : CorePushSyntax (C := C) (Γ := Γ) K
+    (T := .prim p) none := .empty p
+example (K : AliasEnv) : ¬ CorePushSyntax (C := C) (Γ := Γ) K
+    (T := .ref R) none := fun h => nomatch h
+example (K : AliasEnv) (v : Val C Γ .bool) (hv : CoreValSyntax K v) :
+    CorePushSyntax K (some (.val v)) := .value (.val hv)
+example (K : AliasEnv) (q : SPath C Γ (.ref R)) (hm : (Ty.ref R).mapFree = true)
+    (hs : Evm.static (.ref R) = true) (fits : ∀ o ∈ Evm.leaves (.ref R), o < Evm.W)
+    (hq : CorePathSyntax K false q) : CoreSourceSyntax K (.copy q hm) := .copy hm hs fits hq
+example (K : AliasEnv) (q : MPath C Γ (.ref R)) :
+    ¬ CoreSourceSyntax K (.copyMem q) := fun h => nomatch h
+
+example : CoreReturnSyntax (Γ := Γ) .none := .none
+example (p : PrimTy) (r : Var) (dst : Option (Idx Γ (.val p))) :
+    CoreReturnSyntax (.val p r dst) := .val p r dst
+example (r : Var) : ¬ CoreReturnSyntax (Γ := Γ) (.storage R r) := fun h => nomatch h
+
 end Solidity.Examples.StructuralTotalWide

@@ -83,4 +83,29 @@ inductive CoreArgsSyntax (K : AliasEnv) : {ps : Ctx} → Args C Γ ps → Prop w
   | snoc {ps : Ctx} {as : Args C Γ ps} (p : PrimTy) (x : Var) {e : Val C Γ p} :
       CoreArgsSyntax K as → CoreValSyntax K e → CoreArgsSyntax K (.snoc as p x e)
 
+/-- Binding prefers a free path; indexed classification requires its absence. -/
+inductive CoreBindingSyntax (K : AliasEnv) {R : RefTy} (q : SPath C Γ (.ref R)) :
+    AliasLife → Prop where
+  | stable : CorePathSyntax K true q → CoreBindingSyntax K q .stable
+  | indexed : CorePathSyntax K false q → (¬ CorePathSyntax K true q) →
+      CoreBindingSyntax K q .indexed
+
+/-- Core assignment sources: scalar values or word-addressable static storage copies. -/
+inductive CoreSourceSyntax (K : AliasEnv) : {T : Ty} → Src C Γ T → Prop where
+  | val {p : PrimTy} {v : Val C Γ p} : CoreValSyntax K v → CoreSourceSyntax K (.val v)
+  | copy {R : RefTy} {q : SPath C Γ (.ref R)} (hm : (Ty.ref R).mapFree = true)
+      (hs : Evm.static (.ref R) = true) (fits : ∀ o ∈ Evm.leaves (.ref R), o < Evm.W) :
+      CorePathSyntax K false q → CoreSourceSyntax K (.copy q hm)
+
+/-- An absent push initializer is supported only for primitive elements. -/
+inductive CorePushSyntax (K : AliasEnv) : {T : Ty} → Option (Src C Γ T) → Prop where
+  | empty (p : PrimTy) : CorePushSyntax K (T := .prim p) none
+  | value {T : Ty} {v : Src C Γ T} : CoreSourceSyntax K v → CorePushSyntax K (some v)
+
+/-- Core calls export no value or one scalar; neither changes the caller context. -/
+inductive CoreReturnSyntax : {rs Δ : Ctx} → CallRet Γ rs Δ → Prop where
+  | none : CoreReturnSyntax .none
+  | val (p : PrimTy) (r : Var) (dst : Option (Idx Γ (.val p))) :
+      CoreReturnSyntax (.val p r dst)
+
 end Solidity.Backend.CompilerTotalWide.Structural
