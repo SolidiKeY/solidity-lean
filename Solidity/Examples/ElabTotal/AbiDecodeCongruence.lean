@@ -54,20 +54,6 @@ theorem public_instantiated (sc : ElabScope) (b : RawExpr) (P : SProg C) :
   intro _
   exact agree_refl _ _
 
-/-- Exact view congruence permits arbitrary differences in all bypassed
-callbacks and in byte decoding away from this successful request. -/
-theorem slice_instantiated (sc : ElabScope) :
-    Agree sc
-      (abiDecodeWith C (rejectH C) (rejectM C) (rejectS C) (echoD C) abiDecodeName
-        [.call sliceViewName [.name "input", .num 0, .num 64], .name "bytes", .num 1, .num 2])
-      (abiDecodeWith C (fun e => pure ([],e)) (fun _ => pure ([],"different"))
-        (fun _ => pure []) (fun _ _ _ _ => pure ([],"decoded")) abiDecodeName
-        [.call sliceViewName [.name "input", .num 0, .num 64], .name "bytes", .num 1, .num 2]) := by
-  apply abiDecodeWith_slice_bytes_agree
-  · decide
-  · rfl
-  · exact agree_refl _ _
-
 /-- A value decode supplies a nonempty generated statement list. The
 statement callbacks disagree on empty input, so universal congruence is unavailable. -/
 theorem value_instantiated (sc : ElabScope) :

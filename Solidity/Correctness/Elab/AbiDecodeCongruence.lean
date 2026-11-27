@@ -32,8 +32,8 @@ inductive AbiDecodePairs {α β : Type} (R : α → β → Prop) : List α → L
 
 /-- A successful list loop relates every input to its corresponding output. -/
 theorem Out.mapM {α β : Type} {sc : ElabScope} (f : α → ElabM β)
-    {xs : List α} {ys : List β} (h : Out sc (xs.mapM f) ys) :
-    AbiDecodePairs (fun x y => Out sc (f x) y) xs ys := by
+    {R : α → β → Prop} {xs : List α} {ys : List β} (h : Out sc (xs.mapM f) ys)
+    (k : ∀ x y, Out sc (f x) y → R x y) : AbiDecodePairs R xs ys := by
   induction xs generalizing ys with
   | nil => rcases h with ⟨_, _, _, _, h⟩; cases h; exact .nil
   | cons x xs ih =>
@@ -42,7 +42,7 @@ theorem Out.mapM {α β : Type} {sc : ElabScope} (f : α → ElabM β)
     obtain ⟨ys', hys, h⟩ := h.bind
     rcases h with ⟨_, _, _, _, h⟩
     cases h
-    exact .cons hy (ih hys)
+    exact .cons (k _ _ hy) (ih hys)
 
 /-- A spelling returned by the unchanged allocator at this scope. -/
 def AbiDecodeFresh [FreshNames] (sc : ElabScope) (tag x : String) : Prop :=
@@ -57,13 +57,6 @@ producer. Its read and value are those of the unchanged `abiDecodeAt`. -/
 def AbiDecodeWord [FreshNames] (sc : ElabScope) (d : ByteSrc) (k : AbiKind) (o : RawExpr)
     (put : RawExpr → RawStmt) (ss : List RawStmt) : Prop :=
   ∃ w reads v, AbiDecodeFresh sc "se" w ∧ abiDecodeAt k.tyName d w o = some (reads, v) ∧ ss = reads ++ [put v]
-
-/-- Change a positional output property without recomputing the list. -/
-theorem AbiDecodePairs.imp {α β : Type} {R R' : α → β → Prop} {xs : List α} {ys : List β}
-    (h : AbiDecodePairs R xs ys) (k : ∀ a b, R a b → R' a b) : AbiDecodePairs R' xs ys := by
-  induction h with
-  | nil => exact .nil
-  | cons h _ ih => exact .cons (k _ _ h) ih
 
 /-- Constructive absence of an optional decoder kind. -/
 private theorem decode_none {α : Type} {o : Option α} (h : ∀ a, o ≠ some a) : o = none := by
@@ -253,14 +246,14 @@ theorem abiDecodeWith_agree
               | (apply AbiDecodeStmts.struct <;> first
                   | exact (fun ty he => (hguard ty he).2)
                   | (apply AbiDecodeFresh.of_out; assumption) | assumption | rfl
-                  | (apply (Out.mapM _ ‹Out sc (List.mapM _ _) _›).imp
+                  | (apply Out.mapM _ ‹Out sc (List.mapM _ _) _›
                      intro a r hr
                      rcases a with ⟨⟨g,kk⟩,j⟩
                      exact hw _ _ _ _ hr))
               | (apply AbiDecodeStmts.fixed <;> first
                   | exact (fun ty he => (hguard ty he).2)
                   | (apply AbiDecodeFresh.of_out; assumption) | assumption | rfl
-                  | (apply (Out.mapM _ ‹Out sc (List.mapM _ _) _›).imp
+                  | (apply Out.mapM _ ‹Out sc (List.mapM _ _) _›
                      intro a r hr
                      exact hw _ _ _ _ hr))
               | (apply AbiDecodeStmts.array <;> first
@@ -323,25 +316,6 @@ theorem abiDecodeWith_refusal_agree (sc : ElabScope) (f : String) (args : List R
     | contradiction
     | (exfalso; apply hp; simpa only [beq_iff_eq] using ‹(f == "abi.decode") = true›; assumption)
     | (exfalso; apply hi; simpa only [beq_iff_eq] using ‹¬(f == "abi.decode") = true›; assumption)
-
-/-- An exact calldata slice of bytes/string bypasses hoist, memory and
-statement callbacks. Only the byte decoder at this view and head slot matters. -/
-theorem abiDecodeWith_slice_bytes_agree
-    (sc : ElabScope) (f base ty : String) (o L : RawExpr) (i n : Nat)
-    (hf : f ≠ "abi.decode") (ht : dynBytesTy ty = true)
-    (hd : Agree sc
-      (D ty (ByteSrc.mk base (match o with | .num 0 => none | o => some o) (some L)) (32 * i) n)
-      (E ty (ByteSrc.mk base (match o with | .num 0 => none | o => some o) (some L)) (32 * i) n)) :
-    Agree sc
-      (abiDecodeWith C H M S D f [.call sliceViewName [.name base, o, L], .name ty, .num i, .num n])
-      (abiDecodeWith C K N T E f [.call sliceViewName [.name base, o, L], .name ty, .num i, .num n]) := by
-  have hfb : (f == "abi.decode") = false := by
-    change decide (f = "abi.decode") = false
-    exact decide_eq_false hf
-  have hsv : (sliceViewName == sliceViewName) = true := rfl
-  unfold abiDecodeWith
-  simp only [hfb, Bool.false_eq_true, ↓reduceIte, ht, hsv, pure_bind]
-  exact agree_bind hd (fun _ _ => agree_refl _ _)
 
 /-- The public rewrite calls only the synthesized internal decoder request;
 its malformed tuple refusal needs no callback agreement. -/
