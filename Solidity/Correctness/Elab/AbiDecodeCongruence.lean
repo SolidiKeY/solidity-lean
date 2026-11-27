@@ -25,11 +25,6 @@ theorem Out.pure_value {α : Type} {sc : ElabScope} {a b : α}
   cases h
   rfl
 
-private theorem decode_call_name {f g : String} {as bs : List RawExpr}
-    (h : RawExpr.call f as = .call g bs) : f = g := by
-  cases h
-  rfl
-
 local macro "decode_ordinary" : tactic => `(tactic| (
   intro base o L he
   cases he <;> first
@@ -40,7 +35,7 @@ local macro "decode_ordinary" : tactic => `(tactic| (
   | exact (‹∀ (f base' : String) (o' L' : RawExpr),
       sliceViewName = f → base = base' → o = o' → L = L' → False›
       sliceViewName base o L rfl rfl rfl rfl)
-  | (cases decode_call_name ‹RawExpr.call _ _ = RawExpr.call _ _›
+  | (cases (RawExpr.call.inj ‹RawExpr.call _ _ = RawExpr.call _ _›).1
      exact ‹¬(sliceViewName == sliceViewName) = true› rfl)))
 
 /-- Only this exact view shape bypasses hoisting; malformed views do not. -/
