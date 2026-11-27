@@ -224,8 +224,9 @@ theorem abiDecodeWith_slice_bytes_agree
   have hfb : (f == "abi.decode") = false := by
     change decide (f = "abi.decode") = false
     exact decide_eq_false hf
+  have hsv : (sliceViewName == sliceViewName) = true := rfl
   unfold abiDecodeWith
-  simp only [hfb, Bool.false_eq_true, ↓reduceIte, ht, BEq.rfl, pure_bind]
+  simp only [hfb, Bool.false_eq_true, ↓reduceIte, ht, hsv, pure_bind]
   exact agree_bind hd (fun _ _ => agree_refl _ _)
 
 /-- The public rewrite calls only the synthesized internal decoder request;
