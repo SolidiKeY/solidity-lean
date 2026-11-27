@@ -1,13 +1,9 @@
 import Solidity.Source.Agreement.BoolSlotReadWrite
 import Solidity.Source.Agreement.BoolSlotToggleControls
 
-/-! Concrete two-update executions at an arbitrary existing boolean slot.
-Intermediate locals are derived from actual checked interpreter runs. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- Forward normal sequencing of actual Source runs, allowing a declaration
-between contexts. It observes execution; concrete clients supply both runs. -/
 theorem source_cons_normal_run {Γ₀ Γ₁ Γ₂ : RCtx} (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E)) (s : RStmt E R M k Γ₀ Γ₁)
     (rest : RItems E R M k Γ₁ Γ₂) (ls : Locals E.layout Γ₀)
@@ -23,8 +19,6 @@ theorem source_cons_normal_run {Γ₀ Γ₁ Γ₂ : RCtx} (G : Glob E) (F : Fr)
     (source_run_bind_ok (execItems G F n nps ph rest mid) _
       (.nil, midSt) (.nil, lastSt) (.normal last) _ tailRun (by rfl))
 
-/-- Both Source statements read the same actual slot; the second read observes
-its first update. Their final locals and nonlocal state are derived, not assumed. -/
 theorem bool_double_toggle_source (pre tail : List PrimTy) (b : Bool)
     (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E)
@@ -62,8 +56,6 @@ theorem bool_double_toggle_source (pre tail : List PrimTy) (b : Bool)
   have restored : last = ls := bool_slot_source_double_not E.layout pre tail ls b read
   simpa only [restored] using fullRun
 
-/-- The actual model program also reads the intervening write and restores its
-original state. This concerns local writes, not transaction rollback. -/
 theorem bool_double_toggle_model (pre tail : List PrimTy)
     (model : Solidity.State C (modelContext (pre ++ .bool::tail))) :
     Prog.runC

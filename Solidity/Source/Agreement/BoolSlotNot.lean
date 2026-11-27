@@ -1,18 +1,13 @@
 import Solidity.Source.Agreement.BoolSlotRead
 
-/-! Boolean negation of an actual local read in the existing interpreters.
-This is an explicit normal-local producer, not generic Source adequacy. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- Boolean correspondence determines the actual Source constructor and value. -/
 theorem bool_related_eq (D : Layout) (v : Source.Val D .bool) (b : Bool)
     (related : PrimitiveRel D .bool v b) : v = .bool b := by
   cases related
   rfl
 
-/-- Forward execution law for the existing Source monad, retaining its actual
-intermediate locals/state; this does not select a computation. -/
 theorem source_run_bind_ok {Γ : RCtx} {α β : Type}
     (m : EM E Γ α) (f : α → EM E Γ β)
     (initial middle : Locals E.layout Γ × St E) (a : α)
@@ -23,8 +18,6 @@ theorem source_run_bind_ok {Γ : RCtx} {α β : Type}
   rw [hm]
   exact hf
 
-/-- Actual unary evaluation preserves its input locals/state and returns the
-negated old lookup; this is an operational component, not a supplied outcome. -/
 theorem bool_not_eval_source (pre tail : List PrimTy) (b : Bool)
     (G : Glob E) (F : Fr) (n : Nat)
     (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E)
@@ -37,8 +30,6 @@ theorem bool_not_eval_source (pre tail : List PrimTy) (b : Bool)
     rw [read]
   exact source_run_bind_ok _ _ (ls, st) (ls, st) (.val (.bool b)) _ hr (by rfl)
 
-/-- Operational helper: the only read premise is the actual old local lookup.
-The public producer below derives it internally from the related input states. -/
 theorem bool_not_init_source (pre tail : List PrimTy) (b : Bool)
     (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E)
@@ -62,7 +53,6 @@ theorem bool_not_init_source (pre tail : List PrimTy) (b : Bool)
     simp only [EM.sub, ExceptT.run, ExceptT.mk, hb]
   exact source_run_bind_ok _ _ (.nil, st) (.nil, st) (Source.Val.bool (!b), ls) _ hs (by rfl)
 
-/-- Existing model negation reads the actual old environment and pushes its inverse. -/
 theorem bool_not_init_model (pre tail : List PrimTy) (name : Var)
     (model : Solidity.State C (modelContext (pre ++ .bool::tail))) :
     Solidity.Stmt.runC (.declLocal .bool name
@@ -70,8 +60,6 @@ theorem bool_not_init_model (pre tail : List PrimTy) (name : Var)
       .ok ⟨model.push (!(TEnv.get (modelBoolSlot tail pre) model.env)), List.prefix_refl _⟩ := by
   rfl
 
-/-- Actual local-read negation discharges the normal-step premise without a
-supplied read value or desired successful interpreter result. -/
 theorem bool_not_init_step (pre tail : List PrimTy) (name : Var)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) :
     NormalStmtObligation (C := C) (R := R) (M := M) (k := k)

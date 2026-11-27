@@ -1,11 +1,8 @@
 import Solidity.Source.Agreement.BoolSlotNot
 
-/-! Existing unary-not interpreter controls; no generic source or compiler claim. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- The actual read and Source run are derived internally from total initial
-locals. No desired operand, normal-result or final-state premise is supplied. -/
 theorem bool_not_init_client (R : List STy) (M : Bool) (k : SCtx)
     (pre tail : List PrimTy) (name : Var) (G : Glob E) (F : Fr)
     (nps : Nat) (ph : Option (Ph E))
@@ -27,7 +24,6 @@ theorem bool_not_init_client (R : List STy) (M : Bool) (k : SCtx)
   subst out
   exact related
 
-/-- The additional unary evaluation keeps its real Source horizon. -/
 theorem bool_not_init_two_timeout (pre tail : List PrimTy)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E) :
@@ -37,7 +33,6 @@ theorem bool_not_init_two_timeout (pre tail : List PrimTy)
       ls).run (.nil, st) = (.error .timeout, (.nil, st)) := by
   rfl
 
-/-- Actual true input produces false, retaining the original true local. -/
 theorem bool_not_true_source (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E)) (st : St E) :
     (execS G F (n+3) nps ph
@@ -47,7 +42,6 @@ theorem bool_not_true_source (G : Glob E) (F : Fr)
       (.ok (.normal (.cons (.bool false) (.cons (.bool true) .nil))), (.nil, st)) := by
   rfl
 
-/-- Actual false input produces true; the operator is not a constant function. -/
 theorem bool_not_false_source (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E)) (st : St E) :
     (execS G F (n+3) nps ph
@@ -57,7 +51,6 @@ theorem bool_not_false_source (G : Glob E) (F : Fr)
       (.ok (.normal (.cons (.bool true) (.cons (.bool false) .nil))), (.nil, st)) := by
   rfl
 
-/-- Omitting negation is incompatible with the actual true-input result. -/
 theorem bool_not_identity_refused (D : Layout) (C : Contract) (H : HTy) :
     ¬ LocalsRel D C H [.bool,.bool]
       (.cons (.bool false) (.cons (.bool true) .nil)) (true,true,()) := by
