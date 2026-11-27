@@ -2,6 +2,7 @@ import Solidity.Goals.StructuralTotalWide
 import Solidity.Backend.CompilerTotalWideLeaves
 import Solidity.Backend.CompilerTotalWideAliasState
 import Solidity.Backend.CompilerTotalWideCoreSelectors
+import Solidity.Backend.CompilerTotalWideCoreSources
 import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
 import Solidity.Backend.CompilerTotalWideMemoryProgramSyntax
 import Solidity.Backend.CompilerTotalWideReferenceArraySyntax
@@ -508,5 +509,33 @@ example : Evm.CallRetIn (AliasEnv.toFrag [] [.indexed, .unreadable])
   intro h
   have he := ((coreReturnSyntax_iff _ _).mp h).2
   cases he
+
+-- Assignment and push selectors retain source restrictions and receiver checks.
+example (r : Name) (hr : C.rootType r = some .uint) :
+    Evm.assignIn (AliasEnv.toFrag Γ []) (.val (.simple (.lit 7 rfl))) (.root r hr) = true :=
+  (coreAssignSyntax_iff _ _).mp ⟨.root false r hr, .val (.simple (.lit 7 rfl))⟩
+example (r : Name) (hr : C.rootType r = some (.ref (.fixed .uint 0))) :
+    Evm.assignIn (AliasEnv.toFrag [.alias (.fixed .uint 0)] [.stable])
+      (.copy (.alias .here) rfl) (.root r hr) = true :=
+  (coreAssignSyntax_iff _ _).mp ⟨.root false r hr,
+    .copy rfl rfl (by decide) (.alias .here (.stable false))⟩
+example (K : AliasEnv) (q : SPath C Γ (.array .uint)) (l : Loc C Γ (.array .uint)) :
+    Evm.assignIn (AliasEnv.toFrag Γ K) (.copy q rfl) l ≠ true := by
+  intro h
+  have hs := ((coreAssignSyntax_iff _ _).mpr h).2
+  cases hs with | copy _ hs _ _ => cases hs
+example : Evm.pushIn (C := C) (AliasEnv.toFrag [.alias (.array .uint)] [.indexed])
+    none (.alias .here) = true :=
+  (corePushSyntax_iff _ _).mp ⟨.alias .here .indexed, .empty .uint⟩
+example : Evm.pushIn (C := C) (AliasEnv.toFrag [.alias (.array .uint)] [])
+    (some (.val (.simple (.lit 1 rfl)))) (.alias .here) ≠ true := by
+  intro h
+  have hs := ((corePushSyntax_iff _ _).mpr h).1
+  cases hs with | alias _ hr => nomatch hr
+example (K : AliasEnv) (q : SPath C Γ (.array (.array .uint))) :
+    Evm.pushIn (AliasEnv.toFrag Γ K) none q ≠ true := by
+  intro h
+  have hs := ((corePushSyntax_iff _ _).mpr h).2
+  nomatch hs
 
 end Solidity.Examples.StructuralTotalWide

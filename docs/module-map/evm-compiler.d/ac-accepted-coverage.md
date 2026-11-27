@@ -33,3 +33,4 @@
 | `Backend/CompilerTotalWideAliasState.lean` | Exact arbitrary-list alias/fragment conversion, lifecycle transitions and read-test correspondence. |
 | `Backend/CompilerTotalWideCoreOperands.lean` | Exact bidirectional recognition for core paths, locations and values under arbitrary alias knowledge and free-path mode. |
 | `Backend/CompilerTotalWideCoreSelectors.lean` | Exact target, scalar-argument and priority-sensitive binding recognition; call returns preserve arbitrary caller knowledge lists. |
+| `Backend/CompilerTotalWideCoreSources.lean` | Exact storage assignment and push selector admission, retaining static-copy offsets and primitive-only empty initializers. |
