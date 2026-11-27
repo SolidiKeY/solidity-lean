@@ -31,3 +31,4 @@
 | `Goals/StructuralTotalWide.lean` | Distinct exact eleven-family structural-totality goal, bidirectional admission, original-fragment inclusion and candidate/selected refusal boundaries. |
 | `Backend/CompilerTotalWideLeaves.lean` | Bidirectional executable recognition for simple values and legacy memory pointer syntax. |
 | `Backend/CompilerTotalWideAliasState.lean` | Exact arbitrary-list alias/fragment conversion, lifecycle transitions and read-test correspondence. |
+| `Backend/CompilerTotalWideCoreOperands.lean` | Exact bidirectional recognition for core paths, locations and values under arbitrary alias knowledge and free-path mode. |

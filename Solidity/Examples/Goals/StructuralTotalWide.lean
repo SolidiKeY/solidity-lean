@@ -1,6 +1,7 @@
 import Solidity.Goals.StructuralTotalWide
 import Solidity.Backend.CompilerTotalWideLeaves
 import Solidity.Backend.CompilerTotalWideAliasState
+import Solidity.Backend.CompilerTotalWideCoreOperands
 import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
 import Solidity.Backend.CompilerTotalWideMemoryProgramSyntax
 import Solidity.Backend.CompilerTotalWideReferenceArraySyntax
@@ -439,5 +440,26 @@ example : Evm.spathIn (C := C) (AliasEnv.toFrag [.alias (.array .uint)] [.indexe
   have hr : AliasReadable true .indexed := (aliasReadable_iff true .indexed).mpr (by
     simpa only [Evm.spathIn, AliasEnv.toFrag_get, AliasEnv.at, Idx.toNat, List.getD_cons_zero] using h)
   nomatch hr
+
+-- Core recognition composes alias paths, array indices and typed values.
+example : Evm.spathIn (C := C) (AliasEnv.toFrag [.alias (.array .uint)] [.stable]) false
+    (.loc (.index (.arr .dyn) (.alias .here) (.simple (.lit 0 rfl)))) = true :=
+  (corePathSyntax_iff false _).mp
+    (.loc (.dyn (.alias .here (.stable false)) (.simple (.lit 0 rfl))))
+example (K : AliasEnv) (q : SPath C Γ (.array .uint)) (i : Val C Γ .uint) :
+    Evm.locIn (AliasEnv.toFrag Γ K) true (.index (.arr .dyn) q i) ≠ true := by
+  intro h
+  have hs := (coreLocSyntax_iff true _).mpr h
+  nomatch hs
+example (K : AliasEnv) (q : SPath C Γ (.mapping .int .uint)) (i : Val C Γ .int) :
+    Evm.locIn (AliasEnv.toFrag Γ K) false (.index .map q i) ≠ true := by
+  intro h
+  have hs := (coreLocSyntax_iff false _).mpr h
+  nomatch hs
+example : Evm.valIn (C := C) (AliasEnv.toFrag [.alias (.mapping .uint .uint)] [.stable])
+    (.binop .add rfl rfl (.read (.index .map (.alias .here) (.simple (.lit 0 rfl))))
+      (.simple (.lit 1 rfl))) = true :=
+  (coreValSyntax_iff _).mp (.binop .add rfl rfl
+    (.read (.map (.alias .here (.stable false)) (.simple (.lit 0 rfl)))) (.simple (.lit 1 rfl)))
 
 end Solidity.Examples.StructuralTotalWide

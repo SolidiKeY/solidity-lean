@@ -170,6 +170,7 @@ import Solidity.Backend.CompilerTotalWideConstructionSyntax
 import Solidity.Backend.CompilerTotalWideCopyConstruction
 import Solidity.Backend.CompilerTotalWideCopyConstructionSyntax
 import Solidity.Backend.CompilerTotalWideCore
+import Solidity.Backend.CompilerTotalWideCoreOperands
 import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
 import Solidity.Backend.CompilerTotalWideCoreSyntax
 import Solidity.Backend.CompilerTotalWideFixedMemory
