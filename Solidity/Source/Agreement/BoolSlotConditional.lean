@@ -1,12 +1,8 @@
 import Solidity.Source.Agreement.BoolSlotNot
 
-/-! Conditional initialization selected by an actual corresponding local read.
-Branches are boolean literals; generic expression/source adequacy is not claimed. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- Operational Source component retaining the actual condition lookup. The
-concrete producer derives this lookup from its input environments. -/
 theorem bool_cond_init_source (pre tail : List PrimTy) (c a b : Bool)
     (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E)
@@ -36,7 +32,6 @@ theorem bool_cond_init_source (pre tail : List PrimTy) (c a b : Bool)
   exact source_run_bind_ok _ _ (.nil, st) (.nil, st)
     (Source.Val.bool (bif c then a else b), ls) _ hs (by rfl)
 
-/-- Actual model ternary evaluation selects the same branch from its old local. -/
 theorem bool_cond_init_model (pre tail : List PrimTy) (a b : Bool) (name : Var)
     (model : Solidity.State C (modelContext (pre ++ .bool::tail))) :
     Solidity.Stmt.runC (.declLocal .bool name
@@ -48,8 +43,6 @@ theorem bool_cond_init_model (pre tail : List PrimTy) (a b : Bool) (name : Var)
     Solidity.Simple.evalT, Solidity.boolT]
   cases TEnv.get (modelBoolSlot tail pre) model.env <;> rfl
 
-/-- All actual normal Source runs of this pair agree on the selected literal;
-no chosen condition value or successful-run premise is required by the producer. -/
 theorem bool_cond_init_step (pre tail : List PrimTy) (a b : Bool) (name : Var)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) :
     NormalStmtObligation (C := C) (R := R) (M := M) (k := k)

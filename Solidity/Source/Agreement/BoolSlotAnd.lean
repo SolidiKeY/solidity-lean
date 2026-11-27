@@ -1,12 +1,8 @@
 import Solidity.Source.Agreement.BoolSlotNot
 
-/-! Actual short-circuit conjunction of a corresponding local and a literal.
-Only existing resolved normal-local interpreter pairs are related. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- Operational component exposing the actual left lookup. The producer below
-derives it internally; the right literal is evaluated only when selected. -/
 theorem bool_and_init_source (pre tail : List PrimTy) (c b : Bool)
     (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E)
@@ -36,7 +32,6 @@ theorem bool_and_init_source (pre tail : List PrimTy) (c b : Bool)
   exact source_run_bind_ok _ _ (.nil, st) (.nil, st)
     (Source.Val.bool (c && b), ls) _ hs (by rfl)
 
-/-- Actual model short-circuit evaluation reads the same old left operand. -/
 theorem bool_and_init_model (pre tail : List PrimTy) (b : Bool) (name : Var)
     (model : Solidity.State C (modelContext (pre ++ .bool::tail))) :
     Solidity.Stmt.runC (.declLocal .bool name
@@ -46,8 +41,6 @@ theorem bool_and_init_model (pre tail : List PrimTy) (b : Bool) (name : Var)
   simp only [Solidity.Stmt.runC, Solidity.TRun.declLocal, Solidity.Val.evalT, Solidity.Simple.evalT]
   cases TEnv.get (modelBoolSlot tail pre) model.env <;> rfl
 
-/-- Concrete normal-step producer: no supplied left operand, favorable branch
-or independent successful interpreter result is a premise. -/
 theorem bool_and_init_step (pre tail : List PrimTy) (b : Bool) (name : Var)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) :
     NormalStmtObligation (C := C) (R := R) (M := M) (k := k)
