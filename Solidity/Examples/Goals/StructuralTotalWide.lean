@@ -1,4 +1,4 @@
-import Solidity.Backend.CompilerTotalWideCoreSyntax
+import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
 
 /-! Source-domain boundary checks for the structural-totality development.
 These establish grammar membership, not compiler acceptance or the goal status.
@@ -96,5 +96,43 @@ example : CoreReturnSyntax (Γ := Γ) .none := .none
 example (p : PrimTy) (r : Var) (dst : Option (Idx Γ (.val p))) :
     CoreReturnSyntax (.val p r dst) := .val p r dst
 example (r : Var) : ¬ CoreReturnSyntax (Γ := Γ) (.storage R r) := fun h => nomatch h
+
+-- A pop reads the old alias knowledge, then invalidates indexed aliases.
+example : CoreStmtSyntax (C := C) (Γ := [.alias (.array .uint)]) [.indexed]
+    (.pop (.alias .here)) [.unreadable] ⟨0, false, true⟩ :=
+  .pop (.alias .here .indexed)
+example : CoreStmtSyntax (C := C) (Γ := [.alias (.array .uint)]) [.stable]
+    (.pop (.alias .here)) [.stable] ⟨0, false, true⟩ :=
+  .pop (.alias .here (.stable false))
+
+-- Both branch effects count, even under a literal condition; knowledge is met.
+example : CoreStmtSyntax (C := C) (Γ := [.alias (.array .uint)]) [.indexed]
+    (.ite (.simple (.bool true)) .nil (.cons (.pop (.alias .here)) .nil))
+    [.unreadable] ⟨0, false, true⟩ :=
+  .ite (.simple (.bool true)) (.nil [.indexed])
+    (.cons (CoreStmtSyntax.pop (C := C) (Γ := [.alias (.array .uint)]) (K := [.indexed]) (.alias .here .indexed)) (.nil [.unreadable]))
+
+-- Block-local declarations are removed, without constraining arbitrary input-list shape.
+example (K : AliasEnv) (x : Var) : CoreStmtSyntax (C := C) (Γ := []) K
+    (.block (.cons (.declStorage R x none) .nil)) K .zero :=
+  .block (.cons (.unset R x) (.nil _))
+example (K : AliasEnv) (f : Name) : CoreStmtSyntax (C := C) (Γ := Γ) K
+    (.call f .nil .none .nil) K .zero := .call f .nil .none (.nil [])
+example (K : AliasEnv) (ann : LoopAnn C Γ) : CoreStmtSyntax K
+    (.loop ann (.simple (.bool true)) .nil) K .zero :=
+  .loop ann (.simple (.bool true)) (.nil K) (by simp [AliasEnv.restrict])
+
+-- No arbitrary zero-effect witness can hide a transfer in a loop body.
+example (K L : AliasEnv) (r a : Val C Γ .uint) (e : CoreEffects)
+    (h : CoreProgSyntax K (.cons (.transfer r a) .nil) L e) : e.pays = true := by
+  cases h with
+  | cons hs hp => cases hs; cases hp; rfl
+example (K L : AliasEnv) (e : CoreEffects) :
+    ¬ CoreStmtSyntax (C := C) (Γ := Γ) K .assumeFalse L e := fun h => nomatch h
+
+-- Rebinding an alias updates its position and keeps the other entries unchanged.
+example : CoreStmtSyntax (C := C) (Γ := [.alias R, .alias R]) [.unreadable, .stable]
+    (.rebind .here (.path (.alias (.there .here)))) [.stable, .stable] .zero :=
+  .rebind .here (.stable (.alias (.there .here) (.stable true)))
 
 end Solidity.Examples.StructuralTotalWide
