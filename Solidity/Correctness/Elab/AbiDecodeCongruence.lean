@@ -165,6 +165,18 @@ variable
     (S T : List RawStmt → ElabM (SProg C))
     (D E : String → ByteSrc → Nat → Nat → ElabM (SProg C × String))
 
+/-- Malformed public or internal argument shapes refuse before callbacks. -/
+theorem abiDecodeWith_refusal_agree (sc : ElabScope) (f : String) (args : List RawExpr)
+    (hp : f = "abi.decode" → ∀ b ty, args ≠ [b,ty])
+    (hi : f ≠ "abi.decode" → ∀ b ty i n, args ≠ [b,ty,.num i,.num n]) :
+    Agree sc (abiDecodeWith C H M S D f args) (abiDecodeWith C K N T E f args) := by
+  unfold abiDecodeWith
+  agree_run 0
+  all_goals first
+    | contradiction
+    | (exfalso; apply hp; simpa only [beq_iff_eq] using ‹(f == "abi.decode") = true›; assumption)
+    | (exfalso; apply hi; simpa only [beq_iff_eq] using ‹¬(f == "abi.decode") = true›; assumption)
+
 /-- Complete decoder agreement at its actual internal callback sites. Public
 four-argument refusals need no callback agreement; the public two-argument
 rewrite is handled separately. Generated statements use existing helper outputs. -/
@@ -183,7 +195,9 @@ theorem abiDecodeWith_agree
     Agree sc (abiDecodeWith C H M S D f [b,Te,.num i,.num n])
       (abiDecodeWith C K N T E f [b,Te,.num i,.num n]) := by
   by_cases hf : f = "abi.decode"
-  · subst f; intro st m; rfl
+  · apply abiDecodeWith_refusal_agree
+    · intro _ b' ty' he; cases he
+    · intro h; exact (h hf).elim
   · specialize hh hf
     specialize hm hf
     specialize hs hf
@@ -304,18 +318,6 @@ theorem abiDecodeWith_agree
     clear_value backend backend'
     change Agree sc _ _
     agree_run
-
-/-- Malformed public or internal argument shapes refuse before callbacks. -/
-theorem abiDecodeWith_refusal_agree (sc : ElabScope) (f : String) (args : List RawExpr)
-    (hp : f = "abi.decode" → ∀ b ty, args ≠ [b,ty])
-    (hi : f ≠ "abi.decode" → ∀ b ty i n, args ≠ [b,ty,.num i,.num n]) :
-    Agree sc (abiDecodeWith C H M S D f args) (abiDecodeWith C K N T E f args) := by
-  unfold abiDecodeWith
-  agree_run 0
-  all_goals first
-    | contradiction
-    | (exfalso; apply hp; simpa only [beq_iff_eq] using ‹(f == "abi.decode") = true›; assumption)
-    | (exfalso; apply hi; simpa only [beq_iff_eq] using ‹¬(f == "abi.decode") = true›; assumption)
 
 /-- The public rewrite calls only the synthesized internal decoder request;
 its malformed tuple refusal needs no callback agreement. -/
