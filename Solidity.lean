@@ -162,6 +162,7 @@ import Solidity.Backend.CompilerEndpointWitnesses
 import Solidity.Backend.CompilerOptimized
 import Solidity.Backend.CompilerTotal
 import Solidity.Backend.CompilerTotalWide
+import Solidity.Backend.CompilerTotalWideAliasState
 import Solidity.Backend.CompilerTotalWideCallsSyntax
 import Solidity.Backend.CompilerTotalWideCommon
 import Solidity.Backend.CompilerTotalWideConstruction
@@ -173,6 +174,7 @@ import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
 import Solidity.Backend.CompilerTotalWideCoreSyntax
 import Solidity.Backend.CompilerTotalWideFixedMemory
 import Solidity.Backend.CompilerTotalWideFixedSyntax
+import Solidity.Backend.CompilerTotalWideLeaves
 import Solidity.Backend.CompilerTotalWideLoopSyntax
 import Solidity.Backend.CompilerTotalWideMemory
 import Solidity.Backend.CompilerTotalWideMemoryCalls

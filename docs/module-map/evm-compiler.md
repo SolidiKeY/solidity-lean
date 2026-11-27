@@ -170,6 +170,8 @@
 | `Backend/CompilerTotalWideMemoryCopySyntax.lean` | Independent memory-to-storage copy grammar with primitive-only struct defaults and recursive family scopes. |
 | `Backend/CompilerTotalWideCallsSyntax.lean` | Independent call expansion grammar at exact source call height, retaining the public push guard. |
 | `Goals/StructuralTotalWide.lean` | Distinct exact eleven-family structural-totality goal, bidirectional admission, original-fragment inclusion and candidate/selected refusal boundaries. |
+| `Backend/CompilerTotalWideLeaves.lean` | Bidirectional executable recognition for simple values and legacy memory pointer syntax. |
+| `Backend/CompilerTotalWideAliasState.lean` | Exact arbitrary-list alias/fragment conversion, lifecycle transitions and read-test correspondence. |
 | `Backend/Payments/EntrySuccess.lean` | Actual checked-entry acceptance and successful execution on every supported core input; reuses payment-exact success, with pinned standard axioms. |
 | `Evm/MachineV2.lean` | Versioned pair (H57) of the frozen machine: `OutV2` with `revert data`/`ret m data`, `MachineV2` with return buffer, callee reply oracle and call journal, `InstrV2` (`REVERT`/`RETURN` with data, `RETURNDATASIZE`, `RETURNDATACOPY`, `CALLIN` with input bytes); migration to the frozen run (`forget_run_lift`, `callIn_forget`, `callIn_step`) and the return-buffer law `callIn_returndata`. |
 | `Evm/MachineV2Controls.lean` | Kernel-checked joint witness (call, buffer, copy, revert with data), `RETURN` with data, and negative controls (reply-dependent revert data, blind frozen projection, input window read, slot window, copy past buffer, unentered, refused and self calls, partial cell write). |

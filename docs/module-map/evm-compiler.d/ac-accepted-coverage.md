@@ -29,3 +29,5 @@
 | `Backend/CompilerTotalWideMemoryCopySyntax.lean` | Independent memory-to-storage copy grammar with primitive-only struct defaults and recursive family scopes. |
 | `Backend/CompilerTotalWideCallsSyntax.lean` | Independent call expansion grammar at exact source call height, retaining the public push guard. |
 | `Goals/StructuralTotalWide.lean` | Distinct exact eleven-family structural-totality goal, bidirectional admission, original-fragment inclusion and candidate/selected refusal boundaries. |
+| `Backend/CompilerTotalWideLeaves.lean` | Bidirectional executable recognition for simple values and legacy memory pointer syntax. |
+| `Backend/CompilerTotalWideAliasState.lean` | Exact arbitrary-list alias/fragment conversion, lifecycle transitions and read-test correspondence. |
