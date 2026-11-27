@@ -13,7 +13,7 @@ import Solidity.Backend.CompilerTotalWideMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideCallsSyntax
 
 /-! Source-domain boundary checks for the structural-totality development.
-These establish grammar membership, not compiler acceptance or the goal status.
+These check grammar membership and leaf-recognizer boundaries, not whole-program acceptance or goal completion.
 All eleven source domains are concrete; the distinct target is pinned open below. -/
 /-- info: open Solidity.Goals.compilerStructuralTotalWide ← Solidity.Backend.compiler_structural_total_wide plan ac-accepted-coverage -/
 #guard_msgs in
