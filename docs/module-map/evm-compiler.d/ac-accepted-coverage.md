@@ -17,3 +17,4 @@
 | `Backend/CompilerTotalWideCoreSyntax.lean` | Independent alias-state, path, value, target, argument, binding, storage-copy, push-initializer and call-return domains; no recognizer-success premise. |
 | `Examples/Goals/StructuralTotalWide.lean` | Positive and negative source-domain boundary controls; structural goal registration and recognition proofs remain pending. |
 | `Backend/CompilerTotalWideCoreProgramSyntax.lean` | Independent core statement/program domains with exact alias transitions and syntactic effects; recognition proofs pending. |
+| `Backend/CompilerTotalWideMemorySyntax.lean` | Independent finite-memory values, ordinary targets and restricted capture targets; no compiler-success premise. |

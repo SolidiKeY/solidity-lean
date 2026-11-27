@@ -1,4 +1,5 @@
 import Solidity.Backend.CompilerTotalWideCoreProgramSyntax
+import Solidity.Backend.CompilerTotalWideMemorySyntax
 
 /-! Source-domain boundary checks for the structural-totality development.
 These establish grammar membership, not compiler acceptance or the goal status.
@@ -134,5 +135,42 @@ example (K L : AliasEnv) (e : CoreEffects) :
 example : CoreStmtSyntax (C := C) (Γ := [.alias R, .alias R]) [.unreadable, .stable]
     (.rebind .here (.path (.alias (.there .here)))) [.stable, .stable] .zero :=
   .rebind .here (.stable (.alias (.there .here) (.stable true)))
+
+-- Finite memory permits recursive primitive-array indices and value operators.
+example (K : AliasEnv) : FiniteMemoryValSyntax (C := C)
+    (Γ := [.mem (.array .uint), .val .uint]) K
+    (.readMem (.index .dyn (.var .here rfl)
+      (.readMem (.index .dyn (.var .here rfl) (.simple (.local (.there .here))))))) :=
+  .readArray (.local .here rfl)
+    (.readArray (.local .here rfl) (.core (.simple (.local (.there .here)))))
+example (K : AliasEnv) (n : Nat) (b : MPath C Γ (.ref (.fixed .uint n))) (i : Val C Γ .uint) :
+    ¬ FiniteMemoryValSyntax K (.readMem (.index .fixed b i)) :=
+  fun | .core h => nomatch h
+example (K : AliasEnv) (b : MPath C Γ (.array (.ref R))) :
+    ¬ FiniteMemoryValSyntax K (.mlen b rfl) := fun | .core h => nomatch h
+example (K : AliasEnv) (v : Val C Γ .uint) :
+    ¬ FiniteMemoryValSyntax K (.modular .addmod v v v) := fun | .core h => nomatch h
+
+-- Extending memory values does not extend expressions inside storage indices.
+example (K : AliasEnv) (s : SPath C Γ (.array .uint))
+    (b : MPath C Γ (.array .uint)) (i : Val C Γ .uint) :
+    ¬ FiniteMemoryValSyntax K (.read (.index (.arr .dyn) s (.readMem (.index .dyn b i)))) :=
+  fun | .core (.read (.dyn _ h)) => nomatch h
+
+-- Ordinary memory targets permit struct-field pointer paths; captures do not.
+example {s f : Name} (hm : (Ty.ref (.struct s)).mapFree = true)
+    (hf : C.fieldType s f = some (.array .uint)) : FiniteMemoryTargetSyntax
+    (Γ := [.mem (.struct s), .val .uint])
+    (.mindex .dyn (.loc (.field (.var .here hm) f hf)) (.local (.there .here))) :=
+  .array (.field (.var .here hm) hf (.local .here hm)) (.local (.there .here))
+example {s f : Name} (b : MPath C Γ (.ref (.struct s)))
+    (hf : C.fieldType s f = some (.array .uint)) (i : Simple C Γ .uint) :
+    ¬ FiniteMemoryCaptureSyntax (.mindex .dyn (.loc (.field b f hf)) i) := fun h => nomatch h
+example : FiniteMemoryCaptureSyntax (C := C) (Γ := [.mem (.array .uint), .val .uint])
+    (.mindex .dyn (.var .here rfl) (.local (.there .here))) :=
+  .array .here rfl (.local (.there .here))
+example (r : Name) (hr : C.rootType r = some .uint) :
+    ¬ FiniteMemoryTargetSyntax (Γ := Γ) (.root r hr) := fun h => nomatch h
+example (i : Idx Γ (.val .uint)) : FiniteMemoryCaptureSyntax (C := C) (.local i) := .local i
 
 end Solidity.Examples.StructuralTotalWide
