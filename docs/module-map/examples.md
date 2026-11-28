@@ -367,6 +367,7 @@ At the root, the notation's own tests:
 | `Examples/RedTeam/Backend/AliasNoWorld.lean` | Red-team witness: with an entry `uint[] storage` alias in `uint[][] rows;`, `compilerTotal`'s conclusion holds at every `L ≤ Lmax` and frame while no world is an `Input` (`Frag.init` flags the alias index-free). |
 | `Examples/RedTeam/Backend/TransientSstore.lean` | Red-team witness: `t = 7;` on `uint transient t;` is accepted by the compiler endpoint and compiled to `SSTORE` on the persistent store, the same code as for `uint t;`; no false theorem. |
 | `Examples/RedTeam/Backend/ShortErrorData.lean` | Red-team witness: `decodeError` and the Source `errorStringBytes` bind the empty reason on 36 bytes (`Error` selector, one zero word), where solc skips `catch Error(string)` below 0x44 bytes; no false theorem. |
+| `Examples/RedTeam/Backend/YulCommentCarriageReturn.lean` | Red-team witness: the Yul import lexer ends a `//` comment at LF only, so `sstore(0,1) //c\r sstore(1,2)` loses the second write where solc runs it; no false theorem. |
 | `Examples/RedTeam/Evm/Dup17.lean` | Red-team witness: `rows.push(one)` of a 16-word static value is in the compiler fragment and compiles to `DUP17`, which the abstract machine runs and the EVM does not have; no false theorem. |
 # Storage layout red team
 
