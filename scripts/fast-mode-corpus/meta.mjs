@@ -7,6 +7,7 @@ import {createHash,randomBytes} from 'node:crypto';
 import {closeSync,mkdtempSync,openSync,readFileSync,readSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {wrapper} from './wrappers.mjs';
+import {getterIdentity,getterWrapper} from './getter-wrapper.mjs';
 import {metaBuild,decodeMeta,decodeReadings} from '../verify-meta.mjs';
 import {validateListing} from './certified.mjs';
 const sha = path => {
@@ -55,29 +56,40 @@ export function createMetaRunner({scratchParent,expectedImports,expectedImportAr
     return [name, new Set(paths)];
   }));
   checkFiles(extra,'benchmark snapshot');
-  function requestsFor(contract,listing,requests,mode) {
-    validateListing(contract,listing);
+  function requestsFor(contract,listing,requests,mode,modelName) {
+    if (modelName === undefined) validateListing(contract,listing);
+    else {
+      const getter=getterIdentity(contract,modelName);
+      const row=Array.isArray(listing) && listing.length===1 ? listing[0] : undefined;
+      if (!row || row.obligationKind!=='synthetic-getter' || row.sourceId!==getter.sourceId ||
+          row.function!==getter.sourceName || row.signature!==getter.sourceSignature || row.tag!=='specified' ||
+          row.status!=='ready' || row.reading!=='solc' || row.invalidSpecification!==false)
+        fail('getter listing identity mismatch');
+    }
     if (!modules.has(contract.module) || !Array.isArray(requests) || !requests.length) fail('missing benchmark module or requests');
     const rows = new Map(listing.map(row=>[row.sourceId,row])), ids = new Set();
     for (const request of requests) {
       const row = rows.get(request?.sourceId);
       if (!row || row.status!=='ready' || request.function!==row.function || ids.has(request.sourceId) ||
+          (modelName !== undefined && (request.signature!==row.signature || request.tag!==row.tag ||
+            (request.reading !== undefined && request.reading !== 'solc'))) ||
           (mode==='extended' && request.reading!=='solc')) fail('invalid, duplicate, or non-ready request');
       ids.add(request.sourceId);
     }
-    if (!contract.hasReport && requests.length!==1) fail('handwritten report requires one selected function');
+    if ((modelName !== undefined || !contract.hasReport) && requests.length!==1) fail('synthetic report requires one selected function');
     return requests.map(r=>({sourceId:r.sourceId,function:r.function,...(mode==='extended'?{reading:'solc'}:{})}));
   }
-  function invoke(contract,listing,requests,mode) {
-    const selected = requestsFor(contract,listing,requests,mode);
+  function invoke(contract,listing,requests,mode,modelName) {
+    const selected = requestsFor(contract,listing,requests,mode,modelName);
     const scratch=mkdtempSync(join(scratchParent,'meta-'));
     try {
       const before=build();
       if (!before || typeof before.plugin !== 'string' || !hashPattern.test(before.identity ?? '') || !before.files) fail('invalid plugin attestation');
       checkFiles(extra,'benchmark snapshot');
       const source=join(scratch,'Case.lean'),output=join(scratch,'result.json'),setupPath=join(scratch,'setup.json');
-      const input=wrapper(contract,{mode,output,ids:selected.map(r=>r.sourceId),
-        ...(!contract.hasReport?{sourceId:selected[0].sourceId}:{})});
+      const request={mode,output,ids:selected.map(r=>r.sourceId),
+        ...(!contract.hasReport || modelName !== undefined ? {sourceId:selected[0].sourceId} : {})};
+      const input=modelName === undefined ? wrapper(contract,request) : getterWrapper(contract,modelName,request);
       writeFileSync(source,input);
       const sourceHash=sha(source), setup=executor.setup({source});
       if (!setup || !setup.importArts || typeof setup.importArts!=='object' || Array.isArray(setup.importArts) ||
@@ -118,9 +130,15 @@ export function createMetaRunner({scratchParent,expectedImports,expectedImportAr
         const real=realpathSync(path), expected=before.files[real] ?? extra[real];
         if (!expected || sha(real)!==expected) fail('runtime artifact changed during execution');
       }
+      if (modelName !== undefined) {
+        if (decoded.some(row=>row.reading !== 'solc')) fail('getter must retain the solc reading');
+        return decoded.map(row=>({...row,obligationKind:'synthetic-getter'}));
+      }
       return decoded;
     } finally {rmSync(scratch,{recursive:true,force:true});}
   }
   return {readings:(contract,listing,requests)=>invoke(contract,listing,requests,'readings'),
-          extended:(contract,listing,requests)=>invoke(contract,listing,requests,'extended')};
+          extended:(contract,listing,requests)=>invoke(contract,listing,requests,'extended'),
+          readingsGetter:(contract,modelName,listing,requests)=>invoke(contract,listing,requests,'readings',modelName),
+          extendedGetter:(contract,modelName,listing,requests)=>invoke(contract,listing,requests,'extended',modelName)};
 }

@@ -83,3 +83,50 @@ test('extended native result must retain listing signature and tag',()=>fixture(
   };
   assert.throws(()=>createMetaRunner(options).extended(contract,listing,requests),/signature or tag/);
 }));
+
+const importedGetter={module:'Solidity.Examples.Benchmark.Counter',contract:'Solidity.Examples.Benchmark.Counter.Counter',hasReport:true,constructor:false,
+  functions:[{name:'balanceOf_model',skip:false,sourceDecl:{declaration:42,name:'balanceOf',signature:'balanceOf(address)',getter:true}}],
+  report:[{name:'stake',sourceName:'stake',sourceSignature:'stake(uint256)',params:[['x','uint256']],sourceId:50,status:'elaborated',tag:'specified',reason:''}]};
+const getterListing=[{sourceId:42,function:'balanceOf',signature:'balanceOf(address)',tag:'specified',status:'ready',reading:'solc',invalidSpecification:false,obligationKind:'synthetic-getter'}];
+const getterRequests=[{sourceId:42,function:'balanceOf',signature:'balanceOf(address)',tag:'specified',reading:'solc'}];
+function getterFixture(fn) {fixture(({options,...rest})=>{
+  options.executor.run=({source,output,mode,nonce:challenge})=>{
+    const lean=readFileSync(source,'utf8');assert.match(lean,/#guard match Solidity\.Semantics\.lookupBy "balanceOf_model"/);
+    assert.match(lean,/ids "\[42\]"/);
+    if(mode==='readings') {writeFileSync(output,JSON.stringify([{sourceId:42,reading:'solc'}]));return '';}
+    writeFileSync(output,JSON.stringify([{sourceId:42,function:'balanceOf',signature:'balanceOf(address)',tag:'specified',reading:'solc',verification:'native',status:'pending',nativeStrategy:'sol_prove'}]));
+    return `FAST_META_C ${challenge} command\nFAST_META_C ${challenge} sol_prove\n`;
+  };
+  fn({options,...rest});
+});}
+test('getter readings and extended modes preserve synthetic source identity',()=>getterFixture(({options})=>{
+  const r=createMetaRunner(options);
+  assert.deepEqual(r.readingsGetter(importedGetter,'balanceOf_model',getterListing,getterRequests),[{sourceId:42,reading:'solc',obligationKind:'synthetic-getter'}]);
+  const actual=r.extendedGetter(importedGetter,'balanceOf_model',getterListing,getterRequests)[0];
+  assert.equal(actual.status,'pending');assert.equal(actual.obligationKind,'synthetic-getter');assert.equal(actual.signature,'balanceOf(address)');
+}));
+test('getter requests reject forged listing, ID, signature, tag and nonce',()=>getterFixture(({options})=>{
+  const r=createMetaRunner(options);
+  for(const patch of [{sourceId:43},{function:'other'},{signature:'balanceOf(uint256)'},{tag:'box'},{obligationKind:'source'},{invalidSpecification:true}])
+    assert.throws(()=>r.readingsGetter(importedGetter,'balanceOf_model',[{...getterListing[0],...patch}],getterRequests));
+  for(const patch of [{sourceId:43},{function:'other'},{signature:'balanceOf(uint256)'},{tag:'box'},{reading:'clean'}])
+    assert.throws(()=>r.extendedGetter(importedGetter,'balanceOf_model',getterListing,[{...getterRequests[0],...patch}]));
+  assert.throws(()=>r.readingsGetter(importedGetter,'balanceOf_model',getterListing,[...getterRequests,...getterRequests]));
+  assert.throws(()=>r.readingsGetter(importedGetter,'balanceOf_model',getterListing,[{...getterRequests[0],reading:'clean'}]));
+  options.nonceFactory=()=>'invalid';assert.throws(()=>createMetaRunner(options).extendedGetter(importedGetter,'balanceOf_model',getterListing,getterRequests),/invalid native nonce/);
+}));
+test('getter results reject signature/tag drift and invalid readings',()=>getterFixture(({options})=>{
+  options.executor.run=({output,mode,nonce:challenge})=>{
+    if(mode==='readings') {writeFileSync(output,JSON.stringify([{sourceId:43,reading:'solc'}]));return '';}
+    writeFileSync(output,JSON.stringify([{sourceId:42,function:'balanceOf',signature:'other()',tag:'specified',reading:'solc',verification:'native',status:'proved',nativeStrategy:'sol_prove'}]));
+    return `FAST_META_C ${challenge} command\nFAST_META_C ${challenge} sol_prove\n`;
+  };
+  const r=createMetaRunner(options);
+  assert.throws(()=>r.readingsGetter(importedGetter,'balanceOf_model',getterListing,getterRequests),/identity mismatch/);
+  assert.throws(()=>r.extendedGetter(importedGetter,'balanceOf_model',getterListing,getterRequests),/signature or tag/);
+}));
+
+test('getter reading cannot silently change to clean',()=>getterFixture(({options})=>{
+  options.executor.run=({output})=>{writeFileSync(output,JSON.stringify([{sourceId:42,reading:'clean'}]));return '';};
+  assert.throws(()=>createMetaRunner(options).readingsGetter(importedGetter,'balanceOf_model',getterListing,getterRequests),/getter must retain the solc reading/);
+}));
