@@ -28,6 +28,7 @@ Commands for people; they prove nothing beyond the certificates they check.
 | `Automation/H28/Prove.lean` | Bounded automation-benchmark checkpoint; typed scope and retained obligations are stated in the module. |
 | `Tools/VerifierMetadata.lean` | Additive kernel facts tying each reported `postFails` index to the exact typed false postcondition clause and final run state; no source span, original-obligation or candidate association is inferred. |
 | `Tools/ExecutableGoalBinding.lean` | Exact executable-goal failure at a proved same candidate; retains distinct source-values equality obligations and makes no importer transport or source-authentication claim. |
+| `Examples/GoalPins/Probe.lean` | Probe of `GoalPins.digest` on stated finish components (`probeFuel`, `probe`): fails unless a component digests to 32 bytes; the bytes are not pinned. |
 | `Docs/ProseRatio/Allowance.lean` | Floor rounding, value equivalence and minimum bounds. |
 | `Docs/ProseRatio/Classification.lean` | Acceptance over all areas and inert or code-free padding. |
 | `Docs/ProseRatio/Policy.lean` | Missing entries, shrink-only policy updates and ratio-preserving growth. |

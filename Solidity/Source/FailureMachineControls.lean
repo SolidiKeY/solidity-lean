@@ -1,7 +1,6 @@
 import Solidity.Source.FailureMachine
 import Solidity.Source.Semantics
 
-/-! Independent expected actual-EM controls. No Source/EVM correspondence. -/
 namespace Solidity.Source.FailureExecution.Controls
 open EM
 
@@ -62,8 +61,8 @@ def haltActual (why : Halt) :=
   (frame (some ownPlan) (halt why : EM E [.bytes .memory, .bool] Nat)).run (caller,seed)
 
 
--- Independent complete expected post-state, with no body events added.
 def startedExpected : St E := { seed with resource := ⟨0,1,none,[],none⟩ }
+example : startedExpected.events = seed.events := rfl
 
 def F : Fr := { this := ⟨1,by decide⟩, sender := ⟨2,by decide⟩, value := ⟨0,by decide⟩, static := false, contract := "" }
 
@@ -76,8 +75,6 @@ def danglingAfter : EM E [.bytes .memory, .bool] (List UInt8) := do
   let _ ← attempt (frame (some ownPlan) (swallowed (some ownPlan)))
   heapBytes 1
 
--- Successful automation branches from retained scratch trials. No execution
--- outcome is a premise of these closed actual-Source controls.
 theorem own_complete : ownActual = (.error (.revert []),(caller,ownExpected)) := by rfl
 theorem disabled_complete : noneActual = (.ok (),(caller,noneExpected)) := by rfl
 theorem child_complete : childActual = (.ok (.error (.revert [])),(caller,childExpected)) := by rfl
@@ -102,8 +99,6 @@ theorem disabled_check : (check none : EM E [.bytes .memory,.bool] Unit).run (ca
 theorem disabled_pending : (pending none : EM E [.bytes .memory,.bool] Bool).run (caller,stale) = (.ok false,(caller,stale)) := by rfl
 
 
--- These control inputs are frozen before execution. The existing mark and
--- rollbackTo restore the logical account/log journal; frame only pops cursor.
 def prefixEvent : Roadmap.Event := .credit ⟨7,by decide⟩ ⟨11,by decide⟩
 def prefixOp : Op E.layout E.lay E.lay := .account ⟨3,by decide⟩ fun a => { a with nonce := 5 }
 def childOp : Op E.layout E.lay E.lay := .account F.this fun a => { a with nonce := 99 }
@@ -132,10 +127,10 @@ theorem journal_complete : journalActual = (.ok (.error (.revert [])),(caller,jo
 theorem caller_prefix_retained : (journalActual.2.2.ex.world.accounts ⟨3,by decide⟩).nonce = 5 := by rfl
 theorem child_write_reverted : (journalActual.2.2.ex.world.accounts F.this).nonce = 0 := by rfl
 theorem wrong_mark_loses_prefix : (wrongJournalActual.2.2.ex.world.accounts ⟨3,by decide⟩).nonce = 0 := by rfl
+theorem journal_logs_restored : journalActual.2.2.logs = journalSeed.logs := by rfl
 theorem request_not_frame : requestActual.2.2.resource.pending.map (fun s => s.isFrame 0) = some false := by rfl
 
 
-/-- Actual pure Source panic, with every encoded byte retained. -/
 theorem panic_complete (c : PanicCode) :
     (frame (some ownPlan) (lift (panic c) : EM E [.bytes .memory,.bool] Nat)).run (caller,seed) =
       (.error (.revert (panicData c)),(caller,startedExpected)) := by rfl
@@ -143,7 +138,6 @@ theorem panic_complete (c : PanicCode) :
 theorem panic_bytes : panicData .arithmetic =
     [0x4E,0x48,0x7B,0x71] ++ List.replicate 31 0 ++ [0x11] := by decide
 
-/-- The real dispatch horizon guard inside the actual local-context adapter. -/
 theorem dispatch_zero_complete (G : Glob E) :
     (frame (some ownPlan) (do
       let _ ← sub (.nil : Locals E.layout []) (dispatch G F 0 [])

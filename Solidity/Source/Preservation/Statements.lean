@@ -1,9 +1,6 @@
 import Solidity.Source.Preservation.StatementFrames
 
-/-! Statement half of joint preservation on the existing call value fragment.
-A malformed frame may still halt: this is memory preservation on every outcome,
-not a replacement or weakening of the independent progress theorem.
--/
+
 namespace Solidity.Source.Preservation
 open EM
 variable {E : Env}
