@@ -286,6 +286,7 @@ import Solidity.Examples.FrontendValidation.SolcJson.Ir
 import Solidity.Examples.FrontendValidation.SolcJson.YulIngress
 import Solidity.Examples.FrontendValidation.SolcJson.YulReferences
 import Solidity.Examples.FrontendValidation.SolcValidation
+import Solidity.Examples.GoalPins.Probe
 import Solidity.Examples.Goals
 import Solidity.Examples.Goals.AuditData
 import Solidity.Examples.Goals.BenchmarkBudgetsMet
