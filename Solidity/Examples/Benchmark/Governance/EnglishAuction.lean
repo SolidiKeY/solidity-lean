@@ -13,7 +13,7 @@ as in the source; its result distinguishes a successful refund from failure.
 Natural @custom:key clauses state highest bid, accumulated refunds, and payout.
 The verdicts below concern this model only. Complete-original executable
 modeling remains an obligation; no full-source verification credit is claimed.
-Model verdicts: constructor proved; bid, withdraw, auctionEnd unknown (see obligations).
+Model verdicts: constructor, bid, withdraw, auctionEnd: proved.
 -/
 namespace Solidity.Examples.Benchmark.Governance.EnglishAuction
 def EnglishAuction : Contract := contract!{
@@ -62,13 +62,13 @@ local instance : InContract := ⟨EnglishAuction⟩
 open scoped Scoped
 /-- `@custom:key` obligation for `constructor`. -/
 theorem spec_constructor : ⊢ spec!{ constructor } := by sol_prove
-/-- Unknown: the old highest bidder indexes the refund map after both highest
-fields change. Missing leaf closure for this snapshot-dependent mapping key. -/
-def bid_obligation := spec!{ bid }
-/-- Unknown: the send-success and zero-credit branches leave `pay`, `oldNet`
-and the old mapping credit. Missing payment/snapshot leaf closure. -/
-def withdraw_obligation := spec!{ withdraw }
-/-- Unknown: the winning payment leaves a symbolic beneficiary, `pay` and
-`oldNet`; the existing leaf closer does not finish that ledger equality. -/
-def auctionEnd_obligation := spec!{ auctionEnd }
+/-- `@custom:key` obligation for `bid`. -/
+theorem spec_bid : ⊢ spec!{ bid } := by
+  sol_auto
+/-- `@custom:key` obligation for `withdraw`. -/
+theorem spec_withdraw : ⊢ spec!{ withdraw } := by
+  sol_auto
+/-- `@custom:key` obligation for `auctionEnd`. -/
+theorem spec_auctionEnd : ⊢ spec!{ auctionEnd } := by
+  sol_auto
 end Solidity.Examples.Benchmark.Governance.EnglishAuction
