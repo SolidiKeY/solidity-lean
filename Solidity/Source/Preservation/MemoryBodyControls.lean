@@ -1,9 +1,6 @@
 import Solidity.Source.Preservation.MemoryBodyCalls
 import Solidity.Roadmap.Controls
 
-/-! An inhabited intrinsic memory-call body: mutate through alias a, rebind a
-to a fresh allocation, and return alias b. The caller keeps both old locals.
-The matching signature/runtime program is built directly, not elaborated. -/
 namespace Solidity.Source.Preservation.MemoryBodyControls
 open EM
 
