@@ -20,7 +20,7 @@ def probeFuel : Nat := 24
 /-- Per-component fuel of the split digest; 112 suffices today (`Loops.Demand`). -/
 def splitFuel : Nat := 128
 
-/-- Bound on the number of split components; the largest goal has 871 today. -/
+/-- Bound on the split components after the root; the largest goal has 870 today. -/
 def splitLimit : Nat := 4096
 
 /-- Fail unless a digest is 32 bytes. -/

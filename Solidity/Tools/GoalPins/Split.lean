@@ -10,7 +10,13 @@ is referred to by name; use-site instantiations of bodies and signatures are not
 walked, since their arguments are children of the occurrence. The pin hashes the
 ordered list of component digests, so it changes when any reachable component does.
 This is a separate route: `Solidity.GoalPins.digest` and `GoalPinsSpec` are unchanged,
-and a split pin is not a `GoalPinSpecV2.Pin` digest. -/
+and a split pin is not a `GoalPinSpecV2.Pin` digest.
+
+Limit: `step` decides expansion on the instantiated term, a component on its template.
+A definition whose result sort becomes `Prop` only through its arguments (a `Sort u`
+parameter instantiated at `Prop`) is expanded by the reference but contributes only
+its signature here, so an edit to its value does not change the split pin. No goal
+reaches such a definition today. -/
 namespace Solidity.GoalPins.Split
 open Lean
 open Solidity.Goals.GoalPinSpecV2
@@ -90,8 +96,9 @@ def treeDigest (trees : List Tree) : Except Error (List Nat) := do
   let some bytes := EncodingV2.forestBytes trees | throw .unsupported
   pure (Sha256.hashList ([71, 80, 3, 0] ++ bytes))
 
-/-- Component digests in discovery order (the goal's root first), at most `limit`
-components, each walked with `fuel`. -/
+/-- Component digests in discovery order, each walked with `fuel`. The goal itself comes
+first, as `root` gives it (its declaration label over its value); then at most `limit`
+further components, else `resource`. -/
 def components (env : Environment) (fuel limit : Nat) (name : Lean.Name) :
     Except Error (List (Key × List Nat)) := do
   let (lab, task) ← root env name

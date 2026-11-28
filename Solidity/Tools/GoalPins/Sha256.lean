@@ -1,7 +1,7 @@
 import Solidity.Hashes
 /-! SHA-256 over `ByteArray` with `UInt32` words, for hashing megabytes in the
-interpreter. It computes the same function as `Solidity.Hashes.sha256` (checked on test
-vectors in `Examples/GoalPins/Probe.lean`); it is not used by the reference route. -/
+interpreter. It agrees with `Solidity.Hashes.sha256` on the test vectors in
+`Examples/GoalPins/Probe.lean` (no proof); it is not used by the reference route. -/
 namespace Solidity.GoalPins.Sha256
 
 /-- Round constants: `Solidity.Hashes.shaK` as words. -/
@@ -43,7 +43,7 @@ def hash (msg : ByteArray) : List Nat := Id.run do
     h := block h data (64 * i)
   h.toList.flatMap fun x => [24, 16, 8, 0].map fun s => (x >>> s).toNat % 256
 
-/-- The same digest from a list of bytes. -/
+/-- The same digest from a list of bytes (values are taken modulo `256`). -/
 def hashList (msg : List Nat) : List Nat :=
   hash ⟨(msg.map UInt8.ofNat).toArray⟩
 
