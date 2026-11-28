@@ -272,6 +272,10 @@ def encodeScalarPath {D : Source.Layout} {L : Source.SPath → Source.STy} {f : 
     (s : Source.Storage D L) (residual : SlotView) : Option SlotView :=
   (s.read p).map (fun v => patchScalarSlot residual slot f (c.encode v))
 
+theorem patchScalarSlot_find (m : SlotView) (slot : Roadmap.Word) (f : Field) (v : f.Value) :
+    f.findWord (patchScalarSlot m slot f v slot) = v := by
+  rw [patchScalarSlot, find_saveSlot, Field.find_saveWord]
+
 end Solidity.Yul.Views
 
 /-! Shared layout vocabulary and slot placement, independent of the per-shape

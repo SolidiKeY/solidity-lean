@@ -93,10 +93,6 @@ def canonicalPathWriteback {D : Source.Layout} {L : Source.SPath → Source.STy}
     (m : SlotView) (s : Source.Storage D L) : Option (Source.Storage D L) :=
   (canonicalScalarDecode c (f.findWord (m slot))).map (fun v => preserveScalarWrite p c v s)
 
-theorem patchScalarSlot_find (m : SlotView) (slot : Roadmap.Word) (f : Field) (v : f.Value) :
-    f.findWord (patchScalarSlot m slot f v slot) = v := by
-  rw [patchScalarSlot, find_saveSlot, Field.find_saveWord]
-
 theorem encodeScalarPath_view {D : Source.Layout} {L : Source.SPath → Source.STy} {f : Field}
     (p : Source.SPath) (c : ScalarCodec D (L p) f) (slot : Roadmap.Word)
     (s : Source.Storage D L) (residual out : SlotView) (e : encodeScalarPath p c slot s residual = some out) :
