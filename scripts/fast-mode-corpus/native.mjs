@@ -25,10 +25,12 @@ export function attestWithRebuild(attest, rebuild) {
 const forbidden = ['LEAN_CC','LEAN_SYSROOT','CPATH','C_INCLUDE_PATH','CPLUS_INCLUDE_PATH','LIBRARY_PATH','COMPILER_PATH','LD_PRELOAD','LD_LIBRARY_PATH'];
 
 /** The caller holds the writer lock and snapshots auxiliary corpus inputs. */
-export function runNativeFunction({root, contract, request, getter, timeoutMs = 1800000}) {
+export function runNativeFunction({root, contract, request, getter, fullReport = false, timeoutMs = 1800000}) {
   if (typeof root !== 'string' || resolve(root) !== root || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1)
     throw new Error('invalid native runner settings');
   validateContract(contract);
+  if (typeof fullReport !== 'boolean' || (fullReport && (contract.hasReport || getter !== undefined)))
+    throw new Error('full native report requires a handwritten contract');
   const id = request?.sourceId;
   let entry, name, signature, tag;
   if (getter !== undefined) {
@@ -59,12 +61,12 @@ export function runNativeFunction({root, contract, request, getter, timeoutMs = 
   const prefix = run('lean',['--print-prefix']).trim();
   if (run(join(prefix,'bin/lean'),['--githash']).trim() !== leanCommit) throw new Error('unexpected Lean toolchain');
   const source = getter !== undefined ? getterWrapper(contract,getter,{mode:'native',sourceId:id}) :
-    wrapper(contract,{mode:'native',...(!contract.hasReport ? {sourceId:id} : {})});
+    wrapper(contract,{mode:'native',...(!contract.hasReport ? (fullReport ? {fullReport:true} : {sourceId:id}) : {})});
   // Hand-written contracts use an identity fixture, not a solc AST. Imported
   // contracts retain and validate the actual pinned AST and its source.
   const imported = contract.hasReport ? importedFixture(root,contract) : null;
   const importedArtifact = imported ? attestImportedModule(root,contract,imported,timeoutMs) : null;
-  const fixture = imported ? imported.fixture.toString('utf8') : JSON.stringify({module:contract.module,contract:contract.contract,sourceId:id});
+  const fixture = imported ? imported.fixture.toString('utf8') : JSON.stringify({module:contract.module,contract:contract.contract,sourceId:fullReport?'all':id});
   const key = sha(source+'\0'+fixture), inputDirectory = join(root,'.lake/verify/inputs',key);
   const input = join(inputDirectory,`VerifyInput${key}.lean`), fixturePath = join(inputDirectory,'source.ast.json');
   const output = join(root,'.lake/verify/native',key);

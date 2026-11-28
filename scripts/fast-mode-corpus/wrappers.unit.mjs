@@ -38,3 +38,10 @@ test('handwritten commands omit the classifier sentinel from selected output',()
   assert.match(wrapper(sample,{mode:'listing',output:'/tmp/x'}),/#solkey_test .* from 1 listing/);
   assert.match(wrapper(sample,{mode:'certified',sourceId:2,index:0,output:'/tmp/x'}),/#solkey_test .* from 1 count 1/);
 });
+
+test('full handwritten native report shares one export without weakening selection',()=>{
+  const a=wrapper(sample,{mode:'native',sourceId:1,fullReport:true});
+  const b=wrapper(sample,{mode:'native',sourceId:2,fullReport:true});
+  assert.equal(a,b);assert.doesNotMatch(a,/sourceId ==/);
+  assert.throws(()=>wrapper(sample,{mode:'certified',sourceId:1,index:0,output:'/tmp/x',fullReport:true}),/only for handwritten native/);
+});

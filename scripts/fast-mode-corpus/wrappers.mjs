@@ -88,8 +88,10 @@ export function wrapper(contract, request) {
       imports = 'Solidity.Tools.FastMode.Meta'; command = `#fast_meta ${name} ids ${idsText(request.ids)} to ${leanString(request.output)}`; break;
     default: throw new Error('invalid wrapper mode');
   }
-  const selected = !contract.hasReport && mode !== 'listing' ? request.sourceId : undefined;
-  if (!contract.hasReport && mode !== 'listing' && selected === undefined)
+  const fullReport = request.fullReport === true;
+  if (fullReport && (mode !== 'native' || contract.hasReport)) throw new Error('full report is only for handwritten native export');
+  const selected = !contract.hasReport && mode !== 'listing' && !fullReport ? request.sourceId : undefined;
+  if (!contract.hasReport && mode !== 'listing' && !fullReport && selected === undefined)
     throw new Error('handwritten verification requires a selected source ID');
   if (selected !== undefined && (mode === 'extended' || mode === 'readings') &&
       (request.ids.length !== 1 || request.ids[0] !== selected))
