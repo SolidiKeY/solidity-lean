@@ -146,3 +146,20 @@ test("malformed signature cannot become a verification selector", () => {
   const result=lenses(report,"file:///a.sol",1);
   assert.equal(result.length,1);assert.equal(result[0].command.arguments[0].function,"f(uint)");
 });
+
+test("existing provider refreshes on verifier events but not identity", async () => {
+  const {fixture}=require("./controller-fixture.cjs"),{EventEmitter}=require("node:events"),Module=require("node:module");
+  const e=fixture();await e.api.dispose();const context={subscriptions:[]},clients=require("../src/lsp-client.cjs"),Original=clients.LanguageServers,load=Module._load;
+  let instance,provider,fires=0;
+  e.vscode.window.showInformationMessage=()=>{};
+  e.vscode.EventEmitter=class {constructor(){this.event=()=>{};}fire(){fires++;}dispose(){}};
+  e.vscode.CodeLens=class {constructor(range,command){this.range=range;this.command=command;}};
+  e.vscode.languages.registerCodeLensProvider=(_selector,p)=>{provider=p;return {dispose(){}};};
+  class Servers extends EventEmitter {constructor(){super();instance=this;}async open(){this.emit("identity",{});return {capabilities:{codeLensProvider:true}};}async request(){return [];}cancel(){}save(){}close(){}async restart(){}async dispose(){}}
+  clients.LanguageServers=Servers;Module._load=function(name,...args){return name==="vscode"?e.vscode:load.call(this,name,...args);};let api;
+  try{
+    api=require("../src/extension.cjs").activate(context);instance.emit("report",{});instance.emit("status",{});instance.emit("invalidated",{uri:"file:///missing.sol",version:-1});instance.emit("serverError",{code:-32800});
+    assert.equal(fires,4);await provider.provideCodeLenses(e.doc);assert.equal(fires,4);
+  }finally{Module._load=load;clients.LanguageServers=Original;await api?.dispose();}
+  for(const event of ["report","status","invalidated","serverError"])assert.equal(instance.listenerCount(event),0);
+});
