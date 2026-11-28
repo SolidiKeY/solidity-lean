@@ -2045,7 +2045,6 @@ import Solidity.Correctness.Elab.Congruence
 import Solidity.Correctness.Elab.HashCongruence
 import Solidity.Correctness.Elab.StmtCongruence
 import Solidity.Correctness.Elab.Total
-import Solidity.Correctness.Frontend.ValidatorsExercised
 import Solidity.Correctness.IntrinsicSession.Laws.Boundary
 import Solidity.Correctness.IntrinsicSession.Laws.Common
 import Solidity.Correctness.IntrinsicSession.Laws.Frames

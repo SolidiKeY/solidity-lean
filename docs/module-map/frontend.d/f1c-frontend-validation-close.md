@@ -1,1 +1,0 @@
-| `Correctness/Frontend/ValidatorsExercised.lean` | Canonical-result v2 adapter for frontend consumers, accepting exactly the original evaluator results with positive denominator and coprime numerator/denominator. |
