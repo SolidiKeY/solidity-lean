@@ -16,4 +16,6 @@ test('fails on omitted modules, non-getter omissions and duplicate identities',(
   assert.throws(()=>plan({...contract,functions:[{name:'lost',skip:false,sourceDecl:null}]}),/uncovered modeled/);
   assert.throws(()=>plan({...contract,functions:[getter,{...getter}]}),/duplicate|ambiguous/);
   assert.throws(()=>plan({...contract,report:[]},[]),/uncovered constructor/);
+  const other={...contract.report[0],sourceId:6};
+  assert.throws(()=>plan({...contract,report:[contract.report[0],other]},[listing[0],{...listing[0],sourceId:6}]),/duplicate imported report name/);
 });

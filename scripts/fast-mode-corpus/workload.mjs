@@ -15,6 +15,7 @@ export function planWorkload(inventory, listings) {
       jobs.push({contract,listing,index,row:listing[index],kind:contract.hasReport?'source-report':'synthetic-specification'});
     if (!contract.hasReport) continue;
     const reported=new Map(contract.report.map(row=>[row.name,row]));
+    if (reported.size!==contract.report.length) throw new Error(`duplicate imported report name: ${contract.contract}`);
     for (const fn of contract.functions) {
       const row=reported.get(fn.name);
       if (row) {
