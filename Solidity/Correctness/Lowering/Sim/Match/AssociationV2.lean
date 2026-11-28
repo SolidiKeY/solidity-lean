@@ -4,8 +4,9 @@ import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding.Frame
 /-!
 # Association contract with callee binding, pending semantic review
 
-Advances `Solidity.Goals.loweringBySimulation` additively. These are definitions
-of obligations, not proofs of them. No frozen diagram or association changes.
+Advances `Solidity.Goals.loweringBySimulation` additively. The obligations below
+remain open; only the frozen association embedding is proved. No frozen diagram
+or association changes.
 The callee branch binds the original declared body using the actual callee-binding producer;
 it does not use plain spelling. Ordinary here means non-constructor, as in `CalleeBinding`.
 
@@ -16,7 +17,8 @@ retains `Production` and `Accepted`; its recursive witness also retains the
 full caller success equation and canonical first-frame protocol. The witness
 has no parameters or returns; this does not restrict the association itself.
 
-No obligation is proved here. The public `elabCallRet` and `elabStmtP` remain
+Only the frozen-to-versioned embedding is proved here. The public
+`elabCallRet` and `elabStmtP` remain
 partial; their closed success equations need upstream kernel bridges, not
 axioms or external execution relabelled as proof. `Reads` still observes items,
 not `RBody.mods`; no execution simulation is claimed. The callee binding retains the complete
@@ -62,7 +64,14 @@ def AssocV2 (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ) : Prop :=
   u.output.names = (request b u).context.names ∧ Aligned m ∧
     ((∃ s, Total.Spells (request b u) s ∧ Reads b s) ∨ Callee b u)
 
-/-- Unproved direction and exact loop coverage of the compatibility contract. -/
+/-- Embed the unchanged frozen branch. This uses no callee production or
+recursive provenance and does not establish coverage at either non-loop site. -/
+theorem of_assoc {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
+    (h : Assoc b u m) : AssocV2 b u m := by
+  exact ⟨h.1, h.2.1, h.2.2.1, Or.inl h.2.2.2⟩
+
+/-- Compatibility requires both the forward embedding and exact loop
+coverage. The conjunction remains unproved. -/
 def Compatibility : Prop :=
   (∀ b u m, Assoc b u m → AssocV2 b u m) ∧
   (∀ b u m, b.site = .loop → (AssocV2 b u m ↔ Assoc b u m))
