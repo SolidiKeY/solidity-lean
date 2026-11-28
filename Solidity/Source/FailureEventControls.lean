@@ -1,9 +1,6 @@
 import Solidity.Source.FailureMachineControls
 import Solidity.Source.FailureEventLaws
 
-/-! Independently fixed complete states for actual Source.emitEvent, with
-nonempty caller journal/event prefix and byte-memory alias. No native/EVM
-comparison, rollback or recursive plan-threading claim. -/
 namespace Solidity.Source.FailureExecution.EventControls
 open Controls
 def input : St E := { journalSeed with resource := Cursor.empty.enterFrame ownPlan }

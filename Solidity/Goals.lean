@@ -14,6 +14,7 @@ import Solidity.Goals.ElabTotal
 import Solidity.Goals.Endpoint
 import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.Finish
+import Solidity.Goals.FrontendValidation
 import Solidity.Goals.GenericYulViewsPreserve
 import Solidity.Goals.GoalPinSpecBase
 import Solidity.Goals.GoalPinsSpec
@@ -29,6 +30,7 @@ import Solidity.Goals.LoweringSession
 import Solidity.Goals.LoweringSim
 import Solidity.Goals.OffCriticalPath
 import Solidity.Goals.OpcodeEvalUniversal
+import Solidity.Goals.Optimized
 import Solidity.Goals.Panic
 import Solidity.Goals.PanicProvenance
 import Solidity.Goals.PanicRun
