@@ -1,8 +1,6 @@
 import Solidity.Source.Preservation.AllocatingFragment
 
-/-! Exact-type arguments may be reference locals or allocating expressions.
-The argument list keeps earlier references valid through later allocations.
-Cross-type conversions and arbitrary reference-callee bodies are not admitted. -/
+
 namespace Solidity.Source.Preservation
 open EM
 
@@ -13,8 +11,19 @@ inductive ExactArgs {E : Env} (A : Decl → Prop) {Γ : RCtx} :
       (h : τ.implicit E.isBase E.mapFree τ = true) :
       AllocatingExpr A e → ExactArgs A es → ExactArgs A (.cons e h es)
 
-/-- Extracting a plain value retains its reference witness on success. A
-non-plain RVal keeps its actual getV halt; no successful extraction is assumed. -/
+
+example {E : Env} {Γ : RCtx} {τ : STy} (v : RVal E.layout τ) (s : EMState E Γ) :
+    (getV v : EM E Γ _).run s = (v.get, s) := by
+  unfold getV EM.lift
+  cases v.get <;> rfl
+
+example {E : Env} {Γ : RCtx} {τ : STy} (v : RVal E.layout τ) (s : EMState E Γ)
+    (h : ∀ x : Val E.layout τ, v ≠ .val x) :
+    (getV v : EM E Γ _).run s = (.error (.stuck "not a plain value"), s) := by
+  cases v with
+  | val x => exact (h x rfl).elim
+  | const _ | strLit _ | hex _ _ | tuple _ => rfl
+
 theorem getV_ref_mem {E : Env} {Γ : RCtx} {τ : STy} (v : RVal E.layout τ) (H : HeapTy) :
     Hoare (fun y => MemOK E H y ∧ RValOK E y.2.heap.ty v) (getV (Γ := Γ) v)
       (fun x y => MemOK E H y ∧ x.RefOK E y.2.heap.ty) (fun _ y => MemOK E H y) := by
@@ -22,8 +31,22 @@ theorem getV_ref_mem {E : Env} {Γ : RCtx} {τ : STy} (v : RVal E.layout τ) (H 
   | val x => exact Hoare.lift' (fun _ h => h)
   | const _ | strLit _ | hex _ _ | tuple _ => exact Hoare.lift' (fun _ h => h.1)
 
-/-- Earlier argument references remain valid after the tail grows the heap.
-The proof uses the actual left-to-right evalConvArgs evaluator. -/
+
+example {E : Env} {Γ : RCtx} {σ τ : STy} {ts : List STy} (G : Glob E) (F : Fr) (n : Nat)
+    (e : RExpr E Γ σ) (h : σ.implicit E.isBase E.mapFree τ = true) (es : RConvArgs E Γ ts)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    evalConvArgs (plan := plan) (calldataKnown := known) G F (n+1) (.cons e h es) = (do
+      let v ← getV (← convRV F n τ (← evalE (plan := plan) (calldataKnown := known) G F n e))
+      pure (.cons v (← evalConvArgs (plan := plan) (calldataKnown := known) G F n es))) := by rfl
+
+example {E : Env} {Γ : RCtx} {ts : List STy} (G : Glob E) (F : Fr) (es : RConvArgs E Γ ts)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    evalConvArgs (plan := plan) (calldataKnown := known) G F 0 es = halt .timeout := by rfl
+
+example {E : Env} {Γ : RCtx} (G : Glob E) (F : Fr) (n : Nat)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    evalConvArgs (plan := plan) (calldataKnown := known) G F (n+1) (.nil : RConvArgs E Γ []) = pure .nil := by rfl
+
 theorem eval_exact_args_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : String}
     (calls : CallsOK A G c) (F : Fr) (contract : F.contract = c) :
     ∀ n {Γ : RCtx} {ts : List STy} (es : RConvArgs E Γ ts), ExactArgs A es → ∀ H,
