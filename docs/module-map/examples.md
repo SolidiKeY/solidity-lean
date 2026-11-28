@@ -357,6 +357,11 @@ At the root, the notation's own tests:
 |---|---|
 | `Examples/RedTeam/StorageLayout/BoolPacking.lean` | Concrete full-word/solc mismatches for adjacent booleans, fixed and dynamic boolean arrays, packed structs and the following field. External metadata reproduced by `check-solc.cjs` and `Layout.sol` beside the module. |
 | `Examples/RedTeam/StorageLayout/ReferenceChecks.lean` | Executable independent Keccak vectors for dynamic arrays, mappings inside mapped structs, packed boolean array base and ERC-7201 namespace; reference runner `check-reference.py`. |
+| `Examples/RedTeam/Source/Run.lean` | Red-team harness: source text through the checked parser, `elaborate`, `deploy` and `runTx` in the toy environment; the outcomes and the log data. |
+| `Examples/RedTeam/Source/AnonymousEvent.lean` | Red-team witness: `emit` of an anonymous event records four selector bytes where solc logs empty data and no topics; logs are not observations, no false theorem. |
+| `Examples/RedTeam/Source/BaseArgOrder.lean` | Red-team witness: base-constructor arguments run in source order (`a = 1`, `b = 2`) where solc runs them in inheritance order (`a = 2`, `b = 1`), both pipelines; no false theorem. |
+| `Examples/RedTeam/Source/ConstructorBalance.lean` | Red-team witness: `address(this).balance` in a payable constructor reads 0 where solc reads the deployment's value; no false theorem. |
+| `Examples/RedTeam/Source/IndexedEventOrder.lean` | Red-team witness: under legacy `emit E(f(), g())` with indexed parameters runs `f` first where solc runs the indexed arguments first, right to left; no false theorem. |
 | `Examples/RedTeam/Statements/InFragmentNames.lean` | Witness: `Shrink.Lowering.InFragment` (premise of `loweringBySimulation`/`V2`) is name matching alone; a compilation with no entries is `Accepted`. |
 | `Examples/RedTeam/Statements/BackendTotalZeroBound.lean` | Witness: `compilerTotal`'s conclusion holds at array bound `L = 0` for a dynamic-array contract while every input is refused. |
 | `Examples/RedTeam/Statements/GoalPinsUnsat.lean` | Witness: `goalPinsCorrect` is false as stated (`Laws.check_exact` parses as `(Observed → check = out) ↔ CheckGraph`); also the pin graph of a folded definition ignores its body. |
