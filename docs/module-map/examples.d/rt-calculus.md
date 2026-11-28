@@ -9,3 +9,6 @@
 | `Examples/RedTeam/Calculus/StmtAssignableDangling.lean` | Red-team witness: `assignable \nothing` is proved for a function that writes through a storage alias dangling past the final length; the next `push()` reads the written `5`. |
 | `Examples/RedTeam/Calculus/NotationUpdateBox.lean` | Red-team witness: `{ x := 0 - 1 } false` is valid read at the box and refuted at the diamond, and both print the same. |
 | `Examples/RedTeam/Calculus/PreconditionsNested.lean` | Red-team witness: `true → (false → false)` has `Fml.PreconditionsPossible` (only the outermost antecedent is audited) and is valid with the postcondition `false`. |
+| `Examples/RedTeam/Calculus/SpecOldBalance.lean` | Red-team witness: `\old(this.balance)` compiles to the balance after the call, so `ensures this.balance == \old(this.balance)` is proved for a function that transfers 1 wei out. |
+| `Examples/RedTeam/Calculus/SpecInvariantNoCtor.lean` | Red-team witness: with an implicit constructor nothing owes the `invariant`; `ensures \result == 5` is proved under `invariant a == 5` while the deployed contract (`uint a = 4`) returns `4`. |
+| `Examples/RedTeam/Calculus/SpecOverload.lean` | Red-team witness: `spec!{h}` of an overloaded `h` is the first overload's; the second's `ensures false` is never owed; no theorem shown false. |
