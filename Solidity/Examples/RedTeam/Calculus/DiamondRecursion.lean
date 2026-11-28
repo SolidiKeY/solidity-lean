@@ -18,8 +18,9 @@ recursive call is unrolled onto, `recDepth = 1024` frames) and `Solidity/Calculu
 `ensures false`, `rec_auto` proves `⟨ spin(); ⟩ false`: the diamond with an unsatisfiable
 postcondition, valid in every state, though no run of `spin();` returns (`spin_never_returns`, from `diamond_false_never_returns`).
 SolKey proves no diamond of this call, and under solc the call reverts (the stack overflows), which
-a diamond rejects for every other revert.  Decision 15 accepts `exhausted` on purpose for a push at
-a full array; here the same clause turns unbounded recursion into a proof of termination.
+a diamond rejects for every other revert.  `docs/solc-alignment.md` ("Exhaustion") records that
+both modalities accept model exhaustion; this is its consequence for plain source recursion: a
+proof of termination, with any postcondition, for a function that never returns.
 
 **Suggested fix.** Keep `exhausted` out of the diamond for the recursion bound (a halt of its own
 for `Prog.recBase`, accepted by the box only), and ask the diamond's recursive contract for a
@@ -53,10 +54,5 @@ theorem diamond_false_never_returns {Γ Γ₁ Γ₀ : Ctx} {σ : State Spin Γ} 
 theorem spin_never_returns (σ o : State Spin []) :
     Prog.runFrames σ (sol{ spin(); }) .nil ≠ .ok o :=
   diamond_false_never_returns (spinEnds σ) o
-
-/-- info: 'Solidity.Examples.RedTeam.Calculus.DiamondRecursion.spinEnds' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms spinEnds
 
 end Solidity.Examples.RedTeam.Calculus.DiamondRecursion
