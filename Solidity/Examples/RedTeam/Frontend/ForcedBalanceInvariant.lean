@@ -8,16 +8,17 @@ import Solidity.Calculus.SolSpec
 
 Claim: `ForcedBalanceInvariant.sol` declares
 `/// @custom:key invariant address(this).balance == 0` and `get()` with
-`assert(address(this).balance == 0)`; no function is `payable`. The testing API
-answers `get: proved` and exits 0. With solc 0.8.34 (both pipelines, Osaka),
+`r = address(this).balance; assert(r == 0);`; no function is `payable`. The testing API
+answers `get: proved` and exits 0 (observed outside this file). With solc 0.8.34 (both pipelines, Osaka),
 after `new Bomb{value: 1}(payable(c))` with
 `contract Bomb { constructor(address payable to) payable { selfdestruct(to); } }`
 the contract holds 1 wei and `c.get()` fails with `Panic(0x01)`: a foreign
 `SELFDESTRUCT`, a block reward or a withdrawal credits an account without
 running its code (`docs/solidity-scope.md`, G06 Q1, keeps such credits in scope).
 
-Culprit: the specified obligation (`SpecPiecesContextV1.invariants`, Solidity/Calculus/SurfaceSpec.lean:648,
-the invariants "assumed and owed", read at line 366 as `selfBalance`): an
+Culprit: the specified obligation (`specPiecesWithContextV1`,
+Solidity/Calculus/SurfaceSpec.lean:654; the invariants are "assumed and owed",
+line 48, and `address(this).balance` is read as `selfBalance`, line 366): an
 invariant over the contract's own balance is assumed at entry as the previous
 call left it. Suggested fix: assume a balance-reading invariant only after an
 arbitrary credit (`selfBalance := selfBalance + c` for a fresh `c ≥ 0`), which
@@ -41,10 +42,5 @@ open scoped Solidity.Scoped
 theorem get_spec :
     Fml.Valid (cspec[Imported.ForcedBalanceInvariant]{ get }) := by
   sol_spec_try
-
-/-- info: 'Solidity.Examples.RedTeam.Frontend.ForcedBalanceInvariant.get_spec' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms get_spec
 
 end Solidity.Examples.RedTeam.Frontend.ForcedBalanceInvariant

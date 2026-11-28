@@ -10,10 +10,11 @@ Claim: for `ConstantWrapViaIR.sol` (`uint8 constant Y = X + 100` with
 function per constant, in the arithmetic mode of the use it meets first, and
 every use calls it. (Without `viaIR` `a()` is 44 and `f()` is `Panic(0x11)`;
 with `a` removed, `f()` panics in both pipelines.) The import of the via-IR
-fixture returns 44 from `a` and fails in `f`: the box obligation `[f()] false`
-holds of the model and not of the compiled contract.
+fixture succeeds in `a` and reverts in `f`, run from the initial state: the
+model's `f()` does not return where the compiled contract returns 44.
 
-Culprit: `expr`, the `Identifier` case (Solidity/Frontend/SolcJson/Body.lean:1603):
+Culprit: `expr`, the `Identifier` case (Solidity/Frontend/SolcJson/Body.lean:1600,
+the `return sourceCast t value` at 1610):
 a constant is inlined at each use as `sourceCast t value`, so its arithmetic
 runs in the mode of the use. Suggested fix: refuse a via-IR import whose
 constant initializer has a checked operation that is not a literal expression

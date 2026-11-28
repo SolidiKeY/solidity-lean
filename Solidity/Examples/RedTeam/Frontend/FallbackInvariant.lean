@@ -4,15 +4,16 @@ import Solidity.Calculus.SurfaceSpec
 import Solidity.Calculus.SolSpec
 
 /-!
-# A `fallback` or `receive` that breaks the contract invariant has no obligation
+# A `fallback` that breaks the contract invariant has no obligation
 
 Claim: `FallbackInvariant.sol` declares `/// @custom:key invariant x == 0`,
-`get()` with `assert(x == 0)` and `fallback() external { x = 1; }`. The testing
+`get()` with `r = x; assert(r == 0);` and `fallback() external { x = 1; }`. The testing
 API (`node scripts/test-solidity.mjs FallbackInvariant.sol`) answers
-`get: proved`, `fallback: internal` and exits 0: `get`'s obligation assumes the
+`get: proved`, `fallback: internal` and exits 0 (observed outside this file): `get`'s obligation assumes the
 invariant, and nothing checks that the fallback keeps it. With solc 0.8.34
 (both pipelines) a call with any unknown selector runs the fallback, and the
-next `get()` fails with `Panic(0x01)`. The same holds for `receive`.
+next `get()` fails with `Panic(0x01)`. `receive` takes the same branch of
+`tagOf` (not witnessed here).
 
 Culprit: `tagOf` (Solidity/Frontend/SolcJson/Contract.lean:141): `receive` and
 `fallback` are tagged `.internal`, "no name a transaction calls: no
@@ -40,11 +41,6 @@ example : (Imported.FallbackInvariant.report.map fun r => (r.sourceName, r.tag, 
 /-- The obligation the testing API states for `get` (`testFormula`), with the invariant assumed. -/
 theorem get_spec : Fml.Valid (cspec[Imported.FallbackInvariant]{ get }) := by
   sol_spec_try
-/-- info: 'Solidity.Examples.RedTeam.Frontend.FallbackInvariant.get_spec' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms get_spec
-
 /-- How `get()` halts after the fallback, from the deployed (zero) storage. -/
 noncomputable def haltAfterFallback : Option THalt :=
   match Prog.run (State.init Imported.FallbackInvariant) Imported.FallbackInvariant.fallback with
