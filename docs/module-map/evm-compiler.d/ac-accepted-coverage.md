@@ -42,3 +42,5 @@
 | `Backend/CompilerTotalWideMemoryTargets.lean` | Exact finite-memory increment-target recognition with recursive pointer paths and simple-index boundaries. |
 | `Backend/CompilerTotalWideMemoryCaptures.lean` | Bidirectional captured-increment recognition with local receiver restrictions and exact input-fragment preservation. |
 | `Backend/CompilerTotalWideMemoryDefaults.lean` | Exact independent finite-default syntax for types, ordered fields and executable default-code selection. |
+| `Backend/CompilerTotalWideMemoryCopyFields.lean` | Ordered checked-copy-field correspondence with exact field lookup and offset boundaries. |
+| `Backend/CompilerTotalWideMemoryRebind.lean` | Exact finite-memory rebinding recognition and preserved input fragment for alias, allocation and root-struct copy. |

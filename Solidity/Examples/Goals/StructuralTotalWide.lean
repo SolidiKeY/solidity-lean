@@ -1,4 +1,5 @@
 import Solidity.Goals.StructuralTotalWide
+import Solidity.Backend.CompilerTotalWideMemoryRebind
 import Solidity.Backend.CompilerTotalWideMemoryDefaults
 import Solidity.Backend.CompilerTotalWideLeaves
 import Solidity.Backend.CompilerTotalWideAliasState
@@ -710,5 +711,44 @@ example (R : RefTy) : ¬ ∃ code, Evm.Memory.defaultCode? (.array (.ref R)) = s
 example (s : Name) (h : FiniteDefaultFieldsSyntax (Semantics.structDef s)) :
     ∃ code, Evm.Memory.defaultCode? (.struct s) = some code :=
   (finiteDefaultCodeSyntax_iff _).mp (.struct s h)
+
+-- Copy-field checks preserve duplicate occurrences and exact lookup/offset guards.
+example (b : Nat) (F : Evm.Frag Γ) (s root f : Name) (p : PrimTy)
+    (hr : C.rootType root = some (.ref (.struct s)))
+    (hf : C.fieldType s f = some (.prim p)) (ho : Evm.offset s f < Evm.W) : ∃ out,
+    Evm.Memory.compileCopyLoads b F root hr [(f, .prim p), (f, .prim p)] = some out :=
+  (FiniteCopyFieldsSyntax.cons f p hf ho (.cons f p hf ho .nil)).accepts b F root hr
+example (b : Nat) (F : Evm.Frag Γ) (s root f : Name) (p : PrimTy)
+    (hr : C.rootType root = some (.ref (.struct s)))
+    (hn : C.fieldType s f ≠ some (.prim p)) : ¬ ∃ out,
+    Evm.Memory.compileCopyLoads b F root hr [(f, .prim p)] = some out := by
+  intro h
+  have hs := (finiteCopyFieldsSyntax_iff _ b F root hr).mpr h
+  cases hs with | cons _ _ hf _ _ => exact hn hf
+example (b : Nat) (F : Evm.Frag Γ) (s root f : Name) (p : PrimTy)
+    (hr : C.rootType root = some (.ref (.struct s))) (hn : Evm.W ≤ Evm.offset s f) : ¬ ∃ out,
+    Evm.Memory.compileCopyLoads b F root hr [(f, .prim p)] = some out := by
+  intro h
+  have hs := (finiteCopyFieldsSyntax_iff _ b F root hr).mpr h
+  cases hs with | cons _ _ _ ho _ => omega
+
+-- Aliasing needs no allocation base; reallocation retains its existing positive-base guard.
+example {R : RefTy} (F : Evm.Frag Γ) (dst : Idx Γ (.mem R))
+    (q : MPath C Γ (.ref R)) (hq : MemoryPointerSyntax q) : ∃ out,
+    Evm.Memory.compileStmt 0 F (.rebindMem dst (.alias q)) = some out ∧ out.frag = F :=
+  (finiteMemoryRebindSyntax_iff _ F dst).mp (.alias hq)
+example (F : Evm.Frag Γ) (dst : Idx Γ (.mem (.array (.prim .uint))))
+    (n : Simple C Γ .uint) : ¬ ∃ out,
+    Evm.Memory.compileStmt 0 F (.rebindMem dst (.newArr n rfl)) = some out := by
+  rintro ⟨out, _⟩
+  have hs := memoryRebindSyntax_of_cert out.cert
+  cases hs with | newArray _ _ hb _ => omega
+example (b : Nat) (hb : 0 < b) (F : Evm.Frag Γ) (s root : Name)
+    (dst : Idx Γ (.mem (.struct s))) (hr : C.rootType root = some (.ref (.struct s)))
+    (hm : (Ty.ref (.struct s)).mapFree = true)
+    (hs : FiniteCopyFieldsSyntax C s (Semantics.structDef s)) : ∃ out,
+    Evm.Memory.compileStmt b F (.rebindMem dst (.copy (.loc (.root root hr)) hm)) = some out ∧
+      out.frag = F :=
+  (finiteMemoryRebindSyntax_iff _ F dst).mp (.copyStruct root hr hm hb hs)
 
 end Solidity.Examples.StructuralTotalWide

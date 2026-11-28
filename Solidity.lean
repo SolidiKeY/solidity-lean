@@ -198,11 +198,13 @@ import Solidity.Backend.CompilerTotalWideMemory
 import Solidity.Backend.CompilerTotalWideMemoryCalls
 import Solidity.Backend.CompilerTotalWideMemoryCaptures
 import Solidity.Backend.CompilerTotalWideMemoryCopy
+import Solidity.Backend.CompilerTotalWideMemoryCopyFields
 import Solidity.Backend.CompilerTotalWideMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideMemoryDefaults
 import Solidity.Backend.CompilerTotalWideMemoryLoopScopes
 import Solidity.Backend.CompilerTotalWideMemoryLoops
 import Solidity.Backend.CompilerTotalWideMemoryProgramSyntax
+import Solidity.Backend.CompilerTotalWideMemoryRebind
 import Solidity.Backend.CompilerTotalWideMemoryShapes
 import Solidity.Backend.CompilerTotalWideMemorySyntax
 import Solidity.Backend.CompilerTotalWideMemoryTargets
