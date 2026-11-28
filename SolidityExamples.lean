@@ -425,9 +425,11 @@ import Solidity.Examples.RedTeam.Evm.Dup17
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
 import Solidity.Examples.RedTeam.Source.ConstructorBalance
+import Solidity.Examples.RedTeam.Source.ConstructorSelfPayment
 import Solidity.Examples.RedTeam.Source.GetterIndexRevert
 import Solidity.Examples.RedTeam.Source.IndexedEventOrder
 import Solidity.Examples.RedTeam.Source.Run
+import Solidity.Examples.RedTeam.Source.StructSignature
 import Solidity.Examples.RedTeam.Statements.BackendTotalZeroBound
 import Solidity.Examples.RedTeam.Statements.GoalPinsUnsat
 import Solidity.Examples.RedTeam.Statements.InFragmentNames

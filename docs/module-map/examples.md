@@ -363,6 +363,8 @@ At the root, the notation's own tests:
 | `Examples/RedTeam/Source/ConstructorBalance.lean` | Red-team witness: `address(this).balance` in a payable constructor reads 0 where solc reads the deployment's value; no false theorem. |
 | `Examples/RedTeam/Source/IndexedEventOrder.lean` | Red-team witness: under legacy `emit E(f(), g())` with indexed parameters runs `f` first where solc runs the indexed arguments first, right to left; no false theorem. |
 | `Examples/RedTeam/Source/GetterIndexRevert.lean` | Red-team witness: a public array getter past the end reverts with `Panic(0x32)` where solc reverts with no data, both pipelines; no false theorem. |
+| `Examples/RedTeam/Source/ConstructorSelfPayment.lean` | Red-team witness: `transfer`/`send` to `address(this)` in a constructor debits the contract and credits nothing, where solc keeps the balance; no false theorem. |
+| `Examples/RedTeam/Source/StructSignature.lean` | Red-team witness: a function with a struct parameter is dispatched on the selector of `b(tuple)`, so the call with solc's `b((uint8,bool))` reverts; no false theorem. |
 | `Examples/RedTeam/Statements/InFragmentNames.lean` | Witness: `Shrink.Lowering.InFragment` (premise of `loweringBySimulation`/`V2`) is name matching alone; a compilation with no entries is `Accepted`. |
 | `Examples/RedTeam/Statements/BackendTotalZeroBound.lean` | Witness: `compilerTotal`'s conclusion holds at array bound `L = 0` for a dynamic-array contract while every input is refused. |
 | `Examples/RedTeam/Statements/GoalPinsUnsat.lean` | Witness: `goalPinsCorrect` is false as stated (`Laws.check_exact` parses as `(Observed → check = out) ↔ CheckGraph`); also the pin graph of a folded definition ignores its body. |

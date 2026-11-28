@@ -4,3 +4,5 @@
 | `Examples/RedTeam/Source/ConstructorBalance.lean` | Red-team witness: `address(this).balance` in a payable constructor reads 0 where solc reads the deployment's value; no false theorem. |
 | `Examples/RedTeam/Source/IndexedEventOrder.lean` | Red-team witness: under legacy `emit E(f(), g())` with indexed parameters runs `f` first where solc runs the indexed arguments first, right to left; no false theorem. |
 | `Examples/RedTeam/Source/GetterIndexRevert.lean` | Red-team witness: a public array getter past the end reverts with `Panic(0x32)` where solc reverts with no data, both pipelines; no false theorem. |
+| `Examples/RedTeam/Source/ConstructorSelfPayment.lean` | Red-team witness: `transfer`/`send` to `address(this)` in a constructor debits the contract and credits nothing, where solc keeps the balance; no false theorem. |
+| `Examples/RedTeam/Source/StructSignature.lean` | Red-team witness: a function with a struct parameter is dispatched on the selector of `b(tuple)`, so the call with solc's `b((uint8,bool))` reverts; no false theorem. |
