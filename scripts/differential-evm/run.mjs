@@ -11,6 +11,10 @@ import {validate,MEMORY_BYTES} from './validate.mjs';
 import {shrink} from './shrink.mjs';
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const sha=x=>createHash('sha256').update(x).digest('hex');
+/** Kernel-check the standalone boundary assertions once per campaign. */
+export function modelChecks() {
+  execFileSync('lake',['env','lean','--tstack=131072','-j1','scripts/differential-evm/ModelChecks.lean'],{cwd:ROOT,encoding:'utf8',timeout:300000});
+}
 export function lean(records) {
   for(const r of records)validate(r);
   const out=execFileSync('lake',['env','lean','--tstack=131072','-j1','--run','scripts/differential-evm/Driver.lean'],{cwd:ROOT,input:records.map(r=>JSON.stringify(r)).join('\n')+'\n',encoding:'utf8',timeout:300000,maxBuffer:64*1024*1024});
@@ -44,7 +48,7 @@ export function compare(expected,actual) {
   return fields.filter(f=>JSON.stringify(expected[f])!==JSON.stringify(actual[f]));
 }
 function identity() {
-  const paths=['Solidity/Evm/Machine.lean','Solidity/Evm/MachineV2.lean','Solidity/Evm/MachineV3.lean','scripts/differential-evm/Driver.lean','scripts/differential-evm/generate.mjs','scripts/differential-evm/run.mjs','scripts/differential-evm/validate.mjs','scripts/differential-evm/shrink.mjs','scripts/evm-reference/replay.mjs','scripts/evm-reference/package-lock.json','lean-toolchain'];
+  const paths=['Solidity/Evm/Machine.lean','Solidity/Evm/MachineV2.lean','Solidity/Evm/MachineV3.lean','scripts/differential-evm/Driver.lean','scripts/differential-evm/ModelChecks.lean','scripts/differential-evm/generate.mjs','scripts/differential-evm/run.mjs','scripts/differential-evm/validate.mjs','scripts/differential-evm/shrink.mjs','scripts/evm-reference/replay.mjs','scripts/evm-reference/package-lock.json','lean-toolchain'];
   const lock=JSON.parse(readFileSync(resolve(ROOT,'scripts/evm-reference/package-lock.json')));
   const dependencies={};
   function walk(path) {
@@ -74,7 +78,7 @@ export async function main(args) {
   const out=resolve(opts['--out']);if(out===ROOT||out.startsWith(ROOT+'/'))throw Error('run output must be outside checkout');
   const seed=Number(opts['--seed']??1128),count=Number(opts['--count']??20000);
   const records=generate(seed,count);records.forEach(validate);
-  mkdirSync(out);execFileSync('lake',['build','Solidity.Evm.MachineV3'],{cwd:ROOT,encoding:'utf8',timeout:300000,env:{...process.env,LEAN_NUM_THREADS:'1'}});const before=identity();writeFileSync(resolve(out,'inputs.json'),JSON.stringify(before,null,2));
+  mkdirSync(out);execFileSync('lake',['build','Solidity.Evm.MachineV3'],{cwd:ROOT,encoding:'utf8',timeout:300000,env:{...process.env,LEAN_NUM_THREADS:'1'}});modelChecks();const before=identity();writeFileSync(resolve(out,'inputs.json'),JSON.stringify(before,null,2));
   const ref=await reference(),summary={requested:count,executed:0,agree:0,mismatch:0,blocked:0,findings:[]};
   const start=performance.now();
   for(let offset=0;offset<count;offset+=500) {

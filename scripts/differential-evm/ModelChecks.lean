@@ -1,7 +1,7 @@
 import Solidity.Evm.MachineV3
 
 /-! Kernel-checked boundary controls for the additive V3 byte instructions. -/
-namespace Solidity.Evm.MachineV3Controls
+namespace Solidity.Evm.MachineV3Checks
 
 example : byteWordV3 (wmod 0) (wmod (2^248)) = wmod 1 := by decide +kernel
 example : byteWordV3 (wmod 31) (wmod 255) = wmod 255 := by decide +kernel
@@ -29,4 +29,4 @@ example : (InstrV3.revert.step { base := { Machine.init with stack :=
     | .halt true m [] => m.base.stack == [.val (wmod 9)]
     | _ => false) = true := by decide +kernel
 
-end Solidity.Evm.MachineV3Controls
+end Solidity.Evm.MachineV3Checks
