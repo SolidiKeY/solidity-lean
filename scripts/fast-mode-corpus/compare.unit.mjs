@@ -22,3 +22,18 @@ test('agreement requires matching pin and complete independent reports', () => {
   assert.equal(compareCorpus({results: [], errors: []}, certified, [row], pin).status, 'bug');
   assert.equal(compareCorpus(report('proved', 'direct'), certified, [row], pin).status, 'bug');
 });
+
+
+test('distinct requests for one function do not overwrite the pinned verdict', () => {
+  const other = {...row, requestSha256: 'd'.repeat(64)};
+  const make = (first, second, verification) => ({results: [
+    {...row, status: first, verification}, {...other, status: second, verification},
+  ], errors: []});
+  const expected = [row, other];
+  const pin = compareCorpus(make('proved', 'pending', 'native'),
+    make('proved', 'pending', 'certified'), expected).table;
+  const changed = compareCorpus(make('refuted', 'pending', 'native'),
+    make('refuted', 'pending', 'certified'), expected, pin);
+  assert.equal(changed.status, 'bug');
+  assert.match(changed.findings.join('\n'), /differs from the pin/);
+});
