@@ -442,6 +442,15 @@ import Solidity.Examples.RedTeam.Backend.AliasNoWorld
 import Solidity.Examples.RedTeam.Backend.ShortErrorData
 import Solidity.Examples.RedTeam.Backend.TransientSstore
 import Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn
+import Solidity.Examples.RedTeam.Calculus.DiamondRecursion
+import Solidity.Examples.RedTeam.Calculus.NotationAndPrecedence
+import Solidity.Examples.RedTeam.Calculus.NotationHiddenBinder
+import Solidity.Examples.RedTeam.Calculus.NotationInternalMsgValue
+import Solidity.Examples.RedTeam.Calculus.NotationNarrowSpec
+import Solidity.Examples.RedTeam.Calculus.NotationUndefinedEq
+import Solidity.Examples.RedTeam.Calculus.StmtAssignableDangling
+import Solidity.Examples.RedTeam.Calculus.TermsHaltingIndex
+import Solidity.Examples.RedTeam.Calculus.TermsWtSymbol
 import Solidity.Examples.RedTeam.Evm.Dup17
 import Solidity.Examples.RedTeam.Frontend.AttachedCallLegacy
 import Solidity.Examples.RedTeam.Frontend.ConstantWrapViaIR
