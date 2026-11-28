@@ -1,36 +1,11 @@
 import Solidity.Source.Elaborated
 import Solidity.Source.Value
 
-/-!
-# Progress of the value operations
-
-The pure operations of `Solidity/Source/Value.lean` halt `stuck` only on
-operands outside their domain. Here each is shown never `stuck` on the
-operands the typing judgment gives it, through the premises its `toR` image
-carries:
-
-| Operation | Domain (`toR` premise) |
-|---|---|
-| `binVal` | `+ - * / %` at a numeric type (`arith`), `& \| ^` at `int`/`bytesN` (`bit`), `&& \|\|` at `bool` (`logic`): `BinOp.FitsAt` |
-| `cmpVal` | `< > <= >=` at an ordered type (`order`), `== !=` at a type with equality (`eq`): `BinOp.ComparesAt` |
-| `shiftVal` | `<< >> >>>` at `int`/`bytesN`, `**` at `int` (`shift`, `exp`): `BinOp.ShiftsAt` |
-| `unaryVal` | `-` at `int`/`fixed`, `!` at `bool`, `~` at `int`/`bytesN`: `PrefixOp.AppliesAt` |
-| `incDecVal` | a numeric type |
-| `RVal.amount` | an amount type (`isAmount`) |
-| `RVal.get` | a type no constant or literal has (`STy.Plain`) |
-
-`binOpName_admits` shows that the operator `toR` reads off
-the syntax is in the domain the rule's kind gives it. The census of every
-`stuck` site of the interpreter, and which invariant rules out each, is in
-`docs/feature-work/source-soundness.md`.
--/
 
 namespace Solidity.Source
 
 variable {D : Layout}
 
-/-- **A pure step that is never `stuck`**: it succeeds or halts
-otherwise (a panic, a revert). -/
 def NotStuckR {α : Type} (r : R α) : Prop := ∀ w, r ≠ .error (.stuck w)
 
 theorem NotStuckR.pure {α : Type} (a : α) : NotStuckR (pure a : R α) := fun _ h => by cases h
@@ -47,10 +22,7 @@ theorem NotStuckR.bind {α β : Type} {r : R α} {k : α → R β} (hr : NotStuc
     subst e'
     exact hr w rfl
 
-/-! ## Operators by rule kind -/
 
-/-- **The operators a rule kind admits**: the operator `toR` reads off
-the syntax (`Syn.binOpName`) for an expression of that kind. -/
 def BinKind.admits : BinKind → BinOp → Bool
   | .arith, op => op == .add || op == .sub || op == .mul || op == .div || op == .mod
   | .bit, op => op == .bitAnd || op == .bitOr || op == .bitXor
@@ -60,7 +32,6 @@ def BinKind.admits : BinKind → BinOp → Bool
   | .eq, op => op == .eq || op == .ne
   | .logic, op => op == .and || op == .or
 
-/-- Every binary expression's operator is one its kind admits. -/
 theorem binOpName_admits (e : Syn .expr) {k : BinKind} {a b : Syn .expr}
     (h : e.binOp? = some (k, a, b)) : k.admits e.binOpName = true := by
   have hb : (match e.binOp? with
@@ -70,7 +41,6 @@ theorem binOpName_admits (e : Syn .expr) {k : BinKind} {a b : Syn .expr}
   rw [h] at hb
   exact hb
 
-/-! ## Values of a type without a location are plain -/
 
 theorem Val.eq_int {t : IntTy} (x : Val D (.int t)) : ∃ v h, x = .int v h := by
   cases x with
@@ -101,7 +71,6 @@ theorem Val.eq_fixedBytes {n : Nat} {hn : 1 ≤ n ∧ n ≤ 32} (x : Val D (.fix
   | storRef h _ => cases h
   | cdRef h _ _ => cases h
 
-/-! ## Arithmetic -/
 
 theorem intRes_ok (t : IntTy) (c : Bool) (v : Int) : NotStuckR (intRes (D := D) t c v) := by
   intro w h
@@ -144,14 +113,10 @@ theorem bytesBin_ok {op : BinOp} (hop : BinKind.bit.admits op = true) (xs ys : L
   intro w h
   cases op <;> (try exact absurd hop (by decide)) <;> cases h
 
-/-- **The domain of `binVal`**: an operator of `arith` at a numeric type,
-of `bit` at a bit type, of `logic` at `bool` (`toR` of `arith`, `bit`,
-`logic`). -/
 def BinOp.FitsAt (op : BinOp) (τ : STy) : Prop :=
   (BinKind.arith.admits op = true ∧ τ.isNumeric = true) ∨ (BinKind.bit.admits op = true ∧ τ.isBits = true) ∨
     (BinKind.logic.admits op = true ∧ τ = .bool)
 
-/-- **`binVal` is never stuck in its domain.** -/
 theorem binVal_ok (c : Bool) {op : BinOp} {τ : STy} (h : op.FitsAt τ) (x y : Val D τ) :
     NotStuckR (binVal c op x y) := by
   rcases h with ⟨hop, hτ⟩ | ⟨hop, hτ⟩ | ⟨hop, hτ⟩
@@ -197,10 +162,7 @@ theorem Val.eq_extFn {ps rs : List STy} {m : Option Mutability} (x : Val D (.fn 
   | storRef h _ => cases h
   | cdRef h _ _ => cases h
 
-/-! ## Comparisons -/
 
-/-- Every value of an ordered type, or of a type with equality, has an
-order key. -/
 theorem Val.key_isSome {τ : STy} (hτ : (τ.isOrdered || τ.hasEq) = true) (v : Val D τ) :
     v.key.isSome = true := by
   cases τ <;> (try (cases hτ <;> done))
@@ -215,8 +177,6 @@ theorem Val.key_isSome {τ : STy} (hτ : (τ.isOrdered || τ.hasEq) = true) (v :
     · cases hτ
     · obtain ⟨_, _, _, rfl⟩ := Val.eq_extFn v; rfl
 
-/-- **`cmpVal` is never stuck** on a comparison operator at an ordered type
-or a type with equality (`toR` of `order` and `eq`). -/
 theorem cmpVal_ok {op : BinOp} (hop : (BinKind.order.admits op || BinKind.eq.admits op) = true) {τ : STy}
     (hτ : (τ.isOrdered || τ.hasEq) = true) (a b : Val D τ) : NotStuckR (cmpVal op a b) := by
   intro w h
@@ -228,7 +188,6 @@ theorem cmpVal_ok {op : BinOp} (hop : (BinKind.order.admits op || BinKind.eq.adm
   rw [ha, hb] at h
   cases op <;> (try exact absurd hop (by decide)) <;> cases h
 
-/-! ## Shifts, powers, unary operators -/
 
 theorem intPow_ok (t : IntTy) (c : Bool) (x : Int) (k : Nat) : NotStuckR (intPow (D := D) t c x k) := by
   intro w h
@@ -239,8 +198,6 @@ theorem intPow_ok (t : IntTy) (c : Bool) (x : Int) (k : Nat) : NotStuckR (intPow
     · exact intRes_ok t c _ w h
     · split at h <;> cases h
 
-/-- **`shiftVal` is never stuck** on a shift at `int`/`bytesN` or a power
-at `int` (`toR` of `shift` and `exp`). -/
 theorem shiftVal_ok (c : Bool) {op : BinOp} (k : Nat) {τ : STy}
     (h : (BinKind.shift.admits op = true ∧ τ.isBits = true) ∨ (op = .exp ∧ τ.isInt = true))
     (x : Val D τ) : NotStuckR (shiftVal c op k x) := by
@@ -258,13 +215,10 @@ theorem shiftVal_ok (c : Bool) {op : BinOp} (k : Nat) {τ : STy}
     obtain ⟨_, _, rfl⟩ := Val.eq_int x
     exact intPow_ok _ c _ _
 
-/-- **The domain of `unaryVal`** (`toR` of `neg`, `negFixed`, `not`,
-`bitNot`). -/
 def PrefixOp.AppliesAt (op : PrefixOp) (τ : STy) : Prop :=
   (op = .neg ∧ (τ.isInt || τ matches .fixed _) = true) ∨ (op = .not ∧ τ = .bool) ∨
     (op = .bitNot ∧ τ.isBits = true)
 
-/-- **`unaryVal` is never stuck in its domain.** -/
 theorem unaryVal_ok (c : Bool) {op : PrefixOp} {τ : STy} (h : op.AppliesAt τ) (x : Val D τ) :
     NotStuckR (unaryVal c op x) := by
   rcases h with ⟨hop, hτ⟩ | ⟨hop, hτ⟩ | ⟨hop, hτ⟩ <;> subst hop
@@ -278,14 +232,12 @@ theorem unaryVal_ok (c : Bool) {op : PrefixOp} {τ : STy} (h : op.AppliesAt τ) 
     · obtain ⟨_, _, rfl⟩ := Val.eq_int x; exact NotStuckR.pure _
     · obtain ⟨_, _, rfl⟩ := Val.eq_fixedBytes x; exact NotStuckR.pure _
 
-/-- **`incDecVal` is never stuck at a numeric type** (`toR` of `incDec`). -/
 theorem incDecVal_ok (c inc : Bool) {τ : STy} (hτ : τ.isNumeric = true) (x : Val D τ) :
     NotStuckR (incDecVal c inc x) := by
   cases τ <;> (try (cases hτ <;> done))
   · obtain ⟨_, _, rfl⟩ := Val.eq_int x; exact intRes_ok _ c _
   · obtain ⟨_, _, rfl⟩ := Val.eq_fixed x; exact fixRes_ok _ c _
 
-/-- **A shift amount or exponent of an amount type is never stuck.** -/
 theorem amount_ok {σ : STy} (hσ : σ.isAmount = true) (v : RVal D σ) : NotStuckR v.amount := by
   intro w h
   cases σ <;> (try (cases hσ <;> done))
@@ -308,13 +260,9 @@ theorem amount_ok {σ : STy} (hσ : σ.isAmount = true) (v : RVal D σ) : NotStu
       | cdRef hl _ _ => cases hl
     | hex _ _ => cases h
 
-/-! ## Elaborated terms stay in the domains -/
 
 mutual
 
-/-- **Every operator node is in its operation's domain**: what `Typed.toR`
-guarantees of the resolved terms it builds (`RExpr` itself does not tie a
-`binary` node's operator to its type). -/
 def RExpr.OpsOK {E : Env} {Γ : RCtx} : {τ : STy} → RExpr E Γ τ → Prop
   | _, .const _ | _, .bytesLit _ _ | _, .addressLit _ | _, .bool _ | _, .str _ | _, .local _
   | _, .state _ _ | _, .this _ | _, .magic _ _ _ => True
@@ -375,7 +323,6 @@ theorem RArgs.convert_opsOK {E : Env} {Γ : RCtx} : {σs : List STy} → (ps : L
 
 mutual
 
-/-- **Elaborated expressions stay in the operations' domains.** -/
 theorem Typed.toR_opsOK {Γ : Ctx} : {e : Syn .expr} → {τ : STy} → (d : Typed Γ e τ) → d.toR.OpsOK
   | _, _, .const _ _ _ | _, _, .litBytes _ | _, _, .litAddress _ | _, _, .bool _ | _, _, .str _
   | _, _, .hexStr _ | _, _, .unicodeStr _ | _, _, .loc _ _ | _, _, .state _ _ | _, _, .this _ _
@@ -466,7 +413,6 @@ theorem LVal.toR_opsOK {Γ : Ctx} : {e : Syn .expr} → {τ : STy} → (d : LVal
 
 end
 
-/-! ## Statements -/
 
 def ROptBool.OpsOK {E : Env} {Γ : RCtx} : ROptBool E Γ → Prop
   | .none => True
@@ -478,7 +424,6 @@ def ROptExpr.OpsOK {E : Env} {Γ : RCtx} : ROptExpr E Γ → Prop
 
 mutual
 
-/-- Every expression of a statement keeps the operations' domains. -/
 def RStmt.OpsOK {E : Env} {R : List STy} {M : Bool} : {k : SCtx} → {Γ Γ' : RCtx} → RStmt E R M k Γ Γ' → Prop
   | _, _, _, .expr e => e.OpsOK
   | _, _, _, .placeholder _ | _, _, _, .declVar _ | _, _, _, .skip | _, _, _, .brk | _, _, _, .cont
@@ -509,19 +454,16 @@ theorem TypedArgs.ofSlots_opsOK {Γ : Ctx} : {es : Syn (.list (.opt .expr))} →
   | _, _, .nil => trivial
   | _, _, .cons d ds => And.intro (Typed.toR_opsOK d) (TypedArgs.ofSlots_opsOK ds)
 
-/-- A cast of a block's input context keeps `OpsOK`. -/
 theorem RItems.opsOK_castIn {E : Env} {R : List STy} {M : Bool} {k : SCtx} {Γ₁ Γ₂ Γ' : RCtx} (h : Γ₁ = Γ₂)
     (b : RItems E R M k Γ₁ Γ') (hb : b.OpsOK) : (cast (congrArg (fun Γ => RItems E R M k Γ Γ') h) b).OpsOK := by
   subst h; exact hb
 
 mutual
 
-/-- A cast of a statement's output context keeps `OpsOK`. -/
 theorem RStmt.opsOK_cast {E : Env} {R : List STy} {M : Bool} {k : SCtx} {Γ Γ₁ Γ₂ : RCtx} (h : Γ₁ = Γ₂)
     (s : RStmt E R M k Γ Γ₁) (hs : s.OpsOK) : (cast (congrArg (RStmt E R M k Γ) h) s).OpsOK := by
   subst h; exact hs
 
-/-- **Elaborated statements stay in the operations' domains.** -/
 theorem StmtD.toR_opsOK {C : Ctx} : {k : SCtx} → {L L' : List (String × STy)} → {s : Syn (.stmt k)} →
     (d : StmtD C L s L') → d.toR.OpsOK
   | _, _, _, _, .expr d _ => Typed.toR_opsOK d
@@ -571,7 +513,6 @@ theorem OptExpr.toR_opsOK {Γ : Ctx} {c : Syn (.opt .expr)} : (d : OptExpr Γ c)
 
 end
 
-/-! ## Elaborated programs -/
 
 theorem RItems.opsOK_of_heq {E : Env} {R R' : List STy} {M M' : Bool} {k : SCtx} {Γ Γ' Δ Δ' : RCtx}
     {x : RItems E R M k Γ Δ} {y : RItems E R' M' k Γ' Δ'} (hR : R = R') (hM : M = M') (hΓ : Γ = Γ')
@@ -586,20 +527,16 @@ theorem RConvArgs.opsOK_of_heq {E : Env} {Γ Γ' : RCtx} {ps : List STy} {x : RC
   rw [eq_of_heq h]
   exact hy
 
-/-- Arguments elaborated from a derivation, in the derivation's context. -/
 theorem RConvArgs.DerivedIn.opsOK {C : Ctx} {es : Syn (.list .expr)} {ps : List STy}
     {args : RConvArgs C.env C.tys ps} (h : RConvArgs.DerivedIn C es ps args) : RConvArgs.OpsOK args := by
   obtain ⟨_, D, hf, he⟩ := h
   exact RConvArgs.opsOK_of_heq rfl he (RArgs.convert_opsOK _ _ hf (TypedArgs.toR_opsOK D))
 
-/-- An initializer elaborated from a derivation. -/
 theorem RInit.Derived.opsOK {E : Env} {i : RInit E} (h : RInit.Derived E i) : i.e.OpsOK := by
   obtain ⟨_, _, D, _, _, he⟩ := h
   rw [he]
   exact Typed.toR_opsOK D
 
-/-- **Every body of an elaborated unit stays in the operations' domains**:
-its items and its modifier invocations' arguments. -/
 theorem Elaborated.body_opsOK (el : Elaborated) {d : Decl} {b : RBody el.res.env}
     (hd : d ∈ el.res.unit.decls) (hb : el.prog.body d = some b) :
     b.items.OpsOK ∧ ∀ m ∈ b.mods, RConvArgs.OpsOK m.args := by
@@ -612,13 +549,10 @@ theorem Elaborated.body_opsOK (el : Elaborated) {d : Decl} {b : RBody el.res.env
   obtain ⟨_, D', hfit, he⟩ := hD
   exact RConvArgs.opsOK_of_heq hloc he (RArgs.convert_opsOK _ _ hfit (TypedArgs.toR_opsOK D'))
 
-/-- Every constant's value and every state variable initializer of an
-elaborated unit stays in the operations' domains. -/
 theorem Elaborated.inits_opsOK (el : Elaborated) :
     (∀ d i, el.prog.consts d = some i → i.e.OpsOK) ∧ (∀ c, ∀ i ∈ el.prog.inits c, i.e.OpsOK) :=
   ⟨fun d i h => (el.consts_typed d i h).2.opsOK, fun c i h => (el.inits_typed c i h).2.opsOK⟩
 
-/-! ## Implicit conversions of values -/
 
 theorem mkInt_ok (t : IntTy) {v : Int} (h : t.lo ≤ v ∧ v ≤ t.hi) : NotStuckR (mkInt (D := D) t v) := by
   intro w hw
@@ -635,8 +569,6 @@ theorem FixTy.scale_pos (f : FixTy) : 0 < f.scale := by
   have := Nat.pow_pos (n := f.digits) (show 0 < 10 by decide)
   omega
 
-/-- An integer within solc's integer bounds of a fixed-point type is in its
-range once scaled. -/
 theorem FixTy.scaled_mem (f : FixTy) {x : Int} (h1 : f.minInt ≤ x) (h2 : x ≤ f.maxInt) :
     f.lo ≤ x * f.scale ∧ x * f.scale ≤ f.hi := by
   have hs := f.scale_pos
@@ -650,16 +582,11 @@ theorem FixTy.scaled_mem (f : FixTy) {x : Int} (h1 : f.minInt ≤ x) (h2 : x ≤
   have e3 : -((-f.lo) / f.scale) * f.scale = -(((-f.lo) / f.scale) * f.scale) := Int.neg_mul _ _
   omega
 
-/-- A conversion of a value of a type to itself, through `convVal`'s
-fallback. -/
 theorem convVal_self_ok {σ : STy} (x : Val D σ) (hf : convVal σ x = if h : σ = σ then pure (h ▸ x)
     else stuck "implicit conversion of a value") : NotStuckR (convVal σ x) := by
   rw [hf, dif_pos rfl]
   exact NotStuckR.pure _
 
-/-- **`convVal` is never stuck on an implicit conversion of a value
-type**, or on the identity: the conversions `toR` inserts around operands
-of value type. -/
 theorem convVal_ok (B : DeclName → DeclName → Bool) (M : DeclName → Bool) {σ τ : STy} (hσ : σ.isValue = true)
     (h : σ.implicit B M τ = true ∨ σ = τ) (x : Val D σ) : NotStuckR (convVal τ x) := by
   rcases h with h | rfl
@@ -780,7 +707,6 @@ theorem convVal_ok (B : DeclName → DeclName → Bool) (M : DeclName → Bool) 
       exact NotStuckR.pure _
     · cases x <;> exact convVal_self_ok _ rfl
 
-/-- A constant's exact value at a fixed-point type is in its range. -/
 theorem Q.toFixed?_mem {q : Q} {f : FixTy} {v : Int} (h : q.toFixed? f = some v) : f.lo ≤ v ∧ v ≤ f.hi := by
   unfold Q.toFixed? at h
   split at h
@@ -790,9 +716,6 @@ theorem Q.toFixed?_mem {q : Q} {f : FixTy} {v : Int} (h : q.toFixed? f = some v)
     · cases h
   · cases h
 
-/-- **`constVal` is never stuck on an implicit conversion of a constant**
-(to an integer type it fits, a fixed-point type that holds it exactly, or
-`bytesN` from zero). -/
 theorem constVal_ok (B : DeclName → DeclName → Bool) (M : DeclName → Bool) {q : Q} {τ : STy}
     (h : (STy.rational q).implicit B M τ = true) : NotStuckR (constVal (D := D) q τ) := by
   cases τ <;> (try (cases h <;> done))
