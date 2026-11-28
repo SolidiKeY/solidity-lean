@@ -31,43 +31,33 @@ test("certified refutation is not reported as a direct wrong verdict", () => {
   assert.equal(result[1].command.title,"refuted; certified model prestate (time unavailable)");
 });
 
-test("client refreshes current reports and routes selections through extension controller", async () => {
-  const {EventEmitter} = require("node:events"), {createHash} = require("node:crypto");
-  const service = new EventEmitter(), commands = new Map(), handlers = {}, subs = [], calls = [];
-  let provider, fires=0, enabled=true;const retained=new Map();
-  const doc = {uri:{toString:()=>"file:///a.sol"},version:3,isClosed:false,getText:()=>"contract C {}"};
-  const vscode = {
-    EventEmitter:class {constructor(){this.event=()=>{};} fire(){fires++;} dispose(){}},
-    CodeLens:class {constructor(range,command){this.range=range;this.command=command;}},
-    Range:class {constructor(...args){this.args=args;}},
-    ProgressLocation:{Notification:1},
-    extensions:{getExtension:id=>{assert.equal(id,"SolidiKeY.solidity-lean");return {exports:{reports:retained,verify:async (...args)=>calls.push(args)}};}},
-    languages:{registerCodeLensProvider(_selector,p){provider=p;return {dispose(){}};}},
+test("client routes current selections through extension controller without a second provider", async () => {
+  const {createHash}=require("node:crypto"),commands=new Map(),subs=[],calls=[],retained=new Map();let providers=0;
+  const doc={uri:{toString:()=>"file:///a.sol"},version:3,isClosed:false,getText:()=>"contract C {}"};
+  const vscode={ProgressLocation:{Notification:1},extensions:{getExtension:()=>({exports:{reports:retained,verify:async (...args)=>calls.push(args)}})},
+    languages:{registerCodeLensProvider(){providers++;return {dispose(){}};}},
     commands:{registerCommand(name,fn){commands.set(name,fn);return {dispose(){commands.delete(name);}};}},
     window:{withProgress:async (_options,fn)=>fn(null,{token:true}),showErrorMessage:e=>{throw Error(e);}},
-    workspace:{isTrusted:true,textDocuments:[doc],getConfiguration:()=>({get:()=>enabled}),
-      onDidChangeConfiguration:fn=>{handlers.config=fn;return {dispose(){}};},onDidCloseTextDocument:fn=>{handlers.close=fn;return {dispose(){}};}}
-  };
-  require("../src/features/code-lens.cjs").activate({subscriptions:subs},{vscode,service,output:{appendLine(){}}});
+    workspace:{isTrusted:true,textDocuments:[doc]}};
+  require("../src/features/code-lens.cjs").activate({subscriptions:subs},{vscode,output:{appendLine(){}}});
   const sourceHash=createHash("sha256").update(doc.getText()).digest("hex");
-  retained.set(doc.uri.toString(),{results:[row("ready",{sourceHash}),row("ready",{function:"g",signature:"g()",sourceHash})],errors:[]});
-  assert.equal(provider.provideCodeLenses(doc).length,2);
-  service.emit("report",{uri:doc.uri.toString(),version:3,sourceHash,selection:{function:"f(uint)"},report:{results:[row("ready",{sourceHash})],errors:[]}});
-  assert.equal(provider.provideCodeLenses(doc).length,2);
-  retained.set(doc.uri.toString(),{results:[row("ready",{sourceHash:createHash("sha256").update("\uFEFF"+doc.getText()).digest("hex")})],errors:[]});
-  assert.equal(provider.provideCodeLenses(doc).length,1);
   retained.set(doc.uri.toString(),{results:[row("ready",{sourceHash})],errors:[]});
-  service.emit("report",{uri:doc.uri.toString(),version:3,sourceHash,report:{results:[row("ready",{sourceHash})],errors:[]}});
-  assert.equal(fires,2);const values=provider.provideCodeLenses(doc);assert.equal(values.length,1);
-  service.emit("report",{uri:doc.uri.toString(),version:2,sourceHash,report:{results:[],errors:[]}});
-  assert.equal(fires,2);assert.equal(provider.provideCodeLenses(doc).length,1);
-  await commands.get("solidityLean.codeLens.verify")(values[0].command.arguments[0]);
-  assert.deepEqual(calls,[[doc,{contract:"C",function:"f(uint)",token:{token:true}}]]);
-  doc.version=4;retained.clear();assert.deepEqual(provider.provideCodeLenses(doc),[]);
-  await commands.get("solidityLean.codeLens.verify")(values[0].command.arguments[0]);assert.equal(calls.length,1);
-  doc.version=3;retained.set(doc.uri.toString(),{results:[row("ready",{sourceHash})],errors:[]});enabled=false;assert.deepEqual(provider.provideCodeLenses(doc),[]);
-  retained.clear();service.emit("identity",{});assert.equal(fires,3);handlers.close(doc);enabled=true;assert.deepEqual(provider.provideCodeLenses(doc),[]);
-  for(const sub of subs)sub.dispose();assert.equal(service.listenerCount("report"),0);assert.equal(service.listenerCount("identity"),0);
+  const target=lenses(retained.get(doc.uri.toString()),doc.uri.toString(),doc.version)[0].command.arguments[0];
+  await commands.get("solidityLean.codeLens.verify")(target);
+  assert.deepEqual(calls,[[doc,{contract:"C",function:"f(uint)",token:{token:true}}]]);assert.equal(providers,0);
+  doc.version=4;await commands.get("solidityLean.codeLens.verify")(target);assert.equal(calls.length,1);
+  for(const sub of subs)sub.dispose();assert.equal(commands.size,0);
+});
+
+test("server registry exposes retained lenses without starting backend work", async () => {
+  const registry=require("../src/server-features/index.cjs"),uri="file:///a.sol",doc={uri,version:3,report:{results:[row("ready")]}};
+  const peer={requests:new Map(),onRequest(name,handler){this.requests.set(name,handler);},notify(){}};
+  const registered=await registry.register(peer,{docs:new Map([[uri,doc]])});
+  assert.equal(registered.codeLens,true);const request=peer.requests.get("textDocument/codeLens");
+  assert.equal((await request({textDocument:{uri,version:3}})).length,1);
+  assert.deepEqual(await request({textDocument:{uri,version:2}}),[]);
+  doc.report=null;assert.deepEqual(await request({textDocument:{uri}}),[]);
+  await registered.dispose();assert.equal(peer.requests.has("textDocument/codeLens"),false);
 });
 
 test("TextMate tokenizes specification documentation fixtures", async t => {
