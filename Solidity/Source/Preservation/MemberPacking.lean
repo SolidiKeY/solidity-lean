@@ -1,11 +1,20 @@
 import Solidity.Source.Preservation.AllocationSites
 
-/-! Actual struct member packing and allocation. The original member count and
-member type checks are retained, and only agreeing bare values are admitted.
--/
+
 namespace Solidity.Source.Preservation
 open EM
 variable {E : Env} {Γ : RCtx}
+
+example {E : Env} {Γ : RCtx} (τ : STy) (ts : List STy) (y : EMState E Γ) :
+    (fieldsOf (.nil : Vals E.layout []) (τ :: ts) : EM E Γ _).run y =
+      (.error (.stuck "member count"), y) := by rfl
+example {E : Env} {Γ : RCtx} {σ : STy} {ps : List STy} (v : Val E.layout σ)
+    (vs : Vals E.layout ps) (y : EMState E Γ) :
+    (fieldsOf (.cons v vs) [] : EM E Γ _).run y = (.error (.stuck "member count"), y) := by rfl
+example {E : Env} {Γ : RCtx} {σ τ : STy} {ps : List STy} (ts : List STy)
+    (v : Val E.layout σ) (vs : Vals E.layout ps) (h : σ ≠ τ) (y : EMState E Γ) :
+    (fieldsOf (.cons v vs) (τ :: ts) : EM E Γ _).run y = (.error (.stuck "member type"), y) := by
+  simp only [fieldsOf, dif_neg h] <;> rfl
 
 theorem fieldsOf_pres : ∀ {ps : List STy} (vs : Vals E.layout ps) (ts : List STy)
     (P : EMState E Γ → Prop),
@@ -48,6 +57,15 @@ theorem structAlloc_mem {H : HeapTy} {ps : List STy} (vs : Vals E.layout ps) (dn
   refine Hoare.bind (fieldsOf_pres vs _ (MemOK E H)) fun fs => ?_
   intro y h
   exact (allocRef_mem (Data.struct (l := .memory) (d := dn) fs) rfl trivial h.2.2) y ⟨h.1, .struct h.2.1⟩
+
+example {E : Env} {Γ : RCtx} {dn : DeclName} {ps : List STy} (G : Glob E) (F : Fr) (n : Nat)
+    (hs : (E.structFields dn .memory).map (·.map Prod.snd) = some ps) (args : RConvArgs E Γ ps)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    evalE (plan := plan) (calldataKnown := known) G F (n+1) (.structNew hs args) = (do
+      let vs ← evalConvArgs (plan := plan) (calldataKnown := known) G F n args
+      let fs ← fieldsOf vs (E.layout.fields dn)
+      return .val (← allocRef (Data.struct (l := .memory) (d := dn) fs))) := by
+  cases known <;> rfl
 
 theorem evalE_structNew_mem (G : Glob E) (F : Fr) (n : Nat) {H : HeapTy}
     {dn : DeclName} {ps : List STy}

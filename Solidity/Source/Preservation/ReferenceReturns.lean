@@ -1,13 +1,10 @@
 import Solidity.Source.Preservation.ReferenceArguments
 
-/-! Reference-return consumers of actual sub/body/call frames. The supported
-body returns an exact-type argument list; its expressions may allocate or read
-reference parameters. Other reference bodies remain outside this admission. -/
+
 namespace Solidity.Source.Preservation
 open EM
 
-/-- Preserve a returned witness as well as callee locals through actual sub.
-The caller's old references are transported over the callee's heap growth. -/
+
 theorem sub_result_mem {E : Env} {Γ Δ : RCtx} {α : Type} (l' : Locals E.layout Δ)
     (m : EM E Δ α) (Q : α → St E → Prop)
     (hm : ∀ H', Hoare (MemOK E H') m (fun a y => MemOK E H' y ∧ Q a y.2)
@@ -32,8 +29,7 @@ theorem sub_result_mem {E : Env} {Γ Δ : RCtx} {α : Type} (l' : Locals E.layou
     simp only [ExceptT.run, ExceptT.mk, actual']
     exact finish result
 
-/-- Actual return-slot writes retain reference validity, with no value-type
-restriction and no assumed successful setRets. -/
+
 theorem return_exact_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : String}
     (calls : CallsOK A G c) (F : Fr) (contract : F.contract = c) (n nps : Nat)
     (ph : Option (Ph E)) {R : List STy} {M : Bool} {k : SCtx} {Γ : RCtx}
@@ -53,13 +49,21 @@ theorem return_exact_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : String}
     | ok last => exact ⟨h.1, setRets_ok r.2 _ r.1 last h.2.1 h.2.2 actual⟩
   · exact Hoare.pure' (fun _ h => ⟨h.1, l', rfl, h.2⟩)
 
-/-- The intrinsic body shape certified here. Return slots precede reversed
-parameters, exactly as callInternal constructs them. -/
+
 def returningBody {E : Env} (ps rs : List STy)
     (es : RConvArgs E (rs.reverseAux (ps.reverseAux [])) rs) : RBody E :=
   {ps := ps, rs := rs, inModifier := false,
    locals := rs.reverseAux (ps.reverseAux []), out := rs.reverseAux (ps.reverseAux []),
    items := .stmt (.retTuple es) .nil}
+
+example {E : Env} (ps rs : List STy)
+    (es : RConvArgs E (rs.reverseAux (ps.reverseAux [])) rs) :
+    (returningBody ps rs es).locals = rs.reverse ++ ps.reverse := by
+  simp only [returningBody, List.reverseAux_eq, List.append_nil]
+
+example {E : Env} (ps rs : List STy)
+    (es : RConvArgs E (rs.reverseAux (ps.reverseAux [])) rs) :
+    rs.reverseAux (ps.reverseAux []) = (returningBody ps rs es).locals := by rfl
 
 theorem returning_items_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : String}
     (calls : CallsOK A G c) (F : Fr) (contract : F.contract = c) (ps rs : List STy)
@@ -79,9 +83,7 @@ theorem returning_items_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : Stri
     rcases h.2 with ⟨last,rfl,valid⟩
     exact ⟨h.1,valid⟩
 
-/-- Nonrecursive reference parameters/results for a body returning admitted
-exact-type expressions. Its preservation premise is derived here, not supplied
-as an interpreter axiom. Defaults and all actual halts remain unchanged. -/
+
 theorem call_returning_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : String}
     (calls : CallsOK A G c) (F : Fr) (contract : F.contract = c) (d : Decl)
     (ps rs : List STy) (es : RConvArgs E (rs.reverseAux (ps.reverseAux [])) rs)
@@ -102,8 +104,7 @@ theorem call_returning_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : Strin
         (returning_items_mem calls {F with checked := true} contract ps rs es admitted l H' k)
 
 
-/-- The public expression call frame restores arbitrary caller locals while
-retaining the return witness and all heap growth of the supported body. -/
+
 theorem sub_returning_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : String}
     (calls : CallsOK A G c) (F : Fr) (contract : F.contract = c) (d : Decl)
     (ps rs : List STy) (es : RConvArgs E (rs.reverseAux (ps.reverseAux [])) rs)
@@ -130,8 +131,7 @@ theorem sub_returning_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : String
     simp only [ExceptT.run, ExceptT.mk, actual']
     exact finish result
 
-/-- Actual RExpr.call with exact-type reference/allocating arguments and the
-certified return-only body. Body selection and fnSig remain explicit. -/
+
 theorem eval_call_returning_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : String}
     (calls : CallsOK A G c) (F : Fr) (contract : F.contract = c) (d : Decl)
     (ps rs : List STy) (signature : d.fnSig E = some (ps,rs))

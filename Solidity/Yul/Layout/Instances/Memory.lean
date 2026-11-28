@@ -2,18 +2,14 @@ import Solidity.Yul.Layout.Geometry
 import Solidity.Yul.Views.MemberArray
 import Solidity.Yul.Views.EnumeratedMemory
 
-/-!
-# The memory instance facts of the layout view
+/-! # The memory instance facts of the layout view
 
-The four memory fields of `Shrink.LayoutView.Instances`, for `geometry`:
-`wordList`, `memberArray`, `bytesObject` and `enumerated`. Each statement is
-the field's, with `geometry` for `V.geometry`; none mentions an allocator.
-
-A memory object of words is read word by word (`read_words`) and occupies
-exactly its words (`elem_cells`). The footprint of a dynamic object depends on
-its stored length word, so `enumerated` reads that word back from the image
-(`header`) before it uses `Placement.separate`.
--/
+The four memory fields of `Shrink.LayoutView.Instances`, for `geometry`: `wordList`, `memberArray`,
+`bytesObject` and `enumerated`. Each statement is the field's, with `geometry` for `V.geometry`;
+none mentions an allocator. A memory object of words is read word by word (`read_words`) and
+occupies exactly its words (`elem_cells`). The footprint of a dynamic object depends on its stored
+length word, so `enumerated` reads that word back from the image (`header`) before it uses
+`Placement.separate`. -/
 namespace Solidity.Yul.Layout.Instances
 
 open Solidity.Goals
@@ -98,8 +94,8 @@ theorem wordList (P : Shrink.Params) (ws : List Roadmap.Word) (r : ByteView) (ba
       words_eq _ base ws (wordList_read ws r base)]
   · simp only [Shrink.Geometry.cells, elem_cells, Nat.mul_zero, Nat.add_zero]
 
-/-- **`memberArrayView`** (and so `dynamicUintView`): a dynamic array when
-unsized (length word, then words), fixed otherwise, and exactly its bytes. -/
+/-- **`memberArrayView`** (and so `dynamicUintView`): a dynamic array when unsized (length word,
+then words), fixed otherwise, and exactly its bytes. -/
 theorem memberArray (P : Shrink.Params) (k : Option Nat) (n : Nat) (bound : n < 2 ^ 256)
     (words : Fin n → Roadmap.Word) (r : ByteView) (base : Nat) (m : Shrink.Phys) :
     geometry.read P (Shrink.memoryShapeLayout (.array k.isNone n)) ⟨.memory, base, 0⟩
@@ -138,8 +134,8 @@ theorem memberArray (P : Shrink.Params) (k : Option Nat) (n : Nat) (bound : n < 
         elem_cells, MemoryShape.size, if_true]
       cases x <;> simp only [Shrink.objectCells, or_self] <;> omega
 
-/-- **`bytesObjectView`**: a bytes/string object (length word, then bytes); its
-footprint lies in the object (padding is not read). -/
+/-- **`bytesObjectView`**: a bytes/string object (length word, then bytes); its footprint lies in
+the object (padding is not read). -/
 theorem bytesObject (P : Shrink.Params) (bs : List UInt8) (bound : bs.length < 2 ^ 256)
     (r : ByteView) (base : Nat) (m : Shrink.Phys) :
     geometry.read P .bytes ⟨.memory, base, 0⟩ (m.withMemory (bytesObjectView bs bound r base)) =
@@ -263,8 +259,8 @@ private theorem field_cells (P : Shrink.Params) (n base k i : Nat) (m : Shrink.P
     · cases c <;> simp only [Shrink.objectCells] at inside ⊢ <;> omega
     · exact ih (i + 1) (by omega) inside
 
-/-- The footprint of a shape lies in its object, once a dynamic shape's
-stored length word is the shape's length. -/
+/-- The footprint of a shape lies in its object, once a dynamic shape's stored length word is the
+shape's length. -/
 private theorem cells_within (P : Shrink.Params) (s : MemoryShape) (addr : Nat) (m : Shrink.Phys)
     (bytesHeader : ∀ n, s = .bytes n → mloadNat m.memory addr = n)
     (arrayHeader : ∀ n, s = .array true n → mloadNat m.memory addr = n) (c : Shrink.Cell)
@@ -334,9 +330,8 @@ private theorem header {D : Source.Layout} {h : Source.Heap D} (p : Placement h)
         exact word ⟨len, bound⟩ (.arrayLength len bound hl xs)
     | strct fs => exact ⟨fun n e => (by cases e), fun n e => (by cases e)⟩
 
-/-- **`enumeratedMemoryView`**: every placed live object is readable at its
-address with its shape's layout, and `Placement.separate` is footprint
-disjointness. -/
+/-- **`enumeratedMemoryView`**: every placed live object is readable at its address with its
+shape's layout, and `Placement.separate` is footprint disjointness. -/
 theorem enumerated (P : Shrink.Params) {D : Source.Layout} {h : Source.Heap D} (p : Placement h)
     (r image : ByteView) (m : Shrink.Phys) (view : enumeratedMemoryView p r = .ok image) :
     (∀ a, (h.cells a).isSome → ∃ t, (Shrink.memoryShapeLayout (p.shape a)).Fits t ∧
@@ -364,8 +359,8 @@ theorem enumerated (P : Shrink.Params) {D : Source.Layout} {h : Source.Heap D} (
       simp only [Shrink.objectCells] at ca cb
       omega
 
-/-! Public API controls: offset marks, nonzero run indices, serialization,
-empty arrays and the first byte outside a word run. -/
+/-! Public API controls: offset marks, nonzero run indices, serialization, empty arrays and the
+first byte outside a word run. -/
 
 example (P : Shrink.Params) (base : Nat) (m : Shrink.Phys) :
     geometry.read P (.scalar 32) ⟨.memory, base, 7⟩ m =
