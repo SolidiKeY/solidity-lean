@@ -34,6 +34,7 @@ namespace Solidity.Examples.Lowering.Sim.Coverage
 open Solidity.Goals.Shrink.Lowering
 open Solidity.Correctness.Lowering.Sim
 open Solidity.Correctness.Lowering.Sim.Coverage
+open BooleanReceipt
 
 example (hk : Solidity.Goals.elabKernelTotal) :
     ¬ @Diagram.Total productionNames diagram := not_total hk
@@ -182,77 +183,6 @@ theorem smoke_flag (hk : Solidity.Goals.elabKernelTotal) :
   simp only [Option.mapM, checkIn, bool_checked, bool_rows]
   conv => lhs; whnf
   rfl
-
-private theorem synth_bool [FreshNames] (C : Contract) (Γ : NCtx) (b : Bool) :
-    synth C Γ (.bool b) = .ok (.val .bool (.simple (.bool b))) := by
-  rw [synth]
-  rfl
-
-private theorem nctx_run [FreshNames] (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    (nctx : ElabM NCtx) sc st memo = .ok ((ECtx.toNCtx st.1, st), memo) := rfl
-
-private theorem hoist_assign_bool [FreshNames] (C : Contract)
-    (H : RawExpr → ElabM (SProg C × RawExpr)) (x : String) (b : Bool)
-    (hx : H (.name x) = pure ([], .name x))
-    (hb : H (.bool b) = pure ([], .bool b)) :
-    hoistAssignWith C H (.name x) (.bool b) = pure ([], .assign (.name x) (.bool b)) := by
-  change (show ElabM (SProg C × RawStmt) from do
-    let (P, l, r) ← (do
-      let (P, r) ← hoistTopWith C H (.bool b)
-      let (P, r) ← do
-        let Γ ← nctx
-        let rec shape : RawExpr → RawExpr
-          | .index e _ => .index (shape e) (.num 0)
-          | .field e f => .field (shape e) f
-          | e => e
-        match synth C Γ (shape (.name x)), synth C Γ r with
-        | .ok (.mpath (.ref _) (.loc _)), .ok (.path (.ref R) sp) =>
-          match hm : (Ty.ref R).mapFree with
-          | true =>
-            let v ← captureRef C "mv" (.mem R) r
-            pure (P ++ [SStmt.of Γ (.declMem R v (some (.copy sp hm)) rfl hm)], RawExpr.name (toString v))
-          | false => throw "a copy into memory of a type that holds a mapping"
-        | _, _ => pure (P, r)
-      let (Pc, r) ← if (RawExpr.name x).hasIncDec then captureExpr C r else pure ([], r)
-      let (Q, l) ← H (.name x)
-      pure (P ++ Pc ++ Q, l, r))
-    pure (P, RawStmt.assign l r)) = _
-  have htop : hoistTopWith C H (.bool b) = H (.bool b) := rfl
-  rw [htop, hb]
-  have hi : (RawExpr.name x).hasIncDec = false := by
-    unfold RawExpr.hasIncDec
-    rw [RawExpr.any]
-    rfl
-  simp only [pure_bind, synth_bool, hx, hi, Bool.false_eq_true, if_false,
-    List.nil_append, List.append_nil]
-  funext sc st memo
-  conv => lhs; whnf
-  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
-  rw [nctx_run]
-  dsimp only [Pure.pure, ReaderT.pure, StateT.pure, Except.pure]
-  generalize hs : synth C (ECtx.toNCtx st.1) _ = q
-  cases q with
-  | error e => rfl
-  | ok t =>
-    cases t with
-    | mpath T p => cases T <;> cases p <;> rfl
-    | _ => rfl
-
-private theorem kernel_hoist_assign_bool [FreshNames] (hk : Solidity.Goals.elabKernelTotal)
-    (C : Contract) (x : String) (b : Bool) :
-    hoistAssign C (.name x) (.bool b) = pure ([], .assign (.name x) (.bool b)) := by
-  have hh : hoist C = hoistWith C (elabRec C ()) := (hk.1 C).1.2.2.2.2.2
-  change hoistAssignWith C (hoist C) (.name x) (.bool b) = _
-  apply hoist_assign_bool
-  · rw [hh]
-    exact Solidity.Correctness.Lowering.Sim.hoist_name C (elabRec C ()) x
-  · rw [hh]
-    exact Solidity.Correctness.Lowering.Sim.hoist_bool C (elabRec C ()) b
-
-private theorem check_bool [FreshNames] (C : Contract) (Γ : NCtx) (b : Bool) :
-    check C Γ .bool (.bool b) = .ok (.simple (.bool b)) := by
-  rw [check, checkVia, synth_bool]
-  all_goals first | rfl | (intros; contradiction)
 
 private theorem synth_second_bool [FreshNames] (C : Contract) (Γ : NCtx) (x y : String)
     (h : Var.ofName y ≠ Var.ofName x) :
@@ -1170,71 +1100,12 @@ def blockProgram : SProg Match.C :=
   letI : FreshNames := productionNames
   [.of (ECtx.toNCtx blockLocals) (.assignLocal .here (.simple (.bool true)))]
 
-private theorem synth_block :
-    @synth Match.C productionNames (@ECtx.toNCtx productionNames blockLocals) (.name "i") =
-      .ok (.val .bool (.simple (.local .here))) := by
-  rw [synth]
-  rfl
-
-private theorem narrow_block (sc : ElabScope) (k : Nat) (memo : CallMemo) :
-    @narrowPost Match.C productionNames (.name "i") (.bool true) sc (blockLocals, k) memo =
-      .ok (([], (blockLocals, k)), memo) := rfl
-
-/-- Shared assignment receipt for the default top-level and child scopes. -/
-private theorem assignment_write (hk : Solidity.Goals.elabKernelTotal) (top : Bool) (k : Nat) :
-    (((@elabStmtP Match.C productionNames (.assign (.name "i") (.bool true))).run
-      { funs := [], top := top }).run (blockLocals, k)).run {} =
-      .ok ((blockProgram, (blockLocals, k)), {}) := by
-  letI : FreshNames := productionNames
-  have hp : elabStmtP Match.C = elabStmtPWith Match.C (elabRec Match.C ()) :=
-    (hk.1 Match.C).1.2.2.1
-  have ha : (elabRec Match.C ()).hoistAssign (.name "i") (.bool true) =
-      pure ([], .assign (.name "i") (.bool true)) :=
-    kernel_hoist_assign_bool hk Match.C "i" true
-  rw [hp]
-  conv => lhs; whnf
-  simp only [RawStmt.mapExprsM, fnPure_other]
-  conv => lhs; whnf
-  simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_other]
-  conv => lhs; whnf
-  simp only [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons, List.forIn_nil,
-    Bool.false_eq_true, if_false, narrowWholeUse?_other, narrowWholeUse?_name]
-  conv => lhs; whnf
-  simp only [narrowPure_other]
-  conv => lhs; whnf
-  rw [(hk.1 Match.C).1.2.2.2.2.1]
-  unfold hoistStmtWith
-  dsimp only
-  rw [ha]
-  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind, Pure.pure,
-    ReaderT.pure, StateT.pure, Except.pure]
-  rw [nctx_run]
-  conv => lhs; whnf
-  dsimp only
-  rw [(hk.1 Match.C).1.2.2.2.1]
-  unfold elabStmt1With
-  dsimp only
-  conv => lhs; whnf
-  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
-  rw [narrow_block]
-  dsimp only
-  unfold synthM
-  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
-  rw [nctx_run]
-  dsimp only
-  rw [synth_block]
-  dsimp only [ElabM.lift, StateT.lift, Bind.bind, ReaderT.bind, StateT.bind,
-    Pure.pure, ReaderT.pure, StateT.pure, Except.bind, Except.pure]
-  simp only [checkIn, check_bool]
-  rfl
-
-
 /-- Actual elaboration under the block reader scope. -/
 theorem block_write (hk : Solidity.Goals.elabKernelTotal) (k : Nat) :
     (((@elabStmtP Match.C productionNames (.assign (.name "i") (.bool true))).run
       { funs := [], top := false }).run (blockLocals, k)).run {} =
       .ok ((blockProgram, (blockLocals, k)), {}) :=
-  assignment_write hk _ k
+  boolean_assignment_write hk Match.C _ k
 
 /-- The block restores the caller locals and changes neither counter nor memo. -/
 theorem block_outer (hk : Solidity.Goals.elabKernelTotal) :
@@ -1337,7 +1208,7 @@ theorem statement_write (hk : Solidity.Goals.elabKernelTotal) (k : Nat) :
     (((@elabStmtP Match.C productionNames (.assign (.name "i") (.bool true))).run
       { funs := [] }).run (blockLocals, k)).run {} =
       .ok ((blockProgram, (blockLocals, k)), {}) :=
-  assignment_write hk _ k
+  boolean_assignment_write hk Match.C _ k
 
 /-- Actual singleton-list elaboration, with no block wrapper. -/
 theorem statement_elaborated (hk : Solidity.Goals.elabKernelTotal) :
@@ -1422,6 +1293,48 @@ theorem checked_coverage (hk : Solidity.Goals.elabKernelTotal) :
   diagram_total_checked_boolean_statements checkedBody checkedEmitted checked_in_domain
     (checked_production hk) block_accepted
 
+/-- A real local assignment coexisting with a distinct primitive state root. -/
+def stateContract : Contract := { vars := [("flag", .prim .bool)] }
+def stateProgram : SProg stateContract :=
+  [.of (@ECtx.toNCtx productionNames blockLocals) (.assignLocal .here (.simple (.bool true)))]
+def stateOutput : Solidity.Correctness.Lowering.Checker.Output stateContract [.val .bool] where
+  raw := statementRaw
+  afterLower := ⟨(blockLocals, 0), {}⟩
+  elabScope := { funs := [] }
+  beforeElab := ⟨(blockLocals, 0), {}⟩
+  afterElab := ⟨(blockLocals, 0), {}⟩
+  elaborated := stateProgram
+  names := (@ECtx.toNCtx productionNames blockLocals).names
+  program := ⟨_, .cons (.assignLocal .here (.simple (.bool true))) .nil⟩
+def stateEmitted : Emitted := ⟨stateContract, [.val .bool], stateOutput⟩
+
+theorem state_in_domain : BooleanStatements.PrimitiveStateInput statementBody stateEmitted := by
+  exact ⟨rfl, ⟨⟨[("flag", .bool)], rfl⟩, rfl⟩, rfl, rfl, rfl,
+    ["i"], _, rfl, rfl, .assign (by decide) (.bool true)⟩
+theorem state_not_empty : ¬ BooleanStatements.CheckedInput statementBody stateEmitted := by
+  intro h
+  have vars := congrArg Contract.vars h.2.1
+  cases vars
+
+/-- Actual production uses the kernel equations; the contract is not a decoding premise. -/
+theorem state_production (hk : Solidity.Goals.elabKernelTotal) :
+    @ProductionV2 productionNames statementBody stateEmitted := by
+  letI : FreshNames := productionNames
+  refine ⟨⟨rfl, ?_⟩, ⟨?_, rfl⟩, ⟨⟨rfl, rfl, rfl⟩, rfl, rfl⟩⟩
+  · exact lowerAt_of_lowersTo (raw := statementRaw) (out := statementRaw)
+      (before := statementBody.input.before) (after := stateOutput.afterLower) ⟨4, rfl⟩
+  · simpa only [List.append_nil] using CoverageBranch.actual_list
+      (CoverageBranch.Children.cons (boolean_assignment_write hk stateContract true 0)
+        (CoverageBranch.Children.nil (blockLocals, 0) ({} : CallMemo)))
+
+theorem state_accepted : Accepted stateEmitted := by repeat constructor
+
+/-- Strict-extension nonvacuity: an actual accepted run with nonempty primitive state. -/
+theorem state_coverage (hk : Solidity.Goals.elabKernelTotal) :
+    ∃ b' : Body, b'.SameInput statementBody ∧ ∃ m, diagram.Assoc b' stateEmitted m :=
+  diagram_total_primitive_state_boolean_statements statementBody stateEmitted state_in_domain
+    (state_production hk) state_accepted
+
 end Solidity.Examples.Lowering.Sim.Coverage
 
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.spells_aligned
@@ -1494,3 +1407,6 @@ end Solidity.Examples.Lowering.Sim.Coverage
 
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.checked_production
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.checked_coverage
+
+#print axioms Solidity.Examples.Lowering.Sim.Coverage.state_production
+#print axioms Solidity.Examples.Lowering.Sim.Coverage.state_coverage
