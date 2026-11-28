@@ -1,9 +1,6 @@
 import Solidity.Source.Preservation.NewArrayFragment
 import Solidity.Roadmap.V16.SSCP2.NewAllocationControls
 
-/-! Computed local length with a live caller reference: two plus two
-allocates four elements; oversized lengths and low horizons keep their halts.
-These are source preservation observations, not compiler/EVM certificates. -/
 namespace Solidity.Source.Preservation.NewArrayFragmentControls
 open EM Solidity.Roadmap.V16.SSCP2.NewAllocation.Controls
 
