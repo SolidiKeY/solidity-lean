@@ -11,8 +11,8 @@ predicate tests the shape (`Storage.wtB`); the term *denotes* `some true` on
 every storage, so the equation `wt(storage) = true` holds in every typed
 state, also where the storage fails the test. Hence `wt(storage) = true` is
 valid, `wt(storage)` is refuted, and `[ P ] wt(storage) = true` ("`P` keeps
-the storage well formed") is valid for every `P` that does not panic,
-whatever `P` does. The typed reading (`Op1.eval`, `Storage.wtT`) is
+the storage well formed") holds after every run that returns (by
+`wtTerm_valid` at the state it ends in). The typed reading (`Op1.eval`, `Storage.wtT`) is
 undefined on an ill-formed storage, so the two readings of the one symbol
 disagree exactly there; `Tm.denote_eval` does not see it, since it only
 compares where the reading returns.

@@ -17,12 +17,12 @@ recursive call is unrolled onto, `recDepth = 1024` frames) and `Solidity/Calculu
 **Witness.** For `function spin() { spin(); }`, written in plain Solidity with the source contract
 `ensures false`, `rec_auto` proves `⟨ spin(); ⟩ false`: the diamond with an unsatisfiable
 postcondition, valid in every state, though no run of `spin();` returns (`spin_never_returns`, from `diamond_false_never_returns`).
-SolKey proves no diamond of this call, and under solc the call reverts (the stack overflows), which
+SolKey models no stack bound for the call to halt at; under solc it reverts (stack overflow), which
 a diamond rejects for every other revert.  `docs/solc-alignment.md` ("Exhaustion") records that
 both modalities accept model exhaustion; this is its consequence for plain source recursion: a
 proof of termination, with any postcondition, for a function that never returns.
 
-**Suggested fix.** Keep `exhausted` out of the diamond for the recursion bound (a halt of its own
+**Suggested fix** (it revisits decision 15). Keep the recursion bound out of the diamond (a halt of its own
 for `Prog.recBase`, accepted by the box only), and ask the diamond's recursive contract for a
 `decreases` measure, as the loop rule asks for a variant (`Calculus/LexVariant.lean`). -/
 

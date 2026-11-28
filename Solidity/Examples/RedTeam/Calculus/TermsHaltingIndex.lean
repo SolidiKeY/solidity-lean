@@ -3,20 +3,20 @@ import Solidity.Calculus.Surface
 import Solidity.Calculus.Closers
 
 /-!
-# A halting index reads slot `0`: `ensures m[a - 1] == m[0]` holds at `a = 0`
+# A halting index reads slot `0`: `x = 0 → m[x - 1] = m[0]` is valid
 
 **Claim.** In a formula, a read `find(storage, p[i])` whose index term `i` has
 no value (checked `0 - 1`, `MAX + 1`) is not undefined: the Theory reads the
 index as the type's default, `0`. So `x = 0 → m[x - 1] = m[0]` is valid in
-every state (a clause `ensures m[a - 1] == m[0]` under `requires a == 0`
-reads the same way: its `==` is the Theory's `=`), while
+every state (a clause's `==` is the same Theory `=`, so `ensures
+m[a - 1] == m[0]` reads the same way; no spec theorem here), while
 `x = 0 → ¬(x - 1 = 0)` is valid too. A KeY reader (total integers) reads
 `m[-1] = m[0]`, a Solidity reader a panic; neither reads `m[0]`.
 `docs/key-equality.md` says an equation of halting sides is reflexive and
 "an equation of one halting side and one that returns is false"; it does not
 say a halting *subterm* under a read is replaced by `0`, which makes such an
-equation true. `sol_close`, `sol_decide` and `rec_auto` leave these goals
-open, so this is a gap in what `Fml.Valid` means, not a derivation.
+equation true. The theorems below are proved from the semantics, not by a
+closer: a gap in what `Fml.Valid` means, not a derivation.
 
 **Culprit.** `Solidity/Theory/Bridge/Denote.lean:64` (`Op2.denote`, `.at`:
 `di.getD (PrimTy.dflt _)`), `:93` (`.atIn`); likewise `:42` (`.sval`: a

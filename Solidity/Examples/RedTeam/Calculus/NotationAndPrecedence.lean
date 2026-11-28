@@ -20,8 +20,8 @@ every `x`; the same line with `∧` is refuted (its negation has a witness).  Li
 `{ x := 1 } x == 1 && x == 1` is valid and its `∧` twin refuted.  The printer shows the
 difference, so the print is honest; the written text is not.
 
-**Suggested fix.** Put `&&` at `∧`'s level (35), or drop the formula-level `&&` (the printer
-never writes it). -/
+**Suggested fix.** Document the level, or refuse `&&` under a bare `¬`/`{U}`/modality: moving it
+to 35 would re-read benchmark posts such as `[P] a && b` (`SolkeyData/Coin.lean`). -/
 
 namespace Solidity.Examples.RedTeam.Calculus.NotationAndPrecedence
 

@@ -20,8 +20,8 @@ expression, whose literal arithmetic is folded exactly (`-1 = -2`), where the sa
 
 **Witness.** `0 - 1 = 0 - 2` and `1 / 0 = 2 / 0` are valid; `¬ 0 - 1 == 0 - 2` is valid too.  The
 clause `ensures \result - 1 == \result - 2` of a function returning `0` is proved (`⊢ spec!{zero}`):
-solkey refutes it, and so does this repository's public reading (`Spec.sat`,
-`Calculus/Correct.lean:93`, an equation needs both sides to return).  The order's side
+against `Calculus/SurfaceSpec.lean:75` ("an overflowing side makes its equation false"; the
+strict `Spec` equation of `docs/correctness.md` is not the one a clause compiles to).  The order's side
 of the same reading: `∃ uint x; ¬(x + 1 > x) ∧ ¬(x + 1 <= x)` is valid (`no_trichotomy`).
 
 **Suggested fix.** Compile a clause's `==` (and `dl!`'s `=` between value terms) to the strict

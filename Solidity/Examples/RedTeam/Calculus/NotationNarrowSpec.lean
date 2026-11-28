@@ -16,7 +16,7 @@ clause's operands are typed by `PrimTy` (`uint`, `int`, `bool`), where a narrow 
 its width, so `+` is the 256-bit checked `binop`.  `dl!{ … }` reads `u8 + 1` the same way
 (`Calculus/SurfaceNotation.lean:748`, `rVal`).  The layout premise is as wide
 (`SurfaceSpec.lean:187`, `rangeFml`: `u8 <= 2^256 - 1`), so the true `ensures u8 < 256` of an
-empty function is not provable from it.
+empty function does not follow from it (not exercised here).
 
 **Witness.** `top()` returns the `uint8` `255`; `ensures \result + 1 == 256` is proved
 (`spec_top`).  `bump()` computes the same sum in its body and always reverts: `ensures false`

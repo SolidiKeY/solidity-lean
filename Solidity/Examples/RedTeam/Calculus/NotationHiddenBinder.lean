@@ -5,15 +5,15 @@ import Solidity.Calculus.Closers
 /-! # `where int x` and `where uint x` print the same; the print reads back as `uint`
 
 **Claim.** "A formula prints as `dl{ φ }`, and the `φ` it shows reads back through `dl[C]{ φ }`
-(or `dl!{ φ }`) as the formula it is" (`Calculus/SurfaceNotation.lean:20`); for a local whose
-kind nothing else writes, "the printer writes the clause" `φ where T x`
-(`Calculus/SurfaceNotation.lean:103`).
+(or `dl!{ φ }`) as the formula it is" (`Calculus/SurfaceNotation.lean:20`).  The `where T x`
+clause is printed for a memory local only (`:103`); a value local's type is in no print (a free
+name is read back universally closed at `uint`, so the unsigned text changes shape, not verdict).
 
 **Culprit.** `Solidity/Calculus/PrintStmt.lean:1010` (`viewF`, the `Fml.bind` arm): a hidden
 binder prints as nothing, and only a memory local's type is collected for a `where` clause
-(`:1013`; `Calculus/DelabRules.lean:86`, `ppFmlE`, writes only `T memory x`).  The type of a value
+(`:1014`; `Calculus/DelabRules.lean:86`, `ppFmlE`, writes only `T memory x`).  The type of a value
 local bound by `where int x` / `where bool x` is dropped, and a free name reads back as a `uint`
-(`Calculus/Notation.lean:306`, `dlParams`).
+(`Calculus/Notation.lean:307`, `dlParams`).
 
 **Witness.** `¬ x < 0 where uint x` is valid and prints `dl{ ¬x < 0 }`.  `¬ x < 0 where int x`
 prints the same `dl{ ¬x < 0 }` and is refuted: its negation, which prints `dl{ ¬¬x < 0 }`, is
