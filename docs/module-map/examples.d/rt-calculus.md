@@ -1,0 +1,1 @@
+| `Examples/RedTeam/Calculus/DiamondRecursion.lean` | Red-team witness: `⟨ spin(); ⟩ false` is valid for `function spin() { spin(); }` (the recursion bound's `exhausted` frame is accepted by the diamond), though no run returns. |
