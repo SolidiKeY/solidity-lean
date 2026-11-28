@@ -75,10 +75,14 @@ def getAmountIn_obligation : Fml UniswapV2Library [] := spec!{ getAmountIn }
 `n / d < r` from `n < r * d` (nonlinear), in `sol_close`. -/
 def getAmountOut_below_reserve : Fml UniswapV2Library [] := dl!{
     [ uint y = getAmountOut(a, x, r); ] y < r }
-/-- A swap at the quoted output does not decrease k. Unknown: the leaf is
+/-- A swap at the quoted output does not decrease k, for amounts and reserves
+within the pair's `uint112` (the products are checked `uint` products, and
+an overflowing side would make the comparison false). Unknown: the leaf is
 `(x + a) * (r - y) >= x * r` under the same bindings. Missing: the floor law
 `(n / d) * d <= n` and the nonlinear rearrangement after it. -/
 def getAmountOut_k : Fml UniswapV2Library [] := dl!{
+    a <= 5192296858534827628530496329220095 && x <= 5192296858534827628530496329220095 &&
+      r <= 5192296858534827628530496329220095 →
     [ uint y = getAmountOut(a, x, r); ] (x + a) * (r - y) >= x * r }
 
 end Solidity.Examples.Benchmark.Defi.UniswapV2Library

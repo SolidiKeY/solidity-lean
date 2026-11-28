@@ -28,7 +28,8 @@ after the payment: for `account != this` the balance fell by what
 `_totalReleased` rose, so their sum is still the total received.
 
 Changes also: `_pendingPayment` and `_addPayee` stand before their callers
-(a function is declared before it is called here).
+(a function is declared before it is called here), and the constructor's
+loop carries an `invariant` and a `decreases` annotation.
 
 Verdicts: `totalReleased`, `released`, `_pendingPayment`, `releasable` and
 `_addPayee` proved; `release` unknown; the constructor unknown at admission.

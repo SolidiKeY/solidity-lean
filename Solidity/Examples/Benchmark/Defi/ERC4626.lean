@@ -18,7 +18,10 @@ underlying token is another contract in the source, so the vault's holding
 owner are `msg.sender` (no allowance); `_decimalsOffset()` is its default
 `0`, so the virtual share and asset are the source's `+ 10 ** 0` and `+ 1`;
 `Math.mulDiv(x, y, d, Rounding.Down)` is `x * y / d`, which reverts where the
-512-bit product of the source would not and agrees with it otherwise;
+512-bit product of the source would not and agrees with it otherwise (the
+`Rounding` argument of `_convertToShares`/`_convertToAssets` is dropped with it);
+`deposit`'s `require(assets <= maxDeposit(receiver))` is dropped, `maxDeposit`
+being `type(uint256).max`;
 `_mint`/`_burn` are inlined with checked arithmetic (the source's `unchecked`
 steps rely on the ERC20 supply invariant; `Benchmark/Defi/WrappedEther.lean`
 records what they do without it); `mint`/`withdraw` (rounding up), the
@@ -91,11 +94,15 @@ theorem redeem_spec : ⊢ spec!{ redeem } := by sol_prove
 nonlinear step between them, in `sol_close`. -/
 def roundTrip : Fml ERC4626 [] := dl!{
     [ uint256 s = deposit(a); uint256 b = redeem(s); ] b <= a }
-/-- A deposit does not lower the share price `(totalAssets + 1) / (totalSupply + 1)`.
-Unknown: the leaf is `(A + a + 1) * (S + 1) >= (A + 1) * (S + s + 1)` with
+/-- A deposit does not lower the share price `(totalAssets + 1) / (totalSupply + 1)`,
+cross-multiplied, for holdings, supply and deposit up to `2 ^ 120` (the
+products are checked `uint` products, and an overflowing side would make the
+comparison false). Unknown: the leaf is `(A + a + 1) * (S + 1) >= (A + 1) * (S + s + 1)` with
 `s = a * (S + 1) / (A + 1)`. Missing: the floor law `(n / d) * d <= n`. -/
 def deposit_price : Fml ERC4626 [] := dl!{
-    ta == totalAssets && ts == totalSupply →
+    ta == totalAssets && ts == totalSupply &&
+      ta <= 1329227995784915872903807060280344576 && ts <= 1329227995784915872903807060280344576 &&
+      a <= 1329227995784915872903807060280344576 →
     [ uint256 s = deposit(a); ] (totalAssets + 1) * (ts + 1) >= (ta + 1) * (totalSupply + 1) }
 
 end Solidity.Examples.Benchmark.Defi.ERC4626

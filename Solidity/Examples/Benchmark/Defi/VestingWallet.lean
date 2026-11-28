@@ -19,13 +19,27 @@ getters `beneficiary()`, `start()`, `duration()` are kept and called as in
 the source. Statement order (book `_released`, then pay) is the source's.
 
 The clauses state the schedule in its three phases (nothing before the start,
-everything after the end, pro rata between, truncated) and that `release()`
-pays the beneficiary exactly what it books. `net(a)` is what `a` has paid in,
-so a payment to `a` lowers it.
+everything after the end, pro rata between, truncated), that `released() +
+releasable()` is the vested amount, and that `release()` books it and pays
+the beneficiary exactly what it books. `net(a)` is what `a` has paid in, so a
+payment to `a` lowers it. The clauses of `release()` read the state after the
+payment: for a beneficiary other than the wallet, balance plus `_released`
+is still the total allocation.
+
+Two limits of the clause language shape them. It has no cast, so the clauses
+of `releasable()` and `release()` assume `block.timestamp` fits 64 bits, where
+`uint64(block.timestamp)` is the identity. And a clause adds `_start +
+_duration` at `uint64`, where the program adds the getters' `uint256`: when
+that sum does not fit 64 bits the pro-rata clause is vacuous (the after-end
+branch is then unreachable). The complete form, guarded by `timestamp -
+_start <= _duration`, is not closed by `sol_auto` at the pro-rata leaf.
+
+`Benchmark/FixedPoint/Vesting.lean` has the accounting kernel of the same
+source with bound specifications (vested at most the allocation); this module
+is the wallet with its getters and payment, and the exact phase equations.
 
 Verdicts: constructor, `beneficiary`, `start`, `duration`, `released` and
-`_vestingSchedule` proved; `vestedAmount` unknown; `releasable` and `release`
-unknown at admission (below).
+`_vestingSchedule` proved; `vestedAmount`, `releasable` and `release` unknown.
 -/
 namespace Solidity.Examples.Benchmark.Defi.VestingWallet
 
@@ -72,16 +86,29 @@ def VestingWallet : Contract := contract!{
     }
   }
   ensures timestamp < _start -> \result == 0;
-  ensures timestamp > _start + _duration -> \result == address(this).balance + _released;
+  ensures timestamp > _start + _duration ->
+    \result == address(this).balance + _released;
   ensures _start <= timestamp && timestamp <= _start + _duration ->
     \result == (address(this).balance + _released) * (timestamp - _start) / _duration;
   function vestedAmount(uint64 timestamp) public view returns (uint256) {
     return _vestingSchedule(address(this).balance + released(), timestamp);
   }
+  requires block.timestamp <= 18446744073709551615;
+  ensures block.timestamp < _start -> \result + _released == 0;
+  ensures block.timestamp > _start + _duration ->
+    \result == address(this).balance;
+  ensures _start <= block.timestamp && block.timestamp <= _start + _duration ->
+    \result + _released == (address(this).balance + _released) * (block.timestamp - _start) / _duration;
   function releasable() public view returns (uint256) {
-    return vestedAmount(block.timestamp) - released();
+    return vestedAmount(uint64(block.timestamp)) - released();
   }
+  requires block.timestamp <= 18446744073709551615;
   ensures _released >= \old(_released);
+  ensures block.timestamp < _start -> _released == 0;
+  ensures _beneficiary != this && block.timestamp > _start + _duration ->
+    address(this).balance == 0;
+  ensures _beneficiary != this && _start <= block.timestamp && block.timestamp <= _start + _duration ->
+    _released == (address(this).balance + _released) * (block.timestamp - _start) / _duration;
   ensures _beneficiary != this ->
     net(_beneficiary) == \old(net(_beneficiary)) - (_released - \old(_released));
   ensures _beneficiary == this -> net(_beneficiary) == \old(net(_beneficiary));
@@ -115,17 +142,17 @@ other guards contradictory. Missing: the closer does not carry the checked
 sum of `selfBalance` and an inlined getter result to the same sum in the clause. -/
 def vestedAmount_obligation : Fml VestingWallet [] := spec!{ vestedAmount }
 
-/-! `releasable()` and `release()` are unknown at admission: the obligation
-inlines `vestedAmount(uint64(block.timestamp))` and the elaborator rejects the
-inlined cast argument, so neither `spec!{ … }` is a formula yet. The natural
-clauses (kept on `release()` where the clause language can say them; it has
-no cast, so the three phases at `uint64(block.timestamp)` are not written):
-`released() + releasable()` is `vestedAmount(uint64(block.timestamp))`, and
-`release()` books that amount and pays it to the beneficiary. -/
-
-/-- error: Solidity elaboration failed: a uint where a uint64 is expected: write uint64(…) -/
-#guard_msgs in #check spec!{ releasable }
-/-- error: Solidity elaboration failed: a uint where a uint64 is expected: write uint64(…) -/
-#guard_msgs in #check spec!{ release }
+/-- `releasable()`: `released() + releasable()` is the vested amount now.
+Unknown: `sol_auto` stops at the before-start leaf,
+`result + find(storage, _released) = 0` after `{ se1 := se5 - se2 }` with
+`se5 = 0` and `se2` the inlined `released()`. Missing: the no-underflow fact
+of a checked `-` that returned (here it gives `_released = 0`). -/
+def releasable_obligation : Fml VestingWallet [] := spec!{ releasable }
+/-- `release()`: books the releasable amount and pays it to the beneficiary.
+Unknown: `sol_auto` stops at the before-start leaf, after
+`{ se2 := se6 - se3 }`, `save(storage, _released, … + se1)` and
+`{ pay(se21,se1) }`. Missing: the same no-underflow fact, and the paid
+`selfBalance` and `oldNet` debit across the save. -/
+def release_obligation : Fml VestingWallet [] := spec!{ release }
 
 end Solidity.Examples.Benchmark.Defi.VestingWallet
