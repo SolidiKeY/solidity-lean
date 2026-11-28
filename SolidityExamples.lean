@@ -271,6 +271,7 @@ import Solidity.Examples.ReadRealization
 import Solidity.Examples.ReadTrace
 import Solidity.Examples.RecursiveCopy
 import Solidity.Examples.RecursiveStorage
+import Solidity.Examples.RedTeam.Frontend.QuotedInvariant
 import Solidity.Examples.Roadmap.V16.AbiEntryConsumer
 import Solidity.Examples.Roadmap.V16.CalculusConsumer
 import Solidity.Examples.Roadmap.V16.CallbackConsumers
