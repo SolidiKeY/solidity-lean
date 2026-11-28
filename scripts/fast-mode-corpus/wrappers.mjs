@@ -46,18 +46,25 @@ export function validateContract(contract) {
   }
   return {module, name};
 }
-export function syntheticReport(contract) {
+export function syntheticReport(contract, sourceId) {
   const {name} = validateContract(contract);
-  if (contract.hasReport) return '';
+  if (contract.hasReport) {
+    if (sourceId !== undefined) throw new Error('cannot filter an imported report');
+    return '';
+  }
+  if (sourceId !== undefined && (!Number.isSafeInteger(sourceId) ||
+      (sourceId === -1 ? !contract.constructor : sourceId < 1 || sourceId > contract.functions.length)))
+    throw new Error('unknown selected source ID');
+  const selected = sourceId === undefined ? '' : `.filter (fun row => row.sourceId == (${sourceId} : Int))`;
   return `def ${name}.report : List Solidity.Frontend.ImportRow :=\n` +
-    `  (${name}.funs.zipIdx.map fun (entry, index) =>\n` +
+    `  ((${name}.funs.zipIdx.map fun (entry, index) =>\n` +
     `    { name := entry.1, sourceId := Int.ofNat (index + 1),\n` +
     `      tag := if entry.2.spec.skip then .skip else .specified,\n` +
     `      params := entry.2.params.map (fun (n, t) => (n, reprStr t)),\n` +
     `      status := .elaborated, reason := "" }) ++\n` +
     `  (match ${name}.ctor with\n` +
     `   | none => []\n` +
-    `   | some ctor => [{ name := "constructor", sourceId := -1, tag := if ctor.spec.skip then .skip else .specified, params := ctor.params.map (fun (n, t) => (n, reprStr t)), status := .elaborated, reason := "" }])\n`;
+    `   | some ctor => [{ name := "constructor", sourceId := -1, tag := if ctor.spec.skip then .skip else .specified, params := ctor.params.map (fun (n, t) => (n, reprStr t)), status := .elaborated, reason := "" }]))${selected}\n`;
 }
 export function wrapper(contract, request) {
   const {module, name} = validateContract(contract);
@@ -77,5 +84,13 @@ export function wrapper(contract, request) {
       imports = 'Solidity.Tools.FastMode.Meta'; command = `#fast_meta ${name} ids ${idsText(request.ids)} to ${leanString(request.output)}`; break;
     default: throw new Error('invalid wrapper mode');
   }
-  return `import ${module}\nimport ${leanName(imports)}\n\n${syntheticReport(contract)}\n${command}\n`;
+  const selected = !contract.hasReport && mode !== 'listing' ? request.sourceId : undefined;
+  if (!contract.hasReport && mode !== 'listing' && selected === undefined)
+    throw new Error('handwritten verification requires a selected source ID');
+  if (selected !== undefined && (mode === 'extended' || mode === 'readings') &&
+      (request.ids.length !== 1 || request.ids[0] !== selected))
+    throw new Error('selected handwritten report requires exactly its own source ID');
+  if (selected !== undefined && mode === 'certified' && request.index !== 0)
+    throw new Error('selected handwritten report has index zero');
+  return `import ${module}\nimport ${leanName(imports)}\n\n${syntheticReport(contract, selected)}\n${command}\n`;
 }

@@ -12,8 +12,8 @@ test('retains imported report and emits selected wrapper commands',()=>{
   const imported={...sample,hasReport:true,report:[{name:'inc',sourceId:10}]};
   assert.equal(syntheticReport(imported),'');
   assert.match(wrapper(imported,{mode:'certified',index:2,output:'/tmp/test.json'}),/#solkey_test .* from 2 count 1 counterexamples to "\/tmp\/test.json"/);
-  assert.match(wrapper(sample,{mode:'native'}),/#fast_export /);
-  assert.match(wrapper(sample,{mode:'extended',ids:[-1,5],output:'/tmp/x'}),/#fast_meta .* ids "\[-1,5\]"/);
+  assert.match(wrapper(sample,{mode:'native',sourceId:1}),/#fast_export /);
+  assert.match(wrapper(sample,{mode:'extended',sourceId:-1,ids:[-1],output:'/tmp/x'}),/#fast_meta .* ids "\[-1\]"/);
 });
 test('rejects unsafe names, duplicate functions/ids, and invalid arguments',()=>{
   assert.throws(()=>wrapper({...sample,module:'Solidity.Examples.Benchmark.X\n#eval 1'},{mode:'native'}));
@@ -21,4 +21,15 @@ test('rejects unsafe names, duplicate functions/ids, and invalid arguments',()=>
   assert.throws(()=>wrapper(sample,{mode:'extended',ids:[1,1],output:'/tmp/x'}));
   assert.throws(()=>wrapper(sample,{mode:'certified',index:-1,output:'/tmp/x'}));
   assert.throws(()=>wrapper(sample,{mode:'listing',output:'/tmp/x\n#check'}));
+});
+
+test('isolates handwritten functions after assigning stable source IDs',()=>{
+  const report=syntheticReport(sample,2);
+  assert.match(report,/sourceId == \(2 : Int\)/);
+  assert.match(report,/index \+ 1/);
+  assert.match(syntheticReport(sample,-1),/sourceId == \(-1 : Int\)/);
+  assert.throws(()=>syntheticReport(sample,3),/unknown selected/);
+  assert.throws(()=>wrapper(sample,{mode:'native'}),/requires a selected/);
+  assert.throws(()=>wrapper(sample,{mode:'extended',sourceId:2,ids:[1],output:'/tmp/x'}),/own source ID/);
+  assert.throws(()=>wrapper(sample,{mode:'certified',sourceId:2,index:1,output:'/tmp/x'}),/index zero/);
 });
