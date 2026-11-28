@@ -359,6 +359,8 @@ same option to its monitor fixtures; no environment fallback enables it.
 | `Syntax/NumericV2.lean` | Additive full-domain signed-power range guard and statement/value pair; v1 remains unchanged. |
 | `Syntax/NumericV2Correct.lean` | Exact mathematical range/value, guard-before-value execution and full Source arithmetic panic-payload proofs. |
 | `Syntax/NumericV2Controls.lean` | Magnitude-overflow, signed-boundary, huge-exponent unit and unchanged successful-state regressions. |
+| `Correctness/Elab/AbiDecodeCongruence.lean` | Run-level callback agreement for `abiDecodeWith`, preserving errors, programs, fresh state and memo; public rewriting uses its synthesized request; internal agreement relates byte sources and generated statements through preceding callback/helper outputs and allocator witnesses; malformed argument shapes refuse before callbacks; exact slice bytes/string paths bypass other callbacks. Helper agreement only, not elaborator totality. |
+| `Examples/ElabTotal/AbiDecodeCongruence.lean` | Instantiated public, ordinary-memory source callback agreement, non-vacuous value statement agreement, scalar allocation order, successful calldata slice and offset refusal, malformed public arity and a malformed slice that must still hoist. |
 | `Solidity/Correctness/Elab/HashCongruence.lean` | Run-level hash and ERC7201 callback congruences through actual intermediate outputs; helper agreement only. |
 | `Solidity/Examples/ElabTotal/HashCongruence.lean` | Instantiated successful hash allocation, ERC7201 folding, and callback/arity failure boundaries. |
 | `Correctness/Elab/StmtCongruence` | Run-level statement callback congruence and capture traversal |
