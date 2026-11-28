@@ -19,7 +19,7 @@
 | `Backend/CompilerTotalWideCoreProgramSyntax.lean` | Independent core statement/program domains with exact alias transitions and syntactic effects; recognition proofs pending. |
 | `Backend/CompilerTotalWideMemorySyntax.lean` | Independent finite-memory values, ordinary targets and restricted capture targets; no compiler-success premise. |
 | `Backend/CompilerTotalWideMemoryShapes.lean` | Independent finite defaults, field-copy checks, memory initializers, writes and deletion shapes. |
-| `Backend/CompilerTotalWideMemoryProgramSyntax.lean` | Independent finite-memory statement/program domains with exact alias transitions; recognition proofs pending. |
+| `Backend/CompilerTotalWideMemoryProgramSyntax.lean` | Independent finite-memory statement/program domains with exact alias transitions. |
 | `Backend/CompilerTotalWideReferenceArraySyntax.lean` | Independent dynamic reference-pointer and reference-array statement/program domains. |
 | `Backend/CompilerTotalWideObjectSyntax.lean` | Independent object pointers, values, sources and statement/program domains for both array layouts. |
 | `Backend/CompilerTotalWideLoopSyntax.lean` | Independent memory-loop and scoped-loop domains with finite bodies and exact restored alias knowledge. |
@@ -48,3 +48,7 @@
 | `Backend/CompilerTotalWideMemoryWrites.lean` | Bidirectional finite-memory store recognition for primitive elements/fields and reference fields, preserving aliases. |
 | `Backend/CompilerTotalWideMemoryDelete.lean` | Exact memory-deletion correspondence with preserved aliases and existing reference-allocation guards. |
 | `Backend/CompilerTotalWideMemoryCompound.lean` | Compound-assignment and discarded-increment recognition in both directions, preserving the input fragment. |
+| `Backend/CompilerTotalWideMemoryRecognition.lean` | Forward complete memory statement/program recognition with exact alias transitions. |
+| `Backend/CompilerTotalWideMemoryCertificates.lean` | Alias restriction/meet decoding and captured-increment certificate inversion. |
+| `Backend/CompilerTotalWideMemoryConverse.lean` | Complete memory certificate inversion and exact statement/program recognition graphs. |
+| `Backend/CompilerTotalWideStructuralMemory.lean` | Independent memory-domain equivalence and branch totality with candidate and selected conditional refusal bounds. |

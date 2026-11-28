@@ -1,4 +1,5 @@
 import Solidity.Goals.StructuralTotalWide
+import Solidity.Backend.CompilerTotalWideStructuralMemory
 import Solidity.Backend.CompilerTotalWideMemoryDelete
 import Solidity.Backend.CompilerTotalWideMemoryCompound
 import Solidity.Backend.CompilerTotalWideMemoryDeclare
@@ -24,7 +25,7 @@ import Solidity.Backend.CompilerTotalWideMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideCallsSyntax
 
 /-! Source-domain boundary checks for the structural-totality development.
-These check grammar membership and leaf-recognizer boundaries, not whole-program acceptance or goal completion.
+These check grammar membership, recognizer boundaries and completed branch theorems; the full goal remains open.
 All eleven source domains are concrete; the distinct target is pinned open below. -/
 /-- info: open Solidity.Goals.compilerStructuralTotalWide ← Solidity.Backend.compiler_structural_total_wide plan ac-accepted-coverage -/
 #guard_msgs in
@@ -840,5 +841,30 @@ example (K : AliasEnv) (op : IncDec) (q : MPath C Γ (.array (.prim .uint)))
     Evm.Memory.compileStmt 0 (AliasEnv.toFrag Γ K) (.incDec op rfl (.mindex .dyn q i)) = some out ∧
       out.frag = AliasEnv.toFrag Γ K :=
   (finiteMemoryIncrementSyntax_iff op rfl _).mp (.array hq hi)
+
+-- Whole-memory composition preserves arbitrary alias lists, including short or surplus lists.
+example (b : Nat) (K : AliasEnv) (x : Var) : ∃ out,
+    Evm.Memory.compileProg (C := C) b (AliasEnv.toFrag Γ K)
+      (.cons (.declLocal .uint x none) .nil) = some out ∧
+      out.frag = AliasEnv.toFrag (.val .uint :: Γ) (.stable :: K) :=
+  (finiteMemoryProgSyntax_iff K (.stable :: K) _).mp
+    (.cons (.declLocal .uint x none (by intro e he; cases he)) (.nil _))
+example (b : Nat) (K : AliasEnv) (x : Var) : ∃ out,
+    Evm.Memory.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.block (.cons (.declLocal .uint x none) .nil)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ (AliasEnv.restrict Γ (.val .uint :: Γ) (.stable :: K)) :=
+  (finiteMemoryStmtSyntax_iff K _ _).mp
+    (.block (.cons (.declLocal .uint x none (by intro e he; cases he)) (.nil _)))
+example (b : Nat) (K : AliasEnv) (c : Val C Γ .bool) (hc : FiniteMemoryValSyntax K c) : ∃ out,
+    Evm.Memory.compileStmt b (AliasEnv.toFrag Γ K) (.ite c .nil .nil) = some out ∧
+      out.frag = AliasEnv.toFrag Γ ((AliasEnv.restrict Γ Γ K).meet (AliasEnv.restrict Γ Γ K)) :=
+  (finiteMemoryStmtSyntax_iff K _ _).mp (.ite hc (.nil _) (.nil _))
+-- An unsupported statement cannot enter the program domain through sequencing.
+example (b : Nat) (K L : AliasEnv) (n : Nat) {p : PrimTy}
+    (q : MPath C Γ (.ref (.fixed (.prim p) n))) (i : Val C Γ .uint) (v : Val C Γ p) :
+    ¬ FiniteMemoryProgSyntax b K (.cons (.assignMem (.index .fixed q i) (.val v)) .nil) L := by
+  intro h
+  cases h with | cons hs _ => cases hs with | write hw => nomatch hw
+example : Solidity.Goals.StructuralCoverage.BranchTotal .memory := memory_total
 
 end Solidity.Examples.StructuralTotalWide

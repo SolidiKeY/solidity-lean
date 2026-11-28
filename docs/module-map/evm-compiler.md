@@ -160,7 +160,7 @@
 | `Backend/CompilerTotalWideCoreProgramSyntax.lean` | Independent core statement/program domains with exact alias transitions and syntactic effects; recognition proofs pending. |
 | `Backend/CompilerTotalWideMemorySyntax.lean` | Independent finite-memory values, ordinary targets and restricted capture targets; no compiler-success premise. |
 | `Backend/CompilerTotalWideMemoryShapes.lean` | Independent finite defaults, field-copy checks, memory initializers, writes and deletion shapes. |
-| `Backend/CompilerTotalWideMemoryProgramSyntax.lean` | Independent finite-memory statement/program domains with exact alias transitions; recognition proofs pending. |
+| `Backend/CompilerTotalWideMemoryProgramSyntax.lean` | Independent finite-memory statement/program domains with exact alias transitions. |
 | `Backend/CompilerTotalWideReferenceArraySyntax.lean` | Independent dynamic reference-pointer and reference-array statement/program domains. |
 | `Backend/CompilerTotalWideObjectSyntax.lean` | Independent object pointers, values, sources and statement/program domains for both array layouts. |
 | `Backend/CompilerTotalWideLoopSyntax.lean` | Independent memory-loop and scoped-loop domains with finite bodies and exact restored alias knowledge. |
@@ -189,6 +189,10 @@
 | `Backend/CompilerTotalWideMemoryWrites.lean` | Bidirectional finite-memory store recognition for primitive elements/fields and reference fields, preserving aliases. |
 | `Backend/CompilerTotalWideMemoryDelete.lean` | Exact memory-deletion correspondence with preserved aliases and existing reference-allocation guards. |
 | `Backend/CompilerTotalWideMemoryCompound.lean` | Compound-assignment and discarded-increment recognition in both directions, preserving the input fragment. |
+| `Backend/CompilerTotalWideMemoryRecognition.lean` | Forward complete memory statement/program recognition with exact alias transitions. |
+| `Backend/CompilerTotalWideMemoryCertificates.lean` | Alias restriction/meet decoding and captured-increment certificate inversion. |
+| `Backend/CompilerTotalWideMemoryConverse.lean` | Complete memory certificate inversion and exact statement/program recognition graphs. |
+| `Backend/CompilerTotalWideStructuralMemory.lean` | Independent memory-domain equivalence and branch totality with candidate and selected conditional refusal bounds. |
 | `Backend/Payments/EntrySuccess.lean` | Actual checked-entry acceptance and successful execution on every supported core input; reuses payment-exact success, with pinned standard axioms. |
 | `Evm/MachineV2.lean` | Versioned pair (H57) of the frozen machine: `OutV2` with `revert data`/`ret m data`, `MachineV2` with return buffer, callee reply oracle and call journal, `InstrV2` (`REVERT`/`RETURN` with data, `RETURNDATASIZE`, `RETURNDATACOPY`, `CALLIN` with input bytes); migration to the frozen run (`forget_run_lift`, `callIn_forget`, `callIn_step`) and the return-buffer law `callIn_returndata`. |
 | `Evm/MachineV2Controls.lean` | Kernel-checked joint witness (call, buffer, copy, revert with data), `RETURN` with data, and negative controls (reply-dependent revert data, blind frozen projection, input window read, slot window, copy past buffer, unentered, refused and self calls, partial cell write). |

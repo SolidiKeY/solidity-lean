@@ -200,7 +200,9 @@ import Solidity.Backend.CompilerTotalWideLoopSyntax
 import Solidity.Backend.CompilerTotalWideMemory
 import Solidity.Backend.CompilerTotalWideMemoryCalls
 import Solidity.Backend.CompilerTotalWideMemoryCaptures
+import Solidity.Backend.CompilerTotalWideMemoryCertificates
 import Solidity.Backend.CompilerTotalWideMemoryCompound
+import Solidity.Backend.CompilerTotalWideMemoryConverse
 import Solidity.Backend.CompilerTotalWideMemoryCopy
 import Solidity.Backend.CompilerTotalWideMemoryCopyFields
 import Solidity.Backend.CompilerTotalWideMemoryCopySyntax
@@ -211,6 +213,7 @@ import Solidity.Backend.CompilerTotalWideMemoryLoopScopes
 import Solidity.Backend.CompilerTotalWideMemoryLoops
 import Solidity.Backend.CompilerTotalWideMemoryProgramSyntax
 import Solidity.Backend.CompilerTotalWideMemoryRebind
+import Solidity.Backend.CompilerTotalWideMemoryRecognition
 import Solidity.Backend.CompilerTotalWideMemoryShapes
 import Solidity.Backend.CompilerTotalWideMemorySyntax
 import Solidity.Backend.CompilerTotalWideMemoryTargets
@@ -221,6 +224,7 @@ import Solidity.Backend.CompilerTotalWideObjects
 import Solidity.Backend.CompilerTotalWideReferenceArraySyntax
 import Solidity.Backend.CompilerTotalWideReferenceArrays
 import Solidity.Backend.CompilerTotalWideStructuralCore
+import Solidity.Backend.CompilerTotalWideStructuralMemory
 import Solidity.Backend.CompilerTotalWideStructuralSyntax
 import Solidity.Backend.Control
 import Solidity.Backend.Creation.Artifact
