@@ -9,7 +9,7 @@ test('ties synthetic getter to retained source identity and actual parameters',(
   const lean=getterWrapper(contract,'balanceOf',{mode:'listing',output:'/tmp/result.json'});
   assert.match(lean,/def «FastModeCorpus».«Getter_42» : Solidity\.Contract :=/);
   assert.match(lean,/#guard match Solidity\.lookupBy "balanceOf"/);
-  assert.match(lean,/info\.declaration == some \(42 : Int\)/);
+  assert.match(lean,/!decl\.spec\.skip && info\.declaration == some \(42 : Int\)/);
   assert.match(lean,/info\.signature == some "balanceOf\(address\)"/);
   assert.match(lean,/match info\.callable with \| \.getter _ => true/);
   assert.match(lean,/sourceName := "balanceOf", sourceSignature := "balanceOf\(address\)", sourceId := 42, tag := \.specified/);
@@ -30,6 +30,8 @@ test('rejects spoofed, duplicate, already reported, invalid and skipped getters'
   assert.throws(()=>getterIdentity({...contract,functions:[{...contract.functions[0],sourceDecl:{...contract.functions[0].sourceDecl,declaration:-1}}]},'balanceOf'));
   assert.throws(()=>getterIdentity({...contract,functions:[{...contract.functions[0],sourceDecl:{...contract.functions[0].sourceDecl,name:'other'}}]},'balanceOf'));
   assert.throws(()=>getterIdentity({...contract,functions:[{...contract.functions[0],sourceDecl:{...contract.functions[0].sourceDecl,signature:'balanceOf(address))evil('}}]},'balanceOf'));
+  assert.throws(()=>getterIdentity({...contract,functions:[{...contract.functions[0],sourceDecl:{...contract.functions[0].sourceDecl,signature:'balanceOf()(address)'}}]},'balanceOf'));
+  assert.throws(()=>getterIdentity({...contract,report:[...contract.report,{name:'mangled',sourceName:'balanceOf',sourceId:52,sourceSignature:''}]},'balanceOf'));
   assert.throws(()=>getterIdentity({...contract,functions:[contract.functions[0],{name:'dup',skip:false,sourceDecl:contract.functions[0].sourceDecl}]},'balanceOf'));
   assert.throws(()=>getterIdentity({...contract,report:[...contract.report,{name:'other',sourceId:42,sourceSignature:'other()'}]},'balanceOf'));
   assert.throws(()=>getterIdentity({...contract,report:[...contract.report,{name:'other',sourceId:51,sourceSignature:'balanceOf(address)'}]},'balanceOf'));

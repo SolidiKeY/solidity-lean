@@ -14,11 +14,12 @@ function string(value) {
 function validSignature(name, signature) {
   if (typeof signature !== 'string' || !signatureChars.test(signature) || !signature.startsWith(`${name}(`)) return false;
   const stack = [];
-  for (const ch of signature.slice(name.length)) {
+  const suffix = signature.slice(name.length);
+  for (const [index, ch] of [...suffix].entries()) {
     if (ch === '(' || ch === '[') stack.push(ch);
     else if (ch === ')' || ch === ']') {
       if (stack.pop() !== (ch === ')' ? '(' : '[')) return false;
-      if (!stack.length && ch === ')' && signature.at(-1) !== ch) return false;
+      if (!stack.length && index !== suffix.length - 1) return false;
     }
   }
   return stack.length === 0 && signature.endsWith(')');
@@ -34,7 +35,9 @@ export function getterIdentity(contract, modelName) {
       typeof source.name !== 'string' || !identifier.test(source.name) || !validSignature(source.name, source.signature))
     fail('getter has no valid retained source identity');
   if (contract.functions.filter(f => f.sourceDecl?.declaration === source.declaration).length !== 1 ||
-      contract.report.some(r => r.sourceId === source.declaration || r.name === modelName || r.sourceSignature === source.signature))
+      contract.functions.filter(f => f.sourceDecl?.getter && f.sourceDecl.signature === source.signature).length !== 1 ||
+      contract.report.some(r => r.sourceId === source.declaration || r.name === modelName || r.name === source.name ||
+        r.sourceName === source.name || r.sourceSignature === source.signature))
     fail('getter identity is duplicated or already present in report');
   return {...parsed,modelName,sourceId:source.declaration,sourceName:source.name,sourceSignature:source.signature,
     alias:`«FastModeCorpus».«Getter_${source.declaration}»`};
@@ -69,7 +72,7 @@ export function getterWrapper(contract, modelName, request) {
     `def ${alias} : Solidity.Contract := ${name}\n` +
     `#guard match Solidity.lookupBy ${model} ${name}.funs with\n` +
     `  | some decl => match decl.sourceDecl with\n` +
-    `    | some info => info.declaration == some (${sourceId} : Int) && info.name == ${source} &&\n` +
+    `    | some info => !decl.spec.skip && info.declaration == some (${sourceId} : Int) && info.name == ${source} &&\n` +
     `      info.signature == some ${signature} && (match info.callable with | .getter _ => true | _ => false)\n` +
     `    | none => false\n` +
     `  | none => false\n` +
