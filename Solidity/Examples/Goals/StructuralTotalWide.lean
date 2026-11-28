@@ -3,6 +3,7 @@ import Solidity.Backend.CompilerTotalWideLeaves
 import Solidity.Backend.CompilerTotalWideAliasState
 import Solidity.Backend.CompilerTotalWideCoreSelectors
 import Solidity.Backend.CompilerTotalWideCoreSources
+import Solidity.Backend.CompilerTotalWideMemoryCaptures
 import Solidity.Backend.CompilerTotalWideMemoryTargets
 import Solidity.Backend.CompilerTotalWideMemoryValues
 import Solidity.Backend.CompilerTotalWideStructuralCore
@@ -669,5 +670,26 @@ example (K : AliasEnv) (b : Nat) (op : IncDec) : ¬ ∃ out,
   intro h
   have hs := (finiteMemoryTargetSyntax_iff _ b op rfl).mpr h
   cases hs with | array _ hi => cases hi with | env _ _ hn => exact hn rfl
+
+-- Capture into the index local remains admitted at base zero, preserving all alias knowledge.
+example (K : AliasEnv) (op : IncDec) : ∃ out,
+    Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag [.val .uint, .mem (.array .uint)] K)
+      (.assignIncDec .here op rfl (.mindex .dyn (.var (.there .here) rfl) (.local .here)) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag [.val .uint, .mem (.array .uint)] K :=
+  (finiteMemoryCaptureSyntax_iff _ 0 .here op rfl rfl).mp
+    (.array (.there .here) rfl (.local .here))
+example (K : AliasEnv) (b n : Nat) (op : IncDec) : ¬ ∃ out,
+    Evm.Memory.compileStmt (C := C) b (AliasEnv.toFrag [.val .uint, .mem (.fixed .uint n)] K)
+      (.assignIncDec .here op rfl (.mindex .fixed (.var (.there .here) rfl) (.local .here)) rfl) = some out := by
+  rintro ⟨out, ho⟩
+  have hs := memoryCaptureSyntax_of _ b .here op rfl rfl out ho
+  nomatch hs
+example (K : AliasEnv) (b : Nat) (op : IncDec) : ¬ ∃ out,
+    Evm.Memory.compileStmt (C := C) b (AliasEnv.toFrag [.val .uint, .mem (.array .uint)] K)
+      (.assignIncDec .here op rfl
+        (.mindex .dyn (.var (.there .here) rfl) (.env .selfBalance rfl)) rfl) = some out := by
+  rintro ⟨out, ho⟩
+  have hs := memoryCaptureSyntax_of _ b .here op rfl rfl out ho
+  cases hs with | array _ _ hi => cases hi with | env _ _ hn => exact hn rfl
 
 end Solidity.Examples.StructuralTotalWide

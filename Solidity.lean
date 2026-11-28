@@ -196,6 +196,7 @@ import Solidity.Backend.CompilerTotalWideLeaves
 import Solidity.Backend.CompilerTotalWideLoopSyntax
 import Solidity.Backend.CompilerTotalWideMemory
 import Solidity.Backend.CompilerTotalWideMemoryCalls
+import Solidity.Backend.CompilerTotalWideMemoryCaptures
 import Solidity.Backend.CompilerTotalWideMemoryCopy
 import Solidity.Backend.CompilerTotalWideMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideMemoryLoopScopes
