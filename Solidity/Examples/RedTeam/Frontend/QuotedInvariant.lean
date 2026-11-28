@@ -51,8 +51,10 @@ def Clauses : Contract := contract!{
 
 /-- Solidity pads fixed bytes on the right: the source and substituted values differ. -/
 theorem literal_values_differ :
-    (bytesAlign 32 [65]).toOption ≠
-      (bytesAlign 32 [117, 105, 110, 116, 40, 49, 41]).toOption := by
-  decide +kernel
+    bytesAlign 32 [65] ≠ bytesAlign 32 [117, 105, 110, 116, 40, 49, 41] := by
+  intro h
+  have different : (bytesAlign 32 [65]).toOption ≠
+      (bytesAlign 32 [117, 105, 110, 116, 40, 49, 41]).toOption := by decide
+  exact different (congrArg Except.toOption h)
 
 end Solidity.Examples.RedTeam.Frontend.QuotedInvariant
