@@ -64,3 +64,20 @@ test('an explicitly empty handwritten contract has no verification rows',()=>fix
   assert.deepEqual(r.list(empty),[]);
   assert.deepEqual(r.check(empty,[],new Map()),[]);
 }));
+
+test('ready verdicts and certified refutation metadata fail closed',()=>fixture(dir=>{
+  for(const status of ['skip','skipped','internal','excluded']) {
+    const r=runner(dir,(rows,req)=>{if(req.mode!=='listing' && req.sourceId===1)rows[0].status=status;});
+    assert.throws(()=>r.check(contract,r.list(contract),new Map([[1,'solc'],[-1,'solc']])),/invalid verdict/);
+  }
+  const witness={certified:true,goalKind:'fmlValid',certificateDeclaration:'C.inc.refuted',arguments:[],axioms:[]};
+  for(const value of [undefined,{...witness,certified:false},{...witness,goalKind:'wrong'},
+      {...witness,certificateDeclaration:'C.inc'}, {...witness,arguments:null}, {...witness,axioms:['sorryAx']}]) {
+    const r=runner(dir,(rows,req)=>{if(req.mode!=='listing' && req.sourceId===1){rows[0].status='refuted';if(value!==undefined)rows[0].counterexample=value;}});
+    assert.throws(()=>r.check(contract,r.list(contract),new Map([[1,'solc'],[-1,'solc']])),/invalid certified refutation/);
+  }
+  const valid=runner(dir,(rows,req)=>{if(req.mode!=='listing' && req.sourceId===1){rows[0].status='refuted';rows[0].counterexample=witness;}});
+  assert.equal(valid.check(contract,valid.list(contract),new Map([[1,'solc'],[-1,'solc']]))[0].status,'refuted');
+  const stray=runner(dir,(rows,req)=>{if(req.mode!=='listing' && req.sourceId===1)rows[0].counterexample=witness;});
+  assert.throws(()=>stray.check(contract,stray.list(contract),new Map([[1,'solc'],[-1,'solc']])),/unexpected witness/);
+}));

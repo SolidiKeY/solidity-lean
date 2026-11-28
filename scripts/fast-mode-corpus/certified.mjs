@@ -8,6 +8,8 @@ import {join,resolve} from 'node:path';
 import {wrapper,validateContract} from './wrappers.mjs';
 
 const validVerdicts = new Set(['proved','refuted','pending','unsupported','excluded','skipped','skip','internal']);
+const readyVerdicts = new Set(['proved','refuted','pending','unsupported']);
+const standardAxioms = new Set(['propext', 'Classical.choice', 'Quot.sound']);
 const fail = message => { throw new Error(`certified corpus: ${message}`); };
 const identityKeys = ['sourceId','function','signature','tag','invalidSpecification'];
 const listingStatus = row => row.status !== 'elaborated' ? row.status :
@@ -90,8 +92,18 @@ export function createCertifiedRunner({scratchParent,execute}) {
       const row = rows[0];
       if (!row || typeof row !== 'object' || identityKeys.some(key=>row[key] !== expected[key]) || row.reading !== reading)
         fail(`verdict identity or reading mismatch for ${expected.function}`);
-      if (!validVerdicts.has(row.status) || (expected.status !== 'ready' && row.status !== expected.status))
+      if (!validVerdicts.has(row.status) || (expected.status === 'ready' && !readyVerdicts.has(row.status)) ||
+          (expected.status !== 'ready' && row.status !== expected.status))
         fail(`invalid verdict for ${expected.function}: ${row.status}`);
+      if (row.status === 'refuted') {
+        const witness = row.counterexample;
+        if (row.tag !== 'specified' || row.reading !== 'solc' || !witness || typeof witness !== 'object' ||
+            Array.isArray(witness) || witness.certified !== true || witness.goalKind !== 'fmlValid' ||
+            typeof witness.certificateDeclaration !== 'string' || !witness.certificateDeclaration.endsWith('.refuted') ||
+            !Array.isArray(witness.arguments) || !Array.isArray(witness.axioms) ||
+            witness.axioms.some(axiom => !standardAxioms.has(axiom)))
+          fail(`invalid certified refutation for ${expected.function}`);
+      } else if (Object.hasOwn(row, 'counterexample')) fail(`unexpected witness for ${expected.function}`);
       if (typeof row.reason !== 'string' || Object.hasOwn(row,'verification')) fail(`unexpected verdict metadata for ${expected.function}`);
       return {...row,verification:'certified'};
     });
