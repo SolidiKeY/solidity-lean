@@ -1,10 +1,5 @@
 import Solidity.Source.FailureFrameHorizon
 
-/-! Event growth of the actual enabled-plan evaluator. This module reuses
-Source's intrinsic functions, indices and existing induction proof partition.
-It introduces no alternate evaluator, NoFail assumption or execution oracle.
-No horizon approximation/session consistency or P8 adequacy is asserted here.
-Both calldata modes instantiate the shared HorizonAt schema at the same fixed plan. -/
 namespace Solidity.Source.FailureExecution.PlannedGrow
 open EM
 open Solidity.Roadmap (Address Word Bytes)
@@ -34,7 +29,7 @@ abbrev GrowAtKnown (G : Glob E) (points : Roadmap.Evm.FailurePoints) (n : Nat) :
 
 theorem callLibrary_grow_step_known {G : Glob E} {n : Nat} (ih : GrowAtKnown G points n)
     (F : Fr) (d : Decl) {ps : List STy} (vs : Vals E.layout ps) (rs : List STy) :
-    Grow (callLibrary (plan := some points) G F (n + 1) d vs rs) := by
+    Grow (callLibrary (plan := some points) G F n d vs rs) := by
   simp only [callLibrary]; grow_go [check_grow, frame_grow, emit_plan_grow, ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, heapPut_grow, alloc_grow, readCell_grow, readAt_grow, applyOp_grow, setCell_grow, writeAt_grow, readLen_grow, writeLen_grow, heapObj_grow, heapAt_grow, heapBytes_grow, allocRef_grow, storRef_grow, getV_grow, zeroVal_grow, zeroData_grow, loadMem_grow, deleteStor_grow, storeData_grow, storeVal_grow, memSet_grow, memElem_grow, readLoc_grow, lengthOf_grow, indexLoc_grow, indexNat_grow, instanceAt_grow, emitEvent_grow, credit_grow, debit_grow, mark_grow, rollbackTo_grow, reraise_grow, fieldsOf_grow, ret32_grow, decodeArgs_grow, abiDecodeData_grow, bytesOfRV_grow, encodeVals_grow, convRV_grow, pushVals_grow, convExplicitRV_grow, writeLoc_grow, deleteLoc_grow, keyStep_grow, zeroVals_grow, zeroInner_grow, copyInto_grow, getterPath_grow, extReturn_grow]
 
 
@@ -265,6 +260,12 @@ theorem growAtKnown (G : Glob E) : ∀ n, GrowAtKnown G points n := by
   induction n with
   | zero => exact growAtKnown_zero G
   | succ n ih => exact ⟨evalE_grow_step_known ih, evalPair_grow_step_known ih, evalArgs_grow_step_known ih, evalConvArgs_grow_step_known ih, evalLoc_grow_step_known ih, evalBuiltin_grow_step_known ih, evalArgsRev_grow_step_known ih, pay_grow_step_known ih, execS_grow_step_known ih, forIter_grow_step_known ih, execItems_grow_step_known ih, runMods_grow_step_known ih, callInternal_grow_step_known ih, callLibrary_grow_step_known ih, callAddr_grow_step_known ih, enterInstance_grow_step_known ih, envLoop_grow_step_known ih, dispatch_grow_step_known ih⟩
+
+example (G : Glob E) (points : Roadmap.Evm.FailurePoints) (n : Nat) (F : Fr) {Γ : RCtx} {τ : STy}
+    (e : RExpr E Γ τ) (d : Decl) {ps : List STy} (vs : Vals E.layout ps) (rs : List STy) :
+    (∀ known, Grow (evalE (plan := some points) (calldataKnown := known) G F n e)) ∧
+      Grow (callLibrary (plan := some points) G F n d vs rs) :=
+  ⟨fun known => (growAtKnown G (points := points) n).evalE known F e, (growAtKnown G (points := points) n).callLibrary F d vs rs⟩
 
 
 
