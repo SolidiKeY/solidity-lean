@@ -365,6 +365,9 @@ At the root, the notation's own tests:
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | Existing `binomialRowsNine` obligation, checked with chunk 128 and preserved in the non-default H109 slow library and CI/full/lane-end/axiom-audit closure. Scoped CI acceptance uses 600 s; the 300 s default/VM STOP remains. |
 | `Examples/Tactics/OpenLoops/RowsNine/{Checkpoint,Stage1,Stage2,Stage3,Finish}.lean` | Kernel-checked continuation checkpoints for the unchanged nine-row binomial walk; 128-step chunks, the original aggregate iteration allowance, and one slow-library time cap per module. |
 | `Examples/RedTeam/Calculus/DiamondRecursion.lean` | Red-team witness: `⟨ spin(); ⟩ false` is valid for `function spin() { spin(); }` (the recursion bound's `exhausted` frame is accepted by the diamond), though no run returns. |
+| `Examples/RedTeam/Calculus/TermsWtSymbol.lean` | Red-team witness: the term `wt(storage)` denotes `true` on every storage, so `wt(storage) = true` is valid while the predicate `wt(storage)` is refuted on a dirty typed storage. |
+| `Examples/RedTeam/Calculus/TermsHaltingIndex.lean` | Red-team witness: a read at a halting index (`m[x - 1]` at `x = 0`) reads slot `0`, so `requires a == 0; ensures m[a - 1] == m[0]` is a valid contract while `¬(x - 1 = 0)` is valid too. |
+| `Examples/RedTeam/Calculus/TermsTrichotomy.lean` | Red-team witness: `∃ uint x; ¬(x + 1 > x) ∧ ¬(x + 1 <= x)` is valid (a halting operand falsifies every comparison); a consequence of the documented total `=`, not stated there. |
 | `Examples/RedTeam/Evm/Dup17.lean` | Red-team witness: `rows.push(one)` of a 16-word static value is in the compiler fragment and compiles to `DUP17`, which the abstract machine runs and the EVM does not have; no false theorem. |
 # Storage layout red team
 

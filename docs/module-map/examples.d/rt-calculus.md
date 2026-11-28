@@ -1,1 +1,4 @@
 | `Examples/RedTeam/Calculus/DiamondRecursion.lean` | Red-team witness: `⟨ spin(); ⟩ false` is valid for `function spin() { spin(); }` (the recursion bound's `exhausted` frame is accepted by the diamond), though no run returns. |
+| `Examples/RedTeam/Calculus/TermsWtSymbol.lean` | Red-team witness: the term `wt(storage)` denotes `true` on every storage, so `wt(storage) = true` is valid while the predicate `wt(storage)` is refuted on a dirty typed storage. |
+| `Examples/RedTeam/Calculus/TermsHaltingIndex.lean` | Red-team witness: a read at a halting index (`m[x - 1]` at `x = 0`) reads slot `0`, so `requires a == 0; ensures m[a - 1] == m[0]` is a valid contract while `¬(x - 1 = 0)` is valid too. |
+| `Examples/RedTeam/Calculus/TermsTrichotomy.lean` | Red-team witness: `∃ uint x; ¬(x + 1 > x) ∧ ¬(x + 1 <= x)` is valid (a halting operand falsifies every comparison); a consequence of the documented total `=`, not stated there. |
