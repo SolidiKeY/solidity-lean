@@ -22,6 +22,7 @@ export function snapshotCorpus(root) {
   walk(solidity,path=>path.endsWith('.lean') || (path.startsWith(benchmark+sep) && /\.(?:sol|json)$/.test(path)));
   walk(join(root,'scripts/fast-mode-corpus'),path=>/\.(?:mjs|py|lean|json)$/.test(path));
   for (const file of ['lean-toolchain','lakefile.toml','scripts/verify-native.mjs','scripts/verify-meta.mjs',
+    'scripts/solidity-lean-assumptions.mjs','scripts/test-solidity.mjs','scripts/verify-source.mjs','scripts/source-locations.mjs',
     'scripts/verify-build.mjs','scripts/verify-build.py','scripts/verify_artifacts.py',
     'scripts/direct-runtime-closure.py','scripts/verify-agreement.mjs','web/browser/direct-bridge.c']) paths.push(join(root,file));
   const files=Object.fromEntries(paths.map(path=>[relative(root,path).split(sep).join('/'),fileHash(path)]).sort(([a],[b])=>a<b?-1:a>b?1:0));

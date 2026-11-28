@@ -75,8 +75,11 @@ export function runNativeFunction({root, contract, request, getter, fullReport =
     if (existsSync(path) && readFileSync(path,'utf8') !== content) throw new Error(`native input cache collision: ${path}`);
     if (!existsSync(path)) writeFileSync(path,content);
   }
-  if (!existsSync(join(output,'build.json')) || !existsSync(join(output,'direct-check')))
-    run(process.execPath,['scripts/verify-build.mjs',input,output]);
+  const build = () => {
+    try { run(process.execPath,['scripts/verify-build.mjs',input,output]); }
+    catch (error) { throw Object.assign(error,{code:'FM_NATIVE_BUILD_FAILED'}); }
+  };
+  if (!existsSync(join(output,'build.json')) || !existsSync(join(output,'direct-check'))) build();
   const leanSource = resolve(process.env.VERIFY_LEAN_SOURCE ?? join(root,'.lake/verify/lean-source'));
   function checkLeanSource() {
     if (run('git',['-C',leanSource,'rev-parse','HEAD']).trim() !== leanCommit ||
@@ -101,7 +104,7 @@ export function runNativeFunction({root, contract, request, getter, fullReport =
       throw new Error('imported olean is not the attested graph artifact');
     return {graph:current, identity:attest(current)};
   };
-  const prepared = attestWithRebuild(attestedGraph, () => run(process.execPath,['scripts/verify-build.mjs',input,output]));
+  const prepared = attestWithRebuild(attestedGraph, build);
   const beforeGraph = prepared.graph, before = prepared.identity;
   const child = spawnSync(join(output,'direct-check'),[],{input:JSON.stringify(request)+'\n',cwd:root,env,
     encoding:'utf8',timeout:timeoutMs,maxBuffer:64*1024*1024});

@@ -18,6 +18,15 @@ import {rowAssumptions} from '../solidity-lean-assumptions.mjs';
 
 const digest=value=>createHash('sha256').update(value).digest('hex');
 
+/** Retry isolated exports only when the shared build itself failed. */
+export function runWithIsolation(run, shared) {
+  try { return run(shared); }
+  catch (error) {
+    if (!shared || error.code!=='FM_NATIVE_BUILD_FAILED') throw error;
+    return run(false);
+  }
+}
+
 export async function runCorpus({root,pinned,allowUnpinned=false,progress=()=>{},modules}) {
   if (typeof root!== 'string' || resolve(root)!==root || typeof progress!== 'function') throw Error('invalid corpus runtime');
   const scratch=join(root,'.lake/fast-mode-corpus');mkdirSync(scratch,{recursive:true});
@@ -94,7 +103,7 @@ export async function runCorpus({root,pinned,allowUnpinned=false,progress=()=>{}
       // no native obligation was executed for these rows.
       if (job.row.status!=='ready') return {...job.row,reading:target.reading,verification:'native',executionScope:'frontend-classification'};
       const request={sourceId:job.row.sourceId,function:job.row.function,signature:job.row.signature,tag:job.row.tag,reading:target.reading};
-      try {return around(job.contract,()=>runNativeFunction({root,contract:job.contract,request,getter:job.getter,fullReport:!job.contract.hasReport}));}
+      try {return around(job.contract,()=>runWithIsolation(fullReport=>runNativeFunction({root,contract:job.contract,request,getter:job.getter,fullReport}),!job.contract.hasReport));}
       catch (error) {
         if (error.code!=='FM_EXTENDED_REQUIRED') throw error;
         const runner=meta(job);
