@@ -19,7 +19,11 @@ elab_rules : command
       unless info.type == mkConst ``Contract do continue
       let contract ← liftTermElabM <| unsafe evalConst Contract name
       let functions := contract.funs.map fun (f, d) =>
-        Json.mkObj [("name", toJson f), ("skip", toJson d.spec.skip)]
+        let source := d.sourceDecl.map fun (info : SourceFunction) => Json.mkObj [
+          ("declaration", toJson info.declaration), ("name", toJson info.name),
+          ("signature", toJson info.signature),
+          ("getter", toJson (match info.callable with | .getter _ => true | _ => false))]
+        Json.mkObj [("name", toJson f), ("skip", toJson d.spec.skip), ("sourceDecl", toJson source)]
       let hasReport := env.contains (name ++ `report)
       let report ← if hasReport then do
         let rows ← liftTermElabM <| unsafe evalConst (List ImportRow) (name ++ `report)

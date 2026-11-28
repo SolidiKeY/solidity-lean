@@ -1,5 +1,5 @@
-/** Execute one hand-written benchmark obligation using the compiled fast engine.
- * Imported reports and extended native readings require additional adapters. */
+/** Execute one benchmark report obligation using the compiled fast engine.
+ * Extended native readings require the separate attested plugin. */
 import {createHash} from 'node:crypto';
 import {execFileSync, spawnSync} from 'node:child_process';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
@@ -7,6 +7,7 @@ import {join, resolve} from 'node:path';
 import {decodeNative} from '../verify-native.mjs';
 import {validateNativeManifest} from './native-manifest.mjs';
 import {validateContract, wrapper} from './wrappers.mjs';
+import {importedFixture, assertFixtureSnapshot, attestImportedModule} from './imported-fixture.mjs';
 
 const leanCommit = '797c613eb9b6d4ec95db23e3e00af9ac6657f24b';
 const sha = value => createHash('sha256').update(value).digest('hex');
@@ -16,6 +17,10 @@ export function assertNativeIdentity(verdict, request) {
     throw new Error('native verdict signature or tag mismatch');
 }
 
+export function attestWithRebuild(attest, rebuild) {
+  try { return attest(); } catch { rebuild(); return attest(); }
+}
+
 const forbidden = ['LEAN_CC','LEAN_SYSROOT','CPATH','C_INCLUDE_PATH','CPLUS_INCLUDE_PATH','LIBRARY_PATH','COMPILER_PATH','LD_PRELOAD','LD_LIBRARY_PATH'];
 
 /** The caller holds the writer lock and snapshots auxiliary corpus inputs. */
@@ -23,12 +28,24 @@ export function runNativeFunction({root, contract, request, timeoutMs = 1800000}
   if (typeof root !== 'string' || resolve(root) !== root || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1)
     throw new Error('invalid native runner settings');
   validateContract(contract);
-  if (contract.hasReport) throw new Error('imported benchmark reports require the imported native adapter');
   const id = request?.sourceId;
-  const entry = id === -1 ? (contract.constructor ? {name:'constructor',skip:false} : null) :
-    Number.isSafeInteger(id) && id > 0 ? contract.functions[id - 1] : null;
-  if (!entry || entry.skip || request.function !== entry.name || request.reading !== 'solc' ||
-      typeof request.signature !== 'string' || !request.signature || request.tag !== 'specified')
+  let entry, name, signature, tag;
+  if (contract.hasReport) {
+    entry = contract.report.find(row => row.sourceId === id);
+    name = entry && (entry.sourceName || entry.name);
+    signature = entry && (entry.sourceSignature || `${name}(${entry.params.map(p=>p[1]).join(',')})`);
+    tag = entry?.tag;
+    if (!entry || entry.status !== 'elaborated' || !['specified','box','diamond'].includes(tag) ||
+        (tag === 'specified' && request.reading !== 'solc') || !['solc','clean'].includes(request.reading))
+      throw new Error('native request is not an eligible imported function');
+  } else {
+    entry = id === -1 ? (contract.constructor ? {name:'constructor',skip:false} : null) :
+      Number.isSafeInteger(id) && id > 0 ? contract.functions[id - 1] : null;
+    name = entry?.name; tag = 'specified'; signature = request?.signature;
+    if (!entry || entry.skip || request.reading !== 'solc') throw new Error('native request is not an eligible discovered function');
+  }
+  if (!Number.isSafeInteger(id) || id === 0 || request.function !== name || request.tag !== tag ||
+      typeof request.signature !== 'string' || !request.signature || request.signature !== signature)
     throw new Error('native request is not an eligible discovered function');
   for (const name of forbidden) if (process.env[name]) throw new Error(`unpinned native override: ${name}`);
   const env = {...process.env, LEAN_NUM_THREADS:'1'};
@@ -36,10 +53,12 @@ export function runNativeFunction({root, contract, request, timeoutMs = 1800000}
     stdio:['ignore','pipe','pipe'],maxBuffer:64*1024*1024});
   const prefix = run('lean',['--print-prefix']).trim();
   if (run(join(prefix,'bin/lean'),['--githash']).trim() !== leanCommit) throw new Error('unexpected Lean toolchain');
-  const source = wrapper(contract,{mode:'native',sourceId:id});
-  // This is a deterministic identity fixture, not a solc AST. The generated
-  // wrapper imports the existing Lean contract and does not parse this file.
-  const fixture = JSON.stringify({module:contract.module,contract:contract.contract,sourceId:id});
+  const source = wrapper(contract,{mode:'native',...(!contract.hasReport ? {sourceId:id} : {})});
+  // Hand-written contracts use an identity fixture, not a solc AST. Imported
+  // contracts retain and validate the actual pinned AST and its source.
+  const imported = contract.hasReport ? importedFixture(root,contract) : null;
+  const importedArtifact = imported ? attestImportedModule(root,contract,imported,timeoutMs) : null;
+  const fixture = imported ? imported.fixture.toString('utf8') : JSON.stringify({module:contract.module,contract:contract.contract,sourceId:id});
   const key = sha(source+'\0'+fixture), inputDirectory = join(root,'.lake/verify/inputs',key);
   const input = join(inputDirectory,`VerifyInput${key}.lean`), fixturePath = join(inputDirectory,'source.ast.json');
   const output = join(root,'.lake/verify/native',key);
@@ -66,7 +85,16 @@ export function runNativeFunction({root, contract, request, timeoutMs = 1800000}
       toolchain:'leanprover/lean4:v4.24.0',leanCommit});
   }
   checkLeanSource();
-  const beforeGraph = graph(), before = attest(beforeGraph);
+  if (imported) assertFixtureSnapshot(imported.snapshot);
+  const attestedGraph = () => {
+    const current = graph();
+    if (importedArtifact && (current.oleanPaths[contract.module] !== importedArtifact.selected ||
+        current.selectedArtifacts[importedArtifact.selected] !== importedArtifact.sha256))
+      throw new Error('imported olean is not the attested graph artifact');
+    return {graph:current, identity:attest(current)};
+  };
+  const prepared = attestWithRebuild(attestedGraph, () => run(process.execPath,['scripts/verify-build.mjs',input,output]));
+  const beforeGraph = prepared.graph, before = prepared.identity;
   const child = spawnSync(join(output,'direct-check'),[],{input:JSON.stringify(request)+'\n',cwd:root,env,
     encoding:'utf8',timeout:timeoutMs,maxBuffer:64*1024*1024});
   if (child.error || child.status !== 0) throw child.error ?? new Error(`native runtime failed: ${child.signal ?? child.status}`);
@@ -74,9 +102,11 @@ export function runNativeFunction({root, contract, request, timeoutMs = 1800000}
   assertNativeIdentity(verdict, request);
   const afterGraph = graph(), after = attest(afterGraph);
   checkLeanSource();
+  if (imported) assertFixtureSnapshot(imported.snapshot);
   if (JSON.stringify(before) !== JSON.stringify(after) || JSON.stringify(beforeGraph) !== JSON.stringify(afterGraph))
     throw new Error('native build or artifact graph changed during execution');
   if (verdict.status === 'unsupported' && verdict.reason === 'native recursive/callback-frame verification is not implemented')
-    throw new Error(`extended native verification required for ${contract.contract}.${request.function}`);
+    throw Object.assign(new Error(`extended native verification required for ${contract.contract}.${request.function}`),
+      {code:'FM_EXTENDED_REQUIRED'});
   return verdict;
 }

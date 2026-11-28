@@ -82,7 +82,18 @@ export function createCertifiedRunner({scratchParent,execute}) {
     if (!(readings instanceof Map)) fail('independent readings are required');
     const ready = new Set(listing.filter(row=>row.status==='ready').map(row=>row.sourceId));
     if (readings.size !== ready.size || [...ready].some(id=>!readings.has(id))) fail('incomplete or unexpected readings');
-    return listing.map((expected,index)=>{
+    return listing.map((_,index)=>one(contract,listing,readings,index));
+  }
+  function checkOne(contract,listing,readings,index) {
+    validateListing(contract,listing);
+    if (!(readings instanceof Map) || !Number.isSafeInteger(index) || index < 0 || index >= listing.length)
+      fail('invalid single-function request');
+    const ready = new Set(listing.filter(row=>row.status==='ready').map(row=>row.sourceId));
+    if (readings.size !== ready.size || [...ready].some(id=>!readings.has(id))) fail('incomplete or unexpected readings');
+    return one(contract,listing,readings,index);
+  }
+  function one(contract,listing,readings,index) {
+      const expected = listing[index];
       const reading = expected.status==='ready' ? readings.get(expected.sourceId) : 'solc';
       if (!['solc','clean'].includes(reading) || (expected.tag === 'specified' && reading !== 'solc')) fail(`invalid reading for ${expected.function}`);
       const request = {mode:'certified',index:contract.hasReport?index:0,
@@ -106,7 +117,6 @@ export function createCertifiedRunner({scratchParent,execute}) {
       } else if (Object.hasOwn(row, 'counterexample')) fail(`unexpected witness for ${expected.function}`);
       if (typeof row.reason !== 'string' || Object.hasOwn(row,'verification')) fail(`unexpected verdict metadata for ${expected.function}`);
       return {...row,verification:'certified'};
-    });
   }
-  return {list,check};
+  return {list,check,checkOne};
 }

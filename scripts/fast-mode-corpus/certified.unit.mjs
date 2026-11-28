@@ -81,3 +81,10 @@ test('ready verdicts and certified refutation metadata fail closed',()=>fixture(
   const stray=runner(dir,(rows,req)=>{if(req.mode!=='listing' && req.sourceId===1)rows[0].counterexample=witness;});
   assert.throws(()=>stray.check(contract,stray.list(contract),new Map([[1,'solc'],[-1,'solc']])),/unexpected witness/);
 }));
+
+test('single-function checks preserve the selected row',()=>fixture(dir=>{
+  const r=runner(dir), rows=r.list(contract), readings=new Map([[1,'solc'],[-1,'solc']]);
+  assert.equal(r.checkOne(contract,rows,readings,0).function,'inc');
+  assert.equal(r.checkOne(contract,rows,readings,2).function,'constructor');
+  assert.throws(()=>r.checkOne(contract,rows,readings,3),/invalid single-function/);
+}));

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assertNativeIdentity,runNativeFunction} from './native.mjs';
+import {assertNativeIdentity,attestWithRebuild,runNativeFunction} from './native.mjs';
 const contract={module:'Solidity.Examples.Benchmark.Counter',contract:'Solidity.Examples.Benchmark.Counter.Counter',
   hasReport:false,constructor:false,functions:[{name:'inc',skip:false},{name:'hidden',skip:true}],report:[]};
 const request={sourceId:1,function:'inc',signature:'inc()',tag:'specified',reading:'solc'};
@@ -21,4 +21,12 @@ test('native verdict must retain the expected signature and tag',()=>{
   assert.doesNotThrow(()=>assertNativeIdentity({signature:'inc()',tag:'specified'},request));
   assert.throws(()=>assertNativeIdentity({signature:'inc(uint256)',tag:'specified'},request),/signature or tag/);
   assert.throws(()=>assertNativeIdentity({signature:'inc()',tag:'box'},request),/signature or tag/);
+});
+
+test('stale cache is rebuilt once and a second attestation is mandatory',()=>{
+  let checks=0, builds=0;
+  assert.equal(attestWithRebuild(()=>{if(++checks===1)throw new Error('stale');return 'ok';},()=>{builds++;}),'ok');
+  assert.equal(checks,2);assert.equal(builds,1);
+  assert.throws(()=>attestWithRebuild(()=>{throw new Error('still stale');},()=>{}),/still stale/);
+  assert.throws(()=>attestWithRebuild(()=>{throw new Error('stale');},()=>{throw new Error('build failed');}),/build failed/);
 });

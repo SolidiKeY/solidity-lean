@@ -39,6 +39,12 @@ export function inventory(modules = benchmarkModules()) {
       for (const row of contract.functions) {
         if (typeof row.name !== 'string' || !row.name || typeof row.skip !== 'boolean' || names.has(row.name))
           throw new Error(`invalid or duplicate function in ${contract.contract}`);
+        if (row.sourceDecl !== null && (!row.sourceDecl || typeof row.sourceDecl !== 'object' ||
+            (row.sourceDecl.declaration !== null && !Number.isSafeInteger(row.sourceDecl.declaration)) ||
+            typeof row.sourceDecl.name !== 'string' ||
+            (row.sourceDecl.signature !== null && typeof row.sourceDecl.signature !== 'string') ||
+            typeof row.sourceDecl.getter !== 'boolean'))
+          throw new Error(`invalid source identity in ${contract.contract}.${row.name}`);
         names.add(row.name);
       }
       const ids = new Set();
