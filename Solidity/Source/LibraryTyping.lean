@@ -1,10 +1,7 @@
 import Solidity.Source.ExpressionTyping
 
-/-! Generic library-call resolution. Guards qualified-name shadowing and
-using-target mismatches before typed delegated-call admission. -/
 namespace Solidity.Source
 
-/-- A library named as a qualifier, respecting local shadowing. -/
 def Ctx.libraryQualifier (C : Ctx) (receiver : Syn .expr) : Option String := by
   apply Syn.casesOn (motive := fun {_} _ => Option String) receiver
   case ident =>
@@ -14,8 +11,6 @@ def Ctx.libraryQualifier (C : Ctx) (receiver : Syn .expr) : Option String := by
     | _ => Option.none
   all_goals (intros; exact Option.none)
 
-/-- Typed `using L for T` targets in a declaration tree. This generalized
-elimination reuses the source syntax rather than introducing another AST. -/
 def Syn.libraryUsings (E : Env) (scope : Option String) (ty : STy)
     {c : Cat} (s : Syn c) : List IdPath := by
   apply Syn.casesOn (motive := fun {_} _ => List IdPath) s
@@ -33,13 +28,17 @@ def Syn.libraryUsings (E : Env) (scope : Option String) (ty : STy)
   all_goals (intros; exact [])
 termination_by structural s
 
-/-- Qualified library calls keep their arguments; a `using` call prepends
-its receiver exactly once. Overload checking verifies that receiver as well. -/
 def Ctx.libraryArgs (C : Ctx) (receiver : Syn .expr) (args : Syn (.list .expr)) : Syn (.list .expr) :=
   if (C.libraryQualifier receiver).isSome then args else .cons receiver args
 
-/-- Public/external library overloads, restricted to the actual qualifier or
-the current contract library directives whose target matches the receiver. -/
+example (C : Ctx) (receiver : Syn .expr) (args : Syn (.list .expr))
+    (h : (C.libraryQualifier receiver).isSome = true) :
+    C.libraryArgs receiver args = args := if_pos h
+
+example (C : Ctx) (receiver : Syn .expr) (args : Syn (.list .expr))
+    (h : (C.libraryQualifier receiver).isSome ≠ true) :
+    C.libraryArgs receiver args = .cons receiver args := if_neg h
+
 def Ctx.libraryOverloads (C : Ctx) (receiver : Syn .expr) (f : String) (sigmas : List STy) : List Decl :=
   let libs := match C.libraryQualifier receiver with
     | some name => [name]
@@ -53,8 +52,6 @@ def Ctx.libraryOverloads (C : Ctx) (receiver : Syn .expr) (f : String) (sigmas :
             | _ => none
   libs.eraseDups.flatMap fun name => extOverloads C.env C.isBase C.mapFree ⟨none, name⟩ f sigmas
 
-/-- The typed delegated boundary: value or storage-pointer parameters and
-value results. Other ABI copies remain an explicit implementation gap. -/
 def libraryBoundary (ps rs : List STy) : Bool :=
   ps.all (fun ty => ty.isValue || match ty with
     | .bytes .storage | .string .storage | .array .storage _ _ | .struct .storage _ | .mapping _ _ => true
