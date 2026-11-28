@@ -2256,6 +2256,7 @@ import Solidity.Evm.Interpreter
 import Solidity.Evm.Layout
 import Solidity.Evm.Machine
 import Solidity.Evm.MachineV2
+import Solidity.Evm.MachineV3
 import Solidity.Evm.Memory
 import Solidity.Evm.MemoryAlloc
 import Solidity.Evm.MemoryAllocExamples

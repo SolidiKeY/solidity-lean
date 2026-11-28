@@ -420,6 +420,7 @@ import Solidity.Backend.WorldCalls.SourceSelfDispatchControls
 import Solidity.Backend.WorldCalls.UnknownRevertControls
 import Solidity.Backend.WorldCalls.UnknownSourceControls
 import Solidity.Evm.MachineV2Controls
+import Solidity.Evm.MachineV3Controls
 import Solidity.Evm.MemoryLoopFiniteHorizonControls
 import Solidity.Evm.MemoryLoopHorizonAllocControls
 import Solidity.Evm.MemoryLoopHorizonAppendControls

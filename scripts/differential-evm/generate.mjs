@@ -1,7 +1,7 @@
 /** Seeded, bounded instruction IR. Labels are assembled after shrinking. */
-export const binary = ['ADD','MUL','SUB','DIV','SDIV','MOD','SMOD','LT','GT','SLT','SGT','EQ','AND','OR','XOR','SHL','SHR','SAR'];
+export const binary = ['ADD','MUL','SUB','DIV','SDIV','MOD','SMOD','LT','GT','SLT','SGT','EQ','AND','OR','XOR','SHL','SHR','SAR','BYTE','SIGNEXTEND'];
 export const unary = ['ISZERO','NOT'];
-export const opcodes = {STOP:0,ADD:1,MUL:2,SUB:3,DIV:4,SDIV:5,MOD:6,SMOD:7,SIGNEXTEND:11,LT:16,GT:17,SLT:18,SGT:19,EQ:20,ISZERO:21,AND:22,OR:23,XOR:24,NOT:25,BYTE:26,SHL:27,SHR:28,SAR:29,CALLDATALOAD:53,CALLDATASIZE:54,CALLDATACOPY:55,POP:80,MLOAD:81,MSTORE:82,JUMP:86,JUMPI:87,JUMPDEST:91,RETURN:243,REVERT:253};
+export const opcodes = {STOP:0,ADD:1,MUL:2,SUB:3,DIV:4,SDIV:5,MOD:6,SMOD:7,EXP:10,SIGNEXTEND:11,LT:16,GT:17,SLT:18,SGT:19,EQ:20,ISZERO:21,AND:22,OR:23,XOR:24,NOT:25,BYTE:26,SHL:27,SHR:28,SAR:29,CALLDATALOAD:53,CALLDATASIZE:54,CALLDATACOPY:55,POP:80,MLOAD:81,MSTORE:82,MSTORE8:83,JUMP:86,JUMPI:87,JUMPDEST:91,RETURN:243,REVERT:253};
 const W=1n<<256n;
 export function random(seed) {
   if (!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff) throw Error('seed must be uint32');
@@ -17,8 +17,12 @@ export function generate(seed, count) {
     for(let j=0,n=1+next()%8;j<n;j++) {
       push(word()); push(word()); instructions.push({op:pick(binary)});
       if(next()%2)instructions.push({op:pick(unary)});
-      push(BigInt(next()%4*32));instructions.push({op:'MSTORE'});
-      push(BigInt(next()%4*32));instructions.push({op:'MLOAD'});
+      push(BigInt(next()%128));instructions.push({op:pick(['MSTORE','MSTORE8'])});
+      push(BigInt(next()%128));instructions.push({op:'MLOAD'});
+      push(BigInt(pick([0,1,31,32,33,63,64,65,255])));instructions.push({op:pick(['BYTE','SIGNEXTEND','CALLDATALOAD'])});
+      if(next()%4===0){push(BigInt(next()%9));push(word());instructions.push({op:'EXP'});}
+      instructions.push({op:'CALLDATASIZE'});
+      push(BigInt(next()%65));push(BigInt(pick([0,1,31,32,63,64,255])));push(BigInt(next()%128));instructions.push({op:'CALLDATACOPY'});
     }
     const target='exit';
     push(BigInt(next()%2));instructions.push({op:'JUMPI',target});
@@ -26,7 +30,7 @@ export function generate(seed, count) {
     instructions.push({op:'JUMP',target},{op:'JUMPDEST',label:target});
     push(BigInt(next()%97));push(BigInt(next()%4*32));
     instructions.push({op:pick(['RETURN','REVERT'])});
-    return {schema:1,seed,index,calldata:'',instructions};
+    return {schema:1,seed,index,calldata:Array.from({length:next()%97},()=> (next()%256).toString(16).padStart(2,'0')).join(''),instructions};
   });
 }
 export function assemble(record) {
