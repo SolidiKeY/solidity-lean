@@ -3,3 +3,4 @@
 | `Examples/RedTeam/Source/BaseArgOrder.lean` | Red-team witness: base-constructor arguments run in source order (`a = 1`, `b = 2`) where solc runs them in inheritance order (`a = 2`, `b = 1`), both pipelines; no false theorem. |
 | `Examples/RedTeam/Source/ConstructorBalance.lean` | Red-team witness: `address(this).balance` in a payable constructor reads 0 where solc reads the deployment's value; no false theorem. |
 | `Examples/RedTeam/Source/IndexedEventOrder.lean` | Red-team witness: under legacy `emit E(f(), g())` with indexed parameters runs `f` first where solc runs the indexed arguments first, right to left; no false theorem. |
+| `Examples/RedTeam/Source/GetterIndexRevert.lean` | Red-team witness: a public array getter past the end reverts with `Panic(0x32)` where solc reverts with no data, both pipelines; no false theorem. |
