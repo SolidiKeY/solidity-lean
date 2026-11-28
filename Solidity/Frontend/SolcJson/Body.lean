@@ -980,58 +980,127 @@ private def constXor : Int → Int → Int
   | .ofNat a, .negSucc b => .negSucc (a ^^^ b)
   | .negSucc a, .negSucc b => .ofNat (a ^^^ b)
 
-/-- Solc's exact literal arithmetic, including signed bit operations and
-rational remainder with the dividend's sign. -/
-partial def constVal (j : Json) : Option Q := do
-  match J.kind j with
-  | "Literal" =>
-    let v ← J.str? j "value"
-    let q ← parseRational v
-    match J.opt j "subdenomination" with
-    | some (.str u) => Q.mul q (Q.ofInt (← unitFactor? u))
-    | _ => pure q
-  | "TupleExpression" =>
-    match J.arr? j "components" with
-    | some #[c] => constVal c
-    | _ => none
-  | "UnaryOperation" =>
-    let a ← constVal (← (j.getObjVal? "subExpression").toOption)
-    match J.str? j "operator" with
-    | some "-" => pure { a with num := - a.num }
-    | some "~" => pure (Q.ofInt (- (← a.int?) - 1))
-    | _ => none
-  | "BinaryOperation" =>
-    let a ← constVal (← (j.getObjVal? "leftExpression").toOption)
-    let b ← constVal (← (j.getObjVal? "rightExpression").toOption)
-    let nat (q : Q) : Option Nat := do
-      let n ← q.int?
-      if n < 0 then none else pure n.toNat
-    match J.str? j "operator" with
-    | some "+" => a.add b
-    | some "-" => a.sub b
-    | some "*" => a.mul b
-    | some "/" => a.div b
-    | some "%" =>
-      if b.num == 0 then none else
-        Q.make ((a.num * b.den).tmod (b.num * a.den)) (a.den * b.den)
-    | some "**" => a.pow b
-    | some "&" => pure (Q.ofInt (constAnd (← a.int?) (← b.int?)))
-    | some "|" => pure (Q.ofInt (constOr (← a.int?) (← b.int?)))
-    | some "^" => pure (Q.ofInt (constXor (← a.int?) (← b.int?)))
-    | some "<<" =>
-      let x ← a.int?
-      let k ← nat b
-      if k ≥ 2 ^ 32 then none
-      else if x == 0 then pure (Q.ofInt 0)
-      else if k > 4096 then none else pure (Q.ofInt (x * 2 ^ k))
-    | some ">>" =>
-      let x ← a.int?
-      let k ← nat b
-      if k ≥ 2 ^ 32 then none
-      else if k ≥ Nat.log2 x.natAbs + 1 then pure (Q.ofInt (if x < 0 then -1 else 0))
-      else pure (Q.ofInt (x >>> k))
-    | _ => none
+/-- A child reached through an object field is smaller than its parent. -/
+private theorem getObjVal_sizeOf_lt {j v : Json} {k : String} (h : j.getObjVal? k = .ok v) :
+    sizeOf v < sizeOf j := by
+  have tree : ∀ {t : Std.DTreeMap.Internal.Impl String (fun _ => Json)},
+      Std.DTreeMap.Internal.Impl.Const.get? t k = some v → sizeOf v < sizeOf t := by
+    intro t
+    induction t with
+    | leaf => simp [Std.DTreeMap.Internal.Impl.Const.get?]
+    | inner _ _ _ _ _ ihl ihr =>
+      simp only [Std.DTreeMap.Internal.Impl.Const.get?]
+      split
+      · intro h; have := ihl h; simp; omega
+      · intro h; have := ihr h; simp; omega
+      · intro h; cases h; simp; omega
+  cases j with
+  | obj kvs =>
+    simp only [Json.getObjVal?] at h
+    split at h
+    · rename_i hv
+      cases h
+      have := tree (t := kvs.inner.inner) hv
+      cases kvs with | mk inner => cases inner with | mk i => simp at this ⊢; omega
+    · cases h
+  | _ => simp [Json.getObjVal?] at h <;> cases h
+
+/-- The only component of a one-element `components` array. -/
+def constComponent? (j : Json) : Option Json :=
+  (J.arr? j "components").bind fun xs => if xs.size = 1 then xs[0]? else none
+
+/-- The only component is smaller than its tuple. -/
+private theorem constComponent_sizeOf_lt {j c : Json} (h : constComponent? j = some c) :
+    sizeOf c < sizeOf j := by
+  simp only [constComponent?, J.arr?, J.opt, Option.bind_eq_some_iff] at h
+  obtain ⟨xs, ⟨v, hv, ha⟩, hc⟩ := h
+  have hm : c ∈ xs := by
+    split at hc
+    · exact Array.mem_of_getElem? hc
+    · cases hc
+  have := Array.sizeOf_lt_of_mem hm
+  split at hv
+  · cases hv
+  · rename_i w _ hw; cases hv
+    have := getObjVal_sizeOf_lt hw
+    cases v <;> simp [Json.getArr?, Except.toOption, pure, Except.pure] at ha
+    subst ha; simp at *; omega
+  · cases hv
+
+/-- The value of a `Literal` node, scaled by its subdenomination. -/
+def constLiteral (j : Json) : Option Q := do
+  let v ← J.str? j "value"
+  let q ← parseRational v
+  match J.opt j "subdenomination" with
+  | some (.str u) => Q.mul q (Q.ofInt (← unitFactor? u))
+  | _ => pure q
+
+/-- A unary operator applied to a constant operand. -/
+def constUnary (op : Option String) (a : Q) : Option Q :=
+  match op with
+  | some "-" => pure { a with num := - a.num }
+  | some "~" => do pure (Q.ofInt (- (← a.int?) - 1))
   | _ => none
+
+/-- A binary operator applied to constant operands, with rational remainder
+taking the dividend's sign. -/
+def constBinary (op : Option String) (a b : Q) : Option Q :=
+  let nat (q : Q) : Option Nat := do
+    let n ← q.int?
+    if n < 0 then none else pure n.toNat
+  match op with
+  | some "+" => a.add b
+  | some "-" => a.sub b
+  | some "*" => a.mul b
+  | some "/" => a.div b
+  | some "%" =>
+    if b.num == 0 then none else
+      Q.make ((a.num * b.den).tmod (b.num * a.den)) (a.den * b.den)
+  | some "**" => a.pow b
+  | some "&" => do pure (Q.ofInt (constAnd (← a.int?) (← b.int?)))
+  | some "|" => do pure (Q.ofInt (constOr (← a.int?) (← b.int?)))
+  | some "^" => do pure (Q.ofInt (constXor (← a.int?) (← b.int?)))
+  | some "<<" => do
+    let x ← a.int?
+    let k ← nat b
+    if k ≥ 2 ^ 32 then none
+    else if x == 0 then pure (Q.ofInt 0)
+    else if k > 4096 then none else pure (Q.ofInt (x * 2 ^ k))
+  | some ">>" => do
+    let x ← a.int?
+    let k ← nat b
+    if k ≥ 2 ^ 32 then none
+    else if k ≥ Nat.log2 x.natAbs + 1 then pure (Q.ofInt (if x < 0 then -1 else 0))
+    else pure (Q.ofInt (x >>> k))
+  | _ => none
+
+/-- Solc's exact literal arithmetic, including signed bit operations and
+rational remainder with the dividend's sign. Total: every recursive call is on
+a field of `j`, so it terminates by `sizeOf`. -/
+def constVal (j : Json) : Option Q :=
+  match J.kind j with
+  | "Literal" => constLiteral j
+  | "TupleExpression" =>
+    match h : constComponent? j with
+    | some c =>
+      have := constComponent_sizeOf_lt h
+      constVal c
+    | none => none
+  | "UnaryOperation" =>
+    match h : j.getObjVal? "subExpression" with
+    | .ok s =>
+      have := getObjVal_sizeOf_lt h
+      (constVal s).bind (constUnary (J.str? j "operator"))
+    | .error _ => none
+  | "BinaryOperation" =>
+    match hl : j.getObjVal? "leftExpression", hr : j.getObjVal? "rightExpression" with
+    | .ok l, .ok r =>
+      have := getObjVal_sizeOf_lt hl
+      have := getObjVal_sizeOf_lt hr
+      (constVal l).bind fun a => (constVal r).bind (constBinary (J.str? j "operator") a)
+    | _, _ => none
+  | _ => none
+termination_by sizeOf j
 
 /-- Is the node an operand that needs parentheses inside an operator? -/
 def compound (j : Json) : Bool :=
