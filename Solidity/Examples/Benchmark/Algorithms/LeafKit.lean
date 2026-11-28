@@ -38,4 +38,11 @@ theorem uint_witness (k : Int) (h0 : 0 ≤ k)
     ∃ a : PrimTy.uint.Denote, k = a.val ∧ a.val = k :=
   ⟨⟨k, by simp only [PrimTy.inRange, decide_eq_true_eq]; exact ⟨h0, h1⟩⟩, rfl, rfl⟩
 
+/-- Every integer in range is the value of an `int`, with what holds of it. -/
+theorem int_witness {P : Int → Prop} (k : Int)
+    (h0 : -57896044618658097711785492504343953926634992332820282019728792003956564819968 ≤ k)
+    (h1 : k < 57896044618658097711785492504343953926634992332820282019728792003956564819968)
+    (hp : P k) : ∃ a : PrimTy.int.Denote, k = a.val ∧ P a.val :=
+  ⟨⟨k, by simp only [PrimTy.inRange, decide_eq_true_eq]; exact ⟨h0, h1⟩⟩, rfl, hp⟩
+
 end Solidity.Examples.Benchmark.Algorithms
