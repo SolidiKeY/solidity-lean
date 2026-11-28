@@ -67,9 +67,10 @@ def hoistInner : RawStmt → List RawExpr
     | _ => []
   | _ => []
 
-/-- **`hoistStmtWith`'s recursive invocations** at `s`: the hoister at the
-statement's expressions and `hoistInner`, and the block callback at the string
-a `require`'s hoisted reason is copied to. -/
+/-- **`hoistStmtWith`'s recursive invocations** at `s`: the hoister only at
+members of the statement's expressions and `hoistInner` (not every arm hoists
+each), and the block callback at the copy of a `require`'s hoisted reason,
+under any name `x`. -/
 inductive HoistStmtSite (rc : ElabRec C) (sc : ElabScope) (s : RawStmt) : Site → Prop
   | expr {e} : e ∈ s.exprs ++ hoistInner s → HoistStmtSite rc sc s (.hoist e)
   | reason {c m out} (x : String) : s = .requireReason c m → Out sc (rc.hoist m) out →
