@@ -88,3 +88,36 @@ test('single-function checks preserve the selected row',()=>fixture(dir=>{
   assert.equal(r.checkOne(contract,rows,readings,2).function,'constructor');
   assert.throws(()=>r.checkOne(contract,rows,readings,3),/invalid single-function/);
 }));
+
+const importedGetter={module:'Solidity.Examples.Benchmark.Defi.StakingPool',contract:'Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards',hasReport:true,constructor:false,
+  functions:[{name:'balanceOf_model',skip:false,sourceDecl:{declaration:42,name:'balanceOf',signature:'balanceOf(address)',getter:true}}],
+  report:[{name:'stake',sourceName:'stake',sourceSignature:'stake(uint256)',params:[['x','uint256']],sourceId:50,status:'elaborated',tag:'specified',reason:''}]};
+const getterListing={sourceId:42,function:'balanceOf',signature:'balanceOf(address)',tag:'specified',status:'ready',reading:'solc',invalidSpecification:false};
+function getterRunner(dir,mutate=()=>{}) {return createCertifiedRunner({scratchParent:dir,execute:({source,output,request,modelName})=>{
+  assert.equal(modelName,'balanceOf_model');
+  const lean=readFileSync(source,'utf8');assert.match(lean,/#guard match Solidity\.Semantics\.lookupBy "balanceOf_model"/);
+  assert.match(lean,/from 1 count 1/);
+  const row={...getterListing,...(request.mode==='listing'?{}:{status:'proved',reason:''})};
+  mutate(row,request);writeFileSync(output,JSON.stringify([row]));
+}});}
+test('lists and checks a modeled getter as a synthetic specified obligation',()=>fixture(dir=>{
+  const r=getterRunner(dir), listing=r.listGetter(importedGetter,'balanceOf_model');
+  assert.equal(listing.length,1);assert.equal(listing[0].obligationKind,'synthetic-getter');
+  const result=r.checkGetter(importedGetter,'balanceOf_model',listing,new Map([[42,'solc']]));
+  assert.equal(result.status,'proved');assert.equal(result.verification,'certified');assert.equal(result.obligationKind,'synthetic-getter');
+}));
+test('getter checks reject identity, reading, status and refutation faults',()=>fixture(dir=>{
+  for (const mutate of [row=>{row.sourceId=43;},row=>{row.function='wrong';},row=>{row.signature='balanceOf(uint256)';},row=>{row.tag='box';},row=>{row.status='unsupported';},row=>{row.reading='clean';},row=>{row.invalidSpecification=true;}]) {
+    const r=getterRunner(dir,(row,request)=>{if(request.mode==='listing')mutate(row);});
+    assert.throws(()=>r.listGetter(importedGetter,'balanceOf_model'),/getter listing identity/);
+  }
+  const r=getterRunner(dir),listing=r.listGetter(importedGetter,'balanceOf_model');
+  assert.throws(()=>r.checkGetter(importedGetter,'balanceOf_model',listing,new Map([[42,'clean']])),/solc reading/);
+  assert.throws(()=>r.checkGetter(importedGetter,'balanceOf_model',[{...listing[0],obligationKind:'source'}],new Map([[42,'solc']])),/getter listing identity/);
+  const bad=getterRunner(dir,(row,request)=>{if(request.mode==='certified'){row.status='refuted';row.counterexample={certified:false};}});
+  assert.throws(()=>bad.checkGetter(importedGetter,'balanceOf_model',bad.listGetter(importedGetter,'balanceOf_model'),new Map([[42,'solc']])),/invalid certified refutation/);
+}));
+test('getter executor failures never accept partial checkpoints',()=>fixture(dir=>{
+  const r=createCertifiedRunner({scratchParent:dir,execute:({output})=>{writeFileSync(output,JSON.stringify([getterListing]));throw new Error('timed out');}});
+  assert.throws(()=>r.listGetter(importedGetter,'balanceOf_model'),/timed out/);
+}));

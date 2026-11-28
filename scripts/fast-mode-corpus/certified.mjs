@@ -6,6 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {wrapper,validateContract} from './wrappers.mjs';
+import {getterIdentity,getterWrapper} from './getter-wrapper.mjs';
 
 const validVerdicts = new Set(['proved','refuted','pending','unsupported','excluded','skipped','skip','internal']);
 const readyVerdicts = new Set(['proved','refuted','pending','unsupported']);
@@ -58,14 +59,14 @@ export function leanExecutor({root,timeoutMs = 300000}) {
 export function createCertifiedRunner({scratchParent,execute}) {
   if (typeof scratchParent !== 'string' || resolve(scratchParent) !== scratchParent || typeof execute !== 'function')
     fail('invalid runner configuration');
-  function invoke(contract,request) {
+  function invoke(contract,request,modelName) {
     const scratch = mkdtempSync(join(scratchParent,'certified-'));
     try {
       const source = join(scratch,'Case.lean'), output = join(scratch,'result.json');
-      const lean = wrapper(contract,{...request,output});
+      const lean = modelName === undefined ? wrapper(contract,{...request,output}) : getterWrapper(contract,modelName,{...request,output});
       writeFileSync(source,lean);
       // On a thrown error/timeout, ignore a partial checkpoint even if present.
-      execute({source,output,request,contract});
+      execute({source,output,request,contract,modelName});
       let rows;
       try { rows = JSON.parse(readFileSync(output,'utf8')); } catch (error) { fail(`missing or invalid output: ${error.message}`); }
       if (!Array.isArray(rows)) fail('Lean output is not an array');
@@ -101,6 +102,10 @@ export function createCertifiedRunner({scratchParent,execute}) {
       const rows = invoke(contract,request);
       if (rows.length !== 1) fail(`expected one verdict for ${expected.function}`);
       const row = rows[0];
+      return validateVerdict(expected,row,reading);
+  }
+  // Use the same exact verdict and witness checks for ordinary and synthetic rows.
+  function validateVerdict(expected,row,reading) {
       if (!row || typeof row !== 'object' || identityKeys.some(key=>row[key] !== expected[key]) || row.reading !== reading)
         fail(`verdict identity or reading mismatch for ${expected.function}`);
       if (!validVerdicts.has(row.status) || (expected.status === 'ready' && !readyVerdicts.has(row.status)) ||
@@ -118,5 +123,30 @@ export function createCertifiedRunner({scratchParent,execute}) {
       if (typeof row.reason !== 'string' || Object.hasOwn(row,'verification')) fail(`unexpected verdict metadata for ${expected.function}`);
       return {...row,verification:'certified'};
   }
-  return {list,check,checkOne};
+  function validateGetterListing(contract,modelName,rows,marked) {
+    const getter = getterIdentity(contract,modelName);
+    if (!Array.isArray(rows) || rows.length !== 1) fail('getter listing must contain exactly one row');
+    const row = rows[0];
+    if (!row || typeof row !== 'object' || row.sourceId !== getter.sourceId ||
+        row.function !== getter.sourceName || row.signature !== getter.sourceSignature ||
+        row.tag !== 'specified' || row.status !== 'ready' || row.reading !== 'solc' ||
+        row.invalidSpecification !== false || (marked && row.obligationKind !== 'synthetic-getter'))
+      fail('getter listing identity mismatch');
+    return rows;
+  }
+  function listGetter(contract,modelName) {
+    const rows = invoke(contract,{mode:'listing'},modelName);
+    validateGetterListing(contract,modelName,rows,false);
+    return rows.map(row=>({...row,obligationKind:'synthetic-getter'}));
+  }
+  function checkGetter(contract,modelName,listing,readings) {
+    validateGetterListing(contract,modelName,listing,true);
+    const expected = listing[0];
+    if (!(readings instanceof Map) || readings.size !== 1 || readings.get(expected.sourceId) !== 'solc')
+      fail('getter requires its own solc reading');
+    const rows = invoke(contract,{mode:'certified',sourceId:expected.sourceId,index:0},modelName);
+    if (rows.length !== 1) fail(`expected one verdict for ${expected.function}`);
+    return {...validateVerdict(expected,rows[0],'solc'),obligationKind:'synthetic-getter'};
+  }
+  return {list,check,checkOne,listGetter,checkGetter};
 }
