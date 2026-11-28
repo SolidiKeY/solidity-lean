@@ -5,7 +5,7 @@ const sample={module:'Solidity.Examples.Benchmark.Counter',contract:'Solidity.Ex
 test('synthesizes report once from original contract data and preserves skip and constructor',()=>{
   const s=syntheticReport(sample);
   assert.match(s,/\.funs\.zipIdx/); assert.match(s,/entry\.2\.spec\.skip then \.skip else \.specified/);
-  assert.match(s,/\.ctor with/); assert.match(s,/sourceId := -1/);
+  assert.match(s,/__corpus_tail_sentinel/); assert.match(s,/\.ctor with/); assert.match(s,/sourceId := -1/);
   assert.equal(s,syntheticReport(sample));
 });
 test('retains imported report and emits selected wrapper commands',()=>{
@@ -32,4 +32,9 @@ test('isolates handwritten functions after assigning stable source IDs',()=>{
   assert.throws(()=>wrapper(sample,{mode:'native'}),/requires a selected/);
   assert.throws(()=>wrapper(sample,{mode:'extended',sourceId:2,ids:[1],output:'/tmp/x'}),/own source ID/);
   assert.throws(()=>wrapper(sample,{mode:'certified',sourceId:2,index:1,output:'/tmp/x'}),/index zero/);
+});
+
+test('handwritten commands omit the classifier sentinel from selected output',()=>{
+  assert.match(wrapper(sample,{mode:'listing',output:'/tmp/x'}),/#solkey_test .* from 1 listing/);
+  assert.match(wrapper(sample,{mode:'certified',sourceId:2,index:0,output:'/tmp/x'}),/#solkey_test .* from 1 count 1/);
 });

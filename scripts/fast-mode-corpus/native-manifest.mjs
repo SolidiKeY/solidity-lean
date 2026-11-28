@@ -3,12 +3,22 @@
  * MUST be independently derived from a fresh Lake graph / pinned SDK, not the
  * manifest. Validation does not launch or attest the native executable.
  */
-import {readFileSync} from 'node:fs';
+import {closeSync, openSync, readFileSync, readSync} from 'node:fs';
 import {basename, join, resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 
 const hashBytes = bytes => createHash('sha256').update(bytes).digest('hex');
-const hashFile = path => hashBytes(readFileSync(path));
+const hashFile = path => {
+  const digest = createHash('sha256'), fd = openSync(path, 'r'), buffer = Buffer.allocUnsafe(1024 * 1024);
+  try {
+    for (;;) {
+      const count = readSync(fd, buffer, 0, buffer.length, null);
+      if (count === 0) break;
+      digest.update(buffer.subarray(0, count));
+    }
+    return digest.digest('hex');
+  } finally { closeSync(fd); }
+};
 const hashPattern = /^[a-f0-9]{64}$/;
 const modulePattern = /^Solidity(?:\.[A-Za-z_][A-Za-z_0-9]*)+$/;
 const aliases = {x86_64:'x64', AMD64:'x64', aarch64:'arm64'};

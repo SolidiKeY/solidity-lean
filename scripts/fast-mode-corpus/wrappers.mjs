@@ -56,8 +56,12 @@ export function syntheticReport(contract, sourceId) {
       (sourceId === -1 ? !contract.constructor : sourceId < 1 || sourceId > contract.functions.length)))
     throw new Error('unknown selected source ID');
   const selected = sourceId === undefined ? '' : `.filter (fun row => row.sourceId == (${sourceId} : Int))`;
+  // A non-elaborated sentinel forces the existing frontend tail classifier to
+  // solc before it looks for imported C.f program constants. Handwritten
+  // specified obligations use solc in either case; this row is never selected.
+  const sentinel = '[{ name := "__corpus_tail_sentinel", sourceId := 0, tag := .skip, params := [], status := .unsupported, reason := "synthetic tail classification" }] ++ '; 
   return `def ${name}.report : List Solidity.Frontend.ImportRow :=\n` +
-    `  ((${name}.funs.zipIdx.map fun (entry, index) =>\n` +
+    `  ${sentinel}((${name}.funs.zipIdx.map fun (entry, index) =>\n` +
     `    { name := entry.1, sourceId := Int.ofNat (index + 1),\n` +
     `      tag := if entry.2.spec.skip then .skip else .specified,\n` +
     `      params := entry.2.params.map (fun (n, t) => (n, reprStr t)),\n` +
@@ -75,9 +79,9 @@ export function wrapper(contract, request) {
     case 'native':
       imports = 'Solidity.Tools.FastMode.Engine'; command = `#fast_export ${name}`; break;
     case 'listing':
-      imports = 'Solidity.Frontend.Testing'; command = `#solkey_test ${name} listing to ${leanString(request.output)}`; break;
+      imports = 'Solidity.Frontend.Testing'; command = `#solkey_test ${name}${contract.hasReport ? '' : ' from 1'} listing to ${leanString(request.output)}`; break;
     case 'certified':
-      imports = 'Solidity.Frontend.Testing'; command = `#solkey_test ${name} from ${nat(request.index)} count 1 counterexamples to ${leanString(request.output)}`; break;
+      imports = 'Solidity.Frontend.Testing'; command = `#solkey_test ${name} from ${nat(contract.hasReport ? request.index : request.index + 1)} count 1 counterexamples to ${leanString(request.output)}`; break;
     case 'readings':
       imports = 'Solidity.Tools.FastMode.Meta'; command = `#fast_readings ${name} ids ${idsText(request.ids)} to ${leanString(request.output)}`; break;
     case 'extended':

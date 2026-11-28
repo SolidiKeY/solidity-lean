@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createCertifiedRunner,validateListing} from './certified.mjs';
+const contract={module:'Solidity.Examples.Benchmark.Counter',contract:'Solidity.Examples.Benchmark.Counter.Counter',hasReport:false,constructor:true,functions:[{name:'inc',skip:false},{name:'dec',skip:true}],report:[]};
+const listed=[{sourceId:1,function:'inc',signature:'inc()',tag:'specified',status:'ready',reading:'solc',invalidSpecification:false},
+ {sourceId:2,function:'dec',signature:'dec()',tag:'skip',status:'skip',reading:'solc',invalidSpecification:false},
+ {sourceId:-1,function:'constructor',signature:'constructor()',tag:'specified',status:'ready',reading:'solc',invalidSpecification:false}];
+function fixture(fn) {const dir=mkdtempSync(join(tmpdir(),'certified-unit-'));try {fn(dir);} finally {rmSync(dir,{recursive:true,force:true});}}
+function runner(dir,mutate=()=>{}) {return createCertifiedRunner({scratchParent:dir,execute:({source,output,request})=>{
+  const input=readFileSync(source,'utf8'); assert.match(input,/#solkey_test/);
+  const rows=request.mode==='listing'?listed:listed.filter(row=>row.sourceId===request.sourceId).map(row=>({...row,status:row.status==='ready'?'proved':row.status,reason:''}));
+  mutate(rows,request);writeFileSync(output,JSON.stringify(rows));
+}});}
+test('lists exact inventory and verifies each function including skip and constructor',()=>fixture(dir=>{
+  const r=runner(dir),rows=r.list(contract), results=r.check(contract,rows,new Map([[1,'solc'],[-1,'solc']]));
+  assert.equal(results.length,3); assert.deepEqual(results.map(row=>row.status),['proved','skip','proved']);
+  assert.ok(results.every(row=>row.verification==='certified'));
+}));
+test('rejects missing or reordered inventory and duplicate identities',()=>{
+  assert.throws(()=>validateListing(contract,listed.slice(0,2)),/count/);
+  assert.throws(()=>validateListing(contract,[listed[1],listed[0],listed[2]]),/identity/);
+  assert.throws(()=>validateListing(contract,[listed[0],listed[0],listed[2]]),/listing row/);
+});
+test('rejects wrong rows, errors, incomplete readings and proof mode markers',()=>fixture(dir=>{
+  for (const mutate of [(rows,req)=>{if(req.mode!=='listing')rows[0].status='error';},
+    (rows,req)=>{if(req.mode!=='listing')rows[0].signature='wrong()';},
+    (rows,req)=>{if(req.mode!=='listing')rows[0].verification='native';}]) {
+    const r=runner(dir,mutate), l=r.list(contract);
+    assert.throws(()=>r.check(contract,l,new Map([[1,'solc'],[-1,'solc']])));
+  }
+  const r=runner(dir);assert.throws(()=>r.check(contract,r.list(contract),new Map([[1,'solc']])),/readings/);
+}));
+test('ignores checkpoint output when Lean fails or times out',()=>fixture(dir=>{
+  const r=createCertifiedRunner({scratchParent:dir,execute:({output})=>{writeFileSync(output,JSON.stringify(listed));throw new Error('timed out');}});
+  assert.throws(()=>r.list(contract),/timed out/);
+}));
+test('retains imported report order and source signatures',()=>{
+  const imported={...contract,constructor:false,functions:[],hasReport:true,report:[{name:'mangled',sourceName:'real',sourceSignature:'real(uint256)',params:[['x','uint256']],sourceId:5,status:'elaborated',tag:'specified',reason:''}]};
+  const rows=[{sourceId:5,function:'real',signature:'real(uint256)',tag:'specified',status:'ready',reading:'solc',invalidSpecification:false}];
+  assert.deepEqual(validateListing(imported,rows),rows);assert.throws(()=>validateListing(imported,[{...rows[0],function:'mangled'}]),/identity/);
+});
+test('selects imported overloads by report index and retains admission refusals',()=>fixture(dir=>{
+  const imported={...contract,constructor:false,functions:[],hasReport:true,report:[
+    {name:'f_1',sourceName:'f',sourceSignature:'f(uint256)',params:[['x','uint256']],sourceId:7,status:'elaborated',tag:'specified',reason:''},
+    {name:'f_2',sourceName:'f',sourceSignature:'f(address)',params:[['x','address']],sourceId:8,status:'unsupported',tag:'specified',reason:'unsupported input'}]};
+  const rows=[{sourceId:7,function:'f',signature:'f(uint256)',tag:'specified',status:'ready',reading:'solc',invalidSpecification:false},
+    {sourceId:8,function:'f',signature:'f(address)',tag:'specified',status:'unsupported',reading:'solc',invalidSpecification:false}];
+  const seen=[];
+  const r=createCertifiedRunner({scratchParent:dir,execute:({source,output,request})=>{
+    if(request.mode==='listing') {writeFileSync(output,JSON.stringify(rows));return;}
+    seen.push(request.index);assert.match(readFileSync(source,'utf8'),new RegExp(`from ${request.index} count 1`));
+    writeFileSync(output,JSON.stringify([{...rows[request.index],status:request.index?'unsupported':'pending',reason:''}]));
+  }});
+  const result=r.check(imported,r.list(imported),new Map([[7,'solc']]));
+  assert.deepEqual(seen,[0,1]);assert.deepEqual(result.map(row=>row.status),['pending','unsupported']);
+}));
+
+test('an explicitly empty handwritten contract has no verification rows',()=>fixture(dir=>{
+  const empty={...contract,constructor:false,functions:[]};
+  const r=createCertifiedRunner({scratchParent:dir,execute:()=>{throw new Error('unexpected Lean call');}});
+  assert.deepEqual(r.list(empty),[]);
+  assert.deepEqual(r.check(empty,[],new Map()),[]);
+}));
