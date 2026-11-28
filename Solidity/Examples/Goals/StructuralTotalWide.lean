@@ -1,4 +1,5 @@
 import Solidity.Goals.StructuralTotalWide
+import Solidity.Backend.CompilerTotalWideStructuralReferenceArrays
 import Solidity.Backend.CompilerTotalWideStructuralMemory
 import Solidity.Backend.CompilerTotalWideMemoryDelete
 import Solidity.Backend.CompilerTotalWideMemoryCompound
@@ -866,5 +867,38 @@ example (b : Nat) (K L : AliasEnv) (n : Nat) {p : PrimTy}
   intro h
   cases h with | cons hs _ => cases hs with | write hw => nomatch hw
 example : Solidity.Goals.StructuralCoverage.BranchTotal .memory := memory_total
+
+-- Reference-array recognition admits dynamic reference paths at base zero.
+example (K : AliasEnv) {R : RefTy} (q : MPath C Γ (.array (.ref R)))
+    (hq : ReferencePointerSyntax K q) (i : Val C Γ .uint) (hi : CoreValSyntax K i) : ∃ out,
+    Evm.Memory.compileRefPtr 0 (AliasEnv.toFrag Γ K) (.loc (.index .dyn q i)) = some out :=
+  (referencePointerSyntax_iff 0 _).mp (.index hq hi)
+example (b n : Nat) (K : AliasEnv) {R : RefTy} (q : MPath C Γ (.ref (.fixed (.ref R) n)))
+    (i : Val C Γ .uint) : ¬ ∃ out,
+    Evm.Memory.compileRefPtr b (AliasEnv.toFrag Γ K) (.loc (.index .fixed q i)) = some out := by
+  rintro ⟨out, _⟩
+  have h := referencePointerSyntax_of_cert out.cert
+  nomatch h
+-- Sequencing preserves even malformed alias lists; no allocation-base guard is added.
+example (K : AliasEnv) {R : RefTy} (dst : Idx Γ (.mem R)) (q : MPath C Γ (.ref R))
+    (hq : ReferencePointerSyntax K q) : ∃ out,
+    Evm.Memory.ReferenceArrays.compileProg 0 (AliasEnv.toFrag Γ K)
+      (.cons (.rebindMem dst (.alias q)) .nil) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (referenceProgSyntax_iff K K _).mp (.cons (.rebind dst hq) (.nil _))
+-- Primitive stores retain the core exclusion of the self-balance environment operand.
+example (b : Nat) (K : AliasEnv) (q : MPath C Γ (.array (.prim .uint))) (i : Val C Γ .uint) : ¬ ∃ out,
+    Evm.Memory.ReferenceArrays.compileStmt b (AliasEnv.toFrag Γ K)
+      (.assignMem (.index .dyn q i) (.val (.simple (.env .selfBalance rfl)))) = some out := by
+  rintro ⟨out, _⟩
+  have h := referenceStmtSyntax_of_cert out.cert
+  generalize he : AliasEnv.ofFrag out.frag = L at h
+  cases h with | primitive _ hv _ => cases hv with | simple hs =>
+    cases hs with | env _ _ hn => exact hn rfl
+example (b : Nat) (K : AliasEnv) : ¬ ∃ out,
+    Evm.Memory.ReferenceArrays.compileStmt (C := C) b (AliasEnv.toFrag Γ K) (.block .nil) = some out := by
+  rintro ⟨out, _⟩
+  have h := referenceStmtSyntax_of_cert out.cert
+  nomatch h
+example : Solidity.Goals.StructuralCoverage.BranchTotal .referenceArrays := referenceArrays_total
 
 end Solidity.Examples.StructuralTotalWide

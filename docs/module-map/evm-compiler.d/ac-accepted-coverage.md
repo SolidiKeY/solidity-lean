@@ -52,3 +52,6 @@
 | `Backend/CompilerTotalWideMemoryCertificates.lean` | Alias restriction/meet decoding and captured-increment certificate inversion. |
 | `Backend/CompilerTotalWideMemoryConverse.lean` | Complete memory certificate inversion and exact statement/program recognition graphs. |
 | `Backend/CompilerTotalWideStructuralMemory.lean` | Independent memory-domain equivalence and branch totality with candidate and selected conditional refusal bounds. |
+| `Backend/CompilerTotalWideReferencePointers.lean` | Exact reference-pointer recognition with dynamic reference indexing and core index expressions. |
+| `Backend/CompilerTotalWideReferenceRecognition.lean` | Independent reference-array statement/program recognition in both directions with exact arbitrary alias outputs. |
+| `Backend/CompilerTotalWideStructuralReferenceArrays.lean` | Independent reference-array domain equivalence and branch totality with both conditional refusal characterizations. |
