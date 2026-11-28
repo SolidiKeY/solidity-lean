@@ -438,9 +438,11 @@ import Solidity.Examples.ReadTrace
 import Solidity.Examples.RecursiveCopy
 import Solidity.Examples.RecursiveStorage
 import Solidity.Examples.RedTeam.Evm.Dup17
+import Solidity.Examples.RedTeam.Frontend.AttachedCallLegacy
 import Solidity.Examples.RedTeam.Frontend.ConstantWrapViaIR
 import Solidity.Examples.RedTeam.Frontend.IndexedEmitLegacy
 import Solidity.Examples.RedTeam.Frontend.NamedArgsViaIR
+import Solidity.Examples.RedTeam.Frontend.ProbeOrd4
 import Solidity.Examples.RedTeam.Frontend.QuotedInvariant
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
