@@ -1,6 +1,6 @@
 import Solidity.Source.Preservation.AllocationSites
 
-/-! Preservation through the real ABI encoder, including storage-byte reads. This proves memory preservation, not absence of the encoder's named refusals. -/
+
 namespace Solidity.Source.Preservation
 open EM
 variable {E : Env} {Γ : RCtx}
@@ -61,6 +61,23 @@ theorem encodeVals_mem {H : HeapTy} (F : Fr) (n : Nat) (packed : Bool)
   exact Hoare.bind (encodeParts_mem F n packed vs) fun _ =>
     Hoare.ite' (fun _ => Hoare.pure' fun _ h => h) (fun _ => Hoare.pure' fun _ h => h)
 
+example {E : Env} {Γ : RCtx} {ts : List STy} (G : Glob E) (F : Fr) (n : Nat)
+    (k : AbiKind) (args : RArgs E Γ ts) (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    evalE (plan := plan) (calldataKnown := known) G F (n+1) (.abiEncode k args) = (do
+      let vs ← evalArgs (plan := plan) (calldataKnown := known) G F n args
+      let data ← match k, vs with
+        | .encode, vs => encodeVals F n false vs
+        | .encodePacked, vs => encodeVals F n true vs
+        | .encodeWithSelector, .cons s vs => do
+          let sel := (← getV (← convRV F n (.fixedBytes 4 (by decide)) s)).bytesOf
+          pure (sel ++ (← encodeVals F n false vs))
+        | .encodeWithSignature, .cons s vs => do
+          let sig ← bytesOfRV F n s
+          pure ((wordBytes (G.fixed.hash sig)).take 4 ++ (← encodeVals F n false vs))
+        | _, _ => halt (.stuck "abi arguments")
+      return .val (← allocRef (Data.bytes (l := .memory) data))) := by
+  cases known <;> rfl
+
 theorem evalE_abiEncode_mem (G : Glob E) (F : Fr) (n : Nat) {H : HeapTy}
     {ts : List STy} (args : RArgs E Γ ts)
     (ha : Hoare (MemOK E H) (evalArgs G F n args)
@@ -75,7 +92,7 @@ theorem evalE_abiEncode_mem (G : Glob E) (F : Fr) (n : Nat) {H : HeapTy}
 #print axioms encodeVals_mem
 #print axioms evalE_abiEncode_mem
 
-/-- Actual successful storage reads select an exhausted byte-copy branch; the encoder outcome itself is derived, not a premise. -/
+
 theorem encode_storage_bytes_timeout_two (frame : Fr) (path : SPath)
     (packed : Bool) (before : EMState E Γ) (byte : UInt8)
     (lengthRead : (readLen frame path : EM E Γ Nat).run before = (.ok 2,before))
