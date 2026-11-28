@@ -16,6 +16,9 @@ export function compareCorpus(fast, certified, expected, pinned) {
     return {
       source: row.source, contract: row.contract, sourceId: row.sourceId,
       function: row.signature ?? row.function, reading: row.reading,
+      sourceSha256: row.sourceSha256, requestSha256: row.requestSha256,
+      compilationSha256: row.compilationSha256,
+      assumptions: Object.fromEntries(assumptions.map(name => [name, row.assumptions?.[name]])),
       fast: fastRows.get(id)?.status ?? null,
       certified: certifiedRows.get(id)?.status ?? null,
     };
