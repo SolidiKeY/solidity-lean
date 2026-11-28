@@ -1076,7 +1076,8 @@ def constBinary (op : Option String) (a b : Q) : Option Q :=
 
 /-- Solc's exact literal arithmetic, including signed bit operations and
 rational remainder with the dividend's sign. Total: every recursive call is on
-a field of `j`, so it terminates by `sizeOf`. -/
+a part of `j` (a field or the single tuple component), so it terminates by
+`sizeOf`. -/
 def constVal (j : Json) : Option Q :=
   match J.kind j with
   | "Literal" => constLiteral j
