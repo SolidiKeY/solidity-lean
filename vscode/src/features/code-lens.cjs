@@ -1,33 +1,13 @@
 "use strict";
 const {createHash} = require("node:crypto");
-const {lenses} = require("../server-features/code-lens.cjs");
-const {selector} = require("../editor-document.cjs");
 const digest = text => createHash("sha256").update(text, "utf8").digest("hex");
-function activate(context, {vscode, service, output}) {
-  if (!vscode.EventEmitter || !vscode.languages.registerCodeLensProvider) return;
-  const changed = new vscode.EventEmitter();
+function activate(context, {vscode, output}) {
   const api = () => vscode.extensions.getExtension("SolidiKeY.solidity-lean")?.exports;
   function stateFor(doc) {
     const text = doc.getText(), hash = digest(text), accepted = new Set([hash, digest("\uFEFF" + text)]), report = api()?.reports?.get(doc.uri.toString());
     if (!report || !report.results.length || report.results.some(row => !accepted.has(row.sourceHash))) return null;
     return {version:doc.version, hash, report};
   }
-  const onReport = params => {
-    const doc = vscode.workspace.textDocuments.find(d => d.uri.toString() === params.uri);
-    if (!doc || doc.isClosed || doc.version !== params.version || digest(doc.getText()) !== params.sourceHash) return;
-    changed.fire();
-  };
-  const invalidate = () => changed.fire();
-  service.on("report", onReport); service.on("invalidated", invalidate); service.on("serverError", invalidate); service.on("identity", invalidate);
-  const provider = vscode.languages.registerCodeLensProvider(selector, {
-    onDidChangeCodeLenses: changed.event,
-    provideCodeLenses(doc) {
-      if (!vscode.workspace.getConfiguration("solidityLean", doc.uri).get("codeLens", true)) return [];
-      const uri = doc.uri.toString(), state = stateFor(doc);
-      if (!state) return [];
-      return lenses(state.report, uri, doc.version).map(lens => new vscode.CodeLens(new vscode.Range(lens.range.start.line,lens.range.start.character,lens.range.end.line,lens.range.end.character), lens.command));
-    }
-  });
   const command = vscode.commands.registerCommand("solidityLean.codeLens.verify", async target => {
     try {
       if (!vscode.workspace.isTrusted || !target || typeof target.uri !== "string") return;
@@ -41,8 +21,6 @@ function activate(context, {vscode, service, output}) {
         (_, token) => controller.verify(doc, {contract:target.contract, function:target.function, token}));
     } catch (error) {if (![-32800,-32801].includes(error.code) && error.code !== "CANCELLED") {output.appendLine("Verification failed: " + error.message); vscode.window.showErrorMessage?.("Solidity Lean: " + error.message);}}
   });
-  const config = vscode.workspace.onDidChangeConfiguration(event => {if (event.affectsConfiguration("solidityLean")) changed.fire();});
-  const close = vscode.workspace.onDidCloseTextDocument(() => changed.fire());
-  context.subscriptions.push(provider, command, config, close, changed, {dispose() {service.removeListener("report",onReport);service.removeListener("invalidated",invalidate);service.removeListener("serverError",invalidate);service.removeListener("identity",invalidate);}});
+  context.subscriptions.push(command);
 }
 module.exports = {activate};

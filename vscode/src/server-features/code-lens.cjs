@@ -21,5 +21,5 @@ function forDocument(service, params) {
   if (!doc || (target.version !== undefined && target.version !== doc.version)) return [];
   return lenses(doc.report, doc.uri, doc.version);
 }
-function register() {}
+function register(server) { server.registerCodeLensProvider(params => forDocument(server.service, params)); }
 module.exports = {register, lenses, forDocument};

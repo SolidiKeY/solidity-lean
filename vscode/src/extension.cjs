@@ -383,7 +383,12 @@ function activate(context) {
     }
   });
   if(lensProvider)context.subscriptions.push(lensProvider);
-  if(lensChanged)context.subscriptions.push(lensChanged,vscode.workspace.onDidChangeConfiguration(event=>{if(event.affectsConfiguration('solidityLean.codeLens'))lensChanged.fire();}));
+  if(lensChanged){
+    const refreshLenses=()=>lensChanged.fire();
+    for(const event of [report,status,invalidated,serverError])service.on(event,refreshLenses);
+    context.subscriptions.push(lensChanged,vscode.workspace.onDidChangeConfiguration(event=>{if(event.affectsConfiguration(solidityLean.codeLens))lensChanged.fire();}),
+      {dispose(){for(const event of [report,status,invalidated,serverError])service.removeListener(event,refreshLenses);}});
+  }
   context.subscriptions.push({dispose:()=>service.dispose()});return api;
 }
 function deactivate(){return runtime?.dispose();}
