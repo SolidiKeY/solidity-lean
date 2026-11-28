@@ -32,8 +32,10 @@ class DevTools {
    const task=this.pending.get(message.id);if(!task){this.note('response.unmatched',{id:message.id});return;}
    this.pending.delete(message.id);clearTimer(task.timer);const elapsedMs=now()-task.started;
    if(elapsedMs>=5000){this.note('response.late',{id:message.id,method:task.method,elapsedMs});task.reject(Error('CDP timeout '+task.method));return;}
+   if(task.remaining){try{task.remaining();}catch(error){task.reject(error);return;}}
    const ok=this.note('response',{id:message.id,method:task.method,elapsedMs,error:message.error??null,exception:message.result?.exceptionDetails?.text??null,exceptionDetails:message.result?.exceptionDetails??null,bytes:Buffer.byteLength(event.data)});
    if(!ok){task.reject(this.failure);return;}
+   if(task.remaining&&Object.hasOwn(this,'failure')){task.reject(this.failure);return;}
    if(message.error){task.reject(Error(JSON.stringify(message.error)));return;}
    if(Object.hasOwn(message.result,'exceptionDetails')){
     task.reject(Object.assign(Error('CDP execution exception: '+(typeof message.result.exceptionDetails?.text==='string'?message.result.exceptionDetails.text:'unknown exception')),{code:'CDP_EXECUTION_EXCEPTION',exceptionDetails:message.result.exceptionDetails}));return;
@@ -43,18 +45,58 @@ class DevTools {
     const recorded=this.note('response.late',{id:message.id,method:task.method,elapsedMs:completedMs,stage:'after-diagnostic'});
     task.reject(recorded?Error('CDP timeout '+task.method):this.failure);return;
    }
+   if(task.remaining){try{task.remaining();}catch(error){task.reject(error);return;}}
    task.resolve(message.result);
   });
  }
  note(event,data={}){if(this.diagnosticFailure)return false;try{this.diagnostic({...this.identity,event,monotonicMs:this.now(),wallTime:Date.now(),...data});return true;}catch(error){this.diagnosticFailure=error;this.abort(error,'diagnostic.failure');return false;}}
  abort(error,event,data={}){if(this.failure)return;this.failure=error;this.clearTimer(this.connectTimer);this.note(event,data);this.readyReject(error);for(const [id,t]of this.pending){this.clearTimer(t.timer);this.note('request.aborted',{id,method:t.method});t.reject(error);}this.pending.clear();try{this.socket.close();}catch(closeError){this.note('socket.close-failed',{error:closeError.message});}}
- async request(method,params={}){
+ async request(method,params={},options=undefined){
+  if(options!==undefined)return this.requestBounded(method,params,options);
   await this.ready;if(this.failure)throw this.failure;const id=++this.next,started=this.now();
   return new Promise((resolve,reject)=>{
    const timer=this.setTimer(()=>{this.pending.delete(id);this.note('request.timeout',{id,method,elapsedMs:this.now()-started});reject(Error('CDP timeout '+method));},5000);
    this.pending.set(id,{resolve,reject,timer,started,method});
    if(!this.note('request',{id,method,deadlineMs:5000,paramsHash:createHash('sha256').update(JSON.stringify(params)).digest('hex'),...(method.startsWith('Input.')?{input:params}:{})}))return;
    try{this.socket.send(JSON.stringify({id,method,params}));}catch(error){this.pending.delete(id);this.clearTimer(timer);this.note('request.send-failed',{id,method,error:error.message});reject(error);}
+  });
+ }
+ // Optional caller deadline; ordinary requests retain their existing path.
+ async requestBounded(method,params,options){
+  if(!options||typeof options!=='object'||Array.isArray(options)||Reflect.ownKeys(options).length!==2||!Object.hasOwn(options,'deadlineWall')||!Object.hasOwn(options,'wallNow'))throw Error('Invalid CDP deadline options');
+  const {deadlineWall,wallNow}=options;
+  if(!Number.isFinite(deadlineWall)||typeof wallNow!=='function')throw Error('Invalid CDP deadline options');
+  let lastWall=-Infinity,started;
+  const timeout=()=>Error('CDP timeout '+method);
+  const remaining=()=>{
+   const wall=wallNow();
+   if(Object.hasOwn(this,'failure'))throw this.failure;
+   if(!Number.isFinite(wall)||wall<lastWall)throw Error('Invalid CDP deadline clock');
+   lastWall=wall;
+   const elapsed=started===undefined?0:this.now()-started;
+   if(Object.hasOwn(this,'failure'))throw this.failure;
+   if(!Number.isFinite(elapsed)||elapsed<0)throw Error('Invalid CDP deadline clock');
+   const left=Math.min(deadlineWall-wall,started===undefined?Infinity:5000-elapsed);
+   if(left<=0)throw timeout();
+   return left;
+  };
+  let readyTimer;
+  try{const left=remaining();await Promise.race([this.ready,new Promise((_,reject)=>{readyTimer=this.setTimer(()=>reject(timeout()),left);})]);}
+  finally{if(readyTimer!==undefined)this.clearTimer(readyTimer);}
+  if(this.failure)throw this.failure;
+  started=this.now();const left=remaining(),id=++this.next;
+  return new Promise((resolve,reject)=>{
+   let settled=false,timer;
+   const settle=(fn,value)=>{if(settled)return;settled=true;this.pending.delete(id);if(timer!==undefined)this.clearTimer(timer);fn(value);};
+   const fail=error=>settle(reject,error);
+   timer=this.setTimer(()=>{const ok=this.note('request.timeout',{id,method,elapsedMs:this.now()-started});fail(ok?timeout():this.failure);},left);
+   this.pending.set(id,{resolve:value=>settle(resolve,value),reject:fail,timer,started,method,remaining});
+   try{
+    const payload=JSON.stringify({id,method,params}),paramsHash=createHash('sha256').update(JSON.stringify(params)).digest('hex');
+    if(!this.note('request',{id,method,deadlineMs:left,deadlineWall,paramsHash,...(method.startsWith('Input.')?{input:params}:{})}))return;
+    // No diagnostic, serialization or await between the sampled guard and send.
+    remaining();if(settled)return;this.socket.send(payload);
+   }catch(error){fail(error);}
   });
  }
  finish(){const failure=this.failure;this.close();if(failure)throw failure;}
@@ -150,6 +192,15 @@ async function captureContributionMenu(client,directory,metadata,context={}){
  finally{let finalError;try{writeFileSync(join(directory,'menu-attempts.json'),JSON.stringify(attempts,null,2));}catch(error){if(primary)(primary.reportingErrors??=[]).push(error.message);else finalError=error;}
   const cleanupDeadline=Date.now()+3000;try{for(let i=0;i<2;i++)for(const type of ['keyDown','keyUp'])await require('./menu-lifecycle.cjs').preparation(()=>client.request('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27}),cleanupDeadline);}catch(error){const decisive=primary??finalError??error;if(decisive!==error)(decisive.cleanupErrors??=[]).push(error.message);try{writeFileSync(join(directory,'menu-cleanup-error.json'),JSON.stringify({error:error.message,primary:primary?.message??null}));}catch(reporting){(decisive.reportingErrors??=[]).push(reporting.message);}if(!primary&&!finalError)finalError=error;}if(!primary&&finalError)throw finalError;}
 
+}
+// Companion transports only the original capture's phase-local recorded tuple.
+async function captureContributionMenuWithTabHit(client,directory,metadata,context={}){
+ const captured=await captureContributionMenu(client,directory,metadata,context);
+ if(metadata.kind!=='tab')return captured;
+ const fs=require('node:fs'),helper=require('./menu-tab-hit.cjs');
+ const admission={version:helper.version,anchorRecord:JSON.parse(fs.readFileSync(join(directory,'menu-anchor.json'),'utf8')),hitRecord:JSON.parse(fs.readFileSync(join(directory,'menu-tab-hit.json'),'utf8'))};
+ helper.assertAdmission(admission,metadata.binding,metadata.tabOwnership,captured.contributionMenu.before,captured.contributionMenu.after);
+ return{...captured,contributionMenu:{...captured.contributionMenu,tabHitAdmission:admission}};
 }
 // Only built-in Workspace Trust UI is operated; no context-key or service injection.
 async function captureTrustControl(client,directory,metadata,captureSurface=capture){
@@ -319,4 +370,4 @@ async function captureCompilerConfiguration(client,directory,metadata){
  const deadline=Date.now()+15000;let before;do{before=await read();if(valid(before))break;await new Promise(resolve=>setTimeout(resolve,50));}while(Date.now()<deadline);writeFileSync(join(directory,'configuration-before.json'),JSON.stringify(before,null,2));const rendered=await capture(client,directory,true),after=await read();writeFileSync(join(directory,'configuration-after.json'),JSON.stringify(after,null,2));
  if(!valid(before)||!valid(after)||JSON.stringify(before)!==JSON.stringify(after))throw Error('Rendered output directory configuration/source changed or missing');return{...rendered,configuration:{before,after,metadata,scope:'Actual Settings UI default or resource JSON DOM/AX/PNG; not full glyph/raster equivalence.'}};
 }
-module.exports={withPhaseRenderer,phaseDiagnostic,captureTrustControl,captureContributionMenu,testingLabel,captureProblems,captureProblemsScroll:require('./diagnostic-problems-scroll.cjs').capture,captureTesting,availablePort,DevTools,connect,capture,inputProbe,buildKeybinding,contextSubmenu,captureTrace,captureProofHelp,captureProofHover,captureOutput,captureCompilerConfiguration};
+module.exports={withPhaseRenderer,phaseDiagnostic,captureTrustControl,captureContributionMenu,captureContributionMenuWithTabHit,testingLabel,captureProblems,captureProblemsScroll:require('./diagnostic-problems-scroll.cjs').capture,captureTesting,availablePort,DevTools,connect,capture,inputProbe,buildKeybinding,contextSubmenu,captureTrace,captureProofHelp,captureProofHover,captureOutput,captureCompilerConfiguration};

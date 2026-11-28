@@ -1,10 +1,6 @@
 import Solidity.Source.Preservation.ReferenceReturns
 import Solidity.Source.Preservation.AllocatingControls
 
-/-! An actual intrinsic return-only call with a memory parameter and two
-reference results. Return-slot defaults allocate objects 1 and 2; the body
-returns parameter object 0 and a fresh object 3. No elaboration or compiler
-certificate is claimed for this hand-built resolved fixture. -/
 namespace Solidity.Source.Preservation.ReferenceReturnControls
 open EM Solidity.Roadmap.V16.SSCP2.NewAllocation.Controls
 
@@ -37,6 +33,11 @@ theorem results_admitted : ExactArgs (fun _ => False) results :=
 theorem calls (pipeline : Roadmap.Pipeline) : CallsOK (fun _ => False) (globals pipeline) frame.contract := by
   intro d ps rs signature impossible
   cases impossible
+
+example : (zeroVals 11 rs : EM E [] (Vals E.layout rs)).run (.nil,state) =
+    (.ok (.cons (.memRef rfl 1) (.cons (.memRef rfl 2) .nil)),
+      (.nil, {state with heap :=
+        ((seed.alloc ⟨.bytes .memory,.bytes []⟩).1.alloc ⟨.bytes .memory,.bytes []⟩).1})) := by rfl
 
 theorem run (pipeline : Roadmap.Pipeline) :
     (callInternal (globals pipeline) frame 12 d parameters rs).run (.nil,state) =
@@ -92,7 +93,6 @@ theorem expression_preserved (pipeline : Roadmap.Pipeline) :
   exact actual
 
 
-/-- The normalized literal denotes exactly the original allocation bound. -/
 theorem panic_literal_exact : Q.ofInt 18446744073709551616 = Q.ofInt (2^64) := by decide +kernel
 
 def panicResults : RConvArgs E Δ rs :=
