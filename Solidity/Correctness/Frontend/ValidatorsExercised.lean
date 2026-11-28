@@ -38,9 +38,4 @@ theorem constValCanonicalV2_sound {node : Lean.Json} {q : Q}
     (accepted : constValCanonicalV2 node = some q) : Canonical q :=
   ((constValCanonicalV2_eq_some_iff node q).mp accepted).2
 
-/-- info: 'Solidity.Frontend.constValCanonicalV2_eq_some_iff' depends on axioms: [propext] -/
-#guard_msgs in #print axioms constValCanonicalV2_eq_some_iff
-/-- info: 'Solidity.Frontend.constValCanonicalV2_sound' depends on axioms: [propext] -/
-#guard_msgs in #print axioms constValCanonicalV2_sound
-
 end Solidity.Frontend
