@@ -59,7 +59,7 @@ export function syntheticReport(contract, sourceId) {
   // A non-elaborated sentinel forces the existing frontend tail classifier to
   // solc before it looks for imported C.f program constants. Handwritten
   // specified obligations use solc in either case; this row is never selected.
-  const sentinel = '[{ name := "__corpus_tail_sentinel", sourceId := 0, tag := .skip, params := [], status := .unsupported, reason := "synthetic tail classification" }] ++ '; 
+  const sentinel = '[{ name := "__corpus_tail_sentinel", sourceId := 0, tag := .skip, params := [], status := .unsupported, reason := "synthetic tail classification" }] ++ ';
   return `def ${name}.report : List Solidity.Frontend.ImportRow :=\n` +
     `  ${sentinel}((${name}.funs.zipIdx.map fun (entry, index) =>\n` +
     `    { name := entry.1, sourceId := Int.ofNat (index + 1),\n` +
