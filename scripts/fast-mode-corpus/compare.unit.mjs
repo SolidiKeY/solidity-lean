@@ -37,3 +37,17 @@ test('distinct requests for one function do not overwrite the pinned verdict', (
   assert.equal(changed.status, 'bug');
   assert.match(changed.findings.join('\n'), /differs from the pin/);
 });
+
+test('verdict pins survive consistent source and declaration identity changes',()=>{
+  const fast=report('proved','native'), cert=report('proved','certified'), pin=compareCorpus(fast,cert,[row]).table;
+  const changed={...row,sourceId:42,sourceSha256:'d'.repeat(64),requestSha256:'e'.repeat(64),compilationSha256:'f'.repeat(64)};
+  const mk=verification=>({results:[{...changed,status:'proved',verification}],errors:[]});
+  assert.equal(compareCorpus(mk('native'),mk('certified'),[changed],pin).status,'agree');
+  assert.equal(compareCorpus(mk('native'),cert,[changed],pin).status,'bug');
+});
+test('duplicate stable function identities fail even when full request identities differ',()=>{
+  const other={...row,requestSha256:'d'.repeat(64)};
+  const make=verification=>({results:[{...row,status:'proved',verification},{...other,status:'proved',verification}],errors:[]});
+  const result=compareCorpus(make('native'),make('certified'),[row,other]);
+  assert.match(result.findings.join('\n'),/duplicate pinned function identity/);
+});
