@@ -8,12 +8,12 @@ test('ties synthetic getter to retained source identity and actual parameters',(
   const identity=getterIdentity(contract,'balanceOf');assert.equal(identity.sourceId,42);
   const lean=getterWrapper(contract,'balanceOf',{mode:'listing',output:'/tmp/result.json'});
   assert.match(lean,/def «FastModeCorpus».«Getter_42» : Solidity\.Contract :=/);
-  assert.match(lean,/#guard match Solidity\.lookupBy "balanceOf"/);
+  assert.match(lean,/#guard match Solidity\.Semantics\.lookupBy "balanceOf"/);
   assert.match(lean,/!decl\.spec\.skip && info\.declaration == some \(42 : Int\)/);
   assert.match(lean,/info\.signature == some "balanceOf\(address\)"/);
   assert.match(lean,/match info\.callable with \| \.getter _ => true/);
   assert.match(lean,/sourceName := "balanceOf", sourceSignature := "balanceOf\(address\)", sourceId := 42, tag := \.specified/);
-  assert.match(lean,/params := \(\(Solidity\.lookupBy "balanceOf" .*\.funs\)\.map fun d => d\.params\.map/);
+  assert.match(lean,/params := \(\(Solidity\.Semantics\.lookupBy "balanceOf" .*\.funs\)\.map fun d => d\.params\.map/);
   assert.match(lean,/#solkey_test .* from 1 count 1 listing to/);
   assert.equal(lean,getterWrapper(contract,'balanceOf',{mode:'listing',output:'/tmp/result.json'}));
 });

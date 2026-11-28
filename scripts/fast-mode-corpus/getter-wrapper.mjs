@@ -70,7 +70,7 @@ export function getterWrapper(contract, modelName, request) {
   // It also ensures the parameter lookup used below cannot silently miss.
   return `import ${module}\nimport ${importName}\n\n` +
     `def ${alias} : Solidity.Contract := ${name}\n` +
-    `#guard match Solidity.lookupBy ${model} ${name}.funs with\n` +
+    `#guard match Solidity.Semantics.lookupBy ${model} ${name}.funs with\n` +
     `  | some decl => match decl.sourceDecl with\n` +
     `    | some info => !decl.spec.skip && info.declaration == some (${sourceId} : Int) && info.name == ${source} &&\n` +
     `      info.signature == some ${signature} && (match info.callable with | .getter _ => true | _ => false)\n` +
@@ -79,6 +79,6 @@ export function getterWrapper(contract, modelName, request) {
     `def ${alias}.report : List Solidity.Frontend.ImportRow :=\n` +
     `  [{ name := "__corpus_tail_sentinel", sourceId := 0, tag := .skip, params := [], status := .unsupported, reason := "synthetic tail classification" },\n` +
     `   { name := ${model}, sourceName := ${source}, sourceSignature := ${signature}, sourceId := ${sourceId}, tag := .specified,\n` +
-    `     params := ((Solidity.lookupBy ${model} ${name}.funs).map fun d => d.params.map (fun (n, t) => (n, reprStr t))).getD [],\n` +
+    `     params := ((Solidity.Semantics.lookupBy ${model} ${name}.funs).map fun d => d.params.map (fun (n, t) => (n, reprStr t))).getD [],\n` +
     `     status := .elaborated, reason := "" }]\n\n${command}\n`;
 }
