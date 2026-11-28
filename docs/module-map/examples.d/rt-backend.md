@@ -1,0 +1,2 @@
+| `Examples/RedTeam/Backend/AliasNoWorld.lean` | Red-team witness: with an entry `uint[] storage` alias in `uint[][] rows;`, `compilerTotal`'s conclusion holds at every `L ≤ Lmax` and frame while no world is an `Input` (`Frag.init` flags the alias index-free). |
+| `Examples/RedTeam/Backend/TransientSstore.lean` | Red-team witness: `t = 7;` on `uint transient t;` is accepted by the compiler endpoint and compiled to `SSTORE` on the persistent store, the same code as for `uint t;`; no false theorem. |
