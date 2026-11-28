@@ -442,6 +442,7 @@ import Solidity.Examples.RedTeam.Backend.ShortErrorData
 import Solidity.Examples.RedTeam.Backend.TransientSstore
 import Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn
 import Solidity.Examples.RedTeam.Evm.Dup17
+import Solidity.Examples.RedTeam.Frontend.QuotedInvariant
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
 import Solidity.Examples.RedTeam.Source.ConstructorBalance
