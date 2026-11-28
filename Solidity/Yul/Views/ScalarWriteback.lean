@@ -1,3 +1,4 @@
+import Solidity.Yul.Layout.Shared.Vocabulary
 import Solidity.Yul.Views.ScalarBytes
 import Solidity.Yul.Views.PackedSlots
 
@@ -91,19 +92,6 @@ def canonicalPathWriteback {D : Source.Layout} {L : Source.SPath → Source.STy}
     (p : Source.SPath) (c : ScalarCodec D (L p) f) (slot : Roadmap.Word)
     (m : SlotView) (s : Source.Storage D L) : Option (Source.Storage D L) :=
   (canonicalScalarDecode c (f.findWord (m slot))).map (fun v => preserveScalarWrite p c v s)
-
-def scalarPathView {D : Source.Layout} {L : Source.SPath → Source.STy} {f : Field}
-    (p : Source.SPath) (c : ScalarCodec D (L p) f) (slot : Roadmap.Word)
-    (s : Source.Storage D L) (m : SlotView) : Prop :=
-  (s.read p).map c.encode = some (f.findWord (m slot))
-
-def patchScalarSlot (m : SlotView) (slot : Roadmap.Word) (f : Field) (v : f.Value) : SlotView :=
-  saveSlot m slot (f.saveWord (m slot) v)
-
-def encodeScalarPath {D : Source.Layout} {L : Source.SPath → Source.STy} {f : Field}
-    (p : Source.SPath) (c : ScalarCodec D (L p) f) (slot : Roadmap.Word)
-    (s : Source.Storage D L) (residual : SlotView) : Option SlotView :=
-  (s.read p).map (fun v => patchScalarSlot residual slot f (c.encode v))
 
 theorem patchScalarSlot_find (m : SlotView) (slot : Roadmap.Word) (f : Field) (v : f.Value) :
     f.findWord (patchScalarSlot m slot f v slot) = v := by

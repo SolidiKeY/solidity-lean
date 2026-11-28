@@ -1,12 +1,10 @@
+import Solidity.Yul.Layout.Shared.Vocabulary
 import Solidity.Yul.Views.WordMemory
 
 /-! Raw input preparation. No frontend row is reopened by these definitions.
 The environment is universally supplied, never sampled or inferred from code.
 Fork admission, source integration and shared-session agreement remain gates. -/
 namespace Solidity.Yul.Views
-
-/-- Raw calldata loads pad missing bytes with zero, even beyond the end. -/
-def calldataBytes (input : List UInt8) : ByteView := fun a => input[a]?.getD 0
 
 /-- Successful calldata input must fit the EVM word-sized length. -/
 def CalldataValid (input : List UInt8) : Prop := input.length < 2 ^ 256

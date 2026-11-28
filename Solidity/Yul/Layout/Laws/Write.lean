@@ -1,3 +1,4 @@
+import Solidity.Yul.Views.ByteObjects
 import Solidity.Yul.Layout.Geometry
 
 /-!

@@ -1,3 +1,4 @@
+import Solidity.Yul.Layout.Shared.Vocabulary
 import Solidity.Yul.Views.Widths
 import Solidity.Source.World
 
@@ -6,23 +7,6 @@ V10, not replacements for its compiler or its existing full-word layout.
 The original typed store is retained as writeback input, so unchanged writes
 can preserve its unwritten/explicit-default distinction. -/
 namespace Solidity.Yul.Views
-
-abbrev SlotView := Roadmap.Word → Roadmap.Word
-
-def saveSlot (m : SlotView) (a : Roadmap.Word) (v : Roadmap.Word) : SlotView :=
-  fun b => if b = a then v else m b
-
-theorem find_saveSlot (m : SlotView) (a : Roadmap.Word) (v : Roadmap.Word) : saveSlot m a v a = v := by
-  simp only [saveSlot, ↓reduceIte]
-
-theorem find_saveSlot_other (m : SlotView) (a b : Roadmap.Word) (v : Roadmap.Word) (h : b ≠ a) :
-    saveSlot m a v b = m b := by simp only [saveSlot, if_neg h]
-
-theorem saveSlot_unchanged (m : SlotView) (a : Roadmap.Word) : saveSlot m a (m a) = m := by
-  funext b
-  by_cases h : b = a
-  · subst b; exact find_saveSlot m a (m a)
-  · exact find_saveSlot_other m a b (m a) h
 
 /-- Includes the actual source/layout codec agreement needed by G27/V10.
 `view` leaves every slot outside the declared regions unconstrained; a concrete
