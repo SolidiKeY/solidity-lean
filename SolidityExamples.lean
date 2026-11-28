@@ -5,11 +5,13 @@ import Solidity.Examples.AutoComplete
 import Solidity.Examples.Backend.BytesFullMachine.FixedLayout
 import Solidity.Examples.Backend.BytesFullMachine.Intrinsic
 import Solidity.Examples.Benchmark.Algorithms.BinarySearch
+import Solidity.Examples.Benchmark.Algorithms.Division
 import Solidity.Examples.Benchmark.Algorithms.FastExponentiation
 import Solidity.Examples.Benchmark.Algorithms.Fibonacci
 import Solidity.Examples.Benchmark.Algorithms.FindIndex
 import Solidity.Examples.Benchmark.Algorithms.Gcd
 import Solidity.Examples.Benchmark.Algorithms.InsertionSort
+import Solidity.Examples.Benchmark.Algorithms.LeafKit
 import Solidity.Examples.Benchmark.Algorithms.LinearSearch
 import Solidity.Examples.Benchmark.Algorithms.Maximum
 import Solidity.Examples.Benchmark.Algorithms.Reverse
