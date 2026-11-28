@@ -19,11 +19,9 @@ An addition to `Syntax/Elab/Measure.lean`, which stays as it is.  The knot of
 * `Call`, `rank`: the three entries and a candidate rank, lexicographic in the
   scope's `callRank`, the source loops left, the expression height, a tier (a
   call arm, an expression, a statement's control weight) and the nodes.
-* Decreases of `rank`, each under the stated bound on the callee's input
-  (`rank_lt`): a callee's body (`rank_body`, the scopes of `elabCallRetCore`), a
-  subexpression (`rank_hoist`), a call's argument (`rank_arg`), a statement's
-  own expression (`rank_own`) and child (`rank_child`), a lowered loop
-  (`rank_lowered`).
+* Decreases of `rank`, each under the stated bound on the callee's input: a
+  callee's body (`rank_body`), a subexpression (`rank_hoist`), an argument
+  (`rank_arg`), a statement's expression and child, a lowered loop.
 
 `rank` is not a measure of the knot as it stands: these lemmas cover the call
 arm, scopes, arguments, blocks and loop lowering, and their bounds fail at
