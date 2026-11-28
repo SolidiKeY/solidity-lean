@@ -1,10 +1,5 @@
 import Solidity.Source.FailureScopeStability
 
-/-! Closed equality-or-timeout induction for the actual enabled-plan
-mutual evaluator. Full results include locals, state and cursor. No external
-execution oracle, NoFail or fragment premise. This does not establish event
-prefix approximation on timeout or fixed-plan session/P8 adequacy.
-Both calldata modes instantiate the shared HorizonAt schema at the same fixed plan. -/
 namespace Solidity.Source.FailureExecution.PlannedBelow
 open EM
 variable {E : Env} (G : Glob E) {points : Roadmap.Evm.FailurePoints}
@@ -194,7 +189,6 @@ theorem dispatch_step_known (ih : BelowAtKnown G points n) (F : Fr) (input : Sol
   below_unfold dispatch n
   below_go [frame_below, ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, Below.sub]
 
-  /-- **Every interpreter function is monotone in its horizon.** -/
 
 theorem belowAtKnown_zero (G : Glob E) (points : Roadmap.Evm.FailurePoints) : BelowAtKnown G points 0 := by
   exact {
@@ -223,6 +217,14 @@ theorem belowAtKnown (G : Glob E) (points : Roadmap.Evm.FailurePoints) : ∀ n, 
   induction n with
   | zero => exact belowAtKnown_zero G points
   | succ n ih => exact ⟨evalE_step_known ih, evalPair_step_known ih, evalArgs_step_known ih, evalConvArgs_step_known ih, evalLoc_step_known ih, evalBuiltin_step_known ih, evalArgsRev_step_known ih, pay_step_known ih, execS_step_known ih, forIter_step_known ih, execItems_step_known ih, runMods_step_known ih, callInternal_step_known ih, callLibrary_step_known ih, callAddr_step_known ih, enterInstance_step_known ih, envLoop_step_known ih, dispatch_step_known ih⟩
+
+example (G : Glob E) (points : Roadmap.Evm.FailurePoints) (n : Nat) (F : Fr) {Γ : RCtx} {τ : STy}
+    (e : RExpr E Γ τ) (d : Decl) {ps : List STy} (vs : Vals E.layout ps) (rs : List STy) :
+    (∀ known, Below (evalE (plan := some points) (calldataKnown := known) G F n e)
+        (evalE (plan := some points) (calldataKnown := known) G F (n + 1) e)) ∧
+      Below (callLibrary (plan := some points) G F n d vs rs)
+        (callLibrary (plan := some points) G F (n + 1) d vs rs) :=
+  ⟨fun known => (belowAtKnown G points n).evalE known F e, (belowAtKnown G points n).callLibrary F d vs rs⟩
 
 end
 
@@ -323,7 +325,6 @@ theorem dispatch_step (ih : BelowAt G points n) (F : Fr) (input : Solidity.Roadm
     Below (dispatch (plan := some points) G F (n + 1) input) (dispatch (plan := some points) G F (n + 1 + 1) input) := by
   exact (belowAtKnown G points (n + 1)).dispatch F input
 
-/-- **Every interpreter function is monotone in its horizon.** -/
 theorem belowAt (G : Glob E) : ∀ n, BelowAt G points n
   | 0 => belowAt_zero G
   | n + 1 =>
