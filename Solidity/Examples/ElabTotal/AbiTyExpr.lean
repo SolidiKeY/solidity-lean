@@ -22,16 +22,11 @@ theorem name_plain (t : String) (h : t.endsWith "[]" = false) :
     abiTyExpr? (.name t) = some (.named t) := by
   rw [abiTyExpr?_name, if_neg (by simp [h])]
 
-/-- A name with the suffix is an array of what the rest of the name spells. -/
-theorem name_suffix (t : String) (h : t.endsWith "[]" = true) :
-    abiTyExpr? (.name t) = (abiTyExpr? (.name (t.dropRight 2))).map .array := by
-  rw [abiTyExpr?_name, if_pos h]
-
 /-- One suffix over a plain name: both steps of the recursion, by equation. -/
 theorem name_array_plain (t : String) (h : t.endsWith "[]" = true)
     (h' : (t.dropRight 2).endsWith "[]" = false) :
     abiTyExpr? (.name t) = some (.array (.named (t.dropRight 2))) := by
-  rw [name_suffix t h, name_plain _ h']; rfl
+  rw [abiTyExpr?_name, if_pos h, name_plain _ h']; rfl
 
 /-! ### Fixed and dynamic nests (`abiTyExpr?_index`, `abiTyExpr?_array`) -/
 
@@ -78,12 +73,6 @@ theorem nest_none (t : RawExpr) (ns : List Nat) (k : Nat) (h : abiTyExpr? t = no
     abiTyExpr? (arrayNest (fixedNest t ns) k) = none := by
   rw [arrayNest_eq, fixedNest_eq, h]; rfl
 
-/-- A fixed array of a plain name, through three of the equations. -/
-theorem fixed_of_name (t : String) (n : Nat) (h : t.endsWith "[]" = false) :
-    abiTyExpr? (.call "#abiArrayType" [.index (.name t) (.num n)]) =
-      some (.array (.fixed (.named t) n)) := by
-  rw [abiTyExpr?_array, abiTyExpr?_index, name_plain t h]; rfl
-
 /-! ### Other calls (`abiTyExpr?_call`) -/
 
 /-- A call that is not the array marker on one argument. -/
@@ -129,8 +118,10 @@ theorem enum_in_nest (t : RawExpr) (ns : List Nat) (k : Nat) :
 /-! ### Everything else (`abiTyExpr?_other`) -/
 
 /-- An array size that is not a literal is refused. -/
-theorem index_name (t : RawExpr) (x : String) : abiTyExpr? (.index t (.name x)) = none := by
+theorem index_nonliteral (t e : RawExpr) (h : ∀ m, e ≠ .num m) :
+    abiTyExpr? (.index t e) = none := by
   apply abiTyExpr?_other <;> simp
+  exact fun _ m _ => h m
 
 /-- Literals, tuples and members spell no ABI type. -/
 theorem refused (n : Nat) (b : Bool) (es : List RawExpr) (e : RawExpr) (f : String) :
