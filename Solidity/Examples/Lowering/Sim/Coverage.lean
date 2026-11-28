@@ -1335,6 +1335,51 @@ theorem state_coverage (hk : Solidity.Goals.elabKernelTotal) :
   diagram_total_primitive_state_boolean_statements statementBody stateEmitted state_in_domain
     (state_production hk) state_accepted
 
+/-- The integer local is retained while the Boolean assignment targets the second slot. -/
+def mixedBody : Body :=
+  { statementBody with input := { statementBody.input with
+      before := ⟨(assignmentLocals true, 0), {}⟩ } }
+def mixedOutput : Solidity.Correctness.Lowering.Checker.Output stateContract [.val .uint, .val .bool] where
+  raw := statementRaw
+  afterLower := ⟨(assignmentLocals true, 0), {}⟩
+  elabScope := { funs := [] }
+  beforeElab := ⟨(assignmentLocals true, 0), {}⟩
+  afterElab := ⟨(assignmentLocals true, 0), {}⟩
+  elaborated := assignmentProgram stateContract true
+  names := (@ECtx.toNCtx productionNames (assignmentLocals true)).names
+  program := ⟨_, .cons (.assignLocal (.there .here) (.simple (.bool true))) .nil⟩
+def mixedEmitted : Emitted := ⟨stateContract, [.val .uint, .val .bool], mixedOutput⟩
+
+theorem mixed_in_domain : BooleanStatements.PrimitiveLocalsInput mixedBody mixedEmitted := by
+  refine ⟨rfl, ⟨⟨[("flag", .bool)], rfl⟩, rfl⟩, rfl, rfl, rfl,
+    [("n", .uint), ("i", .bool)], ["i"], _, rfl, rfl, .assign (by decide) (.bool true), ?_⟩
+  intro x hx
+  have h : x = "i" := List.mem_singleton.mp hx
+  subst x
+  rfl
+
+theorem mixed_not_boolean_only : ¬ BooleanStatements.PrimitiveStateInput mixedBody mixedEmitted := by
+  rintro ⟨_, _, _, _, _, names, stmt, locals, _⟩
+  cases names <;> cases locals
+
+/-- Actual mixed-context elaboration retains the integer slot, names, counter and memo. -/
+theorem mixed_production (hk : Solidity.Goals.elabKernelTotal) :
+    @ProductionV2 productionNames mixedBody mixedEmitted := by
+  letI : FreshNames := productionNames
+  refine ⟨⟨rfl, ?_⟩, ⟨?_, rfl⟩, ⟨⟨rfl, rfl, rfl⟩, rfl, rfl⟩⟩
+  · exact lowerAt_of_lowersTo (raw := statementRaw) (out := statementRaw)
+      (before := mixedBody.input.before) (after := mixedOutput.afterLower) ⟨4, rfl⟩
+  · simpa only [List.append_nil] using CoverageBranch.actual_list
+      (CoverageBranch.Children.cons (boolean_assignment_write_with hk stateContract true true 0)
+        (CoverageBranch.Children.nil (assignmentLocals true, 0) ({} : CallMemo)))
+
+theorem mixed_accepted : Accepted mixedEmitted := by repeat constructor
+
+theorem mixed_coverage (hk : Solidity.Goals.elabKernelTotal) :
+    ∃ b' : Body, b'.SameInput mixedBody ∧ ∃ m, diagram.Assoc b' mixedEmitted m :=
+  diagram_total_primitive_locals_boolean_statements mixedBody mixedEmitted mixed_in_domain
+    (mixed_production hk) mixed_accepted
+
 end Solidity.Examples.Lowering.Sim.Coverage
 
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.spells_aligned
@@ -1410,3 +1455,6 @@ end Solidity.Examples.Lowering.Sim.Coverage
 
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.state_production
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.state_coverage
+
+#print axioms Solidity.Examples.Lowering.Sim.Coverage.mixed_production
+#print axioms Solidity.Examples.Lowering.Sim.Coverage.mixed_coverage
