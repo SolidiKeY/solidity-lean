@@ -1,3 +1,4 @@
+import Solidity.Yul.Layout.Shared.Vocabulary
 import Solidity.Yul.Views.MemoryLayout
 import Solidity.Yul.Views.Inputs
 
@@ -9,11 +10,6 @@ This preparation encodes their header/live payload and retains all other bytes,
 including allocation padding. It does not mutate the logical source heap.
 -/
 namespace Solidity.Yul.Views
-
-def bytesObjectView (bs : List UInt8) (length_bound : bs.length < 2 ^ 256)
-    (residual : ByteView) (base : Nat) : ByteView :=
-  copyBytes (mstore residual base ⟨bs.length, length_bound⟩)
-    (calldataBytes bs) (base + 32) 0 bs.length
 
 theorem bytesObject_header (bs : List UInt8) (hl : bs.length < 2 ^ 256) (m : ByteView) (base : Nat) :
     mload (bytesObjectView bs hl m base) base = ⟨bs.length, hl⟩ := by

@@ -1,3 +1,4 @@
+import Solidity.Yul.Layout.Shared.Vocabulary
 import Solidity.Yul.Views.Regions
 import Solidity.Source.WellTyped
 
@@ -11,19 +12,6 @@ The complete final compiler theorem must quantify over valid placements and
 show refinement for the target's selected placement, with exact observations.
 -/
 namespace Solidity.Yul.Views
-
-/-- Solidity memory object layout: bytes/string payloads are packed; ordinary
- arrays and structs use words, with a length header only for dynamic arrays. -/
-inductive MemoryShape where
-  | bytes (length : Nat)
-  | array (dynamic : Bool) (length : Nat)
-  | strct (fields : Nat)
-  deriving DecidableEq, Repr
-
-def MemoryShape.size : MemoryShape → Nat
-  | .bytes n => 32 + ((n + 31) / 32) * 32
-  | .array dynamic n => (if dynamic then 32 else 0) + n * 32
-  | .strct n => n * 32
 
 /-- The shape is an obligation against actual typed heap contents. Nested
  reference members are pointer words, not inline recursive object copies. -/

@@ -1,3 +1,4 @@
+import Solidity.Yul.Layout.Shared.Vocabulary
 import Solidity.Yul.Views.ScalarBytes
 
 /-!
@@ -49,10 +50,6 @@ theorem patchBytes_unchanged (m : ByteView) (base n : Nat) (bs : Fin n → UInt8
   · rename_i ha
     rw [h, Nat.add_sub_of_le ha.1]
   · rfl
-
-/-- First fitting low-byte position, including the mandatory inter-slot gap. -/
-def packedStart (cursor width : Nat) : Nat :=
-  if cursor % 32 + width ≤ 32 then cursor else cursor + (32 - cursor % 32)
 
 theorem packedStart_spec (cursor : Nat) (f : Field) :
     cursor ≤ packedStart cursor f.width ∧ packedStart cursor f.width % 32 + f.width ≤ 32 := by

@@ -1,6 +1,4 @@
 import Solidity.Yul.Layout.Shared.Recursive
-import Solidity.Yul.Views.ScalarWriteback
-import Solidity.Yul.Views.MemoryContract
 
 /-! Shared layout geometry and scalar correspondence contracts. The full
 per-shape instance relation remains in `Solidity.Goals.Shrink`. -/
