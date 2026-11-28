@@ -1,0 +1,2540 @@
+[
+  {
+    "source": "Solidity/Examples/Benchmark/Algorithms/BinarySearch.lean",
+    "contract": "Solidity.Examples.Benchmark.Algorithms.BinarySearch.BinarySearch",
+    "function": "search(Solidity.Ty.ref (Solidity.RefTy.array (Solidity.Ty.prim (Solidity.PrimTy.uint))),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Algorithms/FastExponentiation.lean",
+    "contract": "Solidity.Examples.Benchmark.Algorithms.FastExponentiation.FastExponentiation",
+    "function": "power(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Algorithms/Fibonacci.lean",
+    "contract": "Solidity.Examples.Benchmark.Algorithms.Fibonacci.Fibonacci",
+    "function": "fibonacci(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Algorithms/FindIndex.lean",
+    "contract": "Solidity.Examples.Benchmark.Algorithms.FindIndex.FindIndex",
+    "function": "firstNegative(Solidity.Ty.ref (Solidity.RefTy.array (Solidity.Ty.prim (Solidity.PrimTy.int))))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Algorithms/Gcd.lean",
+    "contract": "Solidity.Examples.Benchmark.Algorithms.Gcd.Gcd",
+    "function": "gcd(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Algorithms/InsertionSort.lean",
+    "contract": "Solidity.Examples.Benchmark.Algorithms.InsertionSort.InsertionSort",
+    "function": "sort(Solidity.Ty.ref (Solidity.RefTy.array (Solidity.Ty.prim (Solidity.PrimTy.uint))))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "pending"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Algorithms/LinearSearch.lean",
+    "contract": "Solidity.Examples.Benchmark.Algorithms.LinearSearch.LinearSearch",
+    "function": "find(Solidity.Ty.ref (Solidity.RefTy.array (Solidity.Ty.prim (Solidity.PrimTy.uint))),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Algorithms/Maximum.lean",
+    "contract": "Solidity.Examples.Benchmark.Algorithms.Maximum.Maximum",
+    "function": "maximum(Solidity.Ty.ref (Solidity.RefTy.array (Solidity.Ty.prim (Solidity.PrimTy.uint))))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Algorithms/Reverse.lean",
+    "contract": "Solidity.Examples.Benchmark.Algorithms.Reverse.Reverse",
+    "function": "reverse()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Algorithms/Sum.lean",
+    "contract": "Solidity.Examples.Benchmark.Algorithms.Sum.Sum",
+    "function": "sum(Solidity.Ty.ref (Solidity.RefTy.array (Solidity.Ty.prim (Solidity.PrimTy.uint))))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "pending"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Coin.lean",
+    "contract": "Solidity.Examples.Benchmark.Coin.Coin",
+    "function": "constructor()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Coin.lean",
+    "contract": "Solidity.Examples.Benchmark.Coin.Coin",
+    "function": "mint(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Coin.lean",
+    "contract": "Solidity.Examples.Benchmark.Coin.Coin",
+    "function": "send(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Counter.lean",
+    "contract": "Solidity.Examples.Benchmark.Counter.Counter",
+    "function": "dec()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Counter.lean",
+    "contract": "Solidity.Examples.Benchmark.Counter.Counter",
+    "function": "get()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Counter.lean",
+    "contract": "Solidity.Examples.Benchmark.Counter.Counter",
+    "function": "inc()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/ConstantProduct.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.ConstantProduct.ConstantProduct",
+    "function": "swap(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/Escrow.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.Escrow.Escrow",
+    "function": "constructor()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/Escrow.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.Escrow.Escrow",
+    "function": "deposit(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/Escrow.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.Escrow.Escrow",
+    "function": "depositsOf(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/Escrow.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.Escrow.Escrow",
+    "function": "withdraw(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/FixedRateVault.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.FixedRateVault.FixedRateVault",
+    "function": "deposit()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/FixedRateVault.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.FixedRateVault.FixedRateVault",
+    "function": "withdraw(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/RefundEscrow.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.RefundEscrow.RefundEscrow",
+    "function": "beneficiaryWithdraw()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "pending"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/RefundEscrow.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.RefundEscrow.RefundEscrow",
+    "function": "close()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/RefundEscrow.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.RefundEscrow.RefundEscrow",
+    "function": "constructor(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/RefundEscrow.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.RefundEscrow.RefundEscrow",
+    "function": "deposit(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/RefundEscrow.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.RefundEscrow.RefundEscrow",
+    "function": "enableRefunds()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/RefundEscrow.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.RefundEscrow.RefundEscrow",
+    "function": "withdraw(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "_min(uint,uint)",
+    "reading": "solc",
+    "tag": "internal",
+    "obligationKind": "source-report",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "internal",
+    "certified": "internal"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "balanceOf(address)",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-getter",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "constructor(address,address)",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "source-report",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "duration()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-getter",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "earned(address)",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "source-report",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "finishAt()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-getter",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "getReward()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "source-report",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": null,
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "lastTimeRewardApplicable()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "source-report",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": null,
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "notifyRewardAmount(uint)",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "source-report",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "unsupported",
+    "certified": "unsupported"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "owner()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-getter",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "rewardPerToken()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "source-report",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "rewardPerTokenStored()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-getter",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "rewardRate()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-getter",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "rewards(address)",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-getter",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "rewardsToken()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-getter",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "setRewardsDuration(uint)",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "source-report",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "stake(uint)",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "source-report",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": null,
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "stakingToken()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-getter",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "totalSupply()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-getter",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "updatedAt()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-getter",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "userRewardPerTokenPaid(address)",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-getter",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingPool.StakingRewards",
+    "function": "withdraw(uint)",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "source-report",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": null,
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingRewards.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingRewards.StakingRewards",
+    "function": "earned(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/StakingRewards.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.StakingRewards.StakingRewards",
+    "function": "rewardPerToken(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/WrappedEther.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.WrappedEther.WrappedEther",
+    "function": "deposit()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "pending"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Defi/WrappedEther.lean",
+    "contract": "Solidity.Examples.Benchmark.Defi.WrappedEther.WrappedEther",
+    "function": "withdraw(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "pending"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/ERC20.lean",
+    "contract": "Solidity.Examples.Benchmark.ERC20.ERC20",
+    "function": "_burn(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/ERC20.lean",
+    "contract": "Solidity.Examples.Benchmark.ERC20.ERC20",
+    "function": "_mint(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/ERC20.lean",
+    "contract": "Solidity.Examples.Benchmark.ERC20.ERC20",
+    "function": "approve(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/ERC20.lean",
+    "contract": "Solidity.Examples.Benchmark.ERC20.ERC20",
+    "function": "burn(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/ERC20.lean",
+    "contract": "Solidity.Examples.Benchmark.ERC20.ERC20",
+    "function": "mint(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/ERC20.lean",
+    "contract": "Solidity.Examples.Benchmark.ERC20.ERC20",
+    "function": "transfer(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/ERC20.lean",
+    "contract": "Solidity.Examples.Benchmark.ERC20.ERC20",
+    "function": "transferFrom(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/EtherWallet.lean",
+    "contract": "Solidity.Examples.Benchmark.EtherWallet.EtherWallet",
+    "function": "constructor()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/EtherWallet.lean",
+    "contract": "Solidity.Examples.Benchmark.EtherWallet.EtherWallet",
+    "function": "getBalance()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/EtherWallet.lean",
+    "contract": "Solidity.Examples.Benchmark.EtherWallet.EtherWallet",
+    "function": "withdraw(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/EnglishAuction.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.EnglishAuction.EnglishAuction",
+    "function": "auctionEnd()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/EnglishAuction.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.EnglishAuction.EnglishAuction",
+    "function": "bid()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/EnglishAuction.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.EnglishAuction.EnglishAuction",
+    "function": "constructor(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/EnglishAuction.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.EnglishAuction.EnglishAuction",
+    "function": "withdraw()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "pending"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Multisig.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Multisig.Multisig",
+    "function": "confirm(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Multisig.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Multisig.Multisig",
+    "function": "constructor(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Multisig.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Multisig.Multisig",
+    "function": "execute(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "pending"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Multisig.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Multisig.Multisig",
+    "function": "revoke(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Multisig.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Multisig.Multisig",
+    "function": "submit(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Ownable.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Ownable.Ownable",
+    "function": "constructor()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Ownable.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Ownable.Ownable",
+    "function": "owner()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Ownable.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Ownable.Ownable",
+    "function": "renounceOwnership()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Ownable.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Ownable.Ownable",
+    "function": "transferOwnership(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Pausable.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Pausable.Pausable",
+    "function": "constructor()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Pausable.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Pausable.Pausable",
+    "function": "pause()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Pausable.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Pausable.Pausable",
+    "function": "paused()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Pausable.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Pausable.Pausable",
+    "function": "unpause()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Timelock.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Timelock.Timelock",
+    "function": "cancel(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Timelock.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Timelock.Timelock",
+    "function": "constructor(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Timelock.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Timelock.Timelock",
+    "function": "execute(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "pending"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Timelock.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Timelock.Timelock",
+    "function": "schedule(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Voting.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Voting.Voting",
+    "function": "constructor(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Voting.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Voting.Voting",
+    "function": "giveRightToVote(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Governance/Voting.lean",
+    "contract": "Solidity.Examples.Benchmark.Governance.Voting.Voting",
+    "function": "vote(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Mapping.lean",
+    "contract": "Solidity.Examples.Benchmark.Mapping.Mapping",
+    "function": "get(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Mapping.lean",
+    "contract": "Solidity.Examples.Benchmark.Mapping.Mapping",
+    "function": "remove(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Mapping.lean",
+    "contract": "Solidity.Examples.Benchmark.Mapping.Mapping",
+    "function": "set(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Mapping.lean",
+    "contract": "Solidity.Examples.Benchmark.Mapping.NestedMapping",
+    "function": "get(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Mapping.lean",
+    "contract": "Solidity.Examples.Benchmark.Mapping.NestedMapping",
+    "function": "remove(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Mapping.lean",
+    "contract": "Solidity.Examples.Benchmark.Mapping.NestedMapping",
+    "function": "set(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.bool))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Purchase.lean",
+    "contract": "Solidity.Examples.Benchmark.Purchase.Purchase",
+    "function": "abort()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Purchase.lean",
+    "contract": "Solidity.Examples.Benchmark.Purchase.Purchase",
+    "function": "confirmPurchase()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Purchase.lean",
+    "contract": "Solidity.Examples.Benchmark.Purchase.Purchase",
+    "function": "confirmReceived()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Purchase.lean",
+    "contract": "Solidity.Examples.Benchmark.Purchase.Purchase",
+    "function": "constructor()",
+    "reading": "solc",
+    "tag": "skip",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "skip",
+    "certified": "skip"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Purchase.lean",
+    "contract": "Solidity.Examples.Benchmark.Purchase.Purchase",
+    "function": "refundSeller()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/SimpleStorage.lean",
+    "contract": "Solidity.Examples.Benchmark.SimpleStorage.SimpleStorage",
+    "function": "get()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/SimpleStorage.lean",
+    "contract": "Solidity.Examples.Benchmark.SimpleStorage.SimpleStorage",
+    "function": "set(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Syntax.lean",
+    "contract": "Solidity.Examples.Benchmark.Syntax.CallsCtor",
+    "function": "constructor()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Syntax.lean",
+    "contract": "Solidity.Examples.Benchmark.Syntax.CallsCtor",
+    "function": "f()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": null,
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Syntax.lean",
+    "contract": "Solidity.Examples.Benchmark.Syntax.Elaborates",
+    "function": "get()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Syntax.lean",
+    "contract": "Solidity.Examples.Benchmark.Syntax.Elaborates",
+    "function": "pay(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Syntax.lean",
+    "contract": "Solidity.Examples.Benchmark.Syntax.MissingArg",
+    "function": "f()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": null,
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Syntax.lean",
+    "contract": "Solidity.Examples.Benchmark.Syntax.NamedArgs",
+    "function": "f(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Syntax.lean",
+    "contract": "Solidity.Examples.Benchmark.Syntax.NamedArgs",
+    "function": "g()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Syntax.lean",
+    "contract": "Solidity.Examples.Benchmark.Syntax.Twice",
+    "function": "h()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Syntax.lean",
+    "contract": "Solidity.Examples.Benchmark.Syntax.TwiceLocal",
+    "function": "f(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Syntax.lean",
+    "contract": "Solidity.Examples.Benchmark.Syntax.WithCtor",
+    "function": "constructor(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC1155.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC1155.ERC1155",
+    "function": "_setApprovalForAll(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.bool))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "pending"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC1155.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC1155.ERC1155",
+    "function": "_update(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.ref (Solidity.RefTy.array (Solidity.Ty.prim (Solidity.PrimTy.uint))),Solidity.Ty.ref (Solidity.RefTy.array (Solidity.Ty.prim (Solidity.PrimTy.uint))))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC1155.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC1155.ERC1155",
+    "function": "balanceOf(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC1155.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC1155.ERC1155",
+    "function": "isApprovedForAll(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC1155.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC1155.ERC1155",
+    "function": "setApprovalForAll(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.bool))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "pending"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC20.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC20.ERC20",
+    "function": "_burn(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC20.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC20.ERC20",
+    "function": "_mint(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC20.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC20.ERC20",
+    "function": "approve(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "pending"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC20.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC20.ERC20",
+    "function": "burn(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC20.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC20.ERC20",
+    "function": "mint(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC20.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC20.ERC20",
+    "function": "transfer(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "pending"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC20.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC20.ERC20",
+    "function": "transferFrom(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC20Burnable.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC20Burnable.ERC20Burnable",
+    "function": "_burn(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC20Burnable.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC20Burnable.ERC20Burnable",
+    "function": "_spendAllowance(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC20Burnable.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC20Burnable.ERC20Burnable",
+    "function": "burn(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC20Burnable.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC20Burnable.ERC20Burnable",
+    "function": "burnFrom(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC20Capped.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC20Capped.ERC20Capped",
+    "function": "_mint(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC20Capped.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC20Capped.ERC20Capped",
+    "function": "cap()",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC20Capped.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC20Capped.ERC20Capped",
+    "function": "constructor(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC721.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC721.ERC721",
+    "function": "_burn(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC721.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC721.ERC721",
+    "function": "_isApprovedOrOwner(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC721.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC721.ERC721",
+    "function": "_mint(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC721.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC721.ERC721",
+    "function": "approve(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC721.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC721.ERC721",
+    "function": "balanceOf(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC721.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC721.ERC721",
+    "function": "getApproved(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC721.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC721.ERC721",
+    "function": "ownerOf(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": "proved"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC721.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC721.ERC721",
+    "function": "setApprovalForAll(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.bool))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": "pending"
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC721.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC721.ERC721",
+    "function": "transferFrom(Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint),Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "proved",
+    "certified": null
+  },
+  {
+    "source": "Solidity/Examples/Benchmark/Tokens/ERC721Burnable.lean",
+    "contract": "Solidity.Examples.Benchmark.Tokens.ERC721Burnable.ERC721Burnable",
+    "function": "burn(Solidity.Ty.prim (Solidity.PrimTy.uint))",
+    "reading": "solc",
+    "tag": "specified",
+    "obligationKind": "synthetic-specification",
+    "assumptions": {
+      "callback": "noCallback",
+      "overflow": "default",
+      "tails": "solc",
+      "order": "legacy",
+      "hash": "opaque",
+      "zeroAddress": "noCode"
+    },
+    "fast": "pending",
+    "certified": null
+  }
+]
