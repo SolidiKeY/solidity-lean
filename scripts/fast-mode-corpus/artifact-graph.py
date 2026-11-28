@@ -104,6 +104,7 @@ def derive_from_lake(root, input_lean, prefix):
     return {'selectedArtifacts': derive_selected(runtime, queries),
             'buildInputs': derive_build_inputs(root, prefix),
             'modules': modules, 'cPaths': {m: resolve_path(queries[m][0]) for m in modules},
+            'importArts': {m: sorted(resolve_path(p) for p in runtime[m]) for m in modules},
             'compilerCommand': shutil.which(env.get('CC', 'cc'))}
 
 
