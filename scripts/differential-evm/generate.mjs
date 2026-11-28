@@ -27,7 +27,12 @@ export function generate(seed, count) {
     const target='exit';
     push(BigInt(next()%2));instructions.push({op:'JUMPI',target});
     push(word());instructions.push({op:'POP'});
-    instructions.push({op:'JUMP',target},{op:'JUMPDEST',label:target});
+    // Reserved final word makes both branch decisions observable in memory.
+    const marker=1n+word()%(W-2n);
+    push(marker);push(224n);instructions.push({op:'MSTORE'});
+    instructions.push({op:'JUMP',target});
+    push(marker+1n);push(224n);instructions.push({op:'MSTORE'});
+    instructions.push({op:'JUMPDEST',label:target});
     push(BigInt(next()%97));push(BigInt(next()%4*32));
     instructions.push({op:pick(['RETURN','REVERT'])});
     return {schema:1,seed,index,calldata:Array.from({length:next()%97},()=> (next()%256).toString(16).padStart(2,'0')).join(''),instructions};
