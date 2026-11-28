@@ -442,6 +442,12 @@ import Solidity.Examples.RedTeam.Backend.ShortErrorData
 import Solidity.Examples.RedTeam.Backend.TransientSstore
 import Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn
 import Solidity.Examples.RedTeam.Evm.Dup17
+import Solidity.Examples.RedTeam.Frontend.AttachedCallLegacy
+import Solidity.Examples.RedTeam.Frontend.ConstantWrapViaIR
+import Solidity.Examples.RedTeam.Frontend.FallbackInvariant
+import Solidity.Examples.RedTeam.Frontend.ForcedBalanceInvariant
+import Solidity.Examples.RedTeam.Frontend.IndexedEmitLegacy
+import Solidity.Examples.RedTeam.Frontend.NamedArgsViaIR
 import Solidity.Examples.RedTeam.Frontend.QuotedInvariant
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
 import Solidity.Examples.RedTeam.Source.BaseArgOrder
