@@ -1,10 +1,5 @@
 import Solidity.Source.FailureMachine
 
-/-! Full-state law for the actual Source event emitter. Connecting the stored
-cursor to the explicit plan remains a producer obligation; this theorem
-describes actual behavior for every typed cursor and does not install recursive
-Eval/Session hooks. A reached stop emits no event and retains every other
-caller/state field. No rollback, catch selection or plan realization is claimed. -/
 namespace Solidity.Source.FailureExecution
 open EM
 theorem emit_stopped_run {E : Env} {Γ : RCtx} (plan : Roadmap.Evm.FailurePoints)
@@ -30,6 +25,13 @@ theorem emit_stopped_run {E : Env} {Γ : RCtx} (plan : Roadmap.Evm.FailurePoints
   simp only [StateT.bind]
   rw [hc]
   rfl
+
+theorem emit_stopped_events {E : Env} {Γ : RCtx} (plan : Roadmap.Evm.FailurePoints)
+    (event : Roadmap.Event) (l : Locals E.layout Γ) (s : St E)
+    (stop : Stop s.resource.nextRequest s.resource.nextFrame)
+    (h : s.resource.stop? = some stop) :
+    ((Source.emitEvent event (some plan)).run (l,s)).2.2.events = s.events := by
+  rw [emit_stopped_run plan event l s stop h]
 /- BEGIN GENERATED EVENT PINS -/
 /-- info: 'Solidity.Source.emitEvent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.Source.emitEvent
