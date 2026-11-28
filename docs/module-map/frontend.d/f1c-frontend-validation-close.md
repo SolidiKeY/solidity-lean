@@ -1,1 +1,1 @@
-| `Correctness/Frontend/ValidatorsExercised.lean` | Additive canonical-result adapter for frontend consumers and exact acceptance characterization; the original validation goal remains open. |
+| `Correctness/Frontend/ValidatorsExercised.lean` | Canonical-result v2 adapter for frontend consumers, accepting exactly the original evaluator results with positive denominator and coprime numerator/denominator. |
