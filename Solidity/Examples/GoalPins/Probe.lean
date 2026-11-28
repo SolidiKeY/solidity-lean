@@ -13,7 +13,7 @@ until the traversal is re-cut. -/
 namespace Solidity.Examples.GoalPins.Probe
 open Lean Elab Command
 
-/-- Graph-depth fuel for every probe; 22 is the smallest that suffices today. -/
+/-- Graph-depth fuel for every probe; 21 is the smallest that suffices today. -/
 def probeFuel : Nat := 24
 
 /-- Fail unless `name` digests to 32 bytes within `probeFuel`. -/
