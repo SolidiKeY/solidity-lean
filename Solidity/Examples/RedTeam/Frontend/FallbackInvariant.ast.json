@@ -1,0 +1,38 @@
+{
+ "header": {
+  "solcVersion": "0.8.34+commit.80d5c536.Emscripten.clang",
+  "sourceSha256": "7e23fc3d0d3648d6575f0f3c1cd18eeeb7297c905fbca9bb318c8068ae3f6ce0",
+  "solkeyCommit": "473da8944ca7329e6b76819863591407db26e7ec",
+  "source": "Solidity/Examples/RedTeam/Frontend/FallbackInvariant.sol",
+  "provenanceVersion": 1,
+  "compilerFile": "soljson-v0.8.34+commit.80d5c536.js",
+  "compilerSha256": "c8649f8d57f81b3244c7d2dd662efc0620d1ae296f623b347a2c616a6cfd11d8",
+  "validationStage": "analysis",
+  "settings": {
+   "viaIR": false,
+   "evmVersion": "osaka",
+   "optimizer": {
+    "enabled": false,
+    "runs": 200
+   },
+   "libraries": {},
+   "remappings": [],
+   "outputSelection": {
+    "*": {
+     "": [
+      "ast"
+     ]
+    }
+   }
+  },
+  "acceptedPragmas": [
+   [
+    "solidity",
+    "^",
+    "0.8",
+    ".34"
+   ]
+  ]
+ },
+ "ast": {"id":30,"nodeType":"SourceUnit","nodes":[{"literals":["solidity","^","0.8",".34"],"nodeType":"PragmaDirective","src":"39:24:0","line":2},{"canonicalName":"FallbackInvariant","contractKind":"contract","documentation":{"nodeType":"StructuredDocumentation","src":"64:33:0","line":3,"text":"@custom:key invariant x == 0"},"id":29,"name":"FallbackInvariant","nodeType":"ContractDefinition","nodes":[{"constant":false,"id":4,"mutability":"mutable","name":"x","nodeType":"VariableDeclaration","src":"130:6:0","line":5,"stateVariable":true,"storageLocation":"default","typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"},"typeName":{"name":"uint","nodeType":"ElementaryTypeName","src":"130:4:0","line":5,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"visibility":"internal"},{"body":{"nodeType":"Block","src":"186:26:0","line":6,"statements":[{"expression":{"leftHandSide":{"name":"r","nodeType":"Identifier","referencedDeclaration":7,"src":"188:1:0","line":6,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"nodeType":"Assignment","operator":"=","rightHandSide":{"name":"x","nodeType":"Identifier","referencedDeclaration":4,"src":"192:1:0","line":6,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"src":"188:5:0","line":6,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"nodeType":"ExpressionStatement","src":"188:5:0","line":6},{"expression":{"arguments":[{"commonType":{"typeIdentifier":"t_uint256","typeString":"uint256"},"leftExpression":{"name":"r","nodeType":"Identifier","referencedDeclaration":7,"src":"202:1:0","line":6,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"nodeType":"BinaryOperation","operator":"==","rightExpression":{"kind":"number","nodeType":"Literal","src":"207:1:0","line":6,"typeDescriptions":{"typeString":"int_const 0","typeIdentifier":"t_rational_0_by_1"},"value":"0"},"src":"202:6:0","line":6,"typeDescriptions":{"typeString":"bool","typeIdentifier":"t_bool"}}],"expression":{"name":"assert","nodeType":"Identifier","referencedDeclaration":-3,"src":"195:6:0","line":6,"typeDescriptions":{"typeString":"function (bool) pure","typeIdentifier":"t_function_assert_pure$_t_bool_$returns$__$"}},"kind":"functionCall","names":[],"nodeType":"FunctionCall","src":"195:14:0","line":6,"tryCall":false,"typeDescriptions":{"typeString":"tuple()","typeIdentifier":"t_tuple$__$"}},"nodeType":"ExpressionStatement","src":"195:14:0","line":6}]},"functionSelector":"6d4ce63c","id":20,"kind":"function","name":"get","nodeType":"FunctionDefinition","parameters":{"nodeType":"ParameterList","parameters":[],"src":"154:2:0","line":6},"returnParameters":{"nodeType":"ParameterList","parameters":[{"constant":false,"id":7,"mutability":"mutable","name":"r","nodeType":"VariableDeclaration","src":"178:6:0","line":6,"stateVariable":false,"storageLocation":"default","typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"},"typeName":{"name":"uint","nodeType":"ElementaryTypeName","src":"178:4:0","line":6,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"visibility":"internal"}],"src":"177:8:0","line":6},"src":"142:70:0","line":6,"stateMutability":"view","visibility":"public"},{"body":{"nodeType":"Block","src":"237:10:0","line":7,"statements":[{"expression":{"leftHandSide":{"name":"x","nodeType":"Identifier","referencedDeclaration":4,"src":"239:1:0","line":7,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"nodeType":"Assignment","operator":"=","rightHandSide":{"kind":"number","nodeType":"Literal","src":"243:1:0","line":7,"typeDescriptions":{"typeString":"int_const 1","typeIdentifier":"t_rational_1_by_1"},"value":"1"},"src":"239:5:0","line":7,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"nodeType":"ExpressionStatement","src":"239:5:0","line":7}]},"id":28,"kind":"fallback","name":"","nodeType":"FunctionDefinition","parameters":{"nodeType":"ParameterList","parameters":[],"src":"225:2:0","line":7},"returnParameters":{"nodeType":"ParameterList","parameters":[],"src":"237:0:0","line":7},"src":"217:30:0","line":7,"stateMutability":"nonpayable","visibility":"external"}],"src":"97:152:0","line":4}],"src":"39:211:0","line":2}
+}

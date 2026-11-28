@@ -440,6 +440,7 @@ import Solidity.Examples.RecursiveStorage
 import Solidity.Examples.RedTeam.Evm.Dup17
 import Solidity.Examples.RedTeam.Frontend.AttachedCallLegacy
 import Solidity.Examples.RedTeam.Frontend.ConstantWrapViaIR
+import Solidity.Examples.RedTeam.Frontend.FallbackInvariant
 import Solidity.Examples.RedTeam.Frontend.IndexedEmitLegacy
 import Solidity.Examples.RedTeam.Frontend.NamedArgsViaIR
 import Solidity.Examples.RedTeam.Frontend.ProbeOrd4
