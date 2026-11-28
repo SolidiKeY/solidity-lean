@@ -16,20 +16,25 @@ An addition to `Syntax/Elab/Measure.lean`, which stays as it is.  The knot of
   the callbacks), `fix μ F` satisfies `K = F K` and is its only stable solution.
 * `fix_induction`: predicates on successful runs that `F` keeps hold of
   `fix μ F`, with no guard and no stability.
-* `Call`, `rank`: the three entries and their rank, lexicographic in the scope's
-  `callRank`, the source loops left, the expression height, a tier (a call arm,
-  an expression, a statement's control weight) and the expression's nodes.
-* Decreases, each from one hypothesis on the callee's input (`rank_lt`): a
-  callee's body (`rank_body`, the scopes of `elabCallRetCore`), a subexpression
-  (`rank_hoist`), a call's argument (`rank_arg`), a statement's own expression
-  (`rank_stmt_hoist`) and child (`rank_child`), a lowered loop (`rank_lowered`).
+* `Call`, `rank`: the three entries and a candidate rank, lexicographic in the
+  scope's `callRank`, the source loops left, the expression height, a tier (a
+  call arm, an expression, a statement's control weight) and the nodes.
+* Decreases of `rank`, each under the stated bound on the callee's input
+  (`rank_lt`): a callee's body (`rank_body`, the scopes of `elabCallRetCore`), a
+  subexpression (`rank_hoist`), a call's argument (`rank_arg`), a statement's
+  own expression (`rank_own`) and child (`rank_child`), a lowered loop
+  (`rank_lowered`).
 
-The rank is on the knot's own entries, so it asserts nothing of what a record's
-`hoistStmt` may return: the cycles of `Examples/ElabTotal/Measure.lean` and
-`Examples/ElabTotal/Guard.lean` go through a statement the knot does not reach,
-and are ascents here (`Examples/ElabTotal/MeasureV2.lean`).  Not proved here:
-that each arm of `hoistWith`, `elabStmtPWith` and `elabStmt1With` calls only
-below its rank (`Stable` at the knot's functional).
+`rank` is not a measure of the knot as it stands: these lemmas cover the call
+arm, scopes, arguments, blocks and loop lowering, and their bounds fail at
+other arms.  `hoistWith` writes a `while` loop (checked `**`, `#sliceCopy`) and
+statements as high as its input (`a || f()`, an array or struct literal), where
+`rank_written` does not apply; `elabStmt1With` re-enters at a statement no
+lower (`require(c, m)`, a signed compound assignment, a tuple assignment); and
+the dispatch helpers write an `if` as high as the call.  A rank for those arms,
+and `Stable` at the knot's functional, are not established here.  The cycles of
+`Examples/ElabTotal/Measure.lean` and `Examples/ElabTotal/Guard.lean` are ascents
+in `rank` (`Examples/ElabTotal/MeasureV2.lean`).
 -/
 
 namespace Solidity.ElabV2
@@ -189,7 +194,7 @@ instance {α β : Type} [WellFoundedRelation α] [WellFoundedRelation β] [Decid
     | left _ _ x => exact h x
     | right _ _ => exact e rfl
 
-/-- **The knot's rank.** -/
+/-- **A candidate rank** of the knot's entries (see the header for where it fails). -/
 def rank (C : Contract) : Call → ElabScope → Rank
   | .hoist e, sc => (sc.callRank C, 0, height e, 1, e.nodes)
   | .stmt s, sc => (sc.callRank C, stmtCount s, stmtHeight s, CalleeKernel.stmtWeight s + 1, 0)
@@ -294,7 +299,7 @@ theorem rank_call {e : RawExpr} {f : String} {args : List RawExpr}
       (rank C (.hoist e) sc) :=
   rank_lt (.inl rfl) (Nat.le_refl 0) (fun _ => h) (fun _ _ => .inl Nat.zero_lt_one)
 
-/-- `hoistCallCore` to a statement it writes: no source loop, less height. -/
+/-- `hoistCallCore` to a statement, where that has no source loop and less height. -/
 theorem rank_written {e : RawExpr} {s : RawStmt} {sc' : ElabScope}
     (hs : sc'.callRank C = sc.callRank C ∨ WellFoundedRelation.rel (sc'.callRank C) (sc.callRank C))
     (hc : stmtCount s = 0) (h : stmtHeight s < height e) :
