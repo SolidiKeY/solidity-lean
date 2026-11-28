@@ -364,7 +364,27 @@ At the root, the notation's own tests:
 |---|---|
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | Existing `binomialRowsNine` obligation, checked with chunk 128 and preserved in the non-default H109 slow library and CI/full/lane-end/axiom-audit closure. Scoped CI acceptance uses 600 s; the 300 s default/VM STOP remains. |
 | `Examples/Tactics/OpenLoops/RowsNine/{Checkpoint,Stage1,Stage2,Stage3,Finish}.lean` | Kernel-checked continuation checkpoints for the unchanged nine-row binomial walk; 128-step chunks, the original aggregate iteration allowance, and one slow-library time cap per module. |
+| `Examples/RedTeam/Backend/AliasNoWorld.lean` | Red-team witness: with an entry `uint[] storage` alias in `uint[][] rows;`, `compilerTotal`'s conclusion holds at every `L ≤ Lmax` and frame while no world is an `Input` (`Frag.init` flags the alias index-free). |
+| `Examples/RedTeam/Backend/TransientSstore.lean` | Red-team witness: `t = 7;` on `uint transient t;` is accepted by the compiler endpoint and compiled to `SSTORE` on the persistent store, the same code as for `uint t;`; no false theorem. |
+| `Examples/RedTeam/Backend/ShortErrorData.lean` | Red-team witness: `decodeError` and the Source `errorStringBytes` bind the empty reason on 36 bytes (`Error` selector, one zero word), where solc skips `catch Error(string)` below 0x44 bytes; no false theorem. |
+| `Examples/RedTeam/Backend/YulCommentCarriageReturn.lean` | Red-team witness: the Yul import lexer ends a `//` comment at LF only, so `sstore(0,1) //c\r sstore(1,2)` loses the second write where solc runs it; no false theorem. |
+| `Examples/RedTeam/Calculus/DiamondRecursion.lean` | Red-team witness: `⟨ spin(); ⟩ false` is valid for `function spin() { spin(); }` (the recursion bound's `exhausted` frame is accepted by the diamond), though no run returns. |
+| `Examples/RedTeam/Calculus/TermsWtSymbol.lean` | Red-team witness: the term `wt(storage)` denotes `true` on every storage, so `wt(storage) = true` is valid while the predicate `wt(storage)` is refuted on a dirty typed storage. |
+| `Examples/RedTeam/Calculus/TermsHaltingIndex.lean` | Red-team witness: a read at a halting index (`m[x - 1]` at `x = 0`) reads slot `0`, so `x == 0 → m[x - 1] == m[0]` is valid while `¬(x - 1 = 0)` is valid too. |
+| `Examples/RedTeam/Calculus/NotationUndefinedEq.lean` | Red-team witness: `0 - 1 = 0 - 2` and `1 / 0 = 2 / 0` are valid while `¬ 0 - 1 == 0 - 2` is valid too; `ensures \result - 1 == \result - 2` is proved for a function returning `0`; the order on halting operands has no trichotomy. |
+| `Examples/RedTeam/Calculus/NotationAndPrecedence.lean` | Red-team witness: formula-level `&&` binds tighter than `¬`, `{U}` and a modality (`∧` does not), so `¬ x == 1 && x == 2` is valid and its `∧` twin refuted. |
+| `Examples/RedTeam/Calculus/NotationHiddenBinder.lean` | Red-team witness: `¬ x < 0 where int x` (refuted) and `where uint x` (valid) print the same `dl{ ¬x < 0 }`, which reads back as the unsigned one. |
+| `Examples/RedTeam/Calculus/NotationInternalMsgValue.lean` | Red-team witness: `spec!{g}` of an `internal` function assumes `msg.value == 0`, so `ensures \result == 0` is proved for `return msg.value;` though a call under `msg.value == 5` returns `5`. |
+| `Examples/RedTeam/Calculus/NotationNarrowSpec.lean` | Red-team witness: a clause adds `uint8` values at 256 bits: `ensures \result + 1 == 256` is proved for a `uint8` result `255`, where the same sum in a body reverts. |
+| `Examples/RedTeam/Calculus/StmtAssignableDangling.lean` | Red-team witness: `assignable \nothing` is proved for a function that writes through a storage alias dangling past the final length; the next `push()` reads the written `5`. |
 | `Examples/RedTeam/Evm/Dup17.lean` | Red-team witness: `rows.push(one)` of a 16-word static value is in the compiler fragment and compiles to `DUP17`, which the abstract machine runs and the EVM does not have; no false theorem. |
+| `Examples/RedTeam/Frontend/QuotedInvariant.lean` | Executable witness of quoted loop-invariant constant substitution; typed admission controls and fixed-byte value inequality. |
+| `Examples/RedTeam/Frontend/ConstantWrapViaIR.lean` | Witness: via IR solc decides a constant's overflow once for all uses; the import decides per use (`f()` fails, solc returns 44). |
+| `Examples/RedTeam/Frontend/IndexedEmitLegacy.lean` | Witness: legacy solc evaluates an indexed event argument first; the import keeps source order (12 against 21). |
+| `Examples/RedTeam/Frontend/NamedArgsViaIR.lean` | Witness: via IR solc evaluates named arguments as written; the import puts them in parameter order (123 against 231). |
+| `Examples/RedTeam/Frontend/AttachedCallLegacy.lean` | Witness: legacy solc evaluates an attached library call's arguments before its receiver; the import runs the receiver first (12 against 21). |
+| `Examples/RedTeam/Frontend/FallbackInvariant.lean` | Witness: a `fallback` that breaks the contract invariant gets no obligation; `get`'s specification is proved, and `get()` after the fallback fails its `assert`. |
+| `Examples/RedTeam/Frontend/ForcedBalanceInvariant.lean` | Witness: an invariant `address(this).balance == 0` is assumed at entry and `get`'s specification proved; forced ether makes `get()` fail its `assert` under solc. |
 # Storage layout red team
 
 | Module | Its examples |
@@ -388,6 +408,7 @@ At the root, the notation's own tests:
 | `Examples/RedTeam/Syntax/NegNegPrinter.lean` | Red-team witness: the program and clause printers write `-(-y)` as `--y`, a Solidity pre-decrement; runs of both programs from `y := 3` disagree. |
 | `Examples/RedTeam/Trust/ExternBoundary.lean` | Controlled kernel/native disagreement exposing the source trust lint's missing external-implementation inventory; no false theorem. Companion Node test pins the weak lint and stronger census boundaries. |
 | `Examples/RedTeam/Trust/HeadlineAxioms.lean` | Exact registered headline/endpoint type checks and transitive axiom queries; intrinsic model and instruction-list boundary only. |
+| `Examples/RedTeam/Trust/AxiomInjectionLint.lean` | Checker-coverage witness: programmatic declaration injection (`.axiomDecl` via `addDecl`, `addDeclWithoutChecking`) adds an unchecked logical dependency from safe elaboration code with no `scripts/check-trust.mjs` finding, so the fast `checks`/`gate.sh` path (which runs the lint, not `AxiomAudit`) stays green; companion Node test pins the lint blindness and that `#print axioms` is the real guard. No false theorem. |
 | `Examples/RedTeam/Typing/AddressRange.lean` | Red team: `address a = 2^200; address b = a + 1;` (both rejected by solc) elaborate and run to an address above `2^160`. |
 | `Examples/RedTeam/Typing/BytesIntMix.lean` | Red team: implicit `uint8`↔`bytes1`, a short hex literal at `bytes2` and `bytes1 + bytes1` (all rejected by solc) elaborate and run. |
 | `Examples/RedTeam/Typing/ConstantWrite.lean` | Red team: assignments to a `constant` and to an `immutable` outside the constructor (rejected by solc) elaborate and change the values. |
