@@ -17,3 +17,10 @@ test('empty contracts are valid but an empty corpus cannot pass',async()=>{
   const result=await planCorpus({modules:[c.module],contracts:[c]},{list:()=>[],listGetter:()=>[]});
   assert.deepEqual(result.findings,['empty corpus workload']);
 });
+
+test('rejects duplicate contracts, modules and unexpected modules',async()=>{
+  const c=contract('A'), opts={list:()=>listing,listGetter:()=>[]};
+  await assert.rejects(planCorpus({modules:[c.module,c.module],contracts:[c]},opts),/duplicate corpus module/);
+  await assert.rejects(planCorpus({modules:[c.module],contracts:[c,c]},opts),/duplicate corpus contract/);
+  await assert.rejects(planCorpus({modules:['Other'],contracts:[c]},opts),/unexpected module/);
+});

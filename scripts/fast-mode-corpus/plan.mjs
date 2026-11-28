@@ -6,6 +6,13 @@ export async function planCorpus(inventory, {list, listGetter, progress=()=>{}})
       !Array.isArray(inventory.contracts) || typeof list!=='function' ||
       typeof listGetter!=='function' || typeof progress!=='function')
     throw new Error('invalid corpus planning inputs');
+  const modules=new Set(inventory.modules), names=new Set();
+  if (modules.size!==inventory.modules.length) throw new Error('duplicate corpus module');
+  for (const contract of inventory.contracts) {
+    if (!modules.has(contract.module) || names.has(contract.contract))
+      throw new Error('unexpected module or duplicate corpus contract');
+    names.add(contract.contract);
+  }
   const jobs=[], findings=[], represented=new Set();
   for (const contract of inventory.contracts) {
     represented.add(contract.module);
