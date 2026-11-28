@@ -51,3 +51,12 @@ test('duplicate stable function identities fail even when full request identitie
   const result=compareCorpus(make('native'),make('certified'),[row,other]);
   assert.match(result.findings.join('\n'),/duplicate pinned function identity/);
 });
+
+test('obligation kind and tag are visible and must agree in both modes',()=>{
+  const expected={...row,tag:'specified',obligationKind:'synthetic-getter'};
+  const make=(verification,change={})=>({results:[{...expected,status:'proved',verification,...change}],errors:[]});
+  const good=compareCorpus(make('native'),make('certified'),[expected]);
+  assert.equal(good.status,'agree');assert.equal(good.table[0].obligationKind,'synthetic-getter');
+  assert.equal(compareCorpus(make('native',{tag:'box'}),make('certified'),[expected],good.table).status,'bug');
+  assert.equal(compareCorpus(make('native'),make('certified',{obligationKind:'source'}),[expected],good.table).status,'bug');
+});

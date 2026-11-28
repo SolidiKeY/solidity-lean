@@ -114,5 +114,5 @@ export function runNativeFunction({root, contract, request, getter, timeoutMs = 
   if (verdict.status === 'unsupported' && verdict.reason === 'native recursive/callback-frame verification is not implemented')
     throw Object.assign(new Error(`extended native verification required for ${contract.contract}.${request.function}`),
       {code:'FM_EXTENDED_REQUIRED'});
-  return verdict;
+  return getter !== undefined ? {...verdict,obligationKind:'synthetic-getter'} : verdict;
 }
