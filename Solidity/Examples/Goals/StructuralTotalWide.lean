@@ -1,4 +1,6 @@
 import Solidity.Goals.StructuralTotalWide
+import Solidity.Backend.CompilerTotalWideMemoryDeclare
+import Solidity.Backend.CompilerTotalWideMemoryWrites
 import Solidity.Backend.CompilerTotalWideMemoryRebind
 import Solidity.Backend.CompilerTotalWideMemoryDefaults
 import Solidity.Backend.CompilerTotalWideLeaves
@@ -750,5 +752,44 @@ example (b : Nat) (hb : 0 < b) (F : Evm.Frag Γ) (s root : Name)
     Evm.Memory.compileStmt b F (.rebindMem dst (.copy (.loc (.root root hr)) hm)) = some out ∧
       out.frag = F :=
   (finiteMemoryRebindSyntax_iff _ F dst).mp (.copyStruct root hr hm hb hs)
+
+-- Alias declarations need no allocation base and push exactly one fresh entry.
+example {R : RefTy} (F : Evm.Frag Γ) (x : Var) (q : MPath C Γ (.ref R))
+    (hq : MemoryPointerSyntax q) (hm : (Ty.ref R).mapFree = true) : ∃ out,
+    Evm.Memory.compileStmt 0 F (.declMem R x (some (.alias q)) rfl hm) = some out ∧
+      out.frag = F.push (.mem R) .ok :=
+  (finiteMemoryDeclareSyntax_iff _ F x rfl hm).mp (.explicit (.alias hq))
+example (F : Evm.Frag Γ) (x : Var) : ¬ ∃ out,
+    Evm.Memory.compileStmt (C := C) 0 F (.declMem (.array (.prim .uint)) x none rfl rfl) = some out := by
+  rintro ⟨out, _⟩
+  have hs := memoryDeclareSyntax_of_cert out.cert
+  cases hs with | array _ hb => omega
+example (b : Nat) (hb : 0 < b) (F : Evm.Frag Γ) (x : Var) (s : Name)
+    (hd : (Ty.ref (.struct s)).defaultOkS = true) (hm : (Ty.ref (.struct s)).mapFree = true)
+    (hs : FiniteDefaultSyntax (.ref (.struct s))) : ∃ out,
+    Evm.Memory.compileStmt (C := C) b F (.declMem (.struct s) x none hd hm) = some out ∧
+      out.frag = F.push (.mem (.struct s)) .ok :=
+  (finiteMemoryDeclareSyntax_iff (R := .struct s) none F x hd hm).mp (.struct s hb hs)
+
+-- Stores retain all alias entries; fixed-array writes remain outside this family.
+example (K : AliasEnv) {p : PrimTy} (q : MPath C Γ (.array (.prim p)))
+    (hq : MemoryPointerSyntax q) (i : Val C Γ .uint) (hi : FiniteMemoryValSyntax K i)
+    (v : Val C Γ p) (hv : FiniteMemoryValSyntax K v) : ∃ out,
+    Evm.Memory.compileStmt 0 (AliasEnv.toFrag Γ K) (.assignMem (.index .dyn q i) (.val v)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryWriteSyntax_iff _ _).mp (.array hq hi hv)
+example (b : Nat) (K : AliasEnv) {R : RefTy} {s f : Name}
+    (q : MPath C Γ (.ref (.struct s))) (v : MPath C Γ (.ref R))
+    (hq : MemoryPointerSyntax q) (hv : MemoryPointerSyntax v)
+    (hf : C.fieldType s f = some (.ref R)) : ∃ out,
+    Evm.Memory.compileStmt b (AliasEnv.toFrag Γ K) (.assignMem (.field q f hf) (.ref v)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryWriteSyntax_iff _ _).mp (.reference f hf hq hv)
+example (b n : Nat) (K : AliasEnv) {p : PrimTy}
+    (q : MPath C Γ (.ref (.fixed (.prim p) n))) (i : Val C Γ .uint) (v : Val C Γ p) : ¬ ∃ out,
+    Evm.Memory.compileStmt b (AliasEnv.toFrag Γ K) (.assignMem (.index .fixed q i) (.val v)) = some out := by
+  rintro ⟨out, _⟩
+  have hs := memoryWriteSyntax_of_cert out.cert
+  nomatch hs
 
 end Solidity.Examples.StructuralTotalWide

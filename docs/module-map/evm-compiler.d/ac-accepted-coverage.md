@@ -44,3 +44,5 @@
 | `Backend/CompilerTotalWideMemoryDefaults.lean` | Exact independent finite-default syntax for types, ordered fields and executable default-code selection. |
 | `Backend/CompilerTotalWideMemoryCopyFields.lean` | Ordered checked-copy-field correspondence with exact field lookup and offset boundaries. |
 | `Backend/CompilerTotalWideMemoryRebind.lean` | Exact finite-memory rebinding recognition and preserved input fragment for alias, allocation and root-struct copy. |
+| `Backend/CompilerTotalWideMemoryDeclare.lean` | Exact explicit/default memory-declaration recognition and extended input fragment. |
+| `Backend/CompilerTotalWideMemoryWrites.lean` | Bidirectional finite-memory store recognition for primitive elements/fields and reference fields, preserving aliases. |
