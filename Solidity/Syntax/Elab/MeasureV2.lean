@@ -112,8 +112,7 @@ theorem fix_unique {μ : ι → ElabScope → α} {F : Knot ι β → Knot ι β
 def Sat (Q : (i : ι) → ElabScope → ECtx × Nat → β i → ECtx × Nat → Prop) (k : Knot ι β) : Prop :=
   ∀ i sc st b st' m m', (((k i).run sc).run st).run m = .ok ((b, st'), m') → Q i sc st b st'
 
-/-- **Induction over the knot's successful runs**: what `F` keeps holds of
-its knot. -/
+/-- **Induction over the knot's successful runs**: what `F` keeps holds of it. -/
 theorem fix_induction {μ : ι → ElabScope → α} {F : Knot ι β → Knot ι β}
     (Q : (i : ι) → ElabScope → ECtx × Nat → β i → ECtx × Nat → Prop)
     (h : ∀ K, Sat Q K → Sat Q (F K)) : Sat Q (fix μ F) := by
@@ -152,8 +151,7 @@ abbrev Call.Res (C : Contract) : Call → Type
   | .callRet .. => SProg C × Option (NCtx × RefTy × Var × Bool) × List (Var × LocalTy)
 
 mutual
-/-- The height of a statement's expressions, its blocks' included; `f(a);`
-counts as the call `f(a)`. -/
+/-- The height of a statement's expressions, its blocks' included; `f(a);` is the call's. -/
 def stmtHeight : RawStmt → Nat
   | .block b | .unchecked b | .checked _ b => listHeight b
   | .ite c t e => max (height c) (max (listHeight t) (listHeight e))
@@ -221,8 +219,7 @@ theorem callRank_eq (C : Contract) {sc sc' : ElabScope} (ht : sc'.top = sc.top)
     sc'.callRank C ctor = sc.callRank C ctor := by
   simp only [ElabScope.callRank, ElabScope.unframedCount, ht, hr, hf]
 
-/-- A scope's rank is no higher than its rank at a constructor's entry, and
-the same from a scope that may deploy. -/
+/-- A scope's rank is no higher than its rank at a constructor's entry. -/
 theorem callRank_le (C : Contract) (sc : ElabScope) (ctor : Bool) :
     sc.callRank C = sc.callRank C ctor ∨
       WellFoundedRelation.rel (sc.callRank C) (sc.callRank C ctor) := by
@@ -240,9 +237,8 @@ theorem callRank_branch (C : Contract) (sc : ElabScope) :
   · exact .inl (callRank_eq C (sc' := { sc with top := false }) (sc := sc) ht.symm rfl rfl false)
   · exact .inr (ElabScope.callRank_top C sc _ ht rfl)
 
-/-- **A callee's scope is below the call's**, at the scopes `elabCallRetCore`
-runs a body in: the constructor's or a strict prefix of the callable
-functions, the frames kept; or the fresh frame of a recursive callee. -/
+/-- **A callee's scope is below the call's** (`elabCallRetCore`'s): the constructor's
+or a strict prefix of the functions, the frames kept; or a recursive callee's fresh frame. -/
 theorem callRank_body (C : Contract) (sc sc' : ElabScope) (f : String) (ctor : Bool)
     (ht : sc'.top = false)
     (h : (sc'.recs = sc.recs ∧ (ctor = true ∨
@@ -305,8 +301,7 @@ theorem rank_written {e : RawExpr} {s : RawStmt} {sc' : ElabScope}
     WellFoundedRelation.rel (rank C (.stmt s) sc') (rank C (.hoist e) sc) :=
   rank_lt hs (Nat.le_of_eq hc) (fun _ => Nat.le_of_lt h) (fun _ hh => absurd hh (Nat.ne_of_lt h))
 
-/-- `elabStmtP` to a statement with fewer source loops, or as many and less
-height, or as high and less control weight. -/
+/-- `elabStmtP` to a statement with fewer source loops, then less height, then less weight. -/
 theorem rank_stmt {s s' : RawStmt} {sc' : ElabScope}
     (hs : sc'.callRank C = sc.callRank C ∨ WellFoundedRelation.rel (sc'.callRank C) (sc.callRank C))
     (h : stmtCount s' < stmtCount s ∨ stmtCount s' = stmtCount s ∧
@@ -321,8 +316,7 @@ theorem rank_stmt_hoist {s : RawStmt} {e : RawExpr} (h : height e ≤ stmtHeight
   rank_lt (.inl rfl) (Nat.zero_le _) (fun _ => h)
     (fun _ _ => .inl (Nat.succ_lt_succ (CalleeKernel.stmtWeight_pos s)))
 
-/-- `elabStmtP` to the call arm, at a call no higher than the statement; a
-constructor's from a scope that may deploy (`elabCtorWith`). -/
+/-- `elabStmtP` to the call arm; a constructor's from a deploying scope (`elabCtorWith`). -/
 theorem rank_stmt_call {s : RawStmt} {f : String} {args : List RawExpr}
     (h : height (.call f args) ≤ stmtHeight s) (res : Option (Var × PrimTy)) (resW : Nat)
     (targets ctor resNew selfFrame : Bool) (hc : ctor = true → sc.top = true) :
