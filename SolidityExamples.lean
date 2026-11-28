@@ -261,6 +261,7 @@ import Solidity.Examples.DecisionWrittenMemory
 import Solidity.Examples.DeclarationReduction
 import Solidity.Examples.DependentReduction
 import Solidity.Examples.Docs.ProseCalibrated.Allowance
+import Solidity.Examples.ElabTotal.AbiDecodeCongruence
 import Solidity.Examples.ElabTotal.Context
 import Solidity.Examples.ElabTotal.Guard
 import Solidity.Examples.ElabTotal.HashCongruence
@@ -421,6 +422,11 @@ import Solidity.Examples.ReadTrace
 import Solidity.Examples.RecursiveCopy
 import Solidity.Examples.RecursiveStorage
 import Solidity.Examples.RedTeam.Evm.Dup17
+import Solidity.Examples.RedTeam.Source.AnonymousEvent
+import Solidity.Examples.RedTeam.Source.BaseArgOrder
+import Solidity.Examples.RedTeam.Source.ConstructorBalance
+import Solidity.Examples.RedTeam.Source.IndexedEventOrder
+import Solidity.Examples.RedTeam.Source.Run
 import Solidity.Examples.RedTeam.Statements.BackendTotalZeroBound
 import Solidity.Examples.RedTeam.Statements.GoalPinsUnsat
 import Solidity.Examples.RedTeam.Statements.InFragmentNames
