@@ -30,11 +30,15 @@ import Solidity.Examples.Benchmark.DataStructures.Queue
 import Solidity.Examples.Benchmark.DataStructures.RingBuffer
 import Solidity.Examples.Benchmark.DataStructures.Stack
 import Solidity.Examples.Benchmark.Defi.ConstantProduct
+import Solidity.Examples.Benchmark.Defi.ERC4626
 import Solidity.Examples.Benchmark.Defi.Escrow
 import Solidity.Examples.Benchmark.Defi.FixedRateVault
+import Solidity.Examples.Benchmark.Defi.PaymentSplitter
 import Solidity.Examples.Benchmark.Defi.RefundEscrow
 import Solidity.Examples.Benchmark.Defi.StakingPool
 import Solidity.Examples.Benchmark.Defi.StakingRewards
+import Solidity.Examples.Benchmark.Defi.UniswapV2Library
+import Solidity.Examples.Benchmark.Defi.VestingWallet
 import Solidity.Examples.Benchmark.Defi.WrappedEther
 import Solidity.Examples.Benchmark.ERC20
 import Solidity.Examples.Benchmark.EtherWallet
