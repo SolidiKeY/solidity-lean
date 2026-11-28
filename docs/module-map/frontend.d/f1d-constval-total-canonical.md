@@ -1,0 +1,1 @@
+| `Frontend/SolcJson/ConstValCanonical.lean` | `constVal_canonical`: every solc JSON compile-time constant is reduced with a positive denominator; also `Q.make`/field/`Q.pow`/`parseRational` and literal, unary and binary step canonicality. |
