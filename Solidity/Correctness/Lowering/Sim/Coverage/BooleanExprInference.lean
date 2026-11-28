@@ -12,13 +12,13 @@ def InfersBool (Γ : Source.Ctx) (t : Source.Syn .expr) : Prop :=
     Source.Typed.inferN n Γ t = some ⟨.bool, d⟩
 
 private theorem name_infers {names : List String} {Γ : Source.Ctx} {x : String}
-    (hΓ : Γ.locals = names.map (fun x => (x, Source.STy.bool))) (hx : x ∈ names) :
+    (hΓ : BoundNames Γ names) (hx : x ∈ names) :
     InfersBool Γ (.ident x) := by
   refine ⟨rfl, ?_⟩
   intro n hn
   cases n with
   | zero => omega
-  | succ n => exact bound_typed_infer hΓ hx n
+  | succ n => exact bound_typed_infer_at hΓ hx n
 
 private theorem bool_infers (Γ : Source.Ctx) (b : Bool) : InfersBool Γ (.lit (.bool b)) := by
   refine ⟨rfl, ?_⟩
@@ -42,7 +42,7 @@ private theorem not_infers {Γ : Source.Ctx} {t : Source.Syn .expr} (h : InfersB
     exact ⟨_, rfl⟩
 
 private theorem assign_infers {names : List String} {Γ : Source.Ctx} {x : String}
-    (hΓ : Γ.locals = names.map (fun y => (y, Source.STy.bool))) (hx : x ∈ names)
+    (hΓ : BoundNames Γ names) (hx : x ∈ names)
     {t : Source.Syn .expr} (h : InfersBool Γ t) : InfersBool Γ (.assign .assign (.ident x) t) := by
   refine ⟨rfl, ?_⟩
   intro n hn
@@ -53,7 +53,7 @@ private theorem assign_infers {names : List String} {Γ : Source.Ctx} {x : Strin
     cases n with
     | zero => omega
     | succ n =>
-      obtain ⟨dl, hl⟩ := bound_lval_infer hΓ hx n
+      obtain ⟨dl, hl⟩ := bound_lval_infer_at hΓ hx n
       obtain ⟨dr, hr⟩ := h.2 (n + 1) (by omega)
       unfold Source.Typed.inferN
       dsimp only [Source.tryConst, Source.Syn.const, Option.orElse]
@@ -120,8 +120,8 @@ private theorem eq_infers {Γ : Source.Ctx} {a b : Source.Syn .expr}
     exact bin_infers rfl (Or.inr rfl) ha.1 da db
 
 /-- Every domain expression is spelled and inferred as Boolean by Source. -/
-theorem Expr.inferred {names : List String} {Γ : Source.Ctx}
-    (hΓ : Γ.locals = names.map (fun x => (x, Source.STy.bool)))
+theorem Expr.inferred_at {names : List String} {Γ : Source.Ctx}
+    (hΓ : BoundNames Γ names)
     {raw : RawExpr} (h : Expr names raw) :
     ∃ t, Total.Spells.Expr raw t ∧ InfersBool Γ t := by
   induction h with
@@ -142,5 +142,12 @@ theorem Expr.inferred {names : List String} {Γ : Source.Ctx}
   | eq _ _ iha ihb =>
     obtain ⟨a, ha, hia⟩ := iha; obtain ⟨b, hb, hib⟩ := ihb
     exact ⟨_, .binop rfl ha hb rfl, eq_infers hia hib⟩
+
+/-- Compatibility inference for Boolean-only caller locals. -/
+theorem Expr.inferred {names : List String} {Γ : Source.Ctx}
+    (hΓ : Γ.locals = names.map (fun x => (x, Source.STy.bool)))
+    {raw : RawExpr} (h : Expr names raw) :
+    ∃ t, Total.Spells.Expr raw t ∧ InfersBool Γ t :=
+  h.inferred_at (bound_names hΓ)
 
 end Solidity.Correctness.Lowering.Sim.Coverage.BooleanDomain

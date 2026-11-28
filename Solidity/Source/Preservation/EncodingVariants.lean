@@ -2,10 +2,6 @@ import Solidity.Source.Preservation.Encoding
 import Solidity.Source.Preservation.ValueConversions
 import Solidity.Source.Preservation.StatementFrames
 
-/-! Remaining actual ABI encoding evaluator arms. Selector eligibility is the
-existing `AbiKind.argsOK` implicit-conversion condition, not a new input policy.
-All triples preserve the full invariant on every halt as well as success.
--/
 namespace Solidity.Source.Preservation
 open EM
 variable {E : Env} {Γ : RCtx}
@@ -71,7 +67,6 @@ theorem evalE_encodeWithSignature_mem (G : Glob E) (F : Fr) (n : Nat) {H : HeapT
       Hoare.bind (encodeVals_mem F n false vs) fun data =>
         Hoare.bind (allocBytes_mem ((wordBytes (G.fixed.hash sig)).take 4 ++ data)) fun v => Hoare.pure' fun _ h => h
 
-/-- All source-admitted encoding kinds, using the original signature check. -/
 theorem evalE_abiKind_mem (G : Glob E) (F : Fr) (n : Nat) {H : HeapTy}
     (k : AbiKind) {ts : List STy} (args : RArgs E Γ ts) (hk : k.argsOK E.isBase E.mapFree ts = true)
     (ha : Hoare (MemOK E H) (evalArgs G F n args)
