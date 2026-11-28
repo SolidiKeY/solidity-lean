@@ -44,9 +44,13 @@ import Solidity.Examples.Benchmark.FixedPoint.LinearInterest
 import Solidity.Examples.Benchmark.FixedPoint.RayMath
 import Solidity.Examples.Benchmark.FixedPoint.Vesting
 import Solidity.Examples.Benchmark.FixedPoint.WadMath
+import Solidity.Examples.Benchmark.Governance.AccessControl
+import Solidity.Examples.Benchmark.Governance.DutchAuction
 import Solidity.Examples.Benchmark.Governance.EnglishAuction
+import Solidity.Examples.Benchmark.Governance.GovernorCounting
 import Solidity.Examples.Benchmark.Governance.Multisig
 import Solidity.Examples.Benchmark.Governance.Ownable
+import Solidity.Examples.Benchmark.Governance.Ownable2Step
 import Solidity.Examples.Benchmark.Governance.Pausable
 import Solidity.Examples.Benchmark.Governance.Timelock
 import Solidity.Examples.Benchmark.Governance.Voting
