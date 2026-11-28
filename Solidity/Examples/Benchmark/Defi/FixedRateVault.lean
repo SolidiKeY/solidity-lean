@@ -45,11 +45,9 @@ def FixedRateVault : Contract := contract!{
 local instance : InContract := ⟨FixedRateVault⟩
 open scoped Scoped
 
-/-- Deposit mints one share for every managed asset. -/
-def deposit_obligation : Fml FixedRateVault [] := spec!{ deposit }
-/- Unknown: after the payable old-storage snapshot and three saves, the leaf
-must relate shares, assets and supply to their old values plus msg.value.
-Missing closure: payable snapshot normalization across mapping/scalar saves. -/
+/-- Deposit mints one share for every managed asset (`sol_prove` leaves the
+leaf after the payable snapshot and three saves; `sol_auto` closes it). -/
+theorem deposit_spec : ⊢ spec!{ deposit } := by sol_auto
 /-- Withdrawal burns one share for every managed asset paid out. -/
 theorem withdraw_spec : ⊢ spec!{ withdraw } := by sol_prove
 /-- Deposit followed by withdrawal of that deposit restores all three accounts. -/
