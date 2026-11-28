@@ -1,19 +1,5 @@
 import Solidity.Source.Machine
 
-/-!
-# Hoare triples over the interpreter monad
-
-`Hoare P m Q X`: from every state satisfying `P`, the computation `m`
-either returns `a` in a state satisfying `Q a`, or halts with `h` in a
-state satisfying `X h`. The interpreter (`Solidity/Source/Eval.lean`) is a
-program in `EM`; preservation of a state invariant is a triple whose
-pre- and postconditions include it, and progress is a triple whose halt
-condition excludes `stuck` (`NotStuck`).
-
-The rules below cover every combinator the interpreter is built from:
-`pure`, `bind`, `halt`, `lift`, the state accessors, `sub` (a computation
-over other locals) and `attempt` (catching a halt).
--/
 
 namespace Solidity.Source
 
@@ -21,17 +7,14 @@ open EM
 
 variable {E : Env}
 
-/-- A state of the interpreter monad over locals `Γ`. -/
 abbrev EMState (E : Env) (Γ : RCtx) := Locals E.layout Γ × St E
 
-/-- **A Hoare triple** over `EM`. -/
 def Hoare {Γ : RCtx} {α : Type} (P : EMState E Γ → Prop) (m : EM E Γ α)
     (Q : α → EMState E Γ → Prop) (X : Halt → EMState E Γ → Prop) : Prop :=
   ∀ x, P x → match m.run x with
     | (.ok a, y) => Q a y
     | (.error h, y) => X h y
 
-/-- A halt that is not `stuck`. -/
 def NotStuck : Halt → Prop
   | .stuck _ => False
   | _ => True
@@ -71,7 +54,6 @@ theorem bind {P : EMState E Γ → Prop} {m : EM E Γ α} {R : α → EMState E 
   | ok a => exact hk a y h1
   | error e => exact h1
 
-/-- **Consequence**: a stronger precondition, weaker postconditions. -/
 theorem conseq {P P' : EMState E Γ → Prop} {m : EM E Γ α} {Q Q' : α → EMState E Γ → Prop}
     {X X' : Halt → EMState E Γ → Prop} (h : Hoare P m Q X) (hp : ∀ x, P' x → P x)
     (hq : ∀ a y, Q a y → Q' a y) (hx : ∀ e y, X e y → X' e y) : Hoare P' m Q' X' := by
@@ -83,12 +65,10 @@ theorem conseq {P P' : EMState E Γ → Prop} {m : EM E Γ α} {Q Q' : α → EM
   | ok a => exact hq a y h1
   | error e => exact hx e y h1
 
-/-- A precondition that is false proves any triple. -/
 theorem of_false {P : EMState E Γ → Prop} {m : EM E Γ α} {Q : α → EMState E Γ → Prop}
     {X : Halt → EMState E Γ → Prop} (h : ∀ x, ¬ P x) : Hoare P m Q X :=
   fun x hx => absurd hx (h x)
 
-/-- Case analysis on a fact about the initial state. -/
 theorem cases_pre {P : EMState E Γ → Prop} {m : EM E Γ α} {Q : α → EMState E Γ → Prop}
     {X : Halt → EMState E Γ → Prop} (c : Prop) (h₁ : Hoare (fun x => P x ∧ c) m Q X)
     (h₂ : Hoare (fun x => P x ∧ ¬ c) m Q X) : Hoare P m Q X := by
@@ -129,8 +109,6 @@ theorem setLocals' {P : EMState E Γ → Prop} {l : Locals E.layout Γ} {Q : Uni
     Hoare P (setLocals l : EM E Γ Unit) Q X :=
   fun x hx => h x hx
 
-/-- **`sub`**: the inner computation runs over locals `l'`; the outer
-locals are kept, the state passed through. -/
 theorem sub' {Γ' : RCtx} {l' : Locals E.layout Γ'} {m : EM E Γ' α} {P : EMState E Γ → Prop}
     {Q : α × Locals E.layout Γ' → EMState E Γ → Prop} {X : Halt → EMState E Γ → Prop}
     (h : ∀ l, Hoare (fun y => y.1 = l' ∧ P (l, y.2)) m (fun a y => Q (a, y.1) (l, y.2))
@@ -145,7 +123,6 @@ theorem sub' {Γ' : RCtx} {l' : Locals E.layout Γ'} {m : EM E Γ' α} {P : EMSt
   | ok a => simp only [ExceptT.run, ExceptT.mk, hr'] at ⊢; exact h1
   | error e => simp only [ExceptT.run, ExceptT.mk, hr'] at ⊢; exact h1
 
-/-- **`attempt`**: a halt becomes a result. -/
 theorem attempt' {P : EMState E Γ → Prop} {m : EM E Γ α} {Q : Except Halt α → EMState E Γ → Prop}
     {X : Halt → EMState E Γ → Prop} (h : Hoare P m (fun a => Q (.ok a)) (fun e => Q (.error e))) :
     Hoare P (attempt m) Q X := by
@@ -160,7 +137,6 @@ theorem attempt' {P : EMState E Γ → Prop} {m : EM E Γ α} {Q : Except Halt �
   | ok a => exact h1
   | error e => exact h1
 
-/-- An `if` on a proposition of the computation's parameters. -/
 theorem dite' {c : Prop} [Decidable c] {P : EMState E Γ → Prop} {m₁ : c → EM E Γ α}
     {m₂ : ¬ c → EM E Γ α} {Q : α → EMState E Γ → Prop} {X : Halt → EMState E Γ → Prop}
     (h₁ : ∀ hc : c, Hoare P (m₁ hc) Q X) (h₂ : ∀ hc : ¬ c, Hoare P (m₂ hc) Q X) :

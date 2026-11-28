@@ -2,9 +2,6 @@ import Solidity.Source.Preservation.MemoryProgram
 import Solidity.Lowering.P9.InferenceCuts
 import Solidity.Roadmap.Controls
 
-/-! A source-elaborated memory parameter and ordinary single-reference return.
-The complete memory catalogue consumes derived frame facts, actual call runs
-and inhabited heap typing; the old value-only checker still refuses this body. -/
 namespace Solidity.Source.Preservation.MemoryProgramControls
 open EM Solidity.Lowering.P9
 

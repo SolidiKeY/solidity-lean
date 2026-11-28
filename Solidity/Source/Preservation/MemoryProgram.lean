@@ -1,10 +1,7 @@
 import Solidity.Source.Preservation.MemoryBodyCalls
 import Solidity.Lowering.P9.FunctionCatalog
 
-/-! Source memory-call admission tied to actual elaborated bodies. A finite
-syntactic catalogue supplies body membership; elaboration supplies signatures
-and frame layout, and P9 derives the original value-callee CallsOK. No semantic
-callee-preservation or caller-provided frame equation is accepted. -/
+
 namespace Solidity.Source.Preservation
 open EM Solidity.Lowering.P9
 variable {E : Env}
@@ -108,8 +105,17 @@ theorem memory_expr_from_elaborate (res : Resolution) (ha : (Source.elaborate re
   exact memory_catalogue_expr_mem ⟨r,Source.progOf r.env,hb,hcs,hm,hct,hco,hi,hba⟩
     G program c values ds checked admission F hc d signature member args argsOK H n
 
-/-- The explicit coverage check prevents silently omitting a source function.
-The memory-body catalogue is a proof certificate, not an executable recognizer. -/
+
+example (res : Resolution) (ds : List Decl)
+    (complete : (WholeProgram.functions res).all (fun d => decide (d ∈ ds)) = true)
+    (d : Decl) (member : d ∈ WholeProgram.functions res) : d ∈ ds :=
+  of_decide_eq_true ((List.all_eq_true.mp complete) d member)
+
+example (res : Resolution) (ha : (Source.elaborate res).isSome = true)
+    (G : Glob res.env) (hG : G.prog = Source.progOf res.env) (c : String) (values : List Decl)
+    (hc : WholeProgram.check res G c values = true) : CallsOK (fun d => d ∈ values) G c :=
+  WholeProgram.from_elaborate res ha G hG c values hc
+
 theorem checked_memory_call (res : Resolution) (ha : (Source.elaborate res).isSome = true)
     (G : Glob res.env) (program : G.prog = Source.progOf res.env) (c : String) (values ds : List Decl)
     (checked : WholeProgram.check res G c values = true)

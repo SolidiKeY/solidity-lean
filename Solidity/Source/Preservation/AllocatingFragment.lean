@@ -1,14 +1,10 @@
 import Solidity.Source.Preservation.NewArrayFragment
 
-/-! An additive memory-expression admission over intrinsic resolved syntax.
-It retains the original checked value fragment and admits reference locals,
-identity conversions, conditionals with reference results, and dynamic new.
-It does not admit reference-call bodies. -/
+
 namespace Solidity.Source.Preservation
 open EM
 
-/-- A syntactic, memory-aware expression subset. The value constructor retains
-both original admission checks; no semantic preservation premise is stored. -/
+
 inductive AllocatingExpr {E : Env} (A : Decl → Prop) {Γ : RCtx} :
     {τ : STy} → RExpr E Γ τ → Prop
   | value {τ} {e : RExpr E Γ τ} : e.ValFragC A → e.OpsOK → AllocatingExpr A e
@@ -21,8 +17,7 @@ inductive AllocatingExpr {E : Env} (A : Decl → Prop) {Γ : RCtx} :
   | newArray {τ σ : STy} {len : RExpr E Γ σ} (hn : τ.newable = true)
       (hi : σ.isIndex = true) : AllocatingExpr A len → AllocatingExpr A (.newArray hn len hi)
 
-/-- Reference locals are justified by the actual local-state invariant, rather
-than by the old value-type result lemma. -/
+
 theorem eval_local_mem {E : Env} {Γ : RCtx} {τ : STy} (G : Glob E) (F : Fr)
     (n : Nat) (H : HeapTy) (i : Idx Γ τ) :
     Hoare (MemOK E H) (evalE G F (n+1) (.local i))
@@ -31,8 +26,7 @@ theorem eval_local_mem {E : Env} {Γ : RCtx} {τ : STy} (G : Glob E) (F : Fr)
   exact Hoare.bind (Hoare.locals' (fun y h => ⟨h, LocalsOK.get y.1 i h.1.2⟩))
     (fun l => Hoare.pure' (fun _ h => h))
 
-/-- All-horizon preservation of the additive subset, including validity of a
-reference returned through either branch. Every halt retains MemOK. -/
+
 theorem eval_allocating_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : String}
     (calls : CallsOK A G c) (F : Fr) (contract : F.contract = c) :
     ∀ n {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ), AllocatingExpr A e → ∀ H,
