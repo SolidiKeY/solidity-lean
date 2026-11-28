@@ -38,6 +38,10 @@ theorem uint_witness (k : Int) (h0 : 0 ≤ k)
     ∃ a : PrimTy.uint.Denote, k = a.val ∧ a.val = k :=
   ⟨⟨k, by simp only [PrimTy.inRange, decide_eq_true_eq]; exact ⟨h0, h1⟩⟩, rfl, rfl⟩
 
+/-- A `uint` is not negative. -/
+theorem uint_nonneg (x : PrimTy.uint.Denote) : 0 ≤ x.val := by
+  have := x.2; simp only [PrimTy.inRange, decide_eq_true_eq] at this; exact this.1
+
 /-- Every integer in range is the value of an `int`, with what holds of it. -/
 theorem int_witness {P : Int → Prop} (k : Int)
     (h0 : -57896044618658097711785492504343953926634992332820282019728792003956564819968 ≤ k)
