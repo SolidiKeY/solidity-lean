@@ -37,6 +37,8 @@ export async function executeWorkload(jobs, {prepare, fast, certified, pinned, a
             row.verification!==(mode==='fast'?'native':'certified') ||
             (row.obligationKind!==undefined && row.obligationKind!==job.kind))
           throw new Error('mode result identity or marker mismatch');
+        if (!['proved','refuted','pending','unsupported','excluded','skipped','skip','internal'].includes(row.status))
+          throw new Error(`invalid mode verdict: ${row.status}${row.reason ? `: ${row.reason}` : ''}`);
         for (const [key,value] of Object.entries(identity))
           if (row[key] !== undefined && JSON.stringify(row[key]) !== JSON.stringify(value))
             throw new Error(`mode result conflicts with independent ${key}`);
@@ -53,7 +55,7 @@ export async function executeWorkload(jobs, {prepare, fast, certified, pinned, a
   }
   const compared=compareCorpus(reports.fast,reports.certified,expected,pinned);
   findings.push(...compared.findings);
-  return {status:findings.length?'bug':'agree',table:compared.table,findings,expected,reports};
+  return {status:findings.length?'bug':'agree',table:compared.table,findings,expected,reports,fixtureSafe:compared.fixtureSafe};
 }
 
 /** Preserve planning failures when checking any independently executable rows. */
@@ -64,9 +66,11 @@ export async function executePlan(plan, options) {
   if (!plan.jobs.length) return {status:"bug",table:[],findings:[...plan.findings,"no executable corpus jobs"],expected:[],reports:null};
   const result=await executeWorkload(plan.jobs,options);
   const findings=[...plan.findings,...result.findings];
-  const complete=plan.findings.length===0 && result.expected.length===plan.jobs.length &&
-    result.reports.fast.errors.length===0 && result.reports.certified.errors.length===0 &&
-    result.findings.every(finding=>finding.startsWith('verdict disagreement:') ||
-      (finding.includes(': fast=') && finding.includes(', certified=')));
-  return {...result,status:findings.length?"bug":"agree",findings,complete};
+  // Coverage is separate from verdict completeness: a null cell means an
+  // attempted mode failed, and never counts as agreement or a verdict.
+  const coverageComplete=plan.findings.length===0 && result.expected.length===plan.jobs.length &&
+    ['fast','certified'].every(mode=>result.reports[mode].results.length + result.reports[mode].errors.length === plan.jobs.length) &&
+    result.fixtureSafe;
+  const verdictsComplete=coverageComplete && result.reports.fast.errors.length===0 && result.reports.certified.errors.length===0;
+  return {...result,status:findings.length?"bug":"agree",findings,coverageComplete,verdictsComplete};
 }

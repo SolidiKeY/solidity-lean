@@ -6,6 +6,7 @@ const key = row => JSON.stringify([row.source, row.contract, row.sourceId, row.s
   row.reading, row.sourceSha256, row.requestSha256, row.compilationSha256,
   assumptions.map(name => row.assumptions?.[name])]);
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+const allowedStatuses = new Set(['proved','refuted','pending','unsupported','excluded','skipped','skip','internal']);
 const stableKey = row => JSON.stringify([row.source,row.contract,row.signature ?? row.function,row.reading,
   row.tag ?? null,row.obligationKind ?? null,
   assumptions.map(name => row.assumptions?.[name])]);
@@ -42,5 +43,33 @@ export function compareCorpus(fast, certified, expected, pinned) {
   });
   if (pinned !== undefined && JSON.stringify(table) !== JSON.stringify(pinned))
     findings.push('per-function verdict table differs from the pin');
-  return {status: findings.length ? 'bug' : 'agree', table, findings};
+  // Fixture eligibility is structural and does not depend on diagnostic text.
+  const valid = row => row && typeof row.source === 'string' && !!row.source &&
+    typeof row.contract === 'string' && !!row.contract && Number.isSafeInteger(row.sourceId) &&
+    (row.sourceId > 0 || (row.sourceId === -1 && row.function === 'constructor')) &&
+    typeof (row.signature ?? row.function) === 'string' && !!(row.signature ?? row.function) &&
+    ['solc','clean'].includes(row.reading) &&
+    ['sourceSha256','requestSha256','compilationSha256'].every(k=>/^[a-f0-9]{64}$/.test(row[k] ?? '')) &&
+    assumptions.every(k=>typeof row.assumptions?.[k] === 'string' && !!row.assumptions[k]);
+  const ids=new Set(), stableIds=new Set();
+  let fixtureSafe=Array.isArray(expected) && expected.length>0;
+  for (const row of expected ?? []) {
+    if (!valid(row)) {fixtureSafe=false;continue;}
+    const id=key(row), stable=stableKey(row);
+    if (ids.has(id) || stableIds.has(stable)) fixtureSafe=false;
+    ids.add(id);stableIds.add(stable);
+  }
+  for (const [mode,report] of [['native',fast],['certified',certified]]) {
+    if (!report || !Array.isArray(report.results) || !Array.isArray(report.errors)) {fixtureSafe=false;continue;}
+    const seenRows=new Set();
+    for (const row of report.results) {
+      if (!valid(row)) {fixtureSafe=false;continue;}
+      const id=key(row), original=(expected ?? []).find(candidate=>valid(candidate) && key(candidate)===id);
+      if (!original || seenRows.has(id) || row.verification!==mode || !allowedStatuses.has(row.status) ||
+          (original.tag!==undefined && row.tag!==original.tag) ||
+          (original.obligationKind!==undefined && row.obligationKind!==original.obligationKind)) fixtureSafe=false;
+      seenRows.add(id);
+    }
+  }
+  return {status: findings.length ? 'bug' : 'agree', table, findings,fixtureSafe};
 }

@@ -60,3 +60,10 @@ test('obligation kind and tag are visible and must agree in both modes',()=>{
   assert.equal(compareCorpus(make('native',{tag:'box'}),make('certified'),[expected],good.table).status,'bug');
   assert.equal(compareCorpus(make('native'),make('certified',{obligationKind:'source'}),[expected],good.table).status,'bug');
 });
+
+test('fixture coverage rejects malformed and duplicate identities and error statuses',()=>{
+  assert.equal(compareCorpus(report('proved','native'),report('proved','certified'),[row]).fixtureSafe,true);
+  assert.equal(compareCorpus(report('error','native'),report('proved','certified'),[row]).fixtureSafe,false);
+  assert.equal(compareCorpus(report('proved','native'),report('proved','certified'),[{...row,sourceSha256:'bad'}]).fixtureSafe,false);
+  assert.equal(compareCorpus(report('proved','native'),report('proved','certified'),[row,row]).fixtureSafe,false);
+});
