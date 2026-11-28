@@ -8,6 +8,7 @@ import {decodeNative} from '../verify-native.mjs';
 import {validateNativeManifest} from './native-manifest.mjs';
 import {validateContract, wrapper} from './wrappers.mjs';
 import {importedFixture, assertFixtureSnapshot, attestImportedModule} from './imported-fixture.mjs';
+import {getterIdentity, getterWrapper} from './getter-wrapper.mjs';
 
 const leanCommit = '797c613eb9b6d4ec95db23e3e00af9ac6657f24b';
 const sha = value => createHash('sha256').update(value).digest('hex');
@@ -24,13 +25,17 @@ export function attestWithRebuild(attest, rebuild) {
 const forbidden = ['LEAN_CC','LEAN_SYSROOT','CPATH','C_INCLUDE_PATH','CPLUS_INCLUDE_PATH','LIBRARY_PATH','COMPILER_PATH','LD_PRELOAD','LD_LIBRARY_PATH'];
 
 /** The caller holds the writer lock and snapshots auxiliary corpus inputs. */
-export function runNativeFunction({root, contract, request, timeoutMs = 1800000}) {
+export function runNativeFunction({root, contract, request, getter, timeoutMs = 1800000}) {
   if (typeof root !== 'string' || resolve(root) !== root || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1)
     throw new Error('invalid native runner settings');
   validateContract(contract);
   const id = request?.sourceId;
   let entry, name, signature, tag;
-  if (contract.hasReport) {
+  if (getter !== undefined) {
+    const identity = getterIdentity(contract,getter);
+    if (id !== identity.sourceId || request.reading !== 'solc') throw new Error('native getter identity mismatch');
+    entry = {name:identity.sourceName}; name=identity.sourceName; signature=identity.sourceSignature; tag='specified';
+  } else if (contract.hasReport) {
     entry = contract.report.find(row => row.sourceId === id);
     name = entry && (entry.sourceName || entry.name);
     signature = entry && (entry.sourceSignature || `${name}(${entry.params.map(p=>p[1]).join(',')})`);
@@ -53,7 +58,8 @@ export function runNativeFunction({root, contract, request, timeoutMs = 1800000}
     stdio:['ignore','pipe','pipe'],maxBuffer:64*1024*1024});
   const prefix = run('lean',['--print-prefix']).trim();
   if (run(join(prefix,'bin/lean'),['--githash']).trim() !== leanCommit) throw new Error('unexpected Lean toolchain');
-  const source = wrapper(contract,{mode:'native',...(!contract.hasReport ? {sourceId:id} : {})});
+  const source = getter !== undefined ? getterWrapper(contract,getter,{mode:'native',sourceId:id}) :
+    wrapper(contract,{mode:'native',...(!contract.hasReport ? {sourceId:id} : {})});
   // Hand-written contracts use an identity fixture, not a solc AST. Imported
   // contracts retain and validate the actual pinned AST and its source.
   const imported = contract.hasReport ? importedFixture(root,contract) : null;

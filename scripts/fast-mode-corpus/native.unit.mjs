@@ -30,3 +30,11 @@ test('stale cache is rebuilt once and a second attestation is mandatory',()=>{
   assert.throws(()=>attestWithRebuild(()=>{throw new Error('still stale');},()=>{}),/still stale/);
   assert.throws(()=>attestWithRebuild(()=>{throw new Error('stale');},()=>{throw new Error('build failed');}),/build failed/);
 });
+
+test('getter request IDs and source identities must match the retained model',()=>{
+  const getter={name:'solcGetter4',skip:false,sourceDecl:{declaration:4,name:'owner',signature:'owner()',getter:true}};
+  const c={...contract,hasReport:true,functions:[getter],report:[]};
+  const req={sourceId:4,function:'owner',signature:'owner()',tag:'specified',reading:'solc'};
+  assert.throws(()=>run({contract:c,getter:'solcGetter4',request:{...req,sourceId:5}}),/identity mismatch/);
+  assert.throws(()=>run({contract:c,getter:'solcGetter4',request:{...req,function:'other'}}),/eligible/);
+});
