@@ -140,11 +140,15 @@ import Solidity.Examples.Benchmark.TokenExtensions.FeeOnTransfer
 import Solidity.Examples.Benchmark.TokenExtensions.RoleMint
 import Solidity.Examples.Benchmark.TokenExtensions.VestingWallet
 import Solidity.Examples.Benchmark.Tokens.ERC1155
+import Solidity.Examples.Benchmark.Tokens.ERC1155Supply
 import Solidity.Examples.Benchmark.Tokens.ERC20
 import Solidity.Examples.Benchmark.Tokens.ERC20Burnable
 import Solidity.Examples.Benchmark.Tokens.ERC20Capped
+import Solidity.Examples.Benchmark.Tokens.ERC20Pausable
 import Solidity.Examples.Benchmark.Tokens.ERC721
 import Solidity.Examples.Benchmark.Tokens.ERC721Burnable
+import Solidity.Examples.Benchmark.Tokens.HardhatToken
+import Solidity.Examples.Benchmark.Tokens.SolmateERC20
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.CallReduction
 import Solidity.Examples.ChainExpand
