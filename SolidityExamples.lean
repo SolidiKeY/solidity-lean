@@ -437,8 +437,13 @@ import Solidity.Examples.ReadTrace
 import Solidity.Examples.RecursiveCopy
 import Solidity.Examples.RecursiveStorage
 import Solidity.Examples.RedTeam.Calculus.DiamondRecursion
+import Solidity.Examples.RedTeam.Calculus.NotationAndPrecedence
+import Solidity.Examples.RedTeam.Calculus.NotationHiddenBinder
+import Solidity.Examples.RedTeam.Calculus.NotationInternalMsgValue
+import Solidity.Examples.RedTeam.Calculus.NotationNarrowSpec
+import Solidity.Examples.RedTeam.Calculus.NotationUndefinedEq
+import Solidity.Examples.RedTeam.Calculus.NotationUpdateBox
 import Solidity.Examples.RedTeam.Calculus.TermsHaltingIndex
-import Solidity.Examples.RedTeam.Calculus.TermsTrichotomy
 import Solidity.Examples.RedTeam.Calculus.TermsWtSymbol
 import Solidity.Examples.RedTeam.Evm.Dup17
 import Solidity.Examples.RedTeam.Source.AnonymousEvent
