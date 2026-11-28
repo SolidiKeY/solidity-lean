@@ -46,3 +46,5 @@
 | `Backend/CompilerTotalWideMemoryRebind.lean` | Exact finite-memory rebinding recognition and preserved input fragment for alias, allocation and root-struct copy. |
 | `Backend/CompilerTotalWideMemoryDeclare.lean` | Exact explicit/default memory-declaration recognition and extended input fragment. |
 | `Backend/CompilerTotalWideMemoryWrites.lean` | Bidirectional finite-memory store recognition for primitive elements/fields and reference fields, preserving aliases. |
+| `Backend/CompilerTotalWideMemoryDelete.lean` | Exact memory-deletion correspondence with preserved aliases and existing reference-allocation guards. |
+| `Backend/CompilerTotalWideMemoryCompound.lean` | Compound-assignment and discarded-increment recognition in both directions, preserving the input fragment. |

@@ -187,6 +187,8 @@
 | `Backend/CompilerTotalWideMemoryRebind.lean` | Exact finite-memory rebinding recognition and preserved input fragment for alias, allocation and root-struct copy. |
 | `Backend/CompilerTotalWideMemoryDeclare.lean` | Exact explicit/default memory-declaration recognition and extended input fragment. |
 | `Backend/CompilerTotalWideMemoryWrites.lean` | Bidirectional finite-memory store recognition for primitive elements/fields and reference fields, preserving aliases. |
+| `Backend/CompilerTotalWideMemoryDelete.lean` | Exact memory-deletion correspondence with preserved aliases and existing reference-allocation guards. |
+| `Backend/CompilerTotalWideMemoryCompound.lean` | Compound-assignment and discarded-increment recognition in both directions, preserving the input fragment. |
 | `Backend/Payments/EntrySuccess.lean` | Actual checked-entry acceptance and successful execution on every supported core input; reuses payment-exact success, with pinned standard axioms. |
 | `Evm/MachineV2.lean` | Versioned pair (H57) of the frozen machine: `OutV2` with `revert data`/`ret m data`, `MachineV2` with return buffer, callee reply oracle and call journal, `InstrV2` (`REVERT`/`RETURN` with data, `RETURNDATASIZE`, `RETURNDATACOPY`, `CALLIN` with input bytes); migration to the frozen run (`forget_run_lift`, `callIn_forget`, `callIn_step`) and the return-buffer law `callIn_returndata`. |
 | `Evm/MachineV2Controls.lean` | Kernel-checked joint witness (call, buffer, copy, revert with data), `RETURN` with data, and negative controls (reply-dependent revert data, blind frozen projection, input window read, slot window, copy past buffer, unentered, refused and self calls, partial cell write). |

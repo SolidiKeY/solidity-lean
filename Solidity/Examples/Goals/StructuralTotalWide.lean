@@ -1,4 +1,6 @@
 import Solidity.Goals.StructuralTotalWide
+import Solidity.Backend.CompilerTotalWideMemoryDelete
+import Solidity.Backend.CompilerTotalWideMemoryCompound
 import Solidity.Backend.CompilerTotalWideMemoryDeclare
 import Solidity.Backend.CompilerTotalWideMemoryWrites
 import Solidity.Backend.CompilerTotalWideMemoryRebind
@@ -791,5 +793,52 @@ example (b n : Nat) (K : AliasEnv) {p : PrimTy}
   rintro ⟨out, _⟩
   have hs := memoryWriteSyntax_of_cert out.cert
   nomatch hs
+
+-- Primitive deletion is admitted at zero; reference clearing retains allocation guards.
+example (K : AliasEnv) {p : PrimTy} (q : MPath C Γ (.array (.prim p)))
+    (hq : MemoryPointerSyntax q) (i : Val C Γ .uint) (hi : FiniteMemoryValSyntax K i) : ∃ out,
+    Evm.Memory.compileStmt 0 (AliasEnv.toFrag Γ K) (.deleteMem (.loc (.index .dyn q i)) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryDeleteSyntax_iff _ rfl).mp (.element hq hi)
+example (K : AliasEnv) {p : PrimTy} (q : MPath C Γ (.array (.prim p))) : ¬ ∃ out,
+    Evm.Memory.compileStmt 0 (AliasEnv.toFrag Γ K) (.deleteMem q rfl) = some out := by
+  rintro ⟨out, _⟩
+  have hs := memoryDeleteSyntax_of_cert out.cert
+  cases hs with | array hb _ => omega
+example (b : Nat) (hb : 0 < b) (K : AliasEnv) {s t f : Name}
+    (q : MPath C Γ (.ref (.struct s))) (hq : MemoryPointerSyntax q)
+    (hf : C.fieldType s f = some (.ref (.struct t)))
+    (hd : (Ty.ref (.struct t)).defaultOkS = true) (hs : FiniteDefaultSyntax (.ref (.struct t))) : ∃ out,
+    Evm.Memory.compileStmt b (AliasEnv.toFrag Γ K) (.deleteMem (.loc (.field q f hf)) hd) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryDeleteSyntax_iff _ hd).mp (.struct hb hs (.field q hf hq))
+example (b n : Nat) (K : AliasEnv) {p : PrimTy}
+    (q : MPath C Γ (.ref (.fixed (.prim p) n)))
+    (hd : (Ty.ref (.fixed (.prim p) n)).defaultOkS = true) : ¬ ∃ out,
+    Evm.Memory.compileStmt b (AliasEnv.toFrag Γ K) (.deleteMem q hd) = some out := by
+  rintro ⟨out, _⟩
+  have hs := memoryDeleteSyntax_of_cert out.cert
+  nomatch hs
+
+-- Compound operators keep independent RHS restrictions; discarded increments admit general pointers.
+example (b : Nat) (K : AliasEnv) (op : BinOp) (hop : op.hasCompoundAssign = true)
+    (l : OpLoc C Γ .uint) : ¬ ∃ out,
+    Evm.Memory.compileStmt b (AliasEnv.toFrag Γ K)
+      (.opAssign op hop rfl l (.simple (.env .selfBalance rfl))) = some out := by
+  rintro ⟨out, _⟩
+  have hv := (memoryCompoundSyntax_of_cert op hop rfl out.cert).2
+  cases hv with | core hc => cases hc with | simple hs =>
+    cases hs with | env _ _ hn => exact hn rfl
+example (b : Nat) (K : AliasEnv) (op : BinOp) (hop : op.hasCompoundAssign = true)
+    (root : Name) (hr : C.rootType root = some (.prim .uint)) (v : Val C Γ .uint) : ¬ ∃ out,
+    Evm.Memory.compileStmt b (AliasEnv.toFrag Γ K) (.opAssign op hop rfl (.root root hr) v) = some out := by
+  rintro ⟨out, _⟩
+  have ht := (memoryCompoundSyntax_of_cert op hop rfl out.cert).1
+  nomatch ht
+example (K : AliasEnv) (op : IncDec) (q : MPath C Γ (.array (.prim .uint)))
+    (hq : MemoryPointerSyntax q) (i : Simple C Γ .uint) (hi : SimpleSyntax i) : ∃ out,
+    Evm.Memory.compileStmt 0 (AliasEnv.toFrag Γ K) (.incDec op rfl (.mindex .dyn q i)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryIncrementSyntax_iff op rfl _).mp (.array hq hi)
 
 end Solidity.Examples.StructuralTotalWide
