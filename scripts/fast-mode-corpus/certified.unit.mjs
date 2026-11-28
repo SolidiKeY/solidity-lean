@@ -85,6 +85,8 @@ test('ready verdicts and certified refutation metadata fail closed',()=>fixture(
 test('single-function checks preserve the selected row',()=>fixture(dir=>{
   const r=runner(dir), rows=r.list(contract), readings=new Map([[1,'solc'],[-1,'solc']]);
   assert.equal(r.checkOne(contract,rows,readings,0).function,'inc');
+  assert.equal(r.checkOne(contract,rows,new Map([[1,'solc']]),0).function,'inc');
+  assert.throws(()=>r.checkOne(contract,rows,new Map(),0),/missing selected/);
   assert.equal(r.checkOne(contract,rows,readings,2).function,'constructor');
   assert.throws(()=>r.checkOne(contract,rows,readings,3),/invalid single-function/);
 }));

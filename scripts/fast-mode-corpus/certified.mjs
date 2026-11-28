@@ -90,7 +90,9 @@ export function createCertifiedRunner({scratchParent,execute}) {
     if (!(readings instanceof Map) || !Number.isSafeInteger(index) || index < 0 || index >= listing.length)
       fail('invalid single-function request');
     const ready = new Set(listing.filter(row=>row.status==='ready').map(row=>row.sourceId));
-    if (readings.size !== ready.size || [...ready].some(id=>!readings.has(id))) fail('incomplete or unexpected readings');
+    if ([...readings.keys()].some(id=>!ready.has(id)) ||
+        (listing[index].status==='ready' && !readings.has(listing[index].sourceId)))
+      fail('missing selected or unexpected reading');
     return one(contract,listing,readings,index);
   }
   function one(contract,listing,readings,index) {

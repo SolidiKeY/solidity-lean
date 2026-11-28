@@ -2,7 +2,7 @@
 import {validateListing} from './certified.mjs';
 import {getterIdentity} from './getter-wrapper.mjs';
 
-export function planWorkload(inventory, listings) {
+export function planWorkload(inventory, listings, {allowEmpty=false}={}) {
   if (!inventory || !Array.isArray(inventory.modules) || !inventory.modules.length ||
       new Set(inventory.modules).size !== inventory.modules.length || !Array.isArray(inventory.contracts) ||
       !(listings instanceof Map)) throw new Error('invalid corpus inventory or listings');
@@ -35,7 +35,7 @@ export function planWorkload(inventory, listings) {
   const missing=inventory.modules.filter(module=>!represented.has(module));
   if (missing.length) throw new Error(`uncovered modules: ${missing.join(', ')}`);
   if (listings.size!==contracts.size || [...listings.keys()].some(name=>!contracts.has(name))) throw new Error('unexpected listing');
-  if (!jobs.length) throw new Error('empty corpus workload');
+  if (!jobs.length && !allowEmpty) throw new Error('empty corpus workload');
   const ids=new Set();
   for (const job of jobs) {
     const id=JSON.stringify([job.contract.contract,job.row.sourceId]);
