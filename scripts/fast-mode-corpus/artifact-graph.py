@@ -6,7 +6,6 @@ Usage: python fm-artifact-derivation.py --self-test
 The real mode invokes lake setup-file and query; hold the repository writer lock.
 """
 import hashlib, json, os, pathlib, shutil, subprocess, sys, unittest
-from unittest.mock import patch
 
 
 def digest(path):
