@@ -1,0 +1,38 @@
+{
+ "header": {
+  "solcVersion": "0.8.34+commit.80d5c536.Emscripten.clang",
+  "sourceSha256": "4e585b2029e1af73ae465ba683d7ff029a519a7cb99fa21407ddf2a0adac4e60",
+  "solkeyCommit": "473da8944ca7329e6b76819863591407db26e7ec",
+  "source": "Solidity/Examples/RedTeam/Frontend/ConstantWrapViaIR.sol",
+  "provenanceVersion": 1,
+  "compilerFile": "soljson-v0.8.34+commit.80d5c536.js",
+  "compilerSha256": "c8649f8d57f81b3244c7d2dd662efc0620d1ae296f623b347a2c616a6cfd11d8",
+  "validationStage": "analysis",
+  "settings": {
+   "viaIR": true,
+   "evmVersion": "osaka",
+   "optimizer": {
+    "enabled": false,
+    "runs": 200
+   },
+   "libraries": {},
+   "remappings": [],
+   "outputSelection": {
+    "*": {
+     "": [
+      "ast"
+     ]
+    }
+   }
+  },
+  "acceptedPragmas": [
+   [
+    "solidity",
+    "^",
+    "0.8",
+    ".34"
+   ]
+  ]
+ },
+ "ast": {"id":28,"nodeType":"SourceUnit","nodes":[{"literals":["solidity","^","0.8",".34"],"nodeType":"PragmaDirective","src":"39:24:0","line":2},{"canonicalName":"ConstantWrapViaIR","contractKind":"contract","id":27,"name":"ConstantWrapViaIR","nodeType":"ContractDefinition","nodes":[{"constant":true,"id":4,"mutability":"constant","name":"X","nodeType":"VariableDeclaration","src":"97:22:0","line":4,"stateVariable":true,"storageLocation":"default","typeDescriptions":{"typeString":"uint8","typeIdentifier":"t_uint8"},"typeName":{"name":"uint8","nodeType":"ElementaryTypeName","src":"97:5:0","line":4,"typeDescriptions":{"typeString":"uint8","typeIdentifier":"t_uint8"}},"value":{"kind":"number","nodeType":"Literal","src":"116:3:0","line":4,"typeDescriptions":{"typeString":"int_const 200","typeIdentifier":"t_rational_200_by_1"},"value":"200"},"visibility":"internal"},{"constant":true,"id":9,"mutability":"constant","name":"Y","nodeType":"VariableDeclaration","src":"125:26:0","line":5,"stateVariable":true,"storageLocation":"default","typeDescriptions":{"typeString":"uint8","typeIdentifier":"t_uint8"},"typeName":{"name":"uint8","nodeType":"ElementaryTypeName","src":"125:5:0","line":5,"typeDescriptions":{"typeString":"uint8","typeIdentifier":"t_uint8"}},"value":{"commonType":{"typeIdentifier":"t_uint8","typeString":"uint8"},"leftExpression":{"name":"X","nodeType":"Identifier","referencedDeclaration":4,"src":"144:1:0","line":5,"typeDescriptions":{"typeString":"uint8","typeIdentifier":"t_uint8"}},"nodeType":"BinaryOperation","operator":"+","rightExpression":{"kind":"number","nodeType":"Literal","src":"148:3:0","line":5,"typeDescriptions":{"typeString":"int_const 100","typeIdentifier":"t_rational_100_by_1"},"value":"100"},"src":"144:7:0","line":5,"typeDescriptions":{"typeString":"uint8","typeIdentifier":"t_uint8"}},"visibility":"internal"},{"body":{"nodeType":"Block","src":"197:27:0","line":6,"statements":[{"nodeType":"UncheckedBlock","src":"199:23:0","line":6,"statements":[{"expression":{"name":"Y","nodeType":"Identifier","referencedDeclaration":9,"src":"218:1:0","line":6,"typeDescriptions":{"typeString":"uint8","typeIdentifier":"t_uint8"}},"nodeType":"Return","src":"211:8:0","line":6}]}]},"functionSelector":"0dbe671f","id":18,"kind":"function","name":"a","nodeType":"FunctionDefinition","parameters":{"nodeType":"ParameterList","parameters":[],"src":"167:2:0","line":6},"returnParameters":{"nodeType":"ParameterList","parameters":[{"constant":false,"id":12,"mutability":"mutable","name":"","nodeType":"VariableDeclaration","src":"191:4:0","line":6,"stateVariable":false,"storageLocation":"default","typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"},"typeName":{"name":"uint","nodeType":"ElementaryTypeName","src":"191:4:0","line":6,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"visibility":"internal"}],"src":"190:6:0","line":6},"src":"157:67:0","line":6,"stateMutability":"pure","visibility":"public"},{"body":{"nodeType":"Block","src":"269:13:0","line":7,"statements":[{"expression":{"name":"Y","nodeType":"Identifier","referencedDeclaration":9,"src":"278:1:0","line":7,"typeDescriptions":{"typeString":"uint8","typeIdentifier":"t_uint8"}},"nodeType":"Return","src":"271:8:0","line":7}]},"functionSelector":"26121ff0","id":26,"kind":"function","name":"f","nodeType":"FunctionDefinition","parameters":{"nodeType":"ParameterList","parameters":[],"src":"239:2:0","line":7},"returnParameters":{"nodeType":"ParameterList","parameters":[{"constant":false,"id":21,"mutability":"mutable","name":"","nodeType":"VariableDeclaration","src":"263:4:0","line":7,"stateVariable":false,"storageLocation":"default","typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"},"typeName":{"name":"uint","nodeType":"ElementaryTypeName","src":"263:4:0","line":7,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"visibility":"internal"}],"src":"262:6:0","line":7},"src":"229:53:0","line":7,"stateMutability":"pure","visibility":"public"}],"src":"64:220:0","line":3}],"src":"39:246:0","line":2}
+}
