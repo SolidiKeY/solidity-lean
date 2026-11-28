@@ -1,57 +1,38 @@
-import Solidity.Source.Eval
+import Solidity.Examples.RedTeam.Source.Run
 
 /-!
-# Anonymous empty event carries a spurious selector
+# An anonymous event is logged with a selector
 
-Claim: for `event Empty() anonymous; emit Empty();`, the source evaluator
-records four data bytes, whereas the EVM LOG0 reference has empty data and
-no topics. Culprit: Solidity/Source/Eval.lean:1422–1426 unconditionally uses
-`Glob.selector`, ignoring the anonymous flag (and indexed parameters).
-Suggested fix: represent topics separately and encode event metadata at emit.
-Logs are explicitly excluded by Source.Semantics observations; this is NOT a
-refutation of an endpoint theorem. The reference claim is checked separately
-by `anonymous-event.test.mjs`; the Lean theorem checks the source run only.
-The zero hash is an explicit model parameter, not an assertion about Keccak.
+Claim: for the text below, solc 0.8.30 (both pipelines) executes `LOG0` with
+no topics and empty data.  The source semantics records four data bytes for
+the same `emit`: the first four bytes of the hash of `Empty()`.
+
+Culprit: `Solidity/Source/Eval.lean:1422-1426` (`.emit` always prepends
+`Glob.selector` to the data; the event's `anonymous` flag and its `indexed`
+flags are not read, and a log has no topics).  Suggested fix: give a log its
+topics (the full signature hash unless anonymous, then the indexed
+arguments) and keep only the non-indexed arguments in the data.
+
+Logs are not observations of the source language (`Solidity/Source/Semantics.lean`),
+so this is not a refutation of an endpoint theorem.  The selector is the toy
+hash's; the claim is that the data is not empty.
 -/
+
 namespace Solidity.Examples.RedTeam.Source.AnonymousEvent
-open Solidity.Source
+open Solidity.Roadmap (Pipeline)
 
-private def E : Env := ⟨[]⟩
-private def event : Decl := ⟨.event, "Empty", some "C", false,
-  .event "Empty" .nil true⟩
-private def program : Program E where
-  body _ := none
-  consts _ := none
-  inits _ := []
-  ctor _ := none
-  ctorLocals _ := []
-  baseArgs _ := []
-  contracts := []
-private def fixed : Solidity.Roadmap.Fixed where
-  evm := { keccak := fun _ => 0, keccak_lt := fun _ => by decide,
-    precompile := fun _ _ => none, precompileGas := fun _ _ => 0 }
-  ledger := fun bal _ a => bal a
-  regionLen := 1
-  rootSlots := 1
-private def glob (p : Solidity.Roadmap.Pipeline) : Glob E :=
-  ⟨program, p, fixed, fun _ => ⟨0, by decide⟩, fun _ _ => false,
-    fun _ => .answer (.success []), ⟨0, by decide⟩⟩
-private def frame : Fr := { this := ⟨1, by decide⟩, sender := ⟨2, by decide⟩,
-  value := ⟨0, by decide⟩, static := false, contract := "C" }
-private def statement : RStmt E [] false .body [] [] := .emit event rfl .nil
-private def emitted (p : Solidity.Roadmap.Pipeline) (s : St E) :=
-  (execS (glob p) frame 3 0 none statement .nil).run (.nil, s)
+def src : String := "
+contract T {
+  event Empty() anonymous;
+  function t() public { emit Empty(); }
+}"
 
-/-- `emit Empty()` succeeds and records four zero data bytes with the stated hash. -/
-theorem source_run (p : Solidity.Roadmap.Pipeline) (s : St E) :
-    emitted p s = (.ok (.normal .nil), (.nil,
-      {s with logs := (frame.this, [0, 0, 0, 0]) :: s.logs})) := by
-  cases p <;> rfl
+/-- The lengths of the log data after `t()`. -/
+def dataLengths (p : Pipeline) : Option (List Nat) :=
+  (runLogs p src "T" [⟨"t()", 0, []⟩]).map (·.2.map List.length)
 
-/-- The successful `emit Empty()` run disagrees with LOG0 empty data. -/
-theorem differs_from_empty_data (p : Solidity.Roadmap.Pipeline) (s : St E) :
-    (emitted p s).2.2.logs.head?.map (fun log => log.2) ≠ some [] := by
-  rw [source_run]
-  decide
+-- solc: one log with empty data
+#guard dataLengths .legacy == some [4]
+#guard dataLengths .viaIR == some [4]
 
 end Solidity.Examples.RedTeam.Source.AnonymousEvent
