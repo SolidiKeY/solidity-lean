@@ -29,7 +29,6 @@ def DutchAuction : Contract := contract!{
   uint256 public discountRate;
   bool public sold;
   address public winner;
-  requires price >= rate * duration;
   ensures seller == msg.sender && startingPrice == price && discountRate == rate;
   ensures startAt == block.timestamp && expiresAt == block.timestamp + duration;
   ensures !sold;
