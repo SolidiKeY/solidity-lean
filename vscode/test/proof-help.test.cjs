@@ -132,7 +132,7 @@ test('status proof-help opens both chosen documents and rechecks a pending selec
 });
 
 
-test('proof-help rejects documentation symlinks escaping the configured repository', async()=>{
+test('proof-help rejects documentation symlinks escaping the configured repository', async t=>{
  const e=require('./controller-fixture.cjs').fixture(),root=fs.mkdtempSync(path.join(os.tmpdir(),'proof-help-root-')),outside=fs.mkdtempSync(path.join(os.tmpdir(),'proof-help-outside-')),opened=[];
  const execute=e.vscode.commands.executeCommand;
  e.vscode.commands.executeCommand=async(command,...args)=>{if(command==='vscode.open'){opened.push(args);return;}return execute(command,...args);};
@@ -140,7 +140,8 @@ test('proof-help rejects documentation symlinks escaping the configured reposito
   fs.mkdirSync(path.join(root,'docs'));
   fs.writeFileSync(path.join(root,'docs','README.md'),'index');
   fs.writeFileSync(path.join(outside,'calculus.md'),'outside');
-  fs.symlinkSync(path.join(outside,'calculus.md'),path.join(root,'docs','calculus.md'));
+  try{fs.symlinkSync(path.join(outside,'calculus.md'),path.join(root,'docs','calculus.md'));}
+  catch(error){if(['EPERM','EACCES','ENOTSUP'].includes(error.code)){t.skip('File symlinks unavailable on this system');return;}throw error;}
   e.config.backendPath=root;e.status(e.doc,'running');
   e.vscode.window.showQuickPick=async actions=>actions.find(item=>item.proofHelp==='guide');
   await e.commands.get('solidityLean.openStatusBarMenu')();
