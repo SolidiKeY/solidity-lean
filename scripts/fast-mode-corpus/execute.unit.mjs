@@ -38,3 +38,9 @@ test('a preparation failure remains visible and independent modes are still atte
   assert.deepEqual(called,['fast','certified']);assert.equal(result.status,'bug');
   assert.match(result.findings.join('\n'),/preparation failed: identity unavailable/);
 });
+
+test('planning failures cannot be lost when remaining rows agree',async()=>{
+  const {executePlan}=await import('./execute.mjs');
+  const result=await executePlan({jobs:[job],findings:['missing contract listing']},{...options,allowUnpinned:true});
+  assert.equal(result.status,'bug');assert.match(result.findings.join('\n'),/missing contract listing/);
+});

@@ -55,3 +55,14 @@ export async function executeWorkload(jobs, {prepare, fast, certified, pinned, a
   findings.push(...compared.findings);
   return {status:findings.length?'bug':'agree',table:compared.table,findings,expected,reports};
 }
+
+/** Preserve planning failures when checking any independently executable rows. */
+export async function executePlan(plan, options) {
+  if (!plan || !Array.isArray(plan.jobs) || !Array.isArray(plan.findings) ||
+      plan.findings.some(finding=>typeof finding!=="string" || !finding))
+    throw new Error("invalid corpus plan");
+  if (!plan.jobs.length) return {status:"bug",table:[],findings:[...plan.findings,"no executable corpus jobs"],expected:[],reports:null};
+  const result=await executeWorkload(plan.jobs,options);
+  const findings=[...plan.findings,...result.findings];
+  return {...result,status:findings.length?"bug":"agree",findings};
+}
