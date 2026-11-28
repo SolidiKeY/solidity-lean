@@ -76,8 +76,6 @@ def danglingAfter : EM E [.bytes .memory, .bool] (List UInt8) := do
   let _ ← attempt (frame (some ownPlan) (swallowed (some ownPlan)))
   heapBytes 1
 
--- Successful automation branches from retained scratch trials. No execution
--- outcome is a premise of these closed actual-Source controls.
 theorem own_complete : ownActual = (.error (.revert []),(caller,ownExpected)) := by rfl
 theorem disabled_complete : noneActual = (.ok (),(caller,noneExpected)) := by rfl
 theorem child_complete : childActual = (.ok (.error (.revert [])),(caller,childExpected)) := by rfl

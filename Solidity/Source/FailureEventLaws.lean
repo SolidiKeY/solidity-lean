@@ -4,7 +4,7 @@ import Solidity.Source.FailureMachine
 cursor to the explicit plan remains a producer obligation; this theorem
 describes actual behavior for every typed cursor and does not install recursive
 Eval/Session hooks. A reached stop emits no event and retains every other
-caller/state field. No rollback, catch selection or P8 realization is claimed. -/
+caller/state field. No rollback, catch selection or plan realization is claimed. -/
 namespace Solidity.Source.FailureExecution
 open EM
 theorem emit_stopped_run {E : Env} {Γ : RCtx} (plan : Roadmap.Evm.FailurePoints)

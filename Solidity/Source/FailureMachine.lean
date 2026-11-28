@@ -2,7 +2,7 @@ import Solidity.Source.Eval
 import Solidity.Source.FailurePrimitives
 
 /-!
-# Explicit-plan Source frame operations (H16 execution leaf)
+# Explicit-plan Source frame operations
 
 These operations run in the actual Source EM and use its existing event
 emitter. The immutable plan is a parameter, never a mutable St field. None
