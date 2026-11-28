@@ -1,10 +1,5 @@
 import Solidity.Source.FailureEvaluatorGrow
 
-/-! Closed event-prefix approximation for the actual fixed-plan mutual
-Source evaluator. All seventeen functions execute the same explicit plan.
-No NoFail, execution oracle or supplied evaluator agreement is assumed.
-This is not a fixed-plan session, deployment or P8 realization theorem.
-The shared HorizonAt induction covers both calldata modes and the library operation at the same fixed plan. -/
 namespace Solidity.Source.FailureExecution.PlannedApprox
 open EM
 open Solidity.Roadmap (Address Word Bytes)
@@ -507,6 +502,14 @@ theorem approxAtKnown (G : Glob E) : ∀ n, ApproxAtKnown G points n := by
   induction n with
   | zero => exact approxAtKnown_zero G
   | succ n ih => exact ⟨evalE_astep_known ih, evalPair_astep_known ih, evalArgs_astep_known ih, evalConvArgs_astep_known ih, evalLoc_astep_known ih, evalBuiltin_astep_known ih, evalArgsRev_astep_known ih, pay_astep_known ih, execS_astep_known ih, forIter_astep_known ih, execItems_astep_known ih, runMods_astep_known ih, callInternal_astep_known ih, callLibrary_astep_known ih, callAddr_astep_known ih, enterInstance_astep_known ih, envLoop_astep_known ih, dispatch_astep_known ih⟩
+
+example (G : Glob E) (points : Roadmap.Evm.FailurePoints) (n : Nat) (F : Fr) {Γ : RCtx} {τ : STy}
+    (e : RExpr E Γ τ) (d : Decl) {ps : List STy} (vs : Vals E.layout ps) (rs : List STy) :
+    (∀ known, Approx (evalE (plan := some points) (calldataKnown := known) G F n e)
+        (evalE (plan := some points) (calldataKnown := known) G F (n + 1) e)) ∧
+      Approx (callLibrary (plan := some points) G F n d vs rs)
+        (callLibrary (plan := some points) G F (n + 1) d vs rs) :=
+  ⟨fun known => (approxAtKnown G (points := points) n).evalE known F e, (approxAtKnown G (points := points) n).callLibrary F d vs rs⟩
 
 
 end
