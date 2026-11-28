@@ -2,8 +2,10 @@
 
 Run `node --test scripts/fast-mode-corpus/*.test.mjs` with the pinned Lean
 and native toolchain available. It executes the complete discovered benchmark
-corpus and compares both modes with `verdicts.json`. A mismatch, a failed
-mode, an unplanned function, or a changed pin fails the test.
+corpus and compares both modes with `verdicts.json` when the pin contains
+only matching verdicts. Known disagreements or unavailable verdicts in the
+pin fail immediately; a mismatch, failed mode, unplanned function, or changed
+pin also fails the live comparison.
 
 To refresh the checker fixture deliberately, run
 `node scripts/fast-mode-corpus/run.mjs --write-pin` and review the resulting
