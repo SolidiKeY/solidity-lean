@@ -56,9 +56,26 @@ def Site.Agree (rc rc' : ElabRec C) (sc : ElabScope) : Site → Prop
   | .stmt1 s => ElabAgree.Agree sc (rc.elabStmt1 s) (rc'.elabStmt1 s)
   | .stmts ss => ElabAgree.Agree sc (rc.elabStmtsP ss) (rc'.elabStmtsP ss)
 
+/-- The measure of an invocation. -/
+def Site.level {α : Type} (μ : ElabMeasure α) (sc : ElabScope) : Site → α
+  | .hoist e => μ.hoist e sc
+  | .hoistStmt s => μ.hoistStmt s sc
+  | .stmtP s => μ.elabStmtP s sc
+  | .stmt1 s => μ.elabStmt1 s sc
+  | .stmts ss => μ.elabStmtsP ss sc
+
+omit [FreshNames] in
+/-- **The cut is its record below its level**: at an invocation whose measure
+is below `a`, `r` and `ElabMeasure.cut μ a r` run alike. -/
+theorem Site.agree_cut {α : Type} [WellFoundedRelation α] (μ : ElabMeasure α) (a : α)
+    (r : ElabRec C) (sc : ElabScope) (x : Site)
+    (h : WellFoundedRelation.rel (x.level μ sc) a) : x.Agree C r (μ.cut a r) sc := by
+  cases x <;> exact fun st m =>
+    (congrFun (congrFun ((ElabMeasure.cutF_run ..).trans (if_pos h)) st) m).symm
+
 /-- The expressions `hoistStmtWith` hoists at a statement besides its `exprs`:
-an operand below the right-hand side or the receiver, and the call or modular
-operation a call statement stands for. -/
+the operand of an assigned `++`/`--`, a `new` array's length, a member call's
+receiver, and the call or modular operation a call statement stands for. -/
 def hoistInner : RawStmt → List RawExpr
   | .assign _ (.incDec _ e) | .assign _ (.newArr _ e) | .declMemory _ _ (some (.newArr _ e))
   | .call (.field e _) _ => [e]
@@ -70,7 +87,8 @@ def hoistInner : RawStmt → List RawExpr
 /-- **`hoistStmtWith`'s recursive invocations** at `s`: the hoister only at
 members of the statement's expressions and `hoistInner` (not every arm hoists
 each), and the block callback at the copy of a `require`'s hoisted reason,
-under any name `x`. -/
+under any name `x` and at any output of the hoister (also for a literal
+reason, which the arm does not hoist). -/
 inductive HoistStmtSite (rc : ElabRec C) (sc : ElabScope) (s : RawStmt) : Site → Prop
   | expr {e} : e ∈ s.exprs ++ hoistInner s → HoistStmtSite rc sc s (.hoist e)
   | reason {c m out} (x : String) : s = .requireReason c m → Out sc (rc.hoist m) out →
@@ -123,12 +141,13 @@ def slicedDecode? : RawStmt → Option (RawExpr × (RawExpr → RawStmt))
     some (view, fun data => .tupleDecl ts (.call "abi.decode" (data :: rest)))
   | _ => none
 
-/-- **`elabStmtPWith`'s recursive invocations** at `s`.  The slice arms are
-described from `s`, and `elabStmt1` runs at what `hoistStmt` returned.  The
-statement `t` handed to `hoistStmt` or lowered as a loop, and the blocks of
-`push` and `decode`, are results of the arm's rewriting passes over `s`
-(`orderNamed`, `fnPure`, `bytesStmt`, `narrowPure`), which this relation does
-not describe: they are unconstrained here. -/
+/-- **`elabStmtPWith`'s recursive invocations** at `s`.  The slice arms take
+their expressions from `s` (the type `T` and the name `t` are not described),
+and `elabStmt1` runs at what `hoistStmt` returned.  The statement `t` handed
+to `hoistStmt` or lowered as a loop, and the blocks of `push` and `decode`,
+are results of the arm's rewriting passes over `s` (`orderNamed`, `fnPure`,
+`bytesStmt`, `narrowPure`), which this relation does not describe: they are
+unconstrained, so `hoistStmt` and `elabStmtsP` are not argument-local here. -/
 inductive StmtPSite (rc : ElabRec C) (sc : ElabScope) (s : RawStmt) : Site → Prop
   | sliceBase {x e} : s = .declMemory (.named "#sliceBase") x (some e) →
       StmtPSite rc sc s (.hoist e)
@@ -139,11 +158,13 @@ inductive StmtPSite (rc : ElabRec C) (sc : ElabScope) (s : RawStmt) : Site → P
   | sliceResume {val t out} : some val = slicedDecode? s →
       Out sc (ElabM.lift (inlineSliceOpen t val.1)) out → StmtPSite rc sc s
         (.stmtP (val.2 (.call sliceViewName [.name out.1.base, out.1.off, out.1.len])))
-  | decode (d : RawExpr) (x : String) (rest : List RawStmt) : StmtPSite rc sc s (.stmts
+  | decode (d : RawExpr) (x : String) (rest : List RawStmt) :
+      (sc.funs.all (·.1 != "abi.decode")) = true → StmtPSite rc sc s (.stmts
       ((if d.isSliceView then [] else [.declMemory (.named "bytes") x (some d)]) ++ rest))
   | push (pre : List RawStmt) (b v : RawExpr) : sc.unchecked = true →
       StmtPSite rc sc s (.stmts (pre ++ [.call (.field b "push") [v]]))
-  | loops {t ss} : Out sc (lowerLoops none [t]) ss → StmtPSite rc sc s (.stmts ss)
+  | loops {t ss} : (t matches .whileLoop .. | .forLoop .. | .doWhile ..) = true →
+      Out sc (lowerLoops none [t]) ss → StmtPSite rc sc s (.stmts ss)
   | hoistStmt (t : RawStmt) : StmtPSite rc sc s (.hoistStmt t)
   | stmt1 {t out} : Out sc (rc.hoistStmt t) out → StmtPSite rc sc s (.stmt1 out.2)
 
@@ -157,9 +178,9 @@ theorem elabStmtPWith_agree_at (rc rc' : ElabRec C) (sc : ElabScope) (s : RawStm
   all_goals first
     | exact h _ (.hoistStmt _)
     | exact h _ (.stmt1 ‹_›)
-    | exact h _ (.loops ‹_›)
+    | exact h _ (.loops ‹_› ‹_›)
     | exact h _ (.push _ _ _ ‹_›)
-    | exact h _ (.decode _ _ _)
+    | exact h _ (.decode _ _ _ ‹_›)
     | exact h _ (.slicePre ‹_› ‹_›)
     | exact h _ (.sliceResume ‹_› ‹_›)
     | exact h _ (.sliceBase ‹_›)
@@ -216,13 +237,17 @@ theorem agree_optionMapM {α β : Type} (sc : ElabScope) (f g : α → ElabM β)
 /-- **`elabStmt1With`'s recursive invocations** at `s`: the statement an
 operator assignment, a `require` or a loop is rewritten to, a custom error's
 arguments, a tuple's declarations and a `try`'s success and panic clauses.
-The checks `pre` put before the success clause decode the returned values. -/
+The statements `pre` put before the success clause are not described, and
+`opAssign` also holds where the wrapped right-hand side is a call. -/
 inductive Stmt1Site (sc : ElabScope) (s : RawStmt) : Site → Prop
   | opAssign {op l r Γ e} : s = .opAssign op l r →
+      (op.isArith && !op.hasCompoundAssign && op != .pow) = true → Out sc ctx Γ →
       Out sc (ElabM.lift (narrowWrapNode C sc.unchecked Γ (.binop op l r))) e →
       Stmt1Site sc s (.stmt1 (.assign l e))
   | opAssignP {op l r Γ e} : s = .opAssign op l r →
+      (op.isArith && !op.hasCompoundAssign && op != .pow) = true → Out sc ctx Γ →
       Out sc (ElabM.lift (narrowWrapNode C sc.unchecked Γ (.binop op l r))) e →
+      (e matches .call ..) = true →
       Stmt1Site sc s (.stmtP (.assign l e))
   | requireReason {c m} : s = .requireReason c m →
       Stmt1Site sc s (.stmt1 (.ite c [] [.revertReason m]))
@@ -232,13 +257,14 @@ inductive Stmt1Site (sc : ElabScope) (s : RawStmt) : Site → Prop
       Stmt1Site sc s (.stmt1 (.require c))
   | requireErr {c e as} : s = .requireErr c e as → Stmt1Site sc s (.stmt1 (.requireWith c as))
   | revertErr {e as a} : s = .revertErr e as → a ∈ as → Stmt1Site sc s (.hoist a)
-  | loop {ss} : Out sc (lowerLoops none [s]) ss → Stmt1Site sc s (.stmts ss)
+  | loop {ss} : (s matches .whileLoop .. | .forLoop .. | .doWhile ..) = true →
+      Out sc (lowerLoops none [s]) ss → Stmt1Site sc s (.stmts ss)
   | tupleDecl {vs rhs} : s = .tupleDecl vs rhs →
       Stmt1Site sc s (.stmts (vs.filterMap fun v => v.map fun (T, x) => .decl T x none))
   | tryOk {e g as rets ok err code pnc other} (pre : List RawStmt) :
       s = .tryCall e g as rets ok err code pnc other → Stmt1Site sc s (.stmts (pre ++ ok))
   | tryPanic {e g as rets ok err code pnc other} :
-      s = .tryCall e g as rets ok err code pnc other →
+      s = .tryCall e g as rets ok err code pnc other → (RawStmt.catchBinder? pnc).1 = none →
       Stmt1Site sc s (.stmts (RawStmt.catchBinder? pnc).2)
 
 /-- `elabStmt1With_agree`, the recursive callbacks compared at `Stmt1Site`
@@ -294,12 +320,12 @@ theorem elabStmt1With_agree_at (rc rc' : ElabRec C) (sc : ElabScope) (s : RawStm
     | exact h _ (.requireErr rfl)
     | exact h _ (.tupleDecl rfl)
     | exact h _ (.tryOk _ rfl)
-    | exact h _ (.tryPanic rfl)
-    | exact h _ (.loop ‹_›)
+    | exact h _ (.tryPanic rfl ‹_›)
+    | exact h _ (.loop rfl ‹_›)
     | exact h _ (.requireData rfl ‹_›)
     | exact h _ (.require rfl ‹_›)
-    | exact h _ (.opAssign rfl ‹_›)
-    | exact h _ (.opAssignP rfl ‹_›)
+    | exact h _ (.opAssign rfl ‹_› ‹_› ‹_›)
+    | exact h _ (.opAssignP rfl ‹_› ‹_› ‹_› ‹_›)
     | (apply eagerArgsWith_agree; intro a ha; exact h _ (.revertErr rfl ha))
 
 /-- Elaboration agrees at the original reader and at the two reader updates
@@ -333,7 +359,8 @@ theorem elabStmt1With_agree (rc rc' : ElabRec C) (sc : ElabScope) (s : RawStmt)
     Agree sc (elabStmt1With C rc s) (elabStmt1With C rc' s) :=
   elabStmt1With_agree_at C rc rc' sc s
     (fun x hx => by
-      cases hx <;> first | exact h_hoist _ | exact h_elabStmtP _ | exact h_elabStmt1 _ | exact h_elabStmtsP _)
+      cases hx <;>
+        first | exact h_hoist _ | exact h_elabStmtP _ | exact h_elabStmt1 _ | exact h_elabStmtsP _)
     h_abiMemBytes h_abiEncode h_elabCall h_elabMemCall h_elabStorageCall h_elabCallReceiver
     h_elabCallReceiverPush h_elabValueCall h_elabCtor h_loopExpr h_loopQ h_elabScope h_elabTuple
     h_self h_branch h_unchecked h_checked

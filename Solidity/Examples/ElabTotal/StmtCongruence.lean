@@ -1,7 +1,8 @@
 import Solidity.Correctness.Elab.StmtCongruence
 
 /-! Instantiated statement agreement, capture order, failure boundaries, and
-the measure cut as the consumer of the argument-local congruences. -/
+the measure cut over the argument-local congruences (`hoistStmt`'s arm and
+`require` in `elabStmt1`'s; `elabStmtP`'s only as a reduction to its sites). -/
 namespace Solidity.Examples.ElabTotal.StmtCongruence
 open Solidity ElabAgree
 variable (C : Contract) [FreshNames]
@@ -47,26 +48,13 @@ section Cut
 open ElabMeasure
 variable {α : Type} [WellFoundedRelation α] (μ : ElabMeasure α) (a : α) (r : ElabRec C)
 
-/-- The measure of an invocation. -/
-private def level (sc : ElabScope) : Site → α
-  | .hoist e => μ.hoist e sc
-  | .hoistStmt s => μ.hoistStmt s sc
-  | .stmtP s => μ.elabStmtP s sc
-  | .stmt1 s => μ.elabStmt1 s sc
-  | .stmts ss => μ.elabStmtsP ss sc
-
-omit [FreshNames] in
-/-- At an invocation below its level, the cut is the record. -/
-private theorem site_cut (sc : ElabScope) (x : Site)
-    (h : WellFoundedRelation.rel (level μ sc x) a) : x.Agree C r (cut μ a r) sc := by
-  cases x <;> exact fun st m => (congrFun (congrFun ((cutF_run ..).trans (if_pos h)) st) m).symm
-
-/-- `hoistStmt`'s arm is stable under the cut when the hoisted expressions and
-the copy of a hoisted `require` reason, at `r`'s own output, are below it. -/
+/-- `hoistStmt`'s arm is stable under the cut when its sites are below the
+level: at `require(c, m);` these are `c`, `m` and the copy
+`string memory x = m';` of what `r`'s own hoister returned for `m`. -/
 example (sc : ElabScope) (s : RawStmt)
-    (h : ∀ x, HoistStmtSite C r sc s x → WellFoundedRelation.rel (level μ sc x) a) :
+    (h : ∀ x, HoistStmtSite C r sc s x → WellFoundedRelation.rel (x.level μ sc) a) :
     Agree sc (hoistStmtWith C r s) (hoistStmtWith C (cut μ a r) s) :=
-  hoistStmtWith_agree_at C r (cut μ a r) sc s (fun x hx => site_cut C μ a r sc x (h x hx))
+  hoistStmtWith_agree_at C r (cut μ a r) sc s (fun x hx => Site.agree_cut C μ a r sc x (h x hx))
     (fun _ => agree_refl _ _) (fun _ _ => agree_refl _ _) (fun _ => agree_refl _ _)
     (fun _ _ => agree_refl _ _)
 
@@ -77,7 +65,7 @@ example (sc : ElabScope) (l b : RawExpr) (hl : WellFoundedRelation.rel (μ.hoist
       (hoistStmtWith C (cut μ a r) (.assignPush l b)) := by
   apply hoistStmtWith_agree_at
   · intro x hx
-    apply site_cut
+    apply Site.agree_cut
     cases hx with
     | expr he =>
       simp only [RawStmt.exprs, hoistInner, List.append_nil, List.mem_cons, List.not_mem_nil,
@@ -86,24 +74,24 @@ example (sc : ElabScope) (l b : RawExpr) (hl : WellFoundedRelation.rel (μ.hoist
     | reason _ e => cases e
   all_goals intros; exact agree_refl _ _
 
-/-- The nested recursion of `elabStmtP`: the cut `elabStmt1` runs at what `r`'s
-own `hoistStmt` returned, so a bound on that output is enough there. -/
+/-- `elabStmtP`'s arm reduced to its sites.  `elabStmt1` is reached only at
+what `r`'s own `hoistStmt` returned (the nested recursion of `x = f(a);`), but
+`StmtPSite` leaves the rewritten statements unconstrained, so no decreasing
+measure meets `h` yet: this is the reduction, not the arm's decrease. -/
 example (sc : ElabScope) (s : RawStmt)
-    (h : ∀ x, StmtPSite C r sc s x → WellFoundedRelation.rel (level μ sc x) a) :
+    (h : ∀ x, StmtPSite C r sc s x → WellFoundedRelation.rel (x.level μ sc) a) :
     Agree sc (elabStmtPWith C r s) (elabStmtPWith C (cut μ a r) s) :=
-  elabStmtPWith_agree_at C r (cut μ a r) sc s fun x hx => site_cut C μ a r sc x (h x hx)
+  elabStmtPWith_agree_at C r (cut μ a r) sc s fun x hx => Site.agree_cut C μ a r sc x (h x hx)
 
 /-- `require(c, m)` reaches the cut `elabStmt1` at `if (c) {} else revert(m)` only. -/
 example (sc : ElabScope) (c m : RawExpr)
-    (h1 : WellFoundedRelation.rel (μ.elabStmt1 (.ite c [] [.revertReason m]) sc) a)
-    (hl : ∀ ss, Out sc (lowerLoops none [.requireReason c m]) ss →
-      WellFoundedRelation.rel (μ.elabStmtsP ss sc) a) :
+    (h1 : WellFoundedRelation.rel (μ.elabStmt1 (.ite c [] [.revertReason m]) sc) a) :
     Agree sc (elabStmt1With C r (.requireReason c m))
       (elabStmt1With C (cut μ a r) (.requireReason c m)) := by
   apply elabStmt1With_agree_at
   · intro x hx
-    apply site_cut
-    cases hx <;> first | contradiction | exact hl _ ‹_› | (cases ‹_ = _›; exact h1)
+    apply Site.agree_cut
+    cases hx <;> first | contradiction | (cases ‹_ = _›; exact h1)
   all_goals intros; exact agree_refl _ _
 end Cut
 
