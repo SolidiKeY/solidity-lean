@@ -25,7 +25,7 @@ export function attestWithRebuild(attest, rebuild) {
 const forbidden = ['LEAN_CC','LEAN_SYSROOT','CPATH','C_INCLUDE_PATH','CPLUS_INCLUDE_PATH','LIBRARY_PATH','COMPILER_PATH','LD_PRELOAD','LD_LIBRARY_PATH'];
 
 /** The caller holds the writer lock and snapshots auxiliary corpus inputs. */
-export function runNativeFunction({root, contract, request, getter, fullReport = false, timeoutMs = 1800000}) {
+export function runNativeFunction({root, contract, request, getter, fullReport = false, timeoutMs = 300000}) {
   if (typeof root !== 'string' || resolve(root) !== root || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1)
     throw new Error('invalid native runner settings');
   validateContract(contract);

@@ -123,3 +123,8 @@ test('getter executor failures never accept partial checkpoints',()=>fixture(dir
   const r=createCertifiedRunner({scratchParent:dir,execute:({output})=>{writeFileSync(output,JSON.stringify([getterListing]));throw new Error('timed out');}});
   assert.throws(()=>r.listGetter(importedGetter,'balanceOf_model'),/timed out/);
 }));
+
+test('frontend error detail remains visible without accepting a verdict',()=>fixture(dir=>{
+  const r=runner(dir,(rows,req)=>{if(req.mode!=='listing' && req.sourceId===1){rows[0].status='error';rows[0].reason='original heartbeat budget exhausted';}});
+  assert.throws(()=>r.checkOne(contract,r.list(contract),new Map([[1,'solc']]),0),/invalid verdict.*original heartbeat budget exhausted/);
+}));

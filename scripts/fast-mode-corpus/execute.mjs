@@ -44,11 +44,11 @@ export async function executeWorkload(jobs, {prepare, fast, certified, pinned, a
         reports[mode].results.push({...identity,...row,obligationKind:job.kind});
       } catch (error) {
         const reason=`${label}: ${mode} failed: ${error.message}`;
-        reports[mode].errors.push({reason});findings.push(reason);result[mode]=null;
+        reports[mode].errors.push({reason});findings.push(reason);progress({label,mode,finding:reason});result[mode]=null;
       }
     }
     if (result.fast!==null && result.certified!==null && result.fast!==result.certified)
-      findings.push(`${label}: fast=${result.fast}, certified=${result.certified}`);
+      {const finding=`${label}: fast=${result.fast}, certified=${result.certified}`;findings.push(finding);progress({label,finding});}
     progress({label,...result});
   }
   const compared=compareCorpus(reports.fast,reports.certified,expected,pinned);
@@ -64,5 +64,9 @@ export async function executePlan(plan, options) {
   if (!plan.jobs.length) return {status:"bug",table:[],findings:[...plan.findings,"no executable corpus jobs"],expected:[],reports:null};
   const result=await executeWorkload(plan.jobs,options);
   const findings=[...plan.findings,...result.findings];
-  return {...result,status:findings.length?"bug":"agree",findings};
+  const complete=plan.findings.length===0 && result.expected.length===plan.jobs.length &&
+    result.reports.fast.errors.length===0 && result.reports.certified.errors.length===0 &&
+    result.findings.every(finding=>finding.startsWith('verdict disagreement:') ||
+      (finding.includes(': fast=') && finding.includes(', certified=')));
+  return {...result,status:findings.length?"bug":"agree",findings,complete};
 }

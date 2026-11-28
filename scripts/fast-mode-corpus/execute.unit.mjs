@@ -44,3 +44,20 @@ test('planning failures cannot be lost when remaining rows agree',async()=>{
   const result=await executePlan({jobs:[job],findings:['missing contract listing']},{...options,allowUnpinned:true});
   assert.equal(result.status,'bug');assert.match(result.findings.join('\n'),/missing contract listing/);
 });
+
+test('a complete disagreement remains a failure but can be recorded in a fixture',async()=>{
+  const {executePlan}=await import('./execute.mjs');
+  const result=await executePlan({jobs:[job],findings:[]},{...options,allowUnpinned:true,fast:()=>output('pending','native')});
+  assert.equal(result.complete,true);assert.equal(result.status,'bug');
+  assert.equal(result.table[0].fast,'pending');assert.equal(result.table[0].certified,'proved');
+  const again=await executePlan({jobs:[job],findings:[]},{...options,pinned:result.table,fast:()=>output('pending','native')});
+  assert.equal(again.status,'bug');
+});
+test('a planning or mode failure makes the fixture incomplete and emits errors immediately',async()=>{
+  const {executePlan}=await import('./execute.mjs');const events=[];
+  const result=await executePlan({jobs:[job],findings:[]},{...options,allowUnpinned:true,
+    fast:()=>{throw Error('native unavailable');},certified:()=>{assert.match(events[0].finding,/native unavailable/);return output('proved','certified');},progress:e=>events.push(e)});
+  assert.equal(result.complete,false);assert.equal(result.status,'bug');
+  const missing=await executePlan({jobs:[job],findings:['missing contract']},{...options,allowUnpinned:true});
+  assert.equal(missing.complete,false);
+});

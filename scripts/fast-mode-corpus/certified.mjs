@@ -112,7 +112,7 @@ export function createCertifiedRunner({scratchParent,execute}) {
         fail(`verdict identity or reading mismatch for ${expected.function}`);
       if (!validVerdicts.has(row.status) || (expected.status === 'ready' && !readyVerdicts.has(row.status)) ||
           (expected.status !== 'ready' && row.status !== expected.status))
-        fail(`invalid verdict for ${expected.function}: ${row.status}`);
+        fail(`invalid verdict for ${expected.function}: ${row.status}${typeof row.reason === 'string' && row.reason ? `: ${row.reason}` : ''}`);
       if (row.status === 'refuted') {
         const witness = row.counterexample;
         if (row.tag !== 'specified' || row.reading !== 'solc' || !witness || typeof witness !== 'object' ||
