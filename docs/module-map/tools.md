@@ -28,7 +28,9 @@ Commands for people; they prove nothing beyond the certificates they check.
 | `Automation/H28/Prove.lean` | Bounded automation-benchmark checkpoint; typed scope and retained obligations are stated in the module. |
 | `Tools/VerifierMetadata.lean` | Additive kernel facts tying each reported `postFails` index to the exact typed false postcondition clause and final run state; no source span, original-obligation or candidate association is inferred. |
 | `Tools/ExecutableGoalBinding.lean` | Exact executable-goal failure at a proved same candidate; retains distinct source-values equality obligations and makes no importer transport or source-authentication claim. |
-| `Examples/GoalPins/Probe.lean` | Probe of `GoalPins.digest` on stated finish components (`probeFuel`, `probe`): fails unless a component digests to 32 bytes; the bytes are not pinned. |
+| `Tools/GoalPins/Split.lean` | Split goal pins (H2437) for goals whose single canonical tree is too large: each constant the reference `step` follows is a component digested once from its templates (shallow labels, references by name); `Split.digest` hashes the ordered component digests. Separate from `GoalPins.digest`; the spec is unchanged. |
+| `Tools/GoalPins/Sha256.lean` | SHA-256 over `ByteArray`/`UInt32` for the split route, the same function as `Hashes.sha256` (checked in `Examples/GoalPins/Probe.lean`). |
+| `Examples/GoalPins/Probe.lean` | Probes of `GoalPins.digest` (`tacletsPartitioned`) and `GoalPins.Split.digest` (all five finish components): each fails unless the digest is 32 bytes; the bytes are not pinned. |
 | `Docs/ProseRatio/Allowance.lean` | Floor rounding, value equivalence and minimum bounds. |
 | `Docs/ProseRatio/Classification.lean` | Acceptance over all areas and inert or code-free padding. |
 | `Docs/ProseRatio/Policy.lean` | Missing entries, shrink-only policy updates and ratio-preserving growth. |

@@ -1,0 +1,38 @@
+{
+ "header": {
+  "solcVersion": "0.8.34+commit.80d5c536.Emscripten.clang",
+  "sourceSha256": "f7e6bbc6d3cf71e7babff342083fa9dd28c7a758ad90b3269d27c737a96893e4",
+  "solkeyCommit": "473da8944ca7329e6b76819863591407db26e7ec",
+  "source": "Solidity/Examples/RedTeam/Frontend/QuotedInvariant.sol",
+  "provenanceVersion": 1,
+  "compilerFile": "soljson-v0.8.34+commit.80d5c536.js",
+  "compilerSha256": "c8649f8d57f81b3244c7d2dd662efc0620d1ae296f623b347a2c616a6cfd11d8",
+  "validationStage": "analysis",
+  "settings": {
+   "viaIR": false,
+   "evmVersion": "osaka",
+   "optimizer": {
+    "enabled": false,
+    "runs": 200
+   },
+   "libraries": {},
+   "remappings": [],
+   "outputSelection": {
+    "*": {
+     "": [
+      "ast"
+     ]
+    }
+   }
+  },
+  "acceptedPragmas": [
+   [
+    "solidity",
+    "^",
+    "0.8",
+    ".34"
+   ]
+  ]
+ },
+ "ast": {"id":15,"nodeType":"SourceUnit","nodes":[{"literals":["solidity","^","0.8",".34"],"nodeType":"PragmaDirective","src":"39:24:0","line":2},{"canonicalName":"QuotedInvariant","contractKind":"contract","id":14,"name":"QuotedInvariant","nodeType":"ContractDefinition","nodes":[{"constant":true,"id":4,"mutability":"constant","name":"A","nodeType":"VariableDeclaration","src":"95:19:0","line":4,"stateVariable":true,"storageLocation":"default","typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"},"typeName":{"name":"uint","nodeType":"ElementaryTypeName","src":"95:4:0","line":4,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"value":{"kind":"number","nodeType":"Literal","src":"113:1:0","line":4,"typeDescriptions":{"typeString":"int_const 1","typeIdentifier":"t_rational_1_by_1"},"value":"1"},"visibility":"internal"},{"body":{"nodeType":"Block","src":"154:75:0","line":5,"statements":[{"body":{"nodeType":"Block","src":"221:2:0","line":7,"statements":[]},"condition":{"kind":"bool","nodeType":"Literal","src":"214:5:0","line":7,"typeDescriptions":{"typeString":"bool","typeIdentifier":"t_bool"},"value":"false"},"documentation":"@custom:key invariant b == \"A\"","nodeType":"WhileStatement","src":"207:16:0","line":7,"loopSpec":["invariant b == \"A\""]}]},"functionSelector":"d7da973a","id":13,"kind":"function","name":"f","nodeType":"FunctionDefinition","parameters":{"nodeType":"ParameterList","parameters":[{"constant":false,"id":6,"mutability":"mutable","name":"b","nodeType":"VariableDeclaration","src":"131:9:0","line":5,"stateVariable":false,"storageLocation":"default","typeDescriptions":{"typeString":"bytes32","typeIdentifier":"t_bytes32"},"typeName":{"name":"bytes32","nodeType":"ElementaryTypeName","src":"131:7:0","line":5,"typeDescriptions":{"typeString":"bytes32","typeIdentifier":"t_bytes32"}},"visibility":"internal"}],"src":"130:11:0","line":5},"returnParameters":{"nodeType":"ParameterList","parameters":[],"src":"154:0:0","line":5},"src":"120:109:0","line":5,"stateMutability":"pure","visibility":"public"}],"src":"64:167:0","line":3}],"src":"39:193:0","line":2}
+}
