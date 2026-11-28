@@ -41,3 +41,4 @@
 | `Backend/CompilerTotalWideMemoryValues.lean` | Bidirectional finite-memory value recognition, including core operands, recursive memory indices and pointer fast cases. |
 | `Backend/CompilerTotalWideMemoryTargets.lean` | Exact finite-memory increment-target recognition with recursive pointer paths and simple-index boundaries. |
 | `Backend/CompilerTotalWideMemoryCaptures.lean` | Bidirectional captured-increment recognition with local receiver restrictions and exact input-fragment preservation. |
+| `Backend/CompilerTotalWideMemoryDefaults.lean` | Exact independent finite-default syntax for types, ordered fields and executable default-code selection. |

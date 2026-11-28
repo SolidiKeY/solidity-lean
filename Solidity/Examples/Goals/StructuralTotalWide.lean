@@ -1,4 +1,5 @@
 import Solidity.Goals.StructuralTotalWide
+import Solidity.Backend.CompilerTotalWideMemoryDefaults
 import Solidity.Backend.CompilerTotalWideLeaves
 import Solidity.Backend.CompilerTotalWideAliasState
 import Solidity.Backend.CompilerTotalWideCoreSelectors
@@ -691,5 +692,23 @@ example (K : AliasEnv) (b : Nat) (op : IncDec) : ¬ ∃ out,
   rintro ⟨out, ho⟩
   have hs := memoryCaptureSyntax_of _ b .here op rfl rfl out ho
   cases hs with | array _ _ hi => cases hi with | env _ _ hn => exact hn rfl
+
+-- Finite defaults preserve ordered fields and reject unsupported arrays even at length zero.
+example (f g : Name) : ∃ n, Evm.Memory.finiteDefaultFieldCells
+    [(f, .prim .uint), (g, .array (.prim .bool))] = some n :=
+  (FiniteDefaultFieldsSyntax.cons f (.prim .uint)
+    (.cons g (.array .bool) .nil)).accepts
+example (p : PrimTy) : ¬ ∃ n,
+    Evm.Memory.finiteDefaultCells (.ref (.fixed (.prim p) 0)) = some n := by
+  intro h
+  have hs := (finiteDefaultSyntax_iff _).mpr h
+  nomatch hs
+example (R : RefTy) : ¬ ∃ code, Evm.Memory.defaultCode? (.array (.ref R)) = some code := by
+  intro h
+  have hs := (finiteDefaultCodeSyntax_iff _).mpr h
+  nomatch hs
+example (s : Name) (h : FiniteDefaultFieldsSyntax (Semantics.structDef s)) :
+    ∃ code, Evm.Memory.defaultCode? (.struct s) = some code :=
+  (finiteDefaultCodeSyntax_iff _).mp (.struct s h)
 
 end Solidity.Examples.StructuralTotalWide
