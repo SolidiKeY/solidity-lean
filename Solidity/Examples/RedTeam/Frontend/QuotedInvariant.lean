@@ -11,8 +11,8 @@ has no quoted-string state. Suggested fix: resolve identifiers in parsed
 specification syntax, preserving literal bytes, or tokenize quoted literals
 atomically. Do not substitute within them.
 
-These are executable checks of the actual translation, plus typed loop
-admission controls. They do not refute a headline or endpoint theorem.
+These are executable checks of the translation functions on the fixture's
+clause text, plus typed loop admission controls. They do not refute a headline or endpoint theorem.
 -/
 
 namespace Solidity.Examples.RedTeam.Frontend.QuotedInvariant
