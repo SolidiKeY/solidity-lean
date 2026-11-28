@@ -170,44 +170,57 @@ variable {names : List String} {C : Source.Ctx} {L : List (String × STy)}
 
 mutual
   /-- Actual statement inference for every selected Boolean control statement. -/
-  theorem Stmt.inferred (hL : L = names.map (fun x => (x, STy.bool))) :
+  theorem Stmt.inferred_at (hL : BoundNames (C.at L) names) :
       ∀ {inside s}, Stmt names inside s →
         ∃ t, Total.Spells.Stmt ⟨inside, false⟩ s t ∧ InfersStmt C L t
     | _, _, .assign hx he => by
-      obtain ⟨t, ht, hi⟩ := (Expr.assign hx he).inferred (Γ := C.at L) hL
+      obtain ⟨t, ht, hi⟩ := (Expr.assign hx he).inferred_at (Γ := C.at L) hL
       cases ht with
       | assign hl hr =>
         cases hl
         exact ⟨_, .simple (.assign (.name _) hr), assign_stmt_infers hi⟩
     | _, _, .block h => by
-      obtain ⟨b, hb, hi, _⟩ := h.inferred hL
+      obtain ⟨b, hb, hi, _⟩ := h.inferred_at hL
       exact ⟨_, .block hb, block_infers hi⟩
     | _, _, @Stmt.ite _ inside c a b hc ha hb => by
-      obtain ⟨c', hc', hic⟩ := hc.inferred (Γ := C.at L) hL
-      obtain ⟨a', ha', _, hia⟩ := ha.inferred hL
-      obtain ⟨b', hb', _, hib⟩ := hb.inferred hL
+      obtain ⟨c', hc', hic⟩ := hc.inferred_at (Γ := C.at L) hL
+      obtain ⟨a', ha', _, hia⟩ := ha.inferred_at hL
+      obtain ⟨b', hb', _, hib⟩ := hb.inferred_at hL
       cases b with
       | nil => exact ⟨_, .ite hc' ha', if_infers hic hia⟩
       | cons _ _ => exact ⟨_, .iteElse hc' ha' hb', if_else_infers hic hia hib⟩
     | _, _, .whileLoop hc hs => by
-      obtain ⟨c, hc, hic⟩ := hc.inferred (Γ := C.at L) hL
-      obtain ⟨b, hb, _, hib⟩ := hs.inferred hL
+      obtain ⟨c, hc, hic⟩ := hc.inferred_at (Γ := C.at L) hL
+      obtain ⟨b, hb, _, hib⟩ := hs.inferred_at hL
       exact ⟨_, .whileLoop _ hc hb, while_infers hic hib⟩
     | _, _, .brk => ⟨_, .brk, break_infers C L false⟩
     | _, _, .cont => ⟨_, .cont, continue_infers C L false⟩
 
   /-- Sequence inference and the decoder's exact unbracing rule, without
   assuming any inference-completeness predicate. -/
-  theorem Stmts.inferred (hL : L = names.map (fun x => (x, STy.bool))) :
+  theorem Stmts.inferred_at (hL : BoundNames (C.at L) names) :
       ∀ {inside ss}, Stmts names inside ss →
         ∃ b, Total.Spells.Items ⟨inside, false⟩ ss b ∧ InfersItems C L b ∧
           InfersStmt C L (Total.Decode.unbrace b)
     | _, _, .nil =>
       ⟨_, .nil, nil_infers C L _, block_infers (nil_infers C L _)⟩
     | _, _, .cons h hs => by
-      obtain ⟨t, ht, hi⟩ := h.inferred hL
-      obtain ⟨b, hb, hib, _⟩ := hs.inferred hL
+      obtain ⟨t, ht, hi⟩ := h.inferred_at hL
+      obtain ⟨b, hb, hib, _⟩ := hs.inferred_at hL
       exact ⟨_, .stmt ht hb, cons_infers hi hib, unbrace_cons_infers hi hib⟩
 end
+
+/-- Compatibility statement inference for Boolean-only caller locals. -/
+theorem Stmt.inferred (hL : L = names.map (fun x => (x, STy.bool)))
+    {inside s} (h : Stmt names inside s) :
+    ∃ t, Total.Spells.Stmt ⟨inside, false⟩ s t ∧ InfersStmt C L t :=
+  h.inferred_at (bound_names hL)
+
+/-- Compatibility sequence inference for Boolean-only caller locals. -/
+theorem Stmts.inferred (hL : L = names.map (fun x => (x, STy.bool)))
+    {inside ss} (h : Stmts names inside ss) :
+    ∃ b, Total.Spells.Items ⟨inside, false⟩ ss b ∧ InfersItems C L b ∧
+      InfersStmt C L (Total.Decode.unbrace b) :=
+  h.inferred_at (bound_names hL)
 
 end Solidity.Correctness.Lowering.Sim.Coverage.BooleanDomain
