@@ -10,7 +10,7 @@ nested array and an array under a mapping.  The source semantics reverts with
 the 36 bytes of `Panic(0x32)`, and revert data is part of a transaction's
 outcome (`Event.tx`).
 
-Culprit: `Solidity/Source/Eval.lean:819` (`getterPath` ends an index past the
+Culprit: `Solidity/Source/Eval.lean:818` (`getterPath` ends an index past the
 end with `lift (panic .index)`).  Suggested fix: `halt (.revert [])` there.
 
 This is a run of the source semantics on a getter, not a refutation of an
