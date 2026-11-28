@@ -7,3 +7,5 @@
 | `Examples/RedTeam/Calculus/NotationInternalMsgValue.lean` | Red-team witness: `spec!{g}` of an `internal` function assumes `msg.value == 0`, so `ensures \result == 0` is proved for `return msg.value;` though a call under `msg.value == 5` returns `5`. |
 | `Examples/RedTeam/Calculus/NotationNarrowSpec.lean` | Red-team witness: a clause adds `uint8` values at 256 bits: `ensures \result + 1 == 256` is proved for a `uint8` result `255`, where the same sum in a body reverts. |
 | `Examples/RedTeam/Calculus/StmtAssignableDangling.lean` | Red-team witness: `assignable \nothing` is proved for a function that writes through a storage alias dangling past the final length; the next `push()` reads the written `5`. |
+| `Examples/RedTeam/Calculus/NotationUpdateBox.lean` | Red-team witness: `{ x := 0 - 1 } false` is valid read at the box and refuted at the diamond, and both print the same. |
+| `Examples/RedTeam/Calculus/PreconditionsNested.lean` | Red-team witness: `true → (false → false)` has `Fml.PreconditionsPossible` (only the outermost antecedent is audited) and is valid with the postcondition `false`. |
