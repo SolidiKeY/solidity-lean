@@ -451,6 +451,10 @@ import Solidity.Examples.RedTeam.Calculus.NotationNarrowSpec
 import Solidity.Examples.RedTeam.Calculus.NotationUndefinedEq
 import Solidity.Examples.RedTeam.Calculus.NotationUpdateBox
 import Solidity.Examples.RedTeam.Calculus.PreconditionsNested
+import Solidity.Examples.RedTeam.Calculus.SpecInvariantNoCtor
+import Solidity.Examples.RedTeam.Calculus.SpecOldBalance
+import Solidity.Examples.RedTeam.Calculus.SpecOverload
+import Solidity.Examples.RedTeam.Calculus.SpecReturnShadow
 import Solidity.Examples.RedTeam.Calculus.StmtAssignableDangling
 import Solidity.Examples.RedTeam.Calculus.TermsHaltingIndex
 import Solidity.Examples.RedTeam.Calculus.TermsWtSymbol
