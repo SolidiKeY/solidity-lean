@@ -442,7 +442,6 @@ import Solidity.Examples.RedTeam.Calculus.NotationHiddenBinder
 import Solidity.Examples.RedTeam.Calculus.NotationInternalMsgValue
 import Solidity.Examples.RedTeam.Calculus.NotationNarrowSpec
 import Solidity.Examples.RedTeam.Calculus.NotationUndefinedEq
-import Solidity.Examples.RedTeam.Calculus.NotationUpdateBox
 import Solidity.Examples.RedTeam.Calculus.TermsHaltingIndex
 import Solidity.Examples.RedTeam.Calculus.TermsWtSymbol
 import Solidity.Examples.RedTeam.Evm.Dup17

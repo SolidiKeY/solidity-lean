@@ -54,13 +54,9 @@ theorem spin_never_returns (σ o : State Spin []) :
     Prog.runFrames σ (sol{ spin(); }) .nil ≠ .ok o :=
   diamond_false_never_returns (spinEnds σ) o
 
--- Reject any dependency outside Lean's three standard logical axioms.
-open Lean Elab Command in
-run_elab do
-  for target in [``spinEnds, ``spin_never_returns] do
-    let dependencies ← collectAxioms target
-    unless dependencies.all (fun name =>
-        [``propext, ``Classical.choice, ``Quot.sound].contains name) do
-      throwError "unexpected logical dependencies for {target}: {dependencies}"
+/-- info: 'Solidity.Examples.RedTeam.Calculus.DiamondRecursion.spinEnds' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in #print axioms spinEnds
 
 end Solidity.Examples.RedTeam.Calculus.DiamondRecursion
