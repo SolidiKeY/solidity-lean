@@ -14,3 +14,4 @@
 | `Backend/Passes/Bytes/FullMachine/Coverage.lean` | Exact checked refusal/fault boundaries and v1 control-step compatibility with explicit reached capacity. |
 | `Backend/Passes/Bytes/FullMachine/V1Trace.lean` | Lifts every existing safe v1 byte trace, deriving support/fetch/capacity and retaining full non-control state. |
 | `Backend/Passes/Bytes/FullMachine/Accepted.lean` | Bidirectional checked completion compatibility with unchanged scalar Stage.Accepted and its original entry premises; deterministic terminal uniqueness. |
+| `Backend/Passes/Bytes/FullMachine/ScalarFailure.lean` | Exact raw scalar failure iff operand underflow, composed from existing arity-domain and short-stack proofs. |
