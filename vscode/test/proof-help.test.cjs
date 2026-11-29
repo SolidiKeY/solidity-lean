@@ -130,3 +130,22 @@ test('status proof-help opens both chosen documents and rechecks a pending selec
   assert.equal(opened.length,2,'completed status invalidates a pending selection');
  }finally{await e.api.dispose();}
 });
+
+
+test('proof-help rejects documentation symlinks escaping the configured repository', async t=>{
+ const e=require('./controller-fixture.cjs').fixture(),root=fs.mkdtempSync(path.join(os.tmpdir(),'proof-help-root-')),outside=fs.mkdtempSync(path.join(os.tmpdir(),'proof-help-outside-')),opened=[];
+ const execute=e.vscode.commands.executeCommand;
+ e.vscode.commands.executeCommand=async(command,...args)=>{if(command==='vscode.open'){opened.push(args);return;}return execute(command,...args);};
+ try{
+  fs.mkdirSync(path.join(root,'docs'));
+  fs.writeFileSync(path.join(root,'docs','README.md'),'index');
+  fs.writeFileSync(path.join(outside,'calculus.md'),'outside');
+  try{fs.symlinkSync(path.join(outside,'calculus.md'),path.join(root,'docs','calculus.md'));}
+  catch(error){if(['EPERM','EACCES','ENOTSUP'].includes(error.code)){t.skip('File symlinks unavailable on this system');return;}throw error;}
+  e.config.backendPath=root;e.status(e.doc,'running');
+  e.vscode.window.showQuickPick=async actions=>actions.find(item=>item.proofHelp==='guide');
+  await e.commands.get('solidityLean.openStatusBarMenu')();
+  assert.deepEqual(opened,[]);
+  assert.match(e.notices.join('\n'),/Project proof documentation is unavailable/);
+ }finally{await e.api.dispose();fs.rmSync(root,{recursive:true,force:true});fs.rmSync(outside,{recursive:true,force:true});}
+});
