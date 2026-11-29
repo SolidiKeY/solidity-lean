@@ -4,7 +4,8 @@
 # Standalone row schema (all keys required): kind = 'h28-rest-input-role', path,
 # source_blob, input_revision (full commit), command = ['python3', '-B', READER],
 # reader = {path, blob, line, entry_line, call_line}, operation, bindings, purpose.
-# bindings is a list of exact {path, blob, line} selector/caller/helper records.
+# bindings is a list of exact {path, blob, line} selector/caller/helper records;
+# line always names a line within that binding file, never within the reader.
 # The command is the reader's bare entry interface, NOT an observed invocation:
 # dispositions/probe require arguments, and the accept/verify programs depend on
 # unavailable historical/external inputs. No claim that any branch or read ran.
@@ -53,8 +54,8 @@ H28_REST_REVIEWED = frozenset({
     ('tests/h28-sol/mutation-testing/manifests/selected-suite.json', '9d8682839fe1757ff644866118e946e00314255d', 'tests/h28-sol/mutation-testing/tools/selection_ledger.py', 'bd9c68dba548ebd66009f48f8f9f2cb5b528c647', 146, 169, 173, 'read-committed', (('tests/h28-sol/mutation-testing/tools/selected_accounting.py', '585c80fd909f44f89c526c3c9b9d999457374b82', 15), ('tests/h28-sol/mutation-testing/tools/bulk_inputs.py', '2d36256b0def09f09a71b020f2c1fe87d1f2f092', 24))),
     ('tests/h28-sol/solkey-ports/coverage.json', '4ea0a75ee1d6c1b0a92bbcdb9673abd66e22c6b0', 'tests/h28-sol/solkey-ports/accept.py', '01af61bb913858679cfb09f5bb047aba68bb4f56', 41, 10, 10, 'read-text', ()),
     ('tests/h28-sol/solkey-ports/declarations.json', 'f8676b444eda9f01a3f3d80c1057cb47fb2c1da4', 'tests/h28-sol/solkey-ports/accept.py', '01af61bb913858679cfb09f5bb047aba68bb4f56', 43, 10, 10, 'read-text', ()),
-    ('tests/h28-sol/solkey-ports/newFromCopySt.key', 'af286d3d262901a04f570f358dad43de29551683', 'tests/h28-sol/solkey-ports/accept.py', '01af61bb913858679cfb09f5bb047aba68bb4f56', 16, 10, 10, 'read-bytes', (('tests/h28-sol/solkey-ports/pin.json', '8b316d0f49bb7d5b10a91398824641cdf39c6a75', 9),)),
-    ('tests/h28-sol/solkey-ports/newFromWrite.key', '54d0b7afe2db934bee54b50495acc3b98f9a6448', 'tests/h28-sol/solkey-ports/accept.py', '01af61bb913858679cfb09f5bb047aba68bb4f56', 16, 10, 10, 'read-bytes', (('tests/h28-sol/solkey-ports/pin.json', '8b316d0f49bb7d5b10a91398824641cdf39c6a75', 9),)),
+    ('tests/h28-sol/solkey-ports/newFromCopySt.key', 'af286d3d262901a04f570f358dad43de29551683', 'tests/h28-sol/solkey-ports/accept.py', '01af61bb913858679cfb09f5bb047aba68bb4f56', 16, 10, 10, 'read-bytes', (('tests/h28-sol/solkey-ports/pin.json', '8b316d0f49bb7d5b10a91398824641cdf39c6a75', 14),)),
+    ('tests/h28-sol/solkey-ports/newFromWrite.key', '54d0b7afe2db934bee54b50495acc3b98f9a6448', 'tests/h28-sol/solkey-ports/accept.py', '01af61bb913858679cfb09f5bb047aba68bb4f56', 16, 10, 10, 'read-bytes', (('tests/h28-sol/solkey-ports/pin.json', '8b316d0f49bb7d5b10a91398824641cdf39c6a75', 6),)),
     ('tests/h28-sol/solkey-ports/pin.json', '8b316d0f49bb7d5b10a91398824641cdf39c6a75', 'tests/h28-sol/solkey-ports/accept.py', '01af61bb913858679cfb09f5bb047aba68bb4f56', 9, 10, 10, 'read-text', ()),
     ('tests/h28-sol/solkey-ports/registration.allow', 'cda126c77af4ce144211fa84f7a8e4e97da0d48a', 'tests/h28-sol/solkey-ports/accept.py', '01af61bb913858679cfb09f5bb047aba68bb4f56', 47, 10, 10, 'read-text', ()),
     ('tests/h28-sol/solkey-ports/registration.json', '91a41a3252f556a0b98a84e7467e149ad2f41a57', 'tests/h28-sol/solkey-ports/accept.py', '01af61bb913858679cfb09f5bb047aba68bb4f56', 46, 10, 10, 'read-text', ()),
@@ -105,6 +106,8 @@ def h28_rest_input_root(classifier, graph, catalog, entry):
         raise ValueError('unsupported ' + role + ' file mode')
     if reader['entry_line'] not in classifier['entrypoint_lines'](repo.bytes(rp)):
         raise ValueError('unsupported ' + role + ' entry')
+    if any(x['line'] > len(repo.bytes(x['path']).splitlines()) for x in bindings):
+        raise ValueError('unsupported ' + role + ' binding line')
     # A frozen source blob is the audited syntax: changing any line changes rb.
     # No broad path/substring recognizer can admit an unreviewed source shape.
     if not globals()['_entry_root'](graph, rp, rb):
@@ -143,10 +146,25 @@ def h28_rest_input_controls(env):
     row = {'kind': H28_REST_KIND, 'path': p, 'input_revision': added.ref,
            'source_blob': blob(added, p), 'command': ['python3', '-B', reader],
            'reader': {'path': reader, 'blob': blob(added, reader), 'line': 3, 'entry_line': 3, 'call_line': 3},
-           'operation': 'read-text', 'bindings': [{'path': selector, 'blob': blob(added, selector), 'line': 2}], 'purpose': 'Synthetic source provenance.'}
+           'operation': 'read-text', 'bindings': [{'path': selector, 'blob': blob(added, selector), 'line': 1}], 'purpose': 'Synthetic source provenance.'}
     saved = H28_REST_REVIEWED
+    assert len(saved) == 16 and len({r[0] for r in saved}) == 16
+    assert len(H28_REST_UNRESOLVED) == 6
+    # Check the immutable review table on real held blobs as well as synthetic
+    # acceptance below. Missing historical objects remain unverifiable, not made up.
+    checkout = __import__('pathlib').Path(env['classifier']['__file__']).resolve().parents[1]
+    for target, target_blob, rp, rb, read_line, entry_line, call_line, operation, deps in saved:
+        try:
+            raw = env['classifier']['git'](checkout, 'cat-file', 'blob', rb)
+            data = env['classifier']['git'](checkout, 'cat-file', 'blob', target_blob)
+            held = [(x, env['classifier']['git'](checkout, 'cat-file', 'blob', x[1])) for x in deps]
+        except ValueError: continue
+        assert data and read_line <= len(raw.splitlines()) and call_line <= len(raw.splitlines()), target
+        assert entry_line in env['classifier']['entrypoint_lines'](raw), rp
+        assert all(0 < x[2] <= len(content.splitlines()) for x, content in held), target
+        assert operation in {'read-text', 'read-bytes', 'read-json', 'patch-check', 'read-committed'}
     try:
-        H28_REST_REVIEWED = frozenset({(p, blob(added, p), reader, blob(added, reader), 3, 3, 3, 'read-text', ((selector, blob(added, selector), 2),))})
+        H28_REST_REVIEWED = frozenset({(p, blob(added, p), reader, blob(added, reader), 3, 3, 3, 'read-text', ((selector, blob(added, selector), 1),))})
         base_model, base = run(later, standalone=[cli])
         model, rows = run(later, standalone=[cli, row])
         assert base[p]['class'] != 'keep' and rows[p]['class'] == 'keep'
@@ -159,7 +177,8 @@ def h28_rest_input_controls(env):
         for change in ({'operation': 'executed'}, {'source_blob': '0' * 40},
                        {'reader': dict(row['reader'], line=2)}, {'reader': dict(row['reader'], call_line=2)},
                        {'reader': dict(row['reader'], blob='0' * 40)}, {'bindings': []},
-                       {'bindings': [dict(row['bindings'][0], blob='0' * 40)]}, {'path': 'tests/h28-rest/unrelated.txt'}):
+                       {'bindings': [dict(row['bindings'][0], blob='0' * 40)]},
+                       {'bindings': [dict(row['bindings'][0], line=2)]}, {'path': 'tests/h28-rest/unrelated.txt'}):
             rejected(later, 'unreviewed H28 rest input role', standalone=[cli, dict(row, **change)])
         for change in ({'extra': True}, {'purpose': ''}, {'input_revision': 'HEAD'},
                        {'reader': dict(row['reader'], line=True)}):
