@@ -8,6 +8,8 @@ coverage gaps remain refusal; failure of a supported effect is a finite fault.
 The stack limit is checked before and after every reached supported instruction.
 STOP and falling off code return empty data. Terminal results retain reached
 state for correspondence proofs, not transaction-committed rollback state.
+Faults retain the pre-instruction state, including post-stack overflow; this
+is diagnostic context, not a claim about committed rollback state.
 This gasless model does not identify budget exhaustion with divergence.
 -/
 namespace Solidity.Backend.Passes.Bytes.FullMachine.V2
