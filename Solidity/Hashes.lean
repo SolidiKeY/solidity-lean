@@ -46,6 +46,27 @@ def blocks : Nat → List Nat → List (List Nat)
   | 0, _ => []
   | k + 1, data => if data.isEmpty then [] else data.take 64 :: blocks k (data.drop 64)
 
+/-- Stack-safe execution of block partitioning; the reference definition stays unchanged. -/
+private def blocksRev : Nat → List Nat → List (List Nat) → List (List Nat)
+  | 0, _, acc => acc.reverse
+  | k + 1, data, acc => if data.isEmpty then acc.reverse
+      else blocksRev k (data.drop 64) (data.take 64 :: acc)
+
+private def blocksTR (k : Nat) (data : List Nat) : List (List Nat) := blocksRev k data []
+
+private theorem blocksRev_eq (k : Nat) (data : List Nat) (acc : List (List Nat)) :
+    blocksRev k data acc = acc.reverse ++ blocks k data := by
+  induction k generalizing data acc with
+  | zero => simp [blocksRev, blocks]
+  | succ k ih =>
+    by_cases h : data.isEmpty <;>
+      simp [blocksRev, blocks, h, ih, List.reverse_cons, List.append_assoc]
+
+/-- The compiler replacement preserves every block, hence both hash algorithms byte for byte. -/
+@[csimp] private theorem blocks_eq_blocksTR : blocks = blocksTR := by
+  funext k data
+  simpa [blocksTR] using (blocksRev_eq k data []).symm
+
 /-! ## SHA-256 (FIPS 180-4) -/
 
 def shaK : List Nat := [
