@@ -4,6 +4,7 @@ import Solidity.Examples.AliasConstraints
 import Solidity.Examples.AutoComplete
 import Solidity.Examples.Backend.BytesFullMachine.FixedLayout
 import Solidity.Examples.Backend.BytesFullMachine.Intrinsic
+import Solidity.Examples.Backend.BytesFullMachine.SourceErasure
 import Solidity.Examples.Benchmark.Algorithms.BinarySearch
 import Solidity.Examples.Benchmark.Algorithms.Division
 import Solidity.Examples.Benchmark.Algorithms.FastExponentiation
