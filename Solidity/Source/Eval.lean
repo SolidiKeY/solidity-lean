@@ -2,67 +2,6 @@ import Solidity.Source.Machine
 import Solidity.Source.FailurePrimitives
 import Solidity.Source.LibrarySemantics
 
-/-!
-# Expression and statement semantics
-
-The independent semantics of resolved Solidity (`RExpr`, `RLVal`, `RStmt`,
-`RItems`, `Solidity/Source/Resolved.lean`), never of raw syntax, over the
-machine of `Solidity/Source/Machine.lean`.
-
-**Horizons, not fuel limits.**  Every function takes a horizon `n` and
-spends one unit per nested evaluation; at `0` it stops with
-`Halt.timeout`.  `timeout` is not a behaviour of the program: the
-semantics of an execution is the family over all horizons
-(`Solidity/Source/Semantics.lean` takes the least horizon at which it
-completes, and an execution that completes at none diverges).  No inlining
-depth, loop bound or recursion bound restricts what completes.
-
-**Expressions.**
-
-- *Values*: constants are carried exactly and converted only by an explicit
-  `conv`; integer and fixed-point arithmetic is checked (`Panic(0x11)`) or,
-  under `unchecked`, wrapping; division and modulo by zero `Panic(0x12)`;
-  array and `bytes` indices out of bounds `Panic(0x32)`; enum conversions
-  out of range `Panic(0x21)`; `assert` `Panic(0x01)`; `require`/`revert`
-  with `Error(string)` data or none; custom errors their selector and
-  arguments.
-- *Effect order*, per pipeline (`Glob.pipeline`, solc's two settings):
-  binary operators, comparisons, shifts and powers evaluate the right
-  operand first under the legacy pipeline and the left first via IR;
-  `addmod`/`mulmod` their arguments right to left under legacy, left to
-  right via IR; assignments the right-hand side before the target, and a
-  compound assignment or `++`/`--` resolve the target once; call, event,
-  error, tuple and struct arguments left to right; `&&`, `||` and `? :`
-  evaluate only what they select.
-- *Aliases*: a storage reference is a logical path (`SPath`), a memory
-  reference an address; assigning a reference to a local copies the
-  pointer, assigning to a storage location copies the contents
-  (`storeVal`), converting storage to memory copies (`loadMem`), memory to
-  memory keeps the pointer.
-
-**Statements.**  `execS` gives each statement an outcome
-(`Out`): normal completion in the statement's output context, or `break`,
-`continue`, `return` with the locals of its input context; blocks end
-their scope (`Locals.restore`), loops iterate until their condition fails,
-`break` or `return`.  `return e` writes the function's return slots and
-leaves the body, as solc compiles it.
-
-**Modifiers and calls.**  `runMods` runs a body under its
-modifiers, outermost first; each `_` runs the rest (`Ph`), any number of
-times.  Under the legacy pipeline every `_` shares the function's
-parameter and return slots; via IR each `_` starts from the parameters at
-entry and fresh (zero) return slots, and the last invocation's returns are
-the function's (upstream `modifiers/function_modifier_multi_invocation.sol`
-and `…_viair.sol`: `f(true)` is `2` and `1`).  Internal calls dispatch virtually along the C3
-linearization of the instance's contract (`Program.dispatchFn`).  External
-calls to an instance of the system enter a new frame (`Fr`: `this`,
-sender, value, static flag, depth) with fresh memory and a journal mark,
-moving the value first; a revert rolls back to the mark and its data
-reaches the caller, which re-raises it.  Calls to accounts outside the
-system are events: the call, then the environment's moves (answers,
-credits and callbacks into any instance at any depth, `envLoop`).  At
-depth 1024 a call fails with empty revert data.  Writes in a static frame revert.
--/
 
 namespace Solidity.Source
 
@@ -71,13 +10,9 @@ open EM
 
 variable {E : Env}
 
-/-! ## ABI encoding and decoding -/
 
-/-- Decimal digits (signatures are character lists, which the kernel
-evaluates directly, rather than `String`s). -/
 def decChars (n : Nat) : List Char := Nat.toDigits 10 n
 
-/-- The ABI name of an elementary type. -/
 def STy.elemAbiName : STy → List Char
   | .int t => (if t.signed then "int".toList else "uint".toList) ++ decChars t.bits
   | .bool => "bool".toList
@@ -90,31 +25,24 @@ def STy.elemAbiName : STy → List Char
   | .fn true _ _ _ => "function".toList
   | _ => "tuple".toList
 
-/-- The ABI name of a type in a signature. -/
 def STy.abiName (D : Layout) : STy → List Char
   | .udvt d => (D.underlying d).elemAbiName
   | .array _ τ n => τ.abiName D ++ '[' :: ((n.map decChars).getD []) ++ [']']
   | τ => τ.elemAbiName
 
-/-- Names joined by commas. -/
 def commaJoin : List (List Char) → List Char
   | [] => []
   | [x] => x
   | x :: xs => x ++ ',' :: commaJoin xs
 
-/-- A function's, event's or error's signature, `name(T1,T2,…)`. -/
 def sigOf (D : Layout) (name : String) (ps : List STy) : List Char :=
   name.toList ++ '(' :: commaJoin (ps.map (STy.abiName D)) ++ [')']
 
-/-- The bytes of an ASCII signature. -/
 def asciiBytes (cs : List Char) : Bytes := cs.map fun c => c.toNat.toUInt8
 
-/-- The first four bytes of the fixed hash of a signature. -/
 def Glob.selector (G : Glob E) (sig : List Char) : Bytes :=
   (wordBytes (G.fixed.hash (asciiBytes sig))).take 4
 
-/-- The bytes of a byte-array value (`bytes`/`string` in memory or
-storage, a string literal). -/
 def bytesOfRV {Γ : RCtx} (F : Fr) (n : Nat) {τ : STy} : RVal E.layout τ → EM E Γ Bytes
   | .strLit bs => pure bs
   | .val (.memRef _ a) => heapBytes a
@@ -125,7 +53,6 @@ def bytesOfRV {Γ : RCtx} (F : Fr) (n : Nat) {τ : STy} : RVal E.layout τ → E
   | .val (.cdRef _ off len) => pure ((F.cd.drop off).take len)
   | _ => halt (.stuck "not a byte array")
 
-/-- The packed width of a value type. -/
 def STy.packedWidth : STy → Nat
   | .int t => t.bits / 8
   | .fixed f => f.bits / 8
@@ -134,8 +61,6 @@ def STy.packedWidth : STy → Nat
   | .fixedBytes n _ => n
   | _ => 32
 
-/-- One argument's encoding: a static head word, or dynamic contents
-(standard) or its raw bytes (packed). -/
 def encodeOne {Γ : RCtx} (F : Fr) (n : Nat) (packed : Bool) {τ : STy} (v : RVal E.layout τ) :
     EM E Γ (Bool × Bytes) := do
   match τ, v with
@@ -156,14 +81,11 @@ def encodeOne {Γ : RCtx} (F : Fr) (n : Nat) (packed : Bool) {τ : STy} (v : RVa
     | none => halt (.stuck "not ABI-encodable")
   | _, _ => halt (.stuck "not ABI-encodable")
 
-/-- Arguments' encodings, in order. -/
 def encodeParts {Γ : RCtx} (F : Fr) (n : Nat) (packed : Bool) : {τs : List STy} → RVals E.layout τs →
     EM E Γ (List (Bool × Bytes))
   | _, .nil => pure []
   | _, .cons v vs => do pure ((← encodeOne F n packed v) :: (← encodeParts F n packed vs))
 
-/-- **ABI encoding** (`abi.encode`, call data, return data): heads, then
-the dynamic tails with their lengths, padded to words. -/
 def abiLayout (parts : List (Bool × Bytes)) : Bytes :=
   let headLen := 32 * parts.length
   let rec go : List (Bool × Bytes) → Nat → Bytes × Bytes
@@ -176,17 +98,13 @@ def abiLayout (parts : List (Bool × Bytes)) : Bytes :=
   let (h, t) := go parts headLen
   h ++ t
 
-/-- Encoding arguments, standard or packed. -/
 def encodeVals {Γ : RCtx} (F : Fr) (n : Nat) (packed : Bool) {τs : List STy} (vs : RVals E.layout τs) :
     EM E Γ Bytes := do
   let parts ← encodeParts F n packed vs
   if packed then pure (parts.foldr (fun p acc => p.2 ++ acc) []) else pure (abiLayout parts)
 
-/-- The word at a position of ABI data (zeros past its end). -/
 def wordAt (data : Bytes) (i : Nat) : Nat := beValue (fitBytes 32 (data.drop (32 * i)))
 
-/-- **Decoding an elementary static value** from its word; an invalid
-word reverts with no data, as solc's decoder does. -/
 def decodeElemWord (D : Layout) (w : Nat) : (τ : STy) → R (Val D τ)
   | .int t =>
     match readInt t (toWord w) with
@@ -205,26 +123,17 @@ def decodeElemWord (D : Layout) (w : Nat) : (τ : STy) → R (Val D τ)
     | none => .error (.revert [])
   | _ => stuck "dynamic ABI decoding is not modelled"
 
-/-- **Decoding a static value** from its word: a user-defined value type
-as its underlying type, anything else by `decodeElemWord`. -/
 def decodeWord (D : Layout) (w : Nat) (τ : STy) : R (Val D τ) :=
   match τ with
   | .udvt d => do pure (.udvt (← decodeElemWord D w (D.underlying d)))
   | τ => decodeElemWord D w τ
 
-/-- Decoding static values from ABI data, from the `i`-th word. -/
 def decodeVals (D : Layout) (data : Bytes) : (τs : List STy) → Nat → R (Vals D τs)
   | [], _ => pure .nil
   | τ :: τs, i => do pure (.cons (← decodeWord D (wordAt data i) τ) (← decodeVals D data τs (i + 1)))
 
-/-- A value type: one ABI word (a getter's result, a dynamic array's element). -/
 def STy.isValueTy (τ : STy) : Bool := τ.oneWord
 
-/-- The contents of a dynamic argument whose head is the `i`-th word: its
-offset, then its length and bytes there. A length word past the data
-reverts, as solc's `offset + 0x1f < end` check does; then a length of
-`2^64` or more panics (`0x41`, solc's `array_allocation_size`, before its
-bounds check); then out of bounds reverts. -/
 def tailBytes {Γ : RCtx} (data : Bytes) (i : Nat) : EM E Γ Bytes := do
   let off := wordAt data i
   if data.length < off + 32 then halt (.revert [])
@@ -233,13 +142,6 @@ def tailBytes {Γ : RCtx} (data : Bytes) (i : Nat) : EM E Γ Bytes := do
     if 2 ^ 64 ≤ len then lift (panic .alloc)
     else if off + 32 + len ≤ data.length then pure ((data.drop (off + 32)).take len) else halt (.revert [])
 
-/-- **A dynamic `calldata` argument at entry**, whose head is
-the `i`-th word, elements of `stride` bytes: solc's
-`abi_decode_t_*_calldata_ptr` checks, all reverting with no data: the
-length word within the data (`offset + 0x1f < end`), a length below
-`2^64`, the elements within the data. Its elements are not read here: a
-reference keeps their offset (`data` follows the four selector bytes) and
-length, and each is validated when read. -/
 def cdTail (data : Bytes) (i stride : Nat) : R (Nat × Nat) :=
   let off := wordAt data i
   if data.length < off + 32 then .error (.revert [])
@@ -248,9 +150,6 @@ def cdTail (data : Bytes) (i stride : Nat) : R (Nat × Nat) :=
     if 2 ^ 64 ≤ len then .error (.revert [])
     else if off + 32 + stride * len ≤ data.length then pure (4 + off + 32, len) else .error (.revert [])
 
-/-- Decode only the standard `Error(string)` selector and an in-bounds
-ABI string. Reuses `cdTail` bounds/length checks; malformed data and other
-selectors are not handled by a named Error clause. No allocation occurs here. -/
 def errorStringBytes (data : Bytes) : Option Bytes :=
   if data.take 4 == errorSelector then
     match cdTail (data.drop 4) 0 1 with
@@ -262,16 +161,12 @@ theorem errorStringBytes_wrongSelector (data : List UInt8)
     (wrong : data.take 4 ≠ errorSelector) : errorStringBytes data = none := by
   simp only [errorStringBytes, beq_iff_eq, wrong, if_false]
 
-/-- Successful generic ABI bounds checking supplies the exact Error bytes. -/
 theorem errorStringBytes_of_decode (data : List UInt8) (offset length : Nat)
     (selector : data.take 4 = errorSelector)
     (decoded : cdTail (data.drop 4) 0 1 = .ok (offset, length)) :
     errorStringBytes data = some ((data.drop offset).take length) := by
   simp only [errorStringBytes, selector, beq_self_eq_true, if_true, decoded]
 
-/-- Dynamic calldata element shapes supported by the actual indirect-head
-reader. Represented positive-width static arrays are included; structs and
-unrepresented fixed shapes remain open. -/
 def STy.cdElement (τ : STy) : Bool :=
   τ.isValueTy || match τ with
     | .bytes .calldata | .string .calldata => true
@@ -279,21 +174,15 @@ def STy.cdElement (τ : STy) : Bool :=
     | .array .calldata σ (some _) => σ.cdElement && (0 < τ.cdStaticWords)
     | _ => false
 
-/-- Read a nested ABI tail relative to its actual array head. Dynamically
-encoded base types are not admitted to range slicing by STy.sliceable (solc2148). -/
 def cdNested (F : Fr) (base index stride : Nat) : R (Nat × Nat) := do
   let (offset,length) ← cdTail (F.cd.drop base) index stride
   pure (base+offset-4,length)
 
-/-- A `calldata` reference to a dynamic argument at entry. -/
 def cdArg (D : Layout) (data : Bytes) (i stride : Nat) {τ : STy} (h : τ.loc? = some .calldata) :
     R (Val D τ) := do
   let (o, len) ← cdTail data i stride
   pure (.cdRef h o len)
 
-/-- **Decoding one argument** at head word `i`: a static value from its
-word; `bytes`, `string` and a dynamic array of value types (in memory) from
-their tail, into a new memory object. -/
 def decodeArg {Γ : RCtx} (data : Bytes) (i : Nat) (τ : STy) : EM E Γ (Val E.layout τ) :=
   match τ with
   | .bytes l =>
@@ -327,43 +216,29 @@ def decodeArg {Γ : RCtx} (data : Bytes) (i : Nat) (τ : STy) : EM E Γ (Val E.l
     | _, _ => lift (decodeWord E.layout (wordAt data i) _)
   | τ => lift (decodeWord E.layout (wordAt data i) τ)
 
-/-- Decoding arguments from ABI data, from the `i`-th head word. -/
 def decodeArgs {Γ : RCtx} (data : Bytes) : (τs : List STy) → Nat → EM E Γ (Vals E.layout τs)
   | [], _ => pure .nil
   | τ :: τs, i => do pure (.cons (← decodeArg data i τ) (← decodeArgs data τs (i + 1)))
 
-/-- The value of a call returning `rs` from the values of its returns. -/
 def mkRet {D : Layout} : (rs : List STy) → RVals D rs → RVal D (STy.ret rs)
   | [_], .cons v .nil => v
   | [], vs => .tuple vs
   | _ :: _ :: _, vs => .tuple vs
 
-/-- The values of a call's returns from its value. -/
 def unRet {D : Layout} : (rs : List STy) → RVal D (STy.ret rs) → R (RVals D rs)
   | [_], v => pure (.cons v .nil)
   | [], _ => pure .nil
   | _ :: _ :: _, .tuple vs => pure vs
   | _ :: _ :: _, _ => stuck "return tuple"
 
-/-- **`abi.decode`**: data shorter than one head word per type
-reverts with no data (solc's `abi_decode_tuple` head check), then the
-values are decoded as a call's arguments are (`decodeArgs`): an invalid
-word, an offset or length word past the data, or a tail past the data
-reverts with no data, a length of `2^64` or more panics with `0x41` (solc
-also panics on lengths just below, through `finalize_allocation`; that
-band reverts here: `docs/solc-alignment.md`). -/
 def abiDecodeData {Γ : RCtx} (data : Bytes) (τs : List STy) : EM E Γ (RVal E.layout (STy.ret τs)) :=
   if data.length < 32 * τs.length then halt (.revert [])
   else do
     let vs ← decodeArgs data τs 0
     pure (mkRet τs vs.toR)
 
-/-- The word at byte offset `off` of the frame's call data (zeros past its
-end, as `calldataload`). -/
 def cdWordAt (F : Fr) (off : Nat) : Nat := beValue (fitBytes 32 (F.cd.drop off))
 
-/-- The `m` elements of a copied static `calldata` array: element `j` is
-`go (off + stride * j)`, each copied before the next. -/
 def cdElems {Γ : RCtx} {σ : STy} (go : Nat → EM E Γ (Val E.layout σ)) (stride : Nat) :
     Nat → (m : Nat) → EM E Γ (Fin m → Data E.layout σ)
   | _, 0 => pure Fin.elim0
@@ -372,11 +247,6 @@ def cdElems {Γ : RCtx} {σ : STy} (go : Nat → EM E Γ (Val E.layout σ)) (str
     let f ← cdElems go stride (off + stride) m
     pure (finCons (.val x) f)
 
-/-- **A statically encoded `calldata` element copied into memory**:
-a one-word value decoded and validated from its word; a static array of
-statically encoded elements copied element by element at its head stride
-into a new memory array, inner arrays allocated first as `zeroData` does.
-A dynamically encoded element is not inline, so it is `stuck`. -/
 def cdStaticToMem {Γ : RCtx} (F : Fr) : (σ : STy) → Nat → EM E Γ (Val E.layout σ)
   | .array .memory e (some m), off =>
     if 0 < e.cdStaticWords then do
@@ -385,13 +255,6 @@ def cdStaticToMem {Γ : RCtx} (F : Fr) : (σ : STy) → Nat → EM E Γ (Val E.l
     else halt (.stuck "calldata conversion")
   | σ, off => lift (decodeWord E.layout (cdWordAt F off) σ)
 
-/-- **A copy of `calldata` into memory**: `bytes`/`string` as
-their bytes; an array of one-word values decoded element by element, each
-validated (an invalid element reverts with no data, as solc's
-`abi_decode_available_length` copy); a `calldata` target keeps the
-reference. A dynamic array of static arrays, and a static array, copy
-their statically encoded elements at the element's head stride
-(`cdStaticToMem`). -/
 def cdToMem {Γ : RCtx} (F : Fr) (τ : STy) (off len : Nat) : EM E Γ (RVal E.layout τ) :=
   if h : τ.loc? = some .calldata then return .val (.cdRef h off len) else
   match τ with
@@ -414,10 +277,6 @@ def cdToMem {Γ : RCtx} (F : Fr) (τ : STy) (off len : Nat) : EM E Γ (RVal E.la
       (fun _ h => by cases h; rfl) xs))
   | _ => halt (.stuck "calldata conversion")
 
-/-- **A slice `a[s:e]` of a `calldata` array or `bytes`**:
-solc's `calldata_array_index_range_access`: a start past the end, or an end
-past the length, reverts with no data; the slice is the reference moved by
-the start, of length `e - s` (`toEnd`: `a[s:]`). -/
 def sliceR {D : Layout} {τ : STy} (a : Val D τ) (s e : Nat) (toEnd : Bool) : R (Val D τ) :=
   match a with
   | .cdRef h off len =>
@@ -428,18 +287,11 @@ def sliceR {D : Layout} {τ : STy} (a : Val D τ) (s e : Nat) (toEnd : Bool) : R
     else pure (.cdRef h (off+stride*s) (e-s))
   | _ => stuck "slice of a non-calldata value"
 
-/-- Byte `k` of `calldata` `bytes` at `off` of length `len`: past the length,
-Panic `0x32`. -/
 def cdByte {D : Layout} (F : Fr) (off len k : Nat) : R (Val D (.fixedBytes 1 (by decide))) :=
   if k < len then pure (Val.fixedBytes (n := 1) (h := by decide) [(F.cd.drop (off + k)).headD 0] rfl)
   else panic .index
 
-/-! ## Conversions with state -/
 
-/-- **An implicit conversion** (`RExpr.conv`): a constant at its target
-type; a string literal allocated as `bytes`/`string memory` or padded to
-`bytesN`; storage copied to memory; a memory reference kept; value types by
-`convVal`. -/
 def convRV {Γ : RCtx} (F : Fr) (n : Nat) {σ : STy} (τ : STy) (v : RVal E.layout σ) :
     EM E Γ (RVal E.layout τ) := do
   if h : σ = τ then return h ▸ v
@@ -459,18 +311,15 @@ def convRV {Γ : RCtx} (F : Fr) (n : Nat) {σ : STy} (τ : STy) (v : RVal E.layo
   | _, τ, .val x => return .val (← lift (convVal τ x))
   | _, _, _ => halt (.stuck "implicit conversion")
 
-/-- The `i`-th of `m` values of one type. -/
 def Vals.nthRep {D : Layout} {σ : STy} : {m : Nat} → Vals D (List.replicate m σ) → Fin m → Val D σ
   | 0, _, i => i.elim0
   | _ + 1, .cons v _, ⟨0, _⟩ => v
   | _ + 1, .cons _ vs, ⟨i + 1, h⟩ => Vals.nthRep vs ⟨i, Nat.lt_of_succ_lt_succ h⟩
 
-/-- **An inline array's contents**: its converted elements. -/
 def inlineData {D : Layout} {σ : STy} {m : Nat} (vs : Vals D (List.replicate m σ)) :
     Data D (.array .memory σ (some m)) :=
   .array m (fun _ h => (Option.some.inj h).symm) (fun i => .val (vs.nthRep i))
 
-/-- **A new memory object of `len` zeroed elements** (`new`). -/
 def newData {D : Layout} (τ : STy) (len : Nat) : R (Data D τ) :=
   match τ with
   | .bytes _ => pure (.bytes (List.replicate len 0))
@@ -481,13 +330,10 @@ def newData {D : Layout} (τ : STy) (len : Nat) : R (Data D τ) :=
     | none => stuck "new of this element type"
   | _ => stuck "new of this type"
 
-/-- A tuple value's components. -/
 def RVal.untuple {D : Layout} {σs : List STy} : RVal D (.tuple σs) → R (RVals D σs)
   | .tuple vs => pure vs
   | _ => stuck "not a tuple"
 
-/-- **Pushing a tuple declaration's components**: each declared
-slot's component converted to its type (`convRV`), holes discarded. -/
 def pushVals {Γ' : RCtx} (F : Fr) (n : Nat) : (slots : List (Option STy)) → {σs : List STy} →
     RVals E.layout σs → {Γ : RCtx} → Locals E.layout Γ → EM E Γ' (Locals E.layout (pushTys slots Γ))
   | [], _, .nil, _, l => pure l
@@ -497,7 +343,6 @@ def pushVals {Γ' : RCtx} (F : Fr) (n : Nat) : (slots : List (Option STy)) → {
     pushVals F n ss vs (.cons x l)
   | _, _, _, _, _ => halt (.stuck "tuple declaration arity")
 
-/-- **An explicit conversion** (`T(e)`). -/
 def convExplicitRV {Γ : RCtx} (F : Fr) (n : Nat) {σ : STy} (τ : STy) (v : RVal E.layout σ) :
     EM E Γ (RVal E.layout τ) := do
   match σ, v with
@@ -522,31 +367,20 @@ def convExplicitRV {Γ : RCtx} (F : Fr) (n : Nat) {σ : STy} (τ : STy) (v : RVa
     if τ.byRef then convRV F n τ v else return .val (← lift (convExplicitVal τ x))
   | _, _ => convRV F n τ v
 
-/-- A converted argument list as values. -/
 def RVals.vals {D : Layout} {τs : List STy} (vs : RVals D τs) : R (Vals D τs) := vs.toVals
 
-/-! ## Locations -/
 
-/-- **A resolved location** an lvalue denotes. -/
 inductive Loc (D : Layout) (Γ : RCtx) : STy → Type where
   | local {τ : STy} (i : Idx Γ τ) : Loc D Γ τ
-  /-- A storage path of `this` (transient by its root). -/
   | stor {τ : STy} (p : SPath) : Loc D Γ τ
-  /-- Element or member `i` of the memory object at `a`. -/
   | mem {τ : STy} (a i : Nat) : Loc D Γ τ
-  /-- Byte `i` of the memory `bytes` at `a`. -/
   | memByte (a i : Nat) : Loc D Γ (.fixedBytes 1 (by decide))
-  /-- The one-word value at byte offset `off` of the frame's call data (an
-  element of a `calldata` array); read only. -/
   | cd {τ : STy} (off : Nat) : Loc D Γ τ
-  /-- An indirect dynamic element of a calldata reference array, retaining
-  the original head coordinate through any reference-element slice. -/
   | cdBytes (base index : Nat) : Loc D Γ (.bytes .calldata)
   | cdString (base index : Nat) : Loc D Γ (.string .calldata)
   | cdArray {σ : STy} (base index : Nat) : Loc D Γ (.array .calldata σ none)
   | cdFixedArray {σ : STy} (length offset : Nat) : Loc D Γ (.array .calldata σ (some length))
 
-/-- The element or member `i` of a memory object, at type `τ`. -/
 def memElem {Γ : RCtx} (a i : Nat) (τ : STy) : EM E Γ (Val E.layout τ) := do
   match ← heapObj a with
   | ⟨_, .array len _ xs⟩ =>
@@ -559,8 +393,6 @@ def memElem {Γ : RCtx} (a i : Nat) (τ : STy) : EM E Γ (Val E.layout τ) := do
 where
   panicM {α : Type} : EM E Γ α := lift (panic .index)
 
-/-- **Reading a location**: a storage reference type at a path is the path
-itself; a value is read. -/
 def readLoc {Γ : RCtx} (F : Fr) {τ : STy} : Loc E.layout Γ τ → EM E Γ (Val E.layout τ)
   | .local i => do return (← locals).get i
   | .stor p => if τ.byRef then storRef τ p else readAt F p τ
@@ -582,7 +414,6 @@ def readLoc {Γ : RCtx} (F : Fr) {τ : STy} : Loc E.layout Γ τ → EM E Γ (Va
     pure (.cdRef rfl offset length)
   | .cdFixedArray length offset => pure (.cdRef rfl offset length)
 
-/-- Replacing element `i` of a memory object. -/
 def memSet {Γ : RCtx} (a i : Nat) {τ : STy} (v : Val E.layout τ) : EM E Γ Unit := do
   match ← heapObj a with
   | ⟨_, .array (l := l') (τ := ρ) (n := k') len hl xs⟩ =>
@@ -594,9 +425,6 @@ def memSet {Γ : RCtx} (a i : Nat) {τ : STy} (v : Val E.layout τ) : EM E Γ Un
   | ⟨_, .struct (l := l') (d := d') fs⟩ => heapPut a ⟨.struct l' d', .struct (← lift (fs.setNth i (Data.val v)))⟩
   | _ => halt (.stuck "not an aggregate")
 
-/-- **Writing a location**: a local or memory element takes the value
-(a reference by pointer); a storage location of reference type receives a
-copy of the contents. -/
 def writeLoc {Γ : RCtx} (F : Fr) (n : Nat) {τ : STy} (loc : Loc E.layout Γ τ) (v : Val E.layout τ) :
     EM E Γ Unit :=
   match loc with
@@ -608,7 +436,6 @@ def writeLoc {Γ : RCtx} (F : Fr) (n : Nat) {τ : STy} (loc : Loc E.layout Γ τ
     match ← heapObj a with
     | ⟨_, .bytes (l := l') bs⟩ =>
       if i < bs.length then heapPut a ⟨.bytes l', .bytes (bs.set i b)⟩ else lift (panic .index)
-    -- `bytes(s)` of a `string memory` keeps the pointer: the object stays a string.
     | ⟨_, .string (l := l') bs⟩ =>
       if i < bs.length then heapPut a ⟨.string l', .string (bs.set i b)⟩ else lift (panic .index)
     | _ => halt (.stuck "not bytes")
@@ -618,16 +445,12 @@ def writeLoc {Γ : RCtx} (F : Fr) (n : Nat) {τ : STy} (loc : Loc E.layout Γ τ
   | .cdArray _ _ => halt (.stuck "calldata is read only")
   | .cdFixedArray _ _ => halt (.stuck "calldata is read only")
 
-/-- **Deleting a location**: the default value, a fresh zeroed memory
-object, or storage reset below the path. -/
 def deleteLoc {Γ : RCtx} (F : Fr) (n : Nat) {τ : STy} (loc : Loc E.layout Γ τ) : EM E Γ Unit :=
   match loc with
   | .stor p => if τ.byRef then deleteStor F n τ p else setCell F p none
   | loc => do writeLoc F n loc (← zeroVal n τ)
 
-/-! ## Indexing -/
 
-/-- The length of an array or byte array reference, or of `bytesN`. -/
 def lengthOf {Γ : RCtx} (F : Fr) {τ : STy} (v : Val E.layout τ) : EM E Γ Nat :=
   match τ, v with
   | .array _ _ (some m), _ => pure m
@@ -641,10 +464,6 @@ def lengthOf {Γ : RCtx} (F : Fr) {τ : STy} (v : Val E.layout τ) : EM E Γ Nat
   | .fixedBytes k _, _ => pure k
   | _, _ => halt (.stuck "length")
 
-/-- The location of element `i` of a non-value calldata array at `off`:
-an indirect dynamic element keeps its head coordinate; a represented static
-array is inline. A total function of the element type, so that `indexLoc`'s
-calldata branch is one `pure` (no dependent `match` for proofs to split). -/
 def cdIndexLoc {D : Layout} {Γ : RCtx} (off i : Nat) : (σ : STy) → Loc D Γ σ
   | .bytes .calldata => .cdBytes off i
   | .string .calldata => .cdString off i
@@ -655,7 +474,6 @@ def cdIndexLoc {D : Layout} {Γ : RCtx} (off i : Nat) : (σ : STy) → Loc D Γ 
     else .cd (off+32*i)
   | _ => .cd (off + 32 * i)
 
-/-- The location of element `i` of an array value. -/
 def indexLoc {Γ : RCtx} (F : Fr) {l : DataLoc} {σ : STy} {k : Option Nat}
     (a : Val E.layout (.array l σ k)) (i : Nat) : EM E Γ (Loc E.layout Γ σ) := do
   let len ← lengthOf F a
@@ -667,7 +485,6 @@ def indexLoc {Γ : RCtx} (F : Fr) {l : DataLoc} {σ : STy} {k : Option Nat}
       if σ.isValueTy then pure (.cd (off + 32 * i)) else pure (cdIndexLoc off i σ)
   else lift (panic .index)
 
-/-- The contents of a mapping key, as its path step. -/
 def keyStep {Γ : RCtx} (F : Fr) (n : Nat) {τ : STy} (k : RVal E.layout τ) : EM E Γ Step := do
   match τ, k with
   | .bytes _, k | .string _, k | .stringLit _, k => pure (.key (← bytesOfRV F n k))
@@ -677,57 +494,41 @@ def keyStep {Γ : RCtx} (F : Fr) (n : Nat) {τ : STy} (k : RVal E.layout τ) : E
     | none => halt (.stuck "mapping key")
   | _, _ => halt (.stuck "mapping key")
 
-/-- An index value as a number. -/
 def indexNat {Γ : RCtx} {σ : STy} (v : RVal E.layout σ) : EM E Γ Nat := lift v.amount
 
-/-- The empty locals. -/
 abbrev L0 (E : Env) : Locals E.layout [] := .nil
 
-/-! ## Statement outcomes and placeholders -/
 
-/-- **A statement's outcome**: normal completion in its output context;
-`break`, `continue` or `return` with the locals of its input context. -/
 inductive Out (D : Layout) (Γ Γ' : RCtx) where
   | normal (l : Locals D Γ')
   | brk (l : Locals D Γ)
   | cont (l : Locals D Γ)
   | ret (l : Locals D Γ)
 
-/-- What a modifier's `_` runs: the rest of the modifiers and the body,
-with the function's locals at entry (the parameters via-IR restarts
-from). -/
 structure Ph (E : Env) where
   body : RBody E
   rest : List (RModInv E body.locals)
   orig : Locals E.layout body.locals
 
-/-- An abnormal outcome moved to an enclosing context. -/
 def Out.up {D : Layout} {Γ₁ Γ₂ : RCtx} (Γ₀ : RCtx) : Out D Γ₁ Γ₂ → R (Out D Γ₀ Γ₂)
   | .normal l => pure (.normal l)
   | .brk l => do pure (.brk (← l.restore Γ₀))
   | .cont l => do pure (.cont (← l.restore Γ₀))
   | .ret l => do pure (.ret (← l.restore Γ₀))
 
-/-- An outcome's scope ended: normal completion back in the input context. -/
 def Out.close {D : Layout} {Γ Γ' : RCtx} : Out D Γ Γ' → R (Out D Γ Γ)
   | .normal l => do pure (.normal (← l.restore Γ))
   | .brk l => pure (.brk l)
   | .cont l => pure (.cont l)
   | .ret l => pure (.ret l)
 
-/-! ## Programs: dispatch -/
 
-/-- The functions named `x` with parameter types `ps` declared in scope `s`. -/
 def Env.fnIn (E : Env) (s : String) (x : String) (ps : List STy) : List Decl :=
   (E.declared (some s) x).filter fun d =>
     d.kind == .function && match d.fnSig E with
       | some (ps', _) => STy.sameList ps ps'
       | none => false
 
-/-- **Virtual dispatch**: the implementation of `d` in the most derived
-contract `c` of `this`: the first scope of `c`'s linearization that
-declares a function of the same name and parameters with a body; a free or
-library function is itself. -/
 def Glob.dispatchFn (G : Glob E) (c : String) (d : Decl) : Decl :=
   match d.fnSig E with
   | some (ps, _) =>
@@ -737,8 +538,6 @@ def Glob.dispatchFn (G : Glob E) (c : String) (d : Decl) : Decl :=
     else d
   | none => d
 
-/-- **Virtual modifiers**: the modifier of `m`'s name in the first scope of
-`c`'s linearization that declares one with a body. -/
 def Glob.dispatchMod (G : Glob E) (c : String) (m : Decl) : Decl :=
   let chain := (E.linearize c).getD [c]
   if m.scope.isSome && chain.any (some · == m.scope) then
@@ -746,66 +545,49 @@ def Glob.dispatchMod (G : Glob E) (c : String) (m : Decl) : Decl :=
       d'.kind == .modifier && (G.prog.body d').isSome).getD m
   else m
 
-/-- Whether a `receive` or `fallback` function accepts value. -/
 def Decl.specialPayable (d : Decl) : Bool :=
   match d.kind, d.top, d.node with
   | .receive, _, _ => true
   | .fallback, _, .fallback _ _ m _ _ _ _ => m == some .payable
   | _, _, _ => false
 
-/-- The functions contract `c` exposes, most derived first. -/
 def Env.exposed (E : Env) (c : String) : List Decl :=
   ((E.linearize c).getD [c]).flatMap fun s =>
     E.decls.filter fun d => d.scope == some s && d.kind == .function &&
       (d.fnVis == some .external || d.fnVis == some .pub)
 
-/-- The `receive` or `fallback` function of contract `c`. -/
 def Env.special (E : Env) (c : String) (k : DeclKind) : Option Decl :=
   ((E.linearize c).getD [c]).findSome? fun s => E.decls.find? fun d => d.scope == some s && d.kind == k
 
-/-- The bytes of a `bytesN` value (`[]` for any other). -/
 def Val.bytesOf {D : Layout} {τ : STy} : Val D τ → List UInt8
   | .fixedBytes bs _ => bs
   | _ => []
 
-/-- A copy into storage at `p` of type `τ`: of a string literal's bytes or of
-a value's contents. -/
 def copyInto {Γ : RCtx} (F : Fr) (n : Nat) (τ : STy) (p : SPath) {σ : STy} (v : RVal E.layout σ) :
     EM E Γ Unit :=
   match v with
   | .strLit bs => storeData F n τ p (Data.bytes (D := E.layout) (l := .memory) bs)
-  -- `calldata`: through a memory copy (`cdToMem`, which
-  -- validates each element), as solc copies calldata into storage.
   | .val (.cdRef _ off len) => do
     storeVal F n τ p (← getV (← cdToMem F (σ.withLoc .memory) off len))
   | .val x => storeVal F n τ p x
   | _ => halt (.stuck "copy source")
 
-/-! ### Public getters -/
 
-/-- A public state variable's getter: one parameter per mapping key or array
-index, outermost first, and the type it returns.  Only value-type keys and
-results are modelled; a call to another getter is `stuck`. -/
 def getterSig : STy → List STy × STy
   | .mapping k v => let (ps, r) := getterSig v; (k :: ps, r)
   | .array _ τ _ => let (ps, r) := getterSig τ; (.int IntTy.u256 :: ps, r)
   | τ => ([], τ)
 
-/-- Whether a declaration is a `public` state variable or constant. -/
 def Decl.isPublicVar (d : Decl) : Bool :=
   match d.kind, d.top, d.node with
   | .stateVar, _, .stateVar _ (some .pub) _ _ _ _ _ => true
   | _, _, _ => false
 
-/-- The public state variables of contract `c` and its bases, with their
-getters. -/
 def Env.getters (E : Env) (c : String) : List (Decl × List STy × STy) :=
   ((E.linearize c).getD [c]).flatMap fun s =>
     (E.decls.filter fun d => d.scope == some s && d.isPublicVar).filterMap fun d =>
       (d.varTy E).map fun τ => (d, (getterSig τ).1, (getterSig τ).2)
 
-/-- The storage path a getter reads: each key or index, from the call
-data's words, one step down (an index past the end panics). -/
 def getterPath {Γ : RCtx} (F : Fr) (n : Nat) (data : Bytes) : STy → SPath → Nat → EM E Γ (SPath × STy)
   | .mapping k v, p, i => do
     let key ← lift (decodeWord E.layout (wordAt data i) k)
@@ -818,40 +600,30 @@ def getterPath {Γ : RCtx} (F : Fr) (n : Nat) (data : Bytes) : STy → SPath →
     if w < size then getterPath F n data τ (p.go (.index w)) (i + 1) else lift (panic .index)
   | τ, p, _ => pure (p, τ)
 
-/-- The exposed function with a body (after virtual dispatch) whose selector
-call data starts with; a getter can implement a body-less one. -/
 def Glob.pickFn (G : Glob E) (F : Fr) (input : Bytes) : Option Decl :=
   (E.exposed F.contract).find? fun d => (G.prog.body (G.dispatchFn F.contract d)).isSome && match d.fnSig E with
     | some (ps, _) => G.selector (sigOf E.layout d.name ps) == input.take 4
     | none => false
 
-/-- The public variable whose getter's selector call data starts with. -/
 def Glob.pickGetter (G : Glob E) (F : Fr) (input : Bytes) : Option (Decl × List STy × STy) :=
   (E.getters F.contract).find? fun (d, ps, _) =>
     !input.isEmpty && G.selector (sigOf E.layout d.name ps) == input.take 4
 
-/-- The position of an instance's contract and its name. -/
 def Glob.contractAt (G : Glob E) (k : Nat) : Option String := G.prog.contracts[k]?
 
-/-- The default values of a list of types. -/
 def zeroVals {Γ : RCtx} (n : Nat) : (τs : List STy) → EM E Γ (Vals E.layout τs)
   | [] => pure .nil
   | τ :: τs => do pure (.cons (← zeroVal n τ) (← zeroVals n τs))
 
-/-- The return values of a body from its final locals: the `|rs|`
-innermost slots, the last return innermost. -/
 def retVals {D : Layout} {Γ : RCtx} (l : Locals D Γ) (base : Nat) : (rs : List STy) → R (RVals D rs)
   | [] => pure .nil
   | r :: rs => do pure (.cons (.val (← l.getAt (base + rs.length) r)) (← retVals l base rs))
 
-/-- The instance at an address, if the system has one there: its
-contract's name. -/
 def instanceAt {Γ : RCtx} (G : Glob E) (a : Address) : EM E Γ (Option String) := do
   match ((← st).ex.world.accounts a).code with
   | some k => pure (G.contractAt k)
   | none => pure none
 
-/-- Recording an observable event. -/
 def emitEvent {Γ : RCtx} (e : Event)
     (plan : FailureExecution.RuntimePlan := none) : EM E Γ Unit :=
   match plan with
@@ -862,16 +634,12 @@ def emitEvent {Γ : RCtx} (e : Event)
     modSt fun s => { s with resource := s.resource.advanceEvent }
     FailureExecution.check plan
 
-/-- Crediting an instance (a callback's value from outside, an
-environment credit), journaled. -/
 def credit {Γ : RCtx} (a : Address) (v : Word) : EM E Γ Unit := do
   let b := ((← st).ex.world.accounts a).balance
   if _h : b + v.val < 2 ^ 256 then
     modSt fun s => { s with ex := s.ex.apply (.account a fun x => x.withBalance (b + v.val)) }
   else halt (.revert [])
 
-/-- Debiting an instance (value sent outside), journaled; `none` when it
-cannot afford it. -/
 def debit {Γ : RCtx} (a : Address) (v : Word) : EM E Γ Bool := do
   let b := ((← st).ex.world.accounts a).balance
   if _h : v.val ≤ b then
@@ -879,41 +647,32 @@ def debit {Γ : RCtx} (a : Address) (v : Word) : EM E Γ Bool := do
     pure true
   else pure false
 
-/-- The journal mark of the state: its length and the logs'. -/
 def mark {Γ : RCtx} : EM E Γ (Nat × Nat × Heap E.layout) := do
   let s ← st
   pure (s.ex.journal.length, s.logs.length, s.heap)
 
-/-- Rolling back to a mark (a reverted frame). -/
 def rollbackTo {Γ : RCtx} (m : Nat × Nat × Heap E.layout) : EM E Γ Unit :=
   modSt fun s => { s with ex := s.ex.undoN (s.ex.journal.length - m.1), logs := s.logs.drop (s.logs.length - m.2.1) }
 
-/-- An outcome's revert data re-raised. -/
 def reraise {Γ : RCtx} : Outcome → EM E Γ Bytes
   | .success d => pure d
   | .revert d => halt (.revert d)
 
-/-- An external call's value from its outcome: a revert re-raised, short
-return data reverted, the returns decoded. -/
 def extReturn {Γ : RCtx} (rs : List STy) (out : Outcome) : EM E Γ (RVal E.layout (STy.ret rs)) := do
   let data ← reraise out
   if data.length < 32 * rs.length then halt (.revert [])
   return mkRet rs ((← lift (decodeVals E.layout data rs 0)).toR)
 
-/-- The `k` innermost locals reset to their defaults (via IR, each `_`
-runs the body in fresh return slots). -/
 def zeroInner {Γ' : RCtx} (n : Nat) : (k : Nat) → {Γ : RCtx} → Locals E.layout Γ → EM E Γ' (Locals E.layout Γ)
   | 0, _, l => pure l
   | _ + 1, _, .nil => pure .nil
   | k + 1, _, .cons (τ := τ) _ r => do pure (.cons (← zeroVal n τ) (← zeroInner n k r))
 
-/-- The binary operator of a compound assignment. -/
 def AssignOp.binOp : AssignOp → BinOp
   | .add => .add | .sub => .sub | .mul => .mul | .div => .div | .mod => .mod
   | .bitAnd => .bitAnd | .bitOr => .bitOr | .bitXor => .bitXor
   | .shl => .shl | .sar => .sar | .shr => .shr | .assign => .add
 
-/-- A struct's fields from its members' values. -/
 def fieldsOf {Γ : RCtx} {D : Layout} : {ps : List STy} → Vals D ps → (τs : List STy) → EM E Γ (DataList D τs)
   | _, .nil, [] => pure .nil
   | _, .nil, _ :: _ => halt (.stuck "member count")
@@ -921,23 +680,19 @@ def fieldsOf {Γ : RCtx} {D : Layout} : {ps : List STy} → Vals D ps → (τs :
   | _, .cons (τ := σ) v vs, τ :: τs => do
     if h : σ = τ then pure (.cons (.val (h ▸ v)) (← fieldsOf vs τs)) else halt (.stuck "member type")
 
-/-- A hash or digest as `bytesN`. -/
 def ret32 {Γ : RCtx} (τ : STy) (bs : Bytes) : EM E Γ (RVal E.layout τ) :=
   match τ with
   | .fixedBytes k hk => pure (.val (mkBytes (n := k) (h := hk) bs))
   | _ => halt (.stuck "digest type")
 
-/-- Writing return values into the return slots from position `base`. -/
 def setRets {D : Layout} {Γ : RCtx} (l : Locals D Γ) (base : Nat) : {rs : List STy} → Vals D rs → R (Locals D Γ)
   | _, .nil => pure l
   | _, .cons (τs := τs) v vs => do setRets (← l.setAt (base + τs.length) v) base vs
 
-/-! ## The interpreter -/
 
 
 mutual
 
-/-- **Expression evaluation** at horizon `n`. -/
 def evalE (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) :
     EM E Γ (RVal E.layout τ) :=
   match n with
@@ -1127,8 +882,6 @@ def evalE (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} {τ : STy} (e : RExpr E Γ
       let vs ← evalConvArgs (plan := plan) (calldataKnown := calldataKnown) G F n args
       return .val (← allocRef (inlineData vs))
     | .newArray (τ := τ) _ len _ => do
-      -- a length of `2^64` or more panics `0x41` (solc's `array_allocation_size`
-      -- check); solc's later `finalize_allocation` panic is not modelled
       let k ← indexNat (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n len)
       if 2 ^ 64 ≤ k then lift (panic .alloc)
       else return .val (← allocRef (← lift (newData τ k)))
@@ -1140,8 +893,6 @@ def evalE (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} {τ : STy} (e : RExpr E Γ
   withLibraryCalldata calldataKnown τ run
 termination_by structural n
 
-/-- Two operands in the pipeline's order: right first under legacy, left
-first via IR; the values in source order. -/
 def evalPair (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} {σ τ : STy} (a : RExpr E Γ σ) (b : RExpr E Γ τ) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) :
     EM E Γ (RVal E.layout σ × RVal E.layout τ) :=
   match n with
@@ -1158,7 +909,6 @@ def evalPair (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} {σ τ : STy} (a : RExp
       pure (x, y)
 termination_by structural n
 
-/-- Arguments, left to right. -/
 def evalArgs (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} {τs : List STy} (es : RArgs E Γ τs) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) :
     EM E Γ (RVals E.layout τs) :=
   match n with
@@ -1171,7 +921,6 @@ def evalArgs (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} {τs : List STy} (es : 
       pure (.cons v (← evalArgs (plan := plan) (calldataKnown := calldataKnown) G F n es))
 termination_by structural n
 
-/-- Arguments converted to parameter types, left to right. -/
 def evalConvArgs (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} {τs : List STy} (es : RConvArgs E Γ τs) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) :
     EM E Γ (Vals E.layout τs) :=
   match n with
@@ -1184,7 +933,6 @@ def evalConvArgs (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} {τs : List STy} (e
       pure (.cons v (← evalConvArgs (plan := plan) (calldataKnown := calldataKnown) G F n es))
 termination_by structural n
 
-/-- **Lvalues** as locations: the base, then the index or key. -/
 def evalLoc (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} {τ : STy} (l : RLVal E Γ τ) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) :
     EM E Γ (Loc E.layout Γ τ) :=
   match n with
@@ -1216,8 +964,6 @@ def evalLoc (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} {τ : STy} (l : RLVal E 
       | _ => halt (.stuck "member")
 termination_by structural n
 
-/-- **Builtin functions**: every argument evaluated (left to right;
-`addmod`/`mulmod` right to left under legacy), then the function. -/
 def evalBuiltin (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} {σs : List STy} (b : Builtin)
     (args : RArgs E Γ σs) (τ : STy) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) : EM E Γ (RVal E.layout τ) :=
   match n with
@@ -1303,7 +1049,6 @@ def evalBuiltin (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} {σs : List STy} (b 
     | _ => none'
 termination_by structural n
 
-/-- Arguments, right to left (values in source order). -/
 def evalArgsRev (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} {τs : List STy} (es : RArgs E Γ τs) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) :
     EM E Γ (RVals E.layout τs) :=
   match n with
@@ -1316,8 +1061,6 @@ def evalArgsRev (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} {τs : List STy} (es
       pure (.cons (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n e) vs)
 termination_by structural n
 
-/-- **A payment** (`transfer`, `send`): the call with value and no data;
-whether it succeeded. -/
 def pay (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} (a : RExpr E Γ (.address true))
     (v : RExpr E Γ (.int IntTy.u256)) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) : EM E Γ Outcome :=
   match n with
@@ -1331,8 +1074,6 @@ def pay (G : Glob E) (F : Fr) (n : Nat) {Γ : RCtx} (a : RExpr E Γ (.address tr
     pure out
 termination_by structural n
 
-/-- **Statement execution** at horizon `n`, in a body with `nps`
-parameters (its return slots below them), modifiers' `_` running `ph`. -/
 def execS (G : Glob E) (F : Fr) (n : Nat) (nps : Nat) (ph : Option (Ph E)) {R : List STy} {M : Bool}
     {k : SCtx} {Γ Γ' : RCtx} (s : RStmt E R M k Γ Γ') (l : Locals E.layout Γ) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) :
     EM E [] (Out E.layout Γ Γ') :=
@@ -1448,10 +1189,6 @@ def execS (G : Glob E) (F : Fr) (n : Nat) (nps : Nat) (ph : Option (Ph E)) {R : 
         let o ← execItems (plan := plan) (calldataKnown := calldataKnown) G F n nps ph cat (.cons text l1)
         lift (← lift (o.up Γ)).close
   | .tryCall (rs := rs) target d _ args ok cbind cat => do
-    -- `try`: the target and arguments are evaluated, and a
-    -- call to an address without code reverts, outside the `try`; the
-    -- call's revert runs the `catch` clause; returns that do not decode
-    -- revert outside it, as solc's.
     let (out, l1) ← sub l (do
       let a ← match ← getV (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n target) with
         | .contract x => pure x
@@ -1479,7 +1216,6 @@ def execS (G : Glob E) (F : Fr) (n : Nat) (nps : Nat) (ph : Option (Ph E)) {R : 
         lift o.close
 termination_by structural n
 
-/-- The iterations of a `for` loop: condition, body, step. -/
 def forIter (G : Glob E) (F : Fr) (n : Nat) (nps : Nat) (ph : Option (Ph E)) {R : List STy} {M : Bool}
     {u : Bool} {Γ₁ Γ₂ : RCtx} (c : ROptBool E Γ₁) (post : ROptExpr E Γ₁)
     (body : RStmt E R M ⟨true, u⟩ Γ₁ Γ₂) (l : Locals E.layout Γ₁) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) : EM E [] (Out E.layout Γ₁ Γ₁) :=
@@ -1504,8 +1240,6 @@ def forIter (G : Glob E) (F : Fr) (n : Nat) (nps : Nat) (ph : Option (Ph E)) {R 
     forIter (plan := plan) (calldataKnown := calldataKnown) G F n nps ph c post body l3
 termination_by structural n
 
-/-- **Block execution**: items in order; an `unchecked` block's arithmetic
-wraps. -/
 def execItems (G : Glob E) (F : Fr) (n : Nat) (nps : Nat) (ph : Option (Ph E)) {R : List STy} {M : Bool}
     {k : SCtx} {Γ Γ' : RCtx} (b : RItems E R M k Γ Γ') (l : Locals E.layout Γ) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) :
     EM E [] (Out E.layout Γ Γ') :=
@@ -1528,9 +1262,6 @@ def execItems (G : Glob E) (F : Fr) (n : Nat) (nps : Nat) (ph : Option (Ph E)) {
     | .ret l1 => pure (.ret l1)
 termination_by structural n
 
-/-- **A body under its modifiers** (outermost first): each modifier's
-arguments in the function's locals, its body with `_` running the rest; the
-function's final locals. -/
 def runMods (G : Glob E) (F : Fr) (n : Nat) (b : RBody E) (mods : List (RModInv E b.locals))
     (l : Locals E.layout b.locals) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) : EM E [] (Locals E.layout b.locals) :=
   match n with
@@ -1559,9 +1290,6 @@ def runMods (G : Glob E) (F : Fr) (n : Nat) (b : RBody E) (mods : List (RModInv 
       else halt (.stuck "modifier parameters")
 termination_by structural n
 
-/-- **An internal call**: virtual dispatch, the parameters and zeroed
-return slots as the callee's locals, its modifiers and body, its return
-slots as the value; a checked context. -/
 def callInternal (G : Glob E) (F : Fr) (n : Nat) (d : Decl) {ps : List STy} (vs : Vals E.layout ps)
     (rs : List STy) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) : EM E [] (RVal E.layout (STy.ret rs)) :=
   match n with
@@ -1579,10 +1307,6 @@ def callInternal (G : Glob E) (F : Fr) (n : Nat) (d : Decl) {ps : List STy} (vs 
       else halt (.stuck "call frame")
 termination_by structural n
 
-/-- Typed delegated library entry. Storage pointers retain identity;
-callee memory is fresh, and reverted storage/logs roll back before handling.
-A pointer signature has no fabricated ABI bytes: any calldata-reference
-observation explicitly refuses. This is not physical ABI/linkage adequacy. -/
 def callLibrary (G : Glob E) (F : Fr) (n : Nat) (d : Decl) {ps : List STy}
     (values : Vals E.layout ps) (rs : List STy) (plan : FailureExecution.RuntimePlan := none) :
     EM E [] (Except Bytes (Vals E.layout rs)) :=
@@ -1615,18 +1339,12 @@ def callLibrary (G : Glob E) (F : Fr) (n : Nat) (d : Decl) {ps : List STy}
     | .error other => halt other
 termination_by structural n
 
-/-- **A call to an address** with value and input data, as its caller
-sees it: an instance of the system runs in a new frame; another account is
-the environment's (events). At depth 1024 the call fails; with value
-from a static frame the calling frame halts (EIP-214), so `send` cannot
-observe `false` there. -/
 def callAddr (G : Glob E) (F : Fr) (n : Nat) (a : Address) (v : Word) (input : Bytes) (static : Bool) (plan : FailureExecution.RuntimePlan := none) :
     EM E [] Outcome :=
   match n with
   | 0 => halt .timeout
   | n + 1 => FailureExecution.preflight plan do
     if F.depth ≥ 1024 then return .revert []
-    -- EIP-214: a call with value from a static frame halts the frame.
     if F.static && v.val ≠ 0 then halt (.revert [])
     match ← instanceAt G a with
     | some c =>
@@ -1649,8 +1367,6 @@ def callAddr (G : Glob E) (F : Fr) (n : Nat) (a : Address) (v : Word) (input : B
       | .success _ => pure o
 termination_by structural n
 
-/-- Running an instance's code in a new frame (fresh memory), its writes
-rolled back to `m` on a revert. -/
 def enterInstance (G : Glob E) (n : Nat) (a sender : Address) (v : Word) (input : Bytes) (static : Bool)
     (c : String) (depth : Nat) (m : Nat × Nat × Heap E.layout) (plan : FailureExecution.RuntimePlan := none) : EM E [] Outcome :=
   match n with
@@ -1671,12 +1387,6 @@ def enterInstance (G : Glob E) (n : Nat) (a sender : Address) (v : Word) (input 
     | .error h => halt h
 termination_by structural n
 
-/-- **The environment's moves** while a call of the system is pending:
-answers end it; credits and callbacks (into any instance) are recorded and
-the strategy is asked again.  `depth` is the environment frame's; a
-callback from depth 1024, or with value from a static frame, fails
-(`callAddr`'s two checks; the second halts an EVM caller, here the
-environment's strategy moves next). -/
 def envLoop (G : Glob E) (n : Nat) (depth : Nat) (pstatic : Bool) (plan : FailureExecution.RuntimePlan := none) : EM E [] Outcome :=
   match n with
   | 0 => halt .timeout
@@ -1701,10 +1411,6 @@ def envLoop (G : Glob E) (n : Nat) (depth : Nat) (pstatic : Bool) (plan : Failur
       envLoop (plan := plan) G n depth pstatic
 termination_by structural n
 
-/-- **Dispatch** of call data on the instance's contract: the function
-whose selector the data starts with (a non-`payable` one refusing value),
-its arguments decoded, its returns encoded; `receive` on empty data, else
-`fallback`; otherwise a revert. -/
 def dispatch (G : Glob E) (F : Fr) (n : Nat) (input : Bytes) (plan : FailureExecution.RuntimePlan := none) : EM E [] Bytes :=
   match n with
   | 0 => halt .timeout
@@ -1746,9 +1452,6 @@ def dispatch (G : Glob E) (F : Fr) (n : Nat) (input : Bytes) (plan : FailureExec
             let _ ← runMods (plan := plan) G F n b b.mods (h ▸ L0 E)
             pure []
           else if h' : b.locals = [.bytes .memory, .bytes .calldata] then
-            -- `fallback(bytes calldata input) returns (bytes memory output)`
-            -- `input` is all of the call data, `output` is
-            -- returned as it is, not ABI-encoded.
             let out ← zeroVals n [.bytes .memory]
             let cd : Vals E.layout [.bytes .calldata] := .cons (.cdRef rfl 0 input.length) .nil
             let l' ← runMods (plan := plan) G F n b b.mods (h' ▸ out.onto (cd.onto (L0 E)))

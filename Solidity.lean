@@ -2040,6 +2040,7 @@ import Solidity.Calculus.UpdateRules
 import Solidity.Calculus.VisitedSet
 import Solidity.Calculus.WalkSyntax
 import Solidity.Calculus.WkOver
+import Solidity.Correctness.Elab.AbiDecodeCongruence
 import Solidity.Correctness.Elab.Congruence
 import Solidity.Correctness.Elab.HashCongruence
 import Solidity.Correctness.Elab.StmtCongruence
@@ -2081,6 +2082,7 @@ import Solidity.Correctness.Lowering.Sim.Coverage.BooleanDomain
 import Solidity.Correctness.Lowering.Sim.Coverage.BooleanExprInference
 import Solidity.Correctness.Lowering.Sim.Coverage.BooleanLocals
 import Solidity.Correctness.Lowering.Sim.Coverage.BooleanSpelling
+import Solidity.Correctness.Lowering.Sim.Coverage.BooleanStatements
 import Solidity.Correctness.Lowering.Sim.Coverage.BooleanStmtInference
 import Solidity.Correctness.Lowering.Sim.Coverage.LoweringReceipt
 import Solidity.Correctness.Lowering.Sim.Coverage.Obstruction
@@ -2176,6 +2178,7 @@ import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 import Solidity.Correctness.Lowering.Total.Main
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Production
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Rows
@@ -3973,6 +3976,7 @@ import Solidity.Syntax.Elab.Context
 import Solidity.Syntax.Elab.Guard
 import Solidity.Syntax.Elab.Lower
 import Solidity.Syntax.Elab.Measure
+import Solidity.Syntax.Elab.MeasureV2
 import Solidity.Syntax.Elab.Panic
 import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.Stmt
@@ -4030,6 +4034,8 @@ import Solidity.Tools.FastMode.Engine
 import Solidity.Tools.FastMode.Meta
 import Solidity.Tools.Goal
 import Solidity.Tools.GoalPins
+import Solidity.Tools.GoalPins.Sha256
+import Solidity.Tools.GoalPins.Split
 import Solidity.Tools.Inspect
 import Solidity.Tools.Latex
 import Solidity.Tools.LatexSolkey

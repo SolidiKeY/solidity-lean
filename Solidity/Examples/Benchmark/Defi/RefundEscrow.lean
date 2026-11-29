@@ -71,10 +71,9 @@ open scoped Scoped
 
 /-- Deployment fixes the beneficiary and opens the escrow. -/
 theorem constructor_spec : ⊢ spec!{ constructor } := by sol_prove
-/-- Only active deposits credit a payee. -/
-def deposit_obligation : Fml RefundEscrow [] := spec!{ deposit }
-/- Unknown: after the payable snapshot and credit save, show state=Active and
-credit=old credit+msg.value. Missing payable mapping/snapshot leaf closure. -/
+/-- Only active deposits credit a payee (`sol_prove` leaves the leaf after the
+payable snapshot and the save; `sol_auto` closes it). -/
+theorem deposit_spec : ⊢ spec!{ deposit } := by sol_auto
 /-- Closing is available only to the owner from Active. -/
 theorem close_spec : ⊢ spec!{ close } := by sol_prove
 /-- Enabling refunds is available only to the owner from Active. -/
@@ -88,9 +87,7 @@ calculus (operational State.pay does debit selfBalance). -/
 /-- The state-machine part of beneficiary release is proved separately. -/
 theorem beneficiaryWithdraw_state : ⊢ dl!{ [ beneficiaryWithdraw(); ] state == 2 } := by
   sol_prove
-/-- Refunds require Refunding, and clear the credit before payment. -/
-def withdraw_obligation : Fml RefundEscrow [] := spec!{ withdraw }
-/- Unknown: after clearing credit and pay, show Refunding, zero credit and the
-oldNet debit/self-payment identity. Missing mapping-frame/ledger closure. -/
+/-- Refunds require Refunding, clear the credit and pay it out (closed by `sol_auto`). -/
+theorem withdraw_spec : ⊢ spec!{ withdraw } := by sol_auto
 
 end Solidity.Examples.Benchmark.Defi.RefundEscrow

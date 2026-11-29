@@ -18,7 +18,7 @@ not a claim about arbitrary EVM recipient callbacks. The checks-effects-payment
 order and per-payee accounting are retained. Clauses spell the `@custom:key`
 NatSpec in the surface notation, as in `Benchmark/Counter`.
 
-Verdicts: constructor and depositsOf proved; deposit and withdraw unknown.
+Verdicts: constructor, depositsOf, deposit and withdraw proved.
 The payment obligation includes self-payment: the net ledger is unchanged when
 payee is this contract. Box obligations concern successful runs, not liveness.
 -/
@@ -60,13 +60,11 @@ open scoped Scoped
 theorem constructor_spec : ⊢ spec!{ constructor } := by sol_prove
 /-- Reading a payee's credit returns that credit. -/
 theorem depositsOf_spec : ⊢ spec!{ depositsOf } := by sol_prove
-/-- Unknown: after the payable snapshot and `save(deposits[payee], old + value)`,
-`sol_prove` leaves credit equality and the owner frame. The standard leaf closer
-also fails; the missing closure is old-storage/mapping-update normalization. -/
-def deposit_obligation : Fml Escrow [] := spec!{ deposit }
-/-- Unknown: the leaf is after `save(deposits[payee], 0); pay(payee, payment)`.
-It must show cleared credit, unchanged owner, and the oldNet debit (or self-payment
-identity). Missing closure: combined mapping-frame and snapshot-ledger reasoning. -/
-def withdraw_obligation : Fml Escrow [] := spec!{ withdraw }
+/-- An owner deposit credits the payee with the attached value (`sol_prove`
+leaves the leaf after the payable snapshot and the save; `sol_auto` closes it). -/
+theorem deposit_spec : ⊢ spec!{ deposit } := by sol_auto
+/-- An owner withdrawal clears the payee's credit and pays it out; a payment
+to the escrow itself leaves the ledger unchanged (closed by `sol_auto`). -/
+theorem withdraw_spec : ⊢ spec!{ withdraw } := by sol_auto
 
 end Solidity.Examples.Benchmark.Defi.Escrow

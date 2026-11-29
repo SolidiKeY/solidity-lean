@@ -1,38 +1,12 @@
 import Solidity.Source.Ctor
 
-/-!
-# The source syntax against the pinned grammar and the manifest
-
-Three explicit tables relate `Syn` to its upstream sources.
-
-- `grammarCtors`: each parser rule, and each labelled alternative
-  (`expression#Label`), of the pinned ANTLR grammar
-  (`tests/upstream/grammar-0.8.38/SolidityParser.g4`) whose content is
-  structured syntax, with the constructors that represent it.
-- `grammarData`: each rule represented by a datatype or a field instead (a
-  visibility, an operator, a literal, an identifier), with that datatype.
-- `featureCtors`: each feature of the manifest (`docs/solidity-features.json`)
-  that is syntax, with its constructors; `featureLexical` lists the syntax
-  features that live below the abstract syntax.
-
-`Ctor.grammar_covers` proves that every non-structural constructor
-represents some rule, so `Syn` has no constructor without an upstream
-origin.  The converse, that every rule and label of the grammar is a key of
-exactly one of the two grammar tables and that every key and feature id
-exists upstream, is checked against the files by
-`scripts/check-source-grammar.mjs`, which also checks the grammar's pinned
-hashes.
--/
 
 namespace Solidity.Source
 
-/-- The constructors for repetition and option: the grammar's `*`, `+`, `?`. -/
 def Ctor.structural : Ctor → Bool
   | .nil | .cons | .none | .some => true
   | _ => false
 
-/-- Parser rules and labelled alternatives with the constructors that
-represent them. -/
 def grammarCtors : List (String × List Ctor) := [
   ("sourceUnit", [.unit, .topPart]),
   ("pragmaDirective", [.pragma]),
@@ -141,7 +115,6 @@ def grammarCtors : List (String × List Ctor) := [
   ("yulLiteral", [.yulLit]),
   ("yulExpression", [.yulPath, .yulCall, .yulLit])]
 
-/-- Parser rules represented by a datatype or a field. -/
 def grammarData : List (String × String) := [
   ("path", "String (the import path)"),
   ("identifierPath", "IdPath"),
@@ -162,7 +135,6 @@ def grammarData : List (String × String) := [
   ("mappingKeyType", "MapKey"),
   ("yulBoolean", "YulLit")]
 
-/-- Manifest features that are syntax, with their constructors. -/
 def featureCtors : List (String × List Ctor) := [
   ("addressLiterals", [.lit]), ("addressTypes", [.elem, .userType, .payableConv]), ("arithmetic", [.exp, .mulDivMod, .addSub, .unaryPrefix]),
   ("assignment", [.assign]), ("bitwise", [.bitAnd, .bitXor, .bitOr, .unaryPrefix]),
@@ -216,16 +188,8 @@ def featureCtors : List (String × List Ctor) := [
   ("valueTypes", [.udvt, .userType]), ("variableDeclarations", [.declVar, .declTuple, .varDecl]),
   ("visibility", [.function, .stateVar, .fnType, .fallback, .receive, .constructor]), ("whileStatement", [.whileStmt])]
 
-/-- Manifest syntax features below the abstract syntax: lexical classes and
-spellings. -/
 def featureLexical : List String := ["comments", "invalidLexemes", "reservedKeywords"]
 
-/-- The excluded and upstream-rejected features that are not decided on
-syntax, with the stage that decides them: names and members (the typing judgment's
-resolution, `Builtin.status`, `addressMemberStatus`, `callOptionStatus`),
-observations and resources (the contracts' observation and resource
-choices).  The lexical exclusions are `featureLexical`.  `memoryLayout` and `transientLayout` are
-reachable only through assembly, which `inlineAssembly` rejects. -/
 def featureElsewhere : List (String × String) := [
   ("addressCode", "S01"), ("addressCodehash", "S01"), ("blobhashBuiltin", "S01"),
   ("blockBasefee", "S01"), ("blockBlobbasefee", "S01"), ("blockChainid", "S01"),
@@ -238,18 +202,11 @@ def featureElsewhere : List (String × String) := [
   ("removedAliases", "S01"), ("eventLog", "S04.02"), ("machineResources", "G01"),
   ("memoryLayout", "S00"), ("transientLayout", "S00")]
 
-/-- Whether a constructor represents some grammar rule. -/
 def Ctor.inGrammar (k : Ctor) : Bool := grammarCtors.any fun r => r.2.contains k
 
-/-- **Every constructor has an upstream origin**: it is structural (a
-repetition or option) or represents a rule or labelled alternative of the
-pinned grammar. -/
 theorem Ctor.grammar_covers : ∀ k ∈ Ctor.all, k.structural = true ∨ k.inGrammar = true := by
   decide +kernel
 
-/-- **Every exclusion is mapped**: the constructors at which it is decided
-(`Excl.ctors`, which `Syn.excl_ctor` proves exhaustive) are in its feature's
-row. -/
 theorem Excl.mapped : ∀ f ∈ Excl.all, ∀ k ∈ f.ctors, k ∈ (featureCtors.lookup f.id).getD [] := by
   decide +kernel
 
