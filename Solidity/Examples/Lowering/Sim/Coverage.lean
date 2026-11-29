@@ -1418,6 +1418,26 @@ theorem operators_coverage (hk : Solidity.Goals.elabKernelTotal) :
   diagram_total_primitive_locals_boolean_statements operatorsBody operatorsEmitted operators_in_domain
     (operators_production hk) operators_accepted
 
+/-- The approved empty sequence, with correct caller placement and checked scope. -/
+def emptySequenceEmitted : Emitted :=
+  { uncheckedEmitted with output := { uncheckedEmitted.output with elabScope := { funs := [] } } }
+theorem empty_sequence_boundary : body.site = .loop ∧
+    BooleanStatements.PrimitiveStateContract emptySequenceEmitted.C ∧
+    body.input.returnSlots = none ∧ body.input.scope.unchecked = false ∧
+    body.input.scope.overflow = none ∧ body.input.before.locals.1 = [] ∧
+    BooleanDomain.Stmts [] false body.input.raw := by
+  exact ⟨rfl, ⟨⟨[], rfl⟩, rfl⟩, rfl, rfl, rfl, rfl, .nil⟩
+theorem empty_sequence_production (hk : Solidity.Goals.elabKernelTotal) :
+    @ProductionV2 productionNames body emptySequenceEmitted := by
+  exact ⟨(production hk).1, ⟨(production hk).2.1.1, rfl⟩,
+    ⟨⟨rfl, rfl, rfl⟩, rfl, rfl⟩⟩
+theorem empty_sequence_accepted : Accepted emptySequenceEmitted := .nil
+/-- Neither resolving a different statement nor choosing a map repairs this run. -/
+theorem empty_sequence_unassociated :
+    ¬ ∃ b' : Body, b'.SameInput body ∧ ∃ m, diagram.Assoc b' emptySequenceEmitted m := by
+  rintro ⟨b', same, m, assoc⟩
+  exact empty_loop_unassociated same.1 same.2.1 m assoc
+
 end Solidity.Examples.Lowering.Sim.Coverage
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.spells_aligned
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_decoded
@@ -1469,3 +1489,6 @@ end Solidity.Examples.Lowering.Sim.Coverage
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.mixed_coverage
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.operators_production
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.operators_coverage
+
+#print axioms Solidity.Examples.Lowering.Sim.Coverage.empty_sequence_production
+#print axioms Solidity.Examples.Lowering.Sim.Coverage.empty_sequence_unassociated
