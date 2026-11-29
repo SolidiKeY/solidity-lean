@@ -981,12 +981,10 @@ test("solc/open self-calls prove at the harness address (--self-address)", () =>
   // a `catch` goal assumes the callee fails (O8); a value call to the
   // contract runs `receive`; `msg.value < 2^128` (a chain fact)
   for (const fn of ["trySuccessRunsCallee", "tryMultipleCatchClausesSuccess", "tryNestedGetter",
-    "callWithoutCodeReverts", "tryCatchExactReturn", "callRunsReceive",
+    "callWithoutCodeReverts", "tryArgumentSideEffect", "tryCatchExactReturn", "callRunsReceive",
     "msgValueArith"]) {
     assert.equal(rows[fn], "proved", fn);
   }
-  // The imported callback-reading obligation remains pending at this address.
-  assert.equal(rows.tryArgumentSideEffect, "pending");
   // the unsound claims are false on the EVM: the callee writes the state
   for (const fn of ["trySuccessKeepsStorageUnsound", "callKeepsStorageUnsound"]) {
     assert.equal(rows[fn], "pending", fn);
