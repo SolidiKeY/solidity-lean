@@ -2,9 +2,7 @@
 # Examples
 Two directories, by proof style (`.claude/rules/derivations.md`).
 
-`Examples/Chains/` — the calculus's worked examples, one file per section in
-its order, each example a chain in its printed lines and fresh names, read by
-the scoped calculus (`open scoped Solidity.Scoped`):
+`Examples/Chains/` follows the calculus sections, with printed chains and fresh names read by `open scoped Solidity.Scoped`:
 
 | Module | Its examples |
 |---|---|
@@ -37,8 +35,7 @@ the scoped calculus (`open scoped Solidity.Scoped`):
 | `Examples/Tactics/Reachable.lean` | O12's witnesses and controls. `Bag`, with a safe and a dirty interface: a recycled slot's default under `.reachable safeM` (`pushRead_validStart`) and the `withCallback` stub (`pushRead_withCallback`), refuted under `.any` at a non-entry dirty state, under the dirty interface (`dirty_refutes`) and under `Exec.top` (`top_refutes`); entry states after a commit and a rollback (`entry_after_add`, `entry_after_rollback`). `Counter`: the persistent invariant `x <= 10` by one box per entry gives `x != 11` (`never11`), not under `.any` (`never11_not_any`) or an interface adding `eleven()` (`eleven_refutes`); an entry state (`counter_entry`). |
 | `Examples/Chains/CheckedArithmetic.lean`, `Examples/Chains/EvaluationOrder.lean` | Overflow reverts; the evaluation order of an indexed write. |
 
-`Examples/Tactics/` — theorems `⊨ᶠ dl!{ … }` proved by `sol_symex; sol_close`
-or `sol_decide`, derivations `⊢ φ` built one `apply` per taclet, and runs:
+`Examples/Tactics/`: `⊨ᶠ dl!{ … }` via `sol_symex; sol_close` or `sol_decide`, `⊢ φ` via one `apply` per taclet, and runs:
 
 | Module | What it shows |
 |---|---|
