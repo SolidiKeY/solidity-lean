@@ -74,7 +74,7 @@ register_source_role(H28_REST_KIND, h28_rest_source_root)
 
 def h28_rest_controls(env):
     """Opt-in, exact objects/argv/line/provenance, stale and adversarial controls."""
-    global H28_REST_REVIEWED
+    global H28_REST_REVIEWED, REVIEWED_NONPY_ENTRIES
     commit, run, rejected, blob = (env[k] for k in ('commit', 'run', 'rejected', 'blob'))
     assert H28_REST_NONPY <= REVIEWED_NONPY_ENTRIES and len(H28_REST_NONPY) == 3
     assert len(H28_REST_REVIEWED) == 4
@@ -119,6 +119,64 @@ def h28_rest_controls(env):
         # No transitive credit: a source-only root is not a static read anchor.
         assert run(later, standalone=[role])[1][D]['class'] != 'keep'
     finally: H28_REST_REVIEWED = saved
+    # Every production object is exercised in a disposable committed-byte tree.
+    # Only its introducing commit is replaced by that tree's genuine introduction.
+    repo_root = Path(__file__).resolve().parents[2]
+    git = classifier_git = env['classifier']['git']
+    def text_at(path, source_blob, introduction=None):
+        if introduction is not None:
+            assert git(repo_root, 'rev-parse', introduction + ':' + path).decode().strip() == source_blob
+            parents = git(repo_root, 'rev-list', '--parents', '-n', '1', introduction).decode().split()[1:]
+            for parent in parents:
+                held = git(repo_root, 'cat-file', '--batch-check', data=(parent + ':' + path + '\n').encode()).decode().split()
+                assert held[0] != source_blob
+        return classifier_git(repo_root, 'cat-file', 'blob', source_blob).decode('utf-8', 'surrogateescape')
+    actual = {}
+    for path, source_blob, intro in H28_REST_NONPY:
+        actual[path] = text_at(path, source_blob, intro)
+        assert nonpython_entry_interface(path, actual[path]) == {
+            'interpreter': 'node', 'shebang': '#!/usr/bin/env node' if actual[path].startswith('#!') else None, 'entry_line': 8}
+        assert nonpython_entry_interface(path, 'export const noEntry = 1;\n') is None
+    for path, source_blob, intro, command, driver, driver_blob, line in saved:
+        actual[path] = text_at(path, source_blob, intro)
+        actual[driver] = text_at(driver, driver_blob)
+        assert len(actual[driver].splitlines()) >= line
+    copied = commit(actual, 'h28 reviewed source bytes'); C = copied.ref
+    nonpy_saved = REVIEWED_NONPY_ENTRIES
+    try:
+        REVIEWED_NONPY_ENTRIES = nonpy_saved | frozenset((p, b, C) for p, b, _ in H28_REST_NONPY)
+        for path, source_blob, _ in H28_REST_NONPY:
+            role = {'kind': NONPY_ENTRY_KIND, 'path': path, 'source_blob': source_blob, 'input_revision': C,
+                    'command': ['node', path], 'purpose': 'Reviewed H28 Node source.',
+                    'interface': nonpython_entry_interface(path, actual[path]),
+                    'provenance': {'path': path, 'blob': source_blob, 'commit': C}}
+            model, rows = run(copied, standalone=[role])
+            assert rows[path]['class'] == 'keep' and model['entry_points'][NONPY_ENTRY_PREFIX + path]['source_only']
+            rejected(copied, 'unsupported non-Python', standalone=[dict(role, command=['node', path, 'external'])])
+            rejected(copied, 'interface mismatch', standalone=[dict(role, interface=dict(role['interface'], entry_line=9))])
+        H28_REST_REVIEWED = frozenset((p, b, C, *rest) for p, b, _, *rest in saved)
+        _, baseline = run(copied)
+        for path, source_blob, _, command, driver, driver_blob, line in saved:
+            role = {'kind': H28_REST_KIND, 'path': path, 'source_blob': source_blob, 'input_revision': C,
+                    'command': list(command), 'purpose': 'Reviewed H28 source intent.',
+                    'interface': {'path': driver, 'blob': driver_blob, 'line': line, 'text': actual[driver].splitlines()[line - 1]},
+                    'provenance': {'path': path, 'blob': source_blob, 'commit': C}}
+            model, rows = run(copied, standalone=[role])
+            assert rows[path]['class'] == 'keep' and model['entry_points'][H28_REST_PREFIX + path]['source_only']
+            assert sorted(p for p in rows if canonical(rows[p]) != canonical(baseline[p])) == [path]
+            for bad in (dict(role, command=list(command) + ['external']),
+                        dict(role, interface=dict(role['interface'], path=path)),
+                        dict(role, source_blob=driver_blob)):
+                rejected(copied, 'unreviewed H28', standalone=[bad])
+            rejected(copied, 'driver line mismatch', standalone=[dict(role, interface=dict(role['interface'], text='not the line'))])
+            # Even an explicit consumer route cannot use this source-only root.
+            route = {'runner': H28_REST_PREFIX + path, 'form': 'node-readFileSync',
+                     'frames': [{'path': path, 'blob': source_blob, 'line': 1}],
+                     'target': driver, 'target_blob': driver_blob, 'purpose': 'Attempted forbidden anchor.'}
+            assert canonical(run(copied, {'static_routes': [route]}, standalone=[role])[1][driver]) == canonical(rows[driver])
+    finally:
+        H28_REST_REVIEWED = saved
+        REVIEWED_NONPY_ENTRIES = nonpy_saved
 
 
 FORM_CONTROLS.append(h28_rest_controls)
