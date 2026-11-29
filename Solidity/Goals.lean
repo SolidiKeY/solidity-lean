@@ -42,5 +42,6 @@ import Solidity.Goals.ProseRatioRuleSound
 import Solidity.Goals.Shrink
 import Solidity.Goals.Taclets
 import Solidity.Goals.Total
+import Solidity.Goals.TotalWide
 import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.YulAcceptedCompilesWithArtifact

@@ -139,6 +139,22 @@
 | `Backend/PrimitivePackets/Bitwise/Source.lean` | Bounded diamond-try checkpoint; typed scope and retained obligations are stated in the module. |
 | `Bridge/SolidityBridge/ExternalEvm/TryPanicOperational.lean` | Bounded diamond-try checkpoint; typed scope and retained obligations are stated in the module. |
 | `Frontend/SolcJson/TryPanicCallMetadata.lean` | Bounded diamond-try checkpoint; typed scope and retained obligations are stated in the module. |
+| `Goals/TotalWide.lean` | Frozen recognizer-preimage helper goal for the eleven-branch union, with separate candidate/selected H1658 resource bounds; does not state independent structural totality. |
+| `Examples/Goals/TotalWide.lean` | Frozen helper-goal guard and constructor-name ratchet (25 of 36); neither proves structural-domain inhabitants nor closes the distinct structural goal. |
+| `Backend/CompilerTotalWideCommon.lean` | First-success selection, recognizer-preimage union equivalence and exact refusal characterization; shared cascade helper, not independent syntax recognition. |
+| `Backend/CompilerTotalWide.lean` | Frozen aggregate recognizer-preimage helper theorem for eleven branches; the distinct structural-totality obligation remains separate and open. |
+| `Backend/CompilerTotalWideCore.lean` | Core branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. Preserves `ProgOk []` and the original `compiler_total` guarantee. |
+| `Backend/CompilerTotalWideMemory.lean` | Memory branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideReferenceArrays.lean` | ReferenceArrays branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideObjects.lean` | Objects branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideConstruction.lean` | Construction branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideMemoryLoops.lean` | MemoryLoops branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideMemoryLoopScopes.lean` | MemoryLoopScopes branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideMemoryCalls.lean` | MemoryCalls branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideMemoryCopy.lean` | MemoryCopy branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideFixedMemory.lean` | FixedMemory branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideCopyConstruction.lean` | CopyConstruction branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideStructuralSyntax.lean` | Independent simple-value, memory struct-pointer and alias-lifetime syntax foundations; no compiler-success, emitted-code, semantic-certificate or resource premise. |
 | `Backend/Payments/EntrySuccess.lean` | Actual checked-entry acceptance and successful execution on every supported core input; reuses payment-exact success, with pinned standard axioms. |
 | `Evm/MachineV2.lean` | Versioned pair (H57) of the frozen machine: `OutV2` with `revert data`/`ret m data`, `MachineV2` with return buffer, callee reply oracle and call journal, `InstrV2` (`REVERT`/`RETURN` with data, `RETURNDATASIZE`, `RETURNDATACOPY`, `CALLIN` with input bytes); migration to the frozen run (`forget_run_lift`, `callIn_forget`, `callIn_step`) and the return-buffer law `callIn_returndata`. |
 | `Evm/MachineV2Controls.lean` | Kernel-checked joint witness (call, buffer, copy, revert with data), `RETURN` with data, and negative controls (reply-dependent revert data, blind frozen projection, input window read, slot window, copy past buffer, unentered, refused and self calls, partial cell write). |

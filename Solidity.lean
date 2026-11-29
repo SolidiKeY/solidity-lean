@@ -176,6 +176,20 @@ import Solidity.Backend.CompilerOptimizerDomain.Strengthening
 import Solidity.Backend.CompilerOptimizerDomain.UnusedVar
 import Solidity.Backend.CompilerOptimizerDomain.Weakening
 import Solidity.Backend.CompilerTotal
+import Solidity.Backend.CompilerTotalWide
+import Solidity.Backend.CompilerTotalWideCommon
+import Solidity.Backend.CompilerTotalWideConstruction
+import Solidity.Backend.CompilerTotalWideCopyConstruction
+import Solidity.Backend.CompilerTotalWideCore
+import Solidity.Backend.CompilerTotalWideFixedMemory
+import Solidity.Backend.CompilerTotalWideMemory
+import Solidity.Backend.CompilerTotalWideMemoryCalls
+import Solidity.Backend.CompilerTotalWideMemoryCopy
+import Solidity.Backend.CompilerTotalWideMemoryLoopScopes
+import Solidity.Backend.CompilerTotalWideMemoryLoops
+import Solidity.Backend.CompilerTotalWideObjects
+import Solidity.Backend.CompilerTotalWideReferenceArrays
+import Solidity.Backend.CompilerTotalWideStructuralSyntax
 import Solidity.Backend.Control
 import Solidity.Backend.Creation.Artifact
 import Solidity.Backend.Creation.ArtifactChecks
@@ -2099,6 +2113,7 @@ import Solidity.Correctness.Lowering.Sim.Expr.Scope
 import Solidity.Correctness.Lowering.Sim.Expr.Strength
 import Solidity.Correctness.Lowering.Sim.Induction.Knot
 import Solidity.Correctness.Lowering.Sim.Match
+import Solidity.Correctness.Lowering.Sim.Match.AssociationV2
 import Solidity.Correctness.Lowering.Sim.Match.Cases
 import Solidity.Correctness.Lowering.Sim.Match.CasesV2
 import Solidity.Correctness.Lowering.Sim.Match.CompositionV2
@@ -3043,6 +3058,7 @@ import Solidity.Goals.ProseRatioRuleSound
 import Solidity.Goals.Shrink
 import Solidity.Goals.Taclets
 import Solidity.Goals.Total
+import Solidity.Goals.TotalWide
 import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Hash.Adaptive
@@ -3972,6 +3988,7 @@ import Solidity.Syntax.Contract
 import Solidity.Syntax.DispatchChain
 import Solidity.Syntax.Elab
 import Solidity.Syntax.Elab.Arms
+import Solidity.Syntax.Elab.CallFrameTrace
 import Solidity.Syntax.Elab.CallMeasure
 import Solidity.Syntax.Elab.CallOutput
 import Solidity.Syntax.Elab.Context

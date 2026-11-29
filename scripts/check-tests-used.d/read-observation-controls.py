@@ -501,5 +501,193 @@ class NativeContextControls(unittest.TestCase):
             self.assertTrue(trace['cleanup_confirmed'])
 
 
+class CliContextControls(unittest.TestCase):
+    fixture = PythonAssociationControls.fixture
+
+    def failed(self, before=False, unwinding=False):
+        import os
+        import sys
+        import subprocess
+        code = ('from pathlib import Path\ndef main():\n    raise RuntimeError("expected")\n    Path("data").read_bytes()\n'
+                if before else 'from pathlib import Path\ndef main():\n    Path("data").read_bytes()\n    raise RuntimeError("expected")\n')
+        if unwinding:
+            code = 'from pathlib import Path\ndef main():\n    try:\n        raise RuntimeError("expected")\n    finally:\n        Path("data").read_bytes()\n'
+        code += 'if __name__ == "__main__": main()\n'
+        temporary, root, manifest = self.fixture(code)
+        python, native, context = load('python'), load('native'), load('context')
+        command = [str(Path(sys.executable).resolve()), '-B', 'reader.py']
+        env = dict(os.environ, LC_ALL='C', PYTHONUTF8='1', PYTHONCOERCECLOCALE='0', PYTHONDONTWRITEBYTECODE='1')
+        normal = subprocess.run(command, cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=10)
+        log = Path(temporary.name) / 'ordinary.log'
+        log.write_bytes(normal.stdout)
+        ordinary = dict(exit=normal.returncode, signal=None, timed_out=False, phase='main',
+                        log=dict(path=str(log), bytes=len(normal.stdout), sha256=hashlib.sha256(normal.stdout).hexdigest()))
+        sources = [dict(path=name, blob=x['blob'], sha256=x['sha256'], bytes=(root / name).stat().st_size,
+                        revision=manifest['measured_revision']) for name, x in manifest['files'].items()]
+        normal_descriptor = dict(argv=command, cwd=str(root), env=[dict(name=k, value=v) for k, v in sorted(env.items())],
+                                 tools=[dict(path=command[0], sha256=hashlib.sha256(Path(command[0]).read_bytes()).hexdigest(),
+                                             version=sys.version.split()[0])], inputs=sources, external_inputs=[],
+                                 external_outputs=[], timeout_seconds=10)
+        overrides = python.prepare(root, manifest, Path(temporary.name) / 'hook')
+        env.update(overrides)
+        site = Path(env['PYTHONPATH']) / 'sitecustomize.py'
+        with site.open('a') as stream:
+            stream.write('runpy.run_path(' + repr(context.__file__) + ',run_name="failure_hook")["install_failure_hook"]()\n')
+        capture = native.ByteCapture([str(root / 'data')], max_capture_bytes=65536)
+        hook = context.FailureEvents(capture, root, env['X1_READ_LOG'], max_hook_bytes=32768)
+        trace = native.trace(command, str(root), env, timeout=10, max_events=30000, max_output_bytes=32768, observer=hook)
+        trace.update(measured_revision=manifest['measured_revision'], producer_sources=context.producer_sources())
+        trace['invocation'] = dict(normal_descriptor, env=[dict(name=k, value=v) for k, v in sorted(env.items())])
+        trace['instrumentation_overrides'] = overrides
+        association = context.python_context(hook.candidates(trace), trace, root, manifest,
+                                             max_capture_bytes=65536, max_events=30000)
+        return temporary, root, manifest, trace, hook.failures, ordinary, association, context, normal_descriptor, hook.origins
+
+    def test_actual_read_before_failure_is_paired_without_pass_credit(self):
+        import subprocess
+        temporary, root, manifest, trace, failures, ordinary, association, context, normal_descriptor, origins = self.failed()
+        try:
+            result = context.paired_cli(association, trace, failures, ordinary, root, manifest, max_log_bytes=32768, ordinary_invocation=normal_descriptor, origins=origins,
+                                        max_capture_bytes=65536, max_events=30000)
+            self.assertEqual(result['status'], 'nonpassing-paired', result)
+            self.assertEqual(result['credit'], 'none')
+            self.assertFalse(result['observations'][0]['historical'])
+            wrong = dict(normal_descriptor, argv=normal_descriptor['argv'] + ['wrong'])
+            self.assertEqual(context.paired_cli(association, trace, failures, ordinary, root, manifest,
+                                               max_log_bytes=32768, ordinary_invocation=wrong, origins=origins,
+                                               max_capture_bytes=65536, max_events=30000)['status'], 'unavailable')
+            mixed = dict(association, trace_identity='0' * 64)
+            self.assertEqual(context.paired_cli(mixed, trace, failures, ordinary, root, manifest,
+                                               max_log_bytes=32768, ordinary_invocation=normal_descriptor, origins=origins,
+                                               max_capture_bytes=65536, max_events=30000)['status'], 'unavailable')
+            changed = copy.deepcopy(ordinary)
+            changed['log']['sha256'] = '0' * 64
+            self.assertEqual(context.paired_cli(association, trace, failures, changed, root, manifest,
+                                               max_log_bytes=32768, ordinary_invocation=normal_descriptor, origins=origins,
+                                        max_capture_bytes=65536, max_events=30000)['status'], 'unavailable')
+            stale = dict(trace, producer_sources={})
+            self.assertEqual(context.paired_cli(association, stale, failures, ordinary, root, manifest,
+                                               max_log_bytes=32768, ordinary_invocation=normal_descriptor, origins=origins,
+                                        max_capture_bytes=65536, max_events=30000)['status'], 'unavailable')
+            after = copy.deepcopy(failures)
+            after[0]['sequence'] = 0
+            with self.assertRaises(ValueError):
+                context.paired_cli(association, trace, after, ordinary, root, manifest, max_log_bytes=32768, ordinary_invocation=normal_descriptor, origins=origins,
+                                        max_capture_bytes=65536, max_events=30000)
+            subprocess.run(['git', '-C', str(root), '-c', 'user.name=Control', '-c', 'user.email=control@example.invalid',
+                            'commit', '--allow-empty', '-qm', 'later context'], check=True)
+            historical = context.paired_cli(association, trace, failures, ordinary, root, manifest, max_log_bytes=32768, ordinary_invocation=normal_descriptor, origins=origins,
+                                        max_capture_bytes=65536, max_events=30000)
+            self.assertTrue(historical['observations'][0]['historical'])
+        finally:
+            temporary.cleanup()
+
+    def test_failure_before_read_never_gets_consumption_candidate(self):
+        temporary, root, manifest, trace, failures, ordinary, association, context, normal_descriptor, origins = self.failed(before=True)
+        try:
+            self.assertEqual(context.paired_cli(association, trace, failures, ordinary, root, manifest,
+                                               max_log_bytes=32768, ordinary_invocation=normal_descriptor, origins=origins,
+                                        max_capture_bytes=65536, max_events=30000)['status'], 'unavailable')
+        finally:
+            temporary.cleanup()
+
+
+    def test_finally_read_after_exception_origin_is_not_before_failure(self):
+        temporary, root, manifest, trace, failures, ordinary, association, context, normal_descriptor, origins = self.failed(unwinding=True)
+        try:
+            self.assertEqual(association['status'], 'associated')
+            result = context.paired_cli(association, trace, failures, ordinary, root, manifest,
+                                       max_log_bytes=32768, ordinary_invocation=normal_descriptor, origins=origins,
+                                       max_capture_bytes=65536, max_events=30000)
+            self.assertEqual(result['status'], 'unavailable')
+        finally:
+            temporary.cleanup()
+
+
+class BridgeControls(unittest.TestCase):
+    fixture = PythonAssociationControls.fixture
+
+    def test_bridge_requires_opt_in_and_explicit_budgets(self):
+        import subprocess
+        import sys
+        context = Path(__file__).with_name('read-observation-context.py')
+        for options in ([], ['--observe-exact-bytes']):
+            result = subprocess.run([sys.executable, '-B', str(context), *options], capture_output=True, timeout=5)
+            self.assertEqual(result.returncode, 2)
+
+    def test_cli_private_package_never_registers_or_grants_credit(self):
+        import subprocess
+        import os
+        import sys
+        code = 'from pathlib import Path\nPath("data").read_bytes()\n'
+        temporary, root, manifest = self.fixture(code)
+        try:
+            base = Path(temporary.name)
+            manifest_file = base / 'manifest.json'
+            manifest_file.write_text(json.dumps(manifest))
+            output = base / 'observed'
+            context = Path(__file__).with_name('read-observation-context.py')
+            command = [sys.executable, '-B', str(context), '--observe-exact-bytes', '--scratch', str(root),
+                       '--manifest', str(manifest_file), '--output', str(output), '--mode', 'python',
+                       '--target', 'data', '--timeout', '10', '--max-events', '30000', '--max-capture-bytes', '65536',
+                       '--max-output-bytes', '32768', '--max-hook-bytes', '32768', '--max-image-bytes', '67108864',
+                       '--', str(Path(sys.executable).resolve()), '-B', 'reader.py']
+            environment = dict(os.environ, LC_ALL='C', PYTHONUTF8='1', PYTHONCOERCECLOCALE='0')
+            result = subprocess.run(command, capture_output=True, timeout=20, env=environment)
+            self.assertEqual(result.returncode, 0, result.stderr.decode())
+            summary = json.loads(result.stdout)
+            self.assertEqual(summary['credit'], 'none')
+            self.assertEqual(summary['admission'], 'unavailable')
+            data = (output / 'observation.json').read_bytes()
+            self.assertEqual(hashlib.sha256(data).hexdigest(), summary['artifact']['sha256'])
+            package = json.loads(data)
+            self.assertFalse(package['schema_adopted'])
+            self.assertEqual(package['association']['status'], 'associated')
+            # Refuse reuse of an existing evidence directory; never overwrite WIP.
+            again = subprocess.run(command, capture_output=True, timeout=20, env=environment)
+            self.assertNotEqual(again.returncode, 0)
+            self.assertEqual((output / 'observation.json').read_bytes(), data)
+            self.assertEqual(subprocess.check_output(['git', '-C', str(root), 'status', '--porcelain']), b'')
+        finally:
+            temporary.cleanup()
+
+
+    def test_executable_devices_fifo_and_oversized_images_refuse_without_running(self):
+        import os
+        import tempfile
+        import sys
+        context = load('context')
+        with tempfile.TemporaryDirectory() as d:
+            fifo = Path(d) / 'fifo'
+            os.mkfifo(fifo)
+            for path, limit in [('/dev/zero', 4096), (str(fifo), 4096), (str(Path(sys.executable).resolve()), 1)]:
+                with self.subTest(path=path), self.assertRaises(ValueError):
+                    context.executable_snapshot(path, limit)
+
+    def test_tracee_symlinks_cannot_make_host_overwrite_private_artifacts(self):
+        import sys
+        code = ('from pathlib import Path\nimport os,sys\nPath("data").read_bytes()\n'
+                'out=Path(os.environ["X1_READ_LOG"]).parent.parent\n'
+                '(out/sys.argv[1]).symlink_to(Path.cwd().parent/"victim")\n')
+        temporary, root, manifest = self.fixture(code)
+        try:
+            context = load('context')
+            base = Path(temporary.name)
+            victim = base / 'victim'
+            victim.write_bytes(b'preserve existing private work')
+            source = base / 'manifest.json'
+            source.write_text(json.dumps(manifest))
+            limits = dict(max_events=30000, max_capture_bytes=65536, max_output_bytes=32768,
+                          max_hook_bytes=32768, max_image_bytes=67108864)
+            for name in ('stdout.bin', 'observation.json'):
+                with self.subTest(name=name), self.assertRaises(OSError):
+                    context.collect_observation([str(Path(sys.executable).resolve()), '-B', 'reader.py', name],
+                                                root, source, base / ('out-' + name), ['data'],
+                                                mode='python', timeout=10, limits=limits)
+                self.assertEqual(victim.read_bytes(), b'preserve existing private work')
+        finally:
+            temporary.cleanup()
+
+
 if __name__ == '__main__':
     unittest.main()

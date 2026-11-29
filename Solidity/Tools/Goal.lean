@@ -90,9 +90,14 @@ elab "#roadmap" : command => do
 module pins its own status. -/
 elab "#roadmap_goal " ids:ident+ : command => do
   let names ← ids.mapM fun i => liftCoreM <| realizeGlobalConstNoOverloadWithInfo i
-  let rs ← liftTermElabM statuses
+  let es := goalExt.getState (← getEnv)
   for n in names do
-    unless rs.any (·.1.decl == n) do throwError "#roadmap_goal: {n} carries no @[goal]"
+    unless es.any (·.decl == n) do throwError "#roadmap_goal: {n} carries no @[goal]"
+  -- The report consults only selected goals and their direct dependencies.
+  -- Keep the full classifier for every consulted entry, including dependencies.
+  let needed := (es.filter (names.contains ·.decl)).foldl (fun ns e => ns ++ e.deps) names
+  let rs ← liftTermElabM <| (es.filter (needed.contains ·.decl)).mapM fun e =>
+    return (e, ← status e)
   logInfo (report rs names.contains)
 
 end Solidity.Goal
