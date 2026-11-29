@@ -67,6 +67,8 @@ example : ∃ d, Typed.inferN 3 copyΓ (.index (.ident "ys") (.some one)) =
 #guard (Typed.infer copyΓ (.index (.ident "ys") (.some (.lit (.bool true))))).isNone
 #guard ty (.index (.inlineArray (.ident "x") .nil) (.some one)) = none
 
+example : ∃ d, Typed.inferN 4 copyΓ (.index (.ident "ys") (.some (.addSub .add one one))) =
+    some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_indexArray rfl rfl rfl rfl⟩
 private def mapΓ : Source.Ctx := {Γ with locals := [("m", .mapping (.int IntTy.u256) .bool)]}
 example : ∃ d, Typed.inferN 3 mapΓ (.index (.ident "m") (.some one)) =
     some ⟨.bool, d⟩ := ⟨_, inferN_indexMapping rfl rfl rfl⟩

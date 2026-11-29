@@ -189,13 +189,8 @@ theorem bytes_call {T : Tables} {R : Registry}
     (hr : R.lookup bytesLitName = some bytesSpelling) (bs : List Nat) :
     Calls.expr T R (.bytesLit bs) = some (BytesLiteral.spelling bs) := by
   have hb : (RawExpr.bytesLit bs).bytesLit? = some bs := by
-    simp only [RawExpr.bytesLit, RawExpr.bytesLit?, beq_self_eq_true, ite_true]
-    induction bs with
-    | nil => rfl
-    | cons b bs ih => simp [List.mapM_cons, ih]
-  simp only [RawExpr.bytesLit, Calls.expr, hr]
-  change ((RawExpr.bytesLit bs).bytesLit?).map BytesLiteral.spelling = _
-  rw [hb]; rfl
+    simpa [RawExpr.bytesLit, RawExpr.bytesLit?, List.mapM_map, Function.comp_def] using (List.mapM_pure (m := Option) (l := bs) (f := id))
+  simpa only [RawExpr.bytesLit, Calls.expr, hr] using congrArg (Option.map BytesLiteral.spelling) hb
 /-- Source infers the normalized registered literal as its string-literal type. Contextual conversion/range and value faithfulness remain separate obligations. -/
 theorem inferN_bytes (bs : List Nat) :
     Typed.inferN (n + 1) Γ (BytesLiteral.spelling bs) =
@@ -292,6 +287,9 @@ decomposition (claimed arguments may hide wrapping), and annotated evaluation
 remain obligations for the full successful domain. -/
 inductive Input (T : Tables) (R : Registry) (C : Contract) : RawExpr → Syn .expr → Type where
   | existing {e t} : ExprX T R e t → Input T R C e t
+  | field {e e'} (f : String) : Input T R C e e' → Input T R C (.field e f) (.member e' f)
+  | index {e e' k k'} : Input T R C e e' → Input T R C k k' →
+      Input T R C (.index e k) (.index e' (.some k'))
   | binary {op f a b a' b'} : Decode.binop op = some f →
       Input T R C a a' → Input T R C b b' → Input T R C (.binop op a b) (f a' b')
   | wrapping {a b a' b'} (op : WrapOp) : Input T R C a a' → Input T R C b b' →
