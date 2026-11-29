@@ -1392,7 +1392,7 @@ def operatorsOutput : Solidity.Correctness.Lowering.Checker.Output stateContract
     program := ⟨_, .cons (.assignLocal (.there .here) (inequalityValue stateContract _)) .nil⟩ }
 def operatorsEmitted : Emitted := ⟨stateContract, [.val .uint, .val .bool], operatorsOutput⟩
 
-theorem operators_in_domain : BooleanStatements.BooleanOperatorsInput operatorsBody operatorsEmitted := by
+theorem operators_in_domain : BooleanStatements.PrimitiveLocalsInput operatorsBody operatorsEmitted := by
   refine ⟨rfl, ⟨⟨[("flag", .bool)], rfl⟩, rfl⟩, rfl, rfl, rfl,
     [("n", .uint), ("i", .bool)], ["i"], _, rfl, rfl,
     .assign (by decide) (.ne (.bool true) (.bool false)), ?_⟩
@@ -1400,13 +1400,6 @@ theorem operators_in_domain : BooleanStatements.BooleanOperatorsInput operatorsB
   have h : x = "i" := List.mem_singleton.mp hx
   subst x
   rfl
-
-theorem operators_not_previous : ¬ BooleanStatements.PrimitiveLocalsInput operatorsBody operatorsEmitted := by
-  rintro ⟨_, _, _, _, _, ps, names, stmt, _, raw, typed, _⟩
-  have same : RawStmt.assign (.name "i") inequalityExpr = stmt := (List.cons.inj raw).1
-  subst stmt
-  cases typed with
-  | assign _ he => cases he
 
 theorem operators_production (hk : Solidity.Goals.elabKernelTotal) :
     @ProductionV2 productionNames operatorsBody operatorsEmitted := by
@@ -1422,7 +1415,7 @@ theorem operators_accepted : Accepted operatorsEmitted := by repeat constructor
 
 theorem operators_coverage (hk : Solidity.Goals.elabKernelTotal) :
     ∃ b' : Body, b'.SameInput operatorsBody ∧ ∃ m, diagram.Assoc b' operatorsEmitted m :=
-  diagram_total_boolean_operators operatorsBody operatorsEmitted operators_in_domain
+  diagram_total_primitive_locals_boolean_statements operatorsBody operatorsEmitted operators_in_domain
     (operators_production hk) operators_accepted
 
 end Solidity.Examples.Lowering.Sim.Coverage

@@ -55,22 +55,6 @@ def PrimitiveLocalsInput (b : Body) (u : Emitted) : Prop :=
     b.input.raw = [stmt] ∧ BooleanDomain.Stmt names false stmt ∧
     ∀ x ∈ names, (ps.find? (fun q => q.1 == x)).map Prod.snd = some .bool
 
-/-- Boolean inequality and conditionals at the established primitive-local boundary. -/
-def BooleanOperatorsInput (b : Body) (u : Emitted) : Prop :=
-  b.site = .loop ∧ PrimitiveStateContract u.C ∧ b.input.returnSlots = none ∧
-  b.input.scope.unchecked = false ∧ b.input.scope.overflow = none ∧
-  ∃ (ps : List (String × PrimTy)) (names : List String) (stmt : RawStmt),
-    b.input.before.locals.1 = ps.map (fun (x, p) => (x, .val p 256 [])) ∧
-    b.input.raw = [stmt] ∧ BooleanOperators.Stmt names false stmt ∧
-    ∀ x ∈ names, (ps.find? (fun q => q.1 == x)).map Prod.snd = some .bool
-
-/-- Existing primitive-local inputs embed without any new premise. -/
-theorem PrimitiveLocalsInput.operators {b u} (h : PrimitiveLocalsInput b u) :
-    BooleanOperatorsInput b u := by
-  obtain ⟨site, contract, slots, checked, overflow, ps, names, stmt, locals, raw, hs, first⟩ := h
-  exact ⟨site, contract, slots, checked, overflow, ps, names, stmt, locals, raw,
-    BooleanOperators.of_stmt hs, first⟩
-
 /-- The prior Boolean-only caller context is included without producer hypotheses. -/
 theorem PrimitiveStateInput.primitiveLocals {b u} (h : PrimitiveStateInput b u) :
     PrimitiveLocalsInput b u := by
@@ -130,7 +114,7 @@ private theorem locals_decoded (ps : List (String × PrimTy)) :
 
 /-- Completeness uses the actual Source inference and the existing decoder;
 domain membership contains neither decoder success nor an association. -/
-theorem BooleanOperatorsInput.decoded_stmt {b u} (h : BooleanOperatorsInput b u) :
+theorem PrimitiveLocalsInput.decoded_stmt {b u} (h : PrimitiveLocalsInput b u) :
     ∃ (C : Source.Ctx) (L : List (String × Source.STy)) (s : Source.Syn (.stmt .body))
       (d : Source.StmtD C L s L),
       Total.Decode.decode (request b u) = some (Total.SourceProgram.ofStmt d.toR) := by
@@ -138,7 +122,7 @@ theorem BooleanOperatorsInput.decoded_stmt {b u} (h : BooleanOperatorsInput b u)
   obtain ⟨C, hC⟩ := contract.context (b := b)
   let L := ps.map (fun (x, p) => (x, Source.Agreement.sourceTy p))
   obtain ⟨s, spelled, inferred⟩ :=
-    BooleanDomain.operators_stmt_inferred_at (C := C) (L := L)
+    BooleanDomain.Stmt.inferred_at (C := C) (L := L)
       (BooleanDomain.primitive_bound_names rfl first) hs
   obtain ⟨d, hd⟩ := inferred.singleton
   have hp : Total.Decode.plain (request b u) = true := by
@@ -162,7 +146,7 @@ theorem BooleanOperatorsInput.decoded_stmt {b u} (h : BooleanOperatorsInput b u)
   rfl
 
 /-- A Boolean statement resolves with exactly the same production input. -/
-theorem BooleanOperatorsInput.associated {b u} (h : BooleanOperatorsInput b u)
+theorem PrimitiveLocalsInput.associated {b u} (h : PrimitiveLocalsInput b u)
     (placed : ThreadedV2 b u) :
     ∃ b' : Body, b'.SameInput b ∧ ∃ m, diagram.Assoc b' u m := by
   obtain ⟨C, L, s, d, decoded⟩ := h.decoded_stmt
@@ -184,19 +168,6 @@ theorem BooleanOperatorsInput.associated {b u} (h : BooleanOperatorsInput b u)
   refine ⟨b', ⟨rfl, rfl, rfl, rfl, rfl⟩, m', placed.2.1, placed.2.2,
     aligned', Total.SourceProgram.ofStmt d.toR, spelled, ?_⟩
   simp only [Reads, b', h.1]
-
-/-- The prior primitive-local decoding interface uses grammar inclusion. -/
-theorem PrimitiveLocalsInput.decoded_stmt {b u} (h : PrimitiveLocalsInput b u) :
-    ∃ (C : Source.Ctx) (L : List (String × Source.STy)) (s : Source.Syn (.stmt .body))
-      (d : Source.StmtD C L s L),
-      Total.Decode.decode (request b u) = some (Total.SourceProgram.ofStmt d.toR) :=
-  h.operators.decoded_stmt
-
-/-- The prior primitive-local association interface uses grammar inclusion. -/
-theorem PrimitiveLocalsInput.associated {b u} (h : PrimitiveLocalsInput b u)
-    (placed : ThreadedV2 b u) :
-    ∃ b' : Body, b'.SameInput b ∧ ∃ m, diagram.Assoc b' u m :=
-  h.operators.associated placed
 
 /-- Compatibility decoding for the Boolean-only primitive-state boundary. -/
 theorem PrimitiveStateInput.decoded_stmt {b u} (h : PrimitiveStateInput b u) :
@@ -260,16 +231,6 @@ def PrimitiveLocalsBooleanStatementsTotal (D : Diagram) : Prop :=
   ∀ (b : Body) (u : Emitted), BooleanStatements.PrimitiveLocalsInput b u →
     @ProductionV2 productionNames b u → Accepted u →
     ∃ b' : Body, b'.SameInput b ∧ ∃ m, D.Assoc b' u m
-
-/-- Coverage for Boolean operators under unchanged production and acceptance. -/
-def BooleanOperatorsTotal (D : Diagram) : Prop :=
-  ∀ (b : Body) (u : Emitted), BooleanStatements.BooleanOperatorsInput b u →
-    @ProductionV2 productionNames b u → Accepted u →
-    ∃ b' : Body, b'.SameInput b ∧ ∃ m, D.Assoc b' u m
-
-theorem diagram_total_boolean_operators : BooleanOperatorsTotal diagram := by
-  intro b u input production _accepted
-  exact input.associated production.2.2
 
 theorem diagram_total_primitive_locals_boolean_statements :
     PrimitiveLocalsBooleanStatementsTotal diagram := by
@@ -491,7 +452,7 @@ theorem boolean_assignment_write (hk : Solidity.Goals.elabKernelTotal)
         (.assignLocal .here (.simple (.bool true)))] : SProg C), ([("i", .val .bool)], k)), {}) :=
   boolean_assignment_write_with hk C false top k
 
-/-- The strict-extension receipt keeps the inequality in the emitted expression. -/
+/-- The concrete receipt keeps the inequality in the emitted expression. -/
 def inequalityExpr : RawExpr := .binop .neB (.bool true) (.bool false)
 def inequalityValue (C : Contract) (Γ : Ctx) : Val C Γ .bool :=
   .binop .neB rfl rfl (.simple (.bool true)) (.simple (.bool false))
@@ -575,5 +536,3 @@ end Solidity.Correctness.Lowering.Sim.Coverage
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.diagram_total_primitive_state_boolean_statements
 
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.diagram_total_primitive_locals_boolean_statements
-
-#print axioms Solidity.Correctness.Lowering.Sim.Coverage.diagram_total_boolean_operators

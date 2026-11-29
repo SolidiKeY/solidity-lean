@@ -1,5 +1,4 @@
 import Solidity.Correctness.Lowering.Sim.Coverage.BooleanLocals
-import Solidity.Correctness.Lowering.Sim.Coverage.BooleanOperators
 
 /-! Expression inference completeness for Boolean operators, as a prerequisite
 for `Solidity.Goals.loweringBySimulation`. These proofs use Source's actual
@@ -138,9 +137,9 @@ private theorem cond_infers {Γ : Source.Ctx} {c a b : Source.Syn .expr}
     exact ⟨_, rfl⟩
 
 /-- Every domain expression is spelled and inferred as Boolean by Source. -/
-theorem operators_inferred_at {names : List String} {Γ : Source.Ctx}
+theorem Expr.inferred_at {names : List String} {Γ : Source.Ctx}
     (hΓ : BoundNames Γ names)
-    {raw : RawExpr} (h : BooleanOperators.Expr names raw) :
+    {raw : RawExpr} (h : Expr names raw) :
     ∃ t, Total.Spells.Expr raw t ∧ InfersBool Γ t := by
   induction h with
   | name hx => exact ⟨_, .name _, name_infers hΓ hx⟩
@@ -168,12 +167,6 @@ theorem operators_inferred_at {names : List String} {Γ : Source.Ctx}
     obtain ⟨c, hc, hic⟩ := ihc
     obtain ⟨a, ha, hia⟩ := iha; obtain ⟨b, hb, hib⟩ := ihb
     exact ⟨_, .ternary hc ha hb, cond_infers hic hia hib⟩
-
-/-- The original expression interface delegates through structural inclusion. -/
-theorem Expr.inferred_at {names : List String} {Γ : Source.Ctx}
-    (hΓ : BoundNames Γ names) {raw : RawExpr} (h : Expr names raw) :
-    ∃ t, Total.Spells.Expr raw t ∧ InfersBool Γ t :=
-  operators_inferred_at hΓ (BooleanOperators.of_expr h)
 
 /-- Compatibility inference for Boolean-only caller locals. -/
 theorem Expr.inferred {names : List String} {Γ : Source.Ctx}
