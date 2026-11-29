@@ -4036,6 +4036,7 @@ import Solidity.Tools.FastMode.Meta
 import Solidity.Tools.Goal
 import Solidity.Tools.GoalPins
 import Solidity.Tools.GoalPins.Check
+import Solidity.Tools.GoalPins.EncodeTerms
 import Solidity.Tools.GoalPins.Sha256
 import Solidity.Tools.GoalPins.Split
 import Solidity.Tools.Inspect
