@@ -938,11 +938,11 @@ test("solkey's solc/open ports close except where the model says why not", () =>
   // less `SolcLoopsOpen.sol` (its loops are past the search budget). Each row
   // left open is open for a reason the model states, not a gap of the import:
   const open = {
-    // the callee is the contract itself only at the harness address
-    // (0x…DeaDBeef), which no obligation fixes (`--self-address`, below)
     // The imported callback-reading obligation remains pending; the direct
     // spec theorem in Solidity/Examples/SolkeyOpen/SolcPayments.lean is preserved.
     tryArgumentSideEffect: "pending",
+    // the callee is the contract itself only at the harness address
+    // (0x…DeaDBeef), which no obligation fixes (`--self-address`, below)
     tryCatchExactReturn: "pending", trySuccessRunsCallee: "pending",
     tryMultipleCatchClausesSuccess: "pending", tryNestedGetter: "pending",
     // a value call to the parameter runs `receive` only where it is the
