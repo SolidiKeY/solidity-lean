@@ -11,3 +11,4 @@
 | `Backend/Passes/Bytes/FullMachine/RawRun.lean` | Generic terminal-preserving finite trace composition and raw continuation prefixes; zero budget is continuation, not failure or termination, and checked divergence remains a separate obligation. |
 | `Backend/Passes/Bytes/FullMachine/Checked.lean` | Checked supported effects, finite faults, STOP/end-PC completion and exact nonfault compatibility. |
 | `Backend/Passes/Bytes/FullMachine/Trace.lean` | Exact infinite-trace/continuing-prefix equivalence, stable finite exits and exclusion of divergence after exit or coverage refusal. |
+| `Backend/Passes/Bytes/FullMachine/Coverage.lean` | Exact checked refusal/fault boundaries and v1 control-step compatibility with explicit reached capacity. |
