@@ -233,11 +233,7 @@ theorem named_run (rc : ElabRec C) (f : String) (ns : List String) (args : List 
       rc.hoist (.call f (fs.map fun g => (Semantics.lookupBy g (ns.zip args)).getD (.num 0)))
         sc st m = .ok ((out, st'), m') := by
   rw [named_step]; dsimp only
-  cases h1 : ((C.structFields f).map (·.1)).isEmpty <;>
-    cases h2 : (ns.length == ((C.structFields f).map (·.1)).length &&
-      ((C.structFields f).map (·.1)).all ns.contains) <;>
-    cases h3 : (ns != (C.structFields f).map (·.1) && args.any (·.hasIncDec)) <;>
-    simp_all [pure_bind] <;> (intro h; cases h)
+  (repeat' split) <;> simp_all only [Bool.not_eq_true, Bool.false_eq_true, Bool.true_eq_false, and_self, true_and, false_and, iff_false, pure_bind] <;> (intro h; cases h)
 /-- Draft operation tags: each tag changes only its own operator, never child evaluation. -/
 inductive WrapOp where
   | add | sub | mul | pow
@@ -297,4 +293,8 @@ theorem WrapOp.arithmetic_total {D t} (op : WrapOp) (hp : op ≠ .pow)
     (x y : Source.Val D (.int t)) : ∃ z, op.apply x (.val y) = .ok z := by
   obtain ⟨a, ha, rfl⟩ := Source.Val.eq_int x; obtain ⟨b, hb, rfl⟩ := Source.Val.eq_int y
   cases op <;> simp_all [WrapOp.apply, Source.RVal.get] <;> dsimp [Source.binVal, Source.intBin, Source.intRes] <;> split <;> exact ⟨_, rfl⟩
+omit [FreshNames] in /-- Admitted power operands cannot get stuck. -/
+theorem WrapOp.power_notStuck {D t σ} (x : Source.Val D (.int t)) (y : Source.RVal D σ)
+    (hy : σ.isAmount = true) : Source.NotStuckR (WrapOp.apply .pow x y) :=
+  Source.NotStuckR.bind (Source.amount_ok hy y) fun k => Source.shiftVal_ok false k (Or.inr ⟨rfl, rfl⟩) x
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
