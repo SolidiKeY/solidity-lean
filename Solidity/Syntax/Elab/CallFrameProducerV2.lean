@@ -1,0 +1,331 @@
+import Solidity.Syntax.Elab.Arms
+import Solidity.Syntax.Elab.CallFrameTrace
+
+/-! Additive call producer using the result-retaining recursive frame runner.
+The core and memo wrapper preserve the complete frozen computations for every
+callback and call argument. This is not yet a caller-occurrence or public
+partial-elaborator theorem. The copied core keeps the frozen dispatch and
+allocation branches unchanged; only its local recursive frame runner differs. -/
+namespace Solidity.ElabCallTrace
+
+open Semantics
+
+variable (C : Contract) [FreshNames]
+
+/-- The versioned call core, using the result-retaining recursive frame runner. -/
+def elabCallRetCoreV2 (rc : ElabRec C) (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (resW : Nat := 256) (targets : Bool := false) (ctor : Bool := false) (resNew : Bool := false)
+    (selfFrame : Bool := false) :
+    ElabM (SProg C × Option (NCtx × RefTy × Var × Bool) × List (Var × LocalTy)) := do
+  let fnDispatch := @ElabRec.fnDispatch C rc
+  let callValue := @ElabRec.callValue C rc
+  let elabStmtsP := @ElabRec.elabStmtsP C rc
+  let funs := (← read).funs
+  -- a call through a value that is not a name (`callValue`)
+  if !ctor && f == callValueName then
+    let h :: args := args | throw "internal: a call through a value with no callee"
+    if targets then throw s!"{h.toStr}(…): a call through a function value in a tuple assignment"
+    if res.isNone && ((fnTyOfExpr C (← ctx) h).bind fnParts?).any (fun (_, rs, ext) =>
+        !ext && (match rs with | [r] => fnMemRet C r | _ => false)) then
+      let some ty := fnTyOfExpr C (← ctx) h | throw "missing memory function type"
+      return ((← rc.fnMemoryDispatch h ty args).1, none, [])
+    return (← callValue h args res resW resNew, none, [])
+  -- a call through a function value (`fnDispatch`)
+  if !ctor && funs.all (·.1 != f) then
+    if let some ty := fnTyOf? C (← ctx) f then
+      if targets then throw s!"{f}(…): a call through a function value in a tuple assignment"
+      if res.isNone && (fnParts? ty).any (fun (_, rs, ext) => !ext && (match rs with | [r] => fnMemRet C r | _ => false)) then
+        return ((← rc.fnMemoryDispatch (.name f) ty args).1, none, [])
+      return (← fnDispatch f ty args res resW resNew, none, [])
+  let selfFrame := selfFrame || (← read).selfFrame
+  -- a call of a recursive function whose body is being elaborated: the frame
+  -- below, its names the frame's (`ElabScope.recs`)
+  let recs := (← read).recs
+  let site := if ctor then none else recs.find? (·.name == f)
+  let recursive := !ctor && (site.isSome || isRecursiveC C f)
+  -- the callee and the functions its body may call: the constructor (`elabCtor`)
+  -- may call every function, a function those declared before it, and a
+  -- recursive function those it is mutually recursive with too
+  let (d, scope) ← if ctor then pure (C.ctor.getD { params := [], body := [] }, C.funs) else
+    let some i := funs.findIdx? (·.1 == f) | throw s!"{f} is not a function declared before this one"
+    let d := (funs[i]?.map (·.2)).getD default
+    if recursive then
+      let j := (C.funs.findIdx? (·.1 == f)).getD 0
+      let partners := recPartnersC C f
+      pure (d, C.funs.take j ++ (C.funs.drop j).filter (partners.contains ·.1))
+    else pure (d, funs.take i)
+  -- the names of function type a call may go through (`calldataCheck`)
+  let fnValues : List (String × String) :=
+    d.params.filterMap (fun (n, _) => (fnRow? d.widths n).map (n, ·)) ++
+    d.body.flatMap (RawStmt.flatMapDeep fun s => match s with
+      | .decl (.named t) x _ => if fnTy? t then [(x, t)] else []
+      | _ => []) ++
+    C.vars.filterMap (fun (n, _) => (fnRow? C.widths n).map (n, ·))
+  ElabM.lift (calldataCheck scope 8 d.calldataParams d.refRets d.body fnValues)
+  -- a recursive function's frame is one context, `rs ++ ps`, at every call:
+  -- a call of several returns returns to its targets (`CallRet.rets`)
+  if recursive && d.rets.length > 1 && !targets then
+    throw s!"{f} is recursive and returns several values: call it in a tuple assignment"
+  -- a parameter's or return variable's name: fresh, or the recursive frame's
+  let pickName (base : String) (frameNames : RecFrame → List Var) (j : Nat) : ElabM Var :=
+    match site with
+    | some rf => match (frameNames rf)[j]? with
+      | some x => pure x
+      | none => throw s!"internal: {f}'s recursive frame has no name {j}"
+    | none => freshCapture base
+  unless d.params.length == args.length do
+    throw s!"{f} takes {d.params.length} arguments, not {args.length}"
+  let Γ ← ctx
+  let Γn ← nctx
+  -- the callee's locals are numbered from here to `k₁` (`ElabScope.inlined`)
+  let k₀ := (← get).2
+  let mut targs : (ps : Ctx) × Args C Γn.ctx ps := ⟨[], .nil⟩
+  let mut ρ : List (String × String) := []
+  -- the frame: the parameters, then the return variables, each newest first
+  let mut Γp : ECtx := []
+  let mut pj := 0
+  let mut pnames : List Var := []
+  for ((n, T), a) in d.params.zip args do
+    match T with
+    | .prim p =>
+      if (lookupBy n d.paramLocs).isSome then
+        throw s!"{f}: data location on value parameter {n}"
+      let w := (lookupBy n d.widths).getD 256
+      ElabM.lift (fitCheck C Γ p w a)
+      let e ← checkIn C Γn p a
+      let x ← pickName "se" (·.params) pj
+      pnames := pnames ++ [x]
+      targs := ⟨_, targs.2.snoc p x e⟩
+      ρ := (n, toString x) :: ρ
+      Γp := (toString x, .val p w (shapeUnder d.widths n)) :: Γp
+    | .ref R =>
+      match lookupBy n d.paramLocs with
+      | some .storage =>
+        ElabM.lift (shapeCheck C Γ (shapeUnder d.widths n) a)
+        let e ← ElabM.lift (checkPath C Γn (.ref R) a)
+        let x ← pickName "sp" (·.params) pj
+        pnames := pnames ++ [x]
+        targs := ⟨_, targs.2.snocStorage R x e⟩
+        ρ := (n, toString x) :: ρ
+        Γp := (toString x, .alias R (shapeUnder d.widths n)) :: Γp
+      | some .memory | some .calldata =>
+        ElabM.lift (shapeCheck C Γ (shapeUnder d.widths n) a)
+        let e ← ElabM.lift (checkMPath C Γn (.ref R) a)
+        let x ← pickName "mv" (·.params) pj
+        pnames := pnames ++ [x]
+        targs := ⟨_, targs.2.snocMemory R x e⟩
+        ρ := (n, toString x) :: ρ
+        Γp := (toString x, .mem R (shapeUnder d.widths n)) :: Γp
+      | none => throw s!"{f}: reference parameter {n} needs a data location"
+    pj := pj + 1
+  let mut mret : Option (RefTy × Var × Bool) := none
+  let mut mrets : List (Var × LocalTy) := []
+  let mut Γr : ECtx := []
+  let kind ← match d.rets, res with
+    -- a void call with targets (a void function's obligation, `f(x̄)@C;`)
+    -- is a `FunctionBodyStatement` all the same
+    | [], none => pure (if targets then RetKind.rets [] else RetKind.none)
+    | [], some _ => throw s!"{f} returns no value"
+    | [(n, .ref R)], none => do
+      if targets then throw s!"{f} returns a {Ty.ref R}, which a tuple assignment does not take"
+      if d.retMem && d.retStorage then throw s!"{f}: its return has two data locations"
+      if d.retStorage then
+        let r ← freshCapture "sp"
+        ρ := (n, toString r) :: ρ
+        Γr := [(toString r, .alias R (shapeUnder d.widths n))]
+        mret := some ⟨R, r, true⟩
+        pure (RetKind.storage R r)
+      else
+        unless d.retMem do throw s!"{f}: its return of reference type {Ty.ref R} needs `memory` or `storage`"
+        let r ← freshCapture "mv"
+        ρ := (n, toString r) :: ρ
+        Γr := [(toString r, .mem R (shapeUnder d.widths n))]
+        mret := some ⟨R, r, false⟩
+        pure (RetKind.mem R r)
+    | [(_, .ref R)], some (_, q) => throw s!"{f} returns a reference {Ty.ref R}, not a {q.toStr}"
+    | [(n, .prim p)], res => do
+      if d.retMem then throw s!"{f}: `memory` on its return of value type {p.toStr}"
+      if d.retStorage then throw s!"{f}: `storage` on its return of value type {p.toStr}"
+      if let some (_, q) := res then
+        unless q = p do throw s!"{f} returns a {p.toStr}, not a {q.toStr}"
+      let w := (lookupBy n d.widths).getD 256
+      if resW < w then throw s!"{f} returns a {tyName p w}, where a {tyName p resW} is expected"
+      let r ← pickName "se" (·.rets) 0
+      ρ := (n, toString r) :: ρ
+      Γr := [(toString r, .val p w (shapeUnder d.widths n))]
+      if targets then
+        mrets := [(r, .val p w (shapeUnder d.widths n))]
+        pure (RetKind.rets [(.val p, r)])
+      else pure (RetKind.val p r)
+    | rs, some _ => throw s!"{f} returns {rs.length} values, which a tuple assignment takes"
+    | rs, none => do
+      if d.retMem && d.retStorage then
+        throw s!"{f}: a return's data location does not match its type (a reference return \
+          needs `memory`, a value return none)"
+      if d.retStorage then throw s!"{f}: `storage` on a return of a function of several returns"
+      -- declared in the caller's context too (`CallRet.rets`): fresh at
+      -- every call, a recursive one's too; a memory one a fresh default
+      -- object on entry, its pointer what the caller's target reads
+      for (n, T) in rs do
+        match T with
+        | .prim p =>
+          let w := (lookupBy n d.widths).getD 256
+          let r ← freshCapture "se"
+          ρ := (n, toString r) :: ρ
+          Γr := (toString r, .val p w (shapeUnder d.widths n)) :: Γr
+          mrets := mrets ++ [(r, .val p w (shapeUnder d.widths n))]
+        | .ref R =>
+          unless d.retMem do
+            throw s!"{f}: its return {n} of reference type {Ty.ref R} needs `memory`"
+          if recursive then
+            throw s!"{f} is recursive and returns a memory value among several"
+          let r ← freshCapture "mv"
+          ρ := (n, toString r) :: ρ
+          Γr := (toString r, .mem R (shapeUnder d.widths n)) :: Γr
+          mrets := mrets ++ [(r, .mem R (shapeUnder d.widths n))]
+      if targets then pure (RetKind.rets (mrets.map fun (r, t) => (t.toLTy, r)))
+      else pure RetKind.none
+  let Γf := Γr ++ Γp
+  let rnames : List Var := match kind with
+    | .val _ r | .mem _ r | .storage _ r => [r]
+    | .rets l => l.map (·.2)
+    | .none => []
+  -- the body: at a recursive function's call in its own body, the frame
+  -- below (`ElabScope.recs`); for a recursive function, its body elaborated
+  -- per frame, lazily (`recUnroll`, `Stmt.callRec`); otherwise inlined
+  let mut P : SProg C := []
+  let mut recBody : Option (Nat × ((F : Ctx) → List Var → ElabM (Unit → Prog C F F))) := none
+  if let some rf := site then
+    recBody := some (rf.depth, fun F _ =>
+      if rf.below.frame == F then pure (rf.below.get C F)
+      else throw s!"internal: {f}'s recursive frame has another context")
+  else if recursive then
+    let body ← calleeBody C d ρ ctor selfFrame Γf
+    let k₁ := (← get).2
+    recBody := some (recDepth, fun F ns => do
+      let sc ← read
+      let frame (n : Nat) (bt : Unit → Prog C F F) : Except String (Prog C F F × Nat) :=
+        (runRecursiveFrame elabStmtsP
+          { alias := f, params := pnames, rets := rnames, raw := body,
+            outer := sc, funs := scope, selfFrame := selfFrame, locals := Γf,
+            start := k₀, afterLowerCounter := k₁, placementNames := ns,
+            depth := n, below := bt }).map RecursiveFrameOutput.erase
+      -- elaborated once here, for its errors and the names it takes
+      let (_, kEnd) ← ElabM.lift (frame (recDepth - 1) fun _ => Prog.recBase)
+      modify fun (Γc, _) => (Γc, kEnd)
+      pure fun _ => recUnroll Prog.recBase
+        (fun n bt => match frame n bt with
+          | .ok (Q, _) => Q
+          -- unreachable (a frame elaborates as the one checked above);
+          -- were it reached, a panic, which no modality accepts
+          | .error _ => .cons (.assert (.simple (.bool false))) .nil) recDepth)
+  else
+    P ← inlinedBody C rc f d ρ (!ctor && !targets && d.endsWithCall) ctor selfFrame scope k₀ Γ Γf
+  -- the call's context: the caller's, with `res` pushed when the statement
+  -- before the call declares it
+  let ⟨ps, as⟩ := targs
+  let Γs : NCtx := match res with
+    | some (x, p) => if resNew then (x, .val p) :: Γn else Γn
+    | none => Γn
+  let as := as.wk (← ElabM.lift (Γn.wkTo Γs))
+  let call : SStmt C ← match kind with
+    | .none =>
+      -- several returns of a call that is a statement: declared on entry, at
+      -- their defaults
+      let (decls, _) ← mrets.foldlM (fun (acc : SProg C × NCtx) (r, t) => match t with
+        | .mem R _ => do
+          let ⟨hm⟩ ← ElabM.lift (memOk R)
+          match hd : (Ty.ref R).defaultOkS with
+          | true => pure (acc.1 ++ [.of acc.2 (.declMem R r none hd hm)], (r, .mem R) :: acc.2)
+          | false => throw s!"{f} returns a {Ty.ref R}, whose default is not well-formed"
+        | .val p _ _ => pure (acc.1 ++ [.of acc.2 (.declLocal p r none)], (r, .val p) :: acc.2)
+        | _ => throw s!"internal: {f}'s return {r} is neither a value nor in memory")
+        ([], ECtx.toNCtx Γp)
+      match recBody with
+      | some (n, mk) => pure (.of Γs (.callRec f n as .none (← mk ([] ++ ps) as.names)))
+      | none =>
+        let ⟨_, b⟩ ← ElabM.lift (SProg.chain as.names ([] ++ ps) (decls ++ P))
+        pure (.of Γs (.call f as .none b))
+    | .val p r =>
+      let res' ← match res with
+        | some (x, _) => do pure (some (← ElabM.lift (Γs.idx x (.val p))))
+        | none => pure none
+      match recBody with
+      | some (n, mk) =>
+        pure (.of Γs (.callRec f n as (.val p r res') (← mk ([.val p] ++ ps) (r :: as.names))))
+      | none =>
+        let ⟨_, b⟩ ← ElabM.lift (SProg.chain (r :: as.names) ([.val p] ++ ps) P)
+        pure (.of Γs (.call f as (.val p r res') b))
+    | .rets l =>
+      let ⟨ρs, bs⟩ ← ElabM.lift (RetBinders.ofList l)
+      match recBody with
+      | some (n, mk) =>
+        pure (.of Γs (.callRec f n as (.rets bs) (← mk (ρs ++ ps) (bs.names ++ as.names))))
+      | none =>
+        let ⟨_, b⟩ ← ElabM.lift (SProg.chain (bs.names ++ as.names) (ρs ++ ps) P)
+        pure (.of Γs (.call f as (.rets bs) b))
+    | .mem R r =>
+      -- a memory return variable: declared on entry, a fresh default object
+      let ⟨hm⟩ ← ElabM.lift (memOk R)
+      match hd : (Ty.ref R).defaultOkS with
+      | true =>
+        match recBody with
+        | some (n, mk) =>
+          pure (.of Γs (.callRec f n as (.mem R r hd hm) (← mk ([.mem R] ++ ps) (r :: as.names))))
+        | none =>
+          let ⟨_, b⟩ ← ElabM.lift (SProg.chain (r :: as.names) ([.mem R] ++ ps) P)
+          pure (.of Γs (.call f as (.mem R r hd hm) b))
+      | false => throw s!"{f} returns a {Ty.ref R}, whose default is not well-formed"
+    | .storage R r =>
+      match recBody with
+      | some (n, mk) =>
+        pure (.of Γs (.callRec f n as (.storage R r) (← mk ([.alias R] ++ ps) (r :: as.names))))
+      | none =>
+        let ⟨_, b⟩ ← ElabM.lift (SProg.chain (r :: as.names) ([.alias R] ++ ps) P)
+        pure (.of Γs (.call f as (.storage R r) b))
+  unless as.separated Γs.names do throw s!"{f}: an argument reads a parameter"
+  -- Instrument only the external entry's source body, not the adapter's ABI
+  -- decoder or encoder. Nested bodies are traversed here once; their scopes
+  -- have top=false. Exact-data lowering never changes the caller environment.
+  let sc ← read
+  let call := if sc.retainFailureData && sc.top then
+    { call with s := call.s.withPanics } else call
+  -- after a repeated callee, the caller's numbering goes on from where it was
+  pure ([call], mret.map fun (R, r, storage) => (Γs, R, r, storage), mrets)
+
+/-- `elabCallRet`, outside its `mutual` block (`elabRec`).  A callee all of
+whose locals end with the call (not recursive, not the constructor, no
+return variable left in the caller) has its locals numbered from where its
+first call's were (`CallMemo`), so that its body is one term at every call. -/
+def elabCallRetWithV2 (rc : ElabRec C) (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (resW : Nat := 256) (targets : Bool := false) (ctor : Bool := false) (resNew : Bool := false)
+    (selfFrame : Bool := false) :
+    ElabM (SProg C × Option (NCtx × RefTy × Var × Bool) × List (Var × LocalTy)) := do
+  let sc ← read
+  let shared := !ctor && !targets && sc.recs.all (·.name != f) && !isRecursiveC C f &&
+    ((sc.funs.find? (·.1 == f)).map (·.2.endsWithCall)).getD false
+  let entry ← CallMemo.enter shared f (selfFrame || sc.selfFrame)
+  let r ← elabCallRetCoreV2 C rc f args res resW targets ctor resNew selfFrame
+  CallMemo.leave entry
+  pure r
+
+/-- Equality of complete reader/state/error computations, for arbitrary callbacks.
+Both eagerly checked and lazily unrolled recursive frames use exact erasure. -/
+theorem elabCallRetCoreV2_eq (rc : ElabRec C) (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (resW : Nat) (targets ctor resNew selfFrame : Bool) :
+    elabCallRetCoreV2 C rc f args res resW targets ctor resNew selfFrame =
+      elabCallRetCore C rc f args res resW targets ctor resNew selfFrame := by
+  unfold elabCallRetCoreV2 elabCallRetCore
+  simp (config := { zeta := false }) only [runRecursiveFrame_erase, RecursiveFrameInput.scope]
+  rfl
+
+/-- The memo wrapper preserves both mutable state layers and failures, with no
+successful-run assumption and the same arbitrary recursive callback record. -/
+theorem elabCallRetWithV2_eq (rc : ElabRec C) (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (resW : Nat) (targets ctor resNew selfFrame : Bool) :
+    elabCallRetWithV2 C rc f args res resW targets ctor resNew selfFrame =
+      elabCallRetWith C rc f args res resW targets ctor resNew selfFrame := by
+  unfold elabCallRetWithV2 elabCallRetWith
+  simp only [elabCallRetCoreV2_eq]
+
+end Solidity.ElabCallTrace
