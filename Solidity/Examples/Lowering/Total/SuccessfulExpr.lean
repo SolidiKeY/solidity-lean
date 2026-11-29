@@ -171,4 +171,10 @@ example {D} : binVal (D := D) true .add (intWrap IntTy.u256 (-1)) (intWrap IntTy
 
 example {D} : WrapOp.apply (D := D) .pow (intWrap IntTy.u256 2) (.const (NumLit.dec 3 0 0).value) =
     .ok (intWrap IntTy.u256 8) := by rfl
+-- Producer folding cancels a large intermediate that plain Source inference refuses.
+private def cancelled (k : Nat) : RawExpr := .binop .sub (.binop .add (.num k) (.num 0)) (.num k)
+#guard ty (.addSub .sub (.addSub .add (num (2 ^ 4097)) (num 0)) (num (2 ^ 4097))) = none
+example (k : Nat) : hoistWith C rc (cancelled k) sc st m = .ok ((([], .num 0), st), m) := by
+  have hf : (cancelled k).foldConst = .ok (.num 0) := by simp [cancelled, RawExpr.foldConst, RawExpr.constRat?]; rfl
+  change ((liftM (cancelled k).foldConst : ElabM RawExpr) >>= _) sc st m = _; rw [hf]; rfl
 end Solidity.Examples.Lowering.Total.SuccessfulExpr

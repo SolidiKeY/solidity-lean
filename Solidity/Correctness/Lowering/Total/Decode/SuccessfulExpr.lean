@@ -195,19 +195,13 @@ theorem inferN_bytes (bs : List Nat) :
 variable {T : Tables} {R : Registry} (C : Contract) [FreshNames]
 /-- Actual capture preserves spelling: its successful result is the original expression or a generated local name. No Source typing claim is made here. -/
 theorem capture_spells {e : RawExpr} {t : Syn .expr} (he : ExprX T R e t) :
-    ElabControlProof.Obs (captureExpr C e) (fun out => ∃ t, ExprX T R out.2 t) := by
-  intro sc st m out st' m' run
-  rcases ElabCallArgsGood.captureExpr_shape C e sc st m out st' m' run with h | ⟨x, h⟩
-  · exact h ▸ ⟨t, he⟩
-  · exact h ▸ ⟨.ident x, .name x⟩
+    ElabControlProof.Obs (captureExpr C e) (fun out => ∃ t, ExprX T R out.2 t) := fun sc st m out st' m' run =>
+  show ∃ t, ExprX T R out.2 t from (ElabCallArgsGood.captureExpr_shape C e sc st m out st' m' run).elim (fun h => h ▸ ⟨t, he⟩) (fun ⟨x, h⟩ => h ▸ ⟨_, .name x⟩)
 /-- Effect-aware capture uses the same two spelling-preserving result forms. -/
 theorem captureBefore_spells {e : RawExpr} {t : Syn .expr} (later : List RawExpr)
     (he : ExprX T R e t) :
-    ElabControlProof.Obs (captureBefore C e later) (fun out => ∃ t, ExprX T R out.2 t) := by
-  intro sc st m out st' m' run
-  rcases ElabCallArgsGood.captureBefore_shape C e later sc st m out st' m' run with h | ⟨x, h⟩
-  · exact h ▸ ⟨t, he⟩
-  · exact h ▸ ⟨.ident x, .name x⟩
+    ElabControlProof.Obs (captureBefore C e later) (fun out => ∃ t, ExprX T R out.2 t) := fun sc st m out st' m' run =>
+  show ∃ t, ExprX T R out.2 t from (ElabCallArgsGood.captureBefore_shape C e later sc st m out st' m' run).elim (fun h => h ▸ ⟨t, he⟩) (fun ⟨x, h⟩ => h ▸ ⟨_, .name x⟩)
 /-- Ordinary argument hoisting: the callback obligations concern its actual successful runs, at every state, rather than an assumed decoder result. -/
 theorem hoistArgs_spells (H : RawExpr → ElabM (SProg C × RawExpr))
     (args : List RawExpr)
