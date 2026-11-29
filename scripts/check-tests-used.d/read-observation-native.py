@@ -63,10 +63,10 @@ def syscall_stop(pid):
         raise Unavailable('unsupported syscall ABI')
     operation = raw[0]
     if operation == 1 and size >= 80:
-        return dict(kind='enter', number=struct.unpack_from('<Q', raw, 24)[0],
+        return dict(kind='enter', instruction_pointer=struct.unpack_from('<Q', raw, 8)[0], number=struct.unpack_from('<Q', raw, 24)[0],
                     args=list(struct.unpack_from('<6Q', raw, 32)))
     if operation == 2 and size >= 33:
-        return dict(kind='leave', result=struct.unpack_from('<q', raw, 24)[0])
+        return dict(kind='leave', instruction_pointer=struct.unpack_from('<Q', raw, 8)[0], result=struct.unpack_from('<q', raw, 24)[0])
     raise Unavailable('unsupported syscall stop')
 
 
