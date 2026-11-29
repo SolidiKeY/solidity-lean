@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Sim.Match
+import Solidity.Lowering.P9.InferenceCuts
 import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding.Frame
 
 /-!
@@ -163,5 +164,61 @@ theorem initialMatching : InitialMatching := by
   obtain ⟨env, related⟩ := h.2.2.1.locals b.E.layout u.C [] src.1
   obtain ⟨storage, funds, glob⟩ := globRel_total h.storageTyped src.2 env
   exact ⟨_, related, glob⟩
+
+/-- An empty ordinary function retaining the source metadata required by the
+fixed callee-binding producer. This is a witness fixture, not a domain restriction. -/
+def emptyDeclaration : FunDecl :=
+  { sourceDecl := some { name := "f", callable := .local .internalFn },
+    params := [], body := [] }
+
+private def emptySourceFunction : Source.Syn (.part false) :=
+  .function (.ident "f") .nil (some .internal) none .nil false none .nil (.some (.block .nil))
+private def emptySourceUnit : Source.Syn .unit :=
+  .unit (.cons (.contract false "C" .none .nil (.cons emptySourceFunction .nil)) .nil)
+private def emptySourceDecl : Source.Decl := ⟨.function, "f", some "C", false, emptySourceFunction⟩
+private def emptySourceEnv : Source.Env :=
+  ⟨[⟨.contract, "C", none, true,
+      .contract false "C" .none .nil (.cons emptySourceFunction .nil)⟩, emptySourceDecl]⟩
+private def emptyResolution : Source.Resolution :=
+  ⟨emptySourceUnit, emptySourceEnv, .legacy, Source.Settings.coder {pipeline := .legacy} emptySourceUnit⟩
+private theorem empty_resolve : Source.resolveUnit {pipeline := .legacy} emptySourceUnit =
+    emptyResolution := by
+  simp only [Source.resolveUnit, Source.Syn.env, Source.Syn.decls,
+    emptySourceUnit, Source.Syn.collect, emptySourceFunction]
+  rfl
+private def emptyFrame := (emptySourceDecl.frame? emptySourceEnv).get (by rfl)
+private theorem empty_body : (Source.elabBody emptySourceEnv emptySourceDecl).isSome = true :=
+  Solidity.Lowering.P9.InferenceCuts.body_some _ _ emptyFrame rfl (by rfl)
+    (by rw [show emptySourceDecl.modInvs = .nil from rfl, Source.Syn.invList])
+private theorem empty_bases : (Source.elabBaseArgs emptySourceEnv "C").isSome = true :=
+  Solidity.Lowering.P9.InferenceCuts.base_some _ _
+    (by rw [show emptySourceEnv.inheritOf "C" = .nil from rfl, Source.Syn.inheritList]) rfl
+private theorem empty_elaborates : Source.elaborates emptySourceEnv = true := by
+  change ((true && ((Source.elabBody emptySourceEnv emptySourceDecl).isSome && true)) &&
+    true && ((Source.elabBaseArgs emptySourceEnv "C").isSome && true)) = true
+  rw [empty_body, empty_bases]
+  rfl
+
+/-- The real binding producer succeeds on this ordinary function. This kernel
+witness is only the binding half of coverage; it supplies neither intrinsic
+production nor caller provenance. -/
+theorem emptyBinding_exists : ∃ s : BindingOutput,
+    Total.Version.CalleeBinding.fromFunctions Total.Decode.tablesS []
+      { pipeline := .legacy } "C" .nil [("f", emptyDeclaration)] 0 = some s := by
+  unfold Total.Version.CalleeBinding.fromFunctions
+  rw [show Total.Decode.Callee.withFunctions Total.Decode.tablesS [] "C" .nil
+    [("f", emptyDeclaration)] = some emptySourceUnit by
+      simp only [Total.Decode.Callee.withFunctions, Total.Decode.Callee.appendParts]
+      rfl]
+  simp only [Option.bind_eq_bind, Option.bind_some, Source.Syn.collect]
+  rw [empty_resolve]
+  change ∃ s, Total.Version.CalleeBinding.fromResolution emptyResolution emptySourceDecl = some s
+  unfold Total.Version.CalleeBinding.fromResolution
+  simp only [Source.elaborate, show emptyResolution.env = emptySourceEnv from rfl,
+    empty_elaborates, ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
+  dsimp only [emptyResolution]
+  cases hb : Source.elabBody emptySourceEnv emptySourceDecl with
+  | none => have h := empty_body; rw [hb] at h; cases h
+  | some b => exact ⟨_, rfl⟩
 
 end Solidity.Correctness.Lowering.Sim.AssociationV2
