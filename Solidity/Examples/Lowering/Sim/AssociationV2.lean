@@ -70,4 +70,22 @@ example : ∃ s : Correctness.Lowering.Sim.AssociationV2.BindingOutput,
       [("f", Correctness.Lowering.Sim.AssociationV2.emptyDeclaration)] 0 = some s :=
   Correctness.Lowering.Sim.AssociationV2.emptyBinding_exists
 
+/-- Freshening has kernel equations on the production constants, for all names. -/
+example (avoid live : List String) : freshenBlocks avoid live [] = .ok [] :=
+  freshenBlocks_nil avoid live
+
+example (live later : List String) :
+    freshenStmt live later (.block []) = pure (.block []) := by
+  simp only [freshenStmt_eq, freshenList_nil, pure_bind]
+
+example (flat : Bool) (live later : List String) :
+    freshenList flat live later [.revert] = pure [.revert] := by
+  rw [freshenList_cons, freshenStmt_eq]
+  simp [RawStmt.owns, RawStmt.declared?, freshenList_nil]
+
+example (x y : String) (s : RawStmt) :
+    s.renameName x y =
+      ((Id.run (s.mapExprsM (pure ∘ RawExpr.rename [(x, y)]))).renameQInv [(x, y)]).mapBlocks
+        (·.map (RawStmt.renameName x y)) := RawStmt.renameName_eq x y s
+
 end Solidity.Examples.Lowering.Sim.AssociationV2

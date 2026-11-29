@@ -1766,9 +1766,107 @@ theorem inlineSliceOpen_raw_atoms
 end ElabSliceOpen
 
 /-- Every read of the name `x` renamed `y`, at any depth. -/
-partial def RawStmt.renameName (x y : String) (s : RawStmt) : RawStmt :=
-  ((Id.run (s.mapExprsM (pure ∘ RawExpr.rename [(x, y)]))).renameQInv [(x, y)]).mapBlocks
-    (·.map (RawStmt.renameName x y))
+def RawStmt.renameName (x y : String) (s : RawStmt) : RawStmt :=
+  let head := fun s : RawStmt =>
+    (Id.run (s.mapExprsM (pure ∘ RawExpr.rename [(x, y)]))).renameQInv [(x, y)]
+  match s with
+  | .ite c t e => head (.ite c (t.map (renameName x y)) (e.map (renameName x y)))
+  | .unchecked b => head (.unchecked (b.map (renameName x y)))
+  | .checked o b => head (.checked o (b.map (renameName x y)))
+  | .block b => head (.block (b.map (renameName x y)))
+  | .tryCall r g as rets ok err code pnc other =>
+    head (.tryCall r g as rets (ok.map (renameName x y)) (err.map (renameName x y))
+      code (pnc.map (renameName x y)) (other.map (renameName x y)))
+  | .whileLoop a c b => head (.whileLoop a c (b.map (renameName x y)))
+  | .doWhile a b c => head (.doWhile a (b.map (renameName x y)) c)
+  | .loop a c b => head (.loop a c (b.map (renameName x y)))
+  | .forLoop a i c u b =>
+    head (.forLoop a (i.map (renameName x y)) c (u.map (renameName x y))
+      (b.map (renameName x y)))
+  | s => head s
+termination_by s
+
+/-- Renaming retains the original expression, quantified-invariant and block traversal equation. -/
+theorem RawStmt.renameName_eq (x y : String) (s : RawStmt) :
+    s.renameName x y =
+      ((Id.run (s.mapExprsM (pure ∘ RawExpr.rename [(x, y)]))).renameQInv [(x, y)]).mapBlocks
+        (·.map (RawStmt.renameName x y)) := by
+  cases s <;> simp only [renameName, mapExprsM, renameQInv, mapBlocks] <;> rfl
+
+/- A block-shape weight independent of expressions and identifier lengths.
+Initializers count twice to cover the freshener's loop-initialization expansion. -/
+mutual
+private def freshenWeight : RawStmt → Nat
+  | .block b | .unchecked b | .checked _ b => freshenWeights b + 1
+  | .ite _ t e => freshenWeights t + freshenWeights e + 1
+  | .whileLoop _ _ b | .doWhile _ b _ | .loop _ _ b => freshenWeights b + 1
+  | .forLoop _ i _ u b => 2 * freshenWeights i + freshenWeights u + freshenWeights b + 2
+  | .tryCall _ _ _ _ ok err _ pnc other =>
+    freshenWeights ok + freshenWeights err + freshenWeights pnc + freshenWeights other + 1
+  | _ => 1
+private def freshenWeights : List RawStmt → Nat
+  | [] => 0
+  | s :: ss => freshenWeight s + freshenWeights ss
+end
+
+private theorem freshenWeight_pos (s : RawStmt) : 0 < freshenWeight s := by
+  cases s <;> simp only [freshenWeight] <;> omega
+
+private theorem freshenWeights_append (a b : List RawStmt) :
+    freshenWeights (a ++ b) = freshenWeights a + freshenWeights b := by
+  induction a with
+  | nil => simp [freshenWeights]
+  | cons s ss ih => simp only [List.cons_append, freshenWeights, ih]; omega
+
+private theorem freshenWeight_exprs (f : RawExpr → RawExpr) (s : RawStmt) :
+    freshenWeight (Id.run (s.mapExprsM (pure ∘ f))) = freshenWeight s := by
+  cases s <;> rfl
+
+private theorem freshenWeight_qinv (ρ : List (String × String)) (s : RawStmt) :
+    freshenWeight (s.renameQInv ρ) = freshenWeight s := by
+  cases s <;> rfl
+
+mutual
+private theorem freshenWeight_rename (x y : String) (s : RawStmt) :
+    freshenWeight (s.renameName x y) = freshenWeight s := by
+  cases s
+  case ite c t e =>
+    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
+      freshenWeight, freshenWeights_rename x y t, freshenWeights_rename x y e]
+  case unchecked b =>
+    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
+      freshenWeight, freshenWeights_rename x y b]
+  case checked o b =>
+    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
+      freshenWeight, freshenWeights_rename x y b]
+  case block b =>
+    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
+      freshenWeight, freshenWeights_rename x y b]
+  case tryCall r g args rets ok err code pnc other =>
+    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
+      freshenWeight, freshenWeights_rename x y ok, freshenWeights_rename x y err, freshenWeights_rename x y pnc, freshenWeights_rename x y other]
+  case whileLoop a c b =>
+    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
+      freshenWeight, freshenWeights_rename x y b]
+  case doWhile a b c =>
+    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
+      freshenWeight, freshenWeights_rename x y b]
+  case loop a c b =>
+    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
+      freshenWeight, freshenWeights_rename x y b]
+  case forLoop a i c u b =>
+    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
+      freshenWeight, freshenWeights_rename x y i, freshenWeights_rename x y u, freshenWeights_rename x y b]
+  all_goals simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs]
+termination_by sizeOf s
+private theorem freshenWeights_rename (x y : String) (ss : List RawStmt) :
+    freshenWeights (ss.map (RawStmt.renameName x y)) = freshenWeights ss := by
+  cases ss with
+  | nil => rfl
+  | cons s ss => simp only [List.map_cons, freshenWeights, freshenWeight_rename x y s,
+      freshenWeights_rename x y ss]
+termination_by sizeOf ss
+end
 
 /-- The names a statement declares in its own block. -/
 def RawStmt.owns (s : RawStmt) : List String :=
@@ -1803,10 +1901,98 @@ mutual
 before them, `later` the names declared after the block in the scope
 that holds it.  A `flat` block's own local named in `later` is
 renamed apart. -/
-partial def freshenList (flat : Bool) (live later : List String) :
+def freshenList (flat : Bool) (live later : List String) :
     List RawStmt → FreshenM (List RawStmt)
   | [] => pure []
   | s :: ss => do
+    let mut s ← freshenStmt live (RawStmt.declsList ss ++ later) s
+    let mut rest : { xs : List RawStmt // freshenWeights xs = freshenWeights ss } := ⟨ss, rfl⟩
+    let mut own : List String := []
+    for x in s.owns do
+      -- a local declared again in its own block is left to the elaborator,
+      -- whose error names the statement it is in
+      if flat && !live.contains x && later.contains x &&
+          !(RawStmt.declsList rest.val).contains x then
+        let y ← FreshenM.pick x
+        s := s.renameDecl x y
+        rest := ⟨rest.val.map (RawStmt.renameName x y),
+          (freshenWeights_rename x y rest.val).trans rest.property⟩
+        own := y :: own
+      else own := x :: own
+    pure (s :: (← freshenList flat (own ++ live) later rest.val))
+termination_by ss => 2 * freshenWeights ss + 1
+decreasing_by
+  all_goals simp_all only [freshenWeights]
+  all_goals have := freshenWeight_pos s
+  all_goals omega
+
+/-- A statement's blocks renamed apart: a raw block, `unchecked` and a `for`
+loop's initialisation are flat; a branch, a loop's body and a `try`'s
+clauses are scopes of their own, so nothing after them is `later`. -/
+def freshenStmt (live later : List String) : RawStmt → FreshenM RawStmt
+  | .block b => do pure (.block (← freshenList true live later b))
+  | .unchecked b => do pure (.unchecked (← freshenList true live later b))
+  | .checked o b => do pure (.checked o (← freshenList true live later b))
+  | .forLoop a [] c u b => do
+    pure (.forLoop a [] c (← freshenList false live [] u) (← freshenList false live [] b))
+  | .forLoop a (j :: i) c u b => do
+    -- the initialisation's locals scope over the rest of the loop
+    let out ← freshenList true live later ((j :: i) ++ [.forLoop a [] c u b])
+    match out.getLast? with
+    | some (.forLoop a' [] c' u' b') => pure (.forLoop a' out.dropLast c' u' b')
+    | _ => throw "a `for` loop's initialisation, renamed"
+  | .ite c t e => do pure (.ite c (← freshenList false live [] t) (← freshenList false live [] e))
+  | .whileLoop a c b => do pure (.whileLoop a c (← freshenList false live [] b))
+  | .doWhile a b c => do pure (.doWhile a (← freshenList false live [] b) c)
+  | .loop a c b => do pure (.loop a c (← freshenList false live [] b))
+  | .tryCall r g as rets ok err code pnc other => do
+    pure (.tryCall r g as rets (← freshenList false (rets.map (·.2) ++ live) [] ok)
+      (← freshenList false live [] err) code (← freshenList false (code.toList ++ live) [] pnc)
+      (← freshenList false live [] other))
+  | s => pure s
+termination_by s => 2 * freshenWeight s
+decreasing_by
+  all_goals simp only [freshenWeight, freshenWeights_append, freshenWeights]
+  all_goals first | omega | (have := freshenWeight_pos j; omega)
+
+end
+
+private def freshenStepMap {α β : Type} (f : α → β) : ForInStep α → ForInStep β
+  | .done a => .done (f a)
+  | .yield a => .yield (f a)
+
+private theorem freshenForIn_erase {m : Type → Type} [Monad m] [LawfulMonad m]
+    {α β γ : Type} (erase : β → γ) (xs : List α)
+    (f : α → β → m (ForInStep β)) (g : α → γ → m (ForInStep γ))
+    (h : ∀ a b, freshenStepMap erase <$> f a b = g a (erase b)) (init : β) :
+    erase <$> forIn xs init f = forIn xs (erase init) g := by
+  induction xs generalizing init with
+  | nil => simp
+  | cons a xs ih =>
+    simp only [List.forIn_cons, map_bind]
+    rw [← h a init]
+    simp only [bind_map_left]
+    congr 1
+    funext step
+    cases step <;> simp [freshenStepMap, ih]
+
+private theorem freshenForIn_bind_erase {m : Type → Type} [Monad m] [LawfulMonad m]
+    {α β γ δ : Type} (erase : β → γ) (xs : List α)
+    (f : α → β → m (ForInStep β)) (g : α → γ → m (ForInStep γ))
+    (h : ∀ a b, freshenStepMap erase <$> f a b = g a (erase b))
+    (init : β) (k : γ → m δ) :
+    (forIn xs init f >>= fun b => k (erase b)) = (forIn xs (erase init) g >>= k) := by
+  rw [← freshenForIn_erase erase xs f g h init]
+  simp only [bind_map_left]
+
+/-- The empty list freshens without changing the taken-name state. -/
+theorem freshenList_nil (flat : Bool) (live later : List String) :
+    freshenList flat live later [] = pure [] := by
+  simp only [freshenList]
+
+/-- The original complete computation for a nonempty block, including fresh-name state. -/
+theorem freshenList_cons (flat : Bool) (live later : List String) (s : RawStmt)
+    (ss : List RawStmt) : freshenList flat live later (s :: ss) = (do
     let mut s ← freshenStmt live (RawStmt.declsList ss ++ later) s
     let mut ss := ss
     let mut own : List String := []
@@ -1820,12 +2006,22 @@ partial def freshenList (flat : Bool) (live later : List String) :
         ss := ss.map (RawStmt.renameName x y)
         own := y :: own
       else own := x :: own
-    pure (s :: (← freshenList flat (own ++ live) later ss))
+    pure (s :: (← freshenList flat (own ++ live) later ss))) := by
+  simp only [freshenList]
+  congr 1
+  funext s'
+  let erase := fun r : MProd (List String) (MProd {xs : List RawStmt // freshenWeights xs = freshenWeights ss} RawStmt) =>
+    MProd.mk r.1 (MProd.mk r.2.2 r.2.1.val)
+  apply freshenForIn_bind_erase (m := FreshenM) erase s'.owns
+    (init := ⟨[], ⟨⟨ss, rfl⟩, s'⟩⟩)
+    (k := fun r => do pure (r.2.1 :: (← freshenList flat (r.1 ++ live) later r.2.2)))
+  intro x r
+  dsimp only [erase]
+  split <;> simp [freshenStepMap]
 
-/-- A statement's blocks renamed apart: a raw block, `unchecked` and a `for`
-loop's initialisation are flat; a branch, a loop's body and a `try`'s
-clauses are scopes of their own, so nothing after them is `later`. -/
-partial def freshenStmt (live later : List String) : RawStmt → FreshenM RawStmt
+/-- Every statement case retains the original complete freshening computation. -/
+theorem freshenStmt_eq (live later : List String) (s : RawStmt) :
+    freshenStmt live later s = (match s with
   | .block b => do pure (.block (← freshenList true live later b))
   | .unchecked b => do pure (.unchecked (← freshenList true live later b))
   | .checked o b => do pure (.checked o (← freshenList true live later b))
@@ -1845,15 +2041,22 @@ partial def freshenStmt (live later : List String) : RawStmt → FreshenM RawStm
     pure (.tryCall r g as rets (← freshenList false (rets.map (·.2) ++ live) [] ok)
       (← freshenList false live [] err) code (← freshenList false (code.toList ++ live) [] pnc)
       (← freshenList false live [] other))
-  | s => pure s
-
-end
+  | s => pure s) := by
+  cases s <;> try simp only [freshenStmt]
+  rename_i a i c u b
+  cases i <;> simp only [freshenStmt]
 
 /-- A block's flat locals renamed apart, from the names `live` in scope;
 `avoid` are other names a new one must not take (the state variables). -/
 def freshenBlocks (avoid live : List String) (ss : List RawStmt) : Except String (List RawStmt) :=
   (freshenList false live [] ss).run'
     (RawStmt.namesList ss ++ RawStmt.declsList ss ++ live ++ avoid)
+
+/-- Empty freshening succeeds for every set of already-taken names. -/
+theorem freshenBlocks_nil (avoid live : List String) :
+    freshenBlocks avoid live [] = .ok [] := by
+  simp only [freshenBlocks, freshenList_nil]
+  rfl
 
 /-! ### Recursion
 
