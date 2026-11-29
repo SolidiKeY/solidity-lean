@@ -1,5 +1,6 @@
 import Solidity.Goals
 import Solidity.Backend.CompilerEndpoint
+import Solidity.Backend.CompilerOptimized
 import Solidity.Hash.CompilerCorrect.Prefix
 import Solidity.Backend.Payments.Headlines
 import Solidity.Theorems

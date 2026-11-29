@@ -6,6 +6,7 @@ import Solidity.Goals.Hash
 import Solidity.Goals.Headline
 import Solidity.Goals.Loops
 import Solidity.Goals.OpcodeEvalUniversal
+import Solidity.Goals.Optimized
 import Solidity.Goals.Panic
 import Solidity.Goals.PanicProvenance
 import Solidity.Goals.PanicRun
