@@ -13,3 +13,4 @@
 | `Backend/CompilerTotalWideMemoryCopy.lean` | MemoryCopy branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
 | `Backend/CompilerTotalWideFixedMemory.lean` | FixedMemory branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
 | `Backend/CompilerTotalWideCopyConstruction.lean` | CopyConstruction branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideStructuralSyntax.lean` | Independent simple-value and memory struct-pointer syntax foundations; no compiler-success, emitted-code, semantic-certificate or resource premise. |
