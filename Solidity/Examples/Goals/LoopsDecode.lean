@@ -24,7 +24,7 @@ def sampleRequest (raw : List RawStmt) : Request :=
   ⟨IntrinsicProbe.C, ⟨sampleNames, none, raw, RawProbe.scope, ⟨(RawProbe.inputLocals, 1), {}⟩⟩,
     none⟩
 
-/-! ### The width-aware decoder version (H1258, additive)
+/-! ### The width-aware decoder version (additive)
 
 `Decode.tablesW.decode` reads primitives at their declared widths; the landed
 decoder is unchanged. -/

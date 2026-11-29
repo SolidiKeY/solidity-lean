@@ -1,6 +1,5 @@
 <!-- Generated from docs/module-map/v07-lowering.d/ by scripts/coord-tools/fragments.sh; edit the fragments there, not this file. -->
 # V07 source lowering
-
 | Module | Purpose |
 |---|---|
 | `Lowering/V07/Conversions.lean`, `Lowering/V07/Controls.lean` | Implicit/explicit integer, address and UDVT conversion runs (value-level); width, sign and narrowing controls. |
@@ -65,15 +64,11 @@
 | `Lowering/V07/P12ContextExtension.lean` | Bounded v07-lowering checkpoint; typed scope and retained obligations are stated in the module. |
 | `Lowering/V07/P12ContextExtensionControls.lean` | Bounded v07-lowering checkpoint; typed scope and retained obligations are stated in the module. |
 | `Lowering/V07/SignedSubtractionControls.lean` | Signed subtraction clients, boundaries, capture/sign negatives and mixed frames |
-
 | `Lowering/V07/HeadlineAxioms.lean` | Registered exact axiom guards for selected scalar, effect, reference and structural graph headlines |
-
 | `Lowering/V07/SignedWordAddition.lean` | Actual full-range unchecked int256 addition and initial-family effect transport |
 | `Lowering/V07/SignedWordMultiplication.lean` | Actual full-range unchecked int256 multiplication and initial-family effect transport |
 | `Lowering/V07/SignedArithmeticControls.lean` | Inhabited signed add/multiply clients, boundaries, captures, frames and wrong-program controls |
-
 | `Lowering/V07/UnsignedCastControls.lean` | All unsigned widths, capture order, caller identity and live-reference frames |
-
 | `Lowering/V07/UnsignedWidthCastControls.lean` | All unsigned width pairs, cast order and caller frame controls |
 | `Lowering/V07/SignedWidthCastControls.lean` | Signed thresholds, all width pairs, negative extension and caller frame controls |
 | `Lowering/V07/SignedNarrowAddition.lean` | Unchecked signed addition at every approved width, with initial-family effect transport |

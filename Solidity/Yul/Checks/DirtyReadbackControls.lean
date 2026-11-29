@@ -1,15 +1,9 @@
 import Solidity.Yul.DirtyReadback
 import Solidity.Yul.Checks.LocalBlock
 
-/-! Controls of `Solidity.Yul.DirtyReadback` (user decision H109). Each
-word-level positive is a probe of [`tests/evm-reference/dirty-locals.json`](https://github.com/SolidiKeY/solidity-lean-coord/blob/b439c8cb656bec288415675d92884626ef965492/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/evm-reference/dirty-locals.json)
-(pinned solc 0.8.38, optimizer off), in both pipelines, cited by probe name;
-the frame-level
-ones reuse `Checks.LocalBlock`'s mixed frame (a `bool`, two external function
-values, a `uint8` and a `bytes1`) and its `dirtyFalse`/`dirtyTwo` frames.
-`LocalBlock`'s `RawCoherent.coherent` refusals of those frames stay as they
-are: a dirty frame is not coherent with its clean backup, and the readback is
-the separate, explicit cleaning boundary. -/
+/-! [Probe corpus](https://github.com/SolidiKeY/solidity-lean-coord/blob/b439c8cb656bec288415675d92884626ef965492/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/evm-reference/dirty-locals.json) (H109).
+Solc 0.8.38, optimizer off, both pipelines. Dirty frames remain incoherent;
+readback is an explicit cleaning boundary. -/
 namespace Solidity.Yul.Checks.DirtyReadbackControls
 open Solidity.Yul.Checks.LocalBlock
 open Solidity.Yul.DirtyReadback (cleanWord frame)
@@ -59,7 +53,6 @@ theorem other_refused :
 
 /-! ## Frames -/
 
-/-- The `bool`, `uint8` and `bytes1` keys of a read-back frame. -/
 def keys (r : Option (Solidity.Source.Locals env.layout ctx.tys × Solidity.Source.St env)) :
     Option (Option Int × Option Int × Option Int) :=
   r.map fun p => match p.1 with
@@ -87,7 +80,6 @@ theorem boolTwo_read :
     keys (frame .viaIR (RawFrame.write rawInitial flag (word 2))) = some (some 1, some 1, some 171) := by
   decide
 
-/-- An untouched frame reads back as its clean locals. -/
 theorem clean_read : keys (frame .legacy rawInitial) = some (some 1, some 1, some 171) := by
   decide
 

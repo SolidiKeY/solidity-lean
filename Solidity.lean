@@ -176,6 +176,20 @@ import Solidity.Backend.CompilerOptimizerDomain.Strengthening
 import Solidity.Backend.CompilerOptimizerDomain.UnusedVar
 import Solidity.Backend.CompilerOptimizerDomain.Weakening
 import Solidity.Backend.CompilerTotal
+import Solidity.Backend.CompilerTotalWide
+import Solidity.Backend.CompilerTotalWideCommon
+import Solidity.Backend.CompilerTotalWideConstruction
+import Solidity.Backend.CompilerTotalWideCopyConstruction
+import Solidity.Backend.CompilerTotalWideCore
+import Solidity.Backend.CompilerTotalWideFixedMemory
+import Solidity.Backend.CompilerTotalWideMemory
+import Solidity.Backend.CompilerTotalWideMemoryCalls
+import Solidity.Backend.CompilerTotalWideMemoryCopy
+import Solidity.Backend.CompilerTotalWideMemoryLoopScopes
+import Solidity.Backend.CompilerTotalWideMemoryLoops
+import Solidity.Backend.CompilerTotalWideObjects
+import Solidity.Backend.CompilerTotalWideReferenceArrays
+import Solidity.Backend.CompilerTotalWideStructuralSyntax
 import Solidity.Backend.Control
 import Solidity.Backend.Creation.Artifact
 import Solidity.Backend.Creation.ArtifactChecks
@@ -993,7 +1007,15 @@ import Solidity.Backend.Passes.AxiomPins
 import Solidity.Backend.Passes.BitwiseValueContext
 import Solidity.Backend.Passes.Boundary
 import Solidity.Backend.Passes.Bytes.Coverage
+import Solidity.Backend.Passes.Bytes.FullMachine.Control
+import Solidity.Backend.Passes.Bytes.FullMachine.Effect
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
+import Solidity.Backend.Passes.Bytes.FullMachine.Memory
+import Solidity.Backend.Passes.Bytes.FullMachine.RawRun
+import Solidity.Backend.Passes.Bytes.FullMachine.SourceIntrinsic
+import Solidity.Backend.Passes.Bytes.FullMachine.Storage
+import Solidity.Backend.Passes.Bytes.FullMachine.TerminalTransport
+import Solidity.Backend.Passes.Bytes.FullMachine.Transport
 import Solidity.Backend.Passes.Bytes.Stage
 import Solidity.Backend.Passes.CaptureAliases
 import Solidity.Backend.Passes.CaptureCases
@@ -2043,6 +2065,7 @@ import Solidity.Calculus.WkOver
 import Solidity.Correctness.Elab.AbiDecodeCongruence
 import Solidity.Correctness.Elab.Congruence
 import Solidity.Correctness.Elab.HashCongruence
+import Solidity.Correctness.Elab.HoistEncodeCongruence
 import Solidity.Correctness.Elab.StmtCongruence
 import Solidity.Correctness.Elab.Total
 import Solidity.Correctness.IntrinsicSession.Laws.Boundary
@@ -2098,6 +2121,7 @@ import Solidity.Correctness.Lowering.Sim.Expr.Scope
 import Solidity.Correctness.Lowering.Sim.Expr.Strength
 import Solidity.Correctness.Lowering.Sim.Induction.Knot
 import Solidity.Correctness.Lowering.Sim.Match
+import Solidity.Correctness.Lowering.Sim.Match.AssociationV2
 import Solidity.Correctness.Lowering.Sim.Match.Cases
 import Solidity.Correctness.Lowering.Sim.Match.CasesV2
 import Solidity.Correctness.Lowering.Sim.Match.CompositionV2
@@ -2159,6 +2183,7 @@ import Solidity.Correctness.Lowering.Total.Decode.Callee.Units
 import Solidity.Correctness.Lowering.Total.Decode.Calls
 import Solidity.Correctness.Lowering.Total.Decode.Casts
 import Solidity.Correctness.Lowering.Total.Decode.Marked
+import Solidity.Correctness.Lowering.Total.Decode.MetadataRepresentation
 import Solidity.Correctness.Lowering.Total.Decode.Self
 import Solidity.Correctness.Lowering.Total.Decode.Spelling
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulContext
@@ -2264,6 +2289,7 @@ import Solidity.Evm.Interpreter
 import Solidity.Evm.Layout
 import Solidity.Evm.Machine
 import Solidity.Evm.MachineV2
+import Solidity.Evm.MachineV3
 import Solidity.Evm.Memory
 import Solidity.Evm.MemoryAlloc
 import Solidity.Evm.MemoryAllocExamples
@@ -3040,6 +3066,7 @@ import Solidity.Goals.ProseRatioRuleSound
 import Solidity.Goals.Shrink
 import Solidity.Goals.Taclets
 import Solidity.Goals.Total
+import Solidity.Goals.TotalWide
 import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Hash.Adaptive
@@ -3969,6 +3996,8 @@ import Solidity.Syntax.Contract
 import Solidity.Syntax.DispatchChain
 import Solidity.Syntax.Elab
 import Solidity.Syntax.Elab.Arms
+import Solidity.Syntax.Elab.CallFrameProducerV2
+import Solidity.Syntax.Elab.CallFrameTrace
 import Solidity.Syntax.Elab.CallMeasure
 import Solidity.Syntax.Elab.CallOutput
 import Solidity.Syntax.Elab.Context
@@ -4033,6 +4062,10 @@ import Solidity.Tools.FastMode.Engine
 import Solidity.Tools.FastMode.Meta
 import Solidity.Tools.Goal
 import Solidity.Tools.GoalPins
+import Solidity.Tools.GoalPins.Check
+import Solidity.Tools.GoalPins.Decode
+import Solidity.Tools.GoalPins.EncodeDerive
+import Solidity.Tools.GoalPins.EncodeTerms
 import Solidity.Tools.GoalPins.Sha256
 import Solidity.Tools.GoalPins.Split
 import Solidity.Tools.Inspect

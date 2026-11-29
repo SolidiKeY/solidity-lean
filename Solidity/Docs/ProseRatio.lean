@@ -1,7 +1,6 @@
 import Solidity.Docs.ProseRatio.Policy
 
-/-! The frozen code-relative prose laws. This proves the classified-line model;
-lexer correspondence, policy provenance and merged-head CI remain external. -/
+/-! Classified-line laws; lexer correspondence, policy provenance and merged-head CI remain external. -/
 namespace Solidity.Docs
 
 theorem prose_ratio_rule_sound : Solidity.Goals.proseRatioRuleSound := by

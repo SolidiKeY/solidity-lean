@@ -1,6 +1,5 @@
 <!-- Generated from docs/module-map/examples.d/ by scripts/coord-tools/fragments.sh; edit the fragments there, not this file. -->
 # Examples
-
 Two directories, by proof style (`.claude/rules/derivations.md`).
 
 `Examples/Chains/` — the calculus's worked examples, one file per section in
@@ -151,7 +150,6 @@ At the root, the notation's own tests:
 | `Examples/DecisionHashThreeKinds.lean` | Bounded va1-decision checkpoint; typed scope and retained obligations are stated in the module. |
 | `Examples/DecisionHashUpdates.lean` | Bounded va1-decision checkpoint; typed scope and retained obligations are stated in the module. |
 | `Examples/DecisionHashesChecks.lean` | Bounded va1-decision checkpoint; typed scope and retained obligations are stated in the module. |
-
 | `Examples/Tactics/StaticStorageCompatibility.lean` | Inhabited conditional frame, changed balance, reentry refusal and malformed decoder controls; no opaque static preservation assertion. |
 | Module | Its examples |
 |---|---|
@@ -357,7 +355,6 @@ At the root, the notation's own tests:
 | `Examples/FrontendValidation/SolcJson/YulReferences.lean` | Literal declaration IDs, namespace selection, shadowing, source spans, occurrence collection and unique reference coverage controls. |
 | `Examples/FrontendValidation/SolcValidation.lean` | Inline accepted and rejected controls for the frozen solc literal, lexer, parser, data lookup, structural and renaming validators. |
 | `Examples/DecisionResidue.lean` | M7-next: residue members (halting `||` APF guard valid and false; VA1 mapping-field and normalization-budget labels; a leaf every hash try refuses), witness controls (in-target non-residue feature fixtures of earlier milestones answered through `DecisionTheorem'`; the answering route is not pinned) and the negative control (a valid and a false residue leaf, neither claimed). |
-
 ## H109 slow loop obligations
 
 | Module | Its examples |

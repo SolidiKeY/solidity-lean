@@ -1,7 +1,7 @@
 import Solidity.Correctness.Lowering.Sim.Coverage.BooleanDomain
 import Solidity.Correctness.Lowering.Total.Spells
 
-/-! Raw-syntax decoding of the H1361 domain toward
+/-! Raw-syntax decoding of the Boolean control domain toward
 `Solidity.Goals.loweringBySimulation`, using the existing decoder's spelling
 relation. This is not Source typing or resolved-program decoder completeness. -/
 namespace Solidity.Correctness.Lowering.Sim.Coverage.BooleanDomain
@@ -18,10 +18,16 @@ theorem Expr.spells : ∀ {e}, Expr names e → ∃ t, Total.Spells.Expr e t
   | _, .not h => by
     obtain ⟨t, ht⟩ := h.spells
     exact ⟨_, .not ht⟩
-  | _, .and a b | _, .or a b | _, .eq a b => by
+  | _, .and a b | _, .or a b | _, .eq a b | _, .ne a b => by
     obtain ⟨a', ha⟩ := a.spells
     obtain ⟨b', hb⟩ := b.spells
     exact ⟨_, .binop rfl ha hb rfl⟩
+
+  | _, .cond c a b => by
+    obtain ⟨c', hc⟩ := c.spells
+    obtain ⟨a', ha⟩ := a.spells
+    obtain ⟨b', hb⟩ := b.spells
+    exact ⟨_, .ternary hc ha hb⟩
 
 mutual
   /-- Statement spelling preserves the loop-control context. -/

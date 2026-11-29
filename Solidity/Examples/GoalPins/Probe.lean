@@ -9,7 +9,7 @@ import Solidity.Goals.Total
 unless the digest is 32 bytes. The bytes are neither printed nor pinned, so a statement
 change does not break this file. The reference digest (`Solidity.GoalPins.digest`)
 builds one canonical tree per goal and is affordable only for `tacletsPartitioned`; the
-split digest (`Solidity.GoalPins.Split.digest`, H2437) covers all five. -/
+split digest (`Solidity.GoalPins.Split.digest`) covers all five. -/
 
 namespace Solidity.Examples.GoalPins.Probe
 open Lean Elab Command
