@@ -17,3 +17,5 @@
 | `Backend/Passes/Bytes/FullMachine/ScalarFailure.lean` | Exact raw scalar failure iff operand underflow, composed from existing arity-domain and short-stack proofs. |
 | `Backend/Passes/Bytes/FullMachine/WordOverlap.lean` | Exact PUSH, modular subtraction and saturated shift word identities between existing scalar/environment coordinates. |
 | `Backend/Passes/Bytes/FullMachine/Overlap.lean` | Exact scalar/memory evaluator overlap including refusal, with full-state crypto-family dispatch compatibility. |
+| `Backend/Passes/Bytes/FullMachine/OperandFailure.lean` | Exact operand-underflow failure for scalar, memory/hash/environment, storage and terminal components using existing evaluators. |
+| `Backend/Passes/Bytes/FullMachine/JumpFailure.lean` | Exact supported raw/checked fault causes, including taken-jump validity, untaken JUMPI bypass and pre/post capacity. |

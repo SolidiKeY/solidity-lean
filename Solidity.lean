@@ -1013,7 +1013,9 @@ import Solidity.Backend.Passes.Bytes.FullMachine.Control
 import Solidity.Backend.Passes.Bytes.FullMachine.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Effect
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
+import Solidity.Backend.Passes.Bytes.FullMachine.JumpFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.Memory
+import Solidity.Backend.Passes.Bytes.FullMachine.OperandFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.Overlap
 import Solidity.Backend.Passes.Bytes.FullMachine.RawRun
 import Solidity.Backend.Passes.Bytes.FullMachine.ScalarFailure
