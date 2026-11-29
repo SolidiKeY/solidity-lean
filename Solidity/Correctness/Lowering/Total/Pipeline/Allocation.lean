@@ -33,9 +33,8 @@ Required upstream paths are `Solidity/Goals/Loops.lean` for the reviewed goal
 binding and `Solidity/Correctness/Lowering/Total/Boundary.lean` for its complete
 allocation interpretation (or the prerequisite owner's replacement module).
 The owner must also identify the decoder/version binding; current candidates
-are in `Solidity/Correctness/Lowering/Total/Versions.lean`. Those files are
-outside this module's write scope and remain owned by the statement
-prerequisite. No edit to `Contract.lean`, no additional premise, and no input
+are in `Solidity/Correctness/Lowering/Total/Versions.lean`. These concrete choices are not supplied by the transition lemmas below.
+No edit to `Contract.lean`, no additional premise, and no input
 exclusion is proposed. Once that interface lands, the outstanding proof must
 cover every successful pipeline at exactly that interface. -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Allocation
