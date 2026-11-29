@@ -1008,6 +1008,7 @@ import Solidity.Backend.Passes.BitwiseValueContext
 import Solidity.Backend.Passes.Boundary
 import Solidity.Backend.Passes.Bytes.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
+import Solidity.Backend.Passes.Bytes.FullMachine.Storage
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalTransport
 import Solidity.Backend.Passes.Bytes.FullMachine.Transport
 import Solidity.Backend.Passes.Bytes.Stage

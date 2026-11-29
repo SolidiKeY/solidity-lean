@@ -3,3 +3,4 @@
 | `Examples/Backend/BytesFullMachine/Intrinsic.lean` | Negative intrinsic outcome controls: source divergence cannot have intrinsic success, and success cannot retain a positive pending skip. |
 | `Backend/Passes/Bytes/FullMachine/Transport.lean` | Reversible scalar/environment word and byte-memory slice coordinates; exact success/refusal and sequential transport, with no full-machine endpoint claim. |
 | `Backend/Passes/Bytes/FullMachine/TerminalTransport.lean` | Reversible coordinates for existing terminal step/run/checkedRun; preserves refusal, continuation, returned memory and complete payload observations, without claiming transaction rollback or full-machine agreement. |
+| `Backend/Passes/Bytes/FullMachine/Storage.lean` | Numeric SLOAD/SSTORE stack adapter reusing WordStore/writeWord; exact read-back and whole-store frame preservation, without symbolic-slot realization or compiler agreement claims. |
