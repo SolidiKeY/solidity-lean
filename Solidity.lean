@@ -2178,6 +2178,7 @@ import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 import Solidity.Correctness.Lowering.Total.Main
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Production
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Rows
@@ -3974,6 +3975,7 @@ import Solidity.Syntax.Elab.Context
 import Solidity.Syntax.Elab.Guard
 import Solidity.Syntax.Elab.Lower
 import Solidity.Syntax.Elab.Measure
+import Solidity.Syntax.Elab.MeasureV2
 import Solidity.Syntax.Elab.Panic
 import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.Stmt
@@ -4031,6 +4033,8 @@ import Solidity.Tools.FastMode.Engine
 import Solidity.Tools.FastMode.Meta
 import Solidity.Tools.Goal
 import Solidity.Tools.GoalPins
+import Solidity.Tools.GoalPins.Sha256
+import Solidity.Tools.GoalPins.Split
 import Solidity.Tools.Inspect
 import Solidity.Tools.Latex
 import Solidity.Tools.LatexSolkey
