@@ -1,33 +1,20 @@
 import Solidity.Evm.MachineV2
 
 /-!
-# Additive byte and calldata instructions for differential execution
-
-Embedded `InstrV3.base` instructions delegate to `Instr.step`; V1/V2 are unchanged.
-Memory remains the existing word-cell function, with byte addresses for the
-new memory operations. Bytes within a word are big-endian. Calldata is immutable
-and reads beyond it yield zero. Cell `k` corresponds to bytes `[32*k, 32*k+32)`.
-Embedded V1 memory operations still use cell indices; native V3 memory operations
-use byte addresses. For example, V3 MSTORE at byte 32 writes cell 1, whereas
-embedded V1 MLOAD at index 32 reads cell 32. A symbolic slot stored by V1 has
-no concrete bytes, so later V3 byte reads of that cell fault. The differential
-driver emits only native V3 memory operations and admits bounded windows.
-Consumers must likewise bound native window sizes before execution.
-
-Exit outcomes retain the final internal stack
-and memory even on REVERT, for testing; this is not transaction rollback state.
-No gas, stack limit, call execution or bytecode decoder is added. Relative jumps
-are the existing structured forward jumps; the harness assembles their targets.
+`InstrV3.base` preserves V1 steps; V1/V2 definitions are unchanged.
+Cell `k` covers bytes `[32*k, 32*k+32)`. Embedded memory ops use cell indices;
+native ops use bytes, so mixed code must convert addresses explicitly.
+Byte access to symbolic cells faults. The driver uses only native memory ops.
+Calldata reads pad with zero. Terminal snapshots are local, not rollback state.
+Consumers must bound window sizes; gas, expansion and call execution are omitted.
 -/
 namespace Solidity.Evm
 
-/-- One byte in the existing word-cell memory; symbolic slots have no bytes. -/
 def memoryByteV3 (mem : Nat → Word) (address : Nat) : Option UInt8 :=
   match mem (address / 32) with
   | .val w => some (UInt8.ofNat (w.val / 256 ^ (31 - address % 32)))
   | .slot _ => none
 
-/-- A byte-addressed window without expansion or gas accounting. -/
 def memoryReadV3 (mem : Nat → Word) (address : Nat) : Nat → Option (List UInt8)
   | 0 => some []
   | n + 1 => do
@@ -43,7 +30,6 @@ def memoryWriteByteV3 (mem : Nat → Word) (address : Nat) (b : UInt8) :
   let old := (w.val / scale) % 256
   return upd mem (address / 32) (.val (wmod (w.val - old * scale + b.toNat * scale)))
 
-/-- Write a byte sequence, including unaligned windows. -/
 def memoryWriteV3 (mem : Nat → Word) (address : Nat) : List UInt8 → Option (Nat → Word)
   | [] => some mem
   | b :: bs => do
@@ -66,7 +52,6 @@ structure MachineV3 where
   base : Machine
   calldata : List UInt8 := []
 
-/-- New instructions coexist with the unchanged V1 instruction type. -/
 inductive InstrV3 where
   | base (i : Instr)
   | byte | signextend
@@ -74,21 +59,17 @@ inductive InstrV3 where
   | calldataload | calldatasize | calldatacopy
   | stop | ret | revert
 
-/-- Internal terminal observations retain machine state on both exits. -/
 inductive OutV3 where
   | ok (m : MachineV3) (skip : Nat)
   | halt (reverted : Bool) (m : MachineV3) (data : List UInt8)
   | fault (m : MachineV3)
 
-/-- Embed the exact result of a frozen instruction. -/
 def OutV3.ofBase (m : MachineV3) : Out → OutV3
   | .ok b skip => .ok { m with base := b } skip
   | .revert => .halt true m []
   | .fault => .fault m
 
-/-- Per-step projection of added observations, exact on `ofBase` results.
-Native STOP/RETURN project to V1 continuation; this is not a run projection
-for mixed code containing native halts. Base-only runs are preserved below. -/
+/-- Step projection: exact on `ofBase`; STOP/RETURN project to continuation. -/
 def OutV3.forget : OutV3 → Out
   | .ok m skip => .ok m.base skip
   | .halt true _ _ => .revert
@@ -105,7 +86,6 @@ private def nextV3 (m : MachineV3) (stack : List Word) : OutV3 :=
 def calldataReadV3 (data : List UInt8) (offset length : Nat) : List UInt8 :=
   (List.range length).map fun i => data[offset + i]?.getD 0
 
-/-- Execute one instruction. All arithmetic uses the frozen machine step. -/
 def InstrV3.step : InstrV3 → MachineV3 → OutV3
   | .base i, m => OutV3.ofBase m (i.step m.base)
   | .byte, m => match m.base.stack with
@@ -151,12 +131,10 @@ def InstrV3.step : InstrV3 → MachineV3 → OutV3
       | none => .fault m
     | _ => .fault m
 
-/-- Every embedded V1 step has exactly its original V1 result. -/
 theorem InstrV3.base_step_preserved (i : Instr) (m : MachineV3) :
     ((InstrV3.base i).step m).forget = i.step m.base :=
   OutV3.forget_ofBase m (i.step m.base)
 
-/-- Execute structured forward code; no loops or backward bytecode jumps. -/
 def execV3 : List InstrV3 → Nat → MachineV3 → OutV3
   | [], skip, m => .ok m skip
   | _ :: code, skip + 1, m => execV3 code skip m
@@ -165,8 +143,6 @@ def execV3 : List InstrV3 → Nat → MachineV3 → OutV3
     | .halt reverted m' data => .halt reverted m' data
     | .fault m' => .fault m'
 
-/-- Executing only embedded V1 instructions preserves the complete frozen run,
-including residual forward skips and every terminal V1 outcome. -/
 theorem execV3_base_preserved (c : List Instr) (skip : Nat) (m : MachineV3) :
     (execV3 (c.map InstrV3.base) skip m).forget = exec c skip m.base := by
   induction c generalizing skip m with
