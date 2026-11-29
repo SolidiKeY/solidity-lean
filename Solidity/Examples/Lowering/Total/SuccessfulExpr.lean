@@ -134,29 +134,23 @@ example (C : Contract) [FreshNames] (T : Tables) (R : Registry) :
       (fun _ => pure []) "f" [.bool true])
       (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := by
   apply hoistCallArgs_spells
-  · intro a ha; simp only [List.mem_singleton] at ha; subst a
-    exact ⟨_, .bool true⟩
+  · simpa only [List.mem_singleton, forall_eq] using (show ∃ t, ExprX T R (.bool true) t from ⟨_, .bool true⟩)
   · exact fun _ _ => ElabControlProof.obs_pure ⟨_, .num 2⟩
 -- Named-constructor guard failures cannot be hidden by an arbitrary callback.
 variable (C : Contract) [FreshNames] (rc : ElabRec C) (f : String)
   (ns : List String) (args : List RawExpr) (sc : ElabScope)
   (st st' : ECtx × Nat) (m m' : CallMemo) (out : SProg C × RawExpr)
 example (empty : C.structFields f = []) :
-    hoistWith C rc (.named f ns args) sc st m ≠ .ok ((out, st'), m') := by
-  intro run
-  have h := ((named_run C rc f ns args sc st st' m m' out).mp run).1
-  simp [empty] at h
+    hoistWith C rc (.named f ns args) sc st m ≠ .ok ((out, st'), m') := by simp [named_run, empty]
 example (order : (ns != (C.structFields f).map (·.1)) = true)
     (effect : args.any (·.hasIncDec) = true) :
-    hoistWith C rc (.named f ns args) sc st m ≠ .ok ((out, st'), m') := by
-  intro run
-  have h := ((named_run C rc f ns args sc st st' m m' out).mp run).2.2.1
-  simp [order, effect] at h
+    hoistWith C rc (.named f ns args) sc st m ≠ .ok ((out, st'), m') := by simp [named_run, order, effect]
 example (fields : C.structFields f = [("x", .prim .uint)]) :
     hoistWith C {rc with hoist := fun _ => pure ([], .bool true)}
       (.named f ["x"] [.num 1]) sc st m = .ok ((([], .bool true), st), m) := by
-  apply (named_run C _ f ["x"] [.num 1] sc st st m m _).mpr
-  exact ⟨by simp [fields], by simp [fields], by simp [fields], rfl⟩
+  simp [named_run, fields]; rfl
+example {T R C a b a' b'} (ha : Input T R C a a') (hb : Input T R C b b') : Input T R C (.assign a b) (.assign .assign a' b') := .assign ha hb
+example {T R C op f a b a' b'} (h : assignOp op = some f) (ha : Input T R C a a') (hb : Input T R C b b') : Input T R C (.opAssign op a b) (.assign f a' b') := .opAssign h ha hb
 -- The carrier keeps an ordinary child inside a wrapping parent (and conversely).
 example {T R C a b c a' b' c'} (ha : Input T R C a a') (hb : Input T R C b b')
     (hc : Input T R C c c') : Input T R C (.binop .addW (.binop .mul a b) c)
