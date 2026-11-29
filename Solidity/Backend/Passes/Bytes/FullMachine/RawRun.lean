@@ -31,13 +31,13 @@ theorem runFor_add {S O : Type} (next : S → Option (S × Option O))
       rw [Nat.succ_add]
       change (next s).bind (resume (runFor next (n + m))) =
         ((next s).bind (resume (runFor next n))).bind (resume (runFor next m))
-      cases first : next s with
-      | none => simp only [first, Option.bind_none]
+      cases next s with
+      | none => simp only [Option.bind_none]
       | some result =>
           obtain ⟨t, outcome⟩ := result
           cases outcome with
-          | none => simpa only [first, Option.bind_some, resume] using ih t
-          | some outcome => simp only [first, Option.bind_some, resume]
+          | none => simpa only [Option.bind_some, resume] using ih t
+          | some outcome => simp only [Option.bind_some, resume]
 
 theorem runFor_terminal {S O : Type} (next : S → Option (S × Option O))
     (s t : S) (outcome : O) (n : Nat) (halt : next s = some (t, some outcome)) :
