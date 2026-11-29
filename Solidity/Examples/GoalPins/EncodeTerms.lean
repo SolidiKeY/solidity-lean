@@ -4,6 +4,16 @@ namespace Solidity.Examples.GoalPins.EncodeTerms
 
 open Lean Solidity.Goals.GoalPinSpec Solidity.Goals Solidity.GoalPins.Encode
 
+-- These executable checks exercise the concrete observations; the examples below
+-- use the kernel-checked theorem under those observation equations.
+#guard match GoalPinSpecV2.raw [] 0 (.lit (.natVal 7)) with
+  | .ok (.natLit 7) => true
+  | _ => false
+
+#guard match GoalPinSpecV2.raw [] 1 (.bvar 0) with
+  | .ok (.bvar 0) => true
+  | _ => false
+
 example (h : GoalPinSpecV2.raw [] 0 (.lit (.natVal 7)) = .ok (.natLit 7)) :
     ∃ bytes, Encoding.term 0 (.natLit 7) = some bytes :=
   raw_encodable [] 0 0 _ _ (by omega) h
