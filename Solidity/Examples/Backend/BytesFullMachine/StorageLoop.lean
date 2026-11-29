@@ -70,7 +70,7 @@ theorem increment_changes_zero (store : WordStore)
   simp only [increment, Solidity.Storage.Representation.writeWord, ite_true,
     zero, encode_environmentWord] at observed
   have words := congrArg (Scalar.encodeValue .uint) observed
-  simp only [encode_environmentWord, BitVec.add_zero] at words
+  simp only [encode_environmentWord] at words
   exact (by decide : (1 : Scalar.Word) ≠ 0) words
 
 theorem zero_store_changes :
