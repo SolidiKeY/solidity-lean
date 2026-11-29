@@ -1014,6 +1014,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Effect
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
 import Solidity.Backend.Passes.Bytes.FullMachine.Memory
+import Solidity.Backend.Passes.Bytes.FullMachine.Overlap
 import Solidity.Backend.Passes.Bytes.FullMachine.RawRun
 import Solidity.Backend.Passes.Bytes.FullMachine.ScalarFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.SourceIntrinsic
@@ -1022,6 +1023,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.TerminalTransport
 import Solidity.Backend.Passes.Bytes.FullMachine.Trace
 import Solidity.Backend.Passes.Bytes.FullMachine.Transport
 import Solidity.Backend.Passes.Bytes.FullMachine.V1Trace
+import Solidity.Backend.Passes.Bytes.FullMachine.WordOverlap
 import Solidity.Backend.Passes.Bytes.Stage
 import Solidity.Backend.Passes.CaptureAliases
 import Solidity.Backend.Passes.CaptureCases
