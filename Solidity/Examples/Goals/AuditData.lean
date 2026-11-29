@@ -6,7 +6,7 @@ namespace Solidity.Goals
 info: proved Solidity.Goals.auditDataRegenerable ← Solidity.AuditData.regeneration_check_sound plan r1-regen-out-of-git
 -/
 #guard_msgs in
-#roadmap_goal auditDataRegenerable
+#roadmap_goal Solidity.Goals.auditDataRegenerable
 
 open AuditData
 
