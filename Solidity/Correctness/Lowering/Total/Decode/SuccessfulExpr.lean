@@ -190,7 +190,7 @@ theorem captureAs_run (base : String) (t : LocalTy) (sc : ElabScope) (Γ : ECtx)
       (fun _ => ((Var.fresh base k, ((toString (Var.fresh base k), t) :: Γ, k + 1)), m)) := by cases h : checkFresh C Γ (toString (Var.fresh base k)) <;> simp only [captureAs, freshCapture, declare, bind, pure, get, set, liftM, ReaderT.bind, StateT.bind, StateT.get, StateT.set, ReaderT.pure, StateT.pure, StateT.lift, Except.bind, Except.map, Except.pure, getThe, MonadStateOf.get, monadLift, MonadLift.monadLift, h]
 /-- Reference capture reads metadata from the original context before allocating its binding. -/
 theorem captureRef_run (base : String) (t : LocalTy) (e : RawExpr) (sc : ElabScope) (Γ : ECtx) (k : Nat) (m : CallMemo) :
-    captureRef C base t e sc (Γ, k) m = captureAs C base (t.withShape (exprShape C Γ e)) sc (Γ, k) m := by simp only [captureRef, ctx, bind, ReaderT.bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure, StateT.pure, Except.pure, Except.bind, liftM, monadLift, MonadLift.monadLift, StateT.lift]
+    captureRef C base t e sc (Γ, k) m = captureAs C base (t.withShape (exprShape C Γ e)) sc (Γ, k) m := by simp only [captureRef, ctx, bind, ReaderT.bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure, StateT.pure, Except.pure, Except.bind, liftM, monadLift, MonadLift.monadLift]
 /-- Actual capture preserves spelling: its successful result is the original expression or a generated local name. No Source typing claim is made here. -/
 theorem capture_spells {e : RawExpr} {t : Syn .expr} (he : ExprX T R e t) :
     ElabControlProof.Obs (captureExpr C e) (fun out => ∃ t, ExprX T R out.2 t) := fun sc st m out st' m' run =>
