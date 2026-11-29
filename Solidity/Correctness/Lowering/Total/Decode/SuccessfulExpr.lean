@@ -187,6 +187,10 @@ theorem foldConst_infers {T R e out} (h : RawExpr.foldConst e = .ok out) :
     · dsimp only at h; split at h <;> cases h
       all_goals exact Or.inr ⟨_, _, .const rfl rfl rfl, (by first | exact .num _ | exact .neg (.num _)), fun _ => rfl⟩
 variable {T : Tables} {R : Registry} (C : Contract) [FreshNames]
+/-- Exact capture transition for every local type, retaining the actual freshness refusal. -/
+theorem captureAs_run (base : String) (t : LocalTy) (sc : ElabScope) (Γ : ECtx) (k : Nat) (m : CallMemo) :
+    captureAs C base t sc (Γ, k) m = (checkFresh C Γ (toString (Var.fresh base k))).map
+      (fun _ => ((Var.fresh base k, ((toString (Var.fresh base k), t) :: Γ, k + 1)), m)) := by cases h : checkFresh C Γ (toString (Var.fresh base k)) <;> simp only [captureAs, freshCapture, declare, bind, pure, get, set, liftM, ReaderT.bind, StateT.bind, StateT.get, StateT.set, ReaderT.pure, StateT.pure, StateT.lift, Except.bind, Except.map, Except.pure, getThe, MonadStateOf.get, monadLift, MonadLift.monadLift, h]
 /-- Actual capture preserves spelling: its successful result is the original expression or a generated local name. No Source typing claim is made here. -/
 theorem capture_spells {e : RawExpr} {t : Syn .expr} (he : ExprX T R e t) :
     ElabControlProof.Obs (captureExpr C e) (fun out => ∃ t, ExprX T R out.2 t) := fun sc st m out st' m' run =>
@@ -202,9 +206,7 @@ theorem hoistArgs_spells (H : RawExpr → ElabM (SProg C × RawExpr))
     (hh : ∀ a ∈ args, ElabControlProof.Obs (H a) (fun out => ∃ t, ExprX T R out.2 t)) :
     ElabControlProof.Obs (hoistArgsWith C H args)
       (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := fun sc st m out st' m' run =>
-  exprs_of_each _ (ElabCallArgsGood.ordinary_good C
-    (fun e => ∃ t, ExprX T R e t) (fun x => ⟨_, .name x⟩)
-    H args hh sc st m out st' m' run)
+  exprs_of_each _ (ElabCallArgsGood.ordinary_good C _ (fun x => ⟨_, .name x⟩) H args hh sc st m out st' m' run)
 /-- Full call argument preparation, including captures and late reference copies, composes the original-child and actual-callback spelling obligations. -/
 theorem hoistCallArgs_spells (H : RawExpr → ElabM (SProg C × RawExpr))
     (stmt : RawStmt → ElabM (SProg C)) (f : String) (args : List RawExpr)
@@ -212,9 +214,7 @@ theorem hoistCallArgs_spells (H : RawExpr → ElabM (SProg C × RawExpr))
     (hh : ∀ a ∈ args, ElabControlProof.Obs (H a) (fun out => ∃ t, ExprX T R out.2 t)) :
     ElabControlProof.Obs (hoistCallArgsWith C H stmt f args)
       (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := fun sc st m out st' m' run =>
-  exprs_of_each _ (ElabCallArgsGood.hoistCallArgsWith_preserves C
-    (fun e => ∃ t, ExprX T R e t) (fun x => ⟨_, .name x⟩)
-    H stmt f args hin hh sc st m out st' m' run)
+  exprs_of_each _ (ElabCallArgsGood.hoistCallArgsWith_preserves C _ (fun x => ⟨_, .name x⟩) H stmt f args hin hh sc st m out st' m' run)
 
 private theorem named_step (rc : ElabRec C) (f : String) (ns : List String)
     (args : List RawExpr) : hoistWith C rc (.named f ns args) = (do
