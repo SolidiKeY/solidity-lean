@@ -2821,8 +2821,8 @@
     "git_policies": [
       {
         "path": "tests/h28-sol/automation-benchmark/.gitignore",
-        "blob": "7b36c72ce51dbc3807e8db79bc63892045262866",
-        "purpose": "Git ignores generated control summaries; source policy only, no execution or passing validation.",
+        "blob": "6f1106a34e6f7825f55ceec4282b17b580e593cc",
+        "purpose": "Git policy permits its own directory and ignores generated control summaries when output is placed here; source policy only, no execution or passing validation.",
         "matches": [
           {
             "line": 2,
