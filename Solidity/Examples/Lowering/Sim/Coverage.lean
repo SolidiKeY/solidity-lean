@@ -9,10 +9,8 @@ import Solidity.Correctness.Lowering.Sim.Coverage.LoweringReceipt
 import Solidity.Examples.Lowering.Sim.Match
 import Solidity.Correctness.Lowering.Sim.Expr.Operand
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
-
 /-!
 # Coverage obstructions and independent smoke facts
-
 The requested use of `diagram_total` cannot be supplied for the frozen v1
 statement: the first example refutes it under the authorized kernel hypothesis.
 The second checks that versioned production retains the v1 receipt; the third
@@ -30,29 +28,23 @@ now establish actual accepted production of the smoke under `elabKernelTotal`.
 not establish the frozen unrestricted `Diagram.Total`.
 -/
 namespace Solidity.Examples.Lowering.Sim.Coverage
-
 open Solidity.Goals.Shrink.Lowering
 open Solidity.Correctness.Lowering.Sim
 open Solidity.Correctness.Lowering.Sim.Coverage
 open BooleanReceipt
-
 example (hk : Solidity.Goals.elabKernelTotal) :
     ¬ @Diagram.Total productionNames diagram := not_total hk
-
 example (hk : Solidity.Goals.elabKernelTotal) :
     @Production productionNames uncheckedBody uncheckedEmitted :=
   (unchecked_production hk).toProduction
-
 example (hk : Solidity.Goals.elabKernelTotal) :
     ¬ @TotalV2 productionNames diagram := not_totalV2 hk
-
 /-- The existing decoder computes the smoke’s actual Source resolution. -/
 theorem smoke_decoded
     (out : Solidity.Correctness.Lowering.Checker.Output Match.C [.val .bool, .val .bool]) :
     Solidity.Correctness.Lowering.Total.Decode.decode (request Match.body (Match.emitted out)) =
       some (Solidity.Correctness.Lowering.Total.SourceProgram.ofStmt Match.body.input.resolved) := by
   rfl
-
 /-- The existing smoke supplies an aligned map from its actual typing, before
 any restriction predicate or successful-production premise is selected. -/
 example (out : Solidity.Correctness.Lowering.Checker.Output Match.C [.val .bool, .val .bool]) :
@@ -61,13 +53,11 @@ example (out : Solidity.Correctness.Lowering.Checker.Output Match.C [.val .bool,
   spells_aligned (r := request Match.body (Match.emitted out))
     (s := Solidity.Correctness.Lowering.Total.SourceProgram.ofStmt Match.body.input.resolved)
     (Solidity.Correctness.Lowering.Total.decode_spells (smoke_decoded out))
-
 /-- Acceptance of the existing materialized while/break program. This is a
 kernel check of that exact program, not its still-needed production receipt. -/
 example : Solidity.Backend.AbiWorld.PublicCompilerTotal.ProgOk []
     Solidity.Correctness.Lowering.Checker.IntrinsicProbe.actual.program.2 := by
   repeat constructor
-
 /-- The exact smoke has an actual lowering receipt, independently of the
 still-needed elaboration receipt. -/
 example : ∃ (out : List RawStmt)
@@ -80,7 +70,6 @@ example : ∃ (out : List RawStmt)
     none (.assign (.name "i") (.name "a")) Match.body.input.before
     (Solidity.Correctness.Lowering.Total.Coverage.hasIncDec_assign _ _)
   exact ⟨_, _, lowerAt_of_lowersTo (h.lowers Match.body.input.scope)⟩
-
 /-- The actual `while (i = a) break;` smoke belongs to the selected syntax
 boundary, independently of decoder success and production receipts. -/
 theorem smoke_in_domain (out : Solidity.Correctness.Lowering.Checker.Output Match.C [.val .bool, .val .bool]) :
@@ -1437,6 +1426,16 @@ theorem pair_unassociated :
   have count := loop_assoc_singleton same.1 m assoc
   rw [same.2.1] at count
   cases count
+/-- The previously obstructed accepted pair has a versioned list association. -/
+theorem pair_list_coverage (hk : Solidity.Goals.elabKernelTotal) :
+    ∃ b' : Body, b'.SameInput pairBody ∧ ∃ m, listDiagramV2.Assoc b' pairEmitted m := by
+  apply listDiagramV2_total_boolean_sequences pairBody pairEmitted _ (pair_production hk) pair_accepted
+  refine ⟨rfl, ⟨⟨[("flag", .bool)], rfl⟩, rfl⟩, rfl, rfl, rfl,
+    [("n", .uint), ("i", .bool)], ["i"], rfl, pair_syntax, ?_⟩
+  intro x hx
+  have h : x = "i" := List.mem_singleton.mp hx
+  subst x
+  rfl
 end Solidity.Examples.Lowering.Sim.Coverage
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.spells_aligned
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_decoded
@@ -1497,3 +1496,5 @@ end Solidity.Examples.Lowering.Sim.Coverage
 
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.pair_nonempty
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.pair_unassociated
+
+#print axioms Solidity.Examples.Lowering.Sim.Coverage.pair_list_coverage

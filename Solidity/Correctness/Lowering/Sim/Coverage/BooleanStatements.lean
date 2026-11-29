@@ -12,6 +12,34 @@ namespace Solidity.Correctness.Lowering.Sim.Coverage
 
 open Solidity.Goals.Shrink.Lowering
 
+/-- Additive statement-list reading: preserve the frozen reading, and also
+read the exact items of a resolved block at any production site. -/
+def ListReadsV2 (b : Body) (s : Total.SourceProgram) : Prop :=
+  Reads b s ∨ ∃ (Δ : Source.RCtx)
+    (items : Source.RItems b.E b.returns b.modifier b.control b.ctx Δ),
+      b.input.resolved = .block items ∧ s = ⟨_, _, _, _, _, _, items⟩
+
+/-- Only the reading convention changes; spelling and both placement equalities
+and the total aligned map remain required. Frozen `Assoc` is unchanged. -/
+def ListAssocV2 (b : Body) (u : Emitted)
+    (m : Solidity.Lowering.V07.ContextMap b.ctx u.Γ) : Prop :=
+  u.Γ = (request b u).context.ctx ∧ u.output.names = (request b u).context.names ∧
+  Aligned m ∧ ∃ s, Total.Spells (request b u) s ∧ ListReadsV2 b s
+
+/-- Every frozen association embeds without changing its body or context map. -/
+theorem ListAssocV2.of_assoc {b u m} (h : diagram.Assoc b u m) : ListAssocV2 b u m := by
+  obtain ⟨ctx, names, aligned, s, spelled, reads⟩ := h
+  exact ⟨ctx, names, aligned, s, spelled, Or.inl reads⟩
+
+/-- The list reading preserves the Source environment. -/
+theorem ListReadsV2.env {b s} (h : ListReadsV2 b s) : s.env = b.E := by
+  rcases h with old | ⟨_, _, _, rfl⟩
+  · exact old.env
+  · rfl
+
+/-- Versioned diagram with the original fuel and value/global relations. -/
+def listDiagramV2 : Diagram := { diagram with Assoc := ListAssocV2 }
+
 namespace BooleanStatements
 
 /-- Any singleton statement of the existing Boolean grammar at the approved
@@ -54,6 +82,16 @@ def PrimitiveLocalsInput (b : Body) (u : Emitted) : Prop :=
   ∃ (ps : List (String × PrimTy)) (names : List String) (stmt : RawStmt),
     b.input.before.locals.1 = ps.map (fun (x, p) => (x, .val p 256 [])) ∧
     b.input.raw = [stmt] ∧ BooleanDomain.Stmt names false stmt ∧
+    ∀ x ∈ names, (ps.find? (fun q => q.1 == x)).map Prod.snd = some .bool
+
+/-- Finite Boolean statement lists in the established primitive caller boundary.
+Includes empty lists; neither decoder success nor association is a premise. -/
+def SequenceInput (b : Body) (u : Emitted) : Prop :=
+  b.site = .loop ∧ PrimitiveStateContract u.C ∧ b.input.returnSlots = none ∧
+  b.input.scope.unchecked = false ∧ b.input.scope.overflow = none ∧
+  ∃ (ps : List (String × PrimTy)) (names : List String),
+    b.input.before.locals.1 = ps.map (fun (x, p) => (x, .val p 256 [])) ∧
+    BooleanDomain.Stmts names false b.input.raw ∧
     ∀ x ∈ names, (ps.find? (fun q => q.1 == x)).map Prod.snd = some .bool
 
 /-- The prior Boolean-only caller context is included without producer hypotheses. -/
@@ -112,6 +150,59 @@ private theorem locals_decoded (ps : List (String × PrimTy)) :
     rcases xp with ⟨x, p⟩
     simp only [List.map_cons, Total.Decode.locals, Total.Decode.localTy, ih]
     rfl
+
+/-- List completeness reuses the owned decoder and actual Source inference. -/
+theorem SequenceInput.decoded {b u} (h : SequenceInput b u) :
+    ∃ (C : Source.Ctx) (L : List (String × Source.STy))
+      (s : Source.Syn (.list (.item .body))) (d : Source.ItemsD C L s L),
+      Total.Decode.decode (request b u) =
+        some ⟨C.env, C.rets, C.inModifier, .body, Source.tysOf L, Source.tysOf L, d.toR⟩ := by
+  obtain ⟨site, contract, slots, checked, overflow, ps, names, locals, hs, first⟩ := h
+  obtain ⟨C, hC⟩ := contract.context (b := b)
+  let L := ps.map (fun (x, p) => (x, Source.Agreement.sourceTy p))
+  obtain ⟨s, spelled, inferred, _⟩ :=
+    BooleanDomain.Stmts.inferred_at (C := C) (L := L)
+      (BooleanDomain.primitive_bound_names rfl first) hs
+  obtain ⟨d, hd⟩ := inferred (s.nodes.length + 1) (by omega)
+  have hp : Total.Decode.plain (request b u) = true := by
+    simp only [Total.Decode.plain, request, site, siteCallee, slots, checked, overflow]
+    rfl
+  have hl : Total.Decode.locals (request b u).input.before.locals.1 = some L := by
+    change Total.Decode.locals b.input.before.locals.1 = some L
+    rw [locals]
+    exact locals_decoded ps
+  have ht : Total.Decode.items .body (request b u).input.raw = some s :=
+    Total.Spells.Items.decode spelled
+  refine ⟨C, L, s, d, ?_⟩
+  unfold Total.Decode.decode
+  rw [hp, hC, hl, ht]
+  simp only [ite_true]
+  dsimp only [Bind.bind, Option.bind]
+  change (Source.ItemsD.inferN (s.nodes.length + 1) C L s).bind _ = _
+  rw [hd]
+  rfl
+
+/-- Resolve the exact list, preserving every input field and caller placement. -/
+theorem SequenceInput.associated {b u} (h : SequenceInput b u) (placed : ThreadedV2 b u) :
+    ∃ b' : Body, b'.SameInput b ∧ ∃ m, ListAssocV2 b' u m := by
+  obtain ⟨C, L, s, d, decoded⟩ := h.decoded
+  let b' : Body :=
+    { E := C.env, returns := C.rets, modifier := C.inModifier, control := .body,
+      ctx := Source.tysOf L,
+      input :=
+        { raw := b.input.raw, resolved := .block d.toR, returnSlots := b.input.returnSlots,
+          scope := b.input.scope, before := b.input.before },
+      site := b.site }
+  have spelled := Total.decode_spells decoded
+  obtain ⟨m, aligned⟩ := spells_aligned spelled
+  have transport : ∀ (Γ : Ctx), Γ = (request b u).context.ctx →
+      ∃ m : Solidity.Lowering.V07.ContextMap b'.ctx Γ, Aligned m := by
+    intro Γ same
+    subst Γ
+    exact ⟨m, aligned⟩
+  obtain ⟨m', aligned'⟩ := transport u.Γ placed.2.1
+  exact ⟨b', ⟨rfl, rfl, rfl, rfl, rfl⟩, m', placed.2.1, placed.2.2,
+    aligned', _, spelled, Or.inr ⟨_, d.toR, rfl, rfl⟩⟩
 
 /-- Completeness uses the actual Source inference and the existing decoder;
 domain membership contains neither decoder success nor an association. -/
@@ -255,6 +346,14 @@ This restricted theorem does not prove unrestricted all-site Diagram.Total. -/
 theorem diagram_total_boolean_statements : BooleanStatementsTotal diagram := by
   intro b u input production accepted
   exact diagram_total_checked_boolean_statements b u input.checked production accepted
+
+/-- Every accepted production in the Boolean sequence domain has a list
+association. This is not the frozen unrestricted all-site `Diagram.Total`. -/
+theorem listDiagramV2_total_boolean_sequences (b : Body) (u : Emitted)
+    (input : BooleanStatements.SequenceInput b u)
+    (production : @ProductionV2 productionNames b u) (_accepted : Accepted u) :
+    ∃ b' : Body, b'.SameInput b ∧ ∃ m, listDiagramV2.Assoc b' u m :=
+  input.associated production.2.2
 
 /-! Shared actual elaboration receipts used by the coverage nonvacuity checks. -/
 namespace BooleanReceipt
@@ -615,3 +714,5 @@ end Solidity.Correctness.Lowering.Sim.Coverage
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.BooleanReceipt.inequality_pair_accepted
 
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.loop_assoc_singleton
+
+#print axioms Solidity.Correctness.Lowering.Sim.Coverage.listDiagramV2_total_boolean_sequences
