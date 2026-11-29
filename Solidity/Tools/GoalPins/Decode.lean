@@ -235,7 +235,7 @@ theorem decodeRow_error_kind (row : RawPin) (err : Error)
     cases h
     rfl
   | some number =>
-    simp only [decodeRow, hp, Except.bind, Pure.pure, Except.pure] at h
+    simp only [decodeRow, hp, Pure.pure, Except.pure] at h
     split at h
     · cases h
     · change Except.error Error.malformedPin = Except.error err at h
