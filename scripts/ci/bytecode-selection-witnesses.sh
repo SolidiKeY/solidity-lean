@@ -7,6 +7,8 @@ cd "$repo"
 # Select the pinned toolchain explicitly, even if elan has a directory override.
 toolchain=$(< lean-toolchain)
 lean=$(ELAN_TOOLCHAIN="$toolchain" elan which lean)
+printf 'Bytecode-selection witness toolchain: %s\n' "$toolchain"
+"$lean" --version
 
 # Ignore TMPDIR: callers may point it inside the checkout. Keep the evidence for
 # diagnosis, including failed runs; verify.py requires a fresh build directory.
