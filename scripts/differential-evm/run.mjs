@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {usage} from './usage.mjs';
 /** External observations, not a theorem or a closure of the tracking goal. */
 import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync,mkdirSync,existsSync,readdirSync,lstatSync,realpathSync} from 'node:fs';
@@ -48,7 +49,7 @@ export function compare(expected,actual) {
   return fields.filter(f=>JSON.stringify(expected[f])!==JSON.stringify(actual[f]));
 }
 function identity() {
-  const paths=['Solidity/Evm/Machine.lean','Solidity/Evm/MachineV2.lean','Solidity/Evm/MachineV3.lean','scripts/differential-evm/Driver.lean','scripts/differential-evm/ModelChecks.lean','scripts/differential-evm/generate.mjs','scripts/differential-evm/run.mjs','scripts/differential-evm/validate.mjs','scripts/differential-evm/shrink.mjs','scripts/evm-reference/replay.mjs','scripts/evm-reference/package-lock.json','lean-toolchain'];
+  const paths=['Solidity/Evm/Machine.lean','Solidity/Evm/MachineV2.lean','Solidity/Evm/MachineV3.lean','scripts/differential-evm/Driver.lean','scripts/differential-evm/ModelChecks.lean','scripts/differential-evm/generate.mjs','scripts/differential-evm/run.mjs','scripts/differential-evm/usage.mjs','scripts/differential-evm/validate.mjs','scripts/differential-evm/shrink.mjs','scripts/evm-reference/replay.mjs','scripts/evm-reference/package-lock.json','lean-toolchain'];
   const lock=JSON.parse(readFileSync(resolve(ROOT,'scripts/evm-reference/package-lock.json')));
   const dependencies={};
   function walk(path) {
@@ -71,6 +72,7 @@ function identity() {
   return {dependencies,artifacts,head:execFileSync('git',['rev-parse','HEAD'],{cwd:ROOT,encoding:'utf8'}).trim(),files:Object.fromEntries(paths.map(p=>[p,sha(readFileSync(resolve(ROOT,p)))])),node:process.version,lean:execFileSync('lean',['--version'],{encoding:'utf8'}).trim(),lake:execFileSync('lake',['--version'],{encoding:'utf8'}).trim()};
 }
 export async function main(args) {
+  if(args.length===1&&args[0]==='--help'){console.log(usage);return 0;}
   const opts={};
   if(args.length%2)throw Error('options require values');
   for(let i=0;i<args.length;i+=2){if(!['--seed','--count','--out','--findings'].includes(args[i])||args[i] in opts)throw Error('unknown/duplicate option');opts[args[i]]=args[i+1];}
