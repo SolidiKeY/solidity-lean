@@ -222,4 +222,4 @@ correctness.
 | `Examples/Lowering/Total/SuccessfulExpr.lean` | Source model checks for numeric and assignment effects, storage copy, nonnumeric/rvalue refusal, deletion, arrays, tuples, environment reads, registered bytes and concrete callback composition and named effect-order refusals. |
 | `Correctness/Lowering/Total/Pipeline/Allocation.lean` | Exact logical fresh-capture and memo entry/exit state transitions, retaining locals and memo. |
 | `Examples/Lowering/Total/Pipeline/Allocation.lean` | Memo rewind, first-call insertion and caller high-water restoration checks. |
-| `Examples/Lowering/Total/BoundaryV2.lean` | Executable full-pipeline leading-zero alias probe, kernel lowering receipt and parsed-identity safety obstruction; no kernel pipeline witness claimed. |
+| `Examples/Lowering/Total/BoundaryV2.lean` | Kernel successful-pipeline alias witness under elabKernelTotal, executable control, and refutation of the frozen stage-1 allocation contract at any decoder. |
