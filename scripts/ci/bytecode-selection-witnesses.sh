@@ -6,7 +6,7 @@ repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
 cd "$repo"
 # Select the pinned toolchain explicitly, even if elan has a directory override.
 toolchain=$(< lean-toolchain)
-lean=$(elan which --toolchain "$toolchain" lean)
+lean=$(ELAN_TOOLCHAIN="$toolchain" elan which lean)
 
 # Ignore TMPDIR: callers may point it inside the checkout. Keep the evidence for
 # diagnosis, including failed runs; verify.py requires a fresh build directory.
