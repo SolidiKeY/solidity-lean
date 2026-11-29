@@ -1,7 +1,7 @@
 import Solidity.Yul.Adapters.RawPhysicalInterior
 import Solidity.Yul.Adapters.RawPhysicalInventoryControls
 
-/-! A high byte of a bool's raw 32-byte word changes through actual MSTORE8. The low byte, other cells and padding survive; input511 truncates to255 but resulting words are not canonically cleaned. Endian and byte-bound negatives separate this operation from a low-byte/local readback policy. -/
+/-! Physical byte writes retain dirty words; no canonical cleanup or local-readback policy. -/
 namespace Solidity.Yul.Adapters.RawPhysicalInterior.Controls
 open Solidity.Backend Solidity.Backend.MemoryOps.Physical Solidity.Evm.TryByteImage
 open Solidity.Yul.Views RawPhysicalInventory RawPhysicalInventory.Controls

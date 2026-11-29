@@ -2,7 +2,7 @@ import Solidity.Yul.Adapters.P6HeapWordStore
 import Solidity.Yul.Adapters.FrameHeap
 import Solidity.Yul.Views.ArrayWordHeapControls
 
-/-! A real new/getV/member-write Source computation consumes pointer288 and an actual P6/MSTORE writes it at byte256. Complete four-object reencoding, whole Source writeback, alias readback and unknown tail383 are retained. These are kernel controls, not a concrete compiler or allocator correspondence. -/
+/-! Kernel controls only; no concrete compiler or allocator correspondence. -/
 namespace Solidity.Yul.Adapters.P6HeapWordStore.Controls
 open Solidity.Backend Solidity.Backend.MemoryOps.Physical Solidity.Evm.TryByteImage
 open Solidity.Yul.Views

@@ -1,7 +1,7 @@
 import Solidity.Yul.Views.RetainedLoopPayloadReadback
 import Solidity.Yul.Views.RetainedLoopHeaderReadbackControls
 
-/-! Bounds-checked Source indexing followed by packed payload readback at the actual growth/shrink endpoints. The grown third cell and shrunk first cell read 77; a released index refuses before reading. These are fresh primitive runs, not continuation through the earlier loop timeout or general capture adequacy. -/
+/-! Fresh primitives, not continuation after loop timeout or general capture adequacy. -/
 namespace Solidity.Yul.Views.Controls
 
 def rflprLoad (i : Nat) : Source.EM agEnv [] (Source.Val agEnv.layout (.int rcU16)) := do

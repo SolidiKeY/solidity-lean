@@ -1,7 +1,7 @@
 import Solidity.Yul.Adapters.HeapOutputReserved
 import Solidity.Yul.Adapters.HeapCallOutputControls
 
-/-! A real six-object Source heap roundtrips after an output to the object complement even when that output corrupts the reserved zero word. This pins why Source writeback identity is not reserved-word safety. Safe and empty outputs preserve the actual initial reserved bytes without cleaning them. -/
+/-! Source writeback identity does not imply reserved-word safety. -/
 namespace Solidity.Yul.Adapters.HeapOutputReserved.Controls
 open Solidity.Backend Solidity.Backend.MemoryOps.Physical Solidity.Evm.TryByteImage
 open Solidity.Yul.Views Solidity.Yul.Views.Controls
@@ -28,7 +28,6 @@ def badOutput (pipeline : Pipeline) : ByteSpan (initial pipeline).capacity :=
   ⟨lenU 96 (by decide),lenU 1 (by decide),Or.inr (by change 96+1≤2048;decide)⟩
 def bad (pipeline : Pipeline) := RawPhysicalCallAccess.reached (initial pipeline) (input pipeline) (badOutput pipeline) [1]
 
-/-- Actual owner writeback succeeds and keeps the whole Source state. -/
 theorem source_unchanged (pipeline : Pipeline) :
     FrameHeap.writeback mixedState mixedPlacement mixedPlacement (retainInitial _ _) (bad pipeline)=
       .ok (some (.ok (),mixedState)) := by

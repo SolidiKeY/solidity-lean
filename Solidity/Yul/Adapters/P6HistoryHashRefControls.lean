@@ -2,7 +2,7 @@ import Solidity.Yul.Adapters.P6HistoryHashRef
 import Solidity.Yul.Adapters.P6CopySourceControls
 import Solidity.Yul.Adapters.P6HistoryHashControls
 
-/-! Nonempty changed-history hash witness using actual owner sub/evaluation. The history changes the nominal array; hashing selects its unchanged typed byte sibling, then restores the caller's two nominal aliases. This is not a claim that the hashed payload itself changed or that callInternal is instrumented. -/
+/-! Nominal history changes need not change hashed bytes; `callInternal` is not instrumented. -/
 namespace Solidity.Yul.Adapters.P6HistoryHashRef.Controls
 open Solidity.Yul.Views Solidity.Yul.Views.NominalInventory
 open Solidity.Backend Solidity.Backend.MemoryOps.Physical Solidity.Evm.TryByteImage
@@ -81,7 +81,6 @@ theorem changed_history_hash (G : Source.Glob NominalMemory.Controls.env) (n : N
     (Source.mkBytes (n:=32) (h:=by decide) (Source.wordBytes (G.fixed.hash [7,0,255]))),
     byteLocal NominalMemory.Controls.env 1),s)) history_result.2.1)
 
-/-- The caller after the hash query still has the actual changed alias reads. -/
 theorem caller_aliases :
     NominalMemory.Controls.aliasRead out.current.1 .here 1=some (⟨2^256-1,by decide⟩ : Roadmap.Word) ∧
     NominalMemory.Controls.aliasRead out.current.1 (.there .here) 1=some (⟨2^256-1,by decide⟩ : Roadmap.Word) := by

@@ -1,7 +1,7 @@
 import Solidity.Yul.Adapters.RawPhysicalCalldata
 import Solidity.Yul.Adapters.RawPhysicalInventoryControls
 
-/-! Real Fr.cd supplies word2. Raw physical decoding preserves it while the actual typed bool calldata decoder refuses it and uint8 accepts it. Padding, maximum source offsets, static reads and unchanged Source carriers remain exact. These are kernel controls, not compiler CALLDATACOPY evidence. -/
+/-! Kernel controls do not establish compiler CALLDATACOPY correspondence. -/
 namespace Solidity.Yul.Adapters.RawPhysicalCalldata.Controls
 open Solidity.Backend Solidity.Backend.MemoryOps.Physical Solidity.Evm.TryByteImage
 open RawPhysicalInventory RawPhysicalInventory.Controls

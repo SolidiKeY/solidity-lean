@@ -1,7 +1,7 @@
 import Solidity.Yul.Adapters.RawPhysicalCallAccess
 import Solidity.Yul.Adapters.RawPhysicalCallFrameControls
 
-/-! An input-dependent synthetic answer overlaps the caller input/output. The callee receives old bytes, not the later output. Independent empty-output controls require input access to grow the frame beyond output-only accounting. These are kernel controls, not a concrete invocation adequacy certificate. -/
+/-! Synthetic kernel call answers do not establish concrete invocation adequacy. -/
 namespace Solidity.Yul.Adapters.RawPhysicalCallAccess.Controls
 open Solidity.Backend Solidity.Backend.MemoryOps.Physical Solidity.Evm.TryByteImage
 open RawPhysicalInventory RawPhysicalInventory.Controls

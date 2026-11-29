@@ -1,7 +1,7 @@
 import Solidity.Yul.Views.RetainedCallerBoundaries
 import Solidity.Yul.Views.RetainedTupleControls
 
-/-! Actual Source.callInternal dispatch/frame/body/return controls reuse the published typed producer API. Dormant storage aliases survive caller suspension and setup failures. The constant body override is a concrete typed fixture, not an assumed implementation of arbitrary calls or recursive capture. -/
+/-! A typed constant-body fixture supplies no arbitrary-call or recursive-capture implementation. -/
 namespace Solidity.Yul.Views.Controls
 open RetainedCallerBoundaries
 

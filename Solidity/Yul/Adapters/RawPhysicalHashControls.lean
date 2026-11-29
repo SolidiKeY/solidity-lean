@@ -1,7 +1,7 @@
 import Solidity.Yul.Adapters.RawPhysicalHash
 import Solidity.Yul.Adapters.RawPhysicalInventoryControls
 
-/-! The hash input crosses two raw cells and overlaps its output cell. Its old bytes are pinned before the digest is stored. No preimage inequality is promoted to hash inequality. Sibling raw words, padding and the caller stack tail survive. These are kernel/target-slice controls, not compiler/EVM resource evidence. -/
+/-! Unequal preimages do not establish unequal hashes; no compiler/EVM resource correspondence. -/
 namespace Solidity.Yul.Adapters.RawPhysicalHash.Controls
 open Solidity.Backend Solidity.Backend.MemoryOps.Physical Solidity.Evm.TryByteImage
 open RawPhysicalInventory RawPhysicalInventory.Controls

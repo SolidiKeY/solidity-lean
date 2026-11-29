@@ -1,7 +1,7 @@
 import Solidity.Yul.Views.CellHashFrames
 import Solidity.Yul.Views.LinkedCellHashControls
 
-/-! Real repeated mixed-bank writes and clipped hashes run before external rollback. A second successful hash allocates again, while restoring the external/residual carriers keeps the caller prefix exactly. Heap rollback and full call admission are not claimed by these frame laws. -/
+/-! Frame laws do not establish heap rollback or full call admission. -/
 namespace Solidity.Yul.Views.Controls
 open TransientSlotControls
 

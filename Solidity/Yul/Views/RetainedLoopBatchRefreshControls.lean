@@ -1,7 +1,7 @@
 import Solidity.Yul.Views.RetainedLoopBatchRefresh
 import Solidity.Yul.Views.RetainedLoopBatchCheckpointControls
 
-/-! A real grow/shrink/regrow batch reconstructs its final six-entry image. Its reached inventory differs from the five-entry image after explicit rollback; ordinary halt does not undo the batch. The same final snapshot complement is used for reconstruction, with no general compiler or residual adequacy claim. -/
+/-! Halt does not roll back; final-complement reconstruction gives no compiler/residual adequacy. -/
 namespace Solidity.Yul.Views.Controls
 
 def rflbrRun (G : Source.Glob agEnv) (flag : Bool) :=
