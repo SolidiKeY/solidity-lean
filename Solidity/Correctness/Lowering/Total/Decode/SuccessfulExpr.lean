@@ -110,9 +110,8 @@ theorem inferN_newArray {t : Syn .typeName} {σ : STy} {d : Typed Γ a σ}
     (ht : t.ty Γ.env Γ.scope .memory = some τ) (hn : τ.newable = true)
     (ha : Typed.inferN n Γ a = some ⟨σ, d⟩) (hi : σ.isIndex = true) :
     Typed.inferN (n + 1) Γ (.call (.new t) (.positional (.cons a .nil))) =
-      some ⟨τ, .newArray ht hn d hi⟩ := by
-  change (match ht' : t.ty Γ.env Γ.scope .memory with | some ρ => _ | none => none) = _
-  split <;> rename_i h <;> have he := h.symm.trans ht <;> cases he <;> simp_all
+      some ⟨τ, .newArray ht hn d hi⟩ :=
+  show (match ht' : t.ty Γ.env Γ.scope .memory with | some ρ => _ | none => none) = _ from by split <;> rename_i h <;> have he := h.symm.trans ht <;> cases he <;> simp_all
 /-- Nonempty tuple tails use their inferred slot types, preserving mobility. -/
 theorem inferN_tuple {b : Syn (.opt .expr)} {bs : Syn (.list (.opt .expr))}
     {σ : STy} {σs : List STy} {d : Typed Γ a τ}
@@ -137,6 +136,11 @@ theorem inferN_magic {g m feature : String} {b : Source.Builtin}
     (hv : (b == .msg && m == "value" && !Γ.msgValue) = false) :
     Typed.inferN (n + 1) Γ (.member (.ident g) m) = some ⟨τ, .magic hr hs ht hv⟩ :=
   show (Source.tryMagic Γ g m).orElse _ = _ from by rw [tryMagic_of hr hs ht hv]; rfl
+/-- State reads use actual singleton declaration resolution and the declaration's variable type. -/
+theorem inferN_state {x d} (hr : Γ.resolve x = some (.decls [d]))
+    (ht : d.varTy Γ.env = some τ) :
+    Typed.inferN (n + 1) Γ (.ident x) = some ⟨τ, .state hr ht⟩ :=
+  show Option.orElse none _ = _ from by simp only [Option.orElse]; split <;> grind
 /-- `this` inference uses actual builtin resolution and the current scope. -/
 theorem inferN_this {c : String} (hr : Γ.resolve "this" = some (.builtin .this))
     (hc : Γ.scope = some c) :
@@ -168,9 +172,7 @@ theorem exprs_of_each {T : Tables} {R : Registry} (es : List RawExpr)
 theorem bytes_call {T : Tables} {R : Registry}
     (hr : R.lookup bytesLitName = some bytesSpelling) (bs : List Nat) :
     Calls.expr T R (.bytesLit bs) = some (BytesLiteral.spelling bs) := by
-  have hb : (RawExpr.bytesLit bs).bytesLit? = some bs := by
-    simpa [RawExpr.bytesLit, RawExpr.bytesLit?, List.mapM_map, Function.comp_def] using (List.mapM_pure (m := Option) (l := bs) (f := id))
-  simpa only [RawExpr.bytesLit, Calls.expr, hr] using congrArg (Option.map BytesLiteral.spelling) hb
+  simpa [RawExpr.bytesLit, Calls.expr, hr, bytesSpelling, BytesLiteral.decode, RawExpr.bytesLit?, List.mapM_map, Function.comp_def] using congrArg (Option.map BytesLiteral.spelling) (List.mapM_pure (m := Option) (l := bs) (f := id))
 /-- Source infers the normalized registered literal as its string-literal type. Contextual conversion/range and value faithfulness remain separate obligations. -/
 theorem inferN_bytes (bs : List Nat) :
     Typed.inferN (n + 1) Γ (BytesLiteral.spelling bs) =
@@ -201,9 +203,8 @@ theorem hoistArgs_spells (H : RawExpr → ElabM (SProg C × RawExpr))
     (args : List RawExpr)
     (hh : ∀ a ∈ args, ElabControlProof.Obs (H a) (fun out => ∃ t, ExprX T R out.2 t)) :
     ElabControlProof.Obs (hoistArgsWith C H args)
-      (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := by
-  intro sc st m out st' m' run
-  exact exprs_of_each _ (ElabCallArgsGood.ordinary_good C
+      (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := fun sc st m out st' m' run =>
+  exprs_of_each _ (ElabCallArgsGood.ordinary_good C
     (fun e => ∃ t, ExprX T R e t) (fun x => ⟨_, .name x⟩)
     H args hh sc st m out st' m' run)
 /-- Full call argument preparation, including captures and late reference copies, composes the original-child and actual-callback spelling obligations. -/
@@ -212,9 +213,8 @@ theorem hoistCallArgs_spells (H : RawExpr → ElabM (SProg C × RawExpr))
     (hin : ∀ a ∈ args, ∃ t, ExprX T R a t)
     (hh : ∀ a ∈ args, ElabControlProof.Obs (H a) (fun out => ∃ t, ExprX T R out.2 t)) :
     ElabControlProof.Obs (hoistCallArgsWith C H stmt f args)
-      (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := by
-  intro sc st m out st' m' run
-  exact exprs_of_each _ (ElabCallArgsGood.hoistCallArgsWith_preserves C
+      (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := fun sc st m out st' m' run =>
+  exprs_of_each _ (ElabCallArgsGood.hoistCallArgsWith_preserves C
     (fun e => ∃ t, ExprX T R e t) (fun x => ⟨_, .name x⟩)
     H stmt f args hin hh sc st m out st' m' run)
 

@@ -9,3 +9,9 @@
 | `Backend/Passes/Bytes/FullMachine/Effect.lean` | Raw full-state component dispatch and actual byte fetch with exact v1 scalar/control and memory-step bridges; preserves terminal payloads but leaves global fault/completion, capacity and rollback policy unfrozen. |
 | `Backend/Passes/Bytes/FullMachine/SourceIntrinsic.lean` | H2944 lossless pairing of existing typed source and intrinsic results, with exact equality and unchanged conditional intrinsic compatibility; no byte-entry premise or full agreement claim. |
 | `Backend/Passes/Bytes/FullMachine/RawRun.lean` | Generic terminal-preserving finite trace composition and raw continuation prefixes; zero budget is continuation, not failure or termination, and checked divergence remains a separate obligation. |
+| `Backend/Passes/Bytes/FullMachine/Checked.lean` | Checked supported effects, finite faults, STOP/end-PC completion and exact nonfault compatibility. |
+| `Backend/Passes/Bytes/FullMachine/Trace.lean` | Exact infinite-trace/continuing-prefix equivalence, stable finite exits and exclusion of divergence after exit or coverage refusal. |
+| `Backend/Passes/Bytes/FullMachine/Coverage.lean` | Exact checked refusal/fault boundaries and v1 control-step compatibility with explicit reached capacity. |
+| `Backend/Passes/Bytes/FullMachine/V1Trace.lean` | Lifts every existing safe v1 byte trace, deriving support/fetch/capacity and retaining full non-control state. |
+| `Backend/Passes/Bytes/FullMachine/Accepted.lean` | Bidirectional checked completion compatibility with unchanged scalar Stage.Accepted and its original entry premises; deterministic terminal uniqueness. |
+| `Backend/Passes/Bytes/FullMachine/ScalarFailure.lean` | Exact raw scalar failure iff operand underflow, composed from existing arity-domain and short-stack proofs. |
