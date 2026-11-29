@@ -1,10 +1,8 @@
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2
-import Solidity.Syntax.Elab.CallFrameTrace
+import Solidity.Syntax.Elab.CallFrameProducerV2
 
-/-! Association contract checks, the trivial frozen-association embedding,
-and controls for the standalone recursive frame runner.
-These supply no full compatibility, initial-matching, coverage or provenance
-proof for the proposed association contract. -/
+/-! Compatibility and initial-matching contract checks, frame controls and
+complete producer-state erasure. Coverage and caller provenance remain open. -/
 namespace Solidity.Examples.Lowering.Sim.AssociationV2
 
 /-- The proposed compatibility, initial matching and coverage obligations form
@@ -19,6 +17,14 @@ example (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ)
     (h : Solidity.Correctness.Lowering.Sim.Assoc b u m) :
     Solidity.Correctness.Lowering.Sim.AssociationV2.AssocV2 b u m :=
   Solidity.Correctness.Lowering.Sim.AssociationV2.of_assoc h
+
+/-- The additive association has the exact reviewed compatibility direction. -/
+example : Solidity.Correctness.Lowering.Sim.AssociationV2.Compatibility :=
+  Solidity.Correctness.Lowering.Sim.AssociationV2.compatibility
+
+/-- Initial matching covers every source state without an additional state premise. -/
+example : Solidity.Correctness.Lowering.Sim.AssociationV2.InitialMatching :=
+  Solidity.Correctness.Lowering.Sim.AssociationV2.initialMatching
 
 open Solidity.ElabCallTrace
 
@@ -43,5 +49,17 @@ example [FreshNames] {C : Contract} {F : Ctx}
         RecursiveFrameOutput.erase = .ok (.cons (.block .nil) .nil, after.2) := by
   rw [runRecursiveFrame_erase]
   rfl
+
+/-- Complete caller computation erasure preserves errors and both final states
+at every reader scope and initial state, not just the returned program. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (f : String)
+    (args : List RawExpr) (res : Option (Var × PrimTy)) (resW : Nat)
+    (targets ctor resNew selfFrame : Bool) (scope : ElabScope)
+    (locals : ECtx × Nat) (memo : CallMemo) :
+    (((elabCallRetWithV2 C rc f args res resW targets ctor resNew selfFrame).run scope).run
+      locals).run memo =
+    (((elabCallRetWith C rc f args res resW targets ctor resNew selfFrame).run scope).run
+      locals).run memo := by
+  rw [elabCallRetWithV2_eq]
 
 end Solidity.Examples.Lowering.Sim.AssociationV2

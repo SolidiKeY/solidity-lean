@@ -5,7 +5,8 @@ import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding.Frame
 # Association contract with callee binding, pending semantic review
 
 Advances `Solidity.Goals.loweringBySimulation` additively. The obligations below
-remain open; only the frozen association embedding is proved. No frozen diagram
+include proved compatibility and total initial matching; coverage and the
+caller-provenance bridge remain open. No frozen diagram
 or association changes.
 The callee branch binds the original declared body using the actual callee-binding producer;
 it does not use plain spelling. Ordinary here means non-constructor, as in `CalleeBinding`.
@@ -17,7 +18,7 @@ retains `Production` and `Accepted`; its recursive witness also retains the
 full caller success equation and canonical first-frame protocol. The witness
 has no parameters or returns; this does not restrict the association itself.
 
-Only the frozen-to-versioned embedding is proved here. The public
+Compatibility and total initial matching are proved below. The public
 `elabCallRet` and `elabStmtP` remain
 partial; their closed success equations need upstream kernel bridges, not
 axioms or external execution relabelled as proof. `Reads` still observes items,
@@ -71,7 +72,7 @@ theorem of_assoc {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
   exact ⟨h.1, h.2.1, h.2.2.1, Or.inl h.2.2.2⟩
 
 /-- Compatibility requires both the forward embedding and exact loop
-coverage. The conjunction remains unproved. -/
+coverage. The conjunction is proved by `compatibility` below. -/
 def Compatibility : Prop :=
   (∀ b u m, Assoc b u m → AssocV2 b u m) ∧
   (∀ b u m, b.site = .loop → (AssocV2 b u m ↔ Assoc b u m))
@@ -130,5 +131,37 @@ from the caller result/state to the checked frame output must be stated and
 proved against the upstream producer interface. No inhabitant here alone
 completes that missing provenance obligation or the association contract. -/
 def Contract : Prop := Compatibility ∧ InitialMatching ∧ Coverage
+
+/-- The versioned relation extends the frozen association and agrees with it
+on loops. The new callee branch cannot select a callee at a loop site. -/
+theorem compatibility : Compatibility := by
+  constructor
+  · exact fun _ _ _ h => of_assoc h
+  · intro b u m hloop
+    constructor
+    · intro h
+      obtain ⟨hctx, hnames, aligned, old | callee⟩ := h
+      · exact ⟨hctx, hnames, aligned, old⟩
+      · obtain ⟨alias, site, c, s, _, bound, _⟩ := callee
+        have hc := bound.toBound.callee
+        simp only [request, hloop, siteCallee] at hc
+        cases hc
+    · exact of_assoc
+
+/-- Storage typing is retained by either association branch. -/
+theorem AssocV2.storageTyped {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
+    (h : AssocV2 b u m) : StorageTyped b.E u.C := by
+  obtain ⟨hctx, hnames, aligned, old | callee⟩ := h
+  · exact Assoc.storageTyped ⟨hctx, hnames, aligned, old⟩
+  · obtain ⟨alias, site, c, s, _, _, _, _, typed⟩ := callee
+    exact typed
+
+/-- Every source state has an initial matching target state under the same
+value and global relations as the frozen simulation diagram. -/
+theorem initialMatching : InitialMatching := by
+  intro b u m h src
+  obtain ⟨env, related⟩ := h.2.2.1.locals b.E.layout u.C [] src.1
+  obtain ⟨storage, funds, glob⟩ := globRel_total h.storageTyped src.2 env
+  exact ⟨_, related, glob⟩
 
 end Solidity.Correctness.Lowering.Sim.AssociationV2
