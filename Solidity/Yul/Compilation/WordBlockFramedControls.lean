@@ -1,9 +1,6 @@
 import Solidity.Yul.Compilation.WordBlockFramed
 import Solidity.Yul.Compilation.WhileWordExecutionControls
-/-! Actual compiled test/body counter loop, zero exit, shifted frames and
-nested branch/loop/sequence witnesses. Existing source test/body proofs and
-forward executions are reused. Model noncompletion fault is not source/native
-divergence, and model success is not 1024-word capacity or gas admission. -/
+/-! Actual compiled test/body counter loop, zero exit, shifted frames and nested branch/loop/sequence witnesses. Existing source test/body proofs and forward executions are reused. Model noncompletion fault is not source/native divergence, and model success is not 1024-word capacity or gas admission. -/
 namespace Solidity.Yul.Compilation.WordBlockFramed.Controls
 open Backend Scalar Selection MachineAdapter
 open WhileWordExecution.Controls

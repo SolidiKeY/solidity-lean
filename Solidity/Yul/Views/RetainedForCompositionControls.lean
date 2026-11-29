@@ -1,10 +1,7 @@
 import Solidity.Yul.Views.RetainedForComposition
 import Solidity.Yul.Views.RetainedTupleStatementControls
 
-/-! Actual for initialization adds a bool local. Actual break/return bypass a
-post expression that would fail and restore the original context. Unexpected
-initializer control retains the owner's existing refusal. These narrow
-instances do not supply general guard/post capture or frontend admission. -/
+/-! Actual for initialization adds a bool local. Actual break/return bypass a post expression that would fail and restore the original context. Unexpected initializer control retains the owner's existing refusal. These narrow instances do not supply general guard/post capture or frontend admission. -/
 namespace Solidity.Yul.Views.Controls
 
 def rfiBadPost (Γ : Source.RCtx) : Source.ROptExpr agEnv Γ :=

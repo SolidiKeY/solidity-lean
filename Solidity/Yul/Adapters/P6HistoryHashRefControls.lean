@@ -2,10 +2,7 @@ import Solidity.Yul.Adapters.P6HistoryHashRef
 import Solidity.Yul.Adapters.P6CopySourceControls
 import Solidity.Yul.Adapters.P6HistoryHashControls
 
-/-! Nonempty changed-history hash witness using actual owner sub/evaluation.
-The history changes the nominal array; hashing selects its unchanged typed byte
-sibling, then restores the caller's two nominal aliases. This is not a claim
-that the hashed payload itself changed or that callInternal is instrumented. -/
+/-! Nonempty changed-history hash witness using actual owner sub/evaluation. The history changes the nominal array; hashing selects its unchanged typed byte sibling, then restores the caller's two nominal aliases. This is not a claim that the hashed payload itself changed or that callInternal is instrumented. -/
 namespace Solidity.Yul.Adapters.P6HistoryHashRef.Controls
 open Solidity.Yul.Views Solidity.Yul.Views.NominalInventory
 open Solidity.Backend Solidity.Backend.MemoryOps.Physical Solidity.Evm.TryByteImage

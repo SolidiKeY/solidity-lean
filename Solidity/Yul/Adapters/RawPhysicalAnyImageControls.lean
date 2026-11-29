@@ -1,10 +1,7 @@
 import Solidity.Yul.Adapters.RawPhysicalAnyImage
 import Solidity.Yul.Adapters.RawPhysicalInventoryControls
 
-/-! Actual snapshot copying overlaps and crosses the bool/u8 cell boundary.
-Every raw word is refreshed from the same reached frame, without an initial
-canonical-value premise. A forward-overwrite negative loses an old source byte;
-empty-copy offsets retain the existing zero-length behavior. -/
+/-! Actual snapshot copying overlaps and crosses the bool/u8 cell boundary. Every raw word is refreshed from the same reached frame, without an initial canonical-value premise. A forward-overwrite negative loses an old source byte; empty-copy offsets retain the existing zero-length behavior. -/
 namespace Solidity.Yul.Adapters.RawPhysicalAnyImage.Controls
 open Solidity.Backend Solidity.Backend.MemoryOps.Physical Solidity.Evm.TryByteImage
 open RawPhysicalInventory RawPhysicalInventory.Controls

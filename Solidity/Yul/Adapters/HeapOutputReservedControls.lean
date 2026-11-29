@@ -1,10 +1,7 @@
 import Solidity.Yul.Adapters.HeapOutputReserved
 import Solidity.Yul.Adapters.HeapCallOutputControls
 
-/-! A real six-object Source heap roundtrips after an output to the object
-complement even when that output corrupts the reserved zero word. This pins
-why Source writeback identity is not reserved-word safety. Safe and empty
-outputs preserve the actual initial reserved bytes without cleaning them. -/
+/-! A real six-object Source heap roundtrips after an output to the object complement even when that output corrupts the reserved zero word. This pins why Source writeback identity is not reserved-word safety. Safe and empty outputs preserve the actual initial reserved bytes without cleaning them. -/
 namespace Solidity.Yul.Adapters.HeapOutputReserved.Controls
 open Solidity.Backend Solidity.Backend.MemoryOps.Physical Solidity.Evm.TryByteImage
 open Solidity.Yul.Views Solidity.Yul.Views.Controls

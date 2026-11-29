@@ -1,10 +1,7 @@
 import Solidity.Yul.Views.RetainedGuardedBranch
 import Solidity.Yul.Views.RetainedGuardObserverControls
 
-/-! Observed scalar guards select actual distinct success/halt arms. A tuple
-comparison guard captures its operands before conversion fails, bypassing both
-bodies. Tuple comparison is a typed evaluator boundary, not frontend admission;
-no exclusive provenance or general capture completeness is inferred. -/
+/-! Observed scalar guards select actual distinct success/halt arms. A tuple comparison guard captures its operands before conversion fails, bypassing both bodies. Tuple comparison is a typed evaluator boundary, not frontend admission; no exclusive provenance or general capture completeness is inferred. -/
 namespace Solidity.Yul.Views.Controls
 
 def rgeScalarCondition (flag : Bool) : Source.RExpr agEnv [agAliasTy,agAliasTy] .bool :=

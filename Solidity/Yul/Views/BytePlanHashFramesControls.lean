@@ -1,10 +1,7 @@
 import Solidity.Yul.Views.BytePlanHashFrames
 import Solidity.Yul.Views.BytePlanHashAliasControls
 
-/-! A child returns the hash of a mutated string-backed bytes alias while its
-caller retains different aliases. The same reached raw map reconstructs the
-whole caller store, for every original heap typing. Halt controls preserve the
-real source heap prefix; local substitution does not implement heap rollback. -/
+/-! A child returns the hash of a mutated string-backed bytes alias while its caller retains different aliases. The same reached raw map reconstructs the whole caller store, for every original heap typing. Halt controls preserve the real source heap prefix; local substitution does not implement heap rollback. -/
 namespace Solidity.Yul.Views.BytePlanHashFrames.Controls
 open Solidity.Yul.Views.Controls
 open MultiRootByteWrites.Controls

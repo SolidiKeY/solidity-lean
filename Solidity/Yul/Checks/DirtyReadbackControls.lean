@@ -1,15 +1,7 @@
 import Solidity.Yul.DirtyReadback
 import Solidity.Yul.Checks.LocalBlock
 
-/-! Controls of `Solidity.Yul.DirtyReadback` (user decision H109). Each
-word-level positive is a probe of [`tests/evm-reference/dirty-locals.json`](https://github.com/SolidiKeY/solidity-lean-coord/blob/b439c8cb656bec288415675d92884626ef965492/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/evm-reference/dirty-locals.json)
-(pinned solc 0.8.38, optimizer off), in both pipelines, cited by probe name;
-the frame-level
-ones reuse `Checks.LocalBlock`'s mixed frame (a `bool`, two external function
-values, a `uint8` and a `bytes1`) and its `dirtyFalse`/`dirtyTwo` frames.
-`LocalBlock`'s `RawCoherent.coherent` refusals of those frames stay as they
-are: a dirty frame is not coherent with its clean backup, and the readback is
-the separate, explicit cleaning boundary. -/
+/-! Controls of `Solidity.Yul.DirtyReadback` (user decision H109). Each word-level positive is a probe of [`tests/evm-reference/dirty-locals.json`](https://github.com/SolidiKeY/solidity-lean-coord/blob/b439c8cb656bec288415675d92884626ef965492/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/evm-reference/dirty-locals.json) (pinned solc 0.8.38, optimizer off), in both pipelines, cited by probe name; the frame-level ones reuse `Checks.LocalBlock`'s mixed frame (a `bool`, two external function values, a `uint8` and a `bytes1`) and its `dirtyFalse`/`dirtyTwo` frames. `LocalBlock`'s `RawCoherent.coherent` refusals of those frames stay as they are: a dirty frame is not coherent with its clean backup, and the readback is the separate, explicit cleaning boundary. -/
 namespace Solidity.Yul.Checks.DirtyReadbackControls
 open Solidity.Yul.Checks.LocalBlock
 open Solidity.Yul.DirtyReadback (cleanWord frame)

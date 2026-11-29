@@ -1,10 +1,7 @@
 import Solidity.Yul.Adapters.P6RetainedByteHeader
 import Solidity.Yul.Views.RetainedByteHeaderControls
 
-/-! Actual packed-family physical header stores over three retained objects.
-Old string padding becomes live at length64; byte/string family tags, original
-capacity and complete raw-map writeback remain distinct from source admission.
-The bounded physical frame agrees with all real owned and reserved bytes. -/
+/-! Actual packed-family physical header stores over three retained objects. Old string padding becomes live at length64; byte/string family tags, original capacity and complete raw-map writeback remain distinct from source admission. The bounded physical frame agrees with all real owned and reserved bytes. -/
 namespace Solidity.Yul.Adapters.P6RetainedByteHeader.Controls
 open Solidity.Backend Solidity.Backend.MemoryOps.Physical Solidity.Evm.TryByteImage
 open Solidity.Yul.Views Solidity.Yul.Views.Controls
