@@ -46,9 +46,8 @@ theorem realizeInventory_images {E : Source.Env} {origin h : Source.Heap E.layou
     let image := u.object.image.transport q2 t2 addr
     let es2 := refreshMixedEntries q u.entry.id u.object.data ht q2 rfl image es
     apply ih (current.write u.entry.id u.object.data ht) q2 r2 t2 es2 (fun v member => raw v (List.mem_cons_of_mem _ member))
-    intro f member outside
-    obtain ⟨e,oldMember,same⟩ := List.mem_map.mp member
-    subst f
+    refine List.forall_mem_map.mpr ?_
+    intro e oldMember outside
     rw [refreshed_image_encode]
     by_cases eq : e.id = u.entry.id
     · rw [if_pos eq,MemoryImage.transport_encode,addr]
@@ -109,22 +108,11 @@ theorem inventoryStateWriteback_view {E : Source.Env} {Γ : Source.RCtx} {origin
       (realized.entries.map MixedHeapEntry.id).Nodup ∧ encodeMixedHeap realized.placement realized.entries m = m := by
   obtain ⟨us,decoded,same⟩ := Option.map_eq_some_iff.mp step
   subst result
-  let realized := realizeInventory allocated p history us s.2.heap p history rfl es
-  have raw := decodeInventoryUpdates_raw allocated p es es m us decoded
-  have ids := decodeInventoryUpdates_ids allocated p es es m us decoded
-  have images := realizeInventory_images allocated p history us s.2.heap p history rfl es m raw (by
-    intro e member outside
-    have present : e.id ∈ us.map (fun u => u.entry.id) := by rw [ids]; exact List.mem_map.mpr ⟨e,member,rfl⟩
-    obtain ⟨u,member,eq⟩ := List.mem_map.mp present
-    exact False.elim (outside u member eq.symm))
-  refine ⟨realized,realizeInventory_run allocated p history us s p history rfl es,
-    realizeInventory_coverage allocated p history us s.2.heap p history rfl es coverage,?_,?_⟩
-  · rw [realizeInventory_ids]; exact distinct
-  · apply encodeMixedHeap_unchanged
-    intro e member
-    have reads := e.image.encode_reads m (realized.placement.address e.id)
-    rw [images e member] at reads
-    exact reads
+  obtain ⟨realized,run,covers,nodup,_,_,_,_,view⟩ :=
+    realizedInventory_writeback_view s allocated p history es coverage distinct m us
+      (decodeInventoryUpdates_raw allocated p es es m us decoded)
+      (decodeInventoryUpdates_ids allocated p es es m us decoded)
+  exact ⟨realized,run,covers,nodup,view⟩
 
 theorem inventoryStateWriteback_reads {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout}
     (s : Source.EMState E Γ) (allocated : Placement origin) (p : Placement s.2.heap)
@@ -141,13 +129,11 @@ theorem inventoryStateWriteback_reads {E : Source.Env} {Γ : Source.RCtx} {origi
   obtain ⟨realized,run,covers,nodup,same⟩ := inventoryStateWriteback_view s allocated p history es coverage distinct m result step
   refine ⟨realized,run,?_,?_⟩
   · intro a τ data off w found read
-    have eq := encodeMixedHeap_source_word realized.placement realized.entries nodup covers m a τ data found off w read
-    rw [same] at eq
-    exact eq
+    rw [←same]
+    exact encodeMixedHeap_source_word realized.placement realized.entries nodup covers m a τ data found off w read
   · intro a τ data off b found read
-    have eq := encodeMixedHeap_source_byte realized.placement realized.entries nodup covers m a τ data found off b read
-    rw [same] at eq
-    exact eq
+    rw [←same]
+    exact encodeMixedHeap_source_byte realized.placement realized.entries nodup covers m a τ data found off b read
 
 theorem inventoryStateWriteback_reserved {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout}
     (s : Source.EMState E Γ) (allocated : Placement origin) (p : Placement s.2.heap)
