@@ -6,12 +6,14 @@ import shlex
 
 H55_REST_KIND = 'h55-rest-fixture-source'
 H55_REST_PREFIX = 'h55-rest-fixture:'
-# (fixture, fixture blob, reader, reader blob, read line)
+# (input, input blob, reader, reader blob, source line)
 H55_REST_REVIEWED = frozenset({
     ('tests/h55/shared-fixtures/backend-remaining-modules.txt', '9c4a0d859d55ff4e8634255d0d87884fd2b96c9f',
      'scripts/h55/shared-fixtures/generate_backend_remaining_audits.py', '36588e518f149d5601a967d52814a99425f9bccd', 8),
     ('tests/h55/shared-fixtures/g19-exec-modules.txt', 'cd3cdabcd21416a50de1a7f463fbd58825e0e136',
      'scripts/h55/shared-fixtures/generate_g19_exec_audits.py', 'd596cfc08ad447d7cc1742d06cdfac4b2d6e25c0', 8),
+    ('scripts/h55/result-size-cache/poll.py.patch', '8db521d46e806cd0575d97905a204a3712ed3ae8',
+     'tests/h55/result-size-cache/test_validate_result.py', '47138faa8717d5a4f8fabcb3bb51625430e5d8f2', 202),
 })
 
 
@@ -23,6 +25,39 @@ def h55_rest_literal_read(text, target, line):
     except (SyntaxError, ValueError, RecursionError):
         return False
     return any(n.lineno == line and ast.dump(n) == expected for n in tree.body)
+
+
+def h55_rest_conditional_patch(text, target, line):
+    """Recognize all three conditional tests on the reviewed exact test blob.
+
+    The patch is passed to the patch utility only after checking for an
+    external snapshot. No property of that external snapshot is inferred.
+    """
+    if line != 202:
+        return False
+    try:
+        tree = ast.parse(text)
+        expected_path = ast.dump(ast.parse("patch = ROOT / %r" % target).body[0])
+        expected_guard = ast.dump(ast.parse(
+            'if not original.is_file(): self.skipTest("coordinator snapshot unavailable")').body[0])
+        expected_call = ast.dump(ast.parse(
+            'subprocess.run(["patch", "-p1", "-i", str(patch)], cwd=root, check=True, capture_output=True)').body[0])
+    except (SyntaxError, ValueError, RecursionError):
+        return False
+    tests = {n.name: n for c in tree.body if isinstance(c, ast.ClassDef) for n in c.body if isinstance(n, ast.FunctionDef)}
+    names = ('test_legacy_producer_and_strict_turn_association', 'test_full_poller_reports_exact_validation_error',
+             'test_legacy_poller_can_start_without_validator_install')
+    for name, nline in zip(names, (202, 266, 307)):
+        if name not in tests:
+            return False
+        nodes = list(ast.walk(tests[name]))
+        if not any(isinstance(n, ast.If) and ast.dump(n) == expected_guard for n in nodes):
+            return False
+        if not any(isinstance(n, ast.Assign) and n.lineno == nline and ast.dump(n) == expected_path for n in nodes):
+            return False
+        if not any(isinstance(n, ast.Expr) and ast.dump(n) == expected_call for n in nodes):
+            return False
+    return True
 
 
 def h55_rest_root(classifier, graph, catalog, entry, reviewed=None):
@@ -46,7 +81,7 @@ def h55_rest_root(classifier, graph, catalog, entry, reviewed=None):
         raise ValueError('unreviewed h55 fixture source: ' + p)
     if not globals()['_role_current'](classifier, repo, catalog, entry, [(p, b), (r, rb)]): return
     if (p not in repo.tree or r not in repo.texts or any(repo.tree[q][0] not in ('100644', '100755') for q in (p, r))
-            or not h55_rest_literal_read(repo.texts[r], p, line)):
+            or not (h55_rest_literal_read(repo.texts[r], p, line) or h55_rest_conditional_patch(repo.texts[r], p, line))):
         raise ValueError('invalid h55 fixture source read: ' + p)
     if not globals()['_entry_root'](graph, r, rb):
         if entry['input_revision'] == repo.ref: raise ValueError('h55 fixture reader is not a current entry root: ' + r)
@@ -58,11 +93,11 @@ def h55_rest_root(classifier, graph, catalog, entry, reviewed=None):
     graph.roots[identity].update({'source_only': True, 'source_blob': b, 'purpose': entry['purpose'],
         'program_role': H55_REST_KIND, 'reader': reader, 'source_declaration_revision': entry['input_revision'],
         'validation_at_measured_revision': {'status': 'unavailable', 'command': entry['command'],
-            'reason': 'Reviewed source binding only; no execution, read-anchor, pass, output, proof or runtime credit.'}})
+            'reason': 'Reviewed source binding only; conditional tests may skip. No execution, read-anchor, pass, output, proof or runtime credit.'}})
 
 
 def h55_rest_controls(env):
-    assert len(H55_REST_REVIEWED) == 2
+    assert len(H55_REST_REVIEWED) == 3
     sample = "modules = (ROOT / 'tests/h55/shared-fixtures/a.txt').read_text().splitlines()\n"
     target = 'tests/h55/shared-fixtures/a.txt'
     assert h55_rest_literal_read(sample, target, 1)
@@ -72,6 +107,59 @@ def h55_rest_controls(env):
     assert not h55_rest_literal_read(sample.replace('ROOT', 'OTHER'), target, 1)
     assert not h55_rest_literal_read(sample.replace('read_text()', 'write_text("x")'), target, 1)
     assert not h55_rest_literal_read('def bad(:\n', target, 1)
+    patch = 'scripts/h55/result-size-cache/poll.py.patch'
+    git = env['classifier']['git']
+    try: text = git(Path(env['classifier']['__file__']).resolve().parents[1], 'cat-file', 'blob',
+                    '47138faa8717d5a4f8fabcb3bb51625430e5d8f2').decode()
+    except ValueError: text = None
+    if text is not None:
+        assert h55_rest_conditional_patch(text, patch, 202)
+        assert not h55_rest_conditional_patch(text, patch, 203)
+        assert not h55_rest_conditional_patch(text, patch + '.bad', 202)
+        assert not h55_rest_conditional_patch(text.replace('self.skipTest', 'self.assertTrue', 1), patch, 202)
+        assert not h55_rest_conditional_patch(text.replace('"patch", "-p1"', '"other", "-p1"', 1), patch, 202)
+    h55_rest_role_controls(env)
+
+
+def h55_rest_role_controls(env):
+    """Exercise role activation, refusal, stale pins, and source-only limits."""
+    global H55_REST_REVIEWED
+    commit, run, rejected, blob = (env[k] for k in ('commit', 'run', 'rejected', 'blob'))
+    classifier, root = env['classifier'], env['root']
+    target, reader = 'tests/rest-control/data.txt', 'tests/rest-control/reader.py'
+    text = ("from pathlib import Path\nROOT = Path(__file__).resolve().parents[2]\n"
+            "modules = (ROOT / 'tests/rest-control/data.txt').read_text().splitlines()\n"
+            "print(modules)\n")
+    repo = commit({target: 'item\n', reader: text}, 'rest source control')
+    later = commit({'tests/rest-control/later.txt': 'later\n'}, 'rest source later')
+    entry = {'kind': globals()['SOURCE_ONLY_KIND'], 'path': reader, 'input_revision': repo.ref,
+             'source_blob': blob(repo, reader), 'command': ['python3', '-B', reader],
+             'entry_line': max(classifier['entrypoint_lines'](text.encode())), 'purpose': 'Synthetic source entry.'}
+    role = {'kind': H55_REST_KIND, 'path': target, 'input_revision': repo.ref,
+            'source_blob': blob(repo, target), 'command': ['python3', '-B', reader],
+            'reader': {'path': reader, 'blob': blob(repo, reader), 'line': 3}, 'purpose': 'Synthetic source role.'}
+    saved = H55_REST_REVIEWED
+    H55_REST_REVIEWED = frozenset({(target, role['source_blob'], reader, role['reader']['blob'], 3)})
+    try:
+        base_model, base = run(later, standalone=[entry])
+        model, rows = run(later, standalone=[entry, role])
+        assert base[target]['class'] != 'keep' and rows[target]['class'] == 'keep'
+        result = model['entry_points'][H55_REST_PREFIX + target]
+        assert result['source_only'] and result['validation_at_measured_revision']['status'] == 'unavailable'
+        assert rows[target]['runner_chain']['edges'] == []
+        assert set(model['entry_points']) - set(base_model['entry_points']) == {H55_REST_PREFIX + target}
+        rejected(repo, 'unreviewed h55 fixture source', standalone=[entry, dict(role, source_blob='0' * 40)])
+        rejected(repo, 'unsupported h55 fixture source invocation', standalone=[entry, dict(role, command=['python3', reader])])
+        rejected(repo, 'entry root', standalone=[role])
+        rejected(repo, 'invalid h55 fixture source role', standalone=[entry, dict(role, extra=True)])
+        edited = commit({target: 'changed\n'}, 'rest source stale')
+        assert H55_REST_PREFIX + target not in run(edited, standalone=[entry, role])[0]['entry_points']
+        rejected(edited, 'source mismatch', standalone=[entry, dict(role, input_revision=edited.ref)])
+    finally:
+        H55_REST_REVIEWED = saved
+        classifier['git'](root, 'rm', '-q', '-r', '--ignore-unmatch', '--', 'tests/rest-control')
+        classifier['git'](root, '-c', 'user.name=Control', '-c', 'user.email=control@example.invalid',
+                          'commit', '-qm', 'rest source controls removed')
 
 
 globals()['register_source_role'](H55_REST_KIND, h55_rest_root, late=True)
