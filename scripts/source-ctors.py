@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The constructor-level definitions over `Syn`.
+"""Roadmap S00: the constructor-level definitions over `Syn`.
 
 `Solidity/Source/Syntax.lean` declares `inductive Syn : Cat → Type`. The
 definitions that follow it one line per constructor (`Ctor`, `Ctor.all`,
