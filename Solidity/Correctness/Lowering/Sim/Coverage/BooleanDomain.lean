@@ -1,9 +1,9 @@
 import Solidity.Goals.LoweringDiagram
 
 /-!
-# The H1361 Boolean control domain
+# Boolean control domain
 
-The syntax-defined domain selected for the H1184 restricted milestone toward
+The syntax-defined domain for restricted coverage toward
 `Solidity.Goals.loweringBySimulation`. Membership contains no decoder-success,
 association, production or acceptance premise. Decoder completeness and the
 nonvacuous production receipt remain separate obligations.
@@ -21,6 +21,9 @@ inductive Expr (names : List String) : RawExpr → Prop where
   | and {a b} : Expr names a → Expr names b → Expr names (.binop .and a b)
   | or {a b} : Expr names a → Expr names b → Expr names (.binop .or a b)
   | eq {a b} : Expr names a → Expr names b → Expr names (.binop .eqB a b)
+
+  | ne {a b} : Expr names a → Expr names b → Expr names (.binop .neB a b)
+  | cond {c a b} : Expr names c → Expr names a → Expr names b → Expr names (.ternary c a b)
 
 mutual
   /-- Boolean control statements; `inside` permits abrupt exits only in loops. -/
