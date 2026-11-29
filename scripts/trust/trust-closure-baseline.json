@@ -102,8 +102,6 @@
     "_private.Solidity.Evm.MemoryCompile.0.Solidity.Evm.Memory.rhsAllocationExpr",
     "_private.Solidity.Evm.MemoryCompile.0.Solidity.Evm.Memory.rhsAllocationExpr.match_1",
     "_private.Solidity.Evm.MemoryCompile.0.Solidity.Evm.Memory.rhsAllocationExpr.match_3",
-    "_private.Solidity.Evm.MemoryCompound.0.Solidity.Evm.Memory.compound_accepts",
-    "_private.Solidity.Evm.MemoryCompound.0.Solidity.Evm.Memory.compound_ret",
     "_private.Solidity.Evm.MemoryCopyBound.0.Solidity.Evm.Memory.arrayCopyDemand",
     "_private.Solidity.Evm.MemoryCopyBound.0.Solidity.Evm.Memory.arrayCopyDemand.match_1",
     "_private.Solidity.Evm.MemoryCopyBound.0.Solidity.Evm.Memory.arrayCopyDemand.match_3",
@@ -6709,8 +6707,8 @@
     },
     {
       "module": "Solidity.Evm.Layout",
-      "declarations": 49,
-      "lines": 221,
+      "declarations": 43,
+      "lines": 205,
       "sourceCeiling": false
     },
     {
@@ -6757,8 +6755,8 @@
     },
     {
       "module": "Solidity.Evm.MemoryCompound",
-      "declarations": 6,
-      "lines": 13,
+      "declarations": 4,
+      "lines": 9,
       "sourceCeiling": false
     },
     {
@@ -7154,7 +7152,7 @@
     {
       "module": "Solidity.Hash.CollisionBound",
       "declarations": 4,
-      "lines": 19,
+      "lines": 9,
       "sourceCeiling": false
     },
     {
@@ -7314,6 +7312,12 @@
       "sourceCeiling": false
     },
     {
+      "module": "Solidity.Semantics.Storage.TypeLayout",
+      "declarations": 6,
+      "lines": 16,
+      "sourceCeiling": false
+    },
+    {
       "module": "Solidity.Semantics.Storage.Values",
       "declarations": 116,
       "lines": 294,
@@ -7370,43 +7374,43 @@
     {
       "module": "Solidity.Theorems",
       "declarations": 42,
-      "lines": 229,
+      "lines": 223,
       "sourceCeiling": false
     },
     {
       "module": "Solidity.Theory.Bridge.Denote",
       "declarations": 13,
-      "lines": 91,
+      "lines": 79,
       "sourceCeiling": false
     },
     {
       "module": "Solidity.Theory.Typed.Obs.Ops",
       "declarations": 20,
-      "lines": 64,
+      "lines": 40,
       "sourceCeiling": false
     },
     {
       "module": "Solidity.Theory.Typed.Obs.Paths",
       "declarations": 42,
-      "lines": 99,
+      "lines": 83,
       "sourceCeiling": false
     },
     {
       "module": "Solidity.Theory.Typed.Obs.Values",
       "declarations": 59,
-      "lines": 143,
+      "lines": 114,
       "sourceCeiling": false
     },
     {
       "module": "Solidity.Typing.CleanTail",
       "declarations": 8,
-      "lines": 43,
+      "lines": 37,
       "sourceCeiling": false
     },
     {
       "module": "Solidity.Typing.Values",
       "declarations": 8,
-      "lines": 31,
+      "lines": 25,
       "sourceCeiling": false
     },
     {
@@ -10853,10 +10857,10 @@
       ]
     }
   ],
-  "totalDeclarations": 6233,
-  "totalLines": 26134,
+  "totalDeclarations": 6231,
+  "totalLines": 26021,
   "change": {
-    "reason": "Additive v2 exact compiler endpoint restatement after master2e9b6965; frozen earlier public statements retained, both refusals and accepted-world premise preserved.",
-    "previousSha256": "0ab4c8856a64bfb7a6bbc441b0ca9c236b8d6c2f79bdb66ceb8c943a24712cb5"
+    "reason": "Record current TypeLayout source-line growth for cifix-46235051861; preserve all public roots and statements.",
+    "previousSha256": "9aa1c36ada4659c7e04322b76f0798432c6477a281ea64213b03b0930e01a47d"
   }
 }

@@ -1,6 +1,5 @@
 <!-- Generated from docs/module-map/calculus.d/ by scripts/coord-tools/fragments.sh; edit the fragments there, not this file. -->
 # The calculus
-
 | Module | What it defines |
 |---|---|
 | `Calculus/RuleSyntax.lean` | The `dl{ … }` notation: schemas (taclets, whose formulas are written scoped, `fmlC`; update schemas `{u ‖ {u}u2}`; terms written by their symbols' KeY names and turned into the scoped `Tms` symbols by `coreNames`), the syntax of `tm{ … }` (read by `Calculus/TermLib/Rules.lean`, printed by `Calculus/TermLib.lean`), `⊨ᶠ`/`⊧` (`Fml.Valid`/`holds` of a scoped formula: `elabValidHolds`), and the printers' builders for taclets, premises, goals, terms (`pp.sol.key`: KeY's long forms).  Split by topic into the pieces below (`docs/parallelism.md`), this module the umbrella. |
@@ -238,7 +237,6 @@
 | `Calculus/DecisionUIntSyntax.lean` | Bounded va1-decision checkpoint; typed scope and retained obligations are stated in the module. |
 | `Calculus/SolkeyAgreementH28/Freshness.lean` | Bounded solkey-ports checkpoint; typed scope and retained obligations are stated in the module. |
 | `Calculus/StorageOnlyHavoc.lean` | Bounded readonly-external checkpoint; typed scope and retained obligations are stated in the module. |
-
 | `Calculus/PrimitiveReturnTransport.lean` | Conditional declared-return-byte transport; authentication and frame production remain premises. |
 | `Calculus/StaticStorageTransport.lean` | Unchanged conditional storage-only theorem with a mode-selected witness in conservative opaque havoc semantics. |
 | `Calculus/DecisionMappingStruct.lean` | Fresh binders of a memory type no heap can hold (a struct with a mapping member, a mapping, a nonempty fixed array of mapping references, `RefTy.memVoid`): vacuously valid, negation refuted; certified answers on the lazy compound fallback. |

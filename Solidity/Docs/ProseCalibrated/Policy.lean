@@ -1,7 +1,6 @@
 import Solidity.Docs.ProseCalibrated.Allowance
 
-/-! Acceptance, fail-closed and shrink laws for the frozen calibrated policy.
-They concern the model's decision only, not checker correspondence. -/
+/-! Frozen acceptance, fail-closed and shrink model laws; checker correspondence remains external. -/
 namespace Solidity.Docs.ProseCalibrated
 
 open Solidity.Goals.ProseCalibrated

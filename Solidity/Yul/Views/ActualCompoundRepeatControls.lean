@@ -1,10 +1,7 @@
 import Solidity.Yul.Views.RetainedCompoundRepeatControls
 import Solidity.Yul.Views.ActualScalarFrameControls
 
-/-! Complete reached-state linkage for the second actual dormant compound
-expression. Existing frame/registry laws are transported through that equality,
-not through equality of selected return values. This is an inhabited finite
-Source witness, not arbitrary expression or changing-ownership adequacy. -/
+/-! Finite Source witness only; no arbitrary-expression or changing-ownership adequacy. -/
 namespace Solidity.Yul.Views.Controls
 
 theorem ac_second_source (G : Source.Glob agEnv) :

@@ -1,9 +1,6 @@
 import Solidity.Yul.Compilation.FramedControl
 import Solidity.Yul.Compilation.FramedWordLoweringControls
-/-! Concrete sequential composition of existing original statement/expression
-compilers. The entire intermediate stack is derived, not an input assumption.
-These are compiler-model controls, not native bytes/1024-word admission or a
-new source construct. Dirty numeric caller words and all nonstack fields stay. -/
+/-! Model compilers only; no native bytes, 1024-word admission or new Source construct. -/
 namespace Solidity.Yul.Compilation.FramedControl.Controls
 open Backend Scalar Selection MachineAdapter
 open SignedInstructionCertificates.Controls

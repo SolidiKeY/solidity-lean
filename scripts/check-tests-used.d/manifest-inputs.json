@@ -436,6 +436,755 @@
           "commit": "05b3f3f3a0bbb708eb00e86025811aee3eee15b3"
         },
         "purpose": "H2614 reviewed source-data consumption intent, bound to the exact driver object and line; no claim that the conditional configured reader executed. Source only: no passing validation, read anchor, helper, child, output, proof or runtime credit."
+      },
+      {
+        "kind": "h55-rest-fixture-source",
+        "path": "scripts/h55/result-size-cache/poll.py.patch",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "source_blob": "8db521d46e806cd0575d97905a204a3712ed3ae8",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h55/result-size-cache/test_validate_result.py"
+        ],
+        "reader": {
+          "path": "tests/h55/result-size-cache/test_validate_result.py",
+          "blob": "47138faa8717d5a4f8fabcb3bb51625430e5d8f2",
+          "line": 202
+        },
+        "purpose": "H2612 exact reviewed source binding only. Conditional poller tests may skip; original coordinator poll.py remains UNVERIFIABLE and is not reconstructed. No observed read, execution, pass, read-anchor, helper, output, proof or runtime credit."
+      },
+      {
+        "kind": "h55-rest-fixture-source",
+        "path": "tests/h55/shared-fixtures/backend-remaining-modules.txt",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "source_blob": "9c4a0d859d55ff4e8634255d0d87884fd2b96c9f",
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h55/shared-fixtures/generate_backend_remaining_audits.py"
+        ],
+        "reader": {
+          "path": "scripts/h55/shared-fixtures/generate_backend_remaining_audits.py",
+          "blob": "36588e518f149d5601a967d52814a99425f9bccd",
+          "line": 8
+        },
+        "purpose": "H2612 exact reviewed top-level list input binding before the generator output argument; source intent only. No observed read, execution, pass, read-anchor, helper, output, proof or runtime credit."
+      },
+      {
+        "kind": "h55-rest-fixture-source",
+        "path": "tests/h55/shared-fixtures/g19-exec-modules.txt",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "source_blob": "cd3cdabcd21416a50de1a7f463fbd58825e0e136",
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h55/shared-fixtures/generate_g19_exec_audits.py"
+        ],
+        "reader": {
+          "path": "scripts/h55/shared-fixtures/generate_g19_exec_audits.py",
+          "blob": "d596cfc08ad447d7cc1742d06cdfac4b2d6e25c0",
+          "line": 8
+        },
+        "purpose": "H2612 exact reviewed top-level list input binding before the generator output argument; source intent only. No observed read, execution, pass, read-anchor, helper, output, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/automation-benchmark/h82-static-handoff-v1/API-only.unvalidated.patch",
+        "source_blob": "09700c3dd75edeb34e311c03aad854a9d90dccb5",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/automation-benchmark/h82-static-handoff-v1/verify.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/automation-benchmark/h82-static-handoff-v1/verify.py",
+          "blob": "36c83e104991a2a799e79fc7213eb2411af6436e",
+          "line": 75,
+          "entry_line": 88,
+          "call_line": 89
+        },
+        "operation": "patch-check",
+        "bindings": [],
+        "purpose": "H2614 exact reviewed historical source provenance and pinned selector/helper bindings only. Bare reader prefix is not an observed invocation; branch and external-evidence conditions may prevent reads. Missing historical bytes remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/automation-benchmark/h82-static-handoff-v1/evidence-manifest.json",
+        "source_blob": "fbb3c8f1b400737ccb7758d6c3863c9ab7d078a6",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/automation-benchmark/h82-static-handoff-v1/verify.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/automation-benchmark/h82-static-handoff-v1/verify.py",
+          "blob": "36c83e104991a2a799e79fc7213eb2411af6436e",
+          "line": 66,
+          "entry_line": 88,
+          "call_line": 89
+        },
+        "operation": "read-text",
+        "bindings": [],
+        "purpose": "H2614 exact reviewed historical source provenance and pinned selector/helper bindings only. Bare reader prefix is not an observed invocation; branch and external-evidence conditions may prevent reads. Missing historical bytes remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/automation-benchmark/h82-static-handoff-v1/reconciliation.json",
+        "source_blob": "4554716af6e37e91802c88c22ea492372336d006",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/automation-benchmark/h82-static-handoff-v1/verify.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/automation-benchmark/h82-static-handoff-v1/verify.py",
+          "blob": "36c83e104991a2a799e79fc7213eb2411af6436e",
+          "line": 67,
+          "entry_line": 88,
+          "call_line": 89
+        },
+        "operation": "read-text",
+        "bindings": [],
+        "purpose": "H2614 exact reviewed historical source provenance and pinned selector/helper bindings only. Bare reader prefix is not an observed invocation; branch and external-evidence conditions may prevent reads. Missing historical bytes remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/mutation-testing/bulk-data.json",
+        "source_blob": "740af8ce167a80f3ee2be3e519aeaffbcb639324",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/mutation-testing/tools/verify_candidate_inventory.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/mutation-testing/tools/verify_candidate_inventory.py",
+          "blob": "1999f8623ab7abfe4216d06574e1a3adb69c484c",
+          "line": 21,
+          "entry_line": 60,
+          "call_line": 62
+        },
+        "operation": "read-json",
+        "bindings": [
+          {
+            "path": "tests/h28-sol/mutation-testing/tools/archive_io.py",
+            "blob": "ee0b49470f5ed8a2e60d5e7123f48bb4086a421f",
+            "line": 17
+          },
+          {
+            "path": "tests/h28-sol/mutation-testing/tools/bulk_inputs.py",
+            "blob": "2d36256b0def09f09a71b020f2c1fe87d1f2f092",
+            "line": 24
+          }
+        ],
+        "purpose": "H2614 exact reviewed historical source provenance and pinned selector/helper bindings only. Bare reader prefix is not an observed invocation; branch and external-evidence conditions may prevent reads. Missing historical bytes remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/mutation-testing/guard-cases.draft.json",
+        "source_blob": "76c8691e0157983c369fa08077f7e79896c4f616",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/mutation-testing/tools/probe_cases.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/mutation-testing/tools/probe_cases.py",
+          "blob": "d19eec4adb24c9bb5414a7147cc604b6e8422a32",
+          "line": 38,
+          "entry_line": 145,
+          "call_line": 149
+        },
+        "operation": "read-text",
+        "bindings": [],
+        "purpose": "H2614 exact reviewed historical source provenance and pinned selector/helper bindings only. Bare reader prefix is not an observed invocation; branch and external-evidence conditions may prevent reads. Missing historical bytes remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/mutation-testing/inventory.draft.json",
+        "source_blob": "316bd6b836d0bfa1e5115164ea3651e9d5d32576",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/mutation-testing/tools/dispositions.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/mutation-testing/tools/dispositions.py",
+          "blob": "c1c4a0caa0595a129cc115dd6bec5f5253416247",
+          "line": 30,
+          "entry_line": 80,
+          "call_line": 81
+        },
+        "operation": "read-text",
+        "bindings": [],
+        "purpose": "H2614 exact reviewed historical source provenance and pinned selector/helper bindings only. Bare reader prefix is not an observed invocation; branch and external-evidence conditions may prevent reads. Missing historical bytes remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/mutation-testing/inventory.selected-suite.json",
+        "source_blob": "4d6008d33fdbf776d284dea5d9a679048becb425",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/mutation-testing/tools/selection_ledger.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/mutation-testing/tools/selection_ledger.py",
+          "blob": "bd9c68dba548ebd66009f48f8f9f2cb5b528c647",
+          "line": 159,
+          "entry_line": 169,
+          "call_line": 173
+        },
+        "operation": "read-committed",
+        "bindings": [
+          {
+            "path": "tests/h28-sol/mutation-testing/tools/selected_accounting.py",
+            "blob": "585c80fd909f44f89c526c3c9b9d999457374b82",
+            "line": 15
+          },
+          {
+            "path": "tests/h28-sol/mutation-testing/tools/bulk_inputs.py",
+            "blob": "2d36256b0def09f09a71b020f2c1fe87d1f2f092",
+            "line": 24
+          },
+          {
+            "path": "tests/h28-sol/mutation-testing/manifests/selected-suite.json",
+            "blob": "9d8682839fe1757ff644866118e946e00314255d",
+            "line": 7
+          }
+        ],
+        "purpose": "H2614 exact reviewed historical source provenance and pinned selector/helper bindings only. Bare reader prefix is not an observed invocation; branch and external-evidence conditions may prevent reads. Missing historical bytes remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/mutation-testing/manifests/selected-suite.json",
+        "source_blob": "9d8682839fe1757ff644866118e946e00314255d",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/mutation-testing/tools/selection_ledger.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/mutation-testing/tools/selection_ledger.py",
+          "blob": "bd9c68dba548ebd66009f48f8f9f2cb5b528c647",
+          "line": 146,
+          "entry_line": 169,
+          "call_line": 173
+        },
+        "operation": "read-committed",
+        "bindings": [
+          {
+            "path": "tests/h28-sol/mutation-testing/tools/selected_accounting.py",
+            "blob": "585c80fd909f44f89c526c3c9b9d999457374b82",
+            "line": 15
+          },
+          {
+            "path": "tests/h28-sol/mutation-testing/tools/bulk_inputs.py",
+            "blob": "2d36256b0def09f09a71b020f2c1fe87d1f2f092",
+            "line": 24
+          }
+        ],
+        "purpose": "H2614 exact reviewed historical source provenance and pinned selector/helper bindings only. Bare reader prefix is not an observed invocation; branch and external-evidence conditions may prevent reads. Missing historical bytes remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/solkey-ports/coverage.json",
+        "source_blob": "4ea0a75ee1d6c1b0a92bbcdb9673abd66e22c6b0",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/solkey-ports/accept.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/solkey-ports/accept.py",
+          "blob": "01af61bb913858679cfb09f5bb047aba68bb4f56",
+          "line": 41,
+          "entry_line": 10,
+          "call_line": 10
+        },
+        "operation": "read-text",
+        "bindings": [],
+        "purpose": "H2614 exact reviewed historical source provenance and pinned selector/helper bindings only. Bare reader prefix is not an observed invocation; branch and external-evidence conditions may prevent reads. Missing historical bytes remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/solkey-ports/declarations.json",
+        "source_blob": "f8676b444eda9f01a3f3d80c1057cb47fb2c1da4",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/solkey-ports/accept.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/solkey-ports/accept.py",
+          "blob": "01af61bb913858679cfb09f5bb047aba68bb4f56",
+          "line": 43,
+          "entry_line": 10,
+          "call_line": 10
+        },
+        "operation": "read-text",
+        "bindings": [],
+        "purpose": "H2614 exact reviewed historical source provenance and pinned selector/helper bindings only. Bare reader prefix is not an observed invocation; branch and external-evidence conditions may prevent reads. Missing historical bytes remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/solkey-ports/newFromCopySt.key",
+        "source_blob": "af286d3d262901a04f570f358dad43de29551683",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/solkey-ports/accept.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/solkey-ports/accept.py",
+          "blob": "01af61bb913858679cfb09f5bb047aba68bb4f56",
+          "line": 16,
+          "entry_line": 10,
+          "call_line": 10
+        },
+        "operation": "read-bytes",
+        "bindings": [
+          {
+            "path": "tests/h28-sol/solkey-ports/pin.json",
+            "blob": "8b316d0f49bb7d5b10a91398824641cdf39c6a75",
+            "line": 14
+          }
+        ],
+        "purpose": "H2614 exact reviewed historical source provenance and pinned selector/helper bindings only. Bare reader prefix is not an observed invocation; branch and external-evidence conditions may prevent reads. Missing historical bytes remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/solkey-ports/newFromWrite.key",
+        "source_blob": "54d0b7afe2db934bee54b50495acc3b98f9a6448",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/solkey-ports/accept.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/solkey-ports/accept.py",
+          "blob": "01af61bb913858679cfb09f5bb047aba68bb4f56",
+          "line": 16,
+          "entry_line": 10,
+          "call_line": 10
+        },
+        "operation": "read-bytes",
+        "bindings": [
+          {
+            "path": "tests/h28-sol/solkey-ports/pin.json",
+            "blob": "8b316d0f49bb7d5b10a91398824641cdf39c6a75",
+            "line": 6
+          }
+        ],
+        "purpose": "H2614 exact reviewed historical source provenance and pinned selector/helper bindings only. Bare reader prefix is not an observed invocation; branch and external-evidence conditions may prevent reads. Missing historical bytes remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/solkey-ports/pin.json",
+        "source_blob": "8b316d0f49bb7d5b10a91398824641cdf39c6a75",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/solkey-ports/accept.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/solkey-ports/accept.py",
+          "blob": "01af61bb913858679cfb09f5bb047aba68bb4f56",
+          "line": 9,
+          "entry_line": 10,
+          "call_line": 10
+        },
+        "operation": "read-text",
+        "bindings": [],
+        "purpose": "H2614 exact reviewed historical source provenance and pinned selector/helper bindings only. Bare reader prefix is not an observed invocation; branch and external-evidence conditions may prevent reads. Missing historical bytes remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/solkey-ports/registration.allow",
+        "source_blob": "cda126c77af4ce144211fa84f7a8e4e97da0d48a",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/solkey-ports/accept.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/solkey-ports/accept.py",
+          "blob": "01af61bb913858679cfb09f5bb047aba68bb4f56",
+          "line": 47,
+          "entry_line": 10,
+          "call_line": 10
+        },
+        "operation": "read-text",
+        "bindings": [],
+        "purpose": "H2614 exact reviewed historical source provenance and pinned selector/helper bindings only. Bare reader prefix is not an observed invocation; branch and external-evidence conditions may prevent reads. Missing historical bytes remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/solkey-ports/registration.json",
+        "source_blob": "91a41a3252f556a0b98a84e7467e149ad2f41a57",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/solkey-ports/accept.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/solkey-ports/accept.py",
+          "blob": "01af61bb913858679cfb09f5bb047aba68bb4f56",
+          "line": 46,
+          "entry_line": 10,
+          "call_line": 10
+        },
+        "operation": "read-text",
+        "bindings": [],
+        "purpose": "H2614 exact reviewed historical source provenance and pinned selector/helper bindings only. Bare reader prefix is not an observed invocation; branch and external-evidence conditions may prevent reads. Missing historical bytes remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/solkey-ports/trust-ledger.json",
+        "source_blob": "182d5a5c474c895319cc4daa0b0b5ebe3e08fb07",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/solkey-ports/accept.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/solkey-ports/accept.py",
+          "blob": "01af61bb913858679cfb09f5bb047aba68bb4f56",
+          "line": 68,
+          "entry_line": 10,
+          "call_line": 10
+        },
+        "operation": "read-text",
+        "bindings": [],
+        "purpose": "H2614 exact reviewed historical source provenance and pinned selector/helper bindings only. Bare reader prefix is not an observed invocation; branch and external-evidence conditions may prevent reads. Missing historical bytes remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h55-rest-input-role",
+        "path": "tests/h55/g49-final-theorem/pass-chain-premises.json",
+        "source_blob": "9b00ab3c95d8af0e929bdc34d61b0b204b6bd6c2",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h55/g49-final-theorem/premise-tools.py"
+        ],
+        "reader": {
+          "path": "scripts/h55/g49-final-theorem/premise-tools.py",
+          "blob": "51d874832f7df462ab428e23c37964b16d6ca61f",
+          "line": 145
+        },
+        "purpose": "H2614 exact reviewed input and reader source only. Bare entry prefix is not a demonstrated invocation; required mode, ownership, logs or external archives may prevent reads. Missing historical inputs remain UNVERIFIABLE. No observed read, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h55-rest-input-role",
+        "path": "tests/h55/g49-final-theorem/staging-manifest.json",
+        "source_blob": "385dcee7fe4028c5f9d0559af91838862cbf83b8",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h55/g49-final-theorem/premise-tools.py"
+        ],
+        "reader": {
+          "path": "scripts/h55/g49-final-theorem/premise-tools.py",
+          "blob": "51d874832f7df462ab428e23c37964b16d6ca61f",
+          "line": 139
+        },
+        "purpose": "H2614 exact reviewed input and reader source only. Bare entry prefix is not a demonstrated invocation; required mode, ownership, logs or external archives may prevent reads. Missing historical inputs remain UNVERIFIABLE. No observed read, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h55-rest-input-role",
+        "path": "tests/h55/interface-pairs/h82-input-modules.txt",
+        "source_blob": "0e183cb6f68b58228406e948a5f602433a4f8d66",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h55/interface-pairs/bounded_h82.py"
+        ],
+        "reader": {
+          "path": "scripts/h55/interface-pairs/bounded_h82.py",
+          "blob": "e60394a07668ac1978e6a2926108a0b4f70f9343",
+          "line": 59
+        },
+        "purpose": "H2614 exact reviewed input and reader source only. Bare entry prefix is not a demonstrated invocation; required mode, ownership, logs or external archives may prevent reads. Missing historical inputs remain UNVERIFIABLE. No observed read, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h55-rest-input-role",
+        "path": "tests/h55/interface-pairs/input-modules.txt",
+        "source_blob": "ca3a2c8187eae1b326df931ea1ffc90d89c193c7",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h55/interface-pairs/bounded.py"
+        ],
+        "reader": {
+          "path": "scripts/h55/interface-pairs/bounded.py",
+          "blob": "b4e5bcc01500a8e3c3a98a5b01750d594d274223",
+          "line": 56
+        },
+        "purpose": "H2614 exact reviewed input and reader source only. Bare entry prefix is not a demonstrated invocation; required mode, ownership, logs or external archives may prevent reads. Missing historical inputs remain UNVERIFIABLE. No observed read, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h55-rest-input-role",
+        "path": "tests/h55/interface-pairs/runtime.toml",
+        "source_blob": "201528a75ebc0e4712c683f680f5087d6be7ba25",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h55/interface-pairs/bounded.py"
+        ],
+        "reader": {
+          "path": "scripts/h55/interface-pairs/bounded.py",
+          "blob": "b4e5bcc01500a8e3c3a98a5b01750d594d274223",
+          "line": 58
+        },
+        "purpose": "H2614 exact reviewed input and reader source only. Bare entry prefix is not a demonstrated invocation; required mode, ownership, logs or external archives may prevent reads. Missing historical inputs remain UNVERIFIABLE. No observed read, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/mutation-testing/inventory.extended.draft.json",
+        "source_blob": "b021751c904b3f0e68a08749d9c0567f75dd7cfb",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/mutation-testing/tools/verify_bulk.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/mutation-testing/tools/verify_bulk.py",
+          "blob": "d22d851195d9e9d8015204d06baa2b6242d94a29",
+          "line": 155,
+          "entry_line": 169,
+          "call_line": 176
+        },
+        "operation": "pinned-local-inventory",
+        "bindings": [
+          {
+            "path": "tests/h28-sol/mutation-testing/bulk-data.json",
+            "blob": "740af8ce167a80f3ee2be3e519aeaffbcb639324",
+            "line": 252
+          },
+          {
+            "path": "tests/h28-sol/mutation-testing/manifests/combined-pilot.json",
+            "blob": "ffe35aeafb00c027bb0221cc46a6d71311e3c6f6",
+            "line": 7
+          },
+          {
+            "path": "tests/h28-sol/mutation-testing/manifests/rollback-pilot.json",
+            "blob": "e15c0d2f51913fc4d44dfd953dddd36d817b90f5",
+            "line": 7
+          },
+          {
+            "path": "tests/h28-sol/mutation-testing/tools/bulk_inputs.py",
+            "blob": "2d36256b0def09f09a71b020f2c1fe87d1f2f092",
+            "line": 12
+          }
+        ],
+        "purpose": "H2893 exact local-only inventory selector/hash binding; local verification exits3 and is never a passing gate. Source only; missing historical/external inputs remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/mutation-testing/inventory.frame-selected.json",
+        "source_blob": "6bf0449d69733f44b35f86b9ba750680a50c0304",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/mutation-testing/tools/runner.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/mutation-testing/tools/runner.py",
+          "blob": "7fad642144fd1d2d2afc519e5deaa87a643ff0db",
+          "line": 86,
+          "entry_line": 89,
+          "call_line": 95
+        },
+        "operation": "pilot-inventory",
+        "bindings": [
+          {
+            "path": "tests/h28-sol/mutation-testing/tools/engine.py",
+            "blob": "c1578c4b34c88c7e16ed09d1091b223a0406033e",
+            "line": 133
+          },
+          {
+            "path": "tests/h28-sol/mutation-testing/tools/bulk_inputs.py",
+            "blob": "2d36256b0def09f09a71b020f2c1fe87d1f2f092",
+            "line": 24
+          },
+          {
+            "path": "tests/h28-sol/mutation-testing/manifests/frame-pilot.json",
+            "blob": "baa23e1690bc1aedb2c47a0335587d0ec3ef3aef",
+            "line": 7
+          }
+        ],
+        "purpose": "H2893 exact frame-pilot inventory selector/hash source binding; branch/cache/write-scope guards may prevent reads and no argv selecting the manifest is claimed. Source only; missing historical/external inputs remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/mutation-testing/runs/final-8fad7b13/acceptance.json",
+        "source_blob": "ea98d7f21b2cae76747d226637284260b0c36bba",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/mutation-testing/tools/seal.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/mutation-testing/tools/seal.py",
+          "blob": "5d8c24048d89a45eb660d58a8543f8e54a17da8a",
+          "line": 89,
+          "entry_line": 110,
+          "call_line": 111
+        },
+        "operation": "retained-run-json",
+        "bindings": [
+          {
+            "path": "tests/h28-sol/mutation-testing/tools/bulk.py",
+            "blob": "f6f3b09c5a88aff594c187f6fb7f643d44d08985",
+            "line": 43
+          },
+          {
+            "path": "tests/h28-sol/mutation-testing/runs/BULK.json",
+            "blob": "2ad31ad0faaac3a8530d07522208cbcaaefa8791",
+            "line": 4
+          },
+          {
+            "path": "tests/h28-sol/mutation-testing/runs/final-8fad7b13/seal.json",
+            "blob": "bf7888d42d7ce4abbf2e824356ea88a20b281240",
+            "line": 196
+          }
+        ],
+        "purpose": "H2893 exact H44 retained-run/seal selector and source-pin provenance; bulk preserves the bundle but never invokes seal/accept. No concrete argv, restored bundle or successful verification is claimed. Source only; missing historical/external inputs remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/mutation-testing/runs/final-8fad7b13/seal.json",
+        "source_blob": "bf7888d42d7ce4abbf2e824356ea88a20b281240",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/mutation-testing/tools/seal.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/mutation-testing/tools/seal.py",
+          "blob": "5d8c24048d89a45eb660d58a8543f8e54a17da8a",
+          "line": 73,
+          "entry_line": 110,
+          "call_line": 111
+        },
+        "operation": "retained-run-json",
+        "bindings": [
+          {
+            "path": "tests/h28-sol/mutation-testing/tools/bulk.py",
+            "blob": "f6f3b09c5a88aff594c187f6fb7f643d44d08985",
+            "line": 43
+          },
+          {
+            "path": "tests/h28-sol/mutation-testing/runs/BULK.json",
+            "blob": "2ad31ad0faaac3a8530d07522208cbcaaefa8791",
+            "line": 4
+          }
+        ],
+        "purpose": "H2893 exact H44 retained-run/seal selector and source-pin provenance; bulk preserves the bundle but never invokes seal/accept. No concrete argv, restored bundle or successful verification is claimed. Source only; missing historical/external inputs remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/mutation-testing/runs/final-8fad7b13/summary.json",
+        "source_blob": "4e0978e46cd866e027e14f9cc5efd99ff0676de7",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/mutation-testing/tools/seal.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/mutation-testing/tools/seal.py",
+          "blob": "5d8c24048d89a45eb660d58a8543f8e54a17da8a",
+          "line": 92,
+          "entry_line": 110,
+          "call_line": 111
+        },
+        "operation": "retained-run-json",
+        "bindings": [
+          {
+            "path": "tests/h28-sol/mutation-testing/tools/bulk.py",
+            "blob": "f6f3b09c5a88aff594c187f6fb7f643d44d08985",
+            "line": 43
+          },
+          {
+            "path": "tests/h28-sol/mutation-testing/runs/BULK.json",
+            "blob": "2ad31ad0faaac3a8530d07522208cbcaaefa8791",
+            "line": 4
+          },
+          {
+            "path": "tests/h28-sol/mutation-testing/runs/final-8fad7b13/seal.json",
+            "blob": "bf7888d42d7ce4abbf2e824356ea88a20b281240",
+            "line": 195
+          }
+        ],
+        "purpose": "H2893 exact H44 retained-run/seal selector and source-pin provenance; bulk preserves the bundle but never invokes seal/accept. No concrete argv, restored bundle or successful verification is claimed. Source only; missing historical/external inputs remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-input-role",
+        "path": "tests/h28-sol/mutation-testing/tools/measure.c",
+        "source_blob": "cf2dca877f2ad83d8b68defa149280ac0c1d41a7",
+        "input_revision": "92aa95fcbfcef6e7ac73ea42d3f714e4dab138e6",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/mutation-testing/tools/seal.py"
+        ],
+        "reader": {
+          "path": "tests/h28-sol/mutation-testing/tools/seal.py",
+          "blob": "5d8c24048d89a45eb660d58a8543f8e54a17da8a",
+          "line": 83,
+          "entry_line": 110,
+          "call_line": 111
+        },
+        "operation": "sealed-tool-bytes",
+        "bindings": [
+          {
+            "path": "tests/h28-sol/mutation-testing/tools/bulk.py",
+            "blob": "f6f3b09c5a88aff594c187f6fb7f643d44d08985",
+            "line": 43
+          },
+          {
+            "path": "tests/h28-sol/mutation-testing/runs/BULK.json",
+            "blob": "2ad31ad0faaac3a8530d07522208cbcaaefa8791",
+            "line": 4
+          },
+          {
+            "path": "tests/h28-sol/mutation-testing/runs/final-8fad7b13/seal.json",
+            "blob": "bf7888d42d7ce4abbf2e824356ea88a20b281240",
+            "line": 87
+          },
+          {
+            "path": "tests/h28-sol/mutation-testing/tools/seal.py",
+            "blob": "5d8c24048d89a45eb660d58a8543f8e54a17da8a",
+            "line": 27
+          }
+        ],
+        "purpose": "H2893 exact conditional seal source-byte pin for measure.c; no compilation, execution, or relation to the external measurement binary is claimed. Source only; missing historical/external inputs remain UNVERIFIABLE. No observed consumption, execution, pass, helper, output, read-anchor, proof or runtime credit."
       }
     ]
   },
