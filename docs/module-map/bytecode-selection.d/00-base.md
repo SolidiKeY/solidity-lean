@@ -1,5 +1,4 @@
 # Executable bytecode selection
-
 | Module | Role |
 |---|---|
 | `Backend/Selection/Interface.lean` | Selection, frame, structured-control and same-program composition certificate statements; see [executable bytecode selection](../feature-work/executable-bytecode-selection.md). |
@@ -91,10 +90,7 @@
 | `Backend/AbiEntry/LengthCheck.lean` | Bounded abi-entry checkpoint; typed scope and retained obligations are stated in the module. |
 | `Backend/AbiEntry/LengthCheckControls.lean` | Bounded abi-entry checkpoint; typed scope and retained obligations are stated in the module. |
 | `Backend/AbiEntry/LengthCheckInterface.lean` | Bounded abi-entry checkpoint; typed scope and retained obligations are stated in the module. |
-
-
 ## V15 selected stack consumers
-
 | Module | Role |
 |---|---|
 | `Bridge/SolidityBridge/RoadmapV15/P10/StackSelectionAgreement.lean` | Published one-based IR DUP/SWAP and POP certificates composed with charged fetched execution and separate complete frames. |

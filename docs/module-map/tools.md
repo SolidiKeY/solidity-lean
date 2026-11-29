@@ -33,8 +33,12 @@ Commands for people; they prove nothing beyond the certificates they check.
 | `Examples/GoalPins/Probe.lean` | Probes of `GoalPins.digest` (`tacletsPartitioned`) and `GoalPins.Split.digest` (all five finish components): each fails unless the digest is 32 bytes; the bytes are not pinned. |
 | `Tools/GoalPins/Check.lean` | Executable structural, encoding and digest checker; exact correspondence with `CheckGraph`, determinism and eventual completeness for correct pins. |
 | `Examples/GoalPins/Check.lean` | Concrete duplicate, malformed and clean empty pin cases consuming the checker and its exported laws. |
+| `Tools/GoalPins/Decode.lean` | Row decoder and exact `DecodeGraph` characterization (`decode_exact`). |
+| `Examples/GoalPins/Decode.lean` | Canonical decision and malformed row regression checks. |
 | `Tools/GoalPins/EncodeTerms.lean` | Scoped canonical terms and raw observations encode; labels and trees encode when their terms and labels do. |
 | `Examples/GoalPins/EncodeTerms.lean` | Concrete checks for raw term and labelled tree encoding. |
+| `Tools/GoalPins/EncodeDerive.lean` | Derived goal-pin trees have encodable labels; `success_encodes` connects the root graph to encoding success. |
+| `Examples/GoalPins/EncodeDerive.lean` | Successful recomputation yields a successful digest via the root graph and encoding theorem. |
 | `Docs/ProseRatio/Allowance.lean` | Floor rounding, value equivalence and minimum bounds. |
 | `Docs/ProseRatio/Classification.lean` | Acceptance over all areas and inert or code-free padding. |
 | `Docs/ProseRatio/Policy.lean` | Missing entries, shrink-only policy updates and ratio-preserving growth. |

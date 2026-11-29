@@ -1,10 +1,7 @@
 import Solidity.Yul.Views.SharedZeroLocalWriteback
 import Solidity.Yul.Views.SharedZeroReadControls
 
-/-! Actual allocated empty-array IDs enter three typed bindings: two distinct
-references and a same-ID alias. Shared physical checks retain each binding's
-identity through real Source local writes, including static frames. Physical
-preparation failures do not become Source refusal or successful no-ops. -/
+/-! Physical preparation failure is neither Source refusal nor a successful no-op. -/
 namespace Solidity.Yul.Views.SharedZeroLocalWriteback.Controls
 open SharedZeroRead SharedZeroRead.Controls
 
