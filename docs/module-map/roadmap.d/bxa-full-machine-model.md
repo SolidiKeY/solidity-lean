@@ -9,3 +9,4 @@
 | `Backend/Passes/Bytes/FullMachine/Effect.lean` | Raw full-state component dispatch and actual byte fetch with exact v1 scalar/control and memory-step bridges; preserves terminal payloads but leaves global fault/completion, capacity and rollback policy unfrozen. |
 | `Backend/Passes/Bytes/FullMachine/SourceIntrinsic.lean` | H2944 lossless pairing of existing typed source and intrinsic results, with exact equality and unchanged conditional intrinsic compatibility; no byte-entry premise or full agreement claim. |
 | `Backend/Passes/Bytes/FullMachine/RawRun.lean` | Generic terminal-preserving finite trace composition and raw continuation prefixes; zero budget is continuation, not failure or termination, and checked divergence remains a separate obligation. |
+| `Backend/Passes/Bytes/FullMachine/Checked.lean` | Checked supported effects, finite faults, STOP/end-PC completion and exact nonfault compatibility. |
