@@ -213,6 +213,25 @@ class Fixture(unittest.TestCase):
         self.assertIn("FAIL frozen area Yul", rep)
 
 
+    def test_frozen_controls_registration_keeps_aggregate_cap(self):
+        # Exact-file registration for the one-line frozen proof restoration.
+        path = "Solidity/Backend/FailurePaths/Controls.lean"
+        self.write(path, 1)
+        self.commit("restore frozen proof\n\nLean-Budget: x1ae-h62-native-checks-entrypoint-rest")
+        ok, rep = self.run_check(); self.assertTrue(ok, rep)
+        self.assertIn("strict aggregate non-generated Lean lines +1", rep)
+        self.write(path, 51); self.commit("exceeds aggregate cap")
+        ok, rep = self.run_check(); self.assertFalse(ok, rep)
+        self.assertIn("FAIL strict aggregate non-generated Lean lines +51", rep)
+
+    def test_frozen_controls_registration_keeps_neighbors_frozen(self):
+        self.write("Solidity/Backend/FailurePaths/OtherControls.lean", 1)
+        self.commit("outside registered Controls path\n\nLean-Budget: x1ae-h62-native-checks-entrypoint-rest")
+        ok, rep = self.run_check(); self.assertFalse(ok, rep)
+        self.assertIn("FAIL frozen area Backend", rep)
+        self.assertIn("FAIL frozen area Controls", rep)
+
+
 class Globs(unittest.TestCase):
     def test_globs(self):
         m = check.matches
@@ -228,7 +247,7 @@ class Globs(unittest.TestCase):
                                              "e2b-loops-producer", "yv1-yul-layout-view",
                                              "finish-intrinsic-session", "finish-lowering-sim", "finish-panic",
                                              "finish-line", "finish-yul-layout", "calls-program-bridge",
-                                             "o1-optimizer-domain", "yul-stateful-run"})
+                                             "o1-optimizer-domain", "yul-stateful-run", "x1ae-h62-native-checks-entrypoint-rest"})
         self.assertEqual(CFG["steps"]["yv1-yul-layout-view"], ["Solidity/Yul/Layout/**"])
         self.assertEqual(CFG["steps"]["finish-intrinsic-session"], ["Solidity/Correctness/IntrinsicSession/**", "Solidity/Semantics/IntrinsicSession/**"])
         self.assertEqual(CFG["steps"]["finish-lowering-sim"], ["Solidity/Correctness/Lowering/Sim/**"])
@@ -236,7 +255,8 @@ class Globs(unittest.TestCase):
         self.assertEqual(CFG["steps"]["finish-line"], ["Solidity/Finish/**"])
         self.assertEqual(CFG["steps"]["finish-yul-layout"], ["Solidity/Yul/Layout/**"])
         self.assertEqual(CFG["steps"]["calls-program-bridge"], ["Solidity/Backend/InternalFlow/CallsProgramBridge*.lean"])
-        self.assertEqual(CFG["strict_aggregate_steps"], ["o1-optimizer-domain", "yul-stateful-run"])
+        self.assertEqual(CFG["strict_aggregate_steps"], ["o1-optimizer-domain", "yul-stateful-run", "x1ae-h62-native-checks-entrypoint-rest"])
+        self.assertEqual(CFG["steps"]["x1ae-h62-native-checks-entrypoint-rest"], ["Solidity/Backend/FailurePaths/Controls.lean"])
         self.assertEqual(CFG["steps"]["yul-stateful-run"], ["Solidity/Yul/StatefulRun.lean", "Solidity/Yul/StatefulImport.lean"])
         self.assertEqual(CFG["steps"]["o1-optimizer-domain"], ["Solidity/Backend/CompilerOptimizerDomain.lean", "Solidity/Backend/CompilerOptimizerDomain/**"])
 
