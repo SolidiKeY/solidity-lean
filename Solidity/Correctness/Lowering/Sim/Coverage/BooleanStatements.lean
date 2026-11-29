@@ -527,6 +527,24 @@ theorem inequality_assignment_write (hk : Solidity.Goals.elabKernelTotal)
 
 end BooleanReceipt
 
+/-- Empty top-level input cannot satisfy the frozen loop reading convention:
+its spelling resolves to no items, whereas a loop body reads one statement. -/
+theorem empty_loop_unassociated {b : Body} {u : Emitted}
+    (site : b.site = .loop) (raw : b.input.raw = [])
+    (m : Solidity.Lowering.V07.ContextMap b.ctx u.Γ) : ¬ diagram.Assoc b u m := by
+  intro assoc
+  obtain ⟨s, spells, reads⟩ := assoc.2.2.2
+  obtain ⟨_, C, L, items, L', d, _, _, spelled, rfl⟩ := spells
+  change Total.Spells.ItemsT Total.Decode.tables1 .body b.input.raw items at spelled
+  rw [raw] at spelled
+  cases spelled
+  cases d
+  simp only [Reads, site] at reads
+  have shape := congrArg (fun p : Total.SourceProgram =>
+    match p.control, p.before, p.after, p.items with
+    | _, _, _, .nil => true | _, _, _, _ => false) reads
+  cases shape
+
 end Solidity.Correctness.Lowering.Sim.Coverage
 
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.diagram_total_boolean_statements
@@ -536,3 +554,5 @@ end Solidity.Correctness.Lowering.Sim.Coverage
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.diagram_total_primitive_state_boolean_statements
 
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.diagram_total_primitive_locals_boolean_statements
+
+#print axioms Solidity.Correctness.Lowering.Sim.Coverage.empty_loop_unassociated
