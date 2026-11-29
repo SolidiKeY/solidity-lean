@@ -1,5 +1,5 @@
 import Solidity.Yul.Adapters.P6HeapWordStore
-import Solidity.Yul.Views.RetainedArrayHeader
+import Solidity.Yul.Views.RetainedByteHeader
 
 /-! Actual P6/MSTORE dynamic header updates with original allocation history.
 Canonical elements are decoded from the SAME reached raw map, including dormant

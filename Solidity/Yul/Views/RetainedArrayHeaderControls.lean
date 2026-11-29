@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.RetainedArrayHeader
+import Solidity.Yul.Views.RetainedByteHeader
 import Solidity.Yul.Views.ReferenceDeleteRetainedControls
 
 /-! Whole-map closure of shrink2->0, allocating reference deletion, then

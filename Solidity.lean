@@ -5277,7 +5277,6 @@ import Solidity.Yul.Views.RetainedAllocation
 import Solidity.Yul.Views.RetainedAllocationOrder
 import Solidity.Yul.Views.RetainedAllocationRegions
 import Solidity.Yul.Views.RetainedArrayAgreement
-import Solidity.Yul.Views.RetainedArrayHeader
 import Solidity.Yul.Views.RetainedArrayImage
 import Solidity.Yul.Views.RetainedArrayLayout
 import Solidity.Yul.Views.RetainedArrayLength
