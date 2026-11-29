@@ -409,3 +409,187 @@ def paired_cli(association, trace, failures, ordinary, root, manifest, *, max_lo
                                          observed_revision=manifest['measured_revision'], current_revision=current_revision))
     return dict(status='nonpassing-paired' if observations else 'unavailable', credit='none', observations=observations,
                 caveat='exact reviewed historical/current context and source-root custody still required')
+
+
+def bounded_metadata(path, limit, expected_sha256=None):
+    import json
+    schema = load('schema')
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, 'rb') as stream:
+        info = os.fstat(stream.fileno())
+        schema.require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_size <= limit, 'metadata file bound/type')
+        data = stream.read(limit + 1)
+    schema.require(len(data) <= limit, 'metadata growth')
+    if expected_sha256 is not None:
+        schema.shape(expected_sha256, 'sha')
+        schema.require(hashlib.sha256(data).hexdigest() == expected_sha256, 'metadata SHA256 mismatch')
+    return json.loads(data.decode('utf-8'), object_pairs_hook=schema.unique,
+                      parse_int=schema.bounded_integer, parse_float=schema.reject_float, parse_constant=schema.reject_float)
+
+
+def executable_snapshot(path, limit):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, 'rb') as stream:
+        before = os.fstat(stream.fileno())
+        if not stat.S_ISREG(before.st_mode) or not before.st_mode & 0o111 or before.st_size > limit:
+            raise ValueError('executable must be a bounded regular executable file')
+        data = stream.read(limit + 1)
+        after = os.fstat(stream.fileno())
+    fields = ('st_dev', 'st_ino', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
+    if len(data) != before.st_size or any(getattr(before, k) != getattr(after, k) for k in fields):
+        raise ValueError('executable changed during bounded snapshot')
+    return hashlib.sha256(data).hexdigest()
+
+
+class OwnedOutput:
+    def __init__(self, path):
+        self.path = path
+        path.mkdir(mode=0o700, parents=True, exist_ok=False)
+        self.fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        self.identity = os.fstat(self.fd)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *unused):
+        os.close(self.fd)
+
+    def write(self, name, data):
+        current = self.path.lstat()
+        if (not stat.S_ISDIR(current.st_mode)
+                or (current.st_dev, current.st_ino) != (self.identity.st_dev, self.identity.st_ino)):
+            raise ValueError('owned output directory replaced')
+        if Path(name).name != name:
+            raise ValueError('artifact name must be a single path component')
+        fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_NONBLOCK,
+                     0o600, dir_fd=self.fd)
+        with os.fdopen(fd, 'wb') as stream:
+            stream.write(data)
+
+
+def collect_observation(command, scratch, manifest_path, output, targets, *, mode, timeout, limits,
+                        ordinary_path=None, ordinary_sha256=None):
+    """Explicit bridge: raw private evidence only, never a classifier fragment.
+
+    The legacy collector file and all its default contracts remain byte-identical.
+    The containing job must enforce the unchanged memory/VM limits; this is not
+    an execution sandbox. No ordinary run is fabricated: absent pinned evidence leaves pairing unavailable.
+    """
+    import json
+    import subprocess
+    import sys
+    schema, python, native = load('schema'), load('python'), load('native')
+    root, output = Path(scratch).resolve(), Path(output).resolve()
+    tool_root = Path(__file__).resolve().parents[2]
+    schema.require(root != tool_root and not root.is_relative_to(tool_root), 'isolated scratch checkout required')
+    schema.require(not output.is_relative_to(root) and not output.is_relative_to(tool_root), 'external output required')
+    required = {'max_events', 'max_capture_bytes', 'max_output_bytes', 'max_hook_bytes', 'max_image_bytes'}
+    schema.require(set(limits) == required and all(type(x) is int and x > 0 for x in limits.values()), 'explicit producer budgets')
+    schema.require(type(timeout) is int and timeout > 0, 'explicit integer timeout')
+    schema.require(mode in ('python', 'native', 'node', 'wrapper'), 'observation mode')
+    schema.require(command and os.path.isabs(command[0]), 'exact absolute executable required')
+    schema.require(targets and len(targets) == len(set(targets)), 'explicit distinct target list')
+    manifest = bounded_metadata(manifest_path, limits['max_capture_bytes'])
+    head = subprocess.check_output(['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip()
+    schema.require(head == manifest['measured_revision'], 'scratch revision differs from manifest')
+    python.collector()['verify_inputs'](root, manifest)
+    for target in targets:
+        path = Path(target)
+        schema.require(not path.is_absolute() and '..' not in path.parts and str(path) == target
+                       and target in manifest['files'], 'target outside measured regular files')
+    sources = producer_sources()
+    image_digest = executable_snapshot(command[0], limits['max_image_bytes'])
+    with OwnedOutput(output) as owned:
+        environment = dict(os.environ)
+        invocation = dict(argv=command, cwd=str(root), env=[dict(name=k, value=v) for k, v in sorted(environment.items())],
+                          tools=[dict(path=command[0], sha256='', version='unavailable')],
+                          inputs=[dict(path=n, blob=manifest['files'][n]['blob'], sha256=manifest['files'][n]['sha256'],
+                                       bytes=(root / n).stat().st_size, revision=head) for n in sorted(manifest['files'])],
+                          external_inputs=[], external_outputs=[], timeout_seconds=timeout)
+        invocation['tools'][0]['sha256'] = image_digest
+        if Path(command[0]).resolve() == Path(sys.executable).resolve():
+            invocation['tools'][0]['version'] = sys.version.split()[0]
+        overrides = {}
+        capture = native.ByteCapture([str(root / name) for name in targets], max_capture_bytes=limits['max_capture_bytes'])
+        if mode == 'python':
+            overrides = python.prepare(root, manifest, output / 'hook')
+            environment.update(overrides)
+            site = output / 'hook/sitecustomize.py'
+            with site.open('a') as stream:
+                stream.write('runpy.run_path(' + repr(str(Path(__file__).resolve()))
+                             + ',run_name="failure_hook")["install_failure_hook"]()\n')
+            observer = FailureEvents(capture, root, overrides['X1_READ_LOG'], max_hook_bytes=limits['max_hook_bytes'])
+        else:
+            observer = CodeSites(capture, capture, max_image_bytes=limits['max_image_bytes'])
+        trace = native.trace(command, str(root), environment, timeout=timeout, max_events=limits['max_events'],
+                             max_output_bytes=limits['max_output_bytes'], observer=observer)
+        trace.update(measured_revision=head, producer_sources=sources,
+                     invocation=dict(invocation, env=[dict(name=k, value=v) for k, v in sorted(environment.items())]),
+                     instrumentation_overrides=overrides)
+        if mode == 'python':
+            package = observer.candidates(trace)
+            association = python_context(package, trace, root, manifest,
+                                         max_capture_bytes=limits['max_capture_bytes'], max_events=limits['max_events'])
+        else:
+            raw = capture.finish(trace)
+            association = native_context(trace, raw, observer.sites, invocation['tools'][0]['sha256'],
+                                         max_capture_bytes=limits['max_capture_bytes'], max_events=limits['max_events'],
+                                         language='native-image' if mode == 'native' else mode)
+            package = dict(capture=raw)
+        pairing = unavailable('pinned ordinary outcome/invocation not supplied')
+        if mode == 'python' and ordinary_path is not None:
+            schema.require(ordinary_sha256 is not None, 'ordinary artifact requires published SHA256')
+            ordinary = bounded_metadata(ordinary_path, schema.MAX_METADATA_BYTES, ordinary_sha256)
+            schema.require(set(ordinary) == {'outcome', 'invocation'}, 'ordinary descriptor keys')
+            pairing = paired_cli(association, trace, observer.failures, ordinary['outcome'], root, manifest,
+                                 ordinary_invocation=ordinary['invocation'], origins=observer.origins,
+                                 max_log_bytes=limits['max_output_bytes'], max_capture_bytes=limits['max_capture_bytes'],
+                                 max_events=limits['max_events'])
+        if producer_sources() != sources:
+            association, pairing = unavailable('producer source changed'), unavailable('producer source changed')
+        stdout = trace.pop('stdout')
+        owned.write('stdout.bin', stdout)
+        trace['stdout_artifact'] = dict(path=str(output / 'stdout.bin'), bytes=len(stdout), sha256=hashlib.sha256(stdout).hexdigest())
+        bundle = dict(kind='h145-private-raw-observation-package', schema_adopted=False, credit='none',
+                      admission='unavailable; no checker or row authorization', trace=trace, package=package,
+                      association=association, pairing=pairing, limits=limits, producer_sources=sources,
+                      remaining='Node/runtime/copy/compile witnesses and collector/caller/source-root custody remain separate')
+        data = (json.dumps(bundle, sort_keys=True, indent=2) + '\n').encode()
+        path = output / 'observation.json'
+        owned.write('observation.json', data)
+        return dict(collection_status=trace['status'], program_outcome=trace['result'], credit='none',
+                    admission='unavailable', artifact=dict(path=str(path), bytes=len(data), sha256=hashlib.sha256(data).hexdigest()))
+
+
+def observation_main():
+    import argparse
+    import json
+    parser = argparse.ArgumentParser(description='Explicit private byte/context observations; no census credit')
+    parser.add_argument('--observe-exact-bytes', action='store_true')
+    for name in ('scratch', 'manifest', 'output', 'mode', 'ordinary', 'ordinary-sha256'):
+        parser.add_argument('--' + name)
+    parser.add_argument('--target', action='append')
+    parser.add_argument('--timeout', type=int)
+    names = ('events', 'capture-bytes', 'output-bytes', 'hook-bytes', 'image-bytes')
+    for name in names:
+        parser.add_argument('--max-' + name, type=int)
+    parser.add_argument('command', nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+    if not args.observe_exact_bytes:
+        parser.error('observations require explicit --observe-exact-bytes')
+    if not all((args.scratch, args.manifest, args.output, args.mode, args.target, args.timeout)):
+        parser.error('scratch, manifest, output, mode, targets and timeout are required')
+    limits = {'max_' + name.replace('-', '_'): getattr(args, 'max_' + name.replace('-', '_')) for name in names}
+    command = args.command[1:] if args.command[:1] == ['--'] else args.command
+    try:
+        result = collect_observation(command, args.scratch, args.manifest, args.output, args.target, mode=args.mode,
+                                     timeout=args.timeout, limits=limits, ordinary_path=args.ordinary,
+                                     ordinary_sha256=args.ordinary_sha256)
+        print(json.dumps(result, sort_keys=True))
+        return 0 if result['collection_status'] == 'observed' else 1
+    except (OSError, ValueError, RuntimeError) as error:
+        parser.exit(1, str(error) + '\n')
+
+
+if __name__ == '__main__':
+    raise SystemExit(observation_main())

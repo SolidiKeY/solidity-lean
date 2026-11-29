@@ -348,6 +348,7 @@ import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.Shrink
 import Solidity.Examples.Goals.Taclets
 import Solidity.Examples.Goals.Total
+import Solidity.Examples.Goals.TotalWide
 import Solidity.Examples.Goals.TrustedSurfaceClosed
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Examples.Goals.YulLayoutPilot
@@ -368,6 +369,7 @@ import Solidity.Examples.LexRuleSyntax
 import Solidity.Examples.LexTermSize
 import Solidity.Examples.LexVariant
 import Solidity.Examples.LinearDecision
+import Solidity.Examples.Lowering.Sim.AssociationV2
 import Solidity.Examples.Lowering.Sim.Cases
 import Solidity.Examples.Lowering.Sim.CasesV2
 import Solidity.Examples.Lowering.Sim.Coverage

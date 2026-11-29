@@ -18,12 +18,14 @@ run_cmd withoutModifyingEnv do
   for src in [
       "@[goal Solidity.Goals.DepsRegression.base_proof] def Solidity.Goals.DepsRegression.base : Prop := Solidity.Goal.Unstated",
       "@[goal Solidity.Goals.DepsRegression.other_proof] def Solidity.Goals.DepsRegression.other : Prop := True",
-      "@[goal Solidity.Goals.DepsRegression.top_proof \"dep-test\" ← Solidity.Goals.DepsRegression.base Solidity.Goals.DepsRegression.other] def Solidity.Goals.DepsRegression.top : Prop := True"] do
+      "@[goal True.intro] def Solidity.Goals.DepsRegression.ready : Prop := True",
+      "@[goal Solidity.Goals.DepsRegression.top_proof \"dep-test\" ← Solidity.Goals.DepsRegression.base Solidity.Goals.DepsRegression.other Solidity.Goals.DepsRegression.ready] def Solidity.Goals.DepsRegression.top : Prop := True"] do
     elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command src)
   let es := Solidity.Goal.goalExt.getState (← getEnv)
   let some top := es.find? (·.decl == `Solidity.Goals.DepsRegression.top)
     | throwError "dependent fixture not registered"
-  unless top.deps == #[`Solidity.Goals.DepsRegression.base, `Solidity.Goals.DepsRegression.other] do
+  unless top.deps == #[`Solidity.Goals.DepsRegression.base, `Solidity.Goals.DepsRegression.other,
+      `Solidity.Goals.DepsRegression.ready] do
     throwError "dependencies lost: {top.deps}"
   elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command
     "#roadmap_goal Solidity.Goals.DepsRegression.base Solidity.Goals.DepsRegression.top")

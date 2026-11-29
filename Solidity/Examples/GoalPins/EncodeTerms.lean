@@ -43,4 +43,18 @@ example : ∃ bytes, GoalPinSpecV2.EncodingV2.encode
     | root => exact label_encodable _ (by simp)
     | descend member _ => simp at member
 
+-- A nonempty syntax payload connects canonical terms, label bytes, and trees.
+example : ∃ bytes, GoalPinSpecV2.EncodingV2.encode
+    (.node ⟨2, [], [0, 0], [.natLit 7]⟩ []) = some bytes := by
+  apply encode_from_labels
+  intro lab children subtree
+  cases subtree with
+  | root =>
+    apply label_encodable
+    intro term member
+    simp only [List.mem_singleton] at member
+    subst term
+    exact term_encodable [] _ _ rfl
+  | descend member _ => simp at member
+
 end Solidity.Examples.GoalPins.EncodeTerms
