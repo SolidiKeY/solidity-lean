@@ -10,7 +10,6 @@ private def Γ : Source.Ctx :=
   { env := (Syn.unit .nil).env, scope := none, locals := [("x", .int IntTy.u256), ("b", .bool)] }
 private def ty (e : Syn .expr) : Option STy := (Typed.infer Γ e).map (·.1)
 private def one : Syn .expr := .lit (.num (.dec 1 0 0))
-
 -- Numeric locals accept prefix and suffix forms; booleans and rvalues are refused.
 #guard ty (.unaryPrefix .inc (.ident "x")) = some (.int IntTy.u256)
 #guard ty (.unarySuffix .dec (.ident "x")) = some (.int IntTy.u256)
@@ -22,14 +21,12 @@ private def one : Syn .expr := .lit (.num (.dec 1 0 0))
   (.positional (.cons one .nil))) = some (.array .memory (.int IntTy.u256) none)
 #guard ty (.call (.new (.array (.elem (.int false 256 (by decide))) .none))
   (.positional (.cons (.lit (.bool true)) .nil))) = none
-
 -- Inline arrays require a common one-word element type.
 #guard ty (.inlineArray (.ident "x") (.cons one .nil)) =
   some (.array .memory (.int IntTy.u256) (some 2))
 #guard ty (.inlineArray (.ident "x") (.cons (.lit (.bool true)) .nil)) = none
 
 open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
-
 -- Apply each exported family to a concrete Source inference problem.
 example : ∃ d, Typed.inferN 3 Γ (.unaryPrefix .inc (.ident "x")) =
     some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_preInc rfl rfl⟩
@@ -49,7 +46,6 @@ example : ∃ d, Typed.inferN 3 Γ
       (.positional (.cons one .nil))) =
     some ⟨.array .memory (.int IntTy.u256) none, d⟩ :=
   ⟨_, inferN_newArray rfl rfl rfl rfl⟩
-
 -- Assignment effects use real local lvalues and preserve refusal boundaries.
 example : ∃ d, Typed.inferN 3 Γ (.assign .assign (.ident "x") one) =
     some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_assign rfl rfl rfl rfl⟩
@@ -66,7 +62,6 @@ example : ∃ d, Typed.inferN 4 copyΓ
     (.assign .assign (.index (.ident "xs") (.some one)) (.ident "ys")) =
     some ⟨.array .storage (.int IntTy.u256) none, d⟩ :=
   ⟨_, inferN_assignCopy rfl rfl rfl rfl rfl⟩
-
 example : ∃ d, Typed.inferN 3 copyΓ (.index (.ident "ys") (.some one)) =
     some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_indexArray rfl rfl rfl rfl⟩
 #guard (Typed.infer copyΓ (.index (.ident "ys") (.some (.lit (.bool true))))).isNone
@@ -88,7 +83,6 @@ example : ∃ d, Typed.inferN 3 bytesΓ (.index (.ident "b2") (.some one)) =
     some ⟨.fixedBytes 1 (by decide), d⟩ := ⟨_, inferN_indexBytes rfl rfl rfl rfl rfl⟩
 #guard (Typed.infer bytesΓ (.index (.ident "b1") (.some one))).isNone
 #guard (Typed.infer bytesΓ (.index (.ident "bs") (.some (.lit (.bool true))))).isNone
-
 -- Tuple mobility, environment admission, shadowing, and refusal boundaries.
 example : ∃ d, Typed.inferN 3 Γ (.tuple (.some (.ident "x"))
     (.cons (.some (.ident "b")) .nil)) =
@@ -105,7 +99,6 @@ example : ∃ d, Typed.inferN 3 Γ (.member (.ident "msg") "sender") =
 
 open Solidity.Correctness.Lowering.Total.Decode
 open Solidity.Correctness.Lowering.Total.CallSpellExt
-
 example (T : Tables) (bs : List Nat) :
     Calls.expr T registry1 (.bytesLit bs) = some (BytesLiteral.spelling bs) := bytes_call rfl bs
 example (bs : List Nat) : ∃ d, Typed.inferN 1 Γ (BytesLiteral.spelling bs) =
@@ -120,7 +113,6 @@ example : ∃ d, Typed.inferN 3 Γself thisBalance = some ⟨.int IntTy.u256, d�
   ⟨_, inferN_thisBalance rfl rfl⟩
 #guard (Typed.infer {Γself with scope := none} thisAddress).isNone
 #guard ty (.member (.ident "msg") "data") = none
-
 -- Real producer helpers, with arbitrary contracts and concrete callback results.
 -- The named-input callback example tests interface generality, not named lowering.
 example (C : Contract) [FreshNames] (T : Tables) (R : Registry) :
@@ -142,7 +134,6 @@ example (C : Contract) [FreshNames] (T : Tables) (R : Registry) :
   · intro a ha; simp only [List.mem_singleton] at ha; subst a
     exact ⟨_, .bool true⟩
   · exact fun _ _ => ElabControlProof.obs_pure ⟨_, .num 2⟩
-
 -- Named-constructor guard failures cannot be hidden by an arbitrary callback.
 variable (C : Contract) [FreshNames] (rc : ElabRec C) (f : String)
   (ns : List String) (args : List RawExpr) (sc : ElabScope)
@@ -158,11 +149,23 @@ example (order : (ns != (C.structFields f).map (·.1)) = true)
   intro run
   have h := ((named_run C rc f ns args sc st st' m m' out).mp run).2.2.1
   simp [order, effect] at h
-
 example (fields : C.structFields f = [("x", .prim .uint)]) :
     hoistWith C {rc with hoist := fun _ => pure ([], .bool true)}
       (.named f ["x"] [.num 1]) sc st m = .ok ((([], .bool true), st), m) := by
   apply (named_run C _ f ["x"] [.num 1] sc st st m m _).mpr
   exact ⟨by simp [fields], by simp [fields], by simp [fields], rfl⟩
+-- The carrier keeps an ordinary child inside a wrapping parent (and conversely).
+example {T R C a b c a' b' c'} (ha : Input T R C a a') (hb : Input T R C b b')
+    (hc : Input T R C c c') : Input T R C (.binop .addW (.binop .mul a b) c)
+      (.addSub .add (.mulDivMod .mul a' b') c') := .wrapping .add (.binary rfl ha hb) hc
+example {T R C a b c a' b' c'} (ha : Input T R C a a') (hb : Input T R C b b')
+    (hc : Input T R C c c') : Input T R C (.binop .mul (.binop .addW a b) c)
+      (.mulDivMod .mul (.addSub .add a' b') c') := .binary rfl (.wrapping .add ha hb) hc
+example {D} : WrapOp.apply (D := D) .add (intWrap IntTy.u256 (-1)) (.val (intWrap IntTy.u256 1)) =
+    .ok (intWrap IntTy.u256 0) := by rfl
+example {D} : binVal (D := D) true .add (intWrap IntTy.u256 (-1)) (intWrap IntTy.u256 1) ≠
+    .ok (intWrap IntTy.u256 0) := by intro h; cases h
 
+example {D} : WrapOp.apply (D := D) .pow (intWrap IntTy.u256 2) (.const (NumLit.dec 3 0 0).value) =
+    .ok (intWrap IntTy.u256 8) := by rfl
 end Solidity.Examples.Lowering.Total.SuccessfulExpr
