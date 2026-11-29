@@ -103,10 +103,8 @@ theorem inferN_inlineArray {xs : Syn (.list .expr)} {τs : List STy} {σ : STy}
     (hf : Source.argsFit Γ.isBase Γ.mapFree (τ :: τs)
       (List.replicate (τs.length + 1) σ) = true) :
     Typed.inferN (n + 1) Γ (.inlineArray a xs) =
-      some ⟨_, .inlineArray d ds hc hw hf⟩ := by
-  show (Typed.inferN n Γ a >>= _) = _
-  simp only [ha, hs, Option.bind_eq_bind, Option.bind_some]
-  split <;> rename_i h <;> have he := h.symm.trans hc <;> cases he <;> simp_all
+      some ⟨_, .inlineArray d ds hc hw hf⟩ :=
+  show (Typed.inferN n Γ a >>= _) = _ from by simp only [ha, hs, Option.bind_eq_bind, Option.bind_some]; split <;> rename_i h <;> have he := h.symm.trans hc <;> cases he <;> simp_all
 /-- Allocation checks the decoded memory type before inferring its size. -/
 theorem inferN_newArray {t : Syn .typeName} {σ : STy} {d : Typed Γ a σ}
     (ht : t.ty Γ.env Γ.scope .memory = some τ) (hn : τ.newable = true)
@@ -142,10 +140,8 @@ theorem inferN_magic {g m feature : String} {b : Source.Builtin}
 /-- `this` inference uses actual builtin resolution and the current scope. -/
 theorem inferN_this {c : String} (hr : Γ.resolve "this" = some (.builtin .this))
     (hc : Γ.scope = some c) :
-    Typed.inferN (n + 1) Γ (.ident "this") = some ⟨_, .this hr hc⟩ := by
-  show Option.orElse none _ = _
-  simp only [Option.orElse]
-  split <;> grind
+    Typed.inferN (n + 1) Γ (.ident "this") = some ⟨_, .this hr hc⟩ :=
+  show Option.orElse none _ = _ from by simp only [Option.orElse]; split <;> grind
 /-- Infer the landed self-address spelling with its existing derivation. -/
 theorem inferN_thisAddress {c : String} (hr : Γ.resolve "this" = some (.builtin .this))
     (hc : Γ.scope = some c) : Typed.inferN (n + 2) Γ thisAddress =
@@ -180,6 +176,16 @@ theorem inferN_bytes (bs : List Nat) :
     Typed.inferN (n + 1) Γ (BytesLiteral.spelling bs) =
       some ⟨_, .hexStr (BytesLiteral.bytes bs)⟩ := rfl
 
+/-- Successful folding leaves the input or produces a spelling inferred at every positive fuel. -/
+theorem foldConst_infers {T R e out} (h : RawExpr.foldConst e = .ok out) :
+    out = e ∨ ∃ s τ, ∃ d : Typed Γ s τ, ExprX T R out s ∧
+      ∀ n, Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩ := by
+  unfold RawExpr.foldConst at h; split at h
+  · cases h; exact Or.inl rfl
+  · split at h
+    · cases h
+    · dsimp only at h; split at h <;> cases h
+      all_goals exact Or.inr ⟨_, _, .const rfl rfl rfl, (by first | exact .num _ | exact .neg (.num _)), fun _ => rfl⟩
 variable {T : Tables} {R : Registry} (C : Contract) [FreshNames]
 /-- Actual capture preserves spelling: its successful result is the original expression or a generated local name. No Source typing claim is made here. -/
 theorem capture_spells {e : RawExpr} {t : Syn .expr} (he : ExprX T R e t) :
