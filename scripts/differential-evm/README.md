@@ -7,8 +7,9 @@ that loader or implement a second JavaScript model.
 ## Model boundary
 
 `Driver.lean` executes `Solidity.Evm.MachineV3`, an additive versioned extension
-of the existing model. Instructions already represented by `Instr` delegate to
-its unchanged `Instr.step`. The kernel-checked `InstrV3.base_step_preserved` and
+of the existing model. Embedded `InstrV3.base` instructions delegate to unchanged
+`Instr.step`; byte-addressed memory and terminal operations use additive V3
+instructions. The kernel-checked `InstrV3.base_step_preserved` and
 `OutV3.forget_ofBase` establish this delegation. The extension supplies byte
 memory, calldata, BYTE, SIGNEXTEND and terminal observations needed for the
 requested opcode families. Existing V1/V2 definitions and statements are kept
