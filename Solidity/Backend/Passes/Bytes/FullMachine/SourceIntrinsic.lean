@@ -6,8 +6,8 @@ import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
 Retain the existing full typed source result alongside the intrinsic machine
 result. In particular source halt tags and revert payloads are not reconstructed
 from intrinsic revert/fault. Both evaluators remain unchanged. Byte observations
-are independent (the raw byte core imports neither this module nor the source
-runner); their full agreement and completion policy remain separate obligations.
+are independent: the raw byte core calls neither of these evaluators. Full byte
+agreement and completion policy remain separate obligations.
 -/
 namespace Solidity.Backend.Passes.Bytes.FullMachine
 
