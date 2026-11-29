@@ -20,3 +20,4 @@
 | `Backend/Passes/Bytes/FullMachine/OperandFailure.lean` | Exact operand-underflow failure for scalar, memory/hash/environment, storage and terminal components using existing evaluators. |
 | `Backend/Passes/Bytes/FullMachine/JumpFailure.lean` | Exact supported raw/checked fault causes, including taken-jump validity, untaken JUMPI bypass and pre/post capacity. |
 | `Backend/Passes/Bytes/FullMachine/MemoryTrace.lean` | Exact fetched memory/hash/environment byte-run composition including refusal and complete state, deriving successful family coverage from the original run. |
+| `Examples/Backend/BytesFullMachine/SourceErasure.lean` | Accepted require/assert equal-code controls and exact source-payload distinction; rules out an erased-code-only observer. |
