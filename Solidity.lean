@@ -227,6 +227,7 @@ import Solidity.Backend.CompilerTotalWideReferencePointers
 import Solidity.Backend.CompilerTotalWideReferenceRecognition
 import Solidity.Backend.CompilerTotalWideStructuralCore
 import Solidity.Backend.CompilerTotalWideStructuralMemory
+import Solidity.Backend.CompilerTotalWideStructuralObjectPointers
 import Solidity.Backend.CompilerTotalWideStructuralReferenceArrays
 import Solidity.Backend.CompilerTotalWideStructuralSyntax
 import Solidity.Backend.Control

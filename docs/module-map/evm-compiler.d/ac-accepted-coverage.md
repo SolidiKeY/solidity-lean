@@ -55,3 +55,4 @@
 | `Backend/CompilerTotalWideReferencePointers.lean` | Exact reference-pointer recognition with dynamic reference indexing and core index expressions. |
 | `Backend/CompilerTotalWideReferenceRecognition.lean` | Independent reference-array statement/program recognition in both directions with exact arbitrary alias outputs. |
 | `Backend/CompilerTotalWideStructuralReferenceArrays.lean` | Independent reference-array domain equivalence and branch totality with both conditional refusal characterizations. |
+| `Backend/CompilerTotalWideStructuralObjectPointers.lean` | Object-pointer syntax and recognition correspondence for both array layouts with core index operands. |
