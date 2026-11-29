@@ -46,6 +46,15 @@
 | `Backend/Passes/Bytes/FullMachine/V1Trace.lean` | Lifts every existing safe v1 byte trace, deriving support/fetch/capacity and retaining full non-control state. |
 | `Backend/Passes/Bytes/FullMachine/Accepted.lean` | Bidirectional checked completion compatibility with unchanged scalar Stage.Accepted and its original entry premises; deterministic terminal uniqueness. |
 | `Backend/Passes/Bytes/FullMachine/ScalarFailure.lean` | Exact raw scalar failure iff operand underflow, composed from existing arity-domain and short-stack proofs. |
+| `Backend/Passes/Bytes/FullMachine/WordOverlap.lean` | Exact PUSH, modular subtraction and saturated shift word identities between existing scalar/environment coordinates. |
+| `Backend/Passes/Bytes/FullMachine/Overlap.lean` | Exact scalar/memory evaluator overlap including refusal, with full-state crypto-family dispatch compatibility. |
+| `Backend/Passes/Bytes/FullMachine/OperandFailure.lean` | Exact operand-underflow failure for scalar, memory/hash/environment, storage and terminal components using existing evaluators. |
+| `Backend/Passes/Bytes/FullMachine/JumpFailure.lean` | Exact supported raw/checked fault causes, including taken-jump validity, untaken JUMPI bypass and pre/post capacity. |
+| `Backend/Passes/Bytes/FullMachine/MemoryTrace.lean` | Exact fetched memory/hash/environment byte-run composition including refusal and complete state, deriving successful family coverage from the original run. |
+| `Examples/Backend/BytesFullMachine/SourceErasure.lean` | Accepted require/assert equal-code controls and exact source-payload distinction; rules out an erased-code-only observer. |
+| `Backend/Passes/Bytes/FullMachine/TerminalOverlap.lean` | Exact independent terminal-slice overlap and checked fetched step; support derived from actual successful execution. |
+| `Backend/Passes/Bytes/FullMachine/TerminalTrace.lean` | Checked terminal-slice trace lift with exact executed-prefix cursor and unrestricted unreachable suffix. |
+| `Backend/Passes/Bytes/FullMachine/TerminalEmission.lean` | Bidirectional full-state finite-exit agreement for original terminal emitters, retaining original local bounds and excluding divergence. |
 | `Goals/ElabTotal.lean` | The elaborator-kernel totalization goal `elabKernelTotal` (et3-elab-knot-total), open: the knot of `Syntax/Elab/Stmt.lean` satisfies its defining equations (`ElabKernelFix`, `ElabKernelNames`), admits induction over its successful runs (`ElabKernelInduction`), and the helpers it reaches keep theirs (`ElabKernelHelpers`). |
 | `Examples/Goals/ElabTotal.lean` | Pinned `#roadmap_goal` open check for `elabKernelTotal`, with failing-knot controls. |
 | `Goals/FrontendValidation.lean` | `frontendValidatorsExercised`: external solc execution assumptions and compositional structural acceptance guarantees; frozen inventory of 269 resolving validator names. |
