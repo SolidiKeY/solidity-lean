@@ -189,6 +189,8 @@ import Solidity.Backend.CompilerTotalWideMemoryLoopScopes
 import Solidity.Backend.CompilerTotalWideMemoryLoops
 import Solidity.Backend.CompilerTotalWideObjects
 import Solidity.Backend.CompilerTotalWideReferenceArrays
+import Solidity.Backend.CompilerTotalWideStructuralCoreProgramSyntax
+import Solidity.Backend.CompilerTotalWideStructuralCoreSyntax
 import Solidity.Backend.CompilerTotalWideStructuralSyntax
 import Solidity.Backend.Control
 import Solidity.Backend.Creation.Artifact
@@ -1022,6 +1024,9 @@ import Solidity.Backend.Passes.Bytes.FullMachine.RawRun
 import Solidity.Backend.Passes.Bytes.FullMachine.ScalarFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.SourceIntrinsic
 import Solidity.Backend.Passes.Bytes.FullMachine.Storage
+import Solidity.Backend.Passes.Bytes.FullMachine.TerminalEmission
+import Solidity.Backend.Passes.Bytes.FullMachine.TerminalOverlap
+import Solidity.Backend.Passes.Bytes.FullMachine.TerminalTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalTransport
 import Solidity.Backend.Passes.Bytes.FullMachine.Trace
 import Solidity.Backend.Passes.Bytes.FullMachine.Transport
