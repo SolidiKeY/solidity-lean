@@ -276,9 +276,12 @@ import Solidity.Examples.DeclarationReduction
 import Solidity.Examples.DependentReduction
 import Solidity.Examples.Docs.ProseCalibrated.Allowance
 import Solidity.Examples.ElabTotal.AbiDecodeCongruence
+import Solidity.Examples.ElabTotal.AbiFnType
+import Solidity.Examples.ElabTotal.AbiTyExpr
 import Solidity.Examples.ElabTotal.Context
 import Solidity.Examples.ElabTotal.Guard
 import Solidity.Examples.ElabTotal.HashCongruence
+import Solidity.Examples.ElabTotal.HoistEncodeCongruence
 import Solidity.Examples.ElabTotal.Lower
 import Solidity.Examples.ElabTotal.Measure
 import Solidity.Examples.ElabTotal.MeasureV2
@@ -301,6 +304,9 @@ import Solidity.Examples.FrontendValidation.SolcJson.Ir
 import Solidity.Examples.FrontendValidation.SolcJson.YulIngress
 import Solidity.Examples.FrontendValidation.SolcJson.YulReferences
 import Solidity.Examples.FrontendValidation.SolcValidation
+import Solidity.Examples.GoalPins.Check
+import Solidity.Examples.GoalPins.Decode
+import Solidity.Examples.GoalPins.EncodeTerms
 import Solidity.Examples.GoalPins.Probe
 import Solidity.Examples.Goals
 import Solidity.Examples.Goals.AuditData
@@ -342,6 +348,7 @@ import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.Shrink
 import Solidity.Examples.Goals.Taclets
 import Solidity.Examples.Goals.Total
+import Solidity.Examples.Goals.TotalWide
 import Solidity.Examples.Goals.TrustedSurfaceClosed
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Examples.Goals.YulLayoutPilot
@@ -362,6 +369,7 @@ import Solidity.Examples.LexRuleSyntax
 import Solidity.Examples.LexTermSize
 import Solidity.Examples.LexVariant
 import Solidity.Examples.LinearDecision
+import Solidity.Examples.Lowering.Sim.AssociationV2
 import Solidity.Examples.Lowering.Sim.Cases
 import Solidity.Examples.Lowering.Sim.CasesV2
 import Solidity.Examples.Lowering.Sim.Coverage
@@ -382,6 +390,7 @@ import Solidity.Examples.Lowering.Sim.StatementV2
 import Solidity.Examples.Lowering.Sim.Stmt
 import Solidity.Examples.Lowering.Total.ArgumentInference
 import Solidity.Examples.Lowering.Total.ArithmeticInference
+import Solidity.Examples.Lowering.Total.BoundaryV2
 import Solidity.Examples.Lowering.Total.CallSpellExt
 import Solidity.Examples.Lowering.Total.CalleeAliases
 import Solidity.Examples.Lowering.Total.CalleeBinding
@@ -398,6 +407,8 @@ import Solidity.Examples.Lowering.Total.FunctionTypeFuelLaws
 import Solidity.Examples.Lowering.Total.FunctionTypeParserLaws
 import Solidity.Examples.Lowering.Total.FunctionTypeRefs
 import Solidity.Examples.Lowering.Total.FunctionTypeRoundTrip
+import Solidity.Examples.Lowering.Total.MetadataRepresentation
+import Solidity.Examples.Lowering.Total.Pipeline.Allocation
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
 import Solidity.Examples.Lowering.Total.ReferenceDecode
 import Solidity.Examples.Lowering.Total.ReferenceStateDecode
@@ -447,6 +458,12 @@ import Solidity.Examples.RedTeam.Calculus.NotationHiddenBinder
 import Solidity.Examples.RedTeam.Calculus.NotationInternalMsgValue
 import Solidity.Examples.RedTeam.Calculus.NotationNarrowSpec
 import Solidity.Examples.RedTeam.Calculus.NotationUndefinedEq
+import Solidity.Examples.RedTeam.Calculus.NotationUpdateBox
+import Solidity.Examples.RedTeam.Calculus.PreconditionsNested
+import Solidity.Examples.RedTeam.Calculus.SpecInvariantNoCtor
+import Solidity.Examples.RedTeam.Calculus.SpecOldBalance
+import Solidity.Examples.RedTeam.Calculus.SpecOverload
+import Solidity.Examples.RedTeam.Calculus.SpecReturnShadow
 import Solidity.Examples.RedTeam.Calculus.StmtAssignableDangling
 import Solidity.Examples.RedTeam.Calculus.TermsHaltingIndex
 import Solidity.Examples.RedTeam.Calculus.TermsWtSymbol

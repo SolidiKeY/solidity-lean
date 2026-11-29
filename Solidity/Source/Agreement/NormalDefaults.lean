@@ -1,9 +1,8 @@
 import Solidity.Source.Agreement.NormalComposition
 
 /-! Concrete normal-step producers for existing primitive declarations without
-initializers. Only the already supported bool/uint256/int256 defaults are
-related; no type/profile/default semantics, compiler association, Source owner
-API, or full-state simulation is introduced or changed. -/
+initializers. Only the bool/uint256/int256 defaults are related; the contract
+does not assert full-state simulation. -/
 namespace Solidity.Source.Agreement
 
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
@@ -53,7 +52,7 @@ theorem default_step (p : PrimTy) (ps : List PrimTy) (name : Var)
       exact LocalsRel.cons (ofModel_related E.layout p (PrimTy.dflt p)) related
 
 /-- Two declaration pairs instantiate both conditional step hypotheses of the
-previous sequence consumer. Each default and intermediate context is derived. -/
+sequence consumer. Each default and intermediate context is derived. -/
 theorem two_defaults_agree (p q : PrimTy) (ps : List PrimTy) (x y : Var)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) :
     NormalLocalsObligation (C := C) (R := R) (M := M) (k := k)

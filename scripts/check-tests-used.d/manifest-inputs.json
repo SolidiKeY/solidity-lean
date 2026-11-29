@@ -284,6 +284,158 @@
         },
         "purpose": "Reviewed H1004 exact Python import dependency of the named kept python3 -B entry sources. Source consumption only: no invocation, passing-run, entered-module, data-read, fixture, child, runtime or proof credit.",
         "source_blob": "585c80fd909f44f89c526c3c9b9d999457374b82"
+      },
+      {
+        "kind": "nonpython-entry-source-role",
+        "path": "tests/h28-sol/non-vacuity/prepare-pin-proposal.mjs",
+        "input_revision": "cb250c6cccba3c46c9dbbb84ae94adc3aaa721a9",
+        "source_blob": "fab17abdbb6261d9c73301c4e0ebd1751164984f",
+        "command": [
+          "node",
+          "tests/h28-sol/non-vacuity/prepare-pin-proposal.mjs"
+        ],
+        "interface": {
+          "interpreter": "node",
+          "shebang": "#!/usr/bin/env node",
+          "entry_line": 8
+        },
+        "provenance": {
+          "path": "tests/h28-sol/non-vacuity/prepare-pin-proposal.mjs",
+          "blob": "fab17abdbb6261d9c73301c4e0ebd1751164984f",
+          "commit": "b2654f236a98df53a4daa58c4aa3ed86edd672dd"
+        },
+        "purpose": "H2614 reviewed Node entry source; bare command prefix only. External compiler paths, configured invocation, execution and passing validation are unavailable. No read anchor, helper, output, proof or runtime credit."
+      },
+      {
+        "kind": "nonpython-entry-source-role",
+        "path": "tests/h28-sol/statement-grammar/contextual-revert-solc.mjs",
+        "input_revision": "cb250c6cccba3c46c9dbbb84ae94adc3aaa721a9",
+        "source_blob": "b6d81b9dec15ad08e70c58fbca15fec6699f1c33",
+        "command": [
+          "node",
+          "tests/h28-sol/statement-grammar/contextual-revert-solc.mjs"
+        ],
+        "interface": {
+          "interpreter": "node",
+          "shebang": null,
+          "entry_line": 8
+        },
+        "provenance": {
+          "path": "tests/h28-sol/statement-grammar/contextual-revert-solc.mjs",
+          "blob": "b6d81b9dec15ad08e70c58fbca15fec6699f1c33",
+          "commit": "9650a95ab6e4aefc07fdf7b9ae730205a9f502c4"
+        },
+        "purpose": "H2614 reviewed Node entry source; bare command prefix only. External compiler paths, configured invocation, execution and passing validation are unavailable. No read anchor, helper, output, proof or runtime credit."
+      },
+      {
+        "kind": "nonpython-entry-source-role",
+        "path": "tests/h28-sol/statement-grammar/solc-fixtures.mjs",
+        "input_revision": "cb250c6cccba3c46c9dbbb84ae94adc3aaa721a9",
+        "source_blob": "1a95fdb97a2391d9f3f7b7230dff64c63f43bbb9",
+        "command": [
+          "node",
+          "tests/h28-sol/statement-grammar/solc-fixtures.mjs"
+        ],
+        "interface": {
+          "interpreter": "node",
+          "shebang": null,
+          "entry_line": 8
+        },
+        "provenance": {
+          "path": "tests/h28-sol/statement-grammar/solc-fixtures.mjs",
+          "blob": "1a95fdb97a2391d9f3f7b7230dff64c63f43bbb9",
+          "commit": "661311b08474ee6af539ab39f11af7e06e1c0855"
+        },
+        "purpose": "H2614 reviewed Node entry source; bare command prefix only. External compiler paths, configured invocation, execution and passing validation are unavailable. No read anchor, helper, output, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-source-role",
+        "path": "tests/h28-sol/statement-grammar/contextual-revert-fixtures/manifest.json",
+        "input_revision": "cb250c6cccba3c46c9dbbb84ae94adc3aaa721a9",
+        "source_blob": "b9e86fbdd4488b739f1b38edc8f7251026c5c8d3",
+        "command": [
+          "node",
+          "tests/h28-sol/statement-grammar/contextual-revert-solc.mjs"
+        ],
+        "interface": {
+          "path": "tests/h28-sol/statement-grammar/contextual-revert-solc.mjs",
+          "blob": "b6d81b9dec15ad08e70c58fbca15fec6699f1c33",
+          "line": 19,
+          "text": " manifest=readFileSync(join(fixtureDir,'manifest.json'));const spec=JSON.parse(manifest);"
+        },
+        "provenance": {
+          "path": "tests/h28-sol/statement-grammar/contextual-revert-fixtures/manifest.json",
+          "blob": "b9e86fbdd4488b739f1b38edc8f7251026c5c8d3",
+          "commit": "9650a95ab6e4aefc07fdf7b9ae730205a9f502c4"
+        },
+        "purpose": "H2614 reviewed source-data consumption intent, bound to the exact driver object and line; no claim that the conditional configured reader executed. Source only: no passing validation, read anchor, helper, child, output, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-source-role",
+        "path": "tests/h28-sol/type-grammar/bin/lake",
+        "input_revision": "cb250c6cccba3c46c9dbbb84ae94adc3aaa721a9",
+        "source_blob": "7891e7fb38ecb8cffe4df259e368c1b13172610f",
+        "command": [
+          "sh",
+          "tests/h28-sol/type-grammar/bin/lake"
+        ],
+        "interface": {
+          "path": "tests/h28-sol/type-grammar/mcp_server.py",
+          "blob": "6f46a6a6d434cc0cba4c594020ee85ef7223905e",
+          "line": 17,
+          "text": "'-w',str(root),'-e','LAKE_CACHE_DIR=/workspace/.setup/cache/lake','-e','LEAN_NUM_THREADS=1','-e','LEAN_LSP_MAX_OPEN_FILES=3','-e','PATH='+str(root)+'/tests/h28-sol/type-grammar/bin:/opt/lean/bin:/usr/bin:/bin',"
+        },
+        "provenance": {
+          "path": "tests/h28-sol/type-grammar/bin/lake",
+          "blob": "7891e7fb38ecb8cffe4df259e368c1b13172610f",
+          "commit": "05b3f3f3a0bbb708eb00e86025811aee3eee15b3"
+        },
+        "purpose": "H2614 reviewed POSIX sh wrapper source with exact PATH driver intent; no claim that an external Lake or LSP invoked it. Source only: no passing validation, read anchor, helper, child, output, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-source-role",
+        "path": "tests/h28-sol/type-grammar/final-bin/lake",
+        "input_revision": "cb250c6cccba3c46c9dbbb84ae94adc3aaa721a9",
+        "source_blob": "04c1bc6e8de0a49688da1d510392ff26a6e3d03d",
+        "command": [
+          "sh",
+          "tests/h28-sol/type-grammar/final-bin/lake"
+        ],
+        "interface": {
+          "path": "tests/h28-sol/type-grammar/final_policy.py",
+          "blob": "cf9e50df0cbbd85814b2640fca2e64e422c3b53e",
+          "line": 32,
+          "text": "settings={'LEAN_NUM_THREADS':'1','LAKE_CACHE_DIR':'/workspace/.setup/cache/lake','PATH':str(area/'final-bin')+':'+python+'/bin:/opt/lean/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin','GATE_BASE':'6f3eedf0788ee1f8a3bcf230558c712ecdca04d5','GATE_LOGS':str(logs),'SOLKEY_EXAMPLES':'/workspace/.setup/solkey/keyext.solidity.examples','SOLKEY_RULES':'/workspace/.setup/solkey/keyext.solidity.core/src/main/resources/org/key_project/solidity/proof/rules/solidityProgramRules.key','NODE_OPTIONS':'--max-old-space-size=4096','GIT_CONFIG_GLOBAL':'/dev/null','GIT_CONFIG_NOSYSTEM':'1'}"
+        },
+        "provenance": {
+          "path": "tests/h28-sol/type-grammar/final-bin/lake",
+          "blob": "04c1bc6e8de0a49688da1d510392ff26a6e3d03d",
+          "commit": "05b3f3f3a0bbb708eb00e86025811aee3eee15b3"
+        },
+        "purpose": "H2614 reviewed POSIX sh wrapper source with exact PATH driver intent; no claim that an external Lake or LSP invoked it. Source only: no passing validation, read anchor, helper, child, output, proof or runtime credit."
+      },
+      {
+        "kind": "h28-rest-source-role",
+        "path": "tests/h28-sol/type-grammar/runtime.toml",
+        "input_revision": "cb250c6cccba3c46c9dbbb84ae94adc3aaa721a9",
+        "source_blob": "ab76ecbd5095c4f14a4373c17aa460df9fd7bcd7",
+        "command": [
+          "python3",
+          "-B",
+          "tests/h28-sol/type-grammar/final_policy.py"
+        ],
+        "interface": {
+          "path": "tests/h28-sol/type-grammar/final_policy.py",
+          "blob": "cf9e50df0cbbd85814b2640fca2e64e422c3b53e",
+          "line": 17,
+          "text": "assert defaults==tomllib.loads((area/'runtime.toml').read_text())['defaultTargets']"
+        },
+        "provenance": {
+          "path": "tests/h28-sol/type-grammar/runtime.toml",
+          "blob": "ab76ecbd5095c4f14a4373c17aa460df9fd7bcd7",
+          "commit": "05b3f3f3a0bbb708eb00e86025811aee3eee15b3"
+        },
+        "purpose": "H2614 reviewed source-data consumption intent, bound to the exact driver object and line; no claim that the conditional configured reader executed. Source only: no passing validation, read anchor, helper, child, output, proof or runtime credit."
       }
     ]
   },
@@ -2816,6 +2968,25 @@
         "target": "tests/h28-sol/mutation-testing/runs/BULK.json",
         "target_blob": "2ad31ad0faaac3a8530d07522208cbcaaefa8791",
         "operation": "validated Python read of measured bytes"
+      }
+    ],
+    "git_policies": [
+      {
+        "path": "tests/h28-sol/automation-benchmark/.gitignore",
+        "blob": "6f1106a34e6f7825f55ceec4282b17b580e593cc",
+        "purpose": "Git policy permits its own directory and ignores generated control summaries when output is placed here; source policy only, no execution or passing validation.",
+        "matches": [
+          {
+            "line": 2,
+            "output": "summary.json",
+            "writer": {
+              "path": "tests/h28-sol/automation-benchmark/run_controls.py",
+              "blob": "21bf18a56ba5b50d332df742903c1e1bd113e284",
+              "line": 123,
+              "literal": "summary.json"
+            }
+          }
+        ]
       }
     ]
   }
