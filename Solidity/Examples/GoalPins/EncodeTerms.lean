@@ -20,4 +20,17 @@ example : ∃ bytes, GoalPinSpecV2.EncodingV2.encode
   | root => exact label_encodable _ (by simp)
   | descend member _ => simp at member
 
+example : ∃ bytes, GoalPinSpecV2.EncodingV2.encode
+    (.node ⟨0, [], [], []⟩ [.node ⟨1, [], [], []⟩ []]) = some bytes := by
+  apply encode_from_labels
+  intro lab children subtree
+  cases subtree with
+  | root => exact label_encodable _ (by simp)
+  | descend member sub =>
+    simp only [List.mem_singleton] at member
+    subst_vars
+    cases sub with
+    | root => exact label_encodable _ (by simp)
+    | descend member _ => simp at member
+
 end Solidity.Examples.GoalPins.EncodeTerms
