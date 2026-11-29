@@ -21,6 +21,7 @@ private def one : Syn .expr := .lit (.num (.dec 1 0 0))
   (.positional (.cons one .nil))) = some (.array .memory (.int IntTy.u256) none)
 #guard ty (.call (.new (.array (.elem (.int false 256 (by decide))) .none))
   (.positional (.cons (.lit (.bool true)) .nil))) = none
+#guard ty (.cond (.lit (.bool true)) (.ident "x") (.lit (.bool false))) = none
 -- Inline arrays require a common one-word element type.
 #guard ty (.inlineArray (.ident "x") (.cons one .nil)) =
   some (.array .memory (.int IntTy.u256) (some 2))

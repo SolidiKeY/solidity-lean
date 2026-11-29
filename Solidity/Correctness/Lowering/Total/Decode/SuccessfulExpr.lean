@@ -114,9 +114,7 @@ theorem inferN_inlineArray {xs : Syn (.list .expr)} {τs : List STy} {σ : STy}
       some ⟨_, .inlineArray d ds hc hw hf⟩ := by
   show (Typed.inferN n Γ a >>= _) = _
   simp only [ha, hs, Option.bind_eq_bind, Option.bind_some]
-  split <;> rename_i h
-  · cases Option.some.inj (h.symm.trans hc); simp [hw, hf]
-  · simp_all
+  split <;> rename_i h <;> have he := h.symm.trans hc <;> cases he <;> simp_all
 /-- Allocation checks the decoded memory type before inferring its size. -/
 theorem inferN_newArray {t : Syn .typeName} {σ : STy} {d : Typed Γ a σ}
     (ht : t.ty Γ.env Γ.scope .memory = some τ) (hn : τ.newable = true)
@@ -124,9 +122,7 @@ theorem inferN_newArray {t : Syn .typeName} {σ : STy} {d : Typed Γ a σ}
     Typed.inferN (n + 1) Γ (.call (.new t) (.positional (.cons a .nil))) =
       some ⟨τ, .newArray ht hn d hi⟩ := by
   change (match ht' : t.ty Γ.env Γ.scope .memory with | some ρ => _ | none => none) = _
-  split <;> rename_i h
-  · cases Option.some.inj (h.symm.trans ht); simp [hn, ha, hi]
-  · simp_all
+  split <;> rename_i h <;> have he := h.symm.trans ht <;> cases he <;> simp_all
 /-- Nonempty tuple tails use their inferred slot types, preserving mobility. -/
 theorem inferN_tuple {b : Syn (.opt .expr)} {bs : Syn (.list (.opt .expr))}
     {σ : STy} {σs : List STy} {d : Typed Γ a τ}
@@ -290,6 +286,9 @@ inductive Input (T : Tables) (R : Registry) (C : Contract) : RawExpr → Syn .ex
   | field {e e'} (f : String) : Input T R C e e' → Input T R C (.field e f) (.member e' f)
   | index {e e' k k'} : Input T R C e e' → Input T R C k k' →
       Input T R C (.index e k) (.index e' (.some k'))
+  | ternary {c a b c' a' b'} : Input T R C c c' →
+      Input T R C a a' → Input T R C b b' →
+      Input T R C (.ternary c a b) (.cond c' a' b')
   | binary {op f a b a' b'} : Decode.binop op = some f →
       Input T R C a a' → Input T R C b b' → Input T R C (.binop op a b) (f a' b')
   | wrapping {a b a' b'} (op : WrapOp) : Input T R C a a' → Input T R C b b' →
