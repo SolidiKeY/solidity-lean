@@ -24,4 +24,9 @@ inductive MemoryPointerSyntax : {R : RefTy} → MPath C Γ (.ref R) → Prop whe
       (hf : C.fieldType s f = some (.ref R)) (hp : MemoryPointerSyntax parent) :
       MemoryPointerSyntax (.loc (.field parent f hf))
 
+/-- A stable path, an array-indexed path, or an unset/invalidated alias. -/
+inductive AliasLife where
+  | stable | indexed | unreadable
+  deriving DecidableEq, Repr
+
 end Solidity.Backend.CompilerTotalWide.Structural
