@@ -64,7 +64,7 @@ H28_REST_REVIEWED = frozenset({
 
 # No exact final-run argv binds the argparse run argument of seal.py/accept.py.
 # A matching digest in seal.json is not invocation provenance. measure.c is
-# enumerated and hashed by seal.files (31-32 -> sha at 27), not executed here.
+# enumerated and hashed by seal.files (33-34 -> sha at 27), not executed here.
 H28_REST_UNRESOLVED = {
     'inventory.extended.draft.json': 'selection_ledger reads composition cases, not their inventory fields',
     'inventory.frame-selected.json': 'selection_ledger reads composition cases, not their inventory fields',
