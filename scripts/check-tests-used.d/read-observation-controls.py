@@ -604,5 +604,90 @@ class CliContextControls(unittest.TestCase):
             temporary.cleanup()
 
 
+class BridgeControls(unittest.TestCase):
+    fixture = PythonAssociationControls.fixture
+
+    def test_bridge_requires_opt_in_and_explicit_budgets(self):
+        import subprocess
+        import sys
+        context = Path(__file__).with_name('read-observation-context.py')
+        for options in ([], ['--observe-exact-bytes']):
+            result = subprocess.run([sys.executable, '-B', str(context), *options], capture_output=True, timeout=5)
+            self.assertEqual(result.returncode, 2)
+
+    def test_cli_private_package_never_registers_or_grants_credit(self):
+        import subprocess
+        import os
+        import sys
+        code = 'from pathlib import Path\nPath("data").read_bytes()\n'
+        temporary, root, manifest = self.fixture(code)
+        try:
+            base = Path(temporary.name)
+            manifest_file = base / 'manifest.json'
+            manifest_file.write_text(json.dumps(manifest))
+            output = base / 'observed'
+            context = Path(__file__).with_name('read-observation-context.py')
+            command = [sys.executable, '-B', str(context), '--observe-exact-bytes', '--scratch', str(root),
+                       '--manifest', str(manifest_file), '--output', str(output), '--mode', 'python',
+                       '--target', 'data', '--timeout', '10', '--max-events', '30000', '--max-capture-bytes', '65536',
+                       '--max-output-bytes', '32768', '--max-hook-bytes', '32768', '--max-image-bytes', '67108864',
+                       '--', str(Path(sys.executable).resolve()), '-B', 'reader.py']
+            environment = dict(os.environ, LC_ALL='C', PYTHONUTF8='1', PYTHONCOERCECLOCALE='0')
+            result = subprocess.run(command, capture_output=True, timeout=20, env=environment)
+            self.assertEqual(result.returncode, 0, result.stderr.decode())
+            summary = json.loads(result.stdout)
+            self.assertEqual(summary['credit'], 'none')
+            self.assertEqual(summary['admission'], 'unavailable')
+            data = (output / 'observation.json').read_bytes()
+            self.assertEqual(hashlib.sha256(data).hexdigest(), summary['artifact']['sha256'])
+            package = json.loads(data)
+            self.assertFalse(package['schema_adopted'])
+            self.assertEqual(package['association']['status'], 'associated')
+            # Refuse reuse of an existing evidence directory; never overwrite WIP.
+            again = subprocess.run(command, capture_output=True, timeout=20, env=environment)
+            self.assertNotEqual(again.returncode, 0)
+            self.assertEqual((output / 'observation.json').read_bytes(), data)
+            self.assertEqual(subprocess.check_output(['git', '-C', str(root), 'status', '--porcelain']), b'')
+        finally:
+            temporary.cleanup()
+
+
+    def test_executable_devices_fifo_and_oversized_images_refuse_without_running(self):
+        import os
+        import tempfile
+        import sys
+        context = load('context')
+        with tempfile.TemporaryDirectory() as d:
+            fifo = Path(d) / 'fifo'
+            os.mkfifo(fifo)
+            for path, limit in [('/dev/zero', 4096), (str(fifo), 4096), (str(Path(sys.executable).resolve()), 1)]:
+                with self.subTest(path=path), self.assertRaises(ValueError):
+                    context.executable_snapshot(path, limit)
+
+    def test_tracee_symlinks_cannot_make_host_overwrite_private_artifacts(self):
+        import sys
+        code = ('from pathlib import Path\nimport os,sys\nPath("data").read_bytes()\n'
+                'out=Path(os.environ["X1_READ_LOG"]).parent.parent\n'
+                '(out/sys.argv[1]).symlink_to(Path.cwd().parent/"victim")\n')
+        temporary, root, manifest = self.fixture(code)
+        try:
+            context = load('context')
+            base = Path(temporary.name)
+            victim = base / 'victim'
+            victim.write_bytes(b'preserve existing private work')
+            source = base / 'manifest.json'
+            source.write_text(json.dumps(manifest))
+            limits = dict(max_events=30000, max_capture_bytes=65536, max_output_bytes=32768,
+                          max_hook_bytes=32768, max_image_bytes=67108864)
+            for name in ('stdout.bin', 'observation.json'):
+                with self.subTest(name=name), self.assertRaises(OSError):
+                    context.collect_observation([str(Path(sys.executable).resolve()), '-B', 'reader.py', name],
+                                                root, source, base / ('out-' + name), ['data'],
+                                                mode='python', timeout=10, limits=limits)
+                self.assertEqual(victim.read_bytes(), b'preserve existing private work')
+        finally:
+            temporary.cleanup()
+
+
 if __name__ == '__main__':
     unittest.main()
