@@ -19,3 +19,4 @@
 | `Backend/Passes/Bytes/FullMachine/Overlap.lean` | Exact scalar/memory evaluator overlap including refusal, with full-state crypto-family dispatch compatibility. |
 | `Backend/Passes/Bytes/FullMachine/OperandFailure.lean` | Exact operand-underflow failure for scalar, memory/hash/environment, storage and terminal components using existing evaluators. |
 | `Backend/Passes/Bytes/FullMachine/JumpFailure.lean` | Exact supported raw/checked fault causes, including taken-jump validity, untaken JUMPI bypass and pre/post capacity. |
+| `Backend/Passes/Bytes/FullMachine/MemoryTrace.lean` | Exact fetched memory/hash/environment byte-run composition including refusal and complete state, deriving successful family coverage from the original run. |
