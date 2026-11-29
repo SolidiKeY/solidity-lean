@@ -8,6 +8,7 @@ private def checkedStatements (_ : List RawStmt) : ElabM (SProg C) := do
   if (← read).unchecked then throw "different outside the checked scope"
   pure []
 
+omit [FreshNames] in
 private theorem checked_agree (sc : ElabScope) (hsc : sc.unchecked = false)
     (ss : List RawStmt) : Agree sc (pure []) (checkedStatements C ss) := by
   intro st m
