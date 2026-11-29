@@ -114,11 +114,76 @@ def shaBlock (h : List Nat) (blk : List Nat) : List Nat :=
     [add32 t1 t2, a, b, c, add32 d t1, e, f, g]) h
   (List.range 8).map fun i => add32 (h.getD i 0) (v.getD i 0)
 
+/-! Compiled SHA execution uses words for byte inputs. The original Nat definition
+below remains the reference; arbitrary Nat inputs retain its exact computation. -/
+namespace Sha256Words
+/-- Round constants: `Solidity.Hashes.shaK` as words. -/
+private def k : Array UInt32 := (Solidity.Hashes.shaK.map UInt32.ofNat).toArray
+
+@[inline] private def rotr (x : UInt32) (n : UInt32) : UInt32 := (x >>> n) ||| (x <<< (32 - n))
+
+/-- Compress the 64-byte block at `off` of `data` into `h`. -/
+private def block (h : Array UInt32) (data : ByteArray) (off : Nat) : Array UInt32 := Id.run do
+  let mut w : Array UInt32 := Array.mkEmpty 64
+  for i in [0:16] do
+    let b j := (data.get! (off + 4 * i + j)).toUInt32
+    w := w.push ((b 0 <<< 24) ||| (b 1 <<< 16) ||| (b 2 <<< 8) ||| b 3)
+  for i in [16:64] do
+    let x := w[i - 15]!
+    let y := w[i - 2]!
+    let s0 := rotr x 7 ^^^ rotr x 18 ^^^ (x >>> 3)
+    let s1 := rotr y 17 ^^^ rotr y 19 ^^^ (y >>> 10)
+    w := w.push (w[i - 16]! + s0 + w[i - 7]! + s1)
+  let mut a := h[0]!; let mut b := h[1]!; let mut c := h[2]!; let mut d := h[3]!
+  let mut e := h[4]!; let mut f := h[5]!; let mut g := h[6]!; let mut hh := h[7]!
+  for t in [0:64] do
+    let t1 := hh + (rotr e 6 ^^^ rotr e 11 ^^^ rotr e 25) + ((e &&& f) ^^^ (~~~e &&& g)) +
+      k[t]! + w[t]!
+    let t2 := (rotr a 2 ^^^ rotr a 13 ^^^ rotr a 22) + ((a &&& b) ^^^ (a &&& c) ^^^ (b &&& c))
+    hh := g; g := f; f := e; e := d + t1; d := c; c := b; b := a; a := t1 + t2
+  #[h[0]! + a, h[1]! + b, h[2]! + c, h[3]! + d, h[4]! + e, h[5]! + f, h[6]! + g, h[7]! + hh]
+
+/-- SHA-256 of `msg`, its 32 bytes as numbers below `256`. -/
+private def hash (msg : ByteArray) : List Nat := Id.run do
+  let len := msg.size
+  let mut data := msg.push 0x80
+  while data.size % 64 != 56 do
+    data := data.push 0
+  for i in [0:8] do
+    data := data.push ((8 * len) >>> (8 * (7 - i))).toUInt8
+  let mut h : Array UInt32 := (Solidity.Hashes.shaH0.map UInt32.ofNat).toArray
+  for i in [0:data.size / 64] do
+    h := block h data (64 * i)
+  h.toList.flatMap fun x => [24, 16, 8, 0].map fun s => (x >>> s).toNat % 256
+
+end Sha256Words
+
+/-- Keep short messages on the reference path, including the independent word-hash probes. -/
+private def sha256Compiled (msg : List Nat) : List Nat :=
+  if (msg.drop 1024).isEmpty || !(msg.all (fun b => b < 256)) then
+    let data := pad false msg
+    let h := (blocks (data.length / 64) data).foldl shaBlock shaH0
+    (h.map (beBytes 4)).flatten
+  else
+    let data := msg.foldl (fun (data : ByteArray) b => data.push b.toUInt8) ByteArray.empty
+    Sha256Words.hash data
+
 /-- SHA-256 of `msg` (bytes below `256`), its 32 bytes. -/
+@[implemented_by sha256Compiled]
 def sha256 (msg : List Nat) : List Nat :=
   let data := pad false msg
   let h := (blocks (data.length / 64) data).foldl shaBlock shaH0
   (h.map (beBytes 4)).flatten
+
+/-- Non-byte inputs use exactly the original unrestricted Nat computation. -/
+private theorem sha256Compiled_nonbytes (msg : List Nat)
+    (h : msg.all (fun b => b < 256) = false) : sha256Compiled msg = sha256 msg := by
+  simp [sha256Compiled, h, sha256]
+
+/-- Existing short-input reference comparisons retain their original computation. -/
+private theorem sha256Compiled_short (msg : List Nat)
+    (h : (msg.drop 1024).isEmpty = true) : sha256Compiled msg = sha256 msg := by
+  simp [sha256Compiled, h, sha256]
 
 /-- SHA-256 of `msg` as a number, below `2^256`. -/
 def sha256Nat (msg : List Nat) : Nat := ofBytes (sha256 msg)
