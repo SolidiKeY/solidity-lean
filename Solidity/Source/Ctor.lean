@@ -418,7 +418,7 @@ def Syn.placeholders : {c : Cat} → Syn c → Nat
 
 /-- The syntax-level exclusions of the profile, by manifest feature
 (`docs/solidity-features.json`).  `inlineAssembly` and `storageLayout` are
-approved exclusions (G00 Q1); the other four are rejected by solc 0.8.38
+profile exclusions; the other four are rejected by solc 0.8.38
 itself (scope `upstream`). -/
 inductive Excl where
   | inlineAssembly
