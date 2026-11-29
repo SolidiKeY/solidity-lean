@@ -1008,6 +1008,8 @@ import Solidity.Backend.Passes.BitwiseValueContext
 import Solidity.Backend.Passes.Boundary
 import Solidity.Backend.Passes.Bytes.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
+import Solidity.Backend.Passes.Bytes.FullMachine.TerminalTransport
+import Solidity.Backend.Passes.Bytes.FullMachine.Transport
 import Solidity.Backend.Passes.Bytes.Stage
 import Solidity.Backend.Passes.CaptureAliases
 import Solidity.Backend.Passes.CaptureCases
@@ -2113,6 +2115,7 @@ import Solidity.Correctness.Lowering.Sim.Expr.Scope
 import Solidity.Correctness.Lowering.Sim.Expr.Strength
 import Solidity.Correctness.Lowering.Sim.Induction.Knot
 import Solidity.Correctness.Lowering.Sim.Match
+import Solidity.Correctness.Lowering.Sim.Match.AssociationV2
 import Solidity.Correctness.Lowering.Sim.Match.Cases
 import Solidity.Correctness.Lowering.Sim.Match.CasesV2
 import Solidity.Correctness.Lowering.Sim.Match.CompositionV2
@@ -3986,6 +3989,8 @@ import Solidity.Syntax.Contract
 import Solidity.Syntax.DispatchChain
 import Solidity.Syntax.Elab
 import Solidity.Syntax.Elab.Arms
+import Solidity.Syntax.Elab.CallFrameProducerV2
+import Solidity.Syntax.Elab.CallFrameTrace
 import Solidity.Syntax.Elab.CallMeasure
 import Solidity.Syntax.Elab.CallOutput
 import Solidity.Syntax.Elab.Context
@@ -4052,6 +4057,7 @@ import Solidity.Tools.Goal
 import Solidity.Tools.GoalPins
 import Solidity.Tools.GoalPins.Check
 import Solidity.Tools.GoalPins.Decode
+import Solidity.Tools.GoalPins.EncodeDerive
 import Solidity.Tools.GoalPins.EncodeTerms
 import Solidity.Tools.GoalPins.Sha256
 import Solidity.Tools.GoalPins.Split

@@ -32,12 +32,14 @@
 | `Examples/Backend/BytesFullMachine/FixedLayout.lean` | Default-local acceptance and intrinsic write at arbitrary frame base; refutes a universal word-bounded fixed `32*b` layout without asserting byte agreement. |
 | `Backend/Passes/Bytes/FullMachine/Intrinsic.lean` | Existing intrinsic compiler outcome projections: fault iff source divergence and zero pending skip on success; no byte-entry or byte-execution claim. |
 | `Examples/Backend/BytesFullMachine/Intrinsic.lean` | Negative intrinsic outcome controls: source divergence cannot have intrinsic success, and success cannot retain a positive pending skip. |
+| `Backend/Passes/Bytes/FullMachine/Transport.lean` | Reversible scalar/environment word and byte-memory slice coordinates; exact success/refusal and sequential transport, with no full-machine endpoint claim. |
+| `Backend/Passes/Bytes/FullMachine/TerminalTransport.lean` | Reversible coordinates for existing terminal step/run/checkedRun; preserves refusal, continuation, returned memory and complete payload observations, without claiming transaction rollback or full-machine agreement. |
 | `Goals/ElabTotal.lean` | The elaborator-kernel totalization goal `elabKernelTotal` (et3-elab-knot-total), open: the knot of `Syntax/Elab/Stmt.lean` satisfies its defining equations (`ElabKernelFix`, `ElabKernelNames`), admits induction over its successful runs (`ElabKernelInduction`), and the helpers it reaches keep theirs (`ElabKernelHelpers`). |
 | `Examples/Goals/ElabTotal.lean` | Pinned `#roadmap_goal` open check for `elabKernelTotal`, with failing-knot controls. |
 | `Goals/FrontendValidation.lean` | `frontendValidatorsExercised`: external solc execution assumptions and compositional structural acceptance guarantees; frozen inventory of 269 resolving validator names. |
 | `Examples/Goals/FrontendValidation.lean` | Pinned open roadmap status for `frontendValidatorsExercised` and validator inventory length 269. |
-| `Interfaces/FrontendExecution.lean` | External exact compiler artifact, successful invocation, faithful JSON and selected IR boundary; no compiler semantic correctness assumption. |
-| `Interfaces/FrontendValidation.lean` | Fixed structural contracts for reader refusals and identities, JSON/arithmetic, call attachment, Yul static/safety/reference checks, and IR/data admission. |
+| `Interfaces/FrontendExecution.lean` | External exact compiler artifact, successful invocation, faithful JSON and selected IR boundary; no compiler semantic correctness assumption. [Execution caveats](../audits/frontend-interfaces.md#execution-evidence). |
+| `Interfaces/FrontendValidation.lean` | Fixed structural contracts for reader refusals and identities, JSON/arithmetic, call attachment, Yul static/safety/reference checks, and IR/data admission. [Validation caveats](../audits/frontend-interfaces.md#structural-validation). |
 | `Goals/{Headline,Endpoint,Loops,Hash,Panic,Taclets,Total}.lean` | One finish-line component goal per module, each owned by the lane that states or proves it. |
 | `Goals/Plan.lean`, `Goals/Finish.lean` | The plan goals outside the finish line, and `projectFinished`, the conjunction of the seven components. |
 | `Examples/Goals/*` | One pinned `#roadmap_goal` status check per goal module; `Finish.lean` checks the finish line's structure instead of its shrinking `blocked by` list. |

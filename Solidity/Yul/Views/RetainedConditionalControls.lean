@@ -1,10 +1,7 @@
 import Solidity.Yul.Views.RetainedConditionalProducers
 import Solidity.Yul.Views.RetainedTupleControls
 
-/-! Actual selected conditional branches return nested tuples of dormant
-storage refs. Swapped branches retain order, and an unselected branch that
-would timeout is not evaluated. These controls do not infer historical index
-formation or capture intermediates inside arbitrary branch expressions. -/
+/-! No historical index provenance or intermediate capture for arbitrary branch expressions. -/
 namespace Solidity.Yul.Views.Controls
 
 def rcpOther : Source.Val agEnv.layout agAliasTy := .storRef (by rfl) (agInner 1)

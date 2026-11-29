@@ -2,10 +2,7 @@ import Solidity.Yul.Adapters.RawPhysicalReturndata
 import Solidity.Yul.Adapters.RawPhysicalInventoryControls
 import Solidity.Source.StateExamples
 
-/-! Strict returndata controls use a real typed world state and the existing
-four-cell physical fixture. A byte at an interior position changes without
-cleaning the dirty bool word. Empty source windows still check their offset.
-These seeded kernel controls do not establish compiler CALL correspondence. -/
+/-! Seeded kernel controls do not establish compiler CALL correspondence. -/
 namespace Solidity.Yul.Adapters.RawPhysicalReturndata.Controls
 open Solidity.Backend Solidity.Backend.MemoryOps.Physical Solidity.Evm.TryByteImage
 open RawPhysicalInventory RawPhysicalInventory.Controls

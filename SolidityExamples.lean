@@ -306,6 +306,7 @@ import Solidity.Examples.FrontendValidation.SolcJson.YulReferences
 import Solidity.Examples.FrontendValidation.SolcValidation
 import Solidity.Examples.GoalPins.Check
 import Solidity.Examples.GoalPins.Decode
+import Solidity.Examples.GoalPins.EncodeDerive
 import Solidity.Examples.GoalPins.EncodeTerms
 import Solidity.Examples.GoalPins.Probe
 import Solidity.Examples.Goals
@@ -369,6 +370,7 @@ import Solidity.Examples.LexRuleSyntax
 import Solidity.Examples.LexTermSize
 import Solidity.Examples.LexVariant
 import Solidity.Examples.LinearDecision
+import Solidity.Examples.Lowering.Sim.AssociationV2
 import Solidity.Examples.Lowering.Sim.Cases
 import Solidity.Examples.Lowering.Sim.CasesV2
 import Solidity.Examples.Lowering.Sim.Coverage

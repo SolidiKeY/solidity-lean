@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Decode.Calls
+import Solidity.Source.ValueProgress
 import Solidity.Syntax.Elab.Measure
 import Solidity.Correctness.Lowering.Total.Versions.Self
 
@@ -12,66 +13,51 @@ namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
 open Source (Syn STy Ctx Typed LVal)
 
 variable {Γ : Source.Ctx} {n : Nat} {a : Syn .expr} {τ : STy}
-
 /-- Prefix increment reads a numeric lvalue at the recursive fuel. -/
 theorem inferN_preInc {l : LVal Γ a τ}
     (h : LVal.inferN n Γ a = some ⟨τ, l⟩) (hn : τ.isNumeric = true) :
     Typed.inferN (n + 1) Γ (.unaryPrefix .inc a) =
-      some ⟨τ, .incDec (Or.inl rfl) l hn⟩ := by
-  show (LVal.inferN n Γ a >>= _) = _
-  simp [h, hn]
-
+      some ⟨τ, .incDec (Or.inl rfl) l hn⟩ :=
+  show (LVal.inferN n Γ a >>= _) = _ from by simp [h, hn]
 /-- Prefix decrement uses the same lvalue admission check. -/
 theorem inferN_preDec {l : LVal Γ a τ}
     (h : LVal.inferN n Γ a = some ⟨τ, l⟩) (hn : τ.isNumeric = true) :
     Typed.inferN (n + 1) Γ (.unaryPrefix .dec a) =
-      some ⟨τ, .incDec (Or.inr rfl) l hn⟩ := by
-  show (LVal.inferN n Γ a >>= _) = _
-  simp [h, hn]
-
+      some ⟨τ, .incDec (Or.inr rfl) l hn⟩ :=
+  show (LVal.inferN n Γ a >>= _) = _ from by simp [h, hn]
 /-- Both suffix operations preserve the inferred numeric lvalue type. -/
 theorem inferN_suffix (op : Source.SuffixOp) {l : LVal Γ a τ}
     (h : LVal.inferN n Γ a = some ⟨τ, l⟩) (hn : τ.isNumeric = true) :
     Typed.inferN (n + 1) Γ (.unarySuffix op a) =
-      some ⟨τ, .incDecSuffix l hn⟩ := by
-  show (LVal.inferN n Γ a >>= _) = _
-  simp [h, hn]
-
+      some ⟨τ, .incDecSuffix l hn⟩ :=
+  show (LVal.inferN n Γ a >>= _) = _ from by simp [h, hn]
 /-- A nonnumeric lvalue is refused, even if lvalue inference succeeds. -/
 theorem inferN_suffix_refused (op : Source.SuffixOp) {l : LVal Γ a τ}
     (h : LVal.inferN n Γ a = some ⟨τ, l⟩) (hn : τ.isNumeric = false) :
-    Typed.inferN (n + 1) Γ (.unarySuffix op a) = none := by
-  show (LVal.inferN n Γ a >>= _) = _
-  simp [h, hn]
-
+    Typed.inferN (n + 1) Γ (.unarySuffix op a) = none :=
+  show (LVal.inferN n Γ a >>= _) = _ from by simp [h, hn]
 /-- Deletion retains both Source refusal guards. -/
 theorem inferN_delete {l : LVal Γ a τ}
     (h : LVal.inferN n Γ a = some ⟨τ, l⟩)
     (hm : τ.isMapping = false) (hp : Γ.deleteRefused τ a = false) :
     Typed.inferN (n + 1) Γ (.unaryPrefix .delete a) =
-      some ⟨_, .delete l hm hp⟩ := by
-  show (LVal.inferN n Γ a >>= _) = _
-  simp [h, hm, hp]
-
+      some ⟨_, .delete l hm hp⟩ :=
+  show (LVal.inferN n Γ a >>= _) = _ from by simp [h, hm, hp]
 /-- Assignment retains conversion and local-reference refusal checks. -/
 theorem inferN_assign {b : Syn .expr} {σ : STy} {l : LVal Γ a τ} {d : Typed Γ b σ}
     (hl : LVal.inferN n Γ a = some ⟨τ, l⟩)
     (hr : Typed.inferN n Γ b = some ⟨σ, d⟩)
     (hi : σ.implicit Γ.isBase Γ.mapFree τ = true) (hm : Γ.assignRefused τ a = false) :
-    Typed.inferN (n + 1) Γ (.assign .assign a b) = some ⟨τ, .assign l d hi hm⟩ := by
-  show (LVal.inferN n Γ a >>= _) = _
-  simp [hl, hr, hi, hm]
-
+    Typed.inferN (n + 1) Γ (.assign .assign a b) = some ⟨τ, .assign l d hi hm⟩ :=
+  show (LVal.inferN n Γ a >>= _) = _ from by simp [hl, hr, hi, hm]
 /-- Copy assignment is reached only after implicit conversion fails. -/
 theorem inferN_assignCopy {b : Syn .expr} {σ : STy} {l : LVal Γ a τ} {d : Typed Γ b σ}
     (hl : LVal.inferN n Γ a = some ⟨τ, l⟩)
     (hr : Typed.inferN n Γ b = some ⟨σ, d⟩)
     (hi : σ.implicit Γ.isBase Γ.mapFree τ = false)
     (hc : σ.copiesTo τ = true) (hn : Γ.namesLocal a = false) :
-    Typed.inferN (n + 1) Γ (.assign .assign a b) = some ⟨τ, .assignCopy l d hc hn⟩ := by
-  show (LVal.inferN n Γ a >>= _) = _
-  simp [hl, hr, hi, hc, hn]
-
+    Typed.inferN (n + 1) Γ (.assign .assign a b) = some ⟨τ, .assignCopy l d hc hn⟩ :=
+  show (LVal.inferN n Γ a >>= _) = _ from by simp [hl, hr, hi, hc, hn]
 /-- Every compound operator uses the existing operator-specific fit check. -/
 theorem inferN_compound {b : Syn .expr} {σ : STy} {l : LVal Γ a τ} {d : Typed Γ b σ}
     (op : Source.AssignOp) (ho : op ≠ .assign)
@@ -81,17 +67,14 @@ theorem inferN_compound {b : Syn .expr} {σ : STy} {l : LVal Γ a τ} {d : Typed
     Typed.inferN (n + 1) Γ (.assign op a b) = some ⟨τ, .compound l d hf⟩ := by
   cases op <;> first | exact False.elim (ho rfl) |
     (change (LVal.inferN n Γ a >>= _) = _; simp [hl, hr, hf])
-
 /-- Array reads retain index-type and static-bound checks at every location. -/
 theorem inferN_indexArray {i : Syn .expr} {l : Source.DataLoc} {len : Option Nat} {σ : STy}
     {da : Typed Γ a (.array l τ len)} {di : Typed Γ i σ}
     (ha : Typed.inferN n Γ a = some ⟨.array l τ len, da⟩)
     (hi : Typed.inferN n Γ i = some ⟨σ, di⟩)
     (hk : σ.isIndex = true) (hb : Source.inBounds σ len = true) :
-    Typed.inferN (n + 1) Γ (.index a (.some i)) = some ⟨τ, .indexArray da di hk hb⟩ := by
-  show (Typed.inferN n Γ a >>= _) = _
-  simp [ha, hi, hk, hb]
-
+    Typed.inferN (n + 1) Γ (.index a (.some i)) = some ⟨τ, .indexArray da di hk hb⟩ :=
+  show (Typed.inferN n Γ a >>= _) = _ from by simp [ha, hi, hk, hb]
 /-- Mapping reads retain the declared key-conversion check. -/
 theorem inferN_indexMapping {i : Syn .expr} {κ σ : STy}
     {da : Typed Γ a (.mapping κ τ)} {di : Typed Γ i σ}
@@ -100,7 +83,16 @@ theorem inferN_indexMapping {i : Syn .expr} {κ σ : STy}
     (hk : σ.implicit Γ.isBase Γ.mapFree κ = true) :
     Typed.inferN (n + 1) Γ (.index a (.some i)) = some ⟨τ, .indexMapping da di hk⟩ := by
   show (Typed.inferN n Γ a >>= _) = _; simp [ha, hi, hk]
-
+/-- Dynamic and fixed bytes retain index-type and static-bound checks. -/
+theorem inferN_indexBytes {i : Syn .expr} {σ : STy} {da : Typed Γ a τ} {di : Typed Γ i σ}
+    (ha : Typed.inferN n Γ a = some ⟨τ, da⟩)
+    (hi : Typed.inferN n Γ i = some ⟨σ, di⟩)
+    (hb : (match (generalizing := false) τ with | .bytes _ => true | .fixedBytes _ _ => true | _ => false) = true)
+    (hk : σ.isIndex = true)
+    (hr : Source.inBounds σ (match (generalizing := false) τ with | .fixedBytes k _ => some k | _ => none) = true) :
+    Typed.inferN (n + 1) Γ (.index a (.some i)) =
+      some ⟨.fixedBytes 1 (by decide), .indexBytes da hb di hk hr⟩ :=
+  show (Typed.inferN n Γ a >>= _) = _ from by cases τ <;> dsimp at hb hr <;> cases hb <;> simp [ha, hi, hk, hr]
 /-- Inline arrays keep the inferred common type and all element-fit checks. -/
 theorem inferN_inlineArray {xs : Syn (.list .expr)} {τs : List STy} {σ : STy}
     {d : Typed Γ a τ} {ds : Source.TypedArgs Γ xs τs}
@@ -114,10 +106,7 @@ theorem inferN_inlineArray {xs : Syn (.list .expr)} {τs : List STy} {σ : STy}
       some ⟨_, .inlineArray d ds hc hw hf⟩ := by
   show (Typed.inferN n Γ a >>= _) = _
   simp only [ha, hs, Option.bind_eq_bind, Option.bind_some]
-  split <;> rename_i h
-  · cases Option.some.inj (h.symm.trans hc); simp [hw, hf]
-  · simp_all
-
+  split <;> rename_i h <;> have he := h.symm.trans hc <;> cases he <;> simp_all
 /-- Allocation checks the decoded memory type before inferring its size. -/
 theorem inferN_newArray {t : Syn .typeName} {σ : STy} {d : Typed Γ a σ}
     (ht : t.ty Γ.env Γ.scope .memory = some τ) (hn : τ.newable = true)
@@ -125,10 +114,7 @@ theorem inferN_newArray {t : Syn .typeName} {σ : STy} {d : Typed Γ a σ}
     Typed.inferN (n + 1) Γ (.call (.new t) (.positional (.cons a .nil))) =
       some ⟨τ, .newArray ht hn d hi⟩ := by
   change (match ht' : t.ty Γ.env Γ.scope .memory with | some ρ => _ | none => none) = _
-  split <;> rename_i h
-  · cases Option.some.inj (h.symm.trans ht); simp [hn, ha, hi]
-  · simp_all
-
+  split <;> rename_i h <;> have he := h.symm.trans ht <;> cases he <;> simp_all
 /-- Nonempty tuple tails use their inferred slot types, preserving mobility. -/
 theorem inferN_tuple {b : Syn (.opt .expr)} {bs : Syn (.list (.opt .expr))}
     {σ : STy} {σs : List STy} {d : Typed Γ a τ}
@@ -136,76 +122,43 @@ theorem inferN_tuple {b : Syn (.opt .expr)} {bs : Syn (.list (.opt .expr))}
     (ha : Typed.inferN n Γ a = some ⟨τ, d⟩)
     (hs : Source.TypedSlots.inferN n Γ (.cons b bs) = some ⟨σ :: σs, ds⟩) :
     Typed.inferN (n + 1) Γ (.tuple (.some a) (.cons b bs)) =
-      some ⟨_, .tuple d ds (List.cons_ne_nil σ σs)⟩ := by
-  show (Typed.inferN n Γ a >>= _) = _
-  simp [ha, hs]
-
-/-- Builtin environment-member dispatch retains its admission and msg.value
-context checks. These are resolution facts, not an inference assumption. -/
+      some ⟨_, .tuple d ds (List.cons_ne_nil σ σs)⟩ :=
+  show (Typed.inferN n Γ a >>= _) = _ from by simp [ha, hs]
+/-- Builtin environment-member dispatch retains its admission and msg.value context checks. These are resolution facts, not an inference assumption. -/
 theorem tryMagic_of {g m feature : String} {b : Source.Builtin}
     (hr : Γ.resolve g = some (.builtin b))
     (hs : b.memberStatus m = some (.admitted feature)) (ht : b.memberTy m = some τ)
     (hv : (b == .msg && m == "value" && !Γ.msgValue) = false) :
     Source.tryMagic Γ g m = some ⟨τ, .magic hr hs ht hv⟩ := by
   unfold Source.tryMagic
-  split
-  · rename_i b' hb
-    have he : b' = b := by rw [hr] at hb; cases hb; rfl
-    subst b'
-    split
-    · rename_i feature' τ' hs' ht'
-      have he : τ' = τ := Option.some.inj (ht'.symm.trans ht)
-      subst τ'
-      have he : feature' = feature := by rw [hs] at hs'; cases hs'; rfl
-      subst feature'
-      simp [hv]
-    · simp_all
-  · simp_all
-
-/-- The actual expression inference procedure takes the admitted magic-member
-branch before trying ordinary member access. -/
+  split <;> grind
+/-- The actual expression inference procedure takes the admitted magic-member branch before trying ordinary member access. -/
 theorem inferN_magic {g m feature : String} {b : Source.Builtin}
     (hr : Γ.resolve g = some (.builtin b))
     (hs : b.memberStatus m = some (.admitted feature)) (ht : b.memberTy m = some τ)
     (hv : (b == .msg && m == "value" && !Γ.msgValue) = false) :
-    Typed.inferN (n + 1) Γ (.member (.ident g) m) = some ⟨τ, .magic hr hs ht hv⟩ := by
-  show (Source.tryMagic Γ g m).orElse _ = _
-  rw [tryMagic_of hr hs ht hv]; rfl
-
+    Typed.inferN (n + 1) Γ (.member (.ident g) m) = some ⟨τ, .magic hr hs ht hv⟩ :=
+  show (Source.tryMagic Γ g m).orElse _ = _ from by rw [tryMagic_of hr hs ht hv]; rfl
 /-- `this` inference uses actual builtin resolution and the current scope. -/
 theorem inferN_this {c : String} (hr : Γ.resolve "this" = some (.builtin .this))
     (hc : Γ.scope = some c) :
     Typed.inferN (n + 1) Γ (.ident "this") = some ⟨_, .this hr hc⟩ := by
   show Option.orElse none _ = _
   simp only [Option.orElse]
-  split
-  all_goals try (rename_i h; rw [hr] at h; cases h)
-  · simp only [dite_true]
-    split
-    · rename_i c' hc'
-      have he : c' = c := Option.some.inj (hc'.symm.trans hc)
-      subst c'; rfl
-    · simp_all
-  · simp_all
-
+  split <;> grind
 /-- Infer the landed self-address spelling with its existing derivation. -/
 theorem inferN_thisAddress {c : String} (hr : Γ.resolve "this" = some (.builtin .this))
     (hc : Γ.scope = some c) : Typed.inferN (n + 2) Γ thisAddress =
-      some ⟨.address false, Version.Self.typedAddress Γ hr hc⟩ := by
-  show (Typed.inferN (n + 1) Γ (.ident "this") >>= _) = _
-  rw [inferN_this hr hc]; rfl
-
+      some ⟨.address false, Version.Self.typedAddress Γ hr hc⟩ :=
+  show (Typed.inferN (n + 1) Γ (.ident "this") >>= _) = _ from by rw [inferN_this hr hc]; rfl
 /-- Infer the landed own-balance spelling with its existing derivation. -/
 theorem inferN_thisBalance {c : String} (hr : Γ.resolve "this" = some (.builtin .this))
     (hc : Γ.scope = some c) : Typed.inferN (n + 3) Γ thisBalance =
-      some ⟨.int Source.IntTy.u256, Version.Self.typedBalance Γ hr hc⟩ := by
-  show (Typed.inferN (n + 2) Γ thisAddress >>= _) = _
-  rw [inferN_thisAddress hr hc]; rfl
+      some ⟨.int Source.IntTy.u256, Version.Self.typedBalance Γ hr hc⟩ :=
+  show (Typed.inferN (n + 2) Γ thisAddress >>= _) = _ from by rw [inferN_thisAddress hr hc]; rfl
 
 open CallSpellExt ElabControlProof
-
-/-- Spelling each residual argument constructs the registered decoder's list,
-including child calls claimed by its registry. -/
+/-- Spelling each residual argument constructs the registered decoder's list, including child calls claimed by its registry. -/
 theorem exprs_of_each {T : Tables} {R : Registry} (es : List RawExpr)
     (h : ∀ e ∈ es, ∃ t, ExprX T R e t) :
     ∃ ts, ExprsX T R es ts ∧ Calls.exprs T R es = some ts := by
@@ -215,49 +168,29 @@ theorem exprs_of_each {T : Tables} {R : Registry} (es : List RawExpr)
     obtain ⟨t, ht⟩ := h e (by simp)
     obtain ⟨ts, hs, _⟩ := ih (fun x hx => h x (by simp [hx]))
     exact ⟨.cons t ts, .cons ht hs, Calls.of_spellings (.cons ht hs)⟩
-
-/-- The registered bytes spelling recognizes every numeral list without
-assuming decoding succeeds, including empty and non-byte-sized components. -/
+/-- The registered bytes spelling recognizes every numeral list without assuming decoding succeeds, including empty and non-byte-sized components. -/
 theorem bytes_call {T : Tables} {R : Registry}
     (hr : R.lookup bytesLitName = some bytesSpelling) (bs : List Nat) :
     Calls.expr T R (.bytesLit bs) = some (BytesLiteral.spelling bs) := by
   have hb : (RawExpr.bytesLit bs).bytesLit? = some bs := by
-    simp only [RawExpr.bytesLit, RawExpr.bytesLit?, beq_self_eq_true, ite_true]
-    induction bs with
-    | nil => rfl
-    | cons b bs ih => simp [List.mapM_cons, ih]
-  simp only [RawExpr.bytesLit, Calls.expr, hr]
-  change ((RawExpr.bytesLit bs).bytesLit?).map BytesLiteral.spelling = _
-  rw [hb]; rfl
-
-/-- Source infers the normalized registered literal as its string-literal type.
-Contextual conversion/range and value faithfulness remain separate obligations. -/
+    simpa [RawExpr.bytesLit, RawExpr.bytesLit?, List.mapM_map, Function.comp_def] using (List.mapM_pure (m := Option) (l := bs) (f := id))
+  simpa only [RawExpr.bytesLit, Calls.expr, hr] using congrArg (Option.map BytesLiteral.spelling) hb
+/-- Source infers the normalized registered literal as its string-literal type. Contextual conversion/range and value faithfulness remain separate obligations. -/
 theorem inferN_bytes (bs : List Nat) :
     Typed.inferN (n + 1) Γ (BytesLiteral.spelling bs) =
       some ⟨_, .hexStr (BytesLiteral.bytes bs)⟩ := rfl
 
 variable {T : Tables} {R : Registry} (C : Contract) [FreshNames]
-
-/-- Actual capture preserves spelling: its successful result is the original
-expression or a generated local name. No Source typing claim is made here. -/
+/-- Actual capture preserves spelling: its successful result is the original expression or a generated local name. No Source typing claim is made here. -/
 theorem capture_spells {e : RawExpr} {t : Syn .expr} (he : ExprX T R e t) :
-    ElabControlProof.Obs (captureExpr C e) (fun out => ∃ t, ExprX T R out.2 t) := by
-  intro sc st m out st' m' run
-  rcases ElabCallArgsGood.captureExpr_shape C e sc st m out st' m' run with h | ⟨x, h⟩
-  · exact h ▸ ⟨t, he⟩
-  · exact h ▸ ⟨.ident x, .name x⟩
-
+    ElabControlProof.Obs (captureExpr C e) (fun out => ∃ t, ExprX T R out.2 t) := fun sc st m out st' m' run =>
+  show ∃ t, ExprX T R out.2 t from (ElabCallArgsGood.captureExpr_shape C e sc st m out st' m' run).elim (fun h => h ▸ ⟨t, he⟩) (fun ⟨x, h⟩ => h ▸ ⟨_, .name x⟩)
 /-- Effect-aware capture uses the same two spelling-preserving result forms. -/
 theorem captureBefore_spells {e : RawExpr} {t : Syn .expr} (later : List RawExpr)
     (he : ExprX T R e t) :
-    ElabControlProof.Obs (captureBefore C e later) (fun out => ∃ t, ExprX T R out.2 t) := by
-  intro sc st m out st' m' run
-  rcases ElabCallArgsGood.captureBefore_shape C e later sc st m out st' m' run with h | ⟨x, h⟩
-  · exact h ▸ ⟨t, he⟩
-  · exact h ▸ ⟨.ident x, .name x⟩
-
-/-- Ordinary argument hoisting: the callback obligations concern its actual
-successful runs, at every state, rather than an assumed decoder result. -/
+    ElabControlProof.Obs (captureBefore C e later) (fun out => ∃ t, ExprX T R out.2 t) := fun sc st m out st' m' run =>
+  show ∃ t, ExprX T R out.2 t from (ElabCallArgsGood.captureBefore_shape C e later sc st m out st' m' run).elim (fun h => h ▸ ⟨t, he⟩) (fun ⟨x, h⟩ => h ▸ ⟨_, .name x⟩)
+/-- Ordinary argument hoisting: the callback obligations concern its actual successful runs, at every state, rather than an assumed decoder result. -/
 theorem hoistArgs_spells (H : RawExpr → ElabM (SProg C × RawExpr))
     (args : List RawExpr)
     (hh : ∀ a ∈ args, ElabControlProof.Obs (H a) (fun out => ∃ t, ExprX T R out.2 t)) :
@@ -267,9 +200,7 @@ theorem hoistArgs_spells (H : RawExpr → ElabM (SProg C × RawExpr))
   exact exprs_of_each _ (ElabCallArgsGood.ordinary_good C
     (fun e => ∃ t, ExprX T R e t) (fun x => ⟨_, .name x⟩)
     H args hh sc st m out st' m' run)
-
-/-- Full call argument preparation, including captures and late reference
-copies, composes the original-child and actual-callback spelling obligations. -/
+/-- Full call argument preparation, including captures and late reference copies, composes the original-child and actual-callback spelling obligations. -/
 theorem hoistCallArgs_spells (H : RawExpr → ElabM (SProg C × RawExpr))
     (stmt : RawStmt → ElabM (SProg C)) (f : String) (args : List RawExpr)
     (hin : ∀ a ∈ args, ∃ t, ExprX T R a t)
@@ -291,18 +222,8 @@ private theorem named_step (rc : ElabRec C) (f : String) (ns : List String)
     if ns != flds && args.any (·.hasIncDec) then
       throw s!"{f}(\{…}): an argument with an effect, out of the members' order"
     rc.hoist (.call f (flds.map fun g => (Semantics.lookupBy g (ns.zip args)).getD (.num 0)))) := by
-  have hfold : (liftM (RawExpr.named f ns args).foldConst : ElabM RawExpr) =
-      pure (.named f ns args) := rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
-  simp only [pure_bind]
-
-/-- Successful named-struct hoisting enforces the existing member and effect
-order guards and runs its callback on exactly the declaration-ordered call.
-This is a producer fact, not a new Source spelling or typing premise. -/
+  rfl
+/-- Successful named-struct hoisting enforces the existing member and effect order guards and runs its callback on exactly the declaration-ordered call. This is a producer fact, not a new Source spelling or typing premise. -/
 theorem named_run (rc : ElabRec C) (f : String) (ns : List String) (args : List RawExpr)
     (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (out : SProg C × RawExpr)
     : hoistWith C rc (.named f ns args) sc st m = .ok ((out, st'), m') ↔
@@ -317,5 +238,63 @@ theorem named_run (rc : ElabRec C) (f : String) (ns : List String) (args : List 
       ((C.structFields f).map (·.1)).all ns.contains) <;>
     cases h3 : (ns != (C.structFields f).map (·.1) && args.any (·.hasIncDec)) <;>
     simp_all [pure_bind] <;> (intro h; cases h)
+/-- Draft operation tags: each tag changes only its own operator, never child evaluation. -/
+inductive WrapOp where
+  | add | sub | mul | pow
+  deriving DecidableEq
+def WrapOp.raw : WrapOp → Solidity.BinOp
+  | .add => .addW | .sub => .subW | .mul => .mulW | .pow => .powW
+/-- Syntax projection; the carrier, not this projection alone, retains wrapping. -/
+def WrapOp.syntax : WrapOp → Syn .expr → Syn .expr → Syn .expr
+  | .add => .addSub .add | .sub => .addSub .sub | .mul => .mulDivMod .mul | .pow => .exp
+/-- Operands are already evaluated independently. Only this operation is unchecked;
+power uses the existing Source exponent/amount semantics, including refusals. -/
+def WrapOp.apply {D : Source.Layout} {τ σ : STy} (op : WrapOp)
+    (x : Source.Val D τ) (y : Source.RVal D σ) : Source.R (Source.Val D τ) :=
+  match op with
+  | .pow => do Source.shiftVal false .exp (← y.amount) x
+  | op => do
+    let y ← y.get
+    if h : σ = τ then
+      Source.binVal false (match op with | .add => .add | .sub => .sub | _ => .mul) x (h ▸ y)
+    else Source.stuck "operands of a binary operation"
+/-- Draft original-input carrier. Indices retain the raw input, including names/order;
+constructors retain operation tags and independent child carriers. This is not a
+producer-completeness or evaluation theorem. Grammar closure, registered-call
+decomposition (claimed arguments may hide wrapping), and annotated evaluation
+remain obligations for the full successful domain. -/
+inductive Input (T : Tables) (R : Registry) (C : Contract) : RawExpr → Syn .expr → Type where
+  | existing {e t} : ExprX T R e t → Input T R C e t
+  | field {e e'} (f : String) : Input T R C e e' → Input T R C (.field e f) (.member e' f)
+  | index {e e' k k'} : Input T R C e e' → Input T R C k k' →
+      Input T R C (.index e k) (.index e' (.some k'))
+  | ternary {c a b c' a' b'} : Input T R C c c' →
+      Input T R C a a' → Input T R C b b' →
+      Input T R C (.ternary c a b) (.cond c' a' b')
+  | binary {op f a b a' b'} : Decode.binop op = some f →
+      Input T R C a a' → Input T R C b b' → Input T R C (.binop op a b) (f a' b')
+  | wrapping {a b a' b'} (op : WrapOp) : Input T R C a a' → Input T R C b b' →
+      Input T R C (.binop op.raw a b) (op.syntax a' b')
+  | newArr {U n t n'} : T.typeName U = some t → Input T R C n n' →
+      Input T R C (.newArr U n) (.call (.new t) (.positional (.cons n' .nil)))
+  | named {f ns args t} :
+      ((C.structFields f).map (·.1)).isEmpty = false →
+      (ns.length == ((C.structFields f).map (·.1)).length &&
+        ((C.structFields f).map (·.1)).all ns.contains) = true →
+      (ns != (C.structFields f).map (·.1) && args.any (·.hasIncDec)) = false →
+      Input T R C (.call f (((C.structFields f).map (·.1)).map fun g =>
+        (Semantics.lookupBy g (ns.zip args)).getD (.num 0))) t →
+      Input T R C (.named f ns args) t
 
+/-- Successful named hoisting supplies the original carrier's guards; its ordered child remains explicit. -/
+theorem Input.named_of_run {rc f ns args sc st st' m m' out t}
+    (run : hoistWith C rc (.named f ns args) sc st m = .ok ((out, st'), m'))
+    (child : Input T R C (.call f (((C.structFields f).map (·.1)).map fun g =>
+      (Semantics.lookupBy g (ns.zip args)).getD (.num 0))) t) : Nonempty (Input T R C (.named f ns args) t) := by
+  exact let h := (named_run C rc f ns args sc st st' m m' out).mp run; ⟨.named h.1 h.2.1 h.2.2.1 child⟩
+omit [FreshNames] in /-- Wrapping arithmetic on integer values cannot fail; power has separate amount checks. -/
+theorem WrapOp.arithmetic_total {D t} (op : WrapOp) (hp : op ≠ .pow)
+    (x y : Source.Val D (.int t)) : ∃ z, op.apply x (.val y) = .ok z := by
+  obtain ⟨a, ha, rfl⟩ := Source.Val.eq_int x; obtain ⟨b, hb, rfl⟩ := Source.Val.eq_int y
+  cases op <;> simp_all [WrapOp.apply, Source.RVal.get] <;> dsimp [Source.binVal, Source.intBin, Source.intRes] <;> split <;> exact ⟨_, rfl⟩
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
