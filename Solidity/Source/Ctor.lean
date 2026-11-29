@@ -438,7 +438,7 @@ def isRethrow : Syn (.list .yulStmt) → Bool
       .nil)))) .nil => d == d'
   | _ => false
 
-theorem isRethrow_canonical (d : String) :
+example (d : String) :
     isRethrow (.cons (.yulExprStmt (.yulCall "revert" (.cons (.yulCall "add" (.cons (.yulPath d [])
       (.cons (.yulLit (.dec 32)) .nil))) (.cons (.yulCall "mload" (.cons (.yulPath d []) .nil))
       .nil)))) .nil) = true :=
@@ -614,7 +614,7 @@ inductive Syn.Sub : (Σ c, Syn c) → (Σ c, Syn c) → Prop where
   | child {x y : Σ c, Syn c} {c : Cat} {s : Syn c} : y ∈ s.children → Syn.Sub x y →
       Syn.Sub x ⟨c, s⟩
 
-theorem Syn.Sub.of_child {c c' : Cat} {s : Syn c} {t : Syn c'} (h : ⟨c', t⟩ ∈ s.children) :
+example {c c' : Cat} {s : Syn c} {t : Syn c'} (h : ⟨c', t⟩ ∈ s.children) :
     Syn.Sub ⟨c', t⟩ ⟨c, s⟩ :=
   .child h (.refl _)
 
