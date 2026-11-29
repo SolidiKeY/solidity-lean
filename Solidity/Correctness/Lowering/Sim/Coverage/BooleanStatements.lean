@@ -560,23 +560,44 @@ theorem inequality_pair_accepted (C : Contract) :
 
 end BooleanReceipt
 
-/-- Empty top-level input cannot satisfy the frozen loop reading convention:
-its spelling resolves to no items, whereas a loop body reads one statement. -/
+/-- Count only top-level resolved items, not statements inside their blocks. -/
+private def itemCount {E R M} : {k : Source.SCtx} → {Γ Δ : Source.RCtx} →
+    Source.RItems E R M k Γ Δ → Nat
+  | _, _, _, .nil => 0
+  | _, _, _, .stmt _ rest => itemCount rest + 1
+  | _, _, _, .unchecked _ rest => itemCount rest + 1
+
+/-- The existing spelling relation and Source resolution preserve top-level length. -/
+private theorem spelled_itemCount {T C} :
+    ∀ {k raw syn L L'}, Total.Spells.ItemsT T k raw syn →
+      (d : Source.ItemsD C L syn L') → itemCount d.toR = raw.length
+  | _, _, _, _, _, .nil, .nil => rfl
+  | _, _, _, _, _, .stmt _ rest, .stmt _ ds =>
+      congrArg (· + 1) (spelled_itemCount rest ds)
+  | _, _, _, _, _, .unchecked _ rest, .unchecked _ ds =>
+      congrArg (· + 1) (spelled_itemCount rest ds)
+
+/-- Frozen loop association requires exactly one raw top-level statement,
+not merely a non-empty input. This is a consequence, never a coverage premise. -/
+theorem loop_assoc_singleton {b : Body} {u : Emitted}
+    (site : b.site = .loop) (m : Solidity.Lowering.V07.ContextMap b.ctx u.Γ)
+    (assoc : diagram.Assoc b u m) : b.input.raw.length = 1 := by
+  obtain ⟨s, spells, reads⟩ := assoc.2.2.2
+  obtain ⟨_, C, L, items, L', d, _, _, spelled, rfl⟩ := spells
+  have count := spelled_itemCount spelled d
+  simp only [Reads, site] at reads
+  have shape := congrArg (fun p : Total.SourceProgram => itemCount p.items) reads
+  change itemCount d.toR = 1 at shape
+  exact count.symm.trans shape
+
+/-- Empty top-level input cannot satisfy the frozen loop reading convention. -/
 theorem empty_loop_unassociated {b : Body} {u : Emitted}
     (site : b.site = .loop) (raw : b.input.raw = [])
     (m : Solidity.Lowering.V07.ContextMap b.ctx u.Γ) : ¬ diagram.Assoc b u m := by
   intro assoc
-  obtain ⟨s, spells, reads⟩ := assoc.2.2.2
-  obtain ⟨_, C, L, items, L', d, _, _, spelled, rfl⟩ := spells
-  change Total.Spells.ItemsT Total.Decode.tables1 .body b.input.raw items at spelled
-  rw [raw] at spelled
-  cases spelled
-  cases d
-  simp only [Reads, site] at reads
-  have shape := congrArg (fun p : Total.SourceProgram =>
-    match p.control, p.before, p.after, p.items with
-    | _, _, _, .nil => true | _, _, _, _ => false) reads
-  cases shape
+  have count := loop_assoc_singleton site m assoc
+  rw [raw] at count
+  cases count
 
 end Solidity.Correctness.Lowering.Sim.Coverage
 
@@ -592,3 +613,5 @@ end Solidity.Correctness.Lowering.Sim.Coverage
 
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.BooleanReceipt.inequality_pair_write
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.BooleanReceipt.inequality_pair_accepted
+
+#print axioms Solidity.Correctness.Lowering.Sim.Coverage.loop_assoc_singleton
