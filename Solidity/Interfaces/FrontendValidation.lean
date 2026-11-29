@@ -83,7 +83,7 @@ def ReaderChecks : Prop :=
     readContract ast name ren testing rewriteSpec rewriteLoop scanSource scanLoop readsSpec
       entrypoints viaIR compilerCode namedErrorSourceOrder compilationUnits = .ok result →
     result.name = name ∧ ReaderRetainsChecks result
-/-- Attachment uses supplied declarations and AST paths only when provided. -/
+/-- Attachment uses supplied declarations and, when provided, AST paths. -/
 def CallChecks : Prop :=
   (∀ fixture p, CallMetadata.readProfile fixture = .ok p → p.fixture = fixture ∧
     fixture.getObjVal? "ast" = .ok p.ast ∧ Source.read fixture p.ast = .ok p.provenance) ∧
