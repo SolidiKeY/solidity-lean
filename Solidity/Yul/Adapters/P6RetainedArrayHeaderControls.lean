@@ -1,10 +1,7 @@
 import Solidity.Yul.Adapters.P6RetainedArrayHeader
 import Solidity.Yul.Adapters.P6RetainedHeapWordStoreControls
 
-/-! Physical header regrowth exposes the SAME dormant original payload.
-The actual Source operation is heapPut, not invented length-assignment syntax.
-Length3 exceeds the original allocation and remains checked preparation None,
-while its physical MSTORE is still a real reached frame. -/
+/-! `heapPut` controls do not admit length-assignment syntax or out-of-capacity growth. -/
 namespace Solidity.Yul.Adapters.P6RetainedArrayHeader.Controls
 open Solidity.Backend Solidity.Backend.MemoryOps.Physical Solidity.Evm.TryByteImage
 open Solidity.Yul.Views ArrayWordRetained.Controls
