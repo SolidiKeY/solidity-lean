@@ -347,6 +347,7 @@ import Solidity.Examples.Goals.Plan
 import Solidity.Examples.Goals.ProseCalibrated
 import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.Shrink
+import Solidity.Examples.Goals.StructuralTotalWide
 import Solidity.Examples.Goals.Taclets
 import Solidity.Examples.Goals.Total
 import Solidity.Examples.Goals.TotalWide
