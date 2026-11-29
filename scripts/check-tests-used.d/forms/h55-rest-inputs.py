@@ -105,6 +105,9 @@ def h55_rest_input_controls(env):
         assert rows[target]['class'] == 'keep' and root['source_only']
         assert root['validation_at_measured_revision']['status'] == 'unavailable'
         assert root['program_role'] == H55_REST_KIND and 'derived_from' not in root
+        graph = type('H55ControlGraph', (), {'roots': model['entry_points']})()
+        frame = [{'path': target, 'blob': blob(repo, target), 'line': 1}]
+        assert _h55_shared('_anchor_root')(graph, H55_REST_PREFIX + target, frame) == (None, None)
         assert all(_h55_shared('canonical')(r) == _h55_shared('canonical')(base[q])
                    for q, r in rows.items() if q != target)
         assert {k: v for k, v in model['entry_points'].items() if k != H55_REST_PREFIX + target} == base_model['entry_points']
