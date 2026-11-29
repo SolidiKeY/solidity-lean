@@ -276,6 +276,7 @@ import Solidity.Examples.DeclarationReduction
 import Solidity.Examples.DependentReduction
 import Solidity.Examples.Docs.ProseCalibrated.Allowance
 import Solidity.Examples.ElabTotal.AbiDecodeCongruence
+import Solidity.Examples.ElabTotal.AbiFnType
 import Solidity.Examples.ElabTotal.AbiTyExpr
 import Solidity.Examples.ElabTotal.Context
 import Solidity.Examples.ElabTotal.Guard
@@ -448,6 +449,12 @@ import Solidity.Examples.RedTeam.Calculus.NotationHiddenBinder
 import Solidity.Examples.RedTeam.Calculus.NotationInternalMsgValue
 import Solidity.Examples.RedTeam.Calculus.NotationNarrowSpec
 import Solidity.Examples.RedTeam.Calculus.NotationUndefinedEq
+import Solidity.Examples.RedTeam.Calculus.NotationUpdateBox
+import Solidity.Examples.RedTeam.Calculus.PreconditionsNested
+import Solidity.Examples.RedTeam.Calculus.SpecInvariantNoCtor
+import Solidity.Examples.RedTeam.Calculus.SpecOldBalance
+import Solidity.Examples.RedTeam.Calculus.SpecOverload
+import Solidity.Examples.RedTeam.Calculus.SpecReturnShadow
 import Solidity.Examples.RedTeam.Calculus.StmtAssignableDangling
 import Solidity.Examples.RedTeam.Calculus.TermsHaltingIndex
 import Solidity.Examples.RedTeam.Calculus.TermsWtSymbol
