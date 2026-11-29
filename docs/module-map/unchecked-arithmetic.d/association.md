@@ -1,0 +1,3 @@
+| `Correctness/Lowering/Sim/Match/AssociationV2.lean` | Proposed P3 additive association: fixed P2 alias binding, frozen Reads, alignment, compatibility, total initial matching and separate callee/recursive inhabitance obligations; statement level pending review. |
+| `Examples/Lowering/Sim/AssociationV2.lean` | Contract type check, trivial frozen-association embedding and standalone frame-runner failure/state/erasure controls; no full compatibility, caller-occurrence or coverage proof claimed. |
+| `Syntax/Elab/CallFrameTrace.lean` | Callback-parameterized recursive frame runner retaining elaborated parts, both final mutable states and placement; exact error-preserving erasure to the legacy local frame expression, without a caller-occurrence claim. |
