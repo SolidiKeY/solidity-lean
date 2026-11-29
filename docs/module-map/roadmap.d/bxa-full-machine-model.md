@@ -4,3 +4,4 @@
 | `Backend/Passes/Bytes/FullMachine/Transport.lean` | Reversible scalar/environment word and byte-memory slice coordinates; exact success/refusal and sequential transport, with no full-machine endpoint claim. |
 | `Backend/Passes/Bytes/FullMachine/TerminalTransport.lean` | Reversible coordinates for existing terminal step/run/checkedRun; preserves refusal, continuation, returned memory and complete payload observations, without claiming transaction rollback or full-machine agreement. |
 | `Backend/Passes/Bytes/FullMachine/Storage.lean` | Numeric SLOAD/SSTORE stack adapter reusing WordStore/writeWord; exact read-back and whole-store frame preservation, without symbolic-slot realization or compiler agreement claims. |
+| `Backend/Passes/Bytes/FullMachine/Control.lean` | Additive full-state coordinates and exact lift of v1 control/scalar steps, refusals, composition and instruction counts; no full-dispatch completion/fault policy or agreement interface freeze. |
