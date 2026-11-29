@@ -1,4 +1,5 @@
 import Solidity.Goals.ElabTotal
+import Solidity.Correctness.Lowering.Sim.CoverageBranch
 import Solidity.Correctness.Lowering.Sim.Expr.Operand
 import Solidity.Correctness.Lowering.Sim.Coverage.BooleanStmtInference
 import Solidity.Correctness.Lowering.Sim.Coverage.ProductionV2
@@ -525,6 +526,38 @@ theorem inequality_assignment_write (hk : Solidity.Goals.elabKernelTotal)
   · intros; rfl
   · exact check_inequality C _
 
+/-- Two actual inequality assignments in the same mixed caller context. -/
+def inequalityPairProgram (C : Contract) : SProg C :=
+  let s := SStmt.of (@ECtx.toNCtx productionNames (assignmentLocals true))
+    (.assignLocal (.there .here) (inequalityValue C _))
+  [s, s]
+
+/-- List composition retains the intermediate locals, fresh counter and memo. -/
+theorem inequality_pair_write (hk : Solidity.Goals.elabKernelTotal) (C : Contract) :
+    @elabStmtsP C productionNames
+      [.assign (.name "i") inequalityExpr, .assign (.name "i") inequalityExpr]
+      { funs := [] } (assignmentLocals true, 0) {} =
+      .ok ((inequalityPairProgram C, (assignmentLocals true, 0)), {}) := by
+  simpa only [inequalityPairProgram, List.append_nil, List.cons_append, List.nil_append] using
+    CoverageBranch.actual_list
+      (CoverageBranch.Children.cons (inequality_assignment_write hk C)
+        (CoverageBranch.Children.cons (inequality_assignment_write hk C)
+          (CoverageBranch.Children.nil (assignmentLocals true, 0) ({} : CallMemo))))
+
+/-- The exact placed program contains both inequality instructions. -/
+def inequalityPairBlock (C : Contract) : Blk C [.val .uint, .val .bool] :=
+  let s := Stmt.assignLocal (.there .here) (inequalityValue C [.val .uint, .val .bool])
+  ⟨_, .cons s (.cons s .nil)⟩
+
+theorem inequality_pair_placed (C : Contract) :
+    @SProg.chain C productionNames
+      (@ECtx.toNCtx productionNames (assignmentLocals true)).names
+      [.val .uint, .val .bool] (inequalityPairProgram C) = .ok (inequalityPairBlock C) := rfl
+
+theorem inequality_pair_accepted (C : Contract) :
+    Solidity.Backend.AbiWorld.PublicCompilerTotal.ProgOk [] (inequalityPairBlock C).2 := by
+  repeat constructor
+
 end BooleanReceipt
 
 /-- Empty top-level input cannot satisfy the frozen loop reading convention:
@@ -556,3 +589,6 @@ end Solidity.Correctness.Lowering.Sim.Coverage
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.diagram_total_primitive_locals_boolean_statements
 
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.empty_loop_unassociated
+
+#print axioms Solidity.Correctness.Lowering.Sim.Coverage.BooleanReceipt.inequality_pair_write
+#print axioms Solidity.Correctness.Lowering.Sim.Coverage.BooleanReceipt.inequality_pair_accepted
