@@ -176,6 +176,20 @@ import Solidity.Backend.CompilerOptimizerDomain.Strengthening
 import Solidity.Backend.CompilerOptimizerDomain.UnusedVar
 import Solidity.Backend.CompilerOptimizerDomain.Weakening
 import Solidity.Backend.CompilerTotal
+import Solidity.Backend.CompilerTotalWide
+import Solidity.Backend.CompilerTotalWideCommon
+import Solidity.Backend.CompilerTotalWideConstruction
+import Solidity.Backend.CompilerTotalWideCopyConstruction
+import Solidity.Backend.CompilerTotalWideCore
+import Solidity.Backend.CompilerTotalWideFixedMemory
+import Solidity.Backend.CompilerTotalWideMemory
+import Solidity.Backend.CompilerTotalWideMemoryCalls
+import Solidity.Backend.CompilerTotalWideMemoryCopy
+import Solidity.Backend.CompilerTotalWideMemoryLoopScopes
+import Solidity.Backend.CompilerTotalWideMemoryLoops
+import Solidity.Backend.CompilerTotalWideObjects
+import Solidity.Backend.CompilerTotalWideReferenceArrays
+import Solidity.Backend.CompilerTotalWideStructuralSyntax
 import Solidity.Backend.Control
 import Solidity.Backend.Creation.Artifact
 import Solidity.Backend.Creation.ArtifactChecks
@@ -2043,6 +2057,7 @@ import Solidity.Calculus.WkOver
 import Solidity.Correctness.Elab.AbiDecodeCongruence
 import Solidity.Correctness.Elab.Congruence
 import Solidity.Correctness.Elab.HashCongruence
+import Solidity.Correctness.Elab.HoistEncodeCongruence
 import Solidity.Correctness.Elab.StmtCongruence
 import Solidity.Correctness.Elab.Total
 import Solidity.Correctness.IntrinsicSession.Laws.Boundary
@@ -3041,6 +3056,7 @@ import Solidity.Goals.ProseRatioRuleSound
 import Solidity.Goals.Shrink
 import Solidity.Goals.Taclets
 import Solidity.Goals.Total
+import Solidity.Goals.TotalWide
 import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Hash.Adaptive
@@ -4035,6 +4051,8 @@ import Solidity.Tools.FastMode.Meta
 import Solidity.Tools.Goal
 import Solidity.Tools.GoalPins
 import Solidity.Tools.GoalPins.Check
+import Solidity.Tools.GoalPins.Decode
+import Solidity.Tools.GoalPins.EncodeTerms
 import Solidity.Tools.GoalPins.Sha256
 import Solidity.Tools.GoalPins.Split
 import Solidity.Tools.Inspect

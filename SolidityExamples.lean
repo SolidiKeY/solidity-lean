@@ -281,6 +281,7 @@ import Solidity.Examples.ElabTotal.AbiTyExpr
 import Solidity.Examples.ElabTotal.Context
 import Solidity.Examples.ElabTotal.Guard
 import Solidity.Examples.ElabTotal.HashCongruence
+import Solidity.Examples.ElabTotal.HoistEncodeCongruence
 import Solidity.Examples.ElabTotal.Lower
 import Solidity.Examples.ElabTotal.Measure
 import Solidity.Examples.ElabTotal.MeasureV2
@@ -304,6 +305,8 @@ import Solidity.Examples.FrontendValidation.SolcJson.YulIngress
 import Solidity.Examples.FrontendValidation.SolcJson.YulReferences
 import Solidity.Examples.FrontendValidation.SolcValidation
 import Solidity.Examples.GoalPins.Check
+import Solidity.Examples.GoalPins.Decode
+import Solidity.Examples.GoalPins.EncodeTerms
 import Solidity.Examples.GoalPins.Probe
 import Solidity.Examples.Goals
 import Solidity.Examples.Goals.AuditData
@@ -345,6 +348,7 @@ import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.Shrink
 import Solidity.Examples.Goals.Taclets
 import Solidity.Examples.Goals.Total
+import Solidity.Examples.Goals.TotalWide
 import Solidity.Examples.Goals.TrustedSurfaceClosed
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Examples.Goals.YulLayoutPilot
@@ -385,6 +389,7 @@ import Solidity.Examples.Lowering.Sim.StatementV2
 import Solidity.Examples.Lowering.Sim.Stmt
 import Solidity.Examples.Lowering.Total.ArgumentInference
 import Solidity.Examples.Lowering.Total.ArithmeticInference
+import Solidity.Examples.Lowering.Total.BoundaryV2
 import Solidity.Examples.Lowering.Total.CallSpellExt
 import Solidity.Examples.Lowering.Total.CalleeAliases
 import Solidity.Examples.Lowering.Total.CalleeBinding
