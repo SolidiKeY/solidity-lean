@@ -31,6 +31,8 @@ Commands for people; they prove nothing beyond the certificates they check.
 | `Tools/GoalPins/Split.lean` | Split goal pins (H2437) for goals whose single canonical tree is too large: each constant the reference `step` follows is a component digested once from its templates (shallow labels, references by name); `Split.digest` hashes the ordered component digests. Separate from `GoalPins.digest`; the spec is unchanged. |
 | `Tools/GoalPins/Sha256.lean` | SHA-256 over `ByteArray`/`UInt32` for the split route, the same function as `Hashes.sha256` (checked in `Examples/GoalPins/Probe.lean`). |
 | `Examples/GoalPins/Probe.lean` | Probes of `GoalPins.digest` (`tacletsPartitioned`) and `GoalPins.Split.digest` (all five finish components): each fails unless the digest is 32 bytes; the bytes are not pinned. |
+| `Tools/GoalPins/Check.lean` | Executable structural, encoding and digest checker; exact correspondence with `CheckGraph`, determinism and eventual completeness for correct pins. |
+| `Examples/GoalPins/Check.lean` | Concrete duplicate, malformed and clean empty pin cases consuming the checker and its exported laws. |
 | `Tools/GoalPins/Decode.lean` | Row decoder and exact `DecodeGraph` characterization (`decode_exact`). |
 | `Examples/GoalPins/Decode.lean` | Canonical decision and malformed row regression checks. |
 | `Docs/ProseRatio/Allowance.lean` | Floor rounding, value equivalence and minimum bounds. |
