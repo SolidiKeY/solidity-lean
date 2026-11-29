@@ -5,7 +5,7 @@ import Solidity.Correctness.Lowering.Sim.Coverage.BooleanStmtInference
 import Solidity.Correctness.Lowering.Sim.Coverage.ProductionV2
 import Solidity.Correctness.Lowering.Sim.Coverage.Alignment
 
-/-! Coverage for singleton Boolean statements, using the existing Source
+/-! Coverage for Boolean statements and lists, using the existing Source
 inference and decoder. The while-only and block entry points delegate here;
 their narrower predicates remain available for existing callers. -/
 namespace Solidity.Correctness.Lowering.Sim.Coverage
@@ -93,6 +93,14 @@ def SequenceInput (b : Body) (u : Emitted) : Prop :=
     b.input.before.locals.1 = ps.map (fun (x, p) => (x, .val p 256 [])) ∧
     BooleanDomain.Stmts names false b.input.raw ∧
     ∀ x ∈ names, (ps.find? (fun q => q.1 == x)).map Prod.snd = some .bool
+
+/-- The established singleton domain embeds in the finite-list domain. -/
+theorem PrimitiveLocalsInput.sequence {b u} (h : PrimitiveLocalsInput b u) :
+    SequenceInput b u := by
+  obtain ⟨site, contract, slots, checked, overflow, ps, names, stmt, locals, raw, hs, first⟩ := h
+  refine ⟨site, contract, slots, checked, overflow, ps, names, locals, ?_, first⟩
+  rw [raw]
+  exact .cons hs .nil
 
 /-- The prior Boolean-only caller context is included without producer hypotheses. -/
 theorem PrimitiveStateInput.primitiveLocals {b u} (h : PrimitiveStateInput b u) :
