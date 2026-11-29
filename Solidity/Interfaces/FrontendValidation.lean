@@ -7,7 +7,6 @@ import Solidity.SolcValidation.DataLayout
 import Solidity.SolcValidation.IrCensusUnique
 import Solidity.SolcValidation.IrCensusParse
 import Solidity.SolcValidation.IrRename
-/-! Structural specifications assert neither proofs nor external execution. -/
 namespace Solidity.Interfaces.FrontendValidation
 open Lean Solidity.Frontend Solidity.SolcValidation.IrSyntax
 def JsonFields : Prop :=
@@ -16,7 +15,6 @@ def JsonFields : Prop :=
   (∀ j i, J.ref? j = some i → j.getObjValAs? Int "referencedDeclaration" = .ok i) ∧ (∀ j i, J.id? j = some i → j.getObjValAs? Int "id" = .ok i) ∧
   (∀ j k i, TryPanicSourcePlan.intField j k = some i → j.getObjValAs? Int k = .ok i) ∧ (∀ j k b, TryPanicSourcePlan.boolField j k = some b → j.getObjValAs? Bool k = .ok b) ∧
   (∀ j k i v, TryPanicSourcePlan.memberAt j k i = some v → ∃ xs, J.arr? j k = some xs ∧ xs[i]? = some v)
-/-- Supports printable ASCII and explicit escapes; Unicode surrogates remain admitted. -/
 inductive DecodedBytes : List Char → List Nat → Prop where
   | nil : DecodedBytes [] []
   | ascii {c : Char} {cs bs} : 32 ≤ c.toNat → c.toNat < 127 → c.toNat ≠ 34 → c.toNat ≠ 92 → DecodedBytes cs bs → DecodedBytes (c :: cs) (c.toNat :: bs)
@@ -40,7 +38,6 @@ def IrAtoms : Prop :=
     | .bool b => w.val = if b then 1 else 0
     | .hex bs => bs.length ≤ 32 ∧ w.val = bytesValue bs * 256 ^ (32 - bs.length)
     | .str raw => ∃ bs, decodeString raw.toList = some bs ∧ stringWord bs = some w)
-/-- Malformed input denominators need not be positive. -/
 def Canonical (q : Q) : Prop := 0 < q.den ∧ Nat.gcd q.num.natAbs q.den = 1
 def RationalChecks : Prop :=
   (∀ n d q, Q.make n d = some q → d ≠ 0 ∧ Canonical q ∧ q.num * d = n * q.den) ∧
@@ -83,7 +80,6 @@ def ReaderChecks : Prop :=
     readContract ast name ren testing rewriteSpec rewriteLoop scanSource scanLoop readsSpec
       entrypoints viaIR compilerCode namedErrorSourceOrder compilationUnits = .ok result →
     result.name = name ∧ ReaderRetainsChecks result
-/-- Attachment uses supplied declarations and, when provided, AST paths. -/
 def CallChecks : Prop :=
   (∀ fixture p, CallMetadata.readProfile fixture = .ok p → p.fixture = fixture ∧
     fixture.getObjVal? "ast" = .ok p.ast ∧ Source.read fixture p.ast = .ok p.provenance) ∧
@@ -98,7 +94,6 @@ def CallChecks : Prop :=
 
 def JsonText {ε : Type} {P : String → Json → Type} (check : (raw : String) → Except ε ((node : Json) × P raw node)) : Prop :=
   ∀ raw r, check raw = .ok r → Json.parse raw = .ok r.1
-/-- Forward accounting covers provided references only; completeness is separate. -/
 def YulChecks : Prop :=
   (∀ X entries table, @YulJson.checkDeclarationTable X entries = some table → table.entries = entries ∧ (entries.map YulJson.Declaration.id).Nodup) ∧
   (∀ F X n E, JsonText (@YulJson.checkExpressionText F X n E)) ∧

@@ -221,6 +221,7 @@ and open obligations. Test proposals remain proposals until applied.
 - [docs/audits/coordination-process.md](audits/coordination-process.md)
 - [docs/audits/deterministic-tools.md](audits/deterministic-tools.md)
 - [docs/audits/direction.md](audits/direction.md)
+- [docs/audits/frontend-interfaces.md](audits/frontend-interfaces.md)
 - [docs/audits/itree-inspection.md](audits/itree-inspection.md)
 - [docs/audits/prior-art-lowering.md](audits/prior-art-lowering.md)
 - [docs/audits/proof-coverage.md](audits/proof-coverage.md)
