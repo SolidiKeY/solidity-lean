@@ -1,5 +1,6 @@
 # Historical full benchmark files remain on VM, outside this increment.
 /*
+!/
 !/.gitignore
 !/README.md
 !/measure.py
