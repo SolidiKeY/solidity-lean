@@ -393,6 +393,22 @@ class PythonAssociationControls(unittest.TestCase):
             self.assertEqual(frame['path'], 'reader.py')
             self.assertEqual(frame['qualname'], 'main')
             self.assertEqual(frame['blob'], manifest['files']['reader.py']['blob'])
+            context = load('context')
+            association = context.python_context(value, result, root, manifest,
+                                                  max_capture_bytes=65536, max_events=30000)
+            self.assertEqual(association['status'], 'associated')
+            forged = copy.deepcopy(value)
+            forged['candidates'][0]['hook']['record']['frames'][-1]['qualname'] = 'wrong_context'
+            with self.assertRaises(ValueError):
+                context.python_context(forged, result, root, manifest, max_capture_bytes=65536, max_events=30000)
+            for fault in ('target', 'task', 'write'):
+                forged = copy.deepcopy(value)
+                marker = forged['candidates'][0]['hook']
+                if fault == 'target': marker['record']['target'] = 'reader.py'
+                if fault == 'task': marker['task'] += ':wrong'
+                if fault == 'write': marker['write_sequence'] = 0
+                with self.subTest(fault=fault), self.assertRaises(ValueError):
+                    context.python_context(forged, result, root, manifest, max_capture_bytes=65536, max_events=30000)
         finally:
             temporary.cleanup()
 
@@ -435,6 +451,54 @@ class PythonAssociationControls(unittest.TestCase):
             self.assertEqual(hook.candidates(result)['status'], 'unavailable')
         finally:
             temporary.cleanup()
+
+
+class NativeContextControls(unittest.TestCase):
+    def test_actual_native_site_is_not_a_language_source_claim(self):
+        import os
+        import tempfile
+        native, context = load('native'), load('context')
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'input'
+            path.write_bytes(b'abc')
+            capture = native.ByteCapture([str(path)], max_capture_bytes=4096)
+            sites = context.CodeSites(capture, capture, max_image_bytes=16 * 1024 * 1024)
+            trace = native.trace(['/bin/dd', 'if=' + str(path), 'bs=4096', 'status=none'], d,
+                                 dict(os.environ, LC_ALL='C'), timeout=5, max_events=12000,
+                                 max_output_bytes=8192, observer=sites)
+            raw = capture.finish(trace)
+            digest = hashlib.sha256(Path('/bin/dd').read_bytes()).hexdigest()
+            for language in ('native-image', 'node', 'wrapper', 'C-source'):
+                result = context.native_context(trace, raw, sites.sites, digest,
+                                                max_capture_bytes=4096, max_events=12000, language=language)
+                self.assertEqual(result['status'], 'image-associated' if language == 'native-image' else 'unavailable')
+                self.assertEqual(result['credit'], 'none')
+            result = context.native_context(trace, raw, sites.sites, '0' * 64,
+                                            max_capture_bytes=4096, max_events=12000, language='native-image')
+            self.assertEqual(result['status'], 'unavailable')
+
+
+    def test_real_node_attempt_stays_unavailable_without_supported_runtime_context(self):
+        import os
+        import shutil
+        import tempfile
+        native, context = load('native'), load('context')
+        node = shutil.which('node')
+        if node is None:
+            self.skipTest('Node unavailable: real runtime control not exercised; no Node coverage credit')
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / 'input').write_bytes(b'abc')
+            (root / 'reader.mjs').write_text('import {readFileSync} from "node:fs"; readFileSync("input");\n')
+            capture = native.ByteCapture([str(root / 'input')], max_capture_bytes=65536)
+            trace = native.trace([str(Path(node).resolve()), 'reader.mjs'], d, dict(os.environ, LC_ALL='C'),
+                                 timeout=10, max_events=40000, max_output_bytes=32768, observer=capture)
+            raw = capture.finish(trace)
+            result = context.native_context(trace, raw, {}, hashlib.sha256(Path(node).read_bytes()).hexdigest(),
+                                            max_capture_bytes=65536, max_events=40000, language='node')
+            self.assertEqual(result['status'], 'unavailable')
+            self.assertEqual(result['credit'], 'none')
+            self.assertTrue(trace['cleanup_confirmed'])
 
 
 if __name__ == '__main__':
