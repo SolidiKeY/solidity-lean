@@ -113,6 +113,8 @@ theorem checkedAdvance_add (n m : Nat) (code : List UInt8) (s : State) :
       (checkedAdvance n code s).bind (resume (checkedAdvance m code)) :=
   runFor_add _ _ _ _
 
+#print axioms checkedEffect_unsupported
+#print axioms checkedEffect_overflow
 #print axioms checkedResult_iff
 #print axioms checkedEffect_iff
 #print axioms checkedEffect_of_effect

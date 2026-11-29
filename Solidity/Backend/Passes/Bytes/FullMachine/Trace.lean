@@ -58,7 +58,7 @@ theorem not_diverges_of_exit (code : List UInt8) (s t : State)
   rw [halt] at h
   cases h
 
-/-- Coverage refusal is neither a finite completed outcome nor divergence. -/
+/-- A finite coverage refusal excludes an infinite continuing trace. -/
 theorem not_diverges_of_refusal (code : List UInt8) (s : State) (n : Nat)
     (refused : checkedAdvance n code s = none) : ¬ Diverges code s := by
   intro diverges
