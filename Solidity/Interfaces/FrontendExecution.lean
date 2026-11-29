@@ -5,7 +5,7 @@ open Lean
 open Solidity.Frontend.Source (Compiler)
 open Solidity.SolcValidation (IrMode)
 structure Environment where
-    pinnedArtifact : Compiler → ByteArray
+  pinnedArtifact : Compiler → ByteArray
   sha256 : ByteArray → String
   version : ByteArray → String
   completed : ByteArray → String → String → Prop
