@@ -290,7 +290,7 @@ example (E : Source.Env) (C : Contract) (H : HTy) (v : Source.Val E.layout .bool
     (x : PrimTy.uint.Denote) : ¬ (loopRel E C).val H .bool (.val .uint) v x :=
   fun ⟨h, _⟩ => nomatch h
 
-/-- H1033: the Source policy allows exactly the admitted executions, and an
+/-- the Source policy allows exactly the admitted executions, and an
 execution with a failure plan is not one. -/
 example (s : SourceProgram) (e : SourceExecution s) :
     (Observe.source s).allowed e ↔
@@ -300,7 +300,7 @@ example (s : SourceProgram) (e : SourceExecution s) (points : e.plan.isSome = tr
     ¬ (Observe.source s).allowed e :=
   fun admitted => by rw [admitted.1] at points; cases points
 
-/-- H1036: a parser that never reads a name back cannot form a lawful scheme. -/
+/-- a parser that never reads a name back cannot form a lawful scheme. -/
 example : ¬ ∃ names : FreshNames, names.parse = (fun _ => none) := by
   rintro ⟨names, hp⟩
   have law := names.roundTrip "se" (by decide) 0
@@ -315,7 +315,7 @@ every index; evaluated, not kernel-checked). -/
 example {srcΓ : Source.RCtx} {Γ : Ctx} {m n : Solidity.Lowering.V07.ContextMap srcΓ Γ}
     (hm : Simulation.Positional m) (hn : Simulation.Positional n) : m = n := hm.unique hn
 
-/-- H1035: the bound simulation gives the `relates` half of the pipeline
+/-- the bound simulation gives the `relates` half of the pipeline
 obligation; it is an obligation beside the contract, not part of it. -/
 example {decode : Request → Option SourceProgram} (h : Simulation.Bound loopRel decode)
     {r : Request} {o after parts} {program : Blk r.contract r.context.ctx} {s : SourceProgram}

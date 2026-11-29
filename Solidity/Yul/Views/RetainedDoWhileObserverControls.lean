@@ -2,10 +2,7 @@ import Solidity.Yul.Views.RetainedDoWhileObserver
 import Solidity.Yul.Views.RetainedWhileObserverControls
 import Solidity.Yul.Views.RetainedComparisonControls
 
-/-! Actual body-first loop controls distinguish break/return bypass from
-continue reaching the test. First-body tuple captures survive false exit,
-conversion failure and finite-horizon iteration timeout. Tuple comparison is
-a typed evaluator boundary, not a frontend-admission claim. -/
+/-! Tuple comparison is a typed evaluator boundary, not frontend admission. -/
 namespace Solidity.Yul.Views.Controls
 
 def rdwObserver (G : Source.Glob agEnv) (flag : Bool)
