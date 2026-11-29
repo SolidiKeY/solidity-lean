@@ -1007,6 +1007,7 @@ import Solidity.Backend.Passes.AxiomPins
 import Solidity.Backend.Passes.BitwiseValueContext
 import Solidity.Backend.Passes.Boundary
 import Solidity.Backend.Passes.Bytes.Coverage
+import Solidity.Backend.Passes.Bytes.FullMachine.Accepted
 import Solidity.Backend.Passes.Bytes.FullMachine.Checked
 import Solidity.Backend.Passes.Bytes.FullMachine.Control
 import Solidity.Backend.Passes.Bytes.FullMachine.Coverage
@@ -1019,6 +1020,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.Storage
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalTransport
 import Solidity.Backend.Passes.Bytes.FullMachine.Trace
 import Solidity.Backend.Passes.Bytes.FullMachine.Transport
+import Solidity.Backend.Passes.Bytes.FullMachine.V1Trace
 import Solidity.Backend.Passes.Bytes.Stage
 import Solidity.Backend.Passes.CaptureAliases
 import Solidity.Backend.Passes.CaptureCases
