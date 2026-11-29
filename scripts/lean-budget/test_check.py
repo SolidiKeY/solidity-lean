@@ -214,7 +214,7 @@ class Fixture(unittest.TestCase):
 
 
     def test_frozen_controls_registration_keeps_aggregate_cap(self):
-        # H2607: exact-file registration for the one-line frozen proof restore.
+        # Exact-file registration for the one-line frozen proof restoration.
         path = "Solidity/Backend/FailurePaths/Controls.lean"
         self.write(path, 1)
         self.commit("restore frozen proof\n\nLean-Budget: x1ae-h62-native-checks-entrypoint-rest")
@@ -226,7 +226,7 @@ class Fixture(unittest.TestCase):
 
     def test_frozen_controls_registration_keeps_neighbors_frozen(self):
         self.write("Solidity/Backend/FailurePaths/OtherControls.lean", 1)
-        self.commit("outside H2607\n\nLean-Budget: x1ae-h62-native-checks-entrypoint-rest")
+        self.commit("outside registered Controls path\n\nLean-Budget: x1ae-h62-native-checks-entrypoint-rest")
         ok, rep = self.run_check(); self.assertFalse(ok, rep)
         self.assertIn("FAIL frozen area Backend", rep)
         self.assertIn("FAIL frozen area Controls", rep)
