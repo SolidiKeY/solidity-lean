@@ -1,6 +1,12 @@
-# H2612: source-only roles for two reviewed H55 fixture lists.
-# Opt-in per exact tuple: the literal read and the source entry root must hold.
-# This grants no execution, read-anchor, pass, output, proof or runtime credit.
+# H2612: opt-in source-only roles for two fixture lists and one conditional
+# patch input. Standalone row: {kind: H55_REST_KIND, path, input_revision,
+# source_blob, command: [python3, -B, reader], reader: {path, blob, line},
+# purpose}. Exact reviewed target and reader blobs and the current entry root
+# are required. The generators read the lists at top level before consuming
+# their output-directory argument. The three tests use the patch only when an
+# external coordinator snapshot is present. That snapshot is unverifiable: no
+# claim is made about its bytes or behavior. Nothing runs here. This grants no
+# read-anchor, execution, pass, helper, output, proof or runtime credit.
 import ast
 import shlex
 
@@ -38,6 +44,8 @@ def h55_rest_conditional_patch(text, target, line):
     try:
         tree = ast.parse(text)
         expected_path = ast.dump(ast.parse("patch = ROOT / %r" % target).body[0])
+        expected_original = ast.dump(ast.parse(
+            'original = Path("/workspace/h55-coordinator-inputs/coordinator-originals/poll.py")').body[0])
         expected_guard = ast.dump(ast.parse(
             'if not original.is_file(): self.skipTest("coordinator snapshot unavailable")').body[0])
         expected_call = ast.dump(ast.parse(
@@ -50,12 +58,13 @@ def h55_rest_conditional_patch(text, target, line):
     for name, nline in zip(names, (202, 266, 307)):
         if name not in tests:
             return False
-        nodes = list(ast.walk(tests[name]))
-        if not any(isinstance(n, ast.If) and ast.dump(n) == expected_guard for n in nodes):
+        body = tests[name].body
+        if len(body) < 3 or ast.dump(body[0]) != expected_original or ast.dump(body[1]) != expected_guard:
             return False
-        if not any(isinstance(n, ast.Assign) and n.lineno == nline and ast.dump(n) == expected_path for n in nodes):
-            return False
-        if not any(isinstance(n, ast.Expr) and ast.dump(n) == expected_call for n in nodes):
+        blocks = [n.body for n in body[2:] if isinstance(n, ast.With)]
+        if not any(any(isinstance(n, ast.Assign) and n.lineno == nline and ast.dump(n) == expected_path
+                       and any(ast.dump(later) == expected_call for later in block[i + 1:])
+                       for i, n in enumerate(block)) for block in blocks):
             return False
     return True
 
@@ -108,20 +117,44 @@ def h55_rest_controls(env):
     assert not h55_rest_literal_read(sample.replace('read_text()', 'write_text("x")'), target, 1)
     assert not h55_rest_literal_read('def bad(:\n', target, 1)
     patch = 'scripts/h55/result-size-cache/poll.py.patch'
+    lines = ['import unittest', 'class T(unittest.TestCase):']
+    names = ('test_legacy_producer_and_strict_turn_association', 'test_full_poller_reports_exact_validation_error',
+             'test_legacy_poller_can_start_without_validator_install')
+    for name, nline in zip(names, (202, 266, 307)):
+        lines += ['    def ' + name + '(self):',
+                  '        original = Path("/workspace/h55-coordinator-inputs/coordinator-originals/poll.py")',
+                  '        if not original.is_file(): self.skipTest("coordinator snapshot unavailable")',
+                  '        with tempfile.TemporaryDirectory() as tmp:']
+        lines += [''] * (nline - 1 - len(lines))
+        lines += ["            patch = ROOT / 'scripts/h55/result-size-cache/poll.py.patch'",
+                  '            subprocess.run(["patch", "-p1", "-i", str(patch)], cwd=root, check=True, capture_output=True)']
+    synthetic = '\n'.join(lines) + "\nif __name__ == '__main__': unittest.main()\n"
+    assert h55_rest_conditional_patch(synthetic, patch, 202)
+    assert not h55_rest_conditional_patch(synthetic.replace('if not original.is_file():', 'if False:'), patch, 202)
+    assert not h55_rest_conditional_patch(synthetic.replace('original = Path(', 'other = Path(', 1), patch, 202)
+    assert not h55_rest_conditional_patch(synthetic.replace('            subprocess.run(', '            if False: subprocess.run(', 1), patch, 202)
     git = env['classifier']['git']
     try: text = git(Path(env['classifier']['__file__']).resolve().parents[1], 'cat-file', 'blob',
                     '47138faa8717d5a4f8fabcb3bb51625430e5d8f2').decode()
     except ValueError: text = None
+    home = Path(env['classifier']['__file__']).resolve().parents[1]
+    for fixture, _, reader, reader_blob, line in sorted(H55_REST_REVIEWED):
+        if reader == 'tests/h55/result-size-cache/test_validate_result.py':
+            continue
+        try: reader_text = git(home, 'cat-file', 'blob', reader_blob).decode()
+        except ValueError: continue
+        assert h55_rest_literal_read(reader_text, fixture, line)
+        assert not h55_rest_literal_read(reader_text, fixture + '.bad', line)
     if text is not None:
         assert h55_rest_conditional_patch(text, patch, 202)
         assert not h55_rest_conditional_patch(text, patch, 203)
         assert not h55_rest_conditional_patch(text, patch + '.bad', 202)
         assert not h55_rest_conditional_patch(text.replace('self.skipTest', 'self.assertTrue', 1), patch, 202)
         assert not h55_rest_conditional_patch(text.replace('"patch", "-p1"', '"other", "-p1"', 1), patch, 202)
-    h55_rest_role_controls(env)
+    h55_rest_role_controls(env, synthetic, patch)
 
 
-def h55_rest_role_controls(env):
+def h55_rest_role_controls(env, synthetic, patch):
     """Exercise role activation, refusal, stale pins, and source-only limits."""
     global H55_REST_REVIEWED
     commit, run, rejected, blob = (env[k] for k in ('commit', 'run', 'rejected', 'blob'))
@@ -155,6 +188,30 @@ def h55_rest_role_controls(env):
         edited = commit({target: 'changed\n'}, 'rest source stale')
         assert H55_REST_PREFIX + target not in run(edited, standalone=[entry, role])[0]['entry_points']
         rejected(edited, 'source mismatch', standalone=[entry, dict(role, input_revision=edited.ref)])
+        # The conditional branch is activated in the graph without ever
+        # executing the test or requiring the external coordinator snapshot.
+        patch_target = 'tests/rest-control/poll.patch'
+        patch_reader = 'tests/rest-control/test_patch.py'
+        patch_text = synthetic.replace(patch, patch_target)
+        patch_repo = commit({patch_target: 'synthetic patch\n', patch_reader: patch_text}, 'conditional patch source')
+        unit = {'kind': 'unittest', 'path': patch_reader, 'input_revision': patch_repo.ref,
+                'source_blob': blob(patch_repo, patch_reader), 'command': ['python3', '-B', patch_reader]}
+        patch_role = {'kind': H55_REST_KIND, 'path': patch_target, 'input_revision': patch_repo.ref,
+                      'source_blob': blob(patch_repo, patch_target), 'command': ['python3', '-B', patch_reader],
+                      'reader': {'path': patch_reader, 'blob': blob(patch_repo, patch_reader), 'line': 202},
+                      'purpose': 'Synthetic conditional input.'}
+        H55_REST_REVIEWED = H55_REST_REVIEWED | {(patch_target, patch_role['source_blob'], patch_reader,
+                                                  patch_role['reader']['blob'], 202)}
+        before = run(patch_repo, standalone=[unit])[1]
+        model, after = run(patch_repo, standalone=[unit, patch_role])
+        assert before[patch_target]['class'] != 'keep' and after[patch_target]['class'] == 'keep'
+        assert model['entry_points'][H55_REST_PREFIX + patch_target]['source_only']
+        assert after[patch_target]['runner_chain']['edges'] == []
+        rejected(patch_repo, 'entry root', standalone=[patch_role])
+        wrong = dict(patch_role, reader=dict(patch_role['reader'], line=203))
+        rejected(patch_repo, 'unreviewed h55 fixture source', standalone=[unit, wrong])
+        patch_changed = commit({patch_target: 'other patch\n'}, 'conditional patch stale')
+        assert H55_REST_PREFIX + patch_target not in run(patch_changed, standalone=[unit, patch_role])[0]['entry_points']
     finally:
         H55_REST_REVIEWED = saved
         classifier['git'](root, 'rm', '-q', '-r', '--ignore-unmatch', '--', 'tests/rest-control')
