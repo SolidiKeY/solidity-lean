@@ -1380,81 +1380,92 @@ theorem mixed_coverage (hk : Solidity.Goals.elabKernelTotal) :
   diagram_total_primitive_locals_boolean_statements mixedBody mixedEmitted mixed_in_domain
     (mixed_production hk) mixed_accepted
 
+/-- The widened grammar is exercised by an actual inequality, not a folded literal. -/
+def operatorsRaw : List RawStmt := [.assign (.name "i") inequalityExpr]
+def operatorsBody : Body :=
+  { mixedBody with input := { mixedBody.input with raw := operatorsRaw } }
+def operatorsOutput : Solidity.Correctness.Lowering.Checker.Output stateContract [.val .uint, .val .bool] :=
+  { mixedOutput with
+    raw := operatorsRaw
+    elaborated := [.of (@ECtx.toNCtx productionNames (assignmentLocals true))
+      (.assignLocal (.there .here) (inequalityValue stateContract _))]
+    program := ⟨_, .cons (.assignLocal (.there .here) (inequalityValue stateContract _)) .nil⟩ }
+def operatorsEmitted : Emitted := ⟨stateContract, [.val .uint, .val .bool], operatorsOutput⟩
+
+theorem operators_in_domain : BooleanStatements.PrimitiveLocalsInput operatorsBody operatorsEmitted := by
+  refine ⟨rfl, ⟨⟨[("flag", .bool)], rfl⟩, rfl⟩, rfl, rfl, rfl,
+    [("n", .uint), ("i", .bool)], ["i"], _, rfl, rfl,
+    .assign (by decide) (.ne (.bool true) (.bool false)), ?_⟩
+  intro x hx
+  have h : x = "i" := List.mem_singleton.mp hx
+  subst x
+  rfl
+
+theorem operators_production (hk : Solidity.Goals.elabKernelTotal) :
+    @ProductionV2 productionNames operatorsBody operatorsEmitted := by
+  letI : FreshNames := productionNames
+  refine ⟨⟨rfl, ?_⟩, ⟨?_, rfl⟩, ⟨⟨rfl, rfl, rfl⟩, rfl, rfl⟩⟩
+  · exact lowerAt_of_lowersTo (raw := operatorsRaw) (out := operatorsRaw)
+      (before := operatorsBody.input.before) (after := operatorsOutput.afterLower) ⟨4, rfl⟩
+  · simpa only [List.append_nil] using CoverageBranch.actual_list
+      (CoverageBranch.Children.cons (inequality_assignment_write hk stateContract)
+        (CoverageBranch.Children.nil (assignmentLocals true, 0) ({} : CallMemo)))
+
+theorem operators_accepted : Accepted operatorsEmitted := by repeat constructor
+
+theorem operators_coverage (hk : Solidity.Goals.elabKernelTotal) :
+    ∃ b' : Body, b'.SameInput operatorsBody ∧ ∃ m, diagram.Assoc b' operatorsEmitted m :=
+  diagram_total_primitive_locals_boolean_statements operatorsBody operatorsEmitted operators_in_domain
+    (operators_production hk) operators_accepted
+
 end Solidity.Examples.Lowering.Sim.Coverage
-
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.spells_aligned
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_decoded
-
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.lowerAt_of_lowersTo
-
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.BooleanDomain.Input.syntax_decoded
-
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.BooleanDomain.Expr.inferred
-
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.BooleanDomain.Stmt.inferred
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.BooleanDomain.Input.decoded_stmt
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.diagram_total_boolean
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_flag
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_set_flag
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_capture
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_write
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_condition_placed
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_condition_accepted
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_flag_placed
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_flag_accepted
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_write_list
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_condition_hoist
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_condition_not_hoist
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_set_flag_scope
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_guard_primitive
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_guard_hoist
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_guard
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_break_block
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_break_scope
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_break_primitive
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_break_hoist
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_break
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_body_scope
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_body_placed
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_body_accepted
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_loop_expression
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_loop_primitive
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_program_placed
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_program_accepted
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_loop
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_production
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_coverage
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.block_production
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.block_coverage
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.statement_production
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.statement_coverage
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.checked_production
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.checked_coverage
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.state_production
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.state_coverage
-
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.mixed_production
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.mixed_coverage
+#print axioms Solidity.Examples.Lowering.Sim.Coverage.operators_production
+#print axioms Solidity.Examples.Lowering.Sim.Coverage.operators_coverage

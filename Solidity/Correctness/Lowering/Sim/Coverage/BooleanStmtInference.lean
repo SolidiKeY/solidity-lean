@@ -1,6 +1,6 @@
 import Solidity.Correctness.Lowering.Sim.Coverage.BooleanExprInference
 
-/-! Actual statement inference for the H1361 grammar, toward
+/-! Actual statement inference for the Boolean operator grammar, toward
 `Solidity.Goals.loweringBySimulation`. Locals are unchanged because the
 selected grammar has no declarations. Fuel is Source's actual node count. -/
 namespace Solidity.Correctness.Lowering.Sim.Coverage.BooleanDomain
@@ -174,24 +174,24 @@ mutual
       ∀ {inside s}, Stmt names inside s →
         ∃ t, Total.Spells.Stmt ⟨inside, false⟩ s t ∧ InfersStmt C L t
     | _, _, .assign hx he => by
-      obtain ⟨t, ht, hi⟩ := (Expr.assign hx he).inferred_at (Γ := C.at L) hL
+      obtain ⟨t, ht, hi⟩ := Expr.inferred_at (Γ := C.at L) hL (.assign hx he)
       cases ht with
       | assign hl hr =>
         cases hl
         exact ⟨_, .simple (.assign (.name _) hr), assign_stmt_infers hi⟩
     | _, _, .block h => by
-      obtain ⟨b, hb, hi, _⟩ := h.inferred_at hL
+      obtain ⟨b, hb, hi, _⟩ := Stmts.inferred_at hL h
       exact ⟨_, .block hb, block_infers hi⟩
     | _, _, @Stmt.ite _ inside c a b hc ha hb => by
-      obtain ⟨c', hc', hic⟩ := hc.inferred_at (Γ := C.at L) hL
-      obtain ⟨a', ha', _, hia⟩ := ha.inferred_at hL
-      obtain ⟨b', hb', _, hib⟩ := hb.inferred_at hL
+      obtain ⟨c', hc', hic⟩ := Expr.inferred_at (Γ := C.at L) hL hc
+      obtain ⟨a', ha', _, hia⟩ := Stmts.inferred_at hL ha
+      obtain ⟨b', hb', _, hib⟩ := Stmts.inferred_at hL hb
       cases b with
       | nil => exact ⟨_, .ite hc' ha', if_infers hic hia⟩
       | cons _ _ => exact ⟨_, .iteElse hc' ha' hb', if_else_infers hic hia hib⟩
     | _, _, .whileLoop hc hs => by
-      obtain ⟨c, hc, hic⟩ := hc.inferred_at (Γ := C.at L) hL
-      obtain ⟨b, hb, _, hib⟩ := hs.inferred_at hL
+      obtain ⟨c, hc, hic⟩ := Expr.inferred_at (Γ := C.at L) hL hc
+      obtain ⟨b, hb, _, hib⟩ := Stmts.inferred_at hL hs
       exact ⟨_, .whileLoop _ hc hb, while_infers hic hib⟩
     | _, _, .brk => ⟨_, .brk, break_infers C L false⟩
     | _, _, .cont => ⟨_, .cont, continue_infers C L false⟩
@@ -205,8 +205,8 @@ mutual
     | _, _, .nil =>
       ⟨_, .nil, nil_infers C L _, block_infers (nil_infers C L _)⟩
     | _, _, .cons h hs => by
-      obtain ⟨t, ht, hi⟩ := h.inferred_at hL
-      obtain ⟨b, hb, hib, _⟩ := hs.inferred_at hL
+      obtain ⟨t, ht, hi⟩ := Stmt.inferred_at hL h
+      obtain ⟨b, hb, hib, _⟩ := Stmts.inferred_at hL hs
       exact ⟨_, .stmt ht hb, cons_infers hi hib, unbrace_cons_infers hi hib⟩
 end
 
