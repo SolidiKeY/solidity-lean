@@ -3,10 +3,18 @@ import Solidity.Evm.MachineV2
 /-!
 # Additive byte and calldata instructions for differential execution
 
-V3 delegates existing instructions to `Instr.step`; V1/V2 are unchanged.
+Embedded `InstrV3.base` instructions delegate to `Instr.step`; V1/V2 are unchanged.
 Memory remains the existing word-cell function, with byte addresses for the
 new memory operations. Bytes within a word are big-endian. Calldata is immutable
-and reads beyond it yield zero. Exit outcomes retain the final internal stack
+and reads beyond it yield zero. Cell `k` corresponds to bytes `[32*k, 32*k+32)`.
+Embedded V1 memory operations still use cell indices; native V3 memory operations
+use byte addresses. For example, V3 MSTORE at byte 32 writes cell 1, whereas
+embedded V1 MLOAD at index 32 reads cell 32. A symbolic slot stored by V1 has
+no concrete bytes, so later V3 byte reads of that cell fault. The differential
+driver emits only native V3 memory operations and admits bounded windows.
+Consumers must likewise bound native window sizes before execution.
+
+Exit outcomes retain the final internal stack
 and memory even on REVERT, for testing; this is not transaction rollback state.
 No gas, stack limit, call execution or bytecode decoder is added. Relative jumps
 are the existing structured forward jumps; the harness assembles their targets.
@@ -78,7 +86,9 @@ def OutV3.ofBase (m : MachineV3) : Out → OutV3
   | .revert => .halt true m []
   | .fault => .fault m
 
-/-- Forget the added byte/calldata observation, retaining the V1 outcome. -/
+/-- Per-step projection of added observations, exact on `ofBase` results.
+Native STOP/RETURN project to V1 continuation; this is not a run projection
+for mixed code containing native halts. Base-only runs are preserved below. -/
 def OutV3.forget : OutV3 → Out
   | .ok m skip => .ok m.base skip
   | .halt true _ _ => .revert
@@ -154,5 +164,21 @@ def execV3 : List InstrV3 → Nat → MachineV3 → OutV3
     | .ok m' skip => execV3 code skip m'
     | .halt reverted m' data => .halt reverted m' data
     | .fault m' => .fault m'
+
+/-- Executing only embedded V1 instructions preserves the complete frozen run,
+including residual forward skips and every terminal V1 outcome. -/
+theorem execV3_base_preserved (c : List Instr) (skip : Nat) (m : MachineV3) :
+    (execV3 (c.map InstrV3.base) skip m).forget = exec c skip m.base := by
+  induction c generalizing skip m with
+  | nil => rfl
+  | cons i c ih =>
+    cases skip with
+    | succ k => exact ih k m
+    | zero =>
+      simp only [List.map_cons, execV3, InstrV3.step, exec]
+      cases h : i.step m.base with
+      | ok b k => exact ih k { m with base := b }
+      | revert => rfl
+      | fault => rfl
 
 end Solidity.Evm
