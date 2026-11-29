@@ -40,10 +40,10 @@
 # Unresolved paths and their individual reasons are below; none get a role.
 import shlex
 
-H28_REST_KIND = 'h28-rest-input-role'
-H28_REST_PREFIX = 'h28-rest-input:'
+HISTORICAL_REST_INPUTS_KIND = 'h28-rest-input-role'
+HISTORICAL_REST_INPUTS_PREFIX = 'h28-rest-input:'
 # (target, blob, reader, reader blob, read line, entry line, call line, operation, bindings)
-H28_REST_REVIEWED = frozenset({
+HISTORICAL_REST_INPUTS_REVIEWED = frozenset({
     ('tests/h28-sol/automation-benchmark/h82-static-handoff-v1/API-only.unvalidated.patch', '09700c3dd75edeb34e311c03aad854a9d90dccb5', 'tests/h28-sol/automation-benchmark/h82-static-handoff-v1/verify.py', '36c83e104991a2a799e79fc7213eb2411af6436e', 75, 88, 89, 'patch-check', ()),
     ('tests/h28-sol/automation-benchmark/h82-static-handoff-v1/evidence-manifest.json', 'fbb3c8f1b400737ccb7758d6c3863c9ab7d078a6', 'tests/h28-sol/automation-benchmark/h82-static-handoff-v1/verify.py', '36c83e104991a2a799e79fc7213eb2411af6436e', 66, 88, 89, 'read-text', ()),
     ('tests/h28-sol/automation-benchmark/h82-static-handoff-v1/reconciliation.json', '4554716af6e37e91802c88c22ea492372336d006', 'tests/h28-sol/automation-benchmark/h82-static-handoff-v1/verify.py', '36c83e104991a2a799e79fc7213eb2411af6436e', 67, 88, 89, 'read-text', ()),
@@ -65,7 +65,7 @@ H28_REST_REVIEWED = frozenset({
 # No exact final-run argv binds the argparse run argument of seal.py/accept.py.
 # A matching digest in seal.json is not invocation provenance. measure.c is
 # enumerated and hashed by seal.files (33-34 -> sha at 27), not executed here.
-H28_REST_UNRESOLVED = {
+HISTORICAL_REST_INPUTS_UNRESOLVED = {
     'inventory.extended.draft.json': 'selection_ledger reads composition cases, not their inventory fields',
     'inventory.frame-selected.json': 'selection_ledger reads composition cases, not their inventory fields',
     'runs/final-8fad7b13/acceptance.json': 'no exact final-run argument provenance for seal.py:80',
@@ -80,7 +80,7 @@ def h28_rest_input_root(classifier, graph, catalog, entry):
     role = 'H28 rest input role'
     required = {'kind', 'path', 'source_blob', 'input_revision', 'command', 'reader', 'operation', 'bindings', 'purpose'}
     reader = entry.get('reader')
-    if (set(entry) != required or entry.get('kind') != H28_REST_KIND
+    if (set(entry) != required or entry.get('kind') != HISTORICAL_REST_INPUTS_KIND
             or not all(isinstance(entry[k], str) for k in ('path', 'source_blob', 'input_revision', 'operation', 'purpose'))
             or not entry['purpose'].strip() or not classifier['hex_pin'](entry['input_revision'], 40)
             or not isinstance(reader, dict) or set(reader) != {'path', 'blob', 'line', 'entry_line', 'call_line'}
@@ -96,7 +96,7 @@ def h28_rest_input_root(classifier, graph, catalog, entry):
     if entry['command'] != ['python3', '-B', rp] or p == rp:
         raise ValueError('unsupported ' + role + ' command')
     claim = (p, b, rp, rb, reader['line'], reader['entry_line'], reader['call_line'], entry['operation'], tuple((x['path'], x['blob'], x['line']) for x in bindings))
-    if claim not in H28_REST_REVIEWED: raise ValueError('unreviewed ' + role + ': ' + p)
+    if claim not in HISTORICAL_REST_INPUTS_REVIEWED: raise ValueError('unreviewed ' + role + ': ' + p)
     if any(x is not entry and x.get('path') == p and x.get('input_revision') == revision for x in catalog['standalone']):
         raise ValueError('conflicting standalone definitions: ' + p)
     repo = graph.repo
@@ -114,12 +114,12 @@ def h28_rest_input_root(classifier, graph, catalog, entry):
         if revision == repo.ref: raise ValueError(role + ' lacks its reader entry root')
         return
     if any(r['path'] == p for r in graph.roots.values()): return
-    identity = H28_REST_PREFIX + p
+    identity = HISTORICAL_REST_INPUTS_PREFIX + p
     graph.root(p, 'reviewed historical input source role', shlex.join(entry['command']), rp, reader['line'], root_id=identity)
     if identity not in graph.roots: return
     graph.roots[identity].update({
         'source_only': True, 'h28_rest_input_role': True, 'source_blob': b,
-        'program_role': H28_REST_KIND, 'purpose': entry['purpose'], 'reader': reader,
+        'program_role': HISTORICAL_REST_INPUTS_KIND, 'purpose': entry['purpose'], 'reader': reader,
         'operation': entry['operation'], 'bindings': bindings, 'source_declaration_revision': revision,
         'validation_at_measured_revision': {
             'status': 'unavailable', 'command': entry['command'],
@@ -127,12 +127,12 @@ def h28_rest_input_root(classifier, graph, catalog, entry):
                       'helper, output, read anchor, proof or runtime credit. Missing historical/external bytes remain UNVERIFIABLE.'}})
 
 
-register_source_role(H28_REST_KIND, h28_rest_input_root, late=True)
+register_source_role(HISTORICAL_REST_INPUTS_KIND, h28_rest_input_root, late=True)
 
 
 def h28_rest_input_controls(env):
     """Opt-in, exact-blob and adversarial controls for the single new role."""
-    global H28_REST_REVIEWED
+    global HISTORICAL_REST_INPUTS_REVIEWED
     commit, run, rejected, blob = (env[k] for k in ('commit', 'run', 'rejected', 'blob'))
     canonical = globals()['canonical']
     p, reader = 'tests/h28-rest/pin.json', 'tests/h28-rest/read.py'
@@ -143,13 +143,13 @@ def h28_rest_input_controls(env):
     cli = {'kind': 'runnable-entrypoint', 'path': reader, 'input_revision': added.ref,
            'source_blob': blob(added, reader), 'command': ['python3', '-B', reader],
            'entry_line': 3, 'input_scope': [], 'other_reads': 'unresolved', 'purpose': 'Synthetic reader.'}
-    row = {'kind': H28_REST_KIND, 'path': p, 'input_revision': added.ref,
+    row = {'kind': HISTORICAL_REST_INPUTS_KIND, 'path': p, 'input_revision': added.ref,
            'source_blob': blob(added, p), 'command': ['python3', '-B', reader],
            'reader': {'path': reader, 'blob': blob(added, reader), 'line': 3, 'entry_line': 3, 'call_line': 3},
            'operation': 'read-text', 'bindings': [{'path': selector, 'blob': blob(added, selector), 'line': 1}], 'purpose': 'Synthetic source provenance.'}
-    saved = H28_REST_REVIEWED
+    saved = HISTORICAL_REST_INPUTS_REVIEWED
     assert len(saved) == 16 and len({r[0] for r in saved}) == 16
-    assert len(H28_REST_UNRESOLVED) == 6
+    assert len(HISTORICAL_REST_INPUTS_UNRESOLVED) == 6
     # Check the immutable review table on real held blobs as well as synthetic
     # acceptance below. Missing historical objects remain unverifiable, not made up.
     checkout = __import__('pathlib').Path(env['classifier']['__file__']).resolve().parents[1]
@@ -164,7 +164,7 @@ def h28_rest_input_controls(env):
         assert all(0 < x[2] <= len(content.splitlines()) for x, content in held), target
         assert operation in {'read-text', 'read-bytes', 'read-json', 'patch-check', 'read-committed'}
     try:
-        H28_REST_REVIEWED = frozenset({(p, blob(added, p), reader, blob(added, reader), 3, 3, 3, 'read-text', ((selector, blob(added, selector), 1),))})
+        HISTORICAL_REST_INPUTS_REVIEWED = frozenset({(p, blob(added, p), reader, blob(added, reader), 3, 3, 3, 'read-text', ((selector, blob(added, selector), 1),))})
         base_model, base = run(later, standalone=[cli])
         model, rows = run(later, standalone=[cli, row])
         assert base[p]['class'] != 'keep' and rows[p]['class'] == 'keep'
@@ -172,7 +172,7 @@ def h28_rest_input_controls(env):
         assert chain['edges'] == [] and root['source_only'] and root['validation_at_measured_revision']['status'] == 'unavailable'
         assert root['command'] != shlex.join(['python3', '-B', p])
         assert all(canonical(v) == canonical(base[q]) for q, v in rows.items() if q != p)
-        assert set(model['entry_points']) - set(base_model['entry_points']) == {H28_REST_PREFIX + p}
+        assert set(model['entry_points']) - set(base_model['entry_points']) == {HISTORICAL_REST_INPUTS_PREFIX + p}
         _, missing = run(later, standalone=[row]); assert missing[p]['class'] != 'keep'
         for change in ({'operation': 'executed'}, {'source_blob': '0' * 40},
                        {'reader': dict(row['reader'], line=2)}, {'reader': dict(row['reader'], call_line=2)},
@@ -192,9 +192,9 @@ def h28_rest_input_controls(env):
         assert run(changed, standalone=[cli, row])[1][p]['class'] != 'keep'
         changed = commit({p: '{}\n', reader: source + '# changed\n'}, 'H28 reader changed')
         assert run(changed, standalone=[row])[1][p]['class'] != 'keep'
-        H28_REST_REVIEWED = frozenset()
+        HISTORICAL_REST_INPUTS_REVIEWED = frozenset()
         rejected(later, 'unreviewed H28 rest input role', standalone=[cli, row])
-    finally: H28_REST_REVIEWED = saved
+    finally: HISTORICAL_REST_INPUTS_REVIEWED = saved
 
 
 FORM_CONTROLS.append(h28_rest_input_controls)
