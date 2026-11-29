@@ -16,10 +16,8 @@ theorem wordList_point_congr (ws : List Roadmap.Word) (m n : ByteView) (base i :
   induction ws generalizing base with
   | nil => exact same
   | cons w ws ih =>
-    unfold wordListView mstore
-    split
-    · rfl
-    · exact ih (base+32)
+    exact mstore_residual_point (wordListView ws m (base + 32))
+      (wordListView ws n (base + 32)) base i w (ih (base + 32))
 
 theorem wordList_residual_point (ws : List Roadmap.Word) (m m' : ByteView) (base a : Nat)
     (same : m a=m' a) : wordListView ws m base a=wordListView ws m' base a :=
@@ -88,10 +86,13 @@ theorem scratch_copy_reserved (m src : ByteView) (free : Roadmap.Word)
     ReservedOK (copyBytes m src destination start size) free := by
   constructor
   · have same := mload_congr (copyBytes m src destination start size) m 64 (fun i =>
-      copyBytes_outside _ _ _ _ _ _ (by have bound:=i.isLt; omega))
+      copyBytes_outside _ _ _ _ _ _ (fun h =>
+        (Nat.not_lt_of_ge (Nat.le_trans scratch (Nat.le_add_right 64 i.val))) h.2))
     exact (congrArg Fin.val same).trans reserved.1
   · intro i
-    rw [copyBytes_outside _ _ _ _ _ _ (by have bound:=i.isLt; omega)]
+    rw [copyBytes_outside _ _ _ _ _ _ (fun h =>
+      (Nat.not_lt_of_ge (Nat.le_trans scratch
+        (Nat.le_trans (by decide : 64 ≤ 96) (Nat.le_add_right 96 i.val)))) h.2)]
     exact reserved.2 i
 
 /-- Concrete post-copy images follow from the computed encoder, for every
