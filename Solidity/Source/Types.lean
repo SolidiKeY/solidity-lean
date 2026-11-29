@@ -1,38 +1,13 @@
 import Solidity.Source.Const
 
-/-!
-# Source types and conversions (S01)
-
-The static types of Solidity 0.8.38 expressions (`STy`), their elaboration
-from S00's type names, and solc's implicit and explicit conversions
-between them, with the fixed-point readings of the second-round decisions
-(`docs/solidity-scope.md`, "Second round"):
-
-- implicit fixed-point conversions only between range-contained pairs
-  (`FixTy.implicitOK`: solc's test and exactness);
-- explicit fixed-point conversions between any two fixed-point types, to and
-  from every integer type (by value) and to and from `bytesM` of the same
-  width (by bit pattern);
-- a constant converts implicitly only exactly and in range, explicitly by
-  truncation toward zero, and out of range is a compile error (`Const.lean`).
-
-User-defined types are named by their declaration (`DeclName`: enclosing
-contract and name), resolved by `Solidity/Source/Resolve.lean`; reference
-types carry their data location.  `implicit_int_range` and
-`FixTy.subsumes_inRange` prove the value-level reading of the implicit
-conversions: every value of the source type is a value of the target type.
--/
 
 namespace Solidity.Source
 
-/-- A resolved declaration: its enclosing contract (none at file level) and
-its name. -/
 structure DeclName where
   scope : Option String
   name : String
   deriving DecidableEq, Repr
 
-/-- The static types. -/
 inductive STy where
   | int (t : IntTy)
   | bool
@@ -48,34 +23,21 @@ inductive STy where
   | struct (loc : DataLoc) (d : DeclName)
   | mapping (key value : STy)
   | fn (external : Bool) (params rets : List STy) (mutability : Option Mutability)
-  /-- The type of a constant expression: its exact value (`RationalNumberType`). -/
   | rational (q : Q)
-  /-- The type of a hexadecimal literal of `2·len` digits: a constant of
-  value `q` that also converts implicitly to `bytes{len}` (solc's
-  `RationalNumberType` with a compatible bytes type). -/
   | hexConst (q : Q) (len : Nat)
-  /-- The type of a string literal (`StringLiteralType`). -/
   | stringLit (bytes : List UInt8)
   | tuple (ts : List STy)
   deriving Repr
 
-/-- A one-word value type (an ABI head word): `STy.isValue` without
-function types. -/
 def STy.oneWord : STy → Bool
   | .int _ | .bool | .address _ | .fixedBytes _ _ | .fixed _ | .enum _ | .udvt _ | .contract _ => true
   | _ => false
 
-/-! ## Integer and fixed-point ranges -/
 
-/-- `uint256`. -/
 def IntTy.u256 : IntTy := ⟨false, 256, by decide⟩
-/-- `uint160`, the integer type of an address. -/
 def IntTy.u160 : IntTy := ⟨false, 160, by decide⟩
-/-- `uint8`. -/
 def IntTy.u8 : IntTy := ⟨false, 8, by decide⟩
 
-/-- solc's implicit integer conversion: the same signedness and no
-narrower, or unsigned to strictly wider signed. -/
 def IntTy.implicit (t t' : IntTy) : Bool :=
   (t.signed == t'.signed && decide (t.bits ≤ t'.bits)) ||
     (!t.signed && t'.signed && decide (t.bits < t'.bits))
@@ -84,8 +46,6 @@ theorem two_pow_le {a b : Nat} (h : a ≤ b) : 2 ^ a ≤ 2 ^ b := Nat.pow_le_pow
 
 theorem two_pow_pos (a : Nat) : 0 < 2 ^ a := Nat.pow_pos (by decide)
 
-/-- **Implicit integer conversions keep every value**: the source range lies
-in the target range. -/
 theorem implicit_int_range {t t' : IntTy} (h : t.implicit t' = true) : t'.lo ≤ t.lo ∧ t.hi ≤ t'.hi := by
   obtain ⟨s, b, hb⟩ := t
   obtain ⟨s', b', hb'⟩ := t'
@@ -111,33 +71,22 @@ theorem implicit_int_range {t t' : IntTy} (h : t.implicit t' = true) : t'.lo ≤
 
 namespace FixTy
 
-/-- solc's greatest integer of the type (`maxIntegerValue`). -/
 def maxInt (t : FixTy) : Int := t.hi / t.scale
-/-- solc's least integer, the bound divided toward zero (`minIntegerValue`). -/
 def minInt (t : FixTy) : Int := -((-t.lo) / t.scale)
 
-/-- Every value of `t` is a value of `t'`: no digit dropped and both scaled
-bounds in range. -/
 def subsumes (t t' : FixTy) : Bool :=
   decide (t.digits ≤ t'.digits) &&
     decide (t'.lo ≤ t.lo * 10 ^ (t'.digits - t.digits)) && decide (t.lo * 10 ^ (t'.digits - t.digits) ≤ t'.hi) &&
     decide (t'.lo ≤ t.hi * 10 ^ (t'.digits - t.digits)) && decide (t.hi * 10 ^ (t'.digits - t.digits) ≤ t'.hi)
 
-/-- solc's implicit test between fixed-point types
-(`FixedPointType::isImplicitlyConvertibleTo`). -/
 def solcImplicit (t t' : FixTy) : Bool :=
   decide (t.digits ≤ t'.digits) && decide (t.bits ≤ t'.bits) &&
     decide (t.maxInt ≤ t'.maxInt) && decide (t'.minInt ≤ t.minInt)
 
-/-- **The implicit fixed-point conversion** (second round: only
-range-contained pairs): solc's test, restricted to exact conversions. -/
 def implicitOK (t t' : FixTy) : Bool := t.solcImplicit t' && t.subsumes t'
 
-/-- solc's implicit integer-to-fixed test, for an integer range. -/
 def intImplicit (t : FixTy) (lo hi : Int) : Bool := decide (t.minInt ≤ lo) && decide (hi ≤ t.maxInt)
 
-/-- **Implicit fixed-point conversions keep every value**: a scaled integer
-in the range of `t`, rescaled to `t'`'s digits, is in the range of `t'`. -/
 theorem subsumes_inRange {t t' : FixTy} (h : t.subsumes t' = true) {v : Int}
     (hv : t.lo ≤ v ∧ v ≤ t.hi) :
     t'.lo ≤ v * 10 ^ (t'.digits - t.digits) ∧ v * 10 ^ (t'.digits - t.digits) ≤ t'.hi := by
@@ -149,10 +98,7 @@ theorem subsumes_inRange {t t' : FixTy} (h : t.subsumes t' = true) {v : Int}
 
 end FixTy
 
-/-! ## Elementary types -/
 
-/-- The type an elementary type name denotes (`bytes`/`string` in a
-location); `fixed`/`ufixed` are `fixed128x18`/`ufixed128x18`. -/
 def Elem.ty (loc : DataLoc) : Elem → STy
   | .address => .address false
   | .addressPayable => .address true
@@ -164,17 +110,19 @@ def Elem.ty (loc : DataLoc) : Elem → STy
   | .fixed s none => .fixed ⟨s, 128, 18, by decide⟩
   | .fixed s (Option.some d) => .fixed ⟨s, d.bits, d.digits, d.valid⟩
 
-/-- Whether a type is a value type. -/
 def STy.isValue : STy → Bool
   | .int _ | .bool | .address _ | .fixedBytes _ _ | .fixed _ | .enum _ | .udvt _ | .contract _
   | .fn _ _ _ _ => true
   | _ => false
 
-/-! ## Conversions -/
+
+example (τ : STy) : τ.oneWord = (match τ with
+  | .fn _ _ _ _ => false
+  | _ => τ.isValue) := by
+  cases τ <;> rfl
 
 mutual
 
-/-- Structural equality of types. -/
 def STy.same : STy → STy → Bool
   | .int t, .int t' => t == t'
   | .bool, .bool => true
@@ -193,7 +141,6 @@ def STy.same : STy → STy → Bool
   | .tuple ts, .tuple ts' => STy.sameList ts ts'
   | _, _ => false
 
-/-- Pointwise structural equality of type lists. -/
 def STy.sameList : List STy → List STy → Bool
   | [], [] => true
   | τ :: τs, τ' :: τs' => STy.same τ τ' && STy.sameList τs τs'
@@ -201,7 +148,6 @@ def STy.sameList : List STy → List STy → Bool
 
 end
 
-/-- A reference type moved to a location (nested arrays with it). -/
 def STy.withLoc (l : DataLoc) : STy → STy
   | .bytes _ => .bytes l
   | .string _ => .string l
@@ -209,28 +155,14 @@ def STy.withLoc (l : DataLoc) : STy → STy
   | .struct _ d => .struct l d
   | τ => τ
 
-/-- solc's location rule for an implicit reference conversion: a copy to
-`memory`, or the same location (a pointer). -/
 def DataLoc.implicit (l l' : DataLoc) : Bool := l' == .memory || l == l'
 
-/-- Whether a type holds no mapping, through arrays, given which structs
-hold none (`mapFree d`; `Env.mapFree` answers it from the declarations). -/
 def STy.noMapping (mapFree : DeclName → Bool) : STy → Bool
   | .mapping _ _ => false
   | .array _ σ _ => σ.noMapping mapFree
   | .struct _ d => mapFree d
   | _ => true
 
-/-- **Implicit conversion** between types, given the inheritance relation
-on contracts (`isBase d d'`: `d'` is `d` or one of its bases) and which
-structs hold no mapping (`mapFree d`, `Env.mapFree`). An array's element
-types are compared at the target's location (`STy.withLoc`, as
-`STy.copiesTo` does): the location change of a nested copy to `memory`
-(`uint256[2][] calldata` to `uint256[2][] memory`) is implicit, as in solc
-(user decision 2026-11-06). A copy to another location (a struct, or an
-array of structs, out of `storage`) holding a mapping is refused, as solc
-refuses it (user decision 2026-11-06); a pointer at the same location is
-not a copy. -/
 def STy.implicit (isBase : DeclName → DeclName → Bool) (mapFree : DeclName → Bool) : STy → STy → Bool
   | .int t, .int t' => t.implicit t'
   | .bool, .bool => true
@@ -256,9 +188,6 @@ def STy.implicit (isBase : DeclName → DeclName → Bool) (mapFree : DeclName �
   | .stringLit s, .fixedBytes n _ => decide (s.length ≤ n)
   | _, _ => false
 
-/-- **Explicit conversion** (`T(e)`), beyond the implicit ones: at most one
-change of sign, width or category (solc 0.8); the fixed-point readings of
-the second round; addresses, contracts and enums. -/
 def STy.explicit (isBase : DeclName → DeclName → Bool) (mapFree : DeclName → Bool) (s t : STy) : Bool :=
   s.implicit isBase mapFree t ||
   match s, t with
@@ -295,8 +224,6 @@ theorem STy.explicit_of_implicit {isBase : DeclName → DeclName → Bool} {mapF
     (h : s.implicit isBase mapFree t = true) : s.explicit isBase mapFree t = true := by
   simp only [STy.explicit, h, Bool.true_or]
 
-/-- **A constant that fits a type fits every type it converts to
-implicitly.** -/
 theorem Q.FitsInt.implicit {q : Q} {t t' : IntTy} (hq : q.FitsInt t) (h : t.implicit t' = true) :
     q.FitsInt t' := by
   have hr := implicit_int_range h

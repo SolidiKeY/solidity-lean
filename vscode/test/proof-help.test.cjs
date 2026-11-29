@@ -106,3 +106,64 @@ test('proof-hover envelope validates actual scenario nesting and independently r
  assert.deepEqual(hostEvidenceErrors(make(),config),[]);
  for(const remove of [o=>delete o.hoverPopup,o=>delete o.hoverPopup.capture.hoverPopup.shown,o=>delete o.hoverPopup.capture.hoverPopup.shownAfterCapture,o=>delete o.hoverPopup.capture.hoverPopup.hidden,o=>delete o.hoverDuringVerification.wire.popupRequestIndex,o=>delete o.actions[0].menu,o=>delete o.actions[1].document,o=>o.actions.pop()]){const r=make();remove(r.scenarios[0].observation.observations);assert.ok(hostEvidenceErrors(r,config).length);}
 });
+
+
+// H80: selection uses the chosen project docs and rechecks current status.
+test('status proof-help opens both chosen documents and rechecks a pending selection',async()=>{
+ const e=require('./controller-fixture.cjs').fixture(),opened=[];
+ const execute=e.vscode.commands.executeCommand;
+ e.vscode.commands.executeCommand=async(command,...args)=>{if(command==='vscode.open'){opened.push(args[0].fsPath);return;}return execute(command,...args);};
+ try{
+  e.status(e.doc,'running');
+  for(const [choice,file] of [['guide','calculus.md'],['index','README.md']]){
+   e.vscode.window.showQuickPick=async actions=>{
+    assert.deepEqual(actions.filter(item=>item.proofHelp).map(item=>item.proofHelp),['guide','index']);
+    return actions.find(item=>item.proofHelp===choice);
+   };
+   await e.commands.get('solidityLean.openStatusBarMenu')();
+   assert.equal(opened.at(-1),fs.realpathSync(path.resolve(__dirname,'../../docs',file)));
+  }
+  let release;
+  e.vscode.window.showQuickPick=actions=>new Promise(resolve=>{release=()=>resolve(actions.find(item=>item.proofHelp==='guide'));});
+  const pending=e.commands.get('solidityLean.openStatusBarMenu')();
+  e.status(e.doc,'complete');release();await pending;
+  assert.equal(opened.length,2,'completed status invalidates a pending selection');
+ }finally{await e.api.dispose();}
+});
+
+
+test('proof-help rejects documentation symlinks escaping the configured repository', async t=>{
+ const e=require('./controller-fixture.cjs').fixture(),root=fs.mkdtempSync(path.join(os.tmpdir(),'proof-help-root-')),outside=fs.mkdtempSync(path.join(os.tmpdir(),'proof-help-outside-')),opened=[];
+ const execute=e.vscode.commands.executeCommand;
+ e.vscode.commands.executeCommand=async(command,...args)=>{if(command==='vscode.open'){opened.push(args);return;}return execute(command,...args);};
+ try{
+  fs.mkdirSync(path.join(root,'docs'));
+  fs.writeFileSync(path.join(root,'docs','README.md'),'index');
+  fs.writeFileSync(path.join(outside,'calculus.md'),'outside');
+  try{fs.symlinkSync(path.join(outside,'calculus.md'),path.join(root,'docs','calculus.md'));}
+  catch(error){if(['EPERM','EACCES','ENOTSUP'].includes(error.code)){t.skip('File symlinks unavailable on this system');return;}throw error;}
+  e.config.backendPath=root;e.status(e.doc,'running');
+  e.vscode.window.showQuickPick=async actions=>actions.find(item=>item.proofHelp==='guide');
+  await e.commands.get('solidityLean.openStatusBarMenu')();
+  assert.deepEqual(opened,[]);
+  assert.match(e.notices.join('\n'),/Project proof documentation is unavailable/);
+ }finally{await e.api.dispose();fs.rmSync(root,{recursive:true,force:true});fs.rmSync(outside,{recursive:true,force:true});}
+});
+
+test('proof-help actions follow current verification outcomes',async()=>{
+ const e=require('./controller-fixture.cjs').fixture();
+ try{
+  let actions;
+  e.vscode.window.showQuickPick=async items=>{actions=items;};
+  const check=async(state,status,expected)=>{
+   e.service.emit('status',{uri:e.doc.uri.toString(),version:e.doc.version,state,functions:[{range:{start:{line:0,character:0},end:{line:0,character:1}},status}]});
+   await e.commands.get('solidityLean.openStatusBarMenu')();
+   assert.deepEqual(actions.filter(item=>item.proofHelp).map(item=>item.proofHelp),expected?['guide','index']:[],`${state}/${status}`);
+  };
+  await check('running','running',true);
+  await check('complete','refuted',true);
+  await check('complete','proved',false);
+  await check('ready','ready',false);
+  await check('cancelled','cancelled',false);
+ }finally{await e.api.dispose();}
+});

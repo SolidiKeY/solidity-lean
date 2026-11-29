@@ -153,8 +153,209 @@ At the root, the notation's own tests:
 | `Examples/DecisionHashesChecks.lean` | Bounded va1-decision checkpoint; typed scope and retained obligations are stated in the module. |
 
 | `Examples/Tactics/StaticStorageCompatibility.lean` | Inhabited conditional frame, changed balance, reentry refusal and malformed decoder controls; no opaque static preservation assertion. |
+| Module | Its examples |
+|---|---|
+| `Examples/Benchmark/Algorithms/BinarySearch.lean` | Sorted-array binary search; lower-bound variant proved, early-return form unknown. |
+| `Examples/Benchmark/Algorithms/FastExponentiation.lean` | Repeated squaring; exact natural power target retained pending specification lowering. |
+| `Examples/Benchmark/Algorithms/Fibonacci.lean` | Two-accumulator Fibonacci; exact recurrence target retained pending specification lowering. |
+| `Examples/Benchmark/Algorithms/Division.lean` | Hoare's quotient by repeated subtraction; quotient bounds proved. |
+| `Examples/Benchmark/Algorithms/FindIndex.lean` | First negative element; guard-form scan proved, early-return form unknown. |
+| `Examples/Benchmark/Algorithms/Gcd.lean` | Euclid remainder loop; zero case and common-divisor characterization proved. |
+| `Examples/Benchmark/Algorithms/InsertionSort.lean` | Small memory-array insertion sort; sortedness clauses and full permutation target. |
+| `Examples/Benchmark/Algorithms/LeafKit.lean` | `algo_leaf` and range lemmas for the hand-closed loop leaves. |
+| `Examples/Benchmark/Algorithms/LinearSearch.lean` | First matching index; guard-form search proved, early-return form unknown. |
+| `Examples/Benchmark/Algorithms/Maximum.lean` | Nonempty-array maximum; upper bound and attained element proved. |
+| `Examples/Benchmark/Algorithms/Reverse.lean` | In-place storage-array reversal; entry-state element and length specification. |
+| `Examples/Benchmark/Algorithms/Sum.lean` | Array prefix sum; exact fold target retained pending specification lowering. |
+| `Examples/Benchmark/Bytes/StringEquality.lean` | Pinned OpenZeppelin 5.3.0 `Strings.equal` (length check and `keccak256`). Natural clauses (equal contents give `true`; `true` gives equal lengths): unknown, `spec!` cannot name `string memory` parameters (error pinned). Two concrete runs proved. |
+| `Examples/Benchmark/Bytes/ConcatLength.lean` | Solidity 0.8.28 docs `bytes.concat`/`string.concat` contract `C`; its two length `assert`s unknown (`sol_prove` exhausts heartbeats over byte-wise copies; needs a concat length rule). |
+| `Examples/Benchmark/Bytes/ByteAt.lean` | Storage `bytes` index accessor: in-bounds result `data[i]` proved; normal termination implies `i < data.length` (out-of-bounds revert) proved. |
+| `Examples/Benchmark/Bytes/HexDigit.lean` | OpenZeppelin 5.3.0 `HEX_DIGITS[value & 0xf]` lookup; ASCII digit clauses unknown (closer lacks mask-as-modulo and symbolic `bytes16` byte); two lookups proved concretely. |
+| `Examples/Benchmark/Bytes/Bytes32Cast.lean` | `bytes32`/`uint256` explicit conversions (Solidity 0.8.28 docs): both conversions and both round trips proved (number equalities), byte order checked at one value. |
+| `Examples/Benchmark/Bytes/EncodePackedLength.lean` | `abi.encodePacked` lengths: the ABI spec's documented 18-byte example and `int16, bytes1, uint16` at any arguments (5 bytes) proved. |
+| `Examples/Benchmark/Bytes/SliceCopy.lean` | Calldata `bytes` slice copied to storage (Solidity 0.8.28 docs "Array Slices" and data-location copies): stored length clause unknown (`sol_prove` exhausts heartbeats; elementwise clause unstatable over calldata). |
+| Module | Its examples |
+|---|---|
+| `Examples/Benchmark/DataStructures/BitMap.lean` | OpenZeppelin bitmap set; bucket frames proved, membership after set/unset unknown (bitwise laws). |
+| `Examples/Benchmark/DataStructures/EnumerableSet.lean` | OpenZeppelin swap-and-pop set with inverse-index invariant; contains proved, add/remove unknown. |
+| `Examples/Benchmark/DataStructures/LinkedList.lean` | Mapping-linked list insert/remove link consistency; node clearing proved, full specs unknown. |
+| `Examples/Benchmark/DataStructures/Queue.lean` | OpenZeppelin two-index queue; front and slot components proved, int128 index advance unknown. |
+| `Examples/Benchmark/DataStructures/RingBuffer.lean` | OpenZeppelin fixed-size circular buffer; push, count and last proved. |
+| `Examples/Benchmark/DataStructures/Stack.lean` | Storage-array stack; top and length/top components proved, element frames unknown. |
+| Module | Its examples |
+|---|---|
+| `Examples/Benchmark/Defi/ConstantProduct.lean` | Uniswap v2 zero-fee reserve kernel: `swap` proved by `sol_prove`, including exact reserve effects and nondecreasing k. No external token/callback claim. |
+| `Examples/Benchmark/Defi/Escrow.lean` | OpenZeppelin v4.9.6 fixed-owner escrow: constructor and `depositsOf` proved by `sol_prove`; `deposit` (credit + owner frame) and `withdraw` (cleared credit, owner frame, oldNet debit/self-payment) proved by `sol_auto`. |
+| `Examples/Benchmark/Defi/FixedRateVault.lean` | EIP-4626-inspired 1:1 native-asset accounting example (not the ERC4626 API): `withdraw` and deposit/withdraw round trip proved by `sol_prove`; `deposit` proved by `sol_auto`. |
+| `Examples/Benchmark/Defi/RefundEscrow.lean` | OpenZeppelin v4.9.6 crowdfunding state machine: constructor, `close`, `enableRefunds` proved by `sol_prove`; `deposit` and `withdraw` proved by `sol_auto`. `beneficiaryWithdraw` unknown: state Closed proved separately, but nonself payment must leave balance zero; calculus pay balance-update rule missing (operational State.pay debits it). |
+| `Examples/Benchmark/Defi/StakingRewards.lean` | Source-extracted staking reward calculator: both `rewardPerToken` (including zero supply) and `earned` proved, with original 1e18 scaling/truncation. Does not implement the source's complete token pool. |
+| `Examples/Benchmark/Defi/WrappedEther.lean` | Solmate v6 WETH mint/burn/payment kernel with source unchecked arithmetic: both unqualified deposit/withdraw equations refuted over arbitrary typed stores by kernel-checked counterexample runs. Balance=max/supply=0 wraps the deposit balance; balance=1/supply=0 wraps the withdrawal supply. These are unreachable inconsistent source stores, not WETH exploits. Exact specification obligations retained; global supply invariant is absent from typed layout. |
+| `Examples/Benchmark/Defi/StakingPool.lean` | H1710: full pinned staking pool source and IERC20 interface, unchanged except natural NatSpec clauses, via solc importer. Constructor and `setRewardsDuration` proved by `sol_prove`; `_min` and `lastTimeRewardApplicable` proved by `sol_auto`. `rewardPerToken` and `earned` unknown: conditional and nonlinear/division closure. `stake`, `withdraw`, `getReward` unknown: snapshot/mapping/accrual and foreign-call frame closure. All exact obligations retained. `notifyRewardAmount` unknown at admission: nested `rewardsToken.balanceOf` has no callable signature in this expression context; full source/clauses preserved, no replacement call. |
+| `Examples/Benchmark/Defi/UniswapV2Library.lean` | Uniswap v2-periphery pricing library (0.3% fee), source arithmetic and requires: `quote` and `getAmountOut` proved. `getAmountIn` unknown: `amountOut < reserveOut` needs the no-underflow/nonzero-divisor facts of the checked `-` and `/` that returned. Output-below-reserve and (within `uint112`) k-nondecreasing obligations of `getAmountOut` unknown: nonlinear quotient bounds missing in the closer. |
+| `Examples/Benchmark/Defi/VestingWallet.lean` | OpenZeppelin v4.9.6 linear Ether vesting wallet (`FixedPoint/Vesting.lean` has its accounting kernel): constructor and getters proved by `sol_prove`, the three-phase `_vestingSchedule` by `sol_auto` (clause sum at `uint64`). `vestedAmount` unknown: after-end leaf over the checked `balance + released()`. `releasable` and `release` unknown: no-underflow fact of the checked `-`, paid balance and `oldNet` debit. |
+| `Examples/Benchmark/Defi/PaymentSplitter.lean` | OpenZeppelin v4.9.6 Ether payment splitter: `totalReleased`, `released`, `_pendingPayment`, `releasable`, `_addPayee` proved. `release` unknown: wrapped `+%` credit, paid balance and `oldNet` debit across two saves. Constructor unknown at admission: memory-array parameters are not read by its obligation (pinned by `#guard_msgs`). |
+| `Examples/Benchmark/Defi/ERC4626.lean` | OpenZeppelin v4.9.6 ERC4626 share arithmetic with the virtual share/asset, holdings as a counter (not the ERC4626 API): both conversions, `deposit`, `redeem` proved. Deposit/redeem round trip (`b <= a`) and bounded share-price monotonicity unknown: floor-division laws missing in the closer. |
+| `Examples/Benchmark/FixedPoint/WadMath.lean` | Morpho Blue v1.0.0 `MathLib` WAD mul/div rounded down/up: `wMulDown` rounding direction proved. `mulDivDown`, `mulDivUp`, `wDivDown`, `wDivUp` unknown: quotient-of-product bounds (`(n / d) * d <= n < (n / d + 1) * d`, `n` nonlinear) missing in the closer. Upper bounds written overflow-free (`n - q * d < d`); the literal `n < (q + 1) * d` is false at the uint256 edge. `wMulDown(x, 0) == 0` proved. |
+| `Examples/Benchmark/FixedPoint/RayMath.lean` | Aave v2 `WadRayMath.rayMul`/`rayDiv`, round half up: both half-up obligations unknown (closer heartbeats in `simp`; same missing quotient bound). `rayMul(0, b) == 0` proved. |
+| `Examples/Benchmark/FixedPoint/LinearInterest.lean` | Aave v2 `MathUtils.calculateLinearInterest`: index at least one ray and exactly `rate * Δt / year + ray` proved. |
+| `Examples/Benchmark/FixedPoint/Vesting.lean` | OpenZeppelin v4.9.6 `VestingWallet` ether kernel: `vestingSchedule <= total` and `release` keeping `released` within total received unknown (missing `a * b / d <= a` for `b < d`). Nothing vested before start, everything past start + duration proved. |
+| `Examples/Benchmark/FixedPoint/FeeSplit.lean` | OpenZeppelin v4.9.6 `PaymentSplitter._pendingPayment` plus two-payee harness: pro-rata bound and parts summing to at most the amount unknown (quotient bounds, `a / d + b / d <= (a + b) / d`). |
+| `Examples/Benchmark/FixedPoint/BondingCurve.lean` | Ratimon linear curve `getPoolBalance` (PRB `UD60x18` ops in `uint256`), `buy` and added mirror `sell`: both proved. Buy/sell round trip unknown: equal `getPoolBalance` chains under different fresh names; `sol_close` hits `simp` recursion. |
+| `Examples/Benchmark/Governance/Ownable.lean` | OpenZeppelin owner state machine; all four function specifications proved by `sol_prove`. |
+| `Examples/Benchmark/Governance/Pausable.lean` | OpenZeppelin pause state machine; all four function specifications proved by `sol_prove`. |
+| `Examples/Benchmark/Governance/Voting.lean` | Direct-vote Ballot variant: one vote and tally/frame effects; all three function specifications proved by `sol_prove`. |
+| `Examples/Benchmark/Governance/Timelock.lean` | Bound Ether-operation timelock: delay, cancellation and permanent completion; all four function specifications proved by `sol_prove`. |
+| `Examples/Benchmark/Governance/EnglishAuction.lean` | Solidity SimpleAuction: constructor by `sol_prove`; bid, refund and final payout specifications proved by `sol_auto`. |
+| `Examples/Benchmark/Governance/Multisig.lean` | Two-owner Ether multisig: constructor, revocation and threshold execution proved; fresh submission and no-double-confirmation specifications retained as unknown with snapshot/Boolean closer gaps. |
+| `Examples/Benchmark/Governance/DutchAuction.lean` | Solidity by Example Dutch auction: constructor and price formula proved; `buy` (one sale, refund of the excess) retained as unknown with the nonlinear refund-leaf gap. |
+| `Examples/Benchmark/Governance/Ownable2Step.lean` | OpenZeppelin two-step ownership hand-over with modifier and internal transfer; all seven specifications proved by `sol_auto`. |
+| `Examples/Benchmark/Governance/AccessControl.lean` | OpenZeppelin role membership: constructor and views proved; grant, revoke and renounce retained as unknown with the two-key frame gap. |
+| `Examples/Benchmark/Governance/GovernorCounting.lean` | OpenZeppelin GovernorCountingSimple: one vote per address, tally by vote type, quorum and success; all four specifications proved by `sol_auto`. |
+| `Examples/Benchmark/Inheritance/SuperInConstructor.lean` | solc `super_in_constructor`: diamond `D, C, B, A` linearized, `super.f()` chain called from the constructor (`data == 15`); all five specifications proved by `sol_prove`. |
+| `Examples/Benchmark/Inheritance/ModifierStacking.lean` | solc `function_modifier_multiple_times`: one modifier applied three times, outermost first (stacking; the additions commute, so not order); the specification proved by `sol_prove`. |
+| `Examples/Benchmark/Inheritance/ModifierOverride.lean` | solc `function_modifier_calling_functions_in_creation_context`: overridden modifier and virtual hook in the constructor (`0x4300`); all seven function specifications proved by `sol_prove`. |
+| `Examples/Benchmark/Inheritance/AbstractHook.lean` | solc `call_unimplemented_base`: an abstract contract calls a hook its heir implements; both specifications proved by `sol_prove`. |
+| `Examples/Benchmark/Inheritance/ExplicitBase.lean` | solc `explicit_base_class`: virtual dispatch beside a static `BaseBase.g()` call; all four specifications proved by `sol_prove`. |
+| `Examples/Benchmark/Inheritance/UsingFor.lean` | solc `using_for_function_on_int`: a library function bound with `using … for uint`, inlined; both specifications proved by `sol_prove`. |
+| `Examples/Benchmark/Inheritance/ConstructorArgs.lean` | solc `base_constructor_arguments`: a base constructor's header argument, then the derived body (`m_a == 49`); all four specifications proved by `sol_prove`. |
+| `Examples/Benchmark/Inheritance/ConstructorOrder.lean` | solc `order_of_evaluation`: base constructor arguments evaluated in linearization order, not header order (`[1, 3, 2, 4]`); `f` and constructor proved by `sol_prove`, `g` (memory copy) without a clause. |
+| `Examples/Benchmark/Inheritance/ModifierOrder.lean` | solc `modifiers/evaluation_order`: base constructor arguments in linearization order, then modifier arguments in written order, then the body (`[4, 2, 6, 1, 3, 5, 7]`); `f` and constructor proved by `sol_prove`, `query` (memory copy) without a clause. |
+| Module | Its examples |
+|---|---|
+| `Examples/Benchmark/MathLib/Average.lean` | OpenZeppelin v4.9.6 `Math.average` (`(a & b) + (a ^ b) / 2`): exact floor-average target, overflow-free form. Unknown: bitwise carry identity over `uintBitwise` missing. |
+| `Examples/Benchmark/MathLib/CeilDiv.lean` | OpenZeppelin v4.9.6 `Math.ceilDiv`: exact ceiling by quotient and remainder. Unknown: division/remainder closer for a symbolic divisor missing. |
+| `Examples/Benchmark/MathLib/Log2.lean` | OpenZeppelin v4.9.6 `Math.log2` (eight unchecked shift steps): natural `2^r <= v < 2^(r+1)` as a Lean `NaturalSpec`. Unknown: no `**`/`>>` in clauses; eight joined conditional updates exceed `sol_close_ite_split`'s six. |
+| `Examples/Benchmark/MathLib/MinMax.lean` | OpenZeppelin v4.9.6 `max`/`min` and Solady v0.1.0 `clamp` (branchless select as conditionals): all three proved. |
+| `Examples/Benchmark/MathLib/MulDiv64.lean` | OpenZeppelin v4.9.6 `mulDiv` contract for `uint64` operands (plain full-precision product, overflowing result reverts): exact floor quotient proved. |
+| `Examples/Benchmark/MathLib/Saturating.lean` | OpenZeppelin v5.4.0 `saturatingAdd`/`saturatingSub` (helpers inlined, branchless arithmetic kept): `saturatingSub` proved. `saturatingAdd` unknown: xor-select closer missing. |
+| `Examples/Benchmark/MathLib/SignedAbs.lean` | OpenZeppelin v4.9.6 `SignedMath.abs` and checked negation at `type(int256).min`: `neg` proved; kernel runs show `abs(min) = 2^255` and `neg(min)` halting. `abs` clause unknown: no `int`/`uint` comparison in clauses. |
+| `Examples/Benchmark/MathLib/Sqrt.lean` | Uniswap v2-core Babylonian `Math.sqrt` with loop invariant and variant: exact floor-root target. Unknown: the `y <= 3` leaf closes; the loop leaves need a nonlinear floor-division closer. |
+| Module | Its examples |
+|---|---|
+| `Examples/Benchmark/MemoryAlgorithms/ArrayEquals.lean` | Equality of two memory arrays; result iff equal lengths and elements (unknown: quantified step leaf). |
+| `Examples/Benchmark/MemoryAlgorithms/BubbleSort.lean` | In-place bubble sort of at most eight elements; sortedness clauses, full permutation target (unknown: memory-write loop frame). |
+| `Examples/Benchmark/MemoryAlgorithms/CountOccurrences.lean` | Occurrences of a key; exact counting target retained pending a counting aggregate (unknown). |
+| `Examples/Benchmark/MemoryAlgorithms/Dedupe.lean` | Distinct values of a sorted array into a caller's array; increasing and covering clauses (unknown: memory-write loop frame). |
+| `Examples/Benchmark/MemoryAlgorithms/IsSorted.lean` | Adjacent-pair sortedness scan; result iff every adjacent pair is ordered (unknown: quantified step leaf). |
+| `Examples/Benchmark/MemoryAlgorithms/PairSum.lean` | Two-pointer pair sum on a sorted array; result iff two positions sum to the target (unknown: existential leaf). |
+| `Examples/Benchmark/MemoryAlgorithms/PrefixSums.lean` | Prefix sums into a caller's array; zero entry and recurrence clauses (unknown: memory-write loop frame). |
+| `Examples/Benchmark/MemoryAlgorithms/Rotate.lean` | Rotation by k into a caller's array; placement clause, false when `r` aliases `xs` (counterexample in the docstring). |
+| `Examples/Benchmark/Patterns/CommitReveal.lean` | Solidity by Example SecuredFindThisHash commit-reveal: constructor and commitSolution proved, getMySolution's guard proved, its returns unspecified (an unnamed tuple cannot be named by a clause); revealSolution retained as unknown (heartbeat exhaustion on string hashes and payment branches). |
+| `Examples/Benchmark/Patterns/StateMachine.lean` | Solidity docs StateMachine with timed transitions: forward-only stage clauses for g, h, i proved; bid and reveal retained as unknown (read-after-save stage arithmetic missing in the leaf closer). |
+| `Examples/Benchmark/Patterns/Withdrawal.lean` | Solidity docs WithdrawalContract pull payments: constructor and withdraw proved; becomeRichest retained as unknown (quantified mapping-save leaf against the snapshot). |
+| `Examples/Benchmark/Patterns/RateLimiter.lean` | ConsenSys per-period withdrawal limit, timestamp periods: constructor proved; withdraw retained as unknown (repeated-save normalization with the ledger debit). |
+| `Examples/Benchmark/Patterns/CircuitBreaker.lean` | ConsenSys circuit breaker with silent-skip modifiers: all four function specifications proved. |
+| `Examples/Benchmark/Patterns/Mutex.lean` | Solidity by Example re-entrancy guard on EtherStore: deposit, guarded withdraw (with its payment) and getBalance proved; calls run no recipient code here, so re-entry is not exercised. |
+| `Examples/Benchmark/Patterns/TwoStepOwnership.lean` | Compound Unitroller pending-admin handover with error codes: all three function specifications proved. |
+| Module | Its examples |
+|---|---|
+| `Examples/Benchmark/SolkeyBench/AccessRestriction.lean` | solkey 50a1469 `benchmark/AccessRestriction.sol`, modifiers inlined: `changeOwner` proved. `disown` unknown: owner = 0 after `delAt` (delete) not closed. `forceOwnerChange` unknown: `x & 0 == 1` branch not refuted (bitwise-and closer missing) and refund needs the pay ledger rule. |
+| `Examples/Benchmark/SolkeyBench/Fund.lean` | solkey 50a1469 `benchmark/Fund.sol`: `withdraw` unknown: cleared share, oldNet debit and mapping frame after save/pay; mapping-frame closure and pay ledger rule missing. |
+| `Examples/Benchmark/SolkeyBench/SendContract.lean` | solkey 50a1469 `benchmark/SendContract.sol`: constructor proved. `becomeRichest` unknown: net debit of the old richest after `pay`; pay ledger rule missing. |
+| `Examples/Benchmark/SolkeyBench/SendingEther.lean` | solkey 50a1469 `benchmark/SendingEther.sol` (`SendEther` only): `sendViaTransfer`, `sendViaSend`, `sendViaCall` unknown: net clauses after `pay(_to, msg.value)`; pay ledger rule missing. |
+| `Examples/Benchmark/SolkeyBench/SimpleAuction.lean` | solkey 50a1469 `benchmark/SimpleAuction.sol` (solkey variant; distinct from Governance/EnglishAuction): constructor proved. `bid`, `withdraw` unknown: mapping/snapshot closure (and pay for withdraw). `auctionEnd` unknown: pay ledger rule missing. |
+| `Examples/Benchmark/SolkeyBench/Todos.lean` | solkey 50a1469 `benchmark/Todos.sol`: `toggleCompleted` proved (struct array field toggle, length frame). `get`, `updateText` carry no clauses. |
+| `Examples/Benchmark/SolkeyBench/WithdrawalContract.lean` | solkey 50a1469 `benchmark/WithdrawalContract.sol`: constructor proved. `becomeRichest` unknown: credit to old richest and mapping frame; `withdraw` unknown: as Fund. |
+| Module | Its examples |
+|---|---|
+| `Examples/Benchmark/SolkeyData/ArrayRemoveByShifting.lean` | solkey real-world shift-remove with its bounds clause and concrete `test`; both unknown at the loop leaves. |
+| `Examples/Benchmark/SolkeyData/ArrayRemoveByShiftingOpen.lean` | solkey's open variant: full shift specification, unknown (the invariant cannot read the entry state). |
+| `Examples/Benchmark/SolkeyData/ArrayReplaceFromEnd.lean` | Swap-with-last removal; length clause and `test` proved, element clauses unknown past `delAt`. |
+| `Examples/Benchmark/SolkeyData/Enum.lean` | Enum state variable: `get`, `set`, `cancel`, `reset` obligations proved. |
+| `Examples/Benchmark/SolkeyData/IterableMapping.lean` | Struct-of-array-and-mappings with three class invariants; every clause by hand, obligations unknown. |
+| `Examples/Benchmark/SolkeyData/NestedMapping.lean` | solkey real-world clauses with the two-key frame; `get` proved, frame cases by hand. |
+| Module | Its examples |
+|---|---|
+| `Examples/Benchmark/SolkeyGames/KingOfEther.lean` | solkey's pull-payment King of the Ether (DoS fix): `claimThrone` proved by `sol_prove`, including the dethroned king's credit and the payable booking. `withdraw` refuted (`¬ ⊢`, kernel-checked): the contract calling itself with a credit pays itself and books nothing, so the `net(msg.sender)` clause fails. |
+| `Examples/Benchmark/SolkeyGames/EtherGame.lean` | solkey's forced-ether-proof EtherGame: `deposit` proved (winner and target clauses under the invariant). `claimReward` refuted by `sol_refute`: a winner that is the contract itself pays itself, so `net(msg.sender)` does not drop. |
+| `Examples/Benchmark/SolkeyGames/EtherStore.lean` | solkey's re-entrancy victim with the invariant `balances[a] == net(a)`: `deposit` unknown (the quantified invariant after the save and the booking is left to the closer). `withdraw` refuted (`¬ ⊢`, kernel-checked) at a self-call state that satisfies the invariant: the credit is zeroed while the ledger entry stays. The callback re-entrancy is not stated (default payment semantics). |
+| `Examples/Benchmark/SolkeyGames/SendEther.lean` | solkey's three ways to send ether: `sendViaTransfer`, `sendViaSend` and `sendViaCall` each refuted by `sol_refute`: with `_to == msg.sender == this` the booked `msg.value` is never paid out, so the self-payment clauses fail. |
+| Module | Its examples |
+|---|---|
+| `Examples/Benchmark/SolkeyMisc/Account.lean` | solkey real-world `Account` (solidity-by-example error handling): `deposit` and `withdraw` proved by `sol_prove`. |
+| `Examples/Benchmark/SolkeyMisc/DocsBallot.lean` | solkey real-world `DocsBallot` (Solidity docs delegated Ballot): `giveRightToVote`, `vote` proved. `delegate`, `winningProposal`, `winnerName` unknown: loop leaves print with `‹…›` escapes; closer gaps for struct-member saves under quantifiers and `∃` witnesses. |
+| `Examples/Benchmark/SolkeyMisc/FunctionModifier.lean` | solkey real-world `FunctionModifier`: constructor, `changeOwner` and recursive reentrancy-guarded `decrement` proved. |
+| `Examples/Benchmark/SolkeyMisc/TimeLock.lean` | solkey real-world `TimeLock` (0.8 overflow port): `deposit`, `increaseLockTime` proved. `withdraw` refuted by a kernel run: a self-withdrawal books no net debit. |
+| `Examples/Benchmark/SolkeyMisc/WETH9.lean` | solkey real-world `WETH9` (canonical WETH, 0.8 port): `deposit`, `approve` proved. `withdraw` unknown: the contract's own `transfer` shadows `address.transfer` in the front end. `transferFrom` unknown: closer exhausts heartbeats on consecutive mapping saves. |
+| Module | Its examples |
+|---|---|
+| `Examples/SolkeyOpen/SolcArithmetic.lean` | solkey `semantics/open/SolcArithmetic.sol`: five wrapping obligations proved (`sol_prove`); `checkedCalledByUncheckedWraps` unknown (`+%`, `% 2^16` under parameter equations); `uncheckedIncrementWraps` refuted in the model (checked `2**256`). |
+| `Examples/SolkeyOpen/SolcTypes.lean` | solkey `semantics/open/SolcTypes.sol`: twelve cast and enum obligations proved; `nestedTuplesParenthesized` unknown (refused by the front end); `ternaryLiteralOverflow` refuted (`uint8` overflow). |
+| `Examples/SolkeyOpen/SolcSmtControlFlow.lean` | solkey `semantics/open/SolcSmtControlFlow.sol`: both `msg.value` obligations proved. |
+| `Examples/SolkeyOpen/SolcConstructors.lean` | solkey `semantics/open/SolcConstructors.sol`: deployment, `msgValueZero`, `mappingLocalCompoundAssignment` proved; `immutableUninitialized` refuted; `multipleInitializationsAssignExpr` unknown (does not parse). |
+| `Examples/SolkeyOpen/SolcControlFlow.lean` | solkey `semantics/open/SolcControlFlow.sol`: `conditionalExpressionTuples` unknown (conditional of tuples refused by the front end). |
+| `Examples/SolkeyOpen/SolcFunctionCalls.lean` | solkey `semantics/open/SolcFunctionCalls.sol`: `functionsRecursiveUnbounded` unknown (diamond of an unbounded recursion). |
+| `Examples/SolkeyOpen/ArrayRemoveByShifting.lean` | solkey `contracts/real-world/open/ArrayRemoveByShifting.sol`: `remove` unknown (invariant leaves; the use case owes `ensures` the invariant does not carry). |
+| `Examples/SolkeyOpen/SolcPayments.lean` | solkey `semantics/open/SolcPayments.sol` (no `receive`): the five `msg.sender`/`msg.value` obligations, `tryArgumentSideEffect` and `callKeepsStorageUnsound` (no callbacks) proved; `transferUnfundedReverts` refuted; five `try` obligations and `callRunsReceive` unknown (leaves stated); `callWithoutCodeReverts` unknown (refused by the front end). |
+| `Examples/SolkeyOpen/SolcHigherLevel.lean` | solkey `semantics/open/SolcHigherLevel.sol`, the most derived contract only: `creationF3`, `creationF4` unknown (`\|` at a leaf); four base-qualified calls unknown (refused by the front end); the constructor has no reading (no inheritance). |
+| `Examples/SolkeyOpen/SolcStructsMappings.lean` | solkey `semantics/open/SolcStructsMappings.sol`: both obligations unknown (a `calldata` struct written to storage is refused by the front end). |
+| `Examples/SolkeyOpen/SolcArrayMembers.lean` | solkey `semantics/open/SolcArrayMembers.sol`: `copyIncludingArray` unknown (`\|` at the leaf). |
+| `Examples/SolkeyOpen/SolcLoops.lean` | solkey `semantics/open/SolcLoops.sol`: the three never-ending loops' boxes proved; `multiArrayFillByPushLoops`, `pushNoArgs2dLoop` unknown (walk over budget); the two `binomial` obligations are `Examples/Tactics/OpenLoops`'s. |
+| `Examples/Benchmark/SolkeyOz/OZCounters.lean` | solkey's OpenZeppelin `Counters` port: all four clauses proved (unchecked increment/decrement by the leaf closer). |
+| `Examples/Benchmark/SolkeyOz/OZMath.lean` | solkey's OpenZeppelin `Math` port: `tryAdd`, `max`, `min` proved; `trySub`, `tryMul`, `tryDiv`, `tryMod`, `average`, `ceilDiv` unknown, each with its stuck leaf and missing closer law. |
+| `Examples/Benchmark/SolkeyOz/OZNonces.lean` | solkey's OpenZeppelin `Nonces` port: `nonces`, `useNonce` proved; `useCheckedNonce` unknown (wrapping add with a Boolean `!=` binding). |
+| `Examples/Benchmark/SolkeyOz/OZOwnable2Step.lean` | solkey's OpenZeppelin `Ownable2Step` port: all six clauses proved. |
+| `Examples/Benchmark/SolkeyOz/OZPausable.lean` | solkey's OpenZeppelin `Pausable` mock port: all six clauses proved. |
+| `Examples/Benchmark/SolkeyOz/OZReentrancyGuard.lean` | solkey's OpenZeppelin `ReentrancyGuard` mock port: all five clauses with both contract invariants proved, the recursive re-entry reverting. |
+| `Examples/Benchmark/SolkeyOz/SolmateOwned.lean` | solkey's Solmate `Owned` port: both clauses proved. |
+| Module | Its examples |
+|---|---|
+| `Examples/Benchmark/SolcVerify/CaseAnalysisSimple.lean` | solc-verify case-analysis postconditions on signed storage; correct proved, wrong default refuted (`sol_refute`). |
+| `Examples/Benchmark/SolcVerify/DoWhile.lean` | solc-verify `do … while` invariants; all four unknown (invariant not inductive, or needs an inferred bound). |
+| `Examples/Benchmark/SolcVerify/LoopInvar.lean` | solc-verify loop invariants with `assert`; two proved, two refuted (`sol_refute`), `forLoop` unknown. |
+| `Examples/Benchmark/SolcVerify/OldExpr.lean` | solc-verify `\old` postconditions on owner and counters; incorrect owner change refuted (`sol_refute`). |
+| `Examples/Benchmark/SolcVerify/OverflowSpec.lean` | solc-verify `uint8` contract invariant `x == y + 1`; `inc` proved, `set` refuted by `sol_refute` (overflow in the clause). |
+| `Examples/Benchmark/SolcVerify/Simple.lean` | solc-verify contract invariant `x == y`; `add`, constructor and `add_incorrect_2` (call inlined, no entry invariant owed) proved, `add_incorrect` refuted (`sol_refute`). |
+| `Examples/Benchmark/SolcVerify/Storage.lean` | solc-verify records in a mapping of structs; frame (`modifies`) and postconditions all proved. |
+| `Examples/Benchmark/SolcVerify/StructMapping.lean` | SMTChecker `struct_1`: a struct stored in a mapping agrees with its memory copy; proved. |
+| Module | Its examples |
+|---|---|
+| `Examples/Benchmark/Swc/IntegerOverflowMinimal.lean` | SWC-101 `integer_overflow_minimal.sol` (registry 1b62270), 0.4 wrapping `-=` as `unchecked`: `run` (`count == \old(count) - input`) refuted by a kernel-checked run from `count = 1` wrapping to 2^256-1. |
+| `Examples/Benchmark/Swc/IntegerOverflowMinimalFixed.lean` | SWC-101 `integer_overflow_minimal_fixed.sol`, SafeMath `sub`: `run` proved under the same clause. |
+| `Examples/Benchmark/Swc/WalletRefundNoSub.lean` | SWC-105 `wallet_02_refund_nosub.sol`: `refund` (`balances[msg.sender] == 0`) refuted by a run that pays and keeps the credit. Constructor, `withdraw`, `migrateTo` proved. `deposit` unknown (payable-snapshot leaf, as in WalletOk). |
+| `Examples/Benchmark/Swc/WalletOk.lean` | SWC-105 `wallet_01_ok.sol`: constructor, `withdraw`, `refund`, `migrateTo` proved. `deposit` unknown: `old` is not resolved through the parallel payable update after the mapping save (closer gap, as in Defi/Escrow). |
+| `Examples/Benchmark/Swc/MultiOwnedVulnerable.lean` | SWC-105 `multiowned_vulnerable.sol`, `onlyOwner` missing on `newOwner`: `newOwner` (only an owner adds owners) refuted by a run where a non-owner makes itself owner. Constructor and `deleteOwner` proved. |
+| `Examples/Benchmark/Swc/MultiOwnedFixed.lean` | SWC-105 `multiowned_not_vulnerable.sol`: constructor, `newOwner`, `deleteOwner` proved under the same clauses. |
+| `Examples/Benchmark/Swc/HashForEther.lean` | SWC-100 `visibility_not_set.sol`, default visibility written `public`: `_sendWinnings` (pays only a winner, `uint32(msg.sender) == 0`) refuted by a run paying account 1. `withdrawWinnings` proved. |
+| `Examples/Benchmark/Swc/HashForEtherFixed.lean` | SWC-100 `visibility_not_set_fixed.sol`, `_sendWinnings` internal: `withdrawWinnings`, the only public function, proved. |
+| Module | Its examples |
+|---|---|
+| `Examples/Benchmark/TokenExtensions/FeeOnTransfer.lean` | Pinned weird-erc20 `TransferFeeToken` (fee credited to the `balanceOf[address(0)]` sink). Constructor proved. `transferFrom`, `transfer`: unknown at the three-slot balance-sum leaf; exact src/dst/sink effects, supply, frame and allowance spend proved as components. |
+| `Examples/Benchmark/TokenExtensions/AllowanceDelta.lean` | Pinned OpenZeppelin 4.9.6 `increaseAllowance`/`decreaseAllowance` with `allowance`/`_approve`. Getter and `_approve` proved. `increaseAllowance`: unknown as one obligation (disjunctive two-key frame), every clause proved as a component. `decreaseAllowance`: unknown at guarded unchecked subtraction; frames proved. |
+| `Examples/Benchmark/TokenExtensions/RoleMint.lean` | Pinned OpenZeppelin 4.9.6 `ERC20PresetMinterPauser.mint` with AccessControl roles. `hasRole`, `_grantRole`, `grantRole` proved. `_mint`, `mint`: unknown at the unchecked balance credit; role guard, supply and frame proved. |
+| `Examples/Benchmark/TokenExtensions/CappedSupply.lean` | Pinned OpenZeppelin 5.0.2 `ERC20Capped` (post-`_update` cap check). Constructor and `cap` proved. `_update`, `_mint`: unknown (cap bound beside unchecked saves, wrapped credit); mint supply and frame proved. |
+| `Examples/Benchmark/TokenExtensions/Burnable.lean` | Pinned OpenZeppelin 5.0.2 `ERC20Burnable` over the `_update` hub. `_approve` proved. `_spendAllowance`, `_burn`, `burn`, `burnFrom`: unknown at guarded unchecked subtractions; burn frame and infinite allowance proved. |
+| `Examples/Benchmark/TokenExtensions/VestingWallet.lean` | Pinned OpenZeppelin 5.0.2 `VestingWallet` ether release. Constructor and `end` proved. `_vestingSchedule`: unknown (ternary, nonlinear bound), before-start clause proved. `release`: unknown at the payment update. |
+| `Examples/Benchmark/Tokens/ERC20.lean` | Pinned Solidity by Example ERC20. Full `transfer`, `_mint`, `_burn`, `mint`, `burn` clauses/frames proved. `approve`, `transferFrom`: unknown guarded two-key allowance frames. Supply equals finite-support balance sum: unknown sum syntax/update laws; approve normal-termination diamond proved; six other no-overflow diamonds unknown at checked-update definedness/range propagation. |
+| `Examples/Benchmark/Tokens/ERC721.lean` | Pinned Solidity by Example non-safe ERC721 core. `ownerOf`, `balanceOf`, `approve`, `getApproved`, `transferFrom`, `_mint`, `_burn` proved, including unique owner slot, transfer approval clearing and frames. `setApprovalForAll`: unknown two-key frame; `_isApprovedOrOwner`: unknown short-circuit Boolean equivalence. Aggregate owner-count invariant and safe receiver callbacks unproved. |
+| `Examples/Benchmark/Tokens/ERC1155.lean` | Pinned OpenZeppelin 5.0.2 callback-free `_update` core. `balanceOf`, `isApprovedForAll` proved. `_setApprovalForAll`, `setApprovalForAll`: unknown two-key frames. `_update`: unknown memory length lower bound, quantified snapshot frame and filtered prefix-sum invariant/update laws (duplicates, self-transfer and zero-address cases retained). |
+| `Examples/Benchmark/Tokens/ERC20Capped.lean` | Pinned OpenZeppelin 4.9.6 cap constructor/getter and inlined capped base mint; exact unchecked balance-addition cases retained. Constructor and cap getter proved; full mint unknown at wrapped-add piecewise normalization/frame closure. Cap-bound component proved separately; no reachable supply-sum premise assumed. |
+| `Examples/Benchmark/Tokens/ERC20Burnable.lean` | Pinned OpenZeppelin 4.9.6 burn/burnFrom, finite/infinite allowance spending and base burn; exact unchecked supply-underflow case retained. All four full obligations unknown at guarded two-key frames and wrapped-subtraction piecewise normalization; infinite-allowance component proved separately. |
+| `Examples/Benchmark/Tokens/ERC721Burnable.lean` | Pinned OpenZeppelin 4.9.6 authorized NFT burn with owner/approval deletion, former-owner count and full frame; unchecked zero-count case retained. Full burn obligation unknown at guarded wrapped-subtraction/old-owner normalization; owner/approval-clearing component proved separately. |
+| `Examples/Benchmark/Tokens/SolmateERC20.lean` | Pinned Solmate ERC20 (checked debit, unchecked credit, infinite-allowance shortcut). All five full obligations unknown at guarded two-key frames and wrapped-add/sub piecewise normalization; approve result/written slot proved separately. |
+| `Examples/Benchmark/Tokens/HardhatToken.lean` | Pinned Hardhat tutorial Token. Constructor, `transfer` (funds guard, exact debit/credit, self-transfer, frame) and `balanceOf` proved. Supply sum and its two-account conservation corollary unknown. |
+| `Examples/Benchmark/Tokens/ERC20Pausable.lean` | Pinned OpenZeppelin 4.9.6 pausable transfer, flattened. Constructor, `paused`, both guards, `_pause`, `_unpause` and the transfer hook proved; `_transfer`, `transfer` unknown at unchecked word effects; no-transfer-while-paused component proved separately. |
+| `Examples/Benchmark/Tokens/ERC1155Supply.lean` | Pinned OpenZeppelin 4.9.6 per-id supply tracking. `totalSupply`, `exists` proved; `_beforeTokenTransfer` unknown at memory-array length bound, absent-id loop frame and the inexpressible filtered-sum effect. |
+| Module | Its examples |
+|---|---|
+| `Examples/Summaries/Vault.lean` | Both callers and the bounded diamond result consume the cached typed math certificate. Actual unrelated/callee source edits test cache hit/miss. |
+| `Examples/Summaries/Token.lean` | Both transfer callers consume the cached storage-writing certificate, retaining the allowance frame and bounded diamond result. Actual unrelated/callee source edits test cache hit/miss. |
+| `Examples/Summaries/Library.lean` | Both recursion-free library-style callers consume the same cached increment certificate twice. Actual unrelated/callee source edits test cache hit/miss. |
+| `Examples/Summaries/Pricing.lean` | Both quote callers and the bounded diamond result consume one cached typed certificate. Actual unrelated/callee source edits test cache hit/miss. |
+| `Examples/Summaries/CallChain.lean` | The original three-edge value chain and repeated intermediate call consume the cached leaf certificate; intermediate wrappers are expanded. Actual unrelated/callee source edits test cache hit/miss. |
+| `Examples/Summaries/StorageChain.lean` | Three call edges with seed, middle and outer each certified once; callers reuse the cached outer certificate once/twice, and leaf edits invalidate its transitive dependency key. Actual unrelated/callee source edits test cache hit/miss. |
+| `Examples/Summaries/Support.lean` | Example-only typed certification, semantic wrapper expansion, bounded certificate-use-count checks, cache evidence retrieval and actual source-edit controls. Fixture serialization and edited-contract transport are not asserted. |
 | `Examples/ExecutableGoalBinding.lean` | Exact-target refutation and wrong-target, retained-value, argument and layout refusal examples. Test-only kernel replay is checked by `scripts/trust/executable-goal-replay.lean` in Lean CI. |
 | `Examples/ExecutableRequestData.lean` | Shared synthetic request and nondefault raw contract data for quotation and retained-candidate examples; not source admission. |
+| Module | Its examples |
+|---|---|
+| `Examples/FrontendValidation/SolcJson.lean` | Accepted and rejected literal controls for `J.get`, `J.opt`, `J.str`, `J.arr`, `J.str?`, `J.arr?`, `J.ref?`, `J.id?`, `J.hasOperatorFunction`, `J.operatorFunction?`, and `J.typeRef?`. |
+| `Examples/FrontendValidation/SolcJson/Ir.lean` | Literal accepting/rejecting controls for IR channel selection, source/contract paths, lookup, and extracted text. |
+| `Examples/FrontendValidation/SolcJson/CallMetadata.lean` | Literal profile, call-shape, static-target, location and attachment controls; structural metadata only. |
+| `Examples/FrontendValidation/SolcJson/YulIngress.lean` | Literal JSON grammar, metadata, documentation safety and closed/scoped ingress controls; no source or execution authentication. |
+| `Examples/FrontendValidation/SolcJson/BodyHelpers.lean` | Literal rational, expression, tuple, storage-reference, aggregate and declaration-owner acceptance/refusal controls. |
+| `Examples/FrontendValidation/SolcJson/YulReferences.lean` | Literal declaration IDs, namespace selection, shadowing, source spans, occurrence collection and unique reference coverage controls. |
+| `Examples/FrontendValidation/SolcValidation.lean` | Inline accepted and rejected controls for the frozen solc literal, lexer, parser, data lookup, structural and renaming validators. |
 | `Examples/DecisionResidue.lean` | M7-next: residue members (halting `||` APF guard valid and false; VA1 mapping-field and normalization-budget labels; a leaf every hash try refuses), witness controls (in-target non-residue feature fixtures of earlier milestones answered through `DecisionTheorem'`; the answering route is not pinned) and the negative control (a valid and a false residue leaf, neither claimed). |
 
 ## H109 slow loop obligations
@@ -163,4 +364,61 @@ At the root, the notation's own tests:
 |---|---|
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | Existing `binomialRowsNine` obligation, checked with chunk 128 and preserved in the non-default H109 slow library and CI/full/lane-end/axiom-audit closure. Scoped CI acceptance uses 600 s; the 300 s default/VM STOP remains. |
 | `Examples/Tactics/OpenLoops/RowsNine/{Checkpoint,Stage1,Stage2,Stage3,Finish}.lean` | Kernel-checked continuation checkpoints for the unchanged nine-row binomial walk; 128-step chunks, the original aggregate iteration allowance, and one slow-library time cap per module. |
+| `Examples/RedTeam/Backend/AliasNoWorld.lean` | Red-team witness: with an entry `uint[] storage` alias in `uint[][] rows;`, `compilerTotal`'s conclusion holds at every `L ≤ Lmax` and frame while no world is an `Input` (`Frag.init` flags the alias index-free). |
+| `Examples/RedTeam/Backend/TransientSstore.lean` | Red-team witness: `t = 7;` on `uint transient t;` is accepted by the compiler endpoint and compiled to `SSTORE` on the persistent store, the same code as for `uint t;`; no false theorem. |
+| `Examples/RedTeam/Backend/ShortErrorData.lean` | Red-team witness: `decodeError` and the Source `errorStringBytes` bind the empty reason on 36 bytes (`Error` selector, one zero word), where solc skips `catch Error(string)` below 0x44 bytes; no false theorem. |
+| `Examples/RedTeam/Backend/YulCommentCarriageReturn.lean` | Red-team witness: the Yul import lexer ends a `//` comment at LF only, so `sstore(0,1) //c\r sstore(1,2)` loses the second write where solc runs it; no false theorem. |
+| `Examples/RedTeam/Calculus/DiamondRecursion.lean` | Red-team witness: `⟨ spin(); ⟩ false` is valid for `function spin() { spin(); }` (the recursion bound's `exhausted` frame is accepted by the diamond), though no run returns. |
+| `Examples/RedTeam/Calculus/TermsWtSymbol.lean` | Red-team witness: the term `wt(storage)` denotes `true` on every storage, so `wt(storage) = true` is valid while the predicate `wt(storage)` is refuted on a dirty typed storage. |
+| `Examples/RedTeam/Calculus/TermsHaltingIndex.lean` | Red-team witness: a read at a halting index (`m[x - 1]` at `x = 0`) reads slot `0`, so `x == 0 → m[x - 1] == m[0]` is valid while `¬(x - 1 = 0)` is valid too. |
+| `Examples/RedTeam/Calculus/NotationUndefinedEq.lean` | Red-team witness: `0 - 1 = 0 - 2` and `1 / 0 = 2 / 0` are valid while `¬ 0 - 1 == 0 - 2` is valid too; `ensures \result - 1 == \result - 2` is proved for a function returning `0`; the order on halting operands has no trichotomy. |
+| `Examples/RedTeam/Calculus/NotationAndPrecedence.lean` | Red-team witness: formula-level `&&` binds tighter than `¬`, `{U}` and a modality (`∧` does not), so `¬ x == 1 && x == 2` is valid and its `∧` twin refuted. |
+| `Examples/RedTeam/Calculus/NotationHiddenBinder.lean` | Red-team witness: `¬ x < 0 where int x` (refuted) and `where uint x` (valid) print the same `dl{ ¬x < 0 }`, which reads back as the unsigned one. |
+| `Examples/RedTeam/Calculus/NotationInternalMsgValue.lean` | Red-team witness: `spec!{g}` of an `internal` function assumes `msg.value == 0`, so `ensures \result == 0` is proved for `return msg.value;` though a call under `msg.value == 5` returns `5`. |
+| `Examples/RedTeam/Calculus/NotationNarrowSpec.lean` | Red-team witness: a clause adds `uint8` values at 256 bits: `ensures \result + 1 == 256` is proved for a `uint8` result `255`, where the same sum in a body reverts. |
+| `Examples/RedTeam/Calculus/StmtAssignableDangling.lean` | Red-team witness: `assignable \nothing` is proved for a function that writes through a storage alias dangling past the final length; the next `push()` reads the written `5`. |
+| `Examples/RedTeam/Calculus/NotationUpdateBox.lean` | Red-team witness: `{ x := 0 - 1 } false` is valid read at the box and refuted at the diamond, and both print the same. |
+| `Examples/RedTeam/Calculus/PreconditionsNested.lean` | Red-team witness: `true → (false → false)` has `Fml.PreconditionsPossible` (only the outermost antecedent is audited) and is valid with the postcondition `false`. |
+| `Examples/RedTeam/Calculus/SpecOldBalance.lean` | Red-team witness: `\old(this.balance)` compiles to the balance after the call, so `ensures this.balance == \old(this.balance)` is proved for a function that transfers 1 wei out. |
+| `Examples/RedTeam/Calculus/SpecInvariantNoCtor.lean` | Red-team witness: with an implicit constructor nothing owes the `invariant`; `ensures \result == 5` is proved under `invariant a == 5` while the deployed contract (`uint a = 4`) returns `4`. |
+| `Examples/RedTeam/Calculus/SpecOverload.lean` | Red-team witness: `spec!{h}` of an overloaded `h` is the first overload's; the second's `ensures false` is never owed; no theorem shown false. |
+| `Examples/RedTeam/Calculus/SpecReturnShadow.lean` | Red-team witness: for a named return `b` shadowing a state variable, `ensures b == \old(b) + 1` reads `b` as the return and `\old(b)` as the state variable, and is proved beside `assignable \nothing`; no theorem shown false. |
+| `Examples/RedTeam/Evm/Dup17.lean` | Red-team witness: `rows.push(one)` of a 16-word static value is in the compiler fragment and compiles to `DUP17`, which the abstract machine runs and the EVM does not have; no false theorem. |
+| `Examples/RedTeam/Frontend/QuotedInvariant.lean` | Executable witness of quoted loop-invariant constant substitution; typed admission controls and fixed-byte value inequality. |
+| `Examples/RedTeam/Frontend/ConstantWrapViaIR.lean` | Witness: via IR solc decides a constant's overflow once for all uses; the import decides per use (`f()` fails, solc returns 44). |
+| `Examples/RedTeam/Frontend/IndexedEmitLegacy.lean` | Witness: legacy solc evaluates an indexed event argument first; the import keeps source order (12 against 21). |
+| `Examples/RedTeam/Frontend/NamedArgsViaIR.lean` | Witness: via IR solc evaluates named arguments as written; the import puts them in parameter order (123 against 231). |
+| `Examples/RedTeam/Frontend/AttachedCallLegacy.lean` | Witness: legacy solc evaluates an attached library call's arguments before its receiver; the import runs the receiver first (12 against 21). |
+| `Examples/RedTeam/Frontend/FallbackInvariant.lean` | Witness: a `fallback` that breaks the contract invariant gets no obligation; `get`'s specification is proved, and `get()` after the fallback fails its `assert`. |
+| `Examples/RedTeam/Frontend/ForcedBalanceInvariant.lean` | Witness: an invariant `address(this).balance == 0` is assumed at entry and `get`'s specification proved; forced ether makes `get()` fail its `assert` under solc. |
+# Storage layout red team
+
+| Module | Its examples |
+|---|---|
+| `Examples/RedTeam/StorageLayout/BoolPacking.lean` | Concrete full-word/solc mismatches for adjacent booleans, fixed and dynamic boolean arrays, packed structs and the following field. External metadata reproduced by `check-solc.cjs` and `Layout.sol` beside the module. |
+| `Examples/RedTeam/StorageLayout/ReferenceChecks.lean` | Executable independent Keccak vectors for dynamic arrays, mappings inside mapped structs, packed boolean array base and ERC-7201 namespace; reference runner `check-reference.py`. |
+| `Examples/RedTeam/Source/Run.lean` | Red-team harness: source text through the checked parser, `elaborate`, `deploy` and `runTx` in the toy environment; the outcomes and the log data. |
+| `Examples/RedTeam/Source/AnonymousEvent.lean` | Red-team witness: `emit` of an anonymous event records four selector bytes where solc logs empty data and no topics; logs are not observations, no theorem refuted here. |
+| `Examples/RedTeam/Source/BaseArgOrder.lean` | Red-team witness: base-constructor arguments run in source order (`a = 1`, `b = 2`) where solc runs `B`'s first (`a = 2`, `b = 1`), both pipelines; a second text differs under legacy only; no theorem refuted here. |
+| `Examples/RedTeam/Source/ConstructorBalance.lean` | Red-team witness: `address(this).balance` in a payable constructor reads 0 where solc reads the deployment's value; no theorem refuted here. |
+| `Examples/RedTeam/Source/IndexedEventOrder.lean` | Red-team witness: under legacy `emit E(f(), g())` with indexed parameters runs `f` first where solc runs the indexed arguments first, right to left; no theorem refuted here. |
+| `Examples/RedTeam/Source/GetterIndexRevert.lean` | Red-team witness: a public array getter past the end reverts with `Panic(0x32)` where solc reverts with no data, both pipelines; no theorem refuted here. |
+| `Examples/RedTeam/Source/ConstructorSelfPayment.lean` | Red-team witness: `transfer`/`send` to `address(this)` in a constructor debits the contract and credits nothing, where solc keeps the balance; no theorem refuted here. |
+| `Examples/RedTeam/Source/StructSignature.lean` | Red-team witness: a function with a struct parameter is dispatched on the selector of `b(tuple)`, so the call with solc's `b((uint8,bool))` reverts; no theorem refuted here. |
+| `Examples/RedTeam/Statements/InFragmentNames.lean` | Witness: `Shrink.Lowering.InFragment` (premise of `loweringBySimulation`/`V2`) is name matching alone; a compilation with no entries is `Accepted`. |
+| `Examples/RedTeam/Statements/BackendTotalZeroBound.lean` | Witness: `compilerTotal`'s conclusion holds at array bound `L = 0` for a dynamic-array contract while every input is refused. |
+| `Examples/RedTeam/Statements/GoalPinsUnsat.lean` | Witness: `goalPinsCorrect` is false as stated (`Laws.check_exact` parses as `(Observed → check = out) ↔ CheckGraph`); also the pin graph of a folded definition ignores its body. |
+| Module | Its examples |
+|---|---|
+| `Examples/RedTeam/Syntax/LiteralFolding.lean` | Red-team witness: literal expressions with `%`, `**` or `<<` run as `uint256` arithmetic (`7 % 2 / 2 * 2` returns `0`, `2 ** 256 - 1` reverts) where solc folds them exactly (`1`, `2^256 - 1`). |
+| `Examples/RedTeam/Syntax/NegNegPrinter.lean` | Red-team witness: the program and clause printers write `-(-y)` as `--y`, a Solidity pre-decrement; runs of both programs from `y := 3` disagree. |
+| `Examples/RedTeam/Trust/ExternBoundary.lean` | Controlled kernel/native disagreement exposing the source trust lint's missing external-implementation inventory; no false theorem. Companion Node test pins the weak lint and stronger census boundaries. |
+| `Examples/RedTeam/Trust/HeadlineAxioms.lean` | Exact registered headline/endpoint type checks and transitive axiom queries; intrinsic model and instruction-list boundary only. |
+| `Examples/RedTeam/Trust/AxiomInjectionLint.lean` | Checker-coverage witness: programmatic declaration injection (`.axiomDecl` via `addDecl`, `addDeclWithoutChecking`) adds an unchecked logical dependency from safe elaboration code with no `scripts/check-trust.mjs` finding, so the fast `checks`/`gate.sh` path (which runs the lint, not `AxiomAudit`) stays green; companion Node test pins the lint blindness and that `#print axioms` is the real guard. No false theorem. |
+| `Examples/RedTeam/Typing/AddressRange.lean` | Red team: `address a = 2^200; address b = a + 1;` (both rejected by solc) elaborate and run to an address above `2^160`. |
+| `Examples/RedTeam/Typing/BytesIntMix.lean` | Red team: implicit `uint8`↔`bytes1`, a short hex literal at `bytes2` and `bytes1 + bytes1` (all rejected by solc) elaborate and run. |
+| `Examples/RedTeam/Typing/ConstantWrite.lean` | Red team: assignments to a `constant` and to an `immutable` outside the constructor (rejected by solc) elaborate and change the values. |
+| `Examples/RedTeam/Typing/EnumConversions.lean` | Red team: implicit enum↔`uint` conversions and `E(5)` (rejected by solc) elaborate; the last runs to a panic. |
+| `Examples/RedTeam/Typing/Mutability.lean` | Red team: a `view` body writing storage, a `pure` body reading it and `msg.value` in a non-payable function (rejected by solc) elaborate and run. |
+| `Examples/RedTeam/Typing/NarrowRootWrite.lean` | Red team: widths live outside `Ty`, so the typed statement `s = 300;` at a `uint8` root is a `Stmt` and its run leaves `s > 255`. |
 | `Examples/Panic/Origins.lean` | Typed panic-origin regressions V1 erases the cause of a panic. |

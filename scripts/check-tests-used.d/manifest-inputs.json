@@ -2817,6 +2817,25 @@
         "target_blob": "2ad31ad0faaac3a8530d07522208cbcaaefa8791",
         "operation": "validated Python read of measured bytes"
       }
+    ],
+    "git_policies": [
+      {
+        "path": "tests/h28-sol/automation-benchmark/.gitignore",
+        "blob": "6f1106a34e6f7825f55ceec4282b17b580e593cc",
+        "purpose": "Git policy permits its own directory and ignores generated control summaries when output is placed here; source policy only, no execution or passing validation.",
+        "matches": [
+          {
+            "line": 2,
+            "output": "summary.json",
+            "writer": {
+              "path": "tests/h28-sol/automation-benchmark/run_controls.py",
+              "blob": "21bf18a56ba5b50d332df742903c1e1bd113e284",
+              "line": 123,
+              "literal": "summary.json"
+            }
+          }
+        ]
+      }
     ]
   }
 }

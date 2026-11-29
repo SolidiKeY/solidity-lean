@@ -29,8 +29,15 @@
 | `Bridge/SolidityBridge/RoadmapV15/P10/InvocationEnvironmentControls.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
 | `Bridge/SolidityBridge/RoadmapV15/P10/PublishedShifts.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
 | `Bridge/SolidityBridge/RoadmapV15/P10/PublishedShiftsControls.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
+| `Examples/Backend/BytesFullMachine/FixedLayout.lean` | Default-local acceptance and intrinsic write at arbitrary frame base; refutes a universal word-bounded fixed `32*b` layout without asserting byte agreement. |
+| `Backend/Passes/Bytes/FullMachine/Intrinsic.lean` | Existing intrinsic compiler outcome projections: fault iff source divergence and zero pending skip on success; no byte-entry or byte-execution claim. |
+| `Examples/Backend/BytesFullMachine/Intrinsic.lean` | Negative intrinsic outcome controls: source divergence cannot have intrinsic success, and success cannot retain a positive pending skip. |
 | `Goals/ElabTotal.lean` | The elaborator-kernel totalization goal `elabKernelTotal` (et3-elab-knot-total), open: the knot of `Syntax/Elab/Stmt.lean` satisfies its defining equations (`ElabKernelFix`, `ElabKernelNames`), admits induction over its successful runs (`ElabKernelInduction`), and the helpers it reaches keep theirs (`ElabKernelHelpers`). |
 | `Examples/Goals/ElabTotal.lean` | Pinned `#roadmap_goal` open check for `elabKernelTotal`, with failing-knot controls. |
+| `Goals/FrontendValidation.lean` | `frontendValidatorsExercised`: external solc execution assumptions and compositional structural acceptance guarantees; frozen inventory of 269 resolving validator names. |
+| `Examples/Goals/FrontendValidation.lean` | Pinned open roadmap status for `frontendValidatorsExercised` and validator inventory length 269. |
+| `Interfaces/FrontendExecution.lean` | External exact compiler artifact, successful invocation, faithful JSON and selected IR boundary; no compiler semantic correctness assumption. |
+| `Interfaces/FrontendValidation.lean` | Fixed structural contracts for reader refusals and identities, JSON/arithmetic, call attachment, Yul static/safety/reference checks, and IR/data admission. |
 | `Goals/{Headline,Endpoint,Loops,Hash,Panic,Taclets,Total}.lean` | One finish-line component goal per module, each owned by the lane that states or proves it. |
 | `Goals/Plan.lean`, `Goals/Finish.lean` | The plan goals outside the finish line, and `projectFinished`, the conjunction of the seven components. |
 | `Examples/Goals/*` | One pinned `#roadmap_goal` status check per goal module; `Finish.lean` checks the finish line's structure instead of its shrinking `blocked by` list. |
@@ -86,3 +93,6 @@
 | `Goals/LoweringSession.lean` | `Shrink.Lowering.SessionLift`, the session-level conjunct of `loweringBySimulation` (H556 A): the raw compilation and `loweredWorld`, the program-to-body binding `Bound`, `envAbs`, a `PassCorrect` into `IntrinsicSession.spec F` with resource transport `D.fuel`, and boundary storage/event agreement through `globRel` (`Agrees`); no goal. |
 | `Goals/PanicRun.lean` | `panicRunOutcomes`, proved in the module by `Correctness.Panic.run_outcomes` from the existing runner lemmas: the outcome contract of the panic-carrying runner `Panic.Run.program` / `Run.stmt` (sequencing, blocks, loops, internal calls, self-catch, assertion, revert and catch data, the local V1 projections); a component of `runCarriesPanicCodes`. |
 | `Goals/PanicProvenance.lean` | `panicCodeProvenance`, open: every intrinsic halt of `Panic.Run.program` / `Run.stmt` carries `siteCode origin.site`; a component of `runCarriesPanicCodes`. |
+| `Yul/Layout/Shared/Vocabulary.lean` | Shared `Solidity.Goals.Shrink` region, layout, location, physical state, tree, cell, parameter and geometry types; physical accessors, object footprint and slot placement. Independent of the per-shape instance relation in `Goals/Shrink.lean`. |
+| `Yul/Layout/Shared/Recursive.lean` | Unchanged `Solidity.Goals.Shrink` recursive layout readers, writers, footprints, separation, fitting predicates, layout view and general laws. |
+| `Yul/Layout/Shared/Contracts.lean` | Unchanged `Solidity.Goals.Shrink` memory-shape layout, slot-region predicate, geometry and scalar-pilot contracts; reexports the shared recursive interface without importing the per-shape instance relation. |

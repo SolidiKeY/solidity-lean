@@ -1,9 +1,7 @@
 import Solidity.Source.Preservation.ReferenceArguments
 import Solidity.Source.Preservation.EncodingVariants
 
-/-! Syntactic ABI arguments with allocating expression children and raw string
-literals. The evaluator keeps its exact argument order and all original halts;
-no argument-evaluation preservation premise is assumed. -/
+
 namespace Solidity.Source.Preservation
 open EM
 
@@ -14,6 +12,20 @@ inductive EncodingArgs {E : Env} (A : Decl → Prop) {Γ : RCtx} :
       AllocatingExpr A e → EncodingArgs A es → EncodingArgs A (.cons e es)
   | string {ts} (bs : List UInt8) {es : RArgs E Γ ts} :
       EncodingArgs A es → EncodingArgs A (.cons (.str bs) es)
+
+example {E : Env} {Γ : RCtx} {τ : STy} {ts : List STy} (G : Glob E) (F : Fr) (n : Nat)
+    (e : RExpr E Γ τ) (es : RArgs E Γ ts) (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    evalArgs (plan := plan) (calldataKnown := known) G F (n+1) (.cons e es) = (do
+      let v ← evalE (plan := plan) (calldataKnown := known) G F n e
+      pure (.cons v (← evalArgs (plan := plan) (calldataKnown := known) G F n es))) := by rfl
+
+example {E : Env} {Γ : RCtx} {ts : List STy} (G : Glob E) (F : Fr) (es : RArgs E Γ ts)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    evalArgs (plan := plan) (calldataKnown := known) G F 0 es = halt .timeout := by rfl
+
+example {E : Env} {Γ : RCtx} (G : Glob E) (F : Fr) (n : Nat)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    evalArgs (plan := plan) (calldataKnown := known) G F (n+1) (.nil : RArgs E Γ []) = pure .nil := by rfl
 
 theorem eval_encoding_args_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : String}
     (calls : CallsOK A G c) (F : Fr) (hc : F.contract = c) :
