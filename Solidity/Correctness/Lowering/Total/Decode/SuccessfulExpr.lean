@@ -101,6 +101,18 @@ theorem inferN_indexMapping {i : Syn .expr} {κ σ : STy}
     Typed.inferN (n + 1) Γ (.index a (.some i)) = some ⟨τ, .indexMapping da di hk⟩ := by
   show (Typed.inferN n Γ a >>= _) = _; simp [ha, hi, hk]
 
+/-- Dynamic and fixed bytes retain index-type and static-bound checks. -/
+theorem inferN_indexBytes {i : Syn .expr} {σ : STy} {da : Typed Γ a τ} {di : Typed Γ i σ}
+    (ha : Typed.inferN n Γ a = some ⟨τ, da⟩)
+    (hi : Typed.inferN n Γ i = some ⟨σ, di⟩)
+    (hb : (match (generalizing := false) τ with | .bytes _ => true | .fixedBytes _ _ => true | _ => false) = true)
+    (hk : σ.isIndex = true)
+    (hr : Source.inBounds σ (match (generalizing := false) τ with | .fixedBytes k _ => some k | _ => none) = true) :
+    Typed.inferN (n + 1) Γ (.index a (.some i)) =
+      some ⟨.fixedBytes 1 (by decide), .indexBytes da hb di hk hr⟩ := by
+  show (Typed.inferN n Γ a >>= _) = _
+  cases τ <;> dsimp at hb hr <;> cases hb <;> simp [ha, hi, hk, hr]
+
 /-- Inline arrays keep the inferred common type and all element-fit checks. -/
 theorem inferN_inlineArray {xs : Syn (.list .expr)} {τs : List STy} {σ : STy}
     {d : Typed Γ a τ} {ds : Source.TypedArgs Γ xs τs}
@@ -148,19 +160,7 @@ theorem tryMagic_of {g m feature : String} {b : Source.Builtin}
     (hv : (b == .msg && m == "value" && !Γ.msgValue) = false) :
     Source.tryMagic Γ g m = some ⟨τ, .magic hr hs ht hv⟩ := by
   unfold Source.tryMagic
-  split
-  · rename_i b' hb
-    have he : b' = b := by rw [hr] at hb; cases hb; rfl
-    subst b'
-    split
-    · rename_i feature' τ' hs' ht'
-      have he : τ' = τ := Option.some.inj (ht'.symm.trans ht)
-      subst τ'
-      have he : feature' = feature := by rw [hs] at hs'; cases hs'; rfl
-      subst feature'
-      simp [hv]
-    · simp_all
-  · simp_all
+  split <;> grind
 
 /-- The actual expression inference procedure takes the admitted magic-member
 branch before trying ordinary member access. -/
@@ -178,15 +178,7 @@ theorem inferN_this {c : String} (hr : Γ.resolve "this" = some (.builtin .this)
     Typed.inferN (n + 1) Γ (.ident "this") = some ⟨_, .this hr hc⟩ := by
   show Option.orElse none _ = _
   simp only [Option.orElse]
-  split
-  all_goals try (rename_i h; rw [hr] at h; cases h)
-  · simp only [dite_true]
-    split
-    · rename_i c' hc'
-      have he : c' = c := Option.some.inj (hc'.symm.trans hc)
-      subst c'; rfl
-    · simp_all
-  · simp_all
+  split <;> grind
 
 /-- Infer the landed self-address spelling with its existing derivation. -/
 theorem inferN_thisAddress {c : String} (hr : Γ.resolve "this" = some (.builtin .this))
@@ -291,14 +283,7 @@ private theorem named_step (rc : ElabRec C) (f : String) (ns : List String)
     if ns != flds && args.any (·.hasIncDec) then
       throw s!"{f}(\{…}): an argument with an effect, out of the members' order"
     rc.hoist (.call f (flds.map fun g => (Semantics.lookupBy g (ns.zip args)).getD (.num 0)))) := by
-  have hfold : (liftM (RawExpr.named f ns args).foldConst : ElabM RawExpr) =
-      pure (.named f ns args) := rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
-  simp only [pure_bind]
+  rfl
 
 /-- Successful named-struct hoisting enforces the existing member and effect
 order guards and runs its callback on exactly the declaration-ordered call.

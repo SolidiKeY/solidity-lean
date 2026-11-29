@@ -80,6 +80,15 @@ example : ∃ d, Typed.inferN 3 {mapΓ with locals := [("m", .mapping .bool .boo
     (.index (.ident "m") (.some (.lit (.bool true)))) = some ⟨.bool, d⟩ :=
   ⟨_, inferN_indexMapping rfl rfl rfl⟩
 
+private def bytesΓ : Source.Ctx := {Γ with locals :=
+  [("bs", .bytes .memory), ("b2", .fixedBytes 2 (by decide)), ("b1", .fixedBytes 1 (by decide))]}
+example : ∃ d, Typed.inferN 3 bytesΓ (.index (.ident "bs") (.some one)) =
+    some ⟨.fixedBytes 1 (by decide), d⟩ := ⟨_, inferN_indexBytes rfl rfl rfl rfl rfl⟩
+example : ∃ d, Typed.inferN 3 bytesΓ (.index (.ident "b2") (.some one)) =
+    some ⟨.fixedBytes 1 (by decide), d⟩ := ⟨_, inferN_indexBytes rfl rfl rfl rfl rfl⟩
+#guard (Typed.infer bytesΓ (.index (.ident "b1") (.some one))).isNone
+#guard (Typed.infer bytesΓ (.index (.ident "bs") (.some (.lit (.bool true))))).isNone
+
 -- Tuple mobility, environment admission, shadowing, and refusal boundaries.
 example : ∃ d, Typed.inferN 3 Γ (.tuple (.some (.ident "x"))
     (.cons (.some (.ident "b")) .nil)) =
