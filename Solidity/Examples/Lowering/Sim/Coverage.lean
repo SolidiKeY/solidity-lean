@@ -1202,14 +1202,12 @@ def statementBody : Body :=
       { blockBody.input with
         raw := statementRaw
         resolved := .expr (.assign (.local .here) (.bool true)) } }
-
 /-- Actual assignment elaboration in the caller scope, using the kernel equations. -/
 theorem statement_write (hk : Solidity.Goals.elabKernelTotal) (k : Nat) :
     (((@elabStmtP Match.C productionNames (.assign (.name "i") (.bool true))).run
       { funs := [] }).run (blockLocals, k)).run {} =
       .ok ((blockProgram, (blockLocals, k)), {}) :=
   boolean_assignment_write hk Match.C _ k
-
 /-- Actual singleton-list elaboration, with no block wrapper. -/
 theorem statement_elaborated (hk : Solidity.Goals.elabKernelTotal) :
     @elabStmtsP Match.C productionNames statementRaw { funs := [] } (blockLocals, 0) {} =
@@ -1218,16 +1216,12 @@ theorem statement_elaborated (hk : Solidity.Goals.elabKernelTotal) :
   simpa only [List.append_nil] using CoverageBranch.actual_list
     (CoverageBranch.Children.cons (statement_write hk 0)
       (CoverageBranch.Children.nil (blockLocals, 0) ({} : CallMemo)))
-
 /-- The same symbolic assignment and placement, with the standalone raw input. -/
 def statementOutput : Solidity.Correctness.Lowering.Checker.Output Match.C [.val .bool] :=
   { blockOutput with raw := statementRaw }
-
 def statementEmitted : Emitted := ⟨Match.C, [.val .bool], statementOutput⟩
-
 theorem statement_in_domain : BooleanStatements.Input statementBody statementEmitted := by
   exact ⟨rfl, rfl, rfl, rfl, ["i"], _, rfl, rfl, .assign (by decide) (.bool true)⟩
-
 /-- Neither the while boundary nor the block boundary admits this run. -/
 theorem statement_not_v3 : ¬ BooleanBlocksV3.Input statementBody statementEmitted := by
   intro h
@@ -1236,7 +1230,6 @@ theorem statement_not_v3 : ¬ BooleanBlocksV3.Input statementBody statementEmitt
     cases raw
   · obtain ⟨_, _, _, _, names, ss, _, raw, _⟩ := block
     cases raw
-
 /-- Actual lowering, elaboration and placement of the strict-extension witness. -/
 theorem statement_production (hk : Solidity.Goals.elabKernelTotal) :
     @ProductionV2 productionNames statementBody statementEmitted := by
@@ -1246,13 +1239,11 @@ theorem statement_production (hk : Solidity.Goals.elabKernelTotal) :
       (before := statementBody.input.before) (after := statementOutput.afterLower) ⟨4, rfl⟩
   · rfl
   · exact ⟨⟨rfl, rfl, rfl⟩, rfl, rfl⟩
-
 /-- The new domain is nonvacuous under the authorized kernel-totality hypothesis. -/
 theorem statement_coverage (hk : Solidity.Goals.elabKernelTotal) :
     ∃ b' : Body, b'.SameInput statementBody ∧ ∃ m, diagram.Assoc b' statementEmitted m :=
   diagram_total_boolean_statements statementBody statementEmitted statement_in_domain
     (statement_production hk) block_accepted
-
 /-- The original Match smoke is still covered, through the two domain inclusions. -/
 theorem smoke_statements_coverage (hk : Solidity.Goals.elabKernelTotal) :
     ∃ b' : Body, b'.SameInput Match.body ∧
@@ -1261,21 +1252,18 @@ theorem smoke_statements_coverage (hk : Solidity.Goals.elabKernelTotal) :
     (BooleanStatements.of_blocks
       (BooleanBlocksV3.of_boolean (smoke_in_domain smokeOutput)))
     (smoke_production hk) smoke_program_accepted
-
 /-- The same assignment at the non-top-level checked caller scope. -/
 def checkedBody : Body :=
   { statementBody with input := { statementBody.input with scope := { funs := [], top := false } } }
 def checkedOutput : Solidity.Correctness.Lowering.Checker.Output Match.C [.val .bool] :=
   { statementOutput with elabScope := { funs := [], top := false } }
 def checkedEmitted : Emitted := ⟨Match.C, [.val .bool], checkedOutput⟩
-
 theorem checked_in_domain : BooleanStatements.CheckedInput checkedBody checkedEmitted := by
   exact ⟨rfl, rfl, rfl, rfl, rfl, ["i"], _, rfl, rfl, .assign (by decide) (.bool true)⟩
 theorem checked_not_default : ¬ BooleanStatements.Input checkedBody checkedEmitted := by
   intro h
   have top := congrArg ElabScope.top h.2.2.2.1
   cases top
-
 /-- Actual lowering, elaboration and placement reuse the existing child-scope receipt. -/
 theorem checked_production (hk : Solidity.Goals.elabKernelTotal) :
     @ProductionV2 productionNames checkedBody checkedEmitted := by
@@ -1286,13 +1274,11 @@ theorem checked_production (hk : Solidity.Goals.elabKernelTotal) :
   · simpa only [List.append_nil] using CoverageBranch.actual_list
       (CoverageBranch.Children.cons (block_write hk 0)
         (CoverageBranch.Children.nil (blockLocals, 0) ({} : CallMemo)))
-
 /-- Strict-extension nonvacuity with unchanged acceptance of the same intrinsic program. -/
 theorem checked_coverage (hk : Solidity.Goals.elabKernelTotal) :
     ∃ b' : Body, b'.SameInput checkedBody ∧ ∃ m, diagram.Assoc b' checkedEmitted m :=
   diagram_total_checked_boolean_statements checkedBody checkedEmitted checked_in_domain
     (checked_production hk) block_accepted
-
 /-- A real local assignment coexisting with a distinct primitive state root. -/
 def stateContract : Contract := { vars := [("flag", .prim .bool)] }
 def stateProgram : SProg stateContract :=
@@ -1307,7 +1293,6 @@ def stateOutput : Solidity.Correctness.Lowering.Checker.Output stateContract [.v
   names := (@ECtx.toNCtx productionNames blockLocals).names
   program := ⟨_, .cons (.assignLocal .here (.simple (.bool true))) .nil⟩
 def stateEmitted : Emitted := ⟨stateContract, [.val .bool], stateOutput⟩
-
 theorem state_in_domain : BooleanStatements.PrimitiveStateInput statementBody stateEmitted := by
   exact ⟨rfl, ⟨⟨[("flag", .bool)], rfl⟩, rfl⟩, rfl, rfl, rfl,
     ["i"], _, rfl, rfl, .assign (by decide) (.bool true)⟩
@@ -1315,7 +1300,6 @@ theorem state_not_empty : ¬ BooleanStatements.CheckedInput statementBody stateE
   intro h
   have vars := congrArg Contract.vars h.2.1
   cases vars
-
 /-- Actual production uses the kernel equations; the contract is not a decoding premise. -/
 theorem state_production (hk : Solidity.Goals.elabKernelTotal) :
     @ProductionV2 productionNames statementBody stateEmitted := by
@@ -1326,15 +1310,12 @@ theorem state_production (hk : Solidity.Goals.elabKernelTotal) :
   · simpa only [List.append_nil] using CoverageBranch.actual_list
       (CoverageBranch.Children.cons (boolean_assignment_write hk stateContract true 0)
         (CoverageBranch.Children.nil (blockLocals, 0) ({} : CallMemo)))
-
 theorem state_accepted : Accepted stateEmitted := by repeat constructor
-
 /-- Strict-extension nonvacuity: an actual accepted run with nonempty primitive state. -/
 theorem state_coverage (hk : Solidity.Goals.elabKernelTotal) :
     ∃ b' : Body, b'.SameInput statementBody ∧ ∃ m, diagram.Assoc b' stateEmitted m :=
   diagram_total_primitive_state_boolean_statements statementBody stateEmitted state_in_domain
     (state_production hk) state_accepted
-
 /-- The integer local is retained while the Boolean assignment targets the second slot. -/
 def mixedBody : Body :=
   { statementBody with input := { statementBody.input with
@@ -1349,7 +1330,6 @@ def mixedOutput : Solidity.Correctness.Lowering.Checker.Output stateContract [.v
   names := (@ECtx.toNCtx productionNames (assignmentLocals true)).names
   program := ⟨_, .cons (.assignLocal (.there .here) (.simple (.bool true))) .nil⟩
 def mixedEmitted : Emitted := ⟨stateContract, [.val .uint, .val .bool], mixedOutput⟩
-
 theorem mixed_in_domain : BooleanStatements.PrimitiveLocalsInput mixedBody mixedEmitted := by
   refine ⟨rfl, ⟨⟨[("flag", .bool)], rfl⟩, rfl⟩, rfl, rfl, rfl,
     [("n", .uint), ("i", .bool)], ["i"], _, rfl, rfl, .assign (by decide) (.bool true), ?_⟩
@@ -1357,11 +1337,9 @@ theorem mixed_in_domain : BooleanStatements.PrimitiveLocalsInput mixedBody mixed
   have h : x = "i" := List.mem_singleton.mp hx
   subst x
   rfl
-
 theorem mixed_not_boolean_only : ¬ BooleanStatements.PrimitiveStateInput mixedBody mixedEmitted := by
   rintro ⟨_, _, _, _, _, names, stmt, locals, _⟩
   cases names <;> cases locals
-
 /-- Actual mixed-context elaboration retains the integer slot, names, counter and memo. -/
 theorem mixed_production (hk : Solidity.Goals.elabKernelTotal) :
     @ProductionV2 productionNames mixedBody mixedEmitted := by
@@ -1372,14 +1350,11 @@ theorem mixed_production (hk : Solidity.Goals.elabKernelTotal) :
   · simpa only [List.append_nil] using CoverageBranch.actual_list
       (CoverageBranch.Children.cons (boolean_assignment_write_with hk stateContract true true 0)
         (CoverageBranch.Children.nil (assignmentLocals true, 0) ({} : CallMemo)))
-
 theorem mixed_accepted : Accepted mixedEmitted := by repeat constructor
-
 theorem mixed_coverage (hk : Solidity.Goals.elabKernelTotal) :
     ∃ b' : Body, b'.SameInput mixedBody ∧ ∃ m, diagram.Assoc b' mixedEmitted m :=
   diagram_total_primitive_locals_boolean_statements mixedBody mixedEmitted mixed_in_domain
     (mixed_production hk) mixed_accepted
-
 /-- The widened grammar is exercised by an actual inequality, not a folded literal. -/
 def operatorsRaw : List RawStmt := [.assign (.name "i") inequalityExpr]
 def operatorsBody : Body :=
@@ -1391,7 +1366,6 @@ def operatorsOutput : Solidity.Correctness.Lowering.Checker.Output stateContract
       (.assignLocal (.there .here) (inequalityValue stateContract _))]
     program := ⟨_, .cons (.assignLocal (.there .here) (inequalityValue stateContract _)) .nil⟩ }
 def operatorsEmitted : Emitted := ⟨stateContract, [.val .uint, .val .bool], operatorsOutput⟩
-
 theorem operators_in_domain : BooleanStatements.PrimitiveLocalsInput operatorsBody operatorsEmitted := by
   refine ⟨rfl, ⟨⟨[("flag", .bool)], rfl⟩, rfl⟩, rfl, rfl, rfl,
     [("n", .uint), ("i", .bool)], ["i"], _, rfl, rfl,
@@ -1400,7 +1374,6 @@ theorem operators_in_domain : BooleanStatements.PrimitiveLocalsInput operatorsBo
   have h : x = "i" := List.mem_singleton.mp hx
   subst x
   rfl
-
 theorem operators_production (hk : Solidity.Goals.elabKernelTotal) :
     @ProductionV2 productionNames operatorsBody operatorsEmitted := by
   letI : FreshNames := productionNames
@@ -1410,14 +1383,60 @@ theorem operators_production (hk : Solidity.Goals.elabKernelTotal) :
   · simpa only [List.append_nil] using CoverageBranch.actual_list
       (CoverageBranch.Children.cons (inequality_assignment_write hk stateContract)
         (CoverageBranch.Children.nil (assignmentLocals true, 0) ({} : CallMemo)))
-
 theorem operators_accepted : Accepted operatorsEmitted := by repeat constructor
-
 theorem operators_coverage (hk : Solidity.Goals.elabKernelTotal) :
     ∃ b' : Body, b'.SameInput operatorsBody ∧ ∃ m, diagram.Assoc b' operatorsEmitted m :=
   diagram_total_primitive_locals_boolean_statements operatorsBody operatorsEmitted operators_in_domain
     (operators_production hk) operators_accepted
+/-- The approved empty sequence, with correct caller placement and checked scope. -/
+def emptySequenceEmitted : Emitted :=
+  { uncheckedEmitted with output := { uncheckedEmitted.output with elabScope := { funs := [] } } }
+theorem empty_sequence_boundary : body.site = .loop ∧
+    BooleanStatements.PrimitiveStateContract emptySequenceEmitted.C ∧
+    body.input.returnSlots = none ∧ body.input.scope.unchecked = false ∧
+    body.input.scope.overflow = none ∧ body.input.before.locals.1 = [] ∧
+    BooleanDomain.Stmts [] false body.input.raw := by
+  exact ⟨rfl, ⟨⟨[], rfl⟩, rfl⟩, rfl, rfl, rfl, rfl, .nil⟩
+theorem empty_sequence_production (hk : Solidity.Goals.elabKernelTotal) :
+    @ProductionV2 productionNames body emptySequenceEmitted := by
+  exact ⟨(production hk).1, ⟨(production hk).2.1.1, rfl⟩,
+    ⟨⟨rfl, rfl, rfl⟩, rfl, rfl⟩⟩
+theorem empty_sequence_accepted : Accepted emptySequenceEmitted := .nil
+/-- Neither resolving a different statement nor choosing a map repairs this run. -/
+theorem empty_sequence_unassociated :
+    ¬ ∃ b' : Body, b'.SameInput body ∧ ∃ m, diagram.Assoc b' emptySequenceEmitted m := by
+  rintro ⟨b', same, m, assoc⟩
+  exact empty_loop_unassociated same.1 same.2.1 m assoc
 
+/-- A two-statement input with the exact actual producer output and placement. -/
+def pairRaw : List RawStmt := operatorsRaw ++ operatorsRaw
+def pairBody : Body := { operatorsBody with input := { operatorsBody.input with raw := pairRaw } }
+def pairOutput : Solidity.Correctness.Lowering.Checker.Output stateContract [.val .uint, .val .bool] :=
+  { operatorsOutput with
+    raw := pairRaw
+    elaborated := inequalityPairProgram stateContract
+    program := inequalityPairBlock stateContract }
+def pairEmitted : Emitted := ⟨stateContract, [.val .uint, .val .bool], pairOutput⟩
+theorem pair_syntax : BooleanDomain.Stmts ["i"] false pairRaw :=
+  .cons (.assign (by decide) (.ne (.bool true) (.bool false)))
+    (.cons (.assign (by decide) (.ne (.bool true) (.bool false))) .nil)
+theorem pair_production (hk : Solidity.Goals.elabKernelTotal) :
+    @ProductionV2 productionNames pairBody pairEmitted := by
+  letI : FreshNames := productionNames
+  refine ⟨⟨rfl, ?_⟩, ⟨inequality_pair_write hk stateContract, inequality_pair_placed stateContract⟩,
+    ⟨⟨rfl, rfl, rfl⟩, rfl, rfl⟩⟩
+  exact lowerAt_of_lowersTo (raw := pairRaw) (out := pairRaw)
+    (before := pairBody.input.before) (after := pairOutput.afterLower) ⟨5, rfl⟩
+theorem pair_accepted : Accepted pairEmitted := inequality_pair_accepted stateContract
+
+theorem pair_nonempty : pairBody.input.raw ≠ [] := by intro h; cases h
+/-- Non-emptiness does not repair the frozen singleton-reading requirement. -/
+theorem pair_unassociated :
+    ¬ ∃ b' : Body, b'.SameInput pairBody ∧ ∃ m, diagram.Assoc b' pairEmitted m := by
+  rintro ⟨b', same, m, assoc⟩
+  have count := loop_assoc_singleton same.1 m assoc
+  rw [same.2.1] at count
+  cases count
 end Solidity.Examples.Lowering.Sim.Coverage
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.spells_aligned
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.smoke_decoded
@@ -1469,3 +1488,12 @@ end Solidity.Examples.Lowering.Sim.Coverage
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.mixed_coverage
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.operators_production
 #print axioms Solidity.Examples.Lowering.Sim.Coverage.operators_coverage
+
+#print axioms Solidity.Examples.Lowering.Sim.Coverage.empty_sequence_production
+#print axioms Solidity.Examples.Lowering.Sim.Coverage.empty_sequence_unassociated
+
+#print axioms Solidity.Examples.Lowering.Sim.Coverage.pair_production
+#print axioms Solidity.Examples.Lowering.Sim.Coverage.pair_accepted
+
+#print axioms Solidity.Examples.Lowering.Sim.Coverage.pair_nonempty
+#print axioms Solidity.Examples.Lowering.Sim.Coverage.pair_unassociated
