@@ -1,6 +1,7 @@
 import Solidity.Correctness.Lowering.Sim.Coverage.BooleanLocals
+import Solidity.Correctness.Lowering.Sim.Coverage.BooleanOperators
 
-/-! Expression inference completeness for the H1361 grammar, as a prerequisite
+/-! Expression inference completeness for Boolean operators, as a prerequisite
 for `Solidity.Goals.loweringBySimulation`. These proofs use Source's actual
 fuel and inference routines, without a replacement decoder. -/
 namespace Solidity.Correctness.Lowering.Sim.Coverage.BooleanDomain
@@ -104,8 +105,8 @@ private theorem or_infers {Γ : Source.Ctx} {a b : Source.Syn .expr}
     rw [hda, hdb]
     exact bin_infers rfl (Or.inl rfl) ha.1 da db
 
-private theorem eq_infers {Γ : Source.Ctx} {a b : Source.Syn .expr}
-    (ha : InfersBool Γ a) (hb : InfersBool Γ b) : InfersBool Γ (.equality .eq a b) := by
+private theorem eq_infers (op : Source.EqOp) {Γ : Source.Ctx} {a b : Source.Syn .expr}
+    (ha : InfersBool Γ a) (hb : InfersBool Γ b) : InfersBool Γ (.equality op a b) := by
   refine ⟨rfl, ?_⟩
   intro n hn
   simp only [Source.Syn.nodes, List.length_cons, List.length_append] at hn
@@ -119,10 +120,27 @@ private theorem eq_infers {Γ : Source.Ctx} {a b : Source.Syn .expr}
     rw [hda, hdb]
     exact bin_infers rfl (Or.inr rfl) ha.1 da db
 
+private theorem cond_infers {Γ : Source.Ctx} {c a b : Source.Syn .expr}
+    (hc : InfersBool Γ c) (ha : InfersBool Γ a) (hb : InfersBool Γ b) :
+    InfersBool Γ (.cond c a b) := by
+  refine ⟨rfl, ?_⟩
+  intro n hn
+  simp only [Source.Syn.nodes, List.length_cons, List.length_append] at hn
+  cases n with
+  | zero => omega
+  | succ n =>
+    obtain ⟨dc, hdc⟩ := hc.2 n (by omega)
+    obtain ⟨da, hda⟩ := ha.2 n (by omega)
+    obtain ⟨db, hdb⟩ := hb.2 n (by omega)
+    unfold Source.Typed.inferN
+    dsimp only [Source.tryConst, Source.Syn.const, Option.orElse]
+    rw [hdc, hda, hdb]
+    exact ⟨_, rfl⟩
+
 /-- Every domain expression is spelled and inferred as Boolean by Source. -/
-theorem Expr.inferred_at {names : List String} {Γ : Source.Ctx}
+theorem operators_inferred_at {names : List String} {Γ : Source.Ctx}
     (hΓ : BoundNames Γ names)
-    {raw : RawExpr} (h : Expr names raw) :
+    {raw : RawExpr} (h : BooleanOperators.Expr names raw) :
     ∃ t, Total.Spells.Expr raw t ∧ InfersBool Γ t := by
   induction h with
   | name hx => exact ⟨_, .name _, name_infers hΓ hx⟩
@@ -141,7 +159,21 @@ theorem Expr.inferred_at {names : List String} {Γ : Source.Ctx}
     exact ⟨_, .binop rfl ha hb rfl, or_infers hia hib⟩
   | eq _ _ iha ihb =>
     obtain ⟨a, ha, hia⟩ := iha; obtain ⟨b, hb, hib⟩ := ihb
-    exact ⟨_, .binop rfl ha hb rfl, eq_infers hia hib⟩
+    exact ⟨_, .binop rfl ha hb rfl, eq_infers .eq hia hib⟩
+
+  | ne _ _ iha ihb =>
+    obtain ⟨a, ha, hia⟩ := iha; obtain ⟨b, hb, hib⟩ := ihb
+    exact ⟨_, .binop rfl ha hb rfl, eq_infers .ne hia hib⟩
+  | cond _ _ _ ihc iha ihb =>
+    obtain ⟨c, hc, hic⟩ := ihc
+    obtain ⟨a, ha, hia⟩ := iha; obtain ⟨b, hb, hib⟩ := ihb
+    exact ⟨_, .ternary hc ha hb, cond_infers hic hia hib⟩
+
+/-- The original expression interface delegates through structural inclusion. -/
+theorem Expr.inferred_at {names : List String} {Γ : Source.Ctx}
+    (hΓ : BoundNames Γ names) {raw : RawExpr} (h : Expr names raw) :
+    ∃ t, Total.Spells.Expr raw t ∧ InfersBool Γ t :=
+  operators_inferred_at hΓ (BooleanOperators.of_expr h)
 
 /-- Compatibility inference for Boolean-only caller locals. -/
 theorem Expr.inferred {names : List String} {Γ : Source.Ctx}

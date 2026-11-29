@@ -55,6 +55,22 @@ def PrimitiveLocalsInput (b : Body) (u : Emitted) : Prop :=
     b.input.raw = [stmt] ∧ BooleanDomain.Stmt names false stmt ∧
     ∀ x ∈ names, (ps.find? (fun q => q.1 == x)).map Prod.snd = some .bool
 
+/-- Boolean inequality and conditionals at the established primitive-local boundary. -/
+def BooleanOperatorsInput (b : Body) (u : Emitted) : Prop :=
+  b.site = .loop ∧ PrimitiveStateContract u.C ∧ b.input.returnSlots = none ∧
+  b.input.scope.unchecked = false ∧ b.input.scope.overflow = none ∧
+  ∃ (ps : List (String × PrimTy)) (names : List String) (stmt : RawStmt),
+    b.input.before.locals.1 = ps.map (fun (x, p) => (x, .val p 256 [])) ∧
+    b.input.raw = [stmt] ∧ BooleanOperators.Stmt names false stmt ∧
+    ∀ x ∈ names, (ps.find? (fun q => q.1 == x)).map Prod.snd = some .bool
+
+/-- Existing primitive-local inputs embed without any new premise. -/
+theorem PrimitiveLocalsInput.operators {b u} (h : PrimitiveLocalsInput b u) :
+    BooleanOperatorsInput b u := by
+  obtain ⟨site, contract, slots, checked, overflow, ps, names, stmt, locals, raw, hs, first⟩ := h
+  exact ⟨site, contract, slots, checked, overflow, ps, names, stmt, locals, raw,
+    BooleanOperators.of_stmt hs, first⟩
+
 /-- The prior Boolean-only caller context is included without producer hypotheses. -/
 theorem PrimitiveStateInput.primitiveLocals {b u} (h : PrimitiveStateInput b u) :
     PrimitiveLocalsInput b u := by
@@ -114,7 +130,7 @@ private theorem locals_decoded (ps : List (String × PrimTy)) :
 
 /-- Completeness uses the actual Source inference and the existing decoder;
 domain membership contains neither decoder success nor an association. -/
-theorem PrimitiveLocalsInput.decoded_stmt {b u} (h : PrimitiveLocalsInput b u) :
+theorem BooleanOperatorsInput.decoded_stmt {b u} (h : BooleanOperatorsInput b u) :
     ∃ (C : Source.Ctx) (L : List (String × Source.STy)) (s : Source.Syn (.stmt .body))
       (d : Source.StmtD C L s L),
       Total.Decode.decode (request b u) = some (Total.SourceProgram.ofStmt d.toR) := by
@@ -122,7 +138,8 @@ theorem PrimitiveLocalsInput.decoded_stmt {b u} (h : PrimitiveLocalsInput b u) :
   obtain ⟨C, hC⟩ := contract.context (b := b)
   let L := ps.map (fun (x, p) => (x, Source.Agreement.sourceTy p))
   obtain ⟨s, spelled, inferred⟩ :=
-    hs.inferred_at (C := C) (L := L) (BooleanDomain.primitive_bound_names rfl first)
+    BooleanDomain.operators_stmt_inferred_at (C := C) (L := L)
+      (BooleanDomain.primitive_bound_names rfl first) hs
   obtain ⟨d, hd⟩ := inferred.singleton
   have hp : Total.Decode.plain (request b u) = true := by
     simp only [Total.Decode.plain, request, site, siteCallee, slots, checked, overflow]
@@ -145,7 +162,7 @@ theorem PrimitiveLocalsInput.decoded_stmt {b u} (h : PrimitiveLocalsInput b u) :
   rfl
 
 /-- A Boolean statement resolves with exactly the same production input. -/
-theorem PrimitiveLocalsInput.associated {b u} (h : PrimitiveLocalsInput b u)
+theorem BooleanOperatorsInput.associated {b u} (h : BooleanOperatorsInput b u)
     (placed : ThreadedV2 b u) :
     ∃ b' : Body, b'.SameInput b ∧ ∃ m, diagram.Assoc b' u m := by
   obtain ⟨C, L, s, d, decoded⟩ := h.decoded_stmt
@@ -167,6 +184,19 @@ theorem PrimitiveLocalsInput.associated {b u} (h : PrimitiveLocalsInput b u)
   refine ⟨b', ⟨rfl, rfl, rfl, rfl, rfl⟩, m', placed.2.1, placed.2.2,
     aligned', Total.SourceProgram.ofStmt d.toR, spelled, ?_⟩
   simp only [Reads, b', h.1]
+
+/-- The prior primitive-local decoding interface uses grammar inclusion. -/
+theorem PrimitiveLocalsInput.decoded_stmt {b u} (h : PrimitiveLocalsInput b u) :
+    ∃ (C : Source.Ctx) (L : List (String × Source.STy)) (s : Source.Syn (.stmt .body))
+      (d : Source.StmtD C L s L),
+      Total.Decode.decode (request b u) = some (Total.SourceProgram.ofStmt d.toR) :=
+  h.operators.decoded_stmt
+
+/-- The prior primitive-local association interface uses grammar inclusion. -/
+theorem PrimitiveLocalsInput.associated {b u} (h : PrimitiveLocalsInput b u)
+    (placed : ThreadedV2 b u) :
+    ∃ b' : Body, b'.SameInput b ∧ ∃ m, diagram.Assoc b' u m :=
+  h.operators.associated placed
 
 /-- Compatibility decoding for the Boolean-only primitive-state boundary. -/
 theorem PrimitiveStateInput.decoded_stmt {b u} (h : PrimitiveStateInput b u) :
@@ -231,6 +261,16 @@ def PrimitiveLocalsBooleanStatementsTotal (D : Diagram) : Prop :=
     @ProductionV2 productionNames b u → Accepted u →
     ∃ b' : Body, b'.SameInput b ∧ ∃ m, D.Assoc b' u m
 
+/-- Coverage for Boolean operators under unchanged production and acceptance. -/
+def BooleanOperatorsTotal (D : Diagram) : Prop :=
+  ∀ (b : Body) (u : Emitted), BooleanStatements.BooleanOperatorsInput b u →
+    @ProductionV2 productionNames b u → Accepted u →
+    ∃ b' : Body, b'.SameInput b ∧ ∃ m, D.Assoc b' u m
+
+theorem diagram_total_boolean_operators : BooleanOperatorsTotal diagram := by
+  intro b u input production _accepted
+  exact input.associated production.2.2
+
 theorem diagram_total_primitive_locals_boolean_statements :
     PrimitiveLocalsBooleanStatementsTotal diagram := by
   intro b u input production _accepted
@@ -265,14 +305,16 @@ theorem synth_bool [FreshNames] (C : Contract) (Γ : NCtx) (b : Bool) :
 theorem nctx_run [FreshNames] (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     (nctx : ElabM NCtx) sc st memo = .ok ((ECtx.toNCtx st.1, st), memo) := rfl
 
-theorem hoist_assign_bool [FreshNames] (C : Contract)
-    (H : RawExpr → ElabM (SProg C × RawExpr)) (x : String) (b : Bool)
+private theorem hoist_assign_value [FreshNames] (C : Contract)
+    (H : RawExpr → ElabM (SProg C × RawExpr)) (x : String) (e : RawExpr)
+    (v : ∀ Γ : NCtx, Val C Γ.ctx .bool)
+    (hs : ∀ Γ, synth C Γ e = .ok (.val .bool (v Γ)))
     (hx : H (.name x) = pure ([], .name x))
-    (hb : H (.bool b) = pure ([], .bool b)) :
-    hoistAssignWith C H (.name x) (.bool b) = pure ([], .assign (.name x) (.bool b)) := by
+    (hb : hoistTopWith C H e = pure ([], e)) :
+    hoistAssignWith C H (.name x) e = pure ([], .assign (.name x) e) := by
   change (show ElabM (SProg C × RawStmt) from do
     let (P, l, r) ← (do
-      let (P, r) ← hoistTopWith C H (.bool b)
+      let (P, r) ← hoistTopWith C H e
       let (P, r) ← do
         let Γ ← nctx
         let rec shape : RawExpr → RawExpr
@@ -291,13 +333,12 @@ theorem hoist_assign_bool [FreshNames] (C : Contract)
       let (Q, l) ← H (.name x)
       pure (P ++ Pc ++ Q, l, r))
     pure (P, RawStmt.assign l r)) = _
-  have htop : hoistTopWith C H (.bool b) = H (.bool b) := rfl
-  rw [htop, hb]
+  rw [hb]
   have hi : (RawExpr.name x).hasIncDec = false := by
     unfold RawExpr.hasIncDec
     rw [RawExpr.any]
     rfl
-  simp only [pure_bind, synth_bool, hx, hi, Bool.false_eq_true, if_false,
+  simp only [pure_bind, hs, hx, hi, Bool.false_eq_true, if_false,
     List.nil_append, List.append_nil]
   funext sc st memo
   conv => lhs; whnf
@@ -311,6 +352,14 @@ theorem hoist_assign_bool [FreshNames] (C : Contract)
     cases t with
     | mpath T p => cases T <;> cases p <;> rfl
     | _ => rfl
+
+theorem hoist_assign_bool [FreshNames] (C : Contract)
+    (H : RawExpr → ElabM (SProg C × RawExpr)) (x : String) (b : Bool)
+    (hx : H (.name x) = pure ([], .name x))
+    (hb : H (.bool b) = pure ([], .bool b)) :
+    hoistAssignWith C H (.name x) (.bool b) = pure ([], .assign (.name x) (.bool b)) :=
+  hoist_assign_value C H x (.bool b) (fun _ => .simple (.bool b))
+    (fun Γ => synth_bool C Γ b) hx hb
 
 theorem kernel_hoist_assign_bool [FreshNames] (hk : Solidity.Goals.elabKernelTotal)
     (C : Contract) (x : String) (b : Bool) :
@@ -353,35 +402,47 @@ private theorem narrow_assignment (C : Contract) (mixed : Bool)
     @narrowPost C productionNames (.name "i") (.bool true) sc (assignmentLocals mixed, k) memo =
       .ok (([], (assignmentLocals mixed, k)), memo) := by cases mixed <;> rfl
 
-/-- Shared assignment receipt for the default top-level and child scopes. -/
-theorem boolean_assignment_write_with (hk : Solidity.Goals.elabKernelTotal)
-    (C : Contract) (mixed top : Bool) (k : Nat) :
-    @elabStmtP C productionNames (.assign (.name "i") (.bool true))
+/-- Shared producer calculation; callers prove each actual normalization stage. -/
+private theorem assignment_write (hk : Solidity.Goals.elabKernelTotal)
+    (C : Contract) (mixed top : Bool) (k : Nat) (e : RawExpr)
+    (v : Val C (@ECtx.toNCtx productionNames (assignmentLocals mixed)).ctx .bool)
+    (he : e = .bool true ∨ e = .binop .neB (.bool true) (.bool false))
+    (ho : RawExpr.orderNamed [] e = .ok e)
+    (hf : ∀ Γ, @fnPure C productionNames Γ e = .ok e)
+    (hb : ∀ Γ, @bytesPure C productionNames Γ e = .ok e)
+    (hw : ∀ Γ, @narrowWholeUse? C productionNames Γ e = none)
+    (hn : ∀ unc Γ, @narrowPure C productionNames unc Γ e = .ok e)
+    (ha : @hoistAssign C productionNames (.name "i") e = pure ([], .assign (.name "i") e))
+    (hpst : ∀ sc memo, @narrowPost C productionNames (.name "i") e
+      sc (assignmentLocals mixed, k) memo = .ok (([], (assignmentLocals mixed, k)), memo))
+    (hc : @check C productionNames (@ECtx.toNCtx productionNames (assignmentLocals mixed))
+      .bool e = .ok v) :
+    @elabStmtP C productionNames (.assign (.name "i") e)
       { funs := [], top := top } (assignmentLocals mixed, k) {} =
-      .ok ((assignmentProgram C mixed, (assignmentLocals mixed, k)), {}) := by
-  cases mixed
+      .ok (([.of (@ECtx.toNCtx productionNames (assignmentLocals mixed))
+        (.assignLocal (assignmentIndex mixed) v)], (assignmentLocals mixed, k)), {}) := by
+  rcases he with rfl | rfl <;> cases mixed
   all_goals
     letI : FreshNames := productionNames
     have hp : elabStmtP C = elabStmtPWith C (elabRec C ()) :=
       (hk.1 C).1.2.2.1
-    have ha : (elabRec C ()).hoistAssign (.name "i") (.bool true) =
-        pure ([], .assign (.name "i") (.bool true)) :=
-      kernel_hoist_assign_bool hk C "i" true
     rw [hp]
     conv => lhs; whnf
-    simp only [RawStmt.mapExprsM, fnPure_other]
+    simp only [RawStmt.mapExprsM, ho]
     conv => lhs; whnf
-    simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_other]
+    simp only [RawStmt.mapExprsM, fnPure_other, hf]
+    conv => lhs; whnf
+    simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_other, hb]
     conv => lhs; whnf
     simp only [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons, List.forIn_nil,
-      Bool.false_eq_true, if_false, narrowWholeUse?_other, narrowWholeUse?_name]
+      Bool.false_eq_true, if_false, narrowWholeUse?_other, narrowWholeUse?_name, hw]
     conv => lhs; whnf
-    simp only [narrowPure_other]
+    simp only [narrowPure_other, hn]
     conv => lhs; whnf
     rw [(hk.1 C).1.2.2.2.2.1]
     unfold hoistStmtWith
     dsimp only
-    rw [ha]
+    rw [(hk.1 C).2.1.2.2.2.1, ha]
     dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind, Pure.pure,
       ReaderT.pure, StateT.pure, Except.pure]
     rw [nctx_run]
@@ -392,7 +453,7 @@ theorem boolean_assignment_write_with (hk : Solidity.Goals.elabKernelTotal)
     dsimp only
     conv => lhs; whnf
     dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
-    first | rw [narrow_assignment C false] | rw [narrow_assignment C true]
+    rw [hpst]
     dsimp only
     unfold synthM
     dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
@@ -401,8 +462,25 @@ theorem boolean_assignment_write_with (hk : Solidity.Goals.elabKernelTotal)
     first | rw [synth_assignment_local C false] | rw [synth_assignment_local C true]
     dsimp only [ElabM.lift, StateT.lift, Bind.bind, ReaderT.bind, StateT.bind,
       Pure.pure, ReaderT.pure, StateT.pure, Except.bind, Except.pure]
-    simp only [checkIn, check_bool]
+    simp only [checkIn, hc]
     rfl
+
+/-- Shared assignment receipt for the default top-level and child scopes. -/
+theorem boolean_assignment_write_with (hk : Solidity.Goals.elabKernelTotal)
+    (C : Contract) (mixed top : Bool) (k : Nat) :
+    @elabStmtP C productionNames (.assign (.name "i") (.bool true))
+      { funs := [], top := top } (assignmentLocals mixed, k) {} =
+      .ok ((assignmentProgram C mixed, (assignmentLocals mixed, k)), {}) := by
+  apply assignment_write hk C mixed top k (.bool true) (.simple (.bool true))
+  · exact Or.inl rfl
+  · rfl
+  · intro Γ; exact (fnPure_other C Γ).2.2.1 true
+  · intro Γ; exact (bytesPure_other C Γ).2.2.1 true
+  · intro Γ; exact (narrowWholeUse?_other C Γ).2.1 true
+  · intro unc Γ; exact (narrowPure_other C unc Γ).2.2.1 true
+  · exact kernel_hoist_assign_bool hk C "i" true
+  · exact fun sc memo => narrow_assignment C mixed sc k memo
+  · exact check_bool C _ true
 
 /-- Compatibility receipt for the original single Boolean local. -/
 theorem boolean_assignment_write (hk : Solidity.Goals.elabKernelTotal)
@@ -412,6 +490,79 @@ theorem boolean_assignment_write (hk : Solidity.Goals.elabKernelTotal)
       .ok ((([.of (@ECtx.toNCtx productionNames [("i", .val .bool)])
         (.assignLocal .here (.simple (.bool true)))] : SProg C), ([("i", .val .bool)], k)), {}) :=
   boolean_assignment_write_with hk C false top k
+
+/-- The strict-extension receipt keeps the inequality in the emitted expression. -/
+def inequalityExpr : RawExpr := .binop .neB (.bool true) (.bool false)
+def inequalityValue (C : Contract) (Γ : Ctx) : Val C Γ .bool :=
+  .binop .neB rfl rfl (.simple (.bool true)) (.simple (.bool false))
+
+private theorem synth_inequality [FreshNames] (C : Contract) (Γ : NCtx) :
+    synth C Γ inequalityExpr = .ok (.val .bool (inequalityValue C Γ.ctx)) := by
+  unfold inequalityExpr
+  rw [synth]
+  conv => lhs; whnf
+  rw [synth_bool]
+  conv => lhs; whnf
+  simp only [check_bool]
+  rfl
+  all_goals intros; contradiction
+
+private theorem check_inequality [FreshNames] (C : Contract) (Γ : NCtx) :
+    check C Γ .bool inequalityExpr = .ok (inequalityValue C Γ.ctx) := by
+  unfold inequalityExpr
+  rw [check]
+  change checkVia C Γ .bool inequalityExpr = _
+  rw [checkVia, synth_inequality]
+  rfl
+
+private theorem hoist_top_inequality [FreshNames] (hk : Solidity.Goals.elabKernelTotal)
+    (C : Contract) : hoistTopWith C (hoist C) inequalityExpr = pure ([], inequalityExpr) := by
+  have hb : ∀ b, hoist C (.bool b) = pure ([], .bool b) := by
+    intro b
+    rw [(show hoist C = hoistWith C (elabRec C ()) from (hk.1 C).1.2.2.2.2.2)]
+    exact Solidity.Correctness.Lowering.Sim.hoist_bool C _ b
+  have htop : hoistTopWith C (hoist C) inequalityExpr =
+      hoistBinopWith C (hoist C) .neB (.bool true) (.bool false) := by
+    funext sc st memo
+    rfl
+  rw [htop]
+  unfold hoistBinopWith
+  cases horder : C.evalOrder.binaryLeftToRight <;>
+    simp only [horder, Bool.false_eq_true, if_false, if_true]
+  all_goals
+    unfold hoistPairWith
+    simp only [hb]
+    funext sc st memo
+    conv => lhs; whnf
+    simp only [powerDataNeeded, captureBefore, hasNarrow, checkedNarrow?,
+      RawExpr.hasIncDec, RawExpr.hasIdxLen, RawExpr.hasCast, RawExpr.any,
+      List.any_cons, List.any_nil, Option.isSome_none, pure_bind,
+      Bool.and_false, Bool.or_false, Bool.false_or, Bool.false_and, Bool.false_eq_true, if_false]
+    rfl
+
+/-- Actual inequality assignment, retaining the mixed caller context and state. -/
+theorem inequality_assignment_write (hk : Solidity.Goals.elabKernelTotal)
+    (C : Contract) :
+    @elabStmtP C productionNames (.assign (.name "i") inequalityExpr)
+      { funs := [] } (assignmentLocals true, 0) {} =
+      .ok (([.of (@ECtx.toNCtx productionNames (assignmentLocals true))
+        (.assignLocal (.there .here) (inequalityValue C _))], (assignmentLocals true, 0)), {}) := by
+  apply assignment_write hk C true true 0 inequalityExpr (inequalityValue C _)
+  · exact Or.inr rfl
+  · rfl
+  · intro Γ; simp only [inequalityExpr, fnPure_binop, fnPure_other]; rfl
+  · intro Γ; simp only [inequalityExpr, bytesPure_binop, bytesPure_other]; rfl
+  · intro Γ; simp only [inequalityExpr, narrowWholeUse?_binop, narrowWholeUse?_other]; rfl
+  · intro unc Γ; simp only [inequalityExpr, narrowPure_binop, narrowPure_other]
+    cases unc <;> rfl
+  · change hoistAssignWith C (hoist C) (.name "i") inequalityExpr = _
+    apply hoist_assign_value C (hoist C) "i" inequalityExpr
+      (fun Γ => inequalityValue C Γ.ctx) (synth_inequality C)
+    · rw [(show hoist C = hoistWith C (elabRec C ()) from (hk.1 C).1.2.2.2.2.2)]
+      exact Solidity.Correctness.Lowering.Sim.hoist_name C _ "i"
+    · exact hoist_top_inequality hk C
+  · intros; rfl
+  · exact check_inequality C _
 
 end BooleanReceipt
 
@@ -424,3 +575,5 @@ end Solidity.Correctness.Lowering.Sim.Coverage
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.diagram_total_primitive_state_boolean_statements
 
 #print axioms Solidity.Correctness.Lowering.Sim.Coverage.diagram_total_primitive_locals_boolean_statements
+
+#print axioms Solidity.Correctness.Lowering.Sim.Coverage.diagram_total_boolean_operators
