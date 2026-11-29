@@ -62,4 +62,12 @@ example (C : Contract) [FreshNames] (rc : ElabRec C) (f : String)
       locals).run memo := by
   rw [elabCallRetWithV2_eq]
 
+/-- The fixed binding producer has a kernel-proved ordinary success witness,
+not an externally evaluated success or a supplied production premise. -/
+example : ∃ s : Correctness.Lowering.Sim.AssociationV2.BindingOutput,
+    Correctness.Lowering.Total.Version.CalleeBinding.fromFunctions
+      Correctness.Lowering.Total.Decode.tablesS [] {pipeline := .legacy} "C" .nil
+      [("f", Correctness.Lowering.Sim.AssociationV2.emptyDeclaration)] 0 = some s :=
+  Correctness.Lowering.Sim.AssociationV2.emptyBinding_exists
+
 end Solidity.Examples.Lowering.Sim.AssociationV2
