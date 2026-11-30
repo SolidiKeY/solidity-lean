@@ -1082,6 +1082,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.WordOverlap
 import Solidity.Backend.Passes.Bytes.FullMachine.WordRead
 import Solidity.Backend.Passes.Bytes.FullMachine.WordSequence
 import Solidity.Backend.Passes.Bytes.FullMachine.WordSequenceImage
+import Solidity.Backend.Passes.Bytes.FullMachine.WordSequenceLossless
 import Solidity.Backend.Passes.Bytes.FullMachine.WordWrite
 import Solidity.Backend.Passes.Bytes.Stage
 import Solidity.Backend.Passes.CaptureAliases
