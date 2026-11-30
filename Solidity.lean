@@ -4104,6 +4104,7 @@ import Solidity.Syntax.Elab.Panic
 import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Elab.Values
+import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.Grammar
 import Solidity.Syntax.Inlined
 import Solidity.Syntax.Join
