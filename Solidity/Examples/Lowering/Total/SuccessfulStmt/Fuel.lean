@@ -1,5 +1,6 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Fuel
 
+/-! Checks for exact-result fuel transport, insufficient fuel, and local-context threading. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulStmt.Fuel
 open Source Correctness.Lowering.Total.Decode.SuccessfulStmt
 private def C : Ctx := { env := (Syn.unit .nil).env, scope := none, locals := [] }
