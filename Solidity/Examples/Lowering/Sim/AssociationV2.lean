@@ -2,7 +2,7 @@ import Solidity.Correctness.Lowering.Sim.Match.AssociationV2
 import Solidity.Syntax.Elab.CallFrameProducerV2
 
 /-! Compatibility and initial-matching contract checks, frame controls and
-complete producer-state erasure. Coverage and caller provenance remain open. -/
+complete producer-state erasure and ordinary coverage. Recursive coverage and caller provenance remain open. -/
 namespace Solidity.Examples.Lowering.Sim.AssociationV2
 
 /-- The proposed compatibility, initial matching and coverage obligations form
@@ -69,5 +69,77 @@ example : ∃ s : Correctness.Lowering.Sim.AssociationV2.BindingOutput,
       Correctness.Lowering.Total.Decode.tablesS [] {pipeline := .legacy} "C" .nil
       [("f", Correctness.Lowering.Sim.AssociationV2.emptyDeclaration)] 0 = some s :=
   Correctness.Lowering.Sim.AssociationV2.emptyBinding_exists
+
+/-- Freshening has kernel equations on the production constants, for all names. -/
+example (avoid live : List String) : freshenBlocks avoid live [] = .ok [] :=
+  freshenBlocks_nil avoid live
+
+example (live later : List String) :
+    freshenStmt live later (.block []) = pure (.block []) := by
+  simp only [freshenStmt_eq, freshenList_nil, pure_bind]
+
+example (flat : Bool) (live later : List String) :
+    freshenList flat live later [.revert] = pure [.revert] := by
+  rw [freshenList_cons, freshenStmt_eq]
+  simp [RawStmt.owns, RawStmt.declared?, freshenList_nil]
+
+example (x y : String) (s : RawStmt) :
+    s.renameName x y =
+      ((Id.run (s.mapExprsM (pure ∘ RawExpr.rename [(x, y)]))).renameQInv [(x, y)]).mapBlocks
+        (·.map (RawStmt.renameName x y)) := RawStmt.renameName_eq x y s
+
+/-- Ordinary coverage includes successful production and acceptance, with no receipt premise. -/
+example :
+    letI : FreshNames := productionNames
+    ∃ (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ),
+      (∃ d ρ ctor selfFrame Γf funs k₀,
+        b.site = .callee d ρ ctor selfFrame Γf funs k₀) ∧
+      Solidity.Correctness.Lowering.Sim.AssociationV2.AssocV2 b u m ∧
+      Solidity.Correctness.Lowering.Sim.AssociationV2.Callee b u ∧
+      Production b u ∧ Accepted u :=
+  Solidity.Correctness.Lowering.Sim.AssociationV2.ordinaryCoverage
+
+/-- A successful frame exposes its exact callback states and placement. -/
+example [FreshNames] {C : Contract} {F : Ctx}
+    (stmt : List RawStmt → ElabM (SProg C)) (input : RecursiveFrameInput C F)
+    (output : RecursiveFrameOutput C F) (h : runRecursiveFrame stmt input = .ok output) :
+    (((stmt input.raw).run input.scope).run
+      (input.locals, input.afterLowerCounter)).run {} =
+      .ok ((output.elaborated, output.afterLocals), output.afterMemo) ∧
+    SProg.chain input.placementNames F output.elaborated = .ok output.placed :=
+  (runRecursiveFrame_eq_ok_iff stmt input output).mp h
+
+/-- Recursion classification now reduces in the kernel on an actual self-call.
+This control does not assert binding, production or caller provenance. -/
+example : isRecursiveC
+    { vars := [], funs := [("f", { params := [], body := [.call (.name "f") []] })] }
+    "f" = true := by
+  let d : FunDecl := { params := [], body := [.call (.name "f") []] }
+  let c : Contract := { vars := [], funs := [("f", d)] }
+  change isRecursiveC c "f" = true
+  have hd : FunDecl.callees d = ["f"] := by
+    simp only [FunDecl.callees, d, RawStmt.calleesList, List.flatMap_cons,
+      List.flatMap_nil, RawStmt.flatMapDeep_eq, RawStmt.blocks, RawStmt.exprs,
+      RawExpr.callees_eq, List.append_nil]
+  have hv : FunDecl.valueCallees c d = [] := by
+    unfold FunDecl.valueCallees
+    rw [hd]
+    simp only [c, d, List.flatMap_cons, List.flatMap_nil,
+      RawStmt.flatMapDeep_eq, RawStmt.blocks, List.append_nil]
+    rfl
+  unfold isRecursiveC reachableC
+  simp only [reachableBy, show c.funs = [("f", d)] from rfl, Semantics.lookupBy, List.length_cons, List.length_nil,
+    ↓reduceIte, Option.map_some, Option.getD_some, apply_ite, hd, hv, List.append_nil]
+  rw [Std.Range.forIn_eq_forIn_range']
+  rfl
+
+example {α : Type} (f : RawStmt → List α) (s : RawStmt) :
+    s.flatMapDeep f = f s ++ s.blocks.flatMap (·.flatMap (RawStmt.flatMapDeep f)) :=
+  RawStmt.flatMapDeep_eq f s
+
+/-- Nested call traversal retains order and duplicate callees. -/
+example : (RawExpr.call "f" [.call "g" [], .call "f" []]).callees = ["f", "g", "f"] := by
+  simp only [RawExpr.callees_eq, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+    List.cons_append, List.nil_append]
 
 end Solidity.Examples.Lowering.Sim.AssociationV2
