@@ -113,4 +113,65 @@ theorem source_conversion_refused : StmtD.inferSimple S (k := .body)
 theorem literal_outcome : Outcome C (.num 7) marked 1 ([], .num 7) marked 1 :=
   (captureExpr_success C (.num 7) { funs := [] } marked 1 {} ([], .num 7) marked 1 {} rfl).2.1
 
+private theorem synth_scalar_head (p : PrimTy) (x : String) (bits : Nat)
+    (ws : List (String × Nat)) :
+    synth C (ECtx.toNCtx [(x, .val p bits ws)]) (.name x) =
+      .ok (.val p (.simple (.local .here))) := by
+  simp [synth, ECtx.toNCtx, LocalTy.toLTy, NCtx.lookupTy, NCtx.idx, NCtx.find, Except.map]
+  rfl
+
+/-- The doubled address markers participate in the checked context bridge;
+they are neither normalized nor excluded by the frozen-table refusal above. -/
+theorem source_address_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    ScalarContext (("se1", doubled) :: marked) (("se1", .address false) :: sourceLocals) := by
+  have ht := synth_scalar_head .uint "a" 256 [("#address", 20)]
+  have ho := Outcome.scalar (C := C) (e := .name "a") (locals := marked) (next := 1)
+    .uint (.simple (.local .here)) ⟨_, ht, rfl⟩ rfl
+  have hb := scalar_context_outcome C (.address false) S sourceLocals (T := T) (R := R)
+    (d := .loc rfl rfl) ⟨.name "a", rfl⟩ ht rfl rfl rfl
+    (.cons "a" (.ofKind (.address false) _ rfl) .nil) ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, hc, _, _⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at hc
+    exact hc
+
+/-- The concrete Boolean elementary declaration uses actual child inference. -/
+theorem source_bool_decl : ∃ d, StmtD.inferSimple S (k := .body) [("b", .bool)]
+    (.declVar (.varDecl (.elem .bool) none "se1") (.some (.ident "b"))) =
+      some ⟨[("se1", .bool), ("b", .bool)], d⟩ :=
+  ScalarKind.infer_decl .boolean S [("b", .bool)] "se1" (d := .loc rfl rfl) rfl
+
+/-- The fixed-bytes declaration uses actual Source child inference. -/
+theorem source_bytes_decl : ∃ d, StmtD.inferSimple S (k := .body)
+    [("b", .fixedBytes 4 (by decide))]
+    (.declVar (.varDecl (.elem (.fixedBytes 4 (by decide))) none "se1") (.some (.ident "b"))) =
+      some ⟨[("se1", .fixedBytes 4 (by decide)), ("b", .fixedBytes 4 (by decide))], d⟩ :=
+  ScalarKind.infer_decl (.bytes 4 (by decide)) S [("b", .fixedBytes 4 (by decide))] "se1"
+    (d := .loc rfl rfl) rfl
+
+example : ScalarBinding (.val .uint 32 [("#bytes", 4), ("#bytes", 4)])
+    (.fixedBytes 4 (by decide)) := .ofKind (.bytes 4 (by decide)) _ rfl
+
+/-- A bytes marker cannot repair the wrong retained bit width. -/
+theorem bytes_width_refused : ¬ ScalarBinding (.val .uint 24 [("#bytes", 4)])
+    (.fixedBytes 4 (by decide)) := by
+  generalize ht : LocalTy.val .uint 24 [("#bytes", 4)] = t
+  generalize hτ : STy.fixedBytes 4 (by decide) = τ
+  intro h
+  cases h with
+  | ofKind k ws hm =>
+    cases k with
+    | boolean => cases ht
+    | integer i => cases hτ
+    | address p => cases p <;> cases hτ
+    | bytes n hn => cases hτ; cases ht
+
+/-- Conflicting rows deliberately do not give a unique reconstructed Source type:
+the child's actual inference selects the kind whose marker is preserved. -/
+example : ScalarBinding (.val .uint 256 [("#address", 20), ("#bytes", 32)]) (.address false) ∧
+    ScalarBinding (.val .uint 256 [("#address", 20), ("#bytes", 32)]) (.fixedBytes 32 (by decide)) :=
+  ⟨.ofKind (.address false) _ rfl, .ofKind (.bytes 32 (by decide)) _ rfl⟩
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
