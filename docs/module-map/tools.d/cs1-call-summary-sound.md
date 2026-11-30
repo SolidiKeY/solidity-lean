@@ -1,2 +1,3 @@
-| `Goals/CallSummarySoundV2.lean` | Additive intrinsic call-summary goal: direct certified specifications and positive cache verdicts preserve the original function contract and caller obligations. |
-| `Automation/Summary/Sound.lean` | `call_summary_sound` proves `callSummarySound_v2` using the existing intrinsic contract and certified call-site rule. |
+| `Goals/CallSummarySoundV2.lean` | Intrinsic call outcomes, actual callee execution witnesses, ensures and exact returned environments; cached evidence is extracted from the observed check result. |
+| `Automation/Summary/Run.lean` | Positive cache-result extraction and the call/callee run correspondence, including original halt, global-frame and local-frame guarantees. |
+| `Automation/Summary/Sound.lean` | `call_summary_sound` connects direct and returned certificates to `callSummarySound_v2`, without a separately supplied cached certificate. |
