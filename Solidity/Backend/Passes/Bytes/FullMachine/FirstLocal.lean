@@ -36,7 +36,7 @@ theorem placed (before after : List UInt8) (s : State) (tail : Scalar.Stack)
     capacity
   change checkedAdvance (1 + 2) _ _ = _
   rw [checkedAdvance_add]
-  simp only [code, encode_append, encode_cons, encode_nil, List.nil_append,
+  simp only [code, encode_append, encode_cons, encode_nil,
     List.append_nil, List.append_assoc] at *
   rw [first]
   simp only [Option.bind_some, resume]
