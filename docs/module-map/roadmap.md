@@ -61,6 +61,7 @@
 | `Backend/Passes/Bytes/FullMachine/CheckedMemory.lean` | Bidirectional checked compatibility for original successful memory/hash/environment runs, deriving support and characterizing intermediate capacity locally. |
 | `Backend/Passes/Bytes/FullMachine/CheckedDivergence.lean` | Bidirectional full-state raw/checked infinite-trace compatibility and exact reached-overflow obstruction under unbounded raw continuation. |
 | `Backend/Passes/Bytes/FullMachine/RawFault.lean` | Actual finite checked fault iff reached overflow under unbounded raw continuation, composed through the existing iterator and diagnostic-state policy. |
+| `Examples/Backend/BytesFullMachine/OverflowLoop.lean` | Actual stack-growing backward byte loop: unbounded raw continuation but finite checked overflow fault, with a closed empty-stack witness and full memory/store/frame preservation. |
 | `Goals/ElabTotal.lean` | The elaborator-kernel totalization goal `elabKernelTotal` (et3-elab-knot-total), open: the knot of `Syntax/Elab/Stmt.lean` satisfies its defining equations (`ElabKernelFix`, `ElabKernelNames`), admits induction over its successful runs (`ElabKernelInduction`), and the helpers it reaches keep theirs (`ElabKernelHelpers`). |
 | `Examples/Goals/ElabTotal.lean` | Pinned `#roadmap_goal` open check for `elabKernelTotal`, with failing-knot controls. |
 | `Goals/FrontendValidation.lean` | `frontendValidatorsExercised`: external solc execution assumptions and compositional structural acceptance guarantees; frozen inventory of 269 resolving validator names. |
