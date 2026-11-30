@@ -1,5 +1,6 @@
 import Solidity.Goals.Loops
 import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Correctness.Lowering.Total.Main
 
 namespace Solidity.Goals
 
