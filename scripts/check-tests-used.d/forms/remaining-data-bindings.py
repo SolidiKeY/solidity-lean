@@ -650,7 +650,10 @@ def h62_remaining_data_controls(env):
                      bindings=[dict(path=p, blob=b, line=n) for p, b, n in bindings],
                      operation=operation, purpose='Production tuple negative control.')
         changes = [dict(source_blob='0' * 40), dict(operation=operation + '-unreviewed'),
-                   dict(driver=dict(claim['driver'], line=line + 1)), dict(bindings=[])]
+                   dict(driver=dict(claim['driver'], line=line + 1)), dict(bindings=[]),
+                   dict(bindings=claim['bindings'] + claim['bindings'][:1])]
+        if len(bindings) > 1:
+            changes.append(dict(bindings=list(reversed(claim['bindings']))))
         for change in changes:
             try: h62_remaining_data_root(classifier, None, {'standalone': []}, dict(claim, **change))
             except ValueError as error: assert 'unreviewed H62' in str(error)
@@ -683,6 +686,22 @@ def h62_remaining_data_controls(env):
                 ({'bindings': [dict(frame(helper), line=2)]}, 'unreviewed H62'),
                 ({'bindings': [dict(frame(helper), extra=True)]}, 'invalid H62')):
             rejected(repo, message, standalone=[source, dict(role, **change)])
+        # Exclusions and object modes apply to every pinned participant,
+        # even when its blob and the complete reviewed tuple still match.
+        for pinned in (target, driver, helper):
+            graph = classifier['Graph'](repo)
+            graph.roots.update(base_model['entry_points'])
+            excluded_classifier = dict(classifier, excluded=lambda p: p == pinned)
+            h62_remaining_data_root(excluded_classifier, graph, {'standalone': [role]}, role)
+            assert identity not in graph.roots
+            original = repo.tree[pinned]
+            try:
+                repo.tree[pinned] = ('120000',) + original[1:]
+                try: h62_remaining_data_root(classifier, graph, {'standalone': [role]}, role)
+                except ValueError as error: assert 'unsupported H62 remaining data object mode' in str(error)
+                else: raise AssertionError('non-regular pinned participant admitted')
+            finally:
+                repo.tree[pinned] = original
         rejected(repo, 'conflicting standalone', standalone=[source, role, dict(role, purpose='Other')])
         rejected(repo, 'lacks kept driver source', standalone=[role])
         later = commit({'tests/remaining_data_later.txt': 'later\n'}, 'H62 data later')
