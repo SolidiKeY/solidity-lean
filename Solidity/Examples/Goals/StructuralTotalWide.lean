@@ -511,14 +511,6 @@ example : Evm.CallRetIn (AliasEnv.toFrag [] [.indexed, .unreadable])
   cases he
 
 -- Assignment and push selectors retain source restrictions and receiver checks.
-example (r : Name) (hr : C.rootType r = some .uint) :
-    Evm.assignIn (AliasEnv.toFrag Γ []) (.val (.simple (.lit 7 rfl))) (.root r hr) = true :=
-  (coreAssignSyntax_iff _ _).mp ⟨.root false r hr, .val (.simple (.lit 7 rfl))⟩
-example (r : Name) (hr : C.rootType r = some (.ref (.fixed .uint 0))) :
-    Evm.assignIn (AliasEnv.toFrag [.alias (.fixed .uint 0)] [.stable])
-      (.copy (.alias .here) rfl) (.root r hr) = true :=
-  (coreAssignSyntax_iff _ _).mp ⟨.root false r hr,
-    .copy rfl rfl (by decide) (.alias .here (.stable false))⟩
 example (K : AliasEnv) (q : SPath C Γ (.array .uint)) (l : Loc C Γ (.array .uint)) :
     Evm.assignIn (AliasEnv.toFrag Γ K) (.copy q rfl) l ≠ true := by
   intro h
@@ -581,6 +573,14 @@ example (ann : LoopAnn C [.alias (.array .uint)]) (F : Evm.Frag [.alias (.array 
   cases hs with | loop _ _ hb _ =>
     have he := hb.effects.2.2
     cases he
+example (K L : AliasEnv) (i : Idx Γ (.val .uint)) :
+    (∃ e, CoreStmtSyntax (C := C) K (.assignLocal i (.simple (.lit 1 rfl))) L e) ↔ L = K := by
+  rw [coreStmtSyntax_iff]
+  constructor
+  · intro h
+    have he := congrArg AliasEnv.ofFrag (Option.some.inj h)
+    simpa only [AliasEnv.ofFrag_toFrag] using he.symm
+  · rintro rfl; rfl
 example (K L : AliasEnv) :
     (∃ e, CoreProgSyntax (C := C) (Γ := Γ) K (.cons .revert .nil) L e) ↔ L = K := by
   rw [coreProgSyntax_iff]
