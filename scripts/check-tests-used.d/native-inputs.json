@@ -32,100 +32,8 @@
         "source_blob": "3267664c782c2e7eaca676300013e731db50323c"
       }
     ],
-    "persistent_reads": [
-      {
-        "frames": [
-          {
-            "blob": "d152ad6f2632913561e043c09104b99b4e2fd244",
-            "line": 33,
-            "path": "scripts/h62/item6/migrate-lowering/inspect_hash_overlay.py"
-          }
-        ],
-        "input_revision": "183a56170f8c3e4a55d0647bd90794bdbbc0722c",
-        "operation": "validated Python read of measured bytes",
-        "runner": "validated:scripts/h62/item6/migrate-lowering/inspect_hash_overlay.py",
-        "target": "tests/h62/item6/migrate-lowering/owner-inputs/collision-bound-overlay.json",
-        "target_blob": "e0b98aaf8aa9134fd6fa3f233af63228099e08c6"
-      },
-      {
-        "frames": [
-          {
-            "blob": "d54c4d16df07961aeb7ef45089db6c7b012df680",
-            "line": 56,
-            "path": "scripts/h62/item4/generic-p10/prepare_package.py"
-          },
-          {
-            "blob": "d54c4d16df07961aeb7ef45089db6c7b012df680",
-            "line": 44,
-            "path": "scripts/h62/item4/generic-p10/prepare_package.py"
-          }
-        ],
-        "input_revision": "70b285fc28991d6fd0dd687ad9e034e379f11f3f",
-        "operation": "validated Python read of measured bytes",
-        "runner": "validated:scripts/h62/item4/generic-p10/prepare_package.py",
-        "target": "tests/h62/item4/generic-p10/lake-manifest.json",
-        "target_blob": "cc414b051dca4161b06dd8b7dd515260ed6f9029"
-      }
-    ],
-    "python_argument_reads": [
-      {
-        "command": [
-          "python3",
-          "-B",
-          "scripts/h62/item4/generic-storageops/classify.py",
-          "--output",
-          "EXTERNAL"
-        ],
-        "frames": [
-          {
-            "blob": "7116e793c6272010254e5c4b1ae58c7a687fbbed",
-            "line": 326,
-            "path": "scripts/h62/item4/generic-storageops/classify.py"
-          },
-          {
-            "blob": "7116e793c6272010254e5c4b1ae58c7a687fbbed",
-            "line": 320,
-            "path": "scripts/h62/item4/generic-storageops/classify.py"
-          }
-        ],
-        "input_revision": "76d20f61085aaaf0ad0ec6955b6e662c09f68bc2",
-        "operation": "argument-bearing Python data read",
-        "purpose": "H1094 reviewed historical external-output invocation reads this exact storage-operation manifest. Source-data consumption only; no current validation, native, semantic, pass, output or proof credit.",
-        "runner": "committed-cli:scripts/h62/item4/generic-storageops/classify.py",
-        "target": "tests/h62/item4/generic-storageops/classification-manifest.json",
-        "target_blob": "59f41b8c4d1c65552354c76fbcdd1e9c43787f77"
-      },
-      {
-        "command": [
-          "python3",
-          "-B",
-          "scripts/h62/item4/generic-storageops/fixture_plan.py",
-          "--output",
-          "EXTERNAL"
-        ],
-        "frames": [
-          {
-            "blob": "6173be757c5088e47bf1548a055cd186abb77699",
-            "line": 97,
-            "path": "scripts/h62/item4/generic-storageops/fixture_plan.py"
-          },
-          {
-            "blob": "6173be757c5088e47bf1548a055cd186abb77699",
-            "line": 91,
-            "path": "scripts/h62/item4/generic-storageops/fixture_plan.py"
-          }
-        ],
-        "input_revision": "76d20f61085aaaf0ad0ec6955b6e662c09f68bc2",
-        "operation": "argument-bearing Python data read",
-        "purpose": "H1094 reviewed historical external-output invocation reads this exact storage-operation manifest. Source-data consumption only; no current validation, native, semantic, pass, output or proof credit.",
-        "runner": "committed-cli:scripts/h62/item4/generic-storageops/fixture_plan.py",
-        "target": "tests/h62/item4/generic-storageops/fixture-plan-manifest.json",
-        "target_blob": "ed1cdb424ac5ec2e97b003a80edc31d42ce667ed"
-      }
-    ],
     "lean_source_data_inputs_v2": [
       {
-        "version": 2,
         "cases": [
           4,
           6,
@@ -215,8 +123,16 @@
           96,
           101,
           102,
+          103,
+          104,
+          105,
+          106,
           107,
           109,
+          112,
+          113,
+          121,
+          122,
           125,
           126,
           127,
@@ -242,6 +158,7 @@
           147,
           148,
           149,
+          160,
           161,
           163,
           164,
@@ -399,7 +316,99 @@
           335,
           336,
           337
-        ]
+        ],
+        "version": 2
+      }
+    ],
+    "persistent_reads": [
+      {
+        "frames": [
+          {
+            "blob": "d152ad6f2632913561e043c09104b99b4e2fd244",
+            "line": 33,
+            "path": "scripts/h62/item6/migrate-lowering/inspect_hash_overlay.py"
+          }
+        ],
+        "input_revision": "183a56170f8c3e4a55d0647bd90794bdbbc0722c",
+        "operation": "validated Python read of measured bytes",
+        "runner": "validated:scripts/h62/item6/migrate-lowering/inspect_hash_overlay.py",
+        "target": "tests/h62/item6/migrate-lowering/owner-inputs/collision-bound-overlay.json",
+        "target_blob": "e0b98aaf8aa9134fd6fa3f233af63228099e08c6"
+      },
+      {
+        "frames": [
+          {
+            "blob": "d54c4d16df07961aeb7ef45089db6c7b012df680",
+            "line": 56,
+            "path": "scripts/h62/item4/generic-p10/prepare_package.py"
+          },
+          {
+            "blob": "d54c4d16df07961aeb7ef45089db6c7b012df680",
+            "line": 44,
+            "path": "scripts/h62/item4/generic-p10/prepare_package.py"
+          }
+        ],
+        "input_revision": "70b285fc28991d6fd0dd687ad9e034e379f11f3f",
+        "operation": "validated Python read of measured bytes",
+        "runner": "validated:scripts/h62/item4/generic-p10/prepare_package.py",
+        "target": "tests/h62/item4/generic-p10/lake-manifest.json",
+        "target_blob": "cc414b051dca4161b06dd8b7dd515260ed6f9029"
+      }
+    ],
+    "python_argument_reads": [
+      {
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item4/generic-storageops/classify.py",
+          "--output",
+          "EXTERNAL"
+        ],
+        "frames": [
+          {
+            "blob": "7116e793c6272010254e5c4b1ae58c7a687fbbed",
+            "line": 326,
+            "path": "scripts/h62/item4/generic-storageops/classify.py"
+          },
+          {
+            "blob": "7116e793c6272010254e5c4b1ae58c7a687fbbed",
+            "line": 320,
+            "path": "scripts/h62/item4/generic-storageops/classify.py"
+          }
+        ],
+        "input_revision": "76d20f61085aaaf0ad0ec6955b6e662c09f68bc2",
+        "operation": "argument-bearing Python data read",
+        "purpose": "H1094 reviewed historical external-output invocation reads this exact storage-operation manifest. Source-data consumption only; no current validation, native, semantic, pass, output or proof credit.",
+        "runner": "committed-cli:scripts/h62/item4/generic-storageops/classify.py",
+        "target": "tests/h62/item4/generic-storageops/classification-manifest.json",
+        "target_blob": "59f41b8c4d1c65552354c76fbcdd1e9c43787f77"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item4/generic-storageops/fixture_plan.py",
+          "--output",
+          "EXTERNAL"
+        ],
+        "frames": [
+          {
+            "blob": "6173be757c5088e47bf1548a055cd186abb77699",
+            "line": 97,
+            "path": "scripts/h62/item4/generic-storageops/fixture_plan.py"
+          },
+          {
+            "blob": "6173be757c5088e47bf1548a055cd186abb77699",
+            "line": 91,
+            "path": "scripts/h62/item4/generic-storageops/fixture_plan.py"
+          }
+        ],
+        "input_revision": "76d20f61085aaaf0ad0ec6955b6e662c09f68bc2",
+        "operation": "argument-bearing Python data read",
+        "purpose": "H1094 reviewed historical external-output invocation reads this exact storage-operation manifest. Source-data consumption only; no current validation, native, semantic, pass, output or proof credit.",
+        "runner": "committed-cli:scripts/h62/item4/generic-storageops/fixture_plan.py",
+        "target": "tests/h62/item4/generic-storageops/fixture-plan-manifest.json",
+        "target_blob": "ed1cdb424ac5ec2e97b003a80edc31d42ce667ed"
       }
     ]
   },

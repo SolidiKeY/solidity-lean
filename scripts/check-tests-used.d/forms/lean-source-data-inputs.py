@@ -4309,6 +4309,79 @@ def _lsdv2_expand(spec):
 
 H62_LSDV2_REVIEWED = {case: _lsdv2_expand(spec) for case, spec in H62_LSDV2_CASES.items()}
 
+# Exact unchanged regression sources selected by the new serial CI driver.
+# These opt-in declarations retain source only; actual kernel results stay in evidence.
+H62_LSDV2_REGRESSION_REVISION = '9e477f427b762bc29cf3f03f6928a579dd6e2dd7'
+H62_LSDV2_REGRESSION_BINDINGS = [{'path': '.github/workflows/lean.yml', 'blob': '8ea5d1960e0b83aaf0d421d4e332b48fe265357c', 'line': 100},
+ {'path': '.github/workflows/lean.yml', 'blob': '8ea5d1960e0b83aaf0d421d4e332b48fe265357c', 'line': 103},
+ {'path': '.github/workflows/lean.yml', 'blob': '8ea5d1960e0b83aaf0d421d4e332b48fe265357c', 'line': 104},
+ {'path': '.github/workflows/lean.yml', 'blob': '8ea5d1960e0b83aaf0d421d4e332b48fe265357c', 'line': 105},
+ {'path': '.github/workflows/lean.yml', 'blob': '8ea5d1960e0b83aaf0d421d4e332b48fe265357c', 'line': 107},
+ {'path': '.github/workflows/lean.yml', 'blob': '8ea5d1960e0b83aaf0d421d4e332b48fe265357c', 'line': 108},
+ {'path': 'tests/h62/check-regressions.sh', 'blob': '44ba7a498827b817d6b39fae2349d4148f61c3e7', 'line': 4},
+ {'path': 'tests/h62/check-regressions.sh', 'blob': '44ba7a498827b817d6b39fae2349d4148f61c3e7', 'line': 5},
+ {'path': 'tests/h62/check-regressions.sh', 'blob': '44ba7a498827b817d6b39fae2349d4148f61c3e7', 'line': 6},
+ {'path': 'tests/h62/check-regressions.sh', 'blob': '44ba7a498827b817d6b39fae2349d4148f61c3e7', 'line': 7},
+ {'path': 'tests/h62/check-regressions.sh', 'blob': '44ba7a498827b817d6b39fae2349d4148f61c3e7', 'line': 8},
+ {'path': 'tests/h62/check-regressions.sh', 'blob': '44ba7a498827b817d6b39fae2349d4148f61c3e7', 'line': 9},
+ {'path': 'tests/h62/check-regressions.sh', 'blob': '44ba7a498827b817d6b39fae2349d4148f61c3e7', 'line': 10},
+ {'path': 'tests/h62/check-regressions.sh', 'blob': '44ba7a498827b817d6b39fae2349d4148f61c3e7', 'line': 11},
+ {'path': 'tests/h62/item2/audit-language/FullTelescopeWitness.lean',
+  'blob': '472c5697f92d1c73b2355f41937e96bd3d9b71b4',
+  'line': 1},
+ {'path': 'tests/h62/check-regressions.sh', 'blob': '44ba7a498827b817d6b39fae2349d4148f61c3e7', 'line': 12}]
+H62_LSDV2_REGRESSION_PURPOSE = 'Source-retention only for this exact literal regression Lean input of the genuine committed serial CI entrypoint. Conditional on the pinned checkout/toolchain, completed library build and artifact restoration, and successful isolated FullTelescopeWitness helper compilation, the bare bash tests/h62/check-regressions.sh driver attempts this fixed lake env lean -j1 --tstack=131072 source check. Earlier regression failures are accumulated in status without skipping later fixed inputs; the driver exits with the aggregate status. Preserve the original fixture bytes/statements, setup, isolated helper path, one-thread/tstack and error-handling guards. This declaration records source input selection only: no demonstrated CI invocation, execution/pass, read-anchor, dependency/helper/import, generated-output, native validation, theorem/proof or runtime credit.'
+
+def _lsdv2_regression_contract(path, source_blob, line):
+    driver = dict(path='tests/h62/check-regressions.sh',
+                  blob='44ba7a498827b817d6b39fae2349d4148f61c3e7', line=line)
+    return dict(kind=H62_LSDV2_KIND, path=path, source_blob=source_blob,
+                input_revision=H62_LSDV2_REGRESSION_REVISION,
+                command=['bash', driver['path']], driver=driver,
+                bindings=[dict(f) for f in H62_LSDV2_REGRESSION_BINDINGS] +
+                         [dict(driver), dict(driver, line=22)],
+                operation='serial-Lean-source-input', purpose=H62_LSDV2_REGRESSION_PURPOSE)
+
+H62_LSDV2_REGRESSION_CASES = {103: ('tests/h62/item2/audit-language/FixedPointAbiWitness.lean',
+       'cd86072e927154ab2b846dcba43d35678385c04b',
+       13),
+ 104: ('tests/h62/item2/audit-language/FixedPointLawWitness.lean',
+       '33f5e496ed193af76a170d230a1d6eb44a504cc7',
+       14),
+ 105: ('tests/h62/item2/audit-language/FixedPointLiteralWitness.lean',
+       '3be8cf3d45c97a9e3520119ce9253a42e6ea671a',
+       15),
+ 106: ('tests/h62/item2/audit-language/FixedPointStorageWitness.lean',
+       'c127ba37d1fa6f412f1d953b7c9f776875dfdb23',
+       16),
+ 112: ('tests/h62/item2/audit-language/SourceCompletionWitness.lean',
+       'fa6656584a533398be2fda5649df38d5b7de24a9',
+       17),
+ 113: ('tests/h62/item2/audit-language/SourceConstantWitness.lean',
+       '7f0ca6353deb481ce3500457e4a1301b5b2f2c3d',
+       18),
+ 121: ('tests/h62/item2/audit-language/SourceTypingWitness.lean',
+       'c2e624e5cec66e69970d17298f5e6c61f27a8e0e',
+       19),
+ 122: ('tests/h62/item2/audit-language/SourceValueWitness.lean',
+       '8e86a59e4b3534eac5b4ab44617bdb9792cf8513',
+       20),
+ 160: ('tests/h62/item2/audit-v07-lowering/ResultTelescopeAudit.lean',
+       '2875388418c399dc6ef297292570b8f4c34a0a4c',
+       21)}
+H62_LSDV2_REVIEWED.update({case: _lsdv2_regression_contract(*spec)
+                         for case, spec in H62_LSDV2_REGRESSION_CASES.items()})
+# The added CI step preserves the existing checks-fast entry at line 40.
+# Refresh its whole-workflow provenance, retaining every ordered frame/pin.
+for _lsdv2_doc_case in (243, 247):
+    _lsdv2_doc_entry = H62_LSDV2_REVIEWED[_lsdv2_doc_case]
+    H62_LSDV2_REVIEWED[_lsdv2_doc_case] = dict(
+        _lsdv2_doc_entry, input_revision=H62_LSDV2_REGRESSION_REVISION,
+        bindings=[dict(frame, blob='8ea5d1960e0b83aaf0d421d4e332b48fe265357c')
+                  if frame['path'] == '.github/workflows/lean.yml' else dict(frame)
+                  for frame in _lsdv2_doc_entry['bindings']])
+
+
 
 def _lsdv2_shared(name): return globals()[name]
 
