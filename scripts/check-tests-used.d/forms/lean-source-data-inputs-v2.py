@@ -288,7 +288,30 @@ H62_LSDV2_FRAMES = (('tests/h62/item1/infer-helpers/audit_helpers.py', '59869463
  ('scripts/h62/item6/migrate-storage/prepare_owner_overlay.py', '15d3c97cded1c7dc804ff8503d9e83e95d263069', 13),
  ('scripts/h62/item6/migrate-storage/prepare_owner_overlay.py', '15d3c97cded1c7dc804ff8503d9e83e95d263069', 21),
  ('scripts/h62/item6/migrate-storage/prepare_owner_overlay.py', '15d3c97cded1c7dc804ff8503d9e83e95d263069', 23),
- ('scripts/h62/item6/migrate-storage/prepare_owner_overlay.py', '15d3c97cded1c7dc804ff8503d9e83e95d263069', 24))
+ ('scripts/h62/item6/migrate-storage/prepare_owner_overlay.py', '15d3c97cded1c7dc804ff8503d9e83e95d263069', 24),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 65),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 10),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 8),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 23),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 24),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 26),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 28),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 29),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 31),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 32),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 33),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 35),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 37),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 38),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 39),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 41),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 43),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 48),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 49),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 53),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 54),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 58),
+ ('scripts/h55/module-times/changed_candidate_controls.py', '70a7375dfdc81d9e62b794b0217b58ecd25aacc6', 64))
 
 H62_LSDV2_OPERATIONS = ('infer-helper-authored-source-generation-input',
  'calculus-fixed-witness-source-receipt-read',
@@ -313,7 +336,8 @@ H62_LSDV2_OPERATIONS = ('infer-helper-authored-source-generation-input',
  'compat-source-constructor-template-read',
  'source-mode-interface-template-read',
  'literal-parser-cases-experiment-copy',
- 'bounded-storage-fixture-source-copy')
+ 'bounded-storage-fixture-source-copy',
+ 'finite-whitelist-drift-row-source-sha256')
 
 H62_LSDV2_PURPOSES = ('Conditional source-data retention for --output configured outside this checkout. The literal two-file input loop '
  'reads source text/hash and incorporates it into an external axiom-query probe; the probe is not claimed compiled. '
@@ -447,9 +471,22 @@ H62_LSDV2_PURPOSES = ('Conditional source-data retention for --output configured
  'with exact original-input digests. Does not infer execution/application/native validation of the copied tests or '
  'overlay. Conditional on selecting this checkout, the stated mode/default, and all existing guards/external '
  'prerequisites. Source-retention only; no invocation, execution, pass, read-anchor, dependency, helper, import, '
- 'generated-output, proof or runtime credit.')
+ 'generated-output, proof or runtime credit.',
+ 'Conditional on invoking this checkout with one external DRIFT.json argument whose rows include this exact literal '
+ 'ROLES-whitelisted path, state changed-candidate-review, and matching SHA256, read the regular non-symlink source '
+ 'bytes to reject a changed drift snapshot. The finite committed two-path whitelist bounds the source independently of '
+ 'caller data; other paths are ignored. Duplicate/state/path/regularity/snapshot guards remain mandatory. '
+ 'Source-retention only; no demonstrated invocation, execution, pass, read-anchor, dependency, helper, import, '
+ 'generated-output, proof, native or runtime credit; historical Lean-driver metadata and expected_outcome are not '
+ 'accepted execution evidence.')
 
-H62_LSDV2_CASES = {6: ('tests/h62/item1/infer-helpers/CompletenessCompatibility.lean',
+H62_LSDV2_CASES = {4: ('tests/h62/item1/evm-lemmas/LocationFixture.lean',
+     '28198a9cc5e6e7457ae7b0c702e1ba6650203bb5',
+     260,
+     (261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282),
+     24,
+     27),
+ 6: ('tests/h62/item1/infer-helpers/CompletenessCompatibility.lean',
      'c30026f2a3ba3f11436137a5331672245f595b8d',
      0,
      (1, 2, 3, 4, 5, 6),
