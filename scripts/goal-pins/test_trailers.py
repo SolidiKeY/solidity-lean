@@ -93,6 +93,46 @@ class TrailerTests(unittest.TestCase):
         with self.assertRaises(TrailerError):
             pin_changes(self.repo, pin, self.base)
 
+    def test_shallow_history_cannot_hide_unauthorized_merge_side(self):
+        branch = self.git("branch", "--show-current")
+        self.git("checkout", "-qb", "side")
+        hidden = self.commit("unauthorized pin change")
+        self.git("commit", "--allow-empty", "-qm", "side tip\n\nGoal-Change: H1")
+        self.git("checkout", "-q", branch)
+        self.git("commit", "--allow-empty", "-qm", "main")
+        base = self.git("rev-parse", "HEAD")
+        self.git("merge", "-q", "--no-ff", "side", "-m", "merge\n\nGoal-Change: H1")
+        with self.assertRaisesRegex(TrailerError, "expected exactly one"):
+            pin_changes(self.repo, base, "HEAD")
+        with tempfile.TemporaryDirectory() as tmp:
+            clone = Path(tmp) / "shallow"
+            subprocess.check_call(["git", "clone", "-q", "--depth", "2",
+                                   self.repo.as_uri(), str(clone)])
+            subprocess.check_call(["git", "-C", str(clone), "merge-base",
+                                   "--is-ancestor", "HEAD^1", "HEAD"])
+            missing = subprocess.run(["git", "-C", str(clone), "cat-file", "-e",
+                                      hidden + "^{commit}"], capture_output=True, check=False)
+            self.assertNotEqual(missing.returncode, 0)
+            with self.assertRaisesRegex(TrailerError, "shallow repository"):
+                pin_changes(clone, "HEAD^1", "HEAD")
+
+    def test_replace_ref_cannot_hide_missing_trailer(self):
+        original = self.commit("unauthorized pin change")
+        tree = self.git("rev-parse", "HEAD^{tree}")
+        replacement = self.git("commit-tree", tree, "-p", self.base,
+                               "-m", "replacement\n\nGoal-Change: H42")
+        self.git("replace", original, replacement)
+        with self.assertRaisesRegex(TrailerError, "expected exactly one"):
+            pin_changes(self.repo, self.base, original)
+
+    def test_legacy_graft_is_rejected(self):
+        pin = self.commit("add pin\n\nGoal-Change: H42")
+        graft = self.repo / self.git("rev-parse", "--git-path", "info/grafts")
+        graft.parent.mkdir(parents=True, exist_ok=True)
+        graft.write_text(pin + "\n")
+        with self.assertRaisesRegex(TrailerError, "legacy grafts"):
+            pin_changes(self.repo, self.base, pin)
+
     def test_missing_base_fails_closed(self):
         with self.assertRaises(TrailerError):
             pin_changes(self.repo, "does-not-exist", "HEAD")
