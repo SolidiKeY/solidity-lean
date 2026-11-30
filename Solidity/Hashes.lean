@@ -67,9 +67,6 @@ private theorem blocksRev_eq (k : Nat) (data : List Nat) (acc : List (List Nat))
   funext k data
   simpa [blocksTR] using (blocksRev_eq k data []).symm
 
--- Expand small arithmetic helpers in compiled hash loops without changing their definitions.
-attribute [macro_inline] add32 not32 rotr32
-
 /-! ## SHA-256 (FIPS 180-4) -/
 
 def shaK : List Nat := [
