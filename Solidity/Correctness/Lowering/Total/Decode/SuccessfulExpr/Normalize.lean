@@ -1,5 +1,6 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
 import Solidity.Correctness.Lowering.Total.CalleeInference.Dispatch
+import Solidity.Correctness.Lowering.Total.CalleeSelection
 
 /-! Normalization equations for the actual producer and Source inference.
 The child inference equations remain local obligations at the indicated fuel.
@@ -268,5 +269,28 @@ theorem orderNamed_effect_refused {funs f g ns args out d}
   have h := ((orderNamed_named_run funs f g ns args out d found).mp run).2.1
   rw [bad] at h
   cases h
+
+/-- Actual selected declarations discharge call dispatch and call inference after
+named ordering. Only child inference and the real overload/signature lookup
+facts are supplied; no callee-inference success premise is required. -/
+theorem orderNamed_selected_inferN {funs f g ns args out d es ts σs n ps rs}
+    {da : Source.TypedArgs Γ ts σs} {fd : Source.Decl}
+    (found : funs.find? (fun p : Name × FunDecl => p.1 == f) = some (g, d))
+    (run : (.named f ns args : RawExpr).orderNamed funs = .ok out)
+    (children : ((d.params.map (·.1)).map fun p =>
+      (Semantics.lookupBy p (ns.zip args)).getD (.num 0)).mapM
+        (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.named f ns args))) = .ok es)
+    (unclaimed : R.claims f = false) (spells : ExprsX T R es ts)
+    (argsInfer : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (selected : (Γ.functions f).filter (CalleeSelection.fits Γ σs) = [fd])
+    (signature : fd.fnSig Γ.env = some (ps, rs)) :
+    ExprX T R out (.call (.ident f) (.positional ts)) ∧
+      Typed.inferN (n + 1) Γ (.call (.ident f) (.positional ts)) =
+        some ⟨STy.ret rs, CalleeSelection.typedCall da selected signature⟩ :=
+  let member : fd ∈ (Γ.functions f).filter (CalleeSelection.fits Γ σs) :=
+    selected.symm ▸ List.mem_cons_self
+  orderNamed_inferN found run children unclaimed spells argsInfer
+    (CalleeInference.notOther_of_functions (List.mem_filter.mp member).1)
+    (CalleeSelection.inferCall_selected da selected signature)
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize

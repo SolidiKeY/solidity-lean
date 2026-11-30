@@ -96,10 +96,11 @@ example (C : Contract) [FreshNames] (rc : ElabRec C)
       sc st m ≠ .ok ((out, st'), m') :=
   named_effect_refused C rc _ _ _ (by rw [hC]; simp [RawExpr.hasIncDec, RawExpr.any]) sc st st' m m' out
 
--- The exact recursive children run at the producer's fuel, not a chosen bound.
+/-- Recursive children of `f({b: 2, a: 1})` run at the actual producer fuel. -/
 private theorem children12 : [.num 1, .num 2].mapM
     (RawExpr.mapMFuel (orderNamedStep funs)
       (orderNamedFuel (.named "f" ["b", "a"] [.num 2, .num 1]))) = .ok [.num 1, .num 2] := rfl
+/-- `f({b: 2, a: 1})` normalizes to `f(1, 2)`. -/
 private theorem named12 : (RawExpr.named "f" ["b", "a"] [.num 2, .num 1]).orderNamed funs =
     .ok (.call "f" [.num 1, .num 2]) := by
   apply (orderNamed_named_run funs "f" "f" _ _ _ _ rfl).mpr
@@ -168,5 +169,13 @@ example (D : Source.Layout) :
     (do let child ← Source.binVal false .add (max8 D) (one8 D)
         Decode.SuccessfulExpr.WrapOp.apply .add child (.val (zero8 D))) =
       .ok (zero8 D) := rfl
+
+/-- `f({b: 2, a: 1})`: actual selected declaration/signature discharge inference. -/
+example (T : Decode.Tables) (R : Registry) (hc : R.claims "f" = false) :
+    ∃ dt, ExprX T R (.call "f" [.num 1, .num 2]) (.call (.ident "f") (.positional nums12)) ∧
+      Typed.inferN 4 callΓ (.call (.ident "f") (.positional nums12)) = some ⟨.tuple [], dt⟩ :=
+  ⟨_, orderNamed_selected_inferN (Γ := callΓ) (T := T) (n := 3) (rs := [])
+    (funs := funs) (d := (funs[0]).2) rfl named12 children12 hc
+    (.cons (.num 1) (.cons (.num 2) .nil)) rfl rfl rfl⟩
 
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
