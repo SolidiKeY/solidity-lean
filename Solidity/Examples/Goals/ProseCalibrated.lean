@@ -34,7 +34,7 @@ private def w : Allowance := ⟨half, half⟩
 #guard (lookup [] (["unseen"], .docs)).fits 0 900
 #guard !(lookup [] (["unseen"], .docs)).fits 1 900
 
-private def scope : Scope where
+private def scope : Solidity.Goals.ProseCalibrated.Scope where
   registeredImport := fun p i j => p == ["Solidity","A","Root.lean"] && i == 0 && j == 0
   verified := []
   provenance := "frozen external binding required"
@@ -100,7 +100,7 @@ private def replacementTree := [boundaryFile .comment 2]
 
 private def entry : GeneratedEntry :=
   ⟨mixed.path,mixed.outputBlob,mixed.generatorPath,mixed.generatorBlob,"external reproduction required"⟩
-private def verifiedScope : Scope := { scope with verified := [entry] }
+private def verifiedScope : Solidity.Goals.ProseCalibrated.Scope := { scope with verified := [entry] }
 #guard !verified scope { mixed with generationHeader := true }
 #guard verified verifiedScope mixed
 #guard codeFile verifiedScope sourceA = 0
