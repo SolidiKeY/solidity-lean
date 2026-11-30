@@ -1,4 +1,3 @@
-# Storage layout red team
 
 | Module | Its examples |
 |---|---|
