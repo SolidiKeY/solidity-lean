@@ -217,6 +217,15 @@ def Syn.decls (u : Syn .unit) : List Decl := u.collect Option.none
 
 def Syn.graph (u : Syn .unit) : List (Nat × Decl) := u.decls.zipIdx.map fun (d, i) => (i, d)
 
+example (u : Syn .unit) : u.graph.map (·.2) = u.decls := by
+  rw [Syn.graph, List.map_map]; exact List.zipIdx_map_fst 0 u.decls
+
+example (u : Syn .unit) : u.graph.map (·.1) = List.range u.decls.length := by
+  rw [Syn.graph, List.map_map, List.range_eq_range']; exact List.zipIdx_map_snd 0 u.decls
+
+example (d : Decl) (h : d.kind = .library) : d.refs = [] := by
+  cases d with | mk k n sc t nd => cases h; rfl
+
 theorem Syn.collect_ctor (scope : Option String) {c : Cat} (s : Syn c) :
     ∀ d ∈ s.collect scope, d.node.ctor = d.kind.ctor := by
   fun_induction Syn.collect scope s <;> intro d hd <;>

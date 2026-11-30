@@ -438,6 +438,18 @@ def isRethrow : Syn (.list .yulStmt) → Bool
       .nil)))) .nil => d == d'
   | _ => false
 
+example (d : String) :
+    isRethrow (.cons (.yulExprStmt (.yulCall "revert" (.cons (.yulCall "add" (.cons (.yulPath d [])
+      (.cons (.yulLit (.dec 32)) .nil))) (.cons (.yulCall "mload" (.cons (.yulPath d []) .nil))
+      .nil)))) .nil) = true :=
+  show (d == d) = true from beq_self_eq_true d
+
+example : isRethrow (.cons (.yulExprStmt (.yulCall "revert" (.cons (.yulCall "add" (.cons
+    (.yulPath "a" []) (.cons (.yulLit (.dec 32)) .nil))) (.cons (.yulCall "mload" (.cons
+    (.yulPath "b" []) .nil)) .nil)))) .nil) = false := rfl
+
+example : isRethrow .nil = false := rfl
+
 def isLiteralBase : Syn .expr → Bool
   | .lit (.num _) => true
   | _ => false
@@ -601,6 +613,10 @@ inductive Syn.Sub : (Σ c, Syn c) → (Σ c, Syn c) → Prop where
   | refl (x : Σ c, Syn c) : Syn.Sub x x
   | child {x y : Σ c, Syn c} {c : Cat} {s : Syn c} : y ∈ s.children → Syn.Sub x y →
       Syn.Sub x ⟨c, s⟩
+
+example {c c' : Cat} {s : Syn c} {t : Syn c'} (h : ⟨c', t⟩ ∈ s.children) :
+    Syn.Sub ⟨c', t⟩ ⟨c, s⟩ :=
+  .child h (.refl _)
 
 theorem Syn.nodes_sub {x y : Σ c, Syn c} (h : Syn.Sub x y) : ∀ n, n ∈ x.2.nodes → n ∈ y.2.nodes := by
   induction h with
