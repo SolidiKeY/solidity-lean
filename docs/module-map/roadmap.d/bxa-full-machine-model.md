@@ -35,3 +35,6 @@
 | `Backend/Passes/Bytes/FullMachine/Observation.lean` | Approved independent full-state finite/divergent/refused observations, uniqueness and unchanged v1 accepted-stage compatibility. |
 | `Backend/Passes/Bytes/FullMachine/Artifact.lean` | Actual total assembly of literal opcode programs, exact code/link references and bidirectional preservation of every independent full-state observation. |
 | `Backend/Passes/Bytes/FullMachine/ObservationTotal.lean` | Classical exhaustiveness and unique existence of the approved byte observations for every byte program and full initial state. |
+| `Backend/Passes/Bytes/FullMachine/PacketTrace.lean` | Full-state checked lifting of existing fetched conditional jump packets, deriving trace support and retaining untaken-target freedom. |
+| `Backend/Passes/Bytes/FullMachine/ConditionalEmission.lean` | Actual false-branch terminal composition and bidirectional complete observation agreement via existing packet and emitter semantics. |
+| `Backend/Passes/Bytes/FullMachine/ObservationPrefix.lean` | Preservation and reflection of every approved full-state observation through actual continuing prefixes, reusing trace composition, totality and uniqueness. |
