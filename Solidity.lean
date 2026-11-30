@@ -1043,6 +1043,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.ConditionalEmission
 import Solidity.Backend.Passes.Bytes.FullMachine.Control
 import Solidity.Backend.Passes.Bytes.FullMachine.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Effect
+import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentImageLossless
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInitialize
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInput
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentPacket
