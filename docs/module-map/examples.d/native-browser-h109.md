@@ -1,4 +1,3 @@
-## H109 slow loop obligations
 
 | Module | Its examples |
 |---|---|

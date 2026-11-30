@@ -1,6 +1,4 @@
 
-### P1 paired allocating scalar transport
-
 | Module | Purpose |
 |---|---|
 | `Backend/InternalFlow/RuntimeFrameV3ScalarDescentInterfaceV1.lean` | Frozen typed public-guard and allocating three-cell prefix obligations, parameterized by an existing compiler certificate. |
