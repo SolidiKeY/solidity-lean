@@ -1,0 +1,38 @@
+{
+ "header": {
+  "solcVersion": "0.8.34+commit.80d5c536.Emscripten.clang",
+  "sourceSha256": "9bebc980cf42fbcefafb8ae7bf85bd0c0d86c06e8f18d6f28d60a9f23324445d",
+  "solkeyCommit": "473da8944ca7329e6b76819863591407db26e7ec",
+  "source": "Solidity/Examples/RedTeam/Frontend/ForcedBalanceInvariant.sol",
+  "provenanceVersion": 1,
+  "compilerFile": "soljson-v0.8.34+commit.80d5c536.js",
+  "compilerSha256": "c8649f8d57f81b3244c7d2dd662efc0620d1ae296f623b347a2c616a6cfd11d8",
+  "validationStage": "analysis",
+  "settings": {
+   "viaIR": false,
+   "evmVersion": "osaka",
+   "optimizer": {
+    "enabled": false,
+    "runs": 200
+   },
+   "libraries": {},
+   "remappings": [],
+   "outputSelection": {
+    "*": {
+     "": [
+      "ast"
+     ]
+    }
+   }
+  },
+  "acceptedPragmas": [
+   [
+    "solidity",
+    "^",
+    "0.8",
+    ".34"
+   ]
+  ]
+ },
+ "ast": {"id":24,"nodeType":"SourceUnit","nodes":[{"literals":["solidity","^","0.8",".34"],"nodeType":"PragmaDirective","src":"39:24:0","line":2},{"canonicalName":"ForcedBalanceInvariant","contractKind":"contract","documentation":{"nodeType":"StructuredDocumentation","src":"64:53:0","line":3,"text":"@custom:key invariant address(this).balance == 0"},"id":23,"name":"ForcedBalanceInvariant","nodeType":"ContractDefinition","nodes":[{"body":{"nodeType":"Block","src":"199:46:0","line":5,"statements":[{"expression":{"leftHandSide":{"name":"r","nodeType":"Identifier","referencedDeclaration":5,"src":"201:1:0","line":5,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"nodeType":"Assignment","operator":"=","rightHandSide":{"expression":{"arguments":[{"name":"this","nodeType":"Identifier","referencedDeclaration":-28,"src":"213:4:0","line":5,"typeDescriptions":{"typeString":"contract ForcedBalanceInvariant","typeIdentifier":"t_contract$_ForcedBalanceInvariant_$23"}}],"expression":{"nodeType":"ElementaryTypeNameExpression","src":"205:7:0","line":5,"typeDescriptions":{"typeString":"type(address)","typeIdentifier":"t_type$_t_address_$"},"typeName":{"name":"address","nodeType":"ElementaryTypeName","src":"205:7:0","line":5}},"kind":"typeConversion","names":[],"nodeType":"FunctionCall","src":"205:13:0","line":5,"tryCall":false,"typeDescriptions":{"typeString":"address","typeIdentifier":"t_address"}},"memberName":"balance","nodeType":"MemberAccess","src":"205:21:0","line":5,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"src":"201:25:0","line":5,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"nodeType":"ExpressionStatement","src":"201:25:0","line":5},{"expression":{"arguments":[{"commonType":{"typeIdentifier":"t_uint256","typeString":"uint256"},"leftExpression":{"name":"r","nodeType":"Identifier","referencedDeclaration":5,"src":"235:1:0","line":5,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"nodeType":"BinaryOperation","operator":"==","rightExpression":{"kind":"number","nodeType":"Literal","src":"240:1:0","line":5,"typeDescriptions":{"typeString":"int_const 0","typeIdentifier":"t_rational_0_by_1"},"value":"0"},"src":"235:6:0","line":5,"typeDescriptions":{"typeString":"bool","typeIdentifier":"t_bool"}}],"expression":{"name":"assert","nodeType":"Identifier","referencedDeclaration":-3,"src":"228:6:0","line":5,"typeDescriptions":{"typeString":"function (bool) pure","typeIdentifier":"t_function_assert_pure$_t_bool_$returns$__$"}},"kind":"functionCall","names":[],"nodeType":"FunctionCall","src":"228:14:0","line":5,"tryCall":false,"typeDescriptions":{"typeString":"tuple()","typeIdentifier":"t_tuple$__$"}},"nodeType":"ExpressionStatement","src":"228:14:0","line":5}]},"functionSelector":"6d4ce63c","id":22,"kind":"function","name":"get","nodeType":"FunctionDefinition","parameters":{"nodeType":"ParameterList","parameters":[],"src":"167:2:0","line":5},"returnParameters":{"nodeType":"ParameterList","parameters":[{"constant":false,"id":5,"mutability":"mutable","name":"r","nodeType":"VariableDeclaration","src":"191:6:0","line":5,"stateVariable":false,"storageLocation":"default","typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"},"typeName":{"name":"uint","nodeType":"ElementaryTypeName","src":"191:4:0","line":5,"typeDescriptions":{"typeString":"uint256","typeIdentifier":"t_uint256"}},"visibility":"internal"}],"src":"190:8:0","line":5},"src":"155:90:0","line":5,"stateMutability":"view","visibility":"public"}],"src":"117:130:0","line":4}],"src":"39:209:0","line":2}
+}

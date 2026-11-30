@@ -2,7 +2,6 @@ import Solidity.Source.Preservation.EncodingVariants
 import Solidity.Source.Preservation.AllocationControls
 import Solidity.Source.Preservation.CallerReferenceControls
 
-/-! Actual Typed.toR encoding variants, both pipelines, an inhabited nonempty heap, complete caller/state observations and missing-head named refusals. The `*_mem` preservation triples are stated for an arbitrary heap typing. -/
 namespace Solidity.Source.Preservation.EncodingVariantControls
 open AllocationControls
 
@@ -75,7 +74,8 @@ theorem signature_mem (p : Roadmap.Pipeline) (fixed : Roadmap.Fixed) (H : HeapTy
   rw [ha]
   exact Hoare.pure' fun _ h => h
 
-/-- The arbitrary-heap-typing triple has an inhabited nonempty-heap client. -/
+example : initial.heap.next = 1 := by rfl
+
 theorem packed_inhabited (p : Roadmap.Pipeline) (fixed : Roadmap.Fixed) :
     MemOK E (Heap.empty : Heap E.layout).ty
       ((evalE (glob p fixed) frame 10 packed).run (.cons (.bool false) .nil, initial)).2 ∧
@@ -103,7 +103,6 @@ theorem missing_signature (p : Roadmap.Pipeline) (fixed : Roadmap.Fixed) :
 
 namespace StorageTimeout
 open EM
-/-! Regression: a storage-byte encoder that exhausts its actual copy horizon must remain timeout, not become a completed custom-error revert. This local producer fixes real Source operands and the whole reached state; it claims no compiler, session or failure-schedule adequacy. -/
 def unit : Syn .unit := .unit (.cons (.contract false "C" .none .nil
   (.cons (.stateVar (.elem .bytes) none none none false "data" .none) .nil)) .nil)
 def E : Env := unit.env

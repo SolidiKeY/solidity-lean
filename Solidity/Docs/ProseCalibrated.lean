@@ -2,9 +2,7 @@ import Solidity.Docs.ProseCalibrated.Allowance
 import Solidity.Docs.ProseCalibrated.Classification
 import Solidity.Docs.ProseCalibrated.Policy
 
-/-! The calibrated prose laws, assembled from the allowance, classification and
-policy modules. They are model arithmetic only: checker correspondence
-(`ImplementationCorrespondence`) remains a separate, unproved obligation. -/
+/-! Calibrated model laws; checker `ImplementationCorrespondence` remains separately unproved. -/
 namespace Solidity.Docs
 
 open Solidity.Goals.ProseCalibrated in

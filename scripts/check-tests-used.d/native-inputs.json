@@ -1,0 +1,1929 @@
+{
+  "consumer_routes": {
+    "persistent_reads": [
+      {
+        "frames": [
+          {
+            "blob": "d152ad6f2632913561e043c09104b99b4e2fd244",
+            "line": 33,
+            "path": "scripts/h62/item6/migrate-lowering/inspect_hash_overlay.py"
+          }
+        ],
+        "input_revision": "183a56170f8c3e4a55d0647bd90794bdbbc0722c",
+        "operation": "validated Python read of measured bytes",
+        "runner": "validated:scripts/h62/item6/migrate-lowering/inspect_hash_overlay.py",
+        "target": "tests/h62/item6/migrate-lowering/owner-inputs/collision-bound-overlay.json",
+        "target_blob": "e0b98aaf8aa9134fd6fa3f233af63228099e08c6"
+      },
+      {
+        "frames": [
+          {
+            "blob": "d54c4d16df07961aeb7ef45089db6c7b012df680",
+            "line": 56,
+            "path": "scripts/h62/item4/generic-p10/prepare_package.py"
+          },
+          {
+            "blob": "d54c4d16df07961aeb7ef45089db6c7b012df680",
+            "line": 44,
+            "path": "scripts/h62/item4/generic-p10/prepare_package.py"
+          }
+        ],
+        "input_revision": "70b285fc28991d6fd0dd687ad9e034e379f11f3f",
+        "operation": "validated Python read of measured bytes",
+        "runner": "validated:scripts/h62/item4/generic-p10/prepare_package.py",
+        "target": "tests/h62/item4/generic-p10/lake-manifest.json",
+        "target_blob": "cc414b051dca4161b06dd8b7dd515260ed6f9029"
+      }
+    ],
+    "python_argument_reads": [
+      {
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item4/generic-storageops/classify.py",
+          "--output",
+          "EXTERNAL"
+        ],
+        "frames": [
+          {
+            "blob": "7116e793c6272010254e5c4b1ae58c7a687fbbed",
+            "line": 326,
+            "path": "scripts/h62/item4/generic-storageops/classify.py"
+          },
+          {
+            "blob": "7116e793c6272010254e5c4b1ae58c7a687fbbed",
+            "line": 320,
+            "path": "scripts/h62/item4/generic-storageops/classify.py"
+          }
+        ],
+        "input_revision": "76d20f61085aaaf0ad0ec6955b6e662c09f68bc2",
+        "operation": "argument-bearing Python data read",
+        "purpose": "H1094 reviewed historical external-output invocation reads this exact storage-operation manifest. Source-data consumption only; no current validation, native, semantic, pass, output or proof credit.",
+        "runner": "committed-cli:scripts/h62/item4/generic-storageops/classify.py",
+        "target": "tests/h62/item4/generic-storageops/classification-manifest.json",
+        "target_blob": "59f41b8c4d1c65552354c76fbcdd1e9c43787f77"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item4/generic-storageops/fixture_plan.py",
+          "--output",
+          "EXTERNAL"
+        ],
+        "frames": [
+          {
+            "blob": "6173be757c5088e47bf1548a055cd186abb77699",
+            "line": 97,
+            "path": "scripts/h62/item4/generic-storageops/fixture_plan.py"
+          },
+          {
+            "blob": "6173be757c5088e47bf1548a055cd186abb77699",
+            "line": 91,
+            "path": "scripts/h62/item4/generic-storageops/fixture_plan.py"
+          }
+        ],
+        "input_revision": "76d20f61085aaaf0ad0ec6955b6e662c09f68bc2",
+        "operation": "argument-bearing Python data read",
+        "purpose": "H1094 reviewed historical external-output invocation reads this exact storage-operation manifest. Source-data consumption only; no current validation, native, semantic, pass, output or proof credit.",
+        "runner": "committed-cli:scripts/h62/item4/generic-storageops/fixture_plan.py",
+        "target": "tests/h62/item4/generic-storageops/fixture-plan-manifest.json",
+        "target_blob": "ed1cdb424ac5ec2e97b003a80edc31d42ce667ed"
+      }
+    ]
+  },
+  "routes": {
+    "standalone": [
+      {
+        "command": [
+          "lean_lsp_mcp",
+          "lean_diagnostic_messages",
+          "tests/h62/item2/audit-abi-world/H62AbiWorld/CodecWitnesses.lean"
+        ],
+        "input_revision": "da80f514e53f348c0bb2d62ecf96824b1f41db6c",
+        "interface": {
+          "body_line": 4,
+          "imports": [
+            "H62AbiWorld.WitnessSchema",
+            "Solidity.Backend.AbiWorld.ErrorRoundtrip"
+          ]
+        },
+        "invocations": [
+          {
+            "driver": "scripts/h62/item2/audit-abi-world/measure.py",
+            "driver_blob": "b054f2db8c19e7127f4e7856070e625775d9b5b0",
+            "driver_commit": "ae2df853a300afd910e86bc09e6c82eca3999141",
+            "form": "mcp-relay",
+            "line": 18,
+            "relay": "scripts/h62/item2/audit-abi-world/mcp_call.py",
+            "relay_blob": "2ca1426faff254135184084f149b45ddfbd0397a",
+            "relay_commit": "b97125425c8eadbe2174b07fcda96c99c9088469"
+          },
+          {
+            "driver": "scripts/h62/item2/audit-abi-world/resume_measure.py",
+            "driver_blob": "d09224104d04d8704551adf2a37c81e6b5a53f55",
+            "driver_commit": "8e3023d10b62574b7be84630c064b53b8dcfbb09",
+            "form": "mcp-relay",
+            "line": 18,
+            "relay": "scripts/h62/item2/audit-abi-world/resume_mcp_call.py",
+            "relay_blob": "68a3a88a246c7da9a75e247c890bedb87206a28e",
+            "relay_commit": "8e3023d10b62574b7be84630c064b53b8dcfbb09"
+          }
+        ],
+        "kind": "native-driver-source-role",
+        "path": "tests/h62/item2/audit-abi-world/H62AbiWorld/CodecWitnesses.lean",
+        "provenance": {
+          "blob": "964af62f95acb6dae17a164a50236a782ff23701",
+          "commit": "b97125425c8eadbe2174b07fcda96c99c9088469",
+          "path": "tests/h62/item2/audit-abi-world/H62AbiWorld/CodecWitnesses.lean"
+        },
+        "purpose": "Reviewed existing Python MCP drivers pass this exact Lean source to lean_diagnostic_messages. Source retention only; no execution, elaboration, pass, proof, fixture, child or EVM credit.",
+        "source_blob": "964af62f95acb6dae17a164a50236a782ff23701"
+      },
+      {
+        "command": [
+          "lean_lsp_mcp",
+          "lean_diagnostic_messages",
+          "tests/h62/item6/migrate-backend/TernaryDependency.lean"
+        ],
+        "input_revision": "da80f514e53f348c0bb2d62ecf96824b1f41db6c",
+        "interface": {
+          "body_line": 6,
+          "imports": []
+        },
+        "invocations": [
+          {
+            "driver": "scripts/h62/item6/migrate-backend/check_fixture_mcp.py",
+            "driver_blob": "780f4b52735d7c16371af0903dc14c8cb661d21c",
+            "driver_commit": "33dcda9f8b3b5d45e12f788b0f208ec9a6b24b28",
+            "form": "mcp-client",
+            "line": 23
+          }
+        ],
+        "kind": "native-driver-source-role",
+        "path": "tests/h62/item6/migrate-backend/TernaryDependency.lean",
+        "provenance": {
+          "blob": "e2abcf2765c28e019c9e8b67512dde6e4ea50fd4",
+          "commit": "8786d84e4d52ff645d8d7fb01cd08a9b509f54d2",
+          "path": "tests/h62/item6/migrate-backend/TernaryDependency.lean"
+        },
+        "purpose": "Reviewed existing Python MCP drivers pass this exact Lean source to lean_diagnostic_messages. Source retention only; no execution, elaboration, pass, proof, fixture, child or EVM credit.",
+        "source_blob": "e2abcf2765c28e019c9e8b67512dde6e4ea50fd4"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item6/migrate-lowering/inspect_hash_overlay.py"
+        ],
+        "entry_line": 31,
+        "input_revision": "183a56170f8c3e4a55d0647bd90794bdbbc0722c",
+        "input_scope": [
+          "tests/h62/item6/migrate-lowering/owner-inputs/collision-bound-overlay.json"
+        ],
+        "kind": "runnable-entrypoint",
+        "other_reads": "unresolved",
+        "path": "scripts/h62/item6/migrate-lowering/inspect_hash_overlay.py",
+        "purpose": "Historical exact-patch inspection verifies supplied JSON digest, target, applicability and computed postimage without applying the patch. DATA use only; no current validation, Lean, owner-approval or proof credit.",
+        "source_blob": "d152ad6f2632913561e043c09104b99b4e2fd244"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item4/generic-p10/prepare_package.py"
+        ],
+        "entry_line": 56,
+        "input_revision": "70b285fc28991d6fd0dd687ad9e034e379f11f3f",
+        "input_scope": [
+          "tests/h62/item4/generic-p10/lake-manifest.json"
+        ],
+        "kind": "runnable-entrypoint",
+        "other_reads": "unresolved",
+        "path": "scripts/h62/item4/generic-p10/prepare_package.py",
+        "purpose": "Historical default package preparation authenticates the pinned Bridge manifest and checks this exact existing package manifest before making only an ignored dependency-storage symlink. DATA use only; no dependency download, native build, Lean, current pass or proof credit.",
+        "source_blob": "d54c4d16df07961aeb7ef45089db6c7b012df680"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/DeclarationCensus.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "e30c8b629cb56f132b5a5dfecd2d223d7ac3e80a"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ClosureWitnesses.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "14499dd00086e1b4447e43b7abf3b0d33edf84a1"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ClosureCensus.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "925e7b811138636d6b19468ad1b8a80aed12b0ca"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ClosureFidelity.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "abe043a2a8c7f6815eec9eaeec1c883a10144442"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ValuesListsWitnesses.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "d5eb97f2732dc10227a6736cce05b8c4bb6118ac"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ValuesListsFidelity.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "d0ed9a7df8f7a2530a5c4fbae7df684e914d6a10"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ValuesDefaultsWitnesses.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "af178d60efe27f47cce26a495688e8cce3ac6cf5"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ValuesDefaultsFidelity.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "ed6a730cb80dd59a0352bb8c14e8a6e168ff2152"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/UnitsSuccess.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "a49fa73f02744c0f116bd508da66a08c19939b68"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/UnitsSuccessFidelity.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "8c7277decd4d376f2dbffffb562ec13f3ad79fe0"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ValuesHeredWitnesses.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "cd688bf1209d72fe8108092c7c29d3abd8a330d2"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ValuesHeredFidelity.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "1a2d1ba14c56eacabd29e5a67d341f8f20e5077a"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ValuesOpsWitnesses.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "70b67ff82783695629193b5126b007c8a1023f2b"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ValuesOpsFidelity.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "b75491689787ef7b826b44851964b8bff656ff67"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ProvisionedCensus.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "abee62f5a449142448863a96b542456cee0eaf32"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "4cc6f8a9c905c8ed827805cee1c0baba12e1e268",
+            "line": 8,
+            "path": "tests/h62/item1/duplication-scanner/test_index.py"
+          },
+          {
+            "blob": "4cc6f8a9c905c8ed827805cee1c0baba12e1e268",
+            "line": 9,
+            "path": "tests/h62/item1/duplication-scanner/test_index.py"
+          },
+          {
+            "blob": "4cc6f8a9c905c8ed827805cee1c0baba12e1e268",
+            "line": 25,
+            "path": "tests/h62/item1/duplication-scanner/test_index.py"
+          },
+          {
+            "blob": "4cc6f8a9c905c8ed827805cee1c0baba12e1e268",
+            "line": 26,
+            "path": "tests/h62/item1/duplication-scanner/test_index.py"
+          },
+          {
+            "blob": "afffc92b649ad5d52b3de263334fb060a2a619d3",
+            "line": 27,
+            "path": "scripts/h62/item1/duplication-scanner/index_audit.py"
+          },
+          {
+            "blob": "afffc92b649ad5d52b3de263334fb060a2a619d3",
+            "line": 30,
+            "path": "scripts/h62/item1/duplication-scanner/index_audit.py"
+          },
+          {
+            "blob": "afffc92b649ad5d52b3de263334fb060a2a619d3",
+            "line": 36,
+            "path": "scripts/h62/item1/duplication-scanner/index_audit.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "tests/h62/item1/duplication-scanner/test_index.py"
+        ],
+        "driver": {
+          "blob": "4cc6f8a9c905c8ed827805cee1c0baba12e1e268",
+          "line": 30,
+          "path": "tests/h62/item1/duplication-scanner/test_index.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "subprocess-audit-argument-read",
+        "path": "tests/h62/item1/duplication-scanner/audit-source.md",
+        "purpose": "Reviewed subprocess-audit-argument-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "29216b0ee3dab497eee49cb71699b1b6ba9387b5"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "3966568cfddd69f256e3342db59c29e1c2d12dcb",
+            "line": 5,
+            "path": "scripts/h62/item1/packet-panic/run_overlay_consumer.sh"
+          },
+          {
+            "blob": "3966568cfddd69f256e3342db59c29e1c2d12dcb",
+            "line": 8,
+            "path": "scripts/h62/item1/packet-panic/run_overlay_consumer.sh"
+          },
+          {
+            "blob": "3966568cfddd69f256e3342db59c29e1c2d12dcb",
+            "line": 31,
+            "path": "scripts/h62/item1/packet-panic/run_overlay_consumer.sh"
+          },
+          {
+            "blob": "3966568cfddd69f256e3342db59c29e1c2d12dcb",
+            "line": 38,
+            "path": "scripts/h62/item1/packet-panic/run_overlay_consumer.sh"
+          },
+          {
+            "blob": "3966568cfddd69f256e3342db59c29e1c2d12dcb",
+            "line": 47,
+            "path": "scripts/h62/item1/packet-panic/run_overlay_consumer.sh"
+          }
+        ],
+        "command": [
+          "bash",
+          "scripts/h62/item1/packet-panic/run_overlay_consumer.sh"
+        ],
+        "driver": {
+          "blob": "3966568cfddd69f256e3342db59c29e1c2d12dcb",
+          "line": 6,
+          "path": "scripts/h62/item1/packet-panic/run_overlay_consumer.sh"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "conditional-overlay-source-copy",
+        "path": "tests/h62/item1/packet-panic/closure-project-overlay/.gitignore",
+        "purpose": "Reviewed conditional-overlay-source-copy source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "47e7243480aa13a5a4fa0087b6abef92928e8d3b"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "68a3a88a246c7da9a75e247c890bedb87206a28e",
+            "line": 20,
+            "path": "scripts/h62/item2/audit-abi-world/resume_mcp_call.py"
+          },
+          {
+            "blob": "68a3a88a246c7da9a75e247c890bedb87206a28e",
+            "line": 29,
+            "path": "scripts/h62/item2/audit-abi-world/resume_mcp_call.py"
+          },
+          {
+            "blob": "68a3a88a246c7da9a75e247c890bedb87206a28e",
+            "line": 36,
+            "path": "scripts/h62/item2/audit-abi-world/resume_mcp_call.py"
+          },
+          {
+            "blob": "68a3a88a246c7da9a75e247c890bedb87206a28e",
+            "line": 37,
+            "path": "scripts/h62/item2/audit-abi-world/resume_mcp_call.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-abi-world/resume_mcp_call.py"
+        ],
+        "driver": {
+          "blob": "68a3a88a246c7da9a75e247c890bedb87206a28e",
+          "line": 87,
+          "path": "scripts/h62/item2/audit-abi-world/resume_mcp_call.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "support-source-sha256",
+        "path": "tests/h62/item2/audit-abi-world/resume-serial.lakefile.toml",
+        "purpose": "Reviewed support-source-sha256 source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "d79cc01a3320ec22d20a56ed15dad22611440cf5"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "2ca1426faff254135184084f149b45ddfbd0397a",
+            "line": 15,
+            "path": "scripts/h62/item2/audit-abi-world/mcp_call.py"
+          },
+          {
+            "blob": "2ca1426faff254135184084f149b45ddfbd0397a",
+            "line": 24,
+            "path": "scripts/h62/item2/audit-abi-world/mcp_call.py"
+          },
+          {
+            "blob": "2ca1426faff254135184084f149b45ddfbd0397a",
+            "line": 28,
+            "path": "scripts/h62/item2/audit-abi-world/mcp_call.py"
+          },
+          {
+            "blob": "2ca1426faff254135184084f149b45ddfbd0397a",
+            "line": 29,
+            "path": "scripts/h62/item2/audit-abi-world/mcp_call.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-abi-world/mcp_call.py"
+        ],
+        "driver": {
+          "blob": "2ca1426faff254135184084f149b45ddfbd0397a",
+          "line": 64,
+          "path": "scripts/h62/item2/audit-abi-world/mcp_call.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "support-source-sha256",
+        "path": "tests/h62/item2/audit-abi-world/serial.lakefile.toml",
+        "purpose": "Reviewed support-source-sha256 source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "36c6b5f8597ee912194fbcd4d7cf260557f35692"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "6e66cbabb951f0fe3ce386e49d424ef96732055f",
+            "line": 17,
+            "path": "scripts/h62/item2/audit-compiler-transport/generate_witnesses.py"
+          },
+          {
+            "blob": "6e66cbabb951f0fe3ce386e49d424ef96732055f",
+            "line": 25,
+            "path": "scripts/h62/item2/audit-compiler-transport/generate_witnesses.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-compiler-transport/generate_witnesses.py"
+        ],
+        "driver": {
+          "blob": "6e66cbabb951f0fe3ce386e49d424ef96732055f",
+          "line": 18,
+          "path": "scripts/h62/item2/audit-compiler-transport/generate_witnesses.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "default-classification-cwd-json-read",
+        "path": "tests/h62/item2/audit-compiler-transport/h69-classification.json",
+        "purpose": "Reviewed default-classification-cwd-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "984a17c7606ad7759ecf8b8834b870b595cc0892"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "6bb506b8108c5dcaf0739fc776fe9cf5b4fcb8d1",
+            "line": 6,
+            "path": "scripts/h62/item2/audit-evm-compiler/manifest_evidence.py"
+          },
+          {
+            "blob": "6bb506b8108c5dcaf0739fc776fe9cf5b4fcb8d1",
+            "line": 11,
+            "path": "scripts/h62/item2/audit-evm-compiler/manifest_evidence.py"
+          },
+          {
+            "blob": "6bb506b8108c5dcaf0739fc776fe9cf5b4fcb8d1",
+            "line": 23,
+            "path": "scripts/h62/item2/audit-evm-compiler/manifest_evidence.py"
+          },
+          {
+            "blob": "6bb506b8108c5dcaf0739fc776fe9cf5b4fcb8d1",
+            "line": 26,
+            "path": "scripts/h62/item2/audit-evm-compiler/manifest_evidence.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-evm-compiler/manifest_evidence.py"
+        ],
+        "driver": {
+          "blob": "6bb506b8108c5dcaf0739fc776fe9cf5b4fcb8d1",
+          "line": 7,
+          "path": "scripts/h62/item2/audit-evm-compiler/manifest_evidence.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "source-manifest-sha256",
+        "path": "tests/h62/item2/audit-evm-compiler/coverage.json",
+        "purpose": "Reviewed source-manifest-sha256 source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "5f9ce8d81cb1b7a6f99c7c6a59081a4779366da7"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "bcb45330c5bddaeac61841f13b9461cccdcfd894",
+            "line": 15,
+            "path": "scripts/h62/item2/audit-exact-verification/verify.py"
+          },
+          {
+            "blob": "bcb45330c5bddaeac61841f13b9461cccdcfd894",
+            "line": 18,
+            "path": "scripts/h62/item2/audit-exact-verification/verify.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-exact-verification/verify.py"
+        ],
+        "driver": {
+          "blob": "bcb45330c5bddaeac61841f13b9461cccdcfd894",
+          "line": 13,
+          "path": "scripts/h62/item2/audit-exact-verification/verify.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "cwd-ledger-json-read",
+        "path": "tests/h62/item2/audit-exact-verification/witness-ledger.json",
+        "purpose": "Reviewed cwd-ledger-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "7306444a1966ce16d40113915f2776a3ceafb57d"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+            "line": 16,
+            "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+          },
+          {
+            "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+            "line": 79,
+            "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+          },
+          {
+            "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+            "line": 80,
+            "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+          },
+          {
+            "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+            "line": 81,
+            "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+          },
+          {
+            "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+            "line": 90,
+            "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "tests/h62/item2/audit-language/test_evidence_relocation.py"
+        ],
+        "driver": {
+          "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+          "line": 210,
+          "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "fixture-copy-and-json-read",
+        "path": "tests/h62/item2/audit-language/gate-repair-manifest.json",
+        "purpose": "Reviewed fixture-copy-and-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "6d09316948fd428e6fd34a58bb8073526ebbc55a"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+            "line": 16,
+            "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+          },
+          {
+            "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+            "line": 79,
+            "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+          },
+          {
+            "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+            "line": 80,
+            "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+          },
+          {
+            "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+            "line": 81,
+            "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+          },
+          {
+            "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+            "line": 82,
+            "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "tests/h62/item2/audit-language/test_evidence_relocation.py"
+        ],
+        "driver": {
+          "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+          "line": 210,
+          "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "fixture-copy-and-json-read",
+        "path": "tests/h62/item2/audit-language/received-overlays.json",
+        "purpose": "Reviewed fixture-copy-and-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "7a356c799eeac6b7fff097532e96507b78330c03"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+            "line": 16,
+            "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+          },
+          {
+            "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+            "line": 195,
+            "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "tests/h62/item2/audit-language/test_evidence_relocation.py"
+        ],
+        "driver": {
+          "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+          "line": 210,
+          "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "registration-text-table-read",
+        "path": "tests/h62/item2/audit-language/registration-fragment.md",
+        "purpose": "Reviewed registration-text-table-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "cc4418df17d2861d219a701d593b958d45e36713"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+            "line": 16,
+            "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+          },
+          {
+            "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+            "line": 79,
+            "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+          },
+          {
+            "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+            "line": 80,
+            "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+          },
+          {
+            "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+            "line": 81,
+            "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "tests/h62/item2/audit-language/test_evidence_relocation.py"
+        ],
+        "driver": {
+          "blob": "e072aae9ca3d1c8c74a1834f3c3c53b314c0d862",
+          "line": 210,
+          "path": "tests/h62/item2/audit-language/test_evidence_relocation.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "fixture-copy-read",
+        "path": "tests/h62/item2/audit-language/witness-index.json",
+        "purpose": "Reviewed fixture-copy-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "146fd76a14c0ce06619b246e917cddc6278dbcd0"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "5084fb4dd02974962044179803d6a81b491323a5",
+            "line": 9,
+            "path": "scripts/h62/item2/audit-precompiles/inventory.py"
+          },
+          {
+            "blob": "5084fb4dd02974962044179803d6a81b491323a5",
+            "line": 10,
+            "path": "scripts/h62/item2/audit-precompiles/inventory.py"
+          },
+          {
+            "blob": "5084fb4dd02974962044179803d6a81b491323a5",
+            "line": 175,
+            "path": "scripts/h62/item2/audit-precompiles/inventory.py"
+          },
+          {
+            "blob": "f85a629ef472f0557fd1231a3f0b9aafe0a29de6",
+            "line": 16,
+            "path": "scripts/h62/item2/audit-precompiles/census.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-precompiles/inventory.py"
+        ],
+        "driver": {
+          "blob": "5084fb4dd02974962044179803d6a81b491323a5",
+          "line": 268,
+          "path": "scripts/h62/item2/audit-precompiles/inventory.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "hypothesis-roles-json-read",
+        "path": "tests/h62/item2/audit-precompiles/hypothesis-roles.json",
+        "purpose": "Reviewed hypothesis-roles-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "61c88889c6f85b26319a480505b8d8cd02a205d5"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "082609eb0c72e5d77558070749edc588ad072eef",
+            "line": 15,
+            "path": "scripts/h62/item2/audit-roadmap/semantic_census.py"
+          },
+          {
+            "blob": "082609eb0c72e5d77558070749edc588ad072eef",
+            "line": 16,
+            "path": "scripts/h62/item2/audit-roadmap/semantic_census.py"
+          },
+          {
+            "blob": "082609eb0c72e5d77558070749edc588ad072eef",
+            "line": 112,
+            "path": "scripts/h62/item2/audit-roadmap/semantic_census.py"
+          },
+          {
+            "blob": "082609eb0c72e5d77558070749edc588ad072eef",
+            "line": 114,
+            "path": "scripts/h62/item2/audit-roadmap/semantic_census.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-roadmap/semantic_census.py"
+        ],
+        "driver": {
+          "blob": "082609eb0c72e5d77558070749edc588ad072eef",
+          "line": 185,
+          "path": "scripts/h62/item2/audit-roadmap/semantic_census.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "alias-rules-json-read",
+        "path": "tests/h62/item2/audit-roadmap/alias-semantic-rules.json",
+        "purpose": "Reviewed alias-rules-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "661520b5d66e5921c58dbbcaf781c015cca1448f"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "dd1188e4fb7cecfaf9c78a37a38986160602ee50",
+            "line": 15,
+            "path": "scripts/h62/item2/audit-roadmap/audit_report.py"
+          },
+          {
+            "blob": "dd1188e4fb7cecfaf9c78a37a38986160602ee50",
+            "line": 16,
+            "path": "scripts/h62/item2/audit-roadmap/audit_report.py"
+          },
+          {
+            "blob": "dd1188e4fb7cecfaf9c78a37a38986160602ee50",
+            "line": 52,
+            "path": "scripts/h62/item2/audit-roadmap/audit_report.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-roadmap/audit_report.py"
+        ],
+        "driver": {
+          "blob": "dd1188e4fb7cecfaf9c78a37a38986160602ee50",
+          "line": 135,
+          "path": "scripts/h62/item2/audit-roadmap/audit_report.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "classification-json-read",
+        "path": "tests/h62/item2/audit-roadmap/h69-classification.json",
+        "purpose": "Reviewed classification-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "75ba08be514ee135a361df4267292d867519bc5e"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "082609eb0c72e5d77558070749edc588ad072eef",
+            "line": 15,
+            "path": "scripts/h62/item2/audit-roadmap/semantic_census.py"
+          },
+          {
+            "blob": "082609eb0c72e5d77558070749edc588ad072eef",
+            "line": 16,
+            "path": "scripts/h62/item2/audit-roadmap/semantic_census.py"
+          },
+          {
+            "blob": "082609eb0c72e5d77558070749edc588ad072eef",
+            "line": 111,
+            "path": "scripts/h62/item2/audit-roadmap/semantic_census.py"
+          },
+          {
+            "blob": "082609eb0c72e5d77558070749edc588ad072eef",
+            "line": 113,
+            "path": "scripts/h62/item2/audit-roadmap/semantic_census.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-roadmap/semantic_census.py"
+        ],
+        "driver": {
+          "blob": "082609eb0c72e5d77558070749edc588ad072eef",
+          "line": 185,
+          "path": "scripts/h62/item2/audit-roadmap/semantic_census.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "result-rules-json-read",
+        "path": "tests/h62/item2/audit-roadmap/result-family-rules.json",
+        "purpose": "Reviewed result-rules-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "9d04dcbc1f79a5c5ad2136ead19eb5e15116ed0b"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "1b76c3702ba129ecf6bf30c68337a93f06b6a71e",
+            "line": 18,
+            "path": "scripts/h62/item2/audit-roadmap/source_census.py"
+          },
+          {
+            "blob": "1b76c3702ba129ecf6bf30c68337a93f06b6a71e",
+            "line": 19,
+            "path": "scripts/h62/item2/audit-roadmap/source_census.py"
+          },
+          {
+            "blob": "1b76c3702ba129ecf6bf30c68337a93f06b6a71e",
+            "line": 303,
+            "path": "scripts/h62/item2/audit-roadmap/source_census.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-roadmap/source_census.py"
+        ],
+        "driver": {
+          "blob": "1b76c3702ba129ecf6bf30c68337a93f06b6a71e",
+          "line": 438,
+          "path": "scripts/h62/item2/audit-roadmap/source_census.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "source-rules-json-read",
+        "path": "tests/h62/item2/audit-roadmap/source-classification-rules.json",
+        "purpose": "Reviewed source-rules-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "abee05d5727954840abdfe40793a886bb8408129"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "dd1188e4fb7cecfaf9c78a37a38986160602ee50",
+            "line": 15,
+            "path": "scripts/h62/item2/audit-roadmap/audit_report.py"
+          },
+          {
+            "blob": "dd1188e4fb7cecfaf9c78a37a38986160602ee50",
+            "line": 16,
+            "path": "scripts/h62/item2/audit-roadmap/audit_report.py"
+          },
+          {
+            "blob": "dd1188e4fb7cecfaf9c78a37a38986160602ee50",
+            "line": 80,
+            "path": "scripts/h62/item2/audit-roadmap/audit_report.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-roadmap/audit_report.py"
+        ],
+        "driver": {
+          "blob": "dd1188e4fb7cecfaf9c78a37a38986160602ee50",
+          "line": 135,
+          "path": "scripts/h62/item2/audit-roadmap/audit_report.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "witness-index-json-read",
+        "path": "tests/h62/item2/audit-roadmap/witness-index.json",
+        "purpose": "Reviewed witness-index-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "149689d315eb7f7ab3c05e17b721f978f3ce2815"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "7de014d46dbeae200c3b5af3576889c662457e19",
+            "line": 7,
+            "path": "scripts/h62/item2/audit-v08-adapters/accept_local_guard.py"
+          },
+          {
+            "blob": "7de014d46dbeae200c3b5af3576889c662457e19",
+            "line": 11,
+            "path": "scripts/h62/item2/audit-v08-adapters/accept_local_guard.py"
+          },
+          {
+            "blob": "7de014d46dbeae200c3b5af3576889c662457e19",
+            "line": 12,
+            "path": "scripts/h62/item2/audit-v08-adapters/accept_local_guard.py"
+          },
+          {
+            "blob": "7de014d46dbeae200c3b5af3576889c662457e19",
+            "line": 14,
+            "path": "scripts/h62/item2/audit-v08-adapters/accept_local_guard.py"
+          },
+          {
+            "blob": "d77e06ae0548ee86b3320f816a87d34706992965",
+            "line": 8,
+            "path": "scripts/h62/item2/audit-v08-adapters/accept_witnesses.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-v08-adapters/accept_local_guard.py"
+        ],
+        "driver": {
+          "blob": "7de014d46dbeae200c3b5af3576889c662457e19",
+          "line": 52,
+          "path": "scripts/h62/item2/audit-v08-adapters/accept_local_guard.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "repo-argument-local-guard-json-read",
+        "path": "tests/h62/item2/audit-v08-adapters/local-guard-ledger.json",
+        "purpose": "Reviewed repo-argument-local-guard-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "34e5b1ccef4f79ac50c45cc0b73121e6a5f83a17"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "d77e06ae0548ee86b3320f816a87d34706992965",
+            "line": 26,
+            "path": "scripts/h62/item2/audit-v08-adapters/accept_witnesses.py"
+          },
+          {
+            "blob": "d77e06ae0548ee86b3320f816a87d34706992965",
+            "line": 27,
+            "path": "scripts/h62/item2/audit-v08-adapters/accept_witnesses.py"
+          },
+          {
+            "blob": "d77e06ae0548ee86b3320f816a87d34706992965",
+            "line": 29,
+            "path": "scripts/h62/item2/audit-v08-adapters/accept_witnesses.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-v08-adapters/accept_witnesses.py"
+        ],
+        "driver": {
+          "blob": "d77e06ae0548ee86b3320f816a87d34706992965",
+          "line": 77,
+          "path": "scripts/h62/item2/audit-v08-adapters/accept_witnesses.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "repo-argument-witness-ledger-json-read",
+        "path": "tests/h62/item2/audit-v08-adapters/witness-ledger.json",
+        "purpose": "Reviewed repo-argument-witness-ledger-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "3f7d4ace31ef35d8b29f544445b28708d4a773d0"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "2b2615aa29b5a4406f3246645b23bb33b0b6e397",
+            "line": 17,
+            "path": "scripts/h62/item2/audit-v10-storage/classify_candidates.py"
+          },
+          {
+            "blob": "2b2615aa29b5a4406f3246645b23bb33b0b6e397",
+            "line": 20,
+            "path": "scripts/h62/item2/audit-v10-storage/classify_candidates.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-v10-storage/classify_candidates.py"
+        ],
+        "driver": {
+          "blob": "2b2615aa29b5a4406f3246645b23bb33b0b6e397",
+          "line": 58,
+          "path": "scripts/h62/item2/audit-v10-storage/classify_candidates.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "candidate-metadata-json-read",
+        "path": "tests/h62/item2/audit-v10-storage/candidate-bundles.json",
+        "purpose": "Reviewed candidate-metadata-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "6ac7a53b2896e082d1cb4445c2bd7c6220ebf37b"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "2bc14361c3a88cef809e2ae00a03282984aa8582",
+            "line": 7,
+            "path": "scripts/h62/item2/audit-yul/record_h69.py"
+          },
+          {
+            "blob": "2bc14361c3a88cef809e2ae00a03282984aa8582",
+            "line": 28,
+            "path": "scripts/h62/item2/audit-yul/record_h69.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-yul/record_h69.py"
+        ],
+        "driver": {
+          "blob": "2bc14361c3a88cef809e2ae00a03282984aa8582",
+          "line": 6,
+          "path": "scripts/h62/item2/audit-yul/record_h69.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "witness-json-read-before-rewrite",
+        "path": "tests/h62/item2/audit-yul/witnesses.json",
+        "purpose": "Reviewed witness-json-read-before-rewrite source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "7ff9d813c16399db12409fa0066e9802e2046e78"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "51194a0c5b64b5c260a17bc1645db40cb732a5f5",
+            "line": 14,
+            "path": "scripts/h62/item3/g52-differential/bootstrap.py"
+          },
+          {
+            "blob": "51194a0c5b64b5c260a17bc1645db40cb732a5f5",
+            "line": 38,
+            "path": "scripts/h62/item3/g52-differential/bootstrap.py"
+          },
+          {
+            "blob": "51194a0c5b64b5c260a17bc1645db40cb732a5f5",
+            "line": 39,
+            "path": "scripts/h62/item3/g52-differential/bootstrap.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item3/g52-differential/bootstrap.py"
+        ],
+        "driver": {
+          "blob": "51194a0c5b64b5c260a17bc1645db40cb732a5f5",
+          "line": 13,
+          "path": "scripts/h62/item3/g52-differential/bootstrap.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "reference-package-source-copy",
+        "path": "tests/h62/item3/g52-differential/package.json",
+        "purpose": "Reviewed reference-package-source-copy source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "2331d59b4f1c9c0699a7695bbcfd051463ec0596"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "f08074788981d2635375dcd531c34621ab29faa8",
+            "line": 38,
+            "path": "scripts/h62/item4/generic-p10/accept_semantics.py"
+          },
+          {
+            "blob": "f08074788981d2635375dcd531c34621ab29faa8",
+            "line": 41,
+            "path": "scripts/h62/item4/generic-p10/accept_semantics.py"
+          },
+          {
+            "blob": "f08074788981d2635375dcd531c34621ab29faa8",
+            "line": 45,
+            "path": "scripts/h62/item4/generic-p10/accept_semantics.py"
+          },
+          {
+            "blob": "f08074788981d2635375dcd531c34621ab29faa8",
+            "line": 82,
+            "path": "scripts/h62/item4/generic-p10/accept_semantics.py"
+          },
+          {
+            "blob": "f08074788981d2635375dcd531c34621ab29faa8",
+            "line": 49,
+            "path": "scripts/h62/item4/generic-p10/accept_semantics.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item4/generic-p10/accept_semantics.py"
+        ],
+        "driver": {
+          "blob": "f08074788981d2635375dcd531c34621ab29faa8",
+          "line": 89,
+          "path": "scripts/h62/item4/generic-p10/accept_semantics.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "owner-patch-apply-check-input",
+        "path": "tests/h62/item4/generic-p10/owner-migration.patch",
+        "purpose": "Reviewed owner-patch-apply-check-input source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "298a87f92a7b62ac2522890910f5280649dfa072"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "5568f8e28a28f5daf777efa0c5c7976f2b413a54",
+            "line": 18,
+            "path": "scripts/h62/item5/statement-graph/verify.py"
+          },
+          {
+            "blob": "5568f8e28a28f5daf777efa0c5c7976f2b413a54",
+            "line": 20,
+            "path": "scripts/h62/item5/statement-graph/verify.py"
+          },
+          {
+            "blob": "5568f8e28a28f5daf777efa0c5c7976f2b413a54",
+            "line": 96,
+            "path": "scripts/h62/item5/statement-graph/verify.py"
+          },
+          {
+            "blob": "5568f8e28a28f5daf777efa0c5c7976f2b413a54",
+            "line": 205,
+            "path": "scripts/h62/item5/statement-graph/verify.py"
+          },
+          {
+            "blob": "5568f8e28a28f5daf777efa0c5c7976f2b413a54",
+            "line": 206,
+            "path": "scripts/h62/item5/statement-graph/verify.py"
+          },
+          {
+            "blob": "5a455596d3fa56f6e2f82863aab75ed27fa7cba2",
+            "line": 335,
+            "path": "scripts/h62/item5/statement-graph/graph.py"
+          },
+          {
+            "blob": "5a455596d3fa56f6e2f82863aab75ed27fa7cba2",
+            "line": 315,
+            "path": "scripts/h62/item5/statement-graph/graph.py"
+          },
+          {
+            "blob": "5a455596d3fa56f6e2f82863aab75ed27fa7cba2",
+            "line": 326,
+            "path": "scripts/h62/item5/statement-graph/graph.py"
+          },
+          {
+            "blob": "5a455596d3fa56f6e2f82863aab75ed27fa7cba2",
+            "line": 28,
+            "path": "scripts/h62/item5/statement-graph/graph.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item5/statement-graph/verify.py"
+        ],
+        "driver": {
+          "blob": "5568f8e28a28f5daf777efa0c5c7976f2b413a54",
+          "line": 251,
+          "path": "scripts/h62/item5/statement-graph/verify.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "fixture-graph-catalog-argument-read",
+        "path": "tests/h62/item5/statement-graph/catalog.json",
+        "purpose": "Reviewed fixture-graph-catalog-argument-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "0ec5ad0b1cd83455e05aaf6933e5c1b819ff80fb"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "5568f8e28a28f5daf777efa0c5c7976f2b413a54",
+            "line": 18,
+            "path": "scripts/h62/item5/statement-graph/verify.py"
+          },
+          {
+            "blob": "5568f8e28a28f5daf777efa0c5c7976f2b413a54",
+            "line": 20,
+            "path": "scripts/h62/item5/statement-graph/verify.py"
+          },
+          {
+            "blob": "5568f8e28a28f5daf777efa0c5c7976f2b413a54",
+            "line": 96,
+            "path": "scripts/h62/item5/statement-graph/verify.py"
+          },
+          {
+            "blob": "5568f8e28a28f5daf777efa0c5c7976f2b413a54",
+            "line": 216,
+            "path": "scripts/h62/item5/statement-graph/verify.py"
+          },
+          {
+            "blob": "5568f8e28a28f5daf777efa0c5c7976f2b413a54",
+            "line": 217,
+            "path": "scripts/h62/item5/statement-graph/verify.py"
+          },
+          {
+            "blob": "5a455596d3fa56f6e2f82863aab75ed27fa7cba2",
+            "line": 335,
+            "path": "scripts/h62/item5/statement-graph/graph.py"
+          },
+          {
+            "blob": "5a455596d3fa56f6e2f82863aab75ed27fa7cba2",
+            "line": 315,
+            "path": "scripts/h62/item5/statement-graph/graph.py"
+          },
+          {
+            "blob": "5a455596d3fa56f6e2f82863aab75ed27fa7cba2",
+            "line": 326,
+            "path": "scripts/h62/item5/statement-graph/graph.py"
+          },
+          {
+            "blob": "5a455596d3fa56f6e2f82863aab75ed27fa7cba2",
+            "line": 28,
+            "path": "scripts/h62/item5/statement-graph/graph.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item5/statement-graph/verify.py"
+        ],
+        "driver": {
+          "blob": "5568f8e28a28f5daf777efa0c5c7976f2b413a54",
+          "line": 251,
+          "path": "scripts/h62/item5/statement-graph/verify.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "witness-graph-catalog-argument-read",
+        "path": "tests/h62/item5/statement-graph/witness-catalog.json",
+        "purpose": "Reviewed witness-graph-catalog-argument-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "c658b36363aa8dd49dfcc271f9e5d807e794cae3"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "6d36c87eb67a627cc2f18185a8ccf42ebba8a3c8",
+            "line": 4,
+            "path": "scripts/h62/item6/migrate-hash/export.py"
+          },
+          {
+            "blob": "6d36c87eb67a627cc2f18185a8ccf42ebba8a3c8",
+            "line": 36,
+            "path": "scripts/h62/item6/migrate-hash/export.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item6/migrate-hash/export.py"
+        ],
+        "driver": {
+          "blob": "6d36c87eb67a627cc2f18185a8ccf42ebba8a3c8",
+          "line": 4,
+          "path": "scripts/h62/item6/migrate-hash/export.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "coordination-json-read",
+        "path": "tests/h62/item6/migrate-hash/coordination.json",
+        "purpose": "Reviewed coordination-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "27d2219190dd0eb90508de6f954e634fe9fa1bef"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "13ec6719953f8f5747dfb6102c5491bb6d8f4235",
+            "line": 6,
+            "path": "scripts/h62/item6/migrate-optimizer/check_split.py"
+          },
+          {
+            "blob": "13ec6719953f8f5747dfb6102c5491bb6d8f4235",
+            "line": 9,
+            "path": "scripts/h62/item6/migrate-optimizer/check_split.py"
+          },
+          {
+            "blob": "13ec6719953f8f5747dfb6102c5491bb6d8f4235",
+            "line": 66,
+            "path": "scripts/h62/item6/migrate-optimizer/check_split.py"
+          },
+          {
+            "blob": "ce94d89ab5ccd7a137b798bb8f151d5ca5034f22",
+            "line": 5,
+            "path": "scripts/h62/item6/migrate-optimizer/bulk.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item6/migrate-optimizer/check_split.py"
+        ],
+        "driver": {
+          "blob": "13ec6719953f8f5747dfb6102c5491bb6d8f4235",
+          "line": 8,
+          "path": "scripts/h62/item6/migrate-optimizer/check_split.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "dependency-report-json-read",
+        "path": "tests/h62/item6/migrate-optimizer/dependency-report.json",
+        "purpose": "Reviewed dependency-report-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "0ae74707642aeddc34b404983496eb0c61f02374"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "ff642bece78b93da3e6cd534cdb66de4e73506b0",
+            "line": 22,
+            "path": "scripts/h62/item6/migrate-root-gate/cache-roundtrip.py"
+          },
+          {
+            "blob": "ff642bece78b93da3e6cd534cdb66de4e73506b0",
+            "line": 23,
+            "path": "scripts/h62/item6/migrate-root-gate/cache-roundtrip.py"
+          },
+          {
+            "blob": "ff642bece78b93da3e6cd534cdb66de4e73506b0",
+            "line": 42,
+            "path": "scripts/h62/item6/migrate-root-gate/cache-roundtrip.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item6/migrate-root-gate/cache-roundtrip.py"
+        ],
+        "driver": {
+          "blob": "ff642bece78b93da3e6cd534cdb66de4e73506b0",
+          "line": 215,
+          "path": "scripts/h62/item6/migrate-root-gate/cache-roundtrip.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "fixture-member-copytree",
+        "path": "tests/h62/item6/migrate-root-gate/cache-fixture/lakefile.toml",
+        "purpose": "Reviewed fixture-member-copytree source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "05416cd5863e03605414478a0fc3eb7c7da0e0bf"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "15d3c97cded1c7dc804ff8503d9e83e95d263069",
+            "line": 4,
+            "path": "scripts/h62/item6/migrate-storage/prepare_owner_overlay.py"
+          },
+          {
+            "blob": "15d3c97cded1c7dc804ff8503d9e83e95d263069",
+            "line": 16,
+            "path": "scripts/h62/item6/migrate-storage/prepare_owner_overlay.py"
+          },
+          {
+            "blob": "15d3c97cded1c7dc804ff8503d9e83e95d263069",
+            "line": 17,
+            "path": "scripts/h62/item6/migrate-storage/prepare_owner_overlay.py"
+          },
+          {
+            "blob": "59a40b765bb4ac3b6ff55ba6c03091889f209700",
+            "line": 7,
+            "path": "scripts/h62/item6/migrate-storage/census.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item6/migrate-storage/prepare_owner_overlay.py"
+        ],
+        "driver": {
+          "blob": "15d3c97cded1c7dc804ff8503d9e83e95d263069",
+          "line": 37,
+          "path": "scripts/h62/item6/migrate-storage/prepare_owner_overlay.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "owner-patch-digest-read",
+        "path": "tests/h62/item6/migrate-storage/collision-bound-owner.patch",
+        "purpose": "Reviewed owner-patch-digest-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "3435ad4d465c3b521cbd0646d6f112cf75ea7ecd"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "70f2ca8194120c34885ba740c10b2e3209b7c8f9",
+            "line": 4,
+            "path": "scripts/h62/item6/migrate-storage/report.py"
+          },
+          {
+            "blob": "70f2ca8194120c34885ba740c10b2e3209b7c8f9",
+            "line": 10,
+            "path": "scripts/h62/item6/migrate-storage/report.py"
+          },
+          {
+            "blob": "70f2ca8194120c34885ba740c10b2e3209b7c8f9",
+            "line": 28,
+            "path": "scripts/h62/item6/migrate-storage/report.py"
+          },
+          {
+            "blob": "70f2ca8194120c34885ba740c10b2e3209b7c8f9",
+            "line": 38,
+            "path": "scripts/h62/item6/migrate-storage/report.py"
+          },
+          {
+            "blob": "70f2ca8194120c34885ba740c10b2e3209b7c8f9",
+            "line": 39,
+            "path": "scripts/h62/item6/migrate-storage/report.py"
+          },
+          {
+            "blob": "59a40b765bb4ac3b6ff55ba6c03091889f209700",
+            "line": 7,
+            "path": "scripts/h62/item6/migrate-storage/census.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item6/migrate-storage/report.py"
+        ],
+        "driver": {
+          "blob": "70f2ca8194120c34885ba740c10b2e3209b7c8f9",
+          "line": 5,
+          "path": "scripts/h62/item6/migrate-storage/report.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "conditional-h70-proposal-digest-read",
+        "path": "tests/h62/item6/migrate-storage/hashed-layout-proposal.patch",
+        "purpose": "Reviewed conditional-h70-proposal-digest-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "348b4ae881076ca6aaff663e7c4072593f85ea22"
+      }
+    ]
+  },
+  "schema_version": 1
+}

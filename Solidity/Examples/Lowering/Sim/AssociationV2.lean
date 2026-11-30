@@ -1,0 +1,73 @@
+import Solidity.Correctness.Lowering.Sim.Match.AssociationV2
+import Solidity.Syntax.Elab.CallFrameProducerV2
+
+/-! Compatibility and initial-matching contract checks, frame controls and
+complete producer-state erasure. Coverage and caller provenance remain open. -/
+namespace Solidity.Examples.Lowering.Sim.AssociationV2
+
+/-- The proposed compatibility, initial matching and coverage obligations form
+one well-typed proposition, not a claimed theorem. -/
+example : Prop := Solidity.Correctness.Lowering.Sim.AssociationV2.Contract
+
+open Solidity.Goals.Shrink.Lowering
+open Solidity.Lowering.V07 (ContextMap)
+
+/-- The existing association enters only the preserved branch of the new one. -/
+example (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ)
+    (h : Solidity.Correctness.Lowering.Sim.Assoc b u m) :
+    Solidity.Correctness.Lowering.Sim.AssociationV2.AssocV2 b u m :=
+  Solidity.Correctness.Lowering.Sim.AssociationV2.of_assoc h
+
+/-- The additive association has the exact reviewed compatibility direction. -/
+example : Solidity.Correctness.Lowering.Sim.AssociationV2.Compatibility :=
+  Solidity.Correctness.Lowering.Sim.AssociationV2.compatibility
+
+/-- Initial matching covers every source state without an additional state premise. -/
+example : Solidity.Correctness.Lowering.Sim.AssociationV2.InitialMatching :=
+  Solidity.Correctness.Lowering.Sim.AssociationV2.initialMatching
+
+open Solidity.ElabCallTrace
+
+/-- Callback failures are preserved before placement. -/
+example [FreshNames] {C : Contract} {F : Ctx}
+    (input : RecursiveFrameInput C F) (err : String) :
+    runRecursiveFrame (fun _ => throw err) input = .error err := rfl
+
+/-- The detailed runner keeps both actual final mutable states. -/
+example [FreshNames] {C : Contract} {F : Ctx}
+    (input : RecursiveFrameInput C F) (after : ECtx × Nat) (memo : CallMemo) :
+    (runRecursiveFrame
+      (fun _ => do set after; modifyThe CallMemo (fun _ => memo); pure []) input).map
+        (fun output => (output.afterLocals, output.afterMemo)) = .ok (after, memo) := rfl
+
+/-- Erasure retains the produced block and counter while dropping the memo.
+This is a frame-runner control, not an actual recursive-caller witness. -/
+example [FreshNames] {C : Contract} {F : Ctx}
+    (input : RecursiveFrameInput C F) (after : ECtx × Nat) (memo : CallMemo) :
+    (runRecursiveFrame
+      (fun _ => do set after; modifyThe CallMemo (fun _ => memo); pure []) input).map
+        RecursiveFrameOutput.erase = .ok (.cons (.block .nil) .nil, after.2) := by
+  rw [runRecursiveFrame_erase]
+  rfl
+
+/-- Complete caller computation erasure preserves errors and both final states
+at every reader scope and initial state, not just the returned program. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (f : String)
+    (args : List RawExpr) (res : Option (Var × PrimTy)) (resW : Nat)
+    (targets ctor resNew selfFrame : Bool) (scope : ElabScope)
+    (locals : ECtx × Nat) (memo : CallMemo) :
+    (((elabCallRetWithV2 C rc f args res resW targets ctor resNew selfFrame).run scope).run
+      locals).run memo =
+    (((elabCallRetWith C rc f args res resW targets ctor resNew selfFrame).run scope).run
+      locals).run memo := by
+  rw [elabCallRetWithV2_eq]
+
+/-- The fixed binding producer has a kernel-proved ordinary success witness,
+not an externally evaluated success or a supplied production premise. -/
+example : ∃ s : Correctness.Lowering.Sim.AssociationV2.BindingOutput,
+    Correctness.Lowering.Total.Version.CalleeBinding.fromFunctions
+      Correctness.Lowering.Total.Decode.tablesS [] {pipeline := .legacy} "C" .nil
+      [("f", Correctness.Lowering.Sim.AssociationV2.emptyDeclaration)] 0 = some s :=
+  Correctness.Lowering.Sim.AssociationV2.emptyBinding_exists
+
+end Solidity.Examples.Lowering.Sim.AssociationV2

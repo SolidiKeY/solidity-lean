@@ -1,56 +1,6 @@
 import Solidity.Source.Eval
 import Solidity.Source.Hoare
 
-/-!
-# Well-typed run-time states (lane V04b, preservation)
-
-Most of a run-time state is typed by construction: a value of type `τ` is a
-`Val D τ` (ranges, enum bounds, byte lengths inside), locals are
-`Locals D Γ`, storage and transient storage are `Storage D L` over the
-logical layout (`Env.cellTy`), and every memory object carries its type
-(`Σ τ, Data D τ`). What is not intrinsic is **where references point**:
-
-- a `memory` reference of type `τ` must name an object of type `τ`
-  (`HeapTy`, the heap's typing), up to `bytes`/`string` (`STy.memShape`:
-  `bytes(s)` keeps the pointer of a `string memory s`);
-- a `storage` reference of type `τ` must name a path of declared type `τ`
-  (`Env.pathTy`);
-- no value is a `calldata` reference (the semantics creates none: calldata
-  references are a gap, `docs/feature-work/source-soundness.md`).
-
-`Val.RefOK`, `DataOK`, `RValOK`, `LocalsOK` state this for values, memory
-contents, run-time values and locals against a heap typing `H`; all are
-monotone in `H` (`HeapTy.Le`). `HeapOK` asks it of every object in a heap,
-against the heap's own typing.
-
-The machine's memory operations keep it (`alloc_ok`, `heapPut_ok`) and
-return values that satisfy it (`allocRef_ok`, `heapAt_ok`), and the typed
-reads succeed on it (`heapObj_ok`, `heapAt_ok`; `heapAt` has no caller in
-the interpreter): a read at the type the reference was made for is never
-`stuck`.
-
-Reads and writes of locals and memory locations keep it too, halts
-included (`writeLoc_local_pres`, `writeLoc_mem_pres`, `writeLoc_memByte_pres`,
-`memSet_pres`, `readLoc_*_pres`, `memElem_pres`); a written value must agree,
-and a value read agrees. These are preservation only: `HeapOK` says where
-references point, not that a top-level object of a memory reference type is
-an aggregate rather than a `Data.val`, so progress for memory accesses needs
-that shape invariant as well (`SoundnessExamples.ptrHeap_byte_stuck`).
-`HeapShaped` states it (`Data.Top`: a top-level object is a bare value only
-at a type without a location); allocation and writes keep it, and with it a
-byte write at a `bytes`/`string` address is never `stuck`
-(`writeLoc_memByte_ok`), nor is an element or member write of the
-element's or member's type (`memSet_ok`, `writeLoc_mem_ok`), nor a byte
-read (`heapBytes_ok`, `readLoc_memByte_ok`). With `HeapInner` too
-(`Data.Inner`: elements and members are bare values), nor is an
-element or member read (`memElem_ok`, `readLoc_mem_ok`). The zeroing
-allocator and the storage copier keep all three (`MemOK`, `zeroOK`,
-`loadOK`), as do local and memory
-writes of agreeing values and `delete` of a local or memory location
-(`deleteLoc_mem`); so do storage writes, deletions and copies into
-storage (`writeAt_mem`, `deleteOK`, `storeOK`): every location write of an agreeing value and
-every `delete` keeps `MemOK` (`writeLoc_memOK`, `deleteLoc_memOK`).
--/
 
 namespace Solidity.Source
 
@@ -58,12 +8,9 @@ open EM
 
 variable {E : Env}
 
-/-! ## Heap typings -/
 
-/-- A heap typing: the type of the object at each address. -/
 abbrev HeapTy := Nat → Option STy
 
-/-- `H'` extends `H`: every typed address keeps its type. -/
 def HeapTy.Le (H H' : HeapTy) : Prop := ∀ a τ, H a = some τ → H' a = some τ
 
 theorem HeapTy.Le.refl (H : HeapTy) : H.Le H := fun _ _ h => h
@@ -71,22 +18,22 @@ theorem HeapTy.Le.refl (H : HeapTy) : H.Le H := fun _ _ h => h
 theorem HeapTy.Le.trans {H₁ H₂ H₃ : HeapTy} (h₁ : H₁.Le H₂) (h₂ : H₂.Le H₃) : H₁.Le H₃ :=
   fun a τ h => h₂ a τ (h₁ a τ h)
 
-/-! ## References that agree with the state -/
 
-/-- A memory object's shape: `string` and `bytes` objects of one location
-are interchangeable (`bytes(s)` and `string(b)` keep the pointer). -/
 def STy.memShape : STy → STy
   | .string l => .bytes l
   | τ => τ
 
-/-- **A value's reference agrees with the heap typing and the layout.** -/
+example (τ : STy) : τ.memShape.memShape = τ.memShape := by
+  cases τ <;> rfl
+
+example (loc : DataLoc) : (STy.string loc).memShape = (STy.bytes loc).memShape := rfl
+
 def Val.RefOK (E : Env) (H : HeapTy) : {τ : STy} → Val E.layout τ → Prop
   | τ, .memRef _ a => ∃ σ, H a = some σ ∧ σ.memShape = τ.memShape
   | τ, .storRef _ p => E.pathTy p = some τ
   | _, .cdRef _ _ _ => True
   | _, _ => True
 
-/-- A value of a type without a location is no reference. -/
 theorem Val.refOK_of_loc {H : HeapTy} {τ : STy} (hτ : τ.loc? = none) (v : Val E.layout τ) :
     v.RefOK E H := by
   cases v with
@@ -103,7 +50,6 @@ theorem Val.RefOK.mono {H H' : HeapTy} (hle : H.Le H') {τ : STy} {v : Val E.lay
 
 mutual
 
-/-- **Memory contents whose references agree**. -/
 inductive DataOK (E : Env) (H : HeapTy) : {τ : STy} → Data E.layout τ → Prop where
   | val {τ : STy} {v : Val E.layout τ} : v.RefOK E H → DataOK E H (.val v)
   | bytes {l : DataLoc} (bs : List UInt8) : DataOK E H (Data.bytes (l := l) bs)
@@ -116,7 +62,6 @@ inductive DataOK (E : Env) (H : HeapTy) : {τ : STy} → Data E.layout τ → Pr
   | mapping {k v : STy} {m : KeyOf E.layout k → Data E.layout v} : (∀ key, DataOK E H (m key)) →
       DataOK E H (Data.mapping m)
 
-/-- Fields whose references agree. -/
 inductive DataListOK (E : Env) (H : HeapTy) : {τs : List STy} → DataList E.layout τs → Prop where
   | nil : DataListOK E H .nil
   | cons {τ : STy} {τs : List STy} {x : Data E.layout τ} {xs : DataList E.layout τs} :
@@ -144,7 +89,6 @@ end
 
 mutual
 
-/-- **Run-time values whose references agree**. -/
 def RValOK (E : Env) (H : HeapTy) : {τ : STy} → RVal E.layout τ → Prop
   | _, .val v => v.RefOK E H
   | _, .tuple vs => RValsOK E H vs
@@ -173,7 +117,6 @@ theorem RValsOK.mono {H H' : HeapTy} (hle : H.Le H') : {τs : List STy} → (vs 
 
 end
 
-/-- **Locals whose references agree**. -/
 def LocalsOK (E : Env) (H : HeapTy) : {Γ : RCtx} → Locals E.layout Γ → Prop
   | _, .nil => True
   | _, .cons v l => v.RefOK E H ∧ LocalsOK E H l
@@ -183,28 +126,21 @@ theorem LocalsOK.mono {H H' : HeapTy} (hle : H.Le H') : {Γ : RCtx} → (l : Loc
   | _, .nil, _ => trivial
   | _, .cons _ l, h => And.intro (Val.RefOK.mono hle h.1) (LocalsOK.mono hle l h.2)
 
-/-- Every local read from agreeing locals agrees. -/
 theorem LocalsOK.get {H : HeapTy} : {Γ : RCtx} → {τ : STy} → (l : Locals E.layout Γ) → (i : Idx Γ τ) →
     LocalsOK E H l → (l.get i).RefOK E H
   | _, _, .cons _ _, .here, h => h.1
   | _, _, .cons _ r, .there i, h => LocalsOK.get r i h.2
 
-/-- Writing an agreeing value keeps the locals agreeing. -/
 theorem LocalsOK.set {H : HeapTy} : {Γ : RCtx} → {τ : STy} → (l : Locals E.layout Γ) → (i : Idx Γ τ) →
     {v : Val E.layout τ} → LocalsOK E H l → v.RefOK E H → LocalsOK E H (l.set i v)
   | _, _, .cons _ _, .here, _, h, hv => And.intro hv h.2
   | _, _, .cons _ r, .there i, _, h, hv => And.intro h.1 (LocalsOK.set r i h.2 hv)
 
-/-! ## Heaps -/
 
-/-- **A well-typed heap**: every object's references agree with the heap's
-own typing. -/
 def HeapOK (h : Heap E.layout) : Prop := ∀ a x, h.get a = some x → DataOK E h.ty x.2
 
-/-- The empty heap is well typed. -/
 theorem HeapOK.empty : HeapOK (Heap.empty : Heap E.layout) := fun _ _ h => by cases h
 
-/-- Allocation extends the heap typing. -/
 theorem Heap.alloc_le (h : Heap E.layout) (x : Σ τ, Data E.layout τ) : HeapTy.Le h.ty (h.alloc x).1.ty := by
   intro a τ ha
   have hne : a ≠ h.next := by
@@ -214,12 +150,10 @@ theorem Heap.alloc_le (h : Heap E.layout) (x : Σ τ, Data E.layout τ) : HeapTy
   simp only [Heap.ty, Heap.alloc, hne, if_false] at ha ⊢
   exact ha
 
-/-- The allocated address has the object's type. -/
 theorem Heap.alloc_ty (h : Heap E.layout) (x : Σ τ, Data E.layout τ) :
     (h.alloc x).1.ty (h.alloc x).2 = some x.1 := by
   simp only [Heap.ty, Heap.alloc, if_true, Option.map_some]
 
-/-- **Allocation keeps a heap well typed**, given agreeing contents. -/
 theorem HeapOK.alloc {h : Heap E.layout} (hh : HeapOK h) {x : Σ τ, Data E.layout τ}
     (hx : DataOK E h.ty x.2) : HeapOK (h.alloc x).1 := by
   intro a y hy
@@ -231,8 +165,6 @@ theorem HeapOK.alloc {h : Heap E.layout} (hh : HeapOK h) {x : Σ τ, Data E.layo
   · have hy' : h.get a = some y := by simp only [Heap.get, Heap.alloc, e, if_false] at hy; exact hy
     exact (hh a y hy').mono (Heap.alloc_le h _)
 
-/-- **A write at the object's type keeps a heap well typed**, given
-agreeing contents. -/
 theorem HeapOK.write {h : Heap E.layout} (hh : HeapOK h) {a : Nat} {τ : STy} {x : Data E.layout τ}
     (hty : h.ty a = some τ) (hx : DataOK E h.ty x) : HeapOK (h.write a x hty) := by
   have hteq : (h.write a x hty).ty = h.ty := funext fun b => Heap.write_ty h a b x hty
@@ -246,10 +178,7 @@ theorem HeapOK.write {h : Heap E.layout} (hh : HeapOK h) {a : Nat} {τ : STy} {x
   · rw [Heap.write_other h e] at hy
     exact hh b y hy
 
-/-! ## The state invariant -/
 
-/-- **A well-typed machine state**, at least as typed as `H`: its heap is
-well typed and extends `H`. -/
 structure StOK (E : Env) (H : HeapTy) (s : St E) : Prop where
   heap : HeapOK s.heap
   le : H.Le s.heap.ty
@@ -257,17 +186,13 @@ structure StOK (E : Env) (H : HeapTy) (s : St E) : Prop where
 theorem StOK.weaken {H H' : HeapTy} {s : St E} (h : StOK E H' s) (hle : H.Le H') : StOK E H s :=
   ⟨h.heap, hle.trans h.le⟩
 
-/-- A well-typed interpreter state: the machine state and the locals. -/
 def EMOK (E : Env) {Γ : RCtx} (H : HeapTy) (x : EMState E Γ) : Prop :=
   StOK E H x.2 ∧ LocalsOK E x.2.heap.ty x.1
 
-/-! ## Memory operations keep it (preservation) -/
 
 section
 variable {Γ : RCtx}
 
-/-- **`alloc`**: a well-typed state stays well typed, extended by the new
-object's address. -/
 theorem alloc_ok {H : HeapTy} {τ : STy} (x : Data E.layout τ) {X : Halt → EMState E Γ → Prop} :
     Hoare (fun y => EMOK E H y ∧ DataOK E y.2.heap.ty x) (alloc x : EM E Γ Nat)
       (fun a y => EMOK E H y ∧ y.2.heap.ty a = some τ) X := by
@@ -275,9 +200,6 @@ theorem alloc_ok {H : HeapTy} {τ : STy} (x : Data E.layout τ) {X : Halt → EM
   exact ⟨⟨⟨hh.alloc hx, hle.trans (Heap.alloc_le s.heap _)⟩, LocalsOK.mono (Heap.alloc_le s.heap _) l hl⟩,
     Heap.alloc_ty s.heap ⟨τ, x⟩⟩
 
-/-- **`allocRef`**: the new reference agrees with the new heap (a
-reference type in `memory`; otherwise the result is `stuck`, which a
-well-typed caller never asks for). -/
 theorem allocRef_ok {H : HeapTy} {τ : STy} (x : Data E.layout τ) (hm : τ.loc? = some .memory)
     {X : Halt → EMState E Γ → Prop} :
     Hoare (fun y => EMOK E H y ∧ DataOK E y.2.heap.ty x) (allocRef x : EM E Γ (Val E.layout τ))
@@ -285,8 +207,6 @@ theorem allocRef_ok {H : HeapTy} {τ : STy} (x : Data E.layout τ) (hm : τ.loc?
   refine Hoare.bind (alloc_ok x) fun a => ?_
   refine Hoare.dite' (fun h => Hoare.pure' fun y hy => ⟨hy.1, τ, hy.2, rfl⟩) (fun h => absurd hm h)
 
-/-- **`heapPut`**: a write of agreeing contents keeps the state well
-typed; it is `stuck` only at an address whose object has another type. -/
 theorem heapPut_ok {H : HeapTy} (a : Nat) (x : Σ τ, Data E.layout τ) :
     Hoare (fun y => EMOK E H y ∧ DataOK E y.2.heap.ty x.2) (heapPut a x : EM E Γ Unit)
       (fun _ y => EMOK E H y) (fun e y => EMOK E H y ∧ (NotStuck e ∨ y.2.heap.ty a ≠ some x.1)) := by
@@ -306,7 +226,6 @@ theorem heapPut_ok {H : HeapTy} (a : Nat) (x : Σ τ, Data E.layout τ) :
     subst hs
     exact ⟨hok, .inr h⟩
 
-/-- **`heapObj`**: the object at an address the typing knows, agreeing. -/
 theorem heapObj_ok {H : HeapTy} (a : Nat) {τ : STy} :
     Hoare (fun y => EMOK E H y ∧ y.2.heap.ty a = some τ) (heapObj a : EM E Γ (Σ σ, Data E.layout σ))
       (fun x y => EMOK E H y ∧ x.1 = τ ∧ DataOK E y.2.heap.ty x.2) (fun _ _ => False) := by
@@ -329,8 +248,6 @@ theorem heapObj_ok {H : HeapTy} (a : Nat) {τ : STy} :
     rw [hg] at hty
     cases hty
 
-/-- **`heapAt`, progress and preservation**: a read at the type the heap
-typing gives is never `stuck` and returns agreeing contents. -/
 theorem heapAt_ok {H : HeapTy} (a : Nat) (τ : STy) :
     Hoare (fun y => EMOK E H y ∧ y.2.heap.ty a = some τ) (heapAt a τ : EM E Γ (Data E.layout τ))
       (fun x y => EMOK E H y ∧ DataOK E y.2.heap.ty x) (fun _ _ => False) := by
@@ -340,7 +257,6 @@ theorem heapAt_ok {H : HeapTy} (a : Nat) (τ : STy) :
   subst h
   exact Hoare.pure' fun y hy => ⟨hy.1, hy.2.2⟩
 
-/-- **`storRef`**: a storage reference to a path of its type agrees. -/
 theorem storRef_ok {P : EMState E Γ → Prop} {τ : STy} (p : SPath) (hs : τ.loc? = some .storage)
     (hp : E.pathTy p = some τ) {X : Halt → EMState E Γ → Prop} :
     Hoare P (storRef τ p : EM E Γ (Val E.layout τ)) (fun v y => P y ∧ ∀ H, v.RefOK E H) X := by
@@ -349,11 +265,7 @@ theorem storRef_ok {P : EMState E Γ → Prop} {τ : STy} (p : SPath) (hs : τ.l
   exact Hoare.pure' fun y hy => ⟨hy, fun _ => hp⟩
 
 
-/-! ## Writes and reads of locations keep it -/
 
-/-- **`heapObj`, preservation**, with any halt condition that holds at a
-dangling address: the object read has the address's type and agrees; the
-state is unchanged, so any `P` stronger than `EMOK` is kept. -/
 theorem heapObj_gen {H : HeapTy} {P : EMState E Γ → Prop} {X : Halt → EMState E Γ → Prop}
     (hP : ∀ y, P y → EMOK E H y)
     (hX : ∀ y, P y → y.2.heap.get a = none → X (.stuck "dangling memory reference") y) :
@@ -372,19 +284,16 @@ theorem heapObj_gen {H : HeapTy} {P : EMState E Γ → Prop} {X : Halt → EMSta
   · rename_i hg
     exact Hoare.halt' fun y ⟨hs, hp⟩ => by subst hs; exact hX y hp hg
 
-/-- **`heapObj`, preservation**: `heapObj_gen` with `EMOK` on halts. -/
 theorem heapObj_pres {H : HeapTy} {P : EMState E Γ → Prop} (hP : ∀ y, P y → EMOK E H y) (a : Nat) :
     Hoare P (heapObj a : EM E Γ (Σ σ, Data E.layout σ))
       (fun x y => P y ∧ y.2.heap.ty a = some x.1 ∧ DataOK E y.2.heap.ty x.2) (fun _ y => EMOK E H y) :=
   heapObj_gen hP fun y hy _ => hP y hy
 
-/-- **`heapPut`, preservation**: halts included. -/
 theorem heapPut_pres {H : HeapTy} (a : Nat) (x : Σ τ, Data E.layout τ) :
     Hoare (fun y => EMOK E H y ∧ DataOK E y.2.heap.ty x.2) (heapPut a x : EM E Γ Unit)
       (fun _ y => EMOK E H y) (fun _ y => EMOK E H y) :=
   Hoare.conseq (heapPut_ok a x) (fun _ h => h) (fun _ _ h => h) (fun _ _ h => h.1)
 
-/-- Replacing a field by agreeing contents keeps the fields agreeing. -/
 theorem DataListOK.setNth {H : HeapTy} : {τs : List STy} → (fs : DataList E.layout τs) → (i : Nat) →
     {τ : STy} → (y : Data E.layout τ) → {fs' : DataList E.layout τs} → DataListOK E H fs →
     DataOK E H y → fs.setNth i y = .ok fs' → DataListOK E H fs'
@@ -410,8 +319,6 @@ theorem DataListOK.setNth {H : HeapTy} : {τs : List STy} → (fs : DataList E.l
         cases h
         exact .cons hx (DataListOK.setNth r i y hr hy hr')
 
-/-- **`memSet`, preservation**: storing an agreeing value as an element or
-member keeps the state well typed (whether or not the write succeeds). -/
 theorem memSet_pres {H : HeapTy} (a i : Nat) {τ : STy} (v : Val E.layout τ) :
     Hoare (fun y => EMOK E H y ∧ v.RefOK E y.2.heap.ty) (memSet a i v : EM E Γ Unit)
       (fun _ y => EMOK E H y) (fun _ y => EMOK E H y) := by
@@ -441,15 +348,11 @@ theorem memSet_pres {H : HeapTy} (a i : Nat) {τ : STy} (v : Val E.layout τ) :
       | ok fs' => exact ⟨hok, .struct (hfs.setNth fs i _ (.val hv) hr)⟩
   | _ => exact Hoare.halt' fun y hy => hy.1.1
 
-/-- **`writeLoc` to memory, preservation**: an element or member write of
-an agreeing value keeps the state well typed. -/
 theorem writeLoc_mem_pres {H : HeapTy} (F : Fr) (n a i : Nat) {τ : STy} (v : Val E.layout τ) :
     Hoare (fun y => EMOK E H y ∧ v.RefOK E y.2.heap.ty) (writeLoc F n (.mem a i) v : EM E Γ Unit)
       (fun _ y => EMOK E H y) (fun _ y => EMOK E H y) :=
   memSet_pres a i v
 
-/-- **`writeLoc` to a memory byte, preservation**: a byte write into a
-`bytes` or `string` keeps the state well typed. -/
 theorem writeLoc_memByte_pres {H : HeapTy} (F : Fr) (n a i : Nat) (v : Val E.layout (.fixedBytes 1 (by decide))) :
     Hoare (EMOK E H) (writeLoc F n (.memByte a i) v : EM E Γ Unit)
       (fun _ y => EMOK E H y) (fun _ y => EMOK E H y) := by
@@ -464,7 +367,6 @@ theorem writeLoc_memByte_pres {H : HeapTy} (F : Fr) (n a i : Nat) (v : Val E.lay
       (fun _ _ h => h) (fun _ _ h => h)) (fun _ => Hoare.lift' fun y hy => hy.1)
   | _ => exact Hoare.halt' fun y hy => hy.1
 
-/-- **`writeLoc` to a local, preservation.** -/
 theorem writeLoc_local_pres {H : HeapTy} (F : Fr) (n : Nat) {τ : STy} (i : Idx Γ τ) (v : Val E.layout τ) :
     Hoare (fun y => EMOK E H y ∧ v.RefOK E y.2.heap.ty) (writeLoc F n (.local i) v : EM E Γ Unit)
       (fun _ y => EMOK E H y) (fun _ y => EMOK E H y) := by
@@ -475,7 +377,6 @@ theorem writeLoc_local_pres {H : HeapTy} (F : Fr) (n : Nat) {τ : STy} (i : Idx 
   subst hl
   exact ⟨hs, LocalsOK.set _ i hlo hv⟩
 
-/-- A field read from agreeing fields agrees. -/
 theorem DataListOK.nth {H : HeapTy} : {τs : List STy} → (fs : DataList E.layout τs) → DataListOK E H fs →
     (i : Nat) → (τ : STy) → {x : Data E.layout τ} → fs.nth i τ = .ok x → DataOK E H x
   | _, .nil, _, _, _, _, h => by simp only [DataList.nth, stuck] at h; cases h
@@ -493,14 +394,12 @@ theorem DataListOK.nth {H : HeapTy} : {τs : List STy} → (fs : DataList E.layo
     cases hf with
     | cons _ hr => exact DataListOK.nth r hr i τ (by simpa only [DataList.nth] using h)
 
-/-- An element read as a value agrees. -/
 theorem asVal_ok {H : HeapTy} {τ : STy} {x : Data E.layout τ} (hx : DataOK E H x) {v : Val E.layout τ}
     (h : x.asVal = .ok v) : v.RefOK E H := by
   cases hx with
   | val hv => simp only [Data.asVal, pure, Except.pure, Except.ok.injEq] at h; subst h; exact hv
   | _ => simp only [Data.asVal, stuck] at h; cases h
 
-/-- **`memElem`, preservation**: the element or member read agrees. -/
 theorem memElem_pres {H : HeapTy} (a i : Nat) (τ : STy) :
     Hoare (EMOK E H) (memElem a i τ : EM E Γ (Val E.layout τ))
       (fun v y => EMOK E H y ∧ v.RefOK E y.2.heap.ty) (fun _ y => EMOK E H y) := by
@@ -530,7 +429,6 @@ theorem memElem_pres {H : HeapTy} (a i : Nat) (τ : STy) :
   | _ => exact Hoare.halt' fun y hy => hy.1
 
 
-/-- **`readLoc` of a local, preservation**: the value read agrees. -/
 theorem readLoc_local_pres {H : HeapTy} (F : Fr) {τ : STy} (i : Idx Γ τ) :
     Hoare (EMOK E H) (readLoc F (.local i) : EM E Γ (Val E.layout τ))
       (fun v y => EMOK E H y ∧ v.RefOK E y.2.heap.ty) (fun _ y => EMOK E H y) := by
@@ -540,13 +438,11 @@ theorem readLoc_local_pres {H : HeapTy} (F : Fr) {τ : STy} (i : Idx Γ τ) :
   subst hl
   exact LocalsOK.get _ i hok.2
 
-/-- **`readLoc` of memory, preservation**: an element or member read agrees. -/
 theorem readLoc_mem_pres {H : HeapTy} (F : Fr) (a i : Nat) {τ : STy} :
     Hoare (EMOK E H) (readLoc F (.mem a i) : EM E Γ (Val E.layout τ))
       (fun v y => EMOK E H y ∧ v.RefOK E y.2.heap.ty) (fun _ y => EMOK E H y) :=
   memElem_pres a i τ
 
-/-- **`readLoc` of a memory byte, preservation**: the state is unchanged. -/
 theorem readLoc_memByte_pres {H : HeapTy} (F : Fr) (a i : Nat) :
     Hoare (EMOK E H) (readLoc F (.memByte a i) : EM E Γ (Val E.layout (.fixedBytes 1 (by decide))))
       (fun _ y => EMOK E H y) (fun _ y => EMOK E H y) := by
@@ -563,22 +459,15 @@ theorem readLoc_memByte_pres {H : HeapTy} (F : Fr) (a i : Nat) :
     · exact Hoare.lift' fun y hy => hy
 
 
-/-! ## Object shapes (for progress of memory accesses) -/
 
-/-- **A top-level memory object has its aggregate shape**: it is a
-`Data.val` only at a type without a location (never a bare pointer). (`HeapOK` does not
-say this; `SoundnessExamples.ptrHeap_byte_stuck`.) -/
 def Data.Top {τ : STy} : Data E.layout τ → Prop
   | .val _ => τ.loc? = none
   | _ => True
 
-/-- Every object of the heap has its shape. -/
 def HeapShaped (h : Heap E.layout) : Prop := ∀ a x, h.get a = some x → Data.Top x.2
 
-/-- The empty heap is shaped. -/
 theorem HeapShaped.empty : HeapShaped (Heap.empty : Heap E.layout) := fun _ _ h => by cases h
 
-/-- **Allocation keeps a heap shaped**, given a shaped object. -/
 theorem HeapShaped.alloc {h : Heap E.layout} (hh : HeapShaped h) {x : Σ τ, Data E.layout τ}
     (hx : Data.Top x.2) : HeapShaped (h.alloc x).1 := by
   intro a y hy
@@ -590,7 +479,6 @@ theorem HeapShaped.alloc {h : Heap E.layout} (hh : HeapShaped h) {x : Σ τ, Dat
   · have hy' : h.get a = some y := by simp only [Heap.get, Heap.alloc, e, if_false] at hy; exact hy
     exact hh a y hy'
 
-/-- **A write keeps a heap shaped**, given a shaped object. -/
 theorem HeapShaped.write {h : Heap E.layout} (hh : HeapShaped h) {a : Nat} {τ : STy} {x : Data E.layout τ}
     (hty : h.ty a = some τ) (hx : Data.Top x) : HeapShaped (h.write a x hty) := by
   intro b y hy
@@ -602,9 +490,6 @@ theorem HeapShaped.write {h : Heap E.layout} (hh : HeapShaped h) {a : Nat} {τ :
   · rw [Heap.write_other h e] at hy
     exact hh b y hy
 
-/-- **`heapPut`, progress and preservation of shapes**: a write at the
-address's own type, of agreeing and shaped contents, succeeds and keeps the
-state well typed and shaped. -/
 theorem heapPut_shaped {H : HeapTy} (a : Nat) (x : Σ τ, Data E.layout τ) :
     Hoare (fun y => (EMOK E H y ∧ HeapShaped y.2.heap) ∧ y.2.heap.ty a = some x.1 ∧
         DataOK E y.2.heap.ty x.2 ∧ Data.Top x.2)
@@ -627,8 +512,6 @@ theorem heapPut_shaped {H : HeapTy} (a : Nat) (x : Σ τ, Data E.layout τ) :
     subst hs
     exact h hty
 
-/-- **`heapObj` in a shaped heap**: as `heapObj_gen`, and the object read
-has its shape. -/
 theorem heapObj_top {H : HeapTy} {P : EMState E Γ → Prop} {X : Halt → EMState E Γ → Prop}
     (hP : ∀ y, P y → EMOK E H y ∧ HeapShaped y.2.heap)
     (hX : ∀ y, P y → y.2.heap.get a = none → X (.stuck "dangling memory reference") y) :
@@ -647,18 +530,12 @@ theorem heapObj_top {H : HeapTy} {P : EMState E Γ → Prop} {X : Halt → EMSta
   · rename_i hg
     exact Hoare.halt' fun y ⟨hs, hp⟩ => by subst hs; exact hX y hp hg
 
-/-- The memory shape of `bytes`: a `bytes` or a `string`. -/
 theorem STy.memShape_bytes {σ : STy} {l : DataLoc} (h : σ.memShape = .bytes l) :
     σ = .bytes l ∨ σ = .string l := by
   cases σ <;> simp only [STy.memShape, STy.bytes.injEq, reduceCtorEq] at h
   · exact .inl (by rw [h])
   · exact .inr (by rw [h])
 
-/-- **`writeLoc` to a memory byte, progress and preservation**: at an
-address the heap typing gives a `bytes` or `string` type, in a shaped
-heap, a byte write is never `stuck` (the code writes or panics; the
-statement excludes only `stuck`). A `memory` reference to a `bytes` or
-`string` gives the precondition (`STy.memShape_bytes`, `Val.RefOK`, `StOK.le`). -/
 theorem writeLoc_memByte_ok {H : HeapTy} (F : Fr) (n a i : Nat) (v : Val E.layout (.fixedBytes 1 (by decide))) :
     Hoare (fun y => (EMOK E H y ∧ HeapShaped y.2.heap) ∧
         ∃ l, y.2.heap.ty a = some (.bytes l) ∨ y.2.heap.ty a = some (.string l))
@@ -690,7 +567,6 @@ theorem writeLoc_memByte_ok {H : HeapTy} (F : Fr) (n a i : Nat) (v : Val E.layou
     rcases hl with hl | hl <;> cases hl
 
 
-/-- Replacing a field at its own type succeeds. -/
 theorem DataList.setNth_ok {τ : STy} (y : Data E.layout τ) : {τs : List STy} → (fs : DataList E.layout τs) →
     (i : Nat) → τs[i]? = some τ → ∃ fs', fs.setNth i y = .ok fs'
   | _, .nil, _, h => by simp only [List.getElem?_nil, reduceCtorEq] at h
@@ -703,10 +579,6 @@ theorem DataList.setNth_ok {τ : STy} (y : Data E.layout τ) : {τs : List STy} 
     obtain ⟨r', hr⟩ := DataList.setNth_ok y r i h
     exact ⟨_, by simp only [DataList.setNth, hr]; rfl⟩
 
-/-- **`memSet`, progress and preservation**: storing an agreeing value as
-an element of an array of its type, or as a member of its type, in a
-shaped heap, is never `stuck` (the code writes, or panics out of bounds;
-the statement excludes only `stuck`). -/
 theorem memSet_ok {H : HeapTy} (a i : Nat) {τ : STy} (v : Val E.layout τ) :
     Hoare (fun y => ((EMOK E H y ∧ HeapShaped y.2.heap) ∧ v.RefOK E y.2.heap.ty) ∧
         ((∃ l k, y.2.heap.ty a = some (.array l τ k)) ∨
@@ -758,7 +630,6 @@ theorem memSet_ok {H : HeapTy} (a i : Nat) {τ : STy} (v : Val E.layout τ) :
     rcases hc with ⟨_, _, hc⟩ | ⟨_, _, hc, _⟩ <;> rw [hty] at hc <;> cases hc
 
 
-/-- **`writeLoc` to memory, progress and preservation** (`memSet_ok`). -/
 theorem writeLoc_mem_ok {H : HeapTy} (F : Fr) (n a i : Nat) {τ : STy} (v : Val E.layout τ) :
     Hoare (fun y => ((EMOK E H y ∧ HeapShaped y.2.heap) ∧ v.RefOK E y.2.heap.ty) ∧
         ((∃ l k, y.2.heap.ty a = some (.array l τ k)) ∨
@@ -769,14 +640,11 @@ theorem writeLoc_mem_ok {H : HeapTy} (F : Fr) (n a i : Nat) {τ : STy} (v : Val 
   memSet_ok a i v
 
 
-/-- Only an array has an array memory shape (inversion). -/
 theorem STy.memShape_array {σ ρ : STy} {l : DataLoc} {k : Option Nat}
     (h : σ.memShape = .array l ρ k) : σ = .array l ρ k := by
   cases σ <;> simp only [STy.memShape, reduceCtorEq] at h
   exact h
 
-/-- **`heapBytes`, progress**: at an address the heap typing gives a
-`bytes` or `string` type, in a shaped heap, the read succeeds. -/
 theorem heapBytes_ok {H : HeapTy} {P : EMState E Γ → Prop} (a : Nat)
     (hP : ∀ y, P y → (EMOK E H y ∧ HeapShaped y.2.heap) ∧
       ∃ l, y.2.heap.ty a = some (.bytes l) ∨ y.2.heap.ty a = some (.string l)) :
@@ -801,9 +669,6 @@ theorem heapBytes_ok {H : HeapTy} {P : EMState E Γ → Prop} (a : Nat)
     rw [hty] at hl
     rcases hl with hl | hl <;> cases hl
 
-/-- **`readLoc` of a memory byte, progress and preservation**: at a
-`bytes`/`string` address in a shaped heap, the read is never `stuck` (the
-code reads or panics out of bounds; the statement excludes only `stuck`). -/
 theorem readLoc_memByte_ok {H : HeapTy} (F : Fr) (a i : Nat) :
     Hoare (fun y => (EMOK E H y ∧ HeapShaped y.2.heap) ∧
         ∃ l, y.2.heap.ty a = some (.bytes l) ∨ y.2.heap.ty a = some (.string l))
@@ -818,26 +683,18 @@ theorem readLoc_memByte_ok {H : HeapTy} (F : Fr) (a i : Nat) :
   · exact Hoare.lift' fun y hy => ⟨hy.1, trivial⟩
 
 
-/-! ## Inline elements (for progress of memory element reads) -/
 
-/-- Every field is a bare value. -/
 def DataList.AllVal : {τs : List STy} → DataList E.layout τs → Prop
   | _, .nil => True
   | _, .cons x r => (∃ v, x = Data.val v) ∧ r.AllVal
 
-/-- **The elements of a top-level object are bare values**: an array's
-elements and a struct's members are `Data.val` (nested aggregates are
-separate objects, referenced by pointer). -/
 def Data.Inner {τ : STy} : Data E.layout τ → Prop
   | .array _ _ xs => ∀ j, ∃ v, xs j = Data.val v
   | .struct fs => fs.AllVal
   | _ => True
 
-/-- Every object of the heap has bare-value elements. -/
 def HeapInner (h : Heap E.layout) : Prop := ∀ a x, h.get a = some x → Data.Inner x.2
 
-/-- A field read at its own type from bare-value fields succeeds with a
-bare value. -/
 theorem DataList.nth_val {τ : STy} : {τs : List STy} → (fs : DataList E.layout τs) → fs.AllVal →
     (i : Nat) → τs[i]? = some τ → ∃ v, fs.nth i τ = .ok (Data.val v)
   | _, .nil, _, _, h => by simp only [List.getElem?_nil, reduceCtorEq] at h
@@ -853,8 +710,6 @@ theorem DataList.nth_val {τ : STy} : {τs : List STy} → (fs : DataList E.layo
     obtain ⟨v, hv⟩ := DataList.nth_val r hf.2 i h
     exact ⟨v, by simp only [DataList.nth]; exact hv⟩
 
-/-- **`heapObj`, with the cell**: the object read is the one at the
-address (any `P` is kept). -/
 theorem heapObj_get {P : EMState E Γ → Prop} {X : Halt → EMState E Γ → Prop}
     (hX : ∀ y, P y → y.2.heap.get a = none → X (.stuck "dangling memory reference") y) :
     Hoare P (heapObj a : EM E Γ (Σ σ, Data E.layout σ)) (fun x y => P y ∧ y.2.heap.get a = some x) X := by
@@ -866,12 +721,6 @@ theorem heapObj_get {P : EMState E Γ → Prop} {X : Halt → EMState E Γ → P
   · rename_i hg
     exact Hoare.halt' fun y ⟨hs, hp⟩ => by subst hs; exact hX y hp hg
 
-/-- **`memElem`, progress and preservation**: an element of an array of
-type `τ`, or a member of type `τ`, in a shaped heap with bare-value
-elements, is read without getting `stuck` (the code reads or panics out of
-bounds; the statement excludes only `stuck`), and the value read agrees.
-The state is unchanged, but the postcondition does not restate
-`HeapInner`. -/
 theorem memElem_ok {H : HeapTy} (a i : Nat) (τ : STy) :
     Hoare (fun y => ((EMOK E H y ∧ HeapShaped y.2.heap) ∧ HeapInner y.2.heap) ∧
         ((∃ l k, y.2.heap.ty a = some (.array l τ k)) ∨
@@ -939,10 +788,8 @@ theorem memElem_ok {H : HeapTy} (a i : Nat) (τ : STy) :
     rcases hc with ⟨_, _, hc⟩ | ⟨_, _, hc, _⟩ <;> cases hc
 
 
-/-- The empty heap has bare-value elements. -/
 theorem HeapInner.empty : HeapInner (Heap.empty : Heap E.layout) := fun _ _ h => by cases h
 
-/-- **Allocation keeps bare-value elements**, given such an object. -/
 theorem HeapInner.alloc {h : Heap E.layout} (hh : HeapInner h) {x : Σ τ, Data E.layout τ}
     (hx : Data.Inner x.2) : HeapInner (h.alloc x).1 := by
   intro a y hy
@@ -954,7 +801,6 @@ theorem HeapInner.alloc {h : Heap E.layout} (hh : HeapInner h) {x : Σ τ, Data 
   · have hy' : h.get a = some y := by simp only [Heap.get, Heap.alloc, e, if_false] at hy; exact hy
     exact hh a y hy'
 
-/-- **A write keeps bare-value elements**, given such an object. -/
 theorem HeapInner.write {h : Heap E.layout} (hh : HeapInner h) {a : Nat} {τ : STy} {x : Data E.layout τ}
     (hty : h.ty a = some τ) (hx : Data.Inner x) : HeapInner (h.write a x hty) := by
   intro b y hy
@@ -966,7 +812,6 @@ theorem HeapInner.write {h : Heap E.layout} (hh : HeapInner h) {a : Nat} {τ : S
   · rw [Heap.write_other h e] at hy
     exact hh b y hy
 
-/-- **`readLoc` of memory, progress and preservation** (`memElem_ok`). -/
 theorem readLoc_mem_ok {H : HeapTy} (F : Fr) (a i : Nat) {τ : STy} :
     Hoare (fun y => ((EMOK E H y ∧ HeapShaped y.2.heap) ∧ HeapInner y.2.heap) ∧
         ((∃ l k, y.2.heap.ty a = some (.array l τ k)) ∨
@@ -977,7 +822,6 @@ theorem readLoc_mem_ok {H : HeapTy} (F : Fr) (a i : Nat) {τ : STy} :
   memElem_ok a i τ
 
 
-/-- **`heapPut` keeps bare-value elements**, given such an object. -/
 theorem heapPut_inner (a : Nat) (x : Σ τ, Data E.layout τ) :
     Hoare (fun y => HeapInner y.2.heap ∧ Data.Inner x.2) (heapPut a x : EM E Γ Unit)
       (fun _ y => HeapInner y.2.heap) (fun _ y => HeapInner y.2.heap) := by
@@ -989,7 +833,6 @@ theorem heapPut_inner (a : Nat) (x : Σ τ, Data E.layout τ) :
   subst hs
   exact hi.write h hx
 
-/-- Replacing a field by a bare value keeps bare-value fields. -/
 theorem DataList.AllVal.setNth {τ : STy} {v : Val E.layout τ} : {τs : List STy} →
     (fs : DataList E.layout τs) → (i : Nat) → {fs' : DataList E.layout τs} → fs.AllVal →
     fs.setNth i (Data.val v) = .ok fs' → fs'.AllVal
@@ -1013,8 +856,6 @@ theorem DataList.AllVal.setNth {τ : STy} {v : Val E.layout τ} : {τs : List ST
       cases h
       exact ⟨hf.1, DataList.AllVal.setNth r i hf.2 hr'⟩
 
-/-- **`memSet` keeps bare-value elements** (halts included): it stores a
-`Data.val` and keeps the other elements. -/
 theorem memSet_inner (a i : Nat) {τ : STy} (v : Val E.layout τ) :
     Hoare (fun y => HeapInner y.2.heap) (memSet a i v : EM E Γ Unit)
       (fun _ y => HeapInner y.2.heap) (fun _ y => HeapInner y.2.heap) := by
@@ -1040,7 +881,6 @@ theorem memSet_inner (a i : Nat) {τ : STy} (v : Val E.layout τ) :
   | _ => exact Hoare.halt' fun y hy => hy.1
 
 
-/-- **A memory byte write keeps bare-value elements** (halts included). -/
 theorem writeLoc_memByte_inner (F : Fr) (n a i : Nat) (v : Val E.layout (.fixedBytes 1 (by decide))) :
     Hoare (fun y => HeapInner y.2.heap) (writeLoc F n (.memByte a i) v : EM E Γ Unit)
       (fun _ y => HeapInner y.2.heap) (fun _ y => HeapInner y.2.heap) := by
@@ -1056,10 +896,7 @@ theorem writeLoc_memByte_inner (F : Fr) (n a i : Nat) (v : Val E.layout (.fixedB
   | _ => exact Hoare.halt' fun y hy => hy.1
 
 
-/-! ## Zeroed objects keep the invariants -/
 
-/-- The full memory invariant: well typed (at least as typed as `H`),
-shaped, with bare-value elements. -/
 def MemOK (E : Env) {Γ : RCtx} (H : HeapTy) (y : EMState E Γ) : Prop :=
   EMOK E H y ∧ HeapShaped y.2.heap ∧ HeapInner y.2.heap
 
@@ -1071,9 +908,6 @@ theorem MemOK.le {H : HeapTy} {y : EMState E Γ} (h : MemOK E H y) : H.Le y.2.he
 theorem MemOK.weaken {H H' : HeapTy} {y : EMState E Γ} (h : MemOK E H' y) (hle : H.Le H') : MemOK E H y :=
   ⟨⟨h.1.1.weaken hle, h.1.2⟩, h.2⟩
 
-/-- **Growing the heap typing**: a step that keeps `MemOK` at every heap
-typing `H'` keeps it at `H`, and a fact `R` of the starting state's typing
-is returned for some `H'` below the final typing (`∃ H', R H' ∧ H'.Le …`). -/
 theorem Hoare.memGrow {m : EM E Γ α} {Q : α → EMState E Γ → Prop} {H : HeapTy} {R : HeapTy → Prop}
     (h : ∀ H', Hoare (MemOK E H') m (fun a y => MemOK E H' y ∧ Q a y) (fun _ y => MemOK E H' y)) :
     Hoare (fun y => MemOK E H y ∧ R y.2.heap.ty) m
@@ -1087,13 +921,10 @@ theorem Hoare.memGrow {m : EM E Γ α} {Q : α → EMState E Γ → Prop} {H : H
     | ok a => exact fun ⟨hj', hq⟩ => ⟨hj'.weaken hj.le, hq, _, hr, hj'.le⟩
     | error e => exact fun hj' => hj'.weaken hj.le
 
-/-- A default value is of a type without a location. -/
 theorem Val.default_loc {τ : STy} {v : Val E.layout τ} (h : Val.default E.layout τ = some v) :
     τ.loc? = none := by
   cases τ <;> simp only [Val.default, Val.defaultElem, Option.map, reduceCtorEq] at h <;> rfl
 
-/-- **`allocRef` keeps `MemOK`** for a shaped object with bare-value
-elements, and the reference agrees. -/
 theorem allocRef_mem {H : HeapTy} {τ : STy} (x : Data E.layout τ) (hm : τ.loc? = some .memory)
     (ht : Data.Top x) (hi : Data.Inner x) :
     Hoare (fun y => MemOK E H y ∧ DataOK E y.2.heap.ty x) (allocRef x : EM E Γ (Val E.layout τ))
@@ -1105,8 +936,6 @@ theorem allocRef_mem {H : HeapTy} {τ : STy} (x : Data E.layout τ) (hm : τ.loc
     hs.alloc ht, hin.alloc hi⟩, τ, Heap.alloc_ty s.heap ⟨τ, x⟩, rfl⟩
 
 
-/-- The zeroing functions at fuel `n` keep `MemOK` and build agreeing,
-shaped objects with bare-value elements. -/
 structure ZeroOK (E : Env) (Γ : RCtx) (n : Nat) : Prop where
   data : ∀ (H : HeapTy) (τ : STy), τ.loc? = some .memory →
     Hoare (MemOK E H) (zeroData n τ : EM E Γ (Data E.layout τ))
@@ -1181,19 +1010,12 @@ theorem zeroOK_step {n : Nat} (ih : ZeroOK E Γ n) : ZeroOK E Γ (n + 1) where
         ⟨hy, .cons (.val (hx.mono hle)) hfs, ⟨x, rfl⟩, hall⟩
 
 
-/-- **Zeroed objects keep the memory invariant** (`MemOK`: well typed,
-shaped, bare-value elements) at every fuel, halts included; the value of
-`zeroVal` agrees. This covers the `zeroVal` step of a declaration without
-an initializer and of `delete`; `deleteLoc_mem` composes it with the
-write. -/
 theorem zeroOK : ∀ n, ZeroOK E Γ n
   | 0 => zeroOK_zero
   | n + 1 => zeroOK_step (zeroOK n)
 
 
-/-! ## `delete` of a non-storage location keeps the memory invariant -/
 
-/-- **Conjunction**: two triples for the same program combine. -/
 theorem Hoare.and {P : EMState E Γ → Prop} {m : EM E Γ α} {Q₁ Q₂ : α → EMState E Γ → Prop}
     {X₁ X₂ : Halt → EMState E Γ → Prop} (h₁ : Hoare P m Q₁ X₁) (h₂ : Hoare P m Q₂ X₂) :
     Hoare P m (fun a y => Q₁ a y ∧ Q₂ a y) (fun e y => X₁ e y ∧ X₂ e y) := by
@@ -1204,7 +1026,6 @@ theorem Hoare.and {P : EMState E Γ → Prop} {m : EM E Γ α} {Q₁ Q₂ : α �
   cases m.run x with
   | mk r y => cases r <;> exact fun a b => ⟨a, b⟩
 
-/-- **`heapPut` keeps shapes**, given a shaped object (halts included). -/
 theorem heapPut_top (a : Nat) (x : Σ τ, Data E.layout τ) :
     Hoare (fun y => HeapShaped y.2.heap ∧ Data.Top x.2) (heapPut a x : EM E Γ Unit)
       (fun _ y => HeapShaped y.2.heap) (fun _ y => HeapShaped y.2.heap) := by
@@ -1216,8 +1037,6 @@ theorem heapPut_top (a : Nat) (x : Σ τ, Data E.layout τ) :
   subst hs
   exact hi.write h hx
 
-/-- **`memSet` keeps shapes** (halts included): it writes an array or a
-struct. -/
 theorem memSet_top (a i : Nat) {τ : STy} (v : Val E.layout τ) :
     Hoare (fun y => HeapShaped y.2.heap) (memSet a i v : EM E Γ Unit)
       (fun _ y => HeapShaped y.2.heap) (fun _ y => HeapShaped y.2.heap) := by
@@ -1235,7 +1054,6 @@ theorem memSet_top (a i : Nat) {τ : STy} (v : Val E.layout τ) :
         (fun _ _ h => h) (fun _ _ h => h)
   | _ => exact Hoare.halt' fun y hy => hy.1
 
-/-- **A memory byte write keeps shapes** (halts included). -/
 theorem writeLoc_memByte_top (F : Fr) (n a i : Nat) (v : Val E.layout (.fixedBytes 1 (by decide))) :
     Hoare (fun y => HeapShaped y.2.heap) (writeLoc F n (.memByte a i) v : EM E Γ Unit)
       (fun _ y => HeapShaped y.2.heap) (fun _ y => HeapShaped y.2.heap) := by
@@ -1250,8 +1068,6 @@ theorem writeLoc_memByte_top (F : Fr) (n a i : Nat) (v : Val E.layout (.fixedByt
       (fun _ _ h => h) (fun _ _ h => h)) (fun _ => Hoare.lift' fun y hy => hy.1)
   | _ => exact Hoare.halt' fun y hy => hy.1
 
-/-- **Writing a local keeps `MemOK`** for an agreeing value (the heap is
-unchanged). -/
 theorem writeLoc_local_mem {H : HeapTy} (F : Fr) (n : Nat) {τ : STy} (i : Idx Γ τ) (v : Val E.layout τ) :
     Hoare (fun y => MemOK E H y ∧ v.RefOK E y.2.heap.ty) (writeLoc F n (.local i) v : EM E Γ Unit)
       (fun _ y => MemOK E H y) (fun _ y => MemOK E H y) := by
@@ -1262,8 +1078,6 @@ theorem writeLoc_local_mem {H : HeapTy} (F : Fr) (n : Nat) {τ : STy} (i : Idx �
   subst hl
   exact ⟨⟨hs, LocalsOK.set _ i hlo hv⟩, hsh, hin⟩
 
-/-- **An element or member write keeps `MemOK`** for an agreeing value,
-halts included. -/
 theorem writeLoc_mem_mem {H : HeapTy} (F : Fr) (n a i : Nat) {τ : STy} (v : Val E.layout τ) :
     Hoare (fun y => MemOK E H y ∧ v.RefOK E y.2.heap.ty) (writeLoc F n (.mem a i) v : EM E Γ Unit)
       (fun _ y => MemOK E H y) (fun _ y => MemOK E H y) := by
@@ -1276,7 +1090,6 @@ theorem writeLoc_mem_mem {H : HeapTy} (F : Fr) (n a i : Nat) {τ : STy} (v : Val
   exact Hoare.conseq (Hoare.and (Hoare.and h₁ h₂) h₃) (fun _ h => h)
     (fun _ _ h => ⟨h.1.1, h.1.2, h.2⟩) (fun _ _ h => ⟨h.1.1, h.1.2, h.2⟩)
 
-/-- **A memory byte write keeps `MemOK`**, halts included. -/
 theorem writeLoc_memByte_mem {H : HeapTy} (F : Fr) (n a i : Nat)
     (v : Val E.layout (.fixedBytes 1 (by decide))) :
     Hoare (MemOK E H) (writeLoc F n (.memByte a i) v : EM E Γ Unit)
@@ -1290,9 +1103,6 @@ theorem writeLoc_memByte_mem {H : HeapTy} (F : Fr) (n a i : Nat)
   exact Hoare.conseq (Hoare.and (Hoare.and h₁ h₂) h₃) (fun _ h => h)
     (fun _ _ h => ⟨h.1.1, h.1.2, h.2⟩) (fun _ _ h => ⟨h.1.1, h.1.2, h.2⟩)
 
-/-- **`delete` of a local or memory location keeps `MemOK`**, halts
-included: the zeroed value agrees (`zeroOK`) and the write keeps the
-invariant. -/
 theorem deleteLoc_mem {H : HeapTy} (F : Fr) (n : Nat) {τ : STy} (loc : Loc E.layout Γ τ)
     (hl : ∀ p, loc ≠ .stor p) :
     Hoare (MemOK E H) (deleteLoc F n loc : EM E Γ Unit)
@@ -1311,9 +1121,7 @@ theorem deleteLoc_mem {H : HeapTy} (F : Fr) (n : Nat) {τ : STy} (loc : Loc E.la
   | cdFixedArray _ _ => exact Hoare.bind ((zeroOK n).val H _) fun _ => Hoare.halt' fun _ h => h.1
 
 
-/-! ## Copies from storage keep the memory invariant -/
 
-/-- Reading a storage cell changes nothing: any `P` is kept. -/
 theorem readCell_keep {P : EMState E Γ → Prop} (F : Fr) (p : SPath) :
     Hoare P (readCell F p : EM E Γ (Val E.layout (E.cellTy p))) (fun _ y => P y) (fun _ y => P y) := by
   unfold readCell
@@ -1348,9 +1156,6 @@ theorem loadBytes_keep {P : EMState E Γ → Prop} (F : Fr) :
       | .fixedBytes _ _ => Hoare.bind (loadBytes_keep F n p (i + 1) k) fun _ => Hoare.pure' fun _ h => h
 
 
-/-- **`allocRef` keeps `MemOK`** for a shaped object with bare-value
-elements, whatever its type: at a type without a `memory` location the
-object is allocated and the reference refused (`stuck`). -/
 theorem allocRef_mem' {H : HeapTy} {τ : STy} (x : Data E.layout τ) (ht : Data.Top x) (hi : Data.Inner x) :
     Hoare (fun y => MemOK E H y ∧ DataOK E y.2.heap.ty x) (allocRef x : EM E Γ (Val E.layout τ))
       (fun v y => MemOK E H y ∧ v.RefOK E y.2.heap.ty) (fun _ y => MemOK E H y) := by
@@ -1362,15 +1167,12 @@ theorem allocRef_mem' {H : HeapTy} {τ : STy} (x : Data E.layout τ) (ht : Data.
     exact ⟨⟨⟨hh.alloc hx, hle.trans (Heap.alloc_le s.heap _)⟩, LocalsOK.mono (Heap.alloc_le s.heap _) l hl⟩,
       hs.alloc ht, hin.alloc hi⟩
 
-/-- A type held by value has no location. -/
 theorem STy.loc_of_byRef {τ : STy} (h : ¬ τ.byRef = true) : τ.loc? = none := by
   unfold STy.byRef at h
   cases e : τ.loc? with
   | none => rfl
   | some _ => rw [e] at h; exact absurd rfl h
 
-/-- The copying functions at fuel `n` keep `MemOK` and build agreeing,
-shaped objects with bare-value elements. -/
 structure LoadOK (E : Env) (Γ : RCtx) (F : Fr) (n : Nat) : Prop where
   mem : ∀ (H : HeapTy) (τ : STy) (p : SPath),
     Hoare (MemOK E H) (loadMem F n τ p : EM E Γ (Data E.layout τ))
@@ -1456,21 +1258,12 @@ theorem loadOK_step {F : Fr} {n : Nat} (ih : LoadOK E Γ F n) : LoadOK E Γ F (n
       exact Hoare.pure' fun y ⟨hy, ⟨hfs, hall⟩, H', hx, hle⟩ =>
         ⟨hy, .cons (.val (hx.mono hle)) hfs, ⟨x, rfl⟩, hall⟩
 
-/-- **Copies from storage keep the memory invariant** (`MemOK`) at every
-fuel, halts included: `loadMem` builds agreeing, shaped objects with
-bare-value elements, and a reference `loadElem` makes agrees with the heap
-typing (a by-value element agrees trivially; nothing here says the copy
-equals the storage contents). Its consumer is the storage-to-memory
-conversion `allocRef (← loadMem …)` in `Eval.lean`. -/
 theorem loadOK (F : Fr) : ∀ n, LoadOK E Γ F n
   | 0 => loadOK_zero F
   | n + 1 => loadOK_step (loadOK F n)
 
 
-/-! ## Storage writes keep the memory invariant -/
 
-/-- **A journaled state operation keeps `MemOK`**: it changes only the
-execution state (`ex`), not the heap or the locals. -/
 theorem applyOp_mem {H : HeapTy} (F : Fr) (o : Op E.layout E.lay E.lay) :
     Hoare (MemOK E H) (applyOp F o : EM E Γ Unit) (fun _ y => MemOK E H y) (fun _ y => MemOK E H y) := by
   unfold applyOp
@@ -1497,7 +1290,6 @@ theorem writeLen_mem {H : HeapTy} (F : Fr) (p : SPath) (n : Nat) :
     Hoare (MemOK E H) (writeLen F p n : EM E Γ Unit) (fun _ y => MemOK E H y) (fun _ y => MemOK E H y) :=
   writeAt_mem F p _
 
-/-- Storage deletion at fuel `n` keeps `MemOK`. -/
 structure DeleteOK (E : Env) (Γ : RCtx) (F : Fr) (n : Nat) : Prop where
   stor : ∀ (H : HeapTy) (τ : STy) (p : SPath),
     Hoare (MemOK E H) (deleteStor F n τ p : EM E Γ Unit) (fun _ y => MemOK E H y) (fun _ y => MemOK E H y)
@@ -1538,15 +1330,11 @@ theorem deleteOK_step {F : Fr} {n : Nat} (ih : DeleteOK E Γ F n) : DeleteOK E �
     | nil => exact Hoare.pure' fun _ h => h
     | cons τ τs => exact Hoare.bind (ih.stor H τ _) fun _ => ih.fields H τs p (i + 1)
 
-/-- **Storage deletion keeps the memory invariant** at every fuel, halts
-included. -/
 theorem deleteOK (F : Fr) : ∀ n, DeleteOK E Γ F n
   | 0 => deleteOK_zero F
   | n + 1 => deleteOK_step (deleteOK F n)
 
 
-/-- Copying into storage at fuel `n` keeps `MemOK` (it reads the heap,
-allocates only through `loadMem`, and writes storage). -/
 structure StoreOK (E : Env) (Γ : RCtx) (F : Fr) (n : Nat) : Prop where
   data : ∀ (H : HeapTy) (τ : STy) (p : SPath) {σ : STy} (x : Data E.layout σ),
     Hoare (MemOK E H) (storeData F n τ p x : EM E Γ Unit) (fun _ y => MemOK E H y) (fun _ y => MemOK E H y)
@@ -1607,22 +1395,16 @@ theorem storeOK_step {F : Fr} {n : Nat} (ih : StoreOK E Γ F n) : StoreOK E Γ F
     | nil => exact Hoare.pure' fun _ h => h
     | cons b bs => exact Hoare.bind (writeAt_mem F _ _) fun _ => ih.bytes H p (i + 1) bs
 
-/-- **Copying into storage keeps the memory invariant** at every fuel,
-halts included: it reads the heap, allocates only through `loadMem`
-(`loadOK`), and writes storage (`applyOp_mem`). -/
 theorem storeOK (F : Fr) : ∀ n, StoreOK E Γ F n
   | 0 => storeOK_zero F
   | n + 1 => storeOK_step (storeOK F n)
 
-/-- **Writing a storage location keeps `MemOK`**, halts included: a
-value write or a copy into storage. -/
 theorem writeLoc_stor_mem {H : HeapTy} (F : Fr) (n : Nat) {τ : STy} (p : SPath) (v : Val E.layout τ) :
     Hoare (MemOK E H) (writeLoc F n (.stor p) v : EM E Γ Unit)
       (fun _ y => MemOK E H y) (fun _ y => MemOK E H y) := by
   simp only [writeLoc]
   exact Hoare.ite' (fun _ => (storeOK F n).val H τ p v) (fun _ => writeAt_mem F p v)
 
-/-- **`delete` of a storage location keeps `MemOK`**, halts included. -/
 theorem deleteLoc_stor_mem {H : HeapTy} (F : Fr) (n : Nat) {τ : STy} (p : SPath) :
     Hoare (MemOK E H) (deleteLoc F n (.stor (τ := τ) p) : EM E Γ Unit)
       (fun _ y => MemOK E H y) (fun _ y => MemOK E H y) := by
@@ -1630,9 +1412,6 @@ theorem deleteLoc_stor_mem {H : HeapTy} (F : Fr) (n : Nat) {τ : STy} (p : SPath
   exact Hoare.ite' (fun _ => (deleteOK F n).stor H τ p) (fun _ => setCell_mem F p none)
 
 
-/-- **Every location write keeps `MemOK`**, halts included, for an
-agreeing value: locals, memory elements and members, memory bytes and
-storage (`writeLoc_stor_mem` covers storage without `v.RefOK`). -/
 theorem writeLoc_memOK {H : HeapTy} (F : Fr) (n : Nat) {τ : STy} (loc : Loc E.layout Γ τ) (v : Val E.layout τ) :
     Hoare (fun y => MemOK E H y ∧ v.RefOK E y.2.heap.ty) (writeLoc F n loc v : EM E Γ Unit)
       (fun _ y => MemOK E H y) (fun _ y => MemOK E H y) := by
@@ -1648,7 +1427,6 @@ theorem writeLoc_memOK {H : HeapTy} (F : Fr) (n : Nat) {τ : STy} (loc : Loc E.l
   | cdArray _ _ => exact Hoare.halt' fun _ h => h.1
   | cdFixedArray _ _ => exact Hoare.halt' fun _ h => h.1
 
-/-- **Every `delete` keeps `MemOK`**, halts included. -/
 theorem deleteLoc_memOK {H : HeapTy} (F : Fr) (n : Nat) {τ : STy} (loc : Loc E.layout Γ τ) :
     Hoare (MemOK E H) (deleteLoc F n loc : EM E Γ Unit) (fun _ y => MemOK E H y) (fun _ y => MemOK E H y) := by
   cases loc with

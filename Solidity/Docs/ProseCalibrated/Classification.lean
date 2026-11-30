@@ -1,7 +1,6 @@
 import Solidity.Goals.ProseCalibrated
 
-/-! Classification and lexical padding laws for the frozen calibrated model.
-These proofs do not establish checker correspondence or generator reproduction. -/
+/-! Frozen classification/padding model; checker correspondence and generator reproduction remain external. -/
 namespace Solidity.Goals.ProseCalibrated
 namespace Classification
 

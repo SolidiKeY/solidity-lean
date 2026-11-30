@@ -1,0 +1,25 @@
+| `Goals/TotalWide.lean` | Frozen recognizer-preimage helper goal for the eleven-branch union, with separate candidate/selected H1658 resource bounds; does not state independent structural totality. |
+| `Examples/Goals/TotalWide.lean` | Frozen helper-goal guard and constructor-name ratchet (25 of 36); neither proves structural-domain inhabitants nor closes the distinct structural goal. |
+| `Backend/CompilerTotalWideCommon.lean` | First-success selection, recognizer-preimage union equivalence and exact refusal characterization; shared cascade helper, not independent syntax recognition. |
+| `Backend/CompilerTotalWide.lean` | Frozen aggregate recognizer-preimage helper theorem for eleven branches; the distinct structural-totality obligation remains separate and open. |
+| `Backend/CompilerTotalWideCore.lean` | Core branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. Preserves `ProgOk []` and the original `compiler_total` guarantee. |
+| `Backend/CompilerTotalWideMemory.lean` | Memory branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideReferenceArrays.lean` | ReferenceArrays branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideObjects.lean` | Objects branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideConstruction.lean` | Construction branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideMemoryLoops.lean` | MemoryLoops branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideMemoryLoopScopes.lean` | MemoryLoopScopes branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideMemoryCalls.lean` | MemoryCalls branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideMemoryCopy.lean` | MemoryCopy branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideFixedMemory.lean` | FixedMemory branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideCopyConstruction.lean` | CopyConstruction branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
+| `Backend/CompilerTotalWideStructuralSyntax.lean` | Independent simple-value, memory struct-pointer and alias-lifetime syntax foundations; no compiler-success, emitted-code, semantic-certificate or resource premise. |
+| `Backend/CompilerTotalWideStructuralCoreSyntax.lean` | Independent core operand, storage-path and alias-readability grammars with explicit word-layout guards; no compiler-success premise or recognition proof. |
+| `Backend/CompilerTotalWideStructuralCoreProgramSyntax.lean` | Independent core statement/program grammar with exact alias transitions and syntactic effects; no compiler-recognition theorem. |
+| `Examples/Goals/StructuralTotalWide.lean` | Structural grammar membership and refusal boundary examples; no compiler-acceptance claim or distinct goal pin yet. |
+| `Backend/CompilerTotalWideStructuralMemorySyntax.lean` | Independent finite-memory values, targets and restricted captured receivers. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralMemoryShapes.lean` | Independent finite-memory defaults, copies, writes and deletes with positive-base allocation guards. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralMemoryProgramSyntax.lean` | Independent finite-memory statement/program grammar and scoped alias transitions. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralReferenceArraySyntax.lean` | Independent dynamic reference-array pointers and statement/program grammar. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralObjectSyntax.lean` | Independent object pointers, values and statement/program grammar for supported array layouts. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralLoopSyntax.lean` | Independent memory-loop and scoped-loop grammars; loop bodies remain finite-memory programs. No compiler-recognition theorem. |
