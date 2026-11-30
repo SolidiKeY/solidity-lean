@@ -15,8 +15,6 @@ def observe {E Γ Δ} (r : Result E Γ Δ) : Observation E Γ Δ := ⟨r⟩
 
 theorem result_observe {E Γ Δ} (r : Result E Γ Δ) : (observe r).result = r := rfl
 
-theorem observe_result {E Γ Δ} (o : Observation E Γ Δ) : observe o.result = o := rfl
-
 theorem observe_injective {E Γ Δ} {a b : Result E Γ Δ} :
     observe a = observe b ↔ a = b :=
   ⟨fun h => congrArg Observation.result h, congrArg observe⟩
@@ -55,7 +53,8 @@ theorem execute_result {E R M k Γ Δ} (G : Glob E) (F : Fr) (n nps : Nat)
     (state : Locals E.layout [] × St E) (plan : FailureExecution.RuntimePlan)
     (calldataKnown : Bool) :
     (execute G F n nps ph items locals state plan calldataKnown).result =
-      (execItems G F n nps ph items locals plan calldataKnown).run state := rfl
+      (execItems G F n nps ph items locals plan calldataKnown).run state :=
+  result_observe _
 
 /-- Once an actual execution completes, every larger horizon retains its
 entire result and state. No plan, calldata or admission restriction is added. -/
