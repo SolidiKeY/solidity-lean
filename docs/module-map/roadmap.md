@@ -66,6 +66,8 @@
 | `Backend/Passes/Bytes/FullMachine/Observation.lean` | Approved independent full-state finite/divergent/refused observations, uniqueness and unchanged v1 accepted-stage compatibility. |
 | `Backend/Passes/Bytes/FullMachine/Artifact.lean` | Actual total assembly of literal opcode programs, exact code/link references and bidirectional preservation of every independent full-state observation. |
 | `Backend/Passes/Bytes/FullMachine/ObservationTotal.lean` | Classical exhaustiveness and unique existence of the approved byte observations for every byte program and full initial state. |
+| `DocLint/Model.lean` | Arithmetic over measured prose-checker rows. |
+| `DocLint/Corpus.lean` | Checker-derived corpus and effective policy snapshot. |
 | `Goals/ElabTotal.lean` | The elaborator-kernel totalization goal `elabKernelTotal` (et3-elab-knot-total), open: the knot of `Syntax/Elab/Stmt.lean` satisfies its defining equations (`ElabKernelFix`, `ElabKernelNames`), admits induction over its successful runs (`ElabKernelInduction`), and the helpers it reaches keep theirs (`ElabKernelHelpers`). |
 | `Examples/Goals/ElabTotal.lean` | Pinned `#roadmap_goal` open check for `elabKernelTotal`, with failing-knot controls. |
 | `Goals/FrontendValidation.lean` | `frontendValidatorsExercised`: external solc execution assumptions and compositional structural acceptance guarantees; frozen inventory of 269 resolving validator names. |
