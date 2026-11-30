@@ -174,4 +174,45 @@ example : ScalarBinding (.val .uint 256 [("#address", 20), ("#bytes", 32)]) (.ad
     ScalarBinding (.val .uint 256 [("#address", 20), ("#bytes", 32)]) (.fixedBytes 32 (by decide)) :=
   ⟨.ofKind (.address false) _ rfl, .ofKind (.bytes 32 (by decide)) _ rfl⟩
 
+private def enumDecl : Decl := ⟨.enum, "E", none, true, .enum "E" "A" []⟩
+private def enumS : Source.Ctx := { env := ⟨[enumDecl]⟩, scope := none, locals := [] }
+private def enumLocals : ECtx := [("e", .val .uint 256 [("#enum", 1)])]
+private def enumSource : List (String × STy) := [("e", .enum ⟨none, "E"⟩)]
+
+-- The actual producer preserves duplicate enum markers too.
+#guard match result (.name "e") enumLocals with
+  | .ok (.name "se1", locals, 2) => locals ==
+      ("se1", .val .uint 256 [("#enum", 1), ("#enum", 1)]) :: enumLocals
+  | _ => false
+
+/-- Actual nominal lookup and child inference feed the enum context bridge. -/
+theorem source_enum_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    Context (("se1", .val .uint 256 [("#enum", 1), ("#enum", 1)]) :: enumLocals)
+      (("se1", .enum ⟨none, "E"⟩) :: enumSource) := by
+  have ht := synth_scalar_head .uint "e" 256 [("#enum", 1)]
+  have ho := Outcome.scalar (C := C) (e := .name "e") (locals := enumLocals) (next := 1)
+    .uint (.simple (.local .here)) ⟨_, ht, rfl⟩ rfl
+  have hb := enum_context_outcome C enumS enumSource ⟨"E", []⟩ enumDecl rfl rfl
+    (T := T) (R := R) (d := .loc rfl rfl) ⟨.name "e", rfl⟩ ht rfl rfl rfl
+    (.cons "e" (.enumeration _ _ rfl) .nil) ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, hc, _, _⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at hc
+    exact hc
+
+/-- Source refuses an initializer from a different enum despite identical
+producer marker spelling. Nominal identity is not inferred from that marker. -/
+theorem wrong_enum_refused : StmtD.inferSimple enumS (k := .body)
+    [("e", .enum ⟨none, "Other"⟩)]
+    (.declVar (.varDecl (.userType ⟨"E", []⟩) none "se1") (.some (.ident "e"))) = none :=
+  infer_declInit_conversion_refused enumS [("e", .enum ⟨none, "Other"⟩)] "se1"
+    (d := .loc rfl rfl) rfl rfl rfl rfl
+
+/-- The pointwise relation also keeps scalar and enum bindings in one context. -/
+example : Context [("e", .val .uint 256 [("#enum", 1)]), ("b", .val .bool 256 [])]
+    [("e", .enum ⟨none, "E"⟩), ("b", .bool)] :=
+  .cons "e" (.enumeration _ _ rfl) (.cons "b" (.scalar (.ofKind .boolean _ rfl)) .nil)
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
