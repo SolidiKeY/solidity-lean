@@ -3,10 +3,10 @@ import Solidity.Lowering.P9.InferenceCuts
 import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding.Frame
 
 /-!
-# Association contract with callee binding, pending semantic review
+# Association with callee binding and ordinary production
 
 Advances `Solidity.Goals.loweringBySimulation` additively. The obligations below
-include proved compatibility and total initial matching; coverage and the
+include proved compatibility, total initial matching and ordinary coverage; recursive coverage and the
 caller-provenance bridge remain open. No frozen diagram
 or association changes.
 The callee branch binds the original declared body using the actual callee-binding producer;
@@ -19,7 +19,7 @@ retains `Production` and `Accepted`; its recursive witness also retains the
 full caller success equation and canonical first-frame protocol. The witness
 has no parameters or returns; this does not restrict the association itself.
 
-Compatibility and total initial matching are proved below. The public
+Compatibility, total initial matching and ordinary coverage are proved below. The public
 `elabCallRet` and `elabStmtP` remain
 partial; their closed success equations need upstream kernel bridges, not
 axioms or external execution relabelled as proof. `Reads` still observes items,
@@ -220,5 +220,94 @@ theorem emptyBinding_exists : ∃ s : BindingOutput,
   cases hb : Source.elabBody emptySourceEnv emptySourceDecl with
   | none => have h := empty_body; rw [hb] at h; cases h
   | some b => exact ⟨_, rfl⟩
+
+/-- Actual ordinary callee coverage, retaining binding, production and acceptance. -/
+theorem ordinaryCoverage :
+    letI : FreshNames := productionNames
+    ∃ (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ),
+      (∃ d ρ ctor selfFrame Γf funs k₀,
+        b.site = .callee d ρ ctor selfFrame Γf funs k₀) ∧
+      AssocV2 b u m ∧ Callee b u ∧ Production b u ∧ Accepted u := by
+  letI : FreshNames := productionNames
+  obtain ⟨s, hs⟩ := emptyBinding_exists
+  have hi : [("f", emptyDeclaration)][0]? = some ("f", emptyDeclaration) := rfl
+  obtain ⟨unit, hunit, hres, hdecl, hmember, hbind⟩ :=
+    Total.Version.CalleeBinding.fromFunctions_bound hs hi
+  obtain ⟨_, _, _, hframe, hprogram, hbody⟩ :=
+    Total.Version.CalleeBinding.fromResolution_bound hbind
+  obtain ⟨sourceName, visibility, rawBody, hsource, hvis, hspell,
+      hframeBody, hnames, hrnames, hps, hrs, hvalue, hmodifier⟩ :=
+    Total.Version.CalleeBinding.fromFunctions_frame hs hi
+  have hlocals : s.body.locals = [] := by
+    have derived : Source.RBody.Derived s.source.res.env s.declaration s.body :=
+      Source.mem_of_map_val hbody
+    obtain ⟨frame, after, hf, ⟨D, _, _, _, hl, _, _⟩, _⟩ := derived
+    have same : frame = s.frame := Option.some.inj (hf.symm.trans hframe)
+    subst frame
+    have hn : s.frame.names = [] := hnames
+    have hrn : s.frame.rnames = [] := hrnames
+    rw [Source.Frame.locals, hn, hrn] at hl
+    exact hl
+  rcases s with ⟨source, declaration, frame, rb⟩
+  rcases rb with ⟨ps, rs, inModifier, locals, after, items, mods⟩
+  dsimp only at hlocals
+  subst locals
+  let s : BindingOutput :=
+    ⟨source, declaration, frame, ⟨ps, rs, inModifier, [], after, items, mods⟩⟩
+  let C : Solidity.Contract := { vars := [], funs := [("f", emptyDeclaration)] }
+  let sc : ElabScope := { funs := C.funs }
+  let st : Solidity.Correctness.Lowering.Checker.Snapshot := ⟨([], 0), {}⟩
+  let b : Body :=
+    { E := source.res.env, returns := rs, modifier := inModifier, control := .body,
+      ctx := [], input := ⟨[], .block items, some [], sc, st⟩,
+      site := .callee emptyDeclaration [] false false [] [] 0 }
+  let u : Emitted :=
+    { C := C, Γ := [], output :=
+      { raw := [], afterLower := st, elabScope := calleeScope sc [] false 0 0,
+        beforeElab := st, afterElab := st, elaborated := [], names := [],
+        program := ⟨[], .nil⟩ } }
+  let site : BindingSite :=
+    ⟨Total.Decode.tablesS, [], { pipeline := .legacy }, "C", .nil, 0⟩
+  let c : Total.CalleeRequest := ⟨emptyDeclaration, [], false, false, [], [], 0⟩
+  have bound : Total.Version.CalleeBinding.AliasBound site (request b u) c s "f" := by
+    refine
+      { callee := rfl, ordinaryEntry := rfl, entry := ⟨"f", rfl⟩,
+        spelledBody := ?_, member := hmember, frame := hframe, programBody := hprogram,
+        resolvedBody := hbody, paramNames := hnames, returnNames := hrnames,
+        first := rfl, firstEntry := rfl }
+    change Total.Decode.Tables.WithExpr.items Total.Decode.tablesS
+      (Total.Decode.Calls.expr Total.Decode.tablesS []) .body emptyDeclaration.body = some frame.body
+    rw [hframeBody]
+    exact hspell
+  have reads : Reads b (program s) := ⟨after, items, rfl, rfl⟩
+  have typed : StorageTyped b.E u.C := by
+    intro x T mem
+    cases mem
+  have callee : Callee b u := ⟨"f", site, c, s, hs, bound, rfl, reads, typed⟩
+  have assoc : AssocV2 b u ContextMap.empty := ⟨rfl, rfl, Aligned.nil, Or.inr callee⟩
+  have lowered : calleeBody C emptyDeclaration [] false false [] = pure [] := by
+    have loops : lowerLoops (some []) [] = pure [] := by
+      unfold lowerLoops
+      rw [lowerList]
+      rfl
+    have liftNil : ElabM.lift (pure ([] : List RawStmt)) = pure [] := rfl
+    have fresh (avoid live : List String) :
+        ElabM.lift (freshenBlocks avoid live []) = pure [] := by
+      rw [freshenBlocks_nil]
+      rfl
+    simp only [calleeBody, emptyDeclaration, renameStmts_nil, List.map_nil, pure_bind,
+      loops, lowerReturns_nil, liftNil, wrapMods_nil, Bool.false_eq_true, ↓reduceIte,
+      List.nil_append, fresh]
+    rfl
+  have production : Production b u := by
+    refine ⟨⟨rfl, rfl, ?_⟩, ⟨?_, rfl⟩, ⟨rfl, rfl, rfl⟩⟩
+    · change (((calleeBody C emptyDeclaration [] false false []).run sc).run st.locals).run st.memo = _
+      rw [lowered]
+      rfl
+    · change (((elabStmtsP C []).run _).run st.locals).run st.memo = _
+      rw [elabStmtsP_nil]
+      rfl
+  exact ⟨b, u, ContextMap.empty,
+    ⟨emptyDeclaration, [], false, false, [], [], 0, rfl⟩, assoc, callee, production, .nil⟩
 
 end Solidity.Correctness.Lowering.Sim.AssociationV2
