@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
 import Solidity.Correctness.Lowering.Total.CalleeInference.Dispatch
 import Solidity.Correctness.Lowering.Total.CalleeSelection
 
@@ -667,5 +668,92 @@ theorem orderNamed_input_modular (C : Contract) {funs op a b k a' b' k' sa sb sk
   refine ⟨?_, ⟨.modular op ca cb ck⟩⟩
   rw [orderNamed_children (show orderNamedStep funs (.modular op a b k) = .ok (.modular op a b k) from rfl)]
   simp only [descend, ha, hb, hk, bind, pure, Except.bind, Except.pure]
+
+
+/-- Ordinary call arguments retain every complete carrier, including nested wrapping tags. -/
+theorem orderNamed_input_call (C : Contract) {funs f args}
+    (pairs : List (RawExpr × Syn .expr))
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.call f args))) = .ok (pairs.map Prod.fst))
+    (unclaimed : R.claims f = false)
+    (carriers : ∀ i : Fin pairs.length, Input T R C (pairs[i]).1 (pairs[i]).2) :
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f (pairs.map Prod.fst)) ∧
+      Nonempty (Input T R C (.call f (pairs.map Prod.fst))
+        (.call (.ident f) (.positional (pairs.foldr (fun p ts => .cons p.2 ts) .nil)))) := by
+  refine ⟨?_, ⟨.call f unclaimed carriers⟩⟩
+  rw [orderNamed_children step]
+  simp only [descend, children, bind, pure, Except.bind, Except.pure]
+
+/-- Tuple reconstruction retains the first two carriers and every actual normalized tail carrier. -/
+theorem orderNamed_input_tuple (C : Contract) {funs args a b sa sb}
+    (pairs : List (RawExpr × Syn .expr))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.tuple args))) = .ok (a :: b :: pairs.map Prod.fst))
+    (ca : Input T R C a sa) (cb : Input T R C b sb)
+    (tail : ∀ i : Fin pairs.length, Input T R C (pairs[i]).1 (pairs[i]).2) :
+    (.tuple args : RawExpr).orderNamed funs = .ok (.tuple (a :: b :: pairs.map Prod.fst)) ∧
+      Nonempty (Input T R C (.tuple (a :: b :: pairs.map Prod.fst))
+        (.tuple (.some sa) (.cons (.some sb) (pairs.foldr (fun p ts => .cons (.some p.2) ts) .nil)))) := by
+  refine ⟨?_, ⟨.tuple ca cb tail⟩⟩
+  rw [orderNamed_children (show orderNamedStep funs (.tuple args) = .ok (.tuple args) from rfl)]
+  simp only [descend, children, bind, pure, Except.bind, Except.pure]
+
+/-- An unshadowed modular call also preserves independently annotated operands. -/
+theorem orderNamed_input_modular_call (C : Contract) {funs f op a b k a' b' k' sa sb sk}
+    (shadow : funs.any (fun p : Name × FunDecl => p.1 == f) = false)
+    (modular : ModOp.ofName? f = some op)
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.call f [a,b,k])) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.call f [a,b,k])) b = .ok b')
+    (hk : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.call f [a,b,k])) k = .ok k')
+    (ca : Input T R C a' sa) (cb : Input T R C b' sb) (ck : Input T R C k' sk) :
+    (.call f [a,b,k] : RawExpr).orderNamed funs = .ok (.modular op a' b' k') ∧
+      Nonempty (Input T R C (.modular op a' b' k')
+        (.call (.ident op.toStr) (.positional (.cons sa (.cons sb (.cons sk .nil)))))) := by
+  refine ⟨?_, ⟨.modular op ca cb ck⟩⟩
+  rw [orderNamed_unfold, RawExpr.mapMFuel_succ]
+  simp only [orderNamedStep, shadow, modular, Bool.false_eq_true, ↓reduceIte,
+    bind, pure, Except.bind, Except.pure, ha, hb, hk]
+
+/-- Folding constructs a genuine inferred constant and its entire annotated computation,
+for arbitrary modes and runtime flags; the unchanged branch retains its original child. -/
+theorem foldConst_annotated_literal {e out} (run : e.foldConst = .ok out) :
+    out = e ∨ ∃ t q, ∃ d : Typed Γ t (.rational q), ExprX T R out t ∧
+      (∀ n, Typed.inferN (n + 1) Γ t = some ⟨.rational q, d⟩) ∧
+      (∀ (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk d.toR mode).eval G F (n + 1) plan known = pure (.const q)) := by
+  rcases ElabHoist.foldConst_same_or_lit e out run with same | literal
+  · exact Or.inl same
+  · right
+    unfold RawExpr.isLit at literal
+    split at literal <;> cases literal
+    all_goals
+      first
+      | refine ⟨Decode.num _, _, .const rfl rfl rfl, .num _, fun _ => rfl, ?_⟩
+      | refine ⟨.unaryPrefix .neg (Decode.num _), _, .const rfl rfl rfl,
+          .neg (.num _), fun _ => rfl, ?_⟩
+      intro mode G F n plan known
+      change AnnotatedExpr.evalE G F (n + 1) mode (.const _) plan known = _
+      cases known <;> rfl
+
+
+/-- Named struct preparation preserves the actual recursive child's entire annotated
+computation. Child construction and original-to-selected mode transport stay explicit. -/
+theorem named_annotated_eval (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (n : Nat)
+    (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (out : SProg C × RawExpr)
+    {τ : STy} (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (fuel : Nat) (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (value : Source.EM Γ.env Γ.tys (Source.RVal Γ.env.layout τ))
+    (run : hoistWith C rc (.named f ns args) sc st m = .ok ((out, st'), m'))
+    (child : ∀ p st₁ m₁,
+      rc.hoist (.call f (((C.structFields f).map (·.1)).map fun g =>
+        (Semantics.lookupBy g (ns.zip args)).getD (.num 0))) sc st m = .ok ((p, st₁), m₁) →
+      ∃ t, ∃ d : Typed Γ t τ, Nonempty (Input T R C p.2 t) ∧
+        Typed.inferN n Γ t = some ⟨τ, d⟩ ∧
+        (AnnotatedExpr.Expr.mk d.toR mode).eval G F fuel plan known = value) :
+    ∃ t, ∃ d : Typed Γ t τ, Nonempty (Input T R C out.2 t) ∧
+      Typed.inferN n Γ t = some ⟨τ, d⟩ ∧
+      (AnnotatedExpr.Expr.mk d.toR mode).eval G F fuel plan known = value :=
+  child out st' m' ((named_run C rc f ns args sc st st' m m' out).mp run).2.2.2
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize

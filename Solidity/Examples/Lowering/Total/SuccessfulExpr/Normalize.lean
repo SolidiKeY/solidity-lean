@@ -319,4 +319,76 @@ example (C : Contract) (T : Decode.Tables) (R : Registry) :
   (orderNamed_input_modular (funs := []) (a := .binop .addW (.num 1) (.num 2)) (b := .num 3) (k := .num 7) C rfl rfl rfl
     (.wrapping .add (.existing (.num 1)) (.existing (.num 2))) (.existing (.num 3)) (.existing (.num 7))).2
 
+
+-- Call/tuple tails retain their whole carriers, rather than only erased spellings.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (hc : R.claims "f" = false) :
+    Nonempty (Decode.SuccessfulExpr.Input T R C (.call "f" [.binop .addW (.num 1) (.num 2)])
+      (.call (.ident "f") (.positional (.cons (.addSub .add (Decode.num 1) (Decode.num 2)) .nil)))) := by
+  let pairs : List (RawExpr × Syn .expr) :=
+    [(.binop .addW (.num 1) (.num 2), .addSub .add (Decode.num 1) (Decode.num 2))]
+  exact (orderNamed_input_call (funs := []) (args := [.binop .addW (.num 1) (.num 2)]) C pairs
+    rfl rfl hc (fun i => Fin.cases (.wrapping .add (.existing (.num 1)) (.existing (.num 2)))
+      (fun j => Fin.elim0 j) i)).2
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Nonempty (Decode.SuccessfulExpr.Input T R C (.tuple [.num 1, .bool true, .binop .subW (.num 3) (.num 1)])
+      (.tuple (.some (Decode.num 1)) (.cons (.some (.lit (.bool true)))
+        (.cons (.some (.addSub .sub (Decode.num 3) (Decode.num 1))) .nil)))) := by
+  let pairs : List (RawExpr × Syn .expr) :=
+    [(.binop .subW (.num 3) (.num 1), .addSub .sub (Decode.num 3) (Decode.num 1))]
+  exact (orderNamed_input_tuple (funs := [])
+    (args := [.num 1, .bool true, .binop .subW (.num 3) (.num 1)]) C pairs rfl
+    (.existing (.num 1)) (.existing (.bool true))
+    (fun i => Fin.cases (.wrapping .sub (.existing (.num 3)) (.existing (.num 1)))
+      (fun j => Fin.elim0 j) i)).2
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Nonempty (Decode.SuccessfulExpr.Input T R C (.modular .addmod (.binop .addW (.num 1) (.num 2)) (.num 3) (.num 7))
+      (.call (.ident "addmod") (.positional (.cons (.addSub .add (Decode.num 1) (Decode.num 2))
+        (.cons (Decode.num 3) (.cons (Decode.num 7) .nil)))))) :=
+  (orderNamed_input_modular_call (funs := []) (f := "addmod")
+    (a := .binop .addW (.num 1) (.num 2)) (b := .num 3) (k := .num 7) C rfl rfl rfl rfl rfl
+    (.wrapping .add (.existing (.num 1)) (.existing (.num 2))) (.existing (.num 3)) (.existing (.num 7))).2
+
+-- The actual whole rational fold has a typed constant computation for every annotation.
+example (T : Decode.Tables) (R : Registry) :
+    ∃ t q, ∃ d : Typed Γ t (.rational q), ExprX T R (.num 2) t ∧
+      (∀ n, Typed.inferN (n + 1) Γ t = some ⟨.rational q, d⟩) ∧
+      (∀ (mode : Decode.AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (Decode.AnnotatedExpr.Expr.mk d.toR mode).eval G F (n + 1) plan known = pure (.const q)) := by
+  rcases foldConst_annotated_literal (T := T) (R := R) (Γ := Γ)
+    (e := .binop .mul (.binop .div (.num 1) (.num 2)) (.num 4)) rfl with same | literal
+  · cases same
+  · exact literal
+example (mode : Decode.AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (Decode.AnnotatedExpr.Expr.mk (.const (Q.ofInt 2)) mode :
+      Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.rational (Q.ofInt 2))).eval G F 0 plan known =
+        Source.EM.halt .timeout := rfl
+
+
+-- This is a local callback contract: the real selected call, state and memo are tested.
+example (C : Contract) [FreshNames] (rc : ElabRec C) (T : Decode.Tables) (R : Registry)
+    (hC : (C.structFields "S").map (·.1) = ["a", "b"])
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (mode : Decode.AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    ∃ t, ∃ d : Typed Γ t .bool, Nonempty (Decode.SuccessfulExpr.Input T R C (.bool true) t) ∧
+      Typed.inferN 1 Γ t = some ⟨.bool, d⟩ ∧
+      (Decode.AnnotatedExpr.Expr.mk d.toR mode).eval G F 1 plan known = pure (.val (.bool true)) := by
+  let rc' := { rc with hoist := fun
+    | .call "S" [.num 1, .num 2] => pure ([], .bool true)
+    | _ => throw "unexpected ordered call" }
+  have run : hoistWith C rc' (.named "S" ["b", "a"] [.num 2, .num 1]) sc st memo =
+      .ok ((([], .bool true), st), memo) := by
+    apply (Decode.SuccessfulExpr.named_run C rc' _ _ _ _ _ _ _ _ _).mpr
+    simp only [hC]
+    exact ⟨rfl, rfl, by simp [RawExpr.hasIncDec, RawExpr.any], rfl⟩
+  apply named_annotated_eval C rc' _ _ _ 1 sc st st memo memo ([], .bool true)
+    mode G F 1 plan known _ run
+  intro p st₁ m₁ hp
+  simp only [hC] at hp
+  cases hp
+  refine ⟨_, .bool true, ⟨.existing (.bool true)⟩, rfl, ?_⟩
+  cases known <;> rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
