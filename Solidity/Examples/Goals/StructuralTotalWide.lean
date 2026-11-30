@@ -1,12 +1,21 @@
+import Solidity.Goals.StructuralTotalWide
 import Solidity.Backend.CompilerTotalWideStructuralCoreProgramSyntax
 import Solidity.Backend.CompilerTotalWideStructuralMemoryProgramSyntax
 import Solidity.Backend.CompilerTotalWideStructuralReferenceArraySyntax
 import Solidity.Backend.CompilerTotalWideStructuralObjectSyntax
 import Solidity.Backend.CompilerTotalWideStructuralLoopSyntax
+import Solidity.Backend.CompilerTotalWideStructuralConstructionSyntax
+import Solidity.Backend.CompilerTotalWideStructuralCopyConstructionSyntax
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax
+import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
 
 /-! Source-domain boundary checks for the structural-totality development.
 These establish grammar membership, not compiler acceptance or the goal status.
-The distinct goal/open guard will be added after all eleven domains are concrete. -/
+All eleven source domains are concrete; the distinct target is pinned open below. -/
+/-- info: open Solidity.Goals.compilerStructuralTotalWide ← Solidity.Backend.compiler_structural_total_wide plan ac-accepted-coverage -/
+#guard_msgs in
+#roadmap_goal Solidity.Goals.compilerStructuralTotalWide
+
 namespace Solidity.Examples.Goals.StructuralTotalWide
 open Solidity.Backend.CompilerTotalWide.Structural
 
@@ -283,5 +292,102 @@ example (b : Nat) (K L : AliasEnv) (ann : LoopAnn C Γ) : ¬ MemoryLoopScopeStmt
     | finite h => nomatch h
     | loop _ _ hp _ => cases hp with
       | cons hs _ => nomatch hs
+
+-- Construction defaults differ from finite defaults: fixed primitives are supported.
+example (n : Nat) : ConstructionDefaultSyntax (.fixed .uint n) := .fixedPrimitive .uint n
+example : ConstructionDefaultSyntax (.struct "Token") := .struct "Token" (.cons "value" .uint .nil)
+example (n : Nat) : ¬ ConstructionDefaultSyntax (.fixed (.ref (.struct "Account")) n) := by
+  intro h
+  cases h with
+  | fixedReference _ h => cases h with
+    | struct _ h => cases h with
+      | cons _ _ h => cases h
+
+-- Literal zero bypasses unsupported element defaults; an arbitrary local does not.
+example : ConstructionNewSyntax (C := C) (Γ := Γ) (E := .ref (.struct "Account")) (.lit 0 rfl) :=
+  .empty _
+example (i : Idx Γ (.val .uint)) :
+    ¬ ConstructionNewSyntax (C := C) (E := .ref (.struct "Account")) (.local i) := by
+  intro h
+  cases h with
+  | reference _ _ h => cases h with
+    | struct _ h => cases h with
+      | cons _ _ h => cases h
+example (i : Idx Γ (.val .uint)) :
+    ConstructionNewSyntax (C := C) (E := .array (.ref (.struct "Account"))) (.local i) :=
+  .nested _ (.local i)
+
+-- Nonallocating object clauses remain available at base zero; defaults allocate.
+example (K : AliasEnv) (x : Var) : ConstructionProgSyntax (C := C) (Γ := Γ) 0 K
+    (.cons (.declLocal .bool x (some (.simple (.bool true)))) .nil) (.stable :: K) :=
+  .cons (.object (.declare x (.core (.simple (.bool true))))) (.nil _)
+example (K : AliasEnv) (x : Var) : ConstructionProgSyntax (C := C) (Γ := Γ) 1 K
+    (.cons (.declMem (.fixed .uint 0) x none rfl rfl) .nil) (.stable :: K) :=
+  .cons (.defaultRef _ x rfl rfl (by decide) (.fixedPrimitive .uint 0)) (.nil _)
+example (b : Nat) (K L : AliasEnv) (P : Prog C Γ Γ) :
+    ¬ ConstructionStmtSyntax b K (.block P) L := fun | .object h => nomatch h
+
+-- Dynamic copies invalidate indexed aliases even though the source statement does not shrink.
+example {p : PrimTy} {dst : Loc C Γ (.array (.prim p))}
+    {src : MPath C Γ (.array (.prim p))} (hl : CoreLocSyntax [.indexed] false dst)
+    (hp : MemoryPointerSyntax src) :
+    FixedMemoryStmtSyntax [.indexed] (.assignFromMem dst src) [.unreadable] := .array hl hp
+example (K : AliasEnv) {n : Nat} {dst : Loc C Γ (.ref (.fixed .uint n))}
+    {src : MPath C Γ (.ref (.fixed .uint n))} (hl : CoreLocSyntax K false dst)
+    (hp : MemoryPointerSyntax src) (hn : n < Evm.W) :
+    FixedMemoryStmtSyntax K (.assign dst (.copyMem src)) K := .copy hl hp hn
+example (K L : AliasEnv) (dst : Loc C Γ (.ref (.fixed .uint Evm.W)))
+    (src : MPath C Γ (.ref (.fixed .uint Evm.W))) :
+    ¬ FixedMemoryStmtSyntax K (.assignFromMem dst src) L := by
+  intro h
+  cases h with
+  | fixed _ _ h => exact (Nat.lt_irrefl _ h)
+example (K L : AliasEnv) (i : Idx Γ (.val .bool)) :
+    ¬ FixedMemoryStmtSyntax (C := C) K (.assignLocal i (.simple (.bool true))) L := fun h => nomatch h
+
+-- The union accepts construction and checks in sequence, including at base zero.
+example (K : AliasEnv) (i : Idx Γ (.val .bool)) : CopyConstructionProgSyntax (C := C) 0 K
+    (.cons (.assignLocal i (.simple (.bool true))) (.cons (.require (.simple (.bool true))) .nil)) K :=
+  .cons (.construction (.object (.assign i (.core (.simple (.bool true))))))
+    (.cons (.fixed (.require (.core (.simple (.bool true))))) (.nil _))
+-- Moving the same construction leaf inside a block is outside this family's language.
+example (b : Nat) (K L : AliasEnv) (i : Idx Γ (.val .bool)) :
+    ¬ CopyConstructionStmtSyntax (C := C) b K
+      (.block (.cons (.assignLocal i (.simple (.bool true))) .nil)) L := by
+  intro h
+  cases h with
+  | construction h => cases h with | object h => nomatch h
+  | fixed h => cases h with | block h => cases h with | cons h _ => nomatch h
+
+-- Storage-copy defaults retain the older primitive-field boundary.
+example : MemoryCopyInitSyntax (C := C) (Γ := Γ) 1
+    (none : Option (MRhs C Γ (.struct "Token"))) :=
+  .struct "Token" (by decide) (.cons "value" .uint .nil)
+example (b : Nat) : ¬ MemoryCopyInitSyntax (C := C) (Γ := Γ) b
+    (none : Option (MRhs C Γ (.struct "Account"))) := by
+  intro h
+  cases h with | struct _ _ h => cases h with | cons _ _ h => cases h
+example (b : Nat) (K L : AliasEnv) {s : Name} {q : MPath C Γ (.struct s)}
+    (f : Name) (hf : C.fieldType s f = some (.array .uint)) (n : Simple C Γ .uint) :
+    ¬ MemoryCopyStmtSyntax b K (.assignNew (.mem (.field q f hf)) n rfl) L := fun h => nomatch h
+example (b : Nat) (K : AliasEnv) {p : PrimTy} {dst : Loc C Γ (.array (.prim p))}
+    {src : MPath C Γ (.array (.prim p))} (hl : CoreLocSyntax K false dst)
+    (hp : MemoryPointerSyntax src) : MemoryCopyProgSyntax b K
+    (.cons (.assignFromMem dst src) (.cons (.require (.simple (.bool true))) .nil)) (K.after true) :=
+  .cons (.arrayCopy hl hp) (.cons (.require (.core (.simple (.bool true)))) (.nil _))
+
+-- A direct empty call is admitted from source expansion at its exact height, even at base zero.
+example : MemoryCallsProgSyntax (C := C) (Γ := []) 0 []
+    (.cons (.call "empty" .nil .none (.nil : Prog C [] [])) .nil) [] := by
+  refine ⟨?_, rfl⟩
+  exact .cons 0 (.none 0 "empty" .nil .nil
+    (.zero (.cons (.block (.cons (.block (.nil [])) (.nil []))) (.nil [])))) (.nil 0 [])
+example (b n : Nat) (K L : AliasEnv) (ann : LoopAnn C Γ) {Δ : Ctx} (body : Prog C Γ Δ) :
+    ¬ MemoryCallsStmtSyntax b (n + 1) K (.loop ann (.simple (.bool true)) body) L :=
+  fun | .finite _ h => nomatch h
+example (b : Nat) (K L : AliasEnv) : ¬ MemoryCallsAtDepthSyntax (C := C) (Γ := []) b 0 K
+    (.cons (.call "empty" .nil .none (.nil : Prog C [] [])) .nil) L := by
+  intro h
+  cases h with | zero h => cases h with | cons h _ => nomatch h
 
 end Solidity.Examples.Goals.StructuralTotalWide

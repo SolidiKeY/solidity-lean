@@ -16,10 +16,16 @@
 | `Backend/CompilerTotalWideStructuralSyntax.lean` | Independent simple-value, memory struct-pointer and alias-lifetime syntax foundations; no compiler-success, emitted-code, semantic-certificate or resource premise. |
 | `Backend/CompilerTotalWideStructuralCoreSyntax.lean` | Independent core operand, storage-path and alias-readability grammars with explicit word-layout guards; no compiler-success premise or recognition proof. |
 | `Backend/CompilerTotalWideStructuralCoreProgramSyntax.lean` | Independent core statement/program grammar with exact alias transitions and syntactic effects; no compiler-recognition theorem. |
-| `Examples/Goals/StructuralTotalWide.lean` | Structural grammar membership and refusal boundary examples; no compiler-acceptance claim or distinct goal pin yet. |
+| `Examples/Goals/StructuralTotalWide.lean` | Independent syntax membership/exclusion examples and open guard for the exact structural-totality goal; no compiler-recognition theorem. |
 | `Backend/CompilerTotalWideStructuralMemorySyntax.lean` | Independent finite-memory values, targets and restricted captured receivers. No compiler-recognition theorem. |
 | `Backend/CompilerTotalWideStructuralMemoryShapes.lean` | Independent finite-memory defaults, copies, writes and deletes with positive-base allocation guards. No compiler-recognition theorem. |
 | `Backend/CompilerTotalWideStructuralMemoryProgramSyntax.lean` | Independent finite-memory statement/program grammar and scoped alias transitions. No compiler-recognition theorem. |
 | `Backend/CompilerTotalWideStructuralReferenceArraySyntax.lean` | Independent dynamic reference-array pointers and statement/program grammar. No compiler-recognition theorem. |
 | `Backend/CompilerTotalWideStructuralObjectSyntax.lean` | Independent object pointers, values and statement/program grammar for supported array layouts. No compiler-recognition theorem. |
 | `Backend/CompilerTotalWideStructuralLoopSyntax.lean` | Independent memory-loop and scoped-loop grammars; loop bodies remain finite-memory programs. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralConstructionSyntax.lean` | Independent construction/default grammar retaining literal-zero allocation and positive-base guards. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralFixedSyntax.lean` | Independent fixed-memory copy grammar and exact destination alias effects. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralCopyConstructionSyntax.lean` | Independent construction/fixed-copy sequence grammar with fixed-family scopes only. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralMemoryCopySyntax.lean` | Independent memory-to-storage copy grammar with primitive-struct default/delete restrictions. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralCallsSyntax.lean` | Independent supported call-expansion/return grammar at exact source height, retaining the public push guard. No compiler-recognition theorem. |
+| `Goals/StructuralTotalWide.lean` | Frozen exact eleven-family structural-totality goal: bidirectional recognition, overlap-safe public acceptance, separate candidate/selected H1658 bounds, union equivalence and ProgOk embedding; currently open. |
