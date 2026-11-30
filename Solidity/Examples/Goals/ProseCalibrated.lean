@@ -13,6 +13,7 @@ end Solidity.Goals
 
 namespace Solidity.Examples.Goals.ProseCalibrated
 open Solidity.Goals.ProseCalibrated
+local notation "Scope" => Solidity.Goals.ProseCalibrated.Scope
 open Solidity.Goals.ProseRatio (Category)
 
 private def half : Rational := ⟨1, 2, by decide⟩
