@@ -1,0 +1,6 @@
+{
+ "Solidity/LeanInventory/Sound.lean:Solidity.LeanInventory.inventory_sound": [
+  "Quot.sound",
+  "propext"
+ ]
+}
