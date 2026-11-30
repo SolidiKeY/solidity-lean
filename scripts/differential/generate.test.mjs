@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {generate, seeded} from './generate.mjs';
+import {generate, seeded, minimize, smallerIntegers} from './generate.mjs';
 import {operators, render} from './families/arithmetic.mjs';
 test('seeded generation is reproducible and varies with seed', () => {
   const sample = seed => [...generate(seed, 100)];
@@ -27,4 +27,46 @@ test('invalid generator inputs are refused', () => {
   assert.throws(() => [...generate(1, 1, {family:'constructor'})]);
   assert.throws(() => [...generate(1, 0)]);
   assert.throws(() => [...generate(1, 1, {size:0})]);
+});
+
+test('integer reductions strictly decrease magnitude and terminate at zero', () => {
+  assert.deepEqual(smallerIntegers('0'), []);
+  assert.deepEqual(smallerIntegers('-8'), ['0', '-1', '-4']);
+  assert.deepEqual(smallerIntegers('1'), ['0']);
+});
+test('reducer reaches a joint fixed point without accepting blocked candidates', async () => {
+  const record = render({family:'arithmetic', type:'uint8', width:8, signed:false,
+    unchecked:false, a:'128', b:'4', statements:['a = a + b;', 'a = a << uint256(128);', 'a = ~a;']});
+  const oracle = async r => ({status: r.statements.includes('a = ~a;') ? 'blocked' :
+    r.statements.some(s => s.includes('<<')) && BigInt(r.a) > 0n ? 'mismatch' : 'agree'});
+  await assert.rejects(minimize(record, oracle), /confirmed mismatch/);
+  const start = render({...record, statements:record.statements.slice(0, 2)});
+  const reduced = await minimize(start, oracle);
+  assert.equal(reduced.record.a, '1');
+  assert.equal(reduced.record.b, '0');
+  assert.deepEqual(reduced.record.statements, ['a = a << uint256(0);']);
+  assert.equal(reduced.record.program, render(reduced.record).program);
+  const again = await minimize(reduced.record, oracle);
+  assert.deepEqual(again.record, reduced.record);
+});
+test('reducer propagates oracle failures instead of claiming minimality', async () => {
+  const [record] = generate(1, 1);
+  let calls = 0;
+  await assert.rejects(minimize(record, async () => {
+    if (++calls > 1) throw Error('provider disconnected');
+    return {status:'mismatch'};
+  }), /provider disconnected/);
+});
+
+test('blocked reductions are rejected and literals can enable later deletion', async () => {
+  const start = render({family:'arithmetic', type:'uint8', width:8, signed:false,
+    unchecked:false, a:'8', b:'0', statements:['a = a + b;']});
+  let blocked = 0;
+  const result = await minimize(start, async r => {
+    if (r.a === '0') { blocked++; return {status:'blocked'}; }
+    return {status:r.statements.length || r.a === '1' ? 'mismatch' : 'agree'};
+  });
+  assert.ok(blocked > 0);
+  assert.equal(result.record.a, '1');
+  assert.deepEqual(result.record.statements, []);
 });
