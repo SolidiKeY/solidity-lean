@@ -227,3 +227,5 @@ correctness.
 | `Correctness/Lowering/Total/Pipeline/Allocation.lean` | Exact logical fresh-capture and memo entry/exit state transitions, retaining locals and memo. |
 | `Examples/Lowering/Total/Pipeline/Allocation.lean` | Memo rewind, first-call insertion and caller high-water restoration checks. |
 | `Examples/Lowering/Total/BoundaryV2.lean` | Kernel successful-pipeline alias witness under elabKernelTotal, executable control, and refutation of the frozen stage-1 allocation contract at any decoder. |
+| `Correctness/Lowering/Total/Pipeline/RefinementCore.lean` | Additive v2 simulation-to-refinement adapter for Boundary's outcome-kind policies, conditional on an explicit sound, surjective covering environment abstraction (H3336). |
+| `Examples/Lowering/Total/Pipeline/RefinementCore.lean` | Primitive-context skip simulation for loopRel and conditional v2 refinement instantiation; environment coverage remains a premise. |
