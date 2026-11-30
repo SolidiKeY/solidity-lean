@@ -39,15 +39,17 @@ private def byte {E : Source.Env} {Γ : Source.RCtx} (b : Bool) : Source.RExpr E
   else .conv (.const (Source.Q.ofInt 1)) (.inl (by rfl))
 /-- The outer add wraps, while its nested subtraction and both conversions are checked. -/
 example {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr) :
-    Decode.AnnotatedExpr.evalE G F 8 (fun path => !path.isEmpty)
-      (.binary .add (byte true) (.binary .sub (byte true) (byte false)) : Source.RExpr E Γ (.int Source.IntTy.u8)) =
+    (Decode.AnnotatedExpr.Expr.mk
+      (.binary .add (byte true) (.binary .sub (byte true) (byte false)) : Source.RExpr E Γ (.int Source.IntTy.u8))
+      (fun path => !path.isEmpty)).eval G F 8 =
       pure (.val (Source.intWrap Source.IntTy.u8 253)) := by
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
   cases pipeline <;> rfl
 /-- A wrapping parent must not suppress a checked child's arithmetic panic. -/
 example {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr) :
-    Decode.AnnotatedExpr.evalE G F 8 (fun path => !path.isEmpty)
-      (.binary .add (byte true) (.binary .sub (byte false) (byte true)) : Source.RExpr E Γ (.int Source.IntTy.u8)) =
+    (Decode.AnnotatedExpr.Expr.mk
+      (.binary .add (byte true) (.binary .sub (byte false) (byte true)) : Source.RExpr E Γ (.int Source.IntTy.u8))
+      (fun path => !path.isEmpty)).eval G F 8 =
       Source.EM.lift (Source.panic .arithmetic) := by
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
   cases pipeline <;> rfl
