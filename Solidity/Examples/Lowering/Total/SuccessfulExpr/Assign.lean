@@ -142,4 +142,25 @@ example (rc : ElabRec C) (op : BinOp) (l r : RawExpr)
   have hx := (compound_run C rc _ l r op hf sc st st' m m' out).mp h
   simp [he] at hx
 
+/-- Actual narrowed power production composes with the supplied child carrier,
+including cast or mask results, rather than requiring a v1 power spelling. -/
+example {T R} (rc : ElabRec C) {l r e : RawExpr} {l' e' : Syn .expr}
+    {Γ : Source.Ctx} {n : Nat} {τ σ : STy}
+    (sc : ElabScope) (ctx0 : ECtx) (k : Nat) (m m' : CallMemo)
+    (out : SProg C) (st' : ECtx × Nat)
+    (hn : narrowWrapNode C sc.unchecked ctx0 (.binop .powW l r) = .ok e)
+    (hp : (if (match (generalizing := false) e with | .call .. => true | _ => false)
+      then rc.elabStmtP (.assign l e) else rc.elabStmt1 (.assign l e))
+      sc (ctx0, k) m = .ok ((out, st'), m'))
+    (il : Input T R C l l') (ie : Input T R C e e')
+    {lv : LVal Γ l' τ} {d : Typed Γ e' σ}
+    (hl : LVal.inferN n Γ l' = some ⟨τ, lv⟩)
+    (hr : Typed.inferN n Γ e' = some ⟨σ, d⟩)
+    (hi : σ.implicit Γ.isBase Γ.mapFree τ = true)
+    (hm : Γ.assignRefused τ l' = false) :
+    elabStmt1With C rc (.opAssign .powW l r) sc (ctx0, k) m = .ok ((out, st'), m') ∧
+      Nonempty (Input T R C (.assign l e) (.assign .assign l' e')) ∧
+      Typed.inferN (n + 1) Γ (.assign .assign l' e') = some ⟨τ, .assign lv d hi hm⟩ :=
+  wrapping_producer_infers C rc .pow sc ctx0 k m m' out st' hn hp il ie hl hr hi hm
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Assign
