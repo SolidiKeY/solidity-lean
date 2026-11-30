@@ -1196,36 +1196,6 @@
       {
         "bindings": [
           {
-            "blob": "0f17b171d978242a1e6db6447d3b1025e636d0e9",
-            "line": 14,
-            "path": "scripts/h62/item2/audit-readonly-calls/test_semantic_census.py"
-          },
-          {
-            "blob": "0f17b171d978242a1e6db6447d3b1025e636d0e9",
-            "line": 23,
-            "path": "scripts/h62/item2/audit-readonly-calls/test_semantic_census.py"
-          }
-        ],
-        "command": [
-          "python3",
-          "-B",
-          "scripts/h62/item2/audit-readonly-calls/test_semantic_census.py"
-        ],
-        "driver": {
-          "blob": "0f17b171d978242a1e6db6447d3b1025e636d0e9",
-          "line": 77,
-          "path": "scripts/h62/item2/audit-readonly-calls/test_semantic_census.py"
-        },
-        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
-        "kind": "h62-remaining-data-input-role",
-        "operation": "semantic-policy-json-read",
-        "path": "tests/h62/item2/audit-readonly-calls/semantic-policy.json",
-        "purpose": "Reviewed semantic-policy-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
-        "source_blob": "3267664c782c2e7eaca676300013e731db50323c"
-      },
-      {
-        "bindings": [
-          {
             "blob": "082609eb0c72e5d77558070749edc588ad072eef",
             "line": 15,
             "path": "scripts/h62/item2/audit-roadmap/semantic_census.py"
