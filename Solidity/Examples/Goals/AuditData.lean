@@ -1,9 +1,9 @@
-import Solidity.Goals.AuditData
+import Solidity.AuditData.RegenerationSound
 
 namespace Solidity.Goals
 
 /--
-info: open Solidity.Goals.auditDataRegenerable ← Solidity.AuditData.regeneration_check_sound plan r1-regen-out-of-git
+info: proved Solidity.Goals.auditDataRegenerable ← Solidity.AuditData.regeneration_check_sound plan r1-regen-out-of-git
 -/
 #guard_msgs in
 #roadmap_goal auditDataRegenerable
