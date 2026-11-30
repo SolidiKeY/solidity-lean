@@ -179,10 +179,8 @@ theorem inferN_bytes (bs : List Nat) :
 /-- Successful folding leaves the input or produces a spelling inferred at every positive fuel. -/
 theorem foldConst_infers {T R e out} (h : RawExpr.foldConst e = .ok out) :
     out = e ∨ ∃ s τ, ∃ d : Typed Γ s τ, ExprX T R out s ∧
-      ∀ n, Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩ := by
-  rcases ElabHoist.foldConst_same_or_lit e out h with h | h
-  · exact Or.inl h
-  · unfold RawExpr.isLit at h; split at h <;> cases h <;> exact Or.inr ⟨_, _, .const rfl rfl rfl, (by first | exact .num _ | exact .neg (.num _)), fun _ => rfl⟩
+      ∀ n, Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩ := (ElabHoist.foldConst_same_or_lit e out h).imp id fun h => by
+  unfold RawExpr.isLit at h; split at h <;> cases h <;> exact ⟨_, _, .const rfl rfl rfl, (by first | exact .num _ | exact .neg (.num _)), fun _ => rfl⟩
 variable {T : Tables} {R : Registry} (C : Contract) [FreshNames]
 /-- Exact capture transition for every local type, retaining the actual freshness refusal. -/
 theorem captureAs_run (base : String) (t : LocalTy) (sc : ElabScope) (Γ : ECtx) (k : Nat) (m : CallMemo) :
@@ -203,28 +201,24 @@ theorem capture_shape (base : String) (t : LocalTy) (ws : List (String × Nat)) 
   cases h : checkFresh C Γ (toString (Var.fresh base k)) <;> simp only [bind, ReaderT.bind, StateT.bind, captureAs_run, h, Except.map, Except.bind, declareShape_run, ECtx.setShape, beq_self_eq_true, ↓reduceIte]; rfl
 /-- Actual capture preserves spelling: its successful result is the original expression or a generated local name. No Source typing claim is made here. -/
 theorem capture_spells {e : RawExpr} {t : Syn .expr} (he : ExprX T R e t) :
-    ElabControlProof.Obs (captureExpr C e) (fun out => ∃ t, ExprX T R out.2 t) := fun sc st m out st' m' run =>
-  show ∃ t, ExprX T R out.2 t from (ElabCallArgsGood.captureExpr_shape C e sc st m out st' m' run).elim (fun h => h ▸ ⟨t, he⟩) (fun ⟨x, h⟩ => h ▸ ⟨_, .name x⟩)
+    ElabControlProof.Obs (captureExpr C e) (fun out => ∃ t, ExprX T R out.2 t) := fun sc st m out st' m' => (fun (h : out.2 = e ∨ ∃ x, out.2 = .name x) => show ∃ t, ExprX T R out.2 t from h.elim (fun h => h ▸ ⟨t, he⟩) (fun ⟨x, h⟩ => h ▸ ⟨_, .name x⟩)) ∘ ElabCallArgsGood.captureExpr_shape C e sc st m out st' m'
 /-- Effect-aware capture uses the same two spelling-preserving result forms. -/
 theorem captureBefore_spells {e : RawExpr} {t : Syn .expr} (later : List RawExpr)
     (he : ExprX T R e t) :
-    ElabControlProof.Obs (captureBefore C e later) (fun out => ∃ t, ExprX T R out.2 t) := fun sc st m out st' m' run =>
-  show ∃ t, ExprX T R out.2 t from (ElabCallArgsGood.captureBefore_shape C e later sc st m out st' m' run).elim (fun h => h ▸ ⟨t, he⟩) (fun ⟨x, h⟩ => h ▸ ⟨_, .name x⟩)
+    ElabControlProof.Obs (captureBefore C e later) (fun out => ∃ t, ExprX T R out.2 t) := fun sc st m out st' m' => (fun (h : out.2 = e ∨ ∃ x, out.2 = .name x) => show ∃ t, ExprX T R out.2 t from h.elim (fun h => h ▸ ⟨t, he⟩) (fun ⟨x, h⟩ => h ▸ ⟨_, .name x⟩)) ∘ ElabCallArgsGood.captureBefore_shape C e later sc st m out st' m'
 /-- Ordinary argument hoisting: the callback obligations concern its actual successful runs, at every state, rather than an assumed decoder result. -/
 theorem hoistArgs_spells (H : RawExpr → ElabM (SProg C × RawExpr))
     (args : List RawExpr)
     (hh : ∀ a ∈ args, ElabControlProof.Obs (H a) (fun out => ∃ t, ExprX T R out.2 t)) :
     ElabControlProof.Obs (hoistArgsWith C H args)
-      (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := fun sc st m out st' m' run =>
-  exprs_of_each _ (ElabCallArgsGood.ordinary_good C _ (fun x => ⟨_, .name x⟩) H args hh sc st m out st' m' run)
+      (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := fun sc st m out st' m' => exprs_of_each _ ∘ ElabCallArgsGood.ordinary_good C _ (fun x => ⟨_, .name x⟩) H args hh sc st m out st' m'
 /-- Full call argument preparation, including captures and late reference copies, composes the original-child and actual-callback spelling obligations. -/
 theorem hoistCallArgs_spells (H : RawExpr → ElabM (SProg C × RawExpr))
     (stmt : RawStmt → ElabM (SProg C)) (f : String) (args : List RawExpr)
     (hin : ∀ a ∈ args, ∃ t, ExprX T R a t)
     (hh : ∀ a ∈ args, ElabControlProof.Obs (H a) (fun out => ∃ t, ExprX T R out.2 t)) :
     ElabControlProof.Obs (hoistCallArgsWith C H stmt f args)
-      (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := fun sc st m out st' m' run =>
-  exprs_of_each _ (ElabCallArgsGood.hoistCallArgsWith_preserves C _ (fun x => ⟨_, .name x⟩) H stmt f args hin hh sc st m out st' m' run)
+      (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := fun sc st m out st' m' => exprs_of_each _ ∘ ElabCallArgsGood.hoistCallArgsWith_preserves C _ (fun x => ⟨_, .name x⟩) H stmt f args hin hh sc st m out st' m'
 
 /-- Successful named-struct hoisting enforces the existing member and effect order guards and runs its callback on exactly the declaration-ordered call. This is a producer fact, not a new Source spelling or typing premise. -/
 theorem named_run (rc : ElabRec C) (f : String) (ns : List String) (args : List RawExpr)
@@ -307,6 +301,12 @@ inductive Input (T : Tables) (R : Registry) (C : Contract) : RawExpr → Syn .ex
         (Semantics.lookupBy g (ns.zip args)).getD (.num 0))) t →
       Input T R C (.named f ns args) t
 
+/-- Actual capture preserves original-input carrier existence, including wrapping children. -/
+theorem Input.capture {e t} (he : Input T R C e t) :
+    ElabControlProof.Obs (captureExpr C e) (fun out => ∃ s, Nonempty (Input T R C out.2 s)) := fun sc st m out st' m' run => show ∃ s, Nonempty (Input T R C out.2 s) from (ElabCallArgsGood.captureExpr_shape C e sc st m out st' m' run).elim (fun h => h ▸ ⟨t, ⟨he⟩⟩) (fun ⟨x, h⟩ => h ▸ ⟨_, ⟨.existing (.name x)⟩⟩)
+/-- Effect-aware capture preserves the original-input carrier, whether or not capture is required. -/
+theorem Input.captureBefore {e t} (later : List RawExpr) (he : Input T R C e t) :
+    ElabControlProof.Obs (captureBefore C e later) (fun out => ∃ s, Nonempty (Input T R C out.2 s)) := fun sc st m out st' m' run => show ∃ s, Nonempty (Input T R C out.2 s) from (ElabCallArgsGood.captureBefore_shape C e later sc st m out st' m' run).elim (fun h => h ▸ ⟨t, ⟨he⟩⟩) (fun ⟨x, h⟩ => h ▸ ⟨_, ⟨.existing (.name x)⟩⟩)
 /-- Successful named hoisting supplies the original carrier's guards; its ordered child remains explicit. -/
 theorem Input.named_of_run {rc f ns args sc st st' m m' out t}
     (run : hoistWith C rc (.named f ns args) sc st m = .ok ((out, st'), m'))

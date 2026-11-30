@@ -189,12 +189,16 @@ import Solidity.Backend.CompilerTotalWideMemoryLoopScopes
 import Solidity.Backend.CompilerTotalWideMemoryLoops
 import Solidity.Backend.CompilerTotalWideObjects
 import Solidity.Backend.CompilerTotalWideReferenceArrays
+import Solidity.Backend.CompilerTotalWideStructuralAliasState
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
 import Solidity.Backend.CompilerTotalWideStructuralConstructionSyntax
 import Solidity.Backend.CompilerTotalWideStructuralCopyConstructionSyntax
+import Solidity.Backend.CompilerTotalWideStructuralCoreOperands
 import Solidity.Backend.CompilerTotalWideStructuralCoreProgramSyntax
+import Solidity.Backend.CompilerTotalWideStructuralCoreSelectors
 import Solidity.Backend.CompilerTotalWideStructuralCoreSyntax
 import Solidity.Backend.CompilerTotalWideStructuralFixedSyntax
+import Solidity.Backend.CompilerTotalWideStructuralLeaves
 import Solidity.Backend.CompilerTotalWideStructuralLoopSyntax
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideStructuralMemoryProgramSyntax
@@ -1035,6 +1039,8 @@ import Solidity.Backend.Passes.Bytes.FullMachine.ConditionalEmission
 import Solidity.Backend.Passes.Bytes.FullMachine.Control
 import Solidity.Backend.Passes.Bytes.FullMachine.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Effect
+import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInput
+import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentTransfer
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
 import Solidity.Backend.Passes.Bytes.FullMachine.JumpFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.LoopTrace
@@ -1068,6 +1074,8 @@ import Solidity.Backend.Passes.Bytes.FullMachine.V1Trace
 import Solidity.Backend.Passes.Bytes.FullMachine.WordImage
 import Solidity.Backend.Passes.Bytes.FullMachine.WordOverlap
 import Solidity.Backend.Passes.Bytes.FullMachine.WordRead
+import Solidity.Backend.Passes.Bytes.FullMachine.WordSequence
+import Solidity.Backend.Passes.Bytes.FullMachine.WordSequenceImage
 import Solidity.Backend.Passes.Bytes.FullMachine.WordWrite
 import Solidity.Backend.Passes.Bytes.Stage
 import Solidity.Backend.Passes.CaptureAliases
