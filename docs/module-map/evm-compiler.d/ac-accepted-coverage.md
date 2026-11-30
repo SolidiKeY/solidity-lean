@@ -43,3 +43,4 @@
 | `Backend/CompilerTotalWideStructuralMemoryCaptures.lean` | Bidirectional captured-increment recognition with exact preserved alias knowledge. |
 | `Backend/CompilerTotalWideStructuralCoreTotal.lean` | Original ProgOk embedding into the eleven-family structural union, reusing published core acceptance and unchanged original totality. |
 | `Backend/CompilerTotalWideStructuralMemoryScalars.lean` | Exact finite-memory scalar assignment/declaration, primitive storage write, require and revert recognition, retaining complete output alias knowledge. |
+| `Backend/CompilerTotalWideStructuralMemoryUpdates.lean` | Exact compound assignment, increment and captured-increment statement recognition with complete output alias knowledge. |

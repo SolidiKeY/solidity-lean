@@ -1,3 +1,4 @@
+import Solidity.Backend.CompilerTotalWideStructuralMemoryUpdates
 import Solidity.Goals.StructuralTotalWide
 import Solidity.Backend.CompilerTotalWideStructuralCoreTotal
 import Solidity.Backend.CompilerTotalWideStructuralMemoryScalars
@@ -790,5 +791,36 @@ example (b : Nat) (K L : AliasEnv) (hne : L ≠ K) :
   have hs := (finiteMemoryRevertSyntax_iff b).mpr h
   cases hs
   exact hne rfl
+
+-- Statement-level updates preserve every alias entry, without a positive-base premise.
+example (K : AliasEnv) (dst : Idx Γ (.val .uint)) (op : IncDec) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.incDec op rfl (.local dst)) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryIncDecSyntax_iff 0 op rfl (.local dst)).mp (.incDec op rfl (.local dst))
+
+example (K : AliasEnv) (dst src : Idx Γ (.val .uint)) (op : IncDec) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.assignIncDec dst op rfl (.local src) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryAssignIncDecSyntax_iff 0 dst op rfl (.local src) rfl).mp
+    (.assignIncDec dst op rfl rfl (.local src))
+
+example (K : AliasEnv) (src : Idx Γ (.mem (.array .uint))) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.opAssign .add rfl rfl (.mindex .dyn (.var src rfl) (.lit 0 rfl))
+        (.mlen (.var src rfl) rfl)) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryOpAssignSyntax_iff 0 .add rfl rfl _ _).mp
+    (.opAssign .add rfl rfl (.array (.local src rfl) (.lit 0 rfl))
+      (.length rfl (.local src rfl)))
+
+-- Primitive storage writes are supported, but storage compound targets are excluded.
+example (b : Nat) (K L : AliasEnv) (r : Name) (hr : C.rootType r = some .uint)
+    (v : Val C Γ .uint) :
+    ¬ ∃ out, Evm.Memory.compileStmt b (AliasEnv.toFrag Γ K)
+      (.opAssign .add rfl rfl (.root r hr) v) = some out ∧
+      out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (finiteMemoryOpAssignSyntax_iff b .add rfl rfl (.root r hr) v).mpr h
+  cases hs with | opAssign _ _ _ ht _ => nomatch ht
 
 end Solidity.Examples.Goals.StructuralTotalWide
