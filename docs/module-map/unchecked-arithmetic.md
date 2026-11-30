@@ -229,6 +229,8 @@ correctness.
 | `Solidity/Correctness/Lowering/Total/Decode/RegisteredAnnotation.lean` | Complete raw-child mode provenance and intrinsically typed registered roots; decoder projections, without semantic faithfulness assumptions. |
 | `Solidity/Examples/Lowering/Total/AnnotatedExpr.lean` | Registered data arguments retaining wrapping structure, independent child modes and original named ordering. |
 | `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | Provisional full resolved-tree mode evaluator and exact uniform-mode Source correspondence; producer alignment remains separate. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Assign.lean` | Tagged wrapping compound expansion, actual Source power and assignment inference steps, producer refusal and evaluation order. |
+| `Examples/Lowering/Total/SuccessfulExpr/Assign.lean` | Positive and refusal-boundary checks for wrapping assignments, power and effectful targets. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Normalize.lean` | Successful folding spelling/inference and retained input annotations; actual named-function ordering at recursive fuel, declared/undeclared run equations, arbitrary-registry spelling and call inference; named-struct callback/positional inference and refusal boundaries. |
 | `Examples/Lowering/Total/SuccessfulExpr/Normalize.lean` | Rational folding and arbitrary-registry checks, kernel named-ordering and Source function/struct inference, refusal boundaries, hidden-wrap carrier fixture and checked-child versus wrapping-parent primitive checks. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Tuple.lean` | Tuple contexts and components. |
