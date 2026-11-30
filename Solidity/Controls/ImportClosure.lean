@@ -111,7 +111,7 @@ structure ImportSnapshot where
   edges : Array (Nat × Nat)
   controls : Array Nat
   closureSize : Nat
-  deriving BEq, Repr
+  deriving BEq, Repr, Lean.ToJson
 
 /-- Re-read classification, both generated roots and actual source import headers.
 This IO boundary is checked afresh by the example; reading files alone does not create
@@ -189,10 +189,22 @@ print(json.dumps([sorted(modules), controls]))
     controls := controls.toArray.map (fun name => indices[name]!)
     closureSize := closure.size }
 
+/-- A checked fixture input makes reflected metadata reproducible under Lake caching.
+This digest covers the complete named graph and inventory, not just counts. -/
+def importSnapshotDigest (snapshot : ImportSnapshot) : IO String := do
+  let result ← IO.Process.output { cmd := "sha256sum" }
+    (some (Lean.toJson snapshot).compress)
+  if result.exitCode != 0 then throw <| IO.userError result.stderr
+  return (result.stdout.splitOn " ").head!
+
 open Lean Elab Command in
-/-- Emit small ordinary kernel-checked declarations from complete live metadata. -/
-elab "#controls_import_certificate" : command => do
+/-- Emit small ordinary kernel-checked declarations from complete live metadata.
+Refresh the fixture digest after metadata changes; fresh validation still checks exact equality. -/
+elab "#controls_import_certificate " expected:str : command => do
   let snapshot ← readImportSnapshot
+  let digest ← importSnapshotDigest snapshot
+  unless digest == expected.getString do
+    throwError "import metadata fixture changed; regenerate its digest: {digest}"
   let bound := snapshot.closureSize
   let namesId := mkIdent `names
   let boundId := mkIdent `bound
@@ -246,7 +258,7 @@ elab "#check_controls_imports " id:ident : command => do
 
 /-! Complete classifier inventory and import metadata, regenerated during elaboration. -/
 namespace Source
-#controls_import_certificate
+#controls_import_certificate "9fe1475adb4cada42618917e1e4da11c1df965dfb826c00bd4d9afe611f215e3"
 end Source
 
 def sourceImports : String → String → Prop := namedImports Source.lookup Source.edges
