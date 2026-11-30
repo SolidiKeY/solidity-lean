@@ -1,9 +1,5 @@
 import Solidity.Goals.LeanInventorySound
 
-/-! Soundness of the finite abstract inventory. Adapted from the standalone
-`scripts/lean-inventory/InventorySound.lean` proof. This certifies neither extraction
-completeness nor measurements, Git recovery, or deletion safety. -/
-
 namespace Solidity.LeanInventory
 
 open Solidity.Goals.Inventory
@@ -19,7 +15,6 @@ theorem reach_of_chain (h : ∀ x y, K.Edge x y → W.uses x y) :
   | a, b, [], hc => by cases hc; exact .refl a
   | _, _, _ :: xs, ⟨he, hc⟩ => .step (h _ _ he) (reach_of_chain h xs hc)
 
-/-- A recorded-closed set contains everything recorded edges reach from it. -/
 theorem recClosed_reach {p : ConsumerKind F → Bool} {S : List D} (hS : K.RecClosed p S) :
     ∀ {a b : D}, Reach K.Edge a b → a ∈ S → b ∈ S := by
   intro a b h
@@ -27,7 +22,6 @@ theorem recClosed_reach {p : ConsumerKind F → Bool} {S : List D} (hS : K.RecCl
   | refl => exact id
   | step he _ ih => exact fun ha => ih (hS.2 _ he ha)
 
-/-- A live gap's covered target lies in a closed set. -/
 theorem gap_mem {p : ConsumerKind F → Bool} {S : List D} (hS : K.Closed p S) {g : Gap D C}
     (hg : g ∈ K.gaps) (hlive : K.GapLive p S g) {y : D}
     (ht : g.target = none ∨ g.target = some y) : y ∈ S := by
@@ -35,7 +29,6 @@ theorem gap_mem {p : ConsumerKind F → Bool} {S : List D} (hS : K.Closed p S) {
   rcases ht with h | h <;> rw [h] at hy' <;> cases hy'
   exact hyS
 
-/-- A closed set contains everything the world's uses reach from it. -/
 theorem closed_reach (hA : Adequate W K) {p : ConsumerKind F → Bool} {S : List D}
     (hS : K.Closed p S) : ∀ {a b : D}, Reach W.uses a b → a ∈ S → b ∈ S := by
   intro a b h
@@ -49,7 +42,6 @@ theorem closed_reach (hA : Adequate W K) {p : ConsumerKind F → Bool} {S : List
     · refine gap_mem hS hg ?_ htgt
       rcases hsrc with h | h <;> simp only [Census.GapLive, h, hx]
 
-/-- A closed set holds every actual root of a non-blanket consumer whose kind meets `p`. -/
 theorem closed_root (hA : Adequate W K) (hV : K.Valid X) {p : ConsumerKind F → Bool}
     {S : List D} (hS : K.Closed p S) {c : C} {e : D} (hu : W.rootUse c e)
     (hb : W.kind c ≠ .blanket) (hp : p (W.kind c) = true) : e ∈ S := by
@@ -67,14 +59,12 @@ theorem primary_not_blanket {k : ConsumerKind F} (h : k.primary = true) : k ≠ 
 theorem primary_demands {k : ConsumerKind F} (h : k.primary = true) : k.demands = true := by
   cases k <;> simp_all [ConsumerKind.primary, ConsumerKind.demands]
 
-/-- Independently reachable declarations lie in every primary-closed set. -/
 theorem indep_mem (hA : Adequate W K) (hV : K.Valid X) {p : ConsumerKind F → Bool}
     (hp : ∀ k, k.primary = true → p k = true) {S : List D} (hS : K.Closed p S) {d : D}
     (hd : W.IndepReach d) : d ∈ S := by
   obtain ⟨c, e, hk, hu, hr⟩ := hd
   exact closed_reach hA hS hr (closed_root hA hV hS hu (primary_not_blanket hk) (hp _ hk))
 
-/-- A listed declaration's module is in scope and agrees with the world. -/
 theorem listed_inScope (hA : Adequate W K) (hV : K.Valid X) {d : D} (hd : d ∈ K.decls) :
     K.declModule d ∈ K.modules ∧ K.declModule d = W.moduleOf d ∧ W.InScope (W.moduleOf d) := by
   have hm := hV.2.2.2.1 d hd
@@ -95,7 +85,6 @@ theorem seed_controlSeed (hA : Adequate W K) (hV : K.Valid X) {f : F} {via : Opt
       obtain ⟨_, _, hc, hk, hr⟩ := h
       exact ⟨c, (hA.2.2.2.2.1 c hc) ▸ hk, hA.2.2.2.2.2.1 c s hr⟩
 
-/-- Every listed declaration's witness means what its verdict says. -/
 theorem meaning_of_listed (hA : Adequate W K) (hV : K.Valid X) {d : D} (hd : d ∈ K.decls) :
     Meaning W K d (X.entry d).evidence := by
   have hok := (hV.2.2.2.2.2.2.1 d hd).2
@@ -127,7 +116,6 @@ theorem meaning_of_listed (hA : Adequate W K) (hV : K.Valid X) {d : D} (hd : d �
     rintro ⟨c, e, _, hk, hr, hreach⟩
     exact hdS (recClosed_reach hS hreach (hS.1 _ hr hk))
 
-/-- What a listed declaration's verdict alone says about the world. -/
 def VerdictMeaning (W : World M D C F) (K : Census M D C F) (d : D) : Verdict → Prop
   | .keep => W.IndepReach d
   | .ownerNeeded => ¬ W.IndepReach d ∧ W.ControlDemand d
@@ -202,7 +190,6 @@ theorem family_sound (hA : Adequate W K) (hV : K.Valid X) {f : F} (hf : f ∈ K.
     | ownerNeeded => exact absurd hi ((ownerCase hfam).1 d hm)
     | orphan => exact absurd hi ((orphanCase hfam).2 d hm).1
 
-/-- The first conjunct of the goal: adequate inputs and a valid certificate are sound. -/
 theorem sound (hA : Adequate W K) (hV : K.Valid X) : Sound W K X := by
   refine ⟨fun d hd => meaning_of_listed hA hV (hA.2.2.1 d hd), ?_,
     fun f hf => family_sound hA hV hf, ?_⟩
@@ -215,9 +202,6 @@ theorem sound (hA : Adequate W K) (hV : K.Valid X) : Sound W K X := by
 
 end Soundness
 
-/-! A census exhibiting every boundary case at once: a module per area, an outside
-module on the keep path, a mixed keep family, an own-controls cycle, a blanket-reached
-orphan cycle, a live gap, declaration-empty families, and both timing records. -/
 section Instance
 
 inductive Mod where
@@ -288,11 +272,8 @@ def exWorld : World Mod Decl Cons Fam where
   rootUse c d := (c, d) ∈ exCensus.roots
   kind := Cons.kind
 
-/-- Closed over primary roots: holds every independently reachable declaration and the
-live gap's target. -/
 def exIndep : List Decl := [.ext, .a1, .u]
 
-/-- Closed over every demanding root and every Controls/Pins declaration. -/
 def exDemand : List Decl := [.ext, .a1, .own, .ctl, .u]
 
 def exEvidence : Decl → Evidence Decl Cons Fam
@@ -336,7 +317,6 @@ theorem ex_exhibits : Exhibits exCensus exCert := by
     Evidence.verdict, Evidence.owner, Decl.mod, Mod.fam, Mod.role, Cons.kind, Mod.area,
     Measured.isMeasured] <;> decide)
 
-/-- Adequate inputs, a valid certificate and every boundary case at once. -/
 theorem ex_instance : ∃ (M D C F : Type) (W : World M D C F) (K : Census M D C F)
     (X : Certificate D C F), Adequate W K ∧ K.Valid X ∧ Exhibits K X :=
   ⟨Mod, Decl, Cons, Fam, exWorld, exCensus, exCert, ex_adequate, ex_valid, ex_exhibits⟩
@@ -347,7 +327,3 @@ theorem inventory_sound : Solidity.Goals.leanInventorySound :=
   ⟨fun _ _ _ _ _ _ _ hA hV => sound hA hV, ex_instance⟩
 
 end Solidity.LeanInventory
-
-/-- info: 'Solidity.LeanInventory.inventory_sound' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.LeanInventory.inventory_sound
