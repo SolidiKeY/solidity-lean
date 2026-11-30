@@ -14,8 +14,7 @@ theorem emit_stopped_run {E : Env} {Γ : RCtx} (plan : Roadmap.Evm.FailurePoints
     unfold check
     rw [ExceptT.run_bind]
     show StateT.bind (ExceptT.run (st : EM E Γ (St E))) _ (l,s) = _
-    simp only [StateT.bind]
-    rw [hs]
+    simp only [StateT.bind, hs]
     dsimp only [bind, pure]
     rw [h]
     rfl

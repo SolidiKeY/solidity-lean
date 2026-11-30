@@ -146,13 +146,12 @@ theorem rootPack_append_spec {D L} (root : Source.DeclName) (rest : List Source.
   · apply List.pairwise_append.mpr
     refine ⟨ls,rs,?_⟩
     intro c hc e he
-    obtain ⟨cl,ch⟩ := lm c hc
-    obtain ⟨el,eh,er⟩ := rm e he
-    refine ⟨?_,pathsApart_of_span c e (Nat.le_trans ch el)⟩
+    refine ⟨?_,pathsApart_of_span c e
+      (Nat.le_trans (lm c hc).2 (rm e he).1)⟩
     intro same
     have roots := congrArg Source.SPath.root same
     rw [leftRoots c hc] at roots
-    exact different (roots ▸ er)
+    exact different (roots ▸ (rm e he).2.2)
   · intro c member
     rcases List.mem_append.mp member with hc | hc
     · obtain ⟨cl,ch⟩ := lm c hc
