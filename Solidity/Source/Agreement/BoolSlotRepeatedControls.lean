@@ -1,12 +1,8 @@
 import Solidity.Source.Agreement.BoolSlotRepeated
 
-/-! Both actual executions are supplied internally; restoration concerns local
-updates, not source/world rollback or compiler/native correspondence. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- Concrete importing client: actual Source execution, actual model execution
-and their normal-locals correspondence, without any supplied run or operand. -/
 theorem bool_double_toggle_client (R : List STy) (M : Bool) (k : SCtx)
     (pre tail : List PrimTy) (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E))
@@ -48,8 +44,6 @@ theorem bool_double_toggle_client (R : List STy) (M : Bool) (k : SCtx)
   subst out
   exact ⟨source, bool_double_toggle_model pre tail model, related⟩
 
-/-- Horizon five cannot give a normal two-update result: the second actual
-statement has only horizon three. No final locals are invented for an error. -/
 theorem bool_double_toggle_five_not_normal (pre tail : List PrimTy)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E) :
@@ -67,8 +61,6 @@ theorem bool_double_toggle_five_not_normal (pre tail : List PrimTy)
   rw [bool_toggle_three_timeout] at secondRun
   cases secondRun
 
-/-- Source-only countercontrol: updating two different slots changes both;
-this is not the same-slot restoration theorem. -/
 theorem bool_different_slots_source (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E)) (st : St E) :
     (execItems G F (n+6) nps ph
@@ -80,7 +72,6 @@ theorem bool_different_slots_source (G : Glob E) (F : Fr)
       (.ok (.normal (.cons (.bool true) (.cons (.bool true) .nil))), (.nil, st)) := by
   rfl
 
-/-- The actual different-slot result cannot be identified with the old locals. -/
 theorem bool_different_slots_restore_refused (D : Layout) (C : Contract) (H : HTy) :
     ¬ LocalsRel D C H [.bool,.bool]
       (.cons (.bool true) (.cons (.bool true) .nil)) (false,false,()) := by

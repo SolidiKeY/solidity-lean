@@ -1,8 +1,5 @@
 import Solidity.Source.Agreement.NormalStep
 
-/-! Checked normal-result cuts of the existing Source monad. These lemmas
-observe actual runs; they neither select intermediate states nor change the
-Source evaluator or resource model. -/
 namespace Solidity.Source.Agreement
 
 variable {E : Env}
