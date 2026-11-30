@@ -26,6 +26,8 @@ Commands for people; they prove nothing beyond the certificates they check.
 | `Automation/H28/Chain.lean` | Bounded automation-benchmark checkpoint; typed scope and retained obligations are stated in the module. |
 | `Automation/H28/Context.lean` | Bounded automation-benchmark checkpoint; typed scope and retained obligations are stated in the module. |
 | `Automation/H28/Prove.lean` | Bounded automation-benchmark checkpoint; typed scope and retained obligations are stated in the module. |
+| `Goals/CallSummarySoundV2.lean` | Additive intrinsic call-summary goal: direct certified specifications and positive cache verdicts preserve the original function contract and caller obligations. |
+| `Automation/Summary/Sound.lean` | `call_summary_sound` proves `callSummarySound_v2` using the existing intrinsic contract and certified call-site rule. |
 | `Tools/VerifierMetadata.lean` | Additive kernel facts tying each reported `postFails` index to the exact typed false postcondition clause and final run state; no source span, original-obligation or candidate association is inferred. |
 | `Tools/ExecutableGoalBinding.lean` | Exact executable-goal failure at a proved same candidate; retains distinct source-values equality obligations and makes no importer transport or source-authentication claim. |
 | `Tools/GoalPins/Split.lean` | Split goal pins (H2437) for goals whose single canonical tree is too large: each constant the reference `step` follows is a component digested once from its templates (shallow labels, references by name); `Split.digest` hashes the ordered component digests. Separate from `GoalPins.digest`; the spec is unchanged. |

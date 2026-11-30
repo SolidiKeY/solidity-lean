@@ -4,6 +4,7 @@
 import Solidity.Goals.AuditData
 import Solidity.Goals.BenchmarkBudgetsMet
 import Solidity.Goals.CallSummarySound
+import Solidity.Goals.CallSummarySoundV2
 import Solidity.Goals.CertificateCheckSound
 import Solidity.Goals.CommentsAsCode
 import Solidity.Goals.DedupStatementsPreserved

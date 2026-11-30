@@ -7,6 +7,7 @@ import Solidity.AST
 import Solidity.Automation.H28.Chain
 import Solidity.Automation.H28.Context
 import Solidity.Automation.H28.Prove
+import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryCache
 import Solidity.Automation.SummaryContracts
 import Solidity.Automation.SummaryTests
@@ -3061,6 +3062,7 @@ import Solidity.Goals
 import Solidity.Goals.AuditData
 import Solidity.Goals.BenchmarkBudgetsMet
 import Solidity.Goals.CallSummarySound
+import Solidity.Goals.CallSummarySoundV2
 import Solidity.Goals.CertificateCheckSound
 import Solidity.Goals.CommentsAsCode
 import Solidity.Goals.DedupStatementsPreserved
