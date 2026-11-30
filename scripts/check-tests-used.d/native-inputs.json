@@ -401,6 +401,201 @@
         "target": "tests/h62/item4/generic-storageops/fixture-plan-manifest.json",
         "target_blob": "ed1cdb424ac5ec2e97b003a80edc31d42ce667ed"
       }
+    ],
+    "remaining_policy_sources": [
+      {
+        "bindings": [
+          {
+            "blob": "105adcb31443cb82afdb5e9cb8797278c733a248",
+            "line": 21,
+            "path": "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+          },
+          {
+            "blob": "105adcb31443cb82afdb5e9cb8797278c733a248",
+            "line": 24,
+            "path": "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+          },
+          {
+            "blob": "105adcb31443cb82afdb5e9cb8797278c733a248",
+            "line": 26,
+            "path": "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+          },
+          {
+            "blob": "105adcb31443cb82afdb5e9cb8797278c733a248",
+            "line": 17,
+            "path": "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+          },
+          {
+            "blob": "201ee352f143a3881e52e0544ffdcd93cb403664",
+            "line": 14,
+            "path": "scripts/h62/item1/packet-panic/diagnostic_policy.py"
+          },
+          {
+            "blob": "201ee352f143a3881e52e0544ffdcd93cb403664",
+            "line": 15,
+            "path": "scripts/h62/item1/packet-panic/diagnostic_policy.py"
+          },
+          {
+            "blob": "105adcb31443cb82afdb5e9cb8797278c733a248",
+            "line": 37,
+            "path": "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+          },
+          {
+            "blob": "105adcb31443cb82afdb5e9cb8797278c733a248",
+            "line": 87,
+            "path": "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+          },
+          {
+            "blob": "105adcb31443cb82afdb5e9cb8797278c733a248",
+            "line": 93,
+            "path": "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+          },
+          {
+            "blob": "105adcb31443cb82afdb5e9cb8797278c733a248",
+            "line": 102,
+            "path": "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+        ],
+        "input_revision": "361a787e8bec027bdcee5786c5cd8611e781af3a",
+        "kind": "remaining-policy-source-role",
+        "operation": "conditional-default-project-git-policy",
+        "path": "tests/h62/item1/packet-panic/closure-project-retry/.gitignore",
+        "purpose": "Exact reviewed policy source retention only; no execution, pass or proof credit.",
+        "source_blob": "47e7243480aa13a5a4fa0087b6abef92928e8d3b"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "29ec34b8e120636df55b04c718c0e8ceb68ee20f",
+            "line": 12,
+            "path": "tests/h62/item1/packet-panic/closure-project-retry/lakefile.toml"
+          },
+          {
+            "blob": "73e17508eea91c1b7ad528b793259b123357a968",
+            "line": 1,
+            "path": "tests/h62/item1/packet-panic/PanicBytes.lean"
+          }
+        ],
+        "command": [
+          "LEAN_NUM_THREADS=1",
+          "lake",
+          "build",
+          "PanicBytes"
+        ],
+        "input_revision": "361a787e8bec027bdcee5786c5cd8611e781af3a",
+        "kind": "remaining-policy-source-role",
+        "operation": "declared-project-toolchain",
+        "path": "tests/h62/item1/packet-panic/closure-project-retry/lean-toolchain",
+        "purpose": "Exact reviewed policy source retention only; no execution, pass or proof credit.",
+        "source_blob": "a6aff065db2882c535684f8c5bcd4f16e9a23915"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "29ec34b8e120636df55b04c718c0e8ceb68ee20f",
+            "line": 12,
+            "path": "tests/h62/item1/packet-panic/closure-project/lakefile.toml"
+          },
+          {
+            "blob": "73e17508eea91c1b7ad528b793259b123357a968",
+            "line": 1,
+            "path": "tests/h62/item1/packet-panic/PanicBytes.lean"
+          }
+        ],
+        "command": [
+          "LEAN_NUM_THREADS=1",
+          "lake",
+          "build",
+          "PanicBytes"
+        ],
+        "input_revision": "361a787e8bec027bdcee5786c5cd8611e781af3a",
+        "kind": "remaining-policy-source-role",
+        "operation": "declared-project-toolchain",
+        "path": "tests/h62/item1/packet-panic/closure-project/lean-toolchain",
+        "purpose": "Exact reviewed policy source retention only; no execution, pass or proof credit.",
+        "source_blob": "a6aff065db2882c535684f8c5bcd4f16e9a23915"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "a44c21052e9734018f922ff4dc7d9c68f4dafa87",
+            "line": 78,
+            "path": "scripts/h62/item2/audit-precompiles/test_successor_acceptance.py"
+          },
+          {
+            "blob": "a44c21052e9734018f922ff4dc7d9c68f4dafa87",
+            "line": 4,
+            "path": "scripts/h62/item2/audit-precompiles/test_successor_acceptance.py"
+          },
+          {
+            "blob": "d3c1b15e0e63f6455fea83b6bf6bccfe8637d09d",
+            "line": 4,
+            "path": "scripts/h62/item2/audit-precompiles/successor_acceptance.py"
+          },
+          {
+            "blob": "f85a629ef472f0557fd1231a3f0b9aafe0a29de6",
+            "line": 16,
+            "path": "scripts/h62/item2/audit-precompiles/census.py"
+          },
+          {
+            "blob": "a44c21052e9734018f922ff4dc7d9c68f4dafa87",
+            "line": 5,
+            "path": "scripts/h62/item2/audit-precompiles/test_successor_acceptance.py"
+          },
+          {
+            "blob": "a44c21052e9734018f922ff4dc7d9c68f4dafa87",
+            "line": 8,
+            "path": "scripts/h62/item2/audit-precompiles/test_successor_acceptance.py"
+          },
+          {
+            "blob": "a44c21052e9734018f922ff4dc7d9c68f4dafa87",
+            "line": 10,
+            "path": "scripts/h62/item2/audit-precompiles/test_successor_acceptance.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-precompiles/test_successor_acceptance.py"
+        ],
+        "input_revision": "361a787e8bec027bdcee5786c5cd8611e781af3a",
+        "kind": "remaining-policy-source-role",
+        "operation": "conditional-temporary-directory-git-policy",
+        "path": "tests/h62/item2/audit-precompiles/.gitignore",
+        "purpose": "Exact reviewed policy source retention only; no execution, pass or proof credit.",
+        "source_blob": "2e6fae61582ca0c651a15e263acebb7a474a3c95"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "338f28a5037a5e873c0287730586a1ea5401fff9",
+            "line": 12,
+            "path": "tests/h62/item4/generic-p10/lakefile.toml"
+          },
+          {
+            "blob": "88d1de197b5066278aa538c9c1b1300d1d569904",
+            "line": 1,
+            "path": "tests/h62/item4/generic-p10/GenericP10.lean"
+          }
+        ],
+        "command": [
+          "LEAN_NUM_THREADS=1",
+          "lake",
+          "build",
+          "GenericP10"
+        ],
+        "input_revision": "361a787e8bec027bdcee5786c5cd8611e781af3a",
+        "kind": "remaining-policy-source-role",
+        "operation": "declared-project-toolchain",
+        "path": "tests/h62/item4/generic-p10/lean-toolchain",
+        "purpose": "Exact reviewed policy source retention only; no execution, pass or proof credit.",
+        "source_blob": "c00a53503cc3cc776c290056ed21ce7e5d80b083"
+      }
     ]
   },
   "routes": {
