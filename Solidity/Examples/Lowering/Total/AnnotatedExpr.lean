@@ -86,8 +86,8 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (m : Decode.AnnotatedExpr.Mode) :
     (Registered.infer T [constEntry] Γ "#constant" rawArgs 1 m).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate m⟩) = some (⟨.rational (Source.Q.ofInt 3), ⟨.const (Source.Q.ofInt 3), m⟩⟩ : Σ τ, Decode.AnnotatedExpr.Expr Γ.env Γ.tys τ) := Registered.infer_const rfl rfl rfl rfl rfl m m
 private def powerEntry : CallSpelling := ⟨"#power", fun | [.binop .powW (.call "uint8" [.num a]) (.num b)] => some (.exp (u8 a) (Decode.num b)) | _ => none⟩
 example (T : Decode.Tables) (Γ : Source.Ctx) (m : Decode.AnnotatedExpr.Mode) : (Registered.infer T [powerEntry] Γ "#power" [.binop .powW (.call "uint8" [.num 2]) (.num 8)] 3 m).isSome = true := by
-  have h := Registered.infer_exp (T := T) (R := [powerEntry]) (Γ := Γ) (f := "#power") (args := [.binop .powW (.call "uint8" [.num 2]) (.num 8)]) (c := powerEntry) (s := .exp (u8 2) (Decode.num 8)) (n := 2)
-    (da := ((Source.Typed.inferN 2 Γ (u8 2)).get (by rfl)).2) (db := ((Source.Typed.inferN 2 Γ (Decode.num 8)).get (by rfl)).2) rfl rfl rfl rfl rfl rfl rfl rfl rfl m m
+  have h := Registered.infer_exp_assembled (T := T) (R := [powerEntry]) (Γ := Γ) (f := "#power") (args := [.binop .powW (.call "uint8" [.num 2]) (.num 8)]) (c := powerEntry) (s := .exp (u8 2) (Decode.num 8)) (n := 2)
+    (da := ((Source.Typed.inferN 2 Γ (u8 2)).get (by rfl)).2) (db := ((Source.Typed.inferN 2 Γ (Decode.num 8)).get (by rfl)).2) rfl rfl rfl rfl rfl rfl rfl rfl rfl m m m true false
   simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h
 open Decode.AnnotatedExpr
 /-- Link the original wrapping child to its actual converted runtime occurrence. -/
@@ -167,4 +167,26 @@ example (C : Contract) [FreshNames] (rc : ElabRec C) (f : String) (ns : List Str
     (missing : C.structFields f = []) : hoistWith C rc (.named f ns args) =
       throw s!"{f}(\{…}): {f} is not a struct or a function declared before this one" := by
   rw [named_struct_eq, missing]; rfl
+/-- Syntax-derived provenance sees wrapping even in unevaluated registered data. -/
+example : ((Tree.fromRaw true (.call "#data" rawArgs)).child ⟨0, by decide⟩).checked = false := by
+  rw [Tree.child_fromRaw, Tree.checked_fromRaw]; rfl
+/-- A wrapping parent leaves an ordinary child checked. -/
+example : ((Tree.fromRaw true (.binop .addW (.binop .add (.num 255) (.num 1)) (.num 0))).child ⟨0, by decide⟩).checked = true := by
+  rw [Tree.child_fromRaw, Tree.checked_fromRaw]; rfl
+/-- A nested wrapping child retains its own mode independently of its parent. -/
+example : ((Tree.fromRaw true (.binop .add (.binop .mulW (.num 255) (.num 2)) (.num 0))).child ⟨0, by decide⟩).checked = false := by
+  rw [Tree.child_fromRaw, Tree.checked_fromRaw]; rfl
+example {E Δ τ σ} (a : Expr E Δ τ) (b : Expr E Δ σ) (h : σ.isAmount = true) :
+    (Expr.shiftLike .exp false a b h).at [0] = some ⟨τ, a⟩ := Expr.shiftLike_left .exp false a b h
+example {E Δ τ σ} (a : Expr E Δ τ) (b : Expr E Δ σ) (h : σ.isAmount = true) :
+    (Expr.shiftLike .exp false a b h).at [1] = some ⟨σ, b⟩ := Expr.shiftLike_right .exp false a b h
+/-- Power preserves pipeline order, then extracts the amount before the base value. -/
+example {E Δ τ σ} (a : Expr E Δ τ) (b : Expr E Δ σ) (h : σ.isAmount = true)
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.shiftLike .exp false a b h).eval G F (n + 2) p known = Source.withLibraryCalldata known τ (do
+      let (x, y) ← match G.pipeline with
+        | .legacy => do let y ← b.eval G F n p known; let x ← a.eval G F n p known; pure (x, y)
+        | .viaIR => do let x ← a.eval G F n p known; let y ← b.eval G F n p known; pure (x, y)
+      return .val (← Source.EM.lift (Source.shiftVal false .exp (← Source.EM.lift y.amount) (← Source.getV x)))) :=
+  Expr.eval_shiftLike G F n .exp false a b h p known
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

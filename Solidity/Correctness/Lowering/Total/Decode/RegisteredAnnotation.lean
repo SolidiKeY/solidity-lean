@@ -25,6 +25,22 @@ theorem Tree.checked_decorate (mode : List Nat → Bool) (path : List Nat) (e : 
 /-- Selecting a child retains its original path and the entire child subtree. -/
 theorem Tree.child_decorate (mode : List Nat → Bool) (path : List Nat) (e : RawExpr) (i : Fin (children e).length) :
     (Tree.decorate mode path e).child i = Tree.decorate mode (path ++ [i.val]) ((children e)[i]) := by rw [Tree.decorate]; rfl
+/-- Syntactic wrapping changes only that operation's mode, not its children's ambient mode. -/
+def rootMode (ambient : Bool) : RawExpr → Bool
+  | .binop op .. | .opAssign op .. => match op with
+    | .addW | .subW | .mulW | .powW => false
+    | _ => ambient
+  | _ => ambient
+/-- Total raw annotation, including opaque registered data, derived from actual wrapping tags. -/
+def Tree.fromRaw (ambient : Bool) (e : RawExpr) : Tree e :=
+  .node e (rootMode ambient e) fun i => fromRaw ambient ((children e)[i])
+termination_by sizeOf e
+decreasing_by exact RawExpr.measure_sizeOf.part e _ (List.getElem_mem i.isLt)
+theorem Tree.checked_fromRaw (ambient : Bool) (e : RawExpr) :
+    (Tree.fromRaw ambient e).checked = rootMode ambient e := by rw [Tree.fromRaw]; rfl
+/-- A wrapping parent's flag never replaces the inherited mode used to annotate its child. -/
+theorem Tree.child_fromRaw (ambient : Bool) (e : RawExpr) (i : Fin (children e).length) :
+    (Tree.fromRaw ambient e).child i = Tree.fromRaw ambient ((children e)[i]) := by rw [Tree.fromRaw]; rfl
 /-- Query original raw paths, including children hidden by registered spellings. -/
 def Tree.at {e} (t : Tree e) : List Nat → Option (Σ raw, Tree raw)
   | [] => some ⟨e, t⟩
@@ -201,4 +217,14 @@ theorem Registered.infer_exp {T R Γ f args c s a b τa τb n} {da : Typed Γ a 
     (Registered.infer T R Γ f args (n + 1) rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate m⟩) = some (⟨τa.shiftTy, ⟨.shiftLike .exp (.conv da.toR Source.shiftTy_conv) db.toR hm, m⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
   have h : Typed.inferN (n + 1) Γ s = some ⟨τa.shiftTy, .exp hk da db hi hm hboth⟩ := by rw [ArithmeticInference.inferN_bin hk, ArithmeticInference.tryConst_none hconst, Option.orElse_none, ha, hb]; exact ArithmeticInference.inferBin_exp hk hi hm hboth
   exact infer_project hl hs h rawMode m
+/-- Actual power inference with the resolved mode assembled through its real base conversion.
+The child modes are independent; Compose still supplies their raw-origin and inference equations. -/
+theorem Registered.infer_exp_assembled {T R Γ f args c s a b τa τb n} {da : Typed Γ a τa} {db : Typed Γ b τb}
+    (hl : R.lookup f = some c) (hs : c.spell args = some s) (hk : s.binOp? = some (.exp, a, b)) (hconst : s.const = none)
+    (ha : Typed.inferN n Γ a = some ⟨τa, da⟩) (hb : Typed.inferN n Γ b = some ⟨τb, db⟩) (hi : τa.shiftTy.isInt = true) (hm : τb.isAmount = true)
+    (hboth : (a.const.isSome && b.const.isSome) = false) (rawMode ma mb : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let built := AnnotatedExpr.Expr.shiftLike .exp checked
+      ((⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient Source.shiftTy_conv) ⟨db.toR, mb⟩ hm
+    (Registered.infer T R Γ f args (n + 1) rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) = some (⟨τa.shiftTy, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
+  Registered.infer_exp hl hs hk hconst ha hb hi hm hboth rawMode _
 end Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation

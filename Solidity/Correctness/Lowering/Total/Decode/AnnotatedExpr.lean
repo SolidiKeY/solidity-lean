@@ -78,6 +78,14 @@ theorem Expr.binary_left {Γ τ} (op : Source.BinOp) (checked : Bool) (a b : Exp
     (Expr.binary op checked a b).at [0] = some ⟨τ, a⟩ := rfl
 theorem Expr.binary_right {Γ τ} (op : Source.BinOp) (checked : Bool) (a b : Expr E Γ τ) :
     (Expr.binary op checked a b).at [1] = some ⟨τ, b⟩ := rfl
+/-- Power and shifts retain the amount's own type and mode, without a synthetic conversion. -/
+def Expr.shiftLike {Γ τ σ} (op : Source.BinOp) (checked : Bool) (a : Expr E Γ τ)
+    (b : Expr E Γ σ) (amount : σ.isAmount = true) : Expr E Γ τ :=
+  ⟨.shiftLike op a.term b.term amount, Mode.node checked (fun i => if i = 0 then a.mode else b.mode)⟩
+theorem Expr.shiftLike_left {Γ τ σ} (op : Source.BinOp) (checked : Bool) (a : Expr E Γ τ)
+    (b : Expr E Γ σ) (amount : σ.isAmount = true) : (Expr.shiftLike op checked a b amount).at [0] = some ⟨τ, a⟩ := rfl
+theorem Expr.shiftLike_right {Γ τ σ} (op : Source.BinOp) (checked : Bool) (a : Expr E Γ τ)
+    (b : Expr E Γ σ) (amount : σ.isAmount = true) : (Expr.shiftLike op checked a b amount).at [1] = some ⟨σ, b⟩ := rfl
 /-- A concrete local child link, not an assumption of successful global decomposition. -/
 structure ChildLink {Γ τ σ} (root : Expr E Γ τ) (child : Expr E Γ σ) where
   path : List Nat
@@ -381,6 +389,16 @@ theorem Expr.eval_binary {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (op : Source.Bi
         | .viaIR => do let x ← a.eval G F n p known; let y ← b.eval G F n p known; pure (x, y)
       return .val (← lift (binVal checked op (← getV x) (← getV y)))) := by
   simp only [Expr.eval, Expr.erase, Expr.binary, evalE, nonlogical, Bool.false_eq_true, ↓reduceIte, Mode.node_root, evalPair, Mode.child_node, evalE_checked]; cases G.pipeline <;> simp [bind_assoc]
+/-- Exact power/shift kernel order: evaluate the pair, extract the amount, then the base. -/
+theorem Expr.eval_shiftLike {Γ τ σ} (G : Glob E) (F : Fr) (n : Nat) (op : Source.BinOp)
+    (checked : Bool) (a : Expr E Γ τ) (b : Expr E Γ σ) (amount : σ.isAmount = true)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.shiftLike op checked a b amount).eval G F (n + 2) p known = withLibraryCalldata known τ (do
+      let (x, y) ← match G.pipeline with
+        | .legacy => do let y ← b.eval G F n p known; let x ← a.eval G F n p known; pure (x, y)
+        | .viaIR => do let x ← a.eval G F n p known; let y ← b.eval G F n p known; pure (x, y)
+      return .val (← lift (shiftVal checked op (← lift y.amount) (← getV x)))) := by
+  simp only [Expr.eval, Expr.erase, Expr.shiftLike, evalE, Mode.node_root, evalPair, Mode.child_node, evalE_checked]; cases G.pipeline <;> simp [bind_assoc]
 /-- Inherit the frame mode without altering the intrinsic tree or its horizon. -/
 def Expr.inherit {Γ τ} (checked : Bool) (e : RExpr E Γ τ) : Expr E Γ τ := ⟨e, fun _ => checked⟩
 theorem Expr.erase_inherit {Γ τ} (b : Bool) (e : RExpr E Γ τ) : (Expr.inherit b e).erase = e := rfl
