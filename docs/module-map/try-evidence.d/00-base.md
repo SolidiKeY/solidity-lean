@@ -17,6 +17,7 @@
 | `Semantics/TryCreateConditions.lean` | Exact creation-try conditions over the unchanged typed world interface. |
 | `Calculus/Sound/TryConditions.lean` | Guarded ordinary formula transport for all results/frames and exact normal-or-exhausted diamond account. |
 | `Examples/Tactics/TryConditions.lean` | Arbitrary-state explicitly guarded source success, certified failure boundaries and typed/runtime replay-context refusals. |
+
 ## Native self-try entry return bridge
 | Module | Defines |
 |---|---|
@@ -35,6 +36,7 @@
 | `Tools/CreationTryReplay.lean` | Bounded native creation source observations with explicit checked runtime context, actual typed world threading and refusal controls. |
 | `Examples/Tactics/CreationTrySource.lean` | Complete original creation source outputs, ordinary transport, argument/rollback/installation/wrong-byte kernel controls and malformed replay controls. |
 | `Examples/Tactics/CreationTrySourceIR.lean` | Separately compiled viaIR original creation source with both ordered output kernel witnesses. |
+
 ## Linked library try source continuation
 | Module | Owning role |
 |---|---|
@@ -45,7 +47,8 @@
 | `Examples/Tactics/LibraryTryControls.lean` | Wrong role/identity/frame, decoder/input/static refusals, exact storage alias and atomic rollback controls. |
 | `Examples/Tactics/LibraryTrySourceIR.lean` | Separately compiled via-IR original linked source with all ordered output certificates. |
 
-M1 producer witnesses: `Evm/TryByteImage.lean` bounds scalar-frame byte images and overlap/snapshots; `Evm/TryByteCapture.lean` reuses typed allocation/raw halt; `Evm/TryPanicProducer.lean` computes the source-linked 36-byte component. `Examples/Tactics/TryPanicProducer.lean` separates constructed-call controls. The [bounded milestone](../feature-work/diamond-try-m1.md) neither admits physical assembly nor proves target-byte/original-callee transport.
+M1 producer witnesses: `Evm/TryByteImage.lean` bounds scalar-frame byte images and overlap/snapshots; `Evm/TryByteCapture.lean` reuses typed allocation/raw halt; `Evm/TryPanicProducer.lean` computes the source-linked 36-byte component.
+`Examples/Tactics/TryPanicProducer.lean` separates constructed-call controls. The [bounded milestone](../feature-work/diamond-try-m1.md) neither admits physical assembly nor proves target-byte/original-callee transport.
 
 | Module | Purpose |
 |---|---|

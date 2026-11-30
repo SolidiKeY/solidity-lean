@@ -1,2 +1,2 @@
 
-`scripts/memory-loop-evm.mjs` records four-mode upstream EVM observations and refusal controls; `scripts/check-memory-loop-timing.py` freshly checks the entire original `Derived17` group. `scripts/check-memory-loop-timing.mjs` validates cumulative 300-second evidence; its `.test.mjs` supplies negative controls.
+`scripts/memory-loop-evm.mjs`: four-mode upstream EVM observations/refusals. `scripts/check-memory-loop-timing.py`: fresh checks of the entire original `Derived17`. `scripts/check-memory-loop-timing.mjs`: cumulative 300-second evidence; its `.test.mjs`: negative controls.

@@ -1,6 +1,6 @@
 # The solkey corpus
 
-`lake build SolidityCorpus` kernel-checks solkey functions at initial stores; `scripts/solkey-port.mjs` generates `Solidity/Corpus/` corollaries of derived `TestSuite/Report.lean` obligations. `./scripts/check-corpus.sh` compares verdicts with `tests/solkey/expected.tsv`; `./scripts/check-testsuite.sh` audits TestSuite rows without Lean. See `docs/corpus-parity.md`.
+`lake build SolidityCorpus`: initial-store solkey proofs. `scripts/solkey-port.mjs`: `Solidity/Corpus/` corollaries of derived `TestSuite/Report.lean` obligations. `./scripts/check-corpus.sh`: verdicts against `tests/solkey/expected.tsv`; `./scripts/check-testsuite.sh`: non-Lean TestSuite audit. See `docs/corpus-parity.md`.
 
 | Module | What it defines |
 |---|---|
