@@ -80,6 +80,7 @@
 | `Backend/Passes/Bytes/FullMachine/ScalarCheck.lean` | Scalar-prefix symbolic check construction using existing layout proofs, with exact literal-artifact compatibility. |
 | `Backend/Passes/Bytes/FullMachine/ScalarCheckTrace.lean` | General scalar-prefix and relocated-packet composition with exact full-state terminal observations from PC zero. |
 | `Backend/Passes/Bytes/FullMachine/NegatedCheck.lean` | Concrete nonliteral negatedTrue source/byte failure agreement with internally discharged assembly and stack bounds. |
+| `Backend/Passes/Bytes/FullMachine/WordImage.lean` | Full-width byte-image readback, disjoint-write framing and fetched checked execution with bidirectional observations; no global layout premise. |
 | `Dedup/Preserved.lean` | Proves the approved twelve checked-arithmetic source statement specializations at their existing complete types. |
 | `DocLint/Model.lean` | Arithmetic over measured prose-checker rows. |
 | `DocLint/Corpus.lean` | Checker-derived corpus and effective policy snapshot. |
