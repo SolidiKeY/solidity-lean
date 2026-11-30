@@ -283,6 +283,169 @@ def recompute (env : Environment) (fuel : Nat) (name : Lean.Name) : Except Error
   let body ← certified.val
   pure (.node label [body])
 
+/-! Exact closed-input certificates let inference results be reused across active paths.
+The separate tree cache still checks the entire task and fuel. -/
+private def inferClosed (env : Environment) (e : Expr) : Except Error Expr :=
+  match Kernel.check env {} e with
+  | .ok ty => .ok ty
+  | .error err => .error (kernelFailure .illTyped err)
+private structure InferEntry (env : Environment) where
+  key : Expr
+  result : Except Error Expr
+  proof : inferClosed env key = result
+private abbrev InferCache (env : Environment) := Std.HashMap UInt64 (List (InferEntry env))
+private def findInference (env : Environment) (key : Expr) :
+    List (InferEntry env) → Option { r : Except Error Expr // inferClosed env key = r }
+  | [] => none
+  | entry :: rest =>
+    match sameExpr key entry.key with
+    | none => findInference env key rest
+    | some ⟨h⟩ => some ⟨entry.result, by cases h; exact entry.proof⟩
+private def inferenceOracle (env : Environment) (cache : InferCache env) (task : Task) :
+    { r : Except Error Expr // inferred env task = r } :=
+  let key := close task.locals (erase task.expression)
+  match findInference env key (cache.getD (hash key) []) with
+  | some value => ⟨value.val, value.property⟩
+  | none => ⟨inferred env task, rfl⟩
+private structure QueryState (env : Environment) where
+  trees : Cache env := {}
+  types : InferCache env := {}
+private def rememberInference (env : Environment) (task : Task) :
+    StateM (QueryState env) Unit := do
+  let state ← get
+  let key := close task.locals (erase task.expression)
+  if (findInference env key (state.types.getD (hash key) [])).isSome then return
+  let entry : InferEntry env := ⟨key, inferClosed env key, rfl⟩
+  modify fun state => { state with types := state.types.insert (hash key) (entry :: state.types.getD (hash key) []) }
+private def stepWithInference (inferFn : Task → Except Error Expr) (env : Environment) (fuel : Nat) (t : Task) : Except Error (Label × List Task) := do
+  let e := erase t.expression
+  let _ ← raw t.params t.locals.length e
+  let ty ← inferFn t
+  let family ← propResult env fuel ty
+  if let .const n levels := e.getAppFn then
+    let some ci := env.toKernelEnv.find? n | throw (.definition .missing)
+    if ci.levelParams.length != levels.length then throw .invalidUniverse
+    if ci.isUnsafe then throw (.definition .unsafeDefinition)
+    let args := argumentTasks t e
+    match ci with
+    | .defnInfo d =>
+      if family && (`Solidity).isPrefixOf n && (env.getProjectionFnInfo? n).isNone then
+        let dt ← raw d.levelParams 0 d.type
+        let dv ← raw d.levelParams 0 d.value
+        if t.active.contains n then
+          return (← label t 4 (n :: d.levelParams) [d.levelParams.length] [dt, dv], args)
+        let body := Expr.beta (d.value.instantiateLevelParams d.levelParams levels) e.getAppArgs
+        let next := { t with active := n :: t.active, expression := body }
+        return (← label t 2 (n :: d.levelParams) [d.levelParams.length] [dt, dv], args ++ [template next ci d.type, template next ci d.value, next])
+      else
+        return ← folded t ci args
+    | .inductInfo d =>
+      if family then
+        let dt ← raw d.levelParams 0 d.type
+        if t.active.contains n then
+          return (← label t 4 (n :: d.levelParams) [d.numParams, d.numIndices] [dt], args)
+        let (ctors, fields) ← signatureNames env d
+        let projections := fields.zipIdx.filterMap fun (name, i) => if i % 2 == 1 then some name else none
+        let names := ctors ++ projections
+        let next := { t with active := n :: t.active }
+        let sigs ← names.mapM (signature env next d levels e.getAppArgs.toList)
+        return (← label t 3 (n :: d.levelParams ++ d.all ++ ctors ++ fields ++ sigs.flatMap (·.params))
+          ([d.levelParams.length, d.all.length, ctors.length, fields.length,
+           d.numParams, d.numIndices] ++ sigs.map (·.params.length) ++
+            sigs.map (·.requestedIndices.length))
+          (dt :: sigs.map (·.source) ++ sigs.flatMap (·.requestedIndices)),
+          args ++ [template next ci d.type] ++ sigs.flatMap (fun s => [s.original, s.instantiated]))
+      else
+        return ← folded t ci args
+    | _ => return ← folded t ci args
+  else
+    let children ← match e with
+      | .app f a => pure [child t f, child t a]
+      | .lam _ ty body bi | .forallE _ ty body bi =>
+        pure [child t ty, { t with locals := ⟨ty, bi⟩ :: t.locals, expression := body }]
+      | .letE _ ty value body _ =>
+        pure [child t ty, child t value, child t (body.instantiate1 value)]
+      | .proj _ _ target => do
+        let targetType ← inferFn (child t target)
+        let openType ← peel t.locals.length targetType
+        pure [child t target, child t openType]
+      | _ => pure []
+    return (← label t 0, children)
+private theorem stepWithInference_eq (env : Environment) (fuel : Nat) (task : Task)
+    (inferFn : Task → Except Error Expr) (correct : ∀ t, inferFn t = inferred env t) :
+    stepWithInference inferFn env fuel task = step env fuel task := by
+  have h : inferFn = inferred env := funext correct
+  subst inferFn
+  rfl
+private def queryStep (env : Environment) (fuel : Nat) (task : Task) :
+    StateM (QueryState env)
+      { r : Except Error (Label × List Task) // step env fuel task = r } := do
+  match raw task.params task.locals.length (erase task.expression) with
+  | .error _ => return ⟨step env fuel task, rfl⟩
+  | .ok _ =>
+    rememberInference env task
+    let state ← get
+    let oracle := fun t => (inferenceOracle env state.types t).val
+    return ⟨stepWithInference oracle env fuel task,
+      (stepWithInference_eq env fuel task oracle
+        (fun t => (inferenceOracle env state.types t).property.symm)).symm⟩
+private def deriveQueries (env : Environment) : (fuel : Nat) → (task : Task) →
+    StateM (QueryState env) (Certified env fuel task)
+  | 0, task => pure ⟨.error .resource, rfl⟩
+  | fuel + 1, task => do
+    let cache ← get
+    if let some value := lookup env (fuel + 1) task cache.trees then
+      return value
+    let next ← queryStep env fuel task
+    let value ← match h : next.val with
+      | .error err =>
+        pure ⟨.error err, by
+          have hs := next.property.trans h
+          simp [derive, hs, bind, Except.bind]⟩
+      | .ok (lab, tasks) => do
+        have hs := next.property.trans h
+        let rec children (tasks : List Task) : StateM (QueryState env)
+            { output : Except Error (List Tree) //
+              collect (tasks.map (derive env fuel)) = output } := do
+          match tasks with
+          | [] => return ⟨.ok [], rfl⟩
+          | t :: ts =>
+            let a ← deriveQueries env fuel t
+            match ha : a.val with
+            | .error err =>
+              return ⟨.error err, by simp [List.map_cons, a.property, ha, collect]⟩
+            | .ok tree =>
+              let b ← children ts
+              return ⟨b.val.map (tree :: ·), by
+                simp [List.map_cons, a.property, ha, collect, b.property]⟩
+        let output ← children tasks
+        let result := output.val.map (fun trees => Tree.node lab trees)
+        pure ⟨result, by
+          cases hc : output.val <;>
+            simp [derive, hs, output.property, result, bind, Except.bind, Except.map,
+              Pure.pure, Except.pure, hc]⟩
+    modify fun state => { state with trees := save env (fuel + 1) task value state.trees }
+    return value
+
+
+private def recomputeQueries (env : Environment) (fuel : Nat) (name : Lean.Name) :
+    Except Error Tree := do
+  let (label, task) ← root env name
+  let certified := ((deriveQueries env fuel task).run {}).1
+  let body ← certified.val
+  pure (.node label [body])
+@[csimp] private theorem recompute_eq_queries : recompute = recomputeQueries := by
+  funext env fuel name
+  cases h : root env name with
+  | error err => simp [recompute, recomputeQueries, h, bind, Except.bind]
+  | ok pair =>
+    rcases pair with ⟨lab, task⟩
+    have same : ((deriveQueries env fuel task).run {}).1.val =
+        ((deriveMemo env fuel task).run {}).1.val :=
+      ((deriveQueries env fuel task).run {}).1.property.symm.trans
+        ((deriveMemo env fuel task).run {}).1.property
+    simp [recompute, recomputeQueries, h, bind, Except.bind, same]
+
 /-- Digest the canonical graph; malformed encodings fail closed. -/
 def digest (env : Environment) (fuel : Nat) (name : Lean.Name) : Except Error (List Nat) := do
   let tree ← recompute env fuel name
