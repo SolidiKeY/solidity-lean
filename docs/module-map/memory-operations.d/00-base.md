@@ -1,7 +1,5 @@
 # Memory operation proof components
-These modules retain explicit Source/heap/word representation premises. Their
-presence does not establish frontend admission or physical EVM correspondence;
-see [the checkpoint boundary](../feature-work/memory-operation-proofs.md).
+These modules retain explicit Source/heap/word representation premises. Their presence does not establish frontend admission or physical EVM correspondence; see [the checkpoint boundary](../feature-work/memory-operation-proofs.md).
 
 | Module | Holds |
 |---|---|
