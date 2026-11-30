@@ -9,6 +9,9 @@ open Source
 private def Γ : Source.Ctx :=
   { env := (Syn.unit .nil).env, scope := none, locals := [("x", .int IntTy.u256), ("b", .bool)] }
 private def ty (e : Syn .expr) : Option STy := (Typed.infer Γ e).map (·.1)
+/-- The exact successful inference equation used by the positive checks. -/
+private abbrev InfersAs (n : Nat) (Γ : Source.Ctx) (e : Syn .expr) (τ : STy) :=
+  ∃ d, Typed.inferN n Γ e = some ⟨τ, d⟩
 private def one : Syn .expr := .lit (.num (.dec 1 0 0))
 -- Numeric locals accept prefix and suffix forms; booleans and rvalues are refused.
 #guard ty (.unaryPrefix .inc (.ident "x")) = some (.int IntTy.u256)
@@ -29,29 +32,21 @@ private def one : Syn .expr := .lit (.num (.dec 1 0 0))
 
 open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
 -- Apply each exported family to a concrete Source inference problem.
-example : ∃ d, Typed.inferN 3 Γ (.unaryPrefix .inc (.ident "x")) =
-    some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_preInc rfl rfl⟩
-example : ∃ d, Typed.inferN 3 Γ (.unaryPrefix .dec (.ident "x")) =
-    some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_preDec rfl rfl⟩
-example : ∃ d, Typed.inferN 3 Γ (.unarySuffix .inc (.ident "x")) =
-    some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_suffix .inc rfl rfl⟩
+example : InfersAs 3 Γ (.unaryPrefix .inc (.ident "x")) (.int IntTy.u256) := ⟨_, inferN_preInc rfl rfl⟩
+example : InfersAs 3 Γ (.unaryPrefix .dec (.ident "x")) (.int IntTy.u256) := ⟨_, inferN_preDec rfl rfl⟩
+example : InfersAs 3 Γ (.unarySuffix .inc (.ident "x")) (.int IntTy.u256) := ⟨_, inferN_suffix .inc rfl rfl⟩
 example : Typed.inferN 3 Γ (.unarySuffix .inc (.ident "b")) = none :=
   inferN_suffix_refused .inc rfl rfl
-example : ∃ d, Typed.inferN 3 Γ (.unaryPrefix .delete (.ident "x")) =
-    some ⟨.tuple [], d⟩ := ⟨_, inferN_delete rfl rfl rfl⟩
-example : ∃ d, Typed.inferN 3 Γ (.inlineArray (.ident "x") (.cons one .nil)) =
-    some ⟨.array .memory (.int IntTy.u256) (some 2), d⟩ :=
+example : InfersAs 3 Γ (.unaryPrefix .delete (.ident "x")) (.tuple []) := ⟨_, inferN_delete rfl rfl rfl⟩
+example : InfersAs 3 Γ (.inlineArray (.ident "x") (.cons one .nil)) (.array .memory (.int IntTy.u256) (some 2)) :=
   ⟨_, inferN_inlineArray (τs := [.rational (NumLit.dec 1 0 0).value]) rfl rfl rfl rfl rfl⟩
-example : ∃ d, Typed.inferN 3 Γ
-    (.call (.new (.array (.elem (.int false 256 (by decide))) .none))
-      (.positional (.cons one .nil))) =
-    some ⟨.array .memory (.int IntTy.u256) none, d⟩ :=
+example : InfersAs 3 Γ
+    (.call (.new (.array (.elem (.int false 256 (by decide))) .none)) (.positional (.cons one .nil)))
+    (.array .memory (.int IntTy.u256) none) :=
   ⟨_, inferN_newArray rfl rfl rfl rfl⟩
 -- Assignment effects use real local lvalues and preserve refusal boundaries.
-example : ∃ d, Typed.inferN 3 Γ (.assign .assign (.ident "x") one) =
-    some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_assign rfl rfl rfl rfl⟩
-example : ∃ d, Typed.inferN 3 Γ (.assign .add (.ident "x") one) =
-    some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_compound .add (by decide) rfl rfl rfl⟩
+example : InfersAs 3 Γ (.assign .assign (.ident "x") one) (.int IntTy.u256) := ⟨_, inferN_assign rfl rfl rfl rfl⟩
+example : InfersAs 3 Γ (.assign .add (.ident "x") one) (.int IntTy.u256) := ⟨_, inferN_compound .add (by decide) rfl rfl rfl⟩
 #guard ty (.assign .assign (.ident "x") (.lit (.bool true))) = none
 #guard ty (.assign .assign one one) = none
 -- Compound typing admits zero; this is not a claim of runtime success.
@@ -59,40 +54,34 @@ example : ∃ d, Typed.inferN 3 Γ (.assign .add (.ident "x") one) =
 private def copyΓ : Source.Ctx := {Γ with locals :=
   [("xs", .array .storage (.array .storage (.int IntTy.u256) none) none),
    ("ys", .array .memory (.int IntTy.u256) none)]}
-example : ∃ d, Typed.inferN 4 copyΓ
-    (.assign .assign (.index (.ident "xs") (.some one)) (.ident "ys")) =
-    some ⟨.array .storage (.int IntTy.u256) none, d⟩ :=
+example : InfersAs 4 copyΓ (.assign .assign (.index (.ident "xs") (.some one)) (.ident "ys"))
+    (.array .storage (.int IntTy.u256) none) :=
   ⟨_, inferN_assignCopy rfl rfl rfl rfl rfl⟩
-example : ∃ d, Typed.inferN 3 copyΓ (.index (.ident "ys") (.some one)) =
-    some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_indexArray rfl rfl rfl rfl⟩
+example : InfersAs 3 copyΓ (.index (.ident "ys") (.some one)) (.int IntTy.u256) := ⟨_, inferN_indexArray rfl rfl rfl rfl⟩
 #guard (Typed.infer copyΓ (.index (.ident "ys") (.some (.lit (.bool true))))).isNone
 #guard ty (.index (.inlineArray (.ident "x") .nil) (.some one)) = none
 
-example : ∃ d, Typed.inferN 4 copyΓ (.index (.ident "ys") (.some (.addSub .add one one))) =
-    some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_indexArray rfl rfl rfl rfl⟩
+example : InfersAs 4 copyΓ (.index (.ident "ys") (.some (.addSub .add one one))) (.int IntTy.u256) :=
+  ⟨_, inferN_indexArray rfl rfl rfl rfl⟩
 private def mapΓ : Source.Ctx := {Γ with locals := [("m", .mapping (.int IntTy.u256) .bool)]}
-example : ∃ d, Typed.inferN 3 mapΓ (.index (.ident "m") (.some one)) =
-    some ⟨.bool, d⟩ := ⟨_, inferN_indexMapping rfl rfl rfl⟩
+example : InfersAs 3 mapΓ (.index (.ident "m") (.some one)) (.bool) := ⟨_, inferN_indexMapping rfl rfl rfl⟩
 #guard (Typed.infer mapΓ (.index (.ident "m") (.some (.lit (.bool true))))).isNone
-example : ∃ d, Typed.inferN 3 {mapΓ with locals := [("m", .mapping .bool .bool)]}
-    (.index (.ident "m") (.some (.lit (.bool true)))) = some ⟨.bool, d⟩ :=
+example : InfersAs 3 {mapΓ with locals := [("m", .mapping .bool .bool)]}
+    (.index (.ident "m") (.some (.lit (.bool true)))) (.bool) :=
   ⟨_, inferN_indexMapping rfl rfl rfl⟩
 
 private def bytesΓ : Source.Ctx := {Γ with locals :=
   [("bs", .bytes .memory), ("b2", .fixedBytes 2 (by decide)), ("b1", .fixedBytes 1 (by decide))]}
-example : ∃ d, Typed.inferN 3 bytesΓ (.index (.ident "bs") (.some one)) =
-    some ⟨.fixedBytes 1 (by decide), d⟩ := ⟨_, inferN_indexBytes rfl rfl rfl rfl rfl⟩
-example : ∃ d, Typed.inferN 3 bytesΓ (.index (.ident "b2") (.some one)) =
-    some ⟨.fixedBytes 1 (by decide), d⟩ := ⟨_, inferN_indexBytes rfl rfl rfl rfl rfl⟩
+example : InfersAs 3 bytesΓ (.index (.ident "bs") (.some one)) (.fixedBytes 1 (by decide)) :=
+  ⟨_, inferN_indexBytes rfl rfl rfl rfl rfl⟩
+example : InfersAs 3 bytesΓ (.index (.ident "b2") (.some one)) (.fixedBytes 1 (by decide)) :=
+  ⟨_, inferN_indexBytes rfl rfl rfl rfl rfl⟩
 #guard (Typed.infer bytesΓ (.index (.ident "b1") (.some one))).isNone
 #guard (Typed.infer bytesΓ (.index (.ident "bs") (.some (.lit (.bool true))))).isNone
 -- Tuple mobility, environment admission, shadowing, and refusal boundaries.
-example : ∃ d, Typed.inferN 3 Γ (.tuple (.some (.ident "x"))
-    (.cons (.some (.ident "b")) .nil)) =
-    some ⟨.tuple [.int IntTy.u256, .bool], d⟩ :=
+example : InfersAs 3 Γ (.tuple (.some (.ident "x")) (.cons (.some (.ident "b")) .nil)) (.tuple [.int IntTy.u256, .bool]) :=
   ⟨_, inferN_tuple (τ := .int IntTy.u256) (σ := .bool) (σs := []) rfl rfl⟩
-example : ∃ d, Typed.inferN 3 Γ (.member (.ident "msg") "sender") =
-    some ⟨.address false, d⟩ := ⟨_, inferN_magic rfl rfl rfl rfl⟩
+example : InfersAs 3 Γ (.member (.ident "msg") "sender") (.address false) := ⟨_, inferN_magic rfl rfl rfl rfl⟩
 #guard ty (.member (.ident "msg") "value") = some (.int IntTy.u256)
 #guard ty (.member (.ident "block") "timestamp") = some (.int IntTy.u256)
 #guard (Typed.infer {Γ with msgValue := false} (.member (.ident "msg") "value")).isNone
@@ -104,59 +93,52 @@ open Solidity.Correctness.Lowering.Total.Decode
 open Solidity.Correctness.Lowering.Total.CallSpellExt
 example (T : Tables) (bs : List Nat) :
     Calls.expr T registry1 (.bytesLit bs) = some (BytesLiteral.spelling bs) := bytes_call rfl bs
-example (bs : List Nat) : ∃ d, Typed.inferN 1 Γ (BytesLiteral.spelling bs) =
-    some ⟨.stringLit (BytesLiteral.bytes bs), d⟩ := ⟨_, inferN_bytes bs⟩
+example (bs : List Nat) : InfersAs 1 Γ (BytesLiteral.spelling bs) (.stringLit (BytesLiteral.bytes bs)) := ⟨_, inferN_bytes bs⟩
 #guard (Calls.expr tables1 registry1 (.call bytesLitName [.bool true])).isNone
 
 private def Γself : Source.Ctx :=
   {Γ with scope := some "C", env := (Syn.unit (.cons (.contract false "C" .none .nil .nil) .nil)).env}
-example : ∃ d, Typed.inferN 2 Γself thisAddress = some ⟨.address false, d⟩ :=
+example : InfersAs 2 Γself thisAddress (.address false) :=
   ⟨_, inferN_thisAddress rfl rfl⟩
-example : ∃ d, Typed.inferN 3 Γself thisBalance = some ⟨.int IntTy.u256, d⟩ :=
+example : InfersAs 3 Γself thisBalance (.int IntTy.u256) :=
   ⟨_, inferN_thisBalance rfl rfl⟩
 #guard (Typed.infer {Γself with scope := none} thisAddress).isNone
 #guard ty (.member (.ident "msg") "data") = none
 -- Real producer helpers, with arbitrary contracts and concrete callback results.
 -- The named-input callback example tests interface generality, not named lowering.
-example (C : Contract) [FreshNames] (T : Tables) (R : Registry) :
-    ElabControlProof.Obs (captureExpr C (.num 7))
+variable (C : Contract) [FreshNames] (T : Tables) (R : Registry)
+example : ElabControlProof.Obs (captureExpr C (.num 7))
       (fun out => ∃ t, ExprX T R out.2 t) := capture_spells C (.num 7)
-example (C : Contract) [FreshNames] (T : Tables) (R : Registry) :
-    ElabControlProof.Obs (captureBefore C (.name "x") [.incDec .preInc (.name "x")])
+example : ElabControlProof.Obs (captureBefore C (.name "x") [.incDec .preInc (.name "x")])
       (fun out => ∃ t, ExprX T R out.2 t) := captureBefore_spells C _ (.name "x")
-example (C : Contract) [FreshNames] (T : Tables) (R : Registry) :
-    ElabControlProof.Obs (hoistArgsWith C (fun _ => pure ([], .bool true))
+example : ElabControlProof.Obs (hoistArgsWith C (fun _ => pure ([], .bool true))
       [.named "S" ["x"] [.num 1]])
       (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) :=
   hoistArgs_spells C _ _ (fun _ _ => ElabControlProof.obs_pure ⟨_, .bool true⟩)
-example (C : Contract) [FreshNames] (T : Tables) (R : Registry) :
-    ElabControlProof.Obs (hoistCallArgsWith C (fun _ => pure ([], .num 2))
+example : ElabControlProof.Obs (hoistCallArgsWith C (fun _ => pure ([], .num 2))
       (fun _ => pure []) "f" [.bool true])
       (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := by
   apply hoistCallArgs_spells
-  · intro a ha; simp only [List.mem_singleton] at ha; subst a
-    exact ⟨_, .bool true⟩
+  · simpa only [List.mem_singleton, forall_eq] using (show ∃ t, ExprX T R (.bool true) t from ⟨_, .bool true⟩)
   · exact fun _ _ => ElabControlProof.obs_pure ⟨_, .num 2⟩
 -- Named-constructor guard failures cannot be hidden by an arbitrary callback.
-variable (C : Contract) [FreshNames] (rc : ElabRec C) (f : String)
+variable (rc : ElabRec C) (f : String)
   (ns : List String) (args : List RawExpr) (sc : ElabScope)
   (st st' : ECtx × Nat) (m m' : CallMemo) (out : SProg C × RawExpr)
 example (empty : C.structFields f = []) :
-    hoistWith C rc (.named f ns args) sc st m ≠ .ok ((out, st'), m') := by
-  intro run
-  have h := ((named_run C rc f ns args sc st st' m m' out).mp run).1
-  simp [empty] at h
+    hoistWith C rc (.named f ns args) sc st m ≠ .ok ((out, st'), m') := by simp [named_run, empty]
 example (order : (ns != (C.structFields f).map (·.1)) = true)
     (effect : args.any (·.hasIncDec) = true) :
-    hoistWith C rc (.named f ns args) sc st m ≠ .ok ((out, st'), m') := by
-  intro run
-  have h := ((named_run C rc f ns args sc st st' m m' out).mp run).2.2.1
-  simp [order, effect] at h
+    hoistWith C rc (.named f ns args) sc st m ≠ .ok ((out, st'), m') := by simp [named_run, order, effect]
 example (fields : C.structFields f = [("x", .prim .uint)]) :
     hoistWith C {rc with hoist := fun _ => pure ([], .bool true)}
       (.named f ["x"] [.num 1]) sc st m = .ok ((([], .bool true), st), m) := by
-  apply (named_run C _ f ["x"] [.num 1] sc st st m m _).mpr
-  exact ⟨by simp [fields], by simp [fields], by simp [fields], rfl⟩
+  simp [named_run, fields]; rfl
+example {T R C a b a' b'} (ha : Input T R C a a') (hb : Input T R C b b') : Input T R C (.assign a b) (.assign .assign a' b') := .assign ha hb
+example {T R C op f a b a' b'} (h : assignOp op = some f) (ha : Input T R C a a') (hb : Input T R C b b') : Input T R C (.opAssign op a b) (.assign f a' b') := .opAssign h ha hb
+example {T R C a a'} (h : Input T R C a a') : Input T R C (.unop .neg a) (.unaryPrefix .neg a') := .neg h
+example {T R C a a'} (h : Input T R C a a') : Input T R C (.incDec .preInc a) (.unaryPrefix .inc a') := .preInc h
+example {T R C a a'} (h : Input T R C a a') : Input T R C (.incDec .postDec a) (.unarySuffix .dec a') := .postDec h
 -- The carrier keeps an ordinary child inside a wrapping parent (and conversely).
 example {T R C a b c a' b' c'} (ha : Input T R C a a') (hb : Input T R C b b')
     (hc : Input T R C c c') : Input T R C (.binop .addW (.binop .mul a b) c)

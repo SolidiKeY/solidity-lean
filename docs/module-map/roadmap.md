@@ -32,12 +32,57 @@
 | `Examples/Backend/BytesFullMachine/FixedLayout.lean` | Default-local acceptance and intrinsic write at arbitrary frame base; refutes a universal word-bounded fixed `32*b` layout without asserting byte agreement. |
 | `Backend/Passes/Bytes/FullMachine/Intrinsic.lean` | Existing intrinsic compiler outcome projections: fault iff source divergence and zero pending skip on success; no byte-entry or byte-execution claim. |
 | `Examples/Backend/BytesFullMachine/Intrinsic.lean` | Negative intrinsic outcome controls: source divergence cannot have intrinsic success, and success cannot retain a positive pending skip. |
+| `Backend/Passes/Bytes/FullMachine/Transport.lean` | Reversible scalar/environment word and byte-memory slice coordinates; exact success/refusal and sequential transport, with no full-machine endpoint claim. |
+| `Backend/Passes/Bytes/FullMachine/TerminalTransport.lean` | Reversible coordinates for existing terminal step/run/checkedRun; preserves refusal, continuation, returned memory and complete payload observations, without claiming transaction rollback or full-machine agreement. |
+| `Backend/Passes/Bytes/FullMachine/Storage.lean` | Numeric SLOAD/SSTORE stack adapter reusing WordStore/writeWord; exact read-back and whole-store frame preservation, without symbolic-slot realization or compiler agreement claims. |
+| `Backend/Passes/Bytes/FullMachine/Control.lean` | Additive full-state coordinates and exact lift of v1 control/scalar steps, refusals, composition and instruction counts; no full-dispatch completion/fault policy or agreement interface freeze. |
+| `Backend/Passes/Bytes/FullMachine/Memory.lean` | Exact full-state lift of existing memory/hash/environment steps and runs, preserving reached memory, refusal and sequential composition with byte-PC increments; no global dispatch or halt/fault policy. |
+| `Backend/Passes/Bytes/FullMachine/Effect.lean` | Raw full-state component dispatch and actual byte fetch with exact v1 scalar/control and memory-step bridges; preserves terminal payloads but leaves global fault/completion, capacity and rollback policy unfrozen. |
+| `Backend/Passes/Bytes/FullMachine/SourceIntrinsic.lean` | H2944 lossless pairing of existing typed source and intrinsic results, with exact equality and unchanged conditional intrinsic compatibility; no byte-entry premise or full agreement claim. |
+| `Backend/Passes/Bytes/FullMachine/RawRun.lean` | Generic terminal-preserving finite trace composition and raw continuation prefixes; zero budget is continuation, not failure or termination, and checked divergence remains a separate obligation. |
+| `Backend/Passes/Bytes/FullMachine/Checked.lean` | Checked supported effects, finite faults, STOP/end-PC completion and exact nonfault compatibility. |
+| `Backend/Passes/Bytes/FullMachine/Trace.lean` | Exact infinite-trace/continuing-prefix equivalence, stable finite exits and exclusion of divergence after exit or coverage refusal. |
+| `Backend/Passes/Bytes/FullMachine/Coverage.lean` | Exact checked refusal/fault boundaries and v1 control-step compatibility with explicit reached capacity. |
+| `Backend/Passes/Bytes/FullMachine/V1Trace.lean` | Lifts every existing safe v1 byte trace, deriving support/fetch/capacity and retaining full non-control state. |
+| `Backend/Passes/Bytes/FullMachine/Accepted.lean` | Bidirectional checked completion compatibility with unchanged scalar Stage.Accepted and its original entry premises; deterministic terminal uniqueness. |
+| `Backend/Passes/Bytes/FullMachine/ScalarFailure.lean` | Exact raw scalar failure iff operand underflow, composed from existing arity-domain and short-stack proofs. |
+| `Backend/Passes/Bytes/FullMachine/WordOverlap.lean` | Exact PUSH, modular subtraction and saturated shift word identities between existing scalar/environment coordinates. |
+| `Backend/Passes/Bytes/FullMachine/Overlap.lean` | Exact scalar/memory evaluator overlap including refusal, with full-state crypto-family dispatch compatibility. |
+| `Backend/Passes/Bytes/FullMachine/OperandFailure.lean` | Exact operand-underflow failure for scalar, memory/hash/environment, storage and terminal components using existing evaluators. |
+| `Backend/Passes/Bytes/FullMachine/JumpFailure.lean` | Exact supported raw/checked fault causes, including taken-jump validity, untaken JUMPI bypass and pre/post capacity. |
+| `Backend/Passes/Bytes/FullMachine/MemoryTrace.lean` | Exact fetched memory/hash/environment byte-run composition including refusal and complete state, deriving successful family coverage from the original run. |
+| `Examples/Backend/BytesFullMachine/SourceErasure.lean` | Accepted require/assert equal-code controls and exact source-payload distinction; rules out an erased-code-only observer. |
+| `Backend/Passes/Bytes/FullMachine/TerminalOverlap.lean` | Exact independent terminal-slice overlap and checked fetched step; support derived from actual successful execution. |
+| `Backend/Passes/Bytes/FullMachine/TerminalTrace.lean` | Checked terminal-slice trace lift with exact executed-prefix cursor and unrestricted unreachable suffix. |
+| `Backend/Passes/Bytes/FullMachine/TerminalEmission.lean` | Bidirectional full-state finite-exit agreement for original terminal emitters, retaining original local bounds and excluding divergence. |
+| `Backend/Passes/Bytes/FullMachine/LoopTrace.lean` | Bidirectional positive-block characterization of actual full-state divergence, including state-changing iterations and finite entry prefixes. |
+| `Examples/Backend/BytesFullMachine/StorageLoop.lean` | Fetched nine-instruction storage-increment backward loop: actual divergence, other-key frame and inhabited persistent-state change. |
+| `Backend/Passes/Bytes/FullMachine/CheckedTrace.lean` | Exact mixed raw/checked continuing-step and positive-trace equivalence with every reached capacity boundary; no compiler-domain premise. |
+| `Backend/Passes/Bytes/FullMachine/CheckedMemory.lean` | Bidirectional checked compatibility for original successful memory/hash/environment runs, deriving support and characterizing intermediate capacity locally. |
+| `Backend/Passes/Bytes/FullMachine/CheckedDivergence.lean` | Bidirectional full-state raw/checked infinite-trace compatibility and exact reached-overflow obstruction under unbounded raw continuation. |
+| `Backend/Passes/Bytes/FullMachine/RawFault.lean` | Actual finite checked fault iff reached overflow under unbounded raw continuation, composed through the existing iterator and diagnostic-state policy. |
+| `Examples/Backend/BytesFullMachine/OverflowLoop.lean` | Actual stack-growing backward byte loop: unbounded raw continuation but finite checked overflow fault, with a closed empty-stack witness and full memory/store/frame preservation. |
+| `Backend/Passes/Bytes/FullMachine/Producer.lean` | Approved static typed producer signature and exact artifact encoding; concrete production and correctness remain obligations. |
+| `Backend/Passes/Bytes/FullMachine/Observation.lean` | Approved independent full-state finite/divergent/refused observations, uniqueness and unchanged v1 accepted-stage compatibility. |
+| `Backend/Passes/Bytes/FullMachine/Artifact.lean` | Actual total assembly of literal opcode programs, exact code/link references and bidirectional preservation of every independent full-state observation. |
+| `Backend/Passes/Bytes/FullMachine/ObservationTotal.lean` | Classical exhaustiveness and unique existence of the approved byte observations for every byte program and full initial state. |
+| `Backend/Passes/Bytes/FullMachine/PacketTrace.lean` | Full-state checked lifting of existing fetched conditional jump packets, deriving trace support and retaining untaken-target freedom. |
+| `Backend/Passes/Bytes/FullMachine/ConditionalEmission.lean` | Actual false-branch terminal composition and bidirectional complete observation agreement via existing packet and emitter semantics. |
+| `Backend/Passes/Bytes/FullMachine/ObservationPrefix.lean` | Preservation and reflection of every approved full-state observation through actual continuing prefixes, reusing trace composition, totality and uniqueness. |
+| `Backend/Passes/Bytes/FullMachine/CheckFragment.lean` | Static require/assert-tagged literal artifact with internally proved payload fit, nonwrapping target and actual destination validity. |
+| `Backend/Passes/Bytes/FullMachine/CheckFragmentTrace.lean` | Actual checked execution and all-observation agreement for both static check-fragment arms, including exact false payload and full reached state. |
+| `Backend/Passes/Bytes/FullMachine/CheckFragmentSource.lean` | Original typed require/assert failure payload association with the static artifact, retaining full byte-state observations and explicit local condition-evaluation boundary. |
+| `Backend/Passes/Bytes/FullMachine/CheckSuccess.lean` | Original true-check source success and actual four-step full-state byte completion, with all-observation equivalence and explicit condition-lowering boundary. |
+| `Backend/Passes/Bytes/FullMachine/SymbolicCheck.lean` | Actual symbolic check assembly with internally bounded literal-condition layout, exact emitted code and scanner-valid relocated target. |
+| `Backend/Passes/Bytes/FullMachine/SymbolicCheckTrace.lean` | Checked execution of relocated conditional packets and exact full-state false-arm observations. |
+| `Backend/Passes/Bytes/FullMachine/SymbolicCheckLiteral.lean` | Actual literal condition transport into relocated checks, original source outcomes and full-state byte success/failure observations. |
+| `Dedup/Preserved.lean` | Proves the approved twelve checked-arithmetic source statement specializations at their existing complete types. |
 | `Goals/ElabTotal.lean` | The elaborator-kernel totalization goal `elabKernelTotal` (et3-elab-knot-total), open: the knot of `Syntax/Elab/Stmt.lean` satisfies its defining equations (`ElabKernelFix`, `ElabKernelNames`), admits induction over its successful runs (`ElabKernelInduction`), and the helpers it reaches keep theirs (`ElabKernelHelpers`). |
 | `Examples/Goals/ElabTotal.lean` | Pinned `#roadmap_goal` open check for `elabKernelTotal`, with failing-knot controls. |
 | `Goals/FrontendValidation.lean` | `frontendValidatorsExercised`: external solc execution assumptions and compositional structural acceptance guarantees; frozen inventory of 269 resolving validator names. |
 | `Examples/Goals/FrontendValidation.lean` | Pinned open roadmap status for `frontendValidatorsExercised` and validator inventory length 269. |
-| `Interfaces/FrontendExecution.lean` | External exact compiler artifact, successful invocation, faithful JSON and selected IR boundary; no compiler semantic correctness assumption. |
-| `Interfaces/FrontendValidation.lean` | Fixed structural contracts for reader refusals and identities, JSON/arithmetic, call attachment, Yul static/safety/reference checks, and IR/data admission. |
+| `Interfaces/FrontendExecution.lean` | External exact compiler artifact, successful invocation, faithful JSON and selected IR boundary; no compiler semantic correctness assumption. [Execution caveats](../audits/frontend-interfaces.md#execution-evidence). |
+| `Interfaces/FrontendValidation.lean` | Fixed structural contracts for reader refusals and identities, JSON/arithmetic, call attachment, Yul static/safety/reference checks, and IR/data admission. [Validation caveats](../audits/frontend-interfaces.md#structural-validation). |
 | `Goals/{Headline,Endpoint,Loops,Hash,Panic,Taclets,Total}.lean` | One finish-line component goal per module, each owned by the lane that states or proves it. |
 | `Goals/Plan.lean`, `Goals/Finish.lean` | The plan goals outside the finish line, and `projectFinished`, the conjunction of the seven components. |
 | `Examples/Goals/*` | One pinned `#roadmap_goal` status check per goal module; `Finish.lean` checks the finish line's structure instead of its shrinking `blocked by` list. |

@@ -4,6 +4,9 @@ import Solidity.Examples.AliasConstraints
 import Solidity.Examples.AutoComplete
 import Solidity.Examples.Backend.BytesFullMachine.FixedLayout
 import Solidity.Examples.Backend.BytesFullMachine.Intrinsic
+import Solidity.Examples.Backend.BytesFullMachine.OverflowLoop
+import Solidity.Examples.Backend.BytesFullMachine.SourceErasure
+import Solidity.Examples.Backend.BytesFullMachine.StorageLoop
 import Solidity.Examples.Benchmark.Algorithms.BinarySearch
 import Solidity.Examples.Benchmark.Algorithms.Division
 import Solidity.Examples.Benchmark.Algorithms.FastExponentiation
@@ -281,6 +284,7 @@ import Solidity.Examples.ElabTotal.AbiTyExpr
 import Solidity.Examples.ElabTotal.Context
 import Solidity.Examples.ElabTotal.Guard
 import Solidity.Examples.ElabTotal.HashCongruence
+import Solidity.Examples.ElabTotal.HoistCongruence
 import Solidity.Examples.ElabTotal.HoistEncodeCongruence
 import Solidity.Examples.ElabTotal.Lower
 import Solidity.Examples.ElabTotal.Measure
@@ -347,6 +351,7 @@ import Solidity.Examples.Goals.Plan
 import Solidity.Examples.Goals.ProseCalibrated
 import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.Shrink
+import Solidity.Examples.Goals.StructuralTotalWide
 import Solidity.Examples.Goals.Taclets
 import Solidity.Examples.Goals.Total
 import Solidity.Examples.Goals.TotalWide
@@ -362,8 +367,10 @@ import Solidity.Examples.IntrinsicSession.Laws.Structure
 import Solidity.Examples.IntrinsicSession.Run
 import Solidity.Examples.IntrinsicSession.Spec
 import Solidity.Examples.IntrinsicSession.Step
+import Solidity.Examples.IntrinsicStorage.Accounting
 import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
+import Solidity.Examples.LeanInventory.Sound
 import Solidity.Examples.LexDiamond
 import Solidity.Examples.LexMetrics
 import Solidity.Examples.LexRuleSyntax

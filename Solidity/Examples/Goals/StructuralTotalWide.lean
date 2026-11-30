@@ -1,0 +1,393 @@
+import Solidity.Goals.StructuralTotalWide
+import Solidity.Backend.CompilerTotalWideStructuralCoreProgramSyntax
+import Solidity.Backend.CompilerTotalWideStructuralMemoryProgramSyntax
+import Solidity.Backend.CompilerTotalWideStructuralReferenceArraySyntax
+import Solidity.Backend.CompilerTotalWideStructuralObjectSyntax
+import Solidity.Backend.CompilerTotalWideStructuralLoopSyntax
+import Solidity.Backend.CompilerTotalWideStructuralConstructionSyntax
+import Solidity.Backend.CompilerTotalWideStructuralCopyConstructionSyntax
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax
+import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
+
+/-! Source-domain boundary checks for the structural-totality development.
+These establish grammar membership, not compiler acceptance or the goal status.
+All eleven source domains are concrete; the distinct target is pinned open below. -/
+/-- info: open Solidity.Goals.compilerStructuralTotalWide ← Solidity.Backend.compiler_structural_total_wide plan ac-accepted-coverage -/
+#guard_msgs in
+#roadmap_goal Solidity.Goals.compilerStructuralTotalWide
+
+namespace Solidity.Examples.Goals.StructuralTotalWide
+open Solidity.Backend.CompilerTotalWide.Structural
+
+variable {C : Contract} {Γ : Ctx} {R : RefTy}
+
+-- Stable aliases permit either mode; indexed aliases permit only ordinary reads.
+example (free : Bool) : CorePathSyntax (C := C) (Γ := [.alias R]) [.stable] free
+    (.alias .here) := .alias .here (.stable free)
+example : CorePathSyntax (C := C) (Γ := [.alias R]) [.indexed] false
+    (.alias .here) := .alias .here .indexed
+example : ¬ CorePathSyntax (C := C) (Γ := [.alias R]) [.indexed] true (.alias .here) :=
+  fun | .alias _ h => nomatch h
+example (free : Bool) :
+    ¬ CorePathSyntax (C := C) (Γ := [.alias R]) [.unreadable] free (.alias .here) :=
+  fun | .alias _ h => nomatch h
+example (free : Bool) : ¬ CorePathSyntax (C := C) (Γ := [.alias R]) [] free (.alias .here) :=
+  fun | .alias _ h => nomatch h
+
+-- Alias knowledge must not suppress scalar locals or their arithmetic.
+example (i : Idx Γ (.val .uint)) : CoreValSyntax (C := C) []
+    (.binop .add rfl rfl (.simple (.local i)) (.simple (.local i))) :=
+  .binop .add rfl rfl (.simple (.local i)) (.simple (.local i))
+example (K : AliasEnv) : ¬ CoreValSyntax (C := C) (Γ := Γ) K
+    (.simple (.env .selfBalance rfl)) :=
+  fun | .simple (.env _ _ h) => h rfl
+example (K : AliasEnv) (l : MLoc C Γ (.prim .uint)) :
+    ¬ CoreValSyntax K (.readMem l) := fun h => nomatch h
+example (K : AliasEnv) (v : Val C Γ .uint) :
+    ¬ CoreValSyntax K (.modular .addmod v v v) := fun h => nomatch h
+example (K : AliasEnv) (k : HashKind) (b : MPath C Γ (.ref R)) :
+    ¬ CoreValSyntax K (.hash k b rfl) := fun h => nomatch h
+
+-- Array indexing is never a free path, even with a stable base alias.
+example (K : AliasEnv) (b : SPath C Γ (.array .uint)) (i : Val C Γ .uint) :
+    ¬ CoreLocSyntax K true (.index (.arr .dyn) b i) := fun h => nomatch h
+example (K : AliasEnv) (n : Nat) (tooLarge : Evm.W ≤ n)
+    (b : SPath C Γ (.ref (.fixed .uint n))) (i : Val C Γ .uint) :
+    ¬ CoreLocSyntax K false (.index (.arr .fixed) b i) :=
+  fun | .fixed fits _ _ => Nat.not_lt_of_ge tooLarge fits
+example (K : AliasEnv) (b : SPath C Γ (.mapping .bool .uint)) (i : Val C Γ .bool) :
+    ¬ CoreLocSyntax K false (.index .map b i) := fun h => nomatch h
+
+-- Free mapping paths may still have index expressions that read indexed storage.
+example (b : SPath C Γ (.mapping .uint .uint)) (a : SPath C Γ (.array .uint))
+    (i : Val C Γ .uint) (K : AliasEnv) (hb : CorePathSyntax K true b)
+    (ha : CorePathSyntax K false a) (hi : CoreValSyntax K i) :
+    CoreLocSyntax K true (.index .map b (.read (.index (.arr .dyn) a i))) :=
+  .map hb (.read (.dyn ha hi))
+
+-- Compound targets retain scalar locals, but exclude memory targets.
+example (i : Idx Γ (.val .uint)) : CoreTargetSyntax (C := C) [] (.local i) := .local i
+example (K : AliasEnv) (b : MPath C Γ (.array .uint)) (i : Simple C Γ .uint) :
+    ¬ CoreTargetSyntax K (.mindex .dyn b i) := fun h => nomatch h
+example (K : AliasEnv) (x : Var) : CoreArgsSyntax (C := C) (Γ := Γ) K
+    (.snoc .nil .bool x (.simple (.bool true))) :=
+  .snoc .bool x .nil (.simple (.bool true))
+example (K : AliasEnv) (x : Var) (b : SPath C Γ (.ref R)) :
+    ¬ CoreArgsSyntax K (.snocStorage .nil R x b) := fun h => nomatch h
+
+-- Binding classification preserves the free-path priority, not just readability.
+example : CoreBindingSyntax (C := C) (Γ := [.alias R]) [.stable] (.alias .here) .stable :=
+  .stable (.alias .here (.stable true))
+example : CoreBindingSyntax (C := C) (Γ := [.alias R]) [.indexed] (.alias .here) .indexed :=
+  .indexed (.alias .here .indexed) (fun | .alias _ h => nomatch h)
+example : ¬ CoreBindingSyntax (C := C) (Γ := [.alias R]) [.stable] (.alias .here) .indexed :=
+  fun | .indexed _ h => h (.alias .here (.stable true))
+example (K : AliasEnv) (q : SPath C Γ (.ref R)) :
+    ¬ CoreBindingSyntax K q .unreadable := fun h => nomatch h
+
+-- Push/copy boundaries are independent of runtime storage capacity.
+example (K : AliasEnv) (p : PrimTy) : CorePushSyntax (C := C) (Γ := Γ) K
+    (T := .prim p) none := .empty p
+example (K : AliasEnv) : ¬ CorePushSyntax (C := C) (Γ := Γ) K
+    (T := .ref R) none := fun h => nomatch h
+example (K : AliasEnv) (v : Val C Γ .bool) (hv : CoreValSyntax K v) :
+    CorePushSyntax K (some (.val v)) := .value (.val hv)
+example (K : AliasEnv) (q : SPath C Γ (.ref (.fixed .uint 1)))
+    (hq : CorePathSyntax K false q) : CoreSourceSyntax K (.copy q rfl) := by
+  apply CoreSourceSyntax.copy rfl rfl ?_ hq
+  change ∀ o ∈ [0], o < Evm.W
+  intro o ho
+  have h : o = 0 := List.mem_singleton.mp ho
+  subst o
+  exact Evm.W_pos
+example (K : AliasEnv) (q : SPath C Γ (.array .uint)) :
+    ¬ CoreSourceSyntax K (.copy q rfl) := fun | .copy _ hs _ _ => nomatch hs
+example (K : AliasEnv) (q : MPath C Γ (.ref R)) :
+    ¬ CoreSourceSyntax K (.copyMem q) := fun h => nomatch h
+
+example : CoreReturnSyntax (Γ := Γ) .none := .none
+example (p : PrimTy) (r : Var) (dst : Option (Idx Γ (.val p))) :
+    CoreReturnSyntax (.val p r dst) := .val p r dst
+example (r : Var) : ¬ CoreReturnSyntax (Γ := Γ) (.storage R r) := fun h => nomatch h
+
+-- A pop reads the old alias knowledge, then invalidates indexed aliases.
+example : CoreStmtSyntax (C := C) (Γ := [.alias (.array .uint)]) [.indexed]
+    (.pop (.alias .here)) [.unreadable] ⟨0, false, true⟩ :=
+  .pop (.alias .here .indexed)
+example : CoreStmtSyntax (C := C) (Γ := [.alias (.array .uint)]) [.stable]
+    (.pop (.alias .here)) [.stable] ⟨0, false, true⟩ :=
+  .pop (.alias .here (.stable false))
+
+-- Both branch effects count, even under a literal condition; knowledge is met.
+example : CoreStmtSyntax (C := C) (Γ := [.alias (.array .uint)]) [.indexed]
+    (.ite (.simple (.bool true)) .nil (.cons (.pop (.alias .here)) .nil))
+    [.unreadable] ⟨0, false, true⟩ :=
+  .ite (.simple (.bool true)) (.nil [.indexed])
+    (.cons (CoreStmtSyntax.pop (C := C) (Γ := [.alias (.array .uint)]) (K := [.indexed]) (.alias .here .indexed)) (.nil [.unreadable]))
+
+-- Block-local declarations are removed, without constraining arbitrary input-list shape.
+example (K : AliasEnv) (x : Var) : CoreStmtSyntax (C := C) (Γ := []) K
+    (.block (.cons (.declStorage R x none) .nil)) K .zero :=
+  .block (.cons (.unset R x) (.nil _))
+example (K : AliasEnv) (f : Name) : CoreStmtSyntax (C := C) (Γ := Γ) K
+    (.call f .nil .none .nil) K .zero := .call f .nil .none (.nil [])
+example (K : AliasEnv) (ann : LoopAnn C Γ) : CoreStmtSyntax K
+    (.loop ann (.simple (.bool true)) .nil) K .zero :=
+  .loop ann (.simple (.bool true)) (.nil K) (by simp [AliasEnv.restrict])
+
+-- No arbitrary zero-effect witness can hide a transfer in a loop body.
+example (K L : AliasEnv) (r a : Val C Γ .uint) (e : CoreEffects)
+    (h : CoreProgSyntax K (.cons (.transfer r a) .nil) L e) : e.pays = true := by
+  cases h with
+  | cons hs hp => cases hs; cases hp; rfl
+example (K L : AliasEnv) (e : CoreEffects) :
+    ¬ CoreStmtSyntax (C := C) (Γ := Γ) K .assumeFalse L e := fun h => nomatch h
+
+-- Rebinding an alias updates its position and keeps the other entries unchanged.
+example : CoreStmtSyntax (C := C) (Γ := [.alias R, .alias R]) [.unreadable, .stable]
+    (.rebind .here (.path (.alias (.there .here)))) [.stable, .stable] .zero :=
+  .rebind .here (.stable (.alias (.there .here) (.stable true)))
+
+-- Finite memory permits recursive primitive-array indices and value operators.
+example (K : AliasEnv) : FiniteMemoryValSyntax (C := C)
+    (Γ := [.mem (.array .uint), .val .uint]) K
+    (.readMem (.index .dyn (.var .here rfl)
+      (.readMem (.index .dyn (.var .here rfl) (.simple (.local (.there .here))))))) :=
+  .readArray (.local .here rfl)
+    (.readArray (.local .here rfl) (.core (.simple (.local (.there .here)))))
+example (K : AliasEnv) (n : Nat) (b : MPath C Γ (.ref (.fixed .uint n))) (i : Val C Γ .uint) :
+    ¬ FiniteMemoryValSyntax K (.readMem (.index .fixed b i)) :=
+  fun | .core h => nomatch h
+example (K : AliasEnv) (b : MPath C Γ (.array (.ref R))) :
+    ¬ FiniteMemoryValSyntax K (.mlen b rfl) := fun | .core h => nomatch h
+example (K : AliasEnv) (v : Val C Γ .uint) :
+    ¬ FiniteMemoryValSyntax K (.modular .addmod v v v) := fun | .core h => nomatch h
+
+-- Extending memory values does not extend expressions inside storage indices.
+example (K : AliasEnv) (s : SPath C Γ (.array .uint))
+    (b : MPath C Γ (.array .uint)) (i : Val C Γ .uint) :
+    ¬ FiniteMemoryValSyntax K (.read (.index (.arr .dyn) s (.readMem (.index .dyn b i)))) :=
+  fun | .core (.read (.dyn _ h)) => nomatch h
+
+-- Ordinary memory targets permit struct-field pointer paths; captures do not.
+example {s f : Name} (hm : (Ty.ref (.struct s)).mapFree = true)
+    (hf : C.fieldType s f = some (.array .uint)) : FiniteMemoryTargetSyntax
+    (Γ := [.mem (.struct s), .val .uint])
+    (.mindex .dyn (.loc (.field (.var .here hm) f hf)) (.local (.there .here))) :=
+  .array (.field (.var .here hm) hf (.local .here hm)) (.local (.there .here))
+example {s f : Name} (b : MPath C Γ (.ref (.struct s)))
+    (hf : C.fieldType s f = some (.array .uint)) (i : Simple C Γ .uint) :
+    ¬ FiniteMemoryCaptureSyntax (.mindex .dyn (.loc (.field b f hf)) i) := fun h => nomatch h
+example : FiniteMemoryCaptureSyntax (C := C) (Γ := [.mem (.array .uint), .val .uint])
+    (.mindex .dyn (.var .here rfl) (.local (.there .here))) :=
+  .array .here rfl (.local (.there .here))
+example (r : Name) (hr : C.rootType r = some .uint) :
+    ¬ FiniteMemoryTargetSyntax (Γ := Γ) (.root r hr) := fun h => nomatch h
+example (i : Idx Γ (.val .uint)) : FiniteMemoryCaptureSyntax (C := C) (.local i) := .local i
+
+-- Finite defaults admit nested source structs, but not even empty fixed arrays.
+example : FiniteDefaultSyntax (.ref (.struct "Account")) :=
+  .struct "Account" (.cons "balance" (.prim .uint)
+    (.cons "token" (.struct "Token" (.cons "value" (.prim .uint) .nil)) .nil))
+example (T : Ty) (n : Nat) : ¬ FiniteDefaultSyntax (.ref (.fixed T n)) := fun h => nomatch h
+example : ¬ FiniteDefaultSyntax (.array (.ref R)) := fun h => nomatch h
+
+-- Allocating defaults require a positive base; alias declarations do not.
+example (K : AliasEnv) (x : Var) : FiniteMemoryStmtSyntax (C := C) (Γ := [.mem (.array .uint)])
+    0 K (.declMem (.array .uint) x (some (.alias (.var .here rfl))) rfl rfl) (.stable :: K) :=
+  .declMem _ _ _ _ _ (.explicit (.alias (.local .here rfl)))
+example (K : AliasEnv) (x : Var) : FiniteMemoryStmtSyntax (C := C) (Γ := []) 1 K
+    (.block (.cons (.declMem (.array .uint) x none rfl rfl) .nil)) K :=
+  .block (.cons (.declMem _ _ _ _ _ (.array .uint (by decide))) (.nil _))
+example : ¬ FiniteMemoryInitSyntax (C := C) (Γ := Γ) 0 (R := .array .uint) none :=
+  fun | .array _ h => Nat.not_lt_zero _ h
+
+-- Memory deletion preserves indexed storage aliases, unlike core storage deletion.
+example : FiniteMemoryStmtSyntax (C := C) (Γ := [.mem (.array .uint), .alias (.array .uint)])
+    1 [.stable, .indexed] (.deleteMem (.var .here rfl) rfl) [.stable, .indexed] :=
+  .deleteMem rfl (.array (by decide) (.local .here rfl))
+example (b : Nat) (K L : AliasEnv) (c : Val C Γ .bool) :
+    ¬ FiniteMemoryStmtSyntax b K (.assert c) L := fun h => nomatch h
+example (b : Nat) (K L : AliasEnv) (q : SPath C Γ (.array .uint)) :
+    ¬ FiniteMemoryStmtSyntax b K (.pop q) L := fun h => nomatch h
+
+-- This branch supports a memory RHS written into scalar storage.
+example (b : Nat) (K : AliasEnv) (r : Name) (hr : C.rootType r = some .uint) :
+    FiniteMemoryStmtSyntax (Γ := [.mem (.array .uint), .val .uint]) b K
+    (.assign (.root r hr) (.val (.readMem (.index .dyn (.var .here rfl)
+      (.simple (.local (.there .here))))))) K :=
+  .storageWrite (.root false r hr)
+    (.readArray (.local .here rfl) (.core (.simple (.local (.there .here)))))
+
+-- Object pointers admit fixed indexing; reference-array pointers exclude it.
+example (K : AliasEnv) (n : Nat) (hm : (Ty.ref (.fixed (.ref R) n)).mapFree = true) :
+    ObjectPointerSyntax (C := C) (Γ := [.mem (.fixed (.ref R) n), .val .uint]) K
+    (.loc (.index .fixed (.var .here hm) (.simple (.local (.there .here))))) :=
+  .index .fixed (.local .here hm) (.simple (.local (.there .here)))
+example (K : AliasEnv) (n : Nat) (q : MPath C Γ (.ref (.fixed (.ref R) n))) (i : Val C Γ .uint) :
+    ¬ ReferencePointerSyntax K (.loc (.index .fixed q i)) := fun h => nomatch h
+example (K : AliasEnv) : ReferencePointerSyntax (C := C)
+    (Γ := [.mem (.array (.array .uint)), .val .uint]) K
+    (.loc (.index .dyn (.var .here rfl) (.simple (.local (.there .here))))) :=
+  .index (.local .here rfl) (.simple (.local (.there .here)))
+
+-- Objects read fixed primitive arrays, but read indices cannot themselves read memory.
+example (K : AliasEnv) (n : Nat) : ObjectValSyntax (C := C)
+    (Γ := [.mem (.fixed .uint n), .val .uint]) K
+    (.readMem (.index .fixed (.var .here rfl) (.simple (.local (.there .here))))) :=
+  .read .fixed (.local .here rfl) (.simple (.local (.there .here)))
+example (K : AliasEnv) (q : MPath C Γ (.array .uint)) (i : Val C Γ .uint) :
+    ¬ ObjectValSyntax K (.readMem (.index .dyn q (.readMem (.index .dyn q i)))) :=
+  fun | .core h => nomatch h | .read _ _ h => nomatch h
+
+-- Reference-array writes preserve knowledge and do not admit scalar declarations.
+example (K : AliasEnv) : ReferenceArrayProgSyntax (C := C) (Γ := [.mem (.array .uint), .val .uint]) K
+    (.cons (.assignMem (.index .dyn (.var .here rfl) (.simple (.local (.there .here))))
+      (.val (.simple (.local (.there .here))))) .nil) K :=
+  .cons (.primitive (.local .here rfl) (.simple (.local (.there .here)))
+    (.simple (.local (.there .here)))) (.nil K)
+example (K L : AliasEnv) (x : Var) :
+    ¬ ReferenceArrayStmtSyntax (C := C) (Γ := Γ) K (.declLocal .bool x (some (.simple (.bool true)))) L :=
+  fun h => nomatch h
+example (K : AliasEnv) (x : Var) : ObjectProgSyntax (C := C) (Γ := Γ) K
+    (.cons (.declLocal .bool x (some (.simple (.bool true)))) .nil) (.stable :: K) :=
+  .cons (.declare x (.core (.simple (.bool true)))) (.nil _)
+example (K L : AliasEnv) (x : Var) :
+    ¬ ObjectStmtSyntax (C := C) (Γ := Γ) K (.declLocal .bool x none) L := fun h => nomatch h
+example (K L : AliasEnv) (P : Prog C Γ Γ) :
+    ¬ ObjectStmtSyntax K (.block P) L := fun h => nomatch h
+example (K L : AliasEnv) (P : Prog C Γ Γ) :
+    ¬ ReferenceArrayStmtSyntax K (.block P) L := fun h => nomatch h
+
+-- Memory loops may allocate scoped locals; no extra runtime-capacity premise is imposed.
+example (K : AliasEnv) (ann : LoopAnn C []) (x : Var) : MemoryLoopStmtSyntax 1 K
+    (.loop ann (.simple (.bool true)) (.cons (.declMem (.array .uint) x none rfl rfl) .nil)) K :=
+  .loop ann (.core (.simple (.bool true)))
+    (.cons (.declMem _ _ _ _ _ (.array .uint (by decide))) (.nil _)) rfl
+example (b : Nat) (K : AliasEnv) : MemoryLoopProgSyntax (C := C) (Γ := Γ) b K
+    (.cons .revert .nil) K := .cons (.finite (.revert K)) (.nil K)
+
+-- Scoped loops admit surrounding blocks and conditionals; the basic family does not.
+example (ann : LoopAnn C []) : MemoryLoopScopeStmtSyntax 0 []
+    (.block (.cons (.loop ann (.simple (.bool true)) .nil) .nil)) [] :=
+  .block (.cons (.base (.loop ann (.core (.simple (.bool true))) (.nil []) rfl)) (.nil []))
+example (ann : LoopAnn C []) : MemoryLoopScopeStmtSyntax 0 []
+    (.ite (.simple (.bool true)) (.cons (.loop ann (.simple (.bool true)) .nil) .nil) .nil) [] :=
+  .ite (.core (.simple (.bool true)))
+    (.cons (.base (.loop ann (.core (.simple (.bool true))) (.nil []) rfl)) (.nil [])) (.nil [])
+example (b : Nat) (K L : AliasEnv) (ann : LoopAnn C Γ) : ¬ MemoryLoopStmtSyntax b K
+    (.block (.cons (.loop ann (.simple (.bool true)) .nil) .nil)) L := by
+  intro h
+  cases h with
+  | finite h => cases h with
+    | block hp => cases hp with
+      | cons hs _ => nomatch hs
+
+-- Even the scoped family keeps loop bodies finite: no nested loop is admitted.
+example (b : Nat) (K L : AliasEnv) (ann : LoopAnn C Γ) : ¬ MemoryLoopScopeStmtSyntax b K
+    (.loop ann (.simple (.bool true)) (.cons (.loop ann (.simple (.bool true)) .nil) .nil)) L := by
+  intro h
+  cases h with
+  | base h => cases h with
+    | finite h => nomatch h
+    | loop _ _ hp _ => cases hp with
+      | cons hs _ => nomatch hs
+
+-- Construction defaults differ from finite defaults: fixed primitives are supported.
+example (n : Nat) : ConstructionDefaultSyntax (.fixed .uint n) := .fixedPrimitive .uint n
+example : ConstructionDefaultSyntax (.struct "Token") := .struct "Token" (.cons "value" .uint .nil)
+example (n : Nat) : ¬ ConstructionDefaultSyntax (.fixed (.ref (.struct "Account")) n) := by
+  intro h
+  cases h with
+  | fixedReference _ h => cases h with
+    | struct _ h => cases h with
+      | cons _ _ h => cases h
+
+-- Literal zero bypasses unsupported element defaults; an arbitrary local does not.
+example : ConstructionNewSyntax (C := C) (Γ := Γ) (E := .ref (.struct "Account")) (.lit 0 rfl) :=
+  .empty _
+example (i : Idx Γ (.val .uint)) :
+    ¬ ConstructionNewSyntax (C := C) (E := .ref (.struct "Account")) (.local i) := by
+  intro h
+  cases h with
+  | reference _ _ h => cases h with
+    | struct _ h => cases h with
+      | cons _ _ h => cases h
+example (i : Idx Γ (.val .uint)) :
+    ConstructionNewSyntax (C := C) (E := .array (.ref (.struct "Account"))) (.local i) :=
+  .nested _ (.local i)
+
+-- Nonallocating object clauses remain available at base zero; defaults allocate.
+example (K : AliasEnv) (x : Var) : ConstructionProgSyntax (C := C) (Γ := Γ) 0 K
+    (.cons (.declLocal .bool x (some (.simple (.bool true)))) .nil) (.stable :: K) :=
+  .cons (.object (.declare x (.core (.simple (.bool true))))) (.nil _)
+example (K : AliasEnv) (x : Var) : ConstructionProgSyntax (C := C) (Γ := Γ) 1 K
+    (.cons (.declMem (.fixed .uint 0) x none rfl rfl) .nil) (.stable :: K) :=
+  .cons (.defaultRef _ x rfl rfl (by decide) (.fixedPrimitive .uint 0)) (.nil _)
+example (b : Nat) (K L : AliasEnv) (P : Prog C Γ Γ) :
+    ¬ ConstructionStmtSyntax b K (.block P) L := fun | .object h => nomatch h
+
+-- Dynamic copies invalidate indexed aliases even though the source statement does not shrink.
+example {p : PrimTy} {dst : Loc C Γ (.array (.prim p))}
+    {src : MPath C Γ (.array (.prim p))} (hl : CoreLocSyntax [.indexed] false dst)
+    (hp : MemoryPointerSyntax src) :
+    FixedMemoryStmtSyntax [.indexed] (.assignFromMem dst src) [.unreadable] := .array hl hp
+example (K : AliasEnv) {n : Nat} {dst : Loc C Γ (.ref (.fixed .uint n))}
+    {src : MPath C Γ (.ref (.fixed .uint n))} (hl : CoreLocSyntax K false dst)
+    (hp : MemoryPointerSyntax src) (hn : n < Evm.W) :
+    FixedMemoryStmtSyntax K (.assign dst (.copyMem src)) K := .copy hl hp hn
+example (K L : AliasEnv) (dst : Loc C Γ (.ref (.fixed .uint Evm.W)))
+    (src : MPath C Γ (.ref (.fixed .uint Evm.W))) :
+    ¬ FixedMemoryStmtSyntax K (.assignFromMem dst src) L := by
+  intro h
+  cases h with
+  | fixed _ _ h => exact (Nat.lt_irrefl _ h)
+example (K L : AliasEnv) (i : Idx Γ (.val .bool)) :
+    ¬ FixedMemoryStmtSyntax (C := C) K (.assignLocal i (.simple (.bool true))) L := fun h => nomatch h
+
+-- The union accepts construction and checks in sequence, including at base zero.
+example (K : AliasEnv) (i : Idx Γ (.val .bool)) : CopyConstructionProgSyntax (C := C) 0 K
+    (.cons (.assignLocal i (.simple (.bool true))) (.cons (.require (.simple (.bool true))) .nil)) K :=
+  .cons (.construction (.object (.assign i (.core (.simple (.bool true))))))
+    (.cons (.fixed (.require (.core (.simple (.bool true))))) (.nil _))
+-- Moving the same construction leaf inside a block is outside this family's language.
+example (b : Nat) (K L : AliasEnv) (i : Idx Γ (.val .bool)) :
+    ¬ CopyConstructionStmtSyntax (C := C) b K
+      (.block (.cons (.assignLocal i (.simple (.bool true))) .nil)) L := by
+  intro h
+  cases h with
+  | construction h => cases h with | object h => nomatch h
+  | fixed h => cases h with | block h => cases h with | cons h _ => nomatch h
+
+-- Storage-copy defaults retain the older primitive-field boundary.
+example : MemoryCopyInitSyntax (C := C) (Γ := Γ) 1
+    (none : Option (MRhs C Γ (.struct "Token"))) :=
+  .struct "Token" (by decide) (.cons "value" .uint .nil)
+example (b : Nat) : ¬ MemoryCopyInitSyntax (C := C) (Γ := Γ) b
+    (none : Option (MRhs C Γ (.struct "Account"))) := by
+  intro h
+  cases h with | struct _ _ h => cases h with | cons _ _ h => cases h
+example (b : Nat) (K L : AliasEnv) {s : Name} {q : MPath C Γ (.struct s)}
+    (f : Name) (hf : C.fieldType s f = some (.array .uint)) (n : Simple C Γ .uint) :
+    ¬ MemoryCopyStmtSyntax b K (.assignNew (.mem (.field q f hf)) n rfl) L := fun h => nomatch h
+example (b : Nat) (K : AliasEnv) {p : PrimTy} {dst : Loc C Γ (.array (.prim p))}
+    {src : MPath C Γ (.array (.prim p))} (hl : CoreLocSyntax K false dst)
+    (hp : MemoryPointerSyntax src) : MemoryCopyProgSyntax b K
+    (.cons (.assignFromMem dst src) (.cons (.require (.simple (.bool true))) .nil)) (K.after true) :=
+  .cons (.arrayCopy hl hp) (.cons (.require (.core (.simple (.bool true)))) (.nil _))
+
+-- A direct empty call is admitted from source expansion at its exact height, even at base zero.
+example : MemoryCallsProgSyntax (C := C) (Γ := []) 0 []
+    (.cons (.call "empty" .nil .none (.nil : Prog C [] [])) .nil) [] := by
+  refine ⟨?_, rfl⟩
+  exact .cons 0 (.none 0 "empty" .nil .nil
+    (.zero (.cons (.block (.cons (.block (.nil [])) (.nil []))) (.nil [])))) (.nil 0 [])
+example (b n : Nat) (K L : AliasEnv) (ann : LoopAnn C Γ) {Δ : Ctx} (body : Prog C Γ Δ) :
+    ¬ MemoryCallsStmtSyntax b (n + 1) K (.loop ann (.simple (.bool true)) body) L :=
+  fun | .finite _ h => nomatch h
+example (b : Nat) (K L : AliasEnv) : ¬ MemoryCallsAtDepthSyntax (C := C) (Γ := []) b 0 K
+    (.cons (.call "empty" .nil .none (.nil : Prog C [] [])) .nil) L := by
+  intro h
+  cases h with | zero h => cases h with | cons h _ => nomatch h
+
+end Solidity.Examples.Goals.StructuralTotalWide
