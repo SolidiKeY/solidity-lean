@@ -62,10 +62,12 @@ theorem closed_root (hA : Adequate W K) (hV : K.Valid X) {p : ConsumerKind F →
     rw [hA.2.2.2.2.1 c hc]; exact hp
 
 theorem primary_not_blanket {k : ConsumerKind F} (h : k.primary = true) : k ≠ .blanket := by
-  cases k <;> simp_all [ConsumerKind.primary]
+  intro hb
+  cases hb
+  cases h
 
 theorem primary_demands {k : ConsumerKind F} (h : k.primary = true) : k.demands = true := by
-  cases k <;> simp_all [ConsumerKind.primary, ConsumerKind.demands]
+  cases k <;> first | rfl | cases h
 
 /-- Independently reachable declarations lie in every primary-closed set. -/
 theorem indep_mem (hA : Adequate W K) (hV : K.Valid X) {p : ConsumerKind F → Bool}
@@ -120,7 +122,7 @@ theorem meaning_of_listed (hA : Adequate W K) (hV : K.Valid X) {d : D} (hd : d �
     have he := hA.2.2.2.1 s hs
     rcases hrole with hrole | ⟨c, hk, hu⟩
     · exact hctl s hs (by rw [he, ← (hA.2.1 _ hm).2.2]; exact hrole)
-    · exact closed_root hA hV hS hu (by rw [hk]; simp) (by rw [hk]; rfl)
+    · exact closed_root hA hV hS hu (by rw [hk]; intro h; cases h) (by rw [hk]; rfl)
   | unresolved g lead path S =>
     obtain ⟨hg, hlive, _, hS, hdS⟩ := hok
     refine ⟨hg, hlive, ?_⟩
