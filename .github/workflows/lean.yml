@@ -105,7 +105,24 @@ jobs:
       - name: Check retained language and lowering regressions
         env:
           LEAN_NUM_THREADS: '1'
-        run: bash tests/h62/check-regressions.sh
+        run: |
+          set -euo pipefail
+          cd "$(git rev-parse --show-toplevel)"
+          export LEAN_NUM_THREADS=1
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          mkdir -p "$work/tests/h62/item2/audit-language"
+          export LEAN_PATH="$work${LEAN_PATH:+:$LEAN_PATH}"
+          lake env lean -j1 --tstack=131072 -o "$work/tests/h62/item2/audit-language/FullTelescopeWitness.olean" tests/h62/item2/audit-language/FullTelescopeWitness.lean
+          lake env lean -j1 --tstack=131072 tests/h62/item2/audit-language/FixedPointAbiWitness.lean
+          lake env lean -j1 --tstack=131072 tests/h62/item2/audit-language/FixedPointLawWitness.lean
+          lake env lean -j1 --tstack=131072 tests/h62/item2/audit-language/FixedPointLiteralWitness.lean
+          lake env lean -j1 --tstack=131072 tests/h62/item2/audit-language/FixedPointStorageWitness.lean
+          lake env lean -j1 --tstack=131072 tests/h62/item2/audit-language/SourceCompletionWitness.lean
+          lake env lean -j1 --tstack=131072 tests/h62/item2/audit-language/SourceConstantWitness.lean
+          lake env lean -j1 --tstack=131072 tests/h62/item2/audit-language/SourceTypingWitness.lean
+          lake env lean -j1 --tstack=131072 tests/h62/item2/audit-language/SourceValueWitness.lean
+          lake env lean -j1 --tstack=131072 tests/h62/item2/audit-v07-lowering/ResultTelescopeAudit.lean
       - name: Check executable goal-binding kernel replay
         env:
           LEAN_NUM_THREADS: '1'
