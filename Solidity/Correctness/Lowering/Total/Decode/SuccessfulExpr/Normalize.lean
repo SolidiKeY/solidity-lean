@@ -596,4 +596,76 @@ theorem orderNamed_step_error {funs e msg}
   rw [orderNamed_unfold, RawExpr.mapMFuel_succ, step]
   rfl
 
+
+/-- An ordinary binary parent retains independently annotated normalized children. -/
+theorem orderNamed_input_binary (C : Contract) {funs op f a b a' b' sa sb}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op a b)) b = .ok b')
+    (hop : Decode.binop op = some f) (ca : Input T R C a' sa) (cb : Input T R C b' sb) :
+    (.binop op a b : RawExpr).orderNamed funs = .ok (.binop op a' b') ∧
+      Nonempty (Input T R C (.binop op a' b') (f sa sb)) := by
+  refine ⟨?_, ⟨.binary hop ca cb⟩⟩
+  rw [orderNamed_children (show orderNamedStep funs (.binop op a b) = .ok (.binop op a b) from rfl)]
+  simp only [descend, ha, hb, bind, pure, Except.bind, Except.pure]
+
+/-- All unary constructors preserve the original carrier of their normalized child. -/
+theorem orderNamed_input_unary (C : Contract) {funs op a a' sa}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.unop op a)) a = .ok a')
+    (ca : Input T R C a' sa) :
+    (.unop op a : RawExpr).orderNamed funs = .ok (.unop op a') ∧
+      ∃ t, Nonempty (Input T R C (.unop op a') t) := by
+  constructor
+  · rw [orderNamed_children (show orderNamedStep funs (.unop op a) = .ok (.unop op a) from rfl)]
+    simp only [descend, ha, bind, pure, Except.bind, Except.pure]
+  · cases op <;> first | exact ⟨_, ⟨.neg ca⟩⟩ | exact ⟨_, ⟨.not ca⟩⟩ |
+      exact ⟨_, ⟨.bnot ca⟩⟩ | exact ⟨_, ⟨.cast true ca⟩⟩ | exact ⟨_, ⟨.cast false ca⟩⟩
+
+/-- Prefix and suffix effects retain the nested lvalue carrier, without claiming it is writable. -/
+theorem orderNamed_input_incDec (C : Contract) {funs op a a' sa}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.incDec op a)) a = .ok a')
+    (ca : Input T R C a' sa) :
+    (.incDec op a : RawExpr).orderNamed funs = .ok (.incDec op a') ∧
+      ∃ t, Nonempty (Input T R C (.incDec op a') t) := by
+  constructor
+  · rw [orderNamed_children (show orderNamedStep funs (.incDec op a) = .ok (.incDec op a) from rfl)]
+    simp only [descend, ha, bind, pure, Except.bind, Except.pure]
+  · cases op <;> first | exact ⟨_, ⟨.preInc ca⟩⟩ | exact ⟨_, ⟨.preDec ca⟩⟩ |
+      exact ⟨_, ⟨.postInc ca⟩⟩ | exact ⟨_, ⟨.postDec ca⟩⟩
+
+/-- Assignment reconstructs each original carrier after its own actual child run. -/
+theorem orderNamed_input_assign (C : Contract) {funs l r l' r' sl sr}
+    (hl : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.assign l r)) l = .ok l')
+    (hr : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.assign l r)) r = .ok r')
+    (cl : Input T R C l' sl) (cr : Input T R C r' sr) :
+    (.assign l r : RawExpr).orderNamed funs = .ok (.assign l' r') ∧
+      Nonempty (Input T R C (.assign l' r') (.assign .assign sl sr)) := by
+  refine ⟨?_, ⟨.assign cl cr⟩⟩
+  rw [orderNamed_children (show orderNamedStep funs (.assign l r) = .ok (.assign l r) from rfl)]
+  simp only [descend, hl, hr, bind, pure, Except.bind, Except.pure]
+
+/-- Compound assignment preserves both carriers and the actual decoded operator. -/
+theorem orderNamed_input_opAssign (C : Contract) {funs op o l r l' r' sl sr}
+    (hl : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.opAssign op l r)) l = .ok l')
+    (hr : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.opAssign op l r)) r = .ok r')
+    (hop : Decode.assignOp op = some o) (cl : Input T R C l' sl) (cr : Input T R C r' sr) :
+    (.opAssign op l r : RawExpr).orderNamed funs = .ok (.opAssign op l' r') ∧
+      Nonempty (Input T R C (.opAssign op l' r') (.assign o sl sr)) := by
+  refine ⟨?_, ⟨.opAssign hop cl cr⟩⟩
+  rw [orderNamed_children (show orderNamedStep funs (.opAssign op l r) = .ok (.opAssign op l r) from rfl)]
+  simp only [descend, hl, hr, bind, pure, Except.bind, Except.pure]
+
+
+/-- Modular parents retain three independent carriers, including wrapping operands. -/
+theorem orderNamed_input_modular (C : Contract) {funs op a b k a' b' k' sa sb sk}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.modular op a b k)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.modular op a b k)) b = .ok b')
+    (hk : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.modular op a b k)) k = .ok k')
+    (ca : Input T R C a' sa) (cb : Input T R C b' sb) (ck : Input T R C k' sk) :
+    (.modular op a b k : RawExpr).orderNamed funs = .ok (.modular op a' b' k') ∧
+      Nonempty (Input T R C (.modular op a' b' k')
+        (.call (.ident op.toStr) (.positional (.cons sa (.cons sb (.cons sk .nil)))))) := by
+  refine ⟨?_, ⟨.modular op ca cb ck⟩⟩
+  rw [orderNamed_children (show orderNamedStep funs (.modular op a b k) = .ok (.modular op a b k) from rfl)]
+  simp only [descend, ha, hb, hk, bind, pure, Except.bind, Except.pure]
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize

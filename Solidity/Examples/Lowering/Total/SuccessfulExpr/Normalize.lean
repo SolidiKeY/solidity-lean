@@ -285,4 +285,38 @@ example (C : Contract) (T : Decode.Tables) (R : Registry) :
 example : (RawExpr.call "mulmod" [.incDec .postInc (.name "x")]).orderNamed [] =
     .error "mulmod takes three uint arguments" := orderNamed_step_error rfl
 
+
+-- Carrier checks only: inference, writability and dynamic mode placement remain separate.
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Nonempty (Decode.SuccessfulExpr.Input T R C (.binop .add (.binop .mulW (.num 2) (.num 3)) (.num 1))
+      (.addSub .add (.mulDivMod .mul (Decode.num 2) (Decode.num 3)) (Decode.num 1))) :=
+  (orderNamed_input_binary (funs := []) (a := .binop .mulW (.num 2) (.num 3)) (b := .num 1) C rfl rfl rfl
+    (.wrapping .mul (.existing (.num 2)) (.existing (.num 3))) (.existing (.num 1))).2
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    ∃ t, Nonempty (Decode.SuccessfulExpr.Input T R C (.unop .toUint (.binop .addW (.num 1) (.num 2))) t) :=
+  (orderNamed_input_unary (funs := []) (a := .binop .addW (.num 1) (.num 2)) C rfl
+    (.wrapping .add (.existing (.num 1)) (.existing (.num 2)))).2
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    ∃ t, Nonempty (Decode.SuccessfulExpr.Input T R C (.incDec .postInc (.index (.name "xs") (.binop .addW (.num 1) (.num 2)))) t) :=
+  (orderNamed_input_incDec (funs := []) (a := .index (.name "xs") (.binop .addW (.num 1) (.num 2))) C rfl
+    (.index (.existing (.name "xs")) (.wrapping .add (.existing (.num 1)) (.existing (.num 2))))).2
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Nonempty (Decode.SuccessfulExpr.Input T R C (.assign (.name "x") (.binop .subW (.num 3) (.num 1)))
+      (.assign .assign (.ident "x") (.addSub .sub (Decode.num 3) (Decode.num 1)))) :=
+  (orderNamed_input_assign (funs := []) (l := .name "x") (r := .binop .subW (.num 3) (.num 1)) C rfl rfl (.existing (.name "x"))
+    (.wrapping .sub (.existing (.num 3)) (.existing (.num 1)))).2
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Nonempty (Decode.SuccessfulExpr.Input T R C (.opAssign .add (.name "x") (.binop .mulW (.num 2) (.num 3)))
+      (.assign .add (.ident "x") (.mulDivMod .mul (Decode.num 2) (Decode.num 3)))) :=
+  (orderNamed_input_opAssign (funs := []) (l := .name "x") (r := .binop .mulW (.num 2) (.num 3)) C rfl rfl rfl (.existing (.name "x"))
+    (.wrapping .mul (.existing (.num 2)) (.existing (.num 3)))).2
+
+
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Nonempty (Decode.SuccessfulExpr.Input T R C (.modular .addmod (.binop .addW (.num 1) (.num 2)) (.num 3) (.num 7))
+      (.call (.ident "addmod") (.positional (.cons (.addSub .add (Decode.num 1) (Decode.num 2))
+        (.cons (Decode.num 3) (.cons (Decode.num 7) .nil)))))) :=
+  (orderNamed_input_modular (funs := []) (a := .binop .addW (.num 1) (.num 2)) (b := .num 3) (k := .num 7) C rfl rfl rfl
+    (.wrapping .add (.existing (.num 1)) (.existing (.num 2))) (.existing (.num 3)) (.existing (.num 7))).2
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
