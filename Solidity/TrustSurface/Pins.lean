@@ -53,7 +53,7 @@ elab_rules : term
 
 -- BEGIN PINNED DATA
 -- Baseline SHA-256: e5224b628af61d2dbb72ccb7d56d6b638b022963d947755dedba6a30d05f6670
--- Implementation baseline SHA-256: a9e652b092548890eae64ee71d025ec221c77e523e5d9cfe9361088f73510e22
+-- Implementation baseline SHA-256: 4d64cb930e6e741f2227585b0cbdbf31756742e3cebd7e0f3ae5a54531b32ab5
 
 /-- The main-theorem roots pinned by the existing statement-closure inventory. -/
 noncomputable def pinnedRootNames : List String :=
