@@ -1,3 +1,4 @@
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyFields
 import Solidity.Backend.CompilerTotalWideStructuralMemoryAllocationField
 import Solidity.Backend.CompilerTotalWideStructuralMemoryUpdates
 import Solidity.Goals.StructuralTotalWide
@@ -840,5 +841,18 @@ example (K L : AliasEnv) {s : Name} (q : MPath C Γ (.ref (.struct s)))
   intro h
   have hs := (finiteMemoryNewArrayFieldSyntax_iff 0 q f hf n rfl).mpr h
   cases hs with | newArrayField _ _ _ hb _ _ => exact Nat.not_lt_zero _ hb
+
+example (F : Evm.Frag Γ) {s : Name} (root f : Name)
+    (hr : C.rootType root = some (.ref (.struct s)))
+    (hf : C.fieldType s f = some .uint) (hfit : Evm.offset s f < Evm.W) :
+    ∃ out, Evm.Memory.compileCopyLoads 0 F root hr [(f, .uint)] = some out :=
+  (finiteCopyFieldsSyntax_iff 0 F root hr _).mp (.cons f .uint hf hfit .nil)
+
+example (b : Nat) (F : Evm.Frag Γ) {s : Name} (root f : Name) (R : RefTy)
+    (hr : C.rootType root = some (.ref (.struct s))) :
+    ¬ ∃ out, Evm.Memory.compileCopyLoads b F root hr [(f, .ref R)] = some out := by
+  intro h
+  have hs := (finiteCopyFieldsSyntax_iff b F root hr _).mpr h
+  nomatch hs
 
 end Solidity.Examples.Goals.StructuralTotalWide

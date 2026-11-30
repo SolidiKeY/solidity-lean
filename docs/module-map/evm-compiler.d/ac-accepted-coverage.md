@@ -45,3 +45,4 @@
 | `Backend/CompilerTotalWideStructuralMemoryScalars.lean` | Exact finite-memory scalar assignment/declaration, primitive storage write, require and revert recognition, retaining complete output alias knowledge. |
 | `Backend/CompilerTotalWideStructuralMemoryUpdates.lean` | Exact compound assignment, increment and captured-increment statement recognition with complete output alias knowledge. |
 | `Backend/CompilerTotalWideStructuralMemoryAllocationField.lean` | Exact primitive-array field allocation recognition, preserving positive base, pointer/length syntax and full output alias knowledge. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyFields.lean` | Exact copy-load field grammar with actual field lookup and offset checks, independent of base and alias fragment. |
