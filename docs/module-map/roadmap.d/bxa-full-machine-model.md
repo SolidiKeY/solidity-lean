@@ -47,3 +47,5 @@
 | `Backend/Passes/Bytes/FullMachine/SymbolicCheckLiteral.lean` | Actual literal condition transport into relocated checks, original source outcomes and full-state byte success/failure observations. |
 | `Backend/Passes/Bytes/FullMachine/AssembledScalar.lean` | Full-state execution and bidirectional observation transport for existing placed scalar assembly traces. |
 | `Backend/Passes/Bytes/FullMachine/ScalarCheck.lean` | Scalar-prefix symbolic check construction using existing layout proofs, with exact literal-artifact compatibility. |
+| `Backend/Passes/Bytes/FullMachine/ScalarCheckTrace.lean` | General scalar-prefix and relocated-packet composition with exact full-state terminal observations from PC zero. |
+| `Backend/Passes/Bytes/FullMachine/NegatedCheck.lean` | Concrete nonliteral negatedTrue source/byte failure agreement with internally discharged assembly and stack bounds. |
