@@ -9,6 +9,16 @@ proof or runtime credit is granted. The frozen v1 forms are not modified.
 H62_LSDV2_SECTION = 'lean_source_data_inputs_v2'
 H62_LSDV2_KIND = 'h62-lean-source-data-input-role-v2'
 H62_LSDV2_PREFIX = 'h62-lean-source-data-v2:'
+import copy as _lsdv2_copy
+H62_LSDV2_PIN_DRIVER = 'scripts/check-axiom-pins.mjs'
+H62_LSDV2_PIN_OPERATION = 'registered-axiom-pin-source-retention'
+
+
+def _lsdv2_command(path):
+    if path == H62_LSDV2_PIN_DRIVER: return ['node', path]
+    return ['bash', path] if path.endswith('.sh') else ['python3', '-B', path]
+
+
 # Stable case numbers refer to the sorted H3099 337-path review set. Only
 # accepted contracts enter this table; gaps are refusals, never implicit roles.
 # Shared immutable provenance values are factored without dropping a pin,
@@ -81,7 +91,89 @@ H62_LSDV2_OBJECTS = (('tests/h62/item1/infer-helpers/audit_helpers.py', '5986946
  ('scripts/h55/module-times/theory_migration_controls.py', '85895c6a76c19c058f7b944390a8b279829ebdd0'),
  ('scripts/h55/module-times/tools_migration_controls.py', 'df1a1ebdff55f1b64f2e66a646d41d734eb2a863'),
  ('scripts/h55/module-times/typing_migration_controls.py', '76560ad0059e3b1ad23c62ec802554c814a42ae2'),
- ('scripts/h55/module-times/yul_migration_controls.py', 'de48faf9444ba72c38352d0d2152884b4ade676d'))
+ ('scripts/h55/module-times/yul_migration_controls.py', 'de48faf9444ba72c38352d0d2152884b4ade676d'),
+ ('scripts/check-axiom-pins.mjs', 'c2e7177225ba3963a4a919c2a178bd4fbedd80f2'),
+ ('scripts/check-trust.mjs', '9a4e8eb53b3a1fb68d7ef8ac8c439600475b7e2d'),
+ ('scripts/axiom-pin-drift-baseline.mjs', '80d23606e0cdaf3c2b21e9dffda0c9171d1c0dcc'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-precompiles/CompilerSuccess.json',
+  '604e1ba8601c759d1118a869ad5e428c5501c9e5'),
+ ('tests/h62/item2/audit-precompiles/CompilerSuccess.lean', '7fe4c55dbbc56f7dd835b67415c8d19ae284a540'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v07-lowering/UnsignedFixture.json',
+  '1020179be41bbbe7ca68c910c54ebcaaf2d7d462'),
+ ('tests/h62/item2/audit-v07-lowering/UnsignedFixture.lean', '1b71b4b365e0d5e215ad22981ec9e0d160254608'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/AssemblerReferenceCertificates.json',
+  'c5ad8dd75a41c8db4405c1a458a6a482581bbeb2'),
+ ('tests/h62/item2/audit-v09-passes/AssemblerReferenceCertificates.lean', '57b361b5c94da5e7c77fcf86f1bb2eae6845fcc1'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/CompilerCallScopeWitness.json',
+  'cd97194ef3367c1ffa11c6a443b85d6227f402c2'),
+ ('tests/h62/item2/audit-v09-passes/CompilerCallScopeWitness.lean', '6f09a540e85d35b393cf158185091c4516e638f6'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/FrameAllocationCertificates.json',
+  'e813d31211c6d7b73446fc023ce65493e8064307'),
+ ('tests/h62/item2/audit-v09-passes/FrameAllocationCertificates.lean', '2b32a73707819de6b20687a20b3e53ed46204589'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/HeapBoundaryWitness.json',
+  '59d84599820ea238260a1ed3f55b7dc9a8f07200'),
+ ('tests/h62/item2/audit-v09-passes/HeapBoundaryWitness.lean', 'b0529d1429fb8ec45e015db277ae9233881ffa95'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/LinkingCertificates.json',
+  'c77355632c711c04433f13b5016851fa3e9918c6'),
+ ('tests/h62/item2/audit-v09-passes/LinkingCertificates.lean', 'de4d595aac0957dce232c457df85649b47b7d9c7'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/LoopCallWitness.json',
+  'ea4fcd49bdd4a5ed63bfe946f02ccd50b155400b'),
+ ('tests/h62/item2/audit-v09-passes/LoopCallWitness.lean', '3c626a2df9dbdc524f48ea0d821c80e5034d9f0f'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/LoopPrefixWitness.json',
+  '9e294ba922450267f3b2530052df3e98588a2dcf'),
+ ('tests/h62/item2/audit-v09-passes/LoopPrefixWitness.lean', '83d5ce6080960dbf33de42d0af24dbe2a3b3ce91'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/LoopReframedFailureWitness.json',
+  '643bf93dc3ab0f08bfdc47d738d7859f25f1cf98'),
+ ('tests/h62/item2/audit-v09-passes/LoopReframedFailureWitness.lean', 'd2f84295d8359cc0d87d824191bbdb90fdc12c6e'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/LoopScopeWitness.json',
+  '557eecc57770f37f214fad85af7a0dd3708f90c6'),
+ ('tests/h62/item2/audit-v09-passes/LoopScopeWitness.lean', 'f143f2d7c3b8bdd4d6b106f5bb74ec76215f0622'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/ReferenceCallCaptureFailureWitness.json',
+  'cc49487f2444232aabdfdf0801745ec8bee94737'),
+ ('tests/h62/item2/audit-v09-passes/ReferenceCallCaptureFailureWitness.lean',
+  '60ec0f8e7bbedf8411073fc1140470fb15ca113d'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/ReferenceCallReadbackWitness.json',
+  '9466619c111ed128cc9e20ab2e6d94ad5775917f'),
+ ('tests/h62/item2/audit-v09-passes/ReferenceCallReadbackWitness.lean', 'b73c065f49fe5604edb8985dc3ff8b42202c1e5c'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/ReframedTripleWitness.json',
+  '6cc5005306da33fdc98a73600d8eedadd0317a1c'),
+ ('tests/h62/item2/audit-v09-passes/ReframedTripleWitness.lean', '3420c958508bfa9410a80b2205aece35b8c88130'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/ReframedWitness.json',
+  'fecbf2cac2c453753e224e53f87c9370e1968e4a'),
+ ('tests/h62/item2/audit-v09-passes/ReframedWitness.lean', 'ca88a2173dff4c3086c81c24c70232747df652e9'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/RuntimeReturnCaptureWitness.json',
+  '0cb64be43aab5eca66e80723c678f2141223e4e0'),
+ ('tests/h62/item2/audit-v09-passes/RuntimeReturnCaptureWitness.lean', '10dac84a5c65b166c6bf75e7945bb7986024d60f'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/RuntimeVoidCaptureWitness.json',
+  '3b32d0e6a083e189cf792f91368c73de13928749'),
+ ('tests/h62/item2/audit-v09-passes/RuntimeVoidCaptureWitness.lean', '2ab88030c8c04db0d4e567a400e7ba1502b960aa'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/ScopeCapacityCertificates.json',
+  'fe5de0b3421ddc965a1f067d6bc0ccd1502c8e4b'),
+ ('tests/h62/item2/audit-v09-passes/ScopeCapacityCertificates.lean', '07cd7f1fb6e1328b46ff914f540c8d5db85a3d0e'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/ShiftCaptureWitness.json',
+  'c6ed80861d6b4010b42865d414d31ac68b06e901'),
+ ('tests/h62/item2/audit-v09-passes/ShiftCaptureWitness.lean', 'ea71f1cd972f25f622d40e95f4fa6730140987b5'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/SliceCapacityCertificates.json',
+  '6e1fd9cbe6ae01c9c73ff2a949cc83595b2cebf1'),
+ ('tests/h62/item2/audit-v09-passes/SliceCapacityCertificates.lean', '155c2db4b4089d0af3f93649f22378e64901fd34'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/SourceExpressionContext.json',
+  '514e82a71b32e79d54d313b463d06c446bab07ac'),
+ ('tests/h62/item2/audit-v09-passes/SourceExpressionContext.lean', 'e1b66b5db64b9999ac998dee488a88d83e9c2cc1'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/StackSlotCertificates.json',
+  'da3f0bbe067aedb2baadab525d88e8e3bef97724'),
+ ('tests/h62/item2/audit-v09-passes/StackSlotCertificates.lean', '1f4c0232d0fb6f1c6379b8839419363bf494fa3a'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/StatefulCaptureWitness.json',
+  '06aefb57b36848b8a2db87f8c597308f13bb534e'),
+ ('tests/h62/item2/audit-v09-passes/StatefulCaptureWitness.lean', 'e17795ecb9f4d6696325f724ed579ff446a40ff5'),
+ ('scripts/g07-axiom-pins.d/tests/h62/item4/generic-storageops/AppendFixtures.json',
+  '1b28c08ad525cd641be7f088f988047d142f4817'),
+ ('tests/h62/item4/generic-storageops/AppendFixtures.lean', '33f625d04906dfa96200264414010b91b649b8c6'),
+ ('scripts/h62/item2/audit-language/verify.py', '9f433a190b2e3da5ef46fbc977741621c6b807ba'),
+ ('tests/h62/item2/audit-language/witness-index.json', '146fd76a14c0ce06619b246e917cddc6278dbcd0'),
+ ('scripts/ci/checks-fast.sh', '6b541fa11656fb3ff964e9441114bc56a364cdf1'),
+ ('.github/workflows/lean.yml', 'e0f20335e47bb6f1084dde465765dabe9c04966c'),
+ ('scripts/check-doc-paths.sh', 'd3ba5e43e5a59cd6be9cbeac5d5b04e366c19f4a'),
+ ('docs/feature-work/h62-2-audit-yul.md', 'eb55c5020914c65eba7c8d15d5759d2d7d96144c'))
 
 H62_LSDV2_LOCATIONS = ((0, 39),
  (0, 8),
@@ -1174,7 +1266,162 @@ H62_LSDV2_LOCATIONS = ((0, 39),
  (35, 91),
  (35, 106),
  (35, 36),
- (35, 37))
+ (35, 37),
+ (68, 237),
+ (68, 24),
+ (68, 25),
+ (69, 66),
+ (70, 30),
+ (68, 28),
+ (68, 226),
+ (68, 242),
+ (68, 259),
+ (68, 260),
+ (68, 261),
+ (68, 268),
+ (68, 269),
+ (68, 78),
+ (71, 2),
+ (72, 108),
+ (73, 2),
+ (74, 24),
+ (75, 2),
+ (76, 200),
+ (77, 2),
+ (78, 34),
+ (79, 2),
+ (80, 124),
+ (81, 2),
+ (82, 30),
+ (83, 2),
+ (84, 169),
+ (85, 2),
+ (86, 36),
+ (87, 2),
+ (88, 45),
+ (89, 2),
+ (90, 51),
+ (91, 2),
+ (92, 54),
+ (93, 2),
+ (94, 46),
+ (95, 2),
+ (96, 43),
+ (97, 2),
+ (98, 33),
+ (99, 2),
+ (100, 35),
+ (101, 2),
+ (102, 41),
+ (103, 2),
+ (104, 45),
+ (105, 2),
+ (106, 212),
+ (107, 2),
+ (108, 39),
+ (109, 2),
+ (110, 108),
+ (111, 2),
+ (112, 27),
+ (113, 2),
+ (114, 161),
+ (115, 2),
+ (116, 39),
+ (117, 2),
+ (118, 34),
+ (119, 15),
+ (119, 10),
+ (119, 11),
+ (119, 12),
+ (119, 13),
+ (119, 14),
+ (119, 16),
+ (119, 17),
+ (119, 18),
+ (120, 142),
+ (119, 19),
+ (119, 24),
+ (119, 25),
+ (119, 26),
+ (119, 27),
+ (119, 28),
+ (119, 29),
+ (119, 30),
+ (119, 31),
+ (119, 32),
+ (119, 33),
+ (119, 34),
+ (119, 35),
+ (119, 36),
+ (119, 37),
+ (119, 38),
+ (119, 39),
+ (119, 40),
+ (119, 41),
+ (119, 42),
+ (119, 43),
+ (119, 44),
+ (119, 45),
+ (121, 32),
+ (122, 40),
+ (121, 15),
+ (121, 18),
+ (121, 22),
+ (121, 57),
+ (121, 59),
+ (121, 61),
+ (121, 64),
+ (121, 65),
+ (121, 68),
+ (121, 71),
+ (121, 74),
+ (121, 75),
+ (121, 106),
+ (121, 107),
+ (121, 108),
+ (121, 112),
+ (121, 113),
+ (121, 114),
+ (121, 116),
+ (121, 117),
+ (121, 129),
+ (121, 130),
+ (121, 131),
+ (123, 31),
+ (123, 33),
+ (123, 40),
+ (123, 44),
+ (123, 45),
+ (123, 46),
+ (123, 50),
+ (123, 51),
+ (123, 52),
+ (123, 53),
+ (123, 54),
+ (123, 55),
+ (123, 58),
+ (123, 63),
+ (123, 64),
+ (123, 65),
+ (123, 66),
+ (123, 67),
+ (123, 68),
+ (123, 73),
+ (123, 74),
+ (123, 78),
+ (123, 79),
+ (123, 80),
+ (123, 81),
+ (123, 87),
+ (123, 88),
+ (123, 89),
+ (123, 90),
+ (123, 91),
+ (123, 94),
+ (123, 96),
+ (123, 97),
+ (124, 244),
+ (124, 234))
 
 H62_LSDV2_FRAMES = tuple((*H62_LSDV2_OBJECTS[object_id], line)
                          for object_id, line in H62_LSDV2_LOCATIONS)
@@ -1208,7 +1455,10 @@ H62_LSDV2_OPERATIONS = ('infer-helper-authored-source-generation-input',
  'finite-group-file-table-source-sha256',
  'finite-role-table-census-source-sha256',
  'finite-index-role-whitelist-source-digest',
- 'finite-yul-valid-input-postread-role-source-digest')
+ 'finite-yul-valid-input-postread-role-source-digest',
+ 'registered-axiom-pin-source-retention',
+ 'committed-witness-index-mandatory-module-source-sha256',
+ 'documented-lean-path-preservation')
 
 H62_LSDV2_PURPOSES = ('Conditional source-data retention for --output configured outside this checkout. The literal two-file input loop '
  'reads source text/hash and incorporates it into an external axiom-query probe; the probe is not claimed compiled. '
@@ -1406,7 +1656,191 @@ H62_LSDV2_PURPOSES = ('Conditional source-data retention for --output configured
  'be read then refused, so this role does not claim no-read or pre-read whitelist dominance. Only this reviewed finite '
  'label is admitted; generic prefix/G25 regex families and all other paths receive no credit. Existing '
  'path/duplicate/digest/role guards remain mandatory. No invocation, execution, passing history, read-anchor, '
- 'dependency, helper, import, generated-output, proof, native or runtime credit.')
+ 'dependency, helper, import, generated-output, proof, native or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 15 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-precompiles/CompilerSuccess.json; this fragment is provenance, while '
+ 'the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires the unchanged '
+ 'strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. Source-retention only: no '
+ 'demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, generated-output, theorem/proof '
+ 'validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 3 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v07-lowering/UnsignedFixture.json; this fragment is provenance, while '
+ 'the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires the unchanged '
+ 'strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. Source-retention only: no '
+ 'demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, generated-output, theorem/proof '
+ 'validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 10 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/AssemblerReferenceCertificates.json; this fragment is '
+ 'provenance, while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires '
+ 'the unchanged strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. '
+ 'Source-retention only: no demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, '
+ 'generated-output, theorem/proof validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 5 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/CompilerCallScopeWitness.json; this fragment is '
+ 'provenance, while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires '
+ 'the unchanged strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. '
+ 'Source-retention only: no demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, '
+ 'generated-output, theorem/proof validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 14 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/FrameAllocationCertificates.json; this fragment is '
+ 'provenance, while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires '
+ 'the unchanged strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. '
+ 'Source-retention only: no demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, '
+ 'generated-output, theorem/proof validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 13 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/HeapBoundaryWitness.json; this fragment is provenance, '
+ 'while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires the unchanged '
+ 'strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. Source-retention only: no '
+ 'demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, generated-output, theorem/proof '
+ 'validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 6 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/LinkingCertificates.json; this fragment is provenance, '
+ 'while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires the unchanged '
+ 'strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. Source-retention only: no '
+ 'demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, generated-output, theorem/proof '
+ 'validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 10 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/LoopCallWitness.json; this fragment is provenance, while '
+ 'the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires the unchanged '
+ 'strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. Source-retention only: no '
+ 'demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, generated-output, theorem/proof '
+ 'validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 19 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/LoopPrefixWitness.json; this fragment is provenance, while '
+ 'the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires the unchanged '
+ 'strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. Source-retention only: no '
+ 'demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, generated-output, theorem/proof '
+ 'validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 19 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/LoopReframedFailureWitness.json; this fragment is '
+ 'provenance, while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires '
+ 'the unchanged strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. '
+ 'Source-retention only: no demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, '
+ 'generated-output, theorem/proof validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 19 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/LoopScopeWitness.json; this fragment is provenance, while '
+ 'the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires the unchanged '
+ 'strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. Source-retention only: no '
+ 'demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, generated-output, theorem/proof '
+ 'validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 7 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/ReferenceCallCaptureFailureWitness.json; this fragment is '
+ 'provenance, while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires '
+ 'the unchanged strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. '
+ 'Source-retention only: no demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, '
+ 'generated-output, theorem/proof validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 11 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/ReferenceCallReadbackWitness.json; this fragment is '
+ 'provenance, while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires '
+ 'the unchanged strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. '
+ 'Source-retention only: no demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, '
+ 'generated-output, theorem/proof validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 8 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/ReframedTripleWitness.json; this fragment is provenance, '
+ 'while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires the unchanged '
+ 'strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. Source-retention only: no '
+ 'demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, generated-output, theorem/proof '
+ 'validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 12 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/ReframedWitness.json; this fragment is provenance, while '
+ 'the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires the unchanged '
+ 'strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. Source-retention only: no '
+ 'demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, generated-output, theorem/proof '
+ 'validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 11 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/RuntimeReturnCaptureWitness.json; this fragment is '
+ 'provenance, while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires '
+ 'the unchanged strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. '
+ 'Source-retention only: no demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, '
+ 'generated-output, theorem/proof validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 12 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/RuntimeVoidCaptureWitness.json; this fragment is '
+ 'provenance, while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires '
+ 'the unchanged strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. '
+ 'Source-retention only: no demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, '
+ 'generated-output, theorem/proof validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 13 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/ScopeCapacityCertificates.json; this fragment is '
+ 'provenance, while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires '
+ 'the unchanged strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. '
+ 'Source-retention only: no demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, '
+ 'generated-output, theorem/proof validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 19 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/ShiftCaptureWitness.json; this fragment is provenance, '
+ 'while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires the unchanged '
+ 'strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. Source-retention only: no '
+ 'demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, generated-output, theorem/proof '
+ 'validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 5 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/SliceCapacityCertificates.json; this fragment is '
+ 'provenance, while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires '
+ 'the unchanged strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. '
+ 'Source-retention only: no demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, '
+ 'generated-output, theorem/proof validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 5 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/SourceExpressionContext.json; this fragment is provenance, '
+ 'while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires the unchanged '
+ 'strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. Source-retention only: no '
+ 'demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, generated-output, theorem/proof '
+ 'validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 15 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/StackSlotCertificates.json; this fragment is provenance, '
+ 'while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires the unchanged '
+ 'strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. Source-retention only: no '
+ 'demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, generated-output, theorem/proof '
+ 'validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 7 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item2/audit-v09-passes/StatefulCaptureWitness.json; this fragment is provenance, '
+ 'while the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires the unchanged '
+ 'strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. Source-retention only: no '
+ 'demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, generated-output, theorem/proof '
+ 'validation or runtime credit.',
+ 'Retain this exact tracked Lean source because the authentic current CI axiom-pin walker reads its guarded axiom '
+ 'declarations and requires its recorded pin keys to remain present. 4 exact source keys are preserved in '
+ 'scripts/g07-axiom-pins.d/tests/h62/item4/generic-storageops/AppendFixtures.json; this fragment is provenance, while '
+ 'the unchanged walker checks the live aggregate scripts/g07-axiom-pins.json. Eligibility requires the unchanged '
+ 'strict walker/import/main/regular-mode/pin/inventory guards and actual direct CI root. Source-retention only: no '
+ 'demonstrated invocation, execution/pass, read-anchor, dependency, helper, import, generated-output, theorem/proof '
+ 'validation or runtime credit.',
+ 'Conditional on invoking this checkout with configured --census, --checks and --output (and optional '
+ '--gate-repair-manifest when selected), the exact committed witness-index.json explicitly selects FixedPointWitness '
+ 'as a required module. For each indexed row, read this fixed source bytes and compare SHA256 against the supplied '
+ 'check record while retaining source-ID/signature, exit/outcome/headroom/reserve/no-swap, Lean-command/-j1/tstack, '
+ 'axiom/log-marker and independent frozen-source/approved-overlay guards. Arbitrary extra external check-map keys are '
+ 'not selected or granted credit; the target is fixed by the committed index, not an optional caller source list. '
+ 'Source-retention only; no demonstrated original invocation, execution, passing history, read-anchor, dependency, '
+ 'helper, import, generated-output, native, proof or runtime credit.',
+ 'PATH-EXISTENCE retention only. Conditional on this checkout and the ordinary bare CI bash scripts/ci/checks-fast.sh '
+ 'command (or a mode explicitly selecting doc-paths), its literal doc-paths row dispatches the unchanged documentation '
+ 'checker. This committed document contains the exact backticked full test path, with no matching '
+ 'external/fixture/captured/H112 exemption; the checker requires that path to resolve and rejects its committed '
+ 'removal. Keep only the documented Lean path available. This role does not certify a target-source byte read, current '
+ 'invocation/execution/pass, read-anchor, dependency, helper, import, generated-output, native validation, proof, '
+ 'runtime, or theorem correctness. Full-history/Node-version/storage/dispatch and documentation-check guards remain '
+ 'unchanged.')
 
 H62_LSDV2_CASES = {4: ('tests/h62/item1/evm-lemmas/LocationFixture.lean',
      '28198a9cc5e6e7457ae7b0c702e1ba6650203bb5',
@@ -2166,6 +2600,44 @@ H62_LSDV2_CASES = {4: ('tests/h62/item1/evm-lemmas/LocationFixture.lean',
         410),
        25,
        31),
+ 107: ('tests/h62/item2/audit-language/FixedPointWitness.lean',
+       'ce8624f7a2e4b705edc4e78613d6187712698c54',
+       1154,
+       (1155,
+        1156,
+        1157,
+        1158,
+        1159,
+        1154,
+        1160,
+        1161,
+        1162,
+        1163,
+        1164,
+        1165,
+        1166,
+        1167,
+        1168,
+        1169,
+        1170,
+        1171,
+        1172,
+        1173,
+        1174,
+        1175,
+        1176,
+        1177,
+        1178,
+        1179,
+        1180,
+        1181,
+        1182,
+        1183,
+        1184,
+        1185,
+        1186),
+       31,
+       59),
  109: ('tests/h62/item2/audit-language/IndependentWitness.lean',
        'd65c0086baaecad0dcaaad8d38e6d692b6118790',
        387,
@@ -2258,6 +2730,12 @@ H62_LSDV2_CASES = {4: ('tests/h62/item1/evm-lemmas/LocationFixture.lean',
        (119, 120, 121, 122, 123, 124, 125, 126, 127, 134, 129),
        7,
        10),
+ 132: ('tests/h62/item2/audit-precompiles/CompilerSuccess.lean',
+       '7fe4c55dbbc56f7dd835b67415c8d19ae284a540',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1106, 1107),
+       30,
+       35),
  133: ('tests/h62/item2/audit-precompiles/CoreSignatures.lean',
        'c570ae6214c04c0fb9c5120b06ab4657aa3ecfe6',
        307,
@@ -2492,6 +2970,12 @@ H62_LSDV2_CASES = {4: ('tests/h62/item1/evm-lemmas/LocationFixture.lean',
         462),
        25,
        31),
+ 161: ('tests/h62/item2/audit-v07-lowering/UnsignedFixture.lean',
+       '1b71b4b365e0d5e215ad22981ec9e0d160254608',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1108, 1109),
+       30,
+       36),
  163: ('tests/h62/item2/audit-v08-adapters/CallableMetadataJoint.lean',
        '9861989af5606cdfac5830676b188114eea11f7a',
        468,
@@ -2738,18 +3222,42 @@ H62_LSDV2_CASES = {4: ('tests/h62/item1/evm-lemmas/LocationFixture.lean',
        (469, 470, 548, 475, 523, 476, 477, 478, 479, 480, 481, 482, 483, 484, 485, 487, 488, 491),
        28,
        33),
+ 194: ('tests/h62/item2/audit-v09-passes/AssemblerReferenceCertificates.lean',
+       '57b361b5c94da5e7c77fcf86f1bb2eae6845fcc1',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1110, 1111),
+       30,
+       37),
  195: ('tests/h62/item2/audit-v09-passes/BoundaryJointWitness.lean',
        '29356c57718c82df9565d0617c85a6fff5e5b766',
        549,
        (550, 551, 552, 553, 554, 555, 556, 557, 558, 559, 560, 561, 562, 563, 564, 565, 566, 567),
        28,
        33),
+ 196: ('tests/h62/item2/audit-v09-passes/CompilerCallScopeWitness.lean',
+       '6f09a540e85d35b393cf158185091c4516e638f6',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1112, 1113),
+       30,
+       38),
  197: ('tests/h62/item2/audit-v09-passes/CoreBoundaryJointWitness.lean',
        '216ee75704bb58709960a579fc8369bf43cf48ad',
        549,
        (550, 551, 568, 553, 554, 555, 556, 557, 558, 559, 560, 561, 562, 563, 564, 565, 566, 567),
        28,
        33),
+ 198: ('tests/h62/item2/audit-v09-passes/FrameAllocationCertificates.lean',
+       '2b32a73707819de6b20687a20b3e53ed46204589',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1114, 1115),
+       30,
+       39),
+ 199: ('tests/h62/item2/audit-v09-passes/HeapBoundaryWitness.lean',
+       'b0529d1429fb8ec45e015db277ae9233881ffa95',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1116, 1117),
+       30,
+       40),
  200: ('tests/h62/item2/audit-v09-passes/JoinedAllocationWitness.lean',
        'ba5f23df93944a90652b920aeaf96c282240b6ad',
        569,
@@ -2762,6 +3270,36 @@ H62_LSDV2_CASES = {4: ('tests/h62/item1/evm-lemmas/LocationFixture.lean',
        (550, 551, 588, 553, 554, 555, 556, 557, 558, 559, 560, 561, 562, 563, 564, 565, 566, 567),
        28,
        33),
+ 202: ('tests/h62/item2/audit-v09-passes/LinkingCertificates.lean',
+       'de4d595aac0957dce232c457df85649b47b7d9c7',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1118, 1119),
+       30,
+       41),
+ 203: ('tests/h62/item2/audit-v09-passes/LoopCallWitness.lean',
+       '3c626a2df9dbdc524f48ea0d821c80e5034d9f0f',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1120, 1121),
+       30,
+       42),
+ 204: ('tests/h62/item2/audit-v09-passes/LoopPrefixWitness.lean',
+       '83d5ce6080960dbf33de42d0af24dbe2a3b3ce91',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1122, 1123),
+       30,
+       43),
+ 205: ('tests/h62/item2/audit-v09-passes/LoopReframedFailureWitness.lean',
+       'd2f84295d8359cc0d87d824191bbdb90fdc12c6e',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1124, 1125),
+       30,
+       44),
+ 206: ('tests/h62/item2/audit-v09-passes/LoopScopeWitness.lean',
+       'f143f2d7c3b8bdd4d6b106f5bb74ec76215f0622',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1126, 1127),
+       30,
+       45),
  207: ('tests/h62/item2/audit-v09-passes/MemoryCallWitness.lean',
        '84f25e68d216f823229eeb6b7a5d9302dc75696a',
        549,
@@ -2798,18 +3336,90 @@ H62_LSDV2_CASES = {4: ('tests/h62/item1/evm-lemmas/LocationFixture.lean',
        (550, 551, 594, 553, 554, 555, 556, 557, 558, 559, 560, 561, 562, 563, 564, 565, 566, 567),
        28,
        33),
+ 213: ('tests/h62/item2/audit-v09-passes/ReferenceCallCaptureFailureWitness.lean',
+       '60ec0f8e7bbedf8411073fc1140470fb15ca113d',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1128, 1129),
+       30,
+       46),
+ 214: ('tests/h62/item2/audit-v09-passes/ReferenceCallReadbackWitness.lean',
+       'b73c065f49fe5604edb8985dc3ff8b42202c1e5c',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1130, 1131),
+       30,
+       47),
+ 215: ('tests/h62/item2/audit-v09-passes/ReframedTripleWitness.lean',
+       '3420c958508bfa9410a80b2205aece35b8c88130',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1132, 1133),
+       30,
+       48),
+ 216: ('tests/h62/item2/audit-v09-passes/ReframedWitness.lean',
+       'ca88a2173dff4c3086c81c24c70232747df652e9',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1134, 1135),
+       30,
+       49),
+ 217: ('tests/h62/item2/audit-v09-passes/RuntimeReturnCaptureWitness.lean',
+       '10dac84a5c65b166c6bf75e7945bb7986024d60f',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1136, 1137),
+       30,
+       50),
+ 218: ('tests/h62/item2/audit-v09-passes/RuntimeVoidCaptureWitness.lean',
+       '2ab88030c8c04db0d4e567a400e7ba1502b960aa',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1138, 1139),
+       30,
+       51),
+ 219: ('tests/h62/item2/audit-v09-passes/ScopeCapacityCertificates.lean',
+       '07cd7f1fb6e1328b46ff914f540c8d5db85a3d0e',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1140, 1141),
+       30,
+       52),
  220: ('tests/h62/item2/audit-v09-passes/SequenceJointWitness.lean',
        'dfdff2b63dfb154f523ece1a3723617a425d519d',
        549,
        (550, 551, 595, 553, 554, 555, 556, 557, 558, 559, 560, 561, 562, 563, 564, 565, 566, 567),
        28,
        33),
+ 221: ('tests/h62/item2/audit-v09-passes/ShiftCaptureWitness.lean',
+       'ea71f1cd972f25f622d40e95f4fa6730140987b5',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1142, 1143),
+       30,
+       53),
+ 222: ('tests/h62/item2/audit-v09-passes/SliceCapacityCertificates.lean',
+       '155c2db4b4089d0af3f93649f22378e64901fd34',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1144, 1145),
+       30,
+       54),
+ 223: ('tests/h62/item2/audit-v09-passes/SourceExpressionContext.lean',
+       'e1b66b5db64b9999ac998dee488a88d83e9c2cc1',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1146, 1147),
+       30,
+       55),
  224: ('tests/h62/item2/audit-v09-passes/StackJointWitness.lean',
        '5ea2d5e7446c51ae9b51a405e7414e254878cbff',
        549,
        (550, 551, 596, 553, 554, 555, 556, 557, 558, 559, 560, 561, 562, 563, 564, 565, 566, 567),
        28,
        33),
+ 225: ('tests/h62/item2/audit-v09-passes/StackSlotCertificates.lean',
+       '1f4c0232d0fb6f1c6379b8839419363bf494fa3a',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1148, 1149),
+       30,
+       56),
+ 226: ('tests/h62/item2/audit-v09-passes/StatefulCaptureWitness.lean',
+       'e17795ecb9f4d6696325f724ed579ff446a40ff5',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1150, 1151),
+       30,
+       57),
  228: ('tests/h62/item2/audit-v10-storage/ConditionalH24V2Controls.lean',
        '9caa678a37e3984963d2f3492e6cd5ddc30256d1',
        169,
@@ -2900,6 +3510,70 @@ H62_LSDV2_CASES = {4: ('tests/h62/item1/evm-lemmas/LocationFixture.lean',
        (598, 599, 600, 601, 602, 603, 604, 605, 606, 607, 608, 609, 610, 611, 612, 613, 614, 615, 616, 617),
        28,
        33),
+ 243: ('tests/h62/item2/audit-yul/RawContractIntake.lean',
+       'e4d81a6dd36fae79774070adc114687d0a22c99d',
+       1187,
+       (1188,
+        1189,
+        1190,
+        1191,
+        1187,
+        1192,
+        1193,
+        1194,
+        1195,
+        1196,
+        1197,
+        1198,
+        1199,
+        1200,
+        1201,
+        1202,
+        1203,
+        1204,
+        1205,
+        1206,
+        1207,
+        1208,
+        1209,
+        1210,
+        1211,
+        1212,
+        1213,
+        1214,
+        1215,
+        1216,
+        1217,
+        1218,
+        1219,
+        1220,
+        1221,
+        1222,
+        1223,
+        1224,
+        1225,
+        1226,
+        1227,
+        1228,
+        1229,
+        1230,
+        1231,
+        1232,
+        1233,
+        1234,
+        1235,
+        1236,
+        1237,
+        1238,
+        1239,
+        1240,
+        1241,
+        1242,
+        1243,
+        1244,
+        1245),
+       32,
+       60),
  244: ('tests/h62/item2/audit-yul/RefutationFidelity.lean',
        '2cd26f1496edc3132ca6c9246127dfb00cf97011',
        190,
@@ -2918,6 +3592,70 @@ H62_LSDV2_CASES = {4: ('tests/h62/item1/evm-lemmas/LocationFixture.lean',
        (202, 203, 185, 186, 187, 188, 189),
        13,
        16),
+ 247: ('tests/h62/item2/audit-yul/SourceGraphEndpoints.lean',
+       'c110edee218a5c467b4b0f913ed683539e9a34ed',
+       1187,
+       (1188,
+        1189,
+        1190,
+        1191,
+        1187,
+        1192,
+        1193,
+        1194,
+        1195,
+        1196,
+        1197,
+        1198,
+        1199,
+        1200,
+        1201,
+        1202,
+        1203,
+        1204,
+        1205,
+        1206,
+        1207,
+        1208,
+        1209,
+        1210,
+        1211,
+        1212,
+        1213,
+        1214,
+        1215,
+        1216,
+        1217,
+        1218,
+        1219,
+        1220,
+        1221,
+        1222,
+        1223,
+        1224,
+        1225,
+        1226,
+        1227,
+        1228,
+        1229,
+        1230,
+        1231,
+        1232,
+        1233,
+        1234,
+        1235,
+        1236,
+        1237,
+        1238,
+        1239,
+        1240,
+        1241,
+        1242,
+        1243,
+        1244,
+        1246),
+       32,
+       60),
  248: ('tests/h62/item2/audit-yul/Success.lean',
        '98940f6102ba6bcd45fa4519015b59d320dd91cd',
        190,
@@ -3068,6 +3806,12 @@ H62_LSDV2_CASES = {4: ('tests/h62/item1/evm-lemmas/LocationFixture.lean',
        (657, 658, 694, 660, 661, 662, 663, 664, 665, 666, 667, 668, 669, 670, 671, 672, 673, 674),
        28,
        33),
+ 275: ('tests/h62/item4/generic-storageops/AppendFixtures.lean',
+       '33f625d04906dfa96200264414010b91b649b8c6',
+       1092,
+       (1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1152, 1153),
+       30,
+       58),
  276: ('tests/h62/item4/generic-structuredflow/GenericMapped.lean',
        'd6a8f7697dc57e75c289cacacfc34f37d73db545',
        212,
@@ -3558,7 +4302,7 @@ def _lsdv2_expand(spec):
     driver = frame(driver_id)
     return dict(kind=H62_LSDV2_KIND, path=path, source_blob=source_blob,
                 input_revision='296a622f08ed0d6dfde8a634993baadc0741a4a1',
-                command=['python3', '-B', driver['path']], driver=driver,
+                command=_lsdv2_command(driver['path']), driver=driver,
                 bindings=[frame(i) for i in binding_ids], operation=H62_LSDV2_OPERATIONS[operation_id],
                 purpose=H62_LSDV2_PURPOSES[purpose_id])
 
@@ -3585,8 +4329,31 @@ def _lsdv2_contract(entry):
                 or not _lsdv2_shared('re').fullmatch('[0-9a-f]{40}', frame['blob'])
                 or type(frame['line']) is not int or frame['line'] < 1):
             raise ValueError('invalid H62 source-data v2 frame')
-    if entry['command'] != _lsdv2_shared('_h62_data_command')(entry['driver']['path']):
+    if entry['command'] != _lsdv2_command(entry['driver']['path']):
         raise ValueError('unsupported H62 source-data v2 command')
+    if entry['driver']['path'] == H62_LSDV2_PIN_DRIVER and entry['operation'] != H62_LSDV2_PIN_OPERATION:
+        raise ValueError('unsupported H62 source-data v2 pin operation')
+
+
+def _lsdv2_pin_read(classifier, graph, entry):
+    """Reuse the frozen CI/pin guard, retaining NONE of its consumption credit.
+
+    Only the authentic walker root is copied into a fresh isolated graph. The
+    singleton target comes from this form's immutable reviewed case table, not
+    from a caller-selected path. The original walker review table is untouched.
+    """
+    shadow = classifier['Graph'](graph.repo)
+    walker = H62_LSDV2_PIN_DRIVER
+    if walker in graph.roots: shadow.roots[walker] = _lsdv2_copy.deepcopy(graph.roots[walker])
+    row = dict(runner=walker, frames=[dict(entry['driver'])], form=_lsdv2_shared('AXPIN_FORM'),
+               target=entry['path'], target_blob=entry['source_blob'], purpose=entry['purpose'])
+    _lsdv2_shared('axiom_pin_walker_reads')(classifier, shadow, [row],
+        reads=frozenset({(entry['path'], entry['source_blob'])}))
+    return any(target == entry['path'] and chain['entry'].get('derived_from') == walker
+               and chain['entry'].get('path') == walker
+               and chain['entry'].get('command') == 'node ' + walker
+               and chain['entry'].get('consumer_route', {}).get('kind') == 'axiom-pin-walk'
+               for target, chain in shadow.observed)
 
 
 def _lsdv2_root(classifier, graph, catalog, entry):
@@ -3600,7 +4367,9 @@ def _lsdv2_root(classifier, graph, catalog, entry):
         raise ValueError('unsupported H62 source-data v2 object mode')
     _lsdv2_shared('_check_lines')(repo, frames)
     if any(classifier['excluded'](q) for q, _ in pins): return
-    if not _lsdv2_shared('_h62_data_entry_root')(graph, driver['path'], driver['blob']):
+    if driver['path'] == H62_LSDV2_PIN_DRIVER:
+        if not _lsdv2_pin_read(classifier, graph, entry): return
+    elif not _lsdv2_shared('_h62_data_entry_root')(graph, driver['path'], driver['blob']):
         if revision == repo.ref: raise ValueError('H62 source-data v2 lacks kept direct driver')
         return
     if any(root['path'] == p for root in graph.roots.values()): return
@@ -3764,3 +4533,81 @@ def _lsdv2_binding_controls(env):
 
 
 _lsdv2_shared('FORM_CONTROLS').append(_lsdv2_binding_controls)
+
+
+def _lsdv2_pin_controls(env):
+    """Default frozen walker guard, isolated dummy source, no v1 table changes."""
+    global H62_LSDV2_REVIEWED
+    classifier = env['classifier']
+    commit, run, blob = (env[k] for k in ('commit', 'run', 'blob'))
+    walker = H62_LSDV2_PIN_DRIVER
+    reviewed = [r for r in _lsdv2_shared('REVIEWED_AXIOM_PIN_WALKERS') if r[0] == walker]
+    assert len(reviewed) == 1
+    _, walker_blob, read_line, imports = reviewed[0]
+    original_root = _lsdv2_shared('Path')(classifier['__file__']).resolve().parent.parent
+    trusted = [(walker, walker_blob)] + list(imports)
+    files = {p: classifier['git'](original_root, 'cat-file', 'blob', b).decode('utf8') for p, b in trusted}
+    target, child = 'tests/lsdv2_recorded.lean', 'tests/lsdv2_unselected.lean'
+    pin = "/-- info: 'Foo.a' depends on axioms: [propext] -/\n#guard_msgs in\n#print axioms Foo.a\n"
+    inventory = _lsdv2_shared('AXPIN_INVENTORY')
+    files.update({target: pin, child: pin,
+        inventory: _lsdv2_shared('json').dumps({target + ':Foo.a': ['propext']}),
+        '.github/workflows/lsdv2.yml': 'jobs:\n  t:\n    steps:\n      - run: node ' + walker + '\n'})
+    repo = commit(files, 'H3099 isolated recorded-pin source')
+    frame = lambda p, n=1: dict(path=p, blob=blob(repo, p), line=n)
+    entry = dict(kind=H62_LSDV2_KIND, path=target, source_blob=blob(repo, target), input_revision=repo.ref,
+        command=['node', walker], driver=frame(walker, read_line),
+        bindings=[frame(p) for p, _ in imports], operation=H62_LSDV2_PIN_OPERATION,
+        purpose='Synthetic recorded source retention only, not a proof or read anchor.')
+    route = {H62_LSDV2_SECTION: [dict(version=2, cases=[1])]}
+    saved = H62_LSDV2_REVIEWED
+    try:
+        H62_LSDV2_REVIEWED = {1: entry}
+        baseline, base = run(repo)
+        model, rows = run(repo, route)
+        identity = H62_LSDV2_PREFIX + target
+        root = model['entry_points'][identity]
+        assert rows[target]['class'] == 'keep' and root['source_only']
+        assert root['validation_at_measured_revision']['status'] == 'unavailable'
+        assert 'derived_from' not in root and 'consumer_route' not in root
+        assert {k: v for k, v in model['entry_points'].items() if k != identity} == baseline['entry_points']
+        assert all(_lsdv2_shared('canonical')(r) == _lsdv2_shared('canonical')(base[p])
+                   for p, r in rows.items() if p != target)
+        graph = classifier['Graph'](repo)
+        graph.roots.update(_lsdv2_copy.deepcopy(baseline['entry_points']))
+        before = _lsdv2_copy.deepcopy((graph.roots, graph.edges, graph.observed))
+        assert _lsdv2_pin_read(classifier, graph, entry)
+        assert (graph.roots, graph.edges, graph.observed) == before
+        _lsdv2_root(classifier, graph, {'standalone': [entry]}, entry)
+        assert graph.observed == before[2] and graph.edges == before[1]
+        assert _lsdv2_shared('_anchor_root')(graph, identity, [frame(target)]) == (None, None)
+        graph.edge(target, child, 1, 'must not propagate pin-source retention')
+        assert child not in graph.chains()
+        for change in (None, {'source_only': True}, {'derived_from': 'elsewhere'}, {'kind': 'other'},
+                       {'cwd': '/elsewhere'}, {'command': 'node ' + walker + ' --write'}):
+            graph = classifier['Graph'](repo)
+            if change is not None:
+                graph.roots[walker] = dict(baseline['entry_points'][walker], **change)
+            assert not _lsdv2_pin_read(classifier, graph, entry)
+            assert not graph.observed
+        for text in ('{}', 'invalid JSON', '[]'):
+            changed = commit({inventory: text}, 'H3099 unrecorded or invalid pin inventory')
+            assert run(changed, route)[1][target]['class'] != 'keep'
+        restored = commit({inventory: files[inventory]}, 'H3099 restore pin inventory')
+        for path, text in ((target, '#print axioms Foo.a\n'),
+                           (imports[0][0], files[imports[0][0]] + '\n// changed source\n')):
+            changed = commit({path: text}, 'H3099 stale pin source/import')
+            assert run(changed, route)[1][target]['class'] != 'keep'
+            commit({path: files[path]}, 'H3099 restore pinned object')
+        # A live declaration with a bare print still fails the frozen lexical guard.
+        bare = commit({target: '#print axioms Foo.a\n'}, 'H3099 bare print is not guarded pin')
+        H62_LSDV2_REVIEWED = {1: dict(entry, source_blob=blob(bare, target), input_revision=bare.ref)}
+        env['rejected'](bare, 'no #guard_msgs pin', route)
+        for change in ({'command': ['node', walker, '--write']}, {'operation': 'generic-node-read'}):
+            try: _lsdv2_contract(dict(entry, **change))
+            except ValueError: pass
+            else: raise AssertionError('v2 generalized its exact pin-driver exception')
+    finally: H62_LSDV2_REVIEWED = saved
+
+
+_lsdv2_shared('FORM_CONTROLS').append(_lsdv2_pin_controls)
