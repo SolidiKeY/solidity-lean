@@ -555,4 +555,45 @@ theorem inferN_builtin {Γ : Source.Ctx} {n f args σs b τ feature}
       exact False.elim (h b hr)
 
 
+
+/-- Ordinary fields preserve a nested original-input carrier, including wrapping tags. -/
+theorem orderNamed_input_field (C : Contract) {funs a a' f s}
+    (child : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.field a f)) a = .ok a')
+    (carrier : Input T R C a' s) :
+    (.field a f : RawExpr).orderNamed funs = .ok (.field a' f) ∧
+      Nonempty (Input T R C (.field a' f) (.member s f)) := by
+  refine ⟨?_, ⟨.field f carrier⟩⟩
+  rw [orderNamed_children (show orderNamedStep funs (.field a f) = .ok (.field a f) from rfl)]
+  simp only [descend, child, bind, pure, Except.bind, Except.pure]
+
+/-- Base and index retain independent nested carriers at the producer's actual child fuel. -/
+theorem orderNamed_input_index (C : Contract) {funs a a' k k' s t}
+    (base : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.index a k)) a = .ok a')
+    (index : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.index a k)) k = .ok k')
+    (ha : Input T R C a' s) (hk : Input T R C k' t) :
+    (.index a k : RawExpr).orderNamed funs = .ok (.index a' k') ∧
+      Nonempty (Input T R C (.index a' k') (.index s (.some t))) := by
+  refine ⟨?_, ⟨.index ha hk⟩⟩
+  rw [orderNamed_children (show orderNamedStep funs (.index a k) = .ok (.index a k) from rfl)]
+  simp only [descend, base, index, bind, pure, Except.bind, Except.pure]
+
+/-- Conditional reconstruction keeps each nested carrier, without imposing its root's mode. -/
+theorem orderNamed_input_ternary (C : Contract) {funs c a b c' a' b' sc sa sb}
+    (hc : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.ternary c a b)) c = .ok c')
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.ternary c a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.ternary c a b)) b = .ok b')
+    (cs : Input T R C c' sc) (ca : Input T R C a' sa) (bs : Input T R C b' sb) :
+    (.ternary c a b : RawExpr).orderNamed funs = .ok (.ternary c' a' b') ∧
+      Nonempty (Input T R C (.ternary c' a' b') (.cond sc sa sb)) := by
+  refine ⟨?_, ⟨.ternary cs ca bs⟩⟩
+  rw [orderNamed_children (show orderNamedStep funs (.ternary c a b) = .ok (.ternary c a b) from rfl)]
+  simp only [descend, hc, ha, hb, bind, pure, Except.bind, Except.pure]
+
+/-- A refused root cannot run any child normalization or produce a successful output. -/
+theorem orderNamed_step_error {funs e msg}
+    (step : orderNamedStep funs e = .error msg) :
+    e.orderNamed funs = .error msg := by
+  rw [orderNamed_unfold, RawExpr.mapMFuel_succ, step]
+  rfl
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize

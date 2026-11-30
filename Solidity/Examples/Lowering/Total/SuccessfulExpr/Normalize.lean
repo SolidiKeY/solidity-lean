@@ -260,4 +260,29 @@ example (T : Decode.Tables) (R : Registry) :
         (.call (.ident "addmod") (.positional (.cons (Decode.num 1) (.cons (Decode.num 2) (.cons (Decode.num 3) .nil))))) :=
   orderNamed_modular_node rfl rfl rfl (.num 1) (.num 2) (.num 3)
 
+
+-- Ordinary parents retain nested wrapping carriers, not just their erased spellings.
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    (RawExpr.field (.binop .addW (.num 1) (.num 2)) "f").orderNamed [] =
+      .ok (.field (.binop .addW (.num 1) (.num 2)) "f") ∧
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.field (.binop .addW (.num 1) (.num 2)) "f")
+        (.member (.addSub .add (Decode.num 1) (Decode.num 2)) "f")) :=
+  orderNamed_input_field C rfl (.wrapping .add (.existing (.num 1)) (.existing (.num 2)))
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    (RawExpr.index (.name "xs") (.binop .subW (.num 3) (.num 1))).orderNamed [] =
+      .ok (.index (.name "xs") (.binop .subW (.num 3) (.num 1))) ∧
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.index (.name "xs") (.binop .subW (.num 3) (.num 1)))
+        (.index (.ident "xs") (.some (.addSub .sub (Decode.num 3) (Decode.num 1))))) :=
+  orderNamed_input_index C rfl rfl (.existing (.name "xs"))
+    (.wrapping .sub (.existing (.num 3)) (.existing (.num 1)))
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    (RawExpr.ternary (.bool true) (.binop .mulW (.num 2) (.num 3)) (.num 0)).orderNamed [] =
+      .ok (.ternary (.bool true) (.binop .mulW (.num 2) (.num 3)) (.num 0)) ∧
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.ternary (.bool true) (.binop .mulW (.num 2) (.num 3)) (.num 0))
+        (.cond (.lit (.bool true)) (.mulDivMod .mul (Decode.num 2) (Decode.num 3)) (Decode.num 0))) :=
+  orderNamed_input_ternary C rfl rfl rfl (.existing (.bool true))
+    (.wrapping .mul (.existing (.num 2)) (.existing (.num 3))) (.existing (.num 0))
+example : (RawExpr.call "mulmod" [.incDec .postInc (.name "x")]).orderNamed [] =
+    .error "mulmod takes three uint arguments" := orderNamed_step_error rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
