@@ -83,10 +83,7 @@ theorem source_agrees : ∀ (env : Solidity.Source.Env) (types : Solidity.Source
               (← Solidity.Source.evalE glob frame fuel expr))).run (locals,world) =
               (.error halt,(nextLocals,nextWorld)) := by
             rw [Solidity.Source.Hoare.run_bind,actual]
-          have actualRun : (do Solidity.Source.getV (← Solidity.Source.convRV frame fuel .bool
-              (← Solidity.Source.evalE (plan := none) glob frame fuel expr))) (locals,world) =
-              (.error halt,(nextLocals,nextWorld)) := converted
-          simp only [Solidity.Source.EM.sub,ExceptT.run,ExceptT.mk,actualRun]
+          exact Solidity.Yul.LocalBoolControl.source_sub_run (Solidity.Source.L0 env) converted
         rw [Solidity.Source.execS,Solidity.Source.Hoare.run_bind,sub]
         rfl
       | ok value =>
@@ -107,10 +104,7 @@ theorem source_agrees : ∀ (env : Solidity.Source.Env) (types : Solidity.Source
                   (.ok (.bool value),(nextLocals,nextWorld)) := by
                 rw [Solidity.Source.Hoare.run_bind,actual]
                 rfl
-              have actualRun : (do Solidity.Source.getV (← Solidity.Source.convRV frame fuel .bool
-                  (← Solidity.Source.evalE (plan := none) glob frame fuel expr))) (locals,world) =
-                  (.ok (.bool value),(nextLocals,nextWorld)) := converted
-              simp only [Solidity.Source.EM.sub,ExceptT.run,ExceptT.mk,actualRun]
+              exact Solidity.Yul.LocalBoolControl.source_sub_run (Solidity.Source.L0 env) converted
             rw [Solidity.Source.execS,Solidity.Source.Hoare.run_bind,sub]
             change (Solidity.Yul.LocalValues.clean? (.bool :: types)
               (Solidity.Yul.LocalValues.ofClean (Solidity.Source.Locals.cons (.bool value) nextLocals))).map
