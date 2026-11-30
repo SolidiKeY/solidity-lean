@@ -14,3 +14,12 @@
 | `Backend/CompilerTotalWideFixedMemory.lean` | FixedMemory branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
 | `Backend/CompilerTotalWideCopyConstruction.lean` | CopyConstruction branch recognizer-preimage acceptance and exact candidate/public refusal boundaries; no independent structural recognition proof. |
 | `Backend/CompilerTotalWideStructuralSyntax.lean` | Independent simple-value, memory struct-pointer and alias-lifetime syntax foundations; no compiler-success, emitted-code, semantic-certificate or resource premise. |
+| `Backend/CompilerTotalWideStructuralCoreSyntax.lean` | Independent core operand, storage-path and alias-readability grammars with explicit word-layout guards; no compiler-success premise or recognition proof. |
+| `Backend/CompilerTotalWideStructuralCoreProgramSyntax.lean` | Independent core statement/program grammar with exact alias transitions and syntactic effects; no compiler-recognition theorem. |
+| `Examples/Goals/StructuralTotalWide.lean` | Structural grammar membership and refusal boundary examples; no compiler-acceptance claim or distinct goal pin yet. |
+| `Backend/CompilerTotalWideStructuralMemorySyntax.lean` | Independent finite-memory values, targets and restricted captured receivers. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralMemoryShapes.lean` | Independent finite-memory defaults, copies, writes and deletes with positive-base allocation guards. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralMemoryProgramSyntax.lean` | Independent finite-memory statement/program grammar and scoped alias transitions. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralReferenceArraySyntax.lean` | Independent dynamic reference-array pointers and statement/program grammar. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralObjectSyntax.lean` | Independent object pointers, values and statement/program grammar for supported array layouts. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralLoopSyntax.lean` | Independent memory-loop and scoped-loop grammars; loop bodies remain finite-memory programs. No compiler-recognition theorem. |
