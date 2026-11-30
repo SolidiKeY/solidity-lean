@@ -232,8 +232,8 @@ MemoryCopies.SourceStringsControls	9714
 MemoryCopies.StorageMemoryPipelineControls	40356
 MemoryCopies.StorageRoundTripControls	44238
 MemoryCopies.TraversalControls	3121
-MemoryCopies.TraversalFootprintControls	6774
-MemoryCopies.TraversalWordsControls	5721
+MemoryCopies.TraversalFootprintControls	6994
+MemoryCopies.TraversalWordsControls	5958
 MemoryCopies.TypedCaptureControls	31797
 MemoryOps.CalldataViewExtensionControls	96374
 MemoryOps.CalldataViewPackingControls	83982
@@ -314,7 +314,7 @@ StorageOps.CopyLifecycleControls	132885
 StorageOps.CopyOutputControls	75332
 StorageOps.CopyReadCaptureControls	12902
 StorageOps.CopyReadbackControls	12872
-StorageOps.CopyWriteControls	47251
+StorageOps.CopyWriteControls	48299
 StorageOps.FixedRootPrimitiveControls	18614
 StorageOps.FreshArrayHistoryControls	27973
 StorageOps.FreshDefaultPushControls	49697
