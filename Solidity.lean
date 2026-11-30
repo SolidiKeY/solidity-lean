@@ -2256,6 +2256,7 @@ import Solidity.Correctness.Lowering.Total.Contract
 import Solidity.Correctness.Lowering.Total.Coverage
 import Solidity.Correctness.Lowering.Total.Coverage.Checks
 import Solidity.Correctness.Lowering.Total.Decode
+import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
 import Solidity.Correctness.Lowering.Total.Decode.BytesLiteral
 import Solidity.Correctness.Lowering.Total.Decode.BytesLiteral.Checked
 import Solidity.Correctness.Lowering.Total.Decode.BytesLiteral.Evaluation
@@ -2268,6 +2269,7 @@ import Solidity.Correctness.Lowering.Total.Decode.Calls
 import Solidity.Correctness.Lowering.Total.Decode.Casts
 import Solidity.Correctness.Lowering.Total.Decode.Marked
 import Solidity.Correctness.Lowering.Total.Decode.MetadataRepresentation
+import Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
 import Solidity.Correctness.Lowering.Total.Decode.Self
 import Solidity.Correctness.Lowering.Total.Decode.Spelling
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulContext
@@ -3141,6 +3143,7 @@ import Solidity.Goals.LeanInventorySound
 import Solidity.Goals.Loops
 import Solidity.Goals.LoweringDiagram
 import Solidity.Goals.LoweringDiagramV2
+import Solidity.Goals.LoweringDiagramV3
 import Solidity.Goals.LoweringSession
 import Solidity.Goals.LoweringSim
 import Solidity.Goals.OffCriticalPath
@@ -4104,6 +4107,7 @@ import Solidity.Syntax.Elab.Panic
 import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Elab.Values
+import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.Grammar
 import Solidity.Syntax.Inlined
 import Solidity.Syntax.Join

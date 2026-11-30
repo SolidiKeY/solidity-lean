@@ -54,7 +54,7 @@ local instance : FreshNames := .ofPrefixes "tmp" "ref" "idx" "mref"
 end Alternate
 
 /-- Time each evaluated result, forcing the full printed comparison payload. -/
-def timings : IO Unit := do
+def timings [FreshNames] (names : String) : IO Unit := do
   for (top, seed) in [(true, 1), (false, 0), (false, 1)] do
    for (name, ss) in corpus do
     for v2 in [false, true] do
@@ -63,9 +63,14 @@ def timings : IO Unit := do
       let text := reprStr result
       let forced ← IO.mkRef text
       let stop ← IO.monoNanosNow
-      IO.println s!"{name} top={top} seed={seed} v2={v2}: {← forced.get}"
+      IO.println s!"{names} {name} top={top} seed={seed} v2={v2}: {← forced.get}"
       IO.println s!"elapsed_ns={stop - start}"
 
-#eval timings
+#eval timings "default"
+
+section AlternateTimings
+local instance : FreshNames := .ofPrefixes "tmp" "ref" "idx" "mref"
+#eval timings "alternate"
+end AlternateTimings
 
 end Solidity.Examples.ElabTotal.KnotV2
