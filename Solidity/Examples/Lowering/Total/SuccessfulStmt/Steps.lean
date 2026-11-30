@@ -54,4 +54,56 @@ private def uncheckedDecl : Syn (.list (.item ⟨false, false⟩)) :=
 #guard sameLocals ((ItemsD.inferN 5 C [] uncheckedDecl).map (·.1)) (none)
 #guard sameLocals ((ItemsD.inferN 5 C [("x", .int IntTy.u256)] uncheckedDecl).map (·.1)) (some [("x", .int IntTy.u256)])
 
+/-- Kernel-checked applications also exercise the public one-step interfaces. -/
+private abbrev InfersAs {k : SCtx} (n : Nat) (C : Ctx) (L : List (String × STy))
+    (s : Syn (.stmt k)) (L' : List (String × STy)) :=
+  ∃ d, StmtD.inferN n C L s = some ⟨L', d⟩
+
+example : InfersAs 1 C [] (.simpleStmt decl : Syn (.stmt ⟨false, false⟩))
+    [("x", .int IntTy.u256)] := ⟨_, inferN_simple (inferSimple_decl rfl rfl)⟩
+example : InfersAs 1 C [] (.simpleStmt init : Syn (.stmt ⟨false, false⟩))
+    [("x", .int IntTy.u256)] := ⟨_, inferN_simple (inferSimple_declInit rfl rfl rfl rfl)⟩
+example : InfersAs 1 C [("x", .int IntTy.u256)]
+    (.simpleStmt (.exprStmt update) : Syn (.stmt ⟨false, false⟩)) [("x", .int IntTy.u256)] :=
+  ⟨_, inferN_simple (inferSimple_expr rfl rfl)⟩
+example : InfersAs 1 { C with inModifier := true } []
+    (.simpleStmt (.exprStmt (.ident "_")) : Syn (.stmt ⟨false, false⟩)) [] :=
+  ⟨_, inferN_simple (inferSimple_placeholder rfl)⟩
+example : InfersAs 2 C [] (empty : Syn (.stmt ⟨false, false⟩)) [] :=
+  ⟨_, inferN_block inferItems_nil⟩
+example : InfersAs 3 C [] (.ifStmt (.lit (.bool true)) empty .none : Syn (.stmt ⟨false, false⟩)) [] :=
+  ⟨_, inferN_ifThen rfl rfl rfl⟩
+example : InfersAs 3 C [] (.ifStmt (.lit (.bool true)) empty (.some empty) : Syn (.stmt ⟨false, false⟩)) [] :=
+  ⟨_, inferN_ifElse rfl rfl rfl rfl rfl⟩
+example : InfersAs 2 C [] (.whileStmt (.lit (.bool true)) .breakStmt : Syn (.stmt ⟨false, false⟩)) [] :=
+  ⟨_, inferN_while rfl rfl inferN_break⟩
+example : InfersAs 2 C [] (.doWhile .continueStmt (.lit (.bool false)) : Syn (.stmt ⟨false, false⟩)) [] :=
+  ⟨_, inferN_doWhile rfl rfl inferN_continue⟩
+example : InfersAs 2 C [] (.forStmt .none .none .none .breakStmt : Syn (.stmt ⟨false, false⟩)) [] :=
+  ⟨_, inferN_for inferOptCond_none inferOptExpr_none rfl inferN_break⟩
+example : InfersAs 2 C [("x", .int IntTy.u256)]
+    (.forStmt .none (.some test) (.some update) .breakStmt : Syn (.stmt ⟨false, false⟩))
+    [("x", .int IntTy.u256)] :=
+  ⟨_, inferN_for (inferOptCond_some rfl) (inferOptExpr_some rfl) rfl inferN_break⟩
+example : InfersAs 2 C []
+    (.forStmt (.some init) (.some test) (.some update) .breakStmt : Syn (.stmt ⟨false, false⟩)) [] :=
+  ⟨_, inferN_forInit (inferSimple_declInit rfl rfl rfl rfl)
+    (inferOptCond_some rfl) (inferOptExpr_some rfl) rfl inferN_break⟩
+example : InfersAs 1 C [] (.returnStmt .none : Syn (.stmt ⟨false, false⟩)) [] :=
+  ⟨_, inferN_return rfl⟩
+example : InfersAs 1 { C with rets := [.bool] } []
+    (.returnStmt (.some (.lit (.bool true))) : Syn (.stmt ⟨false, false⟩)) [] :=
+  ⟨_, inferN_returnExpr (inferReturn_single (by intro a es h; cases h) (inferSingle rfl rfl rfl))⟩
+example : InfersAs 1 { C with rets := [.bool, .bool] } []
+    (.returnStmt (.some (.tuple (.some (.lit (.bool true)))
+      (.cons (.some (.lit (.bool false))) .nil))) : Syn (.stmt ⟨false, false⟩)) [] :=
+  ⟨_, inferN_returnExpr (inferReturn_tuple rfl rfl rfl)⟩
+example : ∃ d, ItemsD.inferN 3 C []
+    (.cons (.stmtItem (.simpleStmt init))
+      (.cons (.stmtItem (.simpleStmt (.exprStmt update))) .nil) : Syn (.list (.item ⟨false, false⟩))) =
+      some ⟨[("x", .int IntTy.u256)], d⟩ := ⟨_, inferItems_stmt rfl rfl⟩
+example : ∃ d, ItemsD.inferN 3 C []
+    (.cons (.uncheckedItem (.block (.cons (.stmtItem (.simpleStmt init)) .nil))) .nil :
+      Syn (.list (.item ⟨false, false⟩))) = some ⟨[], d⟩ := ⟨_, inferItems_unchecked rfl inferItems_nil⟩
+
 end Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps
