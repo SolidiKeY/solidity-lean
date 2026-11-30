@@ -95,9 +95,9 @@ private def stripWs (s : String) : String :=
 
 private structure CaptureInput where
   source : List Char
-  prefix : List Char
+  before : List Char
   remaining : List Char
-  startsAfterOpen : source = prefix ++ '(' :: remaining
+  startsAfterOpen : source = before ++ ('(' :: remaining)
 
 private def captureParenGo :
     Nat -> Int -> List Char -> List Char -> List Char × List Char
