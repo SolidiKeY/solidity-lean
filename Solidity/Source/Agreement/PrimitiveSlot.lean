@@ -13,6 +13,22 @@ def modelPrimitiveSlot (p : PrimTy) (tail : List PrimTy) : (pre : List PrimTy) �
   | [] => .here
   | _::ps => .there (modelPrimitiveSlot p tail ps)
 
+theorem sourcePrimitiveSlot_depth (p : PrimTy) (pre tail : List PrimTy) :
+    (sourcePrimitiveSlot p tail pre).toNat = pre.length := by
+  induction pre with
+  | nil => rfl
+  | cons q ps ih => exact congrArg Nat.succ ih
+
+theorem modelPrimitiveSlot_depth (p : PrimTy) (pre tail : List PrimTy) :
+    (modelPrimitiveSlot p tail pre).toNat = pre.length := by
+  induction pre with
+  | nil => rfl
+  | cons q ps ih => exact congrArg Nat.succ ih
+
+theorem primitive_slot_position (p : PrimTy) (pre tail : List PrimTy) :
+    (sourcePrimitiveSlot p tail pre).toNat = (modelPrimitiveSlot p tail pre).toNat :=
+  (sourcePrimitiveSlot_depth p pre tail).trans (modelPrimitiveSlot_depth p pre tail).symm
+
 theorem primitive_slot_get_related (D : Layout) (C : Contract) (H : HTy)
     (p : PrimTy) (pre tail : List PrimTy)
     (ls : Locals D (sourceContext (pre ++ p::tail)))
@@ -37,6 +53,41 @@ theorem primitive_slot_set_related (D : Layout) (C : Contract) (H : HTy)
   induction pre with
   | nil => cases related with | cons head rest => exact .cons value rest
   | cons q ps ih => cases related with | cons head rest => exact .cons head (ih _ _ rest)
+
+theorem primitive_slot_source_set_other (D : Layout) (p : PrimTy) (pre tail : List PrimTy)
+    (ls : Locals D (sourceContext (pre ++ p::tail))) (v : Source.Val D (sourceTy p))
+    {ty : STy} (j : Source.Idx (sourceContext (pre ++ p::tail)) ty)
+    (different : (sourcePrimitiveSlot p tail pre).toNat ≠ j.toNat) :
+    (ls.set (sourcePrimitiveSlot p tail pre) v).get j = ls.get j := by
+  induction pre with
+  | nil =>
+    cases ls with
+    | cons head rest =>
+      cases j with
+      | here => exact False.elim (different rfl)
+      | there j => rfl
+  | cons q ps ih =>
+    cases ls with
+    | cons head rest =>
+      cases j with
+      | here => rfl
+      | there j => exact ih rest j (fun h => different (congrArg Nat.succ h))
+
+theorem primitive_slot_model_set_other (C : Contract) (H : HTy)
+    (p : PrimTy) (pre tail : List PrimTy)
+    (ws : TEnv C H (modelContext (pre ++ p::tail))) (v : p.Denote)
+    {ty : LTy} (j : Solidity.Idx (modelContext (pre ++ p::tail)) ty)
+    (different : (modelPrimitiveSlot p tail pre).toNat ≠ j.toNat) :
+    TEnv.get j (TEnv.set (modelPrimitiveSlot p tail pre) v ws) = TEnv.get j ws := by
+  induction pre with
+  | nil =>
+    cases j with
+    | here => exact False.elim (different rfl)
+    | there j => rfl
+  | cons q ps ih =>
+    cases j with
+    | here => rfl
+    | there j => exact ih ws.2 j (fun h => different (congrArg Nat.succ h))
 
 theorem primitive_source_implicit (E : Env) (p : PrimTy) :
     STy.implicit E.isBase E.mapFree (sourceTy p) (sourceTy p) = true := by
