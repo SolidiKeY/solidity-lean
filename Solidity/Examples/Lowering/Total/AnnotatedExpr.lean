@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
+import Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
 namespace Solidity.Examples.Lowering.Total.AnnotatedExpr
 open Solidity.Correctness.Lowering.Total
 open Decode.RegisteredAnnotation CallSpellExt
@@ -53,5 +53,20 @@ example {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr) 
       Source.EM.lift (Source.panic .arithmetic) := by
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
   cases pipeline <;> rfl
-example {E Γ τ} (G : Source.Glob E) (F : Source.Fr) (n : Nat) (e : Source.RExpr E Γ τ) (p : Source.FailureExecution.RuntimePlan) (known : Bool) : Decode.AnnotatedExpr.evalE G F n (fun _ => F.checked) e p known = Source.evalE G F n e p known := (Decode.AnnotatedExpr.agreement n).expr G F e p known
+example {E Γ τ} (G : Source.Glob E) (F : Source.Fr) (n : Nat) (e : Source.RExpr E Γ τ) (p : Source.FailureExecution.RuntimePlan) (known : Bool) : Decode.AnnotatedExpr.evalE G F n (fun _ => F.checked) e p known = Source.evalE G F n e p known := Decode.AnnotatedExpr.Expr.eval_inherit G F n e p known
+/-- The selected registered spelling evaluates at its actual context/environment indices. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    ((registered T Γ).annotate (fun _ => false)).eval G F 1 = pure (.val (.bool true)) := by rw [Decode.AnnotatedExpr.Expr.eval, Registered.erase_annotate]; rfl
+/-- Actual inference collapses arithmetic to a constant; no binary child slots are invented. -/
+example (Γ : Source.Ctx) (m : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.inferN 1 Γ (.addSub .add (Decode.num 1) (Decode.num 2)) m =
+      some ⟨.rational (Source.Q.ofInt 3), ⟨.const (Source.Q.ofInt 3), m⟩⟩ := rfl
+example (T : Decode.Tables) (Γ : Source.Ctx) : (Registered.infer T [dataEntry] Γ "#data" rawArgs 1 (fun _ => false)).isSome = true := by rw [Registered.infer_isSome]; rfl
+example (Γ : Source.Ctx) (s : Source.Syn .expr) (m : Decode.AnnotatedExpr.Mode) : (Decode.AnnotatedExpr.inferN 0 Γ s m).isSome = false := by rw [Decode.AnnotatedExpr.inferN_isSome]; rfl
+private def fractional : RawExpr := .binop .mul (.binop .div (.num 1) (.num 2)) (.num 4)
+/-- Fold the whole rational expression without requiring its fractional child to fold. -/
+example (m : List Nat → Bool) : ((Tree.decorate m [] fractional).produce RawExpr.foldConst m).map Sigma.fst = .ok (.num 2) := by rw [Tree.produce_result]; rfl
+/-- Actual declaration lookup can select one original argument twice; provenance imposes no bijection. -/
+example (m : List Nat → Bool) : ((Tree.decorate m [] (.named "f" ["a", "a"] [.num 7])).produce (RawExpr.orderNamed [("f", { params := [("a", .prim .uint), ("a", .prim .uint)], body := [] })]) m).map Sigma.fst = .ok (.call "f" [.num 7, .num 7]) := by rw [Tree.produce_result]; rfl
+example (T : Decode.Tables) (Γ : Source.Ctx) : ExprX T [dataEntry] (.call "#data" rawArgs) (.lit (.bool true)) := (registered T Γ).spelling
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

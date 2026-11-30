@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
+import Solidity.Correctness.Lowering.Total.Decode.Calls
 
 /-! Full resolved-domain mode annotation for `Solidity.Goals.lowerLoopsCorrect`.
 Paths follow the typed expression, not runtime order or raw syntax: pair slots
@@ -24,34 +24,18 @@ def evalE (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τ : STy} (e :
   | n + 1 =>
   let F := { F with checked := m [] }; let run : EM E Γ (RVal E.layout τ) :=
     match e with
-    | .const q => pure (.const q)
-    | .bytesLit nl len => pure (.hex nl.value len)
-    | .addressLit ds =>
-      let v := ds.foldl (fun acc d => acc * 16 + d.val) 0; pure (.val (.address ⟨v % 2 ^ 160, Nat.mod_lt _ (by decide)⟩))
-    | .bool b => pure (.val (.bool b))
-    | .str bs => pure (.strLit bs)
-    | .local i => do return .val ((← Source.EM.locals).get i)
-    | .state (τ := τ) d _ =>
-      if d.isConst then do
-        match G.prog.consts d with
-        | some ri =>
-          let (v, _) ← sub (L0 E) (Source.evalE (plan := plan) (calldataKnown := calldataKnown) G F n ri.e)
-          if h : ri.τ = τ then return h ▸ v else halt (.stuck "constant type")
-        | none => halt (.stuck "constant without a value")
-      else if τ.byRef then do return .val (← storRef τ d.path)
-      else do return .val (← readAt F d.path τ)
-    | .this _ => pure (.val (.contract F.this))
+    | leaf@(.const ..) | leaf@(.bytesLit ..) | leaf@(.addressLit ..) | leaf@(.bool ..) | leaf@(.str ..)
+      | leaf@(.local ..) | leaf@(.state ..) | leaf@(.this ..) | leaf@(.compareConst ..) | leaf@(.magic ..) =>
+      Source.evalE G F (n + 1) leaf plan calldataKnown
     | .tuple es => do return .tuple (← evalArgs (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) es)
     | .conv (τ := τ) a _ => do convRV F n τ (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) a)
     | .convExplicit (τ := τ) a _ => do convExplicitRV F n τ (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) a)
     | .unary op a => do let x ← getV (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) a); return .val (← lift (unaryVal F.checked op x))
     | .incDec inc pre l => do
       let loc ← evalLoc (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) l; let old ← readLoc F loc; let new ← lift (incDecVal F.checked inc old)
-      writeLoc F n loc new
-      return .val (if pre then new else old)
+      writeLoc F n loc new; return .val (if pre then new else old)
     | .delete l => do
-      deleteLoc F n (← evalLoc (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) l)
-      return RVal.unit
+      deleteLoc F n (← evalLoc (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) l); return RVal.unit
     | .binary op a b => do
       if op = .and || op = .or then
         let x ← getV (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) a)
@@ -63,7 +47,6 @@ def evalE (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τ : STy} (e :
       else
         let (x, y) ← evalPair (plan := plan) (calldataKnown := calldataKnown) G F n m a b; return .val (← lift (binVal F.checked op (← getV x) (← getV y)))
     | .compare op a b => do let (x, y) ← evalPair (plan := plan) (calldataKnown := calldataKnown) G F n m a b; return .val (.bool (← lift (cmpVal op (← getV x) (← getV y))))
-    | .compareConst op qa qb => do return .val (.bool (← lift (cmpConst op qa qb)))
     | .shiftLike op a b _ => do let (x, k) ← evalPair (plan := plan) (calldataKnown := calldataKnown) G F n m a b; return .val (← lift (shiftVal F.checked op (← lift k.amount) (← getV x)))
     | .cond c a b => do
       match ← getV (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) c) with
@@ -71,8 +54,7 @@ def evalE (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τ : STy} (e :
       | _ => evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 2) b
     | .assign l rhs => do
       let v ← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) rhs; let loc ← evalLoc (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) l; let x ← getV v
-      writeLoc F n loc x
-      return .val x
+      writeLoc F n loc x; return .val x
     | .compound (τ := τ) op l rhs _ => do
       let v ← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) rhs; let loc ← evalLoc (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) l; let old ← readLoc F loc
       let new ← match op.kind? with
@@ -81,8 +63,7 @@ def evalE (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τ : STy} (e :
         | _ => do
           let y ← getV (← convRV F n τ v)
           lift (binVal F.checked (AssignOp.binOp op) old y)
-      writeLoc F n loc new
-      return .val new
+      writeLoc F n loc new; return .val new
     | .indexArray (τ := τ) a i _ => do let av ← getV (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) a); let k ← indexNat (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) i); let loc ← indexLoc F av k; return .val (← readLoc F loc)
     | .indexMapping (τv := τv) a k => do
       match ← getV (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) a) with
@@ -112,12 +93,6 @@ def evalE (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τ : STy} (e :
       | .address x | .contract x => return .val (.address x)
       | _ => halt (.stuck "payable")
     | .call (rs := rs) d _ args => do let vs ← evalConvArgs (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) args; let (r, _) ← sub (L0 E) (callInternal (plan := plan) (calldataKnown := calldataKnown) G F n d vs rs); return r
-    | .magic (τ := τ) b m _ =>
-      match b, m, τ with
-      | .msg, "sender", .address _ => pure (.val (.address F.sender))
-      | .msg, "value", .int t => do return .val (← lift (mkInt t F.value.val))
-      | .block, "timestamp", .int t => do return .val (← lift (mkInt t G.timestamp.val))
-      | _, _, _ => halt (.stuck "magic member")
     | .balance a => do
       match ← getV (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) a) with
       | .address x =>
@@ -187,20 +162,16 @@ def evalPair (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {σ τ : STy
     | .viaIR => do let x ← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) a; let y ← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) b; pure (x, y)
 termination_by structural n
 def evalArgs (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τs : List STy} (es : RArgs E Γ τs) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) : EM E Γ (RVals E.layout τs) :=
-  match n with
-  | 0 => halt .timeout
-  | n + 1 =>
-    match es with
-    | .nil => pure .nil
-    | .cons e es => do let v ← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) e; pure (.cons v (← evalArgs (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) es))
+  match n, es with
+  | 0, _ => halt .timeout
+  | n + 1, .nil => pure .nil
+  | n + 1, .cons e es => do let v ← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) e; pure (.cons v (← evalArgs (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) es))
 termination_by structural n
 def evalConvArgs (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τs : List STy} (es : RConvArgs E Γ τs) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) : EM E Γ (Vals E.layout τs) :=
-  match n with
-  | 0 => halt .timeout
-  | n + 1 =>
-    match es with
-    | .nil => pure .nil
-    | .cons (τ := τ) e _ es => do let v ← getV (← convRV F n τ (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) e)); pure (.cons v (← evalConvArgs (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) es))
+  match n, es with
+  | 0, _ => halt .timeout
+  | n + 1, .nil => pure .nil
+  | n + 1, .cons (τ := τ) e _ es => do let v ← getV (← convRV F n τ (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) e)); pure (.cons v (← evalConvArgs (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) es))
 termination_by structural n
 def evalLoc (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τ : STy} (l : RLVal E Γ τ) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) : EM E Γ (Source.Loc E.layout Γ τ) :=
   match n with
@@ -313,12 +284,10 @@ def evalBuiltin (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {σs : Li
     | _ => none'
 termination_by structural n
 def evalArgsRev (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τs : List STy} (es : RArgs E Γ τs) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) : EM E Γ (RVals E.layout τs) :=
-  match n with
-  | 0 => halt .timeout
-  | n + 1 =>
-    match es with
-    | .nil => pure .nil
-    | .cons e es => do let vs ← evalArgsRev (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) es; pure (.cons (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) e) vs)
+  match n, es with
+  | 0, _ => halt .timeout
+  | n + 1, .nil => pure .nil
+  | n + 1, .cons e es => do let vs ← evalArgsRev (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) es; pure (.cons (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) e) vs)
 termination_by structural n
 def pay (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} (a : RExpr E Γ (.address true))
     (v : RExpr E Γ (.int IntTy.u256)) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) : EM E Γ Outcome :=
@@ -332,6 +301,9 @@ def pay (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} (a : RExpr E Γ (
     let (out, _) ← sub (L0 E) (callAddr (plan := plan) G F n x ⟨w.toNat % 2 ^ 256, Nat.mod_lt _ (by decide)⟩ [] false); pure out
 termination_by structural n
 end
+private theorem guard_idem {Γ α} (known : Bool) (τ : STy) (run : EM E Γ α) :
+    withLibraryCalldata known τ (withLibraryCalldata known τ run) = withLibraryCalldata known τ run := by
+  cases known <;> simp only [withLibraryCalldata] <;> split <;> rfl
 /-- Same-horizon comparison with each unchanged Source expression helper. -/
 structure Agreement (E : Source.Env) (n : Nat) : Prop where
   expr : ∀ (G : Glob E) (F : Fr) {Γ τ} (e : RExpr E Γ τ) (p : FailureExecution.RuntimePlan) (cd : Bool), evalE G F n (fun _ => F.checked) e p cd = Source.evalE G F n e p cd
@@ -349,25 +321,25 @@ theorem agreement (n : Nat) : Agreement E n := by
   | succ n ih =>
     constructor
     · intro G F Γ τ e p cd
-      simp only [evalE, Source.evalE, child_const, ih.expr, ih.pair, ih.args,
-        ih.convArgs, ih.loc, ih.builtin, ih.payment]
-      rfl
-    · intros
-      unfold evalPair Source.evalPair; simp only [child_const, ih.expr] <;> rfl
-    · intros
-      unfold evalArgs Source.evalArgs; simp only [child_const, ih.expr, ih.args] <;> rfl
-    · intros
-      unfold evalConvArgs Source.evalConvArgs; simp only [child_const, ih.expr, ih.convArgs] <;> rfl
-    · intros
-      unfold evalLoc Source.evalLoc; simp only [child_const, ih.expr] <;> rfl
-    · intros
-      unfold evalBuiltin Source.evalBuiltin; simp only [ih.args, ih.rev] <;> rfl
-    · intros
-      unfold evalArgsRev Source.evalArgsRev; simp only [child_const, ih.expr, ih.rev] <;> rfl
-    · intros
-      unfold pay Source.pay; simp only [child_const, ih.expr] <;> rfl
+      cases e <;> simp only [evalE, Source.evalE, child_const, ih.expr, ih.pair, ih.args,
+        ih.convArgs, ih.loc, ih.builtin, ih.payment, guard_idem] <;> rfl
+    · intros; unfold evalPair Source.evalPair; simp only [child_const, ih.expr] <;> rfl
+    · intro G F Γ τs es p cd; cases es <;> simp only [evalArgs, Source.evalArgs, child_const, ih.expr, ih.args] <;> rfl
+    · intro G F Γ τs es p cd; cases es <;> simp only [evalConvArgs, Source.evalConvArgs, child_const, ih.expr, ih.convArgs] <;> rfl
+    · intros; unfold evalLoc Source.evalLoc; simp only [child_const, ih.expr] <;> rfl
+    · intros; unfold evalBuiltin Source.evalBuiltin; simp only [ih.args, ih.rev] <;> rfl
+    · intro G F Γ τs es p cd; cases es <;> simp only [evalArgsRev, Source.evalArgsRev, child_const, ih.expr, ih.rev] <;> rfl
+    · intros; unfold pay Source.pay; simp only [child_const, ih.expr] <;> rfl
+abbrev Expr.erase {Γ τ} (a : Expr E Γ τ) : RExpr E Γ τ := a.term
 /-- Evaluate the annotated tree, including state, failures and resource parameters. -/
 def Expr.eval {Γ τ} (a : Expr E Γ τ) (G : Source.Glob E) (F : Source.Fr) (n : Nat)
     (plan : Source.FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) :
-    Source.EM E Γ (Source.RVal E.layout τ) := evalE G F n a.mode a.term plan calldataKnown
+    Source.EM E Γ (Source.RVal E.layout τ) := evalE G F n a.mode a.erase plan calldataKnown
+/-- Inherit the frame mode without altering the intrinsic tree or its horizon. -/
+def Expr.inherit {Γ τ} (checked : Bool) (e : RExpr E Γ τ) : Expr E Γ τ := ⟨e, fun _ => checked⟩
+theorem Expr.erase_inherit {Γ τ} (b : Bool) (e : RExpr E Γ τ) : (Expr.inherit b e).erase = e := rfl
+theorem Expr.eval_inherit {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (e : RExpr E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool) : (Expr.inherit F.checked e).eval G F n p known = Source.evalE G F n e p known := (congrArg (fun (t : RExpr E Γ τ) => evalE G F n (fun _ => F.checked) t p known) (Expr.erase_inherit F.checked e)).trans ((agreement n).expr G F e p known)
+/-- Map the actual inference result; retain its chosen derivation, including constant collapse. -/
+def inferN (n : Nat) (Γ : Source.Ctx) (s : Syn .expr) (m : Mode) : Option (Σ τ, Expr Γ.env Γ.tys τ) := (Typed.inferN n Γ s).map fun ⟨τ, d⟩ => ⟨τ, ⟨d.toR, m⟩⟩
+theorem inferN_isSome (n : Nat) (Γ : Source.Ctx) (s : Syn .expr) (m : Mode) : (inferN n Γ s m).isSome = (Typed.inferN n Γ s).isSome := Option.isSome_map
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
