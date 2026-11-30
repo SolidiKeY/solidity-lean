@@ -157,7 +157,7 @@
           "-B",
           "scripts/h62/item6/migrate-lowering/inspect_hash_overlay.py"
         ],
-        "entry_line": 32,
+        "entry_line": 31,
         "input_revision": "183a56170f8c3e4a55d0647bd90794bdbbc0722c",
         "input_scope": [
           "tests/h62/item6/migrate-lowering/owner-inputs/collision-bound-overlay.json"
