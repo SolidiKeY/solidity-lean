@@ -1,5 +1,6 @@
 import Solidity.Goals.StructuralTotalWide
 import Solidity.Backend.CompilerTotalWideStructuralCoreTotal
+import Solidity.Backend.CompilerTotalWideStructuralMemoryValues
 import Solidity.Backend.CompilerTotalWideStructuralCoreConverse
 import Solidity.Backend.CompilerTotalWideStructuralLeaves
 import Solidity.Backend.CompilerTotalWideStructuralAliasState
@@ -608,5 +609,47 @@ example (b : Nat) :
     ∃ result, Evm.Compiler.compile b (Evm.Frag.init []) (.nil : Prog C [] []) = some result ∧
       Backend.Passes.WholeProgram.staticRefused result Evm.Lmax 0 = false :=
   (progOk_total_preserved (C := C) (P := .nil) .nil b).2 Evm.Lmax 0 (Nat.le_refl _)
+
+-- Finite-memory values retain both specialized local reads and nested field pointers.
+example (b : Nat) (K : AliasEnv) (src : Idx Γ (.mem (.array (.prim .uint))))
+    (hm : (Ty.ref (.array (.prim .uint))).mapFree = true) :
+    ∃ out, Evm.Memory.compileVal (C := C) b (AliasEnv.toFrag Γ K)
+      (.binop .add rfl rfl
+        (.readMem (.index .dyn (.var src hm) (.simple (.lit 0 rfl))))
+        (.mlen (.var src hm) rfl)) = some out :=
+  (finiteMemoryValSyntax_iff b _).mp
+    (.binop .add rfl rfl (.readArray (.local src hm) (.core (.simple (.lit 0 rfl))))
+      (.length rfl (.local src hm)))
+
+example (b : Nat) (K : AliasEnv) {s : Name} (parent : MPath C Γ (.ref (.struct s)))
+    (hp : MemoryPointerSyntax parent) (f : Name)
+    (hf : C.fieldType s f = some (.array (.prim .uint))) :
+    ∃ out, Evm.Memory.compileVal (C := C) b (AliasEnv.toFrag Γ K)
+      (.ternary (.simple (.bool true))
+        (.readMem (.index .dyn (.loc (.field parent f hf)) (.simple (.lit 0 rfl))))
+        (.unop .bnot rfl rfl (.mlen (.loc (.field parent f hf)) rfl))) = some out :=
+  (finiteMemoryValSyntax_iff b _).mp
+    (.ternary (.core (.simple (.bool true)))
+      (.readArray (.field parent hf hp) (.core (.simple (.lit 0 rfl))))
+      (.unop .bnot rfl rfl (.length rfl (.field parent hf hp))))
+
+-- Converse witnesses preserve actual refusals, rather than enlarging the value grammar.
+example (b : Nat) (K : AliasEnv) (v : Val C Γ .uint) :
+    ¬ ∃ out, Evm.Memory.compileVal (C := C) b (AliasEnv.toFrag Γ K)
+      (.modular .addmod v v v) = some out := by
+  intro h
+  have hs := (finiteMemoryValSyntax_iff b _).mpr h
+  cases hs with | core hc => nomatch hc
+
+example (b : Nat) (K : AliasEnv) {s : Name}
+    (q : MPath C Γ (.array (.ref (.struct s)))) (i : Val C Γ .uint) (f : Name)
+    (hf : C.fieldType s f = some (.prim .uint)) :
+    ¬ ∃ out, Evm.Memory.compileVal (C := C) b (AliasEnv.toFrag Γ K)
+      (.readMem (.field (.loc (.index .dyn q i)) f hf)) = some out := by
+  intro h
+  have hs := (finiteMemoryValSyntax_iff b _).mpr h
+  cases hs with
+  | core hc => nomatch hc
+  | field _ _ hp => nomatch hp
 
 end Solidity.Examples.Goals.StructuralTotalWide

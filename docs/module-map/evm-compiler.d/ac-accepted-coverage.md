@@ -38,3 +38,4 @@
 | `Backend/CompilerTotalWideStructuralCoreRecognition.lean` | Forward core statement/program recognition preserves exact output alias knowledge. |
 | `Backend/CompilerTotalWideStructuralCoreConverse.lean` | Successful core statement/program recognition reconstructs source syntax and exact output alias knowledge; no public totality claim. |
 | `Backend/CompilerTotalWideStructuralCoreTotal.lean` | Exact core candidate equivalence, public structural acceptance with separate resource bounds, and unchanged ProgOk/core/union embedding. |
+| `Backend/CompilerTotalWideStructuralMemoryValues.lean` | Exact finite-memory value recognition and converse over arbitrary alias knowledge, including core operators and local or nested field pointers. |
