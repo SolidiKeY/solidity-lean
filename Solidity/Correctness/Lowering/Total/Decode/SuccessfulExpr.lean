@@ -244,13 +244,7 @@ theorem named_run (rc : ElabRec C) (f : String) (ns : List String) (args : List 
       (ns != fs && args.any (·.hasIncDec)) = false ∧
       rc.hoist (.call f (fs.map fun g => (Semantics.lookupBy g (ns.zip args)).getD (.num 0)))
         sc st m = .ok ((out, st'), m') := by
-  -- the members' order; an effect may not move
-  change (do
-    let fs := (C.structFields f).map (fun p : Name × Ty => p.1)
-    if fs.isEmpty then throw _
-    unless ns.length == fs.length && fs.all ns.contains do throw _
-    if ns != fs && args.any (·.hasIncDec) then throw _
-    rc.hoist (.call f (fs.map fun g => (Semantics.lookupBy g (ns.zip args)).getD (.num 0)))) sc st m = _ ↔ _; dsimp only
+  change (if ((C.structFields f).map (fun p : Name × Ty => p.1)).isEmpty then throw _ else _ : ElabM (SProg C × RawExpr)) sc st m = _ ↔ _; dsimp only
   (repeat' split) <;> simp_all only [Bool.not_eq_true, Bool.false_eq_true, Bool.true_eq_false, and_self, true_and, false_and, iff_false, pure_bind] <;> (intro h; cases h)
 /-- Draft operation tags: each tag changes only its own operator, never child evaluation. -/
 inductive WrapOp where
@@ -287,6 +281,10 @@ inductive Input (T : Tables) (R : Registry) (C : Contract) : RawExpr → Syn .ex
       Input T R C (.ternary c a b) (.cond c' a' b')
   | binary {op f a b a' b'} : Decode.binop op = some f →
       Input T R C a a' → Input T R C b b' → Input T R C (.binop op a b) (f a' b')
+  | preInc {a a'} : Input T R C a a' → Input T R C (.incDec .preInc a) (.unaryPrefix .inc a')
+  | preDec {a a'} : Input T R C a a' → Input T R C (.incDec .preDec a) (.unaryPrefix .dec a')
+  | postInc {a a'} : Input T R C a a' → Input T R C (.incDec .postInc a) (.unarySuffix .inc a')
+  | postDec {a a'} : Input T R C a a' → Input T R C (.incDec .postDec a) (.unarySuffix .dec a')
   | wrapping {a b a' b'} (op : WrapOp) : Input T R C a a' → Input T R C b b' →
       Input T R C (.binop op.raw a b) (op.syntax a' b')
   | assign {a b a' b'} : Input T R C a a' → Input T R C b b' → Input T R C (.assign a b) (.assign .assign a' b')
