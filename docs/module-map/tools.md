@@ -39,8 +39,8 @@ Commands for people; they prove nothing beyond the certificates they check.
 | `Examples/GoalPins/EncodeTerms.lean` | Concrete checks for raw term and labelled tree encoding. |
 | `Tools/GoalPins/EncodeDerive.lean` | Derived goal-pin trees have encodable labels; `success_encodes` connects the root graph to encoding success. |
 | `Examples/GoalPins/EncodeDerive.lean` | Successful recomputation yields a successful digest via the root graph and encoding theorem. |
-| `LeanInventory/Sound.lean` | Soundness of the frozen finite abstract inventory contract, with a joint boundary-case witness and an axiom pin; no extraction-completeness claim. |
-| `Examples/LeanInventory/Sound.lean` | Positive soundness and refusal checks for blanket consumers, own-controls cycles, unresolved gaps, and untargeted live gaps. |
+| `LeanInventory/Sound.lean` | Soundness of the frozen finite abstract inventory contract, with a joint boundary-case witness; no extraction-completeness claim. |
+| `Examples/LeanInventory/Sound.lean` | Axiom pin, positive soundness and refusal checks for blanket consumers, own-controls cycles, unresolved gaps, and untargeted live gaps. |
 | `Docs/ProseRatio/Allowance.lean` | Floor rounding, value equivalence and minimum bounds. |
 | `Docs/ProseRatio/Classification.lean` | Acceptance over all areas and inert or code-free padding. |
 | `Docs/ProseRatio/Policy.lean` | Missing entries, shrink-only policy updates and ratio-preserving growth. |
@@ -52,6 +52,7 @@ Commands for people; they prove nothing beyond the certificates they check.
 | `Solidity/Docs/ProseCalibrated.lean` | Assembles `prose_calibrated_ratio_rule_sound` from the allowance, classification and policy laws; checker correspondence stays a separate obligation. |
 | `**/*Controls.lean` | Library membership (H627): unreachable Controls belong to the generated default-target `SolidityControls` library; reachable Controls stay in `Solidity`. `controls-classify.py --check` verifies the partition. |
 | `SolidityControls.lean` | Generated default-target root for unreachable Controls (t2b-controls-root-split). CI and the axiom audit cover this library; root readers retain library classification and heartbeat baselines. `register.sh --check` and `controls-classify.py --check` verify generated membership. |
+| `TrustSurface/Pins.lean` | Source-pinned roots and declaration ceiling; H3119 adds exactly separately pinned implementation targets and H30 axiom identities as the allowed-name policy. `TrustSurface/update-pins.py --check` compares the data with both read-only baselines; no closedness claim. |
 
 | `Tools/FastMode/Engine.lean` | Compiled JSON verdicts over exact frontend obligations, proved rule/closer execution, native open-sequent diagnostics and `#fast_export` executable definitions; no result theorem. |
 | `Tools/FastMode/Meta.lean` | Compiled extended-reading tactics over exact frontend targets; detached candidate audit/discard, native open-goal diagnostics and per-function reading discovery; no final result theorem. |

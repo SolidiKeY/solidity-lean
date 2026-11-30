@@ -58,7 +58,7 @@
     {
       "file": "Solidity/Calculus/Closer/Bytes.lean",
       "module": "Solidity.Calculus.Closer.Bytes",
-      "line": 1102,
+      "line": 1099,
       "kind": "implemented_by"
     },
     {
@@ -310,31 +310,31 @@
     {
       "file": "Solidity/Calculus/Lands.lean",
       "module": "Solidity.Calculus.Lands",
-      "line": 193,
+      "line": 197,
       "kind": "implemented_by"
     },
     {
       "file": "Solidity/Calculus/Lands.lean",
       "module": "Solidity.Calculus.Lands",
-      "line": 273,
+      "line": 277,
       "kind": "implemented_by"
     },
     {
       "file": "Solidity/Calculus/Lands.lean",
       "module": "Solidity.Calculus.Lands",
-      "line": 306,
+      "line": 310,
       "kind": "implemented_by"
     },
     {
       "file": "Solidity/Calculus/Lands.lean",
       "module": "Solidity.Calculus.Lands",
-      "line": 951,
+      "line": 955,
       "kind": "implemented_by"
     },
     {
       "file": "Solidity/Calculus/Lands.lean",
       "module": "Solidity.Calculus.Lands",
-      "line": 980,
+      "line": 984,
       "kind": "implemented_by"
     },
     {
@@ -982,19 +982,19 @@
     {
       "file": "Solidity/Syntax/Elab/Context.lean",
       "module": "Solidity.Syntax.Elab.Context",
-      "line": 1352,
+      "line": 1928,
       "kind": "implemented_by"
     },
     {
       "file": "Solidity/Syntax/Elab/Values.lean",
       "module": "Solidity.Syntax.Elab.Values",
-      "line": 694,
+      "line": 695,
       "kind": "implemented_by"
     },
     {
       "file": "Solidity/Syntax/Elab/Values.lean",
       "module": "Solidity.Syntax.Elab.Values",
-      "line": 705,
+      "line": 706,
       "kind": "implemented_by"
     },
     {
@@ -1175,7 +1175,9 @@
       "extern": false,
       "implementation": "Solidity.Decide.delRSM",
       "implementationUnsafe": false,
-      "links": [],
+      "links": [
+        "Solidity.Decide.delRS_eq_delRSM_universal"
+      ],
       "module": "Solidity.Calculus.Decide",
       "opaque": false,
       "unsafe": false,
@@ -1353,7 +1355,10 @@
       "extern": false,
       "implementation": "Solidity.Decide.LFml.fitsStack",
       "implementationUnsafe": false,
-      "links": [],
+      "links": [
+        "Solidity.Decide.LFml.fitsM_eq_fitsStack",
+        "Solidity.Decide.LFml.fitsM_eq_fitsStack_universal"
+      ],
       "module": "Solidity.Calculus.ReadBounds",
       "opaque": false,
       "unsafe": false,
@@ -1598,7 +1603,10 @@
       "extern": false,
       "implementation": "Solidity.Decide.LTm.fitsStack",
       "implementationUnsafe": false,
-      "links": [],
+      "links": [
+        "Solidity.Decide.LTm.fitsM_eq_fitsStack",
+        "Solidity.Decide.LTm.fitsM_eq_fitsStack_universal"
+      ],
       "module": "Solidity.Calculus.ReadBounds",
       "opaque": false,
       "unsafe": false,
@@ -1830,7 +1838,9 @@
       "extern": false,
       "implementation": "Solidity.Decide.ovRSM",
       "implementationUnsafe": false,
-      "links": [],
+      "links": [
+        "Solidity.Decide.ovRS_eq_ovRSM_universal"
+      ],
       "module": "Solidity.Calculus.Decide",
       "opaque": false,
       "unsafe": false,
@@ -1865,7 +1875,9 @@
       "extern": false,
       "implementation": "Solidity.Decide.stripRSM",
       "implementationUnsafe": false,
-      "links": [],
+      "links": [
+        "Solidity.Decide.stripRS_eq_stripRSM_universal"
+      ],
       "module": "Solidity.Calculus.Decide",
       "opaque": false,
       "unsafe": false,
@@ -1941,7 +1953,9 @@
       "extern": false,
       "implementation": "Solidity.Decide.writeAtM",
       "implementationUnsafe": false,
-      "links": [],
+      "links": [
+        "Solidity.Decide.writeAt_eq_writeAtM_universal"
+      ],
       "module": "Solidity.Calculus.Decide",
       "opaque": false,
       "unsafe": false,
@@ -2193,7 +2207,9 @@
       "extern": false,
       "implementation": "Solidity.Fml.rwAtSM",
       "implementationUnsafe": false,
-      "links": [],
+      "links": [
+        "Solidity.Fml.rwAtS_eq_rwAtSM_universal"
+      ],
       "module": "Solidity.Calculus.UpdRuleScoped",
       "opaque": false,
       "unsafe": false,
@@ -2485,7 +2501,10 @@
       "extern": false,
       "implementation": "Solidity.Prog.hasCallM",
       "implementationUnsafe": false,
-      "links": [],
+      "links": [
+        "Solidity.Prog.hasCall_eq_hasCallM_universal",
+        "_private.Solidity.Calculus.CallSummary.0.Solidity.Prog.hasCall_eq_hasCallM_pointwise"
+      ],
       "module": "Solidity.Calculus.CallSummary",
       "opaque": false,
       "unsafe": false,
@@ -3296,7 +3315,9 @@
       "extern": false,
       "implementation": "Solidity.Upd.graftFM",
       "implementationUnsafe": false,
-      "links": [],
+      "links": [
+        "Solidity.Upd.graftF_eq_graftFM_universal"
+      ],
       "module": "Solidity.Calculus.StatePartsScoped",
       "opaque": false,
       "unsafe": false,
