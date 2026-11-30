@@ -102,6 +102,10 @@ jobs:
       # need them in .lake/build (scripts/ci/restore-lake-artifacts.py).
       - name: Restore fetched artifacts
         run: python3 scripts/ci/restore-lake-artifacts.py
+      - name: Check retained language and lowering regressions
+        env:
+          LEAN_NUM_THREADS: '1'
+        run: bash tests/h62/check-regressions.sh
       - name: Check executable goal-binding kernel replay
         env:
           LEAN_NUM_THREADS: '1'
