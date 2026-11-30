@@ -2,10 +2,7 @@ import Solidity.Yul.Adapters.SourceEnvironmentSlice
 import Solidity.Yul.Views.SourceTargetInputControls
 import Solidity.Yul.Views.SourceBalanceOperandControls
 
-/-! Actual Source reads and executed local target slices use distinct sender,
-self, full-width value and time. Code-presence/history balance branches and a
-wrong target ledger remain observable. This is a gas-free slice, not compiler
-or independently deployed world-ledger adequacy. -/
+/-! Gas-free slices only; no compiler or independent deployed-world ledger adequacy. -/
 namespace Solidity.Yul.Adapters.SourceEnvironmentSlice.Controls
 open Solidity.Yul.Views Solidity.Yul.Views.Controls
 

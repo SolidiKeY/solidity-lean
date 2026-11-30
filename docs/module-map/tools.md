@@ -37,6 +37,8 @@ Commands for people; they prove nothing beyond the certificates they check.
 | `Examples/GoalPins/Decode.lean` | Canonical decision and malformed row regression checks. |
 | `Tools/GoalPins/EncodeTerms.lean` | Scoped canonical terms and raw observations encode; labels and trees encode when their terms and labels do. |
 | `Examples/GoalPins/EncodeTerms.lean` | Concrete checks for raw term and labelled tree encoding. |
+| `Tools/GoalPins/EncodeDerive.lean` | Derived goal-pin trees have encodable labels; `success_encodes` connects the root graph to encoding success. |
+| `Examples/GoalPins/EncodeDerive.lean` | Successful recomputation yields a successful digest via the root graph and encoding theorem. |
 | `Docs/ProseRatio/Allowance.lean` | Floor rounding, value equivalence and minimum bounds. |
 | `Docs/ProseRatio/Classification.lean` | Acceptance over all areas and inert or code-free padding. |
 | `Docs/ProseRatio/Policy.lean` | Missing entries, shrink-only policy updates and ratio-preserving growth. |
