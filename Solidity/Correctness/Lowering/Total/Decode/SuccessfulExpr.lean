@@ -165,12 +165,8 @@ open CallSpellExt ElabControlProof
 theorem exprs_of_each {T : Tables} {R : Registry} (es : List RawExpr)
     (h : ∀ e ∈ es, ∃ t, ExprX T R e t) :
     ∃ ts, ExprsX T R es ts ∧ Calls.exprs T R es = some ts := by
-  induction es with
-  | nil => exact ⟨.nil, .nil, rfl⟩
-  | cons e es ih =>
-    obtain ⟨t, ht⟩ := h e (by simp)
-    obtain ⟨ts, hs, _⟩ := ih (fun x hx => h x (by simp [hx]))
-    exact ⟨.cons t ts, .cons ht hs, Calls.of_spellings (.cons ht hs)⟩
+  induction es <;> try simp_all only [List.mem_cons, forall_eq_or_imp, implies_true, forall_const]
+  all_goals first | exact ⟨_, .nil, rfl⟩ | grind [→ ExprsX.cons, → Calls.of_spellings]
 /-- The registered bytes spelling recognizes every numeral list without assuming decoding succeeds, including empty and non-byte-sized components. -/
 theorem bytes_call {T : Tables} {R : Registry}
     (hr : R.lookup bytesLitName = some bytesSpelling) (bs : List Nat) :
@@ -244,13 +240,7 @@ theorem named_run (rc : ElabRec C) (f : String) (ns : List String) (args : List 
       (ns != fs && args.any (·.hasIncDec)) = false ∧
       rc.hoist (.call f (fs.map fun g => (Semantics.lookupBy g (ns.zip args)).getD (.num 0)))
         sc st m = .ok ((out, st'), m') := by
-  -- the members' order; an effect may not move
-  change (do
-    let fs := (C.structFields f).map (fun p : Name × Ty => p.1)
-    if fs.isEmpty then throw _
-    unless ns.length == fs.length && fs.all ns.contains do throw _
-    if ns != fs && args.any (·.hasIncDec) then throw _
-    rc.hoist (.call f (fs.map fun g => (Semantics.lookupBy g (ns.zip args)).getD (.num 0)))) sc st m = _ ↔ _; dsimp only
+  change (if ((C.structFields f).map (fun p : Name × Ty => p.1)).isEmpty then throw _ else _ : ElabM (SProg C × RawExpr)) sc st m = _ ↔ _; dsimp only
   (repeat' split) <;> simp_all only [Bool.not_eq_true, Bool.false_eq_true, Bool.true_eq_false, and_self, true_and, false_and, iff_false, pure_bind] <;> (intro h; cases h)
 /-- Draft operation tags: each tag changes only its own operator, never child evaluation. -/
 inductive WrapOp where
@@ -287,6 +277,13 @@ inductive Input (T : Tables) (R : Registry) (C : Contract) : RawExpr → Syn .ex
       Input T R C (.ternary c a b) (.cond c' a' b')
   | binary {op f a b a' b'} : Decode.binop op = some f →
       Input T R C a a' → Input T R C b b' → Input T R C (.binop op a b) (f a' b')
+  | neg {a a'} : Input T R C a a' → Input T R C (.unop .neg a) (.unaryPrefix .neg a')
+  | not {a a'} : Input T R C a a' → Input T R C (.unop .not a) (.unaryPrefix .not a')
+  | bnot {a a'} : Input T R C a a' → Input T R C (.unop .bnot a) (.unaryPrefix .bitNot a')
+  | preInc {a a'} : Input T R C a a' → Input T R C (.incDec .preInc a) (.unaryPrefix .inc a')
+  | preDec {a a'} : Input T R C a a' → Input T R C (.incDec .preDec a) (.unaryPrefix .dec a')
+  | postInc {a a'} : Input T R C a a' → Input T R C (.incDec .postInc a) (.unarySuffix .inc a')
+  | postDec {a a'} : Input T R C a a' → Input T R C (.incDec .postDec a) (.unarySuffix .dec a')
   | wrapping {a b a' b'} (op : WrapOp) : Input T R C a a' → Input T R C b b' →
       Input T R C (.binop op.raw a b) (op.syntax a' b')
   | assign {a b a' b'} : Input T R C a a' → Input T R C b b' → Input T R C (.assign a b) (.assign .assign a' b')
