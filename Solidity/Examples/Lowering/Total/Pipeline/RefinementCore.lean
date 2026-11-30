@@ -35,6 +35,21 @@ theorem refinement (E : Source.Env) (C : Contract) (ps : List PrimTy)
       (Observe.target (target C ps)).behaviour) :=
   ⟨passCorrectV2 (simulates E C ps) env⟩
 
+/-- A decoded primitive block uses the positional entry map selected by the
+pipeline bound. Coverage remains required for every such map, even though the
+source block itself is `skip`. This exercises the pipeline-facing v2 adapter. -/
+theorem pipeline_refinement (E : Source.Env) (ps : List PrimTy)
+    {decode : Request → Option SourceProgram} (bound : Simulation.Bound loopRel decode)
+    {r : Request} {o after parts} {p : Blk r.contract r.context.ctx}
+    (decoded : decode r = some (source E ps)) (run : r.pipeline o after parts p)
+    (coverage : ∀ m : Lowering.V07.ContextMap (source E ps).before r.context.ctx,
+      Simulation.Positional m →
+        Nonempty (EnvironmentV2 loopRel (source E ps) (C := r.contract) m)) :
+    Nonempty (PassCorrect (Observe.source (source E ps)).behaviour
+      (Observe.target p).behaviour) :=
+  pipelineV2 bound decoded run coverage
+
 #print axioms refinement
+#print axioms pipeline_refinement
 
 end Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
