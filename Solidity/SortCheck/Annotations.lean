@@ -202,9 +202,6 @@ def tacletReadAnns : List TacletReadAnn :=
       reads := [sread .value (.generic .hasSort)] },
     -- Field copies and reads.
     { keyName := "storageFieldWriteCopySource"
-      -- Sort-free since `29c44e225b`; was `find<[Struct]>` on a
-      -- `Path[storage,simple]` source that may be primitive-typed — the
-      -- open finding a since-removed counterexample refuted.
       reads := [sread .value (.fixed .stValue)] },
     { keyName := "storageFieldReadFind"
       reads := [sread .value (.generic .hasFieldSort)] },
@@ -258,8 +255,6 @@ def tacletReadAnns : List TacletReadAnn :=
     { keyName := "storagePushValueSave"
       reads := [slen, slen] },
     { keyName := "storagePushValueCopySource"
-      -- Sort-free since `29c44e225b`; the second former `find<[Struct]>`
-      -- open finding (see `storageFieldWriteCopySource`).
       reads := [slen, sread .value (.fixed .stValue), slen] },
     { keyName := "storagePushMemoryCopySource"
       -- The appended index and new length each read the old array size.
