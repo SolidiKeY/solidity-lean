@@ -1,11 +1,8 @@
 import Solidity.Source.Agreement.BoolSlotToggle
 
-/-! Actual read/modify/write clients and restoration controls. These are
-resolved normal-local pairs, not original source/compiler/native fixtures. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- The operand, Source run and initial relation are derived internally. -/
 theorem bool_toggle_client (R : List STy) (M : Bool) (k : SCtx)
     (pre tail : List PrimTy) (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
     (model : Solidity.State C (modelContext (pre ++ .bool::tail))) (st : St E) :
@@ -27,7 +24,6 @@ theorem bool_toggle_client (R : List STy) (M : Bool) (k : SCtx)
   subst out
   exact related
 
-/-- The RHS must read its old operand before assignment can succeed. -/
 theorem bool_toggle_three_timeout (pre tail : List PrimTy)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E) :
@@ -38,7 +34,6 @@ theorem bool_toggle_three_timeout (pre tail : List PrimTy)
       ls).run (.nil, st) = (.error .timeout, (.nil, st)) := by
   rfl
 
-/-- A false old operand yields a true return value and the true updated local. -/
 theorem bool_toggle_false_eval (G : Glob E) (F : Fr) (n : Nat) (st : St E) :
     (evalE G F (n+3) (.assign (.local (sourceBoolSlot [] []))
       (.unary .not (.local (sourceBoolSlot [] []))))).run
@@ -46,7 +41,6 @@ theorem bool_toggle_false_eval (G : Glob E) (F : Fr) (n : Nat) (st : St E) :
       (.ok (.val (.bool true)), (.cons (.bool true) .nil, st)) := by
   rfl
 
-/-- A true old operand yields a false return value and the false updated local. -/
 theorem bool_toggle_true_eval (G : Glob E) (F : Fr) (n : Nat) (st : St E) :
     (evalE G F (n+3) (.assign (.local (sourceBoolSlot [] []))
       (.unary .not (.local (sourceBoolSlot [] []))))).run
@@ -54,8 +48,6 @@ theorem bool_toggle_true_eval (G : Glob E) (F : Fr) (n : Nat) (st : St E) :
       (.ok (.val (.bool false)), (.cons (.bool false) .nil, st)) := by
   rfl
 
-/-- Two actual Source statements read the intervening update, restoring the
-original head and retaining the entire original tail and nonlocal state. -/
 theorem bool_toggle_twice_head_source (b : Bool) (ps : List PrimTy)
     (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext ps)) (st : St E) :
@@ -67,7 +59,6 @@ theorem bool_toggle_twice_head_source (b : Bool) (ps : List PrimTy)
       (.ok (.normal (.cons (.bool b) ls)), (.nil, st)) := by
   cases b <;> rfl
 
-/-- The same actual model program restores its complete original state. -/
 theorem bool_toggle_twice_head_model (ps : List PrimTy)
     (model : Solidity.State C (modelContext (.bool::ps))) :
     Prog.runC (.cons (.assignLocal .here (.unop .not rfl rfl (.simple (.local .here))))
@@ -85,7 +76,6 @@ theorem bool_toggle_twice_head_model (ps : List PrimTy)
     rfl
   simpa only [restored] using ran
 
-/-- Returning the old false operand would contradict the actual new true result. -/
 theorem bool_toggle_old_result_refused (D : Layout) :
     ¬ PrimitiveRel D .bool (.bool true) false := by
   intro related

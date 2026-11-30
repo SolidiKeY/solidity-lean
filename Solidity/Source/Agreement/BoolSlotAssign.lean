@@ -1,11 +1,8 @@
 import Solidity.Source.Agreement.BoolSlot
 
-/-! Arbitrary-position boolean assignment uses actual existing local operations;
-only explicit resolved Source/model pairs are related. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- The actual Source write does not depend on the selected local's depth. -/
 theorem bool_slot_assign_source (pre tail : List PrimTy) (b : Bool)
     (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E) :
@@ -16,15 +13,12 @@ theorem bool_slot_assign_source (pre tail : List PrimTy) (b : Bool)
       (.ok (.normal (ls.set (sourceBoolSlot tail pre) (.bool b))), (.nil, st)) := by
   rfl
 
-/-- Actual model evaluation changes precisely the selected existing local. -/
 theorem bool_slot_assign_model (pre tail : List PrimTy) (b : Bool)
     (model : Solidity.State C (modelContext (pre ++ .bool::tail))) :
     Solidity.Stmt.runC (.assignLocal (modelBoolSlot tail pre) (.simple (.bool b))) model =
       .ok ⟨model.setLocal (modelBoolSlot tail pre) b, List.prefix_refl _⟩ := by
   rfl
 
-/-- Concrete producer with no successful-run or desired-result premise. The
-normal-only target still retains its actual Source execution antecedent. -/
 theorem bool_slot_assign_step (pre tail : List PrimTy) (b : Bool)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) :
     NormalStmtObligation (C := C) (R := R) (M := M) (k := k)
@@ -49,8 +43,6 @@ theorem bool_slot_assign_step (pre tail : List PrimTy) (b : Bool)
           bool_slot_assign_model pre tail b model,
           bool_slot_set_related E.layout C model.H pre tail ls model.env b related⟩
 
-/-- Total initial locals and the actual positive Source run instantiate the
-producer internally; no reached local state or relation is required. -/
 theorem bool_slot_assign_client (R : List STy) (M : Bool) (k : SCtx)
     (pre tail : List PrimTy) (b : Bool) (G : Glob E) (F : Fr)
     (nps : Nat) (ph : Option (Ph E))
@@ -68,7 +60,6 @@ theorem bool_slot_assign_client (R : List STy) (M : Bool) (k : SCtx)
   subst out
   exact related
 
-/-- Even an arbitrary deep local still requires location evaluation fuel. -/
 theorem bool_slot_assign_two_timeout (pre tail : List PrimTy) (b : Bool)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E) :

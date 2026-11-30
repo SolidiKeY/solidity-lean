@@ -1022,6 +1022,7 @@ import Solidity.Backend.Passes.Boundary
 import Solidity.Backend.Passes.Bytes.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Accepted
 import Solidity.Backend.Passes.Bytes.FullMachine.Artifact
+import Solidity.Backend.Passes.Bytes.FullMachine.AssembledScalar
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckFragment
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckFragmentSource
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckFragmentTrace
@@ -1039,6 +1040,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.JumpFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.LoopTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Memory
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryTrace
+import Solidity.Backend.Passes.Bytes.FullMachine.NegatedCheck
 import Solidity.Backend.Passes.Bytes.FullMachine.Observation
 import Solidity.Backend.Passes.Bytes.FullMachine.ObservationPrefix
 import Solidity.Backend.Passes.Bytes.FullMachine.ObservationTotal
@@ -1048,6 +1050,8 @@ import Solidity.Backend.Passes.Bytes.FullMachine.PacketTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Producer
 import Solidity.Backend.Passes.Bytes.FullMachine.RawFault
 import Solidity.Backend.Passes.Bytes.FullMachine.RawRun
+import Solidity.Backend.Passes.Bytes.FullMachine.ScalarCheck
+import Solidity.Backend.Passes.Bytes.FullMachine.ScalarCheckTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.ScalarFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.SourceIntrinsic
 import Solidity.Backend.Passes.Bytes.FullMachine.Storage

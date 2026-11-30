@@ -183,7 +183,7 @@ theorem by_two_increment_rejected : (checkWordOne true (body byTwo)).isNone = tr
 
 /- Use the standard scheme so every generated fresh name reads back. The
 checker uses the production Var.ofName with its supplied instance unchanged. -/
-local instance : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
+local instance : FreshNames := inferInstance
 
 private def contextX : NCtx := [(.user "x", .val .uint)]
 private def rawIncrement : RawStmt := .incDec .postInc (.name "x")
@@ -192,7 +192,7 @@ private def rawWrapping : RawStmt := .opAssign .addW (.name "x") (.num 1)
 /-- All three supplied objects associate under the actual example context. -/
 theorem named_actual_output_accepted :
     (checkNamedOne contextX rawIncrement rawWrapping (body increment)).isSome = true := by
-  rfl
+  decide
 
 /-- A rewritten raw destination cannot silently change its initial name. -/
 theorem raw_destination_rejected :
@@ -225,7 +225,7 @@ theorem outer_slot_shape_accepted :
 theorem shadowed_outer_slot_rejected :
     (checkNamedOne shadowed rawIncrement rawWrapping
       (oldSlotProgram (Γ := shadowed.ctx) (.there .here))).isNone = true := by
-  rfl
+  decide
 
 private def wrongType : NCtx := [(.user "x", .val .bool), (.user "x", .val .uint)]
 
@@ -233,7 +233,7 @@ private def wrongType : NCtx := [(.user "x", .val .bool), (.user "x", .val .uint
 theorem shadowed_type_rejected :
     (checkNamedOne wrongType rawIncrement rawWrapping
       (oldSlotProgram (Γ := wrongType.ctx) (.there .here))).isNone = true := by
-  rfl
+  decide
 
 section ParsedNames
 
@@ -246,15 +246,15 @@ private def parsedOutput : RawStmt := .opAssign .addW (.name "ie1") (.num 1)
 theorem parsed_name_accepted :
     (checkNamedOne parsedContext parsedInput parsedOutput
       (oldSlotProgram (Γ := parsedContext.ctx) (.there .here))).isSome = true := by
-  rfl
+  decide
 
 /-- A same-spelled user slot cannot replace the production fresh-name binding. -/
 theorem parsed_user_slot_rejected :
     (checkNamedOne parsedContext parsedInput parsedOutput
       (oldSlotProgram (Γ := parsedContext.ctx) .here)).isNone = true := by
-  rfl
+  decide
 
-local instance : FreshNames := .ofPrefixes "se" "sp" "idx" "mv"
+local instance : FreshNames := .ofPrefixes "se" "sp" "idx" "mv" (by decide +kernel)
 
 private def customContext : NCtx :=
   [(.user "idx1", .val .uint), (.fresh "ie" 1, .val .uint)]
@@ -265,13 +265,13 @@ private def customOutput : RawStmt := .opAssign .addW (.name "idx1") (.num 1)
 theorem custom_parsed_name_accepted :
     (checkNamedOne customContext customInput customOutput
       (oldSlotProgram (Γ := customContext.ctx) (.there .here))).isSome = true := by
-  rfl
+  decide
 
 /-- Custom aliases must not bypass fresh-name resolution via the user slot. -/
 theorem custom_user_slot_rejected :
     (checkNamedOne customContext customInput customOutput
       (oldSlotProgram (Γ := customContext.ctx) .here)).isNone = true := by
-  rfl
+  decide
 
 end ParsedNames
 
