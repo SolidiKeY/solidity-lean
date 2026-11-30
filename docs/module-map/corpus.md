@@ -1,7 +1,7 @@
 <!-- Generated from docs/module-map/corpus.d/ by scripts/coord-tools/fragments.sh; edit the fragments there, not this file. -->
 # The solkey corpus
 
-`lake build SolidityCorpus`: initial-store solkey proofs. `scripts/solkey-port.mjs`: `Solidity/Corpus/` corollaries of derived `TestSuite/Report.lean` obligations. `./scripts/check-corpus.sh`: verdicts against `tests/solkey/expected.tsv`; `./scripts/check-testsuite.sh`: non-Lean TestSuite audit. See `docs/corpus-parity.md`.
+`lake build SolidityCorpus`: initial-store solkey kernel proofs. `scripts/solkey-port.mjs`: `Solidity/Corpus/` corollaries of derived `TestSuite/Report.lean` obligations. `./scripts/check-corpus.sh`: verdicts against `tests/solkey/expected.tsv`; `./scripts/check-testsuite.sh`: non-Lean TestSuite audit. See `docs/corpus-parity.md`.
 
 | Module | What it defines |
 |---|---|

@@ -1,5 +1,5 @@
 # ABI packet consumers
-ABI components only, not full compilation; [proof boundaries](../feature-work/abi-world-packets.md).
+ABI component observations only, not full compilation; [proof boundaries](../feature-work/abi-world-packets.md).
 
 | Module | Content |
 |---|---|
