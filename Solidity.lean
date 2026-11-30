@@ -193,6 +193,7 @@ import Solidity.Backend.CompilerTotalWideStructuralAliasState
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
 import Solidity.Backend.CompilerTotalWideStructuralConstructionSyntax
 import Solidity.Backend.CompilerTotalWideStructuralCopyConstructionSyntax
+import Solidity.Backend.CompilerTotalWideStructuralCore
 import Solidity.Backend.CompilerTotalWideStructuralCoreConverse
 import Solidity.Backend.CompilerTotalWideStructuralCoreEffects
 import Solidity.Backend.CompilerTotalWideStructuralCoreOperands
@@ -204,10 +205,13 @@ import Solidity.Backend.CompilerTotalWideStructuralCoreSyntax
 import Solidity.Backend.CompilerTotalWideStructuralFixedSyntax
 import Solidity.Backend.CompilerTotalWideStructuralLeaves
 import Solidity.Backend.CompilerTotalWideStructuralLoopSyntax
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCaptures
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideStructuralMemoryProgramSyntax
 import Solidity.Backend.CompilerTotalWideStructuralMemoryShapes
 import Solidity.Backend.CompilerTotalWideStructuralMemorySyntax
+import Solidity.Backend.CompilerTotalWideStructuralMemoryTargets
+import Solidity.Backend.CompilerTotalWideStructuralMemoryValues
 import Solidity.Backend.CompilerTotalWideStructuralObjectSyntax
 import Solidity.Backend.CompilerTotalWideStructuralReferenceArraySyntax
 import Solidity.Backend.CompilerTotalWideStructuralSyntax
@@ -2266,6 +2270,7 @@ import Solidity.Correctness.Lowering.Total.Decode.Self
 import Solidity.Correctness.Lowering.Total.Decode.Spelling
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Tuple
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
 import Solidity.Correctness.Lowering.Total.Decode.Tables
@@ -4089,6 +4094,7 @@ import Solidity.Syntax.Elab.CallMeasure
 import Solidity.Syntax.Elab.CallOutput
 import Solidity.Syntax.Elab.Context
 import Solidity.Syntax.Elab.Guard
+import Solidity.Syntax.Elab.KnotV2
 import Solidity.Syntax.Elab.Lower
 import Solidity.Syntax.Elab.Measure
 import Solidity.Syntax.Elab.MeasureV2
@@ -4153,6 +4159,7 @@ import Solidity.Tools.GoalPins.Check
 import Solidity.Tools.GoalPins.Decode
 import Solidity.Tools.GoalPins.EncodeDerive
 import Solidity.Tools.GoalPins.EncodeTerms
+import Solidity.Tools.GoalPins.Laws
 import Solidity.Tools.GoalPins.Sha256
 import Solidity.Tools.GoalPins.Split
 import Solidity.Tools.Inspect
