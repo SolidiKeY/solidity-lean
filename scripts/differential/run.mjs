@@ -274,6 +274,7 @@ export function leanFuzzBatch(prepared, work, timeout = 300000) {
 }
 
 import {generate, minimize} from './generate.mjs';
+import {render as renderArithmetic} from './families/arithmetic.mjs';
 
 export async function evaluateFuzzBatch(records, compile, work, timeout = 300000) {
   const results = new Array(records.length), prepared = [], indices = [];
@@ -372,7 +373,7 @@ export async function fuzzMain(args) {
           return (await evaluateFuzzBatch([candidate],compile,opts.out,Math.max(1,Math.min(300000,deadline-performance.now()))))[0];
         };
         try {
-          const reduced = await minimize(record,evaluate);
+          const reduced = await minimize(record,evaluate,renderArithmetic);
           appendFileSync(resolve(opts.out,'shrinks.jsonl'),JSON.stringify(reduced)+'\n');
           if (reduced.complete) {
             const fixture = finding(reduced.record,reduced.observation,reduced.minimality);
