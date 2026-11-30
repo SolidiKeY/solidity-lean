@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
 
 /-!
 Capture allocation and the actual Source declaration inference steps.
@@ -109,15 +110,8 @@ theorem infer_declInit (S : Source.Ctx) (L : List (String × STy))
     (hi : σ.implicit S.isBase S.mapFree τ = true) :
     Source.StmtD.inferSimple S (k := k) L
       (.declVar (.varDecl t l x) (.some e)) =
-        some ⟨(x, τ) :: L, .declInit ht hl d hi⟩ := by
-  simp only [Source.StmtD.inferSimple]
-  split
-  · rename_i u hu
-    have eq : u = τ := Option.some.inj (hu.symm.trans ht)
-    subst u
-    simp only [hl, he, hi, ↓reduceDIte, Option.bind_some]
-  · rename_i hu
-    cases hu.symm.trans ht
+        some ⟨(x, τ) :: L, .declInit ht hl d hi⟩ :=
+  SuccessfulStmt.inferSimple_declInit ht hl he hi
 
 /-- A Source declaration with a refused data location cannot create a capture slot. -/
 theorem infer_declInit_location_refused (S : Source.Ctx) (L : List (String × STy))
