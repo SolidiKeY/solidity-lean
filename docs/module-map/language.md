@@ -294,6 +294,10 @@ composition, error propagation, argument order, and returned storage and heaps.
 | `Solidity/Correctness/IntrinsicSession/Storage/Frames.lean` | Retention of canonical callee frames through origins, reachable boundaries, and completed transaction events. |
 | `Solidity/Correctness/IntrinsicSession/Storage/Session.lean` | Assembly of all unchanged intrinsic session laws for the storage-accounting witness. |
 | `Solidity/Examples/IntrinsicStorage/Accounting.lean` | Nested-control fuel convergence and concrete resumed storage, constructor, and transaction input accounting. |
+| `Solidity/Correctness/IntrinsicSession/Storage/Control.lean` | Finite-fuel convergence through self-call catches and byte-data handlers, preserving divergence. |
+| `Solidity/Correctness/IntrinsicSession/Storage/Program.lean` | Structural statement/program convergence and completion of the concrete preimage observer. |
+| `Solidity/Correctness/IntrinsicSession/Storage/Complete.lean` | Eventual equality and completing fuel for actual call and constructor frames, before rollback. |
+| `Solidity/Correctness/IntrinsicSession/Storage.lean` | Proves the exact registered intrinsic storage accounting goal, retaining every session law, and pins the theorem's standard axioms. |
 The diagnostic generators `scripts/h62/item2/audit-v08-adapters/generate_mapped_census.py`
 and `scripts/h62/item2/audit-v08-adapters/generate_calldata_census.py` accept
 `--stream` to omit the global imported-constant sort. This still materializes
@@ -370,6 +374,8 @@ same option to its monitor fixtures; no environment fallback enables it.
 | `Examples/ElabTotal/AbiDecodeCongruence.lean` | Instantiated public, ordinary-memory source callback agreement, non-vacuous value statement agreement, scalar allocation order, successful calldata slice and offset refusal, malformed public arity and a malformed slice that must still hoist. |
 | `Solidity/Correctness/Elab/HashCongruence.lean` | Run-level hash and ERC7201 callback congruences through actual intermediate outputs; helper agreement only. |
 | `Solidity/Examples/ElabTotal/HashCongruence.lean` | Instantiated successful hash allocation, ERC7201 folding, and callback/arity failure boundaries. |
+| `Solidity/Correctness/Elab/HoistCongruence.lean` | Complete call-arm run agreement from lower callbacks, integrating hash/ERC7201 and decoder agreements and exporting flat/nested encoder agreements. |
+| `Solidity/Examples/ElabTotal/HoistCongruence.lean` | Scoped consumers of complete call-arm and flat/nested encoder agreements. |
 | `Solidity/Correctness/Elab/HoistEncodeCongruence.lean` | Run-level nested/flat ABI encoding and call-arm congruences from lower callback agreement; builtin hash, ERC7201 and decode helper arms remain with the composing lane. |
 | `Solidity/Examples/ElabTotal/HoistEncodeCongruence.lean` | Instantiated scoped encoder and array-call consumers with callbacks differing outside the run scope. |
 | `Correctness/Elab/StmtCongruence` | Run-level statement callback congruence and capture traversal; the arms' recursive invocations by argument (`Site`, `HoistStmtSite`, `StmtPSite`, `Stmt1Site`) and the argument-local `hoistStmtWith_agree_at`, `elabStmtPWith_agree_at`, `elabStmt1With_agree_at` (the rewritten statements of `elabStmtPWith` unconstrained), with the cut bridge `Site.agree_cut` |
