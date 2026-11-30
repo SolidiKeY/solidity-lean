@@ -1,0 +1,1 @@
+| `TrustSurface/{Pins,Extract}.lean` | Source-pinned policies and reflected main-theorem axiom/opaque/implementation surface; extraction adequacy remains external. `TrustSurface/update-pins.py --check` compares baseline data. |

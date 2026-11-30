@@ -1,11 +1,8 @@
 import Solidity.Source.Agreement.BoolSlotAssign
 
-/-! Actual primitive local-read initialization through the paired indices.
-This is not a full-state correspondence judgment. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- Actual existing local reads retain primitive value correspondence. -/
 theorem bool_slot_get_related (D : Layout) (C : Contract) (H : HTy)
     (pre tail : List PrimTy)
     (ls : Locals D (sourceContext (pre ++ .bool::tail)))
@@ -22,7 +19,6 @@ theorem bool_slot_get_related (D : Layout) (C : Contract) (H : HTy)
     cases related with
     | cons head rest => exact ih _ _ rest
 
-/-- Source initialization copies the actual selected value, retaining its old locals. -/
 theorem bool_read_init_source (pre tail : List PrimTy) (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E) :
@@ -33,7 +29,6 @@ theorem bool_read_init_source (pre tail : List PrimTy) (G : Glob E) (F : Fr)
       (.ok (.normal (.cons (ls.get (sourceBoolSlot tail pre)) ls)), (.nil, st)) := by
   rfl
 
-/-- Model initialization reads the actual old environment before pushing its copy. -/
 theorem bool_read_init_model (pre tail : List PrimTy) (name : Var)
     (model : Solidity.State C (modelContext (pre ++ .bool::tail))) :
     Solidity.Stmt.runC (.declLocal .bool name
@@ -41,7 +36,6 @@ theorem bool_read_init_model (pre tail : List PrimTy) (name : Var)
       .ok ⟨model.push (TEnv.get (modelBoolSlot tail pre) model.env), List.prefix_refl _⟩ := by
   rfl
 
-/-- Concrete local-read producer; the read's value is derived rather than supplied. -/
 theorem bool_read_init_step (pre tail : List PrimTy) (name : Var)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) :
     NormalStmtObligation (C := C) (R := R) (M := M) (k := k)
@@ -63,8 +57,6 @@ theorem bool_read_init_step (pre tail : List PrimTy) (name : Var)
         bool_read_init_model pre tail name model,
         LocalsRel.cons (bool_slot_get_related E.layout C model.H pre tail ls model.env related) related⟩
 
-/-- The actual copied initializer is composed with a later write to its original
-slot, shifted under the new local; no desired read value or step premise is used. -/
 theorem bool_read_then_assign_agree (pre tail : List PrimTy) (b : Bool) (name : Var)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) :
     NormalLocalsObligation (C := C) (R := R) (M := M) (k := k)

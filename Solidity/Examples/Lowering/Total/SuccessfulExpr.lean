@@ -20,10 +20,9 @@ private def one : Syn .expr := .lit (.num (.dec 1 0 0))
 #guard ty (.unaryPrefix .inc one) = none
 #guard ty (.unaryPrefix .delete (.ident "x")) = some (.tuple [])
 -- Allocation accepts an integer size and refuses a boolean size.
-#guard ty (.call (.new (.array (.elem (.int false 256 (by decide))) .none))
-  (.positional (.cons one .nil))) = some (.array .memory (.int IntTy.u256) none)
-#guard ty (.call (.new (.array (.elem (.int false 256 (by decide))) .none))
-  (.positional (.cons (.lit (.bool true)) .nil))) = none
+private abbrev newUintArray (n : Syn .expr) : Syn .expr := .call (.new (.array (.elem (.int false 256 (by decide))) .none)) (.positional (.cons n .nil))
+#guard ty (newUintArray one) = some (.array .memory (.int IntTy.u256) none)
+#guard ty (newUintArray (.lit (.bool true))) = none
 #guard ty (.cond (.lit (.bool true)) (.ident "x") (.lit (.bool false))) = none
 -- Inline arrays require a common one-word element type.
 #guard ty (.inlineArray (.ident "x") (.cons one .nil)) =
@@ -40,10 +39,7 @@ example : Typed.inferN 3 Γ (.unarySuffix .inc (.ident "b")) = none :=
 example : InfersAs 3 Γ (.unaryPrefix .delete (.ident "x")) (.tuple []) := ⟨_, inferN_delete rfl rfl rfl⟩
 example : InfersAs 3 Γ (.inlineArray (.ident "x") (.cons one .nil)) (.array .memory (.int IntTy.u256) (some 2)) :=
   ⟨_, inferN_inlineArray (τs := [.rational (NumLit.dec 1 0 0).value]) rfl rfl rfl rfl rfl⟩
-example : InfersAs 3 Γ
-    (.call (.new (.array (.elem (.int false 256 (by decide))) .none)) (.positional (.cons one .nil)))
-    (.array .memory (.int IntTy.u256) none) :=
-  ⟨_, inferN_newArray rfl rfl rfl rfl⟩
+example : InfersAs 3 Γ (newUintArray one) (.array .memory (.int IntTy.u256) none) := ⟨_, inferN_newArray rfl rfl rfl rfl⟩
 -- Assignment effects use real local lvalues and preserve refusal boundaries.
 example : InfersAs 3 Γ (.assign .assign (.ident "x") one) (.int IntTy.u256) := ⟨_, inferN_assign rfl rfl rfl rfl⟩
 example : InfersAs 3 Γ (.assign .add (.ident "x") one) (.int IntTy.u256) := ⟨_, inferN_compound .add (by decide) rfl rfl rfl⟩
@@ -106,26 +102,23 @@ example : InfersAs 3 Γself thisBalance (.int IntTy.u256) :=
 #guard ty (.member (.ident "msg") "data") = none
 -- Real producer helpers, with arbitrary contracts and concrete callback results.
 -- The named-input callback example tests interface generality, not named lowering.
-example (C : Contract) [FreshNames] (T : Tables) (R : Registry) :
-    ElabControlProof.Obs (captureExpr C (.num 7))
+variable (C : Contract) [FreshNames] (T : Tables) (R : Registry)
+example : ElabControlProof.Obs (captureExpr C (.num 7))
       (fun out => ∃ t, ExprX T R out.2 t) := capture_spells C (.num 7)
-example (C : Contract) [FreshNames] (T : Tables) (R : Registry) :
-    ElabControlProof.Obs (captureBefore C (.name "x") [.incDec .preInc (.name "x")])
+example : ElabControlProof.Obs (captureBefore C (.name "x") [.incDec .preInc (.name "x")])
       (fun out => ∃ t, ExprX T R out.2 t) := captureBefore_spells C _ (.name "x")
-example (C : Contract) [FreshNames] (T : Tables) (R : Registry) :
-    ElabControlProof.Obs (hoistArgsWith C (fun _ => pure ([], .bool true))
+example : ElabControlProof.Obs (hoistArgsWith C (fun _ => pure ([], .bool true))
       [.named "S" ["x"] [.num 1]])
       (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) :=
   hoistArgs_spells C _ _ (fun _ _ => ElabControlProof.obs_pure ⟨_, .bool true⟩)
-example (C : Contract) [FreshNames] (T : Tables) (R : Registry) :
-    ElabControlProof.Obs (hoistCallArgsWith C (fun _ => pure ([], .num 2))
+example : ElabControlProof.Obs (hoistCallArgsWith C (fun _ => pure ([], .num 2))
       (fun _ => pure []) "f" [.bool true])
       (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := by
   apply hoistCallArgs_spells
   · simpa only [List.mem_singleton, forall_eq] using (show ∃ t, ExprX T R (.bool true) t from ⟨_, .bool true⟩)
   · exact fun _ _ => ElabControlProof.obs_pure ⟨_, .num 2⟩
 -- Named-constructor guard failures cannot be hidden by an arbitrary callback.
-variable (C : Contract) [FreshNames] (rc : ElabRec C) (f : String)
+variable (rc : ElabRec C) (f : String)
   (ns : List String) (args : List RawExpr) (sc : ElabScope)
   (st st' : ECtx × Nat) (m m' : CallMemo) (out : SProg C × RawExpr)
 example (empty : C.structFields f = []) :
@@ -139,6 +132,11 @@ example (fields : C.structFields f = [("x", .prim .uint)]) :
   simp [named_run, fields]; rfl
 example {T R C a b a' b'} (ha : Input T R C a a') (hb : Input T R C b b') : Input T R C (.assign a b) (.assign .assign a' b') := .assign ha hb
 example {T R C op f a b a' b'} (h : assignOp op = some f) (ha : Input T R C a a') (hb : Input T R C b b') : Input T R C (.opAssign op a b) (.assign f a' b') := .opAssign h ha hb
+example {T R C a a'} (h : Input T R C a a') : Input T R C (.modular .addmod a a a) (.call (.ident "addmod") (.positional (.cons a' (.cons a' (.cons a' .nil))))) := .modular .addmod h h h
+example {T R C a a'} (h : Input T R C a a') : Input T R C (.unop .toUint a) (.call (.elemType uintElem (by decide)) (.positional (.cons a' .nil))) := .cast false h
+example {T R C a a'} (h : Input T R C a a') : Input T R C (.unop .neg a) (.unaryPrefix .neg a') := .neg h
+example {T R C a a'} (h : Input T R C a a') : Input T R C (.incDec .preInc a) (.unaryPrefix .inc a') := .preInc h
+example {T R C a a'} (h : Input T R C a a') : Input T R C (.incDec .postDec a) (.unarySuffix .dec a') := .postDec h
 -- The carrier keeps an ordinary child inside a wrapping parent (and conversely).
 example {T R C a b c a' b' c'} (ha : Input T R C a a') (hb : Input T R C b b')
     (hc : Input T R C c c') : Input T R C (.binop .addW (.binop .mul a b) c)
