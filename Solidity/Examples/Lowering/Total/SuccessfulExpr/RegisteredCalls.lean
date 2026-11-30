@@ -118,4 +118,32 @@ example [FreshNames] (H : RawExpr → ElabM (SProg ({ vars := [] } : Contract) �
     (fun a h => by cases h) (fun a h => by cases h)
     { funs := [] } ([], 0) {} ([], []) ([], 0) {} rfl
 
+/-- A successful empty-argument producer reaches actual Source inference in the
+live context. Argument preparation itself does not certify the live binding. -/
+example [FreshNames] {Γ : Source.Ctx} {d : Source.Decl} {ps rs : List STy}
+    (H : RawExpr → ElabM (SProg ({ vars := [] } : Contract) × RawExpr))
+    (stmt : RawStmt → ElabM (SProg ({ vars := [] } : Contract)))
+    (hf : (Γ.functions "f").filter (CalleeSelection.fits Γ []) = [d])
+    (hd : d.fnSig Γ.env = some (ps, rs)) :
+    ∃ ts, ∃ dt,
+      Calls.expr tablesS [constant] (.call "f" []) =
+        some (.call (.ident "f") (.positional ts)) ∧
+      Source.Typed.inferN 2 Γ (.call (.ident "f") (.positional ts)) =
+        some ⟨STy.ret rs, dt⟩ := by
+  obtain ⟨ts, da, _, hs, hi⟩ := hoistCallArgs_infer
+    (T := tablesS) (R := [constant]) (f := "f") (args := []) (σs := []) (n := 1)
+    { vars := [] } H stmt rfl
+    (fun a h => by cases h) (fun a h => by cases h)
+    (sc := { funs := [] }) (st := ([], 0)) (m := {})
+    (out := ([], [])) (st' := ([], 0)) (m' := {}) rfl
+    (by intro ts h; cases h; simp [CalleeInference.argExprs])
+    (by intro ts h; cases h; simp [CalleeInference.argExprs])
+    (by intro ts h i e σ he hσ; simp at hσ) hf hd
+  exact ⟨ts, _, hs, hi⟩
+
+/-- Even a successful registered spelling cannot bypass callee-request refusal. -/
+example (r : Request) (c : CalleeRequest) :
+    Calls.decode tablesS [constant] { r with callee := some c } = none :=
+  callee_request_refused rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.RegisteredCalls
