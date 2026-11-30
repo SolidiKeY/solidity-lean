@@ -175,7 +175,7 @@ def checkedCorpus : List Row := [
   ⟨"docs/feature-work", "comment_lines", 0, 969459, 0, 1, 0, 1, 0, 1, true⟩,
   ⟨"docs/feature-work", "docstring_lines", 0, 969459, 0, 1, 0, 1, 0, 1, true⟩,
   ⟨"docs/feature-work", "process_ids", 0, 969459, 0, 1, 0, 1, 0, 1, true⟩,
-  ⟨"docs/module-map", "docs_lines", 10811, 969459, 808, 74127, 0, 1, 17712683, 74127, true⟩,
+  ⟨"docs/module-map", "docs_lines", 10807, 969459, 808, 74127, 0, 1, 17712683, 74127, true⟩,
   ⟨"docs/module-map", "comment_lines", 0, 969459, 0, 1, 0, 1, 0, 1, true⟩,
   ⟨"docs/module-map", "docstring_lines", 0, 969459, 0, 1, 0, 1, 0, 1, true⟩,
   ⟨"docs/module-map", "process_ids", 0, 969459, 0, 1, 0, 1, 0, 1, true⟩,
