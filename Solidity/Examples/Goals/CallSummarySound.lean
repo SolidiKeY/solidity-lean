@@ -1,4 +1,5 @@
 import Solidity.Goals.CallSummarySound
+import Solidity.Automation.Summary.Run
 
 /-! Pin for the plan goal `callSummarySound`. -/
 
@@ -11,3 +12,7 @@ info: unstated Solidity.Goals.callSummarySound ← Solidity.Automation.Summary.c
 #roadmap_goal callSummarySound
 
 end Solidity.Goals
+
+/-- info: 'Solidity.Automation.Summary.Specification.call_run_outcomes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.Automation.Summary.Specification.call_run_outcomes
