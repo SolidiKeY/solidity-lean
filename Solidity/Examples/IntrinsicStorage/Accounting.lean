@@ -1,6 +1,4 @@
-import Solidity.Correctness.IntrinsicSession.Storage.Fuel
-import Solidity.Correctness.IntrinsicSession.Storage.Frames
-import Solidity.Correctness.IntrinsicSession.Storage.Session
+import Solidity.Correctness.IntrinsicSession.Storage
 
 /-! Storage and frame accounting checks, including finite nested control. -/
 namespace Solidity.Examples.IntrinsicStorage.Accounting
@@ -53,5 +51,25 @@ example {F : Fixed} {x : Start} {e : SessionEnv} {r : Bound}
         Frame (catalog x.code.contracts)).inputs.slots) :
     b ∈ (spec F).slotHashed x e r :=
   frame_slotHashed (call_frame_mem boundary next funded installed resolved good pre) mem
+
+/-- An insufficient loop prefix cannot stand in for a completed reverting run. -/
+private def loopThenRevert {C : Contract} {Γ : Ctx} : Prog C Γ Γ :=
+  .cons (.loop .auto (.simple (.bool false)) .nil) (.cons .revert .nil)
+
+example {C : Contract} {Γ : Ctx} (σ : State C Γ) :
+    (Solidity.Semantics.IntrinsicStorage.Observe.program 0 loopThenRevert σ).result =
+      .error .diverge ∧
+    (Solidity.Semantics.IntrinsicStorage.Observe.program 1 loopThenRevert σ).result =
+      .error .revert := by
+  constructor <;> rfl
+
+/-- The registered goal closes with its full, unchanged statement. -/
+example : Solidity.Goals.intrinsicStorageAccounting := storage_accounting_correct
+
+/--
+info: proved Solidity.Goals.intrinsicStorageAccounting ← Solidity.Semantics.IntrinsicSession.storage_accounting_correct plan is0-intrinsic-session
+-/
+#guard_msgs in
+#roadmap_goal Solidity.Goals.intrinsicStorageAccounting
 
 end Solidity.Examples.IntrinsicStorage.Accounting
