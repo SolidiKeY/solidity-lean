@@ -118,7 +118,9 @@ theorem clean_next {ctx returns modifier control stmt}
       change (LocalExprStatement.discard (LocalBoolControl.eval body) (fuel+1)
         (RawSource.localState (RawFrame.ofClean locals world))).2 = _
       rw [RawSource.localState_ofClean]
-      exact congrArg Prod.snd (LocalBoolControl.source_agrees body glob frame fuel (locals, world))
+      rw [LocalExprStatement.discard_step,
+        LocalBoolControl.source_agrees body glob frame fuel (locals, world)]
+      rfl
 
 def execS {ctx returns modifier control stmt}
     (proof : RawSource.Supported ctx returns modifier control stmt)
