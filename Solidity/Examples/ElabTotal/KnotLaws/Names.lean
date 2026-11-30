@@ -1,5 +1,8 @@
 import Solidity.Correctness.Elab.KnotLaws.Names
 
+/-! Checks for measured naming projections, dependent receivers, and the stable
+call-return clause with every argument. -/
+
 namespace Solidity.Examples.ElabTotal.KnotLaws.Names
 
 open Semantics
