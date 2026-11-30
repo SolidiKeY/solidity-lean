@@ -1,0 +1,1 @@
+| `Controls/ImportClosure.lean` | Abstract reflexive-transitive import closure and kernel-checked batches for a closed carrier and independent inventory; `checkedCertificate`, `ImportCertificate.offPath`. |
