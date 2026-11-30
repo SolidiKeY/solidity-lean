@@ -28,3 +28,22 @@ test('invalid generator inputs are refused', () => {
   assert.throws(() => [...generate(1, 0)]);
   assert.throws(() => [...generate(1, 1, {size:0})]);
 });
+
+test('shrinker removes statements and reduces all literal sites to a fixed point', async () => {
+  const {shrinkProgram} = await import('./generate.mjs');
+  const record = render({family:'arithmetic',type:'uint8',width:8,signed:false,
+    unchecked:false,a:'200',b:'99',statements:['a = a + b;', 'a = a << uint256(16);', 'a = ~a;']});
+  const observe = async r => ({status:r.statements.some(s => /uint256\([1-9]/.test(s)) && BigInt(r.a) >= 2n ? 'mismatch' : 'agree'});
+  const result = await shrinkProgram(record, observe);
+  assert.equal(result.record.a, '2');
+  assert.equal(result.record.b, '0');
+  assert.deepEqual(result.record.statements, ['a = a << uint256(1);']);
+  assert.equal((await shrinkProgram(result.record, observe)).record.program, result.record.program);
+});
+test('shrinker never accepts blocked observations as mismatch and rejects an agreeing start', async () => {
+  const {shrinkProgram} = await import('./generate.mjs');
+  const record = [...generate(7, 1)][0];
+  const result = await shrinkProgram(record, async r => ({status:r.program === record.program ? 'mismatch' : 'blocked'}));
+  assert.equal(result.record.program, record.program);
+  await assert.rejects(shrinkProgram(record, async () => ({status:'agree'})), /bilateral/);
+});
