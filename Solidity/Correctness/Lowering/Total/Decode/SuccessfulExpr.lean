@@ -273,6 +273,9 @@ inductive Input (T : Tables) (R : Registry) (C : Contract) : RawExpr → Syn .ex
       Input T R C (.ternary c a b) (.cond c' a' b')
   | binary {op f a b a' b'} : Decode.binop op = some f →
       Input T R C a a' → Input T R C b b' → Input T R C (.binop op a b) (f a' b')
+  | modular {a b k a' b' k'} (op : ModOp) : Input T R C a a' → Input T R C b b' → Input T R C k k' →
+      Input T R C (.modular op a b k)
+        (.call (.ident op.toStr) (.positional (.cons a' (.cons b' (.cons k' .nil)))))
   | neg {a a'} : Input T R C a a' → Input T R C (.unop .neg a) (.unaryPrefix .neg a')
   | not {a a'} : Input T R C a a' → Input T R C (.unop .not a) (.unaryPrefix .not a')
   | bnot {a a'} : Input T R C a a' → Input T R C (.unop .bnot a) (.unaryPrefix .bitNot a')
