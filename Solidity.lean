@@ -3143,6 +3143,7 @@ import Solidity.Goals.LeanInventorySound
 import Solidity.Goals.Loops
 import Solidity.Goals.LoweringDiagram
 import Solidity.Goals.LoweringDiagramV2
+import Solidity.Goals.LoweringDiagramV3
 import Solidity.Goals.LoweringSession
 import Solidity.Goals.LoweringSim
 import Solidity.Goals.OffCriticalPath
@@ -4106,6 +4107,7 @@ import Solidity.Syntax.Elab.Panic
 import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Elab.Values
+import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.Grammar
 import Solidity.Syntax.Inlined
 import Solidity.Syntax.Join
