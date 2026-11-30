@@ -159,3 +159,27 @@ test('new adapter reuses pinned compiler and EVM for scalar success and exact pa
   const invalid = prepareFuzz({...render(base),program:'contract Generated { nonsense }'},compile);
   assert.equal(invalid.status,'invalid');
 });
+
+test('minimization reaches a statement/literal fixed point and keeps observations', async () => {
+  const record = render({...generate(1, 1).next().value, a:'128', b:'128',
+    statements:['a = a + b;', 'a = a << uint256(128);', 'a = ~a;']});
+  const observe = async r => ({status:r.statements.some(s => s.includes('<<')) && BigInt(r.a) >= 3n &&
+    /uint256\([1-9]/.test(r.program) ? 'mismatch' : 'agree', program:r.program});
+  const result = await minimize(record, observe, render);
+  assert.deepEqual(result.record.statements, ['a = a << uint256(1);']);
+  assert.equal(result.record.a, '4');
+  assert.equal(result.record.b, '0');
+  assert.equal(result.observation.program, result.record.program);
+  const again = await minimize(result.record, observe, render);
+  assert.equal(again.record.program, result.record.program);
+});
+test('minimization rejects blocked candidates and can delete an entire body', async () => {
+  const record = generate(2, 1).next().value;
+  const blocked = await minimize(record, async r => ({status:r.program === record.program ? 'mismatch' : 'blocked'}), render);
+  assert.equal(blocked.record.program, record.program);
+  const empty = await minimize(record, async () => ({status:'mismatch'}), render);
+  assert.deepEqual(empty.record.statements, []);
+  assert.equal(empty.record.a, '0');
+  assert.equal(empty.record.b, '0');
+  await assert.rejects(minimize(record, async () => ({status:'agree'}), render), /reproduced/);
+});
