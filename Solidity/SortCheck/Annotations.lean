@@ -152,8 +152,7 @@ Statement forms (`sp.fld++;`) read the target cell once; the
 `..Assignment` forms (`v = sp.fld++;`) read it a second time for the
 captured old/new value. The storage index forms are split by receiver
 kind upstream (`storageIndexMapping*` / `storageIndexArray*`), both
-mapped to the one Lean `storageIndexIncrement[Assignment]`, whose
-`KeyOrigin` is the merge of the two. -/
+mapped to the one Lean `storageIndexIncrement[Assignment]`. -/
 
 /-- KeY `Pre/Post` × `in/de` taclet name fragment per `IncDec` op. -/
 def incDecOpName : IncDec -> String
