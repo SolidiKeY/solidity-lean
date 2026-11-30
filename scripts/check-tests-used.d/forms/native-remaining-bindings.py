@@ -90,9 +90,9 @@ def h62_native_remaining_controls(env):
     """Synthetic role controls; never populate or infer production bindings."""
     global H62_NATIVE_REMAINING_REVIEWED
     commit, run, rejected, blob = (env[k] for k in ('commit', 'run', 'rejected', 'blob'))
-    driver, target, helper = 'tests/h62control.py', 'tests/H62Control.lean', 'tests/H62Helper.lean'
-    text, lean = 'print("source only")\n', 'import tests.H62Helper\n#eval IO.FS.readFile "tests/h62data.txt"\n'
-    repo = commit({driver: text, target: lean, helper: '#eval 1\n', 'tests/h62data.txt': 'data\n'}, 'H62 native remaining controls')
+    driver, target, helper = 'tests/h3013control.py', 'tests/H3013Control.lean', 'tests/H3013Helper.lean'
+    text, lean = 'print("source only")\n', 'import tests.H3013Helper\n#eval IO.FS.readFile "tests/h3013data.txt"\n'
+    repo = commit({driver: text, target: lean, helper: '#eval 1\n', 'tests/h3013data.txt': 'data\n'}, 'H62 native remaining controls')
     frame = lambda p: {'path': p, 'blob': blob(repo, p), 'line': 1}
     role = {'kind': H62_NATIVE_REMAINING_KIND, 'path': target, 'source_blob': blob(repo, target),
             'input_revision': repo.ref, 'command': ['python3', '-B', driver],
@@ -146,15 +146,15 @@ def h62_native_remaining_controls(env):
             rejected(repo, message, standalone=[source, dict(role, **change)])
         rejected(repo, 'conflicting standalone', standalone=[source, role, dict(role, purpose='Other')])
         rejected(repo, 'lacks kept driver source', standalone=[role])
-        later = commit({'tests/h62later.txt': 'later\n'}, 'H62 audit later')
+        later = commit({'tests/h3013later.txt': 'later\n'}, 'H3013 later')
         assert run(later, standalone=[role])[1][target]['class'] != 'keep'
         assert run(later, standalone=[source, role])[1][target]['class'] == 'keep'
         for path, value, original in ((target, '#eval 2\n', lean),
                                       (driver, text + '# changed\n', text), (helper, '#eval 2\n', '#eval 1\n')):
-            changed = commit({path: value}, 'H62 audit changed binding')
+            changed = commit({path: value}, 'H3013 changed binding')
             assert run(changed, standalone=[source, role])[1][target]['class'] != 'keep'
             rejected(changed, 'source mismatch', standalone=[dict(role, input_revision=changed.ref)])
-            commit({path: original}, 'H62 audit restored binding')
+            commit({path: original}, 'H3013 restored binding')
         H62_NATIVE_REMAINING_REVIEWED = frozenset()
         rejected(repo, 'unreviewed H62', standalone=[source, role])
     finally: H62_NATIVE_REMAINING_REVIEWED = saved
