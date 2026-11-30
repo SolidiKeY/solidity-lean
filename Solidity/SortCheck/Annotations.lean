@@ -1,10 +1,7 @@
 import Solidity.AST
 
-
-
 namespace Solidity
 namespace TacletAnnotations
-
 
 inductive SortVarcond where
   | hasSort
@@ -14,19 +11,16 @@ inductive SortVarcond where
   | hasMemoryElementSort
   deriving DecidableEq, Repr
 
-
 inductive ReadSort where
   | fixed (s : KeySort)
   | generic (vc : SortVarcond)
   deriving DecidableEq, Repr
-
 
 inductive ReadDomain where
   | storage
   | memory
   | net
   deriving DecidableEq, Repr
-
 
 inductive ReadSite where
   | value
@@ -41,13 +35,10 @@ structure TacletRead where
   sort : ReadSort
   deriving DecidableEq, Repr
 
-
 structure TacletReadAnn where
   keyName : String
   reads : List TacletRead
   deriving Repr, DecidableEq
-
-
 
 private def sread (site : ReadSite) (sort : ReadSort) : TacletRead :=
   ⟨.storage, site, sort⟩
@@ -58,12 +49,8 @@ private def mread (site : ReadSite) (sort : ReadSort) : TacletRead :=
 private def slen : TacletRead := sread .length (.fixed .int)
 private def mlen : TacletRead := mread .length (.fixed .int)
 
-
 private def sint : TacletRead := sread .value (.fixed .int)
 private def mint : TacletRead := mread .value (.fixed .int)
-
-
-
 
 def compoundOpName : BinOp -> String
   | .add => "Add"
@@ -73,12 +60,10 @@ def compoundOpName : BinOp -> String
   | .mod => "Mod"
   | _ => "?"
 
-
 def compoundOps : List BinOp := [.add, .sub, .mul, .div, .mod]
 
 #guard compoundOpName .add = "Add"
 #guard compoundOps.length = 5
-
 
 private def targetRows (suffix : String) (k : Nat) : List TacletReadAnn :=
   [ ⟨s!"storageRoot{suffix}", .replicate k sint⟩,
@@ -93,9 +78,6 @@ example (suffix : String) (k : Nat) : (targetRows suffix k).length = 6 := rfl
 private def compoundRows : List TacletReadAnn :=
   compoundOps.flatMap fun op => targetRows s!"{compoundOpName op}Assign" 1
 
-
-
-
 def incDecOpName : IncDec -> String
   | .preInc => "Preincrement"
   | .preDec => "Predecrement"
@@ -109,10 +91,6 @@ def incDecOps : List IncDec := [.preInc, .preDec, .postInc, .postDec]
 private def incDecRows : List TacletReadAnn :=
   incDecOps.flatMap fun op =>
     targetRows (incDecOpName op) 1 ++ targetRows s!"{incDecOpName op}Assignment" 2
-
-
-
-
 
 def tacletReadAnns : List TacletReadAnn :=
   [
@@ -225,9 +203,6 @@ def tacletReadAnns : List TacletReadAnn :=
       reads := [⟨.net, .net, .fixed .int⟩] } ]
   ++ compoundRows ++ incDecRows
 
-
-
-
 #guard (tacletReadAnns.filter (·.keyName == "storagePushMemoryCopySource")).map (·.reads) = [[slen, slen]]
 #guard (tacletReadAnns.filter (·.keyName == "storageIndexArrayDelete")).map (·.reads) = [[slen, slen]]
 #guard (tacletReadAnns.filter (·.keyName == "memoryFieldRead")).map (·.reads) =
@@ -240,7 +215,6 @@ def preFixStorageRootWriteCopySource : TacletReadAnn :=
 def preFixStorageRootWriteCopySourceStruct : TacletReadAnn :=
   { keyName := "storageRootWriteCopySource_struct"
     reads := [sread .value (.fixed .struct)] }
-
 
 def preFixStorageRootReadSelect : TacletReadAnn :=
   { keyName := "storageRootReadSelect"
