@@ -4314,8 +4314,8 @@ H62_LSDV2_REVIEWED = {case: _lsdv2_expand(spec) for case, spec in H62_LSDV2_CASE
 for _lsdv2_doc_case in (243, 247):
     _lsdv2_doc_entry = H62_LSDV2_REVIEWED[_lsdv2_doc_case]
     H62_LSDV2_REVIEWED[_lsdv2_doc_case] = dict(
-        _lsdv2_doc_entry, input_revision='709c3dd261f59ff05b022b38ffea00ccdc6efda7',
-        bindings=[dict(frame, blob='98733215c9c44863d1e89de035f991f3953c2e2c')
+        _lsdv2_doc_entry, input_revision='ed96ab733841f062261ecbc440b21e431b7ec636',
+        bindings=[dict(frame, blob='1dc7c26b7809f94d56dabae34ec06f97da178dff')
                   if frame['path'] == '.github/workflows/lean.yml' else dict(frame)
                   for frame in _lsdv2_doc_entry['bindings']])
 
