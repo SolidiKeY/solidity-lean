@@ -293,8 +293,7 @@ theorem orderNamed_selected_inferN {funs f g ns args out d es ts σs n ps rs}
     (CalleeInference.notOther_of_functions (List.mem_filter.mp member).1)
     (CalleeSelection.inferCall_selected da selected signature)
 
-/-- Operation-local evaluation uses the actual Source child evaluator and frame;
-only the parent operation wraps. This does not place annotations in claimed calls. -/
+/-- Actual Source children keep their frame; only the parent wraps. Claimed placement remains separate. -/
 def evalWrapE {E : Source.Env} {Δ : Source.RCtx} {τ σ : STy}
     (op : WrapOp) (G : Source.Glob E) (F : Source.Fr) (n : Nat)
     (a : Source.RExpr E Δ τ) (b : Source.RExpr E Δ σ)
@@ -310,8 +309,7 @@ theorem evalWrapE_child_halt {E : Source.Env} {Δ : Source.RCtx} {τ σ : STy}
     (st st' : Source.Locals E.layout Δ × Source.St E) (h : Source.Halt)
     (child : Source.evalPair G F n a b plan known st = (.error h, st')) :
     evalWrapE op G F n a b plan known st = (.error h, st') := by
-  simp [evalWrapE, bind, ExceptT.bind, ExceptT.mk, StateT.bind,
-    child, ExceptT.bindCont, pure, StateT.pure]
+  simp [evalWrapE, bind, ExceptT.bind, ExceptT.mk, StateT.bind, child, ExceptT.bindCont, pure, StateT.pure]
 
 /-- Successful actual children supply the parent operands without changing their modes. -/
 theorem evalWrapE_child_values {E : Source.Env} {Δ : Source.RCtx} {τ σ : STy}
