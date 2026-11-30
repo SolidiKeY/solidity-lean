@@ -5,6 +5,12 @@ namespace Solidity.Examples.Syntax.Elab.ValuesV2
 /-- Noncanonical aliases reserve their parsed identity, even with leading zeroes. -/
 example : Solidity.ValuesV2.nextIndex ["first00", "sp007"] 0 = 8 := by rfl
 
+/-- The noncanonical alias is avoided for every caller counter, not just zero. -/
+example (start : Nat) :
+    FreshNames.name "first" (Solidity.ValuesV2.nextIndex ["first00"] start) ∉
+      ["first00"] :=
+  Solidity.ValuesV2.spelling_not_mem ["first00"] start "first" (by decide)
+
 /-- A caller already above every protected index retains its counter. -/
 example : Solidity.ValuesV2.nextIndex ["first00", "sp007"] 12 = 12 := by rfl
 
