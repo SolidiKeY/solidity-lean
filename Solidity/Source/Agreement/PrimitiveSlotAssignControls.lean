@@ -1,7 +1,5 @@
 import Solidity.Source.Agreement.PrimitiveSlotAssign
 
-/-! Actual local-copy controls. These are raw interpreter controls, not
-source-installed, compiler or native execution witnesses. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 

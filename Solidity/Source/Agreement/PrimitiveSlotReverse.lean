@@ -1,8 +1,5 @@
 import Solidity.Source.Agreement.PrimitiveSlot
 
-/-! Actual copy from a deeper primitive slot into the head. The RHS read is
-from the old locals; the source slot and all neighbors survive the write.
-Only a fixed resolved primitive-local pair is associated here. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 

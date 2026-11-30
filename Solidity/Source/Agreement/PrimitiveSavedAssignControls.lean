@@ -1,7 +1,5 @@
 import Solidity.Source.Agreement.PrimitiveSavedAssign
 
-/-! Concrete saved-copy liveness and physical-slot controls in the independent
-interpreters, without source installation or compiler/native claims. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 

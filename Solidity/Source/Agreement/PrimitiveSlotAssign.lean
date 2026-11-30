@@ -1,8 +1,5 @@
 import Solidity.Source.Agreement.PrimitiveSlot
 
-/-! Actual primitive assignment from the head local to a deeper same-typed
-slot. Both reads use the original environment before the write. This is a
-fixed resolved pair, not general Source or heap simulation. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 

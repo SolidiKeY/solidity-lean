@@ -1,7 +1,5 @@
 import Solidity.Source.Agreement.PrimitiveCopySequence
 
-/-! Actual copy-order controls for all intrinsically typed primitive values.
-These runs are independent interpreter controls, not native/source fixtures. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
@@ -34,13 +32,19 @@ theorem primitive_copy_sequence_model_heads (p : PrimTy)
       (model.env.1, model.env.1, ()) := by
   rfl
 
-/-- For unequal bool inputs the outward-first result is incompatible with a swap. -/
 theorem primitive_copy_sequence_not_swap (D : Layout) (C : Contract) (H : HTy) :
     ¬ LocalsRel D C H [.bool,.bool]
       (.cons (.bool false) (.cons (.bool false) .nil)) (true,false,()) := by
   intro related
   cases related with
   | cons head rest => exact false_not_true D head
+
+theorem primitive_copy_sequence_not_swap_v2 (D : Layout) (C : Contract) (H : HTy)
+    (a b : Bool) (different : a ≠ b) :
+    ¬ LocalsRel D C H [.bool,.bool]
+      (.cons (.bool a) (.cons (.bool a) .nil)) (b,a,()) :=
+  fun related => match related with
+    | .cons (.bool _) _ => different rfl
 
 theorem primitive_copy_inward_model_deep (p : PrimTy)
     (model : Solidity.State C (modelContext [p,p])) :

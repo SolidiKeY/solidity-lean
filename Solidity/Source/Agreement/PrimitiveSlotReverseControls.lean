@@ -1,7 +1,5 @@
 import Solidity.Source.Agreement.PrimitiveSlotReverse
 
-/-! Direction and retained-source controls for actual primitive-local copying.
-No installed-source, compiler or native execution is inferred. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 

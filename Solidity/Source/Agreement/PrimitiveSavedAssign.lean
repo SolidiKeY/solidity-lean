@@ -1,9 +1,6 @@
 import Solidity.Source.Agreement.PrimitiveSlotAssign
 import Solidity.Source.Agreement.NormalComposition
 
-/-! Saving the actual head and assigning it to a deeper local through the two
-existing concrete primitive producers. Context growth shifts both old slots;
-no value, intermediate locals or successful whole run are supplied. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 

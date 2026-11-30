@@ -1,8 +1,5 @@
 import Solidity.Source.Agreement.NormalStep
 
-/-! Primitive-local read and write transport through the existing Source and
-model indices. Integer values retain their intrinsic range proofs. These are
-local-state facts and an actual initialization consumer, not a heap simulation. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 

@@ -2,9 +2,6 @@ import Solidity.Source.Agreement.PrimitiveSlotAssign
 import Solidity.Source.Agreement.PrimitiveSlotReverse
 import Solidity.Source.Agreement.NormalComposition
 
-/-! Ordered bidirectional primitive copies. The second read is from the actual
-first poststate, so the sequence does not restore the overwritten old target.
-This is concrete normal-local composition, not heap aliasing or a swap. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 

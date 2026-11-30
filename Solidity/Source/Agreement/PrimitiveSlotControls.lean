@@ -1,7 +1,5 @@
 import Solidity.Source.Agreement.PrimitiveSlot
 
-/-! Actual primitive copy clients and horizon/value controls. These controls
-are independent interpreter examples, not installed-source/native fixtures. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
