@@ -14,6 +14,25 @@
         "runner": "validated:scripts/h62/item6/migrate-lowering/inspect_hash_overlay.py",
         "target": "tests/h62/item6/migrate-lowering/owner-inputs/collision-bound-overlay.json",
         "target_blob": "e0b98aaf8aa9134fd6fa3f233af63228099e08c6"
+      },
+      {
+        "frames": [
+          {
+            "blob": "d54c4d16df07961aeb7ef45089db6c7b012df680",
+            "line": 56,
+            "path": "scripts/h62/item4/generic-p10/prepare_package.py"
+          },
+          {
+            "blob": "d54c4d16df07961aeb7ef45089db6c7b012df680",
+            "line": 44,
+            "path": "scripts/h62/item4/generic-p10/prepare_package.py"
+          }
+        ],
+        "input_revision": "70b285fc28991d6fd0dd687ad9e034e379f11f3f",
+        "operation": "validated Python read of measured bytes",
+        "runner": "validated:scripts/h62/item4/generic-p10/prepare_package.py",
+        "target": "tests/h62/item4/generic-p10/lake-manifest.json",
+        "target_blob": "cc414b051dca4161b06dd8b7dd515260ed6f9029"
       }
     ],
     "python_argument_reads": [
@@ -167,6 +186,23 @@
         "path": "scripts/h62/item6/migrate-lowering/inspect_hash_overlay.py",
         "purpose": "Historical exact-patch inspection verifies supplied JSON digest, target, applicability and computed postimage without applying the patch. DATA use only; no current validation, Lean, owner-approval or proof credit.",
         "source_blob": "d152ad6f2632913561e043c09104b99b4e2fd244"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item4/generic-p10/prepare_package.py"
+        ],
+        "entry_line": 56,
+        "input_revision": "70b285fc28991d6fd0dd687ad9e034e379f11f3f",
+        "input_scope": [
+          "tests/h62/item4/generic-p10/lake-manifest.json"
+        ],
+        "kind": "runnable-entrypoint",
+        "other_reads": "unresolved",
+        "path": "scripts/h62/item4/generic-p10/prepare_package.py",
+        "purpose": "Historical default package preparation authenticates the pinned Bridge manifest and checks this exact existing package manifest before making only an ignored dependency-storage symlink. DATA use only; no dependency download, native build, Lean, current pass or proof credit.",
+        "source_blob": "d54c4d16df07961aeb7ef45089db6c7b012df680"
       }
     ]
   },
