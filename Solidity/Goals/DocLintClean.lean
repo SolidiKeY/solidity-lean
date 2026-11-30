@@ -1,7 +1,7 @@
 import Solidity.Tools.Goal
 import Solidity.DocLint.Corpus
 
-/-! The plan goal `docLintClean` (`g2-doc-lint`), one module per goal. -/
+/-! The plan goal `docLintClean` (`g2-doc-lint`). The existing policy measures but does not enforce `docs/audits`. -/
 
 namespace Solidity.Goals
 
