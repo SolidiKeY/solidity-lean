@@ -193,9 +193,13 @@ import Solidity.Backend.CompilerTotalWideStructuralAliasState
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
 import Solidity.Backend.CompilerTotalWideStructuralConstructionSyntax
 import Solidity.Backend.CompilerTotalWideStructuralCopyConstructionSyntax
+import Solidity.Backend.CompilerTotalWideStructuralCoreConverse
+import Solidity.Backend.CompilerTotalWideStructuralCoreEffects
 import Solidity.Backend.CompilerTotalWideStructuralCoreOperands
 import Solidity.Backend.CompilerTotalWideStructuralCoreProgramSyntax
+import Solidity.Backend.CompilerTotalWideStructuralCoreRecognition
 import Solidity.Backend.CompilerTotalWideStructuralCoreSelectors
+import Solidity.Backend.CompilerTotalWideStructuralCoreSources
 import Solidity.Backend.CompilerTotalWideStructuralCoreSyntax
 import Solidity.Backend.CompilerTotalWideStructuralFixedSyntax
 import Solidity.Backend.CompilerTotalWideStructuralLeaves
@@ -1039,7 +1043,9 @@ import Solidity.Backend.Passes.Bytes.FullMachine.ConditionalEmission
 import Solidity.Backend.Passes.Bytes.FullMachine.Control
 import Solidity.Backend.Passes.Bytes.FullMachine.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Effect
+import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInitialize
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInput
+import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentPacket
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentTransfer
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
 import Solidity.Backend.Passes.Bytes.FullMachine.JumpFailure

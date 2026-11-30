@@ -33,3 +33,7 @@
 | `Backend/CompilerTotalWideStructuralAliasState.lean` | Exact source-alias/compiler-fragment conversions and transition identities for arbitrary lists. Does not close program or public structural totality. |
 | `Backend/CompilerTotalWideStructuralCoreOperands.lean` | Bidirectional core path, location and value recognition with free-path and layout guards. Does not close program or public structural totality. |
 | `Backend/CompilerTotalWideStructuralCoreSelectors.lean` | Exact target, argument, binding and return selectors, including output-fragment correspondence. Does not close program or public structural totality. |
+| `Backend/CompilerTotalWideStructuralCoreSources.lean` | Exact assignment and push source recognition in both directions, preserving layout and receiver restrictions. |
+| `Backend/CompilerTotalWideStructuralCoreEffects.lean` | Source derivations determine exact push, payment and shrink effects. |
+| `Backend/CompilerTotalWideStructuralCoreRecognition.lean` | Forward core statement/program recognition preserves exact output alias knowledge. |
+| `Backend/CompilerTotalWideStructuralCoreConverse.lean` | Successful core statement/program recognition reconstructs source syntax and exact output alias knowledge; no public totality claim. |

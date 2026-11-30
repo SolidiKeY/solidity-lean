@@ -1,4 +1,5 @@
 import Solidity.Goals.StructuralTotalWide
+import Solidity.Backend.CompilerTotalWideStructuralCoreConverse
 import Solidity.Backend.CompilerTotalWideStructuralLeaves
 import Solidity.Backend.CompilerTotalWideStructuralAliasState
 import Solidity.Backend.CompilerTotalWideStructuralCoreSelectors
@@ -508,5 +509,85 @@ example : Evm.CallRetIn (AliasEnv.toFrag [] [.indexed, .unreadable])
   intro h
   have he := ((coreReturnSyntax_iff _ _).mp h).2
   cases he
+
+-- Assignment and push selectors retain source restrictions and receiver checks.
+example (K : AliasEnv) (q : SPath C Γ (.array .uint)) (l : Loc C Γ (.array .uint)) :
+    Evm.assignIn (AliasEnv.toFrag Γ K) (.copy q rfl) l ≠ true := by
+  intro h
+  have hs := ((coreAssignSyntax_iff _ _).mpr h).2
+  cases hs with | copy _ hs _ _ => cases hs
+example : Evm.pushIn (C := C) (AliasEnv.toFrag [.alias (.array .uint)] [.indexed])
+    none (.alias .here) = true :=
+  (corePushSyntax_iff _ _).mp ⟨.alias .here .indexed, .empty .uint⟩
+example : Evm.pushIn (C := C) (AliasEnv.toFrag [.alias (.array .uint)] [])
+    (some (.val (.simple (.lit 1 rfl)))) (.alias .here) ≠ true := by
+  intro h
+  have hs := ((corePushSyntax_iff _ _).mpr h).1
+  cases hs with | alias _ hr => nomatch hr
+example (K : AliasEnv) (q : SPath C Γ (.array (.array .uint))) :
+    Evm.pushIn (AliasEnv.toFrag Γ K) none q ≠ true := by
+  intro h
+  have hs := ((corePushSyntax_iff _ _).mpr h).2
+  nomatch hs
+
+-- Stateful recognition preserves exact knowledge, including unbounded list lengths.
+example (K : AliasEnv) (ann : LoopAnn C Γ) :
+    Evm.inFrag (AliasEnv.toFrag Γ K)
+      (.loop ann (.simple (.bool true)) (.nil : Prog C Γ Γ)) = some (AliasEnv.toFrag Γ K) :=
+  (CoreStmtSyntax.loop ann (.simple (.bool true)) (.nil K)
+    (by simp only [AliasEnv.restrict, Nat.sub_self, List.drop_zero])).accepts
+example : Evm.inFragP (C := C) (AliasEnv.toFrag [.alias (.array .uint)] [.indexed])
+    (.cons (.push (.alias .here) none rfl) (.cons (.pop (.alias .here)) .nil)) =
+      some (AliasEnv.toFrag [.alias (.array .uint)] [.unreadable]) :=
+  (CoreProgSyntax.cons (Γ := [.alias (.array .uint)]) (K := [.indexed]) (.push rfl (.alias .here .indexed) (.empty .uint))
+    (.cons (.pop (.alias .here .indexed)) (.nil _))).accepts
+example (r : Name) (hr : C.rootType r = some (.array .uint)) :
+    Evm.inFrag (AliasEnv.toFrag [] [.indexed, .stable])
+      (.call "shrink" .nil .none (.cons (.pop (.loc (.root r hr))) (.nil : Prog C [] []))) =
+      some (AliasEnv.toFrag [] [.unreadable, .stable]) :=
+  (CoreStmtSyntax.call "shrink" .nil .none
+    (.cons (.pop (.loc (.root false r hr))) (.nil _))).accepts
+example (r : Name) (hr : C.rootType r = some (.array .uint)) :
+    Evm.Prog.pushes (.cons (.push (.loc (.root r hr)) none rfl)
+      (.cons (.pop (.loc (.root r hr))) (.nil : Prog C [] []))) = 1 ∧
+    Evm.Prog.shrinks (.cons (.push (.loc (.root r hr)) none rfl)
+      (.cons (.pop (.loc (.root r hr))) (.nil : Prog C [] []))) = true := by
+  have hs := (CoreProgSyntax.cons (Γ := []) (K := []) (.push rfl (.loc (.root false r hr)) (.empty .uint))
+    (.cons (.pop (.loc (.root false r hr))) (.nil _))).effects
+  exact ⟨hs.1.symm, hs.2.2.symm⟩
+
+-- Converse controls reject invalid knowledge and nonquiet loops, regardless of output.
+example (F : Evm.Frag [.alias (.array .uint)]) :
+    Evm.inFrag (C := C) (AliasEnv.toFrag [.alias (.array .uint)] [])
+      (.pop (.alias .here)) ≠ some F := by
+  intro h
+  obtain ⟨e, hs⟩ := coreStmtSyntax_of [] _ F h
+  generalize AliasEnv.ofFrag F = L at hs
+  cases hs with | pop hp => cases hp with | alias _ hr => nomatch hr
+example (ann : LoopAnn C [.alias (.array .uint)]) (F : Evm.Frag [.alias (.array .uint)]) :
+    Evm.inFrag (AliasEnv.toFrag [.alias (.array .uint)] [.stable])
+      (.loop ann (.simple (.bool true)) (.cons (.pop (.alias .here)) .nil)) ≠ some F := by
+  intro h
+  obtain ⟨e, hs⟩ := coreStmtSyntax_of [.stable] _ F h
+  generalize AliasEnv.ofFrag F = L at hs
+  cases hs with | loop _ _ hb _ =>
+    have he := hb.effects.2.2
+    cases he
+example (K L : AliasEnv) (i : Idx Γ (.val .uint)) :
+    (∃ e, CoreStmtSyntax (C := C) K (.assignLocal i (.simple (.lit 1 rfl))) L e) ↔ L = K := by
+  rw [coreStmtSyntax_iff]
+  constructor
+  · intro h
+    have he := congrArg AliasEnv.ofFrag (Option.some.inj h)
+    simpa only [AliasEnv.ofFrag_toFrag] using he.symm
+  · rintro rfl; rfl
+example (K L : AliasEnv) :
+    (∃ e, CoreProgSyntax (C := C) (Γ := Γ) K (.cons .revert .nil) L e) ↔ L = K := by
+  rw [coreProgSyntax_iff]
+  constructor
+  · intro h
+    have he := congrArg AliasEnv.ofFrag (Option.some.inj h)
+    simpa only [AliasEnv.ofFrag_toFrag] using he.symm
+  · rintro rfl; rfl
 
 end Solidity.Examples.Goals.StructuralTotalWide
