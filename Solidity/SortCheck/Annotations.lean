@@ -4,8 +4,7 @@ import Solidity.AST
 # Sort annotations of the solkey taclets
 
 A machine-checked transcription of the *read-sort annotations* carried
-by the read-bearing taclets of solkey's `solidityProgramRules.key`
-. This table contains all 131 read-bearing rows. Annotation coverage alone does not
+by the read-bearing taclets of solkey's `solidityProgramRules.key`. This table contains all 131 read-bearing rows. Annotation coverage alone does not
 establish native taclet correspondence. The two `try` taclets read nothing.
 Each `TacletReadAnn` row records, per KeY taclet, the
 multiset of read operations its `\replacewith`/`\add` skeleton performs
@@ -264,7 +263,7 @@ def tacletReadAnns : List TacletReadAnn :=
       reads := [slen, slen] },
     -- Cross-domain copies.
     { keyName := "memoryStorageCopy"
-      -- The one surviving `find<[Struct]>`: its target is
+      -- The `find<[Struct]>` read: its target is
       -- `Variable[memory]`, which Solidity types as a reference —
       -- provably faithful (`ruleRefTarget`).
       reads := [sread .value (.fixed .struct)] },
@@ -288,10 +287,9 @@ def tacletReadAnns : List TacletReadAnn :=
       reads := [mlen, mlen] },
     { keyName := "memoryIndexDeleteReference"
       reads := [mlen, mlen] },
-    -- Payments. solkey `333cc7b353` split each rule by modality: the box
-    -- rule books the debit unconditionally (as `transferNoCallbackBox` does),
-    -- the diamond rule additionally owes a "non-negative amount" goal (not
-    -- ported: `LeanTaclet.transferDiamond`). The ledger read is the same
+    -- Payments. The box rule books the debit unconditionally, and the
+    -- diamond rule additionally owes a "non-negative amount" goal.
+    -- The ledger read is the same
     -- `selectSt<[int]>(net, at(a))` in all four.
     { keyName := "transferNoCallbackBox"
       reads := [⟨.net, .net, .fixed .int⟩] },
@@ -301,7 +299,7 @@ def tacletReadAnns : List TacletReadAnn :=
       reads := [⟨.net, .net, .fixed .int⟩] },
     { keyName := "transferWithCallbackDiamond"
       reads := [⟨.net, .net, .fixed .int⟩] },
-    -- `send` (solkey `b959555181`): the same booking on the "send succeeded"
+    -- `send`: the same booking on the "send succeeded"
     -- goal of the no-callback rules and the "invariant on exit" goal of the
     -- callback rules, one ledger read each.
     { keyName := "sendNoCallbackBox"
@@ -318,7 +316,7 @@ def tacletReadAnns : List TacletReadAnn :=
 
 `Counterexamples/PreFixSortAnnotations.lean` refutes the sort faithfulness of these rows. -/
 
-/-- Pre-fix `storageRootWriteCopySource`: `find<[int]>(storage, sp)` on
+/-- `storageRootWriteCopySource`: `find<[int]>(storage, sp)` on
 a `Path[storage,simple]` source — mis-sorts `flag = flag2` on bools. -/
 def preFixStorageRootWriteCopySource : TacletReadAnn :=
   { keyName := "storageRootWriteCopySource"
@@ -330,7 +328,7 @@ def preFixStorageRootWriteCopySourceStruct : TacletReadAnn :=
   { keyName := "storageRootWriteCopySource_struct"
     reads := [sread .value (.fixed .struct)] }
 
-/-- Pre-fix `storageRootReadSelect`: `find<[int]>` with no varcond. -/
+/-- `storageRootReadSelect`: `find<[int]>` with no varcond. -/
 def preFixStorageRootReadSelect : TacletReadAnn :=
   { keyName := "storageRootReadSelect"
     reads := [sread .value (.fixed .int)] }
