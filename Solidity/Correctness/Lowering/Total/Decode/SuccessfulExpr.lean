@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Decode.Calls
+import Solidity.Correctness.Lowering.Total.ArgumentInference.Scalar
 import Solidity.Source.ValueProgress
 import Solidity.Syntax.Elab.CallMeasure
 import Solidity.Correctness.Lowering.Total.Versions.Self
@@ -134,6 +135,10 @@ theorem inferN_magic {g m feature : String} {b : Source.Builtin}
     (hv : (b == .msg && m == "value" && !Γ.msgValue) = false) :
     Typed.inferN (n + 1) Γ (.member (.ident g) m) = some ⟨τ, .magic hr hs ht hv⟩ :=
   show (Source.tryMagic Γ g m).orElse _ = _ from by rw [tryMagic_of hr hs ht hv]; rfl
+/-- A pushed binding is inferred at its type, before older locals or builtins. -/
+theorem inferN_push (x : String) :
+    ∃ d, Typed.inferN (n + 1) (Γ.push x τ) (.ident x) = some ⟨τ, d⟩ :=
+  ⟨_, ArgumentInference.inferN_loc (i := 0) (by simp only [Ctx.resolve, Ctx.push, List.map_cons, Source.Env.resolve, List.idxOf?_cons, beq_self_eq_true, ↓reduceIte]) rfl⟩
 /-- State reads use actual singleton declaration resolution and the declaration's variable type. -/
 theorem inferN_state {x d} (hr : Γ.resolve x = some (.decls [d]))
     (ht : d.varTy Γ.env = some τ) :
