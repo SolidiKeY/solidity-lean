@@ -1,7 +1,5 @@
 import Solidity.SortCheck.Annotations
 
-
-
 namespace Solidity
 namespace KeyTacletParser
 
@@ -24,8 +22,6 @@ structure ParsedTaclet where
   unknown : List String
   deriving Repr
 
-
-
 private def stripCommentsGo : Nat -> List Char -> List Char -> List Char
   | 0, _, acc => acc.reverse
   | _, [], acc => acc.reverse
@@ -45,15 +41,12 @@ def stripComments (s : String) : String :=
 
 #guard stripComments "a/*x*/b//x\nc" == "ab\nc"
 
-
-
 private def braceBalance (l : String) : Int :=
   l.foldl (fun acc c =>
     if c = '{' then acc + 1 else if c = '}' then acc - 1 else acc) 0
 
 private def isIdentChar (c : Char) : Bool :=
   c.isAlphanum || c = '_'
-
 
 private def headerName? (l : String) : Option String :=
   let t := l.trim
@@ -87,11 +80,8 @@ private def groupLines (ls : List String) : List (String × String) :=
           { st with current := some (n, body ++ l ++ "\n", depth) })
   final.taclets.reverse
 
-
-
 private def stripWs (s : String) : String :=
   String.mk (s.toList.filter (fun c => !c.isWhitespace))
-
 
 private structure CaptureInput where
   source : List Char
@@ -116,7 +106,6 @@ private def captureParen (fuel : Nat) (depth : Int) (cs : List Char) :
 
 private def knownReadTokens : List String :=
   ["find", "read", "selectSt", "defaultValue"]
-
 
 private structure ScanPosition where
   consumed : List Char
@@ -158,13 +147,11 @@ private def scanReadsGo :
 def scanReads (body : String) : List ParsedRead × List String :=
   scanReadsGo (body.length + 1) body.toList [] [] []
 
-
 example :
     (scanReads "find<[int]>(storage, consr(sp, at(find<[int]>(storage, consr(sp, size)) - 1)))").1 =
       [⟨"find", "int", "storage,consr(sp,at(find<[int]>(storage,consr(sp,size))-1))"⟩,
         ⟨"find", "int", "storage,consr(sp,size)"⟩] := by
   decide +kernel
-
 
 example :
     (scanReads "valAt(storage, consr(sp, at(find<[int]>(storage, consr(sp, size)) - 1)))").1 =
@@ -187,9 +174,6 @@ def parseKeyFile (src : String) : List ParsedTaclet :=
   (groupLines ((stripComments src).splitOn "\n")).map fun (n, body) =>
     let (reads, unknown) := scanReads body
     { name := n, varconds := scanVarconds body, reads, unknown }
-
-
-
 
 private def sortVarconds : List (String × SortVarcond) :=
   [("hasSort", .hasSort), ("hasFieldSort", .hasFieldSort),
@@ -219,7 +203,6 @@ private def readSite (domain : ReadDomain) (r : ParsedRead) : ReadSite :=
   else if r.arg.endsWith "size" || r.arg.endsWith "size)" then .length
   else .value
 
-
 def abstractRead (t : ParsedTaclet) (r : ParsedRead) :
     Except String TacletRead := do
   let domain := readDomain r
@@ -234,8 +217,6 @@ def abstractRead (t : ParsedTaclet) (r : ParsedRead) :
         | some s => .ok (.fixed s)
         | none => .error s!"UNKNOWN SORT: {t.name}: {r.token}<[{other}]>"
   return ⟨domain, site, sort⟩
-
-
 
 def SortVarcond.render : SortVarcond -> String
   | .hasSort => "hasSort"
@@ -259,10 +240,8 @@ private def renderReads (rs : List TacletRead) : String :=
   if rs.isEmpty then "(none)"
   else String.intercalate ", " (rs.map TacletRead.render)
 
-
 private def readsMatch (a b : List TacletRead) : Bool :=
   a.length == b.length && a.all fun r => a.count r == b.count r
-
 
 #guard readsMatch [⟨.storage, .value, .fixed .int⟩, ⟨.memory, .length, .fixed .int⟩]
   [⟨.memory, .length, .fixed .int⟩, ⟨.storage, .value, .fixed .int⟩]
@@ -291,8 +270,6 @@ def conforms (anns : List TacletReadAnn) (parsed : List ParsedTaclet) :
     else [s!"UNANNOTATED READS: {t.name}: taclet reads \
         {t.reads.length} value(s) but has no annotation-table row"]
   tableErrors ++ unknownErrors ++ uncovered
-
-
 
 private def currentRootCopySnippet : String :=
 "\\rules {
