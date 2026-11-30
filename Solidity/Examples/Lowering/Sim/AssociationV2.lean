@@ -2,7 +2,7 @@ import Solidity.Correctness.Lowering.Sim.Match.AssociationV2
 import Solidity.Syntax.Elab.CallFrameProducerV2
 
 /-! Compatibility and initial-matching contract checks, frame controls and
-complete producer-state erasure. Coverage and caller provenance remain open. -/
+complete producer-state erasure and ordinary coverage. Recursive coverage and caller provenance remain open. -/
 namespace Solidity.Examples.Lowering.Sim.AssociationV2
 
 /-- The proposed compatibility, initial matching and coverage obligations form
@@ -87,5 +87,16 @@ example (x y : String) (s : RawStmt) :
     s.renameName x y =
       ((Id.run (s.mapExprsM (pure ∘ RawExpr.rename [(x, y)]))).renameQInv [(x, y)]).mapBlocks
         (·.map (RawStmt.renameName x y)) := RawStmt.renameName_eq x y s
+
+/-- Ordinary coverage includes successful production and acceptance, with no receipt premise. -/
+example :
+    letI : FreshNames := productionNames
+    ∃ (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ),
+      (∃ d ρ ctor selfFrame Γf funs k₀,
+        b.site = .callee d ρ ctor selfFrame Γf funs k₀) ∧
+      Solidity.Correctness.Lowering.Sim.AssociationV2.AssocV2 b u m ∧
+      Solidity.Correctness.Lowering.Sim.AssociationV2.Callee b u ∧
+      Production b u ∧ Accepted u :=
+  Solidity.Correctness.Lowering.Sim.AssociationV2.ordinaryCoverage
 
 end Solidity.Examples.Lowering.Sim.AssociationV2
