@@ -1,4 +1,3 @@
-import Solidity.Goals.LoweringDiagramV3
 import Solidity.Correctness.Lowering.Sim.Match
 
 /-!
@@ -19,13 +18,6 @@ open Solidity.Lowering.V07 (ContextMap)
 def ThreadedV2 (b : Body) (u : Emitted) : Prop :=
   Threaded b u ∧ u.Γ = (request b u).context.ctx ∧
     u.output.names = (request b u).context.names
-
-/-- The proof-side H1182 boundary is the reviewed goal-side boundary. -/
-theorem threadedV2_eq (b : Body) (u : Emitted) :
-    ThreadedV2 b u = Solidity.Goals.Shrink.Lowering.ThreadedV2 b u := by
-  cases hs : b.site <;>
-    simp [ThreadedV2, Solidity.Goals.Shrink.Lowering.ThreadedV2, request,
-      siteCallee, Total.Request.context, hs]
 
 /-- Forgetting caller placement recovers the frozen v1 receipt. -/
 theorem ThreadedV2.toThreaded {b : Body} {u : Emitted}

@@ -1,6 +1,32 @@
 import Solidity.Goals.LoweringDiagramV3
 import Solidity.Correctness.Lowering.Sim.Coverage.ProductionV2
 
+/-! Keep the equality bridge here so importing the legacy correctness modules
+alone does not introduce competing goal-side names into existing open namespaces. -/
+namespace Solidity.Correctness.Lowering.Sim.Coverage
+
+open Solidity.Goals.Shrink.Lowering
+
+/-- The proof-side H1182 boundary is the reviewed goal-side boundary. -/
+theorem threadedV2_eq (b : Body) (u : Emitted) :
+    ThreadedV2 b u = Solidity.Goals.Shrink.Lowering.ThreadedV2 b u := by
+  cases hs : b.site <;>
+    simp [ThreadedV2, Solidity.Goals.Shrink.Lowering.ThreadedV2, request,
+      siteCallee, Total.Request.context, hs]
+
+/-- The production boundary agrees with the goal-side contract. -/
+theorem productionV2_eq [FreshNames] (b : Body) (u : Emitted) :
+    ProductionV2 b u = Solidity.Goals.Shrink.Lowering.ProductionV2 b u := by
+  unfold ProductionV2 Solidity.Goals.Shrink.Lowering.ProductionV2
+  rw [threadedV2_eq]
+
+/-- Coverage uses exactly the goal-side caller-placed production domain. -/
+theorem totalV2_eq [FreshNames] (D : Diagram) : TotalV2 D = D.TotalV2 := by
+  unfold TotalV2 Diagram.TotalV2
+  simp only [productionV2_eq]
+
+end Solidity.Correctness.Lowering.Sim.Coverage
+
 namespace Solidity.Goals
 
 /--
