@@ -1047,10 +1047,12 @@ import Solidity.Backend.Passes.Bytes.FullMachine.ConditionalEmission
 import Solidity.Backend.Passes.Bytes.FullMachine.Control
 import Solidity.Backend.Passes.Bytes.FullMachine.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Effect
+import Solidity.Backend.Passes.Bytes.FullMachine.EntryRelocation
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentEntry
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentImageLossless
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInitialize
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInput
+import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentIsolation
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentPacket
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentTransfer
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
@@ -4569,6 +4571,7 @@ import Solidity.Yul.Compilation.P20InterfaceV2
 import Solidity.Yul.Compilation.PhysicalCombination
 import Solidity.Yul.Compilation.PhysicalHash
 import Solidity.Yul.Compilation.PhysicalStore
+import Solidity.Yul.Compilation.ProducerArtifact
 import Solidity.Yul.Compilation.ProducerExpressions
 import Solidity.Yul.Compilation.ProducerStatements
 import Solidity.Yul.Compilation.PureAssignmentShapes
