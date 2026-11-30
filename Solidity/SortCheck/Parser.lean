@@ -171,7 +171,7 @@ example :
         ⟨"find", "int", "storage,consr(sp,size)"⟩] := by
   decide +kernel
 
-/-- The legacy `valAt` reader must not hide a nested length read either. -/
+/-- The `valAt` reader must not hide a nested length read either. -/
 example :
     (scanReads "valAt(storage, consr(sp, at(find<[int]>(storage, consr(sp, size)) - 1)))").1 =
       [⟨"valAt", "", "storage,consr(sp,at(find<[int]>(storage,consr(sp,size))-1))"⟩,
@@ -195,8 +195,7 @@ def parseKeyFile (src : String) : List ParsedTaclet :=
 
 /-- The whole `\has*Sort` family. A generic sort token is resolved against
 the varconds the taclet actually carries, not against the token's name:
-`alphaPrim` is a *bound* (`\generic alphaPrim \extends Prim`) and since
-solkey `0f9b99ad55` it is used under the memory varconds too
+`alphaPrim` is a *bound* (`\generic alphaPrim \extends Prim`) and is used under the memory varconds too
 (`memoryFieldDeletePrimitive`: `defaultValue<[alphaPrim]>` under
 `\hasMemoryFieldSort(a, \sort(alphaPrim))`). -/
 private def sortVarconds : List (String × SortVarcond) :=
@@ -304,12 +303,8 @@ def conforms (anns : List TacletReadAnn) (parsed : List ParsedTaclet) :
 
 /-! ## Snippet tests
 
-Miniature taclet texts pinning the scanner's behavior, including the
-pre-fix `storageRootWriteCopySource` (must produce a `READ DRIFT`
-against the current table) and a commented-out read (must be
-ignored).  The scanner sees only the reads, so the write's spelling is
-immaterial to it and the snippet tracks upstream for readers rather than
-for the test. -/
+Miniature taclet texts exercise drift detection and comment stripping.
+The scanner sees only reads, so the write's spelling is immaterial. -/
 
 private def currentRootCopySnippet : String :=
 "\\rules {
@@ -360,14 +355,13 @@ private def rootCopyAnnOnly : List TacletReadAnn :=
     conforms rootCopyAnnOnly (parseKeyFile currentRootCopySnippet)
       = []
 
--- The pre-fix taclet text (hard-coded `find<[int]>`) drifts from the
--- current table row — the checker catches the `12e72a1b4b` bug class.
+-- The int-sorted taclet text drifts from the current table row.
 #guard
     conforms rootCopyAnnOnly (parseKeyFile preFixRootCopySnippet)
       ≠ []
 
 -- The commented-out `find<[Struct]>` is invisible: the parsed reads of
--- the pre-fix snippet are exactly one int-sorted storage value read.
+-- the snippet are exactly one int-sorted storage value read.
 #guard
     ((parseKeyFile preFixRootCopySnippet).map (·.reads)) =
       [[⟨"find", "int", "storage,sp"⟩]]
