@@ -725,3 +725,100 @@ def h62_remaining_data_controls(env):
 
 _h62_data_shared('register_source_role')(H62_REMAINING_DATA_KIND, h62_remaining_data_root, late=True)
 _h62_data_shared('FORM_CONTROLS').append(h62_remaining_data_controls)
+
+
+# H3066 / O-H3021-MISSING-DRIVER-ROOTS: standalone source roles run before
+# add_declared_test_runners. This explicit consumer section runs afterwards;
+# it does not invent, promote or reclassify the prerequisite driver root.
+# Rows have exactly the existing H3021 role schema and reviewed tuple pins.
+# Use this section instead of standalone for a driver supplied by that later
+# phase (semantic-policy.json); absence of rows changes no classifications.
+H62_REMAINING_DATA_SECTION = 'h62_remaining_data_inputs'
+
+
+def h62_remaining_data_inputs(classifier, graph, catalog, rows):
+    # Normalize identical rows, and reject cross-section overlap: standalone
+    # declarations have already run and cannot see this section for supersession.
+    # Within this section current declarations supersede historical ones as usual.
+    # No ordering authority or provenance is gained from another consumer row.
+    rows = _h62_data_shared('merge_fragment_entries')(H62_REMAINING_DATA_SECTION, [], rows)
+    if any(row['path'] == entry.get('path') for row in rows for entry in catalog['standalone']):
+        raise ValueError('conflicting standalone and H62 remaining data consumer definitions')
+    local = dict(catalog, standalone=catalog['standalone'] + rows)
+    for row in rows:
+        h62_remaining_data_root(classifier, graph, local, row)
+
+
+def h62_remaining_data_input_controls(env):
+    """Exercise the real post-unittest phase, without executing the unittest."""
+    global H62_REMAINING_DATA_REVIEWED
+    commit, run, rejected, blob = (env[k] for k in ('commit', 'run', 'rejected', 'blob'))
+    driver = 'tests/remaining_data_late_test.py'
+    target = 'tests/remaining_data_late.json'
+    text = ('import unittest\nclass T(unittest.TestCase):\n'
+            ' def test_missing_external(self): raise RuntimeError("must not execute")\n'
+            'if __name__ == "__main__": unittest.main()\n')
+    repo = commit({driver: text, target: '{}\n'}, 'H62 post-unittest data source')
+    role = dict(kind=H62_REMAINING_DATA_KIND, path=target, source_blob=blob(repo, target),
+                input_revision=repo.ref, command=['python3', '-B', driver],
+                driver=dict(path=driver, blob=blob(repo, driver), line=4),
+                bindings=[dict(path=driver, blob=blob(repo, driver), line=3)],
+                operation='synthetic-conditional-data-read', purpose='Source only after declared unittest roots.')
+    routes = lambda *rows: {H62_REMAINING_DATA_SECTION: list(rows)}
+    saved = H62_REMAINING_DATA_REVIEWED
+    try:
+        H62_REMAINING_DATA_REVIEWED = frozenset({_h62_data_key(role)})
+        baseline, base_rows = run(repo)
+        assert base_rows[target]['class'] != 'keep'
+        assert _h62_data_entry_root(type('H62LateRoots', (), {'roots': baseline['entry_points']})(),
+                                   driver, role['driver']['blob'])
+        rejected(repo, 'lacks kept driver source', standalone=[role])
+        model, rows = run(repo, routes(role))
+        identity = H62_REMAINING_DATA_PREFIX + target
+        root = model['entry_points'][identity]
+        assert rows[target]['class'] == 'keep' and root['source_only']
+        assert root['validation_at_measured_revision']['status'] == 'unavailable'
+        assert {k: v for k, v in model['entry_points'].items() if k != identity} == baseline['entry_points']
+        assert all(_h62_data_shared('canonical')(row) == _h62_data_shared('canonical')(base_rows[path])
+                   for path, row in rows.items() if path != target)
+        graph = env['classifier']['Graph'](repo)
+        graph.roots.update(model['entry_points'])
+        assert _h62_data_shared('_anchor_root')(graph, identity,
+            [dict(path=target, blob=role['source_blob'], line=1)]) == (None, None)
+        for change, message in (({'operation': 'unreviewed'}, 'unreviewed H62'),
+                                ({'command': ['python3', driver]}, 'unsupported H62'),
+                                ({'source_blob': '0' * 40}, 'unreviewed H62'),
+                                ({'bindings': []}, 'unreviewed H62'),
+                                ({'input_revision': 'HEAD'}, 'full commit revision'),
+                                ({'extra': True}, 'invalid H62')):
+            rejected(repo, message, routes(dict(role, **change)))
+        duplicate_model, _ = run(repo, routes(role, dict(role)))
+        assert _h62_data_shared('canonical')(duplicate_model) == _h62_data_shared('canonical')(model)
+        rejected(repo, 'conflicting', routes(role, dict(role, purpose='Other purpose.')))
+        later = commit({'tests/remaining_data_unrelated.txt': 'later\n'}, 'H62 post-unittest historical')
+        assert run(later, routes(role))[1][target]['class'] == 'keep'
+        rejected(later, 'conflicting standalone', routes(role), standalone=[role])
+        current = dict(role, input_revision=later.ref, purpose='Current source declaration.')
+        for ordered in ((role, current), (current, role)):
+            superseded, _ = run(later, routes(*ordered))
+            assert superseded['entry_points'][identity]['source_declaration_revision'] == later.ref
+            assert superseded['entry_points'][identity]['purpose'] == current['purpose']
+        assert run(later, standalone=[role])[1][target]['class'] != 'keep'
+        changed = commit({driver: text + '# changed\n'}, 'H62 post-unittest stale driver')
+        assert run(changed, routes(role))[1][target]['class'] != 'keep'
+        rejected(changed, 'source mismatch', routes(dict(role, input_revision=changed.ref)))
+        # An import/derived root cannot replace the missing direct entry root,
+        # even when supplied by another post-root consumer.
+        graph = env['classifier']['Graph'](repo)
+        graph.roots['imported'] = dict(path=driver, command='python3 -B ' + driver,
+                                       source_blob=role['driver']['blob'], derived_from='other')
+        try: h62_remaining_data_inputs(env['classifier'], graph, {'standalone': []}, [role])
+        except ValueError as error: assert 'lacks kept driver source' in str(error)
+        else: raise AssertionError('post-root consumer promoted an import')
+    finally:
+        H62_REMAINING_DATA_REVIEWED = saved
+
+
+_h62_data_shared('register_consumer_section')(
+    H62_REMAINING_DATA_SECTION, ('path', 'input_revision'), False, h62_remaining_data_inputs)
+_h62_data_shared('FORM_CONTROLS').append(h62_remaining_data_input_controls)
