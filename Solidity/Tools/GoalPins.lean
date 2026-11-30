@@ -1,5 +1,268 @@
 import Solidity.Goals.GoalPinsSpec
 /-! Executable traversal of the goal-pin reference graph. -/
+
+namespace Solidity.Hashes
+
+/-- Stack-safe execution of block partitioning; the reference definition stays unchanged. -/
+private def blocksRev : Nat → List Nat → List (List Nat) → List (List Nat)
+  | 0, _, acc => acc.reverse
+  | k + 1, data, acc => if data.isEmpty then acc.reverse
+      else blocksRev k (data.drop 64) (data.take 64 :: acc)
+
+private def blocksTR (k : Nat) (data : List Nat) : List (List Nat) := blocksRev k data []
+
+private theorem blocksRev_eq (k : Nat) (data : List Nat) (acc : List (List Nat)) :
+    blocksRev k data acc = acc.reverse ++ blocks k data := by
+  induction k generalizing data acc with
+  | zero => simp [blocksRev, blocks]
+  | succ k ih =>
+    by_cases h : data.isEmpty <;>
+      simp [blocksRev, blocks, h, ih, List.reverse_cons, List.append_assoc]
+
+/-- The compiler replacement preserves every block, hence both hash algorithms byte for byte. -/
+@[csimp] private theorem blocks_eq_blocksTR : blocks = blocksTR := by
+  funext k data
+  simpa [blocksTR] using (blocksRev_eq k data []).symm
+@[macro_inline] private def add32Word (a b : Nat) : Nat :=
+  (UInt32.ofNat a + UInt32.ofNat b).toNat
+@[macro_inline] private def not32Word (a : Nat) : Nat := (~~~UInt32.ofNat a).toNat
+@[noinline] private def rotr32Reference (a n : Nat) : Nat := rotr32 a n
+@[macro_inline] private def rotr32Word (a n : Nat) : Nat :=
+  if a < 2^32 ∧ n < 32 then
+    if n = 0 then a else
+      ((UInt32.ofNat a >>> UInt32.ofNat n) |||
+        (UInt32.ofNat a <<< UInt32.ofNat (32-n))).toNat
+  else rotr32Reference a n
+private theorem add32_eq_word : add32 = add32Word := by
+  funext a b
+  simp [add32, add32Word, Nat.add_mod]
+private theorem not32_eq_word : not32 = not32Word := by
+  funext a
+  simp [not32, not32Word, mask32, UInt32.size]
+private theorem rotr32_eq_word : rotr32 = rotr32Word := by
+  funext a n
+  by_cases h : a < 2^32 ∧ n < 32
+  · by_cases hn : n = 0
+    · simp [rotr32Word, rotr32, h, hn]
+    · have hn32 : n < 2^32 := Nat.lt_trans h.2 (by decide)
+      have hsub : 32-n < 32 := by omega
+      have hsub32 : 32-n < 2^32 := Nat.lt_trans hsub (by decide)
+      have hr : a >>> n < 2^32 := Nat.lt_of_le_of_lt (Nat.shiftRight_le a n) h.1
+      simp only [rotr32Word, if_pos h, if_neg hn, UInt32.toNat_or,
+        UInt32.toNat_shiftRight, UInt32.toNat_shiftLeft, UInt32.toNat_ofNat',
+        Nat.mod_eq_of_lt h.1, Nat.mod_eq_of_lt hn32, Nat.mod_eq_of_lt hsub32,
+        Nat.mod_eq_of_lt h.2, Nat.mod_eq_of_lt hsub]
+      simp only [rotr32, if_neg hn, mask32, Nat.and_two_pow_sub_one_eq_mod,
+        Nat.or_mod_two_pow, Nat.mod_eq_of_lt hr]
+  · simp [rotr32Word, rotr32Reference, h]
+end Solidity.Hashes
+
+
+namespace Solidity.Hashes
+private theorem add32Word_apply (a b : Nat) : add32Word a b = add32 a b := congrFun (congrFun (Eq.symm add32_eq_word) a) b
+private theorem not32Word_apply (a : Nat) : not32Word a = not32 a := congrFun (Eq.symm not32_eq_word) a
+private theorem rotr32Word_apply (a b : Nat) : rotr32Word a b = rotr32 a b := congrFun (congrFun (Eq.symm rotr32_eq_word) a) b
+end Solidity.Hashes
+namespace Solidity.Hashes.ShaRounds
+private theorem getD_toList (w : Array Nat) (i : Nat) :
+    w.toList.getD i 0 = w.getD i 0 := by
+  simp only [List.getD_eq_getElem?_getD, Array.getElem?_toList,
+    Array.getD_eq_getD_getElem?]
+private theorem getD_toArray (w : List Nat) (i : Nat) :
+    w.toArray.getD i 0 = w.getD i 0 := by
+  exact (getD_toList w.toArray i).symm
+private def stepList (w : List Nat) (t : Nat) : List Nat :=
+  let i := t + 16
+    let x := w.getD (i - 15) 0
+    let y := w.getD (i - 2) 0
+    let s0 := rotr32Word x 7 ^^^ rotr32Word x 18 ^^^ (x >>> 3)
+    let s1 := rotr32Word y 17 ^^^ rotr32Word y 19 ^^^ (y >>> 10)
+    w ++ [add32Word (add32Word (w.getD (i - 16) 0) s0) (add32Word (w.getD (i - 7) 0) s1)]
+@[macro_inline] private def stepArray (w : Array Nat) (t : Nat) : Array Nat :=
+  let i := t + 16
+    let x := w.getD (i - 15) 0
+    let y := w.getD (i - 2) 0
+    let s0 := rotr32Word x 7 ^^^ rotr32Word x 18 ^^^ (x >>> 3)
+    let s1 := rotr32Word y 17 ^^^ rotr32Word y 19 ^^^ (y >>> 10)
+    w.push (add32Word (add32Word (w.getD (i - 16) 0) s0) (add32Word (w.getD (i - 7) 0) s1))
+private theorem stepArray_toList (w : Array Nat) (t : Nat) :
+    (stepArray w t).toList = stepList w.toList t := by
+  simp only [stepArray, stepList, Array.toList_push, getD_toList]
+private def scheduleArray (blk : List Nat) : Array Nat :=
+  let w0 : List Nat := (List.range 16).map fun i => ofBytes ((blk.drop (4 * i)).take 4)
+  (List.range 48).foldl stepArray w0.toArray
+private theorem scheduleArray_toList (blk : List Nat) :
+    (scheduleArray blk).toList = shaSchedule blk := by
+  unfold scheduleArray shaSchedule
+  have hom :=
+    (List.foldl_hom Array.toList (g₁ := stepArray) (g₂ := stepList) (l := List.range 48)
+      (init := ((List.range 16).map fun i => ofBytes ((blk.drop (4 * i)).take 4)).toArray)
+      (fun w t => (stepArray_toList w t).symm)).symm
+  unfold stepList at hom
+  simp only [add32Word_apply, rotr32Word_apply] at hom
+  simpa only [List.toList_toArray] using hom
+private def kArray : Array Nat := shaK.toArray
+private structure Work where
+  a : Nat
+  b : Nat
+  c : Nat
+  d : Nat
+  e : Nat
+  f : Nat
+  g : Nat
+  hh : Nat
+private def Work.ofList (h : List Nat) : Work :=
+  ⟨h.getD 0 0, h.getD 1 0, h.getD 2 0, h.getD 3 0,
+    h.getD 4 0, h.getD 5 0, h.getD 6 0, h.getD 7 0⟩
+private def Work.toList (v : Work) : List Nat :=
+  [v.a, v.b, v.c, v.d, v.e, v.f, v.g, v.hh]
+@[simp] private theorem Work.of_to (v : Work) : Work.ofList v.toList = v := by
+  cases v; rfl
+@[macro_inline] private def roundWork (w : Array Nat) (v : Work) (t : Nat) : Work :=
+  let s1 := rotr32Word v.e 6 ^^^ rotr32Word v.e 11 ^^^ rotr32Word v.e 25
+  let ch := (v.e &&& v.f) ^^^ (not32Word v.e &&& v.g)
+  let t1 := add32Word (add32Word (add32Word v.hh s1) (add32Word ch (kArray.getD t 0))) (w.getD t 0)
+  let s0 := rotr32Word v.a 2 ^^^ rotr32Word v.a 13 ^^^ rotr32Word v.a 22
+  let maj := (v.a &&& v.b) ^^^ (v.a &&& v.c) ^^^ (v.b &&& v.c)
+  let t2 := add32Word s0 maj
+  ⟨add32Word t1 t2, v.a, v.b, v.c, add32Word v.d t1, v.e, v.f, v.g⟩
+private def roundList (w : Array Nat) (v : List Nat) (t : Nat) : List Nat :=
+  (roundWork w (Work.ofList v) t).toList
+private theorem fold_normalized (w : Array Nat) (h xs : List Nat) (ne : xs ≠ []) :
+    xs.foldl (roundList w) (Work.ofList h).toList = xs.foldl (roundList w) h := by
+  cases xs with
+  | nil => contradiction
+  | cons t ts => simp only [List.foldl_cons, roundList, Work.of_to]
+private theorem fold_work (w : Array Nat) (h : List Nat) :
+    ((List.range 64).foldl (roundWork w) (Work.ofList h)).toList =
+      (List.range 64).foldl (roundList w) h := by
+  have hom := (List.foldl_hom Work.toList (l := List.range 64) (init := Work.ofList h)
+    (g₁ := roundWork w) (g₂ := roundList w)
+    (fun v t => by simp only [roundList, Work.of_to])).symm
+  exact hom.trans (fold_normalized w h (List.range 64) (by decide))
+private def blockWork (h blk : List Nat) : List Nat :=
+  let w := scheduleArray blk
+  let v := ((List.range 64).foldl (roundWork w) (Work.ofList h)).toList
+  (List.range 8).map fun i => add32Word (h.getD i 0) (v.getD i 0)
+private theorem blockWork_eq (h blk : List Nat) : blockWork h blk = shaBlock h blk := by
+  unfold blockWork shaBlock
+  dsimp only
+  rw [← scheduleArray_toList blk, fold_work]
+  unfold roundList roundWork Work.ofList Work.toList <;>
+    simp only [kArray, getD_toList, getD_toArray, add32Word_apply, not32Word_apply, rotr32Word_apply]
+private theorem blockWork_eq_fun : blockWork = shaBlock := by
+  funext h blk
+  exact blockWork_eq h blk
+@[csimp] private theorem shaBlock_eq_work : shaBlock = blockWork := (Eq.symm blockWork_eq_fun)
+end Solidity.Hashes.ShaRounds
+
+
+namespace Solidity.Hashes.ShaStream
+
+structure State where
+  h : List Nat
+  pendingRev : List Nat
+  count : Nat
+
+def start (h : List Nat) : State := ⟨h, [], 0⟩
+
+def push (s : State) (byte : Nat) : State :=
+  if s.count = 63 then start (shaBlock s.h (byte :: s.pendingRev).reverse)
+  else ⟨s.h, byte :: s.pendingRev, s.count + 1⟩
+
+def tail (n : Nat) : List Nat :=
+  [128] ++ List.replicate ((119 - n % 64) % 64) 0 ++ beBytes 8 (8 * n)
+
+def finish (n : Nat) (s : State) : List Nat :=
+  let done := (tail n).foldl push s
+  (done.h.map (beBytes 4)).flatten
+
+private theorem fold_short (s : State) (xs : List Nat)
+    (bound : s.count + xs.length < 64) :
+    xs.foldl push s = ⟨s.h, xs.reverse ++ s.pendingRev, s.count + xs.length⟩ := by
+  induction xs generalizing s with
+  | nil => cases s; simp
+  | cons b xs ih =>
+    have hn : s.count ≠ 63 := by
+      simp only [List.length_cons] at bound
+      omega
+    have ht : (push s b).count + xs.length < 64 := by
+      simp only [push, if_neg hn]
+      simp only [List.length_cons] at bound
+      omega
+    rw [List.foldl_cons, ih (push s b) ht]
+    simp [push, hn, List.reverse_cons, List.append_assoc,
+      Nat.add_comm, Nat.add_left_comm]
+
+private theorem fold_block (xs h : List Nat) (len : xs.length = 64) :
+    xs.foldl push (start h) = start (shaBlock h xs) := by
+  have hd : (xs.drop 63).length = 1 := by simp [List.length_drop, len]
+  obtain ⟨b, hb⟩ := List.length_eq_one_iff.mp hd
+  have hp : (xs.take 63).length = 63 := List.length_take_of_le (by omega)
+  have he : xs.take 63 ++ [b] = xs := by
+    simpa [hb] using List.take_append_drop 63 xs
+  have hr : (b :: (xs.take 63).reverse).reverse = xs := by simpa using he
+  calc
+    xs.foldl push (start h) =
+        [b].foldl push ((xs.take 63).foldl push (start h)) := by
+      rw [← List.foldl_append, he]
+    _ = start (shaBlock h xs) := by
+      rw [fold_short (start h) (xs.take 63) (by simp [start, hp])]
+      simp [push, start, hp, hr]
+
+private theorem fold_aligned (k : Nat) (data h : List Nat)
+    (len : data.length = k * 64) :
+    data.foldl push (start h) = start ((blocks k data).foldl shaBlock h) := by
+  induction k generalizing data h with
+  | zero =>
+    have hd : data = [] := List.eq_nil_of_length_eq_zero (by omega)
+    simp [hd, blocks, start]
+  | succ k ih =>
+    have hn : ¬ data.isEmpty := by
+      simp only [List.isEmpty_iff_length_eq_zero]
+      omega
+    have ht : (data.take 64).length = 64 := List.length_take_of_le (by omega)
+    have hd : (data.drop 64).length = k * 64 := by
+      simp only [List.length_drop]
+      omega
+    calc
+      data.foldl push (start h) =
+          (data.drop 64).foldl push ((data.take 64).foldl push (start h)) := by
+        rw [← List.foldl_append, List.take_append_drop]
+      _ = (data.drop 64).foldl push (start (shaBlock h (data.take 64))) := by
+        rw [fold_block (data.take 64) h ht]
+      _ = start ((blocks k (data.drop 64)).foldl shaBlock
+          (shaBlock h (data.take 64))) := ih _ _ hd
+      _ = start ((blocks (k + 1) data).foldl shaBlock h) := by
+        simp [blocks, hn]
+
+private theorem padded_aligned (msg : List Nat) :
+    (pad false msg).length = ((pad false msg).length / 64) * 64 := by
+  have hm : (pad false msg).length % 64 = 0 := by
+    simp [pad, beBytes] <;> omega
+  simpa [hm] using (Nat.mod_add_div' (pad false msg).length 64).symm
+
+/-- Exact unrestricted-Nat agreement; there is no byte-range premise. -/
+theorem finish_fold (msg : List Nat) :
+    finish msg.length (msg.foldl push (start shaH0)) = sha256 msg := by
+  have hp : msg ++ tail msg.length = pad false msg := by
+    simp [tail, pad, List.append_assoc]
+  change (((tail msg.length).foldl push (msg.foldl push (start shaH0))).h.map
+    (beBytes 4)).flatten = sha256 msg
+  rw [← List.foldl_append, hp,
+    fold_aligned ((pad false msg).length / 64) (pad false msg) shaH0 (padded_aligned msg)]
+  rfl
+
+end Solidity.Hashes.ShaStream
+
+namespace Solidity.Hashes
+/-- Incremental execution; the reference message and padding stay unchanged. -/
+private def sha256Stream (msg : List Nat) : List Nat :=
+  ShaStream.finish msg.length (msg.foldl ShaStream.push (ShaStream.start shaH0))
+@[csimp] private theorem sha256_eq_stream : sha256 = sha256Stream := by
+  funext msg
+  exact (ShaStream.finish_fold msg).symm
+end Solidity.Hashes
 namespace Solidity.GoalPins
 open Lean
 open Solidity.Goals.GoalPinSpecV2
