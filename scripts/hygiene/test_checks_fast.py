@@ -58,7 +58,8 @@ class ChecksFastStorage(unittest.TestCase):
         # Exceed pipe capacity so an early-exiting grep makes printf fail under pipefail.
         script = os.path.join(self.repo, "scripts/ci/checks-fast.sh")
         text = read(script)
-        padding = "".join(f"unused-{i}\ttrue\n" for i in range(10000))
+        padding = "unused\t" + " " * 200000 + "true\n"
+        self.assertIn("\nEOF\n)", text)
         with open(script, "w") as f:
             f.write(text.replace("\nEOF\n)", "\n" + padding + "EOF\n)", 1))
         r = self.run_checks("evidence-files")
