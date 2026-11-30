@@ -55,13 +55,14 @@ EOF
 
 jobs=${CHECKS_FAST_JOBS:-$(nproc 2>/dev/null || echo 2)}
 selected=()
+# Membership checks must drain their input: grep -q can SIGPIPE printf under pipefail.
 # No here-strings below: bash before 5.1 backs them with a file in $TMPDIR or /tmp, which can be full.
 for arg in "$@"; do
   case "$arg" in
     --list) printf '%s\n' "$checks" | cut -f1; exit 0;;
     --serial) jobs=1;;
     -*) echo "checks-fast: unknown option $arg" >&2; exit 2;;
-    *) printf '%s\n' "$checks" | grep -q "^$arg	" || { echo "checks-fast: unknown check $arg" >&2; exit 2; }
+    *) printf '%s\n' "$checks" | grep "^$arg	" >/dev/null || { echo "checks-fast: unknown check $arg" >&2; exit 2; }
        selected+=("$arg");;
   esac
 done
@@ -104,7 +105,7 @@ on_signal() {
 trap 'on_signal 130' INT; trap 'on_signal 143' TERM
 names=()
 while IFS=$'\t' read -r name cmd; do
-  if [ ${#selected[@]} -gt 0 ] && ! printf '%s\n' "${selected[@]}" | grep -qx -- "$name"; then continue; fi
+  if [ ${#selected[@]} -gt 0 ] && ! printf '%s\n' "${selected[@]}" | grep -x -- "$name" >/dev/null; then continue; fi
   names+=("$name")
   while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n 2>/dev/null || true; done
   (

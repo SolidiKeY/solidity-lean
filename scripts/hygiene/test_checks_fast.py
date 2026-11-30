@@ -54,6 +54,21 @@ class ChecksFastStorage(unittest.TestCase):
     def spools(self, where):
         return [d for d in os.listdir(where) if d.startswith("checks-fast.")]
 
+    def test_named_check_drains_large_check_list(self):
+        # Exceed pipe capacity so an early-exiting grep makes printf fail under pipefail.
+        script = os.path.join(self.repo, "scripts/ci/checks-fast.sh")
+        text = read(script)
+        padding = "".join(f"unused-{i}\ttrue\n" for i in range(10000))
+        with open(script, "w") as f:
+            f.write(text.replace("\nEOF\n)", "\n" + padding + "EOF\n)", 1))
+        r = self.run_checks("evidence-files")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.count("PASS "), 1, r.stdout)
+        self.assertIn("PASS evidence-files", r.stdout)
+        r = self.run_checks("missing-check")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("unknown check missing-check", r.stderr)
+
     def test_default_uses_git_directory_not_tmp(self):
         r = self.run_checks("evidence-files", keep=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
