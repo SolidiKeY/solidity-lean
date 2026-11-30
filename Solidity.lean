@@ -1051,6 +1051,9 @@ import Solidity.Backend.Passes.Bytes.FullMachine.RawRun
 import Solidity.Backend.Passes.Bytes.FullMachine.ScalarFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.SourceIntrinsic
 import Solidity.Backend.Passes.Bytes.FullMachine.Storage
+import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicCheck
+import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicCheckLiteral
+import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicCheckTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalEmission
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalOverlap
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalTrace
