@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/IntrinsicSession/Storage.lean:Solidity.Semantics.IntrinsicSession.storage_accounting_correct": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
