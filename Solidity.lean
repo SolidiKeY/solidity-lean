@@ -189,9 +189,14 @@ import Solidity.Backend.CompilerTotalWideMemoryLoopScopes
 import Solidity.Backend.CompilerTotalWideMemoryLoops
 import Solidity.Backend.CompilerTotalWideObjects
 import Solidity.Backend.CompilerTotalWideReferenceArrays
+import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
+import Solidity.Backend.CompilerTotalWideStructuralConstructionSyntax
+import Solidity.Backend.CompilerTotalWideStructuralCopyConstructionSyntax
 import Solidity.Backend.CompilerTotalWideStructuralCoreProgramSyntax
 import Solidity.Backend.CompilerTotalWideStructuralCoreSyntax
+import Solidity.Backend.CompilerTotalWideStructuralFixedSyntax
 import Solidity.Backend.CompilerTotalWideStructuralLoopSyntax
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideStructuralMemoryProgramSyntax
 import Solidity.Backend.CompilerTotalWideStructuralMemoryShapes
 import Solidity.Backend.CompilerTotalWideStructuralMemorySyntax
@@ -2107,8 +2112,12 @@ import Solidity.Correctness.IntrinsicSession.Laws.Structure
 import Solidity.Correctness.IntrinsicSession.Run
 import Solidity.Correctness.IntrinsicSession.Spec
 import Solidity.Correctness.IntrinsicSession.Step
+import Solidity.Correctness.IntrinsicSession.Storage
+import Solidity.Correctness.IntrinsicSession.Storage.Complete
+import Solidity.Correctness.IntrinsicSession.Storage.Control
 import Solidity.Correctness.IntrinsicSession.Storage.Frames
 import Solidity.Correctness.IntrinsicSession.Storage.Fuel
+import Solidity.Correctness.IntrinsicSession.Storage.Program
 import Solidity.Correctness.IntrinsicSession.Storage.Session
 import Solidity.Correctness.IntrinsicSession.View
 import Solidity.Correctness.Lowering.Checker.Contract
@@ -2303,6 +2312,7 @@ import Solidity.Counterexamples.DeleteFamilyGenericOverlap
 import Solidity.Counterexamples.DiamondTry
 import Solidity.Counterexamples.PreFixSortAnnotations
 import Solidity.Counterexamples.StaticRuntimeSort
+import Solidity.Dedup.Preserved
 import Solidity.Docs.ProseCalibrated
 import Solidity.Docs.ProseCalibrated.Allowance
 import Solidity.Docs.ProseCalibrated.Classification
@@ -3098,6 +3108,7 @@ import Solidity.Goals.Plan
 import Solidity.Goals.ProseCalibrated
 import Solidity.Goals.ProseRatioRuleSound
 import Solidity.Goals.Shrink
+import Solidity.Goals.StructuralTotalWide
 import Solidity.Goals.Taclets
 import Solidity.Goals.Total
 import Solidity.Goals.TotalWide
@@ -4124,6 +4135,7 @@ import Solidity.Tools.Upstream
 import Solidity.Tools.UpstreamEntry
 import Solidity.Tools.VerifierMetadata
 import Solidity.Tools.Verify
+import Solidity.TrustSurface.Pins
 import Solidity.TypeGraph
 import Solidity.Typing.CanonTest
 import Solidity.Typing.CleanTail
