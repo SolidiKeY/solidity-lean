@@ -1,10 +1,12 @@
-"""H3099: additive, explicit non-native H62 source-retention contracts.
+"""Versioned source-input contracts for the H62 audit drivers.
 
-A case number opts into an immutable, individually reviewed source/operation
-binding below. Nothing runs. A direct kept driver is required at the post-root
-consumer phase; an import, mention, receipt or arbitrary caller-selected input
-is not a contract. No execution, pass, read-anchor, dependency, generated-output,
-proof or runtime credit is granted. The frozen v1 forms are not modified.
+Sparse numeric case IDs are stable, opaque catalog keys. Each key expands to
+one pinned source path, driver command, ordered provenance frames, operation
+and purpose below. The JSON catalog selects exact keys; gaps grant no role.
+Nothing is executed: current and historical source pins and a kept direct
+driver are required at the post-root phase. These contracts retain source
+only, with no execution, passing validation, read-anchor, dependency,
+generated-output, proof or runtime credit. Frozen earlier forms are unchanged.
 """
 H62_LSDV2_SECTION = 'lean_source_data_inputs_v2'
 H62_LSDV2_KIND = 'h62-lean-source-data-input-role-v2'
@@ -19,8 +21,9 @@ def _lsdv2_command(path):
     return ['bash', path] if path.endswith('.sh') else ['python3', '-B', path]
 
 
-# Stable case numbers refer to the sorted H3099 337-path review set. Only
-# accepted contracts enter this table; gaps are refusals, never implicit roles.
+# Sparse IDs select the complete reviewed records below; they are not coverage
+# counts or filename ranges. Only listed IDs are admissible, without inference
+# from gaps, neighboring IDs or the directory of a selected source.
 # Shared immutable provenance values are factored without dropping a pin,
 # ordered binding, operation, conditional purpose, or source-retention limit.
 H62_LSDV2_OBJECTS = (('tests/h62/item1/infer-helpers/audit_helpers.py', '5986946334743f156726878f9aa1bdfa57a15886'),
