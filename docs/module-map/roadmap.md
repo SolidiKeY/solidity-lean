@@ -81,6 +81,8 @@
 | `Backend/Passes/Bytes/FullMachine/ScalarCheckTrace.lean` | General scalar-prefix and relocated-packet composition with exact full-state terminal observations from PC zero. |
 | `Backend/Passes/Bytes/FullMachine/NegatedCheck.lean` | Concrete nonliteral negatedTrue source/byte failure agreement with internally discharged assembly and stack bounds. |
 | `Backend/Passes/Bytes/FullMachine/WordImage.lean` | Full-width byte-image readback, disjoint-write framing and fetched checked execution with bidirectional observations; no global layout premise. |
+| `Backend/Passes/Bytes/FullMachine/WordRead.lean` | Static full-width read sequences in byte/assembled contexts, exact source environment value transport and bidirectional observations. |
+| `Backend/Passes/Bytes/FullMachine/WordWrite.lean` | Checked static-address stores establish full-word images and compose with readback, preserving and reflecting every observation. |
 | `Dedup/Preserved.lean` | Proves the approved twelve checked-arithmetic source statement specializations at their existing complete types. |
 | `Goals/ElabTotal.lean` | The elaborator-kernel totalization goal `elabKernelTotal` (et3-elab-knot-total), open: the knot of `Syntax/Elab/Stmt.lean` satisfies its defining equations (`ElabKernelFix`, `ElabKernelNames`), admits induction over its successful runs (`ElabKernelInduction`), and the helpers it reaches keep theirs (`ElabKernelHelpers`). |
 | `Examples/Goals/ElabTotal.lean` | Pinned `#roadmap_goal` open check for `elabKernelTotal`, with failing-knot controls. |

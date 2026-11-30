@@ -50,3 +50,5 @@
 | `Backend/Passes/Bytes/FullMachine/ScalarCheckTrace.lean` | General scalar-prefix and relocated-packet composition with exact full-state terminal observations from PC zero. |
 | `Backend/Passes/Bytes/FullMachine/NegatedCheck.lean` | Concrete nonliteral negatedTrue source/byte failure agreement with internally discharged assembly and stack bounds. |
 | `Backend/Passes/Bytes/FullMachine/WordImage.lean` | Full-width byte-image readback, disjoint-write framing and fetched checked execution with bidirectional observations; no global layout premise. |
+| `Backend/Passes/Bytes/FullMachine/WordRead.lean` | Static full-width read sequences in byte/assembled contexts, exact source environment value transport and bidirectional observations. |
+| `Backend/Passes/Bytes/FullMachine/WordWrite.lean` | Checked static-address stores establish full-word images and compose with readback, preserving and reflecting every observation. |
