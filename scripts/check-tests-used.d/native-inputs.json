@@ -30,6 +30,121 @@
         "path": "tests/h62/item2/audit-readonly-calls/semantic-policy.json",
         "purpose": "Reviewed semantic-policy-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
         "source_blob": "3267664c782c2e7eaca676300013e731db50323c"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 18,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 21,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 26,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 183,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 210,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 264,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "7959500d77df619f6db0805b973193d2b473b84b",
+            "line": 25,
+            "path": "scripts/h62/item1/duplication-scanner/bind_signature_fixture.py"
+          },
+          {
+            "blob": "7959500d77df619f6db0805b973193d2b473b84b",
+            "line": 26,
+            "path": "scripts/h62/item1/duplication-scanner/bind_signature_fixture.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+        ],
+        "driver": {
+          "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+          "line": 269,
+          "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "run-controls-json-read",
+        "path": "tests/h62/item1/duplication-scanner/header-controls.json",
+        "purpose": "Reviewed run-controls-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "7558edd7d727e810a15560a773c43dd4d0696a18"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 18,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 21,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 27,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 203,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 264,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "7959500d77df619f6db0805b973193d2b473b84b",
+            "line": 25,
+            "path": "scripts/h62/item1/duplication-scanner/bind_signature_fixture.py"
+          },
+          {
+            "blob": "7959500d77df619f6db0805b973193d2b473b84b",
+            "line": 26,
+            "path": "scripts/h62/item1/duplication-scanner/bind_signature_fixture.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+        ],
+        "driver": {
+          "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+          "line": 269,
+          "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "run-pins-json-read",
+        "path": "tests/h62/item1/duplication-scanner/header-dependency-pins.json",
+        "purpose": "Reviewed run-pins-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "456f278a15cc350aeb22b3c7a84789ccc75cdb9e"
       }
     ],
     "lean_source_data_inputs_v2": [

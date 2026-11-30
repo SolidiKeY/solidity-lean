@@ -4,6 +4,151 @@
    {
     "bindings": [
      {
+      "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+      "line": 262,
+      "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+     }
+    ],
+    "command": [
+     "python3",
+     "-B",
+     "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+    ],
+    "entry_line": 269,
+    "input_revision": "296a622f08ed0d6dfde8a634993baadc0741a4a1",
+    "interface": {
+     "contract": "main(): required absolute --output; run(args.output); no configured invocation claimed"
+    },
+    "kind": "h62-native-driver-entry-role",
+    "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py",
+    "provenance": {
+     "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+     "commit": "8f59e5462329669cc313e2b69f2eb0b14422ca75",
+     "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+    },
+    "purpose": "Exact guarded driver entry source retention only; no execution, pass, proof, helper, import or native-input credit.",
+    "source_blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5"
+   },
+   {
+    "bindings": [
+     {
+      "blob": "ad926b4789f0b49b046d5789b4011de594f8e2a8",
+      "line": 10,
+      "path": "scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py"
+     },
+     {
+      "blob": "80c31a9ebc924b9424d50731ac15bd8ff970a11a",
+      "line": 59,
+      "path": "scripts/h62/item2/audit-readonly-calls/check_initialization.py"
+     }
+    ],
+    "command": [
+     "python3",
+     "-B",
+     "scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py"
+    ],
+    "entry_line": 36,
+    "input_revision": "296a622f08ed0d6dfde8a634993baadc0741a4a1",
+    "interface": {
+     "contract": "gate.main(): delegated parser requires --mode (frozen/current), --reviewed, --output, --parent; no configured invocation claimed"
+    },
+    "kind": "h62-native-driver-entry-role",
+    "path": "scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py",
+    "provenance": {
+     "blob": "ad926b4789f0b49b046d5789b4011de594f8e2a8",
+     "commit": "2a92adf3c8489354d06ec0d17a48399167b6d671",
+     "path": "scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py"
+    },
+    "purpose": "Exact guarded driver entry source retention only; no execution, pass, proof, helper, import or native-input credit.",
+    "source_blob": "ad926b4789f0b49b046d5789b4011de594f8e2a8"
+   },
+   {
+    "bindings": [
+     {
+      "blob": "fd592c7823dbb18f26e82bda2a8b7f94b74a685b",
+      "line": 112,
+      "path": "scripts/h62/item4/generic-v08/reproduce-width-v2.py"
+     }
+    ],
+    "command": [
+     "python3",
+     "-B",
+     "scripts/h62/item4/generic-v08/reproduce-width-v2.py"
+    ],
+    "entry_line": 185,
+    "input_revision": "296a622f08ed0d6dfde8a634993baadc0741a4a1",
+    "interface": {
+     "contract": "main(argv=None): parse_args(argv); required --toolchain and --output; optional --cloud-vm-h232; no configured invocation claimed"
+    },
+    "kind": "h62-native-driver-entry-role",
+    "path": "scripts/h62/item4/generic-v08/reproduce-width-v2.py",
+    "provenance": {
+     "blob": "fd592c7823dbb18f26e82bda2a8b7f94b74a685b",
+     "commit": "395204df3a521b4d669dad8f91b752182e6ebe36",
+     "path": "scripts/h62/item4/generic-v08/reproduce-width-v2.py"
+    },
+    "purpose": "Exact guarded driver entry source retention only; no execution, pass, proof, helper, import or native-input credit.",
+    "source_blob": "fd592c7823dbb18f26e82bda2a8b7f94b74a685b"
+   },
+   {
+    "bindings": [
+     {
+      "blob": "f9d3a886912a0e43ea2c4894fa330f2c2a4550a6",
+      "line": 114,
+      "path": "scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py"
+     }
+    ],
+    "command": [
+     "python3",
+     "-B",
+     "scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py"
+    ],
+    "entry_line": 112,
+    "input_revision": "296a622f08ed0d6dfde8a634993baadc0741a4a1",
+    "interface": {
+     "contract": "export(p.parse_args()): required --root, --toolchain, --lib, --artifacts, --census, --name-census, --label; no configured invocation claimed"
+    },
+    "kind": "h62-native-driver-entry-role",
+    "path": "scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py",
+    "provenance": {
+     "blob": "f9d3a886912a0e43ea2c4894fa330f2c2a4550a6",
+     "commit": "4c17633935c53a960b6f045561e6bb4f7b64ad6c",
+     "path": "scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py"
+    },
+    "purpose": "Exact guarded driver entry source retention only; no execution, pass, proof, helper, import or native-input credit.",
+    "source_blob": "f9d3a886912a0e43ea2c4894fa330f2c2a4550a6"
+   },
+   {
+    "bindings": [
+     {
+      "blob": "8dad79469dee8d5d2e14c092fd13eb4b48cbdd4d",
+      "line": 165,
+      "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+     }
+    ],
+    "command": [
+     "python3",
+     "-B",
+     "scripts/h62/item6/migrate-yul/interfaces.py"
+    ],
+    "entry_line": 164,
+    "input_revision": "296a622f08ed0d6dfde8a634993baadc0741a4a1",
+    "interface": {
+     "contract": "required seal/compare/export mode; seal raw/probe/module/output, compare old/new/output, export --root/--toolchain/--lib/--artifacts/--census/--label; external root is not bound to this checkout"
+    },
+    "kind": "h62-native-driver-entry-role",
+    "path": "scripts/h62/item6/migrate-yul/interfaces.py",
+    "provenance": {
+     "blob": "8dad79469dee8d5d2e14c092fd13eb4b48cbdd4d",
+     "commit": "7029a97d72bde21abe4b636b8125302debdd65c9",
+     "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+    },
+    "purpose": "Exact guarded driver entry source retention only; no execution, pass, proof, helper, import or native-input credit.",
+    "source_blob": "8dad79469dee8d5d2e14c092fd13eb4b48cbdd4d"
+   },
+   {
+    "bindings": [
+     {
       "blob": "72682db024bc932d00c1909fd395c1c02ceb49db",
       "line": 12,
       "path": "scripts/h62/item1/binding-fixtures/validate_reference.py"
@@ -4931,6 +5076,281 @@
     "path": "tests/h62/item6/migrate-yul/ExportInterfacesDag.lean",
     "purpose": "H3013 reviewed native input source retention only; no execution, pass, proof or output credit.",
     "source_blob": "bb31aa7f54b1d4a42a60d125942e8e3bb5cb2f72"
+   },
+   {
+    "bindings": [
+     {
+      "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+      "line": 18,
+      "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+     },
+     {
+      "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+      "line": 25,
+      "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+     },
+     {
+      "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+      "line": 221,
+      "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+     },
+     {
+      "blob": "7959500d77df619f6db0805b973193d2b473b84b",
+      "line": 26,
+      "path": "scripts/h62/item1/duplication-scanner/bind_signature_fixture.py"
+     },
+     {
+      "blob": "7959500d77df619f6db0805b973193d2b473b84b",
+      "line": 77,
+      "path": "scripts/h62/item1/duplication-scanner/bind_signature_fixture.py"
+     },
+     {
+      "blob": "7959500d77df619f6db0805b973193d2b473b84b",
+      "line": 83,
+      "path": "scripts/h62/item1/duplication-scanner/bind_signature_fixture.py"
+     }
+    ],
+    "command": [
+     "python3",
+     "-B",
+     "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+    ],
+    "driver": {
+     "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+     "line": 224,
+     "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+    },
+    "input_revision": "296a622f08ed0d6dfde8a634993baadc0741a4a1",
+    "kind": "h62-native-remaining-input-role",
+    "operation": "run(): byte-identical PROBE staged and supplied to checked_process Lean --run with captured header JSON",
+    "path": "tests/h62/item1/duplication-scanner/HeaderImports.lean",
+    "purpose": "Retain the reviewed native input source only; no execution, pass or proof credit.",
+    "source_blob": "256cebc5be2bdd0eddbc255989e30d22033c7454"
+   },
+   {
+    "bindings": [
+     {
+      "blob": "ad926b4789f0b49b046d5789b4011de594f8e2a8",
+      "line": 10,
+      "path": "scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py"
+     },
+     {
+      "blob": "ad926b4789f0b49b046d5789b4011de594f8e2a8",
+      "line": 13,
+      "path": "scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py"
+     },
+     {
+      "blob": "ad926b4789f0b49b046d5789b4011de594f8e2a8",
+      "line": 36,
+      "path": "scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py"
+     },
+     {
+      "blob": "80c31a9ebc924b9424d50731ac15bd8ff970a11a",
+      "line": 19,
+      "path": "scripts/h62/item2/audit-readonly-calls/check_initialization.py"
+     },
+     {
+      "blob": "80c31a9ebc924b9424d50731ac15bd8ff970a11a",
+      "line": 22,
+      "path": "scripts/h62/item2/audit-readonly-calls/check_initialization.py"
+     },
+     {
+      "blob": "80c31a9ebc924b9424d50731ac15bd8ff970a11a",
+      "line": 67,
+      "path": "scripts/h62/item2/audit-readonly-calls/check_initialization.py"
+     },
+     {
+      "blob": "80c31a9ebc924b9424d50731ac15bd8ff970a11a",
+      "line": 84,
+      "path": "scripts/h62/item2/audit-readonly-calls/check_initialization.py"
+     },
+     {
+      "blob": "80c31a9ebc924b9424d50731ac15bd8ff970a11a",
+      "line": 89,
+      "path": "scripts/h62/item2/audit-readonly-calls/check_initialization.py"
+     },
+     {
+      "blob": "80c31a9ebc924b9424d50731ac15bd8ff970a11a",
+      "line": 80,
+      "path": "scripts/h62/item2/audit-readonly-calls/check_initialization.py"
+     },
+     {
+      "blob": "3f7bc0a34cd8af2f6fad18ab1040a0f0ef470a24",
+      "line": 18,
+      "path": "scripts/h62/item1/readonly-bind/check_original_callback.py"
+     },
+     {
+      "blob": "3f7bc0a34cd8af2f6fad18ab1040a0f0ef470a24",
+      "line": 20,
+      "path": "scripts/h62/item1/readonly-bind/check_original_callback.py"
+     },
+     {
+      "blob": "174e0c578d697dde31681737c3dddacae0b9a271",
+      "line": 20,
+      "path": "scripts/h62/item1/readonly-bind/check_callback_boundaries.py"
+     },
+     {
+      "blob": "174e0c578d697dde31681737c3dddacae0b9a271",
+      "line": 23,
+      "path": "scripts/h62/item1/readonly-bind/check_callback_boundaries.py"
+     },
+     {
+      "blob": "cad3c970c4c2db72e22881dc6112a642236b1f58",
+      "line": 26,
+      "path": "scripts/h62/item1/readonly-bind/check_capture_fixtures.py"
+     },
+     {
+      "blob": "eaf236f9f48b3380cee4db8912f1623eaab4a260",
+      "line": 51,
+      "path": "scripts/h62/item1/readonly-bind/check_encoding_fixture.py"
+     },
+     {
+      "blob": "eaf236f9f48b3380cee4db8912f1623eaab4a260",
+      "line": 54,
+      "path": "scripts/h62/item1/readonly-bind/check_encoding_fixture.py"
+     },
+     {
+      "blob": "eaf236f9f48b3380cee4db8912f1623eaab4a260",
+      "line": 57,
+      "path": "scripts/h62/item1/readonly-bind/check_encoding_fixture.py"
+     }
+    ],
+    "command": [
+     "python3",
+     "-B",
+     "scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py"
+    ],
+    "driver": {
+     "blob": "ad926b4789f0b49b046d5789b4011de594f8e2a8",
+     "line": 13,
+     "path": "scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py"
+    },
+    "input_revision": "296a622f08ed0d6dfde8a634993baadc0741a4a1",
+    "kind": "h62-native-remaining-input-role",
+    "operation": "compile exact PrimitiveReadWitnesses staged by configured initialization driver",
+    "path": "tests/h62/item2/audit-readonly-calls/PrimitiveReadWitnesses.lean",
+    "purpose": "H3013 exact native source-retention binding only; no execution, pass or proof credit.",
+    "source_blob": "6b169dd158259accc2ecfd46f0b943107e87009d"
+   },
+   {
+    "bindings": [
+     {
+      "blob": "fd592c7823dbb18f26e82bda2a8b7f94b74a685b",
+      "line": 149,
+      "path": "scripts/h62/item4/generic-v08/reproduce-width-v2.py"
+     },
+     {
+      "blob": "fd592c7823dbb18f26e82bda2a8b7f94b74a685b",
+      "line": 155,
+      "path": "scripts/h62/item4/generic-v08/reproduce-width-v2.py"
+     },
+     {
+      "blob": "fd592c7823dbb18f26e82bda2a8b7f94b74a685b",
+      "line": 64,
+      "path": "scripts/h62/item4/generic-v08/reproduce-width-v2.py"
+     },
+     {
+      "blob": "fd592c7823dbb18f26e82bda2a8b7f94b74a685b",
+      "line": 158,
+      "path": "scripts/h62/item4/generic-v08/reproduce-width-v2.py"
+     },
+     {
+      "blob": "fd592c7823dbb18f26e82bda2a8b7f94b74a685b",
+      "line": 90,
+      "path": "scripts/h62/item4/generic-v08/reproduce-width-v2.py"
+     },
+     {
+      "blob": "d436c1137ee353fe1a20921662d0a5739cf79fa1",
+      "line": 18,
+      "path": "scripts/h62/item4/generic-v08/census.py"
+     },
+     {
+      "blob": "790321ece20c40b1d66e43c4c5215916a5237c65",
+      "line": 16,
+      "path": "scripts/h62/item4/generic-v08/bounded.py"
+     },
+     {
+      "blob": "790321ece20c40b1d66e43c4c5215916a5237c65",
+      "line": 86,
+      "path": "scripts/h62/item4/generic-v08/bounded.py"
+     },
+     {
+      "blob": "8cb706b6ffba140bfb0da594cd6359f0e18849d2",
+      "line": 1,
+      "path": "scripts/h62/item4/generic-v08/width_resources.py"
+     },
+     {
+      "blob": "527f31b7761429cb3e2b5f416692a9ce349f5615",
+      "line": 1,
+      "path": "scripts/h62/item4/generic-v08/width_scope.py"
+     }
+    ],
+    "command": [
+     "python3",
+     "-B",
+     "scripts/h62/item4/generic-v08/reproduce-width-v2.py"
+    ],
+    "driver": {
+     "blob": "fd592c7823dbb18f26e82bda2a8b7f94b74a685b",
+     "line": 23,
+     "path": "scripts/h62/item4/generic-v08/reproduce-width-v2.py"
+    },
+    "input_revision": "296a622f08ed0d6dfde8a634993baadc0741a4a1",
+    "kind": "h62-native-remaining-input-role",
+    "operation": "fixed v2 TARGET passed through bounded Lean command",
+    "path": "tests/h62/item4/generic-v08/IntrinsicWidthsV2.lean",
+    "purpose": "Retain this individually reviewed native input source only; no execution, pass, import propagation or proof credit.",
+    "source_blob": "711e1a7d05e5434337f46e8c29a01050dbbdc85f"
+   },
+   {
+    "bindings": [
+     {
+      "blob": "f9d3a886912a0e43ea2c4894fa330f2c2a4550a6",
+      "line": 54,
+      "path": "scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py"
+     },
+     {
+      "blob": "f9d3a886912a0e43ea2c4894fa330f2c2a4550a6",
+      "line": 82,
+      "path": "scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py"
+     },
+     {
+      "blob": "f9d3a886912a0e43ea2c4894fa330f2c2a4550a6",
+      "line": 84,
+      "path": "scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py"
+     },
+     {
+      "blob": "f9d3a886912a0e43ea2c4894fa330f2c2a4550a6",
+      "line": 86,
+      "path": "scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py"
+     },
+     {
+      "blob": "012cd06de549c7c5c11bb318d9224e42e98cc0fd",
+      "line": 133,
+      "path": "scripts/h62/item6/migrate-yul/build.py"
+     },
+     {
+      "blob": "012cd06de549c7c5c11bb318d9224e42e98cc0fd",
+      "line": 98,
+      "path": "scripts/h62/item6/migrate-yul/build.py"
+     }
+    ],
+    "command": [
+     "python3",
+     "-B",
+     "scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py"
+    ],
+    "driver": {
+     "blob": "f9d3a886912a0e43ea2c4894fa330f2c2a4550a6",
+     "line": 53,
+     "path": "scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py"
+    },
+    "input_revision": "296a622f08ed0d6dfde8a634993baadc0741a4a1",
+    "kind": "h62-native-remaining-input-role",
+    "operation": "old compiler signature batch helper supplied to bounded --probe lean --run",
+    "path": "tests/h62/item6/migrate-yul/ExportCompilerSignaturesBatch.lean",
+    "purpose": "H3013 reviewed native input source retention only; no execution, pass, proof or output credit.",
+    "source_blob": "137449fa9e6db24d618b7170bc5486615b5a8c45"
    }
   ]
  },
