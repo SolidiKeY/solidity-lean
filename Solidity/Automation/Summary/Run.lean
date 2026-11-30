@@ -1,20 +1,6 @@
-import Solidity.Automation.SummaryCache
 import Solidity.Automation.SummaryContracts
 
 namespace Solidity.Automation.Summary
-
-/-- Extract the proof from an observed positive result of the actual cache/checker operation. -/
-theorem Cache.check_positive_certifies {valid : Key → Prop} (cache : Cache valid)
-    (key : Key) (verify : (k : Key) → Option (Verdict valid k))
-    (accepted : match (cache.check key verify).1 with
-      | some (.proved _) => True
-      | _ => False) : valid key := by
-  cases h : (cache.check key verify).1 with
-  | none => simp only [h] at accepted
-  | some verdict =>
-    cases verdict with
-    | proved certificate => exact certificate
-    | refuted rejected => simp only [h] at accepted
 
 /-- Every completed intrinsic call has an actual callee execution, its certified
 post-state, and precisely the return environment produced by that execution.

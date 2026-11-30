@@ -27,7 +27,7 @@ Commands for people; they prove nothing beyond the certificates they check.
 | `Automation/H28/Context.lean` | Bounded automation-benchmark checkpoint; typed scope and retained obligations are stated in the module. |
 | `Automation/H28/Prove.lean` | Bounded automation-benchmark checkpoint; typed scope and retained obligations are stated in the module. |
 | `Goals/CallSummarySoundV2.lean` | Intrinsic call outcomes, actual callee execution witnesses, ensures and exact returned environments; cached evidence is extracted from the observed check result. |
-| `Automation/Summary/Run.lean` | Positive cache-result extraction and the call/callee run correspondence, including original halt, global-frame and local-frame guarantees. |
+| `Automation/Summary/Run.lean` | Call/callee run correspondence, including original halt, global-frame and local-frame guarantees. |
 | `Automation/Summary/Sound.lean` | `call_summary_sound` connects direct and returned certificates to `callSummarySound_v2`, without a separately supplied cached certificate. |
 | `Tools/VerifierMetadata.lean` | Additive kernel facts tying each reported `postFails` index to the exact typed false postcondition clause and final run state; no source span, original-obligation or candidate association is inferred. |
 | `Tools/ExecutableGoalBinding.lean` | Exact executable-goal failure at a proved same candidate; retains distinct source-values equality obligations and makes no importer transport or source-authentication claim. |
