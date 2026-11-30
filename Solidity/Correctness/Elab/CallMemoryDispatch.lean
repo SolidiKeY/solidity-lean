@@ -71,10 +71,10 @@ private theorem read_twice {α : Type} (f : ElabScope → ElabScope → ElabM α
     (do let a ← read; let b ← read; f a b) = (do let a ← read; f a a) := rfl
 
 -- This syntax is local to the equation proof's module.
-local syntax "memory_bind_step" : tactic
+local syntax "memory_bind_step" term:max term:max : tactic
 open Lean Meta Elab Tactic in
 elab_rules : tactic
-  | `(tactic| memory_bind_step) => do
+  | `(tactic| memory_bind_step $bindLemma:term $readLemma:term) => do
     let t ← getMainTarget
     let some (_, lhs, rhs) := t.eq? | throwError "expected equality"
     if lhs == rhs then
@@ -87,12 +87,12 @@ elab_rules : tactic
         let f := a[5]!
         if f.isLambda && f.bindingBody!.isAppOfArity ``Bind.bind 6 &&
             f.bindingBody!.getAppArgs[4]! == a[4]! then
-          evalTactic (← `(tactic| rw [read_twice]))
+          evalTactic (← `(tactic| rw [($readLemma)]))
           return
     unless lhs.isAppOfArity ``Bind.bind 6 && rhs.isAppOfArity ``Bind.bind 6 &&
         lhs.getAppArgs[4]! == rhs.getAppArgs[4]! do
       throwError "not a shared bind"
-    evalTactic (← `(tactic| apply bind_right; intro))
+    evalTactic (← `(tactic| apply $bindLemma; intro))
 /-- Factoring only the callback-free prefix leaves the production body unchanged. -/
 theorem fnMemoryDispatchWith_prefix (rc : PanicProducerRec C) (h : RawExpr)
     (ty : String) (args : List RawExpr) :
@@ -117,7 +117,7 @@ theorem fnMemoryDispatchWith_prefix (rc : PanicProducerRec C) (h : RawExpr)
       intro T
       dsimp only [finish, prepare, done, MemoryDispatchInput.dispatch]
       repeat' first
-        | memory_bind_step
+        | memory_bind_step bind_right read_twice
         | simp (config := { failIfUnchanged := true }) only [bind_assoc, pure_bind, *]
         | split
         | solve_by_elim
@@ -125,7 +125,7 @@ theorem fnMemoryDispatchWith_prefix (rc : PanicProducerRec C) (h : RawExpr)
     repeat' first
       | simp (config := { zetaDelta := false, failIfUnchanged := true }) only
           [bind_assoc, pure_bind, *]
-      | memory_bind_step
+      | memory_bind_step bind_right read_twice
       | rfl
       | split
       | solve_by_elim
