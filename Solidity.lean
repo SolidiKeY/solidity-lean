@@ -8,6 +8,7 @@ import Solidity.Automation.H28.Chain
 import Solidity.Automation.H28.Context
 import Solidity.Automation.H28.Prove
 import Solidity.Automation.Summary.Run
+import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryCache
 import Solidity.Automation.SummaryContracts
 import Solidity.Automation.SummaryTests
