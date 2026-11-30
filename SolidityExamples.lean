@@ -286,6 +286,7 @@ import Solidity.Examples.ElabTotal.Guard
 import Solidity.Examples.ElabTotal.HashCongruence
 import Solidity.Examples.ElabTotal.HoistCongruence
 import Solidity.Examples.ElabTotal.HoistEncodeCongruence
+import Solidity.Examples.ElabTotal.KnotV2
 import Solidity.Examples.ElabTotal.Lower
 import Solidity.Examples.ElabTotal.Measure
 import Solidity.Examples.ElabTotal.MeasureV2
@@ -316,6 +317,7 @@ import Solidity.Examples.GoalPins.Probe
 import Solidity.Examples.Goals
 import Solidity.Examples.Goals.AuditData
 import Solidity.Examples.Goals.BenchmarkBudgetsMet
+import Solidity.Examples.Goals.BenchmarkCorpus
 import Solidity.Examples.Goals.CallSummarySound
 import Solidity.Examples.Goals.CertificateCheckSound
 import Solidity.Examples.Goals.CommentsAsCode
@@ -323,6 +325,7 @@ import Solidity.Examples.Goals.DedupStatementsPreserved
 import Solidity.Examples.Goals.DifferentialAgreement
 import Solidity.Examples.Goals.DocHistoryPurged
 import Solidity.Examples.Goals.DocLintClean
+import Solidity.Examples.Goals.EditorFeatures
 import Solidity.Examples.Goals.ElabTotal
 import Solidity.Examples.Goals.Endpoint
 import Solidity.Examples.Goals.FastModeAgrees
@@ -348,9 +351,11 @@ import Solidity.Examples.Goals.PanicProvenance
 import Solidity.Examples.Goals.PanicRun
 import Solidity.Examples.Goals.PanicSource
 import Solidity.Examples.Goals.Plan
+import Solidity.Examples.Goals.Playground
 import Solidity.Examples.Goals.ProseCalibrated
 import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.Shrink
+import Solidity.Examples.Goals.SoundnessRedTeam
 import Solidity.Examples.Goals.StructuralTotalWide
 import Solidity.Examples.Goals.Taclets
 import Solidity.Examples.Goals.Total
@@ -429,6 +434,9 @@ import Solidity.Examples.Lowering.Total.StructUnitInference
 import Solidity.Examples.Lowering.Total.SuccessfulContext
 import Solidity.Examples.Lowering.Total.SuccessfulExpr
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Assign
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Tuple
+import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps
 import Solidity.Examples.Lowering.Total.TransientDecode
 import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
