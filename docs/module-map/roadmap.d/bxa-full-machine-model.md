@@ -43,3 +43,5 @@
 | `Backend/Passes/Bytes/FullMachine/CheckFragmentSource.lean` | Original typed require/assert failure payload association with the static artifact, retaining full byte-state observations and explicit local condition-evaluation boundary. |
 | `Backend/Passes/Bytes/FullMachine/CheckSuccess.lean` | Original true-check source success and actual four-step full-state byte completion, with all-observation equivalence and explicit condition-lowering boundary. |
 | `Backend/Passes/Bytes/FullMachine/SymbolicCheck.lean` | Actual symbolic check assembly with internally bounded literal-condition layout, exact emitted code and scanner-valid relocated target. |
+| `Backend/Passes/Bytes/FullMachine/SymbolicCheckTrace.lean` | Checked execution of relocated conditional packets and exact full-state false-arm observations. |
+| `Backend/Passes/Bytes/FullMachine/SymbolicCheckLiteral.lean` | Actual literal condition transport into relocated checks, original source outcomes and full-state byte success/failure observations. |

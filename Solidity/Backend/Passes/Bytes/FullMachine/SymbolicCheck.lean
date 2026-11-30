@@ -95,6 +95,27 @@ def immediate (condition assertion : Bool) (suffix : Program) :
     Vector UInt8 (width condition assertion suffix) :=
   LabelExec.labelImm (items (conditionCode condition) assertion suffix) 0
 
+theorem immediate_value (condition assertion : Bool) (suffix : Program) :
+    (Scalar.immediate (immediate condition assertion suffix).toList).toNat =
+      33 + (width condition assertion suffix).val + 2 +
+        size (Failure.emit 0 (CheckFragment.input assertion)) := by
+  have fit : 0 + tagOffset (asmWidths 0 (items (conditionCode condition) assertion suffix))
+      (items (conditionCode condition) assertion suffix) 0 <
+      256 ^ (width condition assertion suffix).val := by
+    apply asmWidths_fit
+    · rw [refs_eq]; simp
+    · rw [target_offset]
+      have bounded := condition_fits condition assertion
+      rw [condition_size] at bounded
+      simp only [Nat.zero_add, condition_size]
+      change 33 + 32 + 2 + _ < 256 ^ 32
+      unfold CheckFragment.destination at bounded
+      omega
+  simp only [Nat.zero_add, width] at fit
+  rw [immediate, LabelExec.labelImm, LabelExec.immediate_fit _ _ fit,
+    target_offset, condition_size]
+  rfl
+
 /-- Exact literal preservation around the actually resolved symbolic PUSH. -/
 theorem code (condition assertion : Bool) (suffix : Program) :
     (artifact condition assertion suffix).code = conditionCode condition ++
