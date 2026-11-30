@@ -363,13 +363,20 @@ def remaining_policy_specific_controls(env):
         RP_GIT_MATCHES = {target: (1, '/cache/', output)}
         tracked = commit({directory + '/' + output: 'tracked\n'}, 'tracked policy output')
         rejected(tracked, 'output is tracked', standalone=[source, row])
-        # Negation and ancestor suppression cannot count as use of this policy.
+        # Negation and an unmatched rule cannot count as use of this policy.
         for text in ('!/cache/\n', '/other/\n'):
             changed = commit({target: text}, 'changed policy rule')
             altered = dict(row, source_blob=blob(changed, target), input_revision=changed.ref)
             RP_REVIEWED = frozenset({_rp_key(altered)})
             RP_GIT_MATCHES = {target: (1, text.strip(), 'cache/untracked.txt')}
             rejected(changed, 'Git match differs', standalone=[source, altered])
+        ancestor = repo.texts.get('tests/.gitignore', '')
+        suppressed = commit({target: '/cache/\n', 'tests/.gitignore': ancestor + '\n/policy_git_control/\n'},
+                            'ancestor suppresses child policy')
+        RP_REVIEWED = frozenset({_rp_key(row)})
+        RP_GIT_MATCHES = {target: (1, '/cache/', 'cache/untracked.txt')}
+        rejected(suppressed, 'Git match differs', standalone=[source, row])
+        commit({'tests/.gitignore': ancestor}, 'restore ancestor policy')
     finally:
         RP_REVIEWED, RP_PROJECTS, RP_GIT_MATCHES = saved
 
