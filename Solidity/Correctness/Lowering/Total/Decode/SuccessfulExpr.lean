@@ -1,6 +1,6 @@
 import Solidity.Correctness.Lowering.Total.Decode.Calls
 import Solidity.Source.ValueProgress
-import Solidity.Syntax.Elab.Measure
+import Solidity.Syntax.Elab.CallMeasure
 import Solidity.Correctness.Lowering.Total.Versions.Self
 
 /-!
@@ -180,17 +180,17 @@ theorem inferN_bytes (bs : List Nat) :
 theorem foldConst_infers {T R e out} (h : RawExpr.foldConst e = .ok out) :
     out = e ∨ ∃ s τ, ∃ d : Typed Γ s τ, ExprX T R out s ∧
       ∀ n, Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩ := by
-  unfold RawExpr.foldConst at h; split at h
-  · cases h; exact Or.inl rfl
-  · split at h
-    · cases h
-    · dsimp only at h; split at h <;> cases h
-      all_goals exact Or.inr ⟨_, _, .const rfl rfl rfl, (by first | exact .num _ | exact .neg (.num _)), fun _ => rfl⟩
+  rcases ElabHoist.foldConst_same_or_lit e out h with h | h
+  · exact Or.inl h
+  · unfold RawExpr.isLit at h; split at h <;> cases h <;> exact Or.inr ⟨_, _, .const rfl rfl rfl, (by first | exact .num _ | exact .neg (.num _)), fun _ => rfl⟩
 variable {T : Tables} {R : Registry} (C : Contract) [FreshNames]
 /-- Exact capture transition for every local type, retaining the actual freshness refusal. -/
 theorem captureAs_run (base : String) (t : LocalTy) (sc : ElabScope) (Γ : ECtx) (k : Nat) (m : CallMemo) :
     captureAs C base t sc (Γ, k) m = (checkFresh C Γ (toString (Var.fresh base k))).map
       (fun _ => ((Var.fresh base k, ((toString (Var.fresh base k), t) :: Γ, k + 1)), m)) := by cases h : checkFresh C Γ (toString (Var.fresh base k)) <;> simp only [captureAs, freshCapture, declare, bind, pure, get, set, liftM, ReaderT.bind, StateT.bind, StateT.get, StateT.set, ReaderT.pure, StateT.pure, StateT.lift, Except.bind, Except.map, Except.pure, getThe, MonadStateOf.get, monadLift, MonadLift.monadLift, h]
+/-- Reference capture reads metadata from the original context before allocating its binding. -/
+theorem captureRef_run (base : String) (t : LocalTy) (e : RawExpr) (sc : ElabScope) (Γ : ECtx) (k : Nat) (m : CallMemo) :
+    captureRef C base t e sc (Γ, k) m = captureAs C base (t.withShape (exprShape C Γ e)) sc (Γ, k) m := by simp only [captureRef, ctx, bind, ReaderT.bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure, StateT.pure, Except.pure, Except.bind, liftM, monadLift, MonadLift.monadLift]
 /-- Actual capture preserves spelling: its successful result is the original expression or a generated local name. No Source typing claim is made here. -/
 theorem capture_spells {e : RawExpr} {t : Syn .expr} (he : ExprX T R e t) :
     ElabControlProof.Obs (captureExpr C e) (fun out => ∃ t, ExprX T R out.2 t) := fun sc st m out st' m' run =>
