@@ -191,6 +191,10 @@ theorem captureAs_run (base : String) (t : LocalTy) (sc : ElabScope) (Γ : ECtx)
 /-- Reference capture reads metadata from the original context before allocating its binding. -/
 theorem captureRef_run (base : String) (t : LocalTy) (e : RawExpr) (sc : ElabScope) (Γ : ECtx) (k : Nat) (m : CallMemo) :
     captureRef C base t e sc (Γ, k) m = captureAs C base (t.withShape (exprShape C Γ e)) sc (Γ, k) m := by simp only [captureRef, ctx, bind, ReaderT.bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure, StateT.pure, Except.pure, Except.bind, liftM, monadLift, MonadLift.monadLift]
+omit [FreshNames] in /-- Metadata attachment preserves the counter and memo, including failure for an absent binding. -/
+theorem declareShape_run (x : Name) (ws : List (String × Nat)) (sc : ElabScope) (Γ : ECtx) (k : Nat) (m : CallMemo) :
+    declareShape x ws sc (Γ, k) m = (Γ.setShape x ws).map (fun Γ' => (((), (Γ', k)), m)) := by
+  cases h : Γ.setShape x ws <;> simp only [declareShape, ElabM.lift, StateT.lift, bind, ReaderT.bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, set, StateT.set, pure, StateT.pure, Except.pure, Except.bind, Except.map, liftM, monadLift, MonadLift.monadLift, h]
 /-- Actual capture preserves spelling: its successful result is the original expression or a generated local name. No Source typing claim is made here. -/
 theorem capture_spells {e : RawExpr} {t : Syn .expr} (he : ExprX T R e t) :
     ElabControlProof.Obs (captureExpr C e) (fun out => ∃ t, ExprX T R out.2 t) := fun sc st m out st' m' run =>
@@ -216,16 +220,6 @@ theorem hoistCallArgs_spells (H : RawExpr → ElabM (SProg C × RawExpr))
       (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := fun sc st m out st' m' run =>
   exprs_of_each _ (ElabCallArgsGood.hoistCallArgsWith_preserves C _ (fun x => ⟨_, .name x⟩) H stmt f args hin hh sc st m out st' m' run)
 
-private theorem named_step (rc : ElabRec C) (f : String) (ns : List String)
-    (args : List RawExpr) : hoistWith C rc (.named f ns args) = (do
-    -- the members' order; an effect may not move
-    let flds := (C.structFields f).map (·.1)
-    if flds.isEmpty then throw s!"{f}(\{…}): {f} is not a struct or a function declared before this one"
-    unless ns.length == flds.length && flds.all ns.contains do
-      throw s!"{f}(\{…}) names each member of {f} once: {flds}"
-    if ns != flds && args.any (·.hasIncDec) then
-      throw s!"{f}(\{…}): an argument with an effect, out of the members' order"
-    rc.hoist (.call f (flds.map fun g => (Semantics.lookupBy g (ns.zip args)).getD (.num 0)))) := rfl
 /-- Successful named-struct hoisting enforces the existing member and effect order guards and runs its callback on exactly the declaration-ordered call. This is a producer fact, not a new Source spelling or typing premise. -/
 theorem named_run (rc : ElabRec C) (f : String) (ns : List String) (args : List RawExpr)
     (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (out : SProg C × RawExpr)
@@ -235,7 +229,13 @@ theorem named_run (rc : ElabRec C) (f : String) (ns : List String) (args : List 
       (ns != fs && args.any (·.hasIncDec)) = false ∧
       rc.hoist (.call f (fs.map fun g => (Semantics.lookupBy g (ns.zip args)).getD (.num 0)))
         sc st m = .ok ((out, st'), m') := by
-  rw [named_step]; dsimp only
+  -- the members' order; an effect may not move
+  change (do
+    let fs := (C.structFields f).map (fun p : Name × Ty => p.1)
+    if fs.isEmpty then throw _
+    unless ns.length == fs.length && fs.all ns.contains do throw _
+    if ns != fs && args.any (·.hasIncDec) then throw _
+    rc.hoist (.call f (fs.map fun g => (Semantics.lookupBy g (ns.zip args)).getD (.num 0)))) sc st m = _ ↔ _; dsimp only
   (repeat' split) <;> simp_all only [Bool.not_eq_true, Bool.false_eq_true, Bool.true_eq_false, and_self, true_and, false_and, iff_false, pure_bind] <;> (intro h; cases h)
 /-- Draft operation tags: each tag changes only its own operator, never child evaluation. -/
 inductive WrapOp where
