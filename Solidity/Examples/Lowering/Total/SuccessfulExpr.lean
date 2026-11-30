@@ -9,6 +9,9 @@ open Source
 private def Γ : Source.Ctx :=
   { env := (Syn.unit .nil).env, scope := none, locals := [("x", .int IntTy.u256), ("b", .bool)] }
 private def ty (e : Syn .expr) : Option STy := (Typed.infer Γ e).map (·.1)
+/-- The exact successful inference equation used by the positive checks. -/
+private abbrev InfersAs (n : Nat) (Γ : Source.Ctx) (e : Syn .expr) (τ : STy) :=
+  ∃ d, Typed.inferN n Γ e = some ⟨τ, d⟩
 private def one : Syn .expr := .lit (.num (.dec 1 0 0))
 -- Numeric locals accept prefix and suffix forms; booleans and rvalues are refused.
 #guard ty (.unaryPrefix .inc (.ident "x")) = some (.int IntTy.u256)
@@ -29,29 +32,21 @@ private def one : Syn .expr := .lit (.num (.dec 1 0 0))
 
 open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
 -- Apply each exported family to a concrete Source inference problem.
-example : ∃ d, Typed.inferN 3 Γ (.unaryPrefix .inc (.ident "x")) =
-    some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_preInc rfl rfl⟩
-example : ∃ d, Typed.inferN 3 Γ (.unaryPrefix .dec (.ident "x")) =
-    some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_preDec rfl rfl⟩
-example : ∃ d, Typed.inferN 3 Γ (.unarySuffix .inc (.ident "x")) =
-    some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_suffix .inc rfl rfl⟩
+example : InfersAs 3 Γ (.unaryPrefix .inc (.ident "x")) (.int IntTy.u256) := ⟨_, inferN_preInc rfl rfl⟩
+example : InfersAs 3 Γ (.unaryPrefix .dec (.ident "x")) (.int IntTy.u256) := ⟨_, inferN_preDec rfl rfl⟩
+example : InfersAs 3 Γ (.unarySuffix .inc (.ident "x")) (.int IntTy.u256) := ⟨_, inferN_suffix .inc rfl rfl⟩
 example : Typed.inferN 3 Γ (.unarySuffix .inc (.ident "b")) = none :=
   inferN_suffix_refused .inc rfl rfl
-example : ∃ d, Typed.inferN 3 Γ (.unaryPrefix .delete (.ident "x")) =
-    some ⟨.tuple [], d⟩ := ⟨_, inferN_delete rfl rfl rfl⟩
-example : ∃ d, Typed.inferN 3 Γ (.inlineArray (.ident "x") (.cons one .nil)) =
-    some ⟨.array .memory (.int IntTy.u256) (some 2), d⟩ :=
+example : InfersAs 3 Γ (.unaryPrefix .delete (.ident "x")) (.tuple []) := ⟨_, inferN_delete rfl rfl rfl⟩
+example : InfersAs 3 Γ (.inlineArray (.ident "x") (.cons one .nil)) (.array .memory (.int IntTy.u256) (some 2)) :=
   ⟨_, inferN_inlineArray (τs := [.rational (NumLit.dec 1 0 0).value]) rfl rfl rfl rfl rfl⟩
-example : ∃ d, Typed.inferN 3 Γ
-    (.call (.new (.array (.elem (.int false 256 (by decide))) .none))
-      (.positional (.cons one .nil))) =
-    some ⟨.array .memory (.int IntTy.u256) none, d⟩ :=
+example : InfersAs 3 Γ
+    (.call (.new (.array (.elem (.int false 256 (by decide))) .none)) (.positional (.cons one .nil)))
+    (.array .memory (.int IntTy.u256) none) :=
   ⟨_, inferN_newArray rfl rfl rfl rfl⟩
 -- Assignment effects use real local lvalues and preserve refusal boundaries.
-example : ∃ d, Typed.inferN 3 Γ (.assign .assign (.ident "x") one) =
-    some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_assign rfl rfl rfl rfl⟩
-example : ∃ d, Typed.inferN 3 Γ (.assign .add (.ident "x") one) =
-    some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_compound .add (by decide) rfl rfl rfl⟩
+example : InfersAs 3 Γ (.assign .assign (.ident "x") one) (.int IntTy.u256) := ⟨_, inferN_assign rfl rfl rfl rfl⟩
+example : InfersAs 3 Γ (.assign .add (.ident "x") one) (.int IntTy.u256) := ⟨_, inferN_compound .add (by decide) rfl rfl rfl⟩
 #guard ty (.assign .assign (.ident "x") (.lit (.bool true))) = none
 #guard ty (.assign .assign one one) = none
 -- Compound typing admits zero; this is not a claim of runtime success.
@@ -59,40 +54,34 @@ example : ∃ d, Typed.inferN 3 Γ (.assign .add (.ident "x") one) =
 private def copyΓ : Source.Ctx := {Γ with locals :=
   [("xs", .array .storage (.array .storage (.int IntTy.u256) none) none),
    ("ys", .array .memory (.int IntTy.u256) none)]}
-example : ∃ d, Typed.inferN 4 copyΓ
-    (.assign .assign (.index (.ident "xs") (.some one)) (.ident "ys")) =
-    some ⟨.array .storage (.int IntTy.u256) none, d⟩ :=
+example : InfersAs 4 copyΓ (.assign .assign (.index (.ident "xs") (.some one)) (.ident "ys"))
+    (.array .storage (.int IntTy.u256) none) :=
   ⟨_, inferN_assignCopy rfl rfl rfl rfl rfl⟩
-example : ∃ d, Typed.inferN 3 copyΓ (.index (.ident "ys") (.some one)) =
-    some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_indexArray rfl rfl rfl rfl⟩
+example : InfersAs 3 copyΓ (.index (.ident "ys") (.some one)) (.int IntTy.u256) := ⟨_, inferN_indexArray rfl rfl rfl rfl⟩
 #guard (Typed.infer copyΓ (.index (.ident "ys") (.some (.lit (.bool true))))).isNone
 #guard ty (.index (.inlineArray (.ident "x") .nil) (.some one)) = none
 
-example : ∃ d, Typed.inferN 4 copyΓ (.index (.ident "ys") (.some (.addSub .add one one))) =
-    some ⟨.int IntTy.u256, d⟩ := ⟨_, inferN_indexArray rfl rfl rfl rfl⟩
+example : InfersAs 4 copyΓ (.index (.ident "ys") (.some (.addSub .add one one))) (.int IntTy.u256) :=
+  ⟨_, inferN_indexArray rfl rfl rfl rfl⟩
 private def mapΓ : Source.Ctx := {Γ with locals := [("m", .mapping (.int IntTy.u256) .bool)]}
-example : ∃ d, Typed.inferN 3 mapΓ (.index (.ident "m") (.some one)) =
-    some ⟨.bool, d⟩ := ⟨_, inferN_indexMapping rfl rfl rfl⟩
+example : InfersAs 3 mapΓ (.index (.ident "m") (.some one)) (.bool) := ⟨_, inferN_indexMapping rfl rfl rfl⟩
 #guard (Typed.infer mapΓ (.index (.ident "m") (.some (.lit (.bool true))))).isNone
-example : ∃ d, Typed.inferN 3 {mapΓ with locals := [("m", .mapping .bool .bool)]}
-    (.index (.ident "m") (.some (.lit (.bool true)))) = some ⟨.bool, d⟩ :=
+example : InfersAs 3 {mapΓ with locals := [("m", .mapping .bool .bool)]}
+    (.index (.ident "m") (.some (.lit (.bool true)))) (.bool) :=
   ⟨_, inferN_indexMapping rfl rfl rfl⟩
 
 private def bytesΓ : Source.Ctx := {Γ with locals :=
   [("bs", .bytes .memory), ("b2", .fixedBytes 2 (by decide)), ("b1", .fixedBytes 1 (by decide))]}
-example : ∃ d, Typed.inferN 3 bytesΓ (.index (.ident "bs") (.some one)) =
-    some ⟨.fixedBytes 1 (by decide), d⟩ := ⟨_, inferN_indexBytes rfl rfl rfl rfl rfl⟩
-example : ∃ d, Typed.inferN 3 bytesΓ (.index (.ident "b2") (.some one)) =
-    some ⟨.fixedBytes 1 (by decide), d⟩ := ⟨_, inferN_indexBytes rfl rfl rfl rfl rfl⟩
+example : InfersAs 3 bytesΓ (.index (.ident "bs") (.some one)) (.fixedBytes 1 (by decide)) :=
+  ⟨_, inferN_indexBytes rfl rfl rfl rfl rfl⟩
+example : InfersAs 3 bytesΓ (.index (.ident "b2") (.some one)) (.fixedBytes 1 (by decide)) :=
+  ⟨_, inferN_indexBytes rfl rfl rfl rfl rfl⟩
 #guard (Typed.infer bytesΓ (.index (.ident "b1") (.some one))).isNone
 #guard (Typed.infer bytesΓ (.index (.ident "bs") (.some (.lit (.bool true))))).isNone
 -- Tuple mobility, environment admission, shadowing, and refusal boundaries.
-example : ∃ d, Typed.inferN 3 Γ (.tuple (.some (.ident "x"))
-    (.cons (.some (.ident "b")) .nil)) =
-    some ⟨.tuple [.int IntTy.u256, .bool], d⟩ :=
+example : InfersAs 3 Γ (.tuple (.some (.ident "x")) (.cons (.some (.ident "b")) .nil)) (.tuple [.int IntTy.u256, .bool]) :=
   ⟨_, inferN_tuple (τ := .int IntTy.u256) (σ := .bool) (σs := []) rfl rfl⟩
-example : ∃ d, Typed.inferN 3 Γ (.member (.ident "msg") "sender") =
-    some ⟨.address false, d⟩ := ⟨_, inferN_magic rfl rfl rfl rfl⟩
+example : InfersAs 3 Γ (.member (.ident "msg") "sender") (.address false) := ⟨_, inferN_magic rfl rfl rfl rfl⟩
 #guard ty (.member (.ident "msg") "value") = some (.int IntTy.u256)
 #guard ty (.member (.ident "block") "timestamp") = some (.int IntTy.u256)
 #guard (Typed.infer {Γ with msgValue := false} (.member (.ident "msg") "value")).isNone
@@ -104,15 +93,14 @@ open Solidity.Correctness.Lowering.Total.Decode
 open Solidity.Correctness.Lowering.Total.CallSpellExt
 example (T : Tables) (bs : List Nat) :
     Calls.expr T registry1 (.bytesLit bs) = some (BytesLiteral.spelling bs) := bytes_call rfl bs
-example (bs : List Nat) : ∃ d, Typed.inferN 1 Γ (BytesLiteral.spelling bs) =
-    some ⟨.stringLit (BytesLiteral.bytes bs), d⟩ := ⟨_, inferN_bytes bs⟩
+example (bs : List Nat) : InfersAs 1 Γ (BytesLiteral.spelling bs) (.stringLit (BytesLiteral.bytes bs)) := ⟨_, inferN_bytes bs⟩
 #guard (Calls.expr tables1 registry1 (.call bytesLitName [.bool true])).isNone
 
 private def Γself : Source.Ctx :=
   {Γ with scope := some "C", env := (Syn.unit (.cons (.contract false "C" .none .nil .nil) .nil)).env}
-example : ∃ d, Typed.inferN 2 Γself thisAddress = some ⟨.address false, d⟩ :=
+example : InfersAs 2 Γself thisAddress (.address false) :=
   ⟨_, inferN_thisAddress rfl rfl⟩
-example : ∃ d, Typed.inferN 3 Γself thisBalance = some ⟨.int IntTy.u256, d⟩ :=
+example : InfersAs 3 Γself thisBalance (.int IntTy.u256) :=
   ⟨_, inferN_thisBalance rfl rfl⟩
 #guard (Typed.infer {Γself with scope := none} thisAddress).isNone
 #guard ty (.member (.ident "msg") "data") = none

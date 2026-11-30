@@ -30,3 +30,8 @@
 | `Backend/Passes/Bytes/FullMachine/CheckedMemory.lean` | Bidirectional checked compatibility for original successful memory/hash/environment runs, deriving support and characterizing intermediate capacity locally. |
 | `Backend/Passes/Bytes/FullMachine/CheckedDivergence.lean` | Bidirectional full-state raw/checked infinite-trace compatibility and exact reached-overflow obstruction under unbounded raw continuation. |
 | `Backend/Passes/Bytes/FullMachine/RawFault.lean` | Actual finite checked fault iff reached overflow under unbounded raw continuation, composed through the existing iterator and diagnostic-state policy. |
+| `Examples/Backend/BytesFullMachine/OverflowLoop.lean` | Actual stack-growing backward byte loop: unbounded raw continuation but finite checked overflow fault, with a closed empty-stack witness and full memory/store/frame preservation. |
+| `Backend/Passes/Bytes/FullMachine/Producer.lean` | Approved static typed producer signature and exact artifact encoding; concrete production and correctness remain obligations. |
+| `Backend/Passes/Bytes/FullMachine/Observation.lean` | Approved independent full-state finite/divergent/refused observations, uniqueness and unchanged v1 accepted-stage compatibility. |
+| `Backend/Passes/Bytes/FullMachine/Artifact.lean` | Actual total assembly of literal opcode programs, exact code/link references and bidirectional preservation of every independent full-state observation. |
+| `Backend/Passes/Bytes/FullMachine/ObservationTotal.lean` | Classical exhaustiveness and unique existence of the approved byte observations for every byte program and full initial state. |
