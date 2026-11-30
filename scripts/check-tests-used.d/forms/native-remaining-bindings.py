@@ -1,6 +1,8 @@
 # H3013: opt-in source retention for individually reviewed bounded native-loop
 # inputs. Loaded only through registry.py. Each production binding is reviewed
 # against the authoritative H3013 packet at 296a622f08ed0d6dfde8a634993baadc0741a4a1.
+# H3229 additionally binds its same two utility sources through landed guarded
+# producers; those new producer blobs do not apply retroactively to that REV.
 # Commands identify bare kept driver entries; required runtime arguments, modes
 # and prerequisites are described by operation and are never certified to run.
 #
@@ -118,6 +120,8 @@ H62_NATIVE_REMAINING_REVIEWED = frozenset({
     ('tests/h62/item2/audit-readonly-calls/PrimitiveReadWitnesses.lean', '6b169dd158259accc2ecfd46f0b943107e87009d', 'scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py', 'ad926b4789f0b49b046d5789b4011de594f8e2a8', 13, ('python3', '-B', 'scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py'), 'compile exact PrimitiveReadWitnesses staged by configured initialization driver', (('scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py', 'ad926b4789f0b49b046d5789b4011de594f8e2a8', 10), ('scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py', 'ad926b4789f0b49b046d5789b4011de594f8e2a8', 13), ('scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py', 'ad926b4789f0b49b046d5789b4011de594f8e2a8', 36), ('scripts/h62/item2/audit-readonly-calls/check_initialization.py', '80c31a9ebc924b9424d50731ac15bd8ff970a11a', 19), ('scripts/h62/item2/audit-readonly-calls/check_initialization.py', '80c31a9ebc924b9424d50731ac15bd8ff970a11a', 22), ('scripts/h62/item2/audit-readonly-calls/check_initialization.py', '80c31a9ebc924b9424d50731ac15bd8ff970a11a', 67), ('scripts/h62/item2/audit-readonly-calls/check_initialization.py', '80c31a9ebc924b9424d50731ac15bd8ff970a11a', 84), ('scripts/h62/item2/audit-readonly-calls/check_initialization.py', '80c31a9ebc924b9424d50731ac15bd8ff970a11a', 89), ('scripts/h62/item2/audit-readonly-calls/check_initialization.py', '80c31a9ebc924b9424d50731ac15bd8ff970a11a', 80), ('scripts/h62/item1/readonly-bind/check_original_callback.py', '3f7bc0a34cd8af2f6fad18ab1040a0f0ef470a24', 18), ('scripts/h62/item1/readonly-bind/check_original_callback.py', '3f7bc0a34cd8af2f6fad18ab1040a0f0ef470a24', 20), ('scripts/h62/item1/readonly-bind/check_callback_boundaries.py', '174e0c578d697dde31681737c3dddacae0b9a271', 20), ('scripts/h62/item1/readonly-bind/check_callback_boundaries.py', '174e0c578d697dde31681737c3dddacae0b9a271', 23), ('scripts/h62/item1/readonly-bind/check_capture_fixtures.py', 'cad3c970c4c2db72e22881dc6112a642236b1f58', 26), ('scripts/h62/item1/readonly-bind/check_encoding_fixture.py', 'eaf236f9f48b3380cee4db8912f1623eaab4a260', 51), ('scripts/h62/item1/readonly-bind/check_encoding_fixture.py', 'eaf236f9f48b3380cee4db8912f1623eaab4a260', 54), ('scripts/h62/item1/readonly-bind/check_encoding_fixture.py', 'eaf236f9f48b3380cee4db8912f1623eaab4a260', 57))),
     ('tests/h62/item4/generic-v08/IntrinsicWidthsV2.lean', '711e1a7d05e5434337f46e8c29a01050dbbdc85f', 'scripts/h62/item4/generic-v08/reproduce-width-v2.py', 'fd592c7823dbb18f26e82bda2a8b7f94b74a685b', 23, ('python3', '-B', 'scripts/h62/item4/generic-v08/reproduce-width-v2.py'), 'fixed v2 TARGET passed through bounded Lean command', (('scripts/h62/item4/generic-v08/reproduce-width-v2.py', 'fd592c7823dbb18f26e82bda2a8b7f94b74a685b', 149), ('scripts/h62/item4/generic-v08/reproduce-width-v2.py', 'fd592c7823dbb18f26e82bda2a8b7f94b74a685b', 155), ('scripts/h62/item4/generic-v08/reproduce-width-v2.py', 'fd592c7823dbb18f26e82bda2a8b7f94b74a685b', 64), ('scripts/h62/item4/generic-v08/reproduce-width-v2.py', 'fd592c7823dbb18f26e82bda2a8b7f94b74a685b', 158), ('scripts/h62/item4/generic-v08/reproduce-width-v2.py', 'fd592c7823dbb18f26e82bda2a8b7f94b74a685b', 90), ('scripts/h62/item4/generic-v08/census.py', 'd436c1137ee353fe1a20921662d0a5739cf79fa1', 18), ('scripts/h62/item4/generic-v08/bounded.py', '790321ece20c40b1d66e43c4c5215916a5237c65', 16), ('scripts/h62/item4/generic-v08/bounded.py', '790321ece20c40b1d66e43c4c5215916a5237c65', 86), ('scripts/h62/item4/generic-v08/width_resources.py', '8cb706b6ffba140bfb0da594cd6359f0e18849d2', 1), ('scripts/h62/item4/generic-v08/width_scope.py', '527f31b7761429cb3e2b5f416692a9ce349f5615', 1))),
     ('tests/h62/item6/migrate-yul/ExportCompilerSignaturesBatch.lean', '137449fa9e6db24d618b7170bc5486615b5a8c45', 'scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py', 'f9d3a886912a0e43ea2c4894fa330f2c2a4550a6', 53, ('python3', '-B', 'scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py'), 'old compiler signature batch helper supplied to bounded --probe lean --run', (('scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py', 'f9d3a886912a0e43ea2c4894fa330f2c2a4550a6', 54), ('scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py', 'f9d3a886912a0e43ea2c4894fa330f2c2a4550a6', 82), ('scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py', 'f9d3a886912a0e43ea2c4894fa330f2c2a4550a6', 84), ('scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py', 'f9d3a886912a0e43ea2c4894fa330f2c2a4550a6', 86), ('scripts/h62/item6/migrate-yul/build.py', '012cd06de549c7c5c11bb318d9224e42e98cc0fd', 133), ('scripts/h62/item6/migrate-yul/build.py', '012cd06de549c7c5c11bb318d9224e42e98cc0fd', 98))),
+    ('tests/h62/item6/migrate-evm/ReadApi.lean', '9f54b86bb3fab3012e9237a8ae0914ade297be7c', 'scripts/h62/item6/migrate-evm/run-inventory.sh', 'b80c8eb115436494784f12f9cc514ba36c1c99bb', 55, ('bash', 'scripts/h62/item6/migrate-evm/run-inventory.sh'), 'default ReadApi source compared byte-for-byte with resolved checkout source, then digest rechecked before foreign Lean --run; required version/cache/label and resource guards not certified', (('scripts/h62/item6/migrate-evm/run-inventory.sh', 'b80c8eb115436494784f12f9cc514ba36c1c99bb', 3), ('scripts/h62/item6/migrate-evm/run-inventory.sh', 'b80c8eb115436494784f12f9cc514ba36c1c99bb', 8), ('scripts/h62/item6/migrate-evm/run-inventory.sh', 'b80c8eb115436494784f12f9cc514ba36c1c99bb', 16), ('scripts/h62/item6/migrate-evm/run-inventory.sh', 'b80c8eb115436494784f12f9cc514ba36c1c99bb', 17), ('scripts/h62/item6/migrate-evm/run-inventory.sh', 'b80c8eb115436494784f12f9cc514ba36c1c99bb', 19), ('scripts/h62/item6/migrate-evm/run-inventory.sh', 'b80c8eb115436494784f12f9cc514ba36c1c99bb', 22), ('scripts/h62/item6/migrate-evm/run-inventory.sh', 'b80c8eb115436494784f12f9cc514ba36c1c99bb', 23), ('scripts/h62/item6/migrate-evm/run-inventory.sh', 'b80c8eb115436494784f12f9cc514ba36c1c99bb', 24), ('scripts/h62/item6/migrate-evm/run-inventory.sh', 'b80c8eb115436494784f12f9cc514ba36c1c99bb', 25), ('scripts/h62/item6/migrate-evm/run-inventory.sh', 'b80c8eb115436494784f12f9cc514ba36c1c99bb', 28), ('scripts/h62/item6/migrate-evm/run-inventory.sh', 'b80c8eb115436494784f12f9cc514ba36c1c99bb', 36), ('scripts/h62/item6/migrate-evm/run-inventory.sh', 'b80c8eb115436494784f12f9cc514ba36c1c99bb', 53), ('scripts/h62/item6/migrate-evm/run-inventory.sh', 'b80c8eb115436494784f12f9cc514ba36c1c99bb', 54))),
+    ('tests/h62/item6/migrate-yul/ExportInterfaces.lean', '25d20512521bad0275a7037c63e1838724c5122b', 'scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', 132, ('python3', '-B', 'scripts/h62/item6/migrate-yul/interfaces.py'), 'export mode authenticates foreign helper and build driver against resolved checkout, rechecks their hashes, then supplies helper to bounded lean --run probe; required CLI inputs and guards not certified', (('scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', 133), ('scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', 134), ('scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', 135), ('scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', 136), ('scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', 137), ('scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', 138), ('scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', 149), ('scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', 154), ('scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', 156), ('scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', 157), ('scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', 183), ('scripts/h62/item6/migrate-yul/build.py', '012cd06de549c7c5c11bb318d9224e42e98cc0fd', 133), ('scripts/h62/item6/migrate-yul/build.py', '012cd06de549c7c5c11bb318d9224e42e98cc0fd', 98))),
 })
 
 
@@ -281,10 +285,11 @@ _h62_remaining_shared('register_source_role')(H62_NATIVE_REMAINING_KIND, h62_nat
 _h62_remaining_shared('FORM_CONTROLS').append(h62_native_remaining_controls)
 
 
-# Five genuine guarded CLI entries formerly absent from the kept driver graph.
+# Genuine guarded CLI entries formerly absent from the kept driver graph.
 # Exact entry-line pins exclude incidental module-loader statements. Contracts
 # describe required arguments, never a runnable command. In particular the
-# interfaces.py entry does NOT bind its caller-selected external Lean source.
+# historical interfaces.py entry does NOT bind its external Lean source.
+# The H3229 guarded blob has separate exact native provenance above.
 H62_NATIVE_DRIVER_KIND = 'h62-native-driver-entry-role'
 H62_NATIVE_DRIVER_REVIEWED = frozenset({
     ('scripts/h62/item1/duplication-scanner/header_dependencies.py', '9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5', '8f59e5462329669cc313e2b69f2eb0b14422ca75', 269, 'main(): required absolute --output; run(args.output); no configured invocation claimed', (('scripts/h62/item1/duplication-scanner/header_dependencies.py', '9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5', 262),)),
@@ -292,6 +297,7 @@ H62_NATIVE_DRIVER_REVIEWED = frozenset({
     ('scripts/h62/item4/generic-v08/reproduce-width-v2.py', 'fd592c7823dbb18f26e82bda2a8b7f94b74a685b', '395204df3a521b4d669dad8f91b752182e6ebe36', 185, 'main(argv=None): parse_args(argv); required --toolchain and --output; optional --cloud-vm-h232; no configured invocation claimed', (('scripts/h62/item4/generic-v08/reproduce-width-v2.py', 'fd592c7823dbb18f26e82bda2a8b7f94b74a685b', 112),)),
     ('scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py', 'f9d3a886912a0e43ea2c4894fa330f2c2a4550a6', '4c17633935c53a960b6f045561e6bb4f7b64ad6c', 112, 'export(p.parse_args()): required --root, --toolchain, --lib, --artifacts, --census, --name-census, --label; no configured invocation claimed', (('scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py', 'f9d3a886912a0e43ea2c4894fa330f2c2a4550a6', 114),)),
     ('scripts/h62/item6/migrate-yul/interfaces.py', '8dad79469dee8d5d2e14c092fd13eb4b48cbdd4d', '7029a97d72bde21abe4b636b8125302debdd65c9', 164, 'required seal/compare/export mode; seal raw/probe/module/output, compare old/new/output, export --root/--toolchain/--lib/--artifacts/--census/--label; external root is not bound to this checkout', (('scripts/h62/item6/migrate-yul/interfaces.py', '8dad79469dee8d5d2e14c092fd13eb4b48cbdd4d', 165),)),
+    ('scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', '3b961e47f4828d00c5d9e1f1cb9b96c5890e6c1a', 169, 'required seal/compare/export mode; export requires --root/--toolchain/--lib/--artifacts/--census/--label; H3229 helper and build identity guards; no configured invocation claimed', (('scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', 170), ('scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', 173), ('scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', 174), ('scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', 175), ('scripts/h62/item6/migrate-yul/interfaces.py', '420eabda14aada81fcef44c981c21f69411773bc', 176))),
 })
 
 
@@ -451,3 +457,66 @@ def h62_native_driver_controls(env):
 
 _h62_remaining_shared('register_source_role')(H62_NATIVE_DRIVER_KIND, h62_native_driver_root)
 _h62_remaining_shared('FORM_CONTROLS').append(h62_native_driver_controls)
+
+
+# Separate registry kind for the H3229 shell revision: the shared nonpy union
+# deliberately allows only one row per path. Reuse all H997 guards through its
+# explicit reviewed-table argument, without changing that union or old rows.
+H62_NATIVE_SHELL_KIND = 'h62-native-guarded-shell-entry-role'
+H62_NATIVE_SHELL_REVIEWED = frozenset({
+    ('scripts/h62/item6/migrate-evm/run-inventory.sh', 'b80c8eb115436494784f12f9cc514ba36c1c99bb', '4bb82334c14dbceaaf8200782af4a84e93e4cdb0'),
+})
+
+
+def h62_native_shell_root(classifier, graph, catalog, entry):
+    if entry.get('kind') != H62_NATIVE_SHELL_KIND:
+        raise ValueError('invalid H62 guarded shell kind')
+    _h62_remaining_shared('nonpython_entry_root')(classifier, graph, catalog, entry,
+                                                reviewed=H62_NATIVE_SHELL_REVIEWED)
+
+
+def h62_native_shell_controls(env):
+    global H62_NATIVE_SHELL_REVIEWED
+    commit, run, rejected, blob = (env[k] for k in ('commit', 'run', 'rejected', 'blob'))
+    path, helper = 'tests/h3229.sh', 'tests/H3229.lean'
+    repo = commit({path: '#!/usr/bin/env bash\nset -euo pipefail\ncat tests/H3229.lean\n',
+                   helper: '#eval 1\n'}, 'H3229 shell controls')
+    role = dict(kind=H62_NATIVE_SHELL_KIND, path=path, source_blob=blob(repo, path),
+        input_revision=repo.ref, command=['bash', path],
+        interface={'interpreter': 'bash', 'shebang': '#!/usr/bin/env bash', 'entry_line': 2},
+        provenance={'commit': repo.ref, 'path': path, 'blob': blob(repo, path)},
+        purpose='Synthetic shell source only, not execution or dependency credit.')
+    saved = H62_NATIVE_SHELL_REVIEWED
+    try:
+        H62_NATIVE_SHELL_REVIEWED = frozenset({(path, blob(repo, path), repo.ref)})
+        before_model, before = run(repo)
+        model, rows = run(repo, standalone=[role])
+        identity = _h62_remaining_shared('NONPY_ENTRY_PREFIX') + path
+        root = model['entry_points'][identity]
+        assert root['source_only'] and root['validation_at_measured_revision']['status'] == 'unavailable'
+        assert rows[path]['class'] == 'keep'
+        assert all(_h62_remaining_shared('canonical')(r) == _h62_remaining_shared('canonical')(before[p])
+                   for p, r in rows.items() if p != path)
+        assert {k: r for k, r in model['entry_points'].items() if k != identity} == before_model['entry_points']
+        graph = type('H3229ShellGraph', (), {'roots': model['entry_points']})()
+        assert _h62_remaining_shared('_anchor_root')(graph, identity,
+            [{'path': path, 'blob': role['source_blob'], 'line': 2}]) == (None, None)
+        for change in ({'command': ['sh', path]}, {'command': ['bash', path, '4.24.0']}):
+            rejected(repo, 'unsupported non-Python', standalone=[dict(role, **change)])
+        rejected(repo, 'interface mismatch', standalone=[dict(role, interface=dict(role['interface'], entry_line=3))])
+        rejected(repo, 'unreviewed non-Python', standalone=[dict(role, source_blob='0' * 40)])
+        rejected(repo, 'unreviewed non-Python', standalone=[dict(role,
+            provenance=dict(role['provenance'], commit='0' * 40))])
+        rejected(repo, 'full commit revision', standalone=[dict(role, input_revision='HEAD')])
+        rejected(repo, 'conflicting standalone', standalone=[role, dict(role, purpose='conflict')])
+        changed = commit({path: '#!/usr/bin/env bash\nset -euo pipefail\nexit 0\n'}, 'H3229 changed guard')
+        assert identity not in run(changed, standalone=[role])[0]['entry_points']
+        rejected(changed, 'source mismatch', standalone=[dict(role, input_revision=changed.ref)])
+        H62_NATIVE_SHELL_REVIEWED = frozenset()
+        rejected(repo, 'unreviewed non-Python', standalone=[role])
+    finally:
+        H62_NATIVE_SHELL_REVIEWED = saved
+
+
+_h62_remaining_shared('register_source_role')(H62_NATIVE_SHELL_KIND, h62_native_shell_root)
+_h62_remaining_shared('FORM_CONTROLS').append(h62_native_shell_controls)

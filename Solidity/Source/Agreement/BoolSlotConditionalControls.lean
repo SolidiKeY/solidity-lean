@@ -1,12 +1,8 @@
 import Solidity.Source.Agreement.BoolSlotConditional
 
-/-! Conditional normal-local client and raw Source branch controls. The
-side-effect controls are not model/compiler correspondence claims. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- The actual condition/read, initial relation and Source execution are all
-derived internally; neither branch nor desired final result is a premise. -/
 theorem bool_cond_init_client (R : List STy) (M : Bool) (k : SCtx)
     (pre tail : List PrimTy) (a b : Bool) (name : Var) (G : Glob E) (F : Fr)
     (nps : Nat) (ph : Option (Ph E))
@@ -29,7 +25,6 @@ theorem bool_cond_init_client (R : List STy) (M : Bool) (k : SCtx)
   subst out
   exact related
 
-/-- Evaluating the condition itself still needs actual Source fuel. -/
 theorem bool_cond_two_timeout (pre tail : List PrimTy) (a b : Bool)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E) :
@@ -40,7 +35,6 @@ theorem bool_cond_two_timeout (pre tail : List PrimTy) (a b : Bool)
       (.error .timeout, (.nil, st)) := by
   rfl
 
-/-- The true condition selects its first branch in the actual interpreter. -/
 theorem bool_cond_true_source (a b : Bool) (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E)) (st : St E) :
     (execS G F (n+3) nps ph
@@ -50,7 +44,6 @@ theorem bool_cond_true_source (a b : Bool) (G : Glob E) (F : Fr)
       (.ok (.normal (.cons (.bool a) (.cons (.bool true) .nil))), (.nil, st)) := by
   rfl
 
-/-- The false condition selects its second branch, retaining its original local. -/
 theorem bool_cond_false_source (a b : Bool) (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E)) (st : St E) :
     (execS G F (n+3) nps ph
@@ -60,7 +53,6 @@ theorem bool_cond_false_source (a b : Bool) (G : Glob E) (F : Fr)
       (.ok (.normal (.cons (.bool b) (.cons (.bool false) .nil))), (.nil, st)) := by
   rfl
 
-/-- Reversing the branches is incompatible with the false-input control. -/
 theorem bool_cond_reversed_refused (D : Layout) (C : Contract) (H : HTy) :
     ¬ LocalsRel D C H [.bool,.bool]
       (.cons (.bool false) (.cons (.bool false) .nil)) (true,false,()) := by
@@ -68,7 +60,6 @@ theorem bool_cond_reversed_refused (D : Layout) (C : Contract) (H : HTy) :
   cases related with
   | cons head tail => exact false_not_true D head
 
-/-- Source-only control: an unselected assignment does not change the old local. -/
 theorem bool_cond_unselected_write (old a v : Bool) (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E)) (st : St E) :
     (execS G F (n+4) nps ph
@@ -79,7 +70,6 @@ theorem bool_cond_unselected_write (old a v : Bool) (G : Glob E) (F : Fr)
       (.ok (.normal (.cons (.bool a) (.cons (.bool old) .nil))), (.nil, st)) := by
   rfl
 
-/-- Source-only companion: selecting that assignment changes the original local. -/
 theorem bool_cond_selected_write (old a v : Bool) (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E)) (st : St E) :
     (execS G F (n+4) nps ph

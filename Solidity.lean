@@ -1022,6 +1022,7 @@ import Solidity.Backend.Passes.Boundary
 import Solidity.Backend.Passes.Bytes.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Accepted
 import Solidity.Backend.Passes.Bytes.FullMachine.Artifact
+import Solidity.Backend.Passes.Bytes.FullMachine.AssembledScalar
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckFragment
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckFragmentSource
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckFragmentTrace
@@ -1039,6 +1040,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.JumpFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.LoopTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Memory
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryTrace
+import Solidity.Backend.Passes.Bytes.FullMachine.NegatedCheck
 import Solidity.Backend.Passes.Bytes.FullMachine.Observation
 import Solidity.Backend.Passes.Bytes.FullMachine.ObservationPrefix
 import Solidity.Backend.Passes.Bytes.FullMachine.ObservationTotal
@@ -1048,9 +1050,14 @@ import Solidity.Backend.Passes.Bytes.FullMachine.PacketTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Producer
 import Solidity.Backend.Passes.Bytes.FullMachine.RawFault
 import Solidity.Backend.Passes.Bytes.FullMachine.RawRun
+import Solidity.Backend.Passes.Bytes.FullMachine.ScalarCheck
+import Solidity.Backend.Passes.Bytes.FullMachine.ScalarCheckTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.ScalarFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.SourceIntrinsic
 import Solidity.Backend.Passes.Bytes.FullMachine.Storage
+import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicCheck
+import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicCheckLiteral
+import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicCheckTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalEmission
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalOverlap
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalTrace
@@ -1058,7 +1065,10 @@ import Solidity.Backend.Passes.Bytes.FullMachine.TerminalTransport
 import Solidity.Backend.Passes.Bytes.FullMachine.Trace
 import Solidity.Backend.Passes.Bytes.FullMachine.Transport
 import Solidity.Backend.Passes.Bytes.FullMachine.V1Trace
+import Solidity.Backend.Passes.Bytes.FullMachine.WordImage
 import Solidity.Backend.Passes.Bytes.FullMachine.WordOverlap
+import Solidity.Backend.Passes.Bytes.FullMachine.WordRead
+import Solidity.Backend.Passes.Bytes.FullMachine.WordWrite
 import Solidity.Backend.Passes.Bytes.Stage
 import Solidity.Backend.Passes.CaptureAliases
 import Solidity.Backend.Passes.CaptureCases
@@ -2108,6 +2118,7 @@ import Solidity.Calculus.WkOver
 import Solidity.Correctness.Elab.AbiDecodeCongruence
 import Solidity.Correctness.Elab.Congruence
 import Solidity.Correctness.Elab.HashCongruence
+import Solidity.Correctness.Elab.HoistCongruence
 import Solidity.Correctness.Elab.HoistEncodeCongruence
 import Solidity.Correctness.Elab.StmtCongruence
 import Solidity.Correctness.Elab.Total
@@ -4142,6 +4153,7 @@ import Solidity.Tools.Upstream
 import Solidity.Tools.UpstreamEntry
 import Solidity.Tools.VerifierMetadata
 import Solidity.Tools.Verify
+import Solidity.TrustSurface.Extract
 import Solidity.TrustSurface.Pins
 import Solidity.TypeGraph
 import Solidity.Typing.CanonTest
