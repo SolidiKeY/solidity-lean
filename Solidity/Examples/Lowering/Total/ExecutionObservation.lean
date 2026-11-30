@@ -103,4 +103,35 @@ example (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation 
   (Correctness.Lowering.Total.ExecutionObservation.contractV2_iff_observed rel b i decode).mpr
     ⟨original, matching, bound⟩
 
+/-- The full-domain classification selects completion for empty Source code,
+even though its horizon-zero observation is timeout. -/
+theorem empty_classification {E R M k Γ} (G : Glob E) (F : Fr) (nps : Nat)
+    (ph : Option (Ph E)) (ls : Locals E.layout Γ) (st : Locals E.layout [] × St E)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    ∃ n, ¬ Source.ExecutionObservation.TimedOut (Source.ExecutionObservation.family
+      (fun fuel => (execItems G F fuel nps ph (RItems.nil : RItems E R M k Γ Γ)
+        ls plan known).run st) n) :=
+  (Source.ExecutionObservation.full_domain _).resolve_right
+    (empty_resolves G F nps ph ls st plan known)
+
+/-- Empty Source success projects to the unchanged legacy success policy. -/
+theorem empty_legacy_policy {E R M k Γ}
+    (e : SourceExecution ⟨E, R, M, k, Γ, Γ, .nil⟩) :
+    (Observe.source _).observe e 1 e.result = Observe.silent (some (.success [])) := by
+  rw [← Correctness.Lowering.Total.ExecutionObservation.source_policy]
+  rfl
+
+/-- The legacy policy drops exhaustion's completion tag while the new observation
+retains the actual resource halt. This is a compatibility check, not faithfulness
+of that old projection. -/
+theorem exhaustion_legacy_projection {C Γ} (t : State C Γ) :
+    let p : Blk C Γ := ⟨Γ, .cons .assumeFalse .nil⟩
+    Solidity.ExecutionObservation.Exhausted
+        (Correctness.Lowering.Total.ExecutionObservation.target p t) ∧
+      (Observe.target p).observe t 0 (fun _ => p.2.run t) = Observe.silent none := by
+  constructor
+  · rfl
+  · rw [← Correctness.Lowering.Total.ExecutionObservation.target_policy]
+    rfl
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
