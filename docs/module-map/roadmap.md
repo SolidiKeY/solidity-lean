@@ -76,6 +76,8 @@
 | `Backend/Passes/Bytes/FullMachine/SymbolicCheck.lean` | Actual symbolic check assembly with internally bounded literal-condition layout, exact emitted code and scanner-valid relocated target. |
 | `Backend/Passes/Bytes/FullMachine/SymbolicCheckTrace.lean` | Checked execution of relocated conditional packets and exact full-state false-arm observations. |
 | `Backend/Passes/Bytes/FullMachine/SymbolicCheckLiteral.lean` | Actual literal condition transport into relocated checks, original source outcomes and full-state byte success/failure observations. |
+| `Backend/Passes/Bytes/FullMachine/AssembledScalar.lean` | Full-state execution and bidirectional observation transport for existing placed scalar assembly traces. |
+| `Backend/Passes/Bytes/FullMachine/ScalarCheck.lean` | Scalar-prefix symbolic check construction using existing layout proofs, with exact literal-artifact compatibility. |
 | `Dedup/Preserved.lean` | Proves the approved twelve checked-arithmetic source statement specializations at their existing complete types. |
 | `Goals/ElabTotal.lean` | The elaborator-kernel totalization goal `elabKernelTotal` (et3-elab-knot-total), open: the knot of `Syntax/Elab/Stmt.lean` satisfies its defining equations (`ElabKernelFix`, `ElabKernelNames`), admits induction over its successful runs (`ElabKernelInduction`), and the helpers it reaches keep theirs (`ElabKernelHelpers`). |
 | `Examples/Goals/ElabTotal.lean` | Pinned `#roadmap_goal` open check for `elabKernelTotal`, with failing-knot controls. |
