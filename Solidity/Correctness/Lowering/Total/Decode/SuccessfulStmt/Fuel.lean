@@ -9,7 +9,8 @@ open Source
 private def Keeps {α : Type} (a b : Option α) : Prop :=
   ∀ r, a = some r → b = some r
 
-private theorem keeps_refl {α : Type} (a : Option α) : Keeps a a := fun _ h => h
+private theorem keeps_refl {α : Type} (a : Option α) : Keeps a a :=
+  fun _ h => h
 
 private theorem keeps_bind {α β : Type} {a b : Option α} {f g : α → Option β}
     (h : Keeps a b) (hf : ∀ x, Keeps (f x) (g x)) : Keeps (a.bind f) (b.bind g) := by
@@ -45,28 +46,22 @@ private theorem transport_step {n m : Nat} (ih : Trans n m) {C : Ctx} {k : SCtx}
     | apply ih.2; simp only [Syn.nodes, List.length_cons, List.length_append] at bound ⊢; omega
     | split
 
-private theorem transport (n : Nat) : ∀ m, Trans n m := by
-  induction n with
-  | zero =>
-    intro m
-    constructor <;> intros <;> intro r h <;> cases h
-  | succ n ih =>
-    intro m
-    cases m with
-    | zero => constructor <;> intros <;> omega
-    | succ m =>
-      constructor
-      · intro C k L s bound ⟨L', d⟩ h
-        exact transport_step (ih m) d bound ⟨L', d⟩ h
-      · intro C k L b bound
-        unfold ItemsD.inferN
-        repeat first
-          | exact keeps_refl _
-          | apply (ih m).1; simp only [Syn.nodes, List.length_cons, List.length_append] at bound ⊢; omega
-          | apply (ih m).2; simp only [Syn.nodes, List.length_cons, List.length_append] at bound ⊢; omega
-          | apply keeps_map
-          | refine keeps_bind ?_ (fun x => ?_)
-          | split
+private theorem transport : (n m : Nat) → Trans n m
+  | 0, _ => by constructor <;> intros <;> intro r h <;> cases h
+  | _+1, 0 => by constructor <;> intros <;> omega
+  | n+1, m+1 => by
+    constructor
+    · intro C k L s bound ⟨L', d⟩ h
+      exact transport_step (transport n m) d bound ⟨L', d⟩ h
+    · intro C k L b bound
+      unfold ItemsD.inferN
+      repeat first
+        | exact keeps_refl _
+        | apply (transport n m).1; simp only [Syn.nodes, List.length_cons, List.length_append] at bound ⊢; omega
+        | apply (transport n m).2; simp only [Syn.nodes, List.length_cons, List.length_append] at bound ⊢; omega
+        | apply keeps_map
+        | refine keeps_bind ?_ (fun x => ?_)
+        | split
 
 variable {n m : Nat} {C : Ctx} {k : SCtx} {L : List (String × STy)}
   {s : Syn (.stmt k)} {b : Syn (.list (.item k))}

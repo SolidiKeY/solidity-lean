@@ -28,9 +28,14 @@ private def nested : Syn (.stmt ⟨false, false⟩) := .blockStmt (.block
 #guard (StmtD.inferN 100 C [] loop).isSome
 example {r : StmtInferred C [] loop} (h : StmtD.inferN 100 C [] loop = some r) :
     StmtD.infer C [] loop = some r := stmt_infer_of_inferN h
+example {r : StmtInferred C [] loop} (h : StmtD.inferN 100 C [] loop = some r) :
+    StmtD.inferN 101 C [] loop = some r ∧
+    StmtD.inferN (Syn.blockStmt (.block (.cons (.stmtItem loop) .nil))).nodes.length C [] loop = some r :=
+  ⟨stmt_inferN_mono (by decide) h, stmt_infer_childFuel _ (by decide) (stmt_infer_of_inferN h)⟩
 example {r : (L' : List (String × STy)) × ItemsD C [] body L'}
-    (h : ItemsD.inferN 3 C [] body = some r) : ItemsD.inferN 10 C [] body = some r :=
-  items_inferN_mono (by decide) h
+    (h : ItemsD.inferN 3 C [] body = some r) :
+    ItemsD.inferN 10 C [] body = some r ∧ ItemsD.infer C [] body = some r :=
+  ⟨items_inferN_mono (by decide) h, items_infer_of_inferN h⟩
 example {r : (L' : List (String × STy)) × ItemsD C [] body L'}
     (h : ItemsD.infer C [] body = some r) :
     ItemsD.inferN (Syn.blockStmt (.block body)).nodes.length C [] body = some r :=
