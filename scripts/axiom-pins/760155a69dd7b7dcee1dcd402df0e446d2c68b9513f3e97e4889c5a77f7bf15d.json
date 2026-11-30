@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Goals/CallSummarySound.lean:Solidity.Automation.Summary.Specification.call_run_outcomes": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
