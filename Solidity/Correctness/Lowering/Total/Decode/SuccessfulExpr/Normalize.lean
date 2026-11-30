@@ -100,4 +100,173 @@ theorem named_effect_refused (C : Contract) [FreshNames] (rc : ElabRec C)
   rw [bad] at h
   cases h
 
+/-- The existing node callback, exposed only to state its recursive child
+obligations. The definitional bridge below ties it to the actual producer. -/
+def orderNamedStep (funs : List (Name × FunDecl)) : RawExpr → Except String RawExpr := fun
+    | .call f as =>
+      if funs.any (·.1 == f) then pure (.call f as)
+      else if let some op := ModOp.ofName? f then
+        match as with
+        | [a, b, k] => pure (.modular op a b k)
+        | _ => throw s!"{f} takes three uint arguments"
+      else pure (.call f as)
+    | .named f ns as => match funs.find? (·.1 == f) with
+      | some (_, d) => do
+        let ps := d.params.map (·.1)
+        unless ns.length == ps.length && ps.all ns.contains do
+          throw s!"{f}(\{…}) names each parameter of {f} once: {ps}"
+        if ns != ps && as.any (·.hasIncDec) then
+          throw s!"{f}(\{…}): an argument with an effect, out of the parameters' order"
+        pure (.call f (ps.map fun p => (Semantics.lookupBy p (ns.zip as)).getD (.num 0)))
+      | none => pure (.named f ns as)
+    | e => pure e
+
+/-- No new normalizer: this is the actual producer's node callback. -/
+theorem orderNamed_eq_mapM (funs : List (Name × FunDecl)) (e : RawExpr) :
+    e.orderNamed funs = e.mapM (orderNamedStep funs) := rfl
+
+/-- Fuel passed to the children after the actual normalizer rewrites a node. -/
+def orderNamedFuel (e : RawExpr) : Nat := RawExpr.mapMSlack + e.fuel - 1
+
+/-- Every input has the successor fuel needed for the producer's root step. -/
+theorem orderNamedFuel_succ (e : RawExpr) :
+    orderNamedFuel e + 1 = RawExpr.mapMSlack + e.fuel := by
+  unfold orderNamedFuel
+  have h : 0 < RawExpr.mapMSlack + e.fuel := by unfold RawExpr.mapMSlack; omega
+  omega
+
+/-- Unfold the actual normalizer once; recursive calls retain its actual fuel. -/
+theorem orderNamed_unfold (funs : List (Name × FunDecl)) (e : RawExpr) :
+    e.orderNamed funs = RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel e + 1) e := by
+  rw [orderNamed_eq_mapM]
+  unfold RawExpr.mapM
+  rw [orderNamedFuel_succ]
+
+/-- Successful declared-function ordering retains both refusal guards and
+recursively normalizes exactly the declaration-ordered arguments. Zero padding
+and duplicate selections remain the producer's behavior, without a size premise. -/
+theorem orderNamed_named_run (funs : List (Name × FunDecl)) (f g : String)
+    (ns : List String) (args : List RawExpr) (out : RawExpr) (d : FunDecl)
+    (found : funs.find? (·.1 == f) = some (g, d)) :
+    (.named f ns args : RawExpr).orderNamed funs = .ok out ↔
+    let ps := d.params.map (·.1)
+    (ns.length == ps.length && ps.all ns.contains) = true ∧
+      (ns != ps && args.any (·.hasIncDec)) = false ∧
+      ∃ es, out = .call f es ∧
+        (ps.map fun p => (Semantics.lookupBy p (ns.zip args)).getD (.num 0)).mapM
+          (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.named f ns args))) = .ok es := by
+  dsimp only
+  rw [orderNamed_unfold, RawExpr.mapMFuel_succ]
+  by_cases hn : (ns.length == (d.params.map (·.1)).length &&
+    (d.params.map (·.1)).all ns.contains) = true
+  · by_cases he : (ns != d.params.map (·.1) && args.any (·.hasIncDec)) = true
+    · simp only [orderNamedStep, found, hn, he,
+          ↓reduceIte, bind, pure, Except.bind,
+          Except.pure, Bool.true_eq_false, false_and, and_false] <;> simp
+    · cases child : ((d.params.map (·.1)).map fun p =>
+        (Semantics.lookupBy p (ns.zip args)).getD (.num 0)).mapM
+          (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.named f ns args))) <;>
+        simp only [orderNamedStep, found, hn, he,
+          ↓reduceIte, bind, pure, Except.bind,
+          Except.pure, Bool.false_eq_true, true_and, child] <;> simp [eq_comm]
+  · simp only [orderNamedStep, found, hn, ↓reduceIte,
+          bind, Except.bind, Bool.false_eq_true, false_and] <;> simp
+
+/-- Determinism identifies the actual transformed argument list supplied by the
+local child equation; the producer success supplies all parent refusal guards. -/
+theorem orderNamed_output {funs f g ns args out d es}
+    (found : funs.find? (fun p : Name × FunDecl => p.1 == f) = some (g, d))
+    (run : (.named f ns args : RawExpr).orderNamed funs = .ok out)
+    (children : ((d.params.map (·.1)).map fun p =>
+      (Semantics.lookupBy p (ns.zip args)).getD (.num 0)).mapM
+        (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.named f ns args))) = .ok es) :
+    out = .call f es := by
+  obtain ⟨_, _, xs, hx, hc⟩ := (orderNamed_named_run funs f g ns args out d found).mp run
+  have he : xs = es := Except.ok.inj (hc.symm.trans children)
+  exact he ▸ hx
+
+/-- Unclaimed normalized calls use canonical spellings of the actual recursive
+outputs. The registry remains arbitrary, including claimed children. -/
+theorem orderNamed_spells {funs f g ns args out d es ts}
+    (found : funs.find? (fun p : Name × FunDecl => p.1 == f) = some (g, d))
+    (run : (.named f ns args : RawExpr).orderNamed funs = .ok out)
+    (children : ((d.params.map (·.1)).map fun p =>
+      (Semantics.lookupBy p (ns.zip args)).getD (.num 0)).mapM
+        (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.named f ns args))) = .ok es)
+    (unclaimed : R.claims f = false) (spells : ExprsX T R es ts) :
+    ExprX T R out (.call (.ident f) (.positional ts)) := by
+  rw [orderNamed_output found run children]
+  exact .call f unclaimed spells
+
+/-- Actual Source call inference after named ordering: arguments use their
+local inference equation, and callee dispatch is the existing procedure, not
+an inference-completeness hypothesis. -/
+theorem orderNamed_inferN {funs f g ns args out d es ts σs τ n}
+    {da : Source.TypedArgs Γ ts σs}
+    {dt : Typed Γ (.call (.ident f) (.positional ts)) τ}
+    (found : funs.find? (fun p : Name × FunDecl => p.1 == f) = some (g, d))
+    (run : (.named f ns args : RawExpr).orderNamed funs = .ok out)
+    (children : ((d.params.map (·.1)).map fun p =>
+      (Semantics.lookupBy p (ns.zip args)).getD (.num 0)).mapM
+        (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.named f ns args))) = .ok es)
+    (unclaimed : R.claims f = false) (spells : ExprsX T R es ts)
+    (argsInfer : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (dispatch : CalleeInference.NotOther Γ f)
+    (callee : Source.inferCall Γ f ts σs da = some ⟨τ, dt⟩) :
+    ExprX T R out (.call (.ident f) (.positional ts)) ∧
+      Typed.inferN (n + 1) Γ (.call (.ident f) (.positional ts)) = some ⟨τ, dt⟩ :=
+  ⟨orderNamed_spells found run children unclaimed spells,
+    (CalleeInference.inferN_call_dispatch argsInfer dispatch).trans callee⟩
+
+/-- Claimed parents retain the actual registered callback's transformed-argument
+spelling and its local Source inference equation; no v1 restriction or shared
+semantic faithfulness assumption is introduced. -/
+theorem orderNamed_claimed_inferN {funs f g ns args out d es c s τ n}
+    {dt : Typed Γ s τ}
+    (found : funs.find? (fun p : Name × FunDecl => p.1 == f) = some (g, d))
+    (run : (.named f ns args : RawExpr).orderNamed funs = .ok out)
+    (children : ((d.params.map (·.1)).map fun p =>
+      (Semantics.lookupBy p (ns.zip args)).getD (.num 0)).mapM
+        (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.named f ns args))) = .ok es)
+    (registered : R.lookup f = some c) (spell : c.spell es = some s)
+    (infer : Typed.inferN n Γ s = some ⟨τ, dt⟩) :
+    ExprX T R out s ∧ Typed.inferN n Γ s = some ⟨τ, dt⟩ := by
+  rw [orderNamed_output found run children]
+  exact ⟨.claimed registered spell, infer⟩
+
+/-- Undeclared names are retained for struct hoisting, with children recursively
+normalized in their original order. This branch introduces no function guards. -/
+theorem orderNamed_unresolved_run (funs : List (Name × FunDecl)) (f : String)
+    (ns : List String) (args : List RawExpr) (out : RawExpr)
+    (found : funs.find? (·.1 == f) = none) :
+    (.named f ns args : RawExpr).orderNamed funs = .ok out ↔
+      ∃ es, out = .named f ns es ∧ args.mapM
+        (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.named f ns args))) = .ok es := by
+  rw [orderNamed_unfold, RawExpr.mapMFuel_succ]
+  simp only [orderNamedStep, found, pure_bind]
+  cases child : args.mapM
+    (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.named f ns args))) <;>
+    simp only [bind, pure, Except.bind, Except.pure] <;> simp [eq_comm]
+
+/-- A declared function's name-set refusal prevents every successful output. -/
+theorem orderNamed_names_refused {funs f g ns args out d}
+    (found : funs.find? (fun p : Name × FunDecl => p.1 == f) = some (g, d))
+    (bad : (ns.length == (d.params.map (·.1)).length &&
+      (d.params.map (·.1)).all ns.contains) = false) :
+    (.named f ns args : RawExpr).orderNamed funs ≠ .ok out := by
+  intro run
+  have h := ((orderNamed_named_run funs f g ns args out d found).mp run).1
+  rw [bad] at h
+  cases h
+
+/-- Out-of-order effects are refused before recursive function-argument work. -/
+theorem orderNamed_effect_refused {funs f g ns args out d}
+    (found : funs.find? (fun p : Name × FunDecl => p.1 == f) = some (g, d))
+    (bad : (ns != d.params.map (·.1) && args.any (·.hasIncDec)) = true) :
+    (.named f ns args : RawExpr).orderNamed funs ≠ .ok out := by
+  intro run
+  have h := ((orderNamed_named_run funs f g ns args out d found).mp run).2.1
+  rw [bad] at h
+  cases h
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize

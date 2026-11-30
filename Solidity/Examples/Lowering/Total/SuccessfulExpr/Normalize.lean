@@ -96,4 +96,77 @@ example (C : Contract) [FreshNames] (rc : ElabRec C)
       sc st m ≠ .ok ((out, st'), m') :=
   named_effect_refused C rc _ _ _ (by rw [hC]; simp [RawExpr.hasIncDec, RawExpr.any]) sc st st' m m' out
 
+-- The exact recursive children run at the producer's fuel, not a chosen bound.
+private theorem children12 : [.num 1, .num 2].mapM
+    (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.named "f" ["b", "a"] [.num 2, .num 1]))) = .ok [.num 1, .num 2] := rfl
+private theorem named12 : (RawExpr.named "f" ["b", "a"] [.num 2, .num 1]).orderNamed funs =
+    .ok (.call "f" [.num 1, .num 2]) := by
+  apply (orderNamed_named_run funs "f" "f" _ _ _ _ rfl).mpr
+  exact ⟨rfl, by simp [RawExpr.hasIncDec, RawExpr.any], _, rfl, children12⟩
+
+example (T : Decode.Tables) (R : Registry) (hc : R.claims "f" = false) :
+    ExprX T R (.call "f" [.num 1, .num 2])
+      (.call (.ident "f") (.positional (.cons (Decode.num 1) (.cons (Decode.num 2) .nil)))) :=
+  orderNamed_spells (funs := funs) rfl named12 children12 hc
+    (.cons (.num 1) (.cons (.num 2) .nil))
+
+private def callΓ : Source.Ctx :=
+  { Γ with scope := some "C", env := (Syn.unit (.cons (.contract false "C" .none .nil
+      (.cons (.function (.ident "f")
+        (.cons (.param (.elem (.int false 256 (by decide))) none (some "a"))
+          (.cons (.param (.elem (.int false 256 (by decide))) none (some "b")) .nil))
+        (some .internal) none .nil false none .nil (.some (.block .nil))) .nil)) .nil)).env }
+private def nums12 : Syn (.list .expr) := .cons (Decode.num 1) (.cons (Decode.num 2) .nil)
+example (T : Decode.Tables) (R : Registry) (hc : R.claims "f" = false) :
+    ∃ dt, ExprX T R (.call "f" [.num 1, .num 2]) (.call (.ident "f") (.positional nums12)) ∧
+      Typed.inferN 4 callΓ (.call (.ident "f") (.positional nums12)) = some ⟨.tuple [], dt⟩ :=
+  ⟨_, orderNamed_inferN (funs := funs) rfl named12 children12 hc
+    (.cons (.num 1) (.cons (.num 2) .nil)) rfl
+    ⟨rfl, rfl, fun _ h => by cases h⟩ rfl⟩
+#guard (Typed.inferN 4 {callΓ with locals := [("f", .bool)]}
+  (.call (.ident "f") (.positional nums12))).isNone
+
+private def claimedF : Registry := [{ name := "f", spell := fun _ => some (.lit (.bool true)) }]
+example : ExprX Decode.tables1 claimedF (.call "f" [.num 1, .num 2]) (.lit (.bool true)) ∧
+    Typed.inferN 1 Γ (.lit (.bool true)) = some ⟨.bool, .bool true⟩ :=
+  orderNamed_claimed_inferN (funs := funs) (d := (funs[0]).2) rfl named12 children12 rfl rfl rfl
+
+-- Boundary of the old carrier alone: a claimed spelling can erase raw wrapping.
+-- These are not a semantic counterexample for the successful producer domain.
+private def eraseR : Registry := [{ name := "#erase", spell := fun _ => some (.lit (.bool true)) }]
+private def hiddenWrap : RawExpr := .call "#erase" [.binop .addW (.name "x") (.num 1)]
+example (C : Contract) : Nonempty
+    (Decode.SuccessfulExpr.Input Decode.tables1 eraseR C hiddenWrap (.lit (.bool true))) :=
+  ⟨.existing (.claimed rfl rfl)⟩
+example : Typed.inferN 1 Γ (.lit (.bool true)) = some ⟨.bool, .bool true⟩ := rfl
+example : hiddenWrap.any (fun | .binop .addW _ _ => true | _ => false) = true := by
+  simp [hiddenWrap, RawExpr.any]
+example : (Syn.lit (.bool true)).binOp? = none := rfl
+
+example (out : RawExpr) :
+    (RawExpr.named "f" ["a", "a"] [.num 1, .num 2]).orderNamed funs ≠ .ok out :=
+  orderNamed_names_refused (d := (funs[0]).2) rfl rfl
+example (out : RawExpr) :
+    (RawExpr.named "f" ["b", "a"] [.incDec .postInc (.name "x"), .num 1]).orderNamed funs ≠ .ok out :=
+  orderNamed_effect_refused (d := (funs[0]).2) rfl (by simp [funs, RawExpr.hasIncDec, RawExpr.any])
+example : (RawExpr.named "S" ["b", "a"] [.num 2, .num 1]).orderNamed funs =
+    .ok (.named "S" ["b", "a"] [.num 2, .num 1]) := by
+  apply (orderNamed_unresolved_run funs "S" _ _ _ rfl).mpr
+  exact ⟨_, rfl, rfl⟩
+
+-- Operation-level boundary: wrapping the parent must retain checked children.
+-- This checks the existing primitives, not a complete annotated evaluator.
+private def max8 (D : Source.Layout) : Source.Val D (.int IntTy.u8) := .int 255 (by decide)
+private def one8 (D : Source.Layout) : Source.Val D (.int IntTy.u8) := .int 1 (by decide)
+private def zero8 (D : Source.Layout) : Source.Val D (.int IntTy.u8) := .int 0 (by decide)
+example (D : Source.Layout) :
+    (do let child ← Source.binVal true .add (max8 D) (one8 D)
+        Decode.SuccessfulExpr.WrapOp.apply .add child (.val (zero8 D))) =
+      Source.panic .arithmetic := rfl
+example (D : Source.Layout) :
+    (do let child ← Source.binVal false .add (max8 D) (one8 D)
+        Decode.SuccessfulExpr.WrapOp.apply .add child (.val (zero8 D))) =
+      .ok (zero8 D) := rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
