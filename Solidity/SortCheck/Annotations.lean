@@ -313,7 +313,7 @@ def tacletReadAnns : List TacletReadAnn :=
 
 /-! ## Sort-unfaithful annotations
 
-`Counterexamples/PreFixSortAnnotations.lean` refutes the sort faithfulness of these rows. -/
+`Counterexamples/PreFixSortAnnotations.lean` refutes the sort faithfulness of some of these rows. -/
 
 /-- `storageRootWriteCopySource`: `find<[int]>(storage, sp)` on
 a `Path[storage,simple]` source — mis-sorts `flag = flag2` on bools. -/
