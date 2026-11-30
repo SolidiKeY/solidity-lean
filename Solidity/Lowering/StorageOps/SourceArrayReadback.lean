@@ -24,8 +24,7 @@ private theorem default_uint_some {D : Source.Layout} {τ : Source.STy}
     (typed : τ = .int Source.IntTy.u256) :
     ∃ v : Source.Val D τ, Source.Val.default D τ = some v ∧
       (typed ▸ v) = .int 0 Source.IntTy.u256.zero_mem := by
-  cases typed
-  exact ⟨_, rfl, rfl⟩
+  cases typed; exact ⟨_, rfl, rfl⟩
 
 theorem readLen_after_clear {E : Source.Env} {Γ : Source.RCtx}
     (frame : Source.Fr) (path : Source.SPath)
@@ -43,8 +42,7 @@ theorem readLen_after_clear {E : Source.Env} {Γ : Source.RCtx}
     ExceptT.bind,ExceptT.bindCont,ExceptT.pure,ExceptT.lift,StateT.bind,StateT.pure,StateT.get,
     clearOp,ordinary,Bool.false_eq_true,if_false,Source.ExecState.apply,
     Source.World.set_get,Source.Storage.read,Source.Storage.set,dif_pos,Source.Env.lay]
-  simp only [hdefault]
-  simp only [StateT.pure, hzero]
+  simp only [hdefault, StateT.pure, hzero]
   rfl
 
 /-- The next input read is derived from actual first execution, not assumed. -/
