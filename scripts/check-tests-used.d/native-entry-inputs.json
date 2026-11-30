@@ -5351,6 +5351,244 @@
     "path": "tests/h62/item6/migrate-yul/ExportCompilerSignaturesBatch.lean",
     "purpose": "H3013 reviewed native input source retention only; no execution, pass, proof or output credit.",
     "source_blob": "137449fa9e6db24d618b7170bc5486615b5a8c45"
+   },
+   {
+    "bindings": [
+     {
+      "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+      "line": 133,
+      "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+     },
+     {
+      "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+      "line": 134,
+      "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+     },
+     {
+      "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+      "line": 135,
+      "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+     },
+     {
+      "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+      "line": 136,
+      "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+     },
+     {
+      "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+      "line": 137,
+      "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+     },
+     {
+      "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+      "line": 138,
+      "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+     },
+     {
+      "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+      "line": 149,
+      "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+     },
+     {
+      "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+      "line": 154,
+      "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+     },
+     {
+      "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+      "line": 156,
+      "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+     },
+     {
+      "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+      "line": 157,
+      "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+     },
+     {
+      "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+      "line": 183,
+      "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+     },
+     {
+      "blob": "012cd06de549c7c5c11bb318d9224e42e98cc0fd",
+      "line": 133,
+      "path": "scripts/h62/item6/migrate-yul/build.py"
+     },
+     {
+      "blob": "012cd06de549c7c5c11bb318d9224e42e98cc0fd",
+      "line": 98,
+      "path": "scripts/h62/item6/migrate-yul/build.py"
+     }
+    ],
+    "command": [
+     "python3",
+     "-B",
+     "scripts/h62/item6/migrate-yul/interfaces.py"
+    ],
+    "driver": {
+     "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+     "line": 132,
+     "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+    },
+    "input_revision": "2afd4e70528d20c4f841742499c3186d9454cf86",
+    "kind": "h62-native-remaining-input-role",
+    "operation": "export mode authenticates foreign helper and build driver against resolved checkout, rechecks their hashes, then supplies helper to bounded lean --run probe; required CLI inputs and guards not certified",
+    "path": "tests/h62/item6/migrate-yul/ExportInterfaces.lean",
+    "purpose": "H3229 exact guarded native source-retention binding only; no execution, pass, proof or external artifact credit.",
+    "source_blob": "25d20512521bad0275a7037c63e1838724c5122b"
+   },
+   {
+    "bindings": [
+     {
+      "blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb",
+      "line": 3,
+      "path": "scripts/h62/item6/migrate-evm/run-inventory.sh"
+     },
+     {
+      "blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb",
+      "line": 8,
+      "path": "scripts/h62/item6/migrate-evm/run-inventory.sh"
+     },
+     {
+      "blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb",
+      "line": 16,
+      "path": "scripts/h62/item6/migrate-evm/run-inventory.sh"
+     },
+     {
+      "blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb",
+      "line": 17,
+      "path": "scripts/h62/item6/migrate-evm/run-inventory.sh"
+     },
+     {
+      "blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb",
+      "line": 19,
+      "path": "scripts/h62/item6/migrate-evm/run-inventory.sh"
+     },
+     {
+      "blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb",
+      "line": 22,
+      "path": "scripts/h62/item6/migrate-evm/run-inventory.sh"
+     },
+     {
+      "blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb",
+      "line": 23,
+      "path": "scripts/h62/item6/migrate-evm/run-inventory.sh"
+     },
+     {
+      "blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb",
+      "line": 24,
+      "path": "scripts/h62/item6/migrate-evm/run-inventory.sh"
+     },
+     {
+      "blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb",
+      "line": 25,
+      "path": "scripts/h62/item6/migrate-evm/run-inventory.sh"
+     },
+     {
+      "blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb",
+      "line": 28,
+      "path": "scripts/h62/item6/migrate-evm/run-inventory.sh"
+     },
+     {
+      "blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb",
+      "line": 36,
+      "path": "scripts/h62/item6/migrate-evm/run-inventory.sh"
+     },
+     {
+      "blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb",
+      "line": 53,
+      "path": "scripts/h62/item6/migrate-evm/run-inventory.sh"
+     },
+     {
+      "blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb",
+      "line": 54,
+      "path": "scripts/h62/item6/migrate-evm/run-inventory.sh"
+     }
+    ],
+    "command": [
+     "bash",
+     "scripts/h62/item6/migrate-evm/run-inventory.sh"
+    ],
+    "driver": {
+     "blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb",
+     "line": 55,
+     "path": "scripts/h62/item6/migrate-evm/run-inventory.sh"
+    },
+    "input_revision": "2afd4e70528d20c4f841742499c3186d9454cf86",
+    "kind": "h62-native-remaining-input-role",
+    "operation": "default ReadApi source compared byte-for-byte with resolved checkout source, then digest rechecked before foreign Lean --run; required version/cache/label and resource guards not certified",
+    "path": "tests/h62/item6/migrate-evm/ReadApi.lean",
+    "purpose": "H3229 exact guarded native source-retention binding only; no execution, pass, proof or external artifact credit.",
+    "source_blob": "9f54b86bb3fab3012e9237a8ae0914ade297be7c"
+   },
+   {
+    "command": [
+     "bash",
+     "scripts/h62/item6/migrate-evm/run-inventory.sh"
+    ],
+    "input_revision": "2afd4e70528d20c4f841742499c3186d9454cf86",
+    "interface": {
+     "entry_line": 2,
+     "interpreter": "bash",
+     "shebang": "#!/usr/bin/env bash"
+    },
+    "kind": "h62-native-guarded-shell-entry-role",
+    "path": "scripts/h62/item6/migrate-evm/run-inventory.sh",
+    "provenance": {
+     "blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb",
+     "commit": "4bb82334c14dbceaaf8200782af4a84e93e4cdb0",
+     "path": "scripts/h62/item6/migrate-evm/run-inventory.sh"
+    },
+    "purpose": "H3229 exact guarded shell source only; no execution, pass or proof credit.",
+    "source_blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb"
+   },
+   {
+    "bindings": [
+     {
+      "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+      "line": 170,
+      "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+     },
+     {
+      "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+      "line": 173,
+      "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+     },
+     {
+      "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+      "line": 174,
+      "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+     },
+     {
+      "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+      "line": 175,
+      "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+     },
+     {
+      "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+      "line": 176,
+      "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+     }
+    ],
+    "command": [
+     "python3",
+     "-B",
+     "scripts/h62/item6/migrate-yul/interfaces.py"
+    ],
+    "entry_line": 169,
+    "input_revision": "2afd4e70528d20c4f841742499c3186d9454cf86",
+    "interface": {
+     "contract": "required seal/compare/export mode; export requires --root/--toolchain/--lib/--artifacts/--census/--label; H3229 helper and build identity guards; no configured invocation claimed"
+    },
+    "kind": "h62-native-driver-entry-role",
+    "path": "scripts/h62/item6/migrate-yul/interfaces.py",
+    "provenance": {
+     "blob": "420eabda14aada81fcef44c981c21f69411773bc",
+     "commit": "3b961e47f4828d00c5d9e1f1cb9b96c5890e6c1a",
+     "path": "scripts/h62/item6/migrate-yul/interfaces.py"
+    },
+    "purpose": "H3229 guarded CLI source only; no configured invocation or pass credit.",
+    "source_blob": "420eabda14aada81fcef44c981c21f69411773bc"
    }
   ]
  },
