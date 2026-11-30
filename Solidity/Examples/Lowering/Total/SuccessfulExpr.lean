@@ -20,10 +20,9 @@ private def one : Syn .expr := .lit (.num (.dec 1 0 0))
 #guard ty (.unaryPrefix .inc one) = none
 #guard ty (.unaryPrefix .delete (.ident "x")) = some (.tuple [])
 -- Allocation accepts an integer size and refuses a boolean size.
-#guard ty (.call (.new (.array (.elem (.int false 256 (by decide))) .none))
-  (.positional (.cons one .nil))) = some (.array .memory (.int IntTy.u256) none)
-#guard ty (.call (.new (.array (.elem (.int false 256 (by decide))) .none))
-  (.positional (.cons (.lit (.bool true)) .nil))) = none
+private abbrev newUintArray (n : Syn .expr) : Syn .expr := .call (.new (.array (.elem (.int false 256 (by decide))) .none)) (.positional (.cons n .nil))
+#guard ty (newUintArray one) = some (.array .memory (.int IntTy.u256) none)
+#guard ty (newUintArray (.lit (.bool true))) = none
 #guard ty (.cond (.lit (.bool true)) (.ident "x") (.lit (.bool false))) = none
 -- Inline arrays require a common one-word element type.
 #guard ty (.inlineArray (.ident "x") (.cons one .nil)) =
@@ -40,10 +39,7 @@ example : Typed.inferN 3 Γ (.unarySuffix .inc (.ident "b")) = none :=
 example : InfersAs 3 Γ (.unaryPrefix .delete (.ident "x")) (.tuple []) := ⟨_, inferN_delete rfl rfl rfl⟩
 example : InfersAs 3 Γ (.inlineArray (.ident "x") (.cons one .nil)) (.array .memory (.int IntTy.u256) (some 2)) :=
   ⟨_, inferN_inlineArray (τs := [.rational (NumLit.dec 1 0 0).value]) rfl rfl rfl rfl rfl⟩
-example : InfersAs 3 Γ
-    (.call (.new (.array (.elem (.int false 256 (by decide))) .none)) (.positional (.cons one .nil)))
-    (.array .memory (.int IntTy.u256) none) :=
-  ⟨_, inferN_newArray rfl rfl rfl rfl⟩
+example : InfersAs 3 Γ (newUintArray one) (.array .memory (.int IntTy.u256) none) := ⟨_, inferN_newArray rfl rfl rfl rfl⟩
 -- Assignment effects use real local lvalues and preserve refusal boundaries.
 example : InfersAs 3 Γ (.assign .assign (.ident "x") one) (.int IntTy.u256) := ⟨_, inferN_assign rfl rfl rfl rfl⟩
 example : InfersAs 3 Γ (.assign .add (.ident "x") one) (.int IntTy.u256) := ⟨_, inferN_compound .add (by decide) rfl rfl rfl⟩
@@ -136,6 +132,7 @@ example (fields : C.structFields f = [("x", .prim .uint)]) :
   simp [named_run, fields]; rfl
 example {T R C a b a' b'} (ha : Input T R C a a') (hb : Input T R C b b') : Input T R C (.assign a b) (.assign .assign a' b') := .assign ha hb
 example {T R C op f a b a' b'} (h : assignOp op = some f) (ha : Input T R C a a') (hb : Input T R C b b') : Input T R C (.opAssign op a b) (.assign f a' b') := .opAssign h ha hb
+example {T R C a a'} (h : Input T R C a a') : Input T R C (.modular .addmod a a a) (.call (.ident "addmod") (.positional (.cons a' (.cons a' (.cons a' .nil))))) := .modular .addmod h h h
 example {T R C a a'} (h : Input T R C a a') : Input T R C (.unop .toUint a) (.call (.elemType uintElem (by decide)) (.positional (.cons a' .nil))) := .cast false h
 example {T R C a a'} (h : Input T R C a a') : Input T R C (.unop .neg a) (.unaryPrefix .neg a') := .neg h
 example {T R C a a'} (h : Input T R C a a') : Input T R C (.incDec .preInc a) (.unaryPrefix .inc a') := .preInc h
