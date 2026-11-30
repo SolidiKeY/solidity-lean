@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Goals/GoalPinsSpec.lean:Solidity.GoalPins.correct": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
