@@ -1065,6 +1065,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.TerminalTransport
 import Solidity.Backend.Passes.Bytes.FullMachine.Trace
 import Solidity.Backend.Passes.Bytes.FullMachine.Transport
 import Solidity.Backend.Passes.Bytes.FullMachine.V1Trace
+import Solidity.Backend.Passes.Bytes.FullMachine.WordImage
 import Solidity.Backend.Passes.Bytes.FullMachine.WordOverlap
 import Solidity.Backend.Passes.Bytes.Stage
 import Solidity.Backend.Passes.CaptureAliases
