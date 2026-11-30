@@ -86,6 +86,15 @@ theorem Expr.shiftLike_left {Γ τ σ} (op : Source.BinOp) (checked : Bool) (a :
     (b : Expr E Γ σ) (amount : σ.isAmount = true) : (Expr.shiftLike op checked a b amount).at [0] = some ⟨τ, a⟩ := rfl
 theorem Expr.shiftLike_right {Γ τ σ} (op : Source.BinOp) (checked : Bool) (a : Expr E Γ τ)
     (b : Expr E Γ σ) (amount : σ.isAmount = true) : (Expr.shiftLike op checked a b amount).at [1] = some ⟨σ, b⟩ := rfl
+/-- Conditional construction retains all three annotations without claiming both branches execute. -/
+def Expr.conditional {Γ τ} (checked : Bool) (c : Expr E Γ .bool) (a b : Expr E Γ τ) : Expr E Γ τ :=
+  ⟨.cond c.term a.term b.term, Mode.node checked (fun i => if i = 0 then c.mode else if i = 1 then a.mode else b.mode)⟩
+theorem Expr.conditional_test {Γ τ} (checked : Bool) (c : Expr E Γ .bool) (a b : Expr E Γ τ) :
+    (Expr.conditional checked c a b).at [0] = some ⟨.bool, c⟩ := rfl
+theorem Expr.conditional_yes {Γ τ} (checked : Bool) (c : Expr E Γ .bool) (a b : Expr E Γ τ) :
+    (Expr.conditional checked c a b).at [1] = some ⟨τ, a⟩ := rfl
+theorem Expr.conditional_no {Γ τ} (checked : Bool) (c : Expr E Γ .bool) (a b : Expr E Γ τ) :
+    (Expr.conditional checked c a b).at [2] = some ⟨τ, b⟩ := rfl
 /-- A concrete local child link, not an assumption of successful global decomposition. -/
 structure ChildLink {Γ τ σ} (root : Expr E Γ τ) (child : Expr E Γ σ) where
   path : List Nat
@@ -399,6 +408,26 @@ theorem Expr.eval_shiftLike {Γ τ σ} (G : Glob E) (F : Fr) (n : Nat) (op : Sou
         | .viaIR => do let x ← a.eval G F n p known; let y ← b.eval G F n p known; pure (x, y)
       return .val (← lift (shiftVal checked op (← lift y.amount) (← getV x)))) := by
   simp only [Expr.eval, Expr.erase, Expr.shiftLike, evalE, Mode.node_root, evalPair, Mode.child_node, evalE_checked]; cases G.pipeline <;> simp [bind_assoc]
+/-- Conditional evaluation executes exactly the selected branch at the immediate predecessor fuel. -/
+theorem Expr.eval_conditional {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (c : Expr E Γ .bool) (a b : Expr E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.conditional checked c a b).eval G F (n + 1) p known = withLibraryCalldata known τ (do
+      match ← getV (← c.eval G F n p known) with
+      | .bool true => a.eval G F n p known
+      | _ => b.eval G F n p known) := by
+  simp only [Expr.eval, Expr.erase, Expr.conditional, evalE, Mode.node_root, Mode.child_node, evalE_checked]; rfl
+/-- Logical evaluation short-circuits without consuming the pair helper's extra fuel. -/
+theorem Expr.eval_logical {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (op : Source.BinOp)
+    (logical : (op = .and || op = .or) = true) (checked : Bool) (a b : Expr E Γ τ)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.binary op checked a b).eval G F (n + 1) p known = withLibraryCalldata known τ (do
+      let x ← getV (← a.eval G F n p known)
+      match x.key with
+      | some k =>
+        if (op = .and && k = 0) || (op = .or && k = 1) then pure (.val x)
+        else do return .val (← getV (← b.eval G F n p known))
+      | none => halt (.stuck "logical operand")) := by
+  simp only [Expr.eval, Expr.erase, Expr.binary, evalE, Mode.node_root, Mode.child_node, logical, ↓reduceIte, evalE_checked]; rfl
 /-- Inherit the frame mode without altering the intrinsic tree or its horizon. -/
 def Expr.inherit {Γ τ} (checked : Bool) (e : RExpr E Γ τ) : Expr E Γ τ := ⟨e, fun _ => checked⟩
 theorem Expr.erase_inherit {Γ τ} (b : Bool) (e : RExpr E Γ τ) : (Expr.inherit b e).erase = e := rfl

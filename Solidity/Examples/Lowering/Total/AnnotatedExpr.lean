@@ -189,4 +189,47 @@ example {E Δ τ σ} (a : Expr E Δ τ) (b : Expr E Δ σ) (h : σ.isAmount = tr
         | .viaIR => do let x ← a.eval G F n p known; let y ← b.eval G F n p known; pure (x, y)
       return .val (← Source.EM.lift (Source.shiftVal false .exp (← Source.EM.lift y.amount) (← Source.getV x)))) :=
   Expr.eval_shiftLike G F n .exp false a b h p known
+/-- Actual registered power inference is evaluated, not replaced with a convenient typed tree. -/
+private def power (T : Decode.Tables) (Γ : Source.Ctx) :=
+  (Registered.infer T [powerEntry] Γ "#power" [.binop .powW (.call "uint8" [.num 2]) (.num 8)] 3 (fun path => path != [0])).get (by rfl)
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    ((power T Γ).2.val.annotate (Mode.node false (fun _ => fun _ => true))).eval G F 6 =
+      pure (.val (Source.intWrap Source.IntTy.u8 0)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    ((power T Γ).2.val.annotate (fun _ => true)).eval G F 6 = Source.EM.lift (Source.panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+example {E Δ τ} (c : Expr E Δ .bool) (a b : Expr E Δ τ) :
+    (Expr.conditional true c a b).at [0] = some ⟨.bool, c⟩ ∧
+    (Expr.conditional true c a b).at [1] = some ⟨τ, a⟩ ∧
+    (Expr.conditional true c a b).at [2] = some ⟨τ, b⟩ :=
+  ⟨Expr.conditional_test true c a b, Expr.conditional_yes true c a b, Expr.conditional_no true c a b⟩
+/-- An unselected branch can panic without being executed. -/
+example {E Δ} (G : Source.Glob E) (F : Source.Fr) (bad : Expr E Δ (.int Source.IntTy.u8)) :
+    (Expr.conditional true ⟨.bool true, fun _ => true⟩ ⟨byte false, fun _ => true⟩ bad).eval G F 3 =
+      pure (.val (Source.intWrap Source.IntTy.u8 1)) := by
+  rw [Expr.eval_conditional]; rfl
+/-- The right logical operand need not even have enough fuel when the left short-circuits. -/
+example {E Δ} (G : Source.Glob E) (F : Source.Fr) (right : Expr E Δ .bool) :
+    (Expr.binary .and true ⟨.bool false, fun _ => true⟩ right).eval G F 2 = pure (.val (.bool false)) := by
+  rw [Expr.eval_logical G F 1 .and rfl]; rfl
+/-- The same registered runtime power has its wrapping raw origin at argument zero. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) : Placement (power T Γ).2.val.provenance
+    ((power T Γ).2.val.annotate (Mode.node false (fun _ => fun _ => true)))
+    ((power T Γ).2.val.annotate (Mode.node false (fun _ => fun _ => true))) where
+  path := []; occurrence := rfl
+  rawPath := [0]; original := .binop .powW (.call "uint8" [.num 2]) (.num 8)
+  tree := (power T Γ).2.val.provenance.child ⟨0, by decide⟩
+  origin := rfl
+  checked := by
+    change false = ((Tree.decorate (fun path => path != [0]) [] (.call "#power" [.binop .powW (.call "uint8" [.num 2]) (.num 8)])).child ⟨0, by decide⟩).checked
+    rw [Tree.child_decorate, Tree.checked_decorate]; rfl
+private def conditionalEntry : CallSpelling := ⟨"#conditional", fun _ => some (.cond (.lit (.bool true)) (u8 1) (u8 2))⟩
+/-- The selected inference really inserts mobile then common conversions in both branches. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (m : Mode) :
+    (Registered.infer T [conditionalEntry] Γ "#conditional" rawArgs 3 m).isSome = true := by
+  have h := Registered.infer_conditional (T := T) (R := [conditionalEntry]) (Γ := Γ) (f := "#conditional") (args := rawArgs) (entry := conditionalEntry) (n := 2)
+    (dc := Source.Typed.bool (Γ := Γ) true) (da := ((Source.Typed.inferN 2 Γ (u8 1)).get (by rfl)).2) (db := ((Source.Typed.inferN 2 Γ (u8 2)).get (by rfl)).2)
+    rfl rfl rfl rfl rfl rfl m m m m true
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

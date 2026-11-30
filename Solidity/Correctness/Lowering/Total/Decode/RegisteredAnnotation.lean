@@ -227,4 +227,19 @@ theorem Registered.infer_exp_assembled {T R Γ f args c s a b τa τb n} {da : T
       ((⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient Source.shiftTy_conv) ⟨db.toR, mb⟩ hm
     (Registered.infer T R Γ f args (n + 1) rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) = some (⟨τa.shiftTy, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
   Registered.infer_exp hl hs hk hconst ha hb hi hm hboth rawMode _
+/-- Actual conditional inference preserves both mobile and common-type conversions on each branch. -/
+theorem Registered.infer_conditional {T R Γ f args entry c a b τa τb τ n}
+    {dc : Typed Γ c .bool} {da : Typed Γ a τa} {db : Typed Γ b τb}
+    (hl : R.lookup f = some entry) (hs : entry.spell args = some (.cond c a b))
+    (hc : Typed.inferN n Γ c = some ⟨.bool, dc⟩) (ha : Typed.inferN n Γ a = some ⟨τa, da⟩)
+    (hb : Typed.inferN n Γ b = some ⟨τb, db⟩) (common : STy.common? Γ.isBase Γ.mapFree τa.mobile τb.mobile = some τ)
+    (rawMode mc ma mb : AnnotatedExpr.Mode) (ambient : Bool) :
+    let left := ((⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient Source.mobile_conv).convert ambient (Source.common?_left common)
+    let right := ((⟨db.toR, mb⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τb).convert ambient Source.mobile_conv).convert ambient (Source.common?_right common)
+    let built := AnnotatedExpr.Expr.conditional ambient ⟨dc.toR, mc⟩ left right
+    (Registered.infer T R Γ f args (n + 1) rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨τ, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have hi : Typed.inferN (n + 1) Γ (.cond c a b) = some ⟨τ, .cond dc da db common⟩ := by
+    show (Typed.inferN n Γ c >>= _) = _; rw [hc]; show (Typed.inferN n Γ a >>= _) = _; rw [ha]; show (Typed.inferN n Γ b >>= _) = _; simp only [hb, Option.bind_eq_bind, Option.bind_some]; split <;> rename_i h <;> have he := h.symm.trans common <;> cases he <;> rfl
+  exact infer_project hl hs hi rawMode _
 end Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
