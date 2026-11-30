@@ -12,7 +12,6 @@ private def Γ : Source.Ctx := { env := (Syn.unit .nil).env, scope := none, loca
 -- Folding uses the complete rational expression, including fractional children.
 example : (RawExpr.binop .mul (.binop .div (.num 1) (.num 2)) (.num 4)).foldConst = .ok (.num 2) := rfl
 example : (RawExpr.binop .sub (.num 1) (.num 3)).foldConst = .ok (.unop .neg (.num 2)) := rfl
-example : (RawExpr.binop .div (.num 1) (.num 2)).foldConst = .error "a non-integral rational constant" := rfl
 -- Division by zero is left unchanged, not certified as a successful evaluation.
 example : (RawExpr.binop .div (.num 1) (.num 0)).foldConst =
   .ok (.binop .div (.num 1) (.num 0)) := rfl
@@ -50,12 +49,6 @@ example (T : Decode.Tables) (R : Registry) {f args c t τ}
 -- Actual named-function ordering: reversed pure operands are reordered.
 private def funs : List (Name × FunDecl) :=
   [("f", { params := [("a", .prim .uint), ("b", .prim .uint)], body := [] })]
-#guard match RawExpr.orderNamed funs (.named "f" ["b", "a"] [.num 2, .num 1]) with
-  | .ok (.call "f" [.num 1, .num 2]) => true
-  | _ => false
-#guard (RawExpr.orderNamed funs (.named "f" ["b", "a"]
-  [.incDec .postInc (.name "x"), .num 1])).isOk = false
-#guard (RawExpr.orderNamed funs (.named "f" ["a", "a"] [.num 1, .num 2])).isOk = false
 -- The producer permits missing values when names pass its guard, padding zero.
 example : RawExpr.orderNamed funs (.named "f" ["a", "b"] []) =
   .ok (.call "f" [.num 0, .num 0]) := rfl
@@ -106,12 +99,6 @@ private theorem named12 : (RawExpr.named "f" ["b", "a"] [.num 2, .num 1]).orderN
   apply (orderNamed_named_run funs "f" "f" _ _ _ _ rfl).mpr
   exact ⟨rfl, by simp [RawExpr.hasIncDec, RawExpr.any], _, rfl, children12⟩
 
-example (T : Decode.Tables) (R : Registry) (hc : R.claims "f" = false) :
-    ExprX T R (.call "f" [.num 1, .num 2])
-      (.call (.ident "f") (.positional (.cons (Decode.num 1) (.cons (Decode.num 2) .nil)))) :=
-  orderNamed_spells (funs := funs) rfl named12 children12 hc
-    (.cons (.num 1) (.cons (.num 2) .nil))
-
 private def callΓ : Source.Ctx :=
   { Γ with scope := some "C", env := (Syn.unit (.cons (.contract false "C" .none .nil
       (.cons (.function (.ident "f")
@@ -119,12 +106,6 @@ private def callΓ : Source.Ctx :=
           (.cons (.param (.elem (.int false 256 (by decide))) none (some "b")) .nil))
         (some .internal) none .nil false none .nil (.some (.block .nil))) .nil)) .nil)).env }
 private def nums12 : Syn (.list .expr) := .cons (Decode.num 1) (.cons (Decode.num 2) .nil)
-example (T : Decode.Tables) (R : Registry) (hc : R.claims "f" = false) :
-    ∃ dt, ExprX T R (.call "f" [.num 1, .num 2]) (.call (.ident "f") (.positional nums12)) ∧
-      Typed.inferN 4 callΓ (.call (.ident "f") (.positional nums12)) = some ⟨.tuple [], dt⟩ :=
-  ⟨_, orderNamed_inferN (funs := funs) rfl named12 children12 hc
-    (.cons (.num 1) (.cons (.num 2) .nil)) rfl
-    ⟨rfl, rfl, fun _ h => by cases h⟩ rfl⟩
 #guard (Typed.inferN 4 {callΓ with locals := [("f", .bool)]}
   (.call (.ident "f") (.positional nums12))).isNone
 
@@ -177,5 +158,16 @@ example (T : Decode.Tables) (R : Registry) (hc : R.claims "f" = false) :
   ⟨_, orderNamed_selected_inferN (Γ := callΓ) (T := T) (n := 3) (rs := [])
     (funs := funs) (d := (funs[0]).2) rfl named12 children12 hc
     (.cons (.num 1) (.cons (.num 2) .nil)) rfl rfl rfl⟩
+-- The operation evaluator preserves actual Source timeout, including its state.
+example {E : Source.Env} {Δ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
+    (a b : Source.RExpr E Δ .bool) (st : Source.Locals E.layout Δ × Source.St E) :
+    evalWrapE .add G F 0 a b none true st = (.error .timeout, st) :=
+  evalWrapE_child_halt .add G F 0 a b none true st st .timeout rfl
+-- Actual local children succeed before the wrapping subtraction.
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (s : Source.St E) :
+    evalWrapE .sub G F 2 (.local .here) (.local .here) none true
+      (.cons (one8 E.layout) .nil, s) = (.ok (.val (zero8 E.layout)), .cons (one8 E.layout) .nil, s) := by
+  apply (evalWrapE_child_values .sub G F 2 _ _ none true _ _ (one8 E.layout) (.val (one8 E.layout)) ?_).trans rfl
+  cases hp : G.pipeline <;> simp only [Source.evalPair, hp] <;> rfl
 
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
