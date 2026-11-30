@@ -1,4 +1,7 @@
 import Solidity.Goals.StructuralTotalWide
+import Solidity.Backend.CompilerTotalWideStructuralLeaves
+import Solidity.Backend.CompilerTotalWideStructuralAliasState
+import Solidity.Backend.CompilerTotalWideStructuralCoreSelectors
 import Solidity.Backend.CompilerTotalWideStructuralCoreProgramSyntax
 import Solidity.Backend.CompilerTotalWideStructuralMemoryProgramSyntax
 import Solidity.Backend.CompilerTotalWideStructuralReferenceArraySyntax
@@ -10,7 +13,7 @@ import Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
 
 /-! Source-domain boundary checks for the structural-totality development.
-These establish grammar membership, not compiler acceptance or the goal status.
+These check grammar membership and leaf-recognizer boundaries, not whole-program acceptance or goal completion.
 All eleven source domains are concrete; the distinct target is pinned open below. -/
 /-- info: open Solidity.Goals.compilerStructuralTotalWide ← Solidity.Backend.compiler_structural_total_wide plan ac-accepted-coverage -/
 #guard_msgs in
@@ -389,5 +392,121 @@ example (b : Nat) (K L : AliasEnv) : ¬ MemoryCallsAtDepthSyntax (C := C) (Γ :=
     (.cons (.call "empty" .nil .none (.nil : Prog C [] [])) .nil) L := by
   intro h
   cases h with | zero h => cases h with | cons h _ => nomatch h
+
+-- Executable leaf boundaries: unsupported environment reads and indexed pointers refuse.
+example : Evm.simpleIn (.env .selfBalance rfl : Simple C Γ .uint) ≠ true := by
+  intro h
+  have hs := (simpleSyntax_iff _).mpr h
+  cases hs with | env _ _ hk => exact hk rfl
+example (b : Nat) {s : Name} (i : Idx Γ (.mem (.struct s)))
+    (hm : (Ty.ref (.struct s)).mapFree = true) (f : Name)
+    (hf : C.fieldType s f = some (.ref R)) :
+    ∃ out, Evm.Memory.compilePtr b (.loc (.field (.var i hm) f hf)) = some out :=
+  (memoryPointerSyntax_iff b _).mp (.field _ hf (.local i hm))
+example (b : Nat) (q : MPath C Γ (.array (.ref R))) (i : Val C Γ .uint) :
+    Evm.Memory.compilePtr b (.loc (.index .dyn q i)) = none := by
+  cases hc : Evm.Memory.compilePtr b (.loc (.index .dyn q i)) with
+  | none => rfl
+  | some out =>
+    have hs := (memoryPointerSyntax_iff b _).mpr ⟨out, hc⟩
+    nomatch hs
+
+-- These malformed-length cases distinguish exact list correspondence from a length invariant.
+example : AliasEnv.ofFrag (Evm.Frag.init [.val .uint, .alias (.array .uint)]) =
+    [.stable, .stable] := by
+  rw [← AliasEnv.toFrag_initial]
+  exact AliasEnv.ofFrag_toFrag _ _
+example : (AliasEnv.toFrag [] (AliasEnv.ofFrag
+    (⟨[.dead, .fragile, .ok]⟩ : Evm.Frag []))).fl = [.dead, .fragile, .ok] :=
+  congrArg Evm.Frag.fl (AliasEnv.toFrag_ofFrag _)
+example : (AliasEnv.toFrag [.val .uint] []).get .here = .dead :=
+  AliasEnv.toFrag_get [] .here
+example : ((AliasEnv.toFrag [.val .uint] []).set .here .fragile).fl = [] :=
+  congrArg Evm.Frag.fl (AliasEnv.toFrag_set [] (.here : Idx [.val .uint] (.val .uint)) .indexed).symm
+example : ((AliasEnv.toFrag [.val .uint] [.stable, .indexed, .unreadable]).restrict []).fl =
+    [.fragile, .dead] := by
+  rw [← AliasEnv.toFrag_restrict]
+  rfl
+example : ((AliasEnv.toFrag [] [.indexed, .stable]).meet (AliasEnv.toFrag [] [.indexed])).fl =
+    [.fragile] := by
+  rw [← AliasEnv.toFrag_meet]
+  rfl
+example : ((AliasEnv.toFrag [] [.indexed, .stable, .unreadable]).dropFragile).fl =
+    [.dead, .ok, .dead] :=
+  congrArg Evm.Frag.fl (AliasEnv.toFrag_after [] [.indexed, .stable, .unreadable] true).symm
+example : Evm.spathIn (C := C) (AliasEnv.toFrag [.alias (.array .uint)] [.indexed]) true
+    (.alias .here) ≠ true := by
+  intro h
+  have hr : AliasReadable true .indexed := (aliasReadable_iff true .indexed).mpr (by
+    simpa only [Evm.spathIn, AliasEnv.toFrag_get, AliasEnv.at, Idx.toNat, List.getD_cons_zero] using h)
+  nomatch hr
+
+-- Core recognition composes alias paths, array indices and typed values.
+example : Evm.spathIn (C := C) (AliasEnv.toFrag [.alias (.array .uint)] [.stable]) false
+    (.loc (.index (.arr .dyn) (.alias .here) (.simple (.lit 0 rfl)))) = true :=
+  (corePathSyntax_iff false _).mp
+    (.loc (.dyn (.alias .here (.stable false)) (.simple (.lit 0 rfl))))
+example (K : AliasEnv) (q : SPath C Γ (.array .uint)) (i : Val C Γ .uint) :
+    Evm.locIn (AliasEnv.toFrag Γ K) true (.index (.arr .dyn) q i) ≠ true := by
+  intro h
+  have hs := (coreLocSyntax_iff true _).mpr h
+  nomatch hs
+example (K : AliasEnv) (q : SPath C Γ (.mapping .int .uint)) (i : Val C Γ .int) :
+    Evm.locIn (AliasEnv.toFrag Γ K) false (.index .map q i) ≠ true := by
+  intro h
+  have hs := (coreLocSyntax_iff false _).mpr h
+  nomatch hs
+example : Evm.valIn (C := C) (AliasEnv.toFrag [.alias (.mapping .uint .uint)] [.stable])
+    (.binop .add rfl rfl (.read (.index .map (.alias .here) (.simple (.lit 0 rfl))))
+      (.simple (.lit 1 rfl))) = true :=
+  (coreValSyntax_iff _).mp (.binop .add rfl rfl
+    (.read (.map (.alias .here (.stable false)) (.simple (.lit 0 rfl)))) (.simple (.lit 1 rfl)))
+
+-- Compound targets and scalar argument lists preserve core operand boundaries.
+example : Evm.opLocIn (C := C) (AliasEnv.toFrag [.alias (.array .uint)] [.stable])
+    (.index (.arr .dyn) (.alias .here) (.lit 0 rfl)) = true :=
+  (coreTargetSyntax_iff _).mp
+    (.index (.dyn (.alias .here (.stable false)) (.simple (.lit 0 rfl))))
+example (K : AliasEnv) (q : SPath C Γ (.mapping .int .uint)) (i : Simple C Γ .int) :
+    Evm.opLocIn (AliasEnv.toFrag Γ K) (.index .map q i) ≠ true := by
+  intro h
+  have hs := (coreTargetSyntax_iff _).mpr h
+  cases hs with | index h => nomatch h
+example : Evm.argsIn (C := C) (AliasEnv.toFrag [] [])
+    (.snoc (.snoc .nil .uint (.user "x") (.simple (.lit 1 rfl))) .bool (.user "y") (.simple (.bool true))) = true :=
+  (coreArgsSyntax_iff _).mp
+    (.snoc _ _ (.snoc _ _ .nil (.simple (.lit 1 rfl))) (.simple (.bool true)))
+example (K : AliasEnv) : Evm.argsIn (C := C) (AliasEnv.toFrag Γ K)
+    (.snoc .nil .uint (.user "x") (.simple (.env .selfBalance rfl))) ≠ true := by
+  intro h
+  have hs := (coreArgsSyntax_iff _).mpr h
+  cases hs with | snoc _ _ _ hv => cases hv with | simple hv =>
+    cases hv with | env _ _ hn => exact hn rfl
+
+-- Binding tests distinguish free-path priority, indexed paths and missing knowledge.
+example : Evm.bindFl (C := C) (AliasEnv.toFrag [.alias (.array .uint)] [.stable])
+    (.alias .here) = some .ok :=
+  (coreBindingSyntax_iff _ .stable).mp (.stable (.alias .here (.stable true)))
+example : Evm.bindFl (C := C) (AliasEnv.toFrag [.alias (.array .uint)] [.indexed])
+    (.alias .here) = some .fragile := by
+  apply (coreBindingSyntax_iff _ .indexed).mp
+  refine .indexed (.alias .here .indexed) ?_
+  intro h
+  cases h with | alias _ hr => nomatch hr
+example : Evm.bindFl (C := C) (AliasEnv.toFrag [.alias (.array .uint)] [])
+    (.alias .here) ≠ some .ok := by
+  intro h
+  have hs := (coreBindingSyntax_iff _ .stable).mpr h
+  cases hs with | stable hp => cases hp with | alias _ hr => nomatch hr
+
+-- A scalar return preserves even a malformed-length knowledge list exactly.
+example : Evm.CallRetIn (AliasEnv.toFrag [] [.indexed, .unreadable])
+    (.val .uint (.user "r") none) = some (AliasEnv.toFrag [] [.indexed, .unreadable]) :=
+  (coreReturnSyntax_iff _ _).mpr ⟨.val _ _ _, rfl⟩
+example : Evm.CallRetIn (AliasEnv.toFrag [] [.indexed, .unreadable])
+    (.val .uint (.user "r") none) ≠ some (AliasEnv.toFrag [] []) := by
+  intro h
+  have he := ((coreReturnSyntax_iff _ _).mp h).2
+  cases he
 
 end Solidity.Examples.Goals.StructuralTotalWide

@@ -1,1 +1,1 @@
-| `TrustSurface/Pins.lean` | Source-pinned roots and declaration ceiling; H3119 adds exactly separately pinned implementation targets and H30 axiom identities as the allowed-name policy. `TrustSurface/update-pins.py --check` compares the data with both read-only baselines; no closedness claim. |
+| `TrustSurface/{Pins,Extract}.lean` | Source-pinned policies and reflected main-theorem axiom/opaque/implementation surface; extraction adequacy remains external. `TrustSurface/update-pins.py --check` compares baseline data. |

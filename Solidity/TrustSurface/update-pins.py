@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Regenerate or check only the embedded existing trust pins; never edit the baseline."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 
@@ -30,24 +29,24 @@ for row in rows:
         if target not in targets:
             targets.append(target)
 axioms = ['propext', 'Classical.choice', 'Quot.sound', 'Lean.ofReduceBool']
-lines = ['-- BEGIN PINNED DATA', '-- Baseline SHA-256: ' + hashlib.sha256(raw).hexdigest(),
-         '-- Implementation baseline SHA-256: ' + hashlib.sha256(implementation_raw).hexdigest()]
-for values, name, description in [
-    (data['roots'], 'pinnedRootNames', 'The main-theorem roots pinned by the existing statement-closure inventory.'),
-    (data['declarations'], 'pinnedDeclarationNames', 'Existing statement-closure declaration ceiling, with no added names.'),
-    (targets, 'pinnedImplementationTargetNames', 'H3119: unique targets from the existing implementation baseline, in input order.'),
-    (axioms, 'pinnedAxiomNames', 'The four H30 axiom identities authorized by H3119; these strings introduce no axioms.')]:
+lines = []
+for values, name in [
+    (data['roots'], 'pinnedRootNames'),
+    (data['declarations'], 'pinnedDeclarationNames'),
+    (targets, 'pinnedImplementationTargetNames'),
+    (axioms, 'pinnedAxiomNames')]:
     if not isinstance(values, list) or not values or any(not isinstance(n, str) or not n for n in values):
         raise SystemExit('invalid or empty pinned list: ' + name)
-    lines += ['', '/-- ' + description + ' -/', 'noncomputable def ' + name + ' : List String :=', '  trust_pin_chunks% [']
+    if lines:
+        lines.append('')
+    lines += ['noncomputable def ' + name + ' : List String :=', '  trust_pin_chunks% [']
     chunks = [values[i:i + 64] for i in range(0, len(values), 64)]
     lines += ['    r#"' + json.dumps(chunk, ensure_ascii=False, separators=(',', ':')) + '"#' + (',' if i + 1 < len(chunks) else '') for i, chunk in enumerate(chunks)]
     lines += ['  ]']
-lines += ['-- END PINNED DATA']
 text = source.read_text()
-start = text.index('-- BEGIN PINNED DATA')
-end = text.index('-- END PINNED DATA') + len('-- END PINNED DATA')
-updated = text[:start] + '\n'.join(lines) + text[end:]
+start = text.index('noncomputable def pinnedRootNames : List String :=')
+end = text.index('noncomputable def pinnedAllowedNames : List String :=')
+updated = text[:start] + '\n'.join(lines) + '\n\n' + text[end:]
 if args.check:
     if text != updated:
         raise SystemExit('trust pins differ from baseline; regenerate and review the diff')

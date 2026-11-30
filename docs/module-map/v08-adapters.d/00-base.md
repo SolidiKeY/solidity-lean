@@ -377,7 +377,7 @@ See [p9-checked-callgraphs.md](../feature-work/p9-checked-callgraphs.md), [sourc
 | `Source/Progress/EmitBuiltins.lean`, `Source/Progress/BuiltinStatements.lean` | Progress of direct `emit` nodes and builtin expression statements. |
 | `Source/Progress/BuiltinControls.lean`, `Source/Progress/ScalarBuiltinControls.lean`, `Source/Progress/LiteralBuiltinControls.lean` | Builtin and event executions, argument order, zero modulus, hashes, messages, refusals and `checked_event`/`checked_call_statement` adapters. |
 
-## P8 admission helper checkpoint
+## [P8 admission helper checkpoint](../feature-work/p8-admission.md)
 | Module | Role |
 |---|---|
 | `Lowering/P8/FrozenInterface.lean` | Frozen P8a producer obligations (`FailureProjection`, `SourceRealization`, `Producer`); inhabited only by the model witness `P8/PlanWitness.lean`. |
@@ -540,8 +540,6 @@ See [p9-checked-callgraphs.md](../feature-work/p9-checked-callgraphs.md), [sourc
 | `Examples/FixedArrayFloor.lean` | Bounded va1-decision checkpoint; typed scope and retained obligations are stated in the module. |
 | `Backend/CalldataPackets/RawBool/Controls.lean` | Bounded vt1-solc-validation checkpoint; typed scope and retained obligations are stated in the module. |
 | `Backend/CalldataPackets/RawBool/Execution.lean` | Bounded vt1-solc-validation checkpoint; typed scope and retained obligations are stated in the module. |
-
-See [P8 admission](../feature-work/p8-admission.md).
 | `Source/Preservation/AllocatingControls.lean` | Inhabited memory-expression and exact-argument witnesses in both source pipelines. |
 | `Source/Preservation/AllocatingFragment.lean` | An additive memory-expression admission over intrinsic resolved syntax. |
 | `Source/Preservation/MemoryBodies.lean` | An additive memory-body certificate and joint statement/sequence Hoare proof. |

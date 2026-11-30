@@ -1,15 +1,7 @@
 import Solidity.Source.Agreement.NormalStatement
 
-/-! Explicit per-statement producer premise for normal primitive-local results.
-This is a proposition about the existing two evaluators, not a new execution
-judgment/default, axiom, producer instance, or assumption of whole-program
-agreement. Non-normal source outcomes and complete-state correspondence remain
-outside this normal-only contract. Stateful statements may require a stronger
-initial relation before any producer can inhabit this particular contract. -/
 namespace Solidity.Source.Agreement
 
-/-- A separately associated single statement, with all initial worlds and
-actual source journal outputs explicit. -/
 def NormalStmtObligation {E : Env} {C : Contract}
     {R : List STy} {M : Bool} {k : SCtx} (ps qs : List PrimTy)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))

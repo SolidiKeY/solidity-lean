@@ -1,24 +1,14 @@
 import Solidity.Source.State
 import Solidity.Semantics.Run
 
-/-!
-# Primitive source/model correspondence types
-
-This relates independent source values to the elaborated model's
-primitive values. It does not identify their heaps, executions, environments,
-calldata, or compiler outputs. In particular this is not an execution oracle.
--/
 
 namespace Solidity.Source.Agreement
 
-/-- Exactly the three primitive types supported by the elaborated model. -/
 def sourceTy : PrimTy → STy
   | .bool => .bool
   | .uint => .int IntTy.u256
   | .int => .int { IntTy.u256 with signed := true }
 
-/-- A typed correspondence, keeping each side's actual range evidence.
-No unsupported source type is erased or assigned a model value. -/
 inductive PrimitiveRel (D : Layout) :
     (p : PrimTy) → Source.Val D (sourceTy p) → p.Denote → Prop where
   | bool (b : Bool) : PrimitiveRel D .bool (.bool b) b
