@@ -67,6 +67,13 @@
 | `Backend/Passes/Bytes/FullMachine/Artifact.lean` | Actual total assembly of literal opcode programs, exact code/link references and bidirectional preservation of every independent full-state observation. |
 | `Backend/Passes/Bytes/FullMachine/ObservationTotal.lean` | Classical exhaustiveness and unique existence of the approved byte observations for every byte program and full initial state. |
 | `Dedup/Preserved.lean` | Proves the approved twelve checked-arithmetic source statement specializations at their existing complete types. |
+| `Backend/Passes/Bytes/FullMachine/PacketTrace.lean` | Full-state checked lifting of existing fetched conditional jump packets, deriving trace support and retaining untaken-target freedom. |
+| `Backend/Passes/Bytes/FullMachine/ConditionalEmission.lean` | Actual false-branch terminal composition and bidirectional complete observation agreement via existing packet and emitter semantics. |
+| `Backend/Passes/Bytes/FullMachine/ObservationPrefix.lean` | Preservation and reflection of every approved full-state observation through actual continuing prefixes, reusing trace composition, totality and uniqueness. |
+| `Backend/Passes/Bytes/FullMachine/CheckFragment.lean` | Static require/assert-tagged literal artifact with internally proved payload fit, nonwrapping target and actual destination validity. |
+| `Backend/Passes/Bytes/FullMachine/CheckFragmentTrace.lean` | Actual checked execution and all-observation agreement for both static check-fragment arms, including exact false payload and full reached state. |
+| `Backend/Passes/Bytes/FullMachine/CheckFragmentSource.lean` | Original typed require/assert failure payload association with the static artifact, retaining full byte-state observations and explicit local condition-evaluation boundary. |
+| `Backend/Passes/Bytes/FullMachine/CheckSuccess.lean` | Original true-check source success and actual four-step full-state byte completion, with all-observation equivalence and explicit condition-lowering boundary. |
 | `Goals/ElabTotal.lean` | The elaborator-kernel totalization goal `elabKernelTotal` (et3-elab-knot-total), open: the knot of `Syntax/Elab/Stmt.lean` satisfies its defining equations (`ElabKernelFix`, `ElabKernelNames`), admits induction over its successful runs (`ElabKernelInduction`), and the helpers it reaches keep theirs (`ElabKernelHelpers`). |
 | `Examples/Goals/ElabTotal.lean` | Pinned `#roadmap_goal` open check for `elabKernelTotal`, with failing-knot controls. |
 | `Goals/FrontendValidation.lean` | `frontendValidatorsExercised`: external solc execution assumptions and compositional structural acceptance guarantees; frozen inventory of 269 resolving validator names. |
