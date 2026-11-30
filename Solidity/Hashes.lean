@@ -256,9 +256,9 @@ end Solidity.Hashes
 
 
 namespace Solidity.Hashes
-private theorem add32Word_apply (a b : Nat) : add32Word a b = add32 a b := congrFun (congrFun add32_eq_word.symm a) b
-private theorem not32Word_apply (a : Nat) : not32Word a = not32 a := congrFun not32_eq_word.symm a
-private theorem rotr32Word_apply (a b : Nat) : rotr32Word a b = rotr32 a b := congrFun (congrFun rotr32_eq_word.symm a) b
+private theorem add32Word_apply (a b : Nat) : add32Word a b = add32 a b := congrFun (congrFun (Eq.symm add32_eq_word) a) b
+private theorem not32Word_apply (a : Nat) : not32Word a = not32 a := congrFun (Eq.symm not32_eq_word) a
+private theorem rotr32Word_apply (a b : Nat) : rotr32Word a b = rotr32 a b := congrFun (congrFun (Eq.symm rotr32_eq_word) a) b
 end Solidity.Hashes
 namespace Solidity.Hashes.ShaRounds
 private theorem getD_toList (w : Array Nat) (i : Nat) :
@@ -350,7 +350,7 @@ private theorem blockWork_eq (h blk : List Nat) : blockWork h blk = shaBlock h b
 private theorem blockWork_eq_fun : blockWork = shaBlock := by
   funext h blk
   exact blockWork_eq h blk
-@[csimp] private theorem shaBlock_eq_work : shaBlock = blockWork := blockWork_eq_fun.symm
+@[csimp] private theorem shaBlock_eq_work : shaBlock = blockWork := (Eq.symm blockWork_eq_fun)
 end Solidity.Hashes.ShaRounds
 
 
