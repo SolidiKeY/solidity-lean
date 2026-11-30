@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Normalize.lean` | Successful constant-fold spelling and local Source inference equations, retained input annotations, named-struct callback inference transport, positional struct inference and fractional/effect refusal boundaries. |
+| `Examples/Lowering/Total/SuccessfulExpr/Normalize.lean` | Kernel checks of rational folding, arbitrary registered spellings, named-function ordering and refusal, and named-struct callback/Source inference. |
