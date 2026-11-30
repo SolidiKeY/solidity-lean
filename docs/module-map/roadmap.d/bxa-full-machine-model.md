@@ -38,3 +38,6 @@
 | `Backend/Passes/Bytes/FullMachine/PacketTrace.lean` | Full-state checked lifting of existing fetched conditional jump packets, deriving trace support and retaining untaken-target freedom. |
 | `Backend/Passes/Bytes/FullMachine/ConditionalEmission.lean` | Actual false-branch terminal composition and bidirectional complete observation agreement via existing packet and emitter semantics. |
 | `Backend/Passes/Bytes/FullMachine/ObservationPrefix.lean` | Preservation and reflection of every approved full-state observation through actual continuing prefixes, reusing trace composition, totality and uniqueness. |
+| `Backend/Passes/Bytes/FullMachine/CheckFragment.lean` | Static require/assert-tagged literal artifact with internally proved payload fit, nonwrapping target and actual destination validity. |
+| `Backend/Passes/Bytes/FullMachine/CheckFragmentTrace.lean` | Actual checked execution and all-observation agreement for both static check-fragment arms, including exact false payload and full reached state. |
+| `Backend/Passes/Bytes/FullMachine/CheckFragmentSource.lean` | Original typed require/assert failure payload association with the static artifact, retaining full byte-state observations and explicit local condition-evaluation boundary. |
