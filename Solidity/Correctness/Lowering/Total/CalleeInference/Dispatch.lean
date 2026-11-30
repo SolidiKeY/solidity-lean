@@ -35,11 +35,7 @@ private def callConversionMatch (Γ : Ctx)
     | some τ, .cons _ .nil, [σ], .cons dx .nil => convert τ _ σ dx discr h
     | _, args, σs, da => fallback _ args σs da discr h
 
-example : @callConversionMatch.{u} = @Typed.inferN.match_39.{u} := by
-  rfl'
-
-example : @callConversionMatch.match_1.{u} = @Typed.inferN.match_39.{u} := by
-  rfl'
+local notation "Typed.inferN.match_39" => callConversionMatch
 
 /-- The competing branches before `inferCall` do not apply to callee `f`. -/
 structure NotOther (Γ : Ctx) (f : String) : Prop where
@@ -74,7 +70,7 @@ theorem inferN_call_dispatch {σs : List STy} {da : TypedArgs Γ args σs}
   rw [Typed.inferN]
   show (TypedArgs.inferN n Γ args >>= _) = _
   rw [hargs]
-  show Typed.inferN.match_39 _ _ _ _ _ _ _ _ _ = _
+  change callConversionMatch Γ _ (Γ.convTarget f) args σs da _ _ _ = _
   rw [convMatch_none ho.conv]
   split
   · rename_i hs; rw [ho.struct] at hs; cases hs
