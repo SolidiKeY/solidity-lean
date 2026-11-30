@@ -237,6 +237,8 @@ correctness.
 | `Examples/Lowering/Total/SuccessfulExpr/Tuple.lean` | Positive and refusal-boundary checks for tuple components. |
 | `Correctness/Lowering/Total/Decode/SuccessfulStmt/Fuel.lean` | Outer-fuel transport preserves the complete dependent result. |
 | `Examples/Lowering/Total/SuccessfulStmt/Fuel.lean` | Checks for exact-result fuel transport, insufficient fuel, and local-context threading. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Tuple.lean` | Canonical zero and singleton component spellings and actual Source inference with explicit child equations; constant-first parentheses, lvalue parentheses, component refusal boundaries, and successful empty/singleton argument producer composition. |
+| `Examples/Lowering/Total/SuccessfulExpr/Tuple.lean` | Positive and refusal checks for tuple contexts and components, registered bytes, constant-first inference, and successful producer callbacks; model inference only, without external EVM claims. |
 | `Correctness/Lowering/Total/Decode/SuccessfulStmt/Steps.lean` | One-step equations for Source statement inference. |
 | `Examples/Lowering/Total/SuccessfulStmt/Steps.lean` | Executable checks of Source inference and local-context threading. |
 | `Correctness/Lowering/Total/Pipeline/Allocation.lean` | Exact logical fresh-capture and memo entry/exit state transitions, retaining locals and memo. |
