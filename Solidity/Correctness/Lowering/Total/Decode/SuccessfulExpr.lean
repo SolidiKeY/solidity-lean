@@ -165,8 +165,7 @@ open CallSpellExt ElabControlProof
 theorem exprs_of_each {T : Tables} {R : Registry} (es : List RawExpr)
     (h : ∀ e ∈ es, ∃ t, ExprX T R e t) :
     ∃ ts, ExprsX T R es ts ∧ Calls.exprs T R es = some ts := by
-  induction es <;> try simp_all only [List.mem_cons, forall_eq_or_imp, implies_true, forall_const]
-  all_goals first | exact ⟨_, .nil, rfl⟩ | grind [→ ExprsX.cons, → Calls.of_spellings]
+  induction es <;> first | exact ⟨_, .nil, rfl⟩ | (have := h _ (List.mem_cons_self ..); grind [→ ExprsX.cons, → Calls.of_spellings])
 /-- The registered bytes spelling recognizes every numeral list without assuming decoding succeeds, including empty and non-byte-sized components. -/
 theorem bytes_call {T : Tables} {R : Registry}
     (hr : R.lookup bytesLitName = some bytesSpelling) (bs : List Nat) :
@@ -276,6 +275,9 @@ inductive Input (T : Tables) (R : Registry) (C : Contract) : RawExpr → Syn .ex
   | call {args : List (RawExpr × Syn .expr)} (f : String) : R.claims f = false →
       (∀ i : Fin args.length, Input T R C (args[i]).1 (args[i]).2) →
       Input T R C (.call f (args.map Prod.fst)) (.call (.ident f) (.positional (args.foldr (fun p ts => .cons p.2 ts) .nil)))
+  | tuple {a b a' b'} {args : List (RawExpr × Syn .expr)} : Input T R C a a' → Input T R C b b' →
+      (∀ i : Fin args.length, Input T R C (args[i]).1 (args[i]).2) →
+      Input T R C (.tuple (a :: b :: args.map Prod.fst)) (.tuple (.some a') (.cons (.some b') (args.foldr (fun p ts => .cons (.some p.2) ts) .nil)))
   | modular {a b k a' b' k'} (op : ModOp) : Input T R C a a' → Input T R C b b' → Input T R C k k' →
       Input T R C (.modular op a b k)
         (.call (.ident op.toStr) (.positional (.cons a' (.cons b' (.cons k' .nil)))))
