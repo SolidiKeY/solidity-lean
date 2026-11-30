@@ -1,1 +1,1 @@
-| `TrustSurface/Pins.lean` | Source-pinned snapshot of existing trust roots and declaration ceiling; `TrustSurface/update-pins.py --check` compares it with the read-only baseline. Introduces no combined allowed set or closure claim. |
+| `TrustSurface/Pins.lean` | Source-pinned roots and declaration ceiling; H3119 adds exactly separately pinned implementation targets and H30 axiom identities as the allowed-name policy. `TrustSurface/update-pins.py --check` compares the data with both read-only baselines; no closedness claim. |

@@ -114,6 +114,10 @@ H62_NATIVE_REMAINING_REVIEWED = frozenset({
     ('tests/h62/item6/migrate-solkey/StringApiAxioms.lean', '0626c7d57a63d89f525fb8c39ab12245f89e0f84', 'scripts/h62/item6/migrate-solkey/check-api.py', 'a57d65381b68b63238c131848e93acb324707bea', 60, ('python3', '-B', 'scripts/h62/item6/migrate-solkey/check-api.py'), 'conditional String API axiom inspection after successful control compilation', (('scripts/h62/item6/migrate-solkey/check-api.py', 'a57d65381b68b63238c131848e93acb324707bea', 63), ('scripts/h62/item6/migrate-solkey/check-api.py', 'a57d65381b68b63238c131848e93acb324707bea', 45), ('tests/h62/item6/migrate-solkey/StringApiAxioms.lean', '0626c7d57a63d89f525fb8c39ab12245f89e0f84', 1), ('tests/h62/item6/migrate-solkey/StringApiControls.lean', '40c610684f02e44793c01186a39807915b532470', 1))),
     ('tests/h62/item6/migrate-solkey/StringApiControls.lean', '40c610684f02e44793c01186a39807915b532470', 'scripts/h62/item6/migrate-solkey/check-api.py', 'a57d65381b68b63238c131848e93acb324707bea', 25, ('python3', '-B', 'scripts/h62/item6/migrate-solkey/check-api.py'), 'compile isolated String API control source before axiom inspection', (('scripts/h62/item6/migrate-solkey/check-api.py', 'a57d65381b68b63238c131848e93acb324707bea', 39), ('scripts/h62/item6/migrate-solkey/check-api.py', 'a57d65381b68b63238c131848e93acb324707bea', 59), ('scripts/h62/item6/migrate-solkey/check-api.py', 'a57d65381b68b63238c131848e93acb324707bea', 45))),
     ('tests/h62/item6/migrate-yul/ExportInterfacesDag.lean', 'bb31aa7f54b1d4a42a60d125942e8e3bb5cb2f72', 'scripts/h62/item6/migrate-yul/export-dag.py', 'e65624a103b310b85b0986ea456a4c14993927b2', 15, ('python3', '-B', 'scripts/h62/item6/migrate-yul/export-dag.py'), 'DAG exporter supplied to bounded lean --run probe', (('scripts/h62/item6/migrate-yul/export-dag.py', 'e65624a103b310b85b0986ea456a4c14993927b2', 16), ('scripts/h62/item6/migrate-yul/export-dag.py', 'e65624a103b310b85b0986ea456a4c14993927b2', 32), ('scripts/h62/item6/migrate-yul/export-dag.py', 'e65624a103b310b85b0986ea456a4c14993927b2', 34), ('scripts/h62/item6/migrate-yul/export-dag.py', 'e65624a103b310b85b0986ea456a4c14993927b2', 35), ('scripts/h62/item6/migrate-yul/build.py', '012cd06de549c7c5c11bb318d9224e42e98cc0fd', 133), ('scripts/h62/item6/migrate-yul/build.py', '012cd06de549c7c5c11bb318d9224e42e98cc0fd', 98))),
+    ('tests/h62/item1/duplication-scanner/HeaderImports.lean', '256cebc5be2bdd0eddbc255989e30d22033c7454', 'scripts/h62/item1/duplication-scanner/header_dependencies.py', '9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5', 224, ('python3', '-B', 'scripts/h62/item1/duplication-scanner/header_dependencies.py'), 'run(): byte-identical PROBE staged and supplied to checked_process Lean --run with captured header JSON', (('scripts/h62/item1/duplication-scanner/header_dependencies.py', '9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5', 18), ('scripts/h62/item1/duplication-scanner/header_dependencies.py', '9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5', 25), ('scripts/h62/item1/duplication-scanner/header_dependencies.py', '9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5', 221), ('scripts/h62/item1/duplication-scanner/bind_signature_fixture.py', '7959500d77df619f6db0805b973193d2b473b84b', 26), ('scripts/h62/item1/duplication-scanner/bind_signature_fixture.py', '7959500d77df619f6db0805b973193d2b473b84b', 77), ('scripts/h62/item1/duplication-scanner/bind_signature_fixture.py', '7959500d77df619f6db0805b973193d2b473b84b', 83))),
+    ('tests/h62/item2/audit-readonly-calls/PrimitiveReadWitnesses.lean', '6b169dd158259accc2ecfd46f0b943107e87009d', 'scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py', 'ad926b4789f0b49b046d5789b4011de594f8e2a8', 13, ('python3', '-B', 'scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py'), 'compile exact PrimitiveReadWitnesses staged by configured initialization driver', (('scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py', 'ad926b4789f0b49b046d5789b4011de594f8e2a8', 10), ('scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py', 'ad926b4789f0b49b046d5789b4011de594f8e2a8', 13), ('scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py', 'ad926b4789f0b49b046d5789b4011de594f8e2a8', 36), ('scripts/h62/item2/audit-readonly-calls/check_initialization.py', '80c31a9ebc924b9424d50731ac15bd8ff970a11a', 19), ('scripts/h62/item2/audit-readonly-calls/check_initialization.py', '80c31a9ebc924b9424d50731ac15bd8ff970a11a', 22), ('scripts/h62/item2/audit-readonly-calls/check_initialization.py', '80c31a9ebc924b9424d50731ac15bd8ff970a11a', 67), ('scripts/h62/item2/audit-readonly-calls/check_initialization.py', '80c31a9ebc924b9424d50731ac15bd8ff970a11a', 84), ('scripts/h62/item2/audit-readonly-calls/check_initialization.py', '80c31a9ebc924b9424d50731ac15bd8ff970a11a', 89), ('scripts/h62/item2/audit-readonly-calls/check_initialization.py', '80c31a9ebc924b9424d50731ac15bd8ff970a11a', 80), ('scripts/h62/item1/readonly-bind/check_original_callback.py', '3f7bc0a34cd8af2f6fad18ab1040a0f0ef470a24', 18), ('scripts/h62/item1/readonly-bind/check_original_callback.py', '3f7bc0a34cd8af2f6fad18ab1040a0f0ef470a24', 20), ('scripts/h62/item1/readonly-bind/check_callback_boundaries.py', '174e0c578d697dde31681737c3dddacae0b9a271', 20), ('scripts/h62/item1/readonly-bind/check_callback_boundaries.py', '174e0c578d697dde31681737c3dddacae0b9a271', 23), ('scripts/h62/item1/readonly-bind/check_capture_fixtures.py', 'cad3c970c4c2db72e22881dc6112a642236b1f58', 26), ('scripts/h62/item1/readonly-bind/check_encoding_fixture.py', 'eaf236f9f48b3380cee4db8912f1623eaab4a260', 51), ('scripts/h62/item1/readonly-bind/check_encoding_fixture.py', 'eaf236f9f48b3380cee4db8912f1623eaab4a260', 54), ('scripts/h62/item1/readonly-bind/check_encoding_fixture.py', 'eaf236f9f48b3380cee4db8912f1623eaab4a260', 57))),
+    ('tests/h62/item4/generic-v08/IntrinsicWidthsV2.lean', '711e1a7d05e5434337f46e8c29a01050dbbdc85f', 'scripts/h62/item4/generic-v08/reproduce-width-v2.py', 'fd592c7823dbb18f26e82bda2a8b7f94b74a685b', 23, ('python3', '-B', 'scripts/h62/item4/generic-v08/reproduce-width-v2.py'), 'fixed v2 TARGET passed through bounded Lean command', (('scripts/h62/item4/generic-v08/reproduce-width-v2.py', 'fd592c7823dbb18f26e82bda2a8b7f94b74a685b', 149), ('scripts/h62/item4/generic-v08/reproduce-width-v2.py', 'fd592c7823dbb18f26e82bda2a8b7f94b74a685b', 155), ('scripts/h62/item4/generic-v08/reproduce-width-v2.py', 'fd592c7823dbb18f26e82bda2a8b7f94b74a685b', 64), ('scripts/h62/item4/generic-v08/reproduce-width-v2.py', 'fd592c7823dbb18f26e82bda2a8b7f94b74a685b', 158), ('scripts/h62/item4/generic-v08/reproduce-width-v2.py', 'fd592c7823dbb18f26e82bda2a8b7f94b74a685b', 90), ('scripts/h62/item4/generic-v08/census.py', 'd436c1137ee353fe1a20921662d0a5739cf79fa1', 18), ('scripts/h62/item4/generic-v08/bounded.py', '790321ece20c40b1d66e43c4c5215916a5237c65', 16), ('scripts/h62/item4/generic-v08/bounded.py', '790321ece20c40b1d66e43c4c5215916a5237c65', 86), ('scripts/h62/item4/generic-v08/width_resources.py', '8cb706b6ffba140bfb0da594cd6359f0e18849d2', 1), ('scripts/h62/item4/generic-v08/width_scope.py', '527f31b7761429cb3e2b5f416692a9ce349f5615', 1))),
+    ('tests/h62/item6/migrate-yul/ExportCompilerSignaturesBatch.lean', '137449fa9e6db24d618b7170bc5486615b5a8c45', 'scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py', 'f9d3a886912a0e43ea2c4894fa330f2c2a4550a6', 53, ('python3', '-B', 'scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py'), 'old compiler signature batch helper supplied to bounded --probe lean --run', (('scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py', 'f9d3a886912a0e43ea2c4894fa330f2c2a4550a6', 54), ('scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py', 'f9d3a886912a0e43ea2c4894fa330f2c2a4550a6', 82), ('scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py', 'f9d3a886912a0e43ea2c4894fa330f2c2a4550a6', 84), ('scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py', 'f9d3a886912a0e43ea2c4894fa330f2c2a4550a6', 86), ('scripts/h62/item6/migrate-yul/build.py', '012cd06de549c7c5c11bb318d9224e42e98cc0fd', 133), ('scripts/h62/item6/migrate-yul/build.py', '012cd06de549c7c5c11bb318d9224e42e98cc0fd', 98))),
 })
 
 
@@ -275,3 +279,175 @@ def h62_native_remaining_controls(env):
 
 _h62_remaining_shared('register_source_role')(H62_NATIVE_REMAINING_KIND, h62_native_remaining_root, late=True)
 _h62_remaining_shared('FORM_CONTROLS').append(h62_native_remaining_controls)
+
+
+# Five genuine guarded CLI entries formerly absent from the kept driver graph.
+# Exact entry-line pins exclude incidental module-loader statements. Contracts
+# describe required arguments, never a runnable command. In particular the
+# interfaces.py entry does NOT bind its caller-selected external Lean source.
+H62_NATIVE_DRIVER_KIND = 'h62-native-driver-entry-role'
+H62_NATIVE_DRIVER_REVIEWED = frozenset({
+    ('scripts/h62/item1/duplication-scanner/header_dependencies.py', '9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5', '8f59e5462329669cc313e2b69f2eb0b14422ca75', 269, 'main(): required absolute --output; run(args.output); no configured invocation claimed', (('scripts/h62/item1/duplication-scanner/header_dependencies.py', '9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5', 262),)),
+    ('scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py', 'ad926b4789f0b49b046d5789b4011de594f8e2a8', '2a92adf3c8489354d06ec0d17a48399167b6d671', 36, 'gate.main(): delegated parser requires --mode (frozen/current), --reviewed, --output, --parent; no configured invocation claimed', (('scripts/h62/item2/audit-readonly-calls/check_primitive_reads.py', 'ad926b4789f0b49b046d5789b4011de594f8e2a8', 10), ('scripts/h62/item2/audit-readonly-calls/check_initialization.py', '80c31a9ebc924b9424d50731ac15bd8ff970a11a', 59))),
+    ('scripts/h62/item4/generic-v08/reproduce-width-v2.py', 'fd592c7823dbb18f26e82bda2a8b7f94b74a685b', '395204df3a521b4d669dad8f91b752182e6ebe36', 185, 'main(argv=None): parse_args(argv); required --toolchain and --output; optional --cloud-vm-h232; no configured invocation claimed', (('scripts/h62/item4/generic-v08/reproduce-width-v2.py', 'fd592c7823dbb18f26e82bda2a8b7f94b74a685b', 112),)),
+    ('scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py', 'f9d3a886912a0e43ea2c4894fa330f2c2a4550a6', '4c17633935c53a960b6f045561e6bb4f7b64ad6c', 112, 'export(p.parse_args()): required --root, --toolchain, --lib, --artifacts, --census, --name-census, --label; no configured invocation claimed', (('scripts/h62/item6/migrate-yul/export-old-compiler-signatures.py', 'f9d3a886912a0e43ea2c4894fa330f2c2a4550a6', 114),)),
+    ('scripts/h62/item6/migrate-yul/interfaces.py', '8dad79469dee8d5d2e14c092fd13eb4b48cbdd4d', '7029a97d72bde21abe4b636b8125302debdd65c9', 164, 'required seal/compare/export mode; seal raw/probe/module/output, compare old/new/output, export --root/--toolchain/--lib/--artifacts/--census/--label; external root is not bound to this checkout', (('scripts/h62/item6/migrate-yul/interfaces.py', '8dad79469dee8d5d2e14c092fd13eb4b48cbdd4d', 165),)),
+})
+
+
+def _h62_native_driver_key(entry):
+    return (entry['path'], entry['source_blob'], entry['provenance']['commit'], entry['entry_line'],
+            entry['interface']['contract'], tuple((f['path'], f['blob'], f['line']) for f in entry['bindings']))
+
+
+def h62_native_driver_root(classifier, graph, catalog, entry):
+    """Exact guarded CLI source, including the separately pinned delegated parser.
+
+    No helper is promoted to a root. The contract records CLI shape only;
+    arguments, external roots, guards and successful execution are not supplied.
+    """
+    required = {'kind', 'path', 'source_blob', 'input_revision', 'command', 'entry_line',
+                'interface', 'provenance', 'bindings', 'purpose'}
+    _h62_remaining_shared('_role_schema')(classifier, catalog, entry, required, 'H62 native driver entry')
+    p, revision = entry['path'], entry['input_revision']
+    if (entry['kind'] != H62_NATIVE_DRIVER_KIND or entry['command'] != ['python3', '-B', p]
+            or not p.endswith('.py') or type(entry['entry_line']) is not int
+            or set(entry['interface']) != {'contract'} or not isinstance(entry['interface']['contract'], str)
+            or not isinstance(entry['bindings'], list) or not entry['bindings']):
+        raise ValueError('invalid H62 native driver entry')
+    frames = entry['bindings']
+    if any(not isinstance(f, dict) or set(f) != {'path', 'blob', 'line'}
+           or not isinstance(f['path'], str) or not isinstance(f['blob'], str)
+           or not classifier['hex_pin'](f['blob'], 40) or type(f['line']) is not int or f['line'] < 1 for f in frames):
+        raise ValueError('invalid H62 native driver frames')
+    doc = entry['provenance']
+    if (doc['path'] != p or doc['blob'] != entry['source_blob']
+            or _h62_native_driver_key(entry) not in H62_NATIVE_DRIVER_REVIEWED):
+        raise ValueError('unreviewed H62 native driver entry')
+    repo = graph.repo
+    pins = [(p, entry['source_blob'])] + [(f['path'], f['blob']) for f in frames]
+    if not _h62_remaining_shared('_role_current')(classifier, repo, catalog, entry, pins): return
+    if any(classifier['excluded'](q) for q, _ in pins): return
+    if any(repo.tree[q][0] not in ('100644', '100755') or q not in repo.texts for q, _ in pins):
+        raise ValueError('unsupported H62 native driver object')
+    _h62_remaining_shared('_check_lines')(repo, frames)
+    if not _h62_remaining_shared('_introduced')(classifier, repo, doc['commit'], p, entry['source_blob']):
+        raise ValueError('H62 native driver lacks introducing provenance')
+    try: lines = classifier['entrypoint_lines'](repo.bytes(p))
+    except (SyntaxError, ValueError, RecursionError): lines = set()
+    if entry['entry_line'] not in lines:
+        raise ValueError('H62 native driver lacks guarded entry')
+    if any(classifier[f](repo, p) is not None for f in ('declared_configured_cli', 'declared_module_cli', 'declared_unittest')):
+        raise ValueError('H62 native driver matches configured CLI or unittest')
+    identity = 'h62-native-driver-entry:' + p
+    graph.root(p, 'reviewed H62 native driver CLI source', _h62_remaining_shared('shlex').join(entry['command']),
+               p, entry['entry_line'], root_id=identity)
+    if identity not in graph.roots: return
+    graph.roots[identity].update(source_only=True, source_blob=entry['source_blob'],
+        program_role=H62_NATIVE_DRIVER_KIND, source_declaration_revision=revision,
+        interface=dict(entry['interface']), provenance=dict(doc), bindings=[dict(f) for f in frames],
+        purpose=entry['purpose'], validation_at_measured_revision={'status': 'unavailable', 'command': entry['command'],
+            'reason': 'Exact guarded CLI source only; required arguments and execution are not certified. '
+                      'No read anchor, helper, import, native-input, output, pass, proof or runtime credit.'})
+
+
+def h62_native_driver_controls(env):
+    """One positive and adversarial contract test per distinct production CLI."""
+    global H62_NATIVE_DRIVER_REVIEWED
+    commit, run, rejected, blob = (env[k] for k in ('commit', 'run', 'rejected', 'blob'))
+    p, helper = 'tests/h3013driver.py', 'tests/h3013parser.py'
+    # A real guarded entry plus an incidental top-level loader: only line 4
+    # belongs to the reviewed contract. Imports/reads grant no helper credit.
+    source = 'import h3013parser\nprint("incidental loader")\ndef main(): pass\nif __name__ == "__main__": main()\n'
+    repo = commit({p: source, helper: 'print("parser")\n'}, 'H3013 driver controls')
+    frames = [{'path': p, 'blob': blob(repo, p), 'line': 3},
+              {'path': helper, 'blob': blob(repo, helper), 'line': 1}]
+    role = dict(kind=H62_NATIVE_DRIVER_KIND, path=p, source_blob=blob(repo, p), input_revision=repo.ref,
+                command=['python3', '-B', p], entry_line=4, interface={'contract': 'synthetic required CLI'},
+                provenance={'commit': repo.ref, 'path': p, 'blob': blob(repo, p)}, bindings=frames,
+                purpose='Synthetic guarded driver source only.')
+    saved = H62_NATIVE_DRIVER_REVIEWED
+    try:
+        for reviewed in sorted(saved):
+            role = dict(role, interface={'contract': reviewed[4]})
+            H62_NATIVE_DRIVER_REVIEWED = frozenset({_h62_native_driver_key(role)})
+            base_model, base = run(repo)
+            model, rows = run(repo, standalone=[role])
+            identity = 'h62-native-driver-entry:' + p
+            root = model['entry_points'][identity]
+            assert root['source_only'] and root['validation_at_measured_revision']['status'] == 'unavailable'
+            assert 'derived_from' not in root and rows[p]['class'] == 'keep'
+            assert {k: v for k, v in model['entry_points'].items() if k != identity} == base_model['entry_points']
+            assert all(_h62_remaining_shared('canonical')(r) == _h62_remaining_shared('canonical')(base[q])
+                       for q, r in rows.items() if q != p)
+            graph = type('H62DriverGraph', (), {'roots': model['entry_points']})()
+            assert _h62_remaining_shared('_anchor_root')(graph, identity, [frames[0]]) == (None, None)
+            for change in ({'entry_line': 2}, {'entry_line': 3}, {'interface': {'contract': reviewed[4] + ' changed'}},
+                           {'source_blob': '0' * 40}, {'path': helper, 'command': ['python3', '-B', helper]},
+                           {'bindings': [dict(frames[0], line=2), frames[1]]},
+                           {'bindings': [frames[0], dict(frames[1], blob='0' * 40)]},
+                           {'bindings': list(reversed(frames))}, {'bindings': frames + [frames[1]]},
+                           {'provenance': dict(role['provenance'], commit='0' * 40)}):
+                rejected(repo, 'unreviewed H62 native driver', standalone=[dict(role, **change)])
+            for change in ({'command': ['python3', p]}, {'entry_line': True}, {'bindings': []},
+                           {'interface': {}}, {'interface': {'contract': None}}):
+                rejected(repo, 'invalid H62 native driver', standalone=[dict(role, **change)])
+            rejected(repo, 'invalid H62 native driver frames', standalone=[dict(role, bindings=[dict(frames[0], line=True)])])
+            rejected(repo, 'full commit revision', standalone=[dict(role, input_revision='HEAD')])
+            rejected(repo, 'conflicting standalone', standalone=[role, dict(role, purpose='conflict')])
+        # Exercise each shared guard independently without changing its global
+        # implementation, including parser-frame exclusion rather than promotion.
+        classifier = env['classifier']
+        catalog = {'standalone': [role]}
+        for guard in ('declared_configured_cli', 'declared_module_cli', 'declared_unittest'):
+            graph = classifier['Graph'](repo)
+            wrapped = dict(classifier)
+            wrapped[guard] = lambda _repo, _path: {'synthetic_guard_match': True}
+            try: h62_native_driver_root(wrapped, graph, catalog, role)
+            except ValueError as error: assert 'matches configured CLI or unittest' in str(error)
+            else: raise AssertionError('H3013 bypassed shared CLI guard: ' + guard)
+            assert not graph.roots
+        for excluded in (p, helper):
+            graph = classifier['Graph'](repo)
+            wrapped = dict(classifier, excluded=lambda q: q == excluded)
+            h62_native_driver_root(wrapped, graph, catalog, role)
+            assert not graph.roots
+        # The exact table is not enough to bypass structural CLI refusals or
+        # introduction, current/history and stale-parser checks.
+        changed = commit({helper: 'print("changed parser")\n'}, 'H3013 changed parser')
+        model, _ = run(changed, standalone=[role])
+        assert 'h62-native-driver-entry:' + p not in model['entry_points']
+        rejected(changed, 'source mismatch', standalone=[dict(role, input_revision=changed.ref)])
+        changed_source = commit({p: source + '# changed\n'}, 'H3013 changed driver')
+        model, _ = run(changed_source, standalone=[role])
+        assert 'h62-native-driver-entry:' + p not in model['entry_points']
+        rejected(changed_source, 'source mismatch', standalone=[dict(role, input_revision=changed_source.ref)])
+        configured_text = ('import argparse\ndef main():\n    p = argparse.ArgumentParser()\n'
+                           '    p.add_argument("--output", required=True)\n    args = p.parse_args()\n'
+                           'if __name__ == "__main__": main()\n')
+        configured = commit({p: configured_text}, 'H3013 configured CLI refusal')
+        configured_role = dict(role, source_blob=blob(configured, p), input_revision=configured.ref,
+            entry_line=6, provenance={'commit': configured.ref, 'path': p, 'blob': blob(configured, p)},
+            bindings=[{'path': p, 'blob': blob(configured, p), 'line': 4}])
+        H62_NATIVE_DRIVER_REVIEWED = frozenset({_h62_native_driver_key(configured_role)})
+        rejected(configured, 'matches configured CLI', standalone=[configured_role])
+        excluded_path = 'scripts/check-tests-used-h3013-driver.py'
+        excluded_repo = commit({excluded_path: source}, 'H3013 excluded CLI refusal')
+        excluded_role = dict(role, path=excluded_path, source_blob=blob(excluded_repo, excluded_path),
+            input_revision=excluded_repo.ref, command=['python3', '-B', excluded_path],
+            provenance={'commit': excluded_repo.ref, 'path': excluded_path, 'blob': blob(excluded_repo, excluded_path)},
+            bindings=[{'path': excluded_path, 'blob': blob(excluded_repo, excluded_path), 'line': 3}])
+        H62_NATIVE_DRIVER_REVIEWED = frozenset({_h62_native_driver_key(excluded_role)})
+        model, _ = run(excluded_repo, standalone=[excluded_role])
+        assert 'h62-native-driver-entry:' + excluded_path not in model['entry_points']
+        wrong_intro = dict(role, provenance=dict(role['provenance'], commit=changed.ref))
+        H62_NATIVE_DRIVER_REVIEWED = frozenset({_h62_native_driver_key(wrong_intro)})
+        rejected(repo, 'introducing provenance', standalone=[wrong_intro])
+        H62_NATIVE_DRIVER_REVIEWED = frozenset()
+        rejected(repo, 'unreviewed H62 native driver', standalone=[role])
+    finally:
+        H62_NATIVE_DRIVER_REVIEWED = saved
+
+
+_h62_remaining_shared('register_source_role')(H62_NATIVE_DRIVER_KIND, h62_native_driver_root)
+_h62_remaining_shared('FORM_CONTROLS').append(h62_native_driver_controls)
