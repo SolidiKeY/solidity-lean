@@ -5351,6 +5351,27 @@
     "path": "tests/h62/item6/migrate-yul/ExportCompilerSignaturesBatch.lean",
     "purpose": "H3013 reviewed native input source retention only; no execution, pass, proof or output credit.",
     "source_blob": "137449fa9e6db24d618b7170bc5486615b5a8c45"
+   },
+   {
+    "command": [
+     "bash",
+     "scripts/h62/item6/migrate-evm/run-inventory.sh"
+    ],
+    "input_revision": "a6469b9bf2488df6a4a98aaec817dec59788509e",
+    "interface": {
+     "entry_line": 2,
+     "interpreter": "bash",
+     "shebang": "#!/usr/bin/env bash"
+    },
+    "kind": "h62-native-guarded-shell-entry-role",
+    "path": "scripts/h62/item6/migrate-evm/run-inventory.sh",
+    "provenance": {
+     "blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb",
+     "commit": "4bb82334c14dbceaaf8200782af4a84e93e4cdb0",
+     "path": "scripts/h62/item6/migrate-evm/run-inventory.sh"
+    },
+    "purpose": "Reviewed current shell entry source with exact H3229 helper-identity guards and introducing provenance. Bare interpreter prefix requires version, cache and label; no configured invocation, execution, passing run, input, helper, child, read anchor, generated-output, proof or runtime credit.",
+    "source_blob": "b80c8eb115436494784f12f9cc514ba36c1c99bb"
    }
   ]
  },

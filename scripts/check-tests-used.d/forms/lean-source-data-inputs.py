@@ -4312,6 +4312,139 @@ def _lsdv2_expand(spec):
 
 H62_LSDV2_REVIEWED = {case: _lsdv2_expand(spec) for case, spec in H62_LSDV2_CASES.items()}
 
+# Exact successor contracts retain finite selectors and complete pinned frames.
+# Factoring the common revision/driver fields grants no additional source role.
+H62_LSDV2_SUCCESSOR_CASES = {338: ('tests/h62/item2/audit-bytecode-selection/LiteralSuccess.lean',
+       '357809973a279dc16b44025ca6468ff803bafa4f',
+       'scripts/h55/module-times/bytecode_selection_controls.py',
+       'c6286a4741f415ca9348ea6321ef08c183829a50',
+       38,
+       (8, 9, 12, 19, 22, 24, 27, 29, 31, 32, 35, 36, 38, 40, 52, 65),
+       'finite-whitelist-reference-sha256-read',
+       'Conditional source retention: when the caller supplies an index selecting this exact '
+       'finite-whitelist path and matching source SHA256, the kept classifier reads its bytes to report '
+       'historical source role. No current configured invocation, successful run, Lean elaboration, '
+       'read-anchor, import, helper, proof, native execution or runtime adequacy credit.'),
+ 339: ('tests/h62/item2/audit-bytecode-selection/RuntimePremiseWitness.lean',
+       '8e82285a06799985cfdb8736e89fb84728d1e633',
+       'scripts/h55/module-times/bytecode_selection_controls.py',
+       'c6286a4741f415ca9348ea6321ef08c183829a50',
+       38,
+       (8, 9, 13, 19, 22, 24, 27, 29, 31, 32, 35, 36, 38, 40, 52, 65),
+       'finite-whitelist-reference-sha256-read',
+       'Conditional source retention: when the caller supplies an index selecting this exact '
+       'finite-whitelist path and matching source SHA256, the kept classifier reads its bytes to report '
+       'historical source role. No current configured invocation, successful run, Lean elaboration, '
+       'read-anchor, import, helper, proof, native execution or runtime adequacy credit.'),
+ 340: ('tests/h62/item2/audit-bytecode-selection/ValueGateSuccess.lean',
+       '18309f05d6dab32a9c025f89b9d2a4e7cfd4ab46',
+       'scripts/h55/module-times/bytecode_selection_controls.py',
+       'c6286a4741f415ca9348ea6321ef08c183829a50',
+       38,
+       (8, 9, 14, 19, 22, 24, 27, 29, 31, 32, 35, 36, 38, 40, 52, 65),
+       'finite-whitelist-reference-sha256-read',
+       'Conditional source retention: when the caller supplies an index selecting this exact '
+       'finite-whitelist path and matching source SHA256, the kept classifier reads its bytes to report '
+       'historical source role. No current configured invocation, successful run, Lean elaboration, '
+       'read-anchor, import, helper, proof, native execution or runtime adequacy credit.'),
+ 341: ('tests/h62/item2/audit-bytecode-selection/Witnesses.lean',
+       '11ab754c0c7c4966d5e09cccd838d44646cda796',
+       'scripts/h55/module-times/bytecode_selection_controls.py',
+       'c6286a4741f415ca9348ea6321ef08c183829a50',
+       38,
+       (8, 9, 15, 19, 22, 24, 27, 29, 31, 32, 35, 36, 38, 40, 52, 65),
+       'finite-whitelist-reference-sha256-read',
+       'Conditional source retention: when the caller supplies an index selecting this exact '
+       'finite-whitelist path and matching source SHA256, the kept classifier reads its bytes to report '
+       'historical source role. No current configured invocation, successful run, Lean elaboration, '
+       'read-anchor, import, helper, proof, native execution or runtime adequacy credit.'),
+ 342: ('tests/h62/item2/audit-bytecode-selection/BoolBindingSuccess.lean',
+       '9abd1c753a4c345437860f3f04dc5a4e691b543f',
+       'scripts/h55/module-times/bytecode_witness_controls.py',
+       '07f2c602c6d6fc24987d266e051768203dc2a074',
+       35,
+       (8, 9, 12, 17, 22, 24, 25, 27, 28, 32, 33, 35, 38, 53, 65),
+       'finite-whitelist-reference-sha256-read',
+       'Conditional source retention: when the caller supplies an index selecting this exact '
+       'finite-whitelist path and matching source SHA256, the kept classifier reads its bytes to report '
+       'historical source role. No current configured invocation, successful run, Lean elaboration, '
+       'read-anchor, import, helper, proof, native execution or runtime adequacy credit.'),
+ 343: ('tests/h62/item2/audit-bytecode-selection/FailurePathsWitnesses.lean',
+       '83f7ddbf4513bbb6da2b609ba07a1d6513d349a6',
+       'scripts/h55/module-times/bytecode_witness_controls.py',
+       '07f2c602c6d6fc24987d266e051768203dc2a074',
+       35,
+       (8, 9, 13, 17, 22, 24, 25, 27, 28, 32, 33, 35, 38, 53, 65),
+       'finite-whitelist-reference-sha256-read',
+       'Conditional source retention: when the caller supplies an index selecting this exact '
+       'finite-whitelist path and matching source SHA256, the kept classifier reads its bytes to report '
+       'historical source role. No current configured invocation, successful run, Lean elaboration, '
+       'read-anchor, import, helper, proof, native execution or runtime adequacy credit.'),
+ 344: ('tests/h62/item6/migrate-yul/ExportInterfaces.lean',
+       '25d20512521bad0275a7037c63e1838724c5122b',
+       'scripts/h55/module-times/h62_fixture_classify.py',
+       'b16d849bdd119966176f3817066e10063227f72d',
+       61,
+       (12, 14, 35, 40, 45, 48, 49, 50, 54, 58, 59, 61, 62, 77, 78, 81, 83, 115, 120, 122, 130),
+       'finite-whitelist-census-sha256-read',
+       'Conditional source retention: supplied census selects the exact reviewed Yul exporter and matching '
+       'SHA256; classifier reads its current bytes and lexical imports for historical role reporting. No '
+       'configured invocation, passing run, export, native input, read-anchor, import, helper, proof or '
+       'runtime credit.'),
+ 345: ('tests/h62/item6/migrate-evm/ReadApi.lean',
+       '9f54b86bb3fab3012e9237a8ae0914ade297be7c',
+       'scripts/h62/item6/migrate-evm/run-inventory.sh',
+       'b80c8eb115436494784f12f9cc514ba36c1c99bb',
+       22,
+       (3, 4, 5, 8, 9, 10, 11, 15, 16, 17, 19, 22, 23, 24, 25, 28, 36, 53, 54, 55),
+       'default-helper-authenticated-foreign-run-source',
+       'Conditional default ReadApi source retention: shell driver compares its checkout bytes with the '
+       'selected foreign helper and rechecks the digest before foreign Lean --run. Required '
+       'version/cache/label, Docker, cache, output freshness and resource guards remain prerequisites. No '
+       'invocation, successful run, native-input, read-anchor, dependency, proof, migration or runtime '
+       'credit.'),
+ 346: ('tests/h62/item6/migrate-backend/ApiInventory.lean.in',
+       '8d397c6b283cec978fd7ddf8b972e40b0bddcd9a',
+       'scripts/h62/item6/migrate-backend/api_inventory.py',
+       '5b58267d3510189331ebb81813b2ea63aab2c225',
+       219,
+       (8,
+        9,
+        135,
+        136,
+        137,
+        138,
+        140,
+        196,
+        197,
+        198,
+        199,
+        200,
+        201,
+        212,
+        213,
+        214,
+        215,
+        216,
+        217,
+        218,
+        219,
+        220,
+        222),
+       'prepare-template-read',
+       'Conditional source retention: explicit prepare subcommand reads the exact template after required '
+       'output/raw-output parsing and assigned-scope, alias, existing-output and partial-output guards. No '
+       'configured invocation, successful preparation, generated-output, Lean compilation, native input, '
+       'read-anchor, dependency, helper, proof or runtime credit.')}
+for _case, (_path, _blob, _driver, _driver_blob, _line, _bindings, _operation, _purpose) in H62_LSDV2_SUCCESSOR_CASES.items():
+    H62_LSDV2_REVIEWED[_case] = dict(
+        kind=H62_LSDV2_KIND, path=_path, source_blob=_blob,
+        input_revision='a6469b9bf2488df6a4a98aaec817dec59788509e', command=_lsdv2_command(_driver),
+        driver=dict(path=_driver, blob=_driver_blob, line=_line),
+        bindings=[dict(path=_driver, blob=_driver_blob, line=n) for n in _bindings],
+        operation=_operation, purpose=_purpose)
+
+
 # The additive inline regression entrypoint preserves checks-fast at line 40.
 # Refresh only its whole-workflow provenance, retaining every ordered frame/pin.
 for _lsdv2_doc_case in (243, 247):
