@@ -23,3 +23,8 @@
 | `Backend/CompilerTotalWideStructuralReferenceArraySyntax.lean` | Independent dynamic reference-array pointers and statement/program grammar. No compiler-recognition theorem. |
 | `Backend/CompilerTotalWideStructuralObjectSyntax.lean` | Independent object pointers, values and statement/program grammar for supported array layouts. No compiler-recognition theorem. |
 | `Backend/CompilerTotalWideStructuralLoopSyntax.lean` | Independent memory-loop and scoped-loop grammars; loop bodies remain finite-memory programs. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralConstructionSyntax.lean` | Independent construction/default grammar retaining literal-zero allocation and positive-base guards. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralFixedSyntax.lean` | Independent fixed-memory copy grammar and exact destination alias effects. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralCopyConstructionSyntax.lean` | Independent construction/fixed-copy sequence grammar with fixed-family scopes only. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralMemoryCopySyntax.lean` | Independent memory-to-storage copy grammar with primitive-struct default/delete restrictions. No compiler-recognition theorem. |
+| `Backend/CompilerTotalWideStructuralCallsSyntax.lean` | Independent supported call-expansion/return grammar at exact source height, retaining the public push guard. No compiler-recognition theorem. |
