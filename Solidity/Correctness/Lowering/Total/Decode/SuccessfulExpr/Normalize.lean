@@ -74,7 +74,7 @@ theorem inferN_structNew {n : Nat} {f : String} {args : Syn (.list .expr)}
       some ⟨_, .structNew hs hf da hfit⟩ := by
   show (Source.TypedArgs.inferN n Γ args >>= _) = _
   rw [ha]
-  show Typed.inferN.match_39 _ _ _ _ _ _ _ _ _ = _
+  dsimp only [bind, Option.bind]
   rw [CalleeInference.convMatch_none hc]
   split <;> rename_i h <;> have he := h.symm.trans hs <;> cases he
   split <;> rename_i h <;> have he := h.symm.trans hf <;> cases he
@@ -536,7 +536,7 @@ theorem inferN_builtin {Γ : Source.Ctx} {n f args σs b τ feature}
       some ⟨τ, .builtinCall hr hst da ht⟩ := by
   show (Source.TypedArgs.inferN n Γ args >>= _) = _
   rw [ha]
-  show Typed.inferN.match_39 _ _ _ _ _ _ _ _ _ = _
+  dsimp only [bind, Option.bind]
   rw [CalleeInference.convMatch_none (show Γ.convTarget f = none by simp [Source.Ctx.convTarget, hr])]
   have hs : Γ.structOf f = none := by simp only [Source.Ctx.structOf, hr]
   split
