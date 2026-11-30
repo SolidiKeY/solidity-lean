@@ -4593,7 +4593,7 @@ def _lsdv2_pin_controls(env):
         for text in ('{}', 'invalid JSON', '[]'):
             changed = commit({inventory: text}, 'H3099 unrecorded or invalid pin inventory')
             assert run(changed, route)[1][target]['class'] != 'keep'
-        restored = commit({inventory: files[inventory]}, 'H3099 restore pin inventory')
+        commit({inventory: files[inventory]}, 'H3099 restore pin inventory')
         for path, text in ((target, '#print axioms Foo.a\n'),
                            (imports[0][0], files[imports[0][0]] + '\n// changed source\n')):
             changed = commit({path: text}, 'H3099 stale pin source/import')
