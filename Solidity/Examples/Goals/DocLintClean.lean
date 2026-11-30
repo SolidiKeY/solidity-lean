@@ -5,7 +5,7 @@ import Solidity.Goals.DocLintClean
 namespace Solidity.Goals
 
 /--
-info: unstated Solidity.Goals.docLintClean ← Solidity.Docs.lint_clean plan g2-doc-lint
+info: open Solidity.Goals.docLintClean ← Solidity.Docs.lint_clean plan g2-doc-lint
 -/
 #guard_msgs in
 #roadmap_goal docLintClean
