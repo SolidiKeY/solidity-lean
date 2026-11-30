@@ -203,6 +203,516 @@
         "path": "scripts/h62/item4/generic-p10/prepare_package.py",
         "purpose": "Historical default package preparation authenticates the pinned Bridge manifest and checks this exact existing package manifest before making only an ignored dependency-storage symlink. DATA use only; no dependency download, native build, Lean, current pass or proof credit.",
         "source_blob": "d54c4d16df07961aeb7ef45089db6c7b012df680"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/DeclarationCensus.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "e30c8b629cb56f132b5a5dfecd2d223d7ac3e80a"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ClosureWitnesses.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "14499dd00086e1b4447e43b7abf3b0d33edf84a1"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ClosureCensus.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "925e7b811138636d6b19468ad1b8a80aed12b0ca"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ClosureFidelity.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "abe043a2a8c7f6815eec9eaeec1c883a10144442"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ValuesListsWitnesses.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "d5eb97f2732dc10227a6736cce05b8c4bb6118ac"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ValuesListsFidelity.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "d0ed9a7df8f7a2530a5c4fbae7df684e914d6a10"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ValuesDefaultsWitnesses.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "af178d60efe27f47cce26a495688e8cce3ac6cf5"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ValuesDefaultsFidelity.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "ed6a730cb80dd59a0352bb8c14e8a6e168ff2152"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/UnitsSuccess.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "a49fa73f02744c0f116bd508da66a08c19939b68"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/UnitsSuccessFidelity.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "8c7277decd4d376f2dbffffb562ec13f3ad79fe0"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ValuesHeredWitnesses.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "cd688bf1209d72fe8108092c7c29d3abd8a330d2"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ValuesHeredFidelity.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "1a2d1ba14c56eacabd29e5a67d341f8f20e5077a"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ValuesOpsWitnesses.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "70b67ff82783695629193b5126b007c8a1023f2b"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ValuesOpsFidelity.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "b75491689787ef7b826b44851964b8bff656ff67"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 198,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 71,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          },
+          {
+            "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+            "line": 76,
+            "path": "scripts/h62/item2/audit-typing/check_closure.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-typing/check_closure.py"
+        ],
+        "driver": {
+          "blob": "20dc7fe5dcc3476f863f15c003d6b7456976a0b9",
+          "line": 65,
+          "path": "scripts/h62/item2/audit-typing/check_closure.py"
+        },
+        "input_revision": "d58c940016708b0b89db40498d86fb65444f68c9",
+        "kind": "h62-native-audit-input-role",
+        "path": "tests/h62/item2/audit-typing/ProvisionedCensus.lean",
+        "purpose": "H3009 reviewed literal bounded-loop Lean input source. Exact unchanged source/driver provenance only; no demonstrated invocation, execution, pass, read-anchor, helper, import, generated-output, proof or runtime credit.",
+        "source_blob": "abee62f5a449142448863a96b542456cee0eaf32"
       }
     ]
   },
