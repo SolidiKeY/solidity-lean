@@ -4151,6 +4151,7 @@ import Solidity.Tools.Upstream
 import Solidity.Tools.UpstreamEntry
 import Solidity.Tools.VerifierMetadata
 import Solidity.Tools.Verify
+import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.Extract
 import Solidity.TrustSurface.Pins
 import Solidity.TypeGraph
