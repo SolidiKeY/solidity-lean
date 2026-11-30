@@ -19,8 +19,8 @@ private theorem default_length {D : Source.Layout} {M : Type → Type}
   cases typed
   simp only [Source.Val.default,Source.Val.defaultElem,pure_bind]
   rfl
-
-private theorem default_uint_some {D : Source.Layout} {τ : Source.STy} (typed : τ = .int Source.IntTy.u256) :
+private theorem default_uint_some {D : Source.Layout} {τ : Source.STy}
+    (typed : τ = .int Source.IntTy.u256) :
     ∃ v : Source.Val D τ, Source.Val.default D τ = some v ∧ (typed ▸ v) = .int 0 Source.IntTy.u256.zero_mem := by
   cases typed; exact ⟨_, rfl, rfl⟩
 
