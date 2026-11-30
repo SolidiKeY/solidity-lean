@@ -1,24 +1,7 @@
 {
-  "schema_version": 1,
   "consumer_routes": {
     "python_argument_reads": [
       {
-        "runner": "committed-cli:scripts/h62/item4/generic-storageops/classify.py",
-        "input_revision": "76d20f61085aaaf0ad0ec6955b6e662c09f68bc2",
-        "frames": [
-          {
-            "path": "scripts/h62/item4/generic-storageops/classify.py",
-            "blob": "7116e793c6272010254e5c4b1ae58c7a687fbbed",
-            "line": 326
-          },
-          {
-            "path": "scripts/h62/item4/generic-storageops/classify.py",
-            "blob": "7116e793c6272010254e5c4b1ae58c7a687fbbed",
-            "line": 320
-          }
-        ],
-        "target": "tests/h62/item4/generic-storageops/classification-manifest.json",
-        "target_blob": "59f41b8c4d1c65552354c76fbcdd1e9c43787f77",
         "command": [
           "python3",
           "-B",
@@ -26,26 +9,26 @@
           "--output",
           "EXTERNAL"
         ],
-        "operation": "argument-bearing Python data read",
-        "purpose": "H1094 reviewed historical external-output invocation reads this exact storage-operation manifest. Source-data consumption only; no current validation, native, semantic, pass, output or proof credit."
-      },
-      {
-        "runner": "committed-cli:scripts/h62/item4/generic-storageops/fixture_plan.py",
-        "input_revision": "76d20f61085aaaf0ad0ec6955b6e662c09f68bc2",
         "frames": [
           {
-            "path": "scripts/h62/item4/generic-storageops/fixture_plan.py",
-            "blob": "6173be757c5088e47bf1548a055cd186abb77699",
-            "line": 97
+            "blob": "7116e793c6272010254e5c4b1ae58c7a687fbbed",
+            "line": 326,
+            "path": "scripts/h62/item4/generic-storageops/classify.py"
           },
           {
-            "path": "scripts/h62/item4/generic-storageops/fixture_plan.py",
-            "blob": "6173be757c5088e47bf1548a055cd186abb77699",
-            "line": 91
+            "blob": "7116e793c6272010254e5c4b1ae58c7a687fbbed",
+            "line": 320,
+            "path": "scripts/h62/item4/generic-storageops/classify.py"
           }
         ],
-        "target": "tests/h62/item4/generic-storageops/fixture-plan-manifest.json",
-        "target_blob": "ed1cdb424ac5ec2e97b003a80edc31d42ce667ed",
+        "input_revision": "76d20f61085aaaf0ad0ec6955b6e662c09f68bc2",
+        "operation": "argument-bearing Python data read",
+        "purpose": "H1094 reviewed historical external-output invocation reads this exact storage-operation manifest. Source-data consumption only; no current validation, native, semantic, pass, output or proof credit.",
+        "runner": "committed-cli:scripts/h62/item4/generic-storageops/classify.py",
+        "target": "tests/h62/item4/generic-storageops/classification-manifest.json",
+        "target_blob": "59f41b8c4d1c65552354c76fbcdd1e9c43787f77"
+      },
+      {
         "command": [
           "python3",
           "-B",
@@ -53,9 +36,106 @@
           "--output",
           "EXTERNAL"
         ],
+        "frames": [
+          {
+            "blob": "6173be757c5088e47bf1548a055cd186abb77699",
+            "line": 97,
+            "path": "scripts/h62/item4/generic-storageops/fixture_plan.py"
+          },
+          {
+            "blob": "6173be757c5088e47bf1548a055cd186abb77699",
+            "line": 91,
+            "path": "scripts/h62/item4/generic-storageops/fixture_plan.py"
+          }
+        ],
+        "input_revision": "76d20f61085aaaf0ad0ec6955b6e662c09f68bc2",
         "operation": "argument-bearing Python data read",
-        "purpose": "H1094 reviewed historical external-output invocation reads this exact storage-operation manifest. Source-data consumption only; no current validation, native, semantic, pass, output or proof credit."
+        "purpose": "H1094 reviewed historical external-output invocation reads this exact storage-operation manifest. Source-data consumption only; no current validation, native, semantic, pass, output or proof credit.",
+        "runner": "committed-cli:scripts/h62/item4/generic-storageops/fixture_plan.py",
+        "target": "tests/h62/item4/generic-storageops/fixture-plan-manifest.json",
+        "target_blob": "ed1cdb424ac5ec2e97b003a80edc31d42ce667ed"
       }
     ]
-  }
+  },
+  "routes": {
+    "standalone": [
+      {
+        "command": [
+          "lean_lsp_mcp",
+          "lean_diagnostic_messages",
+          "tests/h62/item2/audit-abi-world/H62AbiWorld/CodecWitnesses.lean"
+        ],
+        "input_revision": "da80f514e53f348c0bb2d62ecf96824b1f41db6c",
+        "interface": {
+          "body_line": 4,
+          "imports": [
+            "H62AbiWorld.WitnessSchema",
+            "Solidity.Backend.AbiWorld.ErrorRoundtrip"
+          ]
+        },
+        "invocations": [
+          {
+            "driver": "scripts/h62/item2/audit-abi-world/measure.py",
+            "driver_blob": "b054f2db8c19e7127f4e7856070e625775d9b5b0",
+            "driver_commit": "ae2df853a300afd910e86bc09e6c82eca3999141",
+            "form": "mcp-relay",
+            "line": 18,
+            "relay": "scripts/h62/item2/audit-abi-world/mcp_call.py",
+            "relay_blob": "2ca1426faff254135184084f149b45ddfbd0397a",
+            "relay_commit": "b97125425c8eadbe2174b07fcda96c99c9088469"
+          },
+          {
+            "driver": "scripts/h62/item2/audit-abi-world/resume_measure.py",
+            "driver_blob": "d09224104d04d8704551adf2a37c81e6b5a53f55",
+            "driver_commit": "8e3023d10b62574b7be84630c064b53b8dcfbb09",
+            "form": "mcp-relay",
+            "line": 18,
+            "relay": "scripts/h62/item2/audit-abi-world/resume_mcp_call.py",
+            "relay_blob": "68a3a88a246c7da9a75e247c890bedb87206a28e",
+            "relay_commit": "8e3023d10b62574b7be84630c064b53b8dcfbb09"
+          }
+        ],
+        "kind": "native-driver-source-role",
+        "path": "tests/h62/item2/audit-abi-world/H62AbiWorld/CodecWitnesses.lean",
+        "provenance": {
+          "blob": "964af62f95acb6dae17a164a50236a782ff23701",
+          "commit": "b97125425c8eadbe2174b07fcda96c99c9088469",
+          "path": "tests/h62/item2/audit-abi-world/H62AbiWorld/CodecWitnesses.lean"
+        },
+        "purpose": "Reviewed existing Python MCP drivers pass this exact Lean source to lean_diagnostic_messages. Source retention only; no execution, elaboration, pass, proof, fixture, child or EVM credit.",
+        "source_blob": "964af62f95acb6dae17a164a50236a782ff23701"
+      },
+      {
+        "command": [
+          "lean_lsp_mcp",
+          "lean_diagnostic_messages",
+          "tests/h62/item6/migrate-backend/TernaryDependency.lean"
+        ],
+        "input_revision": "da80f514e53f348c0bb2d62ecf96824b1f41db6c",
+        "interface": {
+          "body_line": 6,
+          "imports": []
+        },
+        "invocations": [
+          {
+            "driver": "scripts/h62/item6/migrate-backend/check_fixture_mcp.py",
+            "driver_blob": "780f4b52735d7c16371af0903dc14c8cb661d21c",
+            "driver_commit": "33dcda9f8b3b5d45e12f788b0f208ec9a6b24b28",
+            "form": "mcp-client",
+            "line": 23
+          }
+        ],
+        "kind": "native-driver-source-role",
+        "path": "tests/h62/item6/migrate-backend/TernaryDependency.lean",
+        "provenance": {
+          "blob": "e2abcf2765c28e019c9e8b67512dde6e4ea50fd4",
+          "commit": "8786d84e4d52ff645d8d7fb01cd08a9b509f54d2",
+          "path": "tests/h62/item6/migrate-backend/TernaryDependency.lean"
+        },
+        "purpose": "Reviewed existing Python MCP drivers pass this exact Lean source to lean_diagnostic_messages. Source retention only; no execution, elaboration, pass, proof, fixture, child or EVM credit.",
+        "source_blob": "e2abcf2765c28e019c9e8b67512dde6e4ea50fd4"
+      }
+    ]
+  },
+  "schema_version": 1
 }
