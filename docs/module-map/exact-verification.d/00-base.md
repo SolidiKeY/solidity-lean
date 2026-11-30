@@ -1,4 +1,4 @@
-# Exact verification
+# [Exact verification](../complete-verification.md)
 
 | Module | What it defines |
 |---|---|
