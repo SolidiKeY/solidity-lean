@@ -122,8 +122,8 @@ example (order : (ns != (C.structFields f).map (·.1)) = true)
     hoistWith C rc (.named f ns args) sc st m ≠ .ok ((out, st'), m') := by simp [named_run, order, effect]
 example (fields : C.structFields f = [("x", .prim .uint)]) :
     hoistWith C {rc with hoist := fun _ => pure ([], .bool true)}
-      (.named f ["x"] [.num 1]) sc st m = .ok ((([], .bool true), st), m) := by
-  simp [named_run, fields]; rfl
+      (.named f ["x"] [.num 1]) sc st m = .ok ((([], .bool true), st), m) := (named_run C _ f ["x"] [.num 1] sc st st m m ([], .bool true)).mpr ⟨by simp [fields], by simp [fields], by simp [fields], rfl⟩
+example {e t} (h : Input T R C e t) : ElabControlProof.Obs (captureExpr C e) (fun out => ∃ s, Nonempty (Input T R C out.2 s)) := Input.capture C h
 example {T R C a b a' b'} (ha : Input T R C a a') (hb : Input T R C b b') : Input T R C (.assign a b) (.assign .assign a' b') := .assign ha hb
 example {T R C op f a b a' b'} (h : assignOp op = some f) (ha : Input T R C a a') (hb : Input T R C b b') : Input T R C (.opAssign op a b) (.assign f a' b') := .opAssign h ha hb
 example {T R C} {args : List (RawExpr × Syn .expr)} (f : String) (hr : R.claims f = false) (h : ∀ i : Fin args.length, Input T R C (args[i]).1 (args[i]).2) :

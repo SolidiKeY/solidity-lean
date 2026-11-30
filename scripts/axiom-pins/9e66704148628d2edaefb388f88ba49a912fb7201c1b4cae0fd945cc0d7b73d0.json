@@ -1,0 +1,6 @@
+{
+ "Solidity/Examples/Goals/TrustedSurfaceClosed.lean:Solidity.Main.trusted_surface_closed": [
+  "Quot.sound",
+  "propext"
+ ]
+}
