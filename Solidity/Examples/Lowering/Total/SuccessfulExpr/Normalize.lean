@@ -170,4 +170,82 @@ example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (s : Source.St E) :
   apply (evalWrapE_child_values .sub G F 2 _ _ none true _ _ (one8 E.layout) (.val (one8 E.layout)) ?_).trans rfl
   cases hp : G.pipeline <;> simp only [Source.evalPair, hp] <;> rfl
 
+-- Modular normalization, real Source inference and refusal/shadow boundaries.
+example (T : Decode.Tables) (R : Registry) :
+    (.call "addmod" [.num 1,.num 2,.num 3] : RawExpr).orderNamed [] =
+      .ok (.modular .addmod (.num 1) (.num 2) (.num 3)) :=
+  (orderNamed_modular (T := T) (R := R) rfl rfl rfl rfl rfl (.num 1) (.num 2) (.num 3)).1
+example : (.call "addmod" [] : RawExpr).orderNamed [] =
+    .error "addmod takes three uint arguments" := rfl
+example : ∃ d, Typed.inferN 5 Γ
+    (.call (.ident "addmod") (.positional (.cons (Decode.num 1) (.cons (Decode.num 2) (.cons (Decode.num 3) .nil))))) =
+      some ⟨.int Source.IntTy.u256, d⟩ := ⟨_, inferN_builtin (σs := [.rational (Source.Q.ofInt 1), .rational (Source.Q.ofInt 2), .rational (Source.Q.ofInt 3)]) rfl rfl rfl rfl⟩
+example : Typed.inferN 5 Γ
+    (.call (.ident "addmod") (.positional (.cons (Decode.num 1) (.cons (Decode.num 2) (.cons (Decode.num 0) .nil))))) = none := rfl
+example : (.call "addmod" [] : RawExpr).orderNamed
+    [("addmod", {params := [], body := []})] = .ok (.call "addmod" []) := rfl
+
+-- Structural parents rebuild the actual recursively normalized children.
+example (T : Decode.Tables) (R : Registry) :
+    (.field (.name "x") "f" : RawExpr).orderNamed [] = .ok (.field (.name "x") "f") ∧
+      ExprX T R (.field (.name "x") "f") (.member (.ident "x") "f") :=
+  orderNamed_field rfl (.name "x")
+example (T : Decode.Tables) (R : Registry) :
+    (.index (.name "xs") (.call "addmod" [.num 1,.num 2,.num 3]) : RawExpr).orderNamed [] =
+      .ok (.index (.name "xs") (.modular .addmod (.num 1) (.num 2) (.num 3))) ∧
+      ExprX T R (.index (.name "xs") (.modular .addmod (.num 1) (.num 2) (.num 3)))
+        (.index (.ident "xs") (.some (.call (.ident "addmod")
+          (.positional (.cons (Decode.num 1) (.cons (Decode.num 2) (.cons (Decode.num 3) .nil))))))) :=
+  orderNamed_index rfl rfl (.name "xs") (.modular .addmod (.num 1) (.num 2) (.num 3))
+private def indexΓ : Source.Ctx := { Γ with locals := [("xs", .array .memory (.int IntTy.u256) none)] }
+example : ∃ d, Typed.inferN 6 indexΓ
+    (.index (.ident "xs") (.some (.call (.ident "addmod")
+      (.positional (.cons (Decode.num 1) (.cons (Decode.num 2) (.cons (Decode.num 3) .nil))))))) =
+      some ⟨.int IntTy.u256, d⟩ :=
+  ⟨_, Decode.SuccessfulExpr.inferN_indexArray rfl
+    (inferN_builtin (σs := [.rational (Q.ofInt 1), .rational (Q.ofInt 2), .rational (Q.ofInt 3)]) rfl rfl rfl rfl) rfl rfl⟩
+example : Typed.inferN 6 indexΓ (.index (.ident "xs") (.some (.lit (.bool true)))) = none := rfl
+
+-- Ordinary constructor families use actual child equations, including effects and tuples.
+example (T : Decode.Tables) (R : Registry) :
+    (.binop .add (.num 1) (.num 2) : RawExpr).orderNamed [] = .ok (.binop .add (.num 1) (.num 2)) ∧
+      ExprX T R (.binop .add (.num 1) (.num 2)) (.addSub .add (Decode.num 1) (Decode.num 2)) :=
+  orderNamed_binary rfl rfl rfl (.num 1) (.num 2)
+example (T : Decode.Tables) (R : Registry) :
+    (.unop .not (.bool true) : RawExpr).orderNamed [] = .ok (.unop .not (.bool true)) ∧
+      ∃ t, ExprX T R (.unop .not (.bool true)) t := orderNamed_unary rfl (.bool true)
+example (T : Decode.Tables) (R : Registry) :
+    (.incDec .postInc (.name "x") : RawExpr).orderNamed [] = .ok (.incDec .postInc (.name "x")) ∧
+      ∃ t, ExprX T R (.incDec .postInc (.name "x")) t := orderNamed_incDec rfl (.name "x")
+example (T : Decode.Tables) (R : Registry) :
+    (.ternary (.bool true) (.num 1) (.num 2) : RawExpr).orderNamed [] =
+      .ok (.ternary (.bool true) (.num 1) (.num 2)) ∧
+      ExprX T R (.ternary (.bool true) (.num 1) (.num 2)) (.cond (.lit (.bool true)) (Decode.num 1) (Decode.num 2)) :=
+  orderNamed_ternary rfl rfl rfl (.bool true) (.num 1) (.num 2)
+example (T : Decode.Tables) (R : Registry) :
+    (.assign (.name "x") (.num 1) : RawExpr).orderNamed [] = .ok (.assign (.name "x") (.num 1)) ∧
+      ExprX T R (.assign (.name "x") (.num 1)) (.assign .assign (.ident "x") (Decode.num 1)) :=
+  orderNamed_assign rfl rfl (.name "x") (.num 1)
+example (T : Decode.Tables) (R : Registry) :
+    (.opAssign .add (.name "x") (.num 1) : RawExpr).orderNamed [] = .ok (.opAssign .add (.name "x") (.num 1)) ∧
+      ExprX T R (.opAssign .add (.name "x") (.num 1)) (.assign .add (.ident "x") (Decode.num 1)) :=
+  orderNamed_opAssign rfl rfl rfl (.name "x") (.num 1)
+example (T : Decode.Tables) (R : Registry) :
+    (.tuple [.num 1,.bool true] : RawExpr).orderNamed [] = .ok (.tuple [.num 1,.bool true]) ∧
+      ExprX T R (.tuple [.num 1,.bool true]) (.tuple (.some (Decode.num 1)) (.cons (.some (.lit (.bool true))) .nil)) :=
+  orderNamed_tuple rfl (.num 1) (.bool true) .nil
+example : (.field (.call "addmod" []) "f" : RawExpr).orderNamed [] = .error "addmod takes three uint arguments" := rfl
+example : (RawExpr.num 7).orderNamed [] = .ok (.num 7) := orderNamed_leaf True.intro
+example : (RawExpr.call "f" []).orderNamed [] = .ok (.call "f" []) ∧
+    ExprX Decode.tables1 claimedF (.call "f" []) (.lit (.bool true)) :=
+  orderNamed_claimed_call rfl rfl rfl rfl
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    (RawExpr.binop .addW (.num 1) (.num 2)).orderNamed [] = .ok (.binop .addW (.num 1) (.num 2)) ∧
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.binop .addW (.num 1) (.num 2)) (.addSub .add (Decode.num 1) (Decode.num 2))) :=
+  orderNamed_wrapping C .add rfl rfl (.existing (.num 1)) (.existing (.num 2))
+example (C : Contract) (T : Decode.Tables) (R : Registry) {U t} (lookup : T.typeName U = some t) :
+    (RawExpr.newArr U (.num 3)).orderNamed [] = .ok (.newArr U (.num 3)) ∧
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.newArr U (.num 3)) (.call (.new t) (.positional (.cons (Decode.num 3) .nil)))) :=
+  orderNamed_newArr C rfl lookup (.existing (.num 3))
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
