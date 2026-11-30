@@ -55,6 +55,8 @@
 | `Backend/Passes/Bytes/FullMachine/TerminalOverlap.lean` | Exact independent terminal-slice overlap and checked fetched step; support derived from actual successful execution. |
 | `Backend/Passes/Bytes/FullMachine/TerminalTrace.lean` | Checked terminal-slice trace lift with exact executed-prefix cursor and unrestricted unreachable suffix. |
 | `Backend/Passes/Bytes/FullMachine/TerminalEmission.lean` | Bidirectional full-state finite-exit agreement for original terminal emitters, retaining original local bounds and excluding divergence. |
+| `Backend/Passes/Bytes/FullMachine/LoopTrace.lean` | Bidirectional positive-block characterization of actual full-state divergence, including state-changing iterations and finite entry prefixes. |
+| `Examples/Backend/BytesFullMachine/StorageLoop.lean` | Fetched nine-instruction storage-increment backward loop: actual divergence, other-key frame and inhabited persistent-state change. |
 | `Goals/ElabTotal.lean` | The elaborator-kernel totalization goal `elabKernelTotal` (et3-elab-knot-total), open: the knot of `Syntax/Elab/Stmt.lean` satisfies its defining equations (`ElabKernelFix`, `ElabKernelNames`), admits induction over its successful runs (`ElabKernelInduction`), and the helpers it reaches keep theirs (`ElabKernelHelpers`). |
 | `Examples/Goals/ElabTotal.lean` | Pinned `#roadmap_goal` open check for `elabKernelTotal`, with failing-knot controls. |
 | `Goals/FrontendValidation.lean` | `frontendValidatorsExercised`: external solc execution assumptions and compositional structural acceptance guarantees; frozen inventory of 269 resolving validator names. |

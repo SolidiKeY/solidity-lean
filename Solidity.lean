@@ -191,6 +191,12 @@ import Solidity.Backend.CompilerTotalWideObjects
 import Solidity.Backend.CompilerTotalWideReferenceArrays
 import Solidity.Backend.CompilerTotalWideStructuralCoreProgramSyntax
 import Solidity.Backend.CompilerTotalWideStructuralCoreSyntax
+import Solidity.Backend.CompilerTotalWideStructuralLoopSyntax
+import Solidity.Backend.CompilerTotalWideStructuralMemoryProgramSyntax
+import Solidity.Backend.CompilerTotalWideStructuralMemoryShapes
+import Solidity.Backend.CompilerTotalWideStructuralMemorySyntax
+import Solidity.Backend.CompilerTotalWideStructuralObjectSyntax
+import Solidity.Backend.CompilerTotalWideStructuralReferenceArraySyntax
 import Solidity.Backend.CompilerTotalWideStructuralSyntax
 import Solidity.Backend.Control
 import Solidity.Backend.Creation.Artifact
@@ -1016,6 +1022,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Effect
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
 import Solidity.Backend.Passes.Bytes.FullMachine.JumpFailure
+import Solidity.Backend.Passes.Bytes.FullMachine.LoopTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Memory
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.OperandFailure
@@ -2092,6 +2099,9 @@ import Solidity.Correctness.IntrinsicSession.Laws.Structure
 import Solidity.Correctness.IntrinsicSession.Run
 import Solidity.Correctness.IntrinsicSession.Spec
 import Solidity.Correctness.IntrinsicSession.Step
+import Solidity.Correctness.IntrinsicSession.Storage.Frames
+import Solidity.Correctness.IntrinsicSession.Storage.Fuel
+import Solidity.Correctness.IntrinsicSession.Storage.Session
 import Solidity.Correctness.IntrinsicSession.View
 import Solidity.Correctness.Lowering.Checker.Contract
 import Solidity.Correctness.Lowering.Checker.IntrinsicProbe
