@@ -14,7 +14,9 @@ example (rc : PanicProducerRec C) (d : FunDecl) (args : List RawExpr)
     callValueWith C (fun _ => throw "unexpected branch") rc (.name "chosen")
       args res w new {funs := [("chosen", d)]} st m =
     (do pure (← rc.elabCallRet "chosen" args res w false false new false).1)
-      {funs := [("chosen", d)]} st m := by rfl
+      {funs := [("chosen", d)]} st m := by
+  rw [callValueWith_eq_select]
+  rfl
 
 private def C0 : Contract := {vars := []}
 private def locals : ECtx :=
@@ -45,5 +47,24 @@ example (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
 example (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
     elabBranchWith C (fun _ => throw "statement failed") [.eval []] sc st m =
       .error "statement failed" := by rfl
+
+private def branchOnly (_ : RawStmt) : ElabM (SProg C) := do
+  if (← read).top then throw "outside branch"
+  pure []
+
+/-- The actual `hv` premise admits callbacks that differ outside the branch
+reader; no assumption about arbitrary emitted lists is required. -/
+example (H K : RawExpr → ElabM (SProg C × RawExpr)) (rc : PanicProducerRec C)
+    (sc : ElabScope) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (w : Nat) (new : Bool) :
+    let lhs := elabRecWithProducers C (elabRecWithCallbacks C H (fun _ => pure []) (@rc.elabCallRet))
+      (panicProducerWithCallbacks C (fun _ => pure []) (@rc.elabCallRet))
+    let rhs := elabRecWithProducers C (elabRecWithCallbacks C K (branchOnly C) (@rc.elabCallRet))
+      (panicProducerWithCallbacks C (branchOnly C) (@rc.elabCallRet))
+    ∀ h as, args = h :: as →
+      Agree sc (lhs.callValue h as res w new) (rhs.callValue h as res w new) := by
+  apply callValue_callbacks_hv
+  · intros; exact agree_refl _ _
+  · intros; intro st m; rfl
 
 end Solidity.Examples.ElabTotal.CallValueCongruence
