@@ -93,6 +93,12 @@ private def stripWs (s : String) : String :=
   String.mk (s.toList.filter (fun c => !c.isWhitespace))
 
 
+private structure CaptureInput where
+  source : List Char
+  prefix : List Char
+  remaining : List Char
+  startsAfterOpen : source = prefix ++ '(' :: remaining
+
 private def captureParenGo :
     Nat -> Int -> List Char -> List Char -> List Char × List Char
   | 0, _, cs, acc => (acc.reverse, cs)
@@ -111,6 +117,13 @@ private def captureParen (fuel : Nat) (depth : Int) (cs : List Char) :
 private def knownReadTokens : List String :=
   ["find", "read", "selectSt", "defaultValue"]
 
+
+private structure ScanPosition where
+  consumed : List Char
+  identifier : List Char
+  identBuf : List Char
+  bufferReversed : identBuf = identifier.reverse
+  identifierIsSuffix : ∃ earlier, consumed = earlier ++ identifier
 
 private def scanReadsGo :
     Nat -> List Char -> List Char -> List ParsedRead -> List String ->
