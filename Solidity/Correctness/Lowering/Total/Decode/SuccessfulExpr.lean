@@ -195,6 +195,16 @@ omit [FreshNames] in /-- Metadata attachment preserves the counter and memo, inc
 theorem declareShape_run (x : Name) (ws : List (String × Nat)) (sc : ElabScope) (Γ : ECtx) (k : Nat) (m : CallMemo) :
     declareShape x ws sc (Γ, k) m = (Γ.setShape x ws).map (fun Γ' => (((), (Γ', k)), m)) := by
   cases h : Γ.setShape x ws <;> simp only [declareShape, ElabM.lift, StateT.lift, bind, ReaderT.bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, set, StateT.set, pure, StateT.pure, Except.pure, Except.bind, Except.map, liftM, monadLift, MonadLift.monadLift, h]
+/-- Attaching metadata immediately after capture preserves the exact allocation and refusal. -/
+theorem capture_shape (base : String) (t : LocalTy) (ws : List (String × Nat)) :
+    (do let x ← captureAs C base t; declareShape (toString x) ws; pure x) =
+      captureAs C base (t.withShape ws) := by
+  funext sc st m
+  rcases st with ⟨Γ, k⟩
+  simp only [bind, ReaderT.bind, StateT.bind, captureAs_run]
+  cases checkFresh C Γ (toString (Var.fresh base k)) <;>
+    simp only [Except.map, Except.bind, declareShape_run, ECtx.setShape, beq_self_eq_true, ↓reduceIte]
+  rfl
 /-- Actual capture preserves spelling: its successful result is the original expression or a generated local name. No Source typing claim is made here. -/
 theorem capture_spells {e : RawExpr} {t : Syn .expr} (he : ExprX T R e t) :
     ElabControlProof.Obs (captureExpr C e) (fun out => ∃ t, ExprX T R out.2 t) := fun sc st m out st' m' run =>
