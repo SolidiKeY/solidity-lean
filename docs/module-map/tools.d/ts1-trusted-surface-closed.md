@@ -1,1 +1,1 @@
-| `TrustSurface/{Pins,Extract}.lean` | Source-pinned policies and reflected main-theorem axiom/opaque/implementation surface; extraction adequacy remains external. `TrustSurface/update-pins.py --check` compares baseline data. |
+| `TrustSurface/{Pins,Extract,Closed}.lean` | Pinned policies, reflected main-theorem axiom/opaque/implementation surface, and kernel-checked finite inclusion certificate; extraction adequacy remains external. `TrustSurface/update-pins.py --check` compares baseline data. |

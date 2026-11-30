@@ -13,6 +13,7 @@ private def ty (e : Syn .expr) : Option STy := (Typed.infer Γ e).map (·.1)
 private abbrev InfersAs (n : Nat) (Γ : Source.Ctx) (e : Syn .expr) (τ : STy) :=
   ∃ d, Typed.inferN n Γ e = some ⟨τ, d⟩
 private def one : Syn .expr := .lit (.num (.dec 1 0 0))
+private abbrev indexOne (x : String) : Syn .expr := .index (.ident x) (.some one)
 -- Numeric locals accept prefix and suffix forms; booleans and rvalues are refused.
 #guard ty (.unaryPrefix .inc (.ident "x")) = some (.int IntTy.u256)
 #guard ty (.unarySuffix .dec (.ident "x")) = some (.int IntTy.u256)
@@ -50,17 +51,15 @@ example : InfersAs 3 Γ (.assign .add (.ident "x") one) (.int IntTy.u256) := ⟨
 private def copyΓ : Source.Ctx := {Γ with locals :=
   [("xs", .array .storage (.array .storage (.int IntTy.u256) none) none),
    ("ys", .array .memory (.int IntTy.u256) none)]}
-example : InfersAs 4 copyΓ (.assign .assign (.index (.ident "xs") (.some one)) (.ident "ys"))
-    (.array .storage (.int IntTy.u256) none) :=
-  ⟨_, inferN_assignCopy rfl rfl rfl rfl rfl⟩
-example : InfersAs 3 copyΓ (.index (.ident "ys") (.some one)) (.int IntTy.u256) := ⟨_, inferN_indexArray rfl rfl rfl rfl⟩
+example : InfersAs 4 copyΓ (.assign .assign (indexOne "xs") (.ident "ys")) (.array .storage (.int IntTy.u256) none) := ⟨_, inferN_assignCopy rfl rfl rfl rfl rfl⟩
+example : InfersAs 3 copyΓ (indexOne "ys") (.int IntTy.u256) := ⟨_, inferN_indexArray rfl rfl rfl rfl⟩
 #guard (Typed.infer copyΓ (.index (.ident "ys") (.some (.lit (.bool true))))).isNone
 #guard ty (.index (.inlineArray (.ident "x") .nil) (.some one)) = none
 
 example : InfersAs 4 copyΓ (.index (.ident "ys") (.some (.addSub .add one one))) (.int IntTy.u256) :=
   ⟨_, inferN_indexArray rfl rfl rfl rfl⟩
 private def mapΓ : Source.Ctx := {Γ with locals := [("m", .mapping (.int IntTy.u256) .bool)]}
-example : InfersAs 3 mapΓ (.index (.ident "m") (.some one)) (.bool) := ⟨_, inferN_indexMapping rfl rfl rfl⟩
+example : InfersAs 3 mapΓ (indexOne "m") (.bool) := ⟨_, inferN_indexMapping rfl rfl rfl⟩
 #guard (Typed.infer mapΓ (.index (.ident "m") (.some (.lit (.bool true))))).isNone
 example : InfersAs 3 {mapΓ with locals := [("m", .mapping .bool .bool)]}
     (.index (.ident "m") (.some (.lit (.bool true)))) (.bool) :=
@@ -68,11 +67,9 @@ example : InfersAs 3 {mapΓ with locals := [("m", .mapping .bool .bool)]}
 
 private def bytesΓ : Source.Ctx := {Γ with locals :=
   [("bs", .bytes .memory), ("b2", .fixedBytes 2 (by decide)), ("b1", .fixedBytes 1 (by decide))]}
-example : InfersAs 3 bytesΓ (.index (.ident "bs") (.some one)) (.fixedBytes 1 (by decide)) :=
-  ⟨_, inferN_indexBytes rfl rfl rfl rfl rfl⟩
-example : InfersAs 3 bytesΓ (.index (.ident "b2") (.some one)) (.fixedBytes 1 (by decide)) :=
-  ⟨_, inferN_indexBytes rfl rfl rfl rfl rfl⟩
-#guard (Typed.infer bytesΓ (.index (.ident "b1") (.some one))).isNone
+example : InfersAs 3 bytesΓ (indexOne "bs") (.fixedBytes 1 (by decide)) := ⟨_, inferN_indexBytes rfl rfl rfl rfl rfl⟩
+example : InfersAs 3 bytesΓ (indexOne "b2") (.fixedBytes 1 (by decide)) := ⟨_, inferN_indexBytes rfl rfl rfl rfl rfl⟩
+#guard (Typed.infer bytesΓ (indexOne "b1")).isNone
 #guard (Typed.infer bytesΓ (.index (.ident "bs") (.some (.lit (.bool true))))).isNone
 -- Tuple mobility, environment admission, shadowing, and refusal boundaries.
 example : InfersAs 3 Γ (.tuple (.some (.ident "x")) (.cons (.some (.ident "b")) .nil)) (.tuple [.int IntTy.u256, .bool]) :=
@@ -113,10 +110,7 @@ example : ElabControlProof.Obs (hoistArgsWith C (fun _ => pure ([], .bool true))
   hoistArgs_spells C _ _ (fun _ _ => ElabControlProof.obs_pure ⟨_, .bool true⟩)
 example : ElabControlProof.Obs (hoistCallArgsWith C (fun _ => pure ([], .num 2))
       (fun _ => pure []) "f" [.bool true])
-      (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := by
-  apply hoistCallArgs_spells
-  · simpa only [List.mem_singleton, forall_eq] using (show ∃ t, ExprX T R (.bool true) t from ⟨_, .bool true⟩)
-  · exact fun _ _ => ElabControlProof.obs_pure ⟨_, .num 2⟩
+      (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := hoistCallArgs_spells C _ _ _ _ (fun _ he => (List.mem_singleton.mp he).symm ▸ ⟨_, .bool true⟩) (fun _ _ => ElabControlProof.obs_pure ⟨_, .num 2⟩)
 -- Named-constructor guard failures cannot be hidden by an arbitrary callback.
 variable (rc : ElabRec C) (f : String)
   (ns : List String) (args : List RawExpr) (sc : ElabScope)
@@ -128,10 +122,13 @@ example (order : (ns != (C.structFields f).map (·.1)) = true)
     hoistWith C rc (.named f ns args) sc st m ≠ .ok ((out, st'), m') := by simp [named_run, order, effect]
 example (fields : C.structFields f = [("x", .prim .uint)]) :
     hoistWith C {rc with hoist := fun _ => pure ([], .bool true)}
-      (.named f ["x"] [.num 1]) sc st m = .ok ((([], .bool true), st), m) := by
-  simp [named_run, fields]; rfl
+      (.named f ["x"] [.num 1]) sc st m = .ok ((([], .bool true), st), m) := (named_run C _ f ["x"] [.num 1] sc st st m m ([], .bool true)).mpr ⟨by simp [fields], by simp [fields], by simp [fields], rfl⟩
+example {e t} (h : Input T R C e t) : ElabControlProof.Obs (captureExpr C e) (fun out => ∃ s, Nonempty (Input T R C out.2 s)) := Input.capture C h
 example {T R C a b a' b'} (ha : Input T R C a a') (hb : Input T R C b b') : Input T R C (.assign a b) (.assign .assign a' b') := .assign ha hb
 example {T R C op f a b a' b'} (h : assignOp op = some f) (ha : Input T R C a a') (hb : Input T R C b b') : Input T R C (.opAssign op a b) (.assign f a' b') := .opAssign h ha hb
+example {T R C} {args : List (RawExpr × Syn .expr)} (f : String) (hr : R.claims f = false) (h : ∀ i : Fin args.length, Input T R C (args[i]).1 (args[i]).2) :
+    Input T R C (.call f (args.map Prod.fst)) (.call (.ident f) (.positional (args.foldr (fun p ts => .cons p.2 ts) .nil))) := .call f hr h
+example {T R C a a'} (h : Input T R C a a') : Input T R C (.tuple [a, a]) (.tuple (.some a') (.cons (.some a') .nil)) := .tuple (args := []) h h (fun i => Fin.elim0 i)
 example {T R C a a'} (h : Input T R C a a') : Input T R C (.modular .addmod a a a) (.call (.ident "addmod") (.positional (.cons a' (.cons a' (.cons a' .nil))))) := .modular .addmod h h h
 example {T R C a a'} (h : Input T R C a a') : Input T R C (.unop .toUint a) (.call (.elemType uintElem (by decide)) (.positional (.cons a' .nil))) := .cast false h
 example {T R C a a'} (h : Input T R C a a') : Input T R C (.unop .neg a) (.unaryPrefix .neg a') := .neg h
@@ -144,13 +141,11 @@ example {T R C a b c a' b' c'} (ha : Input T R C a a') (hb : Input T R C b b')
 example {T R C a b c a' b' c'} (ha : Input T R C a a') (hb : Input T R C b b')
     (hc : Input T R C c c') : Input T R C (.binop .mul (.binop .addW a b) c)
       (.mulDivMod .mul (.addSub .add a' b') c') := .binary rfl (.wrapping .add ha hb) hc
-example {D} : WrapOp.apply (D := D) .add (intWrap IntTy.u256 (-1)) (.val (intWrap IntTy.u256 1)) =
-    .ok (intWrap IntTy.u256 0) := by rfl
-example {D} : binVal (D := D) true .add (intWrap IntTy.u256 (-1)) (intWrap IntTy.u256 1) ≠
-    .ok (intWrap IntTy.u256 0) := by intro h; cases h
+private abbrev word {D : Source.Layout} (v : Int) : Source.Val D (.int IntTy.u256) := intWrap IntTy.u256 v
+example {D} : WrapOp.apply (D := D) .add (word (-1)) (.val (word 1)) = .ok (word 0) := by rfl
+example {D} : binVal (D := D) true .add (word (-1)) (word 1) ≠ .ok (word 0) := by intro h; cases h
 
-example {D} : WrapOp.apply (D := D) .pow (intWrap IntTy.u256 2) (.const (NumLit.dec 3 0 0).value) =
-    .ok (intWrap IntTy.u256 8) := by rfl
+example {D} : WrapOp.apply (D := D) .pow (word 2) (.const (NumLit.dec 3 0 0).value) = .ok (word 8) := by rfl
 -- Producer folding cancels a large intermediate that plain Source inference refuses.
 private def cancelled (k : Nat) : RawExpr := .binop .sub (.binop .add (.num k) (.num 0)) (.num k)
 #guard ty (.addSub .sub (.addSub .add (num (2 ^ 4097)) (num 0)) (num (2 ^ 4097))) = none
