@@ -19,6 +19,19 @@ def load_checker():
     return module
 
 
+def lean_string(value):
+    # Lean accepts Unicode escapes for the two JSON controls it cannot parse.
+    pieces = []
+    for char in value:
+        if char == "\b":
+            pieces.append("\\u0008")
+        elif char == "\f":
+            pieces.append("\\u000c")
+        else:
+            pieces.append(json.dumps(char, ensure_ascii=False)[1:-1])
+    return '"' + "".join(pieces) + '"'
+
+
 def render():
     checker = load_checker()
     policy = checker.read_baseline(ROOT / "scripts/prose-baseline.json")["_candidate"]
@@ -34,7 +47,7 @@ def render():
         margin = Fraction(entry["margin"]) if entry else Fraction(0)
         residual = Fraction(policy["activation"]["residuals"].get(area, {}).get(metric, "0"))
         enforced = "true" if row["enforced"] else "false"
-        rows.append(f"  ⟨{json.dumps(area, ensure_ascii=False)}, {json.dumps(metric, ensure_ascii=False)}, {row['numerator']}, {row['denominator']}, "
+        rows.append(f"  ⟨{lean_string(area)}, {lean_string(metric)}, {row['numerator']}, {row['denominator']}, "
                     f"{ratio.numerator}, {ratio.denominator}, {margin.numerator}, {margin.denominator}, "
                     f"{residual.numerator}, {residual.denominator}, {enforced}⟩")
     return "import Solidity.DocLint.Model\n\nnamespace Solidity.DocLint\n\ndef checkedCorpus : List Row := [\n" + ",\n".join(rows) + "\n]\n\nend Solidity.DocLint\n"
@@ -44,13 +57,29 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
-    output = render()
     if args.write:
-        DEST.write_text(output, encoding="utf-8")
-    elif not DEST.exists() or DEST.read_text(encoding="utf-8") != output:
+        # The generated Lean file is part of the measured corpus. A changed row
+        # count changes its own code-line denominator, so regenerate to a fixed point.
+        original = DEST.read_bytes() if DEST.exists() else None
+        try:
+            for attempt in range(5):
+                output = render()
+                if DEST.exists() and DEST.read_text(encoding="utf-8") == output:
+                    print("doc-lint snapshot matches checker measurements and policy")
+                    return
+                if attempt == 4:
+                    raise SystemExit("doc-lint snapshot did not stabilize after four writes")
+                DEST.write_text(output, encoding="utf-8")
+        except BaseException:
+            if original is None:
+                DEST.unlink(missing_ok=True)
+            else:
+                DEST.write_bytes(original)
+            raise
+    output = render()
+    if not DEST.exists() or DEST.read_text(encoding="utf-8") != output:
         raise SystemExit("doc-lint snapshot differs from current checker measurements/policy")
-    else:
-        print("doc-lint snapshot matches checker measurements and policy")
+    print("doc-lint snapshot matches checker measurements and policy")
 
 
 if __name__ == "__main__":
