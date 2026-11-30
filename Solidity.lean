@@ -2112,8 +2112,12 @@ import Solidity.Correctness.IntrinsicSession.Laws.Structure
 import Solidity.Correctness.IntrinsicSession.Run
 import Solidity.Correctness.IntrinsicSession.Spec
 import Solidity.Correctness.IntrinsicSession.Step
+import Solidity.Correctness.IntrinsicSession.Storage
+import Solidity.Correctness.IntrinsicSession.Storage.Complete
+import Solidity.Correctness.IntrinsicSession.Storage.Control
 import Solidity.Correctness.IntrinsicSession.Storage.Frames
 import Solidity.Correctness.IntrinsicSession.Storage.Fuel
+import Solidity.Correctness.IntrinsicSession.Storage.Program
 import Solidity.Correctness.IntrinsicSession.Storage.Session
 import Solidity.Correctness.IntrinsicSession.View
 import Solidity.Correctness.Lowering.Checker.Contract
@@ -2308,6 +2312,7 @@ import Solidity.Counterexamples.DeleteFamilyGenericOverlap
 import Solidity.Counterexamples.DiamondTry
 import Solidity.Counterexamples.PreFixSortAnnotations
 import Solidity.Counterexamples.StaticRuntimeSort
+import Solidity.Dedup.Preserved
 import Solidity.Docs.ProseCalibrated
 import Solidity.Docs.ProseCalibrated.Allowance
 import Solidity.Docs.ProseCalibrated.Classification

@@ -1,14 +1,13 @@
-import Solidity.Goals.IntrinsicStorage
+import Solidity.Correctness.IntrinsicSession.Storage
 
 /-! Pin and controls for the intrinsic storage accounting goal. -/
 
 namespace Solidity.Goals
 
 /--
-info: open Solidity.Goals.intrinsicStorageAccounting ← Solidity.Semantics.IntrinsicSession.storage_accounting_correct plan is0-intrinsic-session
+info: proved Solidity.Goals.intrinsicStorageAccounting ← Solidity.Semantics.IntrinsicSession.storage_accounting_correct plan is0-intrinsic-session
 -/
 #guard_msgs in
--- Concrete storage/frame accounting is specified; the session implementation remains open.
 #roadmap_goal intrinsicStorageAccounting
 
 /-! Layout controls for the storage prerequisite: ideal slot terms (`Storage.Loc`,
