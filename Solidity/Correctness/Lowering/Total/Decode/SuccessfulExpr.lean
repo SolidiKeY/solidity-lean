@@ -200,12 +200,8 @@ theorem declareShape_run (x : Name) (ws : List (String × Nat)) (sc : ElabScope)
 theorem capture_shape (base : String) (t : LocalTy) (ws : List (String × Nat)) :
     (do let x ← captureAs C base t; declareShape (toString x) ws; pure x) =
       captureAs C base (t.withShape ws) := by
-  funext sc st m
-  rcases st with ⟨Γ, k⟩
-  simp only [bind, ReaderT.bind, StateT.bind, captureAs_run]
-  cases checkFresh C Γ (toString (Var.fresh base k)) <;>
-    simp only [Except.map, Except.bind, declareShape_run, ECtx.setShape, beq_self_eq_true, ↓reduceIte]
-  rfl
+  funext sc ⟨Γ, k⟩ m
+  cases h : checkFresh C Γ (toString (Var.fresh base k)) <;> simp only [bind, ReaderT.bind, StateT.bind, captureAs_run, h, Except.map, Except.bind, declareShape_run, ECtx.setShape, beq_self_eq_true, ↓reduceIte]; rfl
 /-- Actual capture preserves spelling: its successful result is the original expression or a generated local name. No Source typing claim is made here. -/
 theorem capture_spells {e : RawExpr} {t : Syn .expr} (he : ExprX T R e t) :
     ElabControlProof.Obs (captureExpr C e) (fun out => ∃ t, ExprX T R out.2 t) := fun sc st m out st' m' run =>
@@ -280,6 +276,9 @@ inductive Input (T : Tables) (R : Registry) (C : Contract) : RawExpr → Syn .ex
   | neg {a a'} : Input T R C a a' → Input T R C (.unop .neg a) (.unaryPrefix .neg a')
   | not {a a'} : Input T R C a a' → Input T R C (.unop .not a) (.unaryPrefix .not a')
   | bnot {a a'} : Input T R C a a' → Input T R C (.unop .bnot a) (.unaryPrefix .bitNot a')
+  | cast {a a'} (signed : Bool) : Input T R C a a' →
+      Input T R C (.unop (if signed then .toInt else .toUint) a)
+        (.call (.elemType (if signed then intElem else uintElem) (by cases signed <;> decide)) (.positional (.cons a' .nil)))
   | preInc {a a'} : Input T R C a a' → Input T R C (.incDec .preInc a) (.unaryPrefix .inc a')
   | preDec {a a'} : Input T R C a a' → Input T R C (.incDec .preDec a) (.unaryPrefix .dec a')
   | postInc {a a'} : Input T R C a a' → Input T R C (.incDec .postInc a) (.unarySuffix .inc a')
