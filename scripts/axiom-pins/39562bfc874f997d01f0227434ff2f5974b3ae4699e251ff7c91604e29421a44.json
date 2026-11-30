@@ -1,0 +1,6 @@
+{
+ "Solidity/Examples/Goals/OffCriticalPath.lean:Solidity.Controls.off_critical_path": [
+  "Quot.sound",
+  "propext"
+ ]
+}

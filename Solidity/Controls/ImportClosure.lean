@@ -246,14 +246,71 @@ elab "#controls_import_certificate " expected:str : command => do
   elabCommand (← `(theorem $rootLookupId : $lookupId "Solidity.Finish.Assembly" = some 0 := rfl))
   elabCommand (← `(theorem $rootBoundId : 0 < $boundId := by decide))
 
-open Lean Elab Command in
-/-- Fresh external metadata validation, deliberately separate from kernel proof checking. -/
+open Lean Meta Elab Command in
+/-- Compare canonical aggregate definitions without evaluating untrusted compiled code. -/
+private def checkMetadataBody (name : Name) (termSyntax : TSyntax `term) : CommandElabM Unit := do
+  let actual ← getConstInfoDefn name
+  let expected ← liftTermElabM do
+    let term ← Term.elabTermEnsuringType termSyntax actual.type
+    Term.synthesizeSyntheticMVarsNoPostponing
+    instantiateMVars term
+  unless ← liftTermElabM (isDefEq actual.value expected) do throwError "noncanonical metadata aggregate: {name}"
+
+open Lean Meta Elab Command in
+/-- Inspect a checked batch's literal payload through ordinary definitional equality. -/
+private def checkMetadataPayload (name constructor : Name) (bound : Nat) (expected : Expr) :
+    CommandElabM Unit := do
+  let actual := (← getConstInfoDefn name).value
+  unless actual.isAppOfArity constructor 3 do throwError "invalid metadata batch: {name}"
+  liftTermElabM do
+    unless (← isDefEq actual.getAppArgs[0]! (toExpr bound)) &&
+        (← isDefEq actual.getAppArgs[1]! expected) do
+      throwError "metadata batch changed: {name}"
+
+open Lean Meta Elab Command in
+/-- Fresh exact validation of every saved payload and aggregate, with no unsafe evaluator.
+File reads do not establish Lake dependencies, so run this example freshly at handoff. -/
 elab "#check_controls_imports " id:ident : command => do
-  let name ← resolveGlobalConstNoOverload id
-  let saved ← unsafe evalConst ImportSnapshot name
   let current ← readImportSnapshot
-  unless saved == current do
-    throwError "import certificate metadata is stale; rebuild Solidity.Controls.ImportClosure"
+  let name ← resolveGlobalConstNoOverload id
+  let namespacePrefix := name.getPrefix
+  let ref := fun suffix => mkIdent (namespacePrefix ++ Name.mkSimple suffix)
+  try
+    let mut nameRefs : Array (TSyntax `term) := #[]
+    for batch in [: (current.names.size + 63) / 64] do
+      let id := ref s!"names_{batch}"
+      let values := (current.names.toList.drop (batch * 64)).take 64 |>.toArray
+      checkMetadataBody id.getId (← `($(quote values)))
+      nameRefs := nameRefs.push (← `($id))
+    checkMetadataBody (ref "names").getId (← `((#[$nameRefs,*]).flatten))
+    checkMetadataBody (ref "bound").getId (← `($(quote current.closureSize)))
+    let mut edgeRefs : Array (TSyntax `term) := #[]
+    for batch in [: (current.edges.size + 63) / 64] do
+      let id := ref s!"edges_{batch}"
+      let values := (current.edges.toList.drop (batch * 64)).take 64
+      checkMetadataPayload id.getId ``ImportChunk.mk current.closureSize (toExpr values)
+      edgeRefs := edgeRefs.push (← `($id))
+    checkMetadataBody (ref "edges").getId (← `([$edgeRefs,*]))
+    let mut inventoryRefs : Array (TSyntax `term) := #[]
+    for batch in [: (current.controls.size + 63) / 64] do
+      let id := ref s!"inventory_{batch}"
+      let values := (current.controls.toList.drop (batch * 64)).take 64
+      checkMetadataPayload id.getId ``InventoryChunk.mk current.closureSize (toExpr values)
+      inventoryRefs := inventoryRefs.push (← `($id))
+    checkMetadataBody (ref "inventory").getId (← `([$inventoryRefs,*]))
+    let namesId := ref "names"
+    let boundId := ref "bound"
+    let edgesId := ref "edges"
+    let inventoryId := ref "inventory"
+    checkMetadataBody (ref "lookup").getId (← `(fun name : String =>
+      if name == "Solidity.Finish.Assembly" then some 0 else ($namesId).idxOf? name))
+    checkMetadataBody name (← `({
+      names := $namesId
+      edges := (($edgesId).flatMap ImportChunk.edges).toArray
+      controls := (($inventoryId).flatMap InventoryChunk.members).toArray
+      closureSize := $boundId }))
+  catch exception =>
+    throwError "import certificate metadata is stale; rebuild Solidity.Controls.ImportClosure: {exception.toMessageData}"
   logInfo m!"complete import metadata: {current.names.size} modules, {current.edges.size} edges, {current.controls.size} controls, {current.closureSize} closure modules"
 
 /-! Complete classifier inventory and import metadata, regenerated during elaboration. -/
