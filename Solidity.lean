@@ -4571,6 +4571,7 @@ import Solidity.Yul.Compilation.P20InterfaceV2
 import Solidity.Yul.Compilation.PhysicalCombination
 import Solidity.Yul.Compilation.PhysicalHash
 import Solidity.Yul.Compilation.PhysicalStore
+import Solidity.Yul.Compilation.ProducerArtifact
 import Solidity.Yul.Compilation.ProducerExpressions
 import Solidity.Yul.Compilation.ProducerStatements
 import Solidity.Yul.Compilation.PureAssignmentShapes
