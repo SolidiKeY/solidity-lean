@@ -21,6 +21,67 @@ private theorem child_const (b : Bool) (i : Nat) : Mode.child (fun _ => b) i = (
 structure Expr (E : Source.Env) (Γ : Source.RCtx) (τ : Source.STy) where
   term : Source.RExpr E Γ τ
   mode : Mode
+/-- A typed view of every structural slot, including helper containers and lvalues. -/
+inductive Term (E : Source.Env) (Γ : Source.RCtx) where
+  | expr {τ} : RExpr E Γ τ → Term E Γ
+  | args {τs} : RArgs E Γ τs → Term E Γ
+  | convArgs {τs} : RConvArgs E Γ τs → Term E Γ
+  | lval {τ} : RLVal E Γ τ → Term E Γ
+/-- Actual structural edges. Conversion-argument conversions remain helper operations. -/
+def Term.parts {Γ} : Term E Γ → List (Term E Γ)
+  | .expr e => match e with
+    | .const .. | .bytesLit .. | .addressLit .. | .bool .. | .str .. | .local ..
+      | .state .. | .this .. | .compareConst .. | .magic .. => []
+    | .tuple es | .builtin _ es _ | .abiEncode _ es => [.args es]
+    | .conv a _ | .convExplicit a _ | .unary _ a | .length a _ | .payable a
+      | .balance a | .member a _ _ | .abiDecode a _ _ | .newArray _ a _ => [.expr a]
+    | .incDec _ _ l | .delete l => [.lval l]
+    | .binary _ a b | .compare _ a b | .shiftLike _ a b _ | .indexArray a b _
+      | .indexMapping a b | .indexBytes a b _ | .transfer a b | .send a b => [.expr a, .expr b]
+    | .cond c a b | .slice c _ a _ b _ _ => [.expr c, .expr a, .expr b]
+    | .assign l a | .compound _ l a _ | .assignCopy l a _ => [.lval l, .expr a]
+    | .call _ _ es | .structNew _ es | .inlineArray es _ => [.convArgs es]
+    | .extCall a _ _ v es => [.expr a, .expr v, .convArgs es]
+  | .args .nil | .convArgs .nil => []
+  | .args (.cons e es) => [.expr e, .args es]
+  | .convArgs (.cons e _ es) => [.expr e, .convArgs es]
+  | .lval l => match l with
+    | .local .. | .state .. => []
+    | .indexArray a _ i _ | .indexMapping a i | .indexBytes a _ i _ => [.expr a, .expr i]
+    | .member a _ _ _ => [.expr a]
+/-- Query the actual term; an absent or out-of-range path never fabricates a child. -/
+def Term.at {Γ} (root : Term E Γ) : List Nat → Option (Term E Γ)
+  | [] => some root
+  | i :: path => root.parts[i]? >>= fun child => child.at path
+/-- Nested occurrence queries concatenate structural paths. -/
+theorem Term.at_append {Γ} (root : Term E Γ) (p q : List Nat) :
+    root.at (p ++ q) = root.at p >>= fun child => child.at q := by
+  induction p generalizing root with
+  | nil => rfl
+  | cons i p ih => simp only [List.cons_append, Term.at]; cases root.parts[i]? <;> simp_all
+/-- A subtree retains all of its own descendant modes, independent of its parent. -/
+def Mode.at (m : Mode) (path : List Nat) : Mode := fun suffix => m (path ++ suffix)
+/-- Query an expression occurrence through any helper containers without losing its index. -/
+def Expr.at {Γ τ} (root : Expr E Γ τ) (path : List Nat) : Option (Σ σ, Expr E Γ σ) := do
+  match ← (Term.expr root.term).at path with
+  | .expr e => some ⟨_, ⟨e, root.mode.at path⟩⟩
+  | _ => none
+/-- A real inserted conversion keeps its own inherited mode and the complete child annotation. -/
+def Expr.convert {Γ σ τ} (checked : Bool) (a : Expr E Γ σ) (h : Conv E.isBase E.mapFree σ τ) : Expr E Γ τ :=
+  ⟨.conv a.term h, Mode.node checked (fun _ => a.mode)⟩
+/-- Assemble only the parent operator mode; both child subtrees keep their own modes. -/
+def Expr.binary {Γ τ} (op : Source.BinOp) (checked : Bool) (a b : Expr E Γ τ) : Expr E Γ τ :=
+  ⟨.binary op a.term b.term, Mode.node checked (fun i => if i = 0 then a.mode else b.mode)⟩
+theorem Expr.convert_child {Γ σ τ} (checked : Bool) (a : Expr E Γ σ) (h : Conv E.isBase E.mapFree σ τ) :
+    (a.convert checked h).at [0] = some ⟨σ, a⟩ := rfl
+theorem Expr.binary_left {Γ τ} (op : Source.BinOp) (checked : Bool) (a b : Expr E Γ τ) :
+    (Expr.binary op checked a b).at [0] = some ⟨τ, a⟩ := rfl
+theorem Expr.binary_right {Γ τ} (op : Source.BinOp) (checked : Bool) (a b : Expr E Γ τ) :
+    (Expr.binary op checked a b).at [1] = some ⟨τ, b⟩ := rfl
+/-- A concrete local child link, not an assumption of successful global decomposition. -/
+structure ChildLink {Γ τ σ} (root : Expr E Γ τ) (child : Expr E Γ σ) where
+  path : List Nat
+  occurrence : root.at path = some ⟨σ, child⟩
 mutual
 def evalE (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) : EM E Γ (RVal E.layout τ) :=
   match n with
@@ -261,6 +322,16 @@ end
 private theorem guard_idem {Γ α} (known : Bool) (τ : STy) (run : EM E Γ α) :
     withLibraryCalldata known τ (withLibraryCalldata known τ run) = withLibraryCalldata known τ run := by
   cases known <;> simp only [withLibraryCalldata] <;> split <;> rfl
+/-- Pair decomposition from the two immediate child computations at the actual helper fuel.
+These local equations include all failures/state; neither is a parent correspondence premise. -/
+theorem evalPair_children {Γ σ τ} (G : Glob E) (F : Fr) (n : Nat) (m : Mode)
+    (a : RExpr E Γ σ) (b : RExpr E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (x : EM E Γ (RVal E.layout σ)) (y : EM E Γ (RVal E.layout τ))
+    (ha : evalE G F n (m.child 0) a p known = x) (hb : evalE G F n (m.child 1) b p known = y) :
+    evalPair G F (n + 1) m a b p known =
+      (match G.pipeline with | .legacy => do let b ← y; let a ← x; pure (a, b)
+                             | .viaIR => do let a ← x; let b ← y; pure (a, b)) := by
+  unfold evalPair; rw [ha, hb]
 /-- Same-horizon comparison with each unchanged Source expression helper. -/
 structure Agreement (E : Source.Env) (n : Nat) : Prop where
   expr : ∀ (G : Glob E) (F : Fr) {Γ τ} (e : RExpr E Γ τ) (p : FailureExecution.RuntimePlan) (cd : Bool), evalE G F n (fun _ => F.checked) e p cd = Source.evalE G F n e p cd
@@ -294,6 +365,22 @@ abbrev Expr.erase {Γ τ} (a : Expr E Γ τ) : RExpr E Γ τ := a.term
 def Expr.eval {Γ τ} (a : Expr E Γ τ) (G : Source.Glob E) (F : Source.Fr) (n : Nat)
     (plan : Source.FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) :
     Source.EM E Γ (Source.RVal E.layout τ) := evalE G F n a.mode a.erase plan calldataKnown
+/-- Conversion uses the actual predecessor fuel and guard, without overriding its child. -/
+theorem Expr.eval_convert {Γ σ τ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (a : Expr E Γ σ) (h : Conv E.isBase E.mapFree σ τ) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (a.convert checked h).eval G F (n + 1) p known = withLibraryCalldata known τ
+      (do convRV {F with checked := checked} n τ (← a.eval G F n p known)) := by
+  simp only [Expr.eval, Expr.erase, Expr.convert, evalE, Mode.node_root, Mode.child_node, evalE_checked]
+/-- Nonlogical binary composition preserves guard, helper fuel, extraction and pipeline order. -/
+theorem Expr.eval_binary {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (op : Source.BinOp)
+    (nonlogical : (op = .and || op = .or) = false) (checked : Bool) (a b : Expr E Γ τ)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.binary op checked a b).eval G F (n + 2) p known = withLibraryCalldata known τ (do
+      let (x, y) ← match G.pipeline with
+        | .legacy => do let y ← b.eval G F n p known; let x ← a.eval G F n p known; pure (x, y)
+        | .viaIR => do let x ← a.eval G F n p known; let y ← b.eval G F n p known; pure (x, y)
+      return .val (← lift (binVal checked op (← getV x) (← getV y)))) := by
+  simp only [Expr.eval, Expr.erase, Expr.binary, evalE, nonlogical, Bool.false_eq_true, ↓reduceIte, Mode.node_root, evalPair, Mode.child_node, evalE_checked]; cases G.pipeline <;> simp [bind_assoc]
 /-- Inherit the frame mode without altering the intrinsic tree or its horizon. -/
 def Expr.inherit {Γ τ} (checked : Bool) (e : RExpr E Γ τ) : Expr E Γ τ := ⟨e, fun _ => checked⟩
 theorem Expr.erase_inherit {Γ τ} (b : Bool) (e : RExpr E Γ τ) : (Expr.inherit b e).erase = e := rfl

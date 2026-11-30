@@ -1,5 +1,7 @@
 import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
 import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
+import Solidity.Syntax.Elab.CallMeasure
+import Solidity.Correctness.Lowering.Total.CalleeAliases.Lookup
 /-! Raw provenance retains registered data arguments without child typing or semantic faithfulness. -/
 namespace Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
 open Source (Syn STy Typed Ctx)
@@ -23,11 +25,118 @@ theorem Tree.checked_decorate (mode : List Nat → Bool) (path : List Nat) (e : 
 /-- Selecting a child retains its original path and the entire child subtree. -/
 theorem Tree.child_decorate (mode : List Nat → Bool) (path : List Nat) (e : RawExpr) (i : Fin (children e).length) :
     (Tree.decorate mode path e).child i = Tree.decorate mode (path ++ [i.val]) ((children e)[i]) := by rw [Tree.decorate]; rfl
+/-- Query original raw paths, including children hidden by registered spellings. -/
+def Tree.at {e} (t : Tree e) : List Nat → Option (Σ raw, Tree raw)
+  | [] => some ⟨e, t⟩
+  | i :: path => if h : i < (children e).length then (t.child ⟨i, h⟩).at path else none
+/-- A local placement certifies real raw and typed occurrences and their root mode.
+Repeated origins, generated typed nodes, and erased raw nodes require no bijection.
+Compose still supplies the actual child producer, context and inference equations. -/
+structure Placement {e E Δ τ σ} (raw : Tree e) (root : AnnotatedExpr.Expr E Δ τ)
+    (child : AnnotatedExpr.Expr E Δ σ) extends AnnotatedExpr.ChildLink root child where
+  rawPath : List Nat
+  original : RawExpr
+  tree : Tree original
+  origin : raw.at rawPath = some ⟨original, tree⟩
+  checked : child.mode [] = tree.checked
 /-- Preserve both complete trees and the exact result equation of an unchanged producer. -/
 def Tree.produce {e} (t : Tree e) (producer : RawExpr → Except String RawExpr) (m : List Nat → Bool) : Except String (Σ out, { ts : Tree e × Tree out // producer e = .ok out }) :=
   match h : producer e with | .error msg => .error msg | .ok out => .ok ⟨out, ⟨(t, Tree.decorate m [] out), rfl⟩⟩
 theorem Tree.produce_result {e} (t : Tree e) (producer : RawExpr → Except String RawExpr) (m : List Nat → Bool) :
     (t.produce producer m).map Sigma.fst = producer e := by unfold Tree.produce; generalize h : producer e = result; cases result <;> rfl
+/-- Actual first-match origin used by named function ordering and named struct hoisting. -/
+def namedOrigin (key : String) (ns : List String) (args : List RawExpr) : Option Nat :=
+  CalleeAliases.firstIndex key (ns.zip args)
+/-- A selected argument is an actual original occurrence, even with repeated names. -/
+theorem namedOrigin_some {key ns args i} (h : namedOrigin key ns args = some i) :
+    ∃ e, args[i]? = some e ∧ Semantics.lookupBy key (ns.zip args) = some e := by
+  obtain ⟨e, he⟩ := CalleeAliases.firstIndex_key h
+  exact ⟨e, (List.getElem?_zip_eq_some.mp he).2, CalleeAliases.lookupBy_eq_some_iff.mpr ⟨i, h, he⟩⟩
+/-- Missing original values use the unchanged producer's synthetic zero. -/
+theorem namedOrigin_none {key ns args} (h : namedOrigin key ns args = none) :
+    (Semantics.lookupBy key (ns.zip args)).getD (.num 0) = .num 0 := by
+  rw [CalleeAliases.lookupBy_eq_none_iff.mpr h]; rfl
+/-- Declaration order retains first-match positions; origins need not be injective. -/
+def namedSelections (ns : List String) (args : List RawExpr) (parameters : List String) : List (Option Nat × RawExpr) :=
+  parameters.map fun key => (namedOrigin key ns args, (Semantics.lookupBy key (ns.zip args)).getD (.num 0))
+/-- Exact pre-recursion list for orderNamed and pre-hoist list for named structs.
+Original mapM fuel and hoist state equations remain local callback obligations. -/
+theorem namedSelections_values (ns : List String) (args : List RawExpr) (parameters : List String) :
+    (namedSelections ns args parameters).map Prod.snd = parameters.map (fun key => (Semantics.lookupBy key (ns.zip args)).getD (.num 0)) := by
+  simp only [namedSelections, List.map_map]; rfl
+/-- Reordered or repeated origins retain their entire original mode subtree.
+Synthetic arguments have an explicit mode, rather than borrowing a missing child's mode. -/
+def namedMode (m : AnnotatedExpr.Mode) (synthetic : Bool) (origin : Option Nat) : AnnotatedExpr.Mode :=
+  match origin with | none => fun _ => synthetic | some i => m.child i
+/-- Named selection preserves the mode at every descendant of the selected original. -/
+theorem namedMode_some (m : AnnotatedExpr.Mode) (b : Bool) (i : Nat) (path : List Nat) :
+    namedMode m b (some i) path = m (i :: path) := rfl
+/-- Actual orderNamed node callback, below the consumers that compose its recursion. -/
+def namedStep (funs : List (Name × FunDecl)) : RawExpr → Except String RawExpr
+  | .call f args => if funs.any (·.1 == f) then pure (.call f args)
+    else if let some op := ModOp.ofName? f then match args with
+      | [a, b, k] => pure (.modular op a b k)
+      | _ => throw s!"{f} takes three uint arguments"
+    else pure (.call f args)
+  | .named f ns args => match funs.find? (·.1 == f) with
+    | some (_, d) => do
+      let ps := d.params.map (·.1)
+      unless ns.length == ps.length && ps.all ns.contains do
+        throw s!"{f}(\{…}) names each parameter of {f} once: {ps}"
+      if ns != ps && args.any (·.hasIncDec) then
+        throw s!"{f}(\{…}): an argument with an effect, out of the parameters' order"
+      pure (.call f (ps.map fun key => (Semantics.lookupBy key (ns.zip args)).getD (.num 0)))
+    | none => pure (.named f ns args)
+  | e => pure e
+/-- The selected list is processed at the ORIGINAL input's predecessor fuel. -/
+theorem orderNamed_selected (funs : List (Name × FunDecl)) (f g : String) (ns : List String)
+    (args es : List RawExpr) (d : FunDecl) (found : funs.find? (·.1 == f) = some (g, d))
+    (names : (ns.length == (d.params.map (·.1)).length && (d.params.map (·.1)).all ns.contains) = true)
+    (effects : (ns != d.params.map (·.1) && args.any (·.hasIncDec)) = false)
+    (children : ((namedSelections ns args (d.params.map (·.1))).map Prod.snd).mapM
+      (RawExpr.mapMFuel (namedStep funs) (RawExpr.mapMSlack + (RawExpr.named f ns args).fuel - 1)) = .ok es) :
+    (RawExpr.named f ns args).orderNamed funs = .ok (.call f es) := by
+  have fuel : RawExpr.mapMSlack + (RawExpr.named f ns args).fuel =
+      (RawExpr.mapMSlack + (RawExpr.named f ns args).fuel - 1) + 1 := by
+    have : 0 < RawExpr.mapMSlack := by decide
+    omega
+  change RawExpr.mapMFuel (namedStep funs) _ _ = _
+  rw [fuel, RawExpr.mapMFuel_succ]
+  simp only [namedStep, found, names, effects, Bool.false_eq_true, ↓reduceIte, pure_bind]
+  rw [← namedSelections_values, children]; rfl
+/-- Full named-struct computation: unchanged guards and exactly the selected callback,
+including its scope, locals, counter, memo and all failures. -/
+theorem named_struct_eq (C : Contract) [FreshNames] (rc : ElabRec C) (f : String)
+    (ns : List String) (args : List RawExpr) :
+    hoistWith C rc (.named f ns args) = (do
+      let fs := (C.structFields f).map (·.1)
+      if fs.isEmpty then throw s!"{f}(\{…}): {f} is not a struct or a function declared before this one"
+      unless ns.length == fs.length && fs.all ns.contains do
+        throw s!"{f}(\{…}) names each member of {f} once: {fs}"
+      if ns != fs && args.any (·.hasIncDec) then
+        throw s!"{f}(\{…}): an argument with an effect, out of the members' order"
+      rc.hoist (.call f ((namedSelections ns args fs).map Prod.snd))) := by
+  simp only [namedSelections_values]; rfl
+/-- Actual inferred folded literal; no separate child typing is required. -/
+structure Literal (T : Tables) (R : Registry) (Γ : Source.Ctx) (out : RawExpr) where
+  source : Syn .expr
+  value : Source.Q
+  typed : Typed Γ source (.rational value)
+  spelling : ExprX T R out source
+  inference : ∀ n, Typed.inferN (n + 1) Γ source = some ⟨.rational value, typed⟩
+  resolved : typed.toR = .const value
+/-- The actual literal branch has a complete Source-compatible constant computation. -/
+theorem Literal.eval {T R Γ out} (l : Literal T R Γ out) (m : AnnotatedExpr.Mode)
+    (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (AnnotatedExpr.Expr.mk l.typed.toR m).eval G F (n + 1) p known = pure (.const l.value) := by
+  unfold AnnotatedExpr.Expr.eval AnnotatedExpr.Expr.erase; rw [l.resolved]; cases known <;> rfl
+/-- Whole-expression folding either preserves the input or constructs its actual literal.
+The original tree remains available via Tree.produce; this never replays fractional children. -/
+theorem fold_literal {T R Γ e out} (run : e.foldConst = .ok out) :
+    out = e ∨ Nonempty (Literal T R Γ out) := (ElabHoist.foldConst_same_or_lit e out run).imp id fun h => by
+  unfold RawExpr.isLit at h; split at h <;> cases h <;>
+    exact ⟨⟨_, _, .const rfl rfl rfl, (by first | exact .num _ | exact .neg (.num _)), fun _ => rfl, rfl⟩⟩
 /-- Exact selected entry, original arguments and typing; no global registry premise or evaluation certificate. -/
 structure Registered (T : Tables) (R : Registry) (Γ : Source.Ctx)
     (f : String) (args : List RawExpr) (τ : STy) where
