@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Goals/DedupStatementsPreserved.lean:Solidity.Dedup.statements_preserved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
