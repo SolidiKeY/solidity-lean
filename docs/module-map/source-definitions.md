@@ -90,11 +90,7 @@
 | `Source/Agreement/Locals.lean` | Intrinsic primitive contexts, total related local environment producer and locals-only state projection. |
 | `Source/Agreement/NormalStatement.lean` | Unproved one-way normal-result locals obligation over actual source/model evaluators; whole-step simulation remains VY5 H16 work. |
 | `Source/MonetaryFit.lean` | BalancesFit writer inventory: initial state, `deploy`'s two account writes, generic fitting/same-balance account updates, `Authority.writeSource` under an explicit range premise and its guarded `writeSourceChecked?`; satisfiable transfer witness and unguarded/wide-authority negative controls. Per-writer laws, not whole-evaluator reachability. |
-# Shared inference helpers
-
 | `Source/InferHelpers.lean` | Canonical shallow mapping, payable-argument and conversion-location helpers for the source/static pointwise agreement interface; exact rule equations and branch controls. |
-# Source agreement producers
-
 | `Source/Agreement/NormalBoolBindings.lean` | Actual boolean literal initializer normal-step producer and two-initializer composition, retaining primitive locals only. |
 | `Source/Agreement/NormalBoolControls.lean` | Concrete two-literal importing client, actual Source horizon controls and false-versus-true initializer countercontrol. |
 | `Source/Agreement/NormalStep.lean` | Explicit per-statement normal-result producer premise over existing Source and model evaluators. |
@@ -139,8 +135,6 @@
 | `Source/HorizonFuel.lean` | S05 item 2, first part of the `Horizon` split: shared plan-indexed `HorizonAt`, both-calldata-mode completed-run monotonicity (`belowAtKnown`), frozen `BelowAt` specialization, and horizon independence (`runTx_stable`, `firstDone_runTx`, `runTx_stuck_stable`). |
 | `Source/HorizonGrow.lean` | S05 item 2, `Horizon` split: both calldata modes only append events (`growAtKnown`) over the shared horizon schema; the frozen `GrowAt` interface specializes to ordinary mode. No enabled-plan instance follows from the schema alone. |
 | `Source/HorizonConst.lean` | S05 item 2, `Horizon` split: the helpers that leave the events as they are (`const_go`). |
-# H125 additive Source typing pair
-
 | `Source/TypingV2.lean` | H57 additive environment-aware local declaration judgment over frozen v1 derivations; generic policy fold, compatibility bridge and positive H24 admission, with no Lowering import. |
 | `Source/ExpressionTyping.lean` | Byte-preserving split of expression/type-name rules; re-exported by Source/Typing. |
 | `Source/LibraryTyping.lean` | Generic qualified/using library target lookup, typed receiver matching and supported boundary. |
