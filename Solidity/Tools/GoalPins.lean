@@ -310,14 +310,15 @@ private def inferenceOracle (env : Environment) (cache : InferCache env) (task :
 private structure QueryState (env : Environment) where
   trees : Cache env := {}
   types : InferCache env := {}
+  typeCount : Nat := 0
 private def rememberInference (env : Environment) (task : Task) :
     StateM (QueryState env) Unit := do
   let state ← get
-  if state.types.size ≥ 256 then return
+  if state.typeCount ≥ 256 then return
   let key := close task.locals (erase task.expression)
   if (findInference env key (state.types.getD (hash key) [])).isSome then return
   let entry : InferEntry env := ⟨key, inferClosed env key, rfl⟩
-  modify fun state => { state with types := state.types.insert (hash key) (entry :: state.types.getD (hash key) []) }
+  modify fun state => ⟨state.trees, state.types.insert (hash key) (entry :: state.types.getD (hash key) []), state.typeCount + 1⟩
 private def stepWithInference (inferFn : Task → Except Error Expr) (env : Environment) (fuel : Nat) (t : Task) : Except Error (Label × List Task) := do
   let e := erase t.expression
   let _ ← raw t.params t.locals.length e
