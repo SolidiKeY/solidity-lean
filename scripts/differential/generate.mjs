@@ -38,19 +38,22 @@ export function smallerIntegers(text) {
  * propagate so an interrupted reduction cannot be reported as complete. */
 export async function minimize(record, observe) {
   if (record.family !== 'arithmetic') throw Error('no reducer for family: ' + record.family);
-  let best = render(record), observation = await observe(best), attempts = 1;
+  let best = render(record), observation = await observe(best), attempts = 1, inconclusive = 0;
   if (observation.status !== 'mismatch') throw Error('reducer requires a confirmed mismatch');
   const accept = async spec => {
     const candidate = render(spec);
     const result = await observe(candidate); attempts++;
-    if (result.status !== 'mismatch') return false;
+    if (result.status !== 'mismatch') {
+      if (result.status !== 'agree' && result.status !== 'invalid') inconclusive++;
+      return false;
+    }
     best = candidate; observation = result; return true;
   };
   // Coarse delta debugging first, then repeat the full reduction relation until
   // stable: shrinking literals can enable deletion of an earlier statement.
   let changed = true;
   while (changed) {
-    changed = false;
+    changed = false; inconclusive = 0;
     for (let chunk = Math.max(1, Math.ceil(best.statements.length / 2)); chunk >= 1;
          chunk = chunk === 1 ? 0 : Math.ceil(chunk / 2)) {
       for (let start = 0; start < best.statements.length;) {
@@ -78,6 +81,6 @@ export async function minimize(record, observe) {
       }
     }
   }
-  return {record:best, observation, attempts,
+  return {record:best, observation, attempts, complete:inconclusive === 0, inconclusive,
     minimality:'fixed point of statement deletion and magnitude-decreasing zero/unit/halving literal reductions'};
 }
