@@ -31,8 +31,8 @@ proof above remains symbolic and kernel checked. -/
       target == "out" && k == 4 && Γ.length == 1 && Γ'.length == 2
   | _ => false
 
-/-- Distinct statement callbacks agree only inside the actual branch reader;
-the branch restores locals and keeps the fresh-counter and memo changes. -/
+/-- The callback runs inside the actual branch reader; the branch restores
+locals and keeps the fresh-counter and memo changes. -/
 example (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
     elabBranchWith C (fun _ => do
       if (← read).top then throw "top escaped"

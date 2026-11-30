@@ -1,2 +1,2 @@
 | `Solidity/Correctness/Elab/CallValueCongruence.lean` | Exact call-value selection equation and whole-run callback agreement; branch agreement from emitted statement membership at top := false; actual assembled-record consumer. |
-| `Solidity/Examples/ElabTotal/CallValueCongruence.lean` | Kernel-checked direct call flags/projection, fresh generated selection with optional declaration, and branch error/state/memo boundaries. |
+| `Solidity/Examples/ElabTotal/CallValueCongruence.lean` | Kernel-checked direct call flags/projection and branch error/state/memo boundaries; evaluated fresh generated selection with optional declaration. |

@@ -147,4 +147,28 @@ theorem callValue_callbacks_agree
   · intro ss Γ ho
     exact elabBranchWith_agree C S T sc ss (hs ss Γ ho)
 
+/-- The exact `hv` premise, for the real assembled records and original
+argument list, ready for `elabCallRetCore_agree`. -/
+theorem callValue_callbacks_hv
+    (H K : RawExpr → ElabM (SProg C × RawExpr))
+    (S T : RawStmt → ElabM (SProg C)) (rc rc' : PanicProducerRec C)
+    (sc : ElabScope) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (resW : Nat) (resNew : Bool)
+    (hn : ∀ h as, args = h :: as → ∀ g,
+      Out sc (callValueSelect C h as res resW resNew) (.inl g) →
+      Agree sc (do pure (← rc.elabCallRet g as res resW false false resNew false).1)
+        (do pure (← rc'.elabCallRet g as res resW false false resNew false).1))
+    (hs : ∀ h as, args = h :: as → ∀ ss Γ,
+      Out sc (callValueSelect C h as res resW resNew) (.inr (ss, Γ)) →
+      ∀ s ∈ ss, Agree {sc with top := false} (S s) (T s)) :
+    let lhs := elabRecWithProducers C (elabRecWithCallbacks C H S (@rc.elabCallRet))
+      (panicProducerWithCallbacks C S (@rc.elabCallRet))
+    let rhs := elabRecWithProducers C (elabRecWithCallbacks C K T (@rc'.elabCallRet))
+      (panicProducerWithCallbacks C T (@rc'.elabCallRet))
+    ∀ h as, args = h :: as →
+      Agree sc (lhs.callValue h as res resW resNew) (rhs.callValue h as res resW resNew) := by
+  intro lhs rhs h as he
+  exact callValue_callbacks_agree C H K S T rc rc' sc h as res resW resNew
+    (hn h as he) (hs h as he)
+
 end Solidity.ElabAgree
