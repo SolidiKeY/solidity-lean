@@ -53,5 +53,5 @@ example {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr) 
       Source.EM.lift (Source.panic .arithmetic) := by
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
   cases pipeline <;> rfl
-
+example {E Γ τ} (G : Source.Glob E) (F : Source.Fr) (n : Nat) (e : Source.RExpr E Γ τ) (p : Source.FailureExecution.RuntimePlan) (known : Bool) : Decode.AnnotatedExpr.evalE G F n (fun _ => F.checked) e p known = Source.evalE G F n e p known := (Decode.AnnotatedExpr.agreement n).expr G F e p known
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
