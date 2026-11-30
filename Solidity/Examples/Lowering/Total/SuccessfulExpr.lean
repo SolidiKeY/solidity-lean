@@ -136,6 +136,7 @@ example (fields : C.structFields f = [("x", .prim .uint)]) :
   simp [named_run, fields]; rfl
 example {T R C a b a' b'} (ha : Input T R C a a') (hb : Input T R C b b') : Input T R C (.assign a b) (.assign .assign a' b') := .assign ha hb
 example {T R C op f a b a' b'} (h : assignOp op = some f) (ha : Input T R C a a') (hb : Input T R C b b') : Input T R C (.opAssign op a b) (.assign f a' b') := .opAssign h ha hb
+example {T R C a a'} (h : Input T R C a a') : Input T R C (.unop .toUint a) (.call (.elemType uintElem (by decide)) (.positional (.cons a' .nil))) := .cast false h
 example {T R C a a'} (h : Input T R C a a') : Input T R C (.unop .neg a) (.unaryPrefix .neg a') := .neg h
 example {T R C a a'} (h : Input T R C a a') : Input T R C (.incDec .preInc a) (.unaryPrefix .inc a') := .preInc h
 example {T R C a a'} (h : Input T R C a a') : Input T R C (.incDec .postDec a) (.unarySuffix .dec a') := .postDec h

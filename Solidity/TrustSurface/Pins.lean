@@ -161,4 +161,10 @@ noncomputable def pinnedAxiomNames : List String :=
 noncomputable def pinnedAllowedNames : List String :=
   pinnedDeclarationNames ++ pinnedImplementationTargetNames ++ pinnedAxiomNames
 
+noncomputable def pinnedTraversalNames : List String :=
+  trust_pin_chunks% [r#"["System.Platform.getNumBits","mixHash","String.hash","Lean.Name.casesOn._override","Nat.reprFast","Solidity.TLoop.runImpl","Lean.Name.num._override","Lean.Name.str._override","Lean.Name.anonymous._override","Lean.Name.hash._override"]"#]
+
+noncomputable def pinnedAllowedNamesV2 : List String :=
+  pinnedAllowedNames ++ pinnedTraversalNames
+
 end Solidity.TrustSurface
