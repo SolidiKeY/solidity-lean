@@ -1,11 +1,11 @@
-import Solidity.Goals.LeanInventorySound
+import Solidity.LeanInventory.Sound
 
 /-! Pin for the plan goal `leanInventorySound`. -/
 
 namespace Solidity.Goals
 
 /--
-info: open Solidity.Goals.leanInventorySound ← Solidity.LeanInventory.inventory_sound plan k1-lean-inventory
+info: proved Solidity.Goals.leanInventorySound ← Solidity.LeanInventory.inventory_sound plan k1-lean-inventory
 -/
 #guard_msgs in
 #roadmap_goal leanInventorySound
