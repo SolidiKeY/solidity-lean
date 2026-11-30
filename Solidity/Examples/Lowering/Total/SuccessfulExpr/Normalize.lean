@@ -248,4 +248,16 @@ example (C : Contract) (T : Decode.Tables) (R : Registry) {U t} (lookup : T.type
       Nonempty (Decode.SuccessfulExpr.Input T R C (.newArr U (.num 3)) (.call (.new t) (.positional (.cons (Decode.num 3) .nil)))) :=
   orderNamed_newArr C rfl lookup (.existing (.num 3))
 
+-- Positional calls and pre-existing modular nodes take distinct producer root paths.
+example (T : Decode.Tables) (R : Registry) (hc : R.claims "f" = false) :
+    (RawExpr.call "f" [.num 1,.num 2]).orderNamed funs = .ok (.call "f" [.num 1,.num 2]) ∧
+      ExprX T R (.call "f" [.num 1,.num 2]) (.call (.ident "f") (.positional nums12)) :=
+  orderNamed_call rfl rfl hc (.cons (.num 1) (.cons (.num 2) .nil))
+example (T : Decode.Tables) (R : Registry) :
+    (RawExpr.modular .addmod (.num 1) (.num 2) (.num 3)).orderNamed [] =
+      .ok (.modular .addmod (.num 1) (.num 2) (.num 3)) ∧
+      ExprX T R (.modular .addmod (.num 1) (.num 2) (.num 3))
+        (.call (.ident "addmod") (.positional (.cons (Decode.num 1) (.cons (Decode.num 2) (.cons (Decode.num 3) .nil))))) :=
+  orderNamed_modular_node rfl rfl rfl (.num 1) (.num 2) (.num 3)
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
