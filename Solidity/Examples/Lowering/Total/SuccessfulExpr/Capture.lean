@@ -213,7 +213,8 @@ theorem wrong_enum_refused : StmtD.inferSimple enumS (k := .body)
 /-- The pointwise relation also keeps scalar and enum bindings in one context. -/
 example : Context [("e", .val .uint 256 [("#enum", 1)]), ("b", .val .bool 256 [])]
     [("e", .enum ⟨none, "E"⟩), ("b", .bool)] :=
-  .cons "e" (.enumeration _ _ rfl) (.cons "b" (.scalar (.ofKind .boolean _ rfl)) .nil)
+  .cons "e" (.enumeration _ _ rfl)
+    (ScalarContext.toContext (.cons "b" (.ofKind .boolean _ rfl) .nil))
 
 /-- A scalar capture composes in a context that already contains an enum. -/
 theorem source_scalar_in_enum_context (T : Tables)
