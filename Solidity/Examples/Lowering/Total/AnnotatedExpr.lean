@@ -232,4 +232,8 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (m : Mode) :
     (dc := Source.Typed.bool (Γ := Γ) true) (da := ((Source.Typed.inferN 2 Γ (u8 1)).get (by rfl)).2) (db := ((Source.Typed.inferN 2 Γ (u8 2)).get (by rfl)).2)
     rfl rfl rfl rfl rfl rfl m m m m true
   simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h
+/-- Actual rational reduction retains value while reducing a noncanonical denominator. -/
+example : (⟨1, 2, by decide⟩ : Source.Q).Eqv ⟨2, 4, by decide⟩ ∧ Nat.gcd (1 : Int).natAbs 2 = 1 := bounded_normalform (by rfl)
+/-- The integral whole after a fractional intermediate has exactly the Source integer constant. -/
+example : ((Source.Q.mul ⟨1, 2, by decide⟩ (Source.Q.ofInt 4)).bounded.get (by rfl)) = Source.Q.ofInt 2 := bounded_integer (a := Source.Q.mul ⟨1, 2, by decide⟩ (Source.Q.ofInt 4)) (by rfl) (by rfl)
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

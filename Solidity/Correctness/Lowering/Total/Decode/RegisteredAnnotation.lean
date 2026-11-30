@@ -133,6 +133,41 @@ theorem named_struct_eq (C : Contract) [FreshNames] (rc : ElabRec C) (f : String
         throw s!"{f}(\{…}): an argument with an effect, out of the members' order"
       rc.hoist (.call f ((namedSelections ns args fs).map Prod.snd))) := by
   simp only [namedSelections_values]; rfl
+private theorem reduce_eqv (a : Source.Q) : a.reduce.Eqv a := by
+  let g := Nat.gcd a.num.natAbs a.den
+  have hn : a.num / (g : Int) * g = a.num := Int.ediv_mul_cancel_of_dvd (Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _))
+  have hd : ((a.den / g : Nat) : Int) * g = a.den := by
+    simpa only [Int.natCast_mul] using congrArg (fun k : Nat => (k : Int)) (Nat.div_mul_cancel (Nat.gcd_dvd_right a.num.natAbs a.den))
+  change a.num / (g : Int) * (a.den : Int) = a.num * ((a.den / g : Nat) : Int)
+  calc
+    _ = a.num / (g : Int) * (((a.den / g : Nat) : Int) * g) := congrArg (fun z : Int => a.num / (g : Int) * z) hd.symm
+    _ = (a.num / (g : Int) * g) * ((a.den / g : Nat) : Int) := by ac_rfl
+    _ = _ := congrArg (fun z : Int => z * ((a.den / g : Nat) : Int)) hn
+private theorem reduce_coprime (a : Source.Q) : Nat.gcd a.reduce.num.natAbs a.reduce.den = 1 := by
+  have hn : (Nat.gcd a.num.natAbs a.den : Int) ∣ a.num := Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _)
+  simp only [Source.Q.reduce, Int.natAbs_ediv_of_dvd hn, Int.natAbs_natCast]
+  exact Nat.gcd_div_gcd_div_gcd_of_pos_right a.den_pos
+/-- Actual Source bounded reduction preserves rational value and yields coprime fields; no bound is assumed away. -/
+theorem bounded_normalform {a q : Source.Q} (h : a.bounded = some q) : q.Eqv a ∧ Nat.gcd q.num.natAbs q.den = 1 := by
+  unfold Source.Q.bounded at h; dsimp only at h; split at h
+  · cases Option.some.inj h; exact ⟨reduce_eqv a, reduce_coprime a⟩
+  · cases h
+private theorem integer_normalform (q : Source.Q) (k : Int) (hc : Nat.gcd q.num.natAbs q.den = 1)
+    (hn : q.num = k * q.den) : q = Source.Q.ofInt k := by
+  have hd : q.den ∣ q.num.natAbs := Int.ofNat_dvd_left.mp ⟨k, by rw [hn, Int.mul_comm]⟩
+  have hd1 : q.den = 1 := (Nat.gcd_eq_right_iff_dvd.mpr hd).symm.trans hc
+  cases q with
+  | mk num den pos => dsimp at hd1 hn; subst den; simp at hn; subst num; rfl
+/-- An integral pre-reduction rational has exactly the canonical integer result on actual Source success.
+Compose still derives the numerator equation from its original spelling and whole-fold receipt. -/
+theorem bounded_integer {a q : Source.Q} {k : Int} (h : a.bounded = some q)
+    (integer : a.num = k * a.den) : q = Source.Q.ofInt k := by
+  obtain ⟨eqv, coprime⟩ := bounded_normalform h
+  apply integer_normalform q k coprime
+  apply Int.eq_of_mul_eq_mul_right (a := (a.den : Int)) (by have := a.den_pos; omega)
+  calc
+    q.num * (a.den : Int) = a.num * (q.den : Int) := eqv
+    _ = (k * (q.den : Int)) * (a.den : Int) := by rw [integer]; ac_rfl
 /-- Actual inferred folded literal; no separate child typing is required. -/
 structure Literal (T : Tables) (R : Registry) (Γ : Source.Ctx) (out : RawExpr) where
   source : Syn .expr
