@@ -1,3 +1,4 @@
+import Solidity.Backend.CompilerTotalWideStructuralMemoryAllocationField
 import Solidity.Backend.CompilerTotalWideStructuralMemoryUpdates
 import Solidity.Goals.StructuralTotalWide
 import Solidity.Backend.CompilerTotalWideStructuralCoreTotal
@@ -822,5 +823,22 @@ example (b : Nat) (K L : AliasEnv) (r : Name) (hr : C.rootType r = some .uint)
   intro h
   have hs := (finiteMemoryOpAssignSyntax_iff b .add rfl rfl (.root r hr) v).mpr h
   cases hs with | opAssign _ _ _ ht _ => nomatch ht
+
+-- Allocation admission retains its positive-base guard, independently of runtime capacity.
+example (K : AliasEnv) {s : Name} (src : Idx Γ (.mem (.struct s))) (hm)
+    (f : Name) (hf : C.fieldType s f = some (.array .uint)) :
+    ∃ out, Evm.Memory.compileStmt 1 (AliasEnv.toFrag Γ K)
+      (.assignNew (.mem (.field (.var src hm) f hf)) (.lit 0 rfl) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryNewArrayFieldSyntax_iff 1 (.var src hm) f hf (.lit 0 rfl) rfl).mp
+    (.newArrayField f hf rfl (by decide) (.local src hm) (.lit 0 rfl))
+
+example (K L : AliasEnv) {s : Name} (q : MPath C Γ (.ref (.struct s)))
+    (f : Name) (hf : C.fieldType s f = some (.array .uint)) (n : Simple C Γ .uint) :
+    ¬ ∃ out, Evm.Memory.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.assignNew (.mem (.field q f hf)) n rfl) = some out ∧ out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (finiteMemoryNewArrayFieldSyntax_iff 0 q f hf n rfl).mpr h
+  cases hs with | newArrayField _ _ _ hb _ _ => exact Nat.not_lt_zero _ hb
 
 end Solidity.Examples.Goals.StructuralTotalWide
