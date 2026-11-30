@@ -3,7 +3,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.EntryRelocation
 /-!
 # Metadata survival through actual disjoint writes
 
-H3276 component: a total relocated entry retains source bytes and all five
+H3276 component: a total relocated entry retains preexisting byte memory and all five
 logical environment values. Subsequent writes and reads execute using existing
 checked semantics. Destination bounds and stack capacity are local component
 conditions, not new compiler-domain premises or a proof of global isolation.
