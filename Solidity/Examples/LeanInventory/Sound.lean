@@ -1,6 +1,8 @@
 import Solidity.LeanInventory.Sound
 
-/-! Positive and refusal checks inside the abstract inventory boundary. -/
+/-! Positive and refusal checks for the finite abstract inventory.
+The proof assumes adequate census inputs; it does not certify extraction completeness,
+measurements, Git recovery, or deletion safety. -/
 namespace Solidity.Examples.LeanInventory.Sound
 open Solidity.Goals.Inventory Solidity.LeanInventory
 
@@ -41,3 +43,7 @@ example {M D C F : Type} (K : Census M D C F) (p : ConsumerKind F → Bool)
 #roadmap_goal Solidity.Goals.leanInventorySound
 
 end Solidity.Examples.LeanInventory.Sound
+
+/-- info: 'Solidity.LeanInventory.inventory_sound' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.LeanInventory.inventory_sound
