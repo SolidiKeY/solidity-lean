@@ -10,10 +10,9 @@ theorem refreshed_image_encode {D : Source.Layout} {h : Source.Heap D} (p : Plac
       (q.address (refreshMixedEntry p root d ht q addresses image e).id) =
       if e.id = root then image.encode m (q.address root) else e.image.encode m (p.address e.id) := by
   unfold refreshMixedEntry
-  split
-  · rename_i same; rw [dif_pos same]
-  · rename_i different; rw [dif_neg different]
-    rw [MemoryImage.transport_encode,addresses]
+  by_cases same : e.id = root
+  · rw [dif_pos same,if_pos same]
+  · rw [dif_neg same,if_neg same,MemoryImage.transport_encode,addresses]
 
 theorem realizeInventory_ids {E : Source.Env} {origin h : Source.Heap E.layout} (allocated : Placement origin)
     (p : Placement h) (snapshotHistory : RetainedAllocation allocated p) (us : List (OwnedInventoryUpdate allocated p))
@@ -36,7 +35,7 @@ theorem realizeInventory_images {E : Source.Env} {origin h : Source.Heap E.layou
     ∀ e ∈ (realizeInventory allocated p snapshotHistory us current q history types es).entries,
       e.image.encode m ((realizeInventory allocated p snapshotHistory us current q history types es).placement.address e.id) = m := by
   induction us generalizing current with
-  | nil => exact fun e member => before e member (fun u member => by cases member)
+  | nil => exact fun e member => before e member (fun _ member => (List.not_mem_nil member).elim)
   | cons u rest ih =>
     let ht : current.ty u.entry.id = some u.entry.ty := types ▸ heap_ty_of_get h u.entry.id _ _ u.entry.found
     let q2 := retainedWritePlacement allocated q history u.entry.id u.object.data ht u.object.shape u.object.shaped u.fits
@@ -53,13 +52,8 @@ theorem realizeInventory_images {E : Source.Env} {origin h : Source.Heap E.layou
     · rw [if_pos eq,MemoryImage.transport_encode,addr]
       exact raw u List.mem_cons_self
     · rw [if_neg eq]
-      apply before e oldMember
-      intro v mem
-      rcases List.mem_cons.mp mem with same | later
-      · subst v; exact eq
-      · have no := outside v later
-        rw [refreshMixedEntry_id] at no
-        exact no
+      refine before e oldMember (fun v mem => (List.mem_cons.mp mem).elim (fun same => same ▸ eq) (fun later => ?_))
+      exact (refreshMixedEntry_id _ _ _ _ _ _ _ e) ▸ outside v later
 
 /-- Typed decoded updates construct their complete realized view and provenance. -/
 theorem realizedInventory_writeback_view {E : Source.Env} {Γ : Source.RCtx} {origin : Source.Heap E.layout}
@@ -75,25 +69,15 @@ theorem realizedInventory_writeback_view {E : Source.Env} {Γ : Source.RCtx} {or
       realized.heap.ty=s.2.heap.ty ∧ realized.heap.next=s.2.heap.next ∧
       realized.placement.address=p.address ∧ realized.placement.free=p.free ∧
       encodeMixedHeap realized.placement realized.entries m=m := by
-  let realized := realizeInventory allocated p history us s.2.heap p history rfl es
-  have images := realizeInventory_images allocated p history us s.2.heap p history rfl es m raw (by
-    intro e member outside
-    have present : e.id ∈ us.map (fun u => u.entry.id) := by
-      rw [ids]
-      exact List.mem_map.mpr ⟨e,member,rfl⟩
-    obtain ⟨u,member,eq⟩ := List.mem_map.mp present
-    exact False.elim (outside u member eq.symm))
+  have images := realizeInventory_images allocated p history us s.2.heap p history rfl es m raw
+    (fun e member outside => (List.mem_map.mp (ids.symm ▸ List.mem_map.mpr ⟨e,member,rfl⟩ :
+      e.id ∈ us.map (fun u => u.entry.id))).elim (fun u found => (outside u found.1 found.2.symm).elim))
   have choices := realizeInventory_choices allocated p history us s.2.heap p history rfl es
-  refine ⟨realized,realizeInventory_run allocated p history us s p history rfl es,
-    realizeInventory_coverage allocated p history us s.2.heap p history rfl es coverage,?_,
-    realizeInventory_types allocated p history us s.2.heap p history rfl es,choices.2.2,choices.1,choices.2.1,?_⟩
-  · rw [realizeInventory_ids]
-    exact distinct
-  · apply encodeMixedHeap_unchanged
-    intro e member
-    have reads := e.image.encode_reads m (realized.placement.address e.id)
-    rw [images e member] at reads
-    exact reads
+  exact ⟨_,realizeInventory_run allocated p history us s p history rfl es,
+    realizeInventory_coverage allocated p history us s.2.heap p history rfl es coverage,
+    (realizeInventory_ids allocated p history us s.2.heap p history rfl es).symm ▸ distinct,
+    realizeInventory_types allocated p history us s.2.heap p history rfl es,choices.2.2,choices.1,choices.2.1,
+    encodeMixedHeap_unchanged _ _ _ (fun e member => images e member ▸ e.image.encode_reads m _)⟩
 
 /-- A concrete final mixed heap view, with arbitrary preserved residual bytes,
 for the full decoded inventory. All data/image evidence is constructor-derived. -/
