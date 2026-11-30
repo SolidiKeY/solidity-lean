@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "consumer_routes": {
+    "python_argument_reads": [
+      {
+        "runner": "committed-cli:scripts/h62/item4/generic-storageops/classify.py",
+        "input_revision": "76d20f61085aaaf0ad0ec6955b6e662c09f68bc2",
+        "frames": [
+          {
+            "path": "scripts/h62/item4/generic-storageops/classify.py",
+            "blob": "7116e793c6272010254e5c4b1ae58c7a687fbbed",
+            "line": 326
+          },
+          {
+            "path": "scripts/h62/item4/generic-storageops/classify.py",
+            "blob": "7116e793c6272010254e5c4b1ae58c7a687fbbed",
+            "line": 320
+          }
+        ],
+        "target": "tests/h62/item4/generic-storageops/classification-manifest.json",
+        "target_blob": "59f41b8c4d1c65552354c76fbcdd1e9c43787f77",
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item4/generic-storageops/classify.py",
+          "--output",
+          "EXTERNAL"
+        ],
+        "operation": "argument-bearing Python data read",
+        "purpose": "H1094 reviewed historical external-output invocation reads this exact storage-operation manifest. Source-data consumption only; no current validation, native, semantic, pass, output or proof credit."
+      },
+      {
+        "runner": "committed-cli:scripts/h62/item4/generic-storageops/fixture_plan.py",
+        "input_revision": "76d20f61085aaaf0ad0ec6955b6e662c09f68bc2",
+        "frames": [
+          {
+            "path": "scripts/h62/item4/generic-storageops/fixture_plan.py",
+            "blob": "6173be757c5088e47bf1548a055cd186abb77699",
+            "line": 97
+          },
+          {
+            "path": "scripts/h62/item4/generic-storageops/fixture_plan.py",
+            "blob": "6173be757c5088e47bf1548a055cd186abb77699",
+            "line": 91
+          }
+        ],
+        "target": "tests/h62/item4/generic-storageops/fixture-plan-manifest.json",
+        "target_blob": "ed1cdb424ac5ec2e97b003a80edc31d42ce667ed",
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item4/generic-storageops/fixture_plan.py",
+          "--output",
+          "EXTERNAL"
+        ],
+        "operation": "argument-bearing Python data read",
+        "purpose": "H1094 reviewed historical external-output invocation reads this exact storage-operation manifest. Source-data consumption only; no current validation, native, semantic, pass, output or proof credit."
+      }
+    ]
+  }
+}
