@@ -215,4 +215,27 @@ example : Context [("e", .val .uint 256 [("#enum", 1)]), ("b", .val .bool 256 []
     [("e", .enum ⟨none, "E"⟩), ("b", .bool)] :=
   .cons "e" (.enumeration _ _ rfl) (.cons "b" (.scalar (.ofKind .boolean _ rfl)) .nil)
 
+/-- A scalar capture composes in a context that already contains an enum. -/
+theorem source_scalar_in_enum_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    Context [("se1", .val .bool 256 []), ("b", .val .bool 256 []),
+      ("e", .val .uint 256 [("#enum", 1)])]
+      [("se1", .bool), ("b", .bool), ("e", .enum ⟨none, "E"⟩)] := by
+  let locals : ECtx := [("b", .val .bool 256 []), ("e", .val .uint 256 [("#enum", 1)])]
+  let L : List (String × STy) := [("b", .bool), ("e", .enum ⟨none, "E"⟩)]
+  have ht : synth C locals.toNCtx (.name "b") =
+      .ok (.val .bool (.simple (.local .here))) := by
+    simp [locals, synth, ECtx.toNCtx, LocalTy.toLTy, NCtx.lookupTy, NCtx.idx, NCtx.find, Except.map]
+    rfl
+  have ho := Outcome.scalar (C := C) (e := .name "b") (locals := locals) (next := 1)
+    .bool (.simple (.local .here)) ⟨_, ht, rfl⟩ rfl
+  have hb := scalar_mixed_context_outcome C .boolean enumS L (T := T) (R := R)
+    (d := .loc rfl rfl) ⟨.name "b", rfl⟩ ht rfl rfl rfl
+    (.cons "b" (.scalar (.ofKind .boolean _ rfl)) (.cons "e" (.enumeration _ _ rfl) .nil)) ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, hc, _, _⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at hc
+    exact hc
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture

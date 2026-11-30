@@ -577,4 +577,38 @@ theorem enum_context_outcome (S : Source.Ctx) (L : List (String × STy))
   | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
   | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
 
+/-- Elementary scalar capture also composes with the broader pointwise context,
+including existing nominal bindings. The original scalar-only theorem is retained. -/
+theorem scalar_mixed_context_outcome (k : ScalarKind) (S : Source.Ctx) (L : List (String × STy))
+    {T : Tables} {R : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {d : Typed (S.at L) a k.ty}
+    (child : CallSpellExt.ExprX T R e a ∧ Typed.infer (S.at L) a = some ⟨k.ty, d⟩)
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {t : TExpr C locals.toNCtx.ctx} {v : Val C locals.toNCtx.ctx k.prim}
+    (ht : synth C locals.toNCtx e = .ok t) (hv : t.toVal? = some ⟨k.prim, v⟩)
+    (hw : widthIn C locals e = k.bits) (hm : k.childMarkers C locals e)
+    (hctx : Context locals L) (h : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .val k.prim k.bits (scalarShape C locals e)) :: locals ∧
+      Context locals' ((toString x, k.ty) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl (.elem k.elem) none (toString x)) (.some a)) =
+          some ⟨(toString x, k.ty) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, k.ty) :: L)) (.ident (toString x)) = some ⟨k.ty, d'⟩ := by
+  cases h with
+  | kept => exact Or.inl ⟨rfl, rfl⟩
+  | scalar p w hc hf =>
+    obtain ⟨u, hu, huval⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans ht)
+    subst u
+    have eq := Option.some.inj (huval.symm.trans hv)
+    cases eq
+    rw [hw]
+    refine Or.inr ⟨.fresh "se" next, rfl, fresh_roundTrip "se" (by simp) next, rfl,
+      .cons _ (.scalar (.ofKind k _ (k.markers_of_child C hm))) hctx, k.infer_decl S L _ child.2, ?_⟩
+    exact infer_capture S L _ k.ty (Syn.ident (toString (Var.fresh "se" next))).nodes.length
+  | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+  | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
