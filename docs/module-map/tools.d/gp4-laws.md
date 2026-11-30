@@ -1,1 +1,1 @@
-| `Tools/GoalPins/Laws.lean` | Executable goal-pin operations and their complete refinement laws, closing `Solidity.Goals.goalPinsCorrect`. |
+| `Tools/GoalPins/Laws.lean` | Executable goal-pin operations bound to the fixed `readSnapshot` route. |
