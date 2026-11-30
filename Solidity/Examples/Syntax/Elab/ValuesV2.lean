@@ -7,9 +7,12 @@ example : Solidity.ValuesV2.nextIndex ["first00", "sp007"] 0 = 8 := by rfl
 
 /-- The noncanonical alias is avoided for every caller counter, not just zero. -/
 example (start : Nat) :
-    FreshNames.name "first" (Solidity.ValuesV2.nextIndex ["first00"] start) ∉
-      ["first00"] :=
-  Solidity.ValuesV2.spelling_not_mem ["first00"] start "first" (by decide)
+    FreshNames.parse "first00" ≠
+        some ("first", Solidity.ValuesV2.nextIndex ["first00"] start) ∧
+      FreshNames.name "first" (Solidity.ValuesV2.nextIndex ["first00"] start) ∉
+        ["first00"] :=
+  ⟨Solidity.ValuesV2.parse_ne ["first00"] start "first" "first00" (by simp),
+    Solidity.ValuesV2.spelling_not_mem ["first00"] start "first" (by decide)⟩
 
 /-- A caller already above every protected index retains its counter. -/
 example : Solidity.ValuesV2.nextIndex ["first00", "sp007"] 12 = 12 := by rfl
