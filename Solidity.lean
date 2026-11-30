@@ -1020,6 +1020,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.Artifact
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckFragment
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckFragmentSource
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckFragmentTrace
+import Solidity.Backend.Passes.Bytes.FullMachine.CheckSuccess
 import Solidity.Backend.Passes.Bytes.FullMachine.Checked
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckedDivergence
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckedMemory
