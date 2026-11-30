@@ -3106,6 +3106,7 @@ import Solidity.Frontend.Yul.WordParse
 import Solidity.Goals
 import Solidity.Goals.AuditData
 import Solidity.Goals.BenchmarkBudgetsMet
+import Solidity.Goals.BenchmarkCorpus
 import Solidity.Goals.CallSummarySound
 import Solidity.Goals.CertificateCheckSound
 import Solidity.Goals.CommentsAsCode
@@ -3113,6 +3114,7 @@ import Solidity.Goals.DedupStatementsPreserved
 import Solidity.Goals.DifferentialAgreement
 import Solidity.Goals.DocHistoryPurged
 import Solidity.Goals.DocLintClean
+import Solidity.Goals.EditorFeatures
 import Solidity.Goals.ElabTotal
 import Solidity.Goals.Endpoint
 import Solidity.Goals.FastModeAgrees
@@ -3139,9 +3141,11 @@ import Solidity.Goals.PanicProvenance
 import Solidity.Goals.PanicRun
 import Solidity.Goals.PanicSource
 import Solidity.Goals.Plan
+import Solidity.Goals.Playground
 import Solidity.Goals.ProseCalibrated
 import Solidity.Goals.ProseRatioRuleSound
 import Solidity.Goals.Shrink
+import Solidity.Goals.SoundnessRedTeam
 import Solidity.Goals.StructuralTotalWide
 import Solidity.Goals.Taclets
 import Solidity.Goals.Total
