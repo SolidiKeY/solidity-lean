@@ -110,10 +110,7 @@ example : ElabControlProof.Obs (hoistArgsWith C (fun _ => pure ([], .bool true))
   hoistArgs_spells C _ _ (fun _ _ => ElabControlProof.obs_pure ⟨_, .bool true⟩)
 example : ElabControlProof.Obs (hoistCallArgsWith C (fun _ => pure ([], .num 2))
       (fun _ => pure []) "f" [.bool true])
-      (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := by
-  apply hoistCallArgs_spells
-  · simpa only [List.mem_singleton, forall_eq] using (show ∃ t, ExprX T R (.bool true) t from ⟨_, .bool true⟩)
-  · exact fun _ _ => ElabControlProof.obs_pure ⟨_, .num 2⟩
+      (fun out => ∃ ts, ExprsX T R out.2 ts ∧ Calls.exprs T R out.2 = some ts) := hoistCallArgs_spells C _ _ _ _ (fun _ he => (List.mem_singleton.mp he).symm ▸ ⟨_, .bool true⟩) (fun _ _ => ElabControlProof.obs_pure ⟨_, .num 2⟩)
 -- Named-constructor guard failures cannot be hidden by an arbitrary callback.
 variable (rc : ElabRec C) (f : String)
   (ns : List String) (args : List RawExpr) (sc : ElabScope)
@@ -125,12 +122,13 @@ example (order : (ns != (C.structFields f).map (·.1)) = true)
     hoistWith C rc (.named f ns args) sc st m ≠ .ok ((out, st'), m') := by simp [named_run, order, effect]
 example (fields : C.structFields f = [("x", .prim .uint)]) :
     hoistWith C {rc with hoist := fun _ => pure ([], .bool true)}
-      (.named f ["x"] [.num 1]) sc st m = .ok ((([], .bool true), st), m) := by
-  simp [named_run, fields]; rfl
+      (.named f ["x"] [.num 1]) sc st m = .ok ((([], .bool true), st), m) := (named_run C _ f ["x"] [.num 1] sc st st m m ([], .bool true)).mpr ⟨by simp [fields], by simp [fields], by simp [fields], rfl⟩
+example {e t} (h : Input T R C e t) : ElabControlProof.Obs (captureExpr C e) (fun out => ∃ s, Nonempty (Input T R C out.2 s)) := Input.capture C h
 example {T R C a b a' b'} (ha : Input T R C a a') (hb : Input T R C b b') : Input T R C (.assign a b) (.assign .assign a' b') := .assign ha hb
 example {T R C op f a b a' b'} (h : assignOp op = some f) (ha : Input T R C a a') (hb : Input T R C b b') : Input T R C (.opAssign op a b) (.assign f a' b') := .opAssign h ha hb
 example {T R C} {args : List (RawExpr × Syn .expr)} (f : String) (hr : R.claims f = false) (h : ∀ i : Fin args.length, Input T R C (args[i]).1 (args[i]).2) :
     Input T R C (.call f (args.map Prod.fst)) (.call (.ident f) (.positional (args.foldr (fun p ts => .cons p.2 ts) .nil))) := .call f hr h
+example {T R C a a'} (h : Input T R C a a') : Input T R C (.tuple [a, a]) (.tuple (.some a') (.cons (.some a') .nil)) := .tuple (args := []) h h (fun i => Fin.elim0 i)
 example {T R C a a'} (h : Input T R C a a') : Input T R C (.modular .addmod a a a) (.call (.ident "addmod") (.positional (.cons a' (.cons a' (.cons a' .nil))))) := .modular .addmod h h h
 example {T R C a a'} (h : Input T R C a a') : Input T R C (.unop .toUint a) (.call (.elemType uintElem (by decide)) (.positional (.cons a' .nil))) := .cast false h
 example {T R C a a'} (h : Input T R C a a') : Input T R C (.unop .neg a) (.unaryPrefix .neg a') := .neg h
