@@ -4491,8 +4491,6 @@ import Solidity.Yul.ClosedProfile
 import Solidity.Yul.ClosedPure
 import Solidity.Yul.ClosedRun
 import Solidity.Yul.ClosedSyntax
-import Solidity.Yul.Compilation.AcceptedArtifact
-import Solidity.Yul.Compilation.AcceptedEmission
 import Solidity.Yul.Compilation.Allocation
 import Solidity.Yul.Compilation.ArgumentLowering
 import Solidity.Yul.Compilation.ArithmeticMachine

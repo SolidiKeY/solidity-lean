@@ -1,7 +1,0 @@
-{
- "Solidity/Yul/Compilation/AcceptedArtifact.lean:Solidity.Yul.accepted_compiles_with_artifact": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ]
-}

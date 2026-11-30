@@ -1,5 +1,5 @@
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
-import Solidity.Yul.Compilation.AcceptedArtifact
+import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedArtifact
 
 /-! Pin and controls for the plan goal `yulAcceptedCompilesWithArtifact`. -/
 

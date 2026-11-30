@@ -1,4 +1,4 @@
-import Solidity.Yul.Compilation.AcceptedEmission
+import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedEmission
 import Solidity.Yul.Compilation.ProducerArtifact
 
 /-! Totality and exact artifact production for the frozen accepted language. -/
