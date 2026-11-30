@@ -1,21 +1,9 @@
 import Lean
 
-/-! Read-only trust inventory snapshot, embedded as data rather than new allowances.
-
-Names retain the string representation used by the inventory tooling, including
-private and compiler-generated declaration identities. This module does not assert
-that extraction is complete, or that compiler overrides lie in its closure.
-The snapshot is source-pinned so Lake caching cannot silently preserve an older
-external file. Run `python3 Solidity/TrustSurface/update-pins.py --check` to compare
-it with the read-only baselines. H3119 defines the allowed identities below; the
-full closure proposition remains subject to its separate statement review. -/
-
 namespace Solidity.TrustSurface
 
 open Lean Elab Term
 
-/-- Embed checked JSON chunks from the source-pinned snapshot. Malformed or
-empty chunks are rejected rather than silently becoming an empty allowance. -/
 syntax "trust_pin_chunks% " "[" str,* "]" : term
 
 elab_rules : term
@@ -31,7 +19,6 @@ elab_rules : term
       if part.isEmpty || part.any String.isEmpty then throwError "empty trust pin chunk or identity"
       names := names ++ part
     if names.isEmpty then throwError "empty trust pin snapshot"
-    -- A balanced append tree keeps the literal shallow at existing budgets.
     let mut layer : List Expr := []
     let mut remaining := names
     while !remaining.isEmpty do
@@ -51,17 +38,11 @@ elab_rules : term
       layer := next.reverse
     return layer.head!
 
--- BEGIN PINNED DATA
--- Baseline SHA-256: e5224b628af61d2dbb72ccb7d56d6b638b022963d947755dedba6a30d05f6670
--- Implementation baseline SHA-256: 4d64cb930e6e741f2227585b0cbdbf31756742e3cebd7e0f3ae5a54531b32ab5
-
-/-- The main-theorem roots pinned by the existing statement-closure inventory. -/
 noncomputable def pinnedRootNames : List String :=
   trust_pin_chunks% [
     r#"["Solidity.Main.callback_soundness","Solidity.Main.cleanTail_holds","Solidity.Main.compile_correct_full","Solidity.Main.compiler_checked","Solidity.Main.compiler_correct","Solidity.Main.compiler_net","Solidity.Main.noCallback_iff","Solidity.Main.noCallback_soundness","Solidity.Main.public_compiler_endpoint_v2","Solidity.Main.public_context_backward","Solidity.Main.public_context_forward","Solidity.Main.public_context_success","Solidity.Main.public_context_transfer","Solidity.Main.public_end_to_end","Solidity.Main.public_g49_g50","Solidity.Main.rule_exists","Solidity.Main.rule_is_step","Solidity.Main.rule_of_step","Solidity.Main.rule_sound","Solidity.Main.rule_unique","Solidity.Main.solc_validator_backward","Solidity.Main.solc_validator_forward","Solidity.Main.solkey_eq_calculus","Solidity.Main.solkey_lt_calculus","Solidity.Main.solkey_rule_exists","Solidity.Main.solkey_rule_lt_calculus","Solidity.Main.solkey_soundness","Solidity.Main.solkey_step_taclet","Solidity.Main.soundness","Solidity.Main.soundness'","Solidity.Main.symex_sound"]"#
   ]
 
-/-- Existing statement-closure declaration ceiling, with no added names. -/
 noncomputable def pinnedDeclarationNames : List String :=
   trust_pin_chunks% [
     r#"["_auto._@.Solidity.Calculus.Lower.2132806423._hygCtx._hyg.13","_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1041","_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1131","_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1307","_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1578","_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1730","_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.1972","_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.2074","_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.2403","_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.356","_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.460","_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.593","_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.696","_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.804","_auto._@.Solidity.Calculus.Proves.1186234668._hygCtx._hyg.945","_auto._@.Solidity.Calculus.Rules.1126679775._hygCtx._hyg.23","_auto._@.Solidity.Calculus.Rules.1340427357._hygCtx._hyg.27802","_auto._@.Solidity.Calculus.Rules.1340427357._hygCtx._hyg.28949","_auto._@.Solidity.Calculus.Rules.1340427357._hygCtx._hyg.29201","_auto._@.Solidity.Calculus.Rules.1340427357._hygCtx._hyg.8125","_auto._@.Solidity.Calculus.Rules.2041327271._hygCtx._hyg.5","_auto._@.Solidity.Calculus.Rules.206250246._hygCtx._hyg.2169","_auto._@.Solidity.Calculus.Rules.206250246._hygCtx._hyg.2268","_auto._@.Solidity.Calculus.Rules.206250246._hygCtx._hyg.2281","_auto._@.Solidity.Calculus.Rules.206250246._hygCtx._hyg.2289","_auto._@.Solidity.Calculus.Rules.206250246._hygCtx._hyg.2481","_auto._@.Solidity.Calculus.Rules.206250246._hygCtx._hyg.254","_auto._@.Solidity.Calculus.Rules.206250246._hygCtx._hyg.2691","_auto._@.Solidity.Calculus.Rules.206250246._hygCtx._hyg.2703","_auto._@.Solidity.Calculus.Rules.206250246._hygCtx._hyg.2836","_auto._@.Solidity.Calculus.Rules.206250246._hygCtx._hyg.2964","_auto._@.Solidity.Calculus.Rules.206250246._hygCtx._hyg.2972","_auto._@.Solidity.Calculus.Rules.206250246._hygCtx._hyg.2981","_auto._@.Solidity.Calculus.Rules.206250246._hygCtx._hyg.90","_auto._@.Solidity.Calculus.Rules.2619604494._hygCtx._hyg.19","_auto._@.Solidity.Calculus.Rules.2689204883._hygCtx._hyg.12","_auto._@.Solidity.Calculus.Rules.3135861310._hygCtx._hyg.9","_auto._@.Solidity.Calculus.Rules.3464507._hygCtx._hyg.20","_auto._@.Solidity.Calculus.Rules.3914147727._hygCtx._hyg.9","_auto._@.Solidity.Calculus.Rules.497859324._hygCtx._hyg.16","_private.Init.Classical.0.Classical.indefiniteDescription._proof_1","_private.Init.Data.Nat.Bitwise.Basic.0.Nat.bitwise._unary._proof_1","_private.Init.Data.Nat.Bitwise.Basic.0.Nat.bitwise._unary._proof_2","_private.Init.Data.Repr.0.Nat.toDigitsCore.match_1","_private.Solidity.Evm.Compiler.0.Solidity.Evm.Compiler.compileCopies","_private.Solidity.Evm.Compiler.0.Solidity.Evm.Compiler.compileCopies.match_1","_private.Solidity.Evm.Compiler.0.Solidity.Evm.Compiler.compileCopies.match_3","_private.Solidity.Evm.MemoryCalls.0.Solidity.Evm.Memory.Calls.atHeight","_private.Solidity.Evm.MemoryCalls.0.Solidity.Evm.Memory.Calls.atHeight.match_1","_private.Solidity.Evm.MemoryCalls.0.Solidity.Evm.Memory.Calls.expandCall","_private.Solidity.Evm.MemoryCalls.0.Solidity.Evm.Memory.Calls.expandCall.match_1","_private.Solidity.Evm.MemoryCalls.0.Solidity.Evm.Memory.Calls.height","_private.Solidity.Evm.MemoryCalls.0.Solidity.Evm.Memory.Calls.programUsing","_private.Solidity.Evm.MemoryCalls.0.Solidity.Evm.Memory.Calls.programUsing.match_1","_private.Solidity.Evm.MemoryCalls.0.Solidity.Evm.Memory.Calls.reachedCost","_private.Solidity.Evm.MemoryCalls.0.Solidity.Evm.Memory.Calls.reachedCost.match_1","_private.Solidity.Evm.MemoryCalls.0.Solidity.Evm.Memory.Calls.statementHeight.match_1","_private.Solidity.Evm.MemoryCalls.0.Solidity.Evm.Memory.Calls.statementUsing.match_1","_private.Solidity.Evm.MemoryCalls.0.Solidity.Evm.Memory.Calls.statementUsing.match_3","_private.Solidity.Evm.MemoryCompile.0.Solidity.Evm.Memory.nestedFramesStmt","_private.Solidity.Evm.MemoryCompile.0.Solidity.Evm.Memory.nestedFramesStmt.match_1","_private.Solidity.Evm.MemoryCompile.0.Solidity.Evm.Memory.rawAllocationCostStmt","_private.Solidity.Evm.MemoryCompile.0.Solidity.Evm.Memory.rawAllocationCostStmt.match_1","_private.Solidity.Evm.MemoryCompile.0.Solidity.Evm.Memory.rawAllocationCostStmt.match_3"]"#,
@@ -164,7 +145,6 @@ noncomputable def pinnedDeclarationNames : List String :=
     r#"["UInt8.ofNatLT","UInt8.rec","UInt8.size","UInt8.toBitVec","UInt8.toNat","Unit","Unit.unit","WellFounded","WellFounded.apply","WellFounded.fix","WellFounded.fixF","WellFounded.intro","WellFoundedRelation","WellFoundedRelation.mk","WellFoundedRelation.rel","XorOp","XorOp.mk","XorOp.xor","Zero","Zero.mk","Zero.ofOfNat0","Zero.toOfNat0","Zero.zero"]"#
   ]
 
-/-- H3119: unique targets from the existing implementation baseline, in input order. -/
 noncomputable def pinnedImplementationTargetNames : List String :=
   trust_pin_chunks% [
     r#"["_private.Solidity.Calculus.RuleShapes.0.Solidity.evalNamesImpl","_private.Solidity.Evm.MemoryLoopScopeMeta.0.Solidity.Evm.Memory.LoopScopes.progMetaM","_private.Solidity.Evm.MemoryLoopScopeMeta.0.Solidity.Evm.Memory.LoopScopes.stmtMetaM","Solidity.CallFunctionSearch.subtermsM","Solidity.CallFunctionTransform.transformM","Solidity.CallMemo.bodyImpl?","Solidity.CallMemo.setBodyImpl","Solidity.Decide.arrRdM","Solidity.Decide.BEnv.thinM","Solidity.Decide.delRSM","Solidity.Decide.dfltHasM","Solidity.Decide.ElimM.rwFM","Solidity.Decide.evalCore.unsafe_1","Solidity.Decide.Facts.nfM","Solidity.Decide.Facts.returnsM","Solidity.Decide.Facts.rwWithM","Solidity.Decide.LFml.closeM","Solidity.Decide.LFml.ctFoldM","Solidity.Decide.LFml.dropPremM","Solidity.Decide.LFml.elimFM","Solidity.Decide.LFml.exposeDepthM","Solidity.Decide.LFml.factsOfM","Solidity.Decide.LFml.fitsM","Solidity.Decide.LFml.fitsStack","Solidity.Decide.LFml.hasStRdM","Solidity.Decide.LFml.knownM","Solidity.Decide.LFml.memResM","Solidity.Decide.LFml.nfEM","Solidity.Decide.LFml.readsM","Solidity.Decide.LFml.spineM","Solidity.Decide.LFml.stDepthM","Solidity.Decide.LTm.beqM","Solidity.Decide.LTm.boundedInM","Solidity.Decide.LTm.condSimpM","Solidity.Decide.LTm.condSplitM","Solidity.Decide.LTm.ctFoldKM","Solidity.Decide.LTm.ctGuardsM","Solidity.Decide.LTm.dropSeqM","Solidity.Decide.LTm.elimM","Solidity.Decide.LTm.elimFM","Solidity.Decide.LTm.exposeDepthM","Solidity.Decide.LTm.fitsM","Solidity.Decide.LTm.fitsStack","Solidity.Decide.LTm.freshPathM","Solidity.Decide.LTm.hasStRdM","Solidity.Decide.LTm.knownM","Solidity.Decide.LTm.litRootM","Solidity.Decide.LTm.memResM","Solidity.Decide.LTm.mentionsM","Solidity.Decide.LTm.onSpineAnyM","Solidity.Decide.LTm.peelM","Solidity.Decide.LTm.pickM","Solidity.Decide.LTm.readsM","Solidity.Decide.LTm.retsSM","Solidity.Decide.LTm.rootAnyM","Solidity.Decide.LTm.seqMemM","Solidity.Decide.LTm.stDepthM","Solidity.Decide.LTm.strictM","Solidity.Decide.LTm.stripWM","Solidity.Decide.memRdM","Solidity.Decide.ovRSM","Solidity.Decide.reduceExpr.unsafe_1","Solidity.Decide.relSegsM","Solidity.Decide.stripRSM"]"#,
@@ -173,16 +153,11 @@ noncomputable def pinnedImplementationTargetNames : List String :=
     r#"["Solidity.Yul.Views.runtimeStoragePathsM","Solidity.Yul.Views.runtimeValuesPathsM","Solidity.Yul.Views.valueStoragePathsM"]"#
   ]
 
-/-- The four H30 axiom identities authorized by H3119; these strings introduce no axioms. -/
 noncomputable def pinnedAxiomNames : List String :=
   trust_pin_chunks% [
     r#"["propext","Classical.choice","Quot.sound","Lean.ofReduceBool"]"#
   ]
--- END PINNED DATA
 
-/-- H3119: exactly the closure-baseline declarations, separately pinned
-implementation targets, and H30 axioms. No additional transitive allowance is
-inferred from a pinned target. This defines the policy, not its closedness. -/
 noncomputable def pinnedAllowedNames : List String :=
   pinnedDeclarationNames ++ pinnedImplementationTargetNames ++ pinnedAxiomNames
 
