@@ -1045,7 +1045,10 @@ import Solidity.Backend.Passes.Bytes.FullMachine.ConditionalEmission
 import Solidity.Backend.Passes.Bytes.FullMachine.Control
 import Solidity.Backend.Passes.Bytes.FullMachine.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Effect
+import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentImageLossless
+import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInitialize
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInput
+import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentPacket
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentTransfer
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
 import Solidity.Backend.Passes.Bytes.FullMachine.JumpFailure
@@ -1082,6 +1085,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.WordOverlap
 import Solidity.Backend.Passes.Bytes.FullMachine.WordRead
 import Solidity.Backend.Passes.Bytes.FullMachine.WordSequence
 import Solidity.Backend.Passes.Bytes.FullMachine.WordSequenceImage
+import Solidity.Backend.Passes.Bytes.FullMachine.WordSequenceLossless
 import Solidity.Backend.Passes.Bytes.FullMachine.WordWrite
 import Solidity.Backend.Passes.Bytes.Stage
 import Solidity.Backend.Passes.CaptureAliases
@@ -4167,6 +4171,7 @@ import Solidity.Tools.Upstream
 import Solidity.Tools.UpstreamEntry
 import Solidity.Tools.VerifierMetadata
 import Solidity.Tools.Verify
+import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.Extract
 import Solidity.TrustSurface.Pins
 import Solidity.TypeGraph
