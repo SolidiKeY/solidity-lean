@@ -26,3 +26,5 @@
 | `Backend/Passes/Bytes/FullMachine/TerminalEmission.lean` | Bidirectional full-state finite-exit agreement for original terminal emitters, retaining original local bounds and excluding divergence. |
 | `Backend/Passes/Bytes/FullMachine/LoopTrace.lean` | Bidirectional positive-block characterization of actual full-state divergence, including state-changing iterations and finite entry prefixes. |
 | `Examples/Backend/BytesFullMachine/StorageLoop.lean` | Fetched nine-instruction storage-increment backward loop: actual divergence, other-key frame and inhabited persistent-state change. |
+| `Backend/Passes/Bytes/FullMachine/CheckedTrace.lean` | Exact mixed raw/checked continuing-step and positive-trace equivalence with every reached capacity boundary; no compiler-domain premise. |
+| `Backend/Passes/Bytes/FullMachine/CheckedMemory.lean` | Bidirectional checked compatibility for original successful memory/hash/environment runs, deriving support and characterizing intermediate capacity locally. |
