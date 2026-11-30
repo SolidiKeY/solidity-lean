@@ -1,6 +1,4 @@
 
-### P8 Producer merge (H57, H60)
-
 | Module | Purpose |
 |---|---|
 | `Lowering/P8/PlanWitness.lean` | Inhabitant `planProducer` of the unchanged frozen `P8a.Producer` (H60) over a G07-model source whose resources carry full EVM failure plans, plus the P8b `planLowering`; model reference, not actual-Source adequacy. |

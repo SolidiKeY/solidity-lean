@@ -1016,6 +1016,7 @@ import Solidity.Backend.Passes.BitwiseValueContext
 import Solidity.Backend.Passes.Boundary
 import Solidity.Backend.Passes.Bytes.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Accepted
+import Solidity.Backend.Passes.Bytes.FullMachine.Artifact
 import Solidity.Backend.Passes.Bytes.FullMachine.Checked
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckedDivergence
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckedMemory
@@ -1029,6 +1030,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.LoopTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Memory
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Observation
+import Solidity.Backend.Passes.Bytes.FullMachine.ObservationTotal
 import Solidity.Backend.Passes.Bytes.FullMachine.OperandFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.Overlap
 import Solidity.Backend.Passes.Bytes.FullMachine.Producer
@@ -3121,6 +3123,7 @@ import Solidity.Language.FixedPoint.Conformance
 import Solidity.Language.FixedPoint.Laws
 import Solidity.Language.FixedPoint.Literals
 import Solidity.Language.FixedPoint.Storage
+import Solidity.LeanInventory.Sound
 import Solidity.Lowering.G16.AddressLiterals
 import Solidity.Lowering.G16.Arithmetic
 import Solidity.Lowering.G16.Comparisons
