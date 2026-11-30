@@ -2286,6 +2286,7 @@ import Solidity.Correctness.Lowering.Total.Decode.Widths
 import Solidity.Correctness.Lowering.Total.Decode.WithExpr
 import Solidity.Correctness.Lowering.Total.EnumDecode
 import Solidity.Correctness.Lowering.Total.EnumUseDecode
+import Solidity.Correctness.Lowering.Total.ExecutionObservation
 import Solidity.Correctness.Lowering.Total.FunctionTypeDecode
 import Solidity.Correctness.Lowering.Total.FunctionTypeFuelLaws
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
@@ -3770,6 +3771,7 @@ import Solidity.Semantics.Deploy
 import Solidity.Semantics.Dispatch
 import Solidity.Semantics.Ends
 import Solidity.Semantics.EntryReturn
+import Solidity.Semantics.ExecutionObservation
 import Solidity.Semantics.ExternalReturnBytes
 import Solidity.Semantics.ExternalTryWitness
 import Solidity.Semantics.Heap
@@ -3932,6 +3934,7 @@ import Solidity.Source.ElaborateExamples
 import Solidity.Source.Elaborated
 import Solidity.Source.Eval
 import Solidity.Source.Examples
+import Solidity.Source.ExecutionObservation
 import Solidity.Source.ExprProgress
 import Solidity.Source.ExpressionTyping
 import Solidity.Source.FailureCursor
