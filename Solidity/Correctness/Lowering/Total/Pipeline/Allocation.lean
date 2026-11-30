@@ -29,6 +29,14 @@ raw/specification binders, transient/intrinsic allocations and memo-reused
 identifiers below that interval. Separate callee/memo scopes are absent.
 `FreshNames.roundTrip` does exist; a missing round-trip law is not this gap.
 
+The gap is now witnessed under exactly `hk : Solidity.Goals.elabKernelTotal`
+in `Solidity/Examples/Lowering/Total/BoundaryV2.lean`: `pipeline_run` succeeds,
+while `candidate_scope_unsafe` refutes safety of this exact concrete scope.
+The caller spelling `first00` and generated `first0` parse to the same identity.
+`candidate_coverage_impossible` refutes coverage for every decoder. Thus this
+is not merely a missing proof. The additive `Syntax/Elab/ValuesV2.lean` allocator
+does not change production consumers or repair the frozen trace.
+
 Required upstream paths are `Solidity/Goals/Loops.lean` for the reviewed goal
 binding and `Solidity/Correctness/Lowering/Total/Boundary.lean` for its complete
 allocation interpretation (or the prerequisite owner's replacement module).
