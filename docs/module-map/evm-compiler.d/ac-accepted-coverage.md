@@ -37,3 +37,4 @@
 | `Backend/CompilerTotalWideStructuralCoreEffects.lean` | Source derivations determine exact push, payment and shrink effects. |
 | `Backend/CompilerTotalWideStructuralCoreRecognition.lean` | Forward core statement/program recognition preserves exact output alias knowledge. |
 | `Backend/CompilerTotalWideStructuralCoreConverse.lean` | Successful core statement/program recognition reconstructs source syntax and exact output alias knowledge; no public totality claim. |
+| `Backend/CompilerTotalWideStructuralCoreTotal.lean` | Exact core candidate equivalence, public structural acceptance with separate resource bounds, and unchanged ProgOk/core/union embedding. |

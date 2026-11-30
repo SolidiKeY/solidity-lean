@@ -1,4 +1,5 @@
 import Solidity.Goals.StructuralTotalWide
+import Solidity.Backend.CompilerTotalWideStructuralCoreTotal
 import Solidity.Backend.CompilerTotalWideStructuralCoreConverse
 import Solidity.Backend.CompilerTotalWideStructuralLeaves
 import Solidity.Backend.CompilerTotalWideStructuralAliasState
@@ -14,7 +15,7 @@ import Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
 
 /-! Source-domain boundary checks for the structural-totality development.
-These check grammar membership and leaf-recognizer boundaries, not whole-program acceptance or goal completion.
+These check grammar membership, leaf-recognizer boundaries and core public acceptance; they do not complete the eleven-family goal.
 All eleven source domains are concrete; the distinct target is pinned open below. -/
 /-- info: open Solidity.Goals.compilerStructuralTotalWide ← Solidity.Backend.compiler_structural_total_wide plan ac-accepted-coverage -/
 #guard_msgs in
@@ -589,5 +590,23 @@ example (K L : AliasEnv) :
     have he := congrArg AliasEnv.ofFrag (Option.some.inj h)
     simpa only [AliasEnv.ofFrag_toFrag] using he.symm
   · rintro rfl; rfl
+
+-- A real push program is publicly accepted without assuming numeric resources;
+-- its selected compilation retains the exact conditional refusal boundary.
+example (b : Nat) (r : Name) (hr : C.rootType r = some (.array .uint)) :
+    ∃ result, Evm.Compiler.compile b (Evm.Frag.init [])
+      (.cons (.push (.loc (.root r hr)) none rfl) (.nil : Prog C [] [])) = some result ∧
+      ∀ L frame, Backend.Passes.WholeProgram.staticRefused result L frame = false ↔
+        Goals.AcceptedCoverage.Fits result L frame := by
+  obtain ⟨_, result, _, hc, _, hf⟩ :=
+    (core_structural_total C [] [] b _).2
+      ⟨_, _, CoreProgSyntax.cons (.push rfl (.loc (.root false r hr)) (.empty .uint)) (.nil _)⟩
+  exact ⟨result, hc, hf⟩
+
+-- The original empty program retains its boundary result at Lmax and frame zero.
+example (b : Nat) :
+    ∃ result, Evm.Compiler.compile b (Evm.Frag.init []) (.nil : Prog C [] []) = some result ∧
+      Backend.Passes.WholeProgram.staticRefused result Evm.Lmax 0 = false :=
+  (progOk_total_preserved (C := C) (P := .nil) .nil b).2 Evm.Lmax 0 (Nat.le_refl _)
 
 end Solidity.Examples.Goals.StructuralTotalWide
