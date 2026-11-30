@@ -1,6 +1,7 @@
 import Solidity.Goals.StructuralTotalWide
 import Solidity.Backend.CompilerTotalWideStructuralCoreTotal
-import Solidity.Backend.CompilerTotalWideStructuralMemoryValues
+import Solidity.Backend.CompilerTotalWideStructuralCore
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCaptures
 import Solidity.Backend.CompilerTotalWideStructuralCoreConverse
 import Solidity.Backend.CompilerTotalWideStructuralLeaves
 import Solidity.Backend.CompilerTotalWideStructuralAliasState
@@ -16,7 +17,7 @@ import Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
 
 /-! Source-domain boundary checks for the structural-totality development.
-These check grammar membership, leaf-recognizer boundaries and core public acceptance; they do not complete the eleven-family goal.
+These check grammar membership, operand boundaries and core public acceptance; they do not complete the eleven-family goal.
 All eleven source domains are concrete; the distinct target is pinned open below. -/
 /-- info: open Solidity.Goals.compilerStructuralTotalWide ← Solidity.Backend.compiler_structural_total_wide plan ac-accepted-coverage -/
 #guard_msgs in
@@ -592,6 +593,96 @@ example (K L : AliasEnv) :
     simpa only [AliasEnv.ofFrag_toFrag] using he.symm
   · rintro rfl; rfl
 
+-- A concrete pushing core program gets candidate/public acceptance and separate exact bounds.
+example (b : Nat) (r : Name) (hr : C.rootType r = some (.array .uint)) :
+    let P : Prog C [] [] := .cons (.push (.loc (.root r hr)) none rfl) .nil
+    ∃ candidate result, Goals.AcceptedCoverage.candidate .core b P = some candidate ∧
+      Evm.Compiler.compile b (Evm.Frag.init []) P = some result ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused candidate L frame = false ↔
+        Goals.AcceptedCoverage.Fits candidate L frame) ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused result L frame = false ↔
+        Goals.AcceptedCoverage.Fits result L frame) := by
+  exact (core_total C [] [] b _).2
+    ⟨[], _, .cons (.push rfl (.loc (.root false r hr)) (.empty .uint)) (.nil [])⟩
+example (b : Nat) : ¬ ∃ r, Goals.AcceptedCoverage.candidate .core b
+    (.cons .assumeFalse (.nil : Prog C Γ Γ)) = some r := by
+  intro h
+  obtain ⟨L, e, hs⟩ := (core_domain_iff b _).mpr h
+  cases hs with | cons hs _ => nomatch hs
+-- Original-fragment inclusion retains the original no-static-refusal conclusion.
+example (b L frame : Nat) (hL : L ≤ Evm.Lmax) :
+    Goals.StructuralCoverage.BranchDomain .core b (.cons .revert (.nil : Prog C Γ Γ)) ∧
+      ∃ r, Evm.Compiler.compile (C := C) b (Evm.Frag.init Γ) (.cons .revert .nil) = some r ∧
+        Backend.Passes.WholeProgram.staticRefused r L frame = false := by
+  obtain ⟨hd, ht⟩ := progOk_preserved
+    (P := .cons .revert (.nil : Prog C Γ Γ)) (.cons .revert .nil) b
+  exact ⟨hd, ht L frame hL⟩
+
+-- Memory recursion admits a memory-valued index even at base zero.
+example (K : AliasEnv) : ∃ out, Evm.Memory.compileVal 0
+    (AliasEnv.toFrag [.mem (.array .uint), .val .uint] K)
+    (.readMem (.index .dyn (.var .here rfl)
+      (.readMem (.index .dyn (.var .here rfl) (.simple (.local (.there .here)))))) :
+        Val C [.mem (.array .uint), .val .uint] .uint) = some out := by
+  exact (FiniteMemoryValSyntax.readArray (.local .here rfl)
+    (.readArray (.local .here rfl) (.core (.simple (.local (.there .here)))))).accepts 0
+-- Fixed-array reads belong to another family, even with otherwise supported operands.
+example (b : Nat) (K : AliasEnv) {n : Nat} (q : MPath C Γ (.ref (.fixed .uint n)))
+    (i : Val C Γ .uint) : ¬ ∃ out, Evm.Memory.compileVal b (AliasEnv.toFrag Γ K)
+      (.readMem (.index .fixed q i)) = some out := by
+  intro h
+  have hs := (finiteMemoryValSyntax_iff b _).mpr h
+  cases hs with | core hc => nomatch hc
+example (b : Nat) (K : AliasEnv) : ¬ ∃ out,
+    Evm.Memory.compileVal b (AliasEnv.toFrag Γ K)
+      (.simple (.env .selfBalance rfl) : Val C Γ .uint) = some out := by
+  intro h
+  have hs := (finiteMemoryValSyntax_iff b _).mpr h
+  cases hs with | core hc => cases hc with | simple hc =>
+    cases hc with | env _ _ hn => exact hn rfl
+
+-- Ordinary increments accept struct-field array pointers at base zero.
+example (K : AliasEnv) (op : IncDec) {s f : Name}
+    (hm : (Ty.ref (.struct s)).mapFree = true)
+    (hf : C.fieldType s f = some (.array .uint)) : ∃ out,
+    Evm.Memory.compileBump 0 (AliasEnv.toFrag [.mem (.struct s), .val .uint] K) op rfl
+      (.mindex .dyn (.loc (.field (.var .here hm) f hf)) (.local (.there .here))) = some out :=
+  (FiniteMemoryTargetSyntax.array (.field (.var .here hm) hf (.local .here hm))
+    (.local (.there .here))).accepts 0 op rfl
+example (K : AliasEnv) (b : Nat) (op : IncDec) (r : Name)
+    (hr : C.rootType r = some .uint) : ¬ ∃ out,
+    Evm.Memory.compileBump b (AliasEnv.toFrag Γ K) op rfl (.root r hr) = some out := by
+  intro h
+  have hs := (finiteMemoryTargetSyntax_iff (.root r hr) b op rfl).mpr h
+  nomatch hs
+example (K : AliasEnv) (b : Nat) (op : IncDec) : ¬ ∃ out,
+    Evm.Memory.compileBump (C := C) b (AliasEnv.toFrag [.mem (.array .uint)] K) op rfl
+      (.mindex .dyn (.var .here rfl) (.env .selfBalance rfl)) = some out := by
+  intro h
+  have hs := (finiteMemoryTargetSyntax_iff _ b op rfl).mpr h
+  cases hs with | array _ hi => cases hi with | env _ _ hn => exact hn rfl
+
+-- Capture into the index local remains admitted at base zero, preserving all alias knowledge.
+example (K : AliasEnv) (op : IncDec) : ∃ out,
+    Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag [.val .uint, .mem (.array .uint)] K)
+      (.assignIncDec .here op rfl (.mindex .dyn (.var (.there .here) rfl) (.local .here)) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag [.val .uint, .mem (.array .uint)] K :=
+  (finiteMemoryCaptureSyntax_iff _ 0 .here op rfl rfl).mp
+    (.array (.there .here) rfl (.local .here))
+example (K : AliasEnv) (b n : Nat) (op : IncDec) : ¬ ∃ out,
+    Evm.Memory.compileStmt (C := C) b (AliasEnv.toFrag [.val .uint, .mem (.fixed .uint n)] K)
+      (.assignIncDec .here op rfl (.mindex .fixed (.var (.there .here) rfl) (.local .here)) rfl) = some out := by
+  rintro ⟨out, ho⟩
+  have hs := memoryCaptureSyntax_of _ b .here op rfl rfl out ho
+  nomatch hs
+example (K : AliasEnv) (b : Nat) (op : IncDec) : ¬ ∃ out,
+    Evm.Memory.compileStmt (C := C) b (AliasEnv.toFrag [.val .uint, .mem (.array .uint)] K)
+      (.assignIncDec .here op rfl
+        (.mindex .dyn (.var (.there .here) rfl) (.env .selfBalance rfl)) rfl) = some out := by
+  rintro ⟨out, ho⟩
+  have hs := memoryCaptureSyntax_of _ b .here op rfl rfl out ho
+  cases hs with | array _ _ hi => cases hi with | env _ _ hn => exact hn rfl
+
 -- A real push program is publicly accepted without assuming numeric resources;
 -- its selected compilation retains the exact conditional refusal boundary.
 example (b : Nat) (r : Name) (hr : C.rootType r = some (.array .uint)) :
@@ -600,7 +691,7 @@ example (b : Nat) (r : Name) (hr : C.rootType r = some (.array .uint)) :
       ∀ L frame, Backend.Passes.WholeProgram.staticRefused result L frame = false ↔
         Goals.AcceptedCoverage.Fits result L frame := by
   obtain ⟨_, result, _, hc, _, hf⟩ :=
-    (core_structural_total C [] [] b _).2
+    (core_total C [] [] b _).2
       ⟨_, _, CoreProgSyntax.cons (.push rfl (.loc (.root false r hr)) (.empty .uint)) (.nil _)⟩
   exact ⟨result, hc, hf⟩
 

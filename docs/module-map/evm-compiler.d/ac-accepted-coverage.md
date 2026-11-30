@@ -37,5 +37,8 @@
 | `Backend/CompilerTotalWideStructuralCoreEffects.lean` | Source derivations determine exact push, payment and shrink effects. |
 | `Backend/CompilerTotalWideStructuralCoreRecognition.lean` | Forward core statement/program recognition preserves exact output alias knowledge. |
 | `Backend/CompilerTotalWideStructuralCoreConverse.lean` | Successful core statement/program recognition reconstructs source syntax and exact output alias knowledge; no public totality claim. |
-| `Backend/CompilerTotalWideStructuralCoreTotal.lean` | Exact core candidate equivalence, public structural acceptance with separate resource bounds, and unchanged ProgOk/core/union embedding. |
-| `Backend/CompilerTotalWideStructuralMemoryValues.lean` | Exact finite-memory value recognition and converse over arbitrary alias knowledge, including core operators and local or nested field pointers. |
+| `Backend/CompilerTotalWideStructuralCore.lean` | Independent core-domain equivalence, overlap-safe public acceptance, exact candidate/selected refusal boundaries and original ProgOk embedding. Other families remain open. |
+| `Backend/CompilerTotalWideStructuralMemoryValues.lean` | Bidirectional finite-memory value recognition, including recursive memory indices and exact operand exclusions. |
+| `Backend/CompilerTotalWideStructuralMemoryTargets.lean` | Bidirectional finite-memory increment target recognition with supported pointer and index shapes. |
+| `Backend/CompilerTotalWideStructuralMemoryCaptures.lean` | Bidirectional captured-increment recognition with exact preserved alias knowledge. |
+| `Backend/CompilerTotalWideStructuralCoreTotal.lean` | Original ProgOk embedding into the eleven-family structural union, reusing published core acceptance and unchanged original totality. |
