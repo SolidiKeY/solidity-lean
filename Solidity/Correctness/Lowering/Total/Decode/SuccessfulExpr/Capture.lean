@@ -160,4 +160,162 @@ theorem infer_capture (S : Source.Ctx) (L : List (String × STy))
     ∃ d, Typed.inferN (n + 1) (S.at ((x, τ) :: L)) (.ident x) = some ⟨τ, d⟩ :=
   inferN_push (Γ := S.at L) x
 
+/-- The scalar producer's metadata, including repeated kind markers. -/
+def scalarShape (locals : ECtx) (e : RawExpr) : List (String × Nat) := Id.run do
+  let mut ws := match widthPath? C locals e with
+    | some (tb, key, .prim _) => shapeUnder tb key
+    | _ => match e with
+      | .name name => localShape locals name
+      | _ => exprShape C locals e
+  if let some ty := (rawFnTyOfExpr? C locals e).orElse (fun _ => fnTyOfExpr C locals e) then
+    ws := ("#" ++ ty, 0) :: ws
+  if let some n := bytesOf? C locals e then ws := ("#bytes", n) :: ws
+  for marker in ["#address", "#enum"] do
+    if let some n := markOf? C locals marker e then ws := (marker, n) :: ws
+  return ws
+
+/-- Exact successful producer outcomes; no metadata is normalized or discarded. -/
+inductive Outcome (e : RawExpr) (locals : ECtx) (next : Nat) :
+    (SProg C × RawExpr) → ECtx → Nat → Prop where
+  | kept : Outcome e locals next ([], e) locals next
+  | scalar (p : PrimTy) (v : Val C locals.toNCtx.ctx p)
+      (child : ∃ t, synth C locals.toNCtx e = .ok t ∧ t.toVal? = some ⟨p, v⟩)
+      (hf : checkFresh C locals (toString (Var.fresh "se" next)) = .ok ()) :
+      Outcome e locals next
+        ([.of locals.toNCtx (.declLocal p (.fresh "se" next) (some v))],
+          .name (toString (Var.fresh "se" next)))
+        ((toString (Var.fresh "se" next), .val p (widthIn C locals e)
+          (scalarShape C locals e)) :: locals) (next + 1)
+  | storage (R : RefTy) (sp : SPath C locals.toNCtx.ctx (.ref R))
+      (child : synth C locals.toNCtx e = .ok (.path (.ref R) sp))
+      (hf : checkFresh C locals (toString (Var.fresh "sp" next)) = .ok ()) :
+      Outcome e locals next
+        ([.of locals.toNCtx (.declStorage R (.fresh "sp" next) (some (.path sp)))],
+          .name (toString (Var.fresh "sp" next)))
+        ((toString (Var.fresh "sp" next), .alias R (exprShape C locals e)) :: locals) (next + 1)
+  | memory (R : RefTy) (mp : MPath C locals.toNCtx.ctx (.ref R))
+      (child : synth C locals.toNCtx e = .ok (.mpath (.ref R) mp))
+      (hf : checkFresh C locals (toString (Var.fresh "mv" next)) = .ok ()) :
+      Outcome e locals next
+        ([.of locals.toNCtx (.declMem R (.fresh "mv" next) (some (.alias mp)) rfl mp.mapFree)],
+          .name (toString (Var.fresh "mv" next)))
+        ((toString (Var.fresh "mv" next), .mem R (exprShape C locals e)) :: locals) (next + 1)
+
+/-- Observe both state layers, unlike the output-only expression observation. -/
+def RunOutcome (e : RawExpr) (action : ElabM (SProg C × RawExpr)) : Prop :=
+  ∀ sc locals next memo out locals' next' memo',
+    action sc (locals, next) memo = .ok ((out, (locals', next')), memo') →
+      memo' = memo ∧ Outcome C e locals next out locals' next'
+
+/-- Every successful capture has one of the four exact outcomes and preserves memo. -/
+private theorem captureExpr_outcome (e : RawExpr) : RunOutcome C e (captureExpr C e) := by
+  unfold captureExpr
+  extract_lets tail early
+  have ht (u : PUnit) : RunOutcome C e (tail u) := by
+    intro sc locals next memo out locals' next' memo' h
+    dsimp only [tail] at h
+    simp only [synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind, StateT.bind,
+      get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure, StateT.pure,
+      StateT.lift, Except.bind, Except.pure, liftM, monadLift, MonadLift.monadLift] at h
+    cases hs : synth C locals.toNCtx e with
+    | error err => simp only [hs] at h; cases h
+    | ok t =>
+      simp only [hs] at h
+      split at h
+      · cases h; exact ⟨rfl, .kept⟩
+      · cases h; exact ⟨rfl, .kept⟩
+      · simp only [bind, pure, ReaderT.bind, StateT.bind, captureRef_run, captureAs_run,
+          ReaderT.pure, StateT.pure, Except.bind, Except.pure] at h
+        cases hf : checkFresh C locals (toString (Var.fresh "sp" next)) with
+        | error err => simp only [hf, Except.map] at h; cases h
+        | ok unit => cases unit; simp only [hf, Except.map] at h
+                     cases h; exact ⟨rfl, .storage _ _ hs hf⟩
+      · simp only [bind, pure, ReaderT.bind, StateT.bind, captureRef_run, captureAs_run,
+          ReaderT.pure, StateT.pure, Except.bind, Except.pure] at h
+        cases hf : checkFresh C locals (toString (Var.fresh "mv" next)) with
+        | error err => simp only [hf, Except.map] at h; cases h
+        | ok unit => cases unit; simp only [hf, Except.map] at h
+                     cases h; exact ⟨rfl, .memory _ _ hs hf⟩
+      · cases hv : t.toVal? with
+        | none => simp only [hv] at h; cases h
+        | some pv =>
+          rcases pv with ⟨p, v⟩
+          simp only [hv, bind, pure, ReaderT.bind, StateT.bind, StateT.get,
+            ReaderT.pure, StateT.pure, Except.bind, Except.pure] at h
+          cases hfn : (rawFnTyOfExpr? C locals e).orElse (fun _ => fnTyOfExpr C locals e) <;>
+            cases hb : bytesOf? C locals e <;>
+            cases ha : markOf? C locals "#address" e <;>
+            cases he : markOf? C locals "#enum" e <;>
+            simp only [hfn, hb, ha, he, List.forIn_cons, List.forIn_nil, pure_bind,
+              bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+              Except.bind, Except.pure, captureAs_run, declareShape_run] at h
+          all_goals
+            cases hf : checkFresh C locals (toString (Var.fresh "se" next)) with
+            | error err => simp only [hf, Except.map] at h; cases h
+            | ok unit =>
+              cases unit
+              simp only [hf, Except.map, declareShape_run, ECtx.setShape,
+                beq_self_eq_true, ↓reduceIte] at h
+              cases h
+              refine ⟨rfl, ?_⟩
+              simpa only [scalarShape, hfn, hb, ha, he, List.forIn_cons,
+                List.forIn_nil, pure_bind] using
+                (Outcome.scalar (C := C) (e := e) (locals := locals) (next := next) p v ⟨t, hs, hv⟩ hf)
+  have he (u : PUnit) : RunOutcome C e (early u) := by
+    intro sc locals next memo out locals' next' memo' h
+    dsimp only [early] at h
+    simp only [pure_bind] at h
+    split at h
+    · rename_i name
+      cases hn : Var.ofName name with
+      | user userName =>
+        simp only [hn] at h
+        exact ht PUnit.unit sc locals next memo out locals' next' memo' h
+      | fresh base i =>
+        simp only [hn] at h
+        change (if ((C.rootType name).isSome || sc.mutableFreshNames.contains name ||
+            sc.inlined.any (fun r => decide (r.1 ≤ i) && decide (i < r.2))) then
+          tail PUnit.unit else pure ([], .name name)) sc (locals, next) memo = _ at h
+        split at h
+        · exact ht PUnit.unit sc locals next memo out locals' next' memo' h
+        · cases h; exact ⟨rfl, .kept⟩
+    · exact ht PUnit.unit sc locals next memo out locals' next' memo' h
+  intro sc locals next memo out locals' next' memo' h
+  split at h
+  · cases h; exact ⟨rfl, .kept⟩
+  · split at h
+    · cases h; exact ⟨rfl, .kept⟩
+    · exact he PUnit.unit sc locals next memo out locals' next' memo' h
+
+/-- The emitted declaration and metadata-bearing locals extend the same intrinsic context. -/
+def ContextOutcome (e : RawExpr) (locals : ECtx) (next : Nat)
+    (out : SProg C × RawExpr) (locals' : ECtx) (next' : Nat) : Prop :=
+    (out = ([], e) ∧ locals' = locals ∧ next' = next) ∨
+    ∃ (base : String) (t : LocalTy) (s : SStmt C),
+      base ∈ ["se", "sp", "mv"] ∧
+      out = ([s], .name (toString (Var.fresh base next))) ∧
+      locals' = (toString (Var.fresh base next), t) :: locals ∧
+      s.Γ = locals.toNCtx ∧ s.Γ' = locals'.toNCtx.ctx ∧ next' = next + 1
+
+/-- Exact metadata outcomes imply the emitted declaration's intrinsic context. -/
+theorem Outcome.context {e locals next out locals' next'}
+    (h : Outcome C e locals next out locals' next') :
+    ContextOutcome C e locals next out locals' next'  := by
+  cases h with
+  | kept => exact Or.inl ⟨rfl, rfl, rfl⟩
+  | scalar p v child hf => exact Or.inr ⟨"se", _, _, by simp, rfl, rfl, rfl, rfl, rfl⟩
+  | storage R sp child hf => exact Or.inr ⟨"sp", _, _, by simp, rfl, rfl, rfl, rfl, rfl⟩
+  | memory R mp child hf => exact Or.inr ⟨"mv", _, _, by simp, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Exhaustive actual-run metadata, child synthesis, canonical names and intrinsic
+context correspondence. Source type interpretation is a separate obligation. -/
+theorem captureExpr_success (e : RawExpr) (sc : ElabScope) (locals : ECtx)
+    (next : Nat) (memo : CallMemo) (out : SProg C × RawExpr) (locals' : ECtx)
+    (next' : Nat) (memo' : CallMemo)
+    (h : captureExpr C e sc (locals, next) memo = .ok ((out, (locals', next')), memo')) :
+    memo' = memo ∧ Outcome C e locals next out locals' next' ∧
+      ContextOutcome C e locals next out locals' next' := by
+  obtain ⟨hm, ho⟩ := captureExpr_outcome C e sc locals next memo out locals' next' memo' h
+  exact ⟨hm, ho, ho.context C⟩
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

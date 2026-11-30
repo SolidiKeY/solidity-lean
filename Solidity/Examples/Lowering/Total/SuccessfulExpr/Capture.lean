@@ -71,4 +71,8 @@ theorem source_conversion_refused : StmtD.inferSimple S (k := .body)
   infer_declInit_conversion_refused S [("a", .int IntTy.u256)] "se1"
     (d := .loc rfl rfl) rfl rfl rfl rfl
 
+/-- The exhaustive theorem covers literal passthrough without synthesis assumptions. -/
+theorem literal_outcome : Outcome C (.num 7) marked 1 ([], .num 7) marked 1 :=
+  (captureExpr_success C (.num 7) { funs := [] } marked 1 {} ([], .num 7) marked 1 {} rfl).2.1
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
