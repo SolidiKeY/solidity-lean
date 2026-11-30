@@ -1,30 +1,35 @@
 import Solidity.Source.Agreement.NormalBoolAssign
 
-/-! Existing intrinsic Source/model positions for a boolean beneath an arbitrary
-primitive pre. -/
 namespace Solidity.Source.Agreement
 
-/-- Existing Source index at the exact end of the primitive pre. -/
 def sourceBoolSlot (tail : List PrimTy) : (pre : List PrimTy) →
     Source.Idx (sourceContext (pre ++ .bool::tail)) .bool
   | [] => .here
   | _::ps => .there (sourceBoolSlot tail ps)
 
-/-- Existing model index at the same exact physical local position. -/
 def modelBoolSlot (tail : List PrimTy) : (pre : List PrimTy) →
     Solidity.Idx (modelContext (pre ++ .bool::tail)) (.val .bool)
   | [] => .here
   | _::ps => .there (modelBoolSlot tail ps)
 
-/-- Both indices count the same arbitrary pre; no unrelated index is chosen. -/
+example (pre tail : List PrimTy) :
+    (sourceBoolSlot tail pre).toNat = pre.length := by
+  induction pre with
+  | nil => rfl
+  | cons p ps ih => exact congrArg Nat.succ ih
+
+example (pre tail : List PrimTy) :
+    (modelBoolSlot tail pre).toNat = pre.length := by
+  induction pre with
+  | nil => rfl
+  | cons p ps ih => exact congrArg Nat.succ ih
+
 theorem bool_slot_position (pre tail : List PrimTy) :
     (sourceBoolSlot tail pre).toNat = (modelBoolSlot tail pre).toNat := by
   induction pre with
   | nil => rfl
   | cons p ps ih => exact congrArg Nat.succ ih
 
-/-- Actual existing local-set operations preserve correspondence at that slot.
-Every pre value and suffix value is retained; only the selected boolean changes. -/
 theorem bool_slot_set_related (D : Layout) (C : Contract) (H : HTy)
     (pre tail : List PrimTy)
     (ls : Locals D (sourceContext (pre ++ .bool::tail)))

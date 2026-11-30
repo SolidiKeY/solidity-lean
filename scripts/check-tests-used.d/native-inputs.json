@@ -1,5 +1,431 @@
 {
   "consumer_routes": {
+    "h62_remaining_data_inputs": [
+      {
+        "bindings": [
+          {
+            "blob": "0f17b171d978242a1e6db6447d3b1025e636d0e9",
+            "line": 14,
+            "path": "scripts/h62/item2/audit-readonly-calls/test_semantic_census.py"
+          },
+          {
+            "blob": "0f17b171d978242a1e6db6447d3b1025e636d0e9",
+            "line": 23,
+            "path": "scripts/h62/item2/audit-readonly-calls/test_semantic_census.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-readonly-calls/test_semantic_census.py"
+        ],
+        "driver": {
+          "blob": "0f17b171d978242a1e6db6447d3b1025e636d0e9",
+          "line": 77,
+          "path": "scripts/h62/item2/audit-readonly-calls/test_semantic_census.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "semantic-policy-json-read",
+        "path": "tests/h62/item2/audit-readonly-calls/semantic-policy.json",
+        "purpose": "Reviewed semantic-policy-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "3267664c782c2e7eaca676300013e731db50323c"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 18,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 21,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 26,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 183,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 210,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 264,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "7959500d77df619f6db0805b973193d2b473b84b",
+            "line": 25,
+            "path": "scripts/h62/item1/duplication-scanner/bind_signature_fixture.py"
+          },
+          {
+            "blob": "7959500d77df619f6db0805b973193d2b473b84b",
+            "line": 26,
+            "path": "scripts/h62/item1/duplication-scanner/bind_signature_fixture.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+        ],
+        "driver": {
+          "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+          "line": 269,
+          "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "run-controls-json-read",
+        "path": "tests/h62/item1/duplication-scanner/header-controls.json",
+        "purpose": "Reviewed run-controls-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "7558edd7d727e810a15560a773c43dd4d0696a18"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 18,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 21,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 27,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 203,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+            "line": 264,
+            "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+          },
+          {
+            "blob": "7959500d77df619f6db0805b973193d2b473b84b",
+            "line": 25,
+            "path": "scripts/h62/item1/duplication-scanner/bind_signature_fixture.py"
+          },
+          {
+            "blob": "7959500d77df619f6db0805b973193d2b473b84b",
+            "line": 26,
+            "path": "scripts/h62/item1/duplication-scanner/bind_signature_fixture.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+        ],
+        "driver": {
+          "blob": "9cf6eb556ff236312a45f9d9d3f9ca0995f7fcd5",
+          "line": 269,
+          "path": "scripts/h62/item1/duplication-scanner/header_dependencies.py"
+        },
+        "input_revision": "068eff45a0dfc0c6e035895a631cd7896cc66d0f",
+        "kind": "h62-remaining-data-input-role",
+        "operation": "run-pins-json-read",
+        "path": "tests/h62/item1/duplication-scanner/header-dependency-pins.json",
+        "purpose": "Reviewed run-pins-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit.",
+        "source_blob": "456f278a15cc350aeb22b3c7a84789ccc75cdb9e"
+      }
+    ],
+    "lean_source_data_inputs_v2": [
+      {
+        "cases": [
+          4,
+          6,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          27,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          101,
+          102,
+          107,
+          109,
+          125,
+          126,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          161,
+          163,
+          164,
+          165,
+          166,
+          167,
+          168,
+          169,
+          170,
+          171,
+          173,
+          174,
+          175,
+          176,
+          177,
+          189,
+          190,
+          191,
+          192,
+          193,
+          194,
+          195,
+          196,
+          197,
+          198,
+          199,
+          200,
+          201,
+          202,
+          203,
+          204,
+          205,
+          206,
+          207,
+          208,
+          209,
+          210,
+          211,
+          212,
+          213,
+          214,
+          215,
+          216,
+          217,
+          218,
+          219,
+          220,
+          221,
+          222,
+          223,
+          224,
+          225,
+          226,
+          228,
+          229,
+          230,
+          231,
+          232,
+          233,
+          234,
+          235,
+          236,
+          237,
+          238,
+          239,
+          240,
+          241,
+          242,
+          243,
+          244,
+          245,
+          246,
+          247,
+          248,
+          251,
+          252,
+          253,
+          254,
+          255,
+          256,
+          257,
+          258,
+          259,
+          260,
+          261,
+          262,
+          263,
+          264,
+          265,
+          266,
+          267,
+          268,
+          269,
+          270,
+          271,
+          272,
+          273,
+          274,
+          275,
+          276,
+          277,
+          278,
+          279,
+          280,
+          282,
+          283,
+          284,
+          286,
+          287,
+          288,
+          290,
+          291,
+          292,
+          293,
+          294,
+          295,
+          296,
+          297,
+          298,
+          299,
+          300,
+          301,
+          302,
+          303,
+          304,
+          305,
+          306,
+          307,
+          308,
+          309,
+          310,
+          311,
+          312,
+          313,
+          314,
+          315,
+          316,
+          317,
+          318,
+          319,
+          320,
+          322,
+          323,
+          324,
+          325,
+          326,
+          327,
+          328,
+          329,
+          330,
+          331,
+          332,
+          333,
+          334,
+          335,
+          336,
+          337
+        ],
+        "version": 2
+      }
+    ],
     "persistent_reads": [
       {
         "frames": [
@@ -89,6 +515,201 @@
         "runner": "committed-cli:scripts/h62/item4/generic-storageops/fixture_plan.py",
         "target": "tests/h62/item4/generic-storageops/fixture-plan-manifest.json",
         "target_blob": "ed1cdb424ac5ec2e97b003a80edc31d42ce667ed"
+      }
+    ],
+    "remaining_policy_sources": [
+      {
+        "bindings": [
+          {
+            "blob": "105adcb31443cb82afdb5e9cb8797278c733a248",
+            "line": 21,
+            "path": "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+          },
+          {
+            "blob": "105adcb31443cb82afdb5e9cb8797278c733a248",
+            "line": 24,
+            "path": "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+          },
+          {
+            "blob": "105adcb31443cb82afdb5e9cb8797278c733a248",
+            "line": 26,
+            "path": "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+          },
+          {
+            "blob": "105adcb31443cb82afdb5e9cb8797278c733a248",
+            "line": 17,
+            "path": "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+          },
+          {
+            "blob": "201ee352f143a3881e52e0544ffdcd93cb403664",
+            "line": 14,
+            "path": "scripts/h62/item1/packet-panic/diagnostic_policy.py"
+          },
+          {
+            "blob": "201ee352f143a3881e52e0544ffdcd93cb403664",
+            "line": 15,
+            "path": "scripts/h62/item1/packet-panic/diagnostic_policy.py"
+          },
+          {
+            "blob": "105adcb31443cb82afdb5e9cb8797278c733a248",
+            "line": 37,
+            "path": "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+          },
+          {
+            "blob": "105adcb31443cb82afdb5e9cb8797278c733a248",
+            "line": 87,
+            "path": "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+          },
+          {
+            "blob": "105adcb31443cb82afdb5e9cb8797278c733a248",
+            "line": 93,
+            "path": "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+          },
+          {
+            "blob": "105adcb31443cb82afdb5e9cb8797278c733a248",
+            "line": 102,
+            "path": "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item1/packet-panic/mcp_serial_diagnostic.py"
+        ],
+        "input_revision": "361a787e8bec027bdcee5786c5cd8611e781af3a",
+        "kind": "remaining-policy-source-role",
+        "operation": "conditional-default-project-git-policy",
+        "path": "tests/h62/item1/packet-panic/closure-project-retry/.gitignore",
+        "purpose": "Exact reviewed policy source retention only; no execution, pass or proof credit.",
+        "source_blob": "47e7243480aa13a5a4fa0087b6abef92928e8d3b"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "29ec34b8e120636df55b04c718c0e8ceb68ee20f",
+            "line": 12,
+            "path": "tests/h62/item1/packet-panic/closure-project-retry/lakefile.toml"
+          },
+          {
+            "blob": "73e17508eea91c1b7ad528b793259b123357a968",
+            "line": 1,
+            "path": "tests/h62/item1/packet-panic/PanicBytes.lean"
+          }
+        ],
+        "command": [
+          "LEAN_NUM_THREADS=1",
+          "lake",
+          "build",
+          "PanicBytes"
+        ],
+        "input_revision": "361a787e8bec027bdcee5786c5cd8611e781af3a",
+        "kind": "remaining-policy-source-role",
+        "operation": "declared-project-toolchain",
+        "path": "tests/h62/item1/packet-panic/closure-project-retry/lean-toolchain",
+        "purpose": "Exact reviewed policy source retention only; no execution, pass or proof credit.",
+        "source_blob": "a6aff065db2882c535684f8c5bcd4f16e9a23915"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "29ec34b8e120636df55b04c718c0e8ceb68ee20f",
+            "line": 12,
+            "path": "tests/h62/item1/packet-panic/closure-project/lakefile.toml"
+          },
+          {
+            "blob": "73e17508eea91c1b7ad528b793259b123357a968",
+            "line": 1,
+            "path": "tests/h62/item1/packet-panic/PanicBytes.lean"
+          }
+        ],
+        "command": [
+          "LEAN_NUM_THREADS=1",
+          "lake",
+          "build",
+          "PanicBytes"
+        ],
+        "input_revision": "361a787e8bec027bdcee5786c5cd8611e781af3a",
+        "kind": "remaining-policy-source-role",
+        "operation": "declared-project-toolchain",
+        "path": "tests/h62/item1/packet-panic/closure-project/lean-toolchain",
+        "purpose": "Exact reviewed policy source retention only; no execution, pass or proof credit.",
+        "source_blob": "a6aff065db2882c535684f8c5bcd4f16e9a23915"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "a44c21052e9734018f922ff4dc7d9c68f4dafa87",
+            "line": 78,
+            "path": "scripts/h62/item2/audit-precompiles/test_successor_acceptance.py"
+          },
+          {
+            "blob": "a44c21052e9734018f922ff4dc7d9c68f4dafa87",
+            "line": 4,
+            "path": "scripts/h62/item2/audit-precompiles/test_successor_acceptance.py"
+          },
+          {
+            "blob": "d3c1b15e0e63f6455fea83b6bf6bccfe8637d09d",
+            "line": 4,
+            "path": "scripts/h62/item2/audit-precompiles/successor_acceptance.py"
+          },
+          {
+            "blob": "f85a629ef472f0557fd1231a3f0b9aafe0a29de6",
+            "line": 16,
+            "path": "scripts/h62/item2/audit-precompiles/census.py"
+          },
+          {
+            "blob": "a44c21052e9734018f922ff4dc7d9c68f4dafa87",
+            "line": 5,
+            "path": "scripts/h62/item2/audit-precompiles/test_successor_acceptance.py"
+          },
+          {
+            "blob": "a44c21052e9734018f922ff4dc7d9c68f4dafa87",
+            "line": 8,
+            "path": "scripts/h62/item2/audit-precompiles/test_successor_acceptance.py"
+          },
+          {
+            "blob": "a44c21052e9734018f922ff4dc7d9c68f4dafa87",
+            "line": 10,
+            "path": "scripts/h62/item2/audit-precompiles/test_successor_acceptance.py"
+          }
+        ],
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item2/audit-precompiles/test_successor_acceptance.py"
+        ],
+        "input_revision": "361a787e8bec027bdcee5786c5cd8611e781af3a",
+        "kind": "remaining-policy-source-role",
+        "operation": "conditional-temporary-directory-git-policy",
+        "path": "tests/h62/item2/audit-precompiles/.gitignore",
+        "purpose": "Exact reviewed policy source retention only; no execution, pass or proof credit.",
+        "source_blob": "2e6fae61582ca0c651a15e263acebb7a474a3c95"
+      },
+      {
+        "bindings": [
+          {
+            "blob": "338f28a5037a5e873c0287730586a1ea5401fff9",
+            "line": 12,
+            "path": "tests/h62/item4/generic-p10/lakefile.toml"
+          },
+          {
+            "blob": "88d1de197b5066278aa538c9c1b1300d1d569904",
+            "line": 1,
+            "path": "tests/h62/item4/generic-p10/GenericP10.lean"
+          }
+        ],
+        "command": [
+          "LEAN_NUM_THREADS=1",
+          "lake",
+          "build",
+          "GenericP10"
+        ],
+        "input_revision": "361a787e8bec027bdcee5786c5cd8611e781af3a",
+        "kind": "remaining-policy-source-role",
+        "operation": "declared-project-toolchain",
+        "path": "tests/h62/item4/generic-p10/lean-toolchain",
+        "purpose": "Exact reviewed policy source retention only; no execution, pass or proof credit.",
+        "source_blob": "c00a53503cc3cc776c290056ed21ce7e5d80b083"
       }
     ]
   },

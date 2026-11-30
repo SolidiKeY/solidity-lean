@@ -131,8 +131,13 @@ def export_all(a):
     census=json.loads(a.census.read_text());mods=census['yul_modules']
     helper=root/'tests/h62/item6/migrate-yul/ExportInterfaces.lean'
     driver=root/'scripts/h62/item6/migrate-yul/build.py'
+    checkout=pathlib.Path(__file__).resolve().parents[4]
+    helper_hash=digest(checkout/'tests/h62/item6/migrate-yul/ExportInterfaces.lean')
+    driver_hash=digest(checkout/'scripts/h62/item6/migrate-yul/build.py')
+    if digest(helper)!=helper_hash:raise ValueError('baseline helper copy differs')
+    if digest(driver)!=driver_hash:raise ValueError('baseline driver copy differs')
     tool=a.toolchain.resolve();lib=a.lib.resolve()
-    manifest=dict(status='running',scope='persisted kernel declarations; source cases require prescribed builds',module_count=len(mods),census_sha256=digest(a.census),helper_sha256=digest(helper),wrapper_sha256=digest(__file__),modules=[])
+    manifest=dict(status='running',scope='persisted kernel declarations; source cases require prescribed builds',module_count=len(mods),census_sha256=digest(a.census),helper_sha256=helper_hash,driver_sha256=driver_hash,wrapper_sha256=digest(__file__),modules=[])
     path=out/'manifest.json'
     def save():path.write_text(json.dumps(manifest,indent=2)+'\n')
     missing=[n for n in mods if not (lib/(n.replace('.','/')+'.olean')).is_file()]
@@ -141,7 +146,7 @@ def export_all(a):
     save()
     try:
         for i,n in enumerate(mods):
-            if digest(helper)!=manifest['helper_sha256'] or digest(a.census)!=manifest['census_sha256']:raise ValueError('export inputs changed')
+            if digest(driver)!=driver_hash or digest(helper)!=helper_hash or digest(a.census)!=manifest['census_sha256']:raise ValueError('export inputs changed')
             if shutil.disk_usage(out).free<4*1024**3:raise ValueError('disk reserve below4GiB')
             base=lib/(n.replace('.','/')+'.olean')
             sources=[base]+[pathlib.Path(str(base)+suffix) for suffix in ['.private','.server'] if pathlib.Path(str(base)+suffix).exists()]

@@ -1,11 +1,8 @@
 import Solidity.Source.Agreement.BoolSlotNot
 
-/-! Computed-RHS local assignment in Source/model semantics. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- Actual RHS evaluation precedes the write; the expression returns the new
-value and its exact updated locals, retaining every Source nonlocal field. -/
 theorem bool_toggle_eval_source (pre tail : List PrimTy) (b : Bool)
     (G : Glob E) (F : Fr) (n : Nat)
     (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E)
@@ -16,8 +13,6 @@ theorem bool_toggle_eval_source (pre tail : List PrimTy) (b : Bool)
   exact source_run_bind_ok _ _ (ls, st) (ls, st) (.val (.bool (!b))) _
     (bool_not_eval_source pre tail b G F n ls st read) (by rfl)
 
-/-- The statement consumes that same evaluated assignment, discarding its value
-only after the actual local write. -/
 theorem bool_toggle_source (pre tail : List PrimTy) (b : Bool)
     (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E)
@@ -41,7 +36,6 @@ theorem bool_toggle_source (pre tail : List PrimTy) (b : Bool)
   exact source_run_bind_ok _ _ (.nil, st) (.nil, st)
     (RVal.val (Source.Val.bool (!b)), ls.set (sourceBoolSlot tail pre) (.bool (!b))) _ hs (by rfl)
 
-/-- The model reads its old selected value before updating that same slot. -/
 theorem bool_toggle_model (pre tail : List PrimTy)
     (model : Solidity.State C (modelContext (pre ++ .bool::tail))) :
     Solidity.Stmt.runC (.assignLocal (modelBoolSlot tail pre)
@@ -50,8 +44,6 @@ theorem bool_toggle_model (pre tail : List PrimTy)
         (!(TEnv.get (modelBoolSlot tail pre) model.env)), List.prefix_refl _⟩ := by
   rfl
 
-/-- Concrete computed-RHS producer; the operand and write value are derived
-from the same actual initial environments, not independent chosen values. -/
 theorem bool_toggle_step (pre tail : List PrimTy)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) :
     NormalStmtObligation (C := C) (R := R) (M := M) (k := k)
