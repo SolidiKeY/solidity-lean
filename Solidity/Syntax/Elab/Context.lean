@@ -1807,7 +1807,9 @@ theorem RawStmt.renameName_eq (x y : String) (s : RawStmt) :
     s.renameName x y =
       ((Id.run (s.mapExprsM (pure ∘ RawExpr.rename [(x, y)]))).renameQInv [(x, y)]).mapBlocks
         (·.map (RawStmt.renameName x y)) := by
-  cases s <;> simp only [renameName, mapExprsM, renameQInv, mapBlocks] <;> rfl
+  cases s <;> (conv => lhs; delta RawStmt.renameName; rw [WellFounded.fix_eq])
+  all_goals simp only [List.attach_map_val]
+  all_goals with_unfolding_all rfl
 
 /- A block-shape weight independent of expressions and identifier lengths.
 Initializers count twice to cover the freshener's loop-initialization expansion. -/
@@ -1826,62 +1828,63 @@ private def freshenWeights : List RawStmt → Nat
 end
 
 private theorem freshenWeight_pos (s : RawStmt) : 0 < freshenWeight s := by
-  cases s <;> simp only [freshenWeight] <;> omega
+  cases s <;> exact Nat.zero_lt_succ _
 
 private theorem freshenWeights_append (a b : List RawStmt) :
     freshenWeights (a ++ b) = freshenWeights a + freshenWeights b := by
   induction a with
   | nil => simp [freshenWeights]
-  | cons s ss ih => simp only [List.cons_append, freshenWeights, ih]; omega
-
-private theorem freshenWeight_exprs (f : RawExpr → RawExpr) (s : RawStmt) :
-    freshenWeight (Id.run (s.mapExprsM (pure ∘ f))) = freshenWeight s := by
-  cases s <;> rfl
-
-private theorem freshenWeight_qinv (ρ : List (String × String)) (s : RawStmt) :
-    freshenWeight (s.renameQInv ρ) = freshenWeight s := by
-  cases s <;> rfl
+  | cons s ss ih => simp only [List.cons_append, freshenWeights, ih, Nat.add_assoc]
 
 mutual
 private theorem freshenWeight_rename (x y : String) (s : RawStmt) :
     freshenWeight (s.renameName x y) = freshenWeight s := by
   cases s
   case ite c t e =>
-    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
-      freshenWeight, freshenWeights_rename x y t, freshenWeights_rename x y e]
+    rw [RawStmt.renameName_eq]
+    have h := congr (congrArg (fun a b => a + b + 1) (freshenWeights_rename x y t))
+      (freshenWeights_rename x y e)
+    exact h
   case unchecked b =>
-    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
-      freshenWeight, freshenWeights_rename x y b]
+    rw [RawStmt.renameName_eq]
+    exact congrArg (· + 1) (freshenWeights_rename x y b)
   case checked o b =>
-    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
-      freshenWeight, freshenWeights_rename x y b]
+    rw [RawStmt.renameName_eq]
+    exact congrArg (· + 1) (freshenWeights_rename x y b)
   case block b =>
-    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
-      freshenWeight, freshenWeights_rename x y b]
+    rw [RawStmt.renameName_eq]
+    exact congrArg (· + 1) (freshenWeights_rename x y b)
   case tryCall r g args rets ok err code pnc other =>
-    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
-      freshenWeight, freshenWeights_rename x y ok, freshenWeights_rename x y err, freshenWeights_rename x y pnc, freshenWeights_rename x y other]
+    rw [RawStmt.renameName_eq]
+    have h := congr (congrArg (fun a b => a + b + 1)
+      (congr (congrArg Nat.add (congr (congrArg Nat.add (freshenWeights_rename x y ok))
+        (freshenWeights_rename x y err))) (freshenWeights_rename x y pnc)))
+      (freshenWeights_rename x y other)
+    exact h
   case whileLoop a c b =>
-    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
-      freshenWeight, freshenWeights_rename x y b]
+    rw [RawStmt.renameName_eq]
+    exact congrArg (· + 1) (freshenWeights_rename x y b)
   case doWhile a b c =>
-    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
-      freshenWeight, freshenWeights_rename x y b]
+    rw [RawStmt.renameName_eq]
+    exact congrArg (· + 1) (freshenWeights_rename x y b)
   case loop a c b =>
-    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
-      freshenWeight, freshenWeights_rename x y b]
+    rw [RawStmt.renameName_eq]
+    exact congrArg (· + 1) (freshenWeights_rename x y b)
   case forLoop a i c u b =>
-    simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs,
-      freshenWeight, freshenWeights_rename x y i, freshenWeights_rename x y u, freshenWeights_rename x y b]
-  all_goals simp only [RawStmt.renameName, freshenWeight_qinv, freshenWeight_exprs]
-termination_by sizeOf s
+    rw [RawStmt.renameName_eq]
+    have h := congr (congrArg (fun a b => a + b + 2)
+      (congr (congrArg (fun a b => 2 * a + b) (freshenWeights_rename x y i))
+        (freshenWeights_rename x y u))) (freshenWeights_rename x y b)
+    exact h
+  all_goals rw [RawStmt.renameName_eq]; rfl
+termination_by structural s
 private theorem freshenWeights_rename (x y : String) (ss : List RawStmt) :
     freshenWeights (ss.map (RawStmt.renameName x y)) = freshenWeights ss := by
   cases ss with
   | nil => rfl
   | cons s ss => simp only [List.map_cons, freshenWeights, freshenWeight_rename x y s,
       freshenWeights_rename x y ss]
-termination_by sizeOf ss
+termination_by structural ss
 end
 
 /-- The names a statement declares in its own block. -/
@@ -1911,6 +1914,23 @@ def FreshenM.pick (x : String) : FreshenM String := do
   set (y :: taken)
   pure y
 
+private theorem freshenChildLt (a b : Nat) (h : a < b) : 2 * a + 1 < 2 * b := by
+  have hm := Nat.mul_le_mul_left 2 (Nat.succ_le_of_lt h)
+  change 2 * a + 2 ≤ 2 * b at hm
+  exact Nat.lt_of_lt_of_le (Nat.lt_succ_self (2 * a + 1)) hm
+private theorem freshenHeadLt (a b : Nat) : 2 * a < 2 * (a + b) + 1 := by
+  exact Nat.lt_succ_of_le (Nat.mul_le_mul_left 2 (Nat.le_add_right a b))
+private theorem freshenTailLt (a b c : Nat) (ha : 0 < a) (hc : c = b) :
+    2 * c + 1 < 2 * (a + b) + 1 := by
+  subst c
+  exact Nat.add_lt_add_right
+    (Nat.mul_lt_mul_of_pos_left (Nat.lt_add_of_pos_left ha) (by decide : 0 < 2)) 1
+private theorem freshenInitLt (a i u b : Nat) (ha : 0 < a) :
+    a + i + (u + b + 2) < 2 * (a + i) + u + b + 2 := by
+  have hp : 0 < a + i := Nat.lt_of_lt_of_le ha (Nat.le_add_right a i)
+  have h := Nat.add_lt_add_right (Nat.lt_add_of_pos_left (n := a + i) hp) (u + b + 2)
+  simpa only [Nat.two_mul, Nat.add_assoc] using h
+
 mutual
 
 /-- The statements `ss` of one block, `live` the names in Solidity's scope
@@ -1938,9 +1958,9 @@ def freshenList (flat : Bool) (live later : List String) :
     pure (s :: (← freshenList flat (own ++ live) later rest.val))
 termination_by ss => 2 * freshenWeights ss + 1
 decreasing_by
-  all_goals simp_all only [freshenWeights]
-  all_goals have := freshenWeight_pos s
-  all_goals omega
+  · exact freshenHeadLt (freshenWeight s) (freshenWeights ss)
+  · exact freshenTailLt (freshenWeight s) (freshenWeights ss) _
+      (freshenWeight_pos s) rest.property
 
 /-- A statement's blocks renamed apart: a raw block, `unchecked` and a `for`
 loop's initialisation are flat; a branch, a loop's body and a `try`'s
@@ -1968,8 +1988,13 @@ def freshenStmt (live later : List String) : RawStmt → FreshenM RawStmt
   | s => pure s
 termination_by s => 2 * freshenWeight s
 decreasing_by
-  all_goals simp only [freshenWeight, freshenWeights_append, freshenWeights]
-  all_goals first | omega | (have := freshenWeight_pos j; omega)
+  all_goals apply freshenChildLt
+  all_goals simp only [freshenWeight, freshenWeights_append, freshenWeights,
+    Nat.mul_zero, Nat.zero_add, Nat.add_zero]
+  all_goals first
+    | exact freshenInitLt _ _ _ _ (freshenWeight_pos j)
+    | (apply Nat.lt_succ_of_le
+       solve_by_elim [Nat.le_add_right_of_le, Nat.le_add_left_of_le, Nat.le_refl])
 
 end
 
