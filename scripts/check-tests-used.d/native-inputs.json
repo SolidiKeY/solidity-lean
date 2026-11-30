@@ -1,5 +1,21 @@
 {
   "consumer_routes": {
+    "persistent_reads": [
+      {
+        "frames": [
+          {
+            "blob": "d152ad6f2632913561e043c09104b99b4e2fd244",
+            "line": 33,
+            "path": "scripts/h62/item6/migrate-lowering/inspect_hash_overlay.py"
+          }
+        ],
+        "input_revision": "183a56170f8c3e4a55d0647bd90794bdbbc0722c",
+        "operation": "validated Python read of measured bytes",
+        "runner": "validated:scripts/h62/item6/migrate-lowering/inspect_hash_overlay.py",
+        "target": "tests/h62/item6/migrate-lowering/owner-inputs/collision-bound-overlay.json",
+        "target_blob": "e0b98aaf8aa9134fd6fa3f233af63228099e08c6"
+      }
+    ],
     "python_argument_reads": [
       {
         "command": [
@@ -134,6 +150,23 @@
         },
         "purpose": "Reviewed existing Python MCP drivers pass this exact Lean source to lean_diagnostic_messages. Source retention only; no execution, elaboration, pass, proof, fixture, child or EVM credit.",
         "source_blob": "e2abcf2765c28e019c9e8b67512dde6e4ea50fd4"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item6/migrate-lowering/inspect_hash_overlay.py"
+        ],
+        "entry_line": 32,
+        "input_revision": "183a56170f8c3e4a55d0647bd90794bdbbc0722c",
+        "input_scope": [
+          "tests/h62/item6/migrate-lowering/owner-inputs/collision-bound-overlay.json"
+        ],
+        "kind": "runnable-entrypoint",
+        "other_reads": "unresolved",
+        "path": "scripts/h62/item6/migrate-lowering/inspect_hash_overlay.py",
+        "purpose": "Historical exact-patch inspection verifies supplied JSON digest, target, applicability and computed postimage without applying the patch. DATA use only; no current validation, Lean, owner-approval or proof credit.",
+        "source_blob": "d152ad6f2632913561e043c09104b99b4e2fd244"
       }
     ]
   },
