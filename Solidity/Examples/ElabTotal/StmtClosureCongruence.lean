@@ -15,23 +15,39 @@ example (C : Contract) (rc : ElabRec C) (sc : ElabScope) (s : RawStmt) :
 example (C : Contract) (rc rc' : ElabRec C) (sc : ElabScope) :
     Agree sc (elabStmtPClosedWith C rc (.tupleAssign [] (.call "#sliceDecode" [.num 7])))
       (elabStmtPClosedWith C rc' (.tupleAssign [] (.call "#sliceDecode" [.num 7]))) := by
-  rw [elabStmtPClosedWith_sliceAssign, elabStmtPClosedWith_sliceAssign]
-  unfold sliceDecodePrefix sliceDecodeOpen sliceDecodeContinue
-  intro st m
-  change (Except.error "internal: a slice descriptor" :
-    Except String ((SProg C × (ECtx × Nat)) × CallMemo)) = .error "internal: a slice descriptor"
-  rfl
+  apply elabStmtPClosedWith_sliceAssign_agree
+  all_goals
+    intro out ho
+    rcases ho with ⟨st, m, st', m', h⟩
+    change Except.error "internal: a slice descriptor" = Except.ok ((out, st'), m') at h
+    cases h
 
 /-- The same refusal precedes tuple declaration, even with arbitrary callbacks. -/
 example (C : Contract) (rc rc' : ElabRec C) (sc : ElabScope) :
     Agree sc (elabStmtPClosedWith C rc (.tupleDecl [] (.call "#sliceDecode" [.num 7])))
       (elabStmtPClosedWith C rc' (.tupleDecl [] (.call "#sliceDecode" [.num 7]))) := by
-  rw [elabStmtPClosedWith_sliceDecl, elabStmtPClosedWith_sliceDecl]
-  unfold sliceDecodePrefix sliceDecodeOpen sliceDecodeContinue
-  intro st m
-  change (Except.error "internal: a slice descriptor" :
-    Except String ((SProg C × (ECtx × Nat)) × CallMemo)) = .error "internal: a slice descriptor"
-  rfl
+  apply elabStmtPClosedWith_sliceDecl_agree
+  all_goals
+    intro out ho
+    rcases ho with ⟨st, m, st', m', h⟩
+    change Except.error "internal: a slice descriptor" = Except.ok ((out, st'), m') at h
+    cases h
+
+/-- A refusing hoist needs no agreement on synthesized declarations or other
+callbacks, even when the remaining records are unrelated. -/
+example (C : Contract) (rc rc' : ElabRec C) (sc : ElabScope)
+    (x : String) (e : RawExpr) (err : String) :
+    Agree sc
+      (elabStmtPClosedWith C {rc with hoist := fun _ => throw err}
+        (.declMemory (.named "#sliceBase") x (some e)))
+      (elabStmtPClosedWith C {rc' with hoist := fun _ => throw err}
+        (.declMemory (.named "#sliceBase") x (some e))) := by
+  apply elabStmtPClosedWith_sliceBase_agree
+  · exact agree_refl _ _
+  · intro out ho
+    rcases ho with ⟨st, m, st', m', h⟩
+    change Except.error err = Except.ok ((out, st'), m') at h
+    cases h
 
 /-- An already opened descriptor still allocates its fresh name and runs the
 empty prelude; its exact offset and length are retained for the inner decode. -/
