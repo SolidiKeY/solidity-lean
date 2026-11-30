@@ -168,15 +168,24 @@ theorem cdToMem_ok {H : HeapTy} (F : Fr) (off len : Nat) {τ : STy}
     exact Hoare.bind (Hoare.conseq (allocRef_memX _ rfl (by trivial) (by trivial)
       (X := fun e y => MemOK E H y ∧ NotStuck e)) (fun y hy => ⟨hy, .string _⟩) (fun _ _ h => h) (fun _ _ h => h))
       fun _ => Hoare.pure' fun _ h => h
-  · cases σ
-    case array l e k => simp only [STy.decodableElem, STy.wordElem, Bool.false_eq_true] at hσ
-    all_goals
-      simp only [cdToMem, STy.loc?, reduceCtorEq, dite_false]
+  · have copyWords : Hoare (MemOK E H)
+        (do
+          let xs ← (List.range len).mapM fun j =>
+            (lift (decodeWord E.layout (cdWordAt F (off + 32 * j)) σ) : EM E Γ (Val E.layout σ))
+          return RVal.val (← allocRef (Data.array (D := E.layout) (l := .memory) (n := none)
+            xs.length (fun _ h => nomatch h) (fun k => .val (xs.get k)))))
+        (fun v y => MemOK E H y ∧ RValOK E y.2.heap.ty v)
+        (fun e y => MemOK E H y ∧ NotStuck e) := by
       refine Hoare.bind (List.mapM_ok _ (fun _ => Hoare.lift_ns (decodeWord_ok _ hσ)) _) fun xs => ?_
       exact Hoare.bind (Hoare.conseq (allocRef_memX _ rfl (by trivial) (by exact fun _ => ⟨_, rfl⟩)
           (X := fun e y => MemOK E H y ∧ NotStuck e))
         (fun y hy => ⟨hy, .array fun _ => .val (Val.refOK_of_loc (STy.decodableElem_loc hσ) _)⟩)
         (fun _ _ h => h) (fun _ _ h => h)) fun _ => Hoare.pure' fun _ h => h
+    cases σ
+    case array l e k => simp only [STy.decodableElem, STy.wordElem, Bool.false_eq_true] at hσ
+    all_goals
+      simp only [cdToMem, STy.loc?, reduceCtorEq, dite_false]
+      exact copyWords
   · simp only [cdToMem, dif_pos hc]
     exact Hoare.pure' fun _ h => ⟨h, trivial⟩
 

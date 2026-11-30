@@ -49,11 +49,8 @@ theorem source_local_alias_memOK {E : Source.Env} {Γ : Source.RCtx} {τ : Sourc
     (SH : Source.HeapTy) (hm : Source.MemOK E SH y) :
     Source.MemOK E SH (y.1.set dst (y.1.get src),y.2) := by
   have hv := Source.LocalsOK.get y.1 src hm.1.2
-  have hpres := Source.writeLoc_memOK (E := E) (Γ := Γ) (H := SH) F horizon (.local dst) (y.1.get src) y ⟨hm,hv⟩
-  have hw : (Source.writeLoc (E := E) (Γ := Γ) F horizon (.local dst) (y.1.get src)).run y=
-      (.ok (),(y.1.set dst (y.1.get src),y.2)) := rfl
-  rw [hw] at hpres
-  exact hpres
+  exact Source.writeLoc_local_mem (E := E) (Γ := Γ) (H := SH)
+    F horizon dst (y.1.get src) y ⟨hm,hv⟩
 
 /-- Generic typed reference identity transport, including reference-containing
 arrays. Source and target copy their actual INITIAL pointer, leaving both heaps
