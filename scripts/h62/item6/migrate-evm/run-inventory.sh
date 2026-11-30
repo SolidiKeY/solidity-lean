@@ -13,7 +13,8 @@ census=${5:-$artifacts/evidence/base-census.json}
 exec 9>/tmp/solidity-lean-feature-groups-20261025/writer.lock
 flock -n 9 || exit 3
 [[ ! -e "$artifacts/evidence/$label.jsonl" ]] || exit 2
-checkout=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd -P)
+driver_path=$(realpath -- "${BASH_SOURCE[0]}")
+checkout=$(cd -- "$(dirname -- "$driver_path")/../../../.." && pwd -P)
 # Authenticate the selected foreign helper against this driver's checkout.
 helper_sha256=$(python3 - "$checkout/$source" "$root/$source" <<'IDENTITY'
 import hashlib,sys
