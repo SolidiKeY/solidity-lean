@@ -83,7 +83,7 @@ theorem true_trace (assertion : Bool) (tail : Scalar.Stack) (s : State)
   have bound : tail.length ≤ 1024 := by omega
   have last : (encode (artifact true assertion []).code).length = target true assertion [] + 1 := by
     rw [target, immediate_value, length_encode, code]
-    simp only [Selection.ExecutionTrace.size_append, condition_size, size,
+    simp only [size,
       List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Instr.size,
       List.map_append, List.sum_append_nat]
     have small := condition_size true
