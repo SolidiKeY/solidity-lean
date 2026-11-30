@@ -25,6 +25,16 @@ private def ty (e : Syn .expr) : Option STy := (Typed.infer Γ e).map (·.1)
 #guard ty (.assign .add (.ident "x") (.ident "b")) = none
 #guard ty (.exp two (.lit (.num (.dec 5 1 0)))) = none
 
+/-- Wrapping power remains outside the frozen compound decoder. -/
+example : Solidity.Correctness.Lowering.Total.Decode.assignOp .powW = none :=
+  wrapping_assign_decoder_refused .pow
+/-- Constant-first inference also covers wrapping addition. -/
+example : ∃ d, Typed.inferN 3 Γ (.addSub .add two two) = some ⟨.rational (Q.ofInt 4), d⟩ :=
+  inferN_wrappingConst .add rfl
+/-- A fractional constant exponent is refused even when both children infer. -/
+example : Typed.inferN 3 Γ (.exp two (.lit (.num (.dec 5 1 0)))) = none :=
+  inferN_powW_unfolded rfl rfl rfl rfl rfl
+
 /-- Operand equations compose through the actual addition inference branch. -/
 example : ∃ d, Typed.inferN 3 Γ (.addSub .add (.ident "x") two) =
     some ⟨.int IntTy.u256, d⟩ :=
@@ -43,7 +53,7 @@ example : ∃ d, Typed.inferN 3 Γ (.exp two two) = some ⟨.rational (Q.ofInt 4
 /-- Expanded power assignment composes actual recursive inference equations. -/
 example : ∃ d, Typed.inferN 4 Γ (WrapOp.pow.assignSyntax (.ident "x") two) =
     some ⟨.int IntTy.u256, d⟩ :=
-  ⟨_, inferN_wrappingAssign .pow rfl (inferN_powW rfl rfl rfl rfl rfl) rfl rfl⟩
+  ⟨_, inferN_powW_assign rfl rfl rfl rfl rfl rfl rfl rfl⟩
 /-- Boolean compound RHS is refused despite successful inference of both children. -/
 example : Typed.inferN 3 Γ (.assign .add (.ident "x") (.ident "b")) = none :=
   inferN_compound_refused .add (by decide) rfl rfl rfl
@@ -67,12 +77,18 @@ private def wrapPower : RExpr E0 [u8] u8 :=
   .assign (.local .here) (.shiftLike .exp (.local .here) (.const (Q.ofInt 2)) (by decide))
 
 /-- The compound read sees the RHS write before reading the old target value. -/
-example : intOf ((evalE (G0 .legacy) F0 12 readAfterRhs).run (smallOne, St.init E0)) = some 4 := by decide
+example : intOf ((evalE (G0 .legacy) F0 12 readAfterRhs).run (smallOne, St.init E0)) = some 4 := by
+  unfold readAfterRhs
+  rw [eval_compound_order]
+  decide
 /-- Compound target read order is the same for the other pipeline. -/
 example : intOf ((evalE (G0 .viaIR) F0 12 readAfterRhs).run (smallOne, St.init E0)) = some 4 := by decide
 /-- Legacy power reads the base after the effectful exponent. -/
 example : intOf ((evalE (G0 .legacy) {F0 with checked := false} 12 powerWrite).run
-    (smallOne, St.init E0)) = some 4 := by decide
+    (smallOne, St.init E0)) = some 4 := by
+  unfold powerWrite
+  rw [eval_assign_order, eval_power_order]
+  decide
 /-- Via-IR power holds the base before the effectful exponent. -/
 example : intOf ((evalE (G0 .viaIR) {F0 with checked := false} 12 powerWrite).run
     (smallOne, St.init E0)) = some 1 := by decide
