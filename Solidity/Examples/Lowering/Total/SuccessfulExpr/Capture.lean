@@ -37,6 +37,19 @@ theorem doubled_refused : localTy doubled = none ∧ localTyW doubled = none ∧
 #guard match result (.name "n") [("n", .val .uint 8)] with
   | .ok (.name "se1", locals, 2) => locals == [("se1", .val .uint 8), ("n", .val .uint 8)]
   | _ => false
+-- Successful synthesis erases width validity; capture copies even seven bits.
+-- This is a boundary of unconditional Source integer reconstruction, not an
+-- exclusion from the successful-producer theorem.
+#guard match result (.name "n") [("n", .val .uint 7)] with
+  | .ok (.name "se1", locals, 2) => locals == [("se1", .val .uint 7), ("n", .val .uint 7)]
+  | _ => false
+
+/-- No Source integer can represent the preserved seven-bit width. -/
+theorem no_seven_bit_source_integer (t : Source.IntTy) : t.bits ≠ 7 := by
+  intro h
+  have lower := t.valid.2.1
+  omega
+
 -- A fresh capture already in scope remains untouched.
 #guard match result (.name "se0") [("se0", .val .uint 8)] with
   | .ok (.name "se0", locals, 1) => locals == [("se0", .val .uint 8)]
@@ -59,6 +72,31 @@ private def addressDecl : Syn .simple :=
 theorem source_address_decl : ∃ d, StmtD.inferSimple S (k := .body)
     sourceLocals addressDecl = some ⟨("se1", .address false) :: sourceLocals, d⟩ :=
   ⟨_, infer_declInit S sourceLocals "se1" (d := .loc rfl rfl) rfl rfl rfl rfl⟩
+
+private def narrow : ECtx := [("n", .val .uint 8)]
+private def narrowVal : Val C narrow.toNCtx.ctx .uint := .simple (.local .here)
+/-- The narrow scalar outcome feeds the integer bridge and Source inference.
+The concrete producer run is checked separately above. -/
+theorem source_uint8_decl (T : Tables) (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) : ∃ d,
+    StmtD.inferSimple S (k := .body) [("n", .int IntTy.u8)]
+      (.declVar (.varDecl (.elem (.int false 8 (by decide))) none "se1") (.some (.ident "n"))) =
+      some ⟨[("se1", .int IntTy.u8), ("n", .int IntTy.u8)], d⟩ := by
+  have h := Outcome.scalar (C := C) (e := .name "n") (locals := narrow) (next := 1)
+    .uint narrowVal ⟨.val .uint narrowVal, by
+      simp [synth, narrow, ECtx.toNCtx, NCtx.lookupTy, NCtx.idx, NCtx.find, LocalTy.toLTy, narrowVal, Except.map] <;> rfl, rfl⟩ rfl
+  have hi := integer_outcome C S [("n", .int IntTy.u8)] (T := T) (R := R)
+    (i := IntTy.u8) (d := .loc rfl rfl) ⟨.name "n", rfl⟩
+    (t := .val .uint narrowVal) (v := narrowVal) (by
+      simp [synth, narrow, ECtx.toNCtx, NCtx.lookupTy, NCtx.idx, NCtx.find, LocalTy.toLTy, narrowVal, Except.map] <;> rfl) rfl rfl rfl h
+  rcases hi with empty | ⟨x, hx, _, _, sd, hd⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    have result : ∃ d, StmtD.inferSimple S (k := .body) [("n", .int IntTy.u8)]
+        (.declVar (.varDecl (.elem (.int false 8 (by decide))) none (toString x))
+          (.some (.ident "n"))) = some ⟨[(toString x, .int IntTy.u8), ("n", .int IntTy.u8)], d⟩ :=
+      ⟨sd, hd⟩
+    rw [← name]
+    exact result
 
 /-- A data-location annotation on the scalar address declaration is refused. -/
 theorem source_location_refused : StmtD.inferSimple S (k := .body) sourceLocals

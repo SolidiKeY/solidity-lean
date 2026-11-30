@@ -318,4 +318,41 @@ theorem captureExpr_success (e : RawExpr) (sc : ElabScope) (locals : ECtx)
   obtain ⟨hm, ho⟩ := captureExpr_outcome C e sc locals next memo out locals' next' memo' h
   exact ⟨hm, ho, ho.context C⟩
 
+/-- The actual producer's integer case, including primitive reads through paths.
+The local child equations identify sign, width, kind metadata and Source syntax.
+Other Source kinds and initial-context correspondence remain separate obligations. -/
+theorem integer_outcome (S : Source.Ctx) (L : List (String × STy))
+    {T : Tables} {R : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {i : Source.IntTy} {d : Typed (S.at L) a (.int i)}
+    (child : CallSpellExt.ExprX T R e a ∧ Typed.infer (S.at L) a = some ⟨.int i, d⟩)
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {t : TExpr C locals.toNCtx.ctx}
+    {v : Val C locals.toNCtx.ctx (if i.signed then .int else .uint)}
+    (ht : synth C locals.toNCtx e = .ok t)
+    (hv : t.toVal? = some ⟨(if i.signed then .int else .uint), v⟩)
+    (hw : widthIn C locals e = i.bits) (hs : scalarShape C locals e = [])
+    (h : Outcome C e locals next out locals' next') :
+    out.1 = [] ∨ ∃ x : Var, out.2 = .name (toString x) ∧
+      locals' = (toString x, .val (if i.signed then .int else .uint) i.bits) :: locals ∧
+      Var.ofName (toString x) = x ∧
+      ∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl (.elem (.int i.signed i.bits i.valid)) none (toString x)) (.some a)) =
+        some ⟨(toString x, .int i) :: L, sd⟩ := by
+  cases h with
+  | kept => exact Or.inl rfl
+  | scalar p w hc hf =>
+    obtain ⟨u, hu, huval⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans ht)
+    subst u
+    have eq := Option.some.inj (huval.symm.trans hv)
+    cases eq
+    refine Or.inr ⟨.fresh "se" next, rfl, ?_, fresh_roundTrip "se" (by simp) next, ?_⟩
+    · simp only [hw, hs]
+    · have hi : (STy.int i).implicit S.isBase S.mapFree (.int i) = true := by
+        change i.implicit i = true
+        simp [Source.IntTy.implicit]
+      exact ⟨_, infer_declInit S L _ (τ := .int i) (d := d) rfl rfl child.2 hi⟩
+  | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+  | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
