@@ -1,5 +1,6 @@
 import Solidity.Goals.StructuralTotalWide
 import Solidity.Backend.CompilerTotalWideStructuralCoreTotal
+import Solidity.Backend.CompilerTotalWideStructuralMemoryScalars
 import Solidity.Backend.CompilerTotalWideStructuralCore
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCaptures
 import Solidity.Backend.CompilerTotalWideStructuralCoreConverse
@@ -742,5 +743,52 @@ example (b : Nat) (K : AliasEnv) {s : Name}
   cases hs with
   | core hc => nomatch hc
   | field _ _ hp => nomatch hp
+
+-- Scalar statement recognition preserves full alias lists, even at base zero.
+example (K : AliasEnv) (dst : Idx Γ (.val .uint)) (src : Idx Γ (.mem (.array .uint))) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.assignLocal dst (.mlen (.var src rfl) rfl)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryAssignLocalSyntax_iff 0 dst _).mp
+    (.assignLocal dst (.length rfl (.local src rfl)))
+
+example (K : AliasEnv) (p : PrimTy) (x : Var) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.declLocal p x none) = some out ∧
+      out.frag = AliasEnv.toFrag (.val p :: Γ) (.stable :: K) :=
+  (finiteMemoryDeclLocalSyntax_iff 0 p x none).mp
+    (.declLocal p x none (by intro v hv; cases hv))
+
+example (K : AliasEnv) (src : Idx Γ (.mem (.array .uint))) (x : Var) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.declLocal .uint x (some (.mlen (.var src rfl) rfl))) = some out ∧
+      out.frag = AliasEnv.toFrag (.val .uint :: Γ) (.stable :: K) :=
+  (finiteMemoryDeclLocalSyntax_iff 0 .uint x _).mp
+    (.declLocal .uint x _ (by intro v hv; cases hv; exact .length rfl (.local src rfl)))
+
+-- Primitive storage writes may read memory; this is compiler admission, not execution success.
+example (K : AliasEnv) (src : Idx Γ (.mem (.array .uint))) (r : Name)
+    (hr : C.rootType r = some .uint) :
+    ∃ out, Evm.Memory.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.assign (.root r hr) (.val (.mlen (.var src rfl) rfl))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryStorageWriteSyntax_iff 0 _ _).mp
+    (.storageWrite (.root false r hr) (.length rfl (.local src rfl)))
+
+example (K : AliasEnv) (src : Idx Γ (.mem (.array .bool))) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.require (.readMem (.index .dyn (.var src rfl) (.simple (.lit 0 rfl))))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryRequireSyntax_iff 0 _).mp
+    (.require (.readArray (.local src rfl) (.core (.simple (.lit 0 rfl)))))
+
+-- Successful revert recognition cannot manufacture different output alias knowledge.
+example (b : Nat) (K L : AliasEnv) (hne : L ≠ K) :
+    ¬ ∃ out, Evm.Memory.compileStmt (C := C) b (AliasEnv.toFrag Γ K) .revert = some out ∧
+      out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (finiteMemoryRevertSyntax_iff b).mpr h
+  cases hs
+  exact hne rfl
 
 end Solidity.Examples.Goals.StructuralTotalWide
