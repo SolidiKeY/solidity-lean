@@ -5,7 +5,6 @@ These runs are independent interpreter controls, not native/source fixtures. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- Copying head outward and then back retains the original head in both slots. -/
 theorem primitive_copy_sequence_head_survives (p : PrimTy)
     (head old : Source.Val E.layout (sourceTy p))
     (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E)) (st : St E) :
@@ -17,7 +16,6 @@ theorem primitive_copy_sequence_head_survives (p : PrimTy)
       (.ok (.normal (.cons head (.cons head .nil))), (.nil, st)) := by
   cases p <;> rfl
 
-/-- Reversing the order actually retains the original deeper value instead. -/
 theorem primitive_copy_sequence_deep_survives (p : PrimTy)
     (head old : Source.Val E.layout (sourceTy p))
     (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E)) (st : St E) :
@@ -29,7 +27,6 @@ theorem primitive_copy_sequence_deep_survives (p : PrimTy)
       (.ok (.normal (.cons old (.cons old .nil))), (.nil, st)) := by
   cases p <;> rfl
 
-/-- The actual target model also retains the original head, not a swapped pair. -/
 theorem primitive_copy_sequence_model_heads (p : PrimTy)
     (model : Solidity.State C (modelContext [p,p])) :
     let mid := model.setLocal (modelPrimitiveSlot p [] [p]) model.env.1
@@ -45,7 +42,6 @@ theorem primitive_copy_sequence_not_swap (D : Layout) (C : Contract) (H : HTy) :
   cases related with
   | cons head rest => exact false_not_true D head
 
-/-- Inward-first model execution retains the original deeper value in both slots. -/
 theorem primitive_copy_inward_model_deep (p : PrimTy)
     (model : Solidity.State C (modelContext [p,p])) :
     let mid := model.setLocal .here (TEnv.get (modelPrimitiveSlot p [] [p]) model.env)
@@ -53,7 +49,6 @@ theorem primitive_copy_inward_model_deep (p : PrimTy)
       (model.env.2.1, model.env.2.1, ()) := by
   rfl
 
-/-- Actual bool computations from the same initial model state do not commute. -/
 theorem primitive_copy_orders_not_commute
     (model : Solidity.State C (modelContext [.bool,.bool])) :
     let initial := (model.setLocal .here true).setLocal (.there .here) false
