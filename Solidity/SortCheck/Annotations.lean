@@ -322,8 +322,6 @@ def preFixStorageRootWriteCopySource : TacletReadAnn :=
   { keyName := "storageRootWriteCopySource"
     reads := [sread .value (.fixed .int)] }
 
-/-- `storageRootWriteCopySource_struct`:
-the struct half of the duplicated rule pair. -/
 def preFixStorageRootWriteCopySourceStruct : TacletReadAnn :=
   { keyName := "storageRootWriteCopySource_struct"
     reads := [sread .value (.fixed .struct)] }
