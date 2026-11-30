@@ -347,7 +347,7 @@ InternalFlow.RuntimeFrameV3AllocatingScopedCheckControls	9289
 InternalFlow.RuntimeFrameV3AllocatingScopedEndpoint	22789
 InternalFlow.RuntimeFrameV3AllocatingScopedTransport	4069
 InternalFlow.RuntimeFrameV3AllocatingSource	11544
-InternalFlow.RuntimeFrameV3AllocatingSourceCertificate	13064
+InternalFlow.RuntimeFrameV3AllocatingSourceCertificate	13362
 InternalFlow.RuntimeFrameV3AllocatingSourceViews	2160
 InternalFlow.RuntimeFrameV3AllocatingTurnViews	1454
 InternalFlow.RuntimeFrameV3AllocatingValueViews	1935
@@ -455,7 +455,7 @@ InternalFlow.RuntimeFrameV3RecursiveResult	5092
 InternalFlow.RuntimeFrameV3RecursiveReturn	13636
 InternalFlow.RuntimeFrameV3RecursiveScopeCheck	15273
 InternalFlow.RuntimeFrameV3RecursiveScopeClient	9460
-InternalFlow.RuntimeFrameV3RecursiveScopeCompiler	8032
+InternalFlow.RuntimeFrameV3RecursiveScopeCompiler	8355
 InternalFlow.RuntimeFrameV3RecursiveScopeLaws	3373
 InternalFlow.RuntimeFrameV3RecursiveSource	8058
 InternalFlow.RuntimeFrameV3RecursiveUnwind	33346
@@ -659,7 +659,7 @@ MemoryCopies.NestedStorageLive	6142
 MemoryCopies.NestedStorageLiveInterface	830
 MemoryCopies.NestedStorageLoop	23097
 MemoryCopies.NestedStorageLoopInterface	1168
-MemoryCopies.NestedStorageParent	15903
+MemoryCopies.NestedStorageParent	16309
 MemoryCopies.NestedStorageParentInterface	679
 MemoryCopies.NestedStoragePath	19355
 MemoryCopies.NestedStoragePathInterface	1948
@@ -682,7 +682,7 @@ MemoryCopies.RuntimeGrowth	6433
 MemoryCopies.RuntimeGrowthInterface	221
 MemoryCopies.RuntimeLiveArray	16615
 MemoryCopies.RuntimeLiveArrayInterface	1660
-MemoryCopies.RuntimeMemoryArray	20142
+MemoryCopies.RuntimeMemoryArray	20938
 MemoryCopies.RuntimeMemoryArrayInterface	1768
 MemoryCopies.RuntimePathArray	21849
 MemoryCopies.RuntimePathArrayInterface	1948
@@ -821,7 +821,7 @@ MemoryOps.SnapshotReferenceSchedules	9764
 MemoryOps.SnapshotSchedule	9760
 MemoryOps.SnapshotScheduleControls	18527
 MemoryOps.SnapshotScheduleGrowth	13044
-MemoryOps.SourceAlias	12739
+MemoryOps.SourceAlias	13238
 MemoryOps.SourceAssignment	17113
 MemoryOps.SourceCalldataBinding	18798
 MemoryOps.SourceCalldataBoolSlice	13643
@@ -960,7 +960,7 @@ Passes.AssignmentSubtractionPass	2606
 Passes.AssignmentSubtractionPins	69313
 Passes.AxiomPins	184525
 Passes.BitwiseValueContext	2751
-Passes.Boundary	1498
+Passes.Boundary	1574
 Passes.Bytes.Coverage	63860
 Passes.Bytes.Stage	37457
 Passes.CaptureAliases	2047
@@ -1016,7 +1016,7 @@ Passes.EffectfulReferencePairPins	38984
 Passes.EffectfulShortCircuit	2741
 Passes.EffectfulShortCircuitControls	23661
 Passes.EffectfulShortCircuitPins	56730
-Passes.EmittedTail	1872
+Passes.EmittedTail	2297
 Passes.EntryReception	7989
 Passes.EntryReceptionControls	11980
 Passes.EntryReceptionPins	30083
@@ -1065,7 +1065,7 @@ Passes.LoopSequence	1618
 Passes.MachineSar	5662
 Passes.MachineSarPins	4856
 Passes.MappedSequence	4152
-Passes.MappedTail	1607
+Passes.MappedTail	1796
 Passes.MemoryAssociation	9100
 Passes.MemoryAssociationControls	16290
 Passes.MemoryAssociationPins	23314
@@ -1427,7 +1427,7 @@ StorageOps.IndexedOperations	4811
 StorageOps.LaterClearFrames	4261
 StorageOps.LayoutAccess	3643
 StorageOps.Lifecycle	4391
-StorageOps.LifecycleNumeric	9500
+StorageOps.LifecycleNumeric	9777
 StorageOps.LifecyclePaths	3105
 StorageOps.LifecycleSchedules	19529
 StorageOps.LivePrefix	2200

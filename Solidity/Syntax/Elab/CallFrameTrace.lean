@@ -78,4 +78,36 @@ theorem runRecursiveFrame_erase [FreshNames]
     | error err => rfl
     | ok placed => cases placed; rfl
 
+/-- Success records the actual callback result and both final state layers,
+followed by the exact placement. This is a frame equation, not caller occurrence. -/
+theorem runRecursiveFrame_eq_ok_iff [FreshNames]
+    (stmt : List RawStmt → ElabM (SProg C)) (input : RecursiveFrameInput C F)
+    (output : RecursiveFrameOutput C F) :
+    runRecursiveFrame stmt input = .ok output ↔
+      (((stmt input.raw).run input.scope).run
+        (input.locals, input.afterLowerCounter)).run {} =
+        .ok ((output.elaborated, output.afterLocals), output.afterMemo) ∧
+      SProg.chain input.placementNames F output.elaborated = .ok output.placed := by
+  rcases output with ⟨parts', locals', memo', placed'⟩
+  unfold runRecursiveFrame
+  simp only [StateT.run]
+  cases hrun : (stmt input.raw).run input.scope
+      (input.locals, input.afterLowerCounter) {} with
+  | error err => simp only [Bind.bind, Except.bind, reduceCtorEq, false_and]
+  | ok result =>
+    rcases result with ⟨⟨parts, locals⟩, memo⟩
+    cases hchain : SProg.chain input.placementNames F parts with
+    | error err =>
+      simp_all only [Bind.bind, Except.bind, reduceCtorEq, Except.ok.injEq, Prod.mk.injEq,
+        and_assoc, false_iff, not_and]
+      intro hp _ _
+      subst parts'
+      simp only [hchain, reduceCtorEq, not_false_eq_true]
+    | ok placed =>
+      simp_all only [Bind.bind, Except.bind, Pure.pure, Except.pure, Except.ok.injEq,
+        RecursiveFrameOutput.mk.injEq, Prod.mk.injEq, and_assoc, and_congr_right_iff]
+      intro hp _ _
+      subst parts'
+      simp only [hchain, Except.ok.injEq]
+
 end Solidity.ElabCallTrace
