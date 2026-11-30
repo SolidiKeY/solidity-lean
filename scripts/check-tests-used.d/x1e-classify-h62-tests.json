@@ -66,6 +66,19 @@
         "kind": "source-only-program",
         "entry_line": 97,
         "purpose": "Existing default checker program with an exact top-level entry. External inputs, required arguments, selected checkout and artifact prerequisites remain conditional. Source retention only; no passing invocation, fixture/helper, child, generated-output, Lean proof or runtime acceptance credit."
+      },
+      {
+        "path": "scripts/h62/item6/migrate-backend/api_inventory.py",
+        "input_revision": "a6469b9bf2488df6a4a98aaec817dec59788509e",
+        "source_blob": "5b58267d3510189331ebb81813b2ea63aab2c225",
+        "command": [
+          "python3",
+          "-B",
+          "scripts/h62/item6/migrate-backend/api_inventory.py"
+        ],
+        "kind": "source-only-program",
+        "entry_line": 196,
+        "purpose": "Existing top-level argparse subcommand program for prepare, prepare-controls, index and compare operations. Actual subcommands require their declared input/output options; the bare entry prefix is not a configured invocation. Source retention only; no invocation, pass, read-anchor, helper, child, generated-output, Lean proof or runtime acceptance credit."
       }
     ]
   },
@@ -260,6 +273,22 @@
         ],
         "operation": "default-manifest-json-read",
         "purpose": "Reviewed default-manifest-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit."
+      }
+    ],
+    "lean_source_data_inputs_v2": [
+      {
+        "version": 2,
+        "cases": [
+          338,
+          339,
+          340,
+          341,
+          342,
+          343,
+          344,
+          345,
+          346
+        ]
       }
     ]
   }
