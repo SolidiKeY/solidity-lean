@@ -55,11 +55,20 @@ theorem source_shadowed_capture : ∃ d, Typed.inferN 1
 private def sourceLocals : List (String × STy) := [("a", .address false)]
 private def addressDecl : Syn .simple :=
   .declVar (.varDecl (.elem .address) none "se1") (.some (.ident "a"))
-#guard (StmtD.inferSimple S (k := .body) sourceLocals addressDecl).map (·.1) =
-  some (("se1", .address false) :: sourceLocals)
--- A location annotation on a scalar and a uint-to-address initializer are refused.
-#guard (StmtD.inferSimple S (k := .body) sourceLocals
-  (.declVar (.varDecl (.elem .address) (some .memory) "se1") (.some (.ident "a")))).isNone
-#guard (StmtD.inferSimple S (k := .body) [("a", .int IntTy.u256)] addressDecl).isNone
+/-- The Source address declaration extends the actual inferred context. -/
+theorem source_address_decl : ∃ d, StmtD.inferSimple S (k := .body)
+    sourceLocals addressDecl = some ⟨("se1", .address false) :: sourceLocals, d⟩ :=
+  ⟨_, infer_declInit S sourceLocals "se1" (d := .loc rfl rfl) rfl rfl rfl rfl⟩
+
+/-- A data-location annotation on the scalar address declaration is refused. -/
+theorem source_location_refused : StmtD.inferSimple S (k := .body) sourceLocals
+    (.declVar (.varDecl (.elem .address) (some .memory) "se1") (.some (.ident "a"))) = none :=
+  infer_declInit_location_refused S sourceLocals "se1" _ rfl rfl
+
+/-- Successful inference of the integer child does not admit uint-to-address conversion. -/
+theorem source_conversion_refused : StmtD.inferSimple S (k := .body)
+    [("a", .int IntTy.u256)] addressDecl = none :=
+  infer_declInit_conversion_refused S [("a", .int IntTy.u256)] "se1"
+    (d := .loc rfl rfl) rfl rfl rfl rfl
 
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
