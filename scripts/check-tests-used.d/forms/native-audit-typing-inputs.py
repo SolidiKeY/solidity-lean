@@ -1,6 +1,7 @@
 # H3009: opt-in source retention for individually reviewed bounded native-loop
-# inputs. Loaded only through registry.py. No production bindings are admitted
-# until x1e publishes its exact 16-path handoff and each path passes review.
+# inputs. Loaded only through registry.py. Fifteen test sources reviewed
+# individually from x1e's published H3009 handoff; the sixteenth loop input is
+# production Solidity/Frontend/Static/Closure.lean, not admitted as a new root.
 #
 # Row: kind, path, source_blob, input_revision (full commit), command (the
 # driver's bare python3 -B entry prefix), driver {path, blob, line}, bindings
@@ -13,8 +14,60 @@
 # No fragment rows, default roots, exclusions, guards or caps are changed.
 H62_NATIVE_AUDIT_KIND = 'h62-native-audit-input-role'
 H62_NATIVE_AUDIT_PREFIX = 'h62-native-audit-input:'
-# (target, blob, driver, driver blob, line, ordered provenance frame tuples)
-H62_NATIVE_AUDIT_REVIEWED = frozenset()
+# Reviewed at 929a4c1997a2ecb12c9abac6bcac14867642ae7c against x1e handoff
+# f957a9666cfd300795ed7a068557c8ef758cc9f8 (coordinator evidence commit
+# 0e6ae4f247a14bcf707b7d9571e8bc02335851a4, checkpoint/native-audit-typing-bindings.json).
+# check_closure.py:198 enters main; ROOT:17 fixes cwd, TESTS:21 fixes the test
+# prefix. The explicit list:65 passes each path unchanged through command:71
+# to Popen:76, cwd=ROOT, env:63. No subprocess is launched here. Lean executable,
+# -j1/--memory=11000/--tstack=131072, isolated -o, prerequisite/hash/version
+# assertions, 4 GiB reserve and 120-second stop remain unchanged. Earlier guards
+# and external artifacts can prevent all execution. No successful run assumed.
+# Direct invocation, not import reachability, justifies each source below.
+# Imports identify source context only: this role grants none of their credit.
+H62_NATIVE_AUDIT_DRIVER = 'scripts/h62/item2/audit-typing/check_closure.py'
+H62_NATIVE_AUDIT_DRIVER_BLOB = '20dc7fe5dcc3476f863f15c003d6b7456976a0b9'
+H62_NATIVE_AUDIT_BINDINGS = tuple((H62_NATIVE_AUDIT_DRIVER, H62_NATIVE_AUDIT_DRIVER_BLOB, n)
+                                 for n in (198, 71, 76))
+# Per-case (test filename, exact source blob). All are literal inputs at line65.
+H62_NATIVE_AUDIT_SOURCES = (
+    # Reflection commands; imports Lean, no theorem/pass claim from reflection.
+    ('DeclarationCensus', 'e30c8b629cb56f132b5a5dfecd2d223d7ac3e80a'),
+    # Closure premise witnesses; imports the production Closure boundary.
+    ('ClosureWitnesses', '14499dd00086e1b4447e43b7abf3b0d33edf84a1'),
+    # Module census; imports Closure and DeclarationCensus, invokes #audit_module.
+    ('ClosureCensus', '925e7b811138636d6b19468ad1b8a80aed12b0ca'),
+    # Witness/axiom reports and negative fidelity control; imports DeclarationCensus/ClosureWitnesses.
+    ('ClosureFidelity', 'abe043a2a8c7f6815eec9eaeec1c883a10144442'),
+    # List premise bundles; imports Solidity.Typing.Values.
+    ('ValuesListsWitnesses', 'd5eb97f2732dc10227a6736cce05b8c4bb6118ac'),
+    # List census/fidelity and refusal control; imports Closure/DeclarationCensus/ValuesListsWitnesses.
+    ('ValuesListsFidelity', 'd0ed9a7df8f7a2530a5c4fbae7df684e914d6a10'),
+    # Default/rank bundles and infeasibility boundary; imports Solidity.Typing.Values.
+    ('ValuesDefaultsWitnesses', 'af178d60efe27f47cce26a495688e8cce3ac6cf5'),
+    # Default fidelity and negative premise control; imports DeclarationCensus/ValuesDefaultsWitnesses.
+    ('ValuesDefaultsFidelity', 'ed6a730cb80dd59a0352bb8c14e8a6e168ff2152'),
+    # Supported static units and rejection boundaries; imports Certificates/UnitsExamples.
+    ('UnitsSuccess', 'a49fa73f02744c0f116bd508da66a08c19939b68'),
+    # Units full-input/axiom reports; imports DeclarationCensus/UnitsSuccess.
+    ('UnitsSuccessFidelity', '8c7277decd4d376f2dbffffb562ec13f3ad79fe0'),
+    # Monotonicity/decision bundles and infeasible inputs; imports ValuesDefaultsWitnesses.
+    ('ValuesHeredWitnesses', 'cd688bf1209d72fe8108092c7c29d3abd8a330d2'),
+    # Hereditary fidelity/reports and negative bundle control; imports DeclarationCensus/ValuesHeredWitnesses.
+    ('ValuesHeredFidelity', '1a2d1ba14c56eacabd29e5a67d341f8f20e5077a'),
+    # Strip/delete/overlay bundles and rejection boundary; imports ValuesDefaultsWitnesses.
+    ('ValuesOpsWitnesses', '70b67ff82783695629193b5126b007c8a1023f2b'),
+    # Operation fidelity/reports and negative bundle control; imports DeclarationCensus/ValuesOpsWitnesses.
+    ('ValuesOpsFidelity', 'b75491689787ef7b826b44851964b8bff656ff67'),
+    # Committed generated census, directly consumed; imports DeclarationCensus plus sixteen
+    # named Solidity frontend/typing modules. No regeneration or imported-module credit.
+    ('ProvisionedCensus', 'abee62f5a449142448863a96b542456cee0eaf32'),
+)
+# (target, blob, driver, driver blob, loop line, ordered invocation provenance)
+H62_NATIVE_AUDIT_REVIEWED = frozenset(
+    ('tests/h62/item2/audit-typing/' + name + '.lean', blob,
+     H62_NATIVE_AUDIT_DRIVER, H62_NATIVE_AUDIT_DRIVER_BLOB, 65, H62_NATIVE_AUDIT_BINDINGS)
+    for name, blob in H62_NATIVE_AUDIT_SOURCES)
 
 
 def _h62_audit_shared(name): return globals()[name]
@@ -88,6 +141,8 @@ def h62_native_audit_controls(env):
               'source_blob': blob(repo, driver), 'command': ['python3', '-B', driver], 'entry_line': 1,
               'purpose': 'Synthetic driver source.'}
     saved = H62_NATIVE_AUDIT_REVIEWED
+    assert len(saved) == len(H62_NATIVE_AUDIT_SOURCES) == 15
+    assert all(r[0].startswith('tests/h62/item2/audit-typing/') for r in saved)
     try:
         H62_NATIVE_AUDIT_REVIEWED = frozenset({_h62_audit_key(role)})
         base_model, base = run(repo, standalone=[source])
@@ -127,8 +182,7 @@ def h62_native_audit_controls(env):
         H62_NATIVE_AUDIT_REVIEWED = frozenset()
         rejected(repo, 'unreviewed H62', standalone=[source, role])
     finally: H62_NATIVE_AUDIT_REVIEWED = saved
-    if not saved:
-        rejected(repo, 'unreviewed H62', standalone=[source, role])
+    rejected(repo, 'unreviewed H62', standalone=[source, role])
 
 
 _h62_audit_shared('register_source_role')(H62_NATIVE_AUDIT_KIND, h62_native_audit_root, late=True)
