@@ -996,8 +996,24 @@ partial def RawStmt.anyDeep (p : RawStmt → Bool) (s : RawStmt) : Bool :=
   p s || s.blocks.any (·.any (RawStmt.anyDeep p))
 
 /-- `f` of the statement, then of each one in its blocks, at any depth. -/
-partial def RawStmt.flatMapDeep {α : Type} (f : RawStmt → List α) (s : RawStmt) : List α :=
-  f s ++ s.blocks.flatMap (·.flatMap (RawStmt.flatMapDeep f))
+def RawStmt.flatMapDeep {α : Type} (f : RawStmt → List α) (s : RawStmt) : List α :=
+  f s ++ match s with
+    | .ite _ t e => t.flatMap (RawStmt.flatMapDeep f) ++ e.flatMap (RawStmt.flatMapDeep f)
+    | .unchecked b | .checked _ b | .block b => b.flatMap (RawStmt.flatMapDeep f)
+    | .tryCall _ _ _ _ ok err _ pnc other =>
+        ok.flatMap (RawStmt.flatMapDeep f) ++ (err.flatMap (RawStmt.flatMapDeep f) ++
+          (pnc.flatMap (RawStmt.flatMapDeep f) ++ other.flatMap (RawStmt.flatMapDeep f)))
+    | .whileLoop _ _ b | .doWhile _ b _ | .loop _ _ b => b.flatMap (RawStmt.flatMapDeep f)
+    | .forLoop _ i _ u b => i.flatMap (RawStmt.flatMapDeep f) ++
+        (b.flatMap (RawStmt.flatMapDeep f) ++ u.flatMap (RawStmt.flatMapDeep f))
+    | _ => []
+termination_by s
+
+/-- The total traversal has the original ordered block-traversal equation. -/
+theorem RawStmt.flatMapDeep_eq {α : Type} (f : RawStmt → List α) (s : RawStmt) :
+    s.flatMapDeep f = f s ++ s.blocks.flatMap (·.flatMap (RawStmt.flatMapDeep f)) := by
+  cases s <;> simp only [flatMapDeep, blocks, List.flatMap_cons,
+    List.flatMap_nil, List.append_nil]
 
 /-- Whether a `return` occurs in the statement. -/
 def RawStmt.hasReturn (s : RawStmt) : Bool :=
@@ -2066,7 +2082,7 @@ function is `Stmt.callRec`: its body elaborated once per frame, lazily, in a
 frame whose names every frame shares (`ElabScope.recs`). -/
 
 /-- The functions an expression calls, by name. -/
-partial def RawExpr.callees (e : RawExpr) : List String :=
+def RawExpr.callees (e : RawExpr) : List String :=
   match e with
   | .call g as => g :: as.flatMap RawExpr.callees
   | .named g _ as => g :: as.flatMap RawExpr.callees
@@ -2076,6 +2092,19 @@ partial def RawExpr.callees (e : RawExpr) : List String :=
   | .modular _ a b k => a.callees ++ b.callees ++ k.callees
   | .tuple as => as.flatMap RawExpr.callees
   | .num _ | .name _ | .bool _ | .env _ => []
+
+/-- The total expression traversal retains every original branch and call order. -/
+theorem RawExpr.callees_eq (e : RawExpr) : e.callees =
+  match e with
+  | .call g as => g :: as.flatMap RawExpr.callees
+  | .named g _ as => g :: as.flatMap RawExpr.callees
+  | .field a _ | .unop _ a | .incDec _ a | .newArr _ a => a.callees
+  | .index a b | .binop _ a b | .assign a b | .opAssign _ a b => a.callees ++ b.callees
+  | .ternary c a b => c.callees ++ a.callees ++ b.callees
+  | .modular _ a b k => a.callees ++ b.callees ++ k.callees
+  | .tuple as => as.flatMap RawExpr.callees
+  | .num _ | .name _ | .bool _ | .env _ => [] := by
+  cases e <;> simp only [callees]
 
 /-- The functions a block calls, at any depth: a statement `g(a);` too. -/
 def RawStmt.calleesList (ss : List RawStmt) : List String :=

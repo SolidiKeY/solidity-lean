@@ -109,4 +109,37 @@ example [FreshNames] {C : Contract} {F : Ctx}
     SProg.chain input.placementNames F output.elaborated = .ok output.placed :=
   (runRecursiveFrame_eq_ok_iff stmt input output).mp h
 
+/-- Recursion classification now reduces in the kernel on an actual self-call.
+This control does not assert binding, production or caller provenance. -/
+example : isRecursiveC
+    { vars := [], funs := [("f", { params := [], body := [.call (.name "f") []] })] }
+    "f" = true := by
+  let d : FunDecl := { params := [], body := [.call (.name "f") []] }
+  let c : Contract := { vars := [], funs := [("f", d)] }
+  change isRecursiveC c "f" = true
+  have hd : FunDecl.callees d = ["f"] := by
+    simp only [FunDecl.callees, d, RawStmt.calleesList, List.flatMap_cons,
+      List.flatMap_nil, RawStmt.flatMapDeep_eq, RawStmt.blocks, RawStmt.exprs,
+      RawExpr.callees_eq, List.append_nil]
+  have hv : FunDecl.valueCallees c d = [] := by
+    unfold FunDecl.valueCallees
+    rw [hd]
+    simp only [c, d, List.flatMap_cons, List.flatMap_nil,
+      RawStmt.flatMapDeep_eq, RawStmt.blocks, List.append_nil]
+    rfl
+  unfold isRecursiveC reachableC
+  simp only [reachableBy, show c.funs = [("f", d)] from rfl, Semantics.lookupBy, List.length_cons, List.length_nil,
+    ↓reduceIte, Option.map_some, Option.getD_some, apply_ite, hd, hv, List.append_nil]
+  rw [Std.Range.forIn_eq_forIn_range']
+  rfl
+
+example {α : Type} (f : RawStmt → List α) (s : RawStmt) :
+    s.flatMapDeep f = f s ++ s.blocks.flatMap (·.flatMap (RawStmt.flatMapDeep f)) :=
+  RawStmt.flatMapDeep_eq f s
+
+/-- Nested call traversal retains order and duplicate callees. -/
+example : (RawExpr.call "f" [.call "g" [], .call "f" []]).callees = ["f", "g", "f"] := by
+  simp only [RawExpr.callees_eq, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+    List.cons_append, List.nil_append]
+
 end Solidity.Examples.Lowering.Sim.AssociationV2
