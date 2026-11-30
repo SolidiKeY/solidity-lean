@@ -426,6 +426,7 @@ import Solidity.Examples.Lowering.Total.FunctionTypeRefs
 import Solidity.Examples.Lowering.Total.FunctionTypeRoundTrip
 import Solidity.Examples.Lowering.Total.MetadataRepresentation
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation
+import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
 import Solidity.Examples.Lowering.Total.ReferenceDecode
 import Solidity.Examples.Lowering.Total.ReferenceStateDecode
@@ -439,6 +440,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulContext
 import Solidity.Examples.Lowering.Total.SuccessfulExpr
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Tuple
+import Solidity.Examples.Lowering.Total.SuccessfulStmt.Fuel
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps
 import Solidity.Examples.Lowering.Total.TransientDecode
 import Solidity.Examples.MemoryFloor
