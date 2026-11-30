@@ -274,22 +274,6 @@
         "operation": "default-manifest-json-read",
         "purpose": "Reviewed default-manifest-json-read source binding, conditional on selecting this checkout and the reviewed/default arguments where applicable; guards and external prerequisites remain required. Source retention only; no invocation, execution, pass, read-anchor, helper, import, output, proof or runtime credit."
       }
-    ],
-    "lean_source_data_inputs_v2": [
-      {
-        "version": 2,
-        "cases": [
-          338,
-          339,
-          340,
-          341,
-          342,
-          343,
-          344,
-          345,
-          346
-        ]
-      }
     ]
   }
 }
