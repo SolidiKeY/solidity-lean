@@ -1017,6 +1017,8 @@ import Solidity.Backend.Passes.Boundary
 import Solidity.Backend.Passes.Bytes.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Accepted
 import Solidity.Backend.Passes.Bytes.FullMachine.Checked
+import Solidity.Backend.Passes.Bytes.FullMachine.CheckedMemory
+import Solidity.Backend.Passes.Bytes.FullMachine.CheckedTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Control
 import Solidity.Backend.Passes.Bytes.FullMachine.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Effect
