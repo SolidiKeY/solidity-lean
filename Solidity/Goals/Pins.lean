@@ -42,3 +42,9 @@ import Solidity.Goals.Total
   100 219 21 39 141 138 74 71
   99 115 206 34 209 113 105 45
   166 228 217 234 69 212 209 191 end gp_fuel 96
+
+#goal_pin Solidity.Goals.proseCalibratedRatioRuleSound "H503" gp_bytes
+  59 75 68 160 31 253 230 149
+  108 191 22 245 159 45 132 118
+  25 165 72 187 87 94 112 106
+  206 254 141 3 96 62 152 86 end gp_fuel 96
