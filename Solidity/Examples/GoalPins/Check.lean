@@ -31,6 +31,10 @@ private theorem empty_check_ok (env : Environment) (fuel : Nat) :
     AuthorizedTriples, collect, encodeAll, matchBytes, bind, Except.bind,
     Pure.pure, Except.pure]
 
+/-- The executable checker accepts the clean empty fixture with no fuel. -/
+example (env : Environment) : check ⟨env, []⟩ 0 manifest [] = .ok () := by
+  exact empty_check_ok env 0
+
 /-- At zero fuel the reference graph also has exactly the successful empty result. -/
 example (env : Environment) (out : Except Error Unit)
     (h : CheckGraph ⟨env, []⟩ manifest [] 0 out) : out = .ok () := by
