@@ -48,12 +48,8 @@
 | `Examples/Tactics/LibraryTryControls.lean` | Wrong role/identity/frame, decoder/input/static refusals, exact storage alias and atomic rollback controls. |
 | `Examples/Tactics/LibraryTrySourceIR.lean` | Separately compiled via-IR original linked source with all ordered output certificates. |
 
-M1 try producer side witnesses: `Evm/TryByteImage.lean` bounds scalar-frame
-byte images and overlap/snapshots; `Evm/TryByteCapture.lean` reuses typed
-allocation and raw halt; `Evm/TryPanicProducer.lean` computes the source-linked
-36-byte component. `Examples/Tactics/TryPanicProducer.lean` keeps constructed-call
-controls distinct. See [bounded milestone](../feature-work/diamond-try-m1.md); none
-admits physical assembly or proves target-byte/original-callee transport.
+M1 producer witnesses: `Evm/TryByteImage.lean` bounds scalar-frame byte images and overlap/snapshots; `Evm/TryByteCapture.lean` reuses typed allocation/raw halt; `Evm/TryPanicProducer.lean` computes the source-linked 36-byte component.
+`Examples/Tactics/TryPanicProducer.lean` separates constructed-call controls. The [bounded milestone](../feature-work/diamond-try-m1.md) neither admits physical assembly nor proves target-byte/original-callee transport.
 
 | Module | Purpose |
 |---|---|

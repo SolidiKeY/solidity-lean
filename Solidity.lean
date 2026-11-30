@@ -3122,6 +3122,7 @@ import Solidity.Language.FixedPoint.Conformance
 import Solidity.Language.FixedPoint.Laws
 import Solidity.Language.FixedPoint.Literals
 import Solidity.Language.FixedPoint.Storage
+import Solidity.LeanInventory.Sound
 import Solidity.Lowering.G16.AddressLiterals
 import Solidity.Lowering.G16.Arithmetic
 import Solidity.Lowering.G16.Comparisons
