@@ -102,18 +102,21 @@ jobs:
       # need them in .lake/build (scripts/ci/restore-lake-artifacts.py).
       - name: Restore fetched artifacts
         run: python3 scripts/ci/restore-lake-artifacts.py
+      - name: Prepare isolated regression telescope helper
+        env:
+          LEAN_NUM_THREADS: '1'
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d "$RUNNER_TEMP/language-lowering-regressions.XXXXXX")
+          echo "H62_REGRESSION_WORK=$work" >> "$GITHUB_ENV"
+          mkdir -p "$work/tests/h62/item2/audit-language"
+          lake env lean -j1 --tstack=131072 -o "$work/tests/h62/item2/audit-language/FullTelescopeWitness.olean" tests/h62/item2/audit-language/FullTelescopeWitness.lean
+          echo "LEAN_PATH=$work${LEAN_PATH:+:$LEAN_PATH}" >> "$GITHUB_ENV"
       - name: Check retained language and lowering regressions
         env:
           LEAN_NUM_THREADS: '1'
         run: |
           set -euo pipefail
-          cd "$(git rev-parse --show-toplevel)"
-          export LEAN_NUM_THREADS=1
-          work=$(mktemp -d)
-          trap 'rm -rf "$work"' EXIT
-          mkdir -p "$work/tests/h62/item2/audit-language"
-          export LEAN_PATH="$work${LEAN_PATH:+:$LEAN_PATH}"
-          lake env lean -j1 --tstack=131072 -o "$work/tests/h62/item2/audit-language/FullTelescopeWitness.olean" tests/h62/item2/audit-language/FullTelescopeWitness.lean
           lake env lean -j1 --tstack=131072 tests/h62/item2/audit-language/FixedPointAbiWitness.lean
           lake env lean -j1 --tstack=131072 tests/h62/item2/audit-language/FixedPointLawWitness.lean
           lake env lean -j1 --tstack=131072 tests/h62/item2/audit-language/FixedPointLiteralWitness.lean
@@ -123,6 +126,9 @@ jobs:
           lake env lean -j1 --tstack=131072 tests/h62/item2/audit-language/SourceTypingWitness.lean
           lake env lean -j1 --tstack=131072 tests/h62/item2/audit-language/SourceValueWitness.lean
           lake env lean -j1 --tstack=131072 tests/h62/item2/audit-v07-lowering/ResultTelescopeAudit.lean
+      - name: Clean isolated regression artifacts
+        if: always()
+        run: rm -rf "$H62_REGRESSION_WORK"
       - name: Check executable goal-binding kernel replay
         env:
           LEAN_NUM_THREADS: '1'
