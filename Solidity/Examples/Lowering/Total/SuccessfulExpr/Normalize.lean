@@ -178,4 +178,10 @@ example (T : Decode.Tables) (R : Registry) (hc : R.claims "f" = false) :
     (funs := funs) (d := (funs[0]).2) rfl named12 children12 hc
     (.cons (.num 1) (.cons (.num 2) .nil)) rfl rfl rfl⟩
 
+-- The operation evaluator preserves actual Source timeout, including its state.
+example {E : Source.Env} {Δ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
+    (a b : Source.RExpr E Δ .bool) (st : Source.Locals E.layout Δ × Source.St E) :
+    evalWrapE .add G F 0 a b none true st = (.error .timeout, st) :=
+  evalWrapE_child_halt .add G F 0 a b none true st st .timeout rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
