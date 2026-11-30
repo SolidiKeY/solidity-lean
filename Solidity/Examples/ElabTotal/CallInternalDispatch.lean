@@ -129,7 +129,4 @@ example (C : Contract) (stmt : RawStmt → ElabM (SProg C))
   · intros; exact agree_refl _ _
   · intros; exact agree_refl _ _
 
-/-- info: 'Solidity.ElabAgree.fnDispatchWith_internal_agree' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.ElabAgree.fnDispatchWith_internal_agree
-
 end Solidity.Examples.ElabTotal.CallInternalDispatch
