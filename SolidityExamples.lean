@@ -342,6 +342,7 @@ import Solidity.Examples.Goals.Loops
 import Solidity.Examples.Goals.LoopsDecode
 import Solidity.Examples.Goals.LoopsProducer
 import Solidity.Examples.Goals.LoweringDiagramV2
+import Solidity.Examples.Goals.LoweringDiagramV3
 import Solidity.Examples.Goals.LoweringSim
 import Solidity.Examples.Goals.OffCriticalPath
 import Solidity.Examples.Goals.OpcodeEval
@@ -362,6 +363,8 @@ import Solidity.Examples.Goals.Total
 import Solidity.Examples.Goals.TotalWide
 import Solidity.Examples.Goals.TrustedSurfaceClosed
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact
+import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedArtifact
+import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedEmission
 import Solidity.Examples.Goals.YulLayoutPilot
 import Solidity.Examples.Goals.YulLayoutView
 import Solidity.Examples.InputReduction
@@ -555,6 +558,7 @@ import Solidity.Examples.Summaries.StorageChain
 import Solidity.Examples.Summaries.Support
 import Solidity.Examples.Summaries.Token
 import Solidity.Examples.Summaries.Vault
+import Solidity.Examples.Syntax.Elab.ValuesV2
 import Solidity.Examples.Tactics.AbiFeatures
 import Solidity.Examples.Tactics.AbiFeaturesImport
 import Solidity.Examples.Tactics.AbiHexCall
