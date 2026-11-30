@@ -109,6 +109,7 @@ jobs:
           set -euo pipefail
           work=$(mktemp -d "$RUNNER_TEMP/language-lowering-regressions.XXXXXX")
           echo "H62_REGRESSION_WORK=$work" >> "$GITHUB_ENV"
+          echo "H62_REGRESSION_ORIGINAL_LEAN_PATH=${LEAN_PATH-}" >> "$GITHUB_ENV"
           mkdir -p "$work/tests/h62/item2/audit-language"
           lake env lean -j1 --tstack=131072 -o "$work/tests/h62/item2/audit-language/FullTelescopeWitness.olean" tests/h62/item2/audit-language/FullTelescopeWitness.lean
           echo "LEAN_PATH=$work${LEAN_PATH:+:$LEAN_PATH}" >> "$GITHUB_ENV"
@@ -128,7 +129,9 @@ jobs:
           lake env lean -j1 --tstack=131072 tests/h62/item2/audit-v07-lowering/ResultTelescopeAudit.lean
       - name: Clean isolated regression artifacts
         if: always()
-        run: rm -rf "$H62_REGRESSION_WORK"
+        run: |
+          rm -rf "$H62_REGRESSION_WORK"
+          echo "LEAN_PATH=$H62_REGRESSION_ORIGINAL_LEAN_PATH" >> "$GITHUB_ENV"
       - name: Check executable goal-binding kernel replay
         env:
           LEAN_NUM_THREADS: '1'
