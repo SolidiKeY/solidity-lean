@@ -1045,6 +1045,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.ConditionalEmission
 import Solidity.Backend.Passes.Bytes.FullMachine.Control
 import Solidity.Backend.Passes.Bytes.FullMachine.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Effect
+import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentEntry
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentImageLossless
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInitialize
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInput
@@ -2267,6 +2268,7 @@ import Solidity.Correctness.Lowering.Total.Decode.Self
 import Solidity.Correctness.Lowering.Total.Decode.Spelling
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Tuple
 import Solidity.Correctness.Lowering.Total.Decode.Tables
 import Solidity.Correctness.Lowering.Total.Decode.Widths
 import Solidity.Correctness.Lowering.Total.Decode.WithExpr
