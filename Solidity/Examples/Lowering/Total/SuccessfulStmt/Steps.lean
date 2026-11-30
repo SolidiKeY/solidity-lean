@@ -106,4 +106,48 @@ example : ∃ d, ItemsD.inferN 3 C []
     (.cons (.uncheckedItem (.block (.cons (.stmtItem (.simpleStmt init)) .nil))) .nil :
       Syn (.list (.item ⟨false, false⟩))) = some ⟨[], d⟩ := ⟨_, inferItems_unchecked rfl inferItems_nil⟩
 
+-- Builtin abrupt calls use the same expression-statement equation.
+example : InfersAs 1 C []
+    (.simpleStmt (.exprStmt (.call (.ident "require")
+      (.positional (.cons (.lit (.bool true)) .nil)))) : Syn (.stmt ⟨false, false⟩)) [] :=
+  ⟨_, inferN_simple (inferSimple_expr rfl rfl)⟩
+example : InfersAs 1 C []
+    (.simpleStmt (.exprStmt (.call (.ident "assert")
+      (.positional (.cons (.lit (.bool true)) .nil)))) : Syn (.stmt ⟨false, false⟩)) [] :=
+  ⟨_, inferN_simple (inferSimple_expr rfl rfl)⟩
+example : InfersAs 1 C []
+    (.simpleStmt (.exprStmt (.call (.ident "revert") (.positional .nil))) :
+      Syn (.stmt ⟨false, false⟩)) [] :=
+  ⟨_, inferN_simple (inferSimple_expr rfl rfl)⟩
+
+-- An uninitialized declaration also extends all three for-loop child contexts.
+example : InfersAs 2 C []
+    (.forStmt (.some decl) (.some test) (.some update) .continueStmt :
+      Syn (.stmt ⟨false, false⟩)) [] :=
+  ⟨_, inferN_forInit (inferSimple_decl rfl rfl)
+    (inferOptCond_some rfl) (inferOptExpr_some rfl) rfl inferN_continue⟩
+
+-- Prefix updates and suffix decrement share the generic optional-expression fact.
+example (op : PrefixOp) (h : op = .inc ∨ op = .dec) : InfersAs 2 C []
+    (.forStmt (.some init) .none (.some (.unaryPrefix op (.ident "x"))) .breakStmt :
+      Syn (.stmt ⟨false, false⟩)) [] := by
+  rcases h with rfl | rfl <;>
+    exact ⟨_, inferN_forInit (inferSimple_declInit rfl rfl rfl rfl)
+      inferOptCond_none (inferOptExpr_some rfl) rfl inferN_break⟩
+example : InfersAs 2 C []
+    (.forStmt (.some init) .none (.some (.unarySuffix .dec (.ident "x"))) .breakStmt :
+      Syn (.stmt ⟨false, false⟩)) [] :=
+  ⟨_, inferN_forInit (inferSimple_declInit rfl rfl rfl rfl)
+    inferOptCond_none (inferOptExpr_some rfl) rfl inferN_break⟩
+
+-- Unchecked nested in a loop retains loop permission and discards its local x.
+example : InfersAs 6 C []
+    (.whileStmt (.lit (.bool true)) (.blockStmt (.block
+      (.cons (.uncheckedItem (.block
+        (.cons (.stmtItem (.simpleStmt init)) (.cons (.stmtItem .continueStmt) .nil))))
+        (.cons (.stmtItem .breakStmt) .nil)))) : Syn (.stmt ⟨false, false⟩)) [] :=
+  ⟨_, inferN_while rfl rfl (inferN_block
+    (inferItems_unchecked (inferItems_stmt rfl (inferItems_stmt inferN_continue inferItems_nil))
+      (inferItems_stmt inferN_break inferItems_nil)))⟩
+
 end Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps
