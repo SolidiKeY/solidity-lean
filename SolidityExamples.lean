@@ -428,6 +428,7 @@ import Solidity.Examples.Lowering.Total.StructUnit
 import Solidity.Examples.Lowering.Total.StructUnitInference
 import Solidity.Examples.Lowering.Total.SuccessfulContext
 import Solidity.Examples.Lowering.Total.SuccessfulExpr
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
 import Solidity.Examples.Lowering.Total.TransientDecode
 import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
