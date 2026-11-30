@@ -352,7 +352,6 @@ At the root, the notation's own tests:
 | `Examples/FrontendValidation/SolcJson/YulReferences.lean` | Literal declaration IDs, namespace selection, shadowing, source spans, occurrence collection and unique reference coverage controls. |
 | `Examples/FrontendValidation/SolcValidation.lean` | Inline accepted and rejected controls for the frozen solc literal, lexer, parser, data lookup, structural and renaming validators. |
 | `Examples/DecisionResidue.lean` | M7-next: residue members (halting `||` APF guard valid and false; VA1 mapping-field and normalization-budget labels; a leaf every hash try refuses), witness controls (in-target non-residue feature fixtures of earlier milestones answered through `DecisionTheorem'`; the answering route is not pinned) and the negative control (a valid and a false residue leaf, neither claimed). |
-## H109 slow loop obligations
 
 | Module | Its examples |
 |---|---|
@@ -385,7 +384,6 @@ At the root, the notation's own tests:
 | `Examples/RedTeam/Frontend/AttachedCallLegacy.lean` | Witness: legacy solc evaluates an attached library call's arguments before its receiver; the import runs the receiver first (12 against 21). |
 | `Examples/RedTeam/Frontend/FallbackInvariant.lean` | Witness: a `fallback` that breaks the contract invariant gets no obligation; `get`'s specification is proved, and `get()` after the fallback fails its `assert`. |
 | `Examples/RedTeam/Frontend/ForcedBalanceInvariant.lean` | Witness: an invariant `address(this).balance == 0` is assumed at entry and `get`'s specification proved; forced ether makes `get()` fail its `assert` under solc. |
-# Storage layout red team
 
 | Module | Its examples |
 |---|---|
