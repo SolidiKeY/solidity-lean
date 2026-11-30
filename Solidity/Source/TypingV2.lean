@@ -33,12 +33,11 @@ theorem envLocOK_sound :
 loc = .storage ∨ E.hasMapping (E.structCount + 1) ty = false := by
   intro E ty loc initialized ok
   have allowed := (Bool.and_eq_true_iff.mp ok).2
-  cases loc <;> cases mapping : E.hasMapping (E.structCount + 1) ty <;>
-    rw [mapping] at allowed <;> first
-    | exact Or.inl rfl
-    | exact Or.inr mapping
-    | exact Or.inr rfl
-    | cases allowed
+  change ((some loc == some DataLoc.storage) || !E.hasMapping (E.structCount + 1) ty) = true at allowed
+  simp only [Bool.or_eq_true, beq_iff_eq, Bool.not_eq_true'] at allowed
+  rcases allowed with storage | absent
+  · exact Or.inl (Option.some.inj storage)
+  · exact Or.inr absent
 
 namespace V2
 
@@ -196,12 +195,12 @@ Solidity.Source.V2.StmtD C (k := k) L
   rcases derivation with ⟨derivation, checked⟩
   cases derivation with
   | declVar typed' location =>
-    rw [Option.getD_some, typed] at typed'
-    cases typed'
+    have same := Option.some.inj (typed'.symm.trans typed)
+    cases same
     exact ⟨false, checked⟩
   | declInit typed' location expression conversion =>
-    rw [Option.getD_some, typed] at typed'
-    cases typed'
+    have same := Option.some.inj (typed'.symm.trans typed)
+    cases same
     exact ⟨true, checked⟩
 
 theorem declaration_admissible :

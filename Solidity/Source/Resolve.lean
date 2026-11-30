@@ -101,7 +101,7 @@ def Builtin.all : List Builtin :=
 def Builtin.ofName (x : String) : Option Builtin := Builtin.all.find? (·.name == x)
 
 example (b : Builtin) : Builtin.ofName b.name = some b := by
-  cases b <;> rfl
+  cases b <;> decide
 
 def Builtin.status : Builtin → Status
   | .msg => .admitted "msgSender" | .block => .admitted "blockTimestamp"
