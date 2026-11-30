@@ -193,22 +193,22 @@ def Syn.collect (scope : Option String) : {c : Cat} → Syn c → List Decl
   | .part t, s@(.error n _) => [⟨.error, n, scope, t, s⟩]
   | _, _ => []
 
-theorem Syn.collect_block {k : SCtx} (scope : Option String) (s : Syn (.block k)) :
+example {k : SCtx} (scope : Option String) (s : Syn (.block k)) :
     s.collect scope = [] :=
   match s with
   | .block _ => rfl
 
-theorem Syn.collect_param (scope : Option String) (s : Syn .param) :
+example (scope : Option String) (s : Syn .param) :
     s.collect scope = [] :=
   match s with
   | .param _ _ _ => rfl
 
-theorem Syn.collect_structMember (scope : Option String) (s : Syn .structMember) :
+example (scope : Option String) (s : Syn .structMember) :
     s.collect scope = [] :=
   match s with
   | .structMember _ _ => rfl
 
-theorem Syn.collect_varDecl (scope : Option String) (s : Syn .varDecl) :
+example (scope : Option String) (s : Syn .varDecl) :
     s.collect scope = [] :=
   match s with
   | .varDecl _ _ _ => rfl
