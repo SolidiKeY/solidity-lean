@@ -1,8 +1,5 @@
 # The data-structure theories
-solkey's `find`/`save`/`read`/`write` are uninterpreted symbols whose meaning is
-a taclet set. These modules are that theory on typed values, each taclet a
-law stated under its solkey name.
-The map from taclet to theorem is `docs/lean-key-rule-map.md`.
+solkey's `find`/`save`/`read`/`write` are uninterpreted symbols specified by taclets. These modules state those laws on typed values under their solkey names; `docs/lean-key-rule-map.md` maps taclets to theorems.
 
 | Module | What it defines |
 |---|---|
