@@ -1,0 +1,1 @@
+| `TrustSurface/Pins.lean` | Source-pinned snapshot of existing trust roots and declaration ceiling; `TrustSurface/update-pins.py --check` compares it with the read-only baseline. Introduces no combined allowed set or closure claim. |
