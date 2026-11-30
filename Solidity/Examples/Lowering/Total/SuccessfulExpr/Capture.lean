@@ -113,4 +113,26 @@ theorem source_conversion_refused : StmtD.inferSimple S (k := .body)
 theorem literal_outcome : Outcome C (.num 7) marked 1 ([], .num 7) marked 1 :=
   (captureExpr_success C (.num 7) { funs := [] } marked 1 {} ([], .num 7) marked 1 {} rfl).2.1
 
+-- Concrete successful helper runs preserve the allocated locals and slot.
+example : [("sp1", LocalTy.alias (.array (.prim .bool)) [])] =
+    [("sp1", (LocalTy.alias (.array (.prim .bool))).withShape (exprShape C [] (.num 7)))] :=
+  (captureRef_success C (base := "sp") (t := .alias (.array (.prim .bool)))
+    (e := .num 7) (sc := { funs := [] }) (locals := []) (next := 1) (memo := {})
+    (x := .fresh "sp" 1) (locals' := [("sp1", .alias (.array (.prim .bool)))])
+    (next' := 2) (memo' := {}) rfl).1
+
+example : ECtx.toNCtx [("se1", .val .uint 32 [("#bytes", 4)])] =
+    ECtx.toNCtx [("se1", .val .uint 32)] :=
+  (captureShape_success C (base := "se") (t := .val .uint 32) (ws := [("#bytes", 4)])
+    (sc := { funs := [] }) (locals := []) (next := 1) (memo := {})
+    (x := .fresh "se" 1) (locals' := [("se1", .val .uint 32 [("#bytes", 4)])])
+    (next' := 2) (memo' := {}) rfl).2.1
+
+example : ECtx.toNCtx [("se1", .val .uint 32 [("#bytes", 4)])] =
+    [(Var.fresh "se" 1, (LocalTy.val .uint 32).toLTy)] :=
+  captureShape_context C (base := "se") (by simp) (t := .val .uint 32) (ws := [("#bytes", 4)])
+    (sc := { funs := [] }) (locals := []) (next := 1) (memo := {})
+    (x := .fresh "se" 1) (locals' := [("se1", .val .uint 32 [("#bytes", 4)])])
+    (next' := 2) (memo' := {}) rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
