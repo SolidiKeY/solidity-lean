@@ -99,4 +99,14 @@ example :
       Production b u ∧ Accepted u :=
   Solidity.Correctness.Lowering.Sim.AssociationV2.ordinaryCoverage
 
+/-- A successful frame exposes its exact callback states and placement. -/
+example [FreshNames] {C : Contract} {F : Ctx}
+    (stmt : List RawStmt → ElabM (SProg C)) (input : RecursiveFrameInput C F)
+    (output : RecursiveFrameOutput C F) (h : runRecursiveFrame stmt input = .ok output) :
+    (((stmt input.raw).run input.scope).run
+      (input.locals, input.afterLowerCounter)).run {} =
+      .ok ((output.elaborated, output.afterLocals), output.afterMemo) ∧
+    SProg.chain input.placementNames F output.elaborated = .ok output.placed :=
+  (runRecursiveFrame_eq_ok_iff stmt input output).mp h
+
 end Solidity.Examples.Lowering.Sim.AssociationV2
