@@ -27,7 +27,7 @@ theorem constructionReferenceDecl_of (b : Nat) (R : RefTy) (x : Var) (n : Simple
       rw [dif_pos hb] at he
       try delta Construction.compileStmt.match_1 at he
       try dsimp only at he
-      simp only [hs, dif_pos, Int.ofNat_eq_zero, Nat.succ_ne_zero, Int.negSucc_ne_zero, dif_neg] at he
+      simp only [hs, dif_pos, Int.negSucc_ne_zero] at he
       refine .reference _ ((simpleSyntax_iff _).mpr hs) ((constructionDefaultSyntax_iff (.struct s) hm).mpr ?_)
       cases hc : ReferenceDefaults.compileDefault (.struct s) hm with
       | none =>
@@ -51,7 +51,7 @@ theorem constructionReferenceDecl_of (b : Nat) (R : RefTy) (x : Var) (n : Simple
       rw [dif_pos hb] at he
       try delta Construction.compileStmt.match_1 at he
       try dsimp only at he
-      simp only [hs, dif_pos, Int.ofNat_eq_zero, Nat.succ_ne_zero, Int.negSucc_ne_zero, dif_neg] at he
+      simp only [hs, dif_pos, Int.negSucc_ne_zero] at he
       refine .reference _ ((simpleSyntax_iff _).mpr hs) ((constructionDefaultSyntax_iff (.fixed T count) hm).mpr ?_)
       cases hc : ReferenceDefaults.compileDefault (.fixed T count) hm with
       | none =>

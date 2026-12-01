@@ -44,7 +44,7 @@ theorem constructionDefaultSyntax_of : (R : RefTy) → (hm : (Ty.ref R).mapFree 
   | .fixed (.ref R) n, hm, h => by
     change (∃ out, Option.bind (ReferenceDefaults.compileDefault R hm) _ = some out) at h
     cases hc : ReferenceDefaults.compileDefault R hm with
-    | none => simpa only [hc, Option.bind_none, reduceCtorEq, exists_false] using h
+    | none => simp only [hc, Option.bind_none, reduceCtorEq, exists_false] at h
     | some child => exact .fixedReference n (constructionDefaultSyntax_of R hm ⟨child, hc⟩)
   | .mapping .., hm, _ => by cases hm
 termination_by R => sizeOf R

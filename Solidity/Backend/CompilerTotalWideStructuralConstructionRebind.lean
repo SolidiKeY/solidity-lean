@@ -24,7 +24,7 @@ private theorem rebindPrimitive_isSome (p : PrimTy) (b : Nat) (x : Var)
       try simp only [dif_neg (show Int.ofNat (_ + 1) ≠ 0 from fun h => Nat.noConfusion (Int.ofNat.inj h))]
       try simp only [dif_neg (Int.negSucc_ne_zero _)]
       try rfl
-      all_goals split <;> first | rfl | simp only [Option.bind_eq_bind, Option.isSome_bind, Option.isSome_some] <;> rfl
+      all_goals split <;> first | rfl | simp only [Option.bind_eq_bind, Option.isSome_bind] <;> rfl
     · rw [dif_neg hb, dif_neg hb]; rfl
 
 private theorem rebindNested_isSome (T : Ty) (b : Nat) (x : Var)
@@ -46,7 +46,7 @@ private theorem rebindNested_isSome (T : Ty) (b : Nat) (x : Var)
       try simp only [dif_neg (show Int.ofNat (_ + 1) ≠ 0 from fun h => Nat.noConfusion (Int.ofNat.inj h))]
       try simp only [dif_neg (Int.negSucc_ne_zero _)]
       try rfl
-      all_goals split <;> first | rfl | simp only [Option.bind_eq_bind, Option.isSome_bind, Option.isSome_some] <;> rfl
+      all_goals split <;> first | rfl | simp only [Option.bind_eq_bind, Option.isSome_bind] <;> rfl
     · rw [dif_neg hb, dif_neg hb]; rfl
 
 private theorem rebindStruct_isSome (s : Name) (b : Nat) (x : Var)
@@ -68,7 +68,7 @@ private theorem rebindStruct_isSome (s : Name) (b : Nat) (x : Var)
       try simp only [dif_neg (show Int.ofNat (_ + 1) ≠ 0 from fun h => Nat.noConfusion (Int.ofNat.inj h))]
       try simp only [dif_neg (Int.negSucc_ne_zero _)]
       try rfl
-      all_goals split <;> first | rfl | simp only [Option.bind_eq_bind, Option.isSome_bind, Option.isSome_some] <;> rfl
+      all_goals split <;> first | rfl | simp only [Option.bind_eq_bind, Option.isSome_bind] <;> rfl
     · rw [dif_neg hb, dif_neg hb]; rfl
 
 private theorem rebindFixed_isSome (T : Ty) (count : Nat) (b : Nat) (x : Var)
@@ -90,7 +90,7 @@ private theorem rebindFixed_isSome (T : Ty) (count : Nat) (b : Nat) (x : Var)
       try simp only [dif_neg (show Int.ofNat (_ + 1) ≠ 0 from fun h => Nat.noConfusion (Int.ofNat.inj h))]
       try simp only [dif_neg (Int.negSucc_ne_zero _)]
       try rfl
-      all_goals split <;> first | rfl | simp only [Option.bind_eq_bind, Option.isSome_bind, Option.isSome_some] <;> rfl
+      all_goals split <;> first | rfl | simp only [Option.bind_eq_bind, Option.isSome_bind] <;> rfl
     · rw [dif_neg hb, dif_neg hb]; rfl
 
 theorem constructionRebind_iff (b : Nat) (E : Ty) (dst : Idx Γ (.mem (.array E)))
