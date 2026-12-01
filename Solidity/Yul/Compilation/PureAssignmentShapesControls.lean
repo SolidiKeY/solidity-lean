@@ -48,9 +48,8 @@ theorem source (a b k : Scalar.Word) :
       some ⟨sourceLocals #v[a,payload a b k,payload a b k],.normal⟩ := compiled.source #v[a,b,k]
 
 theorem target_run (a b k : Scalar.Word) (caller : Stack) :
-    run code ([a,b,k]++caller) = some ([a,payload a b k,payload a b k]++caller) := by
-  simpa only [Vector.toList_empty,List.nil_append] using
-    compiled.lowered.correct 0 code (Option.some_get (by rfl)).symm #v[a,b,k] #v[] caller
+    run code ([a,b,k]++caller) = some ([a,payload a b k,payload a b k]++caller) :=
+  compiled.lowered.correct 0 code (Option.some_get (by rfl)).symm #v[a,b,k] #v[] caller
 
 theorem shifted_run (a b k : Scalar.Word) (newer : Vector Scalar.Word 12) (caller : Stack) :
     run shiftedCode (newer.toList++([a,b,k]++caller)) =
@@ -58,9 +57,7 @@ theorem shifted_run (a b k : Scalar.Word) (newer : Vector Scalar.Word 12) (calle
   compiled.lowered.correct 12 shiftedCode (Option.some_get (by rfl)).symm #v[a,b,k] newer caller
 
 /-- With zero modulus the OR preserves every dirty input bit in both writes. -/
-theorem payload_zero (a b : Scalar.Word) : payload a b 0 = a := by
-  change a ||| (0 : Scalar.Word) = a
-  exact BitVec.or_zero
+theorem payload_zero (a b : Scalar.Word) : payload a b 0 = a := BitVec.or_zero
 
 theorem dirty_payload : payload dirty dirty 0 = dirty := payload_zero dirty dirty
 
@@ -112,11 +109,8 @@ theorem literal_oversized (a b k : Scalar.Word) (newer : Vector Scalar.Word 13)
     (caller : Vector Scalar.Word 1008) :
     run literalCode (newer.toList++([a,b,k]++caller.toList)) =
       some (newer.toList++([a,b,dirty]++caller.toList)) ∧
-    stackBound literalCode 1024 ≠ true := by
-  refine ⟨literal_run a b k newer caller.toList,?_⟩
-  intro accepted
-  have bound := (literal_capacity 1024).mp accepted
-  omega
+    stackBound literalCode 1024 ≠ true :=
+  ⟨literal_run a b k newer caller.toList, mt (literal_capacity 1024).mp (by decide)⟩
 
 theorem literal_underflow : run literalCode [] = none := by rfl
 
