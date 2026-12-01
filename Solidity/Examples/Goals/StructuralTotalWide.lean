@@ -1,3 +1,23 @@
+import Solidity.Backend.CompilerTotalWideStructuralCalls
+import Solidity.Backend.CompilerTotalWideStructuralCallsBase
+import Solidity.Backend.CompilerTotalWideStructuralMemoryLoopScopes
+import Solidity.Backend.CompilerTotalWideStructuralCopyConstruction
+import Solidity.Backend.CompilerTotalWideStructuralMemoryLoops
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopy
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyDefaultDecl
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyWrites
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyDeletes
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyInitialization
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyCompound
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyScalars
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyStorage
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyAliasRebind
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyAliasDecl
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyNewArray
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyRootAllocation
+import Solidity.Backend.CompilerTotalWideStructuralConstruction
+import Solidity.Backend.CompilerTotalWideStructuralFixed
+import Solidity.Backend.CompilerTotalWideStructuralConstructionRebind
 import Solidity.Backend.CompilerTotalWideStructuralReferenceArrays
 import Solidity.Backend.CompilerTotalWideStructuralObjects
 import Solidity.Backend.CompilerTotalWideStructuralMemory
@@ -1070,5 +1090,736 @@ example (b : Nat) (K : AliasEnv) {R : RefTy} (src : Idx Γ (.mem (.array (.ref R
   rintro ⟨out, _⟩
   have hs := objectPointerSyntax_of_cert out.cert
   cases hs with | index a hp hv => cases hv
+
+-- Construction's literal-zero allocation bypasses unsupported element defaults.
+example (K : AliasEnv) (x : Var) : ∃ out,
+    Evm.Memory.Construction.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.array (.ref (.struct "Box{items:uint[]}"))) x
+        (some (.newArr (.lit 0 rfl) rfl)) rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.array (.ref (.struct "Box{items:uint[]}"))) :: Γ)
+        (.stable :: K) :=
+  (constructionNewDecl_iff 1 _ x _ rfl rfl).mp ⟨by decide, .empty _⟩
+
+-- A nonzero length must use the actual default selector's restricted struct grammar.
+example (K : AliasEnv) (x : Var) : ¬ ∃ out,
+    Evm.Memory.Construction.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.array (.ref (.struct "Box{items:uint[]}"))) x
+        (some (.newArr (.lit 1 rfl) rfl)) rfl rfl) = some out := by
+  rintro ⟨out, he⟩
+  have hs := (constructionNewDecl_of 1 _ x _ rfl rfl out he).2
+  rcases (constructionNewReference_iff _ _).mp hs with ⟨_, hz | hd⟩
+  · cases hz
+  · cases hd with | struct _ hf =>
+      change PrimitiveFieldsSyntax [("items", .array .uint)] at hf
+      cases hf
+
+-- A zero-length fixed reference default still checks its child default grammar.
+example : ¬ ∃ out, Evm.Memory.ReferenceDefaults.compileDefault
+    (.fixed (.ref (.struct "Box{items:uint[]}")) 0) rfl = some out := by
+  intro he
+  have hd := (constructionDefaultSyntax_iff _ rfl).mpr he
+  cases hd with | fixedReference _ hs =>
+    cases hs with | struct _ hf =>
+      change PrimitiveFieldsSyntax [("items", .array .uint)] at hf
+      cases hf
+
+-- Default declarations retain the positive allocation base guard.
+example (K : AliasEnv) (x : Var) : ¬ ∃ out,
+    Evm.Memory.Construction.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.declMem (.array .uint) x none rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.array .uint) :: Γ) (.stable :: K) := by
+  intro he
+  exact Nat.not_lt_zero _ ((constructionDefaultDecl_iff 0 _ x rfl rfl).mpr he).1
+
+example (K : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) : ∃ out,
+    Evm.Memory.Construction.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.newArr (.lit 1 rfl) rfl)) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (constructionRebind_iff 1 .uint dst _ rfl).mp ⟨by decide, .primitive .uint (.lit 1 rfl)⟩
+
+-- Object aliasing and allocation compose in the construction family.
+example (src : Idx Γ (.mem (.array .uint))) (hm) (x y : Var) :
+    ∃ r, Evm.Compiler.compile 1 (Evm.Frag.init Γ)
+      (.cons (.declMem (.array .uint) x (some (.alias (.var src hm))) rfl hm)
+        (.cons (.declMem (.array .uint) y (some (.newArr (.lit 1 rfl) rfl)) rfl rfl)
+          (.nil : Prog C _ _))) = some r ∧ ∀ L frame,
+      Backend.Passes.WholeProgram.staticRefused r L frame = false ↔ Goals.AcceptedCoverage.Fits r L frame := by
+  obtain ⟨_, r, _, hr, _, hfit⟩ := (construction_total C Γ _ 1 _).2
+    ⟨_, .cons (.object (.alias _ x hm (.local src hm)))
+      (.cons (.declareArray .uint y rfl rfl (by decide) (.primitive .uint (.lit 1 rfl))) (.nil _))⟩
+  exact ⟨r, hr, hfit⟩
+
+-- Construction admits its straight-line grammar, not arbitrary core scopes.
+example (b : Nat) (K : AliasEnv) : ¬ ∃ out,
+    Evm.Memory.Construction.compileStmt b (AliasEnv.toFrag Γ K)
+      (.block (.nil : Prog C Γ Γ)) = some out := by
+  rintro ⟨⟨F, code, cert⟩, _⟩
+  cases cert with | old hc => cases hc
+
+-- A dynamic destination invalidates every indexed alias, even at base zero.
+example (K : AliasEnv) (src : Idx Γ (.mem (.array .uint))) (hm) (root : Name)
+    (hr : C.rootType root = some (.array .uint)) : ∃ out,
+    Evm.Memory.Fixed.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.assignFromMem (.root root hr) (.var src hm)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ (K.after true) :=
+  (FixedMemoryStmtSyntax.array (.root false root hr) (.local src hm)).accepts
+
+example : AliasEnv.after [AliasLife.indexed, .stable, .unreadable] true =
+    [.unreadable, .stable, .unreadable] := rfl
+
+-- Fixed-copy scopes compose and expose the selected public resource boundary.
+example (src : Idx Γ (.mem (.array .uint))) (hm) (root : Name)
+    (hr : C.rootType root = some (.array .uint)) : ∃ r,
+    Evm.Compiler.compile 0 (Evm.Frag.init Γ)
+      (.cons (.block (.cons (.assignFromMem (.root root hr) (.var src hm)) .nil))
+        (.cons (.require (.simple (.bool true))) (.nil : Prog C Γ Γ))) = some r ∧ ∀ L frame,
+      Backend.Passes.WholeProgram.staticRefused r L frame = false ↔ Goals.AcceptedCoverage.Fits r L frame := by
+  obtain ⟨_, r, _, hc, _, hfit⟩ := (fixedMemory_total C Γ Γ 0 _).2
+    ⟨_, .cons (.block (.cons (.array (.root false root hr) (.local src hm)) (.nil _)))
+      (.cons (.require (.core (.simple (.bool true)))) (.nil _))⟩
+  exact ⟨r, hc, hfit⟩
+
+-- Padding retains the destination-size guard independently of resource limits.
+example (b n k : Nat) (K : AliasEnv) (dst : Loc C Γ (.ref (.fixed .uint k)))
+    (src : MPath C Γ (.ref (.fixed .uint n))) (hfit : n ≤ k) (hk : Evm.W ≤ k) :
+    ¬ ∃ out, Evm.Memory.Fixed.compileStmt b (AliasEnv.toFrag Γ K)
+      (.assign dst (.fixedCopyMem src (.fixed k hfit))) = some out := by
+  rintro ⟨⟨F, code, cert⟩, _⟩
+  cases cert with | pad F dst src pointer hp hl hfit hbound => exact (Nat.not_lt_of_ge hk) hbound
+
+-- Reference-element fixed arrays remain outside the primitive fixed-copy language.
+example (b n : Nat) (K : AliasEnv) (R : RefTy)
+    (dst : Loc C Γ (.ref (.fixed (.ref R) n))) (src : MPath C Γ (.ref (.fixed (.ref R) n))) :
+    ¬ ∃ out, Evm.Memory.Fixed.compileStmt b (AliasEnv.toFrag Γ K) (.assignFromMem dst src) = some out := by
+  rintro ⟨⟨F, code, cert⟩, _⟩
+  cases cert
+
+-- Fixed destinations preserve an arbitrary alias list, including indexed entries.
+example (b n : Nat) (K : AliasEnv) (src : Idx Γ (.mem (.fixed .uint n))) (hm)
+    (root : Name) (hr : C.rootType root = some (.ref (.fixed .uint n))) (hn : n < Evm.W) : ∃ out,
+    Evm.Memory.Fixed.compileStmt b (AliasEnv.toFrag Γ K)
+      (.assignFromMem (.root root hr) (.var src hm)) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (FixedMemoryStmtSyntax.fixed (.root false root hr) (.local src hm) hn).accepts
+
+example (b : Nat) (K : AliasEnv) (dst : Loc C Γ (.ref (.fixed .uint Evm.W)))
+    (src : MPath C Γ (.ref (.fixed .uint Evm.W))) : ¬ ∃ out,
+    Evm.Memory.Fixed.compileStmt b (AliasEnv.toFrag Γ K) (.assignFromMem dst src) = some out := by
+  rintro ⟨⟨F, code, cert⟩, _⟩
+  cases cert with | copy F dst src pointer hp hl hn => exact Nat.lt_irrefl _ hn
+
+-- A scope cannot smuggle an allocating declaration into the fixed-copy family.
+example (b : Nat) (K : AliasEnv) (x : Var) : ¬ ∃ out,
+    Evm.Memory.Fixed.compileStmt b (AliasEnv.toFrag Γ K)
+      (.block (.cons (.declMem (.array .uint) x none rfl rfl) (.nil : Prog C _ _))) = some out := by
+  rintro ⟨⟨F, code, cert⟩, _⟩
+  cases cert with | block body code hp =>
+    cases hp with | cons hs _ => cases hs
+
+-- Dynamic copy followed by a scoped conditional retains exact mixed-list invalidation.
+example (src : Idx Γ (.mem (.array .uint))) (hm) (root : Name)
+    (hr : C.rootType root = some (.array .uint)) : ∃ out,
+    Evm.Memory.Fixed.compileProg 0 (AliasEnv.toFrag Γ [.indexed, .stable, .unreadable])
+      (.cons (.assignFromMem (.root root hr) (.var src hm))
+        (.cons (.block (.cons (.ite (.simple (.bool true)) (.cons .revert .nil) .nil) .nil))
+          (.nil : Prog C Γ Γ))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ [.unreadable, .stable, .unreadable] := by
+  have hs : FixedMemoryProgSyntax [.indexed, .stable, .unreadable] _ _ :=
+    .cons (.array (.root false root hr) (.local src hm))
+      (.cons (.block (.cons (.ite (.core (.simple (.bool true))) (.cons (.revert _) (.nil _)) (.nil _))
+        (.nil _))) (.nil _))
+  obtain ⟨out, ho, hf⟩ := hs.accepts (b := 0)
+  refine ⟨out, ho, ?_⟩
+  simpa only [AliasEnv.after, AliasEnv.restrict, AliasEnv.meet, Nat.sub_self, List.drop_zero,
+    List.map_cons, List.map_nil, List.zipWith_cons_cons, List.zipWith_nil_left, ↓reduceIte] using hf
+
+-- Storage-copy leaves expose both representation directions to later composition.
+example (b : Nat) (K : AliasEnv) (i : Idx Γ (.val .uint)) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.assignLocal i (.simple (.lit 1 rfl))) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyAssignLocalSyntax_iff b i _).mp (.assignLocal i (.core (.simple (.lit 1 rfl))))
+
+example (b : Nat) (K : AliasEnv) (x : Var) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K) (.declLocal .uint x none) = some out ∧
+      out.frag = AliasEnv.toFrag (.val .uint :: Γ) (.stable :: K) :=
+  (memoryCopyDeclLocalSyntax_iff b .uint x none).mp (.declLocal _ _ _ (by intro e h; cases h))
+
+example (b : Nat) (K : AliasEnv) (root : Name) (hr : C.rootType root = some .uint) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.assign (.root root hr) (.val (.simple (.lit 1 rfl)))) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyStorageWriteSyntax_iff b _ _).mp (.storageWrite (.root false root hr) (.core (.simple (.lit 1 rfl))))
+
+example (b : Nat) (K : AliasEnv) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.require (.simple (.bool true))) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyRequireSyntax_iff b _).mp (.require (.core (.simple (.bool true))))
+
+example (b : Nat) (K : AliasEnv) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K) .revert = some out ∧
+      out.frag = AliasEnv.toFrag Γ K := (memoryCopyRevertSyntax_iff b).mp (.revert K)
+
+example (b : Nat) (K : AliasEnv) (R : RefTy) (dst src : Idx Γ (.mem R)) (hm) (x : Var) :
+    (∃ out, Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.alias (.var src hm))) = some out ∧ out.frag = AliasEnv.toFrag Γ K) ∧
+    (∃ out, Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.declMem R x (some (.alias (.var src hm))) rfl hm) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem R :: Γ) (.stable :: K)) :=
+  ⟨(memoryCopyAliasRebindSyntax_iff b dst _).mp (.rebindMem dst (.alias (.local src hm))),
+    (memoryCopyAliasDeclSyntax_iff b R x _ hm).mp (.declMem R x _ rfl hm (.explicit (.alias (.local src hm))))⟩
+
+example (K : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) (x : Var) :
+    (∃ out, Evm.Memory.StorageCopy.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.newArr (.lit 1 rfl) rfl)) = some out ∧ out.frag = AliasEnv.toFrag Γ K) ∧
+    (∃ out, Evm.Memory.StorageCopy.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.array .uint) x (some (.newArr (.lit 1 rfl) rfl)) rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.array .uint) :: Γ) (.stable :: K)) :=
+  ⟨(memoryCopyNewArrayRebindSyntax_iff 1 .uint dst _ rfl).mp (.rebindMem dst (.newArray .uint rfl (by decide) (.lit 1 rfl))),
+    (memoryCopyNewArrayDeclSyntax_iff 1 .uint x _ rfl).mp (.declMem _ x _ rfl rfl (.explicit (.newArray .uint rfl (by decide) (.lit 1 rfl))))⟩
+
+example (K : AliasEnv) (s root : Name) (hr : C.rootType root = some (.ref (.struct s)))
+    (hm) (dst : Idx Γ (.mem (.struct s))) (x : Var) (hf : FiniteCopyFieldsSyntax C s (Semantics.structDef s)) :
+    (∃ out, Evm.Memory.StorageCopy.compileStmt 1 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.copy (.loc (.root root hr)) hm)) = some out ∧ out.frag = AliasEnv.toFrag Γ K) ∧
+    (∃ out, Evm.Memory.StorageCopy.compileStmt 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.struct s) x (some (.copy (.loc (.root root hr)) hm)) rfl hm) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.struct s) :: Γ) (.stable :: K)) :=
+  ⟨(memoryCopyCopyRebindSyntax_iff 1 s dst root hr hm).mp (.rebindMem dst (.copyStruct root hr hm (by decide) hf)),
+    (memoryCopyCopyDeclSyntax_iff 1 s x root hr hm).mp (.declMem _ x _ rfl hm (.explicit (.copyStruct root hr hm (by decide) hf)))⟩
+
+-- Array copies work at zero base and invalidate indexed aliases exactly.
+example (src : Idx Γ (.mem (.array .uint))) (hm) (root : Name)
+    (hr : C.rootType root = some (.array .uint)) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 0 (AliasEnv.toFrag Γ [.indexed, .stable])
+      (.assignFromMem (.root root hr) (.var src hm)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ [.unreadable, .stable] :=
+  (memoryCopyArraySyntax_iff 0 _ _).mp (.arrayCopy (.root false root hr) (.local src hm))
+
+example (b : Nat) (K L : AliasEnv) (s : Name) (dst : Loc C Γ (.struct s)) (src : MPath C Γ (.struct s))
+    (h : ∃ out, Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.assignFromMem dst src) = some out ∧ out.frag = AliasEnv.toFrag Γ L) :
+    MemoryCopyStmtSyntax b K (.assignFromMem dst src) L := (memoryCopyStructSyntax_iff b dst src).mpr h
+
+-- Allocation cannot be admitted at zero base by an unrestricted certificate.
+example (K L : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) : ¬ ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.newArr (.lit 1 rfl) rfl)) = some out ∧ out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (memoryCopyNewArrayRebindSyntax_iff 0 .uint dst (.lit 1 rfl) rfl).mpr h
+  cases hs with | rebindMem _ hr => cases hr with | newArray _ _ hb _ => exact Nat.lt_irrefl _ hb
+
+-- Nested field aliases are supported at zero base; no allocation is involved.
+example (K : AliasEnv) (s : Name) (R : RefTy) (src : Idx Γ (.mem (.struct s))) (hm)
+    (f : Name) (hf : C.fieldType s f = some (.ref R)) (hR) (x : Var) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.declMem R x (some (.alias (.loc (.field (.var src hm) f hf)))) rfl hR) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem R :: Γ) (.stable :: K) :=
+  (memoryCopyAliasDeclSyntax_iff 0 R x _ hR).mp
+    (.declMem R x _ rfl hR (.explicit (.alias (.field _ hf (.local src hm)))))
+
+-- A supported struct copy preserves even indexed entries, unlike array copying.
+example (K : AliasEnv) (s : Name) (src : Idx Γ (.mem (.struct s))) (hm) (root : Name)
+    (hr : C.rootType root = some (.ref (.struct s))) (hf : PrimitiveFieldsSyntax (Semantics.structDef s))
+    (hs : Evm.static (.ref (.struct s)) = true) (hn : (Semantics.structDef s).length < Evm.W) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.assignFromMem (.root root hr) (.var src hm)) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyStructSyntax_iff 0 _ _).mp (.structCopy (.root false root hr) (.local src hm) hf hs hn)
+
+example (b : Nat) (K : AliasEnv) (x : Var) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.declLocal .bool x (some (.simple (.bool true)))) = some out ∧
+      out.frag = AliasEnv.toFrag (.val .bool :: Γ) (.stable :: K) :=
+  (memoryCopyDeclLocalSyntax_iff b .bool x _).mp
+    (.declLocal _ _ _ (by intro e h; cases h; exact .core (.simple (.bool true))))
+
+-- Storage-copy defaults admit primitive fields but refuse reference-bearing structs.
+example (K : AliasEnv) (x : Var) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.struct "Box{value:uint}") x none rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag _ (.stable :: K) :=
+  (memoryCopyDefaultDeclSyntax_iff 1 _ x rfl rfl).mp
+    (.declMem _ x _ rfl rfl (.struct _ (by decide) (.cons "value" .uint .nil)))
+
+example (b : Nat) (K L : AliasEnv) (x : Var) : ¬ ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.declMem (.struct "Box{items:uint[]}") x none rfl rfl) = some out ∧ out.frag = AliasEnv.toFrag _ L := by
+  intro h
+  have hs := (memoryCopyDeclSyntax_iff b _ x none rfl rfl).mpr h
+  cases hs with | declMem _ _ _ _ _ hi =>
+    cases hi with | struct _ _ hf =>
+      change PrimitiveFieldsSyntax [("items", .array .uint)] at hf
+      cases hf
+
+-- Generic initialization dispatch still supplies the primitive-array inhabitant.
+example (K : AliasEnv) (x : Var) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.array .uint) x none rfl rfl) = some out ∧ out.frag = AliasEnv.toFrag _ (.stable :: K) :=
+  (memoryCopyDeclSyntax_iff 1 _ x none rfl rfl).mp (.declMem _ x none rfl rfl (.array .uint (by decide)))
+
+example (b : Nat) (K L : AliasEnv) (R : RefTy) (dst : Idx Γ (.mem R)) (r : MRhs C Γ R)
+    (h : ∃ out, Evm.Memory.StorageCopy.compileStmt b (AliasEnv.toFrag Γ K) (.rebindMem dst r) = some out ∧
+      out.frag = AliasEnv.toFrag Γ L) : MemoryCopyStmtSyntax b K (.rebindMem dst r) L :=
+  (memoryCopyRebindSyntax_iff b dst r).mpr h
+
+-- Reference-field writes preserve all alias knowledge and require no positive base.
+example (K : AliasEnv) (s : Name) (R : RefTy) (dst : Idx Γ (.mem (.struct s))) (hd)
+    (src : Idx Γ (.mem R)) (hm) (f : Name) (hf : C.fieldType s f = some (.ref R)) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.assignMem (.field (.var dst hd) f hf) (.ref (.var src hm))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyWriteSyntax_iff 0 _ _).mp (.write (.reference f hf (.local dst hd) (.local src hm)))
+
+-- Primitive nested-field deletion succeeds at zero base; allocating deletion does not.
+example (K : AliasEnv) (s t : Name) (src : Idx Γ (.mem (.struct s))) (hm) (f g : Name)
+    (hf : C.fieldType s f = some (.ref (.struct t))) (hg : C.fieldType t g = some .uint) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.loc (.field (.loc (.field (.var src hm) f hf)) g hg)) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyDeleteSyntax_iff 0 _ rfl).mp (.deleteMem rfl (.field g hg (.field _ hf (.local src hm))))
+
+example (K L : AliasEnv) (src : Idx Γ (.mem (.array .uint))) : ¬ ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.var src rfl) rfl) = some out ∧ out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (memoryCopyDeleteSyntax_iff 0 (MPath.var src rfl) rfl).mpr h
+  cases hs with | deleteMem _ hd => cases hd with | array hb _ => exact Nat.lt_irrefl _ hb
+
+example (b : Nat) (K L : AliasEnv) (src : Idx Γ (.mem (.struct "Box{items:uint[]}"))) : ¬ ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.deleteMem (.var src rfl) rfl) = some out ∧ out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (memoryCopyDeleteSyntax_iff b (MPath.var src rfl) rfl).mpr h
+  cases hs with | deleteMem _ hd =>
+    cases hd with | struct _ hf _ =>
+      change PrimitiveFieldsSyntax [("items", .array .uint)] at hf
+      cases hf
+
+-- A nested-array element uses the supported pointer and value grammar for deletion.
+example (K : AliasEnv) (s : Name) (src : Idx Γ (.mem (.struct s))) (hm) (f : Name)
+    (hf : C.fieldType s f = some (.array .uint)) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.loc (.index .dyn (.loc (.field (.var src hm) f hf)) (.simple (.lit 0 rfl)))) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyDeleteSyntax_iff 0 _ rfl).mp
+    (.deleteMem rfl (.element (.field _ hf (.local src hm)) (.core (.simple (.lit 0 rfl)))))
+
+-- Compound assignment to nested pointers is supported without broad update certificates.
+example (K : AliasEnv) (s : Name) (src : Idx Γ (.mem (.struct s))) (hm) (f : Name)
+    (hf : C.fieldType s f = some (.array .uint)) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.opAssign .add rfl rfl (.mindex .dyn (.loc (.field (.var src hm) f hf)) (.lit 0 rfl))
+        (.simple (.lit 1 rfl))) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyOpAssignSyntax_iff 0 .add rfl rfl _ _).mp
+    (.opAssign .add rfl rfl (.array (.field _ hf (.local src hm)) (.lit 0 rfl)) (.core (.simple (.lit 1 rfl))))
+
+example (b : Nat) (K L : AliasEnv) (i : Idx Γ (.val .uint)) (v : Val C Γ .uint)
+    (h : ∃ out, Evm.Memory.StorageCopy.compileStmt b (AliasEnv.toFrag Γ K)
+      (.opAssign .add rfl rfl (.local i) v) = some out ∧ out.frag = AliasEnv.toFrag Γ L) :
+    FiniteMemoryValSyntax K v := by
+  have hs := (memoryCopyOpAssignSyntax_iff b .add rfl rfl (.local i) v).mpr h
+  cases hs with | opAssign _ _ _ _ hv => exact hv
+
+-- Declaring a reference-element dynamic array remains outside memoryCopy initialization.
+example (b : Nat) (K L : AliasEnv) (x : Var) : ¬ ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.declMem (.array (.array .uint)) x none rfl rfl) = some out ∧ out.frag = AliasEnv.toFrag _ L := by
+  intro h
+  have hs := (memoryCopyDeclSyntax_iff b _ x none rfl rfl).mpr h
+  cases hs with | declMem _ _ _ _ _ hi => cases hi
+
+-- Allocating field deletion succeeds at positive base with the exact reference grammar.
+example (K : AliasEnv) (s : Name) (src : Idx Γ (.mem (.struct s))) (hm) (f : Name)
+    (hf : C.fieldType s f = some (.array .uint)) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 1 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.loc (.field (.var src hm) f hf)) rfl) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyDeleteSyntax_iff 1 _ rfl).mp (.deleteMem rfl (.array (by decide) (.field _ hf (.local src hm))))
+
+example (K : AliasEnv) (s : Name) (src : Idx Γ (.mem (.struct s))) (hm) (f : Name)
+    (hf : C.fieldType s f = some (.ref (.struct "Box{value:uint}"))) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 1 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.loc (.field (.var src hm) f hf)) rfl) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyDeleteSyntax_iff 1 _ rfl).mp
+    (.deleteMem rfl (.struct (by decide) (.cons "value" .uint .nil) (.field _ hf (.local src hm))))
+
+-- Nested pointer increments compile at zero base with unchanged aliases.
+example (K : AliasEnv) (s : Name) (src : Idx Γ (.mem (.struct s))) (hm) (f : Name)
+    (hf : C.fieldType s f = some (.array .uint)) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.incDec .preInc rfl (.mindex .dyn (.loc (.field (.var src hm) f hf)) (.lit 0 rfl))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (MemoryCopyStmtSyntax.incDec .preInc rfl (.array (.field _ hf (.local src hm)) (.lit 0 rfl))).accepts
+
+example (b n : Nat) (K L : AliasEnv) (src : Idx Γ (.mem (.fixed .uint n))) (hm) : ¬ ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.incDec .preInc rfl (.mindex .fixed (.var src hm) (.lit 0 rfl))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (memoryCopyIncDecSyntax_iff b .preInc rfl _).mpr h
+  cases hs with | incDec _ _ ht => cases ht
+
+example (K : AliasEnv) (dst : Idx Γ (.val .uint)) (src : Idx Γ (.mem (.array .uint))) (hm) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.assignIncDec dst .postInc rfl (.mindex .dyn (.var src hm) (.lit 0 rfl)) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (MemoryCopyStmtSyntax.assignIncDec dst .postInc rfl rfl (.array src hm (.lit 0 rfl))).accepts
+
+-- Allocation, storage copy, scope restriction and branching compose in this language.
+example (x : Var) (root : Name) (hr : C.rootType root = some (.array .uint)) :
+    let P : Prog C Γ Γ := .cons (.block (.cons (.declMem (.array .uint) x none rfl rfl)
+      (.cons (.assignFromMem (.root root hr) (.var .here rfl)) .nil)))
+      (.cons (.ite (.simple (.bool true)) (.cons .revert .nil) .nil) .nil)
+    ∃ candidate result, Goals.AcceptedCoverage.candidate .memoryCopy 1 P = some candidate ∧
+      Evm.Compiler.compile 1 (Evm.Frag.init Γ) P = some result ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused candidate L frame = false ↔
+        Goals.AcceptedCoverage.Fits candidate L frame) ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused result L frame = false ↔
+        Goals.AcceptedCoverage.Fits result L frame) := by
+  dsimp only
+  apply (memoryCopy_total C Γ Γ 1 _).2
+  exact ⟨_, .cons (.block (.cons (.declMem _ x none rfl rfl (.array .uint (by decide)))
+    (.cons (.arrayCopy (.root false root hr) (.local .here rfl)) (.nil _))))
+    (.cons (.ite (.core (.simple (.bool true))) (.cons (.revert _) (.nil _)) (.nil _)) (.nil _))⟩
+
+-- A selected storage-copy candidate reconstructs an independent compositional input.
+example (b : Nat) (P : Prog C Γ Γ) (r) (h : Goals.AcceptedCoverage.candidate .memoryCopy b P = some r) :
+    ∃ L, MemoryCopyProgSyntax b (AliasEnv.initial Γ) P L := (memoryCopy_domain_iff b P).mpr ⟨r, h⟩
+
+-- A scope cannot mix finite-memory assignNew into the storage-copy language.
+example (b : Nat) (K : AliasEnv) (R : RefTy) (l : NewLhs C Γ R) (n : Simple C Γ .uint) (hn) : ¬ ∃ out,
+    Evm.Memory.StorageCopy.compileStmt b (AliasEnv.toFrag Γ K)
+      (.block (.cons (.assignNew l n hn) (.nil : Prog C Γ Γ))) = some out := by
+  rintro ⟨⟨F, code, cert⟩, _⟩
+  cases cert with | block _ _ hp => cases hp with | cons hs _ => cases hs
+
+-- Construction followed by copying is admitted sequentially with both resource boundaries.
+example (x : Var) (root : Name) (hr : C.rootType root = some (.array .uint)) :
+    let P : Prog C Γ (.mem (.array .uint) :: Γ) := .cons (.declMem (.array .uint) x none rfl rfl)
+      (.cons (.assignFromMem (.root root hr) (.var .here rfl)) .nil)
+    ∃ candidate result, Goals.AcceptedCoverage.candidate .copyConstruction 1 P = some candidate ∧
+      Evm.Compiler.compile 1 (Evm.Frag.init Γ) P = some result ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused candidate L frame = false ↔
+        Goals.AcceptedCoverage.Fits candidate L frame) ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused result L frame = false ↔
+        Goals.AcceptedCoverage.Fits result L frame) := by
+  dsimp only
+  apply (copyConstruction_total C Γ _ 1 _).2
+  exact ⟨_, .cons (.construction (.emptyArray .uint x rfl rfl (by decide)))
+    (.cons (.fixed (.array (.root false root hr) (.local .here rfl))) (.nil _))⟩
+
+-- Copy invalidation retains the whole list after allocation, including unreadable aliases.
+example (x : Var) (root : Name) (hr : C.rootType root = some (.array .uint)) : ∃ out,
+    Evm.Memory.CopyConstruction.compileProg 1 (AliasEnv.toFrag Γ [.indexed, .stable])
+      (.cons (.declMem (.array .uint) x none rfl rfl)
+        (.cons (.assignFromMem (.root root hr) (.var .here rfl)) .nil)) = some out ∧
+      out.frag = AliasEnv.toFrag _ [.stable, .unreadable, .stable] :=
+  (CopyConstructionProgSyntax.cons (.construction (.emptyArray .uint x rfl rfl (by decide)))
+    (.cons (.fixed (.array (.root false root hr) (.local .here rfl))) (.nil _))).accepts
+
+-- A block uses only fixed-copy scope grammar, not the outer sequential union.
+example (b : Nat) (K : AliasEnv) (x : Var) : ¬ ∃ out,
+    Evm.Memory.CopyConstruction.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.block (.cons (.declMem (.array .uint) x none rfl rfl) .nil)) = some out := by
+  rintro ⟨out, ho⟩
+  have hs := copyConstructionStmtSyntax_of out ho
+  obtain ⟨L, hs⟩ : ∃ L, CopyConstructionStmtSyntax b K _ L := ⟨_, hs⟩
+  cases hs with
+  | construction hs => cases hs with | object hs => cases hs
+  | fixed hs => cases hs with | block hp => cases hp with | cons hs _ => cases hs
+
+example (b : Nat) (P : Prog C Γ Γ) (r) (h : Goals.AcceptedCoverage.candidate .copyConstruction b P = some r) :
+    ∃ L, CopyConstructionProgSyntax b (AliasEnv.initial Γ) P L := (copyConstruction_domain_iff b P).mpr ⟨r, h⟩
+
+-- An allocating loop body is admitted structurally; execution resources remain conditional.
+example (ann : LoopAnn C []) (x : Var) :
+    let P : Prog C [] [] := .cons (.loop ann (.simple (.bool true))
+      (.cons (.declMem (.array .uint) x none rfl rfl) .nil)) .nil
+    ∃ candidate result, Goals.AcceptedCoverage.candidate .memoryLoops 1 P = some candidate ∧
+      Evm.Compiler.compile 1 (Evm.Frag.init []) P = some result ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused candidate L frame = false ↔
+        Goals.AcceptedCoverage.Fits candidate L frame) ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused result L frame = false ↔
+        Goals.AcceptedCoverage.Fits result L frame) := by
+  dsimp only
+  apply (memoryLoops_total C [] [] 1 _).2
+  exact ⟨_, .cons (.loop ann (.core (.simple (.bool true)))
+    (.cons (.declMem _ x none rfl rfl (.array .uint (by decide))) (.nil _)) rfl) (.nil _)⟩
+
+example (K : AliasEnv) (ann : LoopAnn C Γ) : ∃ out,
+    Evm.Memory.Loops.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.loop ann (.simple (.bool false)) .nil) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (MemoryLoopStmtSyntax.loop ann (.core (.simple (.bool false))) (.nil _)
+    (by simp only [AliasEnv.restrict, Nat.sub_self, List.drop_zero])).accepts
+
+-- Unscoped loops do not admit nested loop bodies or loops hidden inside blocks.
+example (b : Nat) (K L : AliasEnv) (ann : LoopAnn C Γ) : ¬ ∃ out,
+    Evm.Memory.Loops.compileStmt b (AliasEnv.toFrag Γ K)
+      (.loop ann (.simple (.bool true)) (.cons (.loop ann (.simple (.bool false)) .nil) .nil)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ L := by
+  rintro ⟨out, ho, _⟩
+  have hs := memoryLoopStmtSyntax_of _ K out ho
+  obtain ⟨L', hs⟩ : ∃ L', MemoryLoopStmtSyntax _ K _ L' := ⟨_, hs⟩
+  cases hs with
+  | finite hs => cases hs
+  | loop _ _ hb _ => cases hb with | cons hs _ => cases hs
+
+example (b : Nat) (K : AliasEnv) (ann : LoopAnn C Γ) : ¬ ∃ out,
+    Evm.Memory.Loops.compileStmt b (AliasEnv.toFrag Γ K)
+      (.block (.cons (.loop ann (.simple (.bool false)) .nil) .nil)) = some out := by
+  rintro ⟨out, ho⟩
+  have hs := memoryLoopStmtSyntax_of _ K out ho
+  obtain ⟨L', hs⟩ : ∃ L', MemoryLoopStmtSyntax _ K _ L' := ⟨_, hs⟩
+  cases hs with | finite hs => cases hs with | block hp => cases hp with | cons hs _ => cases hs
+
+example (b : Nat) (P : Prog C Γ Γ) (r) (h : Goals.AcceptedCoverage.candidate .memoryLoops b P = some r) :
+    ∃ L, MemoryLoopProgSyntax b (AliasEnv.initial Γ) P L := (memoryLoops_domain_iff b P).mpr ⟨r, h⟩
+
+-- Allocation inside the finite loop body still requires a positive allocation base.
+example (K : AliasEnv) (ann : LoopAnn C Γ) (x : Var) : ¬ ∃ out,
+    Evm.Memory.Loops.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.loop ann (.simple (.bool false)) (.cons (.declMem (.array .uint) x none rfl rfl) .nil)) = some out := by
+  rintro ⟨out, ho⟩
+  have hs := memoryLoopStmtSyntax_of _ K out ho
+  obtain ⟨L', hs⟩ : ∃ L', MemoryLoopStmtSyntax _ K _ L' := ⟨_, hs⟩
+  cases hs with
+  | finite hs => cases hs
+  | loop _ _ hb _ => cases hb with | cons hs _ =>
+    cases hs with | declMem _ _ _ _ _ hi => cases hi with | array _ hb => exact Nat.lt_irrefl _ hb
+
+-- Scoped loops accept loops inside blocks while preserving both conditional resource bounds.
+example (ann : LoopAnn C []) :
+    let P : Prog C [] [] := .cons (.block (.cons
+      (.loop ann (.simple (.bool false)) .nil) .nil)) .nil
+    ∃ candidate result, Goals.AcceptedCoverage.candidate .memoryLoopScopes 0 P = some candidate ∧
+      Evm.Compiler.compile 0 (Evm.Frag.init []) P = some result ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused candidate L frame = false ↔
+        Goals.AcceptedCoverage.Fits candidate L frame) ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused result L frame = false ↔
+        Goals.AcceptedCoverage.Fits result L frame) := by
+  dsimp only
+  apply (memoryLoopScopes_total C [] [] 0 _).2
+  exact ⟨_, .cons (.block (.cons (.base (.loop ann (.core (.simple (.bool false)))
+    (.nil _) rfl)) (.nil _))) (.nil _)⟩
+
+-- The overlapping finite representation also compiles through the scoped selector.
+example (b : Nat) (K : AliasEnv) : ∃ out,
+    Evm.Memory.LoopScopes.compileStmt b (.block (.nil : Prog C Γ Γ))
+      (AliasEnv.toFrag Γ K) = some out ∧ out.frag = AliasEnv.toFrag Γ K := by
+  have h := MemoryLoopScopeStmtSyntax.accepts (b := b) _ _ _
+    (.base (.finite (.block (.nil K))) : MemoryLoopScopeStmtSyntax b K
+      (.block (.nil : Prog C Γ Γ)) (AliasEnv.restrict Γ Γ K))
+  simpa only [AliasEnv.restrict, Nat.sub_self, List.drop_zero] using h
+
+-- Scope recursion does not broaden finite loop bodies to nested loops.
+example (b : Nat) (K : AliasEnv) (ann : LoopAnn C Γ) : ¬ ∃ out,
+    Evm.Memory.LoopScopes.compileStmt b
+      (.loop ann (.simple (.bool true)) (.cons (.loop ann (.simple (.bool false)) .nil) .nil))
+      (AliasEnv.toFrag Γ K) = some out := by
+  rintro ⟨out, ho⟩
+  have hs := memoryLoopScopeStmtSyntax_of _ K out ho
+  obtain ⟨L, hs⟩ : ∃ L, MemoryLoopScopeStmtSyntax _ K _ L := ⟨_, hs⟩
+  cases hs with | base hs => cases hs with
+    | finite hs => cases hs
+    | loop _ _ hb _ => cases hb with | cons hs _ => cases hs
+
+example (b : Nat) (P : Prog C Γ Γ) (r)
+    (h : Goals.AcceptedCoverage.candidate .memoryLoopScopes b P = some r) :
+    ∃ L, MemoryLoopScopeProgSyntax b (AliasEnv.initial Γ) P L :=
+  (memoryLoopScopes_domain_iff b P).mpr ⟨r, h⟩
+
+-- Conditional overlap retains mixed aliases in both independently written representations.
+example (b : Nat) : ∃ out,
+    Evm.Memory.LoopScopes.compileStmt b
+      (.ite (.simple (.bool true)) (.nil : Prog C Γ Γ) .nil)
+      (AliasEnv.toFrag Γ [.indexed, .stable]) = some out := by
+  obtain ⟨out, ho, _⟩ := MemoryLoopScopeStmtSyntax.accepts (b := b) _ _ _
+    (.base (.finite (.ite (.core (.simple (.bool true))) (.nil _) (.nil _))) :
+      MemoryLoopScopeStmtSyntax b [.indexed, .stable]
+        (.ite (.simple (.bool true)) (.nil : Prog C Γ Γ) .nil) _)
+  exact ⟨out, ho⟩
+
+example (b : Nat) (ann : LoopAnn C Γ) : ∃ out,
+    Evm.Memory.LoopScopes.compileStmt b
+      (.ite (.simple (.bool true)) (.cons (.loop ann (.simple (.bool false)) .nil) .nil) .nil)
+      (AliasEnv.toFrag Γ [.indexed, .stable]) = some out := by
+  obtain ⟨out, ho, _⟩ := MemoryLoopScopeStmtSyntax.accepts (b := b) _ _ _
+    (.ite (.core (.simple (.bool true)))
+      (.cons (.base (.loop ann (.core (.simple (.bool false))) (.nil _)
+        (by simp only [AliasEnv.restrict, Nat.sub_self, List.drop_zero]))) (.nil _)) (.nil _) :
+      MemoryLoopScopeStmtSyntax b [.indexed, .stable] _ _)
+  exact ⟨out, ho⟩
+
+-- Calls depth zero preserves the exact arbitrary alias list in both directions.
+example (b : Nat) (K : AliasEnv) : ∃ out,
+    Evm.Memory.Calls.compile b (AliasEnv.toFrag Γ K) (.nil : Prog C Γ Γ) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (calls_compile_zero_iff rfl).mp (.zero (.nil K))
+
+-- A real none-return call goes through one expansion level.
+example (b : Nat) (f : Name) : ∃ out,
+    Evm.Memory.Calls.compile b (Evm.Frag.init Γ)
+      (.cons (.call f .nil .none (.nil : Prog C [] [])) .nil) = some out := by
+  rw [calls_compile_eq]
+  change ∃ out, callsAtHeight b 1 _ _ = some out
+  rw [callsAtHeight_succ, callsProgramUsing_cons, callsStatementUsing_call, callsExpandCall_none]
+  exact ⟨_, rfl⟩
+
+-- Supported expansion consumes one level for arbitrary bodies, without a cap.
+example {ps Γf : Ctx} (f : Name) (args : Args C Γ ps) (body : Prog C ps Γf) :
+    sourceCallHeight (Evm.Memory.Calls.expandNone args body) <
+      sourceStatementCallHeight (.call f args .none body) := by
+  rw [sourceCallHeight_expandNone]
+  exact Nat.lt_succ_self _
+
+example {ps Γf : Ctx} (f : Name) (args : Args C Γ ps) (p : PrimTy) (r : Var)
+    (res : Option (Idx Γ (.val p))) (body : Prog C (.val p :: ps) Γf) :
+    sourceCallHeight (Evm.Memory.Calls.expandVal args p r res body) <
+      sourceStatementCallHeight (.call f args (.val p r res) body) := by
+  rw [sourceCallHeight_expandVal]
+  exact Nat.lt_succ_self _
+
+example {ps Γf : Ctx} (f : Name) (args : Args C Γ ps) (R : RefTy) (r : Var)
+    (hd : (Ty.ref R).defaultOkS = true) (hm : (Ty.ref R).mapFree = true)
+    (body : Prog C (.mem R :: ps) Γf) :
+    sourceCallHeight (Evm.Memory.Calls.expandMem args R r hd hm body) <
+      sourceStatementCallHeight (.call f args (.mem R r hd hm) body) := by
+  rw [sourceCallHeight_expandMem]
+  exact Nat.lt_succ_self _
+
+-- Unsupported storage and multiple returns remain refused by the actual selector.
+example (b : Nat) (f : Name) (R : RefTy) (r : Var) :
+    Evm.Memory.Calls.compile b (Evm.Frag.init Γ)
+      (.cons (.call f .nil (.storage R r) (.nil : Prog C [.alias R] [.alias R])) .nil) = none := rfl
+
+example (b : Nat) (f : Name) :
+    Evm.Memory.Calls.compile b (Evm.Frag.init Γ)
+      (.cons (.call f .nil (.rets .nil) (.nil : Prog C [] [])) .nil) = none := rfl
+
+-- Both primitive return destinations use the actual supported expansion.
+example (b : Nat) (f : Name) (r : Var) (res : Option (Idx Γ (.val .uint))) : ∃ out,
+    Evm.Memory.Calls.compile b (Evm.Frag.init Γ)
+      (.cons (.call f .nil (.val .uint r res) (.nil : Prog C [.val .uint] [.val .uint])) .nil) = some out := by
+  rw [calls_compile_eq]
+  change ∃ out, callsAtHeight b 1 _ _ = some out
+  rw [callsAtHeight_succ, callsProgramUsing_cons, callsStatementUsing_call, callsExpandCall_val]
+  cases res <;> exact ⟨_, rfl⟩
+
+-- At depth zero the existing finite-memory certificate enforces the push guard.
+example (b : Nat) (P : Prog C Γ Γ) (out)
+    (hh : sourceCallHeight P = 0) (ho : Evm.Memory.Calls.compile b (Evm.Frag.init Γ) P = some out) :
+    Evm.Prog.pushes P = 0 := by
+  rw [calls_compile_eq, hh] at ho
+  exact calls_zero_pushes_zero ho
+
+-- Refusal persists at every positive expansion depth, not just public sample height.
+example (b n : Nat) (f : Name) (R : RefTy) (r : Var) :
+    callsAtHeight b (n + 1) (Evm.Frag.init Γ)
+      (.cons (.call f .nil (.storage R r) (.nil : Prog C [.alias R] [.alias R])) .nil) = none := by
+  rw [callsAtHeight_succ, callsProgramUsing_cons, callsStatementUsing_call, callsExpandCall_storage]
+  rfl
+
+example (b n : Nat) (f : Name) :
+    callsAtHeight b (n + 1) (Evm.Frag.init Γ)
+      (.cons (.call f .nil (.rets .nil) (.nil : Prog C [] [])) .nil) = none := by
+  rw [callsAtHeight_succ, callsProgramUsing_cons, callsStatementUsing_call, callsExpandCall_rets]
+  rfl
+
+example (f : Name) (r : Var) : ∃ out,
+    Evm.Memory.Calls.compile 1 (Evm.Frag.init Γ)
+      (.cons (.call f .nil (.mem (.array .uint) r rfl rfl)
+        (.nil : Prog C [.mem (.array .uint)] [.mem (.array .uint)])) .nil) = some out := by
+  rw [calls_compile_eq]
+  change ∃ out, callsAtHeight 1 1 _ _ = some out
+  rw [callsAtHeight_succ, callsProgramUsing_cons, callsStatementUsing_call, callsExpandCall_mem]
+  exact ⟨_, rfl⟩
+
+-- Intercepted scopes recursively use the actual successor-depth selector.
+example (b n : Nat) : ∃ out,
+    callsStatementUsing (C := C) b (callsExpandCall b (callsAtHeight b n))
+      (Evm.Frag.init Γ) (.block .nil) = some out := by
+  rw [callsStatementUsing_block, callsProgramUsing_nil]
+  exact ⟨_, rfl⟩
+
+example (b n : Nat) : ∃ out,
+    callsStatementUsing (C := C) b (callsExpandCall b (callsAtHeight b n))
+      (Evm.Frag.init Γ) (.ite (.simple (.bool true)) .nil .nil) = some out := by
+  rw [callsStatementUsing_ite]
+  simp only [callsProgramUsing_nil]
+  exact ⟨_, rfl⟩
+
+-- A genuine source-grammar inhabitant, not syntax reconstructed from compilation.
+private theorem emptyNoneCall (b : Nat) (K : AliasEnv) (f : Name) :
+    MemoryCallsStmtSyntax b 1 K (.call f (.nil : Args C Γ []) .none (.nil : Prog C [] [])) K := by
+  apply MemoryCallsStmtSyntax.none 0 f .nil .nil
+  apply MemoryCallsAtDepthSyntax.zero
+  have hnil : FiniteMemoryProgSyntax b K (.nil : Prog C Γ Γ) K := .nil K
+  simpa only [AliasEnv.restrict, Nat.sub_self, List.drop_zero] using
+    (FiniteMemoryProgSyntax.cons (.block (.cons (.block hnil) (.nil _))) (.nil _))
+
+example (b : Nat) (f : Name) :
+    let P : Prog C Γ Γ := .cons (.call f .nil .none (.nil : Prog C [] [])) .nil
+    ∃ candidate result, Goals.AcceptedCoverage.candidate .memoryCalls b P = some candidate ∧
+      Evm.Compiler.compile b (Evm.Frag.init Γ) P = some result ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused candidate L frame = false ↔
+        Goals.AcceptedCoverage.Fits candidate L frame) ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused result L frame = false ↔
+        Goals.AcceptedCoverage.Fits result L frame) := by
+  dsimp only
+  apply (memoryCalls_total C Γ Γ b _).2
+  exact ⟨_, .cons 0 (emptyNoneCall b _ f) (.nil 0 _), rfl⟩
+
+-- Exact depth equivalence preserves unreadable and indexed entries beyond the frame.
+example (b : Nat) (f : Name) : ∃ out,
+    callsAtHeight b 1 (AliasEnv.toFrag Γ [.unreadable, .indexed, .stable])
+      (.cons (.call f .nil .none (.nil : Prog C [] [])) .nil) = some out ∧
+      out.frag = AliasEnv.toFrag Γ [.unreadable, .indexed, .stable] :=
+  (memoryCallsAtDepthSyntax_iff).mp (.cons 0 (emptyNoneCall b _ f) (.nil 0 _))
+
+example (b n : Nat) (K : AliasEnv) (P : Prog C Γ Γ) (out)
+    (h : callsAtHeight b n (AliasEnv.toFrag Γ K) P = some out) :
+    MemoryCallsAtDepthSyntax b n K P (AliasEnv.ofFrag out.frag) :=
+  memoryCallsAtDepthSyntax_of P K out h
+
+example (b : Nat) (P : Prog C Γ Γ) (r)
+    (h : Goals.AcceptedCoverage.candidate .memoryCalls b P = some r) :
+    ∃ L, MemoryCallsProgSyntax b (AliasEnv.initial Γ) P L :=
+  (memoryCalls_domain_iff b P).mpr ⟨r, h⟩
+
+-- Memory-return restriction drops private-frame aliases and pushes a stable pointer.
+example (f : Name) (r : Var) : ∃ out,
+    callsAtHeight 1 1 (AliasEnv.toFrag Γ [.indexed, .unreadable])
+      (.cons (.call f .nil (.mem (.array .uint) r rfl rfl)
+        (.nil : Prog C [.mem (.array .uint)] [.mem (.array .uint)])) .nil) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.array .uint) :: Γ) [.stable, .indexed, .unreadable] := by
+  apply MemoryCallsAtDepthSyntax.accepts
+  apply MemoryCallsAtDepthSyntax.cons 0
+  · apply MemoryCallsStmtSyntax.mem 0 f .nil (.array .uint) r rfl rfl .nil
+    apply MemoryCallsAtDepthSyntax.zero
+    have hb : FiniteMemoryProgSyntax 1 (.stable :: [.indexed, .unreadable])
+        (.nil : Prog C (.mem (.array .uint) :: Γ) _) (.stable :: [.indexed, .unreadable]) := .nil _
+    simpa only [AliasEnv.restrict, Nat.sub_self, List.drop_zero] using
+      (FiniteMemoryProgSyntax.cons (.declMem _ r none rfl rfl (.array .uint (by decide)))
+        (.cons (.block hb) (.nil _)))
+  · simpa only [AliasEnv.restrict, List.nil_append, List.length_cons, Nat.add_sub_cancel_left,
+      List.drop_succ_cons, List.drop_zero] using
+      (MemoryCallsAtDepthSyntax.nil (C := C) (Γ := .mem (.array .uint) :: Γ) (b := 1)
+        0 [.stable, .indexed, .unreadable])
+
+-- Two nested source calls consume two levels; the inhabitant is built compositionally.
+example (b : Nat) (K : AliasEnv) (f g : Name) : ∃ out,
+    callsAtHeight b 2 (AliasEnv.toFrag Γ K)
+      (.cons (.call f .nil .none (.cons (.call g .nil .none (.nil : Prog C [] [])) .nil)) .nil) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K := by
+  apply MemoryCallsAtDepthSyntax.accepts
+  apply MemoryCallsAtDepthSyntax.cons 1
+  · apply MemoryCallsStmtSyntax.none 1 f .nil _
+    have inner : MemoryCallsAtDepthSyntax b 1 K
+        (.cons (.call g .nil .none (.nil : Prog C [] [])) (.nil : Prog C Γ Γ)) K :=
+      .cons 0 (emptyNoneCall b K g) (.nil 0 K)
+    simpa only [AliasEnv.restrict, Nat.sub_self, List.drop_zero] using
+      (MemoryCallsAtDepthSyntax.cons 0 (.block 0 (.cons 0 (.block 0 inner) (.nil 0 _))) (.nil 0 _))
+  · exact .nil 1 _
+
+-- A memory-return default allocation still refuses base zero.
+example (f : Name) (r : Var) :
+    Goals.AcceptedCoverage.candidate .memoryCalls 0
+      (.cons (.call f (.nil : Args C Γ []) (.mem (.array .uint) r rfl rfl)
+        (.nil : Prog C [.mem (.array .uint)] [.mem (.array .uint)])) .nil) = none := rfl
 
 end Solidity.Examples.Goals.StructuralTotalWide

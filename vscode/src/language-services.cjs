@@ -45,10 +45,24 @@ function index(text,ast,project){
       for(const value of Object.values(node))if(value&&typeof value==='object')visit(value,parent);
     };visit(unit,null);
   }
+  // Coordinates belong to an index and source origin, never to a global file
+  // cache. Ancestor ranges recur throughout snapshot construction and queries.
+  const ranges=new WeakMap();
   const nodeRange=(node,src=node.src)=>{
     const origin=origins.get(node);if(!origin)return null;
-    const match=/^(\d+):(\d+):(-?\d+)$/.exec(src??'');
-    return match&&Number(match[3])===origin.sourceId?byteRange(origin.text,`${match[1]}:${match[2]}:0`):null;
+    let cached=ranges.get(origin);
+    if(!cached||cached.text!==origin.text||cached.sourceId!==origin.sourceId){
+      cached={text:origin.text,sourceId:origin.sourceId,values:new Map()};ranges.set(origin,cached);
+    }
+    let range;
+    if(typeof src==='string'&&cached.values.has(src))range=cached.values.get(src);
+    else{
+      const match=/^(\d+):(\d+):(-?\d+)$/.exec(src??'');
+      range=match&&Number(match[3])===origin.sourceId?byteRange(origin.text,`${match[1]}:${match[2]}:0`):null;
+      if(typeof src==='string')cached.values.set(src,range);
+    }
+    // Callers previously received independent mutable positions on every call.
+    return range?{start:{...range.start},end:{...range.end}}:null;
   };
   const nameRange=node=>{
     if(!node)return null;
