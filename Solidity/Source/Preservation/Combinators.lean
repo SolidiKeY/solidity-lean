@@ -54,9 +54,9 @@ theorem keyStep' (F : Fr) (n : Nat) {t : STy} (v : RVal E.layout t) :
     MemPres (keyStep F n v : EM E Γ _) := by
   unfold keyStep
   split
-  · intro H; exact Hoare.bind (bytesOfRV_mem F n _) fun _ => Hoare.pure' fun _ h => h
-  · intro H; exact Hoare.bind (bytesOfRV_mem F n _) fun _ => Hoare.pure' fun _ h => h
-  · intro H; exact Hoare.bind (bytesOfRV_mem F n _) fun _ => Hoare.pure' fun _ h => h
+  · exact MemPres.bind (fun H => bytesOfRV_mem (H := H) F n _) (fun _ => MemPres.pure' _)
+  · exact MemPres.bind (fun H => bytesOfRV_mem (H := H) F n _) (fun _ => MemPres.pure' _)
+  · exact MemPres.bind (fun H => bytesOfRV_mem (H := H) F n _) (fun _ => MemPres.pure' _)
   · split
     · exact pure' _
     · exact halt' _
