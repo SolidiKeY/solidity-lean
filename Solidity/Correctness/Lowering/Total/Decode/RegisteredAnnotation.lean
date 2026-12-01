@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
 import Solidity.Syntax.Elab.CallMeasure
 import Solidity.Correctness.Lowering.Total.CalleeAliases.Lookup
@@ -87,23 +88,9 @@ def namedMode (m : AnnotatedExpr.Mode) (synthetic : Bool) (origin : Option Nat) 
 /-- Named selection preserves the mode at every descendant of the selected original. -/
 theorem namedMode_some (m : AnnotatedExpr.Mode) (b : Bool) (i : Nat) (path : List Nat) :
     namedMode m b (some i) path = m (i :: path) := rfl
-/-- Actual orderNamed node callback, below the consumers that compose its recursion. -/
-def namedStep (funs : List (Name × FunDecl)) : RawExpr → Except String RawExpr
-  | .call f args => if funs.any (·.1 == f) then pure (.call f args)
-    else if let some op := ModOp.ofName? f then match args with
-      | [a, b, k] => pure (.modular op a b k)
-      | _ => throw s!"{f} takes three uint arguments"
-    else pure (.call f args)
-  | .named f ns args => match funs.find? (·.1 == f) with
-    | some (_, d) => do
-      let ps := d.params.map (·.1)
-      unless ns.length == ps.length && ps.all ns.contains do
-        throw s!"{f}(\{…}) names each parameter of {f} once: {ps}"
-      if ns != ps && args.any (·.hasIncDec) then
-        throw s!"{f}(\{…}): an argument with an effect, out of the parameters' order"
-      pure (.call f (ps.map fun key => (Semantics.lookupBy key (ns.zip args)).getD (.num 0)))
-    | none => pure (.named f ns args)
-  | e => pure e
+/-- Reuse the producer callback exposed by Normalize; no second guard implementation. -/
+def namedStep (funs : List (Name × FunDecl)) : RawExpr → Except String RawExpr :=
+  SuccessfulExpr.Normalize.orderNamedStep funs
 /-- The selected list is processed at the ORIGINAL input's predecessor fuel. -/
 theorem orderNamed_selected (funs : List (Name × FunDecl)) (f g : String) (ns : List String)
     (args es : List RawExpr) (d : FunDecl) (found : funs.find? (·.1 == f) = some (g, d))
@@ -112,14 +99,9 @@ theorem orderNamed_selected (funs : List (Name × FunDecl)) (f g : String) (ns :
     (children : ((namedSelections ns args (d.params.map (·.1))).map Prod.snd).mapM
       (RawExpr.mapMFuel (namedStep funs) (RawExpr.mapMSlack + (RawExpr.named f ns args).fuel - 1)) = .ok es) :
     (RawExpr.named f ns args).orderNamed funs = .ok (.call f es) := by
-  have fuel : RawExpr.mapMSlack + (RawExpr.named f ns args).fuel =
-      (RawExpr.mapMSlack + (RawExpr.named f ns args).fuel - 1) + 1 := by
-    have : 0 < RawExpr.mapMSlack := by decide
-    omega
-  change RawExpr.mapMFuel (namedStep funs) _ _ = _
-  rw [fuel, RawExpr.mapMFuel_succ]
-  simp only [namedStep, found, names, effects, Bool.false_eq_true, ↓reduceIte, pure_bind]
-  rw [← namedSelections_values, children]; rfl
+  apply (SuccessfulExpr.Normalize.orderNamed_named_run funs f g ns args (.call f es) d found).2
+  refine ⟨names, effects, es, rfl, ?_⟩
+  simpa only [namedSelections_values, namedStep, SuccessfulExpr.Normalize.orderNamedFuel] using children
 /-- Full named-struct computation: unchanged guards and exactly the selected callback,
 including its scope, locals, counter, memo and all failures. -/
 theorem named_struct_eq (C : Contract) [FreshNames] (rc : ElabRec C) (f : String)
