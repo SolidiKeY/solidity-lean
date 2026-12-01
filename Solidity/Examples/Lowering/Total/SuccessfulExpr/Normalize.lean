@@ -9,6 +9,39 @@ open Decode.SuccessfulExpr.Normalize CallSpellExt
 
 private def Γ : Source.Ctx := { env := (Syn.unit .nil).env, scope := none, locals := [] }
 
+private def rejectingRec (C : Contract) (rc : ElabRec C) : ElabRec C :=
+  { rc with hoist := (fun _ => throw "child callback")
+            hoistBinop := (fun _ _ _ => throw "binary callback") }
+
+-- Whole rational folding must not replay the fractional child. All state is retained.
+example (C : Contract) [FreshNames] (rc : ElabRec C) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    hoistWith C (rejectingRec C rc)
+      (.binop .mul (.binop .div (.num 1) (.num 2)) (.num 4)) sc st memo =
+        .ok ((([], .num 2), st), memo) := by
+  rw [foldConst_hoist_num C (rejectingRec C rc) rfl]
+  rfl
+
+-- A fractional whole is refused before either rejecting callback is consulted.
+example (C : Contract) [FreshNames] (rc : ElabRec C) :
+    hoistWith C (rejectingRec C rc) (.binop .div (.num 1) (.num 2)) =
+      throw "a non-integral rational constant" :=
+  foldConst_hoist_error C (rejectingRec C rc) rfl
+
+-- Negative folded literals still traverse the actual unary child callback.
+example (C : Contract) [FreshNames] (rc : ElabRec C) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    hoistWith C (rejectingRec C rc) (.binop .sub (.num 1) (.num 3)) sc st memo =
+      .error "child callback" := by
+  rw [foldConst_hoist_neg C (rejectingRec C rc) rfl]
+  rfl
+
+-- Division by zero stays unfurled and reaches the ordinary binary callback.
+example (C : Contract) [FreshNames] (rc : ElabRec C) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    hoistWith C (rejectingRec C rc) (.binop .div (.num 1) (.num 0)) sc st memo =
+      .error "binary callback" := rfl
+
 -- Folding uses the complete rational expression, including fractional children.
 example : (RawExpr.binop .mul (.binop .div (.num 1) (.num 2)) (.num 4)).foldConst = .ok (.num 2) := rfl
 example : (RawExpr.binop .sub (.num 1) (.num 3)).foldConst = .ok (.unop .neg (.num 2)) := rfl
@@ -259,5 +292,246 @@ example (T : Decode.Tables) (R : Registry) :
       ExprX T R (.modular .addmod (.num 1) (.num 2) (.num 3))
         (.call (.ident "addmod") (.positional (.cons (Decode.num 1) (.cons (Decode.num 2) (.cons (Decode.num 3) .nil))))) :=
   orderNamed_modular_node rfl rfl rfl (.num 1) (.num 2) (.num 3)
+
+
+-- Ordinary parents retain nested wrapping carriers, not just their erased spellings.
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    (RawExpr.field (.binop .addW (.num 1) (.num 2)) "f").orderNamed [] =
+      .ok (.field (.binop .addW (.num 1) (.num 2)) "f") ∧
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.field (.binop .addW (.num 1) (.num 2)) "f")
+        (.member (.addSub .add (Decode.num 1) (Decode.num 2)) "f")) :=
+  orderNamed_input_field C rfl (.wrapping .add (.existing (.num 1)) (.existing (.num 2)))
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    (RawExpr.index (.name "xs") (.binop .subW (.num 3) (.num 1))).orderNamed [] =
+      .ok (.index (.name "xs") (.binop .subW (.num 3) (.num 1))) ∧
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.index (.name "xs") (.binop .subW (.num 3) (.num 1)))
+        (.index (.ident "xs") (.some (.addSub .sub (Decode.num 3) (Decode.num 1))))) :=
+  orderNamed_input_index C rfl rfl (.existing (.name "xs"))
+    (.wrapping .sub (.existing (.num 3)) (.existing (.num 1)))
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    (RawExpr.ternary (.bool true) (.binop .mulW (.num 2) (.num 3)) (.num 0)).orderNamed [] =
+      .ok (.ternary (.bool true) (.binop .mulW (.num 2) (.num 3)) (.num 0)) ∧
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.ternary (.bool true) (.binop .mulW (.num 2) (.num 3)) (.num 0))
+        (.cond (.lit (.bool true)) (.mulDivMod .mul (Decode.num 2) (Decode.num 3)) (Decode.num 0))) :=
+  orderNamed_input_ternary C rfl rfl rfl (.existing (.bool true))
+    (.wrapping .mul (.existing (.num 2)) (.existing (.num 3))) (.existing (.num 0))
+example : (RawExpr.call "mulmod" [.incDec .postInc (.name "x")]).orderNamed [] =
+    .error "mulmod takes three uint arguments" := orderNamed_step_error rfl
+
+
+-- Carrier checks only: inference, writability and dynamic mode placement remain separate.
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Nonempty (Decode.SuccessfulExpr.Input T R C (.binop .add (.binop .mulW (.num 2) (.num 3)) (.num 1))
+      (.addSub .add (.mulDivMod .mul (Decode.num 2) (Decode.num 3)) (Decode.num 1))) :=
+  (orderNamed_input_binary (funs := []) (a := .binop .mulW (.num 2) (.num 3)) (b := .num 1) C rfl rfl rfl
+    (.wrapping .mul (.existing (.num 2)) (.existing (.num 3))) (.existing (.num 1))).2
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    ∃ t, Nonempty (Decode.SuccessfulExpr.Input T R C (.unop .toUint (.binop .addW (.num 1) (.num 2))) t) :=
+  (orderNamed_input_unary (funs := []) (a := .binop .addW (.num 1) (.num 2)) C rfl
+    (.wrapping .add (.existing (.num 1)) (.existing (.num 2)))).2
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    ∃ t, Nonempty (Decode.SuccessfulExpr.Input T R C (.incDec .postInc (.index (.name "xs") (.binop .addW (.num 1) (.num 2)))) t) :=
+  (orderNamed_input_incDec (funs := []) (a := .index (.name "xs") (.binop .addW (.num 1) (.num 2))) C rfl
+    (.index (.existing (.name "xs")) (.wrapping .add (.existing (.num 1)) (.existing (.num 2))))).2
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Nonempty (Decode.SuccessfulExpr.Input T R C (.assign (.name "x") (.binop .subW (.num 3) (.num 1)))
+      (.assign .assign (.ident "x") (.addSub .sub (Decode.num 3) (Decode.num 1)))) :=
+  (orderNamed_input_assign (funs := []) (l := .name "x") (r := .binop .subW (.num 3) (.num 1)) C rfl rfl (.existing (.name "x"))
+    (.wrapping .sub (.existing (.num 3)) (.existing (.num 1)))).2
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Nonempty (Decode.SuccessfulExpr.Input T R C (.opAssign .add (.name "x") (.binop .mulW (.num 2) (.num 3)))
+      (.assign .add (.ident "x") (.mulDivMod .mul (Decode.num 2) (Decode.num 3)))) :=
+  (orderNamed_input_opAssign (funs := []) (l := .name "x") (r := .binop .mulW (.num 2) (.num 3)) C rfl rfl rfl (.existing (.name "x"))
+    (.wrapping .mul (.existing (.num 2)) (.existing (.num 3)))).2
+
+
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Nonempty (Decode.SuccessfulExpr.Input T R C (.modular .addmod (.binop .addW (.num 1) (.num 2)) (.num 3) (.num 7))
+      (.call (.ident "addmod") (.positional (.cons (.addSub .add (Decode.num 1) (Decode.num 2))
+        (.cons (Decode.num 3) (.cons (Decode.num 7) .nil)))))) :=
+  (orderNamed_input_modular (funs := []) (a := .binop .addW (.num 1) (.num 2)) (b := .num 3) (k := .num 7) C rfl rfl rfl
+    (.wrapping .add (.existing (.num 1)) (.existing (.num 2))) (.existing (.num 3)) (.existing (.num 7))).2
+
+
+-- Call/tuple tails retain their whole carriers, rather than only erased spellings.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (hc : R.claims "f" = false) :
+    Nonempty (Decode.SuccessfulExpr.Input T R C (.call "f" [.binop .addW (.num 1) (.num 2)])
+      (.call (.ident "f") (.positional (.cons (.addSub .add (Decode.num 1) (Decode.num 2)) .nil)))) := by
+  let pairs : List (RawExpr × Syn .expr) :=
+    [(.binop .addW (.num 1) (.num 2), .addSub .add (Decode.num 1) (Decode.num 2))]
+  exact (orderNamed_input_call (funs := []) (args := [.binop .addW (.num 1) (.num 2)]) C pairs
+    rfl rfl hc (fun i => Fin.cases (.wrapping .add (.existing (.num 1)) (.existing (.num 2)))
+      (fun j => Fin.elim0 j) i)).2
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Nonempty (Decode.SuccessfulExpr.Input T R C (.tuple [.num 1, .bool true, .binop .subW (.num 3) (.num 1)])
+      (.tuple (.some (Decode.num 1)) (.cons (.some (.lit (.bool true)))
+        (.cons (.some (.addSub .sub (Decode.num 3) (Decode.num 1))) .nil)))) := by
+  let pairs : List (RawExpr × Syn .expr) :=
+    [(.binop .subW (.num 3) (.num 1), .addSub .sub (Decode.num 3) (Decode.num 1))]
+  exact (orderNamed_input_tuple (funs := [])
+    (args := [.num 1, .bool true, .binop .subW (.num 3) (.num 1)]) C pairs rfl
+    (.existing (.num 1)) (.existing (.bool true))
+    (fun i => Fin.cases (.wrapping .sub (.existing (.num 3)) (.existing (.num 1)))
+      (fun j => Fin.elim0 j) i)).2
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Nonempty (Decode.SuccessfulExpr.Input T R C (.modular .addmod (.binop .addW (.num 1) (.num 2)) (.num 3) (.num 7))
+      (.call (.ident "addmod") (.positional (.cons (.addSub .add (Decode.num 1) (Decode.num 2))
+        (.cons (Decode.num 3) (.cons (Decode.num 7) .nil)))))) :=
+  (orderNamed_input_modular_call (funs := []) (f := "addmod")
+    (a := .binop .addW (.num 1) (.num 2)) (b := .num 3) (k := .num 7) C rfl rfl rfl rfl rfl
+    (.wrapping .add (.existing (.num 1)) (.existing (.num 2))) (.existing (.num 3)) (.existing (.num 7))).2
+
+-- The actual whole rational fold has a typed constant computation for every annotation.
+example (T : Decode.Tables) (R : Registry) :
+    ∃ t q, ∃ d : Typed Γ t (.rational q), ExprX T R (.num 2) t ∧
+      (∀ n, Typed.inferN (n + 1) Γ t = some ⟨.rational q, d⟩) ∧
+      (∀ (mode : Decode.AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (Decode.AnnotatedExpr.Expr.mk d.toR mode).eval G F (n + 1) plan known = pure (.const q)) := by
+  rcases foldConst_annotated_literal (T := T) (R := R) (Γ := Γ)
+    (e := .binop .mul (.binop .div (.num 1) (.num 2)) (.num 4)) rfl with same | literal
+  · cases same
+  · exact literal
+example (mode : Decode.AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (Decode.AnnotatedExpr.Expr.mk (.const (Q.ofInt 2)) mode :
+      Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.rational (Q.ofInt 2))).eval G F 0 plan known =
+        Source.EM.halt .timeout := rfl
+
+
+-- This is a local callback contract: the real selected call, state and memo are tested.
+example (C : Contract) [FreshNames] (rc : ElabRec C) (T : Decode.Tables) (R : Registry)
+    (hC : (C.structFields "S").map (·.1) = ["a", "b"])
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (mode : Decode.AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    ∃ t, ∃ d : Typed Γ t .bool, Nonempty (Decode.SuccessfulExpr.Input T R C (.bool true) t) ∧
+      Typed.inferN 1 Γ t = some ⟨.bool, d⟩ ∧
+      (Decode.AnnotatedExpr.Expr.mk d.toR mode).eval G F 1 plan known = pure (.val (.bool true)) := by
+  let rc' := { rc with hoist := fun
+    | .call "S" [.num 1, .num 2] => pure ([], .bool true)
+    | _ => throw "unexpected ordered call" }
+  have run : hoistWith C rc' (.named "S" ["b", "a"] [.num 2, .num 1]) sc st memo =
+      .ok ((([], .bool true), st), memo) := by
+    apply (Decode.SuccessfulExpr.named_run C rc' _ _ _ _ _ _ _ _ _).mpr
+    simp only [hC]
+    exact ⟨rfl, rfl, by simp [RawExpr.hasIncDec, RawExpr.any], rfl⟩
+  apply named_annotated_eval C rc' _ _ _ 1 sc st st memo memo ([], .bool true)
+    mode G F 1 plan known _ run
+  intro p st₁ m₁ hp
+  simp only [hC] at hp
+  cases hp
+  refine ⟨_, .bool true, ⟨.existing (.bool true)⟩, rfl, ?_⟩
+  cases known <;> rfl
+
+-- These constructors consume only the lower annotated API; no proof-module
+-- dependency on RegisteredAnnotation is introduced, including after M1.
+private def byteSyntax (k : Nat) : Syn .expr :=
+  .call (.elemType (.int false 8 (by decide)) (by decide)) (.positional (.cons (Decode.num k) .nil))
+private def byteEntry : CallSpelling := ⟨"byte", fun
+  | [.num k] => some (byteSyntax k)
+  | _ => none⟩
+private def d255 : Typed Γ (byteSyntax 255) (.int IntTy.u8) :=
+  ((Typed.inferN 4 Γ (byteSyntax 255)).get (by rfl)).2
+private def d1 : Typed Γ (byteSyntax 1) (.int IntTy.u8) :=
+  ((Typed.inferN 4 Γ (byteSyntax 1)).get (by rfl)).2
+private theorem common8 : STy.common? Γ.isBase Γ.mapFree (.int IntTy.u8) (.int IntTy.u8) =
+    some (.int IntTy.u8) := rfl
+private def wrappingBytes : Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.int IntTy.u8) :=
+  Decode.AnnotatedExpr.Expr.binary .add false
+    ((⟨d255.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr Γ.env Γ.tys _).convert true (common?_left common8))
+    ((⟨d1.toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr Γ.env Γ.tys _).convert true (common?_right common8))
+
+-- Actual registered child spellings and actual child inferN produce the parent.
+example (C : Contract) (T : Decode.Tables) :
+    ∃ dt : Typed Γ (.addSub .add (byteSyntax 255) (byteSyntax 1)) (.int IntTy.u8),
+      Typed.inferN 5 Γ (.addSub .add (byteSyntax 255) (byteSyntax 1)) = some ⟨_, dt⟩ ∧
+      wrappingBytes.erase = dt.toR ∧ wrappingBytes.mode [] = false ∧
+      (∀ path, wrappingBytes.mode (0 :: 0 :: path) = true) ∧
+      (∀ path, wrappingBytes.mode (1 :: 0 :: path) = false) := by
+  have h := orderNamed_wrapping_arith (Γ := Γ) (T := T) (R := [byteEntry]) C .add
+    (funs := []) (a := .call "byte" [.num 255]) (b := .call "byte" [.num 1])
+    (da := d255) (db := d1) (n := 4) rfl rfl
+    (.existing (.claimed rfl rfl)) (.existing (.claimed rfl rfl))
+    rfl rfl rfl rfl common8 rfl rfl (fun _ => true) (fun _ => false) true
+  exact ⟨_, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1⟩
+
+-- Both pipelines evaluate that constructed unchecked parent to uint8 zero.
+example (G : Glob Γ.env) (F : Fr) : wrappingBytes.eval G F 6 =
+    pure (.val (intWrap IntTy.u8 0)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+
+-- Constant collapse retains the wrapping carrier but needs no child typing.
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    ∃ dt : Typed Γ (.addSub .add (Decode.num 1) (Decode.num 2)) (.rational (Q.ofInt 3)),
+      Typed.inferN 1 Γ (.addSub .add (Decode.num 1) (Decode.num 2)) = some ⟨_, dt⟩ ∧
+      (∀ (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr) (fuel : Nat)
+        (plan : FailureExecution.RuntimePlan) (known : Bool),
+        (Decode.AnnotatedExpr.Expr.mk dt.toR mode).eval G F (fuel + 1) plan known =
+          pure (.const (Q.ofInt 3))) := by
+  obtain ⟨dt, _, _, infer, _, evaluate⟩ := orderNamed_wrapping_const
+    (Γ := Γ) (T := T) (R := R) C .add (funs := [])
+    (a := .num 1) (b := .num 2) rfl rfl (.existing (.num 1)) (.existing (.num 2)) rfl
+  exact ⟨dt, infer 0, evaluate⟩
+
+private def d2 : Typed Γ (byteSyntax 2) (.int IntTy.u8) :=
+  ((Typed.inferN 4 Γ (byteSyntax 2)).get (by rfl)).2
+private def d8 : Typed Γ (Decode.num 8) (.rational (Q.ofInt 8)) := .const rfl rfl rfl
+private def wrappingPower : Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.int IntTy.u8) :=
+  Decode.AnnotatedExpr.Expr.shiftLike .exp false
+    ((⟨d2.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr Γ.env Γ.tys _).convert true shiftTy_conv)
+    ⟨d8.toR, fun _ => false⟩ (by rfl)
+
+-- Power uses the actual inferred base conversion and unconverted amount.
+example (C : Contract) (T : Decode.Tables) :
+    ∃ dt : Typed Γ (.exp (byteSyntax 2) (Decode.num 8)) (.int IntTy.u8),
+      Typed.inferN 5 Γ (.exp (byteSyntax 2) (Decode.num 8)) = some ⟨_, dt⟩ ∧
+      wrappingPower.erase = dt.toR ∧ wrappingPower.mode [] = false ∧
+      (∀ path, wrappingPower.mode (0 :: 0 :: path) = true) ∧
+      (∀ path, wrappingPower.mode (1 :: path) = false) := by
+  have h := orderNamed_wrapping_pow (Γ := Γ) (T := T) (R := [byteEntry]) C
+    (funs := []) (a := .call "byte" [.num 2]) (b := .num 8)
+    (da := d2) (db := d8) (n := 4) rfl rfl
+    (.existing (.claimed rfl rfl)) (.existing (.num 8))
+    rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => false) true
+  exact ⟨_, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1⟩
+
+example (G : Glob Γ.env) (F : Fr) : wrappingPower.eval G F 6 =
+    pure (.val (intWrap IntTy.u8 0)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+
+-- Changing only this constructed parent's mode exposes the checked overflow.
+example (G : Glob Γ.env) (F : Fr) :
+    ({ wrappingPower with mode := fun path => if path.isEmpty then true else wrappingPower.mode path }).eval G F 6 =
+      EM.lift (panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+
+private def dSub : Typed Γ (.addSub .sub (byteSyntax 1) (byteSyntax 255)) (.int IntTy.u8) :=
+  ((Typed.inferN 4 Γ (.addSub .sub (byteSyntax 1) (byteSyntax 255))).get (by rfl)).2
+private def checkedChild : Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.int IntTy.u8) :=
+  Decode.AnnotatedExpr.Expr.binary .add false
+    ((⟨d255.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr Γ.env Γ.tys _).convert true (common?_left common8))
+    ((⟨dSub.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr Γ.env Γ.tys _).convert true (common?_right common8))
+
+-- The unchecked parent cannot suppress a checked arithmetic child.
+example (C : Contract) (T : Decode.Tables) :
+    ∃ dt, Typed.inferN 5 Γ (.addSub .add (byteSyntax 255)
+        (.addSub .sub (byteSyntax 1) (byteSyntax 255))) = some ⟨.int IntTy.u8, dt⟩ ∧
+      checkedChild.erase = dt.toR := by
+  have h := orderNamed_wrapping_arith (Γ := Γ) (T := T) (R := [byteEntry]) C .add
+    (funs := []) (a := .call "byte" [.num 255])
+    (b := .binop .sub (.call "byte" [.num 1]) (.call "byte" [.num 255]))
+    (da := d255) (db := dSub) (n := 4) rfl rfl
+    (.existing (.claimed rfl rfl))
+    (.existing (.binop rfl (.claimed rfl rfl) (.claimed rfl rfl) rfl))
+    rfl rfl rfl rfl common8 rfl rfl (fun _ => true) (fun _ => true) true
+  exact ⟨_, h.2.2.1, h.2.2.2.1⟩
+
+example (G : Glob Γ.env) (F : Fr) : checkedChild.eval G F 10 = EM.lift (panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
 
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize

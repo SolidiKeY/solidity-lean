@@ -1,6 +1,8 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
 import Solidity.Correctness.Lowering.Total.CalleeInference.Dispatch
 import Solidity.Correctness.Lowering.Total.CalleeSelection
+import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
 
 /-! Normalization equations for the actual producer and Source inference.
 The child inference equations remain local obligations at the indicated fuel.
@@ -11,6 +13,43 @@ open Source (Syn STy Typed)
 open CallSpellExt ElabControlProof
 
 variable {T : Tables} {R : Registry} {Γ : Source.Ctx}
+
+/-- Whole-expression folding precedes all recursive callbacks. A numeric
+result returns directly, preserving the complete elaborator state and memo. -/
+theorem foldConst_hoist_num (C : Contract) [FreshNames] (rc : ElabRec C)
+    {e : RawExpr} {k : Nat} (run : e.foldConst = .ok (.num k)) :
+    hoistWith C rc e = pure ([], .num k) := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.num k) := by rw [run]; rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  simp -zeta only [pure_bind]
+
+/-- A negative folded literal retains the actual unary child and capture
+computations; unlike a numeric node, it is not callback-free. -/
+theorem foldConst_hoist_neg (C : Contract) [FreshNames] (rc : ElabRec C)
+    {e : RawExpr} {k : Nat} (run : e.foldConst = .ok (.unop .neg (.num k))) :
+    hoistWith C rc e = (do
+      let (P, a) ← rc.hoist (.num k)
+      let (Q, out) ← narrowCapture C (.unop .neg a)
+      pure (P ++ Q, out)) := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.unop .neg (.num k)) := by
+    rw [run]; rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  rfl
+
+/-- A refusal in whole-expression folding stops before any callback runs. -/
+theorem foldConst_hoist_error (C : Contract) [FreshNames] (rc : ElabRec C)
+    {e : RawExpr} {msg : String} (run : e.foldConst = .error msg) :
+    hoistWith C rc e = throw msg := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = throw msg := by rw [run]; rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  rfl
 
 /-- Successful folding preserves canonical spelling, including registered calls. -/
 theorem foldConst_spells (Γ : Source.Ctx) {e out s} (he : ExprX T R e s)
@@ -61,6 +100,55 @@ theorem named_inferN (C : Contract) [FreshNames] (rc : ElabRec C)
       ExprX T R out.2 t ∧ Typed.inferN n Γ t = some ⟨τ, d⟩ := by
   exact child out st' m' ((named_run C rc f ns args sc st st' m m' out).mp run).2.2.2
 
+universe u
+
+private def conversionDispatch (Γ : Source.Ctx)
+    (motive : Option STy → (args : Syn (.list .expr)) → (σs : List STy) →
+      Source.TypedArgs Γ args σs → (Σ τs, Source.TypedArgs Γ args τs) → Sort u)
+    (x : Option STy) (args : Syn (.list .expr)) (σs : List STy)
+    (da : Source.TypedArgs Γ args σs) (discr : Σ τs, Source.TypedArgs Γ args τs)
+    (convert : ∀ (τ : STy) (a : Syn .expr) (σ : STy) (dx : Typed Γ a σ)
+      (discr : Σ τs, Source.TypedArgs Γ (.cons a .nil) τs),
+      x = some τ → motive (some τ) (.cons a .nil) [σ] (.cons dx .nil) discr)
+    (fallback : ∀ (x' : Option STy) (args : Syn (.list .expr)) (σs : List STy)
+      (da : Source.TypedArgs Γ args σs) (discr : Σ τs, Source.TypedArgs Γ args τs),
+      x = x' → motive x' args σs da discr) : motive x args σs da discr :=
+  show motive (id x) args σs da discr from
+    match h : id x, args, σs, da with
+    | some τ, .cons _ .nil, [σ], .cons dx .nil => convert τ _ σ dx discr h
+    | _, args, σs, da => fallback _ args σs da discr h
+
+
+private theorem conversion_none {motive x args σs da discr h_1 h_2} (hx : x = none) :
+    conversionDispatch Γ motive x args σs da discr h_1 h_2 = h_2 x args σs da discr rfl := by
+  subst hx; rfl
+/-- A fixed dispatch head for the actual call procedure; proved by reduction. -/
+private theorem call_dispatch {Γ : Source.Ctx} {n f args} :
+    Typed.inferN (n+1) Γ (.call (.ident f) (.positional args)) =
+      (Source.TypedArgs.inferN n Γ args >>= fun ⟨σs, da⟩ =>
+        conversionDispatch Γ
+          (fun _ args _ _ _ => Option (Σ τ, Typed Γ (.call (.ident f) (.positional args)) τ))
+          (Γ.convTarget f) args σs da ⟨σs, da⟩
+          (fun τ _ σ dx _ hct =>
+            if he : STy.explicit Γ.isBase Γ.mapFree σ τ = true then
+              pure ⟨τ, .convUser hct dx he⟩ else none)
+          (fun _ _ σs da _ _ =>
+            match hs : Γ.structOf f with
+            | some dn =>
+              match hf : Γ.env.structFields dn .memory with
+              | some fs =>
+                if hfit : Source.argsFit Γ.isBase Γ.mapFree σs (fs.map Prod.snd) = true then
+                  pure ⟨_, .structNew hs hf da hfit⟩ else none
+              | none => none
+            | none =>
+              match hr : Γ.resolve f with
+              | some (.builtin b) =>
+                match hst : b.status, ht : b.callTy Γ.isBase Γ.mapFree σs with
+                | .admitted _, some τ => pure ⟨τ, .builtinCall hr hst da ht⟩
+                | _, _ => none
+              | _ => Source.inferCall Γ f _ σs da)) := by
+  rfl'
+
 /-- The positional Source struct constructor uses actual argument inference,
 conversion resolution, declaration lookup, and member-fit guards. -/
 theorem inferN_structNew {n : Nat} {f : String} {args : Syn (.list .expr)}
@@ -72,10 +160,9 @@ theorem inferN_structNew {n : Nat} {f : String} {args : Syn (.list .expr)}
     (hfit : Source.argsFit Γ.isBase Γ.mapFree σs (fs.map Prod.snd) = true) :
     Typed.inferN (n + 1) Γ (.call (.ident f) (.positional args)) =
       some ⟨_, .structNew hs hf da hfit⟩ := by
-  show (Source.TypedArgs.inferN n Γ args >>= _) = _
-  rw [ha]
+  rw [call_dispatch, ha]
   dsimp only [bind, Option.bind]
-  rw [CalleeInference.convMatch_none hc]
+  rw [conversion_none hc]
   split <;> rename_i h <;> have he := h.symm.trans hs <;> cases he
   split <;> rename_i h <;> have he := h.symm.trans hf <;> cases he
   simp [hfit]
@@ -494,6 +581,127 @@ theorem orderNamed_wrapping (C : Contract) (op : WrapOp) {funs a b a' b' sa sb}
   rw [orderNamed_children (show orderNamedStep funs (.binop op.raw a b) = .ok (.binop op.raw a b) from rfl)]
   simp only [descend, ha, hb, bind, pure, Except.bind, Except.pure]
 
+/-- Actual normalized arithmetic wrapping constructs both real common-type
+conversions and independent child modes. All Source branch guards remain local. -/
+theorem orderNamed_wrapping_arith (C : Contract) (op : WrapOp)
+    {funs a b a' b' sa sb τa τb τ n}
+    {da : Typed Γ sa τa} {db : Typed Γ sb τb}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op.raw a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op.raw a b)) b = .ok b')
+    (ca : Input T R C a' sa) (cb : Input T R C b' sb)
+    (kind : (op.syntax sa sb).binOp? = some (.arith, sa, sb))
+    (constant : (op.syntax sa sb).const = none)
+    (ia : Typed.inferN n Γ sa = some ⟨τa, da⟩)
+    (ib : Typed.inferN n Γ sb = some ⟨τb, db⟩)
+    (common : STy.common? Γ.isBase Γ.mapFree τa τb = some τ)
+    (numeric : τ.isNumeric = true)
+    (division : ((op.syntax sa sb).isDivMod && τb.isZeroConst) = false)
+    (ma mb : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (op.syntax sa sb) τ := .arith kind da db common numeric division
+    let left := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient
+      (Source.common?_left common)
+    let right := (⟨db.toR, mb⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τb).convert ambient
+      (Source.common?_right common)
+    let built := AnnotatedExpr.Expr.binary (op.syntax sa sb).binOpName false left right
+    (.binop op.raw a b : RawExpr).orderNamed funs = .ok (.binop op.raw a' b') ∧
+      Nonempty (Input T R C (.binop op.raw a' b') (op.syntax sa sb)) ∧
+      Typed.inferN (n + 1) Γ (op.syntax sa sb) = some ⟨τ, dt⟩ ∧
+      built.erase = dt.toR ∧ built.mode [] = false ∧
+      (∀ path, built.mode (0 :: 0 :: path) = ma path) ∧
+      (∀ path, built.mode (1 :: 0 :: path) = mb path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 2) plan known = Source.withLibraryCalldata known τ (do
+          let (x, y) ← match G.pipeline with
+            | .legacy => do let y ← right.eval G F fuel plan known
+                            let x ← left.eval G F fuel plan known
+                            pure (x, y)
+            | .viaIR => do let x ← left.eval G F fuel plan known
+                           let y ← right.eval G F fuel plan known
+                           pure (x, y)
+          return .val (← Source.EM.lift (Source.binVal false (op.syntax sa sb).binOpName
+            (← Source.getV x) (← Source.getV y))))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_wrapping C op ha hb ca cb
+  refine ⟨run, carrier, ?_, rfl, rfl, (fun _ => rfl), (fun _ => rfl), ?_⟩
+  · rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, ia, ib]
+    exact ArithmeticInference.inferBin_arith kind common numeric division
+  · intro G F fuel plan known
+    apply AnnotatedExpr.Expr.eval_binary
+    cases op <;> rfl
+
+/-- Constant collapse is an actual separate branch: no inferred child or
+runtime child slot is required, even when the raw wrapping carrier survives. -/
+theorem orderNamed_wrapping_const (C : Contract) (op : WrapOp)
+    {funs a b a' b' sa sb q}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op.raw a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op.raw a b)) b = .ok b')
+    (ca : Input T R C a' sa) (cb : Input T R C b' sb)
+    (constant : (op.syntax sa sb).const = some q) :
+    ∃ dt : Typed Γ (op.syntax sa sb) (.rational q),
+      (.binop op.raw a b : RawExpr).orderNamed funs = .ok (.binop op.raw a' b') ∧
+      Nonempty (Input T R C (.binop op.raw a' b') (op.syntax sa sb)) ∧
+      (∀ n, Typed.inferN (n + 1) Γ (op.syntax sa sb) = some ⟨.rational q, dt⟩) ∧
+      dt.toR = .const q ∧
+      (∀ (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk dt.toR mode).eval G F (fuel + 1) plan known = pure (.const q)) := by
+  have address : (op.syntax sa sb).isAddressLit = false := by cases op <;> rfl
+  have hex : (op.syntax sa sb).hexLen? = none := by cases op <;> rfl
+  obtain ⟨run, carrier⟩ := orderNamed_wrapping C op ha hb ca cb
+  refine ⟨.const constant address hex, run, carrier, ?_, rfl, ?_⟩
+  · intro n
+    exact ArithmeticInference.inferN_const constant address hex
+  · intro mode G F fuel plan known
+    change AnnotatedExpr.evalE G F (fuel + 1) mode (.const q) plan known = _
+    cases known <;> rfl
+
+/-- Wrapping power retains the real base conversion, the amount's original
+index and both independent child modes, with the actual inference guards. -/
+theorem orderNamed_wrapping_pow (C : Contract)
+    {funs a b a' b' sa sb τa τb n}
+    {da : Typed Γ sa τa} {db : Typed Γ sb τb}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop .powW a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop .powW a b)) b = .ok b')
+    (ca : Input T R C a' sa) (cb : Input T R C b' sb)
+    (constant : (Syn.exp sa sb).const = none)
+    (ia : Typed.inferN n Γ sa = some ⟨τa, da⟩)
+    (ib : Typed.inferN n Γ sb = some ⟨τb, db⟩)
+    (integer : τa.shiftTy.isInt = true) (amount : τb.isAmount = true)
+    (both : (sa.const.isSome && sb.const.isSome) = false)
+    (ma mb : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.exp sa sb) τa.shiftTy := .exp rfl da db integer amount both
+    let base := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient Source.shiftTy_conv
+    let exponent : AnnotatedExpr.Expr Γ.env Γ.tys τb := ⟨db.toR, mb⟩
+    let built := AnnotatedExpr.Expr.shiftLike .exp false base exponent amount
+    (.binop .powW a b : RawExpr).orderNamed funs = .ok (.binop .powW a' b') ∧
+      Nonempty (Input T R C (.binop .powW a' b') (.exp sa sb)) ∧
+      Typed.inferN (n + 1) Γ (.exp sa sb) = some ⟨τa.shiftTy, dt⟩ ∧
+      built.erase = dt.toR ∧ built.mode [] = false ∧
+      (∀ path, built.mode (0 :: 0 :: path) = ma path) ∧
+      (∀ path, built.mode (1 :: path) = mb path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 2) plan known = Source.withLibraryCalldata known τa.shiftTy (do
+          let (x, y) ← match G.pipeline with
+            | .legacy => do let y ← exponent.eval G F fuel plan known
+                            let x ← base.eval G F fuel plan known
+                            pure (x, y)
+            | .viaIR => do let x ← base.eval G F fuel plan known
+                           let y ← exponent.eval G F fuel plan known
+                           pure (x, y)
+          return .val (← Source.EM.lift (Source.shiftVal false .exp
+            (← Source.EM.lift y.amount) (← Source.getV x))))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_wrapping C .pow ha hb ca cb
+  refine ⟨run, carrier, ?_, rfl, rfl, (fun _ => rfl), (fun _ => rfl), ?_⟩
+  · rw [ArithmeticInference.inferN_bin rfl, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, ia, ib]
+    exact ArithmeticInference.inferBin_exp rfl integer amount both
+  · intro G F fuel plan known
+    exact AnnotatedExpr.Expr.eval_shiftLike G F fuel .exp false _ _ amount plan known
+
 /-- Array allocation normalization keeps the actual type-name lookup and size carrier. -/
 theorem orderNamed_newArr (C : Contract) {funs U n n' t s}
     (child : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.newArr U n)) n = .ok n')
@@ -534,10 +742,9 @@ theorem inferN_builtin {Γ : Source.Ctx} {n f args σs b τ feature}
     (ht : b.callTy Γ.isBase Γ.mapFree σs = some τ) :
     Typed.inferN (n+1) Γ (.call (.ident f) (.positional args)) =
       some ⟨τ, .builtinCall hr hst da ht⟩ := by
-  show (Source.TypedArgs.inferN n Γ args >>= _) = _
-  rw [ha]
+  rw [call_dispatch, ha]
   dsimp only [bind, Option.bind]
-  rw [CalleeInference.convMatch_none (show Γ.convTarget f = none by simp [Source.Ctx.convTarget, hr])]
+  rw [conversion_none (show Γ.convTarget f = none by simp [Source.Ctx.convTarget, hr])]
   have hs : Γ.structOf f = none := by simp only [Source.Ctx.structOf, hr]
   split
   · rename_i dn hs'; rw [hs] at hs'; cases hs'
@@ -554,5 +761,205 @@ theorem inferN_builtin {Γ : Source.Ctx} {n f args σs b τ feature}
     · rename_i h
       exact False.elim (h b hr)
 
+
+
+/-- Ordinary fields preserve a nested original-input carrier, including wrapping tags. -/
+theorem orderNamed_input_field (C : Contract) {funs a a' f s}
+    (child : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.field a f)) a = .ok a')
+    (carrier : Input T R C a' s) :
+    (.field a f : RawExpr).orderNamed funs = .ok (.field a' f) ∧
+      Nonempty (Input T R C (.field a' f) (.member s f)) := by
+  refine ⟨?_, ⟨.field f carrier⟩⟩
+  rw [orderNamed_children (show orderNamedStep funs (.field a f) = .ok (.field a f) from rfl)]
+  simp only [descend, child, bind, pure, Except.bind, Except.pure]
+
+/-- Base and index retain independent nested carriers at the producer's actual child fuel. -/
+theorem orderNamed_input_index (C : Contract) {funs a a' k k' s t}
+    (base : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.index a k)) a = .ok a')
+    (index : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.index a k)) k = .ok k')
+    (ha : Input T R C a' s) (hk : Input T R C k' t) :
+    (.index a k : RawExpr).orderNamed funs = .ok (.index a' k') ∧
+      Nonempty (Input T R C (.index a' k') (.index s (.some t))) := by
+  refine ⟨?_, ⟨.index ha hk⟩⟩
+  rw [orderNamed_children (show orderNamedStep funs (.index a k) = .ok (.index a k) from rfl)]
+  simp only [descend, base, index, bind, pure, Except.bind, Except.pure]
+
+/-- Conditional reconstruction keeps each nested carrier, without imposing its root's mode. -/
+theorem orderNamed_input_ternary (C : Contract) {funs c a b c' a' b' sc sa sb}
+    (hc : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.ternary c a b)) c = .ok c')
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.ternary c a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.ternary c a b)) b = .ok b')
+    (cs : Input T R C c' sc) (ca : Input T R C a' sa) (bs : Input T R C b' sb) :
+    (.ternary c a b : RawExpr).orderNamed funs = .ok (.ternary c' a' b') ∧
+      Nonempty (Input T R C (.ternary c' a' b') (.cond sc sa sb)) := by
+  refine ⟨?_, ⟨.ternary cs ca bs⟩⟩
+  rw [orderNamed_children (show orderNamedStep funs (.ternary c a b) = .ok (.ternary c a b) from rfl)]
+  simp only [descend, hc, ha, hb, bind, pure, Except.bind, Except.pure]
+
+/-- A refused root cannot run any child normalization or produce a successful output. -/
+theorem orderNamed_step_error {funs e msg}
+    (step : orderNamedStep funs e = .error msg) :
+    e.orderNamed funs = .error msg := by
+  rw [orderNamed_unfold, RawExpr.mapMFuel_succ, step]
+  rfl
+
+
+/-- An ordinary binary parent retains independently annotated normalized children. -/
+theorem orderNamed_input_binary (C : Contract) {funs op f a b a' b' sa sb}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op a b)) b = .ok b')
+    (hop : Decode.binop op = some f) (ca : Input T R C a' sa) (cb : Input T R C b' sb) :
+    (.binop op a b : RawExpr).orderNamed funs = .ok (.binop op a' b') ∧
+      Nonempty (Input T R C (.binop op a' b') (f sa sb)) := by
+  refine ⟨?_, ⟨.binary hop ca cb⟩⟩
+  rw [orderNamed_children (show orderNamedStep funs (.binop op a b) = .ok (.binop op a b) from rfl)]
+  simp only [descend, ha, hb, bind, pure, Except.bind, Except.pure]
+
+/-- All unary constructors preserve the original carrier of their normalized child. -/
+theorem orderNamed_input_unary (C : Contract) {funs op a a' sa}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.unop op a)) a = .ok a')
+    (ca : Input T R C a' sa) :
+    (.unop op a : RawExpr).orderNamed funs = .ok (.unop op a') ∧
+      ∃ t, Nonempty (Input T R C (.unop op a') t) := by
+  constructor
+  · rw [orderNamed_children (show orderNamedStep funs (.unop op a) = .ok (.unop op a) from rfl)]
+    simp only [descend, ha, bind, pure, Except.bind, Except.pure]
+  · cases op <;> first | exact ⟨_, ⟨.neg ca⟩⟩ | exact ⟨_, ⟨.not ca⟩⟩ |
+      exact ⟨_, ⟨.bnot ca⟩⟩ | exact ⟨_, ⟨.cast true ca⟩⟩ | exact ⟨_, ⟨.cast false ca⟩⟩
+
+/-- Prefix and suffix effects retain the nested lvalue carrier, without claiming it is writable. -/
+theorem orderNamed_input_incDec (C : Contract) {funs op a a' sa}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.incDec op a)) a = .ok a')
+    (ca : Input T R C a' sa) :
+    (.incDec op a : RawExpr).orderNamed funs = .ok (.incDec op a') ∧
+      ∃ t, Nonempty (Input T R C (.incDec op a') t) := by
+  constructor
+  · rw [orderNamed_children (show orderNamedStep funs (.incDec op a) = .ok (.incDec op a) from rfl)]
+    simp only [descend, ha, bind, pure, Except.bind, Except.pure]
+  · cases op <;> first | exact ⟨_, ⟨.preInc ca⟩⟩ | exact ⟨_, ⟨.preDec ca⟩⟩ |
+      exact ⟨_, ⟨.postInc ca⟩⟩ | exact ⟨_, ⟨.postDec ca⟩⟩
+
+/-- Assignment reconstructs each original carrier after its own actual child run. -/
+theorem orderNamed_input_assign (C : Contract) {funs l r l' r' sl sr}
+    (hl : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.assign l r)) l = .ok l')
+    (hr : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.assign l r)) r = .ok r')
+    (cl : Input T R C l' sl) (cr : Input T R C r' sr) :
+    (.assign l r : RawExpr).orderNamed funs = .ok (.assign l' r') ∧
+      Nonempty (Input T R C (.assign l' r') (.assign .assign sl sr)) := by
+  refine ⟨?_, ⟨.assign cl cr⟩⟩
+  rw [orderNamed_children (show orderNamedStep funs (.assign l r) = .ok (.assign l r) from rfl)]
+  simp only [descend, hl, hr, bind, pure, Except.bind, Except.pure]
+
+/-- Compound assignment preserves both carriers and the actual decoded operator. -/
+theorem orderNamed_input_opAssign (C : Contract) {funs op o l r l' r' sl sr}
+    (hl : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.opAssign op l r)) l = .ok l')
+    (hr : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.opAssign op l r)) r = .ok r')
+    (hop : Decode.assignOp op = some o) (cl : Input T R C l' sl) (cr : Input T R C r' sr) :
+    (.opAssign op l r : RawExpr).orderNamed funs = .ok (.opAssign op l' r') ∧
+      Nonempty (Input T R C (.opAssign op l' r') (.assign o sl sr)) := by
+  refine ⟨?_, ⟨.opAssign hop cl cr⟩⟩
+  rw [orderNamed_children (show orderNamedStep funs (.opAssign op l r) = .ok (.opAssign op l r) from rfl)]
+  simp only [descend, hl, hr, bind, pure, Except.bind, Except.pure]
+
+
+/-- Modular parents retain three independent carriers, including wrapping operands. -/
+theorem orderNamed_input_modular (C : Contract) {funs op a b k a' b' k' sa sb sk}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.modular op a b k)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.modular op a b k)) b = .ok b')
+    (hk : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.modular op a b k)) k = .ok k')
+    (ca : Input T R C a' sa) (cb : Input T R C b' sb) (ck : Input T R C k' sk) :
+    (.modular op a b k : RawExpr).orderNamed funs = .ok (.modular op a' b' k') ∧
+      Nonempty (Input T R C (.modular op a' b' k')
+        (.call (.ident op.toStr) (.positional (.cons sa (.cons sb (.cons sk .nil)))))) := by
+  refine ⟨?_, ⟨.modular op ca cb ck⟩⟩
+  rw [orderNamed_children (show orderNamedStep funs (.modular op a b k) = .ok (.modular op a b k) from rfl)]
+  simp only [descend, ha, hb, hk, bind, pure, Except.bind, Except.pure]
+
+
+/-- Ordinary call arguments retain every complete carrier, including nested wrapping tags. -/
+theorem orderNamed_input_call (C : Contract) {funs f args}
+    (pairs : List (RawExpr × Syn .expr))
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.call f args))) = .ok (pairs.map Prod.fst))
+    (unclaimed : R.claims f = false)
+    (carriers : ∀ i : Fin pairs.length, Input T R C (pairs[i]).1 (pairs[i]).2) :
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f (pairs.map Prod.fst)) ∧
+      Nonempty (Input T R C (.call f (pairs.map Prod.fst))
+        (.call (.ident f) (.positional (pairs.foldr (fun p ts => .cons p.2 ts) .nil)))) := by
+  refine ⟨?_, ⟨.call f unclaimed carriers⟩⟩
+  rw [orderNamed_children step]
+  simp only [descend, children, bind, pure, Except.bind, Except.pure]
+
+/-- Tuple reconstruction retains the first two carriers and every actual normalized tail carrier. -/
+theorem orderNamed_input_tuple (C : Contract) {funs args a b sa sb}
+    (pairs : List (RawExpr × Syn .expr))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.tuple args))) = .ok (a :: b :: pairs.map Prod.fst))
+    (ca : Input T R C a sa) (cb : Input T R C b sb)
+    (tail : ∀ i : Fin pairs.length, Input T R C (pairs[i]).1 (pairs[i]).2) :
+    (.tuple args : RawExpr).orderNamed funs = .ok (.tuple (a :: b :: pairs.map Prod.fst)) ∧
+      Nonempty (Input T R C (.tuple (a :: b :: pairs.map Prod.fst))
+        (.tuple (.some sa) (.cons (.some sb) (pairs.foldr (fun p ts => .cons (.some p.2) ts) .nil)))) := by
+  refine ⟨?_, ⟨.tuple ca cb tail⟩⟩
+  rw [orderNamed_children (show orderNamedStep funs (.tuple args) = .ok (.tuple args) from rfl)]
+  simp only [descend, children, bind, pure, Except.bind, Except.pure]
+
+/-- An unshadowed modular call also preserves independently annotated operands. -/
+theorem orderNamed_input_modular_call (C : Contract) {funs f op a b k a' b' k' sa sb sk}
+    (shadow : funs.any (fun p : Name × FunDecl => p.1 == f) = false)
+    (modular : ModOp.ofName? f = some op)
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.call f [a,b,k])) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.call f [a,b,k])) b = .ok b')
+    (hk : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.call f [a,b,k])) k = .ok k')
+    (ca : Input T R C a' sa) (cb : Input T R C b' sb) (ck : Input T R C k' sk) :
+    (.call f [a,b,k] : RawExpr).orderNamed funs = .ok (.modular op a' b' k') ∧
+      Nonempty (Input T R C (.modular op a' b' k')
+        (.call (.ident op.toStr) (.positional (.cons sa (.cons sb (.cons sk .nil)))))) := by
+  refine ⟨?_, ⟨.modular op ca cb ck⟩⟩
+  rw [orderNamed_unfold, RawExpr.mapMFuel_succ]
+  simp only [orderNamedStep, shadow, modular, Bool.false_eq_true, ↓reduceIte,
+    bind, pure, Except.bind, Except.pure, ha, hb, hk]
+
+/-- Folding constructs a genuine inferred constant and its entire annotated computation,
+for arbitrary modes and runtime flags; the unchanged branch retains its original child. -/
+theorem foldConst_annotated_literal {e out} (run : e.foldConst = .ok out) :
+    out = e ∨ ∃ t q, ∃ d : Typed Γ t (.rational q), ExprX T R out t ∧
+      (∀ n, Typed.inferN (n + 1) Γ t = some ⟨.rational q, d⟩) ∧
+      (∀ (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk d.toR mode).eval G F (n + 1) plan known = pure (.const q)) := by
+  rcases ElabHoist.foldConst_same_or_lit e out run with same | literal
+  · exact Or.inl same
+  · right
+    unfold RawExpr.isLit at literal
+    split at literal <;> cases literal
+    all_goals
+      first
+      | refine ⟨Decode.num _, _, .const rfl rfl rfl, .num _, fun _ => rfl, ?_⟩
+      | refine ⟨.unaryPrefix .neg (Decode.num _), _, .const rfl rfl rfl,
+          .neg (.num _), fun _ => rfl, ?_⟩
+      intro mode G F n plan known
+      change AnnotatedExpr.evalE G F (n + 1) mode (.const _) plan known = _
+      cases known <;> rfl
+
+
+/-- Named struct preparation preserves the actual recursive child's entire annotated
+computation. Child construction and original-to-selected mode transport stay explicit. -/
+theorem named_annotated_eval (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) (n : Nat)
+    (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (out : SProg C × RawExpr)
+    {τ : STy} (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (fuel : Nat) (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (value : Source.EM Γ.env Γ.tys (Source.RVal Γ.env.layout τ))
+    (run : hoistWith C rc (.named f ns args) sc st m = .ok ((out, st'), m'))
+    (child : ∀ p st₁ m₁,
+      rc.hoist (.call f (((C.structFields f).map (·.1)).map fun g =>
+        (Semantics.lookupBy g (ns.zip args)).getD (.num 0))) sc st m = .ok ((p, st₁), m₁) →
+      ∃ t, ∃ d : Typed Γ t τ, Nonempty (Input T R C p.2 t) ∧
+        Typed.inferN n Γ t = some ⟨τ, d⟩ ∧
+        (AnnotatedExpr.Expr.mk d.toR mode).eval G F fuel plan known = value) :
+    ∃ t, ∃ d : Typed Γ t τ, Nonempty (Input T R C out.2 t) ∧
+      Typed.inferN n Γ t = some ⟨τ, d⟩ ∧
+      (AnnotatedExpr.Expr.mk d.toR mode).eval G F fuel plan known = value :=
+  child out st' m' ((named_run C rc f ns args sc st st' m m' out).mp run).2.2.2
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize

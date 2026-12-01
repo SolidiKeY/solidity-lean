@@ -1,4 +1,15 @@
+import Solidity.Backend.CompilerTotalWideStructuralReferenceArrays
+import Solidity.Backend.CompilerTotalWideStructuralObjects
+import Solidity.Backend.CompilerTotalWideStructuralMemory
+import Solidity.Backend.CompilerTotalWideStructuralMemoryAliasRebind
+import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaultDecl
+import Solidity.Backend.CompilerTotalWideStructuralMemoryDeletes
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyFields
+import Solidity.Backend.CompilerTotalWideStructuralMemoryAllocationField
+import Solidity.Backend.CompilerTotalWideStructuralMemoryUpdates
 import Solidity.Goals.StructuralTotalWide
+import Solidity.Backend.CompilerTotalWideStructuralCoreTotal
+import Solidity.Backend.CompilerTotalWideStructuralMemoryScalars
 import Solidity.Backend.CompilerTotalWideStructuralCore
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCaptures
 import Solidity.Backend.CompilerTotalWideStructuralCoreConverse
@@ -16,7 +27,7 @@ import Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
 
 /-! Source-domain boundary checks for the structural-totality development.
-These check grammar membership and leaf-recognizer boundaries, not whole-program acceptance or goal completion.
+These check grammar membership, operand boundaries and core public acceptance; they do not complete the eleven-family goal.
 All eleven source domains are concrete; the distinct target is pinned open below. -/
 /-- info: open Solidity.Goals.compilerStructuralTotalWide ← Solidity.Backend.compiler_structural_total_wide plan ac-accepted-coverage -/
 #guard_msgs in
@@ -681,5 +692,383 @@ example (K : AliasEnv) (b : Nat) (op : IncDec) : ¬ ∃ out,
   rintro ⟨out, ho⟩
   have hs := memoryCaptureSyntax_of _ b .here op rfl rfl out ho
   cases hs with | array _ _ hi => cases hi with | env _ _ hn => exact hn rfl
+
+-- A real push program is publicly accepted without assuming numeric resources;
+-- its selected compilation retains the exact conditional refusal boundary.
+example (b : Nat) (r : Name) (hr : C.rootType r = some (.array .uint)) :
+    ∃ result, Evm.Compiler.compile b (Evm.Frag.init [])
+      (.cons (.push (.loc (.root r hr)) none rfl) (.nil : Prog C [] [])) = some result ∧
+      ∀ L frame, Backend.Passes.WholeProgram.staticRefused result L frame = false ↔
+        Goals.AcceptedCoverage.Fits result L frame := by
+  obtain ⟨_, result, _, hc, _, hf⟩ :=
+    (core_total C [] [] b _).2
+      ⟨_, _, CoreProgSyntax.cons (.push rfl (.loc (.root false r hr)) (.empty .uint)) (.nil _)⟩
+  exact ⟨result, hc, hf⟩
+
+-- The original empty program retains its boundary result at Lmax and frame zero.
+example (b : Nat) :
+    ∃ result, Evm.Compiler.compile b (Evm.Frag.init []) (.nil : Prog C [] []) = some result ∧
+      Backend.Passes.WholeProgram.staticRefused result Evm.Lmax 0 = false :=
+  (progOk_total_preserved (C := C) (P := .nil) .nil b).2 Evm.Lmax 0 (Nat.le_refl _)
+
+-- Finite-memory values retain both specialized local reads and nested field pointers.
+example (b : Nat) (K : AliasEnv) (src : Idx Γ (.mem (.array (.prim .uint))))
+    (hm : (Ty.ref (.array (.prim .uint))).mapFree = true) :
+    ∃ out, Evm.Memory.compileVal (C := C) b (AliasEnv.toFrag Γ K)
+      (.binop .add rfl rfl
+        (.readMem (.index .dyn (.var src hm) (.simple (.lit 0 rfl))))
+        (.mlen (.var src hm) rfl)) = some out :=
+  (finiteMemoryValSyntax_iff b _).mp
+    (.binop .add rfl rfl (.readArray (.local src hm) (.core (.simple (.lit 0 rfl))))
+      (.length rfl (.local src hm)))
+
+example (b : Nat) (K : AliasEnv) {s : Name} (parent : MPath C Γ (.ref (.struct s)))
+    (hp : MemoryPointerSyntax parent) (f : Name)
+    (hf : C.fieldType s f = some (.array (.prim .uint))) :
+    ∃ out, Evm.Memory.compileVal (C := C) b (AliasEnv.toFrag Γ K)
+      (.ternary (.simple (.bool true))
+        (.readMem (.index .dyn (.loc (.field parent f hf)) (.simple (.lit 0 rfl))))
+        (.unop .bnot rfl rfl (.mlen (.loc (.field parent f hf)) rfl))) = some out :=
+  (finiteMemoryValSyntax_iff b _).mp
+    (.ternary (.core (.simple (.bool true)))
+      (.readArray (.field parent hf hp) (.core (.simple (.lit 0 rfl))))
+      (.unop .bnot rfl rfl (.length rfl (.field parent hf hp))))
+
+-- Converse witnesses preserve actual refusals, rather than enlarging the value grammar.
+example (b : Nat) (K : AliasEnv) (v : Val C Γ .uint) :
+    ¬ ∃ out, Evm.Memory.compileVal (C := C) b (AliasEnv.toFrag Γ K)
+      (.modular .addmod v v v) = some out := by
+  intro h
+  have hs := (finiteMemoryValSyntax_iff b _).mpr h
+  cases hs with | core hc => nomatch hc
+
+example (b : Nat) (K : AliasEnv) {s : Name}
+    (q : MPath C Γ (.array (.ref (.struct s)))) (i : Val C Γ .uint) (f : Name)
+    (hf : C.fieldType s f = some (.prim .uint)) :
+    ¬ ∃ out, Evm.Memory.compileVal (C := C) b (AliasEnv.toFrag Γ K)
+      (.readMem (.field (.loc (.index .dyn q i)) f hf)) = some out := by
+  intro h
+  have hs := (finiteMemoryValSyntax_iff b _).mpr h
+  cases hs with
+  | core hc => nomatch hc
+  | field _ _ hp => nomatch hp
+
+-- Scalar statement recognition preserves full alias lists, even at base zero.
+example (K : AliasEnv) (dst : Idx Γ (.val .uint)) (src : Idx Γ (.mem (.array .uint))) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.assignLocal dst (.mlen (.var src rfl) rfl)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryAssignLocalSyntax_iff 0 dst _).mp
+    (.assignLocal dst (.length rfl (.local src rfl)))
+
+example (K : AliasEnv) (p : PrimTy) (x : Var) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.declLocal p x none) = some out ∧
+      out.frag = AliasEnv.toFrag (.val p :: Γ) (.stable :: K) :=
+  (finiteMemoryDeclLocalSyntax_iff 0 p x none).mp
+    (.declLocal p x none (by intro v hv; cases hv))
+
+example (K : AliasEnv) (src : Idx Γ (.mem (.array .uint))) (x : Var) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.declLocal .uint x (some (.mlen (.var src rfl) rfl))) = some out ∧
+      out.frag = AliasEnv.toFrag (.val .uint :: Γ) (.stable :: K) :=
+  (finiteMemoryDeclLocalSyntax_iff 0 .uint x _).mp
+    (.declLocal .uint x _ (by intro v hv; cases hv; exact .length rfl (.local src rfl)))
+
+-- Primitive storage writes may read memory; this is compiler admission, not execution success.
+example (K : AliasEnv) (src : Idx Γ (.mem (.array .uint))) (r : Name)
+    (hr : C.rootType r = some .uint) :
+    ∃ out, Evm.Memory.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.assign (.root r hr) (.val (.mlen (.var src rfl) rfl))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryStorageWriteSyntax_iff 0 _ _).mp
+    (.storageWrite (.root false r hr) (.length rfl (.local src rfl)))
+
+example (K : AliasEnv) (src : Idx Γ (.mem (.array .bool))) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.require (.readMem (.index .dyn (.var src rfl) (.simple (.lit 0 rfl))))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryRequireSyntax_iff 0 _).mp
+    (.require (.readArray (.local src rfl) (.core (.simple (.lit 0 rfl)))))
+
+-- Successful revert recognition cannot manufacture different output alias knowledge.
+example (b : Nat) (K L : AliasEnv) (hne : L ≠ K) :
+    ¬ ∃ out, Evm.Memory.compileStmt (C := C) b (AliasEnv.toFrag Γ K) .revert = some out ∧
+      out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (finiteMemoryRevertSyntax_iff b).mpr h
+  cases hs
+  exact hne rfl
+
+-- Statement-level updates preserve every alias entry, without a positive-base premise.
+example (K : AliasEnv) (dst : Idx Γ (.val .uint)) (op : IncDec) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.incDec op rfl (.local dst)) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryIncDecSyntax_iff 0 op rfl (.local dst)).mp (.incDec op rfl (.local dst))
+
+example (K : AliasEnv) (dst src : Idx Γ (.val .uint)) (op : IncDec) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.assignIncDec dst op rfl (.local src) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryAssignIncDecSyntax_iff 0 dst op rfl (.local src) rfl).mp
+    (.assignIncDec dst op rfl rfl (.local src))
+
+example (K : AliasEnv) (src : Idx Γ (.mem (.array .uint))) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.opAssign .add rfl rfl (.mindex .dyn (.var src rfl) (.lit 0 rfl))
+        (.mlen (.var src rfl) rfl)) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryOpAssignSyntax_iff 0 .add rfl rfl _ _).mp
+    (.opAssign .add rfl rfl (.array (.local src rfl) (.lit 0 rfl))
+      (.length rfl (.local src rfl)))
+
+-- Primitive storage writes are supported, but storage compound targets are excluded.
+example (b : Nat) (K L : AliasEnv) (r : Name) (hr : C.rootType r = some .uint)
+    (v : Val C Γ .uint) :
+    ¬ ∃ out, Evm.Memory.compileStmt b (AliasEnv.toFrag Γ K)
+      (.opAssign .add rfl rfl (.root r hr) v) = some out ∧
+      out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (finiteMemoryOpAssignSyntax_iff b .add rfl rfl (.root r hr) v).mpr h
+  cases hs with | opAssign _ _ _ ht _ => nomatch ht
+
+-- Allocation admission retains its positive-base guard, independently of runtime capacity.
+example (K : AliasEnv) {s : Name} (src : Idx Γ (.mem (.struct s))) (hm)
+    (f : Name) (hf : C.fieldType s f = some (.array .uint)) :
+    ∃ out, Evm.Memory.compileStmt 1 (AliasEnv.toFrag Γ K)
+      (.assignNew (.mem (.field (.var src hm) f hf)) (.lit 0 rfl) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryNewArrayFieldSyntax_iff 1 (.var src hm) f hf (.lit 0 rfl) rfl).mp
+    (.newArrayField f hf rfl (by decide) (.local src hm) (.lit 0 rfl))
+
+example (K L : AliasEnv) {s : Name} (q : MPath C Γ (.ref (.struct s)))
+    (f : Name) (hf : C.fieldType s f = some (.array .uint)) (n : Simple C Γ .uint) :
+    ¬ ∃ out, Evm.Memory.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.assignNew (.mem (.field q f hf)) n rfl) = some out ∧ out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (finiteMemoryNewArrayFieldSyntax_iff 0 q f hf n rfl).mpr h
+  cases hs with | newArrayField _ _ _ hb _ _ => exact Nat.not_lt_zero _ hb
+
+example (F : Evm.Frag Γ) {s : Name} (root f : Name)
+    (hr : C.rootType root = some (.ref (.struct s)))
+    (hf : C.fieldType s f = some .uint) (hfit : Evm.offset s f < Evm.W) :
+    ∃ out, Evm.Memory.compileCopyLoads 0 F root hr [(f, .uint)] = some out :=
+  (finiteCopyFieldsSyntax_iff 0 F root hr _).mp (.cons f .uint hf hfit .nil)
+
+example (b : Nat) (F : Evm.Frag Γ) {s : Name} (root f : Name) (R : RefTy)
+    (hr : C.rootType root = some (.ref (.struct s))) :
+    ¬ ∃ out, Evm.Memory.compileCopyLoads b F root hr [(f, .ref R)] = some out := by
+  intro h
+  have hs := (finiteCopyFieldsSyntax_iff b F root hr _).mpr h
+  nomatch hs
+
+-- Finite defaults have syntax inhabitants before any compiler result is selected.
+private theorem boxDefaultSyntax : FiniteDefaultSyntax (.ref (.struct "Box{items:uint[]}")) :=
+  .struct _ (by
+    change FiniteDefaultFieldsSyntax [("items", .array .uint)]
+    exact .cons "items" (.array .uint) .nil)
+
+example : ∃ out, Evm.Memory.defaultCode? (.struct "Box{items:uint[]}") = some out :=
+  (finiteDefaultCode_iff _).mp boxDefaultSyntax
+
+example (p : PrimTy) (n : Nat) :
+    ¬ ∃ out, Evm.Memory.defaultCode? (.fixed (.prim p) n) = some out := by
+  intro h
+  have hs := (finiteDefaultCode_iff _).mpr h
+  nomatch hs
+
+example (R : RefTy) : ¬ ∃ out, Evm.Memory.defaultCode? (.array (.ref R)) = some out := by
+  intro h
+  have hs := (finiteDefaultCode_iff _).mpr h
+  nomatch hs
+
+-- Writes are valid at base zero; nested reference fields use pointer grammar.
+example (K : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.assignMem (.index .dyn (.var dst rfl) (.simple (.lit 0 rfl)))
+        (.val (.simple (.lit 1 rfl)))) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryWriteSyntax_iff 0 _ _).mp
+    (.write (.array (.local dst rfl) (.core (.simple (.lit 0 rfl))) (.core (.simple (.lit 1 rfl)))))
+
+example (K : AliasEnv) {s t : Name} (dst : Idx Γ (.mem (.struct s))) (hm)
+    (child f : Name) (hc : C.fieldType s child = some (.ref (.struct t)))
+    (hf : C.fieldType t f = some .uint) :
+    ∃ out, Evm.Memory.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.assignMem (.field (.loc (.field (.var dst hm) child hc)) f hf)
+        (.val (.simple (.lit 1 rfl)))) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryWriteSyntax_iff 0 _ _).mp
+    (.write (.field f hf (.field _ hc (.local dst hm)) (.core (.simple (.lit 1 rfl)))))
+
+example (K : AliasEnv) {s : Name} (dst : Idx Γ (.mem (.struct s))) (hm)
+    (src : Idx Γ (.mem (.array .uint))) (f : Name)
+    (hf : C.fieldType s f = some (.array .uint)) :
+    ∃ out, Evm.Memory.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.assignMem (.field (.var dst hm) f hf) (.ref (.var src rfl))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryWriteSyntax_iff 0 _ _).mp
+    (.write (.reference f hf (.local dst hm) (.local src rfl)))
+
+example (K : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.loc (.index .dyn (.var dst rfl) (.simple (.lit 0 rfl)))) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryDeleteSyntax_iff 0 _ rfl).mp
+    (.deleteMem rfl (.element (.local dst rfl) (.core (.simple (.lit 0 rfl)))))
+
+example (K L : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) :
+    ¬ ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.var dst rfl) rfl) = some out ∧ out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (finiteMemoryDeleteSyntax_iff 0 (.var dst rfl) rfl).mpr h
+  cases hs with | deleteMem _ hq =>
+    cases hq with | array hb _ => exact Nat.not_lt_zero _ hb
+
+example (K : AliasEnv) (dst : Idx Γ (.mem (.struct "Box{items:uint[]}"))) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.var dst rfl) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryDeleteSyntax_iff 1 _ rfl).mp
+    (.deleteMem rfl (.struct (by decide) boxDefaultSyntax (.local dst rfl)))
+
+-- Default declarations extend, rather than merely preserve, alias knowledge.
+example (K : AliasEnv) (x : Var) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.struct "Box{items:uint[]}") x none rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.struct "Box{items:uint[]}") :: Γ) (.stable :: K) :=
+  (finiteMemoryDefaultDeclSyntax_iff 1 _ x rfl rfl).mp
+    (.declMem _ x none rfl rfl (.struct _ (by decide) boxDefaultSyntax))
+
+example (K L : AliasEnv) (p : PrimTy) (x : Var) :
+    ¬ ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.declMem (.array (.prim p)) x none rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.array (.prim p)) :: Γ) L := by
+  intro h
+  have hs := (finiteMemoryDefaultDeclSyntax_iff 0 _ x rfl rfl).mpr h
+  cases hs with | declMem _ _ _ _ _ hi =>
+    cases hi with | array _ hb => exact Nat.not_lt_zero _ hb
+
+example (K : AliasEnv) {s : Name} (dst : Idx Γ (.mem (.struct s))) (hm)
+    (f : Name) (hf : C.fieldType s f = some (.ref (.struct "Box{items:uint[]}"))) :
+    ∃ out, Evm.Memory.compileStmt 1 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.loc (.field (.var dst hm) f hf)) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryDeleteSyntax_iff 1 _ rfl).mp
+    (.deleteMem rfl (.struct (by decide) boxDefaultSyntax (.field _ hf (.local dst hm))))
+
+example (K : AliasEnv) (p : PrimTy) (x : Var) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.array (.prim p)) x none rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.array (.prim p)) :: Γ) (.stable :: K) :=
+  (finiteMemoryDefaultDeclSyntax_iff 1 _ x rfl rfl).mp
+    (.declMem _ x none rfl rfl (.array p (by decide)))
+
+example : ∃ out, Evm.Memory.defaultCode? (.struct "Outer{child:Box{items:uint[]}}") = some out :=
+  (finiteDefaultCode_iff _).mp (.struct _ (by
+    change FiniteDefaultFieldsSyntax [("child", .ref (.struct "Box{items:uint[]}"))]
+    exact .cons "child" boxDefaultSyntax .nil))
+
+example (K : AliasEnv) {s : Name} (dst : Idx Γ (.mem (.struct s))) (hm)
+    (f : Name) (hf : C.fieldType s f = some (.array .uint)) :
+    ∃ out, Evm.Memory.compileStmt 1 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.loc (.field (.var dst hm) f hf)) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryDeleteSyntax_iff 1 _ rfl).mp
+    (.deleteMem rfl (.array (by decide) (.field _ hf (.local dst hm))))
+
+example (K : AliasEnv) {s : Name} (dst : Idx Γ (.mem (.array .uint)))
+    (src : Idx Γ (.mem (.struct s))) (hm) (f : Name)
+    (hf : C.fieldType s f = some (.array .uint)) :
+    ∃ out, Evm.Memory.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.alias (.loc (.field (.var src hm) f hf)))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryAliasRebindSyntax_iff 0 dst _).mp
+    (.rebindMem dst (.alias (.field _ hf (.local src hm))))
+
+-- Composition consumes independent syntax and checks the selected public resource boundary.
+example (x : Var) : ∃ r, Evm.Compiler.compile 1 (Evm.Frag.init Γ)
+    (.cons (.declMem (.array .uint) x (some (.newArr (.lit 0 rfl) rfl)) rfl rfl)
+      (.cons (.block (.cons (.ite (.simple (.bool true)) (.cons .revert .nil) .nil) .nil))
+        (.nil : Prog C _ _))) = some r ∧ ∀ L frame,
+    Backend.Passes.WholeProgram.staticRefused r L frame = false ↔ Goals.AcceptedCoverage.Fits r L frame := by
+  obtain ⟨_, result, _, hr, _, hfit⟩ := (memory_total C Γ _ 1 _).2
+    ⟨_, .cons (.declMem _ x _ rfl rfl (.explicit (.newArray .uint rfl (by decide) (.lit 0 rfl))))
+      (.cons (.block (.cons
+        (.ite (.core (.simple (.bool true))) (.cons (.revert _) (.nil _)) (.nil _))
+        (.nil _))) (.nil _))⟩
+  exact ⟨result, hr, hfit⟩
+
+example (K : AliasEnv) (dst : Idx Γ (.mem (.struct "S{x:uint}"))) (root : Name)
+    (hr : C.rootType root = some (.ref (.struct "S{x:uint}")))
+    (hf : C.fieldType "S{x:uint}" "x" = some .uint) :
+    ∃ out, Evm.Memory.compileStmt 1 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.copy (.loc (.root root hr)) rfl)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K := by
+  apply (finiteMemoryRebindSyntax_iff 1 dst _).mp
+  refine .rebindMem dst (.copyStruct root hr rfl (by decide) ?_)
+  change FiniteCopyFieldsSyntax C "S{x:uint}" [("x", .uint)]
+  exact .cons "x" .uint hf (by decide) .nil
+
+example (K L : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) :
+    ¬ ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.newArr (.lit 0 rfl) rfl)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (finiteMemoryRebindSyntax_iff 0 dst _).mpr h
+  cases hs with | rebindMem _ hr =>
+    cases hr with | newArray _ _ hb _ => exact Nat.not_lt_zero _ hb
+
+-- Dynamic reference paths admit base zero without assuming successful bounds checks.
+example {R : RefTy} (dst : Idx Γ (.mem R)) (src : Idx Γ (.mem (.array (.ref R)))) (hm) :
+    ∃ r, Evm.Compiler.compile 0 (Evm.Frag.init Γ)
+      (.cons (.rebindMem dst (.alias (.loc (.index .dyn (.var src hm)
+        (.simple (.lit 0 rfl)))))) (.nil : Prog C Γ Γ)) = some r ∧ ∀ L frame,
+      Backend.Passes.WholeProgram.staticRefused r L frame = false ↔ Goals.AcceptedCoverage.Fits r L frame := by
+  obtain ⟨_, r, _, hr, _, hfit⟩ := (referenceArrays_total C Γ Γ 0 _).2
+    ⟨_, .cons (.rebind dst (.index (.local src hm) (.simple (.lit 0 rfl))) ) (.nil _)⟩
+  exact ⟨r, hr, hfit⟩
+
+-- Fixed-array object reads compose through declaration's stable alias extension.
+example {n : Nat} (src : Idx Γ (.mem (.fixed .uint n))) (hm) (x : Var) :
+    ∃ r, Evm.Compiler.compile 0 (Evm.Frag.init Γ)
+      (.cons (.declLocal .uint x (some (.readMem (.index .fixed (.var src hm)
+        (.simple (.lit 0 rfl))))))
+        (.cons (.assignLocal .here (.simple (.lit 1 rfl))) (.nil : Prog C _ _))) = some r ∧ ∀ L frame,
+      Backend.Passes.WholeProgram.staticRefused r L frame = false ↔ Goals.AcceptedCoverage.Fits r L frame := by
+  obtain ⟨_, r, _, hr, _, hfit⟩ := (objects_total C Γ _ 0 _).2
+    ⟨_, .cons (.declare x (.read .fixed (.local src hm) (.simple (.lit 0 rfl))))
+      (.cons (.assign .here (.core (.simple (.lit 1 rfl)))) (.nil _))⟩
+  exact ⟨r, hr, hfit⟩
+
+-- Reference-element writes exercise the distinct two-pointer branch.
+example (b : Nat) (K : AliasEnv) {R : RefTy} (src : Idx Γ (.mem R)) (hs)
+    (dst : Idx Γ (.mem (.array (.ref R)))) (hd) :
+    ∃ out, Evm.Memory.ReferenceArrays.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.assignMem (.index .dyn (.var dst hd) (.simple (.lit 0 rfl))) (.ref (.var src hs))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (ReferenceArrayStmtSyntax.reference (.local dst hd) (.local src hs) (.simple (.lit 0 rfl))).accepts
+
+-- Object writes additionally admit reference elements in the fixed layout.
+example (b : Nat) (K : AliasEnv) {R : RefTy} {n : Nat} (src : Idx Γ (.mem R)) (hs)
+    (dst : Idx Γ (.mem (.fixed (.ref R) n))) (hd) :
+    ∃ out, Evm.Memory.Objects.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.assignMem (.index .fixed (.var dst hd) (.simple (.lit 0 rfl))) (.ref (.var src hs))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (ObjectStmtSyntax.write .fixed (.local dst hd) (.ref (.local src hs)) (.simple (.lit 0 rfl))).accepts
+
+-- Reference-array statements have no local-assignment fallback.
+example (b : Nat) (K : AliasEnv) (dst : Idx Γ (.val .uint)) :
+    ¬ ∃ out, Evm.Memory.ReferenceArrays.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.assignLocal dst (.simple (.lit 0 rfl))) = some out := by
+  rintro ⟨out, _⟩
+  have hs := referenceArrayStmtSyntax_of_cert out.cert
+  cases hs
+
+-- Object indexing retains core values: a memory-length index is not admitted.
+example (b : Nat) (K : AliasEnv) {R : RefTy} (src : Idx Γ (.mem (.array (.ref R)))) (hm)
+    (idx : Idx Γ (.mem (.array .uint))) (hi) :
+    ¬ ∃ out, Evm.Memory.Objects.compilePtr (C := C) b (AliasEnv.toFrag Γ K)
+      (.loc (.index .dyn (.var src hm) (.mlen (.var idx hi) rfl))) = some out := by
+  rintro ⟨out, _⟩
+  have hs := objectPointerSyntax_of_cert out.cert
+  cases hs with | index a hp hv => cases hv
 
 end Solidity.Examples.Goals.StructuralTotalWide

@@ -1,11 +1,8 @@
 import Solidity.Source.Agreement.NormalBoolAssign
 
-/-! Actual interpreter controls for initialization followed by local overwrite.
-These are constructed resolved statement pairs, not compiled source fixtures. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- The final Source head is the assigned value, not the initializer. -/
 theorem bool_init_assign_source (a b : Bool) (ps : List PrimTy)
     (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext ps)) (st : St E) :
@@ -16,7 +13,6 @@ theorem bool_init_assign_source (a b : Bool) (ps : List PrimTy)
       (.ok (.normal (.cons (.bool b) ls)), (.nil, st)) := by
   rfl
 
-/-- Existing model evaluation derives the same overwrite, retaining the old tail. -/
 theorem bool_init_assign_model (a b : Bool) (ps : List PrimTy) (name : Var)
     (model : Solidity.State C (modelContext ps)) :
     Prog.runC (.cons (.declLocal .bool name (some (.simple (.bool a))))
@@ -24,8 +20,6 @@ theorem bool_init_assign_model (a b : Bool) (ps : List PrimTy) (name : Var)
       .ok ⟨model.push (t := .val .bool) b, List.prefix_refl _⟩ := by
   rfl
 
-/-- A genuine importing consumer derives initial related locals and both
-execution histories; no step/normal-result/desired-state premise is supplied. -/
 theorem bool_init_assign_client (R : List STy) (M : Bool) (k : SCtx)
     (a b : Bool) (ps : List PrimTy) (name : Var)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
@@ -42,7 +36,6 @@ theorem bool_init_assign_client (R : List STy) (M : Bool) (k : SCtx)
   subst out
   exact related
 
-/-- Assignment needs its real Source location-evaluation horizon. -/
 theorem bool_assign_two_timeout (old b : Bool) (ps : List PrimTy)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext ps)) (st : St E) :
@@ -53,7 +46,6 @@ theorem bool_assign_two_timeout (old b : Bool) (ps : List PrimTy)
       (.error .timeout, (.nil, st)) := by
   rfl
 
-/-- A completed initializer does not bypass the following assignment's horizon. -/
 theorem bool_init_assign_four_timeout (a b : Bool) (ps : List PrimTy)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext ps)) (st : St E) :
@@ -64,7 +56,6 @@ theorem bool_init_assign_four_timeout (a b : Bool) (ps : List PrimTy)
       (.error .timeout, (.nil, st)) := by
   rfl
 
-/-- A positive false assignment refutes a producer silently retaining true. -/
 theorem false_assign_not_true (ps : List PrimTy)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
     (model : Solidity.State C (modelContext (.bool::ps))) (st : St E) :

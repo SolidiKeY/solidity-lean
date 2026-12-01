@@ -17,6 +17,29 @@ private def rev : RawStmt := .revertErr "E" [.assign (.name "x") (.num 0)]
 private def forT : RawStmt := .forLoop {} [.eval []] none [] []
 private def blk : RawStmt := .block [.eval [], .loop {} (.bool true) []]
 
+/-- Replay the two documented ascent edges at the cut boundary. The marker
+callback succeeds without a cut; the cut must reject both edges. These are
+adversarial callback edges, not claimed executions of the public knot. -/
+private def ascentCut (parent child : RawStmt) : Except String Unit :=
+  let sc : ElabScope := { funs := [], top := false }
+  let marker : ElabV2.Knot ElabV2.Call (fun _ => Unit) := fun _ => pure ()
+  (ElabV2.cut (ElabV2.rank C) (ElabV2.rank C (.stmt parent) sc)
+    marker (.stmt child)).runFrom' sc ([], 0)
+
+#guard match ascentCut blk forT with
+  | .error e => e == ""
+  | .ok _ => false
+#guard match ascentCut assign rev with
+  | .error e => e == ""
+  | .ok _ => false
+-- The reverse edges strictly decrease and therefore reach the marker.
+#guard match ascentCut forT blk with
+  | .ok () => true
+  | .error _ => false
+#guard match ascentCut rev assign with
+  | .ok () => true
+  | .error _ => false
+
 /-- Named inputs make every changed result attributable to its source. -/
 def corpus : List (String × List RawStmt) := [
   ("Stmts.empty", []),

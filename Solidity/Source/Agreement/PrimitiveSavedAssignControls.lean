@@ -1,12 +1,8 @@
 import Solidity.Source.Agreement.PrimitiveSavedAssign
 
-/-! Concrete saved-copy liveness and physical-slot controls in the independent
-interpreters, without source installation or compiler/native claims. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- Saving shifts the original head and target; the actual code retains both
-copies and both neighboring booleans while replacing the old target. -/
 theorem primitive_saved_assign_middle (p : PrimTy)
     (v old : Source.Val E.layout (sourceTy p)) (a b : Bool)
     (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E)) (st : St E) :
@@ -20,7 +16,6 @@ theorem primitive_saved_assign_middle (p : PrimTy)
         (.nil, st)) := by
   cases p <;> rfl
 
-/-- The actual model poststate retains the saved head and shifted original. -/
 theorem primitive_saved_assign_heads (p : PrimTy) (pre tail : List PrimTy)
     (model : Solidity.State C (modelContext (p::pre ++ p::tail))) :
     let out := (model.push model.env.1).setLocal
@@ -28,7 +23,6 @@ theorem primitive_saved_assign_heads (p : PrimTy) (pre tail : List PrimTy)
     (out.env.1, out.env.2.1) = (model.env.1, model.env.1) := by
   rfl
 
-/-- A real false saved value remains false even when the old target was true. -/
 theorem primitive_saved_assign_false (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E)) (st : St E) :
     (execItems G F (n+5) nps ph
@@ -41,7 +35,6 @@ theorem primitive_saved_assign_false (G : Glob E) (F : Fr)
         (.nil, st)) := by
   rfl
 
-/-- Replacing the saved value by the overwritten target breaks correspondence. -/
 theorem primitive_saved_assign_old_target_refused (D : Layout) (C : Contract) (H : HTy) :
     ¬ LocalsRel D C H [.bool,.bool,.bool]
       (.cons (.bool false) (.cons (.bool false) (.cons (.bool false) .nil)))
