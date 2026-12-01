@@ -341,4 +341,12 @@ example : TypeSpelling (.named "fixed128x18")
     (.elem (.fixed true (some ⟨128, 18, by decide⟩))) := by
   simpa using TypeSpelling.atom (AtomSpelling.fixed true ⟨128, 18, by decide⟩)
 
+-- Malformed signature metadata is still a successful producer input.
+#guard match result (.name "bad") [("bad", .val .uint 256 [("#function(", 0)])] with
+  | .ok (.name "se1", locals, 2) => locals ==
+      [("se1", .val .uint 256 [("#function(", 0), ("#function(", 0)]),
+       ("bad", .val .uint 256 [("#function(", 0)])]
+  | _ => false
+#guard (fnParts? "function(").isNone
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
