@@ -1,2 +1,3 @@
 | `Correctness/Lowering/Sim/Match/UncheckedV2.lean` | Additive V2 association with explicit unchecked spelling and empty-block normalization; exact H3333 fixture association, total initial matching, frame-total matching, and the `Sim.diagramV3` interface. |
 | `Examples/Lowering/Sim/UncheckedV2.lean` | Checks the exact unchecked fixture, V2 embedding, frame matching and theorem axioms. |
+| `Correctness/Lowering/Sim/Match/UncheckedV2/Arithmetic.lean` | Add/sub/mul assignment simulation in explicit unchecked Source blocks, all integer widths/signs, with actual emitted runF, full mapped locals, globals, FrameRel, forward/stability/backward clauses; arbitrary producer selection and other arithmetic forms remain separate. |

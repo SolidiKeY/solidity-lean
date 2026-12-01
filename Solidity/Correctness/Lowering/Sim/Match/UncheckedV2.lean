@@ -18,11 +18,12 @@ open Solidity.Goals.Shrink.Lowering
 open Solidity.Lowering.V07 (ContextMap)
 
 /-- Read an unchecked caller in a checked Source frame by making the scope
-explicit in the syntax. Every other request field is preserved. -/
-def wrapped (r : Total.Request) : Total.Request :=
+explicit in the syntax. The original spelling precedes uncheckStmts; all
+non-syntax request fields except the checkedness flag are preserved. -/
+def wrapped (r : Total.Request) (raw : List RawStmt) : Total.Request :=
   { r with
     input := { r.input with
-      raw := [.unchecked r.input.raw]
+      raw := [.unchecked raw]
       scope := { r.input.scope with unchecked := false } } }
 
 /-- The resolved statement is the block of exactly the spelled items. Unlike
@@ -31,11 +32,14 @@ def ReadsBlock (b : Body) (s : Total.SourceProgram) : Prop :=
   Total.SourceProgram.ofStmt b.input.resolved =
     Total.SourceProgram.ofStmt (Source.RStmt.block s.items)
 
-/-- The empty case is a syntactic normalization, not an arbitrary environment
+/-- Wrapping operators must come from the actual unchecked syntax transform.
+Merely setting the caller flag does not turn a raw checked operator into a
+wrapping one. The empty case is a syntactic normalization, not an arbitrary environment
 or semantic oracle. Storage typing is retained separately by the association. -/
 def Spelling (b : Body) (u : Emitted) : Prop :=
   b.input.scope.unchecked = true ∧
-  ((∃ s, Total.Spells (wrapped (request b u)) s ∧ ReadsBlock b s) ∨
+  ((∃ raw s, uncheckStmts raw = .ok b.input.raw ∧
+      Total.Spells (wrapped (request b u) raw) s ∧ ReadsBlock b s) ∨
     ((request b u).callee = none ∧ b.input.returnSlots = none ∧
       b.input.scope.overflow = none ∧ b.input.raw = [] ∧
       b.input.resolved = .block .nil))
