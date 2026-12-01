@@ -19,6 +19,10 @@ private theorem default_length {D : Source.Layout} {M : Type → Type}
   cases typed
   simp only [Source.Val.default,Source.Val.defaultElem,pure_bind]
   rfl
+private theorem default_uint_some {D : Source.Layout} {τ : Source.STy}
+    (typed : τ = .int Source.IntTy.u256) :
+    ∃ v : Source.Val D τ, Source.Val.default D τ = some v ∧ (typed ▸ v) = .int 0 Source.IntTy.u256.zero_mem := by
+  cases typed; exact ⟨_, rfl, rfl⟩
 
 theorem readLen_after_clear {E : Source.Env} {Γ : Source.RCtx}
     (frame : Source.Fr) (path : Source.SPath)
@@ -28,22 +32,18 @@ theorem readLen_after_clear {E : Source.Env} {Γ : Source.RCtx}
     (Source.readLen (E := E) (Γ := Γ) frame path).run
       (locals,{state with ex := state.ex.apply (clearOp E frame path)}) =
       (.ok 0,(locals,{state with ex := state.ex.apply (clearOp E frame path)})) := by
-  have computation := default_length (D := E.layout) (M := Source.EM E Γ) (E.cellTy path) typed
-    (fun {t} => Source.EM.halt (.stuck "storage cell without a value"))
-  simp only [pure_bind] at computation
-  have result := congrArg (fun (m : Source.EM E Γ Nat) => m.run
-    (locals,{state with ex := state.ex.apply (clearOp E frame path)})) computation
-  simp only [Source.readLen,Source.readAt,dif_pos typed,bind_assoc,pure_bind]
-  simp only [Source.readCell,Source.EM.st,
-    bind,pure,get,getThe,liftM,MonadLiftT.monadLift,MonadLift.monadLift,
-    Functor.map,StateT.map,MonadStateOf.get,ExceptT.mk,ExceptT.run,
-    ExceptT.bind,ExceptT.bindCont,ExceptT.pure,ExceptT.lift,StateT.bind,StateT.pure,StateT.get,
-    clearOp,ordinary,Bool.false_eq_true,if_false,Source.ExecState.apply,
-    Source.World.set_get,Source.Storage.read,Source.Storage.set,dif_pos,Source.Env.lay]
-    at result ⊢
-  unfold Source.readCell.match_1 Source.readLen.match_1
-  unfold default_length.match_1 default_length.match_3 at result
-  exact result
+  obtain ⟨v, hdefault, _⟩ := default_uint_some (D := E.layout) typed
+  have result := congrArg
+    (fun (m : Source.EM E Γ Nat) => m.run (locals,{state with ex := state.ex.apply (clearOp E frame path)}))
+    (default_length (D := E.layout) (M := Source.EM E Γ) _ typed (fun {t} => Source.EM.halt (.stuck "storage cell without a value")))
+  simp only [Source.readLen,Source.readAt,dif_pos typed,bind_assoc,pure_bind,Source.readCell,Source.EM.st,hdefault,
+    bind,pure,get,getThe,liftM,MonadLiftT.monadLift,MonadLift.monadLift,Functor.map,
+    StateT.map,MonadStateOf.get,ExceptT.mk,ExceptT.run,ExceptT.bind,ExceptT.bindCont,ExceptT.pure,ExceptT.lift,
+    StateT.bind,StateT.pure,StateT.get,clearOp,ordinary,Bool.false_eq_true,if_false,Source.ExecState.apply,
+    Source.World.set_get,Source.Storage.read,Source.Storage.set,dif_pos,Source.Env.lay] at result ⊢
+  cases h : (typed ▸ v) with
+  | int n hn => simpa only [h] using result
+  | memRef href _ | storRef href _ | cdRef href _ _ => exact nomatch href
 
 /-- The next input read is derived from actual first execution, not assumed. -/
 theorem source_array_readback {E : Source.Env} {Γ : Source.RCtx}

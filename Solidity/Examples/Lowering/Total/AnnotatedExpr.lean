@@ -241,4 +241,323 @@ private def syntaxData (T : Decode.Tables) (Γ : Source.Ctx) := (Registered.infe
 example (T : Decode.Tables) (Γ : Source.Ctx) : ((syntaxData T Γ).2.val.child ⟨0, by decide⟩).checked = false := by
   change ((syntaxData T Γ).2.val.provenance.child ⟨0, by decide⟩).checked = false
   rw [(syntaxData T Γ).2.property.2, Tree.child_fromRaw, Tree.checked_fromRaw]; rfl
+/-- Syntax-derived provenance projects to the very same actual registered power derivation. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (m : Mode) :
+    (Registered.inferSyntax T [powerEntry] Γ "#power"
+      [.binop .powW (.call "uint8" [.num 2]) (.num 8)] 3 true).map
+        (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate m⟩) =
+      some (⟨(power T Γ).1, (power T Γ).2.val.annotate m⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  rw [Registered.inferSyntax_annotate]; rfl
+private def syntaxPower (T : Decode.Tables) (Γ : Source.Ctx) :=
+  (Registered.inferSyntax T [powerEntry] Γ "#power"
+    [.binop .powW (.call "uint8" [.num 2]) (.num 8)] 3 true).get (by rfl)
+/-- The syntax-provenance constructor still wraps the actual power under both pipelines. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    ((syntaxPower T Γ).2.val.annotate (Mode.node false (fun _ => fun _ => true))).eval G F 6 =
+      pure (.val (Source.intWrap Source.IntTy.u8 0)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+/-- A mode at a nonexistent argument slot cannot affect even reverse-order evaluation. -/
+example {E Δ} (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (Term.args (Source.RArgs.cons (.bool true) .nil) : Term E Δ).eval G F n (fun _ => true) p known true =
+      (Term.args (Source.RArgs.cons (.bool true) .nil) : Term E Δ).eval G F n (fun path => path != [7]) p known true := by
+  apply Term.eval_congr_modes
+  intro path τ e occurrence
+  cases path with
+  | nil => simp [Term.at] at occurrence
+  | cons i path =>
+    cases i with
+    | zero =>
+      cases path with
+      | nil => rfl
+      | cons j path => simp [Term.at, Term.parts] at occurrence
+    | succ i =>
+      cases i with
+      | zero => cases path <;> simp [Term.at, Term.parts] at occurrence
+      | succ i => simp [Term.at, Term.parts] at occurrence
+private def callCtx : Source.Ctx := { env := (Source.Syn.unit .nil).env, scope := none, locals := [] }
+private def builtinEntry : CallSpelling := ⟨"#mod", fun
+  | [.binop .addW (.call "uint8" [.num a]) (.call "uint8" [.num b]), .num y, .num k] =>
+    some (.call (.ident "addmod") (.positional (.cons (.addSub .add (u8 a) (u8 b)) (.cons (Decode.num y) (.cons (Decode.num k) .nil)))))
+  | _ => none⟩
+private def builtinRaw := wrapArgs ++ [.num 1, .num 3]
+private def builtinSyntax : Source.Syn (.list .expr) :=
+  .cons (.addSub .add (u8 255) (u8 1)) (.cons (Decode.num 1) (.cons (Decode.num 3) .nil))
+private def builtinArgs : Decode.AnnotatedExpr.Args callCtx.env callCtx.tys [.int Source.IntTy.u8, .rational (Source.Q.ofInt 1), .rational (Source.Q.ofInt 3)] :=
+  Decode.AnnotatedExpr.Args.cons (Expr.binary .add false ⟨castArg true, fun _ => true⟩ ⟨castArg false, fun _ => true⟩)
+    (Decode.AnnotatedExpr.Args.cons ⟨.const (Source.Q.ofInt 1), fun _ => true⟩ (Decode.AnnotatedExpr.Args.cons ⟨.const (Source.Q.ofInt 3), fun _ => true⟩ Decode.AnnotatedExpr.Args.nil))
+private theorem builtin_inferred (T : Decode.Tables) :
+    (Registered.infer T [builtinEntry] callCtx "#mod" builtinRaw 5 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate (Expr.builtin true .addmod builtinArgs (by rfl)).mode⟩) =
+      some (⟨.int Source.IntTy.u256, Expr.builtin true .addmod builtinArgs (by rfl)⟩ : Σ τ, Expr callCtx.env callCtx.tys τ) :=
+  Registered.infer_builtin (da := ((Source.TypedArgs.inferN 4 callCtx builtinSyntax).get (by rfl)).2)
+    rfl rfl rfl rfl rfl rfl (fun _ => true) builtinArgs.mode true
+private def builtinActual (T : Decode.Tables) :=
+  (Registered.inferSyntax T [builtinEntry] callCtx "#mod" builtinRaw 5 true).get (by
+    have h := Registered.inferSyntax_annotate T [builtinEntry] callCtx "#mod" builtinRaw 5 true
+      (Expr.builtin true .addmod builtinArgs (by rfl)).mode
+    rw [builtin_inferred T] at h
+    simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h)
+/-- The used raw wrapping argument is the actual first expression below the builtin container. -/
+example (T : Decode.Tables) : Placement (builtinActual T).2.val.provenance
+    ((builtinActual T).2.val.annotate (Expr.builtin true .addmod builtinArgs (by rfl)).mode)
+    (Expr.binary .add false ⟨castArg true, fun _ => true⟩ ⟨castArg false, fun _ => true⟩) where
+  path := [0,0]
+  occurrence := rfl
+  rawPath := [0]
+  original := builtinRaw[0]
+  tree := (builtinActual T).2.val.child ⟨0, by decide⟩
+  origin := rfl
+  checked := by
+    change false = ((Tree.fromRaw true (.call "#mod" builtinRaw)).child ⟨0, by decide⟩).checked
+    rw [Tree.child_fromRaw, Tree.checked_fromRaw]; rfl
+/-- Actual registered builtin arguments preserve wrapping below the real helper spine. -/
+example (T : Decode.Tables) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    ((builtinActual T).2.val.annotate (Expr.builtin true .addmod builtinArgs (by rfl)).mode).eval G F 8 =
+      pure (.val (Source.intWrap Source.IntTy.u256 1)) := by
+  change (Expr.builtin true .addmod builtinArgs (by rfl)).eval G F 8 = _
+  rw [Expr.eval_builtin]; rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+/-- Changing only the registered parent cannot suppress a checked argument's overflow. -/
+example (T : Decode.Tables) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    ((builtinActual T).2.val.annotate (Mode.node false (fun _ => fun _ => true))).eval G F 8 =
+      Source.EM.lift (Source.panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+example : builtinArgs.at [0] = some ⟨_, Expr.binary .add false ⟨castArg true, fun _ => true⟩ ⟨castArg false, fun _ => true⟩⟩ :=
+  Decode.AnnotatedExpr.Args.cons_head _ _
+example : (Expr.builtin true .addmod builtinArgs (by rfl)).at [0,0] =
+    some ⟨_, Expr.binary .add false ⟨castArg true, fun _ => true⟩ ⟨castArg false, fun _ => true⟩⟩ := Expr.builtin_head _ _ _ _ _
+/-- RConvArgs adds real conversion evidence but no expression node around the argument. -/
+example : (Term.convArgs (builtinArgs.term.convert (List.replicate 3 (.int Source.IntTy.u256)) (by rfl))).at [0] =
+    some (.expr (Expr.binary .add false ⟨castArg true, fun _ => true⟩ ⟨castArg false, fun _ => true⟩).term) :=
+  (Term.convert_occurrence builtinArgs.term (by rfl) [0] _).mpr rfl
+/-- Forward and reverse helpers retain the same list shape and each child's actual fuel. -/
+example (G : Source.Glob callCtx.env) (F : Source.Fr) (reverse : Bool) :
+    builtinArgs.eval G F 6 none true reverse = pure (.cons (.val (Source.intWrap Source.IntTy.u8 0))
+      (.cons (.const (Source.Q.ofInt 1)) (.cons (.const (Source.Q.ofInt 3)) .nil))) := by
+  unfold builtinArgs; rw [Decode.AnnotatedExpr.Args.eval_cons]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> cases reverse <;> rfl
+/-- The inherited empty helper still times out at zero; annotation adds no fuel. -/
+example {E Δ} (G : Source.Glob E) (F : Source.Fr) (p : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
+    (Decode.AnnotatedExpr.Args.inherit F.checked (Source.RArgs.nil : Source.RArgs E Δ [])).eval G F 0 p known reverse =
+      Source.EM.halt .timeout := by rw [Decode.AnnotatedExpr.Args.eval_inherit]; cases reverse <;> rfl
+private def boolCallEntry (name target : String) : CallSpelling := ⟨name, fun
+  | [.bool b] => some (.call (.ident target) (.positional (.cons (.lit (.bool b)) .nil)))
+  | _ => none⟩
+private def structCtx : Source.Ctx := { callCtx with env := (Source.Syn.unit (.cons
+  (.topPart (.struct "S" (.structMember (.elem .bool) "a") .nil)) .nil)).env }
+/-- A registered struct uses actual field-fit inference, including its conversion helper. -/
+example (T : Decode.Tables) : (Registered.infer T [boolCallEntry "#S" "S"] structCtx "#S" [.bool true] 3 (fun _ => true)).isSome = true := by
+  have h := Registered.infer_structNew (T := T) (R := [boolCallEntry "#S" "S"]) (Γ := structCtx) (f := "#S")
+    (raw := [.bool true]) (entry := boolCallEntry "#S" "S") (g := "S") (n := 2) (fs := [("a", .bool)])
+    (da := .cons (.bool true) .nil) rfl rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => true)
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h
+private def internalCtx : Source.Ctx := { callCtx with scope := some "C", env := (Source.Syn.unit (.cons
+  (.contract false "C" .none .nil (.cons (.function (.ident "f")
+    (.cons (.param (.elem .bool) none (some "a")) .nil) (some .internal) none .nil false none .nil
+    (.some (.block .nil))) .nil)) .nil)).env }
+/-- Registry and Source names differ; actual overload and signature guards choose the callee. -/
+example (T : Decode.Tables) : (Registered.infer T [boolCallEntry "#f" "f"] internalCtx "#f" [.bool true] 3 (fun _ => true)).isSome = true := by
+  have h := Registered.infer_internal (T := T) (R := [boolCallEntry "#f" "f"]) (Γ := internalCtx) (f := "#f")
+    (raw := [.bool true]) (entry := boolCallEntry "#f" "f") (g := "f") (n := 2) (ps := [.bool]) (rs := [])
+    (d := (internalCtx.functions "f")[0]'(by decide)) (da := .cons (.bool true) .nil)
+    rfl rfl rfl rfl rfl (fun _ => true) (fun _ => true)
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h
+private def directWrap : CallSpelling := ⟨"#direct", fun
+  | [.binop .addW (.call "uint8" [.num a]) (.call "uint8" [.num b])] => some (.addSub .add (u8 a) (u8 b))
+  | _ => none⟩
+/-- The arithmetic constructor derives actual availability through both common conversions. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (Registered.inferSyntax T [directWrap] Γ "#direct" wrapArgs 3 true).isSome = true := by
+  have h := Registered.infer_wrapping_arith (T := T) (R := [directWrap]) (Γ := Γ) (f := "#direct")
+    (args := wrapArgs) (entry := directWrap) (a := .call "uint8" [.num 255]) (b := .call "uint8" [.num 1])
+    (sa := u8 255) (sb := u8 1) (n := 2) (τ := .int Source.IntTy.u8)
+    (da := ((Source.Typed.inferN 2 Γ (u8 255)).get (by rfl)).2)
+    (db := ((Source.Typed.inferN 2 Γ (u8 1)).get (by rfl)).2)
+    .add rfl rfl rfl rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => true) true [0]
+    (by simp [Tree.at, children, RawExpr.parts, Tree.child_fromRaw, wrapArgs, Decode.SuccessfulExpr.WrapOp.raw]) rfl rfl
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h.1
+/-- The actual registered power result now constructs both used-child placements:
+raw [0,0]/[0,1] become [0,0]/[1], and the same result wraps under both pipelines. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    let raw := [.binop .powW (.call "uint8" [.num 2]) (.num 8)]
+    let da := ((Source.Typed.inferN 2 Γ (u8 2)).get (by rfl)).2
+    let db := ((Source.Typed.inferN 2 Γ (Decode.num 8)).get (by rfl)).2
+    ∃ built : Expr Γ.env Γ.tys (.int Source.IntTy.u8),
+      (Registered.inferSyntax T [powerEntry] Γ "#power" raw 3 true).map
+        (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) = some (⟨_, built⟩ : Σ τ, Expr Γ.env Γ.tys τ) ∧
+      (∃ p : Placement (Tree.fromRaw true (.call "#power" raw)) built ⟨da.toR, fun _ => true⟩,
+        p.path = [0,0] ∧ p.rawPath = [0,0]) ∧
+      (∃ p : Placement (Tree.fromRaw true (.call "#power" raw)) built ⟨db.toR, fun _ => true⟩,
+        p.path = [1] ∧ p.rawPath = [0,1]) ∧
+      built.eval G F 6 = pure (.val (Source.intWrap Source.IntTy.u8 0)) := by
+  have h := Registered.infer_wrapping_pow (T := T) (R := [powerEntry]) (Γ := Γ) (f := "#power")
+    (args := [.binop .powW (.call "uint8" [.num 2]) (.num 8)]) (entry := powerEntry)
+    (a := .call "uint8" [.num 2]) (b := .num 8) (sa := u8 2) (sb := Decode.num 8) (n := 2)
+    (da := ((Source.Typed.inferN 2 Γ (u8 2)).get (by rfl)).2)
+    (db := ((Source.Typed.inferN 2 Γ (Decode.num 8)).get (by rfl)).2)
+    rfl rfl rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => true) true [0]
+    (by simp [Tree.at, children, RawExpr.parts, Tree.child_fromRaw]) rfl rfl
+  refine ⟨_, h.1, h.2.1, h.2.2, ?_⟩
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+private def selectedWrap : RawExpr := .binop .addW (.num 1) (.binop .mul (.num 2) (.num 3))
+private def selectedDecl : FunDecl := { params := [("b", .prim .uint), ("a", .prim .uint), ("b", .prim .uint)], body := [] }
+/-- Declared addmod shadows modular dispatch; duplicate parameter names select the same raw wrapper. -/
+example : namedStep [("addmod", selectedDecl)] (.named "addmod" ["a", "b", "b"] [.num 7, selectedWrap]) =
+    .ok (.call "addmod" [selectedWrap, .num 7, selectedWrap]) :=
+  named_step_selected _ _ _ _ _ selectedDecl rfl rfl (by simp [selectedDecl, selectedWrap, RawExpr.hasIncDec, RawExpr.any])
+/-- Reordered duplicate selections preserve every descendant, not only the wrapper's root flag. -/
+example (suffix : List Nat) :
+    (Tree.fromRaw true (.call "addmod" [selectedWrap, .num 7, selectedWrap])).at (2 :: suffix) =
+      (Tree.fromRaw true (.named "addmod" ["a", "b", "b"] [.num 7, selectedWrap])).at (1 :: suffix) :=
+  named_selected_subtrees true "addmod" ["a", "b", "b"] [.num 7, selectedWrap] ["b", "a", "b"] 2 "b" rfl suffix
+/-- A missing zipped value is the producer's synthetic zero, even when the name guard succeeds. -/
+example : namedStep [("f", { params := [("b", .prim .uint)], body := [] })] (.named "f" ["b"] []) =
+    .ok (.call "f" [.num 0]) :=
+  named_step_selected [("f", { params := [("b", .prim .uint)], body := [] })]
+    "f" "f" ["b"] [] { params := [("b", .prim .uint)], body := [] } rfl rfl rfl
+example (suffix : List Nat) :
+    (Tree.fromRaw true (.call "f" [.num 0])).at (0 :: suffix) = (Tree.fromRaw true (.num 0)).at suffix :=
+  named_selected_subtrees true "f" ["b"] [] ["b"] 0 "b" rfl suffix
+/-- A helper prefix is not an expression even when a longer path reaches one. -/
+example {E Δ σ σs τ} (checked : Bool) (b : Source.Builtin)
+    (a : Expr E Δ σ) (rest : Decode.AnnotatedExpr.Args E Δ σs)
+    (fit : b.callTy E.isBase E.mapFree (σ :: σs) = some τ) :
+    (Expr.builtin checked b (.cons a rest) fit).at [0] = none ∧
+      (Expr.builtin checked b (.cons a rest) fit).at [0,0] = some ⟨σ, a⟩ := ⟨rfl, rfl⟩
+/-- Compose through an actual inferred registered wrapper and its inserted conversion.
+The checked cast retains its entire mode below the unchecked arithmetic child. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    ∃ p : Placement (active T Γ).2.val.provenance ((active T Γ).2.val.annotate activeMode)
+        (⟨castByte true, fun _ => true⟩ : Expr Γ.env Γ.tys (.int Source.IntTy.u8)),
+      p.path = [1,0,0,0] ∧ p.rawPath = [0,0] := by
+  let child : Expr Γ.env Γ.tys (.int Source.IntTy.u8) :=
+    ⟨.binary .add (castArg true) (castArg false), activeMode.at [1,0]⟩
+  let outer : Placement (active T Γ).2.val.provenance ((active T Γ).2.val.annotate activeMode) child :=
+    { path := [1,0], occurrence := by change (Expr.mk _ activeMode).at [1,0] = _; rw [active_term]; rfl
+      rawPath := [0], original := wrapArgs[0], tree := (active T Γ).2.val.provenance.child ⟨0, by decide⟩
+      origin := rfl, checked := by
+        change activeMode [1,0] = ((Tree.decorate (fun path => path != [0]) [] (.call "#wrap" wrapArgs)).child ⟨0, by decide⟩).checked
+        rw [Tree.child_decorate, Tree.checked_decorate]; rfl }
+  let inner : Placement outer.tree child (⟨castByte true, fun _ => true⟩ : Expr Γ.env Γ.tys (.int Source.IntTy.u8)) :=
+    { path := [0,0], occurrence := rfl
+      rawPath := [0], original := .call "uint8" [.num 255], tree := outer.tree.child ⟨0, by change 0 < 2; decide⟩
+      origin := rfl, checked := by
+        change true = (((Tree.decorate (fun path => path != [0]) [] (.call "#wrap" wrapArgs)).child ⟨0, by decide⟩).child ⟨0, by change 0 < 2; decide⟩).checked
+        rw [Tree.child_decorate, Tree.child_decorate, Tree.checked_decorate]; rfl }
+  exact ⟨outer.compose inner, outer.compose_paths inner⟩
+/-- A lvalue annotation retains the exact Source helper at every horizon and calldata mode. -/
+example {E Δ τ} (G : Source.Glob E) (F : Source.Fr) (n : Nat) (lhs : Source.RLVal E Δ τ)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (LValue.mk lhs (fun _ => F.checked)).eval G F n p known = Source.evalLoc G F n lhs p known :=
+  LValue.eval_inherit G F n lhs p known
+/-- Actual assignment inference inserts a conversion before the RHS, not before the lvalue. -/
+example {E Δ σ τ} (checked ambient : Bool) (lhs : LValue E Δ τ) (rhs : Expr E Δ σ)
+    (fit : Source.Conv E.isBase E.mapFree σ τ) :
+    (Expr.assign checked lhs (rhs.convert ambient fit)).at [1,0] = some ⟨σ, rhs⟩ ∧
+      (Term.expr (Expr.assign checked lhs (rhs.convert ambient fit)).term).at [0] = some (.lval lhs.term) ∧
+      (Expr.assign checked lhs (rhs.convert ambient fit)).mode.child 0 = lhs.mode :=
+  ⟨(Expr.at_after (Expr.assign_rhs checked lhs (rhs.convert ambient fit)) [0]).trans
+    (Expr.convert_child ambient rhs fit), Expr.assign_lvalue checked lhs (rhs.convert ambient fit)⟩
+private def assignmentCtx : Source.Ctx := callCtx.push "x" (.int Source.IntTy.u8)
+private def assignmentEntry : CallSpelling := ⟨"#assignment", fun
+  | [.binop .addW (.call "uint8" [.num a]) (.call "uint8" [.num b])] =>
+    some (.assign .assign (.ident "x") (.addSub .add (u8 a) (u8 b)))
+  | _ => none⟩
+private def assignment (T : Decode.Tables) :=
+    (Registered.inferSyntax T [assignmentEntry] assignmentCtx "#assignment" wrapArgs 4 true).get (by
+  have h := Registered.infer_assign (T := T) (R := [assignmentEntry]) (Γ := assignmentCtx)
+    (f := "#assignment") (raw := wrapArgs) (entry := assignmentEntry) (n := 3)
+    (lhs := ((Source.LVal.inferN 3 assignmentCtx (.ident "x")).get (by rfl)).2)
+    (rhs := ((Source.Typed.inferN 3 assignmentCtx (.addSub .add (u8 255) (u8 1))).get (by rfl)).2)
+    rfl rfl rfl rfl rfl rfl (fun _ => true) (Mode.node false (fun _ => fun _ => true)) true true
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h)
+private theorem assignment_term (T : Decode.Tables) : (assignment T).2.val.typed.toR =
+    (.assign (.local .here) (.conv (.binary .add (castArg true) (castArg false)) (.inl rfl)) :
+      Source.RExpr assignmentCtx.env assignmentCtx.tys (.int Source.IntTy.u8)) := rfl
+private def assignmentMode : Mode := Mode.node true (fun i => if i = 0 then fun _ => true
+  else Mode.node true (fun _ => Mode.node false (fun _ => fun _ => true)))
+private def assignmentRhs : Expr assignmentCtx.env assignmentCtx.tys (.int Source.IntTy.u8) :=
+  (Expr.binary .add false ⟨castArg true, fun _ => true⟩ ⟨castArg false, fun _ => true⟩).convert true (.inl rfl)
+private theorem assignment_rhs_eval (G : Source.Glob assignmentCtx.env) (F : Source.Fr) :
+    assignmentRhs.eval G F 7 none true = pure (.val (Source.intWrap Source.IntTy.u8 0)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+private theorem assignment_built (T : Decode.Tables) :
+    (assignment T).2.val.annotate assignmentMode = Expr.assign true ⟨.local .here, fun _ => true⟩ assignmentRhs := by
+  change Expr.mk (assignment T).2.val.typed.toR assignmentMode = _
+  rw [assignment_term]
+  simp [Expr.assign, assignmentRhs, Expr.convert, Expr.binary, assignmentMode, Mode.node]
+/-- The actual registered result wraps its RHS, then writes and returns zero under both pipelines. -/
+example (T : Decode.Tables) (G : Source.Glob assignmentCtx.env) (F : Source.Fr) :
+    ((assignment T).2.val.annotate assignmentMode).eval G F 8 = (do
+      Source.writeLoc F 7 (.local .here) (Source.intWrap Source.IntTy.u8 0)
+      pure (.val (Source.intWrap Source.IntTy.u8 0))) := by
+  rw [assignment_built, Expr.eval_assign, assignment_rhs_eval]
+  rfl
+/-- Parent assignment mode alone cannot turn a checked overflowing RHS into a write. -/
+example (T : Decode.Tables) (G : Source.Glob assignmentCtx.env) (F : Source.Fr) :
+    ((assignment T).2.val.annotate (Mode.node false (fun _ => fun _ => true))).eval G F 8 =
+      Source.EM.lift (Source.panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+/-- RHS failure precedes every location computation, even for an arbitrary annotated lvalue. -/
+example {E Δ} (G : Source.Glob E) (F : Source.Fr) (lhs : LValue E Δ (.int Source.IntTy.u8)) :
+    (Expr.assign false lhs (Expr.binary .add true ⟨byte true, fun _ => true⟩
+      ⟨byte false, fun _ => true⟩)).eval G F 6 = Source.EM.lift (Source.panic .arithmetic) := by
+  rw [Expr.eval_assign]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+private def copyCtx : Source.Ctx := {callCtx with locals :=
+  [("xs", .array .storage (.array .storage (.int Source.IntTy.u256) none) none),
+   ("ys", .array .memory (.int Source.IntTy.u256) none)]}
+private def copyTarget : Source.Syn .expr := .index (.ident "xs") (.some (Decode.num 1))
+private def copyEntry : CallSpelling := ⟨"#copy", fun _ => some (.assign .assign copyTarget (.ident "ys"))⟩
+/-- Actual registered copy inference uses different source/target locations and no RHS conversion. -/
+private def copyAssignment (T : Decode.Tables) :=
+    (Registered.inferSyntax T [copyEntry] copyCtx "#copy" rawArgs 4 true).get (by
+  have h := Registered.infer_assignCopy (T := T) (R := [copyEntry]) (Γ := copyCtx)
+    (f := "#copy") (raw := rawArgs) (entry := copyEntry) (n := 3)
+    (lhs := ((Source.LVal.inferN 3 copyCtx copyTarget).get (by rfl)).2)
+    (rhs := ((Source.Typed.inferN 3 copyCtx (.ident "ys")).get (by rfl)).2)
+    rfl rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => true) true true
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h)
+example (T : Decode.Tables) (m : Mode) :
+    ((copyAssignment T).2.val.annotate m).at [1] = some
+      ⟨.array .memory (.int Source.IntTy.u256) none, ⟨.local (.there .here), m.child 1⟩⟩ := rfl
+/-- The inferred copy's inherited mode recovers the complete Source computation at every horizon. -/
+example (T : Decode.Tables) (G : Source.Glob copyCtx.env) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    ((copyAssignment T).2.val.annotate (fun _ => F.checked)).eval G F n p known =
+      Source.evalE G F n (copyAssignment T).2.val.typed.toR p known :=
+  Expr.eval_inherit G F n _ p known
+example {E Γ τ σ} (checked : Bool) (lhs : LValue E Γ τ) (rhs : Expr E Γ σ)
+    (copies : σ.copiesTo τ = true) :
+    (Expr.assignCopy checked lhs rhs copies).at [1] = some ⟨σ, rhs⟩ :=
+  (Expr.assignCopy_children checked lhs rhs copies).2.2
+example {E Γ τ σ} (G : Source.Glob E) (F : Source.Fr) (checked : Bool)
+    (lhs : LValue E Γ τ) (rhs : Expr E Γ σ) (copies : σ.copiesTo τ = true) :
+    (Expr.assignCopy checked lhs rhs copies).eval G F 1 none true = Source.EM.halt .timeout := by
+  rw [Expr.eval_assignCopy]
+  rfl
+private def compoundEntry : CallSpelling := ⟨"#compound", fun _ =>
+  some (.assign .div (.ident "x") (Decode.num 0))⟩
+/-- Division by zero remains admitted by actual compound inference; runtime success is not asserted. -/
+private def compoundAssignment (T : Decode.Tables) :=
+    (Registered.inferSyntax T [compoundEntry] assignmentCtx "#compound" rawArgs 3 true).get (by
+  have h := Registered.infer_compound (T := T) (R := [compoundEntry]) (Γ := assignmentCtx)
+    (f := "#compound") (raw := rawArgs) (entry := compoundEntry) (n := 2)
+    (lhs := ((Source.LVal.inferN 2 assignmentCtx (.ident "x")).get (by rfl)).2)
+    (rhs := ((Source.Typed.inferN 2 assignmentCtx (Decode.num 0)).get (by rfl)).2)
+    .div (by decide) rfl rfl rfl rfl rfl (fun _ => true) (fun _ => true) true true
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h)
+example (T : Decode.Tables) (m : Mode) :
+    ((compoundAssignment T).2.val.annotate m).at [1] = some
+      ⟨.rational (Source.Q.ofInt 0), ⟨.const _, m.child 1⟩⟩ := rfl
+example {E Γ τ σ} (op : Source.AssignOp) (checked : Bool) (lhs : LValue E Γ τ)
+    (rhs : Expr E Γ σ) (fits : op.fits E.isBase E.mapFree σ τ = true) :
+    (Expr.compound op checked lhs rhs fits).at [1] = some ⟨σ, rhs⟩ :=
+  (Expr.compound_children op checked lhs rhs fits).2.2
+/-- Even an unchecked compound cannot suppress a checked RHS failure before reading its lvalue. -/
+example {E Δ} (G : Source.Glob E) (F : Source.Fr) (lhs : LValue E Δ (.int Source.IntTy.u8)) :
+    (Expr.compound .add false lhs (Expr.binary .add true ⟨byte true, fun _ => true⟩
+      ⟨byte false, fun _ => true⟩) rfl).eval G F 6 = Source.EM.lift (Source.panic .arithmetic) := by
+  rw [Expr.eval_compound]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
