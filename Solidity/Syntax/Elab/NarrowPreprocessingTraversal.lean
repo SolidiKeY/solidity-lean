@@ -343,3 +343,143 @@ theorem narrowPure_height (C : Contract) (unc : Bool) (Γ : ECtx) (e out : RawEx
   narrowPure_height_of_wrap C unc Γ (narrowWrapNode_height C unc Γ) e out success
 
 end Solidity.ElabCallHeight
+
+/-! Uniform bounds for arbitrary fresh-name spellings. -/
+namespace Solidity.ElabNarrowBounds
+open ElabCallHeight
+variable [FreshNames]
+mutual
+private theorem traversal (C : Contract) (unc : Bool) (Γ : ECtx) (e : RawExpr) :
+    Obs (narrowPure C unc Γ e) (fun out => height out ≤ 11 * height e) := by
+  cases e with
+  | binop op a b =>
+    rw [narrowPure_binop]
+    with_reducible apply obs_bind (traversal C unc Γ a)
+    intro a' ha
+    with_reducible apply obs_bind (traversal C unc Γ b)
+    intro b' hb out hout
+    have hw := narrowWrapNode_height_le_fresh C unc Γ (.binop op a' b') out hout
+    simp only [height, wrapOverhead] at hw ⊢
+    omega
+  | unop op a =>
+    rw [narrowPure_unop]
+    with_reducible apply obs_bind (traversal C unc Γ a)
+    intro a' ha out hout
+    have hw := narrowWrapNode_height_le_fresh C unc Γ (.unop op a') out hout
+    simp only [height, wrapOverhead] at hw ⊢
+    omega
+  | call f args =>
+    rw [narrowPure_call]
+    with_reducible apply obs_bind (traversal_list C unc Γ args)
+    intro args' hs
+    with_reducible apply obs_pure
+    simp only [height]
+    omega
+  | named f ns args =>
+    rw [narrowPure_named]
+    with_reducible apply obs_bind (traversal_list C unc Γ args)
+    intro args' hs
+    with_reducible apply obs_pure
+    simp only [height]
+    omega
+  | field a f =>
+    rw [narrowPure_field]
+    with_reducible apply obs_bind (traversal C unc Γ a)
+    intro a' ha
+    with_reducible apply obs_pure
+    simp only [height]
+    omega
+  | incDec op a =>
+    rw [narrowPure_incDec]
+    with_reducible apply obs_bind (traversal C unc Γ a)
+    intro a' ha
+    with_reducible apply obs_pure
+    simp only [height]
+    omega
+  | newArr t a =>
+    rw [narrowPure_newArr]
+    with_reducible apply obs_bind (traversal C unc Γ a)
+    intro a' ha
+    with_reducible apply obs_pure
+    simp only [height]
+    omega
+  | ternary c a b =>
+    rw [narrowPure_ternary]
+    with_reducible apply obs_bind (traversal C unc Γ c)
+    intro c' hc
+    with_reducible apply obs_bind (traversal C unc Γ a)
+    intro a' ha
+    with_reducible apply obs_bind (traversal C unc Γ b)
+    intro b' hb
+    with_reducible apply obs_pure
+    simp only [height]
+    omega
+  | modular op a b k =>
+    rw [narrowPure_modular]
+    with_reducible apply obs_bind (traversal C unc Γ a)
+    intro a' ha
+    with_reducible apply obs_bind (traversal C unc Γ b)
+    intro b' hb
+    with_reducible apply obs_bind (traversal C unc Γ k)
+    intro k' hk
+    with_reducible apply obs_pure
+    simp only [height]
+    omega
+  | index a b =>
+    rw [narrowPure_index]
+    have hp : Obs (do pure (.index (← narrowPure C unc Γ a)
+        (← narrowPure C unc Γ b)))
+        (fun out => height out ≤ 11 * height (.index a b)) := by
+      with_reducible apply obs_bind (traversal C unc Γ a)
+      intro a' ha
+      with_reducible apply obs_bind (traversal C unc Γ b)
+      intro b' hb
+      with_reducible apply obs_pure
+      simp only [height]
+      omega
+    repeat' first
+      | exact hp
+      | (with_reducible apply obs_any; intro value)
+      | split
+  | num n | name n | bool n | env n | tuple n =>
+    rw [narrowPure] <;> first
+      | (with_reducible apply obs_pure; omega)
+      | (intros; contradiction)
+  | assign a b | opAssign op a b =>
+    rw [narrowPure] <;> first
+      | (with_reducible apply obs_pure; omega)
+      | (intros; contradiction)
+termination_by sizeOf e
+
+private theorem traversal_list (C : Contract) (unc : Bool) (Γ : ECtx) (es : List RawExpr) :
+    Obs (es.mapM (narrowPure C unc Γ)) (fun outs => heights outs ≤ 11 * heights es) := by
+  cases es with
+  | nil =>
+    rw [List.mapM_nil]
+    with_reducible apply obs_pure
+    simp only [heights, Nat.mul_zero, Nat.le_refl]
+  | cons a args =>
+    rw [List.mapM_cons]
+    with_reducible apply obs_bind (traversal C unc Γ a)
+    intro a' ha
+    with_reducible apply obs_bind (traversal_list C unc Γ args)
+    intro args' hs
+    with_reducible apply obs_pure
+    simp only [heights]
+    omega
+termination_by sizeOf es
+end
+
+/-- The actual bottom-up traversal multiplies weighted height by at most eleven. -/
+theorem narrowPure_height_le_fresh (C : Contract) (unc : Bool) (Γ : ECtx)
+    (e out : RawExpr) (h : narrowPure C unc Γ e = .ok out) :
+    height out ≤ (wrapOverhead + 1) * height e :=
+  traversal C unc Γ e out h
+
+/-- Argument traversal bounds the maximum, including empty and duplicated lists. -/
+theorem narrowPure_heights_le_fresh (C : Contract) (unc : Bool) (Γ : ECtx)
+    (es outs : List RawExpr) (h : es.mapM (narrowPure C unc Γ) = .ok outs) :
+    heights outs ≤ (wrapOverhead + 1) * heights es :=
+  traversal_list C unc Γ es outs h
+
+end Solidity.ElabNarrowBounds
