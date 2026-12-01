@@ -382,6 +382,10 @@ same option to its monitor fixtures; no environment fallback enables it.
 | `Solidity/Examples/ElabTotal/HoistCongruence.lean` | Scoped consumers of complete call-arm and flat/nested encoder agreements. |
 | `Solidity/Correctness/Elab/HoistEncodeCongruence.lean` | Run-level nested/flat ABI encoding and call-arm congruences from lower callback agreement; builtin hash, ERC7201 and decode helper arms remain with the composing lane. |
 | `Solidity/Examples/ElabTotal/HoistEncodeCongruence.lean` | Instantiated scoped encoder and array-call consumers with callbacks differing outside the run scope. |
+| `Correctness/Elab/KernelAssembly.lean` | Assemble arm stability and transfer the measured equations and induction to the public elaborator. |
+| `Examples/ElabTotal/KernelAssembly.lean` | Recover the public call equation and the fixed-point equation of the measured knot. |
+
+The transfer takes rank stability and the two public equality proofs from the production swap. Its conclusion uses the original total-kernel goal and the existing helper laws.
 | `Correctness/Elab/StmtCongruence` | Run-level statement callback congruence and capture traversal; the arms' recursive invocations by argument (`Site`, `HoistStmtSite`, `StmtPSite`, `Stmt1Site`) and the argument-local `hoistStmtWith_agree_at`, `elabStmtPWith_agree_at`, `elabStmt1With_agree_at` (the rewritten statements of `elabStmtPWith` unconstrained), with the cut bridge `Site.agree_cut` |
 | `Examples/ElabTotal/StmtCongruence` | Scope-local callback replacement, capture order and failure boundaries; the measure cut (`ElabMeasure.cut`) as consumer of the argument-local congruences |
 | `Correctness/Elab/HoistBasicCongruence.lean` | Callback agreement for field and index access, increment/decrement, array allocation, named construction and modular arithmetic. |
