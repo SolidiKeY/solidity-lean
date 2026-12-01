@@ -1,5 +1,6 @@
 import Solidity.Examples.ElabTotal.MeasureV2
 import Solidity.Syntax.Elab.MeasureV3
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 
 /-!
 # The v3 measure's synthetic-edge boundary
@@ -111,5 +112,128 @@ example (C : Contract) (Γ : ECtx) (out : RawExpr)
     (fun e he => hr e (leaf "c")
       (fun a h => ha a (leaf "a") h)
       (fun b h => hb b (leaf "b") (leaf "i") h) he)).1 out h
+
+
+/-- A bytes1 argument converted for a bytes2 parameter uses all three
+reserved nodes. This checks the call's conversion pipeline, not typing. -/
+example : let C := { C0 with widths := [("a#bytes", 1)] }
+    let a := RawExpr.name "a"
+    let out := widenBytes 1 2 a
+    ((["p"].zip [a]).zip [a]).mapM (fun p =>
+      toBytesAt? C {} (some 2) p.1.2 p.2) = .ok [out] ∧
+      (RawExpr.call "f" [out]).nodes + 3 = 8 ∧
+      (RawExpr.call "f" [out]).nodes + 3 ≤ 4 * (RawExpr.call "f" [a]).nodes := by
+  intro C a out
+  have hs : [a].mapM (bytesPure C {}) = .ok [a] := by
+    rw [List.mapM_cons, (bytesPure_other C {}).2.1 "a"]
+    rfl
+  have hc : ((["p"].zip [a]).zip [a]).mapM (fun p =>
+      toBytesAt? C {} (some 2) p.1.2 p.2) = .ok [out] := rfl
+  refine ⟨hc, rfl, ElabV3.bytesPure_call_args_nodes C {} "f" ["p"]
+    (fun _ => some 2) [a] [a] [out] ?_ hs hc⟩
+  intro x hx b hb
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+  subst x
+  rw [(bytesPure_other C {}).2.1 "a"] at hb
+  cases hb
+  decide
+
+
+private theorem nestedPrefixOne : "bytes1".startsWith "#bytesPrefix" = false := by
+  rw [Correctness.Lowering.Total.FunctionTypeParserLaws.startsWith_lit]
+  decide
+
+private theorem nestedPrefixTwo : "bytes2".startsWith "#bytesPrefix" = false := by
+  rw [Correctness.Lowering.Total.FunctionTypeParserLaws.startsWith_lit]
+  decide
+
+private theorem nestedPrefixAbi : "abi.encode".startsWith "#bytesPrefix" = false := by
+  rw [Correctness.Lowering.Total.FunctionTypeParserLaws.startsWith_lit]
+  decide
+
+private theorem nestedTypeOne : bytesTy? "bytes1" = some 1 := by
+  rw [Correctness.Lowering.Total.FunctionTypeRoundTrip.bytesTy?_mk]
+  decide
+
+private theorem nestedTypeTwo : bytesTy? "bytes2" = some 2 := by
+  rw [Correctness.Lowering.Total.FunctionTypeRoundTrip.bytesTy?_mk]
+  decide
+
+private theorem nestedTypeAbi : bytesTy? "abi.encode" = none := by
+  rw [Correctness.Lowering.Total.FunctionTypeRoundTrip.bytesTy?_mk]
+  decide
+
+private theorem nestedWidthOne : bytesOf? C0 {} (.call "bytes1" [.num 0]) = some 1 := by
+  rw [bytesOf?_call, nestedTypeOne]
+
+private theorem nestedWidthTwo : bytesOf? C0 {} (.call "bytes2" [.call "bytes1" [.num 0]]) = some 2 := by
+  rw [bytesOf?_call, nestedTypeTwo]
+
+private theorem nestedConvertOne : bytesPure C0 {} (.call "bytes1" [.num 0]) =
+    .ok (.call "uint8" [.num 0]) := by
+  rw [bytesPure_call C0 {} "bytes1" _ (by decide)]
+  simp only [nestedPrefixOne, nestedTypeOne, Bool.false_and, Bool.false_eq_true, if_false,
+    List.mapM_cons, List.mapM_nil, (bytesPure_other C0 {}).1 0, pure_bind]
+  rfl
+
+private theorem nestedConvertTwo : bytesPure C0 {} (.call "bytes2" [.call "bytes1" [.num 0]]) =
+    .ok (widenBytes 1 2 (.call "uint8" [.num 0])) := by
+  rw [bytesPure_call C0 {} "bytes2" _ (by decide)]
+  simp only [nestedPrefixTwo, nestedTypeTwo, Bool.false_and, Bool.false_eq_true, if_false,
+    List.mapM_cons, List.mapM_nil, nestedConvertOne, bind, Except.bind, pure, Except.pure, nestedWidthOne]
+  rfl
+
+private theorem nestedTuple : bytesPure C0 {} (.tuple [.call "bytes2" [.call "bytes1" [.num 0]]]) =
+    .ok (.tuple [widenBytes 1 2 (.call "uint8" [.num 0])]) := by
+  rw [bytesPure_tuple]
+  simp only [List.mapM_cons, List.mapM_nil, nestedConvertTwo, pure_bind]
+  rfl
+
+/-- `abi.encode((bytes2(bytes1(0)),))` combines nested byte conversion
+with tuple-member marking. The complete preprocessing bound needs no child
+hypotheses and permits the actual node growth. -/
+example : let e := RawExpr.call "abi.encode" [.tuple [.call "bytes2" [.call "bytes1" [.num 0]]]]
+    let out := RawExpr.call "abi.encode" [.tuple [.call (abiBytesMark 2) [widenBytes 1 2 (.call "uint8" [.num 0])]]]
+    bytesPure C0 {} e = .ok out ∧ e.nodes < out.nodes ∧ out.nodes + 3 ≤ 4 * e.nodes := by
+  intro e out
+  have h : bytesPure C0 {} e = .ok out := by
+    rw [bytesPure_call C0 {} "abi.encode" _ (by decide)]
+    simp only [nestedPrefixAbi, nestedTypeAbi, Bool.false_and, Bool.false_eq_true, if_false,
+      List.mapM_cons, List.mapM_nil, nestedTuple, bind, Except.bind, pure, Except.pure,
+      List.zip_cons_cons, List.zip_nil_left, List.map_cons, List.map_nil, nestedWidthTwo]
+    rfl
+  exact ⟨h, by decide, ElabV3.bytesPure_nodes C0 {} e out h⟩
+
+/-- The actual named-normalization pass pads missing values with zero;
+the potential bound includes this behavior, even though node count grows. -/
+example : let fs : List (Name × FunDecl) :=
+    [("f", { params := [("a", .prim .uint), ("b", .prim .uint)], body := [] })]
+    let e := RawExpr.named "f" ["a", "b"] []
+    let out := RawExpr.call "f" [.num 0, .num 0]
+    e.orderNamed fs = .ok out ∧ e.nodes < out.nodes ∧
+      ElabCallHeight.height out ≤ ElabCallHeight.height e := by
+  intro fs e out
+  have h : e.orderNamed fs = .ok out := rfl
+  exact ⟨h, by decide, ElabV3.orderNamed_height fs e out h⟩
+
+/-- Duplicate declaration names can duplicate a selected actual; the maximum
+potential remains bounded without asserting that the inputs are a permutation. -/
+example : let fs : List (Name × FunDecl) :=
+    [("f", { params := [("a", .prim .uint), ("a", .prim .uint)], body := [] })]
+    let e := RawExpr.named "f" ["a", "a"] [.binop .addW (.num 1) (.num 2)]
+    let out := RawExpr.call "f" [.binop .addW (.num 1) (.num 2), .binop .addW (.num 1) (.num 2)]
+    e.orderNamed fs = .ok out ∧ e.nodes < out.nodes ∧
+      ElabCallHeight.height out ≤ ElabCallHeight.height e := by
+  intro fs e out
+  have h : e.orderNamed fs = .ok out := rfl
+  exact ⟨h, by decide, ElabV3.orderNamed_height fs e out h⟩
+
+/-- Builtin modular calls normalize to their intrinsic expression constructor. -/
+example : let e := RawExpr.call "addmod" [.num 1, .num 2, .num 3]
+    let out := RawExpr.modular .addmod (.num 1) (.num 2) (.num 3)
+    e.orderNamed [] = .ok out ∧ ElabCallHeight.height out ≤ ElabCallHeight.height e := by
+  intro e out
+  have h : e.orderNamed [] = .ok out := rfl
+  exact ⟨h, ElabV3.orderNamed_height [] e out h⟩
 
 end Solidity.Examples.ElabTotalMeasureV3

@@ -27,6 +27,12 @@ theorem eval_local_mem {E : Env} {Γ : RCtx} {τ : STy} (G : Glob E) (F : Fr)
     (fun l => Hoare.pure' (fun _ h => h))
 
 
+theorem convRV_identity {E : Env} {Γ : RCtx} (F : Fr) (n : Nat)
+    {τ : STy} (v : RVal E.layout τ) :
+    convRV F n τ v = (pure v : EM E Γ (RVal E.layout τ)) := by
+  unfold convRV
+  rw [dif_pos rfl]
+
 theorem eval_allocating_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : String}
     (calls : CallsOK A G c) (F : Fr) (contract : F.contract = c) :
     ∀ n {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ), AllocatingExpr A e → ∀ H,
@@ -40,7 +46,7 @@ theorem eval_allocating_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : Stri
     | @same τ e h child =>
       rw [evalE]
       refine Hoare.bind (eval_allocating_mem calls F contract n e child H) (fun v => ?_)
-      simp only [convRV]
+      rw [convRV_identity]
       exact Hoare.pure' (fun _ h => h)
     | @branch τ c a b guard left right =>
       rw [evalE]

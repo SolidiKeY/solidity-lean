@@ -1,0 +1,8 @@
+{
+  "Solidity/Examples/Lowering/Total/PrefixProjection.lean:Solidity.Roadmap.Prefixes.consistent_project_final": [
+    "propext"
+  ],
+  "Solidity/Examples/Lowering/Total/PrefixProjection.lean:Solidity.Roadmap.Prefixes.project_final_none_of_erased_terminal": [
+    "propext"
+  ]
+}
