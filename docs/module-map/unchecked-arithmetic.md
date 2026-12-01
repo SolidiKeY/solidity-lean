@@ -69,6 +69,7 @@
 | `Correctness/Lowering/Total/Decode.lean` | The stage-1 raw-to-Source decoder `Decode.decode`: a chosen Source spelling of the raw input, then Source inference and resolution; every other input is a gap. |
 | `Correctness/Lowering/Total/Spells.lean` | The inductive spelling relation `Spells`; the decoder is sound for it and complete if Source inference is (`InferComplete`, unproved). |
 | `Correctness/Lowering/Total/Boundary.lean` | The stage-1 boundary: observation policies, general simulation, allocation trace, state relation `loopRel`, and `loopResidualStage1_iff` (four obligations left, unproved; known defects listed). |
+| `Correctness/Lowering/Total/Support.lean` | Generic loop lowering boundary and residual support declarations, including associated uniqueness, request lowering, production correctness and empty-boundary residual; `Total.Main` remains an import facade. |
 | `Correctness/Lowering/Total/Contract.lean` | Universal loop-production candidate and explicit semantic coverage obligations. |
 | `Correctness/Lowering/Total/Relation.lean` | Finite lowering derivations and caller-preserving fresh-name equivalence. |
 | `Correctness/Lowering/Total/Coverage.lean` | `LowersTo` is functional, and its exact raw output on each loop-family input template. |
@@ -230,9 +231,9 @@ correctness.
 | `Examples/Lowering/Total/SuccessfulContext.lean` | Successful-production versus enum-component coverage regression checks. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr.lean` | One-step equations for actual Source inference of numeric prefix/suffix and assignment effects, deletion, arrays, tuples and builtin environment members and self address/balance; registered bytes-literal spelling/inference; actual capture/callback spelling composition and named-hoister guard/run extraction; explicit recursive child obligations and retained refusal guards. |
 | `Examples/Lowering/Total/SuccessfulExpr.lean` | Source model checks for numeric and assignment effects, storage copy, nonnumeric/rvalue refusal, deletion, arrays, tuples, environment reads, registered bytes and concrete callback composition and named effect-order refusals. |
-| `Solidity/Correctness/Lowering/Total/Decode/RegisteredAnnotation.lean` | Raw provenance and actual registered inference; arithmetic/power child construction and constant collapse with exact resolved conversions. |
-| `Solidity/Examples/Lowering/Total/AnnotatedExpr.lean` | Registered data and evaluated wrapping children, actual inference/conversion placement, both pipelines, folding and named duplication. |
-| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | Full resolved-tree mode assembly/evaluation, inherited Source equations and entry-frame independence; raw placement remains a separate obligation. |
+| `Solidity/Correctness/Lowering/Total/Decode/RegisteredAnnotation.lean` | Raw/typed occurrence links, actual registered inference, folded-literal construction and named producer selection with original callback fuel/state. |
+| `Solidity/Examples/Lowering/Total/AnnotatedExpr.lean` | Registered wrapping placement and evaluation, conversion builders, both pipelines, rational folding, named padding/duplication/shadowing and refusals. |
+| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | Full resolved-tree evaluation and occurrence queries; inherited Source agreement and conversion-aware local mode/evaluation construction. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Assign.lean` | Tagged wrapping compound expansion, actual Source power and assignment inference steps, producer refusal and evaluation order. |
 | `Examples/Lowering/Total/SuccessfulExpr/Assign.lean` | Positive and refusal-boundary checks for wrapping assignments, power and effectful targets. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/RegisteredCalls.lean` | Registered-call decomposition and inference in the live Source context. |

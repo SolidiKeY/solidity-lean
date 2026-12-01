@@ -1061,6 +1061,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.Control
 import Solidity.Backend.Passes.Bytes.FullMachine.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Effect
 import Solidity.Backend.Passes.Bytes.FullMachine.EntryRelocation
+import Solidity.Backend.Passes.Bytes.FullMachine.EntryWrite
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentEntry
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentImageLossless
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInitialize
@@ -2335,6 +2336,7 @@ import Solidity.Correctness.Lowering.Total.StructTableAgreement.Refs
 import Solidity.Correctness.Lowering.Total.StructUnit
 import Solidity.Correctness.Lowering.Total.StructUnitInference
 import Solidity.Correctness.Lowering.Total.StructUnitInference.Leading
+import Solidity.Correctness.Lowering.Total.Support
 import Solidity.Correctness.Lowering.Total.TransientDecode
 import Solidity.Correctness.Lowering.Total.Versions
 import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding
