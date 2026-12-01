@@ -1259,4 +1259,205 @@ theorem run_legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.Runt
 
 end InternalStep
 
+/-- A library call supplies its actual frame and calldata knowledge to internal
+entry. This callback is closed by the interpreter, not by a legacy fallback. -/
+abbrev LibraryInternal (E : Env) := List Nat → Fr → Bool → Decl → {ps : List STy} →
+  Vals E.layout ps → (rs : List STy) → AM E [] (RVal E.layout (.ret rs))
+
+namespace LibraryStep
+variable {E : Env}
+open Solidity.Roadmap Solidity.Source.EM
+
+def run (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (internal : LibraryInternal E) (path : List Nat) (d : Decl) {ps : List STy}
+    (values : Vals E.layout ps) (rs : List STy) : AM E [] (Except Bytes (Vals E.layout rs)) :=
+  AM.preflight plan do
+    if F.depth ≥ 1024 then return .error []
+    if !libraryBoundary ps rs then AM.halt (.stuck "unsupported library ABI boundary")
+    let known := ps.all STy.isValue
+    let input ← if known then do
+        let encoded ← AM.lift (encodeVals F n false values.toR)
+        pure (G.selector (sigOf E.layout d.name ps) ++ encoded)
+      else pure []
+    let saved ← AM.lift mark
+    AM.lift (modSt fun state => { state with heap := Heap.empty })
+    let result ← AM.attempt (AM.frame plan (internal (path ++ [0])
+      { F with cd := input, depth := F.depth + 1 } known d values rs))
+    AM.lift (modSt fun state => { state with heap := saved.2.2 })
+    match result with
+    | .ok value => do
+      let raw ← AM.lift (EM.lift (unRet rs value))
+      let values ← AM.lift (EM.lift raw.toVals)
+      AM.preflight plan (pure (.ok values))
+    | .error (.revert data) => do
+      AM.lift (rollbackTo saved)
+      AM.preflight plan (pure (.error data))
+    | .error other => AM.halt other
+
+def legacy (G : Glob E) (n : Nat) (plan : FailureExecution.RuntimePlan) : LibraryInternal E :=
+  fun _ F known d _ values rs => AM.lift (callInternal G F n d values rs plan known)
+
+private theorem lift_selectedFrame {Γ : RCtx} {α : Type}
+    (plan : FailureExecution.RuntimePlan) (body : Solidity.Source.EM E Γ α) :
+    AM.lift (match plan with | none => body | some _ => FailureExecution.frame plan body) =
+      AM.frame plan (AM.lift body) := by
+  cases plan with
+  | none => rfl
+  | some points => exact AM.lift_frame _ _
+
+theorem run_legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (path : List Nat) (d : Decl) {ps : List STy} (values : Vals E.layout ps) (rs : List STy) :
+    run G F n plan (legacy G n plan) path d values rs =
+      AM.lift (callLibrary G F (n + 1) d values rs plan) := by
+  simp only [run, callLibrary, legacy, AM.lift_preflight]
+  congr 1
+  repeat' first
+    | rfl
+    | apply ArgumentStep.bind_congr
+    | intro value
+    | simp_all only [AM.lift_bind, AM.lift_attempt, lift_selectedFrame, AM.lift_frame, AM.lift_preflight, AM.preflight,
+        ExpressionStep.lift_pure, ExpressionStep.lift_halt, bind_assoc, pure_bind]
+    | split
+  all_goals grind
+
+end LibraryStep
+
+def Continuation.erase {E : Env} (cont : Continuation E) : Solidity.Source.Ph E :=
+  ⟨cont.body, cont.rest, cont.orig⟩
+
+/-- Every old placeholder embeds, independently of program lookup or modifier lists. -/
+def Continuation.ofSource {E : Env} (ph : Solidity.Source.Ph E)
+    (bodyPath modsPath : List Nat) (calls : List Decl) : Continuation E :=
+  ⟨ph.body, Body.legacy ph.body, ph.rest, ph.orig, bodyPath, modsPath, calls⟩
+
+theorem Continuation.erase_ofSource {E : Env} (ph : Solidity.Source.Ph E)
+    (bodyPath modsPath : List Nat) (calls : List Decl) :
+    (Continuation.ofSource ph bodyPath modsPath calls).erase = ph := rfl
+
+abbrev Resume (E : Env) := (cont : Continuation E) → Locals E.layout cont.body.locals →
+  AM E [] (Locals E.layout cont.body.locals)
+
+namespace PlaceholderStep
+variable {E : Env} {Γ : RCtx}
+open Solidity.Source.EM
+
+/-- Resume the retained decoration and remaining modifiers. The caller's item
+path cannot replace the continuation's structural origin or active context. -/
+def run (pipeline : Roadmap.Pipeline) (n : Nat) (resume : Resume E)
+    (ph : Option (Continuation E)) (locals : Locals E.layout Γ) : AM E [] (Out E.layout Γ Γ) := do
+  match ph with
+  | none => AM.halt (.stuck "placeholder outside a modifier")
+  | some ph =>
+    let ⟨Γf, lf⟩ := (← AM.lift st).fnLocals
+    if h : Γf = ph.body.locals then
+      let cur : Locals E.layout ph.body.locals := h ▸ lf
+      let lin ← match pipeline with
+        | .legacy => pure cur
+        | .viaIR => AM.lift (zeroInner n ph.body.rs.length ph.orig)
+      let lout ← resume ph lin
+      AM.lift (modSt fun s => { s with fnLocals := ⟨_, lout⟩ })
+      pure (.normal locals)
+    else AM.halt (.stuck "placeholder frame")
+
+def legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) : Resume E :=
+  fun ph locals => AM.lift (runMods G F n ph.body ph.rest locals plan known)
+
+/-- Comparison callbacks preserve arbitrary retained continuations through
+projection; this does not execute annotations with legacy callbacks. -/
+theorem run_erased (G : Glob E) (F : Fr) (n nps : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (ph : Option (Continuation E)) (locals : Locals E.layout Γ)
+    (R : List STy) (k : SCtx) :
+    run G.pipeline n (legacy G F n plan known) ph locals =
+      AM.lift (execS G F (n + 1) nps (ph.map Continuation.erase)
+        (R := R) (M := true) (k := k) (.placeholder rfl) locals plan known) := by
+  cases ph <;> simp only [run, execS, Option.map, Continuation.erase, legacy]
+  all_goals repeat' first
+    | rfl
+    | apply ArgumentStep.bind_congr
+    | intro value
+    | simp_all only [AM.lift_bind, ExpressionStep.lift_pure, ExpressionStep.lift_halt]
+    | split
+  all_goals grind
+
+theorem run_legacy (G : Glob E) (F : Fr) (n nps : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (ph : Option (Solidity.Source.Ph E)) (bodyPath modsPath : List Nat)
+    (calls : List Decl) (locals : Locals E.layout Γ) (R : List STy) (k : SCtx) :
+    run G.pipeline n (legacy G F n plan known)
+      (ph.map (fun p => Continuation.ofSource p bodyPath modsPath calls)) locals =
+      AM.lift (execS G F (n + 1) nps ph (R := R) (M := true) (k := k) (.placeholder rfl) locals plan known) := by
+  rw [run_erased]
+  cases ph with
+  | none => rfl
+  | some ph => simp only [Option.map, Continuation.erase_ofSource]
+
+end PlaceholderStep
+
+/-- Open predecessor operations retain decorations across modifier entry. -/
+structure ModifierCalls (E : Env) where
+  arguments : {Γ : RCtx} → {τs : List STy} → List Nat → RConvArgs E Γ τs →
+    AM E Γ (Vals E.layout τs)
+  items : {R : List STy} → {M : Bool} → {k : SCtx} → {Γ Δ : RCtx} →
+    List Nat → List Decl → Nat → Option (Continuation E) → Items E R M k Γ Δ →
+    Locals E.layout Γ → AM E [] (Out E.layout Γ Δ)
+
+namespace ModifierStep
+variable {E : Env}
+open Solidity.Source.EM
+
+/-- Arguments execute in the caller before modifier lookup and entry. Refusal
+interrupts the modifier without restoring its interrupted function-local state. -/
+def run (G : Glob E) (F : Fr) (program : Program G.prog) (ops : ModifierCalls E)
+    (b : RBody E) (decorated : Body b) (mods : List (RModInv E b.locals))
+    (locals : Locals E.layout b.locals) (bodyPath modsPath : List Nat) (calls : List Decl) :
+    AM E [] (Locals E.layout b.locals) := do
+  match mods with
+  | [] =>
+    match ← ops.items bodyPath calls b.ps.length none decorated.items locals with
+    | .normal next => AM.lift (EM.lift (next.restore _))
+    | .ret next => pure next
+    | _ => AM.halt (.stuck "break outside a loop")
+  | m :: rest =>
+    let (vs, l1) ← AM.sub locals (ops.arguments (modsPath ++ [0, 0]) m.args)
+    match hb : G.prog.body (G.dispatchMod F.contract m.modifier) with
+    | none => AM.halt (.stuck "modifier without a body")
+    | some mb =>
+      let ml := vs.onto (L0 E)
+      if h : m.ps.reverseAux [] = mb.locals then
+        let saved := (← AM.lift st).fnLocals
+        AM.lift (modSt fun s => { s with fnLocals := ⟨_, l1⟩ })
+        let active := calls ++ [G.dispatchMod F.contract m.modifier]
+        let cont : Continuation E := ⟨b, decorated, rest, l1, bodyPath, modsPath ++ [1], active⟩
+        let r ← AM.attempt (ops.items (modsPath ++ [0, 1]) active mb.ps.length (some cont)
+          (program.body _ mb hb).items (h ▸ ml))
+        let ⟨Γf, lf⟩ := (← AM.lift st).fnLocals
+        AM.lift (modSt fun s => { s with fnLocals := saved })
+        if let .error hl := r then AM.halt hl
+        if e : Γf = b.locals then pure (e ▸ lf) else AM.halt (.stuck "modifier frame")
+      else AM.halt (.stuck "modifier parameters")
+
+def legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) : ModifierCalls E where
+  arguments _ args := AM.lift (evalConvArgs G F n args plan known)
+  items _ _ nps ph items locals :=
+    AM.lift (execItems G F n nps (ph.map Continuation.erase) items.erase locals plan known)
+
+theorem run_legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (b : RBody E) (mods : List (RModInv E b.locals))
+    (locals : Locals E.layout b.locals) (bodyPath modsPath : List Nat) (calls : List Decl) :
+    run G F (Program.legacy G.prog) (legacy G F n plan known) b (Body.legacy b)
+      mods locals bodyPath modsPath calls = AM.lift (runMods G F (n + 1) b mods locals plan known) := by
+  cases mods <;> simp only [run, runMods, legacy, Program.legacy, Body.legacy,
+    Items.erase, Option.map, Continuation.erase]
+  all_goals repeat' first
+    | rfl
+    | apply ArgumentStep.bind_congr
+    | intro value
+    | simp_all only [AM.lift_bind, AM.lift_sub, AM.lift_attempt,
+        ExpressionStep.lift_pure, ExpressionStep.lift_halt]
+    | split
+  all_goals grind
+
+end ModifierStep
+
 end Solidity.Source.AssumptionV2
