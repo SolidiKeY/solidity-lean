@@ -1,4 +1,5 @@
 import Solidity.Semantics.ExecutionObservation
+import Solidity.Semantics.Ends
 
 /-! Exact exhaustion propagation for the intrinsic executor. These lemmas use
 actual results and states; a finite loop horizon witnesses termination here,
@@ -66,5 +67,71 @@ theorem loop_step_exhausted_iff {α : Type} (body : α → TRes α)
       cases hb : body s <;>
         simp only [Sum.inr.injEq, Except.error.injEq, reduceCtorEq, true_and,
           false_or]
+
+/-- A finite path of successful loop steps, preserving every intermediate state. -/
+inductive LoopPrefix {α : Type} (body : α → TRes α) (cond : α → TRes Bool) :
+    α → α → Prop where
+  | refl (s) : LoopPrefix body cond s s
+  | next {s t u} : TLoop.step body cond s = .inl t →
+      LoopPrefix body cond t u → LoopPrefix body cond s u
+
+private theorem terminal_prefix {α : Type} {body : α → TRes α}
+    {cond : α → TRes Bool} {s : α} {n : Nat}
+    (h : TLoop.iterN body cond n s = .inr (.error .exhausted)) :
+    ∃ t, LoopPrefix body cond s t ∧ TLoop.step body cond t = .inr (.error .exhausted) := by
+  induction n generalizing s with
+  | zero => cases h
+  | succ n ih =>
+    simp only [TLoop.iterN] at h
+    cases hs : TLoop.step body cond s with
+    | inl t =>
+      rw [hs] at h
+      obtain ⟨u, hp, hu⟩ := ih h
+      exact ⟨u, .next hs hp, hu⟩
+    | inr r =>
+      rw [hs] at h
+      cases h
+      exact ⟨s, .refl s, hs⟩
+
+private theorem prefix_terminal {α : Type} {body : α → TRes α}
+    {cond : α → TRes Bool} {s t : α} (hp : LoopPrefix body cond s t)
+    (ht : TLoop.step body cond t = .inr (.error .exhausted)) :
+    ∃ n, TLoop.iterN body cond n s = .inr (.error .exhausted) := by
+  induction hp with
+  | refl s => exact ⟨1, by simp only [TLoop.iterN, ht]⟩
+  | next hs hp ih =>
+    obtain ⟨n, hn⟩ := ih ht
+    exact ⟨n + 1, by simp only [TLoop.iterN, hs, hn]⟩
+
+/-- Exact origin at a reachable terminal head, rather than a horizon alone.
+The generic guard alternative is eliminated for intrinsic values by their Ends law. -/
+theorem loop_origin_iff {α : Type} (body : α → TRes α) (cond : α → TRes Bool)
+    (s : α) :
+    TLoop.run body cond s = .error .exhausted ↔
+      ∃ t, LoopPrefix body cond s t ∧
+        (cond t = .error .exhausted ∨ cond t = .ok true ∧ body t = .error .exhausted) := by
+  rw [loop_exhausted_iff]
+  constructor
+  · rintro ⟨n, hn⟩
+    obtain ⟨t, hp, ht⟩ := terminal_prefix hn
+    exact ⟨t, hp, (loop_step_exhausted_iff body cond t).mp ht⟩
+  · rintro ⟨t, hp, ht⟩
+    exact prefix_terminal hp ((loop_step_exhausted_iff body cond t).mpr ht)
+
+/-- For the actual intrinsic loop, exhaustion originates in a reached body;
+the guard cannot manufacture it. The path preserves the exact local drops and heap growth. -/
+theorem intrinsic_loop_origin_iff {C Γ Δ} (c : Val C Γ .bool) (h : Ext Γ Δ)
+    (body : TStep C Γ Δ) (s : State C Γ) :
+    TRun.loop c h body s = .error .exhausted ↔
+      ∃ t : Out C s.H Γ,
+        LoopPrefix
+          (fun o : Out C s.H Γ => (body o.st).map fun u => ⟨u.st.drop h, o.ext.trans u.ext⟩)
+          (fun o => c.evalT o.st) ⟨s, List.prefix_refl _⟩ t ∧
+        c.evalT t.st = .ok true ∧ body t.st = .error .exhausted := by
+  simp only [TRun.loop, loop_origin_iff, map_exhausted_iff]
+  apply exists_congr
+  intro t
+  have hn := (Val.evalT_ends t.st c).2
+  simp only [hn, false_or]
 
 end Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
