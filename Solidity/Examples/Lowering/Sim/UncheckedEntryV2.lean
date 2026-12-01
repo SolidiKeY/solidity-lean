@@ -97,4 +97,20 @@ private def bumpProbe (n : Nat) (op : IncDec) (initial expected : Nat)
 #guard (match bumpProbe 8 .preInc 255 0 with | .ok none => true | _ => false)
 #guard (match bumpProbe 8 .postInc 255 255 false 0 with | .ok none => true | _ => false)
 
+-- A prepass alone is not the producer: this admitted signed loop must remain
+-- admitted by the eventual entry, without excluding it or changing v1.
+private def loopPreparation (prepared : Bool) : Except String Unit := do
+  letI : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
+  let C : Contract := { vars := [] }
+  let action : ElabM (SProg C) := do
+    let raw ← lowerLoops none [.loop {} (.binop .lt arithmetic (.num 0)) []]
+    Solidity.elabStmtsP C (if prepared then prepareEntry true raw else raw)
+  (action.runFrom' { funs := [], unchecked := true }
+    ([("a", .val .int), ("b", .val .int)], 0)).map (fun _ => ())
+
+#guard (match loopPreparation false with | .ok () => true | _ => false)
+#guard (match loopPreparation true with
+  | .error msg => msg.endsWith "and is evaluated again each iteration"
+  | _ => false)
+
 end Solidity.Examples.Lowering.Sim.UncheckedEntryV2
