@@ -384,6 +384,14 @@ same option to its monitor fixtures; no environment fallback enables it.
 | `Solidity/Examples/ElabTotal/HoistEncodeCongruence.lean` | Instantiated scoped encoder and array-call consumers with callbacks differing outside the run scope. |
 | `Correctness/Elab/StmtCongruence` | Run-level statement callback congruence and capture traversal; the arms' recursive invocations by argument (`Site`, `HoistStmtSite`, `StmtPSite`, `Stmt1Site`) and the argument-local `hoistStmtWith_agree_at`, `elabStmtPWith_agree_at`, `elabStmt1With_agree_at` (the rewritten statements of `elabStmtPWith` unconstrained), with the cut bridge `Site.agree_cut` |
 | `Examples/ElabTotal/StmtCongruence` | Scope-local callback replacement, capture order and failure boundaries; the measure cut (`ElabMeasure.cut`) as consumer of the argument-local congruences |
+| `Correctness/Elab/HoistBranchCongruence.lean` | Callback agreement for short-circuit boolean operators and conditional hoisting. |
+| `Examples/ElabTotal/HoistBranchCongruence.lean` | Guarded statement producers check the generated boolean and conditional bodies. |
+
+`hoistWith_shortCircuit_agree` exposes the left operand and the guarded assignment of the right operand. `hoistWith_conditional_agree` exposes the condition, both branch probes and the exact generated statement-list forms. The effectful reference path uses separate callbacks for the destination declaration and the branch copies. Both lemmas retain the successful condition or operand run at the generated sites. The Hoist stability proof still needs the actual V3 decrease at every reached callback.
+| `Correctness/Elab/HoistPowerCongruence.lean` | Callback agreement for the unsigned power rewrite and its ordinary binary fallback. |
+| `Examples/ElabTotal/HoistPowerCongruence.lean` | A statement producer that refuses the wrong loop count checks the generated body. |
+
+`hoistWith_pow_agree` exposes the two operands, the ordinary binary fallback and the statement callback after a successful two-operand capture. The guarded power body has one syntactic loop. Its callback still needs a concrete V3 decrease.
 | `Solidity/Correctness/Elab/CallMemoryDispatch.lean` | Callback-free memory dispatch prefix, equation to production, and whole-run agreement at its two statement sites. |
 | `Solidity/Examples/ElabTotal/CallMemoryDispatch.lean` | Memory-return preparation, candidate selection, signature/location/arity/parameter refusals and Panic(0x51) fallback checks. |
 | `Solidity/Correctness/Elab/CallValueCongruence.lean` | Exact call-value selection equation and whole-run callback agreement; branch agreement from emitted statement membership at top := false; actual assembled-record consumer. |
@@ -423,6 +431,10 @@ field, and does not ask for a synthetic self-callback rank decrease. The
 actual `rc.elabStmtsP pre` invocation remains an external real site. Its
 continuation premise is guarded by the whole opening/prelude prefix's `Out`,
 so a refused opening or prelude needs no resumed-arm agreement.
+| `Correctness/Elab/StmtClosureTry.lean` | Callback agreement for the closed statement arm and the checks generated ahead of a try success block. |
+| `Examples/ElabTotal/StmtClosureTry.lean` | Closed require, signed try and decode height checks. |
+
+The Stmt stability proof can apply `elabStmt1ClosedWith_agree_of_sites` to an outer arm and its direct rewrite. `elabStmt1With_tryCall_agree_decodePrefix` restricts the success callback to production range and enum checks followed by the original body. `tryDecodeCheck_height` bounds one such check. The concrete knot rank must still decrease at each reached callback.
 | `Goals/Panic.lean` | `runCarriesPanicCodes`: conjunction of `panicRunOutcomes`, `panicCodeProvenance` and `panicSourceAssociation` (plan w3b-panic-bind). |
 | `Correctness/Panic/Main.lean` | `Semantics.run_panic_codes` assembles the three component proofs; guarded axiom pin permits only `propext`, `Classical.choice` and `Quot.sound`. |
 | `Examples/Goals/Panic.lean` | Roadmap pin and example of `runCarriesPanicCodes` proved by `Semantics.run_panic_codes`. |
