@@ -47,6 +47,14 @@ theorem Tree.child_fromRaw (ambient : Bool) (e : RawExpr) (i : Fin (children e).
 def Tree.at {e} (t : Tree e) : List Nat → Option (Σ raw, Tree raw)
   | [] => some ⟨e, t⟩
   | i :: path => if h : i < (children e).length then (t.child ⟨i, h⟩).at path else none
+/-- Nested raw occurrence queries retain the entire selected provenance tree. -/
+theorem Tree.at_append {e} (t : Tree e) (p q : List Nat) :
+    t.at (p ++ q) = t.at p >>= fun child => child.2.at q := by
+  induction p generalizing e with
+  | nil => rfl
+  | cons i p ih =>
+    simp only [List.cons_append, Tree.at]
+    split <;> simp_all
 /-- A local placement certifies real raw and typed occurrences and their root mode.
 Repeated origins, generated typed nodes, and erased raw nodes require no bijection.
 Compose still supplies the actual child producer, context and inference equations. -/
@@ -309,4 +317,64 @@ theorem Registered.infer_conditional {T R Γ f args entry c a b τa τb τ n}
   have hi : Typed.inferN (n + 1) Γ (.cond c a b) = some ⟨τ, .cond dc da db common⟩ := by
     show (Typed.inferN n Γ c >>= _) = _; rw [hc]; show (Typed.inferN n Γ a >>= _) = _; rw [ha]; show (Typed.inferN n Γ b >>= _) = _; simp only [hb, Option.bind_eq_bind, Option.bind_some]; split <;> rename_i h <;> have he := h.symm.trans common <;> cases he <;> rfl
   exact infer_project hl hs hi rawMode _
+/-- A registered spelling of a raw wrapping occurrence constructs actual inference and
+both child placements through the real common-type conversions. Raw-child/spelling
+correspondence and descendant mode coherence remain local composition obligations;
+these structural placements do not assert that correspondence. -/
+theorem Registered.infer_wrapping_arith {T R Γ f args entry a b sa sb τa τb τ n}
+    {da : Typed Γ sa τa} {db : Typed Γ sb τb} (op : SuccessfulExpr.WrapOp)
+    (hl : R.lookup f = some entry) (hs : entry.spell args = some (op.syntax sa sb))
+    (kind : (op.syntax sa sb).binOp? = some (.arith, sa, sb))
+    (constant : (op.syntax sa sb).const = none)
+    (ia : Typed.inferN n Γ sa = some ⟨τa, da⟩) (ib : Typed.inferN n Γ sb = some ⟨τb, db⟩)
+    (common : STy.common? Γ.isBase Γ.mapFree τa τb = some τ) (numeric : τ.isNumeric = true)
+    (division : ((op.syntax sa sb).isDivMod && τb.isZeroConst) = false)
+    (ma mb : AnnotatedExpr.Mode) (ambient : Bool) (path : List Nat)
+    (origin : (Tree.fromRaw ambient (.call f args)).at path =
+      some ⟨.binop op.raw a b, Tree.fromRaw ambient (.binop op.raw a b)⟩)
+    (modeA : ma [] = rootMode ambient a) (modeB : mb [] = rootMode ambient b) :
+    let left := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient (Source.common?_left common)
+    let right := (⟨db.toR, mb⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τb).convert ambient (Source.common?_right common)
+    let built := AnnotatedExpr.Expr.binary (op.syntax sa sb).binOpName false left right
+    (Registered.inferSyntax T R Γ f args (n + 1) ambient).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) = some (⟨τ, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) ∧
+    (∃ p : Placement (Tree.fromRaw ambient (.call f args)) built ⟨da.toR, ma⟩, p.path = [0, 0] ∧ p.rawPath = path ++ [0]) ∧
+    (∃ p : Placement (Tree.fromRaw ambient (.call f args)) built ⟨db.toR, mb⟩, p.path = [1, 0] ∧ p.rawPath = path ++ [1]) := by
+  dsimp only
+  refine ⟨?_, ⟨⟨⟨[0, 0], rfl⟩, path ++ [0], a, Tree.fromRaw ambient a, ?_, ?_⟩, rfl, rfl⟩,
+    ⟨⟨⟨[1, 0], rfl⟩, path ++ [1], b, Tree.fromRaw ambient b, ?_, ?_⟩, rfl, rfl⟩⟩
+  · rw [Registered.inferSyntax_annotate]
+    exact Registered.infer_arith hl hs kind constant ia ib common numeric division _ _
+  · rw [Tree.at_append, origin]; simp [Tree.at, children, RawExpr.parts, Tree.child_fromRaw]
+  · rw [Tree.checked_fromRaw]; exact modeA
+  · rw [Tree.at_append, origin]; simp [Tree.at, children, RawExpr.parts, Tree.child_fromRaw]
+  · rw [Tree.checked_fromRaw]; exact modeB
+/-- Power's raw base and exponent occupy different resolved paths: only the base
+has an inserted expression conversion. Actual syntax-derived provenance is retained. -/
+theorem Registered.infer_wrapping_pow {T R Γ f args entry a b sa sb τa τb n}
+    {da : Typed Γ sa τa} {db : Typed Γ sb τb}
+    (hl : R.lookup f = some entry) (hs : entry.spell args = some (.exp sa sb))
+    (constant : (Syn.exp sa sb).const = none)
+    (ia : Typed.inferN n Γ sa = some ⟨τa, da⟩) (ib : Typed.inferN n Γ sb = some ⟨τb, db⟩)
+    (integer : τa.shiftTy.isInt = true) (amount : τb.isAmount = true)
+    (both : (sa.const.isSome && sb.const.isSome) = false)
+    (ma mb : AnnotatedExpr.Mode) (ambient : Bool) (path : List Nat)
+    (origin : (Tree.fromRaw ambient (.call f args)).at path =
+      some ⟨.binop .powW a b, Tree.fromRaw ambient (.binop .powW a b)⟩)
+    (modeA : ma [] = rootMode ambient a) (modeB : mb [] = rootMode ambient b) :
+    let built := AnnotatedExpr.Expr.shiftLike .exp false
+      ((⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient Source.shiftTy_conv) ⟨db.toR, mb⟩ amount
+    (Registered.inferSyntax T R Γ f args (n + 1) ambient).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) = some (⟨τa.shiftTy, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) ∧
+    (∃ p : Placement (Tree.fromRaw ambient (.call f args)) built ⟨da.toR, ma⟩, p.path = [0, 0] ∧ p.rawPath = path ++ [0]) ∧
+    (∃ p : Placement (Tree.fromRaw ambient (.call f args)) built ⟨db.toR, mb⟩, p.path = [1] ∧ p.rawPath = path ++ [1]) := by
+  dsimp only
+  refine ⟨?_, ⟨⟨⟨[0, 0], rfl⟩, path ++ [0], a, Tree.fromRaw ambient a, ?_, ?_⟩, rfl, rfl⟩,
+    ⟨⟨⟨[1], rfl⟩, path ++ [1], b, Tree.fromRaw ambient b, ?_, ?_⟩, rfl, rfl⟩⟩
+  · rw [Registered.inferSyntax_annotate]
+    exact Registered.infer_exp_assembled hl hs rfl constant ia ib integer amount both _ _ _ _ _
+  · rw [Tree.at_append, origin]; simp [Tree.at, children, RawExpr.parts, Tree.child_fromRaw]
+  · rw [Tree.checked_fromRaw]; exact modeA
+  · rw [Tree.at_append, origin]; simp [Tree.at, children, RawExpr.parts, Tree.child_fromRaw]
+  · rw [Tree.checked_fromRaw]; exact modeB
 end Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
