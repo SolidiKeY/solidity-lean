@@ -162,6 +162,66 @@ example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
     rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl mode false
   exact ⟨_, h.1, h.2.1, h.2.2.1⟩
 
+private def selectedStructRec (C : Contract) (rc : ElabRec C)
+    (st' : ECtx × Nat) (memo' : CallMemo) (out : RawExpr) : ElabRec C :=
+  { rc with hoist := fun
+      | .call "S" [.bool true] => fun _ _ _ => .ok ((([], out), st'), memo')
+      | _ => throw "unexpected selected struct callback" }
+
+-- The real unresolved named-struct hoist uses C's field selection and preserves
+-- the callback's actual output state/memo, rather than a declared-function surrogate.
+example (C : Contract) [FreshNames] (rc : ElabRec C)
+    (fields : (C.structFields "S").map Prod.fst = ["a"])
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo)
+    (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, hoistWith C (selectedStructRec C rc st' memo' (.call "S" [.bool true]))
+        (.named "S" ["a"] [.bool true]) sc st memo =
+          .ok ((([], .call "S" [.bool true]), st'), memo') ∧
+      ExprX T [] (.call "S" [.bool true]) (.call (.ident "S") (.positional structArgs)) ∧
+      Typed.inferN 3 structΓ (.call (.ident "S") (.positional structArgs)) =
+        some ⟨.struct .memory ⟨none, "S"⟩, dt⟩ ∧
+      (∀ path, (structBuilt mode).mode (0 :: path) = mode path) := by
+  have h := named_struct_callback_infer_eval (Γ := structΓ) (T := T) (R := []) C
+    (selectedStructRec C rc st' memo' (.call "S" [.bool true])) "S" ["a"] [.bool true]
+    sc st st' memo memo' [] (.call "S" [.bool true]) (da := structTypedArgs) (n := 2)
+    (fs := [("a", .bool)])
+    (by rw [fields]; rfl) (by rw [fields]; rfl) (by rw [fields]; rfl)
+    (by simp only [fields]; rfl) (.call "S" rfl (.cons (.bool true) .nil))
+    rfl rfl rfl rfl rfl mode false
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+
+-- That same real callback may return a registered spelling with generated arguments.
+example (C : Contract) [FreshNames] (rc : ElabRec C)
+    (fields : (C.structFields "S").map Prod.fst = ["a"])
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo)
+    (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, hoistWith C (selectedStructRec C rc st' memo' (.call "#struct" []))
+        (.named "S" ["a"] [.bool true]) sc st memo =
+          .ok ((([], .call "#struct" []), st'), memo') ∧
+      ExprX T [structEntry] (.call "#struct" [])
+        (.call (.ident "S") (.positional structArgs)) ∧
+      Typed.inferN 3 structΓ (.call (.ident "S") (.positional structArgs)) =
+        some ⟨.struct .memory ⟨none, "S"⟩, dt⟩ := by
+  have h := named_struct_callback_infer_eval (Γ := structΓ) (T := T) (R := [structEntry]) C
+    (selectedStructRec C rc st' memo' (.call "#struct" [])) "S" ["a"] [.bool true]
+    sc st st' memo memo' [] (.call "#struct" []) (da := structTypedArgs) (n := 2)
+    (fs := [("a", .bool)])
+    (by rw [fields]; rfl) (by rw [fields]; rfl) (by rw [fields]; rfl)
+    (by simp only [fields]; rfl) (.claimed rfl rfl)
+    rfl rfl rfl rfl rfl mode false
+  exact ⟨_, h.1, h.2.1, h.2.2.1⟩
+
+-- Even valid struct/name/effect guards do not suppress a callback's actual error.
+example (C : Contract) [FreshNames] (rc : ElabRec C)
+    (fields : (C.structFields "S").map Prod.fst = ["a"])
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hoistWith C (rejectingRec C rc) (.named "S" ["a"] [.bool true]) sc st memo =
+      .error "child callback" := by
+  change (if ((C.structFields "S").map Prod.fst).isEmpty then throw _ else _ :
+    ElabM (SProg C × RawExpr)) sc st memo = _
+  simp only [fields]
+  rfl
+
 -- A real successful struct callback on exactly the declaration-ordered call.
 example (C : Contract) [FreshNames] (rc : ElabRec C)
     (hC : (C.structFields "S").map (·.1) = ["a", "b"])

@@ -1349,6 +1349,58 @@ theorem foldConst_annotated_literal {e out} (run : e.foldConst = .ok out) :
       cases known <;> rfl
 
 
+/-- The actual named-struct callback retains scope, state and memo. Its output
+spelling supplies the Source call; argument inference derives the parent procedure.
+The callback may generate, reorder or omit raw arguments and return a claimed spelling. -/
+theorem named_struct_callback_infer_eval (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr)
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo)
+    (program : SProg C) (out : RawExpr)
+    {target : String} {ts : Syn (.list .expr)} {σs : List STy} {n : Nat}
+    {dn : Source.DeclName} {fs : List (String × STy)} {da : Source.TypedArgs Γ ts σs}
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (callback : rc.hoist (.call f (((C.structFields f).map Prod.fst).map fun key =>
+      (Semantics.lookupBy key (ns.zip args)).getD (.num 0))) sc st memo =
+        .ok (((program, out), st'), memo'))
+    (spelling : ExprX T R out (.call (.ident target) (.positional ts)))
+    (inference : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (conversion : Γ.convTarget target = none) (selected : Γ.structOf target = some dn)
+    (fields : Γ.env.structFields dn .memory = some fs)
+    (fit : Source.argsFit Γ.isBase Γ.mapFree σs (fs.map Prod.snd) = true)
+    (argumentMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.call (.ident target) (.positional ts)) (.struct .memory dn) :=
+      .structNew selected fields da fit
+    let converted := da.toR.convert (fs.map Prod.snd) fit
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.struct .memory dn) :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => argumentMode)⟩
+    hoistWith C rc (.named f ns args) sc st memo = .ok (((program, out), st'), memo') ∧
+      ExprX T R out (.call (.ident target) (.positional ts)) ∧
+      Typed.inferN (n + 1) Γ (.call (.ident target) (.positional ts)) = some ⟨_, dt⟩ ∧
+      (∀ path, built.mode (0 :: path) = argumentMode path) ∧
+      (∀ path σ (e : Source.RExpr Γ.env Γ.tys σ),
+        (AnnotatedExpr.Term.convArgs converted).at path = some (.expr e) ↔
+          (AnnotatedExpr.Term.args da.toR).at path = some (.expr e)) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known =
+          Source.withLibraryCalldata known (.struct .memory dn) (do
+            let vs ← AnnotatedExpr.evalConvArgs G {F with checked := ambient} fuel
+              argumentMode converted plan known
+            let values ← Source.fieldsOf vs (Γ.env.layout.fields dn)
+            pure (.val (← Source.allocRef (Source.Data.struct values))))) := by
+  dsimp only
+  refine ⟨?_, spelling, inferN_structNew inference conversion selected fields fit,
+    (fun _ => rfl), ?_, ?_⟩
+  · exact (named_run C rc f ns args sc st st' memo memo' (program, out)).mpr
+      ⟨nonempty, names, effects, callback⟩
+  · intro path σ e
+    exact AnnotatedExpr.Term.convert_occurrence da.toR _ path e
+  · intro G F fuel plan known
+    rfl
+
 /-- Named struct preparation preserves the actual recursive child's entire annotated
 computation. Child construction and original-to-selected mode transport stay explicit. -/
 theorem named_annotated_eval (C : Contract) [FreshNames] (rc : ElabRec C)
