@@ -668,4 +668,52 @@ example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
     (da := dModArgs) (n := 4) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl mode true
   exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
 
+private def internalTypes : List STy := [.rational (Q.ofInt 1), .rational (Q.ofInt 2)]
+private def internalArgs : TypedArgs callΓ nums12 internalTypes :=
+  ((TypedArgs.inferN 3 callΓ nums12).get (by rfl)).2
+private def internalDecl : Decl := (callΓ.functions "f")[0]'(by decide)
+private theorem internalSelected :
+    (callΓ.functions "f").filter (CalleeSelection.fits callΓ internalTypes) = [internalDecl] := rfl
+private theorem internalSig :
+    internalDecl.fnSig callΓ.env = some ([.int IntTy.u256, .int IntTy.u256], []) := rfl
+private def internalBuilt (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr callΓ.env callΓ.tys (.tuple []) :=
+  ⟨(CalleeSelection.typedCall internalArgs internalSelected internalSig).toR,
+    Decode.AnnotatedExpr.Mode.node false (fun _ => mode)⟩
+
+-- The actual selected declaration and conversions join named ordering and inference.
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.named "f" ["b", "a"] [.num 2, .num 1] : RawExpr).orderNamed funs =
+        .ok (.call "f" [.num 1, .num 2]) ∧
+      Typed.inferN 4 callΓ (.call (.ident "f") (.positional nums12)) = some ⟨.tuple [], dt⟩ ∧
+      (internalBuilt mode).erase = dt.toR ∧
+      (∀ path, (internalBuilt mode).mode (0 :: path) = mode path) := by
+  have h := orderNamed_internal_infer_eval (Γ := callΓ) (T := T) (R := [])
+    (funs := funs) (f := "f") (g := "f") (d := (funs[0]).2)
+    (ns := ["b", "a"]) (args := [.num 2, .num 1]) (da := internalArgs) (n := 3)
+    rfl rfl (by simp [funs, RawExpr.hasIncDec, RawExpr.any]) children12 rfl
+    (.cons (.num 1) (.cons (.num 2) .nil)) rfl internalSelected internalSig mode false
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1⟩
+
+-- Helper conversions keep the rational expression at its real indexed occurrence.
+example (mode : Decode.AnnotatedExpr.Mode) :
+    (internalBuilt mode).at [0, 0] = some
+      ⟨.rational (Q.ofInt 1), ⟨.const (Q.ofInt 1), mode.child 0⟩⟩ := rfl
+
+-- The argument helper's zero fuel is not bypassed by internal dispatch.
+example (G : Glob callΓ.env) (F : Fr) (mode : Decode.AnnotatedExpr.Mode) :
+    (internalBuilt mode).eval G F 1 = EM.halt .timeout := rfl
+
+-- Real dispatch still refuses a missing callee body, after converting the arguments.
+example (G : Glob callΓ.env) (F : Fr) (mode : Decode.AnnotatedExpr.Mode)
+    (missing : G.prog.body (G.dispatchFn F.contract internalDecl) = none) :
+    (internalBuilt mode).eval G F 6 = EM.halt (.stuck "function without a body") := by
+  change (do
+    let (r, _) ← EM.sub (L0 callΓ.env)
+      (Source.callInternal G {F with checked := false} 5 internalDecl
+        (.cons (intWrap IntTy.u256 1) (.cons (intWrap IntTy.u256 2) .nil)) [] none true)
+    pure r) = _
+  rw [Source.callInternal, missing]
+  rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
