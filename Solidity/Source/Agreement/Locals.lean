@@ -5,19 +5,11 @@ namespace Solidity.Source.Agreement
 
 def sourceContext (ps : List PrimTy) : RCtx := ps.map sourceTy
 
-theorem sourceContext_length (ps : List PrimTy) :
-    (sourceContext ps).length = ps.length := by
-  simp [sourceContext]
+example (ps : List PrimTy) :
+    (sourceContext ps).length = ps.length :=
+  List.length_map sourceTy
 
 def modelContext (ps : List PrimTy) : Solidity.Ctx := ps.map LTy.val
-
-theorem modelContext_length (ps : List PrimTy) :
-    (modelContext ps).length = ps.length := by
-  simp [modelContext]
-
-example (ps : List PrimTy) :
-    (sourceContext ps).length = (modelContext ps).length :=
-  (sourceContext_length ps).trans (modelContext_length ps).symm
 
 inductive LocalsRel (D : Layout) (C : Contract) (H : HTy) :
     (ps : List PrimTy) → Locals D (sourceContext ps) →
