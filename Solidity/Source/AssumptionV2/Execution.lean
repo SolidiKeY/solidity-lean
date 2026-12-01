@@ -205,4 +205,200 @@ example {E Γ Δ α β} (plan : FailureExecution.RuntimePlan) (known : Bool) (ty
   rw [← AM.lift_bind, ← AM.lift_sub, ← AM.lift_attempt,
     ← AM.lift_withLibraryCalldata, ← AM.lift_preflight, AM.lift_run, AM.forget_inject]
 
+/-- Open recursive requests for argument evaluation. A handler receives the
+structural child path; it is responsible for evaluating the requested syntax,
+including entering decorated callees. No request evaluates opaque legacy code. -/
+inductive ArgumentRequest (E : Env) (Γ : RCtx) : Type → Type where
+  | expr {τ} (expression : RExpr E Γ τ) : ArgumentRequest E Γ (RVal E.layout τ)
+  | args {τs} (arguments : RArgs E Γ τs) : ArgumentRequest E Γ (RVals E.layout τs)
+  | converted {τs} (arguments : RConvArgs E Γ τs) : ArgumentRequest E Γ (Vals E.layout τs)
+  | reversed {τs} (arguments : RArgs E Γ τs) : ArgumentRequest E Γ (RVals E.layout τs)
+
+abbrev ArgumentHandler (E : Env) (Γ : RCtx) :=
+  {α : Type} → List Nat → ArgumentRequest E Γ α → AM E Γ α
+
+namespace ArgumentStep
+variable {E : Env} {Γ : RCtx}
+
+/-- Successor-horizon body of Source.evalPair. Paths identify syntax positions,
+while the pipeline determines which operand is visited first. -/
+def pair (pipeline : Roadmap.Pipeline) (handle : ArgumentHandler E Γ) (path : List Nat)
+    {σ τ} (a : RExpr E Γ σ) (b : RExpr E Γ τ) : AM E Γ (RVal E.layout σ × RVal E.layout τ) :=
+  match pipeline with
+  | .legacy => do
+    let y ← handle (path ++ [1]) (.expr b)
+    let x ← handle (path ++ [0]) (.expr a)
+    pure (x, y)
+  | .viaIR => do
+    let x ← handle (path ++ [0]) (.expr a)
+    let y ← handle (path ++ [1]) (.expr b)
+    pure (x, y)
+
+/-- Successor-horizon body: recursive requests use the predecessor horizon. -/
+def args (handle : ArgumentHandler E Γ) (path : List Nat) {τs}
+    (es : RArgs E Γ τs) : AM E Γ (RVals E.layout τs) :=
+  match es with
+  | .nil => pure .nil
+  | .cons e rest => do
+    let v ← handle (path ++ [0]) (.expr e)
+    pure (.cons v (← handle (path ++ [1]) (.args rest)))
+
+def converted (F : Fr) (n : Nat) (handle : ArgumentHandler E Γ) (path : List Nat) {τs}
+    (es : RConvArgs E Γ τs) : AM E Γ (Vals E.layout τs) :=
+  match es with
+  | .nil => pure .nil
+  | .cons (τ := τ) e _ rest => do
+    let value ← handle (path ++ [0]) (.expr e)
+    let v ← AM.lift (do getV (← convRV F n τ value))
+    pure (.cons v (← handle (path ++ [1]) (.converted rest)))
+
+def reversed (handle : ArgumentHandler E Γ) (path : List Nat) {τs}
+    (es : RArgs E Γ τs) : AM E Γ (RVals E.layout τs) :=
+  match es with
+  | .nil => pure .nil
+  | .cons e rest => do
+    let vs ← handle (path ++ [1]) (.reversed rest)
+    pure (.cons (← handle (path ++ [0]) (.expr e)) vs)
+
+/-- Lvalue successor step. Base and index expressions remain recursive requests;
+only unchanged storage/memory operations are lifted. Their original order,
+conversion failures and index panics are preserved. -/
+def location (F : Fr) (n : Nat) (handle : ArgumentHandler E Γ) (path : List Nat)
+    {τ} (l : RLVal E Γ τ) : AM E Γ (Loc E.layout Γ τ) :=
+  match l with
+  | .local i => pure (.local i)
+  | .state d _ _ => pure (.stor d.path)
+  | .indexArray a _ i _ => do
+    let av ← AM.lift (getV (← handle (path ++ [0]) (.expr a)))
+    let k ← AM.lift (indexNat (← handle (path ++ [1]) (.expr i)))
+    AM.lift (indexLoc F av k)
+  | .indexMapping a k => do
+    match ← AM.lift (getV (← handle (path ++ [0]) (.expr a))) with
+    | .storRef _ p =>
+      let key ← handle (path ++ [1]) (.expr k)
+      pure (.stor (p.go (← AM.lift (keyStep F n key))))
+    | _ => AM.halt (.stuck "mapping not in storage")
+  | .indexBytes a _ i _ => do
+    let av ← AM.lift (getV (← handle (path ++ [0]) (.expr a)))
+    let k ← AM.lift (indexNat (← handle (path ++ [1]) (.expr i)))
+    match av with
+    | .memRef _ addr => pure (.memByte addr k)
+    | .storRef _ p =>
+      if k < (← AM.lift (readLen F p)) then pure (.stor (p.go (.index k)))
+      else AM.lift (Solidity.Source.EM.lift (panic .index))
+    | _ => AM.halt (.stuck "byte index")
+  | .member a _ i _ => do
+    match ← AM.lift (getV (← handle (path ++ [0]) (.expr a))) with
+    | .storRef _ p => pure (.stor (p.go (.field i)))
+    | .memRef _ addr => pure (.mem addr i)
+    | _ => AM.halt (.stuck "member")
+
+/-- Comparison handler only, for the exact embedding proofs below. This is not
+an implementation of recursive annotated evaluation. All legacy plans and
+calldata-knowledge inputs are retained without a premise. -/
+def legacyHandler (G : Glob E) (F : Fr) (n : Nat)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) : ArgumentHandler E Γ :=
+  fun _ request => match request with
+  | .expr e => AM.lift (evalE G F n e plan known)
+  | .args es => AM.lift (evalArgs G F n es plan known)
+  | .converted es => AM.lift (evalConvArgs G F n es plan known)
+  | .reversed es => AM.lift (evalArgsRev G F n es plan known)
+
+private theorem lift_pure {α} (v : α) : AM.lift (pure v : Solidity.Source.EM E Γ α) = pure v := rfl
+
+/-- Exact action equality includes every failure and complete post-state. -/
+theorem pair_legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (path : List Nat) {σ τ} (a : RExpr E Γ σ) (b : RExpr E Γ τ) :
+    pair G.pipeline (legacyHandler G F n plan known) path a b =
+      AM.lift (evalPair G F (n + 1) a b plan known) := by
+  cases h : G.pipeline <;> simp only [pair, evalPair, h, legacyHandler, AM.lift_bind, lift_pure]
+
+theorem args_legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (path : List Nat) {τs} (es : RArgs E Γ τs) :
+    args (legacyHandler G F n plan known) path es =
+      AM.lift (evalArgs G F (n + 1) es plan known) := by
+  cases es <;> simp only [args, evalArgs, legacyHandler, AM.lift_bind, lift_pure]
+
+theorem converted_legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (path : List Nat) {τs} (es : RConvArgs E Γ τs) :
+    converted F n (legacyHandler G F n plan known) path es =
+      AM.lift (evalConvArgs G F (n + 1) es plan known) := by
+  cases es <;> simp only [converted, evalConvArgs, legacyHandler, AM.lift_bind, lift_pure,
+    bind_assoc]
+
+theorem reversed_legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (path : List Nat) {τs} (es : RArgs E Γ τs) :
+    reversed (legacyHandler G F n plan known) path es =
+      AM.lift (evalArgsRev G F (n + 1) es plan known) := by
+  cases es <;> simp only [reversed, evalArgsRev, legacyHandler, AM.lift_bind, lift_pure]
+
+private theorem bind_congr {α β} (action : AM E Γ α) (left right : α → AM E Γ β)
+    (same : ∀ value, left value = right value) : (action >>= left) = (action >>= right) :=
+  congrArg (fun next => action >>= next) (funext same)
+
+theorem location_legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (path : List Nat) {τ} (l : RLVal E Γ τ) :
+    location F n (legacyHandler G F n plan known) path l =
+      AM.lift (evalLoc G F (n + 1) l plan known) := by
+  cases l <;> simp only [location, evalLoc, legacyHandler, AM.lift_bind, lift_pure]
+  case indexMapping =>
+    apply bind_congr; intro value
+    apply bind_congr; intro av
+    cases av <;> simp only [AM.lift_bind, lift_pure] <;> rfl
+  case indexBytes =>
+    apply bind_congr; intro value
+    apply bind_congr; intro av
+    apply bind_congr; intro index
+    apply bind_congr; intro k
+    cases av <;> simp only [AM.lift_bind, lift_pure]
+    all_goals first
+      | rfl
+      | (apply bind_congr; intro len; split <;> rfl)
+  case member =>
+    apply bind_congr; intro value
+    apply bind_congr; intro av
+    cases av <;> rfl
+
+/-- Concrete order control: both operands mutate the same Source local. The
+final locals distinguish legacy right-first from viaIR left-first; the returned
+pair remains in syntactic operand order. -/
+example {E : Env} (G : Glob E) (F : Fr) (state : St E) :
+    let h : ArgumentHandler E [.bool] := legacyHandler G F 3 none true
+    let a : RExpr E [.bool] .bool := .assign (.local .here) (.bool true)
+    let b : RExpr E [.bool] .bool := .assign (.local .here) (.bool false)
+    (pair .legacy h [] a b).run (.cons (.bool false) .nil, state) =
+      (.ok (.val (.bool true), .val (.bool false)), (.cons (.bool true) .nil, state)) ∧
+    (pair .viaIR h [] a b).run (.cons (.bool false) .nil, state) =
+      (.ok (.val (.bool true), .val (.bool false)), (.cons (.bool false) .nil, state)) := by
+  exact ⟨rfl, rfl⟩
+
+/-- Open-handler refusal control, not a whole-program reachability claim. The
+handler checks an actual state-mutating Source guard at the requested path.
+Only the first requested operand handler runs, with exact before/after refusal
+snapshots; this control does not evaluate the requested operand expression. -/
+example {E : Env} (G : Glob E) (F : Fr) (state : St E) :
+    let guard : Guard E [.bool] := ⟨"operand-visit", .assign (.local .here) (.bool false)⟩
+    let point := fun path => (⟨.items (R := []) (M := false) (k := .body) guard .nil,
+      path, [], G, F, 0, none, none, true⟩ : Point E [.bool])
+    let before : State E [.bool] := (.cons (.bool true) .nil, state)
+    let after : State E [.bool] := (.cons (.bool false) .nil, state)
+    let h : ArgumentHandler E [.bool] := fun path _ => do
+      AM.check (fun e => AM.lift (do let .bool v ← getV (← evalE G F 3 e); pure v)) (point path)
+      AM.halt .timeout
+    (pair .legacy h [7] (.bool true) (.bool true)).run before =
+      (.error (.refused ⟨[.bool], point [7, 1], before, after⟩), after) ∧
+    (pair .viaIR h [7] (.bool true) (.bool true)).run before =
+      (.error (.refused ⟨[.bool], point [7, 0], before, after⟩), after) := by
+  exact ⟨rfl, rfl⟩
+
+/-- Ordinary failure and insufficient-fuel handlers cannot become refusals;
+empty argument lists complete without consulting the handler. -/
+example {E Γ} (state : State E Γ) (why : Solidity.Source.Halt) (e : RExpr E Γ .bool) :
+    let h : ArgumentHandler E Γ := fun _ _ => AM.halt why
+    (args h [] .nil).run state = (.ok .nil, state) ∧
+    (args h [] (.cons e .nil)).run state = (.error (.source why), state) := by
+  exact ⟨rfl, rfl⟩
+
+end ArgumentStep
+
 end Solidity.Source.AssumptionV2
