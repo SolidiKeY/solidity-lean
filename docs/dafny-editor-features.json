@@ -5420,7 +5420,7 @@
         false
       ]
     ],
-    "candidateFingerprint": "0c300c9d8da4cebbc4662b2856f01dd93b19a3d794184b27a96485d90b8c9c99",
+    "candidateFingerprint": "f265f02fcccb6524866e0a0b32d931771dca474b3a864189eef1a9adc88468f0",
     "executionStatus": "executed-row-probes",
     "rowProbesComplete": true,
     "columns": [
@@ -5742,6 +5742,6 @@
         ]
       ]
     },
-    "probeBinding": "d3e1847b3e4c6d76627ba296dda10ed33d19177ea24e7ddeb2d3b6d675facc91"
+    "probeBinding": "42b803c0c973629ba8ad59555fd82f3dd45c30fc89cf818ef07cdd3c8832134d"
   }
 }
