@@ -73,6 +73,10 @@ private def captureState (versioned : Bool) (n : Nat) : Except String Nat :=
 
 -- Public helper export has no width, canonicality or admission premise.
 #check @updateStmt_context
+example (C : Contract) (s : RawStmt) (sc : ElabScope) (h : sc.unchecked = false) :
+    (Solidity.UncheckedEntryV2.elabStmtP C s).run sc = (Solidity.elabStmtP C s).run sc :=
+  elabStmtP_checked C s sc h
+#check @elabStmtsP_checked
 
 /-- The direct-update guard propagates RHS failure before evaluating the
 replacement value, without any success or canonicality premise. -/
