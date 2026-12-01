@@ -1,3 +1,6 @@
+import Solidity.Backend.CompilerTotalWideStructuralConstruction
+import Solidity.Backend.CompilerTotalWideStructuralFixed
+import Solidity.Backend.CompilerTotalWideStructuralConstructionRebind
 import Solidity.Backend.CompilerTotalWideStructuralReferenceArrays
 import Solidity.Backend.CompilerTotalWideStructuralObjects
 import Solidity.Backend.CompilerTotalWideStructuralMemory
@@ -1070,5 +1073,145 @@ example (b : Nat) (K : AliasEnv) {R : RefTy} (src : Idx Γ (.mem (.array (.ref R
   rintro ⟨out, _⟩
   have hs := objectPointerSyntax_of_cert out.cert
   cases hs with | index a hp hv => cases hv
+
+-- Construction's literal-zero allocation bypasses unsupported element defaults.
+example (K : AliasEnv) (x : Var) : ∃ out,
+    Evm.Memory.Construction.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.array (.ref (.struct "Box{items:uint[]}"))) x
+        (some (.newArr (.lit 0 rfl) rfl)) rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.array (.ref (.struct "Box{items:uint[]}"))) :: Γ)
+        (.stable :: K) :=
+  (constructionNewDecl_iff 1 _ x _ rfl rfl).mp ⟨by decide, .empty _⟩
+
+-- A nonzero length must use the actual default selector's restricted struct grammar.
+example (K : AliasEnv) (x : Var) : ¬ ∃ out,
+    Evm.Memory.Construction.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.array (.ref (.struct "Box{items:uint[]}"))) x
+        (some (.newArr (.lit 1 rfl) rfl)) rfl rfl) = some out := by
+  rintro ⟨out, he⟩
+  have hs := (constructionNewDecl_of 1 _ x _ rfl rfl out he).2
+  rcases (constructionNewReference_iff _ _).mp hs with ⟨_, hz | hd⟩
+  · cases hz
+  · cases hd with | struct _ hf =>
+      change PrimitiveFieldsSyntax [("items", .array .uint)] at hf
+      cases hf
+
+-- A zero-length fixed reference default still checks its child default grammar.
+example : ¬ ∃ out, Evm.Memory.ReferenceDefaults.compileDefault
+    (.fixed (.ref (.struct "Box{items:uint[]}")) 0) rfl = some out := by
+  intro he
+  have hd := (constructionDefaultSyntax_iff _ rfl).mpr he
+  cases hd with | fixedReference _ hs =>
+    cases hs with | struct _ hf =>
+      change PrimitiveFieldsSyntax [("items", .array .uint)] at hf
+      cases hf
+
+-- Default declarations retain the positive allocation base guard.
+example (K : AliasEnv) (x : Var) : ¬ ∃ out,
+    Evm.Memory.Construction.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.declMem (.array .uint) x none rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.array .uint) :: Γ) (.stable :: K) := by
+  intro he
+  exact Nat.not_lt_zero _ ((constructionDefaultDecl_iff 0 _ x rfl rfl).mpr he).1
+
+example (K : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) : ∃ out,
+    Evm.Memory.Construction.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.newArr (.lit 1 rfl) rfl)) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (constructionRebind_iff 1 .uint dst _ rfl).mp ⟨by decide, .primitive .uint (.lit 1 rfl)⟩
+
+-- Object aliasing and allocation compose in the construction family.
+example (src : Idx Γ (.mem (.array .uint))) (hm) (x y : Var) :
+    ∃ r, Evm.Compiler.compile 1 (Evm.Frag.init Γ)
+      (.cons (.declMem (.array .uint) x (some (.alias (.var src hm))) rfl hm)
+        (.cons (.declMem (.array .uint) y (some (.newArr (.lit 1 rfl) rfl)) rfl rfl)
+          (.nil : Prog C _ _))) = some r ∧ ∀ L frame,
+      Backend.Passes.WholeProgram.staticRefused r L frame = false ↔ Goals.AcceptedCoverage.Fits r L frame := by
+  obtain ⟨_, r, _, hr, _, hfit⟩ := (construction_total C Γ _ 1 _).2
+    ⟨_, .cons (.object (.alias _ x hm (.local src hm)))
+      (.cons (.declareArray .uint y rfl rfl (by decide) (.primitive .uint (.lit 1 rfl))) (.nil _))⟩
+  exact ⟨r, hr, hfit⟩
+
+-- Construction admits its straight-line grammar, not arbitrary core scopes.
+example (b : Nat) (K : AliasEnv) : ¬ ∃ out,
+    Evm.Memory.Construction.compileStmt b (AliasEnv.toFrag Γ K)
+      (.block (.nil : Prog C Γ Γ)) = some out := by
+  rintro ⟨⟨F, code, cert⟩, _⟩
+  cases cert with | old hc => cases hc
+
+-- A dynamic destination invalidates every indexed alias, even at base zero.
+example (K : AliasEnv) (src : Idx Γ (.mem (.array .uint))) (hm) (root : Name)
+    (hr : C.rootType root = some (.array .uint)) : ∃ out,
+    Evm.Memory.Fixed.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.assignFromMem (.root root hr) (.var src hm)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ (K.after true) :=
+  (FixedMemoryStmtSyntax.array (.root false root hr) (.local src hm)).accepts
+
+example : AliasEnv.after [AliasLife.indexed, .stable, .unreadable] true =
+    [.unreadable, .stable, .unreadable] := rfl
+
+-- Fixed-copy scopes compose and expose the selected public resource boundary.
+example (src : Idx Γ (.mem (.array .uint))) (hm) (root : Name)
+    (hr : C.rootType root = some (.array .uint)) : ∃ r,
+    Evm.Compiler.compile 0 (Evm.Frag.init Γ)
+      (.cons (.block (.cons (.assignFromMem (.root root hr) (.var src hm)) .nil))
+        (.cons (.require (.simple (.bool true))) (.nil : Prog C Γ Γ))) = some r ∧ ∀ L frame,
+      Backend.Passes.WholeProgram.staticRefused r L frame = false ↔ Goals.AcceptedCoverage.Fits r L frame := by
+  obtain ⟨_, r, _, hc, _, hfit⟩ := (fixedMemory_total C Γ Γ 0 _).2
+    ⟨_, .cons (.block (.cons (.array (.root false root hr) (.local src hm)) (.nil _)))
+      (.cons (.require (.core (.simple (.bool true)))) (.nil _))⟩
+  exact ⟨r, hc, hfit⟩
+
+-- Padding retains the destination-size guard independently of resource limits.
+example (b n k : Nat) (K : AliasEnv) (dst : Loc C Γ (.ref (.fixed .uint k)))
+    (src : MPath C Γ (.ref (.fixed .uint n))) (hfit : n ≤ k) (hk : Evm.W ≤ k) :
+    ¬ ∃ out, Evm.Memory.Fixed.compileStmt b (AliasEnv.toFrag Γ K)
+      (.assign dst (.fixedCopyMem src (.fixed k hfit))) = some out := by
+  rintro ⟨⟨F, code, cert⟩, _⟩
+  cases cert with | pad F dst src pointer hp hl hfit hbound => exact (Nat.not_lt_of_ge hk) hbound
+
+-- Reference-element fixed arrays remain outside the primitive fixed-copy language.
+example (b n : Nat) (K : AliasEnv) (R : RefTy)
+    (dst : Loc C Γ (.ref (.fixed (.ref R) n))) (src : MPath C Γ (.ref (.fixed (.ref R) n))) :
+    ¬ ∃ out, Evm.Memory.Fixed.compileStmt b (AliasEnv.toFrag Γ K) (.assignFromMem dst src) = some out := by
+  rintro ⟨⟨F, code, cert⟩, _⟩
+  cases cert
+
+-- Fixed destinations preserve an arbitrary alias list, including indexed entries.
+example (b n : Nat) (K : AliasEnv) (src : Idx Γ (.mem (.fixed .uint n))) (hm)
+    (root : Name) (hr : C.rootType root = some (.ref (.fixed .uint n))) (hn : n < Evm.W) : ∃ out,
+    Evm.Memory.Fixed.compileStmt b (AliasEnv.toFrag Γ K)
+      (.assignFromMem (.root root hr) (.var src hm)) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (FixedMemoryStmtSyntax.fixed (.root false root hr) (.local src hm) hn).accepts
+
+example (b : Nat) (K : AliasEnv) (dst : Loc C Γ (.ref (.fixed .uint Evm.W)))
+    (src : MPath C Γ (.ref (.fixed .uint Evm.W))) : ¬ ∃ out,
+    Evm.Memory.Fixed.compileStmt b (AliasEnv.toFrag Γ K) (.assignFromMem dst src) = some out := by
+  rintro ⟨⟨F, code, cert⟩, _⟩
+  cases cert with | copy F dst src pointer hp hl hn => exact Nat.lt_irrefl _ hn
+
+-- A scope cannot smuggle an allocating declaration into the fixed-copy family.
+example (b : Nat) (K : AliasEnv) (x : Var) : ¬ ∃ out,
+    Evm.Memory.Fixed.compileStmt b (AliasEnv.toFrag Γ K)
+      (.block (.cons (.declMem (.array .uint) x none rfl rfl) (.nil : Prog C _ _))) = some out := by
+  rintro ⟨⟨F, code, cert⟩, _⟩
+  cases cert with | block body code hp =>
+    cases hp with | cons hs _ => cases hs
+
+-- Dynamic copy followed by a scoped conditional retains exact mixed-list invalidation.
+example (src : Idx Γ (.mem (.array .uint))) (hm) (root : Name)
+    (hr : C.rootType root = some (.array .uint)) : ∃ out,
+    Evm.Memory.Fixed.compileProg 0 (AliasEnv.toFrag Γ [.indexed, .stable, .unreadable])
+      (.cons (.assignFromMem (.root root hr) (.var src hm))
+        (.cons (.block (.cons (.ite (.simple (.bool true)) (.cons .revert .nil) .nil) .nil))
+          (.nil : Prog C Γ Γ))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ [.unreadable, .stable, .unreadable] := by
+  have hs : FixedMemoryProgSyntax [.indexed, .stable, .unreadable] _ _ :=
+    .cons (.array (.root false root hr) (.local src hm))
+      (.cons (.block (.cons (.ite (.core (.simple (.bool true))) (.cons (.revert _) (.nil _)) (.nil _))
+        (.nil _))) (.nil _))
+  obtain ⟨out, ho, hf⟩ := hs.accepts (b := 0)
+  refine ⟨out, ho, ?_⟩
+  simpa only [AliasEnv.after, AliasEnv.restrict, AliasEnv.meet, Nat.sub_self, List.drop_zero,
+    List.map_cons, List.map_nil, List.zipWith_cons_cons, List.zipWith_nil_left, ↓reduceIte] using hf
 
 end Solidity.Examples.Goals.StructuralTotalWide

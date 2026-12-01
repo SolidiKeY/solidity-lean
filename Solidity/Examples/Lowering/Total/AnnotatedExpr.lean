@@ -362,4 +362,60 @@ example (T : Decode.Tables) : (Registered.infer T [boolCallEntry "#f" "f"] inter
     (d := (internalCtx.functions "f")[0]'(by decide)) (da := .cons (.bool true) .nil)
     rfl rfl rfl rfl rfl (fun _ => true) (fun _ => true)
   simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h
+private def directWrap : CallSpelling := ⟨"#direct", fun
+  | [.binop .addW (.call "uint8" [.num a]) (.call "uint8" [.num b])] => some (.addSub .add (u8 a) (u8 b))
+  | _ => none⟩
+/-- The arithmetic constructor derives actual availability through both common conversions. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (Registered.inferSyntax T [directWrap] Γ "#direct" wrapArgs 3 true).isSome = true := by
+  have h := Registered.infer_wrapping_arith (T := T) (R := [directWrap]) (Γ := Γ) (f := "#direct")
+    (args := wrapArgs) (entry := directWrap) (a := .call "uint8" [.num 255]) (b := .call "uint8" [.num 1])
+    (sa := u8 255) (sb := u8 1) (n := 2) (τ := .int Source.IntTy.u8)
+    (da := ((Source.Typed.inferN 2 Γ (u8 255)).get (by rfl)).2)
+    (db := ((Source.Typed.inferN 2 Γ (u8 1)).get (by rfl)).2)
+    .add rfl rfl rfl rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => true) true [0]
+    (by simp [Tree.at, children, RawExpr.parts, Tree.child_fromRaw, wrapArgs, Decode.SuccessfulExpr.WrapOp.raw]) rfl rfl
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h.1
+/-- The actual registered power result now constructs both used-child placements:
+raw [0,0]/[0,1] become [0,0]/[1], and the same result wraps under both pipelines. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    let raw := [.binop .powW (.call "uint8" [.num 2]) (.num 8)]
+    let da := ((Source.Typed.inferN 2 Γ (u8 2)).get (by rfl)).2
+    let db := ((Source.Typed.inferN 2 Γ (Decode.num 8)).get (by rfl)).2
+    ∃ built : Expr Γ.env Γ.tys (.int Source.IntTy.u8),
+      (Registered.inferSyntax T [powerEntry] Γ "#power" raw 3 true).map
+        (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) = some (⟨_, built⟩ : Σ τ, Expr Γ.env Γ.tys τ) ∧
+      (∃ p : Placement (Tree.fromRaw true (.call "#power" raw)) built ⟨da.toR, fun _ => true⟩,
+        p.path = [0,0] ∧ p.rawPath = [0,0]) ∧
+      (∃ p : Placement (Tree.fromRaw true (.call "#power" raw)) built ⟨db.toR, fun _ => true⟩,
+        p.path = [1] ∧ p.rawPath = [0,1]) ∧
+      built.eval G F 6 = pure (.val (Source.intWrap Source.IntTy.u8 0)) := by
+  have h := Registered.infer_wrapping_pow (T := T) (R := [powerEntry]) (Γ := Γ) (f := "#power")
+    (args := [.binop .powW (.call "uint8" [.num 2]) (.num 8)]) (entry := powerEntry)
+    (a := .call "uint8" [.num 2]) (b := .num 8) (sa := u8 2) (sb := Decode.num 8) (n := 2)
+    (da := ((Source.Typed.inferN 2 Γ (u8 2)).get (by rfl)).2)
+    (db := ((Source.Typed.inferN 2 Γ (Decode.num 8)).get (by rfl)).2)
+    rfl rfl rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => true) true [0]
+    (by simp [Tree.at, children, RawExpr.parts, Tree.child_fromRaw]) rfl rfl
+  refine ⟨_, h.1, h.2.1, h.2.2, ?_⟩
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+private def selectedWrap : RawExpr := .binop .addW (.num 1) (.binop .mul (.num 2) (.num 3))
+private def selectedDecl : FunDecl := { params := [("b", .prim .uint), ("a", .prim .uint), ("b", .prim .uint)], body := [] }
+/-- Declared addmod shadows modular dispatch; duplicate parameter names select the same raw wrapper. -/
+example : namedStep [("addmod", selectedDecl)] (.named "addmod" ["a", "b", "b"] [.num 7, selectedWrap]) =
+    .ok (.call "addmod" [selectedWrap, .num 7, selectedWrap]) :=
+  named_step_selected _ _ _ _ _ selectedDecl rfl rfl (by simp [selectedDecl, selectedWrap, RawExpr.hasIncDec, RawExpr.any])
+/-- Reordered duplicate selections preserve every descendant, not only the wrapper's root flag. -/
+example (suffix : List Nat) :
+    (Tree.fromRaw true (.call "addmod" [selectedWrap, .num 7, selectedWrap])).at (2 :: suffix) =
+      (Tree.fromRaw true (.named "addmod" ["a", "b", "b"] [.num 7, selectedWrap])).at (1 :: suffix) :=
+  named_selected_subtrees true "addmod" ["a", "b", "b"] [.num 7, selectedWrap] ["b", "a", "b"] 2 "b" rfl suffix
+/-- A missing zipped value is the producer's synthetic zero, even when the name guard succeeds. -/
+example : namedStep [("f", { params := [("b", .prim .uint)], body := [] })] (.named "f" ["b"] []) =
+    .ok (.call "f" [.num 0]) :=
+  named_step_selected [("f", { params := [("b", .prim .uint)], body := [] })]
+    "f" "f" ["b"] [] { params := [("b", .prim .uint)], body := [] } rfl rfl rfl
+example (suffix : List Nat) :
+    (Tree.fromRaw true (.call "f" [.num 0])).at (0 :: suffix) = (Tree.fromRaw true (.num 0)).at suffix :=
+  named_selected_subtrees true "f" ["b"] [] ["b"] 0 "b" rfl suffix
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
