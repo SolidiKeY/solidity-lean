@@ -42,3 +42,69 @@ private def producerEntry (explicitBlock : Bool) : String := Id.run do
 #eval (producerEntry false, producerEntry true)
 
 example : Solidity.Correctness.Lowering.Total.Decode.binop .addW = none := rfl
+
+namespace Solidity.Examples.Lowering.Sim.UncheckedV2.Nonempty
+open Solidity.Correctness.Lowering
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Goals.Shrink.Lowering
+
+private def C : Source.Ctx :=
+  { env := (Source.Syn.unit (.cons
+      (.contract false Total.Decode.contractName .none .nil .nil) .nil)).env,
+    scope := some Total.Decode.contractName, locals := [] }
+private def L : List (String × Source.STy) := [("x", .int .u256)]
+private def raw : List RawStmt :=
+  [.assign (.name "x") (.binop .add (.name "x") (.name "x"))]
+private def rewritten : List RawStmt :=
+  [.assign (.name "x") (.binop .addW (.name "x") (.name "x"))]
+private def synItems : Source.Syn (.list (.item .body)) :=
+  .cons (.uncheckedItem (.block (.cons (.stmtItem (.simpleStmt
+    (.exprStmt (.assign .assign (.ident "x")
+      (.addSub .add (.ident "x") (.ident "x")))))) .nil))) .nil
+
+private def derivation : Source.ItemsD C L synItems L := by
+  have x : Source.Typed (C.at L) (.ident "x") (.int .u256) := .loc rfl rfl
+  exact .unchecked (.stmt (.expr
+    (.assign (.loc rfl rfl) (.arith rfl x x rfl rfl rfl) rfl rfl) rfl) .nil) .nil
+
+private def source : Total.SourceProgram :=
+  ⟨C.env, [], false, .body, Source.tysOf L, Source.tysOf L, derivation.toR⟩
+private def body : Body where
+  E := C.env
+  returns := []
+  modifier := false
+  control := .body
+  ctx := Source.tysOf L
+  input :=
+    { raw := rewritten, resolved := .block derivation.toR,
+      returnSlots := none, scope := { funs := [], unchecked := true },
+      before := ⟨([("x", .val .uint)], 0), {}⟩ }
+  site := .loop
+
+-- Only association-relevant fields are supplied; the inherited metadata is
+-- deliberately not a Production receipt.
+private def emitted : Emitted where
+  C := { vars := [] }
+  Γ := [.val .uint]
+  output := { Coverage.uncheckedEmitted.output with
+    names := @ECtx.toNCtx productionNames [("x", .val .uint)] |>.names,
+    program := ⟨_, .cons (.assignLocal .here
+      (Solidity.Lowering.G16.Arithmetic.wrappingValue .u256 .add
+        (.simple (.local .here)) (.simple (.local .here)))) .nil⟩ }
+
+/-- `unchecked { x = x + x; }` has a nonempty spelling with actual rewrite provenance.
+This association witness makes no claim that the frozen producer emits it. -/
+theorem associated : UncheckedV2.AssocV3 body emitted
+    (Solidity.Lowering.V07.ContextMap.empty.cons (.int .u256) (.val .uint)) := by
+  refine Or.inr ⟨rfl, rfl, .cons _ _ .nil (liftable_int .u256), ?_, rfl, Or.inl ?_⟩
+  · intro x T mem
+    cases mem
+  · refine ⟨raw, source, ?_, ?_, rfl⟩
+    · simp only [raw, body, rewritten, uncheckStmts]
+      rfl
+    · refine ⟨rfl, C, L, synItems, L, derivation, rfl, rfl, ?_, rfl⟩
+      exact .unchecked (.stmt (.simple (.assign (.name "x")
+        (.binop rfl (.name "x") (.name "x") rfl))) .nil) .nil
+
+#print axioms associated
+end Solidity.Examples.Lowering.Sim.UncheckedV2.Nonempty
