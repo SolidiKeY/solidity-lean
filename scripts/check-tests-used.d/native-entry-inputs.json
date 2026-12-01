@@ -5589,6 +5589,84 @@
     },
     "purpose": "H3229 guarded CLI source only; no configured invocation or pass credit.",
     "source_blob": "420eabda14aada81fcef44c981c21f69411773bc"
+   },
+   {
+    "command": [
+     "python3",
+     "-B",
+     "scripts/h62/item2/audit-evm-compiler/verify_evidence.py"
+    ],
+    "entry_line": 75,
+    "input_revision": "a6469b9bf2488df6a4a98aaec817dec59788509e",
+    "kind": "source-only-program",
+    "path": "scripts/h62/item2/audit-evm-compiler/verify_evidence.py",
+    "purpose": "Existing default checker program with an exact top-level entry. External inputs, required arguments, selected checkout and artifact prerequisites remain conditional. Source retention only; no passing invocation, fixture/helper, child, generated-output, Lean proof or runtime acceptance credit.",
+    "source_blob": "ea344fa9627a75cc632f08caaab49a489362effe"
+   },
+   {
+    "command": [
+     "python3",
+     "-B",
+     "scripts/h62/item2/audit-readonly-calls/loaded_original_types.py"
+    ],
+    "entry_line": 149,
+    "input_revision": "a6469b9bf2488df6a4a98aaec817dec59788509e",
+    "kind": "source-only-program",
+    "path": "scripts/h62/item2/audit-readonly-calls/loaded_original_types.py",
+    "purpose": "Existing default checker program with an exact top-level entry. External inputs, required arguments, selected checkout and artifact prerequisites remain conditional. Source retention only; no passing invocation, fixture/helper, child, generated-output, Lean proof or runtime acceptance credit.",
+    "source_blob": "9b7c9d4f5b4a22c3cacf605f464a6ff0407a7c24"
+   },
+   {
+    "command": [
+     "python3",
+     "-B",
+     "scripts/h62/item2/audit-v07-lowering/compare_source_drift.py"
+    ],
+    "entry_line": 71,
+    "input_revision": "a6469b9bf2488df6a4a98aaec817dec59788509e",
+    "kind": "source-only-program",
+    "path": "scripts/h62/item2/audit-v07-lowering/compare_source_drift.py",
+    "purpose": "Existing default checker program with an exact top-level entry. External inputs, required arguments, selected checkout and artifact prerequisites remain conditional. Source retention only; no passing invocation, fixture/helper, child, generated-output, Lean proof or runtime acceptance credit.",
+    "source_blob": "2d7a385d38010ee51093f8f973a8c3f5ae6375eb"
+   },
+   {
+    "command": [
+     "python3",
+     "-B",
+     "scripts/h62/item2/audit-v09-passes/selected_heap_artifacts.py"
+    ],
+    "entry_line": 73,
+    "input_revision": "a6469b9bf2488df6a4a98aaec817dec59788509e",
+    "kind": "source-only-program",
+    "path": "scripts/h62/item2/audit-v09-passes/selected_heap_artifacts.py",
+    "purpose": "Existing default checker program with an exact top-level entry. External inputs, required arguments, selected checkout and artifact prerequisites remain conditional. Source retention only; no passing invocation, fixture/helper, child, generated-output, Lean proof or runtime acceptance credit.",
+    "source_blob": "a28eff78b56fb96e373ab7e0254484a50c61260a"
+   },
+   {
+    "command": [
+     "python3",
+     "-B",
+     "scripts/h62/item6/migrate-testsuite/verify-evidence.py"
+    ],
+    "entry_line": 97,
+    "input_revision": "a6469b9bf2488df6a4a98aaec817dec59788509e",
+    "kind": "source-only-program",
+    "path": "scripts/h62/item6/migrate-testsuite/verify-evidence.py",
+    "purpose": "Existing default checker program with an exact top-level entry. External inputs, required arguments, selected checkout and artifact prerequisites remain conditional. Source retention only; no passing invocation, fixture/helper, child, generated-output, Lean proof or runtime acceptance credit.",
+    "source_blob": "3a9b31889611c69fd855fc5cc81fa09baf66b229"
+   },
+   {
+    "command": [
+     "python3",
+     "-B",
+     "scripts/h62/item6/migrate-backend/api_inventory.py"
+    ],
+    "entry_line": 196,
+    "input_revision": "a6469b9bf2488df6a4a98aaec817dec59788509e",
+    "kind": "source-only-program",
+    "path": "scripts/h62/item6/migrate-backend/api_inventory.py",
+    "purpose": "Existing top-level argparse subcommand program for prepare, prepare-controls, index and compare operations. Actual subcommands require their declared input/output options; the bare entry prefix is not a configured invocation. Source retention only; no invocation, pass, read-anchor, helper, child, generated-output, Lean proof or runtime acceptance credit.",
+    "source_blob": "5b58267d3510189331ebb81813b2ea63aab2c225"
    }
   ]
  },

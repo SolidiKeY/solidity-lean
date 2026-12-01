@@ -12,6 +12,10 @@ variable {E : Source.Env}
 abbrev Mode := List Nat → Bool
 /-- Descend a structural slot independently of evaluation order. -/
 def Mode.child (m : Mode) (i : Nat) : Mode := fun path => m (i :: path)
+/-- Assemble a node without imposing its mode on any structural child. -/
+def Mode.node (checked : Bool) (children : Nat → Mode) : Mode | [] => checked | i :: path => children i path
+theorem Mode.node_root (b : Bool) (cs : Nat → Mode) : Mode.node b cs [] = b := rfl
+theorem Mode.child_node (b : Bool) (cs : Nat → Mode) (i : Nat) : (Mode.node b cs).child i = cs i := rfl
 private theorem child_const (b : Bool) (i : Nat) : Mode.child (fun _ => b) i = (fun _ => b) := rfl
 /-- Reuse the unchanged intrinsic tree: every resolved constructor is admitted. -/
 structure Expr (E : Source.Env) (Γ : Source.RCtx) (τ : Source.STy) where
@@ -31,11 +35,8 @@ def evalE (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τ : STy} (e :
     | .conv (τ := τ) a _ => do convRV F n τ (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) a)
     | .convExplicit (τ := τ) a _ => do convExplicitRV F n τ (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) a)
     | .unary op a => do let x ← getV (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) a); return .val (← lift (unaryVal F.checked op x))
-    | .incDec inc pre l => do
-      let loc ← evalLoc (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) l; let old ← readLoc F loc; let new ← lift (incDecVal F.checked inc old)
-      writeLoc F n loc new; return .val (if pre then new else old)
-    | .delete l => do
-      deleteLoc F n (← evalLoc (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) l); return RVal.unit
+    | .incDec inc pre l => do let loc ← evalLoc (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) l; let old ← readLoc F loc; let new ← lift (incDecVal F.checked inc old); writeLoc F n loc new; return .val (if pre then new else old)
+    | .delete l => do deleteLoc F n (← evalLoc (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) l); return RVal.unit
     | .binary op a b => do
       if op = .and || op = .or then
         let x ← getV (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) a)
@@ -52,9 +53,7 @@ def evalE (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τ : STy} (e :
       match ← getV (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) c) with
       | .bool true => evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) a
       | _ => evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 2) b
-    | .assign l rhs => do
-      let v ← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) rhs; let loc ← evalLoc (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) l; let x ← getV v
-      writeLoc F n loc x; return .val x
+    | .assign l rhs => do let v ← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) rhs; let loc ← evalLoc (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) l; let x ← getV v; writeLoc F n loc x; return .val x
     | .compound (τ := τ) op l rhs _ => do
       let v ← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) rhs; let loc ← evalLoc (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) l; let old ← readLoc F loc
       let new ← match op.kind? with
@@ -142,9 +141,7 @@ def evalE (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τ : STy} (e :
         copyInto F n τ p v
         return .val (← storRef τ p)
       | _ => halt (.stuck "copy target")
-    | .abiDecode (τs := τs) data _ _ => do
-      let v ← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) data
-      abiDecodeData (← bytesOfRV F n v) τs
+    | .abiDecode (τs := τs) data _ _ => do let v ← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) data; abiDecodeData (← bytesOfRV F n v) τs
     | .inlineArray args _ => do let vs ← evalConvArgs (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) args; return .val (← allocRef (inlineData vs))
     | .newArray (τ := τ) _ len _ => do
       let k ← indexNat (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) len)
@@ -180,9 +177,7 @@ def evalLoc (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τ : STy} (l
     match l with
     | .local i => pure (.local i)
     | .state d _ _ => pure (.stor d.path)
-    | .indexArray a _ i _ => do
-      let av ← getV (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) a); let k ← indexNat (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) i)
-      indexLoc F av k
+    | .indexArray a _ i _ => do let av ← getV (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) a); let k ← indexNat (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) i); indexLoc F av k
     | .indexMapping a k => do
       match ← getV (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) a) with
       | .storRef _ p => pure (.stor (p.go (← keyStep F n (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) k))))
@@ -207,15 +202,11 @@ def evalBuiltin (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {σs : Li
   | n + 1 => do
     let vs ← if (b = .addmod || b = .mulmod) && G.pipeline = .legacy then evalArgsRev (plan := plan) (calldataKnown := calldataKnown) G F n m args
       else evalArgs (plan := plan) (calldataKnown := calldataKnown) G F n m args
-    let res : EM E Γ (RVal E.layout τ) := do
-      if h : τ = .tuple [] then return h ▸ RVal.unit else halt (.stuck "builtin result")
+    let res : EM E Γ (RVal E.layout τ) := do if h : τ = .tuple [] then return h ▸ RVal.unit else halt (.stuck "builtin result")
     let none' : EM E Γ (RVal E.layout τ) := halt (.stuck "builtin")
-    let hashArg : EM E Γ Bytes := match vs with
-      | .cons x _ => do bytesOfRV F n (← convRV F n (.bytes .memory) x)
-      | .nil => halt (.stuck "builtin")
+    let hashArg : EM E Γ Bytes := match vs with | .cons x _ => do bytesOfRV F n (← convRV F n (.bytes .memory) x) | .nil => halt (.stuck "builtin")
     match b with
-    | .require =>
-      match vs with
+    | .require => match vs with
       | .cons c rest => do
         match ← getV c with
         | .bool true => res
@@ -224,63 +215,31 @@ def evalBuiltin (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {σs : Li
           | .cons m _ => halt (.revert (errorData (← bytesOfRV F n m)))
           | _ => halt (.revert [])
       | .nil => none'
-    | .assert =>
-      match vs with
+    | .assert => match vs with
       | .cons c _ => do
         match ← getV c with
         | .bool true => res
         | _ => lift (panic .assert)
       | .nil => none'
-    | .revert =>
-      match vs with
+    | .revert => match vs with
       | .nil => halt (.revert [])
       | .cons m _ => halt (.revert (errorData (← bytesOfRV F n m)))
     | .keccak256 => do ret32 τ (wordBytes (G.fixed.hash (← hashArg)))
     | .sha256 => do ret32 τ ((G.fixed.evm.precompile .sha256 (← hashArg)).getD [])
     | .ripemd160 => do ret32 τ (((G.fixed.evm.precompile .ripemd160 (← hashArg)).getD []).drop 12)
-    | .addmod | .mulmod =>
-      match vs with
-      | .nil => none'
-      | .cons x r1 =>
-      match r1 with
-      | .nil => none'
-      | .cons y r2 =>
-      match r2 with
-      | .nil => none'
-      | .cons k _ => do
-        let u := fun {σ : STy} (v : RVal E.layout σ) => do
-          match ← getV (← convRV F n (.int IntTy.u256) v) with
-          | .int i _ => pure i
+    | .addmod | .mulmod => match vs with | .nil => none' | .cons x r1 => match r1 with | .nil => none' | .cons y r2 => match r2 with | .nil => none' | .cons k _ => do
+        let u := fun {σ : STy} (v : RVal E.layout σ) => do match ← getV (← convRV F n (.int IntTy.u256) v) with | .int i _ => pure i
         let (a, c, m) ← match G.pipeline with
           | .legacy => do let m ← u k; let c ← u y; let a ← u x; pure (a, c, m)
           | .viaIR => do let a ← u x; let c ← u y; let m ← u k; pure (a, c, m)
         if m = 0 then lift (panic .divZero)
         else
           let r := if b = .addmod then (a + c) % m else (a * c) % m
-          match τ with
-          | .int t => return .val (intWrap t r)
-          | _ => halt (.stuck "addmod type")
-    | .ecrecover =>
-      match vs with
-      | .nil => none'
-      | .cons h r1 =>
-      match r1 with
-      | .nil => none'
-      | .cons v r2 =>
-      match r2 with
-      | .nil => none'
-      | .cons r r3 =>
-      match r3 with
-      | .nil => none'
-      | .cons s _ => do
-        let w := fun {σ : STy} (x : RVal E.layout σ) (ρ : STy) => do
-          match (← getV (← convRV F n ρ x)).word with
-          | some w => pure (wordBytes w)
-          | none => halt (.stuck "ecrecover argument")
+          match τ with | .int t => return .val (intWrap t r) | _ => halt (.stuck "addmod type")
+    | .ecrecover => match vs with | .nil => none' | .cons h r1 => match r1 with | .nil => none' | .cons v r2 => match r2 with | .nil => none' | .cons r r3 => match r3 with | .nil => none' | .cons s _ => do
+        let w := fun {σ : STy} (x : RVal E.layout σ) (ρ : STy) => do match (← getV (← convRV F n ρ x)).word with | some w => pure (wordBytes w) | none => halt (.stuck "ecrecover argument")
         let input := (← w h STy.bytes32) ++ (← w v (.int IntTy.u8)) ++ (← w r STy.bytes32) ++ (← w s STy.bytes32); let out := (G.fixed.evm.precompile .ecrecover input).getD []
-        match τ with
-        | .address _ => return .val (.address ⟨beValue out % 2 ^ 160, Nat.mod_lt _ (by decide)⟩)
-        | _ => halt (.stuck "ecrecover type")
+        match τ with | .address _ => return .val (.address ⟨beValue out % 2 ^ 160, Nat.mod_lt _ (by decide)⟩) | _ => halt (.stuck "ecrecover type")
     | _ => none'
 termination_by structural n
 def evalArgsRev (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τs : List STy} (es : RArgs E Γ τs) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) : EM E Γ (RVals E.layout τs) :=
@@ -294,10 +253,8 @@ def pay (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} (a : RExpr E Γ (
   match n with
   | 0 => halt .timeout
   | n + 1 => do
-    let x ← match ← getV (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) a) with
-      | .address x => pure x
-    let w ← match ← getV (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) v) with
-      | .int i _ => pure i
+    let x ← match ← getV (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 0) a) with | .address x => pure x
+    let w ← match ← getV (← evalE (plan := plan) (calldataKnown := calldataKnown) G F n (m.child 1) v) with | .int i _ => pure i
     let (out, _) ← sub (L0 E) (callAddr (plan := plan) G F n x ⟨w.toNat % 2 ^ 256, Nat.mod_lt _ (by decide)⟩ [] false); pure out
 termination_by structural n
 end
@@ -330,6 +287,8 @@ theorem agreement (n : Nat) : Agreement E n := by
     · intros; unfold evalBuiltin Source.evalBuiltin; simp only [ih.args, ih.rev] <;> rfl
     · intro G F Γ τs es p cd; cases es <;> simp only [evalArgsRev, Source.evalArgsRev, child_const, ih.expr, ih.rev] <;> rfl
     · intros; unfold pay Source.pay; simp only [child_const, ih.expr] <;> rfl
+/-- Expression entry uses its own annotation even when its caller changes checkedness. -/
+theorem evalE_checked {Γ τ} (G : Glob E) (F : Fr) (b : Bool) (n : Nat) (m : Mode) (e : RExpr E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool) : evalE G {F with checked := b} n m e p known = evalE G F n m e p known := by cases n <;> rfl
 abbrev Expr.erase {Γ τ} (a : Expr E Γ τ) : RExpr E Γ τ := a.term
 /-- Evaluate the annotated tree, including state, failures and resource parameters. -/
 def Expr.eval {Γ τ} (a : Expr E Γ τ) (G : Source.Glob E) (F : Source.Fr) (n : Nat)
