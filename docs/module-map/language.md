@@ -382,8 +382,16 @@ same option to its monitor fixtures; no environment fallback enables it.
 | `Solidity/Examples/ElabTotal/HoistCongruence.lean` | Scoped consumers of complete call-arm and flat/nested encoder agreements. |
 | `Solidity/Correctness/Elab/HoistEncodeCongruence.lean` | Run-level nested/flat ABI encoding and call-arm congruences from lower callback agreement; builtin hash, ERC7201 and decode helper arms remain with the composing lane. |
 | `Solidity/Examples/ElabTotal/HoistEncodeCongruence.lean` | Instantiated scoped encoder and array-call consumers with callbacks differing outside the run scope. |
+| `Correctness/Elab/KernelAssembly.lean` | Assemble arm stability and transfer the measured equations and induction to the public elaborator. |
+| `Examples/ElabTotal/KernelAssembly.lean` | Recover the public call equation and the fixed-point equation of the measured knot. |
+
+The transfer takes rank stability and the two public equality proofs from the production swap. Its conclusion uses the original total-kernel goal and the existing helper laws.
 | `Correctness/Elab/StmtCongruence` | Run-level statement callback congruence and capture traversal; the arms' recursive invocations by argument (`Site`, `HoistStmtSite`, `StmtPSite`, `Stmt1Site`) and the argument-local `hoistStmtWith_agree_at`, `elabStmtPWith_agree_at`, `elabStmt1With_agree_at` (the rewritten statements of `elabStmtPWith` unconstrained), with the cut bridge `Site.agree_cut` |
 | `Examples/ElabTotal/StmtCongruence` | Scope-local callback replacement, capture order and failure boundaries; the measure cut (`ElabMeasure.cut`) as consumer of the argument-local congruences |
+| `Correctness/Elab/HoistBasicCongruence.lean` | Callback agreement for field and index access, increment/decrement, array allocation, named construction and modular arithmetic. |
+| `Examples/ElabTotal/HoistBasicCongruence.lean` | Guards on the original operands, generated call and both modular callback schedules. |
+
+The comparisons retain the compiler's checks and refusal paths. Named construction compares the call with arguments in declaration order. Modular arithmetic compares the forward argument list or the modulus and reversed operands. These lemmas provide agreement at the named callbacks for the later V3 stability proof.
 | `Correctness/Elab/HoistBranchCongruence.lean` | Callback agreement for short-circuit boolean operators and conditional hoisting. |
 | `Examples/ElabTotal/HoistBranchCongruence.lean` | Guarded statement producers check the generated boolean and conditional bodies. |
 
@@ -392,6 +400,14 @@ same option to its monitor fixtures; no environment fallback enables it.
 | `Examples/ElabTotal/HoistPowerCongruence.lean` | A statement producer that refuses the wrong loop count checks the generated body. |
 
 `hoistWith_pow_agree` exposes the two operands, the ordinary binary fallback and the statement callback after a successful two-operand capture. The guarded power body has one syntactic loop. Its callback still needs a concrete V3 decrease.
+| `Correctness/Elab/HoistSliceCopyCongruence.lean` | Callback agreement at the opened prelude and generated allocation and copy loop. |
+| `Examples/ElabTotal/HoistSliceCopyCongruence.lean` | A declaration callback guarded by the direct view and copy wrapper forms. |
+
+The allocation comparison uses the successfully synthesized element type, the chosen raw type, the captures and the element-copy block. It preserves the production refusals. The Hoist stability proof still needs the applicable V3 decreases.
+| `Correctness/Elab/HoistSliceIndexCongruence.lean` | Callback agreement for the direct and held branches of the slice index. |
+| `Examples/ElabTotal/HoistSliceIndexCongruence.lean` | A refused declaration on the direct branch and a guarded declaration on the held branch. |
+
+The agreement proof records the successful index hoist and the exact callback requests. The final addition uses either the directly readable index or the fresh name whose index declaration succeeded. The comparison preserves the existing bound check and its failure-data behavior. The Hoist stability proof still needs the applicable V3 decreases.
 | `Correctness/Elab/HoistViewCongruence.lean` | Callback agreement for the shifted-byte expression and slice length, subscript and decode requests. |
 | `Examples/ElabTotal/HoistViewCongruence.lean` | Refused descriptor openings and a guarded byte-hoisting callback. |
 
