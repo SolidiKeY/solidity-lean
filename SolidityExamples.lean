@@ -475,6 +475,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Assign
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.RegisteredCalls
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Tuple
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Fuel
