@@ -10,6 +10,288 @@ namespace Solidity.ElabCallTrace
 
 open Semantics
 
+/-- The existing call result, before adding any occurrence information. -/
+abbrev CallResult (C : Contract) :=
+  SProg C × Option (NCtx × RefTy × Var × Bool) × List (Var × LocalTy)
+
+/-- Both mutable layers of a caller or lowering computation. -/
+abbrev MutableState := (ECtx × Nat) × CallMemo
+
+/-- Execution data for the first checked frame of a newly initiated recursive
+call. This record supplies no success certificate: occurrence must be proved
+from the traced caller's execution, not assumed from these fields. The caller
+and contract indices are distinct, preserving the legacy fallback lookup. -/
+structure FirstFrameEvent (C : Contract) where
+  alias : String
+  declaration : FunDecl
+  callerIndex : Nat
+  contractIndex : Nat
+  «renaming» : List (String × String)
+  parameterNames : List Var
+  returnNames : List Var
+  calleeLocals : ECtx
+  loweringScope : ElabScope
+  beforeLower : MutableState
+  loweredRaw : List RawStmt
+  afterLower : MutableState
+  frameContext : Ctx
+  frameInput : RecursiveFrameInput C frameContext
+  frameOutput : RecursiveFrameOutput C frameContext
+
+/-- Package a checked frame. Header lookup and lowering snapshots are supplied
+by the caller; this constructor makes no assertion about their provenance. -/
+def FirstFrameEvent.ofFrame {C : Contract} {F : Ctx}
+    (d : FunDecl) (callerIndex contractIndex : Nat) (ρ : List (String × String))
+    (loweringScope : ElabScope) (beforeLower afterLower : MutableState)
+    (input : RecursiveFrameInput C F) (output : RecursiveFrameOutput C F) :
+    FirstFrameEvent C :=
+  { alias := input.alias, declaration := d, callerIndex, contractIndex, «renaming» := ρ,
+    parameterNames := input.params, returnNames := input.rets, calleeLocals := input.locals,
+    loweringScope, beforeLower, loweredRaw := input.raw, afterLower,
+    frameContext := F, frameInput := input, frameOutput := output }
+
+/-- Retain the output of the same eager first-frame check beside its original
+lazy thunk. No second frame run is performed to manufacture an event. Supplied
+header/lowering data still require a later caller-occurrence proof. -/
+def checkFirstFrameEvent {C : Contract} {F : Ctx} [FreshNames]
+    (stmt : List RawStmt → ElabM (SProg C))
+    (input : Nat → (Unit → Prog C F F) → RecursiveFrameInput C F)
+    (d : FunDecl) (callerIndex contractIndex : Nat) (ρ : List (String × String))
+    (loweringScope : ElabScope) (beforeLower afterLower : MutableState) :
+    ElabM ((Unit → Prog C F F) × FirstFrameEvent C) :=
+  (fun checked => (checked.1,
+    FirstFrameEvent.ofFrame d callerIndex contractIndex ρ loweringScope beforeLower afterLower
+      (input (recDepth - 1) (fun _ => Prog.recBase)) checked.2)) <$>
+    checkFirstRecursiveFrame stmt input
+
+/-- Forgetting the event preserves the complete computation for every callback,
+including errors, caller states and the unchanged lazy thunk. -/
+theorem checkFirstFrameEvent_erase {C : Contract} {F : Ctx} [FreshNames]
+    (stmt : List RawStmt → ElabM (SProg C))
+    (input : Nat → (Unit → Prog C F F) → RecursiveFrameInput C F)
+    (d : FunDecl) (callerIndex contractIndex : Nat) (ρ : List (String × String))
+    (loweringScope : ElabScope) (beforeLower afterLower : MutableState) :
+    Prod.fst <$> checkFirstFrameEvent stmt input d callerIndex contractIndex ρ
+      loweringScope beforeLower afterLower =
+      Prod.fst <$> checkFirstRecursiveFrame stmt input := by
+  simp only [checkFirstFrameEvent, Functor.map_map]
+
+/-- A successful packaged execution identifies the actual first checked output
+and caller state. Header/lowering arguments are recorded, not certified here. -/
+theorem checkFirstFrameEvent_success {C : Contract} {F : Ctx} [FreshNames]
+    (stmt : List RawStmt → ElabM (SProg C))
+    (input : Nat → (Unit → Prog C F F) → RecursiveFrameInput C F)
+    (d : FunDecl) (callerIndex contractIndex : Nat) (ρ : List (String × String))
+    (loweringScope : ElabScope) (beforeLower afterLower : MutableState)
+    (sc : ElabScope) (locals : ECtx × Nat) (memo : CallMemo)
+    (thunk : Unit → Prog C F F) (event : FirstFrameEvent C)
+    (afterLocals : ECtx × Nat) (afterMemo : CallMemo)
+    (h : (((checkFirstFrameEvent stmt input d callerIndex contractIndex ρ
+      loweringScope beforeLower afterLower).run sc).run locals).run memo =
+        .ok (((thunk, event), afterLocals), afterMemo)) :
+    ∃ output, runRecursiveFrame stmt (input (recDepth - 1) (fun _ => Prog.recBase)) =
+        .ok output ∧
+      afterLocals = (locals.1, output.afterLocals.2) ∧ afterMemo = memo ∧
+      thunk = recursiveFrameThunk stmt input ∧
+      event = FirstFrameEvent.ofFrame d callerIndex contractIndex ρ loweringScope
+        beforeLower afterLower (input (recDepth - 1) (fun _ => Prog.recBase)) output := by
+  change Except.map (fun v => (((v.1.1.1,
+    FirstFrameEvent.ofFrame d callerIndex contractIndex ρ loweringScope beforeLower afterLower
+      (input (recDepth - 1) (fun _ => Prog.recBase)) v.1.1.2), v.1.2), v.2))
+      ((((checkFirstRecursiveFrame stmt input).run sc).run locals).run memo) =
+        .ok (((thunk, event), afterLocals), afterMemo) at h
+  cases hc : (((checkFirstRecursiveFrame stmt input).run sc).run locals).run memo with
+  | error err => simp only [hc, Except.map, reduceCtorEq] at h
+  | ok checked =>
+    rcases checked with ⟨⟨⟨checkedThunk, output⟩, checkedLocals⟩, checkedMemo⟩
+    simp only [hc, Except.map, Except.ok.injEq, Prod.mk.injEq] at h
+    rcases h with ⟨⟨⟨ht, he⟩, hl⟩, hm⟩
+    subst checkedThunk checkedLocals checkedMemo
+    obtain ⟨hrun, hlocals, hmemo, hthunk⟩ :=
+      (checkFirstRecursiveFrame_eq_ok_iff stmt input sc locals memo thunk output
+        afterLocals afterMemo).mp hc
+    exact ⟨output, hrun, hlocals, hmemo, hthunk, he.symm⟩
+
+/-- Observe the actual lowering computation without rerunning it. Both mutable
+layers are recorded before and after the same action, including its scope. -/
+def observeCallLowering (action : ElabM (List RawStmt)) :
+    ElabM (List RawStmt × ElabScope × MutableState × MutableState) :=
+  fun sc locals memo => (action sc locals memo).map fun result =>
+    (((result.1.1, sc, (locals, memo), (result.1.2, result.2)), result.1.2), result.2)
+
+/-- Discarding snapshots preserves every success, error and final state. -/
+theorem observeCallLowering_erase (action : ElabM (List RawStmt)) :
+    Prod.fst <$> observeCallLowering action = action := by
+  funext sc locals memo
+  cases hr : action sc locals memo <;>
+    simp only [Functor.map, StateT.map, Bind.bind, Pure.pure, StateT.bind,
+      StateT.pure, observeCallLowering, hr, Except.map, Except.bind, Except.pure]
+
+/-- Snapshot fields are forced by the one successful lowering execution; they
+cannot be chosen independently of its reader and mutable layers. -/
+theorem observeCallLowering_success (action : ElabM (List RawStmt))
+    (sc observedScope : ElabScope) (locals afterLocals : ECtx × Nat)
+    (memo afterMemo : CallMemo) (body : List RawStmt) (before after : MutableState)
+    (h : observeCallLowering action sc locals memo =
+      .ok (((body, observedScope, before, after), afterLocals), afterMemo)) :
+    observedScope = sc ∧ before = (locals, memo) ∧ after = (afterLocals, afterMemo) ∧
+      action sc locals memo = .ok ((body, afterLocals), afterMemo) := by
+  unfold observeCallLowering at h
+  cases hr : action sc locals memo with
+  | error err => simp only [hr, Except.map, reduceCtorEq] at h
+  | ok result =>
+    rcases result with ⟨⟨raw, finalLocals⟩, finalMemo⟩
+    simp only [hr, Except.map, Except.ok.injEq, Prod.mk.injEq] at h
+    rcases h with ⟨⟨⟨hb, hs, hbefore, hafter⟩, hl⟩, hm⟩
+    subst raw finalLocals finalMemo observedScope before after
+    exact ⟨rfl, rfl, rfl, rfl⟩
+
+/-- Assemble the original return-kind call while retaining only the event from
+its actual frame maker. Nonrecursive assembly records no first-frame event. -/
+def assembleCallTrace {C : Contract} [FreshNames]
+    (f : String) (ps : Ctx) (Γs : NCtx) (as : Args C Γs.ctx ps)
+    (kind : RetKind) (res : Option (Var × PrimTy)) (Γp : ECtx)
+    (mrets : List (Var × LocalTy)) (P : SProg C)
+    (recBody : Option (Nat × ((F : Ctx) → List Var →
+      ElabM ((Unit → Prog C F F) × Option (FirstFrameEvent C))))) :
+    ElabM (SStmt C × Option (FirstFrameEvent C)) := do
+  match kind with
+    | .none =>
+      -- several returns of a call that is a statement: declared on entry, at
+      -- their defaults
+      let (decls, _) ← mrets.foldlM (fun (acc : SProg C × NCtx) (r, t) => match t with
+        | .mem R _ => do
+          let ⟨hm⟩ ← ElabM.lift (memOk R)
+          match hd : (Ty.ref R).defaultOkS with
+          | true => pure (acc.1 ++ [.of acc.2 (.declMem R r none hd hm)], (r, .mem R) :: acc.2)
+          | false => throw s!"{f} returns a {Ty.ref R}, whose default is not well-formed"
+        | .val p _ _ => pure (acc.1 ++ [.of acc.2 (.declLocal p r none)], (r, .val p) :: acc.2)
+        | _ => throw s!"internal: {f}'s return {r} is neither a value nor in memory")
+        ([], ECtx.toNCtx Γp)
+      match recBody with
+      | some (n, mk) => (fun checked => (.of Γs (.callRec f n as .none checked.1), checked.2)) <$> mk ([] ++ ps) as.names
+      | none =>
+        let ⟨_, b⟩ ← ElabM.lift (SProg.chain as.names ([] ++ ps) (decls ++ P))
+        pure (.of Γs (.call f as .none b), none)
+    | .val p r =>
+      let res' ← match res with
+        | some (x, _) => do pure (some (← ElabM.lift (Γs.idx x (.val p))))
+        | none => pure none
+      match recBody with
+      | some (n, mk) =>
+        (fun checked => (.of Γs (.callRec f n as (.val p r res') checked.1), checked.2)) <$> mk ([.val p] ++ ps) (r :: as.names)
+      | none =>
+        let ⟨_, b⟩ ← ElabM.lift (SProg.chain (r :: as.names) ([.val p] ++ ps) P)
+        pure (.of Γs (.call f as (.val p r res') b), none)
+    | .rets l =>
+      let ⟨ρs, bs⟩ ← ElabM.lift (RetBinders.ofList l)
+      match recBody with
+      | some (n, mk) =>
+        (fun checked => (.of Γs (.callRec f n as (.rets bs) checked.1), checked.2)) <$> mk (ρs ++ ps) (bs.names ++ as.names)
+      | none =>
+        let ⟨_, b⟩ ← ElabM.lift (SProg.chain (bs.names ++ as.names) (ρs ++ ps) P)
+        pure (.of Γs (.call f as (.rets bs) b), none)
+    | .mem R r =>
+      -- a memory return variable: declared on entry, a fresh default object
+      let ⟨hm⟩ ← ElabM.lift (memOk R)
+      match hd : (Ty.ref R).defaultOkS with
+      | true =>
+        match recBody with
+        | some (n, mk) =>
+          (fun checked => (.of Γs (.callRec f n as (.mem R r hd hm) checked.1), checked.2)) <$> mk ([.mem R] ++ ps) (r :: as.names)
+        | none =>
+          let ⟨_, b⟩ ← ElabM.lift (SProg.chain (r :: as.names) ([.mem R] ++ ps) P)
+          pure (.of Γs (.call f as (.mem R r hd hm) b), none)
+      | false => throw s!"{f} returns a {Ty.ref R}, whose default is not well-formed"
+    | .storage R r =>
+      match recBody with
+      | some (n, mk) =>
+        (fun checked => (.of Γs (.callRec f n as (.storage R r) checked.1), checked.2)) <$> mk ([.alias R] ++ ps) (r :: as.names)
+      | none =>
+        let ⟨_, b⟩ ← ElabM.lift (SProg.chain (r :: as.names) ([.alias R] ++ ps) P)
+        pure (.of Γs (.call f as (.storage R r) b), none)
+
+/-- Erasure of return-kind assembly, including all default-value, placement and
+return-index failures. The right side is the unchanged legacy assembly body. -/
+theorem assembleCallTrace_erase {C : Contract} [FreshNames]
+    (f : String) (ps : Ctx) (Γs : NCtx) (as : Args C Γs.ctx ps)
+    (kind : RetKind) (res : Option (Var × PrimTy)) (Γp : ECtx)
+    (mrets : List (Var × LocalTy)) (P : SProg C)
+    (recBody : Option (Nat × ((F : Ctx) → List Var →
+      ElabM ((Unit → Prog C F F) × Option (FirstFrameEvent C))))) :
+    Prod.fst <$> assembleCallTrace f ps Γs as kind res Γp mrets P recBody =
+      (do
+        let recBody : Option (Nat × ((F : Ctx) → List Var →
+            ElabM (Unit → Prog C F F))) := recBody.map fun body =>
+          (body.1, fun F ns => Prod.fst <$> body.2 F ns)
+        match kind with
+          | .none =>
+            -- several returns of a call that is a statement: declared on entry, at
+            -- their defaults
+            let (decls, _) ← mrets.foldlM (fun (acc : SProg C × NCtx) (r, t) => match t with
+              | .mem R _ => do
+                let ⟨hm⟩ ← ElabM.lift (memOk R)
+                match hd : (Ty.ref R).defaultOkS with
+                | true => pure (acc.1 ++ [.of acc.2 (.declMem R r none hd hm)], (r, .mem R) :: acc.2)
+                | false => throw s!"{f} returns a {Ty.ref R}, whose default is not well-formed"
+              | .val p _ _ => pure (acc.1 ++ [.of acc.2 (.declLocal p r none)], (r, .val p) :: acc.2)
+              | _ => throw s!"internal: {f}'s return {r} is neither a value nor in memory")
+              ([], ECtx.toNCtx Γp)
+            match recBody with
+            | some (n, mk) => pure (.of Γs (.callRec f n as .none (← mk ([] ++ ps) as.names)))
+            | none =>
+              let ⟨_, b⟩ ← ElabM.lift (SProg.chain as.names ([] ++ ps) (decls ++ P))
+              pure (.of Γs (.call f as .none b))
+          | .val p r =>
+            let res' ← match res with
+              | some (x, _) => do pure (some (← ElabM.lift (Γs.idx x (.val p))))
+              | none => pure none
+            match recBody with
+            | some (n, mk) =>
+              pure (.of Γs (.callRec f n as (.val p r res') (← mk ([.val p] ++ ps) (r :: as.names))))
+            | none =>
+              let ⟨_, b⟩ ← ElabM.lift (SProg.chain (r :: as.names) ([.val p] ++ ps) P)
+              pure (.of Γs (.call f as (.val p r res') b))
+          | .rets l =>
+            let ⟨ρs, bs⟩ ← ElabM.lift (RetBinders.ofList l)
+            match recBody with
+            | some (n, mk) =>
+              pure (.of Γs (.callRec f n as (.rets bs) (← mk (ρs ++ ps) (bs.names ++ as.names))))
+            | none =>
+              let ⟨_, b⟩ ← ElabM.lift (SProg.chain (bs.names ++ as.names) (ρs ++ ps) P)
+              pure (.of Γs (.call f as (.rets bs) b))
+          | .mem R r =>
+            -- a memory return variable: declared on entry, a fresh default object
+            let ⟨hm⟩ ← ElabM.lift (memOk R)
+            match hd : (Ty.ref R).defaultOkS with
+            | true =>
+              match recBody with
+              | some (n, mk) =>
+                pure (.of Γs (.callRec f n as (.mem R r hd hm) (← mk ([.mem R] ++ ps) (r :: as.names))))
+              | none =>
+                let ⟨_, b⟩ ← ElabM.lift (SProg.chain (r :: as.names) ([.mem R] ++ ps) P)
+                pure (.of Γs (.call f as (.mem R r hd hm) b))
+            | false => throw s!"{f} returns a {Ty.ref R}, whose default is not well-formed"
+          | .storage R r =>
+            match recBody with
+            | some (n, mk) =>
+              pure (.of Γs (.callRec f n as (.storage R r) (← mk ([.alias R] ++ ps) (r :: as.names))))
+            | none =>
+              let ⟨_, b⟩ ← ElabM.lift (SProg.chain (r :: as.names) ([.alias R] ++ ps) P)
+              pure (.of Γs (.call f as (.storage R r) b))
+) := by
+  cases kind <;> cases recBody <;>
+    simp only [assembleCallTrace, Option.map, map_bind, Functor.map_map,
+      map_pure, bind_map_left, map_eq_pure_bind, bind_assoc, pure_bind]
+  case val.none =>
+    cases res <;> simp only [bind_assoc, pure_bind]
+  case val.some =>
+    cases res <;> simp only [bind_assoc, pure_bind]
+  all_goals
+    apply bind_congr
+    intro memoryOk
+    split <;> (try simp only [bind_assoc, pure_bind]) <;> rfl
+
 variable (C : Contract) [FreshNames]
 
 /-- The versioned call core, using the result-retaining recursive frame runner. -/
