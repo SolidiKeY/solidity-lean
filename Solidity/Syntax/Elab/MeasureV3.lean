@@ -447,4 +447,361 @@ theorem bytesPure_field_nodes (C : Contract) (Γ : ECtx) (b out : RawExpr) (f : 
   · rw [bytesPure_field C Γ b f hf] at h
     exact hfield h
 
+
+/-- A successful monadic conversion of zipped arguments spends at most
+`k` nodes per input argument; unmatched suffixes cannot increase the bound. -/
+theorem zip_mapM_nodes_bound {α : Type}
+    (F : α → RawExpr → Except String RawExpr) (k : Nat)
+    (hb : ∀ a b c, F a b = .ok c → c.nodes ≤ b.nodes + k)
+    (xs : List α) (args out : List RawExpr)
+    (h : (xs.zip args).mapM (fun p => F p.1 p.2) = .ok out) :
+    RawExpr.nodesList out ≤ RawExpr.nodesList args + k * args.length := by
+  induction xs generalizing args out with
+  | nil =>
+    simp only [List.zip_nil_left, List.mapM_nil, pure, Except.pure] at h
+    cases h
+    simp only [RawExpr.nodesList]
+    omega
+  | cons x xs ih =>
+    cases args with
+    | nil =>
+      simp only [List.zip_nil_right, List.mapM_nil, pure, Except.pure] at h
+      cases h
+      simp only [RawExpr.nodesList, List.length_nil, Nat.mul_zero, Nat.add_zero, Nat.le_refl]
+    | cons a args =>
+      simp only [List.zip_cons_cons, List.mapM_cons] at h
+      obtain ⟨b, eb, h⟩ := except_bind_ok h
+      obtain ⟨bs, ebs, h⟩ := except_bind_ok h
+      have hh := hb x a b eb
+      have ht := ih args bs ebs
+      cases h
+      simp only [RawExpr.nodesList, List.length_cons, Nat.mul_succ]
+      omega
+
+/-- The user-function call arm can spend each preprocessed argument's
+three-node reserve on its parameter's implicit byte conversion. -/
+theorem bytesPure_call_args_nodes {α : Type} (C : Contract) (Γ : ECtx)
+    (f : String) (params : List α) (width : α → Option Nat)
+    (args outs converted : List RawExpr)
+    (hb : ∀ a, a ∈ args → ∀ b, bytesPure C Γ a = .ok b → b.nodes + 3 ≤ 4 * a.nodes)
+    (hs : args.mapM (bytesPure C Γ) = .ok outs)
+    (hc : ((params.zip args).zip outs).mapM (fun p =>
+      toBytesAt? C Γ (width p.1.1) p.1.2 p.2) = .ok converted) :
+    (RawExpr.call f converted).nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+  have hn := (mapM_nodes_bound (bytesPure C Γ) args outs hb hs).2
+  have hw := zip_mapM_nodes_bound
+    (fun p b => toBytesAt? C Γ (width p.1) p.2 b) 3
+    (fun p b c h => toBytesAt?_nodes C Γ (width p.1) p.2 b c h)
+    (params.zip args) outs converted hc
+  simp only [RawExpr.nodes]
+  omega
+
+
+/-- Retain source/output correspondence while charging a postprocessing
+wrapper to each successful recursive argument rewrite. -/
+theorem paired_mapM_nodes_bound (F : RawExpr → Except String RawExpr)
+    (G : RawExpr → RawExpr → RawExpr) (args outs : List RawExpr)
+    (hb : ∀ a, a ∈ args → ∀ b, F a = .ok b → (G a b).nodes ≤ 4 * a.nodes)
+    (hs : args.mapM F = .ok outs) :
+    RawExpr.nodesList ((args.zip outs).map fun p => G p.1 p.2) ≤
+      4 * RawExpr.nodesList args := by
+  induction args generalizing outs with
+  | nil =>
+    simp only [List.mapM_nil, pure, Except.pure] at hs
+    cases hs
+    simp only [List.zip_nil_left, List.map_nil, RawExpr.nodesList, Nat.mul_zero, Nat.le_refl]
+  | cons a args ih =>
+    rw [List.mapM_cons] at hs
+    obtain ⟨b, eb, hs⟩ := except_bind_ok hs
+    obtain ⟨bs, ebs, hs⟩ := except_bind_ok hs
+    have hh := hb a (List.mem_cons_self ..) b eb
+    have ht := ih bs (fun a ha => hb a (List.mem_cons_of_mem _ ha)) ebs
+    cases hs
+    simp only [List.zip_cons_cons, List.map_cons, RawExpr.nodesList]
+    omega
+
+/-- The extra tuple reserve pays for ABI markers on tuple members as well
+as on ordinary arguments, retaining the recursive source/output pairing. -/
+theorem bytesPure_marked_args_nodes (C : Contract) (Γ : ECtx)
+    (mark : RawExpr → RawExpr → RawExpr) (hm : ∀ a b, (mark a b).nodes ≤ b.nodes + 1)
+    (args outs : List RawExpr)
+    (ih : ∀ a, a.nodes ≤ RawExpr.nodesList args → ∀ b,
+      bytesPure C Γ a = .ok b → b.nodes + 3 ≤ 4 * a.nodes)
+    (hs : args.mapM (bytesPure C Γ) = .ok outs) :
+    RawExpr.nodesList ((args.zip outs).map fun p => match p.1, p.2 with
+      | .tuple os, .tuple vs => .tuple ((os.zip vs).map fun p => mark p.1 p.2)
+      | _, _ => mark p.1 p.2) ≤ 4 * RawExpr.nodesList args := by
+  apply paired_mapM_nodes_bound (bytesPure C Γ) (fun o a => match o, a with
+    | .tuple os, .tuple vs => .tuple ((os.zip vs).map fun p => mark p.1 p.2)
+    | _, _ => mark o a) args outs ?_ hs
+  intro a ha b hb
+  have hna := RawExpr.nodes_lt_of_mem ha
+  dsimp only
+  split
+  · rename_i os vs
+    have ht := bytesPure_tuple_nodes C Γ os (.tuple vs)
+      (fun a ha b hb => ih a (by
+        have := RawExpr.nodes_lt_of_mem ha
+        simp only [RawExpr.nodes] at hna
+        omega) b hb) hb
+    have hz := zip_map_nodes_bound mark hm os vs
+    simp only [RawExpr.nodes] at ht ⊢
+    omega
+  · have hn := ih a hna b hb
+    have hw := hm a b
+    omega
+
+
+/-- Rebuilding the validated byte-prefix marker spends at most two nodes. -/
+theorem prefix_rebuild_nodes (f : String) (args : List RawExpr) (a b : RawExpr)
+    (ha : a.nodes < (RawExpr.call f args).nodes) (hb : b.nodes + 3 ≤ 4 * a.nodes) :
+    (RawExpr.call f [.call "bytes" [b]]).nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+  simp only [RawExpr.nodes, RawExpr.nodesList] at ha ⊢
+  omega
+
+/-- Every successful call preprocessing arm satisfies the affine node bound,
+assuming it for all smaller expressions, including nested tuple members. -/
+theorem bytesPure_call_nonarray_nodes (C : Contract) (Γ : ECtx) (f : String)
+    (args : List RawExpr) (out : RawExpr) (hf : f ≠ "#array")
+    (ih : ∀ a, a.nodes < (RawExpr.call f args).nodes → ∀ b,
+      bytesPure C Γ a = .ok b → b.nodes + 3 ≤ 4 * a.nodes)
+    (h : bytesPure C Γ (.call f args) = .ok out) :
+    out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+  have hargs (a : RawExpr) (ha : a ∈ args) := ih a (by
+    have := RawExpr.nodes_lt_of_mem ha
+    simp only [RawExpr.nodes]
+    omega)
+  rw [bytesPure_call C Γ f args hf] at h
+  extract_lets mark body erc isBytes bytes strings rebuild prefixStep at h
+  have hbody (u : PUnit) (hh : body u = .ok out) :
+      out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+    dsimp -zeta only [body] at hh
+    obtain ⟨outs, hs, htail⟩ := except_bind_ok hh
+    have hn := (mapM_nodes_bound (bytesPure C Γ) args outs hargs hs).2
+    extract_lets user abi dyn at htail
+    have hplain : (RawExpr.call f outs).nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+      simp only [RawExpr.nodes]
+      omega
+    have huser (u : PUnit) (hu : user u = .ok out) :
+        out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+      dsimp -zeta only [user] at hu
+      split at hu
+      · rename_i d hd
+        extract_lets convert at hu
+        split at hu
+        · cases hu; exact hplain
+        · simp only [pure_bind] at hu
+          dsimp only [convert] at hu
+          obtain ⟨converted, hc, hu⟩ := except_bind_ok hu
+          have hw := bytesPure_call_args_nodes C Γ f d.params
+            (fun p => lookupBy (p.1 ++ "#bytes") d.widths) args outs converted hargs hs hc
+          cases hu
+          exact hw
+      · cases hu; exact hplain
+    have habi (u : PUnit) (hb : abi u = .ok out) :
+        out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+      dsimp -zeta only [abi] at hb
+      split at hb
+      · have hm (a b : RawExpr) : (mark a b).nodes ≤ b.nodes + 1 := by
+          dsimp only [mark]
+          split
+          · simp only [RawExpr.nodes, RawExpr.nodesList]; omega
+          · omega
+        have hw := bytesPure_marked_args_nodes C Γ mark hm args outs
+          (fun a ha => ih a (by simp only [RawExpr.nodes]; omega)) hs
+        cases hb
+        simp only [RawExpr.nodes]
+        calc
+          _ ≤ 1 + 4 * RawExpr.nodesList args + 3 :=
+            Nat.add_le_add_right (Nat.add_le_add_left hw 1) 3
+          _ = _ := by omega
+      · simp only [pure_bind] at hb
+        exact huser PUnit.unit hb
+    have hdyn (u : PUnit) (hd : dyn u = .ok out) :
+        out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+      dsimp -zeta only [dyn] at hd
+      split at hd
+      · split at hd
+        · cases hd
+          simp only [RawExpr.nodesList, List.length_cons, List.length_nil] at hn
+          simp only [RawExpr.nodes]
+          omega
+        · cases hd
+      · simp only [pure_bind] at hd
+        exact habi PUnit.unit hd
+    split at htail
+    · split at htail
+      · rename_i o a heq
+        obtain ⟨rfl, rfl⟩ := Prod.mk.inj heq
+        extract_lets cast dynamic at htail
+        have hcast (u : PUnit) (hc : cast u = .ok out) :
+            out.nodes + 3 ≤ 4 * (RawExpr.call f [o]).nodes := by
+          dsimp only [cast] at hc
+          repeat' first
+            | (cases hc; simp only [RawExpr.nodes, RawExpr.nodesList, widenBytes_nodes,
+                List.length_cons, List.length_nil] at hn ⊢; omega)
+            | split at hc
+        have hdynamic (u : PUnit) (hd : dynamic u = .ok out) :
+            out.nodes + 3 ≤ 4 * (RawExpr.call f [o]).nodes := by
+          dsimp -zeta only [dynamic] at hd
+          split at hd
+          · cases hd
+            simp only [RawExpr.nodesList, List.length_cons, List.length_nil] at hn
+            simp only [RawExpr.nodes, RawExpr.nodesList]
+            omega
+          · simp only [pure_bind] at hd
+            exact hcast PUnit.unit hd
+        split at htail
+        · obtain ⟨k, _, hk⟩ := except_bind_ok htail
+          cases hk
+          simp only [RawExpr.nodes, RawExpr.nodesList]
+          omega
+        · simp only [pure_bind] at htail
+          exact hdynamic PUnit.unit htail
+      · cases htail
+    · simp only [pure_bind] at htail
+      exact hdyn PUnit.unit htail
+  have herc (u : PUnit) (he : erc u = .ok out) :
+      out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+    dsimp -zeta only [erc] at he
+    repeat' first
+      | exact hbody PUnit.unit he
+      | simp only [pure_bind] at he
+      | split at he
+      | cases he
+  have hbytes (u : PUnit) (he : bytes u = .ok out) :
+      out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+    dsimp -zeta only [bytes] at he
+    repeat' first
+      | exact herc PUnit.unit he
+      | simp only [pure_bind] at he
+      | split at he
+      | cases he
+  have hstrings (u : PUnit) (he : strings u = .ok out) :
+      out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+    dsimp -zeta only [strings] at he
+    repeat' first
+      | exact hbytes PUnit.unit he
+      | simp only [pure_bind] at he
+      | split at he
+      | cases he
+  have hprefix (u : PUnit) (hp : prefixStep u = .ok out) :
+      out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+    dsimp -zeta only [prefixStep] at hp
+    split at hp
+    · extract_lets go at hp
+      split at hp
+      · simp only [pure_bind] at hp
+        dsimp only [go] at hp
+        split at hp <;> obtain ⟨b, eb, hb⟩ := except_bind_ok hp
+        all_goals
+          dsimp only [rebuild] at hb
+          cases hb
+          apply prefix_rebuild_nodes f _ _ b ?_ (ih _ ?_ b eb) <;>
+            simp only [RawExpr.nodes, RawExpr.nodesList] <;> omega
+      · cases hp
+    · cases hp
+  split at h
+  · split at h
+    · split at h
+      · simp only [pure_bind] at h
+        exact hprefix PUnit.unit h
+      · cases h
+    · cases h
+  · simp only [pure_bind] at h
+    exact hstrings PUnit.unit h
+
+
+/-- Every successful call preprocessing arm, including the untouched array marker. -/
+theorem bytesPure_call_nodes (C : Contract) (Γ : ECtx) (f : String)
+    (args : List RawExpr) (out : RawExpr)
+    (ih : ∀ a, a.nodes < (RawExpr.call f args).nodes → ∀ b,
+      bytesPure C Γ a = .ok b → b.nodes + 3 ≤ 4 * a.nodes)
+    (h : bytesPure C Γ (.call f args) = .ok out) :
+    out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+  by_cases hf : f = "#array"
+  · subst f
+    rw [bytesPure_call_array] at h
+    cases h
+    have := RawExpr.nodes_pos (.call "#array" args)
+    omega
+  exact bytesPure_call_nonarray_nodes C Γ f args out hf ih h
+
+/-- Successful byte preprocessing has a uniform affine node bound, for
+all contracts and contexts. Its proof includes every expression constructor. -/
+theorem bytesPure_nodes (C : Contract) (Γ : ECtx) (e out : RawExpr)
+    (h : bytesPure C Γ e = .ok out) : out.nodes + 3 ≤ 4 * e.nodes := by
+  have ih (a : RawExpr) (ha : a.nodes < e.nodes) (b : RawExpr)
+      (hb : bytesPure C Γ a = .ok b) : b.nodes + 3 ≤ 4 * a.nodes :=
+    bytesPure_nodes C Γ a b hb
+  cases e <;> simp only [RawExpr.nodes] at ih
+  case num n =>
+    rw [(bytesPure_other C Γ).1 n] at h
+    cases h; simp only [RawExpr.nodes]; decide
+  case name x =>
+    rw [(bytesPure_other C Γ).2.1 x] at h
+    cases h; simp only [RawExpr.nodes]; decide
+  case bool b =>
+    rw [(bytesPure_other C Γ).2.2.1 b] at h
+    cases h; simp only [RawExpr.nodes]; decide
+  case env k =>
+    rw [(bytesPure_other C Γ).2.2.2 k] at h
+    cases h; simp only [RawExpr.nodes]; decide
+  case call f args => exact bytesPure_call_nodes C Γ f args out ih h
+  case field a f =>
+    exact bytesPure_field_nodes C Γ a out f (ih a (by omega)) h
+  case index a b =>
+    exact bytesPure_index_nodes C Γ a b out (ih a (by omega)) (ih b (by omega)) h
+  case binop op a b =>
+    exact bytesPure_binop_nodes C Γ op a b out (ih a (by omega)) (ih b (by omega)) h
+  case unop op a => exact bytesPure_unop_nodes C Γ op a out (ih a (by omega)) h
+  case ternary c a b =>
+    exact bytesPure_ternary_nodes C Γ c a b out
+      (ih c (by omega)) (ih a (by omega)) (ih b (by omega)) h
+  case assign l r =>
+    exact (bytesPure_assignment_nodes C Γ l r (ih l (by omega)) (ih r (by omega))).1 out h
+  case opAssign op l r =>
+    exact (bytesPure_assignment_nodes C Γ l r (ih l (by omega)) (ih r (by omega))).2 op out h
+  case tuple args =>
+    have ht := bytesPure_tuple_nodes C Γ args out (fun a ha => ih a (by
+      have := RawExpr.nodes_lt_of_mem ha
+      omega)) h
+    omega
+  case named f ns args =>
+    rw [bytesPure_named] at h
+    obtain ⟨bs, hs, h⟩ := except_bind_ok h
+    have hn := (mapM_nodes_bound (bytesPure C Γ) args bs (fun a ha => ih a (by
+      have := RawExpr.nodes_lt_of_mem ha
+      omega)) hs).2
+    cases h
+    simp only [RawExpr.nodes]
+    omega
+  case incDec op a =>
+    rw [bytesPure_incDec] at h
+    obtain ⟨a', ea, h⟩ := except_bind_ok h
+    have hn := ih a (by omega) a' ea
+    cases h
+    simp only [RawExpr.nodes]
+    omega
+  case newArr T a =>
+    rw [bytesPure_newArr] at h
+    obtain ⟨a', ea, h⟩ := except_bind_ok h
+    have hn := ih a (by omega) a' ea
+    cases h
+    simp only [RawExpr.nodes]
+    omega
+  case modular op a b k =>
+    rw [bytesPure_modular] at h
+    obtain ⟨a', ea, h⟩ := except_bind_ok h
+    obtain ⟨b', eb, h⟩ := except_bind_ok h
+    obtain ⟨k', ek, h⟩ := except_bind_ok h
+    have hna := ih a (by omega) a' ea
+    have hnb := ih b (by omega) b' eb
+    have hnk := ih k (by omega) k' ek
+    cases h
+    simp only [RawExpr.nodes]
+    omega
+termination_by e.nodes
+decreasing_by assumption
+
 end Solidity.ElabV3
