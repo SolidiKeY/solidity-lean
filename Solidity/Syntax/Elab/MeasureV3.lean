@@ -1056,10 +1056,11 @@ theorem bytesStmt_weighted_height (C : Contract) (Γ : ECtx) (s out : RawStmt)
   have hb := mapExprsM_weighted_height 16 (by decide) (bytesPure C Γ)
     (bytesPure_weighted_height C Γ) s mid hm
   split at h
+  case h_5 => cases h; omega
   all_goals
-    repeat' (obtain ⟨_, _, h⟩ := bind_success h)
+    obtain ⟨converted, hc, h⟩ := bind_success h
     cases h
-    try have hc := toBytesAt?_height C Γ _ _ _ _ ‹toBytesAt? C Γ _ _ _ = .ok _›
+    have hcast := toBytesAt?_height C Γ _ _ _ converted hc
     simp only [RawStmt.exprs, ElabCallHeight.heights, Option.toList_some] at hb ⊢
     omega
 
