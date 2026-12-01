@@ -56,8 +56,10 @@ theorem target_zero (a : Scalar.Word) (caller : Stack) :
     (congrArg (fun value : Scalar.Word => some (value :: ([a,0] ++ caller))) (result_zero a))
 
 theorem trace (h : Int) : heightTrace code h = [h,h+1,h+2,h+1,h+2,h+3,h+2,h+1,h+1] := by
-  change [h,(h)+(1),((h)+(1))+(1),(((h)+(1))+(1))+(-1),((((h)+(1))+(1))+(-1))+(1),(((((h)+(1))+(1))+(-1))+(1))+(1),((((((h)+(1))+(1))+(-1))+(1))+(1))+(-1),(((((((h)+(1))+(1))+(-1))+(1))+(1))+(-1))+(-1),((((((((h)+(1))+(1))+(-1))+(1))+(1))+(-1))+(-1))+(0)] = _
-  simp only [Int.add_assoc,Int.reduceAdd,Int.add_zero]
+  simpa only [actual_code,heightTrace,stackDelta,numericDelta,Scalar.unary,Scalar.binary,
+    Scalar.ternary,Bool.false_eq_true,Option.isSome_none,Option.isSome_some,if_false,if_true,Int.zero_add,
+    Int.add_assoc,Int.reduceAdd,Int.add_zero,List.map_cons,List.map_nil] using
+    ShapeCapacity.trace_shift code 0 h
 
 theorem capacity_exact (height : Int) :
     stackBound code height = true ↔ 0 ≤ height ∧ height+3 ≤ 1024 := by
