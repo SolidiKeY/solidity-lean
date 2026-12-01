@@ -1834,7 +1834,7 @@ example : Goals.compilerStructuralTotalWide := Backend.compiler_structural_total
 -- No source-height cutoff excludes an inhabitant available at another depth.
 example (b n : Nat) (K L : AliasEnv) (P : Prog C Γ Γ)
     (hs : MemoryCallsAtDepthSyntax b n K P L) (free : Evm.Prog.pushes P = 0) :
-    MemoryCallsProgSyntax b K P L := memoryCallsProgSyntax_iff_anyDepth.mpr ⟨⟨n, hs⟩, free⟩
+    MemoryCallsProgSyntax b K P L := Iff.mpr memoryCallsProgSyntax_iff_anyDepth ⟨⟨n, hs⟩, free⟩
 
 example (b n m : Nat) (K L : AliasEnv) (P : Prog C Γ Γ)
     (hs : MemoryCallsAtDepthSyntax b n K P L) (bound : sourceCallHeight P ≤ m) :
