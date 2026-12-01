@@ -36,7 +36,7 @@ async function run(){
   const began=performance.now(),files=sources(corpus);assert.ok(files.length,'No benchmark Solidity sources');
   const incoming=new PassThrough(),outgoing=new PassThrough(),server=startServer(incoming,outgoing),rpc=new RpcPeer(outgoing,incoming);
   const samples=Object.fromEntries(['hover','completion','signatureHelp','definition','codeLens','diagnosticsAfterEdit','counterexampleView','verifyFunction'].map(name=>[name,[]]));
-  const perFile=[],waiters=new Set(),diagnosticPhases=[],compiling=new Map();let activeView,backendCalls=0,latestReport;
+  const perFile=[],waiters=new Set(),diagnosticPhases=[],compiling=new Map();let activeView,backendCalls=0,latestReport,editWork;
   rpc.onNotification('solidityLean/report',params=>{latestReport=params;activeView?.receive(params);});
   rpc.onNotification('solidityLean/status',params=>{if(params.state==='compiling')compiling.set(params.uri+':'+params.version,performance.now());});
   rpc.onNotification('textDocument/publishDiagnostics',params=>{for(const waiter of waiters)waiter(params);});
@@ -46,6 +46,14 @@ async function run(){
   try{
     await request('initialize',{rootUri:pathToFileURL(root).href,capabilities:{},initializationOptions:{settings:{automaticVerification:'never',workers:1}}});
     rpc.notify('initialized',{});
+    // Attribute edit overhead without replacing any work or changing its endpoint.
+    for(const [method,field] of [['change','changeMs'],['fingerprint','fingerprintMs']]){
+      const original=server.service[method];
+      server.service[method]=function(...args){
+        const work=editWork,start=performance.now();
+        try{return original.apply(this,args);}finally{if(work)work[field]+=performance.now()-start;}
+      };
+    }
     // Only Lean work is replaced. Real solc, indexing, project snapshots,
     // fingerprinting, validation, publication and JSON-RPC stay on the path.
     server.service.testing.verify=async task=>{
@@ -88,15 +96,18 @@ async function run(){
         // Fresh report resets view selection; includes symbol/definition queries.
         await measure('counterexampleView',()=>activeView.show());
         const next=text+'\n// editor latency trial '+trial+'\n',nextVersion=version+1;
+        editWork={changeMs:0,fingerprintMs:0};
         const receipt=await notificationTiming({waiters,
           // didChange immediately migrates diagnostics; await actual compilation.
           accept:params=>params.uri===uri&&params.version===nextVersion&&!!doc.compiled,
           send:()=>rpc.notify('textDocument/didChange',{textDocument:{uri,version:nextVersion},contentChanges:[{range:{start:language.position(text,text.length),end:language.position(text,text.length)},text:next.slice(text.length)}]})
         });
+        const work=editWork;editWork=null;
         if(recording){
           samples.diagnosticsAfterEdit.push(receipt.elapsedMs);
           const resumedAt=performance.now();
-          diagnosticPhases.push({file:path.relative(root,file),trial,
+          diagnosticPhases.push({file:path.relative(root,file),trial,...work,
+            debounceAndDispatchMs:compiling.get(uri+':'+nextVersion)-receipt.startedAt-work.changeMs-work.fingerprintMs,
             scheduleAndRefreshMs:compiling.get(uri+':'+nextVersion)-receipt.startedAt,
             compileMs:doc.compileMs,
             indexAndPublicationMs:receipt.receivedAt-compiling.get(uri+':'+nextVersion)-doc.compileMs,

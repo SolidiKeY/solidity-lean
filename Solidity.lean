@@ -2298,6 +2298,8 @@ import Solidity.Correctness.Lowering.Sim.Match.CompositionV2
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV2
 import Solidity.Correctness.Lowering.Sim.Match.Relations
 import Solidity.Correctness.Lowering.Sim.Match.StatementV2
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.Arithmetic
 import Solidity.Correctness.Lowering.Sim.PassList
 import Solidity.Correctness.Lowering.Sim.Session.Backward
 import Solidity.Correctness.Lowering.Sim.Session.Backward.NoDiagram
@@ -4208,6 +4210,7 @@ import Solidity.Syntax.Elab.NarrowPreprocessingHeight
 import Solidity.Syntax.Elab.NarrowPreprocessingTraversal
 import Solidity.Syntax.Elab.Panic
 import Solidity.Syntax.Elab.SliceCopy
+import Solidity.Syntax.Elab.StatementPreprocessingControl
 import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Elab.Values
 import Solidity.Syntax.Elab.ValuesV2

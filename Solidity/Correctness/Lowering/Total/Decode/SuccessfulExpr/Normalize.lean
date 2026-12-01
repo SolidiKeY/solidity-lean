@@ -547,6 +547,41 @@ theorem orderNamed_claimed_call {funs f args es c t}
   rw [orderNamed_children step]
   simp only [descend, children, bind, pure, Except.bind, Except.pure]
 
+/-- A normalized registered call may generate a Source deletion. Actual lvalue
+inference and both original refusal guards derive the parent inference; raw data
+arguments need no fabricated typing or bijection with the generated location. -/
+theorem orderNamed_claimed_delete_infer_eval {funs f args es entry sa τ n}
+    {lhs : Source.LVal Γ sa τ}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.unaryPrefix .delete sa))
+    (inference : Source.LVal.inferN n Γ sa = some ⟨τ, lhs⟩)
+    (notMapping : τ.isMapping = false) (allowed : Γ.deleteRefused τ sa = false)
+    (locationMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.unaryPrefix .delete sa) (.tuple []) := .delete lhs notMapping allowed
+    let loc : AnnotatedExpr.LValue Γ.env Γ.tys τ := ⟨lhs.toR, locationMode⟩
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.tuple []) :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => locationMode)⟩
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.unaryPrefix .delete sa) ∧
+      Typed.inferN (n + 1) Γ (.unaryPrefix .delete sa) = some ⟨.tuple [], dt⟩ ∧
+      (AnnotatedExpr.Term.expr built.erase).at [0] = some (.lval lhs.toR) ∧
+      built.mode.child 0 = locationMode ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known =
+          Source.withLibraryCalldata known (.tuple []) (do
+            Source.deleteLoc {F with checked := ambient} fuel
+              (← loc.eval G {F with checked := ambient} fuel plan known)
+            pure Source.RVal.unit)) := by
+  dsimp only
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, inferN_delete inference notMapping allowed, rfl, rfl, ?_⟩
+  · intro G F fuel plan known
+    rfl
+
 /-- Tuple spelling uses the actual normalized list, retaining its first two components and tail. -/
 theorem orderNamed_tuple {funs args a b rest sa sb ts}
     (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.tuple args))) = .ok (a::b::rest))
@@ -1245,6 +1280,60 @@ theorem orderNamed_input_incDec (C : Contract) {funs op a a' sa}
     simp only [descend, ha, bind, pure, Except.bind, Except.pure]
   · cases op <;> first | exact ⟨_, ⟨.preInc ca⟩⟩ | exact ⟨_, ⟨.preDec ca⟩⟩ |
       exact ⟨_, ⟨.postInc ca⟩⟩ | exact ⟨_, ⟨.postDec ca⟩⟩
+
+/-- Canonical Source spelling of the four existing update tags. -/
+def updateSpelling (op : IncDec) (a : Syn .expr) : Syn .expr :=
+  match op with
+  | .preInc => .unaryPrefix .inc a
+  | .preDec => .unaryPrefix .dec a
+  | .postInc => .unarySuffix .inc a
+  | .postDec => .unarySuffix .dec a
+
+private theorem inferN_update {a τ n} {lhs : Source.LVal Γ a τ} (op : IncDec)
+    (inference : Source.LVal.inferN n Γ a = some ⟨τ, lhs⟩) (numeric : τ.isNumeric = true) :
+    ∃ dt : Typed Γ (updateSpelling op a) τ,
+      Typed.inferN (n + 1) Γ (updateSpelling op a) = some ⟨τ, dt⟩ ∧
+      dt.toR = .incDec op.isIncrement op.isPre lhs.toR := by
+  cases op
+  · exact ⟨_, inferN_preInc inference numeric, rfl⟩
+  · exact ⟨_, inferN_preDec inference numeric, rfl⟩
+  · exact ⟨_, inferN_suffix .inc inference numeric, rfl⟩
+  · exact ⟨_, inferN_suffix .dec inference numeric, rfl⟩
+
+/-- Actual normalized updates infer from the immediate numeric lvalue child.
+The lvalue remains a helper with its complete mode, evaluated in the parent frame;
+both forms write the new value and only the prefix/postfix result differs. -/
+theorem orderNamed_update_infer_eval (C : Contract) (op : IncDec) {funs a a' sa τ n}
+    {lhs : Source.LVal Γ sa τ}
+    (child : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.incDec op a)) a = .ok a')
+    (carrier : Input T R C a' sa)
+    (inference : Source.LVal.inferN n Γ sa = some ⟨τ, lhs⟩) (numeric : τ.isNumeric = true)
+    (locationMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let loc : AnnotatedExpr.LValue Γ.env Γ.tys τ := ⟨lhs.toR, locationMode⟩
+    let built := AnnotatedExpr.Expr.incDec op.isIncrement op.isPre ambient loc
+    (.incDec op a : RawExpr).orderNamed funs = .ok (.incDec op a') ∧
+      Nonempty (Input T R C (.incDec op a') (updateSpelling op sa)) ∧
+      ∃ dt : Typed Γ (updateSpelling op sa) τ,
+        Typed.inferN (n + 1) Γ (updateSpelling op sa) = some ⟨τ, dt⟩ ∧
+        built.erase = dt.toR ∧
+        (AnnotatedExpr.Term.expr built.erase).at [0] = some (.lval lhs.toR) ∧
+        built.mode.child 0 = locationMode ∧
+        (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+          (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+          built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ (do
+            let target ← loc.eval G {F with checked := ambient} fuel plan known
+            let old ← Source.readLoc {F with checked := ambient} target
+            let new ← Source.EM.lift (Source.incDecVal ambient op.isIncrement old)
+            Source.writeLoc {F with checked := ambient} fuel target new
+            pure (.val (if op.isPre then new else old)))) := by
+  dsimp only
+  obtain ⟨dt, inferred, resolved⟩ := inferN_update op inference numeric
+  refine ⟨(orderNamed_input_incDec C child carrier).1, ?_, dt, inferred,
+    resolved.symm, rfl, rfl, ?_⟩
+  · cases op <;> first | exact ⟨.preInc carrier⟩ | exact ⟨.preDec carrier⟩ |
+      exact ⟨.postInc carrier⟩ | exact ⟨.postDec carrier⟩
+  · intro G F fuel plan known
+    exact AnnotatedExpr.Expr.eval_incDec G F fuel op.isIncrement op.isPre ambient _ plan known
 
 /-- Assignment reconstructs each original carrier after its own actual child run. -/
 theorem orderNamed_input_assign (C : Contract) {funs l r l' r' sl sr}
