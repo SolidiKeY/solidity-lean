@@ -939,6 +939,97 @@ theorem orderNamed_claimed_internal_infer_eval
   · intro G F fuel plan known
     rfl
 
+/-- Named ordering and actual Source struct selection preserve the converted
+member arguments, their complete modes, and the allocation computation. -/
+theorem orderNamed_struct_infer_eval {funs f g ns args d es ts σs n dn fs}
+    {da : Source.TypedArgs Γ ts σs}
+    (found : funs.find? (·.1 == f) = some (g, d))
+    (names : (ns.length == (d.params.map Prod.fst).length &&
+      (d.params.map Prod.fst).all ns.contains) = true)
+    (effects : (ns != d.params.map Prod.fst && args.any (·.hasIncDec)) = false)
+    (children : ((d.params.map Prod.fst).map fun key =>
+      (Semantics.lookupBy key (ns.zip args)).getD (.num 0)).mapM
+        (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.named f ns args))) = .ok es)
+    (unclaimed : R.claims f = false) (spells : ExprsX T R es ts)
+    (inference : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (conversion : Γ.convTarget f = none) (selected : Γ.structOf f = some dn)
+    (fields : Γ.env.structFields dn .memory = some fs)
+    (fit : Source.argsFit Γ.isBase Γ.mapFree σs (fs.map Prod.snd) = true)
+    (argumentMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.call (.ident f) (.positional ts)) (.struct .memory dn) :=
+      .structNew selected fields da fit
+    let converted := da.toR.convert (fs.map Prod.snd) fit
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.struct .memory dn) :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => argumentMode)⟩
+    (.named f ns args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.call (.ident f) (.positional ts)) ∧
+      Typed.inferN (n + 1) Γ (.call (.ident f) (.positional ts)) = some ⟨_, dt⟩ ∧
+      (∀ path, built.mode (0 :: path) = argumentMode path) ∧
+      (∀ path σ (e : Source.RExpr Γ.env Γ.tys σ),
+        (AnnotatedExpr.Term.convArgs converted).at path = some (.expr e) ↔
+          (AnnotatedExpr.Term.args da.toR).at path = some (.expr e)) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known =
+          Source.withLibraryCalldata known (.struct .memory dn) (do
+            let vs ← AnnotatedExpr.evalConvArgs G {F with checked := ambient} fuel
+              argumentMode converted plan known
+            let values ← Source.fieldsOf vs (Γ.env.layout.fields dn)
+            pure (.val (← Source.allocRef (Source.Data.struct values))))) := by
+  dsimp only
+  refine ⟨?_, .call f unclaimed spells,
+    inferN_structNew inference conversion selected fields fit, (fun _ => rfl), ?_, ?_⟩
+  · exact (orderNamed_named_run funs f g ns args (.call f es) d found).mpr
+      ⟨names, effects, es, rfl, children⟩
+  · intro path σ e
+    exact AnnotatedExpr.Term.convert_occurrence da.toR _ path e
+  · intro G F fuel plan known
+    rfl
+
+/-- Registered named spellings may generate a different struct and argument list.
+Only the actual spelling and immediate Source inference/selection are consumed. -/
+theorem orderNamed_claimed_struct_infer_eval
+    {funs f g ns args d es entry target ts σs n dn fs}
+    {da : Source.TypedArgs Γ ts σs}
+    (found : funs.find? (·.1 == f) = some (g, d))
+    (names : (ns.length == (d.params.map Prod.fst).length &&
+      (d.params.map Prod.fst).all ns.contains) = true)
+    (effects : (ns != d.params.map Prod.fst && args.any (·.hasIncDec)) = false)
+    (children : ((d.params.map Prod.fst).map fun key =>
+      (Semantics.lookupBy key (ns.zip args)).getD (.num 0)).mapM
+        (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.named f ns args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.call (.ident target) (.positional ts)))
+    (inference : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (conversion : Γ.convTarget target = none) (selected : Γ.structOf target = some dn)
+    (fields : Γ.env.structFields dn .memory = some fs)
+    (fit : Source.argsFit Γ.isBase Γ.mapFree σs (fs.map Prod.snd) = true)
+    (argumentMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.call (.ident target) (.positional ts)) (.struct .memory dn) :=
+      .structNew selected fields da fit
+    let converted := da.toR.convert (fs.map Prod.snd) fit
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.struct .memory dn) :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => argumentMode)⟩
+    (.named f ns args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.call (.ident target) (.positional ts)) ∧
+      Typed.inferN (n + 1) Γ (.call (.ident target) (.positional ts)) = some ⟨_, dt⟩ ∧
+      (∀ path, built.mode (0 :: path) = argumentMode path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known =
+          Source.withLibraryCalldata known (.struct .memory dn) (do
+            let vs ← AnnotatedExpr.evalConvArgs G {F with checked := ambient} fuel
+              argumentMode converted plan known
+            let values ← Source.fieldsOf vs (Γ.env.layout.fields dn)
+            pure (.val (← Source.allocRef (Source.Data.struct values))))) := by
+  dsimp only
+  refine ⟨?_, .claimed registered spelled,
+    inferN_structNew inference conversion selected fields fit, (fun _ => rfl), ?_⟩
+  · exact (orderNamed_named_run funs f g ns args (.call f es) d found).mpr
+      ⟨names, effects, es, rfl, children⟩
+  · intro G F fuel plan known
+    rfl
+
 /-- Ordinary fields preserve a nested original-input carrier, including wrapping tags. -/
 theorem orderNamed_input_field (C : Contract) {funs a a' f s}
     (child : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.field a f)) a = .ok a')
