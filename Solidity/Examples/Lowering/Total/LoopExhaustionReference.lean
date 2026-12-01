@@ -147,5 +147,4 @@ example : ∃ q, (execute ((Program.ofSource emptySource).assume "guard" (.bool 
   rw [false_assumption_result] at hq
   cases hq
   rfl
-
 end Solidity.Examples.Lowering.Total.LoopExhaustionReference
