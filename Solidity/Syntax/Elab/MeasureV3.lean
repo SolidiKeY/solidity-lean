@@ -50,6 +50,52 @@ def exprPotentials (w : ExprWeights) : List RawExpr → Nat
   | a :: args => max (exprPotential w a) (exprPotentials w args)
 end
 
+/-- The v2 expression height is one instance of the parameterized algebra. -/
+def v2Weights : ExprWeights where
+  atom := 1
+  unary := 1
+  binary := fun _ => 1
+  ternary := 1
+  assignment := 1
+  compound := fun _ => 1
+  call := ElabCallHeight.cost
+  named := 2
+  tuple := 1
+
+mutual
+/-- Existing expression-height bounds transfer at the original weights. -/
+theorem exprPotential_v2Weights : (e : RawExpr) →
+    exprPotential v2Weights e = ElabCallHeight.height e
+  | .field a _ | .unop _ a | .incDec _ a | .newArr _ a =>
+      congrArg (fun n : Nat => 1 + n) (exprPotential_v2Weights a)
+  | .index a b | .binop _ a b | .assign a b | .opAssign _ a b =>
+      congrArg (fun n : Nat => 1 + n)
+        (congr (congrArg Nat.max (exprPotential_v2Weights a)) (exprPotential_v2Weights b))
+  | .ternary c a b | .modular _ c a b =>
+      congrArg (fun n : Nat => 1 + n)
+        (congr (congrArg Nat.max (exprPotential_v2Weights c))
+          (congr (congrArg Nat.max (exprPotential_v2Weights a)) (exprPotential_v2Weights b)))
+  | .call f args =>
+      congrArg (fun n : Nat => ElabCallHeight.cost f + n) (exprPotentials_v2Weights args)
+  | .named f _ args =>
+      congrArg (fun n : Nat => 2 + ElabCallHeight.cost f + n) (exprPotentials_v2Weights args)
+  | .tuple args => congrArg (fun n : Nat => 1 + n) (exprPotentials_v2Weights args)
+  | .num _ | .name _ | .bool _ | .env _ => rfl
+termination_by e => sizeOf e
+decreasing_by all_goals simp_wf <;> omega
+
+/-- Existing argument-list bounds transfer at the original weights. -/
+theorem exprPotentials_v2Weights : (args : List RawExpr) →
+    exprPotentials v2Weights args = ElabCallHeight.heights args
+  | [] => rfl
+  | a :: args =>
+      show max (exprPotential v2Weights a) (exprPotentials v2Weights args) =
+        max (ElabCallHeight.height a) (ElabCallHeight.heights args) from
+        congr (congrArg Nat.max (exprPotential_v2Weights a)) (exprPotentials_v2Weights args)
+termination_by args => sizeOf args
+decreasing_by all_goals simp_wf <;> omega
+end
+
 /-- Every argument is bounded by the maximum, including duplicated arguments. -/
 theorem argument_le (w : ExprWeights) {a : RawExpr} {args : List RawExpr}
     (h : a ∈ args) : exprPotential w a ≤ exprPotentials w args := by
