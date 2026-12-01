@@ -62,6 +62,55 @@ theorem named_inferN (C : Contract) [FreshNames] (rc : ElabRec C)
       ExprX T R out.2 t ∧ Typed.inferN n Γ t = some ⟨τ, d⟩ := by
   exact child out st' m' ((named_run C rc f ns args sc st st' m m' out).mp run).2.2.2
 
+universe u
+
+private def conversionDispatch (Γ : Source.Ctx)
+    (motive : Option STy → (args : Syn (.list .expr)) → (σs : List STy) →
+      Source.TypedArgs Γ args σs → (Σ τs, Source.TypedArgs Γ args τs) → Sort u)
+    (x : Option STy) (args : Syn (.list .expr)) (σs : List STy)
+    (da : Source.TypedArgs Γ args σs) (discr : Σ τs, Source.TypedArgs Γ args τs)
+    (convert : ∀ (τ : STy) (a : Syn .expr) (σ : STy) (dx : Typed Γ a σ)
+      (discr : Σ τs, Source.TypedArgs Γ (.cons a .nil) τs),
+      x = some τ → motive (some τ) (.cons a .nil) [σ] (.cons dx .nil) discr)
+    (fallback : ∀ (x' : Option STy) (args : Syn (.list .expr)) (σs : List STy)
+      (da : Source.TypedArgs Γ args σs) (discr : Σ τs, Source.TypedArgs Γ args τs),
+      x = x' → motive x' args σs da discr) : motive x args σs da discr :=
+  show motive (id x) args σs da discr from
+    match h : id x, args, σs, da with
+    | some τ, .cons _ .nil, [σ], .cons dx .nil => convert τ _ σ dx discr h
+    | _, args, σs, da => fallback _ args σs da discr h
+
+
+private theorem conversion_none {motive x args σs da discr h_1 h_2} (hx : x = none) :
+    conversionDispatch Γ motive x args σs da discr h_1 h_2 = h_2 x args σs da discr rfl := by
+  subst hx; rfl
+/-- A fixed dispatch head for the actual call procedure; proved by reduction. -/
+private theorem call_dispatch {Γ : Source.Ctx} {n f args} :
+    Typed.inferN (n+1) Γ (.call (.ident f) (.positional args)) =
+      (Source.TypedArgs.inferN n Γ args >>= fun ⟨σs, da⟩ =>
+        conversionDispatch Γ
+          (fun _ args _ _ _ => Option (Σ τ, Typed Γ (.call (.ident f) (.positional args)) τ))
+          (Γ.convTarget f) args σs da ⟨σs, da⟩
+          (fun τ _ σ dx _ hct =>
+            if he : STy.explicit Γ.isBase Γ.mapFree σ τ = true then
+              pure ⟨τ, .convUser hct dx he⟩ else none)
+          (fun _ _ σs da _ _ =>
+            match hs : Γ.structOf f with
+            | some dn =>
+              match hf : Γ.env.structFields dn .memory with
+              | some fs =>
+                if hfit : Source.argsFit Γ.isBase Γ.mapFree σs (fs.map Prod.snd) = true then
+                  pure ⟨_, .structNew hs hf da hfit⟩ else none
+              | none => none
+            | none =>
+              match hr : Γ.resolve f with
+              | some (.builtin b) =>
+                match hst : b.status, ht : b.callTy Γ.isBase Γ.mapFree σs with
+                | .admitted _, some τ => pure ⟨τ, .builtinCall hr hst da ht⟩
+                | _, _ => none
+              | _ => Source.inferCall Γ f _ σs da)) := by
+  rfl'
+
 /-- The positional Source struct constructor uses actual argument inference,
 conversion resolution, declaration lookup, and member-fit guards. -/
 theorem inferN_structNew {n : Nat} {f : String} {args : Syn (.list .expr)}
@@ -73,11 +122,9 @@ theorem inferN_structNew {n : Nat} {f : String} {args : Syn (.list .expr)}
     (hfit : Source.argsFit Γ.isBase Γ.mapFree σs (fs.map Prod.snd) = true) :
     Typed.inferN (n + 1) Γ (.call (.ident f) (.positional args)) =
       some ⟨_, .structNew hs hf da hfit⟩ := by
-  show (Source.TypedArgs.inferN n Γ args >>= _) = _
-  rw [ha]
+  rw [call_dispatch, ha]
   dsimp only [bind, Option.bind]
-  set_option smartUnfolding false in
-    with_unfolding_all rw [CalleeInference.convMatch_none hc]
+  rw [conversion_none hc]
   split <;> rename_i h <;> have he := h.symm.trans hs <;> cases he
   split <;> rename_i h <;> have he := h.symm.trans hf <;> cases he
   simp [hfit]
@@ -536,11 +583,9 @@ theorem inferN_builtin {Γ : Source.Ctx} {n f args σs b τ feature}
     (ht : b.callTy Γ.isBase Γ.mapFree σs = some τ) :
     Typed.inferN (n+1) Γ (.call (.ident f) (.positional args)) =
       some ⟨τ, .builtinCall hr hst da ht⟩ := by
-  show (Source.TypedArgs.inferN n Γ args >>= _) = _
-  rw [ha]
+  rw [call_dispatch, ha]
   dsimp only [bind, Option.bind]
-  set_option smartUnfolding false in
-    with_unfolding_all rw [CalleeInference.convMatch_none (show Γ.convTarget f = none by simp [Source.Ctx.convTarget, hr])]
+  rw [conversion_none (show Γ.convTarget f = none by simp [Source.Ctx.convTarget, hr])]
   have hs : Γ.structOf f = none := by simp only [Source.Ctx.structOf, hr]
   split
   · rename_i dn hs'; rw [hs] at hs'; cases hs'
