@@ -1,6 +1,6 @@
 # Editor latency benchmark
 
-Run `bash scripts/ci/editor-perf.sh` from any directory. Use the existing compiler setup (`SOLKEY_ROOT` / `SOLJSON_DIR` as supported by the LSP worker); no new package is needed.
+Run `bash scripts/ci/editor-perf.sh` from any directory. Use the existing compiler setup (`SOLKEY_ROOT` as supported by the LSP worker); no new package is needed.
 
 The runner recursively opens every `.sol` under `Solidity/Examples/Benchmark` with language ID `solidity`. Lean modules and AST fixtures are not Solidity source documents. It uses the existing LSP server and byte-framed JSON-RPC over paired streams, the real compiler worker, and the actual counterexample view command with the VS Code test API mock. The injected backend supplies transport-fixture counterexamples, not proofs; wall-clock renderer and real Lean proof times are outside this benchmark.
 
