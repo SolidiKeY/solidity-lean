@@ -24,7 +24,8 @@ async function run(){
   rpc.onNotification('solidityLean/report',params=>{latestReport=params;activeView?.receive(params);});
   rpc.onNotification('textDocument/publishDiagnostics',params=>{for(const waiter of waiters)waiter(params);});
   const request=(method,params)=>rpc.request(method,params,{timeoutMs:5000});
-  const measure=async(name,action)=>{const start=performance.now();const result=await action();samples[name].push(performance.now()-start);return result;};
+  let recording=false;
+  const measure=async(name,action)=>{const start=performance.now();const result=await action();if(recording)samples[name].push(performance.now()-start);return result;};
   try{
     await request('initialize',{rootUri:pathToFileURL(root).href,capabilities:{},initializationOptions:{settings:{automaticVerification:'never',workers:1}}});
     rpc.notify('initialized',{});
@@ -35,7 +36,7 @@ async function run(){
       const fn=doc.index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name===task.options.function.split('(')[0]);
       assert.ok(fn,'selected function reached injected backend');
       return {results:[{source:task.source,sourceHash:hash(task.text),contract:task.options.contract,function:fn.name,signature:task.options.function,
-        status:'refuted',range:doc.index.nodeRange(fn),counterexample:evidence({arguments:[],initialStorage:'duration = 9'})}],errors:[]};
+        status:'refuted',range:doc.index.nodeRange(fn),counterexample:evidence({arguments:[],initialStorage:doc.index.nodes.filter(n=>n.nodeType==='VariableDeclaration'&&n.stateVariable&&/^uint/.test(n.typeDescriptions?.typeString)).map(n=>n.name+' = 9').join('; ') || 'default'})}],errors:[]};
     };
     for(const file of files){
       let text=fs.readFileSync(file,'utf8'),version=1;const uri=pathToFileURL(file).href;
@@ -57,7 +58,8 @@ async function run(){
       const first=await verify();assert.equal(first.results[0].status,'refuted');assert.ok(latestReport);
       const before=Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.length]));
       await activeView.show();
-      for(let trial=0;trial<20;trial++){
+      for(let trial=-1;trial<20;trial++){
+        recording=trial>=0;
         assert.ok(await measure('hover',()=>request('textDocument/hover',{textDocument:ref(),position:point})),'nonempty hover');
         const completion=await measure('completion',()=>request('textDocument/completion',{textDocument:ref(),position:point}));assert.ok(completion.items.some(i=>i.label===fn.name));
         const help=await measure('signatureHelp',()=>request('textDocument/signatureHelp',{textDocument:ref(),position:signaturePoint}));assert.ok(help?.signatures.some(s=>s.label.startsWith(fn.name+'(')));
@@ -82,7 +84,7 @@ async function run(){
         assert.equal(doc.compiled.sourceHash??doc.compiled.fixture.header.sourceSha256,hash(text));
         await verify(); // restore current report outside language-service measurements
       }
-      perFile.push({file:path.relative(root,file),coldAnalysisMs,features:Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.length-before[k]]))});
+      perFile.push({file:path.relative(root,file),coldAnalysisMs,features:summarize(Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.slice(before[k])])) )});
       activeView.dispose();activeView=null;rpc.notify('textDocument/didClose',{textDocument:{uri}});
     }
   }finally{
@@ -90,7 +92,7 @@ async function run(){
   }
   const results=summarize(samples),elapsedMs=performance.now()-began;
   console.log(JSON.stringify({schemaVersion:1,node:process.version,scope:'All recursive .sol files in Benchmark; real compiler and LSP byte framing; injected zero-work Lean proof; VS Code API mock, no renderer timing',warmups:1,trialsPerFile:20,files:perFile,backendCalls,elapsedMs,samples,results},null,2));
-  const failed=Object.entries(results).filter(([,r])=>!Number.isFinite(r.p95Ms)||r.p95Ms>=r.budgetMs);
+  const failed=perFile.flatMap(file=>Object.entries(file.features).filter(([,r])=>!Number.isFinite(r.p95Ms)||r.p95Ms>=r.budgetMs).map(([name,r])=>({file:file.file,name,...r})));
   for(const [name,r] of Object.entries(results))console.error(name+': p50='+r.p50Ms.toFixed(2)+'ms p95='+r.p95Ms.toFixed(2)+'ms budget<'+r.budgetMs+'ms');
   assert.ok(elapsedMs<120000,'Whole perf run must be under two minutes');assert.deepEqual(failed,[],'p95 latency budget exceeded');
 }
