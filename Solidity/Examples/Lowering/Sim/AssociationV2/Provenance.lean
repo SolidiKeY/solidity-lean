@@ -1,0 +1,123 @@
+import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Provenance
+
+/-! Kernel controls for the generic provenance laws, not compiled-cache tests. -/
+namespace Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
+
+open Solidity.Correctness.Lowering.Sim.AssociationV2.Provenance
+open Solidity.Correctness.Lowering.Total.Pipeline.Allocation
+open Solidity.ElabCallTrace
+
+/-- Duplicate memo keys use the first stored index, even below the caller. -/
+example (sc : ElabScope) (Γ : ECtx) :
+    let memo : CallMemo := { starts := [(calleeKey "f" false sc, 3),
+      (calleeKey "f" false sc, 99)] }
+    CallMemo.enter true "f" false sc (Γ, 10) memo =
+      .ok (((some 3, 10), (Γ, 3)), memo) := by
+  have h := enter_run true "f" false sc Γ 10
+    { starts := [(calleeKey "f" false sc, 3), (calleeKey "f" false sc, 99)] }
+  simpa only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, Semantics.lookupBy] using h
+
+
+/-- First entry and a later entry share the first index, not the later counter. -/
+example (sc : ElabScope) (Γ : ECtx) :
+    CallMemo.enter true "f" false sc (Γ, 7) {} =
+      .ok (((none, 7), (Γ, 7)), { starts := [(calleeKey "f" false sc, 7)] }) ∧
+    CallMemo.enter true "f" false sc (Γ, 20)
+        { starts := [(calleeKey "f" false sc, 7)] } =
+      .ok (((some 7, 20), (Γ, 7)), { starts := [(calleeKey "f" false sc, 7)] }) :=
+  enter_first_then_repeat "f" false sc Γ 7 20 {} rfl
+
+/-- Failure after memo entry returns only the same error, not a restored state. -/
+example (sc : ElabScope) (Γ : ECtx) (memo : CallMemo) :
+    (do
+      let entry ← CallMemo.enter false "f" false
+      let result ← (throw "body failed" : ElabM Nat)
+      CallMemo.leave entry
+      pure result : ElabM Nat) sc (Γ, 10) memo = .error "body failed" := rfl
+
+/-- Fresh entries need not preserve a high-water mark supplied by the caller. -/
+example (sc : ElabScope) (Γ : ECtx) (memo : CallMemo) :
+    CallMemo.leave (none, 10) sc (Γ, 2) memo = .ok (((), (Γ, 2)), memo) := rfl
+
+/-- Repeated entries restore a higher caller counter and preserve the memo. -/
+example (sc : ElabScope) (Γ : ECtx) (memo : CallMemo) :
+    CallMemo.leave (some 3, 10) sc (Γ, 2) memo = .ok (((), (Γ, 10)), memo) :=
+  leave_run (some 3, 10) sc Γ 2 memo
+
+/-- An empty reused name vector fails at index zero without allocating. -/
+example (rf : RecFrame) (sc : ElabScope) (locals : ECtx × Nat) (memo : CallMemo) :
+    (match (rf.params.take 0)[0]? with
+      | some x => pure x
+      | none => throw "internal: f's recursive frame has no name 0" :
+        ElabM Var) sc locals memo =
+      .error "internal: f's recursive frame has no name 0" := rfl
+
+/-- Context mismatch retains the exact reused-frame failure. -/
+example (C : Contract) (F : Ctx) (rf : RecFrame) (sc : ElabScope)
+    (locals : ECtx × Nat) (memo : CallMemo) (h : (rf.below.frame == F) = false) :
+    (if rf.below.frame == F then pure (rf.below.get C F)
+      else throw "internal: f's recursive frame has another context" :
+        ElabM (Unit → Prog C F F)) sc locals memo =
+      .error "internal: f's recursive frame has another context" := by
+  simp only [h, Bool.false_eq_true, ↓reduceIte]
+  rfl
+
+/-- The head matching frame is selected before any older frame. -/
+example (rf older : RecFrame) (sc : ElabScope) :
+    ({ sc with recs := rf :: older :: sc.recs } : ElabScope).recs.find?
+      (·.name == rf.name) = some rf := by
+  simp only [List.find?_cons, beq_self_eq_true]
+
+/-- A failing fresh callback propagates its error with arbitrary caller memo. -/
+example [FreshNames] {C : Contract} {F : Ctx}
+    (input : Nat → (Unit → Prog C F F) → RecursiveFrameInput C F)
+    (sc : ElabScope) (locals : ECtx × Nat) (memo : CallMemo) (err : String) :
+    checkFirstRecursiveFrame (fun _ => throw err) input sc locals memo = .error err :=
+  (fresh_failure _ _ _ _ _ _).mpr rfl
+
+
+private def C0 : Contract := { vars := [] }
+private def outer : ElabScope := { funs := [], unchecked := true }
+private def callerMemo : CallMemo := { starts := [("caller", 19)] }
+private def frameMemo : CallMemo := { starts := [("frame", 2)] }
+private def input (n : Nat) (below : Unit → Prog C0 [] []) :
+    RecursiveFrameInput C0 [] :=
+  { alias := "f", params := [], rets := [], raw := [], outer,
+    funs := [], selfFrame := false, locals := [], start := 3,
+    afterLowerCounter := 7, placementNames := [], depth := n, below }
+
+local instance : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
+
+/-- Frame-local memo begins empty; the callback sees the lowering counter and
+reset scope flags, then writes a distinct memo and lower final counter. -/
+private def callback (_ : List RawStmt) : ElabM (SProg C0) := fun sc locals memo =>
+  if memo.starts.isEmpty && locals.2 == 7 && !sc.top && !sc.unchecked then
+    .ok (([], ([], 2)), frameMemo)
+  else .error "incorrect frame state"
+
+/-- The first checked frame keeps its local output and preserves caller memo,
+installing 2 rather than max 2 50 as the caller counter. -/
+example :
+    checkFirstRecursiveFrame callback input outer ([], 50) callerMemo =
+      .ok (((recursiveFrameThunk callback input,
+        { elaborated := [], afterLocals := ([], 2), afterMemo := frameMemo,
+          placed := ⟨[], .nil⟩ }), ([], 2)), callerMemo) := rfl
+
+/-- Successful reuse returns exactly the opaque access operation and keeps the
+caller's complete state. It supplies no freshly checked output or event. -/
+example (sc : ElabScope) (locals : ECtx × Nat) (memo : CallMemo) :
+    let rf : RecFrame := { name := "f", params := [], rets := [], depth := 4, below := ⟨C0, [], fun _ => Prog.recBase⟩ }
+    (if rf.below.frame == [] then pure (rf.below.get C0 [])
+      else throw "internal: f's recursive frame has another context" :
+        ElabM (Unit → Prog C0 [] [])) sc locals memo =
+      .ok ((rf.below.get C0 [], locals), memo) := rfl
+
+/-- A callback can succeed while placement fails: its named local has no slot
+in the empty recursive frame. This is not classified as callback failure. -/
+example :
+    let parts : SProg C0 := [.of [(.user "missing", .val .bool)] .revert]
+    let result := runRecursiveFrame (fun _ => pure parts)
+      (input 0 (fun _ => Prog.recBase))
+    (match result with | .error _ => true | .ok _ => false) = true := rfl
+
+end Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
