@@ -193,8 +193,11 @@ import Solidity.Backend.CompilerTotalWideMemoryLoops
 import Solidity.Backend.CompilerTotalWideObjects
 import Solidity.Backend.CompilerTotalWideReferenceArrays
 import Solidity.Backend.CompilerTotalWideStructuralAliasState
+import Solidity.Backend.CompilerTotalWideStructuralCalls
 import Solidity.Backend.CompilerTotalWideStructuralCallsBase
+import Solidity.Backend.CompilerTotalWideStructuralCallsConverse
 import Solidity.Backend.CompilerTotalWideStructuralCallsHeight
+import Solidity.Backend.CompilerTotalWideStructuralCallsRecognition
 import Solidity.Backend.CompilerTotalWideStructuralCallsSelectors
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
 import Solidity.Backend.CompilerTotalWideStructuralConstruction
@@ -4204,10 +4207,13 @@ import Solidity.Syntax.Elab.Lower
 import Solidity.Syntax.Elab.Measure
 import Solidity.Syntax.Elab.MeasureV2
 import Solidity.Syntax.Elab.MeasureV3
+import Solidity.Syntax.Elab.MeasureV3.Foundation
+import Solidity.Syntax.Elab.MeasureV3.Narrow
 import Solidity.Syntax.Elab.NarrowPreprocessingHeight
 import Solidity.Syntax.Elab.NarrowPreprocessingTraversal
 import Solidity.Syntax.Elab.Panic
 import Solidity.Syntax.Elab.SliceCopy
+import Solidity.Syntax.Elab.StatementPreprocessingControl
 import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Elab.Values
 import Solidity.Syntax.Elab.ValuesV2
