@@ -127,4 +127,68 @@ example : Typed.inferN 3 (unaryΓ (.int unaryI8)) (.shift .sar (.ident "x") (.id
 example : (Typed.inferN 3 (unaryΓ fixedBitTy) (.shift .shl (.ident "x") (Decode.num 1))).isSome = true := rfl
 example : Typed.inferN 3 (unaryΓ fixedBitTy) (.exp (.ident "x") (Decode.num 1)) = none := rfl
 
+private def shiftComparisonTyped : Typed (unaryΓ (.int unaryI8))
+    (.order .lt (.shift .sar (.ident "x") (Decode.num 1)) (.ident "x")) .bool :=
+  comparisonTyped false (da := signedShiftTyped) (db := unaryLocal _) rfl rfl rfl
+private def shiftComparison : Decode.AnnotatedExpr.Expr (unaryΓ (.int unaryI8)).env
+    (unaryΓ (.int unaryI8)).tys .bool :=
+  let left := (⟨signedShiftTyped.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false
+    (common?_left (show STy.common? (unaryΓ (.int unaryI8)).isBase
+      (unaryΓ (.int unaryI8)).mapFree (.int unaryI8) (.int unaryI8) = some (.int unaryI8) from rfl))
+  let right := (⟨(unaryLocal (.int unaryI8)).toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false
+    (common?_right (show STy.common? (unaryΓ (.int unaryI8)).isBase
+      (unaryΓ (.int unaryI8)).mapFree (.int unaryI8) (.int unaryI8) = some (.int unaryI8) from rfl))
+  ⟨.compare .lt left.erase right.erase, Decode.AnnotatedExpr.Mode.node false
+    (fun i => if i = 0 then left.mode else right.mode)⟩
+
+-- A comparison parent retains the shifted child's complete independently checked subtree.
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Typed.inferN 4 (unaryΓ (.int unaryI8))
+        (.order .lt (.shift .sar (.ident "x") (Decode.num 1)) (.ident "x")) =
+      some ⟨.bool, shiftComparisonTyped⟩ ∧ shiftComparison.erase = shiftComparisonTyped.toR ∧
+      (∀ path, shiftComparison.mode (0 :: 0 :: path) = true) ∧
+      (∀ path, shiftComparison.mode (1 :: 0 :: path) = false) := by
+  have h := orderNamed_compare_infer_eval (Γ := unaryΓ (.int unaryI8)) (T := T) (R := R) C false
+    (funs := []) (op := .lt) (f := Syn.order .lt) (a := .binop .shr (.name "x") (.num 1))
+    (b := .name "x") (da := signedShiftTyped) (db := unaryLocal _) (n := 3)
+    rfl rfl rfl (.binary rfl (.existing (.name "x")) (.existing (.num 1)))
+    (.existing (.name "x")) rfl rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => false) false
+  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1⟩
+private theorem shiftComparison_legacy (G : Glob (unaryΓ (.int unaryI8)).env) (F : Fr)
+    (state : Source.St (unaryΓ (.int unaryI8)).env) (selected : G.pipeline = .legacy) :
+    (shiftComparison.eval G F 7).run (.cons (intWrap unaryI8 (-4)) .nil, state) =
+      (.ok (.val (.bool false)), (.cons (intWrap unaryI8 (-4)) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  dsimp only at selected
+  cases selected
+  rfl
+
+private theorem shiftComparison_viaIR (G : Glob (unaryΓ (.int unaryI8)).env) (F : Fr)
+    (state : Source.St (unaryΓ (.int unaryI8)).env) (selected : G.pipeline = .viaIR) :
+    (shiftComparison.eval G F 7).run (.cons (intWrap unaryI8 (-4)) .nil, state) =
+      (.ok (.val (.bool false)), (.cons (intWrap unaryI8 (-4)) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  dsimp only at selected
+  cases selected
+  rfl
+
+example (G : Glob (unaryΓ (.int unaryI8)).env) (F : Fr) (state : Source.St (unaryΓ (.int unaryI8)).env) :
+    (shiftComparison.eval G F 7).run (.cons (intWrap unaryI8 (-4)) .nil, state) =
+      (.ok (.val (.bool false)), (.cons (intWrap unaryI8 (-4)) .nil, state)) := by
+  cases selected : G.pipeline
+  · exact shiftComparison_legacy G F state selected
+  · exact shiftComparison_viaIR G F state selected
+
+-- Constant comparison sees the whole power value without asking either child to infer.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (G : Glob Γ.env) (F : Fr) :
+    ∃ dt : Typed Γ (.order .lt (.exp (Decode.num 2) (Decode.num 3)) (Decode.num 9)) .bool,
+      Typed.inferN 1 Γ (.order .lt (.exp (Decode.num 2) (Decode.num 3)) (Decode.num 9)) = some ⟨.bool, dt⟩ ∧
+      dt.toR = .compareConst .lt (Q.ofInt 8) (Q.ofInt 9) ∧
+      (⟨dt.toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).eval G F 1 = pure (.val (.bool true)) := by
+  have h := orderNamed_compare_const_infer_eval (Γ := Γ) (T := T) (R := R) C false
+    (funs := []) (op := .lt) (f := Syn.order .lt) (a := .binop .pow (.num 2) (.num 3)) (b := .num 9)
+    (n := 0) rfl rfl rfl (.binary rfl (.existing (.num 2)) (.existing (.num 3)))
+    (.existing (.num 9)) rfl rfl rfl rfl (fun _ => false)
+  exact ⟨_, h.2.2.1, h.2.2.2.1, rfl⟩
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
