@@ -141,4 +141,54 @@ theorem Residual.fails_of_undecoded {b : SemanticBoundary}
   rw [gap] at d
   cases d
 
+
+/-- An admitted request has one associated Source program: the decoded one. -/
+theorem Residual.associated_unique {b : SemanticBoundary}
+    {decode : Request → Option SourceProgram} (h : Residual b decode) {r : Request}
+    {s s' : SourceProgram} (e : b.reference.entry r) (a : b.reference.associated r s)
+    (a' : b.reference.associated r s') : s = s' :=
+  Option.some.inj (((h.decoder r s e).mpr a).symm.trans ((h.decoder r s' e).mpr a'))
+
+/-- A successful top-level run is in the relation; no admission is used. -/
+theorem Request.lowers (r : Request) (o : ProductionOutput) (top : r.callee = none)
+    (run : r.success o) :
+    @LowersTo r.input.names r.input.returnSlots r.input.raw o.raw r.input.scope r.input.before
+      o.after := by
+  obtain ⟨C, input, callee⟩ := r
+  cases top
+  exact universalProducerCorrect input o run
+
+/-- **Production correctness from the residual and `FullDomain`**: the only
+premise on the request is its own successful pipeline. The `LowersTo` conjunct
+is for top-level requests; for a callee only the semantic conjuncts are stated.
+The pipeline premise runs the `partial` elaborator, so this cannot yet be
+applied to a concrete run. -/
+theorem production_correct {b : SemanticBoundary} {decode : Request → Option SourceProgram}
+    (h : Residual b decode) (full : FullDomain b) (r : Request) (o : ProductionOutput)
+    (after : Checker.Snapshot) (parts : SProg r.contract) (program : Blk r.contract r.context.ctx)
+    (run : r.pipeline o after parts program) :
+    (r.callee = none →
+      @LowersTo r.input.names r.input.returnSlots r.input.raw o.raw r.input.scope r.input.before
+        o.after) ∧
+    (∃ scopes, b.allocations r o after parts program scopes ∧
+      ∀ scope ∈ scopes, SafeSpellings r.input.names scope.protectedNames scope.generated) ∧
+    ∃ s, decode r = some s ∧ b.reference.associated r s ∧ b.relates s program ∧
+      Nonempty (PassCorrect (b.reference.source s).behaviour
+        (b.reference.target program).behaviour) := by
+  have e : b.reference.entry r := full r ⟨o, after, parts, program, run⟩
+  obtain ⟨s, d⟩ := h.total r e
+  exact ⟨fun top => r.lowers o top run.1, h.allocation r o after parts program e run,
+    s, d, (h.decoder r s e).mp d, h.pipeline r o after parts program s e d run⟩
+
+/-- Negative control: a boundary that admits nothing satisfies the residual at
+every decoder once `relates` holds of the families. So the contract does not
+exclude an empty admission by itself; `FullDomain` is a separate obligation. -/
+theorem Residual.of_empty (b : SemanticBoundary) (decode : Request → Option SourceProgram)
+    (empty : ∀ r, ¬ b.reference.entry r) (normal : RelatesNormalFamily b)
+    (returns : RelatesReturnFamily b) : Residual b decode :=
+  ⟨fun r e => absurd e (empty r), fun r _ e => absurd e (empty r),
+    fun r _ _ _ _ e => absurd e (empty r), fun r _ _ _ _ _ e => absurd e (empty r),
+    normal, returns⟩
+
+
 end Solidity.Correctness.Lowering.Total
