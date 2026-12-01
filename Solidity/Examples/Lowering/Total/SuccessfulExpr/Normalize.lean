@@ -534,4 +534,38 @@ example (G : Glob Γ.env) (F : Fr) : checkedChild.eval G F 10 = EM.lift (panic .
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
   cases pipeline <;> rfl
 
+private def dBool (v : Bool) : Typed Γ (.lit (.bool v)) .bool :=
+  ((Typed.inferN 4 Γ (.lit (.bool v))).get (by rfl)).2
+private def selectedBranch (v : Bool) : Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.int IntTy.u8) :=
+  Decode.AnnotatedExpr.Expr.conditional true ⟨(dBool v).toR, fun _ => false⟩
+    (((⟨d255.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr Γ.env Γ.tys _).convert true mobile_conv).convert true (common?_left common8))
+    (((⟨dSub.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr Γ.env Γ.tys _).convert true mobile_conv).convert true (common?_right common8))
+
+-- The actual inferred conditional retains both conversions and every child mode.
+example (C : Contract) (T : Decode.Tables) (v : Bool) :
+    ∃ dt, Typed.inferN 5 Γ (.cond (.lit (.bool v)) (byteSyntax 255)
+        (.addSub .sub (byteSyntax 1) (byteSyntax 255))) = some ⟨.int IntTy.u8, dt⟩ ∧
+      (selectedBranch v).erase = dt.toR ∧
+      (selectedBranch v).mode [0] = false ∧ (selectedBranch v).mode [2, 0, 0] = true := by
+  have h := orderNamed_ternary_infer_eval (Γ := Γ) (T := T) (R := [byteEntry]) C
+    (funs := []) (c := .bool v) (a := .call "byte" [.num 255])
+    (b := .binop .sub (.call "byte" [.num 1]) (.call "byte" [.num 255]))
+    (dc := dBool v) (da := d255) (db := dSub) (n := 4) rfl rfl rfl
+    (.existing (.bool v)) (.existing (.claimed rfl rfl))
+    (.existing (.binop rfl (.claimed rfl rfl) (.claimed rfl rfl) rfl))
+    rfl rfl rfl common8 (fun _ => false) (fun _ => true) (fun _ => true) true
+  exact ⟨_, h.2.2.1, h.2.2.2.1, rfl, rfl⟩
+
+-- The unselected checked underflow never executes, in either pipeline.
+example (G : Glob Γ.env) (F : Fr) :
+    (selectedBranch true).eval G F 12 = pure (.val (intWrap IntTy.u8 255)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+
+-- Selecting the same checked branch retains its arithmetic refusal.
+example (G : Glob Γ.env) (F : Fr) :
+    (selectedBranch false).eval G F 12 = EM.lift (panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize

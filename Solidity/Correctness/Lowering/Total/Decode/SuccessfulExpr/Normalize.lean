@@ -796,6 +796,63 @@ theorem orderNamed_input_ternary (C : Contract) {funs c a b c' a' b' sc sa sb}
   rw [orderNamed_children (show orderNamedStep funs (.ternary c a b) = .ok (.ternary c a b) from rfl)]
   simp only [descend, hc, ha, hb, bind, pure, Except.bind, Except.pure]
 
+/-- Actual normalized conditional inference inserts both mobile and common-type
+conversions. The test and both branch mode subtrees remain independent. -/
+theorem orderNamed_ternary_infer_eval (C : Contract)
+    {funs c a b c' a' b' sc sa sb τa τb τ n}
+    {dc : Typed Γ sc .bool} {da : Typed Γ sa τa} {db : Typed Γ sb τb}
+    (hc : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.ternary c a b)) c = .ok c')
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.ternary c a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.ternary c a b)) b = .ok b')
+    (cs : Input T R C c' sc) (ca : Input T R C a' sa) (cb : Input T R C b' sb)
+    (ic : Typed.inferN n Γ sc = some ⟨.bool, dc⟩)
+    (ia : Typed.inferN n Γ sa = some ⟨τa, da⟩)
+    (ib : Typed.inferN n Γ sb = some ⟨τb, db⟩)
+    (common : STy.common? Γ.isBase Γ.mapFree τa.mobile τb.mobile = some τ)
+    (mc ma mb : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.cond sc sa sb) τ := .cond dc da db common
+    let test : AnnotatedExpr.Expr Γ.env Γ.tys .bool := ⟨dc.toR, mc⟩
+    let left := ((⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient
+      Source.mobile_conv).convert ambient (Source.common?_left common)
+    let right := ((⟨db.toR, mb⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τb).convert ambient
+      Source.mobile_conv).convert ambient (Source.common?_right common)
+    let built := AnnotatedExpr.Expr.conditional ambient test left right
+    (.ternary c a b : RawExpr).orderNamed funs = .ok (.ternary c' a' b') ∧
+      Nonempty (Input T R C (.ternary c' a' b') (.cond sc sa sb)) ∧
+      Typed.inferN (n + 1) Γ (.cond sc sa sb) = some ⟨τ, dt⟩ ∧
+      built.erase = dt.toR ∧
+      (∀ path, built.mode (0 :: path) = mc path) ∧
+      (∀ path, built.mode (1 :: 0 :: 0 :: path) = ma path) ∧
+      (∀ path, built.mode (2 :: 0 :: 0 :: path) = mb path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ (do
+          match ← Source.getV (← test.eval G F fuel plan known) with
+          | .bool true => left.eval G F fuel plan known
+          | _ => right.eval G F fuel plan known)) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_input_ternary C hc ha hb cs ca cb
+  refine ⟨run, carrier, ?_, rfl, (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), ?_⟩
+  · show (Typed.inferN n Γ sc >>= _) = _
+    rw [ic]
+    show (Typed.inferN n Γ sa >>= _) = _
+    rw [ia]
+    show (Typed.inferN n Γ sb >>= _) = _
+    simp only [ib, Option.bind_eq_bind, Option.bind_some]
+    split <;> rename_i h <;> have he := h.symm.trans common <;> cases he <;> rfl
+  · intro G F fuel plan known
+    simp only [AnnotatedExpr.Expr.eval, AnnotatedExpr.Expr.erase,
+      AnnotatedExpr.Expr.conditional, AnnotatedExpr.evalE, AnnotatedExpr.Mode.node_root,
+      AnnotatedExpr.Mode.child_node, AnnotatedExpr.evalE_checked, Nat.reduceEqDiff, ↓reduceIte]
+    congr 1
+    congr 1
+    funext x
+    congr 1
+    funext v
+    cases v <;> try rfl
+    rename_i v
+    cases v <;> rfl
+
 /-- A refused root cannot run any child normalization or produce a successful output. -/
 theorem orderNamed_step_error {funs e msg}
     (step : orderNamedStep funs e = .error msg) :
