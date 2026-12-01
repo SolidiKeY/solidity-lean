@@ -138,12 +138,12 @@ theorem event_run (p : Roadmap.Pipeline) (fixed : Roadmap.Fixed) (s : St eventUn
       (.ok (.normal (.cons (.bool true) .nil)), (.nil,
         {s with logs := ((eventFrame false).this,
           (eventGlob p fixed).selector (sigOf eventUnit.env.layout "Flag" [.bool]) ++ encoded) :: s.logs})) := by
-  cases p <;> rfl
+  rw [event_eq]; cases p <;> rfl
 
 theorem event_static (p : Roadmap.Pipeline) (fixed : Roadmap.Fixed) (s : St eventUnit.env) :
     (execS (eventGlob p fixed) (eventFrame true) 10 0 none eventStmt (.cons (.bool true) .nil)).run
       (.nil, s) =
-      (.error (.revert []), (.nil, s)) := by cases p <;> rfl
+      (.error (.revert []), (.nil, s)) := by rw [event_eq]; cases p <;> rfl
 
 #print axioms checked_event
 #print axioms checked_call_statement

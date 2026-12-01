@@ -50,9 +50,9 @@ theorem zero_ready_vals_ns (n : Nat) : ∀ (types : List STy),
   | [], _ => NS.pure' _
   | τ :: types, ready => by
     rw [zeroVals]
-    refine NS.bind (zero_ready_ns (ready τ (by simp only [List.mem_cons,true_or])) n) (fun _ => ?_)
+    refine NS.bind (zero_ready_ns (ready τ List.mem_cons_self) n) (fun _ => ?_)
     exact NS.bind (zero_ready_vals_ns n types (fun σ member => ready σ
-      (by simp only [List.mem_cons,member,or_true]))) (fun _ => NS.pure' _)
+      (List.mem_cons_of_mem τ member))) (fun _ => NS.pure' _)
 
 #print axioms zero_ready_ns
 #print axioms zero_ready_vals_ns
