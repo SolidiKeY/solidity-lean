@@ -1,1 +1,1 @@
-| `Source/AssumptionV2/Syntax.lean` | Intrinsically typed recursive Source assumption syntax, read-only site contexts, exact structural erasure and decorations indexed by actual program body lookup. Execution correspondence and refusal stability are separate obligations. |
+| `Source/AssumptionV2/Syntax.lean` | Intrinsically typed recursive Source assumption syntax, typed Source Boolean guards, exact structural erasure and decorations indexed by actual program body lookup. Execution correspondence and refusal stability are separate obligations. |

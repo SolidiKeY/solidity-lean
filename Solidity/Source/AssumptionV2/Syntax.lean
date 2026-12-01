@@ -1,23 +1,19 @@
 import Solidity.Source.Machine
 
 /-! Recursive, intrinsically typed Source assumption placement. This module
-only defines syntax and erasure; it does not assert an execution correspondence. -/
+only defines syntax and erasure; it does not assert an execution correspondence.
+The typed guard contract follows reference checkpoint
+89ed524c3bf02a95d10e4cc21e094e0ae885a883, LoopExhaustionReference.
+Its EXREF-PLACEMENT disposition (H4051) assigns recursive placement here while
+retaining reference integration and later freeze/binding review with its owner. -/
 namespace Solidity.Source.AssumptionV2
 
-/-- The Source inputs visible to a read-only assumption at its evaluation site.
-Fuel is deliberately not a guard input: changing a horizon must not change a guard. -/
-structure Context (E : Env) (Γ : RCtx) where
-  global : Glob E
-  frame : Fr
-  locals : Locals E.layout Γ
-  state : St E
-  plan : FailureExecution.RuntimePlan
-  calldataKnown : Bool
-
-/-- A guard cannot mutate the Source state. Its label is diagnostic, not an outcome. -/
+/-- A typed Source guard. Its evaluation may mutate state, enter callees or fail;
+execution must distinguish these cases from successfully evaluating to false.
+The label is diagnostic, not evidence that the site was reached. -/
 structure Guard (E : Env) (Γ : RCtx) where
   label : String
-  test : Context E Γ → Bool
+  expression : RExpr E Γ .bool
 
 mutual
 
@@ -57,6 +53,8 @@ end
 
 mutual
 
+/-- Syntactic erasure only: new guards can mutate state or refuse execution.
+The legacy embedding lemmas below do not claim preservation for annotated runs. -/
 def Stmt.erase {E R M k Γ Δ} : Stmt E R M k Γ Δ → RStmt E R M k Γ Δ
   | .legacy s => s
   | .assume _ next => next.erase
