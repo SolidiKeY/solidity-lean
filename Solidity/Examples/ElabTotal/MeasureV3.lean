@@ -476,13 +476,17 @@ example (C : Contract) (Γb Γn : ECtx) (unc : Bool) (s b out : RawStmt)
     ElabCallHeight.heights out.exprs ≤ 176 * ElabCallHeight.heights s.exprs + 110 :=
   ElabV3.bytesStmt_narrow_weighted_height C Γb Γn unc s b out hb hn
 
-/-- The non-call fallback of the special function-value branch keeps the original
-arguments; it does not need a premise that function preprocessing preserves calls. -/
-example (C : Contract) (Γ : ECtx) (args : List RawExpr) (n : Nat)
-    (h : fnPure C Γ (.call callValueName args) = .ok (.num n)) :
-    ElabCallHeight.heights (RawStmt.call (.name callValueName) args).exprs ≤
-      12 * ElabCallHeight.heights (RawStmt.call (.name callValueName) args).exprs + 108 :=
-  ElabV3.fnPure_statement_call_height C Γ callValueName args (.num n) h
+/-- The empty function-value call actually succeeds and remains a call. Its
+statement-height bound is checked using that execution, without a success premise
+for an impossible non-call result. This does not claim to exercise the fallback. -/
+example (C : Contract) (Γ : ECtx) :
+    fnPure C Γ (.call callValueName []) = .ok (.call callValueName []) ∧
+      ElabCallHeight.heights (RawStmt.call (.name callValueName) []).exprs ≤
+        12 * ElabCallHeight.heights (RawStmt.call (.name callValueName) []).exprs + 108 := by
+  have h : fnPure C Γ (.call callValueName []) = .ok (.call callValueName []) := by
+    rw [fnPure_call_nil]
+    rfl
+  exact ⟨h, ElabV3.fnPure_statement_call_height C Γ callValueName [] _ h⟩
 
 /-- Named ordering composes with the explicit mapped-function/byte/narrow
 sequence without adding a height factor. Intervening statement rewrites are separate. -/
