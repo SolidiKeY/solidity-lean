@@ -737,4 +737,264 @@ theorem run_legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.Runt
 
 end ExpressionStep
 
+namespace BuiltinStep
+variable {E : Env} {Γ : RCtx}
+open Solidity.Source.EM Solidity.Roadmap
+
+/-- The nonrecursive part of a builtin, after its arguments have actually run.
+Conversions, hashing/precompiles and ordinary failures use unchanged Source rules. -/
+def finish (G : Glob E) (F : Fr) (n : Nat) (b : Builtin) {σs : List STy}
+    (args : RArgs E Γ σs) (vs : RVals E.layout σs) (τ : STy) : Solidity.Source.EM E Γ (RVal E.layout τ) := do
+  let res : EM E Γ (RVal E.layout τ) := do
+    if h : τ = .tuple [] then return h ▸ RVal.unit else halt (.stuck "builtin result")
+  let none' : EM E Γ (RVal E.layout τ) := halt (.stuck "builtin")
+  let hashArg : EM E Γ Bytes := match vs with
+    | .cons x _ => do bytesOfRV F n (← convRV F n (.bytes .memory) x)
+    | .nil => halt (.stuck "builtin")
+  match b with
+  | .require =>
+    match vs with
+    | .cons c rest => do
+      match ← getV c with
+      | .bool true => res
+      | _ =>
+        match rest with
+        | .cons m _ => halt (.revert (errorData (← bytesOfRV F n m)))
+        | _ => halt (.revert [])
+    | .nil => none'
+  | .assert =>
+    match vs with
+    | .cons c _ => do
+      match ← getV c with
+      | .bool true => res
+      | _ => lift (panic .assert)
+    | .nil => none'
+  | .revert =>
+    match vs with
+    | .nil => halt (.revert [])
+    | .cons m _ => halt (.revert (errorData (← bytesOfRV F n m)))
+  | .keccak256 => do ret32 τ (wordBytes (G.fixed.hash (← hashArg)))
+  | .sha256 => do ret32 τ ((G.fixed.evm.precompile .sha256 (← hashArg)).getD [])
+  | .ripemd160 => do ret32 τ (((G.fixed.evm.precompile .ripemd160 (← hashArg)).getD []).drop 12)
+  | .addmod | .mulmod =>
+    match vs with
+    | .nil => none'
+    | .cons x r1 =>
+    match r1 with
+    | .nil => none'
+    | .cons y r2 =>
+    match r2 with
+    | .nil => none'
+    | .cons k _ => do
+      let u := fun {σ : STy} (v : RVal E.layout σ) => do
+        match ← getV (← convRV F n (.int IntTy.u256) v) with
+        | .int i _ => pure i
+      let (a, c, m) ← match G.pipeline with
+        | .legacy => do let m ← u k; let c ← u y; let a ← u x; pure (a, c, m)
+        | .viaIR => do let a ← u x; let c ← u y; let m ← u k; pure (a, c, m)
+      if m = 0 then lift (panic .divZero)
+      else
+        let r := if b = .addmod then (a + c) % m else (a * c) % m
+        match τ with
+        | .int t => return .val (intWrap t r)
+        | _ => halt (.stuck "addmod type")
+  | .ecrecover =>
+    match vs with
+    | .nil => none'
+    | .cons h r1 =>
+    match r1 with
+    | .nil => none'
+    | .cons v r2 =>
+    match r2 with
+    | .nil => none'
+    | .cons r r3 =>
+    match r3 with
+    | .nil => none'
+    | .cons s _ => do
+      let w := fun {σ : STy} (x : RVal E.layout σ) (ρ : STy) => do
+        match (← getV (← convRV F n ρ x)).word with
+        | some w => pure (wordBytes w)
+        | none => halt (.stuck "ecrecover argument")
+      let input := (← w h STy.bytes32) ++ (← w v (.int IntTy.u8)) ++ (← w r STy.bytes32) ++ (← w s STy.bytes32)
+      let out := (G.fixed.evm.precompile .ecrecover input).getD []
+      match τ with
+      | .address _ => return .val (.address ⟨beValue out % 2 ^ 160, Nat.mod_lt _ (by decide)⟩)
+      | _ => halt (.stuck "ecrecover type")
+  | _ => none'
+
+/-- Complete builtin successor. Argument callbacks are predecessor computations;
+legacy addmod/mulmod argument order is reversed, independently of syntax paths.
+The argument edge follows the expression-to-builtin edge in ExpressionStep. -/
+def run (G : Glob E) (F : Fr) (n : Nat) (handle : ArgumentHandler E Γ)
+    (path : List Nat) {σs} (b : Builtin) (args : RArgs E Γ σs) (τ : STy) : AM E Γ (RVal E.layout τ) := do
+  let vs ← if (b = .addmod || b = .mulmod) && G.pipeline = .legacy then
+      handle (path ++ [0]) (.reversed args)
+    else handle (path ++ [0]) (.args args)
+  AM.lift (finish G F n b args vs τ)
+
+theorem run_legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (path : List Nat) {σs} (b : Builtin) (args : RArgs E Γ σs) (τ : STy) :
+    run G F n (ArgumentStep.legacyHandler G F n plan known) path b args τ =
+      AM.lift (evalBuiltin G F (n + 1) b args τ plan known) := by
+  simp only [run, evalBuiltin, AM.lift_bind]
+  split <;> simp only [AM.lift_bind, ArgumentStep.legacyHandler]
+  all_goals apply ArgumentStep.bind_congr
+  all_goals intro vs
+  all_goals rfl
+
+/-- Actual argument mutation precedes builtin completion or ordinary panic.
+These controls use the real predecessor evaluator, not a synthetic callback. -/
+example {E : Env} (G : Glob E) (F : Fr) (state : St E) :
+    let h : ArgumentHandler E [.bool] := ArgumentStep.legacyHandler G F 6 none true
+    let yes : RArgs E [.bool] [.bool] := .cons (.assign (.local .here) (.bool true)) .nil
+    let no : RArgs E [.bool] [.bool] := .cons (.assign (.local .here) (.bool false)) .nil
+    (run G F 6 h [] .assert yes (.tuple [])).run (.cons (.bool false) .nil, state) =
+      (.ok .unit, (.cons (.bool true) .nil, state)) ∧
+    (run G F 6 h [] .assert no (.tuple [])).run (.cons (.bool true) .nil, state) =
+      (.error (.source (.revert (panicData .assert))), (.cons (.bool false) .nil, state)) := by
+  exact ⟨rfl, rfl⟩
+
+/-- Insufficient argument fuel and ordinary revert retain their exact state;
+no ordinary failure is reclassified as assumption refusal. -/
+example {E : Env} (G : Glob E) (F : Fr) (state : State E Γ) :
+    (run G F 0 (ArgumentStep.legacyHandler G F 0 none true) [] .assert
+      (.cons (.bool true) .nil) (.tuple [])).run state = (.error (.source .timeout), state) ∧
+    (run G F 1 (ArgumentStep.legacyHandler G F 1 none true) [] .revert .nil
+      (.tuple [])).run state = (.error (.source (.revert [])), state) := by
+  exact ⟨rfl, rfl⟩
+
+end BuiltinStep
+
+namespace PaymentStep
+variable {E : Env} {Γ : RCtx}
+
+/-- Complete payment successor, including address-before-value evaluation and
+entry through an empty local scope. The final path edge is a call-entry edge. -/
+def run (calls : ExpressionCalls E) (path : List Nat)
+    (a : RExpr E Γ (.address true)) (v : RExpr E Γ (.int IntTy.u256)) : AM E Γ Roadmap.Outcome := do
+  let x ← match ← AM.lift (getV (← calls.arguments (path ++ [0]) (.expr a))) with
+    | .address x => pure x
+  let w ← match ← AM.lift (getV (← calls.arguments (path ++ [1]) (.expr v))) with
+    | .int i _ => pure i
+  let (out, _) ← AM.sub (L0 E) (calls.address (path ++ [2]) x
+    ⟨w.toNat % 2 ^ 256, Nat.mod_lt _ (by decide)⟩ [] false)
+  pure out
+
+theorem run_legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (path : List Nat) (a : RExpr E Γ (.address true)) (v : RExpr E Γ (.int IntTy.u256)) :
+    run (ExpressionStep.legacy G F n plan known) path a v =
+      AM.lift (Solidity.Source.pay G F (n + 1) a v plan known) := by
+  simp only [run, Solidity.Source.pay, ExpressionStep.legacy, ArgumentStep.legacyHandler,
+    AM.lift_bind, AM.lift_sub, ExpressionStep.lift_pure]
+  repeat' first
+    | rfl
+    | apply ArgumentStep.bind_congr
+    | intro value
+    | simp_all only [AM.lift_bind, AM.lift_sub, ExpressionStep.lift_pure,
+        bind_assoc, pure_bind, Val.address.injEq]
+    | split
+
+end PaymentStep
+
+/-- The two recursive exits of an address call. Actual instance lookup, transfer,
+preflight and event rules remain in the successor, not in caller-supplied evidence. -/
+structure AddressCalls (E : Env) where
+  enter : List Nat → Roadmap.Address → Roadmap.Address → Roadmap.Word → Roadmap.Bytes → Bool →
+    String → Nat → (Nat × Nat × Heap E.layout) → AM E [] Roadmap.Outcome
+  environment : List Nat → Nat → Bool → AM E [] Roadmap.Outcome
+
+namespace AddressStep
+variable {E : Env}
+open Solidity.Roadmap Solidity.Source.EM
+
+/-- Complete address-call successor. Entry and environment edges are distinct;
+refusal propagates as a new halt, separately from returned ordinary reverts. -/
+def run (G : Glob E) (F : Fr) (plan : FailureExecution.RuntimePlan) (calls : AddressCalls E)
+    (path : List Nat) (a : Address) (v : Word) (input : Bytes) (static : Bool) : AM E [] Outcome :=
+  AM.preflight plan do
+    if F.depth ≥ 1024 then return .revert []
+    if F.static && v.val ≠ 0 then AM.halt (.revert [])
+    match ← AM.lift (instanceAt G a) with
+    | some c =>
+      let m ← AM.lift mark
+      let ok ← if a = F.this then AM.lift (do pure (decide (v.val ≤ ((← st).ex.world.accounts a).balance)))
+        else AM.lift (do
+          match (← st).ex.transfer F.this a v with
+          | some ex' => modSt fun s => { s with ex := ex' }; pure true
+          | none => pure false)
+      if !ok then return .revert []
+      calls.enter (path ++ [0]) a F.this v input (static || F.static) c (F.depth + 1) m
+    | none =>
+      let m ← AM.lift mark
+      if v.val ≠ 0 then
+        if !(← AM.lift (debit F.this v)) then return .revert []
+      AM.lift (emitEvent (plan := plan) (.call a v input (static || F.static)))
+      let o ← calls.environment (path ++ [1]) (F.depth + 1) (static || F.static)
+      match o with
+      | .revert _ => do AM.lift (rollbackTo m); pure o
+      | .success _ => pure o
+
+/-- Comparison callbacks only; the recursive interpreter must supply annotated entry. -/
+def legacy (G : Glob E) (n : Nat) (plan : FailureExecution.RuntimePlan) : AddressCalls E where
+  enter _ a sender v input static c depth m := AM.lift (enterInstance G n a sender v input static c depth m plan)
+  environment _ depth static := AM.lift (envLoop G n depth static plan)
+
+theorem run_legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (path : List Nat) (a : Address) (v : Word) (input : Bytes) (static : Bool) :
+    run G F plan (legacy G n plan) path a v input static =
+      AM.lift (callAddr G F (n + 1) a v input static plan) := by
+  simp only [run, callAddr, legacy, AM.lift_preflight]
+  congr 1
+  repeat' first
+    | rfl
+    | apply ArgumentStep.bind_congr
+    | intro value
+    | simp_all only [AM.lift_bind, ExpressionStep.lift_pure, ExpressionStep.lift_halt,
+        bind_assoc, pure_bind]
+    | split
+
+end AddressStep
+
+namespace EnvironmentStep
+variable {E : Env}
+open Solidity.Roadmap Solidity.Source.EM
+
+/-- Complete environment successor, preserving answers, credit, reentry and
+reentered-event order. Only recursive entry and continuation use callbacks. -/
+def run (G : Glob E) (plan : FailureExecution.RuntimePlan) (calls : AddressCalls E)
+    (path : List Nat) (depth : Nat) (pstatic : Bool) : AM E [] Outcome := do
+  match G.callee (← AM.lift st).events with
+  | .answer o => do
+    AM.lift (emitEvent (plan := plan) (.answer o none))
+    pure o
+  | .credit t v => do
+    AM.lift (emitEvent (plan := plan) (.credit t v))
+    if (← AM.lift (instanceAt G t)).isSome then AM.lift (credit t v)
+    calls.environment (path ++ [0]) depth pstatic
+  | .reenter t sender v input static => do
+    AM.lift (emitEvent (plan := plan) (.reenter t sender v input static))
+    let o ← if depth ≥ 1024 || (pstatic && v.val ≠ 0) then pure (.revert []) else
+      match ← AM.lift (instanceAt G t) with
+      | some c => do
+        let m ← AM.lift mark
+        AM.lift (credit t v)
+        calls.enter (path ++ [1]) t sender v input (static || pstatic) c (depth + 1) m
+      | none => pure (.revert [])
+    AM.lift (emitEvent (plan := plan) (.reentered o))
+    calls.environment (path ++ [2]) depth pstatic
+
+theorem run_legacy (G : Glob E) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (path : List Nat) (depth : Nat) (pstatic : Bool) :
+    run G plan (AddressStep.legacy G n plan) path depth pstatic =
+      AM.lift (envLoop G (n + 1) depth pstatic plan) := by
+  simp only [run, envLoop, AddressStep.legacy]
+  repeat' first
+    | rfl
+    | apply ArgumentStep.bind_congr
+    | intro value
+    | simp_all only [AM.lift_bind, ExpressionStep.lift_pure, bind_assoc, pure_bind]
+    | split
+
+end EnvironmentStep
+
 end Solidity.Source.AssumptionV2
