@@ -369,4 +369,78 @@ example {C : Contract} {Γ : ECtx} {T : String} {a out : RawExpr}
       ((bytesTy? T).isSome ∨ (castTy? T).isSome ∨ T = "bool" ∨ T = "address") :=
   (ElabV3.encodeCallArg_primitive h).resolve_left hne
 
+/-- Primitive casts reserve at most two levels even for arbitrary operands. -/
+example (e : RawExpr) : ElabCallHeight.height (.call "bool" [e]) ≤
+    ElabCallHeight.height e + 2 :=
+  ElabV3.primitive_cast_height "bool" e (Or.inr (Or.inr (Or.inl rfl)))
+
+/-- The selector bound no longer needs a recursive-output induction premise. -/
+example (C : Contract) (Γ : ECtx) (out : RawExpr)
+    (h : fnPure C Γ (.field (.name "callback") "selector") = .ok out) :
+    ElabCallHeight.height out ≤ 24 :=
+  ElabV3.fnPure_weighted_height C Γ _ out h
+
+/-- ABI argument-list width does not enter the successful-output bound. -/
+example (C : Contract) (Γ : ECtx) (args : List RawExpr) (out : RawExpr) (n : Nat)
+    (ha : ElabCallHeight.heights args ≤ n)
+    (h : fnPure C Γ (.call "abi.encodeCall" [.name "callback", .tuple args]) = .ok out) :
+    ElabCallHeight.height out ≤ 12 * (n + 5) := by
+  have := ElabV3.fnPure_weighted_height C Γ _ out h
+  simp only [ElabCallHeight.height, ElabCallHeight.heights, Nat.max_zero] at this
+  change ElabCallHeight.height out ≤ 12 * (4 + max 1 (1 + ElabCallHeight.heights args)) at this
+  omega
+
+/-- Successful implicit conversion has an unconditional additive height bound. -/
+example (C : Contract) (Γ : ECtx) (T : String) (a out : RawExpr)
+    (h : encodeCallArg C Γ T a = .ok out) :
+    ElabCallHeight.height out ≤ ElabCallHeight.height a + 2 :=
+  ElabV3.encodeCallArg_height h
+
+/-- Named selection and function preprocessing compose without a node-size premise. -/
+example (C : Contract) (Γ : ECtx) (funs : List (Name × FunDecl)) (e ordered out : RawExpr)
+    (ho : e.orderNamed funs = .ok ordered) (hf : fnPure C Γ ordered = .ok out) :
+    ElabCallHeight.height out ≤ 12 * ElabCallHeight.height e :=
+  ElabV3.orderNamed_fnPure_height C Γ funs e ordered out ho hf
+
+/-- Implicit byte widening has a height bound independent of operand width. -/
+example (C : Contract) (Γ : ECtx) (n : Option Nat) (o e out : RawExpr)
+    (h : toBytesAt? C Γ n o e = .ok out) :
+    ElabCallHeight.height out ≤ ElabCallHeight.height e + 10 :=
+  ElabV3.toBytesAt?_height C Γ n o e out h
+
+/-- Byte indexing bounds both literal and symbolic index outputs. -/
+example (n : Nat) (b i out : RawExpr) (h : bytesAt n b i = .ok out) :
+    ElabCallHeight.height out ≤ max (ElabCallHeight.height b) (ElabCallHeight.height i) + 15 :=
+  ElabV3.bytesAt_height n b i out h
+
+/-- The comparison arm transports both operand bounds through implicit widening. -/
+example (C : Contract) (Γ : ECtx) (a b out : RawExpr)
+    (ha : ∀ a', bytesPure C Γ a = .ok a' → ElabCallHeight.height a' ≤ 16 * ElabCallHeight.height a)
+    (hb : ∀ b', bytesPure C Γ b = .ok b' → ElabCallHeight.height b' ≤ 16 * ElabCallHeight.height b)
+    (h : bytesPure C Γ (.binop .eqB a b) = .ok out) :
+    ElabCallHeight.height out ≤ 16 * ElabCallHeight.height (.binop .eqB a b) :=
+  ElabV3.bytesPure_binop_height_step C Γ .eqB a b out ha hb h
+
+/-- The complete byte pass discharges both index-operand induction premises. -/
+example (C : Contract) (Γ : ECtx) (out : RawExpr)
+    (h : bytesPure C Γ (.index (.name "buffer") (.name "index")) = .ok out) :
+    ElabCallHeight.height out ≤ 32 :=
+  ElabV3.bytesPure_weighted_height C Γ _ out h
+
+/-- Tuple width does not enter the complete successful byte-pass bound. -/
+example (C : Contract) (Γ : ECtx) (args : List RawExpr) (out : RawExpr) (n : Nat)
+    (ha : ElabCallHeight.heights args ≤ n)
+    (h : bytesPure C Γ (.tuple args) = .ok out) :
+    ElabCallHeight.height out ≤ 16 * (n + 1) := by
+  have := ElabV3.bytesPure_weighted_height C Γ _ out h
+  simp only [ElabCallHeight.height] at this
+  omega
+
+/-- The expression-pass composition needs no bound on either intermediate AST. -/
+example (C : Contract) (unc : Bool) (Γ : ECtx) (e fnOut byteOut out : RawExpr)
+    (hf : fnPure C Γ e = .ok fnOut) (hb : bytesPure C Γ fnOut = .ok byteOut)
+    (hn : narrowPure C unc Γ byteOut = .ok out) :
+    ElabCallHeight.height out ≤ 2112 * ElabCallHeight.height e :=
+  ElabV3.fnPure_bytes_narrow_height C unc Γ e fnOut byteOut out hf hb hn
+
 end Solidity.Examples.ElabTotalMeasureV3

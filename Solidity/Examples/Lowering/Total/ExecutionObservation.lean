@@ -134,4 +134,67 @@ theorem exhaustion_legacy_projection {C Γ} (t : State C Γ) :
   · rw [← Correctness.Lowering.Total.ExecutionObservation.target_policy]
     rfl
 
+/-- False annotation has the same erased empty input but no ordinary result.
+This control forbids substituting execution of the erased program. -/
+theorem false_nil_no_ordinary {E R M k Γ} (label : String)
+    (e : AnnotationInputProposal.Env
+      ⟨E, R, M, k, Γ, Γ, .assume label (.bool false) (.legacy .nil)⟩) :
+    LoopExhaustionReference.forget (AnnotationInputProposal.execute
+      ⟨E, R, M, k, Γ, Γ, .assume label (.bool false) (.legacy .nil)⟩ e 2) = none := by
+  cases e with
+  | mk G F nps ph initial plan known => cases known <;> rfl
+
+/-- The actual successful annotated execution cannot match an actual revert.
+The positive correspondence must not be satisfied by an arbitrary target. -/
+theorem true_nil_revert_mismatch {E R M k Γ C Δ} (label : String)
+    (e : AnnotationInputProposal.Env
+      ⟨E, R, M, k, Γ, Γ, .assume label (.bool true) (.legacy .nil)⟩)
+    (t : State C Δ) (rel : Simulation.StateRelation E C)
+    (m : Lowering.V07.ContextMap Γ Δ) :
+    ¬ ∃ ordinary, LoopExhaustionReference.forget (AnnotationInputProposal.execute
+        ⟨E, R, M, k, Γ, Γ, .assume label (.bool true) (.legacy .nil)⟩ e 2) = some ordinary ∧
+      Simulation.Final (s := ⟨E, R, M, k, Γ, Γ, .nil⟩) rel m m Thin.refl
+        e.glob e.frame ordinary ((.cons .revert .nil : Prog C Δ Δ).run t) := by
+  rw [show 2 = 0 + 2 from rfl, AnnotationInputProposal.true_nil_result,
+    LoopExhaustionReference.forget_inject]
+  rintro ⟨ordinary, eq, matched⟩
+  cases Option.some.inj eq
+  exact matched
+
+/-- The same underlying Source inputs match ordinarily under a true annotation,
+but have no ordinary projection under a false annotation with identical erasure. -/
+theorem annotation_controls_matching {E R M k Γ C Δ} (label : String)
+    (e : AnnotationInputProposal.Env
+      ⟨E, R, M, k, Γ, Γ, .assume label (.bool true) (.legacy .nil)⟩)
+    (t : State C Δ) (rel : Simulation.StateRelation E C)
+    (m : Lowering.V07.ContextMap Γ Δ)
+    (locals : m.Related (rel.val t.H) e.initial.1 t.env)
+    (globals : rel.glob e.glob e.frame e.initial.2 t.glob) :
+    (∃ ordinary, LoopExhaustionReference.forget (AnnotationInputProposal.execute
+        ⟨E, R, M, k, Γ, Γ, .assume label (.bool true) (.legacy .nil)⟩ e 2) = some ordinary ∧
+      Simulation.Final (s := ⟨E, R, M, k, Γ, Γ, .nil⟩) rel m m Thin.refl
+        e.glob e.frame ordinary ((Prog.nil : Prog C Δ Δ).run t)) ∧
+    LoopExhaustionReference.forget (AnnotationInputProposal.execute
+      ⟨E, R, M, k, Γ, Γ, .assume label (.bool false) (.legacy .nil)⟩ e 2) = none :=
+  ⟨AnnotationInputProposal.true_nil_final label e t rel m locals globals 0,
+    false_nil_no_ordinary label e⟩
+
+/-- Actual annotated `revert()` matches intrinsic revert and rejects intrinsic
+success. The witness is fixed by execution, with no matching/admission premise. -/
+theorem true_revert_matching_control {E R M k Γ C Δ} (label : String)
+    (e : AnnotationInputProposal.Env ⟨E, R, M, k, Γ, Γ,
+      .assume label (.bool true) (.legacy (.stmt (.expr (.builtin .revert .nil rfl)) .nil))⟩)
+    (t : State C Δ) (rel : Simulation.StateRelation E C)
+    (m : Lowering.V07.ContextMap Γ Δ) (n : Nat) :
+    ∃ ordinary, LoopExhaustionReference.forget (AnnotationInputProposal.execute
+        ⟨E, R, M, k, Γ, Γ,
+          .assume label (.bool true) (.legacy (.stmt (.expr (.builtin .revert .nil rfl)) .nil))⟩
+        e (n + 6)) = some ordinary ∧
+      Simulation.Final (s := ⟨E, R, M, k, Γ, Γ, .stmt (.expr (.builtin .revert .nil rfl)) .nil⟩)
+        rel m m Thin.refl e.glob e.frame ordinary ((.cons .revert .nil : Prog C Δ Δ).run t) ∧
+      ¬ Simulation.Final (s := ⟨E, R, M, k, Γ, Γ, .stmt (.expr (.builtin .revert .nil rfl)) .nil⟩)
+        rel m m Thin.refl e.glob e.frame ordinary ((.nil : Prog C Δ Δ).run t) := by
+  rw [AnnotationInputProposal.true_revert_result, LoopExhaustionReference.forget_inject]
+  exact ⟨_, rfl, Or.inl rfl, fun impossible => impossible⟩
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation

@@ -1123,6 +1123,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.FirstLocal
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
 import Solidity.Backend.Passes.Bytes.FullMachine.JumpFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.LocalCoordinates
+import Solidity.Backend.Passes.Bytes.FullMachine.LocalFrame
 import Solidity.Backend.Passes.Bytes.FullMachine.LoopTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Memory
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryTrace
@@ -4013,6 +4014,9 @@ import Solidity.Source.Agreement.PrimitiveSlot
 import Solidity.Source.Agreement.PrimitiveSlotAssign
 import Solidity.Source.Agreement.PrimitiveSlotReverse
 import Solidity.Source.Agreement.PrimitiveTypes
+import Solidity.Source.AssumptionV2.Execution
+import Solidity.Source.AssumptionV2.Stability
+import Solidity.Source.AssumptionV2.Syntax
 import Solidity.Source.Calldata
 import Solidity.Source.CalldataAggregates
 import Solidity.Source.CalldataCopy
@@ -4217,6 +4221,7 @@ import Solidity.Syntax.Elab.Panic
 import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.StatementPreprocessingControl
 import Solidity.Syntax.Elab.Stmt
+import Solidity.Syntax.Elab.UncheckedEntryV2
 import Solidity.Syntax.Elab.Values
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.Grammar

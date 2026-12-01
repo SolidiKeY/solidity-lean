@@ -65,7 +65,7 @@ test('latency gates require every feature and enforce fixed budgets per source',
   }
   assert.throws(()=>assertBudgets([{file:'empty.sol',features:{}}],1),/all eight/);
   assert.throws(()=>assertBudgets([],1),/No benchmark Solidity sources/);
-  for(const elapsed of [120000,120001,NaN,Infinity])
+  for(const elapsed of [-1,120000,120001,NaN,Infinity])
     assert.throws(()=>assertBudgets([file()],elapsed),/Whole perf run/);
 });
 
@@ -144,4 +144,66 @@ test('cached offsets retain UTF-16 and mixed-newline boundaries across source ch
     assert.equal(language.offset('\r\n',{line:1,character:0}),2);
     assert.throws(()=>language.offset('\r\n',{line:0,character:1}));
   }
+});
+
+
+test('cached fingerprint traversal immediately observes source and artifact mutations',()=>{
+  const fs=require('node:fs'),{fingerprint}=require('../src/worker-pool.cjs');
+  const base=mkdtempSync(join(tmpdir(),'latency-fingerprint-')),root=join(base,'repo');
+  const previous=process.env.SOLKEY_ROOT;process.env.SOLKEY_ROOT=join(base,'compiler');
+  try{
+    const source=join(root,'Solidity'),artifacts=join(root,'.lake/build/lib/lean/Solidity');
+    const compiler=join(process.env.SOLKEY_ROOT,'keyext.solidity.core');
+    for(const dir of [source,artifacts,join(compiler,'build/soljson'),join(root,'scripts')])mkdirSync(dir,{recursive:true});
+    for(const name of ['lean-toolchain','lakefile.toml','lake-manifest.json'])writeFileSync(join(root,name),'fixture');
+    writeFileSync(join(compiler,'build.gradle'),'ext.soljsonFile = "stub.cjs"');
+    writeFileSync(join(compiler,'build/soljson/stub.cjs'),'compiler');
+    const file=join(source,'A.lean'),artifact=join(artifacts,'A.olean');
+    writeFileSync(file,'-- first');writeFileSync(artifact,'built');
+    const changed=mutate=>{const before=fingerprint(root);assert.equal(fingerprint(root),before);mutate();assert.notEqual(fingerprint(root),before);};
+    const unchanged=mutate=>{const before=fingerprint(root);mutate();assert.equal(fingerprint(root),before);};
+    changed(()=>{const s=fs.statSync(file);writeFileSync(file,'-- other');fs.utimesSync(file,s.atime,s.mtime);});
+    changed(()=>writeFileSync(join(source,'B.lean'),'-- added'));
+    changed(()=>fs.renameSync(join(source,'B.lean'),join(source,'C.lean')));
+    changed(()=>rmSync(join(source,'C.lean')));
+    changed(()=>{mkdirSync(join(source,'Nested'));writeFileSync(join(source,'Nested/D.lean'),'-- nested');});
+    changed(()=>{fs.renameSync(join(source,'Nested'),join(source,'Old'));mkdirSync(join(source,'Nested'));writeFileSync(join(source,'Nested/E.lean'),'-- replacement');rmSync(join(source,'Old'),{recursive:true});});
+    unchanged(()=>writeFileSync(join(source,'ignored.txt'),'irrelevant'));
+    changed(()=>writeFileSync(join(root,'scripts/new.mjs'),'// source'));
+    changed(()=>writeFileSync(artifact,'rebuilt'));
+    changed(()=>writeFileSync(join(artifacts,'A.olean.hash'),'hash'));
+    changed(()=>rmSync(join(artifacts,'A.olean.hash')));
+    // Repeat membership checks on the setup-closure enumeration path.
+    const setup=join(root,'.lake/build/ir/Solidity/Frontend');mkdirSync(setup,{recursive:true});
+    writeFileSync(join(setup,'Testing.setup.json'),JSON.stringify({importArts:{'Solidity.A':{}}}));
+    changed(()=>writeFileSync(join(artifacts,'A.extra.hash'),'new hash'));
+    changed(()=>rmSync(join(artifacts,'A.extra.hash')));
+    changed(()=>{rmSync(artifact);writeFileSync(artifact,'replacement');});
+    changed(()=>writeFileSync(file,'-- changed with stable directory membership'));
+    unchanged(()=>writeFileSync(join(artifacts,'Unrelated.olean'),'not in closure'));
+  }finally{
+    if(previous===undefined)delete process.env.SOLKEY_ROOT;else process.env.SOLKEY_ROOT=previous;
+    rmSync(base,{recursive:true,force:true});
+  }
+});
+
+
+test('raw accounting rejects omitted, duplicated, corrupted and misattributed measurements',()=>{
+  const {assertAccounting}=require('./perf/editor-perf.cjs');
+  const names=['hover','completion','signatureHelp','definition','codeLens','diagnosticsAfterEdit','counterexampleView','verifyFunction'];
+  const samples=Object.fromEntries(names.map(name=>[name,[...Array(20).fill(1),...Array(20).fill(2)]]));
+  const rows=['a.sol','b.sol'].map((file,i)=>({file,features:summarize(Object.fromEntries(names.map(name=>[name,samples[name].slice(i*20,(i+1)*20)])))}));
+  assert.doesNotThrow(()=>assertAccounting(rows,['a.sol','b.sol'],samples));
+  assert.throws(()=>assertAccounting(rows.slice(0,1),['a.sol','b.sol'],samples),/exactly match/);
+  assert.throws(()=>assertAccounting([rows[0],rows[0]],['a.sol','b.sol'],samples),/exactly match/);
+  assert.throws(()=>assertAccounting(rows.toReversed(),['a.sol','b.sol'],samples),/exactly match/);
+  assert.throws(()=>assertAccounting(rows,['a.sol','b.sol'],{...samples,hover:samples.hover.slice(1)}),/denominator/);
+  for(const value of [NaN,Infinity,-1]){
+    const corrupt=[...samples.hover];corrupt[39]=value;
+    assert.throws(()=>assertAccounting(rows,['a.sol','b.sol'],{...samples,hover:corrupt}),/Invalid raw/);
+  }
+  const mislabeled=structuredClone(rows);[mislabeled[0].file,mislabeled[1].file]=[mislabeled[1].file,mislabeled[0].file];
+  assert.throws(()=>assertAccounting(mislabeled,['a.sol','b.sol'],samples),/exactly match/);
+  const forged=structuredClone(rows);forged[0].features.hover.p95Ms=0;
+  assert.throws(()=>assertAccounting(forged,['a.sol','b.sol'],samples),/match raw samples/);
 });
