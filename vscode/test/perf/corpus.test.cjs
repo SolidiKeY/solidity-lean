@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {execFileSync}=require('node:child_process');
-const {sha256,validate,requireOriginals}=require('./corpus.cjs');
+const {sha256,validate,requireOriginals,loadManifest}=require('./corpus.cjs');
 const prefix='Solidity/Examples/Benchmark/';
 function fixture(t){
   const directory=fs.mkdtempSync(path.join(os.tmpdir(),'editor-corpus-')),root=path.join(directory,'repo'),perf=path.join(directory,'perf');
@@ -163,6 +163,17 @@ test('unresolved inputs cannot be silently assigned synthetic physical workloads
 });
 
 test('committed corpus provenance matches frozen and working source bytes',()=>{
-  const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'corpus-manifest.json'),'utf8'));
+  const manifest=loadManifest(__dirname);
   validate(manifest,path.resolve(__dirname,'../../..'),__dirname);
+});
+
+test('fragment index refuses duplicate, escaped and undeclared fragments',t=>{
+  const f=fixture(t),index={schemaVersion:1,corpusRevision:f.manifest.corpusRevision,disposition:'Preparatory only',fragments:['corpus/Inputs.json']};
+  const save=()=>f.write(f.perf,'corpus-manifest.json',JSON.stringify(index));
+  f.write(f.perf,'corpus/Inputs.json',JSON.stringify(f.manifest.inputs));save();
+  assert.doesNotThrow(()=>validate(loadManifest(f.perf),f.root,f.perf));
+  index.fragments.push('corpus/Inputs.json');save();assert.throws(()=>loadManifest(f.perf),/Duplicate corpus fragment/);
+  index.fragments=['corpus/../Inputs.json'];save();assert.throws(()=>loadManifest(f.perf),/canonical relative path/);
+  index.fragments=['corpus/Inputs.json'];save();f.write(f.perf,'corpus/Unlisted.json','[]');
+  assert.throws(()=>loadManifest(f.perf),/exactly match declared index/);
 });

@@ -1,0 +1,266 @@
+[
+  {
+    "input": "Solidity/Examples/Benchmark/DataStructures/BitMap.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "d3feab9e6f1e006d93b250e9f89e8405d2a0e031e530c8e1f27af59062e3d405",
+    "fixture": "fixtures/DataStructures/BitMap.sol",
+    "fixtureSha256": "a2be86455a478029b523c4c383ae92ce603e55ad83737c47319e498484e15d50",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/DataStructures/BitMap.lean",
+      "sha256": "d3feab9e6f1e006d93b250e9f89e8405d2a0e031e530c8e1f27af59062e3d405"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: bitmap set\n\nSource (OpenZeppelin 4.9.6):\n<https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/structs/BitMaps.sol>.\nThe `BitMap` struct's `_data` becomes a state variable and `get`, `set`,\n`unset` public functions with the published bodies; `setTo` is omitted.\n\nNatural specification: after `set(i)`, `get(i)` is true; after `unset(i)`, it\nis false; other buckets are kept.  The `@custom:key` grammar has no\nbitwise operators, so the membership clauses are stated as boxes over\n`get` (`set_get`, `unset_get`) and the clauses keep the frame, the bucket\nwritten as `index / 256`.\n\nVerdicts: `get` has no clauses of its own; membership (`get` after `set`,\n`unset`) and the `set`, `unset` clauses: unknown.  Membership stops on raw\n`band`/`bor`/`bnot`/`<<` terms (`(x | 1 << (i & 255)) & 1 << (i & 255) != 0`):\nno closer has bitwise laws.  The frame clauses stop on\n`b != index / 256` against the written bucket `index >> 8`: no law equates\n`>> 8` with `/ 256`.  The frame against `i >> 8` itself is proved\n(`set_frame`, `unset_frame`)."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/structs/BitMaps.sol"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "BitMap",
+          "startLine": 31,
+          "endLine": 50
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/DataStructures/EnumerableSet.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "893cd963ced2327332a7174c1f7680f9f21d25d744e37ad66165cadbd87e3a2a",
+    "fixture": "fixtures/DataStructures/EnumerableSet.sol",
+    "fixtureSha256": "23dd8884044ba56d6135d1942145247c3ee6a22aa3217cb80410906b18debb4f",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/DataStructures/EnumerableSet.lean",
+      "sha256": "893cd963ced2327332a7174c1f7680f9f21d25d744e37ad66165cadbd87e3a2a"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: enumerable set (swap-and-pop)\n\nSource (OpenZeppelin 4.9.6):\n<https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/structs/EnumerableSet.sol>.\nThe private `Set` core (`_add`, `_remove`, `_contains`) with its fields as\nstate variables, at `uint256` element type (the library's `UintSet` view;\n`bytes32` stays out because `@custom:key` quantifiers range over\n`uint`/`int`/`bool`/`address` only); `_contains` inlined in `_add`.\n`_length`, `_at`, `_values` getters and the typed wrappers are omitted.\n\nNatural specification: the representation invariant (`_indexes` is the\n1-based inverse of `_values`) is required and re-established; `add`\nreports a fresh element and makes it a member, growing the array exactly\nthen; `remove` reports a member and makes it a non-member, shrinking the array exactly\nthen; `contains` reads\nmembership.\n\nVerdicts: `contains` proved.  `add`, `remove`: unknown (`remove`'s\nnon-membership proved; even `add`'s membership, `contains(v)` after `add(v)`,\nstops on reading `_indexes[v] = _values.length` back through the push).\nThe obligations stop with the quantified invariant uninstantiated and on array element frames\n(`find(save(s, _values[k], v), _values[j])`, symbolic `j`, `k`): no closer\ninstantiates the `\\forall` premises at the read indices, and none has an\narray-element distinctness law (see `Stack`)."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/structs/EnumerableSet.sol"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 17 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "EnumerableSet",
+          "startLine": 35,
+          "endLine": 84
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/DataStructures/LinkedList.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "94a8937e3b2baf3f6085f6e19a366eebb066ac9ce75bac4ec794fb5e445c7ccb",
+    "fixture": "fixtures/DataStructures/LinkedList.sol",
+    "fixtureSha256": "c3da4d035ee7ae0d3376a8796a82fc87869b6e913c8044a1fc377e2db30d9b61",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/DataStructures/LinkedList.lean",
+      "sha256": "94a8937e3b2baf3f6085f6e19a366eebb066ac9ce75bac4ec794fb5e445c7ccb"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: mapping-linked list\n\nSource (solidity-linked-list v6.5.0):\n<https://raw.githubusercontent.com/vittominacori/solidity-linked-list/426dd7fba8c733ba59419758f7d92e7d163cf4c7/contracts/StructuredLinkedList.sol>.\nThe `List` struct's fields become state variables; `insertAfter` (`_insert`\nwith `NEXT`) and `remove` become public functions, with the constants\n`HEAD`/`NULL` = `0`, `PREV` = `false`, `NEXT` = `true` substituted,\n`nodeExists` inlined as the equivalent disjunction, and `_createLink`\ninlined at its two (resp. one) call sites in the published order.\nThe other functions are omitted.\n\nNatural specification: `insertAfter` succeeds exactly when the new node is\nabsent and the anchor exists; then it links the new node between the\nanchor and its old successor (both directions) and grows the size, and\notherwise it changes nothing.  Removing an existing node joins its\nneighbours to each other and clears its links.  Both require local link\nconsistency at the node (`list[list[n][NEXT]][PREV] == n`, and the `PREV`\nanalogue for `remove`); `remove` also requires that the node is not its own\nneighbour, which holds in every list built from the empty one (without it\nthe clause is false: a self-linked node `n` ends with `list[n][NEXT] == 0`).\n\nVerdicts: `insertAfter`, `remove`: unknown (`remove` clearing proved).\nThe obligations stop on nested mapping writes whose outer keys may alias\n(`list[_new]`, `list[_node]`, `list[c]`): the distinctness the premises\nimply (`_new != _node` from existence; `c != _new` from link consistency)\nneeds a case split on the existence disjunctions that no closer makes."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/vittominacori/solidity-linked-list/426dd7fba8c733ba59419758f7d92e7d163cf4c7/contracts/StructuredLinkedList.sol"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 14 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "LinkedList",
+          "startLine": 37,
+          "endLine": 82
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/DataStructures/Queue.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "c200a74ee2b5fd8687dc1d5a559dbf10a00454d6e58576f64ea4e315f4952903",
+    "fixture": "fixtures/DataStructures/Queue.sol",
+    "fixtureSha256": "ad23227c0ac5c4c0db7f8a359690b6afedf34dc6321602f741a846cca1797cf2",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/DataStructures/Queue.lean",
+      "sha256": "c200a74ee2b5fd8687dc1d5a559dbf10a00454d6e58576f64ea4e315f4952903"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: two-index queue\n\nSource (OpenZeppelin 4.9.6):\n<https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/structs/DoubleEndedQueue.sol>.\nThe `Bytes32Deque` struct's fields become state variables and the queue end\nof the library (`pushBack`, `popFront`, `front`) becomes public functions,\n`empty(deque)` inlined as `_end <= _begin`.  Bodies are otherwise as published.\n`pushFront`, `popBack`, `back`, `at`, `clear`, `length` are omitted.\n\nNatural specification: `pushBack` stores at the old back index and advances\n`_end`; `popFront` returns and clears the front slot and advances `_begin`;\n`front` returns the front slot; other slots are kept.  `pushBack` requires\n`_end < type(int128).max`: the library's documented assumption (the\n`unchecked` increment wraps there, where the natural clause is false).\n\nVerdicts: `front` proved.  `pushBack`, `popFront`: unknown (slot\ncomponents proved).  Each obligation stops on the `unchecked` int128\nincrement, symbolically `toInt((toUint(e) +% 1 +% 2^127) % 2^128 -% 2^127)`\nagainst `e + 1`: no closer normalizes the int128 wrap under the range\npremise `e < 2^127 - 1`."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/utils/structs/DoubleEndedQueue.sol"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 7 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "Queue",
+          "startLine": 31,
+          "endLine": 68
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/DataStructures/RingBuffer.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "8228d6dffc6c87eed240785d6519c51eee034c23d09aec03f31dcfad6e44409c",
+    "fixture": "fixtures/DataStructures/RingBuffer.sol",
+    "fixtureSha256": "9f62a7d4ce38d83a89df173ed83dc30a4e2ea0c7258bac59b72692bdf89e319d",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/DataStructures/RingBuffer.lean",
+      "sha256": "8228d6dffc6c87eed240785d6519c51eee034c23d09aec03f31dcfad6e44409c"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: fixed-size ring buffer\n\nSource (OpenZeppelin 5.1.0):\n<https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/69c8def5f222ff96f2b5beff05dfba996368aa79/contracts/utils/structs/CircularBuffer.sol>.\nThe `Bytes32CircularBuffer` fields become state variables, with `_data` a\nfixed `bytes32[4]` in place of `setup`'s `Arrays.unsafeSetLength` (so the\nbuffer has its fixed size from the start); `Arrays.unsafeAccess` becomes\nindexing (in range: the index is reduced modulo the length), `Math.min` an\n`if`, and `Panic.panic(ARRAY_OUT_OF_BOUNDS)` `revert()`.  `push`, `count`,\n`last` are kept; `setup`, `clear`, `length`, `includes` are omitted.\n\nNatural specification: `push` advances the counter and writes slot\n`old count % 4`, keeping the other slots; `count` is `min(_count, 4)`; `last(i)` is slot\n`(_count - i - 1) % 4` for `i < min(_count, 4)`.\n\nVerdicts: `push`, `count`, `last`: proved."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/69c8def5f222ff96f2b5beff05dfba996368aa79/contracts/utils/structs/CircularBuffer.sol"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 7 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "RingBuffer",
+          "startLine": 27,
+          "endLine": 60
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/DataStructures/Stack.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "377a09ba452a58fda80978537f78a81ca420112eeaa0d06c5b929e4611648e14",
+    "fixture": "fixtures/DataStructures/Stack.sol",
+    "fixtureSha256": "6c18e35da748113d9f790bc438951c8fb416bd2c71747b5886a534d8f6503c2e",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/DataStructures/Stack.lean",
+      "sha256": "377a09ba452a58fda80978537f78a81ca420112eeaa0d06c5b929e4611648e14"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: storage stack\n\nSource: <https://raw.githubusercontent.com/Cyfrin/solidity-by-example.github.io/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/array/Array.sol>\n(its `push`/`pop` on `uint256[] public arr`).  Kept: `arr`, `push`, `pop`.\nOmitted: `arr2`, `myFixedSizeArr`, `get`, `getArr`, `getLength`, `remove`,\n`examples`.  Added: `top()`, the stack read `arr[arr.length - 1]` (an empty\nstack reverts, as `get` does out of range).\n\nNatural specification: `push` grows the length by one, stores the value on\ntop and keeps every lower slot; `pop` shrinks the length by one and keeps\nevery slot below; `top` returns the last slot.\n\nVerdicts: `top` proved.  `push`, `pop`: unknown (length and top components\nproved).  Each full obligation stops on the frame clause\n`find(save(s, arr[arr.length], v), arr[j]) = find(s, arr[j])` for `j < arr.length`\n(and the `delAt` analogue for `pop`): the closers have no distinctness law for\narray element paths with symbolic indices (even `j != arr.length` as a\npremise stays open), unlike mapping keys."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/Cyfrin/solidity-by-example.github.io/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/array/Array.sol"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 6 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "Stack",
+          "startLine": 28,
+          "endLine": 45
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  }
+]

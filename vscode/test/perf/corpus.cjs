@@ -182,6 +182,24 @@ function validate(manifest,root,fixtureRoot){
   assert.deepEqual([...fixtureNames].sort(),physical,'Physical Solidity fixtures must exactly match declared workload mappings');
   return {inputs:manifest.inputs.length,physicalFixtures:fixtureNames.size,unresolved,externalRetrievalClaims,originalCoverageComplete:unresolved.length===0};
 }
+function loadManifest(fixtureRoot){
+  const manifest=JSON.parse(fs.readFileSync(inside(fixtureRoot,'corpus-manifest.json'),'utf8'));
+  shape(manifest,['schemaVersion','corpusRevision','disposition','fragments'],[],'Corpus index');
+  text(manifest.disposition,'Corpus disposition');
+  assert.ok(Array.isArray(manifest.fragments)&&manifest.fragments.length,'Corpus index needs fragments');
+  assert.equal(new Set(manifest.fragments).size,manifest.fragments.length,'Duplicate corpus fragment');
+  const inputs=[];
+  for(const file of manifest.fragments){
+    relativeFile(file,'Corpus fragment path');
+    assert.ok(file.startsWith('corpus/')&&file.endsWith('.json'),'Corpus fragment must stay in corpus directory');
+    const rows=JSON.parse(fs.readFileSync(inside(fixtureRoot,file),'utf8'));
+    assert.ok(Array.isArray(rows)&&rows.length,'Corpus fragment must contain inputs');
+    inputs.push(...rows);
+  }
+  const physical=files(path.join(fixtureRoot,'corpus'),'.json').map(f=>path.relative(fixtureRoot,f).split(path.sep).join('/')).sort();
+  assert.deepEqual([...manifest.fragments].sort(),physical,'Corpus fragments must exactly match declared index');
+  return {...manifest,inputs};
+}
 function requireOriginals(result){
   assert.equal(result.unresolved.length,0,'Original corpus equivalence remains UNVERIFIABLE; reconstruction is not acceptance');
   assert.equal(result.physicalFixtures,result.inputs,'Every original input requires a physical workload');
@@ -189,9 +207,9 @@ function requireOriginals(result){
 if(require.main===module){
   try{
     const root=path.resolve(__dirname,'../../..');
-    const result=validate(JSON.parse(fs.readFileSync(path.join(__dirname,'corpus-manifest.json'),'utf8')),root,__dirname);
+    const result=validate(loadManifest(__dirname),root,__dirname);
     console.log(JSON.stringify(result,null,2));
     if(process.argv.includes('--require-originals'))requireOriginals(result);
   }catch(error){console.error(error.message);process.exitCode=1;}
 }
-module.exports={sha256,validate,requireOriginals};
+module.exports={sha256,validate,requireOriginals,loadManifest};
