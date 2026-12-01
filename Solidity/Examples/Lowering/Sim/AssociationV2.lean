@@ -203,4 +203,31 @@ example [FreshNames] {C : Contract} {F : Ctx}
     loweringScope beforeLower afterLower sc locals memo thunk event afterLocals afterMemo h
   exact hmemo
 
+/-- Lowering snapshots retain an actual counter/memo update, while the caller
+receives that same final state. This is a helper control, not call provenance. -/
+example (sc : ElabScope) (locals : ECtx × Nat) (memo nextMemo : CallMemo)
+    (body : List RawStmt) :
+    observeCallLowering (do
+      modify fun (Γ, k) => (Γ, k + 1)
+      modifyThe CallMemo fun _ => nextMemo
+      pure body) sc locals memo =
+      .ok (((body, sc, (locals, memo), ((locals.1, locals.2 + 1), nextMemo)),
+        (locals.1, locals.2 + 1)), nextMemo) := by rfl
+
+/-- A failing storage-frame maker remains a failure of assembly, not an event
+or a successful call statement. -/
+example [FreshNames] {C : Contract} (f err : String) (R : RefTy) (r : Var)
+    (sc : ElabScope) (locals : ECtx × Nat) (memo : CallMemo) :
+    assembleCallTrace (C := C) f [] [] .nil (.storage R r) none [] [] []
+      (some (recDepth, fun _ _ => throw err)) sc locals memo = .error err := by rfl
+
+/-- Assembly forwards the event paired with its actual maker result. The event
+itself is arbitrary here and gains no production certificate from this test. -/
+example [FreshNames] {C : Contract} (f : String) (R : RefTy) (r : Var)
+    (event : FirstFrameEvent C) :
+    assembleCallTrace (C := C) f [] [] .nil (.storage R r) none [] [] []
+      (some (recDepth, fun _ _ => pure ((fun _ => Prog.recBase), some event))) =
+      pure (.of [] (.callRec f recDepth .nil (.storage R r) (fun _ => Prog.recBase)),
+        some event) := by rfl
+
 end Solidity.Examples.Lowering.Sim.AssociationV2
