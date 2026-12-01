@@ -98,3 +98,6 @@
 | `Backend/CompilerTotalWideStructuralCallsSelectors.lean` | Typed actual call-selector equations and independent source-height correspondence. |
 | `Backend/CompilerTotalWideStructuralCallsHeight.lean` | Exact call-height preservation under weakening and supported frame expansion. |
 | `Backend/CompilerTotalWideStructuralCallsBase.lean` | Independent zero-depth call recognition/converse with exact alias outputs. |
+| `Backend/CompilerTotalWideStructuralCallsRecognition.lean` | Arbitrary-depth independent call recognition with exact scope and memory-return aliases. |
+| `Backend/CompilerTotalWideStructuralCallsConverse.lean` | Actual call-selector converse and exact arbitrary-depth syntax equivalence. |
+| `Backend/CompilerTotalWideStructuralCalls.lean` | Guarded independent calls-domain equivalence and exact candidate/public H1658 bounds. |
