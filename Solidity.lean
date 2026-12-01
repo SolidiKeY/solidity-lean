@@ -1068,6 +1068,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.Control
 import Solidity.Backend.Passes.Bytes.FullMachine.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Effect
 import Solidity.Backend.Passes.Bytes.FullMachine.EntryRelocation
+import Solidity.Backend.Passes.Bytes.FullMachine.EntryWrite
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentEntry
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentImageLossless
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInitialize
@@ -2161,6 +2162,7 @@ import Solidity.Calculus.VisitedSet
 import Solidity.Calculus.WalkSyntax
 import Solidity.Calculus.WkOver
 import Solidity.Correctness.Elab.AbiDecodeCongruence
+import Solidity.Correctness.Elab.CallMemoryDispatch
 import Solidity.Correctness.Elab.CallValueCongruence
 import Solidity.Correctness.Elab.Congruence
 import Solidity.Correctness.Elab.HashCongruence
