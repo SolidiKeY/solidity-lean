@@ -46,14 +46,11 @@ assumption refusal, not a reinterpretation of any existing Source halt. -/
 inductive Halt (E : Source.Env) where
   | source : Source.Halt → Halt E
   | refused : Refusal E → Halt E
-
 abbrev Result (E : Source.Env) (Γ Δ : Source.RCtx) :=
   Except (Halt E) (Source.Out E.layout Γ Δ) × (Source.Locals E.layout [] × Source.St E)
-
 def liftResult {E α} : Source.R α → Except (Halt E) α
   | .ok value => .ok value
   | .error why => .error (.source why)
-
 def inject {E Γ Δ} (r : Source.R (Source.Out E.layout Γ Δ) ×
     (Source.Locals E.layout [] × Source.St E)) : Result E Γ Δ := ⟨liftResult r.1, r.2⟩
 /-- Partial compatibility projection: all old results, including timeout and
@@ -64,7 +61,6 @@ def forget {E Γ Δ} (r : Result E Γ Δ) :
   | .ok value => some (.ok value, r.2)
   | .error (.source why) => some (.error why, r.2)
   | .error (.refused _) => none
-
 theorem forget_inject {E Γ Δ} (r : Source.R (Source.Out E.layout Γ Δ) ×
     (Source.Locals E.layout [] × Source.St E)) : forget (inject r) = some r := by
   rcases r with ⟨r, state⟩
@@ -77,7 +73,6 @@ inductive Items (E : Source.Env) (R : List Source.STy) (M : Bool) (k : Source.SC
   | legacy {Γ Δ} : Source.RItems E R M k Γ Δ → Items E R M k Γ Δ
   | assume {Γ Δ} : String → Source.RExpr E Γ .bool → Items E R M k Γ Δ → Items E R M k Γ Δ
   | thenLegacy {Γ Θ Δ} : Source.RItems E R M k Γ Θ → Items E R M k Θ Δ → Items E R M k Γ Δ
-
 private def append {E R M k Γ Θ Δ} (a : Source.RItems E R M k Γ Θ)
     (b : Source.RItems E R M k Θ Δ) : Source.RItems E R M k Γ Δ :=
   match a with
@@ -126,7 +121,6 @@ def run {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr) (n nps : Nat)
         | .error why => (.error why, finalState)
         | .ok out => (liftResult (out.up Γ), finalState)
 termination_by structural code
-
 section Rules
 variable {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr) (fuel nps : Nat)
   (ph : Option (Source.Ph E)) (label : String) (guard : Source.RExpr E Γ .bool)
@@ -170,31 +164,24 @@ structure Program where
   before : Source.RCtx
   after : Source.RCtx
   items : Items env returns modifier control before after
-
 def Program.erase (p : Program) : SourceProgram :=
   ⟨p.env, p.returns, p.modifier, p.control, p.before, p.after, p.items.erase⟩
-
 def Program.ofSource (s : SourceProgram) : Program :=
   ⟨s.env, s.returns, s.modifier, s.control, s.before, s.after, .legacy s.items⟩
 /-- Add an explicit Source assumption before a program; no input is excluded. -/
 def Program.assume (p : Program) (label : String) (guard : Source.RExpr p.env p.before .bool) : Program :=
   { p with items := .assume label guard p.items }
-
 def execute (p : Program) (e : SourceExecution p.erase) (n : Nat) : Result p.env p.before p.after :=
   run e.glob e.frame n e.nps e.placeholder p.items e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown
-
 /-- Full legacy embedding: same horizon and EVERY Source input field. -/
 theorem execute_ofSource (s : SourceProgram) (e : SourceExecution s) (n : Nat) :
     execute (Program.ofSource s) e n = inject (e.result n) := rfl
-
 /-- Compatibility preserves the complete successful OR failed legacy result,
 not just its terminal category; this has no admission or termination premise. -/
 theorem legacy_compatibility (s : SourceProgram) (e : SourceExecution s) (n : Nat) :
     forget (execute (Program.ofSource s) e n) = some (e.result n) := forget_inject _
-
 def Exhausted {E Γ Δ} (r : Result E Γ Δ) : Prop := ∃ receipt, r.1 = .error (.refused receipt)
 def TimedOut {E Γ Δ} (r : Result E Γ Δ) : Prop := r.1 = .error (.source .timeout)
-
 /-- Every actual exhaustion result carries a checked Source guard refusal. -/
 theorem exhaustion_receipt {E Γ Δ} {r : Result E Γ Δ} (h : Exhausted r) :
     ∃ receipt : Refusal E, r.1 = .error (.refused receipt) ∧
@@ -202,29 +189,23 @@ theorem exhaustion_receipt {E Γ Δ} {r : Result E Γ Δ} (h : Exhausted r) :
         receipt.calldataKnown).run receipt.before = (.ok false, receipt.after) := by
   obtain ⟨receipt, hr⟩ := h
   exact ⟨receipt, hr, receipt.refused⟩
-
 /-- Timeout, stuck, revert and panic-encoded revert are never exhaustion. -/
 theorem source_failure_not_exhausted {E Γ Δ} (why : Source.Halt)
     (state : Source.Locals E.layout [] × Source.St E) :
     ¬ Exhausted (inject (Γ := Γ) (Δ := Δ) (.error why, state)) := by
   rintro ⟨receipt, h⟩
   cases h
-
 /-- An all-timeout family cannot contain finite assumption exhaustion. This
 makes no identification of evaluator noncompletion with EVM divergence. -/
 theorem all_timeout_not_exhausted {E Γ Δ} (family : Nat → Result E Γ Δ)
     (unresolved : ∀ n, TimedOut (family n)) (n : Nat) : ¬ Exhausted (family n) := by
-  rintro ⟨receipt, h⟩
-  have timeout := unresolved n
-  unfold TimedOut at timeout
-  rw [h] at timeout
-  cases timeout
-
+  have eq : family n = inject (.error .timeout, (family n).2) := Prod.ext (unresolved n) rfl
+  rw [eq]
+  exact source_failure_not_exhausted _ _
 /-- Fuel-independent refusal observation. The path identifies the typed guard;
 both complete local/global states are kept. Raw receipts retain fuel and proof. -/
 abbrev RefusalState (E : Source.Env) := Σ ctx, Origin × Source.RExpr E ctx .bool ×
   Source.Glob E × Source.Fr × Source.FailureExecution.RuntimePlan × Bool × Source.EMState E ctx × Source.EMState E ctx
-
 def snapshot {E Γ Δ} (r : Result E Γ Δ) :
     Except (Source.Halt ⊕ RefusalState E) (Source.Out E.layout Γ Δ) ×
       (Source.Locals E.layout [] × Source.St E) :=
@@ -232,7 +213,6 @@ def snapshot {E Γ Δ} (r : Result E Γ Δ) :
    | .ok o => .ok o
    | .error (.source h) => .error (.inl h)
    | .error (.refused q) => .error (.inr ⟨q.ctx, q.origin, q.guard, q.glob, q.frame, q.plan, q.calldataKnown, q.before, q.after⟩), r.2)
-
 private theorem guard_below {E Γ} (G : Source.Glob E) (F : Source.Fr)
     (guard : Source.RExpr E Γ .bool) (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
     {n m : Nat} (le : n ≤ m) :
@@ -243,7 +223,6 @@ private theorem guard_below {E Γ} (G : Source.Glob E) (F : Source.Fr)
   cases plan with
   | none => exact (Source.belowAtKnown G fuel).evalE known F guard
   | some points => exact (Source.FailureExecution.PlannedBelow.belowAtKnown G points fuel).evalE known F guard
-
 /-- Horizon growth preserves every non-timeout semantic result, including
 refusal origins and full states. No plan or calldata admission premise is used. -/
 theorem run_below {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr) (n m nps : Nat)
@@ -329,7 +308,6 @@ theorem run_below {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr) (n m nps :
                   cases rb with
                   | error hb => cases hb <;> simp_all [snapshot]
                   | ok ob => simp_all [snapshot, liftResult]
-
 /-- Ordinary completion or explicit refusal; stuck and timeout have no final.
 The separate raw result/snapshot retains every control tag, byte and state. -/
 def terminal {E Γ Δ} (r : Result E Γ Δ) : Option (Outcome ⊕ Unit) :=

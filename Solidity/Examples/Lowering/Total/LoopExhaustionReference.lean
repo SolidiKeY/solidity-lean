@@ -17,13 +17,14 @@ The continuation is not executed and every component of the state is retained. -
 theorem false_assumption_result (s : SourceProgram) (e : SourceExecution s) (label : String) :
     execute ((Program.ofSource s).assume label (.bool false)) e 2 =
       (.error (.refused (literalReceipt s e label)), (.nil, e.initial.2)) := by
-  cases known : e.calldataKnown <;>
-    simp only [execute, Program.assume, Program.ofSource, run, known, guardRun,
-      Source.evalE, Source.getV, literalReceipt] <;> rfl
+  exact assume_false e.glob e.frame 1 e.nps e.placeholder label (.bool false) (.legacy s.items)
+    e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown [] e.initial
+    (guardRun_bool e.glob e.frame false e.plan e.calldataKnown e.initial)
 /-- A false guard is an exhaustion witness, not merely an arbitrary predicate. -/
 theorem false_assumption_exhausted (s : SourceProgram) (e : SourceExecution s) (label : String) :
-    Exhausted (execute ((Program.ofSource s).assume label (.bool false)) e 2) :=
-  ⟨literalReceipt s e label, congrArg Prod.fst (false_assumption_result s e label)⟩
+    Exhausted (execute ((Program.ofSource s).assume label (.bool false)) e 2) := by
+  apply (observe_exhausted ((Program.ofSource s).assume label (.bool false)) e 2).mp
+  simp only [observe, false_assumption_result, terminal, snapshot]
 /-- Both insufficient horizons remain finite timeouts, despite refusal at two. -/
 theorem assumption_timeouts (s : SourceProgram) (e : SourceExecution s) :
     TimedOut (execute ((Program.ofSource s).assume "guard" (.bool false)) e 0) ∧
@@ -41,7 +42,10 @@ theorem empty_complete : execute (Program.ofSource emptySource) emptyInput 2 =
 /-- A true explicit assumption permits normal completion. -/
 theorem true_assumption_complete :
     execute ((Program.ofSource emptySource).assume "guard" (.bool true)) emptyInput 2 =
-      (.ok (.normal .nil), (.nil, emptyInput.initial.2)) := rfl
+      (.ok (.normal .nil), (.nil, emptyInput.initial.2)) := by
+  exact assume_true emptyInput.glob emptyInput.frame 1 0 none "guard" (.bool true)
+    (.legacy .nil) .nil (.nil, emptyInput.initial.2) none true [] emptyInput.initial
+    (guardRun_bool _ _ true _ _ _)
 /-- Exact H4019-domain erasure collision: same full old input and horizon,
 different refusal judgments. Thus the new annotation must be retained by the
 statement-owner interface. This is not a raw-pipeline/association theorem. -/
@@ -66,7 +70,10 @@ The exact panic bytes and complete failed state survive unchanged. -/
 theorem guard_panic_preserved :
     execute ((Program.ofSource overflowSource).assume "overflow"
       (.compare .eq incX (.local .here))) overflowInput 20 =
-      inject (.error (.revert (Source.panicData .arithmetic)), (.nil, overflowInput.initial.2)) := rfl
+      inject (.error (.revert (Source.panicData .arithmetic)), (.nil, overflowInput.initial.2)) := by
+  exact assume_failure overflowInput.glob overflowInput.frame 19 0 none "overflow"
+    (.compare .eq incX (.local .here)) (.legacy .nil) l255 (.nil, overflowInput.initial.2)
+    none true [] (.revert (Source.panicData .arithmetic)) overflowInput.initial rfl
 /-- A preceding ordinary revert skips the false assumption, retaining its data
 and complete state. It cannot be relabelled as exhaustion. -/
 theorem earlier_revert_preserved :
@@ -123,5 +130,20 @@ theorem legacy_prefix (s : SourceProgram) (e : SourceExecution s) (n : Nat) :
       rw [h] at ih
       have eq := (observe_consistent (Program.ofSource s) e n (n + 1) (Nat.le_succ n)).final_eq ih
       exact (congrArg Prefix.final eq).trans ih
+
+/-- Timeout retains the original full state, even with nonempty input locals. -/
+example : forget (execute (Program.ofSource overflowSource) overflowInput 0) =
+    some (.error .timeout, (.nil, overflowInput.initial.2)) := legacy_compatibility _ _ 0
+/-- Insufficient evaluation budget does not manufacture an assumption refusal. -/
+example : ¬ Exhausted (execute (Program.ofSource emptySource) emptyInput 0) :=
+  all_timeout_not_exhausted (fun _ => execute (Program.ofSource emptySource) emptyInput 0) (fun _ => rfl) 0
+/-- The actual refusal receipt identifies the executed guard's label. -/
+example : ∃ q, (execute ((Program.ofSource emptySource).assume "guard" (.bool false)) emptyInput 2).1 =
+    .error (.refused q) ∧ q.origin.label = "guard" := by
+  obtain ⟨q, hq, _⟩ := exhaustion_receipt (false_assumption_exhausted emptySource emptyInput "guard")
+  refine ⟨q, hq, ?_⟩
+  rw [false_assumption_result] at hq
+  cases hq
+  rfl
 
 end Solidity.Examples.Lowering.Total.LoopExhaustionReference
