@@ -110,7 +110,7 @@ private def argumentTree : Bool :=
   | _ => false
 #guard argumentTree
 
-/-- The branch may refuse every other list; only the generated three-member
+/-- The branch may refuse lists of other lengths; only the generated three-member
 list is evaluated. A scalar return contributes its own fresh capture. -/
 example (sc : ElabScope) (Γ : ECtx) (k : Nat) (m : CallMemo) :
     extDispatchWith C0 (fun ss =>
