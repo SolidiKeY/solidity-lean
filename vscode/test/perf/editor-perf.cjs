@@ -25,6 +25,12 @@ const hash=text=>createHash('sha256').update(text).digest('hex');
 function sources(directory){return fs.readdirSync(directory,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>e.isDirectory()?sources(path.join(directory,e.name)):e.isFile()&&e.name.endsWith('.sol')?[path.join(directory,e.name)]:[]);}
 function percentile(values,p){const sorted=[...values].sort((a,b)=>a-b);return sorted[Math.ceil(sorted.length*p)-1];}
 function summarize(samples){return Object.fromEntries(Object.entries(samples).map(([name,rows])=>[name,{samples:rows.length,p50Ms:percentile(rows,.5),p95Ms:percentile(rows,.95),budgetMs:name==='verifyFunction'?1000:300}]));}
+function assertBudgets(perFile,elapsedMs){
+  assert.ok(perFile.length,'No benchmark Solidity sources');
+  const failed=perFile.flatMap(file=>Object.entries(file.features).filter(([,r])=>!Number.isFinite(r.p95Ms)||r.p95Ms>=r.budgetMs).map(([name,r])=>({file:file.file,name,...r})));
+  assert.ok(Number.isFinite(elapsedMs)&&elapsedMs<120000,'Whole perf run must be under two minutes');
+  assert.deepEqual(failed,[],'p95 latency budget exceeded; diagnostics: vscode/src/lsp-server.cjs SolidityService.schedule/analyze and vscode/src/lsp-worker.cjs execute -> scripts/solc-ast.mjs compileFixture');
+}
 async function run(){
   const began=performance.now(),files=sources(corpus);assert.ok(files.length,'No benchmark Solidity sources');
   const incoming=new PassThrough(),outgoing=new PassThrough(),server=startServer(incoming,outgoing),rpc=new RpcPeer(outgoing,incoming);
@@ -103,9 +109,8 @@ async function run(){
   }
   const results=summarize(samples),elapsedMs=performance.now()-began;
   console.log(JSON.stringify({schemaVersion:1,node:process.version,scope:'All recursive .sol files in Benchmark; real compiler and LSP byte framing; injected zero-work Lean proof; VS Code API mock, no renderer timing',warmups:1,trialsPerFile:20,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
-  const failed=perFile.flatMap(file=>Object.entries(file.features).filter(([,r])=>!Number.isFinite(r.p95Ms)||r.p95Ms>=r.budgetMs).map(([name,r])=>({file:file.file,name,...r})));
   for(const [name,r] of Object.entries(results))console.error(name+': p50='+r.p50Ms.toFixed(2)+'ms p95='+r.p95Ms.toFixed(2)+'ms budget<'+r.budgetMs+'ms');
-  assert.ok(elapsedMs<120000,'Whole perf run must be under two minutes');assert.deepEqual(failed,[],'p95 latency budget exceeded; diagnostics: vscode/src/lsp-server.cjs SolidityService.schedule/analyze and vscode/src/lsp-worker.cjs execute -> scripts/solc-ast.mjs compileFixture');
+  assertBudgets(perFile,elapsedMs);
 }
 if(require.main===module)run().catch(error=>{console.error(error);process.exitCode=1;});
-module.exports={sources,percentile,summarize};
+module.exports={sources,percentile,summarize,assertBudgets};

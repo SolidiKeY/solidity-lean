@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {mkdtempSync,rmSync}=require('node:fs');
+const {mkdtempSync,rmSync,mkdirSync,writeFileSync}=require('node:fs');
 const {tmpdir}=require('node:os');
 const {join}=require('node:path');
 const {pathToFileURL}=require('node:url');
@@ -28,4 +28,35 @@ test('edit analysis coalesces superseded buffers within the editor latency allow
     const diagnostics=events.filter(e=>e.method==='textDocument/publishDiagnostics').at(-1).params;
     assert.equal(diagnostics.version,3);assert.equal(diagnostics.sourceHash,hash(latest));
   }finally{await service.dispose();t.mock.timers.reset();rmSync(root,{recursive:true,force:true});}
+});
+
+const {sources,percentile,summarize,assertBudgets}=require('./perf/editor-perf.cjs');
+test('latency corpus discovery includes nested Solidity sources only',()=>{
+  const root=mkdtempSync(join(tmpdir(),'solidity-perf-corpus-'));
+  try{
+    mkdirSync(join(root,'nested'));
+    for(const file of ['B.sol','A.lean','A.ast.json','nested/A.sol'])writeFileSync(join(root,file),'');
+    assert.deepEqual(sources(root),[join(root,'B.sol'),join(root,'nested/A.sol')]);
+  }finally{rmSync(root,{recursive:true,force:true});}
+});
+test('latency percentiles use nearest rank without mutating samples',()=>{
+  const samples=Array.from({length:20},(_,i)=>20-i);
+  assert.equal(percentile(samples,.5),10);assert.equal(percentile(samples,.95),19);
+  assert.equal(samples[0],20);
+  const summary=summarize({hover:samples,verifyFunction:samples});
+  assert.deepEqual(summary.hover,{samples:20,p50Ms:10,p95Ms:19,budgetMs:300});
+  assert.equal(summary.verifyFunction.budgetMs,1000);
+});
+test('latency gates reject equality, missing samples, and nonfinite timing per source',()=>{
+  const file=(name,feature,value)=>({file:name,features:summarize({[feature]:value})});
+  const fast=file('fast.sol','hover',[1]);
+  assert.doesNotThrow(()=>assertBudgets([fast,file('slow.sol','hover',[299.99])],119999));
+  for(const [feature,budget] of [['hover',300],['verifyFunction',1000]]){
+    assert.doesNotThrow(()=>assertBudgets([file('ok.sol',feature,[budget-.01])],1));
+    for(const samples of [[budget],[budget+1],[NaN],[Infinity],[]])
+      assert.throws(()=>assertBudgets([fast,file('slow.sol',feature,samples)],1),/p95 latency budget exceeded/);
+  }
+  assert.throws(()=>assertBudgets([],1),/No benchmark Solidity sources/);
+  for(const elapsed of [120000,120001,NaN,Infinity])
+    assert.throws(()=>assertBudgets([fast],elapsed),/Whole perf run/);
 });
