@@ -19,6 +19,10 @@ example [FreshNames] : diagramV3.FrameTotal := UncheckedV2.frame_matching
 #print axioms UncheckedV2.empty_normalization
 #check @UncheckedV2.arithmetic_simulates
 #print axioms UncheckedV2.arithmetic_simulates
+#print axioms UncheckedV2.unsigned_quotrem_simulates
+
+-- A payload-preserving division panic is not an unqualified revert.
+example : Solidity.THalt.ofData (Solidity.Source.panicData .divZero) ≠ .revert := by decide
 
 end Solidity.Examples.Lowering.Sim.UncheckedV2
 
