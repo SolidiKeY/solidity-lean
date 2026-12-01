@@ -927,4 +927,203 @@ theorem orderNamed_height (funs : List (Name × FunDecl)) (e out : RawExpr)
   simpa only [exprPotential_v2Weights] using
     orderNamed_potential v2Weights (by decide) hm funs e out h
 
+/-- A common successful-output height bound survives monadic list traversal. -/
+theorem mapM_height_limit {α : Type} (F : α → Except String RawExpr)
+    (args : List α) (out : List RawExpr) (n : Nat)
+    (hf : ∀ a, a ∈ args → ∀ b, F a = .ok b → ElabCallHeight.height b ≤ n)
+    (h : args.mapM F = .ok out) : ElabCallHeight.heights out ≤ n := by
+  induction args generalizing out with
+  | nil => cases h; exact Nat.zero_le _
+  | cons a args ih =>
+    simp only [List.mapM_cons] at h
+    obtain ⟨b, hb, h⟩ := except_bind_ok h
+    obtain ⟨bs, hs, h⟩ := except_bind_ok h
+    cases h
+    have := hf a (List.mem_cons_self ..) b hb
+    have := ih bs (fun x hx y hy => hf x (List.mem_cons_of_mem _ hx) y hy) hs
+    simp only [ElabCallHeight.heights]
+    omega
+
+/-- Every call spelling has a bounded reserve, independent of identifier size. -/
+theorem call_cost_le (f : String) : ElabCallHeight.cost f ≤ 9 := by
+  unfold ElabCallHeight.cost
+  split <;> first | decide | (split <;> decide)
+
+/-- Keeping an external member's name while lowering its receiver costs no
+more than lowering the original member's node budget. -/
+theorem fnPure_receiver_height (C : Contract) (Γ : ECtx) (e out : RawExpr)
+    (ih : ∀ a, a.nodes ≤ e.nodes → ∀ b,
+      fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ 12 * a.nodes)
+    (h : (match extMember? C Γ e with
+      | some (r, g) => do pure (RawExpr.field (← fnPure C Γ r) g)
+      | none => fnPure C Γ e) = .ok out) :
+    ElabCallHeight.height out ≤ 12 * e.nodes := by
+  split at h
+  · rename_i r g hr
+    obtain ⟨b, hb, h⟩ := except_bind_ok h
+    have hs := extMember?_nodes hr
+    have hn := ih r (by omega) b hb
+    cases h
+    simp only [ElabCallHeight.height]
+    omega
+  · exact ih e (Nat.le_refl _) out h
+
+/-- Function-value member expansion adds only bounded height, even though
+its selector expression duplicates the rewritten value. -/
+theorem fnPure_field_height (C : Contract) (Γ : ECtx) (e out : RawExpr) (m : String)
+    (ih : ∀ a, a.nodes < (RawExpr.field e m).nodes → ∀ b,
+      fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ 12 * a.nodes)
+    (h : fnPure C Γ (.field e m) = .ok out) :
+    ElabCallHeight.height out ≤ 12 * (RawExpr.field e m).nodes := by
+  rw [fnPure_field] at h
+  extract_lets base typed at h
+  have he := RawExpr.nodes_pos e
+  have hbase (u : PUnit) (hb : base u = .ok out) :
+      ElabCallHeight.height out ≤ 12 * (RawExpr.field e m).nodes := by
+    dsimp -zeta only [base] at hb
+    split at hb
+    · rename_i r g hr
+      have hs := extMember?_nodes hr
+      split at hb
+      · obtain ⟨b, eb, hb⟩ := except_bind_ok hb
+        have hn := ih r hs b eb
+        have hp := RawExpr.nodes_pos r
+        cases hb
+        simp only [ElabCallHeight.height, RawExpr.nodes] at *
+        omega
+      · cases hb
+    · obtain ⟨b, eb, hb⟩ := except_bind_ok hb
+      have hn := ih e (by simp only [RawExpr.nodes]; omega) b eb
+      cases hb
+      simp only [ElabCallHeight.height, RawExpr.nodes]
+      omega
+  have htyped (u : Unit) (hb : typed u = .ok out) :
+      ElabCallHeight.height out ≤ 12 * (RawExpr.field e m).nodes := by
+    dsimp -zeta only [typed] at hb
+    split at hb
+    · split at hb
+      · obtain ⟨b, eb, hb⟩ := except_bind_ok hb
+        have hn := ih e (by simp only [RawExpr.nodes]; omega) b eb
+        split at hb <;> cases hb <;>
+          simp only [ElabCallHeight.height, RawExpr.nodes] <;> omega
+      · simp only [pure_bind] at hb
+        exact hbase PUnit.unit hb
+    · simp only [pure_bind] at hb
+      exact hbase PUnit.unit hb
+  split at h
+  · split at h
+    · rename_i r g hr
+      have hs := extMember?_nodes hr
+      extract_lets selector at h
+      have hselector (u : PUnit) (hb : selector u = .ok out) :
+          ElabCallHeight.height out ≤ 12 * (RawExpr.field e m).nodes := by
+        dsimp -zeta only [selector] at hb
+        split at hb
+        · cases hb; simp only [ElabCallHeight.height, RawExpr.nodes]; omega
+        · cases hb
+      split at h
+      · obtain ⟨b, eb, h⟩ := except_bind_ok h
+        have hn := ih r (by simp only [RawExpr.nodes]; omega) b eb
+        cases h
+        simp only [RawExpr.nodes]
+        omega
+      · simp only [pure_bind] at h
+        exact hselector PUnit.unit h
+    · simp only [pure_bind] at h
+      exact htyped () h
+  · simp only [pure_bind] at h
+    exact hbase PUnit.unit h
+
+
+/-- The fixed-byte ABI marker needs at most the ordinary prefix reserve. -/
+theorem bytes24_cost_le : ElabCallHeight.cost "bytes24" ≤ 2 := by
+  change (if "bytes24".startsWith "#bytesPrefix" then 2 else 1) ≤ 2
+  split <;> decide
+
+/-- Converting one ABI argument adds at most a fixed-byte marker after
+lowering either the argument or its one-node source conversion. -/
+theorem fnPure_encodeArg_height (C : Contract) (Γ : ECtx) (T : String)
+    (a out : RawExpr) (lim : Nat)
+    (ih : ∀ a', a'.nodes ≤ a.nodes + 1 → ∀ b,
+      fnPure C Γ a' = .ok b → ElabCallHeight.height b ≤ lim)
+    (h : (do
+      let a' ← encodeCallArg C Γ T a
+      let lowered ← fnPure C Γ a'
+      if ((rawFnTyOfExpr? C Γ a').bind fnParts?).any (fun (x : List String × List String × Bool) => x.2.2) then
+        return RawExpr.call "bytes24" [lowered]
+      return lowered) = .ok out) : ElabCallHeight.height out ≤ lim + 2 := by
+  obtain ⟨a', ea, h⟩ := except_bind_ok h
+  obtain ⟨b, eb, h⟩ := except_bind_ok h
+  have ha := encodeCallArg_ok ea
+  have hsize : a'.nodes ≤ a.nodes + 1 := by
+    rcases ha with rfl | rfl
+    · omega
+    · simp only [RawExpr.nodes, RawExpr.nodesList]; omega
+  have hn := ih a' hsize b eb
+  have hc := bytes24_cost_le
+  split at h <;> cases h
+  all_goals
+    try simp only [ElabCallHeight.height, ElabCallHeight.heights]
+    omega
+
+/-- ABI function-call encoding preserves a uniform child bound up to the
+call, tuple and fixed-byte marker reserves. Inserted conversions are smaller
+than the original call, including when its actual argument is not a tuple. -/
+theorem fnPure_encodeCall_height (C : Contract) (Γ : ECtx) (f : String)
+    (head : RawExpr) (args : List RawExpr) (out : RawExpr) (lim : Nat)
+    (hf : (f == "abi.encodeCall") = true)
+    (ih : ∀ a, a.nodes < (RawExpr.call f (head :: args)).nodes → ∀ b,
+      fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ lim)
+    (h : fnPure C Γ (.call f (head :: args)) = .ok out) :
+    ElabCallHeight.height out ≤ lim + 11 := by
+  have hfEq : f = "abi.encodeCall" := by simpa only [beq_iff_eq] using hf
+  have hc : ElabCallHeight.cost f = 4 := by rw [hfEq]; rfl
+  have hp := RawExpr.nodes_pos head
+  rw [fnPure_encodeCall C Γ f head args hf] at h
+  extract_lets finish at h
+  have hfinish (head' : RawExpr) (hh : ElabCallHeight.height head' ≤ lim + 1)
+      (h : finish head' = .ok out) : ElabCallHeight.height out ≤ lim + 11 := by
+    dsimp -zeta only [finish] at h
+    split at h
+    · rename_i t houter
+      extract_lets actual at h
+      split at h
+      · rename_i expected he
+        extract_lets emit at h
+        have hemit (u : PUnit) (h : emit u = .ok out) :
+            ElabCallHeight.height out ≤ lim + 11 := by
+          dsimp -zeta only [emit] at h
+          obtain ⟨outs, hs, h⟩ := except_bind_ok h
+          have hm : ElabCallHeight.heights outs ≤ lim + 2 := by
+            apply mapM_height_limit _ _ outs (lim + 2) ?_ hs
+            rintro ⟨T, a⟩ ha b hb
+            apply fnPure_encodeArg_height C Γ T a b lim ?_ hb
+            intro a' hsize b' eb
+            have hm := encodeCallActual_nodes (List.of_mem_zip ha).2
+            apply ih a' ?_ b' eb
+            simp only [RawExpr.nodes, RawExpr.nodesList]
+            omega
+          cases h
+          simp only [ElabCallHeight.height, ElabCallHeight.heights]
+          omega
+        split at h
+        · simp only [pure_bind] at h
+          exact hemit PUnit.unit h
+        · cases h
+      · cases h
+    · cases h
+  split at h
+  · rename_i r g hr
+    obtain ⟨b, eb, h⟩ := except_bind_ok h
+    simp only [pure_bind] at h
+    apply hfinish (.field b g) ?_ h
+    have hs := extMember?_nodes hr
+    have hn := ih r (by simp only [RawExpr.nodes, RawExpr.nodesList]; omega) b eb
+    simp only [ElabCallHeight.height]
+    omega
+  · obtain ⟨b, eb, h⟩ := except_bind_ok h
+    apply hfinish b ?_ h
+    have hn := ih head (by simp only [RawExpr.nodes, RawExpr.nodesList]; omega) b eb
+    omega
+
 end Solidity.ElabV3
