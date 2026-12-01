@@ -2275,14 +2275,14 @@ query, local stdio capability comparison or exact named assertion substitute;
 capabilities aggregate their constituent observations. Fail includes unmet
 original native/default/rendered/lifecycle/two-judge gates. Missing identifies a
 specific absent interface; marker searches alone cannot prove semantic absence.
-Only three pinned upstream test callsites are N/A. No full row passes, so no
+Three upstream test callsites are N/A. No full row passes, so no
 passing-row regression is claimed; infrastructure regressions are under
 `vscode/test/parity-rows/`.
 
 Run `node vscode/parity/row-audit.cjs --check --output /absolute/private/report.json`.
 The report lists fail/missing rows with their features for dp2. CI's existing
 `discover.cjs --check` invokes it. Shared controls run serially under one180-second
-deadline. Timings and receipts stay private. Native local initialize is not proof
+deadline. Native local initialize is not proof
 or paired VS Code/Dafny appearance/macOS evidence. Digest-only CI uses frozen
 probe fixtures, not restored native evidence.
 
