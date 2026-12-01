@@ -4009,6 +4009,8 @@ import Solidity.Source.Agreement.PrimitiveSlot
 import Solidity.Source.Agreement.PrimitiveSlotAssign
 import Solidity.Source.Agreement.PrimitiveSlotReverse
 import Solidity.Source.Agreement.PrimitiveTypes
+import Solidity.Source.AssumptionV2.Execution
+import Solidity.Source.AssumptionV2.Stability
 import Solidity.Source.AssumptionV2.Syntax
 import Solidity.Source.Calldata
 import Solidity.Source.CalldataAggregates
