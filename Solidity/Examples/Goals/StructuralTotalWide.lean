@@ -1,3 +1,10 @@
+import Solidity.Backend.CompilerTotalWideStructuralCoverage
+import Solidity.Examples.Goals.TotalWide
+import Solidity.Backend.CompilerTotalWideStructural
+import Solidity.Backend.Passes.Controls
+import Solidity.Backend.Passes.LoopCallControls
+import Solidity.Backend.Passes.CoreBoundary
+import Solidity.Backend.Passes.MemoryCallScopeBoundary
 import Solidity.Backend.CompilerTotalWideStructuralCalls
 import Solidity.Backend.CompilerTotalWideStructuralCallsBase
 import Solidity.Backend.CompilerTotalWideStructuralMemoryLoopScopes
@@ -47,9 +54,9 @@ import Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
 
 /-! Source-domain boundary checks for the structural-totality development.
-These check grammar membership, operand boundaries and core public acceptance; they do not complete the eleven-family goal.
-All eleven source domains are concrete; the distinct target is pinned open below. -/
-/-- info: open Solidity.Goals.compilerStructuralTotalWide ← Solidity.Backend.compiler_structural_total_wide plan ac-accepted-coverage -/
+These check independent grammar membership, operand boundaries and exact public acceptance.
+The distinct frozen theorem is proved; the original goal and its pin are unchanged. -/
+/-- info: proved Solidity.Goals.compilerStructuralTotalWide ← Solidity.Backend.compiler_structural_total_wide plan ac-accepted-coverage -/
 #guard_msgs in
 #roadmap_goal Solidity.Goals.compilerStructuralTotalWide
 
@@ -1821,5 +1828,101 @@ example (f : Name) (r : Var) :
     Goals.AcceptedCoverage.candidate .memoryCalls 0
       (.cons (.call f (.nil : Args C Γ []) (.mem (.array .uint) r rfl rfl)
         (.nil : Prog C [.mem (.array .uint)] [.mem (.array .uint)])) .nil) = none := rfl
+
+example : Goals.compilerStructuralTotalWide := Backend.compiler_structural_total_wide
+
+-- No source-height cutoff excludes an inhabitant available at another depth.
+example (b n : Nat) (K L : AliasEnv) (P : Prog C Γ Γ)
+    (hs : MemoryCallsAtDepthSyntax b n K P L) (free : Evm.Prog.pushes P = 0) :
+    MemoryCallsProgSyntax b K P L := memoryCallsProgSyntax_iff_anyDepth.mpr ⟨⟨n, hs⟩, free⟩
+
+example (b n m : Nat) (K L : AliasEnv) (P : Prog C Γ Γ)
+    (hs : MemoryCallsAtDepthSyntax b n K P L) (bound : sourceCallHeight P ≤ m) :
+    MemoryCallsAtDepthSyntax b m K P L := hs.retarget m bound
+
+-- The original populated mixed fixtures remain outside the structural union.
+example : ¬ Goals.StructuralCoverage.Domain 0 Backend.Passes.Controls.mixed := by
+  intro hs
+  obtain ⟨out, ho⟩ := (structural_acceptance_iff _ _).mp hs
+  have refused := Backend.Passes.Controls.whole_program_refused
+  rw [ho] at refused
+  cases refused
+
+example : ¬ Goals.StructuralCoverage.Domain 1
+    (Backend.Passes.LoopScopeControls.prepare.join
+      (Backend.Passes.LoopScopeControls.wrapped.join Backend.Passes.LoopCallControls.call)) := by
+  intro hs
+  obtain ⟨out, ho⟩ := (structural_acceptance_iff _ _).mp hs
+  rw [Backend.Passes.LoopCallControls.whole_recognizer_refused] at ho
+  cases ho
+
+namespace Composition
+open Evm Evm.Compiler Backend.Passes
+
+-- Core to populated memory: exact receiver input and arbitrary saved operand tails.
+example : Controls.memoryCompiled.Input 1 4 Controls.Fixture.base Controls.Fixture.σ Controls.Fixture.machine :=
+  Controls.memory_input
+
+example (tail : List Word) : ∃ m',
+    Controls.mixed.run Controls.Fixture.σ = .ok Controls.sourceOutput ∧
+    run Controls.stagedCode {Controls.Fixture.machine with stack := tail} = .ok m' 0 ∧
+    m'.stack = tail ∧ Controls.memoryCompiled.Rep 1 4 Controls.Fixture.base
+      Controls.Fixture.σ {Controls.Fixture.machine with stack := tail} Controls.sourceOutput.st m' :=
+  Controls.mixed_success_tail tail
+
+-- Populated memory to core retains both ordinary and selected-map boundary links.
+example {b L frame : Nat} {Δ Ξ : Ctx} {F : Frag Γ} {P : Prog C Γ Δ} {Q : Prog C Δ Ξ}
+    (left : Compilation b F P) {G : Frag Ξ} (cert : inFragP left.frag Q = some G)
+    {base nextBase : Nat → Fin W} {σ : State C Γ} {m : Machine}
+    (bound : (L + Evm.Prog.pushes P) + Evm.Prog.pushes Q ≤ Lmax) :
+    BoundaryLink left (.core G cert) L frame base nextBase σ m := compilation_core_link left cert bound
+
+example {b L frame : Nat} {Δ Ξ : Ctx} {F : Frag Γ} {P : Prog C Γ Δ} {Q : Prog C Δ Ξ}
+    (left : Compilation b F P) {G : Frag Ξ} (cert : inFragP left.frag Q = some G)
+    {base : Nat → Fin W} {σ : State C Γ} {m : Machine}
+    (bound : (L + Evm.Prog.pushes P) + Evm.Prog.pushes Q ≤ Lmax) :
+    MappedBoundaryLink left (.core G cert) L frame base σ m := compilation_core_mapped_link left cert bound
+
+-- The actual loop-to-call fixture passes the rebound alias and expanded resources.
+open LoopCallControls LoopScopeControls LoopScopeTrace MemoryCallControls in
+example {mb nb : Nat → Fin W}
+    (ha : MappedOutput (.memory preparation) 1 128 base initial machine prepared.st preparedTarget mb)
+    (hb : MappedOutput LoopScopeControls.checked 1 128 mb prepared.st preparedTarget loopOut.st loopTarget nb) :
+    checkedCall.Input 1 128 nb loopOut.st loopTarget := receiving ha hb
+
+-- Both receiving directions preserve actual call need, cost, map and source push guard.
+example {b L frame : Nat} {Δ : Ctx} {F : Frag Γ} {P : Prog C Γ Δ}
+    (body : Memory.Calls.Program b F P) (free : Evm.Prog.pushes P = 0)
+    (state : State C Γ) (base : Nat → Fin W) (machine : Machine) :
+    (Compilation.memoryCalls (MemoryCallScopeBoundary.compiled body)
+      (MemoryCallScopeBoundary.scope_free free)).Input L frame base state machine ↔
+      (Compilation.memoryCalls body free).Input L frame base state machine :=
+  ⟨MemoryCallScopeBoundary.input_back body free, MemoryCallScopeBoundary.input body free⟩
+
+end Composition
+
+-- Ratchet names are extracted from concrete independently admitted statements.
+-- Retain every original constructor; labels alone cannot satisfy this check.
+run_cmd Lean.Elab.Command.liftTermElabM do
+  let .inductInfo info ← Lean.getConstInfo ``Solidity.Stmt
+    | throwError "Stmt must remain inductive"
+  unless info.ctors.length == 36 do
+    throwError "Stmt constructor denominator changed: review structural coverage"
+  let mut covered : List Lean.Name := []
+  for name in Coverage.witnessNames do
+    let witness := Lean.mkConst name
+    let statement ← Lean.Meta.mkAppM ``Coverage.Witness.statement #[witness]
+    let source ← Lean.Meta.withTransparency .all (Lean.Meta.whnf statement)
+    let ctor := source.getAppFn.constName!
+    unless info.ctors.contains ctor do
+      throwError "coverage witness does not reduce to a statement constructor: {name}"
+    let proof ← Lean.Meta.mkAppM ``Coverage.Witness.accepted #[witness]
+    discard <| Lean.Meta.inferType proof
+    covered := ctor :: covered
+  unless covered.eraseDups.length ≥ 25 do
+    throwError "structural constructor coverage fell below 25 of 36"
+  for name in Goals.acceptedWideConstructors do
+    unless covered.contains name do
+      throwError "original constructor lost its independent inhabitant: {name}"
 
 end Solidity.Examples.Goals.StructuralTotalWide
