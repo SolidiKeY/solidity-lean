@@ -264,4 +264,25 @@ example (C : Contract) (Γ : ECtx) :
     rfl
   exact ⟨h, ElabV3.fnPure_height C Γ e e h⟩
 
+
+/-- Quantified invariant expressions survive a mapper that replaces every
+visited expression by zero; their call height still contributes to `exprs`. -/
+example :
+    let spec : RawLoopSpec := { qinv := [.expr (.call "#callValue" [])] }
+    let s := RawStmt.whileLoop spec (.num 1) []
+    let out := RawStmt.whileLoop spec (.num 0) []
+    s.mapExprsM (fun _ => (Except.ok (.num 0) : Except String RawExpr)) = .ok out ∧
+      ElabCallHeight.heights out.exprs = 9 := by
+  constructor <;> rfl
+
+/-- A declaring send's target is absent from `exprs` but still visited:
+mapping its expression list can succeed while the statement map fails. -/
+example :
+    let reject : RawExpr → Except String RawExpr := fun e =>
+      match e with | .name "hidden" => .error "target" | _ => .ok e
+    let s := RawStmt.send (some (.named "uint")) (.name "hidden") (.num 0) (.num 0) false
+    s.exprs.mapM reject = .ok [.num 0, .num 0] ∧
+      s.mapExprsM reject = .error "target" := by
+  constructor <;> rfl
+
 end Solidity.Examples.ElabTotalMeasureV3
