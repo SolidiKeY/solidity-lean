@@ -4192,6 +4192,7 @@ import Solidity.Syntax.Elab.Lower
 import Solidity.Syntax.Elab.Measure
 import Solidity.Syntax.Elab.MeasureV2
 import Solidity.Syntax.Elab.MeasureV3
+import Solidity.Syntax.Elab.NarrowBounds
 import Solidity.Syntax.Elab.Panic
 import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.Stmt
