@@ -238,7 +238,9 @@ commands; it never enters the core import graph.
 | `Hash/CompilerCorrect/Prefix.lean` | Finite-prefix transport and divergence-safe composition for the frozen E4A contract. |
 | `Syntax/Elab/MeasureV2.lean` | The elaborator knot's v2 measure, beside v1: callbacks cut below a level by a decidable test, the knot of a functional by recursion on the measure (`fix`, `fix_eq`), its equation and uniqueness where the functional is stable (`fix_fixed`, `fix_unique`), induction over its runs (`fix_induction`); a candidate `rank` of the three entries with its decreases at the call arm, arguments, blocks and loop lowering (`rank_body`, `rank_arg`, `rank_child`, `rank_lowered`), not yet a measure of every arm. |
 | `Examples/ElabTotal/MeasureV2.lean` | A knot run and its equation; the two documented cycles as ascents in `rank`; the call arm's body scopes below it. |
-| `Syntax/Elab/MeasureV3.lean` | Parameterized weighted expression maxima and scope-first body-entry decrease; generated-arm budgets and the final all-arm rank remain to be established. |
+| `Syntax/Elab/MeasureV3.lean` | Reexports the weighted foundation and Stmt-free narrowing bounds; the final all-arm rank remains to be established. |
+| `Syntax/Elab/MeasureV3/Foundation.lean` | Parameterized weighted expression maxima, scope-first body-entry decrease, and preprocessing bounds. |
+| `Syntax/Elab/MeasureV3/Narrow.lean` | Exposes existing narrowing height bounds for weighted rank composition. |
 | `Examples/ElabTotal/MeasureV3.lean` | Synthetic-edge boundary checks: actual block hoisting cannot return the counterexample’s source loop, and actual assignment hoisting cannot manufacture its revert statement. |
 | `Correctness/Elab/KnotEdges.lean` | Actual knot block/leaf callback equations and the frozen lowering and assignment-expression directions; no global stability or measure claim. |
 | `Examples/ElabTotal/KnotEdges.lean` | Frozen MeasureV2 callback boundaries over all local/memo states, including the block's actual children, and headline axiom checks. |
