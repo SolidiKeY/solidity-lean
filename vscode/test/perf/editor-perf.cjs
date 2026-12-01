@@ -57,11 +57,16 @@ async function run(){
     await request('initialize',{rootUri:pathToFileURL(root).href,capabilities:{},initializationOptions:{settings:{automaticVerification:'never',workers:1}}});
     rpc.notify('initialized',{});
     // Attribute edit overhead without replacing any work or changing its endpoint.
-    for(const [method,field] of [['change','changeMs'],['fingerprint','fingerprintMs']]){
+    for(const [method,field,cpuField] of [['change','changeMs','changeCpuMs'],['fingerprint','fingerprintMs','fingerprintCpuMs']]){
       const original=server.service[method];
       server.service[method]=function(...args){
-        const work=editWork,start=performance.now();
-        try{return original.apply(this,args);}finally{if(work)work[field]+=performance.now()-start;}
+        const work=editWork,start=performance.now(),cpu=work?process.cpuUsage():null;
+        try{return original.apply(this,args);}finally{if(work){
+          work[field]+=performance.now()-start;
+          // Process CPU includes V8 helper threads, but excludes compiler children.
+          // Keep wall time authoritative: off-CPU stalls are still editor latency.
+          const used=process.cpuUsage(cpu);work[cpuField]+=(used.user+used.system)/1000;
+        }}
       };
     }
     // Only Lean work is replaced. Real solc, indexing, project snapshots,
@@ -106,7 +111,7 @@ async function run(){
         // Fresh report resets view selection; includes symbol/definition queries.
         await measure('counterexampleView',()=>activeView.show());
         const next=text+'\n// editor latency trial '+trial+'\n',nextVersion=version+1;
-        editWork={changeMs:0,fingerprintMs:0};
+        editWork={changeMs:0,changeCpuMs:0,fingerprintMs:0,fingerprintCpuMs:0};
         const receipt=await notificationTiming({waiters,
           // didChange immediately migrates diagnostics; await actual compilation.
           accept:params=>params.uri===uri&&params.version===nextVersion&&!!doc.compiled,
