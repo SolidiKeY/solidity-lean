@@ -264,4 +264,109 @@ example (C : Contract) (Γ : ECtx) :
     rfl
   exact ⟨h, ElabV3.fnPure_height C Γ e e h⟩
 
+
+/-- Quantified invariant expressions survive a mapper that replaces every
+visited expression by zero; their call height still contributes to `exprs`. -/
+example :
+    let spec : RawLoopSpec := { qinv := [.expr (.call "#callValue" [])] }
+    let s := RawStmt.whileLoop spec (.num 1) []
+    let out := RawStmt.whileLoop spec (.num 0) []
+    s.mapExprsM (fun _ => (Except.ok (.num 0) : Except String RawExpr)) = .ok out ∧
+      ElabCallHeight.heights out.exprs = 9 := by
+  constructor <;> rfl
+
+/-- A declaring send's target is absent from `exprs` but still visited:
+mapping its expression list can succeed while the statement map fails. -/
+example :
+    let reject : RawExpr → Except String RawExpr := fun e =>
+      match e with | .name "hidden" => .error "target" | _ => .ok e
+    let s := RawStmt.send (some (.named "uint")) (.name "hidden") (.num 0) (.num 0) false
+    s.exprs.mapM reject = .ok [.num 0, .num 0] ∧
+      s.mapExprsM reject = .error "target" := by
+  constructor <;> rfl
+
+
+/-- Successful byte and narrow passes on `255 + 1` retain the byte reserve,
+independently of the contexts in which the passes accept the expression. -/
+example (C : Contract) (Γb Γn : ECtx) (unc : Bool) (b out : RawExpr)
+    (hb : bytesPure C Γb (.binop .add (.num 255) (.num 1)) = .ok b)
+    (hn : narrowPure C unc Γn b = .ok out) :
+    ElabCallHeight.height out + 66 ≤ 264 := by
+  simpa only [RawExpr.nodes] using ElabV3.bytes_narrow_height C Γb Γn unc _ b out hb hn
+
+/-- Writing the same expression at an expected byte width consumes its
+reserve without increasing the final multiplicative budget. -/
+example (C : Contract) (Γb Γc Γn : ECtx) (unc : Bool) (n : Option Nat)
+    (o b converted out : RawExpr)
+    (hb : bytesPure C Γb (.binop .add (.num 255) (.num 1)) = .ok b)
+    (hc : toBytesAt? C Γc n o b = .ok converted)
+    (hn : narrowPure C unc Γn converted = .ok out) :
+    ElabCallHeight.height out ≤ 264 := by
+  simpa only [RawExpr.nodes] using
+    ElabV3.bytes_convert_narrow_height C Γb Γc Γn unc n o _ b converted out hb hc hn
+
+/-- The suffix budget includes a quantified invariant even though the
+statement mapper leaves it unchanged. The loop body is outside this bound. -/
+example (C : Contract) (Γb Γn : ECtx) (unc : Bool) (b out : RawStmt)
+    (body : List RawStmt)
+    (hb : bytesStmt C Γb
+      (.whileLoop { qinv := [.expr (.call "#callValue" [])] } (.bool true) body) = .ok b)
+    (hn : b.mapExprsM (narrowPure C unc Γn) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ 176 := by
+  simpa only [RawStmt.exprs, RawLoopSpec.exprs, RawInv.exprs, List.flatMap_cons,
+    List.flatMap_nil, List.nil_append, List.cons_append, Option.toList_none,
+    RawExpr.nodesList, RawExpr.nodes] using
+    ElabV3.bytesStmt_narrow_height C Γb Γn unc _ b out hb hn
+
+
+/-- A call-through-value receiver is rebuilt with one field level. A known
+external member does not require preprocessing the whole member expression. -/
+example (C : Contract) (Γ : ECtx) (e r b : RawExpr) (g : String)
+    (hm : extMember? C Γ e = some (r, g)) (hb : fnPure C Γ r = .ok b)
+    (height : ElabCallHeight.height b ≤ 5) :
+    let out := RawExpr.field b g
+    (match extMember? C Γ e with
+      | some (r, g) => do pure (RawExpr.field (← fnPure C Γ r) g)
+      | none => fnPure C Γ e) = .ok out ∧ ElabCallHeight.height out ≤ 6 := by
+  intro out
+  have hs : (match extMember? C Γ e with
+      | some (r, g) => do pure (RawExpr.field (← fnPure C Γ r) g)
+      | none => fnPure C Γ e) = .ok out := by simp only [hm, hb]; rfl
+  refine ⟨hs, ElabV3.fnPure_receiver_limit C Γ e out 5 ?_ ?_ hs⟩
+  · intro hn; rw [hm] at hn; cases hn
+  · intro r' g' hr b' hb'
+    rw [hm] at hr; cases hr
+    rw [hb] at hb'; cases hb'
+    exact height
+
+/-- The selector arm consumes a height-based induction hypothesis without
+assuming a node bound on its duplicated output expression. -/
+example (C : Contract) (Γ : ECtx) (e out : RawExpr)
+    (ih : ∀ a, a.nodes < (RawExpr.field e "selector").nodes → ∀ b,
+      fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ 3 * ElabCallHeight.height a)
+    (h : fnPure C Γ (.field e "selector") = .ok out) :
+    ElabCallHeight.height out ≤ 3 * ElabCallHeight.height (.field e "selector") :=
+  ElabV3.fnPure_field_height_step C Γ e out "selector" 3 (by decide) ih h
+
+/-- An accepted ABI argument conversion whose actual recursive output has
+height at most seven fits height nine after the optional bytes24 marker. -/
+example (C : Contract) (Γ : ECtx) (T : String) (out : RawExpr)
+    (ih : ∀ a, encodeCallArg C Γ T (.name "callback") = .ok a → ∀ b,
+      fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ 7)
+    (h : (do
+      let a ← encodeCallArg C Γ T (.name "callback")
+      let b ← fnPure C Γ a
+      if ((rawFnTyOfExpr? C Γ a).bind fnParts?).any (fun (x : List String × List String × Bool) => x.2.2)
+        then return RawExpr.call "bytes24" [b]
+      return b) = .ok out) : ElabCallHeight.height out ≤ 9 :=
+  ElabV3.fnPure_encodeArg_limit C Γ T (.name "callback") out 7 ih h
+
+
+/-- A changed ABI argument is a primitive conversion, not an arbitrary call. -/
+example {C : Contract} {Γ : ECtx} {T : String} {a out : RawExpr}
+    (h : encodeCallArg C Γ T a = .ok out) (hne : out ≠ a) :
+    out = .call T [a] ∧
+      ((bytesTy? T).isSome ∨ (castTy? T).isSome ∨ T = "bool" ∨ T = "address") :=
+  (ElabV3.encodeCallArg_primitive h).resolve_left hne
+
 end Solidity.Examples.ElabTotalMeasureV3
