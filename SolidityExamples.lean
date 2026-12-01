@@ -288,6 +288,7 @@ import Solidity.Examples.ElabTotal.CallValueCongruence
 import Solidity.Examples.ElabTotal.Context
 import Solidity.Examples.ElabTotal.Guard
 import Solidity.Examples.ElabTotal.HashCongruence
+import Solidity.Examples.ElabTotal.HoistArrayCongruence
 import Solidity.Examples.ElabTotal.HoistBasicCongruence
 import Solidity.Examples.ElabTotal.HoistBranchCongruence
 import Solidity.Examples.ElabTotal.HoistCongruence
@@ -296,6 +297,7 @@ import Solidity.Examples.ElabTotal.HoistPowerCongruence
 import Solidity.Examples.ElabTotal.HoistSliceCopyCongruence
 import Solidity.Examples.ElabTotal.HoistSliceIndexCongruence
 import Solidity.Examples.ElabTotal.HoistViewCongruence
+import Solidity.Examples.ElabTotal.HoistWriteCongruence
 import Solidity.Examples.ElabTotal.KernelAssembly
 import Solidity.Examples.ElabTotal.KnotEdges
 import Solidity.Examples.ElabTotal.KnotLaws.Fix
@@ -448,6 +450,7 @@ import Solidity.Examples.Lowering.Total.FunctionTypeRoundTrip
 import Solidity.Examples.Lowering.Total.MetadataRepresentation
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation
 import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
+import Solidity.Examples.Lowering.Total.PrefixProjection
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
 import Solidity.Examples.Lowering.Total.ReferenceDecode
 import Solidity.Examples.Lowering.Total.ReferenceStateDecode

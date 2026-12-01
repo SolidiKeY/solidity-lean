@@ -72,3 +72,14 @@
 | `Backend/CompilerTotalWideStructuralConstruction.lean` | Construction program equivalence and exact candidate/public totality with conditional resource characterization. |
 | `Backend/CompilerTotalWideStructuralFixedRecognition.lean` | Fixed-memory copy recognition with dynamic alias invalidation and recursive scope composition. |
 | `Backend/CompilerTotalWideStructuralFixed.lean` | Restrictive fixed-copy certificate converse and exact fixedMemory family totality. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyScalars.lean` | Exact storage-copy scalar recognition and converse, preserving output aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyStorage.lean` | Exact storage-copy array/struct storage write recognition and converse, preserving output aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyAliasRebind.lean` | Exact storage-copy alias rebinding recognition and converse, preserving output aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyAliasDecl.lean` | Exact storage-copy alias declaration recognition and converse, preserving output aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyNewArray.lean` | Exact storage-copy primitive-array allocation recognition and converse, preserving output aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyRootAllocation.lean` | Exact storage-copy root-copy allocation recognition and converse, preserving output aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyDefaultDecl.lean` | Exact storage-copy default declaration syntax equivalence with complete alias outputs. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyWrites.lean` | Exact storage-copy memory write syntax equivalence with complete alias outputs. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyDeletes.lean` | Exact storage-copy deletion syntax equivalence with complete alias outputs. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyInitialization.lean` | Exact storage-copy initialization dispatch syntax equivalence with complete alias outputs. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyCompound.lean` | Exact storage-copy compound assignment syntax equivalence with complete alias outputs. |
