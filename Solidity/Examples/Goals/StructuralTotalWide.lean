@@ -1,3 +1,6 @@
+import Solidity.Backend.CompilerTotalWideStructuralConstructionRebind
+import Solidity.Backend.CompilerTotalWideStructuralReferenceArrays
+import Solidity.Backend.CompilerTotalWideStructuralObjects
 import Solidity.Backend.CompilerTotalWideStructuralMemory
 import Solidity.Backend.CompilerTotalWideStructuralMemoryAliasRebind
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaultDecl
@@ -1013,5 +1016,105 @@ example (K L : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) :
   have hs := (finiteMemoryRebindSyntax_iff 0 dst _).mpr h
   cases hs with | rebindMem _ hr =>
     cases hr with | newArray _ _ hb _ => exact Nat.not_lt_zero _ hb
+
+-- Dynamic reference paths admit base zero without assuming successful bounds checks.
+example {R : RefTy} (dst : Idx Γ (.mem R)) (src : Idx Γ (.mem (.array (.ref R)))) (hm) :
+    ∃ r, Evm.Compiler.compile 0 (Evm.Frag.init Γ)
+      (.cons (.rebindMem dst (.alias (.loc (.index .dyn (.var src hm)
+        (.simple (.lit 0 rfl)))))) (.nil : Prog C Γ Γ)) = some r ∧ ∀ L frame,
+      Backend.Passes.WholeProgram.staticRefused r L frame = false ↔ Goals.AcceptedCoverage.Fits r L frame := by
+  obtain ⟨_, r, _, hr, _, hfit⟩ := (referenceArrays_total C Γ Γ 0 _).2
+    ⟨_, .cons (.rebind dst (.index (.local src hm) (.simple (.lit 0 rfl))) ) (.nil _)⟩
+  exact ⟨r, hr, hfit⟩
+
+-- Fixed-array object reads compose through declaration's stable alias extension.
+example {n : Nat} (src : Idx Γ (.mem (.fixed .uint n))) (hm) (x : Var) :
+    ∃ r, Evm.Compiler.compile 0 (Evm.Frag.init Γ)
+      (.cons (.declLocal .uint x (some (.readMem (.index .fixed (.var src hm)
+        (.simple (.lit 0 rfl))))))
+        (.cons (.assignLocal .here (.simple (.lit 1 rfl))) (.nil : Prog C _ _))) = some r ∧ ∀ L frame,
+      Backend.Passes.WholeProgram.staticRefused r L frame = false ↔ Goals.AcceptedCoverage.Fits r L frame := by
+  obtain ⟨_, r, _, hr, _, hfit⟩ := (objects_total C Γ _ 0 _).2
+    ⟨_, .cons (.declare x (.read .fixed (.local src hm) (.simple (.lit 0 rfl))))
+      (.cons (.assign .here (.core (.simple (.lit 1 rfl)))) (.nil _))⟩
+  exact ⟨r, hr, hfit⟩
+
+-- Reference-element writes exercise the distinct two-pointer branch.
+example (b : Nat) (K : AliasEnv) {R : RefTy} (src : Idx Γ (.mem R)) (hs)
+    (dst : Idx Γ (.mem (.array (.ref R)))) (hd) :
+    ∃ out, Evm.Memory.ReferenceArrays.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.assignMem (.index .dyn (.var dst hd) (.simple (.lit 0 rfl))) (.ref (.var src hs))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (ReferenceArrayStmtSyntax.reference (.local dst hd) (.local src hs) (.simple (.lit 0 rfl))).accepts
+
+-- Object writes additionally admit reference elements in the fixed layout.
+example (b : Nat) (K : AliasEnv) {R : RefTy} {n : Nat} (src : Idx Γ (.mem R)) (hs)
+    (dst : Idx Γ (.mem (.fixed (.ref R) n))) (hd) :
+    ∃ out, Evm.Memory.Objects.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.assignMem (.index .fixed (.var dst hd) (.simple (.lit 0 rfl))) (.ref (.var src hs))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (ObjectStmtSyntax.write .fixed (.local dst hd) (.ref (.local src hs)) (.simple (.lit 0 rfl))).accepts
+
+-- Reference-array statements have no local-assignment fallback.
+example (b : Nat) (K : AliasEnv) (dst : Idx Γ (.val .uint)) :
+    ¬ ∃ out, Evm.Memory.ReferenceArrays.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.assignLocal dst (.simple (.lit 0 rfl))) = some out := by
+  rintro ⟨out, _⟩
+  have hs := referenceArrayStmtSyntax_of_cert out.cert
+  cases hs
+
+-- Object indexing retains core values: a memory-length index is not admitted.
+example (b : Nat) (K : AliasEnv) {R : RefTy} (src : Idx Γ (.mem (.array (.ref R)))) (hm)
+    (idx : Idx Γ (.mem (.array .uint))) (hi) :
+    ¬ ∃ out, Evm.Memory.Objects.compilePtr (C := C) b (AliasEnv.toFrag Γ K)
+      (.loc (.index .dyn (.var src hm) (.mlen (.var idx hi) rfl))) = some out := by
+  rintro ⟨out, _⟩
+  have hs := objectPointerSyntax_of_cert out.cert
+  cases hs with | index a hp hv => cases hv
+
+-- Construction's literal-zero allocation bypasses unsupported element defaults.
+example (K : AliasEnv) (x : Var) : ∃ out,
+    Evm.Memory.Construction.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.array (.ref (.struct "Box{items:uint[]}"))) x
+        (some (.newArr (.lit 0 rfl) rfl)) rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.array (.ref (.struct "Box{items:uint[]}"))) :: Γ)
+        (.stable :: K) :=
+  (constructionNewDecl_iff 1 _ x _ rfl rfl).mp ⟨by decide, .empty _⟩
+
+-- A nonzero length must use the actual default selector's restricted struct grammar.
+example (K : AliasEnv) (x : Var) : ¬ ∃ out,
+    Evm.Memory.Construction.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.array (.ref (.struct "Box{items:uint[]}"))) x
+        (some (.newArr (.lit 1 rfl) rfl)) rfl rfl) = some out := by
+  rintro ⟨out, he⟩
+  have hs := (constructionNewDecl_of 1 _ x _ rfl rfl out he).2
+  rcases (constructionNewReference_iff _ _).mp hs with ⟨_, hz | hd⟩
+  · cases hz
+  · cases hd with | struct _ hf =>
+      change PrimitiveFieldsSyntax [("items", .array .uint)] at hf
+      cases hf
+
+-- A zero-length fixed reference default still checks its child default grammar.
+example : ¬ ∃ out, Evm.Memory.ReferenceDefaults.compileDefault
+    (.fixed (.ref (.struct "Box{items:uint[]}")) 0) rfl = some out := by
+  intro he
+  have hd := (constructionDefaultSyntax_iff _ rfl).mpr he
+  cases hd with | fixedReference _ hs =>
+    cases hs with | struct _ hf =>
+      change PrimitiveFieldsSyntax [("items", .array .uint)] at hf
+      cases hf
+
+-- Default declarations retain the positive allocation base guard.
+example (K : AliasEnv) (x : Var) : ¬ ∃ out,
+    Evm.Memory.Construction.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.declMem (.array .uint) x none rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.array .uint) :: Γ) (.stable :: K) := by
+  intro he
+  exact Nat.not_lt_zero _ ((constructionDefaultDecl_iff 0 _ x rfl rfl).mpr he).1
+
+example (K : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) : ∃ out,
+    Evm.Memory.Construction.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.newArr (.lit 1 rfl) rfl)) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (constructionRebind_iff 1 .uint dst _ rfl).mp ⟨by decide, .primitive .uint (.lit 1 rfl)⟩
 
 end Solidity.Examples.Goals.StructuralTotalWide

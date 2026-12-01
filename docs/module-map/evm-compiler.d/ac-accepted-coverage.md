@@ -58,3 +58,13 @@
 | `Backend/CompilerTotalWideStructuralMemoryRecognition.lean` | Finite-memory syntax-to-selector proof with exact sequential, block and branch alias transitions. |
 | `Backend/CompilerTotalWideStructuralMemoryConverse.lean` | Exhaustive actual-selector-to-syntax converse for finite-memory statements and programs. |
 | `Backend/CompilerTotalWideStructuralMemory.lean` | Independent finite-memory domain equivalence, public acceptance and H1658 candidate/selected resource characterization. |
+| `Backend/CompilerTotalWideStructuralReferencePointers.lean` | Independent dynamic reference-pointer recognition and restrictive-certificate converse. |
+| `Backend/CompilerTotalWideStructuralReferenceArrays.lean` | Reference-array structural domain equivalence, exact alias preservation and candidate/public H1658 boundary. |
+| `Backend/CompilerTotalWideStructuralObjectPointers.lean` | Independent object-pointer recognition over both dynamic and fixed array layouts. |
+| `Backend/CompilerTotalWideStructuralObjectValues.lean` | Exact object-value syntax recognition with core-only index guards. |
+| `Backend/CompilerTotalWideStructuralObjects.lean` | Independent object statement/program totality and converse with stable declaration extensions and exact public resource boundary. |
+| `Backend/CompilerTotalWideStructuralConstructionDefaults.lean` | Independent construction default syntax equivalence to actual default-selector success. |
+| `Backend/CompilerTotalWideStructuralConstructionDefaultDecl.lean` | Exact default declaration recognition with positive base and stable alias extension. |
+| `Backend/CompilerTotalWideStructuralConstructionNewDecl.lean` | New-array declaration recognition preserving supported operands and literal-zero priority. |
+| `Backend/CompilerTotalWideStructuralConstructionNewConverse.lean` | Actual-selector converse and exact new-array declaration equivalence; no arbitrary default-builder premise. |
+| `Backend/CompilerTotalWideStructuralConstructionRebind.lean` | Exact new-array rebinding equivalence, sharing declaration guards and preserving all aliases. |
