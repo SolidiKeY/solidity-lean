@@ -46,14 +46,14 @@ private theorem rotr32_eq_word : rotr32 = rotr32Word := by
     · simp [rotr32Word, rotr32, h, hn]
     · have hn32 : n < 2^32 := Nat.lt_trans h.2 (by decide)
       have hsub : 32-n < 32 := by omega
-      have hsub32 : 32-n < 2^32 := Nat.lt_trans hsub (by decide)
       have hr : a >>> n < 2^32 := Nat.lt_of_le_of_lt (Nat.shiftRight_le a n) h.1
-      simp only [rotr32Word, if_pos h, if_neg hn, UInt32.toNat_or,
-        UInt32.toNat_shiftRight, UInt32.toNat_shiftLeft, UInt32.toNat_ofNat',
-        Nat.mod_eq_of_lt h.1, Nat.mod_eq_of_lt hn32, Nat.mod_eq_of_lt hsub32,
-        Nat.mod_eq_of_lt h.2, Nat.mod_eq_of_lt hsub]
-      simp only [rotr32, if_neg hn, mask32, Nat.and_two_pow_sub_one_eq_mod,
-        Nat.or_mod_two_pow, Nat.mod_eq_of_lt hr]
+      have shift : UInt32.ofNat a >>> UInt32.ofNat n = UInt32.ofNat (a >>> n) := by
+        apply UInt32.toNat_inj.mp
+        simp only [UInt32.toNat_shiftRight, UInt32.toNat_ofNat',
+          Nat.mod_eq_of_lt h.1, Nat.mod_eq_of_lt hn32, Nat.mod_eq_of_lt h.2, Nat.mod_eq_of_lt hr]
+      simp only [rotr32Word, if_pos h, if_neg hn]
+      rw [shift, ← UInt32.ofNat_shiftLeft a (32-n) hsub, ← UInt32.ofNat_or]
+      simp only [UInt32.toNat_ofNat', rotr32, if_neg hn, mask32, Nat.and_two_pow_sub_one_eq_mod]
   · simp [rotr32Word, rotr32Reference, h]
 end Solidity.Hashes
 
