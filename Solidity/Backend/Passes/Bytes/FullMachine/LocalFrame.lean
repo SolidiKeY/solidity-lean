@@ -179,12 +179,9 @@ theorem input_read {C : Contract} {Γ Δ : Ctx} {F : Evm.Frag Γ}
           (entered.withControl ⟨before.length, tail⟩) observation ↔
         ObservesBytes (before ++ (encode (WordRead.code 160) ++ after))
           (entered.withControl ⟨before.length + 34, value :: tail⟩) observation := by
-  dsimp only
-  let value := Scalar.encodeValue p (source.env.get i)
-  let prepared : State := { s with data := ⟨s.data.stack,
-    Environment.writeBytes s.data.memory 0 (Semantics.wordBytes value.toNat)⟩ }
+  intro value prepared entered
   have image : Environment.readMemory
-      (EnvironmentIsolation.entry source prepared).data.memory (160 : Scalar.Word).toNat 32 =
+      entered.data.memory (160 : Scalar.Word).toNat 32 =
       Semantics.wordBytes value.toNat := by
     change Environment.readMemory (EntryRelocation.memory source
       (Environment.writeBytes s.data.memory 0 (Semantics.wordBytes value.toNat)))
@@ -196,10 +193,10 @@ theorem input_read {C : Contract} {Γ Δ : Ctx} {F : Evm.Frag Γ}
   refine ⟨word, encoded, ?_, ?_, ?_⟩
   · change Evm.Out.ok (machine.push (machine.mem (Evm.lvl b i))) 0 = _
     rw [← LocalCoordinates.read b machine.mem i, loaded]
-  · exact WordRead.placed before after (EnvironmentIsolation.entry source prepared)
+  · exact WordRead.placed before after entered
       160 value tail image capacity
   · intro observation
-    exact WordRead.observes_iff before after (EnvironmentIsolation.entry source prepared)
+    exact WordRead.observes_iff before after entered
       160 value tail image capacity observation
 
 #print axioms input_read
