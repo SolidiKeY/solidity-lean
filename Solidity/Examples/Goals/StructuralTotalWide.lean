@@ -1,3 +1,6 @@
+import Solidity.Backend.CompilerTotalWideStructuralReferenceArrays
+import Solidity.Backend.CompilerTotalWideStructuralObjects
+import Solidity.Backend.CompilerTotalWideStructuralMemory
 import Solidity.Backend.CompilerTotalWideStructuralMemoryAliasRebind
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaultDecl
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDeletes
@@ -979,5 +982,93 @@ example (K : AliasEnv) {s : Name} (dst : Idx Γ (.mem (.array .uint)))
       out.frag = AliasEnv.toFrag Γ K :=
   (finiteMemoryAliasRebindSyntax_iff 0 dst _).mp
     (.rebindMem dst (.alias (.field _ hf (.local src hm))))
+
+-- Composition consumes independent syntax and checks the selected public resource boundary.
+example (x : Var) : ∃ r, Evm.Compiler.compile 1 (Evm.Frag.init Γ)
+    (.cons (.declMem (.array .uint) x (some (.newArr (.lit 0 rfl) rfl)) rfl rfl)
+      (.cons (.block (.cons (.ite (.simple (.bool true)) (.cons .revert .nil) .nil) .nil))
+        (.nil : Prog C _ _))) = some r ∧ ∀ L frame,
+    Backend.Passes.WholeProgram.staticRefused r L frame = false ↔ Goals.AcceptedCoverage.Fits r L frame := by
+  obtain ⟨_, result, _, hr, _, hfit⟩ := (memory_total C Γ _ 1 _).2
+    ⟨_, .cons (.declMem _ x _ rfl rfl (.explicit (.newArray .uint rfl (by decide) (.lit 0 rfl))))
+      (.cons (.block (.cons
+        (.ite (.core (.simple (.bool true))) (.cons (.revert _) (.nil _)) (.nil _))
+        (.nil _))) (.nil _))⟩
+  exact ⟨result, hr, hfit⟩
+
+example (K : AliasEnv) (dst : Idx Γ (.mem (.struct "S{x:uint}"))) (root : Name)
+    (hr : C.rootType root = some (.ref (.struct "S{x:uint}")))
+    (hf : C.fieldType "S{x:uint}" "x" = some .uint) :
+    ∃ out, Evm.Memory.compileStmt 1 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.copy (.loc (.root root hr)) rfl)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K := by
+  apply (finiteMemoryRebindSyntax_iff 1 dst _).mp
+  refine .rebindMem dst (.copyStruct root hr rfl (by decide) ?_)
+  change FiniteCopyFieldsSyntax C "S{x:uint}" [("x", .uint)]
+  exact .cons "x" .uint hf (by decide) .nil
+
+example (K L : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) :
+    ¬ ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.newArr (.lit 0 rfl) rfl)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (finiteMemoryRebindSyntax_iff 0 dst _).mpr h
+  cases hs with | rebindMem _ hr =>
+    cases hr with | newArray _ _ hb _ => exact Nat.not_lt_zero _ hb
+
+-- Dynamic reference paths admit base zero without assuming successful bounds checks.
+example {R : RefTy} (dst : Idx Γ (.mem R)) (src : Idx Γ (.mem (.array (.ref R)))) (hm) :
+    ∃ r, Evm.Compiler.compile 0 (Evm.Frag.init Γ)
+      (.cons (.rebindMem dst (.alias (.loc (.index .dyn (.var src hm)
+        (.simple (.lit 0 rfl)))))) (.nil : Prog C Γ Γ)) = some r ∧ ∀ L frame,
+      Backend.Passes.WholeProgram.staticRefused r L frame = false ↔ Goals.AcceptedCoverage.Fits r L frame := by
+  obtain ⟨_, r, _, hr, _, hfit⟩ := (referenceArrays_total C Γ Γ 0 _).2
+    ⟨_, .cons (.rebind dst (.index (.local src hm) (.simple (.lit 0 rfl))) ) (.nil _)⟩
+  exact ⟨r, hr, hfit⟩
+
+-- Fixed-array object reads compose through declaration's stable alias extension.
+example {n : Nat} (src : Idx Γ (.mem (.fixed .uint n))) (hm) (x : Var) :
+    ∃ r, Evm.Compiler.compile 0 (Evm.Frag.init Γ)
+      (.cons (.declLocal .uint x (some (.readMem (.index .fixed (.var src hm)
+        (.simple (.lit 0 rfl))))))
+        (.cons (.assignLocal .here (.simple (.lit 1 rfl))) (.nil : Prog C _ _))) = some r ∧ ∀ L frame,
+      Backend.Passes.WholeProgram.staticRefused r L frame = false ↔ Goals.AcceptedCoverage.Fits r L frame := by
+  obtain ⟨_, r, _, hr, _, hfit⟩ := (objects_total C Γ _ 0 _).2
+    ⟨_, .cons (.declare x (.read .fixed (.local src hm) (.simple (.lit 0 rfl))))
+      (.cons (.assign .here (.core (.simple (.lit 1 rfl)))) (.nil _))⟩
+  exact ⟨r, hr, hfit⟩
+
+-- Reference-element writes exercise the distinct two-pointer branch.
+example (b : Nat) (K : AliasEnv) {R : RefTy} (src : Idx Γ (.mem R)) (hs)
+    (dst : Idx Γ (.mem (.array (.ref R)))) (hd) :
+    ∃ out, Evm.Memory.ReferenceArrays.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.assignMem (.index .dyn (.var dst hd) (.simple (.lit 0 rfl))) (.ref (.var src hs))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (ReferenceArrayStmtSyntax.reference (.local dst hd) (.local src hs) (.simple (.lit 0 rfl))).accepts
+
+-- Object writes additionally admit reference elements in the fixed layout.
+example (b : Nat) (K : AliasEnv) {R : RefTy} {n : Nat} (src : Idx Γ (.mem R)) (hs)
+    (dst : Idx Γ (.mem (.fixed (.ref R) n))) (hd) :
+    ∃ out, Evm.Memory.Objects.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.assignMem (.index .fixed (.var dst hd) (.simple (.lit 0 rfl))) (.ref (.var src hs))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (ObjectStmtSyntax.write .fixed (.local dst hd) (.ref (.local src hs)) (.simple (.lit 0 rfl))).accepts
+
+-- Reference-array statements have no local-assignment fallback.
+example (b : Nat) (K : AliasEnv) (dst : Idx Γ (.val .uint)) :
+    ¬ ∃ out, Evm.Memory.ReferenceArrays.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.assignLocal dst (.simple (.lit 0 rfl))) = some out := by
+  rintro ⟨out, _⟩
+  have hs := referenceArrayStmtSyntax_of_cert out.cert
+  cases hs
+
+-- Object indexing retains core values: a memory-length index is not admitted.
+example (b : Nat) (K : AliasEnv) {R : RefTy} (src : Idx Γ (.mem (.array (.ref R)))) (hm)
+    (idx : Idx Γ (.mem (.array .uint))) (hi) :
+    ¬ ∃ out, Evm.Memory.Objects.compilePtr (C := C) b (AliasEnv.toFrag Γ K)
+      (.loc (.index .dyn (.var src hm) (.mlen (.var idx hi) rfl))) = some out := by
+  rintro ⟨out, _⟩
+  have hs := objectPointerSyntax_of_cert out.cert
+  cases hs with | index a hp hv => cases hv
 
 end Solidity.Examples.Goals.StructuralTotalWide

@@ -1,0 +1,2 @@
+| `Syntax/Elab/MeasureV3.lean` | Parameterized weighted expression maxima and scope-first body-entry decrease; generated-arm budgets and the final all-arm rank remain to be established. |
+| `Examples/ElabTotal/MeasureV3.lean` | Synthetic-edge boundary checks: actual block hoisting cannot return the counterexample’s source loop, and actual assignment hoisting cannot manufacture its revert statement. |

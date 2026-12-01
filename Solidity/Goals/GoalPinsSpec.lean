@@ -1,4 +1,4 @@
-import Solidity.Goals.Plan
+import Solidity.Goals.GoalPinSpecBase
 /-! Environment-bound goal-pin specification, additive to `GoalPinSpec` v1.
 The reference observations below describe a finite traversal graph; they are not
 an installed pin checker, command, pin table, workflow, or proof of the goal. -/

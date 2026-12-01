@@ -1,0 +1,21 @@
+{
+ "Solidity/Examples/ElabTotal/KnotEdges.lean:Solidity.Examples.ElabTotal.KnotEdges.assignment_callbacks_independent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/KnotEdges.lean:Solidity.Examples.ElabTotal.KnotEdges.assignment_forward": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/KnotEdges.lean:Solidity.Examples.ElabTotal.KnotEdges.blk_actual_children_independent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/KnotEdges.lean:Solidity.Examples.ElabTotal.KnotEdges.forT_forward": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

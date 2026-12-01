@@ -1,5 +1,7 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip
+import Solidity.Correctness.Lowering.Total.FunctionTypeRefs
 
 /-!
 Capture allocation and the actual Source declaration inference steps.
@@ -491,14 +493,74 @@ theorem scalarShape_enum {locals : ECtx} {e : RawExpr}
     cases hb : bytesOf? C locals e <;> cases ha : markOf? C locals "#address" e <;>
     simp [scalarShape, hf, hb, ha, he, Semantics.lookupBy, Id.run, pure]
 
-/-- Scalar and enum correspondence retains every metadata row. Enum identity is
-supplied by actual child inference and declaration lookup, not reconstructed
-from the non-nominal enum marker. Reference/function cases remain outstanding. -/
+/-- Shared elementary spellings retain both sized and unsized 256-bit aliases.
+This is syntax correspondence, not a decoder-success premise. -/
+inductive AtomSpelling : String → Source.Elem → Prop where
+  | boolean : AtomSpelling "bool" .bool
+  | address : AtomSpelling "address" .address
+  | payable : AtomSpelling "address" .addressPayable
+  | bytes : AtomSpelling "bytes" .bytes
+  | string : AtomSpelling "string" .string
+  | uint : AtomSpelling "uint" (.int false 256 (by decide))
+  | int : AtomSpelling "int" (.int true 256 (by decide))
+  | integer (signed : Bool) (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) :
+      AtomSpelling ((if signed then "int" else "uint") ++ toString bits) (.int signed bits valid)
+  | fixedBytes (n : Nat) (valid : 1 ≤ n ∧ n ≤ 32) :
+      AtomSpelling ("bytes" ++ toString n) (.fixedBytes n valid)
+  | fixedDefault (signed : Bool) :
+      AtomSpelling (if signed then "fixed" else "ufixed") (.fixed signed none)
+  | fixed (signed : Bool) (dims : Source.FixDims) :
+      AtomSpelling ((if signed then "fixed" else "ufixed") ++ toString dims.bits ++ "x" ++
+        toString dims.digits) (.fixed signed (some dims))
+
+/-- The same written nominal path, including every qualification component. -/
+def pathSpelling (path : Source.IdPath) : String :=
+  String.intercalate "." (path.head :: path.tail)
+
+mutual
+/-- Shared raw/Source type syntax; semantic child equations are supplied separately.
+No inference about struct layout, nominal resolution or data location is hidden here. -/
+inductive TypeSpelling : RawTy → Syn .typeName → Prop where
+  | atom {s e} : AtomSpelling s e → TypeSpelling (.named s) (.elem e)
+  | nominal (path : Source.IdPath) :
+      TypeSpelling (.named (pathSpelling path)) (.userType path)
+  | array {raw t} : TypeSpelling raw t → TypeSpelling (.array raw) (.array t .none)
+  | fixed {raw t} (n : Nat) : TypeSpelling raw t →
+      TypeSpelling (.fixed raw n) (.array t (.some (.lit (.num (.dec n 0 0)))))
+  | mapping {key raw k t} : KeySpelling key k → TypeSpelling raw t →
+      TypeSpelling (.mapping key raw) (.mapping k none t none)
+  | function {ps rs P R} (vis : Option Source.Visibility) (mutability : Option Source.Mutability) :
+      ParamSpelling ps P → ParamSpelling rs R →
+      TypeSpelling (.named (fnTyStr ps rs (vis == some .external))) (.fnType P vis mutability R)
+/-- Mapping keys use the same elementary or nominal spelling. -/
+inductive KeySpelling : RawTy → Source.MapKey → Prop where
+  | atom {s e} (h : e ≠ .addressPayable) : AtomSpelling s e →
+      KeySpelling (.named s) (.elem e h)
+  | nominal (path : Source.IdPath) :
+      KeySpelling (.named (pathSpelling path)) (.path path)
+/-- Function components retain their original strings, order and locations;
+thus `uint256` is not silently rewritten to `uint`. -/
+inductive ParamSpelling : List String → Syn (.list .param) → Prop where
+  | nil : ParamSpelling [] .nil
+  | cons {raw t ss ts} (loc : Option Source.DataLoc) : TypeSpelling raw t → ParamSpelling ss ts →
+      ParamSpelling (FunctionTypeRefs.Entry.key ⟨raw, loc⟩ :: ss) (.cons (.param t loc none) ts)
+end
+
+/-- Scalar, enum and function correspondence retains every metadata row. Nominal
+identity and function component types come from actual Source child equations;
+reference capture correspondence remains a separate obligation. -/
 inductive Binding : LocalTy → STy → Prop where
   | scalar {t τ} : ScalarBinding t τ → Binding t τ
   | enumeration (d : Source.DeclName) (ws : List (String × Nat))
       (hm : Semantics.lookupBy "#enum" ws = some 1) :
       Binding (.val .uint 256 ws) (.enum d)
+  | function (S : Source.Ctx) {ss ts P R args rets ws}
+      (vis : Option Source.Visibility) (mutability : Option Source.Mutability)
+      (params : ParamSpelling ss P) (returns : ParamSpelling ts R)
+      (hp : P.tys S.env S.scope .memory = some args)
+      (hr : R.tys S.env S.scope .memory = some rets)
+      (hm : fnRow? ws "" = some (fnTyStr ss ts (vis == some .external))) :
+      Binding (.val .uint 256 ws) (.fn (vis == some .external) args rets mutability)
 
 /-- Pointwise correspondence preserves name order and shadowing. -/
 inductive Context : ECtx → List (String × STy) → Prop where
@@ -602,6 +664,100 @@ theorem scalar_mixed_context_outcome (k : ScalarKind) (S : Source.Ctx) (L : List
     refine Or.inr ⟨.fresh "se" next, rfl, fresh_roundTrip "se" (by simp) next, rfl,
       .cons _ (.scalar (.ofKind k _ (k.markers_of_child C hm))) hctx, k.infer_decl S L _ child.2, ?_⟩
     exact infer_capture S L _ k.ty (Syn.ident (toString (Var.fresh "se" next))).nodes.length
+  | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+  | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+
+/-- The selected function signature survives the other prepended markers.
+The original metadata tail, including duplicate signatures, is retained. -/
+theorem scalarShape_function {locals : ECtx} {e : RawExpr} {sig : String}
+    (hs : (rawFnTyOfExpr? C locals e).orElse (fun _ => fnTyOfExpr C locals e) = some sig)
+    (hf : fnTy? sig = true) :
+    fnRow? (scalarShape C locals e) "" = some sig := by
+  have mark (rows : List (String × Nat)) :
+      fnRow? (("#" ++ sig, 0) :: rows) "" = some sig := by
+    simpa using FunctionTypeRoundTrip.fnRow?_marker "" hf 0 rows
+  have bytes (n : Nat) (rows : List (String × Nat)) :
+      fnRow? (("#bytes", n) :: rows) "" = fnRow? rows "" :=
+    FunctionTypeRoundTrip.fnRow?_skip "" n rows rfl
+  have address (n : Nat) (rows : List (String × Nat)) :
+      fnRow? (("#address", n) :: rows) "" = fnRow? rows "" :=
+    FunctionTypeRoundTrip.fnRow?_skip "" n rows rfl
+  have enumeration (n : Nat) (rows : List (String × Nat)) :
+      fnRow? (("#enum", n) :: rows) "" = fnRow? rows "" :=
+    FunctionTypeRoundTrip.fnRow?_skip "" n rows rfl
+  have hs' : (rawFnTyOfExpr? C locals e).or (fnTyOfExpr C locals e) = some sig := by
+    simpa using hs
+  cases hb : bytesOf? C locals e <;> cases ha : markOf? C locals "#address" e <;>
+    cases he : markOf? C locals "#enum" e <;>
+    simp [scalarShape, hs', hb, ha, he, Id.run, pure, Bind.bind, bytes, address, enumeration, mark]
+
+omit [FreshNames] in
+/-- Actual function declaration inference from the parameter/return child equations.
+The signature marker does not determine the erased mutability. -/
+theorem infer_function_decl (S : Source.Ctx) (L : List (String × STy)) (x : String)
+    (ps rs : Syn (.list .param)) (vis : Option Source.Visibility)
+    (mutability : Option Source.Mutability) (args rets : List STy)
+    (hp : ps.tys S.env S.scope .memory = some args)
+    (hr : rs.tys S.env S.scope .memory = some rets)
+    {a : Syn .expr} {d : Typed (S.at L) a (.fn (vis == some .external) args rets mutability)}
+    (he : Typed.infer (S.at L) a = some ⟨.fn (vis == some .external) args rets mutability, d⟩) :
+    ∃ sd, Source.StmtD.inferSimple S (k := .body) L
+      (.declVar (.varDecl (.fnType ps vis mutability rs) none x) (.some a)) =
+        some ⟨(x, .fn (vis == some .external) args rets mutability) :: L, sd⟩ := by
+  have ht : (Syn.fnType ps vis mutability rs).ty S.env S.scope .memory =
+      some (.fn (vis == some .external) args rets mutability) := by
+    simp [Source.Syn.ty, Source.Syn.tys, hp, hr]
+  have hi : (STy.fn (vis == some .external) args rets mutability).implicit S.isBase S.mapFree
+      (.fn (vis == some .external) args rets mutability) = true := by
+    change (((vis == some .external) == (vis == some .external)) &&
+      STy.sameList args args && STy.sameList rets rets && (mutability == mutability)) = true
+    rw [STy.sameList_refl, STy.sameList_refl]
+    simp only [beq_self_eq_true, Bool.true_and]
+  exact ⟨_, infer_declInit S L x (t := .fnType ps vis mutability rs) (l := none) (d := d)
+    ht rfl he hi⟩
+
+/-- Function captures preserve the complete rows and extend a mixed context.
+Original component strings are linked to Source syntax, not normalized through a decoder. -/
+theorem function_context_outcome (S : Source.Ctx) (L : List (String × STy))
+    (ss ts : List String) (ps rs : Syn (.list .param))
+    (vis : Option Source.Visibility) (mutability : Option Source.Mutability)
+    (args rets : List STy) (params : ParamSpelling ss ps) (returns : ParamSpelling ts rs)
+    (hp : ps.tys S.env S.scope .memory = some args)
+    (hr : rs.tys S.env S.scope .memory = some rets)
+    {T : Tables} {R : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {d : Typed (S.at L) a (.fn (vis == some .external) args rets mutability)}
+    (child : CallSpellExt.ExprX T R e a ∧
+      Typed.infer (S.at L) a = some ⟨.fn (vis == some .external) args rets mutability, d⟩)
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {t : TExpr C locals.toNCtx.ctx} {v : Val C locals.toNCtx.ctx .uint}
+    (ht : synth C locals.toNCtx e = .ok t) (hv : t.toVal? = some ⟨.uint, v⟩)
+    (hw : widthIn C locals e = 256)
+    (hs : (rawFnTyOfExpr? C locals e).orElse (fun _ => fnTyOfExpr C locals e) =
+      some (fnTyStr ss ts (vis == some .external)))
+    (hctx : Context locals L) (h : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .val .uint 256 (scalarShape C locals e)) :: locals ∧
+      Context locals' ((toString x, .fn (vis == some .external) args rets mutability) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl (.fnType ps vis mutability rs) none (toString x)) (.some a)) =
+          some ⟨(toString x, .fn (vis == some .external) args rets mutability) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, .fn (vis == some .external) args rets mutability) :: L))
+        (.ident (toString x)) = some ⟨.fn (vis == some .external) args rets mutability, d'⟩ := by
+  cases h with
+  | kept => exact Or.inl ⟨rfl, rfl⟩
+  | scalar p w hc hf =>
+    obtain ⟨u, hu, huval⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans ht)
+    subst u
+    have eq := Option.some.inj (huval.symm.trans hv)
+    cases eq
+    rw [hw]
+    refine Or.inr ⟨.fresh "se" next, rfl, fresh_roundTrip "se" (by simp) next, rfl,
+      .cons _ (.function S vis mutability params returns hp hr
+        (scalarShape_function C hs (FunctionTypeParserLaws.fnTy?_fnTyStr _ _ _))) hctx,
+      infer_function_decl S L _ ps rs vis mutability args rets hp hr child.2, ?_⟩
+    exact infer_capture S L _ _ (Syn.ident (toString (Var.fresh "se" next))).nodes.length
   | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
   | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
 

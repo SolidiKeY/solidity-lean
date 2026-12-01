@@ -95,6 +95,53 @@ theorem Expr.conditional_yes {Γ τ} (checked : Bool) (c : Expr E Γ .bool) (a b
     (Expr.conditional checked c a b).at [1] = some ⟨τ, a⟩ := rfl
 theorem Expr.conditional_no {Γ τ} (checked : Bool) (c : Expr E Γ .bool) (a b : Expr E Γ τ) :
     (Expr.conditional checked c a b).at [2] = some ⟨τ, b⟩ := rfl
+/-- Intrinsic ordinary arguments retain each expression's full mode subtree. -/
+structure Args (E : Source.Env) (Γ : Source.RCtx) (τs : List Source.STy) where
+  term : RArgs E Γ τs
+  mode : Mode
+/-- Helper roots have no operational flag; only their actual expression descendants do. -/
+def Args.nil {Γ} : Args E Γ [] := ⟨.nil, fun _ => true⟩
+def Args.cons {Γ τ τs} (a : Expr E Γ τ) (rest : Args E Γ τs) : Args E Γ (τ :: τs) :=
+  ⟨.cons a.term rest.term, Mode.node false (fun i => if i = 0 then a.mode else rest.mode)⟩
+/-- Query an expression through the real argument-list spine, retaining all suffix modes. -/
+def Args.at {Γ τs} (args : Args E Γ τs) (path : List Nat) : Option (Σ τ, Expr E Γ τ) := do
+  match ← (Term.args args.term).at path with
+  | .expr e => some ⟨_, ⟨e, args.mode.at path⟩⟩
+  | _ => none
+theorem Args.cons_head {Γ τ τs} (a : Expr E Γ τ) (rest : Args E Γ τs) :
+    (Args.cons a rest).at [0] = some ⟨τ, a⟩ := rfl
+/-- Actual argument conversion preserves every expression occurrence and its path.
+Conversion evidence stays in the helper; it never creates an expression-level conversion node. -/
+theorem Term.convert_occurrence {Γ σs ps τ} (args : RArgs E Γ σs)
+    (fit : argsFit E.isBase E.mapFree σs ps = true) (path : List Nat) (e : RExpr E Γ τ) :
+    (Term.convArgs (args.convert ps fit)).at path = some (.expr e) ↔
+      (Term.args args).at path = some (.expr e) := by
+  cases args with
+  | nil =>
+    cases ps with
+    | nil => cases path <;> simp [Term.at, Term.parts, RArgs.convert]
+    | cons p ps => simp [argsFit] at fit
+  | cons a rest =>
+    cases ps with
+    | nil => simp [argsFit] at fit
+    | cons p ps =>
+      cases path with
+      | nil => simp [Term.at, RArgs.convert]
+      | cons i path =>
+        cases i with
+        | zero => rfl
+        | succ i =>
+          cases i with
+          | zero => exact Term.convert_occurrence rest _ path e
+          | succ i => rfl
+termination_by structural args
+/-- Builtins embed the actual argument container, not a flat list of raw child paths. -/
+def Expr.builtin {Γ σs τ} (checked : Bool) (b : Builtin) (args : Args E Γ σs)
+    (h : b.callTy E.isBase E.mapFree σs = some τ) : Expr E Γ τ :=
+  ⟨.builtin b args.term h, Mode.node checked (fun _ => args.mode)⟩
+theorem Expr.builtin_head {Γ σ σs τ} (checked : Bool) (b : Builtin)
+    (a : Expr E Γ σ) (rest : Args E Γ σs) (h : b.callTy E.isBase E.mapFree (σ :: σs) = some τ) :
+    (Expr.builtin checked b (Args.cons a rest) h).at [0,0] = some ⟨σ, a⟩ := rfl
 /-- A concrete local child link, not an assumption of successful global decomposition. -/
 structure ChildLink {Γ τ σ} (root : Expr E Γ τ) (child : Expr E Γ σ) where
   path : List Nat
@@ -382,6 +429,32 @@ abbrev Expr.erase {Γ τ} (a : Expr E Γ τ) : RExpr E Γ τ := a.term
 def Expr.eval {Γ τ} (a : Expr E Γ τ) (G : Source.Glob E) (F : Source.Fr) (n : Nat)
     (plan : Source.FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) :
     Source.EM E Γ (Source.RVal E.layout τ) := evalE G F n a.mode a.erase plan calldataKnown
+/-- Evaluate the actual argument container in either Source order, with no wrapper fuel. -/
+def Args.eval {Γ τs} (args : Args E Γ τs) (G : Glob E) (F : Fr) (n : Nat)
+    (p : FailureExecution.RuntimePlan) (known reverse : Bool) : EM E Γ (RVals E.layout τs) :=
+  if reverse then evalArgsRev G F n args.mode args.term p known else evalArgs G F n args.mode args.term p known
+/-- List recursion consumes its real helper step and preserves the returned head/tail shape. -/
+theorem Args.eval_cons {Γ τ τs} (G : Glob E) (F : Fr) (n : Nat) (a : Expr E Γ τ)
+    (rest : Args E Γ τs) (p : FailureExecution.RuntimePlan) (known reverse : Bool) :
+    (Args.cons a rest).eval G F (n + 1) p known reverse =
+      (if reverse then do let vs ← rest.eval G F n p known true; let v ← a.eval G F n p known; pure (.cons v vs)
+       else do let v ← a.eval G F n p known; let vs ← rest.eval G F n p known false; pure (.cons v vs)) := by
+  cases reverse <;> rfl
+/-- Inherit the frame mode on the exact argument tree without changing helper fuel. -/
+def Args.inherit {Γ τs} (checked : Bool) (args : RArgs E Γ τs) : Args E Γ τs := ⟨args, fun _ => checked⟩
+theorem Args.eval_inherit {Γ τs} (G : Glob E) (F : Fr) (n : Nat) (args : RArgs E Γ τs)
+    (p : FailureExecution.RuntimePlan) (known reverse : Bool) :
+    (Args.inherit F.checked args).eval G F n p known reverse =
+      (if reverse then Source.evalArgsRev G F n args p known else Source.evalArgs G F n args p known) := by
+  cases reverse
+  · exact (agreement n).args G F args p known
+  · exact (agreement n).rev G F args p known
+/-- Preserve the builtin's own extra fuel layer, conversion/refusal behavior and pipeline order. -/
+theorem Expr.eval_builtin {Γ σs τ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (b : Builtin) (args : Args E Γ σs) (h : b.callTy E.isBase E.mapFree σs = some τ)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.builtin checked b args h).eval G F (n + 1) p known = withLibraryCalldata known τ
+      (evalBuiltin G {F with checked := checked} n args.mode b args.term τ p known) := rfl
 /-- Conversion uses the actual predecessor fuel and guard, without overriding its child. -/
 theorem Expr.eval_convert {Γ σ τ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
     (a : Expr E Γ σ) (h : Conv E.isBase E.mapFree σ τ) (p : FailureExecution.RuntimePlan) (known : Bool) :
@@ -432,6 +505,153 @@ theorem Expr.eval_logical {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (op : Source.B
 def Expr.inherit {Γ τ} (checked : Bool) (e : RExpr E Γ τ) : Expr E Γ τ := ⟨e, fun _ => checked⟩
 theorem Expr.erase_inherit {Γ τ} (b : Bool) (e : RExpr E Γ τ) : (Expr.inherit b e).erase = e := rfl
 theorem Expr.eval_inherit {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (e : RExpr E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool) : (Expr.inherit F.checked e).eval G F n p known = Source.evalE G F n e p known := (congrArg (fun (t : RExpr E Γ τ) => evalE G F n (fun _ => F.checked) t p known) (Expr.erase_inherit F.checked e)).trans ((agreement n).expr G F e p known)
+/-- Local composition obligations at actual immediate slots, not a parent correspondence.
+Helper containers retain their own evaluator and every horizon below the parent. -/
+structure ChildEquations {Γ} (G : Glob E) (F : Fr) (root : Term E Γ) (fuel : Nat)
+    (m m' : Mode) (p : FailureExecution.RuntimePlan) (known : Bool) : Prop where
+  expr : ∀ {σ} (i : Nat) (a : RExpr E Γ σ) (k : Nat), root.parts[i]? = some (.expr a) → k < fuel →
+    evalE G F k (m.child i) a p known = evalE G F k (m'.child i) a p known
+  args : ∀ {σs} (i : Nat) (a : RArgs E Γ σs) (k : Nat), root.parts[i]? = some (.args a) → k < fuel →
+    evalArgs G F k (m.child i) a p known = evalArgs G F k (m'.child i) a p known
+  rev : ∀ {σs} (i : Nat) (a : RArgs E Γ σs) (k : Nat), root.parts[i]? = some (.args a) → k < fuel →
+    evalArgsRev G F k (m.child i) a p known = evalArgsRev G F k (m'.child i) a p known
+  convArgs : ∀ {σs} (i : Nat) (a : RConvArgs E Γ σs) (k : Nat), root.parts[i]? = some (.convArgs a) → k < fuel →
+    evalConvArgs G F k (m.child i) a p known = evalConvArgs G F k (m'.child i) a p known
+  loc : ∀ {σ} (i : Nat) (a : RLVal E Γ σ) (k : Nat), root.parts[i]? = some (.lval a) → k < fuel →
+    evalLoc G F k (m.child i) a p known = evalLoc G F k (m'.child i) a p known
+/-- Every resolved expression composes its real child computations with the same root mode.
+This preserves the complete EM action, including dynamic Source delegation and failures. -/
+theorem evalE_congr_children {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (m m' : Mode)
+    (e : RExpr E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool) (root : m [] = m' [])
+    (children : ChildEquations G {F with checked := m []} (.expr e) n m m' p known) :
+    evalE G F n m e p known = evalE G F n m' e p known := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+    have he := @children.expr
+    have ha := @children.args
+    have hc := @children.convArgs
+    have hl := @children.loc
+    have pair {σ ρ} (a : RExpr E Γ σ) (b : RExpr E Γ ρ)
+        (sa : (Term.expr e).parts[0]? = some (.expr a))
+        (sb : (Term.expr e).parts[1]? = some (.expr b)) :
+        evalPair G {F with checked := m []} n m a b p known =
+          evalPair G {F with checked := m []} n m' a b p known := by
+      cases n with
+      | zero => rfl
+      | succ k => simp only [evalPair, he 0 a k sa (by omega), he 1 b k sb (by omega)]
+    have payment (a : RExpr E Γ (.address true)) (b : RExpr E Γ (.int IntTy.u256))
+        (sa : (Term.expr e).parts[0]? = some (.expr a))
+        (sb : (Term.expr e).parts[1]? = some (.expr b)) :
+        pay G {F with checked := m []} n m a b p known =
+          pay G {F with checked := m []} n m' a b p known := by
+      cases n with
+      | zero => rfl
+      | succ k => simp only [pay, he 0 a k sa (by omega), he 1 b k sb (by omega)]
+    have builtin {σs} (b : Builtin) (a : RArgs E Γ σs) (ρ : STy)
+        (sa : (Term.expr e).parts[0]? = some (.args a)) :
+        evalBuiltin G {F with checked := m []} n (m.child 0) b a ρ p known =
+          evalBuiltin G {F with checked := m []} n (m'.child 0) b a ρ p known := by
+      cases n with
+      | zero => rfl
+      | succ k => simp only [evalBuiltin, ha 0 a k sa (by omega), children.rev 0 a k sa (by omega)]
+    cases e <;> (conv => lhs; rw [evalE]) <;> (conv => rhs; rw [evalE])
+    all_goals simp (disch := simp [Term.parts]) only [← root, he, ha, hc, hl, pair, payment, builtin]
+/-- Argument containers compose their actual head and tail, at all horizons including zero. -/
+theorem evalArgs_congr_children {Γ τs} (G : Glob E) (F : Fr) (n : Nat) (m m' : Mode)
+    (es : RArgs E Γ τs) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (children : ChildEquations G F (.args es) n m m' p known) :
+    evalArgs G F n m es p known = evalArgs G F n m' es p known := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+    have he := @children.expr; have ha := @children.args
+    cases es <;> (conv => lhs; rw [evalArgs]) <;> (conv => rhs; rw [evalArgs])
+    all_goals simp (disch := simp [Term.parts]) only [he, ha]
+/-- Reverse argument evaluation preserves the returned list while composing tail before head. -/
+theorem evalArgsRev_congr_children {Γ τs} (G : Glob E) (F : Fr) (n : Nat) (m m' : Mode)
+    (es : RArgs E Γ τs) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (children : ChildEquations G F (.args es) n m m' p known) :
+    evalArgsRev G F n m es p known = evalArgsRev G F n m' es p known := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+    have he := @children.expr; have ha := @children.rev
+    cases es <;> (conv => lhs; rw [evalArgsRev]) <;> (conv => rhs; rw [evalArgsRev])
+    all_goals simp (disch := simp [Term.parts]) only [he, ha]
+/-- Conversion-argument composition retains the actual conversion, frame, fuel and getV step. -/
+theorem evalConvArgs_congr_children {Γ τs} (G : Glob E) (F : Fr) (n : Nat) (m m' : Mode)
+    (es : RConvArgs E Γ τs) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (children : ChildEquations G F (.convArgs es) n m m' p known) :
+    evalConvArgs G F n m es p known = evalConvArgs G F n m' es p known := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+    have he := @children.expr; have ha := @children.convArgs
+    cases es <;> (conv => lhs; rw [evalConvArgs]) <;> (conv => rhs; rw [evalConvArgs])
+    all_goals simp (disch := simp [Term.parts]) only [he, ha]
+/-- Every lvalue constructor composes expression children without changing its storage operations. -/
+theorem evalLoc_congr_children {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (m m' : Mode)
+    (l : RLVal E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (children : ChildEquations G F (.lval l) n m m' p known) :
+    evalLoc G F n m l p known = evalLoc G F n m' l p known := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+    have he := @children.expr
+    cases l <;> (conv => lhs; rw [evalLoc]) <;> (conv => rhs; rw [evalLoc])
+    all_goals simp (disch := simp [Term.parts]) only [he]
+/-- Only actual expression occurrences carry operational modes; helper roots have no flag. -/
+def Term.ModesAgree {Γ} (root : Term E Γ) (m m' : Mode) : Prop :=
+  ∀ (path : List Nat) {τ} (e : RExpr E Γ τ), root.at path = some (.expr e) → m path = m' path
+/-- Agreement descends the actual slot, retaining the complete suffix-mode functions. -/
+theorem Term.ModesAgree.child {Γ} {root child : Term E Γ} {m m' : Mode}
+    (h : root.ModesAgree m m') {i : Nat} (slot : root.parts[i]? = some child) :
+    child.ModesAgree (m.child i) (m'.child i) := by
+  intro path τ e occurrence
+  exact h (i :: path) e (by simp only [Term.at, slot, Option.bind_some]; exact occurrence)
+/-- The result type of a real expression/helper occurrence retains its intrinsic indices. -/
+def Term.Result {Γ} : Term E Γ → Type
+  | .expr (τ := τ) _ => RVal E.layout τ
+  | .args (τs := τs) _ => RVals E.layout τs
+  | .convArgs (τs := τs) _ => Vals E.layout τs
+  | .lval (τ := τ) _ => Source.Loc E.layout Γ τ
+/-- Evaluate an actual occurrence; reverse order applies only to ordinary argument containers. -/
+def Term.eval {Γ} (root : Term E Γ) (G : Glob E) (F : Fr) (n : Nat) (m : Mode)
+    (p : FailureExecution.RuntimePlan) (known reverse : Bool) : EM E Γ root.Result :=
+  match root with
+  | .expr e => evalE G F n m e p known
+  | .args es => if reverse then evalArgsRev G F n m es p known else evalArgs G F n m es p known
+  | .convArgs es => evalConvArgs G F n m es p known
+  | .lval l => evalLoc G F n m l p known
+/-- Tags at nonexistent paths cannot affect any expression or helper computation.
+The premise is equality of flags at computed occurrences, not semantic correspondence. -/
+theorem Term.eval_congr_modes (n : Nat) : ∀ {Γ} (root : Term E Γ) (G : Glob E) (F : Fr)
+    (m m' : Mode) (p : FailureExecution.RuntimePlan) (known reverse : Bool),
+    root.ModesAgree m m' → root.eval G F n m p known reverse = root.eval G F n m' p known reverse := by
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    intro Γ root G F m m' p known reverse modes
+    have children (frame : Fr) : ChildEquations G frame root n m m' p known := by
+      constructor
+      · intro σ i a k slot fuel
+        exact ih k fuel (.expr a) G frame _ _ p known false (modes.child slot)
+      · intro σs i a k slot fuel
+        exact ih k fuel (.args a) G frame _ _ p known false (modes.child slot)
+      · intro σs i a k slot fuel
+        exact ih k fuel (.args a) G frame _ _ p known true (modes.child slot)
+      · intro σs i a k slot fuel
+        exact ih k fuel (.convArgs a) G frame _ _ p known false (modes.child slot)
+      · intro σ i a k slot fuel
+        exact ih k fuel (.lval a) G frame _ _ p known false (modes.child slot)
+    cases root with
+    | expr e => exact evalE_congr_children G F n m m' e p known (modes [] e rfl) (children _)
+    | args es =>
+      cases reverse
+      · exact evalArgs_congr_children G F n m m' es p known (children F)
+      · exact evalArgsRev_congr_children G F n m m' es p known (children F)
+    | convArgs es => exact evalConvArgs_congr_children G F n m m' es p known (children F)
+    | lval l => exact evalLoc_congr_children G F n m m' l p known (children F)
 /-- Map the actual inference result; retain its chosen derivation, including constant collapse. -/
 def inferN (n : Nat) (Γ : Source.Ctx) (s : Syn .expr) (m : Mode) : Option (Σ τ, Expr Γ.env Γ.tys τ) := (Typed.inferN n Γ s).map fun ⟨τ, d⟩ => ⟨τ, ⟨d.toR, m⟩⟩
 theorem inferN_isSome (n : Nat) (Γ : Source.Ctx) (s : Syn .expr) (m : Mode) : (inferN n Γ s m).isSome = (Typed.inferN n Γ s).isSome := Option.isSome_map
