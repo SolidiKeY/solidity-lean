@@ -4,24 +4,9 @@ import Solidity.AST
 # Sort annotations of the solkey taclets
 
 A machine-checked transcription of the *read-sort annotations* carried
-by the read-bearing taclets of solkey's `solidityProgramRules.key`
-(initially transcribed at solkey commit `f2eb3d98eb`). The migration target
-`048a74de51` has 345 program taclets, 131 read-bearing. This table
-contains all 131 read-bearing rows. Annotation coverage alone does not
+by the read-bearing taclets of solkey's `solidityProgramRules.key`. This table contains all 131 read-bearing rows. Annotation coverage alone does not
 establish native taclet correspondence. The two `try` taclets read nothing.
-The sort-relevant history is
-`12e72a1b4b` "removed find<int> to be more generic", `52c9c2477a`
-"removed valAt", `0f9b99ad55` "removed different fields" (which
-dropped the `Field[primitive]`/`Field[reference]` schema sorts in favour
-of `\hasFieldSort`/`\hasMemoryFieldSort` bounds), `444f029579` (the
-memory arithmetic families `memoryField*`/`memoryIndexArray*`) and
-`29c44e225b` "fixed some rules", which merged the `_root`/`_decompose`
-twins into one taclet each, split `storageIndex{Op}Assign` and
-`storageIndex{Pre,Post}{in,de}crement[Assignment]` into a `Mapping` and
-an `Array` taclet, and replaced the last two `find<[Struct]>` copy reads
-(`storageFieldWriteCopySource`, `storagePushValueCopySource`) by the
-sort-free `find<[StValue]>` — closing the two open findings this table
-used to carry. Each `TacletReadAnn` row records, per KeY taclet, the
+Each `TacletReadAnn` row records, per KeY taclet, the
 multiset of read operations its `\replacewith`/`\add` skeleton performs
 and the KeY sort each read declares.
 
@@ -35,8 +20,7 @@ Two consumers keep this table honest:
   Lean interpreter — the **table ↔ semantics** edge: one `faithful_<ctor>`
   per read-bearing `Taclet` constructor, and `rows_covered` that every row
   with a value read is claimed by one of them.  A table updated to match a
-  buggy taclet stops building there; `Counterexamples/PreFixSortAnnotations`
-  refutes the rows the `12e72a1b4b` fix replaced.
+  buggy taclet stops building there.
 
 This file is deliberately proof-free data so the checker executable can
 import it cheaply.
@@ -60,12 +44,11 @@ inductive SortVarcond where
 - `fixed s` — a sort of the lattice (`KeySort`), written into the
   taclet: `find<[int]>`, `find<[Struct]>`, `read<[Identity]>`,
   `read<[int]>`, `selectSt<[int]>` — and the sort-free reads
-  `find<[StValue]>` (formerly `valAt(storage, p)`), which are
+  `find<[StValue]>`, which are
   `fixed .stValue`: `StValue` is the supersort of every storage value
   (`SVal.keySort_le_stValue`), so such a read claims nothing and the
   sort is recovered later by the cast `selectOnStore` inserts on the
-  read side. The pre-fix bug of solkey `12e72a1b4b` was exactly a
-  `fixed .int` where values of other sorts could flow.
+  read side.
 - `generic vc` — schema-generic sort resolved by the varcond `vc`:
   `find<[alphaPrim]>` under `\hasSort`/`\hasFieldSort`/
   `\hasElementSort`, `read<[alpha]>`/`defaultValue<[alphaMem]>` under
@@ -136,9 +119,7 @@ private def mint : TacletRead := mread .value (.fixed .int)
 Every arithmetic taclet reads its target cell int-sorted in the
 `save`/`write`; the array forms bracket it with the bounds check's two
 `size` reads (`\replacewith` and the `\add`ed "in bounds" premise, or
-the memory `\add`s), in the order the taclet text has them. The former
-`#inBounds*` premise, which re-read the cell, is gone with
-`InBoundsTacletGenerator`. -/
+the memory `\add`s), in the order the taclet text has them. -/
 
 /-- KeY compound-assignment taclet name fragment per operator. -/
 def compoundOpName : BinOp -> String
@@ -171,8 +152,7 @@ Statement forms (`sp.fld++;`) read the target cell once; the
 `..Assignment` forms (`v = sp.fld++;`) read it a second time for the
 captured old/new value. The storage index forms are split by receiver
 kind upstream (`storageIndexMapping*` / `storageIndexArray*`), both
-mapped to the one Lean `storageIndexIncrement[Assignment]`, whose
-`KeyOrigin` is the merge of the two. -/
+mapped to the one Lean `storageIndexIncrement[Assignment]`. -/
 
 /-- KeY `Pre/Post` × `in/de` taclet name fragment per `IncDec` op. -/
 def incDecOpName : IncDec -> String
@@ -202,9 +182,6 @@ def tacletReadAnns : List TacletReadAnn :=
       reads := [sread .value (.generic .hasSort)] },
     -- Field copies and reads.
     { keyName := "storageFieldWriteCopySource"
-      -- Sort-free since `29c44e225b`; was `find<[Struct]>` on a
-      -- `Path[storage,simple]` source that may be primitive-typed — the
-      -- open finding a since-removed counterexample refuted.
       reads := [sread .value (.fixed .stValue)] },
     { keyName := "storageFieldReadFind"
       reads := [sread .value (.generic .hasFieldSort)] },
@@ -258,8 +235,6 @@ def tacletReadAnns : List TacletReadAnn :=
     { keyName := "storagePushValueSave"
       reads := [slen, slen] },
     { keyName := "storagePushValueCopySource"
-      -- Sort-free since `29c44e225b`; the second former `find<[Struct]>`
-      -- open finding (see `storageFieldWriteCopySource`).
       reads := [slen, sread .value (.fixed .stValue), slen] },
     { keyName := "storagePushMemoryCopySource"
       -- The appended index and new length each read the old array size.
@@ -287,17 +262,14 @@ def tacletReadAnns : List TacletReadAnn :=
       reads := [slen, slen] },
     -- Cross-domain copies.
     { keyName := "memoryStorageCopy"
-      -- The one surviving `find<[Struct]>`: its target is
+      -- The `find<[Struct]>` read: its target is
       -- `Variable[memory]`, which Solidity types as a reference —
       -- provably faithful (`ruleRefTarget`).
       reads := [sread .value (.fixed .struct)] },
     { keyName := "memoryToStorageFieldCopyField"
       reads := [mread .value (.fixed .identity)] },
-    -- Memory reads. `memoryFieldRead` is the merge of the former
-    -- `memoryFieldReadValue` (`Field[primitive]`) and `memoryFieldReadMemory`
-    -- (`Field[reference]`, `read<[Identity]>`): one rule over a bare `Field`,
-    -- its result sort resolved by `\hasMemoryFieldSort(a, \sort(alpha))` —
-    -- which is what the Lean rule modelled all along.
+    -- Memory reads. The result sort of `memoryFieldRead` is resolved by
+    -- `\hasMemoryFieldSort(a, \sort(alpha))`.
     { keyName := "memoryFieldRead"
       reads := [mread .value (.generic .hasMemoryFieldSort)] },
     { keyName := "memoryIndexWriteArray"
@@ -314,10 +286,9 @@ def tacletReadAnns : List TacletReadAnn :=
       reads := [mlen, mlen] },
     { keyName := "memoryIndexDeleteReference"
       reads := [mlen, mlen] },
-    -- Payments. solkey `333cc7b353` split each rule by modality: the box
-    -- rule books the debit unconditionally (as `transferNoCallbackBox` does),
-    -- the diamond rule additionally owes a "non-negative amount" goal (not
-    -- ported: `LeanTaclet.transferDiamond`). The ledger read is the same
+    -- Payments. The box rule books the debit unconditionally, and the
+    -- diamond rule additionally owes a "non-negative amount" goal.
+    -- The ledger read is the same
     -- `selectSt<[int]>(net, at(a))` in all four.
     { keyName := "transferNoCallbackBox"
       reads := [⟨.net, .net, .fixed .int⟩] },
@@ -327,7 +298,7 @@ def tacletReadAnns : List TacletReadAnn :=
       reads := [⟨.net, .net, .fixed .int⟩] },
     { keyName := "transferWithCallbackDiamond"
       reads := [⟨.net, .net, .fixed .int⟩] },
-    -- `send` (solkey `b959555181`): the same booking on the "send succeeded"
+    -- `send`: the same booking on the "send succeeded"
     -- goal of the no-callback rules and the "invariant on exit" goal of the
     -- callback rules, one ledger read each.
     { keyName := "sendNoCallbackBox"
@@ -340,32 +311,25 @@ def tacletReadAnns : List TacletReadAnn :=
       reads := [⟨.net, .net, .fixed .int⟩] } ]
   ++ compoundRows ++ incDecRows
 
-/-! ## The pre-fix annotations (solkey `12e72a1b4b^`)
+/-! ## Sort-unfaithful annotations
 
-The annotations the fixed commit removed, kept as data so a faithfulness
-proof could show they are *not* sort-faithful — i.e. that this layer catches
-the bug that slipped through: `Counterexamples/PreFixSortAnnotations.lean`.
-The `_root` taclets of that era are the merged taclets of today; the rows
-keep the names of their day. -/
+`Counterexamples/PreFixSortAnnotations.lean` refutes the sort faithfulness of some of these rows. -/
 
-/-- Pre-fix `storageRootWriteCopySource`: `find<[int]>(storage, sp)` on
+/-- `storageRootWriteCopySource`: `find<[int]>(storage, sp)` on
 a `Path[storage,simple]` source — mis-sorts `flag = flag2` on bools. -/
 def preFixStorageRootWriteCopySource : TacletReadAnn :=
   { keyName := "storageRootWriteCopySource"
     reads := [sread .value (.fixed .int)] }
 
-/-- Pre-fix `storageRootWriteCopySource_struct` (deleted by the fix):
-the struct half of the duplicated rule pair. -/
 def preFixStorageRootWriteCopySourceStruct : TacletReadAnn :=
   { keyName := "storageRootWriteCopySource_struct"
     reads := [sread .value (.fixed .struct)] }
 
-/-- Pre-fix `storageRootReadSelect`: `find<[int]>` with no varcond. -/
+/-- `storageRootReadSelect`: `find<[int]>` with no varcond. -/
 def preFixStorageRootReadSelect : TacletReadAnn :=
   { keyName := "storageRootReadSelect"
     reads := [sread .value (.fixed .int)] }
 
-/-- All pre-fix rows of the five taclets `12e72a1b4b` changed. -/
 def preFixTacletReadAnns : List TacletReadAnn :=
   [ preFixStorageRootWriteCopySource,
     preFixStorageRootWriteCopySourceStruct,
