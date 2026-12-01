@@ -56,20 +56,22 @@ private def loopPreparation (prepared : Bool) : Except String Unit := do
   | .error msg => msg.endsWith "and is evaluated again each iteration"
   | _ => false)
 
--- Fresh-shaped caller locals are admitted by v1. Wide generated conversions
--- must not allocate over them. The narrow counterexample remains open.
-private def captureState (versioned : Bool) (n : Nat) : Except String Nat :=
+-- Placement checks retain both occupied-name and explicit-capture admission counterexamples.
+private def captureState (versioned : Bool) (n : Nat) (raw := [assignment]) (occupied := true) : Except String Nat :=
   letI : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
   let C : Contract := { vars := [] }
-  let action := if versioned then Solidity.UncheckedEntryV2.elabStmtsP C [assignment]
-    else Solidity.elabStmtsP C [assignment]
-  (action.runFrom { funs := [], unchecked := true }
-    ([("z", .val .int n), ("a", .val .int n), ("b", .val .int n),
-      ("se0", .val .int n)], 0)).map (fun (_, st) => st.2)
+  let action := if versioned then Solidity.UncheckedEntryV2.elabStmtsP C raw
+    else Solidity.elabStmtsP C raw
+  let Γ : ECtx := [("z", .val .int n), ("a", .val .int n), ("b", .val .int n)] ++
+    (if occupied then [("se0", .val .int n)] else [])
+  (action.runFrom { funs := [], unchecked := true } (Γ, 0)).bind fun (p, st) =>
+    (SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx p).map (fun _ => st.2)
 #guard (match captureState false 256 with | .ok 0 => true | _ => false)
 #guard (match captureState true 256 with | .ok 0 => true | _ => false)
 #guard (match captureState false 8 with | .ok 0 => true | _ => false)
 #guard (match captureState true 8 with | .error e => e == "se0 is already declared, or names a state variable" | _ => false)
+#guard (match captureState false 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false with | .ok _ => true | _ => false)
+#guard (match captureState true 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false with | .error e => e == "unknown name se2" | _ => false)
 
 -- Public helper export has no width, canonicality or admission premise.
 #check @updateStmt_context
