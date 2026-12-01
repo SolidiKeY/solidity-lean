@@ -1,4 +1,5 @@
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInput
+import Solidity.Backend.Passes.ClosedValues
 
 /-!
 # Intrinsic local coordinates independent of the frame base
@@ -54,6 +55,18 @@ theorem value {C : Contract} {Γ : Ctx} {F : Evm.Frag Γ} {b L : Nat}
     Evm.ReprV p (source.env.get i) (view b machine.mem (Evm.lvl 0 i)) := by
   simpa only [read, Evm.Machine.memAt, Evm.cell] using sim.vals i
 
+/-- The unchanged compiler Input determines the full primitive byte word.
+This derives a value image, without asserting a physical address or footprint. -/
+theorem input_word {C : Contract} {Γ Δ : Ctx} {F : Evm.Frag Γ}
+    {P : Solidity.Prog C Γ Δ} {b L frame : Nat}
+    (r : Evm.Compiler.Compilation b F P) {base : Nat → Fin Evm.W}
+    {source : Solidity.State C Γ} {machine : Evm.Machine}
+    (input : r.Input L frame base source machine) {p : PrimTy} (i : Idx Γ (.val p)) :
+    ∃ word : Fin Evm.W, view b machine.mem (Evm.lvl 0 i) = .val word ∧
+      Scalar.encodeValue p (source.env.get i) = BitVec.ofNat 256 word.val :=
+  ClosedValues.represented_word (value (EnvironmentInput.input_sim r input) i)
+
+#print axioms input_word
 #print axioms relative
 #print axioms reconstruct
 #print axioms read
