@@ -162,6 +162,66 @@ example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
     rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl mode false
   exact ⟨_, h.1, h.2.1, h.2.2.1⟩
 
+private def selectedStructRec (C : Contract) (rc : ElabRec C)
+    (st' : ECtx × Nat) (memo' : CallMemo) (out : RawExpr) : ElabRec C :=
+  { rc with hoist := fun
+      | .call "S" [.bool true] => fun _ _ _ => .ok ((([], out), st'), memo')
+      | _ => throw "unexpected selected struct callback" }
+
+-- The real unresolved named-struct hoist uses C's field selection and preserves
+-- the callback's actual output state/memo, rather than a declared-function surrogate.
+example (C : Contract) [FreshNames] (rc : ElabRec C)
+    (fields : (C.structFields "S").map Prod.fst = ["a"])
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo)
+    (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, hoistWith C (selectedStructRec C rc st' memo' (.call "S" [.bool true]))
+        (.named "S" ["a"] [.bool true]) sc st memo =
+          .ok ((([], .call "S" [.bool true]), st'), memo') ∧
+      ExprX T [] (.call "S" [.bool true]) (.call (.ident "S") (.positional structArgs)) ∧
+      Typed.inferN 3 structΓ (.call (.ident "S") (.positional structArgs)) =
+        some ⟨.struct .memory ⟨none, "S"⟩, dt⟩ ∧
+      (∀ path, (structBuilt mode).mode (0 :: path) = mode path) := by
+  have h := named_struct_callback_infer_eval (Γ := structΓ) (T := T) (R := []) C
+    (selectedStructRec C rc st' memo' (.call "S" [.bool true])) "S" ["a"] [.bool true]
+    sc st st' memo memo' [] (.call "S" [.bool true]) (da := structTypedArgs) (n := 2)
+    (fs := [("a", .bool)])
+    (by rw [fields]; rfl) (by rw [fields]; rfl) (by rw [fields]; rfl)
+    (by simp only [fields]; rfl) (.call "S" rfl (.cons (.bool true) .nil))
+    rfl rfl rfl rfl rfl mode false
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+
+-- That same real callback may return a registered spelling with generated arguments.
+example (C : Contract) [FreshNames] (rc : ElabRec C)
+    (fields : (C.structFields "S").map Prod.fst = ["a"])
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo)
+    (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, hoistWith C (selectedStructRec C rc st' memo' (.call "#struct" []))
+        (.named "S" ["a"] [.bool true]) sc st memo =
+          .ok ((([], .call "#struct" []), st'), memo') ∧
+      ExprX T [structEntry] (.call "#struct" [])
+        (.call (.ident "S") (.positional structArgs)) ∧
+      Typed.inferN 3 structΓ (.call (.ident "S") (.positional structArgs)) =
+        some ⟨.struct .memory ⟨none, "S"⟩, dt⟩ := by
+  have h := named_struct_callback_infer_eval (Γ := structΓ) (T := T) (R := [structEntry]) C
+    (selectedStructRec C rc st' memo' (.call "#struct" [])) "S" ["a"] [.bool true]
+    sc st st' memo memo' [] (.call "#struct" []) (da := structTypedArgs) (n := 2)
+    (fs := [("a", .bool)])
+    (by rw [fields]; rfl) (by rw [fields]; rfl) (by rw [fields]; rfl)
+    (by simp only [fields]; rfl) (.claimed rfl rfl)
+    rfl rfl rfl rfl rfl mode false
+  exact ⟨_, h.1, h.2.1, h.2.2.1⟩
+
+-- Even valid struct/name/effect guards do not suppress a callback's actual error.
+example (C : Contract) [FreshNames] (rc : ElabRec C)
+    (fields : (C.structFields "S").map Prod.fst = ["a"])
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hoistWith C (rejectingRec C rc) (.named "S" ["a"] [.bool true]) sc st memo =
+      .error "child callback" := by
+  change (if ((C.structFields "S").map Prod.fst).isEmpty then throw _ else _ :
+    ElabM (SProg C × RawExpr)) sc st memo = _
+  simp only [fields]
+  rfl
+
 -- A real successful struct callback on exactly the declaration-ordered call.
 example (C : Contract) [FreshNames] (rc : ElabRec C)
     (hC : (C.structFields "S").map (·.1) = ["a", "b"])
@@ -568,6 +628,56 @@ example (C : Contract) (T : Decode.Tables) :
     (.existing (.claimed rfl rfl)) (.existing (.claimed rfl rfl))
     rfl rfl rfl rfl common8 rfl rfl (fun _ => true) (fun _ => false) true
   exact ⟨_, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1⟩
+
+private def boolAssignΓ : Source.Ctx := { Γ with locals := [("x", .bool)] }
+private def boolAssignLoc : Source.LVal boolAssignΓ (.ident "x") .bool :=
+  ((Source.LVal.inferN 3 boolAssignΓ (.ident "x")).get (by decide)).2
+private def boolAssignRhs : Typed boolAssignΓ (.lit (.bool true)) .bool :=
+  ((Typed.inferN 3 boolAssignΓ (.lit (.bool true))).get (by decide)).2
+private def boolAssigned : Typed boolAssignΓ (.assign .assign (.ident "x") (.lit (.bool true))) .bool :=
+  .assign boolAssignLoc boolAssignRhs rfl rfl
+private def boolAssignBuilt (locationMode valueMode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr boolAssignΓ.env boolAssignΓ.tys .bool :=
+  Decode.AnnotatedExpr.Expr.assign false ⟨boolAssignLoc.toR, locationMode⟩
+    ((⟨boolAssignRhs.toR, valueMode⟩ : Decode.AnnotatedExpr.Expr boolAssignΓ.env boolAssignΓ.tys .bool).convert false (.inl rfl))
+
+-- Independent normalized carriers and actual immediate inference construct the real assignment.
+example (C : Contract) (T : Decode.Tables) (R : Registry)
+    (locationMode valueMode : Decode.AnnotatedExpr.Mode) :
+    (.assign (.name "x") (.bool true) : RawExpr).orderNamed [] =
+        .ok (.assign (.name "x") (.bool true)) ∧
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.assign (.name "x") (.bool true))
+        (.assign .assign (.ident "x") (.lit (.bool true)))) ∧
+      Typed.inferN 4 boolAssignΓ (.assign .assign (.ident "x") (.lit (.bool true))) =
+        some ⟨.bool, boolAssigned⟩ ∧
+      (boolAssignBuilt locationMode valueMode).erase = boolAssigned.toR ∧
+      (boolAssignBuilt locationMode valueMode).at [1, 0] =
+        some ⟨.bool, ⟨boolAssignRhs.toR, valueMode⟩⟩ := by
+  have h := orderNamed_assign_infer_eval (Γ := boolAssignΓ) (T := T) (R := R) C
+    (funs := []) (l := .name "x") (r := .bool true)
+    (lhs := boolAssignLoc) (rhs := boolAssignRhs) (n := 3)
+    rfl rfl (.existing (.name "x")) (.existing (.bool true))
+    rfl rfl rfl rfl locationMode valueMode false
+  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.1⟩
+
+-- Full computation retains the actual local write and result; this is not just a value check.
+example (locationMode valueMode : Decode.AnnotatedExpr.Mode)
+    (G : Glob boolAssignΓ.env) (F : Fr) :
+    (boolAssignBuilt locationMode valueMode).eval G F 4 = (do
+      Source.writeLoc {F with checked := false} 3 (.local .here) (.bool true)
+      pure (.val (.bool true))) := by
+  rw [boolAssignBuilt, Decode.AnnotatedExpr.Expr.eval_assign]
+  rfl
+
+-- The RHS helper's zero horizon fails before resolving or writing the local.
+example (locationMode valueMode : Decode.AnnotatedExpr.Mode)
+    (G : Glob boolAssignΓ.env) (F : Fr) :
+    (boolAssignBuilt locationMode valueMode).eval G F 1 = EM.halt .timeout := rfl
+
+-- Raw normalization success does not erase the actual implicit-conversion refusal.
+example : (.assign (.name "x") (.num 1) : RawExpr).orderNamed [] =
+    .ok (.assign (.name "x") (.num 1)) := rfl
+#guard (Typed.inferN 4 boolAssignΓ (.assign .assign (.ident "x") (Decode.num 1))).isNone
 
 -- Both pipelines evaluate that constructed unchecked parent to uint8 zero.
 example (G : Glob Γ.env) (F : Fr) : wrappingBytes.eval G F 6 =
