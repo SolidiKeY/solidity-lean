@@ -2152,6 +2152,7 @@ import Solidity.Correctness.Elab.Congruence
 import Solidity.Correctness.Elab.HashCongruence
 import Solidity.Correctness.Elab.HoistCongruence
 import Solidity.Correctness.Elab.HoistEncodeCongruence
+import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.KnotLaws.Fix
 import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.KnotLaws.Names
