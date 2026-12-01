@@ -249,6 +249,9 @@ import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaultDecl
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaults
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDeletes
 import Solidity.Backend.CompilerTotalWideStructuralMemoryInitialization
+import Solidity.Backend.CompilerTotalWideStructuralMemoryLoopScopes
+import Solidity.Backend.CompilerTotalWideStructuralMemoryLoopScopesConverse
+import Solidity.Backend.CompilerTotalWideStructuralMemoryLoopScopesRecognition
 import Solidity.Backend.CompilerTotalWideStructuralMemoryLoops
 import Solidity.Backend.CompilerTotalWideStructuralMemoryLoopsRecognition
 import Solidity.Backend.CompilerTotalWideStructuralMemoryNewArray
@@ -4192,6 +4195,7 @@ import Solidity.Syntax.Elab.Lower
 import Solidity.Syntax.Elab.Measure
 import Solidity.Syntax.Elab.MeasureV2
 import Solidity.Syntax.Elab.MeasureV3
+import Solidity.Syntax.Elab.NarrowPreprocessingHeight
 import Solidity.Syntax.Elab.Panic
 import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.Stmt
