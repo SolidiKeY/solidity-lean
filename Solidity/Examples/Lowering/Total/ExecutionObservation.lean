@@ -1,0 +1,137 @@
+import Solidity.Correctness.Lowering.Total.ExecutionObservation
+
+namespace Solidity.Examples.Lowering.Total.ExecutionObservation
+
+open Solidity.Source
+
+/-- Empty Source code exhausts horizon zero without modifying its state. -/
+theorem empty_timeout {E R M k Γ} (G : Glob E) (F : Fr) (nps : Nat)
+    (ph : Option (Ph E)) (ls : Locals E.layout Γ) (st : Locals E.layout [] × St E)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (Source.ExecutionObservation.execute G F 0 nps ph
+      (RItems.nil : RItems E R M k Γ Γ) ls st plan known).result =
+      (.error .timeout, st) := rfl
+
+/-- The same empty Source code succeeds at horizon one, with all locals and state. -/
+theorem empty_success {E R M k Γ} (G : Glob E) (F : Fr) (nps : Nat)
+    (ph : Option (Ph E)) (ls : Locals E.layout Γ) (st : Locals E.layout [] × St E)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (Source.ExecutionObservation.execute G F 1 nps ph
+      (RItems.nil : RItems E R M k Γ Γ) ls st plan known).result =
+      (.ok (.normal ls), st) := by
+  rw [Source.ExecutionObservation.execute_result]
+  rfl
+
+/-- Revert payloads remain distinguishable in failure observations. -/
+theorem revert_data {E Γ Δ} (st : Locals E.layout [] × St E) (a b : Roadmap.Bytes) :
+    Source.ExecutionObservation.observe (E := E) (Γ := Γ) (Δ := Δ) (.error (.revert a), st) =
+      Source.ExecutionObservation.observe (.error (.revert b), st) ↔ a = b := by
+  simp only [Source.ExecutionObservation.observe_injective, Prod.mk.injEq,
+    Except.error.injEq, Halt.revert.injEq, and_true]
+
+/-- The actual intrinsic assumeFalse instruction exhausts; it does not diverge. -/
+theorem assumeFalse_exhausted {C Γ} (s : State C Γ) :
+    (Stmt.assumeFalse : Stmt C Γ Γ).run s = .error .exhausted := rfl
+
+/-- Actual revert execution is retained as a failure, not success or divergence. -/
+theorem observed_revert {C Γ} (s : State C Γ) :
+    (Solidity.ExecutionObservation.execute
+      (.cons .revert .nil : Prog C Γ Γ) s).result = .error .revert := rfl
+
+/-- Actual exhaustion survives observation, with no divergence identification. -/
+theorem observed_exhaustion {C Γ} (s : State C Γ) :
+    Solidity.ExecutionObservation.Exhausted
+      (Solidity.ExecutionObservation.execute (.cons .assumeFalse .nil : Prog C Γ Γ) s) ∧
+    ¬ Solidity.ExecutionObservation.Diverges
+      (Solidity.ExecutionObservation.execute (.cons .assumeFalse .nil : Prog C Γ Γ) s) :=
+  ⟨rfl, Solidity.ExecutionObservation.exhausted_not_diverges rfl⟩
+
+/-- Once empty Source code succeeds, all larger horizons preserve the whole snapshot. -/
+theorem empty_later {E R M k Γ} (G : Glob E) (F : Fr) (nps m : Nat)
+    (ph : Option (Ph E)) (ls : Locals E.layout Γ) (st : Locals E.layout [] × St E)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) (later : 1 ≤ m) :
+    Source.ExecutionObservation.execute G F m nps ph (RItems.nil : RItems E R M k Γ Γ)
+      ls st plan known = Source.ExecutionObservation.execute G F 1 nps ph
+        (RItems.nil : RItems E R M k Γ Γ) ls st plan known :=
+  Source.ExecutionObservation.execute_stable G F 1 m nps ph .nil ls st plan known later
+    (by intro h; cases h)
+
+/-- The horizon-zero timeout of empty code is not an unresolved full execution. -/
+theorem empty_resolves {E R M k Γ} (G : Glob E) (F : Fr) (nps : Nat)
+    (ph : Option (Ph E)) (ls : Locals E.layout Γ) (st : Locals E.layout [] × St E)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    ¬ Source.ExecutionObservation.Unresolved (Source.ExecutionObservation.family
+      (fun n => (execItems G F n nps ph (RItems.nil : RItems E R M k Γ Γ)
+        ls plan known).run st)) := by
+  intro h
+  have bad := (Source.ExecutionObservation.unresolved_iff _).mp h 1
+  cases bad
+
+/-- Executed revert and resource exhaustion are observably different failures. -/
+theorem failures_distinct {C Γ} (s : State C Γ) :
+    Solidity.ExecutionObservation.execute (.cons .revert .nil : Prog C Γ Γ) s ≠
+      Solidity.ExecutionObservation.execute (.cons .assumeFalse .nil : Prog C Γ Γ) s := by
+  intro h
+  have bad := Solidity.ExecutionObservation.observe_injective.mp h
+  cases bad
+
+open Solidity.Correctness.Lowering.Total
+
+/-- The boundary exports recover both complete empty-program results, including
+all Source state and the intrinsic heap-extension witness. -/
+theorem boundary_empty {E R M k Γ C Δ}
+    (e : SourceExecution ⟨E, R, M, k, Γ, Γ, .nil⟩) (t : State C Δ) :
+    (Correctness.Lowering.Total.ExecutionObservation.source e 1).result =
+        (.ok (.normal e.initial.1), (.nil, e.initial.2)) ∧
+      (Correctness.Lowering.Total.ExecutionObservation.target ⟨Δ, .nil⟩ t).result =
+        .ok ⟨t, List.prefix_refl _⟩ :=
+  (Correctness.Lowering.Total.ExecutionObservation.relation_iff ⟨Δ, .nil⟩ e t 1
+    (fun sr tr => sr = (.ok (.normal e.initial.1), (.nil, e.initial.2)) ∧
+      tr = .ok ⟨t, List.prefix_refl _⟩)).mpr ⟨rfl, rfl⟩
+
+/-- The consumer can recover the *whole* original V2 contract from the observed
+form; neither backward refinement nor any coverage obligation is dropped. -/
+example (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C)
+    (b : SemanticBoundary) (i : RawSourceInterpretation) (decode : Request → Option SourceProgram)
+    (original : LowerLoopsCorrectContract b i decode)
+    (matching : Simulation.InitialMatching rel decode)
+    (bound : ∀ (r : Request) o after parts (p : Blk r.contract r.context.ctx) s,
+      decode r = some s → r.pipeline o after parts p →
+      ∃ m m' emb, Simulation.Positional m ∧
+        Correctness.Lowering.Total.ExecutionObservation.SimulatesAt rel s p m m' emb) :
+    LowerLoopsCorrectContractV2 rel b i decode :=
+  (Correctness.Lowering.Total.ExecutionObservation.contractV2_iff_observed rel b i decode).mpr
+    ⟨original, matching, bound⟩
+
+/-- The full-domain classification selects completion for empty Source code,
+even though its horizon-zero observation is timeout. -/
+theorem empty_classification {E R M k Γ} (G : Glob E) (F : Fr) (nps : Nat)
+    (ph : Option (Ph E)) (ls : Locals E.layout Γ) (st : Locals E.layout [] × St E)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    ∃ n, ¬ Source.ExecutionObservation.TimedOut (Source.ExecutionObservation.family
+      (fun fuel => (execItems G F fuel nps ph (RItems.nil : RItems E R M k Γ Γ)
+        ls plan known).run st) n) :=
+  (Source.ExecutionObservation.full_domain _).resolve_right
+    (empty_resolves G F nps ph ls st plan known)
+
+/-- Empty Source success projects to the unchanged legacy success policy. -/
+theorem empty_legacy_policy {E R M k Γ}
+    (e : SourceExecution ⟨E, R, M, k, Γ, Γ, .nil⟩) :
+    (Observe.source _).observe e 1 e.result = Observe.silent (some (.success [])) := by
+  rw [← Correctness.Lowering.Total.ExecutionObservation.source_policy]
+  rfl
+
+/-- The legacy policy drops exhaustion's completion tag while the new observation
+retains the actual resource halt. This is a compatibility check, not faithfulness
+of that old projection. -/
+theorem exhaustion_legacy_projection {C Γ} (t : State C Γ) :
+    let p : Blk C Γ := ⟨Γ, .cons .assumeFalse .nil⟩
+    Solidity.ExecutionObservation.Exhausted
+        (Correctness.Lowering.Total.ExecutionObservation.target p t) ∧
+      (Observe.target p).observe t 0 (fun _ => p.2.run t) = Observe.silent none := by
+  constructor
+  · rfl
+  · rw [← Correctness.Lowering.Total.ExecutionObservation.target_policy]
+    rfl
+
+end Solidity.Examples.Lowering.Total.ExecutionObservation
