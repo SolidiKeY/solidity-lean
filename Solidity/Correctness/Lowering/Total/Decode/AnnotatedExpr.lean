@@ -66,6 +66,23 @@ def Expr.at {Γ τ} (root : Expr E Γ τ) (path : List Nat) : Option (Σ σ, Exp
   match ← (Term.expr root.term).at path with
   | .expr e => some ⟨_, ⟨e, root.mode.at path⟩⟩
   | _ => none
+/-- A successful expression query composes through arbitrary helper/conversion paths.
+The successful prefix is essential: a helper endpoint is not itself an expression. -/
+theorem Expr.at_after {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    {p : List Nat} (occurrence : root.at p = some ⟨σ, child⟩) (q : List Nat) :
+    root.at (p ++ q) = child.at q := by
+  unfold Expr.at at occurrence ⊢
+  rw [Term.at_append]
+  cases h : (Term.expr root.term).at p with
+  | none => simp [h] at occurrence
+  | some t =>
+    cases t <;> simp only [h, Option.bind_some] at occurrence
+    case expr e =>
+      cases Option.some.inj occurrence
+      have modes : root.mode.at (p ++ q) = (root.mode.at p).at q := by
+        funext suffix; exact congrArg root.mode (List.append_assoc p q suffix)
+      rw [modes]; rfl
+    all_goals contradiction
 /-- A real inserted conversion keeps its own inherited mode and the complete child annotation. -/
 def Expr.convert {Γ σ τ} (checked : Bool) (a : Expr E Γ σ) (h : Conv E.isBase E.mapFree σ τ) : Expr E Γ τ :=
   ⟨.conv a.term h, Mode.node checked (fun _ => a.mode)⟩
@@ -655,4 +672,38 @@ theorem Term.eval_congr_modes (n : Nat) : ∀ {Γ} (root : Term E Γ) (G : Glob 
 /-- Map the actual inference result; retain its chosen derivation, including constant collapse. -/
 def inferN (n : Nat) (Γ : Source.Ctx) (s : Syn .expr) (m : Mode) : Option (Σ τ, Expr Γ.env Γ.tys τ) := (Typed.inferN n Γ s).map fun ⟨τ, d⟩ => ⟨τ, ⟨d.toR, m⟩⟩
 theorem inferN_isSome (n : Nat) (Γ : Source.Ctx) (s : Syn .expr) (m : Mode) : (inferN n Γ s m).isSome = (Typed.inferN n Γ s).isSome := Option.isSome_map
+/-- Intrinsic lvalue annotations retain modes only for their actual expression descendants.
+The lvalue helper itself keeps its caller's frame; its root flag is not an override. -/
+structure LValue (E : Source.Env) (Γ : Source.RCtx) (τ : Source.STy) where
+  term : Source.RLVal E Γ τ
+  mode : Mode
+/-- Location resolution adds no annotation-wrapper fuel or frame replacement. -/
+def LValue.eval {Γ τ} (lhs : LValue E Γ τ) (G : Glob E) (F : Fr) (n : Nat)
+    (p : FailureExecution.RuntimePlan) (known : Bool) : EM E Γ (Source.Loc E.layout Γ τ) :=
+  evalLoc G F n lhs.mode lhs.term p known
+/-- Uniform lvalue annotations recover the complete original helper computation. -/
+theorem LValue.eval_inherit {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (lhs : RLVal E Γ τ)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (LValue.mk lhs (fun _ => F.checked)).eval G F n p known = Source.evalLoc G F n lhs p known :=
+  (agreement n).loc G F lhs p known
+/-- Assignment's structural lvalue/RHS slots are independent of its RHS-first execution. -/
+def Expr.assign {Γ τ} (checked : Bool) (lhs : LValue E Γ τ) (rhs : Expr E Γ τ) : Expr E Γ τ :=
+  ⟨.assign lhs.term rhs.term, Mode.node checked (fun i => if i = 0 then lhs.mode else rhs.mode)⟩
+theorem Expr.assign_lvalue {Γ τ} (checked : Bool) (lhs : LValue E Γ τ) (rhs : Expr E Γ τ) :
+    (Term.expr (Expr.assign checked lhs rhs).term).at [0] = some (.lval lhs.term) ∧
+      (Expr.assign checked lhs rhs).mode.child 0 = lhs.mode := ⟨rfl, rfl⟩
+theorem Expr.assign_rhs {Γ τ} (checked : Bool) (lhs : LValue E Γ τ) (rhs : Expr E Γ τ) :
+    (Expr.assign checked lhs rhs).at [1] = some ⟨τ, rhs⟩ := rfl
+/-- Preserve RHS-before-location order, parent-frame helper/write behavior and all EM effects. -/
+theorem Expr.eval_assign {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (lhs : LValue E Γ τ) (rhs : Expr E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.assign checked lhs rhs).eval G F (n + 1) p known = withLibraryCalldata known τ (do
+      let v ← rhs.eval G F n p known
+      let loc ← lhs.eval G {F with checked := checked} n p known
+      let x ← getV v
+      writeLoc {F with checked := checked} n loc x
+      pure (.val x)) := by
+  simp only [Expr.eval, Expr.erase, Expr.assign, evalE, Mode.node_root, Mode.child_node,
+    evalE_checked, LValue.eval, ↓reduceIte]
+  rfl
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
