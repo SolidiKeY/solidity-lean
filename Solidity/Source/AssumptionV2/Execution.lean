@@ -1363,13 +1363,15 @@ def legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
     (known : Bool) : Resume E :=
   fun ph locals => AM.lift (runMods G F n ph.body ph.rest locals plan known)
 
-theorem run_legacy (G : Glob E) (F : Fr) (n nps : Nat) (plan : FailureExecution.RuntimePlan)
-    (known : Bool) (ph : Option (Solidity.Source.Ph E)) (bodyPath modsPath : List Nat)
-    (calls : List Decl) (locals : Locals E.layout Γ) (R : List STy) (k : SCtx) :
-    run G.pipeline n (legacy G F n plan known)
-      (ph.map (fun p => Continuation.ofSource p bodyPath modsPath calls)) locals =
-      AM.lift (execS G F (n + 1) nps ph (R := R) (M := true) (k := k) (.placeholder rfl) locals plan known) := by
-  cases ph <;> simp only [run, execS, Option.map, Continuation.ofSource, legacy]
+/-- Comparison callbacks preserve arbitrary retained continuations through
+projection; this does not execute annotations with legacy callbacks. -/
+theorem run_erased (G : Glob E) (F : Fr) (n nps : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (ph : Option (Continuation E)) (locals : Locals E.layout Γ)
+    (R : List STy) (k : SCtx) :
+    run G.pipeline n (legacy G F n plan known) ph locals =
+      AM.lift (execS G F (n + 1) nps (ph.map Continuation.erase)
+        (R := R) (M := true) (k := k) (.placeholder rfl) locals plan known) := by
+  cases ph <;> simp only [run, execS, Option.map, Continuation.erase, legacy]
   all_goals repeat' first
     | rfl
     | apply ArgumentStep.bind_congr
@@ -1377,6 +1379,17 @@ theorem run_legacy (G : Glob E) (F : Fr) (n nps : Nat) (plan : FailureExecution.
     | simp_all only [AM.lift_bind, ExpressionStep.lift_pure, ExpressionStep.lift_halt]
     | split
   all_goals grind
+
+theorem run_legacy (G : Glob E) (F : Fr) (n nps : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (ph : Option (Solidity.Source.Ph E)) (bodyPath modsPath : List Nat)
+    (calls : List Decl) (locals : Locals E.layout Γ) (R : List STy) (k : SCtx) :
+    run G.pipeline n (legacy G F n plan known)
+      (ph.map (fun p => Continuation.ofSource p bodyPath modsPath calls)) locals =
+      AM.lift (execS G F (n + 1) nps ph (R := R) (M := true) (k := k) (.placeholder rfl) locals plan known) := by
+  rw [run_erased]
+  cases ph with
+  | none => rfl
+  | some ph => simp only [Option.map, Continuation.erase_ofSource]
 
 end PlaceholderStep
 
