@@ -1330,4 +1330,88 @@ theorem fnPure_height (C : Contract) (Γ : ECtx) (e out : RawExpr)
 termination_by e.nodes
 decreasing_by assumption
 
+/-- The structural narrow pass lifts a ten-level bound for its one-node
+rewriter to a uniform source-node bound. The wrapper premise is explicit;
+proving it for every narrow arithmetic arm is a separate obligation. -/
+theorem narrowPure_height_of_wrap (C : Contract) (unc : Bool) (Γ : ECtx)
+    (hw : ∀ a b, narrowWrapNode C unc Γ a = .ok b →
+      ElabCallHeight.height b ≤ ElabCallHeight.height a + 10)
+    (e out : RawExpr) (h : narrowPure C unc Γ e = .ok out) :
+    ElabCallHeight.height out ≤ 22 * e.nodes := by
+  have ih (a : RawExpr) (_ : a.nodes < e.nodes) (b : RawExpr)
+      (hb : narrowPure C unc Γ a = .ok b) := narrowPure_height_of_wrap C unc Γ hw a b hb
+  cases e <;> simp only [RawExpr.nodes] at ih
+  case num n | name x | bool b | env k | tuple args | assign l r | opAssign op l r =>
+    first
+      | rw [(narrowPure_other C unc Γ).1] at h
+      | rw [(narrowPure_other C unc Γ).2.1] at h
+      | rw [(narrowPure_other C unc Γ).2.2.1] at h
+      | rw [(narrowPure_other C unc Γ).2.2.2.1] at h
+      | rw [(narrowPure_other C unc Γ).2.2.2.2.1] at h
+      | rw [(narrowPure_other C unc Γ).2.2.2.2.2.1] at h
+      | rw [(narrowPure_other C unc Γ).2.2.2.2.2.2] at h
+    cases h
+    apply Nat.le_trans (height_nodes _) ?_
+    omega
+  case binop op a b =>
+    rw [narrowPure_binop] at h
+    obtain ⟨a', ea, h⟩ := except_bind_ok h
+    obtain ⟨b', eb, h⟩ := except_bind_ok h
+    have ha := ih a (by omega) a' ea
+    have hb := ih b (by omega) b' eb
+    have hn := hw _ _ h
+    simp only [ElabCallHeight.height, RawExpr.nodes] at hn ⊢
+    omega
+  case unop op a =>
+    rw [narrowPure_unop] at h
+    obtain ⟨a', ea, h⟩ := except_bind_ok h
+    have ha := ih a (by omega) a' ea
+    have hn := hw _ _ h
+    simp only [ElabCallHeight.height, RawExpr.nodes] at hn ⊢
+    omega
+  case index a b =>
+    rw [narrowPure_index] at h
+    extract_lets finish at h
+    have hfinish (u : PUnit) (hr : finish u = .ok out) :
+        ElabCallHeight.height out ≤ 22 * (RawExpr.index a b).nodes := by
+      dsimp only [finish] at hr
+      obtain ⟨a', ea, hr⟩ := except_bind_ok hr
+      obtain ⟨b', eb, hr⟩ := except_bind_ok hr
+      have ha := ih a (by omega) a' ea
+      have hb := ih b (by omega) b' eb
+      cases hr
+      simp only [ElabCallHeight.height, RawExpr.nodes]
+      omega
+    repeat' first
+      | exact hfinish PUnit.unit h
+      | simp only [pure_bind] at h
+      | split at h
+      | (obtain ⟨u, _, h⟩ := except_bind_ok h; exact hfinish u h)
+      | cases h
+  case call f args | named f ns args =>
+    first | rw [narrowPure_call] at h | rw [narrowPure_named] at h
+    obtain ⟨outs, hs, h⟩ := except_bind_ok h
+    have hm := mapM_height_limit (narrowPure C unc Γ) args outs (22 * RawExpr.nodesList args) (by
+      intro a ha b hb
+      have hn := RawExpr.nodes_lt_of_mem ha
+      have hi := ih a (by omega) b hb
+      omega) hs
+    have hc := call_cost_le f
+    cases h
+    simp only [ElabCallHeight.height, RawExpr.nodes]
+    omega
+  all_goals
+    first
+      | rw [narrowPure_field] at h
+      | rw [narrowPure_ternary] at h
+      | rw [narrowPure_incDec] at h
+      | rw [narrowPure_newArr] at h
+      | rw [narrowPure_modular] at h
+    repeat' (obtain ⟨b, eb, h⟩ := except_bind_ok h; have hn := ih _ (by omega) b eb)
+    cases h
+    simp only [ElabCallHeight.height, RawExpr.nodes]
+    omega
+termination_by e.nodes
+decreasing_by assumption
+
 end Solidity.ElabV3
