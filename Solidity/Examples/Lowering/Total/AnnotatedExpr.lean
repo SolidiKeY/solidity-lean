@@ -504,4 +504,106 @@ example {E Δ} (G : Source.Glob E) (F : Source.Fr) (lhs : LValue E Δ (.int Sour
       ⟨byte false, fun _ => true⟩)).eval G F 6 = Source.EM.lift (Source.panic .arithmetic) := by
   rw [Expr.eval_assign]
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+private def copyCtx : Source.Ctx := {callCtx with locals :=
+  [("xs", .array .storage (.array .storage (.int Source.IntTy.u256) none) none),
+   ("ys", .array .memory (.int Source.IntTy.u256) none)]}
+private def copyTarget : Source.Syn .expr := .index (.ident "xs") (.some (Decode.num 1))
+private def copyEntry : CallSpelling := ⟨"#copy", fun _ => some (.assign .assign copyTarget (.ident "ys"))⟩
+/-- Actual registered copy inference uses different source/target locations and no RHS conversion. -/
+private def copyAssignment (T : Decode.Tables) :=
+    (Registered.inferSyntax T [copyEntry] copyCtx "#copy" rawArgs 4 true).get (by
+  have h := Registered.infer_assignCopy (T := T) (R := [copyEntry]) (Γ := copyCtx)
+    (f := "#copy") (raw := rawArgs) (entry := copyEntry) (n := 3)
+    (lhs := ((Source.LVal.inferN 3 copyCtx copyTarget).get (by rfl)).2)
+    (rhs := ((Source.Typed.inferN 3 copyCtx (.ident "ys")).get (by rfl)).2)
+    rfl rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => true) true true
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h)
+example (T : Decode.Tables) (m : Mode) :
+    ((copyAssignment T).2.val.annotate m).at [1] = some
+      ⟨.array .memory (.int Source.IntTy.u256) none, ⟨.local (.there .here), m.child 1⟩⟩ := rfl
+/-- The inferred copy's inherited mode recovers the complete Source computation at every horizon. -/
+example (T : Decode.Tables) (G : Source.Glob copyCtx.env) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    ((copyAssignment T).2.val.annotate (fun _ => F.checked)).eval G F n p known =
+      Source.evalE G F n (copyAssignment T).2.val.typed.toR p known :=
+  Expr.eval_inherit G F n _ p known
+example {E Γ τ σ} (checked : Bool) (lhs : LValue E Γ τ) (rhs : Expr E Γ σ)
+    (copies : σ.copiesTo τ = true) :
+    (Expr.assignCopy checked lhs rhs copies).at [1] = some ⟨σ, rhs⟩ :=
+  (Expr.assignCopy_children checked lhs rhs copies).2.2
+example {E Γ τ σ} (G : Source.Glob E) (F : Source.Fr) (checked : Bool)
+    (lhs : LValue E Γ τ) (rhs : Expr E Γ σ) (copies : σ.copiesTo τ = true) :
+    (Expr.assignCopy checked lhs rhs copies).eval G F 1 none true = Source.EM.halt .timeout := by
+  rw [Expr.eval_assignCopy]
+  rfl
+private def compoundEntry : CallSpelling := ⟨"#compound", fun _ =>
+  some (.assign .div (.ident "x") (Decode.num 0))⟩
+/-- Division by zero remains admitted by actual compound inference; runtime success is not asserted. -/
+private def compoundAssignment (T : Decode.Tables) :=
+    (Registered.inferSyntax T [compoundEntry] assignmentCtx "#compound" rawArgs 3 true).get (by
+  have h := Registered.infer_compound (T := T) (R := [compoundEntry]) (Γ := assignmentCtx)
+    (f := "#compound") (raw := rawArgs) (entry := compoundEntry) (n := 2)
+    (lhs := ((Source.LVal.inferN 2 assignmentCtx (.ident "x")).get (by rfl)).2)
+    (rhs := ((Source.Typed.inferN 2 assignmentCtx (Decode.num 0)).get (by rfl)).2)
+    .div (by decide) rfl rfl rfl rfl rfl (fun _ => true) (fun _ => true) true true
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h)
+example (T : Decode.Tables) (m : Mode) :
+    ((compoundAssignment T).2.val.annotate m).at [1] = some
+      ⟨.rational (Source.Q.ofInt 0), ⟨.const _, m.child 1⟩⟩ := rfl
+example {E Γ τ σ} (op : Source.AssignOp) (checked : Bool) (lhs : LValue E Γ τ)
+    (rhs : Expr E Γ σ) (fits : op.fits E.isBase E.mapFree σ τ = true) :
+    (Expr.compound op checked lhs rhs fits).at [1] = some ⟨σ, rhs⟩ :=
+  (Expr.compound_children op checked lhs rhs fits).2.2
+/-- Even an unchecked compound cannot suppress a checked RHS failure before reading its lvalue. -/
+example {E Δ} (G : Source.Glob E) (F : Source.Fr) (lhs : LValue E Δ (.int Source.IntTy.u8)) :
+    (Expr.compound .add false lhs (Expr.binary .add true ⟨byte true, fun _ => true⟩
+      ⟨byte false, fun _ => true⟩) rfl).eval G F 6 = Source.EM.lift (Source.panic .arithmetic) := by
+  rw [Expr.eval_compound]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+private def prefixEntry (inc : Bool) : CallSpelling := ⟨"#prefix", fun _ =>
+  some (.unaryPrefix (if inc then .inc else .dec) (.ident "x"))⟩
+private def suffixEntry (op : Source.SuffixOp) : CallSpelling := ⟨"#suffix", fun _ =>
+  some (.unarySuffix op (.ident "x"))⟩
+private def prefixUpdate (T : Decode.Tables) (inc : Bool) :=
+    (Registered.inferSyntax T [prefixEntry inc] assignmentCtx "#prefix" rawArgs 3 true).get (by
+  have h := Registered.infer_prefixUpdate (T := T) (R := [prefixEntry inc]) (Γ := assignmentCtx)
+    (f := "#prefix") (raw := rawArgs) (entry := prefixEntry inc) (n := 2)
+    (lhs := ((Source.LVal.inferN 2 assignmentCtx (.ident "x")).get (by rfl)).2)
+    inc rfl rfl rfl rfl (fun _ => true) true true
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h)
+private def suffixUpdate (T : Decode.Tables) (op : Source.SuffixOp) :=
+    (Registered.inferSyntax T [suffixEntry op] assignmentCtx "#suffix" rawArgs 3 true).get (by
+  have h := Registered.infer_suffixUpdate (T := T) (R := [suffixEntry op]) (Γ := assignmentCtx)
+    (f := "#suffix") (raw := rawArgs) (entry := suffixEntry op) (n := 2)
+    (lhs := ((Source.LVal.inferN 2 assignmentCtx (.ident "x")).get (by rfl)).2)
+    op rfl rfl rfl rfl (fun _ => true) true true
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h)
+/-- Actual registered prefix increment writes and returns eight from seven, preserving all other state. -/
+example (T : Decode.Tables) (G : Source.Glob assignmentCtx.env) (F : Source.Fr) (s : Source.St assignmentCtx.env) :
+    (((prefixUpdate T true).2.val.annotate (fun _ => true)).eval G F 2).run
+      (.cons (Source.intWrap Source.IntTy.u8 7) .nil, s) =
+      (.ok (.val (Source.intWrap Source.IntTy.u8 8)), (.cons (Source.intWrap Source.IntTy.u8 8) .nil, s)) := rfl
+/-- Actual postfix increment writes eight but returns seven. -/
+example (T : Decode.Tables) (G : Source.Glob assignmentCtx.env) (F : Source.Fr) (s : Source.St assignmentCtx.env) :
+    (((suffixUpdate T .inc).2.val.annotate (fun _ => true)).eval G F 2).run
+      (.cons (Source.intWrap Source.IntTy.u8 7) .nil, s) =
+      (.ok (.val (Source.intWrap Source.IntTy.u8 7)), (.cons (Source.intWrap Source.IntTy.u8 8) .nil, s)) := rfl
+example {E Γ τ} (inc pre checked : Bool) (lhs : LValue E Γ τ) :
+    (Expr.incDec inc pre checked lhs).mode.child 0 = lhs.mode :=
+  (Expr.incDec_lvalue inc pre checked lhs).2
+/-- The full kernel at insufficient helper fuel times out before reading or writing. -/
+example {E Γ τ} (G : Source.Glob E) (F : Source.Fr) (inc pre checked : Bool) (lhs : LValue E Γ τ) :
+    (Expr.incDec inc pre checked lhs).eval G F 1 none true = Source.EM.halt .timeout := by
+  rw [Expr.eval_incDec]
+  rfl
+/-- Actual prefix decrement writes and returns six from seven. -/
+example (T : Decode.Tables) (G : Source.Glob assignmentCtx.env) (F : Source.Fr) (s : Source.St assignmentCtx.env) :
+    (((prefixUpdate T false).2.val.annotate (fun _ => true)).eval G F 2).run
+      (.cons (Source.intWrap Source.IntTy.u8 7) .nil, s) =
+      (.ok (.val (Source.intWrap Source.IntTy.u8 6)), (.cons (Source.intWrap Source.IntTy.u8 6) .nil, s)) := rfl
+/-- Checked overflow fails before the local write, preserving locals and the complete machine state. -/
+example (T : Decode.Tables) (G : Source.Glob assignmentCtx.env) (F : Source.Fr) (s : Source.St assignmentCtx.env) :
+    (((suffixUpdate T .inc).2.val.annotate (fun _ => true)).eval G F 2).run
+      (.cons (Source.intWrap Source.IntTy.u8 255) .nil, s) =
+      (.error (.revert (Source.panicData .arithmetic)), (.cons (Source.intWrap Source.IntTy.u8 255) .nil, s)) := rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
