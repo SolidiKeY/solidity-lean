@@ -194,6 +194,11 @@ import Solidity.Backend.CompilerTotalWideObjects
 import Solidity.Backend.CompilerTotalWideReferenceArrays
 import Solidity.Backend.CompilerTotalWideStructuralAliasState
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
+import Solidity.Backend.CompilerTotalWideStructuralConstructionDefaultDecl
+import Solidity.Backend.CompilerTotalWideStructuralConstructionDefaults
+import Solidity.Backend.CompilerTotalWideStructuralConstructionNewConverse
+import Solidity.Backend.CompilerTotalWideStructuralConstructionNewDecl
+import Solidity.Backend.CompilerTotalWideStructuralConstructionRebind
 import Solidity.Backend.CompilerTotalWideStructuralConstructionSyntax
 import Solidity.Backend.CompilerTotalWideStructuralCopyConstructionSyntax
 import Solidity.Backend.CompilerTotalWideStructuralCore
@@ -2172,6 +2177,7 @@ import Solidity.Correctness.Elab.CallMemoryDispatch
 import Solidity.Correctness.Elab.CallValueCongruence
 import Solidity.Correctness.Elab.Congruence
 import Solidity.Correctness.Elab.HashCongruence
+import Solidity.Correctness.Elab.HoistBasicCongruence
 import Solidity.Correctness.Elab.HoistBranchCongruence
 import Solidity.Correctness.Elab.HoistCongruence
 import Solidity.Correctness.Elab.HoistEncodeCongruence
@@ -2179,6 +2185,7 @@ import Solidity.Correctness.Elab.HoistPowerCongruence
 import Solidity.Correctness.Elab.HoistSliceCopyCongruence
 import Solidity.Correctness.Elab.HoistSliceIndexCongruence
 import Solidity.Correctness.Elab.HoistViewCongruence
+import Solidity.Correctness.Elab.KernelAssembly
 import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.KnotLaws.Fix
 import Solidity.Correctness.Elab.KnotLaws.Induction
