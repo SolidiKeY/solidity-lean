@@ -806,6 +806,27 @@ theorem enum_context_outcome (S : Source.Ctx) (L : List (String × STy))
   | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
   | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
 
+/-- The common scalar allocation shape, independent of Source correspondence. -/
+theorem Outcome.scalar_shape {e locals next out locals' next' p bits}
+    {t : TExpr C locals.toNCtx.ctx} {v : Val C locals.toNCtx.ctx p}
+    (ht : synth C locals.toNCtx e = .ok t) (hv : t.toVal? = some ⟨p, v⟩)
+    (hw : widthIn C locals e = bits) (h : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .val p bits (scalarShape C locals e)) :: locals := by
+  cases h with
+  | kept => exact Or.inl ⟨rfl, rfl⟩
+  | scalar p w hc hf =>
+    obtain ⟨u, hu, huval⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans ht)
+    subst u
+    have eq := Option.some.inj (huval.symm.trans hv)
+    cases eq
+    rw [hw]
+    exact Or.inr ⟨.fresh "se" next, rfl, fresh_roundTrip "se" (by simp) next, rfl⟩
+  | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+  | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+
 /-- Scalar captures with converted initializers extend the same mixed context;
 producer synthesis and actual Source child inference are separate local facts. -/
 theorem scalar_conversion_context_outcome (k : ScalarKind) (S : Source.Ctx) (L : List (String × STy))
@@ -826,20 +847,13 @@ theorem scalar_conversion_context_outcome (k : ScalarKind) (S : Source.Ctx) (L :
         (.declVar (.varDecl (.elem k.elem) none (toString x)) (.some a)) =
           some ⟨(toString x, k.ty) :: L, sd⟩) ∧
       ∃ d', Typed.infer (S.at ((toString x, k.ty) :: L)) (.ident (toString x)) = some ⟨k.ty, d'⟩ := by
-  cases h with
-  | kept => exact Or.inl ⟨rfl, rfl⟩
-  | scalar p w hc hf =>
-    obtain ⟨u, hu, huval⟩ := hc
-    have eq := Except.ok.inj (hu.symm.trans ht)
-    subst u
-    have eq := Option.some.inj (huval.symm.trans hv)
-    cases eq
-    rw [hw]
-    refine Or.inr ⟨.fresh "se" next, rfl, fresh_roundTrip "se" (by simp) next, rfl,
-      .cons _ (.scalar (.ofKind k _ (k.markers_of_child C hm))) hctx, k.infer_decl_conversion S L _ child.2 conversion, ?_⟩
-    exact infer_capture S L _ k.ty (Syn.ident (toString (Var.fresh "se" next))).nodes.length
-  | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
-  | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+  rcases h.scalar_shape C ht hv hw with kept | ⟨x, output, spelling, bindings⟩
+  · exact Or.inl kept
+  · subst locals'
+    exact Or.inr ⟨x, output, spelling, rfl,
+      .cons _ (.scalar (.ofKind k _ (k.markers_of_child C hm))) hctx,
+      k.infer_decl_conversion S L _ child.2 conversion,
+      infer_capture S L _ k.ty (Syn.ident (toString x)).nodes.length⟩
 
 /-- Elementary scalar capture also composes with the broader pointwise context,
 including existing nominal bindings. The original scalar-only theorem is retained. -/
@@ -1181,5 +1195,85 @@ theorem ErasedWitness.infer_decl {S loc raw model rows t τ}
   have ht : t.ty S.env S.scope (l.getD .memory) = some τ := by
     simp only [Source.Syn.ty, hloc, h.source C]
   exact ⟨_, infer_declInit S L x ht location child conversion⟩
+
+/-- Selected type observations, not equality of all metadata consumers. In
+particular `sameShape` and membership tests may distinguish the original rows. -/
+def rowObservation (rows : List (String × Nat)) (key : String) :
+    Nat × List (Option Nat) × Option String :=
+  ((Semantics.lookupBy key rows).getD 256,
+    ["#address", "#bytes", "#enum", "#string", "#hash"].map
+      (fun marker => Semantics.lookupBy (key ++ marker) rows), fnRow? rows key)
+
+/-- Structural positions encoded in local rows. Struct member layouts instead
+come from the contract's `structWidths`; no field-layout claim is made here. -/
+def metadataPositions : Ty → List String
+  | .prim _ | .ref (.struct _) => [""]
+  | .ref (.array t) | .ref (.fixed t _) =>
+      "" :: (metadataPositions t).map ("[]" ++ ·)
+  | .ref (.mapping _ t) => "" :: "{}" :: (metadataPositions t).map ("[]" ++ ·)
+
+/-- Local child observation equations permit retained, noncanonical rows.
+This is not a producer admission predicate or a decoder-success assumption. -/
+def RetainedRows (model : Ty) (canonical retained : List (String × Nat)) : Prop :=
+  ∀ key ∈ metadataPositions model, rowObservation canonical key = rowObservation retained key
+
+instance (model : Ty) (canonical retained : List (String × Nat)) :
+    Decidable (RetainedRows model canonical retained) := List.decidableBAll _ _
+
+theorem RetainedRows.refl (model : Ty) (rows : List (String × Nat)) :
+    RetainedRows model rows rows := fun _ _ => rfl
+
+/-- Semantic witnesses fix Source identity; observations fix the corresponding
+local type information. Every retained row remains in the indexed `LocalTy`.
+The scalar's explicit width takes precedence over a width row. -/
+inductive RetainedBinding : LocalTy → STy → Prop where
+  | existing {binding τ} : Binding binding τ → RetainedBinding binding τ
+  | scalar (C : Contract) (S : Source.Ctx) {raw p canonical t τ bits rows} :
+      ErasedWitness C S .memory raw (.prim p) canonical t τ →
+      RetainedRows (.prim p) canonical (("", bits) :: rows) →
+      RetainedBinding (.val p bits rows) τ
+  | storage (C : Contract) (S : Source.Ctx) {raw ref canonical t τ rows} :
+      ErasedWitness C S .storage raw (.ref ref) canonical t τ →
+      RetainedRows (.ref ref) canonical rows → RetainedBinding (.alias ref rows) τ
+  | memory (C : Contract) (S : Source.Ctx) (loc : Source.DataLoc)
+      {raw ref canonical t τ rows} :
+      (loc = .memory ∨ loc = .calldata) →
+      ErasedWitness C S loc raw (.ref ref) canonical t τ →
+      RetainedRows (.ref ref) canonical rows → RetainedBinding (.mem ref rows) τ
+
+/-- Pointwise retained correspondence preserves name order and shadowing. -/
+inductive RetainedContext : ECtx → List (String × STy) → Prop where
+  | nil : RetainedContext [] []
+  | cons (x : String) {binding τ bindings source} : RetainedBinding binding τ →
+      RetainedContext bindings source → RetainedContext ((x, binding) :: bindings) ((x, τ) :: source)
+
+/-- Scalar captures extend actual Source inference and retained correspondence,
+including erased nominal types and nonempty rows. Only child equations are inputs. -/
+theorem scalar_retained_context_outcome (S : Source.Ctx) (L : List (String × STy))
+    {T : Tables} {registry : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {raw p canonical stx τ σ bits} {d : Typed (S.at L) a σ}
+    {t : TExpr C locals.toNCtx.ctx} {v : Val C locals.toNCtx.ctx p}
+    (witness : ErasedWitness C S .memory raw (.prim p) canonical stx τ)
+    (child : CallSpellExt.ExprX T registry e a ∧ Typed.infer (S.at L) a = some ⟨σ, d⟩)
+    (location : Source.locOK τ none true = true)
+    (conversion : σ.implicit S.isBase S.mapFree τ = true)
+    (ht : synth C locals.toNCtx e = .ok t) (hv : t.toVal? = some ⟨p, v⟩)
+    (hw : widthIn C locals e = bits)
+    (rows : RetainedRows (.prim p) canonical (("", bits) :: scalarShape C locals e))
+    (context : RetainedContext locals L) (outcome : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .val p bits (scalarShape C locals e)) :: locals ∧
+      RetainedContext locals' ((toString x, τ) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl stx none (toString x)) (.some a)) = some ⟨(toString x, τ) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, τ) :: L)) (.ident (toString x)) = some ⟨τ, d'⟩ := by
+  rcases outcome.scalar_shape C ht hv hw with kept | ⟨x, output, spelling, bindings⟩
+  · exact Or.inl kept
+  · subst locals'
+    exact Or.inr ⟨x, output, spelling, rfl, .cons _ (.scalar C S witness rows) context,
+      witness.infer_decl C L _ none rfl child.2 location conversion,
+      infer_capture S L _ τ (Syn.ident (toString x)).nodes.length⟩
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

@@ -633,4 +633,37 @@ example : (Syn.mapping (.elem .string (by decide)) none udvtSyntax none).tys
     nominalS.env nominalS.scope .storage = some [.mapping (.string .memory) udvtTy] :=
   (ErasedWitness.stringMapping (udvtWitness .storage)).source C
 
+-- Successful integer and Boolean captures retain nonempty, non-kind rows.
+#guard match result (.name "n") [("n", .val .uint 256 [("#kept", 3)])] with
+  | .ok (.name "se1", ("se1", .val .uint 256 rows) :: _, 2) => rows == [("#kept", 3)]
+  | _ => false
+#guard match result (.name "b") [("b", .val .bool 256 [("#kept", 3)])] with
+  | .ok (.name "se1", ("se1", .val .bool 256 rows) :: _, 2) => rows == [("#kept", 3)]
+  | _ => false
+
+example (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) : RetainedBinding (.val .bool 256 [("#kept", 3)]) .bool :=
+  .scalar C S (.existing (.atom .boolean .boolean leaf)) (by decide)
+
+example : RetainedBinding (.val .uint 256 [("#kept", 3)]) udvtTy :=
+  .scalar C nominalS (udvtWitness .memory) (by decide)
+
+-- The actual duplicate rows from the indexed reference captures above agree
+-- at each type position; a changed first width or kind marker is refused.
+example : RetainedRows (.array .uint) [("[]", 8)] [("[]", 8), ("[]", 8)] := by decide
+example : ¬ RetainedRows (.array .uint) [("[]", 8)] [("[]", 16), ("[]", 8)] := by decide
+example : ¬ RetainedRows .uint [] [("#address", 20)] := by decide
+example (f g : String) (hf : fnTy? f = true) (hg : fnTy? g = true) (hne : f ≠ g) :
+    ¬ RetainedRows .uint [("" ++ "#" ++ f, 0), ("" ++ "#" ++ g, 0)]
+      [("" ++ "#" ++ g, 0), ("" ++ "#" ++ f, 0)] := by
+  intro h
+  have eq := congrArg (fun obs => obs.2.2) (h "" (List.mem_singleton_self ""))
+  simp only [rowObservation] at eq
+  rw [Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.fnRow?_marker "" hf,
+    Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.fnRow?_marker "" hg] at eq
+  exact hne (Option.some.inj eq)
+
+-- Selected type observations deliberately do not imply `sameShape`.
+example : RetainedRows (.array .uint) [("[]", 8)] [("[]", 8), ("[]", 16)] := by decide
+#guard !sameShape [("[]", 8)] [("[]", 8), ("[]", 16)]
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
