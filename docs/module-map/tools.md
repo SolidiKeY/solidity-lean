@@ -26,11 +26,24 @@ Commands for people; they prove nothing beyond the certificates they check.
 | `Automation/H28/Chain.lean` | Bounded automation-benchmark checkpoint; typed scope and retained obligations are stated in the module. |
 | `Automation/H28/Context.lean` | Bounded automation-benchmark checkpoint; typed scope and retained obligations are stated in the module. |
 | `Automation/H28/Prove.lean` | Bounded automation-benchmark checkpoint; typed scope and retained obligations are stated in the module. |
+| `Automation/Summary/Run.lean` | Call/callee run correspondence, including original halt, global-frame and local-frame guarantees. |
+| `Automation/Summary/Sound.lean` | Direct and returned certificates establish the canonical intrinsic call-summary soundness goal. |
 | `Tools/VerifierMetadata.lean` | Additive kernel facts tying each reported `postFails` index to the exact typed false postcondition clause and final run state; no source span, original-obligation or candidate association is inferred. |
 | `Tools/ExecutableGoalBinding.lean` | Exact executable-goal failure at a proved same candidate; retains distinct source-values equality obligations and makes no importer transport or source-authentication claim. |
 | `Tools/GoalPins/Split.lean` | Split goal pins (H2437) for goals whose single canonical tree is too large: each constant the reference `step` follows is a component digested once from its templates (shallow labels, references by name); `Split.digest` hashes the ordered component digests. Separate from `GoalPins.digest`; the spec is unchanged. |
 | `Tools/GoalPins/Sha256.lean` | SHA-256 over `ByteArray`/`UInt32` for the split route, the same function as `Hashes.sha256` (checked in `Examples/GoalPins/Probe.lean`). |
 | `Examples/GoalPins/Probe.lean` | Probes of `GoalPins.digest` (`tacletsPartitioned`) and `GoalPins.Split.digest` (all five finish components): each fails unless the digest is 32 bytes; the bytes are not pinned. |
+| `Tools/GoalPins/Check.lean` | Executable structural, encoding and digest checker; exact correspondence with `CheckGraph`, determinism and eventual completeness for correct pins. |
+| `Examples/GoalPins/Check.lean` | Concrete duplicate, malformed and clean empty pin cases consuming the checker and its exported laws. |
+| `Tools/GoalPins/Decode.lean` | Row decoder and exact `DecodeGraph` characterization (`decode_exact`). |
+| `Examples/GoalPins/Decode.lean` | Canonical decision and malformed row regression checks. |
+| `Tools/GoalPins/EncodeTerms.lean` | Scoped canonical terms and raw observations encode; labels and trees encode when their terms and labels do. |
+| `Examples/GoalPins/EncodeTerms.lean` | Concrete checks for raw term and labelled tree encoding. |
+| `Tools/GoalPins/EncodeDerive.lean` | Derived goal-pin trees have encodable labels; `success_encodes` connects the root graph to encoding success. |
+| `Examples/GoalPins/EncodeDerive.lean` | Successful recomputation yields a successful digest via the root graph and encoding theorem. |
+| `Tools/GoalPins/Laws.lean` | Executable goal-pin operations bound to the fixed `readSnapshot` route. |
+| `LeanInventory/Sound.lean` | Soundness of the frozen finite abstract inventory contract, with a joint boundary-case witness; no extraction-completeness claim. |
+| `Examples/LeanInventory/Sound.lean` | Axiom pin, positive soundness and refusal checks for blanket consumers, own-controls cycles, unresolved gaps, and untargeted live gaps. |
 | `Docs/ProseRatio/Allowance.lean` | Floor rounding, value equivalence and minimum bounds. |
 | `Docs/ProseRatio/Classification.lean` | Acceptance over all areas and inert or code-free padding. |
 | `Docs/ProseRatio/Policy.lean` | Missing entries, shrink-only policy updates and ratio-preserving growth. |
@@ -42,6 +55,7 @@ Commands for people; they prove nothing beyond the certificates they check.
 | `Solidity/Docs/ProseCalibrated.lean` | Assembles `prose_calibrated_ratio_rule_sound` from the allowance, classification and policy laws; checker correspondence stays a separate obligation. |
 | `**/*Controls.lean` | Library membership (H627): unreachable Controls belong to the generated default-target `SolidityControls` library; reachable Controls stay in `Solidity`. `controls-classify.py --check` verifies the partition. |
 | `SolidityControls.lean` | Generated default-target root for unreachable Controls (t2b-controls-root-split). CI and the axiom audit cover this library; root readers retain library classification and heartbeat baselines. `register.sh --check` and `controls-classify.py --check` verify generated membership. |
+| `TrustSurface/{Pins,Extract,Closed}.lean` | Pinned policies, reflected main-theorem axiom/opaque/implementation surface, and kernel-checked finite inclusion certificate; extraction adequacy remains external. `TrustSurface/update-pins.py --check` compares baseline data. |
 
 | `Tools/FastMode/Engine.lean` | Compiled JSON verdicts over exact frontend obligations, proved rule/closer execution, native open-sequent diagnostics and `#fast_export` executable definitions; no result theorem. |
 | `Tools/FastMode/Meta.lean` | Compiled extended-reading tactics over exact frontend targets; detached candidate audit/discard, native open-goal diagnostics and per-function reading discovery; no final result theorem. |

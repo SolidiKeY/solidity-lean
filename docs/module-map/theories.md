@@ -1,10 +1,6 @@
 <!-- Generated from docs/module-map/theories.d/ by scripts/coord-tools/fragments.sh; edit the fragments there, not this file. -->
 # The data-structure theories
-
-solkey's `find`/`save`/`read`/`write` are uninterpreted symbols whose meaning is
-a taclet set. These modules are that theory on typed values, each taclet a
-law stated under its solkey name.
-The map from taclet to theorem is `docs/lean-key-rule-map.md`.
+solkey's `find`/`save`/`read`/`write` are uninterpreted symbols specified by taclets. These modules state those laws on typed values under their solkey names; `docs/lean-key-rule-map.md` maps taclets to theorems.
 
 | Module | What it defines |
 |---|---|
@@ -30,9 +26,7 @@ The map from taclet to theorem is `docs/lean-key-rule-map.md`.
 | `Theory/Progress/Program.lean` | The public progress statements (S4.1): `expr_progress`, `stmt_progress`, `items_progress`, `body_progress`, `call_progress` (every run of the fragment `Ends`), `callsOKX_none`, `tuple_stmt_progress` (no premise); elaborated tuple declarations `SFrag.cast_out`, `StmtD.declTuple_frag`; for elaborated programs with a P9-checked catalogue `elaborated_call_progress`, `elaborated_stmt_progress`, `elaborated_leafExt_sound`. |
 | `Theory/Progress/Controls.lean` | Witnesses and negative controls for progress over `SemanticsExamples.E0`: a tuple declaration in and out of a loop (`pairDeclAt_frag`, `pairDecl_ends`, `pairDecl_run`, `pairDecl_timeout`, `loopDecl_frag`, `loopDecl_ends`, `loopDecl_timeout`), a block with a tuple declaration and `assert(false)` (`blockDecl_frag`, `blockDecl_ends`, `blockDecl_run`, `blockDecl_panics`), blocks through the extension hook (`blockExt_sound`, `nestedDecl_frag`, `nestedDecl_ends`), the elaborated `w_declTuple` (`elaborated_declTuple_frag`, `elaborated_declTuple_ends`); negative: `retPair_unframed_in_frag` with `retPair_unframed_not_ends` (the frame premise), `all_unsound` (the extension lemma is an obligation), `stuck_not_ends`; boundaries `slotsOK_refuses_reference`, `no_tuple_local`, `pairDecl_not_valFrag`. |
 | `Theory/CallerModel/Static.lean` | Caller models that change nothing where a storage predicate holds (O11): `CallerModel.InertAt`, `inert_staticOnly`, `Reentry.reach_eq`, `Reentry.inertAt` (every entry guarded, the lock held); `TRun.transfer_storage`, a transfer's one run (`ExecSM.transfer_inert`), `Stmt.isTransfer`, `Prog.LockedAt`, `Prog.lockedAt_true`, `Prog.inertSafe`, `Stmt.eq_run_inert`, `ExecPM.eq_run_inert`; a box read deterministically (`holdsR_box_inert`). |
-
 ## Reachable starting states (O12)
-
 | Module | What it defines |
 |---|---|
 | `Theory/Reachable/Mode.lean` | The start mode (`StartMode`: `any`, `reachable M`) and `ValidStart`: `Fml.Valid` at every state, or at the transaction entry frames (`EntryState`, with the payable guard `System.refuses` and `allowCall`) of the worlds `Lifetime.Reachable M` reaches; validity from a contract invariant (`ValidStart.of_invariant`) and from a persistent-storage invariant proved by one box per entry (`PersistentFml.ofStorage`, `PersistentFml.invariant`, `ValidStart.of_persistent`). |

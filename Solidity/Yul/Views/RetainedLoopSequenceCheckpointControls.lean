@@ -1,10 +1,7 @@
 import Solidity.Yul.Views.RetainedLoopSequenceCheckpoint
 import Solidity.Yul.Views.RetainedLoopSequenceControls
 
-/-! Explicit rollback after actual growth/shrink restores the original Source
-state, journal and five-entry inventory. Old-map reconstruction uses the original
-saved complement, not an inferred residual rollback. These are fresh primitive
-runs and not arbitrary-call/heap rollback or compiler adequacy. -/
+/-! Fresh primitive rollback only; no general call/heap rollback or compiler adequacy. -/
 namespace Solidity.Yul.Views.Controls
 
 def rflqcRun (G : Source.Glob agEnv) (flag : Bool) :=

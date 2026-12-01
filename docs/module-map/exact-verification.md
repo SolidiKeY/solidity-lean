@@ -1,5 +1,5 @@
 <!-- Generated from docs/module-map/exact-verification.d/ by scripts/coord-tools/fragments.sh; edit the fragments there, not this file. -->
-# Exact verification
+# [Exact verification](../complete-verification.md)
 
 | Module | What it defines |
 |---|---|
@@ -138,5 +138,3 @@
 | `Examples/CallReduction.lean` | Void/scalar/tuple/nested call decisions and original counterstates, discarded/default returns, caller-local preservation, failed arguments and callee panic/revert. |
 | `Examples/InputReduction.lean` | All five transaction fields, mixed typed parameters/storage, actual function validity and explicit original-function countermodel certificates. |
 | `Examples/CompleteVerification.lean` | Public exact proof/countermodel reports, generated mapping premises, mixed function arguments, nonzero contract address and minimal report fallback. |
-
-See `docs/complete-verification.md` for integration and open work.

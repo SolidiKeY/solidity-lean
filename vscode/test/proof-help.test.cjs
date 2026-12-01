@@ -149,3 +149,21 @@ test('proof-help rejects documentation symlinks escaping the configured reposito
   assert.match(e.notices.join('\n'),/Project proof documentation is unavailable/);
  }finally{await e.api.dispose();fs.rmSync(root,{recursive:true,force:true});fs.rmSync(outside,{recursive:true,force:true});}
 });
+
+test('proof-help actions follow current verification outcomes',async()=>{
+ const e=require('./controller-fixture.cjs').fixture();
+ try{
+  let actions;
+  e.vscode.window.showQuickPick=async items=>{actions=items;};
+  const check=async(state,status,expected)=>{
+   e.service.emit('status',{uri:e.doc.uri.toString(),version:e.doc.version,state,functions:[{range:{start:{line:0,character:0},end:{line:0,character:1}},status}]});
+   await e.commands.get('solidityLean.openStatusBarMenu')();
+   assert.deepEqual(actions.filter(item=>item.proofHelp).map(item=>item.proofHelp),expected?['guide','index']:[],`${state}/${status}`);
+  };
+  await check('running','running',true);
+  await check('complete','refuted',true);
+  await check('complete','proved',false);
+  await check('ready','ready',false);
+  await check('cancelled','cancelled',false);
+ }finally{await e.api.dispose();}
+});

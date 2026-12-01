@@ -1,14 +1,9 @@
 import Solidity.Source.Agreement.NormalCuts
 
-/-! Compositional normal-result agreement from explicit single-statement
-producer facts. The Source prefix and its intermediate journal are derived
-from the actual run. The model sequence keeps the actual heap extensions.
-No statement association, step producer or full-state relation is fabricated. -/
 namespace Solidity.Source.Agreement
 
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- Empty programs supply a concrete base; horizon zero is not normal. -/
 theorem normal_nil (ps : List PrimTy) (G : Glob E) (F : Fr)
     (nps : Nat) (ph : Option (Ph E)) :
     NormalLocalsObligation (C := C) (R := R) (M := M) (k := k)
@@ -23,10 +18,14 @@ theorem normal_nil (ps : List PrimTy) (G : Glob E) (F : Fr)
     subst ls'
     exact ⟨⟨model, List.prefix_refl _⟩, rfl, related⟩
 
-/-- The first producer hypothesis is single-statement normal agreement; the
-second is the already-built tail proof. Neither supplies a chosen whole run,
-intermediate state, journal or final result. All source error/control arms
-remain outside the explicit normal-result antecedent. -/
+example (ps : List PrimTy) (G : Glob E) (F : Fr)
+    (nps : Nat) (ph : Option (Ph E))
+    (ls : Locals E.layout (sourceContext ps)) (st : St E) :
+    (execItems G F 0 nps ph
+      (.nil : RItems E R M k (sourceContext ps) (sourceContext ps)) ls).run (.nil, st) =
+      (.error .timeout, (.nil, st)) := by
+  rfl
+
 theorem normal_cons {ps ms qs : List PrimTy} (G : Glob E) (F : Fr)
     (nps : Nat) (ph : Option (Ph E))
     (s : RStmt E R M k (sourceContext ps) (sourceContext ms))
@@ -47,8 +46,6 @@ theorem normal_cons {ps ms qs : List PrimTy} (G : Glob E) (F : Fr)
     change TRun.seq (Solidity.Stmt.runC S) (Prog.runC P) model = _
     simp only [TRun.seq, modelFirst, modelNext, Except.map]
 
-/-- An importing client with exactly two explicit per-statement facts. The
-whole-program normal agreement is proved here rather than assumed. -/
 theorem normal_two {ps ms qs : List PrimTy} (G : Glob E) (F : Fr)
     (nps : Nat) (ph : Option (Ph E))
     (s₁ : RStmt E R M k (sourceContext ps) (sourceContext ms))

@@ -85,20 +85,24 @@ theorem pathsApart_of_span {D L} (c d : ScalarPath D L) (span : declarationEnd c
   · have equal : c.slot = d.slot := Decidable.byContradiction different
     have slots := congrArg Fin.val equal
     unfold declarationEnd declarationStart at span
-    exact Or.inr (Or.inl (by omega))
+    rw [slots, Nat.add_assoc] at span
+    exact Or.inr (Or.inl (Nat.add_le_add_iff_left.mp span))
 
 theorem NestedDeclaration.separated {E root base d a} (r : @NestedDeclaration E root base d a) : finiteSeparated r.registrations := by
+  have array := r.array_spec
+  have strct := r.struct_spec
   apply List.pairwise_append.mpr
-  refine ⟨r.array_spec.2.1,r.struct_spec.2.1,?_⟩
+  refine ⟨array.2.1,strct.2.1,?_⟩
   intro c cm e em
-  obtain ⟨i,_,cp,_,ce⟩ := r.array_spec.2.2 c cm
-  obtain ⟨j,_,ep,es,_⟩ := r.struct_spec.2.2 e em
-  refine ⟨?_,pathsApart_of_span c e (by have := (roundSlot_spec r.arrayEnd).1; omega)⟩
+  obtain ⟨i,_,cp,_,ce⟩ := array.2.2 c cm
+  obtain ⟨j,_,ep,es,_⟩ := strct.2.2 e em
+  refine ⟨?_,pathsApart_of_span c e
+    (Nat.le_trans ce (Nat.le_trans (roundSlot_spec r.arrayEnd).1 es))⟩
   intro same
   rw [cp,ep] at same
   have steps := congrArg Source.SPath.steps same
   have impossible : (0:Nat) = 1 := Source.Step.field.inj (List.cons.inj steps).1
-  omega
+  exact Nat.noConfusion impossible
 
 theorem NestedDeclaration.paths {E root base d a} (r : @NestedDeclaration E root base d a) :
     r.registrations.map ScalarPath.path =
@@ -120,7 +124,7 @@ theorem NestedDeclaration.owned_spans {E root base d a} (r : @NestedDeclaration 
 
 theorem NestedDeclaration.physical_bound {E root base d a} (r : @NestedDeclaration E root base d a) :
     roundSlot r.structEnd ≤ (2^256)*32 := by
-  have input : base.val*32 ≤ (2^256)*32 := by have := base.isLt; omega
+  have input : base.val*32 ≤ (2^256)*32 := Nat.mul_le_mul_right 32 (Nat.le_of_lt base.isLt)
   have arrayBound := packDeclarationPaths_bound E (nestedArrayPath root) a _ _ _ _ _ input r.arrayPacked
   have structBound := packDeclarationPaths_bound E (nestedStructPath root) a _ _ _ _ _
     (roundSlot_bounded _ arrayBound) r.structPacked

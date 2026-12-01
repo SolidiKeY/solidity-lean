@@ -1,0 +1,47 @@
+name: Bytecode selection witnesses
+
+on:
+  pull_request:
+    paths:
+      - 'tests/h62/item2/audit-bytecode-selection/**'
+      - 'scripts/h62/item2/audit-bytecode-selection/**'
+      - '.github/workflows/bytecode-selection-witnesses.yml'
+      - 'scripts/ci/bytecode-selection-witnesses.sh'
+  push:
+    paths:
+      - 'tests/h62/item2/audit-bytecode-selection/**'
+      - 'scripts/h62/item2/audit-bytecode-selection/**'
+      - '.github/workflows/bytecode-selection-witnesses.yml'
+      - 'scripts/ci/bytecode-selection-witnesses.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  witnesses:
+    runs-on: ubuntu-latest
+    # Provisional ceiling extrapolated from the measured partial run; recalibrate
+    # after the frozen-source conflict permits a complete verifier run.
+    timeout-minutes: 60
+    container:
+      image: python:3.12-bookworm
+      # Keep verify.py's cgroup/reserve guards; it also rejects host swap.
+      options: --memory=12g --memory-swap=12g --cpus=1
+    env:
+      LEAN_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # verify.py compares imported sources against a historical Git commit.
+          fetch-depth: 0
+      - name: Set up the pinned Lean toolchain
+        uses: leanprover/lean-action@v1
+        with:
+          build: 'false'
+          use-github-cache: 'false'
+          use-mathlib-cache: 'false'
+          test: 'false'
+          lint: 'false'
+      - name: Check the bytecode-selection witnesses
+        run: bash scripts/ci/bytecode-selection-witnesses.sh

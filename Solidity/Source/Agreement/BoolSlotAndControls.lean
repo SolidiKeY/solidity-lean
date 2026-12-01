@@ -1,11 +1,8 @@
 import Solidity.Source.Agreement.BoolSlotAnd
 
-/-! Conjunction normal-local client and raw short-circuit controls. Effectful
-Source controls do not supply a model/compiler correspondence for those arms. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- Total initial locals, actual left read and Source run are derived internally. -/
 theorem bool_and_init_client (R : List STy) (M : Bool) (k : SCtx)
     (pre tail : List PrimTy) (b : Bool) (name : Var) (G : Glob E) (F : Fr)
     (nps : Nat) (ph : Option (Ph E))
@@ -28,7 +25,6 @@ theorem bool_and_init_client (R : List STy) (M : Bool) (k : SCtx)
   subst out
   exact related
 
-/-- Even a short-circuit operator must evaluate its actual left operand. -/
 theorem bool_and_two_timeout (pre tail : List PrimTy) (b : Bool)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E) :
@@ -39,7 +35,6 @@ theorem bool_and_two_timeout (pre tail : List PrimTy) (b : Bool)
       (.error .timeout, (.nil, st)) := by
   rfl
 
-/-- Source-only: false on the left suppresses the right-hand local write. -/
 theorem bool_and_unselected_write (old v : Bool) (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E)) (st : St E) :
     (execS G F (n+4) nps ph
@@ -49,7 +44,6 @@ theorem bool_and_unselected_write (old v : Bool) (G : Glob E) (F : Fr)
       (.ok (.normal (.cons (.bool false) (.cons (.bool old) .nil))), (.nil, st)) := by
   rfl
 
-/-- Source-only: true on the left executes the write and returns its actual value. -/
 theorem bool_and_selected_write (old v : Bool) (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E)) (st : St E) :
     (execS G F (n+4) nps ph
@@ -59,7 +53,6 @@ theorem bool_and_selected_write (old v : Bool) (G : Glob E) (F : Fr)
       (.ok (.normal (.cons (.bool v) (.cons (.bool v) .nil))), (.nil, st)) := by
   rfl
 
-/-- The skipped assignment need not have enough horizon to run. -/
 theorem bool_and_skipped_rhs_short_fuel (old v : Bool) (G : Glob E) (F : Fr)
     (nps : Nat) (ph : Option (Ph E)) (st : St E) :
     (execS G F 3 nps ph
@@ -69,7 +62,6 @@ theorem bool_and_skipped_rhs_short_fuel (old v : Bool) (G : Glob E) (F : Fr)
       (.ok (.normal (.cons (.bool false) (.cons (.bool old) .nil))), (.nil, st)) := by
   rfl
 
-/-- Selecting the same right arm at that horizon times out before its write. -/
 theorem bool_and_selected_rhs_short_fuel (old v : Bool) (G : Glob E) (F : Fr)
     (nps : Nat) (ph : Option (Ph E)) (st : St E) :
     (execS G F 3 nps ph
@@ -78,7 +70,6 @@ theorem bool_and_selected_rhs_short_fuel (old v : Bool) (G : Glob E) (F : Fr)
       (.cons (.bool old) .nil)).run (.nil, st) = (.error .timeout, (.nil, st)) := by
   rfl
 
-/-- Actual model conjunction and disjunction differ on this constructed input. -/
 theorem bool_and_or_model_control (ps : List PrimTy) (name : Var)
     (model : Solidity.State C (modelContext ps)) :
     Solidity.Stmt.runC (.declLocal .bool name (some (.binop .and rfl rfl
@@ -89,7 +80,6 @@ theorem bool_and_or_model_control (ps : List PrimTy) (name : Var)
       .ok ⟨model.push (t := .val .bool) true, List.prefix_refl _⟩ := by
   exact ⟨rfl, rfl⟩
 
-/-- Treating false && true as false || true is observably incompatible. -/
 theorem bool_and_or_refused (D : Layout) (C : Contract) (H : HTy) :
     ¬ LocalsRel D C H [.bool,.bool]
       (.cons (.bool false) (.cons (.bool false) .nil)) (true,false,()) := by
