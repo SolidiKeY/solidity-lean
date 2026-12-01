@@ -89,4 +89,28 @@ example (outs : List RawExpr)
   simpa [heights, height, a, wrapOverhead] using
     narrowPure_heights_le C0 true (ctx .uint 8) [a, a] outs h
 
+-- Q-NB-FRESH: producer outputs depend on the naming instance; bounds do not.
+private def collisionCtx : ECtx :=
+  [("tmp1", .val .uint 256 []),
+   ("tmp01", .alias (.mapping .uint (.prim .uint)) [("[]", 8)])]
+private def collision : RawExpr := .binop .addW
+  (.index (.assign (.name "tmp01") (.name "tmp01")) (.num 0)) (.num 1)
+private def customNames : FreshNames := .ofPrefixes "tmp" "ref" "idx" "mref"
+#guard same (@narrowWrapNode C0 instFreshNames true collisionCtx collision)
+  (.binop .mod collision (.num 256))
+#guard same (@narrowWrapNode C0 customNames true collisionCtx collision) collision
+#guard same (@narrowPure C0 instFreshNames true collisionCtx collision)
+  (.binop .mod collision (.num 256))
+#guard same (@narrowPure C0 customNames true collisionCtx collision) collision
+
+example (out : RawExpr)
+    (h : @narrowWrapNode C0 customNames true collisionCtx collision = .ok out) :
+    height out ≤ height collision + 10 :=
+  @narrowWrapNode_height_le customNames C0 true collisionCtx collision out h
+
+example (out : RawExpr)
+    (h : @narrowPure C0 customNames true collisionCtx collision = .ok out) :
+    height out ≤ 11 * height collision :=
+  @narrowPure_height_le customNames C0 true collisionCtx collision out h
+
 end Solidity.Examples.ElabTotal.NarrowBounds

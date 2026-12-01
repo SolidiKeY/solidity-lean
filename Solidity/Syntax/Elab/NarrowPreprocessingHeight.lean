@@ -147,8 +147,8 @@ local macro "bound_node " c:term:max g:term:max e:term:max : tactic => `(tactic|
 variable [FreshNames]
 
 -- Keep each constructor proof separate so its checking budget stays local.
-local macro "wrap_binary " name:ident op:term : command => `(command|
-  private theorem $name (C : Contract) (unc : Bool) (Γ : ECtx) (a b : RawExpr) :
+local macro "wrap_binary " name:ident op:term : command =>
+  `(private theorem $name (C : Contract) (unc : Bool) (Γ : ECtx) (a b : RawExpr) :
       Obs (narrowWrapNode C unc Γ (.binop $op a b))
         (fun out => height out ≤ height (.binop $op a b) + wrapOverhead) := by
     bound_node C Γ (.binop $op a b))
