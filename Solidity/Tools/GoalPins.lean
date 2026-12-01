@@ -296,19 +296,24 @@ theorem propResult_mono (env : Environment) (fuel : Nat) :
 theorem step_mono (env : Environment) (fuel larger : Nat) (task : Task)
     (result : Label × List Task) (hle : fuel ≤ larger)
     (h : step env fuel task = .ok result) : step env larger task = .ok result := by
+  unfold step at h ⊢
+  dsimp only at h ⊢
   cases hr : raw task.params task.locals.length (erase task.expression) with
-  | error err => simp only [step, hr, bind, Except.bind] at h; cases h
+  | error err => rw [hr] at h; cases h
   | ok rawValue =>
+    rw [hr] at h
     cases hi : inferred env task with
-    | error err => simp only [step, hr, hi, bind, Except.bind] at h; cases h
+    | error err => rw [hi] at h; cases h
     | ok ty =>
+      rw [hi] at h
+      dsimp only [bind, Except.bind] at h ⊢
       cases hp : propResult env fuel ty with
-      | error err => simp only [step, hr, hi, hp, bind, Except.bind] at h; cases h
+      | error err => rw [hp] at h; cases h
       | ok family =>
         have hpLarge : propResult env larger ty = .ok family :=
           propResult_mono env fuel larger ty family hle hp
-        simp only [step, hr, hi, hp, bind, Except.bind] at h
-        simp only [step, hr, hi, hpLarge, bind, Except.bind]
+        rw [hp] at h
+        rw [hpLarge]
         exact h
 theorem collect_mono (f g : Task → Except Error Tree)
     (hm : ∀ task tree, f task = .ok tree → g task = .ok tree) :
