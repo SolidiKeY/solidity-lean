@@ -36,14 +36,14 @@ theorem eval_encoding_args_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : S
     cases admitted with
     | nil => exact MemPres.pure' _
     | cons head tail =>
-      rw [evalArgs]
+      unfold evalArgs
       have hm : MemPres (evalE G F n _) := fun H =>
         Hoare.conseq (eval_allocating_mem calls F hc n _ head H)
           (fun _ h => h) (fun _ _ h => h.1) (fun _ _ h => h)
       exact MemPres.bind hm (fun _ => MemPres.bind
         (eval_encoding_args_mem calls F hc n _ tail) (fun _ => MemPres.pure' _))
     | string bs tail =>
-      rw [evalArgs]
+      unfold evalArgs
       have hm : MemPres (evalE G F n (Γ := Γ) (.str bs)) := by
         cases n with
         | zero => exact MemPres.halt' _
