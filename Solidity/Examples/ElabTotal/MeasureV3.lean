@@ -361,4 +361,12 @@ example (C : Contract) (Γ : ECtx) (T : String) (out : RawExpr)
       return b) = .ok out) : ElabCallHeight.height out ≤ 9 :=
   ElabV3.fnPure_encodeArg_limit C Γ T (.name "callback") out 7 ih h
 
+
+/-- A changed ABI argument is a primitive conversion, not an arbitrary call. -/
+example {C : Contract} {Γ : ECtx} {T : String} {a out : RawExpr}
+    (h : encodeCallArg C Γ T a = .ok out) (hne : out ≠ a) :
+    out = .call T [a] ∧
+      ((bytesTy? T).isSome ∨ (castTy? T).isSome ∨ T = "bool" ∨ T = "address") :=
+  (ElabV3.encodeCallArg_primitive h).resolve_left hne
+
 end Solidity.Examples.ElabTotalMeasureV3

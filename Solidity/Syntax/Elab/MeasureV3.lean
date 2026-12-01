@@ -173,4 +173,19 @@ theorem fnPure_field_height_step (C : Contract) (Γ : ECtx) (e out : RawExpr)
   simp only [ElabCallHeight.height, Nat.mul_add, Nat.mul_one]
   omega
 
+
+/-- Every inserted ABI argument cast has a recognized primitive conversion name. -/
+theorem encodeCallArg_primitive {C : Contract} {Γ : ECtx} {T : String}
+    {a out : RawExpr} (h : encodeCallArg C Γ T a = .ok out) :
+    out = a ∨ (out = .call T [a] ∧
+      ((bytesTy? T).isSome ∨ (castTy? T).isSome ∨ T = "bool" ∨ T = "address")) := by
+  unfold encodeCallArg at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  repeat' split at h
+  all_goals cases h; first
+    | done
+    | exact Or.inl rfl
+    | exact Or.inr ⟨rfl, by
+        by_cases hb : T = "bool" <;> by_cases ha : T = "address" <;> simp_all⟩
+
 end Solidity.ElabV3
