@@ -475,4 +475,64 @@ example (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
     TypeSpelling (.array (.named "bool")) (.array (.elem .bool) .none) :=
   (boolArrayWitness .storage leaf).spelling C
 
+/-- `uint8 se1 = 255` reaches the actual rational initializer conversion. -/
+theorem rational_uint8_boundary : ∃ d, StmtD.inferSimple S (k := .body) []
+    (.declVar (.varDecl (.elem (.int false 8 (by decide))) none "se1")
+      (.some (.lit (.num (.dec 255 0 0))))) = some ⟨[("se1", .int IntTy.u8)], d⟩ := by
+  exact infer_rational_decl S [] "se1" IntTy.u8 (Q.ofInt 255) rfl (by decide)
+
+/-- `uint8 se1 = 256` exceeds the accepted range. -/
+example : StmtD.inferSimple S (k := .body) []
+    (.declVar (.varDecl (.elem (.int false 8 (by decide))) none "se1")
+      (.some (.lit (.num (.dec 256 0 0))))) = none :=
+  infer_rational_decl_refused S [] "se1" IntTy.u8 (Q.ofInt 256) rfl (by decide)
+
+/-- `uint8 se1 = 0.5` fails integrality despite lying between the bounds. -/
+example : StmtD.inferSimple S (k := .body) []
+    (.declVar (.varDecl (.elem (.int false 8 (by decide))) none "se1")
+      (.some (.lit (.num (.dec 5 1 0))))) = none :=
+  infer_rational_decl_refused S [] "se1" IntTy.u8 (NumLit.dec 5 1 0).value rfl (by decide)
+
+/-- `uint8 se1 = -1` fails the unsigned lower bound. -/
+example : StmtD.inferSimple S (k := .body) []
+    (.declVar (.varDecl (.elem (.int false 8 (by decide))) none "se1")
+      (.some (.unaryPrefix .neg (.lit (.num (.dec 1 0 0)))))) = none :=
+  infer_rational_decl_refused S [] "se1" IntTy.u8 (Q.ofInt (-1)) rfl (by decide)
+
+/-- A uint8 local initializes a uint256 declaration through actual widening. -/
+example : ∃ d, StmtD.inferSimple S (k := .body) [("n", .int IntTy.u8)]
+    (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
+      (.some (.ident "n"))) = some ⟨[("se1", .int IntTy.u256), ("n", .int IntTy.u8)], d⟩ :=
+  (ScalarKind.integer IntTy.u256).infer_decl_conversion S [("n", .int IntTy.u8)] "se1"
+    (d := .loc rfl rfl) rfl rfl
+
+/-- The actual payable-address producer feeds conversion to a nonpayable
+Source capture while retaining both address markers and the original local. -/
+theorem payable_capture_conversion (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    Context (("se1", doubled) :: marked)
+      [("se1", .address false), ("a", .address true)] := by
+  have ht := synth_scalar_head .uint "a" 256 [("#address", 20)]
+  have ho := (captureExpr_success C (.name "a") { funs := [] } marked 1 {}
+    ([.of marked.toNCtx (.declLocal .uint (.fresh "se" 1)
+      (some (.simple (.local .here))))], .name "se1")
+    (("se1", doubled) :: marked) 2 {} (by
+      simp only [captureExpr, synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind,
+        StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure,
+        StateT.pure, StateT.lift, Except.bind, Except.pure, liftM, monadLift,
+        MonadLift.monadLift]
+      simp only [RawExpr.isLit, show Var.ofName "a" = .user "a" from rfl,
+        Bool.false_or, Bool.false_eq_true, if_false, pure, bind, ReaderT.bind, StateT.bind,
+        ReaderT.pure, StateT.pure, StateT.get, ElabM.lift, StateT.lift,
+        Except.bind, Except.pure, marked, ht]
+      rfl)).2.1
+  have hb := scalar_conversion_context_outcome C (.address false) S [("a", .address true)]
+    (T := T) (R := R) (d := .loc rfl rfl) ⟨.name "a", rfl⟩ rfl ht rfl rfl rfl
+    (.cons "a" (.scalar (.ofKind (.address true) _ rfl)) .nil) ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, ctx, _, _⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at ctx
+    exact ctx
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture

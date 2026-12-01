@@ -449,6 +449,46 @@ theorem ScalarKind.infer_decl (k : ScalarKind) (S : Source.Ctx) (L : List (Strin
     | boolean => rfl
   exact ⟨_, infer_declInit S L x (τ := k.ty) (d := d) rfl hl he hi⟩
 
+/-- A scalar initializer may have a different Source type when the actual
+implicit-conversion check accepts it. The target still fixes the capture width. -/
+theorem ScalarKind.infer_decl_conversion (k : ScalarKind) (S : Source.Ctx)
+    (L : List (String × STy)) (x : String) {a : Syn .expr} {σ : STy}
+    {d : Typed (S.at L) a σ} (he : Typed.infer (S.at L) a = some ⟨σ, d⟩)
+    (hi : σ.implicit S.isBase S.mapFree k.ty = true) :
+    ∃ sd, Source.StmtD.inferSimple S (k := .body) L
+      (.declVar (.varDecl (.elem k.elem) none x) (.some a)) =
+        some ⟨(x, k.ty) :: L, sd⟩ := by
+  have hl : Source.locOK k.ty none true = true := by
+    cases k with
+    | address p => cases p <;> rfl
+    | _ => rfl
+  exact ⟨_, infer_declInit S L x (τ := k.ty) (d := d) rfl hl he hi⟩
+
+/-- Integer captures admit rational initializers exactly at the Source range
+and integrality boundary; the child inference equation remains explicit. -/
+theorem infer_rational_decl (S : Source.Ctx) (L : List (String × STy))
+    (x : String) (i : Source.IntTy) (q : Source.Q) {a : Syn .expr}
+    {d : Typed (S.at L) a (.rational q)}
+    (he : Typed.infer (S.at L) a = some ⟨.rational q, d⟩) (fits : q.FitsInt i) :
+    ∃ sd, Source.StmtD.inferSimple S (k := .body) L
+      (.declVar (.varDecl (.elem (.int i.signed i.bits i.valid)) none x) (.some a)) =
+        some ⟨(x, .int i) :: L, sd⟩ := by
+  exact (ScalarKind.integer i).infer_decl_conversion S L x he (by
+    change decide (q.FitsInt i) = true
+    exact decide_eq_true fits)
+
+/-- A successful rational child cannot bypass a failed integer range or
+integrality check in the actual declaration inferencer. -/
+theorem infer_rational_decl_refused (S : Source.Ctx) (L : List (String × STy))
+    (x : String) (i : Source.IntTy) (q : Source.Q) {a : Syn .expr}
+    {d : Typed (S.at L) a (.rational q)}
+    (he : Typed.infer (S.at L) a = some ⟨.rational q, d⟩) (fits : ¬q.FitsInt i) :
+    Source.StmtD.inferSimple S (k := .body) L
+      (.declVar (.varDecl (.elem (.int i.signed i.bits i.valid)) none x) (.some a)) = none := by
+  exact infer_declInit_conversion_refused S L x rfl rfl he (by
+    change decide (q.FitsInt i) = false
+    exact decide_eq_false fits)
+
 /-- Elementary scalar capture composes exact producer metadata, pointwise input
 context correspondence and actual Source declaration/identifier inference.
 The kept case remains explicit; nominal and reference types are not excluded
@@ -796,6 +836,41 @@ theorem scalar_mixed_context_outcome (k : ScalarKind) (S : Source.Ctx) (L : List
     rw [hw]
     refine Or.inr ⟨.fresh "se" next, rfl, fresh_roundTrip "se" (by simp) next, rfl,
       .cons _ (.scalar (.ofKind k _ (k.markers_of_child C hm))) hctx, k.infer_decl S L _ child.2, ?_⟩
+    exact infer_capture S L _ k.ty (Syn.ident (toString (Var.fresh "se" next))).nodes.length
+  | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+  | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+
+/-- Scalar captures with converted initializers extend the same mixed context;
+producer synthesis and actual Source child inference are separate local facts. -/
+theorem scalar_conversion_context_outcome (k : ScalarKind) (S : Source.Ctx) (L : List (String × STy))
+    {T : Tables} {R : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {σ : STy} {d : Typed (S.at L) a σ}
+    (child : CallSpellExt.ExprX T R e a ∧ Typed.infer (S.at L) a = some ⟨σ, d⟩)
+    (conversion : σ.implicit S.isBase S.mapFree k.ty = true)
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {t : TExpr C locals.toNCtx.ctx} {v : Val C locals.toNCtx.ctx k.prim}
+    (ht : synth C locals.toNCtx e = .ok t) (hv : t.toVal? = some ⟨k.prim, v⟩)
+    (hw : widthIn C locals e = k.bits) (hm : k.childMarkers C locals e)
+    (hctx : Context locals L) (h : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .val k.prim k.bits (scalarShape C locals e)) :: locals ∧
+      Context locals' ((toString x, k.ty) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl (.elem k.elem) none (toString x)) (.some a)) =
+          some ⟨(toString x, k.ty) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, k.ty) :: L)) (.ident (toString x)) = some ⟨k.ty, d'⟩ := by
+  cases h with
+  | kept => exact Or.inl ⟨rfl, rfl⟩
+  | scalar p w hc hf =>
+    obtain ⟨u, hu, huval⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans ht)
+    subst u
+    have eq := Option.some.inj (huval.symm.trans hv)
+    cases eq
+    rw [hw]
+    refine Or.inr ⟨.fresh "se" next, rfl, fresh_roundTrip "se" (by simp) next, rfl,
+      .cons _ (.scalar (.ofKind k _ (k.markers_of_child C hm))) hctx, k.infer_decl_conversion S L _ child.2 conversion, ?_⟩
     exact infer_capture S L _ k.ty (Syn.ident (toString (Var.fresh "se" next))).nodes.length
   | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
   | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
