@@ -283,4 +283,98 @@ example (G : Glob dynamicIndexΓ.env) (F : Fr) (state : Source.St dynamicIndexΓ
 example : Typed.inferN 3 {dynamicIndexΓ with locals := [("x", indexedBytesTy), ("i", .int unaryI8)]}
     (.index (.ident "x") (.some (.ident "i"))) = none := rfl
 
+private def byteLengthTyped : Typed (unaryΓ indexedBytesTy) (.member (.ident "x") "length") (.int IntTy.u8) :=
+  .length (unaryLocal _) rfl
+private def byteLength : Decode.AnnotatedExpr.Expr (unaryΓ indexedBytesTy).env
+    (unaryΓ indexedBytesTy).tys (.int IntTy.u8) :=
+  ⟨.length (unaryLocal indexedBytesTy).toR (by rfl), Decode.AnnotatedExpr.Mode.node false (fun _ _ => true)⟩
+
+-- Fixed-byte length really infers uint8, and remains usable as a power operand.
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Typed.inferN 3 (unaryΓ indexedBytesTy) (.member (.ident "x") "length") =
+      some ⟨.int IntTy.u8, byteLengthTyped⟩ ∧ byteLength.erase = byteLengthTyped.toR ∧
+      (∀ path, byteLength.mode (0 :: path) = true) := by
+  have h := orderNamed_length_infer_eval (Γ := unaryΓ indexedBytesTy) (T := T) (R := R) C
+    (funs := []) (a := .name "x") (da := unaryLocal _) (n := 2)
+    rfl (.existing (.name "x")) rfl rfl rfl (fun _ => true) false
+  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
+example : (Typed.inferN 4 (unaryΓ indexedBytesTy)
+    (.exp (.member (.ident "x") "length") (Decode.num 1))).isSome = true := rfl
+example (G : Glob (unaryΓ indexedBytesTy).env) (F : Fr) (state : Source.St (unaryΓ indexedBytesTy).env) :
+    (byteLength.eval G F 2).run (.cons (.fixedBytes [7, 9] rfl) .nil, state) =
+      (.ok (.val (intWrap IntTy.u8 2)), (.cons (.fixedBytes [7, 9] rfl) .nil, state)) := rfl
+example (G : Glob (unaryΓ indexedBytesTy).env) (F : Fr) : byteLength.eval G F 1 = EM.halt .timeout := rfl
+example : Typed.inferN 3 (unaryΓ indexedBytesTy) (.member (.ident "x") "balance") = none := rfl
+example : Typed.inferN 3 (unaryΓ (.string .memory)) (.member (.ident "x") "length") = none := rfl
+
+private def addressBalanceTyped : Typed (unaryΓ (.address false))
+    (.member (.ident "x") "balance") (.int IntTy.u256) := .balance (unaryLocal _)
+private def addressBalance : Decode.AnnotatedExpr.Expr (unaryΓ (.address false)).env
+    (unaryΓ (.address false)).tys (.int IntTy.u256) :=
+  ⟨.balance (unaryLocal (.address false)).toR, Decode.AnnotatedExpr.Mode.node true (fun _ _ => false)⟩
+
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Typed.inferN 3 (unaryΓ (.address false)) (.member (.ident "x") "balance") =
+      some ⟨.int IntTy.u256, addressBalanceTyped⟩ ∧ addressBalance.erase = addressBalanceTyped.toR ∧
+      (∀ path, addressBalance.mode (0 :: path) = false) := by
+  have h := orderNamed_balance_infer_eval (Γ := unaryΓ (.address false)) (T := T) (R := R) C
+    (funs := []) (a := .name "x") (da := unaryLocal _) (n := 2)
+    rfl (.existing (.name "x")) rfl rfl (fun _ => false) true
+  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
+-- Both real balance branches are checked for every account state and ledger function.
+example (G : Glob (unaryΓ (.address false)).env) (F : Fr)
+    (state : Source.St (unaryΓ (.address false)).env) (x : Solidity.Roadmap.Address) :
+    let w := match (state.ex.world.accounts x).code with
+      | some _ => Source.Monetary.wordView (state.ex.world.accounts x).balance
+      | none => G.fixed.ledger G.balance0 state.events x
+    (addressBalance.eval G F 2).run (.cons (.address x) .nil, state) =
+      (.ok (.val (intWrap IntTy.u256 w.val)), (.cons (.address x) .nil, state)) := rfl
+example : Typed.inferN 3 (unaryΓ (.address true)) (.member (.ident "x") "length") = none := rfl
+
+private def memberΓ (l : DataLoc) : Source.Ctx :=
+  { Γ with
+    env := (Syn.unit (.cons (.topPart (.struct "S" (.structMember (.elem .bool) "a") .nil)) .nil)).env
+    locals := [("x", .struct l ⟨none, "S"⟩)] }
+private def memberLocal (l : DataLoc) : Typed (memberΓ l) (.ident "x") (.struct l ⟨none, "S"⟩) :=
+  ((Typed.inferN 2 (memberΓ l) (.ident "x")).get (by rfl)).2
+private def memberTyped (l : DataLoc) : Typed (memberΓ l) (.member (.ident "x") "a") .bool :=
+  .member (memberLocal l) (by rfl)
+private def memberBuilt (l : DataLoc) : Decode.AnnotatedExpr.Expr (memberΓ l).env (memberΓ l).tys .bool :=
+  ⟨.member (memberLocal l).toR 0 (Env.fieldTy?_of_fieldAt (show (memberΓ l).env.fieldAt ⟨none, "S"⟩ l "a" = some (0, .bool) from rfl)),
+    Decode.AnnotatedExpr.Mode.node false (fun _ _ => true)⟩
+
+-- Field selection uses the actual table at every admitted data location.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (l : DataLoc) :
+    Typed.inferN 3 (memberΓ l) (.member (.ident "x") "a") = some ⟨.bool, memberTyped l⟩ ∧
+      (memberBuilt l).erase = (memberTyped l).toR ∧
+      (∀ path, (memberBuilt l).mode (0 :: path) = true) := by
+  have h := orderNamed_member_infer_eval (Γ := memberΓ l) (T := T) (R := R) C
+    (funs := []) (a := .name "x") (f := "a") (da := memberLocal l) (n := 2)
+    rfl (.existing (.name "x")) rfl rfl rfl (fun _ => true) false
+  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
+example : Typed.inferN 3 (memberΓ .memory) (.member (.ident "x") "missing") = none := rfl
+-- Successful field inference does not suppress the existing calldata runtime refusal.
+example (G : Glob (memberΓ .calldata).env) (F : Fr) (state : Source.St (memberΓ .calldata).env) :
+    ((memberBuilt .calldata).eval G F 2).run (.cons (.cdRef (τ := .struct .calldata ⟨none, "S"⟩) (by rfl) 0 1) .nil, state) =
+      (.error (.stuck "member of calldata"), (.cons (.cdRef (τ := .struct .calldata ⟨none, "S"⟩) (by rfl) 0 1) .nil, state)) := rfl
+example (G : Glob (memberΓ .calldata).env) (F : Fr) :
+    (memberBuilt .calldata).eval G F 2 none false = EM.halt (.stuck "unsupported calldata observation") := rfl
+
+-- A magic namespace need not typecheck as a child: its parent still infers at fuel one.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (G : Glob Γ.env) (F : Fr) :
+    ∃ dt : Typed Γ (.member (.ident "msg") "sender") (.address false),
+      Typed.inferN 1 Γ (.member (.ident "msg") "sender") = some ⟨.address false, dt⟩ ∧
+      Typed.inferN 0 Γ (.ident "msg") = none ∧
+      (⟨dt.toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).at [0] = none ∧
+      (⟨dt.toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).eval G F 1 = pure (.val (.address F.sender)) := by
+  have h := orderNamed_magic_infer_eval (Γ := Γ) (T := T) (R := R) C
+    (funs := []) (a := .name "msg") (g := "msg") (m := "sender") (b := .msg) (n := 0)
+    rfl (.existing (.name "msg")) rfl rfl rfl rfl (fun _ => false)
+  exact ⟨_, h.2.2.1, rfl, h.2.2.2.2.1, rfl⟩
+example : Typed.inferN 3 {Γ with msgValue := false} (.member (.ident "msg") "value") = none := rfl
+example : Typed.inferN 3 Γ (.member (.ident "block") "number") = none := rfl
+private def shadowedMsgΓ : Source.Ctx := {Γ with locals := [("msg", indexedBytesTy)]}
+example : Typed.inferN 3 shadowedMsgΓ (.member (.ident "msg") "sender") = none := rfl
+example : (Typed.inferN 3 shadowedMsgΓ (.member (.ident "msg") "length")).isSome = true := rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower

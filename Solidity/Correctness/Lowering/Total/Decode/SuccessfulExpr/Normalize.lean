@@ -1108,6 +1108,186 @@ theorem orderNamed_input_field (C : Contract) {funs a a' f s}
   rw [orderNamed_children (show orderNamedStep funs (.field a f) = .ok (.field a f) from rfl)]
   simp only [descend, child, bind, pure, Except.bind, Except.pure]
 
+/-- The actual magic-namespace prefix tried before ordinary member inference. -/
+def memberMagic (Γ : Source.Ctx) (a : Syn .expr) (m : String) :
+    Option (Source.Inferred Γ (.member a m)) :=
+  match a with | .ident g => Source.tryMagic Γ g m | _ => none
+
+private theorem inferN_length {a τ ρ n} {da : Typed Γ a τ}
+    (magic : memberMagic Γ a "length" = none)
+    (child : Typed.inferN n Γ a = some ⟨τ, da⟩) (length : τ.lengthTy = some ρ) :
+    Typed.inferN (n + 1) Γ (.member a "length") = some ⟨ρ, .length da length⟩ := by
+  show (memberMagic Γ a "length").orElse _ = _
+  rw [magic, Option.orElse_none, child]
+  dsimp only [bind, Option.bind]
+  split
+  · rename_i ρ' selected
+    cases Option.some.inj (selected.symm.trans length)
+    rfl
+  · rename_i failed
+    cases failed.symm.trans length
+
+/-- Length normalization derives actual inference and retains the complete child
+annotation, all admitted source types, and Source's length result/refusal branches. -/
+theorem orderNamed_length_infer_eval (C : Contract) {funs a a' sa τ ρ n}
+    {da : Typed Γ sa τ}
+    (child : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.field a "length")) a = .ok a')
+    (carrier : Input T R C a' sa) (magic : memberMagic Γ sa "length" = none)
+    (inference : Typed.inferN n Γ sa = some ⟨τ, da⟩) (length : τ.lengthTy = some ρ)
+    (mode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.member sa "length") ρ := .length da length
+    let base : AnnotatedExpr.Expr Γ.env Γ.tys τ := ⟨da.toR, mode⟩
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys ρ :=
+      ⟨.length base.erase length, AnnotatedExpr.Mode.node ambient (fun _ => mode)⟩
+    (.field a "length" : RawExpr).orderNamed funs = .ok (.field a' "length") ∧
+      Nonempty (Input T R C (.field a' "length") (.member sa "length")) ∧
+      Typed.inferN (n + 1) Γ (.member sa "length") = some ⟨ρ, dt⟩ ∧ built.erase = dt.toR ∧
+      built.at [0] = some ⟨τ, base⟩ ∧ (∀ path, built.mode (0 :: path) = mode path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known ρ (do
+          let k ← Source.lengthOf {F with checked := ambient} (← Source.getV (← base.eval G F fuel plan known))
+          match (motive := (r : STy) → Source.EM Γ.env Γ.tys (Source.RVal Γ.env.layout r)) ρ with
+          | .int t => return .val (Source.intWrap t k)
+          | _ => Source.EM.halt (.stuck "length type"))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_input_field C child carrier
+  refine ⟨run, carrier, inferN_length magic inference length, rfl, rfl, (fun _ => rfl), ?_⟩
+  intro G F fuel plan known
+  cases τ <;> cases length
+  all_goals simp only [AnnotatedExpr.Expr.eval, AnnotatedExpr.Expr.erase, AnnotatedExpr.evalE,
+    AnnotatedExpr.Mode.node_root, AnnotatedExpr.Mode.child_node, AnnotatedExpr.evalE_checked]
+
+private theorem inferN_balance {a p n} {da : Typed Γ a (.address p)}
+    (magic : memberMagic Γ a "balance" = none)
+    (child : Typed.inferN n Γ a = some ⟨.address p, da⟩) :
+    Typed.inferN (n + 1) Γ (.member a "balance") = some ⟨.int Source.IntTy.u256, .balance da⟩ := by
+  show (memberMagic Γ a "balance").orElse _ = _
+  rw [magic, Option.orElse_none, child]
+  rfl
+
+/-- Balance uses the real world-account or ledger branch and preserves the child mode. -/
+theorem orderNamed_balance_infer_eval (C : Contract) {funs a a' sa p n}
+    {da : Typed Γ sa (.address p)}
+    (child : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.field a "balance")) a = .ok a')
+    (carrier : Input T R C a' sa) (magic : memberMagic Γ sa "balance" = none)
+    (inference : Typed.inferN n Γ sa = some ⟨.address p, da⟩)
+    (mode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.member sa "balance") (.int Source.IntTy.u256) := .balance da
+    let base : AnnotatedExpr.Expr Γ.env Γ.tys (.address p) := ⟨da.toR, mode⟩
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.int Source.IntTy.u256) :=
+      ⟨.balance base.erase, AnnotatedExpr.Mode.node ambient (fun _ => mode)⟩
+    (.field a "balance" : RawExpr).orderNamed funs = .ok (.field a' "balance") ∧
+      Nonempty (Input T R C (.field a' "balance") (.member sa "balance")) ∧
+      Typed.inferN (n + 1) Γ (.member sa "balance") = some ⟨.int Source.IntTy.u256, dt⟩ ∧
+      built.erase = dt.toR ∧ built.at [0] = some ⟨.address p, base⟩ ∧
+      (∀ path, built.mode (0 :: path) = mode path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known (.int Source.IntTy.u256) (do
+          match ← Source.getV (← base.eval G F fuel plan known) with
+          | .address x =>
+            let s ← Source.EM.st
+            let w := match (s.ex.world.accounts x).code with
+              | some _ => Source.Monetary.wordView (s.ex.world.accounts x).balance
+              | none => G.fixed.ledger G.balance0 s.events x
+            return .val (Source.intWrap Source.IntTy.u256 w.val))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_input_field C child carrier
+  refine ⟨run, carrier, inferN_balance magic inference, rfl, rfl, (fun _ => rfl), ?_⟩
+  intro G F fuel plan known
+  simp only [AnnotatedExpr.Expr.eval, AnnotatedExpr.Expr.erase, AnnotatedExpr.evalE,
+    AnnotatedExpr.Mode.node_root, AnnotatedExpr.Mode.child_node, AnnotatedExpr.evalE_checked]
+  congr 1
+  congr 1
+  funext av
+  congr 1
+  funext v
+  cases v <;> try rfl
+  all_goals rename_i impossible
+  all_goals cases impossible
+
+private theorem inferN_member {a l dn f i τ n} {da : Typed Γ a (.struct l dn)}
+    (magic : memberMagic Γ a f = none)
+    (child : Typed.inferN n Γ a = some ⟨.struct l dn, da⟩)
+    (field : Γ.env.fieldAt dn l f = some (i, τ)) :
+    Typed.inferN (n + 1) Γ (.member a f) = some ⟨τ, .member da field⟩ := by
+  show (memberMagic Γ a f).orElse _ = _
+  rw [magic, Option.orElse_none, child]
+  dsimp only [bind, Option.bind, STy.lengthTy]
+  split
+  · rename_i j σ selected
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj (selected.symm.trans field))
+    rfl
+  · rename_i failed
+    cases failed.symm.trans field
+
+/-- Struct member inference keeps actual field selection and memory/storage/calldata behavior. -/
+theorem orderNamed_member_infer_eval (C : Contract) {funs a a' sa l dn f i τ n}
+    {da : Typed Γ sa (.struct l dn)}
+    (child : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.field a f)) a = .ok a')
+    (carrier : Input T R C a' sa) (magic : memberMagic Γ sa f = none)
+    (inference : Typed.inferN n Γ sa = some ⟨.struct l dn, da⟩)
+    (field : Γ.env.fieldAt dn l f = some (i, τ))
+    (mode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.member sa f) τ := .member da field
+    let base : AnnotatedExpr.Expr Γ.env Γ.tys (.struct l dn) := ⟨da.toR, mode⟩
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys τ :=
+      ⟨.member base.erase i (Source.Env.fieldTy?_of_fieldAt field), AnnotatedExpr.Mode.node ambient (fun _ => mode)⟩
+    (.field a f : RawExpr).orderNamed funs = .ok (.field a' f) ∧
+      Nonempty (Input T R C (.field a' f) (.member sa f)) ∧
+      Typed.inferN (n + 1) Γ (.member sa f) = some ⟨τ, dt⟩ ∧ built.erase = dt.toR ∧
+      built.at [0] = some ⟨.struct l dn, base⟩ ∧ (∀ path, built.mode (0 :: path) = mode path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ (do
+          match ← Source.getV (← base.eval G F fuel plan known) with
+          | .storRef _ p => return .val (← Source.readLoc {F with checked := ambient} (Source.Loc.stor (τ := τ) (p.go (.field i))))
+          | .memRef _ addr => return .val (← Source.readLoc {F with checked := ambient} (Source.Loc.mem (τ := τ) addr i))
+          | _ => Source.EM.halt (.stuck "member of calldata"))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_input_field C child carrier
+  refine ⟨run, carrier, inferN_member magic inference field, rfl, rfl, (fun _ => rfl), ?_⟩
+  intro G F fuel plan known
+  simp only [AnnotatedExpr.Expr.eval, AnnotatedExpr.Expr.erase, AnnotatedExpr.evalE,
+    AnnotatedExpr.Mode.node_root, AnnotatedExpr.Mode.child_node, AnnotatedExpr.evalE_checked]
+  congr 1
+  congr 1
+  funext av
+  congr 1
+  funext v
+  cases v <;> rfl
+
+/-- Successful magic members precede ordinary child typing. The normalized raw
+namespace survives, but its actual resolved parent has no evaluated child slot. -/
+theorem orderNamed_magic_infer_eval (C : Contract) {funs a a' g m b τ feature n}
+    (child : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.field a m)) a = .ok a')
+    (carrier : Input T R C a' (.ident g))
+    (resolved : Γ.resolve g = some (.builtin b))
+    (admitted : b.memberStatus m = some (.admitted feature)) (memberType : b.memberTy m = some τ)
+    (valueGuard : (b == .msg && m == "value" && !Γ.msgValue) = false)
+    (mode : AnnotatedExpr.Mode) :
+    let dt : Typed Γ (.member (.ident g) m) τ := .magic resolved admitted memberType valueGuard
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys τ := ⟨dt.toR, mode⟩
+    (.field a m : RawExpr).orderNamed funs = .ok (.field a' m) ∧
+      Nonempty (Input T R C (.field a' m) (.member (.ident g) m)) ∧
+      Typed.inferN (n + 1) Γ (.member (.ident g) m) = some ⟨τ, dt⟩ ∧
+      built.erase = .magic b m memberType ∧ built.at [0] = none ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ
+          (match (motive := (b : Source.Builtin) → (m : String) → (r : STy) → Source.EM Γ.env Γ.tys (Source.RVal Γ.env.layout r)) b, m, τ with
+          | .msg, "sender", .address _ => pure (.val (.address F.sender))
+          | .msg, "value", .int t => do return .val (← Source.EM.lift (Source.mkInt t F.value.val))
+          | .block, "timestamp", .int t => do return .val (← Source.EM.lift (Source.mkInt t G.timestamp.val))
+          | _, _, _ => Source.EM.halt (.stuck "magic member"))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_input_field C child carrier
+  refine ⟨run, carrier, inferN_magic resolved admitted memberType valueGuard, rfl, rfl, ?_⟩
+  intro G F fuel plan known
+  unfold Source.Builtin.memberTy at memberType
+  split at memberType <;> cases memberType <;> cases known <;> rfl
+
 /-- Base and index retain independent nested carriers at the producer's actual child fuel. -/
 theorem orderNamed_input_index (C : Contract) {funs a a' k k' s t}
     (base : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.index a k)) a = .ok a')

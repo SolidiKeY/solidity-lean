@@ -1137,6 +1137,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.PacketTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Producer
 import Solidity.Backend.Passes.Bytes.FullMachine.RawFault
 import Solidity.Backend.Passes.Bytes.FullMachine.RawRun
+import Solidity.Backend.Passes.Bytes.FullMachine.ReadDependencies
 import Solidity.Backend.Passes.Bytes.FullMachine.ScalarCheck
 import Solidity.Backend.Passes.Bytes.FullMachine.ScalarCheckTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.ScalarFailure
