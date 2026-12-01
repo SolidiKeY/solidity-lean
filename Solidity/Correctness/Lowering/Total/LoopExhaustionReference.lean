@@ -319,7 +319,6 @@ def terminal {E Γ Δ} (r : Result E Γ Δ) : Option (Outcome ⊕ Unit) :=
 
 def observe (p : Program) (e : SourceExecution p.erase) (n : Nat) : Prefix Event (Outcome ⊕ Unit) :=
   ⟨[], terminal (execute p e n)⟩
-
 /-- The current-horizon observation is consistent by execution stability,
 not by freezing an arbitrary first tag. Every admitted input remains allowed. -/
 theorem observe_consistent (p : Program) (e : SourceExecution p.erase) :

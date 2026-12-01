@@ -134,9 +134,11 @@ theorem legacy_prefix (s : SourceProgram) (e : SourceExecution s) (n : Nat) :
 /-- Timeout retains the original full state, even with nonempty input locals. -/
 example : forget (execute (Program.ofSource overflowSource) overflowInput 0) =
     some (.error .timeout, (.nil, overflowInput.initial.2)) := legacy_compatibility _ _ 0
-/-- Insufficient evaluation budget does not manufacture an assumption refusal. -/
-example : ¬ Exhausted (execute (Program.ofSource emptySource) emptyInput 0) :=
-  all_timeout_not_exhausted (fun _ => execute (Program.ofSource emptySource) emptyInput 0) (fun _ => rfl) 0
+/-- Initial finite timeouts do not imply that the actual execution is unresolved. -/
+example : ¬ ∀ n, TimedOut (execute ((Program.ofSource emptySource).assume "guard" (.bool false)) emptyInput n) := by
+  intro h
+  exact all_timeout_not_exhausted (execute ((Program.ofSource emptySource).assume "guard" (.bool false)) emptyInput)
+    h 2 (false_assumption_exhausted emptySource emptyInput "guard")
 /-- The actual refusal receipt identifies the executed guard's label. -/
 example : ∃ q, (execute ((Program.ofSource emptySource).assume "guard" (.bool false)) emptyInput 2).1 =
     .error (.refused q) ∧ q.origin.label = "guard" := by
