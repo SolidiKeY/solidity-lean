@@ -1,8 +1,5 @@
 import Solidity.Source.Agreement.NormalDefaults
 
-/-! Constructed existing declaration pairs, not source/compiler/native fixtures.
-These clients discharge per-statement hypotheses with actual
-primitive producers and retain the entire incoming local tail and states. -/
 namespace Solidity.Source.Agreement
 
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
@@ -24,9 +21,6 @@ theorem two_defaults_model (p q : PrimTy) (ps : List PrimTy) (x y : Var)
         List.prefix_refl _⟩ := by
   rfl
 
-/-- A real importing consumer, with no supplied step fact, chosen result,
-initial relation or successful-run premise. Both evaluator results and the
-ordered final correspondence are derived from the same initial local values. -/
 theorem two_defaults_client (p q : PrimTy) (ps : List PrimTy) (x y : Var)
     (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E))
     (model : Solidity.State C (modelContext ps)) (st : St E) :
@@ -60,7 +54,6 @@ theorem two_defaults_client (p q : PrimTy) (ps : List PrimTy) (x y : Var)
   subst out
   exact ⟨source, two_defaults_model p q ps x y model, related⟩
 
-/-- Even primitive declaration needs its real default-evaluation horizon. -/
 theorem default_one_timeout (p : PrimTy) (ps : List PrimTy)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext ps)) (st : St E) :
@@ -68,8 +61,6 @@ theorem default_one_timeout (p : PrimTy) (ps : List PrimTy)
       (.error .timeout, (.nil, st)) := by
   rfl
 
-/-- Fuel three can finish the first primitive declaration but not the second;
-this Source timeout is not model divergence or EVM gas exhaustion. -/
 theorem two_defaults_three_timeout (p q : PrimTy) (ps : List PrimTy)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext ps)) (st : St E) :
@@ -79,15 +70,12 @@ theorem two_defaults_three_timeout (p q : PrimTy) (ps : List PrimTy)
       (.error .timeout, (.nil, st)) := by
   cases p <;> rfl
 
-/-- Binder labels do not choose the value or change the existing operation. -/
 theorem default_name_independent (p : PrimTy) (ps : List PrimTy) (x y : Var)
     (model : Solidity.State C (modelContext ps)) :
     Solidity.Stmt.runC (.declLocal p x none) model =
       Solidity.Stmt.runC (.declLocal p y none) model := by
   rfl
 
-/-- A positive Source declaration and total initial locals refute a fabricated
-producer which changes the real boolean default from false to true. -/
 theorem false_default_not_true (ps : List PrimTy) (name : Var)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
     (model : Solidity.State C (modelContext ps)) (st : St E) :

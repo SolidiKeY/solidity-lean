@@ -57,7 +57,10 @@ the counts are the same as without `--lake`.
 - The `.ilean` lists the imports but no references: info trees stay off, because
   recording them changes the counts. Editor "find references" for such a module needs a
   normal rebuild of it.
-- Files with a `module` header, plugins, dynlibs, `leanOptions` and other `lean`
+- In `--lake` mode, `ModuleSetup.dynlibs` are loaded in setup order with the pinned
+  Lean loader before imports. A loader failure stops the counted module before its
+  `.olean`/`.ilean`/`.c` artifacts or heartbeat report are written.
+- Files with a `module` header, plugins, `leanOptions` and other `lean`
   arguments are refused (exit 2) rather than built differently, and so is a `.lean`
   path outside the checkout.
 - `--check` and `--write` see only the modules that were elaborated.
