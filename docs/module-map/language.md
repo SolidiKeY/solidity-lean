@@ -384,6 +384,10 @@ same option to its monitor fixtures; no environment fallback enables it.
 | `Solidity/Examples/ElabTotal/HoistEncodeCongruence.lean` | Instantiated scoped encoder and array-call consumers with callbacks differing outside the run scope. |
 | `Correctness/Elab/StmtCongruence` | Run-level statement callback congruence and capture traversal; the arms' recursive invocations by argument (`Site`, `HoistStmtSite`, `StmtPSite`, `Stmt1Site`) and the argument-local `hoistStmtWith_agree_at`, `elabStmtPWith_agree_at`, `elabStmt1With_agree_at` (the rewritten statements of `elabStmtPWith` unconstrained), with the cut bridge `Site.agree_cut` |
 | `Examples/ElabTotal/StmtCongruence` | Scope-local callback replacement, capture order and failure boundaries; the measure cut (`ElabMeasure.cut`) as consumer of the argument-local congruences |
+| `Correctness/Elab/HoistBasicCongruence.lean` | Callback agreement for field and index access, increment/decrement, array allocation, named construction and modular arithmetic. |
+| `Examples/ElabTotal/HoistBasicCongruence.lean` | Guards on the original operands, generated call and both modular callback schedules. |
+
+The comparisons retain the compiler's checks and refusal paths. Named construction compares the call with arguments in declaration order. Modular arithmetic compares the forward argument list or the modulus and reversed operands. These lemmas provide agreement at the named callbacks for the later V3 stability proof.
 | `Correctness/Elab/HoistBranchCongruence.lean` | Callback agreement for short-circuit boolean operators and conditional hoisting. |
 | `Examples/ElabTotal/HoistBranchCongruence.lean` | Guarded statement producers check the generated boolean and conditional bodies. |
 
