@@ -193,6 +193,9 @@ import Solidity.Backend.CompilerTotalWideMemoryLoops
 import Solidity.Backend.CompilerTotalWideObjects
 import Solidity.Backend.CompilerTotalWideReferenceArrays
 import Solidity.Backend.CompilerTotalWideStructuralAliasState
+import Solidity.Backend.CompilerTotalWideStructuralCallsBase
+import Solidity.Backend.CompilerTotalWideStructuralCallsHeight
+import Solidity.Backend.CompilerTotalWideStructuralCallsSelectors
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
 import Solidity.Backend.CompilerTotalWideStructuralConstruction
 import Solidity.Backend.CompilerTotalWideStructuralConstructionDefaultDecl
@@ -249,6 +252,9 @@ import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaultDecl
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaults
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDeletes
 import Solidity.Backend.CompilerTotalWideStructuralMemoryInitialization
+import Solidity.Backend.CompilerTotalWideStructuralMemoryLoopScopes
+import Solidity.Backend.CompilerTotalWideStructuralMemoryLoopScopesConverse
+import Solidity.Backend.CompilerTotalWideStructuralMemoryLoopScopesRecognition
 import Solidity.Backend.CompilerTotalWideStructuralMemoryLoops
 import Solidity.Backend.CompilerTotalWideStructuralMemoryLoopsRecognition
 import Solidity.Backend.CompilerTotalWideStructuralMemoryNewArray
@@ -2197,6 +2203,7 @@ import Solidity.Calculus.WalkSyntax
 import Solidity.Calculus.WkOver
 import Solidity.Correctness.Elab.AbiDecodeCongruence
 import Solidity.Correctness.Elab.CallExternalDispatch
+import Solidity.Correctness.Elab.CallInternalDispatch
 import Solidity.Correctness.Elab.CallMemoryDispatch
 import Solidity.Correctness.Elab.CallValueCongruence
 import Solidity.Correctness.Elab.Congruence
@@ -2284,6 +2291,7 @@ import Solidity.Correctness.Lowering.Sim.Expr.Strength
 import Solidity.Correctness.Lowering.Sim.Induction.Knot
 import Solidity.Correctness.Lowering.Sim.Match
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2
+import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Provenance
 import Solidity.Correctness.Lowering.Sim.Match.Cases
 import Solidity.Correctness.Lowering.Sim.Match.CasesV2
 import Solidity.Correctness.Lowering.Sim.Match.CompositionV2
@@ -2374,6 +2382,8 @@ import Solidity.Correctness.Lowering.Total.FunctionTypeRefs
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
+import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
@@ -4192,6 +4202,8 @@ import Solidity.Syntax.Elab.Lower
 import Solidity.Syntax.Elab.Measure
 import Solidity.Syntax.Elab.MeasureV2
 import Solidity.Syntax.Elab.MeasureV3
+import Solidity.Syntax.Elab.NarrowPreprocessingHeight
+import Solidity.Syntax.Elab.NarrowPreprocessingTraversal
 import Solidity.Syntax.Elab.Panic
 import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.Stmt

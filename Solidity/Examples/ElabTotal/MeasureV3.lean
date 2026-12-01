@@ -204,4 +204,64 @@ example : let e := RawExpr.call "abi.encode" [.tuple [.call "bytes2" [.call "byt
     rfl
   exact ⟨h, by decide, ElabV3.bytesPure_nodes C0 {} e out h⟩
 
+/-- The actual named-normalization pass pads missing values with zero;
+the potential bound includes this behavior, even though node count grows. -/
+example : let fs : List (Name × FunDecl) :=
+    [("f", { params := [("a", .prim .uint), ("b", .prim .uint)], body := [] })]
+    let e := RawExpr.named "f" ["a", "b"] []
+    let out := RawExpr.call "f" [.num 0, .num 0]
+    e.orderNamed fs = .ok out ∧ e.nodes < out.nodes ∧
+      ElabCallHeight.height out ≤ ElabCallHeight.height e := by
+  intro fs e out
+  have h : e.orderNamed fs = .ok out := rfl
+  exact ⟨h, by decide, ElabV3.orderNamed_height fs e out h⟩
+
+/-- Duplicate declaration names can duplicate a selected actual; the maximum
+potential remains bounded without asserting that the inputs are a permutation. -/
+example : let fs : List (Name × FunDecl) :=
+    [("f", { params := [("a", .prim .uint), ("a", .prim .uint)], body := [] })]
+    let e := RawExpr.named "f" ["a", "a"] [.binop .addW (.num 1) (.num 2)]
+    let out := RawExpr.call "f" [.binop .addW (.num 1) (.num 2), .binop .addW (.num 1) (.num 2)]
+    e.orderNamed fs = .ok out ∧ e.nodes < out.nodes ∧
+      ElabCallHeight.height out ≤ ElabCallHeight.height e := by
+  intro fs e out
+  have h : e.orderNamed fs = .ok out := rfl
+  exact ⟨h, by decide, ElabV3.orderNamed_height fs e out h⟩
+
+/-- Builtin modular calls normalize to their intrinsic expression constructor. -/
+example : let e := RawExpr.call "addmod" [.num 1, .num 2, .num 3]
+    let out := RawExpr.modular .addmod (.num 1) (.num 2) (.num 3)
+    e.orderNamed [] = .ok out ∧ ElabCallHeight.height out ≤ ElabCallHeight.height e := by
+  intro e out
+  have h : e.orderNamed [] = .ok out := rfl
+  exact ⟨h, ElabV3.orderNamed_height [] e out h⟩
+
+/-- A classified external function selector duplicates its operand in the
+actual arithmetic expansion, while the complete preprocessing bound holds. -/
+example (C : Contract) (Γ : ECtx) (ty : String)
+    (ht : fnTyOfExpr C Γ (.name "h") = some ty)
+    (hp : fnParts? ty = some ([], [], true)) :
+    let e := RawExpr.field (.name "h") "selector"
+    let out := RawExpr.binop .sub (.name "h")
+      (.binop .mul (.binop .div (.name "h") (.num selShift)) (.num selShift))
+    fnPure C Γ e = .ok out ∧ e.nodes < out.nodes ∧
+      ElabCallHeight.height out ≤ 12 * e.nodes := by
+  intro e out
+  have h : fnPure C Γ e = .ok out := by
+    rw [fnPure_field]
+    simp only [extMember?, ht, hp, (fnPure_other C Γ).2.1, pure_bind]
+    rfl
+  exact ⟨h, by decide, ElabV3.fnPure_height C Γ e out h⟩
+
+/-- The untouched assignment target can have the largest call reserve;
+the theorem bounds it without requiring a recursive preprocessing result. -/
+example (C : Contract) (Γ : ECtx) :
+    let e := RawExpr.assign (.call "#callValue" []) (.num 1)
+    fnPure C Γ e = .ok e ∧ ElabCallHeight.height e ≤ 12 * e.nodes := by
+  intro e
+  have h : fnPure C Γ e = .ok e := by
+    rw [fnPure_assign, (fnPure_other C Γ).1]
+    rfl
+  exact ⟨h, ElabV3.fnPure_height C Γ e e h⟩
+
 end Solidity.Examples.ElabTotalMeasureV3
