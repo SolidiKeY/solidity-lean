@@ -1,6 +1,6 @@
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
 
-/-! Primitive-context example of the additive H3336 interface. The simulation
+/-! Primitive-context example of the additive interface. The simulation
 is proved here; the covering abstraction remains an explicit premise. -/
 namespace Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 

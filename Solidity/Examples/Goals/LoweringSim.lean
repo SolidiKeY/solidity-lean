@@ -9,7 +9,7 @@ info: open Solidity.Goals.loweringBySimulation ← Solidity.Correctness.Lowering
 #guard_msgs in
 #roadmap_goal loweringBySimulation
 
-/-- The restatement is additive: the diagram statement before H556 option A is
+/-- The restatement is additive: the original diagram statement is
 a conjunct of the goal. -/
 example : Solidity.Goals.loweringBySimulation →
     (letI : FreshNames := Solidity.Goals.Shrink.Lowering.productionNames;
