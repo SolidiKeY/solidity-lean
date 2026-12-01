@@ -6,30 +6,6 @@ namespace Solidity.Examples.Lowering.Total.LoopExhaustionReference
 
 open Solidity.Roadmap Solidity.Correctness.Lowering.Total
 
-/-- Empty Source code is an exact counterexample to classifying finite timeout
-as terminal exhaustion. The SAME full execution input is used at both horizons,
-including arbitrary initial state, runtime plan and calldata knowledge. The
-complete timeout and successful snapshots are retained. This is not a genuine
-exhaustion witness or a proof that every independent detector is impossible. -/
-theorem empty_timeout_is_not_exhaustion {E R M k Γ O}
-    (e : SourceExecution ⟨E, R, M, k, Γ, Γ, .nil⟩)
-    (rich : Nat → Prefix Event O) (erase : O → Option Outcome)
-    (consistent : Prefixes.Consistent rich)
-    (projection : ∀ n,
-      ((Observe.source _).observe e n e.result).final = (rich n).final.bind erase)
-    (exhausted : O) (erased : erase exhausted = none) :
-    e.result 0 = (.error .timeout, (.nil, e.initial.2)) ∧
-    e.result 1 = (.ok (.normal e.initial.1), (.nil, e.initial.2)) ∧
-    (rich 0).final ≠ some exhausted := by
-  refine ⟨rfl, rfl, ?_⟩
-  intro terminal
-  have noFinal := Correctness.Lowering.Total.LoopExhaustionReference.projected_terminal_no_later_final
-    rich (fun n => (Observe.source _).observe e n e.result) erase consistent projection
-    erased (show 0 ≤ 1 by decide) terminal
-  have completed : ((Observe.source _).observe e 1 e.result).final = some (.success []) := rfl
-  rw [completed] at noFinal
-  cases noFinal
-
 open Correctness.Lowering.Total.LoopExhaustionReference
 
 /-- The expected receipt is justified by the actual Source literal evaluation. -/
@@ -137,5 +113,29 @@ theorem nested_origin :
       "outer" (.bool true)) emptyInput 3 =
       (.error (.refused { literalReceipt emptySource emptyInput "inner" with
         origin := ⟨[0], "inner"⟩ }), (.nil, emptyInput.initial.2)) := rfl
+
+/-- The legacy terminal projection agrees with frozen Observe.source at every
+horizon. Raw legacy_compatibility separately preserves its entire state. -/
+theorem legacy_prefix (s : SourceProgram) (e : SourceExecution s) (n : Nat) :
+    (observe (Program.ofSource s) e n).final =
+      (((Observe.source s).observe e n e.result).final.map Sum.inl) := by
+  have current (k) : (observe (Program.ofSource s) e k).final =
+      (Observe.sourceOutcome (e.result k).1).map Sum.inl := by
+    rcases h : e.result k with ⟨r, state⟩
+    cases r with
+    | ok o => simp [observe, execute_ofSource, h, terminal, snapshot, inject, liftResult, Observe.sourceOutcome]
+    | error why => cases why <;>
+        simp [observe, execute_ofSource, h, terminal, snapshot, inject, liftResult, Observe.sourceOutcome]
+  change _ = (Observe.first (fun k => Observe.sourceOutcome (e.result k).1) n).map Sum.inl
+  induction n with
+  | zero => exact current 0
+  | succ n ih =>
+    simp only [Observe.first]
+    cases h : Observe.first (fun k => Observe.sourceOutcome (e.result k).1) n with
+    | none => exact current (n + 1)
+    | some o =>
+      rw [h] at ih
+      have eq := (observe_consistent (Program.ofSource s) e n (n + 1) (Nat.le_succ n)).final_eq ih
+      exact (congrArg Prefix.final eq).trans ih
 
 end Solidity.Examples.Lowering.Total.LoopExhaustionReference

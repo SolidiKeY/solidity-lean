@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Contract
+import Solidity.Source.ExecutionObservation
 
 /-! H4019 additive Source assumption reference for Solidity.Goals.lowerLoopsCorrect.
 Legacy programs embed at the same horizon with their complete results unchanged.
@@ -9,41 +10,23 @@ This does not bind the canonical goal or change frozen V2. -/
 namespace Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 
 open Solidity.Roadmap
-
-/-- A terminal result erased by compatibility cannot precede a legacy final.
-In particular, terminal exhaustion cannot be inferred merely from a finite
-Source timeout when the same complete execution input later completes. -/
-theorem projected_terminal_no_later_final {E O L : Type}
-    (rich : Nat → Prefix E O) (legacy : Nat → Prefix E L)
-    (erase : O → Option L) (consistent : Prefixes.Consistent rich)
-    (projection : ∀ k, (legacy k).final = (rich k).final.bind erase)
-    {exhausted : O} (erased : erase exhausted = none)
-    {n m : Nat} (later : n ≤ m) (terminal : (rich n).final = some exhausted) :
-    (legacy m).final = none := by
-  have stable : rich m = rich n := (consistent n m later).final_eq terminal
-  rw [projection m, stable, terminal]
-  exact erased
-
 /-- A reached annotation occurrence. The interpreter computes the structural
 path; the optional human-readable label is not evidence that it was reached. -/
 structure Origin where
   path : List Nat
   label : String
   deriving DecidableEq, Repr
-
 /-- Boolean observation using only the actual Source evaluator and value rules. -/
 def guardRun {E Γ} (G : Source.Glob E) (F : Source.Fr) (n : Nat)
     (guard : Source.RExpr E Γ .bool) (plan : Source.FailureExecution.RuntimePlan)
     (known : Bool) : Source.EM E Γ Bool := do
   let value ← Source.getV (← Source.evalE G F n guard plan known)
   match value with | .bool b => pure b
-
 /-- Literal assumptions use the Source Boolean rule with arbitrary plan and calldata knowledge. -/
 theorem guardRun_bool {E Γ} (G : Source.Glob E) (F : Source.Fr) (b : Bool)
     (plan : Source.FailureExecution.RuntimePlan) (known : Bool) (initial : Source.EMState E Γ) :
     (guardRun G F 1 (.bool b) plan known).run initial = (.ok b, initial) := by
   cases known <;> rfl
-
 /-- A checked receipt of a Source-side assumption refusal, including local
 mutations made by the guard and the complete Source state on both sides. -/
 structure Refusal (E : Source.Env) where
@@ -58,7 +41,6 @@ structure Refusal (E : Source.Env) where
   before : Source.EMState E ctx
   after : Source.EMState E ctx
   refused : (guardRun glob frame horizon guard plan calldataKnown).run before = (.ok false, after)
-
 /-- Ordinary Source failures remain intact. Exhaustion is a new, explicit
 assumption refusal, not a reinterpretation of any existing Source halt. -/
 inductive Halt (E : Source.Env) where
@@ -74,7 +56,6 @@ def liftResult {E α} : Source.R α → Except (Halt E) α
 
 def inject {E Γ Δ} (r : Source.R (Source.Out E.layout Γ Δ) ×
     (Source.Locals E.layout [] × Source.St E)) : Result E Γ Δ := ⟨liftResult r.1, r.2⟩
-
 /-- Partial compatibility projection: all old results, including timeout and
 stuck with their complete states, survive; new refusal has no old halt tag. -/
 def forget {E Γ Δ} (r : Result E Γ Δ) :
@@ -88,7 +69,6 @@ theorem forget_inject {E Γ Δ} (r : Source.R (Source.Out E.layout Γ Δ) ×
     (Source.Locals E.layout [] × Source.St E)) : forget (inject r) = some r := by
   rcases r with ⟨r, state⟩
   cases r <;> rfl
-
 /-- Additional typed Source syntax. Every old item list is admitted without
 inspection or restriction. Assumptions can occur between legacy segments;
 this does not instrument the interior of an opaque legacy loop or callee. -/
@@ -104,14 +84,12 @@ private def append {E R M k Γ Θ Δ} (a : Source.RItems E R M k Γ Θ)
   | .nil => b
   | .stmt s rest => .stmt s (append rest b)
   | .unchecked inner rest => .unchecked inner (append rest b)
-
 /-- Syntactic erasure only. It is not a semantics-preserving map for new
 assumptions: a false assumption can stop an otherwise completing program. -/
 def Items.erase {E R M k Γ Δ} : Items E R M k Γ Δ → Source.RItems E R M k Γ Δ
   | .legacy code => code
   | .assume _ _ rest => rest.erase
   | .thenLegacy code rest => append code rest.erase
-
 /-- Source-only execution. Guard failure propagates unchanged; false yields a
 checked refusal; true continues with the actual updated locals and state.
 Abrupt legacy exits skip the continuation, just as Source.execItems does. -/
@@ -155,7 +133,6 @@ variable {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr) (fuel nps : Nat)
   (rest : Items E R M k Γ Δ) (locals : Source.Locals E.layout Γ)
   (state : Source.Locals E.layout [] × Source.St E)
   (plan : Source.FailureExecution.RuntimePlan) (known : Bool) (path : List Nat)
-
 /-- The false rule derives exhaustion only from a successfully evaluated false
 Source guard; it retains the actual guard post-state and the computed origin. -/
 theorem assume_false (after : Source.EMState E Γ)
@@ -166,7 +143,6 @@ theorem assume_false (after : Source.EMState E Γ)
   cases after
   simp only [run]
   split <;> rename_i eq <;> rw [h] at eq <;> cases eq <;> rfl
-
 /-- The true rule threads both the actual locals and the complete Source state. -/
 theorem assume_true (after : Source.EMState E Γ)
     (h : (guardRun G F fuel guard plan known).run (locals, state.2) = (.ok true, after)) :
@@ -175,8 +151,7 @@ theorem assume_true (after : Source.EMState E Γ)
   cases after
   simp only [run]
   split <;> rename_i eq <;> rw [h] at eq <;> cases eq <;> rfl
-
-/-- A failing guard keeps every Source halt and failed state, including panic. -/
+/-- A failing guard keeps every Source halt and outer/global failed state, as EM.sub does. -/
 theorem assume_failure (why : Source.Halt) (after : Source.EMState E Γ)
     (h : (guardRun G F fuel guard plan known).run (locals, state.2) = (.error why, after)) :
     run G F (fuel + 1) nps ph (.assume label guard rest) locals state plan known path =
@@ -185,7 +160,6 @@ theorem assume_failure (why : Source.Halt) (after : Source.EMState E Γ)
   simp only [run]
   split <;> rename_i eq <;> rw [h] at eq <;> cases eq <;> rfl
 end Rules
-
 /-- The extension retains all original program indices; erasure supplies the
 exact SourceProgram against which the complete SourceExecution is typed. -/
 structure Program where
@@ -202,7 +176,6 @@ def Program.erase (p : Program) : SourceProgram :=
 
 def Program.ofSource (s : SourceProgram) : Program :=
   ⟨s.env, s.returns, s.modifier, s.control, s.before, s.after, .legacy s.items⟩
-
 /-- Add an explicit Source assumption before a program; no input is excluded. -/
 def Program.assume (p : Program) (label : String) (guard : Source.RExpr p.env p.before .bool) : Program :=
   { p with items := .assume label guard p.items }
@@ -246,5 +219,155 @@ theorem all_timeout_not_exhausted {E Γ Δ} (family : Nat → Result E Γ Δ)
   unfold TimedOut at timeout
   rw [h] at timeout
   cases timeout
+
+/-- Fuel-independent refusal observation. The path identifies the typed guard;
+both complete local/global states are kept. Raw receipts retain fuel and proof. -/
+abbrev RefusalState (E : Source.Env) := Σ ctx, Origin × Source.RExpr E ctx .bool ×
+  Source.Glob E × Source.Fr × Source.FailureExecution.RuntimePlan × Bool × Source.EMState E ctx × Source.EMState E ctx
+
+def snapshot {E Γ Δ} (r : Result E Γ Δ) :
+    Except (Source.Halt ⊕ RefusalState E) (Source.Out E.layout Γ Δ) ×
+      (Source.Locals E.layout [] × Source.St E) :=
+  (match r.1 with
+   | .ok o => .ok o
+   | .error (.source h) => .error (.inl h)
+   | .error (.refused q) => .error (.inr ⟨q.ctx, q.origin, q.guard, q.glob, q.frame, q.plan, q.calldataKnown, q.before, q.after⟩), r.2)
+
+private theorem guard_below {E Γ} (G : Source.Glob E) (F : Source.Fr)
+    (guard : Source.RExpr E Γ .bool) (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    {n m : Nat} (le : n ≤ m) :
+    Source.Below (guardRun G F n guard plan known) (guardRun G F m guard plan known) := by
+  apply Source.Below.mono (fun fuel => ?_) le
+  unfold guardRun
+  apply Source.Below.bind_left
+  cases plan with
+  | none => exact (Source.belowAtKnown G fuel).evalE known F guard
+  | some points => exact (Source.FailureExecution.PlannedBelow.belowAtKnown G points fuel).evalE known F guard
+
+/-- Horizon growth preserves every non-timeout semantic result, including
+refusal origins and full states. No plan or calldata admission premise is used. -/
+theorem run_below {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr) (n m nps : Nat)
+    (ph : Option (Source.Ph E)) (code : Items E R M k Γ Δ)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) (path : List Nat) (le : n ≤ m) :
+    TimedOut (run G F n nps ph code locals state plan known path) ∨
+    snapshot (run G F n nps ph code locals state plan known path) =
+      snapshot (run G F m nps ph code locals state plan known path) := by
+  induction code generalizing n m state path with
+  | legacy items =>
+    have hb := Source.Below.mono (f := fun fuel => Source.execItems G F fuel nps ph items locals plan known)
+      (fun fuel => by cases plan with
+       | none => exact (Source.belowAtKnown G fuel).execItems known F nps ph items locals
+       | some points => exact (Source.FailureExecution.PlannedBelow.belowAtKnown G points fuel).execItems known F nps ph items locals) le state
+    rcases hb with ht | he
+    · left; simp only [run, TimedOut, inject, ht, liftResult]
+    · right; simp only [run, he]
+  | assume label guard rest ih =>
+    cases n with
+    | zero => exact .inl rfl
+    | succ n =>
+      cases m with
+      | zero => omega
+      | succ m =>
+        have le' : n ≤ m := Nat.le_of_succ_le_succ le
+        rcases guard_below G F guard plan known le' (locals, state.2) with ht | he
+        · rcases eq : (guardRun G F n guard plan known).run (locals, state.2) with ⟨r, l, st⟩
+          rw [eq] at ht; cases ht
+          left; simp only [run]; split <;> rename_i h <;> rw [eq] at h <;> cases h <;> rfl
+        · rcases eq : (guardRun G F n guard plan known).run (locals, state.2) with ⟨r, l, st⟩
+          have eq' := he.symm.trans eq
+          cases r with
+          | error why =>
+            right; simp only [run]; split <;> rename_i h <;> rw [eq] at h <;> cases h
+            split <;> rename_i h <;> rw [eq'] at h <;> cases h <;> rfl
+          | ok value =>
+            cases value with
+            | false =>
+              right; simp only [run]; split <;> rename_i h <;> rw [eq] at h <;> cases h
+              split <;> rename_i h <;> rw [eq'] at h <;> cases h <;> rfl
+            | true =>
+              simp only [run]; split <;> rename_i h <;> rw [eq] at h <;> cases h
+              split <;> rename_i h <;> rw [eq'] at h <;> cases h
+              exact ih n m l (state.1, st) (path ++ [0]) le'
+  | thenLegacy first rest ih =>
+    cases n with
+    | zero => exact .inl rfl
+    | succ n =>
+      cases m with
+      | zero => omega
+      | succ m =>
+        have le' : n ≤ m := Nat.le_of_succ_le_succ le
+        have hb := Source.Below.mono (f := fun fuel => Source.execItems G F fuel nps ph first locals plan known)
+          (fun fuel => by cases plan with
+           | none => exact (Source.belowAtKnown G fuel).execItems known F nps ph first locals
+           | some points => exact (Source.FailureExecution.PlannedBelow.belowAtKnown G points fuel).execItems known F nps ph first locals) le' state
+        rcases eq : (Source.execItems G F n nps ph first locals plan known).run state with ⟨r, after⟩
+        rcases hb with ht | he
+        · rw [eq] at ht; cases ht
+          exact .inl (by simp only [run, eq, TimedOut, inject, liftResult])
+        · have eq' := he.symm.trans eq
+          cases r with
+          | error why => exact .inr (by simp only [run, eq, eq'])
+          | ok out =>
+            cases out with
+            | brk l | cont l | ret l => exact .inr (by simp only [run, eq, eq'])
+            | normal next =>
+              have hr := ih n m next after (path ++ [1]) le'
+              simp only [run, eq, eq']
+              rcases a : run G F n nps ph rest next after plan known (path ++ [1]) with ⟨ra, sa⟩
+              rcases b : run G F m nps ph rest next after plan known (path ++ [1]) with ⟨rb, sb⟩
+              rw [a, b] at hr
+              rcases hr with ht | he
+              · left; cases ht; rfl
+              · right
+                cases ra with
+                | error ha =>
+                  cases ha <;> cases rb with
+                  | error hb => cases hb <;> simp_all [snapshot]
+                  | ok ob => simp_all [snapshot]
+                | ok oa =>
+                  cases rb with
+                  | error hb => cases hb <;> simp_all [snapshot]
+                  | ok ob => simp_all [snapshot, liftResult]
+
+/-- Ordinary completion or explicit refusal; stuck and timeout have no final.
+The separate raw result/snapshot retains every control tag, byte and state. -/
+def terminal {E Γ Δ} (r : Result E Γ Δ) : Option (Outcome ⊕ Unit) :=
+  match (snapshot r).1 with
+  | .ok _ => some (.inl (.success []))
+  | .error (.inl (.revert _)) => some (.inl (.revert []))
+  | .error (.inl _) => none
+  | .error (.inr _) => some (.inr ())
+
+def observe (p : Program) (e : SourceExecution p.erase) (n : Nat) : Prefix Event (Outcome ⊕ Unit) :=
+  ⟨[], terminal (execute p e n)⟩
+
+/-- The current-horizon observation is consistent by execution stability,
+not by freezing an arbitrary first tag. Every admitted input remains allowed. -/
+theorem observe_consistent (p : Program) (e : SourceExecution p.erase) :
+    Prefixes.Consistent (observe p e) := by
+  intro n m le
+  refine ⟨List.prefix_refl _, ?_⟩
+  rcases run_below e.glob e.frame n m e.nps e.placeholder p.items e.initial.1
+    (.nil, e.initial.2) e.plan e.calldataKnown [] le with ht | he
+  · left
+    change terminal (run e.glob e.frame n e.nps e.placeholder p.items e.initial.1
+      (.nil, e.initial.2) e.plan e.calldataKnown []) = none
+    unfold TimedOut at ht
+    simp only [terminal, snapshot, ht]
+  · right
+    unfold observe terminal execute
+    rw [he]
+
+/-- The observed exhaustion tag is equivalent to an actual current Source
+refusal. Arbitrary receipt values alone do not prove whole-program reachability. -/
+theorem observe_exhausted (p : Program) (e : SourceExecution p.erase) (n : Nat) :
+    (observe p e n).final = some (.inr ()) ↔ Exhausted (execute p e n) := by
+  rcases h : execute p e n with ⟨r, state⟩
+  cases r with
+  | ok o => simp [observe, h, terminal, snapshot, Exhausted]
+  | error why => cases why with
+    | source why => cases why <;> simp [observe, h, terminal, snapshot, Exhausted]
+    | refused q => simp [observe, h, terminal, snapshot, Exhausted]
 
 end Solidity.Correctness.Lowering.Total.LoopExhaustionReference
