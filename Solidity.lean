@@ -1057,8 +1057,10 @@ import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInput
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentIsolation
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentPacket
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentTransfer
+import Solidity.Backend.Passes.Bytes.FullMachine.FirstLocal
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
 import Solidity.Backend.Passes.Bytes.FullMachine.JumpFailure
+import Solidity.Backend.Passes.Bytes.FullMachine.LocalCoordinates
 import Solidity.Backend.Passes.Bytes.FullMachine.LoopTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Memory
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryTrace
@@ -2147,6 +2149,7 @@ import Solidity.Correctness.Elab.HoistCongruence
 import Solidity.Correctness.Elab.HoistEncodeCongruence
 import Solidity.Correctness.Elab.KnotLaws.Fix
 import Solidity.Correctness.Elab.KnotLaws.Names
+import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.StmtCongruence
 import Solidity.Correctness.Elab.Total
 import Solidity.Correctness.IntrinsicSession.Laws.Boundary
