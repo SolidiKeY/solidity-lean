@@ -54,7 +54,7 @@ end
 mutual
 
 /-- Syntactic erasure only: new guards can mutate state or refuse execution.
-The legacy embedding lemmas below do not claim preservation for annotated runs. -/
+The legacy embedding does not claim preservation for annotated runs. -/
 def Stmt.erase {E R M k Γ Δ} : Stmt E R M k Γ Δ → RStmt E R M k Γ Δ
   | .legacy s => s
   | .assume _ next => next.erase
@@ -78,13 +78,6 @@ def Items.erase {E R M k Γ Δ} : Items E R M k Γ Δ → RItems E R M k Γ Δ
 
 end
 
-/-- Exact structural embedding of every legacy statement, including failure paths. -/
-theorem Stmt.erase_legacy {E R M k Γ Δ} (s : RStmt E R M k Γ Δ) :
-    (Stmt.legacy s).erase = s := rfl
-
-theorem Items.erase_legacy {E R M k Γ Δ} (items : RItems E R M k Γ Δ) :
-    (Items.legacy items).erase = items := rfl
-
 /-- A decorated body retains all legacy signature, local and modifier metadata. -/
 structure Body {E : Env} (original : RBody E) where
   items : Items E original.rs original.inModifier .body original.locals original.out
@@ -101,9 +94,5 @@ structure Program {E : Env} (original : Solidity.Source.Program E) where
 def Program.legacy {E} (original : Solidity.Source.Program E) : Program original where
   body _ b _ := Body.legacy b
   ctor _ b _ := Body.legacy b
-
-/-- Every original program has a decoration, with no execution or admission premise. -/
-theorem Program.legacy_exists {E} (original : Solidity.Source.Program E) :
-    Nonempty (Program original) := ⟨Program.legacy original⟩
 
 end Solidity.Source.AssumptionV2

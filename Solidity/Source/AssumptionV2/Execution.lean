@@ -6,18 +6,6 @@ Source interpreter. In particular, lifting a legacy expression evaluator does
 not instrument callees. A refusal value alone is not a reachability witness. -/
 namespace Solidity.Source.AssumptionV2
 
-/-- A modifier placeholder retains the exact legacy continuation and its decorated
-body. Resumption must use `decorated`, not re-enter the closed legacy evaluator. -/
-structure Continuation (E : Env) where
-  original : Ph E
-  decorated : Body original.body
-
-def Continuation.legacy {E} (original : Ph E) : Continuation E :=
-  ⟨original, Body.legacy original.body⟩
-
-theorem Continuation.legacy_original {E} (original : Ph E) :
-    (Continuation.legacy original).original = original := rfl
-
 /-- The actual annotated statement or item occurrence, with its typed continuation. -/
 inductive Site (E : Env) (Γ : RCtx) where
   | statement {R M k Δ} (guard : Guard E Γ) (next : Stmt E R M k Γ Δ) : Site E Γ
@@ -76,7 +64,6 @@ def lift (action : Solidity.Source.EM E Γ α) : AM E Γ α :=
   ExceptT.mk fun state => inject (action.run state)
 
 def halt (why : Solidity.Source.Halt) : AM E Γ α := throw (.source why)
-def refuse (receipt : Refusal E) : AM E Γ α := throw (.refused receipt)
 
 /-- Enter a typed local scope while retaining refusal data before local unwinding. -/
 def sub (locals : Locals E.layout Δ) (action : AM E Δ α) : AM E Γ (α × Locals E.layout Δ) :=
@@ -109,9 +96,6 @@ theorem forget_inject (result : R α × State E Γ) : forget (inject result) = s
   | (.ok _, _) => rfl
   | (.error _, _) => rfl
 
-theorem source_ne_refused (why : Solidity.Source.Halt) (receipt : Refusal E) :
-    (Halt.source why : Halt E) ≠ .refused receipt := fun h => nomatch h
-
 theorem run_bind (action : AM E Γ α) (next : α → AM E Γ β) (state : State E Γ) :
     (action >>= next).run state = match action.run state with
       | (.ok value, after) => (next value).run after
@@ -124,17 +108,6 @@ theorem run_bind (action : AM E Γ α) (next : α → AM E Γ β) (state : State
 
 theorem lift_run (action : Solidity.Source.EM E Γ α) (state : State E Γ) :
     (lift action).run state = inject (action.run state) := rfl
-
-theorem lift_pure (value : α) : lift (pure value : Solidity.Source.EM E Γ α) = pure value := rfl
-
-theorem lift_halt (why : Solidity.Source.Halt) :
-    lift (Solidity.Source.EM.halt why : Solidity.Source.EM E Γ α) = halt why := rfl
-
-theorem run_attempt (action : AM E Γ α) (state : State E Γ) :
-    (attempt action).run state = match action.run state with
-      | (.ok value, after) => (.ok (.ok value), after)
-      | (.error (.source why), after) => (.ok (.error why), after)
-      | (.error (.refused receipt), after) => (.error (.refused receipt), after) := rfl
 
 /-- Exact compatibility of composition, including ordinary failure post-state. -/
 theorem lift_bind (action : Solidity.Source.EM E Γ α) (next : α → Solidity.Source.EM E Γ β) :
@@ -192,34 +165,9 @@ theorem lift_withLibraryCalldata (known : Bool) (ty : STy) (action : Solidity.So
   cases known <;> simp only [Solidity.Source.withLibraryCalldata, withLibraryCalldata]
   split <;> rfl
 
-theorem attempt_refused (receipt : Refusal E) (state : State E Γ) :
-    (attempt (refuse receipt : AM E Γ α)).run state = (.error (.refused receipt), state) := rfl
-
-theorem run_sub (locals : Locals E.layout Δ) (action : AM E Δ α)
-    (outer : Locals E.layout Γ) (state : St E) :
-    (sub locals action).run (outer, state) = match action.run (locals, state) with
-      | (.ok value, (next, after)) => (.ok (value, next), (outer, after))
-      | (.error why, (_, after)) => (.error why, (outer, after)) := rfl
-
-theorem sub_refused (receipt : Refusal E) (locals : Locals E.layout Δ) (state : State E Γ) :
-    (sub locals (refuse receipt : AM E Δ α)).run state = (.error (.refused receipt), state) := rfl
-
 section CheckRules
 variable (evaluate : RExpr E Γ .bool → AM E Γ Bool) (point : Point E Γ)
   (before after : State E Γ)
-
-theorem check_false
-    (evaluation : (evaluate point.site.guard.expression).run before = (.ok false, after)) :
-    (check evaluate point).run before =
-      (.error (.refused ⟨Γ, point, before, after⟩), after) := by
-  simp only [check, ExceptT.run, ExceptT.mk] at *
-  rw [evaluation]
-
-theorem check_true
-    (evaluation : (evaluate point.site.guard.expression).run before = (.ok true, after)) :
-    (check evaluate point).run before = (.ok (), after) := by
-  simp only [check, ExceptT.run, ExceptT.mk] at *
-  rw [evaluation]
 
 theorem check_error (why : Halt E)
     (evaluation : (evaluate point.site.guard.expression).run before = (.error why, after)) :
@@ -244,5 +192,17 @@ example {E : Env} (G : Glob E) (F : Fr) (state : St E) :
     (AM.attempt (AM.sub before.1 (AM.check evaluate point)) : AM E [] _).run (.nil, state) =
       (.error (.refused ⟨[.bool], point, before, after⟩), (.nil, state)) := by
   rfl
+
+/-- Whole-result compatibility through composed ordinary failure boundaries,
+including arbitrary legacy actions, runtime plans, calldata knowledge and states. -/
+example {E Γ Δ α β} (plan : FailureExecution.RuntimePlan) (known : Bool) (ty : STy)
+    (locals : Locals E.layout Δ) (first : Solidity.Source.EM E Δ α)
+    (next : α → Solidity.Source.EM E Δ β) (state : State E Γ) :
+    AM.forget ((AM.preflight plan (AM.withLibraryCalldata known ty
+      (AM.attempt (AM.sub locals (AM.lift first >>= fun v => AM.lift (next v)))))).run state) =
+    some ((FailureExecution.preflight plan (Solidity.Source.withLibraryCalldata known ty
+      (Solidity.Source.EM.attempt (Solidity.Source.EM.sub locals (first >>= next))))).run state) := by
+  rw [← AM.lift_bind, ← AM.lift_sub, ← AM.lift_attempt,
+    ← AM.lift_withLibraryCalldata, ← AM.lift_preflight, AM.lift_run, AM.forget_inject]
 
 end Solidity.Source.AssumptionV2
