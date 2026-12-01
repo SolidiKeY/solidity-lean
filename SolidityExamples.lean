@@ -282,8 +282,8 @@ import Solidity.Examples.Docs.ProseCalibrated.Allowance
 import Solidity.Examples.ElabTotal.AbiDecodeCongruence
 import Solidity.Examples.ElabTotal.AbiFnType
 import Solidity.Examples.ElabTotal.AbiTyExpr
-import Solidity.Examples.ElabTotal.CallValueCongruence
 import Solidity.Examples.ElabTotal.CallMemoryDispatch
+import Solidity.Examples.ElabTotal.CallValueCongruence
 import Solidity.Examples.ElabTotal.Context
 import Solidity.Examples.ElabTotal.Guard
 import Solidity.Examples.ElabTotal.HashCongruence
