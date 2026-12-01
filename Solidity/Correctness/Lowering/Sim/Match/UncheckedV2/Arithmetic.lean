@@ -86,30 +86,29 @@ theorem block_run {E : Source.Env} {R : List Source.STy} {M : Bool} {Γ : Source
     pure_bind]
   rfl
 
-/-- A read-only RHS may return a value or halt. Lift its derived execution
-through a local assignment and an explicit unchecked block, retaining failure
-poststates as well as successful writes. -/
+/-- Lift RHS execution through assignment and an unchecked block, preserving
+successful locals and both outcomes’ global poststates. Only success writes. -/
 private theorem assignment_block_run {E : Source.Env} {R : List Source.STy} {M : Bool}
     {Γ : Source.RCtx} {τ : Source.STy} (G : Source.Glob E) (F : Source.Fr)
-    (n nps : Nat) (ph : Option (Source.Ph E)) (src : Source.EMState E Γ)
+    (n nps : Nat) (ph : Option (Source.Ph E)) (src after : Source.EMState E Γ)
     (i : Source.Idx Γ τ) (e : Source.RExpr E Γ τ) (result : Except Source.Halt (Source.Val E.layout τ))
     (ran : (Source.evalE G {F with checked := false} (n+1) e).run src =
-      (result.map Source.RVal.val, src)) :
+      (result.map Source.RVal.val, after)) :
     (Source.execS G F (n+6) nps ph
       (Source.RStmt.block (R := R) (M := M) (k := .body)
         (.unchecked (.stmt (.expr (.assign (.local i) e)) .nil) .nil)) src.1).run (.nil, src.2) =
-      (result.map (fun v => Source.Out.normal (src.1.set i v)), (.nil, src.2)) := by
+      (result.map (fun v => Source.Out.normal (after.1.set i v)), (.nil, after.2)) := by
   have assigned : (Source.evalE G {F with checked := false} (n+2)
       (.assign (.local i) e)).run src =
       match result with
-      | .ok v => (.ok (.val v), (src.1.set i v, src.2))
-      | .error h => (.error h, src) := by
+      | .ok v => (.ok (.val v), (after.1.set i v, after.2))
+      | .error h => (.error h, after) := by
     cases result <;> dsimp only at *
     all_goals rw [Source.evalE, Source.Hoare.run_bind, ran]; rfl
   simp only [ExceptT.run] at assigned
   have sub : (Source.EM.sub src.1 (Source.evalE G {F with checked := false} (n+2)
       (.assign (.local i) e))).run (.nil, src.2) =
-      (result.map (fun v => (Source.RVal.val v, src.1.set i v)), (.nil, src.2)) := by
+      (result.map (fun v => (Source.RVal.val v, after.1.set i v)), (.nil, after.2)) := by
     simp only [Source.EM.sub, ExceptT.run, ExceptT.mk, assigned]
     cases result <;> rfl
   rw [Source.execS, Source.Hoare.run_bind, Source.execItems, Source.Hoare.run_bind,
@@ -129,7 +128,7 @@ theorem arithmetic_source {E : Source.Env} {R : List Source.STy} {M : Bool}
     (Source.execS G F (n+8) nps ph (arithmeticBlock (R := R) (M := M)
       t op dest (si a) (si b)) src.1).run (.nil, src.2) =
       (.ok (.normal (src.1.set dest (Source.intWrap t (op.calculate x y)))), (.nil, src.2)) := by
-  exact assignment_block_run G F (n+2) nps ph src dest
+  exact assignment_block_run G F (n+2) nps ph src src dest
     (.binary op.source (.local (si a)) (.local (si b)))
     (.ok (Source.intWrap t (op.calculate x y)))
     (wrapping_transport G F n src tgt t op si ti family a b x y hx hy readA readB).1
@@ -351,7 +350,7 @@ theorem negation_source {E : Source.Env} {R : List Source.STy} {M : Bool}
       (SignedWidthCasts.ty bits valid) i a h) src.1).run (.nil, src.2) =
       (.ok (.normal (src.1.set i (Source.intWrap (SignedWidthCasts.ty bits valid) (-x)))),
         (.nil, src.2)) := by
-  apply assignment_block_run G F (n+2) nps ph src i _
+  apply assignment_block_run G F (n+2) nps ph src src i _
     (.ok (Source.intWrap (SignedWidthCasts.ty bits valid) (-x)))
   rw [Checker.SourceAssociation.identity_eval]
   exact SignedNegation.source_local_run bits valid G F n src a x hx read
@@ -485,7 +484,7 @@ theorem unsigned_quotrem_simulates {E : Source.Env} {R : List Source.STy} {M : B
     have arithmetic := UnsignedQuotRem.locals_zero bits valid G {F with checked := false}
       0 src tgt rem si ti family a b x hx readA readB
     have sourceRun : run 10 = (.error (.revert (Source.panicData .divZero)), (.nil, src.2)) := by
-      apply assignment_block_run G F 4 nps ph src dest _ (.error (.revert (Source.panicData .divZero)))
+      apply assignment_block_run G F 4 nps ph src src dest _ (.error (.revert (Source.panicData .divZero)))
       rw [adapted]
       exact arithmetic.1
     have targetRun (n : Nat) : program.runF n tgt =
@@ -507,7 +506,7 @@ theorem unsigned_quotrem_simulates {E : Source.Env} {R : List Source.STy} {M : B
     let sv : Source.Val E.layout (.int t) := .int (UnsignedQuotRem.calculate rem x y) bound
     let tv := integerValue t (UnsignedQuotRem.calculate rem x y) bound
     have sourceRun : run 10 = (.ok (.normal (src.1.set dest sv)), (.nil, src.2)) := by
-      apply assignment_block_run G F 4 nps ph src dest _ (.ok sv)
+      apply assignment_block_run G F 4 nps ph src src dest _ (.ok sv)
       rw [adapted]
       exact arithmetic.1
     have targetRun (n : Nat) : program.runF n tgt =
