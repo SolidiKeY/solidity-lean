@@ -8,6 +8,20 @@ namespace Solidity.Source.AssumptionV2
 
 variable {E : Env} {Γ : RCtx} {α : Type}
 
+namespace AM
+section CheckRules
+variable (evaluate : RExpr E Γ .bool → AM E Γ Bool) (point : Point E Γ)
+  (before after : State E Γ)
+
+theorem check_error (why : Halt E)
+    (evaluation : (evaluate point.site.guard.expression).run before = (.error why, after)) :
+    (check evaluate point).run before = (.error why, after) := by
+  simp only [check, ExceptT.run, ExceptT.mk] at *
+  rw [evaluation]
+
+end CheckRules
+end AM
+
 /-- All-input horizon approximation. Only finite timeout can gain information;
 completion, ordinary failure and refusal must keep the entire result and state. -/
 def Below (left right : AM E Γ α) : Prop :=
@@ -1027,5 +1041,104 @@ example (G : Glob E) (F : Fr) (state : St E) :
   dsimp only
   rw [ForStep.run_legacy]
   rfl
+
+/-- Primitive control only: actual Source assignment mutates the guard local;
+refusal retains both snapshots through a catch boundary and local unwinding. -/
+example {E : Env} (G : Glob E) (F : Fr) (state : St E) :
+    let guard : Guard E [.bool] := ⟨"assign-false", .assign (.local .here) (.bool false)⟩
+    let point : Point E [.bool] :=
+      ⟨.items (R := []) (M := false) (k := .body) guard .nil, [], [], G, F, 0, none, none, true⟩
+    let evaluate := fun e => AM.lift (do
+      let .bool value ← getV (← evalE G F 3 e)
+      pure value)
+    let before : State E [.bool] := (.cons (.bool true) .nil, state)
+    let after : State E [.bool] := (.cons (.bool false) .nil, state)
+    (AM.attempt (AM.sub before.1 (AM.check evaluate point)) : AM E [] _).run (.nil, state) =
+      (.error (.refused ⟨[.bool], point, before, after⟩), (.nil, state)) := by
+  rfl
+
+/-- Whole-result compatibility through composed ordinary failure boundaries,
+including arbitrary legacy actions, runtime plans, calldata knowledge and states. -/
+example {E Γ Δ α β} (plan : FailureExecution.RuntimePlan) (known : Bool) (ty : STy)
+    (locals : Locals E.layout Δ) (first : Solidity.Source.EM E Δ α)
+    (next : α → Solidity.Source.EM E Δ β) (state : State E Γ) :
+    AM.forget ((AM.preflight plan (AM.withLibraryCalldata known ty
+      (AM.attempt (AM.sub locals (AM.lift first >>= fun v => AM.lift (next v)))))).run state) =
+    some ((FailureExecution.preflight plan (Solidity.Source.withLibraryCalldata known ty
+      (Solidity.Source.EM.attempt (Solidity.Source.EM.sub locals (first >>= next))))).run state) := by
+  rw [← AM.lift_bind, ← AM.lift_sub, ← AM.lift_attempt,
+    ← AM.lift_withLibraryCalldata, ← AM.lift_preflight, AM.lift_run, AM.forget_inject]
+
+namespace ArgumentStep
+variable {E : Env} {Γ : RCtx}
+
+/-- Concrete order control: both operands mutate the same Source local. The
+final locals distinguish legacy right-first from viaIR left-first; the returned
+pair remains in syntactic operand order. -/
+example {E : Env} (G : Glob E) (F : Fr) (state : St E) :
+    let h : ArgumentHandler E [.bool] := legacyHandler G F 3 none true
+    let a : RExpr E [.bool] .bool := .assign (.local .here) (.bool true)
+    let b : RExpr E [.bool] .bool := .assign (.local .here) (.bool false)
+    (pair .legacy h [] a b).run (.cons (.bool false) .nil, state) =
+      (.ok (.val (.bool true), .val (.bool false)), (.cons (.bool true) .nil, state)) ∧
+    (pair .viaIR h [] a b).run (.cons (.bool false) .nil, state) =
+      (.ok (.val (.bool true), .val (.bool false)), (.cons (.bool false) .nil, state)) := by
+  exact ⟨rfl, rfl⟩
+
+/-- Open-handler refusal control, not a whole-program reachability claim. The
+handler checks an actual state-mutating Source guard at the requested path.
+Only the first requested operand handler runs, with exact before/after refusal
+snapshots; this control does not evaluate the requested operand expression. -/
+example {E : Env} (G : Glob E) (F : Fr) (state : St E) :
+    let guard : Guard E [.bool] := ⟨"operand-visit", .assign (.local .here) (.bool false)⟩
+    let point := fun path => (⟨.items (R := []) (M := false) (k := .body) guard .nil,
+      path, [], G, F, 0, none, none, true⟩ : Point E [.bool])
+    let before : State E [.bool] := (.cons (.bool true) .nil, state)
+    let after : State E [.bool] := (.cons (.bool false) .nil, state)
+    let h : ArgumentHandler E [.bool] := fun path _ => do
+      AM.check (fun e => AM.lift (do let .bool v ← getV (← evalE G F 3 e); pure v)) (point path)
+      AM.halt .timeout
+    (pair .legacy h [7] (.bool true) (.bool true)).run before =
+      (.error (.refused ⟨[.bool], point [7, 1], before, after⟩), after) ∧
+    (pair .viaIR h [7] (.bool true) (.bool true)).run before =
+      (.error (.refused ⟨[.bool], point [7, 0], before, after⟩), after) := by
+  exact ⟨rfl, rfl⟩
+
+/-- Ordinary failure and insufficient-fuel handlers cannot become refusals;
+empty argument lists complete without consulting the handler. -/
+example {E Γ} (state : State E Γ) (why : Solidity.Source.Halt) (e : RExpr E Γ .bool) :
+    let h : ArgumentHandler E Γ := fun _ _ => AM.halt why
+    (args h [] .nil).run state = (.ok .nil, state) ∧
+    (args h [] (.cons e .nil)).run state = (.error (.source why), state) := by
+  exact ⟨rfl, rfl⟩
+
+end ArgumentStep
+
+namespace BuiltinStep
+variable {E : Env} {Γ : RCtx}
+open Solidity.Source.EM Solidity.Roadmap
+
+/-- Actual argument mutation precedes builtin completion or ordinary panic.
+These controls use the real predecessor evaluator, not a synthetic callback. -/
+example {E : Env} (G : Glob E) (F : Fr) (state : St E) :
+    let h : ArgumentHandler E [.bool] := ArgumentStep.legacyHandler G F 6 none true
+    let yes : RArgs E [.bool] [.bool] := .cons (.assign (.local .here) (.bool true)) .nil
+    let no : RArgs E [.bool] [.bool] := .cons (.assign (.local .here) (.bool false)) .nil
+    (run G F 6 h [] .assert yes (.tuple [])).run (.cons (.bool false) .nil, state) =
+      (.ok .unit, (.cons (.bool true) .nil, state)) ∧
+    (run G F 6 h [] .assert no (.tuple [])).run (.cons (.bool true) .nil, state) =
+      (.error (.source (.revert (panicData .assert))), (.cons (.bool false) .nil, state)) := by
+  exact ⟨rfl, rfl⟩
+
+/-- Insufficient argument fuel and ordinary revert retain their exact state;
+no ordinary failure is reclassified as assumption refusal. -/
+example {E : Env} (G : Glob E) (F : Fr) (state : State E Γ) :
+    (run G F 0 (ArgumentStep.legacyHandler G F 0 none true) [] .assert
+      (.cons (.bool true) .nil) (.tuple [])).run state = (.error (.source .timeout), state) ∧
+    (run G F 1 (ArgumentStep.legacyHandler G F 1 none true) [] .revert .nil
+      (.tuple [])).run state = (.error (.source (.revert [])), state) := by
+  exact ⟨rfl, rfl⟩
+
+end BuiltinStep
 
 end Solidity.Source.AssumptionV2
