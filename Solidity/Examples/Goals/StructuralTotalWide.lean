@@ -1653,7 +1653,11 @@ example (b : Nat) (K : AliasEnv) : ∃ out,
 -- A real none-return call goes through one expansion level.
 example (b : Nat) (f : Name) : ∃ out,
     Evm.Memory.Calls.compile b (Evm.Frag.init Γ)
-      (.cons (.call f .nil .none (.nil : Prog C [] [])) .nil) = some out := ⟨_, rfl⟩
+      (.cons (.call f .nil .none (.nil : Prog C [] [])) .nil) = some out := by
+  rw [calls_compile_eq]
+  change ∃ out, callsAtHeight b 1 _ _ = some out
+  rw [callsAtHeight_succ, callsProgramUsing_cons, callsStatementUsing_call, callsExpandCall_none]
+  exact ⟨_, rfl⟩
 
 -- Supported expansion consumes one level for arbitrary bodies, without a cap.
 example {ps Γf : Ctx} (f : Name) (args : Args C Γ ps) (body : Prog C ps Γf) :
@@ -1690,6 +1694,9 @@ example (b : Nat) (f : Name) :
 example (b : Nat) (f : Name) (r : Var) (res : Option (Idx Γ (.val .uint))) : ∃ out,
     Evm.Memory.Calls.compile b (Evm.Frag.init Γ)
       (.cons (.call f .nil (.val .uint r res) (.nil : Prog C [.val .uint] [.val .uint])) .nil) = some out := by
+  rw [calls_compile_eq]
+  change ∃ out, callsAtHeight b 1 _ _ = some out
+  rw [callsAtHeight_succ, callsProgramUsing_cons, callsStatementUsing_call, callsExpandCall_val]
   cases res <;> exact ⟨_, rfl⟩
 
 -- At depth zero the existing finite-memory certificate enforces the push guard.
@@ -1698,5 +1705,41 @@ example (b : Nat) (P : Prog C Γ Γ) (out)
     Evm.Prog.pushes P = 0 := by
   rw [calls_compile_eq, hh] at ho
   exact calls_zero_pushes_zero ho
+
+-- Refusal persists at every positive expansion depth, not just public sample height.
+example (b n : Nat) (f : Name) (R : RefTy) (r : Var) :
+    callsAtHeight b (n + 1) (Evm.Frag.init Γ)
+      (.cons (.call f .nil (.storage R r) (.nil : Prog C [.alias R] [.alias R])) .nil) = none := by
+  rw [callsAtHeight_succ, callsProgramUsing_cons, callsStatementUsing_call, callsExpandCall_storage]
+  rfl
+
+example (b n : Nat) (f : Name) :
+    callsAtHeight b (n + 1) (Evm.Frag.init Γ)
+      (.cons (.call f .nil (.rets .nil) (.nil : Prog C [] [])) .nil) = none := by
+  rw [callsAtHeight_succ, callsProgramUsing_cons, callsStatementUsing_call, callsExpandCall_rets]
+  rfl
+
+example (f : Name) (r : Var) : ∃ out,
+    Evm.Memory.Calls.compile 1 (Evm.Frag.init Γ)
+      (.cons (.call f .nil (.mem (.array .uint) r rfl rfl)
+        (.nil : Prog C [.mem (.array .uint)] [.mem (.array .uint)])) .nil) = some out := by
+  rw [calls_compile_eq]
+  change ∃ out, callsAtHeight 1 1 _ _ = some out
+  rw [callsAtHeight_succ, callsProgramUsing_cons, callsStatementUsing_call, callsExpandCall_mem]
+  exact ⟨_, rfl⟩
+
+-- Intercepted scopes recursively use the actual successor-depth selector.
+example (b n : Nat) : ∃ out,
+    callsStatementUsing (C := C) b (callsExpandCall b (callsAtHeight b n))
+      (Evm.Frag.init Γ) (.block .nil) = some out := by
+  rw [callsStatementUsing_block, callsProgramUsing_nil]
+  exact ⟨_, rfl⟩
+
+example (b n : Nat) : ∃ out,
+    callsStatementUsing (C := C) b (callsExpandCall b (callsAtHeight b n))
+      (Evm.Frag.init Γ) (.ite (.simple (.bool true)) .nil .nil) = some out := by
+  rw [callsStatementUsing_ite]
+  simp only [callsProgramUsing_nil]
+  exact ⟨_, rfl⟩
 
 end Solidity.Examples.Goals.StructuralTotalWide
