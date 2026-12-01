@@ -1,5 +1,6 @@
 import Solidity.Examples.ElabTotal.MeasureV2
 import Solidity.Syntax.Elab.MeasureV3
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 
 /-!
 # The v3 measure's synthetic-edge boundary
@@ -136,5 +137,71 @@ example : let C := { C0 with widths := [("a#bytes", 1)] }
   rw [(bytesPure_other C {}).2.1 "a"] at hb
   cases hb
   decide
+
+
+private theorem nestedPrefixOne : "bytes1".startsWith "#bytesPrefix" = false := by
+  rw [Correctness.Lowering.Total.FunctionTypeParserLaws.startsWith_lit]
+  decide
+
+private theorem nestedPrefixTwo : "bytes2".startsWith "#bytesPrefix" = false := by
+  rw [Correctness.Lowering.Total.FunctionTypeParserLaws.startsWith_lit]
+  decide
+
+private theorem nestedPrefixAbi : "abi.encode".startsWith "#bytesPrefix" = false := by
+  rw [Correctness.Lowering.Total.FunctionTypeParserLaws.startsWith_lit]
+  decide
+
+private theorem nestedTypeOne : bytesTy? "bytes1" = some 1 := by
+  rw [Correctness.Lowering.Total.FunctionTypeRoundTrip.bytesTy?_mk]
+  decide
+
+private theorem nestedTypeTwo : bytesTy? "bytes2" = some 2 := by
+  rw [Correctness.Lowering.Total.FunctionTypeRoundTrip.bytesTy?_mk]
+  decide
+
+private theorem nestedTypeAbi : bytesTy? "abi.encode" = none := by
+  rw [Correctness.Lowering.Total.FunctionTypeRoundTrip.bytesTy?_mk]
+  decide
+
+private theorem nestedWidthOne : bytesOf? C0 {} (.call "bytes1" [.num 0]) = some 1 := by
+  rw [bytesOf?_call, nestedTypeOne]
+
+private theorem nestedWidthTwo : bytesOf? C0 {} (.call "bytes2" [.call "bytes1" [.num 0]]) = some 2 := by
+  rw [bytesOf?_call, nestedTypeTwo]
+
+private theorem nestedConvertOne : bytesPure C0 {} (.call "bytes1" [.num 0]) =
+    .ok (.call "uint8" [.num 0]) := by
+  rw [bytesPure_call C0 {} "bytes1" _ (by decide)]
+  simp only [nestedPrefixOne, nestedTypeOne, Bool.false_and, Bool.false_eq_true, if_false,
+    List.mapM_cons, List.mapM_nil, (bytesPure_other C0 {}).1 0, pure_bind]
+  rfl
+
+private theorem nestedConvertTwo : bytesPure C0 {} (.call "bytes2" [.call "bytes1" [.num 0]]) =
+    .ok (widenBytes 1 2 (.call "uint8" [.num 0])) := by
+  rw [bytesPure_call C0 {} "bytes2" _ (by decide)]
+  simp only [nestedPrefixTwo, nestedTypeTwo, Bool.false_and, Bool.false_eq_true, if_false,
+    List.mapM_cons, List.mapM_nil, nestedConvertOne, bind, Except.bind, pure, Except.pure, nestedWidthOne]
+  rfl
+
+private theorem nestedTuple : bytesPure C0 {} (.tuple [.call "bytes2" [.call "bytes1" [.num 0]]]) =
+    .ok (.tuple [widenBytes 1 2 (.call "uint8" [.num 0])]) := by
+  rw [bytesPure_tuple]
+  simp only [List.mapM_cons, List.mapM_nil, nestedConvertTwo, pure_bind]
+  rfl
+
+/-- `abi.encode((bytes2(bytes1(0)),))` combines nested byte conversion
+with tuple-member marking. The complete preprocessing bound needs no child
+hypotheses and permits the actual node growth. -/
+example : let e := RawExpr.call "abi.encode" [.tuple [.call "bytes2" [.call "bytes1" [.num 0]]]]
+    let out := RawExpr.call "abi.encode" [.tuple [.call (abiBytesMark 2) [widenBytes 1 2 (.call "uint8" [.num 0])]]]
+    bytesPure C0 {} e = .ok out ∧ e.nodes < out.nodes ∧ out.nodes + 3 ≤ 4 * e.nodes := by
+  intro e out
+  have h : bytesPure C0 {} e = .ok out := by
+    rw [bytesPure_call C0 {} "abi.encode" _ (by decide)]
+    simp only [nestedPrefixAbi, nestedTypeAbi, Bool.false_and, Bool.false_eq_true, if_false,
+      List.mapM_cons, List.mapM_nil, nestedTuple, bind, Except.bind, pure, Except.pure,
+      List.zip_cons_cons, List.zip_nil_left, List.map_cons, List.map_nil, nestedWidthTwo]
+    rfl
+  exact ⟨h, by decide, ElabV3.bytesPure_nodes C0 {} e out h⟩
 
 end Solidity.Examples.ElabTotalMeasureV3
