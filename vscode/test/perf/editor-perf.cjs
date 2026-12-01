@@ -22,12 +22,22 @@ const {evidence}=require('../witness.cjs');
 const {view}=require('./view.cjs');
 const {notificationTiming}=require('./notification-timing.cjs');
 const root=path.resolve(__dirname,'../../..'),corpus=path.join(root,'Solidity/Examples/Benchmark');
+const featureBudgets=Object.freeze({hover:300,completion:300,signatureHelp:300,definition:300,codeLens:300,diagnosticsAfterEdit:300,counterexampleView:300,verifyFunction:1000});
+const trialsPerFile=20;
 const hash=text=>createHash('sha256').update(text).digest('hex');
 function sources(directory){return fs.readdirSync(directory,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>e.isDirectory()?sources(path.join(directory,e.name)):e.isFile()&&e.name.endsWith('.sol')?[path.join(directory,e.name)]:[]);}
 function percentile(values,p){const sorted=[...values].sort((a,b)=>a-b);return sorted[Math.ceil(sorted.length*p)-1];}
 function summarize(samples){return Object.fromEntries(Object.entries(samples).map(([name,rows])=>[name,{samples:rows.length,p50Ms:percentile(rows,.5),p95Ms:percentile(rows,.95),budgetMs:name==='verifyFunction'?1000:300}]));}
 function assertBudgets(perFile,elapsedMs){
   assert.ok(perFile.length,'No benchmark Solidity sources');
+  for(const file of perFile){
+    assert.deepEqual(Object.keys(file.features).sort(),Object.keys(featureBudgets).sort(),'Every source must measure all eight editor features');
+    for(const [name,r] of Object.entries(file.features)){
+      assert.equal(r.samples,trialsPerFile,'Every feature needs 20 recorded samples');
+      assert.equal(r.budgetMs,featureBudgets[name],'Feature budget cannot be overridden');
+      assert.ok(Number.isFinite(r.p50Ms)&&r.p50Ms>=0&&r.p95Ms>=r.p50Ms,'Invalid latency distribution');
+    }
+  }
   const failed=perFile.flatMap(file=>Object.entries(file.features).filter(([,r])=>!Number.isFinite(r.p95Ms)||r.p95Ms>=r.budgetMs).map(([name,r])=>({file:file.file,name,...r})));
   assert.ok(Number.isFinite(elapsedMs)&&elapsedMs<120000,'Whole perf run must be under two minutes');
   assert.deepEqual(failed,[],'p95 latency budget exceeded; diagnostics: vscode/src/lsp-server.cjs SolidityService.schedule/analyze and vscode/src/lsp-worker.cjs execute -> scripts/solc-ast.mjs compileFixture');
@@ -35,8 +45,8 @@ function assertBudgets(perFile,elapsedMs){
 async function run(){
   const began=performance.now(),files=sources(corpus);assert.ok(files.length,'No benchmark Solidity sources');
   const incoming=new PassThrough(),outgoing=new PassThrough(),server=startServer(incoming,outgoing),rpc=new RpcPeer(outgoing,incoming);
-  const samples=Object.fromEntries(['hover','completion','signatureHelp','definition','codeLens','diagnosticsAfterEdit','counterexampleView','verifyFunction'].map(name=>[name,[]]));
-  const perFile=[],waiters=new Set(),diagnosticPhases=[],compiling=new Map();let activeView,backendCalls=0,latestReport;
+  const samples=Object.fromEntries(Object.keys(featureBudgets).map(name=>[name,[]]));
+  const perFile=[],waiters=new Set(),diagnosticPhases=[],compiling=new Map();let activeView,backendCalls=0,latestReport,editWork;
   rpc.onNotification('solidityLean/report',params=>{latestReport=params;activeView?.receive(params);});
   rpc.onNotification('solidityLean/status',params=>{if(params.state==='compiling')compiling.set(params.uri+':'+params.version,performance.now());});
   rpc.onNotification('textDocument/publishDiagnostics',params=>{for(const waiter of waiters)waiter(params);});
@@ -46,6 +56,19 @@ async function run(){
   try{
     await request('initialize',{rootUri:pathToFileURL(root).href,capabilities:{},initializationOptions:{settings:{automaticVerification:'never',workers:1}}});
     rpc.notify('initialized',{});
+    // Attribute edit overhead without replacing any work or changing its endpoint.
+    for(const [method,field,cpuField] of [['change','changeMs','changeCpuMs'],['fingerprint','fingerprintMs','fingerprintCpuMs']]){
+      const original=server.service[method];
+      server.service[method]=function(...args){
+        const work=editWork,start=performance.now(),cpu=work?process.cpuUsage():null;
+        try{return original.apply(this,args);}finally{if(work){
+          work[field]+=performance.now()-start;
+          // Process CPU includes V8 helper threads, but excludes compiler children.
+          // Keep wall time authoritative: off-CPU stalls are still editor latency.
+          const used=process.cpuUsage(cpu);work[cpuField]+=(used.user+used.system)/1000;
+        }}
+      };
+    }
     // Only Lean work is replaced. Real solc, indexing, project snapshots,
     // fingerprinting, validation, publication and JSON-RPC stay on the path.
     server.service.testing.verify=async task=>{
@@ -75,7 +98,7 @@ async function run(){
       const first=await verify();assert.equal(first.results[0].status,'refuted');assert.ok(latestReport);
       const before=Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.length]));
       await activeView.show();
-      for(let trial=-1;trial<20;trial++){
+      for(let trial=-1;trial<trialsPerFile;trial++){
         recording=trial>=0;
         assert.ok(await measure('hover',()=>request('textDocument/hover',{textDocument:ref(),position:point})),'nonempty hover');
         const completion=await measure('completion',()=>request('textDocument/completion',{textDocument:ref(),position:point}));assert.ok(completion.items.some(i=>i.label===fn.name));
@@ -88,15 +111,18 @@ async function run(){
         // Fresh report resets view selection; includes symbol/definition queries.
         await measure('counterexampleView',()=>activeView.show());
         const next=text+'\n// editor latency trial '+trial+'\n',nextVersion=version+1;
+        editWork={changeMs:0,changeCpuMs:0,fingerprintMs:0,fingerprintCpuMs:0};
         const receipt=await notificationTiming({waiters,
           // didChange immediately migrates diagnostics; await actual compilation.
           accept:params=>params.uri===uri&&params.version===nextVersion&&!!doc.compiled,
           send:()=>rpc.notify('textDocument/didChange',{textDocument:{uri,version:nextVersion},contentChanges:[{range:{start:language.position(text,text.length),end:language.position(text,text.length)},text:next.slice(text.length)}]})
         });
+        const work=editWork;editWork=null;
         if(recording){
           samples.diagnosticsAfterEdit.push(receipt.elapsedMs);
           const resumedAt=performance.now();
-          diagnosticPhases.push({file:path.relative(root,file),trial,
+          diagnosticPhases.push({file:path.relative(root,file),trial,...work,
+            debounceAndDispatchMs:compiling.get(uri+':'+nextVersion)-receipt.startedAt-work.changeMs-work.fingerprintMs,
             scheduleAndRefreshMs:compiling.get(uri+':'+nextVersion)-receipt.startedAt,
             compileMs:doc.compileMs,
             indexAndPublicationMs:receipt.receivedAt-compiling.get(uri+':'+nextVersion)-doc.compileMs,
@@ -117,7 +143,7 @@ async function run(){
     activeView?.dispose();await request('shutdown',{});rpc.close();server.peer.close();incoming.destroy();outgoing.destroy();
   }
   const results=summarize(samples),elapsedMs=performance.now()-began;
-  console.log(JSON.stringify({schemaVersion:2,node:process.version,scope:'All recursive .sol files in Benchmark; real compiler and LSP byte framing; injected zero-work Lean proof; VS Code API mock, no renderer timing',diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile:20,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
+  console.log(JSON.stringify({schemaVersion:2,node:process.version,scope:'All recursive .sol files in Benchmark; real compiler and LSP byte framing; injected zero-work Lean proof; VS Code API mock, no renderer timing',diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
   for(const [name,r] of Object.entries(results))console.error(name+': p50='+r.p50Ms.toFixed(2)+'ms p95='+r.p95Ms.toFixed(2)+'ms budget<'+r.budgetMs+'ms');
   assertBudgets(perFile,elapsedMs);
 }
