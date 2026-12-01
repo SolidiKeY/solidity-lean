@@ -113,4 +113,7 @@ private def loopPreparation (prepared : Bool) : Except String Unit := do
   | .error msg => msg.endsWith "and is evaluated again each iteration"
   | _ => false)
 
+-- Public helper export has no width, canonicality or admission premise.
+#check @updateStmt_context
+
 end Solidity.Examples.Lowering.Sim.UncheckedEntryV2
