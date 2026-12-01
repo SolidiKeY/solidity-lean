@@ -87,3 +87,37 @@ test('diagnostics waiter fails closed and cleans up on timeout or send failure',
     assert.equal(waiters.size,0);
   }finally{t.mock.timers.reset();}
 });
+
+const language=require('../src/language-services.cjs');
+test('index range memoization preserves independent coordinates and source boundaries',()=>{
+  const text='é\r\nx',node={nodeType:'Identifier',src:'0:2:0'};
+  const index=language.index(text,{nodeType:'SourceUnit',id:1,src:'0:5:0',nodes:[node]});
+  const expected={start:{line:0,character:0},end:{line:0,character:1}};
+  assert.deepEqual(index.nodeRange(node),expected);
+  const first=index.nodeRange(node);first.start.line=99;first.end.character=99;
+  assert.deepEqual(index.nodeRange(node),expected,'cached coordinates cannot be mutated by callers');
+  for(const src of ['1:1:0','2:1:0','3:1:0','0:6:0','0:2:1','invalid']){
+    assert.equal(index.nodeRange(node,src),null,src);
+    assert.equal(index.nodeRange(node,src),null,'repeated invalid range '+src);
+  }
+  assert.deepEqual(index.nodeRange(node,'4:1:0'),{start:{line:1,character:0},end:{line:1,character:1}});
+  node.src='4:1:0';assert.deepEqual(index.nodeRange(node),index.nodeRange(node,'4:1:0'));
+});
+test('range caches isolate origins and edited indexes, including equal source offsets',()=>{
+  const main={nodeType:'Identifier',src:'2:1:0'},foreign={nodeType:'Identifier',src:'2:1:1'};
+  const ast={nodeType:'SourceUnit',id:1,src:'0:3:0',nodes:[main]};
+  const other={nodeType:'SourceUnit',id:2,src:'0:3:1',nodes:[foreign]};
+  const index=language.index('abc',ast,{asts:{main:ast,other},files:{
+    main:{text:'abc',path:'/main.sol'},other:{text:'a\nb',path:'/other.sol'}
+  }});
+  const inline={start:{line:0,character:2},end:{line:0,character:3}};
+  const newline={start:{line:1,character:0},end:{line:1,character:1}};
+  assert.deepEqual(index.nodeRange(main),inline);assert.deepEqual(index.nodeRange(foreign),newline);
+  assert.equal(index.nodeRange(main,foreign.src),null,'foreign source ids stay rejected');
+  const edited=language.index('a\nb',ast);
+  assert.deepEqual(edited.nodeRange(main),newline);assert.deepEqual(index.nodeRange(main),inline);
+  // Origin metadata is exposed by the index; changing it must not reuse stale coordinates.
+  index.origins.get(main).text='a\nb';assert.deepEqual(index.nodeRange(main),newline);
+  index.origins.get(main).sourceId=2;assert.equal(index.nodeRange(main),null);
+  assert.deepEqual(index.nodeRange(main,'2:1:2'),newline);
+});
