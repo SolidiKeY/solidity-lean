@@ -153,6 +153,57 @@ theorem store_load_frame {C : Contract} {Γ : Ctx} (source : Solidity.State C Γ
     using WordWrite.roundtrip before after (EnvironmentIsolation.entry source s)
       address (BitVec.ofFin word) tail capacity
 
+/-- A selected primitive local obtains its byte image from the original Input.
+Preparation replaces payload bytes 0..31 before the existing metadata relocation;
+this is not a simultaneous all-local layout or lossless source-memory encoding.
+The static read code is independent of the source state and represented word. -/
+theorem input_read {C : Contract} {Γ Δ : Ctx} {F : Evm.Frag Γ}
+    {P : Solidity.Prog C Γ Δ} {b L frame : Nat}
+    (r : Evm.Compiler.Compilation b F P) {base : Nat → Fin Evm.W}
+    {source : Solidity.State C Γ} {machine : Evm.Machine}
+    (input : r.Input L frame base source machine) {p : PrimTy} (i : Idx Γ (.val p))
+    (before after : List UInt8) (s : State) (tail : Scalar.Stack)
+    (capacity : tail.length + 1 ≤ 1024) :
+    let value := Scalar.encodeValue p (source.env.get i)
+    let prepared : State := { s with data := ⟨s.data.stack,
+      Environment.writeBytes s.data.memory 0 (Semantics.wordBytes value.toNat)⟩ }
+    let entered := EnvironmentIsolation.entry source prepared
+    ∃ word : Fin Evm.W, value = BitVec.ofNat 256 word.val ∧
+      Evm.run (Evm.compileSimple b (Solidity.Simple.local (C := C) i)) machine =
+        .ok (machine.push (.val word)) 0 ∧
+      checkedAdvance 2 (before ++ (encode (WordRead.code 160) ++ after))
+        (entered.withControl ⟨before.length, tail⟩) =
+        some (entered.withControl ⟨before.length + 34, value :: tail⟩, none) ∧
+      ∀ observation : ByteObservation,
+        ObservesBytes (before ++ (encode (WordRead.code 160) ++ after))
+          (entered.withControl ⟨before.length, tail⟩) observation ↔
+        ObservesBytes (before ++ (encode (WordRead.code 160) ++ after))
+          (entered.withControl ⟨before.length + 34, value :: tail⟩) observation := by
+  dsimp only
+  let value := Scalar.encodeValue p (source.env.get i)
+  let prepared : State := { s with data := ⟨s.data.stack,
+    Environment.writeBytes s.data.memory 0 (Semantics.wordBytes value.toNat)⟩ }
+  have image : Environment.readMemory
+      (EnvironmentIsolation.entry source prepared).data.memory (160 : Scalar.Word).toNat 32 =
+      Semantics.wordBytes value.toNat := by
+    change Environment.readMemory (EntryRelocation.memory source
+      (Environment.writeBytes s.data.memory 0 (Semantics.wordBytes value.toNat)))
+      (160 + 0) 32 = _
+    rw [EntryRelocation.read_recover]
+    simpa only [Environment.wordBytes_length] using
+      Environment.read_written (Semantics.wordBytes value.toNat) 0 s.data.memory
+  obtain ⟨word, loaded, encoded⟩ := LocalCoordinates.input_word r input i
+  refine ⟨word, encoded, ?_, ?_, ?_⟩
+  · change Evm.Out.ok (machine.push (machine.mem (Evm.lvl b i))) 0 = _
+    rw [← LocalCoordinates.read b machine.mem i, loaded]
+  · exact WordRead.placed before after (EnvironmentIsolation.entry source prepared)
+      160 value tail image capacity
+  · intro observation
+    exact WordRead.observes_iff before after (EnvironmentIsolation.entry source prepared)
+      160 value tail image capacity observation
+
+#print axioms input_read
+
 #print axioms intrinsic_store_load
 #print axioms store_load_frame
 

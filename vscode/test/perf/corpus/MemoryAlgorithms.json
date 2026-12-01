@@ -1,0 +1,355 @@
+[
+  {
+    "input": "Solidity/Examples/Benchmark/MemoryAlgorithms/ArrayEquals.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "5addd0a022665ea7edabe5fd04eb3c263ce061170575b72edc5634d91183d5f7",
+    "fixture": "fixtures/MemoryAlgorithms/ArrayEquals.sol",
+    "fixtureSha256": "c536fa6ed5fe95c48d558ddb5cdac0fd7bc70578cec0ed0e5d49eb685298d4e8",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/MemoryAlgorithms/ArrayEquals.lean",
+      "sha256": "5addd0a022665ea7edabe5fd04eb3c263ce061170575b72edc5634d91183d5f7"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Equality of two memory arrays\n\nSource: the Dafny guide, sections \"Loop Invariants\" and \"Quantifiers\"\n(pinned): <https://raw.githubusercontent.com/dafny-lang/dafny/0b85e632f110f2a078e22cf1f0e94b976ed571ba/docs/OnlineTutorial/guide.md>.\nProgram: compare the lengths, then scan while the elements agree.\nAdaptation: uint256 memory arrays.\nNatural specification: the result is true exactly when the lengths agree\nand every element agrees. Invariant: the elements below `i` agree;\nvariant `a.length - i`."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/dafny-lang/dafny/0b85e632f110f2a078e22cf1f0e94b976ed571ba/docs/OnlineTutorial/guide.md"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "ArrayEquals",
+          "startLine": 19,
+          "endLine": 31
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/MemoryAlgorithms/BubbleSort.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "24fd2d77ba9373eba568748b62cf1e41e7b56d78730fbb16f4a331c528f14f4d",
+    "fixture": "fixtures/MemoryAlgorithms/BubbleSort.sol",
+    "fixtureSha256": "6fcda367a87daf2e203039186d44afa78b7f3cc28fea6f64bd70d2e0b37cb184",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/MemoryAlgorithms/BubbleSort.lean",
+      "sha256": "24fd2d77ba9373eba568748b62cf1e41e7b56d78730fbb16f4a331c528f14f4d"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Bubble sort of a small memory array\n\nSource: <https://raw.githubusercontent.com/TheAlgorithms/Solidity/08cba51fb38e276062b0c9791d7e0ee494ffa903/src/Sorts/BubbleSort.sol>\n(TheAlgorithms/Solidity, `BubbleSort.bubbleSort`).\nChanges: the spelling of `contract!{ \u2026 }`; `length` renamed `n` (a\nreserved word here) and `i--` written `i -= 1`; the comments dropped; at most eight elements (`requires`); the array sorted in\nplace and not returned (a function here returns value types only), so the\nclauses read `_arr` itself.\nNatural specification: the result is sorted and a permutation of the\ninput (`NaturalSpec`). Outer invariant: the suffix from `i` is sorted and\nholds the largest elements; inner invariant: `arr[j]` is the maximum of\n`arr[0..j]`.  The permutation half needs the entry memory, which the\nsurface does not snapshot, and multiset syntax; the contract states the\nsortedness half and `NaturalSpec` keeps the whole target."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/TheAlgorithms/Solidity/08cba51fb38e276062b0c9791d7e0ee494ffa903/src/Sorts/BubbleSort.sol"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Removed the single DSL semicolon immediately after an inner loop block; Solidity uses the closing brace without a block-sequencing semicolon."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "BubbleSort",
+          "startLine": 27,
+          "endLine": 55
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/MemoryAlgorithms/CountOccurrences.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "ef39cc98565a027bf3d6e061b68323ff8c8d4ff4a2315024304a953120b4bd28",
+    "fixture": "fixtures/MemoryAlgorithms/CountOccurrences.sol",
+    "fixtureSha256": "b6f345ad519405e3e7e4aff4a592ae04d2b80f1ec20b1d8da50f4ac3386c0bf8",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/MemoryAlgorithms/CountOccurrences.lean",
+      "sha256": "ef39cc98565a027bf3d6e061b68323ff8c8d4ff4a2315024304a953120b4bd28"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Occurrences of a key in a memory array\n\nSource: the Dafny guide, sections \"Loop Invariants\" and \"Arrays\"\n(pinned): <https://raw.githubusercontent.com/dafny-lang/dafny/0b85e632f110f2a078e22cf1f0e94b976ed571ba/docs/OnlineTutorial/guide.md>.\nProgram: one scan, counting the positions equal to the key.\nAdaptation: uint256 memory array; checked increment (it cannot overflow:\nthe count stays at most `i`).\nNatural specification: the result is the number of positions holding the\nkey (`NaturalSpec`). Invariant: `c` counts the key in `xs[0..i)`;\nvariant `xs.length - i`.  SolSpec has no counting aggregate, so the\ncontract states no clause; `NaturalSpec` keeps the target exact instead of\nreplacing it by a bound."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/dafny-lang/dafny/0b85e632f110f2a078e22cf1f0e94b976ed571ba/docs/OnlineTutorial/guide.md"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 0 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "CountOccurrences",
+          "startLine": 25,
+          "endLine": 36
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/MemoryAlgorithms/Dedupe.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "0252dc8e83ed0c51fa240b0faa3ae6b1ad71eba31e520eb666afa4b1a72a64cd",
+    "fixture": "fixtures/MemoryAlgorithms/Dedupe.sol",
+    "fixtureSha256": "c9b1c3ccb51c8fd08bc50aba9fb9e04e1d57e85ed6f6173dbd2851ca88141d37",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/MemoryAlgorithms/Dedupe.lean",
+      "sha256": "0252dc8e83ed0c51fa240b0faa3ae6b1ad71eba31e520eb666afa4b1a72a64cd"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Duplicates removed from a sorted memory array\n\nSource: the Dafny guide, sections \"Loop Invariants\", \"Quantifiers\" and\n\"Predicates\" (`sorted`) (pinned): <https://raw.githubusercontent.com/dafny-lang/dafny/0b85e632f110f2a078e22cf1f0e94b976ed571ba/docs/OnlineTutorial/guide.md>.\nProgram: copy each first occurrence (an element differing from its\npredecessor) to the next free slot; return the count.\nAdaptation: uint256 memory arrays; the distinct values go to a caller's\narray `out` of the input's length (Dafny's `modifies`), since a function here\nreturns value types only and the surface does not snapshot a memory heap.\nNatural specification: on a sorted input, `out[0..result)` is strictly\nincreasing, every input element occurs in it, and every element of it\noccurs in the input.  Invariant: the same three facts for `xs[0..i)` and\n`out[0..m)`, and `out[m - 1] == xs[i - 1]`, and the input still sorted from `i - 1` (the\nheap is anonymized at the cut, and `out` may be `xs`); variant `xs.length - i`.  The two\ncovering facts are existential, which a loop clause cannot state\n(`sol_loop_inv`: `\\forall`, `a -> c`, or an expression), so the annotation\ncarries the other two."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/dafny-lang/dafny/0b85e632f110f2a078e22cf1f0e94b976ed571ba/docs/OnlineTutorial/guide.md"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 6 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "Dedupe",
+          "startLine": 27,
+          "endLine": 47
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/MemoryAlgorithms/IsSorted.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "8bd459426014d16701837f755f0e30d32bf602d382ed5bf2414b7e3ae63c1033",
+    "fixture": "fixtures/MemoryAlgorithms/IsSorted.sol",
+    "fixtureSha256": "4e9730aa6d86c51a56aac97c7bfcb0fec9c34ece243de13aea62894a6989b5fb",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/MemoryAlgorithms/IsSorted.lean",
+      "sha256": "8bd459426014d16701837f755f0e30d32bf602d382ed5bf2414b7e3ae63c1033"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Sortedness check of a memory array\n\nSource: the Dafny guide, sections \"Loop Invariants\", \"Arrays\" and\n\"Quantifiers\" (pinned): <https://raw.githubusercontent.com/dafny-lang/dafny/0b85e632f110f2a078e22cf1f0e94b976ed571ba/docs/OnlineTutorial/guide.md>.\nProgram: the adjacent-pair scan; the loop stops at the first descent.\nAdaptation: uint256 memory array; `i + 1 < xs.length` guards the reads.\nNatural specification: the result is true exactly when every adjacent pair\nis ordered (two clauses, one per direction). Invariant: the pairs below `i`\nare ordered; variant `xs.length - i`."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/dafny-lang/dafny/0b85e632f110f2a078e22cf1f0e94b976ed571ba/docs/OnlineTutorial/guide.md"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "IsSorted",
+          "startLine": 19,
+          "endLine": 29
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/MemoryAlgorithms/PairSum.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "9469a66c1fe1dc9dc37a6c02aa07ea8c4e94072eea213251946eac9ecc680e94",
+    "fixture": "fixtures/MemoryAlgorithms/PairSum.sol",
+    "fixtureSha256": "3d221b6291e5cfb2aef2d82e0f65c787fe76977b16796c04453dac81cbfe731b",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/MemoryAlgorithms/PairSum.lean",
+      "sha256": "9469a66c1fe1dc9dc37a6c02aa07ea8c4e94072eea213251946eac9ecc680e94"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Two-pointer pair sum on a sorted memory array\n\nSource: the Dafny guide, sections \"Loop Invariants\", \"Quantifiers\" and\n\"Predicates\" (`sorted`) (pinned): <https://raw.githubusercontent.com/dafny-lang/dafny/0b85e632f110f2a078e22cf1f0e94b976ed571ba/docs/OnlineTutorial/guide.md>.\nProgram: `lo` and `hi` close in from both ends; a sum below the target\nmoves `lo` up, one above moves `hi` down.\nAdaptation: uint256 memory array; a `found` flag in the guard instead of a\n`return` inside the loop; checked addition (an overflowing sum reverts).\nNatural specification: on a sorted array, the result is true exactly when\ntwo distinct positions sum to the target. Invariant: no pair with an index\noutside `[lo, hi]` sums to the target; variant `hi - lo`."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/dafny-lang/dafny/0b85e632f110f2a078e22cf1f0e94b976ed571ba/docs/OnlineTutorial/guide.md"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 3 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "PairSum",
+          "startLine": 21,
+          "endLine": 38
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/MemoryAlgorithms/PrefixSums.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "74601c7c503757d1ba546116ffdb67014411a0c627a99d17c354d3c92a15beb5",
+    "fixture": "fixtures/MemoryAlgorithms/PrefixSums.sol",
+    "fixtureSha256": "ce692fed7cd5c03d4e5d679800b25a62243ea95b219b25daf5b3bf0a07a9426d",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/MemoryAlgorithms/PrefixSums.lean",
+      "sha256": "74601c7c503757d1ba546116ffdb67014411a0c627a99d17c354d3c92a15beb5"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Prefix sums into a caller's memory array\n\nSource: the Dafny guide, sections \"Loop Invariants\", \"Arrays\" and\n\"Quantifiers\" (pinned): <https://raw.githubusercontent.com/dafny-lang/dafny/0b85e632f110f2a078e22cf1f0e94b976ed571ba/docs/OnlineTutorial/guide.md>.\nProgram: `out[0] = 0`, then `out[i + 1] = out[i] + xs[i]`.\nAdaptation: uint256 memory arrays; the sums go to a caller's array `out` of\nlength `xs.length + 1` (Dafny's `modifies`), since a function here returns\nvalue types only; checked addition (an overflowing prefix reverts).\nNatural specification: the zero first entry and the recurrence at every\nindex. Invariant: the recurrence below `i`; variant `xs.length - i`."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/dafny-lang/dafny/0b85e632f110f2a078e22cf1f0e94b976ed571ba/docs/OnlineTutorial/guide.md"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 3 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "PrefixSums",
+          "startLine": 20,
+          "endLine": 32
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/MemoryAlgorithms/Rotate.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "14a23cf56ed2f29b490fe9197d6babe326908b0a3029a118985e59faad59ec7e",
+    "fixture": "fixtures/MemoryAlgorithms/Rotate.sol",
+    "fixtureSha256": "9e4686cc3e3a7112464c0dba284158807022212537e8eb5d4eb7ca041995239d",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/MemoryAlgorithms/Rotate.lean",
+      "sha256": "14a23cf56ed2f29b490fe9197d6babe326908b0a3029a118985e59faad59ec7e"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Rotation by k into a fresh memory array\n\nSource: the Dafny guide, sections \"Loop Invariants\", \"Arrays\" and\n\"Quantifiers\" (pinned): <https://raw.githubusercontent.com/dafny-lang/dafny/0b85e632f110f2a078e22cf1f0e94b976ed571ba/docs/OnlineTutorial/guide.md>.\nProgram: `r[(i + k % n) % n] = xs[i]` for every `i`.\nAdaptation: uint256 memory arrays; the result goes to a caller's array `r`\nof the same length (Dafny's `modifies`: a function here returns value types\nonly, and the surface does not snapshot a memory heap, so an in-place\nrotation has no entry state to specify against); a nonempty input (`% n`).\nNatural specification: element `i` at position `(i + k) mod n`. Invariant: that placement below `i`; variant\n`n - i`."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/dafny-lang/dafny/0b85e632f110f2a078e22cf1f0e94b976ed571ba/docs/OnlineTutorial/guide.md"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "Rotate",
+          "startLine": 21,
+          "endLine": 32
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  }
+]
