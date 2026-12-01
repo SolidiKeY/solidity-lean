@@ -1,3 +1,4 @@
+import Solidity.Yul.Compilation.ShapeCapacity
 import Solidity.Yul.Compilation.ScopedRawStatements
 import Solidity.Yul.Compilation.OpenExpressionControls
 namespace Solidity.Yul.Compilation.ScopedRawStatements.Controls
@@ -29,11 +30,16 @@ example (input : WordState types 1) (tail : Stack) :
 example : compiled.packed.lowered.code 1 = none := rfl
 example : (compile 5 statement policy).isNone = true := rfl
 example : run code [] = none := rfl
-theorem capacity_exact (height : Int) : stackBound code height = true ↔ 0 ≤ height ∧ height+3 ≤ 1024 := by
-  simp only [code,readSlot,writeSlot,popPrefix,pushWord,stackBound,heightTrace,stackDelta,numericDelta,Scalar.unary,Scalar.binary,Scalar.ternary,
-    List.all_cons,List.all_nil,Bool.and_true,Bool.and_eq_true,Option.isSome_some,Option.isSome_none,
-    Bool.false_eq_true,if_true,if_false,safeHeight,decide_eq_true_eq,List.cons_append,List.nil_append]
-  omega
+theorem capacity_exact (height : Int) : stackBound code height = true ↔ 0 ≤ height ∧ height+3 ≤ 1024 :=
+  (show stackBound code height = true ↔
+    ∀ offset, offset ∈ heightTrace code 0 → 0 ≤ offset+height ∧ offset+height ≤ 1024 from by
+      simpa only [Int.zero_add] using ShapeCapacity.capacity_shift code 0 height).trans (by
+    simp only [code,readSlot,writeSlot,popPrefix,pushWord,heightTrace,stackDelta,numericDelta,
+      Scalar.unary,Scalar.binary,Scalar.ternary,Option.isSome_some,Option.isSome_none,
+      Bool.false_eq_true,if_true,if_false,List.cons_append,List.nil_append,Int.reduceAdd,
+      List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq]
+    omega)
+
 example : stackBound code 1021 = true := by decide
 example : stackBound code 1022 = false := by decide
 #print axioms compiled
