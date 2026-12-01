@@ -4,7 +4,7 @@ For compatible manifests, `scripts/coord-tools/dafny-parity-bulk.py` restore com
 
 This audit compares the official Dafny extension with `vscode/`, the Solidity
 Lean verification extension. Full parity is not established. The
-[tracked inventory digest](dafny-editor-features.json) binds the external full inventory:93 discovered capabilities and391 mechanical obligations,
+[tracked inventory digest](dafny-editor-features.json) binds the external full inventory:93 discovered capabilities and398 mechanical obligations,
 including explicit missing and unexamined work. Readers verify its SHA256 and fail
 with restoration instructions when the full payload is missing. This inventory is separate from
 the [language and verification inventory](dafny-parity.md).
@@ -2260,3 +2260,32 @@ was not applied. The direct Q-MENU-RECOVERY-PREDECESSOR-01 answer keeps strict
 predecessor admission and recovery blocked. No failed-predecessor alternative
 was implemented. Injected positive/negative controls establish harness behavior
 only, not native recovery, screenshots, raster correspondence or parity.
+
+
+## Executed row verification
+
+The [inventory descriptor](dafny-editor-features.json) classifies all491 restored
+rows: **440 fail,48 missing,3 notApplicable,0 pass; zero unexamined rows**. Its
+93 capabilities and398 mechanical obligations retain seven rows beyond the
+assignment's older391 count. Historical payload assessments remain unchanged.
+`verification.columns` and `.definitions` decode row features, reasons and tests.
+
+Each row executes a manifest/interface comparison, registration/source
+query, local stdio capability comparison or exact named assertion substitute;
+capabilities aggregate their constituent observations. Fail includes unmet
+original native/default/rendered/lifecycle/two-judge gates. Missing identifies a
+specific absent interface; marker searches alone cannot prove semantic absence.
+Three upstream test callsites are N/A. No full row passes, so no
+passing-row regression is claimed; infrastructure regressions are under
+`vscode/test/parity-rows/`.
+
+Run `node vscode/parity/row-audit.cjs --check --output /absolute/private/report.json`.
+The report lists fail/missing rows with their features for dp2. CI's existing
+`discover.cjs --check` invokes it. Shared controls run serially under one180-second
+deadline. Native local initialize is not proof
+or paired VS Code/Dafny appearance/macOS evidence. Digest-only CI uses frozen
+probe fixtures, not restored native evidence.
+
+Hashes bind record provenance. CI reruns all491 on current inputs
+and checks status, mode and reason. Changed payloads still need `--record`.
+Source/probe hashes must stay stable throughout execution.
