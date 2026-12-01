@@ -2001,7 +2001,8 @@ async function probe(spec,row,ctx) {
  if(native?.independentJudgments!==true)unmet.push('Both original independent full-row parity judgments are unavailable.');
  // This offline observer never grants native admission merely because executable paths exist.
  unmet.push('Original full native parity admission is not produced by this offline capability probe.');
- return {status:absent.length?'missing':'fail',mode:'offline',reason:absent.length?absent.join(' '):'Current observations leave full capability parity unmet: '+unmet.join(' '),evidence,unmet:[...absent,...unmet],observationComplete:true};
+ const mode=ctx.registrations!==undefined||(spec.assertions||[]).length||constituents.some(c=>c.mode==='injected')?'injected':constituents.some(c=>c.mode==='native')?'native':'offline';
+ return {status:absent.length?'missing':'fail',mode,reason:absent.length?absent.join(' '):'Current observations leave full capability parity unmet: '+unmet.join(' '),evidence,unmet:[...absent,...unmet],observationComplete:true};
 }
 for(const spec of specs)spec.probe=(row,ctx)=>probe(spec,row,ctx);
 module.exports={specs,probe,standardMethod,literalMethods};

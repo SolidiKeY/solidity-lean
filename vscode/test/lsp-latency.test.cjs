@@ -60,3 +60,64 @@ test('latency gates reject equality, missing samples, and nonfinite timing per s
   for(const elapsed of [120000,120001,NaN,Infinity])
     assert.throws(()=>assertBudgets([fast],elapsed),/Whole perf run/);
 });
+
+const {notificationTiming}=require('./perf/notification-timing.cjs');
+test('diagnostics latency stops at accepted receipt before synchronous server work',async()=>{
+  const waiters=new Set();let clock=10,compiled=false;
+  const deliver=params=>{for(const receive of waiters)receive(params);};
+  const receipt=await notificationTiming({waiters,now:()=>clock,
+    accept:params=>params.uri==='source.sol'&&params.version===2&&compiled,
+    send(){
+      clock=30;deliver({uri:'source.sol',version:1});
+      clock=50;deliver({uri:'source.sol',version:2}); // migrated, not compiled
+      compiled=true;clock=70;deliver({uri:'other.sol',version:2});
+      clock=90;deliver({uri:'source.sol',version:2});
+      clock=1000; // synchronous server work after client receipt
+    }});
+  assert.deepEqual(receipt,{params:{uri:'source.sol',version:2},startedAt:10,receivedAt:90,elapsedMs:80});
+  assert.equal(clock,1000);assert.equal(waiters.size,0);
+});
+test('diagnostics waiter fails closed and cleans up on timeout or send failure',async t=>{
+  const waiters=new Set();t.mock.timers.enable({apis:['setTimeout']});
+  try{
+    const pending=notificationTiming({waiters,accept:()=>false,send(){},timeoutMs:5000});
+    const rejected=assert.rejects(pending,/No post-analysis diagnostics/);
+    t.mock.timers.tick(5000);await rejected;assert.equal(waiters.size,0);
+    await assert.rejects(notificationTiming({waiters,accept:()=>true,send(){throw new Error('transport failed');}}),/transport failed/);
+    assert.equal(waiters.size,0);
+  }finally{t.mock.timers.reset();}
+});
+
+const language=require('../src/language-services.cjs');
+test('index range memoization preserves independent coordinates and source boundaries',()=>{
+  const text='é\r\nx',node={nodeType:'Identifier',src:'0:2:0'};
+  const index=language.index(text,{nodeType:'SourceUnit',id:1,src:'0:5:0',nodes:[node]});
+  const expected={start:{line:0,character:0},end:{line:0,character:1}};
+  assert.deepEqual(index.nodeRange(node),expected);
+  const first=index.nodeRange(node);first.start.line=99;first.end.character=99;
+  assert.deepEqual(index.nodeRange(node),expected,'cached coordinates cannot be mutated by callers');
+  for(const src of ['1:1:0','2:1:0','3:1:0','0:6:0','0:2:1','invalid']){
+    assert.equal(index.nodeRange(node,src),null,src);
+    assert.equal(index.nodeRange(node,src),null,'repeated invalid range '+src);
+  }
+  assert.deepEqual(index.nodeRange(node,'4:1:0'),{start:{line:1,character:0},end:{line:1,character:1}});
+  node.src='4:1:0';assert.deepEqual(index.nodeRange(node),index.nodeRange(node,'4:1:0'));
+});
+test('range caches isolate origins and edited indexes, including equal source offsets',()=>{
+  const main={nodeType:'Identifier',src:'2:1:0'},foreign={nodeType:'Identifier',src:'2:1:1'};
+  const ast={nodeType:'SourceUnit',id:1,src:'0:3:0',nodes:[main]};
+  const other={nodeType:'SourceUnit',id:2,src:'0:3:1',nodes:[foreign]};
+  const index=language.index('abc',ast,{asts:{main:ast,other},files:{
+    main:{text:'abc',path:'/main.sol'},other:{text:'a\nb',path:'/other.sol'}
+  }});
+  const inline={start:{line:0,character:2},end:{line:0,character:3}};
+  const newline={start:{line:1,character:0},end:{line:1,character:1}};
+  assert.deepEqual(index.nodeRange(main),inline);assert.deepEqual(index.nodeRange(foreign),newline);
+  assert.equal(index.nodeRange(main,foreign.src),null,'foreign source ids stay rejected');
+  const edited=language.index('a\nb',ast);
+  assert.deepEqual(edited.nodeRange(main),newline);assert.deepEqual(index.nodeRange(main),inline);
+  // Origin metadata is exposed by the index; changing it must not reuse stale coordinates.
+  index.origins.get(main).text='a\nb';assert.deepEqual(index.nodeRange(main),newline);
+  index.origins.get(main).sourceId=2;assert.equal(index.nodeRange(main),null);
+  assert.deepEqual(index.nodeRange(main,'2:1:2'),newline);
+});
