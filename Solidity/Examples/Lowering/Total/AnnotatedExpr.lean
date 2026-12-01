@@ -536,4 +536,28 @@ example {E Γ τ σ} (G : Source.Glob E) (F : Source.Fr) (checked : Bool)
     (Expr.assignCopy checked lhs rhs copies).eval G F 1 none true = Source.EM.halt .timeout := by
   rw [Expr.eval_assignCopy]
   rfl
+private def compoundEntry : CallSpelling := ⟨"#compound", fun _ =>
+  some (.assign .div (.ident "x") (Decode.num 0))⟩
+/-- Division by zero remains admitted by actual compound inference; runtime success is not asserted. -/
+private def compoundAssignment (T : Decode.Tables) :=
+    (Registered.inferSyntax T [compoundEntry] assignmentCtx "#compound" rawArgs 3 true).get (by
+  have h := Registered.infer_compound (T := T) (R := [compoundEntry]) (Γ := assignmentCtx)
+    (f := "#compound") (raw := rawArgs) (entry := compoundEntry) (n := 2)
+    (lhs := ((Source.LVal.inferN 2 assignmentCtx (.ident "x")).get (by rfl)).2)
+    (rhs := ((Source.Typed.inferN 2 assignmentCtx (Decode.num 0)).get (by rfl)).2)
+    .div (by decide) rfl rfl rfl rfl rfl (fun _ => true) (fun _ => true) true true
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h)
+example (T : Decode.Tables) (m : Mode) :
+    ((compoundAssignment T).2.val.annotate m).at [1] = some
+      ⟨.rational (Source.Q.ofInt 0), ⟨.const _, m.child 1⟩⟩ := rfl
+example {E Γ τ σ} (op : Source.AssignOp) (checked : Bool) (lhs : LValue E Γ τ)
+    (rhs : Expr E Γ σ) (fits : op.fits E.isBase E.mapFree σ τ = true) :
+    (Expr.compound op checked lhs rhs fits).at [1] = some ⟨σ, rhs⟩ :=
+  (Expr.compound_children op checked lhs rhs fits).2.2
+/-- Even an unchecked compound cannot suppress a checked RHS failure before reading its lvalue. -/
+example {E Δ} (G : Source.Glob E) (F : Source.Fr) (lhs : LValue E Δ (.int Source.IntTy.u8)) :
+    (Expr.compound .add false lhs (Expr.binary .add true ⟨byte true, fun _ => true⟩
+      ⟨byte false, fun _ => true⟩) rfl).eval G F 6 = Source.EM.lift (Source.panic .arithmetic) := by
+  rw [Expr.eval_compound]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

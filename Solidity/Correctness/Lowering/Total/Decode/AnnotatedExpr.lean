@@ -731,4 +731,34 @@ theorem Expr.eval_assignCopy {Γ τ σ} (G : Glob E) (F : Fr) (n : Nat) (checked
   simp only [Expr.eval, Expr.erase, Expr.assignCopy, evalE, Mode.node_root,
     Mode.child_node, evalE_checked, LValue.eval, ↓reduceIte]
   rfl
+/-- Compound assignment keeps RHS conversion inside the actual read/modify/write kernel. -/
+def Expr.compound {Γ τ σ} (op : Source.AssignOp) (checked : Bool) (lhs : LValue E Γ τ)
+    (rhs : Expr E Γ σ) (fits : op.fits E.isBase E.mapFree σ τ = true) : Expr E Γ τ :=
+  ⟨.compound op lhs.term rhs.term fits,
+    Mode.node checked (fun i => if i = 0 then lhs.mode else rhs.mode)⟩
+theorem Expr.compound_children {Γ τ σ} (op : Source.AssignOp) (checked : Bool)
+    (lhs : LValue E Γ τ) (rhs : Expr E Γ σ) (fits : op.fits E.isBase E.mapFree σ τ = true) :
+    (Term.expr (Expr.compound op checked lhs rhs fits).term).at [0] = some (.lval lhs.term) ∧
+    (Expr.compound op checked lhs rhs fits).mode.child 0 = lhs.mode ∧
+    (Expr.compound op checked lhs rhs fits).at [1] = some ⟨σ, rhs⟩ := ⟨rfl, rfl, rfl⟩
+/-- Complete compound action, including amount extraction versus value conversion and all writes. -/
+theorem Expr.eval_compound {Γ τ σ} (G : Glob E) (F : Fr) (n : Nat) (op : Source.AssignOp)
+    (checked : Bool) (lhs : LValue E Γ τ) (rhs : Expr E Γ σ)
+    (fits : op.fits E.isBase E.mapFree σ τ = true) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.compound op checked lhs rhs fits).eval G F (n + 1) p known =
+      withLibraryCalldata known τ (do
+        let v ← rhs.eval G F n p known
+        let loc ← lhs.eval G {F with checked := checked} n p known
+        let old ← readLoc {F with checked := checked} loc
+        let new ← match op.kind? with
+          | some .shift => lift (shiftVal checked
+              (if op = .shl then .shl else if op = .sar then .sar else .shr) (← lift v.amount) old)
+          | _ => do
+            let y ← getV (← convRV {F with checked := checked} n τ v)
+            lift (binVal checked op.binOp old y)
+        writeLoc {F with checked := checked} n loc new
+        pure (.val new)) := by
+  simp only [Expr.eval, Expr.erase, Expr.compound, evalE, Mode.node_root,
+    Mode.child_node, evalE_checked, LValue.eval, ↓reduceIte]
+  rfl
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
