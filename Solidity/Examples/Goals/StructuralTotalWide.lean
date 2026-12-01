@@ -1,3 +1,6 @@
+import Solidity.Backend.CompilerTotalWideStructuralMemoryAliasRebind
+import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaultDecl
+import Solidity.Backend.CompilerTotalWideStructuralMemoryDeletes
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyFields
 import Solidity.Backend.CompilerTotalWideStructuralMemoryAllocationField
 import Solidity.Backend.CompilerTotalWideStructuralMemoryUpdates
@@ -854,5 +857,127 @@ example (b : Nat) (F : Evm.Frag Γ) {s : Name} (root f : Name) (R : RefTy)
   intro h
   have hs := (finiteCopyFieldsSyntax_iff b F root hr _).mpr h
   nomatch hs
+
+-- Finite defaults have syntax inhabitants before any compiler result is selected.
+private theorem boxDefaultSyntax : FiniteDefaultSyntax (.ref (.struct "Box{items:uint[]}")) :=
+  .struct _ (by
+    change FiniteDefaultFieldsSyntax [("items", .array .uint)]
+    exact .cons "items" (.array .uint) .nil)
+
+example : ∃ out, Evm.Memory.defaultCode? (.struct "Box{items:uint[]}") = some out :=
+  (finiteDefaultCode_iff _).mp boxDefaultSyntax
+
+example (p : PrimTy) (n : Nat) :
+    ¬ ∃ out, Evm.Memory.defaultCode? (.fixed (.prim p) n) = some out := by
+  intro h
+  have hs := (finiteDefaultCode_iff _).mpr h
+  nomatch hs
+
+example (R : RefTy) : ¬ ∃ out, Evm.Memory.defaultCode? (.array (.ref R)) = some out := by
+  intro h
+  have hs := (finiteDefaultCode_iff _).mpr h
+  nomatch hs
+
+-- Writes are valid at base zero; nested reference fields use pointer grammar.
+example (K : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.assignMem (.index .dyn (.var dst rfl) (.simple (.lit 0 rfl)))
+        (.val (.simple (.lit 1 rfl)))) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryWriteSyntax_iff 0 _ _).mp
+    (.write (.array (.local dst rfl) (.core (.simple (.lit 0 rfl))) (.core (.simple (.lit 1 rfl)))))
+
+example (K : AliasEnv) {s t : Name} (dst : Idx Γ (.mem (.struct s))) (hm)
+    (child f : Name) (hc : C.fieldType s child = some (.ref (.struct t)))
+    (hf : C.fieldType t f = some .uint) :
+    ∃ out, Evm.Memory.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.assignMem (.field (.loc (.field (.var dst hm) child hc)) f hf)
+        (.val (.simple (.lit 1 rfl)))) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryWriteSyntax_iff 0 _ _).mp
+    (.write (.field f hf (.field _ hc (.local dst hm)) (.core (.simple (.lit 1 rfl)))))
+
+example (K : AliasEnv) {s : Name} (dst : Idx Γ (.mem (.struct s))) (hm)
+    (src : Idx Γ (.mem (.array .uint))) (f : Name)
+    (hf : C.fieldType s f = some (.array .uint)) :
+    ∃ out, Evm.Memory.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.assignMem (.field (.var dst hm) f hf) (.ref (.var src rfl))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryWriteSyntax_iff 0 _ _).mp
+    (.write (.reference f hf (.local dst hm) (.local src rfl)))
+
+example (K : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.loc (.index .dyn (.var dst rfl) (.simple (.lit 0 rfl)))) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryDeleteSyntax_iff 0 _ rfl).mp
+    (.deleteMem rfl (.element (.local dst rfl) (.core (.simple (.lit 0 rfl)))))
+
+example (K L : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) :
+    ¬ ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.var dst rfl) rfl) = some out ∧ out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (finiteMemoryDeleteSyntax_iff 0 (.var dst rfl) rfl).mpr h
+  cases hs with | deleteMem _ hq =>
+    cases hq with | array hb _ => exact Nat.not_lt_zero _ hb
+
+example (K : AliasEnv) (dst : Idx Γ (.mem (.struct "Box{items:uint[]}"))) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.var dst rfl) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryDeleteSyntax_iff 1 _ rfl).mp
+    (.deleteMem rfl (.struct (by decide) boxDefaultSyntax (.local dst rfl)))
+
+-- Default declarations extend, rather than merely preserve, alias knowledge.
+example (K : AliasEnv) (x : Var) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.struct "Box{items:uint[]}") x none rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.struct "Box{items:uint[]}") :: Γ) (.stable :: K) :=
+  (finiteMemoryDefaultDeclSyntax_iff 1 _ x rfl rfl).mp
+    (.declMem _ x none rfl rfl (.struct _ (by decide) boxDefaultSyntax))
+
+example (K L : AliasEnv) (p : PrimTy) (x : Var) :
+    ¬ ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.declMem (.array (.prim p)) x none rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.array (.prim p)) :: Γ) L := by
+  intro h
+  have hs := (finiteMemoryDefaultDeclSyntax_iff 0 _ x rfl rfl).mpr h
+  cases hs with | declMem _ _ _ _ _ hi =>
+    cases hi with | array _ hb => exact Nat.not_lt_zero _ hb
+
+example (K : AliasEnv) {s : Name} (dst : Idx Γ (.mem (.struct s))) (hm)
+    (f : Name) (hf : C.fieldType s f = some (.ref (.struct "Box{items:uint[]}"))) :
+    ∃ out, Evm.Memory.compileStmt 1 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.loc (.field (.var dst hm) f hf)) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryDeleteSyntax_iff 1 _ rfl).mp
+    (.deleteMem rfl (.struct (by decide) boxDefaultSyntax (.field _ hf (.local dst hm))))
+
+example (K : AliasEnv) (p : PrimTy) (x : Var) :
+    ∃ out, Evm.Memory.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.array (.prim p)) x none rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.array (.prim p)) :: Γ) (.stable :: K) :=
+  (finiteMemoryDefaultDeclSyntax_iff 1 _ x rfl rfl).mp
+    (.declMem _ x none rfl rfl (.array p (by decide)))
+
+example : ∃ out, Evm.Memory.defaultCode? (.struct "Outer{child:Box{items:uint[]}}") = some out :=
+  (finiteDefaultCode_iff _).mp (.struct _ (by
+    change FiniteDefaultFieldsSyntax [("child", .ref (.struct "Box{items:uint[]}"))]
+    exact .cons "child" boxDefaultSyntax .nil))
+
+example (K : AliasEnv) {s : Name} (dst : Idx Γ (.mem (.struct s))) (hm)
+    (f : Name) (hf : C.fieldType s f = some (.array .uint)) :
+    ∃ out, Evm.Memory.compileStmt 1 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.loc (.field (.var dst hm) f hf)) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryDeleteSyntax_iff 1 _ rfl).mp
+    (.deleteMem rfl (.array (by decide) (.field _ hf (.local dst hm))))
+
+example (K : AliasEnv) {s : Name} (dst : Idx Γ (.mem (.array .uint)))
+    (src : Idx Γ (.mem (.struct s))) (hm) (f : Name)
+    (hf : C.fieldType s f = some (.array .uint)) :
+    ∃ out, Evm.Memory.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.alias (.loc (.field (.var src hm) f hf)))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryAliasRebindSyntax_iff 0 dst _).mp
+    (.rebindMem dst (.alias (.field _ hf (.local src hm))))
 
 end Solidity.Examples.Goals.StructuralTotalWide
