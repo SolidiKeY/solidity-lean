@@ -37,9 +37,8 @@ theorem source (a b : Scalar.Word) :
       some (fun _ => (result a b).toFin) := compiled.source #v[a,b]
 
 theorem target_run (a b : Scalar.Word) (caller : Stack) :
-    run code ([a,b] ++ caller) = some (result a b :: ([a,b] ++ caller)) := by
-  simpa only [Vector.toList_empty,List.nil_append] using
-    compiled.lowered.correct 0 code (Option.some_get (by rfl)).symm #v[a,b] #v[] caller
+    run code ([a,b] ++ caller) = some (result a b :: ([a,b] ++ caller)) :=
+  compiled.lowered.correct 0 code (Option.some_get (by rfl)).symm #v[a,b] #v[] caller
 
 theorem shifted_run (a b : Scalar.Word) (newer : Vector Scalar.Word 13) (caller : Stack) :
     run shiftedCode (newer.toList ++ ([a,b] ++ caller)) =
@@ -48,15 +47,13 @@ theorem shifted_run (a b : Scalar.Word) (newer : Vector Scalar.Word 13) (caller 
 
 /-- The quotient and remainder are zero for every dividend; EQ is1 and NOT preserves
 all256 bits, yielding2^256-2 rather than a cleaned Boolean or a panic. -/
-theorem result_zero (a : Scalar.Word) : result a 0 = maxMinusOne := by
-  change (~~~(1 : Scalar.Word)) = maxMinusOne
-  decide
+theorem result_zero (a : Scalar.Word) : result a 0 = maxMinusOne :=
+  (show (~~~(1 : Scalar.Word)) = maxMinusOne from of_decide_eq_true rfl)
 
 theorem target_zero (a : Scalar.Word) (caller : Stack) :
-    run code ([a,0] ++ caller) = some (maxMinusOne :: ([a,0] ++ caller)) := by
-  have ran := target_run a 0 caller
-  rw [result_zero] at ran
-  exact ran
+    run code ([a,0] ++ caller) = some (maxMinusOne :: ([a,0] ++ caller)) :=
+  (target_run a 0 caller).trans
+    (congrArg (fun value : Scalar.Word => some (value :: ([a,0] ++ caller))) (result_zero a))
 
 theorem trace (h : Int) : heightTrace code h = [h,h+1,h+2,h+1,h+2,h+3,h+2,h+1,h+1] := by
   change [h,(h)+(1),((h)+(1))+(1),(((h)+(1))+(1))+(-1),((((h)+(1))+(1))+(-1))+(1),(((((h)+(1))+(1))+(-1))+(1))+(1),((((((h)+(1))+(1))+(-1))+(1))+(1))+(-1),(((((((h)+(1))+(1))+(-1))+(1))+(1))+(-1))+(-1),((((((((h)+(1))+(1))+(-1))+(1))+(1))+(-1))+(-1))+(0)] = _
