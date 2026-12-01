@@ -418,4 +418,31 @@ example : namedStep [("f", { params := [("b", .prim .uint)], body := [] })] (.na
 example (suffix : List Nat) :
     (Tree.fromRaw true (.call "f" [.num 0])).at (0 :: suffix) = (Tree.fromRaw true (.num 0)).at suffix :=
   named_selected_subtrees true "f" ["b"] [] ["b"] 0 "b" rfl suffix
+/-- A helper prefix is not an expression even when a longer path reaches one. -/
+example {E Δ σ σs τ} (checked : Bool) (b : Source.Builtin)
+    (a : Expr E Δ σ) (rest : Decode.AnnotatedExpr.Args E Δ σs)
+    (fit : b.callTy E.isBase E.mapFree (σ :: σs) = some τ) :
+    (Expr.builtin checked b (.cons a rest) fit).at [0] = none ∧
+      (Expr.builtin checked b (.cons a rest) fit).at [0,0] = some ⟨σ, a⟩ := ⟨rfl, rfl⟩
+/-- Compose through an actual inferred registered wrapper and its inserted conversion.
+The checked cast retains its entire mode below the unchecked arithmetic child. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    ∃ p : Placement (active T Γ).2.val.provenance ((active T Γ).2.val.annotate activeMode)
+        (⟨castByte true, fun _ => true⟩ : Expr Γ.env Γ.tys (.int Source.IntTy.u8)),
+      p.path = [1,0,0,0] ∧ p.rawPath = [0,0] := by
+  let child : Expr Γ.env Γ.tys (.int Source.IntTy.u8) :=
+    ⟨.binary .add (castArg true) (castArg false), activeMode.at [1,0]⟩
+  let outer : Placement (active T Γ).2.val.provenance ((active T Γ).2.val.annotate activeMode) child :=
+    { path := [1,0], occurrence := by change (Expr.mk _ activeMode).at [1,0] = _; rw [active_term]; rfl
+      rawPath := [0], original := wrapArgs[0], tree := (active T Γ).2.val.provenance.child ⟨0, by decide⟩
+      origin := rfl, checked := by
+        change activeMode [1,0] = ((Tree.decorate (fun path => path != [0]) [] (.call "#wrap" wrapArgs)).child ⟨0, by decide⟩).checked
+        rw [Tree.child_decorate, Tree.checked_decorate]; rfl }
+  let inner : Placement outer.tree child (⟨castByte true, fun _ => true⟩ : Expr Γ.env Γ.tys (.int Source.IntTy.u8)) :=
+    { path := [0,0], occurrence := rfl
+      rawPath := [0], original := .call "uint8" [.num 255], tree := outer.tree.child ⟨0, by change 0 < 2; decide⟩
+      origin := rfl, checked := by
+        change true = (((Tree.decorate (fun path => path != [0]) [] (.call "#wrap" wrapArgs)).child ⟨0, by decide⟩).child ⟨0, by change 0 < 2; decide⟩).checked
+        rw [Tree.child_decorate, Tree.child_decorate, Tree.checked_decorate]; rfl }
+  exact ⟨outer.compose inner, rfl, rfl⟩
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

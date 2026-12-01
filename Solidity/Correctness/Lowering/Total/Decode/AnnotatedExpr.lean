@@ -66,6 +66,23 @@ def Expr.at {Γ τ} (root : Expr E Γ τ) (path : List Nat) : Option (Σ σ, Exp
   match ← (Term.expr root.term).at path with
   | .expr e => some ⟨_, ⟨e, root.mode.at path⟩⟩
   | _ => none
+/-- A successful expression query composes through arbitrary helper/conversion paths.
+The successful prefix is essential: a helper endpoint is not itself an expression. -/
+theorem Expr.at_after {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    {p : List Nat} (occurrence : root.at p = some ⟨σ, child⟩) (q : List Nat) :
+    root.at (p ++ q) = child.at q := by
+  unfold Expr.at at occurrence ⊢
+  rw [Term.at_append]
+  cases h : (Term.expr root.term).at p with
+  | none => simp [h] at occurrence
+  | some t =>
+    cases t <;> simp only [h, Option.bind_some] at occurrence
+    case expr e =>
+      cases Option.some.inj occurrence
+      have modes : root.mode.at (p ++ q) = (root.mode.at p).at q := by
+        funext suffix; exact congrArg root.mode (List.append_assoc p q suffix)
+      rw [modes]; rfl
+    all_goals contradiction
 /-- A real inserted conversion keeps its own inherited mode and the complete child annotation. -/
 def Expr.convert {Γ σ τ} (checked : Bool) (a : Expr E Γ σ) (h : Conv E.isBase E.mapFree σ τ) : Expr E Γ τ :=
   ⟨.conv a.term h, Mode.node checked (fun _ => a.mode)⟩

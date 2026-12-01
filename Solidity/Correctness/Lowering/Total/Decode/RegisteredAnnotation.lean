@@ -73,6 +73,26 @@ structure Placement {e E Δ τ σ} (raw : Tree e) (root : AnnotatedExpr.Expr E �
   tree : Tree original
   origin : raw.at rawPath = some ⟨original, tree⟩
   checked : child.mode [] = tree.checked
+/-- Compose actual child placements, retaining the grandchild's entire annotation.
+This transports established occurrences, not an assumed raw/spelled semantic relation. -/
+def Placement.compose {e E Δ τ σ ρ} {raw : Tree e}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    {grandchild : AnnotatedExpr.Expr E Δ ρ} (outer : Placement raw root child)
+    (inner : Placement outer.tree child grandchild) : Placement raw root grandchild where
+  path := outer.path ++ inner.path
+  occurrence := (AnnotatedExpr.Expr.at_after outer.occurrence inner.path).trans inner.occurrence
+  rawPath := outer.rawPath ++ inner.rawPath
+  original := inner.original
+  tree := inner.tree
+  origin := by rw [Tree.at_append, outer.origin]; exact inner.origin
+  checked := inner.checked
+/-- Raw and resolved paths concatenate independently; conversions need not occur in raw syntax. -/
+theorem Placement.compose_paths {e E Δ τ σ ρ} {raw : Tree e}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    {grandchild : AnnotatedExpr.Expr E Δ ρ} (outer : Placement raw root child)
+    (inner : Placement outer.tree child grandchild) :
+    (outer.compose inner).path = outer.path ++ inner.path ∧
+      (outer.compose inner).rawPath = outer.rawPath ++ inner.rawPath := ⟨rfl, rfl⟩
 /-- Preserve both complete trees and the exact result equation of an unchanged producer. -/
 def Tree.produce {e} (t : Tree e) (producer : RawExpr → Except String RawExpr) (m : List Nat → Bool) : Except String (Σ out, { ts : Tree e × Tree out // producer e = .ok out }) :=
   match h : producer e with | .error msg => .error msg | .ok out => .ok ⟨out, ⟨(t, Tree.decorate m [] out), rfl⟩⟩
