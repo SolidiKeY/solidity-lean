@@ -74,7 +74,9 @@ theorem store {C : Contract} {Γ : Ctx} (source : Solidity.State C Γ)
           (Evm.Memory.writeMachine machine (b + cell) (.val word)).mem }
       (Environment.writeBytes s.data.memory (32 * cell) (Semantics.wordBytes word.val))
       (fun selected => live selected ∨ selected = cell) := by
-  refine ⟨rfl, ?_, write b frame cell word (by omega)⟩
+  have unshifted : 32 * cell + 32 ≤ 2 ^ 256 :=
+    Nat.le_trans (by omega : 32 * cell + 32 ≤ 160 + 32 * cell + 32) fits
+  refine ⟨rfl, ?_, write b frame cell word unshifted⟩
   exact EntryWrite.placed source before after s (32 * cell) address (BitVec.ofFin word)
     tail coordinate capacity
 
