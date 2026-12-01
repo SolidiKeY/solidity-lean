@@ -323,4 +323,123 @@ example (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
 
 end ExpressionStep
 
+namespace BuiltinStep
+
+/-- Atomic post-argument rules preserve every non-timeout result and full state. -/
+theorem finish_below (G : Glob E) (F : Fr) (n : Nat) {σs} (b : Builtin)
+    (args : RArgs E Γ σs) (vs : RVals E.layout σs) (τ : STy) :
+    Solidity.Source.Below (finish G F n b args vs τ) (finish G F (n + 1) b args vs τ) := by
+  simp only [finish]
+  below_go [convRV_below, bytesOfRV_below]
+
+/-- Callback stability is a recursive induction obligation, not an admission premise. -/
+theorem run_below (G : Glob E) (F : Fr) (n : Nat)
+    {first later : ArgumentHandler E Γ} (relation : ArgumentStep.HandlerBelow first later)
+    (path : List Nat) {σs} (b : Builtin) (args : RArgs E Γ σs) (τ : STy) :
+    Below (run G F n first path b args τ) (run G F (n + 1) later path b args τ) := by
+  simp only [run]
+  split <;> exact Below.bind (relation _ _) (fun vs =>
+    Below.lift (finish_below G F n b args vs τ))
+
+end BuiltinStep
+
+namespace PaymentStep
+
+/-- Payment preserves the complete result and state whenever its recursive
+argument and address-call computations satisfy the induction relation. -/
+theorem run_below {first later : ExpressionCalls E} (relation : ExpressionStep.CallsBelow first later)
+    (path : List Nat) (a : RExpr E Γ (.address true)) (v : RExpr E Γ (.int IntTy.u256)) :
+    Below (run first path a v) (run later path a v) := by
+  simp only [run]
+  repeat' first
+    | exact relation.arguments _ _
+    | exact relation.address _ _ _ _ _
+    | (with_reducible exact Below.refl _)
+    | apply Below.bind
+    | apply Below.sub
+    | intro value
+    | split
+
+end PaymentStep
+
+namespace AddressStep
+
+/-- Universal recursive entry/environment obligations at all actual call inputs. -/
+structure CallsBelow (first later : AddressCalls E) : Prop where
+  enter : ∀ p a sender v input static c depth m,
+    Below (first.enter p a sender v input static c depth m) (later.enter p a sender v input static c depth m)
+  environment : ∀ p depth static, Below (first.environment p depth static) (later.environment p depth static)
+
+theorem run_below (G : Glob E) (F : Fr) (plan : FailureExecution.RuntimePlan)
+    {first later : AddressCalls E} (relation : CallsBelow first later)
+    (path : List Nat) (a : Roadmap.Address) (v : Roadmap.Word) (input : Roadmap.Bytes) (static : Bool) :
+    Below (run G F plan first path a v input static) (run G F plan later path a v input static) := by
+  simp only [run, AM.preflight]
+  cases plan <;> repeat' first
+    | (with_reducible exact Below.refl _)
+    | exact relation.enter _ _ _ _ _ _ _ _ _
+    | exact relation.environment _ _ _
+    | apply Below.bind
+    | (with_reducible intro value)
+    | split
+
+end AddressStep
+
+namespace EnvironmentStep
+
+theorem run_below (G : Glob E) (plan : FailureExecution.RuntimePlan)
+    {first later : AddressCalls E} (relation : AddressStep.CallsBelow first later)
+    (path : List Nat) (depth : Nat) (pstatic : Bool) :
+    Below (run G plan first path depth pstatic) (run G plan later path depth pstatic) := by
+  simp only [run]
+  repeat' first
+    | (with_reducible exact Below.refl _)
+    | exact relation.enter _ _ _ _ _ _ _ _ _
+    | exact relation.environment _ _ _
+    | apply Below.bind
+    | (with_reducible intro value)
+    | split
+
+end EnvironmentStep
+
+/-- The legacy runtime callbacks discharge the open obligations for every
+runtime plan; this is a comparison control, not annotated-callee reachability. -/
+theorem AddressStep.legacy_below (G : Glob E) (n : Nat) (plan : FailureExecution.RuntimePlan) :
+    AddressStep.CallsBelow (AddressStep.legacy G n plan) (AddressStep.legacy G (n + 1) plan) := by
+  have ih : HorizonAt (@Solidity.Source.Below E) G n plan := by
+    cases plan with
+    | none => exact belowAtKnown G n
+    | some points => exact FailureExecution.PlannedBelow.belowAtKnown G points n
+  constructor
+  · intro p a sender v input static c depth m
+    exact Below.lift (ih.enterInstance a sender v input static c depth m)
+  · intro p depth static
+    exact Below.lift (ih.envLoop depth static)
+
+/-- Exact rich projection and complete-state stability on arbitrary legacy
+address-call inputs, including failures and plans. -/
+example (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (path : List Nat) (a : Roadmap.Address) (v : Roadmap.Word) (input : Roadmap.Bytes)
+    (static : Bool) (state : State E []) :
+    AM.forget ((AddressStep.run G F plan (AddressStep.legacy G n plan) path a v input static).run state) =
+      some ((callAddr G F (n + 1) a v input static plan).run state) ∧
+    Below (AddressStep.run G F plan (AddressStep.legacy G n plan) path a v input static)
+      (AddressStep.run G F plan (AddressStep.legacy G (n + 1) plan) path a v input static) := by
+  constructor
+  · rw [AddressStep.run_legacy, AM.lift_run, AM.forget_inject]
+  · exact AddressStep.run_below G F plan (AddressStep.legacy_below G n plan) path a v input static
+
+/-- An actual payment to an empty-world address preserves caller locals and
+all state fields while appending precisely the call and answer events. -/
+example (G : Glob E) (F : Fr) (a : Roadmap.Address) :
+    let G' := { G with callee := fun _ => .answer (.success [0xAA]) }
+    let F' := { F with depth := 0, static := false }
+    let locals : Locals E.layout [.address true, .int IntTy.u256] :=
+      .cons (.address a) (.cons (.int 0 (by decide)) .nil)
+    (PaymentStep.run (ExpressionStep.legacy G' F' 3 none true) []
+      (.local .here) (.local (.there .here))).run (locals, St.init E) =
+      (.ok (.success [0xAA]), (locals, { St.init E with events :=
+        [.call a ⟨0, by decide⟩ [] false, .answer (.success [0xAA]) none] })) := by
+  rfl
+
 end Solidity.Source.AssumptionV2
