@@ -124,3 +124,25 @@ theorem associated : UncheckedV2.AssocV3 body emitted
 #print axioms resolved_run
 #print axioms UncheckedV2.converted_arithmetic_simulates
 end Solidity.Examples.Lowering.Sim.UncheckedV2.Nonempty
+
+namespace Solidity.Examples.Lowering.Sim.UncheckedV2.Negation
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Lowering.V07
+
+/-- `unchecked { x = -x; }` at int8 minimum completes with x still -128,
+including the whole statement's locals and global state, for either caller frame. -/
+example (G : Source.Glob MixedAssignmentControls.E)
+    (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph MixedAssignmentControls.E)) :
+    (Source.execS G F 8 nps ph
+      (UncheckedV2.negationBlock (R := []) (M := false) (SignedWidthCasts.ty 8 (by decide))
+        .here .here (.inl rfl)) SignedNegation.Controls.src.1).run
+      (.nil, SignedNegation.Controls.src.2) =
+      (.ok (.normal SignedNegation.Controls.src.1), (.nil, SignedNegation.Controls.src.2)) := by
+  have wrap : (SignedWidthCasts.ty 8 (by decide)).wrap (-(-128)) = -128 := by decide
+  have run := UncheckedV2.negation_source (R := []) (M := false) G F 0 nps ph
+    SignedNegation.Controls.src 8 (by decide) .here .here (.inl rfl) (-128) (by decide) rfl
+  simpa only [Source.intWrap, wrap] using run
+
+#print axioms UncheckedV2.negation_source
+#print axioms UncheckedV2.negation_simulates
+end Solidity.Examples.Lowering.Sim.UncheckedV2.Negation

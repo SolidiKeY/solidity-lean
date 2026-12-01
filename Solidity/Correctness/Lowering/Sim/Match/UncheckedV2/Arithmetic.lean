@@ -1,5 +1,6 @@
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
 import Solidity.Lowering.G16.Arithmetic
+import Solidity.Lowering.V07.SignedNegation
 import Solidity.Lowering.V07.ContextMapWrite
 import Solidity.Source.HorizonFuel
 import Solidity.Correctness.Lowering.Checker.SourceAssociation
@@ -289,6 +290,129 @@ theorem converted_arithmetic_simulates {E : Source.Env} {R : List Source.STy} {M
     rcases Nat.le_total n 10 with le | le
     · exact (stable n 10 le done).symm
     · exact stable 10 n le done10
+  change diagramV3.Final m .refl (run n) _
+  rw [same]
+  exact final _
+
+/-- Unchecked signed negation assignment, retaining the conversion inserted
+around the assignment RHS by typed Source resolution. -/
+def negationBlock {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {Γ : Source.RCtx} (t : Source.IntTy) (i a : Source.Idx Γ (.int t))
+    (h : Source.Conv E.isBase E.mapFree (.int t) (.int t)) :
+    Source.RStmt E R M .body Γ Γ :=
+  .block (.unchecked (.stmt (.expr (.assign (.local i)
+    (.conv (.unary .neg (.local a)) h))) .nil) .nil)
+
+/-- The actual Source statement wraps negation at every signed width,
+including the minimum signed integer; only the initial operand is bounded. -/
+theorem negation_source {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr) (n nps : Nat)
+    (ph : Option (Source.Ph E)) (src : Source.EMState E Γ)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (i a : Source.Idx Γ (.int (SignedWidthCasts.ty bits valid)))
+    (h : Source.Conv E.isBase E.mapFree
+      (.int (SignedWidthCasts.ty bits valid)) (.int (SignedWidthCasts.ty bits valid)))
+    (x : Int) (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧
+      x ≤ (SignedWidthCasts.ty bits valid).hi) (read : src.1.get a = .int x hx) :
+    (Source.execS G F (n + 8) nps ph (negationBlock (R := R) (M := M)
+      (SignedWidthCasts.ty bits valid) i a h) src.1).run (.nil, src.2) =
+      (.ok (.normal (src.1.set i (Source.intWrap (SignedWidthCasts.ty bits valid) (-x)))),
+        (.nil, src.2)) := by
+  have unary := SignedNegation.source_local_run bits valid G F n src a x hx read
+  have assign : (Source.evalE G {F with checked := false} (n + 4)
+      (.assign (.local i) (.conv (.unary .neg (.local a)) h))).run src =
+      (.ok (.val (Source.intWrap (SignedWidthCasts.ty bits valid) (-x))),
+        (src.1.set i (Source.intWrap (SignedWidthCasts.ty bits valid) (-x)), src.2)) := by
+    rw [assignment_identity G {F with checked := false} (n + 1)]
+    rw [Source.evalE, Source.Hoare.run_bind, unary]
+    rfl
+  simp only [ExceptT.run] at assign
+  have sub : (Source.EM.sub src.1 (Source.evalE G {F with checked := false} (n + 4)
+      (.assign (.local i) (.conv (.unary .neg (.local a)) h)))).run (.nil, src.2) =
+      (.ok (.val (Source.intWrap (SignedWidthCasts.ty bits valid) (-x)),
+        src.1.set i (Source.intWrap (SignedWidthCasts.ty bits valid) (-x))), (.nil, src.2)) := by
+    simp only [Source.EM.sub, ExceptT.run, ExceptT.mk, assign]
+  apply block_run G F (n + 4) nps ph _ src.1 _ src.2
+  rw [Source.execS, Source.Hoare.run_bind, sub]
+  rfl
+
+/-- Full unchecked signed-negation assignment simulation at unchanged FrameRel
+frames. Every signed width and input, including its minimum, is retained.
+The emitted syntax is a premise; producer selection is a separate obligation. -/
+theorem negation_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (a dest : Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid)))
+    (input out : Idx Γ (.val .int))
+    (readMap : m.slot a = ⟨.val .int, input⟩)
+    (destMap : m.slot dest = ⟨.val .int, out⟩)
+    (h : Source.Conv E.isBase E.mapFree
+      (.int (SignedWidthCasts.ty bits valid)) (.int (SignedWidthCasts.ty bits valid)))
+    (x : Int) (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧
+      x ≤ (SignedWidthCasts.ty bits valid).hi) (read : src.1.get a = .int x hx)
+    (program : Prog C Γ Γ)
+    (emitted : program = .cons (.assignLocal out
+      (SignedNegation.negValue bits (.simple (.local input)))) .nil) :
+    let run := fun n => (Source.execS G F n nps ph
+      (negationBlock (R := R) (M := M) (SignedWidthCasts.ty bits valid) dest a h) src.1).run
+        (.nil, src.2)
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m .refl (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge →
+      ∃ j, diagramV3.Final m .refl (run j) (program.runF n tgt)) ∧
+    FrameRel G F (tgt.setLocal out
+      (integerValue (SignedWidthCasts.ty bits valid) ((SignedWidthCasts.ty bits valid).wrap (-x))
+        ((SignedWidthCasts.ty bits valid).wrap_mem (-x)))) := by
+  let t := SignedWidthCasts.ty bits valid
+  let sv : Source.Val E.layout (.int t) := Source.intWrap t (-x)
+  let tv := integerValue t (t.wrap (-x)) (t.wrap_mem (-x))
+  have family := integerFamily m src.1 tgt.env related t
+    (fun _ : Unit => a) (fun _ => input) (fun _ => readMap)
+  have value : (SignedNegation.negValue bits (.simple (.local input))).evalT tgt = .ok tv := by
+    apply SignedNegation.value_run bits valid tgt _ x hx
+    change Except.ok (TEnv.get input tgt.env) = _
+    rw [family.read () x hx read]
+  have targetRun (n : Nat) : program.runF n tgt =
+      .ok (⟨tgt.setLocal out tv, List.prefix_refl _⟩ : Out C tgt.H Γ) := by
+    have assigned : (Stmt.assignLocal out
+        (SignedNegation.negValue bits (.simple (.local input)))).run tgt =
+        .ok (⟨tgt.setLocal out tv, List.prefix_refl _⟩ : Out C tgt.H Γ) := by
+      change (do
+        let v ← (SignedNegation.negValue bits (.simple (.local input))).evalT tgt
+        pure (⟨tgt.setLocal out v, List.prefix_refl _⟩ : Out C tgt.H Γ)) = _
+      rw [value]
+      rfl
+    rw [emitted]
+    change (Prog.cons (.assignLocal out
+      (SignedNegation.negValue bits (.simple (.local input)))) .nil).run tgt = _
+    rw [Prog.run_cons_ok assigned, Prog.run_nil]
+    rfl
+  let statement := negationBlock (E := E) (R := R) (M := M) t dest a h
+  let run := fun n => (Source.execS G F n nps ph statement src.1).run (.nil, src.2)
+  have sourceRun : run 8 = (.ok (.normal (src.1.set dest sv)), (.nil, src.2)) :=
+    negation_source G F 0 nps ph src bits valid dest a h x hx read
+  have done8 : (run 8).1 ≠ .error .timeout := by rw [sourceRun]; intro impossible; cases impossible
+  have stable (n n' : Nat) (le : n ≤ n') (done : (run n).1 ≠ .error .timeout) :
+      run n' = run n :=
+    (Source.Below.mono (f := fun k => Source.execS G F k nps ph statement src.1)
+      (fun k => (Source.belowAt G k).execS F nps ph statement src.1) le).eq_of_done _ done
+  have final (n : Nat) : diagramV3.Final m .refl (run 8) (program.runF n tgt) := by
+    rw [sourceRun, targetRun]
+    change (m.wk .refl).Related _ _ _ ∧ globRel src.2 (tgt.setLocal out tv)
+    rw [ContextMap.wk_identity]
+    exact ⟨m.related_write _ _ _ related dest out destMap sv tv
+      ⟨rfl, integer_related t _ _⟩, glob⟩
+  refine ⟨?_, stable, fun n _ => ⟨8, final n⟩, frame⟩
+  intro n done
+  have same : run n = run 8 := by
+    rcases Nat.le_total n 8 with le | le
+    · exact (stable n 8 le done).symm
+    · exact stable 8 n le done8
   change diagramV3.Final m .refl (run n) _
   rw [same]
   exact final _
