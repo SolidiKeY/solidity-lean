@@ -65,6 +65,8 @@
 | `Correctness/Lowering/Total/ExecutionObservation.lean` | Actual-execution exports; `Matches`, `SimulatesAt`, `simulatesAt_iff` and `contractV2_iff_observed` transport the complete frozen V2 obligations without discharging them. |
 | `Examples/Lowering/Total/ExecutionObservation.lean` | Empty-program timeout/success, revert payload fidelity and actual intrinsic exhaustion. |
 | `Examples/Lowering/Total/FullDomain.lean` | Frozen decoder refusal-boundary regressions for callee requests, return slots, unchecked/overflow caller scopes, checked blocks and missing function metadata, plus the frozen final relation’s refusal of exhaustion; no full-domain coverage claim. |
+| `Correctness/Lowering/Total/IntrinsicExhaustionSites` | Exact intrinsic exhaustion producer conditions and sequence, branch, call, finite-loop, receiver, and exact catch-data propagation. |
+| `Examples/Lowering/Total/IntrinsicExhaustionSites` | Delayed loop refusal, nonterminal zero horizon, and refused-prefix checks. |
 | `Correctness/Lowering/Total/Main.lean` | The loop contract composed with the production and family theorems: it is interpretation faithfulness and `Residual` (unproved); `production_correct` derives the consumer from `Residual` and `FullDomain`. |
 | `Correctness/Lowering/Total/Decode.lean` | The stage-1 raw-to-Source decoder `Decode.decode`: a chosen Source spelling of the raw input, then Source inference and resolution; every other input is a gap. |
 | `Correctness/Lowering/Total/Spells.lean` | The inductive spelling relation `Spells`; the decoder is sound for it and complete if Source inference is (`InferComplete`, unproved). |
