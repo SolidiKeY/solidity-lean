@@ -162,6 +162,66 @@ example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
     rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl mode false
   exact ⟨_, h.1, h.2.1, h.2.2.1⟩
 
+private def selectedStructRec (C : Contract) (rc : ElabRec C)
+    (st' : ECtx × Nat) (memo' : CallMemo) (out : RawExpr) : ElabRec C :=
+  { rc with hoist := fun
+      | .call "S" [.bool true] => fun _ _ _ => .ok ((([], out), st'), memo')
+      | _ => throw "unexpected selected struct callback" }
+
+-- The real unresolved named-struct hoist uses C's field selection and preserves
+-- the callback's actual output state/memo, rather than a declared-function surrogate.
+example (C : Contract) [FreshNames] (rc : ElabRec C)
+    (fields : (C.structFields "S").map Prod.fst = ["a"])
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo)
+    (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, hoistWith C (selectedStructRec C rc st' memo' (.call "S" [.bool true]))
+        (.named "S" ["a"] [.bool true]) sc st memo =
+          .ok ((([], .call "S" [.bool true]), st'), memo') ∧
+      ExprX T [] (.call "S" [.bool true]) (.call (.ident "S") (.positional structArgs)) ∧
+      Typed.inferN 3 structΓ (.call (.ident "S") (.positional structArgs)) =
+        some ⟨.struct .memory ⟨none, "S"⟩, dt⟩ ∧
+      (∀ path, (structBuilt mode).mode (0 :: path) = mode path) := by
+  have h := named_struct_callback_infer_eval (Γ := structΓ) (T := T) (R := []) C
+    (selectedStructRec C rc st' memo' (.call "S" [.bool true])) "S" ["a"] [.bool true]
+    sc st st' memo memo' [] (.call "S" [.bool true]) (da := structTypedArgs) (n := 2)
+    (fs := [("a", .bool)])
+    (by rw [fields]; rfl) (by rw [fields]; rfl) (by rw [fields]; rfl)
+    (by simp only [fields]; rfl) (.call "S" rfl (.cons (.bool true) .nil))
+    rfl rfl rfl rfl rfl mode false
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+
+-- That same real callback may return a registered spelling with generated arguments.
+example (C : Contract) [FreshNames] (rc : ElabRec C)
+    (fields : (C.structFields "S").map Prod.fst = ["a"])
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo)
+    (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, hoistWith C (selectedStructRec C rc st' memo' (.call "#struct" []))
+        (.named "S" ["a"] [.bool true]) sc st memo =
+          .ok ((([], .call "#struct" []), st'), memo') ∧
+      ExprX T [structEntry] (.call "#struct" [])
+        (.call (.ident "S") (.positional structArgs)) ∧
+      Typed.inferN 3 structΓ (.call (.ident "S") (.positional structArgs)) =
+        some ⟨.struct .memory ⟨none, "S"⟩, dt⟩ := by
+  have h := named_struct_callback_infer_eval (Γ := structΓ) (T := T) (R := [structEntry]) C
+    (selectedStructRec C rc st' memo' (.call "#struct" [])) "S" ["a"] [.bool true]
+    sc st st' memo memo' [] (.call "#struct" []) (da := structTypedArgs) (n := 2)
+    (fs := [("a", .bool)])
+    (by rw [fields]; rfl) (by rw [fields]; rfl) (by rw [fields]; rfl)
+    (by simp only [fields]; rfl) (.claimed rfl rfl)
+    rfl rfl rfl rfl rfl mode false
+  exact ⟨_, h.1, h.2.1, h.2.2.1⟩
+
+-- Even valid struct/name/effect guards do not suppress a callback's actual error.
+example (C : Contract) [FreshNames] (rc : ElabRec C)
+    (fields : (C.structFields "S").map Prod.fst = ["a"])
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hoistWith C (rejectingRec C rc) (.named "S" ["a"] [.bool true]) sc st memo =
+      .error "child callback" := by
+  change (if ((C.structFields "S").map Prod.fst).isEmpty then throw _ else _ :
+    ElabM (SProg C × RawExpr)) sc st memo = _
+  simp only [fields]
+  rfl
+
 -- A real successful struct callback on exactly the declaration-ordered call.
 example (C : Contract) [FreshNames] (rc : ElabRec C)
     (hC : (C.structFields "S").map (·.1) = ["a", "b"])
@@ -568,6 +628,243 @@ example (C : Contract) (T : Decode.Tables) :
     (.existing (.claimed rfl rfl)) (.existing (.claimed rfl rfl))
     rfl rfl rfl rfl common8 rfl rfl (fun _ => true) (fun _ => false) true
   exact ⟨_, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1⟩
+
+private def boolAssignΓ : Source.Ctx := { Γ with locals := [("x", .bool)] }
+private def boolAssignLoc : Source.LVal boolAssignΓ (.ident "x") .bool :=
+  ((Source.LVal.inferN 3 boolAssignΓ (.ident "x")).get (by decide)).2
+private def boolAssignRhs : Typed boolAssignΓ (.lit (.bool true)) .bool :=
+  ((Typed.inferN 3 boolAssignΓ (.lit (.bool true))).get (by decide)).2
+private def boolAssigned : Typed boolAssignΓ (.assign .assign (.ident "x") (.lit (.bool true))) .bool :=
+  .assign boolAssignLoc boolAssignRhs rfl rfl
+private def boolAssignBuilt (locationMode valueMode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr boolAssignΓ.env boolAssignΓ.tys .bool :=
+  Decode.AnnotatedExpr.Expr.assign false ⟨boolAssignLoc.toR, locationMode⟩
+    ((⟨boolAssignRhs.toR, valueMode⟩ : Decode.AnnotatedExpr.Expr boolAssignΓ.env boolAssignΓ.tys .bool).convert false (.inl rfl))
+
+-- Independent normalized carriers and actual immediate inference construct the real assignment.
+example (C : Contract) (T : Decode.Tables) (R : Registry)
+    (locationMode valueMode : Decode.AnnotatedExpr.Mode) :
+    (.assign (.name "x") (.bool true) : RawExpr).orderNamed [] =
+        .ok (.assign (.name "x") (.bool true)) ∧
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.assign (.name "x") (.bool true))
+        (.assign .assign (.ident "x") (.lit (.bool true)))) ∧
+      Typed.inferN 4 boolAssignΓ (.assign .assign (.ident "x") (.lit (.bool true))) =
+        some ⟨.bool, boolAssigned⟩ ∧
+      (boolAssignBuilt locationMode valueMode).erase = boolAssigned.toR ∧
+      (boolAssignBuilt locationMode valueMode).at [1, 0] =
+        some ⟨.bool, ⟨boolAssignRhs.toR, valueMode⟩⟩ := by
+  have h := orderNamed_assign_infer_eval (Γ := boolAssignΓ) (T := T) (R := R) C
+    (funs := []) (l := .name "x") (r := .bool true)
+    (lhs := boolAssignLoc) (rhs := boolAssignRhs) (n := 3)
+    rfl rfl (.existing (.name "x")) (.existing (.bool true))
+    rfl rfl rfl rfl locationMode valueMode false
+  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.1⟩
+
+-- Full computation retains the actual local write and result; this is not just a value check.
+example (locationMode valueMode : Decode.AnnotatedExpr.Mode)
+    (G : Glob boolAssignΓ.env) (F : Fr) :
+    (boolAssignBuilt locationMode valueMode).eval G F 4 = (do
+      Source.writeLoc {F with checked := false} 3 (.local .here) (.bool true)
+      pure (.val (.bool true))) := by
+  rw [boolAssignBuilt, Decode.AnnotatedExpr.Expr.eval_assign]
+  rfl
+
+-- The RHS helper's zero horizon fails before resolving or writing the local.
+example (locationMode valueMode : Decode.AnnotatedExpr.Mode)
+    (G : Glob boolAssignΓ.env) (F : Fr) :
+    (boolAssignBuilt locationMode valueMode).eval G F 1 = EM.halt .timeout := rfl
+
+-- Raw normalization success does not erase the actual implicit-conversion refusal.
+example : (.assign (.name "x") (.num 1) : RawExpr).orderNamed [] =
+    .ok (.assign (.name "x") (.num 1)) := rfl
+#guard (Typed.inferN 4 boolAssignΓ (.assign .assign (.ident "x") (Decode.num 1))).isNone
+
+private def normalizedCopyΓ : Source.Ctx := {Γ with locals :=
+  [("xs", .array .storage (.array .storage (.int IntTy.u256) none) none),
+   ("ys", .array .memory (.int IntTy.u256) none)]}
+private def normalizedCopyTarget : Syn .expr := .index (.ident "xs") (.some (Decode.num 1))
+private def normalizedCopyLoc : Source.LVal normalizedCopyΓ normalizedCopyTarget
+    (.array .storage (.int IntTy.u256) none) :=
+  ((Source.LVal.inferN 3 normalizedCopyΓ normalizedCopyTarget).get (by rfl)).2
+private def normalizedCopyRhs : Typed normalizedCopyΓ (.ident "ys")
+    (.array .memory (.int IntTy.u256) none) :=
+  ((Typed.inferN 3 normalizedCopyΓ (.ident "ys")).get (by rfl)).2
+private def normalizedCopyTyped : Typed normalizedCopyΓ
+    (.assign .assign normalizedCopyTarget (.ident "ys")) (.array .storage (.int IntTy.u256) none) :=
+  .assignCopy normalizedCopyLoc normalizedCopyRhs rfl rfl
+private def normalizedCopyBuilt (lm vm : Decode.AnnotatedExpr.Mode) :=
+  Decode.AnnotatedExpr.Expr.assignCopy false ⟨normalizedCopyLoc.toR, lm⟩
+    ⟨normalizedCopyRhs.toR, vm⟩ (by rfl)
+
+-- Actual normalized copy selects the failed-implicit-conversion branch and keeps
+-- the memory-array RHS type, without inventing a conversion expression.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (lm vm : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.assign (.index (.name "xs") (.num 1)) (.name "ys") : RawExpr).orderNamed [] =
+        .ok (.assign (.index (.name "xs") (.num 1)) (.name "ys")) ∧
+      Typed.inferN 4 normalizedCopyΓ (.assign .assign normalizedCopyTarget (.ident "ys")) =
+        some ⟨.array .storage (.int IntTy.u256) none, dt⟩ ∧
+      (normalizedCopyBuilt lm vm).erase = dt.toR ∧
+      (normalizedCopyBuilt lm vm).at [1] = some
+        ⟨.array .memory (.int IntTy.u256) none, ⟨normalizedCopyRhs.toR, vm⟩⟩ := by
+  have h := orderNamed_assignCopy_infer_eval (Γ := normalizedCopyΓ) (T := T) (R := R) C
+    (funs := []) (l := .index (.name "xs") (.num 1)) (r := .name "ys")
+    (lhs := normalizedCopyLoc) (rhs := normalizedCopyRhs) (n := 3)
+    rfl rfl (.existing (.index (.name "xs") (.num 1))) (.existing (.name "ys"))
+    rfl rfl rfl rfl rfl lm vm false
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
+example (lm vm : Decode.AnnotatedExpr.Mode) (G : Glob normalizedCopyΓ.env) (F : Fr) :
+    (normalizedCopyBuilt lm vm).eval G F 1 = EM.halt .timeout := rfl
+
+private def normalizedCompoundΓ : Source.Ctx := {Γ with locals := [("x", .int IntTy.u8)]}
+private def normalizedCompoundLoc : Source.LVal normalizedCompoundΓ (.ident "x") (.int IntTy.u8) :=
+  ((Source.LVal.inferN 2 normalizedCompoundΓ (.ident "x")).get (by rfl)).2
+private def normalizedCompoundRhs : Typed normalizedCompoundΓ (Decode.num 0) (.rational (Q.ofInt 0)) :=
+  ((Typed.inferN 2 normalizedCompoundΓ (Decode.num 0)).get (by rfl)).2
+private def normalizedCompoundTyped : Typed normalizedCompoundΓ
+    (.assign .div (.ident "x") (Decode.num 0)) (.int IntTy.u8) :=
+  .compound normalizedCompoundLoc normalizedCompoundRhs rfl
+private def normalizedCompoundBuilt (lm vm : Decode.AnnotatedExpr.Mode) :=
+  Decode.AnnotatedExpr.Expr.compound .div false ⟨normalizedCompoundLoc.toR, lm⟩
+    ⟨normalizedCompoundRhs.toR, vm⟩ (by rfl)
+
+-- Actual inference admits this compound division; its original RHS remains rational zero.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (lm vm : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.opAssign .div (.name "x") (.num 0) : RawExpr).orderNamed [] =
+        .ok (.opAssign .div (.name "x") (.num 0)) ∧
+      Typed.inferN 3 normalizedCompoundΓ (.assign .div (.ident "x") (Decode.num 0)) =
+        some ⟨.int IntTy.u8, dt⟩ ∧
+      (normalizedCompoundBuilt lm vm).erase = dt.toR ∧
+      (normalizedCompoundBuilt lm vm).at [1] = some
+        ⟨.rational (Q.ofInt 0), ⟨normalizedCompoundRhs.toR, vm⟩⟩ := by
+  have h := orderNamed_compound_infer_eval (Γ := normalizedCompoundΓ) (T := T) (R := R) C
+    (funs := []) (op := .div) (l := .name "x") (r := .num 0)
+    (lhs := normalizedCompoundLoc) (rhs := normalizedCompoundRhs) (n := 2)
+    rfl rfl rfl (.existing (.name "x")) (.existing (.num 0)) rfl rfl rfl lm vm false
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
+
+-- The actual compound kernel retains the local read, arithmetic failure and write sequencing.
+example (lm vm : Decode.AnnotatedExpr.Mode) (G : Glob normalizedCompoundΓ.env) (F : Fr) :
+    (normalizedCompoundBuilt lm vm).eval G F 4 = (do
+      let old ← Source.readLoc {F with checked := false} (.local .here)
+      let new ← EM.lift (Source.binVal false .div old (intWrap IntTy.u8 0))
+      Source.writeLoc {F with checked := false} 3 (.local .here) new
+      pure (.val new)) := by
+  rw [normalizedCompoundBuilt, Decode.AnnotatedExpr.Expr.eval_compound]
+  rfl
+example (lm vm : Decode.AnnotatedExpr.Mode) (G : Glob normalizedCompoundΓ.env) (F : Fr) :
+    (normalizedCompoundBuilt lm vm).eval G F 1 = EM.halt .timeout := rfl
+example : Source.binVal (D := Γ.env.layout) false .div (intWrap IntTy.u8 5) (intWrap IntTy.u8 0) =
+    Source.panic .divZero := rfl
+-- Frozen decoding still refuses wrapping compound syntax; normalization alone does not admit it.
+#guard Decode.assignOp .addW = none
+
+private def normalizedUpdateBuilt (op : IncDec) (mode : Decode.AnnotatedExpr.Mode) :=
+  Decode.AnnotatedExpr.Expr.incDec op.isIncrement op.isPre true ⟨normalizedCompoundLoc.toR, mode⟩
+
+-- All four actual raw tags normalize to their canonical inferred Source update,
+-- retaining the original lvalue helper and its entire mode subtree.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (op : IncDec)
+    (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt : Typed normalizedCompoundΓ (updateSpelling op (.ident "x")) (.int IntTy.u8),
+      (.incDec op (.name "x") : RawExpr).orderNamed [] = .ok (.incDec op (.name "x")) ∧
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.incDec op (.name "x"))
+        (updateSpelling op (.ident "x"))) ∧
+      Typed.inferN 3 normalizedCompoundΓ (updateSpelling op (.ident "x")) = some ⟨_, dt⟩ ∧
+      (normalizedUpdateBuilt op mode).erase = dt.toR ∧
+      (normalizedUpdateBuilt op mode).mode.child 0 = mode := by
+  have h := orderNamed_update_infer_eval (Γ := normalizedCompoundΓ) (T := T) (R := R) C op
+    (funs := []) (a := .name "x") (lhs := normalizedCompoundLoc) (n := 2)
+    rfl (.existing (.name "x")) rfl rfl mode true
+  rcases h with ⟨run, carrier, dt, inferred, resolved, _, modes, _⟩
+  exact ⟨dt, run, carrier, inferred, resolved, modes⟩
+
+-- Prefix/postfix have identical writes and deliberately different results.
+-- The arbitrary remaining machine state is retained under either pipeline.
+example (op : IncDec) (mode : Decode.AnnotatedExpr.Mode)
+    (G : Glob normalizedCompoundΓ.env) (F : Fr) (state : Source.St normalizedCompoundΓ.env) :
+    let next : Int := if op.isIncrement then 8 else 6
+    let result : Int := if op.isPre then next else 7
+    ((normalizedUpdateBuilt op mode).eval G F 2).run
+      (.cons (intWrap IntTy.u8 7) .nil, state) =
+      (.ok (.val (intWrap IntTy.u8 result)), (.cons (intWrap IntTy.u8 next) .nil, state)) := by
+  cases op <;> rfl
+
+-- Checked arithmetic fails before either prefix/postfix write, preserving all state.
+example (pre : Bool) (mode : Decode.AnnotatedExpr.Mode)
+    (G : Glob normalizedCompoundΓ.env) (F : Fr) (state : Source.St normalizedCompoundΓ.env) :
+    ((normalizedUpdateBuilt (if pre then .preInc else .postInc) mode).eval G F 2).run
+      (.cons (intWrap IntTy.u8 255) .nil, state) =
+      (.error (.revert (panicData .arithmetic)), (.cons (intWrap IntTy.u8 255) .nil, state)) := by
+  cases pre <;> rfl
+example (pre : Bool) (mode : Decode.AnnotatedExpr.Mode)
+    (G : Glob normalizedCompoundΓ.env) (F : Fr) (state : Source.St normalizedCompoundΓ.env) :
+    ((normalizedUpdateBuilt (if pre then .preDec else .postDec) mode).eval G F 2).run
+      (.cons (intWrap IntTy.u8 0) .nil, state) =
+      (.error (.revert (panicData .arithmetic)), (.cons (intWrap IntTy.u8 0) .nil, state)) := by
+  cases pre <;> rfl
+example (op : IncDec) (mode : Decode.AnnotatedExpr.Mode) (G : Glob normalizedCompoundΓ.env) (F : Fr) :
+    (normalizedUpdateBuilt op mode).eval G F 1 = EM.halt .timeout := rfl
+
+-- Successful lvalue inference alone does not bypass the numeric guard.
+example (op : IncDec) :
+    (Typed.inferN 3 boolAssignΓ (updateSpelling op (.ident "x"))).isNone = true := by
+  cases op <;> rfl
+-- Generic resolved annotations never grant admission to forbidden unchecked raw syntax.
+example (op : IncDec) : (RawExpr.incDec op (.name "x")).uncheck =
+    .error "`++` or `−−` inside an expression in `unchecked`" := by
+  cases op <;> rfl
+
+private def normalizedDeleteEntry : CallSpelling :=
+  ⟨"#delete", fun _ => some (.unaryPrefix .delete (.ident "x"))⟩
+private def normalizedDeletePayload : List RawExpr := [.tuple [.num 1, .bool true]]
+private def normalizedDeleteTyped : Typed normalizedCompoundΓ
+    (.unaryPrefix .delete (.ident "x")) (.tuple []) :=
+  .delete normalizedCompoundLoc rfl rfl
+private def normalizedDeleteBuilt (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr normalizedCompoundΓ.env normalizedCompoundΓ.tys (.tuple []) :=
+  ⟨normalizedDeleteTyped.toR, Decode.AnnotatedExpr.Mode.node true (fun _ => mode)⟩
+
+-- A registered normalized parent may ignore raw data and generate its location;
+-- actual Source lvalue inference and refusal guards still derive the chosen deletion.
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.call "#delete" normalizedDeletePayload : RawExpr).orderNamed [] =
+        .ok (.call "#delete" normalizedDeletePayload) ∧
+      ExprX T [normalizedDeleteEntry] (.call "#delete" normalizedDeletePayload)
+        (.unaryPrefix .delete (.ident "x")) ∧
+      Typed.inferN 3 normalizedCompoundΓ (.unaryPrefix .delete (.ident "x")) =
+        some ⟨.tuple [], dt⟩ ∧
+      (normalizedDeleteBuilt mode).mode.child 0 = mode := by
+  have h := orderNamed_claimed_delete_infer_eval (Γ := normalizedCompoundΓ) (T := T)
+    (R := [normalizedDeleteEntry]) (funs := []) (f := "#delete")
+    (args := normalizedDeletePayload) (lhs := normalizedCompoundLoc) (n := 2)
+    rfl rfl rfl rfl rfl rfl rfl mode true
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.2.1⟩
+
+-- Actual local deletion writes zero and returns unit, retaining arbitrary remaining state.
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob normalizedCompoundΓ.env) (F : Fr)
+    (state : Source.St normalizedCompoundΓ.env) :
+    ((normalizedDeleteBuilt mode).eval G F 2).run (.cons (intWrap IntTy.u8 7) .nil, state) =
+      (.ok RVal.unit, (.cons (intWrap IntTy.u8 0) .nil, state)) := rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob normalizedCompoundΓ.env) (F : Fr) :
+    (normalizedDeleteBuilt mode).eval G F 1 = EM.halt .timeout := rfl
+
+-- A registered parent's success cannot bypass refusal while normalizing its raw data.
+example : (.call "#delete" [.call "addmod" []] : RawExpr).orderNamed [] =
+    .error "addmod takes three uint arguments" := rfl
+
+private def deleteMappingΓ : Source.Ctx :=
+  { Γ with locals := [("x", .mapping (.int IntTy.u256) (.int IntTy.u8))] }
+private def deleteStorageΓ : Source.Ctx :=
+  { Γ with locals := [("x", .array .storage (.int IntTy.u8) none)] }
+private def deleteCalldataΓ : Source.Ctx :=
+  { Γ with locals := [("x", .array .calldata (.int IntTy.u8) none)] }
+-- Lvalue lookup succeeds, while the actual independent deletion guards refuse.
+example : (Source.LVal.inferN 2 deleteMappingΓ (.ident "x")).isSome = true := rfl
+example : (Source.LVal.inferN 2 deleteStorageΓ (.ident "x")).isSome = true := rfl
+example : (Source.LVal.inferN 2 deleteCalldataΓ (.ident "x")).isSome = true := rfl
+#guard (Typed.inferN 3 deleteMappingΓ (.unaryPrefix .delete (.ident "x"))).isNone
+#guard (Typed.inferN 3 deleteStorageΓ (.unaryPrefix .delete (.ident "x"))).isNone
+#guard (Typed.inferN 3 deleteCalldataΓ (.unaryPrefix .delete (.ident "x"))).isNone
 
 -- Both pipelines evaluate that constructed unchecked parent to uint8 zero.
 example (G : Glob Γ.env) (F : Fr) : wrappingBytes.eval G F 6 =

@@ -547,6 +547,41 @@ theorem orderNamed_claimed_call {funs f args es c t}
   rw [orderNamed_children step]
   simp only [descend, children, bind, pure, Except.bind, Except.pure]
 
+/-- A normalized registered call may generate a Source deletion. Actual lvalue
+inference and both original refusal guards derive the parent inference; raw data
+arguments need no fabricated typing or bijection with the generated location. -/
+theorem orderNamed_claimed_delete_infer_eval {funs f args es entry sa τ n}
+    {lhs : Source.LVal Γ sa τ}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.unaryPrefix .delete sa))
+    (inference : Source.LVal.inferN n Γ sa = some ⟨τ, lhs⟩)
+    (notMapping : τ.isMapping = false) (allowed : Γ.deleteRefused τ sa = false)
+    (locationMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.unaryPrefix .delete sa) (.tuple []) := .delete lhs notMapping allowed
+    let loc : AnnotatedExpr.LValue Γ.env Γ.tys τ := ⟨lhs.toR, locationMode⟩
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.tuple []) :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => locationMode)⟩
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.unaryPrefix .delete sa) ∧
+      Typed.inferN (n + 1) Γ (.unaryPrefix .delete sa) = some ⟨.tuple [], dt⟩ ∧
+      (AnnotatedExpr.Term.expr built.erase).at [0] = some (.lval lhs.toR) ∧
+      built.mode.child 0 = locationMode ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known =
+          Source.withLibraryCalldata known (.tuple []) (do
+            Source.deleteLoc {F with checked := ambient} fuel
+              (← loc.eval G {F with checked := ambient} fuel plan known)
+            pure Source.RVal.unit)) := by
+  dsimp only
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, inferN_delete inference notMapping allowed, rfl, rfl, ?_⟩
+  · intro G F fuel plan known
+    rfl
+
 /-- Tuple spelling uses the actual normalized list, retaining its first two components and tail. -/
 theorem orderNamed_tuple {funs args a b rest sa sb ts}
     (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.tuple args))) = .ok (a::b::rest))
@@ -1246,6 +1281,60 @@ theorem orderNamed_input_incDec (C : Contract) {funs op a a' sa}
   · cases op <;> first | exact ⟨_, ⟨.preInc ca⟩⟩ | exact ⟨_, ⟨.preDec ca⟩⟩ |
       exact ⟨_, ⟨.postInc ca⟩⟩ | exact ⟨_, ⟨.postDec ca⟩⟩
 
+/-- Canonical Source spelling of the four existing update tags. -/
+def updateSpelling (op : IncDec) (a : Syn .expr) : Syn .expr :=
+  match op with
+  | .preInc => .unaryPrefix .inc a
+  | .preDec => .unaryPrefix .dec a
+  | .postInc => .unarySuffix .inc a
+  | .postDec => .unarySuffix .dec a
+
+private theorem inferN_update {a τ n} {lhs : Source.LVal Γ a τ} (op : IncDec)
+    (inference : Source.LVal.inferN n Γ a = some ⟨τ, lhs⟩) (numeric : τ.isNumeric = true) :
+    ∃ dt : Typed Γ (updateSpelling op a) τ,
+      Typed.inferN (n + 1) Γ (updateSpelling op a) = some ⟨τ, dt⟩ ∧
+      dt.toR = .incDec op.isIncrement op.isPre lhs.toR := by
+  cases op
+  · exact ⟨_, inferN_preInc inference numeric, rfl⟩
+  · exact ⟨_, inferN_preDec inference numeric, rfl⟩
+  · exact ⟨_, inferN_suffix .inc inference numeric, rfl⟩
+  · exact ⟨_, inferN_suffix .dec inference numeric, rfl⟩
+
+/-- Actual normalized updates infer from the immediate numeric lvalue child.
+The lvalue remains a helper with its complete mode, evaluated in the parent frame;
+both forms write the new value and only the prefix/postfix result differs. -/
+theorem orderNamed_update_infer_eval (C : Contract) (op : IncDec) {funs a a' sa τ n}
+    {lhs : Source.LVal Γ sa τ}
+    (child : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.incDec op a)) a = .ok a')
+    (carrier : Input T R C a' sa)
+    (inference : Source.LVal.inferN n Γ sa = some ⟨τ, lhs⟩) (numeric : τ.isNumeric = true)
+    (locationMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let loc : AnnotatedExpr.LValue Γ.env Γ.tys τ := ⟨lhs.toR, locationMode⟩
+    let built := AnnotatedExpr.Expr.incDec op.isIncrement op.isPre ambient loc
+    (.incDec op a : RawExpr).orderNamed funs = .ok (.incDec op a') ∧
+      Nonempty (Input T R C (.incDec op a') (updateSpelling op sa)) ∧
+      ∃ dt : Typed Γ (updateSpelling op sa) τ,
+        Typed.inferN (n + 1) Γ (updateSpelling op sa) = some ⟨τ, dt⟩ ∧
+        built.erase = dt.toR ∧
+        (AnnotatedExpr.Term.expr built.erase).at [0] = some (.lval lhs.toR) ∧
+        built.mode.child 0 = locationMode ∧
+        (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+          (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+          built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ (do
+            let target ← loc.eval G {F with checked := ambient} fuel plan known
+            let old ← Source.readLoc {F with checked := ambient} target
+            let new ← Source.EM.lift (Source.incDecVal ambient op.isIncrement old)
+            Source.writeLoc {F with checked := ambient} fuel target new
+            pure (.val (if op.isPre then new else old)))) := by
+  dsimp only
+  obtain ⟨dt, inferred, resolved⟩ := inferN_update op inference numeric
+  refine ⟨(orderNamed_input_incDec C child carrier).1, ?_, dt, inferred,
+    resolved.symm, rfl, rfl, ?_⟩
+  · cases op <;> first | exact ⟨.preInc carrier⟩ | exact ⟨.preDec carrier⟩ |
+      exact ⟨.postInc carrier⟩ | exact ⟨.postDec carrier⟩
+  · intro G F fuel plan known
+    exact AnnotatedExpr.Expr.eval_incDec G F fuel op.isIncrement op.isPre ambient _ plan known
+
 /-- Assignment reconstructs each original carrier after its own actual child run. -/
 theorem orderNamed_input_assign (C : Contract) {funs l r l' r' sl sr}
     (hl : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.assign l r)) l = .ok l')
@@ -1256,6 +1345,88 @@ theorem orderNamed_input_assign (C : Contract) {funs l r l' r' sl sr}
   refine ⟨?_, ⟨.assign cl cr⟩⟩
   rw [orderNamed_children (show orderNamedStep funs (.assign l r) = .ok (.assign l r) from rfl)]
   simp only [descend, hl, hr, bind, pure, Except.bind, Except.pure]
+
+/-- Actual normalized assignment derives its Source procedure from separate
+location/value inference. The real RHS conversion preserves the whole child mode;
+location resolution and writes retain the caller frame at the immediate helper horizon. -/
+theorem orderNamed_assign_infer_eval (C : Contract) {funs l r l' r' sl sr τ σ n}
+    {lhs : Source.LVal Γ sl τ} {rhs : Typed Γ sr σ}
+    (left : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.assign l r)) l = .ok l')
+    (right : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.assign l r)) r = .ok r')
+    (location : Input T R C l' sl) (value : Input T R C r' sr)
+    (locationInference : Source.LVal.inferN n Γ sl = some ⟨τ, lhs⟩)
+    (valueInference : Typed.inferN n Γ sr = some ⟨σ, rhs⟩)
+    (implicit : σ.implicit Γ.isBase Γ.mapFree τ = true)
+    (allowed : Γ.assignRefused τ sl = false)
+    (locationMode valueMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.assign .assign sl sr) τ := .assign lhs rhs implicit allowed
+    let converted := (AnnotatedExpr.Expr.mk rhs.toR valueMode).convert ambient (.inl implicit)
+    let loc : AnnotatedExpr.LValue Γ.env Γ.tys τ := ⟨lhs.toR, locationMode⟩
+    let built := AnnotatedExpr.Expr.assign ambient loc converted
+    (.assign l r : RawExpr).orderNamed funs = .ok (.assign l' r') ∧
+      Nonempty (Input T R C (.assign l' r') (.assign .assign sl sr)) ∧
+      Typed.inferN (n + 1) Γ (.assign .assign sl sr) = some ⟨τ, dt⟩ ∧
+      built.erase = dt.toR ∧
+      (AnnotatedExpr.Term.expr built.erase).at [0] = some (.lval lhs.toR) ∧
+      built.mode.child 0 = locationMode ∧
+      built.at [1, 0] = some ⟨σ, ⟨rhs.toR, valueMode⟩⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ (do
+          let v ← converted.eval G F fuel plan known
+          let target ← loc.eval G {F with checked := ambient} fuel plan known
+          let x ← Source.getV v
+          Source.writeLoc {F with checked := ambient} fuel target x
+          pure (.val x))) := by
+  dsimp only
+  have run := orderNamed_input_assign C left right location value
+  refine ⟨run.1, run.2, inferN_assign locationInference valueInference implicit allowed,
+    rfl, rfl, rfl, rfl, ?_⟩
+  · intro G F fuel plan known
+    exact AnnotatedExpr.Expr.eval_assign G F fuel ambient _ _ plan known
+
+/-- Actual normalized copy assignment keeps the original RHS type and full mode.
+The failed implicit conversion and nonlocal-target guards select the real copy branch. -/
+theorem orderNamed_assignCopy_infer_eval (C : Contract) {funs l r l' r' sl sr τ σ n}
+    {lhs : Source.LVal Γ sl τ} {rhs : Typed Γ sr σ}
+    (left : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.assign l r)) l = .ok l')
+    (right : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.assign l r)) r = .ok r')
+    (location : Input T R C l' sl) (value : Input T R C r' sr)
+    (locationInference : Source.LVal.inferN n Γ sl = some ⟨τ, lhs⟩)
+    (valueInference : Typed.inferN n Γ sr = some ⟨σ, rhs⟩)
+    (implicit : σ.implicit Γ.isBase Γ.mapFree τ = false)
+    (copies : σ.copiesTo τ = true) (notLocal : Γ.namesLocal sl = false)
+    (locationMode valueMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.assign .assign sl sr) τ := .assignCopy lhs rhs copies notLocal
+    let loc : AnnotatedExpr.LValue Γ.env Γ.tys τ := ⟨lhs.toR, locationMode⟩
+    let source := AnnotatedExpr.Expr.mk rhs.toR valueMode
+    let built := AnnotatedExpr.Expr.assignCopy ambient loc source copies
+    (.assign l r : RawExpr).orderNamed funs = .ok (.assign l' r') ∧
+      Nonempty (Input T R C (.assign l' r') (.assign .assign sl sr)) ∧
+      Typed.inferN (n + 1) Γ (.assign .assign sl sr) = some ⟨τ, dt⟩ ∧
+      built.erase = dt.toR ∧ built.mode.child 0 = locationMode ∧
+      built.at [1] = some ⟨σ, source⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ (do
+          let v ← source.eval G F fuel plan known
+          match ← loc.eval G {F with checked := ambient} fuel plan known with
+          | .stor target =>
+            Source.copyInto {F with checked := ambient} fuel τ target v
+            pure (.val (← Source.storRef τ target))
+          | _ => Source.EM.halt (.stuck "copy target"))) := by
+  dsimp only
+  have run := orderNamed_input_assign C left right location value
+  refine ⟨run.1, run.2,
+    inferN_assignCopy locationInference valueInference implicit copies notLocal, rfl, rfl, rfl, ?_⟩
+  · intro G F fuel plan known
+    rw [AnnotatedExpr.Expr.eval_assignCopy]
+    congr 1
+    congr 1
+    funext v
+    congr 1
+    funext target
+    cases target <;> rfl
 
 /-- Compound assignment preserves both carriers and the actual decoded operator. -/
 theorem orderNamed_input_opAssign (C : Contract) {funs op o l r l' r' sl sr}
@@ -1268,6 +1439,54 @@ theorem orderNamed_input_opAssign (C : Contract) {funs op o l r l' r' sl sr}
   rw [orderNamed_children (show orderNamedStep funs (.opAssign op l r) = .ok (.opAssign op l r) from rfl)]
   simp only [descend, hl, hr, bind, pure, Except.bind, Except.pure]
 
+
+private theorem assignOp_not_assign {op o} (decoded : Decode.assignOp op = some o) :
+    o ≠ .assign := by
+  intro h
+  subst o
+  cases op <;> simp [Decode.assignOp] at decoded
+
+/-- The actual decoded compound operator derives its non-assignment guard.
+RHS conversion stays in the read/modify/write kernel, retaining its original subtree. -/
+theorem orderNamed_compound_infer_eval (C : Contract) {funs op o l r l' r' sl sr τ σ n}
+    {lhs : Source.LVal Γ sl τ} {rhs : Typed Γ sr σ}
+    (left : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.opAssign op l r)) l = .ok l')
+    (right : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.opAssign op l r)) r = .ok r')
+    (decoded : Decode.assignOp op = some o)
+    (location : Input T R C l' sl) (value : Input T R C r' sr)
+    (locationInference : Source.LVal.inferN n Γ sl = some ⟨τ, lhs⟩)
+    (valueInference : Typed.inferN n Γ sr = some ⟨σ, rhs⟩)
+    (fits : o.fits Γ.isBase Γ.mapFree σ τ = true)
+    (locationMode valueMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.assign o sl sr) τ := .compound lhs rhs fits
+    let loc : AnnotatedExpr.LValue Γ.env Γ.tys τ := ⟨lhs.toR, locationMode⟩
+    let source := AnnotatedExpr.Expr.mk rhs.toR valueMode
+    let built := AnnotatedExpr.Expr.compound o ambient loc source fits
+    (.opAssign op l r : RawExpr).orderNamed funs = .ok (.opAssign op l' r') ∧
+      Nonempty (Input T R C (.opAssign op l' r') (.assign o sl sr)) ∧
+      Typed.inferN (n + 1) Γ (.assign o sl sr) = some ⟨τ, dt⟩ ∧
+      built.erase = dt.toR ∧ built.mode.child 0 = locationMode ∧
+      built.at [1] = some ⟨σ, source⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ (do
+          let v ← source.eval G F fuel plan known
+          let target ← loc.eval G {F with checked := ambient} fuel plan known
+          let old ← Source.readLoc {F with checked := ambient} target
+          let new ← match o.kind? with
+            | some .shift => Source.EM.lift (Source.shiftVal ambient
+                (if o = .shl then .shl else if o = .sar then .sar else .shr) (← Source.EM.lift v.amount) old)
+            | _ => do
+              let y ← Source.getV (← Source.convRV {F with checked := ambient} fuel τ v)
+              Source.EM.lift (Source.binVal ambient o.binOp old y)
+          Source.writeLoc {F with checked := ambient} fuel target new
+          pure (.val new))) := by
+  dsimp only
+  have run := orderNamed_input_opAssign C left right decoded location value
+  refine ⟨run.1, run.2, inferN_compound o (assignOp_not_assign decoded)
+    locationInference valueInference fits, rfl, rfl, rfl, ?_⟩
+  · intro G F fuel plan known
+    exact AnnotatedExpr.Expr.eval_compound G F fuel o ambient _ _ fits plan known
 
 /-- Modular parents retain three independent carriers, including wrapping operands. -/
 theorem orderNamed_input_modular (C : Contract) {funs op a b k a' b' k' sa sb sk}
@@ -1348,6 +1567,58 @@ theorem foldConst_annotated_literal {e out} (run : e.foldConst = .ok out) :
       change AnnotatedExpr.evalE G F (n + 1) mode (.const _) plan known = _
       cases known <;> rfl
 
+
+/-- The actual named-struct callback retains scope, state and memo. Its output
+spelling supplies the Source call; argument inference derives the parent procedure.
+The callback may generate, reorder or omit raw arguments and return a claimed spelling. -/
+theorem named_struct_callback_infer_eval (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr)
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo)
+    (program : SProg C) (out : RawExpr)
+    {target : String} {ts : Syn (.list .expr)} {σs : List STy} {n : Nat}
+    {dn : Source.DeclName} {fs : List (String × STy)} {da : Source.TypedArgs Γ ts σs}
+    (nonempty : ((C.structFields f).map Prod.fst).isEmpty = false)
+    (names : (ns.length == ((C.structFields f).map Prod.fst).length &&
+      ((C.structFields f).map Prod.fst).all ns.contains) = true)
+    (effects : (ns != (C.structFields f).map Prod.fst && args.any (·.hasIncDec)) = false)
+    (callback : rc.hoist (.call f (((C.structFields f).map Prod.fst).map fun key =>
+      (Semantics.lookupBy key (ns.zip args)).getD (.num 0))) sc st memo =
+        .ok (((program, out), st'), memo'))
+    (spelling : ExprX T R out (.call (.ident target) (.positional ts)))
+    (inference : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (conversion : Γ.convTarget target = none) (selected : Γ.structOf target = some dn)
+    (fields : Γ.env.structFields dn .memory = some fs)
+    (fit : Source.argsFit Γ.isBase Γ.mapFree σs (fs.map Prod.snd) = true)
+    (argumentMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.call (.ident target) (.positional ts)) (.struct .memory dn) :=
+      .structNew selected fields da fit
+    let converted := da.toR.convert (fs.map Prod.snd) fit
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.struct .memory dn) :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => argumentMode)⟩
+    hoistWith C rc (.named f ns args) sc st memo = .ok (((program, out), st'), memo') ∧
+      ExprX T R out (.call (.ident target) (.positional ts)) ∧
+      Typed.inferN (n + 1) Γ (.call (.ident target) (.positional ts)) = some ⟨_, dt⟩ ∧
+      (∀ path, built.mode (0 :: path) = argumentMode path) ∧
+      (∀ path σ (e : Source.RExpr Γ.env Γ.tys σ),
+        (AnnotatedExpr.Term.convArgs converted).at path = some (.expr e) ↔
+          (AnnotatedExpr.Term.args da.toR).at path = some (.expr e)) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known =
+          Source.withLibraryCalldata known (.struct .memory dn) (do
+            let vs ← AnnotatedExpr.evalConvArgs G {F with checked := ambient} fuel
+              argumentMode converted plan known
+            let values ← Source.fieldsOf vs (Γ.env.layout.fields dn)
+            pure (.val (← Source.allocRef (Source.Data.struct values))))) := by
+  dsimp only
+  refine ⟨?_, spelling, inferN_structNew inference conversion selected fields fit,
+    (fun _ => rfl), ?_, ?_⟩
+  · exact (named_run C rc f ns args sc st st' memo memo' (program, out)).mpr
+      ⟨nonempty, names, effects, callback⟩
+  · intro path σ e
+    exact AnnotatedExpr.Term.convert_occurrence da.toR _ path e
+  · intro G F fuel plan known
+    rfl
 
 /-- Named struct preparation preserves the actual recursive child's entire annotated
 computation. Child construction and original-to-selected mode transport stay explicit. -/

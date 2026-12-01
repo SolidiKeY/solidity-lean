@@ -20,16 +20,23 @@ const {RpcPeer}=require('../../src/rpc.cjs');
 const language=require('../../src/language-services.cjs');
 const {evidence}=require('../witness.cjs');
 const {view}=require('./view.cjs');
+const {notificationTiming}=require('./notification-timing.cjs');
 const root=path.resolve(__dirname,'../../..'),corpus=path.join(root,'Solidity/Examples/Benchmark');
 const hash=text=>createHash('sha256').update(text).digest('hex');
 function sources(directory){return fs.readdirSync(directory,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>e.isDirectory()?sources(path.join(directory,e.name)):e.isFile()&&e.name.endsWith('.sol')?[path.join(directory,e.name)]:[]);}
 function percentile(values,p){const sorted=[...values].sort((a,b)=>a-b);return sorted[Math.ceil(sorted.length*p)-1];}
 function summarize(samples){return Object.fromEntries(Object.entries(samples).map(([name,rows])=>[name,{samples:rows.length,p50Ms:percentile(rows,.5),p95Ms:percentile(rows,.95),budgetMs:name==='verifyFunction'?1000:300}]));}
+function assertBudgets(perFile,elapsedMs){
+  assert.ok(perFile.length,'No benchmark Solidity sources');
+  const failed=perFile.flatMap(file=>Object.entries(file.features).filter(([,r])=>!Number.isFinite(r.p95Ms)||r.p95Ms>=r.budgetMs).map(([name,r])=>({file:file.file,name,...r})));
+  assert.ok(Number.isFinite(elapsedMs)&&elapsedMs<120000,'Whole perf run must be under two minutes');
+  assert.deepEqual(failed,[],'p95 latency budget exceeded; diagnostics: vscode/src/lsp-server.cjs SolidityService.schedule/analyze and vscode/src/lsp-worker.cjs execute -> scripts/solc-ast.mjs compileFixture');
+}
 async function run(){
   const began=performance.now(),files=sources(corpus);assert.ok(files.length,'No benchmark Solidity sources');
   const incoming=new PassThrough(),outgoing=new PassThrough(),server=startServer(incoming,outgoing),rpc=new RpcPeer(outgoing,incoming);
   const samples=Object.fromEntries(['hover','completion','signatureHelp','definition','codeLens','diagnosticsAfterEdit','counterexampleView','verifyFunction'].map(name=>[name,[]]));
-  const perFile=[],waiters=new Set(),diagnosticPhases=[],compiling=new Map();let activeView,backendCalls=0,latestReport;
+  const perFile=[],waiters=new Set(),diagnosticPhases=[],compiling=new Map();let activeView,backendCalls=0,latestReport,editWork;
   rpc.onNotification('solidityLean/report',params=>{latestReport=params;activeView?.receive(params);});
   rpc.onNotification('solidityLean/status',params=>{if(params.state==='compiling')compiling.set(params.uri+':'+params.version,performance.now());});
   rpc.onNotification('textDocument/publishDiagnostics',params=>{for(const waiter of waiters)waiter(params);});
@@ -39,6 +46,14 @@ async function run(){
   try{
     await request('initialize',{rootUri:pathToFileURL(root).href,capabilities:{},initializationOptions:{settings:{automaticVerification:'never',workers:1}}});
     rpc.notify('initialized',{});
+    // Attribute edit overhead without replacing any work or changing its endpoint.
+    for(const [method,field] of [['change','changeMs'],['fingerprint','fingerprintMs']]){
+      const original=server.service[method];
+      server.service[method]=function(...args){
+        const work=editWork,start=performance.now();
+        try{return original.apply(this,args);}finally{if(work)work[field]+=performance.now()-start;}
+      };
+    }
     // Only Lean work is replaced. Real solc, indexing, project snapshots,
     // fingerprinting, validation, publication and JSON-RPC stay on the path.
     server.service.testing.verify=async task=>{
@@ -80,17 +95,28 @@ async function run(){
         await measure('verifyFunction',verify);assert.equal(backendCalls,count+1);
         // Fresh report resets view selection; includes symbol/definition queries.
         await measure('counterexampleView',()=>activeView.show());
-        const next=text+'\n// editor latency trial '+trial+'\n',nextVersion=version+1,editStarted=performance.now();
-        await measure('diagnosticsAfterEdit',()=>new Promise((resolve,reject)=>{
-          const timer=setTimeout(()=>{waiters.delete(receive);reject(new Error('No post-analysis diagnostics'));},5000);
-          const receive=params=>{
-            // didChange immediately migrates diagnostics; await actual compilation.
-            if(params.uri!==uri||params.version!==nextVersion||!doc.compiled)return;
-            clearTimeout(timer);waiters.delete(receive);resolve(params);
-          };waiters.add(receive);
-          rpc.notify('textDocument/didChange',{textDocument:{uri,version:nextVersion},contentChanges:[{range:{start:language.position(text,text.length),end:language.position(text,text.length)},text:next.slice(text.length)}]});
-        }));
-        if(recording)diagnosticPhases.push({file:path.relative(root,file),trial,scheduleAndRefreshMs:compiling.get(uri+':'+nextVersion)-editStarted,compileMs:doc.compileMs,indexAndPublicationMs:performance.now()-compiling.get(uri+':'+nextVersion)-doc.compileMs,totalMs:samples.diagnosticsAfterEdit.at(-1)});
+        const next=text+'\n// editor latency trial '+trial+'\n',nextVersion=version+1;
+        editWork={changeMs:0,fingerprintMs:0};
+        const receipt=await notificationTiming({waiters,
+          // didChange immediately migrates diagnostics; await actual compilation.
+          accept:params=>params.uri===uri&&params.version===nextVersion&&!!doc.compiled,
+          send:()=>rpc.notify('textDocument/didChange',{textDocument:{uri,version:nextVersion},contentChanges:[{range:{start:language.position(text,text.length),end:language.position(text,text.length)},text:next.slice(text.length)}]})
+        });
+        const work=editWork;editWork=null;
+        if(recording){
+          samples.diagnosticsAfterEdit.push(receipt.elapsedMs);
+          const resumedAt=performance.now();
+          diagnosticPhases.push({file:path.relative(root,file),trial,...work,
+            debounceAndDispatchMs:compiling.get(uri+':'+nextVersion)-receipt.startedAt-work.changeMs-work.fingerprintMs,
+            scheduleAndRefreshMs:compiling.get(uri+':'+nextVersion)-receipt.startedAt,
+            compileMs:doc.compileMs,
+            indexAndPublicationMs:receipt.receivedAt-compiling.get(uri+':'+nextVersion)-doc.compileMs,
+            totalMs:receipt.elapsedMs,
+            // Preserve the previous endpoint for comparison; it also counted
+            // server work after delivery on the shared in-process event loop.
+            awaitCompletionMs:resumedAt-receipt.startedAt,
+            afterDeliveryMs:resumedAt-receipt.receivedAt});
+        }
         text=next;version=nextVersion;activeView.update(text,version);
         assert.equal(doc.compiled.sourceHash??doc.compiled.fixture.header.sourceSha256,hash(text));
         await verify(); // restore current report outside language-service measurements
@@ -102,10 +128,9 @@ async function run(){
     activeView?.dispose();await request('shutdown',{});rpc.close();server.peer.close();incoming.destroy();outgoing.destroy();
   }
   const results=summarize(samples),elapsedMs=performance.now()-began;
-  console.log(JSON.stringify({schemaVersion:1,node:process.version,scope:'All recursive .sol files in Benchmark; real compiler and LSP byte framing; injected zero-work Lean proof; VS Code API mock, no renderer timing',warmups:1,trialsPerFile:20,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
-  const failed=perFile.flatMap(file=>Object.entries(file.features).filter(([,r])=>!Number.isFinite(r.p95Ms)||r.p95Ms>=r.budgetMs).map(([name,r])=>({file:file.file,name,...r})));
+  console.log(JSON.stringify({schemaVersion:2,node:process.version,scope:'All recursive .sol files in Benchmark; real compiler and LSP byte framing; injected zero-work Lean proof; VS Code API mock, no renderer timing',diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile:20,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
   for(const [name,r] of Object.entries(results))console.error(name+': p50='+r.p50Ms.toFixed(2)+'ms p95='+r.p95Ms.toFixed(2)+'ms budget<'+r.budgetMs+'ms');
-  assert.ok(elapsedMs<120000,'Whole perf run must be under two minutes');assert.deepEqual(failed,[],'p95 latency budget exceeded; diagnostics: vscode/src/lsp-server.cjs SolidityService.schedule/analyze and vscode/src/lsp-worker.cjs execute -> scripts/solc-ast.mjs compileFixture');
+  assertBudgets(perFile,elapsedMs);
 }
 if(require.main===module)run().catch(error=>{console.error(error);process.exitCode=1;});
-module.exports={sources,percentile,summarize};
+module.exports={sources,percentile,summarize,assertBudgets};
