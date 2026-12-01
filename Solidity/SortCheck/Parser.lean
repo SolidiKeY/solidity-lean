@@ -222,6 +222,11 @@ def abstractRead (t : ParsedTaclet) (r : ParsedRead) :
         | none => .error s!"UNKNOWN SORT: {t.name}: {r.token}<[{other}]>"
   return ⟨domain, site, sort⟩
 
+#guard abstractRead ⟨"t", [], [], []⟩ ⟨"find", "int", "storage"⟩ =
+  .ok ⟨.storage, .value, .fixed .int⟩
+#guard abstractRead ⟨"t", [], [], []⟩ ⟨"find", "bogus", "storage"⟩ =
+  .error "UNKNOWN SORT: t: find<[bogus]>"
+
 def SortVarcond.render : SortVarcond -> String
   | .hasSort => "hasSort"
   | .hasFieldSort => "hasFieldSort"
