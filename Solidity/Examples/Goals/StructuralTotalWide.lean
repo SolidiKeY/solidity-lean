@@ -981,16 +981,18 @@ example (K : AliasEnv) {s : Name} (dst : Idx Γ (.mem (.array .uint)))
   (finiteMemoryAliasRebindSyntax_iff 0 dst _).mp
     (.rebindMem dst (.alias (.field _ hf (.local src hm))))
 
--- Composition consumes independent syntax, including allocation and scoped branches.
-example (x : Var) : ∃ r, Goals.AcceptedCoverage.candidate (Γ := Γ) .memory 1
+-- Composition consumes independent syntax and checks the selected public resource boundary.
+example (x : Var) : ∃ r, Evm.Compiler.compile 1 (Evm.Frag.init Γ)
     (.cons (.declMem (.array .uint) x (some (.newArr (.lit 0 rfl) rfl)) rfl rfl)
       (.cons (.block (.cons (.ite (.simple (.bool true)) (.cons .revert .nil) .nil) .nil))
-        (.nil : Prog C _ _))) = some r := by
-  apply (memory_domain_iff 1 _).mp
-  exact ⟨_, .cons (.declMem _ x _ rfl rfl (.explicit (.newArray .uint rfl (by decide) (.lit 0 rfl))))
-    (.cons (.block (.cons
-      (.ite (.core (.simple (.bool true))) (.cons (.revert _) (.nil _)) (.nil _))
-      (.nil _))) (.nil _))⟩
+        (.nil : Prog C _ _))) = some r ∧ ∀ L frame,
+    Backend.Passes.WholeProgram.staticRefused r L frame = false ↔ Goals.AcceptedCoverage.Fits r L frame := by
+  obtain ⟨_, result, _, hr, _, hfit⟩ := (memory_total C Γ _ 1 _).2
+    ⟨_, .cons (.declMem _ x _ rfl rfl (.explicit (.newArray .uint rfl (by decide) (.lit 0 rfl))))
+      (.cons (.block (.cons
+        (.ite (.core (.simple (.bool true))) (.cons (.revert _) (.nil _)) (.nil _))
+        (.nil _))) (.nil _))⟩
+  exact ⟨result, hr, hfit⟩
 
 example (K : AliasEnv) (dst : Idx Γ (.mem (.struct "S{x:uint}"))) (root : Name)
     (hr : C.rootType root = some (.ref (.struct "S{x:uint}")))
