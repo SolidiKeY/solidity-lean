@@ -1,3 +1,8 @@
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyDefaultDecl
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyWrites
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyDeletes
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyInitialization
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyCompound
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyScalars
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyStorage
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyAliasRebind
@@ -1317,5 +1322,114 @@ example (b : Nat) (K : AliasEnv) (x : Var) : ∃ out,
       out.frag = AliasEnv.toFrag (.val .bool :: Γ) (.stable :: K) :=
   (memoryCopyDeclLocalSyntax_iff b .bool x _).mp
     (.declLocal _ _ _ (by intro e h; cases h; exact .core (.simple (.bool true))))
+
+-- Storage-copy defaults admit primitive fields but refuse reference-bearing structs.
+example (K : AliasEnv) (x : Var) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.struct "Box{value:uint}") x none rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag _ (.stable :: K) :=
+  (memoryCopyDefaultDeclSyntax_iff 1 _ x rfl rfl).mp
+    (.declMem _ x _ rfl rfl (.struct _ (by decide) (.cons "value" .uint .nil)))
+
+example (b : Nat) (K L : AliasEnv) (x : Var) : ¬ ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.declMem (.struct "Box{items:uint[]}") x none rfl rfl) = some out ∧ out.frag = AliasEnv.toFrag _ L := by
+  intro h
+  have hs := (memoryCopyDeclSyntax_iff b _ x none rfl rfl).mpr h
+  cases hs with | declMem _ _ _ _ _ hi =>
+    cases hi with | struct _ _ hf =>
+      change PrimitiveFieldsSyntax [("items", .array .uint)] at hf
+      cases hf
+
+-- Generic initialization dispatch still supplies the primitive-array inhabitant.
+example (K : AliasEnv) (x : Var) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.array .uint) x none rfl rfl) = some out ∧ out.frag = AliasEnv.toFrag _ (.stable :: K) :=
+  (memoryCopyDeclSyntax_iff 1 _ x none rfl rfl).mp (.declMem _ x none rfl rfl (.array .uint (by decide)))
+
+example (b : Nat) (K L : AliasEnv) (R : RefTy) (dst : Idx Γ (.mem R)) (r : MRhs C Γ R)
+    (h : ∃ out, Evm.Memory.StorageCopy.compileStmt b (AliasEnv.toFrag Γ K) (.rebindMem dst r) = some out ∧
+      out.frag = AliasEnv.toFrag Γ L) : MemoryCopyStmtSyntax b K (.rebindMem dst r) L :=
+  (memoryCopyRebindSyntax_iff b dst r).mpr h
+
+-- Reference-field writes preserve all alias knowledge and require no positive base.
+example (K : AliasEnv) (s : Name) (R : RefTy) (dst : Idx Γ (.mem (.struct s))) (hd)
+    (src : Idx Γ (.mem R)) (hm) (f : Name) (hf : C.fieldType s f = some (.ref R)) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.assignMem (.field (.var dst hd) f hf) (.ref (.var src hm))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyWriteSyntax_iff 0 _ _).mp (.write (.reference f hf (.local dst hd) (.local src hm)))
+
+-- Primitive nested-field deletion succeeds at zero base; allocating deletion does not.
+example (K : AliasEnv) (s t : Name) (src : Idx Γ (.mem (.struct s))) (hm) (f g : Name)
+    (hf : C.fieldType s f = some (.ref (.struct t))) (hg : C.fieldType t g = some .uint) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.loc (.field (.loc (.field (.var src hm) f hf)) g hg)) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyDeleteSyntax_iff 0 _ rfl).mp (.deleteMem rfl (.field g hg (.field _ hf (.local src hm))))
+
+example (K L : AliasEnv) (src : Idx Γ (.mem (.array .uint))) : ¬ ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.var src rfl) rfl) = some out ∧ out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (memoryCopyDeleteSyntax_iff 0 (MPath.var src rfl) rfl).mpr h
+  cases hs with | deleteMem _ hd => cases hd with | array hb _ => exact Nat.lt_irrefl _ hb
+
+example (b : Nat) (K L : AliasEnv) (src : Idx Γ (.mem (.struct "Box{items:uint[]}"))) : ¬ ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.deleteMem (.var src rfl) rfl) = some out ∧ out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (memoryCopyDeleteSyntax_iff b (MPath.var src rfl) rfl).mpr h
+  cases hs with | deleteMem _ hd =>
+    cases hd with | struct _ hf _ =>
+      change PrimitiveFieldsSyntax [("items", .array .uint)] at hf
+      cases hf
+
+-- A nested-array element uses the supported pointer and value grammar for deletion.
+example (K : AliasEnv) (s : Name) (src : Idx Γ (.mem (.struct s))) (hm) (f : Name)
+    (hf : C.fieldType s f = some (.array .uint)) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.loc (.index .dyn (.loc (.field (.var src hm) f hf)) (.simple (.lit 0 rfl)))) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyDeleteSyntax_iff 0 _ rfl).mp
+    (.deleteMem rfl (.element (.field _ hf (.local src hm)) (.core (.simple (.lit 0 rfl)))))
+
+-- Compound assignment to nested pointers is supported without broad update certificates.
+example (K : AliasEnv) (s : Name) (src : Idx Γ (.mem (.struct s))) (hm) (f : Name)
+    (hf : C.fieldType s f = some (.array .uint)) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.opAssign .add rfl rfl (.mindex .dyn (.loc (.field (.var src hm) f hf)) (.lit 0 rfl))
+        (.simple (.lit 1 rfl))) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyOpAssignSyntax_iff 0 .add rfl rfl _ _).mp
+    (.opAssign .add rfl rfl (.array (.field _ hf (.local src hm)) (.lit 0 rfl)) (.core (.simple (.lit 1 rfl))))
+
+example (b : Nat) (K L : AliasEnv) (i : Idx Γ (.val .uint)) (v : Val C Γ .uint)
+    (h : ∃ out, Evm.Memory.StorageCopy.compileStmt b (AliasEnv.toFrag Γ K)
+      (.opAssign .add rfl rfl (.local i) v) = some out ∧ out.frag = AliasEnv.toFrag Γ L) :
+    FiniteMemoryValSyntax K v := by
+  have hs := (memoryCopyOpAssignSyntax_iff b .add rfl rfl (.local i) v).mpr h
+  cases hs with | opAssign _ _ _ _ hv => exact hv
+
+-- Declaring a reference-element dynamic array remains outside memoryCopy initialization.
+example (b : Nat) (K L : AliasEnv) (x : Var) : ¬ ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.declMem (.array (.array .uint)) x none rfl rfl) = some out ∧ out.frag = AliasEnv.toFrag _ L := by
+  intro h
+  have hs := (memoryCopyDeclSyntax_iff b _ x none rfl rfl).mpr h
+  cases hs with | declMem _ _ _ _ _ hi => cases hi
+
+-- Allocating field deletion succeeds at positive base with the exact reference grammar.
+example (K : AliasEnv) (s : Name) (src : Idx Γ (.mem (.struct s))) (hm) (f : Name)
+    (hf : C.fieldType s f = some (.array .uint)) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 1 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.loc (.field (.var src hm) f hf)) rfl) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyDeleteSyntax_iff 1 _ rfl).mp (.deleteMem rfl (.array (by decide) (.field _ hf (.local src hm))))
+
+example (K : AliasEnv) (s : Name) (src : Idx Γ (.mem (.struct s))) (hm) (f : Name)
+    (hf : C.fieldType s f = some (.ref (.struct "Box{value:uint}"))) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 1 (AliasEnv.toFrag Γ K)
+      (.deleteMem (.loc (.field (.var src hm) f hf)) rfl) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyDeleteSyntax_iff 1 _ rfl).mp
+    (.deleteMem rfl (.struct (by decide) (.cons "value" .uint .nil) (.field _ hf (.local src hm))))
 
 end Solidity.Examples.Goals.StructuralTotalWide
