@@ -26,6 +26,7 @@ function expandVerification(v) {
 function validateVerification(data, inventory) {
   const v = expandVerification(data.verification);
   assert.equal(v?.schemaVersion, 1, 'row classifications required');
+  assert.ok(v.stale !== true, 'verification is stale after inventory save: rerun row probes');
   assert.equal(v.inventorySha256, data.inventory.sha256, 'classification payload binding changed');
   assert.equal(v.candidateFingerprint, candidateFingerprint(), 'candidate changed: rerun and review row classifications');
   assert.equal(v.rows.length, data.inventory.rows, 'classification count mismatch');
@@ -58,7 +59,8 @@ async function audit({budgetMs = 180000} = {}) {
   // Digest-only CI uses the committed ordered catalog, bound to the exact raw payload.
   // It never claims full source/discovery/native validation when the H44 bundle is absent.
   const inventory = loaded.inventory || {features: v.rows.filter(row => row.id === row.feature), mechanical: {rows: v.rows.filter(row => row.id !== row.feature)}};
-  const files = [...new Set(v.rows.flatMap(row => row.testFiles)), 'vscode/test/parity-rows/row-suite.test.cjs'];
+  const nested = fs.readdirSync(path.join(root, 'vscode/test/parity-rows')).filter(name => name.endsWith('.test.cjs')).map(name => 'vscode/test/parity-rows/' + name);
+  const files = [...new Set([...v.rows.flatMap(row => row.testFiles), ...nested])];
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error('offline audit exceeded wall time budget')), budgetMs);
   try {
