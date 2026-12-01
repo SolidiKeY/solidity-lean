@@ -390,6 +390,8 @@ same option to its monitor fixtures; no environment fallback enables it.
 | `Examples/ElabTotal/KnotLaws/Fix.lean` | Consumer checks for the exact measured record. |
 | `Correctness/Elab/KnotLaws/Induction.lean` | Successful-run induction for the measured elaborator record. |
 | `Examples/ElabTotal/KnotLaws/Induction.lean` | Measured induction at a refusing measure and at the candidate call rank. |
+| `Correctness/Elab/KnotLaws/Names.lean` | Naming equations for the measured knot. |
+| `Examples/ElabTotal/KnotLaws/Names.lean` | Checks for measured naming projections, dependent receivers, and the stable call-return clause with every argument. |
 | `Correctness/Elab/KnotV2.lean` | Assembles the measured elaborator's defining equations, naming laws, and induction. The defining equations and bundled naming law use stability, and the standalone induction theorem is unconditional. |
 | `Examples/ElabTotal/KnotV2Laws.lean` | Checks induction with the zero measure and the measured naming law with the existing elaborator rank. |
 | `Goals/Panic.lean` | `runCarriesPanicCodes`: conjunction of `panicRunOutcomes`, `panicCodeProvenance` and `panicSourceAssociation` (plan w3b-panic-bind). |
