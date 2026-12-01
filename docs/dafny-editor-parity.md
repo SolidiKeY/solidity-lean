@@ -2269,8 +2269,7 @@ rows: **440 fail,48 missing,3 notApplicable,0 pass; zero unexamined rows**.
 The93 capabilities and398 mechanical obligations include seven rows beyond the
 assignment's older391 count. `verification.columns`/`.definitions` decode rows.
 
-Each row executes a manifest/interface comparison, registration/source query,
-local stdio capability comparison or exact named assertion substitute.
+Rows execute interface/source queries, stdio comparisons or named assertions.
 Capabilities aggregate constituents. Injected registrations, assertions or
 constituents make capability summaries `injected`; evidence retains constituent
 modes. Mechanical `native` means local stdio initialize only, with injected
