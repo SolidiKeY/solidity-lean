@@ -4,7 +4,7 @@ For compatible manifests, `scripts/coord-tools/dafny-parity-bulk.py` restore com
 
 This audit compares the official Dafny extension with `vscode/`, the Solidity
 Lean verification extension. Full parity is not established. The
-[tracked inventory digest](dafny-editor-features.json) binds the external full inventory:93 discovered capabilities and391 mechanical obligations,
+[tracked inventory digest](dafny-editor-features.json) binds the external full inventory:93 discovered capabilities and398 mechanical obligations,
 including explicit missing and unexamined work. Readers verify its SHA256 and fail
 with restoration instructions when the full payload is missing. This inventory is separate from
 the [language and verification inventory](dafny-parity.md).
@@ -2260,3 +2260,556 @@ was not applied. The direct Q-MENU-RECOVERY-PREDECESSOR-01 answer keeps strict
 predecessor admission and recovery blocked. No failed-predecessor alternative
 was implemented. Injected positive/negative controls establish harness behavior
 only, not native recovery, screenshots, raster correspondence or parity.
+
+
+## Row verification contract and provisional catalog
+
+The inventory descriptor now contains an ordered `verification.rows` catalog for
+all 491 restored rows (93 capabilities and 398 mechanical obligations). The
+assignment's 391 mechanical count predates seven retained obligations; none were
+dropped. The checksum-bound external payload and its historical assessments stay
+unchanged. The catalog contains provisional source-reviewed classifications, separate from
+those historical assessments. It is not completion of the per-row execution assignment. It binds the exact external inventory and current production sources.
+
+`pass` means the complete original row contract is established. `fail` includes an
+unmet evidence or independent-judgment gate; it does not necessarily mean a product
+bug was reproduced. `missing` identifies an absent implementation/interface.
+`notApplicable` is limited to three upstream test-only API callsites, not product
+behaviors. Missing native evidence is a failure, never an exclusion.
+
+The preserved parity judge requires every applicable default, visual, lifecycle,
+error and concurrency aspect plus two independent judgments. Bounded declarative
+and injected controls cannot close that gate. No full row pass is currently supported;
+there are no passing-row regressions to add. The infrastructure contract tests live
+under `vscode/test/parity-rows/`; this directory must also hold a distinct executable
+regression for each future passing row. No existing gate or historical assessment
+is promoted, weakened or discarded.
+
+Run the shared controls and every row classification with:
+
+```sh
+node vscode/parity/row-audit.cjs --check --output /absolute/private/row-audit.json
+node --test vscode/test/parity-rows/*.test.cjs
+```
+
+The catalog check executes each mapped existing suite once, records actual passing,
+failing and skipped assertions separately, checks all ordered IDs and feature
+ownership, and visits every catalog entry. It currently returns reviewed statuses
+after related-suite checks; it does not yet execute each obligation. Exact named
+assertion bindings, contribution comparisons, explicit missing-interface probes,
+native prerequisite/substitute checks, and aggregate feature derivations remain
+required before these become final row verdicts. It refuses failed/missing control execution. These are
+offline/injected controls and local stdio/compiler observations, not a paired live
+VS Code/Dafny proof or appearance run. The report retains each row's execution
+boundary and assertion evidence. Skips are not passes. Native/rendered/paired
+evidence gaps remain explicit failures in the catalog. Full reference discovery
+and native validation still require the restored H44 bundle and provisioned tools.
+Digest-only CI checks the committed catalog binding and controls without claiming
+that the external source/evidence was restored.
+
+A single 180-second deadline covers shared test execution and row evaluation;
+heavy/native-capable test files run serially. The audit reports complete wall time,
+not a sum or an average of row timings. CI's existing `discover.cjs --check` entry
+also invokes this audit and its nested infrastructure tests. Raw receipts, measured
+timings and logs stay in private evidence; the catalog is checker input, not a run
+receipt. The required top-level editor acceptance command remains separate.
+
+### Provisional rows for dp2-editor-parity-fill
+
+The reviewed fail/missing rows below are a provisional dp2 work list, including failures caused by
+unestablished native/judge evidence. Exact reasons and mapped test suites are in
+`verification.rows` in the inventory descriptor. Counts: 0 pass, 422 fail, 66 missing, 3 notApplicable; zero unclassified catalog entries. Per-obligation execution remains incomplete.
+
+| Row | Feature | Classification |
+|---|---|---|
+| `submenus:dafny.context` | `submenus:dafny.context` | fail |
+| `menus:editor/context` | `menus:editor/context` | fail |
+| `menus:dafny.context` | `menus:dafny.context` | fail |
+| `keybindings:dafny.build` | `keybindings:dafny.build` | fail |
+| `keybindings:dafny.run` | `keybindings:dafny.run` | fail |
+| `keybindings:dafny.test` | `keybindings:dafny.test` | fail |
+| `keybindings:dafny.buildCustomArgs` | `keybindings:dafny.buildCustomArgs` | fail |
+| `keybindings:dafny.showVerificationTrace` | `keybindings:dafny.showVerificationTrace` | fail |
+| `keybindings:dafny.hideVerificationTrace` | `keybindings:dafny.hideVerificationTrace` | fail |
+| `languages:dafny` | `languages:dafny` | fail |
+| `grammars:dafny` | `grammars:dafny` | fail |
+| `setting:dafny.automaticVerification` | `setting:dafny.automaticVerification` | fail |
+| `setting:dafny.verificationTimeLimit` | `setting:dafny.verificationTimeLimit` | fail |
+| `setting:dafny.verificationVirtualCores` | `setting:dafny.verificationVirtualCores` | fail |
+| `setting:dafny.verificationCachingPolicy` | `setting:dafny.verificationCachingPolicy` | missing |
+| `setting:dafny.markGhostStatements` | `setting:dafny.markGhostStatements` | missing |
+| `setting:dafny.displayGutterStatus` | `setting:dafny.displayGutterStatus` | fail |
+| `setting:dafny.displayVerificationAsTests` | `setting:dafny.displayVerificationAsTests` | fail |
+| `setting:dafny.dafnyPlugins` | `setting:dafny.dafnyPlugins` | missing |
+| `setting:dafny.dafnyServerArguments` | `setting:dafny.dafnyServerArguments` | missing |
+| `setting:dafny.cliPath` | `setting:dafny.cliPath` | fail |
+| `setting:dafny.compilerOutputDir` | `setting:dafny.compilerOutputDir` | fail |
+| `setting:dafny.dafnyRunArguments` | `setting:dafny.dafnyRunArguments` | missing |
+| `setting:dafny.version` | `setting:dafny.version` | missing |
+| `setting:dafny.dotnetExecutablePath` | `setting:dafny.dotnetExecutablePath` | fail |
+| `setting:dafny.colorVerificationTrace` | `setting:dafny.colorVerificationTrace` | fail |
+| `setting:dafny.terminalCommandPrefix` | `setting:dafny.terminalCommandPrefix` | missing |
+| `commands:dafny.build` | `commands:dafny.build` | fail |
+| `commands:dafny.buildCustomArgs` | `commands:dafny.buildCustomArgs` | fail |
+| `commands:dafny.test` | `commands:dafny.test` | fail |
+| `commands:dafny.run` | `commands:dafny.run` | fail |
+| `commands:dafny.showVerificationTrace` | `commands:dafny.showVerificationTrace` | fail |
+| `commands:dafny.hideVerificationTrace` | `commands:dafny.hideVerificationTrace` | fail |
+| `commands:dafny.copyVerificationTrace` | `commands:dafny.copyVerificationTrace` | fail |
+| `commands:dafny.restartServer` | `commands:dafny.restartServer` | fail |
+| `protocol:dafny/textDocument/symbolStatus` | `protocol:dafny/textDocument/symbolStatus` | missing |
+| `protocol:dafny/counterExample` | `protocol:dafny/counterExample` | missing |
+| `protocol:dafny/ghost/diagnostics` | `protocol:dafny/ghost/diagnostics` | missing |
+| `protocol:dafny/verification/status/gutter` | `protocol:dafny/verification/status/gutter` | missing |
+| `protocol:dafny/compilation/status` | `protocol:dafny/compilation/status` | missing |
+| `protocol:dafnyLanguageServerVersionReceived` | `protocol:dafnyLanguageServerVersionReceived` | missing |
+| `protocol:dafny/verification/started` | `protocol:dafny/verification/started` | missing |
+| `protocol:dafny/verification/completed` | `protocol:dafny/verification/completed` | missing |
+| `protocol:dafny/textDocument/verifySymbol` | `protocol:dafny/textDocument/verifySymbol` | missing |
+| `protocol:dafny/textDocument/cancelVerifySymbol` | `protocol:dafny/textDocument/cancelVerifySymbol` | missing |
+| `handler:DafnyTextDocumentHandler` | `handler:DafnyTextDocumentHandler` | fail |
+| `handler:DafnyDocumentSymbolHandler` | `handler:DafnyDocumentSymbolHandler` | fail |
+| `handler:DafnyHoverHandler` | `handler:DafnyHoverHandler` | fail |
+| `handler:DafnyDefinitionHandler` | `handler:DafnyDefinitionHandler` | fail |
+| `handler:DafnyReferencesHandler` | `handler:DafnyReferencesHandler` | fail |
+| `handler:DafnyRenameHandler` | `handler:DafnyRenameHandler` | fail |
+| `handler:DafnyCompletionHandler` | `handler:DafnyCompletionHandler` | fail |
+| `handler:DafnySignatureHelpHandler` | `handler:DafnySignatureHelpHandler` | fail |
+| `handler:DafnyCounterExampleHandler` | `handler:DafnyCounterExampleHandler` | fail |
+| `handler:DafnyCodeActionHandler` | `handler:DafnyCodeActionHandler` | fail |
+| `handler:DafnyFormattingHandler` | `handler:DafnyFormattingHandler` | fail |
+| `handler:VerificationHandler` | `handler:VerificationHandler` | fail |
+| `handler:DafnyWorkspaceSymbolHandler` | `handler:DafnyWorkspaceSymbolHandler` | fail |
+| `behavior:gutter-status` | `behavior:gutter-status` | fail |
+| `behavior:ghost-highlighting` | `behavior:ghost-highlighting` | missing |
+| `behavior:verification-tests` | `behavior:verification-tests` | fail |
+| `behavior:compilation-status` | `behavior:compilation-status` | fail |
+| `behavior:verification-trace` | `behavior:verification-trace` | fail |
+| `behavior:related-errors` | `behavior:related-errors` | fail |
+| `behavior:status-bar-actions` | `behavior:status-bar-actions` | fail |
+| `behavior:version-status` | `behavior:version-status` | fail |
+| `behavior:server-installation` | `behavior:server-installation` | missing |
+| `behavior:launch-and-concurrency` | `behavior:launch-and-concurrency` | fail |
+| `commands:dafny.openStatusBarMenu` | `commands:dafny.openStatusBarMenu` | fail |
+| `behavior:language-editing-configuration` | `behavior:language-editing-configuration` | fail |
+| `behavior:project-discovery-and-ownership` | `behavior:project-discovery-and-ownership` | fail |
+| `behavior:project-includes-and-solver-options` | `behavior:project-includes-and-solver-options` | fail |
+| `behavior:parse-resolution-verification-diagnostics` | `behavior:parse-resolution-verification-diagnostics` | fail |
+| `behavior:member-and-attribute-completion` | `behavior:member-and-attribute-completion` | fail |
+| `behavior:assertion-batch-hover-cost` | `behavior:assertion-batch-hover-cost` | missing |
+| `behavior:cache-invalidation-and-migration` | `behavior:cache-invalidation-and-migration` | fail |
+| `behavior:scheduling-fairness-and-contention` | `behavior:scheduling-fairness-and-contention` | fail |
+| `behavior:concurrent-interactions-and-large-projects` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `behavior:thread-retention` | `behavior:thread-retention` | fail |
+| `behavior:proof-code-actions-and-resolution` | `behavior:proof-code-actions-and-resolution` | missing |
+| `behavior:symbol-lookup-and-diagnostic-migration` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `behavior:solver-process-retention` | `behavior:solver-process-retention` | fail |
+| `behavior:stdlib-and-refinement-navigation` | `behavior:stdlib-and-refinement-navigation` | missing |
+| `behavior:hover-before-verification-completes` | `behavior:hover-before-verification-completes` | fail |
+| `behavior:testing-exclusions-and-state-transitions` | `behavior:testing-exclusions-and-state-transitions` | fail |
+| `behavior:expanded-related-diagnostics` | `behavior:expanded-related-diagnostics` | fail |
+| `behavior:startup-and-version-compatibility` | `behavior:startup-and-version-compatibility` | fail |
+| `behavior:plugin-handlers-and-code-actions` | `behavior:plugin-handlers-and-code-actions` | missing |
+| `behavior:assertion-splitting-and-task-scheduling` | `behavior:assertion-splitting-and-task-scheduling` | missing |
+| `behavior:frontend-vc-generation-serialization` | `behavior:frontend-vc-generation-serialization` | fail |
+| `documentation:14.1. Dafny functionality within VSCode` | `documentation:14.1. Dafny functionality within VSCode` | fail |
+| `documentation:14.2. Gutter highlights {#sec-gutter-highlights}` | `documentation:14.2. Gutter highlights {#sec-gutter-highlights}` | fail |
+| `documentation:14.3. The Dafny Server {#sec-old-dafny-server}` | `documentation:14.3. The Dafny Server {#sec-old-dafny-server}` | fail |
+| `contribution:submenus/0` | `submenus:dafny.context` | fail |
+| `contribution:menus/editor/context/0` | `menus:editor/context` | fail |
+| `contribution:menus/dafny.context/0` | `menus:dafny.context` | fail |
+| `contribution:menus/dafny.context/1` | `menus:dafny.context` | fail |
+| `contribution:menus/dafny.context/2` | `menus:dafny.context` | fail |
+| `contribution:menus/dafny.context/3` | `menus:dafny.context` | fail |
+| `contribution:menus/dafny.context/4` | `menus:dafny.context` | fail |
+| `contribution:menus/dafny.context/5` | `menus:dafny.context` | fail |
+| `contribution:menus/dafny.context/6` | `menus:dafny.context` | fail |
+| `contribution:keybindings/0` | `keybindings:dafny.build` | fail |
+| `contribution:keybindings/1` | `keybindings:dafny.run` | fail |
+| `contribution:keybindings/2` | `keybindings:dafny.test` | fail |
+| `contribution:keybindings/3` | `keybindings:dafny.buildCustomArgs` | fail |
+| `contribution:keybindings/4` | `keybindings:dafny.showVerificationTrace` | fail |
+| `contribution:keybindings/5` | `keybindings:dafny.hideVerificationTrace` | fail |
+| `contribution:languages/0` | `languages:dafny` | fail |
+| `contribution:grammars/0` | `grammars:dafny` | fail |
+| `contribution:configuration/0` | `setting:dafny.automaticVerification` | fail |
+| `contribution:configuration/0/properties/dafny.automaticVerification` | `setting:dafny.automaticVerification` | fail |
+| `contribution:configuration/0/properties/dafny.verificationTimeLimit` | `setting:dafny.verificationTimeLimit` | fail |
+| `contribution:configuration/0/properties/dafny.verificationVirtualCores` | `setting:dafny.verificationVirtualCores` | fail |
+| `contribution:configuration/0/properties/dafny.verificationCachingPolicy` | `setting:dafny.verificationCachingPolicy` | missing |
+| `contribution:configuration/0/properties/dafny.markGhostStatements` | `setting:dafny.markGhostStatements` | missing |
+| `contribution:configuration/0/properties/dafny.displayGutterStatus` | `setting:dafny.displayGutterStatus` | fail |
+| `contribution:configuration/0/properties/dafny.displayVerificationAsTests` | `setting:dafny.displayVerificationAsTests` | fail |
+| `contribution:configuration/0/properties/dafny.dafnyPlugins` | `setting:dafny.dafnyPlugins` | missing |
+| `contribution:configuration/0/properties/dafny.dafnyServerArguments` | `setting:dafny.dafnyServerArguments` | missing |
+| `contribution:configuration/0/properties/dafny.cliPath` | `setting:dafny.cliPath` | fail |
+| `contribution:configuration/0/properties/dafny.compilerOutputDir` | `setting:dafny.compilerOutputDir` | fail |
+| `contribution:configuration/0/properties/dafny.dafnyRunArguments` | `setting:dafny.dafnyRunArguments` | missing |
+| `contribution:configuration/0/properties/dafny.version` | `setting:dafny.version` | missing |
+| `contribution:configuration/0/properties/dafny.dotnetExecutablePath` | `setting:dafny.dotnetExecutablePath` | fail |
+| `contribution:configuration/0/properties/dafny.colorVerificationTrace` | `setting:dafny.colorVerificationTrace` | fail |
+| `contribution:configuration/0/properties/dafny.terminalCommandPrefix` | `setting:dafny.terminalCommandPrefix` | missing |
+| `contribution:commands/0` | `commands:dafny.build` | fail |
+| `contribution:commands/1` | `commands:dafny.buildCustomArgs` | fail |
+| `contribution:commands/2` | `commands:dafny.test` | fail |
+| `contribution:commands/3` | `commands:dafny.run` | fail |
+| `contribution:commands/4` | `commands:dafny.showVerificationTrace` | missing |
+| `contribution:commands/5` | `commands:dafny.hideVerificationTrace` | fail |
+| `contribution:commands/6` | `commands:dafny.copyVerificationTrace` | missing |
+| `contribution:commands/7` | `commands:dafny.restartServer` | fail |
+| `callsite:src/extension.ts:21:24:createOutputChannel` | `behavior:compilation-status` | fail |
+| `callsite:src/extension.ts:48:5:registerTextDocumentContentProvider` | `behavior:stdlib-and-refinement-navigation` | missing |
+| `callsite:src/extension.ts:57:5:registerCommand` | `commands:dafny.restartServer` | fail |
+| `callsite:src/language/customPathInstaller.ts:73:7:showInformationMessage` | `behavior:server-installation` | missing |
+| `callsite:src/language/dafnyInstallation.ts:42:24:showInformationMessage` | `behavior:server-installation` | missing |
+| `callsite:src/language/dafnyLanguageClient.ts:130:5:onNotification` | `protocol:dafny/textDocument/symbolStatus` | fail |
+| `callsite:src/language/dafnyLanguageClient.ts:134:12:sendRequest` | `behavior:verification-trace` | missing |
+| `callsite:src/language/dafnyLanguageClient.ts:174:12:onNotification` | `behavior:ghost-highlighting` | missing |
+| `callsite:src/language/dafnyLanguageClient.ts:178:12:onNotification` | `protocol:dafny/verification/status/gutter` | fail |
+| `callsite:src/language/dafnyLanguageClient.ts:186:12:onNotification` | `protocol:dafny/compilation/status` | fail |
+| `callsite:src/language/dafnyLanguageClient.ts:190:12:onNotification` | `protocol:dafnyLanguageServerVersionReceived` | fail |
+| `callsite:src/language/dafnyLanguageClient.ts:199:12:onNotification` | `protocol:dafny/verification/started` | fail |
+| `callsite:src/language/dafnyLanguageClient.ts:204:12:onNotification` | `protocol:dafny/verification/completed` | fail |
+| `callsite:src/language/dafnyLanguageClient.ts:208:12:sendRequest` | `protocol:dafny/textDocument/verifySymbol` | fail |
+| `callsite:src/language/dafnyLanguageClient.ts:212:12:sendRequest` | `protocol:dafny/textDocument/cancelVerifySymbol` | fail |
+| `callsite:src/language/dafnyToolInstaller.ts:46:7:showInformationMessage` | `behavior:server-installation` | missing |
+| `callsite:src/language/dafnyToolInstaller.ts:50:7:showInformationMessage` | `behavior:server-installation` | missing |
+| `callsite:src/language/dafnyToolInstaller.ts:53:7:showErrorMessage` | `behavior:server-installation` | missing |
+| `callsite:src/language/dafnyToolInstaller.ts:101:9:showInformationMessage` | `behavior:server-installation` | missing |
+| `callsite:src/language/dafnyToolInstaller.ts:112:9:showInformationMessage` | `behavior:server-installation` | missing |
+| `callsite:src/language/githubReleaseInstaller.ts:128:5:showInformationMessage` | `behavior:server-installation` | missing |
+| `callsite:src/language/githubReleaseInstaller.ts:138:7:showInformationMessage` | `behavior:server-installation` | missing |
+| `callsite:src/language/githubReleaseInstaller.ts:304:7:showWarningMessage` | `behavior:server-installation` | missing |
+| `callsite:src/startupCheck.ts:15:29:showErrorMessage` | `behavior:startup-and-version-compatibility` | fail |
+| `callsite:src/test/suite/extension.test.ts:27:14:registerCommand` | `behavior:startup-and-version-compatibility` | notApplicable |
+| `callsite:src/test/suite/extension.test.ts:101:3:showInformationMessage` | `behavior:startup-and-version-compatibility` | notApplicable |
+| `callsite:src/test/verification.test.ts:12:7:onDidChangeDiagnostics` | `behavior:startup-and-version-compatibility` | notApplicable |
+| `callsite:src/tools/visibility.ts:13:10:onDidChangeActiveTextEditor` | `behavior:compilation-status` | fail |
+| `callsite:src/ui/compilationStatusView.ts:64:27:createStatusBarItem` | `behavior:compilation-status` | fail |
+| `callsite:src/ui/compilationStatusView.ts:69:7:registerCommand` | `behavior:compilation-status` | fail |
+| `callsite:src/ui/compilationStatusView.ts:70:7:onDidCloseTextDocument` | `behavior:compilation-status` | fail |
+| `callsite:src/ui/compilationStatusView.ts:71:7:onDidChangeTextDocument` | `behavior:compilation-status` | fail |
+| `callsite:src/ui/compilationStatusView.ts:72:7:onDidChangeActiveTextEditor` | `behavior:compilation-status` | fail |
+| `callsite:src/ui/compileCommands.ts:23:7:registerCommand` | `commands:dafny.build` | fail |
+| `callsite:src/ui/compileCommands.ts:25:7:registerCommand` | `commands:dafny.buildCustomArgs` | fail |
+| `callsite:src/ui/compileCommands.ts:27:7:registerCommand` | `commands:dafny.run` | fail |
+| `callsite:src/ui/compileCommands.ts:29:7:registerCommand` | `commands:dafny.test` | fail |
+| `callsite:src/ui/compileCommands.ts:102:7:showErrorMessage` | `commands:dafny.buildCustomArgs` | fail |
+| `callsite:src/ui/dafnyVersionView.ts:14:27:createStatusBarItem` | `behavior:version-status` | fail |
+| `callsite:src/ui/ghostDiagnosticsView.ts:20:33:createTextEditorDecorationType` | `behavior:ghost-highlighting` | missing |
+| `callsite:src/ui/ghostDiagnosticsView.ts:27:7:onDidCloseTextDocument` | `behavior:ghost-highlighting` | missing |
+| `callsite:src/ui/ghostDiagnosticsView.ts:28:7:onDidChangeActiveTextEditor` | `behavior:ghost-highlighting` | missing |
+| `callsite:src/ui/ghostDiagnosticsView.ts:29:7:onDidChangeTextDocument` | `behavior:ghost-highlighting` | missing |
+| `callsite:src/ui/ghostDiagnosticsView.ts:54:5:setDecorations` | `behavior:ghost-highlighting` | missing |
+| `callsite:src/ui/relatedErrorView.ts:27:38:createTextEditorDecorationType` | `behavior:expanded-related-diagnostics` | missing |
+| `callsite:src/ui/relatedErrorView.ts:36:7:onDidCloseTextDocument` | `behavior:expanded-related-diagnostics` | missing |
+| `callsite:src/ui/relatedErrorView.ts:37:7:onDidChangeActiveTextEditor` | `behavior:expanded-related-diagnostics` | missing |
+| `callsite:src/ui/relatedErrorView.ts:67:5:setDecorations` | `behavior:expanded-related-diagnostics` | missing |
+| `callsite:src/ui/verificationGutterStatusView.ts:118:7:onDidCloseTextDocument` | `behavior:gutter-status` | fail |
+| `callsite:src/ui/verificationGutterStatusView.ts:119:7:onDidChangeActiveTextEditor` | `behavior:gutter-status` | fail |
+| `callsite:src/ui/verificationGutterStatusView.ts:128:12:createTextEditorDecorationType` | `behavior:gutter-status` | fail |
+| `callsite:src/ui/verificationGutterStatusView.ts:164:7:setDecorations` | `behavior:gutter-status` | fail |
+| `callsite:src/ui/verificationGutterStatusView.ts:210:7:setDecorations` | `behavior:gutter-status` | fail |
+| `callsite:src/ui/verificationTraceView.ts:41:7:onDidChangeActiveTextEditor` | `behavior:verification-trace` | missing |
+| `callsite:src/ui/verificationTraceView.ts:42:7:onDidChangeTextDocument` | `behavior:verification-trace` | missing |
+| `callsite:src/ui/verificationTraceView.ts:43:7:registerCommand` | `behavior:verification-trace` | missing |
+| `callsite:src/ui/verificationTraceView.ts:44:7:registerCommand` | `behavior:verification-trace` | fail |
+| `callsite:src/ui/verificationTraceView.ts:45:7:registerCommand` | `behavior:verification-trace` | missing |
+| `callsite:src/ui/verificationTraceView.ts:88:9:showErrorMessage` | `behavior:verification-trace` | missing |
+| `callsite:src/ui/verificationTraceView.ts:112:9:showErrorMessage` | `behavior:verification-trace` | missing |
+| `callsite:src/ui/verificationTraceView.ts:144:5:setDecorations` | `behavior:verification-trace` | missing |
+| `callsite:src/ui/verificationTraceView.ts:186:12:createTextEditorDecorationType` | `behavior:verification-trace` | missing |
+| `lifecycle:open` | `handler:DafnyTextDocumentHandler` | fail |
+| `lifecycle:edit` | `handler:DafnyTextDocumentHandler` | fail |
+| `lifecycle:save` | `handler:DafnyTextDocumentHandler` | fail |
+| `lifecycle:configuration-change` | `handler:DafnyTextDocumentHandler` | fail |
+| `lifecycle:server-crash` | `handler:DafnyTextDocumentHandler` | fail |
+| `visual:open:gutter` | `behavior:gutter-status` | fail |
+| `visual:open:squiggles` | `behavior:parse-resolution-verification-diagnostics` | fail |
+| `visual:open:status-bar` | `behavior:compilation-status` | fail |
+| `visual:open:hover` | `handler:DafnyHoverHandler` | fail |
+| `visual:open:code-lenses` | `behavior:verification-tests` | fail |
+| `visual:open:colours` | `behavior:gutter-status` | fail |
+| `visual:open:icons` | `behavior:gutter-status` | fail |
+| `visual:first-feedback:gutter` | `behavior:gutter-status` | fail |
+| `visual:first-feedback:squiggles` | `behavior:parse-resolution-verification-diagnostics` | fail |
+| `visual:first-feedback:status-bar` | `behavior:compilation-status` | fail |
+| `visual:first-feedback:hover` | `handler:DafnyHoverHandler` | fail |
+| `visual:first-feedback:code-lenses` | `behavior:verification-tests` | fail |
+| `visual:first-feedback:colours` | `behavior:gutter-status` | fail |
+| `visual:first-feedback:icons` | `behavior:gutter-status` | fail |
+| `visual:verified:gutter` | `behavior:gutter-status` | fail |
+| `visual:verified:squiggles` | `behavior:parse-resolution-verification-diagnostics` | fail |
+| `visual:verified:status-bar` | `behavior:compilation-status` | fail |
+| `visual:verified:hover` | `handler:DafnyHoverHandler` | fail |
+| `visual:verified:code-lenses` | `behavior:verification-tests` | fail |
+| `visual:verified:colours` | `behavior:gutter-status` | fail |
+| `visual:verified:icons` | `behavior:gutter-status` | fail |
+| `visual:proof-broken:gutter` | `behavior:gutter-status` | fail |
+| `visual:proof-broken:squiggles` | `behavior:parse-resolution-verification-diagnostics` | fail |
+| `visual:proof-broken:status-bar` | `behavior:compilation-status` | fail |
+| `visual:proof-broken:hover` | `handler:DafnyHoverHandler` | fail |
+| `visual:proof-broken:code-lenses` | `behavior:verification-tests` | fail |
+| `visual:proof-broken:colours` | `behavior:gutter-status` | fail |
+| `visual:proof-broken:icons` | `behavior:gutter-status` | fail |
+| `visual:proof-fixed:gutter` | `behavior:gutter-status` | fail |
+| `visual:proof-fixed:squiggles` | `behavior:parse-resolution-verification-diagnostics` | fail |
+| `visual:proof-fixed:status-bar` | `behavior:compilation-status` | fail |
+| `visual:proof-fixed:hover` | `handler:DafnyHoverHandler` | fail |
+| `visual:proof-fixed:code-lenses` | `behavior:verification-tests` | fail |
+| `visual:proof-fixed:colours` | `behavior:gutter-status` | fail |
+| `visual:proof-fixed:icons` | `behavior:gutter-status` | fail |
+| `scenario:rapid-edits` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:cancellation` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:stale-diagnostics` | `behavior:parse-resolution-verification-diagnostics` | fail |
+| `scenario:restarts` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:multi-file` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:configuration-changes` | `setting:dafny.automaticVerification` | fail |
+| `scenario:parallel-verification` | `behavior:launch-and-concurrency` | fail |
+| `scenario:benchmark-median` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:benchmark-p95` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:benchmark-cold` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:benchmark-warm` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:benchmark-worker-scaling` | `behavior:launch-and-concurrency` | fail |
+| `capability:/textDocumentSync/openClose` | `handler:DafnyTextDocumentHandler` | fail |
+| `capability:/textDocumentSync/change` | `handler:DafnyTextDocumentHandler` | fail |
+| `capability:/textDocumentSync/save/includeText` | `handler:DafnyTextDocumentHandler` | fail |
+| `capability:/hoverProvider` | `handler:DafnyHoverHandler` | fail |
+| `capability:/completionProvider/triggerCharacters/0` | `handler:DafnyCompletionHandler` | fail |
+| `capability:/completionProvider/triggerCharacters/1` | `handler:DafnyCompletionHandler` | missing |
+| `capability:/signatureHelpProvider/triggerCharacters/0` | `handler:DafnySignatureHelpHandler` | fail |
+| `capability:/definitionProvider` | `handler:DafnyDefinitionHandler` | fail |
+| `capability:/referencesProvider` | `handler:DafnyReferencesHandler` | fail |
+| `capability:/documentSymbolProvider` | `handler:DafnyDocumentSymbolHandler` | fail |
+| `capability:/workspaceSymbolProvider` | `handler:DafnyWorkspaceSymbolHandler` | fail |
+| `capability:/codeActionProvider/codeActionKinds/0` | `handler:DafnyCodeActionHandler` | fail |
+| `capability:/codeActionProvider/resolveProvider` | `handler:DafnyCodeActionHandler` | fail |
+| `capability:/documentFormattingProvider` | `handler:DafnyFormattingHandler` | fail |
+| `capability:/renameProvider` | `handler:DafnyRenameHandler` | fail |
+| `capability:/experimental` | `handler:DafnyTextDocumentHandler` | fail |
+| `capability:/workspace/workspaceFolders/changeNotifications` | `handler:DafnyTextDocumentHandler` | missing |
+| `capability:/workspace/fileOperations` | `handler:DafnyTextDocumentHandler` | missing |
+| `live-method:dafny/compilation/status` | `protocol:dafny/compilation/status` | fail |
+| `live-method:dafny/textDocument/symbolStatus` | `protocol:dafny/textDocument/symbolStatus` | fail |
+| `live-method:dafny/verification/status/gutter` | `protocol:dafny/verification/status/gutter` | fail |
+| `scenario:compiler-secondary-locations` | `behavior:expanded-related-diagnostics` | fail |
+| `scenario:compiler-foreign-related-locations` | `behavior:expanded-related-diagnostics` | fail |
+| `scenario:diagnostics-migrate-incremental` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:diagnostics-selective-reverification` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:diagnostics-dependency-invalidation` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:hover-shared-analysis-cancellation` | `behavior:hover-before-verification-completes` | fail |
+| `scenario:hover-before-verification-completes` | `behavior:hover-before-verification-completes` | fail |
+| `scenario:testing-overlapping-includes` | `behavior:testing-exclusions-and-state-transitions` | fail |
+| `scenario:testing-parent-exclusions` | `behavior:testing-exclusions-and-state-transitions` | fail |
+| `scenario:testing-native-run-cancellation` | `behavior:testing-exclusions-and-state-transitions` | fail |
+| `scenario:testing-profile-cancellation` | `behavior:testing-exclusions-and-state-transitions` | fail |
+| `scenario:testing-command-cancellation` | `behavior:testing-exclusions-and-state-transitions` | fail |
+| `scenario:testing-disposal` | `behavior:testing-exclusions-and-state-transitions` | fail |
+| `scenario:testing-multi-file-identity` | `behavior:testing-exclusions-and-state-transitions` | fail |
+| `scenario:testing-stale-selection` | `behavior:testing-exclusions-and-state-transitions` | fail |
+| `scenario:testing-overlapping-runs` | `behavior:testing-exclusions-and-state-transitions` | fail |
+| `scenario:reference-diagnostic-migration` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:diagnostic-close-reopen` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:hover-close-reopen` | `behavior:hover-before-verification-completes` | fail |
+| `scenario:hover-config-retirement` | `behavior:hover-before-verification-completes` | fail |
+| `scenario:diagnostics-foreign-range-isolation` | `behavior:expanded-related-diagnostics` | fail |
+| `scenario:testing-visibility-toggle` | `behavior:testing-exclusions-and-state-transitions` | fail |
+| `scenario:diagnostics-invalid-old-location` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:lookup-migration-incomplete-edit` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:lookup-migration-foreign-dependency` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:lookup-utf16-multichange` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:lookup-conservative-invalidation` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:lookup-proof-edit-isolation` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:lookup-close-reopen-config` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:lookup-cancel-stale-generation` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:lookup-lexical-context-invalidation` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:lookup-metadata-overhead` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:lookup-structural-provenance` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:lookup-moved-block-binding` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:lookup-overload-expression-provenance` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:lookup-declaration-header-invalidation` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:lookup-receiver-shadow-provenance` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:lookup-same-depth-brace-identity` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:lookup-nested-metadata-overhead` | `behavior:symbol-lookup-and-diagnostic-migration` | fail |
+| `scenario:startup-missing-runtime` | `behavior:startup-and-version-compatibility` | fail |
+| `scenario:startup-unexecutable-runtime` | `behavior:startup-and-version-compatibility` | fail |
+| `scenario:startup-missing-backend` | `behavior:startup-and-version-compatibility` | fail |
+| `scenario:startup-supported-runtime-contract` | `behavior:startup-and-version-compatibility` | fail |
+| `scenario:startup-unknown-runtime-version` | `behavior:startup-and-version-compatibility` | fail |
+| `scenario:startup-unknown-server-version` | `behavior:startup-and-version-compatibility` | fail |
+| `scenario:startup-initialize-failure-recovery` | `behavior:startup-and-version-compatibility` | fail |
+| `scenario:startup-runtime-probe-timeout` | `behavior:startup-and-version-compatibility` | fail |
+| `scenario:startup-probe-cancellation` | `behavior:startup-and-version-compatibility` | fail |
+| `scenario:startup-trust-boundary` | `behavior:startup-and-version-compatibility` | fail |
+| `scenario:startup-config-folder-isolation` | `behavior:startup-and-version-compatibility` | fail |
+| `scenario:startup-ownerless-error-retirement` | `behavior:startup-and-version-compatibility` | fail |
+| `scenario:startup-close-reopen-action` | `behavior:startup-and-version-compatibility` | fail |
+| `scenario:startup-shared-client-ownership-epoch` | `behavior:startup-and-version-compatibility` | fail |
+| `scenario:startup-stale-workspace-symbols` | `behavior:startup-and-version-compatibility` | fail |
+| `scenario:startup-version-status-lifetime` | `behavior:startup-and-version-compatibility` | fail |
+| `scenario:startup-cold-warm-benchmark` | `behavior:startup-and-version-compatibility` | fail |
+| `scenario:version-native-producer-order` | `behavior:version-status` | fail |
+| `scenario:version-early-known` | `behavior:version-status` | fail |
+| `scenario:version-missing-fallback` | `behavior:version-status` | fail |
+| `scenario:version-malformed-notification` | `behavior:version-status` | fail |
+| `scenario:version-late-duplicate` | `behavior:version-status` | fail |
+| `scenario:version-transport-failure` | `behavior:version-status` | fail |
+| `scenario:version-disposal-cleanup` | `behavior:version-status` | fail |
+| `scenario:version-close-reopen-scoped-recovery` | `behavior:version-status` | fail |
+| `scenario:version-cross-folder-isolation` | `behavior:version-status` | fail |
+| `scenario:version-request-readiness-cancellation` | `behavior:version-status` | fail |
+| `scenario:version-workspace-readiness-cancellation` | `behavior:version-status` | fail |
+| `scenario:version-restart-barrier-cancellation` | `behavior:version-status` | fail |
+| `scenario:version-early-metadata-bounds` | `behavior:version-status` | fail |
+| `scenario:notification-registration-disposal` | `behavior:version-status` | fail |
+| `scenario:notification-close-handler-release` | `behavior:version-status` | fail |
+| `scenario:version-matrix-failure-cleanup` | `behavior:version-status` | fail |
+| `scenario:status-summary-mixed-outcomes` | `behavior:status-bar-actions` | fail |
+| `scenario:status-summary-empty-and-skipped` | `behavior:status-bar-actions` | fail |
+| `scenario:status-summary-direct-check-boundary` | `behavior:status-bar-actions` | fail |
+| `scenario:status-summary-entry-audit-qualification` | `behavior:status-bar-actions` | fail |
+| `scenario:status-summary-native-status-validation` | `behavior:status-bar-actions` | fail |
+| `scenario:status-summary-running-queued-names` | `behavior:status-bar-actions` | fail |
+| `scenario:status-summary-failure-names-counts` | `behavior:status-bar-actions` | fail |
+| `scenario:status-native-outcome-metadata` | `behavior:status-bar-actions` | fail |
+| `scenario:status-document-job-progress-scope` | `behavior:status-bar-actions` | fail |
+| `scenario:status-source-hash-guard` | `behavior:status-bar-actions` | fail |
+| `scenario:status-synchronization-reopen-guard` | `behavior:status-bar-actions` | fail |
+| `scenario:status-invalid-open-no-mutation` | `behavior:status-bar-actions` | fail |
+| `scenario:status-picker-document-ownership` | `behavior:status-bar-actions` | fail |
+| `scenario:status-picker-epoch-and-active-aba` | `behavior:status-bar-actions` | fail |
+| `scenario:status-picker-current-progress-delivery` | `behavior:status-bar-actions` | fail |
+| `scenario:status-issue-draft-version-privacy` | `behavior:status-bar-actions` | fail |
+| `scenario:status-contextual-local-output` | `behavior:status-bar-actions` | fail |
+| `scenario:status-native-compiler-failure-recovery` | `behavior:status-bar-actions` | fail |
+| `scenario:status-stale-aborted-analysis` | `behavior:status-bar-actions` | fail |
+| `scenario:status-pinned-source-comparison` | `behavior:status-bar-actions` | fail |
+| `scenario:status-native-background-scope-disposal` | `behavior:status-bar-actions` | fail |
+| `scenario:testing-automatic-terminal` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-queued-running` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-document-job-boundary` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-classification` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-entry-audit` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-companion-idempotence` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-manual-overlap` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-multi-file` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-source-guard` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-session-reopen` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-edit-invalidation` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-cancel-retry` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-config-restart` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-crash` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-visibility-stop` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-disposal-end-once` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-compiler-recovery` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-report-errors` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-malformed-status` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-duration` | `behavior:verification-tests` | fail |
+| `scenario:testing-automatic-pinned-source-comparison` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-current-symbols` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-fallback-contracts` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-overloaded-identities` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-inherited-context` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-no-parent-proof-results` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-parent-exclusions` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-parent-deduplication` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-recursive-removal` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-historical-rejection` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-unmatched-symbols` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-missing-locations` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-stale-async-source` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-reopen-session` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-config-restart` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-visibility-disposal` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-automatic-manual-overlap` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-documented-collection-api` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-native-compiler-provenance` | `behavior:verification-tests` | fail |
+| `scenario:testing-hierarchy-pinned-comparison` | `behavior:verification-tests` | fail |
+| `scenario:contributions-truthful-context-menu` | `menus:dafny.context` | fail |
+| `scenario:contributions-trusted-resource-scope` | `menus:dafny.context` | fail |
+| `scenario:contributions-cli-contract-gap` | `menus:dafny.context` | fail |
+| `scenario:retention-worker-close-confirmation` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-cancel-replacement-capacity` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-directory-lifetime` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-reset-admission-barrier` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-invalid-reset-atomic` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-reset-unique-paths` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-queued-original-deadline` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-server-crash-frozen-worker` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-worker-crash-descendant` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-owned-process-registration` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-owned-process-refusal` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-build-admission-ack` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-build-deadline-refusal` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-manager-per-key-barrier` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-manager-failure-poison` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-manager-bounded-failure` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-client-shutdown-deadline` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-native-ten-edits` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-native-thread-readback` | `behavior:thread-retention` | fail |
+| `scenario:retention-native-scoped-recovery` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-native-close-reopen` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-native-process-quiescence` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-zombie-readback-boundary` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-raw-stdio-group-cleanup` | `behavior:solver-process-retention` | fail |
+| `scenario:rpc-cancel-write-settlement` | `behavior:solver-process-retention` | fail |
+| `scenario:rpc-timeout-write-settlement` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-legacy-owner-capability` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-native-compiler-latency` | `behavior:solver-process-retention` | fail |
+| `scenario:retention-resource-guard` | `behavior:solver-process-retention` | fail |
+| `scenario:concurrency-cached-analysis-preflight` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:concurrency-dependency-preflight` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:concurrency-shared-analysis-caller-cancel` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:concurrency-shared-verification-callers` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:concurrency-workspace-multiroot-snapshot` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:concurrency-workspace-caller-cancel` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:concurrency-workspace-outer-reopen` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:concurrency-workspace-outer-dependency` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:concurrency-diagnostic-session-provenance` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:concurrency-late-compiler-save-storm` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:concurrency-native-three-document-open` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:concurrency-native-final-current-error` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:concurrency-native-query-edit` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:concurrency-native-cold-warm-boundaries` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:concurrency-upstream-skipped-resolution` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:large-file-native-1000-declarations` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:large-file-native-100-accepted-prepends` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:large-file-native-symbol-range-shift` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:large-file-native-stale-query-ownership` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:large-file-native-current-error-fix` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:large-file-native-cancel-quiescence` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:large-file-native-disposal` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:large-file-cold-warm-scheduling-boundaries` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:large-file-invalid-attempt-retention` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:managed-request-source-delivery` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:managed-request-cancel-delivery` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:managed-request-retirement-source` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:managed-workspace-cancel-delivery` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:large-file-evidence-mutant-rejection` | `behavior:concurrent-interactions-and-large-projects` | fail |
+| `scenario:hover-exact-service-assertion` | `handler:DafnyHoverHandler` | fail |
+| `scenario:hover-markdown-declaration-signatures` | `handler:DafnyHoverHandler` | fail |
+| `scenario:hover-compiler-documentation` | `handler:DafnyHoverHandler` | fail |
+| `scenario:hover-lexical-shadowing-and-scope-exit` | `handler:DafnyHoverHandler` | fail |
+| `scenario:hover-unknown-invocation-null` | `handler:DafnyHoverHandler` | fail |
+| `scenario:hover-incremental-utf16-ranges` | `handler:DafnyHoverHandler` | fail |
+| `scenario:hover-foreign-dependency-update` | `handler:DafnyHoverHandler` | fail |
+| `scenario:hover-parse-recovery-difference` | `handler:DafnyHoverHandler` | fail |
+| `scenario:hover-type-recovery-difference` | `handler:DafnyHoverHandler` | fail |
+| `scenario:hover-nested-header-braces` | `handler:DafnyHoverHandler` | fail |
+| `scenario:hover-provider-markup` | `handler:DafnyHoverHandler` | fail |
+| `scenario:hover-provider-plaintext-escaping` | `handler:DafnyHoverHandler` | fail |
+| `scenario:hover-native-reopen-session` | `handler:DafnyHoverHandler` | fail |
+| `scenario:hover-native-config-restart-isolation` | `handler:DafnyHoverHandler` | fail |
+| `scenario:hover-native-cancel-late-delivery` | `handler:DafnyHoverHandler` | fail |
+| `scenario:hover-native-owned-disposal` | `handler:DafnyHoverHandler` | fail |
+| `scenario:concrete-build-compiler-artifact` | `commands:dafny.build` | fail |
+| `scenario:concrete-run-typed-model` | `commands:dafny.run` | fail |
+| `scenario:concrete-test-exact-cases` | `commands:dafny.test` | fail |
+| `scenario:concrete-command-resource-lifecycle` | `commands:dafny.build` | fail |
+| `scenario:native-build-keybinding` | `keybindings:dafny.build` | fail |
+| `scenario:native-build-dirty-crlf-utf16` | `keybindings:dafny.build` | fail |
+| `scenario:native-certified-proof-help-documents` | `behavior:status-bar-actions` | fail |
+| `scenario:native-observer-source-synchronization` | `behavior:status-bar-actions` | fail |
+| `scenario:native-observer-owned-retirement-identity` | `behavior:solver-process-retention` | fail |
+| `scenario:crlf-natspec-custom-build-admission` | `commands:dafny.buildCustomArgs` | fail |
+| `scenario:verification-time-limit-native-default-and-restart` | `setting:dafny.verificationTimeLimit` | fail |
