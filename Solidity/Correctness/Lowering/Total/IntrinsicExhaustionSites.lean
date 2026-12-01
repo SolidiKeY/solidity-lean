@@ -134,4 +134,159 @@ theorem intrinsic_loop_origin_iff {C Γ Δ} (c : Val C Γ .bool) (h : Ext Γ Δ)
   have hn := (Val.evalT_ends t.st c).2
   simp only [hn, false_or]
 
+/-- Monadic failure retains the exact earlier result or successful operand. -/
+theorem bind_exhausted_iff {α β : Type} (r : TRes α) (k : α → TRes β) :
+    (r >>= k) = .error .exhausted ↔
+      r = .error .exhausted ∨ ∃ a, r = .ok a ∧ k a = .error .exhausted := by
+  cases r with
+  | error e => simp only [error_bind, Except.error.injEq, reduceCtorEq,
+      false_and, exists_false, or_false]
+  | ok a =>
+    simp only [ok_bind, reduceCtorEq, false_or, Except.ok.injEq]
+    constructor
+    · intro h; exact ⟨a, rfl, h⟩
+    · rintro ⟨_, rfl, h⟩; exact h
+
+private theorem bind_ends_exhausted {α β : Type} {r : TRes α}
+    (h : r.Ends) (k : α → TRes β) :
+    (r >>= k) = .error .exhausted ↔ ∃ a, r = .ok a ∧ k a = .error .exhausted := by
+  rw [bind_exhausted_iff]
+  simp only [h.2, false_or]
+
+private theorem full_exhausted {α : Type} (full : Bool) (r : TRes α) (h : r.Ends) :
+    (if full then .error .exhausted else r) = .error .exhausted ↔ full = true := by
+  cases full <;> simp only [Bool.false_eq_true, if_false, if_true, h.2]
+
+/-- A storage-alias push refuses exactly at its successfully resolved full array. -/
+theorem alias_push_exhausted_iff {C Γ R} (b : SPath C Γ (.array (.ref R)))
+    (hd : (Ty.ref R).defaultOkS = true) (s : State C Γ) :
+    (ARhs.push b hd).evalT s = .error .exhausted ↔
+      ∃ ref, b.resolveT s = .ok ref ∧ s.storage.full ref = true := by
+  rw [ARhs.evalT, bind_ends_exhausted (SPath.resolveT_ends s b)]
+  apply exists_congr
+  intro ref
+  apply and_congr_right
+  intro _
+  apply full_exhausted
+  exact (TRes.Ends.ofOpt _).bind fun _ => TRes.Ends.ok _
+
+/-- Compound push reads its RHS before resolving the receiver. Capacity refusal
+occurs before the arithmetic operation on the fresh slot. -/
+theorem pushOpAssign_exhausted_iff {C Γ p} (op : BinOp)
+    (b : SPath C Γ (.array (.prim p))) (rhs : Val C Γ p) (s : State C Γ) :
+    TRun.pushOpAssign op b rhs s = .error .exhausted ↔
+      ∃ value, rhs.evalT s = .ok value ∧
+        ∃ ref, b.resolveT s = .ok ref ∧ s.storage.full ref = true := by
+  rw [TRun.pushOpAssign, bind_ends_exhausted (Val.evalT_ends s rhs)]
+  apply exists_congr
+  intro value
+  apply and_congr_right
+  intro _
+  rw [bind_ends_exhausted (SPath.resolveT_ends s b)]
+  apply exists_congr
+  intro ref
+  apply and_congr_right
+  intro _
+  apply full_exhausted
+  exact (TRes.Ends.ofOpt _).bind fun a => opStoreT_ends (s.withStorage a.1) op _ value
+
+/-- Increment push refuses after receiver resolution, before appending or bumping. -/
+theorem pushIncDec_exhausted_iff {C Γ p} (op : IncDec)
+    (b : SPath C Γ (.array (.prim p))) (s : State C Γ) :
+    TRun.pushIncDec op b s = .error .exhausted ↔
+      ∃ ref, b.resolveT s = .ok ref ∧ s.storage.full ref = true := by
+  rw [TRun.pushIncDec, bind_ends_exhausted (SPath.resolveT_ends s b)]
+  apply exists_congr
+  intro ref
+  apply and_congr_right
+  intro _
+  apply full_exhausted
+  exact (TRes.Ends.ofOpt _).bind fun a =>
+    (bumpStoreT_ends (s.withStorage a.1) op _).bind fun _ => TRes.Ends.ok _
+
+/-- Ordinary push evaluates the receiver and optional source before checking capacity. -/
+theorem push_exhausted_iff {C Γ E} (b : SPath C Γ (.array E))
+    (value : Option (Src C Γ E)) (s : State C Γ) :
+    TRun.push b value s = .error .exhausted ↔
+      ∃ ref, b.resolveT s = .ok ref ∧ ∃ x,
+        (match value with
+          | none => pure none
+          | some r => do pure (some (← r.valueT s).strip) : TRes (Option (SVal E))) = .ok x ∧
+        s.storage.full ref = true := by
+  rw [TRun.push, bind_ends_exhausted (SPath.resolveT_ends s b)]
+  apply exists_congr
+  intro ref
+  apply and_congr_right
+  intro _
+  cases value with
+  | none =>
+    simp only [pure, Except.pure, ok_bind, Except.ok.injEq, exists_eq_left']
+    apply full_exhausted
+    exact (TRes.Ends.ofOpt _).bind fun _ => TRes.Ends.ok _
+  | some r =>
+    cases hv : r.valueT s with
+    | error e =>
+      have hn := (Src.valueT_ends s r).2
+      simp only [hv] at hn
+      simp only [hv, error_bind, Except.error.injEq, reduceCtorEq, false_and,
+        exists_false]
+      constructor
+      · intro he; cases he; exact hn rfl
+      · intro hf; cases hf
+    | ok v =>
+      simp only [hv, ok_bind, pure, Except.pure, Except.ok.injEq, exists_eq_left']
+      apply full_exhausted
+      exact (TRes.Ends.ofOpt _).bind fun _ => TRes.Ends.ok _
+
+/-- Deferred push either propagates prefix exhaustion or refuses at the saved
+receiver in the prefix result storage, after successfully reading its source. -/
+theorem pushAfterPrefix_exhausted_iff {C Γ Δ E} (h : Ext Γ Δ)
+    (code : TStep C Γ Δ) (value : Src C Δ E) (ref : SRef C (.ref (.array E)))
+    (s : State C Γ) :
+    TRun.pushAfterPrefix h code value ref s = .error .exhausted ↔
+      code s = .error .exhausted ∨ ∃ o, code s = .ok o ∧
+        ∃ v, value.valueT o.st = .ok v ∧ o.st.storage.full ref = true := by
+  rw [TRun.pushAfterPrefix, bind_exhausted_iff]
+  apply or_congr_right
+  apply exists_congr
+  intro o
+  apply and_congr_right
+  intro _
+  rw [bind_ends_exhausted (Src.valueT_ends o.st value)]
+  apply exists_congr
+  intro v
+  apply and_congr_right
+  intro _
+  apply full_exhausted
+  exact (TRes.Ends.ofOpt _).bind fun _ => TRes.Ends.ok _
+
+/-- Only the branch selected by the successfully evaluated condition can exhaust. -/
+theorem ite_exhausted_iff {C Γ Δ Ω} (c : Val C Γ .bool) (ht : Ext Γ Δ)
+    (thn : TStep C Γ Δ) (he : Ext Γ Ω) (els : TStep C Γ Ω) (s : State C Γ) :
+    TRun.ite c ht thn he els s = .error .exhausted ↔
+      ∃ v, c.evalT s = .ok v ∧
+        (if boolT v then thn s = .error .exhausted else els s = .error .exhausted) := by
+  rw [TRun.ite, bind_ends_exhausted (Val.evalT_ends s c)]
+  apply exists_congr
+  intro v
+  apply and_congr_right
+  intro _
+  cases v <;> simp only [boolT, Bool.false_eq_true, if_false, if_true, map_exhausted_iff]
+
+/-- A call exhausts precisely in the body entered with its evaluated arguments;
+caller restoration is performed only on successful return. -/
+theorem call_exhausted_iff {C Γ Δ ps rs Γf} (args : Args C Γ ps)
+    (ret : CallRet Γ rs Δ) (hb : Ext (rs ++ ps) Γf)
+    (body : TStep C (rs ++ ps) Γf) (s : State C Γ) :
+    TRun.call args ret hb body s = .error .exhausted ↔
+      ∃ a, args.evalT s = .ok a ∧
+        body (ret.enterT (s.withEnv a)).st = .error .exhausted := by
+  rw [TRun.call, bind_ends_exhausted (Args.evalT_revertOnly s args).ends]
+  apply exists_congr
+  intro a
+  apply and_congr_right
+  intro _
+  cases hr : body (ret.enterT (s.withEnv a)).st <;>
+    simp only [hr, ok_bind, error_bind, pure, Except.pure, Except.error.injEq, reduceCtorEq]
+
 end Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
