@@ -1,2 +1,2 @@
-| `Syntax/Elab/UncheckedEntryV2.lean` | Entry-only arithmetic normalization preserving constant-fold boundaries, explicit regions and loop specifications and compound capture spelling. |
-| `Examples/Lowering/Sim/UncheckedEntryV2.lean` | Kernel checks for checked identity, unchecked ordinary arithmetic, region and specification boundaries, and compound capture spelling. |
+| `Syntax/Elab/UncheckedEntryV2.lean` | Entry-only arithmetic preparation and typed wrapping-update helpers, preserving prepass boundaries and compound capture spelling; no producer or consumer certificate. |
+| `Examples/Lowering/Sim/UncheckedEntryV2.lean` | Kernel prepass checks and intrinsic 8/256-bit wrapping, signed division and same-local increment regressions; producer linkage remains separate. |
