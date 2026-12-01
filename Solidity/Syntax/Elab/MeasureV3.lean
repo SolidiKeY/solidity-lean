@@ -804,4 +804,127 @@ theorem bytesPure_nodes (C : Contract) (Γ : ECtx) (e out : RawExpr)
 termination_by e.nodes
 decreasing_by assumption
 
+/-- Pointwise nonincreasing rewrites preserve the maximum argument potential. -/
+theorem mapM_potentials (w : ExprWeights) (F : RawExpr → Except String RawExpr)
+    (hf : ∀ a b, F a = .ok b → exprPotential w b ≤ exprPotential w a)
+    (args out : List RawExpr) (h : args.mapM F = .ok out) :
+    exprPotentials w out ≤ exprPotentials w args := by
+  induction args generalizing out with
+  | nil => cases h; exact Nat.le_refl _
+  | cons a args ih =>
+    simp only [List.mapM_cons] at h
+    obtain ⟨b, hb, h⟩ := except_bind_ok h
+    obtain ⟨bs, hs, h⟩ := except_bind_ok h
+    cases h
+    have := hf a b hb
+    have := ih bs hs
+    simp only [exprPotentials]
+    omega
+
+/-- A top-down callback that never increases potential keeps that property
+through every successful finite traversal, independently of its fuel. -/
+theorem mapMFuel_potential (w : ExprWeights) (F : RawExpr → Except String RawExpr)
+    (hf : ∀ a b, F a = .ok b → exprPotential w b ≤ exprPotential w a)
+    (fuel : Nat) (e out : RawExpr) (h : e.mapMFuel F fuel = .ok out) :
+    exprPotential w out ≤ exprPotential w e := by
+  induction fuel generalizing e out with
+  | zero => cases h
+  | succ fuel ih =>
+    rw [RawExpr.mapMFuel_succ] at h
+    obtain ⟨mid, hm, h⟩ := except_bind_ok h
+    apply Nat.le_trans ?_ (hf e mid hm)
+    cases mid <;> simp only [] at h
+    all_goals
+      repeat' first
+        | (obtain ⟨b, hb, h⟩ := except_bind_ok h; have hn := ih _ _ hb)
+        | (obtain ⟨bs, hs, h⟩ := except_bind_ok h
+           have hn := mapM_potentials w (RawExpr.mapMFuel F fuel) ih _ _ hs)
+      cases h
+      simp only [exprPotential]
+      omega
+
+/-- The public traversal inherits its callback's potential bound; its large
+fixed slack is irrelevant to this successful-output theorem. -/
+theorem mapM_potential (w : ExprWeights) (F : RawExpr → Except String RawExpr)
+    (hf : ∀ a b, F a = .ok b → exprPotential w b ≤ exprPotential w a)
+    (e out : RawExpr) (h : e.mapM F = .ok out) :
+    exprPotential w out ≤ exprPotential w e :=
+  mapMFuel_potential w F hf _ e out h
+
+/-- A common bound on all arguments bounds their maximum. -/
+theorem potentials_le (w : ExprWeights) (args : List RawExpr) (n : Nat)
+    (h : ∀ a, a ∈ args → exprPotential w a ≤ n) : exprPotentials w args ≤ n := by
+  induction args with
+  | nil => exact Nat.zero_le _
+  | cons a args ih =>
+    have ha := h a (List.mem_cons_self ..)
+    have hs := ih (fun b hb => h b (List.mem_cons_of_mem _ hb))
+    simp only [exprPotentials]
+    omega
+
+/-- Named selection may repeat arguments or supply the implementation's
+numeric default; both are bounded without parameter uniqueness assumptions. -/
+theorem named_selection_potential (w : ExprWeights) (ps ns : List String)
+    (args : List RawExpr) :
+    exprPotentials w (ps.map fun p => (lookupBy p (ns.zip args)).getD (.num 0)) ≤
+      max w.atom (exprPotentials w args) := by
+  apply potentials_le
+  intro a ha
+  obtain ⟨p, _, rfl⟩ := List.mem_map.mp ha
+  cases hl : lookupBy p (ns.zip args) with
+  | none => simp only [Option.getD_none, exprPotential]; omega
+  | some e =>
+    have := argument_le w (List.of_mem_zip (lookupBy_eq_some_mem hl)).2
+    simp only [Option.getD_some]
+    omega
+
+/-- Named-argument normalization preserves a weighted maximum potential when
+the named reserve pays for numeric defaults and modular calls pay their node.
+No well-formedness or uniqueness of the declaration/actual lists is assumed. -/
+theorem orderNamed_potential (w : ExprWeights)
+    (hn : w.atom ≤ w.named)
+    (hm : ∀ f op, ModOp.ofName? f = some op → w.ternary ≤ w.call f)
+    (funs : List (Name × FunDecl)) (e out : RawExpr)
+    (h : e.orderNamed funs = .ok out) : exprPotential w out ≤ exprPotential w e := by
+  unfold RawExpr.orderNamed at h
+  apply mapM_potential w _ ?_ e out h
+  intro a b hb
+  cases a <;> simp only [] at hb
+  all_goals try exact (by cases hb; exact Nat.le_refl _)
+  case call f args =>
+    split at hb
+    · cases hb; exact Nat.le_refl _
+    · split at hb
+      · rename_i op hop
+        split at hb
+        · cases hb
+          have := hm f op hop
+          simp only [exprPotential, exprPotentials]
+          omega
+        · cases hb
+      · cases hb; exact Nat.le_refl _
+  case named f ns args =>
+    split at hb
+    · rename_i d hd
+      repeat' first
+        | simp only [pure_bind] at hb
+        | split at hb
+        | cases hb
+      have hs := named_selection_potential w (d.params.map (·.1)) ns args
+      simp only [exprPotential]
+      omega
+    · cases hb; exact Nat.le_refl _
+
+/-- The existing call-height algebra already pays both normalization reserves. -/
+theorem orderNamed_height (funs : List (Name × FunDecl)) (e out : RawExpr)
+    (h : e.orderNamed funs = .ok out) :
+    ElabCallHeight.height out ≤ ElabCallHeight.height e := by
+  have hm (f : String) (op : ModOp) (_ : ModOp.ofName? f = some op) :
+      v2Weights.ternary ≤ v2Weights.call f := by
+    change 1 ≤ ElabCallHeight.cost f
+    unfold ElabCallHeight.cost
+    split <;> first | decide | (split <;> decide)
+  simpa only [exprPotential_v2Weights] using
+    orderNamed_potential v2Weights (by decide) hm funs e out h
+
 end Solidity.ElabV3

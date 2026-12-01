@@ -204,4 +204,36 @@ example : let e := RawExpr.call "abi.encode" [.tuple [.call "bytes2" [.call "byt
     rfl
   exact ⟨h, by decide, ElabV3.bytesPure_nodes C0 {} e out h⟩
 
+/-- The actual named-normalization pass pads missing values with zero;
+the potential bound includes this behavior, even though node count grows. -/
+example : let fs : List (Name × FunDecl) :=
+    [("f", { params := [("a", .prim .uint), ("b", .prim .uint)], body := [] })]
+    let e := RawExpr.named "f" ["a", "b"] []
+    let out := RawExpr.call "f" [.num 0, .num 0]
+    e.orderNamed fs = .ok out ∧ e.nodes < out.nodes ∧
+      ElabCallHeight.height out ≤ ElabCallHeight.height e := by
+  intro fs e out
+  have h : e.orderNamed fs = .ok out := rfl
+  exact ⟨h, by decide, ElabV3.orderNamed_height fs e out h⟩
+
+/-- Duplicate declaration names can duplicate a selected actual; the maximum
+potential remains bounded without asserting that the inputs are a permutation. -/
+example : let fs : List (Name × FunDecl) :=
+    [("f", { params := [("a", .prim .uint), ("a", .prim .uint)], body := [] })]
+    let e := RawExpr.named "f" ["a", "a"] [.binop .addW (.num 1) (.num 2)]
+    let out := RawExpr.call "f" [.binop .addW (.num 1) (.num 2), .binop .addW (.num 1) (.num 2)]
+    e.orderNamed fs = .ok out ∧ e.nodes < out.nodes ∧
+      ElabCallHeight.height out ≤ ElabCallHeight.height e := by
+  intro fs e out
+  have h : e.orderNamed fs = .ok out := rfl
+  exact ⟨h, by decide, ElabV3.orderNamed_height fs e out h⟩
+
+/-- Builtin modular calls normalize to their intrinsic expression constructor. -/
+example : let e := RawExpr.call "addmod" [.num 1, .num 2, .num 3]
+    let out := RawExpr.modular .addmod (.num 1) (.num 2) (.num 3)
+    e.orderNamed [] = .ok out ∧ ElabCallHeight.height out ≤ ElabCallHeight.height e := by
+  intro e out
+  have h : e.orderNamed [] = .ok out := rfl
+  exact ⟨h, ElabV3.orderNamed_height [] e out h⟩
+
 end Solidity.Examples.ElabTotalMeasureV3
