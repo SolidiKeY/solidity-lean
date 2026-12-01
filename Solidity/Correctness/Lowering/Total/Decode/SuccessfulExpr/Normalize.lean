@@ -1257,6 +1257,45 @@ theorem orderNamed_input_assign (C : Contract) {funs l r l' r' sl sr}
   rw [orderNamed_children (show orderNamedStep funs (.assign l r) = .ok (.assign l r) from rfl)]
   simp only [descend, hl, hr, bind, pure, Except.bind, Except.pure]
 
+/-- Actual normalized assignment derives its Source procedure from separate
+location/value inference. The real RHS conversion preserves the whole child mode;
+location resolution and writes retain the caller frame at the immediate helper horizon. -/
+theorem orderNamed_assign_infer_eval (C : Contract) {funs l r l' r' sl sr τ σ n}
+    {lhs : Source.LVal Γ sl τ} {rhs : Typed Γ sr σ}
+    (left : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.assign l r)) l = .ok l')
+    (right : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.assign l r)) r = .ok r')
+    (location : Input T R C l' sl) (value : Input T R C r' sr)
+    (locationInference : Source.LVal.inferN n Γ sl = some ⟨τ, lhs⟩)
+    (valueInference : Typed.inferN n Γ sr = some ⟨σ, rhs⟩)
+    (implicit : σ.implicit Γ.isBase Γ.mapFree τ = true)
+    (allowed : Γ.assignRefused τ sl = false)
+    (locationMode valueMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.assign .assign sl sr) τ := .assign lhs rhs implicit allowed
+    let converted := (AnnotatedExpr.Expr.mk rhs.toR valueMode).convert ambient (.inl implicit)
+    let loc : AnnotatedExpr.LValue Γ.env Γ.tys τ := ⟨lhs.toR, locationMode⟩
+    let built := AnnotatedExpr.Expr.assign ambient loc converted
+    (.assign l r : RawExpr).orderNamed funs = .ok (.assign l' r') ∧
+      Nonempty (Input T R C (.assign l' r') (.assign .assign sl sr)) ∧
+      Typed.inferN (n + 1) Γ (.assign .assign sl sr) = some ⟨τ, dt⟩ ∧
+      built.erase = dt.toR ∧
+      (AnnotatedExpr.Term.expr built.erase).at [0] = some (.lval lhs.toR) ∧
+      built.mode.child 0 = locationMode ∧
+      built.at [1, 0] = some ⟨σ, ⟨rhs.toR, valueMode⟩⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ (do
+          let v ← converted.eval G F fuel plan known
+          let target ← loc.eval G {F with checked := ambient} fuel plan known
+          let x ← Source.getV v
+          Source.writeLoc {F with checked := ambient} fuel target x
+          pure (.val x))) := by
+  dsimp only
+  have run := orderNamed_input_assign C left right location value
+  refine ⟨run.1, run.2, inferN_assign locationInference valueInference implicit allowed,
+    rfl, rfl, rfl, rfl, ?_⟩
+  · intro G F fuel plan known
+    exact AnnotatedExpr.Expr.eval_assign G F fuel ambient _ _ plan known
+
 /-- Compound assignment preserves both carriers and the actual decoded operator. -/
 theorem orderNamed_input_opAssign (C : Contract) {funs op o l r l' r' sl sr}
     (hl : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.opAssign op l r)) l = .ok l')

@@ -629,6 +629,56 @@ example (C : Contract) (T : Decode.Tables) :
     rfl rfl rfl rfl common8 rfl rfl (fun _ => true) (fun _ => false) true
   exact ⟨_, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1⟩
 
+private def boolAssignΓ : Source.Ctx := { Γ with locals := [("x", .bool)] }
+private def boolAssignLoc : Source.LVal boolAssignΓ (.ident "x") .bool :=
+  ((Source.LVal.inferN 3 boolAssignΓ (.ident "x")).get (by decide)).2
+private def boolAssignRhs : Typed boolAssignΓ (.lit (.bool true)) .bool :=
+  ((Typed.inferN 3 boolAssignΓ (.lit (.bool true))).get (by decide)).2
+private def boolAssigned : Typed boolAssignΓ (.assign .assign (.ident "x") (.lit (.bool true))) .bool :=
+  .assign boolAssignLoc boolAssignRhs rfl rfl
+private def boolAssignBuilt (locationMode valueMode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr boolAssignΓ.env boolAssignΓ.tys .bool :=
+  Decode.AnnotatedExpr.Expr.assign false ⟨boolAssignLoc.toR, locationMode⟩
+    ((⟨boolAssignRhs.toR, valueMode⟩ : Decode.AnnotatedExpr.Expr boolAssignΓ.env boolAssignΓ.tys .bool).convert false (.inl rfl))
+
+-- Independent normalized carriers and actual immediate inference construct the real assignment.
+example (C : Contract) (T : Decode.Tables) (R : Registry)
+    (locationMode valueMode : Decode.AnnotatedExpr.Mode) :
+    (.assign (.name "x") (.bool true) : RawExpr).orderNamed [] =
+        .ok (.assign (.name "x") (.bool true)) ∧
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.assign (.name "x") (.bool true))
+        (.assign .assign (.ident "x") (.lit (.bool true)))) ∧
+      Typed.inferN 4 boolAssignΓ (.assign .assign (.ident "x") (.lit (.bool true))) =
+        some ⟨.bool, boolAssigned⟩ ∧
+      (boolAssignBuilt locationMode valueMode).erase = boolAssigned.toR ∧
+      (boolAssignBuilt locationMode valueMode).at [1, 0] =
+        some ⟨.bool, ⟨boolAssignRhs.toR, valueMode⟩⟩ := by
+  have h := orderNamed_assign_infer_eval (Γ := boolAssignΓ) (T := T) (R := R) C
+    (funs := []) (l := .name "x") (r := .bool true)
+    (lhs := boolAssignLoc) (rhs := boolAssignRhs) (n := 3)
+    rfl rfl (.existing (.name "x")) (.existing (.bool true))
+    rfl rfl rfl rfl locationMode valueMode false
+  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.1⟩
+
+-- Full computation retains the actual local write and result; this is not just a value check.
+example (locationMode valueMode : Decode.AnnotatedExpr.Mode)
+    (G : Glob boolAssignΓ.env) (F : Fr) :
+    (boolAssignBuilt locationMode valueMode).eval G F 4 = (do
+      Source.writeLoc {F with checked := false} 3 (.local .here) (.bool true)
+      pure (.val (.bool true))) := by
+  rw [boolAssignBuilt, Decode.AnnotatedExpr.Expr.eval_assign]
+  rfl
+
+-- The RHS helper's zero horizon fails before resolving or writing the local.
+example (locationMode valueMode : Decode.AnnotatedExpr.Mode)
+    (G : Glob boolAssignΓ.env) (F : Fr) :
+    (boolAssignBuilt locationMode valueMode).eval G F 1 = EM.halt .timeout := rfl
+
+-- Raw normalization success does not erase the actual implicit-conversion refusal.
+example : (.assign (.name "x") (.num 1) : RawExpr).orderNamed [] =
+    .ok (.assign (.name "x") (.num 1)) := rfl
+#guard (Typed.inferN 4 boolAssignΓ (.assign .assign (.ident "x") (Decode.num 1))).isNone
+
 -- Both pipelines evaluate that constructed unchecked parent to uint8 zero.
 example (G : Glob Γ.env) (F : Fr) : wrappingBytes.eval G F 6 =
     pure (.val (intWrap IntTy.u8 0)) := by
