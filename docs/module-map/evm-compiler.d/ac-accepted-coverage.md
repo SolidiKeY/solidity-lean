@@ -83,3 +83,12 @@
 | `Backend/CompilerTotalWideStructuralMemoryCopyDeletes.lean` | Exact storage-copy deletion syntax equivalence with complete alias outputs. |
 | `Backend/CompilerTotalWideStructuralMemoryCopyInitialization.lean` | Exact storage-copy initialization dispatch syntax equivalence with complete alias outputs. |
 | `Backend/CompilerTotalWideStructuralMemoryCopyCompound.lean` | Exact storage-copy compound assignment syntax equivalence with complete alias outputs. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyTargets.lean` | Storage-copy actual bump selector recognition. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyCaptures.lean` | Storage-copy actual capture selection with receiver guards. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyUpdates.lean` | Storage-copy exact increment/capture statement equivalences. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyRecognition.lean` | Storage-copy compositional forward recognition with exact aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyConverse.lean` | Storage-copy actual statement/program selector converse. |
+| `Backend/CompilerTotalWideStructuralMemoryCopy.lean` | Storage-copy independent domain equivalence and exact candidate/public resource boundary. |
+| `Backend/CompilerTotalWideStructuralCopyConstruction.lean` | Independent construction/copy union equivalence, exact aliases and candidate/public H1658 boundary. |
+| `Backend/CompilerTotalWideStructuralMemoryLoopsRecognition.lean` | Actual memory-loop statement equivalence retaining finite bodies and exact stable alias boundary. |
+| `Backend/CompilerTotalWideStructuralMemoryLoops.lean` | Independent memory-loop program equivalence and exact candidate/public totality. |
