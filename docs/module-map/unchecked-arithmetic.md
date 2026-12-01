@@ -60,6 +60,10 @@
 | `Correctness/Lowering/Total/Decode/Self.lean` | Self-aware decoder tables: `address(this)` and its balance spelled; the environment table has no gap. |
 | `Correctness/Lowering/Total/Versions/Self.lean` | Self-aware version: soundness, boundary, Source typing/evaluation of the two reads and value faithfulness under related globals. |
 | `Correctness/Lowering/Total/Decode/Casts.lean` | Casts written as calls read as Source explicit conversions: cast equation, conservativity over the registered-call decoder, typing and integer value faithfulness. |
+| `Source/ExecutionObservation.lean` | Lossless complete Source results and horizon families; finite timeout and unresolved-family distinction. |
+| `Semantics/ExecutionObservation.lean` | Lossless intrinsic results, preserving exhaustion separately from divergence. |
+| `Correctness/Lowering/Total/ExecutionObservation.lean` | Actual-execution exports; `Matches`, `SimulatesAt`, `simulatesAt_iff` and `contractV2_iff_observed` transport the complete frozen V2 obligations without discharging them. |
+| `Examples/Lowering/Total/ExecutionObservation.lean` | Empty-program timeout/success, revert payload fidelity and actual intrinsic exhaustion. |
 | `Examples/Lowering/Total/FullDomain.lean` | Frozen decoder refusal-boundary regressions for callee requests, return slots, unchecked/overflow caller scopes, checked blocks and missing function metadata, plus the frozen final relation’s refusal of exhaustion; no full-domain coverage claim. |
 | `Correctness/Lowering/Total/Main.lean` | The loop contract composed with the production and family theorems: it is interpretation faithfulness and `Residual` (unproved); `production_correct` derives the consumer from `Residual` and `FullDomain`. |
 | `Correctness/Lowering/Total/Decode.lean` | The stage-1 raw-to-Source decoder `Decode.decode`: a chosen Source spelling of the raw input, then Source inference and resolution; every other input is a gap. |
@@ -227,12 +231,23 @@ correctness.
 | `Examples/Lowering/Total/SuccessfulContext.lean` | Successful-production versus enum-component coverage regression checks. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr.lean` | One-step equations for actual Source inference of numeric prefix/suffix and assignment effects, deletion, arrays, tuples and builtin environment members and self address/balance; registered bytes-literal spelling/inference; actual capture/callback spelling composition and named-hoister guard/run extraction; explicit recursive child obligations and retained refusal guards. |
 | `Examples/Lowering/Total/SuccessfulExpr.lean` | Source model checks for numeric and assignment effects, storage copy, nonnumeric/rvalue refusal, deletion, arrays, tuples, environment reads, registered bytes and concrete callback composition and named effect-order refusals. |
+| `Solidity/Correctness/Lowering/Total/Decode/RegisteredAnnotation.lean` | Raw provenance and actual registered inference; arithmetic/power child construction and constant collapse with exact resolved conversions. |
+| `Solidity/Examples/Lowering/Total/AnnotatedExpr.lean` | Registered data and evaluated wrapping children, actual inference/conversion placement, both pipelines, folding and named duplication. |
+| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | Full resolved-tree mode assembly/evaluation, inherited Source equations and entry-frame independence; raw placement remains a separate obligation. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Assign.lean` | Tagged wrapping compound expansion, actual Source power and assignment inference steps, producer refusal and evaluation order. |
+| `Examples/Lowering/Total/SuccessfulExpr/Assign.lean` | Positive and refusal-boundary checks for wrapping assignments, power and effectful targets. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/RegisteredCalls.lean` | Registered-call decomposition and inference in the live Source context. |
+| `Examples/Lowering/Total/SuccessfulExpr/RegisteredCalls.lean` | Registered calls retain raw arguments, first-match refusal, and live Source lookup. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Normalize.lean` | Successful folding spelling/inference and retained input annotations; actual named-function ordering at recursive fuel, declared/undeclared run equations, arbitrary-registry spelling and call inference; named-struct callback/positional inference and refusal boundaries. |
 | `Examples/Lowering/Total/SuccessfulExpr/Normalize.lean` | Rational folding and arbitrary-registry checks, kernel named-ordering and Source function/struct inference, refusal boundaries, hidden-wrap carrier fixture and checked-child versus wrapping-parent primitive checks. |
-| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Tuple.lean` | Tuple contexts and components. |
-| `Examples/Lowering/Total/SuccessfulExpr/Tuple.lean` | Positive and refusal-boundary checks for tuple components. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Tuple.lean` | Canonical zero and singleton component spellings and actual Source inference with explicit child equations; constant-first parentheses, lvalue parentheses, component refusal boundaries, and successful empty/singleton argument producer composition. |
+| `Examples/Lowering/Total/SuccessfulExpr/Tuple.lean` | Positive and refusal checks for tuple contexts and components, registered bytes, constant-first inference, and successful producer callbacks; model inference only, without external EVM claims. |
+| `Correctness/Lowering/Total/Decode/SuccessfulStmt/Fuel.lean` | Outer-fuel transport preserves the complete dependent result. |
+| `Examples/Lowering/Total/SuccessfulStmt/Fuel.lean` | Checks for exact-result fuel transport, insufficient fuel, and local-context threading. |
 | `Correctness/Lowering/Total/Decode/SuccessfulStmt/Steps.lean` | One-step equations for Source statement inference. |
 | `Examples/Lowering/Total/SuccessfulStmt/Steps.lean` | Executable checks of Source inference and local-context threading. |
 | `Correctness/Lowering/Total/Pipeline/Allocation.lean` | Exact logical fresh-capture and memo entry/exit state transitions, retaining locals and memo. |
 | `Examples/Lowering/Total/Pipeline/Allocation.lean` | Memo rewind, first-call insertion and caller high-water restoration checks. |
 | `Examples/Lowering/Total/BoundaryV2.lean` | Kernel successful-pipeline alias witness under elabKernelTotal, executable control, and refutation of the frozen stage-1 allocation contract at any decoder. |
+| `Correctness/Lowering/Total/Pipeline/RefinementCore.lean` | Additive v2 simulation-to-refinement adapter for Boundary's outcome-kind policies, conditional on an explicit sound, surjective covering environment abstraction (H3336). |
+| `Examples/Lowering/Total/Pipeline/RefinementCore.lean` | Primitive-context skip simulation for loopRel and conditional v2 refinement instantiation; environment coverage remains a premise. |
