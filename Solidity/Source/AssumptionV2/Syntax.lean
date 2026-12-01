@@ -95,4 +95,16 @@ def Program.legacy {E} (original : Solidity.Source.Program E) : Program original
   body _ b _ := Body.legacy b
   ctor _ b _ := Body.legacy b
 
+/-- A retained decorated modifier continuation. Body and modifier paths identify
+structural origins; calls retain active entered declarations, not unique visit IDs.
+No lookup, modifier-suffix or current-local equality is required. -/
+structure Continuation (E : Env) where
+  body : RBody E
+  decorated : Body body
+  rest : List (RModInv E body.locals)
+  orig : Locals E.layout body.locals
+  bodyPath : List Nat
+  modsPath : List Nat
+  calls : List Decl
+
 end Solidity.Source.AssumptionV2

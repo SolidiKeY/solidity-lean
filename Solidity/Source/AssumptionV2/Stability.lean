@@ -644,4 +644,183 @@ example (G : Glob E) (n : Nat) (plan : FailureExecution.RuntimePlan) (path : Lis
     | some points => exact FailureExecution.PlannedBelow.belowAtKnown G points n
   exact Below.lift (ih.dispatch F input)
 
+namespace LibraryStep
+
+def InternalBelow (first later : LibraryInternal E) : Prop :=
+  ∀ p F known d {ps} (values : Vals E.layout ps) rs,
+    Below (first p F known d values rs) (later p F known d values rs)
+
+private theorem halt_bind {Γ : RCtx} {α β : Type} (why : Solidity.Source.Halt)
+    (next : α → AM E Γ β) : (AM.halt why >>= next) = AM.halt why := rfl
+
+private theorem run_below_none (G : Glob E) (F : Fr) (n : Nat)
+    {first later : LibraryInternal E} (relation : InternalBelow first later)
+    (path : List Nat) (d : Decl) {ps : List STy} (values : Vals E.layout ps) (rs : List STy) :
+    Below (run G F n none first path d values rs) (run G F (n + 1) none later path d values rs) := by
+  unfold InternalBelow at relation
+  simp only [run, AM.preflight, pure_bind, halt_bind]
+  split
+  · with_reducible exact Below.refl _
+  · split
+    · with_reducible exact Below.refl _
+    · split
+      · with_reducible apply Below.bind (Below.lift (encodeVals_below F n false values.toR))
+        with_reducible intro encoded
+        with_reducible apply Below.bind (Below.refl _)
+        with_reducible intro saved
+        with_reducible apply Below.bind (Below.refl _)
+        with_reducible intro cleared
+        with_reducible exact (Below.attempt_bind (Below.frame _ (relation _ _ _ _ _ _))
+          (fun _ => Below.refl _) (fun _ => rfl))
+      · with_reducible apply Below.bind (Below.refl _)
+        with_reducible intro saved
+        with_reducible apply Below.bind (Below.refl _)
+        with_reducible intro cleared
+        with_reducible exact (Below.attempt_bind (Below.frame _ (relation _ _ _ _ _ _))
+          (fun _ => Below.refl _) (fun _ => rfl))
+
+private theorem run_below_some (G : Glob E) (F : Fr) (n : Nat) (points : Roadmap.Evm.FailurePoints)
+    {first later : LibraryInternal E} (relation : InternalBelow first later)
+    (path : List Nat) (d : Decl) {ps : List STy} (values : Vals E.layout ps) (rs : List STy) :
+    Below (run G F n (some points) first path d values rs) (run G F (n + 1) (some points) later path d values rs) := by
+  unfold InternalBelow at relation
+  simp only [run, AM.preflight, pure_bind, halt_bind]
+  with_reducible apply Below.bind (Below.refl _)
+  with_reducible intro checked
+  split
+  · with_reducible exact Below.refl _
+  · split
+    · with_reducible exact Below.refl _
+    · split
+      · with_reducible apply Below.bind (Below.lift (encodeVals_below F n false values.toR))
+        with_reducible intro encoded
+        with_reducible apply Below.bind (Below.refl _)
+        with_reducible intro saved
+        with_reducible apply Below.bind (Below.refl _)
+        with_reducible intro cleared
+        with_reducible exact (Below.attempt_bind (Below.frame _ (relation _ _ _ _ _ _))
+          (fun _ => Below.refl _) (fun _ => rfl))
+      · with_reducible apply Below.bind (Below.refl _)
+        with_reducible intro saved
+        with_reducible apply Below.bind (Below.refl _)
+        with_reducible intro cleared
+        with_reducible exact (Below.attempt_bind (Below.frame _ (relation _ _ _ _ _ _))
+          (fun _ => Below.refl _) (fun _ => rfl))
+
+theorem run_below (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    {first later : LibraryInternal E} (relation : InternalBelow first later)
+    (path : List Nat) (d : Decl) {ps : List STy} (values : Vals E.layout ps) (rs : List STy) :
+    Below (run G F n plan first path d values rs) (run G F (n + 1) plan later path d values rs) := by
+  cases plan with
+  | none => exact run_below_none G F n relation path d values rs
+  | some points => exact run_below_some G F n points relation path d values rs
+
+theorem legacy_below (G : Glob E) (n : Nat) (plan : FailureExecution.RuntimePlan) :
+    InternalBelow (legacy G n plan) (legacy G (n + 1) plan) := by
+  have ih : HorizonAt (@Solidity.Source.Below E) G n plan := by
+    cases plan with
+    | none => exact belowAtKnown G n
+    | some points => exact FailureExecution.PlannedBelow.belowAtKnown G points n
+  intro p F known d ps values rs
+  exact Below.lift (ih.callInternal known F d values rs)
+
+end LibraryStep
+
+namespace PlaceholderStep
+
+def ResumeBelow (first later : Resume E) : Prop :=
+  ∀ ph locals, Below (first ph locals) (later ph locals)
+
+theorem run_below (pipeline : Roadmap.Pipeline) (n : Nat) {first later : Resume E}
+    (relation : ResumeBelow first later) (ph : Option (Continuation E)) (locals : Locals E.layout Γ) :
+    Below (run pipeline n first ph locals) (run pipeline (n + 1) later ph locals) := by
+  cases ph <;> simp only [run]
+  all_goals repeat' first
+    | (with_reducible exact Below.refl _)
+    | exact relation _ _
+    | (with_reducible apply Below.lift; with_reducible apply zeroInner_below)
+    | apply Below.bind
+    | (with_reducible intro value)
+    | split
+
+theorem legacy_below (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) : ResumeBelow (legacy G F n plan known) (legacy G F (n + 1) plan known) := by
+  have ih : HorizonAt (@Solidity.Source.Below E) G n plan := by
+    cases plan with
+    | none => exact belowAtKnown G n
+    | some points => exact FailureExecution.PlannedBelow.belowAtKnown G points n
+  intro ph locals
+  exact Below.lift (ih.runMods known F ph.body ph.rest locals)
+
+end PlaceholderStep
+
+namespace ModifierStep
+
+structure CallsBelow (first later : ModifierCalls E) : Prop where
+  arguments : ∀ {Γ τs} path (args : RConvArgs E Γ τs),
+    Below (first.arguments path args) (later.arguments path args)
+  items : ∀ {R M k Γ Δ} path calls nps ph (items : Items E R M k Γ Δ) locals,
+    Below (first.items path calls nps ph items locals) (later.items path calls nps ph items locals)
+
+theorem run_below (G : Glob E) (F : Fr) (program : Program G.prog)
+    {first later : ModifierCalls E} (relation : CallsBelow first later)
+    (b : RBody E) (decorated : Body b) (mods : List (RModInv E b.locals))
+    (locals : Locals E.layout b.locals) (bodyPath modsPath : List Nat) (calls : List Decl) :
+    Below (run G F program first b decorated mods locals bodyPath modsPath calls)
+      (run G F program later b decorated mods locals bodyPath modsPath calls) := by
+  cases mods <;> simp only [run]
+  all_goals repeat' first
+    | (with_reducible exact Below.refl _)
+    | exact relation.items _ _ _ _ _ _
+    | exact Below.sub _ (relation.arguments _ _)
+    | (refine Below.attempt_bind (relation.items _ _ _ _ _ _)
+        (fun _ => Below.refl _) (fun _ => rfl))
+    | apply Below.bind
+    | (with_reducible intro value)
+    | split
+
+theorem legacy_below (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) : CallsBelow (legacy G F n plan known) (legacy G F (n + 1) plan known) := by
+  have ih : HorizonAt (@Solidity.Source.Below E) G n plan := by
+    cases plan with
+    | none => exact belowAtKnown G n
+    | some points => exact FailureExecution.PlannedBelow.belowAtKnown G points n
+  constructor
+  · intro Γ τs path args
+    exact Below.lift (ih.evalConvArgs known F args)
+  · intro R M k Γ Δ path calls nps ph items locals
+    exact Below.lift (ih.execItems known F nps (ph.map Continuation.erase) items.erase locals)
+
+end ModifierStep
+
+/-- Actual old library entry completes through lookup and restores its heap. -/
+example (G : Glob E) (F : Fr) (d : Decl) (state : St E) :
+    let body : RBody E := ⟨[], [], false, [], [], .nil, []⟩
+    let G' := { G with prog := { G.prog with body := fun _ => some body } }
+    (LibraryStep.run G' { F with depth := 0 } 4 none (LibraryStep.legacy G' 4 none)
+      [] d .nil []).run (.nil, state) = (.ok (.ok .nil), (.nil, state)) := by
+  rfl
+
+/-- A retained placeholder body need not be found in the program. Legacy resumes
+current function locals; viaIR zeros the retained return prefix first. -/
+example (G : Glob E) (F : Fr) (known : Bool) :
+    let body : RBody E := ⟨[], [.bool], false, [.bool], [.bool], .nil, []⟩
+    let ph : Solidity.Source.Ph E := ⟨body, [], .cons (.bool true) .nil⟩
+    let cont := Continuation.ofSource ph [5] [6] []
+    let state := { St.init E with fnLocals := ⟨[.bool], .cons (.bool true) .nil⟩ }
+    (PlaceholderStep.run .legacy 5 (PlaceholderStep.legacy G F 5 none known)
+      (some cont) (Locals.nil : Locals E.layout [])).run (.nil, state) =
+      (.ok (.normal .nil), (.nil, state)) := by
+  rfl
+
+example (G : Glob E) (F : Fr) (known : Bool) :
+    let body : RBody E := ⟨[], [.bool], false, [.bool], [.bool], .nil, []⟩
+    let ph : Solidity.Source.Ph E := ⟨body, [], .cons (.bool true) .nil⟩
+    let cont := Continuation.ofSource ph [5] [6] []
+    let state := { St.init E with fnLocals := ⟨[.bool], .cons (.bool true) .nil⟩ }
+    (PlaceholderStep.run .viaIR 5 (PlaceholderStep.legacy G F 5 none known)
+      (some cont) (Locals.nil : Locals E.layout [])).run (.nil, state) =
+      (.ok (.normal .nil), (.nil, { state with fnLocals := ⟨[.bool], .cons (.bool false) .nil⟩ })) := by
+  rfl
+
 end Solidity.Source.AssumptionV2
