@@ -1,7 +1,7 @@
 import Solidity.Finish.Assembly
 
 /-! Checks for `Solidity.Finish.project_finished_of_open` and the audit of the
-finish contract (H798). Not a finish claim: `Solidity.Finish.project_finished`
+finish contract. Not a finish claim: `Solidity.Finish.project_finished`
 stays undeclared until fl-project-finished. -/
 
 namespace Solidity.Finish.Examples

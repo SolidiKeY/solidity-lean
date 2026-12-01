@@ -396,4 +396,18 @@ theorem catchBytes_exhausted_iff {C Γ ρ ps Γf} (c : ExtCall C Γ)
           not_and, Except.error.injEq, reduceCtorEq, ne_eq, not_false_eq_true, true_and, false_iff,
           and_imp, false_implies, implies_true]
 
+/-- Return decoding can revert, but cannot originate exhaustion or divergence. -/
+theorem binders_decodeT_ends {C : Contract} {H : HTy} :
+    {ρ : Ctx} → (bs : Binders ρ) → (vs : List Semantics.Word) →
+      (Binders.decodeT (C := C) (H := H) bs vs).Ends
+  | _, .nil, _ => TRes.Ends.ok _
+  | _, .snoc bs p _, vs =>
+    (binders_decodeT_ends (C := C) (H := H) bs vs).bind fun (_, rest) => by
+      dsimp only
+      split
+      · split
+        · exact TRes.Ends.ok _
+        · exact ⟨nofun, nofun⟩
+      · exact ⟨nofun, nofun⟩
+
 end Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites

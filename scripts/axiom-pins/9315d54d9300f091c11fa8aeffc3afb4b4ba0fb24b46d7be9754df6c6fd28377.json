@@ -1,6 +1,0 @@
-{
- "Solidity/AuditData/RegenerationSound.lean:Solidity.AuditData.regeneration_check_sound": [
-  "Quot.sound",
-  "propext"
- ]
-}
