@@ -37,3 +37,34 @@ test('passing regression references reject traversal and nonexistent files', asy
   plan.mechanical.regression = 'vscode/test/parity-rows/absent-control.test.cjs';
   await assert.rejects(run(inventory, plan), /ENOENT/);
 });
+test('test observer refuses arbitrary commands and paths before execution', async () => {
+  const {observeTests} = require('../../parity/row-test-observer.cjs');
+  await assert.rejects(observeTests(['../outside.test.cjs']), /Invalid row test/);
+});
+test('test observation preserves skipped assertions without treating them as passes', () => {
+  const {fileEvidence} = require('../../parity/row-test-observer.cjs');
+  const result = fileEvidence({assertions: [
+    {file: 'x', status: 'pass'}, {file: 'x', status: 'fail'}, {file: 'x', status: 'skip'}, {file: 'other', status: 'pass'}
+  ]}, 'x');
+  assert.equal(result.passed, 1);
+  assert.equal(result.failed, 1);
+  assert.equal(result.skipped, 1);
+  assert.equal(result.assertions.length, 3);
+});
+test('committed classification catalog covers the exact restored inventory or digest contract', () => {
+  const {checkOffline} = require('../../parity/inventory.cjs');
+  const {validateVerification} = require('../../parity/row-audit.cjs');
+  const loaded = checkOffline();
+  const catalog = validateVerification(loaded.data, loaded.inventory);
+  assert.equal(catalog.rows.length, loaded.data.inventory.rows);
+  const bad = structuredClone(loaded.data);
+  bad.verification.rows[0].status = 'unexamined';
+  assert.throws(() => validateVerification(bad, loaded.inventory), /unexamined/);
+});
+test('audit refuses uncited infrastructure and unmatched global failures', () => {
+  const {validateObserved} = require('../../parity/row-audit.cjs');
+  assert.throws(() => validateObserved(['infrastructure'], {assertions: []}), /no passing assertions/);
+  assert.throws(() => validateObserved(['infrastructure'], {assertions: [{file: 'infrastructure', status: 'fail'}]}), /assertion failed/);
+  assert.throws(() => validateObserved(['infrastructure'], {assertions: [{file: 'infrastructure', status: 'pass'}, {file: null, status: 'fail'}]}), /assertion failed/);
+  assert.doesNotThrow(() => validateObserved(['infrastructure'], {assertions: [{file: 'infrastructure', status: 'pass'}]}));
+});
