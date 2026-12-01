@@ -5,6 +5,19 @@ Child-execution premises below are real equations; the final clean composition
 must discharge them using actual source runs, never assume a preparation law. -/
 namespace Solidity.Yul.LocalBoolControl
 
+private theorem getV_bool_run {env ctx}
+    (action : Solidity.Source.EM env ctx (Solidity.Source.RVal env.layout .bool))
+    (state : Solidity.Source.EMState env ctx) :
+    (do let value ← Solidity.Source.getV (← action)
+        pure (Solidity.Source.RVal.val value)).run state = action.run state := by
+  rw [Solidity.Source.Hoare.run_bind]
+  cases actionRun : action.run state with
+  | mk result after =>
+    cases result with
+    | error halt => rfl
+    | ok value => cases value with
+      | val value => rfl
+
 /-- Run an actual Source action under separate locals, retaining the reached
 world on both success and halt and exposing inner locals only on success. -/
 theorem source_sub_run {env Γ Δ α} {action : Solidity.Source.EM env Δ α}
@@ -51,13 +64,7 @@ theorem source_and_true {env ctx} (left right : Solidity.Source.RExpr env ctx .b
   change (do
     let value ← Solidity.Source.getV (← Solidity.Source.evalE glob frame fuel right)
     pure (Solidity.Source.RVal.val value)).run next = _
-  rw [Solidity.Source.Hoare.run_bind]
-  cases nextRun : (Solidity.Source.evalE glob frame fuel right).run next with
-  | mk result after =>
-      cases result with
-      | error halt => rfl
-      | ok value => cases value with
-        | val value => rfl
+  exact getV_bool_run _ next
 
 theorem source_or_error {env ctx} (left right : Solidity.Source.RExpr env ctx .bool)
     (glob : Solidity.Source.Glob env) (frame : Solidity.Source.Fr) (fuel : Nat)
@@ -93,13 +100,7 @@ theorem source_or_false {env ctx} (left right : Solidity.Source.RExpr env ctx .b
   change (do
     let value ← Solidity.Source.getV (← Solidity.Source.evalE glob frame fuel right)
     pure (Solidity.Source.RVal.val value)).run next = _
-  rw [Solidity.Source.Hoare.run_bind]
-  cases nextRun : (Solidity.Source.evalE glob frame fuel right).run next with
-  | mk result after =>
-      cases result with
-      | error halt => rfl
-      | ok value => cases value with
-        | val value => rfl
+  exact getV_bool_run _ next
 
 theorem source_cond_error {env ctx} (condition yes no : Solidity.Source.RExpr env ctx .bool)
     (glob : Solidity.Source.Glob env) (frame : Solidity.Source.Fr) (fuel : Nat)
