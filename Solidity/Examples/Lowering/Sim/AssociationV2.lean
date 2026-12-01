@@ -28,6 +28,14 @@ example : Solidity.Correctness.Lowering.Sim.AssociationV2.InitialMatching :=
 
 open Solidity.ElabCallTrace
 
+/-- Event snapshots retain both state layers; the frame output is indexed by
+its own recorded context. This is a type check, not an occurrence witness. -/
+example {C : Contract} (event : FirstFrameEvent C) :
+    MutableState × RecursiveFrameOutput C event.frameContext :=
+  (event.afterLower, event.frameOutput)
+
+example {C : Contract} (result : CallResult C) : SProg C := result.1
+
 /-- Callback failures are preserved before placement. -/
 example [FreshNames] {C : Contract} {F : Ctx}
     (input : RecursiveFrameInput C F) (err : String) :
