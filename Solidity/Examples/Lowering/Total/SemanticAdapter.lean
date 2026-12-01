@@ -7,6 +7,8 @@ open Solidity.Correctness.Lowering.Total.SemanticAdapter.DraftV3
 
 #guard Outcome.exhausted != Outcome.completed (.success [])
 #guard Outcome.exhausted != Outcome.completed (.revert [])
+#check LowerLoopsCorrectContractV3Draft
+#check CoupledRefinement
 #check CoupledRefinement.legacy
 #check CoupledRefinement.rich
 #check CoupledRefinement.need_eq
