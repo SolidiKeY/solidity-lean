@@ -547,6 +547,41 @@ theorem orderNamed_claimed_call {funs f args es c t}
   rw [orderNamed_children step]
   simp only [descend, children, bind, pure, Except.bind, Except.pure]
 
+/-- A normalized registered call may generate a Source deletion. Actual lvalue
+inference and both original refusal guards derive the parent inference; raw data
+arguments need no fabricated typing or bijection with the generated location. -/
+theorem orderNamed_claimed_delete_infer_eval {funs f args es entry sa τ n}
+    {lhs : Source.LVal Γ sa τ}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.unaryPrefix .delete sa))
+    (inference : Source.LVal.inferN n Γ sa = some ⟨τ, lhs⟩)
+    (notMapping : τ.isMapping = false) (allowed : Γ.deleteRefused τ sa = false)
+    (locationMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.unaryPrefix .delete sa) (.tuple []) := .delete lhs notMapping allowed
+    let loc : AnnotatedExpr.LValue Γ.env Γ.tys τ := ⟨lhs.toR, locationMode⟩
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.tuple []) :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => locationMode)⟩
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.unaryPrefix .delete sa) ∧
+      Typed.inferN (n + 1) Γ (.unaryPrefix .delete sa) = some ⟨.tuple [], dt⟩ ∧
+      (AnnotatedExpr.Term.expr built.erase).at [0] = some (.lval lhs.toR) ∧
+      built.mode.child 0 = locationMode ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known =
+          Source.withLibraryCalldata known (.tuple []) (do
+            Source.deleteLoc {F with checked := ambient} fuel
+              (← loc.eval G {F with checked := ambient} fuel plan known)
+            pure Source.RVal.unit)) := by
+  dsimp only
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, inferN_delete inference notMapping allowed, rfl, rfl, ?_⟩
+  · intro G F fuel plan known
+    rfl
+
 /-- Tuple spelling uses the actual normalized list, retaining its first two components and tail. -/
 theorem orderNamed_tuple {funs args a b rest sa sb ts}
     (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.tuple args))) = .ok (a::b::rest))

@@ -814,6 +814,58 @@ example (op : IncDec) : (RawExpr.incDec op (.name "x")).uncheck =
     .error "`++` or `−−` inside an expression in `unchecked`" := by
   cases op <;> rfl
 
+private def normalizedDeleteEntry : CallSpelling :=
+  ⟨"#delete", fun _ => some (.unaryPrefix .delete (.ident "x"))⟩
+private def normalizedDeletePayload : List RawExpr := [.tuple [.num 1, .bool true]]
+private def normalizedDeleteTyped : Typed normalizedCompoundΓ
+    (.unaryPrefix .delete (.ident "x")) (.tuple []) :=
+  .delete normalizedCompoundLoc rfl rfl
+private def normalizedDeleteBuilt (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr normalizedCompoundΓ.env normalizedCompoundΓ.tys (.tuple []) :=
+  ⟨normalizedDeleteTyped.toR, Decode.AnnotatedExpr.Mode.node true (fun _ => mode)⟩
+
+-- A registered normalized parent may ignore raw data and generate its location;
+-- actual Source lvalue inference and refusal guards still derive the chosen deletion.
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.call "#delete" normalizedDeletePayload : RawExpr).orderNamed [] =
+        .ok (.call "#delete" normalizedDeletePayload) ∧
+      ExprX T [normalizedDeleteEntry] (.call "#delete" normalizedDeletePayload)
+        (.unaryPrefix .delete (.ident "x")) ∧
+      Typed.inferN 3 normalizedCompoundΓ (.unaryPrefix .delete (.ident "x")) =
+        some ⟨.tuple [], dt⟩ ∧
+      (normalizedDeleteBuilt mode).mode.child 0 = mode := by
+  have h := orderNamed_claimed_delete_infer_eval (Γ := normalizedCompoundΓ) (T := T)
+    (R := [normalizedDeleteEntry]) (funs := []) (f := "#delete")
+    (args := normalizedDeletePayload) (lhs := normalizedCompoundLoc) (n := 2)
+    rfl rfl rfl rfl rfl rfl rfl mode true
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.2.1⟩
+
+-- Actual local deletion writes zero and returns unit, retaining arbitrary remaining state.
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob normalizedCompoundΓ.env) (F : Fr)
+    (state : Source.St normalizedCompoundΓ.env) :
+    ((normalizedDeleteBuilt mode).eval G F 2).run (.cons (intWrap IntTy.u8 7) .nil, state) =
+      (.ok RVal.unit, (.cons (intWrap IntTy.u8 0) .nil, state)) := rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob normalizedCompoundΓ.env) (F : Fr) :
+    (normalizedDeleteBuilt mode).eval G F 1 = EM.halt .timeout := rfl
+
+-- A registered parent's success cannot bypass refusal while normalizing its raw data.
+example : (.call "#delete" [.call "addmod" []] : RawExpr).orderNamed [] =
+    .error "addmod takes three uint arguments" := rfl
+
+private def deleteMappingΓ : Source.Ctx :=
+  { Γ with locals := [("x", .mapping (.int IntTy.u256) (.int IntTy.u8))] }
+private def deleteStorageΓ : Source.Ctx :=
+  { Γ with locals := [("x", .array .storage (.int IntTy.u8) none)] }
+private def deleteCalldataΓ : Source.Ctx :=
+  { Γ with locals := [("x", .array .calldata (.int IntTy.u8) none)] }
+-- Lvalue lookup succeeds, while the actual independent deletion guards refuse.
+example : (Source.LVal.inferN 2 deleteMappingΓ (.ident "x")).isSome = true := rfl
+example : (Source.LVal.inferN 2 deleteStorageΓ (.ident "x")).isSome = true := rfl
+example : (Source.LVal.inferN 2 deleteCalldataΓ (.ident "x")).isSome = true := rfl
+#guard (Typed.inferN 3 deleteMappingΓ (.unaryPrefix .delete (.ident "x"))).isNone
+#guard (Typed.inferN 3 deleteStorageΓ (.unaryPrefix .delete (.ident "x"))).isNone
+#guard (Typed.inferN 3 deleteCalldataΓ (.unaryPrefix .delete (.ident "x"))).isNone
+
 -- Both pipelines evaluate that constructed unchecked parent to uint8 zero.
 example (G : Glob Γ.env) (F : Fr) : wrappingBytes.eval G F 6 =
     pure (.val (intWrap IntTy.u8 0)) := by
