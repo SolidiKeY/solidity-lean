@@ -63,10 +63,13 @@ theorem trace (h : Int) : heightTrace code h = [h,h+1,h+2,h+1,h+2,h+3,h+2,h+1,h+
         if_true,Int.reduceAdd,Int.zero_add,Int.add_zero,Int.add_comm,List.map_cons,List.map_nil])
 
 theorem capacity_exact (height : Int) :
-    stackBound code height = true ↔ 0 ≤ height ∧ height+3 ≤ 1024 := by
-  simp only [stackBound,trace,List.all_cons,List.all_nil,Bool.and_true,
-    Bool.and_eq_true,safeHeight,decide_eq_true_eq]
-  omega
+    stackBound code height = true ↔ 0 ≤ height ∧ height+3 ≤ 1024 :=
+  (show stackBound code height = true ↔
+    ∀ offset, offset ∈ heightTrace code 0 → 0 ≤ offset+height ∧ offset+height ≤ 1024 from by
+      simpa only [Int.zero_add] using ShapeCapacity.capacity_shift code 0 height).trans (by
+    simp only [trace,Int.reduceAdd,List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,
+      forall_eq]
+    omega)
 
 theorem overflow_separate :
     run code ([dirty,0] ++ List.replicate 1020 0) =
