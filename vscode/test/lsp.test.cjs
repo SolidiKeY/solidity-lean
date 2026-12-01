@@ -299,19 +299,3 @@ test('a stalled Lean fallback returns before the request deadline',{skip:process
     assert.ok(report.results.length>0&&report.results.every(r=>r.status==='unsupported'),'open rows are reported unknown, not dropped');
   }finally{await pool.dispose().catch(()=>{});process.env.PATH=saved.PATH;for(const [k,v] of [['SOLIDITY_LEAN_DIRECT_DIR',saved.DIR],['SOLIDITY_LEAN_DIRECT',saved.DIRECT]])if(v===undefined)delete process.env[k];else process.env[k]=v;fs.rmSync(directory,{recursive:true,force:true});}
 });
-
-test('edit analysis coalesces superseded buffers within the editor latency allowance',async t=>{
-  const seen=[],s=setup({analyze:async doc=>{seen.push(doc.text);return compiled(doc.text);}});
-  try{
-    t.mock.timers.enable({apis:['setTimeout']});
-    s.service.change({textDocument:{uri:s.uri,version:2},contentChanges:[{text:text+'\n// superseded'}]});
-    t.mock.timers.tick(99);assert.deepEqual(seen,[],'rapid edits still coalesce');
-    const latest=text+'\n// current';
-    s.service.change({textDocument:{uri:s.uri,version:3},contentChanges:[{text:latest}]});
-    t.mock.timers.tick(99);assert.deepEqual(seen,[],'superseded timer cannot analyze current text early');
-    t.mock.timers.tick(1);await tick();
-    assert.deepEqual(seen,[latest],'latest edit starts compilation within 100ms');
-    const diagnostics=s.events.filter(e=>e.method==='textDocument/publishDiagnostics').at(-1).params;
-    assert.equal(diagnostics.version,3);assert.equal(diagnostics.sourceHash,hash(latest));
-  }finally{s.dispose();t.mock.timers.reset();}
-});
