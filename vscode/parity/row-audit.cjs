@@ -13,8 +13,18 @@ function candidateFingerprint() {
   const walk = dir => fs.readdirSync(path.join(root, dir), {withFileTypes: true}).flatMap(item => item.isDirectory() ? walk(dir + '/' + item.name) : [dir + '/' + item.name]);
   return hash(JSON.stringify([...walk('vscode/src'), 'vscode/package.json', 'vscode/language-configuration.json'].sort().map(file => [file, hash(fs.readFileSync(path.join(root, file)))])));
 }
+function expandVerification(v) {
+  if (!v?.columns) return v;
+  assert.deepEqual(v.columns, ['id', 'feature', 'status', 'mode', 'reasonIndex', 'testSetIndex', 'evidenceSetIndex', 'originalStatus', 'boundedControlCandidate'], 'invalid catalog columns');
+  return {...v, rows: v.rows.map(row => {
+    assert.ok(Array.isArray(row) && row.length === 9, 'invalid compact row');
+    const [id, feature, status, mode, reasonIndex, testSetIndex, evidenceSetIndex, originalStatus, boundedControlCandidate] = row;
+    for (const [index, values] of [[reasonIndex, v.definitions.reasons], [testSetIndex, v.definitions.testSets], [evidenceSetIndex, v.definitions.evidenceSets]]) assert.ok(Number.isInteger(index) && index >= 0 && index < values.length, 'invalid catalog reference');
+    return {id, feature, status, mode, reason: v.definitions.reasons[reasonIndex], testFiles: v.definitions.testSets[testSetIndex], evidence: v.definitions.evidenceSets[evidenceSetIndex], originalStatus, boundedControlCandidate};
+  })};
+}
 function validateVerification(data, inventory) {
-  const v = data.verification;
+  const v = expandVerification(data.verification);
   assert.equal(v?.schemaVersion, 1, 'row classifications required');
   assert.equal(v.inventorySha256, data.inventory.sha256, 'classification payload binding changed');
   assert.equal(v.candidateFingerprint, candidateFingerprint(), 'candidate changed: rerun and review row classifications');
@@ -79,5 +89,5 @@ async function main(args = process.argv.slice(2)) {
   }
   console.log(JSON.stringify({rows: report.results.length, counts: report.counts, elapsedMs: report.elapsedMs, inputMode: report.inputMode, fullParityEstablished: false, rowProbesComplete: false}));
 }
-module.exports = {candidateFingerprint, validateVerification, validateObserved, audit, main};
+module.exports = {expandVerification, candidateFingerprint, validateVerification, validateObserved, audit, main};
 if (require.main === module) main().catch(error => {console.error(error.stack); process.exitCode = 1;});

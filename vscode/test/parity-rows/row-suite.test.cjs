@@ -58,7 +58,7 @@ test('committed classification catalog covers the exact restored inventory or di
   const catalog = validateVerification(loaded.data, loaded.inventory);
   assert.equal(catalog.rows.length, loaded.data.inventory.rows);
   const bad = structuredClone(loaded.data);
-  bad.verification.rows[0].status = 'unexamined';
+  bad.verification.rows[0][2] = 'unexamined';
   assert.throws(() => validateVerification(bad, loaded.inventory), /unexamined/);
 });
 test('audit refuses uncited infrastructure and unmatched global failures', () => {
