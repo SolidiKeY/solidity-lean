@@ -1,4 +1,4 @@
-import Solidity.Syntax.Elab.CallMeasure
+import Solidity.Syntax.Elab.NarrowPreprocessingTraversal
 
 /-! Output-height bounds for structural expression arms and capture helpers. -/
 
