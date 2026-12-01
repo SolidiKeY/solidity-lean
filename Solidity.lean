@@ -2172,6 +2172,7 @@ import Solidity.Calculus.VisitedSet
 import Solidity.Calculus.WalkSyntax
 import Solidity.Calculus.WkOver
 import Solidity.Correctness.Elab.AbiDecodeCongruence
+import Solidity.Correctness.Elab.CallExternalDispatch
 import Solidity.Correctness.Elab.CallMemoryDispatch
 import Solidity.Correctness.Elab.CallValueCongruence
 import Solidity.Correctness.Elab.Congruence
@@ -2191,6 +2192,7 @@ import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.KnotLaws.Names
 import Solidity.Correctness.Elab.KnotV2
 import Solidity.Correctness.Elab.StmtClosureCongruence
+import Solidity.Correctness.Elab.StmtClosureFallback
 import Solidity.Correctness.Elab.StmtClosureTry
 import Solidity.Correctness.Elab.StmtCongruence
 import Solidity.Correctness.Elab.Total
