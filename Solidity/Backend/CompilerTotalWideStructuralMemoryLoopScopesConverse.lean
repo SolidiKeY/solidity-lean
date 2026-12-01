@@ -30,7 +30,7 @@ theorem memoryLoopScopeStmtSyntax_of {Γ Δ : Ctx} (s : Stmt C Γ Δ) :
     cases hb : LoopScopes.compileProg b body (AliasEnv.toFrag _ K) with
     | none => simp only [hb, Option.bind_eq_bind, Option.bind_none, reduceCtorEq] at h
     | some result =>
-      simp only [hb, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at h
+      simp only [hb, Option.bind_eq_bind, Option.bind_some] at h
       cases h
       dsimp only [LoopScopes.CompiledStmt.frag]
       rw [← AliasEnv.toFrag_ofFrag result.frag, ← AliasEnv.toFrag_restrict, AliasEnv.ofFrag_toFrag]
@@ -47,7 +47,7 @@ theorem memoryLoopScopeStmtSyntax_of {Γ Δ : Ctx} (s : Stmt C Γ Δ) :
         cases he : LoopScopes.compileProg b e (AliasEnv.toFrag _ K) with
         | none => simp only [hc, ht, he, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at h
         | some right =>
-          simp only [hc, ht, he, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at h
+          simp only [hc, ht, he, Option.bind_eq_bind, Option.bind_some] at h
           cases h
           dsimp only [LoopScopes.CompiledStmt.frag]
           rw [← AliasEnv.toFrag_ofFrag left.frag, ← AliasEnv.toFrag_ofFrag right.frag,
@@ -67,7 +67,7 @@ theorem memoryLoopScopeStmtSyntax_of {Γ Δ : Ctx} (s : Stmt C Γ Δ) :
       cases hp : LoopScopes.compileProg b P head.frag with
       | none => simp only [hs, hp, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at h
       | some tail =>
-        simp only [hs, hp, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at h
+        simp only [hs, hp, Option.bind_eq_bind, Option.bind_some] at h
         cases h
         have ht := ihp (AliasEnv.ofFrag head.frag)
         rw [AliasEnv.toFrag_ofFrag] at ht
@@ -92,7 +92,7 @@ theorem memoryLoopScopeProgSyntax_of {Γ Δ : Ctx} (P : Prog C Γ Δ) :
       cases ep : LoopScopes.compileProg b P head.frag with
       | none => simp only [es, ep, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at h
       | some tail =>
-        simp only [es, ep, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at h
+        simp only [es, ep, Option.bind_eq_bind, Option.bind_some] at h
         cases h
         have ht := ih (AliasEnv.ofFrag head.frag)
         rw [AliasEnv.toFrag_ofFrag] at ht
