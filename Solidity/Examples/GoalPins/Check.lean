@@ -32,7 +32,7 @@ private theorem empty_check_ok (env : Environment) (fuel : Nat) :
     Pure.pure, Except.pure]
 
 /-- The executable checker accepts the clean empty fixture with no fuel. -/
-example (env : Environment) : check ⟨env, []⟩ 0 manifest [] = .ok () := by
+example (env : Environment) : Solidity.GoalPins.Check.check ⟨env, []⟩ 0 manifest [] = .ok () := by
   exact empty_check_ok env 0
 
 /-- At zero fuel the reference graph also has exactly the successful empty result. -/
