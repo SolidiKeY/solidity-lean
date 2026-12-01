@@ -95,3 +95,6 @@
 | `Backend/CompilerTotalWideStructuralMemoryLoopScopesRecognition.lean` | Scoped-loop forward recognition with exact aliases and overlapping finite scopes. |
 | `Backend/CompilerTotalWideStructuralMemoryLoopScopesConverse.lean` | Scoped-loop actual-selector converse with exact aliases. |
 | `Backend/CompilerTotalWideStructuralMemoryLoopScopes.lean` | Independent scoped-loop domain equivalence and exact candidate/public resource bounds. |
+| `Backend/CompilerTotalWideStructuralCallsSelectors.lean` | Typed actual call-selector equations and independent source-height correspondence. |
+| `Backend/CompilerTotalWideStructuralCallsHeight.lean` | Exact call-height preservation under weakening and supported frame expansion. |
+| `Backend/CompilerTotalWideStructuralCallsBase.lean` | Independent zero-depth call recognition/converse with exact alias outputs. |
