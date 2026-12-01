@@ -224,6 +224,21 @@
 | `Backend/CompilerTotalWideStructuralMemoryCopyDeletes.lean` | Exact storage-copy deletion syntax equivalence with complete alias outputs. |
 | `Backend/CompilerTotalWideStructuralMemoryCopyInitialization.lean` | Exact storage-copy initialization dispatch syntax equivalence with complete alias outputs. |
 | `Backend/CompilerTotalWideStructuralMemoryCopyCompound.lean` | Exact storage-copy compound assignment syntax equivalence with complete alias outputs. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyTargets.lean` | Storage-copy actual bump selector recognition. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyCaptures.lean` | Storage-copy actual capture selection with receiver guards. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyUpdates.lean` | Storage-copy exact increment/capture statement equivalences. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyRecognition.lean` | Storage-copy compositional forward recognition with exact aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyConverse.lean` | Storage-copy actual statement/program selector converse. |
+| `Backend/CompilerTotalWideStructuralMemoryCopy.lean` | Storage-copy independent domain equivalence and exact candidate/public resource boundary. |
+| `Backend/CompilerTotalWideStructuralCopyConstruction.lean` | Independent construction/copy union equivalence, exact aliases and candidate/public H1658 boundary. |
+| `Backend/CompilerTotalWideStructuralMemoryLoopsRecognition.lean` | Actual memory-loop statement equivalence retaining finite bodies and exact stable alias boundary. |
+| `Backend/CompilerTotalWideStructuralMemoryLoops.lean` | Independent memory-loop program equivalence and exact candidate/public totality. |
+| `Backend/CompilerTotalWideStructuralMemoryLoopScopesRecognition.lean` | Scoped-loop forward recognition with exact aliases and overlapping finite scopes. |
+| `Backend/CompilerTotalWideStructuralMemoryLoopScopesConverse.lean` | Scoped-loop actual-selector converse with exact aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryLoopScopes.lean` | Independent scoped-loop domain equivalence and exact candidate/public resource bounds. |
+| `Backend/CompilerTotalWideStructuralCallsSelectors.lean` | Typed actual call-selector equations and independent source-height correspondence. |
+| `Backend/CompilerTotalWideStructuralCallsHeight.lean` | Exact call-height preservation under weakening and supported frame expansion. |
+| `Backend/CompilerTotalWideStructuralCallsBase.lean` | Independent zero-depth call recognition/converse with exact alias outputs. |
 | `Backend/Payments/EntrySuccess.lean` | Actual checked-entry acceptance and successful execution on every supported core input; reuses payment-exact success, with pinned standard axioms. |
 | `Evm/MachineV2.lean` | Versioned pair (H57) of the frozen machine: `OutV2` with `revert data`/`ret m data`, `MachineV2` with return buffer, callee reply oracle and call journal, `InstrV2` (`REVERT`/`RETURN` with data, `RETURNDATASIZE`, `RETURNDATACOPY`, `CALLIN` with input bytes); migration to the frozen run (`forget_run_lift`, `callIn_forget`, `callIn_step`) and the return-buffer law `callIn_returndata`. |
 | `Evm/MachineV2Controls.lean` | Kernel-checked joint witness (call, buffer, copy, revert with data), `RETURN` with data, and negative controls (reply-dependent revert data, blind frozen projection, input window read, slot window, copy past buffer, unentered, refused and self calls, partial cell write). |

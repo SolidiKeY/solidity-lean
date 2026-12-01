@@ -27,9 +27,11 @@ example {E : Env} {Γ : RCtx} {τ : STy} (v : RVal E.layout τ) (s : EMState E �
 theorem getV_ref_mem {E : Env} {Γ : RCtx} {τ : STy} (v : RVal E.layout τ) (H : HeapTy) :
     Hoare (fun y => MemOK E H y ∧ RValOK E y.2.heap.ty v) (getV (Γ := Γ) v)
       (fun x y => MemOK E H y ∧ x.RefOK E y.2.heap.ty) (fun _ y => MemOK E H y) := by
+  refine Hoare.lift' ?_
+  intro y h
   cases v with
-  | val x => exact Hoare.lift' (fun _ h => h)
-  | const _ | strLit _ | hex _ _ | tuple _ => exact Hoare.lift' (fun _ h => h.1)
+  | val x => exact h
+  | const _ | strLit _ | hex _ _ | tuple _ => exact h.1
 
 
 example {E : Env} {Γ : RCtx} {σ τ : STy} {ts : List STy} (G : Glob E) (F : Fr) (n : Nat)
@@ -59,7 +61,7 @@ theorem eval_exact_args_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : Stri
     | @cons τ ts e es same head tail =>
       rw [evalConvArgs]
       refine Hoare.bind (eval_allocating_mem calls F contract n e head H) (fun v => ?_)
-      simp only [convRV, ↓reduceDIte, pure_bind]
+      rw [convRV_identity, pure_bind]
       refine Hoare.bind (getV_ref_mem v H) (fun x => ?_)
       refine Hoare.bind (Hoare.memGrow (R := fun H' => x.RefOK E H')
         (fun H' => eval_exact_args_mem calls F contract n es tail H')) (fun vs => ?_)

@@ -148,6 +148,10 @@ function main(args=process.argv.slice(2)) {
   const path=join(root,'docs/dafny-editor-features.json');
   if(args[0]==='--check') {
     const checked=require('./inventory.cjs').checkOffline(path);
+    if(checked.data.verification){
+      const audit=spawnSync(process.execPath,[join(__dirname,'row-audit.cjs'),'--check'],{cwd:root,stdio:'inherit',timeout:190000});
+      if(audit.error||audit.status!==0)throw new Error('Exhaustive row audit failed: '+(audit.error?.message||audit.status));
+    }
     if(checked.mode==='digest-only'){process.stdout.write('Digest-only: committed inventory/restore manifest agree; full feature/source/evidence validation NOT run (H44 bundle absent). Mandatory inventory-check/parity-gate still require the full bundle.\n');return;}
     const inventory=checked.inventory,errors=validate(inventory);
     if(errors.length)throw new Error(errors.join('\n'));process.stdout.write(`Validated ${inventory.features.length} editor features; no untested completeness claims.\n`);return;

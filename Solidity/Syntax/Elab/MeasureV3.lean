@@ -447,4 +447,887 @@ theorem bytesPure_field_nodes (C : Contract) (Γ : ECtx) (b out : RawExpr) (f : 
   · rw [bytesPure_field C Γ b f hf] at h
     exact hfield h
 
+
+/-- A successful monadic conversion of zipped arguments spends at most
+`k` nodes per input argument; unmatched suffixes cannot increase the bound. -/
+theorem zip_mapM_nodes_bound {α : Type}
+    (F : α → RawExpr → Except String RawExpr) (k : Nat)
+    (hb : ∀ a b c, F a b = .ok c → c.nodes ≤ b.nodes + k)
+    (xs : List α) (args out : List RawExpr)
+    (h : (xs.zip args).mapM (fun p => F p.1 p.2) = .ok out) :
+    RawExpr.nodesList out ≤ RawExpr.nodesList args + k * args.length := by
+  induction xs generalizing args out with
+  | nil =>
+    simp only [List.zip_nil_left, List.mapM_nil, pure, Except.pure] at h
+    cases h
+    simp only [RawExpr.nodesList]
+    omega
+  | cons x xs ih =>
+    cases args with
+    | nil =>
+      simp only [List.zip_nil_right, List.mapM_nil, pure, Except.pure] at h
+      cases h
+      simp only [RawExpr.nodesList, List.length_nil, Nat.mul_zero, Nat.add_zero, Nat.le_refl]
+    | cons a args =>
+      simp only [List.zip_cons_cons, List.mapM_cons] at h
+      obtain ⟨b, eb, h⟩ := except_bind_ok h
+      obtain ⟨bs, ebs, h⟩ := except_bind_ok h
+      have hh := hb x a b eb
+      have ht := ih args bs ebs
+      cases h
+      simp only [RawExpr.nodesList, List.length_cons, Nat.mul_succ]
+      omega
+
+/-- The user-function call arm can spend each preprocessed argument's
+three-node reserve on its parameter's implicit byte conversion. -/
+theorem bytesPure_call_args_nodes {α : Type} (C : Contract) (Γ : ECtx)
+    (f : String) (params : List α) (width : α → Option Nat)
+    (args outs converted : List RawExpr)
+    (hb : ∀ a, a ∈ args → ∀ b, bytesPure C Γ a = .ok b → b.nodes + 3 ≤ 4 * a.nodes)
+    (hs : args.mapM (bytesPure C Γ) = .ok outs)
+    (hc : ((params.zip args).zip outs).mapM (fun p =>
+      toBytesAt? C Γ (width p.1.1) p.1.2 p.2) = .ok converted) :
+    (RawExpr.call f converted).nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+  have hn := (mapM_nodes_bound (bytesPure C Γ) args outs hb hs).2
+  have hw := zip_mapM_nodes_bound
+    (fun p b => toBytesAt? C Γ (width p.1) p.2 b) 3
+    (fun p b c h => toBytesAt?_nodes C Γ (width p.1) p.2 b c h)
+    (params.zip args) outs converted hc
+  simp only [RawExpr.nodes]
+  omega
+
+
+/-- Retain source/output correspondence while charging a postprocessing
+wrapper to each successful recursive argument rewrite. -/
+theorem paired_mapM_nodes_bound (F : RawExpr → Except String RawExpr)
+    (G : RawExpr → RawExpr → RawExpr) (args outs : List RawExpr)
+    (hb : ∀ a, a ∈ args → ∀ b, F a = .ok b → (G a b).nodes ≤ 4 * a.nodes)
+    (hs : args.mapM F = .ok outs) :
+    RawExpr.nodesList ((args.zip outs).map fun p => G p.1 p.2) ≤
+      4 * RawExpr.nodesList args := by
+  induction args generalizing outs with
+  | nil =>
+    simp only [List.mapM_nil, pure, Except.pure] at hs
+    cases hs
+    simp only [List.zip_nil_left, List.map_nil, RawExpr.nodesList, Nat.mul_zero, Nat.le_refl]
+  | cons a args ih =>
+    rw [List.mapM_cons] at hs
+    obtain ⟨b, eb, hs⟩ := except_bind_ok hs
+    obtain ⟨bs, ebs, hs⟩ := except_bind_ok hs
+    have hh := hb a (List.mem_cons_self ..) b eb
+    have ht := ih bs (fun a ha => hb a (List.mem_cons_of_mem _ ha)) ebs
+    cases hs
+    simp only [List.zip_cons_cons, List.map_cons, RawExpr.nodesList]
+    omega
+
+/-- The extra tuple reserve pays for ABI markers on tuple members as well
+as on ordinary arguments, retaining the recursive source/output pairing. -/
+theorem bytesPure_marked_args_nodes (C : Contract) (Γ : ECtx)
+    (mark : RawExpr → RawExpr → RawExpr) (hm : ∀ a b, (mark a b).nodes ≤ b.nodes + 1)
+    (args outs : List RawExpr)
+    (ih : ∀ a, a.nodes ≤ RawExpr.nodesList args → ∀ b,
+      bytesPure C Γ a = .ok b → b.nodes + 3 ≤ 4 * a.nodes)
+    (hs : args.mapM (bytesPure C Γ) = .ok outs) :
+    RawExpr.nodesList ((args.zip outs).map fun p => match p.1, p.2 with
+      | .tuple os, .tuple vs => .tuple ((os.zip vs).map fun p => mark p.1 p.2)
+      | _, _ => mark p.1 p.2) ≤ 4 * RawExpr.nodesList args := by
+  apply paired_mapM_nodes_bound (bytesPure C Γ) (fun o a => match o, a with
+    | .tuple os, .tuple vs => .tuple ((os.zip vs).map fun p => mark p.1 p.2)
+    | _, _ => mark o a) args outs ?_ hs
+  intro a ha b hb
+  have hna := RawExpr.nodes_lt_of_mem ha
+  dsimp only
+  split
+  · rename_i os vs
+    have ht := bytesPure_tuple_nodes C Γ os (.tuple vs)
+      (fun a ha b hb => ih a (by
+        have := RawExpr.nodes_lt_of_mem ha
+        simp only [RawExpr.nodes] at hna
+        omega) b hb) hb
+    have hz := zip_map_nodes_bound mark hm os vs
+    simp only [RawExpr.nodes] at ht ⊢
+    omega
+  · have hn := ih a hna b hb
+    have hw := hm a b
+    omega
+
+
+/-- Rebuilding the validated byte-prefix marker spends at most two nodes. -/
+theorem prefix_rebuild_nodes (f : String) (args : List RawExpr) (a b : RawExpr)
+    (ha : a.nodes < (RawExpr.call f args).nodes) (hb : b.nodes + 3 ≤ 4 * a.nodes) :
+    (RawExpr.call f [.call "bytes" [b]]).nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+  simp only [RawExpr.nodes, RawExpr.nodesList] at ha ⊢
+  omega
+
+/-- Every successful call preprocessing arm satisfies the affine node bound,
+assuming it for all smaller expressions, including nested tuple members. -/
+theorem bytesPure_call_nonarray_nodes (C : Contract) (Γ : ECtx) (f : String)
+    (args : List RawExpr) (out : RawExpr) (hf : f ≠ "#array")
+    (ih : ∀ a, a.nodes < (RawExpr.call f args).nodes → ∀ b,
+      bytesPure C Γ a = .ok b → b.nodes + 3 ≤ 4 * a.nodes)
+    (h : bytesPure C Γ (.call f args) = .ok out) :
+    out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+  have hargs (a : RawExpr) (ha : a ∈ args) := ih a (by
+    have := RawExpr.nodes_lt_of_mem ha
+    simp only [RawExpr.nodes]
+    omega)
+  rw [bytesPure_call C Γ f args hf] at h
+  extract_lets mark body erc isBytes bytes strings rebuild prefixStep at h
+  have hbody (u : PUnit) (hh : body u = .ok out) :
+      out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+    dsimp -zeta only [body] at hh
+    obtain ⟨outs, hs, htail⟩ := except_bind_ok hh
+    have hn := (mapM_nodes_bound (bytesPure C Γ) args outs hargs hs).2
+    extract_lets user abi dyn at htail
+    have hplain : (RawExpr.call f outs).nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+      simp only [RawExpr.nodes]
+      omega
+    have huser (u : PUnit) (hu : user u = .ok out) :
+        out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+      dsimp -zeta only [user] at hu
+      split at hu
+      · rename_i d hd
+        extract_lets convert at hu
+        split at hu
+        · cases hu; exact hplain
+        · simp only [pure_bind] at hu
+          dsimp only [convert] at hu
+          obtain ⟨converted, hc, hu⟩ := except_bind_ok hu
+          have hw := bytesPure_call_args_nodes C Γ f d.params
+            (fun p => lookupBy (p.1 ++ "#bytes") d.widths) args outs converted hargs hs hc
+          cases hu
+          exact hw
+      · cases hu; exact hplain
+    have habi (u : PUnit) (hb : abi u = .ok out) :
+        out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+      dsimp -zeta only [abi] at hb
+      split at hb
+      · have hm (a b : RawExpr) : (mark a b).nodes ≤ b.nodes + 1 := by
+          dsimp only [mark]
+          split
+          · simp only [RawExpr.nodes, RawExpr.nodesList]; omega
+          · omega
+        have hw := bytesPure_marked_args_nodes C Γ mark hm args outs
+          (fun a ha => ih a (by simp only [RawExpr.nodes]; omega)) hs
+        cases hb
+        simp only [RawExpr.nodes]
+        calc
+          _ ≤ 1 + 4 * RawExpr.nodesList args + 3 :=
+            Nat.add_le_add_right (Nat.add_le_add_left hw 1) 3
+          _ = _ := by omega
+      · simp only [pure_bind] at hb
+        exact huser PUnit.unit hb
+    have hdyn (u : PUnit) (hd : dyn u = .ok out) :
+        out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+      dsimp -zeta only [dyn] at hd
+      split at hd
+      · split at hd
+        · cases hd
+          simp only [RawExpr.nodesList, List.length_cons, List.length_nil] at hn
+          simp only [RawExpr.nodes]
+          omega
+        · cases hd
+      · simp only [pure_bind] at hd
+        exact habi PUnit.unit hd
+    split at htail
+    · split at htail
+      · rename_i o a heq
+        obtain ⟨rfl, rfl⟩ := Prod.mk.inj heq
+        extract_lets cast dynamic at htail
+        have hcast (u : PUnit) (hc : cast u = .ok out) :
+            out.nodes + 3 ≤ 4 * (RawExpr.call f [o]).nodes := by
+          dsimp only [cast] at hc
+          repeat' first
+            | (cases hc; simp only [RawExpr.nodes, RawExpr.nodesList, widenBytes_nodes,
+                List.length_cons, List.length_nil] at hn ⊢; omega)
+            | split at hc
+        have hdynamic (u : PUnit) (hd : dynamic u = .ok out) :
+            out.nodes + 3 ≤ 4 * (RawExpr.call f [o]).nodes := by
+          dsimp -zeta only [dynamic] at hd
+          split at hd
+          · cases hd
+            simp only [RawExpr.nodesList, List.length_cons, List.length_nil] at hn
+            simp only [RawExpr.nodes, RawExpr.nodesList]
+            omega
+          · simp only [pure_bind] at hd
+            exact hcast PUnit.unit hd
+        split at htail
+        · obtain ⟨k, _, hk⟩ := except_bind_ok htail
+          cases hk
+          simp only [RawExpr.nodes, RawExpr.nodesList]
+          omega
+        · simp only [pure_bind] at htail
+          exact hdynamic PUnit.unit htail
+      · cases htail
+    · simp only [pure_bind] at htail
+      exact hdyn PUnit.unit htail
+  have herc (u : PUnit) (he : erc u = .ok out) :
+      out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+    dsimp -zeta only [erc] at he
+    repeat' first
+      | exact hbody PUnit.unit he
+      | simp only [pure_bind] at he
+      | split at he
+      | cases he
+  have hbytes (u : PUnit) (he : bytes u = .ok out) :
+      out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+    dsimp -zeta only [bytes] at he
+    repeat' first
+      | exact herc PUnit.unit he
+      | simp only [pure_bind] at he
+      | split at he
+      | cases he
+  have hstrings (u : PUnit) (he : strings u = .ok out) :
+      out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+    dsimp -zeta only [strings] at he
+    repeat' first
+      | exact hbytes PUnit.unit he
+      | simp only [pure_bind] at he
+      | split at he
+      | cases he
+  have hprefix (u : PUnit) (hp : prefixStep u = .ok out) :
+      out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+    dsimp -zeta only [prefixStep] at hp
+    split at hp
+    · extract_lets go at hp
+      split at hp
+      · simp only [pure_bind] at hp
+        dsimp only [go] at hp
+        split at hp <;> obtain ⟨b, eb, hb⟩ := except_bind_ok hp
+        all_goals
+          dsimp only [rebuild] at hb
+          cases hb
+          apply prefix_rebuild_nodes f _ _ b ?_ (ih _ ?_ b eb) <;>
+            simp only [RawExpr.nodes, RawExpr.nodesList] <;> omega
+      · cases hp
+    · cases hp
+  split at h
+  · split at h
+    · split at h
+      · simp only [pure_bind] at h
+        exact hprefix PUnit.unit h
+      · cases h
+    · cases h
+  · simp only [pure_bind] at h
+    exact hstrings PUnit.unit h
+
+
+/-- Every successful call preprocessing arm, including the untouched array marker. -/
+theorem bytesPure_call_nodes (C : Contract) (Γ : ECtx) (f : String)
+    (args : List RawExpr) (out : RawExpr)
+    (ih : ∀ a, a.nodes < (RawExpr.call f args).nodes → ∀ b,
+      bytesPure C Γ a = .ok b → b.nodes + 3 ≤ 4 * a.nodes)
+    (h : bytesPure C Γ (.call f args) = .ok out) :
+    out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+  by_cases hf : f = "#array"
+  · subst f
+    rw [bytesPure_call_array] at h
+    cases h
+    have := RawExpr.nodes_pos (.call "#array" args)
+    omega
+  exact bytesPure_call_nonarray_nodes C Γ f args out hf ih h
+
+/-- Successful byte preprocessing has a uniform affine node bound, for
+all contracts and contexts. Its proof includes every expression constructor. -/
+theorem bytesPure_nodes (C : Contract) (Γ : ECtx) (e out : RawExpr)
+    (h : bytesPure C Γ e = .ok out) : out.nodes + 3 ≤ 4 * e.nodes := by
+  have ih (a : RawExpr) (ha : a.nodes < e.nodes) (b : RawExpr)
+      (hb : bytesPure C Γ a = .ok b) : b.nodes + 3 ≤ 4 * a.nodes :=
+    bytesPure_nodes C Γ a b hb
+  cases e <;> simp only [RawExpr.nodes] at ih
+  case num n =>
+    rw [(bytesPure_other C Γ).1 n] at h
+    cases h; simp only [RawExpr.nodes]; decide
+  case name x =>
+    rw [(bytesPure_other C Γ).2.1 x] at h
+    cases h; simp only [RawExpr.nodes]; decide
+  case bool b =>
+    rw [(bytesPure_other C Γ).2.2.1 b] at h
+    cases h; simp only [RawExpr.nodes]; decide
+  case env k =>
+    rw [(bytesPure_other C Γ).2.2.2 k] at h
+    cases h; simp only [RawExpr.nodes]; decide
+  case call f args => exact bytesPure_call_nodes C Γ f args out ih h
+  case field a f =>
+    exact bytesPure_field_nodes C Γ a out f (ih a (by omega)) h
+  case index a b =>
+    exact bytesPure_index_nodes C Γ a b out (ih a (by omega)) (ih b (by omega)) h
+  case binop op a b =>
+    exact bytesPure_binop_nodes C Γ op a b out (ih a (by omega)) (ih b (by omega)) h
+  case unop op a => exact bytesPure_unop_nodes C Γ op a out (ih a (by omega)) h
+  case ternary c a b =>
+    exact bytesPure_ternary_nodes C Γ c a b out
+      (ih c (by omega)) (ih a (by omega)) (ih b (by omega)) h
+  case assign l r =>
+    exact (bytesPure_assignment_nodes C Γ l r (ih l (by omega)) (ih r (by omega))).1 out h
+  case opAssign op l r =>
+    exact (bytesPure_assignment_nodes C Γ l r (ih l (by omega)) (ih r (by omega))).2 op out h
+  case tuple args =>
+    have ht := bytesPure_tuple_nodes C Γ args out (fun a ha => ih a (by
+      have := RawExpr.nodes_lt_of_mem ha
+      omega)) h
+    omega
+  case named f ns args =>
+    rw [bytesPure_named] at h
+    obtain ⟨bs, hs, h⟩ := except_bind_ok h
+    have hn := (mapM_nodes_bound (bytesPure C Γ) args bs (fun a ha => ih a (by
+      have := RawExpr.nodes_lt_of_mem ha
+      omega)) hs).2
+    cases h
+    simp only [RawExpr.nodes]
+    omega
+  case incDec op a =>
+    rw [bytesPure_incDec] at h
+    obtain ⟨a', ea, h⟩ := except_bind_ok h
+    have hn := ih a (by omega) a' ea
+    cases h
+    simp only [RawExpr.nodes]
+    omega
+  case newArr T a =>
+    rw [bytesPure_newArr] at h
+    obtain ⟨a', ea, h⟩ := except_bind_ok h
+    have hn := ih a (by omega) a' ea
+    cases h
+    simp only [RawExpr.nodes]
+    omega
+  case modular op a b k =>
+    rw [bytesPure_modular] at h
+    obtain ⟨a', ea, h⟩ := except_bind_ok h
+    obtain ⟨b', eb, h⟩ := except_bind_ok h
+    obtain ⟨k', ek, h⟩ := except_bind_ok h
+    have hna := ih a (by omega) a' ea
+    have hnb := ih b (by omega) b' eb
+    have hnk := ih k (by omega) k' ek
+    cases h
+    simp only [RawExpr.nodes]
+    omega
+termination_by e.nodes
+decreasing_by assumption
+
+/-- Pointwise nonincreasing rewrites preserve the maximum argument potential. -/
+theorem mapM_potentials (w : ExprWeights) (F : RawExpr → Except String RawExpr)
+    (hf : ∀ a b, F a = .ok b → exprPotential w b ≤ exprPotential w a)
+    (args out : List RawExpr) (h : args.mapM F = .ok out) :
+    exprPotentials w out ≤ exprPotentials w args := by
+  induction args generalizing out with
+  | nil => cases h; exact Nat.le_refl _
+  | cons a args ih =>
+    simp only [List.mapM_cons] at h
+    obtain ⟨b, hb, h⟩ := except_bind_ok h
+    obtain ⟨bs, hs, h⟩ := except_bind_ok h
+    cases h
+    have := hf a b hb
+    have := ih bs hs
+    simp only [exprPotentials]
+    omega
+
+/-- A top-down callback that never increases potential keeps that property
+through every successful finite traversal, independently of its fuel. -/
+theorem mapMFuel_potential (w : ExprWeights) (F : RawExpr → Except String RawExpr)
+    (hf : ∀ a b, F a = .ok b → exprPotential w b ≤ exprPotential w a)
+    (fuel : Nat) (e out : RawExpr) (h : e.mapMFuel F fuel = .ok out) :
+    exprPotential w out ≤ exprPotential w e := by
+  induction fuel generalizing e out with
+  | zero => cases h
+  | succ fuel ih =>
+    rw [RawExpr.mapMFuel_succ] at h
+    obtain ⟨mid, hm, h⟩ := except_bind_ok h
+    apply Nat.le_trans ?_ (hf e mid hm)
+    cases mid <;> simp only [] at h
+    all_goals
+      repeat' first
+        | (obtain ⟨b, hb, h⟩ := except_bind_ok h; have hn := ih _ _ hb)
+        | (obtain ⟨bs, hs, h⟩ := except_bind_ok h
+           have hn := mapM_potentials w (RawExpr.mapMFuel F fuel) ih _ _ hs)
+      cases h
+      simp only [exprPotential]
+      omega
+
+/-- The public traversal inherits its callback's potential bound; its large
+fixed slack is irrelevant to this successful-output theorem. -/
+theorem mapM_potential (w : ExprWeights) (F : RawExpr → Except String RawExpr)
+    (hf : ∀ a b, F a = .ok b → exprPotential w b ≤ exprPotential w a)
+    (e out : RawExpr) (h : e.mapM F = .ok out) :
+    exprPotential w out ≤ exprPotential w e :=
+  mapMFuel_potential w F hf _ e out h
+
+/-- A common bound on all arguments bounds their maximum. -/
+theorem potentials_le (w : ExprWeights) (args : List RawExpr) (n : Nat)
+    (h : ∀ a, a ∈ args → exprPotential w a ≤ n) : exprPotentials w args ≤ n := by
+  induction args with
+  | nil => exact Nat.zero_le _
+  | cons a args ih =>
+    have ha := h a (List.mem_cons_self ..)
+    have hs := ih (fun b hb => h b (List.mem_cons_of_mem _ hb))
+    simp only [exprPotentials]
+    omega
+
+/-- Named selection may repeat arguments or supply the implementation's
+numeric default; both are bounded without parameter uniqueness assumptions. -/
+theorem named_selection_potential (w : ExprWeights) (ps ns : List String)
+    (args : List RawExpr) :
+    exprPotentials w (ps.map fun p => (lookupBy p (ns.zip args)).getD (.num 0)) ≤
+      max w.atom (exprPotentials w args) := by
+  apply potentials_le
+  intro a ha
+  obtain ⟨p, _, rfl⟩ := List.mem_map.mp ha
+  cases hl : lookupBy p (ns.zip args) with
+  | none => simp only [Option.getD_none, exprPotential]; omega
+  | some e =>
+    have := argument_le w (List.of_mem_zip (lookupBy_eq_some_mem hl)).2
+    simp only [Option.getD_some]
+    omega
+
+/-- Named-argument normalization preserves a weighted maximum potential when
+the named reserve pays for numeric defaults and modular calls pay their node.
+No well-formedness or uniqueness of the declaration/actual lists is assumed. -/
+theorem orderNamed_potential (w : ExprWeights)
+    (hn : w.atom ≤ w.named)
+    (hm : ∀ f op, ModOp.ofName? f = some op → w.ternary ≤ w.call f)
+    (funs : List (Name × FunDecl)) (e out : RawExpr)
+    (h : e.orderNamed funs = .ok out) : exprPotential w out ≤ exprPotential w e := by
+  unfold RawExpr.orderNamed at h
+  apply mapM_potential w _ ?_ e out h
+  intro a b hb
+  cases a <;> simp only [] at hb
+  all_goals try exact (by cases hb; exact Nat.le_refl _)
+  case call f args =>
+    split at hb
+    · cases hb; exact Nat.le_refl _
+    · split at hb
+      · rename_i op hop
+        split at hb
+        · cases hb
+          have := hm f op hop
+          simp only [exprPotential, exprPotentials]
+          omega
+        · cases hb
+      · cases hb; exact Nat.le_refl _
+  case named f ns args =>
+    split at hb
+    · rename_i d hd
+      repeat' first
+        | simp only [pure_bind] at hb
+        | split at hb
+        | cases hb
+      have hs := named_selection_potential w (d.params.map (·.1)) ns args
+      simp only [exprPotential]
+      omega
+    · cases hb; exact Nat.le_refl _
+
+/-- The existing call-height algebra already pays both normalization reserves. -/
+theorem orderNamed_height (funs : List (Name × FunDecl)) (e out : RawExpr)
+    (h : e.orderNamed funs = .ok out) :
+    ElabCallHeight.height out ≤ ElabCallHeight.height e := by
+  have hm (f : String) (op : ModOp) (_ : ModOp.ofName? f = some op) :
+      v2Weights.ternary ≤ v2Weights.call f := by
+    change 1 ≤ ElabCallHeight.cost f
+    unfold ElabCallHeight.cost
+    split <;> first | decide | (split <;> decide)
+  simpa only [exprPotential_v2Weights] using
+    orderNamed_potential v2Weights (by decide) hm funs e out h
+
+/-- A common successful-output height bound survives monadic list traversal. -/
+theorem mapM_height_limit {α : Type} (F : α → Except String RawExpr)
+    (args : List α) (out : List RawExpr) (n : Nat)
+    (hf : ∀ a, a ∈ args → ∀ b, F a = .ok b → ElabCallHeight.height b ≤ n)
+    (h : args.mapM F = .ok out) : ElabCallHeight.heights out ≤ n := by
+  induction args generalizing out with
+  | nil => cases h; exact Nat.zero_le _
+  | cons a args ih =>
+    simp only [List.mapM_cons] at h
+    obtain ⟨b, hb, h⟩ := except_bind_ok h
+    obtain ⟨bs, hs, h⟩ := except_bind_ok h
+    cases h
+    have := hf a (List.mem_cons_self ..) b hb
+    have := ih bs (fun x hx y hy => hf x (List.mem_cons_of_mem _ hx) y hy) hs
+    simp only [ElabCallHeight.heights]
+    omega
+
+/-- Every call spelling has a bounded reserve, independent of identifier size. -/
+theorem call_cost_le (f : String) : ElabCallHeight.cost f ≤ 9 := by
+  unfold ElabCallHeight.cost
+  split <;> first | decide | (split <;> decide)
+
+/-- Keeping an external member's name while lowering its receiver costs no
+more than lowering the original member's node budget. -/
+theorem fnPure_receiver_height (C : Contract) (Γ : ECtx) (e out : RawExpr)
+    (ih : ∀ a, a.nodes ≤ e.nodes → ∀ b,
+      fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ 12 * a.nodes)
+    (h : (match extMember? C Γ e with
+      | some (r, g) => do pure (RawExpr.field (← fnPure C Γ r) g)
+      | none => fnPure C Γ e) = .ok out) :
+    ElabCallHeight.height out ≤ 12 * e.nodes := by
+  split at h
+  · rename_i r g hr
+    obtain ⟨b, hb, h⟩ := except_bind_ok h
+    have hs := extMember?_nodes hr
+    have hn := ih r (by omega) b hb
+    cases h
+    simp only [ElabCallHeight.height]
+    omega
+  · exact ih e (Nat.le_refl _) out h
+
+/-- Function-value member expansion adds only bounded height, even though
+its selector expression duplicates the rewritten value. -/
+theorem fnPure_field_height (C : Contract) (Γ : ECtx) (e out : RawExpr) (m : String)
+    (ih : ∀ a, a.nodes < (RawExpr.field e m).nodes → ∀ b,
+      fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ 12 * a.nodes)
+    (h : fnPure C Γ (.field e m) = .ok out) :
+    ElabCallHeight.height out ≤ 12 * (RawExpr.field e m).nodes := by
+  rw [fnPure_field] at h
+  extract_lets base typed at h
+  have he := RawExpr.nodes_pos e
+  have hbase (u : PUnit) (hb : base u = .ok out) :
+      ElabCallHeight.height out ≤ 12 * (RawExpr.field e m).nodes := by
+    dsimp -zeta only [base] at hb
+    split at hb
+    · rename_i r g hr
+      have hs := extMember?_nodes hr
+      split at hb
+      · obtain ⟨b, eb, hb⟩ := except_bind_ok hb
+        have hn := ih r hs b eb
+        have hp := RawExpr.nodes_pos r
+        cases hb
+        simp only [ElabCallHeight.height, RawExpr.nodes] at *
+        omega
+      · cases hb
+    · obtain ⟨b, eb, hb⟩ := except_bind_ok hb
+      have hn := ih e (by simp only [RawExpr.nodes]; omega) b eb
+      cases hb
+      simp only [ElabCallHeight.height, RawExpr.nodes]
+      omega
+  have htyped (u : Unit) (hb : typed u = .ok out) :
+      ElabCallHeight.height out ≤ 12 * (RawExpr.field e m).nodes := by
+    dsimp -zeta only [typed] at hb
+    split at hb
+    · split at hb
+      · obtain ⟨b, eb, hb⟩ := except_bind_ok hb
+        have hn := ih e (by simp only [RawExpr.nodes]; omega) b eb
+        split at hb <;> cases hb <;>
+          simp only [ElabCallHeight.height, RawExpr.nodes] <;> omega
+      · simp only [pure_bind] at hb
+        exact hbase PUnit.unit hb
+    · simp only [pure_bind] at hb
+      exact hbase PUnit.unit hb
+  split at h
+  · split at h
+    · rename_i r g hr
+      have hs := extMember?_nodes hr
+      extract_lets selector at h
+      have hselector (u : PUnit) (hb : selector u = .ok out) :
+          ElabCallHeight.height out ≤ 12 * (RawExpr.field e m).nodes := by
+        dsimp -zeta only [selector] at hb
+        split at hb
+        · cases hb; simp only [ElabCallHeight.height, RawExpr.nodes]; omega
+        · cases hb
+      split at h
+      · obtain ⟨b, eb, h⟩ := except_bind_ok h
+        have hn := ih r (by simp only [RawExpr.nodes]; omega) b eb
+        cases h
+        simp only [RawExpr.nodes]
+        omega
+      · simp only [pure_bind] at h
+        exact hselector PUnit.unit h
+    · simp only [pure_bind] at h
+      exact htyped () h
+  · simp only [pure_bind] at h
+    exact hbase PUnit.unit h
+
+
+/-- The fixed-byte ABI marker needs at most the ordinary prefix reserve. -/
+theorem bytes24_cost_le : ElabCallHeight.cost "bytes24" ≤ 2 := by
+  change (if "bytes24".startsWith "#bytesPrefix" then 2 else 1) ≤ 2
+  split <;> decide
+
+/-- Converting one ABI argument adds at most a fixed-byte marker after
+lowering either the argument or its one-node source conversion. -/
+theorem fnPure_encodeArg_height (C : Contract) (Γ : ECtx) (T : String)
+    (a out : RawExpr) (lim : Nat)
+    (ih : ∀ a', a'.nodes ≤ a.nodes + 1 → ∀ b,
+      fnPure C Γ a' = .ok b → ElabCallHeight.height b ≤ lim)
+    (h : (do
+      let a' ← encodeCallArg C Γ T a
+      let lowered ← fnPure C Γ a'
+      if ((rawFnTyOfExpr? C Γ a').bind fnParts?).any (fun (x : List String × List String × Bool) => x.2.2) then
+        return RawExpr.call "bytes24" [lowered]
+      return lowered) = .ok out) : ElabCallHeight.height out ≤ lim + 2 := by
+  obtain ⟨a', ea, h⟩ := except_bind_ok h
+  obtain ⟨b, eb, h⟩ := except_bind_ok h
+  have ha := encodeCallArg_ok ea
+  have hsize : a'.nodes ≤ a.nodes + 1 := by
+    rcases ha with rfl | rfl
+    · omega
+    · simp only [RawExpr.nodes, RawExpr.nodesList]; omega
+  have hn := ih a' hsize b eb
+  have hc := bytes24_cost_le
+  split at h <;> cases h
+  all_goals
+    try simp only [ElabCallHeight.height, ElabCallHeight.heights]
+    omega
+
+/-- ABI function-call encoding preserves a uniform child bound up to the
+call, tuple and fixed-byte marker reserves. Inserted conversions are smaller
+than the original call, including when its actual argument is not a tuple. -/
+theorem fnPure_encodeCall_height (C : Contract) (Γ : ECtx) (f : String)
+    (head : RawExpr) (args : List RawExpr) (out : RawExpr) (lim : Nat)
+    (hf : (f == "abi.encodeCall") = true)
+    (ih : ∀ a, a.nodes < (RawExpr.call f (head :: args)).nodes → ∀ b,
+      fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ lim)
+    (h : fnPure C Γ (.call f (head :: args)) = .ok out) :
+    ElabCallHeight.height out ≤ lim + 11 := by
+  have hfEq : f = "abi.encodeCall" := by simpa only [beq_iff_eq] using hf
+  have hc : ElabCallHeight.cost f = 4 := by rw [hfEq]; rfl
+  have hp := RawExpr.nodes_pos head
+  rw [fnPure_encodeCall C Γ f head args hf] at h
+  extract_lets finish at h
+  have hfinish (head' : RawExpr) (hh : ElabCallHeight.height head' ≤ lim + 1)
+      (h : finish head' = .ok out) : ElabCallHeight.height out ≤ lim + 11 := by
+    dsimp -zeta only [finish] at h
+    split at h
+    · rename_i t houter
+      extract_lets actual at h
+      split at h
+      · rename_i expected he
+        extract_lets emit at h
+        have hemit (u : PUnit) (h : emit u = .ok out) :
+            ElabCallHeight.height out ≤ lim + 11 := by
+          dsimp -zeta only [emit] at h
+          obtain ⟨outs, hs, h⟩ := except_bind_ok h
+          have hm : ElabCallHeight.heights outs ≤ lim + 2 := by
+            apply mapM_height_limit _ _ outs (lim + 2) ?_ hs
+            rintro ⟨T, a⟩ ha b hb
+            apply fnPure_encodeArg_height C Γ T a b lim ?_ hb
+            intro a' hsize b' eb
+            have hm := encodeCallActual_nodes (List.of_mem_zip ha).2
+            apply ih a' ?_ b' eb
+            simp only [RawExpr.nodes, RawExpr.nodesList]
+            omega
+          cases h
+          simp only [ElabCallHeight.height, ElabCallHeight.heights]
+          omega
+        split at h
+        · simp only [pure_bind] at h
+          exact hemit PUnit.unit h
+        · cases h
+      · cases h
+    · cases h
+  split at h
+  · rename_i r g hr
+    obtain ⟨b, eb, h⟩ := except_bind_ok h
+    simp only [pure_bind] at h
+    apply hfinish (.field b g) ?_ h
+    have hs := extMember?_nodes hr
+    have hn := ih r (by simp only [RawExpr.nodes, RawExpr.nodesList]; omega) b eb
+    simp only [ElabCallHeight.height]
+    omega
+  · obtain ⟨b, eb, h⟩ := except_bind_ok h
+    apply hfinish b ?_ h
+    have hn := ih head (by simp only [RawExpr.nodes, RawExpr.nodesList]; omega) b eb
+    omega
+
+/-- ABI builtins add at most a fixed-byte marker to each lowered argument. -/
+theorem fnPure_encodeBuiltin_height (C : Contract) (Γ : ECtx) (f : String)
+    (head : RawExpr) (args : List RawExpr) (out : RawExpr) (lim : Nat)
+    (hf : ¬(f == "abi.encodeCall") = true)
+    (hb : (encodeBuiltin f && (lookupBy f C.funs).isNone) = true)
+    (ih : ∀ a, a ∈ head :: args → ∀ b,
+      fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ lim)
+    (h : fnPure C Γ (.call f (head :: args)) = .ok out) :
+    ElabCallHeight.height out ≤ lim + 11 := by
+  rw [fnPure_encodeBuiltin C Γ f head args hf hb] at h
+  obtain ⟨outs, hs, h⟩ := except_bind_ok h
+  have hm : ElabCallHeight.heights outs ≤ lim + 2 := by
+    apply mapM_height_limit _ _ outs (lim + 2) ?_ hs
+    intro a ha b hb
+    obtain ⟨b', eb, hb⟩ := except_bind_ok hb
+    have hn := ih a ha b' eb
+    have hc := bytes24_cost_le
+    extract_lets rest fallback at hb
+    have hrest (u : PUnit) (hr : rest u = .ok b) : ElabCallHeight.height b ≤ lim + 2 := by
+      dsimp only [rest] at hr
+      cases hr
+      omega
+    have hfall (u : PUnit) (hr : fallback u = .ok b) : ElabCallHeight.height b ≤ lim + 2 := by
+      dsimp -zeta only [fallback] at hr
+      repeat' first
+        | exact hrest PUnit.unit hr
+        | simp only [pure_bind] at hr
+        | split at hr
+        | cases hr
+    split at hb
+    · extract_lets encode at hb
+      have hencode (u : PUnit) (hr : encode u = .ok b) : ElabCallHeight.height b ≤ lim + 2 := by
+        dsimp -zeta only [encode] at hr
+        split at hr
+        · cases hr
+          simp only [ElabCallHeight.height, ElabCallHeight.heights]
+          omega
+        · cases hr
+      split at hb
+      · cases hb
+      · simp only [pure_bind] at hb
+        exact hencode PUnit.unit hb
+    · simp only [pure_bind] at hb
+      exact hfall PUnit.unit hb
+
+  cases h
+  have hc := call_cost_le f
+  simp only [ElabCallHeight.height]
+  omega
+
+/-- The remaining call branches use only recursive arguments and a possible
+member receiver rewrap; all call arms satisfy the same node-height bound. -/
+theorem fnPure_call_height (C : Contract) (Γ : ECtx) (f : String)
+    (head : RawExpr) (args : List RawExpr) (out : RawExpr)
+    (ih : ∀ a, a.nodes < (RawExpr.call f (head :: args)).nodes → ∀ b,
+      fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ 12 * a.nodes)
+    (h : fnPure C Γ (.call f (head :: args)) = .ok out) :
+    ElabCallHeight.height out ≤ 12 * (RawExpr.call f (head :: args)).nodes := by
+  let lim := 12 * (head.nodes + RawExpr.nodesList args)
+  have hc := call_cost_le f
+  have hi (a : RawExpr) (ha : a.nodes < (RawExpr.call f (head :: args)).nodes)
+      (b : RawExpr) (hb : fnPure C Γ a = .ok b) : ElabCallHeight.height b ≤ lim := by
+    have := ih a ha b hb
+    simp only [RawExpr.nodes, RawExpr.nodesList] at ha
+    dsimp only [lim]
+    omega
+  have hargs (a : RawExpr) (ha : a ∈ head :: args) := hi a (by
+    have := RawExpr.nodes_lt_of_mem ha
+    simp only [RawExpr.nodes]; omega)
+  by_cases hf : (f == "abi.encodeCall") = true
+  · have := fnPure_encodeCall_height C Γ f head args out lim hf hi h
+    simp only [RawExpr.nodes, RawExpr.nodesList]; dsimp only [lim] at *; omega
+  by_cases hb : (encodeBuiltin f && (lookupBy f C.funs).isNone) = true
+  · have := fnPure_encodeBuiltin_height C Γ f head args out lim hf hb hargs h
+    simp only [RawExpr.nodes, RawExpr.nodesList]; dsimp only [lim] at *; omega
+  have htail (outs : List RawExpr) (hs : args.mapM (fnPure C Γ) = .ok outs) :=
+    mapM_height_limit _ args outs lim (fun a ha => hargs a (List.mem_cons_of_mem _ ha)) hs
+  by_cases hv : (f == callValueName) = true
+  · rw [fnPure_callValue C Γ f head args hf hb hv] at h
+    extract_lets finish at h
+    have hfinish (b : RawExpr) (hn : ElabCallHeight.height b ≤ lim + 1)
+        (h : finish b = .ok out) :
+        ElabCallHeight.height out ≤ 12 * (RawExpr.call f (head :: args)).nodes := by
+      dsimp only [finish] at h
+      obtain ⟨outs, hs, h⟩ := except_bind_ok h
+      have hm := htail outs hs
+      cases h
+      simp only [ElabCallHeight.height, ElabCallHeight.heights, RawExpr.nodes, RawExpr.nodesList]
+      dsimp only [lim] at *; omega
+    split at h
+    · rename_i r g hr
+      obtain ⟨b, eb, h⟩ := except_bind_ok h
+      simp only [pure_bind] at h
+      apply hfinish (.field b g) ?_ h
+      have hn := fnPure_receiver_height C Γ head (.field b g)
+        (fun a ha => ih a (by simp only [RawExpr.nodes, RawExpr.nodesList]; omega)) (by
+          simp only [hr]; rw [eb]; rfl)
+      dsimp only [lim]
+      omega
+    · obtain ⟨b, eb, h⟩ := except_bind_ok h
+      have hn := hargs head (List.mem_cons_self ..) b eb
+      exact hfinish b (by omega) h
+  · rw [fnPure_call_cons C Γ f head args hf hb hv] at h
+    obtain ⟨head', eh, h⟩ := except_bind_ok h
+    obtain ⟨outs, hs, h⟩ := except_bind_ok h
+    have hh := hargs head (List.mem_cons_self ..) head' eh
+    have hm := htail outs hs
+    cases h
+    simp only [ElabCallHeight.height, ElabCallHeight.heights, RawExpr.nodes, RawExpr.nodesList]
+    dsimp only [lim] at *; omega
+
+/-- Static weighted height is bounded by the number of source nodes,
+including the target expressions that function preprocessing leaves untouched. -/
+theorem height_nodes (e : RawExpr) : ElabCallHeight.height e ≤ 12 * e.nodes := by
+  have ih (a : RawExpr) (_ : a.nodes < e.nodes) := height_nodes a
+  have hs (args : List RawExpr) (ha : RawExpr.nodesList args < e.nodes) :
+      ElabCallHeight.heights args ≤ 12 * RawExpr.nodesList args := by
+    have hb := potentials_le v2Weights args (12 * RawExpr.nodesList args) (by
+      intro a hm
+      have hn := RawExpr.nodes_lt_of_mem hm
+      have hi := ih a (by omega)
+      simp only [exprPotential_v2Weights]
+      omega)
+    simpa only [exprPotentials_v2Weights] using hb
+  cases e <;> simp only [ElabCallHeight.height, RawExpr.nodes] at *
+  all_goals try omega
+  case field a f | unop op a | incDec op a | newArr T a =>
+    have := ih a (by omega)
+    omega
+  case index a b | binop op a b | assign a b | opAssign op a b =>
+    have := ih a (by omega)
+    have := ih b (by omega)
+    omega
+  case ternary a b c | modular op a b c =>
+    have := ih a (by omega)
+    have := ih b (by omega)
+    have := ih c (by omega)
+    omega
+  case call f args | named f ns args =>
+    have := hs args (by omega)
+    have := call_cost_le f
+    omega
+  case tuple args =>
+    have := hs args (by omega)
+    omega
+termination_by e.nodes
+decreasing_by assumption
+
+/-- Function-value preprocessing has a uniform height bound on successful
+outputs, with no validity premise on contracts, contexts or input expressions. -/
+theorem fnPure_height (C : Contract) (Γ : ECtx) (e out : RawExpr)
+    (h : fnPure C Γ e = .ok out) : ElabCallHeight.height out ≤ 12 * e.nodes := by
+  have ih (a : RawExpr) (_ : a.nodes < e.nodes) (b : RawExpr)
+      (hb : fnPure C Γ a = .ok b) := fnPure_height C Γ a b hb
+  cases e <;> simp only [RawExpr.nodes] at ih
+  case num n => rw [(fnPure_other C Γ).1 n] at h; cases h; simp only [ElabCallHeight.height, RawExpr.nodes]; decide
+  case name x => rw [(fnPure_other C Γ).2.1 x] at h; cases h; simp only [ElabCallHeight.height, RawExpr.nodes]; decide
+  case bool b => rw [(fnPure_other C Γ).2.2.1 b] at h; cases h; simp only [ElabCallHeight.height, RawExpr.nodes]; decide
+  case env k => rw [(fnPure_other C Γ).2.2.2 k] at h; cases h; simp only [ElabCallHeight.height, RawExpr.nodes]; decide
+  case field a f => exact fnPure_field_height C Γ a out f ih h
+  case call f args =>
+    cases args with
+    | nil =>
+      rw [fnPure_call_nil] at h
+      cases h
+      have := call_cost_le f
+      simp only [ElabCallHeight.height, ElabCallHeight.heights, RawExpr.nodes, RawExpr.nodesList]
+      omega
+    | cons a args => exact fnPure_call_height C Γ f a args out ih h
+  case named f ns args | tuple args =>
+    first | rw [fnPure_named] at h | rw [fnPure_tuple] at h
+    obtain ⟨outs, hs, h⟩ := except_bind_ok h
+    have hm := mapM_height_limit (fnPure C Γ) args outs (12 * RawExpr.nodesList args) (by
+      intro a ha b hb
+      have hn := RawExpr.nodes_lt_of_mem ha
+      have hi := ih a (by omega) b hb
+      omega) hs
+    cases h
+    simp only [ElabCallHeight.height, RawExpr.nodes]
+    first | (have := call_cost_le f; omega) | omega
+  case assign l r | opAssign op l r =>
+    first | rw [fnPure_assign] at h | rw [fnPure_opAssign] at h
+    obtain ⟨r', er, h⟩ := except_bind_ok h
+    have hr := ih r (by omega) r' er
+    have hl := height_nodes l
+    cases h
+    simp only [ElabCallHeight.height, RawExpr.nodes]
+    omega
+  all_goals
+    first
+      | rw [fnPure_index] at h
+      | rw [fnPure_binop] at h
+      | rw [fnPure_unop] at h
+      | rw [fnPure_ternary] at h
+      | rw [fnPure_incDec] at h
+      | rw [fnPure_newArr] at h
+      | rw [fnPure_modular] at h
+    repeat' (obtain ⟨b, eb, h⟩ := except_bind_ok h; have hn := ih _ (by omega) b eb)
+    cases h
+    simp only [ElabCallHeight.height, RawExpr.nodes]
+    omega
+termination_by e.nodes
+decreasing_by assumption
+
 end Solidity.ElabV3
