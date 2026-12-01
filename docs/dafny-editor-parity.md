@@ -2265,32 +2265,27 @@ only, not native recovery, screenshots, raster correspondence or parity.
 ## Executed row verification
 
 The [inventory descriptor](dafny-editor-features.json) classifies all491 restored
-rows: **440 fail,48 missing,3 notApplicable,0 pass; zero unexamined rows**. Its
-93 capabilities and398 mechanical obligations retain seven rows beyond the
+rows: **440 fail,48 missing,3 notApplicable,0 pass; zero unexamined rows**.
+The93 capabilities and398 mechanical obligations include seven rows beyond the
 assignment's older391 count. Historical payload assessments remain unchanged.
-`verification.columns` and `.definitions` decode row features, reasons and tests.
+`verification.columns` and `.definitions` decode features, reasons and tests.
 
-Each row executes a manifest/interface comparison, registration/source
-query, local stdio capability comparison or exact named assertion substitute;
-capabilities aggregate their constituent observations. Capability summaries that
-consume injected registrations, assertions or constituents use `injected`; their
-evidence retains each constituent boundary. A mechanical `native` label denotes
-the primary local stdio initialize comparison only; accompanying named controls
-can still be injected. No such label implies native execution of the full row.
-Fail includes unmet
-original native/default/rendered/lifecycle/two-judge gates. Missing identifies a
-specific absent interface; marker searches alone cannot prove semantic absence.
-Three upstream test callsites are N/A. No full row passes, so no
-passing-row regression is claimed; infrastructure regressions are under
-`vscode/test/parity-rows/`.
+Each row executes a manifest/interface comparison, registration/source query,
+local stdio capability comparison or exact named assertion substitute.
+Capabilities aggregate constituents. Injected registrations, assertions or
+constituents make capability summaries `injected`; evidence retains constituent
+modes. Mechanical `native` means local stdio initialize only, with injected
+supporting controls, never full native row execution or proof.
+
+Fail includes unmet original native/default/rendered/lifecycle/two-judge gates.
+Missing identifies absent interfaces; marker searches alone cannot prove
+semantic absence. Three upstream test callsites are N/A. No full row passes;
+infrastructure regressions are under `vscode/test/parity-rows/`.
 
 Run `node vscode/parity/row-audit.cjs --check --output /absolute/private/report.json`.
-The report lists fail/missing rows with their features for dp2. CI's existing
+Its report lists fail/missing rows and parent features for dp2. CI's existing
 `discover.cjs --check` invokes it. Shared controls run serially under one180-second
-deadline. Native local initialize is not proof
-or paired VS Code/Dafny appearance/macOS evidence. Digest-only CI uses frozen
-probe fixtures, not restored native evidence.
-
-Hashes bind record provenance. CI reruns all491 on current inputs
-and checks status, mode and reason. Changed payloads still need `--record`.
-Source/probe hashes must stay stable throughout execution.
+deadline. Digest-only CI uses frozen probe fixtures, not restored native evidence.
+Fresh execution checks all491 statuses, modes and reasons against the catalog;
+`--record` refreshes classifications. Source/probe hashes must remain stable
+throughout execution. No paired VS Code/Dafny appearance or macOS claim follows.
