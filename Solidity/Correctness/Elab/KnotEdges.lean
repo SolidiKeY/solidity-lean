@@ -1,5 +1,5 @@
 import Solidity.Syntax.Elab.KnotV2
-import Solidity.Correctness.Elab.Congruence
+import Solidity.Correctness.Elab.CallValueCongruence
 import Solidity.Correctness.Elab.Total
 import Solidity.Correctness.Lowering.Sim.Expr.Operand
 
@@ -118,17 +118,6 @@ theorem hoistWithCallbacks_bool
   unfold hoistWithCallbacks
   rw [ElabHoist.namedStructural_eq]
   exact Solidity.Correctness.Lowering.Sim.hoist_bool C _ b
-
-omit [FreshNames] in
-/-- Branch agreement needs only callbacks at the supplied real children.
-The quantification in `Agree` includes every local and memo state. -/
-theorem elabBranchWith_agree (stmt stmt' : RawStmt → ElabM (SProg C))
-    (sc : ElabScope) (ss : List RawStmt)
-    (h : ∀ s ∈ ss, Agree {sc with top := false} (stmt s) (stmt' s)) :
-    Agree sc (elabBranchWith C stmt ss) (elabBranchWith C stmt' ss) := by
-  unfold elabBranchWith
-  agree_run
-  exact elabStmtsPWith_agree C stmt stmt' _ ss h
 
 private theorem stmtP_eval (rc : ElabRec C) (sc : ElabScope)
     (hh : rc.hoistStmt (.eval []) = pure ([], .eval [])) :
