@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Main
+import Solidity.Correctness.Lowering.Total.Support
 import Solidity.Correctness.Lowering.Total.Spells
 import Solidity.Source.Agreement.Locals
 
