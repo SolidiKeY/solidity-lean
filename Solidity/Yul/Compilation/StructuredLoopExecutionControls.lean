@@ -26,13 +26,13 @@ theorem scope_source (c : Scalar.Word) :
 
 theorem body_source (c : Scalar.Word) :
  evalStmt 7 .nil True.intro work body.compiled.profile (sourceLocals #v[1,c]) =
- some ⟨sourceLocals #v[0,c],.normal⟩ := by
- have chosen := CaseCompilation.source_hit (body := ScopedLoopExecution.Controls.scopeSource) (rest := .nil)
-   1 1 ScopedLoopExecution.Controls.scopeProfile True.intro 5 #v[1,c] #v[0,c] rfl (scope_source c)
- exact MultiSwitchCompilation.source_chosen (c := ⟨false,true⟩)
+ some ⟨sourceLocals #v[0,c],.normal⟩ :=
+ MultiSwitchCompilation.source_chosen (c := ⟨false,true⟩)
    (arms := .cons 1 ScopedLoopExecution.Controls.scopeSource .nil) (fallback := .skip)
    condition ⟨ScopedLoopExecution.Controls.scopeProfile,True.intro⟩ True.intro 6 #v[1,c]
-   (some ⟨sourceLocals #v[0,c],.normal⟩) ⟨sourceLocals #v[0,c],.normal⟩ (by omega) chosen rfl
+   (some ⟨sourceLocals #v[0,c],.normal⟩) ⟨sourceLocals #v[0,c],.normal⟩ (by omega)
+   (CaseCompilation.source_hit (body := ScopedLoopExecution.Controls.scopeSource) (rest := .nil)
+     1 1 ScopedLoopExecution.Controls.scopeProfile True.intro 5 #v[1,c] #v[0,c] rfl (scope_source c)) rfl
 
 theorem post_source (c : Scalar.Word) :
  evalStmt 7 .nil True.intro postSource post.compiled.profile (sourceLocals #v[0,c]) =
@@ -42,21 +42,10 @@ theorem post_source (c : Scalar.Word) :
 
 theorem loop_source (c : Scalar.Word) :
  evalLoop (c := root) 8 .nil True.intro (.local 0) condition.profile postSource post.compiled.profile
-   work body.compiled.profile (sourceLocals #v[1,c]) = some ⟨sourceLocals #v[0,c+3],.normal⟩ := by
- generalize firstEq : (1 : Scalar.Word) = first
- have nonzero : first.toNat ≠ 0 := by
-   rw [←firstEq]
-   decide
- change (if first.toNat = 0 then some (⟨sourceLocals #v[first,c],.normal⟩ : Outcome root 2) else _) = _
- rw [if_neg nonzero]
- change Option.bind (evalStmt 7 .nil True.intro work body.compiled.profile (sourceLocals #v[first,c])) _ = _
- rw [←firstEq]
- rw [body_source c]
- change Option.bind (evalStmt 7 .nil True.intro postSource post.compiled.profile (sourceLocals #v[0,c])) _ = _
- rw [post_source c]
- change evalLoop (c := root) 7 .nil True.intro (.local 0) condition.profile postSource post.compiled.profile
-   work body.compiled.profile (sourceLocals #v[0,c+3]) = _
- rfl
+   work body.compiled.profile (sourceLocals #v[1,c]) = some ⟨sourceLocals #v[0,c+3],.normal⟩ :=
+ source_turn condition.profile post.compiled.profile body.compiled.profile 7
+   (sourceLocals #v[1,c]) (sourceLocals #v[0,c]) (sourceLocals #v[0,c+3])
+   (fun _ => (1 : Scalar.Word).toFin) _ rfl (by decide) (body_source c) (post_source c) rfl
 
 theorem emitted_selected : emit (c := root) condition post body = some block ∧
  WordControl.blockCode block = some code := selection (c := root) condition post body p q (by rfl) (by rfl)
