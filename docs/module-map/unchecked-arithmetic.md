@@ -69,8 +69,8 @@
 | `Correctness/Lowering/Total/Decode.lean` | The stage-1 raw-to-Source decoder `Decode.decode`: a chosen Source spelling of the raw input, then Source inference and resolution; every other input is a gap. |
 | `Correctness/Lowering/Total/Spells.lean` | The inductive spelling relation `Spells`; the decoder is sound for it and complete if Source inference is (`InferComplete`, unproved). |
 | `Correctness/Lowering/Total/Boundary.lean` | The stage-1 boundary: observation policies, general simulation, allocation trace, state relation `loopRel`, and `loopResidualStage1_iff` (four obligations left, unproved; known defects listed). |
-| `Correctness/Lowering/Total/LoopExhaustionReference.lean` | H4019 additive typed Source assumptions, checked refusal receipts, full legacy-result compatibility and terminal-projection constraint; no canonical binding. |
-| `Examples/Lowering/Total/LoopExhaustionReference.lean` | Actual refusal, finite timeout, normal completion and panic controls; exact annotated-domain erasure collision requiring the new Source annotation input. |
+| `Correctness/Lowering/Total/LoopExhaustionReference.lean` | H4019 additive typed Source assumptions, checked refusal receipts, full legacy-result compatibility, all-input horizon stability and consistent refusal observations; no canonical binding. |
+| `Examples/Lowering/Total/LoopExhaustionReference.lean` | Refusal, timeout, completion, panic/revert/stuck/return controls and exact frozen-policy compatibility; exact annotated-domain erasure collision requiring the new Source annotation input. |
 | `Correctness/Lowering/Total/Support.lean` | Generic loop lowering boundary and residual support declarations, including associated uniqueness, request lowering, production correctness and empty-boundary residual; `Total.Main` remains an import facade. |
 | `Correctness/Lowering/Total/Contract.lean` | Universal loop-production candidate and explicit semantic coverage obligations. |
 | `Correctness/Lowering/Total/Relation.lean` | Finite lowering derivations and caller-preserving fresh-name equivalence. |
