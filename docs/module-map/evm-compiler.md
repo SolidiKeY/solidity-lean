@@ -199,6 +199,11 @@
 | `Backend/CompilerTotalWideStructuralMemoryRecognition.lean` | Finite-memory syntax-to-selector proof with exact sequential, block and branch alias transitions. |
 | `Backend/CompilerTotalWideStructuralMemoryConverse.lean` | Exhaustive actual-selector-to-syntax converse for finite-memory statements and programs. |
 | `Backend/CompilerTotalWideStructuralMemory.lean` | Independent finite-memory domain equivalence, public acceptance and H1658 candidate/selected resource characterization. |
+| `Backend/CompilerTotalWideStructuralReferencePointers.lean` | Independent dynamic reference-pointer recognition and restrictive-certificate converse. |
+| `Backend/CompilerTotalWideStructuralReferenceArrays.lean` | Reference-array structural domain equivalence, exact alias preservation and candidate/public H1658 boundary. |
+| `Backend/CompilerTotalWideStructuralObjectPointers.lean` | Independent object-pointer recognition over both dynamic and fixed array layouts. |
+| `Backend/CompilerTotalWideStructuralObjectValues.lean` | Exact object-value syntax recognition with core-only index guards. |
+| `Backend/CompilerTotalWideStructuralObjects.lean` | Independent object statement/program totality and converse with stable declaration extensions and exact public resource boundary. |
 | `Backend/Payments/EntrySuccess.lean` | Actual checked-entry acceptance and successful execution on every supported core input; reuses payment-exact success, with pinned standard axioms. |
 | `Evm/MachineV2.lean` | Versioned pair (H57) of the frozen machine: `OutV2` with `revert data`/`ret m data`, `MachineV2` with return buffer, callee reply oracle and call journal, `InstrV2` (`REVERT`/`RETURN` with data, `RETURNDATASIZE`, `RETURNDATACOPY`, `CALLIN` with input bytes); migration to the frozen run (`forget_run_lift`, `callIn_forget`, `callIn_step`) and the return-buffer law `callIn_returndata`. |
 | `Evm/MachineV2Controls.lean` | Kernel-checked joint witness (call, buffer, copy, revert with data), `RETURN` with data, and negative controls (reply-dependent revert data, blind frozen projection, input window read, slot window, copy past buffer, unentered, refused and self calls, partial cell write). |
