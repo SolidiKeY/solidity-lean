@@ -227,12 +227,17 @@ import Solidity.Backend.CompilerTotalWideStructuralMemoryConverse
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyAliasDecl
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyAliasRebind
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyAllocation
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyCompound
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyDefaultDecl
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyDeletes
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyFields
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyInitialization
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyNewArray
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyRootAllocation
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyScalars
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyStorage
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyWrites
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaultDecl
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaults
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDeletes
@@ -2187,6 +2192,8 @@ import Solidity.Correctness.Elab.CallMemoryDispatch
 import Solidity.Correctness.Elab.CallValueCongruence
 import Solidity.Correctness.Elab.Congruence
 import Solidity.Correctness.Elab.HashCongruence
+import Solidity.Correctness.Elab.HoistArithmeticCongruence
+import Solidity.Correctness.Elab.HoistArrayCongruence
 import Solidity.Correctness.Elab.HoistBasicCongruence
 import Solidity.Correctness.Elab.HoistBranchCongruence
 import Solidity.Correctness.Elab.HoistCongruence
@@ -2362,6 +2369,7 @@ import Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
 import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
+import Solidity.Correctness.Lowering.Total.PrefixProjection
 import Solidity.Correctness.Lowering.Total.Production
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Rows
