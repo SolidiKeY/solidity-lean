@@ -1418,4 +1418,73 @@ example (C : Contract) (T : Decode.Tables) (R : Registry) (mode : Decode.Annotat
     rfl rfl rfl mode
   exact ⟨_, h.2.2.1, h.2.2.2.1, rfl⟩
 
+private inductive BitCase where | and | or | xor
+private def bitRaw : BitCase → BinOp | .and => .band | .or => .bor | .xor => .bxor
+private def bitSource : BitCase → Syn .expr → Syn .expr → Syn .expr
+  | .and => Syn.bitAnd | .or => Syn.bitOr | .xor => Syn.bitXor
+private def bitResult : BitCase → Int | .and => 0 | .or | .xor => 3
+private def bitWriteTyped (op : BitCase) : Typed normalizedCompoundΓ
+    (bitSource op (.assign .assign (.ident "x") (Decode.num 1))
+      (.assign .assign (.ident "x") (Decode.num 2))) (.int IntTy.u8) :=
+  .bit (by cases op <;> rfl) writeOne writeTwo writesCommon rfl
+private def bitWrites (op : BitCase) := Decode.AnnotatedExpr.Expr.binary
+  (bitSource op (.assign .assign (.ident "x") (Decode.num 1))
+    (.assign .assign (.ident "x") (Decode.num 2))).binOpName false
+  ((⟨writeOne.toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false (common?_left writesCommon))
+  ((⟨writeTwo.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false (common?_right writesCommon))
+
+-- All three actual bitwise spellings retain stateful children and real conversions.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (op : BitCase) :
+    ∃ dt, (.binop (bitRaw op) (.assign (.name "x") (.num 1)) (.assign (.name "x") (.num 2)) : RawExpr).orderNamed [] =
+        .ok (.binop (bitRaw op) (.assign (.name "x") (.num 1)) (.assign (.name "x") (.num 2))) ∧
+      Typed.inferN 4 normalizedCompoundΓ
+        (bitSource op (.assign .assign (.ident "x") (Decode.num 1))
+          (.assign .assign (.ident "x") (Decode.num 2))) = some ⟨.int IntTy.u8, dt⟩ ∧
+      (bitWrites op).erase = dt.toR ∧
+      (∀ path, (bitWrites op).mode (0 :: 0 :: path) = false) ∧
+      (∀ path, (bitWrites op).mode (1 :: 0 :: path) = true) := by
+  have h := orderNamed_bit_infer_eval (Γ := normalizedCompoundΓ) (T := T) (R := R) C
+    (funs := []) (op := bitRaw op) (f := bitSource op)
+    (a := .assign (.name "x") (.num 1)) (b := .assign (.name "x") (.num 2))
+    (da := writeOne) (db := writeTwo) (n := 3)
+    (by cases op <;> rfl) (by cases op <;> rfl) (by cases op <;> rfl)
+    (.assign (.existing (.name "x")) (.existing (.num 1)))
+    (.assign (.existing (.name "x")) (.existing (.num 2)))
+    (by cases op <;> rfl) (by cases op <;> rfl) rfl rfl writesCommon rfl
+    (fun _ => false) (fun _ => true) false
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1⟩
+
+-- A bitwise parent does not erase child effects or homogenize evaluation order.
+example (op : BitCase) (G : Glob normalizedCompoundΓ.env) (F : Fr)
+    (state : Source.St normalizedCompoundΓ.env)
+    (before : Source.Val normalizedCompoundΓ.env.layout (.int IntTy.u8)) :
+    let last : Int := match G.pipeline with | .legacy => 1 | .viaIR => 2
+    ((bitWrites op).eval G F 6).run (.cons before .nil, state) =
+      (.ok (.val (intWrap IntTy.u8 (bitResult op))), (.cons (intWrap IntTy.u8 last) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases op <;> cases pipeline <;> rfl
+example (op : BitCase) (G : Glob normalizedCompoundΓ.env) (F : Fr) :
+    (bitWrites op).eval G F 2 = EM.halt .timeout := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases op <;> cases pipeline <;> rfl
+
+private def fixedBitTy : STy := .fixedBytes 1 (by decide)
+private def fixedBitTyped : Typed (unaryΓ fixedBitTy)
+    (.bitAnd (.ident "x") (.ident "x")) fixedBitTy :=
+  .bit rfl (unaryLocal _) (unaryLocal _) rfl rfl
+private def fixedBitBuilt : Decode.AnnotatedExpr.Expr (unaryΓ fixedBitTy).env
+    (unaryΓ fixedBitTy).tys fixedBitTy := ⟨fixedBitTyped.toR, fun _ => true⟩
+
+-- The actual bits domain also includes fixed bytes, without integer narrowing.
+example : Typed.inferN 3 (unaryΓ fixedBitTy) (.bitAnd (.ident "x") (.ident "x")) =
+    some ⟨fixedBitTy, fixedBitTyped⟩ := rfl
+example (G : Glob (unaryΓ fixedBitTy).env) (F : Fr) (state : Source.St (unaryΓ fixedBitTy).env) :
+    (fixedBitBuilt.eval G F 4).run (.cons (.fixedBytes [7] rfl) .nil, state) =
+      (.ok (.val (.fixedBytes [7] rfl)), (.cons (.fixedBytes [7] rfl) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+-- Common numeric fixed-point types and Boolean types still fail the original bits guard.
+example : Typed.inferN 3 (unaryΓ (.fixed unaryFixed)) (.bitAnd (.ident "x") (.ident "x")) = none := rfl
+example : Typed.inferN 3 (unaryΓ .bool) (.bitOr (.ident "x") (.ident "x")) = none := rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize

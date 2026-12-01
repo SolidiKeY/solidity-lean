@@ -1259,6 +1259,57 @@ theorem orderNamed_arith_infer_eval (C : Contract) {funs op f a b a' b' sa sb τ
   · intro G F fuel plan known
     exact AnnotatedExpr.Expr.eval_binary G F fuel _ (arith_nonlogical kind) ambient _ _ plan known
 
+private theorem bit_nonlogical {s a b : Syn .expr}
+    (kind : s.binOp? = some (.bit, a, b)) :
+    (s.binOpName = .and || s.binOpName = .or) = false := by
+  cases s <;> try cases kind
+  all_goals rfl
+
+/-- Bitwise normalization retains actual common-type conversions and the bits
+check, including fixed bytes; independent operand modes and full EM effects survive. -/
+theorem orderNamed_bit_infer_eval (C : Contract) {funs op f a b a' b' sa sb τa τb τ n}
+    {da : Typed Γ sa τa} {db : Typed Γ sb τb}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op a b)) b = .ok b')
+    (decoded : Decode.binop op = some f) (ca : Input T R C a' sa) (cb : Input T R C b' sb)
+    (kind : (f sa sb).binOp? = some (.bit, sa, sb)) (constant : (f sa sb).const = none)
+    (ia : Typed.inferN n Γ sa = some ⟨τa, da⟩) (ib : Typed.inferN n Γ sb = some ⟨τb, db⟩)
+    (common : STy.common? Γ.isBase Γ.mapFree τa τb = some τ) (bits : τ.isBits = true)
+    (ma mb : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (f sa sb) τ := .bit kind da db common bits
+    let left := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient
+      (Source.common?_left common)
+    let right := (⟨db.toR, mb⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τb).convert ambient
+      (Source.common?_right common)
+    let built := AnnotatedExpr.Expr.binary (f sa sb).binOpName ambient left right
+    (.binop op a b : RawExpr).orderNamed funs = .ok (.binop op a' b') ∧
+      Nonempty (Input T R C (.binop op a' b') (f sa sb)) ∧
+      Typed.inferN (n + 1) Γ (f sa sb) = some ⟨τ, dt⟩ ∧ built.erase = dt.toR ∧
+      built.at [0, 0] = some ⟨τa, ⟨da.toR, ma⟩⟩ ∧
+      built.at [1, 0] = some ⟨τb, ⟨db.toR, mb⟩⟩ ∧
+      (∀ path, built.mode (0 :: 0 :: path) = ma path) ∧
+      (∀ path, built.mode (1 :: 0 :: path) = mb path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 2) plan known = Source.withLibraryCalldata known τ (do
+          let (x, y) ← match G.pipeline with
+            | .legacy => do let y ← right.eval G F fuel plan known
+                            let x ← left.eval G F fuel plan known
+                            pure (x, y)
+            | .viaIR => do let x ← left.eval G F fuel plan known
+                           let y ← right.eval G F fuel plan known
+                           pure (x, y)
+          return .val (← Source.EM.lift (Source.binVal ambient (f sa sb).binOpName
+            (← Source.getV x) (← Source.getV y))))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_input_binary C ha hb decoded ca cb
+  refine ⟨run, carrier, ?_, rfl, rfl, rfl, (fun _ => rfl), (fun _ => rfl), ?_⟩
+  · rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, ia, ib]
+    exact ArithmeticInference.inferBin_bit kind common bits
+  · intro G F fuel plan known
+    exact AnnotatedExpr.Expr.eval_binary G F fuel _ (bit_nonlogical kind) ambient _ _ plan known
+
 /-- Whole binary constant inference is independent of child inference and runtime slots.
 The actual Source constant and literal guards are retained, not an original-fold correspondence premise. -/
 theorem orderNamed_binary_const_infer_eval (C : Contract) {funs op f a b a' b' sa sb q n}
