@@ -89,6 +89,8 @@ private structure CaptureInput where
   remaining : List Char
   startsAfterOpen : source = before ++ ('(' :: remaining)
 
+example : Nonempty CaptureInput := ⟨⟨['(', 'x'], [], ['x'], rfl⟩⟩
+
 private def captureParenGo :
     Nat -> Int -> List Char -> List Char -> List Char × List Char
   | 0, _, cs, acc => (acc.reverse, cs)
@@ -113,6 +115,8 @@ private structure ScanPosition where
   identBuf : List Char
   bufferReversed : identBuf = identifier.reverse
   identifierIsSuffix : ∃ earlier, consumed = earlier ++ identifier
+
+example : Nonempty ScanPosition := ⟨⟨['a', 'b'], ['b'], ['b'], rfl, ⟨['a'], rfl⟩⟩⟩
 
 private def scanReadsGo :
     Nat -> List Char -> List Char -> List ParsedRead -> List String ->
