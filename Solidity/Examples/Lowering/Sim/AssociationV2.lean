@@ -221,6 +221,14 @@ example [FreshNames] {C : Contract} (f err : String) (R : RefTy) (r : Var)
     assembleCallTrace (C := C) f [] [] .nil (.storage R r) none [] [] []
       (some (recDepth, fun _ _ => throw err)) sc locals memo = .error err := by rfl
 
+/-- The same failure is preserved by the complete assembly erasure theorem. -/
+example [FreshNames] {C : Contract} (f err : String) (R : RefTy) (r : Var)
+    (sc : ElabScope) (locals : ECtx × Nat) (memo : CallMemo) :
+    (Prod.fst <$> assembleCallTrace (C := C) f [] [] .nil (.storage R r) none [] [] []
+      (some (recDepth, fun _ _ => throw err))) sc locals memo = .error err := by
+  rw [assembleCallTrace_erase]
+  rfl
+
 /-- Assembly forwards the event paired with its actual maker result. The event
 itself is arbitrary here and gains no production certificate from this test. -/
 example [FreshNames] {C : Contract} (f : String) (R : RefTy) (r : Var)
@@ -229,5 +237,23 @@ example [FreshNames] {C : Contract} (f : String) (R : RefTy) (r : Var)
       (some (recDepth, fun _ _ => pure ((fun _ => Prog.recBase), some event))) =
       pure (.of [] (.callRec f recDepth .nil (.storage R r) (fun _ => Prog.recBase)),
         some event) := by rfl
+
+/-- A fabricated initial memo cannot be reported by a successful observation,
+even when its body, final state and other snapshot fields are unconstrained. -/
+example (action : ElabM (List RawStmt)) (sc observedScope : ElabScope)
+    (locals afterLocals : ECtx × Nat) (memo afterMemo : CallMemo)
+    (body : List RawStmt) (before after : MutableState) (wrongMemo : before.2 ≠ memo) :
+    observeCallLowering action sc locals memo ≠
+      .ok (((body, observedScope, before, after), afterLocals), afterMemo) := by
+  intro h
+  have actual := (observeCallLowering_success action sc observedScope locals afterLocals
+    memo afterMemo body before after h).2.1
+  exact wrongMemo (congrArg Prod.snd actual)
+
+/-- Failed lowering remains an error after snapshots are discarded. -/
+example (err : String) (sc : ElabScope) (locals : ECtx × Nat) (memo : CallMemo) :
+    (Prod.fst <$> observeCallLowering (throw err)) sc locals memo = .error err := by
+  rw [observeCallLowering_erase]
+  rfl
 
 end Solidity.Examples.Lowering.Sim.AssociationV2
