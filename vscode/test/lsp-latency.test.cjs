@@ -60,3 +60,30 @@ test('latency gates reject equality, missing samples, and nonfinite timing per s
   for(const elapsed of [120000,120001,NaN,Infinity])
     assert.throws(()=>assertBudgets([fast],elapsed),/Whole perf run/);
 });
+
+const {notificationTiming}=require('./perf/notification-timing.cjs');
+test('diagnostics latency stops at accepted receipt before synchronous server work',async()=>{
+  const waiters=new Set();let clock=10,compiled=false;
+  const deliver=params=>{for(const receive of waiters)receive(params);};
+  const receipt=await notificationTiming({waiters,now:()=>clock,
+    accept:params=>params.uri==='source.sol'&&params.version===2&&compiled,
+    send(){
+      clock=30;deliver({uri:'source.sol',version:1});
+      clock=50;deliver({uri:'source.sol',version:2}); // migrated, not compiled
+      compiled=true;clock=70;deliver({uri:'other.sol',version:2});
+      clock=90;deliver({uri:'source.sol',version:2});
+      clock=1000; // synchronous server work after client receipt
+    }});
+  assert.deepEqual(receipt,{params:{uri:'source.sol',version:2},startedAt:10,receivedAt:90,elapsedMs:80});
+  assert.equal(clock,1000);assert.equal(waiters.size,0);
+});
+test('diagnostics waiter fails closed and cleans up on timeout or send failure',async t=>{
+  const waiters=new Set();t.mock.timers.enable({apis:['setTimeout']});
+  try{
+    const pending=notificationTiming({waiters,accept:()=>false,send(){},timeoutMs:5000});
+    const rejected=assert.rejects(pending,/No post-analysis diagnostics/);
+    t.mock.timers.tick(5000);await rejected;assert.equal(waiters.size,0);
+    await assert.rejects(notificationTiming({waiters,accept:()=>true,send(){throw new Error('transport failed');}}),/transport failed/);
+    assert.equal(waiters.size,0);
+  }finally{t.mock.timers.reset();}
+});
