@@ -161,4 +161,22 @@ theorem true_nil_revert_mismatch {E R M k Γ C Δ} (label : String)
   cases Option.some.inj eq
   exact matched
 
+/-- The same underlying Source inputs match ordinarily under a true annotation,
+but have no ordinary projection under a false annotation with identical erasure. -/
+theorem annotation_controls_matching {E R M k Γ C Δ} (label : String)
+    (e : AnnotationInputProposal.Env
+      ⟨E, R, M, k, Γ, Γ, .assume label (.bool true) (.legacy .nil)⟩)
+    (t : State C Δ) (rel : Simulation.StateRelation E C)
+    (m : Lowering.V07.ContextMap Γ Δ)
+    (locals : m.Related (rel.val t.H) e.initial.1 t.env)
+    (globals : rel.glob e.glob e.frame e.initial.2 t.glob) :
+    (∃ ordinary, LoopExhaustionReference.forget (AnnotationInputProposal.execute
+        ⟨E, R, M, k, Γ, Γ, .assume label (.bool true) (.legacy .nil)⟩ e 2) = some ordinary ∧
+      Simulation.Final (s := ⟨E, R, M, k, Γ, Γ, .nil⟩) rel m m Thin.refl
+        e.glob e.frame ordinary ((Prog.nil : Prog C Δ Δ).run t)) ∧
+    LoopExhaustionReference.forget (AnnotationInputProposal.execute
+      ⟨E, R, M, k, Γ, Γ, .assume label (.bool false) (.legacy .nil)⟩ e 2) = none :=
+  ⟨AnnotationInputProposal.true_nil_final label e t rel m locals globals 0,
+    false_nil_no_ordinary label e⟩
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
