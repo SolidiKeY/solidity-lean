@@ -1,5 +1,3 @@
-| Module | Its examples |
-|---|---|
 | `Examples/Benchmark/Algorithms/BinarySearch.lean` | Sorted-array binary search; lower-bound variant proved, early-return form unknown. |
 | `Examples/Benchmark/Algorithms/FastExponentiation.lean` | Repeated squaring; exact natural power target retained pending specification lowering. |
 | `Examples/Benchmark/Algorithms/Fibonacci.lean` | Two-accumulator Fibonacci; exact recurrence target retained pending specification lowering. |
