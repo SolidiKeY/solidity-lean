@@ -3,6 +3,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
 import Solidity.Syntax.Elab.CallMeasure
 import Solidity.Correctness.Lowering.Total.CalleeAliases.Lookup
+import Solidity.Correctness.Lowering.Total.CalleeInference
 /-! Raw provenance retains registered data arguments without child typing or semantic faithfulness. -/
 namespace Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
 open Source (Syn STy Typed Ctx)
@@ -211,6 +212,13 @@ def Registered.inferSyntax (T : Tables) (R : Registry) (Γ : Source.Ctx) (f : St
 theorem Registered.inferSyntax_isSome (T : Tables) (R : Registry) (Γ : Source.Ctx) (f : String) (args : List RawExpr) (n : Nat) (ambient : Bool) :
     (Registered.inferSyntax T R Γ f args n ambient).isSome = (R.lookup f).any (fun c => (c.spell args).any (fun s => (Typed.inferN n Γ s).isSome)) := by
   simp only [Registered.inferSyntax, Option.isSome_map, Registered.infer_isSome]
+/-- Syntax-derived provenance preserves the exact annotated projection of actual inference. -/
+theorem Registered.inferSyntax_annotate (T : Tables) (R : Registry) (Γ : Source.Ctx)
+    (f : String) (args : List RawExpr) (n : Nat) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    (Registered.inferSyntax T R Γ f args n ambient).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate m⟩) =
+      (Registered.infer T R Γ f args n (fun _ => ambient)).map
+        (fun ⟨τ, r⟩ => (⟨τ, r.val.annotate m⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ)) := by
+  simp only [Registered.inferSyntax, Option.map_map]; rfl
 private theorem infer_project {T R Γ f args c s τ n} {d : Typed Γ s τ} (hl : R.lookup f = some c) (hs : c.spell args = some s) (hi : Typed.inferN n Γ s = some ⟨τ, d⟩) (rawMode m : AnnotatedExpr.Mode) :
     (Registered.infer T R Γ f args n rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate m⟩) = some (⟨τ, ⟨d.toR, m⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
   unfold Registered.infer; split
@@ -220,6 +228,39 @@ private theorem infer_project {T R Γ f args c s τ n} {d : Typed Γ s τ} (hl :
     · rename_i s' h; cases Option.some.inj (h.symm.trans hs); split
       · rename_i h; cases hi.symm.trans h
       · rename_i out h; cases Option.some.inj (h.symm.trans hi); rfl
+/-- Registered builtin construction reuses actual argument inference and live status/type guards.
+Registry and Source names remain distinct; raw origins are not inferred from equal names. -/
+theorem Registered.infer_builtin {T R Γ f raw entry g args σs b τ feature n}
+    {da : Source.TypedArgs Γ args σs} (hl : R.lookup f = some entry)
+    (hs : entry.spell raw = some (.call (.ident g) (.positional args)))
+    (ha : Source.TypedArgs.inferN n Γ args = some ⟨σs, da⟩)
+    (hr : Γ.resolve g = some (.builtin b)) (hst : b.status = .admitted feature)
+    (ht : b.callTy Γ.isBase Γ.mapFree σs = some τ) (rawMode argumentMode : AnnotatedExpr.Mode) (checked : Bool) :
+    let built := AnnotatedExpr.Expr.builtin checked b ⟨da.toR, argumentMode⟩ ht
+    (Registered.infer T R Γ f raw (n + 1) rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨τ, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
+  infer_project hl hs (SuccessfulExpr.Normalize.inferN_builtin ha hr hst ht) rawMode _
+/-- Struct construction keeps actual member-fit conversions in RConvArgs, not invented expression nodes. -/
+theorem Registered.infer_structNew {T R Γ f raw entry g args σs dn fs n}
+    {da : Source.TypedArgs Γ args σs} (hl : R.lookup f = some entry)
+    (hs : entry.spell raw = some (.call (.ident g) (.positional args)))
+    (ha : Source.TypedArgs.inferN n Γ args = some ⟨σs, da⟩) (hc : Γ.convTarget g = none)
+    (hd : Γ.structOf g = some dn) (hf : Γ.env.structFields dn .memory = some fs)
+    (hfit : Source.argsFit Γ.isBase Γ.mapFree σs (fs.map Prod.snd) = true)
+    (rawMode m : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f raw (n + 1) rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate m⟩) =
+      some (⟨_, ⟨(Typed.structNew hd hf da hfit).toR, m⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
+  infer_project hl hs (SuccessfulExpr.Normalize.inferN_structNew ha hc hd hf hfit) rawMode m
+/-- Internal-call construction retains the actual singleton overload selection and signature. -/
+theorem Registered.infer_internal {T R Γ f raw entry g args σs d ps rs n}
+    {da : Source.TypedArgs Γ args σs} (hl : R.lookup f = some entry)
+    (hs : entry.spell raw = some (.call (.ident g) (.positional args)))
+    (ha : Source.TypedArgs.inferN n Γ args = some ⟨σs, da⟩)
+    (selected : (Γ.functions g).filter (CalleeSelection.fits Γ σs) = [d])
+    (signature : d.fnSig Γ.env = some (ps, rs)) (rawMode m : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f raw (n + 1) rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate m⟩) =
+      some (⟨STy.ret rs, ⟨(CalleeSelection.typedCall da selected signature).toR, m⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
+  infer_project hl hs (CalleeInference.inferN_call_selected ha selected signature) rawMode m
 /-- Actual registered arithmetic inference from immediate child equations and unchanged guards.
 Compose must discharge lookup/spelling, child inference at n, and raw-to-child provenance; no parent success is assumed. -/
 theorem Registered.infer_arith {T R Γ f args c s a b τa τb τ n} {da : Typed Γ a τa} {db : Typed Γ b τb}
