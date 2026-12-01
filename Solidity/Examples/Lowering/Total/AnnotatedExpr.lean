@@ -236,4 +236,9 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (m : Mode) :
 example : (⟨1, 2, by decide⟩ : Source.Q).Eqv ⟨2, 4, by decide⟩ ∧ Nat.gcd (1 : Int).natAbs 2 = 1 := bounded_normalform (by rfl)
 /-- The integral whole after a fractional intermediate has exactly the Source integer constant. -/
 example : ((Source.Q.mul ⟨1, 2, by decide⟩ (Source.Q.ofInt 4)).bounded.get (by rfl)) = Source.Q.ofInt 2 := bounded_integer (a := Source.Q.mul ⟨1, 2, by decide⟩ (Source.Q.ofInt 4)) (by rfl) (by rfl)
+private def syntaxData (T : Decode.Tables) (Γ : Source.Ctx) := (Registered.inferSyntax T [dataEntry] Γ "#data" rawArgs 1 true).get (by rw [Registered.inferSyntax_isSome]; rfl)
+/-- Actual successful inference retains an opaque argument's syntax-derived wrapping flag. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) : ((syntaxData T Γ).2.val.child ⟨0, by decide⟩).checked = false := by
+  change ((syntaxData T Γ).2.val.provenance.child ⟨0, by decide⟩).checked = false
+  rw [(syntaxData T Γ).2.property.2, Tree.child_fromRaw, Tree.checked_fromRaw]; rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
