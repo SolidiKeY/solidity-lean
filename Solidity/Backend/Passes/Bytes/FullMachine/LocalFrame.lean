@@ -112,6 +112,50 @@ theorem load {C : Contract} {Γ : Ctx} (source : Solidity.State C Γ)
     exact WordRead.observes_iff before after (EnvironmentIsolation.entry source s)
       address (BitVec.ofFin word) tail represented capacity observation
 
+
+/-- The actual indexed store/load trace reads the word just written. -/
+theorem intrinsic_store_load (machine : Evm.Machine) (cell : Nat) (word : Evm.Word) :
+    Evm.run [.mstore cell, .mload cell] (machine.push word) =
+      .ok ((Evm.Memory.writeMachine machine cell word).push word) 0 := by
+  change Evm.Out.ok ((Evm.Memory.writeMachine machine cell word).push
+    ((Evm.Memory.writeMachine machine cell word).mem cell)) 0 = _
+  simp only [Evm.Memory.writeMachine, Evm.upd_same]
+
+/-- Actual roundtrip execution on both sides derives the updated local footprint.
+Only the existing component address/span/stack conditions are used. -/
+theorem store_load_frame {C : Contract} {Γ : Ctx} (source : Solidity.State C Γ)
+    (machine : Evm.Machine) (s : State) (b cell : Nat) (word : Fin Evm.W)
+    (live : Nat → Prop)
+    (frame : WordFrame { machine with mem := LocalCoordinates.view b machine.mem }
+      s.data.memory live)
+    (before after : List UInt8) (address : Scalar.Word) (tail : Scalar.Stack)
+    (coordinate : address.toNat = 160 + 32 * cell)
+    (fits : 160 + 32 * cell + 32 ≤ 2 ^ 256) (capacity : tail.length + 2 ≤ 1024) :
+    Evm.run [.mstore (b + cell), .mload (b + cell)] (machine.push (.val word)) =
+      .ok ((Evm.Memory.writeMachine machine (b + cell) (.val word)).push (.val word)) 0 ∧
+    checkedAdvance 4
+      (before ++ (encode (WordWrite.code address ++ WordRead.code address) ++ after))
+      ((EnvironmentIsolation.entry source s).withControl
+        ⟨before.length, BitVec.ofFin word :: tail⟩) =
+      some ({ s with pc := before.length + 68, data := ⟨BitVec.ofFin word :: tail,
+        EntryRelocation.memory source
+          (Environment.writeBytes s.data.memory (32 * cell) (Semantics.wordBytes word.val))⟩ },
+        none) ∧
+    WordFrame
+      { Evm.Memory.writeMachine machine (b + cell) (.val word) with
+        mem := LocalCoordinates.view b
+          (Evm.Memory.writeMachine machine (b + cell) (.val word)).mem }
+      (Environment.writeBytes s.data.memory (32 * cell) (Semantics.wordBytes word.val))
+      (fun selected => live selected ∨ selected = cell) := by
+  refine ⟨intrinsic_store_load machine (b + cell) (.val word), ?_,
+    write b frame cell word (Nat.le_trans (by omega) fits)⟩
+  simpa only [WordWrite.result, EnvironmentIsolation.entry, coordinate, EntryWrite.commutes]
+    using WordWrite.roundtrip before after (EnvironmentIsolation.entry source s)
+      address (BitVec.ofFin word) tail capacity
+
+#print axioms intrinsic_store_load
+#print axioms store_load_frame
+
 #print axioms project_write
 #print axioms write
 #print axioms image
