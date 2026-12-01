@@ -1,11 +1,9 @@
 import Solidity.Syntax.Elab.CallFrameIntegrationV2
-
 /-! Executable checks of traced call integration. These exercise Lean's model,
 not an external EVM or the public partial elaborator. -/
 namespace Solidity.Examples.ElabTotal.CallFrameIntegrationV2
 open Solidity ElabCallTrace Semantics
 local instance : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
-
 private def declaration : FunDecl :=
   { params := [], body := [.decl (.named "uint") "temp" none, .call (.name "f") []] }
 private def contract : Contract := { vars := [], funs := [("padding", { params := [], body := [] }), ("f", declaration)] }
@@ -17,7 +15,6 @@ private def callbacks : ElabRec contract :=
     elabStmtsP := fun _ => fun sc st m =>
       if sc.top || sc.recs.isEmpty || !m.starts.isEmpty then .error "wrong frame setup"
       else .ok (([], (st.1, st.2 + 2)), { starts := [("frame", 9)], bodies := m.bodies }) }
-
 /- A fresh recursive call retains the actual declaration, lowering boundaries,
 checked frame state and frame-local memo; only its fresh counter escapes. -/
 #guard match elabCallRetWithTraceV2 contract callbacks "f" [] none 256 false false false false scope ([], 7) memo with
@@ -32,18 +29,15 @@ checked frame state and frame-local memo; only its fresh counter escapes. -/
       e.frameOutput.afterMemo.starts == [("frame", 9)] &&
       m.starts == memo.starts && decide (st.1 = [])
   | _ => false
-
 private def reused : RecFrame :=
   { name := "f", params := [], rets := [], depth := 4,
     below := ⟨contract, [], fun _ => Prog.recBase⟩ }
-
 /- A reused frame performs no callback or lowering and produces no new event. -/
 #guard match elabCallRetCoreTraceV2 contract
     { callbacks with elabStmtsP := fun _ => throw "must not run" }
     "f" [] none 256 false false false false { scope with recs := [reused] } ([], 7) memo with
   | .ok (((_, none), st), m) => decide (st = ([], 7)) && m.starts == memo.starts
   | _ => false
-
 /- Failure of the one eagerly checked frame propagates unchanged. -/
 #guard match elabCallRetWithTraceV2 contract
     { callbacks with elabStmtsP := fun _ => throw "checked frame failure" }
@@ -92,4 +86,10 @@ private def scalarCallbacks : ElabRec scalar := { (default : ElabRec scalar) wit
   | .ok (((_, none), st), _) => st.2 == 7
   | _ => false
 
+/- The exported erasure applies without any callback or state precondition. -/
+example (rc : ElabRec contract) (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (targets ctor fresh self : Bool) :
+    Prod.fst <$> elabCallRetWithTraceV2 contract rc f args res w targets ctor fresh self =
+      elabCallRetWith contract rc f args res w targets ctor fresh self :=
+  elabCallRetWithTraceV2_erase contract rc f args res w targets ctor fresh self
 end Solidity.Examples.ElabTotal.CallFrameIntegrationV2
