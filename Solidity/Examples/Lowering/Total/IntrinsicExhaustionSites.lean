@@ -35,6 +35,9 @@ theorem delayed_origin :
         (if t = 0 then .ok 1 else .error .exhausted : TRes Nat) = .error .exhausted) :=
   (loop_origin_iff _ _ _).mp delayed_refusal
 
+#print axioms litBytes_exhausted_iff
+#print axioms catchData_exhausted_iff
+#print axioms catchBytes_exhausted_iff
 #print axioms callReceiver_exhausted_iff
 #print axioms afterReceiverPrefix_exhausted_iff
 #print axioms callReceiverPush_exhausted_iff

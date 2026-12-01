@@ -1,5 +1,6 @@
 import Solidity.Semantics.ExecutionObservation
 import Solidity.Semantics.Ends
+import Solidity.Semantics.AllocBytes
 
 /-! Exact exhaustion propagation for the intrinsic executor. These lemmas use
 actual results and states; a finite loop horizon witnesses termination here,
@@ -12,21 +13,29 @@ theorem map_exhausted_iff {α β : Type} (f : α → β) (r : TRes α) :
     r.map f = .error .exhausted ↔ r = .error .exhausted := by
   cases r <;> simp only [Except.map, Except.error.injEq, reduceCtorEq]
 
+/-- Monadic failure retains the exact earlier result or successful operand. -/
+theorem bind_exhausted_iff {α β : Type} (r : TRes α) (k : α → TRes β) :
+    (r >>= k) = .error .exhausted ↔
+      r = .error .exhausted ∨ ∃ a, r = .ok a ∧ k a = .error .exhausted := by
+  cases r with
+  | error e => simp only [error_bind, Except.error.injEq, reduceCtorEq,
+      false_and, exists_false, or_false]
+  | ok a =>
+    simp only [ok_bind, reduceCtorEq, false_or, Except.ok.injEq]
+    constructor
+    · intro h; exact ⟨a, rfl, h⟩
+    · rintro ⟨_, rfl, h⟩; exact h
+
 /-- Sequence exhaustion retains the exact intermediate state and heap extension. -/
 theorem seq_exhausted_iff {C Γ Δ Ω} (first : TStep C Γ Δ) (rest : TStep C Δ Ω)
     (s : State C Γ) :
     TRun.seq first rest s = .error .exhausted ↔
       first s = .error .exhausted ∨
       ∃ o, first s = .ok o ∧ rest o.st = .error .exhausted := by
-  unfold TRun.seq
-  cases h : first s with
-  | error e => simp only [Except.error.injEq, reduceCtorEq, false_and, exists_false,
-      or_false]
-  | ok o =>
-    simp only [map_exhausted_iff, reduceCtorEq, Except.ok.injEq, false_or]
-    constructor
-    · intro hr; exact ⟨o, rfl, hr⟩
-    · rintro ⟨_, rfl, hr⟩; exact hr
+  have hb := bind_exhausted_iff (first s) fun o => (rest o.st).map
+    (fun u => (⟨u.st, o.ext.trans u.ext⟩ : Out C s.H Ω))
+  cases hf : first s <;>
+    simpa only [TRun.seq, hf, bind, Except.bind, map_exhausted_iff] using hb
 
 /-- Assumption refusal is intrinsic exhaustion, independently of any loop bound. -/
 theorem assumeFalse_exhausted {C Γ} (s : State C Γ) :
@@ -133,19 +142,6 @@ theorem intrinsic_loop_origin_iff {C Γ Δ} (c : Val C Γ .bool) (h : Ext Γ Δ)
   intro t
   have hn := (Val.evalT_ends t.st c).2
   simp only [hn, false_or]
-
-/-- Monadic failure retains the exact earlier result or successful operand. -/
-theorem bind_exhausted_iff {α β : Type} (r : TRes α) (k : α → TRes β) :
-    (r >>= k) = .error .exhausted ↔
-      r = .error .exhausted ∨ ∃ a, r = .ok a ∧ k a = .error .exhausted := by
-  cases r with
-  | error e => simp only [error_bind, Except.error.injEq, reduceCtorEq,
-      false_and, exists_false, or_false]
-  | ok a =>
-    simp only [ok_bind, reduceCtorEq, false_or, Except.ok.injEq]
-    constructor
-    · intro h; exact ⟨a, rfl, h⟩
-    · rintro ⟨_, rfl, h⟩; exact h
 
 private theorem bind_ends_exhausted {α β : Type} {r : TRes α}
     (h : r.Ends) (k : α → TRes β) :
@@ -333,5 +329,71 @@ theorem callReceiverPush_exhausted_iff {C Γ ps Γf Γv E} (args : Args C Γ ps)
         TRun.afterReceiverPrefix he code value o.st = .error .exhausted := by
   rw [TRun.callReceiverPush, bind_exhausted_iff]
   simp only [map_exhausted_iff]
+
+/-- Literal allocation and writes cannot originate exhaustion; the body enters
+at the exact freshly allocated byte object. -/
+theorem litBytes_exhausted_iff {C Γ Δ} (s : State C Γ) (bs : List UInt8)
+    (hn : bs.length < 2 ^ 256) (body : TStep C (.mem bytesR :: Γ) Δ) :
+    TRun.litBytesT bs body s = .error .exhausted ↔
+      body (s.allocPush (bytesObj s.H bs hn)) = .error .exhausted := by
+  rw [← map_exhausted_iff (fun o => o.st) (TRun.litBytesT bs body s),
+    TRun.litBytesT_alloc s bs hn body, map_exhausted_iff]
+
+/-- Catch-data failure either propagates the call's exhaustion or reaches the
+body after successful payload decoding and exact byte-object initialization. -/
+theorem catchData_exhausted_iff {C Γ ρ ps Γf Δ} (c : ExtCall C Γ)
+    (rets : Binders ρ) (args : Args C Γ ps) (hs : Ext (ρ ++ ps) Γf)
+    (callee : TStep C (ρ ++ ps) Γf) (self : Bool) (kind : CatchKind)
+    (hb : Ext (.mem bytesR :: Γ) Δ) (body : TStep C (.mem bytesR :: Γ) Δ)
+    (s : State C Γ) :
+    TRun.catchData c rets args hs callee self kind hb body s = .error .exhausted ↔
+      TRun.catchBytes c rets args hs callee self s = .error .exhausted ∨
+      ∃ d, TRun.catchBytes c rets args hs callee self s = .ok d ∧
+        ∃ bs, ∃ hd : kind.decode d = some bs,
+          body (s.allocPush (bytesObj s.H bs (CatchKind.decode_lt hd))) = .error .exhausted := by
+  rw [TRun.catchData, bind_exhausted_iff]
+  apply or_congr_right
+  apply exists_congr
+  intro d
+  apply and_congr_right
+  intro _
+  constructor
+  · intro h
+    split at h
+    · cases h
+    · rename_i bs hd
+      exact ⟨bs, hd, (litBytes_exhausted_iff s bs (CatchKind.decode_lt hd) body).mp
+        ((map_exhausted_iff _ _).mp h)⟩
+  · rintro ⟨bs, hd, h⟩
+    rw [hd, map_exhausted_iff]
+    exact (litBytes_exhausted_iff s bs (CatchKind.decode_lt hd) body).mpr h
+
+/-- Catch bytes can exhaust only through the actual self callee; external
+oracle results and decoding do not manufacture this halt. -/
+theorem catchBytes_exhausted_iff {C Γ ρ ps Γf} (c : ExtCall C Γ)
+    (rets : Binders ρ) (args : Args C Γ ps) (hs : Ext (ρ ++ ps) Γf)
+    (callee : TStep C (ρ ++ ps) Γf) (self : Bool) (s : State C Γ) :
+    TRun.catchBytes c rets args hs callee self s = .error .exhausted ↔
+      (c.addr.evalT s).1 ≠ 0 ∧
+      (self && decide ((c.addr.evalT s).1 = s.tx.selfAddress.1)) = true ∧
+      TRun.call args (.rets rets.toRet) hs callee s = .error .exhausted := by
+  unfold TRun.catchBytes
+  split
+  · simp_all only [Except.error.injEq, reduceCtorEq, ne_eq, not_true_eq_false, Bool.and_eq_true,
+      decide_eq_true_eq, false_and]
+  · split
+    · cases hr : TRun.call args (.rets rets.toRet) hs callee s with
+      | ok o => simp_all only [Bool.and_eq_true, decide_eq_true_eq, Except.error.injEq,
+          reduceCtorEq, ne_eq, decide_true, Bool.and_self, and_false]
+      | error e => cases e <;> simp_all only [Bool.and_eq_true, decide_eq_true_eq,
+          Except.error.injEq, reduceCtorEq, ne_eq, decide_true, Bool.and_self, and_false, and_self,
+          and_true, true_iff, not_false_eq_true]
+    · cases hl : Semantics.lookupBy (c.keyT s) s.tx.ext with
+      | none => simp_all only [Bool.and_eq_true, decide_eq_true_eq, not_and, Except.error.injEq,
+          reduceCtorEq, ne_eq, not_false_eq_true, true_and, false_iff, and_imp, false_implies,
+          implies_true]
+      | some outcome => cases outcome <;> simp_all only [Bool.and_eq_true, decide_eq_true_eq,
+          not_and, Except.error.injEq, reduceCtorEq, ne_eq, not_false_eq_true, true_and, false_iff,
+          and_imp, false_implies, implies_true]
 
 end Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
