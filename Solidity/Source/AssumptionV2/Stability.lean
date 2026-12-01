@@ -86,6 +86,21 @@ theorem Below.attempt_bind {β : Type} {first later : AM E Γ α}
       | source why => exact tail (.error why) after
       | refused receipt => exact .inr rfl
 
+theorem Below.preflight (plan : FailureExecution.RuntimePlan) {first later : AM E Γ α}
+    (relation : Below first later) : Below (AM.preflight plan first) (AM.preflight plan later) := by
+  cases plan with
+  | none => exact relation
+  | some points => exact Below.bind (Below.refl _) (fun _ => relation)
+
+theorem Below.withLibraryCalldata (known : Bool) (ty : STy) {first later : AM E Γ α}
+    (relation : Below first later) :
+    Below (AM.withLibraryCalldata known ty first) (AM.withLibraryCalldata known ty later) := by
+  cases known <;> simp only [AM.withLibraryCalldata]
+  · split
+    · exact Below.refl _
+    · exact relation
+  · exact relation
+
 theorem Below.mono {family : Nat → AM E Γ α}
     (step : ∀ n, Below (family n) (family (n + 1))) {n m : Nat} (more : n ≤ m) :
     Below (family n) (family m) :=

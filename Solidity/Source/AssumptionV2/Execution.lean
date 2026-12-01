@@ -6,6 +6,18 @@ Source interpreter. In particular, lifting a legacy expression evaluator does
 not instrument callees. A refusal value alone is not a reachability witness. -/
 namespace Solidity.Source.AssumptionV2
 
+/-- A modifier placeholder retains the exact legacy continuation and its decorated
+body. Resumption must use `decorated`, not re-enter the closed legacy evaluator. -/
+structure Continuation (E : Env) where
+  original : Ph E
+  decorated : Body original.body
+
+def Continuation.legacy {E} (original : Ph E) : Continuation E :=
+  ⟨original, Body.legacy original.body⟩
+
+theorem Continuation.legacy_original {E} (original : Ph E) :
+    (Continuation.legacy original).original = original := rfl
+
 /-- The actual annotated statement or item occurrence, with its typed continuation. -/
 inductive Site (E : Env) (Γ : RCtx) where
   | statement {R M k Δ} (guard : Guard E Γ) (next : Stmt E R M k Γ Δ) : Site E Γ
@@ -123,6 +135,62 @@ theorem run_attempt (action : AM E Γ α) (state : State E Γ) :
       | (.ok value, after) => (.ok (.ok value), after)
       | (.error (.source why), after) => (.ok (.error why), after)
       | (.error (.refused receipt), after) => (.error (.refused receipt), after) := rfl
+
+/-- Exact compatibility of composition, including ordinary failure post-state. -/
+theorem lift_bind (action : Solidity.Source.EM E Γ α) (next : α → Solidity.Source.EM E Γ β) :
+    lift (action >>= next) = (lift action >>= fun value => lift (next value)) := by
+  funext state
+  have legacy : (action >>= next).run state = match action.run state with
+      | (.ok value, after) => (next value).run after
+      | (.error why, after) => (.error why, after) := by
+    rw [ExceptT.run_bind]
+    change StateT.bind (ExceptT.run action) _ state = _
+    simp only [StateT.bind]
+    rcases action.run state with ⟨result, after⟩
+    cases result <;> rfl
+  change (lift (action >>= next)).run state = _
+  rw [lift_run, legacy]
+  change _ = (lift action >>= fun value => lift (next value)).run state
+  rw [run_bind, lift_run]
+  rcases action.run state with ⟨result, after⟩
+  cases result <;> rfl
+
+theorem lift_sub (locals : Locals E.layout Δ) (action : Solidity.Source.EM E Δ α) :
+    lift (Solidity.Source.EM.sub (Γ := Γ) locals action) = sub locals (lift action) := by
+  funext state
+  rcases state with ⟨outer, global⟩
+  simp only [lift, sub, Solidity.Source.EM.sub, ExceptT.run, ExceptT.mk, inject]
+  rcases action (locals, global) with ⟨result, next, after⟩
+  cases result <;> rfl
+
+theorem lift_attempt (action : Solidity.Source.EM E Γ α) :
+    lift (Solidity.Source.EM.attempt action) = attempt (lift action) := by
+  funext state
+  simp only [lift, attempt, Solidity.Source.EM.attempt, ExceptT.run, ExceptT.mk, inject]
+  rcases action state with ⟨result, after⟩
+  cases result <;> rfl
+
+/-- Runtime-plan checks precede the additive body in the original order. -/
+def preflight (plan : FailureExecution.RuntimePlan) (action : AM E Γ α) : AM E Γ α :=
+  match plan with
+  | none => action
+  | some _ => do lift (FailureExecution.check plan); action
+
+def withLibraryCalldata (known : Bool) (ty : STy) (action : AM E Γ α) : AM E Γ α :=
+  Bool.casesOn known
+    (if ty.containsCalldata then halt (.stuck "unsupported calldata observation") else action) action
+
+theorem lift_preflight (plan : FailureExecution.RuntimePlan) (action : Solidity.Source.EM E Γ α) :
+    lift (FailureExecution.preflight plan action) = preflight plan (lift action) := by
+  cases plan with
+  | none => rfl
+  | some points => exact lift_bind (FailureExecution.check (some points)) (fun _ => action)
+
+theorem lift_withLibraryCalldata (known : Bool) (ty : STy) (action : Solidity.Source.EM E Γ α) :
+    lift (Solidity.Source.withLibraryCalldata known ty action) =
+      withLibraryCalldata known ty (lift action) := by
+  cases known <;> simp only [Solidity.Source.withLibraryCalldata, withLibraryCalldata]
+  split <;> rfl
 
 theorem attempt_refused (receipt : Refusal E) (state : State E Γ) :
     (attempt (refuse receipt : AM E Γ α)).run state = (.error (.refused receipt), state) := rfl
