@@ -54,3 +54,20 @@ test('coherent fabricated native receipts cannot promote a scenario', async () =
   assert.equal(result.status, 'fail');
   assert.ok(result.unmet.some(item => item.includes('Untested full-row predicate')));
 });
+
+test('capability boundary retains injected and native constituent provenance', async () => {
+  const capabilities = require('../../parity/row-probes/capabilities.cjs');
+  const spec = capabilities.specs.find(item => !(item.assertions || []).length);
+  const row = {id: spec.id, kind: spec.kind, detail: spec.detail};
+  const ctx = {...context(), sourceFiles: ['vscode/src/lsp-server.cjs'], constituents: new Map()};
+  assert.equal((await capabilities.probe(spec, row, ctx)).mode, 'injected');
+  delete ctx.registrations;
+  assert.equal((await capabilities.probe(spec, row, ctx)).mode, 'offline');
+  ctx.constituents.set('child', {id: 'child', feature: row.id, status: 'fail', mode: 'native'});
+  assert.equal((await capabilities.probe(spec, row, ctx)).mode, 'native');
+  ctx.constituents.set('injected', {id: 'injected', feature: row.id, status: 'fail', mode: 'injected'});
+  const result = await capabilities.probe(spec, row, ctx);
+  assert.equal(result.mode, 'injected');
+  assert.deepEqual(result.evidence.find(item => item.observation === 'constituent-results').rows.map(item => item.mode), ['native', 'injected']);
+  assert.notEqual(result.status, 'pass');
+});

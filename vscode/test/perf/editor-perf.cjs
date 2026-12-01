@@ -20,6 +20,7 @@ const {RpcPeer}=require('../../src/rpc.cjs');
 const language=require('../../src/language-services.cjs');
 const {evidence}=require('../witness.cjs');
 const {view}=require('./view.cjs');
+const {notificationTiming}=require('./notification-timing.cjs');
 const root=path.resolve(__dirname,'../../..'),corpus=path.join(root,'Solidity/Examples/Benchmark');
 const hash=text=>createHash('sha256').update(text).digest('hex');
 function sources(directory){return fs.readdirSync(directory,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>e.isDirectory()?sources(path.join(directory,e.name)):e.isFile()&&e.name.endsWith('.sol')?[path.join(directory,e.name)]:[]);}
@@ -86,17 +87,25 @@ async function run(){
         await measure('verifyFunction',verify);assert.equal(backendCalls,count+1);
         // Fresh report resets view selection; includes symbol/definition queries.
         await measure('counterexampleView',()=>activeView.show());
-        const next=text+'\n// editor latency trial '+trial+'\n',nextVersion=version+1,editStarted=performance.now();
-        await measure('diagnosticsAfterEdit',()=>new Promise((resolve,reject)=>{
-          const timer=setTimeout(()=>{waiters.delete(receive);reject(new Error('No post-analysis diagnostics'));},5000);
-          const receive=params=>{
-            // didChange immediately migrates diagnostics; await actual compilation.
-            if(params.uri!==uri||params.version!==nextVersion||!doc.compiled)return;
-            clearTimeout(timer);waiters.delete(receive);resolve(params);
-          };waiters.add(receive);
-          rpc.notify('textDocument/didChange',{textDocument:{uri,version:nextVersion},contentChanges:[{range:{start:language.position(text,text.length),end:language.position(text,text.length)},text:next.slice(text.length)}]});
-        }));
-        if(recording)diagnosticPhases.push({file:path.relative(root,file),trial,scheduleAndRefreshMs:compiling.get(uri+':'+nextVersion)-editStarted,compileMs:doc.compileMs,indexAndPublicationMs:performance.now()-compiling.get(uri+':'+nextVersion)-doc.compileMs,totalMs:samples.diagnosticsAfterEdit.at(-1)});
+        const next=text+'\n// editor latency trial '+trial+'\n',nextVersion=version+1;
+        const receipt=await notificationTiming({waiters,
+          // didChange immediately migrates diagnostics; await actual compilation.
+          accept:params=>params.uri===uri&&params.version===nextVersion&&!!doc.compiled,
+          send:()=>rpc.notify('textDocument/didChange',{textDocument:{uri,version:nextVersion},contentChanges:[{range:{start:language.position(text,text.length),end:language.position(text,text.length)},text:next.slice(text.length)}]})
+        });
+        if(recording){
+          samples.diagnosticsAfterEdit.push(receipt.elapsedMs);
+          const resumedAt=performance.now();
+          diagnosticPhases.push({file:path.relative(root,file),trial,
+            scheduleAndRefreshMs:compiling.get(uri+':'+nextVersion)-receipt.startedAt,
+            compileMs:doc.compileMs,
+            indexAndPublicationMs:receipt.receivedAt-compiling.get(uri+':'+nextVersion)-doc.compileMs,
+            totalMs:receipt.elapsedMs,
+            // Preserve the previous endpoint for comparison; it also counted
+            // server work after delivery on the shared in-process event loop.
+            awaitCompletionMs:resumedAt-receipt.startedAt,
+            afterDeliveryMs:resumedAt-receipt.receivedAt});
+        }
         text=next;version=nextVersion;activeView.update(text,version);
         assert.equal(doc.compiled.sourceHash??doc.compiled.fixture.header.sourceSha256,hash(text));
         await verify(); // restore current report outside language-service measurements
@@ -108,7 +117,7 @@ async function run(){
     activeView?.dispose();await request('shutdown',{});rpc.close();server.peer.close();incoming.destroy();outgoing.destroy();
   }
   const results=summarize(samples),elapsedMs=performance.now()-began;
-  console.log(JSON.stringify({schemaVersion:1,node:process.version,scope:'All recursive .sol files in Benchmark; real compiler and LSP byte framing; injected zero-work Lean proof; VS Code API mock, no renderer timing',warmups:1,trialsPerFile:20,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
+  console.log(JSON.stringify({schemaVersion:2,node:process.version,scope:'All recursive .sol files in Benchmark; real compiler and LSP byte framing; injected zero-work Lean proof; VS Code API mock, no renderer timing',diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile:20,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
   for(const [name,r] of Object.entries(results))console.error(name+': p50='+r.p50Ms.toFixed(2)+'ms p95='+r.p95Ms.toFixed(2)+'ms budget<'+r.budgetMs+'ms');
   assertBudgets(perFile,elapsedMs);
 }
