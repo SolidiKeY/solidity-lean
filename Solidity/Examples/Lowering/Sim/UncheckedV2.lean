@@ -19,6 +19,10 @@ example [FreshNames] : diagramV3.FrameTotal := UncheckedV2.frame_matching
 #print axioms UncheckedV2.empty_normalization
 #check @UncheckedV2.arithmetic_simulates
 #print axioms UncheckedV2.arithmetic_simulates
+#print axioms UncheckedV2.unsigned_quotrem_simulates
+
+-- A payload-preserving division panic is not an unqualified revert.
+example : Solidity.THalt.ofData (Solidity.Source.panicData .divZero) ≠ .revert := by decide
 
 end Solidity.Examples.Lowering.Sim.UncheckedV2
 
@@ -42,3 +46,107 @@ private def producerEntry (explicitBlock : Bool) : String := Id.run do
 #eval (producerEntry false, producerEntry true)
 
 example : Solidity.Correctness.Lowering.Total.Decode.binop .addW = none := rfl
+
+namespace Solidity.Examples.Lowering.Sim.UncheckedV2.Nonempty
+open Solidity.Correctness.Lowering
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Goals.Shrink.Lowering
+
+private def C : Source.Ctx :=
+  { env := (Source.Syn.unit (.cons
+      (.contract false Total.Decode.contractName .none .nil .nil) .nil)).env,
+    scope := some Total.Decode.contractName, locals := [] }
+private def L : List (String × Source.STy) := [("x", .int .u256)]
+private def raw : List RawStmt :=
+  [.assign (.name "x") (.binop .add (.name "x") (.name "x"))]
+private def rewritten : List RawStmt :=
+  [.assign (.name "x") (.binop .addW (.name "x") (.name "x"))]
+private def synItems : Source.Syn (.list (.item .body)) :=
+  .cons (.uncheckedItem (.block (.cons (.stmtItem (.simpleStmt
+    (.exprStmt (.assign .assign (.ident "x")
+      (.addSub .add (.ident "x") (.ident "x")))))) .nil))) .nil
+
+private def derivation : Source.ItemsD C L synItems L := by
+  have x : Source.Typed (C.at L) (.ident "x") (.int .u256) := .loc rfl rfl
+  exact .unchecked (.stmt (.expr
+    (.assign (.loc rfl rfl) (.arith rfl x x rfl rfl rfl) rfl rfl) rfl) .nil) .nil
+
+private def source : Total.SourceProgram :=
+  ⟨C.env, [], false, .body, Source.tysOf L, Source.tysOf L, derivation.toR⟩
+private def body : Body where
+  E := C.env
+  returns := []
+  modifier := false
+  control := .body
+  ctx := Source.tysOf L
+  input :=
+    { raw := rewritten, resolved := .block derivation.toR,
+      returnSlots := none, scope := { funs := [], unchecked := true },
+      before := ⟨([("x", .val .uint)], 0), {}⟩ }
+  site := .loop
+
+-- Only association-relevant fields are supplied; the inherited metadata is
+-- deliberately not a Production receipt.
+private def emitted : Emitted where
+  C := { vars := [] }
+  Γ := [.val .uint]
+  output := { Coverage.uncheckedEmitted.output with
+    names := @ECtx.toNCtx productionNames [("x", .val .uint)] |>.names,
+    program := ⟨_, .cons (.assignLocal .here
+      (Solidity.Lowering.G16.Arithmetic.wrappingValue .u256 .add
+        (.simple (.local .here)) (.simple (.local .here)))) .nil⟩ }
+
+/-- Actual typed resolution retains exactly the conversions handled by the adapter. -/
+theorem resolved_eq : body.input.resolved =
+    UncheckedV2.convertedArithmeticBlock .u256 .add .here .here .here (.inl rfl) := rfl
+
+/-- The nonempty spelling witness executes the same full action as the bare
+wrapping block at the explicitly adjusted horizon. -/
+theorem resolved_run (G : Source.Glob C.env) (F : Source.Fr) (n nps : Nat)
+    (ph : Option (Source.Ph C.env)) (ls : Source.Locals C.env.layout body.ctx) :
+    Source.execS G F (n + 10) nps ph body.input.resolved ls =
+      Source.execS G F (n + 8) nps ph
+        (UncheckedV2.arithmeticBlock (R := []) (M := false) .u256 .add .here .here .here) ls := by
+  rw [resolved_eq]
+  exact UncheckedV2.converted_block_identity G F n nps ph ls .u256 .add .here .here .here _
+
+/-- `unchecked { x = x + x; }` has a nonempty spelling with actual rewrite provenance.
+This association witness makes no claim that the frozen producer emits it. -/
+theorem associated : UncheckedV2.AssocV3 body emitted
+    (Solidity.Lowering.V07.ContextMap.empty.cons (.int .u256) (.val .uint)) := by
+  refine Or.inr ⟨rfl, rfl, .cons _ _ .nil (liftable_int .u256), ?_, rfl, Or.inl ?_⟩
+  · intro x T mem
+    cases mem
+  · refine ⟨raw, source, ?_, ?_, rfl⟩
+    · simp only [raw, body, rewritten, uncheckStmts]
+      rfl
+    · refine ⟨rfl, C, L, synItems, L, derivation, rfl, rfl, ?_, rfl⟩
+      exact .unchecked (.stmt (.simple (.assign (.name "x")
+        (.binop rfl (.name "x") (.name "x") rfl))) .nil) .nil
+
+#print axioms associated
+#print axioms resolved_run
+#print axioms UncheckedV2.converted_arithmetic_simulates
+end Solidity.Examples.Lowering.Sim.UncheckedV2.Nonempty
+
+namespace Solidity.Examples.Lowering.Sim.UncheckedV2.Negation
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Lowering.V07
+
+/-- `unchecked { x = -x; }` at int8 minimum completes with x still -128,
+including the whole statement's locals and global state, for either caller frame. -/
+example (G : Source.Glob MixedAssignmentControls.E)
+    (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph MixedAssignmentControls.E)) :
+    (Source.execS G F 8 nps ph
+      (UncheckedV2.negationBlock (R := []) (M := false) (SignedWidthCasts.ty 8 (by decide))
+        .here .here (.inl rfl)) SignedNegation.Controls.src.1).run
+      (.nil, SignedNegation.Controls.src.2) =
+      (.ok (.normal SignedNegation.Controls.src.1), (.nil, SignedNegation.Controls.src.2)) := by
+  have wrap : (SignedWidthCasts.ty 8 (by decide)).wrap (-(-128)) = -128 := by decide
+  have run := UncheckedV2.negation_source (R := []) (M := false) G F 0 nps ph
+    SignedNegation.Controls.src 8 (by decide) .here .here (.inl rfl) (-128) (by decide) rfl
+  simpa only [Source.intWrap, wrap] using run
+
+#print axioms UncheckedV2.negation_source
+#print axioms UncheckedV2.negation_simulates
+end Solidity.Examples.Lowering.Sim.UncheckedV2.Negation

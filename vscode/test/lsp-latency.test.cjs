@@ -47,18 +47,26 @@ test('latency percentiles use nearest rank without mutating samples',()=>{
   assert.deepEqual(summary.hover,{samples:20,p50Ms:10,p95Ms:19,budgetMs:300});
   assert.equal(summary.verifyFunction.budgetMs,1000);
 });
-test('latency gates reject equality, missing samples, and nonfinite timing per source',()=>{
-  const file=(name,feature,value)=>({file:name,features:summarize({[feature]:value})});
-  const fast=file('fast.sol','hover',[1]);
-  assert.doesNotThrow(()=>assertBudgets([fast,file('slow.sol','hover',[299.99])],119999));
-  for(const [feature,budget] of [['hover',300],['verifyFunction',1000]]){
-    assert.doesNotThrow(()=>assertBudgets([file('ok.sol',feature,[budget-.01])],1));
-    for(const samples of [[budget],[budget+1],[NaN],[Infinity],[]])
-      assert.throws(()=>assertBudgets([fast,file('slow.sol',feature,samples)],1),/p95 latency budget exceeded/);
+test('latency gates require every feature and enforce fixed budgets per source',()=>{
+  const names=['hover','completion','signatureHelp','definition','codeLens','diagnosticsAfterEdit','counterexampleView','verifyFunction'];
+  const file=()=>({file:'source.sol',features:summarize(Object.fromEntries(names.map(name=>[name,Array(20).fill(1)])))});
+  assert.doesNotThrow(()=>assertBudgets([file()],119999));
+  for(const name of names){
+    const valid=file(),budget=name==='verifyFunction'?1000:300;
+    valid.features[name]=summarize({[name]:Array(20).fill(budget-.01)})[name];
+    assert.doesNotThrow(()=>assertBudgets([valid],1));
+    for(const value of [budget,budget+1,NaN,Infinity,-1]){
+      const invalid=file();invalid.features[name]=summarize({[name]:Array(20).fill(value)})[name];
+      assert.throws(()=>assertBudgets([file(),invalid],1));
+    }
+    const missing=file();delete missing.features[name];assert.throws(()=>assertBudgets([missing],1),/all eight/);
+    const short=file();short.features[name].samples=19;assert.throws(()=>assertBudgets([short],1),/20 recorded samples/);
+    const relaxed=file();relaxed.features[name].budgetMs=budget+1;assert.throws(()=>assertBudgets([relaxed],1),/cannot be overridden/);
   }
+  assert.throws(()=>assertBudgets([{file:'empty.sol',features:{}}],1),/all eight/);
   assert.throws(()=>assertBudgets([],1),/No benchmark Solidity sources/);
   for(const elapsed of [120000,120001,NaN,Infinity])
-    assert.throws(()=>assertBudgets([fast],elapsed),/Whole perf run/);
+    assert.throws(()=>assertBudgets([file()],elapsed),/Whole perf run/);
 });
 
 const {notificationTiming}=require('./perf/notification-timing.cjs');
@@ -120,4 +128,20 @@ test('range caches isolate origins and edited indexes, including equal source of
   index.origins.get(main).text='a\nb';assert.deepEqual(index.nodeRange(main),newline);
   index.origins.get(main).sourceId=2;assert.equal(index.nodeRange(main),null);
   assert.deepEqual(index.nodeRange(main,'2:1:2'),newline);
+});
+
+
+test('cached offsets retain UTF-16 and mixed-newline boundaries across source changes',()=>{
+  const mixed='a\r\né\rb\n😀';
+  for(let trial=0;trial<3;trial++){
+    assert.equal(language.offset('',{line:0,character:0}),0);
+    for(const [line,character,expected] of [[0,0,0],[0,1,1],[1,0,3],[1,1,4],[2,1,6],[3,0,7],[3,1,8],[3,2,9]])
+      assert.equal(language.offset(mixed,{line,character}),expected);
+    for(const position of [{line:4,character:0},{line:0,character:2},{line:-1,character:0},{line:0,character:NaN},{line:Infinity,character:0}])
+      assert.throws(()=>language.offset(mixed,position));
+    assert.equal(language.offset('a\nb',{line:1,character:1}),3);
+    assert.throws(()=>language.offset('ab\n',{line:1,character:1}),'equal lengths do not share tables');
+    assert.equal(language.offset('\r\n',{line:1,character:0}),2);
+    assert.throws(()=>language.offset('\r\n',{line:0,character:1}));
+  }
 });
