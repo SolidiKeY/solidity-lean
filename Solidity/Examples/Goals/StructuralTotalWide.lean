@@ -1796,7 +1796,8 @@ example (f : Name) (r : Var) : ∃ out,
     simpa only [AliasEnv.restrict, Nat.sub_self, List.drop_zero] using
       (FiniteMemoryProgSyntax.cons (.declMem _ r none rfl rfl (.array .uint (by decide)))
         (.cons (.block hb) (.nil _)))
-  · simpa [AliasEnv.restrict] using
+  · simpa only [AliasEnv.restrict, List.nil_append, List.length_cons, Nat.add_sub_cancel_left,
+      List.drop_succ_cons, List.drop_zero] using
       (MemoryCallsAtDepthSyntax.nil (C := C) (Γ := .mem (.array .uint) :: Γ) (b := 1)
         0 [.stable, .indexed, .unreadable])
 
