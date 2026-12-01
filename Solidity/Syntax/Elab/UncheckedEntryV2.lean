@@ -154,4 +154,20 @@ def updateStmt {C : Contract} (n : Nat) (s : SStmt C) : SProg C :=
   | _ => [s]
 
 
+/-- Direct update repair preserves both the caller's named context and the
+intrinsic output context. This is a helper fact, not a producer naming claim. -/
+theorem updateStmt_context {C : Contract} (n : Nat) (s u : SStmt C)
+    (hu : u ∈ updateStmt n s) : u.Γ = s.Γ ∧ u.Γ' = s.Γ' := by
+  rcases s with ⟨Γ, Δ, stmt⟩
+  cases stmt <;> simp only [updateStmt] at hu
+  all_goals first
+    | (simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
+       subst u
+       exact ⟨rfl, rfl⟩)
+    | (split at hu <;>
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
+       all_goals first
+         | (subst u; exact ⟨rfl, rfl⟩)
+         | (rcases hu with rfl | rfl <;> exact ⟨rfl, rfl⟩))
+
 end Solidity.UncheckedEntryV2

@@ -1259,6 +1259,112 @@ theorem orderNamed_arith_infer_eval (C : Contract) {funs op f a b a' b' sa sb τ
   · intro G F fuel plan known
     exact AnnotatedExpr.Expr.eval_binary G F fuel _ (arith_nonlogical kind) ambient _ _ plan known
 
+/-- The actual ordered/equality branch chooses its own unchanged Source constructor. -/
+def comparisonTyped (equality : Bool) {s a b : Syn .expr} {τa τb τ : STy}
+    {da : Typed Γ a τa} {db : Typed Γ b τb}
+    (kind : s.binOp? = some (if equality then .eq else .order, a, b))
+    (common : STy.common? Γ.isBase Γ.mapFree τa τb = some τ)
+    (allowed : (if equality then τ.hasEq else τ.isOrdered) = true) : Typed Γ s .bool := by
+  cases equality
+  · exact .order kind da db common allowed
+  · exact .eq kind da db common allowed
+
+/-- Comparisons retain both real common-type conversions and entire child modes.
+The nonconstant branch uses actual immediate inference, rather than a parent certificate. -/
+theorem orderNamed_compare_infer_eval (C : Contract) (equality : Bool)
+    {funs op f a b a' b' sa sb τa τb τ n} {da : Typed Γ sa τa} {db : Typed Γ sb τb}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op a b)) b = .ok b')
+    (decoded : Decode.binop op = some f) (ca : Input T R C a' sa) (cb : Input T R C b' sb)
+    (kind : (f sa sb).binOp? = some (if equality then .eq else .order, sa, sb))
+    (constant : (f sa sb).const = none) (both : (sa.const.isSome && sb.const.isSome) = false)
+    (ia : Typed.inferN n Γ sa = some ⟨τa, da⟩) (ib : Typed.inferN n Γ sb = some ⟨τb, db⟩)
+    (common : STy.common? Γ.isBase Γ.mapFree τa τb = some τ)
+    (allowed : (if equality then τ.hasEq else τ.isOrdered) = true)
+    (ma mb : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt := comparisonTyped equality (da := da) (db := db) kind common allowed
+    let left := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient
+      (Source.common?_left common)
+    let right := (⟨db.toR, mb⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τb).convert ambient
+      (Source.common?_right common)
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys .bool :=
+      ⟨.compare (f sa sb).binOpName left.erase right.erase,
+        AnnotatedExpr.Mode.node ambient (fun i => if i = 0 then left.mode else right.mode)⟩
+    (.binop op a b : RawExpr).orderNamed funs = .ok (.binop op a' b') ∧
+      Nonempty (Input T R C (.binop op a' b') (f sa sb)) ∧
+      Typed.inferN (n + 1) Γ (f sa sb) = some ⟨.bool, dt⟩ ∧ built.erase = dt.toR ∧
+      built.at [0, 0] = some ⟨τa, ⟨da.toR, ma⟩⟩ ∧
+      built.at [1, 0] = some ⟨τb, ⟨db.toR, mb⟩⟩ ∧
+      (∀ path, built.mode (0 :: 0 :: path) = ma path) ∧
+      (∀ path, built.mode (1 :: 0 :: path) = mb path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 2) plan known = Source.withLibraryCalldata known .bool (do
+          let (x, y) ← match G.pipeline with
+            | .legacy => do let y ← right.eval G F fuel plan known
+                            let x ← left.eval G F fuel plan known
+                            pure (x, y)
+            | .viaIR => do let x ← left.eval G F fuel plan known
+                           let y ← right.eval G F fuel plan known
+                           pure (x, y)
+          return .val (.bool (← Source.EM.lift (Source.cmpVal (f sa sb).binOpName
+            (← Source.getV x) (← Source.getV y)))))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_input_binary C ha hb decoded ca cb
+  refine ⟨run, carrier, ?_, ?_, rfl, rfl, (fun _ => rfl), (fun _ => rfl), ?_⟩
+  · rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, ia, ib]
+    cases equality
+    · exact ArithmeticInference.inferBin_order kind both common allowed
+    · exact ArithmeticInference.inferBin_eq kind both common allowed
+  · cases equality <;> rfl
+  · intro G F fuel plan known
+    simp only [AnnotatedExpr.Expr.eval, AnnotatedExpr.Expr.erase, AnnotatedExpr.evalE,
+      AnnotatedExpr.Mode.node_root, AnnotatedExpr.evalPair, AnnotatedExpr.Mode.child_node,
+      AnnotatedExpr.evalE_checked]
+    cases G.pipeline <;> simp only [bind_assoc, Nat.one_ne_zero, ↓reduceIte, pure_bind]
+
+/-- Constant comparisons have an actual Source derivation without typed runtime children. -/
+def comparisonConstTyped (equality : Bool) {s a b : Syn .expr} {qa qb : Source.Q}
+    (kind : s.binOp? = some (if equality then .eq else .order, a, b))
+    (left : a.const = some qa) (right : b.const = some qb) : Typed Γ s .bool := by
+  cases equality
+  · exact .compareConst kind (Or.inl rfl) left right
+  · exact .compareConst kind (Or.inr rfl) left right
+
+/-- The actual constant-comparison branch precedes child inference, retains raw
+carriers, has no resolved child slot, and keeps Source's complete failure computation. -/
+theorem orderNamed_compare_const_infer_eval (C : Contract) (equality : Bool)
+    {funs op f a b a' b' sa sb qa qb n}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op a b)) b = .ok b')
+    (decoded : Decode.binop op = some f) (ca : Input T R C a' sa) (cb : Input T R C b' sb)
+    (kind : (f sa sb).binOp? = some (if equality then .eq else .order, sa, sb))
+    (constant : (f sa sb).const = none) (left : sa.const = some qa) (right : sb.const = some qb)
+    (mode : AnnotatedExpr.Mode) :
+    let dt : Typed Γ (f sa sb) .bool := comparisonConstTyped equality kind left right
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys .bool := ⟨dt.toR, mode⟩
+    (.binop op a b : RawExpr).orderNamed funs = .ok (.binop op a' b') ∧
+      Nonempty (Input T R C (.binop op a' b') (f sa sb)) ∧
+      Typed.inferN (n + 1) Γ (f sa sb) = some ⟨.bool, dt⟩ ∧
+      built.erase = .compareConst (f sa sb).binOpName qa qb ∧ built.at [0] = none ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known .bool (do
+          return .val (.bool (← Source.EM.lift (Source.cmpConst (f sa sb).binOpName qa qb))))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_input_binary C ha hb decoded ca cb
+  refine ⟨run, carrier, ?_, ?_, ?_, ?_⟩
+  · rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none]
+    cases equality
+    · exact ArithmeticInference.inferBin_order_const kind left right
+    · exact ArithmeticInference.inferBin_eq_const kind left right
+  · cases equality <;> rfl
+  · cases equality <;> rfl
+  · intro G F fuel plan known
+    cases known <;> cases equality <;> rfl
+
 private theorem bit_nonlogical {s a b : Syn .expr}
     (kind : s.binOp? = some (.bit, a, b)) :
     (s.binOpName = .and || s.binOpName = .or) = false := by
@@ -1333,6 +1439,91 @@ theorem orderNamed_binary_const_infer_eval (C : Contract) {funs op f a b a' b' s
     (fun _ => rfl), ?_⟩
   intro G F fuel plan known
   cases known <;> rfl
+
+/-- Ordinary shifts preserve the actual base conversion and unconverted amount,
+including independent whole modes and the original bits/amount/constant guards. -/
+theorem orderNamed_shift_infer_eval (C : Contract) {funs op f a b a' b' sa sb τa τb n}
+    {da : Typed Γ sa τa} {db : Typed Γ sb τb}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op a b)) b = .ok b')
+    (decoded : Decode.binop op = some f) (ca : Input T R C a' sa) (cb : Input T R C b' sb)
+    (kind : (f sa sb).binOp? = some (.shift, sa, sb)) (constant : (f sa sb).const = none)
+    (ia : Typed.inferN n Γ sa = some ⟨τa, da⟩) (ib : Typed.inferN n Γ sb = some ⟨τb, db⟩)
+    (bits : τa.shiftTy.isBits = true) (amount : τb.isAmount = true)
+    (both : (sa.const.isSome && sb.const.isSome) = false)
+    (ma mb : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (f sa sb) τa.shiftTy := .shift kind da db bits amount both
+    let base := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient Source.shiftTy_conv
+    let count : AnnotatedExpr.Expr Γ.env Γ.tys τb := ⟨db.toR, mb⟩
+    let built := AnnotatedExpr.Expr.shiftLike (f sa sb).binOpName ambient base count amount
+    (.binop op a b : RawExpr).orderNamed funs = .ok (.binop op a' b') ∧
+      Nonempty (Input T R C (.binop op a' b') (f sa sb)) ∧
+      Typed.inferN (n + 1) Γ (f sa sb) = some ⟨τa.shiftTy, dt⟩ ∧ built.erase = dt.toR ∧
+      built.at [0, 0] = some ⟨τa, ⟨da.toR, ma⟩⟩ ∧ built.at [1] = some ⟨τb, count⟩ ∧
+      (∀ path, built.mode (0 :: 0 :: path) = ma path) ∧
+      (∀ path, built.mode (1 :: path) = mb path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 2) plan known = Source.withLibraryCalldata known τa.shiftTy (do
+          let (x, y) ← match G.pipeline with
+            | .legacy => do let y ← count.eval G F fuel plan known
+                            let x ← base.eval G F fuel plan known
+                            pure (x, y)
+            | .viaIR => do let x ← base.eval G F fuel plan known
+                           let y ← count.eval G F fuel plan known
+                           pure (x, y)
+          return .val (← Source.EM.lift (Source.shiftVal ambient (f sa sb).binOpName
+            (← Source.EM.lift y.amount) (← Source.getV x))))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_input_binary C ha hb decoded ca cb
+  refine ⟨run, carrier, ?_, rfl, rfl, rfl, (fun _ => rfl), (fun _ => rfl), ?_⟩
+  · rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, ia, ib]
+    exact ArithmeticInference.inferBin_shift kind bits amount both
+  · intro G F fuel plan known
+    exact AnnotatedExpr.Expr.eval_shiftLike G F fuel _ ambient _ _ amount plan known
+
+/-- Ordinary power has the actual integer-base guard and parent mode; the amount
+keeps its original type and complete subtree rather than an invented conversion. -/
+theorem orderNamed_pow_infer_eval (C : Contract) {funs a b a' b' sa sb τa τb n}
+    {da : Typed Γ sa τa} {db : Typed Γ sb τb}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop .pow a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop .pow a b)) b = .ok b')
+    (ca : Input T R C a' sa) (cb : Input T R C b' sb) (constant : (Syn.exp sa sb).const = none)
+    (ia : Typed.inferN n Γ sa = some ⟨τa, da⟩) (ib : Typed.inferN n Γ sb = some ⟨τb, db⟩)
+    (integer : τa.shiftTy.isInt = true) (amount : τb.isAmount = true)
+    (both : (sa.const.isSome && sb.const.isSome) = false)
+    (ma mb : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.exp sa sb) τa.shiftTy := .exp rfl da db integer amount both
+    let base := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient Source.shiftTy_conv
+    let exponent : AnnotatedExpr.Expr Γ.env Γ.tys τb := ⟨db.toR, mb⟩
+    let built := AnnotatedExpr.Expr.shiftLike .exp ambient base exponent amount
+    (.binop .pow a b : RawExpr).orderNamed funs = .ok (.binop .pow a' b') ∧
+      Nonempty (Input T R C (.binop .pow a' b') (.exp sa sb)) ∧
+      Typed.inferN (n + 1) Γ (.exp sa sb) = some ⟨τa.shiftTy, dt⟩ ∧ built.erase = dt.toR ∧
+      built.at [0, 0] = some ⟨τa, ⟨da.toR, ma⟩⟩ ∧ built.at [1] = some ⟨τb, exponent⟩ ∧
+      (∀ path, built.mode (0 :: 0 :: path) = ma path) ∧
+      (∀ path, built.mode (1 :: path) = mb path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 2) plan known = Source.withLibraryCalldata known τa.shiftTy (do
+          let (x, y) ← match G.pipeline with
+            | .legacy => do let y ← exponent.eval G F fuel plan known
+                            let x ← base.eval G F fuel plan known
+                            pure (x, y)
+            | .viaIR => do let x ← base.eval G F fuel plan known
+                           let y ← exponent.eval G F fuel plan known
+                           pure (x, y)
+          return .val (← Source.EM.lift (Source.shiftVal ambient .exp
+            (← Source.EM.lift y.amount) (← Source.getV x))))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_input_binary C ha hb rfl ca cb
+  refine ⟨run, carrier, ?_, rfl, rfl, rfl, (fun _ => rfl), (fun _ => rfl), ?_⟩
+  · rw [ArithmeticInference.inferN_bin rfl, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, ia, ib]
+    exact ArithmeticInference.inferBin_exp rfl integer amount both
+  · intro G F fuel plan known
+    exact AnnotatedExpr.Expr.eval_shiftLike G F fuel .exp ambient _ _ amount plan known
 
 /-- Logical normalization retains both child annotations while actual inference
 checks both children. Runtime evaluation uses only the selected short-circuit path. -/
