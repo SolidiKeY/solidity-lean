@@ -137,4 +137,167 @@ theorem weightedRank_body {α : Type} [WellFoundedRelation α]
       (weightedRank C p (.callRet f args res resW targets ctor resNew selfFrame) sc) :=
   Prod.Lex.left _ _ (ElabV2.callRank_body C sc sc' f ctor ht h)
 
+/-- Padding a fixed byte value adds a cast, a shift and its literal distance. -/
+theorem widenBytes_nodes (m n : Nat) (e : RawExpr) :
+    (widenBytes m n e).nodes = e.nodes + 3 := by
+  simp only [widenBytes, RawExpr.nodes, RawExpr.nodesList]
+  omega
+
+/-- Successful implicit byte conversion adds at most the widening wrapper. -/
+theorem toBytesAt_nodes (C : Contract) (Γ : ECtx) (n : Nat) (o e out : RawExpr)
+    (h : toBytesAt C Γ n o e = .ok out) : out.nodes ≤ e.nodes + 3 := by
+  unfold toBytesAt at h
+  cases hl : o.bytesLit? with
+  | some bs =>
+    simp only [hl] at h
+    cases hb : bytesAlign n bs with
+    | error err => simp only [hb, bind, Except.bind] at h; cases h
+    | ok k =>
+      simp only [hb, bind, Except.bind, pure, Except.pure] at h
+      cases h
+      simp only [RawExpr.nodes]
+      have := RawExpr.nodes_pos e
+      omega
+  | none =>
+    simp only [hl, pure_bind] at h
+    cases ht : bytesOf? C Γ o with
+    | none => simp only [ht] at h; cases h; omega
+    | some m =>
+      simp only [ht] at h
+      split at h
+      · cases h; omega
+      · split at h
+        · cases h; rw [widenBytes_nodes]; exact Nat.le_refl _
+        · cases h
+
+/-- An absent expected byte width leaves the input unchanged; a present one
+has the same three-node bound as `toBytesAt`. -/
+theorem toBytesAt?_nodes (C : Contract) (Γ : ECtx) (n : Option Nat) (o e out : RawExpr)
+    (h : toBytesAt? C Γ n o e = .ok out) : out.nodes ≤ e.nodes + 3 := by
+  cases n with
+  | none => cases h; omega
+  | some n => exact toBytesAt_nodes C Γ n o e out h
+
+/-- Byte indexing adds a bounded arithmetic or builtin-call wrapper. -/
+theorem bytesAt_nodes (n : Nat) (b i out : RawExpr)
+    (h : bytesAt n b i = .ok out) : out.nodes ≤ b.nodes + i.nodes + 4 := by
+  unfold bytesAt at h
+  cases hi : i.litVal? with
+  | none =>
+    simp only [hi] at h
+    cases h
+    simp only [RawExpr.nodes, RawExpr.nodesList]
+    omega
+  | some k =>
+    simp only [hi] at h
+    split at h
+    · cases h
+      simp only [RawExpr.nodes, RawExpr.nodesList]
+      have := RawExpr.nodes_pos i
+      omega
+    · cases h
+
+/-- A successful expression-list rewrite retains the three-node reserve of
+ each element; the sum bound is needed before byte-width wrappers consume it. -/
+theorem mapM_nodes_bound (F : RawExpr → Except String RawExpr)
+    (args out : List RawExpr)
+    (hb : ∀ a, a ∈ args → ∀ b, F a = .ok b → b.nodes + 3 ≤ 4 * a.nodes)
+    (h : args.mapM F = .ok out) :
+    out.length = args.length ∧
+      RawExpr.nodesList out + 3 * out.length ≤ 4 * RawExpr.nodesList args := by
+  induction args generalizing out with
+  | nil =>
+    simp only [List.mapM_nil, pure, Except.pure] at h
+    cases h
+    simp only [List.length_nil, RawExpr.nodesList]
+    exact ⟨True.intro, Nat.le_refl 0⟩
+  | cons a args ih =>
+    simp only [List.mapM_cons] at h
+    cases ha : F a with
+    | error err => simp only [ha, bind, Except.bind] at h; cases h
+    | ok b =>
+      simp only [ha, bind, Except.bind] at h
+      cases hs : args.mapM F with
+      | error err => simp only [hs, bind, Except.bind] at h; cases h
+      | ok bs =>
+        simp only [hs, bind, Except.bind, pure, Except.pure] at h
+        cases h
+        have hh := hb a (List.mem_cons_self ..) b ha
+        obtain ⟨hl, ht⟩ := ih bs (fun x hx y hy => hb x (List.mem_cons_of_mem _ hx) y hy) hs
+        simp only [List.length_cons, RawExpr.nodesList]
+        omega
+
+/-- Zipping can discard a suffix, but adding one marker to each surviving
+argument costs at most one node per argument of the second list. -/
+theorem zip_map_nodes_bound {α : Type} (F : α → RawExpr → RawExpr)
+    (hb : ∀ a b, (F a b).nodes ≤ b.nodes + 1) (xs : List α) (args : List RawExpr) :
+    RawExpr.nodesList ((xs.zip args).map fun p => F p.1 p.2) ≤
+      RawExpr.nodesList args + args.length := by
+  induction xs generalizing args with
+  | nil => simp only [List.zip_nil_left, List.map_nil, RawExpr.nodesList]; omega
+  | cons a xs ih =>
+    cases args with
+    | nil => simp only [List.zip_nil_right, List.map_nil, RawExpr.nodesList, List.length_nil]; omega
+    | cons b args =>
+      have hh := hb a b
+      have ht := ih args
+      simp only [List.zip_cons_cons, List.map_cons, RawExpr.nodesList, List.length_cons]
+      omega
+
+/-- The comparison/bitwise arm spends at most three nodes on each implicit
+byte widening, exactly the reserve retained by its two recursive operands. -/
+theorem bytesPure_binop_nodes (C : Contract) (Γ : ECtx) (op : BinOp) (a b out : RawExpr)
+    (ha : ∀ a', bytesPure C Γ a = .ok a' → a'.nodes + 3 ≤ 4 * a.nodes)
+    (hb : ∀ b', bytesPure C Γ b = .ok b' → b'.nodes + 3 ≤ 4 * b.nodes)
+    (h : bytesPure C Γ (.binop op a b) = .ok out) :
+    out.nodes + 3 ≤ 4 * (RawExpr.binop op a b).nodes := by
+  rw [bytesPure_binop] at h
+  cases ea : bytesPure C Γ a with
+  | error err => simp only [ea, bind, Except.bind] at h; cases h
+  | ok a' =>
+    cases eb : bytesPure C Γ b with
+    | error err => simp only [ea, eb, bind, Except.bind] at h; cases h
+    | ok b' =>
+      have hna := ha a' ea
+      have hnb := hb b' eb
+      simp only [ea, eb, bind, Except.bind] at h
+      have hwide (hw : (do
+          let a'' ← toBytesAt? C Γ (joinBytes (bytesOf? C Γ a) (bytesOf? C Γ b)) a a'
+          let b'' ← toBytesAt? C Γ (joinBytes (bytesOf? C Γ a) (bytesOf? C Γ b)) b b'
+          pure (RawExpr.binop op a'' b'')) = .ok out) :
+          out.nodes + 3 ≤ 4 * (RawExpr.binop op a b).nodes := by
+        cases ca : toBytesAt? C Γ (joinBytes (bytesOf? C Γ a) (bytesOf? C Γ b)) a a' with
+        | error err => simp only [ca, bind, Except.bind] at hw; cases hw
+        | ok a'' =>
+          cases cb : toBytesAt? C Γ (joinBytes (bytesOf? C Γ a) (bytesOf? C Γ b)) b b' with
+          | error err => simp only [ca, cb, bind, Except.bind] at hw; cases hw
+          | ok b'' =>
+            simp only [ca, cb, bind, Except.bind, pure, Except.pure] at hw
+            cases hw
+            have hca := toBytesAt?_nodes C Γ _ a a' a'' ca
+            have hcb := toBytesAt?_nodes C Γ _ b b' b'' cb
+            simp only [RawExpr.nodes]
+            omega
+      cases op <;> simp only [Bool.true_eq, Bool.false_eq_true, if_true, if_false, pure_bind] at h
+      all_goals first
+        | exact hwide h
+        | (cases h; simp only [RawExpr.nodes]; omega)
+
+/-- A tuple retains an additional node per output element, enough for the
+ABI call arm to mark each element without exceeding the affine bound. -/
+theorem bytesPure_tuple_nodes (C : Contract) (Γ : ECtx) (args : List RawExpr) (out : RawExpr)
+    (hb : ∀ a, a ∈ args → ∀ b, bytesPure C Γ a = .ok b → b.nodes + 3 ≤ 4 * a.nodes)
+    (h : bytesPure C Γ (.tuple args) = .ok out) :
+    out.nodes + 3 + (match out with | .tuple bs => bs.length | _ => 0) ≤
+      4 * (RawExpr.tuple args).nodes := by
+  rw [bytesPure_tuple] at h
+  cases hs : args.mapM (bytesPure C Γ) with
+  | error err => simp only [hs, bind, Except.bind] at h; cases h
+  | ok bs =>
+    simp only [hs, bind, Except.bind, pure, Except.pure] at h
+    cases h
+    obtain ⟨_, hn⟩ := mapM_nodes_bound (bytesPure C Γ) args bs hb hs
+    simp only [RawExpr.nodes]
+    omega
+
 end Solidity.ElabV3
