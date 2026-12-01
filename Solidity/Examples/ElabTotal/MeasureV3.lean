@@ -41,8 +41,8 @@ example [FreshNames] (hoist : RawExpr → ElabM (SProg C0 × RawExpr))
     sc st st' m m' (P, sS) h
   cases he
 
-/-- Comparing bytes1 and bytes2 variables inserts a widening operation.
-The local affine proof accounts for this increase in syntax size. -/
+/-- Width metadata for bytes1 and bytes2 names causes implicit widening.
+This checks preprocessing growth, not successful typed elaboration. -/
 example : let C := { C0 with widths := [("a#bytes", 1), ("b#bytes", 2)] }
     ∃ out, bytesPure C {} (.binop .eqB (.name "a") (.name "b")) = .ok out ∧
       3 < out.nodes ∧ out.nodes + 3 ≤ 4 * 3 := by
