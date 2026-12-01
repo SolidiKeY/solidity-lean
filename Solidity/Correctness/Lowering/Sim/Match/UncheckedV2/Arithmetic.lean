@@ -86,8 +86,8 @@ theorem block_run {E : Source.Env} {R : List Source.STy} {M : Bool} {Γ : Source
     pure_bind]
   rfl
 
-/-- Lift an RHS execution through assignment and an unchecked block. Preserve
-its state effects on success and failure; only success writes the destination. -/
+/-- Lift RHS execution through assignment and an unchecked block, preserving
+successful locals and both outcomes’ global poststates. Only success writes. -/
 private theorem assignment_block_run {E : Source.Env} {R : List Source.STy} {M : Bool}
     {Γ : Source.RCtx} {τ : Source.STy} (G : Source.Glob E) (F : Source.Fr)
     (n nps : Nat) (ph : Option (Source.Ph E)) (src after : Source.EMState E Γ)
