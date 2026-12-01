@@ -1,5 +1,14 @@
 #!/usr/bin/env node
 'use strict';
+// Run: bash scripts/ci/editor-perf.sh (uses existing SOLKEY_ROOT compiler setup).
+// Suggested shared CI step, intentionally not wired here:
+//   - run: bash scripts/ci/editor-perf.sh
+// Corpus is every recursive .sol file, never Lean modules or AST fixtures.
+// Real compiler/fingerprints/LSP framing; VS Code APIs mocked, no renderer timing.
+// Fixture counterexamples below are injected transport data, not Lean proofs.
+// One full unrecorded feature trial, then 20 samples per file; cold analysis
+// reported separately. Nearest-rank percentiles and strict per-file budgets.
+
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {PassThrough}=require('node:stream');
