@@ -80,3 +80,9 @@ test('executed classifications reject a changed observation or test contract bin
   data.verification.probeBinding = '0'.repeat(64);
   assert.throws(() => validateVerification(data, loaded.inventory), /probe contract changed/);
 });
+
+test('audit rejects observations spanning a probe or test contract change', () => {
+  const {validateStableBinding} = require('../../parity/row-audit.cjs');
+  assert.doesNotThrow(() => validateStableBinding('original-bytes', 'original-bytes'));
+  assert.throws(() => validateStableBinding('original-bytes', 'changed-bytes'), /contract changed during/);
+});

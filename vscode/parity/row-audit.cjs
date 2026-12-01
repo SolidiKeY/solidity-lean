@@ -76,11 +76,15 @@ function recordCatalog(data, report, fingerprint, probeBinding) {
   delete verification.stale;
   return {...data, verification};
 }
+function validateStableBinding(before, after) {
+  assert.equal(after, before, 'executable probe/test contract changed during row observation');
+}
 async function audit({budgetMs = 180000, record = false} = {}) {
   const started = performance.now(), fingerprint = candidateFingerprint();
   const loaded = require('./inventory.cjs').checkOffline();
   const v = validateVerification(loaded.data, loaded.inventory, {record});
   const probes = require('./row-probes/index.cjs');
+  const probeBinding = probes.binding();
   const inventory = loaded.inventory || probes.fromCatalog(v);
   probes.validateRows(inventory);
   const nested = fs.readdirSync(path.join(root, 'vscode/test/parity-rows')).filter(name => name.endsWith('.test.cjs')).map(name => 'vscode/test/parity-rows/' + name);
@@ -107,7 +111,8 @@ async function audit({budgetMs = 180000, record = false} = {}) {
     assert.equal(candidateFingerprint(), fingerprint, 'candidate changed during row observation');
     const elapsedMs = performance.now() - started;
     assert.ok(elapsedMs < budgetMs && !controller.signal.aborted, 'complete offline audit exceeded wall time budget');
-    const updated = recordCatalog(loaded.data, report, fingerprint, probes.binding());
+    validateStableBinding(probeBinding, probes.binding());
+    const updated = recordCatalog(loaded.data, report, fingerprint, probeBinding);
     if (record) {
       const bytes = JSON.stringify(updated, null, 2) + '\n';
       assert.ok(Buffer.byteLength(bytes) <= 204800, 'classification catalog exceeds unchanged 200KB file limit');
@@ -118,7 +123,7 @@ async function audit({budgetMs = 180000, record = false} = {}) {
     }
     return {...report, elapsedMs, controlsElapsedMs: observed.elapsedMs, inputMode: loaded.mode,
       counts: Object.fromEntries(['pass', 'fail', 'missing', 'notApplicable'].map(status => [status, report.results.filter(row => row.status === status).length])),
-      fullParityEstablished: false, rowProbesComplete: true, executionStatus: 'executed-row-probes', nativePrerequisites: ctx.nativePrerequisites, runtime: ctx.runtime, registrations: ctx.registrations, candidateFingerprint: fingerprint, probeBinding: probes.binding()};
+      fullParityEstablished: false, rowProbesComplete: true, executionStatus: 'executed-row-probes', nativePrerequisites: ctx.nativePrerequisites, runtime: ctx.runtime, registrations: ctx.registrations, candidateFingerprint: fingerprint, probeBinding};
   } finally {clearTimeout(timer);}
 }
 async function main(args = process.argv.slice(2)) {
@@ -132,5 +137,5 @@ async function main(args = process.argv.slice(2)) {
   }
   console.log(JSON.stringify({rows: report.results.length, counts: report.counts, elapsedMs: report.elapsedMs, inputMode: report.inputMode, fullParityEstablished: false, rowProbesComplete: report.rowProbesComplete}));
 }
-module.exports = {expandVerification, candidateFingerprint, validateVerification, validateObserved, recordCatalog, audit, main};
+module.exports = {validateStableBinding, expandVerification, candidateFingerprint, validateVerification, validateObserved, recordCatalog, audit, main};
 if (require.main === module) main().catch(error => {console.error(error.stack); process.exitCode = 1;});
