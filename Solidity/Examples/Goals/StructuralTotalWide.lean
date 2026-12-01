@@ -1,3 +1,9 @@
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyScalars
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyStorage
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyAliasRebind
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyAliasDecl
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyNewArray
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyRootAllocation
 import Solidity.Backend.CompilerTotalWideStructuralConstruction
 import Solidity.Backend.CompilerTotalWideStructuralFixed
 import Solidity.Backend.CompilerTotalWideStructuralConstructionRebind
@@ -1213,5 +1219,103 @@ example (src : Idx Γ (.mem (.array .uint))) (hm) (root : Name)
   refine ⟨out, ho, ?_⟩
   simpa only [AliasEnv.after, AliasEnv.restrict, AliasEnv.meet, Nat.sub_self, List.drop_zero,
     List.map_cons, List.map_nil, List.zipWith_cons_cons, List.zipWith_nil_left, ↓reduceIte] using hf
+
+-- Storage-copy leaves expose both representation directions to later composition.
+example (b : Nat) (K : AliasEnv) (i : Idx Γ (.val .uint)) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.assignLocal i (.simple (.lit 1 rfl))) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyAssignLocalSyntax_iff b i _).mp (.assignLocal i (.core (.simple (.lit 1 rfl))))
+
+example (b : Nat) (K : AliasEnv) (x : Var) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K) (.declLocal .uint x none) = some out ∧
+      out.frag = AliasEnv.toFrag (.val .uint :: Γ) (.stable :: K) :=
+  (memoryCopyDeclLocalSyntax_iff b .uint x none).mp (.declLocal _ _ _ (by intro e h; cases h))
+
+example (b : Nat) (K : AliasEnv) (root : Name) (hr : C.rootType root = some .uint) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.assign (.root root hr) (.val (.simple (.lit 1 rfl)))) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyStorageWriteSyntax_iff b _ _).mp (.storageWrite (.root false root hr) (.core (.simple (.lit 1 rfl))))
+
+example (b : Nat) (K : AliasEnv) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.require (.simple (.bool true))) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyRequireSyntax_iff b _).mp (.require (.core (.simple (.bool true))))
+
+example (b : Nat) (K : AliasEnv) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K) .revert = some out ∧
+      out.frag = AliasEnv.toFrag Γ K := (memoryCopyRevertSyntax_iff b).mp (.revert K)
+
+example (b : Nat) (K : AliasEnv) (R : RefTy) (dst src : Idx Γ (.mem R)) (hm) (x : Var) :
+    (∃ out, Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.alias (.var src hm))) = some out ∧ out.frag = AliasEnv.toFrag Γ K) ∧
+    (∃ out, Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.declMem R x (some (.alias (.var src hm))) rfl hm) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem R :: Γ) (.stable :: K)) :=
+  ⟨(memoryCopyAliasRebindSyntax_iff b dst _).mp (.rebindMem dst (.alias (.local src hm))),
+    (memoryCopyAliasDeclSyntax_iff b R x _ hm).mp (.declMem R x _ rfl hm (.explicit (.alias (.local src hm))))⟩
+
+example (K : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) (x : Var) :
+    (∃ out, Evm.Memory.StorageCopy.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.newArr (.lit 1 rfl) rfl)) = some out ∧ out.frag = AliasEnv.toFrag Γ K) ∧
+    (∃ out, Evm.Memory.StorageCopy.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.array .uint) x (some (.newArr (.lit 1 rfl) rfl)) rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.array .uint) :: Γ) (.stable :: K)) :=
+  ⟨(memoryCopyNewArrayRebindSyntax_iff 1 .uint dst _ rfl).mp (.rebindMem dst (.newArray .uint rfl (by decide) (.lit 1 rfl))),
+    (memoryCopyNewArrayDeclSyntax_iff 1 .uint x _ rfl).mp (.declMem _ x _ rfl rfl (.explicit (.newArray .uint rfl (by decide) (.lit 1 rfl))))⟩
+
+example (K : AliasEnv) (s root : Name) (hr : C.rootType root = some (.ref (.struct s)))
+    (hm) (dst : Idx Γ (.mem (.struct s))) (x : Var) (hf : FiniteCopyFieldsSyntax C s (Semantics.structDef s)) :
+    (∃ out, Evm.Memory.StorageCopy.compileStmt 1 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.copy (.loc (.root root hr)) hm)) = some out ∧ out.frag = AliasEnv.toFrag Γ K) ∧
+    (∃ out, Evm.Memory.StorageCopy.compileStmt 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.struct s) x (some (.copy (.loc (.root root hr)) hm)) rfl hm) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.struct s) :: Γ) (.stable :: K)) :=
+  ⟨(memoryCopyCopyRebindSyntax_iff 1 s dst root hr hm).mp (.rebindMem dst (.copyStruct root hr hm (by decide) hf)),
+    (memoryCopyCopyDeclSyntax_iff 1 s x root hr hm).mp (.declMem _ x _ rfl hm (.explicit (.copyStruct root hr hm (by decide) hf)))⟩
+
+-- Array copies work at zero base and invalidate indexed aliases exactly.
+example (src : Idx Γ (.mem (.array .uint))) (hm) (root : Name)
+    (hr : C.rootType root = some (.array .uint)) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 0 (AliasEnv.toFrag Γ [.indexed, .stable])
+      (.assignFromMem (.root root hr) (.var src hm)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ [.unreadable, .stable] :=
+  (memoryCopyArraySyntax_iff 0 _ _).mp (.arrayCopy (.root false root hr) (.local src hm))
+
+example (b : Nat) (K L : AliasEnv) (s : Name) (dst : Loc C Γ (.struct s)) (src : MPath C Γ (.struct s))
+    (h : ∃ out, Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.assignFromMem dst src) = some out ∧ out.frag = AliasEnv.toFrag Γ L) :
+    MemoryCopyStmtSyntax b K (.assignFromMem dst src) L := (memoryCopyStructSyntax_iff b dst src).mpr h
+
+-- Allocation cannot be admitted at zero base by an unrestricted certificate.
+example (K L : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) : ¬ ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.newArr (.lit 1 rfl) rfl)) = some out ∧ out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (memoryCopyNewArrayRebindSyntax_iff 0 .uint dst (.lit 1 rfl) rfl).mpr h
+  cases hs with | rebindMem _ hr => cases hr with | newArray _ _ hb _ => exact Nat.lt_irrefl _ hb
+
+-- Nested field aliases are supported at zero base; no allocation is involved.
+example (K : AliasEnv) (s : Name) (R : RefTy) (src : Idx Γ (.mem (.struct s))) (hm)
+    (f : Name) (hf : C.fieldType s f = some (.ref R)) (hR) (x : Var) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.declMem R x (some (.alias (.loc (.field (.var src hm) f hf)))) rfl hR) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem R :: Γ) (.stable :: K) :=
+  (memoryCopyAliasDeclSyntax_iff 0 R x _ hR).mp
+    (.declMem R x _ rfl hR (.explicit (.alias (.field _ hf (.local src hm)))))
+
+-- A supported struct copy preserves even indexed entries, unlike array copying.
+example (K : AliasEnv) (s : Name) (src : Idx Γ (.mem (.struct s))) (hm) (root : Name)
+    (hr : C.rootType root = some (.ref (.struct s))) (hf : PrimitiveFieldsSyntax (Semantics.structDef s))
+    (hs : Evm.static (.ref (.struct s)) = true) (hn : (Semantics.structDef s).length < Evm.W) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.assignFromMem (.root root hr) (.var src hm)) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (memoryCopyStructSyntax_iff 0 _ _).mp (.structCopy (.root false root hr) (.local src hm) hf hs hn)
+
+example (b : Nat) (K : AliasEnv) (x : Var) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.declLocal .bool x (some (.simple (.bool true)))) = some out ∧
+      out.frag = AliasEnv.toFrag (.val .bool :: Γ) (.stable :: K) :=
+  (memoryCopyDeclLocalSyntax_iff b .bool x _).mp
+    (.declLocal _ _ _ (by intro e h; cases h; exact .core (.simple (.bool true))))
 
 end Solidity.Examples.Goals.StructuralTotalWide

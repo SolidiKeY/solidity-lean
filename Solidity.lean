@@ -224,8 +224,14 @@ import Solidity.Backend.CompilerTotalWideStructuralMemoryAliasRebind
 import Solidity.Backend.CompilerTotalWideStructuralMemoryAllocationField
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCaptures
 import Solidity.Backend.CompilerTotalWideStructuralMemoryConverse
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyAliasDecl
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyAliasRebind
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyAllocation
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyFields
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyNewArray
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyRootAllocation
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyScalars
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyStorage
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaultDecl
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaults
@@ -2181,6 +2187,7 @@ import Solidity.Correctness.Elab.CallMemoryDispatch
 import Solidity.Correctness.Elab.CallValueCongruence
 import Solidity.Correctness.Elab.Congruence
 import Solidity.Correctness.Elab.HashCongruence
+import Solidity.Correctness.Elab.HoistArrayCongruence
 import Solidity.Correctness.Elab.HoistBasicCongruence
 import Solidity.Correctness.Elab.HoistBranchCongruence
 import Solidity.Correctness.Elab.HoistCongruence
@@ -2355,6 +2362,7 @@ import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
+import Solidity.Correctness.Lowering.Total.PrefixProjection
 import Solidity.Correctness.Lowering.Total.Production
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Rows
