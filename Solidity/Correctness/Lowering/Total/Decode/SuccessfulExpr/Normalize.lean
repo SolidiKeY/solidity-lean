@@ -2,6 +2,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
 import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
 import Solidity.Correctness.Lowering.Total.CalleeInference.Dispatch
 import Solidity.Correctness.Lowering.Total.CalleeSelection
+import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
 
 /-! Normalization equations for the actual producer and Source inference.
 The child inference equations remain local obligations at the indicated fuel.
@@ -579,6 +580,56 @@ theorem orderNamed_wrapping (C : Contract) (op : WrapOp) {funs a b a' b' sa sb}
   refine ⟨?_, ⟨.wrapping op hs ht⟩⟩
   rw [orderNamed_children (show orderNamedStep funs (.binop op.raw a b) = .ok (.binop op.raw a b) from rfl)]
   simp only [descend, ha, hb, bind, pure, Except.bind, Except.pure]
+
+/-- Actual normalized arithmetic wrapping constructs both real common-type
+conversions and independent child modes. All Source branch guards remain local. -/
+theorem orderNamed_wrapping_arith (C : Contract) (op : WrapOp)
+    {funs a b a' b' sa sb τa τb τ n}
+    {da : Typed Γ sa τa} {db : Typed Γ sb τb}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op.raw a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op.raw a b)) b = .ok b')
+    (ca : Input T R C a' sa) (cb : Input T R C b' sb)
+    (kind : (op.syntax sa sb).binOp? = some (.arith, sa, sb))
+    (constant : (op.syntax sa sb).const = none)
+    (ia : Typed.inferN n Γ sa = some ⟨τa, da⟩)
+    (ib : Typed.inferN n Γ sb = some ⟨τb, db⟩)
+    (common : STy.common? Γ.isBase Γ.mapFree τa τb = some τ)
+    (numeric : τ.isNumeric = true)
+    (division : ((op.syntax sa sb).isDivMod && τb.isZeroConst) = false)
+    (ma mb : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (op.syntax sa sb) τ := .arith kind da db common numeric division
+    let left := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient
+      (Source.common?_left common)
+    let right := (⟨db.toR, mb⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τb).convert ambient
+      (Source.common?_right common)
+    let built := AnnotatedExpr.Expr.binary (op.syntax sa sb).binOpName false left right
+    (.binop op.raw a b : RawExpr).orderNamed funs = .ok (.binop op.raw a' b') ∧
+      Nonempty (Input T R C (.binop op.raw a' b') (op.syntax sa sb)) ∧
+      Typed.inferN (n + 1) Γ (op.syntax sa sb) = some ⟨τ, dt⟩ ∧
+      built.erase = dt.toR ∧ built.mode [] = false ∧
+      (∀ path, built.mode (0 :: 0 :: path) = ma path) ∧
+      (∀ path, built.mode (1 :: 0 :: path) = mb path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 2) plan known = Source.withLibraryCalldata known τ (do
+          let (x, y) ← match G.pipeline with
+            | .legacy => do let y ← right.eval G F fuel plan known
+                            let x ← left.eval G F fuel plan known
+                            pure (x, y)
+            | .viaIR => do let x ← left.eval G F fuel plan known
+                           let y ← right.eval G F fuel plan known
+                           pure (x, y)
+          return .val (← Source.EM.lift (Source.binVal false (op.syntax sa sb).binOpName
+            (← Source.getV x) (← Source.getV y))))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_wrapping C op ha hb ca cb
+  refine ⟨run, carrier, ?_, rfl, rfl, (fun _ => rfl), (fun _ => rfl), ?_⟩
+  · rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, ia, ib]
+    exact ArithmeticInference.inferBin_arith kind common numeric division
+  · intro G F fuel plan known
+    apply AnnotatedExpr.Expr.eval_binary
+    cases op <;> rfl
 
 /-- Array allocation normalization keeps the actual type-name lookup and size carrier. -/
 theorem orderNamed_newArr (C : Contract) {funs U n n' t s}
