@@ -46,7 +46,7 @@ example : run (writeSlot ⟨0, by decide⟩) [dirtyWord] = none := rfl
 example : step (readSlot ⟨15, by decide⟩) (List.replicate 15 0) = none := by decide +kernel
 example : run (writeSlot ⟨15, by decide⟩) (dirtyWord :: List.replicate 15 0) = none :=
   write_slot_underflow _ _ _ (by decide)
-example : ¬ ∃ i : Fin 17, i.val = 16 ∧ i.val < 16 := by decide
+example : ¬ ∃ i : Fin 17, i.val = 16 ∧ i.val < 16 := fun ⟨i,h,lt⟩ => Nat.ne_of_lt lt h
 
 example : stackBound (writeSlot ⟨15, by decide⟩) 1024 = true := by decide +kernel
 example : stackBound (writeSlot ⟨15, by decide⟩) 1025 = false := by decide +kernel
