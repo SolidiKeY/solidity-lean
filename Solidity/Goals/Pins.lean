@@ -6,6 +6,7 @@ import Solidity.Goals.ProseRatioRuleSound
 import Solidity.Goals.ProseCalibrated
 import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.AuditData
+import Solidity.Goals.YulAcceptedCompilesWithArtifact
 
 /-! Reviewed goal-statement pins, recomputed during elaboration (H503). -/
 
@@ -50,3 +51,9 @@ import Solidity.Goals.AuditData
   83 45 138 13 82 115 144 90
   229 128 251 116 88 119 188 139
   36 69 187 197 189 24 3 96 end gp_fuel 48
+
+#goal_pin Solidity.Goals.yulAcceptedCompilesWithArtifact "H503" gp_bytes
+  44 118 65 160 214 211 117 192
+  244 239 170 227 92 162 63 194
+  138 207 52 7 83 71 247 221
+  229 185 200 236 76 16 240 215 end gp_fuel 96
