@@ -1,3 +1,4 @@
+import Solidity.Backend.CompilerTotalWideStructuralCalls
 import Solidity.Backend.CompilerTotalWideStructuralCallsBase
 import Solidity.Backend.CompilerTotalWideStructuralMemoryLoopScopes
 import Solidity.Backend.CompilerTotalWideStructuralCopyConstruction
@@ -1741,5 +1742,84 @@ example (b n : Nat) : ∃ out,
   rw [callsStatementUsing_ite]
   simp only [callsProgramUsing_nil]
   exact ⟨_, rfl⟩
+
+-- A genuine source-grammar inhabitant, not syntax reconstructed from compilation.
+private theorem emptyNoneCall (b : Nat) (K : AliasEnv) (f : Name) :
+    MemoryCallsStmtSyntax b 1 K (.call f (.nil : Args C Γ []) .none (.nil : Prog C [] [])) K := by
+  apply MemoryCallsStmtSyntax.none 0 f .nil .nil
+  apply MemoryCallsAtDepthSyntax.zero
+  have hnil : FiniteMemoryProgSyntax b K (.nil : Prog C Γ Γ) K := .nil K
+  simpa only [AliasEnv.restrict, Nat.sub_self, List.drop_zero] using
+    (FiniteMemoryProgSyntax.cons (.block (.cons (.block hnil) (.nil _))) (.nil _))
+
+example (b : Nat) (f : Name) :
+    let P : Prog C Γ Γ := .cons (.call f .nil .none (.nil : Prog C [] [])) .nil
+    ∃ candidate result, Goals.AcceptedCoverage.candidate .memoryCalls b P = some candidate ∧
+      Evm.Compiler.compile b (Evm.Frag.init Γ) P = some result ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused candidate L frame = false ↔
+        Goals.AcceptedCoverage.Fits candidate L frame) ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused result L frame = false ↔
+        Goals.AcceptedCoverage.Fits result L frame) := by
+  dsimp only
+  apply (memoryCalls_total C Γ Γ b _).2
+  exact ⟨_, .cons 0 (emptyNoneCall b _ f) (.nil 0 _), rfl⟩
+
+-- Exact depth equivalence preserves unreadable and indexed entries beyond the frame.
+example (b : Nat) (f : Name) : ∃ out,
+    callsAtHeight b 1 (AliasEnv.toFrag Γ [.unreadable, .indexed, .stable])
+      (.cons (.call f .nil .none (.nil : Prog C [] [])) .nil) = some out ∧
+      out.frag = AliasEnv.toFrag Γ [.unreadable, .indexed, .stable] :=
+  (memoryCallsAtDepthSyntax_iff).mp (.cons 0 (emptyNoneCall b _ f) (.nil 0 _))
+
+example (b n : Nat) (K : AliasEnv) (P : Prog C Γ Γ) (out)
+    (h : callsAtHeight b n (AliasEnv.toFrag Γ K) P = some out) :
+    MemoryCallsAtDepthSyntax b n K P (AliasEnv.ofFrag out.frag) :=
+  memoryCallsAtDepthSyntax_of P K out h
+
+example (b : Nat) (P : Prog C Γ Γ) (r)
+    (h : Goals.AcceptedCoverage.candidate .memoryCalls b P = some r) :
+    ∃ L, MemoryCallsProgSyntax b (AliasEnv.initial Γ) P L :=
+  (memoryCalls_domain_iff b P).mpr ⟨r, h⟩
+
+-- Memory-return restriction drops private-frame aliases and pushes a stable pointer.
+example (f : Name) (r : Var) : ∃ out,
+    callsAtHeight 1 1 (AliasEnv.toFrag Γ [.indexed, .unreadable])
+      (.cons (.call f .nil (.mem (.array .uint) r rfl rfl)
+        (.nil : Prog C [.mem (.array .uint)] [.mem (.array .uint)])) .nil) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.array .uint) :: Γ) [.stable, .indexed, .unreadable] := by
+  apply MemoryCallsAtDepthSyntax.accepts
+  apply MemoryCallsAtDepthSyntax.cons 0
+  · apply MemoryCallsStmtSyntax.mem 0 f .nil (.array .uint) r rfl rfl .nil
+    apply MemoryCallsAtDepthSyntax.zero
+    have hb : FiniteMemoryProgSyntax 1 (.stable :: [.indexed, .unreadable])
+        (.nil : Prog C (.mem (.array .uint) :: Γ) _) (.stable :: [.indexed, .unreadable]) := .nil _
+    simpa only [AliasEnv.restrict, Nat.sub_self, List.drop_zero] using
+      (FiniteMemoryProgSyntax.cons (.declMem _ r none rfl rfl (.array .uint (by decide)))
+        (.cons (.block hb) (.nil _)))
+  · simpa only [AliasEnv.restrict, List.nil_append, List.length_cons, Nat.add_sub_cancel_left,
+      List.drop_succ_cons, List.drop_zero] using
+      (MemoryCallsAtDepthSyntax.nil (C := C) (Γ := .mem (.array .uint) :: Γ) (b := 1)
+        0 [.stable, .indexed, .unreadable])
+
+-- Two nested source calls consume two levels; the inhabitant is built compositionally.
+example (b : Nat) (K : AliasEnv) (f g : Name) : ∃ out,
+    callsAtHeight b 2 (AliasEnv.toFrag Γ K)
+      (.cons (.call f .nil .none (.cons (.call g .nil .none (.nil : Prog C [] [])) .nil)) .nil) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K := by
+  apply MemoryCallsAtDepthSyntax.accepts
+  apply MemoryCallsAtDepthSyntax.cons 1
+  · apply MemoryCallsStmtSyntax.none 1 f .nil _
+    have inner : MemoryCallsAtDepthSyntax b 1 K
+        (.cons (.call g .nil .none (.nil : Prog C [] [])) (.nil : Prog C Γ Γ)) K :=
+      .cons 0 (emptyNoneCall b K g) (.nil 0 K)
+    simpa only [AliasEnv.restrict, Nat.sub_self, List.drop_zero] using
+      (MemoryCallsAtDepthSyntax.cons 0 (.block 0 (.cons 0 (.block 0 inner) (.nil 0 _))) (.nil 0 _))
+  · exact .nil 1 _
+
+-- A memory-return default allocation still refuses base zero.
+example (f : Name) (r : Var) :
+    Goals.AcceptedCoverage.candidate .memoryCalls 0
+      (.cons (.call f (.nil : Args C Γ []) (.mem (.array .uint) r rfl rfl)
+        (.nil : Prog C [.mem (.array .uint)] [.mem (.array .uint)])) .nil) = none := rfl
 
 end Solidity.Examples.Goals.StructuralTotalWide
