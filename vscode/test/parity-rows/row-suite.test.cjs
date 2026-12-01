@@ -55,11 +55,11 @@ test('committed classification catalog covers the exact restored inventory or di
   const {checkOffline} = require('../../parity/inventory.cjs');
   const {validateVerification} = require('../../parity/row-audit.cjs');
   const loaded = checkOffline();
-  const catalog = validateVerification(loaded.data, loaded.inventory, {record: true});
+  const catalog = validateVerification(loaded.data, loaded.inventory, {execution: true});
   assert.equal(catalog.rows.length, loaded.data.inventory.rows);
   const bad = structuredClone(loaded.data);
   bad.verification.rows[0][2] = 'unexamined';
-  assert.throws(() => validateVerification(bad, loaded.inventory, {record: true}), /unexamined/);
+  assert.throws(() => validateVerification(bad, loaded.inventory, {execution: true}), /unexamined/);
 });
 test('audit refuses uncited infrastructure and unmatched global failures', () => {
   const {validateObserved} = require('../../parity/row-audit.cjs');
@@ -80,9 +80,34 @@ test('executed classifications reject a changed observation or test contract bin
   data.verification.probeBinding = '0'.repeat(64);
   assert.throws(() => validateVerification(data, loaded.inventory), /probe contract changed/);
 });
-
-test('audit rejects observations spanning a probe or test contract change', () => {
-  const {validateStableBinding} = require('../../parity/row-audit.cjs');
-  assert.doesNotThrow(() => validateStableBinding('original-bytes', 'original-bytes'));
-  assert.throws(() => validateStableBinding('original-bytes', 'changed-bytes'), /contract changed during/);
+test('fresh execution admission allows old source provenance but never stale inventory evidence', () => {
+  const {checkOffline} = require('../../parity/inventory.cjs');
+  const {validateVerification} = require('../../parity/row-audit.cjs');
+  const loaded = checkOffline();
+  for (const field of ['candidateFingerprint', 'probeBinding']) {
+    const data = structuredClone(loaded.data);
+    data.verification[field] = '0'.repeat(64);
+    assert.throws(() => validateVerification(data, loaded.inventory), /changed/);
+    assert.doesNotThrow(() => validateVerification(data, loaded.inventory, {execution: true}));
+  }
+  for (const mutate of [data => {data.verification.stale = true;}, data => {data.verification.inventorySha256 = '0'.repeat(64);}, data => {data.verification.rows.pop();}]) {
+    const data = structuredClone(loaded.data); mutate(data);
+    assert.throws(() => validateVerification(data, loaded.inventory, {execution: true}), /stale|binding|count/);
+  }
+});
+test('fresh execution refuses classification meaning drift even when status is unchanged', () => {
+  const {validateCurrentResults} = require('../../parity/row-audit.cjs');
+  const original = [{id: 'row', feature: 'feature', status: 'fail', mode: 'injected', reason: 'original predicate unmet'}];
+  assert.doesNotThrow(() => validateCurrentResults(original, original));
+  for (const field of ['id', 'feature', 'status', 'mode', 'reason']) {
+    const fresh = structuredClone(original); fresh[0][field] = 'changed';
+    assert.throws(() => validateCurrentResults(fresh, original), /fresh observations/);
+  }
+});
+test('fresh execution refuses source or observer/test mutation during the run', () => {
+  const {validateExecutionBindings} = require('../../parity/row-audit.cjs');
+  const before = {candidate: 'source', probe: 'tests'};
+  assert.doesNotThrow(() => validateExecutionBindings(before, before));
+  assert.throws(() => validateExecutionBindings(before, {...before, candidate: 'different'}), /candidate changed/);
+  assert.throws(() => validateExecutionBindings(before, {...before, probe: 'different'}), /contract changed/);
 });

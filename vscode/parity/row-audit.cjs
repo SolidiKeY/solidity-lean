@@ -23,13 +23,15 @@ function expandVerification(v) {
     return {id, feature, status, mode, reason: v.definitions.reasons[reasonIndex], testFiles: v.definitions.testSets[testSetIndex], evidence: v.definitions.evidenceSets[evidenceSetIndex], originalStatus, boundedControlCandidate};
   })};
 }
-function validateVerification(data, inventory, {record = false} = {}) {
+function validateVerification(data, inventory, {record = false, execution = false} = {}) {
   const v = expandVerification(data.verification);
   assert.equal(v?.schemaVersion, 1, 'row classifications required');
   if (!record) assert.ok(v.stale !== true, 'verification is stale after inventory save: rerun row probes');
   if (!record) assert.equal(v.inventorySha256, data.inventory.sha256, 'classification payload binding changed');
-  if (!record) assert.equal(v.candidateFingerprint, candidateFingerprint(), 'candidate changed: rerun and review row classifications');
-  if (!record && v.rowProbesComplete) assert.equal(v.probeBinding, require('./row-probes/index.cjs').binding(), 'executable probe contract changed: rerun row probes');
+  // Execution admission is not reuse of an old receipt: audit() must still run
+  // every current probe and validate both live bindings plus classification meaning.
+  if (!record && !execution) assert.equal(v.candidateFingerprint, candidateFingerprint(), 'candidate changed: rerun and review row classifications');
+  if (!record && !execution && v.rowProbesComplete) assert.equal(v.probeBinding, require('./row-probes/index.cjs').binding(), 'executable probe contract changed: rerun row probes');
   assert.equal(v.rows.length, data.inventory.rows, 'classification count mismatch');
   assert.equal(new Set(v.rows.map(row => row.id)).size, v.rows.length, 'duplicate classifications');
   const features = new Set(v.rows.filter(row => row.id === row.feature).map(row => row.id));
@@ -76,15 +78,21 @@ function recordCatalog(data, report, fingerprint, probeBinding) {
   delete verification.stale;
   return {...data, verification};
 }
-function validateStableBinding(before, after) {
-  assert.equal(after, before, 'executable probe/test contract changed during row observation');
+function validateCurrentResults(results, catalog) {
+  const meaning = row => [row.id, row.feature, row.status, row.mode, row.reason];
+  assert.deepEqual(results.map(meaning), catalog.map(meaning), 'recorded classifications differ from fresh observations (id/feature/status/mode/reason)');
+}
+function validateExecutionBindings(before, after) {
+  assert.equal(after.candidate, before.candidate, 'candidate changed during row observation');
+  assert.equal(after.probe, before.probe, 'probe/test contract changed during row observation');
 }
 async function audit({budgetMs = 180000, record = false} = {}) {
   const started = performance.now(), fingerprint = candidateFingerprint();
   const loaded = require('./inventory.cjs').checkOffline();
-  const v = validateVerification(loaded.data, loaded.inventory, {record});
+  const v = validateVerification(loaded.data, loaded.inventory, {record, execution: true});
   const probes = require('./row-probes/index.cjs');
   const probeBinding = probes.binding();
+  const recordedBindingsMatch = v.candidateFingerprint === fingerprint && v.probeBinding === probeBinding;
   const inventory = loaded.inventory || probes.fromCatalog(v);
   probes.validateRows(inventory);
   const nested = fs.readdirSync(path.join(root, 'vscode/test/parity-rows')).filter(name => name.endsWith('.test.cjs')).map(name => 'vscode/test/parity-rows/' + name);
@@ -108,10 +116,9 @@ async function audit({budgetMs = 180000, record = false} = {}) {
     const plan = Object.fromEntries(v.rows.map(entry => [entry.id, {...entry, mode: results.get(entry.id).mode, probe: async () => results.get(entry.id)}]));
     const report = await run(inventory, plan, {budgetMs});
     assert.deepEqual(ctx.missingAssertions, [], 'an exact row assertion binding was not executed');
-    assert.equal(candidateFingerprint(), fingerprint, 'candidate changed during row observation');
+    validateExecutionBindings({candidate: fingerprint, probe: probeBinding}, {candidate: candidateFingerprint(), probe: probes.binding()});
     const elapsedMs = performance.now() - started;
     assert.ok(elapsedMs < budgetMs && !controller.signal.aborted, 'complete offline audit exceeded wall time budget');
-    validateStableBinding(probeBinding, probes.binding());
     const updated = recordCatalog(loaded.data, report, fingerprint, probeBinding);
     if (record) {
       const bytes = JSON.stringify(updated, null, 2) + '\n';
@@ -119,11 +126,11 @@ async function audit({budgetMs = 180000, record = false} = {}) {
       const file = path.join(root, 'docs/dafny-editor-features.json'), temp = file + '.row-audit.tmp';
       fs.writeFileSync(temp, bytes); fs.renameSync(temp, file);
     } else if (v.rowProbesComplete) {
-      assert.deepEqual(report.results.map(row => [row.id, row.status]), v.rows.map(row => [row.id, row.status]), 'recorded classifications differ from executed observations');
+      validateCurrentResults(report.results, v.rows);
     }
     return {...report, elapsedMs, controlsElapsedMs: observed.elapsedMs, inputMode: loaded.mode,
       counts: Object.fromEntries(['pass', 'fail', 'missing', 'notApplicable'].map(status => [status, report.results.filter(row => row.status === status).length])),
-      fullParityEstablished: false, rowProbesComplete: true, executionStatus: 'executed-row-probes', nativePrerequisites: ctx.nativePrerequisites, runtime: ctx.runtime, registrations: ctx.registrations, candidateFingerprint: fingerprint, probeBinding};
+      fullParityEstablished: false, rowProbesComplete: true, executionStatus: 'executed-row-probes', nativePrerequisites: ctx.nativePrerequisites, runtime: ctx.runtime, registrations: ctx.registrations, candidateFingerprint: fingerprint, probeBinding, recordedBindingsMatch, freshExecutionValid: true, catalogRecorded: record};
   } finally {clearTimeout(timer);}
 }
 async function main(args = process.argv.slice(2)) {
@@ -135,7 +142,7 @@ async function main(args = process.argv.slice(2)) {
     assert.ok(path.isAbsolute(output) && !path.resolve(output).startsWith(root + path.sep), 'run evidence must stay outside the code checkout');
     fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n');
   }
-  console.log(JSON.stringify({rows: report.results.length, counts: report.counts, elapsedMs: report.elapsedMs, inputMode: report.inputMode, fullParityEstablished: false, rowProbesComplete: report.rowProbesComplete}));
+  console.log(JSON.stringify({rows: report.results.length, counts: report.counts, elapsedMs: report.elapsedMs, inputMode: report.inputMode, fullParityEstablished: false, rowProbesComplete: report.rowProbesComplete, freshExecutionValid: report.freshExecutionValid, recordedBindingsMatch: report.recordedBindingsMatch}));
 }
-module.exports = {validateStableBinding, expandVerification, candidateFingerprint, validateVerification, validateObserved, recordCatalog, audit, main};
+module.exports = {expandVerification, candidateFingerprint, validateVerification, validateObserved, validateCurrentResults, validateExecutionBindings, recordCatalog, audit, main};
 if (require.main === module) main().catch(error => {console.error(error.stack); process.exitCode = 1;});
