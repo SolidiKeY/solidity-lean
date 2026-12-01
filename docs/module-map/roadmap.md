@@ -85,6 +85,7 @@
 | `DocLint/Model.lean` | Arithmetic over measured prose-checker rows. |
 | `DocLint/Corpus.lean` | Checker-derived corpus and effective policy snapshot. |
 | `DocLint/Clean.lean` | Proof of the documentation lint goal over the checked corpus. |
+| `DocLint/Calibration.lean` | Correspondence with the existing calibrated allowance specification. |
 | `Goals/ElabTotal.lean` | The elaborator-kernel totalization goal `elabKernelTotal` (et3-elab-knot-total), open: the knot of `Syntax/Elab/Stmt.lean` satisfies its defining equations (`ElabKernelFix`, `ElabKernelNames`), admits induction over its successful runs (`ElabKernelInduction`), and the helpers it reaches keep theirs (`ElabKernelHelpers`). |
 | `Examples/Goals/ElabTotal.lean` | Pinned `#roadmap_goal` open check for `elabKernelTotal`, with failing-knot controls. |
 | `Goals/FrontendValidation.lean` | `frontendValidatorsExercised`: external solc execution assumptions and compositional structural acceptance guarantees; frozen inventory of 269 resolving validator names. |
