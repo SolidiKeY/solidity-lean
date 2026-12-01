@@ -8,8 +8,8 @@ import Solidity.Calculus.Closers
 
 Source: <https://github.com/Cyfrin/solidity-by-example.github.io/blob/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/defi/staking-rewards/StakingRewards.sol>.
 `StakingPool.sol` retains the entire original program and IERC20 interface;
-only `@custom:key` specifications are added. H1710 authorizes the existing
-solc importer instead of native `contract!` for this module. The adjacent AST
+only `@custom:key` specifications are added. The existing
+solc importer is authorized instead of native `contract!` for this module. The adjacent AST
 pins the compiler, source digest and analysis settings; it is not an EVM
 execution or compiler-equivalence proof. The importer admits nine explicit functions. The full funding function is
 retained but currently unknown at its nested balanceOf call; the admission pin
