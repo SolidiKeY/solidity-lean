@@ -3,10 +3,8 @@ import Solidity.Syntax.Elab.Stmt
 /-!
 # Unchecked caller entry, v2
 
-Additive versioned entry reusing the existing elaborator callbacks. Consumer
-contracts and full-domain correctness remain under review; the implementation
-and helper equations are not a simulation certificate. Existing elaboration
-and registered goals are unchanged.
+Additive entry reusing elaborator callbacks; full-domain contracts remain under review.
+Helper equations are not simulation certificates; existing goals remain unchanged.
 -/
 namespace Solidity.UncheckedEntryV2
 
@@ -18,9 +16,7 @@ def wrapOp : BinOp → BinOp
   | .pow => .powW
   | op => op
 
-/-- Change arithmetic spelling without evaluating or rejecting an expression.
-Constant rational trees remain intact for the original elaborator to fold and
-check at its original evaluation point. Increments retain their capture form. -/
+/-- Change spelling without evaluation; retain constant folding and increment captures. -/
 def prepareExpr (e : RawExpr) : RawExpr :=
   Id.run (e.mapM fun e => pure <|
     if e.constRat?.isSome then e else
@@ -28,9 +24,7 @@ def prepareExpr (e : RawExpr) : RawExpr :=
     | .binop op a b => .binop (wrapOp op) a b
     | e => e)
 
-/-- Normalize only this statement's evaluated expressions. `prepareList`
-traverses ordinary blocks; explicit mode regions keep their separate entry.
-Loop specifications are not program arithmetic and stay as written. -/
+/-- Normalize evaluated expressions; preserve loop specifications and explicit regions. -/
 def prepareStmt (unchecked : Bool) (s : RawStmt) : RawStmt :=
   if !unchecked then s else
   match s with
@@ -40,9 +34,8 @@ def prepareStmt (unchecked : Bool) (s : RawStmt) : RawStmt :=
   | .forLoop a i c u b => .forLoop a i (c.map prepareExpr) u b
   | s => Id.run (s.mapExprsM (pure ∘ prepareExpr))
 
-/-- The entry prepass visits source blocks once, before elaborator-generated
-helpers exist. Explicit mode regions keep their existing separate entry. In
-particular compound assignments retain their capture protocol and operator. -/
+/-- Visit source blocks before generated helpers; retain explicit mode entries and
+compound-assignment capture protocols and operators. -/
 def prepareList : List RawStmt → List RawStmt
   | [] => []
   | s :: ss =>
@@ -130,12 +123,9 @@ private def one {C : Contract} {Γ : Ctx} : (p : PrimTy) → Val C Γ p
   | .int => .simple (.lit 1 (by decide))
   | .bool => .simple (.bool true)
 
-/-- Convert direct updates only, leaving nested bodies unchanged.
-Touching the RHS retains its failure before target resolution. Assigned
-postfix updates write the target first, then recover the old value at its
-source width, so even an aliased result destination is assigned last. The
-inverse recovers the canonical low-width value; a Source simulation must
-derive canonicality from its existing value relation. -/
+/-- Repair direct updates only; touch the RHS before target resolution.
+Postfix writes the target before its possibly aliased result. Recovering the old
+value needs canonicality derived from the existing Source value relation. -/
 def updateStmt {C : Contract} (n : Nat) (s : SStmt C) : SProg C :=
   match s with
   | ⟨Γ, _, .opAssign op _ _ l r⟩ =>
@@ -154,7 +144,6 @@ def updateStmt {C : Contract} (n : Nat) (s : SStmt C) : SProg C :=
     | _, _ => [s]
   | _ => [s]
 
-
 /-- Direct update repair preserves both the caller's named context and the
 intrinsic output context. This is a helper fact, not a producer naming claim. -/
 theorem updateStmt_context {C : Contract} (n : Nat) (s u : SStmt C)
@@ -171,9 +160,8 @@ theorem updateStmt_context {C : Contract} (n : Nat) (s u : SStmt C)
          | (subst u; exact ⟨rfl, rfl⟩)
          | (rcases hu with rfl | rfl <;> exact ⟨rfl, rfl⟩))
 
-/-- Generated word conversions are pure; source casts stay captures. A narrow
-result retains its cast and width metadata, while a full word needs no capture.
-Defer helper errors to the original validation stage. -/
+/-- Generated word conversions are pure; source casts remain captures. Narrow results
+retain cast/width metadata; helper errors defer to original validation. -/
 private def signedWrapExpr (C : Contract) (Γ : ECtx) (e : RawExpr) : RawExpr :=
   Id.run (e.mapM fun e => pure <| match e with
     | .binop op _ _ =>
@@ -190,10 +178,8 @@ private def signedWrapExpr (C : Contract) (Γ : ECtx) (e : RawExpr) : RawExpr :=
       else e
     | _ => e)
 
-/-- Rewrite only the terminal update; its optional final width guard is
-redundant once that update wraps. Prefix captures and guards stay untouched.
-Only the exact helper suffix shape may use this internal rewrite; its
-equations still need verification before publication. -/
+/-- Repair only a terminal update and its optional width guard; retain prefixes.
+Exact helper-suffix equations still require verification before publication. -/
 private def updateSuffix {C : Contract} (n : Nat) (p : SProg C) : SProg C :=
   match p.getLast? with
   | none => p
@@ -227,9 +213,7 @@ private def updateArm (emit : RawStmt → ElabM (SProg C)) (s : RawStmt) : ElabM
   | .incDec _ l | .assignIncDec _ _ l => updateResult C l (emit s)
   | _ => emit s
 
-/-- Checked scopes use the original computation, including every state layer
-and error. This also dispatches callee and recursive frames after their
-existing helpers reset the reader. -/
+/-- Preserve the complete checked computation, including callee/recursive scope resets. -/
 def inMode {α : Type} (unchecked checked : ElabM α) : ElabM α :=
   fun sc => if sc.unchecked then unchecked sc else checked sc
 
@@ -281,9 +265,8 @@ end
 def elabStmtP (s : RawStmt) : ElabM (SProg C) :=
   inMode (elabStmtsPWith C (stmtUnchecked C) (prepareList [s])) (Solidity.elabStmtP C s)
 
-/-- Versioned entry. Raw lowering precedes this call, unchanged; preprocessing
-runs exactly once, before compiler-generated helpers. The checked branch is
-the original producer, not a reconstruction of its elaborator. -/
+/-- Entry after unchanged lowering: preprocess once before generated helpers;
+checked dispatch uses the original complete producer. -/
 def elabStmtsP (ss : List RawStmt) : ElabM (SProg C) :=
   inMode (elabStmtsPWith C (stmtUnchecked C) (prepareList ss)) (Solidity.elabStmtsP C ss)
 
