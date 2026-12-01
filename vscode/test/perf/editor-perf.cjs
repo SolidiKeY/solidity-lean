@@ -39,8 +39,22 @@ function assertBudgets(perFile,elapsedMs){
     }
   }
   const failed=perFile.flatMap(file=>Object.entries(file.features).filter(([,r])=>!Number.isFinite(r.p95Ms)||r.p95Ms>=r.budgetMs).map(([name,r])=>({file:file.file,name,...r})));
-  assert.ok(Number.isFinite(elapsedMs)&&elapsedMs<120000,'Whole perf run must be under two minutes');
+  assert.ok(Number.isFinite(elapsedMs)&&elapsedMs>=0&&elapsedMs<120000,'Whole perf run must be under two minutes');
   assert.deepEqual(failed,[],'p95 latency budget exceeded; diagnostics: vscode/src/lsp-server.cjs SolidityService.schedule/analyze and vscode/src/lsp-worker.cjs execute -> scripts/solc-ast.mjs compileFixture');
+}
+function assertAccounting(perFile,expectedFiles,samples){
+  assert.deepEqual(perFile.map(row=>row.file),expectedFiles,'Measured files must exactly match discovered corpus, including multiplicity');
+  assert.equal(new Set(expectedFiles).size,expectedFiles.length,'Duplicate expected corpus input');
+  assert.deepEqual(Object.keys(samples).sort(),Object.keys(featureBudgets).sort(),'Raw samples must cover all features');
+  for(const [name,rows] of Object.entries(samples)){
+    assert.ok(Array.isArray(rows),'Raw samples must be arrays');
+    assert.equal(rows.length,expectedFiles.length*trialsPerFile,'Complete raw sample denominator');
+    for(const value of rows)assert.ok(Number.isFinite(value)&&value>=0,'Invalid raw latency sample');
+    for(let i=0;i<perFile.length;i++){
+      const summary=summarize({[name]:rows.slice(i*trialsPerFile,(i+1)*trialsPerFile)})[name];
+      assert.deepEqual(perFile[i].features[name],summary,'Per-file summary must match raw samples');
+    }
+  }
 }
 async function run(){
   const began=performance.now(),files=sources(corpus);assert.ok(files.length,'No benchmark Solidity sources');
@@ -51,11 +65,13 @@ async function run(){
   rpc.onNotification('solidityLean/status',params=>{if(params.state==='compiling')compiling.set(params.uri+':'+params.version,performance.now());});
   rpc.onNotification('textDocument/publishDiagnostics',params=>{for(const waiter of waiters)waiter(params);});
   const request=(method,params)=>rpc.request(method,params,{timeoutMs:5000});
+  let startupMs;
   let recording=false;
   const measure=async(name,action)=>{const start=performance.now();const result=await action();if(recording)samples[name].push(performance.now()-start);return result;};
   try{
     await request('initialize',{rootUri:pathToFileURL(root).href,capabilities:{},initializationOptions:{settings:{automaticVerification:'never',workers:1}}});
     rpc.notify('initialized',{});
+    startupMs=performance.now()-began;
     // Attribute edit overhead without replacing any work or changing its endpoint.
     for(const [method,field,cpuField] of [['change','changeMs','changeCpuMs'],['fingerprint','fingerprintMs','fingerprintCpuMs']]){
       const original=server.service[method];
@@ -80,9 +96,9 @@ async function run(){
     };
     for(const file of files){
       let text=fs.readFileSync(file,'utf8'),version=1;const uri=pathToFileURL(file).href;
+      const cold=performance.now();
       rpc.notify('textDocument/didOpen',{textDocument:{uri,languageId:'solidity',version,text}});
       const ref=()=>({uri,version});
-      const cold=performance.now();
       const symbols=await request('textDocument/documentSymbol',{textDocument:ref()});assert.ok(symbols.length,'real compiler symbols');
       const coldAnalysisMs=performance.now()-cold;
       const doc=server.service.docs.get(uri),index=doc.index;
@@ -95,9 +111,13 @@ async function run(){
       const options={contract:parent.name,function:signature,counterexamples:true};
       activeView=view(rpc,uri,text,index.nodeRange(fn).start);
       const verify=()=>request('solidityLean/verify',{textDocument:ref(),options});
+      const firstVerifyStart=performance.now();
       const first=await verify();assert.equal(first.results[0].status,'refuted');assert.ok(latestReport);
+      const firstVerifyMs=performance.now()-firstVerifyStart;
       const before=Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.length]));
+      const firstViewStart=performance.now();
       await activeView.show();
+      const firstViewMs=performance.now()-firstViewStart;
       for(let trial=-1;trial<trialsPerFile;trial++){
         recording=trial>=0;
         assert.ok(await measure('hover',()=>request('textDocument/hover',{textDocument:ref(),position:point})),'nonempty hover');
@@ -136,16 +156,17 @@ async function run(){
         assert.equal(doc.compiled.sourceHash??doc.compiled.fixture.header.sourceSha256,hash(text));
         await verify(); // restore current report outside language-service measurements
       }
-      perFile.push({file:path.relative(root,file),coldAnalysisMs,features:summarize(Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.slice(before[k])])) )});
+      perFile.push({file:path.relative(root,file),coldAnalysisMs,firstVerifyMs,firstViewMs,features:summarize(Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.slice(before[k])])) )});
       activeView.dispose();activeView=null;rpc.notify('textDocument/didClose',{textDocument:{uri}});
     }
   }finally{
     activeView?.dispose();await request('shutdown',{});rpc.close();server.peer.close();incoming.destroy();outgoing.destroy();
   }
   const results=summarize(samples),elapsedMs=performance.now()-began;
-  console.log(JSON.stringify({schemaVersion:2,node:process.version,scope:'All recursive .sol files in Benchmark; real compiler and LSP byte framing; injected zero-work Lean proof; VS Code API mock, no renderer timing',diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
+  assertAccounting(perFile,files.map(file=>path.relative(root,file)),samples);
+  console.log(JSON.stringify({schemaVersion:3,startupMs,node:process.version,scope:'All recursive .sol files in Benchmark; real compiler and LSP byte framing; injected zero-work Lean proof; VS Code API mock, no renderer timing',diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
   for(const [name,r] of Object.entries(results))console.error(name+': p50='+r.p50Ms.toFixed(2)+'ms p95='+r.p95Ms.toFixed(2)+'ms budget<'+r.budgetMs+'ms');
   assertBudgets(perFile,elapsedMs);
 }
 if(require.main===module)run().catch(error=>{console.error(error);process.exitCode=1;});
-module.exports={sources,percentile,summarize,assertBudgets};
+module.exports={sources,percentile,summarize,assertBudgets,assertAccounting};
