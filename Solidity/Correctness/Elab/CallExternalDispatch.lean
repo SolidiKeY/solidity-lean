@@ -97,7 +97,7 @@ theorem extDispatchWith_agree (branch branch' : List RawStmt → ElabM (SProg C)
 omit [FreshNames] in
 /-- Statement equations are needed only at actual members, in the branch's
 `top := false` scope. Context restoration and the counter remain production's. -/
-theorem elabBranchWith_agree (stmt stmt' : RawStmt → ElabM (SProg C))
+theorem externalBranchWith_agree (stmt stmt' : RawStmt → ElabM (SProg C))
     (sc : ElabScope) (ss : List RawStmt)
     (hs : ∀ s ∈ ss, Agree { sc with top := false } (stmt s) (stmt' s)) :
     Agree sc (elabBranchWith C stmt ss) (elabBranchWith C stmt' ss) := by
@@ -144,6 +144,6 @@ theorem fnDispatchWith_external_agree
   simp only [panicProducerWithCallbacks]
   apply extDispatchWith_agree
   intro pre disp Γ0 ho
-  exact elabBranchWith_agree C stmt stmt' sc (pre ++ disp) (hs pre disp Γ0 ho)
+  exact externalBranchWith_agree C stmt stmt' sc (pre ++ disp) (hs pre disp Γ0 ho)
 
 end Solidity.ElabAgree

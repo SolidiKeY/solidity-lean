@@ -60,7 +60,7 @@ example (sc : ElabScope) (h ty : String) (ps rs : List String) (args : List RawE
       (extDispatchWith C0 (elabBranchWith C0 stmt') h ty ps rs args res w new) := by
   apply extDispatchWith_agree
   intro pre disp Γ0 ho
-  exact elabBranchWith_agree C0 stmt stmt' sc _ (hs pre disp Γ0 ho)
+  exact externalBranchWith_agree C0 stmt stmt' sc _ (hs pre disp Γ0 ho)
 
 /-- The wrapper preserves a callback's updated memo as well as counter. -/
 example (sc : ElabScope) (Γ : ECtx) (k : Nat) (m m' : CallMemo) :
