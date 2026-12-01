@@ -285,4 +285,37 @@ example :
       s.mapExprsM reject = .error "target" := by
   constructor <;> rfl
 
+
+/-- Successful byte and narrow passes on `255 + 1` retain the byte reserve,
+independently of the contexts in which the passes accept the expression. -/
+example (C : Contract) (Γb Γn : ECtx) (unc : Bool) (b out : RawExpr)
+    (hb : bytesPure C Γb (.binop .add (.num 255) (.num 1)) = .ok b)
+    (hn : narrowPure C unc Γn b = .ok out) :
+    ElabCallHeight.height out + 66 ≤ 264 := by
+  simpa only [RawExpr.nodes] using ElabV3.bytes_narrow_height C Γb Γn unc _ b out hb hn
+
+/-- Writing the same expression at an expected byte width consumes its
+reserve without increasing the final multiplicative budget. -/
+example (C : Contract) (Γb Γc Γn : ECtx) (unc : Bool) (n : Option Nat)
+    (o b converted out : RawExpr)
+    (hb : bytesPure C Γb (.binop .add (.num 255) (.num 1)) = .ok b)
+    (hc : toBytesAt? C Γc n o b = .ok converted)
+    (hn : narrowPure C unc Γn converted = .ok out) :
+    ElabCallHeight.height out ≤ 264 := by
+  simpa only [RawExpr.nodes] using
+    ElabV3.bytes_convert_narrow_height C Γb Γc Γn unc n o _ b converted out hb hc hn
+
+/-- The suffix budget includes a quantified invariant even though the
+statement mapper leaves it unchanged. The loop body is outside this bound. -/
+example (C : Contract) (Γb Γn : ECtx) (unc : Bool) (b out : RawStmt)
+    (body : List RawStmt)
+    (hb : bytesStmt C Γb
+      (.whileLoop { qinv := [.expr (.call "#callValue" [])] } (.bool true) body) = .ok b)
+    (hn : b.mapExprsM (narrowPure C unc Γn) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ 176 := by
+  simpa only [RawStmt.exprs, RawLoopSpec.exprs, RawInv.exprs, List.flatMap_cons,
+    List.flatMap_nil, List.nil_append, List.cons_append, Option.toList_none,
+    RawExpr.nodesList, RawExpr.nodes] using
+    ElabV3.bytesStmt_narrow_height C Γb Γn unc _ b out hb hn
+
 end Solidity.Examples.ElabTotalMeasureV3
