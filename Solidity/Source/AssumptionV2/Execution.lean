@@ -1460,4 +1460,153 @@ theorem run_legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.Runt
 
 end ModifierStep
 
+theorem Stmt.erase_legacy {E R M k Γ Δ} (s : RStmt E R M k Γ Δ) :
+    (Stmt.legacy s).erase = s := rfl
+
+theorem Items.erase_legacy {E R M k Γ Δ} (items : RItems E R M k Γ Δ) :
+    (Items.legacy items).erase = items := rfl
+
+/-- Actual frame, structural origin and active declarations reach each child. -/
+structure BlockCalls (E : Env) where
+  expression : {Γ : RCtx} → {τ : STy} → Fr → List Nat → List Decl → RExpr E Γ τ → AM E Γ (RVal E.layout τ)
+  statement : {R : List STy} → {M : Bool} → {k : SCtx} → {Γ Δ : RCtx} →
+    Fr → List Nat → List Decl → Nat → Option (Continuation E) → Stmt E R M k Γ Δ →
+    Locals E.layout Γ → AM E [] (Out E.layout Γ Δ)
+
+structure ItemsCalls (E : Env) extends BlockCalls E where
+  items : {R : List STy} → {M : Bool} → {k : SCtx} → {Γ Δ : RCtx} →
+    Fr → List Nat → List Decl → Nat → Option (Continuation E) → Items E R M k Γ Δ →
+    Locals E.layout Γ → AM E [] (Out E.layout Γ Δ)
+
+namespace BlockCalls
+variable {E : Env}
+
+/-- Comparison factory only; the closed interpreter must supply decorated calls. -/
+def legacy (G : Glob E) (n : Nat) (plan : FailureExecution.RuntimePlan) (known : Bool) : BlockCalls E where
+  expression F _ _ e := AM.lift (evalE G F n e plan known)
+  statement F _ _ nps ph stmt locals :=
+    AM.lift (execS G F n nps (ph.map Continuation.erase) stmt.erase locals plan known)
+
+def boolean (ops : BlockCalls E) (F : Fr) (path : List Nat) (calls : List Decl)
+    {Γ : RCtx} (e : RExpr E Γ .bool) : AM E Γ Bool := do
+  let .bool value ← AM.lift (getV (← ops.expression F path calls e))
+  pure value
+
+end BlockCalls
+
+namespace ItemsStep
+variable {E : Env} {R : List STy} {M : Bool} {k : SCtx} {Γ Δ Θ : RCtx}
+open Solidity.Source.EM
+
+def stmt (ops : ItemsCalls E) (F : Fr) (nps : Nat) (ph : Option (Continuation E))
+    (path : List Nat) (calls : List Decl) (first : Stmt E R M k Γ Δ)
+    (rest : Items E R M k Δ Θ) (locals : Locals E.layout Γ) : AM E [] (Out E.layout Γ Θ) := do
+  match ← ops.statement F (path ++ [0]) calls nps ph first locals with
+  | .normal next => AM.lift (EM.lift ((← ops.items F (path ++ [1]) calls nps ph rest next).up _))
+  | .brk next => pure (.brk next)
+  | .cont next => pure (.cont next)
+  | .ret next => pure (.ret next)
+
+def unchecked (ops : ItemsCalls E) (F : Fr) (nps : Nat) (ph : Option (Continuation E))
+    (path : List Nat) (calls : List Decl) {lp : Bool} (inner : Items E R M ⟨lp, true⟩ Γ Δ)
+    (rest : Items E R M ⟨lp, false⟩ Γ Θ) (locals : Locals E.layout Γ) : AM E [] (Out E.layout Γ Θ) := do
+  match ← ops.items { F with checked := false } (path ++ [0]) calls nps ph inner locals with
+  | .normal next => ops.items F (path ++ [1]) calls nps ph rest (← AM.lift (EM.lift (next.restore _)))
+  | .brk next => pure (.brk next)
+  | .cont next => pure (.cont next)
+  | .ret next => pure (.ret next)
+
+/-- A legacy wrapper is exposed at this horizon, without delegating the whole
+old item tree or charging an extra predecessor step. Refusal captures its actual
+item site before local unwinding; true guards pass their changed locals onward. -/
+def run (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Continuation E))
+    (plan : FailureExecution.RuntimePlan) (known : Bool) (ops : ItemsCalls E)
+    (path : List Nat) (calls : List Decl) (items : Items E R M k Γ Δ)
+    (locals : Locals E.layout Γ) : AM E [] (Out E.layout Γ Δ) := do
+  match items with
+  | .legacy old => match old with
+    | .nil => pure (.normal locals)
+    | .stmt first rest => stmt ops F nps ph path calls (.legacy first) (.legacy rest) locals
+    | .unchecked inner rest => unchecked ops F nps ph path calls (.legacy inner) (.legacy rest) locals
+  | .nil => pure (.normal locals)
+  | .stmt first rest => stmt ops F nps ph path calls first rest locals
+  | .unchecked inner rest => unchecked ops F nps ph path calls inner rest locals
+  | .assume guard next =>
+    let point : Point E Γ := ⟨.items guard next, path, calls, G, F, nps,
+      ph.map Continuation.erase, plan, known⟩
+    let (_, after) ← AM.sub locals (AM.check (ops.toBlockCalls.boolean F (path ++ [0]) calls) point)
+    ops.items F (path ++ [1]) calls nps ph next after
+
+def legacy (G : Glob E) (n : Nat) (plan : FailureExecution.RuntimePlan) (known : Bool) : ItemsCalls E where
+  toBlockCalls := BlockCalls.legacy G n plan known
+  items F _ _ nps ph items locals :=
+    AM.lift (execItems G F n nps (ph.map Continuation.erase) items.erase locals plan known)
+
+theorem run_legacy (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Continuation E))
+    (plan : FailureExecution.RuntimePlan) (known : Bool) (path : List Nat) (calls : List Decl)
+    (items : RItems E R M k Γ Δ) (locals : Locals E.layout Γ) :
+    run G F nps ph plan known (legacy G n plan known) path calls (.legacy items) locals =
+      AM.lift (execItems G F (n + 1) nps (ph.map Continuation.erase) items locals plan known) := by
+  cases items <;> simp only [run, stmt, unchecked, execItems, legacy, BlockCalls.legacy, Items.erase_legacy, Stmt.erase_legacy]
+  all_goals repeat' first
+    | rfl
+    | apply ArgumentStep.bind_congr
+    | intro value
+    | simp_all only [AM.lift_bind, ExpressionStep.lift_pure, ExpressionStep.lift_halt]
+    | split
+
+end ItemsStep
+
+structure ForCalls (E : Env) extends BlockCalls E where
+  loop : {R : List STy} → {M u : Bool} → {Γ Δ : RCtx} → Fr → List Nat → List Decl →
+    Nat → Option (Continuation E) → ROptBool E Γ → ROptExpr E Γ → Stmt E R M ⟨true, u⟩ Γ Δ →
+    Locals E.layout Γ → AM E [] (Out E.layout Γ Γ)
+
+namespace ForStep
+variable {E : Env} {R : List STy} {M u : Bool} {Γ Δ : RCtx}
+open Solidity.Source.EM
+
+/-- Repeated iterations reuse the loop's structural path. Condition, body and
+post execute in Source order, each retaining the locals produced by its predecessor. -/
+def run (ops : ForCalls E) (F : Fr) (nps : Nat) (ph : Option (Continuation E))
+    (path : List Nat) (calls : List Decl) (cond : ROptBool E Γ) (post : ROptExpr E Γ)
+    (body : Stmt E R M ⟨true, u⟩ Γ Δ) (locals : Locals E.layout Γ) : AM E [] (Out E.layout Γ Γ) := do
+  let (go, l1) ← match cond with
+    | .none => pure (true, locals)
+    | .some e => do
+      let (cv, l1) ← AM.sub locals (ops.expression F (path ++ [0]) calls e)
+      match ← AM.lift (getV cv) with
+      | .bool b => pure (b, l1)
+  if !go then return .normal l1
+  let l2 ← match ← ops.statement F (path ++ [1]) calls nps ph body l1 with
+    | .normal next => AM.lift (EM.lift (next.restore _))
+    | .cont next => pure next
+    | .brk next => return .normal next
+    | .ret next => return .ret next
+  let l3 ← match post with
+    | .none => pure l2
+    | .some e => do pure (← AM.sub l2 (ops.expression F (path ++ [2]) calls e)).2
+  ops.loop F path calls nps ph cond post body l3
+
+def legacy (G : Glob E) (n : Nat) (plan : FailureExecution.RuntimePlan) (known : Bool) : ForCalls E where
+  toBlockCalls := BlockCalls.legacy G n plan known
+  loop F _ _ nps ph cond post body locals :=
+    AM.lift (forIter G F n nps (ph.map Continuation.erase) cond post body.erase locals plan known)
+
+theorem run_legacy (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Continuation E))
+    (plan : FailureExecution.RuntimePlan) (known : Bool) (path : List Nat) (calls : List Decl)
+    (cond : ROptBool E Γ) (post : ROptExpr E Γ) (body : RStmt E R M ⟨true, u⟩ Γ Δ)
+    (locals : Locals E.layout Γ) :
+    run (legacy G n plan known) F nps ph path calls cond post (.legacy body) locals =
+      AM.lift (forIter G F (n + 1) nps (ph.map Continuation.erase) cond post body locals plan known) := by
+  simp only [run, forIter, legacy, BlockCalls.legacy, Stmt.erase_legacy]
+  repeat' first
+    | rfl
+    | apply ArgumentStep.bind_congr
+    | intro value
+    | simp_all only [AM.lift_bind, AM.lift_sub, ExpressionStep.lift_pure, ExpressionStep.lift_halt, bind_assoc, pure_bind]
+    | split
+
+end ForStep
+
 end Solidity.Source.AssumptionV2
