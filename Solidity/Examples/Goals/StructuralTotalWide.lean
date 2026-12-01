@@ -1,3 +1,4 @@
+import Solidity.Backend.CompilerTotalWideStructuralMemoryAliasRebind
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaultDecl
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDeletes
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyFields
@@ -969,5 +970,14 @@ example (K : AliasEnv) {s : Name} (dst : Idx Γ (.mem (.struct s))) (hm)
       out.frag = AliasEnv.toFrag Γ K :=
   (finiteMemoryDeleteSyntax_iff 1 _ rfl).mp
     (.deleteMem rfl (.array (by decide) (.field _ hf (.local dst hm))))
+
+example (K : AliasEnv) {s : Name} (dst : Idx Γ (.mem (.array .uint)))
+    (src : Idx Γ (.mem (.struct s))) (hm) (f : Name)
+    (hf : C.fieldType s f = some (.array .uint)) :
+    ∃ out, Evm.Memory.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.alias (.loc (.field (.var src hm) f hf)))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (finiteMemoryAliasRebindSyntax_iff 0 dst _).mp
+    (.rebindMem dst (.alias (.field _ hf (.local src hm))))
 
 end Solidity.Examples.Goals.StructuralTotalWide

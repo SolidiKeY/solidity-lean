@@ -50,3 +50,4 @@
 | `Backend/CompilerTotalWideStructuralMemoryWrites.lean` | Exact finite-memory write recognition for primitive elements and primitive/reference fields, preserving complete aliases. |
 | `Backend/CompilerTotalWideStructuralMemoryDeletes.lean` | Exact finite-memory deletion recognition with positive-base allocation guards and finite struct defaults. |
 | `Backend/CompilerTotalWideStructuralMemoryDefaultDecl.lean` | Exact finite default declaration recognition with allocation guards and stable alias extension. |
+| `Backend/CompilerTotalWideStructuralMemoryAliasRebind.lean` | Exact local/nested pointer alias-rebind recognition with complete alias-state preservation at arbitrary bases. |

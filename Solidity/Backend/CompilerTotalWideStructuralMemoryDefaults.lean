@@ -19,7 +19,7 @@ theorem finiteDefaultSyntax_success {T : Ty} (h : FiniteDefaultSyntax T) :
   | cons f ht hs iht ihs =>
     obtain ⟨n, hn⟩ := iht
     obtain ⟨m, hm⟩ := ihs
-    exact ⟨n + m, by rw [finiteDefaultFieldCells, hn]; simp only [Option.bind_some, hm]; rfl⟩
+    exact ⟨n + m, by rw [finiteDefaultFieldCells, hn]; simp only [hm]; rfl⟩
 
 theorem finiteDefaultFieldsSyntax_success {fs : List (Name × Ty)}
     (h : FiniteDefaultFieldsSyntax fs) : ∃ n, finiteDefaultFieldCells fs = some n := by
@@ -30,7 +30,7 @@ theorem finiteDefaultFieldsSyntax_success {fs : List (Name × Ty)}
     | cons f ht hs =>
       obtain ⟨n, hn⟩ := finiteDefaultSyntax_success ht
       obtain ⟨m, hm⟩ := ih hs
-      exact ⟨n + m, by rw [finiteDefaultFieldCells, hn]; simp only [Option.bind_some, hm]; rfl⟩
+      exact ⟨n + m, by rw [finiteDefaultFieldCells, hn]; simp only [hm]; rfl⟩
 
 private theorem fieldsSyntax_of_success (child : Ty → Option Nat)
     (hc : ∀ T n, child T = some n → FiniteDefaultSyntax T)
