@@ -712,6 +712,39 @@ theorem orderNamed_newArr (C : Contract) {funs U n n' t s}
   rw [orderNamed_children (show orderNamedStep funs (.newArr U n) = .ok (.newArr U n) from rfl)]
   simp only [descend, child, bind, pure, Except.bind, Except.pure]
 
+/-- Normalized allocation derives actual inference from its size at the immediate
+fuel. The size annotation survives intact, including allocation refusal and state. -/
+theorem orderNamed_newArr_infer_eval (C : Contract) {funs U raw raw' t s σ τ n}
+    {d : Typed Γ s σ}
+    (child : RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.newArr U raw)) raw = .ok raw')
+    (typeName : T.typeName U = some t) (size : Input T R C raw' s)
+    (memoryType : t.ty Γ.env Γ.scope .memory = some τ) (newable : τ.newable = true)
+    (inference : Typed.inferN n Γ s = some ⟨σ, d⟩) (index : σ.isIndex = true)
+    (sizeMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.call (.new t) (.positional (.cons s .nil))) τ :=
+      .newArray memoryType newable d index
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys τ :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => sizeMode)⟩
+    (.newArr U raw : RawExpr).orderNamed funs = .ok (.newArr U raw') ∧
+      Nonempty (Input T R C (.newArr U raw') (.call (.new t) (.positional (.cons s .nil)))) ∧
+      Typed.inferN (n + 1) Γ (.call (.new t) (.positional (.cons s .nil))) = some ⟨τ, dt⟩ ∧
+      built.at [0] = some ⟨σ, ⟨d.toR, sizeMode⟩⟩ ∧
+      (∀ path, built.mode (0 :: path) = sizeMode path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ (do
+          let k ← Source.indexNat
+            (← AnnotatedExpr.evalE G {F with checked := ambient} fuel sizeMode d.toR plan known)
+          if 2 ^ 64 ≤ k then Source.EM.lift (Source.panic .alloc)
+          else pure (.val (← Source.allocRef (← Source.EM.lift (Source.newData τ k)))))) := by
+  dsimp only
+  have run := orderNamed_newArr C child typeName size
+  refine ⟨run.1, run.2, inferN_newArray memoryType newable inference index,
+    rfl, (fun _ => rfl), ?_⟩
+  · intro G F fuel plan known
+    rfl
+
 /-- Literal, name and environment leaves are retained by the actual normalizer. -/
 theorem orderNamed_leaf {funs : List (Name × FunDecl)} {e : RawExpr}
     (leaf : match e with | .num _ | .name _ | .bool _ | .env _ => True | _ => False) :

@@ -346,6 +346,54 @@ example (C : Contract) (T : Decode.Tables) (R : Registry) {U t} (lookup : T.type
       Nonempty (Decode.SuccessfulExpr.Input T R C (.newArr U (.num 3)) (.call (.new t) (.positional (.cons (Decode.num 3) .nil)))) :=
   orderNamed_newArr C rfl lookup (.existing (.num 3))
 
+private def arrayName : Syn .typeName := .array (.elem .bool) .none
+private def arrayTables : Decode.Tables :=
+  { Decode.tables1 with typeName := fun _ => some arrayName }
+private def arraySize : Typed Γ (Decode.num 3) (.rational (Q.ofInt 3)) :=
+  ((Typed.inferN 1 Γ (Decode.num 3)).get (by decide)).2
+private def arrayTyped : Typed Γ (.call (.new arrayName)
+    (.positional (.cons (Decode.num 3) .nil))) (.array .memory .bool none) :=
+  .newArray rfl rfl arraySize rfl
+private def arrayBuilt (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.array .memory .bool none) :=
+  ⟨arrayTyped.toR, Decode.AnnotatedExpr.Mode.node true (fun _ => mode)⟩
+
+-- A non-v1 type table joins actual allocation normalization, Source inference and size modes.
+example (C : Contract) (R : Registry) (mode : Decode.AnnotatedExpr.Mode) :
+    (.newArr (.array (.named "bool")) (.num 3) : RawExpr).orderNamed [] =
+        .ok (.newArr (.array (.named "bool")) (.num 3)) ∧
+      Nonempty (Decode.SuccessfulExpr.Input arrayTables R C
+        (.newArr (.array (.named "bool")) (.num 3))
+        (.call (.new arrayName) (.positional (.cons (Decode.num 3) .nil)))) ∧
+      Typed.inferN 2 Γ (.call (.new arrayName) (.positional (.cons (Decode.num 3) .nil))) =
+        some ⟨.array .memory .bool none, arrayTyped⟩ ∧
+      (arrayBuilt mode).at [0] = some ⟨.rational (Q.ofInt 3), ⟨arraySize.toR, mode⟩⟩ := by
+  have h := orderNamed_newArr_infer_eval (Γ := Γ) (T := arrayTables) (R := R) C
+    (funs := []) (U := .array (.named "bool")) (raw := .num 3) (raw' := .num 3)
+    (d := arraySize) (n := 1)
+    rfl rfl (.existing (.num 3)) rfl rfl rfl rfl mode true
+  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+
+-- Successful evaluation keeps the real heap allocation rather than a pure reference claim.
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (arrayBuilt mode).eval G F 3 plan known =
+      (do pure (.val (← allocRef (← EM.lift (newData (.array .memory .bool none) 3))))) := by
+  cases known <;> rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr) :
+    (arrayBuilt mode).eval G F 1 = EM.halt .timeout := rfl
+
+private def largeSize : Typed Γ (Decode.num 18446744073709551616)
+    (.rational (Q.ofInt 18446744073709551616)) :=
+  ((Typed.inferN 1 Γ (Decode.num 18446744073709551616)).get (by decide)).2
+private def largeArray : Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.array .memory .bool none) :=
+  ⟨(Typed.newArray (Γ := Γ) (t := arrayName) rfl rfl largeSize rfl).toR, fun _ => false⟩
+-- A successfully inferred length at exactly 2^64 still panics before allocation.
+example : (Typed.inferN 2 Γ (.call (.new arrayName)
+    (.positional (.cons (Decode.num 18446744073709551616) .nil)))).isSome = true := rfl
+example (G : Glob Γ.env) (F : Fr) :
+    largeArray.eval G F 3 = EM.lift (panic .alloc) := rfl
+
 -- Positional calls and pre-existing modular nodes take distinct producer root paths.
 example (T : Decode.Tables) (R : Registry) (hc : R.claims "f" = false) :
     (RawExpr.call "f" [.num 1,.num 2]).orderNamed funs = .ok (.call "f" [.num 1,.num 2]) ∧
