@@ -171,20 +171,21 @@ theorem updateStmt_context {C : Contract} (n : Nat) (s u : SStmt C)
          | (subst u; exact ⟨rfl, rfl⟩)
          | (rcases hu with rfl | rfl <;> exact ⟨rfl, rfl⟩))
 
-/-- Wide signed wrapping shells need no fresh local in a loop condition.
-Only shells produced by the existing helper are changed; source operand casts
-and narrow widths remain intact. Defer errors to the original validation stage. -/
-private def wideLoopExpr (C : Contract) (Γ : ECtx) (e : RawExpr) : RawExpr :=
+/-- Generated word conversions are pure; source casts stay captures. A narrow
+result retains its cast and width metadata, while a full word needs no capture.
+Defer helper errors to the original validation stage. -/
+private def signedWrapExpr (C : Contract) (Γ : ECtx) (e : RawExpr) : RawExpr :=
   Id.run (e.mapM fun e => pure <| match e with
     | .binop op _ _ =>
-      if intTyOf C Γ e == some (.int, 256) &&
-          (op matches .addW | .subW | .mulW | .powW) then
+      if let some (.int, n) := intTyOf C Γ e then
+        if !(op matches .addW | .subW | .mulW | .powW) then e else
         match narrowWrapNode C true Γ e with
-        | .ok (.call "int" [.binop op a b]) =>
+        | .ok (.call ty [.binop op a b]) =>
           let word : RawExpr → RawExpr
             | .call "uint" [x] => .unop .toUint x
             | x => x
-          .unop .toInt (.binop op (word a) (if op == .powW then b else word b))
+          let w := .binop op (word a) (if op == .powW then b else word b)
+          if n == 256 then .unop .toInt w else .call ty [w]
         | _ => e
       else e
     | _ => e)
@@ -264,8 +265,8 @@ private partial def stmtUnchecked (s : RawStmt) : ElabM (SProg C) :=
   | s => do
     let Γ ← ctx
     let s := match s with
-      | .loop spec cond body => .loop spec (wideLoopExpr C Γ cond) body
-      | s => s
+      | .loop spec cond body => .loop spec (signedWrapExpr C Γ cond) body
+      | s => Id.run (s.mapExprsM (pure ∘ signedWrapExpr C Γ))
     elabStmtPClosedWith C
       (callbacks C hoistUnchecked stmtUnchecked callUnchecked) s
 
@@ -285,6 +286,12 @@ runs exactly once, before compiler-generated helpers. The checked branch is
 the original producer, not a reconstruction of its elaborator. -/
 def elabStmtsP (ss : List RawStmt) : ElabM (SProg C) :=
   inMode (elabStmtsPWith C (stmtUnchecked C) (prepareList ss)) (Solidity.elabStmtsP C ss)
+
+/-- A checked single statement keeps the complete original computation. -/
+theorem elabStmtP_checked (s : RawStmt) (sc : ElabScope) (h : sc.unchecked = false) :
+    (elabStmtP C s).run sc = (Solidity.elabStmtP C s).run sc := by
+  simp only [elabStmtP, inMode, ReaderT.run, h]
+  rfl
 
 /-- Exact checked-reader compatibility, including both mutable state layers. -/
 theorem elabStmtsP_checked (ss : List RawStmt) (sc : ElabScope) (h : sc.unchecked = false) :

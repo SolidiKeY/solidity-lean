@@ -56,6 +56,21 @@ private def loopPreparation (prepared : Bool) : Except String Unit := do
   | .error msg => msg.endsWith "and is evaluated again each iteration"
   | _ => false)
 
+-- Fresh-shaped caller locals are admitted by v1. Wide generated conversions
+-- must not allocate over them. The narrow counterexample remains open.
+private def captureState (versioned : Bool) (n : Nat) : Except String Nat :=
+  letI : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
+  let C : Contract := { vars := [] }
+  let action := if versioned then Solidity.UncheckedEntryV2.elabStmtsP C [assignment]
+    else Solidity.elabStmtsP C [assignment]
+  (action.runFrom { funs := [], unchecked := true }
+    ([("z", .val .int n), ("a", .val .int n), ("b", .val .int n),
+      ("se0", .val .int n)], 0)).map (fun (_, st) => st.2)
+#guard (match captureState false 256 with | .ok 0 => true | _ => false)
+#guard (match captureState true 256 with | .ok 0 => true | _ => false)
+#guard (match captureState false 8 with | .ok 0 => true | _ => false)
+#guard (match captureState true 8 with | .error e => e == "se0 is already declared, or names a state variable" | _ => false)
+
 -- Public helper export has no width, canonicality or admission premise.
 #check @updateStmt_context
 
@@ -73,11 +88,11 @@ theorem touch_then {C : Contract} {Γ : Ctx} {p q : PrimTy}
 -- Executable regressions traverse the actual lowering, elaboration and placement
 -- computations. They are intrinsic-run checks, not Source simulation or EVM claims.
 private def execute (unc : Bool) (p : PrimTy) (width : Nat) (av bv : Int) (body : List RawStmt)
-    (funs : List (Solidity.Name × FunDecl) := []) :
+    (funs : List (Solidity.Name × FunDecl) := []) (order : EvalOrder := {}) :
     Except String (Option THalt) :=
   letI : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
   do
-    let C : Contract := { vars := [], funs := funs }
+    let C : Contract := { vars := [], funs := funs, evalOrder := order }
     let operandA ← if h : p.inRange av = true then pure (PrimTy.ofLit p av h)
       else throw "invalid test operand a"
     let operandB ← if h : p.inRange bv = true then pure (PrimTy.ofLit p bv h)
@@ -100,6 +115,12 @@ private def expectZ (n : Int) : RawStmt :=
 
 private def compound (op : BinOp) (expected : Int) : List RawStmt :=
   [.assign (.name "z") (.name "a"), .opAssign op (.name "z") (.name "b"), expectZ expected]
+
+-- An aliased read distinguishes the two supported operand schedules.
+private def scheduled : RawStmt := .assign (.name "z")
+  (.binop .add (.incDec .postInc (.name "a")) (.name "a"))
+#guard (match execute true .int 256 5 0 [scheduled, expectZ 10] with | .ok none => true | _ => false)
+#guard (match execute true .int 256 5 0 [scheduled, expectZ 11] [] .viaIR with | .ok none => true | _ => false)
 
 -- Exact intrinsic outcomes from the actual versioned producer.
 #guard (match execute false .uint 256 2 3 [assignment, expectZ 5] with | .ok (none) => true | _ => false)
