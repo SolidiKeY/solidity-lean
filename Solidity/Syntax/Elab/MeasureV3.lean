@@ -447,4 +447,53 @@ theorem bytesPure_field_nodes (C : Contract) (Γ : ECtx) (b out : RawExpr) (f : 
   · rw [bytesPure_field C Γ b f hf] at h
     exact hfield h
 
+
+/-- A successful monadic conversion of zipped arguments spends at most
+`k` nodes per input argument; unmatched suffixes cannot increase the bound. -/
+theorem zip_mapM_nodes_bound {α : Type}
+    (F : α → RawExpr → Except String RawExpr) (k : Nat)
+    (hb : ∀ a b c, F a b = .ok c → c.nodes ≤ b.nodes + k)
+    (xs : List α) (args out : List RawExpr)
+    (h : (xs.zip args).mapM (fun p => F p.1 p.2) = .ok out) :
+    RawExpr.nodesList out ≤ RawExpr.nodesList args + k * args.length := by
+  induction xs generalizing args out with
+  | nil =>
+    simp only [List.zip_nil_left, List.mapM_nil, pure, Except.pure] at h
+    cases h
+    simp only [RawExpr.nodesList]
+    omega
+  | cons x xs ih =>
+    cases args with
+    | nil =>
+      simp only [List.zip_nil_right, List.mapM_nil, pure, Except.pure] at h
+      cases h
+      simp only [RawExpr.nodesList, List.length_nil, Nat.mul_zero, Nat.add_zero, Nat.le_refl]
+    | cons a args =>
+      simp only [List.zip_cons_cons, List.mapM_cons] at h
+      obtain ⟨b, eb, h⟩ := except_bind_ok h
+      obtain ⟨bs, ebs, h⟩ := except_bind_ok h
+      have hh := hb x a b eb
+      have ht := ih args bs ebs
+      cases h
+      simp only [RawExpr.nodesList, List.length_cons, Nat.mul_succ]
+      omega
+
+/-- The user-function call arm can spend each preprocessed argument's
+three-node reserve on its parameter's implicit byte conversion. -/
+theorem bytesPure_call_args_nodes {α : Type} (C : Contract) (Γ : ECtx)
+    (f : String) (params : List α) (width : α → Option Nat)
+    (args outs converted : List RawExpr)
+    (hb : ∀ a, a ∈ args → ∀ b, bytesPure C Γ a = .ok b → b.nodes + 3 ≤ 4 * a.nodes)
+    (hs : args.mapM (bytesPure C Γ) = .ok outs)
+    (hc : ((params.zip args).zip outs).mapM (fun p =>
+      toBytesAt? C Γ (width p.1.1) p.1.2 p.2) = .ok converted) :
+    (RawExpr.call f converted).nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+  have hn := (mapM_nodes_bound (bytesPure C Γ) args outs hb hs).2
+  have hw := zip_mapM_nodes_bound
+    (fun p b => toBytesAt? C Γ (width p.1) p.2 b) 3
+    (fun p b c h => toBytesAt?_nodes C Γ (width p.1) p.2 b c h)
+    (params.zip args) outs converted hc
+  simp only [RawExpr.nodes]
+  omega
+
 end Solidity.ElabV3

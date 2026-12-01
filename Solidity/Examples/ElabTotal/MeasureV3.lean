@@ -112,4 +112,29 @@ example (C : Contract) (Γ : ECtx) (out : RawExpr)
       (fun a h => ha a (leaf "a") h)
       (fun b h => hb b (leaf "b") (leaf "i") h) he)).1 out h
 
+
+/-- A bytes1 argument converted for a bytes2 parameter uses all three
+reserved nodes. This checks the call's conversion pipeline, not typing. -/
+example : let C := { C0 with widths := [("a#bytes", 1)] }
+    let a := RawExpr.name "a"
+    let out := widenBytes 1 2 a
+    ((["p"].zip [a]).zip [a]).mapM (fun p =>
+      toBytesAt? C {} (some 2) p.1.2 p.2) = .ok [out] ∧
+      (RawExpr.call "f" [out]).nodes + 3 = 8 ∧
+      (RawExpr.call "f" [out]).nodes + 3 ≤ 4 * (RawExpr.call "f" [a]).nodes := by
+  intro C a out
+  have hs : [a].mapM (bytesPure C {}) = .ok [a] := by
+    rw [List.mapM_cons, (bytesPure_other C {}).2.1 "a"]
+    rfl
+  have hc : ((["p"].zip [a]).zip [a]).mapM (fun p =>
+      toBytesAt? C {} (some 2) p.1.2 p.2) = .ok [out] := rfl
+  refine ⟨hc, rfl, ElabV3.bytesPure_call_args_nodes C {} "f" ["p"]
+    (fun _ => some 2) [a] [a] [out] ?_ hs hc⟩
+  intro x hx b hb
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+  subst x
+  rw [(bytesPure_other C {}).2.1 "a"] at hb
+  cases hb
+  decide
+
 end Solidity.Examples.ElabTotalMeasureV3
