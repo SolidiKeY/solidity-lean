@@ -1,3 +1,4 @@
+-- Import the proof directly so this standalone check pins the proved goal.
 import Solidity.AuditData.RegenerationSound
 
 namespace Solidity.Goals
