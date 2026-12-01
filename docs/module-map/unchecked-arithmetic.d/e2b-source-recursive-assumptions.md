@@ -1,1 +1,3 @@
 | `Source/AssumptionV2/Syntax.lean` | Intrinsically typed recursive Source assumption syntax, typed Source Boolean guards, exact structural erasure and decorations indexed by actual program body lookup. Execution correspondence and refusal stability are separate obligations. |
+| `Source/AssumptionV2/Execution.lean` | Typed refusal data and compositional execution operations preserving legacy result/state injection and keeping refusal outside ordinary Source catch boundaries; recursive interpretation remains separate. |
+| `Source/AssumptionV2/Stability.lean` | Full-state approximation relation for refusal-aware computations and its composition rules; the recursive interpreter must discharge this relation for actual Source executions. |
