@@ -1119,6 +1119,151 @@ theorem orderNamed_input_index (C : Contract) {funs a a' k k' s t}
   rw [orderNamed_children (show orderNamedStep funs (.index a k) = .ok (.index a k) from rfl)]
   simp only [descend, base, index, bind, pure, Except.bind, Except.pure]
 
+/-- Normalized array reads retain actual static bounds, all locations and both child modes. -/
+theorem orderNamed_indexArray_infer_eval (C : Contract) {funs a i a' i' sa si l τ len σ n}
+    {da : Typed Γ sa (.array l τ len)} {di : Typed Γ si σ}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.index a i)) a = .ok a')
+    (hi : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.index a i)) i = .ok i')
+    (ca : Input T R C a' sa) (ci : Input T R C i' si)
+    (ia : Typed.inferN n Γ sa = some ⟨.array l τ len, da⟩)
+    (ii : Typed.inferN n Γ si = some ⟨σ, di⟩)
+    (index : σ.isIndex = true) (bounds : Source.inBounds σ len = true)
+    (ma mi : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.index sa (.some si)) τ := .indexArray da di index bounds
+    let base : AnnotatedExpr.Expr Γ.env Γ.tys (.array l τ len) := ⟨da.toR, ma⟩
+    let key : AnnotatedExpr.Expr Γ.env Γ.tys σ := ⟨di.toR, mi⟩
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys τ :=
+      ⟨.indexArray base.erase key.erase index,
+        AnnotatedExpr.Mode.node ambient (fun j => if j = 0 then ma else mi)⟩
+    (.index a i : RawExpr).orderNamed funs = .ok (.index a' i') ∧
+      Nonempty (Input T R C (.index a' i') (.index sa (.some si))) ∧
+      Typed.inferN (n + 1) Γ (.index sa (.some si)) = some ⟨τ, dt⟩ ∧ built.erase = dt.toR ∧
+      built.at [0] = some ⟨.array l τ len, base⟩ ∧ built.at [1] = some ⟨σ, key⟩ ∧
+      (∀ path, built.mode (0 :: path) = ma path) ∧
+      (∀ path, built.mode (1 :: path) = mi path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ (do
+          let av ← Source.getV (← base.eval G F fuel plan known)
+          let k ← Source.indexNat (← key.eval G F fuel plan known)
+          let loc ← Source.indexLoc {F with checked := ambient} av k
+          return .val (← Source.readLoc {F with checked := ambient} loc))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_input_index C ha hi ca ci
+  refine ⟨run, carrier, inferN_indexArray ia ii index bounds, rfl, rfl, rfl,
+    (fun _ => rfl), (fun _ => rfl), ?_⟩
+  intro G F fuel plan known
+  simp only [AnnotatedExpr.Expr.eval, AnnotatedExpr.Expr.erase, AnnotatedExpr.evalE,
+    AnnotatedExpr.Mode.node_root, AnnotatedExpr.Mode.child_node, AnnotatedExpr.evalE_checked,
+    Nat.one_ne_zero, ↓reduceIte]
+
+/-- Mapping normalization preserves the real key conversion and storage/refusal computation. -/
+theorem orderNamed_indexMapping_infer_eval (C : Contract) {funs a i a' i' sa si κ τ σ n}
+    {da : Typed Γ sa (.mapping κ τ)} {di : Typed Γ si σ}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.index a i)) a = .ok a')
+    (hi : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.index a i)) i = .ok i')
+    (ca : Input T R C a' sa) (ci : Input T R C i' si)
+    (ia : Typed.inferN n Γ sa = some ⟨.mapping κ τ, da⟩)
+    (ii : Typed.inferN n Γ si = some ⟨σ, di⟩)
+    (conversion : σ.implicit Γ.isBase Γ.mapFree κ = true)
+    (ma mi : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.index sa (.some si)) τ := .indexMapping da di conversion
+    let base : AnnotatedExpr.Expr Γ.env Γ.tys (.mapping κ τ) := ⟨da.toR, ma⟩
+    let key := (⟨di.toR, mi⟩ : AnnotatedExpr.Expr Γ.env Γ.tys σ).convert ambient (.inl conversion)
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys τ :=
+      ⟨.indexMapping base.erase key.erase,
+        AnnotatedExpr.Mode.node ambient (fun j => if j = 0 then ma else key.mode)⟩
+    (.index a i : RawExpr).orderNamed funs = .ok (.index a' i') ∧
+      Nonempty (Input T R C (.index a' i') (.index sa (.some si))) ∧
+      Typed.inferN (n + 1) Γ (.index sa (.some si)) = some ⟨τ, dt⟩ ∧ built.erase = dt.toR ∧
+      built.at [0] = some ⟨.mapping κ τ, base⟩ ∧ built.at [1, 0] = some ⟨σ, ⟨di.toR, mi⟩⟩ ∧
+      (∀ path, built.mode (0 :: path) = ma path) ∧
+      (∀ path, built.mode (1 :: 0 :: path) = mi path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ (do
+          match ← Source.getV (← base.eval G F fuel plan known) with
+          | .storRef _ p =>
+            let s ← Source.keyStep {F with checked := ambient} fuel (← key.eval G F fuel plan known)
+            return .val (← Source.readLoc {F with checked := ambient} (Source.Loc.stor (τ := τ) (p.go s)))
+          | _ => Source.EM.halt (.stuck "mapping not in storage"))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_input_index C ha hi ca ci
+  refine ⟨run, carrier, inferN_indexMapping ia ii conversion, rfl, rfl, rfl,
+    (fun _ => rfl), (fun _ => rfl), ?_⟩
+  intro G F fuel plan known
+  simp only [AnnotatedExpr.Expr.eval, AnnotatedExpr.Expr.erase, AnnotatedExpr.evalE,
+    AnnotatedExpr.Mode.node_root, AnnotatedExpr.Mode.child_node, AnnotatedExpr.evalE_checked,
+    Nat.one_ne_zero, ↓reduceIte]
+  congr 1
+  congr 1
+  funext av
+  congr 1
+  funext v
+  cases v <;> rfl
+
+/-- Dynamic/fixed byte indexing retains every Source reference branch and original bounds guard. -/
+theorem orderNamed_indexBytes_infer_eval (C : Contract) {funs a i a' i' sa si τ σ n}
+    {da : Typed Γ sa τ} {di : Typed Γ si σ}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.index a i)) a = .ok a')
+    (hi : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.index a i)) i = .ok i')
+    (ca : Input T R C a' sa) (ci : Input T R C i' si)
+    (ia : Typed.inferN n Γ sa = some ⟨τ, da⟩) (ii : Typed.inferN n Γ si = some ⟨σ, di⟩)
+    (bytes : (match (generalizing := false) τ with | .bytes _ => true | .fixedBytes _ _ => true | _ => false) = true)
+    (index : σ.isIndex = true)
+    (bounds : Source.inBounds σ (match (generalizing := false) τ with | .fixedBytes k _ => some k | _ => none) = true)
+    (ma mi : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.index sa (.some si)) (.fixedBytes 1 (by decide)) := .indexBytes da bytes di index bounds
+    let base : AnnotatedExpr.Expr Γ.env Γ.tys τ := ⟨da.toR, ma⟩
+    let key : AnnotatedExpr.Expr Γ.env Γ.tys σ := ⟨di.toR, mi⟩
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.fixedBytes 1 (by decide)) :=
+      ⟨.indexBytes base.erase key.erase index,
+        AnnotatedExpr.Mode.node ambient (fun j => if j = 0 then ma else mi)⟩
+    (.index a i : RawExpr).orderNamed funs = .ok (.index a' i') ∧
+      Nonempty (Input T R C (.index a' i') (.index sa (.some si))) ∧
+      Typed.inferN (n + 1) Γ (.index sa (.some si)) = some ⟨.fixedBytes 1 (by decide), dt⟩ ∧
+      built.erase = dt.toR ∧ built.at [0] = some ⟨τ, base⟩ ∧ built.at [1] = some ⟨σ, key⟩ ∧
+      (∀ path, built.mode (0 :: path) = ma path) ∧
+      (∀ path, built.mode (1 :: path) = mi path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known (.fixedBytes 1 (by decide)) (do
+          let av ← base.eval G F fuel plan known
+          let k ← Source.indexNat (← key.eval G F fuel plan known)
+          match av with
+          | .val (.fixedBytes bs _) =>
+            match bs[k]? with
+            | some b => return .val (.fixedBytes [b] rfl)
+            | none => Source.EM.lift (Source.panic .index)
+          | .val (.memRef _ addr) =>
+            return .val (← Source.readLoc {F with checked := ambient} (Source.Loc.memByte addr k))
+          | .val (.storRef _ p) =>
+            if k < (← Source.readLen {F with checked := ambient} p) then
+              return .val (← Source.readAt {F with checked := ambient} (p.go (.index k)) (.fixedBytes 1 (by decide)))
+            else Source.EM.lift (Source.panic .index)
+          | .val (.cdRef _ off len) =>
+            return .val (← Source.EM.lift (Source.cdByte {F with checked := ambient} off len k))
+          | _ => Source.EM.halt (.stuck "byte index"))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_input_index C ha hi ca ci
+  refine ⟨run, carrier, inferN_indexBytes ia ii bytes index bounds, rfl, rfl, rfl,
+    (fun _ => rfl), (fun _ => rfl), ?_⟩
+  intro G F fuel plan known
+  simp only [AnnotatedExpr.Expr.eval, AnnotatedExpr.Expr.erase, AnnotatedExpr.evalE,
+    AnnotatedExpr.Mode.node_root, AnnotatedExpr.Mode.child_node, AnnotatedExpr.evalE_checked,
+    Nat.one_ne_zero, ↓reduceIte]
+  congr 1
+  congr 1
+  funext av
+  congr 1
+  funext iv
+  congr 1
+  funext k
+  cases av <;> try rfl
+  rename_i v
+  cases v <;> try rfl
+  all_goals cases τ <;> cases bytes <;> rfl
+
 /-- Conditional reconstruction keeps each nested carrier, without imposing its root's mode. -/
 theorem orderNamed_input_ternary (C : Contract) {funs c a b c' a' b' sc sa sb}
     (hc : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.ternary c a b)) c = .ok c')
