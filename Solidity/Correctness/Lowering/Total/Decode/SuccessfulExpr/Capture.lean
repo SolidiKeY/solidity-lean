@@ -349,4 +349,260 @@ theorem integer_outcome (S : Source.Ctx) (L : List (String × STy))
   | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
   | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
 
+/-- Scalar kinds whose Source spelling is elementary. Nominal and reference
+kinds are separate obligations; this is not a successful-input admission test. -/
+inductive ScalarKind where
+  | boolean
+  | integer (i : Source.IntTy)
+  | address (payable : Bool)
+  | bytes (n : Nat) (valid : 1 ≤ n ∧ n ≤ 32)
+
+def ScalarKind.prim : ScalarKind → PrimTy
+  | .boolean => .bool
+  | .integer i => if i.signed then .int else .uint
+  | .address _ | .bytes _ _ => .uint
+
+def ScalarKind.bits : ScalarKind → Nat
+  | .integer i => i.bits
+  | .bytes n _ => 8 * n
+  | _ => 256
+
+def ScalarKind.elem : ScalarKind → Source.Elem
+  | .boolean => .bool
+  | .integer i => .int i.signed i.bits i.valid
+  | .address true => .addressPayable
+  | .address false => .address
+  | .bytes n h => .fixedBytes n h
+
+def ScalarKind.ty (k : ScalarKind) : STy := k.elem.ty .memory
+
+/-- Markers are read by first match; all rows, including duplicates and other
+keys, remain present. The child Source type supplies the erased payability. -/
+def ScalarKind.markers : ScalarKind → List (String × Nat) → Prop
+  | .boolean, ws | .integer _, ws => ws = []
+  | .address _, ws => Semantics.lookupBy "#address" ws = some 20
+  | .bytes n _, ws => Semantics.lookupBy "#bytes" ws = some n
+
+/-- Address observations survive the producer's other prepended markers. -/
+theorem scalarShape_address {locals : ECtx} {e : RawExpr}
+    (ha : markOf? C locals "#address" e = some 20) :
+    Semantics.lookupBy "#address" (scalarShape C locals e) = some 20 := by
+  cases hf : (rawFnTyOfExpr? C locals e).or (fnTyOfExpr C locals e) <;>
+    cases hb : bytesOf? C locals e <;> cases he : markOf? C locals "#enum" e <;>
+    simp [scalarShape, hf, hb, ha, he, Semantics.lookupBy, Id.run, pure]
+
+/-- Bytes observations survive address/enum prepending without removing rows. -/
+theorem scalarShape_bytes {locals : ECtx} {e : RawExpr} {n : Nat}
+    (hb : bytesOf? C locals e = some n) :
+    Semantics.lookupBy "#bytes" (scalarShape C locals e) = some n := by
+  cases hf : (rawFnTyOfExpr? C locals e).or (fnTyOfExpr C locals e) <;>
+    cases ha : markOf? C locals "#address" e <;> cases he : markOf? C locals "#enum" e <;>
+    simp [scalarShape, hf, hb, ha, he, Semantics.lookupBy, Id.run, pure]
+
+/-- Local child metadata equations, before allocation. Width remains a separate
+obligation: a bytes marker alone does not establish the producer's bit width. -/
+def ScalarKind.childMarkers (k : ScalarKind) (locals : ECtx) (e : RawExpr) : Prop :=
+  match k with
+  | .boolean | .integer _ => scalarShape C locals e = []
+  | .address _ => markOf? C locals "#address" e = some 20
+  | .bytes n _ => bytesOf? C locals e = some n
+
+/-- Child observations establish the actual captured marker rows. -/
+theorem ScalarKind.markers_of_child (k : ScalarKind) {locals : ECtx} {e : RawExpr}
+    (h : k.childMarkers C locals e) : k.markers (scalarShape C locals e) := by
+  cases k with
+  | boolean => exact h
+  | integer i => exact h
+  | address p => exact scalarShape_address C h
+  | bytes n hn => exact scalarShape_bytes C h
+
+/-- Concrete scalar type correspondence; no decoder success or arbitrary Source
+type is an input. This relation makes no uniqueness claim about erased metadata. -/
+inductive ScalarBinding : LocalTy → STy → Prop where
+  | ofKind (k : ScalarKind) (ws : List (String × Nat)) (hm : k.markers ws) :
+      ScalarBinding (.val k.prim k.bits ws) k.ty
+
+/-- Pointwise named scalar contexts, including shadowed names in their order.
+Contexts containing nominal/reference bindings remain a separate obligation. -/
+inductive ScalarContext : ECtx → List (String × STy) → Prop where
+  | nil : ScalarContext [] []
+  | cons (x : String) {t : LocalTy} {τ : STy} {locals : ECtx} {L : List (String × STy)} :
+      ScalarBinding t τ → ScalarContext locals L → ScalarContext ((x, t) :: locals) ((x, τ) :: L)
+
+/-- Elementary capture declarations pass their type, location and self-conversion checks. -/
+theorem ScalarKind.infer_decl (k : ScalarKind) (S : Source.Ctx) (L : List (String × STy))
+    (x : String) {a : Syn .expr} {d : Typed (S.at L) a k.ty}
+    (he : Typed.infer (S.at L) a = some ⟨k.ty, d⟩) :
+    ∃ sd, Source.StmtD.inferSimple S (k := .body) L
+      (.declVar (.varDecl (.elem k.elem) none x) (.some a)) = some ⟨(x, k.ty) :: L, sd⟩ := by
+  have hl : Source.locOK k.ty none true = true := by
+    cases k with
+    | address p => cases p <;> rfl
+    | _ => rfl
+  have hi : k.ty.implicit S.isBase S.mapFree k.ty = true := by
+    cases k with
+    | integer i => change i.implicit i = true; simp [Source.IntTy.implicit]
+    | address p => cases p <;> rfl
+    | bytes n hn => change decide (n ≤ n) = true; simp
+    | boolean => rfl
+  exact ⟨_, infer_declInit S L x (τ := k.ty) (d := d) rfl hl he hi⟩
+
+/-- Elementary scalar capture composes exact producer metadata, pointwise input
+context correspondence and actual Source declaration/identifier inference.
+The kept case remains explicit; nominal and reference types are not excluded
+from the exhaustive producer theorem and still need their own correspondence. -/
+theorem scalar_context_outcome (k : ScalarKind) (S : Source.Ctx) (L : List (String × STy))
+    {T : Tables} {R : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {d : Typed (S.at L) a k.ty}
+    (child : CallSpellExt.ExprX T R e a ∧ Typed.infer (S.at L) a = some ⟨k.ty, d⟩)
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {t : TExpr C locals.toNCtx.ctx} {v : Val C locals.toNCtx.ctx k.prim}
+    (ht : synth C locals.toNCtx e = .ok t) (hv : t.toVal? = some ⟨k.prim, v⟩)
+    (hw : widthIn C locals e = k.bits) (hm : k.childMarkers C locals e)
+    (hctx : ScalarContext locals L) (h : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .val k.prim k.bits (scalarShape C locals e)) :: locals ∧
+      ScalarContext locals' ((toString x, k.ty) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl (.elem k.elem) none (toString x)) (.some a)) =
+          some ⟨(toString x, k.ty) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, k.ty) :: L)) (.ident (toString x)) = some ⟨k.ty, d'⟩ := by
+  cases h with
+  | kept => exact Or.inl ⟨rfl, rfl⟩
+  | scalar p w hc hf =>
+    obtain ⟨u, hu, huval⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans ht)
+    subst u
+    have eq := Option.some.inj (huval.symm.trans hv)
+    cases eq
+    rw [hw]
+    refine Or.inr ⟨.fresh "se" next, rfl, fresh_roundTrip "se" (by simp) next, rfl,
+      .cons _ (.ofKind k _ (k.markers_of_child C hm)) hctx, k.infer_decl S L _ child.2, ?_⟩
+    exact infer_capture S L _ k.ty (Syn.ident (toString (Var.fresh "se" next))).nodes.length
+  | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+  | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+
+/-- The enum observation is the producer's final prepended marker. -/
+theorem scalarShape_enum {locals : ECtx} {e : RawExpr}
+    (he : markOf? C locals "#enum" e = some 1) :
+    Semantics.lookupBy "#enum" (scalarShape C locals e) = some 1 := by
+  cases hf : (rawFnTyOfExpr? C locals e).or (fnTyOfExpr C locals e) <;>
+    cases hb : bytesOf? C locals e <;> cases ha : markOf? C locals "#address" e <;>
+    simp [scalarShape, hf, hb, ha, he, Semantics.lookupBy, Id.run, pure]
+
+/-- Scalar and enum correspondence retains every metadata row. Enum identity is
+supplied by actual child inference and declaration lookup, not reconstructed
+from the non-nominal enum marker. Reference/function cases remain outstanding. -/
+inductive Binding : LocalTy → STy → Prop where
+  | scalar {t τ} : ScalarBinding t τ → Binding t τ
+  | enumeration (d : Source.DeclName) (ws : List (String × Nat))
+      (hm : Semantics.lookupBy "#enum" ws = some 1) :
+      Binding (.val .uint 256 ws) (.enum d)
+
+/-- Pointwise correspondence preserves name order and shadowing. -/
+inductive Context : ECtx → List (String × STy) → Prop where
+  | nil : Context [] []
+  | cons (x : String) {t : LocalTy} {τ : STy} {locals : ECtx} {L : List (String × STy)} :
+      Binding t τ → Context locals L → Context ((x, t) :: locals) ((x, τ) :: L)
+
+/-- Previously established elementary contexts embed without changing bindings. -/
+theorem ScalarContext.toContext {locals L} (h : ScalarContext locals L) : Context locals L := by
+  induction h with
+  | nil => exact .nil
+  | cons x hb _ ih => exact .cons x (.scalar hb) ih
+
+omit [FreshNames] in
+/-- Enum declaration spelling resolves the same nominal identity as the child.
+A marker alone neither resolves a declaration nor establishes this identity. -/
+theorem infer_enum_decl (S : Source.Ctx) (L : List (String × STy)) (x : String)
+    (path : Source.IdPath) (decl : Source.Decl)
+    (lookup : S.env.lookupPath S.scope path = [decl]) (kind : decl.kind = .enum)
+    {a : Syn .expr} {d : Typed (S.at L) a (.enum ⟨decl.scope, decl.name⟩)}
+    (he : Typed.infer (S.at L) a = some ⟨.enum ⟨decl.scope, decl.name⟩, d⟩) :
+    ∃ sd, Source.StmtD.inferSimple S (k := .body) L
+      (.declVar (.varDecl (.userType path) none x) (.some a)) =
+        some ⟨(x, .enum ⟨decl.scope, decl.name⟩) :: L, sd⟩ := by
+  have ht : (Syn.userType path).ty S.env S.scope .memory =
+      some (.enum ⟨decl.scope, decl.name⟩) := by
+    simp [Source.Syn.ty, Source.Syn.tys, Source.Env.userTy, lookup, kind]
+  have hi : (STy.enum ⟨decl.scope, decl.name⟩).implicit S.isBase S.mapFree
+      (.enum ⟨decl.scope, decl.name⟩) = true := by
+    change (Source.DeclName.mk decl.scope decl.name == Source.DeclName.mk decl.scope decl.name) = true
+    exact beq_self_eq_true _
+  exact ⟨_, infer_declInit S L x (t := .userType path) (l := none) (d := d) ht rfl he hi⟩
+
+/-- Enum capture composes actual synthesis, child Source inference and nominal
+lookup with the preserved marker rows and new Source/local context heads. -/
+theorem enum_context_outcome (S : Source.Ctx) (L : List (String × STy))
+    (path : Source.IdPath) (decl : Source.Decl)
+    (lookup : S.env.lookupPath S.scope path = [decl]) (kind : decl.kind = .enum)
+    {T : Tables} {R : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {d : Typed (S.at L) a (.enum ⟨decl.scope, decl.name⟩)}
+    (child : CallSpellExt.ExprX T R e a ∧
+      Typed.infer (S.at L) a = some ⟨.enum ⟨decl.scope, decl.name⟩, d⟩)
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {t : TExpr C locals.toNCtx.ctx} {v : Val C locals.toNCtx.ctx .uint}
+    (ht : synth C locals.toNCtx e = .ok t) (hv : t.toVal? = some ⟨.uint, v⟩)
+    (hw : widthIn C locals e = 256) (hm : markOf? C locals "#enum" e = some 1)
+    (hctx : Context locals L) (h : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .val .uint 256 (scalarShape C locals e)) :: locals ∧
+      Context locals' ((toString x, .enum ⟨decl.scope, decl.name⟩) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl (.userType path) none (toString x)) (.some a)) =
+          some ⟨(toString x, .enum ⟨decl.scope, decl.name⟩) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, .enum ⟨decl.scope, decl.name⟩) :: L))
+        (.ident (toString x)) = some ⟨.enum ⟨decl.scope, decl.name⟩, d'⟩ := by
+  cases h with
+  | kept => exact Or.inl ⟨rfl, rfl⟩
+  | scalar p w hc hf =>
+    obtain ⟨u, hu, huval⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans ht)
+    subst u
+    have eq := Option.some.inj (huval.symm.trans hv)
+    cases eq
+    rw [hw]
+    refine Or.inr ⟨.fresh "se" next, rfl, fresh_roundTrip "se" (by simp) next, rfl,
+      .cons _ (.enumeration _ _ (scalarShape_enum C hm)) hctx,
+      infer_enum_decl S L _ path decl lookup kind child.2, ?_⟩
+    exact infer_capture S L _ _ (Syn.ident (toString (Var.fresh "se" next))).nodes.length
+  | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+  | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+
+/-- Elementary scalar capture also composes with the broader pointwise context,
+including existing nominal bindings. The original scalar-only theorem is retained. -/
+theorem scalar_mixed_context_outcome (k : ScalarKind) (S : Source.Ctx) (L : List (String × STy))
+    {T : Tables} {R : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {d : Typed (S.at L) a k.ty}
+    (child : CallSpellExt.ExprX T R e a ∧ Typed.infer (S.at L) a = some ⟨k.ty, d⟩)
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {t : TExpr C locals.toNCtx.ctx} {v : Val C locals.toNCtx.ctx k.prim}
+    (ht : synth C locals.toNCtx e = .ok t) (hv : t.toVal? = some ⟨k.prim, v⟩)
+    (hw : widthIn C locals e = k.bits) (hm : k.childMarkers C locals e)
+    (hctx : Context locals L) (h : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .val k.prim k.bits (scalarShape C locals e)) :: locals ∧
+      Context locals' ((toString x, k.ty) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl (.elem k.elem) none (toString x)) (.some a)) =
+          some ⟨(toString x, k.ty) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, k.ty) :: L)) (.ident (toString x)) = some ⟨k.ty, d'⟩ := by
+  cases h with
+  | kept => exact Or.inl ⟨rfl, rfl⟩
+  | scalar p w hc hf =>
+    obtain ⟨u, hu, huval⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans ht)
+    subst u
+    have eq := Option.some.inj (huval.symm.trans hv)
+    cases eq
+    rw [hw]
+    refine Or.inr ⟨.fresh "se" next, rfl, fresh_roundTrip "se" (by simp) next, rfl,
+      .cons _ (.scalar (.ofKind k _ (k.markers_of_child C hm))) hctx, k.infer_decl S L _ child.2, ?_⟩
+    exact infer_capture S L _ k.ty (Syn.ident (toString (Var.fresh "se" next))).nodes.length
+  | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+  | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
