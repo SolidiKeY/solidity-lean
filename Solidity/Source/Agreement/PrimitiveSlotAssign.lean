@@ -1,12 +1,8 @@
 import Solidity.Source.Agreement.PrimitiveSlot
 
-/-! Actual primitive assignment from the head local to a deeper same-typed
-slot. Both reads use the original environment before the write. This is a
-fixed resolved pair, not general Source or heap simulation. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- Source evaluates the real old head before updating the deeper slot. -/
 theorem primitive_head_assign_source (p : PrimTy) (pre tail : List PrimTy)
     (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (p::pre ++ p::tail))) (st : St E) :
@@ -18,7 +14,6 @@ theorem primitive_head_assign_source (p : PrimTy) (pre tail : List PrimTy)
         (.nil, st)) := by
   cases p <;> rfl
 
-/-- Model assignment reads the old head and changes exactly the deeper slot. -/
 theorem primitive_head_assign_model (p : PrimTy) (pre tail : List PrimTy)
     (model : Solidity.State C (modelContext (p::pre ++ p::tail))) :
     Solidity.Stmt.runC (.assignLocal (modelPrimitiveSlot p tail (p::pre))
@@ -27,8 +22,6 @@ theorem primitive_head_assign_model (p : PrimTy) (pre tail : List PrimTy)
         List.prefix_refl _⟩ := by
   rfl
 
-/-- The fixed assignment pair has a concrete normal-result producer. Its
-operand relation follows from the actual old head, not a desired value. -/
 theorem primitive_head_assign_step (p : PrimTy) (pre tail : List PrimTy)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) :
     NormalStmtObligation (C := C) (R := R) (M := M) (k := k)
@@ -54,7 +47,6 @@ theorem primitive_head_assign_step (p : PrimTy) (pre tail : List PrimTy)
           primitive_slot_set_related E.layout C model.H p (p::pre) tail ls model.env
             (ls.get .here) model.env.1 head related⟩
 
-/-- The initial relation and actual Source run are constructed internally. -/
 theorem primitive_head_assign_client (R : List STy) (M : Bool) (k : SCtx)
     (p : PrimTy) (pre tail : List PrimTy) (G : Glob E) (F : Fr)
     (nps : Nat) (ph : Option (Ph E))
@@ -74,7 +66,6 @@ theorem primitive_head_assign_client (R : List STy) (M : Bool) (k : SCtx)
   subst out
   exact related
 
-/-- Location evaluation still consumes its real Source horizon. -/
 theorem primitive_head_assign_two_timeout (p : PrimTy) (pre tail : List PrimTy)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (p::pre ++ p::tail))) (st : St E) :
