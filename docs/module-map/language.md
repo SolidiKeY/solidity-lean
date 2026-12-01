@@ -408,6 +408,8 @@ The agreement proof records the successful index hoist and the exact callback re
 | `Examples/ElabTotal/HoistViewCongruence.lean` | Refused descriptor openings and a guarded byte-hoisting callback. |
 
 The three slice lemmas share the closed statement arm's opening and prelude. `sliceDecodeOpen_origin` recovers the fresh name and successful pure opening so consumers can apply the existing slice request bounds. `hoistWith_bytesIndex_agree` retains the operand and capture outputs at the shifted-byte callback. These are run-level comparisons. The Hoist stability proof still needs the applicable V3 decreases.
+| `Correctness/Elab/HoistWriteCongruence.lean` | Whole-run assignment and compound-assignment callback agreement for production `hoistWith`, using successful RHS and capture outputs. |
+| `Examples/ElabTotal/HoistWriteCongruence.lean` | Guarded singleton write callbacks and effectful compound-target refusal. |
 | `Solidity/Correctness/Elab/CallMemoryDispatch.lean` | Callback-free memory dispatch prefix, equation to production, and whole-run agreement at its two statement sites. |
 | `Solidity/Examples/ElabTotal/CallMemoryDispatch.lean` | Memory-return preparation, candidate selection, signature/location/arity/parameter refusals and Panic(0x51) fallback checks. |
 | `Solidity/Correctness/Elab/CallValueCongruence.lean` | Exact call-value selection equation and whole-run callback agreement; branch agreement from emitted statement membership at top := false; actual assembled-record consumer. |
