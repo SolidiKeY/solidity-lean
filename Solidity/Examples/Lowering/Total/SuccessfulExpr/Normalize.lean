@@ -679,6 +679,85 @@ example : (.assign (.name "x") (.num 1) : RawExpr).orderNamed [] =
     .ok (.assign (.name "x") (.num 1)) := rfl
 #guard (Typed.inferN 4 boolAssignΓ (.assign .assign (.ident "x") (Decode.num 1))).isNone
 
+private def normalizedCopyΓ : Source.Ctx := {Γ with locals :=
+  [("xs", .array .storage (.array .storage (.int IntTy.u256) none) none),
+   ("ys", .array .memory (.int IntTy.u256) none)]}
+private def normalizedCopyTarget : Syn .expr := .index (.ident "xs") (.some (Decode.num 1))
+private def normalizedCopyLoc : Source.LVal normalizedCopyΓ normalizedCopyTarget
+    (.array .storage (.int IntTy.u256) none) :=
+  ((Source.LVal.inferN 3 normalizedCopyΓ normalizedCopyTarget).get (by rfl)).2
+private def normalizedCopyRhs : Typed normalizedCopyΓ (.ident "ys")
+    (.array .memory (.int IntTy.u256) none) :=
+  ((Typed.inferN 3 normalizedCopyΓ (.ident "ys")).get (by rfl)).2
+private def normalizedCopyTyped : Typed normalizedCopyΓ
+    (.assign .assign normalizedCopyTarget (.ident "ys")) (.array .storage (.int IntTy.u256) none) :=
+  .assignCopy normalizedCopyLoc normalizedCopyRhs rfl rfl
+private def normalizedCopyBuilt (lm vm : Decode.AnnotatedExpr.Mode) :=
+  Decode.AnnotatedExpr.Expr.assignCopy false ⟨normalizedCopyLoc.toR, lm⟩
+    ⟨normalizedCopyRhs.toR, vm⟩ (by rfl)
+
+-- Actual normalized copy selects the failed-implicit-conversion branch and keeps
+-- the memory-array RHS type, without inventing a conversion expression.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (lm vm : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.assign (.index (.name "xs") (.num 1)) (.name "ys") : RawExpr).orderNamed [] =
+        .ok (.assign (.index (.name "xs") (.num 1)) (.name "ys")) ∧
+      Typed.inferN 4 normalizedCopyΓ (.assign .assign normalizedCopyTarget (.ident "ys")) =
+        some ⟨.array .storage (.int IntTy.u256) none, dt⟩ ∧
+      (normalizedCopyBuilt lm vm).erase = dt.toR ∧
+      (normalizedCopyBuilt lm vm).at [1] = some
+        ⟨.array .memory (.int IntTy.u256) none, ⟨normalizedCopyRhs.toR, vm⟩⟩ := by
+  have h := orderNamed_assignCopy_infer_eval (Γ := normalizedCopyΓ) (T := T) (R := R) C
+    (funs := []) (l := .index (.name "xs") (.num 1)) (r := .name "ys")
+    (lhs := normalizedCopyLoc) (rhs := normalizedCopyRhs) (n := 3)
+    rfl rfl (.existing (.index (.name "xs") (.num 1))) (.existing (.name "ys"))
+    rfl rfl rfl rfl rfl lm vm false
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
+example (lm vm : Decode.AnnotatedExpr.Mode) (G : Glob normalizedCopyΓ.env) (F : Fr) :
+    (normalizedCopyBuilt lm vm).eval G F 1 = EM.halt .timeout := rfl
+
+private def normalizedCompoundΓ : Source.Ctx := {Γ with locals := [("x", .int IntTy.u8)]}
+private def normalizedCompoundLoc : Source.LVal normalizedCompoundΓ (.ident "x") (.int IntTy.u8) :=
+  ((Source.LVal.inferN 2 normalizedCompoundΓ (.ident "x")).get (by rfl)).2
+private def normalizedCompoundRhs : Typed normalizedCompoundΓ (Decode.num 0) (.rational (Q.ofInt 0)) :=
+  ((Typed.inferN 2 normalizedCompoundΓ (Decode.num 0)).get (by rfl)).2
+private def normalizedCompoundTyped : Typed normalizedCompoundΓ
+    (.assign .div (.ident "x") (Decode.num 0)) (.int IntTy.u8) :=
+  .compound normalizedCompoundLoc normalizedCompoundRhs rfl
+private def normalizedCompoundBuilt (lm vm : Decode.AnnotatedExpr.Mode) :=
+  Decode.AnnotatedExpr.Expr.compound .div false ⟨normalizedCompoundLoc.toR, lm⟩
+    ⟨normalizedCompoundRhs.toR, vm⟩ (by rfl)
+
+-- Actual inference admits this compound division; its original RHS remains rational zero.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (lm vm : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.opAssign .div (.name "x") (.num 0) : RawExpr).orderNamed [] =
+        .ok (.opAssign .div (.name "x") (.num 0)) ∧
+      Typed.inferN 3 normalizedCompoundΓ (.assign .div (.ident "x") (Decode.num 0)) =
+        some ⟨.int IntTy.u8, dt⟩ ∧
+      (normalizedCompoundBuilt lm vm).erase = dt.toR ∧
+      (normalizedCompoundBuilt lm vm).at [1] = some
+        ⟨.rational (Q.ofInt 0), ⟨normalizedCompoundRhs.toR, vm⟩⟩ := by
+  have h := orderNamed_compound_infer_eval (Γ := normalizedCompoundΓ) (T := T) (R := R) C
+    (funs := []) (op := .div) (l := .name "x") (r := .num 0)
+    (lhs := normalizedCompoundLoc) (rhs := normalizedCompoundRhs) (n := 2)
+    rfl rfl rfl (.existing (.name "x")) (.existing (.num 0)) rfl rfl rfl lm vm false
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
+
+-- The actual compound kernel retains the local read, arithmetic failure and write sequencing.
+example (lm vm : Decode.AnnotatedExpr.Mode) (G : Glob normalizedCompoundΓ.env) (F : Fr) :
+    (normalizedCompoundBuilt lm vm).eval G F 4 = (do
+      let old ← Source.readLoc {F with checked := false} (.local .here)
+      let new ← EM.lift (Source.binVal false .div old (intWrap IntTy.u8 0))
+      Source.writeLoc {F with checked := false} 3 (.local .here) new
+      pure (.val new)) := by
+  rw [normalizedCompoundBuilt, Decode.AnnotatedExpr.Expr.eval_compound]
+  rfl
+example (lm vm : Decode.AnnotatedExpr.Mode) (G : Glob normalizedCompoundΓ.env) (F : Fr) :
+    (normalizedCompoundBuilt lm vm).eval G F 1 = EM.halt .timeout := rfl
+example : Source.binVal (D := Γ.env.layout) false .div (intWrap IntTy.u8 5) (intWrap IntTy.u8 0) =
+    Source.panic .divZero := rfl
+-- Frozen decoding still refuses wrapping compound syntax; normalization alone does not admit it.
+#guard Decode.assignOp .addW = none
+
 -- Both pipelines evaluate that constructed unchecked parent to uint8 zero.
 example (G : Glob Γ.env) (F : Fr) : wrappingBytes.eval G F 6 =
     pure (.val (intWrap IntTy.u8 0)) := by

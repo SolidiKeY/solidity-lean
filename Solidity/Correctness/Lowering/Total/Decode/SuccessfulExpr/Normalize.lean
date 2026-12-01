@@ -1296,6 +1296,49 @@ theorem orderNamed_assign_infer_eval (C : Contract) {funs l r l' r' sl sr τ σ 
   · intro G F fuel plan known
     exact AnnotatedExpr.Expr.eval_assign G F fuel ambient _ _ plan known
 
+/-- Actual normalized copy assignment keeps the original RHS type and full mode.
+The failed implicit conversion and nonlocal-target guards select the real copy branch. -/
+theorem orderNamed_assignCopy_infer_eval (C : Contract) {funs l r l' r' sl sr τ σ n}
+    {lhs : Source.LVal Γ sl τ} {rhs : Typed Γ sr σ}
+    (left : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.assign l r)) l = .ok l')
+    (right : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.assign l r)) r = .ok r')
+    (location : Input T R C l' sl) (value : Input T R C r' sr)
+    (locationInference : Source.LVal.inferN n Γ sl = some ⟨τ, lhs⟩)
+    (valueInference : Typed.inferN n Γ sr = some ⟨σ, rhs⟩)
+    (implicit : σ.implicit Γ.isBase Γ.mapFree τ = false)
+    (copies : σ.copiesTo τ = true) (notLocal : Γ.namesLocal sl = false)
+    (locationMode valueMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.assign .assign sl sr) τ := .assignCopy lhs rhs copies notLocal
+    let loc : AnnotatedExpr.LValue Γ.env Γ.tys τ := ⟨lhs.toR, locationMode⟩
+    let source := AnnotatedExpr.Expr.mk rhs.toR valueMode
+    let built := AnnotatedExpr.Expr.assignCopy ambient loc source copies
+    (.assign l r : RawExpr).orderNamed funs = .ok (.assign l' r') ∧
+      Nonempty (Input T R C (.assign l' r') (.assign .assign sl sr)) ∧
+      Typed.inferN (n + 1) Γ (.assign .assign sl sr) = some ⟨τ, dt⟩ ∧
+      built.erase = dt.toR ∧ built.mode.child 0 = locationMode ∧
+      built.at [1] = some ⟨σ, source⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ (do
+          let v ← source.eval G F fuel plan known
+          match ← loc.eval G {F with checked := ambient} fuel plan known with
+          | .stor target =>
+            Source.copyInto {F with checked := ambient} fuel τ target v
+            pure (.val (← Source.storRef τ target))
+          | _ => Source.EM.halt (.stuck "copy target"))) := by
+  dsimp only
+  have run := orderNamed_input_assign C left right location value
+  refine ⟨run.1, run.2,
+    inferN_assignCopy locationInference valueInference implicit copies notLocal, rfl, rfl, rfl, ?_⟩
+  · intro G F fuel plan known
+    rw [AnnotatedExpr.Expr.eval_assignCopy]
+    congr 1
+    congr 1
+    funext v
+    congr 1
+    funext target
+    cases target <;> rfl
+
 /-- Compound assignment preserves both carriers and the actual decoded operator. -/
 theorem orderNamed_input_opAssign (C : Contract) {funs op o l r l' r' sl sr}
     (hl : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.opAssign op l r)) l = .ok l')
@@ -1307,6 +1350,54 @@ theorem orderNamed_input_opAssign (C : Contract) {funs op o l r l' r' sl sr}
   rw [orderNamed_children (show orderNamedStep funs (.opAssign op l r) = .ok (.opAssign op l r) from rfl)]
   simp only [descend, hl, hr, bind, pure, Except.bind, Except.pure]
 
+
+private theorem assignOp_not_assign {op o} (decoded : Decode.assignOp op = some o) :
+    o ≠ .assign := by
+  intro h
+  subst o
+  cases op <;> simp [Decode.assignOp] at decoded
+
+/-- The actual decoded compound operator derives its non-assignment guard.
+RHS conversion stays in the read/modify/write kernel, retaining its original subtree. -/
+theorem orderNamed_compound_infer_eval (C : Contract) {funs op o l r l' r' sl sr τ σ n}
+    {lhs : Source.LVal Γ sl τ} {rhs : Typed Γ sr σ}
+    (left : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.opAssign op l r)) l = .ok l')
+    (right : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.opAssign op l r)) r = .ok r')
+    (decoded : Decode.assignOp op = some o)
+    (location : Input T R C l' sl) (value : Input T R C r' sr)
+    (locationInference : Source.LVal.inferN n Γ sl = some ⟨τ, lhs⟩)
+    (valueInference : Typed.inferN n Γ sr = some ⟨σ, rhs⟩)
+    (fits : o.fits Γ.isBase Γ.mapFree σ τ = true)
+    (locationMode valueMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.assign o sl sr) τ := .compound lhs rhs fits
+    let loc : AnnotatedExpr.LValue Γ.env Γ.tys τ := ⟨lhs.toR, locationMode⟩
+    let source := AnnotatedExpr.Expr.mk rhs.toR valueMode
+    let built := AnnotatedExpr.Expr.compound o ambient loc source fits
+    (.opAssign op l r : RawExpr).orderNamed funs = .ok (.opAssign op l' r') ∧
+      Nonempty (Input T R C (.opAssign op l' r') (.assign o sl sr)) ∧
+      Typed.inferN (n + 1) Γ (.assign o sl sr) = some ⟨τ, dt⟩ ∧
+      built.erase = dt.toR ∧ built.mode.child 0 = locationMode ∧
+      built.at [1] = some ⟨σ, source⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ (do
+          let v ← source.eval G F fuel plan known
+          let target ← loc.eval G {F with checked := ambient} fuel plan known
+          let old ← Source.readLoc {F with checked := ambient} target
+          let new ← match o.kind? with
+            | some .shift => Source.EM.lift (Source.shiftVal ambient
+                (if o = .shl then .shl else if o = .sar then .sar else .shr) (← Source.EM.lift v.amount) old)
+            | _ => do
+              let y ← Source.getV (← Source.convRV {F with checked := ambient} fuel τ v)
+              Source.EM.lift (Source.binVal ambient o.binOp old y)
+          Source.writeLoc {F with checked := ambient} fuel target new
+          pure (.val new))) := by
+  dsimp only
+  have run := orderNamed_input_opAssign C left right decoded location value
+  refine ⟨run.1, run.2, inferN_compound o (assignOp_not_assign decoded)
+    locationInference valueInference fits, rfl, rfl, rfl, ?_⟩
+  · intro G F fuel plan known
+    exact AnnotatedExpr.Expr.eval_compound G F fuel o ambient _ _ fits plan known
 
 /-- Modular parents retain three independent carriers, including wrapping operands. -/
 theorem orderNamed_input_modular (C : Contract) {funs op a b k a' b' k' sa sb sk}
