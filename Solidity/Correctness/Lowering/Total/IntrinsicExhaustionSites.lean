@@ -289,4 +289,49 @@ theorem call_exhausted_iff {C Γ Δ ps rs Γf} (args : Args C Γ ps)
   cases hr : body (ret.enterT (s.withEnv a)).st <;>
     simp only [hr, ok_bind, error_bind, pure, Except.pure, Except.error.injEq, reduceCtorEq]
 
+/-- The getter executes once; only its successful return enters the receiver operation. -/
+theorem callReceiver_exhausted_iff {C Γ ps Γf E} (args : Args C Γ ps) (r : Var)
+    (h : Ext ([.alias (.array E)] ++ ps) Γf)
+    (body : TStep C ([.alias (.array E)] ++ ps) Γf) (op : ReceiverOp C Γ E)
+    (s : State C Γ) :
+    TRun.callReceiver args r h body op s = .error .exhausted ↔
+      TRun.call args (.storage (.array E) r) h body s = .error .exhausted ∨
+      ∃ o, TRun.call args (.storage (.array E) r) h body s = .ok o ∧
+        TRun.receiverOp (op.wk (.drop .refl)) (.alias .here) o.st = .error .exhausted := by
+  rw [TRun.callReceiver, bind_exhausted_iff]
+  apply or_congr_right
+  apply exists_congr
+  intro o
+  apply and_congr_right
+  intro _
+  cases hr : TRun.receiverOp (op.wk (.drop .refl)) (.alias .here) o.st <;>
+    simp only [ok_bind, error_bind, pure, Except.pure, Except.error.injEq, reduceCtorEq]
+
+/-- Alias validation succeeds before the deferred prefix starts. The source and
+capacity test use the prefix result, while the receiver reference stays fixed. -/
+theorem afterReceiverPrefix_exhausted_iff {C Γ Γv E} (he : Ext Γ Γv)
+    (code : TStep C Γ Γv) (value : Src C Γv E)
+    (s : State C (.alias (.array E) :: Γ)) :
+    TRun.afterReceiverPrefix he code value s = .error .exhausted ↔
+      ∃ ref, SPath.resolveT s (.alias .here) = .ok ref ∧
+        (code (s.drop (.push .refl)) = .error .exhausted ∨
+          ∃ o, code (s.drop (.push .refl)) = .ok o ∧
+            ∃ v, value.valueT o.st = .ok v ∧ o.st.storage.full ref = true) := by
+  rw [TRun.afterReceiverPrefix,
+    bind_ends_exhausted (SPath.resolveT_ends s (.alias .here))]
+  simp only [pushAfterPrefix_exhausted_iff]
+
+/-- Deferred receiver calls preserve both the getter result and the exact state
+in which alias validation and operand effects run. -/
+theorem callReceiverPush_exhausted_iff {C Γ ps Γf Γv E} (args : Args C Γ ps) (r : Var)
+    (hb : Ext ([.alias (.array E)] ++ ps) Γf)
+    (body : TStep C ([.alias (.array E)] ++ ps) Γf)
+    (he : Ext Γ Γv) (code : TStep C Γ Γv) (value : Src C Γv E) (s : State C Γ) :
+    TRun.callReceiverPush args r hb body he code value s = .error .exhausted ↔
+      TRun.call args (.storage (.array E) r) hb body s = .error .exhausted ∨
+      ∃ o, TRun.call args (.storage (.array E) r) hb body s = .ok o ∧
+        TRun.afterReceiverPrefix he code value o.st = .error .exhausted := by
+  rw [TRun.callReceiverPush, bind_exhausted_iff]
+  simp only [map_exhausted_iff]
+
 end Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
