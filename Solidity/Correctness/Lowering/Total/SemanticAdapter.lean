@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.ExecutionObservation
+import Solidity.Correctness.Lowering.Total.Boundary
 
 /-! A versioned review proposal only. No instance, new execution semantics,
 canonical goal binding or implication to frozen V2 is supplied. The fixed
