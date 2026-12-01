@@ -1336,4 +1336,86 @@ example (G : Glob (unaryΓ (.int unaryI8)).env) (F : Fr)
     (castNegBuilt.eval G F 3).run (.cons (intWrap unaryI8 (-128)) .nil, state) =
       (.error (.revert (panicData .arithmetic)), (.cons (intWrap unaryI8 (-128)) .nil, state)) := rfl
 
+private def writeOne : Typed normalizedCompoundΓ
+    (.assign .assign (.ident "x") (Decode.num 1)) (.int IntTy.u8) :=
+  .assign normalizedCompoundLoc (.const rfl rfl rfl) rfl rfl
+private def writeTwo : Typed normalizedCompoundΓ
+    (.assign .assign (.ident "x") (Decode.num 2)) (.int IntTy.u8) :=
+  .assign normalizedCompoundLoc (.const rfl rfl rfl) rfl rfl
+private theorem writesCommon : STy.common? normalizedCompoundΓ.isBase normalizedCompoundΓ.mapFree
+    (.int IntTy.u8) (.int IntTy.u8) = some (.int IntTy.u8) := rfl
+private def orderedWrites := Decode.AnnotatedExpr.Expr.binary .add true
+  ((⟨writeOne.toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert true (common?_left writesCommon))
+  ((⟨writeTwo.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert true (common?_right writesCommon))
+
+-- Actual normalized stateful children produce the chosen ordinary arithmetic parent,
+-- including both common-type conversion edges and independent whole child modes.
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    ∃ dt, (.binop .add (.assign (.name "x") (.num 1)) (.assign (.name "x") (.num 2)) : RawExpr).orderNamed [] =
+        .ok (.binop .add (.assign (.name "x") (.num 1)) (.assign (.name "x") (.num 2))) ∧
+      Typed.inferN 4 normalizedCompoundΓ
+        (.addSub .add (.assign .assign (.ident "x") (Decode.num 1))
+          (.assign .assign (.ident "x") (Decode.num 2))) = some ⟨.int IntTy.u8, dt⟩ ∧
+      orderedWrites.erase = dt.toR ∧
+      (∀ path, orderedWrites.mode (0 :: 0 :: path) = false) ∧
+      (∀ path, orderedWrites.mode (1 :: 0 :: path) = true) := by
+  have h := orderNamed_arith_infer_eval (Γ := normalizedCompoundΓ) (T := T) (R := R) C
+    (funs := []) (op := .add) (f := Syn.addSub .add)
+    (a := .assign (.name "x") (.num 1)) (b := .assign (.name "x") (.num 2))
+    (da := writeOne) (db := writeTwo) (n := 3) rfl rfl rfl
+    (.assign (.existing (.name "x")) (.existing (.num 1)))
+    (.assign (.existing (.name "x")) (.existing (.num 2)))
+    rfl rfl rfl rfl writesCommon rfl rfl (fun _ => false) (fun _ => true) true
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1⟩
+
+-- Same result, different last write: both full pipeline computations preserve
+-- arbitrary remaining machine state. Runtime fuel includes the real conversion helpers.
+example (G : Glob normalizedCompoundΓ.env) (F : Fr) (state : Source.St normalizedCompoundΓ.env)
+    (before : Source.Val normalizedCompoundΓ.env.layout (.int IntTy.u8)) :
+    let last : Int := match G.pipeline with | .legacy => 1 | .viaIR => 2
+    (orderedWrites.eval G F 6).run (.cons before .nil, state) =
+      (.ok (.val (intWrap IntTy.u8 3)), (.cons (intWrap IntTy.u8 last) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+example (G : Glob normalizedCompoundΓ.env) (F : Fr) :
+    orderedWrites.eval G F 2 = EM.halt .timeout := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+
+private def localDivTyped : Typed normalizedCompoundΓ
+    (.mulDivMod .div (.ident "x") (.ident "x")) (.int IntTy.u8) :=
+  .arith rfl (unaryLocal _) (unaryLocal _) writesCommon rfl rfl
+private def localDivBuilt := Decode.AnnotatedExpr.Expr.binary .div true
+  ((⟨(unaryLocal (.int IntTy.u8)).toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert true
+    (common?_left writesCommon))
+  ((⟨(unaryLocal (.int IntTy.u8)).toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert true
+    (common?_right writesCommon))
+
+-- A nonconstant divisor is admitted by actual inference but can panic dynamically.
+example : Typed.inferN 3 normalizedCompoundΓ (.mulDivMod .div (.ident "x") (.ident "x")) =
+    some ⟨.int IntTy.u8, localDivTyped⟩ ∧ localDivBuilt.erase = localDivTyped.toR := ⟨rfl, rfl⟩
+example (G : Glob normalizedCompoundΓ.env) (F : Fr) (state : Source.St normalizedCompoundΓ.env) :
+    (localDivBuilt.eval G F 4).run (.cons (intWrap IntTy.u8 0) .nil, state) =
+      (.error (.revert (panicData .divZero)), (.cons (intWrap IntTy.u8 0) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+-- A constant zero divisor and a nonnumeric common type remain actual inference refusals.
+example : Typed.inferN 3 normalizedCompoundΓ (.mulDivMod .div (.ident "x") (Decode.num 0)) = none := rfl
+example : Typed.inferN 3 Γ (.addSub .add (.lit (.bool true)) (.lit (.bool false))) = none := rfl
+
+-- Whole rational Source inference can collapse at parent fuel one even though
+-- inference of the fractional child at fuel zero fails; no child slot is invented.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, Typed.inferN 1 Γ
+        (.mulDivMod .mul (.mulDivMod .div (Decode.num 1) (Decode.num 2)) (Decode.num 4)) =
+          some ⟨.rational (Q.ofInt 2), dt⟩ ∧ dt.toR = .const (Q.ofInt 2) ∧
+      Typed.inferN 0 Γ (.mulDivMod .div (Decode.num 1) (Decode.num 2)) = none := by
+  have h := orderNamed_binary_const_infer_eval (Γ := Γ) (T := T) (R := R) C
+    (funs := []) (op := .mul) (f := Syn.mulDivMod .mul)
+    (a := .binop .div (.num 1) (.num 2)) (b := .num 4)
+    (sa := .mulDivMod .div (Decode.num 1) (Decode.num 2)) (sb := Decode.num 4) (n := 0)
+    rfl rfl rfl (.binary rfl (.existing (.num 1)) (.existing (.num 2))) (.existing (.num 4))
+    rfl rfl rfl mode
+  exact ⟨_, h.2.2.1, h.2.2.2.1, rfl⟩
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
