@@ -1061,6 +1061,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.Control
 import Solidity.Backend.Passes.Bytes.FullMachine.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.Effect
 import Solidity.Backend.Passes.Bytes.FullMachine.EntryRelocation
+import Solidity.Backend.Passes.Bytes.FullMachine.EntryWrite
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentEntry
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentImageLossless
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInitialize
