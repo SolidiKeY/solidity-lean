@@ -49,6 +49,22 @@ example (rc : ElabRec C) (sc : ElabScope) (args : List RawExpr) (err : String)
   rw [hbad Γ hΓ] at hT
   cases hT
 
+/-- A successful production literal run retains both the statement producer's
+exact output and its actual capture; the output witness is usable by a consumer. -/
+example (rc : ElabRec C) (sc : ElabScope) (out : SProg C × RawExpr)
+    (ho : Out sc (hoistWith C {rc with elabStmtsP := fun _ => pure []}
+      (.call "#bytes" [.num 0, .num 255, .num 256])) out) :
+    ∃ x, Out sc (freshCapture "mv") x ∧ out = ([], .name (toString x)) := by
+  rcases out with ⟨P, e⟩
+  obtain ⟨x, hx, hQ, he⟩ := hoistWith_bytesLiteral_origin C
+    {rc with elabStmtsP := fun _ => pure []} sc "#bytes"
+    [.num 0, .num 255, .num 256] [0, 255, 256] rfl (P, e) ho
+  have hP : P = [] := Out.pure_value hQ
+  change e = .name (toString x) at he
+  subst P
+  subst e
+  exact ⟨x, hx, rfl⟩
+
 /-- Indexed writes preserve the literal numbers, including an out-of-byte-range
 number: this agreement does not invent a byte validation or normalization. -/
 example : bytesLiteralBody [0, 255, 256] "mv7" =
