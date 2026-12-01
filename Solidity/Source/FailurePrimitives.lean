@@ -20,7 +20,7 @@ example : check (E := E) (Γ := Γ) none = pure () := rfl
 def pending (plan : RuntimePlan) : EM E Γ Bool :=
   match plan with
   | none => pure false
-  | some _ => do return (← st).resource.pending.isSome
+  | some _ => ExceptT.mk fun state => (.ok state.2.resource.pending.isSome, state)
 
 example : pending (E := E) (Γ := Γ) none = pure false := rfl
 
