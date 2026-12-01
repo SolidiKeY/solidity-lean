@@ -392,6 +392,10 @@ same option to its monitor fixtures; no environment fallback enables it.
 | `Examples/ElabTotal/HoistPowerCongruence.lean` | A statement producer that refuses the wrong loop count checks the generated body. |
 
 `hoistWith_pow_agree` exposes the two operands, the ordinary binary fallback and the statement callback after a successful two-operand capture. The guarded power body has one syntactic loop. Its callback still needs a concrete V3 decrease.
+| `Correctness/Elab/HoistSliceCopyCongruence.lean` | Callback agreement at the opened prelude and generated allocation and copy loop. |
+| `Examples/ElabTotal/HoistSliceCopyCongruence.lean` | A declaration callback guarded by the direct view and copy wrapper forms. |
+
+The allocation comparison uses the successfully synthesized element type, the chosen raw type, the captures and the element-copy block. It preserves the production refusals. The Hoist stability proof still needs the applicable V3 decreases.
 | `Correctness/Elab/HoistSliceIndexCongruence.lean` | Callback agreement for the direct and held branches of the slice index. |
 | `Examples/ElabTotal/HoistSliceIndexCongruence.lean` | A refused declaration on the direct branch and a guarded declaration on the held branch. |
 

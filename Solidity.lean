@@ -2175,6 +2175,7 @@ import Solidity.Correctness.Elab.HoistBranchCongruence
 import Solidity.Correctness.Elab.HoistCongruence
 import Solidity.Correctness.Elab.HoistEncodeCongruence
 import Solidity.Correctness.Elab.HoistPowerCongruence
+import Solidity.Correctness.Elab.HoistSliceCopyCongruence
 import Solidity.Correctness.Elab.HoistSliceIndexCongruence
 import Solidity.Correctness.Elab.HoistViewCongruence
 import Solidity.Correctness.Elab.KnotEdges
