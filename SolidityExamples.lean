@@ -290,6 +290,7 @@ import Solidity.Examples.ElabTotal.KnotLaws.Fix
 import Solidity.Examples.ElabTotal.KnotLaws.Induction
 import Solidity.Examples.ElabTotal.KnotLaws.Names
 import Solidity.Examples.ElabTotal.KnotV2
+import Solidity.Examples.ElabTotal.KnotV2Laws
 import Solidity.Examples.ElabTotal.Lower
 import Solidity.Examples.ElabTotal.Measure
 import Solidity.Examples.ElabTotal.MeasureV2
