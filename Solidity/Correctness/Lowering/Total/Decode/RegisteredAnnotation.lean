@@ -211,6 +211,13 @@ def Registered.inferSyntax (T : Tables) (R : Registry) (Γ : Source.Ctx) (f : St
 theorem Registered.inferSyntax_isSome (T : Tables) (R : Registry) (Γ : Source.Ctx) (f : String) (args : List RawExpr) (n : Nat) (ambient : Bool) :
     (Registered.inferSyntax T R Γ f args n ambient).isSome = (R.lookup f).any (fun c => (c.spell args).any (fun s => (Typed.inferN n Γ s).isSome)) := by
   simp only [Registered.inferSyntax, Option.isSome_map, Registered.infer_isSome]
+/-- Syntax-derived provenance preserves the exact annotated projection of actual inference. -/
+theorem Registered.inferSyntax_annotate (T : Tables) (R : Registry) (Γ : Source.Ctx)
+    (f : String) (args : List RawExpr) (n : Nat) (ambient : Bool) (m : AnnotatedExpr.Mode) :
+    (Registered.inferSyntax T R Γ f args n ambient).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate m⟩) =
+      (Registered.infer T R Γ f args n (fun _ => ambient)).map
+        (fun ⟨τ, r⟩ => (⟨τ, r.val.annotate m⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ)) := by
+  simp only [Registered.inferSyntax, Option.map_map]; rfl
 private theorem infer_project {T R Γ f args c s τ n} {d : Typed Γ s τ} (hl : R.lookup f = some c) (hs : c.spell args = some s) (hi : Typed.inferN n Γ s = some ⟨τ, d⟩) (rawMode m : AnnotatedExpr.Mode) :
     (Registered.infer T R Γ f args n rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate m⟩) = some (⟨τ, ⟨d.toR, m⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
   unfold Registered.infer; split

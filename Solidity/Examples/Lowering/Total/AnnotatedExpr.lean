@@ -241,4 +241,38 @@ private def syntaxData (T : Decode.Tables) (Γ : Source.Ctx) := (Registered.infe
 example (T : Decode.Tables) (Γ : Source.Ctx) : ((syntaxData T Γ).2.val.child ⟨0, by decide⟩).checked = false := by
   change ((syntaxData T Γ).2.val.provenance.child ⟨0, by decide⟩).checked = false
   rw [(syntaxData T Γ).2.property.2, Tree.child_fromRaw, Tree.checked_fromRaw]; rfl
+/-- Syntax-derived provenance projects to the very same actual registered power derivation. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (m : Mode) :
+    (Registered.inferSyntax T [powerEntry] Γ "#power"
+      [.binop .powW (.call "uint8" [.num 2]) (.num 8)] 3 true).map
+        (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate m⟩) =
+      some (⟨(power T Γ).1, (power T Γ).2.val.annotate m⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  rw [Registered.inferSyntax_annotate]; rfl
+private def syntaxPower (T : Decode.Tables) (Γ : Source.Ctx) :=
+  (Registered.inferSyntax T [powerEntry] Γ "#power"
+    [.binop .powW (.call "uint8" [.num 2]) (.num 8)] 3 true).get (by rfl)
+/-- The syntax-provenance constructor still wraps the actual power under both pipelines. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    ((syntaxPower T Γ).2.val.annotate (Mode.node false (fun _ => fun _ => true))).eval G F 6 =
+      pure (.val (Source.intWrap Source.IntTy.u8 0)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+/-- A mode at a nonexistent argument slot cannot affect even reverse-order evaluation. -/
+example {E Δ} (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (Term.args (Source.RArgs.cons (.bool true) .nil) : Term E Δ).eval G F n (fun _ => true) p known true =
+      (Term.args (Source.RArgs.cons (.bool true) .nil) : Term E Δ).eval G F n (fun path => path != [7]) p known true := by
+  apply Term.eval_congr_modes
+  intro path τ e occurrence
+  cases path with
+  | nil => simp [Term.at] at occurrence
+  | cons i path =>
+    cases i with
+    | zero =>
+      cases path with
+      | nil => rfl
+      | cons j path => simp [Term.at, Term.parts] at occurrence
+    | succ i =>
+      cases i with
+      | zero => cases path <;> simp [Term.at, Term.parts] at occurrence
+      | succ i => simp [Term.at, Term.parts] at occurrence
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
