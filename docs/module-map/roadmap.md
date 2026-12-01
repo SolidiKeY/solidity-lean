@@ -138,6 +138,8 @@
 | `Goals.lean`, `Tools/Goal.lean`, `Examples/Goals.lean` | Roadmap `@[goal]` definitions, the attribute and `#roadmap`, and pinned output, respectively. |
 | `Goals/IntrinsicStorage.lean` | The storage/preimage strengthening `intrinsicStorageAccounting` (`is0-intrinsic-session`) of the intrinsic-session goal: `IntrinsicSession.Laws` plus `StorageLaws` (concrete `View.stored`, `FrameInputs`, `call_inputs`, `create_inputs` over `IntrinsicStorage.Preimages`). |
 | `Examples/Goals/IntrinsicStorage.lean` | The pinned open `#roadmap_goal` check for `intrinsicStorageAccounting`, with storage layout and preimage controls. |
+| `AuditData/RegenerationSound.lean` | Soundness of the audit-data finite regeneration check. |
+| `Examples/AuditData/RegenerationSound.lean` | Positive and refusal examples for the regeneration check. |
 | `Goals/Shrink.lean` | The two H517 shrink goals, open: `yulLayoutView` (one view recursive over `Shrink.Layout`, with laws, pinned geometry and per-shape instances) and `loweringBySimulation` (one simulation diagram over the actual production lowering on t0's fragment; its `Lowering`/`PassCorrect` lift is added after the intrinsic session semantics, H556). |
 | `Examples/Goals/Shrink.lean` | Pinned `#roadmap_goal` open checks for both shrink goals. |
 | `Goals/LoweringSession.lean` | `Shrink.Lowering.SessionLift`, the session-level conjunct of `loweringBySimulation` (H556 A): the raw compilation and `loweredWorld`, the program-to-body binding `Bound`, `envAbs`, a `PassCorrect` into `IntrinsicSession.spec F` with resource transport `D.fuel`, and boundary storage/event agreement through `globRel` (`Agrees`); no goal. |
