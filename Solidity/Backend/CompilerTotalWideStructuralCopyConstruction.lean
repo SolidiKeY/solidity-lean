@@ -76,7 +76,7 @@ theorem copyConstructionProgSyntax_of {Γ Δ : Ctx} (P : Prog C Γ Δ) :
       cases ep : CopyConstruction.compileProg b head.frag P with
       | none => simp only [es, ep, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at h
       | some tail =>
-        simp only [es, ep, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at h
+        simp only [es, ep, Option.bind_eq_bind, Option.bind_some] at h
         cases h
         have ht := ih (AliasEnv.ofFrag head.frag)
         rw [AliasEnv.toFrag_ofFrag] at ht

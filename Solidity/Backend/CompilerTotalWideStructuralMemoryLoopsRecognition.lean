@@ -22,7 +22,7 @@ theorem MemoryLoopStmtSyntax.accepts {Γ Δ : Ctx} {K L : AliasEnv} {s : Stmt C 
       rw [hf, ← AliasEnv.toFrag_restrict, hstable]
     dsimp only [Loops.compileStmt]
     rw [ec]; simp only [Option.bind_eq_bind, Option.bind_some]; rw [eb]
-    simp only [Option.bind_eq_bind, Option.bind_some, dif_pos he]
+    simp only [Option.bind_some, dif_pos he]
     exact ⟨_, rfl, rfl⟩
 
 private theorem loopFinite_of {Γ Δ : Ctx} {K : AliasEnv} (s : Stmt C Γ Δ)
