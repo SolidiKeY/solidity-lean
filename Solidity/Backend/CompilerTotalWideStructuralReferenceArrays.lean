@@ -14,13 +14,13 @@ theorem ReferenceArrayStmtSyntax.accepts {Γ Δ : Ctx} {K L : AliasEnv} {s : Stm
     compileStmt b (AliasEnv.toFrag Γ K) s = some out ∧ out.frag = AliasEnv.toFrag Δ L := by
   cases h with
   | rebind i hp =>
-    obtain ⟨out, ho⟩ := hp.accepts b
+    obtain ⟨out, ho⟩ := (referencePointerSyntax_iff b _).mp hp
     change ∃ result, Option.bind (compileRefPtr b (AliasEnv.toFrag _ K) _) _ = some result ∧ _
     rw [ho]
     exact ⟨_, rfl, rfl⟩
   | reference hp hv hi =>
-    obtain ⟨parent, ep⟩ := hp.accepts b
-    obtain ⟨value, ev⟩ := hv.accepts b
+    obtain ⟨parent, ep⟩ := (referencePointerSyntax_iff b _).mp hp
+    obtain ⟨value, ev⟩ := (referencePointerSyntax_iff b _).mp hv
     change ∃ result, Option.bind (compileRefPtr b (AliasEnv.toFrag _ K) _) _ = some result ∧ _
     rw [ep]
     simp only [Option.bind_some]
@@ -28,7 +28,7 @@ theorem ReferenceArrayStmtSyntax.accepts {Γ Δ : Ctx} {K L : AliasEnv} {s : Stm
     simp only [hi.accepts, dif_pos]
     exact ⟨_, rfl, rfl⟩
   | primitive hp hv hi =>
-    obtain ⟨parent, ep⟩ := hp.accepts b
+    obtain ⟨parent, ep⟩ := (referencePointerSyntax_iff b _).mp hp
     change ∃ result, Option.bind (compileRefPtr b (AliasEnv.toFrag _ K) _) _ = some result ∧ _
     rw [ep]
     simp only [Option.bind_some, hv.accepts, hi.accepts, dif_pos]

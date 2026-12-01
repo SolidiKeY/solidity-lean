@@ -12,10 +12,10 @@ theorem ObjectSourceSyntax.accepts {Γ : Ctx} {K : AliasEnv} {T : Ty} {v : MSrc 
     (h : ObjectSourceSyntax K v) : ∃ out, compileSrc b (AliasEnv.toFrag Γ K) v = some out := by
   cases h with
   | val hv =>
-    obtain ⟨out, ho⟩ := hv.accepts b
+    obtain ⟨out, ho⟩ := (objectValSyntax_iff b _).mp hv
     dsimp only [compileSrc]; rw [ho]; exact ⟨_, rfl⟩
   | ref hp =>
-    obtain ⟨out, ho⟩ := hp.accepts b
+    obtain ⟨out, ho⟩ := (objectPointerSyntax_iff b _).mp hp
     dsimp only [compileSrc]; rw [ho]; exact ⟨_, rfl⟩
 
 theorem objectSourceSyntax_of_cert {Γ : Ctx} {K : AliasEnv} {T : Ty} {v : MSrc C Γ T}
@@ -29,29 +29,29 @@ theorem ObjectStmtSyntax.accepts {Γ Δ : Ctx} {K L : AliasEnv} {s : Stmt C Γ �
     compileStmt b (AliasEnv.toFrag Γ K) s = some out ∧ out.frag = AliasEnv.toFrag Δ L := by
   cases h with
   | rebind i hp =>
-    obtain ⟨out, ho⟩ := hp.accepts b
+    obtain ⟨out, ho⟩ := (objectPointerSyntax_iff b _).mp hp
     change ∃ result, Option.bind (compilePtr b (AliasEnv.toFrag _ K) _) _ = some result ∧ _
     rw [ho]; exact ⟨_, rfl, rfl⟩
   | alias R x hm hp =>
-    obtain ⟨out, ho⟩ := hp.accepts b
+    obtain ⟨out, ho⟩ := (objectPointerSyntax_iff b _).mp hp
     change ∃ result, Option.bind (compilePtr b (AliasEnv.toFrag _ K) _) _ = some result ∧ _
     rw [ho]; exact ⟨_, rfl, rfl⟩
   | write a hp hv hi =>
-    obtain ⟨ptr, ep⟩ := hp.accepts b
+    obtain ⟨ptr, ep⟩ := (objectPointerSyntax_iff b _).mp hp
     obtain ⟨value, ev⟩ := hv.accepts (b := b)
     cases a <;> cases hv <;> dsimp only [Memory.Objects.compileStmt] <;>
       rw [ep] <;> simp only [Option.bind_eq_bind, Option.bind_some] <;> rw [ev] <;>
       simp only [Option.bind_some, hi.accepts, dif_pos] <;> exact ⟨_, rfl, rfl⟩
   | field hf hp hv =>
-    obtain ⟨ptr, ep⟩ := hp.accepts b
-    obtain ⟨value, ev⟩ := hv.accepts b
+    obtain ⟨ptr, ep⟩ := (objectPointerSyntax_iff b _).mp hp
+    obtain ⟨value, ev⟩ := (objectValSyntax_iff b _).mp hv
     change ∃ result, Option.bind (compilePtr b (AliasEnv.toFrag _ K) _) _ = some result ∧ _
     rw [ep]; simp only [Option.bind_some]; rw [ev]; exact ⟨_, rfl, rfl⟩
   | assign i hv =>
-    obtain ⟨value, ev⟩ := hv.accepts b
+    obtain ⟨value, ev⟩ := (objectValSyntax_iff b _).mp hv
     dsimp only [Memory.Objects.compileStmt]; rw [ev]; exact ⟨_, rfl, rfl⟩
   | declare x hv =>
-    obtain ⟨value, ev⟩ := hv.accepts b
+    obtain ⟨value, ev⟩ := (objectValSyntax_iff b _).mp hv
     dsimp only [Memory.Objects.compileStmt]; rw [ev]; exact ⟨_, rfl, rfl⟩
 
 theorem objectStmtSyntax_of_cert {Γ Δ : Ctx} {K : AliasEnv} {G : Frag Δ}
