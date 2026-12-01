@@ -76,7 +76,8 @@ theorem inferN_structNew {n : Nat} {f : String} {args : Syn (.list .expr)}
   show (Source.TypedArgs.inferN n Γ args >>= _) = _
   rw [ha]
   dsimp only [bind, Option.bind]
-  rw [CalleeInference.convMatch_none hc]
+  set_option smartUnfolding false in
+    with_unfolding_all rw [CalleeInference.convMatch_none hc]
   split <;> rename_i h <;> have he := h.symm.trans hs <;> cases he
   split <;> rename_i h <;> have he := h.symm.trans hf <;> cases he
   simp [hfit]
@@ -538,7 +539,8 @@ theorem inferN_builtin {Γ : Source.Ctx} {n f args σs b τ feature}
   show (Source.TypedArgs.inferN n Γ args >>= _) = _
   rw [ha]
   dsimp only [bind, Option.bind]
-  rw [CalleeInference.convMatch_none (show Γ.convTarget f = none by simp [Source.Ctx.convTarget, hr])]
+  set_option smartUnfolding false in
+    with_unfolding_all rw [CalleeInference.convMatch_none (show Γ.convTarget f = none by simp [Source.Ctx.convTarget, hr])]
   have hs : Γ.structOf f = none := by simp only [Source.Ctx.structOf, hr]
   split
   · rename_i dn hs'; rw [hs] at hs'; cases hs'
