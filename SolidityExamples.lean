@@ -286,6 +286,7 @@ import Solidity.Examples.ElabTotal.Guard
 import Solidity.Examples.ElabTotal.HashCongruence
 import Solidity.Examples.ElabTotal.HoistCongruence
 import Solidity.Examples.ElabTotal.HoistEncodeCongruence
+import Solidity.Examples.ElabTotal.KnotV2
 import Solidity.Examples.ElabTotal.Lower
 import Solidity.Examples.ElabTotal.Measure
 import Solidity.Examples.ElabTotal.MeasureV2
@@ -316,6 +317,7 @@ import Solidity.Examples.GoalPins.Probe
 import Solidity.Examples.Goals
 import Solidity.Examples.Goals.AuditData
 import Solidity.Examples.Goals.BenchmarkBudgetsMet
+import Solidity.Examples.Goals.BenchmarkCorpus
 import Solidity.Examples.Goals.CallSummarySound
 import Solidity.Examples.Goals.CertificateCheckSound
 import Solidity.Examples.Goals.CommentsAsCode
@@ -323,6 +325,7 @@ import Solidity.Examples.Goals.DedupStatementsPreserved
 import Solidity.Examples.Goals.DifferentialAgreement
 import Solidity.Examples.Goals.DocHistoryPurged
 import Solidity.Examples.Goals.DocLintClean
+import Solidity.Examples.Goals.EditorFeatures
 import Solidity.Examples.Goals.ElabTotal
 import Solidity.Examples.Goals.Endpoint
 import Solidity.Examples.Goals.FastModeAgrees
@@ -339,6 +342,7 @@ import Solidity.Examples.Goals.Loops
 import Solidity.Examples.Goals.LoopsDecode
 import Solidity.Examples.Goals.LoopsProducer
 import Solidity.Examples.Goals.LoweringDiagramV2
+import Solidity.Examples.Goals.LoweringDiagramV3
 import Solidity.Examples.Goals.LoweringSim
 import Solidity.Examples.Goals.OffCriticalPath
 import Solidity.Examples.Goals.OpcodeEval
@@ -348,15 +352,19 @@ import Solidity.Examples.Goals.PanicProvenance
 import Solidity.Examples.Goals.PanicRun
 import Solidity.Examples.Goals.PanicSource
 import Solidity.Examples.Goals.Plan
+import Solidity.Examples.Goals.Playground
 import Solidity.Examples.Goals.ProseCalibrated
 import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.Shrink
+import Solidity.Examples.Goals.SoundnessRedTeam
 import Solidity.Examples.Goals.StructuralTotalWide
 import Solidity.Examples.Goals.Taclets
 import Solidity.Examples.Goals.Total
 import Solidity.Examples.Goals.TotalWide
 import Solidity.Examples.Goals.TrustedSurfaceClosed
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact
+import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedArtifact
+import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedEmission
 import Solidity.Examples.Goals.YulLayoutPilot
 import Solidity.Examples.Goals.YulLayoutView
 import Solidity.Examples.InputReduction
@@ -396,6 +404,7 @@ import Solidity.Examples.Lowering.Sim.Session.Target
 import Solidity.Examples.Lowering.Sim.State
 import Solidity.Examples.Lowering.Sim.StatementV2
 import Solidity.Examples.Lowering.Sim.Stmt
+import Solidity.Examples.Lowering.Total.AnnotatedExpr
 import Solidity.Examples.Lowering.Total.ArgumentInference
 import Solidity.Examples.Lowering.Total.ArithmeticInference
 import Solidity.Examples.Lowering.Total.BoundaryV2
@@ -409,6 +418,7 @@ import Solidity.Examples.Lowering.Total.ConstructorDecode
 import Solidity.Examples.Lowering.Total.ConstructorPlacement
 import Solidity.Examples.Lowering.Total.EnumDecode
 import Solidity.Examples.Lowering.Total.EnumUseDecode
+import Solidity.Examples.Lowering.Total.ExecutionObservation
 import Solidity.Examples.Lowering.Total.FullDomain
 import Solidity.Examples.Lowering.Total.FunctionTypeDecode
 import Solidity.Examples.Lowering.Total.FunctionTypeFuelLaws
@@ -417,6 +427,7 @@ import Solidity.Examples.Lowering.Total.FunctionTypeRefs
 import Solidity.Examples.Lowering.Total.FunctionTypeRoundTrip
 import Solidity.Examples.Lowering.Total.MetadataRepresentation
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation
+import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
 import Solidity.Examples.Lowering.Total.ReferenceDecode
 import Solidity.Examples.Lowering.Total.ReferenceStateDecode
@@ -428,6 +439,12 @@ import Solidity.Examples.Lowering.Total.StructUnit
 import Solidity.Examples.Lowering.Total.StructUnitInference
 import Solidity.Examples.Lowering.Total.SuccessfulContext
 import Solidity.Examples.Lowering.Total.SuccessfulExpr
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Assign
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.RegisteredCalls
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Tuple
+import Solidity.Examples.Lowering.Total.SuccessfulStmt.Fuel
+import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps
 import Solidity.Examples.Lowering.Total.TransientDecode
 import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
@@ -546,6 +563,7 @@ import Solidity.Examples.Summaries.StorageChain
 import Solidity.Examples.Summaries.Support
 import Solidity.Examples.Summaries.Token
 import Solidity.Examples.Summaries.Vault
+import Solidity.Examples.Syntax.Elab.ValuesV2
 import Solidity.Examples.Tactics.AbiFeatures
 import Solidity.Examples.Tactics.AbiFeaturesImport
 import Solidity.Examples.Tactics.AbiHexCall
