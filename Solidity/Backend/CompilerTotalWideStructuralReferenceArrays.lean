@@ -25,7 +25,7 @@ theorem ReferenceArrayStmtSyntax.accepts {Γ Δ : Ctx} {K L : AliasEnv} {s : Stm
     rw [ep]
     simp only [Option.bind_some]
     rw [ev]
-    simp only [Option.bind_some, hi.accepts, dif_pos]
+    simp only [hi.accepts, dif_pos]
     exact ⟨_, rfl, rfl⟩
   | primitive hp hv hi =>
     obtain ⟨parent, ep⟩ := hp.accepts b
