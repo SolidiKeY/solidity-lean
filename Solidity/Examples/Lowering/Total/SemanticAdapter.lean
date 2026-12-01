@@ -1,0 +1,20 @@
+import Solidity.Correctness.Lowering.Total.SemanticAdapter
+
+/-! Interface checks only: no candidate boundary, exhaustion semantics or
+canonical goal binding is installed by the versioned draft. -/
+namespace Solidity.Examples.Lowering.Total.SemanticAdapter
+open Solidity.Correctness.Lowering.Total.SemanticAdapter.DraftV3
+
+#guard Outcome.exhausted != Outcome.completed (.success [])
+#guard Outcome.exhausted != Outcome.completed (.revert [])
+#check CoupledRefinement.legacy
+#check CoupledRefinement.rich
+#check CoupledRefinement.need_eq
+#check Solidity.Roadmap.Cert.need_ok
+#check Solidity.Roadmap.Cert.back
+#check LowerLoopsCorrectContractV3Draft.v1
+#check LowerLoopsCorrectContractV3Draft.initial
+#check LowerLoopsCorrectContractV3Draft.bound
+#check Solidity.Correctness.Lowering.Total.LowerLoopsCorrectContractV2
+
+end Solidity.Examples.Lowering.Total.SemanticAdapter
