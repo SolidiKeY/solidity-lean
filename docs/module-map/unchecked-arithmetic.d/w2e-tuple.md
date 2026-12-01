@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Tuple.lean` | Canonical zero and singleton component spellings and actual Source inference with explicit child equations; constant-first parentheses, lvalue parentheses, component refusal boundaries, and successful empty/singleton argument producer composition. |
+| `Examples/Lowering/Total/SuccessfulExpr/Tuple.lean` | Positive and refusal checks for tuple contexts and components, registered bytes, constant-first inference, and successful producer callbacks; model inference only, without external EVM claims. |
