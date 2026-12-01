@@ -860,7 +860,7 @@ def errorLabel : Error → String
 
 namespace CountStreamV2
 open Solidity.Goals.GoalPinSpec
-/-! SOURCE UNCHECKED: count-first execution; no retained Tree/Plan/Label cache. -/
+/-! Count-first execution with no retained Tree/Plan/Label cache. -/
 private def headerLength (lab : Label) : Option Nat :=
   (EncodingV2.labelBytes lab).map fun bs => (Encoding.number bs.length).length + bs.length
 private def nodeLength (head forest : Option Nat) : Option Nat := do
@@ -1204,7 +1204,7 @@ private theorem execute_eq : execute = digest := by
             bind, Except.bind, Pure.pure, Except.pure, List.append_assoc]
 end CountStreamV2
 @[csimp] private theorem digest_eq_countStreamV2 : digest = CountStreamV2.execute :=
-  CountStreamV2.execute_eq.symm
+  Eq.symm CountStreamV2.execute_eq
 
 /-- Checked rows are retained so the complete registry can be checked outward. -/
 structure CheckedPin where
