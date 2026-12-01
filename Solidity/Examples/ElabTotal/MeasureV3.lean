@@ -421,4 +421,26 @@ example (C : Contract) (Γ : ECtx) (a b out : RawExpr)
     ElabCallHeight.height out ≤ 16 * ElabCallHeight.height (.binop .eqB a b) :=
   ElabV3.bytesPure_binop_height_step C Γ .eqB a b out ha hb h
 
+/-- The complete byte pass discharges both index-operand induction premises. -/
+example (C : Contract) (Γ : ECtx) (out : RawExpr)
+    (h : bytesPure C Γ (.index (.name "buffer") (.name "index")) = .ok out) :
+    ElabCallHeight.height out ≤ 32 :=
+  ElabV3.bytesPure_weighted_height C Γ _ out h
+
+/-- Tuple width does not enter the complete successful byte-pass bound. -/
+example (C : Contract) (Γ : ECtx) (args : List RawExpr) (out : RawExpr) (n : Nat)
+    (ha : ElabCallHeight.heights args ≤ n)
+    (h : bytesPure C Γ (.tuple args) = .ok out) :
+    ElabCallHeight.height out ≤ 16 * (n + 1) := by
+  have := ElabV3.bytesPure_weighted_height C Γ _ out h
+  simp only [ElabCallHeight.height] at this
+  omega
+
+/-- The expression-pass composition needs no bound on either intermediate AST. -/
+example (C : Contract) (unc : Bool) (Γ : ECtx) (e fnOut byteOut out : RawExpr)
+    (hf : fnPure C Γ e = .ok fnOut) (hb : bytesPure C Γ fnOut = .ok byteOut)
+    (hn : narrowPure C unc Γ byteOut = .ok out) :
+    ElabCallHeight.height out ≤ 2112 * ElabCallHeight.height e :=
+  ElabV3.fnPure_bytes_narrow_height C unc Γ e fnOut byteOut out hf hb hn
+
 end Solidity.Examples.ElabTotalMeasureV3
