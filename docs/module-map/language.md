@@ -382,6 +382,8 @@ same option to its monitor fixtures; no environment fallback enables it.
 | `Examples/ElabTotal/StmtCongruence` | Scope-local callback replacement, capture order and failure boundaries; the measure cut (`ElabMeasure.cut`) as consumer of the argument-local congruences |
 | `Syntax/Elab/KnotV2.lean` | The three unchanged elaborator knot bodies closed by an arbitrary decidable well-founded measure; projections, structural hoisting and public recursion record. |
 | `Examples/ElabTotal/KnotV2.lean` | Evaluation comparisons with the partial elaborator, including the documented ascent inputs, names, errors and timings. |
+| `Syntax/Elab/MeasureV3.lean` | Parameterized weighted expression maxima and scope-first body-entry decrease; generated-arm budgets and the final all-arm rank remain to be established. |
+| `Examples/ElabTotal/MeasureV3.lean` | Synthetic-edge boundary checks: actual block hoisting cannot return the counterexample’s source loop, and actual assignment hoisting cannot manufacture its revert statement. |
 | `Goals/Panic.lean` | `runCarriesPanicCodes`: conjunction of `panicRunOutcomes`, `panicCodeProvenance` and `panicSourceAssociation` (plan w3b-panic-bind). |
 | `Correctness/Panic/Main.lean` | `Semantics.run_panic_codes` assembles the three component proofs; guarded axiom pin permits only `propext`, `Classical.choice` and `Quot.sound`. |
 | `Examples/Goals/Panic.lean` | Roadmap pin and example of `runCarriesPanicCodes` proved by `Semantics.run_panic_codes`. |
