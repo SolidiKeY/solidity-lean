@@ -4,6 +4,7 @@
 -- (with `Solidity/Solkey/TestSuite.lean`) belong to their own libraries, and
 -- `Solidity/Scratch/` to none; unreachable `*Controls` modules go to `SolidityControls.lean`.
 import Solidity.AST
+import Solidity.AuditData.RegenerationSound
 import Solidity.Automation.H28.Chain
 import Solidity.Automation.H28.Context
 import Solidity.Automation.H28.Prove
@@ -204,16 +205,26 @@ import Solidity.Backend.CompilerTotalWideStructuralCoreRecognition
 import Solidity.Backend.CompilerTotalWideStructuralCoreSelectors
 import Solidity.Backend.CompilerTotalWideStructuralCoreSources
 import Solidity.Backend.CompilerTotalWideStructuralCoreSyntax
+import Solidity.Backend.CompilerTotalWideStructuralCoreTotal
 import Solidity.Backend.CompilerTotalWideStructuralFixedSyntax
 import Solidity.Backend.CompilerTotalWideStructuralLeaves
 import Solidity.Backend.CompilerTotalWideStructuralLoopSyntax
+import Solidity.Backend.CompilerTotalWideStructuralMemoryAliasRebind
+import Solidity.Backend.CompilerTotalWideStructuralMemoryAllocationField
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCaptures
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyFields
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax
+import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaultDecl
+import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaults
+import Solidity.Backend.CompilerTotalWideStructuralMemoryDeletes
 import Solidity.Backend.CompilerTotalWideStructuralMemoryProgramSyntax
+import Solidity.Backend.CompilerTotalWideStructuralMemoryScalars
 import Solidity.Backend.CompilerTotalWideStructuralMemoryShapes
 import Solidity.Backend.CompilerTotalWideStructuralMemorySyntax
 import Solidity.Backend.CompilerTotalWideStructuralMemoryTargets
+import Solidity.Backend.CompilerTotalWideStructuralMemoryUpdates
 import Solidity.Backend.CompilerTotalWideStructuralMemoryValues
+import Solidity.Backend.CompilerTotalWideStructuralMemoryWrites
 import Solidity.Backend.CompilerTotalWideStructuralObjectSyntax
 import Solidity.Backend.CompilerTotalWideStructuralReferenceArraySyntax
 import Solidity.Backend.CompilerTotalWideStructuralSyntax
@@ -1057,8 +1068,10 @@ import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInput
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentIsolation
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentPacket
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentTransfer
+import Solidity.Backend.Passes.Bytes.FullMachine.FirstLocal
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
 import Solidity.Backend.Passes.Bytes.FullMachine.JumpFailure
+import Solidity.Backend.Passes.Bytes.FullMachine.LocalCoordinates
 import Solidity.Backend.Passes.Bytes.FullMachine.LoopTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Memory
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryTrace
@@ -2141,10 +2154,16 @@ import Solidity.Calculus.VisitedSet
 import Solidity.Calculus.WalkSyntax
 import Solidity.Calculus.WkOver
 import Solidity.Correctness.Elab.AbiDecodeCongruence
+import Solidity.Correctness.Elab.CallMemoryDispatch
+import Solidity.Correctness.Elab.CallValueCongruence
 import Solidity.Correctness.Elab.Congruence
 import Solidity.Correctness.Elab.HashCongruence
 import Solidity.Correctness.Elab.HoistCongruence
 import Solidity.Correctness.Elab.HoistEncodeCongruence
+import Solidity.Correctness.Elab.KnotLaws.Fix
+import Solidity.Correctness.Elab.KnotLaws.Induction
+import Solidity.Correctness.Elab.KnotLaws.Names
+import Solidity.Correctness.Elab.KnotV2
 import Solidity.Correctness.Elab.StmtCongruence
 import Solidity.Correctness.Elab.Total
 import Solidity.Correctness.IntrinsicSession.Laws.Boundary
@@ -2277,6 +2296,7 @@ import Solidity.Correctness.Lowering.Total.Decode.Spelling
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Assign
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Tuple
