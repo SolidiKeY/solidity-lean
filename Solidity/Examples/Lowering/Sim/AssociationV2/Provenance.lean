@@ -7,16 +7,26 @@ open Solidity.Correctness.Lowering.Sim.AssociationV2.Provenance
 open Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 open Solidity.ElabCallTrace
 
-/-- Duplicate memo keys use the first stored index, even below the caller. -/
+/-- A repeated call uses the first duplicate key, allocates from index 3,
+then restores the caller's counter 10 without altering the memo. -/
 example (sc : ElabScope) (Γ : ECtx) :
     let memo : CallMemo := { starts := [(calleeKey "f" false sc, 3),
       (calleeKey "f" false sc, 99)] }
-    CallMemo.enter true "f" false sc (Γ, 10) memo =
+    (do
+      let entry ← CallMemo.enter true "f" false
+      let name ← freshCapture "probe"
+      CallMemo.leave entry
+      pure name : ElabM Var) sc (Γ, 10) memo =
+      .ok ((.fresh "probe" 3, (Γ, 10)), memo) := by
+  dsimp only
+  let memo : CallMemo := { starts := [(calleeKey "f" false sc, 3),
+    (calleeKey "f" false sc, 99)] }
+  have he : CallMemo.enter true "f" false sc (Γ, 10) memo =
       .ok (((some 3, 10), (Γ, 3)), memo) := by
-  have h := enter_run true "f" false sc Γ 10
-    { starts := [(calleeKey "f" false sc, 3), (calleeKey "f" false sc, 99)] }
-  simpa only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, Semantics.lookupBy] using h
-
+    simpa only [memo, Bool.not_true, Bool.false_eq_true, ↓reduceIte,
+      Semantics.lookupBy] using enter_run true "f" false sc Γ 10 memo
+  exact memo_run true "f" false (freshCapture "probe") sc (Γ, 10) memo
+    (some 3, 10) (Γ, 3) memo he
 
 /-- First entry and a later entry share the first index, not the later counter. -/
 example (sc : ElabScope) (Γ : ECtx) :
