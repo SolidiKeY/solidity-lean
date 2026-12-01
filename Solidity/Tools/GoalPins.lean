@@ -215,16 +215,16 @@ private theorem fold_aligned (k : Nat) (data h : List Nat)
     data.foldl push (start h) = start ((blocks k data).foldl shaBlock h) := by
   induction k generalizing data h with
   | zero =>
-    have hd : data = [] := List.eq_nil_of_length_eq_zero (by omega)
+    have hd : data = [] := List.eq_nil_of_length_eq_zero (by simpa only [Nat.zero_mul] using len)
     simp [hd, blocks, start]
   | succ k ih =>
     have hn : ¬ data.isEmpty := by
       simp only [List.isEmpty_iff_length_eq_zero]
       omega
-    have ht : (data.take 64).length = 64 := List.length_take_of_le (by omega)
+    have ht : (data.take 64).length = 64 := List.length_take_of_le (by
+      rw [len, Nat.succ_mul]; exact Nat.le_add_left _ _)
     have hd : (data.drop 64).length = k * 64 := by
-      simp only [List.length_drop]
-      omega
+      simp only [List.length_drop, len, Nat.succ_mul, Nat.add_sub_cancel]
     calc
       data.foldl push (start h) =
           (data.drop 64).foldl push ((data.take 64).foldl push (start h)) := by
@@ -239,8 +239,9 @@ private theorem fold_aligned (k : Nat) (data h : List Nat)
 private theorem padded_aligned (msg : List Nat) :
     (pad false msg).length = ((pad false msg).length / 64) * 64 := by
   have hm : (pad false msg).length % 64 = 0 := by
-    simp [pad, beBytes] <;> omega
-  simpa [hm] using (Nat.mod_add_div' (pad false msg).length 64).symm
+    simp only [pad, beBytes, Bool.false_eq_true, ↓reduceIte, List.length_append, List.length_cons, List.length_nil,
+      List.length_replicate, List.length_map, List.length_reverse, List.length_range] <;> omega
+  simpa only [hm, Nat.zero_add] using (Nat.mod_add_div' (pad false msg).length 64).symm
 
 /-- Exact unrestricted-Nat agreement; there is no byte-range premise. -/
 theorem finish_fold (msg : List Nat) :
