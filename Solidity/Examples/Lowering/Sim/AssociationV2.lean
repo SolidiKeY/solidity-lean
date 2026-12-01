@@ -28,6 +28,14 @@ example : Solidity.Correctness.Lowering.Sim.AssociationV2.InitialMatching :=
 
 open Solidity.ElabCallTrace
 
+/-- Event snapshots retain both state layers; the frame output is indexed by
+its own recorded context. This is a type check, not an occurrence witness. -/
+example {C : Contract} (event : FirstFrameEvent C) :
+    MutableState × RecursiveFrameOutput C event.frameContext :=
+  (event.afterLower, event.frameOutput)
+
+example {C : Contract} (result : CallResult C) : SProg C := result.1
+
 /-- Callback failures are preserved before placement. -/
 example [FreshNames] {C : Contract} {F : Ctx}
     (input : RecursiveFrameInput C F) (err : String) :
@@ -166,5 +174,33 @@ example {α : Type} (f : RawStmt → List α) (s : RawStmt) :
 example : (RawExpr.call "f" [.call "g" [], .call "f" []]).callees = ["f", "g", "f"] := by
   simp only [RawExpr.callees_eq, List.flatMap_cons, List.flatMap_nil, List.append_nil,
     List.cons_append, List.nil_append]
+
+/-- Packaging cannot swallow a callback error or turn it into an event. -/
+example [FreshNames] {C : Contract} {F : Ctx}
+    (input : Nat → (Unit → Prog C F F) → RecursiveFrameInput C F)
+    (d : FunDecl) (i j : Nat) (ρ : List (String × String))
+    (loweringScope sc : ElabScope) (beforeLower afterLower : MutableState)
+    (locals : ECtx × Nat) (memo : CallMemo) (err : String) :
+    (((Prod.fst <$> checkFirstFrameEvent (fun _ => throw err) input d i j ρ
+      loweringScope beforeLower afterLower).run sc).run locals).run memo = .error err := by
+  rw [checkFirstFrameEvent_erase, checkFirstRecursiveFrame_erase]
+  rfl
+
+/-- The event retains frame-local output, but does not install its memo into
+that of the caller. This implication assumes only the helper's actual run. -/
+example [FreshNames] {C : Contract} {F : Ctx}
+    (stmt : List RawStmt → ElabM (SProg C))
+    (input : Nat → (Unit → Prog C F F) → RecursiveFrameInput C F)
+    (d : FunDecl) (i j : Nat) (ρ : List (String × String))
+    (loweringScope sc : ElabScope) (beforeLower afterLower : MutableState)
+    (locals : ECtx × Nat) (memo : CallMemo)
+    (thunk : Unit → Prog C F F) (event : FirstFrameEvent C)
+    (afterLocals : ECtx × Nat) (afterMemo : CallMemo)
+    (h : (((checkFirstFrameEvent stmt input d i j ρ loweringScope beforeLower afterLower).run
+      sc).run locals).run memo = .ok (((thunk, event), afterLocals), afterMemo)) :
+    afterMemo = memo := by
+  obtain ⟨_, _, _, hmemo, _, _⟩ := checkFirstFrameEvent_success stmt input d i j ρ
+    loweringScope beforeLower afterLower sc locals memo thunk event afterLocals afterMemo h
+  exact hmemo
 
 end Solidity.Examples.Lowering.Sim.AssociationV2

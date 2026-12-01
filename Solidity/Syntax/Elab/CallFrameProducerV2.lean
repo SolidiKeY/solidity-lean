@@ -10,6 +10,108 @@ namespace Solidity.ElabCallTrace
 
 open Semantics
 
+/-- The existing call result, before adding any occurrence information. -/
+abbrev CallResult (C : Contract) :=
+  SProg C × Option (NCtx × RefTy × Var × Bool) × List (Var × LocalTy)
+
+/-- Both mutable layers of a caller or lowering computation. -/
+abbrev MutableState := (ECtx × Nat) × CallMemo
+
+/-- Execution data for the first checked frame of a newly initiated recursive
+call. This record supplies no success certificate: occurrence must be proved
+from the traced caller's execution, not assumed from these fields. The caller
+and contract indices are distinct, preserving the legacy fallback lookup. -/
+structure FirstFrameEvent (C : Contract) where
+  alias : String
+  declaration : FunDecl
+  callerIndex : Nat
+  contractIndex : Nat
+  «renaming» : List (String × String)
+  parameterNames : List Var
+  returnNames : List Var
+  calleeLocals : ECtx
+  loweringScope : ElabScope
+  beforeLower : MutableState
+  loweredRaw : List RawStmt
+  afterLower : MutableState
+  frameContext : Ctx
+  frameInput : RecursiveFrameInput C frameContext
+  frameOutput : RecursiveFrameOutput C frameContext
+
+/-- Package a checked frame. Header lookup and lowering snapshots are supplied
+by the caller; this constructor makes no assertion about their provenance. -/
+def FirstFrameEvent.ofFrame {C : Contract} {F : Ctx}
+    (d : FunDecl) (callerIndex contractIndex : Nat) (ρ : List (String × String))
+    (loweringScope : ElabScope) (beforeLower afterLower : MutableState)
+    (input : RecursiveFrameInput C F) (output : RecursiveFrameOutput C F) :
+    FirstFrameEvent C :=
+  { alias := input.alias, declaration := d, callerIndex, contractIndex, «renaming» := ρ,
+    parameterNames := input.params, returnNames := input.rets, calleeLocals := input.locals,
+    loweringScope, beforeLower, loweredRaw := input.raw, afterLower,
+    frameContext := F, frameInput := input, frameOutput := output }
+
+/-- Retain the output of the same eager first-frame check beside its original
+lazy thunk. No second frame run is performed to manufacture an event. Supplied
+header/lowering data still require a later caller-occurrence proof. -/
+def checkFirstFrameEvent {C : Contract} {F : Ctx} [FreshNames]
+    (stmt : List RawStmt → ElabM (SProg C))
+    (input : Nat → (Unit → Prog C F F) → RecursiveFrameInput C F)
+    (d : FunDecl) (callerIndex contractIndex : Nat) (ρ : List (String × String))
+    (loweringScope : ElabScope) (beforeLower afterLower : MutableState) :
+    ElabM ((Unit → Prog C F F) × FirstFrameEvent C) :=
+  (fun checked => (checked.1,
+    FirstFrameEvent.ofFrame d callerIndex contractIndex ρ loweringScope beforeLower afterLower
+      (input (recDepth - 1) (fun _ => Prog.recBase)) checked.2)) <$>
+    checkFirstRecursiveFrame stmt input
+
+/-- Forgetting the event preserves the complete computation for every callback,
+including errors, caller states and the unchanged lazy thunk. -/
+theorem checkFirstFrameEvent_erase {C : Contract} {F : Ctx} [FreshNames]
+    (stmt : List RawStmt → ElabM (SProg C))
+    (input : Nat → (Unit → Prog C F F) → RecursiveFrameInput C F)
+    (d : FunDecl) (callerIndex contractIndex : Nat) (ρ : List (String × String))
+    (loweringScope : ElabScope) (beforeLower afterLower : MutableState) :
+    Prod.fst <$> checkFirstFrameEvent stmt input d callerIndex contractIndex ρ
+      loweringScope beforeLower afterLower =
+      Prod.fst <$> checkFirstRecursiveFrame stmt input := by
+  simp only [checkFirstFrameEvent, Functor.map_map]
+
+/-- A successful packaged execution identifies the actual first checked output
+and caller state. Header/lowering arguments are recorded, not certified here. -/
+theorem checkFirstFrameEvent_success {C : Contract} {F : Ctx} [FreshNames]
+    (stmt : List RawStmt → ElabM (SProg C))
+    (input : Nat → (Unit → Prog C F F) → RecursiveFrameInput C F)
+    (d : FunDecl) (callerIndex contractIndex : Nat) (ρ : List (String × String))
+    (loweringScope : ElabScope) (beforeLower afterLower : MutableState)
+    (sc : ElabScope) (locals : ECtx × Nat) (memo : CallMemo)
+    (thunk : Unit → Prog C F F) (event : FirstFrameEvent C)
+    (afterLocals : ECtx × Nat) (afterMemo : CallMemo)
+    (h : (((checkFirstFrameEvent stmt input d callerIndex contractIndex ρ
+      loweringScope beforeLower afterLower).run sc).run locals).run memo =
+        .ok (((thunk, event), afterLocals), afterMemo)) :
+    ∃ output, runRecursiveFrame stmt (input (recDepth - 1) (fun _ => Prog.recBase)) =
+        .ok output ∧
+      afterLocals = (locals.1, output.afterLocals.2) ∧ afterMemo = memo ∧
+      thunk = recursiveFrameThunk stmt input ∧
+      event = FirstFrameEvent.ofFrame d callerIndex contractIndex ρ loweringScope
+        beforeLower afterLower (input (recDepth - 1) (fun _ => Prog.recBase)) output := by
+  change Except.map (fun v => (((v.1.1.1,
+    FirstFrameEvent.ofFrame d callerIndex contractIndex ρ loweringScope beforeLower afterLower
+      (input (recDepth - 1) (fun _ => Prog.recBase)) v.1.1.2), v.1.2), v.2))
+      ((((checkFirstRecursiveFrame stmt input).run sc).run locals).run memo) =
+        .ok (((thunk, event), afterLocals), afterMemo) at h
+  cases hc : (((checkFirstRecursiveFrame stmt input).run sc).run locals).run memo with
+  | error err => simp only [hc, Except.map, reduceCtorEq] at h
+  | ok checked =>
+    rcases checked with ⟨⟨⟨checkedThunk, output⟩, checkedLocals⟩, checkedMemo⟩
+    simp only [hc, Except.map, Except.ok.injEq, Prod.mk.injEq] at h
+    rcases h with ⟨⟨⟨ht, he⟩, hl⟩, hm⟩
+    subst checkedThunk checkedLocals checkedMemo
+    obtain ⟨hrun, hlocals, hmemo, hthunk⟩ :=
+      (checkFirstRecursiveFrame_eq_ok_iff stmt input sc locals memo thunk output
+        afterLocals afterMemo).mp hc
+    exact ⟨output, hrun, hlocals, hmemo, hthunk, he.symm⟩
+
 variable (C : Contract) [FreshNames]
 
 /-- The versioned call core, using the result-retaining recursive frame runner. -/
