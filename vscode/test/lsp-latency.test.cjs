@@ -145,3 +145,44 @@ test('cached offsets retain UTF-16 and mixed-newline boundaries across source ch
     assert.throws(()=>language.offset('\r\n',{line:0,character:1}));
   }
 });
+
+
+test('cached fingerprint traversal immediately observes source and artifact mutations',()=>{
+  const fs=require('node:fs'),{fingerprint}=require('../src/worker-pool.cjs');
+  const base=mkdtempSync(join(tmpdir(),'latency-fingerprint-')),root=join(base,'repo');
+  const previous=process.env.SOLKEY_ROOT;process.env.SOLKEY_ROOT=join(base,'compiler');
+  try{
+    const source=join(root,'Solidity'),artifacts=join(root,'.lake/build/lib/lean/Solidity');
+    const compiler=join(process.env.SOLKEY_ROOT,'keyext.solidity.core');
+    for(const dir of [source,artifacts,join(compiler,'build/soljson'),join(root,'scripts')])mkdirSync(dir,{recursive:true});
+    for(const name of ['lean-toolchain','lakefile.toml','lake-manifest.json'])writeFileSync(join(root,name),'fixture');
+    writeFileSync(join(compiler,'build.gradle'),'ext.soljsonFile = "stub.cjs"');
+    writeFileSync(join(compiler,'build/soljson/stub.cjs'),'compiler');
+    const file=join(source,'A.lean'),artifact=join(artifacts,'A.olean');
+    writeFileSync(file,'-- first');writeFileSync(artifact,'built');
+    const changed=mutate=>{const before=fingerprint(root);assert.equal(fingerprint(root),before);mutate();assert.notEqual(fingerprint(root),before);};
+    const unchanged=mutate=>{const before=fingerprint(root);mutate();assert.equal(fingerprint(root),before);};
+    changed(()=>{const s=fs.statSync(file);writeFileSync(file,'-- other');fs.utimesSync(file,s.atime,s.mtime);});
+    changed(()=>writeFileSync(join(source,'B.lean'),'-- added'));
+    changed(()=>fs.renameSync(join(source,'B.lean'),join(source,'C.lean')));
+    changed(()=>rmSync(join(source,'C.lean')));
+    changed(()=>{mkdirSync(join(source,'Nested'));writeFileSync(join(source,'Nested/D.lean'),'-- nested');});
+    changed(()=>{fs.renameSync(join(source,'Nested'),join(source,'Old'));mkdirSync(join(source,'Nested'));writeFileSync(join(source,'Nested/E.lean'),'-- replacement');rmSync(join(source,'Old'),{recursive:true});});
+    unchanged(()=>writeFileSync(join(source,'ignored.txt'),'irrelevant'));
+    changed(()=>writeFileSync(join(root,'scripts/new.mjs'),'// source'));
+    changed(()=>writeFileSync(artifact,'rebuilt'));
+    changed(()=>writeFileSync(join(artifacts,'A.olean.hash'),'hash'));
+    changed(()=>rmSync(join(artifacts,'A.olean.hash')));
+    // Repeat membership checks on the setup-closure enumeration path.
+    const setup=join(root,'.lake/build/ir/Solidity/Frontend');mkdirSync(setup,{recursive:true});
+    writeFileSync(join(setup,'Testing.setup.json'),JSON.stringify({importArts:{'Solidity.A':{}}}));
+    changed(()=>writeFileSync(join(artifacts,'A.extra.hash'),'new hash'));
+    changed(()=>rmSync(join(artifacts,'A.extra.hash')));
+    changed(()=>{rmSync(artifact);writeFileSync(artifact,'replacement');});
+    changed(()=>writeFileSync(file,'-- changed with stable directory membership'));
+    unchanged(()=>writeFileSync(join(artifacts,'Unrelated.olean'),'not in closure'));
+  }finally{
+    if(previous===undefined)delete process.env.SOLKEY_ROOT;else process.env.SOLKEY_ROOT=previous;
+    rmSync(base,{recursive:true,force:true});
+  }
+});
