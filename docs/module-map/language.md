@@ -382,6 +382,8 @@ same option to its monitor fixtures; no environment fallback enables it.
 | `Examples/ElabTotal/StmtCongruence` | Scope-local callback replacement, capture order and failure boundaries; the measure cut (`ElabMeasure.cut`) as consumer of the argument-local congruences |
 | `Solidity/Correctness/Elab/CallValueCongruence.lean` | Exact call-value selection equation and whole-run callback agreement; branch agreement from emitted statement membership at top := false; actual assembled-record consumer. |
 | `Solidity/Examples/ElabTotal/CallValueCongruence.lean` | Kernel-checked direct call flags/projection and branch error/state/memo boundaries; evaluated fresh generated selection with optional declaration. |
+| `Solidity/Correctness/Elab/CallMemoryDispatch.lean` | Callback-free memory dispatch prefix, equation to production, and whole-run agreement at its two statement sites. |
+| `Solidity/Examples/ElabTotal/CallMemoryDispatch.lean` | Memory-return preparation, candidate selection, signature/location/arity/parameter refusals and Panic(0x51) fallback checks. |
 | `Syntax/Elab/KnotV2.lean` | The three unchanged elaborator knot bodies closed by an arbitrary decidable well-founded measure; projections, structural hoisting and public recursion record. |
 | `Examples/ElabTotal/KnotV2.lean` | Evaluation comparisons with the partial elaborator, including the documented ascent inputs, names, errors and timings. |
 | `Correctness/Elab/KnotLaws/Fix.lean` | Defining equations of the measured elaborator, conditional only on stability. |
