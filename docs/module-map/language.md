@@ -396,6 +396,31 @@ same option to its monitor fixtures; no environment fallback enables it.
 | `Examples/ElabTotal/KnotLaws/Names.lean` | Checks for measured naming projections, dependent receivers, and the stable call-return clause with every argument. |
 | `Correctness/Elab/KnotV2.lean` | Assembles the measured elaborator's defining equations, naming laws, and induction. The defining equations and bundled naming law use stability, and the standalone induction theorem is unconditional. |
 | `Examples/ElabTotal/KnotV2Laws.lean` | Checks induction with the zero measure and the measured naming law with the existing elaborator rank. |
+| `Correctness/Elab/StmtClosureCongruence.lean` | Whole-run agreement for the exact closed statement slice prefixes: synthesized array base, fresh opened tuple assignment and tuple declaration. |
+| `Examples/ElabTotal/StmtClosureCongruence.lean` | Slice refusal and untouched direct-self callback checks, without a rank or knot equation. |
+
+The `w1t-knot-stable` Stmt arm can use
+`elabStmtPClosedWith_sliceBase_agree`,
+`elabStmtPClosedWith_sliceAssign_agree`, and
+`elabStmtPClosedWith_sliceDecl_agree` in `Solidity.ElabAgree`.
+Their `Out` premises refer to the actual base hoist/context prefix or actual
+fresh opening/prelude prefix; the resumed argument is exactly `sliceViewName`
+applied to the opened base, offset and length. The array premise uses
+`rawTyW_array` at the synthesized element type and width path.
+
+These exports compare both production closure layers, including refusal and
+all returned states. They establish no rank decrease or knot stability.
+External real-site rank obligations, statement-1 closure and non-slice dispatch
+remain with that arm. `elabStmtPClosedWith_self_agree` separately erases an
+arbitrary original direct self callback using the production independence theorem.
+
+At the rewritten array or resumed `abi.decode` tuple, discharge the premise
+about the inner `elabStmtPWith` using the Stmt arm's non-slice dispatch proof
+at that exact statement. This is not a call to the original `rc.elabStmtP`
+field, and does not ask for a synthetic self-callback rank decrease. The
+actual `rc.elabStmtsP pre` invocation remains an external real site. Its
+continuation premise is guarded by the whole opening/prelude prefix's `Out`,
+so a refused opening or prelude needs no resumed-arm agreement.
 | `Goals/Panic.lean` | `runCarriesPanicCodes`: conjunction of `panicRunOutcomes`, `panicCodeProvenance` and `panicSourceAssociation` (plan w3b-panic-bind). |
 | `Correctness/Panic/Main.lean` | `Semantics.run_panic_codes` assembles the three component proofs; guarded axiom pin permits only `propext`, `Classical.choice` and `Quot.sound`. |
 | `Examples/Goals/Panic.lean` | Roadmap pin and example of `runCarriesPanicCodes` proved by `Semantics.run_panic_codes`. |
