@@ -85,4 +85,31 @@ example (C : Contract) (Γ : ECtx) (args outs : List RawExpr)
   simp only [RawExpr.nodes] at ht ⊢
   omega
 
+
+/-- For `x.slot = c ? ~a : b[i]`, the field, complement, byte-index and
+ternary reserves compose through assignment widening in every byte context.
+The premise is preprocessing success, not successful typed elaboration. -/
+example (C : Contract) (Γ : ECtx) (out : RawExpr)
+    (h : bytesPure C Γ
+      (.assign (.field (.name "x") "slot")
+        (.ternary (.name "c") (.unop .bnot (.name "a"))
+          (.index (.name "b") (.name "i")))) = .ok out) :
+    out.nodes + 3 ≤ 40 := by
+  have leaf (x : String) (e : RawExpr) (he : bytesPure C Γ (.name x) = .ok e) :
+      e.nodes + 3 ≤ 4 * (RawExpr.name x).nodes := by
+    rw [(bytesPure_other C Γ).2.1 x] at he
+    cases he
+    simp only [RawExpr.nodes]
+    decide
+  have hl := ElabV3.bytesPure_field_nodes C Γ (.name "x")
+  have hr := ElabV3.bytesPure_ternary_nodes C Γ (.name "c")
+    (.unop .bnot (.name "a")) (.index (.name "b") (.name "i"))
+  have ha := ElabV3.bytesPure_unop_nodes C Γ .bnot (.name "a")
+  have hb := ElabV3.bytesPure_index_nodes C Γ (.name "b") (.name "i")
+  exact (ElabV3.bytesPure_assignment_nodes C Γ _ _
+    (fun e he => hl e "slot" (leaf "x") he)
+    (fun e he => hr e (leaf "c")
+      (fun a h => ha a (leaf "a") h)
+      (fun b h => hb b (leaf "b") (leaf "i") h) he)).1 out h
+
 end Solidity.Examples.ElabTotalMeasureV3

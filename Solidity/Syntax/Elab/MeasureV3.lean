@@ -300,4 +300,151 @@ theorem bytesPure_tuple_nodes (C : Contract) (Γ : ECtx) (args : List RawExpr) (
     simp only [RawExpr.nodes]
     omega
 
+
+/-- Index preprocessing spends the operand reserves on byte extraction,
+key widening, or the hash wrapper of a string-keyed mapping. -/
+theorem bytesPure_index_nodes (C : Contract) (Γ : ECtx) (b i out : RawExpr)
+    (hb : ∀ b', bytesPure C Γ b = .ok b' → b'.nodes + 3 ≤ 4 * b.nodes)
+    (hi : ∀ i', bytesPure C Γ i = .ok i' → i'.nodes + 3 ≤ 4 * i.nodes)
+    (h : bytesPure C Γ (.index b i) = .ok out) :
+    out.nodes + 3 ≤ 4 * (RawExpr.index b i).nodes := by
+  rw [bytesPure_index] at h
+  cases eb : bytesPure C Γ b with
+  | error err => simp only [eb, bind, Except.bind] at h; cases h
+  | ok b' =>
+    cases ei : bytesPure C Γ i with
+    | error err => simp only [eb, ei, bind, Except.bind] at h; cases h
+    | ok i' =>
+      have hnb := hb b' eb
+      have hni := hi i' ei
+      simp only [eb, ei, bind, Except.bind, pure, Except.pure] at h
+      cases ew : bytesOf? C Γ b with
+      | some n =>
+        simp only [ew] at h
+        split at h
+        · cases h
+        · cases ea : bytesAt n b' i' with
+          | error err => simp only [ea] at h; cases h
+          | ok a =>
+            simp only [ea] at h
+            have hn := bytesAt_nodes n b' i' a ea
+            cases h
+            simp only [RawExpr.nodes]
+            omega
+      | none =>
+        simp only [ew] at h
+        split at h <;> split at h
+        all_goals first
+          | (cases h; simp only [RawExpr.nodes, RawExpr.nodesList]; omega)
+          | skip
+        all_goals
+          split at h
+          · cases h
+          · rename_i v he
+            have hn := toBytesAt?_nodes C Γ _ i i' v he
+            cases h
+            simp only [RawExpr.nodes]
+            omega
+
+
+private theorem except_bind_ok {α β : Type} {x : Except String α}
+    {f : α → Except String β} {b : β} (h : (x >>= f) = .ok b) :
+    ∃ a, x = .ok a ∧ f a = .ok b := by
+  cases x with
+  | error err => cases h
+  | ok a => exact ⟨a, rfl, h⟩
+
+/-- The ternary arm widens both alternatives; the condition retains its
+own reserve, so the two conversions fit the same affine node bound. -/
+theorem bytesPure_ternary_nodes (C : Contract) (Γ : ECtx) (c a b out : RawExpr)
+    (hc : ∀ c', bytesPure C Γ c = .ok c' → c'.nodes + 3 ≤ 4 * c.nodes)
+    (ha : ∀ a', bytesPure C Γ a = .ok a' → a'.nodes + 3 ≤ 4 * a.nodes)
+    (hb : ∀ b', bytesPure C Γ b = .ok b' → b'.nodes + 3 ≤ 4 * b.nodes)
+    (h : bytesPure C Γ (.ternary c a b) = .ok out) :
+    out.nodes + 3 ≤ 4 * (RawExpr.ternary c a b).nodes := by
+  rw [bytesPure_ternary] at h
+  obtain ⟨c', ec, h⟩ := except_bind_ok h
+  obtain ⟨a', ea, h⟩ := except_bind_ok h
+  obtain ⟨a'', eaa, h⟩ := except_bind_ok h
+  obtain ⟨b', eb, h⟩ := except_bind_ok h
+  obtain ⟨b'', ebb, h⟩ := except_bind_ok h
+  have hnc := hc c' ec
+  have hna := ha a' ea
+  have hnb := hb b' eb
+  have hnwa := toBytesAt?_nodes C Γ _ a a' a'' eaa
+  have hnwb := toBytesAt?_nodes C Γ _ b b' b'' ebb
+  cases h
+  simp only [RawExpr.nodes]
+  omega
+
+/-- Both assignment spellings use the same one-sided widening. This is a
+preprocessing bound, not a decrease for statement elaboration's re-entry. -/
+theorem bytesPure_assignment_nodes (C : Contract) (Γ : ECtx) (l r : RawExpr)
+    (hl : ∀ l', bytesPure C Γ l = .ok l' → l'.nodes + 3 ≤ 4 * l.nodes)
+    (hr : ∀ r', bytesPure C Γ r = .ok r' → r'.nodes + 3 ≤ 4 * r.nodes) :
+    (∀ out, bytesPure C Γ (.assign l r) = .ok out →
+      out.nodes + 3 ≤ 4 * (RawExpr.assign l r).nodes) ∧
+    (∀ op out, bytesPure C Γ (.opAssign op l r) = .ok out →
+      out.nodes + 3 ≤ 4 * (RawExpr.opAssign op l r).nodes) := by
+  constructor
+  · intro out h
+    rw [bytesPure_assign] at h
+    obtain ⟨l', el, h⟩ := except_bind_ok h
+    obtain ⟨r', er, h⟩ := except_bind_ok h
+    obtain ⟨r'', err, h⟩ := except_bind_ok h
+    have hnl := hl l' el
+    have hnr := hr r' er
+    have hnwr := toBytesAt?_nodes C Γ _ r r' r'' err
+    cases h
+    simp only [RawExpr.nodes]
+    omega
+  · intro op out h
+    rw [bytesPure_opAssign] at h
+    obtain ⟨l', el, h⟩ := except_bind_ok h
+    obtain ⟨r', er, h⟩ := except_bind_ok h
+    obtain ⟨r'', err, h⟩ := except_bind_ok h
+    have hnl := hl l' el
+    have hnr := hr r' er
+    have hnwr := toBytesAt?_nodes C Γ _ r r' r'' err
+    cases h
+    simp only [RawExpr.nodes]
+    omega
+
+/-- Complement of a fixed byte value becomes mask-minus-value, adding
+only one node beyond an ordinary unary constructor. -/
+theorem bytesPure_unop_nodes (C : Contract) (Γ : ECtx) (op : UnOp) (a out : RawExpr)
+    (ha : ∀ a', bytesPure C Γ a = .ok a' → a'.nodes + 3 ≤ 4 * a.nodes)
+    (h : bytesPure C Γ (.unop op a) = .ok out) :
+    out.nodes + 3 ≤ 4 * (RawExpr.unop op a).nodes := by
+  rw [bytesPure_unop] at h
+  obtain ⟨a', ea, h⟩ := except_bind_ok h
+  have hn := ha a' ea
+  split at h
+  · split at h <;> cases h <;> simp only [RawExpr.nodes] <;> omega
+  · cases h; simp only [RawExpr.nodes]; omega
+
+/-- Fixed-byte length folds to a literal; every other field preserves its
+receiver's recursive bound. -/
+theorem bytesPure_field_nodes (C : Contract) (Γ : ECtx) (b out : RawExpr) (f : String)
+    (hb : ∀ b', bytesPure C Γ b = .ok b' → b'.nodes + 3 ≤ 4 * b.nodes)
+    (h : bytesPure C Γ (.field b f) = .ok out) :
+    out.nodes + 3 ≤ 4 * (RawExpr.field b f).nodes := by
+  have hfield (h : (do pure (RawExpr.field (← bytesPure C Γ b) f)) = .ok out) :
+      out.nodes + 3 ≤ 4 * (RawExpr.field b f).nodes := by
+    obtain ⟨b', eb, h⟩ := except_bind_ok h
+    have hn := hb b' eb
+    cases h
+    simp only [RawExpr.nodes]
+    omega
+  by_cases hf : f = "length"
+  · subst f
+    rw [bytesPure_field_length] at h
+    split at h
+    · split at h
+      · cases h
+      · cases h; simp only [RawExpr.nodes]; omega
+    · exact hfield h
+  · rw [bytesPure_field C Γ b f hf] at h
+    exact hfield h
+
 end Solidity.ElabV3
