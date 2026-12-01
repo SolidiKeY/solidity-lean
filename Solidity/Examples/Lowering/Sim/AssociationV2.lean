@@ -50,6 +50,31 @@ example [FreshNames] {C : Contract} {F : Ctx}
   rw [runRecursiveFrame_erase]
   rfl
 
+/-- The first checked frame propagates errors before updating caller state. -/
+example [FreshNames] {C : Contract} {F : Ctx}
+    (input : Nat → (Unit → Prog C F F) → RecursiveFrameInput C F)
+    (sc : ElabScope) (locals : ECtx × Nat) (memo : CallMemo) (err : String) :
+    (((Prod.fst <$> checkFirstRecursiveFrame (fun _ => throw err) input).run sc).run
+      locals).run memo = .error err := by
+  rw [checkFirstRecursiveFrame_erase]
+  rfl
+
+/-- The checked output keeps its frame memo, while the caller receives only the
+fresh counter. This is a helper control, not a caller-occurrence witness. -/
+example [FreshNames] {C : Contract} {F : Ctx}
+    (stmt : List RawStmt → ElabM (SProg C))
+    (input : Nat → (Unit → Prog C F F) → RecursiveFrameInput C F)
+    (sc : ElabScope) (locals : ECtx × Nat) (memo : CallMemo)
+    (output : RecursiveFrameOutput C F)
+    (h : runRecursiveFrame stmt (input (recDepth - 1) (fun _ => Prog.recBase)) = .ok output) :
+    ((((checkFirstRecursiveFrame stmt input).run sc).run locals).run memo).map
+      (fun result => (result.1.1.2, result.1.2, result.2)) =
+        .ok (output, (locals.1, output.afterLocals.2), memo) := by
+  rw [(checkFirstRecursiveFrame_eq_ok_iff stmt input sc locals memo
+    (recursiveFrameThunk stmt input) output (locals.1, output.afterLocals.2) memo).mpr
+      ⟨h, rfl, rfl, rfl⟩]
+  rfl
+
 /-- Complete caller computation erasure preserves errors and both final states
 at every reader scope and initial state, not just the returned program. -/
 example (C : Contract) [FreshNames] (rc : ElabRec C) (f : String)

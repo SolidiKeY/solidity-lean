@@ -1,12 +1,9 @@
 import Solidity.Source.Agreement.NormalDefaults
 
-/-! Concrete boolean literal initialization in the existing Source and model
-interpreters. This relates primitive locals, not source/compiler or world adequacy. -/
 namespace Solidity.Source.Agreement
 
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- Literal initialization retains the incoming local tail and Source state. -/
 theorem bool_init_source (b : Bool) (ps : List PrimTy) (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext ps)) (st : St E) :
@@ -15,16 +12,12 @@ theorem bool_init_source (b : Bool) (ps : List PrimTy) (G : Glob E) (F : Fr)
       (.ok (.normal (.cons (.bool b) ls)), (.nil, st)) := by
   rfl
 
-/-- The selected model initializer pushes the actual literal. -/
 theorem bool_init_model (b : Bool) (ps : List PrimTy) (name : Var)
     (model : Solidity.State C (modelContext ps)) :
     Solidity.Stmt.runC (.declLocal .bool name (some (.simple (.bool b)))) model =
       .ok ⟨model.push (t := .val .bool) b, List.prefix_refl _⟩ := by
   rfl
 
-/-- A literal initializer discharges the normal-step premise without a supplied
-successful execution or chosen final value. Errors at short horizons are excluded
-only by the actual normal-result antecedent. -/
 theorem bool_init_step (b : Bool) (ps : List PrimTy) (name : Var)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) :
     NormalStmtObligation (C := C) (R := R) (M := M) (k := k)
