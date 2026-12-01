@@ -282,6 +282,7 @@ import Solidity.Examples.Docs.ProseCalibrated.Allowance
 import Solidity.Examples.ElabTotal.AbiDecodeCongruence
 import Solidity.Examples.ElabTotal.AbiFnType
 import Solidity.Examples.ElabTotal.AbiTyExpr
+import Solidity.Examples.ElabTotal.CallExternalDispatch
 import Solidity.Examples.ElabTotal.CallMemoryDispatch
 import Solidity.Examples.ElabTotal.CallValueCongruence
 import Solidity.Examples.ElabTotal.Context
@@ -295,6 +296,7 @@ import Solidity.Examples.ElabTotal.HoistPowerCongruence
 import Solidity.Examples.ElabTotal.HoistSliceCopyCongruence
 import Solidity.Examples.ElabTotal.HoistSliceIndexCongruence
 import Solidity.Examples.ElabTotal.HoistViewCongruence
+import Solidity.Examples.ElabTotal.HoistWriteCongruence
 import Solidity.Examples.ElabTotal.KernelAssembly
 import Solidity.Examples.ElabTotal.KnotEdges
 import Solidity.Examples.ElabTotal.KnotLaws.Fix
@@ -307,6 +309,7 @@ import Solidity.Examples.ElabTotal.Measure
 import Solidity.Examples.ElabTotal.MeasureV2
 import Solidity.Examples.ElabTotal.MeasureV3
 import Solidity.Examples.ElabTotal.StmtClosureCongruence
+import Solidity.Examples.ElabTotal.StmtClosureFallback
 import Solidity.Examples.ElabTotal.StmtClosureTry
 import Solidity.Examples.ElabTotal.StmtCongruence
 import Solidity.Examples.ElabTotal.Stmts

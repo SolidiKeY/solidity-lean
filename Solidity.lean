@@ -194,11 +194,13 @@ import Solidity.Backend.CompilerTotalWideObjects
 import Solidity.Backend.CompilerTotalWideReferenceArrays
 import Solidity.Backend.CompilerTotalWideStructuralAliasState
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
+import Solidity.Backend.CompilerTotalWideStructuralConstruction
 import Solidity.Backend.CompilerTotalWideStructuralConstructionDefaultDecl
 import Solidity.Backend.CompilerTotalWideStructuralConstructionDefaults
 import Solidity.Backend.CompilerTotalWideStructuralConstructionNewConverse
 import Solidity.Backend.CompilerTotalWideStructuralConstructionNewDecl
 import Solidity.Backend.CompilerTotalWideStructuralConstructionRebind
+import Solidity.Backend.CompilerTotalWideStructuralConstructionRecognition
 import Solidity.Backend.CompilerTotalWideStructuralConstructionSyntax
 import Solidity.Backend.CompilerTotalWideStructuralCopyConstructionSyntax
 import Solidity.Backend.CompilerTotalWideStructuralCore
@@ -211,6 +213,8 @@ import Solidity.Backend.CompilerTotalWideStructuralCoreSelectors
 import Solidity.Backend.CompilerTotalWideStructuralCoreSources
 import Solidity.Backend.CompilerTotalWideStructuralCoreSyntax
 import Solidity.Backend.CompilerTotalWideStructuralCoreTotal
+import Solidity.Backend.CompilerTotalWideStructuralFixed
+import Solidity.Backend.CompilerTotalWideStructuralFixedRecognition
 import Solidity.Backend.CompilerTotalWideStructuralFixedSyntax
 import Solidity.Backend.CompilerTotalWideStructuralLeaves
 import Solidity.Backend.CompilerTotalWideStructuralLoopSyntax
@@ -220,8 +224,14 @@ import Solidity.Backend.CompilerTotalWideStructuralMemoryAliasRebind
 import Solidity.Backend.CompilerTotalWideStructuralMemoryAllocationField
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCaptures
 import Solidity.Backend.CompilerTotalWideStructuralMemoryConverse
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyAliasDecl
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyAliasRebind
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyAllocation
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyFields
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyNewArray
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyRootAllocation
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyScalars
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyStorage
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaultDecl
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaults
@@ -2172,6 +2182,7 @@ import Solidity.Calculus.VisitedSet
 import Solidity.Calculus.WalkSyntax
 import Solidity.Calculus.WkOver
 import Solidity.Correctness.Elab.AbiDecodeCongruence
+import Solidity.Correctness.Elab.CallExternalDispatch
 import Solidity.Correctness.Elab.CallMemoryDispatch
 import Solidity.Correctness.Elab.CallValueCongruence
 import Solidity.Correctness.Elab.Congruence
@@ -2184,6 +2195,7 @@ import Solidity.Correctness.Elab.HoistPowerCongruence
 import Solidity.Correctness.Elab.HoistSliceCopyCongruence
 import Solidity.Correctness.Elab.HoistSliceIndexCongruence
 import Solidity.Correctness.Elab.HoistViewCongruence
+import Solidity.Correctness.Elab.HoistWriteCongruence
 import Solidity.Correctness.Elab.KernelAssembly
 import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.KnotLaws.Fix
@@ -2191,6 +2203,7 @@ import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.KnotLaws.Names
 import Solidity.Correctness.Elab.KnotV2
 import Solidity.Correctness.Elab.StmtClosureCongruence
+import Solidity.Correctness.Elab.StmtClosureFallback
 import Solidity.Correctness.Elab.StmtClosureTry
 import Solidity.Correctness.Elab.StmtCongruence
 import Solidity.Correctness.Elab.Total
