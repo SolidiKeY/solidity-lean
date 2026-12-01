@@ -444,5 +444,5 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
       origin := rfl, checked := by
         change true = (((Tree.decorate (fun path => path != [0]) [] (.call "#wrap" wrapArgs)).child ⟨0, by decide⟩).child ⟨0, by change 0 < 2; decide⟩).checked
         rw [Tree.child_decorate, Tree.child_decorate, Tree.checked_decorate]; rfl }
-  exact ⟨outer.compose inner, rfl, rfl⟩
+  exact ⟨outer.compose inner, outer.compose_paths inner⟩
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
