@@ -568,4 +568,46 @@ example (G : Glob Γ.env) (F : Fr) :
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
   cases pipeline <;> rfl
 
+private def panicBoolSyntax : Syn .expr :=
+  .equality .eq (.addSub .sub (byteSyntax 1) (byteSyntax 255)) (byteSyntax 1)
+private def dPanicBool : Typed Γ panicBoolSyntax .bool :=
+  ((Typed.inferN 5 Γ panicBoolSyntax).get (by rfl)).2
+private def logicalBuilt (disjunction first : Bool) : Decode.AnnotatedExpr.Expr Γ.env Γ.tys .bool :=
+  Decode.AnnotatedExpr.Expr.binary (if disjunction then .or else .and) true
+    ⟨(dBool first).toR, fun _ => false⟩ ⟨dPanicBool.toR, fun _ => true⟩
+
+-- Both operands are actually inferred, including the branch that may not run.
+example (C : Contract) (T : Decode.Tables) (disjunction first : Bool) :
+    ∃ dt, Typed.inferN 6 Γ (if disjunction then .or (.lit (.bool first)) panicBoolSyntax
+        else .and (.lit (.bool first)) panicBoolSyntax) = some ⟨.bool, dt⟩ ∧
+      (logicalBuilt disjunction first).erase = dt.toR ∧
+      (logicalBuilt disjunction first).mode [0] = false ∧
+      (logicalBuilt disjunction first).mode [1] = true := by
+  have h := orderNamed_logical_infer_eval (Γ := Γ) (T := T) (R := [byteEntry]) C disjunction
+    (funs := []) (a := .bool first)
+    (b := .binop .eqB (.binop .sub (.call "byte" [.num 1]) (.call "byte" [.num 255]))
+      (.call "byte" [.num 1])) (da := dBool first) (db := dPanicBool) (n := 5)
+    (by cases disjunction <;> rfl) (by cases disjunction <;> rfl)
+    (.existing (.bool first))
+    (.existing (.binop rfl (.binop rfl (.claimed rfl rfl) (.claimed rfl rfl) rfl)
+      (.claimed rfl rfl) rfl)) rfl rfl (fun _ => false) (fun _ => true) true
+  cases disjunction <;> exact ⟨_, h.2.2.1, h.2.2.2.1, rfl, rfl⟩
+
+-- True disjunction and false conjunction skip the same checked-underflow operand.
+example (G : Glob Γ.env) (F : Fr) (disjunction : Bool) :
+    (logicalBuilt disjunction disjunction).eval G F 12 = pure (.val (.bool disjunction)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> cases disjunction <;> rfl
+
+-- The opposite first value evaluates the right operand and preserves its panic.
+example (G : Glob Γ.env) (F : Fr) (disjunction : Bool) :
+    (logicalBuilt disjunction (!disjunction)).eval G F 12 = EM.lift (panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> cases disjunction <;> rfl
+
+-- Short-circuiting still needs the actual immediate child tick.
+example (G : Glob Γ.env) (F : Fr) (disjunction : Bool) :
+    (logicalBuilt disjunction disjunction).eval G F 1 = EM.halt .timeout := by
+  cases disjunction <;> rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize

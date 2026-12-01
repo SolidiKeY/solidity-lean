@@ -872,6 +872,56 @@ theorem orderNamed_input_binary (C : Contract) {funs op f a b a' b' sa sb}
   rw [orderNamed_children (show orderNamedStep funs (.binop op a b) = .ok (.binop op a b) from rfl)]
   simp only [descend, ha, hb, bind, pure, Except.bind, Except.pure]
 
+/-- Logical normalization retains both child annotations while actual inference
+checks both children. Runtime evaluation uses only the selected short-circuit path. -/
+theorem orderNamed_logical_infer_eval (C : Contract) (disjunction : Bool)
+    {funs a b a' b' sa sb n} {da : Typed Γ sa .bool} {db : Typed Γ sb .bool}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.binop (if disjunction then .or else .and) a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.binop (if disjunction then .or else .and) a b)) b = .ok b')
+    (ca : Input T R C a' sa) (cb : Input T R C b' sb)
+    (ia : Typed.inferN n Γ sa = some ⟨.bool, da⟩)
+    (ib : Typed.inferN n Γ sb = some ⟨.bool, db⟩)
+    (ma mb : AnnotatedExpr.Mode) (ambient : Bool) :
+    let source := if disjunction then Syn.or sa sb else Syn.and sa sb
+    let dt : Typed Γ source .bool := .logic (by cases disjunction <;> rfl) da db
+    let left : AnnotatedExpr.Expr Γ.env Γ.tys .bool := ⟨da.toR, ma⟩
+    let right : AnnotatedExpr.Expr Γ.env Γ.tys .bool := ⟨db.toR, mb⟩
+    let built := AnnotatedExpr.Expr.binary source.binOpName ambient left right
+    (.binop (if disjunction then .or else .and) a b : RawExpr).orderNamed funs =
+        .ok (.binop (if disjunction then .or else .and) a' b') ∧
+      Nonempty (Input T R C (.binop (if disjunction then .or else .and) a' b') source) ∧
+      Typed.inferN (n + 1) Γ source = some ⟨.bool, dt⟩ ∧ built.erase = dt.toR ∧
+      (∀ path, built.mode (0 :: path) = ma path) ∧
+      (∀ path, built.mode (1 :: path) = mb path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known .bool (do
+          let x ← Source.getV (← left.eval G F fuel plan known)
+          match x.key with
+          | some k =>
+            if (source.binOpName = .and && k = 0) || (source.binOpName = .or && k = 1)
+              then pure (.val x)
+              else do return .val (← Source.getV (← right.eval G F fuel plan known))
+          | none => Source.EM.halt (.stuck "logical operand"))) := by
+  dsimp only
+  have kind : (if disjunction then Syn.or sa sb else Syn.and sa sb).binOp? =
+      some (.logic, sa, sb) := by cases disjunction <;> rfl
+  have constant : (if disjunction then Syn.or sa sb else Syn.and sa sb).const = none := by
+    cases disjunction <;> rfl
+  have spelling : Decode.binop (if disjunction then .or else .and) =
+      some (if disjunction then Syn.or else Syn.and) := by cases disjunction <;> rfl
+  obtain ⟨run, carrier⟩ := orderNamed_input_binary C ha hb spelling ca cb
+  refine ⟨run, ?_, ?_, rfl, (fun _ => rfl), (fun _ => rfl), ?_⟩
+  · cases disjunction <;> exact carrier
+  · rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, ia, ib]
+    rfl
+  · intro G F fuel plan known
+    apply AnnotatedExpr.Expr.eval_logical
+    cases disjunction <;> rfl
+
 /-- All unary constructors preserve the original carrier of their normalized child. -/
 theorem orderNamed_input_unary (C : Contract) {funs op a a' sa}
     (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.unop op a)) a = .ok a')
