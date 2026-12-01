@@ -1,3 +1,4 @@
+import Solidity.Backend.CompilerTotalWideStructuralMemoryCopy
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyDefaultDecl
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyWrites
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyDeletes
@@ -1431,5 +1432,55 @@ example (K : AliasEnv) (s : Name) (src : Idx Γ (.mem (.struct s))) (hm) (f : Na
       (.deleteMem (.loc (.field (.var src hm) f hf)) rfl) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
   (memoryCopyDeleteSyntax_iff 1 _ rfl).mp
     (.deleteMem rfl (.struct (by decide) (.cons "value" .uint .nil) (.field _ hf (.local src hm))))
+
+-- Nested pointer increments compile at zero base with unchanged aliases.
+example (K : AliasEnv) (s : Name) (src : Idx Γ (.mem (.struct s))) (hm) (f : Name)
+    (hf : C.fieldType s f = some (.array .uint)) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.incDec .preInc rfl (.mindex .dyn (.loc (.field (.var src hm) f hf)) (.lit 0 rfl))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (MemoryCopyStmtSyntax.incDec .preInc rfl (.array (.field _ hf (.local src hm)) (.lit 0 rfl))).accepts
+
+example (b n : Nat) (K L : AliasEnv) (src : Idx Γ (.mem (.fixed .uint n))) (hm) : ¬ ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.incDec .preInc rfl (.mindex .fixed (.var src hm) (.lit 0 rfl))) = some out ∧
+      out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (memoryCopyIncDecSyntax_iff b .preInc rfl _).mpr h
+  cases hs with | incDec _ _ ht => cases ht
+
+example (K : AliasEnv) (dst : Idx Γ (.val .uint)) (src : Idx Γ (.mem (.array .uint))) (hm) : ∃ out,
+    Evm.Memory.StorageCopy.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.assignIncDec dst .postInc rfl (.mindex .dyn (.var src hm) (.lit 0 rfl)) rfl) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (MemoryCopyStmtSyntax.assignIncDec dst .postInc rfl rfl (.array src hm (.lit 0 rfl))).accepts
+
+-- Allocation, storage copy, scope restriction and branching compose in this language.
+example (x : Var) (root : Name) (hr : C.rootType root = some (.array .uint)) :
+    let P : Prog C Γ Γ := .cons (.block (.cons (.declMem (.array .uint) x none rfl rfl)
+      (.cons (.assignFromMem (.root root hr) (.var .here rfl)) .nil)))
+      (.cons (.ite (.simple (.bool true)) (.cons .revert .nil) .nil) .nil)
+    ∃ candidate result, Goals.AcceptedCoverage.candidate .memoryCopy 1 P = some candidate ∧
+      Evm.Compiler.compile 1 (Evm.Frag.init Γ) P = some result ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused candidate L frame = false ↔
+        Goals.AcceptedCoverage.Fits candidate L frame) ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused result L frame = false ↔
+        Goals.AcceptedCoverage.Fits result L frame) := by
+  dsimp only
+  apply (memoryCopy_total C Γ Γ 1 _).2
+  exact ⟨_, .cons (.block (.cons (.declMem _ x none rfl rfl (.array .uint (by decide)))
+    (.cons (.arrayCopy (.root false root hr) (.local .here rfl)) (.nil _))))
+    (.cons (.ite (.core (.simple (.bool true))) (.cons (.revert _) (.nil _)) (.nil _)) (.nil _))⟩
+
+-- A selected storage-copy candidate reconstructs an independent compositional input.
+example (b : Nat) (P : Prog C Γ Γ) (r) (h : Goals.AcceptedCoverage.candidate .memoryCopy b P = some r) :
+    ∃ L, MemoryCopyProgSyntax b (AliasEnv.initial Γ) P L := (memoryCopy_domain_iff b P).mpr ⟨r, h⟩
+
+-- A scope cannot mix finite-memory assignNew into the storage-copy language.
+example (b : Nat) (K : AliasEnv) (R : RefTy) (l : NewLhs C Γ R) (n : Simple C Γ .uint) (hn) : ¬ ∃ out,
+    Evm.Memory.StorageCopy.compileStmt b (AliasEnv.toFrag Γ K)
+      (.block (.cons (.assignNew l n hn) (.nil : Prog C Γ Γ))) = some out := by
+  rintro ⟨⟨F, code, cert⟩, _⟩
+  cases cert with | block _ _ hp => cases hp with | cons hs _ => cases hs
 
 end Solidity.Examples.Goals.StructuralTotalWide
