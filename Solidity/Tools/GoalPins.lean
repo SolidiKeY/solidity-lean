@@ -947,6 +947,14 @@ private theorem forest_length (t : Tree) (ts : List Tree) :
 -- The reference expression occurs only in erased certificate/proof positions.
 private abbrev countSpec (env : Environment) (fuel : Nat) (task : Task) :=
   (derive env fuel task).map (fun tree => (EncodingV2.treeBytes tree).map List.length)
+private theorem countSpec_mono (env : Environment) (lower upper : Nat) (task : Task) (n : Nat)
+    (hle : lower ≤ upper) (h : countSpec env lower task = .ok (some n)) :
+    countSpec env upper task = .ok (some n) := by
+  cases hd : derive env lower task with
+  | error err => simp [countSpec, hd, Except.map] at h
+  | ok tree =>
+    have hu := derive_mono env lower upper task tree hle hd
+    simpa [countSpec, hd, hu, Except.map] using h
 private abbrev Counted (env : Environment) (fuel : Nat) (task : Task) :=
   { result : Except Error (Option Nat) // countSpec env fuel task = result }
 private structure Entry (env : Environment) where
@@ -965,6 +973,16 @@ private def find (env : Environment) (fuel : Nat) (task : Task) :
       match sameTask task entry.task with
       | none => find env fuel task rest
       | some ⟨ht⟩ => some ⟨entry.result, by cases hf; cases ht; exact entry.proof⟩
+    else if hle : entry.fuel ≤ fuel then
+      match hr : entry.result with
+      | .ok (some n) =>
+        match sameTask task entry.task with
+        | none => find env fuel task rest
+        | some ⟨ht⟩ => some ⟨.ok (some n), by
+            have hs := countSpec_mono env entry.fuel fuel entry.task n hle (entry.proof.trans hr)
+            cases ht
+            exact hs⟩
+      | _ => find env fuel task rest
     else find env fuel task rest
 private def save (env : Environment) (fuel : Nat) (task : Task)
     (value : Counted env fuel task) (cache : Cache env) : Cache env :=
