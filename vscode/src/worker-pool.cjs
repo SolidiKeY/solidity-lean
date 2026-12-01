@@ -8,6 +8,22 @@ const {trackChild,waitForClose}=require('./child-lifetime.cjs');
 const {directFingerprint}=require('./direct-runtime.cjs');
 const {nativeFingerprint}=require('./native-plugin.cjs');
 
+// Cache only directory enumeration, never file identities or whole fingerprints.
+// Every traversal stats the directory again; edits to existing files still pass
+// through fileDigest/statSync below, even when directory metadata is unchanged.
+const directoryListings=new Map();
+function directoryEntries(directory,withFileTypes=false){
+  const s=statSync(directory,{bigint:true});
+  const identity=[s.dev,s.ino,s.size,s.mtimeNs,s.ctimeNs].map(String).join(':');
+  const key=directory+'\0'+withFileTypes,old=directoryListings.get(key);
+  if(old?.identity===identity)return old.entries;
+  const entries=withFileTypes
+    ?readdirSync(directory,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))
+    :readdirSync(directory).sort();
+  if(directoryListings.size>=4096)directoryListings.clear();
+  directoryListings.set(key,{identity,entries});return entries;
+}
+
 const contentDigests=new Map();
 function fileDigest(file){
   const s=statSync(file,{bigint:true}),identity=[s.dev,s.ino,s.size,s.mtimeNs,s.ctimeNs].map(String).join(':');
@@ -22,7 +38,7 @@ function fingerprint(root,{sourcesOnly=false,buildInputs=false}={}){
   const hash=createHash('sha256');
   const visit=(directory,extensions,artifact=false)=>{
     if(!require('node:fs').existsSync(directory))return;
-    for(const entry of readdirSync(directory,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){
+    for(const entry of directoryEntries(directory,true)){
       const path=join(directory,entry.name);
       if(entry.isDirectory()){if(!['node_modules','.git','.lake'].includes(entry.name))visit(path,extensions,artifact);}
       else if(extensions.some(e=>entry.name.endsWith(e))){
@@ -57,7 +73,7 @@ function fingerprint(root,{sourcesOnly=false,buildInputs=false}={}){
       const directories=new Map();
       for(const name of [...modules].sort()){
         const stem=join(root,'.lake/build/lib/lean',name.replaceAll('.','/')),directory=require('node:path').dirname(stem),base=require('node:path').basename(stem);
-        if(!directories.has(directory))try{directories.set(directory,readdirSync(directory).sort());}catch{directories.set(directory,[]);}
+        if(!directories.has(directory))try{directories.set(directory,directoryEntries(directory));}catch{directories.set(directory,[]);}
         for(const entry of directories.get(directory))if(entry===base+'.olean'||entry.startsWith(base+'.')&&entry.endsWith('.hash')){
           const file=join(directory,entry),s=statSync(file);hash.update(file);hash.update(JSON.stringify([s.size,s.mtimeMs,s.ctimeMs,s.ino]));
         }
