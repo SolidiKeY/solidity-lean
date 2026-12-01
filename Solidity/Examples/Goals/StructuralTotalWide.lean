@@ -1,3 +1,4 @@
+import Solidity.Backend.CompilerTotalWideStructuralMemoryLoopScopes
 import Solidity.Backend.CompilerTotalWideStructuralCopyConstruction
 import Solidity.Backend.CompilerTotalWideStructuralMemoryLoops
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopy
@@ -1578,5 +1579,68 @@ example (K : AliasEnv) (ann : LoopAnn C Γ) (x : Var) : ¬ ∃ out,
   | finite hs => cases hs
   | loop _ _ hb _ => cases hb with | cons hs _ =>
     cases hs with | declMem _ _ _ _ _ hi => cases hi with | array _ hb => exact Nat.lt_irrefl _ hb
+
+-- Scoped loops accept loops inside blocks while preserving both conditional resource bounds.
+example (ann : LoopAnn C []) :
+    let P : Prog C [] [] := .cons (.block (.cons
+      (.loop ann (.simple (.bool false)) .nil) .nil)) .nil
+    ∃ candidate result, Goals.AcceptedCoverage.candidate .memoryLoopScopes 0 P = some candidate ∧
+      Evm.Compiler.compile 0 (Evm.Frag.init []) P = some result ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused candidate L frame = false ↔
+        Goals.AcceptedCoverage.Fits candidate L frame) ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused result L frame = false ↔
+        Goals.AcceptedCoverage.Fits result L frame) := by
+  dsimp only
+  apply (memoryLoopScopes_total C [] [] 0 _).2
+  exact ⟨_, .cons (.block (.cons (.base (.loop ann (.core (.simple (.bool false)))
+    (.nil _) rfl)) (.nil _))) (.nil _)⟩
+
+-- The overlapping finite representation also compiles through the scoped selector.
+example (b : Nat) (K : AliasEnv) : ∃ out,
+    Evm.Memory.LoopScopes.compileStmt b (.block (.nil : Prog C Γ Γ))
+      (AliasEnv.toFrag Γ K) = some out ∧ out.frag = AliasEnv.toFrag Γ K := by
+  have h := MemoryLoopScopeStmtSyntax.accepts (b := b) _ _ _
+    (.base (.finite (.block (.nil K))) : MemoryLoopScopeStmtSyntax b K
+      (.block (.nil : Prog C Γ Γ)) (AliasEnv.restrict Γ Γ K))
+  simpa only [AliasEnv.restrict, Nat.sub_self, List.drop_zero] using h
+
+-- Scope recursion does not broaden finite loop bodies to nested loops.
+example (b : Nat) (K : AliasEnv) (ann : LoopAnn C Γ) : ¬ ∃ out,
+    Evm.Memory.LoopScopes.compileStmt b
+      (.loop ann (.simple (.bool true)) (.cons (.loop ann (.simple (.bool false)) .nil) .nil))
+      (AliasEnv.toFrag Γ K) = some out := by
+  rintro ⟨out, ho⟩
+  have hs := memoryLoopScopeStmtSyntax_of _ K out ho
+  obtain ⟨L, hs⟩ : ∃ L, MemoryLoopScopeStmtSyntax _ K _ L := ⟨_, hs⟩
+  cases hs with | base hs => cases hs with
+    | finite hs => cases hs
+    | loop _ _ hb _ => cases hb with | cons hs _ => cases hs
+
+example (b : Nat) (P : Prog C Γ Γ) (r)
+    (h : Goals.AcceptedCoverage.candidate .memoryLoopScopes b P = some r) :
+    ∃ L, MemoryLoopScopeProgSyntax b (AliasEnv.initial Γ) P L :=
+  (memoryLoopScopes_domain_iff b P).mpr ⟨r, h⟩
+
+-- Conditional overlap retains mixed aliases in both independently written representations.
+example (b : Nat) : ∃ out,
+    Evm.Memory.LoopScopes.compileStmt b
+      (.ite (.simple (.bool true)) (.nil : Prog C Γ Γ) .nil)
+      (AliasEnv.toFrag Γ [.indexed, .stable]) = some out := by
+  obtain ⟨out, ho, _⟩ := MemoryLoopScopeStmtSyntax.accepts (b := b) _ _ _
+    (.base (.finite (.ite (.core (.simple (.bool true))) (.nil _) (.nil _))) :
+      MemoryLoopScopeStmtSyntax b [.indexed, .stable]
+        (.ite (.simple (.bool true)) (.nil : Prog C Γ Γ) .nil) _)
+  exact ⟨out, ho⟩
+
+example (b : Nat) (ann : LoopAnn C Γ) : ∃ out,
+    Evm.Memory.LoopScopes.compileStmt b
+      (.ite (.simple (.bool true)) (.cons (.loop ann (.simple (.bool false)) .nil) .nil) .nil)
+      (AliasEnv.toFrag Γ [.indexed, .stable]) = some out := by
+  obtain ⟨out, ho, _⟩ := MemoryLoopScopeStmtSyntax.accepts (b := b) _ _ _
+    (.ite (.core (.simple (.bool true)))
+      (.cons (.base (.loop ann (.core (.simple (.bool false))) (.nil _)
+        (by simp only [AliasEnv.restrict, Nat.sub_self, List.drop_zero]))) (.nil _)) (.nil _) :
+      MemoryLoopScopeStmtSyntax b [.indexed, .stable] _ _)
+  exact ⟨out, ho⟩
 
 end Solidity.Examples.Goals.StructuralTotalWide
