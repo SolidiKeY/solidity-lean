@@ -462,4 +462,20 @@ theorem Registered.infer_assign {T R Γ f raw entry a b τ σ n}
   dsimp only
   rw [Registered.inferSyntax_annotate]
   exact infer_project selected spelled (SuccessfulExpr.inferN_assign location value implicit allowed) _ _
+/-- The actual copy branch follows failed implicit conversion, without a synthetic RHS conversion. -/
+theorem Registered.infer_assignCopy {T R Γ f raw entry a b τ σ n}
+    {lhs : Source.LVal Γ a τ} {rhs : Typed Γ b σ} (selected : R.lookup f = some entry)
+    (spelled : entry.spell raw = some (.assign .assign a b))
+    (location : Source.LVal.inferN n Γ a = some ⟨τ, lhs⟩)
+    (value : Typed.inferN n Γ b = some ⟨σ, rhs⟩)
+    (implicit : σ.implicit Γ.isBase Γ.mapFree τ = false)
+    (copies : σ.copiesTo τ = true) (notLocal : Γ.namesLocal a = false)
+    (locationMode valueMode : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let built := AnnotatedExpr.Expr.assignCopy checked ⟨lhs.toR, locationMode⟩ ⟨rhs.toR, valueMode⟩ copies
+    (Registered.inferSyntax T R Γ f raw (n + 1) ambient).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨τ, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  dsimp only
+  rw [Registered.inferSyntax_annotate]
+  exact infer_project selected spelled (SuccessfulExpr.inferN_assignCopy location value implicit copies notLocal) _ _
 end Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation

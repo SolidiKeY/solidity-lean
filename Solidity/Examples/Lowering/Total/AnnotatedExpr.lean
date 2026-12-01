@@ -504,4 +504,36 @@ example {E Δ} (G : Source.Glob E) (F : Source.Fr) (lhs : LValue E Δ (.int Sour
       ⟨byte false, fun _ => true⟩)).eval G F 6 = Source.EM.lift (Source.panic .arithmetic) := by
   rw [Expr.eval_assign]
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+private def copyCtx : Source.Ctx := {callCtx with locals :=
+  [("xs", .array .storage (.array .storage (.int Source.IntTy.u256) none) none),
+   ("ys", .array .memory (.int Source.IntTy.u256) none)]}
+private def copyTarget : Source.Syn .expr := .index (.ident "xs") (.some (Decode.num 1))
+private def copyEntry : CallSpelling := ⟨"#copy", fun _ => some (.assign .assign copyTarget (.ident "ys"))⟩
+/-- Actual registered copy inference uses different source/target locations and no RHS conversion. -/
+private def copyAssignment (T : Decode.Tables) :=
+    (Registered.inferSyntax T [copyEntry] copyCtx "#copy" rawArgs 4 true).get (by
+  have h := Registered.infer_assignCopy (T := T) (R := [copyEntry]) (Γ := copyCtx)
+    (f := "#copy") (raw := rawArgs) (entry := copyEntry) (n := 3)
+    (lhs := ((Source.LVal.inferN 3 copyCtx copyTarget).get (by rfl)).2)
+    (rhs := ((Source.Typed.inferN 3 copyCtx (.ident "ys")).get (by rfl)).2)
+    rfl rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => true) true true
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h)
+example (T : Decode.Tables) (m : Mode) :
+    ((copyAssignment T).2.val.annotate m).at [1] = some
+      ⟨.array .memory (.int Source.IntTy.u256) none, ⟨.local (.there .here), m.child 1⟩⟩ := rfl
+/-- The inferred copy's inherited mode recovers the complete Source computation at every horizon. -/
+example (T : Decode.Tables) (G : Source.Glob copyCtx.env) (F : Source.Fr) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    ((copyAssignment T).2.val.annotate (fun _ => F.checked)).eval G F n p known =
+      Source.evalE G F n (copyAssignment T).2.val.typed.toR p known :=
+  Expr.eval_inherit G F n _ p known
+example {E Γ τ σ} (checked : Bool) (lhs : LValue E Γ τ) (rhs : Expr E Γ σ)
+    (copies : σ.copiesTo τ = true) :
+    (Expr.assignCopy checked lhs rhs copies).at [1] = some ⟨σ, rhs⟩ :=
+  (Expr.assignCopy_children checked lhs rhs copies).2.2
+example {E Γ τ σ} (G : Source.Glob E) (F : Source.Fr) (checked : Bool)
+    (lhs : LValue E Γ τ) (rhs : Expr E Γ σ) (copies : σ.copiesTo τ = true) :
+    (Expr.assignCopy checked lhs rhs copies).eval G F 1 none true = Source.EM.halt .timeout := by
+  rw [Expr.eval_assignCopy]
+  rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

@@ -706,4 +706,29 @@ theorem Expr.eval_assign {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool
   simp only [Expr.eval, Expr.erase, Expr.assign, evalE, Mode.node_root, Mode.child_node,
     evalE_checked, LValue.eval, ↓reduceIte]
   rfl
+/-- Copy assignment retains its source type and the real storage-copy evidence. -/
+def Expr.assignCopy {Γ τ σ} (checked : Bool) (lhs : LValue E Γ τ)
+    (rhs : Expr E Γ σ) (copies : σ.copiesTo τ = true) : Expr E Γ τ :=
+  ⟨.assignCopy lhs.term rhs.term copies,
+    Mode.node checked (fun i => if i = 0 then lhs.mode else rhs.mode)⟩
+theorem Expr.assignCopy_children {Γ τ σ} (checked : Bool) (lhs : LValue E Γ τ)
+    (rhs : Expr E Γ σ) (copies : σ.copiesTo τ = true) :
+    (Term.expr (Expr.assignCopy checked lhs rhs copies).term).at [0] = some (.lval lhs.term) ∧
+    (Expr.assignCopy checked lhs rhs copies).mode.child 0 = lhs.mode ∧
+    (Expr.assignCopy checked lhs rhs copies).at [1] = some ⟨σ, rhs⟩ := ⟨rfl, rfl, rfl⟩
+/-- The copy kernel retains RHS-before-location order and the actual storage-target refusal. -/
+theorem Expr.eval_assignCopy {Γ τ σ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (lhs : LValue E Γ τ) (rhs : Expr E Γ σ) (copies : σ.copiesTo τ = true)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.assignCopy checked lhs rhs copies).eval G F (n + 1) p known =
+      withLibraryCalldata known τ (do
+        let v ← rhs.eval G F n p known
+        match ← lhs.eval G {F with checked := checked} n p known with
+        | .stor target =>
+          copyInto {F with checked := checked} n τ target v
+          return .val (← storRef τ target)
+        | _ => halt (.stuck "copy target")) := by
+  simp only [Expr.eval, Expr.erase, Expr.assignCopy, evalE, Mode.node_root,
+    Mode.child_node, evalE_checked, LValue.eval, ↓reduceIte]
+  rfl
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
