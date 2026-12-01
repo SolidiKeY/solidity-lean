@@ -187,6 +187,10 @@
 | `Backend/CompilerTotalWideStructuralMemoryUpdates.lean` | Exact compound assignment, increment and captured-increment statement recognition with complete output alias knowledge. |
 | `Backend/CompilerTotalWideStructuralMemoryAllocationField.lean` | Exact primitive-array field allocation recognition, preserving positive base, pointer/length syntax and full output alias knowledge. |
 | `Backend/CompilerTotalWideStructuralMemoryCopyFields.lean` | Exact copy-load field grammar with actual field lookup and offset checks, independent of base and alias fragment. |
+| `Backend/CompilerTotalWideStructuralMemoryDefaults.lean` | Independent finite-default grammar equivalence to layout and executable default-code success, with rank-derived depth. |
+| `Backend/CompilerTotalWideStructuralMemoryWrites.lean` | Exact finite-memory write recognition for primitive elements and primitive/reference fields, preserving complete aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryDeletes.lean` | Exact finite-memory deletion recognition with positive-base allocation guards and finite struct defaults. |
+| `Backend/CompilerTotalWideStructuralMemoryDefaultDecl.lean` | Exact finite default declaration recognition with allocation guards and stable alias extension. |
 | `Backend/Payments/EntrySuccess.lean` | Actual checked-entry acceptance and successful execution on every supported core input; reuses payment-exact success, with pinned standard axioms. |
 | `Evm/MachineV2.lean` | Versioned pair (H57) of the frozen machine: `OutV2` with `revert data`/`ret m data`, `MachineV2` with return buffer, callee reply oracle and call journal, `InstrV2` (`REVERT`/`RETURN` with data, `RETURNDATASIZE`, `RETURNDATACOPY`, `CALLIN` with input bytes); migration to the frozen run (`forget_run_lift`, `callIn_forget`, `callIn_step`) and the return-buffer law `callIn_returndata`. |
 | `Evm/MachineV2Controls.lean` | Kernel-checked joint witness (call, buffer, copy, revert with data), `RETURN` with data, and negative controls (reply-dependent revert data, blind frozen projection, input window read, slot window, copy past buffer, unentered, refused and self calls, partial cell write). |
