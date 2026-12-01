@@ -48,9 +48,8 @@ theorem source (a b k : Scalar.Word) :
       some ⟨sourceLocals #v[a,payload a b k,payload a b k],.normal⟩ := compiled.source #v[a,b,k]
 
 theorem target_run (a b k : Scalar.Word) (caller : Stack) :
-    run code ([a,b,k]++caller) = some ([a,payload a b k,payload a b k]++caller) := by
-  simpa only [Vector.toList_empty,List.nil_append] using
-    compiled.lowered.correct 0 code (Option.some_get (by rfl)).symm #v[a,b,k] #v[] caller
+    run code ([a,b,k]++caller) = some ([a,payload a b k,payload a b k]++caller) :=
+  compiled.lowered.correct 0 code (Option.some_get (by rfl)).symm #v[a,b,k] #v[] caller
 
 theorem shifted_run (a b k : Scalar.Word) (newer : Vector Scalar.Word 12) (caller : Stack) :
     run shiftedCode (newer.toList++([a,b,k]++caller)) =
@@ -58,9 +57,7 @@ theorem shifted_run (a b k : Scalar.Word) (newer : Vector Scalar.Word 12) (calle
   compiled.lowered.correct 12 shiftedCode (Option.some_get (by rfl)).symm #v[a,b,k] newer caller
 
 /-- With zero modulus the OR preserves every dirty input bit in both writes. -/
-theorem payload_zero (a b : Scalar.Word) : payload a b 0 = a := by
-  change a ||| (0 : Scalar.Word) = a
-  exact BitVec.or_zero
+theorem payload_zero (a b : Scalar.Word) : payload a b 0 = a := BitVec.or_zero
 
 theorem dirty_payload : payload dirty dirty 0 = dirty := payload_zero dirty dirty
 
@@ -92,15 +89,21 @@ theorem literal_run (a b k : Scalar.Word) (newer : Vector Scalar.Word 13) (calle
       some (newer.toList++([a,b,dirty]++caller)) :=
   literalCompiled.lowered.correct 13 literalCode (Option.some_get (by rfl)).symm #v[a,b,k] newer caller
 
-theorem literal_trace (h : Int) : heightTrace literalCode h = [h,h+1,h+1,h] := by
-  change [h,h+1,(h+1)+0,((h+1)+0)+(-1)] = _
-  simp only [Int.add_assoc,Int.reduceAdd,Int.add_zero]
+theorem literal_trace (h : Int) : heightTrace literalCode h = [h,h+1,h+1,h] :=
+  (show heightTrace literalCode h = (heightTrace literalCode 0).map (fun offset => offset+h) from by
+    simpa only [Int.zero_add] using ShapeCapacity.trace_shift literalCode 0 h).trans (by
+      simp only [literal_emission,heightTrace,pushWord,stackDelta,numericDelta,Scalar.unary,Scalar.binary,
+        Scalar.ternary,Bool.false_eq_true,Option.isSome_none,Option.isSome_some,if_false,
+        if_true,Int.reduceAdd,Int.zero_add,Int.add_zero,Int.add_comm,List.map_cons,List.map_nil])
 
 theorem literal_capacity (h : Int) :
-    stackBound literalCode h = true ↔ 0 ≤ h ∧ h+1 ≤ 1024 := by
-  simp only [stackBound,literal_trace,List.all_cons,List.all_nil,Bool.and_true,
-    Bool.and_eq_true,safeHeight,decide_eq_true_eq]
-  omega
+    stackBound literalCode h = true ↔ 0 ≤ h ∧ h+1 ≤ 1024 :=
+  (show stackBound literalCode h = true ↔
+    ∀ offset, offset ∈ heightTrace literalCode 0 → 0 ≤ offset+h ∧ offset+h ≤ 1024 from by
+      simpa only [Int.zero_add] using ShapeCapacity.capacity_shift literalCode 0 h).trans (by
+    simp only [literal_trace,Int.reduceAdd,List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,
+      forall_eq]
+    omega)
 
 def literalPacket : Code 1023 1023 :=
   packet targets literalExpr literalCompiled (Option.some_get (by rfl)).symm 13 1007 literalCode
@@ -112,11 +115,8 @@ theorem literal_oversized (a b k : Scalar.Word) (newer : Vector Scalar.Word 13)
     (caller : Vector Scalar.Word 1008) :
     run literalCode (newer.toList++([a,b,k]++caller.toList)) =
       some (newer.toList++([a,b,dirty]++caller.toList)) ∧
-    stackBound literalCode 1024 ≠ true := by
-  refine ⟨literal_run a b k newer caller.toList,?_⟩
-  intro accepted
-  have bound := (literal_capacity 1024).mp accepted
-  omega
+    stackBound literalCode 1024 ≠ true :=
+  ⟨literal_run a b k newer caller.toList, mt (literal_capacity 1024).mp (by decide)⟩
 
 theorem literal_underflow : run literalCode [] = none := by rfl
 

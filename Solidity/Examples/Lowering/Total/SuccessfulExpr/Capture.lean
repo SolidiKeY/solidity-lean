@@ -349,4 +349,130 @@ example : TypeSpelling (.named "fixed128x18")
   | _ => false
 #guard (fnParts? "function(").isNone
 
+-- Reference captures preserve the complete selected child's rows, including duplicates.
+private def nestedRows : List (String × Nat) := [("[][]", 8), ("[][]", 8)]
+#guard match result (.index (.name "a") (.num 0))
+    [("a", .alias (.array (.array .uint)) nestedRows)] with
+  | .ok (.name "sp1", ("sp1", .alias (.array .uint) rows) :: _, 2) =>
+      rows == [("[]", 8), ("[]", 8)]
+  | _ => false
+#guard match result (.index (.name "a") (.num 0))
+    [("a", .mem (.array (.array .uint)) nestedRows)] with
+  | .ok (.name "mv1", ("mv1", .mem (.array .uint) rows) :: _, 2) =>
+      rows == [("[]", 8), ("[]", 8)]
+  | _ => false
+
+/-- `bool[]` shares both syntaxes and Source location from an actual leaf equation. -/
+private theorem boolArrayWitness (loc : DataLoc)
+    (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
+    TypeWitness C S loc (.array (.named "bool")) (.array .bool) []
+      (.array (.elem .bool) .none) (.array loc .bool none) :=
+  .array (.atom .boolean .boolean leaf)
+
+/-- Composite producer metadata is derived from the child, not supplied as a premise. -/
+theorem bool_array_producer (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
+    elabTyW C (.array (.named "bool")) = .ok (.array .bool, []) :=
+  (boolArrayWitness .storage leaf).producer C
+
+/-- The same array type can retain calldata without becoming a memory Source type. -/
+theorem calldata_array_source (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
+    (Syn.array (.elem .bool) .none).tys S.env S.scope .calldata =
+      some [.array .calldata .bool none] :=
+  (boolArrayWitness .calldata leaf).source C
+
+/-- `mapping(bytes => bool[])` derives the hash-key row and Source mapping type. -/
+theorem bytes_mapping_witness (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
+    TypeWitness C S .storage (.mapping (.named "bytes") (.array (.named "bool")))
+      (.mapping .uint (.array .bool)) hashKeyRows
+      (.mapping (.elem .bytes (by decide)) none (.array (.elem .bool) .none) none)
+      (.mapping (.bytes .memory) (.array .storage .bool none)) :=
+  .bytesMapping (boolArrayWitness .storage leaf)
+
+/-- Fixed array length is checked by actual Source interpretation. -/
+example (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
+    TypeWitness C S .storage (.fixed (.named "bool") 2) (.fixed .bool 2) []
+      (.array (.elem .bool) (.some (.lit (.num (.dec 2 0 0)))))
+      (.array .storage .bool (some 2)) :=
+  .fixed 2 rfl (.atom .boolean .boolean leaf)
+
+-- Both location alternatives extend the pointwise context with the original location.
+example (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
+    Context [("mv1", .mem (.array .bool) [])] [("mv1", .array .calldata .bool none)] :=
+  .cons _ (.memory C S .calldata (Or.inr rfl) (boolArrayWitness .calldata leaf)) .nil
+example (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
+    Context [("sp1", .alias (.array .bool) [])] [("sp1", .array .storage .bool none)] :=
+  .cons _ (.storage C S (boolArrayWitness .storage leaf)) .nil
+
+-- Actual Source refusals remain boundaries even where the raw producer succeeds.
+#guard (elabTyW C (.fixed (.named "bool") 0)).isOk
+example : (Syn.array (.elem .bool) (.some (.lit (.num (.dec 0 0 0))))).tys
+    S.env S.scope .storage = none := rfl
+example : (Syn.mapping (.elem .bytes (by decide)) none (.elem .bool) none).tys
+    S.env S.scope .memory = none := rfl
+example : (Syn.mapping (.elem .bytes (by decide)) none (.elem .bool) none).tys
+    S.env S.scope .calldata = none := rfl
+
+-- Primitive spelling alone cannot establish the producer type under enum shadowing.
+#guard match elabTyW { C with enums := [("bool", ["x"])] } (.array (.named "bool")) with
+  | .ok (.array .uint, rows) => rows == [("[]#enum", 1)]
+  | _ => false
+
+/-- The non-name nested index feeds the storage context bridge through actual child equations. -/
+theorem source_storage_reference_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry)
+    (leaf : elabTyW C (.named "bool") = .ok (.bool, []))
+    (p : SPath C (ECtx.toNCtx [("a", .alias (.array (.array .bool)) [])]).ctx
+      (.array .bool))
+    (synthesis : synth C (ECtx.toNCtx [("a", .alias (.array (.array .bool)) [])])
+      (.index (.name "a") (.num 0)) = .ok (.path (.array .bool) p)) :
+    Context [("sp1", .alias (.array .bool) []), ("a", .alias (.array (.array .bool)) [])]
+      [("sp1", .array .storage .bool none),
+       ("a", .array .storage (.array .storage .bool none) none)] := by
+  let L : List (String × STy) := [("a", .array .storage (.array .storage .bool none) none)]
+  let a : Syn .expr := .index (.ident "a") (.some (num 0))
+  obtain ⟨d, hd⟩ : ∃ d, Typed.infer (S.at L) a =
+      some ⟨.array .storage .bool none, d⟩ := ⟨_, rfl⟩
+  have ho := Outcome.storage (C := C) (next := 1) (.array .bool) p synthesis rfl
+  have hc : Context [("a", .alias (.array (.array .bool)) [])] L :=
+    .cons _ (.storage C S (.array (boolArrayWitness .storage leaf))) .nil
+  have hb := storage_context_outcome C S L
+    (T := T) (registry := R) (boolArrayWitness .storage leaf)
+    ⟨.index (.name "a") (.num 0), hd⟩ synthesis rfl (by decide) hc ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, ctx, _, _⟩
+  · cases empty
+  · have name : toString x = "sp1" := RawExpr.name.inj hx.symm
+    rw [name] at ctx
+    exact ctx
+
+/-- The non-name nested index feeds the calldata context bridge through actual child equations. -/
+theorem source_memory_reference_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry)
+    (leaf : elabTyW C (.named "bool") = .ok (.bool, []))
+    (p : MPath C (ECtx.toNCtx [("a", .mem (.array (.array .bool)) [])]).ctx
+      (.array .bool))
+    (synthesis : synth C (ECtx.toNCtx [("a", .mem (.array (.array .bool)) [])])
+      (.index (.name "a") (.num 0)) = .ok (.mpath (.array .bool) p)) :
+    Context [("mv1", .mem (.array .bool) []), ("a", .mem (.array (.array .bool)) [])]
+      [("mv1", .array .calldata .bool none),
+       ("a", .array .calldata (.array .calldata .bool none) none)] := by
+  let L : List (String × STy) := [("a", .array .calldata (.array .calldata .bool none) none)]
+  let a : Syn .expr := .index (.ident "a") (.some (num 0))
+  obtain ⟨d, hd⟩ : ∃ d, Typed.infer (S.at L) a =
+      some ⟨.array .calldata .bool none, d⟩ := ⟨_, rfl⟩
+  have ho := Outcome.memory (C := C) (next := 1) (.array .bool) p synthesis rfl
+  have hc : Context [("a", .mem (.array (.array .bool)) [])] L :=
+    .cons _ (.memory C S .calldata (Or.inr rfl) (.array (boolArrayWitness .calldata leaf))) .nil
+  have hb := memory_context_outcome C S L .calldata (Or.inr rfl)
+    (T := T) (registry := R) (boolArrayWitness .calldata leaf)
+    ⟨.index (.name "a") (.num 0), hd⟩ synthesis rfl (by decide) hc ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, ctx, _, _⟩
+  · cases empty
+  · have name : toString x = "mv1" := RawExpr.name.inj hx.symm
+    rw [name] at ctx
+    exact ctx
+
+example (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
+    TypeSpelling (.array (.named "bool")) (.array (.elem .bool) .none) :=
+  (boolArrayWitness .storage leaf).spelling C
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture

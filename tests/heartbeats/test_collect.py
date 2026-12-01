@@ -202,6 +202,185 @@ class LakeBuild(unittest.TestCase):
         self.assertNotEqual(self.lake("build", "--no-build", "Fix.Bad").returncode, 0)
 
 
+# Exercise the exact --lean/--setup interface Lake uses, with actual native
+# libraries rather than a path that merely passes argument validation.
+class SetupLibraries(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        p = subprocess.run(["lake", "build", "hbcollect"], cwd=ROOT,
+                           capture_output=True, text=True, timeout=600)
+        if p.returncode:
+            raise RuntimeError(p.stdout + p.stderr)
+        cls.exe = os.path.join(ROOT, ".lake", "build", "bin", "hbcollect")
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.proj = self.tmp.name
+        self.marker = os.path.join(self.proj, "loaded")
+        self.env = dict(os.environ, LEAN_PATH=self.proj, LEAN_NUM_THREADS="1")
+        self.env.pop("HBCOLLECT_NATIVE_MARKER", None)
+        # The initializer runs when imported, before any counted source command.
+        self.write("NativeImport.lean", '''initialize checkNative : Unit ← do
+  if let some path ← IO.getEnv "HBCOLLECT_NATIVE_MARKER" then
+    unless (← IO.FS.readFile path) == "12" do
+      throw (IO.userError "setup libraries not loaded in order before imports")
+''')
+        self.run_ok(["lean", "NativeImport.lean", "-o", "NativeImport.olean"])
+        self.env["HBCOLLECT_NATIVE_MARKER"] = self.marker
+        self.write("Native.lean", "import NativeImport\n" + FIXTURE_SOURCE)
+        self.libs = []
+        for n in (1, 2):
+            self.write(f"native{n}.c", '''#include <stdio.h>
+#include <stdlib.h>
+__attribute__((constructor)) static void loaded(void) {
+    const char *path = getenv("HBCOLLECT_NATIVE_MARKER");
+    if (path) {
+        FILE *f = fopen(path, "a");
+        if (!f) abort();
+        fputc(''' + str(n) + ''' + '0', f);
+        fclose(f);
+    }
+}
+''')
+            lib = os.path.join(self.proj, f"native{n}.so")
+            self.run_ok(["cc", "-shared", "-fPIC", f"native{n}.c", "-o", lib])
+            self.libs.append(lib)
+
+    def write(self, name, text):
+        with open(os.path.join(self.proj, name), "w") as f:
+            f.write(text)
+
+    def run_process(self, args):
+        return subprocess.run(args, cwd=self.proj, env=self.env,
+                              capture_output=True, text=True, timeout=300)
+
+    def run_ok(self, args):
+        p = self.run_process(args)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        return p
+
+    def build(self, label, *, vanilla=False, setup=None, extra=(), source="Native.lean"):
+        self.write("setup.json", json.dumps({"name": "Native", "isModule": False, "imports?": None,
+            "importArts": {}, "dynlibs": self.libs, "plugins": [], "options": {}, **(setup or {})}))
+        outputs = [os.path.join(self.proj, label + ext) for ext in (".olean", ".ilean", ".c")]
+        report = os.path.join(self.proj, label + ".jsonl")
+        args = (["lean", "-DElab.async=false"] if vanilla else [self.exe, "--lean", report])
+        args += [source, "--setup", "setup.json", "-o", outputs[0], "-i", outputs[1], "-c", outputs[2], *extra]
+        return self.run_process(args), outputs, report
+
+    def assert_no_output(self, outputs, report):
+        self.assertTrue(all(not os.path.exists(p) for p in [*outputs, report]))
+
+    def test_native_libraries_loaded_before_imports_in_setup_order(self):
+        p, reference, _ = self.build("vanilla", vanilla=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        with open(self.marker) as f:
+            self.assertEqual(f.read(), "12")
+        os.unlink(self.marker)
+        p, outputs, report = self.build("counted")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        with open(self.marker) as f:
+            self.assertEqual(f.read(), "12")
+        self.assertTrue(all(os.path.getsize(p) > 0 for p in [*reference, *outputs]))
+        self.assertEqual(digest(reference[0]), digest(outputs[0]))
+        with open(report) as f:
+            row, = [json.loads(line) for line in f]
+        self.assertEqual((row["module"], row["errors"]), ("Native", 0))
+        counts = cmds(row)
+        self.assertGreater(counts["heavy"], 5 * counts["light"])
+        self.assertAlmostEqual(row["heartbeats"], sum(counts.values()), places=2)
+
+    def test_lake_generated_setup_loads_libraries_and_caches_build(self):
+        shutil.copy(os.path.join(ROOT, "lean-toolchain"), self.proj)
+        os.makedirs(os.path.join(self.proj, "Tools", "Heartbeats"))
+        os.symlink(os.path.join(ROOT, "Tools", "Heartbeats", "Main.lean"),
+                   os.path.join(self.proj, "Tools", "Heartbeats", "Main.lean"))
+        os.makedirs(os.path.join(self.proj, "scripts"))
+        os.symlink(os.path.join(ROOT, "scripts", "heartbeats"),
+                   os.path.join(self.proj, "scripts", "heartbeats"))
+        self.write("lakefile.lean", '''import Lake
+open Lake DSL
+package nativeFixture where
+  enableArtifactCache := true
+target first : Dynlib :=
+  return Job.pure { name := "native1", path := "./native1.so" }
+target second : Dynlib :=
+  return Job.pure { name := "native2", path := "./native2.so" }
+lean_lib NativeImport
+lean_lib Native where
+  dynlibs := #[first, second]
+lean_exe hbcollect where
+  root := `Tools.Heartbeats.Main
+  supportInterpreter := true
+''')
+        self.env["LAKE_CACHE_DIR"] = os.path.join(self.proj, "cache")
+        self.env.pop("HBCOLLECT_NATIVE_MARKER")
+        self.run_ok(["lake", "build", "NativeImport"])
+        self.env["HBCOLLECT_NATIVE_MARKER"] = self.marker
+        script = os.path.join(self.proj, "scripts", "heartbeats", "collect.sh")
+        rc, rows, err = collect("--lake", "Native", script=script, cwd=self.proj, env=self.env)
+        self.assertEqual(rc, 0, err)
+        row, = rows
+        self.assertEqual(row["errors"], 0)
+        self.assertGreater(cmds(row)["heavy"], 5 * cmds(row)["light"])
+        with open(self.marker) as f:
+            self.assertEqual(f.read(), "12")
+        build = os.path.join(self.proj, ".lake", "build")
+        for path in ("lib/lean/Native.olean", "lib/lean/Native.ilean", "ir/Native.c"):
+            self.assertGreater(os.path.getsize(os.path.join(build, path)), 0)
+        self.run_ok(["lake", "build", "--no-build", "Native"])
+        rc, rows, err = collect("--lake", "Native", script=script, cwd=self.proj, env=self.env)
+        self.assertEqual((rc, rows), (0, []), err)
+        with open(self.marker) as f:
+            self.assertEqual(f.read(), "12")  # cached build did not load again
+
+    def test_loader_failures_leave_no_artifacts_or_partial_report(self):
+        self.write("invalid.so", "not a dynamic library")
+        for bad in ("missing.so", "invalid.so"):
+            for vanilla in (True, False):
+                with self.subTest(bad=bad, vanilla=vanilla):
+                    if os.path.exists(self.marker):
+                        os.unlink(self.marker)
+                    p, outputs, report = self.build("failure", vanilla=vanilla,
+                        setup={"dynlibs": [self.libs[0], os.path.join(self.proj, bad), self.libs[1]]})
+                    self.assertNotEqual(p.returncode, 0)
+                    self.assertIn(bad, p.stdout + p.stderr)
+                    self.assertNotIn("does not support", p.stdout + p.stderr)
+                    self.assert_no_output(outputs, report)
+                    with open(self.marker) as f:
+                        self.assertEqual(f.read(), "1")  # failed before library 2
+        # A failed load must not append a partial record to an existing report.
+        self.write("failure.jsonl", "prior report\n")
+        p, outputs, report = self.build("failure", setup={"dynlibs": ["missing.so"]})
+        self.assertNotEqual(p.returncode, 0)
+        self.assertTrue(all(not os.path.exists(p) for p in outputs))
+        with open(report) as f:
+            self.assertEqual(f.read(), "prior report\n")
+
+    def test_unsupported_setup_and_cli_still_refused(self):
+        for setup in ({"plugins": ["missing-plugin.so"]}, {"options": {"maxRecDepth": 100}},
+                      {"isModule": True}):
+            with self.subTest(setup=setup):
+                p, outputs, report = self.build("refused", setup=setup)
+                self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+                self.assertIn("does not support", p.stderr)
+                self.assert_no_output(outputs, report)
+                self.assertFalse(os.path.exists(self.marker))
+        for args in (("--plugin=missing.so",), ("-DmaxRecDepth=100",),
+                     ("--unknown",), ("Native.lean",)):
+            with self.subTest(args=args):
+                p, outputs, report = self.build("refused", extra=args)
+                self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+                self.assert_no_output(outputs, report)
+                self.assertFalse(os.path.exists(self.marker))
+        self.write("Module.lean", "module\npublic def value := 1\n")
+        p, outputs, report = self.build("module", source="Module.lean", setup={"dynlibs": []})
+        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+        self.assertIn("module-system", p.stderr)
+        self.assert_no_output(outputs, report)
+
+
 def ratchet(mode, base, rows, *extra):
     with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as f:
         f.write("".join(json.dumps(r) + "\n" for r in rows))
