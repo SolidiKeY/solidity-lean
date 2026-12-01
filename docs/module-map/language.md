@@ -382,8 +382,16 @@ same option to its monitor fixtures; no environment fallback enables it.
 | `Examples/ElabTotal/StmtCongruence` | Scope-local callback replacement, capture order and failure boundaries; the measure cut (`ElabMeasure.cut`) as consumer of the argument-local congruences |
 | `Correctness/Elab/CallExternalDispatch.lean` | Exact external scalar-dispatch agreement: a checked production factorization exposes the callback-free prefix; `Out` witnesses its generated `pre`, `disp`, and saved context jointly. Only the successful `pre ++ disp` needs callback agreement. The external `fnDispatchWith` application uses member equations under `top := false`, via `elabStmtsPWith_agree`; call-return callbacks are independent. For the parent Call arm only, with no rank premise or Hoist/Stmt dependency. This extraction retains the parent `w1t-knot-stable` aggregate provenance and resource/growth allowances; it grants no independent allowance or reset. |
 | `Examples/ElabTotal/CallExternalDispatch.lean` | External dispatch success and refusal checks, scoped statement callbacks, result declaration, context restoration, fresh counter, and complete memo/result equality. Synthetic callback checks concern elaboration, not external EVM behavior. |
+| `Solidity/Correctness/Elab/CallValueCongruence.lean` | Exact call-value selection equation and whole-run callback agreement; branch agreement from emitted statement membership at top := false; actual assembled-record consumer. |
+| `Solidity/Examples/ElabTotal/CallValueCongruence.lean` | Kernel-checked direct call flags/projection and branch error/state/memo boundaries; evaluated fresh generated selection with optional declaration. |
 | `Syntax/Elab/KnotV2.lean` | The three unchanged elaborator knot bodies closed by an arbitrary decidable well-founded measure; projections, structural hoisting and public recursion record. |
 | `Examples/ElabTotal/KnotV2.lean` | Evaluation comparisons with the partial elaborator, including the documented ascent inputs, names, errors and timings. |
+| `Correctness/Elab/KnotLaws/Fix.lean` | Defining equations of the measured elaborator, conditional only on stability. |
+| `Examples/ElabTotal/KnotLaws/Fix.lean` | Consumer checks for the exact measured record. |
+| `Correctness/Elab/KnotLaws/Induction.lean` | Successful-run induction for the measured elaborator record. |
+| `Examples/ElabTotal/KnotLaws/Induction.lean` | Measured induction at a refusing measure and at the candidate call rank. |
+| `Correctness/Elab/KnotV2.lean` | Assembles the measured elaborator's defining equations, naming laws, and induction. The defining equations and bundled naming law use stability, and the standalone induction theorem is unconditional. |
+| `Examples/ElabTotal/KnotV2Laws.lean` | Checks induction with the zero measure and the measured naming law with the existing elaborator rank. |
 | `Goals/Panic.lean` | `runCarriesPanicCodes`: conjunction of `panicRunOutcomes`, `panicCodeProvenance` and `panicSourceAssociation` (plan w3b-panic-bind). |
 | `Correctness/Panic/Main.lean` | `Semantics.run_panic_codes` assembles the three component proofs; guarded axiom pin permits only `propext`, `Classical.choice` and `Quot.sound`. |
 | `Examples/Goals/Panic.lean` | Roadmap pin and example of `runCarriesPanicCodes` proved by `Semantics.run_panic_codes`. |
