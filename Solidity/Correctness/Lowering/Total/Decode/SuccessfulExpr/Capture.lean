@@ -976,6 +976,48 @@ theorem function_context_outcome (S : Source.Ctx) (L : List (String × STy))
   | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
   | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
 
+/-- The common storage allocation shape before Source context extension. -/
+theorem Outcome.storage_shape {e locals next out locals' next' ref}
+    {path : SPath C locals.toNCtx.ctx (.ref ref)}
+    (synthesis : synth C locals.toNCtx e = .ok (.path (.ref ref) path))
+    (outcome : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .alias ref (exprShape C locals e)) :: locals := by
+  cases outcome with
+  | kept => exact Or.inl ⟨rfl, rfl⟩
+  | scalar p v hc _ =>
+    obtain ⟨u, hu, hv⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans synthesis)
+    subst u
+    cases hv
+  | storage r path hc _ =>
+    have eq := Except.ok.inj (hc.symm.trans synthesis)
+    cases eq
+    exact Or.inr ⟨.fresh "sp" next, rfl, fresh_roundTrip "sp" (by simp) next, rfl⟩
+  | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans synthesis)
+
+/-- The common memory allocation shape before Source context extension. -/
+theorem Outcome.memory_shape {e locals next out locals' next' ref}
+    {path : MPath C locals.toNCtx.ctx (.ref ref)}
+    (synthesis : synth C locals.toNCtx e = .ok (.mpath (.ref ref) path))
+    (outcome : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .mem ref (exprShape C locals e)) :: locals := by
+  cases outcome with
+  | kept => exact Or.inl ⟨rfl, rfl⟩
+  | scalar p v hc _ =>
+    obtain ⟨u, hu, hv⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans synthesis)
+    subst u
+    cases hv
+  | memory r path hc _ =>
+    have eq := Except.ok.inj (hc.symm.trans synthesis)
+    cases eq
+    exact Or.inr ⟨.fresh "mv" next, rfl, fresh_roundTrip "mv" (by simp) next, rfl⟩
+  | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans synthesis)
+
 /-- A storage capture derives its Source declaration and context extension from
 actual child equations. The witness describes the complete input shape. -/
 theorem storage_context_outcome (S : Source.Ctx) (L : List (String × STy))
@@ -999,20 +1041,12 @@ theorem storage_context_outcome (S : Source.Ctx) (L : List (String × STy))
       ∃ d', Typed.infer (S.at ((toString x, τ) :: L)) (.ident (toString x)) = some ⟨τ, d'⟩ := by
   have ht : t.ty S.env S.scope .storage = some τ := by
     simp only [Source.Syn.ty, witness.source C]
-  cases outcome with
-  | kept => exact Or.inl ⟨rfl, rfl⟩
-  | scalar p v hc _ =>
-    obtain ⟨u, hu, hv⟩ := hc
-    have eq := Except.ok.inj (hu.symm.trans synthesis)
-    subst u
-    cases hv
-  | storage r path hc _ =>
-    have eq := Except.ok.inj (hc.symm.trans synthesis)
-    cases eq
-    refine Or.inr ⟨.fresh "sp" next, rfl, fresh_roundTrip "sp" (by simp) next, rfl,
-      .cons _ (.storage C S witness) context, ⟨_, infer_declInit S L _ (t := t) (l := some .storage) ht location child.2 conversion⟩, ?_⟩
-    exact infer_capture S L _ τ (Syn.ident (toString (Var.fresh "sp" next))).nodes.length
-  | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans synthesis)
+  rcases outcome.storage_shape C synthesis with kept | ⟨x, output, spelling, bindings⟩
+  · exact Or.inl kept
+  · subst locals'
+    exact Or.inr ⟨x, output, spelling, rfl, .cons _ (.storage C S witness) context,
+      ⟨_, infer_declInit S L _ (t := t) (l := some .storage) ht location child.2 conversion⟩,
+      infer_capture S L _ τ (Syn.ident (toString x)).nodes.length⟩
 
 /-- Memory captures use the explicitly selected Source target location, subject
 to actual location and conversion guards. The intrinsic `.mem` tag alone does
@@ -1039,21 +1073,12 @@ theorem memory_context_outcome (S : Source.Ctx) (L : List (String × STy))
       ∃ d', Typed.infer (S.at ((toString x, τ) :: L)) (.ident (toString x)) = some ⟨τ, d'⟩ := by
   have ht : t.ty S.env S.scope loc = some τ := by
     simp only [Source.Syn.ty, witness.source C]
-  cases outcome with
-  | kept => exact Or.inl ⟨rfl, rfl⟩
-  | scalar p v hc _ =>
-    obtain ⟨u, hu, hv⟩ := hc
-    have eq := Except.ok.inj (hu.symm.trans synthesis)
-    subst u
-    cases hv
-  | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans synthesis)
-  | memory r path hc _ =>
-    have eq := Except.ok.inj (hc.symm.trans synthesis)
-    cases eq
-    refine Or.inr ⟨.fresh "mv" next, rfl, fresh_roundTrip "mv" (by simp) next, rfl,
-      .cons _ (.memory C S loc admitted witness) context,
-      ⟨_, infer_declInit S L _ (t := t) (l := some loc) ht location child.2 conversion⟩, ?_⟩
-    exact infer_capture S L _ τ (Syn.ident (toString (Var.fresh "mv" next))).nodes.length
+  rcases outcome.memory_shape C synthesis with kept | ⟨x, output, spelling, bindings⟩
+  · exact Or.inl kept
+  · subst locals'
+    exact Or.inr ⟨x, output, spelling, rfl, .cons _ (.memory C S loc admitted witness) context,
+      ⟨_, infer_declInit S L _ (t := t) (l := some loc) ht location child.2 conversion⟩,
+      infer_capture S L _ τ (Syn.ident (toString x)).nodes.length⟩
 
 mutual
 /-- Component spelling after erasure carries actual nominal resolution and
@@ -1274,6 +1299,63 @@ theorem scalar_retained_context_outcome (S : Source.Ctx) (L : List (String × ST
   · subst locals'
     exact Or.inr ⟨x, output, spelling, rfl, .cons _ (.scalar C S witness rows) context,
       witness.infer_decl C L _ none rfl child.2 location conversion,
+      infer_capture S L _ τ (Syn.ident (toString x)).nodes.length⟩
+
+/-- Storage captures retain every metadata row while deriving the
+actual Source declaration and context extension, including erased nominal components. -/
+theorem storage_retained_context_outcome (S : Source.Ctx) (L : List (String × STy))
+    {T : Tables} {registry : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {raw ref canonical stx τ σ} {d : Typed (S.at L) a σ}
+    {path : SPath C locals.toNCtx.ctx (.ref ref)}
+    (witness : ErasedWitness C S .storage raw (.ref ref) canonical stx τ)
+    (child : CallSpellExt.ExprX T registry e a ∧ Typed.infer (S.at L) a = some ⟨σ, d⟩)
+    (synthesis : synth C locals.toNCtx e = .ok (.path (.ref ref) path))
+    (location : Source.locOK τ (some .storage) true = true)
+    (conversion : σ.implicit S.isBase S.mapFree τ = true)
+    (rows : RetainedRows (.ref ref) canonical (exprShape C locals e))
+    (context : RetainedContext locals L) (outcome : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .alias ref (exprShape C locals e)) :: locals ∧
+      RetainedContext locals' ((toString x, τ) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl stx (some .storage) (toString x)) (.some a)) = some ⟨(toString x, τ) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, τ) :: L)) (.ident (toString x)) = some ⟨τ, d'⟩ := by
+  rcases outcome.storage_shape C synthesis with kept | ⟨x, output, spelling, bindings⟩
+  · exact Or.inl kept
+  · subst locals'
+    exact Or.inr ⟨x, output, spelling, rfl, .cons _ (.storage C S witness rows) context,
+      witness.infer_decl C L _ (some .storage) rfl child.2 location conversion,
+      infer_capture S L _ τ (Syn.ident (toString x)).nodes.length⟩
+
+/-- Memory captures retain every metadata row while deriving the
+actual Source declaration and context extension, including erased nominal components. -/
+theorem memory_retained_context_outcome (S : Source.Ctx) (L : List (String × STy))
+    (loc : Source.DataLoc) (admitted : loc = .memory ∨ loc = .calldata)
+    {T : Tables} {registry : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {raw ref canonical stx τ σ} {d : Typed (S.at L) a σ}
+    {path : MPath C locals.toNCtx.ctx (.ref ref)}
+    (witness : ErasedWitness C S loc raw (.ref ref) canonical stx τ)
+    (child : CallSpellExt.ExprX T registry e a ∧ Typed.infer (S.at L) a = some ⟨σ, d⟩)
+    (synthesis : synth C locals.toNCtx e = .ok (.mpath (.ref ref) path))
+    (location : Source.locOK τ (some loc) true = true)
+    (conversion : σ.implicit S.isBase S.mapFree τ = true)
+    (rows : RetainedRows (.ref ref) canonical (exprShape C locals e))
+    (context : RetainedContext locals L) (outcome : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .mem ref (exprShape C locals e)) :: locals ∧
+      RetainedContext locals' ((toString x, τ) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl stx (some loc) (toString x)) (.some a)) = some ⟨(toString x, τ) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, τ) :: L)) (.ident (toString x)) = some ⟨τ, d'⟩ := by
+  rcases outcome.memory_shape C synthesis with kept | ⟨x, output, spelling, bindings⟩
+  · exact Or.inl kept
+  · subst locals'
+    exact Or.inr ⟨x, output, spelling, rfl, .cons _ (.memory C S loc admitted witness rows) context,
+      witness.infer_decl C L _ (some loc) rfl child.2 location conversion,
       infer_capture S L _ τ (Syn.ident (toString x)).nodes.length⟩
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
