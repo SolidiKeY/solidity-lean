@@ -229,4 +229,20 @@ theorem check_error (why : Halt E)
 
 end CheckRules
 end AM
+
+/-- Primitive control only: actual Source assignment mutates the guard local;
+refusal retains both snapshots through a catch boundary and local unwinding. -/
+example {E : Env} (G : Glob E) (F : Fr) (state : St E) :
+    let guard : Guard E [.bool] := ⟨"assign-false", .assign (.local .here) (.bool false)⟩
+    let point : Point E [.bool] :=
+      ⟨.items (R := []) (M := false) (k := .body) guard .nil, [], [], G, F, 0, none, none, true⟩
+    let evaluate := fun e => AM.lift (do
+      let .bool value ← getV (← evalE G F 3 e)
+      pure value)
+    let before : State E [.bool] := (.cons (.bool true) .nil, state)
+    let after : State E [.bool] := (.cons (.bool false) .nil, state)
+    (AM.attempt (AM.sub before.1 (AM.check evaluate point)) : AM E [] _).run (.nil, state) =
+      (.error (.refused ⟨[.bool], point, before, after⟩), (.nil, state)) := by
+  rfl
+
 end Solidity.Source.AssumptionV2
