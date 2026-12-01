@@ -38,6 +38,7 @@ fragments	bash scripts/coord-tools/fragments.sh --check
 slow-partition	python3 -B tests/h55/module-times/test_slow_examples.py
 solidity-features	python3 scripts/solidity-feature-audit.py --check
 lean-budget-test	python3 -B scripts/lean-budget/test_check.py
+protected-heartbeats-test	python3 -B scripts/heartbeats/library/ratchet.test.py
 lean-budget	python3 -B scripts/lean-budget/check.py
 hygiene-test	python3 -B scripts/hygiene/test_check.py
 checks-fast-test	python3 -B scripts/hygiene/test_checks_fast.py
