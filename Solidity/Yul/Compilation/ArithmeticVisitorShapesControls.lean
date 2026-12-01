@@ -34,26 +34,29 @@ theorem source (a b : Scalar.Word) :
       some (fun _ => ((a*3)-(b+7)).toFin) := compiled.source #v[a,b]
 
 theorem target_run (a b : Scalar.Word) (caller : Stack) :
-    run code ([a,b] ++ caller) = some (((a*3)-(b+7)) :: ([a,b] ++ caller)) := by
-  simpa only [Vector.toList_empty,List.nil_append] using
-    compiled.lowered.correct 0 code (Option.some_get (by rfl)).symm #v[a,b] #v[] caller
+    run code ([a,b] ++ caller) = some (((a*3)-(b+7)) :: ([a,b] ++ caller)) :=
+  compiled.lowered.correct 0 code (Option.some_get (by rfl)).symm #v[a,b] #v[] caller
 
 theorem shifted_run (a b : Scalar.Word) (newer : Vector Scalar.Word 13) (caller : Stack) :
     run shiftedCode (newer.toList ++ ([a,b] ++ caller)) =
       some (((a*3)-(b+7)) :: (newer.toList ++ ([a,b] ++ caller))) :=
   compiled.lowered.correct 13 shiftedCode (Option.some_get (by rfl)).symm #v[a,b] newer caller
 
-theorem trace (h : Int) : heightTrace code h = [h,h+1,h+2,h+1,h+2,h+3,h+2,h+1] := by
-  change [h,h+1,(h+1)+1,((h+1)+1)+(-1),(((h+1)+1)+(-1))+1,
-    ((((h+1)+1)+(-1))+1)+1,(((((h+1)+1)+(-1))+1)+1)+(-1),
-    ((((((h+1)+1)+(-1))+1)+1)+(-1))+(-1)] = _
-  simp only [Int.add_assoc,Int.reduceAdd,Int.add_zero]
+theorem trace (h : Int) : heightTrace code h = [h,h+1,h+2,h+1,h+2,h+3,h+2,h+1] :=
+  (show heightTrace code h = (heightTrace code 0).map (fun offset => offset+h) from by
+    simpa only [Int.zero_add] using ShapeCapacity.trace_shift code 0 h).trans (by
+      simp only [actual_code,pushWord,heightTrace,stackDelta,numericDelta,Scalar.unary,Scalar.binary,
+        Scalar.ternary,Bool.false_eq_true,Option.isSome_none,Option.isSome_some,if_false,
+        if_true,Int.reduceAdd,Int.zero_add,Int.add_zero,Int.add_comm,List.map_cons,List.map_nil])
 
 theorem capacity_exact (height : Int) :
-    stackBound code height = true ↔ 0 ≤ height ∧ height+3 ≤ 1024 := by
-  simp only [stackBound,trace,List.all_cons,List.all_nil,Bool.and_true,
-    Bool.and_eq_true,safeHeight,decide_eq_true_eq]
-  omega
+    stackBound code height = true ↔ 0 ≤ height ∧ height+3 ≤ 1024 :=
+  (show stackBound code height = true ↔
+    ∀ offset, offset ∈ heightTrace code 0 → 0 ≤ offset+height ∧ offset+height ≤ 1024 from by
+      simpa only [Int.zero_add] using ShapeCapacity.capacity_shift code 0 height).trans (by
+    simp only [trace,Int.reduceAdd,List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,
+      forall_eq]
+    omega)
 
 /-- Entry1022/final1023 fit; nested operand evaluation peaks at1025. -/
 theorem overflow_separate :
