@@ -1,3 +1,5 @@
+import Solidity.Backend.CompilerTotalWideStructuralCopyConstruction
+import Solidity.Backend.CompilerTotalWideStructuralMemoryLoops
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopy
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyDefaultDecl
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopyWrites
@@ -1482,5 +1484,99 @@ example (b : Nat) (K : AliasEnv) (R : RefTy) (l : NewLhs C Γ R) (n : Simple C �
       (.block (.cons (.assignNew l n hn) (.nil : Prog C Γ Γ))) = some out := by
   rintro ⟨⟨F, code, cert⟩, _⟩
   cases cert with | block _ _ hp => cases hp with | cons hs _ => cases hs
+
+-- Construction followed by copying is admitted sequentially with both resource boundaries.
+example (x : Var) (root : Name) (hr : C.rootType root = some (.array .uint)) :
+    let P : Prog C Γ (.mem (.array .uint) :: Γ) := .cons (.declMem (.array .uint) x none rfl rfl)
+      (.cons (.assignFromMem (.root root hr) (.var .here rfl)) .nil)
+    ∃ candidate result, Goals.AcceptedCoverage.candidate .copyConstruction 1 P = some candidate ∧
+      Evm.Compiler.compile 1 (Evm.Frag.init Γ) P = some result ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused candidate L frame = false ↔
+        Goals.AcceptedCoverage.Fits candidate L frame) ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused result L frame = false ↔
+        Goals.AcceptedCoverage.Fits result L frame) := by
+  dsimp only
+  apply (copyConstruction_total C Γ _ 1 _).2
+  exact ⟨_, .cons (.construction (.emptyArray .uint x rfl rfl (by decide)))
+    (.cons (.fixed (.array (.root false root hr) (.local .here rfl))) (.nil _))⟩
+
+-- Copy invalidation retains the whole list after allocation, including unreadable aliases.
+example (x : Var) (root : Name) (hr : C.rootType root = some (.array .uint)) : ∃ out,
+    Evm.Memory.CopyConstruction.compileProg 1 (AliasEnv.toFrag Γ [.indexed, .stable])
+      (.cons (.declMem (.array .uint) x none rfl rfl)
+        (.cons (.assignFromMem (.root root hr) (.var .here rfl)) .nil)) = some out ∧
+      out.frag = AliasEnv.toFrag _ [.stable, .unreadable, .stable] :=
+  (CopyConstructionProgSyntax.cons (.construction (.emptyArray .uint x rfl rfl (by decide)))
+    (.cons (.fixed (.array (.root false root hr) (.local .here rfl))) (.nil _))).accepts
+
+-- A block uses only fixed-copy scope grammar, not the outer sequential union.
+example (b : Nat) (K : AliasEnv) (x : Var) : ¬ ∃ out,
+    Evm.Memory.CopyConstruction.compileStmt (C := C) b (AliasEnv.toFrag Γ K)
+      (.block (.cons (.declMem (.array .uint) x none rfl rfl) .nil)) = some out := by
+  rintro ⟨out, ho⟩
+  have hs := copyConstructionStmtSyntax_of out ho
+  obtain ⟨L, hs⟩ : ∃ L, CopyConstructionStmtSyntax b K _ L := ⟨_, hs⟩
+  cases hs with
+  | construction hs => cases hs with | object hs => cases hs
+  | fixed hs => cases hs with | block hp => cases hp with | cons hs _ => cases hs
+
+example (b : Nat) (P : Prog C Γ Γ) (r) (h : Goals.AcceptedCoverage.candidate .copyConstruction b P = some r) :
+    ∃ L, CopyConstructionProgSyntax b (AliasEnv.initial Γ) P L := (copyConstruction_domain_iff b P).mpr ⟨r, h⟩
+
+-- An allocating loop body is admitted structurally; execution resources remain conditional.
+example (ann : LoopAnn C []) (x : Var) :
+    let P : Prog C [] [] := .cons (.loop ann (.simple (.bool true))
+      (.cons (.declMem (.array .uint) x none rfl rfl) .nil)) .nil
+    ∃ candidate result, Goals.AcceptedCoverage.candidate .memoryLoops 1 P = some candidate ∧
+      Evm.Compiler.compile 1 (Evm.Frag.init []) P = some result ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused candidate L frame = false ↔
+        Goals.AcceptedCoverage.Fits candidate L frame) ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused result L frame = false ↔
+        Goals.AcceptedCoverage.Fits result L frame) := by
+  dsimp only
+  apply (memoryLoops_total C [] [] 1 _).2
+  exact ⟨_, .cons (.loop ann (.core (.simple (.bool true)))
+    (.cons (.declMem _ x none rfl rfl (.array .uint (by decide))) (.nil _)) rfl) (.nil _)⟩
+
+example (K : AliasEnv) (ann : LoopAnn C Γ) : ∃ out,
+    Evm.Memory.Loops.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.loop ann (.simple (.bool false)) .nil) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (MemoryLoopStmtSyntax.loop ann (.core (.simple (.bool false))) (.nil _)
+    (by simp only [AliasEnv.restrict, Nat.sub_self, List.drop_zero])).accepts
+
+-- Unscoped loops do not admit nested loop bodies or loops hidden inside blocks.
+example (b : Nat) (K L : AliasEnv) (ann : LoopAnn C Γ) : ¬ ∃ out,
+    Evm.Memory.Loops.compileStmt b (AliasEnv.toFrag Γ K)
+      (.loop ann (.simple (.bool true)) (.cons (.loop ann (.simple (.bool false)) .nil) .nil)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ L := by
+  rintro ⟨out, ho, _⟩
+  have hs := memoryLoopStmtSyntax_of _ K out ho
+  obtain ⟨L', hs⟩ : ∃ L', MemoryLoopStmtSyntax _ K _ L' := ⟨_, hs⟩
+  cases hs with
+  | finite hs => cases hs
+  | loop _ _ hb _ => cases hb with | cons hs _ => cases hs
+
+example (b : Nat) (K : AliasEnv) (ann : LoopAnn C Γ) : ¬ ∃ out,
+    Evm.Memory.Loops.compileStmt b (AliasEnv.toFrag Γ K)
+      (.block (.cons (.loop ann (.simple (.bool false)) .nil) .nil)) = some out := by
+  rintro ⟨out, ho⟩
+  have hs := memoryLoopStmtSyntax_of _ K out ho
+  obtain ⟨L', hs⟩ : ∃ L', MemoryLoopStmtSyntax _ K _ L' := ⟨_, hs⟩
+  cases hs with | finite hs => cases hs with | block hp => cases hp with | cons hs _ => cases hs
+
+example (b : Nat) (P : Prog C Γ Γ) (r) (h : Goals.AcceptedCoverage.candidate .memoryLoops b P = some r) :
+    ∃ L, MemoryLoopProgSyntax b (AliasEnv.initial Γ) P L := (memoryLoops_domain_iff b P).mpr ⟨r, h⟩
+
+-- Allocation inside the finite loop body still requires a positive allocation base.
+example (K : AliasEnv) (ann : LoopAnn C Γ) (x : Var) : ¬ ∃ out,
+    Evm.Memory.Loops.compileStmt 0 (AliasEnv.toFrag Γ K)
+      (.loop ann (.simple (.bool false)) (.cons (.declMem (.array .uint) x none rfl rfl) .nil)) = some out := by
+  rintro ⟨out, ho⟩
+  have hs := memoryLoopStmtSyntax_of _ K out ho
+  obtain ⟨L', hs⟩ : ∃ L', MemoryLoopStmtSyntax _ K _ L' := ⟨_, hs⟩
+  cases hs with
+  | finite hs => cases hs
+  | loop _ _ hb _ => cases hb with | cons hs _ =>
+    cases hs with | declMem _ _ _ _ _ hi => cases hi with | array _ hb => exact Nat.lt_irrefl _ hb
 
 end Solidity.Examples.Goals.StructuralTotalWide
