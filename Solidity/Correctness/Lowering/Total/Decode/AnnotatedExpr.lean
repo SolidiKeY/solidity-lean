@@ -761,4 +761,20 @@ theorem Expr.eval_compound {Γ τ σ} (G : Glob E) (F : Fr) (n : Nat) (op : Sour
   simp only [Expr.eval, Expr.erase, Expr.compound, evalE, Mode.node_root,
     Mode.child_node, evalE_checked, LValue.eval, ↓reduceIte]
   rfl
+/-- Increment/decrement annotates the real lvalue helper, without inventing an expression child. -/
+def Expr.incDec {Γ τ} (inc pre checked : Bool) (lhs : LValue E Γ τ) : Expr E Γ τ :=
+  ⟨.incDec inc pre lhs.term, Mode.node checked (fun _ => lhs.mode)⟩
+theorem Expr.incDec_lvalue {Γ τ} (inc pre checked : Bool) (lhs : LValue E Γ τ) :
+    (Term.expr (Expr.incDec inc pre checked lhs).term).at [0] = some (.lval lhs.term) ∧
+    (Expr.incDec inc pre checked lhs).mode.child 0 = lhs.mode := ⟨rfl, rfl⟩
+/-- Both prefix and postfix write the new value; only the returned value differs. -/
+theorem Expr.eval_incDec {Γ τ} (G : Glob E) (F : Fr) (n : Nat)
+    (inc pre checked : Bool) (lhs : LValue E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.incDec inc pre checked lhs).eval G F (n + 1) p known =
+      withLibraryCalldata known τ (do
+        let loc ← lhs.eval G {F with checked := checked} n p known
+        let old ← readLoc {F with checked := checked} loc
+        let new ← lift (incDecVal checked inc old)
+        writeLoc {F with checked := checked} n loc new
+        pure (.val (if pre then new else old))) := rfl
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr

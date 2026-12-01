@@ -560,4 +560,50 @@ example {E Δ} (G : Source.Glob E) (F : Source.Fr) (lhs : LValue E Δ (.int Sour
       ⟨byte false, fun _ => true⟩) rfl).eval G F 6 = Source.EM.lift (Source.panic .arithmetic) := by
   rw [Expr.eval_compound]
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+private def prefixEntry (inc : Bool) : CallSpelling := ⟨"#prefix", fun _ =>
+  some (.unaryPrefix (if inc then .inc else .dec) (.ident "x"))⟩
+private def suffixEntry (op : Source.SuffixOp) : CallSpelling := ⟨"#suffix", fun _ =>
+  some (.unarySuffix op (.ident "x"))⟩
+private def prefixUpdate (T : Decode.Tables) (inc : Bool) :=
+    (Registered.inferSyntax T [prefixEntry inc] assignmentCtx "#prefix" rawArgs 3 true).get (by
+  have h := Registered.infer_prefixUpdate (T := T) (R := [prefixEntry inc]) (Γ := assignmentCtx)
+    (f := "#prefix") (raw := rawArgs) (entry := prefixEntry inc) (n := 2)
+    (lhs := ((Source.LVal.inferN 2 assignmentCtx (.ident "x")).get (by rfl)).2)
+    inc rfl rfl rfl rfl (fun _ => true) true true
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h)
+private def suffixUpdate (T : Decode.Tables) (op : Source.SuffixOp) :=
+    (Registered.inferSyntax T [suffixEntry op] assignmentCtx "#suffix" rawArgs 3 true).get (by
+  have h := Registered.infer_suffixUpdate (T := T) (R := [suffixEntry op]) (Γ := assignmentCtx)
+    (f := "#suffix") (raw := rawArgs) (entry := suffixEntry op) (n := 2)
+    (lhs := ((Source.LVal.inferN 2 assignmentCtx (.ident "x")).get (by rfl)).2)
+    op rfl rfl rfl rfl (fun _ => true) true true
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h)
+/-- Actual registered prefix increment writes and returns eight from seven, preserving all other state. -/
+example (T : Decode.Tables) (G : Source.Glob assignmentCtx.env) (F : Source.Fr) (s : Source.St assignmentCtx.env) :
+    (((prefixUpdate T true).2.val.annotate (fun _ => true)).eval G F 2).run
+      (.cons (Source.intWrap Source.IntTy.u8 7) .nil, s) =
+      (.ok (.val (Source.intWrap Source.IntTy.u8 8)), (.cons (Source.intWrap Source.IntTy.u8 8) .nil, s)) := rfl
+/-- Actual postfix increment writes eight but returns seven. -/
+example (T : Decode.Tables) (G : Source.Glob assignmentCtx.env) (F : Source.Fr) (s : Source.St assignmentCtx.env) :
+    (((suffixUpdate T .inc).2.val.annotate (fun _ => true)).eval G F 2).run
+      (.cons (Source.intWrap Source.IntTy.u8 7) .nil, s) =
+      (.ok (.val (Source.intWrap Source.IntTy.u8 7)), (.cons (Source.intWrap Source.IntTy.u8 8) .nil, s)) := rfl
+example {E Γ τ} (inc pre checked : Bool) (lhs : LValue E Γ τ) :
+    (Expr.incDec inc pre checked lhs).mode.child 0 = lhs.mode :=
+  (Expr.incDec_lvalue inc pre checked lhs).2
+/-- The full kernel at insufficient helper fuel times out before reading or writing. -/
+example {E Γ τ} (G : Source.Glob E) (F : Source.Fr) (inc pre checked : Bool) (lhs : LValue E Γ τ) :
+    (Expr.incDec inc pre checked lhs).eval G F 1 none true = Source.EM.halt .timeout := by
+  rw [Expr.eval_incDec]
+  rfl
+/-- Actual prefix decrement writes and returns six from seven. -/
+example (T : Decode.Tables) (G : Source.Glob assignmentCtx.env) (F : Source.Fr) (s : Source.St assignmentCtx.env) :
+    (((prefixUpdate T false).2.val.annotate (fun _ => true)).eval G F 2).run
+      (.cons (Source.intWrap Source.IntTy.u8 7) .nil, s) =
+      (.ok (.val (Source.intWrap Source.IntTy.u8 6)), (.cons (Source.intWrap Source.IntTy.u8 6) .nil, s)) := rfl
+/-- Checked overflow fails before the local write, preserving locals and the complete machine state. -/
+example (T : Decode.Tables) (G : Source.Glob assignmentCtx.env) (F : Source.Fr) (s : Source.St assignmentCtx.env) :
+    (((suffixUpdate T .inc).2.val.annotate (fun _ => true)).eval G F 2).run
+      (.cons (Source.intWrap Source.IntTy.u8 255) .nil, s) =
+      (.error (.revert (Source.panicData .arithmetic)), (.cons (Source.intWrap Source.IntTy.u8 255) .nil, s)) := rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
