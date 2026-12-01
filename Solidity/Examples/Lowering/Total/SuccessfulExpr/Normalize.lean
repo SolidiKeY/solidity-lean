@@ -758,6 +758,62 @@ example : Source.binVal (D := Γ.env.layout) false .div (intWrap IntTy.u8 5) (in
 -- Frozen decoding still refuses wrapping compound syntax; normalization alone does not admit it.
 #guard Decode.assignOp .addW = none
 
+private def normalizedUpdateBuilt (op : IncDec) (mode : Decode.AnnotatedExpr.Mode) :=
+  Decode.AnnotatedExpr.Expr.incDec op.isIncrement op.isPre true ⟨normalizedCompoundLoc.toR, mode⟩
+
+-- All four actual raw tags normalize to their canonical inferred Source update,
+-- retaining the original lvalue helper and its entire mode subtree.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (op : IncDec)
+    (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt : Typed normalizedCompoundΓ (updateSpelling op (.ident "x")) (.int IntTy.u8),
+      (.incDec op (.name "x") : RawExpr).orderNamed [] = .ok (.incDec op (.name "x")) ∧
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.incDec op (.name "x"))
+        (updateSpelling op (.ident "x"))) ∧
+      Typed.inferN 3 normalizedCompoundΓ (updateSpelling op (.ident "x")) = some ⟨_, dt⟩ ∧
+      (normalizedUpdateBuilt op mode).erase = dt.toR ∧
+      (normalizedUpdateBuilt op mode).mode.child 0 = mode := by
+  have h := orderNamed_update_infer_eval (Γ := normalizedCompoundΓ) (T := T) (R := R) C op
+    (funs := []) (a := .name "x") (lhs := normalizedCompoundLoc) (n := 2)
+    rfl (.existing (.name "x")) rfl rfl mode true
+  rcases h with ⟨run, carrier, dt, inferred, resolved, _, modes, _⟩
+  exact ⟨dt, run, carrier, inferred, resolved, modes⟩
+
+-- Prefix/postfix have identical writes and deliberately different results.
+-- The arbitrary remaining machine state is retained under either pipeline.
+example (op : IncDec) (mode : Decode.AnnotatedExpr.Mode)
+    (G : Glob normalizedCompoundΓ.env) (F : Fr) (state : Source.St normalizedCompoundΓ.env) :
+    let next : Int := if op.isIncrement then 8 else 6
+    let result : Int := if op.isPre then next else 7
+    ((normalizedUpdateBuilt op mode).eval G F 2).run
+      (.cons (intWrap IntTy.u8 7) .nil, state) =
+      (.ok (.val (intWrap IntTy.u8 result)), (.cons (intWrap IntTy.u8 next) .nil, state)) := by
+  cases op <;> rfl
+
+-- Checked arithmetic fails before either prefix/postfix write, preserving all state.
+example (pre : Bool) (mode : Decode.AnnotatedExpr.Mode)
+    (G : Glob normalizedCompoundΓ.env) (F : Fr) (state : Source.St normalizedCompoundΓ.env) :
+    ((normalizedUpdateBuilt (if pre then .preInc else .postInc) mode).eval G F 2).run
+      (.cons (intWrap IntTy.u8 255) .nil, state) =
+      (.error (.revert (panicData .arithmetic)), (.cons (intWrap IntTy.u8 255) .nil, state)) := by
+  cases pre <;> rfl
+example (pre : Bool) (mode : Decode.AnnotatedExpr.Mode)
+    (G : Glob normalizedCompoundΓ.env) (F : Fr) (state : Source.St normalizedCompoundΓ.env) :
+    ((normalizedUpdateBuilt (if pre then .preDec else .postDec) mode).eval G F 2).run
+      (.cons (intWrap IntTy.u8 0) .nil, state) =
+      (.error (.revert (panicData .arithmetic)), (.cons (intWrap IntTy.u8 0) .nil, state)) := by
+  cases pre <;> rfl
+example (op : IncDec) (mode : Decode.AnnotatedExpr.Mode) (G : Glob normalizedCompoundΓ.env) (F : Fr) :
+    (normalizedUpdateBuilt op mode).eval G F 1 = EM.halt .timeout := rfl
+
+-- Successful lvalue inference alone does not bypass the numeric guard.
+example (op : IncDec) :
+    (Typed.inferN 3 boolAssignΓ (updateSpelling op (.ident "x"))).isNone = true := by
+  cases op <;> rfl
+-- Generic resolved annotations never grant admission to forbidden unchecked raw syntax.
+example (op : IncDec) : (RawExpr.incDec op (.name "x")).uncheck =
+    .error "`++` or `−−` inside an expression in `unchecked`" := by
+  cases op <;> rfl
+
 -- Both pipelines evaluate that constructed unchecked parent to uint8 zero.
 example (G : Glob Γ.env) (F : Fr) : wrappingBytes.eval G F 6 =
     pure (.val (intWrap IntTy.u8 0)) := by

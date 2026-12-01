@@ -1246,6 +1246,60 @@ theorem orderNamed_input_incDec (C : Contract) {funs op a a' sa}
   · cases op <;> first | exact ⟨_, ⟨.preInc ca⟩⟩ | exact ⟨_, ⟨.preDec ca⟩⟩ |
       exact ⟨_, ⟨.postInc ca⟩⟩ | exact ⟨_, ⟨.postDec ca⟩⟩
 
+/-- Canonical Source spelling of the four existing update tags. -/
+def updateSpelling (op : IncDec) (a : Syn .expr) : Syn .expr :=
+  match op with
+  | .preInc => .unaryPrefix .inc a
+  | .preDec => .unaryPrefix .dec a
+  | .postInc => .unarySuffix .inc a
+  | .postDec => .unarySuffix .dec a
+
+private theorem inferN_update {a τ n} {lhs : Source.LVal Γ a τ} (op : IncDec)
+    (inference : Source.LVal.inferN n Γ a = some ⟨τ, lhs⟩) (numeric : τ.isNumeric = true) :
+    ∃ dt : Typed Γ (updateSpelling op a) τ,
+      Typed.inferN (n + 1) Γ (updateSpelling op a) = some ⟨τ, dt⟩ ∧
+      dt.toR = .incDec op.isIncrement op.isPre lhs.toR := by
+  cases op
+  · exact ⟨_, inferN_preInc inference numeric, rfl⟩
+  · exact ⟨_, inferN_preDec inference numeric, rfl⟩
+  · exact ⟨_, inferN_suffix .inc inference numeric, rfl⟩
+  · exact ⟨_, inferN_suffix .dec inference numeric, rfl⟩
+
+/-- Actual normalized updates infer from the immediate numeric lvalue child.
+The lvalue remains a helper with its complete mode, evaluated in the parent frame;
+both forms write the new value and only the prefix/postfix result differs. -/
+theorem orderNamed_update_infer_eval (C : Contract) (op : IncDec) {funs a a' sa τ n}
+    {lhs : Source.LVal Γ sa τ}
+    (child : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.incDec op a)) a = .ok a')
+    (carrier : Input T R C a' sa)
+    (inference : Source.LVal.inferN n Γ sa = some ⟨τ, lhs⟩) (numeric : τ.isNumeric = true)
+    (locationMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let loc : AnnotatedExpr.LValue Γ.env Γ.tys τ := ⟨lhs.toR, locationMode⟩
+    let built := AnnotatedExpr.Expr.incDec op.isIncrement op.isPre ambient loc
+    (.incDec op a : RawExpr).orderNamed funs = .ok (.incDec op a') ∧
+      Nonempty (Input T R C (.incDec op a') (updateSpelling op sa)) ∧
+      ∃ dt : Typed Γ (updateSpelling op sa) τ,
+        Typed.inferN (n + 1) Γ (updateSpelling op sa) = some ⟨τ, dt⟩ ∧
+        built.erase = dt.toR ∧
+        (AnnotatedExpr.Term.expr built.erase).at [0] = some (.lval lhs.toR) ∧
+        built.mode.child 0 = locationMode ∧
+        (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+          (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+          built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ (do
+            let target ← loc.eval G {F with checked := ambient} fuel plan known
+            let old ← Source.readLoc {F with checked := ambient} target
+            let new ← Source.EM.lift (Source.incDecVal ambient op.isIncrement old)
+            Source.writeLoc {F with checked := ambient} fuel target new
+            pure (.val (if op.isPre then new else old)))) := by
+  dsimp only
+  obtain ⟨dt, inferred, resolved⟩ := inferN_update op inference numeric
+  refine ⟨(orderNamed_input_incDec C child carrier).1, ?_, dt, inferred,
+    resolved.symm, rfl, rfl, ?_⟩
+  · cases op <;> first | exact ⟨.preInc carrier⟩ | exact ⟨.preDec carrier⟩ |
+      exact ⟨.postInc carrier⟩ | exact ⟨.postDec carrier⟩
+  · intro G F fuel plan known
+    exact AnnotatedExpr.Expr.eval_incDec G F fuel op.isIncrement op.isPre ambient _ plan known
+
 /-- Assignment reconstructs each original carrier after its own actual child run. -/
 theorem orderNamed_input_assign (C : Contract) {funs l r l' r' sl sr}
     (hl : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.assign l r)) l = .ok l')
