@@ -1903,7 +1903,7 @@ end Composition
 
 -- Ratchet names are extracted from concrete independently admitted statements.
 -- Retain every original constructor; labels alone cannot satisfy this check.
-run_cmd Lean.Elab.Command.liftTermElabM do
+elab "#structural_coverage" : command => Lean.Elab.Command.liftTermElabM do
   let .inductInfo info ← Lean.getConstInfo ``Solidity.Stmt
     | throwError "Stmt must remain inductive"
   unless info.ctors.length == 36 do
@@ -1924,5 +1924,7 @@ run_cmd Lean.Elab.Command.liftTermElabM do
   for name in Goals.acceptedWideConstructors do
     unless covered.contains name do
       throwError "original constructor lost its independent inhabitant: {name}"
+
+#structural_coverage
 
 end Solidity.Examples.Goals.StructuralTotalWide
