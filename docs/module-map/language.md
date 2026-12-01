@@ -388,6 +388,22 @@ same option to its monitor fixtures; no environment fallback enables it.
 The transfer takes rank stability and the two public equality proofs from the production swap. Its conclusion uses the original total-kernel goal and the existing helper laws.
 | `Correctness/Elab/StmtCongruence` | Run-level statement callback congruence and capture traversal; the arms' recursive invocations by argument (`Site`, `HoistStmtSite`, `StmtPSite`, `Stmt1Site`) and the argument-local `hoistStmtWith_agree_at`, `elabStmtPWith_agree_at`, `elabStmt1With_agree_at` (the rewritten statements of `elabStmtPWith` unconstrained), with the cut bridge `Site.agree_cut` |
 | `Examples/ElabTotal/StmtCongruence` | Scope-local callback replacement, capture order and failure boundaries; the measure cut (`ElabMeasure.cut`) as consumer of the argument-local congruences |
+| `Correctness/Elab/HoistArithmeticCongruence.lean` | Whole-run unary and ordinary binary agreement after exact source folding; binary coverage reuses power and short-circuit agreement. |
+| `Examples/ElabTotal/HoistArithmeticCongruence.lean` | Unary and ordinary binary callback isolation, plus the empty pure folded-numeral result. |
+
+Unary agreement requires `.ok (.unop op a)` and agreement at `hoist a`.
+Ordinary binary agreement requires `.ok (.binop op a b)`, `op != .pow`, and
+`op.shortCircuits = false`, then agreement at `hoistBinop op a b`.
+The fallthrough theorem also permits power when the exact outer guard
+`op == .pow && (sc.selfFrame || sc.retainFailureData) && !sc.unchecked && sc.overflow.isNone`
+is false, or when the unsigned test
+`(intTyOf C Γ a).all (fun (p, _) => p == .uint)` is false at every reached context.
+The whole-binary theorem retains power's scope, overflow and unsigned-type
+guards via the landed power proof, including its binary fallback, and uses the
+landed short-circuit proof for `and`/`or`. Narrow capture remains production
+code, preserving refusal and the empty pure result. These are rank-independent
+callback agreements; V3 decreases, the remaining Hoist cases and final stability
+remain separate obligations of the pending stability arm.
 | `Correctness/Elab/HoistArrayCongruence.lean` | Whole-run agreement and exact successful-output witnesses for production inline arrays and recognized byte-literal calls. |
 | `Examples/ElabTotal/HoistArrayCongruence.lean` | Allocation guards, type-check refusal and literal indexed-write checks for array callback agreement. |
 | `Correctness/Elab/HoistBasicCongruence.lean` | Callback agreement for field and index access, increment/decrement, array allocation, named construction and modular arithmetic. |
