@@ -1,41 +1,34 @@
 import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
+import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
 /-! Raw provenance retains registered data arguments without child typing or semantic faithfulness. -/
 namespace Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
 open Source (Syn STy Typed Ctx)
 open CallSpellExt
 /-- Immediate raw children, in original order, including arguments hidden by `ExprX.claimed`. -/
 abbrev children := RawExpr.parts
-/-- Complete structural provenance. Every child has its own mode; data arguments
-remain present even when the registered Source spelling never evaluates them. -/
+/-- Complete child-mode provenance, including data arguments a registered spelling never evaluates. -/
 inductive Tree : RawExpr → Type where
-  | node (e : RawExpr) (checked : Bool)
-      (descendants : (i : Fin (children e).length) → Tree ((children e)[i])) : Tree e
-/-- Annotate every raw expression, without decoding or typing its children.
-The policy is indexed by the original child path, so siblings may have different modes. -/
+  | node (e : RawExpr) (checked : Bool) (descendants : (i : Fin (children e).length) → Tree ((children e)[i])) : Tree e
+/-- Annotate every raw expression by original child path, without decoding or typing children. -/
 def Tree.decorate (mode : List Nat → Bool) (path : List Nat) (e : RawExpr) : Tree e :=
   .node e (mode path) fun i => decorate mode (path ++ [i.val]) ((children e)[i])
 termination_by sizeOf e
 decreasing_by exact RawExpr.measure_sizeOf.part e _ (List.getElem_mem i.isLt)
 /-- The root mode does not determine a child's mode. -/
-def Tree.checked {e : RawExpr} : Tree e → Bool
-  | .node _ checked _ => checked
+def Tree.checked {e : RawExpr} : Tree e → Bool | .node _ checked _ => checked
 /-- Select one original child without traversing its descendants. -/
-def Tree.child {e : RawExpr} (t : Tree e) (i : Fin (children e).length) : Tree ((children e)[i]) :=
-  match t with | .node _ _ descendants => descendants i
+def Tree.child {e : RawExpr} (t : Tree e) (i : Fin (children e).length) : Tree ((children e)[i]) := match t with | .node _ _ descendants => descendants i
 /-- The total construction records exactly the requested root mode. -/
-theorem Tree.checked_decorate (mode : List Nat → Bool) (path : List Nat) (e : RawExpr) :
-    (Tree.decorate mode path e).checked = mode path := by rw [Tree.decorate]; rfl
+theorem Tree.checked_decorate (mode : List Nat → Bool) (path : List Nat) (e : RawExpr) : (Tree.decorate mode path e).checked = mode path := by rw [Tree.decorate]; rfl
 /-- Selecting a child retains its original path and the entire child subtree. -/
-theorem Tree.child_decorate (mode : List Nat → Bool) (path : List Nat) (e : RawExpr)
-    (i : Fin (children e).length) :
+theorem Tree.child_decorate (mode : List Nat → Bool) (path : List Nat) (e : RawExpr) (i : Fin (children e).length) :
     (Tree.decorate mode path e).child i = Tree.decorate mode (path ++ [i.val]) ((children e)[i]) := by rw [Tree.decorate]; rfl
 /-- Preserve both complete trees and the exact result equation of an unchanged producer. -/
 def Tree.produce {e} (t : Tree e) (producer : RawExpr → Except String RawExpr) (m : List Nat → Bool) : Except String (Σ out, { ts : Tree e × Tree out // producer e = .ok out }) :=
   match h : producer e with | .error msg => .error msg | .ok out => .ok ⟨out, ⟨(t, Tree.decorate m [] out), rfl⟩⟩
 theorem Tree.produce_result {e} (t : Tree e) (producer : RawExpr → Except String RawExpr) (m : List Nat → Bool) :
     (t.produce producer m).map Sigma.fst = producer e := by unfold Tree.produce; generalize h : producer e = result; cases result <;> rfl
-/-- A typed registered root with the exact selected entry and original arguments.
-This is provenance, not an evaluation certificate or a global registry premise. -/
+/-- Exact selected entry, original arguments and typing; no global registry premise or evaluation certificate. -/
 structure Registered (T : Tables) (R : Registry) (Γ : Source.Ctx)
     (f : String) (args : List RawExpr) (τ : STy) where
   entry : CallSpelling
@@ -44,17 +37,13 @@ structure Registered (T : Tables) (R : Registry) (Γ : Source.Ctx)
   spelled : entry.spell args = some source
   typed : Typed Γ source τ
   provenance : Tree (.call f args)
-/-- Registered decomposition exposes every original argument without asking it to
-have a Source type. Consumers separately identify the arguments evaluated by the entry. -/
+/-- Expose every original argument without child typing; consumers separately identify evaluated occurrences. -/
 def Registered.child {T R Γ f args τ} (a : Registered T R Γ f args τ)
     (i : Fin args.length) : Tree args[i] := a.provenance.child i
 /-- Retain the actual unchanged registered decoder equation. -/
-theorem Registered.decode {T R Γ f args τ} (a : Registered T R Γ f args τ) :
-    Calls.expr T R (.call f args) = some a.source := by
-  simp only [Calls.expr, a.selected, a.spelled]
+theorem Registered.decode {T R Γ f args τ} (a : Registered T R Γ f args τ) : Calls.expr T R (.call f args) = some a.source := by simp only [Calls.expr, a.selected, a.spelled]
 /-- The unchanged spelling relation includes the selected registered entry. -/
-theorem Registered.spelling {T R Γ f args τ} (a : Registered T R Γ f args τ) :
-    ExprX T R (.call f args) a.source := .claimed a.selected a.spelled
+theorem Registered.spelling {T R Γ f args τ} (a : Registered T R Γ f args τ) : ExprX T R (.call f args) a.source := .claimed a.selected a.spelled
 /-- Exact index bridge; mode placement is supplied separately, never a replacement derivation. -/
 def Registered.annotate {T R Γ f args τ} (r : Registered T R Γ f args τ) (m : AnnotatedExpr.Mode) : AnnotatedExpr.Expr Γ.env Γ.tys τ := ⟨r.typed.toR, m⟩
 theorem Registered.erase_annotate {T R Γ f args τ} (r : Registered T R Γ f args τ) (m : AnnotatedExpr.Mode) : (r.annotate m).erase = r.typed.toR := rfl
@@ -71,4 +60,36 @@ def Registered.infer (T : Tables) (R : Registry) (Γ : Source.Ctx) (f : String) 
 theorem Registered.infer_isSome (T : Tables) (R : Registry) (Γ : Source.Ctx) (f : String) (args : List RawExpr) (n : Nat) (m : List Nat → Bool) :
     (Registered.infer T R Γ f args n m).isSome = (R.lookup f).any (fun c => (c.spell args).any (fun s => (Typed.inferN n Γ s).isSome)) := by
   unfold Registered.infer; repeat' (split <;> simp_all only [Option.any, Option.isSome_none, Option.isSome_some])
+private theorem infer_project {T R Γ f args c s τ n} {d : Typed Γ s τ} (hl : R.lookup f = some c) (hs : c.spell args = some s) (hi : Typed.inferN n Γ s = some ⟨τ, d⟩) (rawMode m : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args n rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate m⟩) = some (⟨τ, ⟨d.toR, m⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  unfold Registered.infer; split
+  · rename_i h; cases hl.symm.trans h
+  · rename_i c' h; cases Option.some.inj (h.symm.trans hl); split
+    · rename_i h; cases hs.symm.trans h
+    · rename_i s' h; cases Option.some.inj (h.symm.trans hs); split
+      · rename_i h; cases hi.symm.trans h
+      · rename_i out h; cases Option.some.inj (h.symm.trans hi); rfl
+/-- Actual registered arithmetic inference from immediate child equations and unchanged guards.
+Compose must discharge lookup/spelling, child inference at n, and raw-to-child provenance; no parent success is assumed. -/
+theorem Registered.infer_arith {T R Γ f args c s a b τa τb τ n} {da : Typed Γ a τa} {db : Typed Γ b τb}
+    (hl : R.lookup f = some c) (hs : c.spell args = some s) (hk : s.binOp? = some (.arith, a, b)) (hconst : s.const = none)
+    (ha : Typed.inferN n Γ a = some ⟨τa, da⟩) (hb : Typed.inferN n Γ b = some ⟨τb, db⟩)
+    (hc : STy.common? Γ.isBase Γ.mapFree τa τb = some τ) (hn : τ.isNumeric = true) (hz : (s.isDivMod && τb.isZeroConst) = false) (rawMode m : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate m⟩) =
+      some (⟨τ, ⟨.binary s.binOpName (.conv da.toR (Source.common?_left hc)) (.conv db.toR (Source.common?_right hc)), m⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have hi : Typed.inferN (n + 1) Γ s = some ⟨τ, .arith hk da db hc hn hz⟩ := by rw [ArithmeticInference.inferN_bin hk, ArithmeticInference.tryConst_none hconst, Option.orElse_none, ha, hb]; exact ArithmeticInference.inferBin_arith hk hc hn hz
+  exact infer_project hl hs hi rawMode m
+/-- Constant collapse is a separate actual branch; it never requires child inference. -/
+theorem Registered.infer_const {T R Γ f args c s q n} (hl : R.lookup f = some c) (hs : c.spell args = some s)
+    (hc : s.const = some q) (ha : s.isAddressLit = false) (hx : s.hexLen? = none) (rawMode m : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate m⟩) = some (⟨.rational q, ⟨.const q, m⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
+  infer_project hl hs (ArithmeticInference.inferN_const hc ha hx) rawMode m
+/-- Power keeps the converted base, unconverted amount, and all actual inference guards. -/
+theorem Registered.infer_exp {T R Γ f args c s a b τa τb n} {da : Typed Γ a τa} {db : Typed Γ b τb}
+    (hl : R.lookup f = some c) (hs : c.spell args = some s) (hk : s.binOp? = some (.exp, a, b)) (hconst : s.const = none)
+    (ha : Typed.inferN n Γ a = some ⟨τa, da⟩) (hb : Typed.inferN n Γ b = some ⟨τb, db⟩) (hi : τa.shiftTy.isInt = true) (hm : τb.isAmount = true)
+    (hboth : (a.const.isSome && b.const.isSome) = false) (rawMode m : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate m⟩) = some (⟨τa.shiftTy, ⟨.shiftLike .exp (.conv da.toR Source.shiftTy_conv) db.toR hm, m⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have h : Typed.inferN (n + 1) Γ s = some ⟨τa.shiftTy, .exp hk da db hi hm hboth⟩ := by rw [ArithmeticInference.inferN_bin hk, ArithmeticInference.tryConst_none hconst, Option.orElse_none, ha, hb]; exact ArithmeticInference.inferBin_exp hk hi hm hboth
+  exact infer_project hl hs h rawMode m
 end Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
