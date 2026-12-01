@@ -238,6 +238,10 @@ commands; it never enters the core import graph.
 | `Hash/CompilerCorrect/Prefix.lean` | Finite-prefix transport and divergence-safe composition for the frozen E4A contract. |
 | `Syntax/Elab/MeasureV2.lean` | The elaborator knot's v2 measure, beside v1: callbacks cut below a level by a decidable test, the knot of a functional by recursion on the measure (`fix`, `fix_eq`), its equation and uniqueness where the functional is stable (`fix_fixed`, `fix_unique`), induction over its runs (`fix_induction`); a candidate `rank` of the three entries with its decreases at the call arm, arguments, blocks and loop lowering (`rank_body`, `rank_arg`, `rank_child`, `rank_lowered`), not yet a measure of every arm. |
 | `Examples/ElabTotal/MeasureV2.lean` | A knot run and its equation; the two documented cycles as ascents in `rank`; the call arm's body scopes below it. |
+| `Syntax/Elab/MeasureV3.lean` | Parameterized weighted expression maxima and scope-first body-entry decrease; generated-arm budgets and the final all-arm rank remain to be established. |
+| `Examples/ElabTotal/MeasureV3.lean` | Synthetic-edge boundary checks: actual block hoisting cannot return the counterexample’s source loop, and actual assignment hoisting cannot manufacture its revert statement. |
+| `Correctness/Elab/KnotEdges.lean` | Actual knot block/leaf callback equations and the frozen lowering and assignment-expression directions; no global stability or measure claim. |
+| `Examples/ElabTotal/KnotEdges.lean` | Frozen MeasureV2 callback boundaries over all local/memo states, including the block's actual children, and headline axiom checks. |
 | `Examples/ElabTotal/Stmts.lean` | Checks of the block's two equations (`elabStmtsP_nil`, `elabStmtsP_cons`, now that `elabStmtsP` is the total `elabStmtsPWith` at the knot's `elabStmtP`): a two-statement block unfolded symbolically and through `runFrom`, and a concrete `uint x = 1; x = 2;` run agreeing with its statements run in turn. |
 | `Examples/ElabTotal/Context.lean` | Checks of the total passes of `Syntax/Elab/Context.lean`: `RawExpr.mapM` (now `RawExpr.mapMFuel` to a depth past its argument's `RawExpr.fuel`) evaluated by the kernel on a rename, `RawExpr.rename`'s defining equations from `RawExpr.mapM_id_eq` at the node count (`RawExpr.measure_nodes`), the `Except` equation at `sizeOf`, the wrapping callback for which the equation is false, and `orderNamed`'s callback growing a malformed named call. |
 | `Examples/ElabTotal/Lower.lean` | Checks of the callee-side producers' equations in `Syntax/Elab/Lower.lean`, now total (`renameStmts`, `lowerReturns`, `wrapMods` with its step `wrapMod`): bodies unfolded by the per-arm equations (`renameStmts_decl`, `renameStmts_forLoop_cons`, `lowerReturns_block`, `wrapMods_cons`, …) and concrete runs agreeing with the unfolded forms. |
@@ -380,6 +384,10 @@ same option to its monitor fixtures; no environment fallback enables it.
 | `Solidity/Examples/ElabTotal/HoistEncodeCongruence.lean` | Instantiated scoped encoder and array-call consumers with callbacks differing outside the run scope. |
 | `Correctness/Elab/StmtCongruence` | Run-level statement callback congruence and capture traversal; the arms' recursive invocations by argument (`Site`, `HoistStmtSite`, `StmtPSite`, `Stmt1Site`) and the argument-local `hoistStmtWith_agree_at`, `elabStmtPWith_agree_at`, `elabStmt1With_agree_at` (the rewritten statements of `elabStmtPWith` unconstrained), with the cut bridge `Site.agree_cut` |
 | `Examples/ElabTotal/StmtCongruence` | Scope-local callback replacement, capture order and failure boundaries; the measure cut (`ElabMeasure.cut`) as consumer of the argument-local congruences |
+| `Correctness/Elab/HoistPowerCongruence.lean` | Callback agreement for the unsigned power rewrite and its ordinary binary fallback. |
+| `Examples/ElabTotal/HoistPowerCongruence.lean` | A statement producer that refuses the wrong loop count checks the generated body. |
+
+`hoistWith_pow_agree` exposes the two operands, the ordinary binary fallback and the statement callback after a successful two-operand capture. The guarded power body has one syntactic loop. Its callback still needs a concrete V3 decrease.
 | `Solidity/Correctness/Elab/CallMemoryDispatch.lean` | Callback-free memory dispatch prefix, equation to production, and whole-run agreement at its two statement sites. |
 | `Solidity/Examples/ElabTotal/CallMemoryDispatch.lean` | Memory-return preparation, candidate selection, signature/location/arity/parameter refusals and Panic(0x51) fallback checks. |
 | `Solidity/Correctness/Elab/CallValueCongruence.lean` | Exact call-value selection equation and whole-run callback agreement; branch agreement from emitted statement membership at top := false; actual assembled-record consumer. |
@@ -394,6 +402,35 @@ same option to its monitor fixtures; no environment fallback enables it.
 | `Examples/ElabTotal/KnotLaws/Names.lean` | Checks for measured naming projections, dependent receivers, and the stable call-return clause with every argument. |
 | `Correctness/Elab/KnotV2.lean` | Assembles the measured elaborator's defining equations, naming laws, and induction. The defining equations and bundled naming law use stability, and the standalone induction theorem is unconditional. |
 | `Examples/ElabTotal/KnotV2Laws.lean` | Checks induction with the zero measure and the measured naming law with the existing elaborator rank. |
+| `Correctness/Elab/StmtClosureCongruence.lean` | Whole-run agreement for the exact closed statement slice prefixes: synthesized array base, fresh opened tuple assignment and tuple declaration. |
+| `Examples/ElabTotal/StmtClosureCongruence.lean` | Slice refusal and untouched direct-self callback checks, without a rank or knot equation. |
+
+The `w1t-knot-stable` Stmt arm can use
+`elabStmtPClosedWith_sliceBase_agree`,
+`elabStmtPClosedWith_sliceAssign_agree`, and
+`elabStmtPClosedWith_sliceDecl_agree` in `Solidity.ElabAgree`.
+Their `Out` premises refer to the actual base hoist/context prefix or actual
+fresh opening/prelude prefix; the resumed argument is exactly `sliceViewName`
+applied to the opened base, offset and length. The array premise uses
+`rawTyW_array` at the synthesized element type and width path.
+
+These exports compare both production closure layers, including refusal and
+all returned states. They establish no rank decrease or knot stability.
+External real-site rank obligations, statement-1 closure and non-slice dispatch
+remain with that arm. `elabStmtPClosedWith_self_agree` separately erases an
+arbitrary original direct self callback using the production independence theorem.
+
+At the rewritten array or resumed `abi.decode` tuple, discharge the premise
+about the inner `elabStmtPWith` using the Stmt arm's non-slice dispatch proof
+at that exact statement. This is not a call to the original `rc.elabStmtP`
+field, and does not ask for a synthetic self-callback rank decrease. The
+actual `rc.elabStmtsP pre` invocation remains an external real site. Its
+continuation premise is guarded by the whole opening/prelude prefix's `Out`,
+so a refused opening or prelude needs no resumed-arm agreement.
+| `Correctness/Elab/StmtClosureTry.lean` | Callback agreement for the closed statement arm and the checks generated ahead of a try success block. |
+| `Examples/ElabTotal/StmtClosureTry.lean` | Closed require, signed try and decode height checks. |
+
+The Stmt stability proof can apply `elabStmt1ClosedWith_agree_of_sites` to an outer arm and its direct rewrite. `elabStmt1With_tryCall_agree_decodePrefix` restricts the success callback to production range and enum checks followed by the original body. `tryDecodeCheck_height` bounds one such check. The concrete knot rank must still decrease at each reached callback.
 | `Goals/Panic.lean` | `runCarriesPanicCodes`: conjunction of `panicRunOutcomes`, `panicCodeProvenance` and `panicSourceAssociation` (plan w3b-panic-bind). |
 | `Correctness/Panic/Main.lean` | `Semantics.run_panic_codes` assembles the three component proofs; guarded axiom pin permits only `propext`, `Classical.choice` and `Quot.sound`. |
 | `Examples/Goals/Panic.lean` | Roadmap pin and example of `runCarriesPanicCodes` proved by `Semantics.run_panic_codes`. |

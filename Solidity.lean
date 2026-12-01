@@ -232,8 +232,13 @@ import Solidity.Backend.CompilerTotalWideStructuralMemoryTargets
 import Solidity.Backend.CompilerTotalWideStructuralMemoryUpdates
 import Solidity.Backend.CompilerTotalWideStructuralMemoryValues
 import Solidity.Backend.CompilerTotalWideStructuralMemoryWrites
+import Solidity.Backend.CompilerTotalWideStructuralObjectPointers
 import Solidity.Backend.CompilerTotalWideStructuralObjectSyntax
+import Solidity.Backend.CompilerTotalWideStructuralObjectValues
+import Solidity.Backend.CompilerTotalWideStructuralObjects
 import Solidity.Backend.CompilerTotalWideStructuralReferenceArraySyntax
+import Solidity.Backend.CompilerTotalWideStructuralReferenceArrays
+import Solidity.Backend.CompilerTotalWideStructuralReferencePointers
 import Solidity.Backend.CompilerTotalWideStructuralSyntax
 import Solidity.Backend.Control
 import Solidity.Backend.Creation.Artifact
@@ -2168,10 +2173,14 @@ import Solidity.Correctness.Elab.Congruence
 import Solidity.Correctness.Elab.HashCongruence
 import Solidity.Correctness.Elab.HoistCongruence
 import Solidity.Correctness.Elab.HoistEncodeCongruence
+import Solidity.Correctness.Elab.HoistPowerCongruence
+import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.KnotLaws.Fix
 import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.KnotLaws.Names
 import Solidity.Correctness.Elab.KnotV2
+import Solidity.Correctness.Elab.StmtClosureCongruence
+import Solidity.Correctness.Elab.StmtClosureTry
 import Solidity.Correctness.Elab.StmtCongruence
 import Solidity.Correctness.Elab.Total
 import Solidity.Correctness.IntrinsicSession.Laws.Boundary
@@ -4141,6 +4150,7 @@ import Solidity.Syntax.Elab.KnotV2
 import Solidity.Syntax.Elab.Lower
 import Solidity.Syntax.Elab.Measure
 import Solidity.Syntax.Elab.MeasureV2
+import Solidity.Syntax.Elab.MeasureV3
 import Solidity.Syntax.Elab.Panic
 import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.Stmt

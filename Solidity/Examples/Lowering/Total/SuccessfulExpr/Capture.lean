@@ -261,4 +261,92 @@ theorem source_scalar_in_enum_context (T : Tables)
     rw [name] at hc
     exact hc
 
+private def fnParams : Syn (.list .param) :=
+  .cons (.param (.elem (.int false 256 (by decide))) none none) .nil
+private def fnSig : String := fnTyStr ["uint256"] [] true
+private def fnRows : List (String × Nat) := [("#" ++ fnSig, 0)]
+private def fnLocals : ECtx := [("f", .val .uint 256 fnRows)]
+private def fnTy : STy := .fn true [.int IntTy.u256] [] none
+private def fnSourceLocals : List (String × STy) := [("f", fnTy)]
+
+private theorem fn_params_spelling : ParamSpelling ["uint256"] fnParams :=
+  .cons none (.atom (.integer false 256 (by decide))) .nil
+private theorem fn_rows_read : fnRow? fnRows "" = some fnSig := by
+  simpa [fnRows] using Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.fnRow?_marker ""
+    (Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.fnTy?_fnTyStr ["uint256"] [] true) 0 []
+private theorem fn_query :
+    (rawFnTyOfExpr? C fnLocals (.name "f")).orElse (fun _ => fnTyOfExpr C fnLocals (.name "f")) =
+      some fnSig := by
+  change (fnRow? fnRows "").orElse _ = some fnSig
+  rw [fn_rows_read]
+  rfl
+
+-- The producer retains the original alias and duplicates its function marker.
+#guard match result (.name "f") fnLocals with
+  | .ok (.name "se1", locals, 2) =>
+      locals == ("se1", .val .uint 256 (fnRows ++ fnRows)) :: fnLocals
+  | _ => false
+
+/-- Actual function child equations extend the same mixed-context interface. -/
+theorem source_function_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    Context (("se1", .val .uint 256 (scalarShape C fnLocals (.name "f"))) :: fnLocals)
+      (("se1", fnTy) :: fnSourceLocals) := by
+  have ht := synth_scalar_head .uint "f" 256 fnRows
+  have ho := Outcome.scalar (C := C) (e := .name "f") (locals := fnLocals) (next := 1)
+    .uint (.simple (.local .here)) ⟨_, ht, rfl⟩ rfl
+  have hb := function_context_outcome C S fnSourceLocals ["uint256"] [] fnParams .nil
+    (some .external) none [.int IntTy.u256] [] fn_params_spelling .nil rfl rfl
+    (T := T) (R := R) (d := .loc rfl rfl) ⟨.name "f", rfl⟩ ht rfl rfl fn_query
+    (.cons "f" (.function S (some .external) none fn_params_spelling .nil rfl rfl fn_rows_read) .nil) ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, hc, _, _⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at hc
+    exact hc
+
+/-- The inferred external flag cannot be changed by capture declaration spelling. -/
+theorem function_visibility_refused : StmtD.inferSimple S (k := .body) fnSourceLocals
+    (.declVar (.varDecl (.fnType fnParams none none .nil) none "se1") (.some (.ident "f"))) =
+      none := rfl
+
+/-- The marker cannot supply an incompatible mutability annotation. -/
+theorem function_mutability_refused : StmtD.inferSimple S (k := .body) fnSourceLocals
+    (.declVar (.varDecl (.fnType fnParams (some .external) (some .pure) .nil) none "se1")
+      (.some (.ident "f"))) = none := rfl
+
+-- Both original integer aliases and nested/reference component syntax are retained.
+example : TypeSpelling (.named "uint") (.elem (.int false 256 (by decide))) := .atom .uint
+example : TypeSpelling (.named "int256") (.elem (.int true 256 (by decide))) :=
+  .atom (.integer true 256 (by decide))
+example : ParamSpelling ["bool[]calldata"]
+    (.cons (.param (.array (.elem .bool) .none) (some .calldata) none) .nil) :=
+  .cons (some .calldata) (.array (.atom .boolean)) .nil
+example : TypeSpelling (.mapping (.named "address") (.fixed (.named "bytes") 2))
+    (.mapping (.elem .address (by intro h; cases h)) none
+      (.array (.elem .bytes) (.some (.lit (.num (.dec 2 0 0))))) none) :=
+  .mapping (.atom (by intro h; cases h) .address) (.fixed 2 (.atom .bytes))
+example : TypeSpelling (.named (fnTyStr ["uint256"] [] true))
+    (.fnType fnParams (some .external) none .nil) :=
+  .function (some .external) none fn_params_spelling .nil
+
+example : ParamSpelling [fnTyStr ["uint256"] [] true]
+    (.cons (.param (.fnType fnParams (some .external) none .nil) none none) .nil) :=
+  .cons none (.function (some .external) none fn_params_spelling .nil) .nil
+example : TypeSpelling (.named "A.B") (.userType ⟨"A", ["B"]⟩) := .nominal ⟨"A", ["B"]⟩
+
+example : TypeSpelling (.named "ufixed") (.elem (.fixed false none)) :=
+  .atom (.fixedDefault false)
+example : TypeSpelling (.named "fixed128x18")
+    (.elem (.fixed true (some ⟨128, 18, by decide⟩))) := by
+  simpa using TypeSpelling.atom (AtomSpelling.fixed true ⟨128, 18, by decide⟩)
+
+-- Malformed signature metadata is still a successful producer input.
+#guard match result (.name "bad") [("bad", .val .uint 256 [("#function(", 0)])] with
+  | .ok (.name "se1", locals, 2) => locals ==
+      [("se1", .val .uint 256 [("#function(", 0), ("#function(", 0)]),
+       ("bad", .val .uint 256 [("#function(", 0)])]
+  | _ => false
+#guard (fnParts? "function(").isNone
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture

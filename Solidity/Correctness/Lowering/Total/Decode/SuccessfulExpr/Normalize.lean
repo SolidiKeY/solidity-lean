@@ -2,6 +2,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
 import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
 import Solidity.Correctness.Lowering.Total.CalleeInference.Dispatch
 import Solidity.Correctness.Lowering.Total.CalleeSelection
+import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
 
 /-! Normalization equations for the actual producer and Source inference.
 The child inference equations remain local obligations at the indicated fuel.
@@ -12,6 +13,43 @@ open Source (Syn STy Typed)
 open CallSpellExt ElabControlProof
 
 variable {T : Tables} {R : Registry} {Γ : Source.Ctx}
+
+/-- Whole-expression folding precedes all recursive callbacks. A numeric
+result returns directly, preserving the complete elaborator state and memo. -/
+theorem foldConst_hoist_num (C : Contract) [FreshNames] (rc : ElabRec C)
+    {e : RawExpr} {k : Nat} (run : e.foldConst = .ok (.num k)) :
+    hoistWith C rc e = pure ([], .num k) := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.num k) := by rw [run]; rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  simp -zeta only [pure_bind]
+
+/-- A negative folded literal retains the actual unary child and capture
+computations; unlike a numeric node, it is not callback-free. -/
+theorem foldConst_hoist_neg (C : Contract) [FreshNames] (rc : ElabRec C)
+    {e : RawExpr} {k : Nat} (run : e.foldConst = .ok (.unop .neg (.num k))) :
+    hoistWith C rc e = (do
+      let (P, a) ← rc.hoist (.num k)
+      let (Q, out) ← narrowCapture C (.unop .neg a)
+      pure (P ++ Q, out)) := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.unop .neg (.num k)) := by
+    rw [run]; rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  rfl
+
+/-- A refusal in whole-expression folding stops before any callback runs. -/
+theorem foldConst_hoist_error (C : Contract) [FreshNames] (rc : ElabRec C)
+    {e : RawExpr} {msg : String} (run : e.foldConst = .error msg) :
+    hoistWith C rc e = throw msg := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = throw msg := by rw [run]; rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  rfl
 
 /-- Successful folding preserves canonical spelling, including registered calls. -/
 theorem foldConst_spells (Γ : Source.Ctx) {e out s} (he : ExprX T R e s)
@@ -542,6 +580,127 @@ theorem orderNamed_wrapping (C : Contract) (op : WrapOp) {funs a b a' b' sa sb}
   refine ⟨?_, ⟨.wrapping op hs ht⟩⟩
   rw [orderNamed_children (show orderNamedStep funs (.binop op.raw a b) = .ok (.binop op.raw a b) from rfl)]
   simp only [descend, ha, hb, bind, pure, Except.bind, Except.pure]
+
+/-- Actual normalized arithmetic wrapping constructs both real common-type
+conversions and independent child modes. All Source branch guards remain local. -/
+theorem orderNamed_wrapping_arith (C : Contract) (op : WrapOp)
+    {funs a b a' b' sa sb τa τb τ n}
+    {da : Typed Γ sa τa} {db : Typed Γ sb τb}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op.raw a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op.raw a b)) b = .ok b')
+    (ca : Input T R C a' sa) (cb : Input T R C b' sb)
+    (kind : (op.syntax sa sb).binOp? = some (.arith, sa, sb))
+    (constant : (op.syntax sa sb).const = none)
+    (ia : Typed.inferN n Γ sa = some ⟨τa, da⟩)
+    (ib : Typed.inferN n Γ sb = some ⟨τb, db⟩)
+    (common : STy.common? Γ.isBase Γ.mapFree τa τb = some τ)
+    (numeric : τ.isNumeric = true)
+    (division : ((op.syntax sa sb).isDivMod && τb.isZeroConst) = false)
+    (ma mb : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (op.syntax sa sb) τ := .arith kind da db common numeric division
+    let left := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient
+      (Source.common?_left common)
+    let right := (⟨db.toR, mb⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τb).convert ambient
+      (Source.common?_right common)
+    let built := AnnotatedExpr.Expr.binary (op.syntax sa sb).binOpName false left right
+    (.binop op.raw a b : RawExpr).orderNamed funs = .ok (.binop op.raw a' b') ∧
+      Nonempty (Input T R C (.binop op.raw a' b') (op.syntax sa sb)) ∧
+      Typed.inferN (n + 1) Γ (op.syntax sa sb) = some ⟨τ, dt⟩ ∧
+      built.erase = dt.toR ∧ built.mode [] = false ∧
+      (∀ path, built.mode (0 :: 0 :: path) = ma path) ∧
+      (∀ path, built.mode (1 :: 0 :: path) = mb path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 2) plan known = Source.withLibraryCalldata known τ (do
+          let (x, y) ← match G.pipeline with
+            | .legacy => do let y ← right.eval G F fuel plan known
+                            let x ← left.eval G F fuel plan known
+                            pure (x, y)
+            | .viaIR => do let x ← left.eval G F fuel plan known
+                           let y ← right.eval G F fuel plan known
+                           pure (x, y)
+          return .val (← Source.EM.lift (Source.binVal false (op.syntax sa sb).binOpName
+            (← Source.getV x) (← Source.getV y))))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_wrapping C op ha hb ca cb
+  refine ⟨run, carrier, ?_, rfl, rfl, (fun _ => rfl), (fun _ => rfl), ?_⟩
+  · rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, ia, ib]
+    exact ArithmeticInference.inferBin_arith kind common numeric division
+  · intro G F fuel plan known
+    apply AnnotatedExpr.Expr.eval_binary
+    cases op <;> rfl
+
+/-- Constant collapse is an actual separate branch: no inferred child or
+runtime child slot is required, even when the raw wrapping carrier survives. -/
+theorem orderNamed_wrapping_const (C : Contract) (op : WrapOp)
+    {funs a b a' b' sa sb q}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op.raw a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop op.raw a b)) b = .ok b')
+    (ca : Input T R C a' sa) (cb : Input T R C b' sb)
+    (constant : (op.syntax sa sb).const = some q) :
+    ∃ dt : Typed Γ (op.syntax sa sb) (.rational q),
+      (.binop op.raw a b : RawExpr).orderNamed funs = .ok (.binop op.raw a' b') ∧
+      Nonempty (Input T R C (.binop op.raw a' b') (op.syntax sa sb)) ∧
+      (∀ n, Typed.inferN (n + 1) Γ (op.syntax sa sb) = some ⟨.rational q, dt⟩) ∧
+      dt.toR = .const q ∧
+      (∀ (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk dt.toR mode).eval G F (fuel + 1) plan known = pure (.const q)) := by
+  have address : (op.syntax sa sb).isAddressLit = false := by cases op <;> rfl
+  have hex : (op.syntax sa sb).hexLen? = none := by cases op <;> rfl
+  obtain ⟨run, carrier⟩ := orderNamed_wrapping C op ha hb ca cb
+  refine ⟨.const constant address hex, run, carrier, ?_, rfl, ?_⟩
+  · intro n
+    exact ArithmeticInference.inferN_const constant address hex
+  · intro mode G F fuel plan known
+    change AnnotatedExpr.evalE G F (fuel + 1) mode (.const q) plan known = _
+    cases known <;> rfl
+
+/-- Wrapping power retains the real base conversion, the amount's original
+index and both independent child modes, with the actual inference guards. -/
+theorem orderNamed_wrapping_pow (C : Contract)
+    {funs a b a' b' sa sb τa τb n}
+    {da : Typed Γ sa τa} {db : Typed Γ sb τb}
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop .powW a b)) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.binop .powW a b)) b = .ok b')
+    (ca : Input T R C a' sa) (cb : Input T R C b' sb)
+    (constant : (Syn.exp sa sb).const = none)
+    (ia : Typed.inferN n Γ sa = some ⟨τa, da⟩)
+    (ib : Typed.inferN n Γ sb = some ⟨τb, db⟩)
+    (integer : τa.shiftTy.isInt = true) (amount : τb.isAmount = true)
+    (both : (sa.const.isSome && sb.const.isSome) = false)
+    (ma mb : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.exp sa sb) τa.shiftTy := .exp rfl da db integer amount both
+    let base := (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa).convert ambient Source.shiftTy_conv
+    let exponent : AnnotatedExpr.Expr Γ.env Γ.tys τb := ⟨db.toR, mb⟩
+    let built := AnnotatedExpr.Expr.shiftLike .exp false base exponent amount
+    (.binop .powW a b : RawExpr).orderNamed funs = .ok (.binop .powW a' b') ∧
+      Nonempty (Input T R C (.binop .powW a' b') (.exp sa sb)) ∧
+      Typed.inferN (n + 1) Γ (.exp sa sb) = some ⟨τa.shiftTy, dt⟩ ∧
+      built.erase = dt.toR ∧ built.mode [] = false ∧
+      (∀ path, built.mode (0 :: 0 :: path) = ma path) ∧
+      (∀ path, built.mode (1 :: path) = mb path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 2) plan known = Source.withLibraryCalldata known τa.shiftTy (do
+          let (x, y) ← match G.pipeline with
+            | .legacy => do let y ← exponent.eval G F fuel plan known
+                            let x ← base.eval G F fuel plan known
+                            pure (x, y)
+            | .viaIR => do let x ← base.eval G F fuel plan known
+                           let y ← exponent.eval G F fuel plan known
+                           pure (x, y)
+          return .val (← Source.EM.lift (Source.shiftVal false .exp
+            (← Source.EM.lift y.amount) (← Source.getV x))))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_wrapping C .pow ha hb ca cb
+  refine ⟨run, carrier, ?_, rfl, rfl, (fun _ => rfl), (fun _ => rfl), ?_⟩
+  · rw [ArithmeticInference.inferN_bin rfl, ArithmeticInference.tryConst_none constant,
+      Option.orElse_none, ia, ib]
+    exact ArithmeticInference.inferBin_exp rfl integer amount both
+  · intro G F fuel plan known
+    exact AnnotatedExpr.Expr.eval_shiftLike G F fuel .exp false _ _ amount plan known
 
 /-- Array allocation normalization keeps the actual type-name lookup and size carrier. -/
 theorem orderNamed_newArr (C : Contract) {funs U n n' t s}
