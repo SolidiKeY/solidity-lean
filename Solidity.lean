@@ -7,6 +7,8 @@ import Solidity.AST
 import Solidity.Automation.H28.Chain
 import Solidity.Automation.H28.Context
 import Solidity.Automation.H28.Prove
+import Solidity.Automation.Summary.Run
+import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryCache
 import Solidity.Automation.SummaryContracts
 import Solidity.Automation.SummaryTests
@@ -2274,14 +2276,18 @@ import Solidity.Correctness.Lowering.Total.Decode.Self
 import Solidity.Correctness.Lowering.Total.Decode.Spelling
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Assign
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Tuple
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Fuel
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
 import Solidity.Correctness.Lowering.Total.Decode.Tables
 import Solidity.Correctness.Lowering.Total.Decode.Widths
 import Solidity.Correctness.Lowering.Total.Decode.WithExpr
 import Solidity.Correctness.Lowering.Total.EnumDecode
 import Solidity.Correctness.Lowering.Total.EnumUseDecode
+import Solidity.Correctness.Lowering.Total.ExecutionObservation
 import Solidity.Correctness.Lowering.Total.FunctionTypeDecode
 import Solidity.Correctness.Lowering.Total.FunctionTypeFuelLaws
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
@@ -2293,6 +2299,7 @@ import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
+import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Correctness.Lowering.Total.Production
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Rows
@@ -3765,6 +3772,7 @@ import Solidity.Semantics.Deploy
 import Solidity.Semantics.Dispatch
 import Solidity.Semantics.Ends
 import Solidity.Semantics.EntryReturn
+import Solidity.Semantics.ExecutionObservation
 import Solidity.Semantics.ExternalReturnBytes
 import Solidity.Semantics.ExternalTryWitness
 import Solidity.Semantics.Heap
@@ -3927,6 +3935,7 @@ import Solidity.Source.ElaborateExamples
 import Solidity.Source.Elaborated
 import Solidity.Source.Eval
 import Solidity.Source.Examples
+import Solidity.Source.ExecutionObservation
 import Solidity.Source.ExprProgress
 import Solidity.Source.ExpressionTyping
 import Solidity.Source.FailureCursor
