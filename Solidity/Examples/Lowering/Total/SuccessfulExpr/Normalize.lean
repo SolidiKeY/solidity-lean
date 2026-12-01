@@ -716,4 +716,20 @@ example (G : Glob callΓ.env) (F : Fr) (mode : Decode.AnnotatedExpr.Mode)
   rw [Source.callInternal, missing]
   rfl
 
+private def internalEntry : CallSpelling :=
+  ⟨"#internal", fun _ => some (.call (.ident "f") (.positional nums12))⟩
+
+-- Registration may generate two typed arguments from an empty selected raw list.
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.named "#internal" [] [.binop .addW (.num 1) (.num 2)] : RawExpr).orderNamed
+        [("#internal", { params := [], body := [] })] = .ok (.call "#internal" []) ∧
+      ExprX T [internalEntry] (.call "#internal" []) (.call (.ident "f") (.positional nums12)) ∧
+      Typed.inferN 4 callΓ (.call (.ident "f") (.positional nums12)) = some ⟨.tuple [], dt⟩ ∧
+      (internalBuilt mode).erase = dt.toR := by
+  have h := orderNamed_claimed_internal_infer_eval (Γ := callΓ) (T := T) (R := [internalEntry])
+    (funs := [("#internal", { params := [], body := [] })]) (f := "#internal") (g := "#internal")
+    (ns := []) (args := [.binop .addW (.num 1) (.num 2)]) (target := "f") (da := internalArgs) (n := 3)
+    rfl rfl rfl rfl rfl rfl rfl internalSelected internalSig mode false
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
