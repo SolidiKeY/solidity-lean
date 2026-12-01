@@ -443,4 +443,45 @@ example (C : Contract) (unc : Bool) (Γ : ECtx) (e fnOut byteOut out : RawExpr)
     ElabCallHeight.height out ≤ 2112 * ElabCallHeight.height e :=
   ElabV3.fnPure_bytes_narrow_height C unc Γ e fnOut byteOut out hf hb hn
 
+/-- Quantified invariants are not erased by mapping the loop's ordinary expressions. -/
+example (qinv : List RawInv) :
+    (RawStmt.loop { qinv := qinv } (.num 0) []).mapExprsM
+      (fun _ => Except.ok (.num 1) : RawExpr → Except String RawExpr) =
+      .ok (.loop { qinv := qinv } (.num 1) []) := rfl
+
+/-- A declaring send still checks its destination even though `exprs` omits it. -/
+example :
+    (RawStmt.send (some (.named "uint256")) (.name "destination") (.num 0) (.num 0) false).mapExprsM
+      (fun e => match e with | .name _ => Except.error "target" | _ => .ok e) =
+      (Except.error "target" : Except String RawStmt) := rfl
+
+/-- Replacing ordinary loop expressions by a literal still retains the height
+of quantified invariants through the generic maximum bound. -/
+example (spec : RawLoopSpec) (c : RawExpr) (body : List RawStmt) (out : RawStmt)
+    (h : (RawStmt.loop spec c body).mapExprsM
+      (fun _ => Except.ok (.num 0) : RawExpr → Except String RawExpr) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤
+      ElabCallHeight.heights (RawStmt.loop spec c body).exprs := by
+  have hb := ElabV3.mapExprsM_weighted_height 1 (by decide)
+    (fun _ => Except.ok (.num 0)) (by
+      intro a b hab
+      cases hab
+      have := ElabCallHeight.height_pos a
+      simpa only [ElabCallHeight.height, Nat.one_mul] using this) _ out h
+  simpa only [Nat.one_mul] using hb
+
+/-- Statement byte conversion and narrowing compose without a node-sum premise. -/
+example (C : Contract) (Γb Γn : ECtx) (unc : Bool) (s b out : RawStmt)
+    (hb : bytesStmt C Γb s = .ok b) (hn : b.mapExprsM (narrowPure C unc Γn) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ 176 * ElabCallHeight.heights s.exprs + 110 :=
+  ElabV3.bytesStmt_narrow_weighted_height C Γb Γn unc s b out hb hn
+
+/-- The non-call fallback of the special function-value branch keeps the original
+arguments; it does not need a premise that function preprocessing preserves calls. -/
+example (C : Contract) (Γ : ECtx) (args : List RawExpr) (n : Nat)
+    (h : fnPure C Γ (.call callValueName args) = .ok (.num n)) :
+    ElabCallHeight.heights (RawStmt.call (.name callValueName) args).exprs ≤
+      12 * ElabCallHeight.heights (RawStmt.call (.name callValueName) args).exprs + 108 :=
+  ElabV3.fnPure_statement_call_height C Γ callValueName args (.num n) h
+
 end Solidity.Examples.ElabTotalMeasureV3
