@@ -2286,6 +2286,6 @@ deadline. Native local initialize is not proof
 or paired VS Code/Dafny appearance/macOS evidence. Digest-only CI uses frozen
 probe fixtures, not restored native evidence.
 
-Source/assets and executable/test bindings invalidate stale classifications.
-Inventory saves remain readable, but stale annotations require `--record` to
-rerun all probes before audit acceptance.
+Hashes bind record provenance. CI reruns all491 on current inputs
+and checks status, mode and reason. Changed payloads still need `--record`.
+Source/probe hashes must stay stable throughout execution.
