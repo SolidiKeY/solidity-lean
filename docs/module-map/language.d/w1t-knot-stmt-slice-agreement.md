@@ -15,3 +15,11 @@ all returned states. They establish no rank decrease or knot stability.
 External real-site rank obligations, statement-1 closure and non-slice dispatch
 remain with that arm. `elabStmtPClosedWith_self_agree` separately erases an
 arbitrary original direct self callback using the production independence theorem.
+
+At the rewritten array or resumed `abi.decode` tuple, discharge the premise
+about the inner `elabStmtPWith` using the Stmt arm's non-slice dispatch proof
+at that exact statement. This is not a call to the original `rc.elabStmtP`
+field, and does not ask for a synthetic self-callback rank decrease. The
+actual `rc.elabStmtsP pre` invocation remains an external real site. Its
+continuation premise is guarded by the whole opening/prelude prefix's `Out`,
+so a refused opening or prelude needs no resumed-arm agreement.
