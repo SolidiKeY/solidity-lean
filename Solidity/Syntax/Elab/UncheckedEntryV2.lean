@@ -3,9 +3,10 @@ import Solidity.Syntax.Elab.Stmt
 /-!
 # Unchecked caller entry, v2
 
-Additive entry helpers. The callback producer and its consumer contract are
-under construction; these helpers alone are not a production or simulation
-certificate. Existing elaboration and registered goals are unchanged.
+Additive versioned entry reusing the existing elaborator callbacks. Consumer
+contracts and full-domain correctness remain under review; the implementation
+and helper equations are not a simulation certificate. Existing elaboration
+and registered goals are unchanged.
 -/
 namespace Solidity.UncheckedEntryV2
 
@@ -169,5 +170,128 @@ theorem updateStmt_context {C : Contract} (n : Nat) (s u : SStmt C)
        all_goals first
          | (subst u; exact ⟨rfl, rfl⟩)
          | (rcases hu with rfl | rfl <;> exact ⟨rfl, rfl⟩))
+
+/-- Wide signed wrapping shells need no fresh local in a loop condition.
+Only shells produced by the existing helper are changed; source operand casts
+and narrow widths remain intact. Defer errors to the original validation stage. -/
+private def wideLoopExpr (C : Contract) (Γ : ECtx) (e : RawExpr) : RawExpr :=
+  Id.run (e.mapM fun e => pure <| match e with
+    | .binop op _ _ =>
+      if intTyOf C Γ e == some (.int, 256) &&
+          (op matches .addW | .subW | .mulW | .powW) then
+        match narrowWrapNode C true Γ e with
+        | .ok (.call "int" [.binop op a b]) =>
+          let word : RawExpr → RawExpr
+            | .call "uint" [x] => .unop .toUint x
+            | x => x
+          .unop .toInt (.binop op (word a) (if op == .powW then b else word b))
+        | _ => e
+      else e
+    | _ => e)
+
+/-- Rewrite only the terminal update; its optional final width guard is
+redundant once that update wraps. Prefix captures and guards stay untouched.
+Only the exact helper suffix shape may use this internal rewrite; its
+equations still need verification before publication. -/
+private def updateSuffix {C : Contract} (n : Nat) (p : SProg C) : SProg C :=
+  match p.getLast? with
+  | none => p
+  | some last =>
+    match last with
+    | ⟨_, _, .opAssign ..⟩ | ⟨_, _, .incDec ..⟩ | ⟨_, _, .assignIncDec ..⟩ =>
+      p.dropLast ++ updateStmt n last
+    | _ =>
+      if n < 256 then
+        let body := p.dropLast
+        match body.getLast? with
+        | none => p
+        | some s => match s with
+          | ⟨_, _, .opAssign ..⟩ | ⟨_, _, .incDec ..⟩ | ⟨_, _, .assignIncDec ..⟩ => body.dropLast ++ updateStmt n s
+          | _ => p
+      else p
+
+section
+variable (C : Contract) [FreshNames]
+
+private def updateResult (target : RawExpr) (action : ElabM (SProg C)) : ElabM (SProg C) := do
+  let p ← action
+  let n := widthIn C (← ctx) target
+  pure (updateSuffix n p)
+
+private def updateArm (emit : RawStmt → ElabM (SProg C)) (s : RawStmt) : ElabM (SProg C) :=
+  match s with
+  | .opAssign op l _ =>
+    if op matches .add | .sub | .mul | .div then updateResult C l (emit s)
+    else emit s
+  | .incDec _ l | .assignIncDec _ _ l => updateResult C l (emit s)
+  | _ => emit s
+
+/-- Checked scopes use the original computation, including every state layer
+and error. This also dispatches callee and recursive frames after their
+existing helpers reset the reader. -/
+def inMode {α : Type} (unchecked checked : ElabM α) : ElabM α :=
+  fun sc => if sc.unchecked then unchecked sc else checked sc
+
+private def callbacks
+    (hoist : RawExpr → ElabM (SProg C × RawExpr))
+    (stmt : RawStmt → ElabM (SProg C))
+    (call : (f : String) → (args : List RawExpr) → (res : Option (Var × PrimTy)) →
+      (resW : Nat) → (targets ctor resNew selfFrame : Bool) →
+      ElabM (SProg C × Option (NCtx × RefTy × Var × Bool) × List (Var × LocalTy))) : ElabRec C :=
+  let h := fun e => inMode (hoist e) (Solidity.hoist C e)
+  let s := fun e => inMode (stmt e) (Solidity.elabStmtP C e)
+  let c := fun f args res resW targets ctor resNew selfFrame =>
+    inMode (call f args res resW targets ctor resNew selfFrame)
+      (Solidity.elabCallRet C f args res resW targets ctor resNew selfFrame)
+  let base := elabRecWithProducers C (elabRecWithCallbacks C h s @c)
+    (panicProducerWithCallbacks C s @c)
+  { base with elabStmt1 := updateArm C base.elabStmt1 }
+
+local instance {α : Type} : Inhabited (ElabM α) := ⟨fun _ _ => .error ""⟩
+mutual
+private partial def hoistUnchecked (e : RawExpr) : ElabM (SProg C × RawExpr) := do
+  let rc := callbacks C hoistUnchecked stmtUnchecked callUnchecked
+  let (p, r) ← hoistWith C rc e
+  match e with
+  | .incDec .. => pure (updateSuffix (widthIn C (← ctx) r) p, r)
+  | _ => pure (p, r)
+
+private partial def stmtUnchecked (s : RawStmt) : ElabM (SProg C) :=
+  match s with
+  | .checked .checking _ =>
+    withReader (fun sc => { sc with unchecked := false }) (Solidity.elabStmtP C s)
+  | .checked .ignoring _ | .unchecked _ => Solidity.elabStmtP C s
+  | s => do
+    let Γ ← ctx
+    let s := match s with
+      | .loop spec cond body => .loop spec (wideLoopExpr C Γ cond) body
+      | s => s
+    elabStmtPClosedWith C
+      (callbacks C hoistUnchecked stmtUnchecked callUnchecked) s
+
+private partial def callUnchecked (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (resW : Nat) (targets ctor resNew selfFrame : Bool) :
+    ElabM (SProg C × Option (NCtx × RefTy × Var × Bool) × List (Var × LocalTy)) :=
+  elabCallRetWith C (callbacks C hoistUnchecked stmtUnchecked callUnchecked)
+    f args res resW targets ctor resNew selfFrame
+end
+
+/-- Single-statement entry with the same checked dispatch. -/
+def elabStmtP (s : RawStmt) : ElabM (SProg C) :=
+  inMode (elabStmtsPWith C (stmtUnchecked C) (prepareList [s])) (Solidity.elabStmtP C s)
+
+/-- Versioned entry. Raw lowering precedes this call, unchanged; preprocessing
+runs exactly once, before compiler-generated helpers. The checked branch is
+the original producer, not a reconstruction of its elaborator. -/
+def elabStmtsP (ss : List RawStmt) : ElabM (SProg C) :=
+  inMode (elabStmtsPWith C (stmtUnchecked C) (prepareList ss)) (Solidity.elabStmtsP C ss)
+
+/-- Exact checked-reader compatibility, including both mutable state layers. -/
+theorem elabStmtsP_checked (ss : List RawStmt) (sc : ElabScope) (h : sc.unchecked = false) :
+    (elabStmtsP C ss).run sc = (Solidity.elabStmtsP C ss).run sc := by
+  simp only [elabStmtsP, inMode, ReaderT.run, h]
+  rfl
+end
+
 
 end Solidity.UncheckedEntryV2

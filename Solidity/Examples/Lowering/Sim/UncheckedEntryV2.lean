@@ -40,63 +40,6 @@ example (spec : RawLoopSpec) :
   simp only [prepareEntry, prepareList, prepareStmt, arithmetic, assignment]
   rfl
 
--- Intrinsic helper checks only: no producer linkage or Source simulation claim.
-private def wrapProbe (p : PrimTy) (n : Nat) (op : BinOp) (a b : Int) :
-    Option (Except THalt Int) := do
-  if ha : p.inRange a = true then
-    if hb : p.inRange b = true then
-      let C : Contract := { vars := [] }
-      let v ← wrappingValue (C := C) (Γ := []) n op p
-        (.simple (.lit a ha)) (.simple (.lit b hb))
-      let value : p.Denote → Int := match p with
-        | .uint | .int => fun x => x.1
-        | .bool => fun _ => 0
-      some ((v.evalT (State.init C)).map value)
-    else none
-  else none
-
-private def wrapsTo (p : PrimTy) (n : Nat) (op : BinOp) (a b expected : Int) : Bool :=
-  match wrapProbe p n op a b with
-  | some (.ok actual) => actual == expected
-  | _ => false
-
-#guard wrapsTo .uint 8 .add 255 1 0
-#guard wrapsTo .uint 8 .sub 0 1 255
-#guard wrapsTo .uint 8 .mul 128 2 0
-#guard wrapsTo .int 8 .add 127 1 (-128)
-#guard wrapsTo .int 8 .div (-128) (-1) (-128)
-#guard wrapsTo .int 256 .div (-(2^255)) (-1) (-(2^255))
-#guard (match wrapProbe .int 8 .div 1 0 with | some (.error .revert) => true | _ => false)
-#guard wrapsTo .uint 256 .add (2^256-1) 1 0
-#guard (wrapProbe .uint 8 .div 5 2).isNone
-
-private def bumpProbe (n : Nat) (op : IncDec) (initial expected : Nat)
-    (alias : Bool := true) (targetExpected : Nat := expected) :
-    Except String (Option THalt) := do
-  letI : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
-  let C : Contract := { vars := [] }
-  let Γ : NCtx := [(.user "result", .val .uint), (.user "target", .val .uint)]
-  let target : Idx Γ.ctx (.val .uint) := if alias then .here else .there .here
-  let p := updateStmt (C := C) n (.of Γ (.assignIncDec .here op rfl (.local target) rfl))
-  if h : PrimTy.uint.inRange (expected : Int) = true then do
-    if ht : PrimTy.uint.inRange (targetExpected : Int) = true then do
-      let guards : SProg C :=
-        [.of Γ (.require (.binop .eqB rfl rfl
-          (.simple (.local .here)) (.simple (.lit expected h)))),
-         .of Γ (.require (.binop .eqB rfl rfl
-          (.simple (.local target)) (.simple (.lit targetExpected ht))))]
-      let ⟨_, code⟩ ← SProg.chain [.user "result", .user "target"]
-        [.val .uint, .val .uint] (p ++ guards)
-      let state := ((State.init C).push (t := .val .uint) (uintOfNat initial)).push
-        (t := .val .uint) (uintOfNat (if alias then initial else 0))
-      pure (code.runF 20 state).halt?
-    else throw "invalid target expectation"
-  else throw "invalid result expectation"
-
-#guard (match bumpProbe 8 .postInc 255 255 with | .ok none => true | _ => false)
-#guard (match bumpProbe 8 .preInc 255 0 with | .ok none => true | _ => false)
-#guard (match bumpProbe 8 .postInc 255 255 false 0 with | .ok none => true | _ => false)
-
 -- A prepass alone is not the producer: this admitted signed loop must remain
 -- admitted by the eventual entry, without excluding it or changing v1.
 private def loopPreparation (prepared : Bool) : Except String Unit := do
@@ -126,5 +69,101 @@ theorem touch_then {C : Contract} {Γ : Ctx} {p q : PrimTy}
     simp only [Checked.touch, Checked.cmpU, Checked.cmpI, Val.evalT, h,
       BinOp.shortT, BinOp.evalT, BinOp.evalNum, BinOp.evalBool, TRes.ofOpt, bind, Except.bind,
       pure, Except.pure, ite_self]
+
+-- Executable regressions traverse the actual lowering, elaboration and placement
+-- computations. They are intrinsic-run checks, not Source simulation or EVM claims.
+private def execute (unc : Bool) (p : PrimTy) (width : Nat) (av bv : Int) (body : List RawStmt)
+    (funs : List (Solidity.Name × FunDecl) := []) :
+    Except String (Option THalt) :=
+  letI : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
+  do
+    let C : Contract := { vars := [], funs := funs }
+    let operandA ← if h : p.inRange av = true then pure (PrimTy.ofLit p av h)
+      else throw "invalid test operand a"
+    let operandB ← if h : p.inRange bv = true then pure (PrimTy.ofLit p bv h)
+      else throw "invalid test operand b"
+    let locals : ECtx := [("z", .val p width), ("a", .val p width),
+      ("b", .val p width)]
+    let action : ElabM (SProg C) := do
+      let lowered ← lowerLoops none body
+      Solidity.UncheckedEntryV2.elabStmtsP C lowered
+    let emitted ← action.runFrom' { funs := funs, unchecked := unc } (locals, 0)
+    let ⟨_, code⟩ ← SProg.chain [.user "z", .user "a", .user "b"]
+      [.val p, .val p, .val p] emitted
+    let initial := (((State.init C).push (t := .val p) operandB).push
+      (t := .val p) operandA).push (t := .val p) (PrimTy.dflt p)
+    pure (code.runF 200 initial).halt?
+
+private def expectZ (n : Int) : RawStmt :=
+  .require (.binop .eqB (.name "z")
+    (if n < 0 then .unop .neg (.num n.natAbs) else .num n.toNat))
+
+private def compound (op : BinOp) (expected : Int) : List RawStmt :=
+  [.assign (.name "z") (.name "a"), .opAssign op (.name "z") (.name "b"), expectZ expected]
+
+-- Exact intrinsic outcomes from the actual versioned producer.
+#guard (match execute false .uint 256 2 3 [assignment, expectZ 5] with | .ok (none) => true | _ => false)
+#guard (match execute true .uint 256 2 3 [assignment, expectZ 5] with | .ok (none) => true | _ => false)
+#guard (match execute false .uint 256 (2^256-1) 1 [assignment] with | .ok (some .revert) => true | _ => false)
+#guard (match execute true .uint 256 (2^256-1) 1 [assignment, expectZ 0] with | .ok (none) => true | _ => false)
+#guard (match execute true .uint 256 (2^256-1) 1 [.checked .checking [assignment]] with | .ok (some .panic) => true | _ => false)
+#guard (match execute true .uint 8 255 1 [assignment, expectZ 0] with | .ok (none) => true | _ => false)
+#guard (match execute false .uint 8 255 1 [assignment] with | .ok (some .revert) => true | _ => false)
+#guard (match execute true .uint 8 255 1 [.assign (.name "z") (.name "a"),
+  .opAssign .add (.name "z") (.name "b"), expectZ 0] with | .ok (none) => true | _ => false)
+
+-- Signed wide loop admission: no synthetic statement prelude is allowed.
+#guard (match execute false .int 256 1 2
+  [.loop {} (.binop .lt arithmetic (.num 0)) []] with | .ok (none) => true | _ => false)
+#guard (match execute true .int 256 1 2
+  [.loop {} (.binop .lt arithmetic (.num 0)) []] with | .ok (none) => true | _ => false)
+-- Preserve the index before the assigned increment changes z.
+private def aliasIncrement : List RawStmt :=
+  [.declMemory (.array (.named "uint8")) "xs"
+      (some (.newArr (.array (.named "uint8")) (.num 1))),
+   .assign (.index (.name "xs") (.num 0)) (.num 1),
+   .assignIncDec (.name "z") .postInc (.index (.name "xs") (.name "z")),
+   expectZ 1,
+   .require (.binop .eqB (.index (.name "xs") (.num 0)) (.num 2))]
+#guard (match execute true .uint 8 0 0 aliasIncrement with | .ok (none) => true | _ => false)
+#guard (match execute true .uint 8 5 2 [.assign (.name "z") (.name "a"),
+  .opAssign .div (.name "z") (.name "b"), expectZ 2] with | .ok (none) => true | _ => false)
+#guard (match execute true .uint 8 5 0 [.assign (.name "z") (.name "a"),
+  .opAssign .div (.name "z") (.name "b")] with | .ok (some .revert) => true | _ => false)
+
+#guard (match execute true .int 256 (2^255-1) 1
+    [.loop {} (.binop .lt arithmetic (.num 0))
+      [.assign (.name "z") (.num 1), .brk], expectZ 1] with
+  | .ok none => true | _ => false)
+
+
+-- These full-pipeline checks replace the earlier isolated wrapping/bump probes.
+#guard (match execute true .uint 8 0 1 (compound .sub 255) with | .ok none => true | _ => false)
+#guard (match execute true .uint 8 128 2 (compound .mul 0) with | .ok none => true | _ => false)
+#guard (match execute true .int 8 127 1 (compound .add (-128)) with | .ok none => true | _ => false)
+#guard (match execute true .int 8 (-128) (-1) (compound .div (-128)) with | .ok none => true | _ => false)
+#guard (match execute true .int 256 (-(2^255)) (-1) (compound .div (-(2^255))) with | .ok none => true | _ => false)
+#guard (match execute true .int 8 1 0
+    [.assign (.name "z") (.name "a"), .opAssign .div (.name "z") (.name "b")] with | .ok (some .revert) => true | _ => false)
+#guard (match execute true .uint 8 255 0 [.assign (.name "z") (.name "a"),
+  .assignIncDec (.name "z") .postInc (.name "z"), expectZ 255] with | .ok none => true | _ => false)
+#guard (match execute true .uint 8 255 0 [.assign (.name "z") (.name "a"),
+  .assignIncDec (.name "z") .preInc (.name "z"), expectZ 0] with | .ok none => true | _ => false)
+#guard (match execute true .uint 8 255 0 [.assignIncDec (.name "z") .postInc (.name "a"),
+  expectZ 255, .require (.binop .eqB (.name "a") (.num 0))] with | .ok none => true | _ => false)
+
+
+#guard (match execute true .uint 8 255 1
+    [.assign (.name "z") (.binop .add (.incDec .postInc (.name "a")) (.name "b")),
+     expectZ 0, .require (.binop .eqB (.name "a") (.num 0))] with | .ok none => true | _ => false)
+#guard (match execute true .int 256 1 2
+    [.loop {} (.binop .lt (.binop .add (.call "int" [.name "a"]) (.name "b")) (.num 0)) []] with
+  | .error msg => msg.endsWith "and is evaluated again each iteration" | _ => false)
+private def checkedCallee : FunDecl :=
+  { params := [("x", .prim .uint)], rets := [("y", .prim .uint)],
+    body := [.ret (some (.binop .add (.name "x") (.num 1)))] }
+#guard (match execute true .uint 256 (2^256-1) 1
+    [.assign (.name "z") (.call "f" [.name "a"])] [("f", checkedCallee)] with
+  | .ok (some .revert) => true | _ => false)
 
 end Solidity.Examples.Lowering.Sim.UncheckedEntryV2
