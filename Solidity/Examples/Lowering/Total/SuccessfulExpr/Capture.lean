@@ -135,4 +135,130 @@ example : ECtx.toNCtx [("se1", .val .uint 32 [("#bytes", 4)])] =
     (x := .fresh "se" 1) (locals' := [("se1", .val .uint 32 [("#bytes", 4)])])
     (next' := 2) (memo' := {}) rfl
 
+private theorem synth_scalar_head (p : PrimTy) (x : String) (bits : Nat)
+    (ws : List (String × Nat)) :
+    synth C (ECtx.toNCtx [(x, .val p bits ws)]) (.name x) =
+      .ok (.val p (.simple (.local .here))) := by
+  simp [synth, ECtx.toNCtx, LocalTy.toLTy, NCtx.lookupTy, NCtx.idx, NCtx.find, Except.map]
+  rfl
+
+/-- The doubled address markers participate in the checked context bridge;
+they are neither normalized nor excluded by the frozen-table refusal above. -/
+theorem source_address_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    ScalarContext (("se1", doubled) :: marked) (("se1", .address false) :: sourceLocals) := by
+  have ht := synth_scalar_head .uint "a" 256 [("#address", 20)]
+  have ho := Outcome.scalar (C := C) (e := .name "a") (locals := marked) (next := 1)
+    .uint (.simple (.local .here)) ⟨_, ht, rfl⟩ rfl
+  have hb := scalar_context_outcome C (.address false) S sourceLocals (T := T) (R := R)
+    (d := .loc rfl rfl) ⟨.name "a", rfl⟩ ht rfl rfl rfl
+    (.cons "a" (.ofKind (.address false) _ rfl) .nil) ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, hc, _, _⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at hc
+    exact hc
+
+/-- The concrete Boolean elementary declaration uses actual child inference. -/
+theorem source_bool_decl : ∃ d, StmtD.inferSimple S (k := .body) [("b", .bool)]
+    (.declVar (.varDecl (.elem .bool) none "se1") (.some (.ident "b"))) =
+      some ⟨[("se1", .bool), ("b", .bool)], d⟩ :=
+  ScalarKind.infer_decl .boolean S [("b", .bool)] "se1" (d := .loc rfl rfl) rfl
+
+/-- The fixed-bytes declaration uses actual Source child inference. -/
+theorem source_bytes_decl : ∃ d, StmtD.inferSimple S (k := .body)
+    [("b", .fixedBytes 4 (by decide))]
+    (.declVar (.varDecl (.elem (.fixedBytes 4 (by decide))) none "se1") (.some (.ident "b"))) =
+      some ⟨[("se1", .fixedBytes 4 (by decide)), ("b", .fixedBytes 4 (by decide))], d⟩ :=
+  ScalarKind.infer_decl (.bytes 4 (by decide)) S [("b", .fixedBytes 4 (by decide))] "se1"
+    (d := .loc rfl rfl) rfl
+
+example : ScalarBinding (.val .uint 32 [("#bytes", 4), ("#bytes", 4)])
+    (.fixedBytes 4 (by decide)) := .ofKind (.bytes 4 (by decide)) _ rfl
+
+/-- A bytes marker cannot repair the wrong retained bit width. -/
+theorem bytes_width_refused : ¬ ScalarBinding (.val .uint 24 [("#bytes", 4)])
+    (.fixedBytes 4 (by decide)) := by
+  generalize ht : LocalTy.val .uint 24 [("#bytes", 4)] = t
+  generalize hτ : STy.fixedBytes 4 (by decide) = τ
+  intro h
+  cases h with
+  | ofKind k ws hm =>
+    cases k with
+    | boolean => cases ht
+    | integer i => cases hτ
+    | address p => cases p <;> cases hτ
+    | bytes n hn => cases hτ; cases ht
+
+/-- Conflicting rows deliberately do not give a unique reconstructed Source type:
+the child's actual inference selects the kind whose marker is preserved. -/
+example : ScalarBinding (.val .uint 256 [("#address", 20), ("#bytes", 32)]) (.address false) ∧
+    ScalarBinding (.val .uint 256 [("#address", 20), ("#bytes", 32)]) (.fixedBytes 32 (by decide)) :=
+  ⟨.ofKind (.address false) _ rfl, .ofKind (.bytes 32 (by decide)) _ rfl⟩
+
+private def enumDecl : Decl := ⟨.enum, "E", none, true, .enum "E" "A" []⟩
+private def enumS : Source.Ctx := { env := ⟨[enumDecl]⟩, scope := none, locals := [] }
+private def enumLocals : ECtx := [("e", .val .uint 256 [("#enum", 1)])]
+private def enumSource : List (String × STy) := [("e", .enum ⟨none, "E"⟩)]
+
+-- The actual producer preserves duplicate enum markers too.
+#guard match result (.name "e") enumLocals with
+  | .ok (.name "se1", locals, 2) => locals ==
+      ("se1", .val .uint 256 [("#enum", 1), ("#enum", 1)]) :: enumLocals
+  | _ => false
+
+/-- Actual nominal lookup and child inference feed the enum context bridge. -/
+theorem source_enum_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    Context (("se1", .val .uint 256 [("#enum", 1), ("#enum", 1)]) :: enumLocals)
+      (("se1", .enum ⟨none, "E"⟩) :: enumSource) := by
+  have ht := synth_scalar_head .uint "e" 256 [("#enum", 1)]
+  have ho := Outcome.scalar (C := C) (e := .name "e") (locals := enumLocals) (next := 1)
+    .uint (.simple (.local .here)) ⟨_, ht, rfl⟩ rfl
+  have hb := enum_context_outcome C enumS enumSource ⟨"E", []⟩ enumDecl rfl rfl
+    (T := T) (R := R) (d := .loc rfl rfl) ⟨.name "e", rfl⟩ ht rfl rfl rfl
+    (.cons "e" (.enumeration _ _ rfl) .nil) ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, hc, _, _⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at hc
+    exact hc
+
+/-- Source refuses an initializer from a different enum despite identical
+producer marker spelling. Nominal identity is not inferred from that marker. -/
+theorem wrong_enum_refused : StmtD.inferSimple enumS (k := .body)
+    [("e", .enum ⟨none, "Other"⟩)]
+    (.declVar (.varDecl (.userType ⟨"E", []⟩) none "se1") (.some (.ident "e"))) = none :=
+  infer_declInit_conversion_refused enumS [("e", .enum ⟨none, "Other"⟩)] "se1"
+    (d := .loc rfl rfl) rfl rfl rfl rfl
+
+/-- The pointwise relation also keeps scalar and enum bindings in one context. -/
+example : Context [("e", .val .uint 256 [("#enum", 1)]), ("b", .val .bool 256 [])]
+    [("e", .enum ⟨none, "E"⟩), ("b", .bool)] :=
+  .cons "e" (.enumeration _ _ rfl)
+    (ScalarContext.toContext (.cons "b" (.ofKind .boolean _ rfl) .nil))
+
+/-- A scalar capture composes in a context that already contains an enum. -/
+theorem source_scalar_in_enum_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    Context [("se1", .val .bool 256 []), ("b", .val .bool 256 []),
+      ("e", .val .uint 256 [("#enum", 1)])]
+      [("se1", .bool), ("b", .bool), ("e", .enum ⟨none, "E"⟩)] := by
+  let locals : ECtx := [("b", .val .bool 256 []), ("e", .val .uint 256 [("#enum", 1)])]
+  let L : List (String × STy) := [("b", .bool), ("e", .enum ⟨none, "E"⟩)]
+  have ht : synth C locals.toNCtx (.name "b") =
+      .ok (.val .bool (.simple (.local .here))) := by
+    simp [locals, synth, ECtx.toNCtx, LocalTy.toLTy, NCtx.lookupTy, NCtx.idx, NCtx.find, Except.map]
+    rfl
+  have ho := Outcome.scalar (C := C) (e := .name "b") (locals := locals) (next := 1)
+    .bool (.simple (.local .here)) ⟨_, ht, rfl⟩ rfl
+  have hb := scalar_mixed_context_outcome C .boolean enumS L (T := T) (R := R)
+    (d := .loc rfl rfl) ⟨.name "b", rfl⟩ ht rfl rfl rfl
+    (.cons "b" (.scalar (.ofKind .boolean _ rfl)) (.cons "e" (.enumeration _ _ rfl) .nil)) ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, hc, _, _⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at hc
+    exact hc
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
