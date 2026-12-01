@@ -2272,7 +2272,12 @@ assignment's older391 count. Historical payload assessments remain unchanged.
 
 Each row executes a manifest/interface comparison, registration/source
 query, local stdio capability comparison or exact named assertion substitute;
-capabilities aggregate their constituent observations. Fail includes unmet
+capabilities aggregate their constituent observations. Capability summaries that
+consume injected registrations, assertions or constituents use `injected`; their
+evidence retains each constituent boundary. A mechanical `native` label denotes
+the primary local stdio initialize comparison only; accompanying named controls
+can still be injected. No such label implies native execution of the full row.
+Fail includes unmet
 original native/default/rendered/lifecycle/two-judge gates. Missing identifies a
 specific absent interface; marker searches alone cannot prove semantic absence.
 Three upstream test callsites are N/A. No full row passes, so no
