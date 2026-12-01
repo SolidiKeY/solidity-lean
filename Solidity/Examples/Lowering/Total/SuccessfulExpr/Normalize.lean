@@ -1142,4 +1142,115 @@ example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
     rfl rfl rfl rfl rfl rfl rfl internalSelected internalSig mode false
   exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
 
+private def unaryΓ (τ : STy) : Source.Ctx := { Γ with locals := [("x", τ)] }
+private def unaryLocal (τ : STy) : Typed (unaryΓ τ) (.ident "x") τ :=
+  ((Typed.inferN 2 (unaryΓ τ) (.ident "x")).get (by rfl)).2
+private def unaryI8 : IntTy := ⟨true, 8, by decide⟩
+private def unaryFixed : FixTy := ⟨true, 8, 0, by decide⟩
+private def notBuilt (mode : Decode.AnnotatedExpr.Mode) :=
+  annotatedUnary .not true (⟨(unaryLocal .bool).toR, mode⟩ : Decode.AnnotatedExpr.Expr _ _ .bool)
+private def negBuilt (checked : Bool) (mode : Decode.AnnotatedExpr.Mode) :=
+  annotatedUnary .neg checked
+    (⟨(unaryLocal (.int unaryI8)).toR, mode⟩ : Decode.AnnotatedExpr.Expr _ _ (.int unaryI8))
+private def bitsBuilt (mode : Decode.AnnotatedExpr.Mode) :=
+  annotatedUnary .bitNot true
+    (⟨(unaryLocal (.int IntTy.u8)).toR, mode⟩ : Decode.AnnotatedExpr.Expr _ _ (.int IntTy.u8))
+
+-- Join actual normalization to the chosen Boolean parent and its complete child annotation.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.unop .not (.name "x") : RawExpr).orderNamed [] = .ok (.unop .not (.name "x")) ∧
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.unop .not (.name "x"))
+        (.unaryPrefix .not (.ident "x"))) ∧
+      Typed.inferN 3 (unaryΓ .bool) (.unaryPrefix .not (.ident "x")) = some ⟨.bool, dt⟩ ∧
+      (notBuilt mode).erase = dt.toR ∧ (notBuilt mode).mode.child 0 = mode := by
+  have h := orderNamed_not_infer_eval (Γ := unaryΓ .bool) (T := T) (R := R) C
+    (funs := []) (a := .name "x") (da := unaryLocal .bool) (n := 2)
+    rfl (.existing (.name "x")) rfl mode true
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
+
+-- Signed, fixed and bitwise procedural branches retain their actual returned derivations.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, Typed.inferN 3 (unaryΓ (.int unaryI8)) (.unaryPrefix .neg (.ident "x")) =
+      some ⟨.int unaryI8, dt⟩ ∧ (negBuilt false mode).erase = dt.toR := by
+  have h := orderNamed_neg_int_infer_eval (Γ := unaryΓ (.int unaryI8)) (T := T) (R := R) C
+    (funs := []) (a := .name "x") (da := unaryLocal (.int unaryI8)) (n := 2)
+    rfl (.existing (.name "x")) rfl rfl rfl mode false
+  exact ⟨_, h.2.2.1, h.2.2.2.1⟩
+example (C : Contract) (T : Decode.Tables) (R : Registry) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, Typed.inferN 3 (unaryΓ (.fixed unaryFixed)) (.unaryPrefix .neg (.ident "x")) =
+      some ⟨.fixed unaryFixed, dt⟩ ∧
+      (annotatedUnary .neg true ⟨(unaryLocal (.fixed unaryFixed)).toR, mode⟩).erase = dt.toR := by
+  have h := orderNamed_neg_fixed_infer_eval (Γ := unaryΓ (.fixed unaryFixed)) (T := T) (R := R) C
+    (funs := []) (a := .name "x") (da := unaryLocal (.fixed unaryFixed)) (n := 2)
+    rfl (.existing (.name "x")) rfl rfl mode true
+  exact ⟨_, h.2.2.1, h.2.2.2.1⟩
+example (C : Contract) (T : Decode.Tables) (R : Registry) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, Typed.inferN 3 (unaryΓ (.int IntTy.u8)) (.unaryPrefix .bitNot (.ident "x")) =
+      some ⟨.int IntTy.u8, dt⟩ ∧ (bitsBuilt mode).erase = dt.toR := by
+  have h := orderNamed_bnot_infer_eval (Γ := unaryΓ (.int IntTy.u8)) (T := T) (R := R) C
+    (funs := []) (a := .name "x") (da := unaryLocal (.int IntTy.u8)) (n := 2)
+    rfl (.existing (.name "x")) rfl rfl rfl mode true
+  exact ⟨_, h.2.2.1, h.2.2.2.1⟩
+
+-- All state outside the result survives actual local unary evaluation under either pipeline.
+example (G : Glob (unaryΓ .bool).env) (F : Fr) (state : Source.St (unaryΓ .bool).env)
+    (mode : Decode.AnnotatedExpr.Mode) (b : Bool) :
+    ((notBuilt mode).eval G F 2).run (.cons (.bool b) .nil, state) =
+      (.ok (.val (.bool !b)), (.cons (.bool b) .nil, state)) := by
+  cases b <;> rfl
+example (G : Glob (unaryΓ (.int IntTy.u8)).env) (F : Fr)
+    (state : Source.St (unaryΓ (.int IntTy.u8)).env) (mode : Decode.AnnotatedExpr.Mode) :
+    ((bitsBuilt mode).eval G F 2).run (.cons (intWrap IntTy.u8 7) .nil, state) =
+      (.ok (.val (intWrap IntTy.u8 248)), (.cons (intWrap IntTy.u8 7) .nil, state)) := rfl
+example (G : Glob (unaryΓ (.int unaryI8)).env) (F : Fr)
+    (state : Source.St (unaryΓ (.int unaryI8)).env) (mode : Decode.AnnotatedExpr.Mode) :
+    ((negBuilt true mode).eval G F 2).run (.cons (intWrap unaryI8 (-128)) .nil, state) =
+      (.error (.revert (panicData .arithmetic)), (.cons (intWrap unaryI8 (-128)) .nil, state)) := rfl
+example (G : Glob (unaryΓ (.int unaryI8)).env) (F : Fr)
+    (state : Source.St (unaryΓ (.int unaryI8)).env) (mode : Decode.AnnotatedExpr.Mode) :
+    ((negBuilt false mode).eval G F 2).run (.cons (intWrap unaryI8 (-128)) .nil, state) =
+      (.ok (.val (intWrap unaryI8 (-128))), (.cons (intWrap unaryI8 (-128)) .nil, state)) := rfl
+
+-- A wrapping parent cannot overwrite the checked child mode or swallow its panic.
+private def nestedNegBuilt (inner : Bool) := annotatedUnary .neg false (negBuilt inner (fun _ => false))
+example (inner : Bool) :
+    ∃ dt : Typed (unaryΓ (.int unaryI8))
+        (.unaryPrefix .neg (.unaryPrefix .neg (.ident "x"))) (.int unaryI8),
+      Typed.inferN 4 (unaryΓ (.int unaryI8))
+        (.unaryPrefix .neg (.unaryPrefix .neg (.ident "x"))) = some ⟨_, dt⟩ ∧
+      (nestedNegBuilt inner).erase = dt.toR :=
+  ⟨.neg (.neg (unaryLocal _) rfl) rfl, rfl, rfl⟩
+example (G : Glob (unaryΓ (.int unaryI8)).env) (F : Fr)
+    (state : Source.St (unaryΓ (.int unaryI8)).env) :
+    ((nestedNegBuilt true).eval G F 3).run (.cons (intWrap unaryI8 (-128)) .nil, state) =
+      (.error (.revert (panicData .arithmetic)), (.cons (intWrap unaryI8 (-128)) .nil, state)) := rfl
+example (G : Glob (unaryΓ (.int unaryI8)).env) (F : Fr)
+    (state : Source.St (unaryΓ (.int unaryI8)).env) :
+    ((nestedNegBuilt false).eval G F 3).run (.cons (intWrap unaryI8 (-128)) .nil, state) =
+      (.ok (.val (intWrap unaryI8 (-128))), (.cons (intWrap unaryI8 (-128)) .nil, state)) := rfl
+
+-- Zero helper fuel and actual wrong-type guards remain refusals.
+example (G : Glob (unaryΓ .bool).env) (F : Fr) (mode : Decode.AnnotatedExpr.Mode) :
+    (notBuilt mode).eval G F 1 = EM.halt .timeout := rfl
+example : Typed.inferN 3 (unaryΓ (.int IntTy.u8)) (.unaryPrefix .not (.ident "x")) = none := rfl
+example : Typed.inferN 3 (unaryΓ (.int IntTy.u8)) (.unaryPrefix .neg (.ident "x")) = none := rfl
+example : Typed.inferN 3 (unaryΓ .bool) (.unaryPrefix .bitNot (.ident "x")) = none := rfl
+
+-- A whole constant branch collapses before runtime children, at positive parent inference fuel.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.unop .neg (.num 3) : RawExpr).orderNamed [] = .ok (.unop .neg (.num 3)) ∧
+      Typed.inferN 1 Γ (.unaryPrefix .neg (Decode.num 3)) = some ⟨.rational (Q.ofInt (-3)), dt⟩ ∧
+      dt.toR = .const (Q.ofInt (-3)) := by
+  have h := orderNamed_unary_const_infer_eval (Γ := Γ) (T := T) (R := R) C false
+    (funs := []) (a := .num 3) (sa := Decode.num 3) (n := 0)
+    rfl (.existing (.num 3)) rfl mode
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1⟩
+example (C : Contract) (T : Decode.Tables) (R : Registry) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, Typed.inferN 1 Γ (.unaryPrefix .bitNot (Decode.num 3)) =
+      some ⟨.rational (Q.ofInt (-4)), dt⟩ ∧ dt.toR = .const (Q.ofInt (-4)) := by
+  have h := orderNamed_unary_const_infer_eval (Γ := Γ) (T := T) (R := R) C true
+    (funs := []) (a := .num 3) (sa := Decode.num 3) (n := 0)
+    rfl (.existing (.num 3)) rfl mode
+  exact ⟨_, h.2.2.1, h.2.2.2.1⟩
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
