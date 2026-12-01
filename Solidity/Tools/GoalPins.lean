@@ -513,7 +513,7 @@ def deriveMemo (env : Environment) : (fuel : Nat) → (task : Task) →
       return value
     let value ← match h : step env fuel task with
       | .error err =>
-        pure ⟨.error err, by simp [derive, h, bind, Except.bind]⟩
+        pure ⟨.error err, by simp only [derive, h, bind, Except.bind]⟩
       | .ok (lab, tasks) => do
         let rec children (tasks : List Task) : StateM (Cache env)
             { output : Except Error (List Tree) //
@@ -524,16 +524,16 @@ def deriveMemo (env : Environment) : (fuel : Nat) → (task : Task) →
             let a ← deriveMemo env fuel t
             match ha : a.val with
             | .error err =>
-              return ⟨.error err, by simp [List.map_cons, a.property, ha, collect]⟩
+              return ⟨.error err, by simp only [List.map_cons, a.property, ha, collect]⟩
             | .ok tree =>
               let b ← children ts
               return ⟨b.val.map (tree :: ·), by
-                simp [List.map_cons, a.property, ha, collect, b.property]⟩
+                simp only [List.map_cons, a.property, ha, collect, b.property]⟩
         let output ← children tasks
         let result := output.val.map (fun trees => Tree.node lab trees)
         pure ⟨result, by
           cases hc : output.val <;>
-            simp [derive, h, output.property, result, bind, Except.bind, Except.map,
+            simp only [derive, h, output.property, result, bind, Except.bind, Except.map,
               Pure.pure, Except.pure, hc]⟩
     modify (save env (fuel + 1) task value)
     return value
@@ -666,7 +666,7 @@ private def deriveQueries (env : Environment) : (fuel : Nat) → (task : Task) �
       | .error err =>
         pure ⟨.error err, by
           have hs := next.property.trans h
-          simp [derive, hs, bind, Except.bind]⟩
+          simp only [derive, hs, bind, Except.bind]⟩
       | .ok (lab, tasks) => do
         have hs := next.property.trans h
         let rec children (tasks : List Task) : StateM (QueryState env)
@@ -678,16 +678,16 @@ private def deriveQueries (env : Environment) : (fuel : Nat) → (task : Task) �
             let a ← deriveQueries env fuel t
             match ha : a.val with
             | .error err =>
-              return ⟨.error err, by simp [List.map_cons, a.property, ha, collect]⟩
+              return ⟨.error err, by simp only [List.map_cons, a.property, ha, collect]⟩
             | .ok tree =>
               let b ← children ts
               return ⟨b.val.map (tree :: ·), by
-                simp [List.map_cons, a.property, ha, collect, b.property]⟩
+                simp only [List.map_cons, a.property, ha, collect, b.property]⟩
         let output ← children tasks
         let result := output.val.map (fun trees => Tree.node lab trees)
         pure ⟨result, by
           cases hc : output.val <;>
-            simp [derive, hs, output.property, result, bind, Except.bind, Except.map,
+            simp only [derive, hs, output.property, result, bind, Except.bind, Except.map,
               Pure.pure, Except.pure, hc]⟩
     modify fun state => { state with trees := save env (fuel + 1) task value state.trees }
     return value
