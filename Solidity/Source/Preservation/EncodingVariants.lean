@@ -22,7 +22,12 @@ theorem selectorConv_mem {H : HeapTy} (F : Fr) (n : Nat) {s : STy}
       (fun _ y => MemOK E H y) (fun _ y => MemOK E H y) := by
   rcases selector_source E.isBase E.mapFree hs with hv | ⟨bs, rfl⟩
   · exact convRV_pres F n (.inl hs) hv v H
-  · simp only [convRV, reduceCtorEq, ↓reduceDIte, pure_bind]
+  · have converted : convRV F n (.fixedBytes 4 (by decide)) v =
+        (pure (RVal.val (mkBytes (n := 4) (h := by decide) bs)) :
+          EM E Γ (RVal E.layout (.fixedBytes 4 (by decide)))) := by
+      unfold convRV
+      simp only [reduceCtorEq, ↓reduceDIte, pure_bind]
+    rw [converted]
     exact Hoare.pure' fun _ h => h
 
 theorem evalE_encodePacked_mem (G : Glob E) (F : Fr) (n : Nat) {H : HeapTy}

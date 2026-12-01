@@ -40,7 +40,8 @@ theorem eval_allocating_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : Stri
     | @same τ e h child =>
       rw [evalE]
       refine Hoare.bind (eval_allocating_mem calls F contract n e child H) (fun v => ?_)
-      simp only [convRV]
+      unfold convRV
+      rw [dif_pos rfl]
       exact Hoare.pure' (fun _ h => h)
     | @branch τ c a b guard left right =>
       rw [evalE]
