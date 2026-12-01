@@ -2379,6 +2379,7 @@ import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 import Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
+import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore

@@ -73,6 +73,8 @@
 | `Correctness/Lowering/Total/Boundary.lean` | The stage-1 boundary: observation policies, general simulation, allocation trace, state relation `loopRel`, and `loopResidualStage1_iff` (four obligations left, unproved; known defects listed). |
 | `Correctness/Lowering/Total/PrefixProjection.lean` | Projecting terminal observations preserves events and prefix consistency. An erased terminal excludes any terminal observation in the projection. |
 | `Examples/Lowering/Total/PrefixProjection.lean` | Pending and exhausted rich prefixes project to legacy prefixes without a terminal observation. |
+| `Correctness/Lowering/Total/LoopExhaustionReference.lean` | H4019 additive typed Source assumptions, checked refusal receipts, full legacy-result compatibility, all-input horizon stability and consistent refusal observations; no canonical binding. |
+| `Examples/Lowering/Total/LoopExhaustionReference.lean` | Refusal, timeout, completion, panic/revert/stuck/return controls and exact frozen-policy compatibility; exact annotated-domain erasure collision requiring the new Source annotation input. |
 | `Correctness/Lowering/Total/Support.lean` | Generic loop lowering boundary and residual support declarations, including associated uniqueness, request lowering, production correctness and empty-boundary residual; `Total.Main` remains an import facade. |
 | `Correctness/Lowering/Total/Contract.lean` | Universal loop-production candidate and explicit semantic coverage obligations. |
 | `Correctness/Lowering/Total/Relation.lean` | Finite lowering derivations and caller-preserving fresh-name equivalence. |
