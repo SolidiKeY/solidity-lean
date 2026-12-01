@@ -279,20 +279,22 @@ theorem propResult_mono (env : Environment) (fuel : Nat) :
   induction fuel with
   | zero =>
     intro larger ty result hle h
-    simp [propResult] at h
+    cases h
   | succ fuel ih =>
     intro larger ty result hle h
     cases larger with
     | zero => omega
     | succ larger =>
       have hleSmall : fuel ≤ larger := Nat.le_of_succ_le_succ hle
+      rw [propResult] at h ⊢
       cases hw : Kernel.whnf env {} ty with
-      | error err => simp only [propResult, hw, reduceCtorEq] at h
+      | error err => rw [hw] at h; cases h
       | ok value =>
-        cases value <;> simp only [propResult, hw] at h ⊢
+        rw [hw] at h
+        cases value <;> try dsimp only at h ⊢
         all_goals try exact h
         case forallE name domain body info => exact ih larger body result hleSmall h
-        case sort level => cases level <;> simpa using h
+        case sort level => cases level <;> exact h
 theorem step_mono (env : Environment) (fuel larger : Nat) (task : Task)
     (result : Label × List Task) (hle : fuel ≤ larger)
     (h : step env fuel task = .ok result) : step env larger task = .ok result := by
@@ -518,7 +520,7 @@ def deriveMemo (env : Environment) : (fuel : Nat) → (task : Task) →
       return value
     let value ← match h : step env fuel task with
       | .error err =>
-        pure ⟨.error err, by simp only [derive, h, bind, Except.bind]⟩
+        pure ⟨.error err, by rw [derive, h]; rfl⟩
       | .ok (lab, tasks) => do
         let rec children (tasks : List Task) : StateM (Cache env)
             { output : Except Error (List Tree) //
@@ -670,7 +672,7 @@ private def deriveQueries (env : Environment) : (fuel : Nat) → (task : Task) �
       | .error err =>
         pure ⟨.error err, by
           have hs := next.property.trans h
-          simp only [derive, hs, bind, Except.bind]⟩
+          rw [derive, hs]; rfl⟩
       | .ok (lab, tasks) => do
         have hs := next.property.trans h
         let rec children (tasks : List Task) : StateM (QueryState env)
