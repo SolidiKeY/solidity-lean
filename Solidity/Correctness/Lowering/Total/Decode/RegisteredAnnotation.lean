@@ -462,4 +462,62 @@ theorem Registered.infer_assign {T R Γ f raw entry a b τ σ n}
   dsimp only
   rw [Registered.inferSyntax_annotate]
   exact infer_project selected spelled (SuccessfulExpr.inferN_assign location value implicit allowed) _ _
+/-- The actual copy branch follows failed implicit conversion, without a synthetic RHS conversion. -/
+theorem Registered.infer_assignCopy {T R Γ f raw entry a b τ σ n}
+    {lhs : Source.LVal Γ a τ} {rhs : Typed Γ b σ} (selected : R.lookup f = some entry)
+    (spelled : entry.spell raw = some (.assign .assign a b))
+    (location : Source.LVal.inferN n Γ a = some ⟨τ, lhs⟩)
+    (value : Typed.inferN n Γ b = some ⟨σ, rhs⟩)
+    (implicit : σ.implicit Γ.isBase Γ.mapFree τ = false)
+    (copies : σ.copiesTo τ = true) (notLocal : Γ.namesLocal a = false)
+    (locationMode valueMode : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let built := AnnotatedExpr.Expr.assignCopy checked ⟨lhs.toR, locationMode⟩ ⟨rhs.toR, valueMode⟩ copies
+    (Registered.inferSyntax T R Γ f raw (n + 1) ambient).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨τ, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  dsimp only
+  rw [Registered.inferSyntax_annotate]
+  exact infer_project selected spelled (SuccessfulExpr.inferN_assignCopy location value implicit copies notLocal) _ _
+/-- Derive the actual compound branch from its operator-specific fit and immediate child inference. -/
+theorem Registered.infer_compound {T R Γ f raw entry a b τ σ n}
+    {lhs : Source.LVal Γ a τ} {rhs : Typed Γ b σ} (op : Source.AssignOp) (notAssign : op ≠ .assign)
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.assign op a b))
+    (location : Source.LVal.inferN n Γ a = some ⟨τ, lhs⟩)
+    (value : Typed.inferN n Γ b = some ⟨σ, rhs⟩) (fits : op.fits Γ.isBase Γ.mapFree σ τ = true)
+    (locationMode valueMode : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let built := AnnotatedExpr.Expr.compound op checked ⟨lhs.toR, locationMode⟩ ⟨rhs.toR, valueMode⟩ fits
+    (Registered.inferSyntax T R Γ f raw (n + 1) ambient).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨τ, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  dsimp only
+  rw [Registered.inferSyntax_annotate]
+  exact infer_project selected spelled (SuccessfulExpr.inferN_compound op notAssign location value fits) _ _
+/-- Both prefix forms derive the actual chosen inference from a numeric lvalue child. -/
+theorem Registered.infer_prefixUpdate {T R Γ f raw entry a τ n} {lhs : Source.LVal Γ a τ}
+    (inc : Bool) (selected : R.lookup f = some entry)
+    (spelled : entry.spell raw = some (.unaryPrefix (if inc then .inc else .dec) a))
+    (location : Source.LVal.inferN n Γ a = some ⟨τ, lhs⟩) (numeric : τ.isNumeric = true)
+    (locationMode : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let built := AnnotatedExpr.Expr.incDec inc true checked ⟨lhs.toR, locationMode⟩
+    (Registered.inferSyntax T R Γ f raw (n + 1) ambient).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨τ, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  dsimp only
+  rw [Registered.inferSyntax_annotate]
+  cases inc
+  · exact infer_project selected spelled (SuccessfulExpr.inferN_preDec location numeric) _ _
+  · exact infer_project selected spelled (SuccessfulExpr.inferN_preInc location numeric) _ _
+/-- Suffix inference preserves the numeric guard and original postfix result selection. -/
+theorem Registered.infer_suffixUpdate {T R Γ f raw entry a τ n} {lhs : Source.LVal Γ a τ}
+    (op : Source.SuffixOp) (selected : R.lookup f = some entry)
+    (spelled : entry.spell raw = some (.unarySuffix op a))
+    (location : Source.LVal.inferN n Γ a = some ⟨τ, lhs⟩) (numeric : τ.isNumeric = true)
+    (locationMode : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let built := AnnotatedExpr.Expr.incDec (op == .inc) false checked ⟨lhs.toR, locationMode⟩
+    (Registered.inferSyntax T R Γ f raw (n + 1) ambient).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨τ, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  dsimp only
+  rw [Registered.inferSyntax_annotate]
+  exact infer_project selected spelled (SuccessfulExpr.inferN_suffix op location numeric) _ _
 end Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
