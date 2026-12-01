@@ -532,9 +532,8 @@ def deriveMemo (env : Environment) : (fuel : Nat) → (task : Task) →
         let output ← children tasks
         let result := output.val.map (fun trees => Tree.node lab trees)
         pure ⟨result, by
-          cases hc : output.val <;>
-            simp only [derive, h, output.property, result, bind, Except.bind, Except.map,
-              Pure.pure, Except.pure, hc]⟩
+          rw [derive, h]
+          exact congrArg (Except.map (Tree.node lab)) output.property⟩
     modify (save env (fuel + 1) task value)
     return value
 
@@ -686,9 +685,8 @@ private def deriveQueries (env : Environment) : (fuel : Nat) → (task : Task) �
         let output ← children tasks
         let result := output.val.map (fun trees => Tree.node lab trees)
         pure ⟨result, by
-          cases hc : output.val <;>
-            simp only [derive, hs, output.property, result, bind, Except.bind, Except.map,
-              Pure.pure, Except.pure, hc]⟩
+          rw [derive, hs]
+          exact congrArg (Except.map (Tree.node lab)) output.property⟩
     modify fun state => { state with trees := save env (fuel + 1) task value state.trees }
     return value
 
