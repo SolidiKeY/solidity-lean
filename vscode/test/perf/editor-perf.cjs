@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const {PassThrough}=require('node:stream');
+const {pathToFileURL}=require('node:url');
+const {performance}=require('node:perf_hooks');
+const {createHash}=require('node:crypto');
+const {startServer}=require('../../src/lsp-server.cjs');
+const {RpcPeer}=require('../../src/rpc.cjs');
+const language=require('../../src/language-services.cjs');
+const {evidence}=require('../witness.cjs');
+const {view}=require('./view.cjs');
+const root=path.resolve(__dirname,'../../..'),corpus=path.join(root,'Solidity/Examples/Benchmark');
+const hash=text=>createHash('sha256').update(text).digest('hex');
+function sources(directory){return fs.readdirSync(directory,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>e.isDirectory()?sources(path.join(directory,e.name)):e.isFile()&&e.name.endsWith('.sol')?[path.join(directory,e.name)]:[]);}
+function percentile(values,p){const sorted=[...values].sort((a,b)=>a-b);return sorted[Math.ceil(sorted.length*p)-1];}
+function summarize(samples){return Object.fromEntries(Object.entries(samples).map(([name,rows])=>[name,{samples:rows.length,p50Ms:percentile(rows,.5),p95Ms:percentile(rows,.95),budgetMs:name==='verifyFunction'?1000:300}]));}
+async function run(){
+  const began=performance.now(),files=sources(corpus);assert.ok(files.length,'No benchmark Solidity sources');
+  const incoming=new PassThrough(),outgoing=new PassThrough(),server=startServer(incoming,outgoing),rpc=new RpcPeer(outgoing,incoming);
+  const samples=Object.fromEntries(['hover','completion','signatureHelp','definition','codeLens','diagnosticsAfterEdit','counterexampleView','verifyFunction'].map(name=>[name,[]]));
+  const perFile=[],waiters=new Set();let activeView,backendCalls=0,latestReport;
+  rpc.onNotification('solidityLean/report',params=>{latestReport=params;activeView?.receive(params);});
+  rpc.onNotification('textDocument/publishDiagnostics',params=>{for(const waiter of waiters)waiter(params);});
+  const request=(method,params)=>rpc.request(method,params,{timeoutMs:5000});
+  const measure=async(name,action)=>{const start=performance.now();const result=await action();samples[name].push(performance.now()-start);return result;};
+  try{
+    await request('initialize',{rootUri:pathToFileURL(root).href,capabilities:{},initializationOptions:{settings:{automaticVerification:'never',workers:1}}});
+    rpc.notify('initialized',{});
+    // Only Lean work is replaced. Real solc, indexing, project snapshots,
+    // fingerprinting, validation, publication and JSON-RPC stay on the path.
+    server.service.testing.verify=async task=>{
+      backendCalls++;const doc=server.service.docs.get(pathToFileURL(task.source).href);
+      const fn=doc.index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name===task.options.function.split('(')[0]);
+      assert.ok(fn,'selected function reached injected backend');
+      return {results:[{source:task.source,sourceHash:hash(task.text),contract:task.options.contract,function:fn.name,signature:task.options.function,
+        status:'refuted',range:doc.index.nodeRange(fn),counterexample:evidence({arguments:[],initialStorage:'duration = 9'})}],errors:[]};
+    };
+    for(const file of files){
+      let text=fs.readFileSync(file,'utf8'),version=1;const uri=pathToFileURL(file).href;
+      rpc.notify('textDocument/didOpen',{textDocument:{uri,languageId:'solidity',version,text}});
+      const ref=()=>({uri,version});
+      const cold=performance.now();
+      const symbols=await request('textDocument/documentSymbol',{textDocument:ref()});assert.ok(symbols.length,'real compiler symbols');
+      const coldAnalysisMs=performance.now()-cold;
+      const doc=server.service.docs.get(uri),index=doc.index;
+      const call=index.nodes.find(n=>n.nodeType==='FunctionCall'&&index.declarations.get(n.expression?.referencedDeclaration)?.nodeType==='FunctionDefinition');
+      assert.ok(call,'benchmark must contain a resolved function call');
+      const fn=index.declarations.get(call.expression.referencedDeclaration),parent=index.parents.get(fn);
+      const callRange=index.nodeRange(call.expression),point=callRange.start;
+      const signaturePoint=language.position(text,language.offset(text,callRange.end)+1);
+      const signature=fn.name+'('+fn.parameters.parameters.map(p=>p.typeDescriptions.typeString).join(',')+')';
+      const options={contract:parent.name,function:signature,counterexamples:true};
+      activeView=view(rpc,uri,text,index.nodeRange(fn).start);
+      const verify=()=>request('solidityLean/verify',{textDocument:ref(),options});
+      const first=await verify();assert.equal(first.results[0].status,'refuted');assert.ok(latestReport);
+      const before=Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.length]));
+      await activeView.show();
+      for(let trial=0;trial<20;trial++){
+        assert.ok(await measure('hover',()=>request('textDocument/hover',{textDocument:ref(),position:point})),'nonempty hover');
+        const completion=await measure('completion',()=>request('textDocument/completion',{textDocument:ref(),position:point}));assert.ok(completion.items.some(i=>i.label===fn.name));
+        const help=await measure('signatureHelp',()=>request('textDocument/signatureHelp',{textDocument:ref(),position:signaturePoint}));assert.ok(help?.signatures.some(s=>s.label.startsWith(fn.name+'(')));
+        const definition=await measure('definition',()=>request('textDocument/definition',{textDocument:ref(),position:point}));assert.equal(definition.uri,uri);assert.deepEqual(definition.range,index.nameRange(fn));
+        const lenses=await measure('codeLens',()=>request('textDocument/codeLens',{textDocument:ref()}));assert.ok(lenses.some(l=>l.command.command==='solidityLean.codeLens.verify'));
+        // Force misses so this cannot accidentally measure only cached proofs.
+        server.service.cache.clear();const count=backendCalls;
+        await measure('verifyFunction',verify);assert.equal(backendCalls,count+1);
+        // Fresh report resets view selection; includes symbol/definition queries.
+        await measure('counterexampleView',()=>activeView.show());
+        const next=text+'\n// editor latency trial '+trial+'\n',nextVersion=version+1;
+        await measure('diagnosticsAfterEdit',()=>new Promise((resolve,reject)=>{
+          const timer=setTimeout(()=>{waiters.delete(receive);reject(new Error('No post-analysis diagnostics'));},5000);
+          const receive=params=>{
+            // didChange immediately migrates diagnostics; await actual compilation.
+            if(params.uri!==uri||params.version!==nextVersion||!doc.compiled)return;
+            clearTimeout(timer);waiters.delete(receive);resolve(params);
+          };waiters.add(receive);
+          rpc.notify('textDocument/didChange',{textDocument:{uri,version:nextVersion},contentChanges:[{range:{start:language.position(text,text.length),end:language.position(text,text.length)},text:next.slice(text.length)}]});
+        }));
+        text=next;version=nextVersion;activeView.update(text,version);
+        assert.equal(doc.compiled.sourceHash??doc.compiled.fixture.header.sourceSha256,hash(text));
+        await verify(); // restore current report outside language-service measurements
+      }
+      perFile.push({file:path.relative(root,file),coldAnalysisMs,features:Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.length-before[k]]))});
+      activeView.dispose();activeView=null;rpc.notify('textDocument/didClose',{textDocument:{uri}});
+    }
+  }finally{
+    activeView?.dispose();await request('shutdown',{});rpc.close();server.peer.close();incoming.destroy();outgoing.destroy();
+  }
+  const results=summarize(samples),elapsedMs=performance.now()-began;
+  console.log(JSON.stringify({schemaVersion:1,node:process.version,scope:'All recursive .sol files in Benchmark; real compiler and LSP byte framing; injected zero-work Lean proof; VS Code API mock, no renderer timing',warmups:1,trialsPerFile:20,files:perFile,backendCalls,elapsedMs,samples,results},null,2));
+  const failed=Object.entries(results).filter(([,r])=>!Number.isFinite(r.p95Ms)||r.p95Ms>=r.budgetMs);
+  for(const [name,r] of Object.entries(results))console.error(name+': p50='+r.p50Ms.toFixed(2)+'ms p95='+r.p95Ms.toFixed(2)+'ms budget<'+r.budgetMs+'ms');
+  assert.ok(elapsedMs<120000,'Whole perf run must be under two minutes');assert.deepEqual(failed,[],'p95 latency budget exceeded');
+}
+if(require.main===module)run().catch(error=>{console.error(error);process.exitCode=1;});
+module.exports={sources,percentile,summarize};
