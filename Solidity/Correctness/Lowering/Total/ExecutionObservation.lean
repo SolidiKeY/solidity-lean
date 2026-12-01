@@ -1,6 +1,7 @@
 import Solidity.Source.ExecutionObservation
 import Solidity.Semantics.ExecutionObservation
 import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 
 /-! Additive observation exports for the statement owner's adapter. These
 observations recover actual executions exactly; they do not discharge decoding,
@@ -85,3 +86,40 @@ theorem contractV2_iff_observed
   simp only [simulatesAt_iff]
 
 end Solidity.Correctness.Lowering.Total.ExecutionObservation
+
+namespace Solidity.Correctness.Lowering.Total.AnnotationInputProposal
+
+/-- H4176 input aliases, retaining annotations and every actual execution input.
+The specification-dependent signatures await the statement owner's DraftV3. -/
+abbrev Input := LoopExhaustionReference.Program
+abbrev Env (a : Input) := SourceExecution a.erase
+abbrev execute (a : Input) := LoopExhaustionReference.execute a
+
+/-- A true annotated empty program completes with its entire original state,
+for arbitrary runtime plan, calldata knowledge, placeholder and later horizon. -/
+theorem true_nil_result {E R M k Γ} (label : String)
+    (e : Env ⟨E, R, M, k, Γ, Γ, .assume label (.bool true) (.legacy .nil)⟩)
+    (n : Nat) :
+    execute ⟨E, R, M, k, Γ, Γ, .assume label (.bool true) (.legacy .nil)⟩ e (n + 2) =
+      LoopExhaustionReference.inject (.ok (.normal e.initial.1), (.nil, e.initial.2)) := by
+  cases e with
+  | mk G F nps ph initial plan known => cases known <;> rfl
+
+/-- Auxiliary ordinary correspondence, computed from both actual executions.
+Only the existing initial local/global relation is required; no matching or
+association premise is assumed. This is not the all-associated Bound theorem. -/
+theorem true_nil_final {E R M k Γ C Δ} (label : String)
+    (e : Env ⟨E, R, M, k, Γ, Γ, .assume label (.bool true) (.legacy .nil)⟩)
+    (t : State C Δ) (rel : Simulation.StateRelation E C)
+    (m : Lowering.V07.ContextMap Γ Δ)
+    (locals : m.Related (rel.val t.H) e.initial.1 t.env)
+    (globals : rel.glob e.glob e.frame e.initial.2 t.glob) (n : Nat) :
+    ∃ ordinary, LoopExhaustionReference.forget
+        (execute ⟨E, R, M, k, Γ, Γ, .assume label (.bool true) (.legacy .nil)⟩ e (n + 2)) =
+          some ordinary ∧
+      Simulation.Final (s := ⟨E, R, M, k, Γ, Γ, .nil⟩) rel m m Thin.refl
+        e.glob e.frame ordinary ((Prog.nil : Prog C Δ Δ).run t) := by
+  rw [true_nil_result, LoopExhaustionReference.forget_inject]
+  exact ⟨_, rfl, locals, globals⟩
+
+end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
