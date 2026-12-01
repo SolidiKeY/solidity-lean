@@ -484,4 +484,40 @@ example (C : Contract) (Γ : ECtx) (args : List RawExpr) (n : Nat)
       12 * ElabCallHeight.heights (RawStmt.call (.name callValueName) args).exprs + 108 :=
   ElabV3.fnPure_statement_call_height C Γ callValueName args (.num n) h
 
+/-- Named ordering composes with the explicit mapped-function/byte/narrow
+sequence without adding a height factor. Intervening statement rewrites are separate. -/
+example (C : Contract) (funs : List (Name × FunDecl)) (Γf Γb Γn : ECtx) (unc : Bool)
+    (s named f b out : RawStmt) (ho : s.mapExprsM (RawExpr.orderNamed funs) = .ok named)
+    (hf : named.mapExprsM (fnPure C Γf) = .ok f) (hb : bytesStmt C Γb f = .ok b)
+    (hn : b.mapExprsM (narrowPure C unc Γn) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ 2112 * ElabCallHeight.heights s.exprs + 110 := by
+  have := ElabV3.orderNamed_statement_height funs s named ho
+  have := ElabV3.fnStmt_bytes_narrow_weighted_height C Γf Γb Γn unc named f b out hf hb hn
+  omega
+
+/-- The actual function-value marker takes the whole-call preprocessing branch. -/
+example (C : Contract) (Γ : ECtx) (args : List RawExpr) (out : RawStmt)
+    (h : (do
+      let e ← fnPure C Γ (.call callValueName args)
+      pure (RawStmt.call (.name callValueName) (match e with | .call _ as => as | _ => args))) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤
+      12 * ElabCallHeight.heights (RawStmt.call (.name callValueName) args).exprs + 108 := by
+  apply ElabV3.fnStmt_entry_height C Γ _ out
+  simpa only [beq_self_eq_true, if_true] using h
+
+/-- Discarded `abi.encode(...)` is kept whole in an eval statement. -/
+example (C : Contract) (args : List RawExpr) :
+    ElabCallHeight.heights (RawStmt.eval [.call "abi.encode" args]).exprs ≤
+      ElabCallHeight.heights (RawStmt.call (.field (.name "abi") "encode") args).exprs + 9 := by
+  simpa only [show builtinMember "abi" "encode" = true from rfl, if_true] using
+    ElabV3.builtin_statement_height C (.call (.field (.name "abi") "encode") args)
+
+/-- Calling an indexed function value moves that expression into the argument
+list without changing the maximum inspected expression height. -/
+example (args : List RawExpr) :
+    ElabCallHeight.heights
+      (RawStmt.call (.name callValueName) (.index (.name "callbacks") (.num 0) :: args)).exprs =
+      ElabCallHeight.heights (RawStmt.call (.index (.name "callbacks") (.num 0)) args).exprs := by
+  exact ElabV3.value_call_statement_height (.call (.index (.name "callbacks") (.num 0)) args)
+
 end Solidity.Examples.ElabTotalMeasureV3
