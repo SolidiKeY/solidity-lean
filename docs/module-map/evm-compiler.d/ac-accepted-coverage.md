@@ -68,3 +68,30 @@
 | `Backend/CompilerTotalWideStructuralConstructionNewDecl.lean` | New-array declaration recognition preserving supported operands and literal-zero priority. |
 | `Backend/CompilerTotalWideStructuralConstructionNewConverse.lean` | Actual-selector converse and exact new-array declaration equivalence; no arbitrary default-builder premise. |
 | `Backend/CompilerTotalWideStructuralConstructionRebind.lean` | Exact new-array rebinding equivalence, sharing declaration guards and preserving all aliases. |
+| `Backend/CompilerTotalWideStructuralConstructionRecognition.lean` | Exact construction statement recognition and actual-selector converse with full alias transitions. |
+| `Backend/CompilerTotalWideStructuralConstruction.lean` | Construction program equivalence and exact candidate/public totality with conditional resource characterization. |
+| `Backend/CompilerTotalWideStructuralFixedRecognition.lean` | Fixed-memory copy recognition with dynamic alias invalidation and recursive scope composition. |
+| `Backend/CompilerTotalWideStructuralFixed.lean` | Restrictive fixed-copy certificate converse and exact fixedMemory family totality. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyScalars.lean` | Exact storage-copy scalar recognition and converse, preserving output aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyStorage.lean` | Exact storage-copy array/struct storage write recognition and converse, preserving output aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyAliasRebind.lean` | Exact storage-copy alias rebinding recognition and converse, preserving output aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyAliasDecl.lean` | Exact storage-copy alias declaration recognition and converse, preserving output aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyNewArray.lean` | Exact storage-copy primitive-array allocation recognition and converse, preserving output aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyRootAllocation.lean` | Exact storage-copy root-copy allocation recognition and converse, preserving output aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyDefaultDecl.lean` | Exact storage-copy default declaration syntax equivalence with complete alias outputs. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyWrites.lean` | Exact storage-copy memory write syntax equivalence with complete alias outputs. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyDeletes.lean` | Exact storage-copy deletion syntax equivalence with complete alias outputs. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyInitialization.lean` | Exact storage-copy initialization dispatch syntax equivalence with complete alias outputs. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyCompound.lean` | Exact storage-copy compound assignment syntax equivalence with complete alias outputs. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyTargets.lean` | Storage-copy actual bump selector recognition. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyCaptures.lean` | Storage-copy actual capture selection with receiver guards. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyUpdates.lean` | Storage-copy exact increment/capture statement equivalences. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyRecognition.lean` | Storage-copy compositional forward recognition with exact aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyConverse.lean` | Storage-copy actual statement/program selector converse. |
+| `Backend/CompilerTotalWideStructuralMemoryCopy.lean` | Storage-copy independent domain equivalence and exact candidate/public resource boundary. |
+| `Backend/CompilerTotalWideStructuralCopyConstruction.lean` | Independent construction/copy union equivalence, exact aliases and candidate/public H1658 boundary. |
+| `Backend/CompilerTotalWideStructuralMemoryLoopsRecognition.lean` | Actual memory-loop statement equivalence retaining finite bodies and exact stable alias boundary. |
+| `Backend/CompilerTotalWideStructuralMemoryLoops.lean` | Independent memory-loop program equivalence and exact candidate/public totality. |
+| `Backend/CompilerTotalWideStructuralMemoryLoopScopesRecognition.lean` | Scoped-loop forward recognition with exact aliases and overlapping finite scopes. |
+| `Backend/CompilerTotalWideStructuralMemoryLoopScopesConverse.lean` | Scoped-loop actual-selector converse with exact aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryLoopScopes.lean` | Independent scoped-loop domain equivalence and exact candidate/public resource bounds. |

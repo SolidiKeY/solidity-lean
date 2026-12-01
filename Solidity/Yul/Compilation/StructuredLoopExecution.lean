@@ -7,6 +7,24 @@ open Backend Scalar MachineAdapter Solidity.Yul.Closed ProducerExpressions
 variable {c : Control} {n fc fp fb : Nat} {test : Expr [] [] n 1}
  {step : Stmt [] [] ⟨c.function,false⟩ n} {work : Stmt [] [] ⟨c.function,true⟩ n}
 
+theorem source_turn (condition : ExprWordP test) (post : StmtWordP step) (body : StmtWordP work)
+ (fuel : Nat) (vars mid next : Values n) (values : Values 1) (result : Outcome c n)
+ (tested : evalExpr fuel .nil True.intro test condition vars = some values)
+ (nonzero : (values 0).val ≠ 0)
+ (worked : evalStmt fuel .nil True.intro work body vars = some ⟨mid,.normal⟩)
+ (stepped : evalStmt fuel .nil True.intro step post mid = some ⟨next,.normal⟩)
+ (remaining : evalLoop fuel .nil True.intro test condition step post work body next = some result) :
+ evalLoop (fuel+1) .nil True.intro test condition step post work body vars = some result := by
+ change Option.bind (evalExpr fuel .nil True.intro test condition vars) _ = _
+ rw [tested]
+ change (if (values 0).val = 0 then _ else _) = _
+ rw [if_neg nonzero]
+ change Option.bind (evalStmt fuel .nil True.intro work body vars) _ = _
+ rw [worked]
+ change Option.bind (evalStmt fuel .nil True.intro step post mid) _ = _
+ rw [stepped]
+ exact remaining
+
 theorem finite (condition : ProducerExpressions.Compiled fc test)
  (post : StructuredSequenceCompilation.Artifact fp step) (body : StructuredSequenceCompilation.Artifact fb work)
  (p : Backend.Program) (q : List Evm.Instr)

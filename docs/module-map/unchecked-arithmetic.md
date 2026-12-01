@@ -65,10 +65,16 @@
 | `Correctness/Lowering/Total/ExecutionObservation.lean` | Actual-execution exports; `Matches`, `SimulatesAt`, `simulatesAt_iff` and `contractV2_iff_observed` transport the complete frozen V2 obligations without discharging them. |
 | `Examples/Lowering/Total/ExecutionObservation.lean` | Empty-program timeout/success, revert payload fidelity and actual intrinsic exhaustion. |
 | `Examples/Lowering/Total/FullDomain.lean` | Frozen decoder refusal-boundary regressions for callee requests, return slots, unchecked/overflow caller scopes, checked blocks and missing function metadata, plus the frozen final relation’s refusal of exhaustion; no full-domain coverage claim. |
+| `Correctness/Lowering/Total/IntrinsicExhaustionSites` | Exact intrinsic exhaustion producer conditions and sequence, branch, call, finite-loop, receiver, and exact catch-data propagation. |
+| `Examples/Lowering/Total/IntrinsicExhaustionSites` | Delayed loop refusal, nonterminal zero horizon, and refused-prefix checks. |
 | `Correctness/Lowering/Total/Main.lean` | The loop contract composed with the production and family theorems: it is interpretation faithfulness and `Residual` (unproved); `production_correct` derives the consumer from `Residual` and `FullDomain`. |
 | `Correctness/Lowering/Total/Decode.lean` | The stage-1 raw-to-Source decoder `Decode.decode`: a chosen Source spelling of the raw input, then Source inference and resolution; every other input is a gap. |
 | `Correctness/Lowering/Total/Spells.lean` | The inductive spelling relation `Spells`; the decoder is sound for it and complete if Source inference is (`InferComplete`, unproved). |
 | `Correctness/Lowering/Total/Boundary.lean` | The stage-1 boundary: observation policies, general simulation, allocation trace, state relation `loopRel`, and `loopResidualStage1_iff` (four obligations left, unproved; known defects listed). |
+| `Correctness/Lowering/Total/PrefixProjection.lean` | Projecting terminal observations preserves events and prefix consistency. An erased terminal excludes any terminal observation in the projection. |
+| `Examples/Lowering/Total/PrefixProjection.lean` | Pending and exhausted rich prefixes project to legacy prefixes without a terminal observation. |
+| `Correctness/Lowering/Total/LoopExhaustionReference.lean` | H4019 additive typed Source assumptions, checked refusal receipts, full legacy-result compatibility, all-input horizon stability and consistent refusal observations; no canonical binding. |
+| `Examples/Lowering/Total/LoopExhaustionReference.lean` | Refusal, timeout, completion, panic/revert/stuck/return controls and exact frozen-policy compatibility; exact annotated-domain erasure collision requiring the new Source annotation input. |
 | `Correctness/Lowering/Total/Support.lean` | Generic loop lowering boundary and residual support declarations, including associated uniqueness, request lowering, production correctness and empty-boundary residual; `Total.Main` remains an import facade. |
 | `Correctness/Lowering/Total/Contract.lean` | Universal loop-production candidate and explicit semantic coverage obligations. |
 | `Correctness/Lowering/Total/Relation.lean` | Finite lowering derivations and caller-preserving fresh-name equivalence. |

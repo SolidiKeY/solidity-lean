@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Total/LoopExhaustionReference.lean` | H4019 additive typed Source assumptions, checked refusal receipts, full legacy-result compatibility, all-input horizon stability and consistent refusal observations; no canonical binding. |
+| `Examples/Lowering/Total/LoopExhaustionReference.lean` | Refusal, timeout, completion, panic/revert/stuck/return controls and exact frozen-policy compatibility; exact annotated-domain erasure collision requiring the new Source annotation input. |

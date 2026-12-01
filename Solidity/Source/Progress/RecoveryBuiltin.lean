@@ -22,10 +22,18 @@ theorem builtinW_ns (F : Fr) (n : Nat) {s : STy} (t : STy)
   have conv : NS (convRV (Γ := Γ) F n t x) := by
     rcases hs with hs | ⟨bs, rfl⟩
     · exact convRV_ns F n (.inl hc) hs x
-    · cases t <;> first
+    · cases t
+      case fixedBytes k hk =>
+        have converted : convRV F n (.fixedBytes k hk) x =
+            (pure (RVal.val (mkBytes (n := k) (h := hk) bs)) :
+              EM E Γ (RVal E.layout (.fixedBytes k hk))) := by
+          unfold convRV
+          simp only [reduceCtorEq, ↓reduceDIte, pure_bind]
+        rw [converted]
+        exact NS.pure' _
+      all_goals first
         | (cases ht <;> done)
         | (change false = true at hc; cases hc)
-        | (simp only [convRV, reduceCtorEq, ↓reduceDIte, pure_bind]; exact NS.pure' _)
   refine NS.bind conv fun y => NS.bind (getV_ns (keyable_value ht) y) fun v => ?_
   have hw := Val.word_isSome ht v
   unfold builtinW at *
