@@ -62,7 +62,8 @@ theorem eval_exact_args_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : Stri
       rw [evalConvArgs]
       refine Hoare.bind (eval_allocating_mem calls F contract n e head H) (fun v => ?_)
       have self : convRV (Γ := Γ) F n τ v = pure v := by
-        simp only [convRV, ↓reduceDIte]
+        unfold convRV
+        rw [dif_pos rfl]
       rw [self, pure_bind]
       refine Hoare.bind (getV_ref_mem v H) (fun x => ?_)
       refine Hoare.bind (Hoare.memGrow (R := fun H' => x.RefOK E H')
