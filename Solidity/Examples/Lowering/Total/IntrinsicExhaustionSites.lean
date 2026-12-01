@@ -1,7 +1,7 @@
 import Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
 
 /-! Checks distinguishing a successful iteration followed by refusal from a
-loop with no terminal result. These are intrinsic checks, not pipeline proofs. -/
+nonterminal zero horizon. These are intrinsic checks, not pipeline proofs. -/
 namespace Solidity.Examples.Lowering.Total.IntrinsicExhaustionSites
 
 open Correctness.Lowering.Total.IntrinsicExhaustionSites
