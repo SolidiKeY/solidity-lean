@@ -2,6 +2,7 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
 import Solidity.Lowering.G16.Arithmetic
 import Solidity.Lowering.V07.ContextMapWrite
 import Solidity.Source.HorizonFuel
+import Solidity.Correctness.Lowering.Checker.SourceAssociation
 
 /-! Unchecked arithmetic for `Solidity.Goals.loweringBySimulationV3`.
 The outer frame remains checked; the Source block changes checkedness only
@@ -148,6 +149,146 @@ theorem arithmetic_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
     rcases Nat.le_total n 8 with le | le
     · exact (stable n 8 le done).symm
     · exact stable 8 n le done8
+  change diagramV3.Final m .refl (run n) _
+  rw [same]
+  exact final _
+
+/-- Identity conversions on both operands preserve the complete evaluation action,
+including the pipeline-dependent order and effects, at one extra horizon. -/
+theorem pair_identity {E : Source.Env} {Γ : Source.RCtx} {σ τ : Source.STy}
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (a : Source.RExpr E Γ σ) (b : Source.RExpr E Γ τ)
+    (ha : Source.Conv E.isBase E.mapFree σ σ)
+    (hb : Source.Conv E.isBase E.mapFree τ τ) :
+    Source.evalPair G F (n + 2) (.conv a ha) (.conv b hb) =
+      Source.evalPair G F (n + 1) a b := by
+  simp only [Source.evalPair]
+  cases G.pipeline <;> simp only [Checker.SourceAssociation.identity_eval]
+
+/-- The arithmetic operands inserted by typed Source resolution consume one
+extra horizon; no conversion or operand effect is erased at equal fuel. -/
+theorem ring_identity {E : Source.Env} {Γ : Source.RCtx} {τ : Source.STy}
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat) (op : RingOp)
+    (a b : Source.RExpr E Γ τ) (h : Source.Conv E.isBase E.mapFree τ τ) :
+    Source.evalE G F (n + 4) (.binary op.source (.conv a h) (.conv b h)) =
+      Source.evalE G F (n + 3) (.binary op.source a b) := by
+  conv => lhs; rw [Source.evalE]
+  conv => rhs; rw [Source.evalE]
+  cases op <;> simp only [RingOp.source, reduceCtorEq, decide_false, Bool.false_or,
+    Bool.false_eq_true, ite_false, pair_identity]
+
+/-- The assignment conversion preserves arbitrary RHS effects when the
+assignment destination is local. Local writes need no additional horizon. -/
+theorem assignment_identity {E : Source.Env} {Γ : Source.RCtx} {τ : Source.STy}
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat) (i : Source.Idx Γ τ)
+    (e : Source.RExpr E Γ τ) (h : Source.Conv E.isBase E.mapFree τ τ) :
+    Source.evalE G F (n + 3) (.assign (.local i) (.conv e h)) =
+      Source.evalE G F (n + 2) (.assign (.local i) e) := by
+  conv => lhs; rw [Source.evalE]
+  rw [Checker.SourceAssociation.identity_eval]
+  rfl
+
+/-- Typed arithmetic resolution inserts one conversion on each operand and
+one around the assignment RHS. Together they consume two expression horizons. -/
+theorem converted_assignment_identity {E : Source.Env} {Γ : Source.RCtx} {τ : Source.STy}
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat) (op : RingOp)
+    (i : Source.Idx Γ τ) (a b : Source.RExpr E Γ τ)
+    (h : Source.Conv E.isBase E.mapFree τ τ) :
+    Source.evalE G F (n + 6) (.assign (.local i)
+      (.conv (.binary op.source (.conv a h) (.conv b h)) h)) =
+      Source.evalE G F (n + 4) (.assign (.local i) (.binary op.source a b)) := by
+  rw [assignment_identity G F (n + 3)]
+  conv => lhs; rw [Source.evalE]
+  conv => rhs; rw [Source.evalE]
+  rw [ring_identity]
+  simp only [Source.evalLoc, pure_bind, Source.writeLoc]
+
+/-- The arithmetic block with the identity conversions retained by Source typing. -/
+def convertedArithmeticBlock {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {Γ : Source.RCtx} (t : Source.IntTy) (op : RingOp)
+    (i a b : Source.Idx Γ (.int t))
+    (h : Source.Conv E.isBase E.mapFree (.int t) (.int t)) :
+    Source.RStmt E R M .body Γ Γ :=
+  .block (.unchecked (.stmt (.expr (.assign (.local i)
+    (.conv (.binary op.source (.conv (.local a) h) (.conv (.local b) h)) h))) .nil) .nil)
+
+/-- Full action equality for the typed arithmetic block at its larger horizon,
+including failures and poststates. The caller frame stays unchanged. -/
+theorem converted_block_identity {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr) (n nps : Nat)
+    (ph : Option (Source.Ph E)) (ls : Source.Locals E.layout Γ)
+    (t : Source.IntTy) (op : RingOp) (i a b : Source.Idx Γ (.int t))
+    (h : Source.Conv E.isBase E.mapFree (.int t) (.int t)) :
+    Source.execS G F (n + 10) nps ph
+      (convertedArithmeticBlock (R := R) (M := M) t op i a b h) ls =
+    Source.execS G F (n + 8) nps ph (arithmeticBlock (R := R) (M := M) t op i a b) ls := by
+  simp only [convertedArithmeticBlock, arithmeticBlock, Source.execS, Source.execItems]
+  rw [converted_assignment_identity]
+
+/-- The full arithmetic simulation clauses for the conversion-bearing Source block.
+This transports the existing ring case; it does not assume a Source run or
+change the diagram's fuel map or FrameRel. The emitted-syntax premise remains;
+producer selection is not established by this theorem. -/
+theorem converted_arithmetic_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx} {ι : Type}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (t : Source.IntTy) (op : RingOp)
+    (si : ι → Source.Idx srcΓ (.int t)) (ti : ι → Idx Γ (.val (integerPrim t)))
+    (mapped : ∀ k, m.slot (si k) = ⟨.val (integerPrim t), ti k⟩)
+    (dest : Source.Idx srcΓ (.int t)) (out : Idx Γ (.val (integerPrim t)))
+    (destMap : m.slot dest = ⟨.val (integerPrim t), out⟩)
+    (a b : ι) (x y : Int) (hx : t.lo ≤ x ∧ x ≤ t.hi) (hy : t.lo ≤ y ∧ y ≤ t.hi)
+    (readA : src.1.get (si a) = .int x hx) (readB : src.1.get (si b) = .int y hy)
+    (program : Prog C Γ Γ)
+    (emitted : program = .cons (.assignLocal out
+      (wrappingValue t op (.simple (.local (ti a))) (.simple (.local (ti b))))) .nil)
+    (h : Source.Conv E.isBase E.mapFree (.int t) (.int t)) :
+    let run := fun n => (Source.execS G F n nps ph
+      (convertedArithmeticBlock (R := R) (M := M) t op dest (si a) (si b) h) src.1).run (.nil, src.2)
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m .refl (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge →
+      ∃ j, diagramV3.Final m .refl (run j) (program.runF n tgt)) ∧
+    FrameRel G F (tgt.setLocal out
+      (integerValue t (t.wrap (op.calculate x y)) (t.wrap_mem (op.calculate x y)))) := by
+  have base := arithmetic_simulates (R := R) (M := M) G F nps ph src tgt m related glob frame
+    t op si ti mapped dest out destMap a b x y hx hy readA readB program emitted
+  let bareRun := fun n => (Source.execS G F n nps ph
+    (arithmeticBlock (R := R) (M := M) t op dest (si a) (si b)) src.1).run (.nil, src.2)
+  let statement := convertedArithmeticBlock (E := E) (R := R) (M := M)
+    t op dest (si a) (si b) h
+  let run := fun n => (Source.execS G F n nps ph statement src.1).run (.nil, src.2)
+  have bridge : run 10 = bareRun 8 := congrArg (fun action => action.run (.nil, src.2))
+    (converted_block_identity G F 0 nps ph src.1 t op dest (si a) (si b) h)
+  have sourceRun := arithmetic_source (R := R) (M := M) G F 0 nps ph src tgt t op si ti
+    (integerFamily m src.1 tgt.env related t si ti mapped) dest a b x y hx hy readA readB
+  have done8 : (bareRun 8).1 ≠ .error .timeout := by
+    change ((Source.execS G F 8 nps ph _ src.1).run (.nil, src.2)).1 ≠ _
+    rw [sourceRun]
+    intro impossible
+    cases impossible
+  have done10 : (run 10).1 ≠ .error .timeout := by rw [bridge]; exact done8
+  have stable (n n' : Nat) (le : n ≤ n') (done : (run n).1 ≠ .error .timeout) :
+      run n' = run n :=
+    (Source.Below.mono (f := fun k => Source.execS G F k nps ph statement src.1)
+      (fun k => (Source.belowAt G k).execS F nps ph statement src.1) le).eq_of_done _ done
+  have final (n : Nat) : diagramV3.Final m .refl (run 10) (program.runF n tgt) := by
+    rw [bridge]
+    have same : program.runF n tgt = program.runF (diagramV3.fuel 8) tgt := by
+      rw [emitted]
+      rfl
+    rw [same]
+    exact base.1 8 done8
+  refine ⟨?_, stable, fun n _ => ⟨10, final n⟩, base.2.2.2⟩
+  intro n done
+  have same : run n = run 10 := by
+    rcases Nat.le_total n 10 with le | le
+    · exact (stable n 10 le done).symm
+    · exact stable 10 n le done10
   change diagramV3.Final m .refl (run n) _
   rw [same]
   exact final _

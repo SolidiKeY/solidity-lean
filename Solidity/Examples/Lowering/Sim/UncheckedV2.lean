@@ -92,6 +92,20 @@ private def emitted : Emitted where
       (Solidity.Lowering.G16.Arithmetic.wrappingValue .u256 .add
         (.simple (.local .here)) (.simple (.local .here)))) .nil⟩ }
 
+/-- Actual typed resolution retains exactly the conversions handled by the adapter. -/
+theorem resolved_eq : body.input.resolved =
+    UncheckedV2.convertedArithmeticBlock .u256 .add .here .here .here (.inl rfl) := rfl
+
+/-- The nonempty spelling witness executes the same full action as the bare
+wrapping block at the explicitly adjusted horizon. -/
+theorem resolved_run (G : Source.Glob C.env) (F : Source.Fr) (n nps : Nat)
+    (ph : Option (Source.Ph C.env)) (ls : Source.Locals C.env.layout body.ctx) :
+    Source.execS G F (n + 10) nps ph body.input.resolved ls =
+      Source.execS G F (n + 8) nps ph
+        (UncheckedV2.arithmeticBlock (R := []) (M := false) .u256 .add .here .here .here) ls := by
+  rw [resolved_eq]
+  exact UncheckedV2.converted_block_identity G F n nps ph ls .u256 .add .here .here .here _
+
 /-- `unchecked { x = x + x; }` has a nonempty spelling with actual rewrite provenance.
 This association witness makes no claim that the frozen producer emits it. -/
 theorem associated : UncheckedV2.AssocV3 body emitted
@@ -107,4 +121,6 @@ theorem associated : UncheckedV2.AssocV3 body emitted
         (.binop rfl (.name "x") (.name "x") rfl))) .nil) .nil
 
 #print axioms associated
+#print axioms resolved_run
+#print axioms UncheckedV2.converted_arithmetic_simulates
 end Solidity.Examples.Lowering.Sim.UncheckedV2.Nonempty
