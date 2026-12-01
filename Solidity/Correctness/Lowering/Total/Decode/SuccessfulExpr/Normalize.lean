@@ -13,6 +13,43 @@ open CallSpellExt ElabControlProof
 
 variable {T : Tables} {R : Registry} {Γ : Source.Ctx}
 
+/-- Whole-expression folding precedes all recursive callbacks. A numeric
+result returns directly, preserving the complete elaborator state and memo. -/
+theorem foldConst_hoist_num (C : Contract) [FreshNames] (rc : ElabRec C)
+    {e : RawExpr} {k : Nat} (run : e.foldConst = .ok (.num k)) :
+    hoistWith C rc e = pure ([], .num k) := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.num k) := by rw [run]; rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  simp -zeta only [pure_bind]
+
+/-- A negative folded literal retains the actual unary child and capture
+computations; unlike a numeric node, it is not callback-free. -/
+theorem foldConst_hoist_neg (C : Contract) [FreshNames] (rc : ElabRec C)
+    {e : RawExpr} {k : Nat} (run : e.foldConst = .ok (.unop .neg (.num k))) :
+    hoistWith C rc e = (do
+      let (P, a) ← rc.hoist (.num k)
+      let (Q, out) ← narrowCapture C (.unop .neg a)
+      pure (P ++ Q, out)) := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.unop .neg (.num k)) := by
+    rw [run]; rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  rfl
+
+/-- A refusal in whole-expression folding stops before any callback runs. -/
+theorem foldConst_hoist_error (C : Contract) [FreshNames] (rc : ElabRec C)
+    {e : RawExpr} {msg : String} (run : e.foldConst = .error msg) :
+    hoistWith C rc e = throw msg := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = throw msg := by rw [run]; rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  rfl
+
 /-- Successful folding preserves canonical spelling, including registered calls. -/
 theorem foldConst_spells (Γ : Source.Ctx) {e out s} (he : ExprX T R e s)
     (run : e.foldConst = .ok out) : ∃ t, ExprX T R out t := by

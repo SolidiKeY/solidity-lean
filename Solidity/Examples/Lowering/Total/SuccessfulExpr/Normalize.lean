@@ -9,6 +9,39 @@ open Decode.SuccessfulExpr.Normalize CallSpellExt
 
 private def Γ : Source.Ctx := { env := (Syn.unit .nil).env, scope := none, locals := [] }
 
+private def rejectingRec (C : Contract) (rc : ElabRec C) : ElabRec C :=
+  { rc with hoist := (fun _ => throw "child callback")
+            hoistBinop := (fun _ _ _ => throw "binary callback") }
+
+-- Whole rational folding must not replay the fractional child. All state is retained.
+example (C : Contract) [FreshNames] (rc : ElabRec C) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    hoistWith C (rejectingRec C rc)
+      (.binop .mul (.binop .div (.num 1) (.num 2)) (.num 4)) sc st memo =
+        .ok ((([], .num 2), st), memo) := by
+  rw [foldConst_hoist_num C (rejectingRec C rc) rfl]
+  rfl
+
+-- A fractional whole is refused before either rejecting callback is consulted.
+example (C : Contract) [FreshNames] (rc : ElabRec C) :
+    hoistWith C (rejectingRec C rc) (.binop .div (.num 1) (.num 2)) =
+      throw "a non-integral rational constant" :=
+  foldConst_hoist_error C (rejectingRec C rc) rfl
+
+-- Negative folded literals still traverse the actual unary child callback.
+example (C : Contract) [FreshNames] (rc : ElabRec C) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    hoistWith C (rejectingRec C rc) (.binop .sub (.num 1) (.num 3)) sc st memo =
+      .error "child callback" := by
+  rw [foldConst_hoist_neg C (rejectingRec C rc) rfl]
+  rfl
+
+-- Division by zero stays unfurled and reaches the ordinary binary callback.
+example (C : Contract) [FreshNames] (rc : ElabRec C) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) :
+    hoistWith C (rejectingRec C rc) (.binop .div (.num 1) (.num 0)) sc st memo =
+      .error "binary callback" := rfl
+
 -- Folding uses the complete rational expression, including fractional children.
 example : (RawExpr.binop .mul (.binop .div (.num 1) (.num 2)) (.num 4)).foldConst = .ok (.num 2) := rfl
 example : (RawExpr.binop .sub (.num 1) (.num 3)).foldConst = .ok (.unop .neg (.num 2)) := rfl
