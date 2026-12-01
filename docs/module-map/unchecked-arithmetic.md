@@ -75,6 +75,9 @@
 | `Examples/Lowering/Total/PrefixProjection.lean` | Pending and exhausted rich prefixes project to legacy prefixes without a terminal observation. |
 | `Correctness/Lowering/Total/LoopExhaustionReference.lean` | H4019 additive typed Source assumptions, checked refusal receipts, full legacy-result compatibility, all-input horizon stability and consistent refusal observations; no canonical binding. |
 | `Examples/Lowering/Total/LoopExhaustionReference.lean` | Refusal, timeout, completion, panic/revert/stuck/return controls and exact frozen-policy compatibility; exact annotated-domain erasure collision requiring the new Source annotation input. |
+| `Source/AssumptionV2/Syntax.lean` | Intrinsically typed recursive Source assumption syntax, typed Source Boolean guards, exact structural erasure and decorations indexed by actual program body lookup. Execution correspondence and refusal stability are separate obligations. |
+| `Source/AssumptionV2/Execution.lean` | Typed refusal data and compositional execution operations preserving legacy result/state injection and keeping refusal outside ordinary Source catch boundaries; recursive interpretation remains separate. |
+| `Source/AssumptionV2/Stability.lean` | Full-state approximation relation for refusal-aware computations and its composition rules; the recursive interpreter must discharge this relation for actual Source executions. |
 | `Correctness/Lowering/Total/Support.lean` | Generic loop lowering boundary and residual support declarations, including associated uniqueness, request lowering, production correctness and empty-boundary residual; `Total.Main` remains an import facade. |
 | `Correctness/Lowering/Total/Contract.lean` | Universal loop-production candidate and explicit semantic coverage obligations. |
 | `Correctness/Lowering/Total/Relation.lean` | Finite lowering derivations and caller-preserving fresh-name equivalence. |
