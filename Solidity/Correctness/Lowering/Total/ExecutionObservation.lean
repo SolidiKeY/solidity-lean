@@ -122,4 +122,16 @@ theorem true_nil_final {E R M k Γ C Δ} (label : String)
   rw [true_nil_result, LoopExhaustionReference.forget_inject]
   exact ⟨_, rfl, locals, globals⟩
 
+/-- Actual `revert()` under a true annotation retains the complete Source state.
+The six-step horizon includes the guard, statement, builtin and empty arguments. -/
+theorem true_revert_result {E R M k Γ} (label : String)
+    (e : Env ⟨E, R, M, k, Γ, Γ,
+      .assume label (.bool true) (.legacy (.stmt (.expr (.builtin .revert .nil rfl)) .nil))⟩)
+    (n : Nat) :
+    execute ⟨E, R, M, k, Γ, Γ,
+      .assume label (.bool true) (.legacy (.stmt (.expr (.builtin .revert .nil rfl)) .nil))⟩ e (n + 6) =
+      LoopExhaustionReference.inject (.error (.revert []), (.nil, e.initial.2)) := by
+  cases e with
+  | mk G F nps ph initial plan known => cases known <;> rfl
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal

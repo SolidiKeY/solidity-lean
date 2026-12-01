@@ -179,4 +179,22 @@ theorem annotation_controls_matching {E R M k Γ C Δ} (label : String)
   ⟨AnnotationInputProposal.true_nil_final label e t rel m locals globals 0,
     false_nil_no_ordinary label e⟩
 
+/-- Actual annotated `revert()` matches intrinsic revert and rejects intrinsic
+success. The witness is fixed by execution, with no matching/admission premise. -/
+theorem true_revert_matching_control {E R M k Γ C Δ} (label : String)
+    (e : AnnotationInputProposal.Env ⟨E, R, M, k, Γ, Γ,
+      .assume label (.bool true) (.legacy (.stmt (.expr (.builtin .revert .nil rfl)) .nil))⟩)
+    (t : State C Δ) (rel : Simulation.StateRelation E C)
+    (m : Lowering.V07.ContextMap Γ Δ) (n : Nat) :
+    ∃ ordinary, LoopExhaustionReference.forget (AnnotationInputProposal.execute
+        ⟨E, R, M, k, Γ, Γ,
+          .assume label (.bool true) (.legacy (.stmt (.expr (.builtin .revert .nil rfl)) .nil))⟩
+        e (n + 6)) = some ordinary ∧
+      Simulation.Final (s := ⟨E, R, M, k, Γ, Γ, .stmt (.expr (.builtin .revert .nil rfl)) .nil⟩)
+        rel m m Thin.refl e.glob e.frame ordinary ((.cons .revert .nil : Prog C Δ Δ).run t) ∧
+      ¬ Simulation.Final (s := ⟨E, R, M, k, Γ, Γ, .stmt (.expr (.builtin .revert .nil rfl)) .nil⟩)
+        rel m m Thin.refl e.glob e.frame ordinary ((.nil : Prog C Δ Δ).run t) := by
+  rw [AnnotationInputProposal.true_revert_result, LoopExhaustionReference.forget_inject]
+  exact ⟨_, rfl, Or.inl rfl, fun impossible => impossible⟩
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
