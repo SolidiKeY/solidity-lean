@@ -120,14 +120,30 @@ async function run(){
       const firstViewMs=performance.now()-firstViewStart;
       for(let trial=-1;trial<trialsPerFile;trial++){
         recording=trial>=0;
-        assert.ok(await measure('hover',()=>request('textDocument/hover',{textDocument:ref(),position:point})),'nonempty hover');
+        const hover=await measure('hover',()=>request('textDocument/hover',{textDocument:ref(),position:point}));
+        assert.ok(hover,'nonempty hover');
+        assert.ok(hover.contents.value.includes(fn.name),'hover identifies the selected function');
+        assert.ok(language.contains(hover.range,point),'hover range contains the queried occurrence');
         const completion=await measure('completion',()=>request('textDocument/completion',{textDocument:ref(),position:point}));assert.ok(completion.items.some(i=>i.label===fn.name));
         const help=await measure('signatureHelp',()=>request('textDocument/signatureHelp',{textDocument:ref(),position:signaturePoint}));assert.ok(help?.signatures.some(s=>s.label.startsWith(fn.name+'(')));
         const definition=await measure('definition',()=>request('textDocument/definition',{textDocument:ref(),position:point}));assert.equal(definition.uri,uri);assert.deepEqual(definition.range,index.nameRange(fn));
         const lenses=await measure('codeLens',()=>request('textDocument/codeLens',{textDocument:ref()}));assert.ok(lenses.some(l=>l.command.command==='solidityLean.codeLens.verify'));
+        const selectedLens=lenses.find(l=>l.command.command==='solidityLean.codeLens.verify'&&l.command.arguments?.[0]?.function===signature);
+        assert.ok(selectedLens,'selected function has a verify lens');
+        assert.deepEqual(selectedLens.command.arguments,[{uri,version,contract:parent.name,function:signature}]);
+        assert.deepEqual(selectedLens.range,index.nodeRange(fn));
         // Force misses so this cannot accidentally measure only cached proofs.
         server.service.cache.clear();const count=backendCalls;
-        await measure('verifyFunction',verify);assert.equal(backendCalls,count+1);
+        const verified=await measure('verifyFunction',verify);assert.equal(backendCalls,count+1);
+        assert.equal(verified.results.length,1);assert.deepEqual(verified.errors,[]);
+        const result=verified.results[0];
+        assert.equal(result.source,file);assert.equal(result.sourceHash,hash(text));
+        assert.equal(result.contract,parent.name);assert.equal(result.function,fn.name);
+        assert.equal(result.signature,signature);assert.equal(result.status,'refuted');
+        assert.deepEqual(result.range,index.nodeRange(fn));assert.ok(result.counterexample);
+        assert.equal(latestReport.uri,uri);assert.equal(latestReport.version,version);
+        assert.equal(latestReport.sourceHash,hash(text));
+        assert.deepEqual(latestReport.report.results,verified.results);
         // Fresh report resets view selection; includes symbol/definition queries.
         await measure('counterexampleView',()=>activeView.show());
         const next=text+'\n// editor latency trial '+trial+'\n',nextVersion=version+1;
@@ -152,6 +168,9 @@ async function run(){
             awaitCompletionMs:resumedAt-receipt.startedAt,
             afterDeliveryMs:resumedAt-receipt.receivedAt});
         }
+        assert.equal(receipt.params.sourceHash,hash(next),'diagnostics identify the edited source');
+        assert.ok(Array.isArray(receipt.params.diagnostics),'diagnostics include their payload');
+        assert.ok(!receipt.params.diagnostics.some(d=>d.severity===1),'valid edited source has no compiler errors');
         text=next;version=nextVersion;activeView.update(text,version);
         assert.equal(doc.compiled.sourceHash??doc.compiled.fixture.header.sourceSha256,hash(text));
         await verify(); // restore current report outside language-service measurements
