@@ -127,4 +127,160 @@ example : Typed.inferN 3 (unaryΓ (.int unaryI8)) (.shift .sar (.ident "x") (.id
 example : (Typed.inferN 3 (unaryΓ fixedBitTy) (.shift .shl (.ident "x") (Decode.num 1))).isSome = true := rfl
 example : Typed.inferN 3 (unaryΓ fixedBitTy) (.exp (.ident "x") (Decode.num 1)) = none := rfl
 
+private def shiftComparisonTyped : Typed (unaryΓ (.int unaryI8))
+    (.order .lt (.shift .sar (.ident "x") (Decode.num 1)) (.ident "x")) .bool :=
+  comparisonTyped false (da := signedShiftTyped) (db := unaryLocal _) rfl rfl rfl
+private def shiftComparison : Decode.AnnotatedExpr.Expr (unaryΓ (.int unaryI8)).env
+    (unaryΓ (.int unaryI8)).tys .bool :=
+  let left := (⟨signedShiftTyped.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false
+    (common?_left (show STy.common? (unaryΓ (.int unaryI8)).isBase
+      (unaryΓ (.int unaryI8)).mapFree (.int unaryI8) (.int unaryI8) = some (.int unaryI8) from rfl))
+  let right := (⟨(unaryLocal (.int unaryI8)).toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false
+    (common?_right (show STy.common? (unaryΓ (.int unaryI8)).isBase
+      (unaryΓ (.int unaryI8)).mapFree (.int unaryI8) (.int unaryI8) = some (.int unaryI8) from rfl))
+  ⟨.compare .lt left.erase right.erase, Decode.AnnotatedExpr.Mode.node false
+    (fun i => if i = 0 then left.mode else right.mode)⟩
+
+-- A comparison parent retains the shifted child's complete independently checked subtree.
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Typed.inferN 4 (unaryΓ (.int unaryI8))
+        (.order .lt (.shift .sar (.ident "x") (Decode.num 1)) (.ident "x")) =
+      some ⟨.bool, shiftComparisonTyped⟩ ∧ shiftComparison.erase = shiftComparisonTyped.toR ∧
+      (∀ path, shiftComparison.mode (0 :: 0 :: path) = true) ∧
+      (∀ path, shiftComparison.mode (1 :: 0 :: path) = false) := by
+  have h := orderNamed_compare_infer_eval (Γ := unaryΓ (.int unaryI8)) (T := T) (R := R) C false
+    (funs := []) (op := .lt) (f := Syn.order .lt) (a := .binop .shr (.name "x") (.num 1))
+    (b := .name "x") (da := signedShiftTyped) (db := unaryLocal _) (n := 3)
+    rfl rfl rfl (.binary rfl (.existing (.name "x")) (.existing (.num 1)))
+    (.existing (.name "x")) rfl rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => false) false
+  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1⟩
+private theorem shiftComparison_legacy (G : Glob (unaryΓ (.int unaryI8)).env) (F : Fr)
+    (state : Source.St (unaryΓ (.int unaryI8)).env) (selected : G.pipeline = .legacy) :
+    (shiftComparison.eval G F 7).run (.cons (intWrap unaryI8 (-4)) .nil, state) =
+      (.ok (.val (.bool false)), (.cons (intWrap unaryI8 (-4)) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  dsimp only at selected
+  cases selected
+  rfl
+
+private theorem shiftComparison_viaIR (G : Glob (unaryΓ (.int unaryI8)).env) (F : Fr)
+    (state : Source.St (unaryΓ (.int unaryI8)).env) (selected : G.pipeline = .viaIR) :
+    (shiftComparison.eval G F 7).run (.cons (intWrap unaryI8 (-4)) .nil, state) =
+      (.ok (.val (.bool false)), (.cons (intWrap unaryI8 (-4)) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  dsimp only at selected
+  cases selected
+  rfl
+
+example (G : Glob (unaryΓ (.int unaryI8)).env) (F : Fr) (state : Source.St (unaryΓ (.int unaryI8)).env) :
+    (shiftComparison.eval G F 7).run (.cons (intWrap unaryI8 (-4)) .nil, state) =
+      (.ok (.val (.bool false)), (.cons (intWrap unaryI8 (-4)) .nil, state)) := by
+  cases selected : G.pipeline
+  · exact shiftComparison_legacy G F state selected
+  · exact shiftComparison_viaIR G F state selected
+
+-- Constant comparison sees the whole power value without asking either child to infer.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (G : Glob Γ.env) (F : Fr) :
+    ∃ dt : Typed Γ (.order .lt (.exp (Decode.num 2) (Decode.num 3)) (Decode.num 9)) .bool,
+      Typed.inferN 1 Γ (.order .lt (.exp (Decode.num 2) (Decode.num 3)) (Decode.num 9)) = some ⟨.bool, dt⟩ ∧
+      dt.toR = .compareConst .lt (Q.ofInt 8) (Q.ofInt 9) ∧
+      (⟨dt.toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).eval G F 1 = pure (.val (.bool true)) := by
+  have h := orderNamed_compare_const_infer_eval (Γ := Γ) (T := T) (R := R) C false
+    (funs := []) (op := .lt) (f := Syn.order .lt) (a := .binop .pow (.num 2) (.num 3)) (b := .num 9)
+    (n := 0) rfl rfl rfl (.binary rfl (.existing (.num 2)) (.existing (.num 3)))
+    (.existing (.num 9)) rfl rfl rfl rfl (fun _ => false)
+  exact ⟨_, h.2.2.1, h.2.2.2.1, rfl⟩
+
+private def powerIndex : Syn .expr := .exp (Decode.num 1) (Decode.num 0)
+private def powerIndexTyped (τ : STy) : Typed (unaryΓ τ) powerIndex (.rational (Q.ofInt 1)) :=
+  .const rfl rfl rfl
+private def indexedArrayTy : STy := .array .memory (.int IntTy.u8) (some 2)
+private def indexedArrayTyped : Typed (unaryΓ indexedArrayTy)
+    (.index (.ident "x") (.some powerIndex)) (.int IntTy.u8) :=
+  .indexArray (unaryLocal _) (powerIndexTyped _) rfl rfl
+
+-- A power-valued index uses the actual array procedure and keeps both child subtrees.
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    ∃ built : Decode.AnnotatedExpr.Expr (unaryΓ indexedArrayTy).env
+        (unaryΓ indexedArrayTy).tys (.int IntTy.u8),
+      Typed.inferN 3 (unaryΓ indexedArrayTy) (.index (.ident "x") (.some powerIndex)) =
+        some ⟨.int IntTy.u8, indexedArrayTyped⟩ ∧ built.erase = indexedArrayTyped.toR ∧
+      (∀ path, built.mode (0 :: path) = true) ∧ (∀ path, built.mode (1 :: path) = false) := by
+  have h := orderNamed_indexArray_infer_eval (Γ := unaryΓ indexedArrayTy) (T := T) (R := R) C
+    (funs := []) (a := .name "x") (i := .binop .pow (.num 1) (.num 0))
+    (da := unaryLocal _) (di := powerIndexTyped _) (n := 2) rfl rfl
+    (.existing (.name "x")) (.binary rfl (.existing (.num 1)) (.existing (.num 0)))
+    rfl rfl rfl rfl (fun _ => true) (fun _ => false) false
+  exact ⟨_, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1⟩
+
+private def indexedMappingTy : STy := .mapping (.int IntTy.u8) (.int IntTy.u8)
+-- Mapping keys keep their real implicit conversion; no array-index premise is added.
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    ∃ dt : Typed (unaryΓ indexedMappingTy) (.index (.ident "x") (.some powerIndex)) (.int IntTy.u8),
+      Typed.inferN 3 (unaryΓ indexedMappingTy) (.index (.ident "x") (.some powerIndex)) =
+        some ⟨.int IntTy.u8, dt⟩ ∧
+      dt.toR = .indexMapping (unaryLocal indexedMappingTy).toR
+        (.conv (powerIndexTyped indexedMappingTy).toR (.inl (by rfl))) := by
+  have h := orderNamed_indexMapping_infer_eval (Γ := unaryΓ indexedMappingTy) (T := T) (R := R) C
+    (funs := []) (a := .name "x") (i := .binop .pow (.num 1) (.num 0))
+    (da := unaryLocal _) (di := powerIndexTyped _) (n := 2) rfl rfl
+    (.existing (.name "x")) (.binary rfl (.existing (.num 1)) (.existing (.num 0)))
+    rfl rfl rfl (fun _ => true) (fun _ => false) false
+  exact ⟨_, h.2.2.1, rfl⟩
+
+private def indexedBytesTy : STy := .fixedBytes 2 (by decide)
+private def indexedBytesTyped : Typed (unaryΓ indexedBytesTy)
+    (.index (.ident "x") (.some powerIndex)) (.fixedBytes 1 (by decide)) :=
+  .indexBytes (unaryLocal _) rfl (powerIndexTyped _) rfl rfl
+private def indexedBytes : Decode.AnnotatedExpr.Expr (unaryΓ indexedBytesTy).env
+    (unaryΓ indexedBytesTy).tys (.fixedBytes 1 (by decide)) :=
+  ⟨.indexBytes (unaryLocal indexedBytesTy).toR (powerIndexTyped indexedBytesTy).toR (by rfl),
+    Decode.AnnotatedExpr.Mode.node false (fun j => if j = 0 then (fun _ => true) else (fun _ => false))⟩
+
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Typed.inferN 3 (unaryΓ indexedBytesTy) (.index (.ident "x") (.some powerIndex)) =
+      some ⟨.fixedBytes 1 (by decide), indexedBytesTyped⟩ ∧ indexedBytes.erase = indexedBytesTyped.toR ∧
+      (∀ path, indexedBytes.mode (0 :: path) = true) ∧
+      (∀ path, indexedBytes.mode (1 :: path) = false) := by
+  have h := orderNamed_indexBytes_infer_eval (Γ := unaryΓ indexedBytesTy) (T := T) (R := R) C
+    (funs := []) (a := .name "x") (i := .binop .pow (.num 1) (.num 0))
+    (da := unaryLocal _) (di := powerIndexTyped _) (n := 2) rfl rfl
+    (.existing (.name "x")) (.binary rfl (.existing (.num 1)) (.existing (.num 0)))
+    rfl rfl rfl rfl rfl (fun _ => true) (fun _ => false) false
+  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1⟩
+example (G : Glob (unaryΓ indexedBytesTy).env) (F : Fr) (state : Source.St (unaryΓ indexedBytesTy).env) :
+    (indexedBytes.eval G F 2).run (.cons (.fixedBytes [7, 9] rfl) .nil, state) =
+      (.ok (.val (.fixedBytes [9] rfl)), (.cons (.fixedBytes [7, 9] rfl) .nil, state)) := rfl
+example (G : Glob (unaryΓ indexedBytesTy).env) (F : Fr) : indexedBytes.eval G F 1 = EM.halt .timeout := rfl
+
+-- Static bounds and mapping-key conversion retain their distinct refusals.
+example : Typed.inferN 3 (unaryΓ (.array .memory (.int IntTy.u8) (some 0)))
+    (.index (.ident "x") (.some powerIndex)) = none := rfl
+example : Typed.inferN 3 (unaryΓ indexedBytesTy)
+    (.index (.ident "x") (.some (.exp (Decode.num 2) (Decode.num 1)))) = none := rfl
+example : Typed.inferN 3 (unaryΓ (.mapping .bool (.int IntTy.u8)))
+    (.index (.ident "x") (.some powerIndex)) = none := rfl
+example : (Typed.inferN 3 (unaryΓ (.mapping .bool (.int IntTy.u8)))
+    (.index (.ident "x") (.some (.lit (.bool true))))).isSome = true := rfl
+
+private def dynamicIndexΓ : Source.Ctx :=
+  { Γ with locals := [("x", indexedBytesTy), ("i", .int IntTy.u8)] }
+private def dynamicByteBase : Typed dynamicIndexΓ (.ident "x") indexedBytesTy :=
+  ((Typed.inferN 2 dynamicIndexΓ (.ident "x")).get (by rfl)).2
+private def dynamicByteKey : Typed dynamicIndexΓ (.ident "i") (.int IntTy.u8) :=
+  ((Typed.inferN 2 dynamicIndexΓ (.ident "i")).get (by rfl)).2
+private def dynamicByteTyped : Typed dynamicIndexΓ (.index (.ident "x") (.some (.ident "i")))
+    (.fixedBytes 1 (by decide)) := .indexBytes dynamicByteBase rfl dynamicByteKey rfl rfl
+private def dynamicByteIndex : Decode.AnnotatedExpr.Expr dynamicIndexΓ.env dynamicIndexΓ.tys
+    (.fixedBytes 1 (by decide)) := ⟨.indexBytes dynamicByteBase.toR dynamicByteKey.toR (by rfl), fun _ => false⟩
+
+-- A nonconstant index is admitted but its actual value can still panic, preserving the state.
+example : Typed.inferN 3 dynamicIndexΓ (.index (.ident "x") (.some (.ident "i"))) =
+    some ⟨.fixedBytes 1 (by decide), dynamicByteTyped⟩ ∧ dynamicByteIndex.erase = dynamicByteTyped.toR := ⟨rfl, rfl⟩
+example (G : Glob dynamicIndexΓ.env) (F : Fr) (state : Source.St dynamicIndexΓ.env) :
+    (dynamicByteIndex.eval G F 2).run (.cons (.fixedBytes [7, 9] rfl) (.cons (intWrap IntTy.u8 2) .nil), state) =
+      (.error (.revert (panicData .index)), (.cons (.fixedBytes [7, 9] rfl) (.cons (intWrap IntTy.u8 2) .nil), state)) := rfl
+example : Typed.inferN 3 {dynamicIndexΓ with locals := [("x", indexedBytesTy), ("i", .int unaryI8)]}
+    (.index (.ident "x") (.some (.ident "i"))) = none := rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
