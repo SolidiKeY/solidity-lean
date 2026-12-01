@@ -1,3 +1,4 @@
+import Solidity.Backend.CompilerTotalWideStructuralMemory
 import Solidity.Backend.CompilerTotalWideStructuralMemoryAliasRebind
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaultDecl
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDeletes
@@ -979,5 +980,36 @@ example (K : AliasEnv) {s : Name} (dst : Idx Γ (.mem (.array .uint)))
       out.frag = AliasEnv.toFrag Γ K :=
   (finiteMemoryAliasRebindSyntax_iff 0 dst _).mp
     (.rebindMem dst (.alias (.field _ hf (.local src hm))))
+
+-- Composition consumes independent syntax, including allocation and scoped branches.
+example (x : Var) : ∃ r, Goals.AcceptedCoverage.candidate (Γ := Γ) .memory 1
+    (.cons (.declMem (.array .uint) x (some (.newArr (.lit 0 rfl) rfl)) rfl rfl)
+      (.cons (.block (.cons (.ite (.simple (.bool true)) (.cons .revert .nil) .nil) .nil))
+        (.nil : Prog C _ _))) = some r := by
+  apply (memory_domain_iff 1 _).mp
+  exact ⟨_, .cons (.declMem _ x _ rfl rfl (.explicit (.newArray .uint rfl (by decide) (.lit 0 rfl))))
+    (.cons (.block (.cons
+      (.ite (.core (.simple (.bool true))) (.cons (.revert _) (.nil _)) (.nil _))
+      (.nil _))) (.nil _))⟩
+
+example (K : AliasEnv) (dst : Idx Γ (.mem (.struct "S{x:uint}"))) (root : Name)
+    (hr : C.rootType root = some (.ref (.struct "S{x:uint}")))
+    (hf : C.fieldType "S{x:uint}" "x" = some .uint) :
+    ∃ out, Evm.Memory.compileStmt 1 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.copy (.loc (.root root hr)) rfl)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K := by
+  apply (finiteMemoryRebindSyntax_iff 1 dst _).mp
+  refine .rebindMem dst (.copyStruct root hr rfl (by decide) ?_)
+  change FiniteCopyFieldsSyntax C "S{x:uint}" [("x", .uint)]
+  exact .cons "x" .uint hf (by decide) .nil
+
+example (K L : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) :
+    ¬ ∃ out, Evm.Memory.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.newArr (.lit 0 rfl) rfl)) = some out ∧
+      out.frag = AliasEnv.toFrag Γ L := by
+  intro h
+  have hs := (finiteMemoryRebindSyntax_iff 0 dst _).mpr h
+  cases hs with | rebindMem _ hr =>
+    cases hr with | newArray _ _ hb _ => exact Nat.not_lt_zero _ hb
 
 end Solidity.Examples.Goals.StructuralTotalWide
