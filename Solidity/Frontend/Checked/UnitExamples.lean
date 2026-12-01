@@ -13,6 +13,8 @@ every in-profile one by in-profile programs (`profileCtors_covered`); the
 G05 parse checker accepting what the producer returns; negative controls.
 -/
 
+set_option Elab.async false
+
 namespace Solidity.Frontend.Checked
 
 open Solidity.Source
