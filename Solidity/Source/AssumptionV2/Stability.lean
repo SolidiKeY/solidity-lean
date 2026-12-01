@@ -26,6 +26,23 @@ theorem Below.mono {family : Nat → AM E Γ α}
     Below (family n) (family m) :=
   Nat.le.rec (Below.refl _) (fun {k} _ ih => Below.trans ih (step k)) more
 
+theorem Below.bind {β : Type} {first later : AM E Γ α} {next next' : α → AM E Γ β}
+    (head : Below first later) (tail : ∀ value, Below (next value) (next' value)) :
+    Below (first >>= next) (later >>= next') := by
+  intro state
+  rw [AM.run_bind, AM.run_bind]
+  rcases head state with ht | he
+  · left
+    rcases h : first.run state with ⟨result, after⟩
+    rw [h] at ht
+    cases ht
+    rfl
+  · rw [← he]
+    rcases first.run state with ⟨result, after⟩
+    cases result with
+    | ok value => exact tail value after
+    | error why => exact .inr rfl
+
 /-- The existing Source relation is reused only for lifted unchanged operations. -/
 theorem Below.lift {first later : Solidity.Source.EM E Γ α}
     (relation : Solidity.Source.Below first later) : Below (AM.lift first) (AM.lift later) := by
@@ -66,5 +83,244 @@ example (point : Point E Γ)
   | none => exact (belowAtKnown point.global k).evalE point.calldataKnown point.frame _
   | some points =>
     exact (FailureExecution.PlannedBelow.belowAtKnown point.global points k).evalE point.calldataKnown point.frame _
+
+theorem Below.sub {Δ : RCtx} (locals : Locals E.layout Δ) {first later : AM E Δ α}
+    (relation : Below first later) : Below (AM.sub (Γ := Γ) locals first) (AM.sub locals later) := by
+  rintro ⟨outer, state⟩
+  rcases relation (locals, state) with ht | he
+  · left
+    rcases h : first.run (locals, state) with ⟨result, next, after⟩
+    rw [h] at ht
+    cases ht
+    simp only [AM.sub, ExceptT.run, ExceptT.mk] at *
+    rw [h]
+  · right
+    simp only [AM.sub, ExceptT.run, ExceptT.mk] at *
+    rw [he]
+
+theorem Below.withLibraryCalldata (known : Bool) (ty : STy) {first later : AM E Γ α}
+    (relation : Below first later) :
+    Below (AM.withLibraryCalldata known ty first) (AM.withLibraryCalldata known ty later) := by
+  cases known <;> simp only [AM.withLibraryCalldata]
+  · split
+    · exact Below.refl _
+    · exact relation
+  · exact relation
+
+namespace ArgumentStep
+variable {first later : ArgumentHandler E Γ}
+
+/-- A handler obligation over every typed recursive request and actual path;
+this is an induction interface, not a restriction on admitted Source programs. -/
+def HandlerBelow (first later : ArgumentHandler E Γ) : Prop :=
+  ∀ {α} (path : List Nat) (request : ArgumentRequest E Γ α), Below (first path request) (later path request)
+
+theorem pair_below (relation : HandlerBelow first later) (pipeline : Roadmap.Pipeline)
+    (path : List Nat) {σ τ} (a : RExpr E Γ σ) (b : RExpr E Γ τ) :
+    Below (pair pipeline first path a b) (pair pipeline later path a b) := by
+  cases pipeline <;> exact Below.bind (relation _ _) (fun _ =>
+    Below.bind (relation _ _) (fun _ => Below.refl _))
+
+theorem args_below (relation : HandlerBelow first later) (path : List Nat)
+    {τs} (es : RArgs E Γ τs) : Below (args first path es) (args later path es) := by
+  cases es with
+  | nil => exact Below.refl _
+  | cons e rest => exact Below.bind (relation _ _) (fun _ =>
+      Below.bind (relation _ _) (fun _ => Below.refl _))
+
+theorem converted_below (relation : HandlerBelow first later) (F : Fr) (n : Nat)
+    (path : List Nat) {τs} (es : RConvArgs E Γ τs) :
+    Below (converted F n first path es) (converted F (n + 1) later path es) := by
+  cases es with
+  | nil => exact Below.refl _
+  | cons e conv rest =>
+    apply Below.bind (relation _ _)
+    intro value
+    apply Below.bind
+      (Below.lift (Solidity.Source.Below.bind (convRV_below F n _ value)
+        (fun _ => Solidity.Source.Below.refl _)))
+    intro v
+    exact Below.bind (relation _ _) (fun _ => Below.refl _)
+
+theorem reversed_below (relation : HandlerBelow first later) (path : List Nat)
+    {τs} (es : RArgs E Γ τs) : Below (reversed first path es) (reversed later path es) := by
+  cases es with
+  | nil => exact Below.refl _
+  | cons e rest => exact Below.bind (relation _ _) (fun _ =>
+      Below.bind (relation _ _) (fun _ => Below.refl _))
+
+theorem location_below (relation : HandlerBelow first later) (F : Fr) (n : Nat)
+    (path : List Nat) {τ} (l : RLVal E Γ τ) :
+    Below (location F n first path l) (location F (n + 1) later path l) := by
+  cases l <;> simp only [location]
+  all_goals repeat' first
+    | (with_reducible exact Below.refl _)
+    | (exact relation _ _)
+    | (exact Or.inr rfl)
+    | (exact Below.lift (keyStep_below F n _))
+    | (apply Below.bind)
+    | (intro value)
+    | split
+
+/-- The argument and lvalue open steps agree exactly with the legacy machine, then remain
+stable at larger horizons. This exercises the open-step proofs with actual
+Source inputs, arbitrary runtime plans and calldata knowledge. It does not
+supply the missing recursive annotated handler. -/
+example (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (path : List Nat) {σ τ τs υs} (a : RExpr E Γ σ) (b : RExpr E Γ τ)
+    (es : RArgs E Γ τs) (cs : RConvArgs E Γ υs) (l : RLVal E Γ τ) :
+    let h : ArgumentHandler E Γ := legacyHandler (Γ := Γ) G F n plan known
+    let h' : ArgumentHandler E Γ := legacyHandler (Γ := Γ) G F (n + 1) plan known
+    (pair G.pipeline h path a b = AM.lift (evalPair G F (n + 1) a b plan known)) ∧
+    (args h path es = AM.lift (evalArgs G F (n + 1) es plan known)) ∧
+    (converted F n h path cs = AM.lift (evalConvArgs G F (n + 1) cs plan known)) ∧
+    (reversed h path es = AM.lift (evalArgsRev G F (n + 1) es plan known)) ∧
+    Below (pair G.pipeline h path a b) (pair G.pipeline h' path a b) ∧
+    Below (args h path es) (args h' path es) ∧
+    Below (converted F n h path cs) (converted F (n + 1) h' path cs) ∧
+    Below (reversed h path es) (reversed h' path es) ∧
+    (location F n h path l = AM.lift (evalLoc G F (n + 1) l plan known)) ∧
+    Below (location F n h path l) (location F (n + 1) h' path l) := by
+  have relation : HandlerBelow (legacyHandler (Γ := Γ) G F n plan known)
+      (legacyHandler (Γ := Γ) G F (n + 1) plan known) := by
+    intro α p request
+    cases request <;> apply Below.lift
+    all_goals cases plan with
+    | none => first
+      | exact (belowAtKnown G n).evalE known F _
+      | exact (belowAtKnown G n).evalArgs known F _
+      | exact (belowAtKnown G n).evalConvArgs known F _
+      | exact (belowAtKnown G n).evalArgsRev known F _
+    | some points => first
+      | exact (FailureExecution.PlannedBelow.belowAtKnown G points n).evalE known F _
+      | exact (FailureExecution.PlannedBelow.belowAtKnown G points n).evalArgs known F _
+      | exact (FailureExecution.PlannedBelow.belowAtKnown G points n).evalConvArgs known F _
+      | exact (FailureExecution.PlannedBelow.belowAtKnown G points n).evalArgsRev known F _
+  exact ⟨pair_legacy G F n plan known path a b, args_legacy G F n plan known path es,
+    converted_legacy G F n plan known path cs, reversed_legacy G F n plan known path es,
+    pair_below relation _ _ _ _, args_below relation _ _, converted_below relation _ _ _ _,
+    reversed_below relation _ _, location_legacy G F n plan known path l,
+    location_below relation _ _ _ _⟩
+
+end ArgumentStep
+
+namespace ExpressionStep
+
+/-- Universal recursive-call induction interface, not a premise restricting
+Source programs, failures, runtime plans or calldata knowledge. -/
+structure CallsBelow (first later : ExpressionCalls E) : Prop where
+  arguments : ∀ {Γ}, ArgumentStep.HandlerBelow (first.arguments (Γ := Γ)) later.arguments
+  pair : ∀ {Γ σ τ} p (a : RExpr E Γ σ) (b : RExpr E Γ τ), Below (first.pair p a b) (later.pair p a b)
+  location : ∀ {Γ τ} p (l : RLVal E Γ τ), Below (first.location p l) (later.location p l)
+  builtin : ∀ {Γ σs} p b (args : RArgs E Γ σs) τ, Below (first.builtin p b args τ) (later.builtin p b args τ)
+  internal : ∀ {ps} p d (vs : Vals E.layout ps) rs, Below (first.internal p d vs rs) (later.internal p d vs rs)
+  address : ∀ p a v input static, Below (first.address p a v input static) (later.address p a v input static)
+  pay : ∀ {Γ} p (a : RExpr E Γ (.address true)) v, Below (first.pay p a v) (later.pay p a v)
+
+/-- Shared structural proof procedure; atomic Source operations stay opaque. -/
+local macro "expression_below_go" relation:ident : tactic => `(tactic|
+  repeat' first
+    | (with_reducible exact Below.refl _)
+    | exact ($relation).arguments _ _
+    | exact ($relation).pair _ _ _
+    | exact ($relation).location _ _
+    | exact ($relation).builtin _ _ _ _
+    | exact ($relation).internal _ _ _ _
+    | exact ($relation).address _ _ _ _ _
+    | exact ($relation).pay _ _ _
+    | (with_reducible apply Below.lift
+       first
+       | with_reducible apply convRV_below
+       | with_reducible apply convExplicitRV_below
+       | with_reducible apply writeLoc_below
+       | with_reducible apply deleteLoc_below
+       | with_reducible apply keyStep_below
+       | with_reducible apply encodeVals_below
+       | with_reducible apply bytesOfRV_below
+       | with_reducible apply copyInto_below)
+    | apply Below.sub
+    | apply Below.bind
+    | (with_reducible intro value)
+    | (with_reducible exact Or.inr rfl)
+    | split)
+
+private theorem below_part0 (G : Glob E) (F : Fr) (n : Nat) (known : Bool)
+    {first later : ExpressionCalls E} (relation : CallsBelow first later) (path : List Nat)
+    {τ} (e : RExpr E Γ τ)
+    (h : 0 ≤ e.ctorIdx ∧ e.ctorIdx < 12) : Below (run G F n known first path e) (run G F (n + 1) known later path e) := by
+  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (simp only [run])
+  all_goals apply Below.withLibraryCalldata
+  all_goals expression_below_go relation
+
+private theorem below_part1 (G : Glob E) (F : Fr) (n : Nat) (known : Bool)
+    {first later : ExpressionCalls E} (relation : CallsBelow first later) (path : List Nat)
+    {τ} (e : RExpr E Γ τ)
+    (h : 12 ≤ e.ctorIdx ∧ e.ctorIdx < 24) : Below (run G F n known first path e) (run G F (n + 1) known later path e) := by
+  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (simp only [run])
+  all_goals apply Below.withLibraryCalldata
+  all_goals expression_below_go relation
+
+private theorem below_part2 (G : Glob E) (F : Fr) (n : Nat) (known : Bool)
+    {first later : ExpressionCalls E} (relation : CallsBelow first later) (path : List Nat)
+    {τ} (e : RExpr E Γ τ)
+    (h : 24 ≤ e.ctorIdx ∧ e.ctorIdx < 36) : Below (run G F n known first path e) (run G F (n + 1) known later path e) := by
+  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (simp only [run])
+  all_goals apply Below.withLibraryCalldata
+  all_goals expression_below_go relation
+
+private theorem below_part3 (G : Glob E) (F : Fr) (n : Nat) (known : Bool)
+    {first later : ExpressionCalls E} (relation : CallsBelow first later) (path : List Nat)
+    {τ} (e : RExpr E Γ τ)
+    (h : 36 ≤ e.ctorIdx ∧ e.ctorIdx < 60) : Below (run G F n known first path e) (run G F (n + 1) known later path e) := by
+  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (simp only [run])
+  all_goals apply Below.withLibraryCalldata
+  all_goals expression_below_go relation
+
+/-- The complete open expression layer preserves the all-input full-state
+relation. The closed recursive interpreter must still discharge CallsBelow. -/
+theorem run_below (G : Glob E) (F : Fr) (n : Nat) (known : Bool)
+    {first later : ExpressionCalls E} (relation : CallsBelow first later) (path : List Nat)
+    {τ} (e : RExpr E Γ τ) :
+    Below (run G F n known first path e) (run G F (n + 1) known later path e) := by
+  by_cases h0 : e.ctorIdx < 12
+  · exact below_part0 G F n known relation path e (by omega)
+  by_cases h1 : e.ctorIdx < 24
+  · exact below_part1 G F n known relation path e (by omega)
+  by_cases h2 : e.ctorIdx < 36
+  · exact below_part2 G F n known relation path e (by omega)
+  have h3 : e.ctorIdx < 60 := by cases e <;> simp only [RExpr.ctorIdx] <;> omega
+  exact below_part3 G F n known relation path e (by omega)
+
+/-- Complete-expression control using actual legacy callbacks, all plans and
+calldata flags. This does not close annotated recursion or prove callee visits. -/
+example (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (path : List Nat) {τ} (e : RExpr E Γ τ) (state : State E Γ) :
+    AM.forget ((run G F n known (legacy G F n plan known) path e).run state) =
+      some ((evalE G F (n + 1) e plan known).run state) ∧
+    Below (run G F n known (legacy G F n plan known) path e)
+      (run G F (n + 1) known (legacy G F (n + 1) plan known) path e) := by
+  refine ⟨?_, ?_⟩
+  · rw [run_legacy, AM.lift_run, AM.forget_inject]
+  · apply run_below
+    have ih : HorizonAt (@Solidity.Source.Below E) G n plan := by
+      cases plan with
+      | none => exact belowAtKnown G n
+      | some points => exact FailureExecution.PlannedBelow.belowAtKnown G points n
+    constructor
+    · intro Γ α p request
+      cases request <;> apply Below.lift
+      all_goals first
+      | exact ih.evalE known F _
+      | exact ih.evalArgs known F _
+      | exact ih.evalConvArgs known F _
+      | exact ih.evalArgsRev known F _
+    · intro Γ σ τ p a b; exact Below.lift (ih.evalPair known F a b)
+    · intro Γ τ p l; exact Below.lift (ih.evalLoc known F l)
+    · intro Γ σs p b args τ; exact Below.lift (ih.evalBuiltin known F b args τ)
+    · intro ps p d vs rs; exact Below.lift (ih.callInternal known F d vs rs)
+    · intro p a v input static; exact Below.lift (ih.callAddr F a v input static)
+    · intro Γ p a v; exact Below.lift (ih.pay known F a v)
+
+end ExpressionStep
 
 end Solidity.Source.AssumptionV2
