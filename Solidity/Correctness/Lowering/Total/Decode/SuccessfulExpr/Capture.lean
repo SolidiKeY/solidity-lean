@@ -1041,4 +1041,145 @@ theorem memory_context_outcome (S : Source.Ctx) (L : List (String × STy))
       ⟨_, infer_declInit S L _ (t := t) (l := some loc) ht location child.2 conversion⟩, ?_⟩
     exact infer_capture S L _ τ (Syn.ident (toString (Var.fresh "mv" next))).nodes.length
 
+mutual
+/-- Component spelling after erasure carries actual nominal resolution and
+producer leaf equations; syntax alone cannot choose a UDVT underlying type. -/
+inductive ErasedSpelling (C : Contract) (S : Source.Ctx) : RawTy → Syn .typeName → Prop where
+  | existing {loc r m ws t τ} : TypeWitness C S loc r m ws t τ → ErasedSpelling C S r t
+  | contract (path : Source.IdPath) (decl : Source.Decl)
+      (lookup : S.env.lookupPath S.scope path = [decl])
+      (kind : decl.kind = .contract ∨ decl.kind = .interface)
+      (child : elabTyW C (.named "address") = .ok (.uint, addressRows)) :
+      ErasedSpelling C S (.named "address") (.userType path)
+  | underlying {s el m ws} (path : Source.IdPath) (name : String)
+      (scope : Option String) (top : Bool)
+      (lookup : S.env.lookupPath S.scope path = [⟨.udvt, name, scope, top, .udvt name el⟩])
+      (spelling : AtomSpelling s el) (shape : AtomModel el m ws)
+      (child : elabTyW C (.named s) = .ok (m, ws)) :
+      ErasedSpelling C S (.named s) (.userType path)
+  | array {r t} : ErasedSpelling C S r t → ErasedSpelling C S (.array r) (.array t .none)
+  | fixed {r t} (n : Nat) : ErasedSpelling C S r t →
+      ErasedSpelling C S (.fixed r n) (.array t (.some (.lit (.num (.dec n 0 0)))))
+  | mapping {key raw k t} : ErasedSpelling C S key (keyTypeSyntax k) → ErasedSpelling C S raw t →
+      ErasedSpelling C S (.mapping key raw) (.mapping k none t none)
+  | function {ss ts ps rs} (vis : Option Source.Visibility) (mutability : Option Source.Mutability) :
+      ErasedParams C S ss ps → ErasedParams C S ts rs →
+      ErasedSpelling C S (.named (fnTyStr ss ts (vis == some .external))) (.fnType ps vis mutability rs)
+/-- Function components retain their order, locations and underlying spellings. -/
+inductive ErasedParams (C : Contract) (S : Source.Ctx) : List String → Syn (.list .param) → Prop where
+  | nil : ErasedParams C S [] .nil
+  | cons {r t ss ps} (loc : Option Source.DataLoc) : ErasedSpelling C S r t → ErasedParams C S ss ps →
+      ErasedParams C S (FunctionTypeRefs.Entry.key ⟨r, loc⟩ :: ss) (.cons (.param t loc none) ps)
+end
+
+/-- Type interpretation after nominal erasure. Canonical producer rows are
+still exact; this does not reconstruct nominal identity from those rows. -/
+inductive ErasedWitness (C : Contract) (S : Source.Ctx) :
+    Source.DataLoc → RawTy → Ty → List (String × Nat) → Syn .typeName → STy → Prop where
+  | existing {loc r m ws t τ} : TypeWitness C S loc r m ws t τ →
+      ErasedWitness C S loc r m ws t τ
+  | contract {loc} (path : Source.IdPath) (decl : Source.Decl)
+      (lookup : S.env.lookupPath S.scope path = [decl])
+      (kind : decl.kind = .contract ∨ decl.kind = .interface)
+      (child : elabTyW C (.named "address") = .ok (.uint, addressRows)) :
+      ErasedWitness C S loc (.named "address") .uint addressRows (.userType path)
+        (.contract ⟨decl.scope, decl.name⟩)
+  | udvt {loc s el m ws} (path : Source.IdPath) (name : String)
+      (scope : Option String) (top : Bool)
+      (lookup : S.env.lookupPath S.scope path = [⟨.udvt, name, scope, top, .udvt name el⟩])
+      (spelling : AtomSpelling s el) (shape : AtomModel el m ws)
+      (child : elabTyW C (.named s) = .ok (m, ws)) :
+      ErasedWitness C S loc (.named s) m ws (.userType path) (.udvt ⟨scope, name⟩)
+  | array {loc r m ws t τ} : ErasedWitness C S loc r m ws t τ →
+      ErasedWitness C S loc (.array r) (.array m) (ws.map fun (k, n) => ("[]" ++ k, n))
+        (.array t .none) (.array loc τ none)
+  | fixed {loc r m ws t τ} (n : Nat)
+      (length : Source.arrayLen (.some (.lit (.num (.dec n 0 0)))) = some (some n)) :
+      ErasedWitness C S loc r m ws t τ →
+      ErasedWitness C S loc (.fixed r n) (.fixed m n)
+        (ws.map fun (k, n) => ("[]" ++ k, n))
+        (.array t (.some (.lit (.num (.dec n 0 0))))) (.array loc τ (some n))
+  | mapping {key raw p m kw ws k t κ τ}
+      (keyShape : ErasedWitness C S .memory key (.prim p) kw (keyTypeSyntax k) κ)
+      (keyTyped : S.env.keyTy S.scope k = some κ) :
+      ErasedWitness C S .storage raw m ws t τ →
+      ErasedWitness C S .storage (.mapping key raw) (.mapping p m)
+        (kw.map (fun (k, n) => ("{}" ++ k, n)) ++ ws.map fun (k, n) => ("[]" ++ k, n))
+        (.mapping k none t none) (.mapping κ τ)
+  | bytesMapping {raw m ws t τ} : ErasedWitness C S .storage raw m ws t τ →
+      ErasedWitness C S .storage (.mapping (.named "bytes") raw) (.mapping .uint m)
+        (hashKeyRows ++ ws.map fun (k, n) => ("[]" ++ k, n))
+        (.mapping (.elem .bytes (by decide)) none t none) (.mapping (.bytes .memory) τ)
+  | stringMapping {raw m ws t τ} : ErasedWitness C S .storage raw m ws t τ →
+      ErasedWitness C S .storage (.mapping (.named "string") raw) (.mapping .uint m)
+        (hashKeyRows ++ ws.map fun (k, n) => ("[]" ++ k, n))
+        (.mapping (.elem .string (by decide)) none t none) (.mapping (.string .memory) τ)
+  | function {loc ss ts ps rs args rets} (vis : Option Source.Visibility)
+      (mutability : Option Source.Mutability) (params : ErasedParams C S ss ps)
+      (returns : ErasedParams C S ts rs) (hp : ps.tys S.env S.scope .memory = some args)
+      (hr : rs.tys S.env S.scope .memory = some rets)
+      (child : elabTyW C (.named (fnTyStr ss ts (vis == some .external))) =
+        .ok (.uint, [("#" ++ fnTyStr ss ts (vis == some .external), 0)])) :
+      ErasedWitness C S loc (.named (fnTyStr ss ts (vis == some .external))) .uint
+        [("#" ++ fnTyStr ss ts (vis == some .external), 0)] (.fnType ps vis mutability rs)
+        (.fn (vis == some .external) args rets mutability)
+
+/-- Every semantic erasure witness retains the corresponding written syntax. -/
+theorem ErasedWitness.spelling {S loc r m ws t τ}
+    (h : ErasedWitness C S loc r m ws t τ) : ErasedSpelling C S r t := by
+  induction h with
+  | existing h => exact .existing h
+  | contract path decl lookup kind child => exact .contract path decl lookup kind child
+  | udvt path name scope top lookup spelling shape child =>
+    exact .underlying path name scope top lookup spelling shape child
+  | array _ ih => exact .array ih
+  | fixed n _ _ ih => exact .fixed n ih
+  | mapping _ _ _ ihk ihv => exact .mapping ihk ihv
+  | bytesMapping _ ih =>
+    exact .mapping (.existing (loc := .memory) (.atom .bytes .bytes (by simp [elabTyW, dynBytesTy]; rfl))) ih
+  | stringMapping _ ih =>
+    exact .mapping (.existing (loc := .memory) (.atom .string .string (by simp [elabTyW, dynBytesTy]; rfl))) ih
+  | function vis mutability params returns _ _ _ => exact .function vis mutability params returns
+
+/-- Source interpretation keeps nominal identity after raw producer erasure. -/
+theorem ErasedWitness.source {S loc r m ws t τ}
+    (h : ErasedWitness C S loc r m ws t τ) : t.tys S.env S.scope loc = some [τ] := by
+  induction h with
+  | existing h => exact h.source C
+  | contract path decl lookup kind _ =>
+    rcases kind with kind | kind <;> simp [Source.Syn.tys, Source.Env.userTy, lookup, kind]
+  | udvt path name scope top lookup _ _ _ => simp [Source.Syn.tys, Source.Env.userTy, lookup]
+  | array _ ih => simp [Source.Syn.tys, Source.arrayLen, ih]
+  | fixed n length _ ih => simp only [Source.Syn.tys, ih, length]
+  | mapping _ keyTyped _ _ ih => simp [Source.Syn.tys, keyTyped, ih]
+  | bytesMapping _ ih | stringMapping _ ih =>
+    simp [Source.Syn.tys, Source.Env.keyTy, Source.Elem.ty, ih]
+  | function _ _ _ _ hp hr _ => simp [Source.Syn.tys, hp, hr]
+
+/-- Raw elaboration derives the complete rows for nested erased types. -/
+theorem ErasedWitness.producer {S loc r m ws t τ}
+    (h : ErasedWitness C S loc r m ws t τ) : elabTyW C r = .ok (m, ws) := by
+  induction h with
+  | existing h => exact h.producer C
+  | contract _ _ _ _ child | udvt _ _ _ _ _ _ _ child => exact child
+  | array _ ih | fixed _ _ _ ih => rw [elabTyW, ih]; rfl
+  | mapping _ _ _ ihk ihv => exact elab_mapping_rows C ihk ihv
+  | bytesMapping _ ih | stringMapping _ ih => simp [elabTyW, dynBytesTy, ih]; rfl
+  | function _ _ _ _ _ _ child => exact child
+
+/-- Actual declaration inference uses the Source side of the erasure witness,
+not the producer's erased primitive as a substitute for nominal identity. -/
+theorem ErasedWitness.infer_decl {S loc raw model rows t τ}
+    (h : ErasedWitness C S loc raw model rows t τ) (L : List (String × STy))
+    (x : String) (l : Option Source.DataLoc) (hloc : l.getD .memory = loc)
+    {a : Syn .expr} {σ : STy} {d : Typed (S.at L) a σ}
+    (child : Typed.infer (S.at L) a = some ⟨σ, d⟩)
+    (location : Source.locOK τ l true = true)
+    (conversion : σ.implicit S.isBase S.mapFree τ = true) :
+    ∃ sd, Source.StmtD.inferSimple S (k := .body) L
+      (.declVar (.varDecl t l x) (.some a)) = some ⟨(x, τ) :: L, sd⟩ := by
+  have ht : t.ty S.env S.scope (l.getD .memory) = some τ := by
+    simp only [Source.Syn.ty, hloc, h.source C]
+  exact ⟨_, infer_declInit S L x ht location child conversion⟩
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
