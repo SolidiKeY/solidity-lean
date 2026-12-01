@@ -22,8 +22,17 @@ example (C : Contract) (rc : ElabRec C) (sc : ElabScope) :
         hoist := fun _ => throw "unexpected operand callback"
         elabStmtsP := fun _ => throw "unexpected statement callback"}
         (.binop .add (.name "left") (.name "right"))) := by
-  apply hoistWith_ordinaryBinop_agree C _ _ sc _ (.name "left") (.name "right") .add rfl rfl rfl
-  exact agree_refl _ _
+  apply hoistWith_binop_agree C _ _ sc _ (.name "left") (.name "right") .add rfl
+  · intro h
+    rcases h with h | h <;> cases h
+  · intro h
+    cases h
+  · intro _
+    exact agree_refl _ _
+  · intro h
+    cases h
+  · intro h
+    cases h
 
 /-- `1 - 2` changes constructor during folding: agreement is needed at
 `hoist 1`, with no original binary callback or second operand agreement. -/
