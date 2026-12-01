@@ -82,4 +82,11 @@ theorem named_bound (C : Contract) (unc : Bool) (Γ : ECtx)
     height out ≤ 11 * height (.named f ns es) :=
   narrowPure_height_le C unc Γ _ out h
 
+-- The list export measures maximum height even when arguments are duplicated.
+example (outs : List RawExpr)
+    (h : [a, a].mapM (narrowPure C0 true (ctx .uint 8)) = .ok outs) :
+    heights outs ≤ 11 := by
+  simpa [heights, height, a, wrapOverhead] using
+    narrowPure_heights_le C0 true (ctx .uint 8) [a, a] outs h
+
 end Solidity.Examples.ElabTotal.NarrowBounds
