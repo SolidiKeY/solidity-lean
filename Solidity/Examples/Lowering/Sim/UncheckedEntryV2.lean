@@ -116,4 +116,15 @@ private def loopPreparation (prepared : Bool) : Except String Unit := do
 -- Public helper export has no width, canonicality or admission premise.
 #check @updateStmt_context
 
+/-- The direct-update guard propagates RHS failure before evaluating the
+replacement value, without any success or canonicality premise. -/
+theorem touch_then {C : Contract} {Γ : Ctx} {p q : PrimTy}
+    (σ : State C Γ) (rhs : Val C Γ p) (value : Val C Γ q) :
+    (Val.ternary (Checked.touch p rhs) value value).evalT σ =
+      (do let _ ← rhs.evalT σ; value.evalT σ) := by
+  cases p <;> cases h : rhs.evalT σ <;>
+    simp only [Checked.touch, Checked.cmpU, Checked.cmpI, Val.evalT, h,
+      BinOp.shortT, BinOp.evalT, BinOp.evalNum, BinOp.evalBool, TRes.ofOpt, bind, Except.bind,
+      pure, Except.pure, ite_self]
+
 end Solidity.Examples.Lowering.Sim.UncheckedEntryV2
