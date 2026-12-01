@@ -55,6 +55,14 @@ theorem Tree.at_append {e} (t : Tree e) (p q : List Nat) :
   | cons i p ih =>
     simp only [List.cons_append, Tree.at]
     split <;> simp_all
+/-- An actual raw child keeps its entire syntax-derived subtree at every suffix. -/
+theorem Tree.fromRaw_at_child {raw child : RawExpr} (ambient : Bool)
+    {i : Nat} (slot : (children raw)[i]? = some child) (suffix : List Nat) :
+    (Tree.fromRaw ambient raw).at (i :: suffix) =
+      (Tree.fromRaw ambient child).at suffix := by
+  obtain ⟨hi, he⟩ := List.getElem?_eq_some_iff.mp slot
+  rw [Tree.at, dif_pos hi, Tree.child_fromRaw]
+  exact congrArg (fun raw => (Tree.fromRaw ambient raw).at suffix) he
 /-- A local placement certifies real raw and typed occurrences and their root mode.
 Repeated origins, generated typed nodes, and erased raw nodes require no bijection.
 Compose still supplies the actual child producer, context and inference equations. -/
@@ -90,6 +98,34 @@ Original mapM fuel and hoist state equations remain local callback obligations. 
 theorem namedSelections_values (ns : List String) (args : List RawExpr) (parameters : List String) :
     (namedSelections ns args parameters).map Prod.snd = parameters.map (fun key => (Semantics.lookupBy key (ns.zip args)).getD (.num 0)) := by
   simp only [namedSelections, List.map_map]; rfl
+/-- Actual declaration-order selection transports complete raw subtrees, including
+repeated origins and synthetic zero. This is before recursive normalization or hoisting;
+transport through those callbacks remains a separate local obligation. -/
+theorem named_selected_subtrees (ambient : Bool) (f : String)
+    (ns : List String) (args : List RawExpr) (ps : List String)
+    (j : Nat) (key : String) (keyAt : ps[j]? = some key) :
+    let selected := (namedSelections ns args ps).map Prod.snd
+    match namedOrigin key ns args with
+    | some i => ∀ suffix,
+        (Tree.fromRaw ambient (.call f selected)).at (j :: suffix) =
+          (Tree.fromRaw ambient (.named f ns args)).at (i :: suffix)
+    | none => ∀ suffix,
+        (Tree.fromRaw ambient (.call f selected)).at (j :: suffix) =
+          (Tree.fromRaw ambient (.num 0)).at suffix := by
+  dsimp only
+  have selected : ((namedSelections ns args ps).map Prod.snd)[j]? =
+      some ((Semantics.lookupBy key (ns.zip args)).getD (.num 0)) := by
+    rw [namedSelections_values, List.getElem?_map, keyAt]; rfl
+  cases origin : namedOrigin key ns args with
+  | none =>
+    intro suffix
+    rw [Tree.fromRaw_at_child ambient selected, namedOrigin_none origin]
+  | some i =>
+    obtain ⟨e, original, lookup⟩ := namedOrigin_some origin
+    intro suffix
+    rw [Tree.fromRaw_at_child ambient selected, Tree.fromRaw_at_child ambient original]
+    exact congrArg (fun value : Option RawExpr =>
+      (Tree.fromRaw ambient (value.getD (.num 0))).at suffix) lookup
 /-- Reordered or repeated origins retain their entire original mode subtree.
 Synthetic arguments have an explicit mode, rather than borrowing a missing child's mode. -/
 def namedMode (m : AnnotatedExpr.Mode) (synthetic : Bool) (origin : Option Nat) : AnnotatedExpr.Mode :=
@@ -100,6 +136,18 @@ theorem namedMode_some (m : AnnotatedExpr.Mode) (b : Bool) (i : Nat) (path : Lis
 /-- Reuse the producer callback exposed by Normalize; no second guard implementation. -/
 def namedStep (funs : List (Name × FunDecl)) : RawExpr → Except String RawExpr :=
   SuccessfulExpr.Normalize.orderNamedStep funs
+/-- The selected subtrees above belong to the actual declared-function callback,
+with unchanged original-name/effect guards and modular declaration shadowing. -/
+theorem named_step_selected (funs : List (Name × FunDecl)) (f g : String)
+    (ns : List String) (args : List RawExpr) (d : FunDecl)
+    (found : funs.find? (·.1 == f) = some (g, d))
+    (names : (ns.length == (d.params.map Prod.fst).length && (d.params.map Prod.fst).all ns.contains) = true)
+    (effects : (ns != d.params.map Prod.fst && args.any (·.hasIncDec)) = false) :
+    namedStep funs (.named f ns args) =
+      .ok (.call f ((namedSelections ns args (d.params.map Prod.fst)).map Prod.snd)) := by
+  rw [namedSelections_values]
+  simp only [namedStep, SuccessfulExpr.Normalize.orderNamedStep, found,
+    names, effects, Bool.false_eq_true, reduceIte, pure_bind]; rfl
 /-- The selected list is processed at the ORIGINAL input's predecessor fuel. -/
 theorem orderNamed_selected (funs : List (Name × FunDecl)) (f g : String) (ns : List String)
     (args es : List RawExpr) (d : FunDecl) (found : funs.find? (·.1 == f) = some (g, d))
