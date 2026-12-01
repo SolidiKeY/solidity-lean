@@ -552,10 +552,17 @@ theorem bytesPure_marked_args_nodes (C : Contract) (Γ : ECtx)
     omega
 
 
+/-- Rebuilding the validated byte-prefix marker spends at most two nodes. -/
+theorem prefix_rebuild_nodes (f : String) (args : List RawExpr) (a b : RawExpr)
+    (ha : a.nodes < (RawExpr.call f args).nodes) (hb : b.nodes + 3 ≤ 4 * a.nodes) :
+    (RawExpr.call f [.call "bytes" [b]]).nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+  simp only [RawExpr.nodes, RawExpr.nodesList] at ha ⊢
+  omega
+
 /-- Every successful call preprocessing arm satisfies the affine node bound,
 assuming it for all smaller expressions, including nested tuple members. -/
-theorem bytesPure_call_nodes (C : Contract) (Γ : ECtx) (f : String)
-    (args : List RawExpr) (out : RawExpr)
+theorem bytesPure_call_nonarray_nodes (C : Contract) (Γ : ECtx) (f : String)
+    (args : List RawExpr) (out : RawExpr) (hf : f ≠ "#array")
     (ih : ∀ a, a.nodes < (RawExpr.call f args).nodes → ∀ b,
       bytesPure C Γ a = .ok b → b.nodes + 3 ≤ 4 * a.nodes)
     (h : bytesPure C Γ (.call f args) = .ok out) :
@@ -564,12 +571,6 @@ theorem bytesPure_call_nodes (C : Contract) (Γ : ECtx) (f : String)
     have := RawExpr.nodes_lt_of_mem ha
     simp only [RawExpr.nodes]
     omega)
-  by_cases hf : f = "#array"
-  · subst f
-    rw [bytesPure_call_array] at h
-    cases h
-    have := RawExpr.nodes_pos (.call "#array" args)
-    omega
   rw [bytesPure_call C Γ f args hf] at h
   extract_lets mark body erc isBytes bytes strings rebuild prefixStep at h
   have hbody (u : PUnit) (hh : body u = .ok out) :
@@ -684,14 +685,6 @@ theorem bytesPure_call_nodes (C : Contract) (Γ : ECtx) (f : String)
       | simp only [pure_bind] at he
       | split at he
       | cases he
-  have hrebuild (a b : RawExpr) (ha : a.nodes < (RawExpr.call f args).nodes)
-      (hb : bytesPure C Γ a = .ok b) (hr : rebuild b = .ok out) :
-      out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
-    have hn := ih a ha b hb
-    dsimp only [rebuild] at hr
-    cases hr
-    simp only [RawExpr.nodes, RawExpr.nodesList] at ha ⊢
-    omega
   have hprefix (u : PUnit) (hp : prefixStep u = .ok out) :
       out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
     dsimp -zeta only [prefixStep] at hp
@@ -702,9 +695,10 @@ theorem bytesPure_call_nodes (C : Contract) (Γ : ECtx) (f : String)
         dsimp only [go] at hp
         split at hp <;> obtain ⟨b, eb, hb⟩ := except_bind_ok hp
         all_goals
-          apply hrebuild _ b ?_ eb hb
-          simp only [RawExpr.nodes, RawExpr.nodesList]
-          omega
+          dsimp only [rebuild] at hb
+          cases hb
+          apply prefix_rebuild_nodes f _ _ b ?_ (ih _ ?_ b eb) <;>
+            simp only [RawExpr.nodes, RawExpr.nodesList] <;> omega
       · cases hp
     · cases hp
   split at h
@@ -717,6 +711,21 @@ theorem bytesPure_call_nodes (C : Contract) (Γ : ECtx) (f : String)
   · simp only [pure_bind] at h
     exact hstrings PUnit.unit h
 
+
+/-- Every successful call preprocessing arm, including the untouched array marker. -/
+theorem bytesPure_call_nodes (C : Contract) (Γ : ECtx) (f : String)
+    (args : List RawExpr) (out : RawExpr)
+    (ih : ∀ a, a.nodes < (RawExpr.call f args).nodes → ∀ b,
+      bytesPure C Γ a = .ok b → b.nodes + 3 ≤ 4 * a.nodes)
+    (h : bytesPure C Γ (.call f args) = .ok out) :
+    out.nodes + 3 ≤ 4 * (RawExpr.call f args).nodes := by
+  by_cases hf : f = "#array"
+  · subst f
+    rw [bytesPure_call_array] at h
+    cases h
+    have := RawExpr.nodes_pos (.call "#array" args)
+    omega
+  exact bytesPure_call_nonarray_nodes C Γ f args out hf ih h
 
 /-- Successful byte preprocessing has a uniform affine node bound, for
 all contracts and contexts. Its proof includes every expression constructor. -/
