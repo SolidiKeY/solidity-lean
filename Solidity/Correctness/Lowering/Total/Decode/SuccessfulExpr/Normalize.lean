@@ -1410,6 +1410,49 @@ theorem orderNamed_unary_const_infer_eval (C : Contract) (bitwise : Bool)
   · intro G F fuel plan known
     cases known <;> rfl
 
+/-- The two cast-shaped raw unary forms use their actual elementary-call spelling. -/
+def castSpelling (signed : Bool) (a : Syn .expr) : Syn .expr :=
+  .call (.elemType (if signed then intElem else uintElem) (by cases signed <;> decide))
+    (.positional (.cons a .nil))
+
+/-- Actual normalized casts retain the explicit-conversion guard and real resolved
+conversion, with the original child mode and full conversion EM computation. -/
+theorem orderNamed_cast_infer_eval (C : Contract) (signed : Bool) {funs a a' sa σ n}
+    {da : Typed Γ sa σ}
+    (child : RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.unop (if signed then .toInt else .toUint) a)) a = .ok a')
+    (carrier : Input T R C a' sa) (inference : Typed.inferN n Γ sa = some ⟨σ, da⟩)
+    (explicit : σ.explicit Γ.isBase Γ.mapFree
+      ((if signed then intElem else uintElem).ty σ.convLoc) = true)
+    (mode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let target := (if signed then intElem else uintElem).ty σ.convLoc
+    let dt : Typed Γ (castSpelling signed sa) target := .convElem da rfl explicit
+    let ca : AnnotatedExpr.Expr Γ.env Γ.tys σ := ⟨da.toR, mode⟩
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys target :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => mode)⟩
+    (.unop (if signed then .toInt else .toUint) a : RawExpr).orderNamed funs =
+      .ok (.unop (if signed then .toInt else .toUint) a') ∧
+      Nonempty (Input T R C (.unop (if signed then .toInt else .toUint) a') (castSpelling signed sa)) ∧
+      Typed.inferN (n + 1) Γ (castSpelling signed sa) = some ⟨target, dt⟩ ∧
+      built.erase = .convExplicit da.toR explicit ∧ built.at [0] = some ⟨σ, ca⟩ ∧
+      built.mode.child 0 = mode ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known target (do
+          Source.convExplicitRV {F with checked := ambient} fuel target
+            (← ca.eval G F fuel plan known))) := by
+  dsimp only
+  refine ⟨(orderNamed_input_unary C child carrier).1, ⟨.cast signed carrier⟩, ?_, rfl, rfl, rfl, ?_⟩
+  · cases signed <;>
+      (simp only [Bool.false_eq_true, ↓reduceIte] at explicit
+       show (Typed.inferN n Γ sa >>= _) = _
+       rw [inference]
+       simp [explicit, Source.STy.convLoc]
+       exact ⟨explicit, rfl⟩)
+  · intro G F fuel plan known
+    simp only [Typed.toR, AnnotatedExpr.Expr.eval, AnnotatedExpr.Expr.erase, AnnotatedExpr.evalE,
+      AnnotatedExpr.Mode.node_root, AnnotatedExpr.Mode.child_node, AnnotatedExpr.evalE_checked]
+
 /-- Prefix and suffix effects retain the nested lvalue carrier, without claiming it is writable. -/
 theorem orderNamed_input_incDec (C : Contract) {funs op a a' sa}
     (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.incDec op a)) a = .ok a')

@@ -1253,4 +1253,87 @@ example (C : Contract) (T : Decode.Tables) (R : Registry) (mode : Decode.Annotat
     rfl (.existing (.num 3)) rfl mode
   exact ⟨_, h.2.2.1, h.2.2.2.1⟩
 
+private def castTarget (signed : Bool) (σ : STy) : STy :=
+  (if signed then Decode.intElem else Decode.uintElem).ty σ.convLoc
+private def castValue {D : Source.Layout} (signed : Bool) (σ : STy) (k : Int) : Source.Val D (castTarget signed σ) := by
+  cases signed <;> exact intWrap _ k
+private def castLocalTyped (signed : Bool) :
+    Typed (unaryΓ (.int IntTy.u8)) (castSpelling signed (.ident "x"))
+      (castTarget signed (.int IntTy.u8)) :=
+  .convElem (unaryLocal _) rfl (by cases signed <;> rfl)
+private def castLocalBuilt (signed : Bool) (mode : Decode.AnnotatedExpr.Mode) :=
+  (⟨(castLocalTyped signed).toR, Decode.AnnotatedExpr.Mode.node false (fun _ => mode)⟩ :
+    Decode.AnnotatedExpr.Expr _ _ (castTarget signed (.int IntTy.u8)))
+
+-- Both cast-shaped raw forms normalize to the actual Source elementary call,
+-- not to a unary kernel or a registry-specific alternative spelling.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (signed : Bool)
+    (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.unop (if signed then .toInt else .toUint) (.name "x") : RawExpr).orderNamed [] =
+        .ok (.unop (if signed then .toInt else .toUint) (.name "x")) ∧
+      Nonempty (Decode.SuccessfulExpr.Input T R C
+        (.unop (if signed then .toInt else .toUint) (.name "x")) (castSpelling signed (.ident "x"))) ∧
+      Typed.inferN 3 (unaryΓ (.int IntTy.u8)) (castSpelling signed (.ident "x")) =
+        some ⟨castTarget signed (.int IntTy.u8), dt⟩ ∧
+      (castLocalBuilt signed mode).erase = dt.toR ∧
+      (castLocalBuilt signed mode).mode.child 0 = mode := by
+  have h := orderNamed_cast_infer_eval (Γ := unaryΓ (.int IntTy.u8)) (T := T) (R := R) C signed
+    (funs := []) (a := .name "x") (da := unaryLocal (.int IntTy.u8)) (n := 2)
+    (by cases signed <;> rfl) (.existing (.name "x")) rfl
+    (by cases signed <;> rfl) mode false
+  exact ⟨_, h.1, h.2.1, h.2.2.1, rfl, h.2.2.2.2.2.1⟩
+
+-- Real local conversion preserves arbitrary locals/machine state under either pipeline.
+example (G : Glob (unaryΓ (.int IntTy.u8)).env) (F : Fr)
+    (state : Source.St (unaryΓ (.int IntTy.u8)).env) (signed : Bool)
+    (mode : Decode.AnnotatedExpr.Mode) :
+    ((castLocalBuilt signed mode).eval G F 2).run (.cons (intWrap IntTy.u8 255) .nil, state) =
+      (.ok (.val (castValue signed (.int IntTy.u8) 255)),
+        (.cons (intWrap IntTy.u8 255) .nil, state)) := by
+  cases signed <;> rfl
+
+private def castLiteralTyped (signed : Bool) : Typed Γ (castSpelling signed (Decode.num 3))
+    (castTarget signed (.rational (Q.ofInt 3))) :=
+  .convElem (.const rfl rfl rfl) rfl (by cases signed <;> rfl)
+private def castLiteralBuilt (signed : Bool) (mode : Decode.AnnotatedExpr.Mode) :=
+  (⟨(castLiteralTyped signed).toR, Decode.AnnotatedExpr.Mode.node false (fun _ => mode)⟩ :
+    Decode.AnnotatedExpr.Expr _ _ (castTarget signed (.rational (Q.ofInt 3))))
+
+-- A cast of a literal remains a real explicit conversion with a constant child;
+-- unlike unary constant collapse it cannot bypass that child's inference horizon.
+example (signed : Bool) (mode : Decode.AnnotatedExpr.Mode) :
+    Typed.inferN 2 Γ (castSpelling signed (Decode.num 3)) = some ⟨_, castLiteralTyped signed⟩ ∧
+      (castLiteralBuilt signed mode).at [0] =
+        some ⟨.rational (Q.ofInt 3), ⟨.const (Q.ofInt 3), mode⟩⟩ := by
+  cases signed <;> exact ⟨rfl, rfl⟩
+example (signed : Bool) : Typed.inferN 1 Γ (castSpelling signed (Decode.num 3)) = none := by
+  cases signed <;> rfl
+example (G : Glob Γ.env) (F : Fr) (signed : Bool) (mode : Decode.AnnotatedExpr.Mode) :
+    (castLiteralBuilt signed mode).eval G F 2 = pure (.val (castValue signed (.rational (Q.ofInt 3)) 3)) := by
+  cases signed <;> rfl
+example (G : Glob Γ.env) (F : Fr) (signed : Bool) (mode : Decode.AnnotatedExpr.Mode) :
+    (castLiteralBuilt signed mode).eval G F 1 = EM.halt .timeout := by
+  cases signed <;> rfl
+
+-- Actual Source explicit-conversion guards reject Boolean and negative-to-uint constants.
+example (signed : Bool) : Typed.inferN 3 (unaryΓ .bool) (castSpelling signed (.ident "x")) = none := by
+  cases signed <;> rfl
+example : Typed.inferN 3 Γ (castSpelling false (.unaryPrefix .neg (Decode.num 1))) = none := rfl
+
+private def castNegTyped : Typed (unaryΓ (.int unaryI8))
+    (castSpelling true (.unaryPrefix .neg (.ident "x"))) (castTarget true (.int unaryI8)) :=
+  .convElem (.neg (unaryLocal _) rfl) rfl rfl
+private def castNegBuilt :=
+  (⟨castNegTyped.toR, Decode.AnnotatedExpr.Mode.node false (fun _ => (negBuilt true (fun _ => false)).mode)⟩ :
+    Decode.AnnotatedExpr.Expr _ _ (castTarget true (.int unaryI8)))
+
+-- The actual inferred unchecked conversion retains its checked child's whole mode.
+example : Typed.inferN 4 (unaryΓ (.int unaryI8))
+    (castSpelling true (.unaryPrefix .neg (.ident "x"))) = some ⟨_, castNegTyped⟩ ∧
+    castNegBuilt.at [0] = some ⟨.int unaryI8, negBuilt true (fun _ => false)⟩ := ⟨rfl, rfl⟩
+example (G : Glob (unaryΓ (.int unaryI8)).env) (F : Fr)
+    (state : Source.St (unaryΓ (.int unaryI8)).env) :
+    (castNegBuilt.eval G F 3).run (.cons (intWrap unaryI8 (-128)) .nil, state) =
+      (.error (.revert (panicData .arithmetic)), (.cons (intWrap unaryI8 (-128)) .nil, state)) := rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
