@@ -1,0 +1,497 @@
+#!/usr/bin/env python3
+"""Synthetic, anchored protected-command tests; never seed production evidence."""
+import copy
+import hashlib
+import importlib.util
+import json
+import math
+import os
+import sys
+import time
+from pathlib import Path
+import tempfile
+import unittest
+from unittest import mock
+
+SPEC = importlib.util.spec_from_file_location("heartbeat_ratchet", Path(__file__).with_name("ratchet.py"))
+ratchet = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(ratchet)
+
+
+class ProtectedHeartbeatTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.path = Path(self.temp.name) / "fixture.json"
+        self.nonce = "ab" * 32
+        self.fixtures = {}
+        modules = {}
+        for module, limit in ratchet.PROTECTED_LIMITS.items():
+            old_count, added_count = (13, 5) if module.endswith("PrimitiveSlot") else (10, 1)
+            source = b"import Lean\n"
+            rows, counts, ids = [], [], []
+            for i in range(old_count + added_count - 1):
+                text = f"def item_{i} : Nat := {i}"
+                start = len(source)
+                source += text.encode() + b"\n"
+                end = len(source) - 1
+                label = f"definition Fixture.item_{i}"
+                rows.append({"ordinal": i, "start": start, "end": end,
+                             "first": i + 2, "last": i + 2, "label": label,
+                             "terminal": False, "effective_options": "{}",
+                             "parser_tree": {"kind": "definition", "text": text}})
+                counts.append((i + 2, i + 2, 100, label))
+                ids.append(ratchet.protected_identity(label, source, start, end))
+            n = len(rows)
+            rows.append({"ordinal": n, "start": len(source), "end": len(source),
+                         "first": n + 2, "last": n + 2, "label": "eoi",
+                         "terminal": True, "effective_options": "{}",
+                         "parser_tree": {"kind": "eoi"}})
+            counts.append((n + 2, n + 2, 100, "eoi"))
+            ids.append(ratchet.protected_identity("eoi", source, len(source), len(source), True))
+            old = ids[:old_count - 1] + ids[-1:]
+            additions = ids[old_count - 1:-1]
+            modules[module] = {"limit": limit,
+                               "protected": [{"historical": x, "accepted": x} for x in old],
+                               "additions": additions, "inventory": ids}
+            boundaries = {"schema": 1, "module": module, "nonce": self.nonce, "rows": rows}
+            self.fixtures[module] = (source, boundaries, counts)
+        self.payload = {"schema": 1, "historical_commit": ratchet.HISTORICAL_COMMIT,
+                        "accepted_commit": ratchet.ACCEPTED_COMMIT, "modules": modules}
+        self.manifest = self.read_manifest(self.payload)
+        self.module = next(m for m in modules if m.endswith("PrimitiveSlot"))
+
+    def read_manifest(self, payload):
+        data = json.dumps(payload, sort_keys=True).encode()
+        self.path.write_bytes(data)
+        return ratchet.protected_manifest(self.path, hashlib.sha256(data).hexdigest())
+
+    def fixture(self):
+        return copy.deepcopy(self.fixtures[self.module])
+
+    def check_rows(self, source, boundaries, counts):
+        return ratchet.protected_rows(self.module, source, boundaries, counts,
+                                      self.manifest, self.nonce)
+
+    def test_historical_limits_and_commits_are_fixed(self):
+        self.assertEqual(ratchet.PROTECTED_LIMITS, {
+            "Solidity.Source.Agreement.PrimitiveSlot": 3441,
+            "Solidity.Source.Agreement.PrimitiveCopySequenceControls": 7337,
+        })
+        self.assertEqual(ratchet.HISTORICAL_COMMIT,
+                         "3f052b9f9bb3c1ce85c13ae565c742657d575500")
+        self.assertEqual(ratchet.ACCEPTED_COMMIT,
+                         "d00e22b1c56067ce35ef613f036c50e3bfcb1c60")
+
+    def test_complete_inventory_and_cost_accounting(self):
+        for module, (source, boundaries, counts) in self.fixtures.items():
+            with self.subTest(module=module):
+                result = ratchet.protected_rows(module, source, boundaries, counts,
+                                                self.manifest, self.nonce)
+                self.assertEqual(result["total_raw"], len(counts) * 100)
+                self.assertEqual(result["old_raw"],
+                                 len(self.manifest["modules"][module]["protected"]) * 100)
+
+    def test_missing_and_mismatched_anchor(self):
+        for anchor in (None, "", "0" * 64, "not-a-sha"):
+            with self.subTest(anchor=anchor), self.assertRaises(ratchet.ProtectedError):
+                ratchet.protected_manifest(self.path, anchor)
+
+    def test_manifest_inventory_and_limits_cannot_be_weakened(self):
+        for mutation in ("module", "old", "addition", "inventory", "duplicate", "limit", "commit"):
+            payload = copy.deepcopy(self.payload)
+            entry = payload["modules"][self.module]
+            if mutation == "module":
+                del payload["modules"][self.module]
+            elif mutation == "old":
+                entry["protected"].pop()
+            elif mutation == "addition":
+                entry["additions"].pop()
+            elif mutation == "inventory":
+                entry["inventory"].pop()
+            elif mutation == "duplicate":
+                entry["inventory"][1] = entry["inventory"][0]
+            elif mutation == "limit":
+                entry["limit"] += 1
+            else:
+                payload["historical_commit"] = "0" * 40
+            with self.subTest(mutation=mutation), self.assertRaises(ratchet.ProtectedError):
+                self.read_manifest(payload)
+
+    def test_manifest_tampering_cannot_use_original_anchor(self):
+        data = self.path.read_bytes()
+        anchor = hashlib.sha256(data).hexdigest()
+        payload = copy.deepcopy(self.payload)
+        entry = payload["modules"][self.module]
+        entry["protected"][0]["accepted"], entry["additions"][0] = (
+            entry["additions"][0], entry["protected"][0]["accepted"])
+        self.path.write_text(json.dumps(payload))
+        with self.assertRaises(ratchet.ProtectedError):
+            ratchet.protected_manifest(self.path, anchor)
+
+    def test_initializer_is_idempotent_but_never_reseeds(self):
+        target = Path(self.temp.name) / "new-fixture.json"
+        data = self.path.read_bytes()
+        anchor = hashlib.sha256(data).hexdigest()
+        ratchet.initialize_protected(target, data, anchor)
+        ratchet.initialize_protected(target, data, anchor)
+        self.assertEqual(target.read_bytes(), data)
+        replacement = data + b"\n"
+        with self.assertRaises(ratchet.ProtectedError):
+            ratchet.initialize_protected(target, replacement, hashlib.sha256(replacement).hexdigest())
+        self.assertEqual(target.read_bytes(), data)
+
+    def test_initializer_refuses_production_path(self):
+        target = Path(self.temp.name) / "production.json"
+        data = self.path.read_bytes()
+        with mock.patch.object(ratchet, "PROTECTED_MANIFEST", target):
+            with self.assertRaises(ratchet.ProtectedError):
+                ratchet.initialize_protected(target, data, hashlib.sha256(data).hexdigest())
+        self.assertFalse(target.exists())
+
+    def test_missing_duplicate_or_changed_command_rejected(self):
+        for mutation in ("missing", "duplicate", "changed", "reordered", "partial-counts", "missing-eof"):
+            source, boundaries, counts = self.fixture()
+            if mutation == "missing":
+                del boundaries["rows"][2]
+                del counts[2]
+                for i, row in enumerate(boundaries["rows"]):
+                    row["ordinal"] = i
+            elif mutation == "duplicate":
+                boundaries["rows"][1] = copy.deepcopy(boundaries["rows"][0])
+                boundaries["rows"][1]["ordinal"] = 1
+                counts[1] = counts[0]
+            elif mutation == "changed":
+                source = source.replace(b"Nat := 0", b"Nat := 9", 1)
+            elif mutation == "reordered":
+                boundaries["rows"][0], boundaries["rows"][1] = boundaries["rows"][1], boundaries["rows"][0]
+            elif mutation == "partial-counts":
+                counts.pop()
+            else:
+                boundaries["rows"].pop()
+                counts.pop()
+            with self.subTest(mutation=mutation), self.assertRaises(ratchet.ProtectedError):
+                self.check_rows(source, boundaries, counts)
+
+    def test_nonce_and_boundary_metadata_rejected(self):
+        for field, value in (("nonce", "cd" * 32), ("module", "Wrong.Module"),
+                             ("schema", 99), ("effective_options", ""),
+                             ("parser_tree", None), ("end", 999999), ("terminal", True)):
+            source, boundaries, counts = self.fixture()
+            if field in ("nonce", "module", "schema"):
+                boundaries[field] = value
+            else:
+                boundaries["rows"][0][field] = value
+            with self.subTest(field=field), self.assertRaises(ratchet.ProtectedError):
+                self.check_rows(source, boundaries, counts)
+
+    def test_same_line_commands_have_distinct_exact_identities(self):
+        source = b"def x := 1; def x := 2"
+        a = ratchet.protected_identity("definition x", source, 0, 10)
+        b = ratchet.protected_identity("definition x", source, 12, len(source))
+        self.assertNotEqual(a, b)
+
+    def test_same_line_rows_remain_separately_accounted(self):
+        source, boundaries, counts = self.fixture()
+        separator = boundaries["rows"][0]["end"]
+        source = source[:separator] + b";" + source[separator + 1:]
+        for i, row in enumerate(boundaries["rows"]):
+            row["first"] = 1 + source[:row["start"]].count(b"\n")
+            row["last"] = 1 + source[:row["end"]].count(b"\n")
+            counts[i] = (row["first"], row["last"], counts[i][2], row["label"])
+        self.assertEqual(counts[0][:2], counts[1][:2])
+        self.assertEqual(self.check_rows(source, boundaries, counts)["old_raw"], 1300)
+        # Dropping one command on the shared line cannot be hidden by line spans.
+        del boundaries["rows"][1]
+        del counts[1]
+        for i, row in enumerate(boundaries["rows"]):
+            row["ordinal"] = i
+        with self.assertRaises(ratchet.ProtectedError):
+            self.check_rows(source, boundaries, counts)
+
+    def test_utf8_identity_uses_bytes_and_rejects_split_character(self):
+        source = "def α := 1".encode()
+        ratchet.protected_identity("definition α", source, 0, len(source))
+        for start, end in ((0, 5), (5, len(source)), (-1, 3), (0, len(source) + 1)):
+            with self.subTest(start=start, end=end), self.assertRaises(ratchet.ProtectedError):
+                ratchet.protected_identity("definition α", source, start, end)
+
+    def test_line_shifts_preserve_command_identity(self):
+        source, boundaries, counts = self.fixture()
+        shifted = b"\n\n" + source
+        for row in boundaries["rows"]:
+            row["start"] += 2
+            row["end"] += 2
+            row["first"] += 2
+            row["last"] += 2
+        counts = [(first + 2, last + 2, raw, label) for first, last, raw, label in counts]
+        result = self.check_rows(shifted, boundaries, counts)
+        self.assertEqual(result["old_raw"], 1300)
+
+    def test_added_cost_is_separate_and_labels_cannot_launder_old_cost(self):
+        source, boundaries, counts = self.fixture()
+        at = 12
+        counts[at] = (*counts[at][:2], 1000000000, counts[at][3])
+        result = self.check_rows(source, boundaries, counts)
+        self.assertEqual(result["old_raw"], 1300)
+        counts[0] = (*counts[0][:3], counts[at][3])
+        with self.assertRaises(ratchet.ProtectedError):
+            self.check_rows(source, boundaries, counts)
+
+    def test_fixed_tolerance_ignores_environment(self):
+        source, boundaries, counts = self.fixture()
+        limit = ratchet.PROTECTED_LIMITS[self.module]
+        # Above the 10-unit floor but below 2%: the conjunction must not fail.
+        target = limit * 1000 + 10001
+        counts[0] = (*counts[0][:2], target - 1200, counts[0][3])
+        with mock.patch.dict(os.environ, {"GATE_HEARTBEATS_TOLERANCE": "0"}):
+            self.assertEqual(self.check_rows(source, boundaries, counts)["old_raw"], target)
+        target = math.ceil(limit * 1.02 * 1000) + 1000
+        counts[0] = (*counts[0][:2], target - 1200, counts[0][3])
+        with mock.patch.dict(os.environ, {"GATE_HEARTBEATS_TOLERANCE": "999999"}):
+            with self.assertRaises(ratchet.ProtectedError):
+                self.check_rows(source, boundaries, counts)
+
+    def test_source_and_effective_inputs_must_match(self):
+        before = {"source": "import A\n", "effective_options": {"maxHeartbeats": 200000},
+                  "toolchain": "pinned"}
+        self.assertTrue(ratchet.protected_inputs_equal(before, copy.deepcopy(before)))
+        for field, value in (("source", "import B\n"),
+                             ("effective_options", {"maxHeartbeats": 0}),
+                             ("toolchain", "other")):
+            after = copy.deepcopy(before)
+            after[field] = value
+            self.assertFalse(ratchet.protected_inputs_equal(before, after))
+
+    def test_actual_repository_configuration_is_supported(self):
+        import tomllib
+        config = tomllib.loads((ratchet.ROOT / "lakefile.toml").read_text())
+        ratchet.protected_configuration(config)
+
+    def test_external_configuration_is_rejected(self):
+        for field, value in (("srcDir", "/external"), ("srcDir", "../external"),
+                             ("srcDir", "nested/../../external"),
+                             ("weakLeanArgs", ["--plugin=/external/plugin.so"]),
+                             ("weakLeanArgs", ["-R", "/external"]),
+                             ("moreLeanArgs", ["--plugin=/external/plugin.so"]),
+                             ("buildDir", "/external/build")):
+            config = {"name": "fixture", "lean_lib": [{"name": "Solidity", field: value}]}
+            with self.subTest(field=field, value=value), self.assertRaises(ratchet.ProtectedError):
+                ratchet.protected_configuration(config)
+        for field, value in (("require", [{"name": "External"}]),
+                             ("buildDir", "/external/build"),
+                             ("moreLeanArgs", ["--plugin=/external/plugin.so"])):
+            with self.subTest(package_field=field), self.assertRaises(ratchet.ProtectedError):
+                ratchet.protected_configuration({"name": "fixture", field: value})
+
+    def test_tree_hashes_reject_escape_and_symlink(self):
+        root = Path(self.temp.name) / "root"
+        root.mkdir()
+        outside = Path(self.temp.name) / "outside"
+        outside.write_text("external input")
+        (root / "linked").symlink_to(outside)
+        (root / "parent-link").symlink_to(outside.parent, target_is_directory=True)
+        for rel in (Path("../outside"), outside, Path("linked"), Path("parent-link/outside")):
+            with self.subTest(path=rel), self.assertRaises(ratchet.ProtectedError):
+                ratchet.protected_tree_hashes(root, [rel])
+        (root / "inside").write_text("contained")
+        self.assertEqual(set(ratchet.protected_tree_hashes(root, [Path("inside")])), {"inside"})
+
+    def test_ordinary_check_dispatch_is_unchanged(self):
+        with mock.patch.object(ratchet, "check", return_value=7) as ordinary:
+            self.assertEqual(ratchet.main(["check", "fixture-directory"]), 7)
+        ordinary.assert_called_once_with("fixture-directory")
+
+
+def observer_controls(directory):
+    """Explicit real-compiler controls; never part of the default fast suite.
+
+    Usage: python3 -B ratchet.test.py --observer-controls NEW_EVIDENCE_DIRECTORY
+    Fresh plugin compilation and all observer invocations share a 300s deadline.
+    Output/logs remain in the caller's new evidence directory, outside the code tree.
+    """
+    directory = Path(directory).resolve()
+    if directory == ratchet.ROOT or ratchet.ROOT in directory.parents:
+        raise ValueError("observer evidence must be outside the code checkout")
+    directory.mkdir(parents=True, exist_ok=False)
+    env = {"PATH": os.environ["PATH"], "LANG": "C.UTF-8",
+           "LEAN_NUM_THREADS": "1", "LAKE_ARTIFACT_CACHE": "false"}
+    started = time.monotonic()
+    deadline = started + 300
+    tool_dir = directory / "tooling"
+    tool_dir.mkdir()
+    tools = ratchet.protected_tools(tool_dir, env, deadline)
+    nonce = "ab" * 32
+    source = directory / "Utf8.lean"
+    source.write_text("import Lean\ndef α : Nat := 1 def β : Nat := 2\n"
+                      "set_option pp.universes true in\ndef γ : Nat := 3\n"
+                      "set_option pp.universes true\ndef δ : Nat := 4\n")
+    records = {}
+    for mode in ("boundaries", "counts"):
+        output = directory / mode
+        output.mkdir()
+        runenv = dict(env, HEARTBEATS_DIR=str(output))
+        if mode == "boundaries":
+            runenv["HEARTBEATS_BOUNDARY_NONCE"] = nonce
+        ratchet.protected_run([tools.lean, "--root=" + str(directory), str(source), *tools.args],
+                              directory, runenv, deadline, directory / (mode + ".log"))
+        suffix = ".boundaries.json" if mode == "boundaries" else ".tsv"
+        records[mode] = output / ("Utf8" + suffix)
+        if not records[mode].is_file():
+            raise AssertionError("missing real observer output: " + mode)
+        # The counted invocation must not run the boundary observer, or vice versa.
+        other = ".tsv" if mode == "boundaries" else ".boundaries.json"
+        if (output / ("Utf8" + other)).exists():
+            raise AssertionError("observer modes were not mutually exclusive")
+    boundary = json.loads(records["boundaries"].read_text())
+    counts = ratchet.read_record(records["counts"])
+    rows = boundary["rows"]
+    if boundary["nonce"] != nonce or boundary["module"] != "Utf8" or counts is None:
+        raise AssertionError("invalid observer provenance/completion")
+    if len(rows) != 6 or len(counts) != len(rows):
+        raise AssertionError("expected five commands and explicit EOF")
+    data = source.read_bytes()
+    for row, count in zip(rows, counts):
+        if (row["first"], row["last"], row["label"]) != (count[0], count[1], count[3]):
+            raise AssertionError("boundary/count correspondence differs")
+        ratchet.protected_identity(row["label"], data, row["start"], row["end"], row["terminal"])
+    if rows[0]["first"] != rows[1]["first"] or rows[0]["end"] > rows[1]["start"]:
+        raise AssertionError("same-line commands were not separately ranged")
+    if "α" not in data[rows[0]["start"]:rows[0]["end"]].decode():
+        raise AssertionError("UTF-8 command range lost original token")
+    if b"set_option pp.universes true in" not in data[rows[2]["start"]:rows[2]["end"]]:
+        raise AssertionError("scoped option wrapper was lost from command range")
+    if rows[0]["effective_options"] != rows[2]["effective_options"]:
+        raise AssertionError("scoped option did not restore outer linter-time options")
+    if rows[0]["effective_options"] == rows[4]["effective_options"]:
+        raise AssertionError("persistent option change was not observed")
+    if not rows[-1]["terminal"] or not (rows[-1]["start"] == rows[-1]["end"] == len(data)):
+        raise AssertionError("invalid explicit EOF sentinel")
+    premature = directory / "Premature.lean"
+    premature.write_text("import Lean\ndef a := 1\n#exit\n")
+    output = directory / "premature"
+    output.mkdir()
+    try:
+        ratchet.protected_run([tools.lean, "--root=" + str(directory), str(premature), *tools.args],
+                              directory, dict(env, HEARTBEATS_DIR=str(output),
+                                              HEARTBEATS_BOUNDARY_NONCE=nonce),
+                              deadline, directory / "premature.log")
+    except ratchet.ProtectedError:
+        if "premature terminal command" not in (directory / "premature.log").read_text():
+            raise AssertionError("premature control failed for an unrelated reason")
+    else:
+        raise AssertionError("premature #exit was accepted")
+    if (output / "Premature.boundaries.json").exists():
+        raise AssertionError("premature #exit emitted complete evidence")
+    print(json.dumps({"observer_controls": "pass", "seconds": time.monotonic() - started,
+                      "evidence": str(directory)}))
+
+
+def cold_controls(directory):
+    """Explicit synthetic cold-pipeline control; not historical initialization."""
+    import resource
+    directory = Path(directory).resolve()
+    if directory == ratchet.ROOT or ratchet.ROOT in directory.parents:
+        raise ValueError("cold evidence must be outside the code checkout")
+    directory.mkdir(parents=True, exist_ok=False)
+    with tempfile.TemporaryDirectory(prefix="synthetic-project-", dir=directory) as tmp:
+        root = Path(tmp)
+        dependency = Path("Solidity/ProtectedFixtureDependency.lean")
+        (root / dependency).parent.mkdir(parents=True, exist_ok=True)
+        (root / dependency).write_text("import Lean\ndef fixtureDependency : Nat := 7\n")
+        files, modules = [dependency], {}
+        for module, limit in ratchet.PROTECTED_LIMITS.items():
+            old, added = ratchet.PROTECTED_COUNTS[module]
+            data, ids = b"import Solidity.ProtectedFixtureDependency\n", []
+            for i in range(old + added - 1):
+                start = len(data)
+                data += f"def item_{i} : Nat := {i}".encode()
+                end = len(data)
+                data += b"\n"
+                ids.append(ratchet.protected_identity(f"definition item_{i}", data, start, end))
+            ids.append(ratchet.protected_identity("eoi", data, len(data), len(data), True))
+            rel = Path(ratchet.source(module))
+            files.append(rel)
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_bytes(data)
+            protected = ids[:old - 1] + ids[-1:]
+            modules[module] = {"limit": limit,
+                               "protected": [{"historical": x, "accepted": x} for x in protected],
+                               "additions": ids[old - 1:-1], "inventory": ids}
+        config = ('name = "protected-fixture"\nenableArtifactCache = true\n'
+                  '[[lean_lib]]\nname = "Solidity"\nweakLeanArgs = ["--tstack=131072"]\n')
+        for name, data in {"lakefile.toml": config,
+                           "lean-toolchain": (ratchet.ROOT / "lean-toolchain").read_text()}.items():
+            (root / name).write_text(data)
+            files.append(Path(name))
+        payload = {"schema": 1, "historical_commit": ratchet.HISTORICAL_COMMIT,
+                   "accepted_commit": ratchet.ACCEPTED_COMMIT, "modules": modules}
+        raw = json.dumps(payload, sort_keys=True).encode()
+        manifest = ratchet.protected_decode(raw, hashlib.sha256(raw).hexdigest())
+        with mock.patch.object(ratchet, "ROOT", root), \
+                mock.patch.object(ratchet, "protected_snapshot_files", return_value=files):
+            receipt = ratchet.protected_measure(directory, manifest)
+        if receipt["complete"] is not True or set(receipt["results"]) != set(modules):
+            raise AssertionError("cold paired pipeline did not complete both modules")
+        success_seconds = receipt["provenance"]["seconds"]
+        real_run, real_copy = ratchet.protected_run, ratchet.shutil.copyfile
+        rejected = []
+        for mutation in ("import", "options", "artifact", "copy"):
+            evidence = directory / ("reject-" + mutation)
+            mutated = False
+
+            def run_with_mutation(command, cwd, env, deadline, log):
+                nonlocal mutated
+                real_run(command, cwd, env, deadline, log)
+                if not mutated and "HEARTBEATS_BOUNDARY_NONCE" in env:
+                    mutated = True
+                    if mutation == "import":
+                        target = Path(cwd) / dependency
+                        target.write_text(target.read_text() + "def changedDependency : Nat := 8\n")
+                    elif mutation == "options":
+                        target = Path(cwd) / "lakefile.toml"
+                        target.write_text(target.read_text().replace("--tstack=131072", "--tstack=131073"))
+                    elif mutation == "artifact":
+                        (Path(cwd) / ".lake/build/unexpected-artifact").write_text("new artifact\n")
+
+            def copy_with_mutation(src, dst, *args, **kwargs):
+                nonlocal mutated
+                if mutation == "copy" and not mutated and Path(src) == root / dependency:
+                    mutated = True
+                    original = Path(src).read_bytes()
+                    try:
+                        Path(src).write_bytes(original + b"-- transient copy mutation\n")
+                        return real_copy(src, dst, *args, **kwargs)
+                    finally:
+                        Path(src).write_bytes(original)
+                return real_copy(src, dst, *args, **kwargs)
+
+            with mock.patch.object(ratchet, "ROOT", root), \
+                    mock.patch.object(ratchet, "protected_snapshot_files", return_value=files), \
+                    mock.patch.object(ratchet, "protected_run", side_effect=run_with_mutation), \
+                    mock.patch.object(ratchet.shutil, "copyfile", side_effect=copy_with_mutation):
+                try:
+                    ratchet.protected_measure(evidence, manifest)
+                except ratchet.ProtectedError as error:
+                    expected = ("source/import mutation while copying snapshot" if mutation == "copy"
+                                else "source/import/build mutation between paired runs")
+                    if not mutated or expected not in str(error):
+                        raise AssertionError(f"{mutation} failed for unrelated reason: {error}") from error
+                else:
+                    raise AssertionError(f"{mutation} mutation was accepted")
+            if list(evidence.rglob("*-receipt.json")):
+                raise AssertionError(f"{mutation} published a complete receipt")
+            rejected.append(mutation)
+        print(json.dumps({"cold_controls": "pass", "successful_run_seconds": success_seconds,
+                          "rejected_mutations": rejected,
+                          "maxrss_kib": resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
+                          "evidence": str(directory)}))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--observer-controls":
+        observer_controls(sys.argv[2])
+    elif len(sys.argv) == 3 and sys.argv[1] == "--cold-controls":
+        cold_controls(sys.argv[2])
+    else:
+        unittest.main()
