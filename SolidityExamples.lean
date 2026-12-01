@@ -414,6 +414,7 @@ import Solidity.Examples.LexTermSize
 import Solidity.Examples.LexVariant
 import Solidity.Examples.LinearDecision
 import Solidity.Examples.Lowering.Sim.AssociationV2
+import Solidity.Examples.Lowering.Sim.AssociationV2.Occurrence
 import Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
 import Solidity.Examples.Lowering.Sim.Cases
 import Solidity.Examples.Lowering.Sim.CasesV2
