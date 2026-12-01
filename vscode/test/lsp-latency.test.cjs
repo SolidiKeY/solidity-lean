@@ -129,3 +129,19 @@ test('range caches isolate origins and edited indexes, including equal source of
   index.origins.get(main).sourceId=2;assert.equal(index.nodeRange(main),null);
   assert.deepEqual(index.nodeRange(main,'2:1:2'),newline);
 });
+
+
+test('cached offsets retain UTF-16 and mixed-newline boundaries across source changes',()=>{
+  const mixed='a\r\né\rb\n😀';
+  for(let trial=0;trial<3;trial++){
+    assert.equal(language.offset('',{line:0,character:0}),0);
+    for(const [line,character,expected] of [[0,0,0],[0,1,1],[1,0,3],[1,1,4],[2,1,6],[3,0,7],[3,1,8],[3,2,9]])
+      assert.equal(language.offset(mixed,{line,character}),expected);
+    for(const position of [{line:4,character:0},{line:0,character:2},{line:-1,character:0},{line:0,character:NaN},{line:Infinity,character:0}])
+      assert.throws(()=>language.offset(mixed,position));
+    assert.equal(language.offset('a\nb',{line:1,character:1}),3);
+    assert.throws(()=>language.offset('ab\n',{line:1,character:1}),'equal lengths do not share tables');
+    assert.equal(language.offset('\r\n',{line:1,character:0}),2);
+    assert.throws(()=>language.offset('\r\n',{line:0,character:1}));
+  }
+});
