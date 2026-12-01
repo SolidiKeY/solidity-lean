@@ -1178,4 +1178,63 @@ theorem value_call_statement_height (s : RawStmt) :
       | _ => s).exprs = ElabCallHeight.heights s.exprs := by
   split <;> (try split) <;> first | rfl | exact call_value_statement_height _ _
 
+/-- Expected-width conversion of custom-error arguments adds at most ten to
+maximum height. This bound also holds for a truncated zip; the production
+arity check remains a separate guard and is not removed by this lemma. -/
+theorem errorArgs_conversion_height (C : Contract) (Γ : ECtx) (d : FunDecl)
+    (args out : List RawExpr)
+    (h : (d.params.zip args).mapM (fun ((n, _), a) =>
+      toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a) = .ok out) :
+    ElabCallHeight.heights out ≤ ElabCallHeight.heights args + 10 := by
+  apply mapM_height_limit _ _ out _ _ h
+  intro p hp converted hc
+  have hw := toBytesAt?_height C Γ _ _ _ converted hc
+  have ha := ElabCallHeight.mem_height_le (List.of_mem_zip hp).2
+  omega
+
+/-- The fixed-context `Except` slice of custom-error conversion retains both
+lookup fallback and the production arity guard. The separate `ElabM` execution
+connection is not asserted here. -/
+theorem errorArgs_guarded_height (C : Contract) (Γ : ECtx) (e : String)
+    (args out : List RawExpr)
+    (h : (match lookupBy e C.errors with
+      | none => pure args
+      | some d => if d.params.length == args.length then
+          (d.params.zip args).mapM (fun ((n, _), a) =>
+            toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a)
+        else .error s!"`{e}` takes {d.params.length} arguments, given {args.length}") =
+      (Except.ok out : Except String (List RawExpr))) :
+    ElabCallHeight.heights out ≤ ElabCallHeight.heights args + 10 := by
+  split at h
+  next => cases h; omega
+  next d hd =>
+    split at h
+    next => exact errorArgs_conversion_height C Γ d args out h
+    next => cases h
+
+/-- `require(c, Err(args))` lowering with the actual lookup and data-retention
+branches. `total` records a successful discardability test, not a premise that
+all arguments are discardable. Child eval/revert statements are included in
+height and control weight; source-loop count alone would miss their insertion. -/
+theorem requireErr_lower_bounds (C : Contract) (c : RawExpr) (e : String)
+    (args : List RawExpr) (self total : Bool) :
+    let out := if (lookupBy e C.errors).isNone then RawStmt.requireReason c (.call e args)
+      else if self then RawStmt.ite c (if total then [] else [.eval args]) [.revertErr e args]
+      else if total then RawStmt.require c else RawStmt.requireWith c args
+    ElabV2.stmtHeight out ≤ ElabV2.stmtHeight (.requireErr c e args) + 9 ∧
+      ElabLoopMeasure.stmtCount out = 0 ∧ CalleeKernel.stmtWeight out ≤ 4 := by
+  have hc := call_cost_le e
+  cases self <;> cases total <;>
+    simp only [Bool.false_eq_true, ↓reduceIte]
+  all_goals split
+  all_goals
+    try dsimp only [RawStmt.requireWith]
+    try split
+    all_goals
+      simp only [ElabV2.stmtHeight, ElabV2.listHeight, RawStmt.exprs,
+        ElabCallHeight.height, ElabCallHeight.heights, ElabLoopMeasure.stmtCount,
+        ElabLoopMeasure.listCount, CalleeKernel.stmtWeight, CalleeKernel.listWeight]
+      simp only [true_and]
+      omega
+
 end Solidity.ElabV3

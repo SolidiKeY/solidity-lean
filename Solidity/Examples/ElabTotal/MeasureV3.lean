@@ -520,4 +520,23 @@ example (args : List RawExpr) :
       ElabCallHeight.heights (RawStmt.call (.index (.name "callbacks") (.num 0)) args).exprs := by
   exact ElabV3.value_call_statement_height (.call (.index (.name "callbacks") (.num 0)) args)
 
+/-- Unknown custom errors keep their arguments in the guarded conversion slice. -/
+example (C : Contract) (Γ : ECtx) (e : String) (args : List RawExpr)
+    (missing : lookupBy e C.errors = none) :
+    ElabCallHeight.heights args ≤ ElabCallHeight.heights args + 10 := by
+  apply ElabV3.errorArgs_guarded_height C Γ e args args
+  simp only [missing]
+  rfl
+
+/-- Retaining custom-error data inserts both the evaluation and revert branches;
+these branches are counted even though they contain no source loops. -/
+example (C : Contract) (c : RawExpr) (e : String) (args : List RawExpr)
+    (known : (lookupBy e C.errors).isNone = false) :
+    ElabV2.stmtHeight (.ite c [.eval args] [.revertErr e args]) ≤
+        ElabV2.stmtHeight (.requireErr c e args) + 9 ∧
+      ElabLoopMeasure.stmtCount (.ite c [.eval args] [.revertErr e args]) = 0 ∧
+      CalleeKernel.stmtWeight (.ite c [.eval args] [.revertErr e args]) ≤ 4 := by
+  simpa only [known, Bool.false_eq_true, ↓reduceIte] using
+    ElabV3.requireErr_lower_bounds C c e args true false
+
 end Solidity.Examples.ElabTotalMeasureV3
