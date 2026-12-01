@@ -202,6 +202,7 @@ import Solidity.Backend.CompilerTotalWideStructuralConstructionNewDecl
 import Solidity.Backend.CompilerTotalWideStructuralConstructionRebind
 import Solidity.Backend.CompilerTotalWideStructuralConstructionRecognition
 import Solidity.Backend.CompilerTotalWideStructuralConstructionSyntax
+import Solidity.Backend.CompilerTotalWideStructuralCopyConstruction
 import Solidity.Backend.CompilerTotalWideStructuralCopyConstructionSyntax
 import Solidity.Backend.CompilerTotalWideStructuralCore
 import Solidity.Backend.CompilerTotalWideStructuralCoreConverse
@@ -248,6 +249,11 @@ import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaultDecl
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDefaults
 import Solidity.Backend.CompilerTotalWideStructuralMemoryDeletes
 import Solidity.Backend.CompilerTotalWideStructuralMemoryInitialization
+import Solidity.Backend.CompilerTotalWideStructuralMemoryLoopScopes
+import Solidity.Backend.CompilerTotalWideStructuralMemoryLoopScopesConverse
+import Solidity.Backend.CompilerTotalWideStructuralMemoryLoopScopesRecognition
+import Solidity.Backend.CompilerTotalWideStructuralMemoryLoops
+import Solidity.Backend.CompilerTotalWideStructuralMemoryLoopsRecognition
 import Solidity.Backend.CompilerTotalWideStructuralMemoryNewArray
 import Solidity.Backend.CompilerTotalWideStructuralMemoryProgramSyntax
 import Solidity.Backend.CompilerTotalWideStructuralMemoryRecognition
@@ -2371,6 +2377,7 @@ import Solidity.Correctness.Lowering.Total.FunctionTypeRefs
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
 import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
@@ -4189,6 +4196,7 @@ import Solidity.Syntax.Elab.Lower
 import Solidity.Syntax.Elab.Measure
 import Solidity.Syntax.Elab.MeasureV2
 import Solidity.Syntax.Elab.MeasureV3
+import Solidity.Syntax.Elab.NarrowPreprocessingHeight
 import Solidity.Syntax.Elab.Panic
 import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.Stmt
