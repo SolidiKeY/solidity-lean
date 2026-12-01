@@ -193,6 +193,9 @@ import Solidity.Backend.CompilerTotalWideMemoryLoops
 import Solidity.Backend.CompilerTotalWideObjects
 import Solidity.Backend.CompilerTotalWideReferenceArrays
 import Solidity.Backend.CompilerTotalWideStructuralAliasState
+import Solidity.Backend.CompilerTotalWideStructuralCallsBase
+import Solidity.Backend.CompilerTotalWideStructuralCallsHeight
+import Solidity.Backend.CompilerTotalWideStructuralCallsSelectors
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
 import Solidity.Backend.CompilerTotalWideStructuralConstruction
 import Solidity.Backend.CompilerTotalWideStructuralConstructionDefaultDecl
@@ -2379,6 +2382,7 @@ import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 import Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
+import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
