@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
 
 /-! Concrete normalization and Source inference checks. These do not assert external EVM
 agreement or value preservation of the producer's rational folding. -/
@@ -1486,89 +1487,5 @@ example (G : Glob (unaryΓ fixedBitTy).env) (F : Fr) (state : Source.St (unaryΓ
 -- Common numeric fixed-point types and Boolean types still fail the original bits guard.
 example : Typed.inferN 3 (unaryΓ (.fixed unaryFixed)) (.bitAnd (.ident "x") (.ident "x")) = none := rfl
 example : Typed.inferN 3 (unaryΓ .bool) (.bitOr (.ident "x") (.ident "x")) = none := rfl
-
-private def shiftSource (right : Bool) (a b : Syn .expr) : Syn .expr :=
-  .shift (if right then .sar else .shl) a b
-private def shiftWrites (right : Bool) := Decode.AnnotatedExpr.Expr.shiftLike
-  (shiftSource right (.assign .assign (.ident "x") (Decode.num 1))
-    (.assign .assign (.ident "x") (Decode.num 2))).binOpName false
-  ((⟨writeOne.toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false shiftTy_conv)
-  (⟨writeTwo.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr _ _ _) (by rfl)
-
--- Raw right shift really spells Source arithmetic shift; the amount is not converted.
-example (C : Contract) (T : Decode.Tables) (R : Registry) (right : Bool) :
-    ∃ dt, (.binop (if right then .shr else .shl)
-        (.assign (.name "x") (.num 1)) (.assign (.name "x") (.num 2)) : RawExpr).orderNamed [] =
-        .ok (.binop (if right then .shr else .shl)
-          (.assign (.name "x") (.num 1)) (.assign (.name "x") (.num 2))) ∧
-      Typed.inferN 4 normalizedCompoundΓ
-        (shiftSource right (.assign .assign (.ident "x") (Decode.num 1))
-          (.assign .assign (.ident "x") (Decode.num 2))) = some ⟨.int IntTy.u8, dt⟩ ∧
-      (shiftWrites right).erase = dt.toR ∧
-      (shiftWrites right).at [1] = some ⟨.int IntTy.u8, ⟨writeTwo.toR, fun _ => true⟩⟩ := by
-  have h := orderNamed_shift_infer_eval (Γ := normalizedCompoundΓ) (T := T) (R := R) C
-    (funs := []) (op := if right then .shr else .shl) (f := shiftSource right)
-    (a := .assign (.name "x") (.num 1)) (b := .assign (.name "x") (.num 2))
-    (da := writeOne) (db := writeTwo) (n := 3)
-    (by cases right <;> rfl) (by cases right <;> rfl) (by cases right <;> rfl)
-    (.assign (.existing (.name "x")) (.existing (.num 1)))
-    (.assign (.existing (.name "x")) (.existing (.num 2)))
-    (by cases right <;> rfl) (by cases right <;> rfl) rfl rfl rfl rfl rfl
-    (fun _ => false) (fun _ => true) false
-  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
-
--- Both pipelines compute the same shift result but preserve their different last writes.
-example (G : Glob normalizedCompoundΓ.env) (F : Fr) (state : Source.St normalizedCompoundΓ.env)
-    (before : Source.Val normalizedCompoundΓ.env.layout (.int IntTy.u8)) (right : Bool) :
-    let last : Int := match G.pipeline with | .legacy => 1 | .viaIR => 2
-    ((shiftWrites right).eval G F 6).run (.cons before .nil, state) =
-      (.ok (.val (intWrap IntTy.u8 (if right then 0 else 4))), (.cons (intWrap IntTy.u8 last) .nil, state)) := by
-  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
-  cases right <;> cases pipeline <;> rfl
-example (G : Glob normalizedCompoundΓ.env) (F : Fr) (right : Bool) :
-    (shiftWrites right).eval G F 2 = EM.halt .timeout := by
-  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
-  cases right <;> cases pipeline <;> rfl
-
-private def ordinaryPower (checked : Bool) := Decode.AnnotatedExpr.Expr.shiftLike .exp checked
-  ((⟨d2.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr Γ.env Γ.tys _).convert checked shiftTy_conv)
-  ⟨d8.toR, fun _ => false⟩ (by rfl)
-
--- Ordinary power derives the actual parent, with a real base conversion and rational amount slot.
-example (C : Contract) (T : Decode.Tables) (checked : Bool) :
-    ∃ dt, Typed.inferN 5 Γ (.exp (byteSyntax 2) (Decode.num 8)) = some ⟨.int IntTy.u8, dt⟩ ∧
-      (ordinaryPower checked).erase = dt.toR ∧
-      (ordinaryPower checked).at [1] = some ⟨.rational (Q.ofInt 8), ⟨d8.toR, fun _ => false⟩⟩ := by
-  have h := orderNamed_pow_infer_eval (Γ := Γ) (T := T) (R := [byteEntry]) C
-    (funs := []) (a := .call "byte" [.num 2]) (b := .num 8) (da := d2) (db := d8) (n := 4)
-    rfl rfl (.existing (.claimed rfl rfl)) (.existing (.num 8))
-    rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => false) checked
-  exact ⟨_, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
-example (G : Glob Γ.env) (F : Fr) : (ordinaryPower true).eval G F 6 = EM.lift (panic .arithmetic) := by
-  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
-  cases pipeline <;> rfl
-example (G : Glob Γ.env) (F : Fr) : (ordinaryPower false).eval G F 6 = pure (.val (intWrap IntTy.u8 0)) := by
-  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
-  cases pipeline <;> rfl
-
-private def signedShiftTyped : Typed (unaryΓ (.int unaryI8))
-    (.shift .sar (.ident "x") (Decode.num 1)) (.int unaryI8) :=
-  .shift rfl (unaryLocal _) (.const rfl rfl rfl) rfl rfl rfl
-private def signedShiftBuilt : Decode.AnnotatedExpr.Expr (unaryΓ (.int unaryI8)).env
-    (unaryΓ (.int unaryI8)).tys (.int unaryI8) := ⟨signedShiftTyped.toR, fun _ => true⟩
-
--- Signed arithmetic right shift preserves the sign rather than using logical SHR.
-example : Typed.inferN 3 (unaryΓ (.int unaryI8)) (.shift .sar (.ident "x") (Decode.num 1)) =
-    some ⟨.int unaryI8, signedShiftTyped⟩ := rfl
-example (G : Glob (unaryΓ (.int unaryI8)).env) (F : Fr) (state : Source.St (unaryΓ (.int unaryI8)).env) :
-    (signedShiftBuilt.eval G F 4).run (.cons (intWrap unaryI8 (-4)) .nil, state) =
-      (.ok (.val (intWrap unaryI8 (-2))), (.cons (intWrap unaryI8 (-4)) .nil, state)) := by
-  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
-  cases pipeline <;> rfl
--- A signed amount type is refused even when its possible runtime value could be positive.
-example : Typed.inferN 3 (unaryΓ (.int unaryI8)) (.shift .sar (.ident "x") (.ident "x")) = none := rfl
--- Fixed bytes support shifts; the distinct power integer-base guard still refuses them.
-example : (Typed.inferN 3 (unaryΓ fixedBitTy) (.shift .shl (.ident "x") (Decode.num 1))).isSome = true := rfl
-example : Typed.inferN 3 (unaryΓ fixedBitTy) (.exp (.ident "x") (Decode.num 1)) = none := rfl
 
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
