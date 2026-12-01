@@ -71,7 +71,15 @@ example (sc : ElabScope) (locals : ECtx × Nat) (memo : CallMemo) :
 example (sc : ElabScope) (locals : ECtx × Nat) (memo : CallMemo) :
     (assembleCallTrace (C := C) "f" [] [] .nil .none none [] []
       [.of [(.user "missing", .val .bool)] (.assert (.simple (.local .here)))]
-      none sc locals memo).toOption = none := by rfl
+      none sc locals memo).toOption = none := by
+  let body : SProg C := [.of [(.user "missing", .val .bool)] (.assert (.simple (.local .here)))]
+  let p : Prepared C [] := ⟨[], [], .none, body⟩
+  obtain ⟨err, hplace⟩ : ∃ err, SProg.chain [] [] body = .error err := ⟨_, rfl⟩
+  have hd := (nonrecursive_error "f" [] [] .nil p sc locals memo err).mpr hplace
+  have ha := (assemble_error "f" [] [] .nil .none none [] [] body none sc locals memo err).mpr
+    (Or.inr ⟨p, locals, memo, rfl, hd⟩)
+  rw [ha]
+  rfl
 
 /-- Mapping returns fail memory validation before a recursive maker runs. -/
 example (sc : ElabScope) (locals : ECtx × Nat) (memo : CallMemo) :
@@ -79,6 +87,27 @@ example (sc : ElabScope) (locals : ECtx × Nat) (memo : CallMemo) :
       (.mem (.mapping .uint (.prim .bool)) (.user "r")) none [] [] []
       (some (recDepth, fun _ _ => pure ((fun _ => Prog.recBase), none)))
       sc locals memo).toOption = none := by rfl
+
+/-- A failing recursive maker reaches assembly unchanged through the exported
+error laws, with no placement or frame event manufactured. -/
+example (sc : ElabScope) (locals : ECtx × Nat) (memo : CallMemo) (err : String) (r : Var) :
+    assembleCallTrace (C := C) "f" [] [] .nil (.storage bytesR r) none [] [] []
+      (some (recDepth, fun _ _ => throw err)) sc locals memo = .error err := by
+  let p : Prepared C [] := ⟨[.alias bytesR], [.alias bytesR], .storage bytesR r, []⟩
+  apply (assemble_error "f" [] [] .nil (.storage bytesR r) none [] [] []
+    (some (recDepth, fun _ _ => throw err)) sc locals memo err).mpr
+  refine Or.inr ⟨p, locals, memo, rfl, ?_⟩
+  exact (recursive_error "f" [] [] .nil p recDepth (fun _ _ => throw err)
+    sc locals memo err).mpr rfl
+
+/-- A site consumer extracts absence from an actual nonrecursive success;
+call output and final states need not be reconstructed by the consumer. -/
+example (sc : ElabScope) (locals afterLocals : ECtx × Nat) (memo afterMemo : CallMemo)
+    (call : SStmt C) (event : Option (FirstFrameEvent C)) (r : Var)
+    (h : assembleCallTrace "f" [] [] .nil (.storage bytesR r) none [] [] [] none
+      sc locals memo = .ok (((call, event), afterLocals), afterMemo)) : event = none := by
+  exact nonrecursive_no_event "f" [] [] .nil (.storage bytesR r) none [] [] []
+    sc locals afterLocals memo afterMemo call event h
 
 private def frame (sc : ElabScope) (F : Ctx) (ns : List Var) (n : Nat)
     (below : Unit → Prog C F F) : RecursiveFrameInput C F :=
