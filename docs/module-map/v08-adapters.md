@@ -82,19 +82,13 @@
 | `Lowering/V08/SourceTransientSameOwnerPayment.lean` | Same-owner identity and affordability versus distinct-owner draining transfer. |
 | `Lowering/V08/SourceTransientZeroPayment.lean` | Zero distinct-owner transfer retains world but adds two journal entries. |
 | `Lowering/V08/CallableReflection.lean` | Exact typed callable success reflection under injective observation, with funded and lossy counterexamples. |
-## VA2 checked call-family consumer (AU04)
-| Module | Purpose |
-|---|---|
-| `Calculus/CallFunctionAffine.lean` | Checked affine power coefficients, early-overflow preservation and exact shared-leaf cases |
+| `Calculus/CallFunctionAffine.lean` | VA2 checked call-family consumer (AU04): checked affine power coefficients, early-overflow preservation and exact shared-leaf cases |
 | `Tools/CallFunctionShare.lean` | Stable explicit API aliases and original-walk versus whole-leaf measurements |
 | `Examples/Tactics/CallFunctionAffine.lean` | Inhabited order, zero, word-edge, overflow and false-result controls |
 | `Examples/Tactics/CallFunctionShare.lean` | Actual parsed non-offset call-family source proofs and old/new leaf pins |
 | `Examples/Tactics/CallFunctionShareControls.lean` | Parsed countermodels and transactional profile/no-shrink refusal controls |
 | `Calculus/CloseCallSharing.lean` | Bounded default leaf consumer; synchronous internal profile certificates and disjoint plain/joined routes |
 | `Examples/Tactics/CallSharingDefault.lean` | Closer-only import, default source proofs, named leaf and joined-call controls |
-## V15 P10 fetched execution step (Bridge)
-| Module | Purpose |
-|---|---|
 | `Bridge/SolidityBridge/RoadmapV15/P10/Interface.lean` | `Site`: a state built with encoded Backend code and PC at an opcode; decoder and fetched-step facts. |
 | `Bridge/SolidityBridge/RoadmapV15/P10/Controls.lean` | Inhabited nonzero prefix/immediate/context and actual decoder/fuel controls; fourteen scoped axiom reports. |
 | `Bridge/SolidityBridge/RoadmapV15/P10/Execution.lean` | Exact charged fetched CALL/return-data/jump operations and X continuation; no assumed execution result. |
@@ -597,11 +591,6 @@ See [p9-checked-callgraphs.md](../feature-work/p9-checked-callgraphs.md), [sourc
 | `Bridge/SolidityBridge/RoadmapV15/P10/InstructionSelectionSequence.lean` | Concrete ADD/MUL certificate sequence, two charged fetched steps, native continuation and populated order/wrap/resource controls. |
 | `Bridge/SolidityBridge/RoadmapV15/P10/InstructionSelectionStop.lean` | Exact STOP decoding, actual arithmetic-sequence termination and populated buffer/PC/fuel controls against the pinned reference. |
 | `Bridge/SolidityBridge/RoadmapV15/P10/ReturnSizeObservation.lean` | Charged frozen-API return-data-size observation, exact gate ordering and populated distinct-buffer/capacity controls. |
-
-## Cast, return and ABI consumers
-
-| Module | Purpose |
-|---|---|
 | `Backend/PrimitivePackets/SignedCast/CastSource.lean` | Existing Source local signed casts at all approved byte widths, retaining the exact input state. |
 | `Backend/PrimitivePackets/SignedCast/Selected.lean` | Total public compiler selection at all approved signed byte widths, with no supplied certificate. |
 | `Backend/PrimitivePackets/SignedCast/Target.lean` | Selected intrinsic execution with complete caller frame and separate SIGNEXTEND/Source-wrap equality. |
@@ -813,15 +802,9 @@ See [p9-checked-callgraphs.md](../feature-work/p9-checked-callgraphs.md), [sourc
 | `Lowering/P9/CatalogueCompletenessControls.lean` | Reference/unchecked and existing elaborated-unit controls, checked calls, inadequate-fuel distinction and all-fuel refusal. |
 | `Backend/FailurePaths/StorageEncoderTimeout.lean` | Storage-read encoder/local ABI timeout with complete state; no admitted custom-error/compiler claim. |
 | `Backend/FailurePaths/StorageEncoderTimeoutControls.lean` | Seeded timeout/completion, both pipelines, memory error signature and storage refusal. |
-
-| Module | Purpose |
-|---|---|
 | `Lowering/P8/PlanWitness.lean` | Inhabitant `planProducer` of the unchanged frozen `P8a.Producer` (H60) over a G07-model source whose resources carry full EVM failure plans, plus the P8b `planLowering`; model reference, not actual-Source adequacy. |
 | `Lowering/P8b/Merged.lean` | Merged P8a+P8b `Producer` (H57): additive pairing of both frozen types at one `S`, projections, `nonempty_iff`, H24 variant. |
 | `Lowering/P8b/MergedControls.lean` | Merged witness (receipt, execution, failing plan, lowered success) and negative controls (Nat-resource toy, wrong reference, empty source, wrong emitter). |
-
-| Module | Purpose |
-|---|---|
 | `Backend/InternalFlow/RuntimeFrameV3ScalarDescentInterfaceV1.lean` | Frozen typed public-guard and allocating three-cell prefix obligations, parameterized by an existing compiler certificate. |
 | `Backend/InternalFlow/RuntimeFrameV3ScalarAllocatingDescent.lean` | Actual scalar allocating descent horizons with reached representation, exact ownership growth, three-cell parent history and complete exact new-object inventory. |
 | `Backend/InternalFlow/RuntimeFrameV3ScalarDescentControls.lean` | Populated zero/one/two descent horizons, old-array observations, capture-order negatives and the actual terminal guard. |
