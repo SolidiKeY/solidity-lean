@@ -318,4 +318,47 @@ example (C : Contract) (Γb Γn : ECtx) (unc : Bool) (b out : RawStmt)
     RawExpr.nodesList, RawExpr.nodes] using
     ElabV3.bytesStmt_narrow_height C Γb Γn unc _ b out hb hn
 
+
+/-- A call-through-value receiver is rebuilt with one field level. A known
+external member does not require preprocessing the whole member expression. -/
+example (C : Contract) (Γ : ECtx) (e r b : RawExpr) (g : String)
+    (hm : extMember? C Γ e = some (r, g)) (hb : fnPure C Γ r = .ok b)
+    (height : ElabCallHeight.height b ≤ 5) :
+    let out := RawExpr.field b g
+    (match extMember? C Γ e with
+      | some (r, g) => do pure (RawExpr.field (← fnPure C Γ r) g)
+      | none => fnPure C Γ e) = .ok out ∧ ElabCallHeight.height out ≤ 6 := by
+  intro out
+  have hs : (match extMember? C Γ e with
+      | some (r, g) => do pure (RawExpr.field (← fnPure C Γ r) g)
+      | none => fnPure C Γ e) = .ok out := by simp only [hm, hb]; rfl
+  refine ⟨hs, ElabV3.fnPure_receiver_limit C Γ e out 5 ?_ ?_ hs⟩
+  · intro hn; rw [hm] at hn; cases hn
+  · intro r' g' hr b' hb'
+    rw [hm] at hr; cases hr
+    rw [hb] at hb'; cases hb'
+    exact height
+
+/-- The selector arm consumes a height-based induction hypothesis without
+assuming a node bound on its duplicated output expression. -/
+example (C : Contract) (Γ : ECtx) (e out : RawExpr)
+    (ih : ∀ a, a.nodes < (RawExpr.field e "selector").nodes → ∀ b,
+      fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ 3 * ElabCallHeight.height a)
+    (h : fnPure C Γ (.field e "selector") = .ok out) :
+    ElabCallHeight.height out ≤ 3 * ElabCallHeight.height (.field e "selector") :=
+  ElabV3.fnPure_field_height_step C Γ e out "selector" 3 (by decide) ih h
+
+/-- An accepted ABI argument conversion whose actual recursive output has
+height at most seven fits height nine after the optional bytes24 marker. -/
+example (C : Contract) (Γ : ECtx) (T : String) (out : RawExpr)
+    (ih : ∀ a, encodeCallArg C Γ T (.name "callback") = .ok a → ∀ b,
+      fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ 7)
+    (h : (do
+      let a ← encodeCallArg C Γ T (.name "callback")
+      let b ← fnPure C Γ a
+      if ((rawFnTyOfExpr? C Γ a).bind fnParts?).any (fun (x : List String × List String × Bool) => x.2.2)
+        then return RawExpr.call "bytes24" [b]
+      return b) = .ok out) : ElabCallHeight.height out ≤ 9 :=
+  ElabV3.fnPure_encodeArg_limit C Γ T (.name "callback") out 7 ih h
+
 end Solidity.Examples.ElabTotalMeasureV3
