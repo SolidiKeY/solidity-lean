@@ -288,6 +288,7 @@ import Solidity.Examples.ElabTotal.HoistCongruence
 import Solidity.Examples.ElabTotal.HoistEncodeCongruence
 import Solidity.Examples.ElabTotal.KnotLaws.Fix
 import Solidity.Examples.ElabTotal.KnotLaws.Induction
+import Solidity.Examples.ElabTotal.KnotLaws.Names
 import Solidity.Examples.ElabTotal.KnotV2
 import Solidity.Examples.ElabTotal.Lower
 import Solidity.Examples.ElabTotal.Measure
