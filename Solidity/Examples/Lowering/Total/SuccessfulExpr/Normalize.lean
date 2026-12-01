@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
 
 /-! Concrete normalization and Source inference checks. These do not assert external EVM
 agreement or value preservation of the producer's rational folding. -/
