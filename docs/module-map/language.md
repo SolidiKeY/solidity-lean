@@ -392,6 +392,10 @@ same option to its monitor fixtures; no environment fallback enables it.
 | `Examples/ElabTotal/HoistPowerCongruence.lean` | A statement producer that refuses the wrong loop count checks the generated body. |
 
 `hoistWith_pow_agree` exposes the two operands, the ordinary binary fallback and the statement callback after a successful two-operand capture. The guarded power body has one syntactic loop. Its callback still needs a concrete V3 decrease.
+| `Correctness/Elab/HoistSliceIndexCongruence.lean` | Callback agreement for the direct and held branches of the slice index. |
+| `Examples/ElabTotal/HoistSliceIndexCongruence.lean` | A refused declaration on the direct branch and a guarded declaration on the held branch. |
+
+The agreement proof records the successful index hoist and the exact callback requests. The final addition uses either the directly readable index or the fresh name whose index declaration succeeded. The comparison preserves the existing bound check and its failure-data behavior. The Hoist stability proof still needs the applicable V3 decreases.
 | `Correctness/Elab/HoistViewCongruence.lean` | Callback agreement for the shifted-byte expression and slice length, subscript and decode requests. |
 | `Examples/ElabTotal/HoistViewCongruence.lean` | Refused descriptor openings and a guarded byte-hoisting callback. |
 
