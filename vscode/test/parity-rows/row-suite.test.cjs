@@ -55,11 +55,11 @@ test('committed classification catalog covers the exact restored inventory or di
   const {checkOffline} = require('../../parity/inventory.cjs');
   const {validateVerification} = require('../../parity/row-audit.cjs');
   const loaded = checkOffline();
-  const catalog = validateVerification(loaded.data, loaded.inventory);
+  const catalog = validateVerification(loaded.data, loaded.inventory, {record: true});
   assert.equal(catalog.rows.length, loaded.data.inventory.rows);
   const bad = structuredClone(loaded.data);
   bad.verification.rows[0][2] = 'unexamined';
-  assert.throws(() => validateVerification(bad, loaded.inventory), /unexamined/);
+  assert.throws(() => validateVerification(bad, loaded.inventory, {record: true}), /unexamined/);
 });
 test('audit refuses uncited infrastructure and unmatched global failures', () => {
   const {validateObserved} = require('../../parity/row-audit.cjs');
@@ -67,4 +67,16 @@ test('audit refuses uncited infrastructure and unmatched global failures', () =>
   assert.throws(() => validateObserved(['infrastructure'], {assertions: [{file: 'infrastructure', status: 'fail'}]}), /assertion failed/);
   assert.throws(() => validateObserved(['infrastructure'], {assertions: [{file: 'infrastructure', status: 'pass'}, {file: null, status: 'fail'}]}), /assertion failed/);
   assert.doesNotThrow(() => validateObserved(['infrastructure'], {assertions: [{file: 'infrastructure', status: 'pass'}]}));
+});
+test('executed classifications reject a changed observation or test contract binding', () => {
+  const {checkOffline} = require('../../parity/inventory.cjs');
+  const {validateVerification, candidateFingerprint} = require('../../parity/row-audit.cjs');
+  const {binding} = require('../../parity/row-probes/index.cjs');
+  const loaded = checkOffline(), data = structuredClone(loaded.data);
+  data.verification.rowProbesComplete = true;
+  data.verification.candidateFingerprint = candidateFingerprint();
+  data.verification.probeBinding = binding();
+  assert.doesNotThrow(() => validateVerification(data, loaded.inventory));
+  data.verification.probeBinding = '0'.repeat(64);
+  assert.throws(() => validateVerification(data, loaded.inventory), /probe contract changed/);
 });

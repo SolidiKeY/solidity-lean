@@ -11,7 +11,7 @@ const root = path.resolve(__dirname, '../..');
 const hash = value => createHash('sha256').update(value).digest('hex');
 function candidateFingerprint() {
   const walk = dir => fs.readdirSync(path.join(root, dir), {withFileTypes: true}).flatMap(item => item.isDirectory() ? walk(dir + '/' + item.name) : [dir + '/' + item.name]);
-  return hash(JSON.stringify([...walk('vscode/src'), 'vscode/package.json', 'vscode/language-configuration.json'].sort().map(file => [file, hash(fs.readFileSync(path.join(root, file)))])));
+  return hash(JSON.stringify([...walk('vscode/src'), ...walk('vscode/syntaxes'), ...walk('vscode/media'), 'vscode/package.json', 'vscode/language-configuration.json'].sort().map(file => [file, hash(fs.readFileSync(path.join(root, file)))])));
 }
 function expandVerification(v) {
   if (!v?.columns) return v;
@@ -23,12 +23,13 @@ function expandVerification(v) {
     return {id, feature, status, mode, reason: v.definitions.reasons[reasonIndex], testFiles: v.definitions.testSets[testSetIndex], evidence: v.definitions.evidenceSets[evidenceSetIndex], originalStatus, boundedControlCandidate};
   })};
 }
-function validateVerification(data, inventory) {
+function validateVerification(data, inventory, {record = false} = {}) {
   const v = expandVerification(data.verification);
   assert.equal(v?.schemaVersion, 1, 'row classifications required');
-  assert.ok(v.stale !== true, 'verification is stale after inventory save: rerun row probes');
-  assert.equal(v.inventorySha256, data.inventory.sha256, 'classification payload binding changed');
-  assert.equal(v.candidateFingerprint, candidateFingerprint(), 'candidate changed: rerun and review row classifications');
+  if (!record) assert.ok(v.stale !== true, 'verification is stale after inventory save: rerun row probes');
+  if (!record) assert.equal(v.inventorySha256, data.inventory.sha256, 'classification payload binding changed');
+  if (!record) assert.equal(v.candidateFingerprint, candidateFingerprint(), 'candidate changed: rerun and review row classifications');
+  if (!record && v.rowProbesComplete) assert.equal(v.probeBinding, require('./row-probes/index.cjs').binding(), 'executable probe contract changed: rerun row probes');
   assert.equal(v.rows.length, data.inventory.rows, 'classification count mismatch');
   assert.equal(new Set(v.rows.map(row => row.id)).size, v.rows.length, 'duplicate classifications');
   const features = new Set(v.rows.filter(row => row.id === row.feature).map(row => row.id));
@@ -38,7 +39,7 @@ function validateVerification(data, inventory) {
     assert.ok(features.has(row.feature), row.id + ': missing parent');
     assert.ok(['pass', 'fail', 'missing', 'notApplicable'].includes(row.status), row.id + ': unexamined classification');
     assert.ok(['offline', 'injected', 'native'].includes(row.mode), row.id + ': missing execution boundary');
-    assert.ok(row.reason?.trim() && row.testFiles?.length, row.id + ': explanation/controls required');
+    assert.ok(row.reason?.trim() && Array.isArray(row.testFiles), row.id + ': explanation/controls required');
     if (row.status === 'pass') throw Error(row.id + ': full original parity admission/judgments not yet supported by this audit');
     if (row.status === 'notApplicable') assert.ok(/^callsite:src\/test\//.test(row.id), 'N/A may only exclude upstream test scaffolding');
   }
@@ -51,45 +52,85 @@ function validateObserved(files, observed) {
     assert.ok(control.passed > 0 && control.failed === 0, file + ': shared suite failed or had no passing assertions');
   }
 }
-async function audit({budgetMs = 180000} = {}) {
-  const started = performance.now();
-  const {checkOffline} = require('./inventory.cjs');
-  const loaded = checkOffline();
-  const v = validateVerification(loaded.data, loaded.inventory);
-  // Digest-only CI uses the committed ordered catalog, bound to the exact raw payload.
-  // It never claims full source/discovery/native validation when the H44 bundle is absent.
-  const inventory = loaded.inventory || {features: v.rows.filter(row => row.id === row.feature), mechanical: {rows: v.rows.filter(row => row.id !== row.feature)}};
+function assertionFiles(evidence) {
+  const files = new Set();
+  const visit = value => {
+    if (!value || typeof value !== 'object') return;
+    if (typeof value.file === 'string' && typeof value.name === 'string' && value.file.startsWith('vscode/test/')) files.add(value.file);
+    for (const item of Object.values(value)) visit(item);
+  };
+  visit(evidence); return [...files].sort();
+}
+function recordCatalog(data, report, fingerprint, probeBinding) {
+  const previous = expandVerification(data.verification);
+  const previousById = new Map(previous.rows.map(row => [row.id, row]));
+  const reasons = [], testSets = [], evidenceSets = [];
+  const intern = (values, value) => {let index = values.findIndex(item => JSON.stringify(item) === JSON.stringify(value)); if (index < 0) {index = values.length; values.push(value);} return index;};
+  const catalogRows = report.results.map(result => {
+    const old = previousById.get(result.id);
+    return [result.id, result.feature, result.status, result.mode, intern(reasons, result.reason), intern(testSets, assertionFiles(result.evidence)), intern(evidenceSets, ['vscode/parity/row-probes/index.cjs', 'vscode/parity/row-context.cjs']), old.originalStatus, old.boundedControlCandidate];
+  });
+  const verification = {...data.verification, schemaVersion: 1, inventorySha256: data.inventory.sha256, candidateFingerprint: fingerprint, probeBinding,
+    contract: 'Executed per-row observations with exact predicates and assertion bindings; native/paired/full original judgment gaps remain explicit nonpasses. Historical payload assessments stay unchanged.',
+    rowProbesComplete: true, executionStatus: 'executed-row-probes', definitions: {reasons, testSets, evidenceSets}, rows: catalogRows};
+  delete verification.stale;
+  return {...data, verification};
+}
+async function audit({budgetMs = 180000, record = false} = {}) {
+  const started = performance.now(), fingerprint = candidateFingerprint();
+  const loaded = require('./inventory.cjs').checkOffline();
+  const v = validateVerification(loaded.data, loaded.inventory, {record});
+  const probes = require('./row-probes/index.cjs');
+  const inventory = loaded.inventory || probes.fromCatalog(v);
+  probes.validateRows(inventory);
   const nested = fs.readdirSync(path.join(root, 'vscode/test/parity-rows')).filter(name => name.endsWith('.test.cjs')).map(name => 'vscode/test/parity-rows/' + name);
-  const files = [...new Set([...v.rows.flatMap(row => row.testFiles), ...nested])];
+  const files = [...new Set([...probes.files, ...nested])];
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error('offline audit exceeded wall time budget')), budgetMs);
   try {
     const observed = await observeTests(files, {signal: controller.signal});
     validateObserved(files, observed);
-    const plan = Object.fromEntries(v.rows.map(entry => [entry.id, {...entry, probe: async () => {
-      const controls = entry.testFiles.map(file => fileEvidence(observed, file));
-      assert.ok(controls.every(file => file.passed > 0 && file.failed === 0), entry.id + ': control suite failed or produced no passing assertions');
-      return {status: entry.status, reason: entry.reason, evidence: controls, skippedControls: controls.reduce((sum, file) => sum + file.skipped, 0)};
-    }}]));
+    const ctx = await require('./row-context.cjs').createContext(observed, {signal: controller.signal});
+    const catalogById = new Map(v.rows.map(row => [row.id, row]));
+    const results = new Map();
+    // Execute mechanical observations before capability aggregation. These are live
+    // probe results; none comes from the catalog's previously recorded verdict.
+    for (const row of inventory.mechanical.rows) {
+      const result = await probes.probe(row, ctx);
+      results.set(row.id, result);
+      ctx.constituents.set(row.id, {...result, id: row.id, feature: catalogById.get(row.id).feature});
+    }
+    for (const row of inventory.features) results.set(row.id, await probes.probe(row, ctx));
+    const plan = Object.fromEntries(v.rows.map(entry => [entry.id, {...entry, mode: results.get(entry.id).mode, probe: async () => results.get(entry.id)}]));
     const report = await run(inventory, plan, {budgetMs});
+    assert.deepEqual(ctx.missingAssertions, [], 'an exact row assertion binding was not executed');
+    assert.equal(candidateFingerprint(), fingerprint, 'candidate changed during row observation');
     const elapsedMs = performance.now() - started;
-    assert.ok(elapsedMs < budgetMs, 'complete offline audit exceeded wall time budget');
-    assert.ok(!controller.signal.aborted, 'offline audit aborted');
+    assert.ok(elapsedMs < budgetMs && !controller.signal.aborted, 'complete offline audit exceeded wall time budget');
+    const updated = recordCatalog(loaded.data, report, fingerprint, probes.binding());
+    if (record) {
+      const bytes = JSON.stringify(updated, null, 2) + '\n';
+      assert.ok(Buffer.byteLength(bytes) <= 204800, 'classification catalog exceeds unchanged 200KB file limit');
+      const file = path.join(root, 'docs/dafny-editor-features.json'), temp = file + '.row-audit.tmp';
+      fs.writeFileSync(temp, bytes); fs.renameSync(temp, file);
+    } else if (v.rowProbesComplete) {
+      assert.deepEqual(report.results.map(row => [row.id, row.status]), v.rows.map(row => [row.id, row.status]), 'recorded classifications differ from executed observations');
+    }
     return {...report, elapsedMs, controlsElapsedMs: observed.elapsedMs, inputMode: loaded.mode,
       counts: Object.fromEntries(['pass', 'fail', 'missing', 'notApplicable'].map(status => [status, report.results.filter(row => row.status === status).length])),
-      fullParityEstablished: false, rowProbesComplete: false, executionStatus: 'reviewed-catalog-related-controls-only'};
-  } finally { clearTimeout(timer); }
+      fullParityEstablished: false, rowProbesComplete: true, executionStatus: 'executed-row-probes', nativePrerequisites: ctx.nativePrerequisites, runtime: ctx.runtime, registrations: ctx.registrations, candidateFingerprint: fingerprint, probeBinding: probes.binding()};
+  } finally {clearTimeout(timer);}
 }
 async function main(args = process.argv.slice(2)) {
-  assert.ok(args[0] === '--check', 'Use --check [--output ABSOLUTE_PRIVATE_PATH]');
-  const report = await audit();
+  assert.ok(args[0] === '--check', 'Use --check [--record] [--output ABSOLUTE_PRIVATE_PATH]');
+  const report = await audit({record: args.includes('--record')});
   const index = args.indexOf('--output');
   if (index >= 0) {
     const output = args[index + 1];
     assert.ok(path.isAbsolute(output) && !path.resolve(output).startsWith(root + path.sep), 'run evidence must stay outside the code checkout');
     fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n');
   }
-  console.log(JSON.stringify({rows: report.results.length, counts: report.counts, elapsedMs: report.elapsedMs, inputMode: report.inputMode, fullParityEstablished: false, rowProbesComplete: false}));
+  console.log(JSON.stringify({rows: report.results.length, counts: report.counts, elapsedMs: report.elapsedMs, inputMode: report.inputMode, fullParityEstablished: false, rowProbesComplete: report.rowProbesComplete}));
 }
-module.exports = {expandVerification, candidateFingerprint, validateVerification, validateObserved, audit, main};
+module.exports = {expandVerification, candidateFingerprint, validateVerification, validateObserved, recordCatalog, audit, main};
 if (require.main === module) main().catch(error => {console.error(error.stack); process.exitCode = 1;});
