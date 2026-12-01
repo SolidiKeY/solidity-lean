@@ -68,3 +68,7 @@
 | `Backend/CompilerTotalWideStructuralConstructionNewDecl.lean` | New-array declaration recognition preserving supported operands and literal-zero priority. |
 | `Backend/CompilerTotalWideStructuralConstructionNewConverse.lean` | Actual-selector converse and exact new-array declaration equivalence; no arbitrary default-builder premise. |
 | `Backend/CompilerTotalWideStructuralConstructionRebind.lean` | Exact new-array rebinding equivalence, sharing declaration guards and preserving all aliases. |
+| `Backend/CompilerTotalWideStructuralConstructionRecognition.lean` | Exact construction statement recognition and actual-selector converse with full alias transitions. |
+| `Backend/CompilerTotalWideStructuralConstruction.lean` | Construction program equivalence and exact candidate/public totality with conditional resource characterization. |
+| `Backend/CompilerTotalWideStructuralFixedRecognition.lean` | Fixed-memory copy recognition with dynamic alias invalidation and recursive scope composition. |
+| `Backend/CompilerTotalWideStructuralFixed.lean` | Restrictive fixed-copy certificate converse and exact fixedMemory family totality. |
