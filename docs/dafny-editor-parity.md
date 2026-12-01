@@ -2262,25 +2262,30 @@ was implemented. Injected positive/negative controls establish harness behavior
 only, not native recovery, screenshots, raster correspondence or parity.
 
 
-## Provisional row verification catalog
+## Executed row verification
 
-The [inventory descriptor](dafny-editor-features.json) has 491 ordered reviewed
-classifications: 422 fail, 66 missing, 3 notApplicable, zero pass. The restored
-payload has 93 capabilities and 398 mechanical rows (the assignment's391 predates
-seven retained rows). Historical assessments and the original full parity gate
-remain unchanged. These are provisional recommendations, **not executed
-per-obligation verdicts**. Exact contribution/interface probes, named scenario
-assertions, native prerequisite/substitute checks and aggregate derivations remain.
+The [inventory descriptor](dafny-editor-features.json) classifies all491 restored
+rows: **440 fail,48 missing,3 notApplicable,0 pass; zero unexamined rows**. Its
+93 capabilities and398 mechanical obligations retain seven rows beyond the
+assignment's older391 count. Historical payload assessments remain unchanged.
+`verification.columns` and `.definitions` decode row features, reasons and tests.
 
-`verification.columns` describes compact rows; reason/test/evidence indexes refer
-to `verification.definitions`. Every row retains its parent feature and reason.
-Fail includes unmet native/default/rendered/lifecycle/two-judge gates; missing
-means absent implementation. Only three pinned upstream test callsites are N/A.
-Bounded controls cannot establish a full row pass. Future passing rows require
-distinct regressions under `vscode/test/parity-rows/`.
+Each row executes a manifest/interface comparison, registration/source
+query, local stdio capability comparison or exact named assertion substitute;
+capabilities aggregate their constituent observations. Fail includes unmet
+original native/default/rendered/lifecycle/two-judge gates. Missing identifies a
+specific absent interface; marker searches alone cannot prove semantic absence.
+Only three pinned upstream test callsites are N/A. No full row passes, so no
+passing-row regression is claimed; infrastructure regressions are under
+`vscode/test/parity-rows/`.
 
-`node vscode/parity/row-audit.cjs --check --output /absolute/private/report.json`
-runs shared controls serially and visits the catalog within180seconds, retaining
-skips separately. CI's `discover.cjs --check` invokes it. Raw timings/results stay
-in private evidence. Digest-only CI does not restore or validate native evidence.
-The report exports every proposed fail/missing row with its feature for dp2.
+Run `node vscode/parity/row-audit.cjs --check --output /absolute/private/report.json`.
+The report lists fail/missing rows with their features for dp2. CI's existing
+`discover.cjs --check` invokes it. Shared controls run serially under one180-second
+deadline. Timings and receipts stay private. Native local initialize is not proof
+or paired VS Code/Dafny appearance/macOS evidence. Digest-only CI uses frozen
+probe fixtures, not restored native evidence.
+
+Source/assets and executable/test bindings invalidate stale classifications.
+Inventory saves remain readable, but stale annotations require `--record` to
+rerun all probes before audit acceptance.
