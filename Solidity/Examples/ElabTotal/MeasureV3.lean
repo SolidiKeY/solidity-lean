@@ -1,4 +1,5 @@
 import Solidity.Examples.ElabTotal.MeasureV2
+import Solidity.Syntax.Elab.MeasureV3
 
 /-!
 # The v3 measure's synthetic-edge boundary
@@ -39,5 +40,49 @@ example [FreshNames] (hoist : RawExpr → ElabM (SProg C0 × RawExpr))
   obtain ⟨l, r, he⟩ := hoistAssignWith_shape C0 hoist (.name "x") (.num 0)
     sc st st' m m' (P, sS) h
   cases he
+
+/-- Comparing bytes1 and bytes2 variables inserts a widening operation.
+The local affine proof accounts for this increase in syntax size. -/
+example : let C := { C0 with widths := [("a#bytes", 1), ("b#bytes", 2)] }
+    ∃ out, bytesPure C {} (.binop .eqB (.name "a") (.name "b")) = .ok out ∧
+      3 < out.nodes ∧ out.nodes + 3 ≤ 4 * 3 := by
+  intro C
+  let a := RawExpr.name "a"
+  let b := RawExpr.name "b"
+  let out := RawExpr.binop .eqB (widenBytes 1 2 a) b
+  have ha : bytesPure C {} a = .ok a := (bytesPure_other C {}).2.1 "a"
+  have hb : bytesPure C {} b = .ok b := (bytesPure_other C {}).2.1 "b"
+  have hwa : bytesOf? C {} a = some 1 := rfl
+  have hwb : bytesOf? C {} b = some 2 := rfl
+  have he : bytesPure C {} (.binop .eqB a b) = .ok out := by
+    rw [bytesPure_binop, ha, hb]
+    simp [joinBytes, hwa, hwb, toBytesAt?, toBytesAt, a, b, RawExpr.bytesLit?] at *
+    rfl
+  refine ⟨out, he, by decide, ?_⟩
+  exact ElabV3.bytesPure_binop_nodes C {} .eqB a b out
+    (fun a' h => by rw [ha] at h; cases h; decide)
+    (fun b' h => by rw [hb] at h; cases h; decide) he
+
+/-- A symbolic byte index introduces a builtin call; node count alone is
+not a preprocessing nonincrease measure. -/
+example : ∃ out, bytesAt 2 (.name "b") (.name "i") = .ok out ∧
+    3 < out.nodes ∧ out.nodes ≤ 6 := by
+  let out := RawExpr.call "uint8" [.call bytesIndexName [.name "b", .name "i", .num 2]]
+  have he : bytesAt 2 (.name "b") (.name "i") = .ok out := rfl
+  exact ⟨out, he, by decide, ElabV3.bytesAt_nodes 2 (.name "b") (.name "i") out he⟩
+
+/-- The extra tuple reserve pays for ABI markers on every surviving member,
+using the bound on the marker map over its paired members. -/
+example (C : Contract) (Γ : ECtx) (args outs : List RawExpr)
+    (hb : ∀ a, a ∈ args → ∀ b, bytesPure C Γ a = .ok b → b.nodes + 3 ≤ 4 * a.nodes)
+    (h : bytesPure C Γ (.tuple args) = .ok (.tuple outs)) :
+    (RawExpr.tuple ((args.zip outs).map fun p =>
+      RawExpr.call (abiBytesMark 1) [p.2])).nodes + 3 ≤ 4 * (RawExpr.tuple args).nodes := by
+  have ht := ElabV3.bytesPure_tuple_nodes C Γ args (.tuple outs) hb h
+  have hm := ElabV3.zip_map_nodes_bound
+    (fun (_ : RawExpr) a => RawExpr.call (abiBytesMark 1) [a])
+    (by intro _ a; simp only [RawExpr.nodes, RawExpr.nodesList]; omega) args outs
+  simp only [RawExpr.nodes] at ht ⊢
+  omega
 
 end Solidity.Examples.ElabTotalMeasureV3

@@ -218,9 +218,9 @@ theorem mapM_nodes_bound (F : RawExpr → Except String RawExpr)
     | ok b =>
       simp only [ha, bind, Except.bind] at h
       cases hs : args.mapM F with
-      | error err => simp only [hs, bind, Except.bind] at h; cases h
+      | error err => simp only [hs] at h; cases h
       | ok bs =>
-        simp only [hs, bind, Except.bind, pure, Except.pure] at h
+        simp only [hs, pure, Except.pure] at h
         cases h
         have hh := hb a (List.mem_cons_self ..) b ha
         obtain ⟨hl, ht⟩ := ih bs (fun x hx y hy => hb x (List.mem_cons_of_mem _ hx) y hy) hs
@@ -278,7 +278,7 @@ theorem bytesPure_binop_nodes (C : Contract) (Γ : ECtx) (op : BinOp) (a b out :
             have hcb := toBytesAt?_nodes C Γ _ b b' b'' cb
             simp only [RawExpr.nodes]
             omega
-      cases op <;> simp only [Bool.true_eq, Bool.false_eq_true, if_true, if_false, pure_bind] at h
+      cases op <;> simp only [Bool.false_eq_true, if_true, if_false] at h
       all_goals first
         | exact hwide h
         | (cases h; simp only [RawExpr.nodes]; omega)
