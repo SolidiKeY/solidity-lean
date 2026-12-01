@@ -46,3 +46,8 @@
 | `Backend/CompilerTotalWideStructuralMemoryUpdates.lean` | Exact compound assignment, increment and captured-increment statement recognition with complete output alias knowledge. |
 | `Backend/CompilerTotalWideStructuralMemoryAllocationField.lean` | Exact primitive-array field allocation recognition, preserving positive base, pointer/length syntax and full output alias knowledge. |
 | `Backend/CompilerTotalWideStructuralMemoryCopyFields.lean` | Exact copy-load field grammar with actual field lookup and offset checks, independent of base and alias fragment. |
+| `Backend/CompilerTotalWideStructuralMemoryDefaults.lean` | Independent finite-default grammar equivalence to layout and executable default-code success, with rank-derived depth. |
+| `Backend/CompilerTotalWideStructuralMemoryWrites.lean` | Exact finite-memory write recognition for primitive elements and primitive/reference fields, preserving complete aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryDeletes.lean` | Exact finite-memory deletion recognition with positive-base allocation guards and finite struct defaults. |
+| `Backend/CompilerTotalWideStructuralMemoryDefaultDecl.lean` | Exact finite default declaration recognition with allocation guards and stable alias extension. |
+| `Backend/CompilerTotalWideStructuralMemoryAliasRebind.lean` | Exact local/nested pointer alias-rebind recognition with complete alias-state preservation at arbitrary bases. |
