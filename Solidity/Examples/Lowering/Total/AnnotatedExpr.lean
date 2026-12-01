@@ -399,4 +399,23 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Sour
     (by simp [Tree.at, children, RawExpr.parts, Tree.child_fromRaw]) rfl rfl
   refine ⟨_, h.1, h.2.1, h.2.2, ?_⟩
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+private def selectedWrap : RawExpr := .binop .addW (.num 1) (.binop .mul (.num 2) (.num 3))
+private def selectedDecl : FunDecl := { params := [("b", .prim .uint), ("a", .prim .uint), ("b", .prim .uint)], body := [] }
+/-- Declared addmod shadows modular dispatch; duplicate parameter names select the same raw wrapper. -/
+example : namedStep [("addmod", selectedDecl)] (.named "addmod" ["a", "b", "b"] [.num 7, selectedWrap]) =
+    .ok (.call "addmod" [selectedWrap, .num 7, selectedWrap]) :=
+  named_step_selected _ _ _ _ _ selectedDecl rfl rfl (by simp [selectedDecl, selectedWrap, RawExpr.hasIncDec, RawExpr.any])
+/-- Reordered duplicate selections preserve every descendant, not only the wrapper's root flag. -/
+example (suffix : List Nat) :
+    (Tree.fromRaw true (.call "addmod" [selectedWrap, .num 7, selectedWrap])).at (2 :: suffix) =
+      (Tree.fromRaw true (.named "addmod" ["a", "b", "b"] [.num 7, selectedWrap])).at (1 :: suffix) :=
+  named_selected_subtrees true "addmod" ["a", "b", "b"] [.num 7, selectedWrap] ["b", "a", "b"] 2 "b" rfl suffix
+/-- A missing zipped value is the producer's synthetic zero, even when the name guard succeeds. -/
+example : namedStep [("f", { params := [("b", .prim .uint)], body := [] })] (.named "f" ["b"] []) =
+    .ok (.call "f" [.num 0]) :=
+  named_step_selected [("f", { params := [("b", .prim .uint)], body := [] })]
+    "f" "f" ["b"] [] { params := [("b", .prim .uint)], body := [] } rfl rfl rfl
+example (suffix : List Nat) :
+    (Tree.fromRaw true (.call "f" [.num 0])).at (0 :: suffix) = (Tree.fromRaw true (.num 0)).at suffix :=
+  named_selected_subtrees true "f" ["b"] [] ["b"] 0 "b" rfl suffix
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
