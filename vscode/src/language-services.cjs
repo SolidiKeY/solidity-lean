@@ -3,10 +3,21 @@ const keywords=('contract interface library abstract function constructor modifi
 const reserved=new Set([...keywords,...('import pragma as from layout at after alias apply auto byte case copyof default define final implements in inline let macro match mutable null of partial promise reference relocatable sealed sizeof static supports switch typedef typeof var is using type fixed ufixed receive fallback indexed anonymous transient').split(' ')]);
 const validIdentifier=name=>typeof name==='string'&&/^[A-Za-z_$][\w$]*$/.test(name)&&!reserved.has(name)&&! /^(?:u?int\d+|bytes\d+|u?fixed\d+x\d+)$/.test(name);
 const contains=(r,p)=>r&&(p.line>r.start.line||p.line===r.start.line&&p.character>=r.start.character)&&(p.line<r.end.line||p.line===r.end.line&&p.character<=r.end.character);
+// Snapshot construction repeatedly translates positions in the same source.
+// Retain just one source table, so closed documents cannot accumulate here.
+let offsetTable;
 function offset(text,p){
   if(!Number.isSafeInteger(p?.line)||!Number.isSafeInteger(p?.character)||p.line<0||p.character<0)throw new Error('Invalid document position');
-  const lines=text.split(/\r\n|\r|\n/);if(p.line>=lines.length||p.character>lines[p.line].length)throw new Error('Position outside document');
-  let start=0;const re=/\r\n|\r|\n/g;for(let i=0;i<p.line;i++){re.lastIndex=start;const m=re.exec(text);start=m.index+m[0].length;}return start+p.character;
+  if(!offsetTable||offsetTable.text!==text){
+    const starts=[0],lengths=[];
+    for(const match of text.matchAll(/\r\n|\r|\n/g)){
+      lengths.push(match.index-starts.at(-1));starts.push(match.index+match[0].length);
+    }
+    lengths.push(text.length-starts.at(-1));offsetTable={text,starts,lengths};
+  }
+  const {starts,lengths}=offsetTable;
+  if(p.line>=starts.length||p.character>lengths[p.line])throw new Error('Position outside document');
+  return starts[p.line]+p.character;
 }
 function applyChanges(text,changes){
   for(const change of changes){
