@@ -1,35 +1,16 @@
 import Solidity.SortCheck.Annotations
 
-/-!
-# Token-level parser for `solidityProgramRules.key`
-
-The text side of the conformance loop (`lake exe solkeycheck`): a
-string-level scanner that extracts, per taclet, the read-operation
-tokens (`find<[..]>`, `read<[..]>`, `selectSt<[..]>`,
-`defaultValue<[..]>`, `valAt(..)`) and the `\has*Sort` varconds, and
-`conforms`, which cross-checks the scan against
-`TacletAnnotations.tacletReadAnns`.
-
-This is deliberately not a KeY grammar: it pins read tokens and
-varconds, nothing more. Two fail-loudly guards keep the token approach
-honest: any `<[` whose head symbol is not one of the known read symbols
-is reported (`UNKNOWN TOKEN`), and any read-bearing taclet without a
-table row is reported (`UNANNOTATED READS`) — so a *new* kind of sorted
-read cannot slip through silently.
--/
-
 namespace Solidity
 namespace KeyTacletParser
 
 open TacletAnnotations
 
 structure ParsedRead where
-  /-- Head symbol: `find`, `read`, `selectSt`, `defaultValue`, `valAt`. -/
+
   token : String
-  /-- Sort between `<[` and `]>`; `""` for `valAt`. -/
+
   sortTok : String
-  /-- Whitespace-stripped balanced-paren argument text; `""` when the
-  symbol has no immediate argument list (`defaultValue<[..]>`). -/
+
   arg : String
   deriving Repr, DecidableEq
 
@@ -37,11 +18,9 @@ structure ParsedTaclet where
   name : String
   varconds : List String
   reads : List ParsedRead
-  /-- `ident<[sort` occurrences with an unrecognized head symbol. -/
+
   unknown : List String
   deriving Repr
-
-/-! ## Comment stripping -/
 
 private def stripCommentsGo : Nat -> List Char -> List Char -> List Char
   | 0, _, acc => acc.reverse
@@ -60,7 +39,7 @@ where
 def stripComments (s : String) : String :=
   String.mk (stripCommentsGo (s.length + 1) s.toList [])
 
-/-! ## Taclet grouping -/
+#guard stripComments "a/*x*/b//x\nc" == "ab\nc"
 
 private def braceBalance (l : String) : Int :=
   l.foldl (fun acc c =>
@@ -69,9 +48,6 @@ private def braceBalance (l : String) : Int :=
 private def isIdentChar (c : Char) : Bool :=
   c.isAlphanum || c = '_'
 
-/-- A line of the form `ident {` (any indentation): a taclet header.
-Block openers like `\rules {` start with a backslash and are not
-matched. -/
 private def headerName? (l : String) : Option String :=
   let t := l.trim
   if t.endsWith "{" then
@@ -81,6 +57,9 @@ private def headerName? (l : String) : Option String :=
     | c :: cs =>
         if !c.isDigit && (c :: cs).all isIdentChar then some n else none
   else none
+
+#guard headerName? "  taclet {" == some "taclet"
+#guard headerName? "\\rules {" == none
 
 private structure GroupState where
   taclets : List (String × String) := []
@@ -101,14 +80,17 @@ private def groupLines (ls : List String) : List (String × String) :=
           { st with current := some (n, body ++ l ++ "\n", depth) })
   final.taclets.reverse
 
-/-! ## Read-token scanning -/
-
 private def stripWs (s : String) : String :=
   String.mk (s.toList.filter (fun c => !c.isWhitespace))
 
-/-- Capture the text of a balanced-paren argument list; `cs` starts
-just after the opening `(`. Returns the inner text and the remainder
-after the matching `)`. -/
+private structure CaptureInput where
+  source : List Char
+  before : List Char
+  remaining : List Char
+  startsAfterOpen : source = before ++ ('(' :: remaining)
+
+example : Nonempty CaptureInput := ⟨⟨['(', 'x'], [], ['x'], rfl⟩⟩
+
 private def captureParenGo :
     Nat -> Int -> List Char -> List Char -> List Char × List Char
   | 0, _, cs, acc => (acc.reverse, cs)
@@ -127,9 +109,15 @@ private def captureParen (fuel : Nat) (depth : Int) (cs : List Char) :
 private def knownReadTokens : List String :=
   ["find", "read", "selectSt", "defaultValue"]
 
-/-- Scan a taclet body for read tokens, including reads nested inside the
-captured argument list. `identBuf` holds the reversed identifier immediately
-before the scan position. -/
+private structure ScanPosition where
+  consumed : List Char
+  identifier : List Char
+  identBuf : List Char
+  bufferReversed : identBuf = identifier.reverse
+  identifierIsSuffix : ∃ earlier, consumed = earlier ++ identifier
+
+example : Nonempty ScanPosition := ⟨⟨['x', 'a', 'b'], ['a', 'b'], ['b', 'a'], rfl, ⟨['x'], rfl⟩⟩⟩
+
 private def scanReadsGo :
     Nat -> List Char -> List Char -> List ParsedRead -> List String ->
       List ParsedRead × List String
@@ -138,7 +126,7 @@ private def scanReadsGo :
   | fuel + 1, '<' :: '[' :: rest, identBuf, acc, unk =>
       let tok := String.mk identBuf.reverse
       let sortChars := rest.takeWhile (· != ']')
-      let afterSort := (rest.dropWhile (· != ']')).drop 2  -- "]>"
+      let afterSort := (rest.dropWhile (· != ']')).drop 2
       let sortTok := String.mk sortChars
       if knownReadTokens.contains tok then
         match afterSort with
@@ -163,20 +151,20 @@ private def scanReadsGo :
 def scanReads (body : String) : List ParsedRead × List String :=
   scanReadsGo (body.length + 1) body.toList [] [] []
 
-/-- `sp.push() += se` reads the appended value at an index that itself
-reads the new length. Both sorted reads must be counted. -/
 example :
     (scanReads "find<[int]>(storage, consr(sp, at(find<[int]>(storage, consr(sp, size)) - 1)))").1 =
       [⟨"find", "int", "storage,consr(sp,at(find<[int]>(storage,consr(sp,size))-1))"⟩,
         ⟨"find", "int", "storage,consr(sp,size)"⟩] := by
   decide +kernel
 
-/-- The legacy `valAt` reader must not hide a nested length read either. -/
 example :
     (scanReads "valAt(storage, consr(sp, at(find<[int]>(storage, consr(sp, size)) - 1)))").1 =
       [⟨"valAt", "", "storage,consr(sp,at(find<[int]>(storage,consr(sp,size))-1))"⟩,
         ⟨"find", "int", "storage,consr(sp,size)"⟩] := by
   decide +kernel
+
+#guard (scanReads "unknown<[int]>").2 == ["unknown<[int"]
+#guard (scanReads "defaultValue<[int]>").1 == [⟨"defaultValue", "int", ""⟩]
 
 def varcondNames : List String :=
   ["hasSort", "hasFieldSort", "hasElementSort", "hasMemoryFieldSort",
@@ -191,14 +179,6 @@ def parseKeyFile (src : String) : List ParsedTaclet :=
     let (reads, unknown) := scanReads body
     { name := n, varconds := scanVarconds body, reads, unknown }
 
-/-! ## Abstraction to the annotation vocabulary -/
-
-/-- The whole `\has*Sort` family. A generic sort token is resolved against
-the varconds the taclet actually carries, not against the token's name:
-`alphaPrim` is a *bound* (`\generic alphaPrim \extends Prim`) and since
-solkey `0f9b99ad55` it is used under the memory varconds too
-(`memoryFieldDeletePrimitive`: `defaultValue<[alphaPrim]>` under
-`\hasMemoryFieldSort(a, \sort(alphaPrim))`). -/
 private def sortVarconds : List (String × SortVarcond) :=
   [("hasSort", .hasSort), ("hasFieldSort", .hasFieldSort),
     ("hasElementSort", .hasElementSort),
@@ -227,12 +207,6 @@ private def readSite (domain : ReadDomain) (r : ParsedRead) : ReadSite :=
   else if r.arg.endsWith "size" || r.arg.endsWith "size)" then .length
   else .value
 
-/-- Abstract one scanned read to the `TacletAnnotations` vocabulary. A
-fixed sort token is looked up in the lattice (`KeySort.ofName`); a token
-that names no declared sort is an error, and a fixed sort the
-faithfulness proof does not cover would fail `sortFaithful_all` rather than
-being silently accepted — that proof is to be ported with the rest of the
-untyped layer's checks (`docs/kernel-port.md`). -/
 def abstractRead (t : ParsedTaclet) (r : ParsedRead) :
     Except String TacletRead := do
   let domain := readDomain r
@@ -248,7 +222,12 @@ def abstractRead (t : ParsedTaclet) (r : ParsedRead) :
         | none => .error s!"UNKNOWN SORT: {t.name}: {r.token}<[{other}]>"
   return ⟨domain, site, sort⟩
 
-/-! ## Conformance -/
+#guard (match abstractRead ⟨"t", [], [], []⟩ ⟨"find", "int", "storage"⟩ with
+  | .ok ⟨.storage, .value, .fixed .int⟩ => true
+  | _ => false)
+#guard (match abstractRead ⟨"t", [], [], []⟩ ⟨"find", "bogus", "storage"⟩ with
+  | .error msg => msg == "UNKNOWN SORT: t: find<[bogus]>"
+  | _ => false)
 
 def SortVarcond.render : SortVarcond -> String
   | .hasSort => "hasSort"
@@ -272,13 +251,14 @@ private def renderReads (rs : List TacletRead) : String :=
   if rs.isEmpty then "(none)"
   else String.intercalate ", " (rs.map TacletRead.render)
 
-/-- Multiset equality of read lists (file order is irrelevant). -/
 private def readsMatch (a b : List TacletRead) : Bool :=
   a.length == b.length && a.all fun r => a.count r == b.count r
 
-/-- Cross-check the annotation table against the parsed file. Returns
-human-readable mismatch reports; `[]` means the table and the taclet
-text agree. -/
+#guard readsMatch [⟨.storage, .value, .fixed .int⟩, ⟨.memory, .length, .fixed .int⟩]
+  [⟨.memory, .length, .fixed .int⟩, ⟨.storage, .value, .fixed .int⟩]
+#guard !readsMatch [⟨.storage, .value, .fixed .int⟩, ⟨.storage, .value, .fixed .int⟩]
+  [⟨.storage, .value, .fixed .int⟩, ⟨.memory, .length, .fixed .int⟩]
+
 def conforms (anns : List TacletReadAnn) (parsed : List ParsedTaclet) :
     List String :=
   let tableErrors := anns.flatMap fun ann =>
@@ -301,15 +281,6 @@ def conforms (anns : List TacletReadAnn) (parsed : List ParsedTaclet) :
     else [s!"UNANNOTATED READS: {t.name}: taclet reads \
         {t.reads.length} value(s) but has no annotation-table row"]
   tableErrors ++ unknownErrors ++ uncovered
-
-/-! ## Snippet tests
-
-Miniature taclet texts pinning the scanner's behavior, including the
-pre-fix `storageRootWriteCopySource` (must produce a `READ DRIFT`
-against the current table) and a commented-out read (must be
-ignored).  The scanner sees only the reads, so the write's spelling is
-immaterial to it and the snippet tracks upstream for readers rather than
-for the test. -/
 
 private def currentRootCopySnippet : String :=
 "\\rules {
@@ -359,15 +330,9 @@ private def rootCopyAnnOnly : List TacletReadAnn :=
 #guard
     conforms rootCopyAnnOnly (parseKeyFile currentRootCopySnippet)
       = []
-
--- The pre-fix taclet text (hard-coded `find<[int]>`) drifts from the
--- current table row — the checker catches the `12e72a1b4b` bug class.
 #guard
     conforms rootCopyAnnOnly (parseKeyFile preFixRootCopySnippet)
       ≠ []
-
--- The commented-out `find<[Struct]>` is invisible: the parsed reads of
--- the pre-fix snippet are exactly one int-sorted storage value read.
 #guard
     ((parseKeyFile preFixRootCopySnippet).map (·.reads)) =
       [[⟨"find", "int", "storage,sp"⟩]]
@@ -376,15 +341,11 @@ private def rootCopyAnnOnly : List TacletReadAnn :=
     conforms
       (tacletReadAnns.filter (·.keyName == "storageRootReadSelect"))
       (parseKeyFile readSelectSnippet) = []
-
--- A `.. size` read classifies as a length site (one per bounds branch).
 #guard
     conforms
       (tacletReadAnns.filter
         (·.keyName == "storageIndexReadArrayBindLocalRoot"))
       (parseKeyFile boundsSnippet) = []
-
--- A read-bearing taclet with no table row is reported.
 #guard
     conforms [] (parseKeyFile boundsSnippet) ≠ []
 
