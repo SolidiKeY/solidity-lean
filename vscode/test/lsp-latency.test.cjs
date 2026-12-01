@@ -65,7 +65,7 @@ test('latency gates require every feature and enforce fixed budgets per source',
   }
   assert.throws(()=>assertBudgets([{file:'empty.sol',features:{}}],1),/all eight/);
   assert.throws(()=>assertBudgets([],1),/No benchmark Solidity sources/);
-  for(const elapsed of [120000,120001,NaN,Infinity])
+  for(const elapsed of [-1,120000,120001,NaN,Infinity])
     assert.throws(()=>assertBudgets([file()],elapsed),/Whole perf run/);
 });
 
@@ -185,4 +185,23 @@ test('cached fingerprint traversal immediately observes source and artifact muta
     if(previous===undefined)delete process.env.SOLKEY_ROOT;else process.env.SOLKEY_ROOT=previous;
     rmSync(base,{recursive:true,force:true});
   }
+});
+
+
+test('raw accounting rejects omitted, duplicated, corrupted and misattributed measurements',()=>{
+  const {assertAccounting}=require('./perf/editor-perf.cjs');
+  const names=['hover','completion','signatureHelp','definition','codeLens','diagnosticsAfterEdit','counterexampleView','verifyFunction'];
+  const samples=Object.fromEntries(names.map(name=>[name,[...Array(20).fill(1),...Array(20).fill(2)]]));
+  const rows=['a.sol','b.sol'].map((file,i)=>({file,features:summarize(Object.fromEntries(names.map(name=>[name,samples[name].slice(i*20,(i+1)*20)])))}));
+  assert.doesNotThrow(()=>assertAccounting(rows,['a.sol','b.sol'],samples));
+  assert.throws(()=>assertAccounting(rows.slice(0,1),['a.sol','b.sol'],samples),/exactly match/);
+  assert.throws(()=>assertAccounting([rows[0],rows[0]],['a.sol','b.sol'],samples),/exactly match/);
+  assert.throws(()=>assertAccounting(rows.toReversed(),['a.sol','b.sol'],samples),/match raw samples/);
+  assert.throws(()=>assertAccounting(rows,['a.sol','b.sol'],{...samples,hover:samples.hover.slice(1)}),/denominator/);
+  for(const value of [NaN,Infinity,-1]){
+    const corrupt=[...samples.hover];corrupt[39]=value;
+    assert.throws(()=>assertAccounting(rows,['a.sol','b.sol'],{...samples,hover:corrupt}),/Invalid raw/);
+  }
+  const forged=structuredClone(rows);forged[0].features.hover.p95Ms=0;
+  assert.throws(()=>assertAccounting(forged,['a.sol','b.sol'],samples),/match raw samples/);
 });
