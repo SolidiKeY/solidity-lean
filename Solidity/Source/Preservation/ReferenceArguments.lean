@@ -55,16 +55,13 @@ theorem eval_exact_args_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : Stri
       Hoare (MemOK E H) (evalConvArgs G F n es)
         (fun vs y => MemOK E H y ∧ RValsOK E y.2.heap.ty vs.toR) (fun _ y => MemOK E H y)
   | 0, _, _, _, _, _ => by rw [evalConvArgs.eq_1]; exact Hoare.halt' (fun _ h => h)
-  | n+1, Γ, _, _, admitted, H => by
+  | n+1, _, _, _, admitted, H => by
     cases admitted with
     | nil => exact Hoare.pure' (fun _ h => ⟨h, trivial⟩)
     | @cons τ ts e es same head tail =>
       rw [evalConvArgs]
       refine Hoare.bind (eval_allocating_mem calls F contract n e head H) (fun v => ?_)
-      have self : convRV (Γ := Γ) F n τ v = pure v := by
-        unfold convRV
-        rw [dif_pos rfl]
-      rw [self, pure_bind]
+      simp only [convRV, ↓reduceDIte, pure_bind]
       refine Hoare.bind (getV_ref_mem v H) (fun x => ?_)
       refine Hoare.bind (Hoare.memGrow (R := fun H' => x.RefOK E H')
         (fun H' => eval_exact_args_mem calls F contract n es tail H')) (fun vs => ?_)
