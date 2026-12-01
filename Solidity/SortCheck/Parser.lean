@@ -116,7 +116,7 @@ private structure ScanPosition where
   bufferReversed : identBuf = identifier.reverse
   identifierIsSuffix : ∃ earlier, consumed = earlier ++ identifier
 
-example : Nonempty ScanPosition := ⟨⟨['a', 'b'], ['b'], ['b'], rfl, ⟨['a'], rfl⟩⟩⟩
+example : Nonempty ScanPosition := ⟨⟨['x', 'a', 'b'], ['a', 'b'], ['b', 'a'], rfl, ⟨['x'], rfl⟩⟩⟩
 
 private def scanReadsGo :
     Nat -> List Char -> List Char -> List ParsedRead -> List String ->
