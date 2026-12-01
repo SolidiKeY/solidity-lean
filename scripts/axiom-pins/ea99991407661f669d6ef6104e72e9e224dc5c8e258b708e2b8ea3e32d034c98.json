@@ -1,0 +1,14 @@
+{
+ "Solidity/Examples/ElabTotal/CallMemoryDispatch.lean:Solidity.ElabAgree.elabRecWithCallbacks_fnMemoryDispatch_agree": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/CallMemoryDispatch.lean:Solidity.ElabAgree.fnMemoryDispatchWith_callbacks_agree": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/CallMemoryDispatch.lean:Solidity.ElabAgree.fnMemoryDispatchWith_prefix": [
+  "Quot.sound",
+  "propext"
+ ]
+}

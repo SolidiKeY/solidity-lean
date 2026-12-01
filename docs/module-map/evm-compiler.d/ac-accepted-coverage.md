@@ -37,3 +37,29 @@
 | `Backend/CompilerTotalWideStructuralCoreEffects.lean` | Source derivations determine exact push, payment and shrink effects. |
 | `Backend/CompilerTotalWideStructuralCoreRecognition.lean` | Forward core statement/program recognition preserves exact output alias knowledge. |
 | `Backend/CompilerTotalWideStructuralCoreConverse.lean` | Successful core statement/program recognition reconstructs source syntax and exact output alias knowledge; no public totality claim. |
+| `Backend/CompilerTotalWideStructuralCore.lean` | Independent core-domain equivalence, overlap-safe public acceptance, exact candidate/selected refusal boundaries and original ProgOk embedding. Other families remain open. |
+| `Backend/CompilerTotalWideStructuralMemoryValues.lean` | Bidirectional finite-memory value recognition, including recursive memory indices and exact operand exclusions. |
+| `Backend/CompilerTotalWideStructuralMemoryTargets.lean` | Bidirectional finite-memory increment target recognition with supported pointer and index shapes. |
+| `Backend/CompilerTotalWideStructuralMemoryCaptures.lean` | Bidirectional captured-increment recognition with exact preserved alias knowledge. |
+| `Backend/CompilerTotalWideStructuralCoreTotal.lean` | Original ProgOk embedding into the eleven-family structural union, reusing published core acceptance and unchanged original totality. |
+| `Backend/CompilerTotalWideStructuralMemoryScalars.lean` | Exact finite-memory scalar assignment/declaration, primitive storage write, require and revert recognition, retaining complete output alias knowledge. |
+| `Backend/CompilerTotalWideStructuralMemoryUpdates.lean` | Exact compound assignment, increment and captured-increment statement recognition with complete output alias knowledge. |
+| `Backend/CompilerTotalWideStructuralMemoryAllocationField.lean` | Exact primitive-array field allocation recognition, preserving positive base, pointer/length syntax and full output alias knowledge. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyFields.lean` | Exact copy-load field grammar with actual field lookup and offset checks, independent of base and alias fragment. |
+| `Backend/CompilerTotalWideStructuralMemoryDefaults.lean` | Independent finite-default grammar equivalence to layout and executable default-code success, with rank-derived depth. |
+| `Backend/CompilerTotalWideStructuralMemoryWrites.lean` | Exact finite-memory write recognition for primitive elements and primitive/reference fields, preserving complete aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryDeletes.lean` | Exact finite-memory deletion recognition with positive-base allocation guards and finite struct defaults. |
+| `Backend/CompilerTotalWideStructuralMemoryDefaultDecl.lean` | Exact finite default declaration recognition with allocation guards and stable alias extension. |
+| `Backend/CompilerTotalWideStructuralMemoryAliasRebind.lean` | Exact local/nested pointer alias-rebind recognition with complete alias-state preservation at arbitrary bases. |
+| `Backend/CompilerTotalWideStructuralMemoryAliasDecl.lean` | Exact explicit alias declaration recognition with stable alias extension. |
+| `Backend/CompilerTotalWideStructuralMemoryNewArray.lean` | Exact primitive-array declaration and rebinding with base/length guards. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyAllocation.lean` | Exact storage-root copy declaration and rebinding with actual field lookup and offset checks. |
+| `Backend/CompilerTotalWideStructuralMemoryInitialization.lean` | Complete initialization and rebinding syntax equivalences, including unsupported-shape exclusions. |
+| `Backend/CompilerTotalWideStructuralMemoryRecognition.lean` | Finite-memory syntax-to-selector proof with exact sequential, block and branch alias transitions. |
+| `Backend/CompilerTotalWideStructuralMemoryConverse.lean` | Exhaustive actual-selector-to-syntax converse for finite-memory statements and programs. |
+| `Backend/CompilerTotalWideStructuralMemory.lean` | Independent finite-memory domain equivalence, public acceptance and H1658 candidate/selected resource characterization. |
+| `Backend/CompilerTotalWideStructuralReferencePointers.lean` | Independent dynamic reference-pointer recognition and restrictive-certificate converse. |
+| `Backend/CompilerTotalWideStructuralReferenceArrays.lean` | Reference-array structural domain equivalence, exact alias preservation and candidate/public H1658 boundary. |
+| `Backend/CompilerTotalWideStructuralObjectPointers.lean` | Independent object-pointer recognition over both dynamic and fixed array layouts. |
+| `Backend/CompilerTotalWideStructuralObjectValues.lean` | Exact object-value syntax recognition with core-only index guards. |
+| `Backend/CompilerTotalWideStructuralObjects.lean` | Independent object statement/program totality and converse with stable declaration extensions and exact public resource boundary. |

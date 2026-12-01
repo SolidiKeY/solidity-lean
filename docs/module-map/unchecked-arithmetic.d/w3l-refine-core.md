@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Total/Pipeline/RefinementCore.lean` | Additive v2 simulation-to-refinement adapter for Boundary's outcome-kind policies, conditional on an explicit sound, surjective covering environment abstraction (H3336). |
+| `Examples/Lowering/Total/Pipeline/RefinementCore.lean` | Primitive-context skip simulation for loopRel and conditional v2 refinement instantiation; environment coverage remains a premise. |

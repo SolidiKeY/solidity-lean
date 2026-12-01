@@ -63,6 +63,52 @@ test('literal reductions strictly decrease magnitude and preserve type tokens', 
   assert.deepEqual(literalReductions('-8'), ['0', '1', '-1', '-4']);
 });
 
+test('integer reductions strictly decrease magnitude and terminate at zero', () => {
+  assert.deepEqual(literalReductions('0'), []);
+  assert.deepEqual(literalReductions('-8'), ['0', '1', '-1', '-4']);
+  assert.deepEqual(literalReductions('1'), ['0']);
+});
+test('reducer reaches a joint fixed point without accepting blocked candidates', async () => {
+  const record = render({family:'arithmetic', type:'uint8', width:8, signed:false,
+    unchecked:false, a:'128', b:'4', statements:['a = a + b;', 'a = a << uint256(128);', 'a = ~a;']});
+  const oracle = async r => ({status: r.statements.includes('a = ~a;') ? 'blocked' :
+    r.statements.some(s => s.includes('<<')) && BigInt(r.a) > 0n ? 'mismatch' : 'agree'});
+  await assert.rejects(minimize(record, oracle, render), /reproduced mismatch/);
+  const start = render({...record, statements:record.statements.slice(0, 2)});
+  const reduced = await minimize(start, oracle, render);
+  assert.equal(reduced.complete, true);
+  assert.equal(reduced.record.a, '1');
+  assert.equal(reduced.record.b, '0');
+  assert.deepEqual(reduced.record.statements, ['a = a << uint256(0);']);
+  assert.equal(reduced.record.program, render(reduced.record).program);
+  const again = await minimize(reduced.record, oracle, render);
+  assert.deepEqual(again.record, reduced.record);
+});
+test('reducer propagates oracle failures instead of claiming minimality', async () => {
+  const [record] = generate(1, 1);
+  let calls = 0;
+  await assert.rejects(minimize(record, async () => {
+    if (++calls > 1) throw Error('provider disconnected');
+    return {status:'mismatch'};
+  }, render), /provider disconnected/);
+});
+
+test('blocked reductions are rejected and literals can enable later deletion', async () => {
+  const start = render({family:'arithmetic', type:'uint8', width:8, signed:false,
+    unchecked:false, a:'8', b:'0', statements:['a = a + b;']});
+  let blocked = 0;
+  const result = await minimize(start, async r => {
+    if (r.a === '0') { blocked++; return {status:'blocked'}; }
+    return {status:r.statements.length || r.a === '1' ? 'mismatch' : 'agree'};
+  }, render);
+  assert.ok(blocked > 0);
+  assert.equal(result.complete, false);
+  assert.equal(result.record.a, '1');
+  assert.deepEqual(result.record.statements, []);
+});
+
+function adapterSpecimen() { return render({family:"arithmetic",type:"uint8",width:8,signed:false,unchecked:false,a:"255",b:"1",statements:["a = a + b;"]}); }
+
 import {prepareFuzz, referenceFuzz, leanFuzzObservation, compareFuzz, fuzzOptions, finding, findingVerdict} from './run.mjs';
 import {compiler} from '../evm-reference/generated.mjs';
 import {referenceCompiler} from '../test-compiler.mjs';
@@ -91,16 +137,17 @@ test('Lean adapter retains exact returned words and panic bytes, rejecting incom
 });
 test('findings use stable content names and expose known, fixed and changed outcomes', () => {
   const lean = {status:'observed',failed:false,returnData:'0x01'}, reference = {...lean,returnData:'0x02'};
-  const result = compareFuzz(lean,reference), fixture = finding(specimen(),result,'local minimality');
-  assert.equal(finding(specimen(),result,'another note').name,fixture.name);
+  const result = compareFuzz(lean,reference), fixture = finding(adapterSpecimen(),result,'local minimality');
+  assert.equal(finding(adapterSpecimen(),result,'another note').name,fixture.name);
   assert.equal(findingVerdict(fixture.data,result),'known-mismatch');
+  assert.equal(findingVerdict({...fixture.data,lean:{returnData:lean.returnData,status:lean.status,failed:lean.failed}},result),'known-mismatch');
   assert.equal(findingVerdict(fixture.data,compareFuzz(lean,lean)),'fixed');
   assert.equal(findingVerdict(fixture.data,compareFuzz(lean,{...reference,returnData:'0x03'})),'changed-mismatch');
   assert.equal(findingVerdict(fixture.data,{status:'blocked'}),'blocked');
 });
 test('new adapter reuses pinned compiler and EVM for scalar success and exact panic payload', async () => {
   const compile = compiler(referenceCompiler());
-  const base = {...specimen(),a:'1',b:'2',statements:['a = a + b;']};
+  const base = {...adapterSpecimen(),a:'1',b:'2',statements:['a = a + b;']};
   const prepared = prepareFuzz(render(base),compile);
   assert.equal(prepared.status,'ready');
   assert.deepEqual(prepared.fixture.header.settings.outputSelection,{'*':{'':['ast']}});
@@ -111,4 +158,28 @@ test('new adapter reuses pinned compiler and EVM for scalar success and exact pa
   assert.equal(failed.returnData,'0x4e487b71'+(17n).toString(16).padStart(64,'0'));
   const invalid = prepareFuzz({...render(base),program:'contract Generated { nonsense }'},compile);
   assert.equal(invalid.status,'invalid');
+});
+
+test('minimization reaches a statement/literal fixed point and keeps observations', async () => {
+  const record = render({...generate(1, 1).next().value, a:'128', b:'128',
+    statements:['a = a + b;', 'a = a << uint256(128);', 'a = ~a;']});
+  const observe = async r => ({status:r.statements.some(s => s.includes('<<')) && BigInt(r.a) >= 3n &&
+    /uint256\([1-9]/.test(r.program) ? 'mismatch' : 'agree', program:r.program});
+  const result = await minimize(record, observe, render);
+  assert.deepEqual(result.record.statements, ['a = a << uint256(1);']);
+  assert.equal(result.record.a, '4');
+  assert.equal(result.record.b, '0');
+  assert.equal(result.observation.program, result.record.program);
+  const again = await minimize(result.record, observe, render);
+  assert.equal(again.record.program, result.record.program);
+});
+test('minimization rejects blocked candidates and can delete an entire body', async () => {
+  const record = generate(2, 1).next().value;
+  const blocked = await minimize(record, async r => ({status:r.program === record.program ? 'mismatch' : 'blocked'}), render);
+  assert.equal(blocked.record.program, record.program);
+  const empty = await minimize(record, async () => ({status:'mismatch'}), render);
+  assert.deepEqual(empty.record.statements, []);
+  assert.equal(empty.record.a, '0');
+  assert.equal(empty.record.b, '0');
+  await assert.rejects(minimize(record, async () => ({status:'agree'}), render), /reproduced/);
 });

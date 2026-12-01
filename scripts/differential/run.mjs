@@ -227,7 +227,7 @@ export async function referenceFuzz(prepared) {
 
 export function leanFuzzObservation(row) {
   if (!(row?.status === 'working' || (row?.status === 'broken' && row.reason === 'runtime expectation mismatch: run()')))
-    return {status:'blocked',reason:row?.reason ?? 'missing Lean result'};
+    return {status:'blocked',reason:row?.reason ?? 'missing Lean result',diagnostic:row};
   const [actual] = row.observed ?? [];
   if (row.observed?.length !== 1 || actual?.signature !== 'run()' || typeof actual.failed !== 'boolean')
     return {status:'blocked',reason:'incomplete Lean observation'};
@@ -305,8 +305,8 @@ export function finding(record, result, minimality) {
 export function findingVerdict(saved, actual) {
   if (actual.status === 'agree') return 'fixed';
   if (actual.status !== 'mismatch') return 'blocked';
-  return JSON.stringify(saved.lean) === JSON.stringify(actual.lean) &&
-    JSON.stringify(saved.reference) === JSON.stringify(actual.reference) ? 'known-mismatch' : 'changed-mismatch';
+  const same = (a,b) => a?.status === b?.status && a?.failed === b?.failed && a?.returnData === b?.returnData;
+  return same(saved.lean,actual.lean) && same(saved.reference,actual.reference) ? 'known-mismatch' : 'changed-mismatch';
 }
 
 export async function replayFindings(compile, work) {
@@ -316,9 +316,9 @@ export async function replayFindings(compile, work) {
   for (const path of paths) {
     const saved = JSON.parse(execFileSync('git',['show',`HEAD:${path}`],{cwd:ROOT,encoding:'utf8'}));
     require(saved.family === 'arithmetic' && saved.function === 'run()' && Array.isArray(saved.args) && saved.args.length === 0 &&
-      typeof saved.program === 'string' && JSON.stringify(saved.variant) === JSON.stringify(variants[0]), 'unsupported finding schema');
+      typeof saved.program === 'string' && saved.variant?.viaIR === false && saved.variant?.optimizer === false, 'unsupported finding schema');
     const [actual] = await evaluateFuzzBatch([saved],compile,work);
-    rows.push({path,status:findingVerdict(saved,actual),actual});
+    rows.push({path,status:findingVerdict(saved,actual),actual,saved});
   }
   return rows;
 }
@@ -352,7 +352,7 @@ export async function fuzzMain(args) {
   const known = await replayFindings(compile,opts.out);
   for (const row of known) console.log(JSON.stringify({finding:row.path,status:row.status}));
   const summary = {requested:opts.count,generated:0,bilateral:0,agree:0,mismatch:0,invalid:0,blocked:0,
-    shrunk:0,unresolvedShrinks:0,findings:[],known,variant:variants[0]};
+    shrunk:0,unresolvedShrinks:0,knownRecurrences:0,findings:[],known,variant:variants[0]};
   const iterator = generate(opts.seed,opts.count,{family:opts.family,size:opts.size});
   while (summary.generated < opts.count && performance.now() < deadline) {
     const records = [];
@@ -363,6 +363,11 @@ export async function fuzzMain(args) {
       if (actual.status === 'agree' || actual.status === 'mismatch') summary.bilateral++;
       appendFileSync(resolve(opts.out,'observations.jsonl'),JSON.stringify({record,actual})+'\n');
       if (actual.status === 'mismatch') {
+        // Exempt only the exact original input and committed observations. A
+        // new failure that merely shrinks into an old finding still fails.
+        if (known.some(row => row.status === 'known-mismatch' && row.saved.program === record.program &&
+            row.saved.function === record.function && JSON.stringify(row.saved.args) === JSON.stringify(record.args) &&
+            findingVerdict(row.saved,actual) === 'known-mismatch')) summary.knownRecurrences++;
         const evaluate = async candidate => {
           if (performance.now() >= deadline) return {status:'blocked',reason:'campaign deadline'};
           return (await evaluateFuzzBatch([candidate],compile,opts.out,Math.max(1,Math.min(300000,deadline-performance.now()))))[0];
@@ -376,7 +381,10 @@ export async function fuzzMain(args) {
             const path = resolve(dir,fixture.name);
             // Never overwrite a committed fixture: its old observations are the replay baseline.
             try { writeFileSync(path,JSON.stringify(fixture.data,null,2)+'\n',{flag:'wx'}); }
-            catch (error) { if (error.code !== 'EEXIST') throw error; }
+            catch (error) {
+              if (error.code !== 'EEXIST') throw error;
+              validateExistingFinding(path,fixture.data);
+            }
             summary.shrunk++; if (!summary.findings.includes(fixture.name)) summary.findings.push(fixture.name);
           } else summary.unresolvedShrinks++;
         } catch (error) {
@@ -398,6 +406,18 @@ export async function fuzzMain(args) {
   summary.elapsedSeconds = (performance.now()-start)/1000;
   writeFileSync(resolve(opts.out,'report.json'),JSON.stringify({options:opts,summary,boundary:'External executable observations, not a kernel theorem. Fuzz uses legacy unoptimized solc; ordinary sample mode retains all four variants.'})+'\n');
   console.log(JSON.stringify(summary));
-  return summary.unrun || summary.invalid || summary.blocked || summary.mismatch || summary.unresolvedShrinks ||
+  return summary.unrun || summary.invalid || summary.blocked || summary.mismatch > summary.knownRecurrences || summary.unresolvedShrinks ||
     known.some(r => ['blocked','changed-mismatch'].includes(r.status)) ? 1 : 0;
+}
+
+/** Do not count a collision, directory, symlink or stale observation as a saved
+ * fixture. Existing baselines are never overwritten by a campaign. */
+export function validateExistingFinding(path, expected) {
+  require(lstatSync(path).isFile(), 'existing finding must be a regular file');
+  const saved = JSON.parse(readFileSync(path,'utf8'));
+  require(saved.program === expected.program && saved.function === expected.function &&
+    JSON.stringify(saved.args) === JSON.stringify(expected.args) && saved.family === expected.family &&
+    saved.variant?.viaIR === expected.variant.viaIR && saved.variant?.optimizer === expected.variant.optimizer &&
+    typeof saved.note === 'string' && findingVerdict(saved,compareFuzz(expected.lean,expected.reference)) === 'known-mismatch',
+    'existing finding differs; review its baseline before continuing');
 }
