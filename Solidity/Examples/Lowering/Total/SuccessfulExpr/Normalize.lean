@@ -610,4 +610,62 @@ example (G : Glob Γ.env) (F : Fr) (disjunction : Bool) :
     (logicalBuilt disjunction disjunction).eval G F 1 = EM.halt .timeout := by
   cases disjunction <;> rfl
 
+private def modTerms : Syn (.list .expr) :=
+  .cons (Decode.num 1) (.cons (Decode.num 2) (.cons (Decode.num 5) .nil))
+private def modTypes : List STy :=
+  [.rational (Q.ofInt 1), .rational (Q.ofInt 2), .rational (Q.ofInt 5)]
+private def dModArgs : TypedArgs Γ modTerms modTypes :=
+  ((TypedArgs.inferN 4 Γ modTerms).get (by rfl)).2
+private def namedModDecl : FunDecl :=
+  { params := [("a", .prim .uint), ("b", .prim .uint), ("k", .prim .uint)], body := [] }
+private def modBuilt (mode : Decode.AnnotatedExpr.Mode) :=
+  Decode.AnnotatedExpr.Expr.builtin true .addmod ⟨dModArgs.toR, mode⟩ (by rfl)
+
+-- Declaration order, original recursive fuel and actual child inference are joined.
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.named "addmod" ["k", "b", "a"] [.num 5, .num 2, .num 1] : RawExpr).orderNamed
+        [("addmod", namedModDecl)] = .ok (.call "addmod" [.num 1, .num 2, .num 5]) ∧
+      Typed.inferN 5 Γ (.call (.ident "addmod") (.positional modTerms)) =
+        some ⟨.int IntTy.u256, dt⟩ ∧ (modBuilt mode).erase = dt.toR ∧
+      (∀ path, (modBuilt mode).mode (0 :: path) = mode path) := by
+  have h := orderNamed_builtin_infer_eval (Γ := Γ) (T := T) (R := [])
+    (funs := [("addmod", namedModDecl)]) (f := "addmod") (g := "addmod")
+    (ns := ["k", "b", "a"]) (args := [.num 5, .num 2, .num 1]) (d := namedModDecl)
+    (da := dModArgs) (n := 4) rfl rfl (by simp [namedModDecl, RawExpr.hasIncDec, RawExpr.any]) rfl
+    rfl (.cons (.num 1) (.cons (.num 2) (.cons (.num 5) .nil))) rfl rfl rfl rfl mode true
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
+
+-- Both pipelines evaluate the declaration-ordered operands, not their original order.
+example (G : Glob Γ.env) (F : Fr) (mode : Decode.AnnotatedExpr.Mode) :
+    (modBuilt mode).eval G F 10 = pure (.val (intWrap IntTy.u256 3)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+
+-- A missing zipped value is really padded with zero; Source may still refuse it.
+example : (.named "addmod" ["a", "b", "k"] [.num 1, .num 2] : RawExpr).orderNamed
+      [("addmod", namedModDecl)] = .ok (.call "addmod" [.num 1, .num 2, .num 0]) ∧
+    Typed.inferN 5 Γ (.call (.ident "addmod") (.positional
+      (.cons (Decode.num 1) (.cons (Decode.num 2) (.cons (Decode.num 0) .nil))))) = none := by
+  constructor
+  · apply (orderNamed_named_run _ _ _ _ _ _ namedModDecl rfl).mpr
+    exact ⟨rfl, rfl, _, rfl, rfl⟩
+  · rfl
+
+private def namedBuiltinEntry : CallSpelling :=
+  ⟨"#named", fun _ => some (.call (.ident "addmod") (.positional modTerms))⟩
+
+-- An opaque registered payload need not have a typed child or match Source arity.
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.named "#named" [] [.binop .addW (.num 1) (.num 2)] : RawExpr).orderNamed
+        [("#named", { params := [], body := [] })] = .ok (.call "#named" []) ∧
+      ExprX T [namedBuiltinEntry] (.call "#named" [])
+        (.call (.ident "addmod") (.positional modTerms)) ∧
+      Typed.inferN 5 Γ (.call (.ident "addmod") (.positional modTerms)) =
+        some ⟨.int IntTy.u256, dt⟩ ∧ (modBuilt mode).erase = dt.toR := by
+  have h := orderNamed_claimed_builtin_infer_eval (Γ := Γ) (T := T) (R := [namedBuiltinEntry])
+    (funs := [("#named", { params := [], body := [] })]) (f := "#named") (g := "#named")
+    (ns := []) (args := [.binop .addW (.num 1) (.num 2)]) (target := "addmod")
+    (da := dModArgs) (n := 4) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl mode true
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
