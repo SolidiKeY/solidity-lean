@@ -4,6 +4,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {execFileSync}=require('node:child_process');
 const {sha256,validate,requireOriginals,loadManifest}=require('./corpus.cjs');
+const {createProof}=require('./git-corpus.cjs');
+require('./git-corpus.test.cjs');
 const prefix='Solidity/Examples/Benchmark/';
 function fixture(t){
   const directory=fs.mkdtempSync(path.join(os.tmpdir(),'editor-corpus-')),root=path.join(directory,'repo'),perf=path.join(directory,'perf');
@@ -51,7 +53,9 @@ function fixture(t){
   adjacent.source={repository:'https://github.com/SolidiKeY/solidity-lean',revision,path:stakingPath,sha256:sha256(stakingBytes)};
   adjacent.provenance=[{kind:'adjacent-solc-import',path:astPath,sha256:sha256(astBytes)}];
   adjacent.originalEquivalence={status:'verified-adjacent-source',reason:'Exact adjacent source bytes only.'};
-  const manifest={schemaVersion:1,corpusRevision:revision,inputs:[reconstructed,unresolved,remote,adjacent]};
+  const manifest={schemaVersion:1,corpusRevision:revision,gitProof:'git-corpus-proof.json',inputs:[reconstructed,unresolved,remote,adjacent]};
+  const bound=[...Object.keys(original),stakingPath,astPath,'tests/migration/solkey.pin.json','tests/migration/solkey/snapshot.json',remote.source.trackedCandidate.trackedPath];
+  write(perf,manifest.gitProof,JSON.stringify(createProof(root,revision,bound,prefix)));
   return {root,perf,manifest,reconstructed,unresolved,remote,adjacent,write,git,check:m=>validate(m??manifest,root,perf)};
 }
 test('corpus validates Git-bound bytes while preserving every unresolved original',t=>{
@@ -168,7 +172,7 @@ test('committed corpus provenance matches frozen and working source bytes',()=>{
 });
 
 test('fragment index refuses duplicate, escaped and undeclared fragments',t=>{
-  const f=fixture(t),index={schemaVersion:1,corpusRevision:f.manifest.corpusRevision,disposition:'Preparatory only',fragments:['corpus/Inputs.json']};
+  const f=fixture(t),index={schemaVersion:1,corpusRevision:f.manifest.corpusRevision,disposition:'Preparatory only',gitProof:f.manifest.gitProof,fragments:['corpus/Inputs.json']};
   const save=()=>f.write(f.perf,'corpus-manifest.json',JSON.stringify(index));
   f.write(f.perf,'corpus/Inputs.json',JSON.stringify(f.manifest.inputs));save();
   assert.doesNotThrow(()=>validate(loadManifest(f.perf),f.root,f.perf));
@@ -176,4 +180,18 @@ test('fragment index refuses duplicate, escaped and undeclared fragments',t=>{
   index.fragments=['corpus/../Inputs.json'];save();assert.throws(()=>loadManifest(f.perf),/canonical relative path/);
   index.fragments=['corpus/Inputs.json'];save();f.write(f.perf,'corpus/Unlisted.json','[]');
   assert.throws(()=>loadManifest(f.perf),/exactly match declared index/);
+});
+
+// A real depth-one clone must not need the pinned historical object or network.
+test('corpus validates offline when its historical Git commit is absent',t=>{
+  const f=fixture(t),shallow=path.join(path.dirname(f.root),'shallow');
+  f.write(f.root,'later.txt','Descendant checkout only.');f.git('add','later.txt');
+  f.git('-c','user.name=Corpus Test','-c','user.email=corpus-test@example.invalid','-c','commit.gpgsign=false','commit','-qm','later');
+  execFileSync('git',['clone','--quiet','--depth=1',require('node:url').pathToFileURL(f.root).href,shallow]);
+  assert.throws(()=>execFileSync('git',['-C',shallow,'cat-file','-e',f.manifest.corpusRevision],{stdio:'pipe'}));
+  assert.equal(validate(f.manifest,shallow,f.perf).inputs,4);
+  const changed='/- Local adaptation source. -/\ndef A := 999\n';
+  f.write(shallow,f.reconstructed.input,changed);
+  f.reconstructed.inputSha256=sha256(changed);f.reconstructed.source.sha256=sha256(changed);
+  assert.throws(()=>validate(f.manifest,shallow,f.perf),/Current bytes differ from corpus revision/);
 });

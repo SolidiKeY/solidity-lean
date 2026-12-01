@@ -23,5 +23,6 @@
     "corpus/Swc.json",
     "corpus/TokenExtensions.json",
     "corpus/Tokens.json"
-  ]
+  ],
+  "gitProof": "git-corpus-proof.json"
 }

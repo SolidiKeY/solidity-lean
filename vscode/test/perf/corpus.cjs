@@ -4,7 +4,7 @@
 // retrieval claim, even when a fixture and a declared hash agree.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const {execFileSync}=require('node:child_process');
+const {openProof,blobOid}=require('./git-corpus.cjs');
 const prefix='Solidity/Examples/Benchmark/';
 const adjacentInput=prefix+'Defi/StakingPool.lean';
 const solkeyRepository='https://github.com/SolidiKeY/solkey';
@@ -40,22 +40,23 @@ function validate(manifest,root,fixtureRoot){
   object(manifest,'Corpus manifest');
   assert.equal(manifest.schemaVersion,1,'Unknown corpus manifest schema');
   revision(manifest.corpusRevision,'Corpus revision');
-  const git=(...args)=>execFileSync('git',['-C',root,...args],{maxBuffer:32*1024*1024,stdio:['ignore','pipe','pipe']});
-  assert.equal(git('rev-parse','--verify',manifest.corpusRevision+'^{commit}').toString().trim(),manifest.corpusRevision,'Corpus revision must identify the exact commit object');
+  // The committed Git object proof authenticates the frozen revision even when
+  // CI has only a shallow checkout. It never trusts a hash list as a tree proof.
+  const proof=openProof(JSON.parse(fs.readFileSync(inside(fixtureRoot,manifest.gitProof),'utf8')),manifest.corpusRevision);
   const cached=new Map();
   function boundBytes(file){
     relativeFile(file,'Git-bound source path');
     if(!cached.has(file)){
-      const item=git('ls-tree','-z',manifest.corpusRevision,'--',file).toString();
-      assert.ok(/^(100644|100755) blob [a-f0-9]{40}\t/.test(item)&&item.endsWith('\t'+file+'\0'),'Git-bound source must be a regular tracked blob: '+file);
+      const item=proof.blob(file);
+      assert.ok(['100644','100755'].includes(item.mode),'Git-bound source must be a regular tracked blob: '+file);
       const target=inside(root,file);assert.ok(fs.lstatSync(target).isFile(),'Git-bound current source must be a regular file');
-      const old=git('show',manifest.corpusRevision+':'+file),current=fs.readFileSync(target);
-      assert.ok(old.equals(current),'Current bytes differ from corpus revision: '+file);
+      const current=fs.readFileSync(target);
+      assert.equal(blobOid(current),item.oid,'Current bytes differ from corpus revision: '+file);
       cached.set(file,current);
     }
     return cached.get(file);
   }
-  const expected=git('ls-tree','-r','-z','--name-only',manifest.corpusRevision,'--',prefix).toString().split('\0').filter(f=>f.startsWith(prefix)&&f.endsWith('.lean')).sort();
+  const expected=proof.inventory(prefix,'.lean').sort();
   assert.ok(expected.length,'Frozen Git corpus must not be empty');
   const current=files(path.join(root,prefix),'.lean').map(f=>path.relative(root,f).split(path.sep).join('/')).sort();
   assert.deepEqual(current,expected,'Current corpus must exactly match frozen Git inventory');
@@ -184,7 +185,7 @@ function validate(manifest,root,fixtureRoot){
 }
 function loadManifest(fixtureRoot){
   const manifest=JSON.parse(fs.readFileSync(inside(fixtureRoot,'corpus-manifest.json'),'utf8'));
-  shape(manifest,['schemaVersion','corpusRevision','disposition','fragments'],[],'Corpus index');
+  shape(manifest,['schemaVersion','corpusRevision','disposition','fragments','gitProof'],[],'Corpus index');
   text(manifest.disposition,'Corpus disposition');
   assert.ok(Array.isArray(manifest.fragments)&&manifest.fragments.length,'Corpus index needs fragments');
   assert.equal(new Set(manifest.fragments).size,manifest.fragments.length,'Duplicate corpus fragment');
