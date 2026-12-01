@@ -69,29 +69,7 @@ decreasing_by
 def prepareEntry (unchecked : Bool) (ss : List RawStmt) : List RawStmt :=
   if unchecked then prepareList ss else ss
 
-/-- Checked entry leaves the complete raw statement unchanged. -/
-theorem prepareStmt_checked (s : RawStmt) : prepareStmt false s = s := rfl
-
-/-- An explicit overflow region is kept intact for its own reader scope. -/
-theorem prepareStmt_region (u : Bool) (o : OFMode) (ss : List RawStmt) :
-    prepareStmt u (.checked o ss) = .checked o ss := by
-  cases u <;> rfl
-
-/-- Loop normalization retains its specifications and body verbatim. -/
-theorem prepareStmt_loop (a : RawLoopSpec) (c : RawExpr) (ss : List RawStmt) :
-    prepareStmt true (.loop a c ss) = .loop a (prepareExpr c) ss := rfl
-
-/-- Write through an already captured compound target, without allocating a
-name or changing the context. The caller remains responsible for target
-capture, evaluation order and the value's width interpretation. -/
-def writeOpLoc {C : Contract} {Γ : Ctx} {p : PrimTy}
-    (l : OpLoc C Γ p) (v : Val C Γ p) : Stmt C Γ Γ :=
-  match l with
-  | .local i => .assignLocal i v
-  | .root r h => .assign (.root r h) (.val v)
-  | .field b f h => .assign (.field b f h) (.val v)
-  | .index it b i => .assign (.index it b (.simple i)) (.val v)
-  | .mfield b f h => .assignMem (.field b f h) (.val v)
-  | .mindex a b i => .assignMem (.index a b (.simple i)) (.val v)
+/-- Checked entry preserves the complete raw input, without traversing it. -/
+theorem prepareEntry_checked (ss : List RawStmt) : prepareEntry false ss = ss := rfl
 
 end Solidity.UncheckedEntryV2

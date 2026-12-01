@@ -7,7 +7,7 @@ private def arithmetic : RawExpr := .binop .add (.name "a") (.name "b")
 private def assignment : RawStmt := .assign (.name "z") arithmetic
 
 -- These are kernel checks of the entry prepass, not producer simulations.
-example : prepareEntry false [assignment] = [assignment] := rfl
+example : prepareEntry false [assignment] = [assignment] := prepareEntry_checked _
 
 example : prepareEntry true [assignment] =
     [.assign (.name "z") (.binop .addW (.name "a") (.name "b"))] := by
