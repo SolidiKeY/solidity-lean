@@ -78,3 +78,14 @@
 | `Backend/CompilerTotalWideStructuralMemoryCopyAliasDecl.lean` | Exact storage-copy alias declaration recognition and converse, preserving output aliases. |
 | `Backend/CompilerTotalWideStructuralMemoryCopyNewArray.lean` | Exact storage-copy primitive-array allocation recognition and converse, preserving output aliases. |
 | `Backend/CompilerTotalWideStructuralMemoryCopyRootAllocation.lean` | Exact storage-copy root-copy allocation recognition and converse, preserving output aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyDefaultDecl.lean` | Exact storage-copy default declaration syntax equivalence with complete alias outputs. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyWrites.lean` | Exact storage-copy memory write syntax equivalence with complete alias outputs. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyDeletes.lean` | Exact storage-copy deletion syntax equivalence with complete alias outputs. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyInitialization.lean` | Exact storage-copy initialization dispatch syntax equivalence with complete alias outputs. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyCompound.lean` | Exact storage-copy compound assignment syntax equivalence with complete alias outputs. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyTargets.lean` | Storage-copy actual bump selector recognition. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyCaptures.lean` | Storage-copy actual capture selection with receiver guards. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyUpdates.lean` | Storage-copy exact increment/capture statement equivalences. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyRecognition.lean` | Storage-copy compositional forward recognition with exact aliases. |
+| `Backend/CompilerTotalWideStructuralMemoryCopyConverse.lean` | Storage-copy actual statement/program selector converse. |
+| `Backend/CompilerTotalWideStructuralMemoryCopy.lean` | Storage-copy independent domain equivalence and exact candidate/public resource boundary. |
