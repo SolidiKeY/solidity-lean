@@ -401,4 +401,340 @@ example {E Γ} (state : State E Γ) (why : Solidity.Source.Halt) (e : RExpr E Γ
 
 end ArgumentStep
 
+/-- Recursive operations needed by one expression layer. Every callback is at
+its predecessor horizon and receives a Source traversal path. Global/frame/plan/
+calldata context is captured by the interpreter constructing this record. The
+record alone does not determine the meaning of annotated execution. -/
+structure ExpressionCalls (E : Env) where
+  arguments : {Γ : RCtx} → ArgumentHandler E Γ
+  pair : {Γ : RCtx} → List Nat → {σ τ : STy} → RExpr E Γ σ → RExpr E Γ τ →
+    AM E Γ (RVal E.layout σ × RVal E.layout τ)
+  location : {Γ : RCtx} → List Nat → {τ : STy} → RLVal E Γ τ → AM E Γ (Loc E.layout Γ τ)
+  builtin : {Γ : RCtx} → List Nat → {σs : List STy} → Builtin → RArgs E Γ σs →
+    (τ : STy) → AM E Γ (RVal E.layout τ)
+  internal : List Nat → Decl → {ps : List STy} → Vals E.layout ps →
+    (rs : List STy) → AM E [] (RVal E.layout (STy.ret rs))
+  address : List Nat → Roadmap.Address → Roadmap.Word → Roadmap.Bytes → Bool → AM E [] Roadmap.Outcome
+  pay : {Γ : RCtx} → List Nat → RExpr E Γ (.address true) → RExpr E Γ (.int IntTy.u256) →
+    AM E Γ Roadmap.Outcome
+
+namespace ExpressionStep
+variable {E : Env} {Γ : RCtx}
+open Solidity.Source.EM
+
+/-- Complete successor layer of Source.evalE, without closing recursion. Syntax
+positions are numbered left-to-right even when evaluation runs right-to-left.
+Constant initializers and call entries are lookup/entry edges; their final
+reachability must follow actual lookup/dispatch. Declaration stacks belong to entry. -/
+def run (G : Glob E) (F : Fr) (n : Nat) (calldataKnown : Bool)
+    (calls : ExpressionCalls E) (path : List Nat) {τ : STy} (e : RExpr E Γ τ) :
+    AM E Γ (RVal E.layout τ) :=
+  let action : AM E Γ (RVal E.layout τ) :=
+    match e with
+    | .const q => pure (.const q)
+    | .bytesLit nl len => pure (.hex nl.value len)
+    | .addressLit ds =>
+      let v := ds.foldl (fun acc d => acc * 16 + d.val) 0
+      pure (.val (.address ⟨v % 2 ^ 160, Nat.mod_lt _ (by decide)⟩))
+    | .bool b => pure (.val (.bool b))
+    | .str bs => pure (.strLit bs)
+    | .local i => do return .val ((← (AM.lift (locals))).get i)
+    | .state (τ := τ) d _ =>
+      if d.isConst then do
+        match G.prog.consts d with
+        | some ri =>
+          let (v, _) ← AM.sub (L0 E) (calls.arguments (path ++ [0]) (.expr ri.e))
+          if h : ri.τ = τ then return h ▸ v else AM.halt (.stuck "constant type")
+        | none => AM.halt (.stuck "constant without a value")
+      else if τ.byRef then do return .val (← (AM.lift (storRef τ d.path)))
+      else do return .val (← (AM.lift (readAt F d.path τ)))
+    | .this _ => pure (.val (.contract F.this))
+    | .tuple es => do return .tuple (← calls.arguments (path ++ [0]) (.args es))
+    | .conv (τ := τ) a _ => do (AM.lift (convRV F n τ (← calls.arguments (path ++ [0]) (.expr a))))
+    | .convExplicit (τ := τ) a _ => do (AM.lift (convExplicitRV F n τ (← calls.arguments (path ++ [0]) (.expr a))))
+    | .unary op a => do
+      let x ← (AM.lift (getV (← calls.arguments (path ++ [0]) (.expr a))))
+      return .val (← (AM.lift (lift (unaryVal F.checked op x))))
+    | .incDec inc pre l => do
+      let loc ← calls.location (path ++ [0]) l
+      let old ← (AM.lift (readLoc F loc))
+      let new ← (AM.lift (lift (incDecVal F.checked inc old)))
+      (AM.lift (writeLoc F n loc new))
+      return .val (if pre then new else old)
+    | .delete l => do
+      (AM.lift (deleteLoc F n (← calls.location (path ++ [0]) l)))
+      return RVal.unit
+    | .binary op a b => do
+      if op = .and || op = .or then
+        let x ← (AM.lift (getV (← calls.arguments (path ++ [0]) (.expr a))))
+        match x.key with
+        | some kx =>
+          if (op = .and && kx = 0) || (op = .or && kx = 1) then return .val x
+          else return .val (← (AM.lift (getV (← calls.arguments (path ++ [1]) (.expr b)))))
+        | none => AM.halt (.stuck "logical operand")
+      else
+        let (x, y) ← calls.pair path a b
+        return .val (← (AM.lift (lift (binVal F.checked op (← (AM.lift (getV x))) (← (AM.lift (getV y)))))))
+    | .compare op a b => do
+      let (x, y) ← calls.pair path a b
+      return .val (.bool (← (AM.lift (lift (cmpVal op (← (AM.lift (getV x))) (← (AM.lift (getV y))))))))
+    | .compareConst op qa qb => do return .val (.bool (← (AM.lift (lift (cmpConst op qa qb)))))
+    | .shiftLike op a b _ => do
+      let (x, k) ← calls.pair path a b
+      return .val (← (AM.lift (lift (shiftVal F.checked op (← (AM.lift (lift k.amount))) (← (AM.lift (getV x)))))))
+    | .cond c a b => do
+      match ← (AM.lift (getV (← calls.arguments (path ++ [0]) (.expr c)))) with
+      | .bool true => calls.arguments (path ++ [1]) (.expr a)
+      | _ => calls.arguments (path ++ [2]) (.expr b)
+    | .assign l rhs => do
+      let v ← calls.arguments (path ++ [1]) (.expr rhs)
+      let loc ← calls.location (path ++ [0]) l
+      let x ← (AM.lift (getV v))
+      (AM.lift (writeLoc F n loc x))
+      return .val x
+    | .compound (τ := τ) op l rhs _ => do
+      let v ← calls.arguments (path ++ [1]) (.expr rhs)
+      let loc ← calls.location (path ++ [0]) l
+      let old ← (AM.lift (readLoc F loc))
+      let new ← match op.kind? with
+        | some .shift =>
+          (AM.lift (lift (shiftVal F.checked (if op = .shl then .shl else if op = .sar then .sar else .shr) (← (AM.lift (lift v.amount))) old)))
+        | _ => do
+          let y ← (AM.lift (getV (← (AM.lift (convRV F n τ v)))))
+          (AM.lift (lift (binVal F.checked (AssignOp.binOp op) old y)))
+      (AM.lift (writeLoc F n loc new))
+      return .val new
+    | .indexArray (τ := τ) a i _ => do
+      let av ← (AM.lift (getV (← calls.arguments (path ++ [0]) (.expr a))))
+      let k ← (AM.lift (indexNat (← calls.arguments (path ++ [1]) (.expr i))))
+      let loc ← (AM.lift (indexLoc F av k))
+      return .val (← (AM.lift (readLoc F loc)))
+    | .indexMapping (τv := τv) a k => do
+      match ← (AM.lift (getV (← calls.arguments (path ++ [0]) (.expr a)))) with
+      | .storRef _ p =>
+        let s ← (AM.lift (keyStep F n (← calls.arguments (path ++ [1]) (.expr k))))
+        return .val (← (AM.lift (readLoc F (Loc.stor (τ := τv) (p.go s)))))
+      | _ => AM.halt (.stuck "mapping not in storage")
+    | .indexBytes a i _ => do
+      let av ← calls.arguments (path ++ [0]) (.expr a)
+      let k ← (AM.lift (indexNat (← calls.arguments (path ++ [1]) (.expr i))))
+      match av with
+      | .val (.fixedBytes bs _) =>
+        match bs[k]? with
+        | some b => return .val (Val.fixedBytes (n := 1) (h := by decide) [b] rfl)
+        | none => (AM.lift (lift (panic .index)))
+      | .val (.memRef _ addr) => return .val (← (AM.lift (readLoc F (Loc.memByte addr k))))
+      | .val (.storRef _ p) =>
+        if k < (← (AM.lift (readLen F p))) then return .val (← (AM.lift (readAt F (p.go (.index k)) (.fixedBytes 1 (by decide)))))
+        else (AM.lift (lift (panic .index)))
+      | .val (.cdRef _ off len) => return .val (← (AM.lift (lift (cdByte F off len k))))
+      | _ => AM.halt (.stuck "byte index")
+    | .length (ρ := ρ) a _ => do
+      let k ← (AM.lift (lengthOf F (← (AM.lift (getV (← calls.arguments (path ++ [0]) (.expr a)))))))
+      match ρ with
+      | .int t => return .val (intWrap t k)
+      | _ => AM.halt (.stuck "length type")
+    | .payable a => do
+      match ← (AM.lift (getV (← calls.arguments (path ++ [0]) (.expr a)))) with
+      | .address x | .contract x => return .val (.address x)
+      | _ => AM.halt (.stuck "payable")
+    | .call (rs := rs) d _ args => do
+      let vs ← calls.arguments (path ++ [0]) (.converted args)
+      let (r, _) ← AM.sub (L0 E) (calls.internal (path ++ [1]) d vs rs)
+      return r
+    | .magic (τ := τ) b m _ =>
+      match b, m, τ with
+      | .msg, "sender", .address _ => pure (.val (.address F.sender))
+      | .msg, "value", .int t => do return .val (← (AM.lift (lift (mkInt t F.value.val))))
+      | .block, "timestamp", .int t => do return .val (← (AM.lift (lift (mkInt t G.timestamp.val))))
+      | _, _, _ => AM.halt (.stuck "magic member")
+    | .balance a => do
+      match ← (AM.lift (getV (← calls.arguments (path ++ [0]) (.expr a)))) with
+      | .address x =>
+        let s ← (AM.lift (st))
+        let w := match (s.ex.world.accounts x).code with
+          | some _ => Monetary.wordView (s.ex.world.accounts x).balance
+          | none => G.fixed.ledger G.balance0 s.events x
+        return .val (intWrap IntTy.u256 w.val)
+    | .builtin (τ := τ) b args _ => calls.builtin (path ++ [0]) b args τ
+    | .member (τ := τ) a i _ => do
+      match ← (AM.lift (getV (← calls.arguments (path ++ [0]) (.expr a)))) with
+      | .storRef _ p => return .val (← (AM.lift (readLoc F (Loc.stor (τ := τ) (p.go (.field i))))))
+      | .memRef _ addr => return .val (← (AM.lift (readLoc F (Loc.mem (τ := τ) addr i))))
+      | _ => AM.halt (.stuck "member of calldata")
+    | .structNew (dn := dn) _ args => do
+      let vs ← calls.arguments (path ++ [0]) (.converted args)
+      let fs ← (AM.lift (fieldsOf vs (E.layout.fields dn)))
+      return .val (← (AM.lift (allocRef (Data.struct (l := .memory) (d := dn) fs))))
+    | .extCall (rs := rs) target d _ value args => do
+      let a ← match ← (AM.lift (getV (← calls.arguments (path ++ [0]) (.expr target)))) with
+        | .contract x => pure x
+      let v ← match ← (AM.lift (getV (← calls.arguments (path ++ [1]) (.expr value)))) with
+        | .int x _ => pure x
+      let vs ← calls.arguments (path ++ [2]) (.converted args)
+      let ps := match d.fnSig E with | some (ps, _) => ps | none => []
+      let input := G.selector (sigOf E.layout d.name ps) ++ (← (AM.lift (encodeVals F n false vs.toR)))
+      if (← (AM.lift (instanceAt G a))).isNone && !G.hasCode (← (AM.lift (st))).events a then AM.halt (.revert [])
+      let (out, _) ← AM.sub (L0 E) (calls.address (path ++ [3]) a ⟨v.toNat % 2 ^ 256, Nat.mod_lt _ (by decide)⟩ input
+        (d.fnMut == some .view || d.fnMut == some .pure))
+      (AM.lift (extReturn rs out))
+    | .transfer a v => do
+      match ← calls.pay path a v with
+      | .success _ => return RVal.unit
+      | .revert d => AM.halt (.revert d)
+    | .send a v => do
+      match ← calls.pay path a v with
+      | .success _ => return .val (.bool true)
+      | .revert _ => return .val (.bool false)
+    | .abiEncode k args => do
+      let vs ← calls.arguments (path ++ [0]) (.args args)
+      let data ← match k, vs with
+        | .encode, vs => (AM.lift (encodeVals F n false vs))
+        | .encodePacked, vs => (AM.lift (encodeVals F n true vs))
+        | .encodeWithSelector, .cons s vs => do
+          let sel := (← (AM.lift (getV (← (AM.lift (convRV F n (.fixedBytes 4 (by decide)) s)))))).bytesOf
+          pure (sel ++ (← (AM.lift (encodeVals F n false vs))))
+        | .encodeWithSignature, .cons s vs => do
+          let sig ← (AM.lift (bytesOfRV F n s))
+          pure ((wordBytes (G.fixed.hash sig)).take 4 ++ (← (AM.lift (encodeVals F n false vs))))
+        | _, _ => AM.halt (.stuck "abi arguments")
+      return .val (← (AM.lift (allocRef (Data.bytes (l := .memory) data))))
+    | .assignCopy (τ := τ) l rhs _ => do
+      let v ← calls.arguments (path ++ [1]) (.expr rhs)
+      match ← calls.location (path ++ [0]) l with
+      | .stor p =>
+        (AM.lift (copyInto F n τ p v))
+        return .val (← (AM.lift (storRef τ p)))
+      | _ => AM.halt (.stuck "copy target")
+    | .abiDecode (τs := τs) data _ _ => do
+      let v ← calls.arguments (path ++ [0]) (.expr data)
+      (AM.lift (abiDecodeData (← (AM.lift (bytesOfRV F n v))) τs))
+    | .inlineArray args _ => do
+      let vs ← calls.arguments (path ++ [0]) (.converted args)
+      return .val (← (AM.lift (allocRef (inlineData vs))))
+    | .newArray (τ := τ) _ len _ => do
+      let k ← (AM.lift (indexNat (← calls.arguments (path ++ [0]) (.expr len))))
+      if 2 ^ 64 ≤ k then (AM.lift (lift (panic .alloc)))
+      else return .val (← (AM.lift (allocRef (← (AM.lift (lift (newData τ k)))))))
+    | .slice a _ s _ e _ toEnd => do
+      let av ← (AM.lift (getV (← calls.arguments (path ++ [0]) (.expr a))))
+      let si ← (AM.lift (indexNat (← calls.arguments (path ++ [1]) (.expr s))))
+      let ei ← (AM.lift (indexNat (← calls.arguments (path ++ [2]) (.expr e))))
+      return .val (← (AM.lift (lift (sliceR av si ei toEnd))))
+  AM.withLibraryCalldata calldataKnown τ action
+
+/-- Legacy comparison only; never used as an annotated interpreter fallback. -/
+def legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) : ExpressionCalls E where
+  arguments := ArgumentStep.legacyHandler G F n plan known
+  pair {Γ} _ {σ τ} a b := AM.lift (evalPair G F n a b plan known)
+  location {Γ} _ {τ} l := AM.lift (evalLoc G F n l plan known)
+  builtin {Γ} _ {σs} b args τ := AM.lift (evalBuiltin G F n b args τ plan known)
+  internal _ d {ps} vs rs := AM.lift (callInternal G F n d vs rs plan known)
+  address _ a v input static := AM.lift (callAddr G F n a v input static plan)
+  pay {Γ} _ a v := AM.lift (Solidity.Source.pay G F n a v plan known)
+
+private theorem lift_pure {α} (v : α) : AM.lift (pure v : Solidity.Source.EM E Γ α) = pure v := rfl
+
+private theorem lift_halt {α} (why : Solidity.Source.Halt) :
+    AM.lift (Solidity.Source.EM.halt why : Solidity.Source.EM E Γ α) = AM.halt why := rfl
+
+private theorem legacy_part0 (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (path : List Nat) {τ} (e : RExpr E Γ τ)
+    (h : 0 ≤ e.ctorIdx ∧ e.ctorIdx < 12) : run G F n known (legacy G F n plan known) path e =
+      AM.lift (evalE G F (n + 1) e plan known) := by
+  cases e <;> first
+    | (exfalso; simp only [RExpr.ctorIdx] at h; omega)
+    | (simp only [run, evalE, legacy, ArgumentStep.legacyHandler,
+        AM.lift_withLibraryCalldata, AM.lift_bind, AM.lift_sub, lift_pure])
+  all_goals apply congrArg (AM.withLibraryCalldata known _)
+  all_goals repeat' first
+    | (with_reducible rfl)
+    | (with_reducible apply ArgumentStep.bind_congr)
+    | intro value
+    | (split <;> simp_all only [AM.lift_bind, AM.lift_sub, lift_pure, lift_halt, bind_assoc, pure_bind])
+    | (simp only [AM.lift_bind, AM.lift_sub, lift_pure, lift_halt, bind_assoc, pure_bind]
+       first | rfl | with_reducible apply ArgumentStep.bind_congr)
+  case state =>
+    rename_i d hd
+    by_cases hc : d.isConst = true
+    · simp only [hc, Bool.false_eq_true, ↓reduceIte]
+      cases hi : G.prog.consts d with
+      | none => simp only [hi, lift_halt]
+      | some ri =>
+        simp only [hi, AM.lift_bind, AM.lift_sub]
+        apply ArgumentStep.bind_congr
+        intro value
+        by_cases ht : ri.τ = τ <;> simp only [ht, ↓reduceDIte, lift_pure, lift_halt]
+    · simp only [hc, Bool.false_eq_true, ↓reduceIte]
+      split <;> simp_all only [AM.lift_bind, lift_pure]
+
+private theorem legacy_part1 (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (path : List Nat) {τ} (e : RExpr E Γ τ)
+    (h : 12 ≤ e.ctorIdx ∧ e.ctorIdx < 24) : run G F n known (legacy G F n plan known) path e =
+      AM.lift (evalE G F (n + 1) e plan known) := by
+  cases e <;> first
+    | (exfalso; simp only [RExpr.ctorIdx] at h; omega)
+    | (simp only [run, evalE, legacy, ArgumentStep.legacyHandler,
+        AM.lift_withLibraryCalldata, AM.lift_bind, AM.lift_sub, lift_pure])
+  all_goals apply congrArg (AM.withLibraryCalldata known _)
+  all_goals repeat' first
+    | (with_reducible rfl)
+    | (with_reducible apply ArgumentStep.bind_congr)
+    | intro value
+    | (split <;> simp_all only [AM.lift_bind, AM.lift_sub, lift_pure, lift_halt, bind_assoc, pure_bind])
+    | (simp only [AM.lift_bind, AM.lift_sub, lift_pure, lift_halt, bind_assoc, pure_bind]
+       first | rfl | with_reducible apply ArgumentStep.bind_congr)
+
+private theorem legacy_part2 (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (path : List Nat) {τ} (e : RExpr E Γ τ)
+    (h : 24 ≤ e.ctorIdx ∧ e.ctorIdx < 36) : run G F n known (legacy G F n plan known) path e =
+      AM.lift (evalE G F (n + 1) e plan known) := by
+  cases e <;> first
+    | (exfalso; simp only [RExpr.ctorIdx] at h; omega)
+    | (simp only [run, evalE, legacy, ArgumentStep.legacyHandler,
+        AM.lift_withLibraryCalldata, AM.lift_bind, AM.lift_sub, lift_pure])
+  all_goals apply congrArg (AM.withLibraryCalldata known _)
+  all_goals repeat' first
+    | (with_reducible rfl)
+    | (with_reducible apply ArgumentStep.bind_congr)
+    | intro value
+    | (split <;> simp_all only [AM.lift_bind, AM.lift_sub, lift_pure, lift_halt, bind_assoc, pure_bind])
+    | (simp only [AM.lift_bind, AM.lift_sub, lift_pure, lift_halt, bind_assoc, pure_bind]
+       first | rfl | with_reducible apply ArgumentStep.bind_congr)
+
+private theorem legacy_part3 (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (path : List Nat) {τ} (e : RExpr E Γ τ)
+    (h : 36 ≤ e.ctorIdx ∧ e.ctorIdx < 60) : run G F n known (legacy G F n plan known) path e =
+      AM.lift (evalE G F (n + 1) e plan known) := by
+  cases e <;> first
+    | (exfalso; simp only [RExpr.ctorIdx] at h; omega)
+    | (simp only [run, evalE, legacy, ArgumentStep.legacyHandler,
+        AM.lift_withLibraryCalldata, AM.lift_bind, AM.lift_sub, lift_pure])
+  all_goals apply congrArg (AM.withLibraryCalldata known _)
+  all_goals repeat' first
+    | (with_reducible rfl)
+    | (with_reducible apply ArgumentStep.bind_congr)
+    | intro value
+    | (split <;> simp_all only [AM.lift_bind, AM.lift_sub, lift_pure, lift_halt, bind_assoc, pure_bind])
+    | (simp only [AM.lift_bind, AM.lift_sub, lift_pure, lift_halt, bind_assoc, pure_bind]
+       first | rfl | with_reducible apply ArgumentStep.bind_congr)
+
+/-- Exact successor equality for every typed expression, runtime plan, calldata
+flag and structural path, including complete failure post-state. -/
+theorem run_legacy (G : Glob E) (F : Fr) (n : Nat) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (path : List Nat) {τ} (e : RExpr E Γ τ) :
+    run G F n known (legacy G F n plan known) path e =
+      AM.lift (evalE G F (n + 1) e plan known) := by
+  by_cases h0 : e.ctorIdx < 12
+  · exact legacy_part0 G F n plan known path e (by omega)
+  by_cases h1 : e.ctorIdx < 24
+  · exact legacy_part1 G F n plan known path e (by omega)
+  by_cases h2 : e.ctorIdx < 36
+  · exact legacy_part2 G F n plan known path e (by omega)
+  have h3 : e.ctorIdx < 60 := by cases e <;> simp only [RExpr.ctorIdx] <;> omega
+  exact legacy_part3 G F n plan known path e (by omega)
+
+end ExpressionStep
+
 end Solidity.Source.AssumptionV2
