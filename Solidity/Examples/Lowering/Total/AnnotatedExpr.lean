@@ -445,4 +445,63 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
         change true = (((Tree.decorate (fun path => path != [0]) [] (.call "#wrap" wrapArgs)).child ⟨0, by decide⟩).child ⟨0, by change 0 < 2; decide⟩).checked
         rw [Tree.child_decorate, Tree.child_decorate, Tree.checked_decorate]; rfl }
   exact ⟨outer.compose inner, outer.compose_paths inner⟩
+/-- A lvalue annotation retains the exact Source helper at every horizon and calldata mode. -/
+example {E Δ τ} (G : Source.Glob E) (F : Source.Fr) (n : Nat) (lhs : Source.RLVal E Δ τ)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (LValue.mk lhs (fun _ => F.checked)).eval G F n p known = Source.evalLoc G F n lhs p known :=
+  LValue.eval_inherit G F n lhs p known
+/-- Actual assignment inference inserts a conversion before the RHS, not before the lvalue. -/
+example {E Δ σ τ} (checked ambient : Bool) (lhs : LValue E Δ τ) (rhs : Expr E Δ σ)
+    (fit : Source.Conv E.isBase E.mapFree σ τ) :
+    (Expr.assign checked lhs (rhs.convert ambient fit)).at [1,0] = some ⟨σ, rhs⟩ ∧
+      (Term.expr (Expr.assign checked lhs (rhs.convert ambient fit)).term).at [0] = some (.lval lhs.term) ∧
+      (Expr.assign checked lhs (rhs.convert ambient fit)).mode.child 0 = lhs.mode :=
+  ⟨(Expr.at_after (Expr.assign_rhs checked lhs (rhs.convert ambient fit)) [0]).trans
+    (Expr.convert_child ambient rhs fit), Expr.assign_lvalue checked lhs (rhs.convert ambient fit)⟩
+private def assignmentCtx : Source.Ctx := callCtx.push "x" (.int Source.IntTy.u8)
+private def assignmentEntry : CallSpelling := ⟨"#assignment", fun
+  | [.binop .addW (.call "uint8" [.num a]) (.call "uint8" [.num b])] =>
+    some (.assign .assign (.ident "x") (.addSub .add (u8 a) (u8 b)))
+  | _ => none⟩
+private def assignment (T : Decode.Tables) :=
+    (Registered.inferSyntax T [assignmentEntry] assignmentCtx "#assignment" wrapArgs 4 true).get (by
+  have h := Registered.infer_assign (T := T) (R := [assignmentEntry]) (Γ := assignmentCtx)
+    (f := "#assignment") (raw := wrapArgs) (entry := assignmentEntry) (n := 3)
+    (lhs := ((Source.LVal.inferN 3 assignmentCtx (.ident "x")).get (by rfl)).2)
+    (rhs := ((Source.Typed.inferN 3 assignmentCtx (.addSub .add (u8 255) (u8 1))).get (by rfl)).2)
+    rfl rfl rfl rfl rfl rfl (fun _ => true) (Mode.node false (fun _ => fun _ => true)) true true
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h)
+private theorem assignment_term (T : Decode.Tables) : (assignment T).2.val.typed.toR =
+    (.assign (.local .here) (.conv (.binary .add (castArg true) (castArg false)) (.inl rfl)) :
+      Source.RExpr assignmentCtx.env assignmentCtx.tys (.int Source.IntTy.u8)) := rfl
+private def assignmentMode : Mode := Mode.node true (fun i => if i = 0 then fun _ => true
+  else Mode.node true (fun _ => Mode.node false (fun _ => fun _ => true)))
+private def assignmentRhs : Expr assignmentCtx.env assignmentCtx.tys (.int Source.IntTy.u8) :=
+  (Expr.binary .add false ⟨castArg true, fun _ => true⟩ ⟨castArg false, fun _ => true⟩).convert true (.inl rfl)
+private theorem assignment_rhs_eval (G : Source.Glob assignmentCtx.env) (F : Source.Fr) :
+    assignmentRhs.eval G F 7 none true = pure (.val (Source.intWrap Source.IntTy.u8 0)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+private theorem assignment_built (T : Decode.Tables) :
+    (assignment T).2.val.annotate assignmentMode = Expr.assign true ⟨.local .here, fun _ => true⟩ assignmentRhs := by
+  change Expr.mk (assignment T).2.val.typed.toR assignmentMode = _
+  rw [assignment_term]
+  simp [Expr.assign, assignmentRhs, Expr.convert, Expr.binary, assignmentMode, Mode.node]
+/-- The actual registered result wraps its RHS, then writes and returns zero under both pipelines. -/
+example (T : Decode.Tables) (G : Source.Glob assignmentCtx.env) (F : Source.Fr) :
+    ((assignment T).2.val.annotate assignmentMode).eval G F 8 = (do
+      Source.writeLoc F 7 (.local .here) (Source.intWrap Source.IntTy.u8 0)
+      pure (.val (Source.intWrap Source.IntTy.u8 0))) := by
+  rw [assignment_built, Expr.eval_assign, assignment_rhs_eval]
+  rfl
+/-- Parent assignment mode alone cannot turn a checked overflowing RHS into a write. -/
+example (T : Decode.Tables) (G : Source.Glob assignmentCtx.env) (F : Source.Fr) :
+    ((assignment T).2.val.annotate (Mode.node false (fun _ => fun _ => true))).eval G F 8 =
+      Source.EM.lift (Source.panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+/-- RHS failure precedes every location computation, even for an arbitrary annotated lvalue. -/
+example {E Δ} (G : Source.Glob E) (F : Source.Fr) (lhs : LValue E Δ (.int Source.IntTy.u8)) :
+    (Expr.assign false lhs (Expr.binary .add true ⟨byte true, fun _ => true⟩
+      ⟨byte false, fun _ => true⟩)).eval G F 6 = Source.EM.lift (Source.panic .arithmetic) := by
+  rw [Expr.eval_assign]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

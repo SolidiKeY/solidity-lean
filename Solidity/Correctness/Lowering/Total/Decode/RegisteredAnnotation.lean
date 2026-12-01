@@ -445,4 +445,21 @@ theorem Registered.infer_wrapping_pow {T R Γ f args entry a b sa sb τa τb n}
   · rw [Tree.checked_fromRaw]; exact modeA
   · rw [Tree.at_append, origin]; simp [Tree.at, children, RawExpr.parts, Tree.child_fromRaw]
   · rw [Tree.checked_fromRaw]; exact modeB
+/-- Actual registered assignment inference inserts the real RHS conversion while retaining
+independent location-expression and RHS modes. This does not admit wrapping opAssign syntax. -/
+theorem Registered.infer_assign {T R Γ f raw entry a b τ σ n}
+    {lhs : Source.LVal Γ a τ} {rhs : Typed Γ b σ} (selected : R.lookup f = some entry)
+    (spelled : entry.spell raw = some (.assign .assign a b))
+    (location : Source.LVal.inferN n Γ a = some ⟨τ, lhs⟩)
+    (value : Typed.inferN n Γ b = some ⟨σ, rhs⟩)
+    (implicit : σ.implicit Γ.isBase Γ.mapFree τ = true) (allowed : Γ.assignRefused τ a = false)
+    (locationMode valueMode : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let converted := (AnnotatedExpr.Expr.mk rhs.toR valueMode).convert ambient (.inl implicit)
+    let built := AnnotatedExpr.Expr.assign checked ⟨lhs.toR, locationMode⟩ converted
+    (Registered.inferSyntax T R Γ f raw (n + 1) ambient).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨τ, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  dsimp only
+  rw [Registered.inferSyntax_annotate]
+  exact infer_project selected spelled (SuccessfulExpr.inferN_assign location value implicit allowed) _ _
 end Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
