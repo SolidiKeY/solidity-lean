@@ -196,12 +196,14 @@ test('raw accounting rejects omitted, duplicated, corrupted and misattributed me
   assert.doesNotThrow(()=>assertAccounting(rows,['a.sol','b.sol'],samples));
   assert.throws(()=>assertAccounting(rows.slice(0,1),['a.sol','b.sol'],samples),/exactly match/);
   assert.throws(()=>assertAccounting([rows[0],rows[0]],['a.sol','b.sol'],samples),/exactly match/);
-  assert.throws(()=>assertAccounting(rows.toReversed(),['a.sol','b.sol'],samples),/match raw samples/);
+  assert.throws(()=>assertAccounting(rows.toReversed(),['a.sol','b.sol'],samples),/exactly match/);
   assert.throws(()=>assertAccounting(rows,['a.sol','b.sol'],{...samples,hover:samples.hover.slice(1)}),/denominator/);
   for(const value of [NaN,Infinity,-1]){
     const corrupt=[...samples.hover];corrupt[39]=value;
     assert.throws(()=>assertAccounting(rows,['a.sol','b.sol'],{...samples,hover:corrupt}),/Invalid raw/);
   }
+  const mislabeled=structuredClone(rows);[mislabeled[0].file,mislabeled[1].file]=[mislabeled[1].file,mislabeled[0].file];
+  assert.throws(()=>assertAccounting(mislabeled,['a.sol','b.sol'],samples),/exactly match/);
   const forged=structuredClone(rows);forged[0].features.hover.p95Ms=0;
   assert.throws(()=>assertAccounting(forged,['a.sol','b.sol'],samples),/match raw samples/);
 });

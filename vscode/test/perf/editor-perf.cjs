@@ -43,7 +43,7 @@ function assertBudgets(perFile,elapsedMs){
   assert.deepEqual(failed,[],'p95 latency budget exceeded; diagnostics: vscode/src/lsp-server.cjs SolidityService.schedule/analyze and vscode/src/lsp-worker.cjs execute -> scripts/solc-ast.mjs compileFixture');
 }
 function assertAccounting(perFile,expectedFiles,samples){
-  assert.deepEqual(perFile.map(row=>row.file).sort(),[...expectedFiles].sort(),'Measured files must exactly match discovered corpus, including multiplicity');
+  assert.deepEqual(perFile.map(row=>row.file),expectedFiles,'Measured files must exactly match discovered corpus, including multiplicity');
   assert.equal(new Set(expectedFiles).size,expectedFiles.length,'Duplicate expected corpus input');
   assert.deepEqual(Object.keys(samples).sort(),Object.keys(featureBudgets).sort(),'Raw samples must cover all features');
   for(const [name,rows] of Object.entries(samples)){
