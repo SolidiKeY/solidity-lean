@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
+import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf
 
 /-! Producer and Source inference checks. These are model checks, not external
 EVM tests or a proof of producer completeness. Frozen-table refusal is not an
@@ -474,5 +475,162 @@ theorem source_memory_reference_context (T : Tables)
 example (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
     TypeSpelling (.array (.named "bool")) (.array (.elem .bool) .none) :=
   (boolArrayWitness .storage leaf).spelling C
+
+/-- `uint8 se1 = 255` reaches the actual rational initializer conversion. -/
+theorem rational_uint8_boundary : ∃ d, StmtD.inferSimple S (k := .body) []
+    (.declVar (.varDecl (.elem (.int false 8 (by decide))) none "se1")
+      (.some (.lit (.num (.dec 255 0 0))))) = some ⟨[("se1", .int IntTy.u8)], d⟩ := by
+  exact infer_rational_decl S [] "se1" IntTy.u8 (Q.ofInt 255) rfl (by decide)
+
+/-- `uint8 se1 = 256` exceeds the accepted range. -/
+example : StmtD.inferSimple S (k := .body) []
+    (.declVar (.varDecl (.elem (.int false 8 (by decide))) none "se1")
+      (.some (.lit (.num (.dec 256 0 0))))) = none :=
+  infer_rational_decl_refused S [] "se1" IntTy.u8 (Q.ofInt 256) rfl (by decide)
+
+/-- `uint8 se1 = 0.5` fails integrality despite lying between the bounds. -/
+example : StmtD.inferSimple S (k := .body) []
+    (.declVar (.varDecl (.elem (.int false 8 (by decide))) none "se1")
+      (.some (.lit (.num (.dec 5 1 0))))) = none :=
+  infer_rational_decl_refused S [] "se1" IntTy.u8 (NumLit.dec 5 1 0).value rfl (by decide)
+
+/-- `uint8 se1 = -1` fails the unsigned lower bound. -/
+example : StmtD.inferSimple S (k := .body) []
+    (.declVar (.varDecl (.elem (.int false 8 (by decide))) none "se1")
+      (.some (.unaryPrefix .neg (.lit (.num (.dec 1 0 0)))))) = none :=
+  infer_rational_decl_refused S [] "se1" IntTy.u8 (Q.ofInt (-1)) rfl (by decide)
+
+/-- A uint8 local initializes a uint256 declaration through actual widening. -/
+example : ∃ d, StmtD.inferSimple S (k := .body) [("n", .int IntTy.u8)]
+    (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
+      (.some (.ident "n"))) = some ⟨[("se1", .int IntTy.u256), ("n", .int IntTy.u8)], d⟩ :=
+  (ScalarKind.integer IntTy.u256).infer_decl_conversion S [("n", .int IntTy.u8)] "se1"
+    (d := .loc rfl rfl) rfl rfl
+
+/-- The actual payable-address producer feeds conversion to a nonpayable
+Source capture while retaining both address markers and the original local. -/
+theorem payable_capture_conversion (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    Context (("se1", doubled) :: marked)
+      [("se1", .address false), ("a", .address true)] := by
+  have ht := synth_scalar_head .uint "a" 256 [("#address", 20)]
+  have ho := (captureExpr_success C (.name "a") { funs := [] } marked 1 {}
+    ([.of marked.toNCtx (.declLocal .uint (.fresh "se" 1)
+      (some (.simple (.local .here))))], .name "se1")
+    (("se1", doubled) :: marked) 2 {} (by
+      simp only [captureExpr, synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind,
+        StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure,
+        StateT.pure, StateT.lift, Except.bind, Except.pure, liftM, monadLift,
+        MonadLift.monadLift]
+      simp only [RawExpr.isLit, show Var.ofName "a" = .user "a" from rfl,
+        Bool.false_or, Bool.false_eq_true, if_false, pure, bind, ReaderT.bind, StateT.bind,
+        ReaderT.pure, StateT.pure, StateT.get, ElabM.lift, StateT.lift,
+        Except.bind, Except.pure, marked, ht]
+      rfl)).2.1
+  have hb := scalar_conversion_context_outcome C (.address false) S [("a", .address true)]
+    (T := T) (R := R) (d := .loc rfl rfl) ⟨.name "a", rfl⟩ rfl ht rfl rfl rfl
+    (.cons "a" (.scalar (.ofKind (.address true) _ rfl)) .nil) ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, ctx, _, _⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at ctx
+    exact ctx
+
+private def contractDecl : Decl :=
+  ⟨.contract, "K", none, true, .contract false "K" .none .nil .nil⟩
+private def interfaceDecl : Decl := ⟨.interface, "I", none, true, .interface "I" .nil .nil⟩
+private def udvtDecl : Decl := ⟨.udvt, "W", none, true, .udvt "W" (.int false 256 (by decide))⟩
+private def nominalS : Source.Ctx :=
+  { env := ⟨[contractDecl, interfaceDecl, udvtDecl]⟩, scope := none, locals := [] }
+private def udvtTy : STy := .udvt ⟨none, "W"⟩
+private def udvtSyntax : Syn .typeName := .userType ⟨"W", []⟩
+private def udvtWitness (loc : DataLoc) :
+    ErasedWitness C nominalS loc (.named "uint") .uint [] udvtSyntax udvtTy :=
+  .udvt ⟨"W", []⟩ "W" none true rfl .uint (.integer false 256 (by decide)) (by
+    have narrow : narrowTy? "uint" = none :=
+      Solidity.Correctness.Lowering.Total.RawTypeAgreement.narrowTy?_full (Or.inl rfl)
+    simp only [elabTyW, valueRows?, narrow]
+    rfl)
+
+/-- Contract and interface capture types both erase to address, retaining distinct names. -/
+example : ErasedWitness C nominalS .memory (.named "address") .uint addressRows
+    (.userType ⟨"K", []⟩) (.contract ⟨none, "K"⟩) :=
+  .contract ⟨"K", []⟩ contractDecl rfl (Or.inl rfl) rfl
+example : ErasedWitness C nominalS .memory (.named "address") .uint addressRows
+    (.userType ⟨"I", []⟩) (.contract ⟨none, "I"⟩) :=
+  .contract ⟨"I", []⟩ interfaceDecl rfl (Or.inr rfl) rfl
+
+/-- Erasure composes through fixed and dynamic array layers with exact underlying rows. -/
+example : elabTyW C (.array (.fixed (.named "uint") 2)) =
+    .ok (.array (.fixed .uint 2), []) :=
+  (ErasedWitness.array (.fixed 2 rfl (udvtWitness .storage))).producer C
+example : (Syn.array (.array udvtSyntax (.some (num 2))) .none).tys
+    nominalS.env nominalS.scope .storage =
+      some [.array .storage (.array .storage udvtTy (some 2)) none] :=
+  (ErasedWitness.array (.fixed 2 rfl (udvtWitness .storage))).source C
+
+private def udvtParams : Syn (.list .param) :=
+  .cons (.param (.array udvtSyntax .none) (some .memory) none) .nil
+private def erasedParam : String :=
+  Solidity.Correctness.Lowering.Total.FunctionTypeRefs.Entry.key ⟨.array (.named "uint"), some .memory⟩
+private def erasedFnWitness (leaf : elabTyW C (.named (fnTyStr [erasedParam] [] true)) =
+    .ok (.uint, [("#" ++ fnTyStr [erasedParam] [] true, 0)])) :
+    ErasedWitness C nominalS .memory (.named (fnTyStr [erasedParam] [] true)) .uint
+      [("#" ++ fnTyStr [erasedParam] [] true, 0)]
+      (.fnType udvtParams (some .external) none .nil)
+      (.fn true [.array .memory udvtTy none] [] none) :=
+  .function (some .external) none
+    (.cons (some .memory) (.array ((udvtWitness .memory).spelling C)) .nil)
+    .nil rfl rfl leaf
+
+/-- Function components retain Source nominal identity and the raw underlying spelling. -/
+example (leaf : elabTyW C (.named (fnTyStr [erasedParam] [] true)) =
+    .ok (.uint, [("#" ++ fnTyStr [erasedParam] [] true, 0)])) :
+    (Syn.fnType udvtParams (some .external) none (.nil : Syn (.list .param))).tys
+      nominalS.env nominalS.scope .memory = some [.fn true [.array .memory udvtTy none] [] none] :=
+  (erasedFnWitness leaf).source C
+#guard match elabTyW C (.named (fnTyStr [erasedParam] [] true)) with
+  | .ok (.uint, rows) => rows == [("#" ++ fnTyStr [erasedParam] [] true, 0)]
+  | _ => false
+
+/-- Actual UDVT identifier inference feeds initialized declaration inference. -/
+theorem source_udvt_decl : ∃ d, StmtD.inferSimple nominalS (k := .body) [("w", udvtTy)]
+    (.declVar (.varDecl udvtSyntax none "se1") (.some (.ident "w"))) =
+      some ⟨[("se1", udvtTy), ("w", udvtTy)], d⟩ :=
+  (udvtWitness .memory).infer_decl C [("w", udvtTy)] "se1" none rfl
+    (d := .loc rfl rfl) rfl rfl rfl
+
+/-- A different UDVT identity is refused. -/
+example : StmtD.inferSimple nominalS (k := .body) [("w", .udvt ⟨none, "Other"⟩)]
+    (.declVar (.varDecl udvtSyntax none "se1") (.some (.ident "w"))) = none :=
+  infer_declInit_conversion_refused nominalS _ "se1" (d := .loc rfl rfl) rfl rfl rfl rfl
+/-- UDVT declarations do not implicitly wrap the underlying integer. -/
+example : StmtD.inferSimple nominalS (k := .body) [("w", .int IntTy.u256)]
+    (.declVar (.varDecl udvtSyntax none "se1") (.some (.ident "w"))) = none :=
+  infer_declInit_conversion_refused nominalS _ "se1" (d := .loc rfl rfl) rfl rfl rfl rfl
+/-- Integer declarations do not implicitly unwrap a UDVT initializer. -/
+example : StmtD.inferSimple nominalS (k := .body) [("w", udvtTy)]
+    (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1") (.some (.ident "w"))) = none :=
+  infer_declInit_conversion_refused nominalS _ "se1" (d := .loc rfl rfl) rfl rfl rfl rfl
+/-- The actual inferencer does not implement the separate UDVT wrap judgment. -/
+example : Typed.infer nominalS
+    (.call (.member (.ident "W") "wrap") (.positional (.cons (num 1) .nil))) = none := rfl
+/-- The separate unwrap judgment likewise does not imply actual inference success. -/
+example : Typed.infer (nominalS.at [("w", udvtTy)])
+    (.call (.member (.ident "W") "unwrap") (.positional (.cons (.ident "w") .nil))) = none := rfl
+
+/-- The resolved UDVT declaration refuses the wrong underlying-component premise. -/
+example : nominalS.env.lookupPath nominalS.scope ⟨"W", []⟩ ≠
+    [⟨.udvt, "W", none, true, .udvt "W" .bool⟩] := by
+  intro h
+  cases h
+
+/-- Dynamic mapping keys compose with erased nominal values and retain hash rows. -/
+example : elabTyW C (.mapping (.named "bytes") (.named "uint")) =
+    .ok (.mapping .uint .uint, hashKeyRows) :=
+  (ErasedWitness.bytesMapping (udvtWitness .storage)).producer C
+example : (Syn.mapping (.elem .string (by decide)) none udvtSyntax none).tys
+    nominalS.env nominalS.scope .storage = some [.mapping (.string .memory) udvtTy] :=
+  (ErasedWitness.stringMapping (udvtWitness .storage)).source C
 
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
