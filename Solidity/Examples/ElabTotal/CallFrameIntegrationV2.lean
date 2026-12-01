@@ -1,0 +1,95 @@
+import Solidity.Syntax.Elab.CallFrameIntegrationV2
+
+/-! Executable checks of traced call integration. These exercise Lean's model,
+not an external EVM or the public partial elaborator. -/
+namespace Solidity.Examples.ElabTotal.CallFrameIntegrationV2
+open Solidity ElabCallTrace Semantics
+local instance : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
+
+private def declaration : FunDecl :=
+  { params := [], body := [.decl (.named "uint") "temp" none, .call (.name "f") []] }
+private def contract : Contract := { vars := [], funs := [("padding", { params := [], body := [] }), ("f", declaration)] }
+private def selected : FunDecl := { declaration with payable := true }
+private def scope : ElabScope := { funs := [("f", selected)] }
+private def memo : CallMemo := { starts := [("caller", 3)] }
+private def callbacks : ElabRec contract :=
+  { (default : ElabRec contract) with
+    elabStmtsP := fun _ => fun sc st m =>
+      if sc.top || sc.recs.isEmpty || !m.starts.isEmpty then .error "wrong frame setup"
+      else .ok (([], (st.1, st.2 + 2)), { starts := [("frame", 9)], bodies := m.bodies }) }
+
+/- A fresh recursive call retains the actual declaration, lowering boundaries,
+checked frame state and frame-local memo; only its fresh counter escapes. -/
+#guard match elabCallRetWithTraceV2 contract callbacks "f" [] none 256 false false false false scope ([], 7) memo with
+  | .ok (((_, some e), st), m) =>
+      e.alias == "f" && reprStr e.declaration == reprStr selected &&
+      e.callerIndex == 0 && e.contractIndex == 1 &&
+      decide (e.beforeLower.1 = ([], 7)) && e.beforeLower.2.starts == memo.starts &&
+      e.beforeLower.2.bodies.isEmpty &&
+      e.afterLower.1.2 == e.frameInput.afterLowerCounter &&
+      e.afterLower.1.2 > e.beforeLower.1.2 && e.frameInput.start == 7 &&
+      e.frameOutput.afterLocals.2 == st.2 &&
+      e.frameOutput.afterMemo.starts == [("frame", 9)] &&
+      m.starts == memo.starts && decide (st.1 = [])
+  | _ => false
+
+private def reused : RecFrame :=
+  { name := "f", params := [], rets := [], depth := 4,
+    below := ⟨contract, [], fun _ => Prog.recBase⟩ }
+
+/- A reused frame performs no callback or lowering and produces no new event. -/
+#guard match elabCallRetCoreTraceV2 contract
+    { callbacks with elabStmtsP := fun _ => throw "must not run" }
+    "f" [] none 256 false false false false { scope with recs := [reused] } ([], 7) memo with
+  | .ok (((_, none), st), m) => decide (st = ([], 7)) && m.starts == memo.starts
+  | _ => false
+
+/- Failure of the one eagerly checked frame propagates unchanged. -/
+#guard match elabCallRetWithTraceV2 contract
+    { callbacks with elabStmtsP := fun _ => throw "checked frame failure" }
+    "f" [] none 256 false false false false scope ([], 7) memo with
+  | .error e => e == "checked frame failure"
+  | _ => false
+
+/- Declaration and argument validation still precede frame construction. -/
+#guard match elabCallRetCoreTraceV2 contract callbacks "missing" [] none 256 false false false false scope ([], 7) memo with
+  | .error e => e == "missing is not a function declared before this one"
+  | _ => false
+
+#guard match elabCallRetCoreTraceV2 contract callbacks "f" [.num 1] none 256 false false false false scope ([], 7) memo with
+  | .error e => e == "f takes 0 arguments, not 1"
+  | _ => false
+
+/- A reused frame with the wrong intrinsic context is rejected before the callback. -/
+#guard match elabCallRetCoreTraceV2 contract callbacks "f" [] none
+    256 false false false false
+    { scope with recs := [{ reused with below := ⟨contract, [.val .bool], fun _ => Prog.recBase⟩ }] }
+    ([], 7) memo with
+  | .error e => e == "internal: f's recursive frame has another context"
+  | _ => false
+
+private def scalarDecl : FunDecl :=
+  { params := [("x", .prim .uint)], rets := [("y", .prim .uint)],
+    body := [.call (.name "f") [.name "x"]] }
+private def scalar : Contract := { vars := [], funs := [("f", scalarDecl)] }
+private def scalarCallbacks : ElabRec scalar := { (default : ElabRec scalar) with elabStmtsP := fun _ => pure [] }
+
+/- Scalar parameter and return slots are captured in order in the fresh frame. -/
+#guard match elabCallRetCoreTraceV2 scalar scalarCallbacks "f" [.num 2] none
+    256 false false false false { funs := scalar.funs } ([], 7) memo with
+  | .ok (((_, some e), _), _) =>
+      e.parameterNames == [Var.fresh "se" 7] && e.returnNames == [Var.fresh "se" 8] &&
+      e.frameContext == [.val .uint, .val .uint]
+  | _ => false
+
+/- The corresponding reused scalar frame consumes neither fresh slot. -/
+#guard match elabCallRetCoreTraceV2 scalar scalarCallbacks "f" [.num 2] none
+    256 false false false false
+    { funs := scalar.funs, recs := [
+      { name := "f", params := [.ofName "arg"], rets := [.ofName "ret"], depth := 4,
+        below := ⟨scalar, [.val .uint, .val .uint], fun _ => Prog.recBase⟩ }] }
+    ([], 7) memo with
+  | .ok (((_, none), st), _) => st.2 == 7
+  | _ => false
+
+end Solidity.Examples.ElabTotal.CallFrameIntegrationV2
