@@ -33,7 +33,7 @@ theorem constructionProgSyntax_of : {Γ Δ : Ctx} → (P : Prog C Γ Δ) →
       cases hp : compileProg b head.frag P with
       | none => simp only [hs, hp, Option.bind_eq_bind, Option.bind_some, Option.bind_none, reduceCtorEq] at he
       | some tail =>
-        simp only [hs, hp, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at he
+        simp only [hs, hp, Option.bind_eq_bind, Option.bind_some] at he
         cases he
         have ht := constructionProgSyntax_of P (AliasEnv.ofFrag head.frag)
         rw [AliasEnv.toFrag_ofFrag] at ht
