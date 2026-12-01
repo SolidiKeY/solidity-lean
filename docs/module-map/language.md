@@ -240,7 +240,7 @@ commands; it never enters the core import graph.
 | `Examples/ElabTotal/MeasureV2.lean` | A knot run and its equation; the two documented cycles as ascents in `rank`; the call arm's body scopes below it. |
 | `Syntax/Elab/MeasureV3.lean` | Reexports the weighted foundation and Stmt-free narrowing bounds; the final all-arm rank remains to be established. |
 | `Syntax/Elab/MeasureV3/Foundation.lean` | Parameterized weighted expression maxima, scope-first body-entry decrease, and preprocessing bounds. |
-| `Syntax/Elab/MeasureV3/Narrow.lean` | Exposes existing narrowing height bounds for weighted rank composition. |
+| `Syntax/Elab/MeasureV3/Narrow.lean` | Byte-to-narrow composition and additive own-expression bounds, including unchanged quantified invariants and declaring send targets. |
 | `Examples/ElabTotal/MeasureV3.lean` | Synthetic-edge boundary checks: actual block hoisting cannot return the counterexample’s source loop, and actual assignment hoisting cannot manufacture its revert statement. |
 | `Correctness/Elab/KnotEdges.lean` | Actual knot block/leaf callback equations and the frozen lowering and assignment-expression directions; no global stability or measure claim. |
 | `Examples/ElabTotal/KnotEdges.lean` | Frozen MeasureV2 callback boundaries over all local/memo states, including the block's actual children, and headline axiom checks. |
