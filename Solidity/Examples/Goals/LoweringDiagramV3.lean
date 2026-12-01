@@ -7,7 +7,7 @@ namespace Solidity.Correctness.Lowering.Sim.Coverage
 
 open Solidity.Goals.Shrink.Lowering
 
-/-- The proof-side H1182 boundary is the reviewed goal-side boundary. -/
+/-- The proof-side boundary is the reviewed goal-side boundary. -/
 theorem threadedV2_eq (b : Body) (u : Emitted) :
     ThreadedV2 b u = Solidity.Goals.Shrink.Lowering.ThreadedV2 b u := by
   cases hs : b.site <;>
@@ -64,7 +64,7 @@ example [FreshNames] (D : Diagram) :
     Solidity.Correctness.Lowering.Sim.Coverage.TotalV2 D = D.TotalV2 :=
   Solidity.Correctness.Lowering.Sim.Coverage.totalV2_eq D
 
-/-- The original H1182 request placement is exactly the goal-side boundary. -/
+/-- The original request placement is exactly the goal-side boundary. -/
 example (b : Body) (u : Emitted) : ThreadedV2 b u =
     (Threaded b u ∧ u.Γ = (Solidity.Correctness.Lowering.Sim.request b u).context.ctx ∧
       u.output.names = (Solidity.Correctness.Lowering.Sim.request b u).context.names) :=
