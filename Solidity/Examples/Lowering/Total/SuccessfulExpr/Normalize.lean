@@ -97,6 +97,131 @@ example : ∃ d, Typed.inferN 3 structΓ (.call (.ident "S") (.positional struct
 #guard (Typed.inferN 3 structΓ (.call (.ident "S")
   (.positional (.cons (.lit (.num (.dec 1 0 0))) .nil)))).isNone
 
+private def structTypes : List STy := [.bool]
+private def structTypedArgs : TypedArgs structΓ structArgs structTypes :=
+  ((TypedArgs.inferN 2 structΓ structArgs).get (by decide)).2
+private def structTyped : Typed structΓ (.call (.ident "S") (.positional structArgs))
+    (.struct .memory ⟨none, "S"⟩) := .structNew rfl rfl structTypedArgs rfl
+private def structBuilt (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr structΓ.env structΓ.tys (.struct .memory ⟨none, "S"⟩) :=
+  ⟨structTyped.toR, Decode.AnnotatedExpr.Mode.node false (fun _ => mode)⟩
+private def structFuns : List (Name × FunDecl) :=
+  [("S", { params := [("a", .prim .bool)], body := [] })]
+
+-- Join actual named production to the selected struct derivation and full member modes.
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    (.named "S" ["a"] [.bool true] : RawExpr).orderNamed structFuns =
+        .ok (.call "S" [.bool true]) ∧
+      ExprX T [] (.call "S" [.bool true]) (.call (.ident "S") (.positional structArgs)) ∧
+      Typed.inferN 3 structΓ (.call (.ident "S") (.positional structArgs)) =
+        some ⟨.struct .memory ⟨none, "S"⟩, structTyped⟩ ∧
+      (∀ path, (structBuilt mode).mode (0 :: path) = mode path) := by
+  have h := orderNamed_struct_infer_eval (Γ := structΓ) (T := T) (R := [])
+    (funs := structFuns) (f := "S") (g := "S") (ns := ["a"]) (args := [.bool true])
+    (da := structTypedArgs) (n := 2) (fs := [("a", .bool)])
+    rfl rfl rfl rfl rfl (.cons (.bool true) .nil) rfl rfl rfl rfl rfl mode false
+  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+
+-- Member conversion is a helper edge, with the original boolean expression at [0,0].
+example (mode : Decode.AnnotatedExpr.Mode) :
+    (structBuilt mode).at [0, 0] = some
+      ⟨.bool, ⟨.bool true, mode.child 0⟩⟩ := rfl
+
+-- All fields are evaluated and checked before the unchanged allocation action runs.
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob structΓ.env) (F : Fr)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (structBuilt mode).eval G F 4 plan known =
+      (do pure (.val (← allocRef (Data.struct
+        (.cons (.val (.bool true)) .nil))))) := by
+  cases known <;> rfl
+
+-- The real helper timeout precedes allocation; named success cannot bypass it.
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob structΓ.env) (F : Fr) :
+    (structBuilt mode).eval G F 1 = EM.halt .timeout := rfl
+
+-- Missing raw values pass the names guard and pad zero, which Source then refuses.
+example : (.named "S" ["a"] [] : RawExpr).orderNamed structFuns =
+    .ok (.call "S" [.num 0]) := rfl
+#guard (Typed.inferN 3 structΓ (.call (.ident "S")
+  (.positional (.cons (.lit (.num (.dec 0 0 0))) .nil)))).isNone
+
+private def structEntry : CallSpelling :=
+  ⟨"#struct", fun _ => some (.call (.ident "S") (.positional structArgs))⟩
+-- A registry can generate a member while named selection omits an opaque raw payload.
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.named "#struct" [] [.binop .addW (.num 1) (.num 2)] : RawExpr).orderNamed
+        [("#struct", { params := [], body := [] })] = .ok (.call "#struct" []) ∧
+      ExprX T [structEntry] (.call "#struct" [])
+        (.call (.ident "S") (.positional structArgs)) ∧
+      Typed.inferN 3 structΓ (.call (.ident "S") (.positional structArgs)) =
+        some ⟨.struct .memory ⟨none, "S"⟩, dt⟩ := by
+  have h := orderNamed_claimed_struct_infer_eval (Γ := structΓ) (T := T) (R := [structEntry])
+    (funs := [("#struct", { params := [], body := [] })]) (f := "#struct") (g := "#struct")
+    (ns := []) (args := [.binop .addW (.num 1) (.num 2)]) (target := "S")
+    (da := structTypedArgs) (n := 2) (fs := [("a", .bool)])
+    rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl mode false
+  exact ⟨_, h.1, h.2.1, h.2.2.1⟩
+
+private def selectedStructRec (C : Contract) (rc : ElabRec C)
+    (st' : ECtx × Nat) (memo' : CallMemo) (out : RawExpr) : ElabRec C :=
+  { rc with hoist := fun
+      | .call "S" [.bool true] => fun _ _ _ => .ok ((([], out), st'), memo')
+      | _ => throw "unexpected selected struct callback" }
+
+-- The real unresolved named-struct hoist uses C's field selection and preserves
+-- the callback's actual output state/memo, rather than a declared-function surrogate.
+example (C : Contract) [FreshNames] (rc : ElabRec C)
+    (fields : (C.structFields "S").map Prod.fst = ["a"])
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo)
+    (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, hoistWith C (selectedStructRec C rc st' memo' (.call "S" [.bool true]))
+        (.named "S" ["a"] [.bool true]) sc st memo =
+          .ok ((([], .call "S" [.bool true]), st'), memo') ∧
+      ExprX T [] (.call "S" [.bool true]) (.call (.ident "S") (.positional structArgs)) ∧
+      Typed.inferN 3 structΓ (.call (.ident "S") (.positional structArgs)) =
+        some ⟨.struct .memory ⟨none, "S"⟩, dt⟩ ∧
+      (∀ path, (structBuilt mode).mode (0 :: path) = mode path) := by
+  have h := named_struct_callback_infer_eval (Γ := structΓ) (T := T) (R := []) C
+    (selectedStructRec C rc st' memo' (.call "S" [.bool true])) "S" ["a"] [.bool true]
+    sc st st' memo memo' [] (.call "S" [.bool true]) (da := structTypedArgs) (n := 2)
+    (fs := [("a", .bool)])
+    (by rw [fields]; rfl) (by rw [fields]; rfl) (by rw [fields]; rfl)
+    (by simp only [fields]; rfl) (.call "S" rfl (.cons (.bool true) .nil))
+    rfl rfl rfl rfl rfl mode false
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+
+-- That same real callback may return a registered spelling with generated arguments.
+example (C : Contract) [FreshNames] (rc : ElabRec C)
+    (fields : (C.structFields "S").map Prod.fst = ["a"])
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo)
+    (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, hoistWith C (selectedStructRec C rc st' memo' (.call "#struct" []))
+        (.named "S" ["a"] [.bool true]) sc st memo =
+          .ok ((([], .call "#struct" []), st'), memo') ∧
+      ExprX T [structEntry] (.call "#struct" [])
+        (.call (.ident "S") (.positional structArgs)) ∧
+      Typed.inferN 3 structΓ (.call (.ident "S") (.positional structArgs)) =
+        some ⟨.struct .memory ⟨none, "S"⟩, dt⟩ := by
+  have h := named_struct_callback_infer_eval (Γ := structΓ) (T := T) (R := [structEntry]) C
+    (selectedStructRec C rc st' memo' (.call "#struct" [])) "S" ["a"] [.bool true]
+    sc st st' memo memo' [] (.call "#struct" []) (da := structTypedArgs) (n := 2)
+    (fs := [("a", .bool)])
+    (by rw [fields]; rfl) (by rw [fields]; rfl) (by rw [fields]; rfl)
+    (by simp only [fields]; rfl) (.claimed rfl rfl)
+    rfl rfl rfl rfl rfl mode false
+  exact ⟨_, h.1, h.2.1, h.2.2.1⟩
+
+-- Even valid struct/name/effect guards do not suppress a callback's actual error.
+example (C : Contract) [FreshNames] (rc : ElabRec C)
+    (fields : (C.structFields "S").map Prod.fst = ["a"])
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hoistWith C (rejectingRec C rc) (.named "S" ["a"] [.bool true]) sc st memo =
+      .error "child callback" := by
+  change (if ((C.structFields "S").map Prod.fst).isEmpty then throw _ else _ :
+    ElabM (SProg C × RawExpr)) sc st memo = _
+  simp only [fields]
+  rfl
+
 -- A real successful struct callback on exactly the declaration-ordered call.
 example (C : Contract) [FreshNames] (rc : ElabRec C)
     (hC : (C.structFields "S").map (·.1) = ["a", "b"])
@@ -281,6 +406,54 @@ example (C : Contract) (T : Decode.Tables) (R : Registry) {U t} (lookup : T.type
       Nonempty (Decode.SuccessfulExpr.Input T R C (.newArr U (.num 3)) (.call (.new t) (.positional (.cons (Decode.num 3) .nil)))) :=
   orderNamed_newArr C rfl lookup (.existing (.num 3))
 
+private def arrayName : Syn .typeName := .array (.elem .bool) .none
+private def arrayTables : Decode.Tables :=
+  { Decode.tables1 with typeName := fun _ => some arrayName }
+private def arraySize : Typed Γ (Decode.num 3) (.rational (Q.ofInt 3)) :=
+  ((Typed.inferN 1 Γ (Decode.num 3)).get (by decide)).2
+private def arrayTyped : Typed Γ (.call (.new arrayName)
+    (.positional (.cons (Decode.num 3) .nil))) (.array .memory .bool none) :=
+  .newArray rfl rfl arraySize rfl
+private def arrayBuilt (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.array .memory .bool none) :=
+  ⟨arrayTyped.toR, Decode.AnnotatedExpr.Mode.node true (fun _ => mode)⟩
+
+-- A non-v1 type table joins actual allocation normalization, Source inference and size modes.
+example (C : Contract) (R : Registry) (mode : Decode.AnnotatedExpr.Mode) :
+    (.newArr (.array (.named "bool")) (.num 3) : RawExpr).orderNamed [] =
+        .ok (.newArr (.array (.named "bool")) (.num 3)) ∧
+      Nonempty (Decode.SuccessfulExpr.Input arrayTables R C
+        (.newArr (.array (.named "bool")) (.num 3))
+        (.call (.new arrayName) (.positional (.cons (Decode.num 3) .nil)))) ∧
+      Typed.inferN 2 Γ (.call (.new arrayName) (.positional (.cons (Decode.num 3) .nil))) =
+        some ⟨.array .memory .bool none, arrayTyped⟩ ∧
+      (arrayBuilt mode).at [0] = some ⟨.rational (Q.ofInt 3), ⟨arraySize.toR, mode⟩⟩ := by
+  have h := orderNamed_newArr_infer_eval (Γ := Γ) (T := arrayTables) (R := R) C
+    (funs := []) (U := .array (.named "bool")) (raw := .num 3) (raw' := .num 3)
+    (d := arraySize) (n := 1)
+    rfl rfl (.existing (.num 3)) rfl rfl rfl rfl mode true
+  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+
+-- Successful evaluation keeps the real heap allocation rather than a pure reference claim.
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (arrayBuilt mode).eval G F 3 plan known =
+      (do pure (.val (← allocRef (← EM.lift (newData (.array .memory .bool none) 3))))) := by
+  cases known <;> rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr) :
+    (arrayBuilt mode).eval G F 1 = EM.halt .timeout := rfl
+
+private def largeSize : Typed Γ (Decode.num 18446744073709551616)
+    (.rational (Q.ofInt 18446744073709551616)) :=
+  ((Typed.inferN 1 Γ (Decode.num 18446744073709551616)).get (by decide)).2
+private def largeArray : Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.array .memory .bool none) :=
+  ⟨(Typed.newArray (Γ := Γ) (t := arrayName) rfl rfl largeSize rfl).toR, fun _ => false⟩
+-- A successfully inferred length at exactly 2^64 still panics before allocation.
+example : (Typed.inferN 2 Γ (.call (.new arrayName)
+    (.positional (.cons (Decode.num 18446744073709551616) .nil)))).isSome = true := rfl
+example (G : Glob Γ.env) (F : Fr) :
+    largeArray.eval G F 3 = EM.lift (panic .alloc) := rfl
+
 -- Positional calls and pre-existing modular nodes take distinct producer root paths.
 example (T : Decode.Tables) (R : Registry) (hc : R.claims "f" = false) :
     (RawExpr.call "f" [.num 1,.num 2]).orderNamed funs = .ok (.call "f" [.num 1,.num 2]) ∧
@@ -456,6 +629,56 @@ example (C : Contract) (T : Decode.Tables) :
     rfl rfl rfl rfl common8 rfl rfl (fun _ => true) (fun _ => false) true
   exact ⟨_, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1⟩
 
+private def boolAssignΓ : Source.Ctx := { Γ with locals := [("x", .bool)] }
+private def boolAssignLoc : Source.LVal boolAssignΓ (.ident "x") .bool :=
+  ((Source.LVal.inferN 3 boolAssignΓ (.ident "x")).get (by decide)).2
+private def boolAssignRhs : Typed boolAssignΓ (.lit (.bool true)) .bool :=
+  ((Typed.inferN 3 boolAssignΓ (.lit (.bool true))).get (by decide)).2
+private def boolAssigned : Typed boolAssignΓ (.assign .assign (.ident "x") (.lit (.bool true))) .bool :=
+  .assign boolAssignLoc boolAssignRhs rfl rfl
+private def boolAssignBuilt (locationMode valueMode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr boolAssignΓ.env boolAssignΓ.tys .bool :=
+  Decode.AnnotatedExpr.Expr.assign false ⟨boolAssignLoc.toR, locationMode⟩
+    ((⟨boolAssignRhs.toR, valueMode⟩ : Decode.AnnotatedExpr.Expr boolAssignΓ.env boolAssignΓ.tys .bool).convert false (.inl rfl))
+
+-- Independent normalized carriers and actual immediate inference construct the real assignment.
+example (C : Contract) (T : Decode.Tables) (R : Registry)
+    (locationMode valueMode : Decode.AnnotatedExpr.Mode) :
+    (.assign (.name "x") (.bool true) : RawExpr).orderNamed [] =
+        .ok (.assign (.name "x") (.bool true)) ∧
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.assign (.name "x") (.bool true))
+        (.assign .assign (.ident "x") (.lit (.bool true)))) ∧
+      Typed.inferN 4 boolAssignΓ (.assign .assign (.ident "x") (.lit (.bool true))) =
+        some ⟨.bool, boolAssigned⟩ ∧
+      (boolAssignBuilt locationMode valueMode).erase = boolAssigned.toR ∧
+      (boolAssignBuilt locationMode valueMode).at [1, 0] =
+        some ⟨.bool, ⟨boolAssignRhs.toR, valueMode⟩⟩ := by
+  have h := orderNamed_assign_infer_eval (Γ := boolAssignΓ) (T := T) (R := R) C
+    (funs := []) (l := .name "x") (r := .bool true)
+    (lhs := boolAssignLoc) (rhs := boolAssignRhs) (n := 3)
+    rfl rfl (.existing (.name "x")) (.existing (.bool true))
+    rfl rfl rfl rfl locationMode valueMode false
+  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.1⟩
+
+-- Full computation retains the actual local write and result; this is not just a value check.
+example (locationMode valueMode : Decode.AnnotatedExpr.Mode)
+    (G : Glob boolAssignΓ.env) (F : Fr) :
+    (boolAssignBuilt locationMode valueMode).eval G F 4 = (do
+      Source.writeLoc {F with checked := false} 3 (.local .here) (.bool true)
+      pure (.val (.bool true))) := by
+  rw [boolAssignBuilt, Decode.AnnotatedExpr.Expr.eval_assign]
+  rfl
+
+-- The RHS helper's zero horizon fails before resolving or writing the local.
+example (locationMode valueMode : Decode.AnnotatedExpr.Mode)
+    (G : Glob boolAssignΓ.env) (F : Fr) :
+    (boolAssignBuilt locationMode valueMode).eval G F 1 = EM.halt .timeout := rfl
+
+-- Raw normalization success does not erase the actual implicit-conversion refusal.
+example : (.assign (.name "x") (.num 1) : RawExpr).orderNamed [] =
+    .ok (.assign (.name "x") (.num 1)) := rfl
+#guard (Typed.inferN 4 boolAssignΓ (.assign .assign (.ident "x") (Decode.num 1))).isNone
+
 -- Both pipelines evaluate that constructed unchecked parent to uint8 zero.
 example (G : Glob Γ.env) (F : Fr) : wrappingBytes.eval G F 6 =
     pure (.val (intWrap IntTy.u8 0)) := by
@@ -533,5 +756,203 @@ example (C : Contract) (T : Decode.Tables) :
 example (G : Glob Γ.env) (F : Fr) : checkedChild.eval G F 10 = EM.lift (panic .arithmetic) := by
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
   cases pipeline <;> rfl
+
+private def dBool (v : Bool) : Typed Γ (.lit (.bool v)) .bool :=
+  ((Typed.inferN 4 Γ (.lit (.bool v))).get (by rfl)).2
+private def selectedBranch (v : Bool) : Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.int IntTy.u8) :=
+  Decode.AnnotatedExpr.Expr.conditional true ⟨(dBool v).toR, fun _ => false⟩
+    (((⟨d255.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr Γ.env Γ.tys _).convert true mobile_conv).convert true (common?_left common8))
+    (((⟨dSub.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr Γ.env Γ.tys _).convert true mobile_conv).convert true (common?_right common8))
+
+-- The actual inferred conditional retains both conversions and every child mode.
+example (C : Contract) (T : Decode.Tables) (v : Bool) :
+    ∃ dt, Typed.inferN 5 Γ (.cond (.lit (.bool v)) (byteSyntax 255)
+        (.addSub .sub (byteSyntax 1) (byteSyntax 255))) = some ⟨.int IntTy.u8, dt⟩ ∧
+      (selectedBranch v).erase = dt.toR ∧
+      (selectedBranch v).mode [0] = false ∧ (selectedBranch v).mode [2, 0, 0] = true := by
+  have h := orderNamed_ternary_infer_eval (Γ := Γ) (T := T) (R := [byteEntry]) C
+    (funs := []) (c := .bool v) (a := .call "byte" [.num 255])
+    (b := .binop .sub (.call "byte" [.num 1]) (.call "byte" [.num 255]))
+    (dc := dBool v) (da := d255) (db := dSub) (n := 4) rfl rfl rfl
+    (.existing (.bool v)) (.existing (.claimed rfl rfl))
+    (.existing (.binop rfl (.claimed rfl rfl) (.claimed rfl rfl) rfl))
+    rfl rfl rfl common8 (fun _ => false) (fun _ => true) (fun _ => true) true
+  exact ⟨_, h.2.2.1, h.2.2.2.1, rfl, rfl⟩
+
+-- The unselected checked underflow never executes, in either pipeline.
+example (G : Glob Γ.env) (F : Fr) :
+    (selectedBranch true).eval G F 12 = pure (.val (intWrap IntTy.u8 255)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+
+-- Selecting the same checked branch retains its arithmetic refusal.
+example (G : Glob Γ.env) (F : Fr) :
+    (selectedBranch false).eval G F 12 = EM.lift (panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+
+private def panicBoolSyntax : Syn .expr :=
+  .equality .eq (.addSub .sub (byteSyntax 1) (byteSyntax 255)) (byteSyntax 1)
+private def dPanicBool : Typed Γ panicBoolSyntax .bool :=
+  ((Typed.inferN 5 Γ panicBoolSyntax).get (by rfl)).2
+private def logicalBuilt (disjunction first : Bool) : Decode.AnnotatedExpr.Expr Γ.env Γ.tys .bool :=
+  Decode.AnnotatedExpr.Expr.binary (if disjunction then .or else .and) true
+    ⟨(dBool first).toR, fun _ => false⟩ ⟨dPanicBool.toR, fun _ => true⟩
+
+-- Both operands are actually inferred, including the branch that may not run.
+example (C : Contract) (T : Decode.Tables) (disjunction first : Bool) :
+    ∃ dt, Typed.inferN 6 Γ (if disjunction then .or (.lit (.bool first)) panicBoolSyntax
+        else .and (.lit (.bool first)) panicBoolSyntax) = some ⟨.bool, dt⟩ ∧
+      (logicalBuilt disjunction first).erase = dt.toR ∧
+      (logicalBuilt disjunction first).mode [0] = false ∧
+      (logicalBuilt disjunction first).mode [1] = true := by
+  have h := orderNamed_logical_infer_eval (Γ := Γ) (T := T) (R := [byteEntry]) C disjunction
+    (funs := []) (a := .bool first)
+    (b := .binop .eqB (.binop .sub (.call "byte" [.num 1]) (.call "byte" [.num 255]))
+      (.call "byte" [.num 1])) (da := dBool first) (db := dPanicBool) (n := 5)
+    (by cases disjunction <;> rfl) (by cases disjunction <;> rfl)
+    (.existing (.bool first))
+    (.existing (.binop rfl (.binop rfl (.claimed rfl rfl) (.claimed rfl rfl) rfl)
+      (.claimed rfl rfl) rfl)) rfl rfl (fun _ => false) (fun _ => true) true
+  cases disjunction <;> exact ⟨_, h.2.2.1, h.2.2.2.1, rfl, rfl⟩
+
+-- True disjunction and false conjunction skip the same checked-underflow operand.
+example (G : Glob Γ.env) (F : Fr) (disjunction : Bool) :
+    (logicalBuilt disjunction disjunction).eval G F 12 = pure (.val (.bool disjunction)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> cases disjunction <;> rfl
+
+-- The opposite first value evaluates the right operand and preserves its panic.
+example (G : Glob Γ.env) (F : Fr) (disjunction : Bool) :
+    (logicalBuilt disjunction (!disjunction)).eval G F 12 = EM.lift (panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> cases disjunction <;> rfl
+
+-- Short-circuiting still needs the actual immediate child tick.
+example (G : Glob Γ.env) (F : Fr) (disjunction : Bool) :
+    (logicalBuilt disjunction disjunction).eval G F 1 = EM.halt .timeout := by
+  cases disjunction <;> rfl
+
+private def modTerms : Syn (.list .expr) :=
+  .cons (Decode.num 1) (.cons (Decode.num 2) (.cons (Decode.num 5) .nil))
+private def modTypes : List STy :=
+  [.rational (Q.ofInt 1), .rational (Q.ofInt 2), .rational (Q.ofInt 5)]
+private def dModArgs : TypedArgs Γ modTerms modTypes :=
+  ((TypedArgs.inferN 4 Γ modTerms).get (by rfl)).2
+private def namedModDecl : FunDecl :=
+  { params := [("a", .prim .uint), ("b", .prim .uint), ("k", .prim .uint)], body := [] }
+private def modBuilt (mode : Decode.AnnotatedExpr.Mode) :=
+  Decode.AnnotatedExpr.Expr.builtin true .addmod ⟨dModArgs.toR, mode⟩ (by rfl)
+
+-- Declaration order, original recursive fuel and actual child inference are joined.
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.named "addmod" ["k", "b", "a"] [.num 5, .num 2, .num 1] : RawExpr).orderNamed
+        [("addmod", namedModDecl)] = .ok (.call "addmod" [.num 1, .num 2, .num 5]) ∧
+      Typed.inferN 5 Γ (.call (.ident "addmod") (.positional modTerms)) =
+        some ⟨.int IntTy.u256, dt⟩ ∧ (modBuilt mode).erase = dt.toR ∧
+      (∀ path, (modBuilt mode).mode (0 :: path) = mode path) := by
+  have h := orderNamed_builtin_infer_eval (Γ := Γ) (T := T) (R := [])
+    (funs := [("addmod", namedModDecl)]) (f := "addmod") (g := "addmod")
+    (ns := ["k", "b", "a"]) (args := [.num 5, .num 2, .num 1]) (d := namedModDecl)
+    (da := dModArgs) (n := 4) rfl rfl (by simp [namedModDecl, RawExpr.hasIncDec, RawExpr.any]) rfl
+    rfl (.cons (.num 1) (.cons (.num 2) (.cons (.num 5) .nil))) rfl rfl rfl rfl mode true
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
+
+-- Both pipelines evaluate the declaration-ordered operands, not their original order.
+example (G : Glob Γ.env) (F : Fr) (mode : Decode.AnnotatedExpr.Mode) :
+    (modBuilt mode).eval G F 10 = pure (.val (intWrap IntTy.u256 3)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+
+-- A missing zipped value is really padded with zero; Source may still refuse it.
+example : (.named "addmod" ["a", "b", "k"] [.num 1, .num 2] : RawExpr).orderNamed
+      [("addmod", namedModDecl)] = .ok (.call "addmod" [.num 1, .num 2, .num 0]) ∧
+    Typed.inferN 5 Γ (.call (.ident "addmod") (.positional
+      (.cons (Decode.num 1) (.cons (Decode.num 2) (.cons (Decode.num 0) .nil))))) = none := by
+  constructor
+  · apply (orderNamed_named_run _ _ _ _ _ _ namedModDecl rfl).mpr
+    exact ⟨rfl, rfl, _, rfl, rfl⟩
+  · rfl
+
+private def namedBuiltinEntry : CallSpelling :=
+  ⟨"#named", fun _ => some (.call (.ident "addmod") (.positional modTerms))⟩
+
+-- An opaque registered payload need not have a typed child or match Source arity.
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.named "#named" [] [.binop .addW (.num 1) (.num 2)] : RawExpr).orderNamed
+        [("#named", { params := [], body := [] })] = .ok (.call "#named" []) ∧
+      ExprX T [namedBuiltinEntry] (.call "#named" [])
+        (.call (.ident "addmod") (.positional modTerms)) ∧
+      Typed.inferN 5 Γ (.call (.ident "addmod") (.positional modTerms)) =
+        some ⟨.int IntTy.u256, dt⟩ ∧ (modBuilt mode).erase = dt.toR := by
+  have h := orderNamed_claimed_builtin_infer_eval (Γ := Γ) (T := T) (R := [namedBuiltinEntry])
+    (funs := [("#named", { params := [], body := [] })]) (f := "#named") (g := "#named")
+    (ns := []) (args := [.binop .addW (.num 1) (.num 2)]) (target := "addmod")
+    (da := dModArgs) (n := 4) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl mode true
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+
+private def internalTypes : List STy := [.rational (Q.ofInt 1), .rational (Q.ofInt 2)]
+private def internalArgs : TypedArgs callΓ nums12 internalTypes :=
+  ((TypedArgs.inferN 3 callΓ nums12).get (by rfl)).2
+private def internalDecl : Decl := (callΓ.functions "f")[0]'(by decide)
+private theorem internalSelected :
+    (callΓ.functions "f").filter (CalleeSelection.fits callΓ internalTypes) = [internalDecl] := rfl
+private theorem internalSig :
+    internalDecl.fnSig callΓ.env = some ([.int IntTy.u256, .int IntTy.u256], []) := rfl
+private def internalBuilt (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr callΓ.env callΓ.tys (.tuple []) :=
+  ⟨(CalleeSelection.typedCall internalArgs internalSelected internalSig).toR,
+    Decode.AnnotatedExpr.Mode.node false (fun _ => mode)⟩
+
+-- The actual selected declaration and conversions join named ordering and inference.
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.named "f" ["b", "a"] [.num 2, .num 1] : RawExpr).orderNamed funs =
+        .ok (.call "f" [.num 1, .num 2]) ∧
+      Typed.inferN 4 callΓ (.call (.ident "f") (.positional nums12)) = some ⟨.tuple [], dt⟩ ∧
+      (internalBuilt mode).erase = dt.toR ∧
+      (∀ path, (internalBuilt mode).mode (0 :: path) = mode path) := by
+  have h := orderNamed_internal_infer_eval (Γ := callΓ) (T := T) (R := [])
+    (funs := funs) (f := "f") (g := "f") (d := (funs[0]).2)
+    (ns := ["b", "a"]) (args := [.num 2, .num 1]) (da := internalArgs) (n := 3)
+    rfl rfl (by simp [funs, RawExpr.hasIncDec, RawExpr.any]) children12 rfl
+    (.cons (.num 1) (.cons (.num 2) .nil)) rfl internalSelected internalSig mode false
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1⟩
+
+-- Helper conversions keep the rational expression at its real indexed occurrence.
+example (mode : Decode.AnnotatedExpr.Mode) :
+    (internalBuilt mode).at [0, 0] = some
+      ⟨.rational (Q.ofInt 1), ⟨.const (Q.ofInt 1), mode.child 0⟩⟩ := rfl
+
+-- The argument helper's zero fuel is not bypassed by internal dispatch.
+example (G : Glob callΓ.env) (F : Fr) (mode : Decode.AnnotatedExpr.Mode) :
+    (internalBuilt mode).eval G F 1 = EM.halt .timeout := rfl
+
+-- Real dispatch still refuses a missing callee body, after converting the arguments.
+example (G : Glob callΓ.env) (F : Fr) (mode : Decode.AnnotatedExpr.Mode)
+    (missing : G.prog.body (G.dispatchFn F.contract internalDecl) = none) :
+    (internalBuilt mode).eval G F 6 = EM.halt (.stuck "function without a body") := by
+  change (do
+    let (r, _) ← EM.sub (L0 callΓ.env)
+      (Source.callInternal G {F with checked := false} 5 internalDecl
+        (.cons (intWrap IntTy.u256 1) (.cons (intWrap IntTy.u256 2) .nil)) [] none true)
+    pure r) = _
+  rw [Source.callInternal, missing]
+  rfl
+
+private def internalEntry : CallSpelling :=
+  ⟨"#internal", fun _ => some (.call (.ident "f") (.positional nums12))⟩
+
+-- Registration may generate two typed arguments from an empty selected raw list.
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt, (.named "#internal" [] [.binop .addW (.num 1) (.num 2)] : RawExpr).orderNamed
+        [("#internal", { params := [], body := [] })] = .ok (.call "#internal" []) ∧
+      ExprX T [internalEntry] (.call "#internal" []) (.call (.ident "f") (.positional nums12)) ∧
+      Typed.inferN 4 callΓ (.call (.ident "f") (.positional nums12)) = some ⟨.tuple [], dt⟩ ∧
+      (internalBuilt mode).erase = dt.toR := by
+  have h := orderNamed_claimed_internal_infer_eval (Γ := callΓ) (T := T) (R := [internalEntry])
+    (funs := [("#internal", { params := [], body := [] })]) (f := "#internal") (g := "#internal")
+    (ns := []) (args := [.binop .addW (.num 1) (.num 2)]) (target := "f") (da := internalArgs) (n := 3)
+    rfl rfl rfl rfl rfl rfl rfl internalSelected internalSig mode false
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
 
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
