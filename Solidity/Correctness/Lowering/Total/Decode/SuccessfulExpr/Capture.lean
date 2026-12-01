@@ -546,9 +546,137 @@ inductive ParamSpelling : List String → Syn (.list .param) → Prop where
       ParamSpelling (FunctionTypeRefs.Entry.key ⟨raw, loc⟩ :: ss) (.cons (.param t loc none) ts)
 end
 
-/-- Scalar, enum and function correspondence retains every metadata row. Nominal
-identity and function component types come from actual Source child equations;
-reference capture correspondence remains a separate obligation. -/
+/-- Elementary model types and complete declaration rows, before capture.
+These fixed outputs prevent primitive-name enum shadowing from changing the interpretation. -/
+inductive AtomModel : Source.Elem → Ty → List (String × Nat) → Prop where
+  | boolean : AtomModel .bool .bool []
+  | integer (signed : Bool) (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) :
+      AtomModel (.int signed bits valid) (.prim (if signed then .int else .uint))
+        (if bits = 256 then [] else [("", bits)])
+  | address : AtomModel .address .uint addressRows
+  | payable : AtomModel .addressPayable .uint addressRows
+  | fixedBytes (n : Nat) (valid : 1 ≤ n ∧ n ≤ 32) :
+      AtomModel (.fixedBytes n valid) .uint
+        ((if n < 32 then [("", 8 * n)] else []) ++ [("#bytes", n)])
+  | bytes : AtomModel .bytes (.array .uint) dynBytesRows
+  | string : AtomModel .string (.array .uint) (dynBytesRowsOf "string")
+
+/-- The type syntax of a mapping key; the actual key-admission equation remains local. -/
+def keyTypeSyntax : Source.MapKey → Syn .typeName
+  | .elem e _ => .elem e
+  | .path path => .userType path
+
+/-- Common type structure with explicit producer leaf and Source child equations.
+This does not assert existence for every captured shape, nor struct-field agreement. -/
+inductive TypeWitness (C : Contract) (S : Source.Ctx) :
+    Source.DataLoc → RawTy → Ty → List (String × Nat) → Syn .typeName → STy → Prop where
+  | atom {loc s e model rows} (spelling : AtomSpelling s e) (shape : AtomModel e model rows)
+      (child : elabTyW C (.named s) = .ok (model, rows)) :
+      TypeWitness C S loc (.named s) model rows (.elem e) (e.ty loc)
+  | enumeration {loc} (path : Source.IdPath) (decl : Source.Decl)
+      (lookup : S.env.lookupPath S.scope path = [decl]) (kind : decl.kind = .enum)
+      (child : elabTyW C (.named (pathSpelling path)) = .ok (.uint, enumRows)) :
+      TypeWitness C S loc (.named (pathSpelling path)) .uint enumRows (.userType path)
+        (.enum ⟨decl.scope, decl.name⟩)
+  | structureType {loc} (path : Source.IdPath) (decl : Source.Decl) (table : Name)
+      (lookup : S.env.lookupPath S.scope path = [decl]) (kind : decl.kind = .struct)
+      (child : elabTyW C (.named (pathSpelling path)) = .ok (.struct table, [])) :
+      TypeWitness C S loc (.named (pathSpelling path)) (.struct table) [] (.userType path)
+        (.struct loc ⟨decl.scope, decl.name⟩)
+  | function {loc ss ts ps rs args rets} (vis : Option Source.Visibility)
+      (mutability : Option Source.Mutability) (params : ParamSpelling ss ps)
+      (returns : ParamSpelling ts rs) (hp : ps.tys S.env S.scope .memory = some args)
+      (hr : rs.tys S.env S.scope .memory = some rets)
+      (child : elabTyW C (.named (fnTyStr ss ts (vis == some .external))) =
+        .ok (.uint, [("#" ++ fnTyStr ss ts (vis == some .external), 0)])) :
+      TypeWitness C S loc (.named (fnTyStr ss ts (vis == some .external))) .uint
+        [("#" ++ fnTyStr ss ts (vis == some .external), 0)] (.fnType ps vis mutability rs)
+        (.fn (vis == some .external) args rets mutability)
+  | array {loc raw model rows t τ} : TypeWitness C S loc raw model rows t τ →
+      TypeWitness C S loc (.array raw) (.array model) (rows.map fun (k, n) => ("[]" ++ k, n))
+        (.array t .none) (.array loc τ none)
+  | fixed {loc raw model rows t τ} (n : Nat)
+      (length : Source.arrayLen (.some (.lit (.num (.dec n 0 0)))) = some (some n)) :
+      TypeWitness C S loc raw model rows t τ →
+      TypeWitness C S loc (.fixed raw n) (.fixed model n) (rows.map fun (k, n) => ("[]" ++ k, n))
+        (.array t (.some (.lit (.num (.dec n 0 0))))) (.array loc τ (some n))
+  | mapping {key raw p model kw rows k t κ τ}
+      (keyShape : TypeWitness C S .memory key (.prim p) kw (keyTypeSyntax k) κ)
+      (keySpelling : KeySpelling key k) (keyTyped : S.env.keyTy S.scope k = some κ) :
+      TypeWitness C S .storage raw model rows t τ →
+      TypeWitness C S .storage (.mapping key raw) (.mapping p model)
+        (kw.map (fun (k, n) => ("{}" ++ k, n)) ++ rows.map fun (k, n) => ("[]" ++ k, n))
+        (.mapping k none t none) (.mapping κ τ)
+  | bytesMapping {raw model rows t τ} : TypeWitness C S .storage raw model rows t τ →
+      TypeWitness C S .storage (.mapping (.named "bytes") raw) (.mapping .uint model)
+        (hashKeyRows ++ rows.map fun (k, n) => ("[]" ++ k, n))
+        (.mapping (.elem .bytes (by decide)) none t none) (.mapping (.bytes .memory) τ)
+  | stringMapping {raw model rows t τ} : TypeWitness C S .storage raw model rows t τ →
+      TypeWitness C S .storage (.mapping (.named "string") raw) (.mapping .uint model)
+        (hashKeyRows ++ rows.map fun (k, n) => ("[]" ++ k, n))
+        (.mapping (.elem .string (by decide)) none t none) (.mapping (.string .memory) τ)
+
+theorem TypeWitness.spelling {S loc raw model rows t τ}
+    (h : TypeWitness C S loc raw model rows t τ) : TypeSpelling raw t := by
+  induction h with
+  | atom spelling _ _ => exact .atom spelling
+  | enumeration path _ _ _ _ => exact .nominal path
+  | structureType path _ _ _ _ _ => exact .nominal path
+  | function vis mutability params returns _ _ _ => exact .function vis mutability params returns
+  | array _ ih => exact .array ih
+  | fixed n _ _ ih => exact .fixed n ih
+  | mapping _ keySpelling _ _ _ ih => exact .mapping keySpelling ih
+  | bytesMapping _ ih => exact .mapping (.atom (by decide) .bytes) ih
+  | stringMapping _ ih => exact .mapping (.atom (by decide) .string) ih
+
+/-- Actual Source interpretation follows the same structure, preserving location. -/
+theorem TypeWitness.source {S loc raw model rows t τ}
+    (h : TypeWitness C S loc raw model rows t τ) : t.tys S.env S.scope loc = some [τ] := by
+  induction h with
+  | atom _ _ _ => rfl
+  | enumeration path decl lookup kind _ | structureType path decl _ lookup kind _ =>
+    simp [Source.Syn.tys, Source.Env.userTy, lookup, kind]
+  | function _ _ _ _ hp hr _ => simp [Source.Syn.tys, hp, hr]
+  | array _ ih => simp [Source.Syn.tys, Source.arrayLen, ih]
+  | fixed n length _ ih => simp only [Source.Syn.tys, ih, length]
+  | mapping _ _ keyTyped _ _ ih => simp [Source.Syn.tys, keyTyped, ih]
+  | bytesMapping _ ih | stringMapping _ ih => simp [Source.Syn.tys, Source.Env.keyTy, Source.Elem.ty, ih]
+
+private theorem elab_mapping_rows {key raw : RawTy} {p : PrimTy} {model : Ty} {kw rows}
+    (hk : elabTyW C key = .ok (.prim p, kw)) (hv : elabTyW C raw = .ok (model, rows)) :
+    elabTyW C (.mapping key raw) = .ok (.mapping p model,
+      kw.map (fun (k, n) => ("{}" ++ k, n)) ++ rows.map fun (k, n) => ("[]" ++ k, n)) := by
+  cases key with
+  | named s =>
+    have hd : dynBytesTy s = false := by
+      cases hd : dynBytesTy s with
+      | false => rfl
+      | true =>
+        simp [elabTyW, hd] at hk
+        cases hk
+    rw [elabTyW]
+    simp only [hd, Bool.false_eq_true, ↓reduceIte]
+    rw [hk, hv]
+    rfl
+  | mapping k v | array k | fixed k n =>
+    rw [elabTyW, hk, hv] <;> first | rfl | simp
+
+/-- Producer elaboration and every metadata row are derived, not assumed for
+composite types. The dynamic-key branch retains its original precedence. -/
+theorem TypeWitness.producer {S loc raw model rows t τ}
+    (h : TypeWitness C S loc raw model rows t τ) : elabTyW C raw = .ok (model, rows) := by
+  induction h with
+  | atom _ _ child => exact child
+  | enumeration _ _ _ _ child => exact child
+  | structureType _ _ _ _ _ child => exact child
+  | function _ _ _ _ _ _ child => exact child
+  | array _ ih | fixed _ _ _ ih => rw [elabTyW, ih]; rfl
+  | mapping _ _ _ _ ihk ihv => exact elab_mapping_rows C ihk ihv
+  | bytesMapping _ ih | stringMapping _ ih => simp [elabTyW, dynBytesTy, ih]; rfl
+
+/-- Pointwise binding correspondence retains every metadata row. Nominal identity
+and function components use actual Source child equations; reference constructors
+require a common type witness for the complete retained shape. -/
 inductive Binding : LocalTy → STy → Prop where
   | scalar {t τ} : ScalarBinding t τ → Binding t τ
   | enumeration (d : Source.DeclName) (ws : List (String × Nat))
@@ -561,6 +689,11 @@ inductive Binding : LocalTy → STy → Prop where
       (hr : R.tys S.env S.scope .memory = some rets)
       (hm : fnRow? ws "" = some (fnTyStr ss ts (vis == some .external))) :
       Binding (.val .uint 256 ws) (.fn (vis == some .external) args rets mutability)
+  | storage (C : Contract) (S : Source.Ctx) {raw ref rows t τ} :
+      TypeWitness C S .storage raw (.ref ref) rows t τ → Binding (.alias ref rows) τ
+  | memory (C : Contract) (S : Source.Ctx) (loc : Source.DataLoc) {raw ref rows t τ}
+      (location : loc = .memory ∨ loc = .calldata) :
+      TypeWitness C S loc raw (.ref ref) rows t τ → Binding (.mem ref rows) τ
 
 /-- Pointwise correspondence preserves name order and shadowing. -/
 inductive Context : ECtx → List (String × STy) → Prop where
@@ -760,5 +893,84 @@ theorem function_context_outcome (S : Source.Ctx) (L : List (String × STy))
     exact infer_capture S L _ _ (Syn.ident (toString (Var.fresh "se" next))).nodes.length
   | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
   | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+
+/-- A storage capture derives its Source declaration and context extension from
+actual child equations. The witness describes the complete input shape. -/
+theorem storage_context_outcome (S : Source.Ctx) (L : List (String × STy))
+    {T : Tables} {registry : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {ref : RefTy} {sp : SPath C locals.toNCtx.ctx (.ref ref)} {raw : RawTy}
+    {t : Syn .typeName} {τ σ : STy} {d : Typed (S.at L) a σ}
+    (witness : TypeWitness C S .storage raw (.ref ref) (exprShape C locals e) t τ)
+    (child : CallSpellExt.ExprX T registry e a ∧ Typed.infer (S.at L) a = some ⟨σ, d⟩)
+    (synthesis : synth C locals.toNCtx e = .ok (.path (.ref ref) sp))
+    (location : Source.locOK τ (some .storage) true = true)
+    (conversion : σ.implicit S.isBase S.mapFree τ = true)
+    (context : Context locals L) (outcome : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .alias ref (exprShape C locals e)) :: locals ∧
+      Context locals' ((toString x, τ) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl t (some .storage) (toString x)) (.some a)) =
+          some ⟨(toString x, τ) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, τ) :: L)) (.ident (toString x)) = some ⟨τ, d'⟩ := by
+  have ht : t.ty S.env S.scope .storage = some τ := by
+    simp only [Source.Syn.ty, witness.source C]
+  cases outcome with
+  | kept => exact Or.inl ⟨rfl, rfl⟩
+  | scalar p v hc _ =>
+    obtain ⟨u, hu, hv⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans synthesis)
+    subst u
+    cases hv
+  | storage r path hc _ =>
+    have eq := Except.ok.inj (hc.symm.trans synthesis)
+    cases eq
+    refine Or.inr ⟨.fresh "sp" next, rfl, fresh_roundTrip "sp" (by simp) next, rfl,
+      .cons _ (.storage C S witness) context, ⟨_, infer_declInit S L _ (t := t) (l := some .storage) ht location child.2 conversion⟩, ?_⟩
+    exact infer_capture S L _ τ (Syn.ident (toString (Var.fresh "sp" next))).nodes.length
+  | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans synthesis)
+
+/-- Memory captures use the explicitly selected Source target location, subject
+to actual location and conversion guards. The intrinsic `.mem` tag alone does
+not choose between memory and calldata, or imply equality with the child location. -/
+theorem memory_context_outcome (S : Source.Ctx) (L : List (String × STy))
+    (loc : Source.DataLoc) (admitted : loc = .memory ∨ loc = .calldata)
+    {T : Tables} {registry : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {ref : RefTy} {mp : MPath C locals.toNCtx.ctx (.ref ref)} {raw : RawTy}
+    {t : Syn .typeName} {τ σ : STy} {d : Typed (S.at L) a σ}
+    (witness : TypeWitness C S loc raw (.ref ref) (exprShape C locals e) t τ)
+    (child : CallSpellExt.ExprX T registry e a ∧ Typed.infer (S.at L) a = some ⟨σ, d⟩)
+    (synthesis : synth C locals.toNCtx e = .ok (.mpath (.ref ref) mp))
+    (location : Source.locOK τ (some loc) true = true)
+    (conversion : σ.implicit S.isBase S.mapFree τ = true)
+    (context : Context locals L) (outcome : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .mem ref (exprShape C locals e)) :: locals ∧
+      Context locals' ((toString x, τ) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl t (some loc) (toString x)) (.some a)) =
+          some ⟨(toString x, τ) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, τ) :: L)) (.ident (toString x)) = some ⟨τ, d'⟩ := by
+  have ht : t.ty S.env S.scope loc = some τ := by
+    simp only [Source.Syn.ty, witness.source C]
+  cases outcome with
+  | kept => exact Or.inl ⟨rfl, rfl⟩
+  | scalar p v hc _ =>
+    obtain ⟨u, hu, hv⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans synthesis)
+    subst u
+    cases hv
+  | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans synthesis)
+  | memory r path hc _ =>
+    have eq := Except.ok.inj (hc.symm.trans synthesis)
+    cases eq
+    refine Or.inr ⟨.fresh "mv" next, rfl, fresh_roundTrip "mv" (by simp) next, rfl,
+      .cons _ (.memory C S loc admitted witness) context,
+      ⟨_, infer_declInit S L _ (t := t) (l := some loc) ht location child.2 conversion⟩, ?_⟩
+    exact infer_capture S L _ τ (Syn.ident (toString (Var.fresh "mv" next))).nodes.length
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

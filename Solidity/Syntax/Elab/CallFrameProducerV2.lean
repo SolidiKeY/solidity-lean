@@ -10,6 +10,34 @@ namespace Solidity.ElabCallTrace
 
 open Semantics
 
+/-- The existing call result, before adding any occurrence information. -/
+abbrev CallResult (C : Contract) :=
+  SProg C × Option (NCtx × RefTy × Var × Bool) × List (Var × LocalTy)
+
+/-- Both mutable layers of a caller or lowering computation. -/
+abbrev MutableState := (ECtx × Nat) × CallMemo
+
+/-- Execution data for the first checked frame of a newly initiated recursive
+call. This record supplies no success certificate: occurrence must be proved
+from the traced caller's execution, not assumed from these fields. The caller
+and contract indices are distinct, preserving the legacy fallback lookup. -/
+structure FirstFrameEvent (C : Contract) where
+  alias : String
+  declaration : FunDecl
+  callerIndex : Nat
+  contractIndex : Nat
+  «renaming» : List (String × String)
+  parameterNames : List Var
+  returnNames : List Var
+  calleeLocals : ECtx
+  loweringScope : ElabScope
+  beforeLower : MutableState
+  loweredRaw : List RawStmt
+  afterLower : MutableState
+  frameContext : Ctx
+  frameInput : RecursiveFrameInput C frameContext
+  frameOutput : RecursiveFrameOutput C frameContext
+
 variable (C : Contract) [FreshNames]
 
 /-- The versioned call core, using the result-retaining recursive frame runner. -/
