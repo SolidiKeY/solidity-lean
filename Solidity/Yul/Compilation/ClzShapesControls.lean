@@ -23,17 +23,15 @@ theorem dirty_run (caller : Stack) :
   (exact_run dirty caller).trans (congrArg (fun value : Scalar.Word => some (value::caller)) dirty_value)
 
 theorem zero_run (caller : Stack) :
-    run clzExpansion ((0 : Scalar.Word)::caller) = some (256::caller) := by
-  have value : (0 : Scalar.Word).clz = 256 := BitVec.clz_eq_iff_eq_zero.mpr rfl
-  exact (exact_run 0 caller).trans (congrArg (fun result : Scalar.Word => some (result::caller)) value)
+    run clzExpansion ((0 : Scalar.Word)::caller) = some (256::caller) :=
+  (exact_run 0 caller).trans (congrArg (fun result : Scalar.Word => some (result::caller))
+    (show (0 : Scalar.Word).clz = 256 from BitVec.clz_eq_iff_eq_zero.mpr rfl))
 
 theorem last_capacity : stackBound clzExpansion 1019 = true :=
   (expansion_capacity 1019).mpr ⟨by decide,by decide⟩
 
-theorem next_capacity : stackBound clzExpansion 1020 ≠ true := by
-  intro accepted
-  have bound := (expansion_capacity 1020).mp accepted
-  omega
+theorem next_capacity : stackBound clzExpansion 1020 ≠ true :=
+  mt (expansion_capacity 1020).mp (by decide)
 
 /-- Scalar success on1020 input words does not prove actual1024 capacity:
 the scan transiently reaches1025. Arbitrary caller contents remain identical. -/

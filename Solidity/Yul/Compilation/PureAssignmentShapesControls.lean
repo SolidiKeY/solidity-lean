@@ -89,15 +89,21 @@ theorem literal_run (a b k : Scalar.Word) (newer : Vector Scalar.Word 13) (calle
       some (newer.toList++([a,b,dirty]++caller)) :=
   literalCompiled.lowered.correct 13 literalCode (Option.some_get (by rfl)).symm #v[a,b,k] newer caller
 
-theorem literal_trace (h : Int) : heightTrace literalCode h = [h,h+1,h+1,h] := by
-  change [h,h+1,(h+1)+0,((h+1)+0)+(-1)] = _
-  simp only [Int.add_assoc,Int.reduceAdd,Int.add_zero]
+theorem literal_trace (h : Int) : heightTrace literalCode h = [h,h+1,h+1,h] :=
+  (show heightTrace literalCode h = (heightTrace literalCode 0).map (fun offset => offset+h) from by
+    simpa only [Int.zero_add] using ShapeCapacity.trace_shift literalCode 0 h).trans (by
+      simp only [literal_emission,heightTrace,pushWord,stackDelta,numericDelta,Scalar.unary,Scalar.binary,
+        Scalar.ternary,Bool.false_eq_true,Option.isSome_none,Option.isSome_some,if_false,
+        if_true,Int.reduceAdd,Int.zero_add,Int.add_zero,Int.add_comm,List.map_cons,List.map_nil])
 
 theorem literal_capacity (h : Int) :
-    stackBound literalCode h = true ↔ 0 ≤ h ∧ h+1 ≤ 1024 := by
-  simp only [stackBound,literal_trace,List.all_cons,List.all_nil,Bool.and_true,
-    Bool.and_eq_true,safeHeight,decide_eq_true_eq]
-  omega
+    stackBound literalCode h = true ↔ 0 ≤ h ∧ h+1 ≤ 1024 :=
+  (show stackBound literalCode h = true ↔
+    ∀ offset, offset ∈ heightTrace literalCode 0 → 0 ≤ offset+h ∧ offset+h ≤ 1024 from by
+      simpa only [Int.zero_add] using ShapeCapacity.capacity_shift literalCode 0 h).trans (by
+    simp only [literal_trace,Int.reduceAdd,List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,
+      forall_eq]
+    omega)
 
 def literalPacket : Code 1023 1023 :=
   packet targets literalExpr literalCompiled (Option.some_get (by rfl)).symm 13 1007 literalCode

@@ -1,0 +1,314 @@
+[
+  {
+    "input": "Solidity/Examples/Benchmark/Bytes/ByteAt.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "78f2640ed6b3b986f900a62eacea3c982f682f7473fe38f0659c6b9505ffd718",
+    "fixture": "fixtures/Bytes/ByteAt.sol",
+    "fixtureSha256": "2d2bd27804efb10ca2873bdacbabdc1d1f7e8adb531b3d553f961b964ef710a4",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Bytes/ByteAt.lean",
+      "sha256": "78f2640ed6b3b986f900a62eacea3c982f682f7473fe38f0659c6b9505ffd718"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: a byte at an index, reverting out of bounds\n\nSource: <https://raw.githubusercontent.com/ethereum/solidity/v0.8.28/docs/types/reference-types.rst>, lines 152\u2013165 (\"bytes and string\nas Arrays\": `bytes` is a `bytes1[]`) and\n<https://raw.githubusercontent.com/ethereum/solidity/v0.8.28/docs/control-structures.rst>, line 626 (an index out of bounds fails with\n`Panic(0x32)`), Solidity 0.8.28 documentation.  The model reverts there\nwith no data (`docs/semantic-gaps.md`, \"Panic data\"); the box accepts the\nrevert, as solc's `Panic(0x32)` is a revert too (unlike KeY's reading of\n`assert`).\nAdaptation: one storage `bytes` and its read accessor.\n\nNatural specification: within bounds the result is the stored byte; out of\nbounds the call reverts.  Status of `byteAt`: **proved** (`spec_byteAt`,\n`byteAt_reverts`)."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/ethereum/solidity/v0.8.28/docs/types/reference-types.rst"
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/ethereum/solidity/v0.8.28/docs/control-structures.rst"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "ByteAt",
+          "startLine": 25,
+          "endLine": 32
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Bytes/Bytes32Cast.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "6c2082e13fd7863832a9441b3a29ff907d1f793db369d9311ce56d8b29db0c9b",
+    "fixture": "fixtures/Bytes/Bytes32Cast.sol",
+    "fixtureSha256": "47eb5832fd9df173e5756bed2b7151c8317610d5aab7f8efdaea096751b9b160",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Bytes/Bytes32Cast.lean",
+      "sha256": "6c2082e13fd7863832a9441b3a29ff907d1f793db369d9311ce56d8b29db0c9b"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: `bytes32` / `uint256` casts round trip\n\nSource: <https://raw.githubusercontent.com/ethereum/solidity/v0.8.28/docs/types/conversion.rst>, lines 98\u2013108 (Solidity 0.8.28\ndocumentation: integers and fixed-size byte arrays of the same size convert\nexplicitly, `uint32(bytes4(a))`).\nAdaptation: the conversions at 32 bytes, each way and both round trips.\n\nNatural specification: each conversion keeps the number and each round\ntrip is the identity.  The clauses compare the underlying numbers (the\nmodel holds a `bytesN` as its bytes read big-endian, `Examples/Tactics/Bytes.lean`);\nthe byte order itself is checked at one value (`toBytes32_byteOrder`).\nStatus: `toBytes32`, `toUint256`, `uintRoundTrip`, `bytesRoundTrip`\nall **proved**."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/ethereum/solidity/v0.8.28/docs/types/conversion.rst"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 4 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "Bytes32Cast",
+          "startLine": 24,
+          "endLine": 41
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Bytes/ConcatLength.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "531060a23dab94d28e0078cefd7e630e6a37fb17963fc34e836fbd2a38d88813",
+    "fixture": "fixtures/Bytes/ConcatLength.sol",
+    "fixtureSha256": "3506e8c0c94d4d593a6a5fcda476f9d224915d20dacb0d1a84250f5b5a3db6dd",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Bytes/ConcatLength.lean",
+      "sha256": "531060a23dab94d28e0078cefd7e630e6a37fb17963fc34e836fbd2a38d88813"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: `bytes.concat` and `string.concat` lengths\n\nSource: <https://raw.githubusercontent.com/ethereum/solidity/v0.8.28/docs/types/reference-types.rst>, lines 194\u2013208 (Solidity 0.8.28\ndocumentation, \"The functions bytes.concat and string.concat\").\nChanges: none but the spelling of `contract!{ \u2026 }`.\n\nNatural specification: the contract's own `assert`s, the length of each\nconcatenation as the sum of its parts' lengths; `spec!{f}` owes them (an\n`assert` is a panic, which the box does not accept).\n\nStatus of `f`: **unknown**.  `sol_prove` exhausts the default heartbeat\nbudget after its 16384-step stage (about 8 minutes), so no leaf is reached: each concatenation is\ncopied byte by byte over symbolic lengths.  Missing: a length rule for\n`concat` (its result's `.length` as the sum of the arguments') instead of\nthe byte-wise copy loop."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/ethereum/solidity/v0.8.28/docs/types/reference-types.rst"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 0 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "ConcatLength",
+          "startLine": 27,
+          "endLine": 35
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Bytes/EncodePackedLength.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "7d40522525b0f6e5c5d2499e84e95a002c59c175a0c037f093a1abe5225169bd",
+    "fixture": "fixtures/Bytes/EncodePackedLength.sol",
+    "fixtureSha256": "9f8463fe24fc64d868e2719af554126e50d08c32737ce9abd63cbd854f47f13b",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Bytes/EncodePackedLength.lean",
+      "sha256": "7d40522525b0f6e5c5d2499e84e95a002c59c175a0c037f093a1abe5225169bd"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: `abi.encodePacked` lengths\n\nSource: <https://raw.githubusercontent.com/ethereum/solidity/v0.8.28/docs/abi-spec.rst>, lines 761\u2013769 (Solidity 0.8.28 documentation,\n\"Non-standard Packed Mode\": `int16(-1), bytes1(0x42), uint16(0x03),\nstring(\"Hello, world!\")` packs to 18 bytes).\nAdaptation: the documented encoding's length (`documented`), and the same\nthree value types at any arguments (`packedValues`).\n\nNatural specification: each value takes its own width, no padding and no\nlength field: 2 + 1 + 2 (+ 13) bytes.\nStatus: `documented`, `packedValues` **proved**."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/ethereum/solidity/v0.8.28/docs/abi-spec.rst"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "EncodePackedLength",
+          "startLine": 22,
+          "endLine": 31
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Bytes/HexDigit.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "b1936d43386e5b3756ddbb2bab75a5c7cf3ab42cb1dfcaa8ccd7d764aaeb6c66",
+    "fixture": "fixtures/Bytes/HexDigit.sol",
+    "fixtureSha256": "a74dd903d6125f47bb8ea31b664d61c67c0ba7d93a024eb68b516772a120feb3",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Bytes/HexDigit.lean",
+      "sha256": "b1936d43386e5b3756ddbb2bab75a5c7cf3ab42cb1dfcaa8ccd7d764aaeb6c66"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: hex digit encoding\n\nSource: <https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/v5.3.0/contracts/utils/Strings.sol>, lines 16 and 90 (OpenZeppelin 5.3.0\n`Strings`: `HEX_DIGITS` and the digit lookup `HEX_DIGITS[localValue & 0xf]`\nof `toHexString`).\nAdaptation: the lookup alone, as a function of `value`; the constant is a\nlocal of the same value.  (`toHexString` returns a `string memory`, which\nan obligation cannot name: `refReturnMsg`, `Calculus/SurfaceSpec.lean`.)\n\nNatural specification: the low nibble `d` of `value` maps to ASCII\n`'0' + d` below ten and `'a' + d - 10` from ten.\n\nStatus of `hexDigit`: **unknown**.  `sol_prove` leaves the leaf\n`se5 := value & 15`, `se9 := se4 >> 8 * (15 - se5)`, `se8 := se9 % 256`\n`\u22a2 result = 48 + value % 16`.  Missing closer facts: `x & (2^k - 1) = x % 2^k`\nand the byte of a literal `bytes16` at a symbolic index below 16 (a case\nsplit over the sixteen indices).  Two lookups are proved concretely."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/v5.3.0/contracts/utils/Strings.sol"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "HexDigit",
+          "startLine": 28,
+          "endLine": 35
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Bytes/SliceCopy.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "4d49d0a47b280562cf6cd7785f1509b99dd04ba364970b582b3f73f730daa1c1",
+    "fixture": "fixtures/Bytes/SliceCopy.sol",
+    "fixtureSha256": "94c0bd87caeb5429bcbd7ddd4ad3403b8668c292228924d7d14cc1ff5618502c",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Bytes/SliceCopy.lean",
+      "sha256": "4d49d0a47b280562cf6cd7785f1509b99dd04ba364970b582b3f73f730daa1c1"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: a `bytes` slice copied\n\nSource: <https://raw.githubusercontent.com/ethereum/solidity/v0.8.28/docs/types/reference-types.rst>, lines 599\u2013626 (Solidity 0.8.28\ndocumentation, \"Array Slices\": `x[start:end]`, implemented for calldata\narrays; a slice out of range reverts) and lines 58\u201359 (a calldata slice\nassigned to storage is copied).  Not OpenZeppelin's `Bytes.slice`, which\nclamps its bounds and never reverts.\nAdaptation: the slice of a calldata `bytes` copied to storage; `start`\nand `end` are spelled `startIndex` and `endIndex` (`end` is a Lean\nkeyword).\n\nNatural specification: the stored copy has `endIndex - startIndex` bytes\n(a slice out of range reverts, so the box needs no `requires`).  The\nelementwise clause cannot be written: it names the calldata parameter,\nwhich an obligation cannot (as in `StringEquality`).\n\nStatus of `keep`: **unknown**.  `sol_prove` exhausts the default\nheartbeat budget after its 16384-step stage (about 5 minutes), so no leaf\nis reached.  Missing: a\nrule for a calldata slice saved to storage at a symbolic length (its\n`.length` read back) instead of the byte-wise copy loop."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/ethereum/solidity/v0.8.28/docs/types/reference-types.rst"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 1 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "SliceCopy",
+          "startLine": 32,
+          "endLine": 38
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Bytes/StringEquality.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "32adf271284872455b0d62a3b2f6957b0bfd2aba4514bfde679cca9378cb55d4",
+    "fixture": "fixtures/Bytes/StringEquality.sol",
+    "fixtureSha256": "30747511d7cb1dc34bce5e0d8d34eb74c01e5da324f0d1d690e119e0ed4a2842",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Bytes/StringEquality.lean",
+      "sha256": "32adf271284872455b0d62a3b2f6957b0bfd2aba4514bfde679cca9378cb55d4"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Benchmark: string equality by `keccak256`\n\nSource: <https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/v5.3.0/contracts/utils/Strings.sol>, lines 131\u2013136 (OpenZeppelin 5.3.0 `Strings.equal`).\nAdaptation: the library function written as an internal function of a contract; its body unchanged.\n\nNatural specification: equal contents give `true`, and `true` implies\nequal lengths.  (That `true` implies equal contents rests on collision\nresistance, which the model does not assume; it is not stated.)\n\nStatus of `equal`: **unknown**.  The obligation does not elaborate: the\nclauses cannot name a `string memory` (or `bytes memory`/`calldata`)\nparameter (`spec!` fails with \"unknown name a\", pinned below).  Missing:\nmemory byte-array parameters in `SpecCtx.refs` (`Calculus/SurfaceSpec.lean`).\nTwo concrete runs are proved instead (`equalSame`, `equalSwapped`)."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/v5.3.0/contracts/utils/Strings.sol"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "StringEquality",
+          "startLine": 26,
+          "endLine": 32
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  }
+]

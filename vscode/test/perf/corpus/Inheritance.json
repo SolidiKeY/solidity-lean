@@ -1,0 +1,324 @@
+[
+  {
+    "input": "Solidity/Examples/Benchmark/Inheritance/AbstractHook.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "49585e31db7b9f8bc22830bfb9999e5cb111af388d4ae1751ed0433e7354d10d",
+    "fixture": "fixtures/Inheritance/AbstractHook.sol",
+    "fixtureSha256": "5c10aecd0e8341163a33d6cd07f8f3b13a3127b6891807fff11223aee056ab21",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Inheritance/AbstractHook.lean",
+      "sha256": "49585e31db7b9f8bc22830bfb9999e5cb111af388d4ae1751ed0433e7354d10d"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/functionCall/inheritance/call_unimplemented_base.sol"
+      ],
+      "moduleNarrative": "# Benchmark: an abstract contract calling a hook its heir implements\n\nSource: solc's semantic test `functionCall/inheritance/call_unimplemented_base.sol`,\n<https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/functionCall/inheritance/call_unimplemented_base.sol>\n(expected `b() -> 42`).\n\nThe abstract `I` declares the hook `a()` with no body, `J` re-declares it,\nthe abstract `V` calls it from `b()`, and `C` implements it.  `C` is written\nlinearized (`C, V, J, I`): the declarations without a body leave no code,\nso `V`'s internal call `a()` names `C`'s `a`, the one version there is (no\ninterface type is involved).  Nothing else is changed.\n```solidity\nabstract contract I { function a() internal view virtual returns(uint256); }\nabstract contract J is I { function a() internal view virtual override returns(uint256); }\nabstract contract V is J { function b() public view returns(uint256) { return a(); } }\ncontract C is V { function a() internal view override returns (uint256) { return 42; } }\n```\n\nVerdicts: `a`, `b`: proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "C: Preserved 2 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "C: Removed 1 override markers from already-linearized local DSL bodies; no inheritance reconstruction or upstream substitution."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "C",
+        "line": 30
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Inheritance/ConstructorArgs.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "d753d82847a219a4da51ae5d777b74324b0aa6e180898f1716aca9909e6849b0",
+    "fixture": "fixtures/Inheritance/ConstructorArgs.sol",
+    "fixtureSha256": "d040ca7a15c07c2cf7dca20dcd1dccefd271ac775ec3554c58016f011d6cea8c",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Inheritance/ConstructorArgs.lean",
+      "sha256": "d753d82847a219a4da51ae5d777b74324b0aa6e180898f1716aca9909e6849b0"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/constructor/base_constructor_arguments.sol"
+      ],
+      "moduleNarrative": "# Benchmark: a base constructor's header argument, then the derived body\n\nSource: solc's semantic test `constructor/base_constructor_arguments.sol`,\n<https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/constructor/base_constructor_arguments.sol>\n(expected `getA() -> 49`).\n\n`Derived` is written linearized (`Derived, Base, BaseBase`).  Its implicit\nconstructor runs the base constructors' bodies most base first:\n`BaseBase`'s with the argument `7` that `Base`'s header passes\n(`is BaseBase(7)`), then `Base`'s.  Each base constructor is an internal\nfunction named after its contract (`BaseBase_constructor`,\n`Base_constructor`), and `Derived`'s constructor calls them in that order\n(in the source no other code can run a constructor body).\nNothing else is changed.\n```solidity\ncontract BaseBase { uint256 m_a; constructor(uint256 a) { m_a = a; } }\ncontract Base is BaseBase(7) { constructor() { m_a *= m_a; } }\ncontract Derived is Base { function getA() public returns (uint256 r) { return m_a; } }\n```\n\nVerdicts: `BaseBase_constructor`, `Base_constructor`, the constructor,\n`getA`: proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Derived: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Derived: Added explicit internal visibility to 2 functions whose local DSL omitted visibility; no public ABI is inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "Derived",
+        "line": 33
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Inheritance/ConstructorOrder.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "f42f669056c98752fdca25742626ed18df16206b5dba9ae2beee043722b33928",
+    "fixture": "fixtures/Inheritance/ConstructorOrder.sol",
+    "fixtureSha256": "96e04bd53864ce6b08e81c5d33513361fe64e65ff1e256084d53752e3e21516a",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Inheritance/ConstructorOrder.lean",
+      "sha256": "f42f669056c98752fdca25742626ed18df16206b5dba9ae2beee043722b33928"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/constructor/order_of_evaluation.sol"
+      ],
+      "moduleNarrative": "# Benchmark: base constructor arguments, in linearization order\n\nSource: solc's semantic test `constructor/order_of_evaluation.sol`,\n<https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/constructor/order_of_evaluation.sol>\n(expected `g() -> 0x20, 4, 1, 3, 2, 4`).\n\n`X is D, C, B, A` linearizes to `X, A, B, C, D`, and the arguments of the\nbase constructors are evaluated in that order, not in the header's\n(`A(f(1)) C(f(2)) B(f(3)) D(f(4))`): `x` ends `[1, 3, 2, 4]`.  `X` is written\nlinearized: each base constructor is a function named after its contract,\nits unnamed parameter named, and `X`'s constructor calls them in that order.\n```solidity\ncontract A { constructor(uint) {} }\ncontract B { constructor(uint) {} }\ncontract C { constructor(uint) {} }\ncontract D { constructor(uint) {} }\ncontract X is D, C, B, A {\n    uint[] x;\n    function f(uint _x) internal returns (uint) { x.push(_x); }\n    function g() public view returns (uint[] memory) { return x; }\n    constructor() A(f(1)) C(f(2)) B(f(3)) D(f(4)) {}\n}\n```\n\nVerdicts: `f`, the constructor: proved; `g` (a memory copy of `x`) has\nno clause."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "X: Preserved 3 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "X: Added explicit internal visibility to 4 functions whose local DSL omitted visibility; no public ABI is inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "X",
+        "line": 37
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Inheritance/ExplicitBase.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "b861d6bf31deaa3a99929cc8249f451a04ad053d74f07363514e4b00ba9a1b79",
+    "fixture": "fixtures/Inheritance/ExplicitBase.sol",
+    "fixtureSha256": "ec036712b7389bd5a49ff53a72ca6d6ed4a663449d442d40e22e3da23b6b124f",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Inheritance/ExplicitBase.lean",
+      "sha256": "b861d6bf31deaa3a99929cc8249f451a04ad053d74f07363514e4b00ba9a1b79"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/inheritance/explicit_base_class.sol"
+      ],
+      "moduleNarrative": "# Benchmark: virtual dispatch beside an explicit base call\n\nSource: solc's semantic test `inheritance/explicit_base_class.sol`,\n<https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/inheritance/explicit_base_class.sol>\n(expected `g() -> 3`, `f() -> 1`).\n\n`Derived` is written linearized (`Derived, Base, BaseBase`), each version\nof `g` its own function named after its contract, with the source's\nattributes (which `contract!{ \u2026 }` drops).  `BaseBase.g()`\nnames `BaseBase`'s version statically, past both overrides, and `g` itself is\n`Derived`'s.  Nothing else is changed.\n```solidity\ncontract BaseBase { function g() public virtual returns (uint256 r) { return 1; } }\ncontract Base is BaseBase {\n    function g() public virtual override returns (uint256 r) { return 2; } }\ncontract Derived is Base {\n    function f() public returns (uint256 r) { return BaseBase.g(); }\n    function g() public override returns (uint256 r) { return 3; }\n}\n```\n\nVerdicts: `BaseBase_g`, `Base_g`, `f`, `g`: proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Derived: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Derived: Removed 2 override markers from already-linearized local DSL bodies; no inheritance reconstruction or upstream substitution."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "Derived",
+        "line": 33
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Inheritance/ModifierOrder.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "0c1e87159e732c48f2950fbdc284838aa67d1074ca1091a684fa2ab0a47121cb",
+    "fixture": "fixtures/Inheritance/ModifierOrder.sol",
+    "fixtureSha256": "a50548acf8ba36eb041b7392cbe0dcff373d8fd90910e7e5053abaae624ed205",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Inheritance/ModifierOrder.lean",
+      "sha256": "0c1e87159e732c48f2950fbdc284838aa67d1074ca1091a684fa2ab0a47121cb"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/modifiers/evaluation_order.sol"
+      ],
+      "moduleNarrative": "# Benchmark: modifier order beside base constructor arguments\n\nSource: solc's semantic test `modifiers/evaluation_order.sol`,\n<https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/modifiers/evaluation_order.sol>\n(expected `query() -> 0x20, 7, 4, 2, 6, 1, 3, 5, 7`).\n\n`D`'s constructor header mixes modifiers and base constructor calls.  The\nbase constructors' arguments are evaluated first, in the linearization\n`D, C, B, A` (`f(4)`, `f(2)`, `f(6)`); then the modifiers are entered in the\norder they are written, each evaluating its argument as it is entered\n(`m2`, `m1`, `m3`: `f(1)`, `f(3)`, `f(5)`); then the body (`f(7)`).\n`D` is written linearized: each base constructor is a function named after\nits contract, its unnamed parameter named, and their calls are the\noutermost modifier `bases`, which `contract!{ \u2026 }` inlines before the\nothers.  The modifiers' unnamed parameters are named too.\n```solidity\ncontract A { constructor(uint) {} }\ncontract B { constructor(uint) {} }\ncontract C { constructor(uint) {} }\ncontract D is A, B, C {\n    uint[] x;\n    constructor() m2(f(1)) B(f(2)) m1(f(3)) C(f(4)) m3(f(5)) A(f(6)) {\n        f(7);\n    }\n    function query() public view returns (uint[] memory) { return x; }\n    modifier m1(uint) { _; }\n    modifier m2(uint) { _; }\n    modifier m3(uint) { _; }\n    function f(uint y) internal returns (uint) { x.push(y); return 0; }\n}\n```\n\nVerdicts: `f`, the constructor: proved; `query` (a memory copy of `x`) has\nno clause."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "D: Preserved 3 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "D: Added explicit internal visibility to 3 functions whose local DSL omitted visibility; no public ABI is inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "D",
+        "line": 45
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Inheritance/ModifierOverride.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "6c1fe7ceb4f574ca0d4c502ce294bb3d7394173c85dd7ebab652c1adf2280416",
+    "fixture": "fixtures/Inheritance/ModifierOverride.sol",
+    "fixtureSha256": "79fd9ce2c5cd78f75ba49f8a5c9108e8050366c93f3dbf3e60d628f2bd365b8e",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Inheritance/ModifierOverride.lean",
+      "sha256": "6c1fe7ceb4f574ca0d4c502ce294bb3d7394173c85dd7ebab652c1adf2280416"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/modifiers/function_modifier_calling_functions_in_creation_context.sol"
+      ],
+      "moduleNarrative": "# Benchmark: overridden modifiers and a virtual hook, in the constructor\n\nSource: solc's semantic test\n`modifiers/function_modifier_calling_functions_in_creation_context.sol`,\n<https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/modifiers/function_modifier_calling_functions_in_creation_context.sol>\n(expected `getData() -> 0x4300`).\n\n`C` is written linearized (`C, A`).  An overridden version is its own\nmember named after its contract (`A_mod1`, `A_f3`), which nothing applies or\ncalls any more: `A`'s constructor applies `mod1`, which is `C`'s, so it calls\n`f4`, not `f2`; `mod2` calls the virtual `f3`, which is `C`'s, and then\nskips `f1`'s body (`if (false) _;`).  Nothing else is changed.\n```solidity\ncontract A {\n    uint256 data;\n    constructor() mod1 { f1(); }\n    function f1() public mod2 { data |= 0x1; }\n    function f2() public { data |= 0x20; }\n    function f3() public virtual {}\n    modifier mod1 virtual { f2(); _; }\n    modifier mod2 { f3(); if (false) _; }\n    function getData() public returns (uint256 r) { return data; }\n}\ncontract C is A {\n    modifier mod1 override { f4(); _; }\n    function f3() public override { data |= 0x300; }\n    function f4() public { data |= 0x4000; }\n}\n```\n\n`|` has no spelling in a `@custom:key` clause (`spec_expr`) nor in a\n`dl!{ \u2026 }` formula, so the functions that `|=` into `data` state their effect\nas a box formula that computes the expected value first, in the program\n(`uint e = data | 768; f3();`, then `data == e`).  The constructor's clause,\nread on a fresh deployment's zeroed `data`, is the number `0x4300 = 17152`.\nThe one spelling change: `if (false) _;` is written with its block,\n`if (false) { _; }`, since `contract!{ \u2026 }` reads an `if` branch as a block.\n\nVerdicts: `f1`, `f2`, `A_f3`, `f3`, `f4`, the constructor, `getData`:\nproved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "C: Preserved 3 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "C: Removed 1 override markers from already-linearized local DSL bodies; no inheritance reconstruction or upstream substitution."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "C",
+        "line": 51
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Inheritance/ModifierStacking.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "147cb6552e6954da2bbd5fe59280c7138fb9a31e1e8eace543f9a9f2ff6a1d24",
+    "fixture": "fixtures/Inheritance/ModifierStacking.sol",
+    "fixtureSha256": "374ccfec4b9ccd55bf852935f3d3ddb298c45c691faf59716087659e27616ef5",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Inheritance/ModifierStacking.lean",
+      "sha256": "147cb6552e6954da2bbd5fe59280c7138fb9a31e1e8eace543f9a9f2ff6a1d24"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/modifiers/function_modifier_multiple_times.sol"
+      ],
+      "moduleNarrative": "# Benchmark: one modifier stacked three times\n\nSource: solc's semantic test `modifiers/function_modifier_multiple_times.sol`,\n<https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/modifiers/function_modifier_multiple_times.sol>\n(expected `f(3) -> 10`, then `a() -> 10`).\n\nUnchanged but for the spelling of `contract!{ \u2026 }`.  The three applications\nof `mod` are inlined around `f`'s body outermost first, `mod(2)`, `mod(5)`,\nthen `mod(x)`, each with its own copy of the parameter `x`, so the body\nreads `a` after all three additions.  The additions commute, so the clause\ndoes not tell the three orders apart: this module shows stacking, not order\n(`ModifierOrder.lean` shows order).\n```solidity\ncontract C {\n    uint256 public a;\n    modifier mod(uint256 x) { a += x; _; }\n    function f(uint256 x) public mod(2) mod(5) mod(x) returns (uint256) { return a; }\n}\n```\n\nVerdicts: `f`: proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "C: Preserved 1 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "C",
+        "line": 32
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Inheritance/SuperInConstructor.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "ca7e8880e9a50b5e98224dc7a19e37ba2270bb388e7a5c242f3d7ed83633d66c",
+    "fixture": "fixtures/Inheritance/SuperInConstructor.sol",
+    "fixtureSha256": "ef7b7b9f3301152234d0bf62e9cf88b09ddacf591fa5d41f07f400c91d5c738d",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Inheritance/SuperInConstructor.lean",
+      "sha256": "ca7e8880e9a50b5e98224dc7a19e37ba2270bb388e7a5c242f3d7ed83633d66c"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/inheritance/super_in_constructor.sol"
+      ],
+      "moduleNarrative": "# Benchmark: a `super` chain over a diamond, in a constructor\n\nSource: solc's semantic test `inheritance/super_in_constructor.sol`,\n<https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/inheritance/super_in_constructor.sol>\n(expected `f() -> 15`).\n\n`contract!{ \u2026 }` writes one contract, so `D` is written linearized, as solc\ncompiles it: D's C3 order is `D, C, B, A`, and every base version of `f` is\nits own function, named after its contract (`A_f`, `B_f`, `C_f`), with the\nsource's attributes (which `contract!{ \u2026 }` drops).\n`super.f()` in a version calls the next version in *D's* order, not its own\nparent's: `D`'s constructor calls `C_f`, `C`'s `super.f()` is `B_f` (although\n`C is A`), and `B`'s is `A_f`.  D's own `f` overrides all three.  Nothing else\nis changed.\n```solidity\ncontract A { function f() public virtual returns (uint256 r) { return 1; } }\ncontract B is A {\n    function f() public virtual override returns (uint256 r) { return super.f() | 2; } }\ncontract C is A {\n    function f() public virtual override returns (uint256 r) { return super.f() | 4; } }\ncontract D is B, C {\n    uint256 data;\n    constructor() { data = super.f() | 8; }\n    function f() public override (B, C) returns (uint256 r) { return data; }\n}\n```\n\nVerdicts: `A_f`, `B_f`, `C_f`, the constructor and `f`: proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "D: Preserved 5 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "D: Removed 3 override markers from already-linearized local DSL bodies; no inheritance reconstruction or upstream substitution."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "D",
+        "line": 39
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Inheritance/UsingFor.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "923eed31bdeb670579cc1468795eefd182fbbf6c923fe56136984c8c27150131",
+    "fixture": "fixtures/Inheritance/UsingFor.sol",
+    "fixtureSha256": "c103d633be5bea7192da73d645d7978e94b31093fb18e2df8e904cf5e07d568f",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Inheritance/UsingFor.lean",
+      "sha256": "923eed31bdeb670579cc1468795eefd182fbbf6c923fe56136984c8c27150131"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/libraries/using_for_function_on_int.sol"
+      ],
+      "moduleNarrative": "# Benchmark: a library function bound with `using \u2026 for`\n\nSource: solc's semantic test `libraries/using_for_function_on_int.sol`,\n<https://raw.githubusercontent.com/ethereum/solidity/v0.8.26/test/libsolidity/semanticTests/libraries/using_for_function_on_int.sol>\n(expected `f(9) -> 18`).\n\n`using D for uint;` makes `a.double()` the call `D.double(a)`, the receiver\nthe first argument.  `contract!{ \u2026 }` has no libraries, so `D.double` is\nwritten as a function `D_double` of `C` and the bound call as\n`D_double(a)`.  `double` is `public`, which solc compiles to a\n`DELEGATECALL` into the deployed library; the model inlines it, so the\nlibrary's address and linking are not modeled.  Nothing else is changed.\n```solidity\nlibrary D { function double(uint self) public returns (uint) { return 2 * self; } }\ncontract C {\n    using D for uint;\n    function f(uint a) public returns (uint) { return a.double(); }\n}\n```\n\nVerdicts: `D_double`, `f`: proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "C: Preserved 2 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "C",
+        "line": 32
+      }
+    ]
+  }
+]

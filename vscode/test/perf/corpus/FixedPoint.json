@@ -1,0 +1,270 @@
+[
+  {
+    "input": "Solidity/Examples/Benchmark/FixedPoint/BondingCurve.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "358b52c5f3d8f918c4565f7f09f914a6e5eca127b65e7ae93a1b64c6b07247df",
+    "fixture": "fixtures/FixedPoint/BondingCurve.sol",
+    "fixtureSha256": "901728e5fb12ab72795e5cf26a82a2e6bd49ad621231d89d1187edb9325701cb",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/FixedPoint/BondingCurve.lean",
+      "sha256": "358b52c5f3d8f918c4565f7f09f914a6e5eca127b65e7ae93a1b64c6b07247df"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Fixed point: linear bonding curve buy/sell round trip\n\nSource: Ratimon/bonding-curves `src/pricings/LinearCurve.sol` (`getPoolBalance`)\nand `src/examples/LinearBondingCurve.sol` (`calculatePurchaseAmountOut`):\n<https://github.com/Ratimon/bonding-curves/blob/1518a8d5f389ecc506095f01d9e718962858f65a/src/pricings/LinearCurve.sol>,\n<https://github.com/Ratimon/bonding-curves/blob/1518a8d5f389ecc506095f01d9e718962858f65a/src/examples/LinearBondingCurve.sol>.\n\nPrice `slope * supply + initialPrice`; its integral, the pool balance, is\n`getPoolBalance(s) = slope.mul(powu(s, 2)).div(2e18).add(s.mul(initialPrice))`\nin PRB-math `UD60x18`, spelled here in `uint256` as PRB defines the\noperations: `a.mul(b) = a * b / 1e18`, `a.div(b) = a * 1e18 / b`,\n`powu(s, 2) = s.mul(s)` (all truncating). PRB computes these with a\n512-bit intermediate (`mulDiv18`, `mulDiv`) and reverts only when the\nresult overflows; here the intermediate product is checked, so the model\nreverts on more inputs and returns the same value wherever it does not. `buy` charges\n`getPoolBalance(totalPurchased + amount) - getPoolBalance(totalPurchased)`,\nthe source's `calculatePurchaseAmountOut`, and records supply and reserve.\nThe source sells only (no redemption); `sell` is its mirror, added for the\nround trip: it refunds `getPoolBalance(totalPurchased) -\ngetPoolBalance(totalPurchased - amount)`. Token transfers, the sale cap and\nduration of the source's `BondingCurve` are omitted.\n\nStatus:\n* `buy`, `sell` proved: supply and reserve move by the amount and the price;\n* round trip (buy then sell the same amount restores supply and reserve and\n  refunds exactly the cost) unknown: `sol_prove` leaves the leaf with two\n  syntactically equal `getPoolBalance` chains bound under different fresh\n  names, and `sol_close` hits `simp`'s recursion limit; missing a closer\n  step identifying equal update chains (common-subterm sharing) before\n  `simp`. The statement is kept as `roundTrip_obligation`."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/Ratimon/bonding-curves/blob/1518a8d5f389ecc506095f01d9e718962858f65a/src/pricings/LinearCurve.sol"
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/Ratimon/bonding-curves/blob/1518a8d5f389ecc506095f01d9e718962858f65a/src/examples/LinearBondingCurve.sol"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 4 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "BondingCurve",
+          "startLine": 43,
+          "endLine": 68
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/FixedPoint/FeeSplit.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "3aa04625c4993855df90f36cb9ae58165898f72a481f97cdde9459d34d732680",
+    "fixture": "fixtures/FixedPoint/FeeSplit.sol",
+    "fixtureSha256": "f5658e7a05b7215457e0ab4198b050167294012af10ecfbea0fe6d07f86f3147",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/FixedPoint/FeeSplit.lean",
+      "sha256": "3aa04625c4993855df90f36cb9ae58165898f72a481f97cdde9459d34d732680"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Fixed point: pro-rata payment splitting with rounding\n\nSource: OpenZeppelin Contracts v4.9.6 `contracts/finance/PaymentSplitter.sol`,\n`_pendingPayment`:\n<https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/finance/PaymentSplitter.sol>.\n\n`pendingPayment` is `_pendingPayment` as published, with `_shares[account]`\nand `_totalShares` as parameters `shares`, `totalShares`. `splitTwo` is a\nharness, not in the source: two payees with shares `s1`, `s2`\n(`_totalShares = s1 + s2`), nothing released yet, as `release` would pay\neach of them from `totalReceived`; it returns the sum of both payments.\n\nNatural specifications: a payee is owed at most its pro-rata part, and the\nrounded-down parts sum to at most the amount received.\n\nStatus (every clause kept exactly):\n* `pendingPayment` unknown: leaf `(q + r) * T <= R * s` with\n  `q = R * s / T - r`; `sol_close_nonlin` stops its bounded search; missing\n  the quotient-of-product bound;\n* `splitTwo` unknown: leaf `R * s1 / (s1 + s2) + R * s2 / (s1 + s2) <= R`;\n  `sol_close` exhausts its heartbeats; missing the same bound and\n  `a / d + b / d <= (a + b) / d`."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/finance/PaymentSplitter.sol"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "FeeSplit",
+          "startLine": 35,
+          "endLine": 47
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/FixedPoint/LinearInterest.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "0eef116d948196c87dae89902869891dab4f4aef1e63ee003dbbea98948fe642",
+    "fixture": "fixtures/FixedPoint/LinearInterest.sol",
+    "fixtureSha256": "2882b08e36094e710ecace19460d09a7808ddfdee8ead0b205537e3d2ec0ffda",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/FixedPoint/LinearInterest.lean",
+      "sha256": "0eef116d948196c87dae89902869891dab4f4aef1e63ee003dbbea98948fe642"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Fixed point: simple (linear) interest accrual\n\nSource: Aave protocol v2 `contracts/protocol/libraries/math/MathUtils.sol`,\n`calculateLinearInterest`:\n<https://github.com/aave/protocol-v2/blob/ce53c4a8c8620125063168620eba0a8a92854eb8/contracts/protocol/libraries/math/MathUtils.sol>.\n\nAs published, public here: SafeMath's `sub`, `mul`, `add` are checked\n`-`, `*`, `+` (same revert set), `SECONDS_PER_YEAR = 365 days` and\n`WadRayMath.ray()` are the literals `31536000` and `1e27`, and the\n`uint40` timestamp parameter is a `uint256` (its range is wider; every\n`uint40` value is covered).\n\nNatural specification: the accumulated index never falls below one ray, and\nit is the published linear formula, truncation included. Proved."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/aave/protocol-v2/blob/ce53c4a8c8620125063168620eba0a8a92854eb8/contracts/protocol/libraries/math/MathUtils.sol"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "LinearInterest",
+          "startLine": 27,
+          "endLine": 34
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/FixedPoint/RayMath.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "bf549bee80a232537a34ee9154ec78fbdebab5ad0e1c4003ffeb9f605a6b4656",
+    "fixture": "fixtures/FixedPoint/RayMath.sol",
+    "fixtureSha256": "8ce17ca737484ffb49feb800ee3e070404772435558b50e59f4b946975a07739",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/FixedPoint/RayMath.lean",
+      "sha256": "bf549bee80a232537a34ee9154ec78fbdebab5ad0e1c4003ffeb9f605a6b4656"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Fixed point: RAY mul/div rounded half up\n\nSource: Aave protocol v2 `contracts/protocol/libraries/math/WadRayMath.sol`:\n<https://github.com/aave/protocol-v2/blob/ce53c4a8c8620125063168620eba0a8a92854eb8/contracts/protocol/libraries/math/WadRayMath.sol>.\n\n`rayMul` and `rayDiv` as published, public here; `RAY = 1e27` and\n`halfRAY = RAY / 2` are inlined literals, `Errors.MATH_MULTIPLICATION_OVERFLOW`\n(`\"48\"`) and `Errors.MATH_DIVISION_BY_ZERO` (`\"50\"`) their string values,\nwhich a `require` drops. The WAD variants differ only in the constant.\n\nNatural specifications state rounding to nearest, ties up: `q` rounds\n`n / d` half up iff `q * d <= n + d / 2 < (q + 1) * d`, the upper bound\nwritten `n + d / 2 - q * d < d`, which cannot overflow where the body\nreturns (clause arithmetic is checked at `uint256`; `(q + 1) * d` overflows\nat `rayMul(max - 5e26, 1)`).\n\nThe source is `pragma solidity 0.6.12`, unchecked; here arithmetic is\nchecked (0.8). The `require` guards exclude every overflow, so the two\nagree.\n\nStatus (every clause kept exactly):\n* `rayMul`, `rayDiv` unknown: the leaves `q = (a * b + halfRAY) / RAY \u27f9 \u2026`\n  (and the `a == 0 || b == 0` branch) exhaust `sol_close`'s heartbeats in\n  `simp`; missing the same quotient-of-product bound as `WadMath`;\n* proved: `rayMul(0, b) == 0`."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/aave/protocol-v2/blob/ce53c4a8c8620125063168620eba0a8a92854eb8/contracts/protocol/libraries/math/WadRayMath.sol"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 4 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "RayMath",
+          "startLine": 38,
+          "endLine": 56
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/FixedPoint/Vesting.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "981ffe72ed13f46b51a2a8e1fcb36f73edd9094ab9b11fb164a34a4f777906a3",
+    "fixture": "fixtures/FixedPoint/Vesting.sol",
+    "fixtureSha256": "b1e160f3da9fbfa9ae2f1f291b725d6c54a8d6fcdedef98522133d735fff65c6",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/FixedPoint/Vesting.lean",
+      "sha256": "981ffe72ed13f46b51a2a8e1fcb36f73edd9094ab9b11fb164a34a4f777906a3"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Fixed point: linear vesting schedule\n\nSource: OpenZeppelin Contracts v4.9.6 `contracts/finance/VestingWallet.sol`:\n<https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/finance/VestingWallet.sol>.\n\nThe ether path's accounting kernel: `_vestingSchedule` as published, and\n`release()` with `releasable()`/`vestedAmount()` inlined. `start()` and\n`duration()` read the immutables `_start`, `_duration` (here storage\n`uint256`s; the source's `uint64`s widen to `uint256` in `start()`). The\n`uint64 timestamp` parameter and `uint64(block.timestamp)` in `releasable()`\nare `uint256` here: no truncation (equal below `2^64`). The contract's ether balance\n`address(this).balance` is the parameter `balance`; the\n`Address.sendValue` payment and the event are omitted, so `release` only\nupdates `_released`.\n\nNatural specifications: the vested amount never exceeds the allocation, and\n`release` never makes `released` exceed the total ever received\n(`balance + old released`) nor decrease it.\n\nStatus (every clause kept exactly):\n* `vestingSchedule` unknown: the in-progress leaf\n  `total * (t - start) / duration <= total` (under `t <= start + duration`)\n  is not closed: `sol_close` exhausts its heartbeats; missing the bound\n  `0 <= a \u2192 0 <= b < d \u2192 a * b / d <= a`;\n* `release` unknown: the same leaf, inlined, plus the snapshot save;\n* proved: before `start` nothing is vested (`sol_prove`); from `end()` on\n  everything is past `start + duration` (`sol_prove`, its leaf with the infeasible branch\n  `t < start` by `sol_close`)."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/finance/VestingWallet.sol"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 3 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "Vesting",
+          "startLine": 41,
+          "endLine": 61
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/FixedPoint/WadMath.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "2d2f6ae3759312de770a817d15ad056d2c8e9e717c35416e5efad58652005f23",
+    "fixture": "fixtures/FixedPoint/WadMath.sol",
+    "fixtureSha256": "aa20d6b6e5927c1aeb8d08409e6ee3e6ed100cd22ecdd852b91b3f0aee07a823",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/FixedPoint/WadMath.lean",
+      "sha256": "2d2f6ae3759312de770a817d15ad056d2c8e9e717c35416e5efad58652005f23"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Fixed point: WAD mul/div rounded down and up\n\nSource: Morpho Blue v1.0.0 `src/libraries/MathLib.sol`:\n<https://github.com/morpho-org/morpho-blue/blob/v1.0.0/src/libraries/MathLib.sol>.\n\nThe library's `internal` functions are public pure functions here; the file\nconstant `WAD = 1e18` is inlined as a literal (a `constant` would be a\nstorage root set by the constructor). Bodies are as published, `mulDivDown` and `mulDivUp` moved first (a\ncall needs its callee declared before it), the calls\n`wMulDown \u2192 mulDivDown` and `wDivDown/wDivUp \u2192 mulDivDown/mulDivUp` kept\nand inlined by the calculus. `wTaylorCompounded` is not part of this\nbenchmark.\n\nNatural specifications state the rounding direction: a rounded-down\nquotient `q` of `n / d` has `q * d <= n < (q + 1) * d`; a rounded-up one\nhas `(q - 1) * d < n <= q * d`. Clause arithmetic is checked at `uint256`\n(`docs/function-specs.md`: a side that overflows halts and makes the\ncomparison false), so each bound is written in a form that cannot overflow\nwhere the body returns: `n - q * d < d` for the rounded-down upper bound,\nand, rounded up, `q == 0 -> n == 0` and\n`q > 0 -> (q - 1) * d < n && n - (q - 1) * d <= d`. The literal forms\n`n < (q + 1) * d` and `n <= q * d` are false at the edge (e.g.\n`mulDivDown(1, 2^256 - 1, 2^255)` returns `1` and `2 * 2^255` overflows).\nChecked overflow and division by zero revert; the box clauses do not claim\ntotality.\n\nStatus (every clause kept exactly):\n* `wMulDown` proved (`sol_prove`, its leaf by `sol_close`);\n* `mulDivDown`, `mulDivUp`, `wDivDown`, `wDivUp` unknown: `sol_prove` leaves\n  the arithmetic leaf `q = (x * y) / d \u27f9 q * d <= x * y \u2227 x * y - q * d < d`\n  (or its round-up form) and `sol_close` fails in `grind` or stops its\n  bounded nonlinear search (symbolic divisor):\n  the closer lacks SolKey's `div_axiom`-style bounds for a quotient of a\n  product, `0 <= n \u2192 0 < d \u2192 (n / d) * d <= n < (n / d + 1) * d`, with\n  `n` a nonlinear atom;\n* proved: `wMulDown(x, 0) == 0` (`sol_prove`, its leaf `x * 0 / 1e18 = 0`\n  by `sol_close`); `mulDivDown(0, y, d) == 0` is not closed either\n  (symbolic divisor)."
+      },
+      {
+        "kind": "cited-url-unverified",
+        "url": "https://github.com/morpho-org/morpho-blue/blob/v1.0.0/src/libraries/MathLib.sol"
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 10 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "WadMath",
+          "startLine": 51,
+          "endLine": 77
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  }
+]
