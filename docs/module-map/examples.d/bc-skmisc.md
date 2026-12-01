@@ -1,5 +1,3 @@
-| Module | Its examples |
-|---|---|
 | `Examples/Benchmark/SolkeyMisc/Account.lean` | solkey real-world `Account` (solidity-by-example error handling): `deposit` and `withdraw` proved by `sol_prove`. |
 | `Examples/Benchmark/SolkeyMisc/DocsBallot.lean` | solkey real-world `DocsBallot` (Solidity docs delegated Ballot): `giveRightToVote`, `vote` proved. `delegate`, `winningProposal`, `winnerName` unknown: loop leaves print with `‹…›` escapes; closer gaps for struct-member saves under quantifiers and `∃` witnesses. |
 | `Examples/Benchmark/SolkeyMisc/FunctionModifier.lean` | solkey real-world `FunctionModifier`: constructor, `changeOwner` and recursive reentrancy-guarded `decrement` proved. |
