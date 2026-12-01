@@ -863,6 +863,70 @@ open Solidity.Goals.GoalPinSpec
 /-! Count-first execution with no retained Tree/Plan/Label cache. -/
 private def headerLength (lab : Label) : Option Nat :=
   (EncodingV2.labelBytes lab).map fun bs => (Encoding.number bs.length).length + bs.length
+private def termLength (depth : Nat) : Canonical → Option Nat
+  | .bvar i => if i < depth then some (1 + (Encoding.number i).length) else none
+  | .sort u => (Encoding.level u).map (fun n => 1 + n.length)
+  | .const n us => (Encoding.levels us).map (fun bs => 1 + (Encoding.name n).length + bs.length)
+  | .app f a => do pure (1 + (← termLength depth f) + (← termLength depth a))
+  | .lam t b _ => do pure (2 + (← termLength depth t) + (← termLength (depth+1) b))
+  | .forallE t b _ => do pure (2 + (← termLength depth t) + (← termLength (depth+1) b))
+  | .letE t v b _ => do
+      pure (2 + (← termLength depth t) + (← termLength depth v) + (← termLength (depth+1) b))
+  | .natLit n => some (1 + (Encoding.number n).length)
+  | .strLit s => some (1 + (Encoding.bytes s).length)
+  | .proj n i e => (termLength depth e).map
+      (fun k => 1 + (Encoding.name n).length + (Encoding.number i).length + k)
+  | .unfolded e spine b => do
+      pure (1 + (← termLength depth e) + (← termLength depth spine) + (← termLength depth b))
+
+private theorem termLength_eq (e : Canonical) (depth : Nat) :
+    termLength depth e = (Encoding.term depth e).map List.length := by
+  induction e generalizing depth <;>
+    simp_all [termLength, Encoding.term, Function.comp_def, List.length_append, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm, Option.map_eq_bind, Option.bind_assoc]
+  all_goals split <;> simp_all [Nat.add_comm]
+
+private def framedLength (size : α → Option Nat) : List α → Option Nat
+  | [] => some 1
+  | a :: rest => do
+      let n ← size a
+      pure (1 + (Encoding.number n).length + n + (← framedLength size rest))
+
+private theorem framedLength_eq (encode : α → Option (List Nat))
+    (size : α → Option Nat) (correct : ∀ a, size a = (encode a).map List.length)
+    (xs : List α) : framedLength size xs =
+      (EncodingV2.listOf encode xs).map List.length := by
+  induction xs with
+  | nil => rfl
+  | cons a rest ih =>
+    simp [framedLength, EncodingV2.listOf, correct, ih, Function.comp_def, List.length_append, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm, Option.map_eq_bind, Option.bind_assoc]
+
+private def labelLength (lab : Label) : Option Nat := do
+  let names ← framedLength (fun n => some (Encoding.name n).length) lab.names
+  let numbers ← framedLength (fun n => some (Encoding.number n).length) lab.numbers
+  let terms ← framedLength (termLength ((lab.numbers[1]?).getD 0)) lab.rawSyntax
+  pure ((Encoding.number lab.tag).length + names + numbers + terms)
+
+private theorem labelLength_eq (lab : Label) :
+    labelLength lab = (EncodingV2.labelBytes lab).map List.length := by
+  have names := framedLength_eq (fun n => some (Encoding.name n))
+    (fun n => some (Encoding.name n).length) (by intro n; rfl) lab.names
+  have numbers := framedLength_eq (fun n => some (Encoding.number n))
+    (fun n => some (Encoding.number n).length) (by intro n; rfl) lab.numbers
+  have terms := framedLength_eq (Encoding.term ((lab.numbers[1]?).getD 0))
+    (termLength ((lab.numbers[1]?).getD 0)) (fun e => termLength_eq e _) lab.rawSyntax
+  simp only [labelLength, names, numbers, terms]
+  simp [EncodingV2.labelBytes, Function.comp_def, List.length_append, Nat.add_assoc, Option.map_eq_bind, Option.bind_assoc]
+
+private def headerLengthFast (lab : Label) : Option Nat :=
+  (labelLength lab).map fun n => (Encoding.number n).length + n
+private theorem headerLengthFast_eq (lab : Label) :
+    headerLengthFast lab = (EncodingV2.labelBytes lab).map
+      (fun bs => (Encoding.number bs.length).length + bs.length) := by
+  simp [headerLengthFast, labelLength_eq, Option.map_map, Function.comp_def]
+
+@[csimp] private theorem headerLength_eq_fast : headerLength = headerLengthFast := by
+  funext lab
+  exact Eq.symm (headerLengthFast_eq lab)
 private def nodeLength (head forest : Option Nat) : Option Nat := do
   pure ((← head) + (← forest))
 private def consLength (head rest : Option Nat) : Option Nat := do
