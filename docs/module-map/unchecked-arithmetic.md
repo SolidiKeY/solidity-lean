@@ -238,6 +238,8 @@ correctness.
 | `Examples/Lowering/Total/SuccessfulExpr/Assign.lean` | Positive and refusal-boundary checks for wrapping assignments, power and effectful targets. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/RegisteredCalls.lean` | Registered-call decomposition and inference in the live Source context. |
 | `Examples/Lowering/Total/SuccessfulExpr/RegisteredCalls.lean` | Registered calls retain raw arguments, first-match refusal, and live Source lookup. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture.lean` | Capture allocation and the actual Source declaration inference steps. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture.lean` | Producer and Source inference checks. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Normalize.lean` | Successful folding spelling/inference and retained input annotations; actual named-function ordering at recursive fuel, declared/undeclared run equations, arbitrary-registry spelling and call inference; named-struct callback/positional inference and refusal boundaries. |
 | `Examples/Lowering/Total/SuccessfulExpr/Normalize.lean` | Rational folding and arbitrary-registry checks, kernel named-ordering and Source function/struct inference, refusal boundaries, hidden-wrap carrier fixture and checked-child versus wrapping-parent primitive checks. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Tuple.lean` | Canonical zero and singleton component spellings and actual Source inference with explicit child equations; constant-first parentheses, lvalue parentheses, component refusal boundaries, and successful empty/singleton argument producer composition. |
