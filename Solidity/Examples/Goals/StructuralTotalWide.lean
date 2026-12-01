@@ -1,3 +1,4 @@
+import Solidity.Backend.CompilerTotalWideStructuralConstructionRebind
 import Solidity.Backend.CompilerTotalWideStructuralReferenceArrays
 import Solidity.Backend.CompilerTotalWideStructuralObjects
 import Solidity.Backend.CompilerTotalWideStructuralMemory
@@ -1070,5 +1071,50 @@ example (b : Nat) (K : AliasEnv) {R : RefTy} (src : Idx Γ (.mem (.array (.ref R
   rintro ⟨out, _⟩
   have hs := objectPointerSyntax_of_cert out.cert
   cases hs with | index a hp hv => cases hv
+
+-- Construction's literal-zero allocation bypasses unsupported element defaults.
+example (K : AliasEnv) (x : Var) : ∃ out,
+    Evm.Memory.Construction.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.array (.ref (.struct "Box{items:uint[]}"))) x
+        (some (.newArr (.lit 0 rfl) rfl)) rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.array (.ref (.struct "Box{items:uint[]}"))) :: Γ)
+        (.stable :: K) :=
+  (constructionNewDecl_iff 1 _ x _ rfl rfl).mp ⟨by decide, .empty _⟩
+
+-- A nonzero length must use the actual default selector's restricted struct grammar.
+example (K : AliasEnv) (x : Var) : ¬ ∃ out,
+    Evm.Memory.Construction.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.declMem (.array (.ref (.struct "Box{items:uint[]}"))) x
+        (some (.newArr (.lit 1 rfl) rfl)) rfl rfl) = some out := by
+  rintro ⟨out, he⟩
+  have hs := (constructionNewDecl_of 1 _ x _ rfl rfl out he).2
+  rcases (constructionNewReference_iff _ _).mp hs with ⟨_, hz | hd⟩
+  · cases hz
+  · cases hd with | struct _ hf =>
+      change PrimitiveFieldsSyntax [("items", .array .uint)] at hf
+      cases hf
+
+-- A zero-length fixed reference default still checks its child default grammar.
+example : ¬ ∃ out, Evm.Memory.ReferenceDefaults.compileDefault
+    (.fixed (.ref (.struct "Box{items:uint[]}")) 0) rfl = some out := by
+  intro he
+  have hd := (constructionDefaultSyntax_iff _ rfl).mpr he
+  cases hd with | fixedReference _ hs =>
+    cases hs with | struct _ hf =>
+      change PrimitiveFieldsSyntax [("items", .array .uint)] at hf
+      cases hf
+
+-- Default declarations retain the positive allocation base guard.
+example (K : AliasEnv) (x : Var) : ¬ ∃ out,
+    Evm.Memory.Construction.compileStmt (C := C) 0 (AliasEnv.toFrag Γ K)
+      (.declMem (.array .uint) x none rfl rfl) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.array .uint) :: Γ) (.stable :: K) := by
+  intro he
+  exact Nat.not_lt_zero _ ((constructionDefaultDecl_iff 0 _ x rfl rfl).mpr he).1
+
+example (K : AliasEnv) (dst : Idx Γ (.mem (.array .uint))) : ∃ out,
+    Evm.Memory.Construction.compileStmt (C := C) 1 (AliasEnv.toFrag Γ K)
+      (.rebindMem dst (.newArr (.lit 1 rfl) rfl)) = some out ∧ out.frag = AliasEnv.toFrag Γ K :=
+  (constructionRebind_iff 1 .uint dst _ rfl).mp ⟨by decide, .primitive .uint (.lit 1 rfl)⟩
 
 end Solidity.Examples.Goals.StructuralTotalWide
