@@ -1,0 +1,19 @@
+import Solidity.AuditData.RegenerationSound
+
+namespace Solidity.Examples.AuditData.RegenerationSound
+
+/--
+info: proved Solidity.Goals.auditDataRegenerable ← Solidity.AuditData.regeneration_check_sound plan r1-regen-out-of-git
+-/
+#guard_msgs in
+#roadmap_goal Solidity.Goals.auditDataRegenerable
+
+open Solidity.Goals.AuditData
+
+private def item : Record := ⟨"item", [1, 2]⟩
+private def script : Record := ⟨"script", [3]⟩
+
+example : regenerationCheck [item] [script] ["item"] [item, script] = true := by decide
+example : regenerationCheck [item] [script] ["item"] [item] = false := by decide
+
+end Solidity.Examples.AuditData.RegenerationSound

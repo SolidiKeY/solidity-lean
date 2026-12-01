@@ -238,6 +238,12 @@ commands; it never enters the core import graph.
 | `Hash/CompilerCorrect/Prefix.lean` | Finite-prefix transport and divergence-safe composition for the frozen E4A contract. |
 | `Syntax/Elab/MeasureV2.lean` | The elaborator knot's v2 measure, beside v1: callbacks cut below a level by a decidable test, the knot of a functional by recursion on the measure (`fix`, `fix_eq`), its equation and uniqueness where the functional is stable (`fix_fixed`, `fix_unique`), induction over its runs (`fix_induction`); a candidate `rank` of the three entries with its decreases at the call arm, arguments, blocks and loop lowering (`rank_body`, `rank_arg`, `rank_child`, `rank_lowered`), not yet a measure of every arm. |
 | `Examples/ElabTotal/MeasureV2.lean` | A knot run and its equation; the two documented cycles as ascents in `rank`; the call arm's body scopes below it. |
+| `Syntax/Elab/MeasureV3.lean` | Reexports the weighted foundation and Stmt-free narrowing bounds; the final all-arm rank remains to be established. |
+| `Syntax/Elab/MeasureV3/Foundation.lean` | Parameterized weighted expression maxima, scope-first body-entry decrease, and preprocessing bounds. |
+| `Syntax/Elab/MeasureV3/Narrow.lean` | Byte-to-narrow composition and additive own-expression bounds, including unchanged quantified invariants and declaring send targets. |
+| `Examples/ElabTotal/MeasureV3.lean` | Synthetic-edge boundary checks: actual block hoisting cannot return the counterexample’s source loop, and actual assignment hoisting cannot manufacture its revert statement. |
+| `Correctness/Elab/KnotEdges.lean` | Actual knot block/leaf callback equations and the frozen lowering and assignment-expression directions; no global stability or measure claim. |
+| `Examples/ElabTotal/KnotEdges.lean` | Frozen MeasureV2 callback boundaries over all local/memo states, including the block's actual children, and headline axiom checks. |
 | `Examples/ElabTotal/Stmts.lean` | Checks of the block's two equations (`elabStmtsP_nil`, `elabStmtsP_cons`, now that `elabStmtsP` is the total `elabStmtsPWith` at the knot's `elabStmtP`): a two-statement block unfolded symbolically and through `runFrom`, and a concrete `uint x = 1; x = 2;` run agreeing with its statements run in turn. |
 | `Examples/ElabTotal/Context.lean` | Checks of the total passes of `Syntax/Elab/Context.lean`: `RawExpr.mapM` (now `RawExpr.mapMFuel` to a depth past its argument's `RawExpr.fuel`) evaluated by the kernel on a rename, `RawExpr.rename`'s defining equations from `RawExpr.mapM_id_eq` at the node count (`RawExpr.measure_nodes`), the `Except` equation at `sizeOf`, the wrapping callback for which the equation is false, and `orderNamed`'s callback growing a malformed named call. |
 | `Examples/ElabTotal/Lower.lean` | Checks of the callee-side producers' equations in `Syntax/Elab/Lower.lean`, now total (`renameStmts`, `lowerReturns`, `wrapMods` with its step `wrapMod`): bodies unfolded by the per-arm equations (`renameStmts_decl`, `renameStmts_forLoop_cons`, `lowerReturns_block`, `wrapMods_cons`, …) and concrete runs agreeing with the unfolded forms. |
@@ -298,6 +304,8 @@ composition, error propagation, argument order, and returned storage and heaps.
 | `Solidity/Correctness/IntrinsicSession/Storage/Program.lean` | Structural statement/program convergence and completion of the concrete preimage observer. |
 | `Solidity/Correctness/IntrinsicSession/Storage/Complete.lean` | Eventual equality and completing fuel for actual call and constructor frames, before rollback. |
 | `Solidity/Correctness/IntrinsicSession/Storage.lean` | Proves the exact registered intrinsic storage accounting goal, retaining every session law, and pins the theorem's standard axioms. |
+| `Syntax/Elab/CallFrameIntegrationV2.lean` | Traced call core and memo wrapper integrating lowering snapshots and checked recursive-frame events. |
+| `Examples/ElabTotal/CallFrameIntegrationV2.lean` | Fresh/reused recursive-frame and failure checks for traced call integration. |
 The diagnostic generators `scripts/h62/item2/audit-v08-adapters/generate_mapped_census.py`
 and `scripts/h62/item2/audit-v08-adapters/generate_calldata_census.py` accept
 `--stream` to omit the global imported-constant sort. This still materializes
@@ -378,12 +386,110 @@ same option to its monitor fixtures; no environment fallback enables it.
 | `Solidity/Examples/ElabTotal/HoistCongruence.lean` | Scoped consumers of complete call-arm and flat/nested encoder agreements. |
 | `Solidity/Correctness/Elab/HoistEncodeCongruence.lean` | Run-level nested/flat ABI encoding and call-arm congruences from lower callback agreement; builtin hash, ERC7201 and decode helper arms remain with the composing lane. |
 | `Solidity/Examples/ElabTotal/HoistEncodeCongruence.lean` | Instantiated scoped encoder and array-call consumers with callbacks differing outside the run scope. |
+| `Correctness/Elab/KernelAssembly.lean` | Assemble arm stability and transfer the measured equations and induction to the public elaborator. |
+| `Examples/ElabTotal/KernelAssembly.lean` | Recover the public call equation and the fixed-point equation of the measured knot. |
+
+The transfer takes rank stability and the two public equality proofs from the production swap. Its conclusion uses the original total-kernel goal and the existing helper laws.
 | `Correctness/Elab/StmtCongruence` | Run-level statement callback congruence and capture traversal; the arms' recursive invocations by argument (`Site`, `HoistStmtSite`, `StmtPSite`, `Stmt1Site`) and the argument-local `hoistStmtWith_agree_at`, `elabStmtPWith_agree_at`, `elabStmt1With_agree_at` (the rewritten statements of `elabStmtPWith` unconstrained), with the cut bridge `Site.agree_cut` |
 | `Examples/ElabTotal/StmtCongruence` | Scope-local callback replacement, capture order and failure boundaries; the measure cut (`ElabMeasure.cut`) as consumer of the argument-local congruences |
+| `Correctness/Elab/HoistArithmeticCongruence.lean` | Whole-run unary and ordinary binary agreement after exact source folding; binary coverage reuses power and short-circuit agreement. |
+| `Examples/ElabTotal/HoistArithmeticCongruence.lean` | Unary and ordinary binary callback isolation, plus the empty pure folded-numeral result. |
+
+Unary agreement requires `.ok (.unop op a)` and agreement at `hoist a`.
+Ordinary binary agreement requires `.ok (.binop op a b)`, `op != .pow`, and
+`op.shortCircuits = false`, then agreement at `hoistBinop op a b`.
+The fallthrough theorem also permits power when the exact outer guard
+`op == .pow && (sc.selfFrame || sc.retainFailureData) && !sc.unchecked && sc.overflow.isNone`
+is false, or when the unsigned test
+`(intTyOf C Γ a).all (fun (p, _) => p == .uint)` is false at every reached context.
+The whole-binary theorem retains power's scope, overflow and unsigned-type
+guards via the landed power proof, including its binary fallback, and uses the
+landed short-circuit proof for `and`/`or`. Narrow capture remains production
+code, preserving refusal and the empty pure result. These are rank-independent
+callback agreements; V3 decreases, the remaining Hoist cases and final stability
+remain separate obligations of the pending stability arm.
+| `Correctness/Elab/HoistArrayCongruence.lean` | Whole-run agreement and exact successful-output witnesses for production inline arrays and recognized byte-literal calls. |
+| `Examples/ElabTotal/HoistArrayCongruence.lean` | Allocation guards, type-check refusal and literal indexed-write checks for array callback agreement. |
+| `Correctness/Elab/HoistBasicCongruence.lean` | Callback agreement for field and index access, increment/decrement, array allocation, named construction and modular arithmetic. |
+| `Examples/ElabTotal/HoistBasicCongruence.lean` | Guards on the original operands, generated call and both modular callback schedules. |
+
+The comparisons retain the compiler's checks and refusal paths. Named construction compares the call with arguments in declaration order. Modular arithmetic compares the forward argument list or the modulus and reversed operands. These lemmas provide agreement at the named callbacks for the later V3 stability proof.
+| `Correctness/Elab/HoistBranchCongruence.lean` | Callback agreement for short-circuit boolean operators and conditional hoisting. |
+| `Examples/ElabTotal/HoistBranchCongruence.lean` | Guarded statement producers check the generated boolean and conditional bodies. |
+
+`hoistWith_shortCircuit_agree` exposes the left operand and the guarded assignment of the right operand. `hoistWith_conditional_agree` exposes the condition, both branch probes and the exact generated statement-list forms. The effectful reference path uses separate callbacks for the destination declaration and the branch copies. Both lemmas retain the successful condition or operand run at the generated sites. The Hoist stability proof still needs the actual V3 decrease at every reached callback.
+| `Correctness/Elab/HoistPowerCongruence.lean` | Callback agreement for the unsigned power rewrite and its ordinary binary fallback. |
+| `Examples/ElabTotal/HoistPowerCongruence.lean` | A statement producer that refuses the wrong loop count checks the generated body. |
+
+`hoistWith_pow_agree` exposes the two operands, the ordinary binary fallback and the statement callback after a successful two-operand capture. The guarded power body has one syntactic loop. Its callback still needs a concrete V3 decrease.
+| `Correctness/Elab/HoistSliceCopyCongruence.lean` | Callback agreement at the opened prelude and generated allocation and copy loop. |
+| `Examples/ElabTotal/HoistSliceCopyCongruence.lean` | A declaration callback guarded by the direct view and copy wrapper forms. |
+
+The allocation comparison uses the successfully synthesized element type, the chosen raw type, the captures and the element-copy block. It preserves the production refusals. The Hoist stability proof still needs the applicable V3 decreases.
+| `Correctness/Elab/HoistSliceIndexCongruence.lean` | Callback agreement for the direct and held branches of the slice index. |
+| `Examples/ElabTotal/HoistSliceIndexCongruence.lean` | A refused declaration on the direct branch and a guarded declaration on the held branch. |
+
+The agreement proof records the successful index hoist and the exact callback requests. The final addition uses either the directly readable index or the fresh name whose index declaration succeeded. The comparison preserves the existing bound check and its failure-data behavior. The Hoist stability proof still needs the applicable V3 decreases.
+| `Correctness/Elab/HoistViewCongruence.lean` | Callback agreement for the shifted-byte expression and slice length, subscript and decode requests. |
+| `Examples/ElabTotal/HoistViewCongruence.lean` | Refused descriptor openings and a guarded byte-hoisting callback. |
+
+The three slice lemmas share the closed statement arm's opening and prelude. `sliceDecodeOpen_origin` recovers the fresh name and successful pure opening so consumers can apply the existing slice request bounds. `hoistWith_bytesIndex_agree` retains the operand and capture outputs at the shifted-byte callback. These are run-level comparisons. The Hoist stability proof still needs the applicable V3 decreases.
+| `Correctness/Elab/HoistWriteCongruence.lean` | Whole-run assignment and compound-assignment callback agreement for production `hoistWith`, using successful RHS and capture outputs. |
+| `Examples/ElabTotal/HoistWriteCongruence.lean` | Guarded singleton write callbacks and effectful compound-target refusal. |
+| `Correctness/Elab/CallExternalDispatch.lean` | Exact external scalar-dispatch agreement: a checked production factorization exposes the callback-free prefix; `Out` witnesses its generated `pre`, `disp`, and saved context jointly. Only the successful `pre ++ disp` needs callback agreement. The external `fnDispatchWith` application uses member equations under `top := false`, via `elabStmtsPWith_agree`; call-return callbacks are independent. For the parent Call arm only, with no rank premise or Hoist/Stmt dependency. This extraction retains the parent `w1t-knot-stable` aggregate provenance and resource/growth allowances; it grants no independent allowance or reset. |
+| `Examples/ElabTotal/CallExternalDispatch.lean` | External dispatch success and refusal checks, scoped statement callbacks, result declaration, context restoration, fresh counter, and complete memo/result equality. Synthetic callback checks concern elaboration, not external EVM behavior. |
+| `Solidity/Correctness/Elab/CallInternalDispatch.lean` | Internal scalar-dispatch whole-run callback agreement at successful prefix outputs and exact capture/candidate sites; extraction from w1t-knot-stable with its aggregate provenance and budget, for Call only. |
+| `Solidity/Examples/ElabTotal/CallInternalDispatch.lean` | Internal dispatch success, refusal, candidate/capture order, fallback bytes, reader scope, context restoration, fresh counter and memo checks. |
+| `Solidity/Correctness/Elab/CallMemoryDispatch.lean` | Callback-free memory dispatch prefix, equation to production, and whole-run agreement at its two statement sites. |
+| `Solidity/Examples/ElabTotal/CallMemoryDispatch.lean` | Memory-return preparation, candidate selection, signature/location/arity/parameter refusals and Panic(0x51) fallback checks. |
+| `Solidity/Correctness/Elab/CallValueCongruence.lean` | Exact call-value selection equation and whole-run callback agreement; branch agreement from emitted statement membership at top := false; actual assembled-record consumer. |
+| `Solidity/Examples/ElabTotal/CallValueCongruence.lean` | Kernel-checked direct call flags/projection and branch error/state/memo boundaries; evaluated fresh generated selection with optional declaration. |
 | `Syntax/Elab/KnotV2.lean` | The three unchanged elaborator knot bodies closed by an arbitrary decidable well-founded measure; projections, structural hoisting and public recursion record. |
 | `Examples/ElabTotal/KnotV2.lean` | Evaluation comparisons with the partial elaborator, including the documented ascent inputs, names, errors and timings. |
+| `Correctness/Elab/KnotLaws/Fix.lean` | Defining equations of the measured elaborator, conditional only on stability. |
+| `Examples/ElabTotal/KnotLaws/Fix.lean` | Consumer checks for the exact measured record. |
 | `Correctness/Elab/KnotLaws/Induction.lean` | Successful-run induction for the measured elaborator record. |
 | `Examples/ElabTotal/KnotLaws/Induction.lean` | Measured induction at a refusing measure and at the candidate call rank. |
+| `Correctness/Elab/KnotLaws/Names.lean` | Naming equations for the measured knot. |
+| `Examples/ElabTotal/KnotLaws/Names.lean` | Checks for measured naming projections, dependent receivers, and the stable call-return clause with every argument. |
+| `Correctness/Elab/KnotV2.lean` | Assembles the measured elaborator's defining equations, naming laws, and induction. The defining equations and bundled naming law use stability, and the standalone induction theorem is unconditional. |
+| `Examples/ElabTotal/KnotV2Laws.lean` | Checks induction with the zero measure and the measured naming law with the existing elaborator rank. |
+| `Correctness/Elab/StmtClosureCongruence.lean` | Whole-run agreement for the exact closed statement slice prefixes: synthesized array base, fresh opened tuple assignment and tuple declaration. |
+| `Examples/ElabTotal/StmtClosureCongruence.lean` | Slice refusal and untouched direct-self callback checks, without a rank or knot equation. |
+
+The `w1t-knot-stable` Stmt arm can use
+`elabStmtPClosedWith_sliceBase_agree`,
+`elabStmtPClosedWith_sliceAssign_agree`, and
+`elabStmtPClosedWith_sliceDecl_agree` in `Solidity.ElabAgree`.
+Their `Out` premises refer to the actual base hoist/context prefix or actual
+fresh opening/prelude prefix; the resumed argument is exactly `sliceViewName`
+applied to the opened base, offset and length. The array premise uses
+`rawTyW_array` at the synthesized element type and width path.
+
+These exports compare both production closure layers, including refusal and
+all returned states. They establish no rank decrease or knot stability.
+External real-site rank obligations, statement-1 closure and non-slice dispatch
+remain with that arm. `elabStmtPClosedWith_self_agree` separately erases an
+arbitrary original direct self callback using the production independence theorem.
+
+At the rewritten array or resumed `abi.decode` tuple, discharge the premise
+about the inner `elabStmtPWith` using the Stmt arm's non-slice dispatch proof
+at that exact statement. This is not a call to the original `rc.elabStmtP`
+field, and does not ask for a synthetic self-callback rank decrease. The
+actual `rc.elabStmtsP pre` invocation remains an external real site. Its
+continuation premise is guarded by the whole opening/prelude prefix's `Out`,
+so a refused opening or prelude needs no resumed-arm agreement.
+| `Correctness/Elab/StmtClosureTry.lean` | Callback agreement for the closed statement arm and the checks generated ahead of a try success block. |
+| `Examples/ElabTotal/StmtClosureTry.lean` | Closed require, signed try and decode height checks. |
+
+The Stmt stability proof can apply `elabStmt1ClosedWith_agree_of_sites` to an outer arm and its direct rewrite. `elabStmt1With_tryCall_agree_decodePrefix` restricts the success callback to production range and enum checks followed by the original body. `tryDecodeCheck_height` bounds one such check. The concrete knot rank must still decrease at each reached callback.
+| `Syntax/Elab/NarrowPreprocessingHeight.lean` | Weighted-height bounds for unchecked signed-division preprocessing, including the full-width rewrite that duplicates the denominator. |
+| `Syntax/Elab/NarrowPreprocessingTraversal.lean` | Uniform weighted-height bounds for successful narrow node rewrites and the actual bottom-up `narrowPure` traversal. |
+| `Examples/ElabTotal/NarrowPreprocessingTraversal.lean` | The full-width signed-division expansion and its traversal as a call argument. |
+| `Syntax/Elab/StatementPreprocessingControl.lean` | `bytesStmt` preserves nested statements, loop count, and callee-side control weight, including when its last pass inserts an implicit byte conversion. |
+| `Examples/ElabTotal/StatementPreprocessingControl.lean` | Fixed-byte assignment widening and the unchanged initializer and body of a `for` loop. |
+| `Correctness/Elab/StmtClosureFallback.lean` | Run-level agreement for the closed statement arm when neither direct slice rewrite applies, using the existing statement callback sites. |
+| `Examples/ElabTotal/StmtClosureFallback.lean` | Fallback checks for a block and a slice-decode call with no arguments, with the axiom inventory. |
 | `Goals/Panic.lean` | `runCarriesPanicCodes`: conjunction of `panicRunOutcomes`, `panicCodeProvenance` and `panicSourceAssociation` (plan w3b-panic-bind). |
 | `Correctness/Panic/Main.lean` | `Semantics.run_panic_codes` assembles the three component proofs; guarded axiom pin permits only `propext`, `Classical.choice` and `Quot.sound`. |
 | `Examples/Goals/Panic.lean` | Roadmap pin and example of `runCarriesPanicCodes` proved by `Semantics.run_panic_codes`. |

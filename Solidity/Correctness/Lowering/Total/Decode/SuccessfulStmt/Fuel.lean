@@ -37,7 +37,7 @@ private theorem transport_step {n m : Nat} (ih : Trans n m) {C : Ctx} {k : SCtx}
   case' tryLibrary =>
     with_unfolding_all refine keeps_bind (keeps_refl _) (fun ⟨sigmas, da⟩ => ?_)
   all_goals try (with_unfolding_all exact keeps_refl _)
-  all_goals try (unfold StmtD.inferN; dsimp only [StmtD.inferN.match_37])
+  all_goals try (unfold StmtD.inferN; dsimp only)
   all_goals repeat first
     | exact keeps_refl _
     | apply keeps_map

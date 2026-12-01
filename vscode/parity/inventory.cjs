@@ -34,6 +34,10 @@ function saveInventory(inventory,descriptor=descriptorPath,repo=root){
  if(new Set(nextIds).size!==nextIds.length||oldIds.some(id=>!nextIds.includes(id)))throw Error('Refusing inventory shrinkage or duplicate IDs');
  const bytes=Buffer.from(JSON.stringify(inventory,null,2)+'\n');
  const data={...previous.data,inventory:{...previous.data.inventory,bytes:bytes.length,sha256:hash(bytes),rows:nextIds.length,features:inventory.features.length,mechanicalRows:inventory.mechanical.rows.length}};
+ // Reading inventory metadata must remain possible when audit annotations are stale.
+ // Preserve the old binding as provenance; only a fresh audit may replace it.
+ if(data.verification&&data.inventory.sha256!==previous.data.inventory.sha256)
+  data.verification={...data.verification,stale:true,rowProbesComplete:false,executionStatus:'stale-after-inventory-save'};
  // A crash between replacements fails the checksum check; it never accepts stale data.
  const replace=(file,bytes)=>{const temp=file+'.'+randomUUID()+'.tmp';fs.writeFileSync(temp,bytes);fs.renameSync(temp,file);};
  replace(previous.file,bytes);replace(descriptor,JSON.stringify(data,null,2)+'\n');

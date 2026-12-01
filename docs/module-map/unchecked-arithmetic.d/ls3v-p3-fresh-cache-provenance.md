@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Sim/Match/AssociationV2/Provenance.lean` | Generic memo composition, fresh-frame computation evidence, lowering snapshot certification, first selection and reused-frame state/failure laws; compiled-cache and public occurrence obligations remain separate. |
+| `Examples/Lowering/Sim/AssociationV2/Provenance.lean` | First/repeated memo entry, shadowing, caller counters, fresh memo isolation, frame reuse and callback/placement failure checks. |

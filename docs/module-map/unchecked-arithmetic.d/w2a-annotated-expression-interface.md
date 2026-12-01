@@ -1,3 +1,3 @@
-| `Solidity/Correctness/Lowering/Total/Decode/RegisteredAnnotation.lean` | Raw provenance and actual registered inference; arithmetic/power child construction and constant collapse with exact resolved conversions. |
-| `Solidity/Examples/Lowering/Total/AnnotatedExpr.lean` | Registered data and evaluated wrapping children, actual inference/conversion placement, both pipelines, folding and named duplication. |
-| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | Full resolved-tree mode assembly/evaluation, inherited Source equations and entry-frame independence; raw placement remains a separate obligation. |
+| `Solidity/Correctness/Lowering/Total/Decode/RegisteredAnnotation.lean` | Raw/typed occurrence links, actual registered inference, folded-literal construction and named producer selection with original callback fuel/state. |
+| `Solidity/Examples/Lowering/Total/AnnotatedExpr.lean` | Registered wrapping placement and evaluation, conversion builders, both pipelines, rational folding, named padding/duplication/shadowing and refusals. |
+| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | Full resolved-tree evaluation and occurrence queries; inherited Source agreement and conversion-aware local mode/evaluation construction. |

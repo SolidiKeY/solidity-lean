@@ -60,6 +60,23 @@ theorem peak_spec (p : Program) :
    · exact member
  · exact ceiling_upper (heightTrace p 0)
 
+theorem peak_eq (p : Program) (value : Nat)
+ (attained : (value : Int) ∈ heightTrace p 0)
+ (bounded : (heightTrace p 0).all (fun h => decide (h ≤ (value : Int))) = true) : peak p = value := by
+ have high : (peak p : Int) ≤ (value : Int) :=
+   of_decide_eq_true (List.all_eq_true.mp bounded _ (peak_spec p).1)
+ have low := (peak_spec p).2 (value : Int) attained
+ omega
+
+theorem no_frame_code (p : Program) (input output : Stack)
+ (refused : Scalar.run p input = none) :
+ ¬ ∃ c : Selection.V2.FrameCertificate input output, c.code = p := by
+ rintro ⟨c,same⟩
+ have actual : Scalar.run p input = some output := by
+   simpa only [same,List.append_nil] using c.frame []
+ rw [refused] at actual
+ cases actual
+
 private theorem peak_member (p : Program) (height : Nat) :
  ((height+peak p : Nat) : Int) ∈ heightTrace p (height : Int) := by
  have shifted := ShapeCapacity.trace_shift p 0 (height : Int)
@@ -113,6 +130,11 @@ run law or claim source/native refusal. -/
 def frame? (p : Program) (input output : Stack) (ran : Scalar.run p input = some output) :
  Option (Selection.V2.FrameCertificate input output) :=
  if bounded : stackBound p (input.length : Int) = true then some (frame p input output ran bounded) else none
+
+theorem frame?_none (p : Program) (input output : Stack)
+ (ran : Scalar.run p input = some output) (refused : stackBound p (input.length : Int) ≠ true) :
+ (frame? p input output ran).isNone = true := by
+ simp only [frame?,dif_neg refused,Option.isNone_none]
 
 /-- Real original-expression compiler correctness supplies the run premise. -/
 def expression {fuel n r : Nat} {expr : Solidity.Yul.Expr [] [] n r}

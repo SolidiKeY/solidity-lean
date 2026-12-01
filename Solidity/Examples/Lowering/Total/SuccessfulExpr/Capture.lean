@@ -135,4 +135,344 @@ example : ECtx.toNCtx [("se1", .val .uint 32 [("#bytes", 4)])] =
     (x := .fresh "se" 1) (locals' := [("se1", .val .uint 32 [("#bytes", 4)])])
     (next' := 2) (memo' := {}) rfl
 
+private theorem synth_scalar_head (p : PrimTy) (x : String) (bits : Nat)
+    (ws : List (String × Nat)) :
+    synth C (ECtx.toNCtx [(x, .val p bits ws)]) (.name x) =
+      .ok (.val p (.simple (.local .here))) := by
+  simp [synth, ECtx.toNCtx, LocalTy.toLTy, NCtx.lookupTy, NCtx.idx, NCtx.find, Except.map]
+  rfl
+
+/-- The doubled address markers participate in the checked context bridge;
+they are neither normalized nor excluded by the frozen-table refusal above. -/
+theorem source_address_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    ScalarContext (("se1", doubled) :: marked) (("se1", .address false) :: sourceLocals) := by
+  have ht := synth_scalar_head .uint "a" 256 [("#address", 20)]
+  have ho := Outcome.scalar (C := C) (e := .name "a") (locals := marked) (next := 1)
+    .uint (.simple (.local .here)) ⟨_, ht, rfl⟩ rfl
+  have hb := scalar_context_outcome C (.address false) S sourceLocals (T := T) (R := R)
+    (d := .loc rfl rfl) ⟨.name "a", rfl⟩ ht rfl rfl rfl
+    (.cons "a" (.ofKind (.address false) _ rfl) .nil) ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, hc, _, _⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at hc
+    exact hc
+
+/-- The concrete Boolean elementary declaration uses actual child inference. -/
+theorem source_bool_decl : ∃ d, StmtD.inferSimple S (k := .body) [("b", .bool)]
+    (.declVar (.varDecl (.elem .bool) none "se1") (.some (.ident "b"))) =
+      some ⟨[("se1", .bool), ("b", .bool)], d⟩ :=
+  ScalarKind.infer_decl .boolean S [("b", .bool)] "se1" (d := .loc rfl rfl) rfl
+
+/-- The fixed-bytes declaration uses actual Source child inference. -/
+theorem source_bytes_decl : ∃ d, StmtD.inferSimple S (k := .body)
+    [("b", .fixedBytes 4 (by decide))]
+    (.declVar (.varDecl (.elem (.fixedBytes 4 (by decide))) none "se1") (.some (.ident "b"))) =
+      some ⟨[("se1", .fixedBytes 4 (by decide)), ("b", .fixedBytes 4 (by decide))], d⟩ :=
+  ScalarKind.infer_decl (.bytes 4 (by decide)) S [("b", .fixedBytes 4 (by decide))] "se1"
+    (d := .loc rfl rfl) rfl
+
+example : ScalarBinding (.val .uint 32 [("#bytes", 4), ("#bytes", 4)])
+    (.fixedBytes 4 (by decide)) := .ofKind (.bytes 4 (by decide)) _ rfl
+
+/-- A bytes marker cannot repair the wrong retained bit width. -/
+theorem bytes_width_refused : ¬ ScalarBinding (.val .uint 24 [("#bytes", 4)])
+    (.fixedBytes 4 (by decide)) := by
+  generalize ht : LocalTy.val .uint 24 [("#bytes", 4)] = t
+  generalize hτ : STy.fixedBytes 4 (by decide) = τ
+  intro h
+  cases h with
+  | ofKind k ws hm =>
+    cases k with
+    | boolean => cases ht
+    | integer i => cases hτ
+    | address p => cases p <;> cases hτ
+    | bytes n hn => cases hτ; cases ht
+
+/-- Conflicting rows deliberately do not give a unique reconstructed Source type:
+the child's actual inference selects the kind whose marker is preserved. -/
+example : ScalarBinding (.val .uint 256 [("#address", 20), ("#bytes", 32)]) (.address false) ∧
+    ScalarBinding (.val .uint 256 [("#address", 20), ("#bytes", 32)]) (.fixedBytes 32 (by decide)) :=
+  ⟨.ofKind (.address false) _ rfl, .ofKind (.bytes 32 (by decide)) _ rfl⟩
+
+private def enumDecl : Decl := ⟨.enum, "E", none, true, .enum "E" "A" []⟩
+private def enumS : Source.Ctx := { env := ⟨[enumDecl]⟩, scope := none, locals := [] }
+private def enumLocals : ECtx := [("e", .val .uint 256 [("#enum", 1)])]
+private def enumSource : List (String × STy) := [("e", .enum ⟨none, "E"⟩)]
+
+-- The actual producer preserves duplicate enum markers too.
+#guard match result (.name "e") enumLocals with
+  | .ok (.name "se1", locals, 2) => locals ==
+      ("se1", .val .uint 256 [("#enum", 1), ("#enum", 1)]) :: enumLocals
+  | _ => false
+
+/-- Actual nominal lookup and child inference feed the enum context bridge. -/
+theorem source_enum_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    Context (("se1", .val .uint 256 [("#enum", 1), ("#enum", 1)]) :: enumLocals)
+      (("se1", .enum ⟨none, "E"⟩) :: enumSource) := by
+  have ht := synth_scalar_head .uint "e" 256 [("#enum", 1)]
+  have ho := Outcome.scalar (C := C) (e := .name "e") (locals := enumLocals) (next := 1)
+    .uint (.simple (.local .here)) ⟨_, ht, rfl⟩ rfl
+  have hb := enum_context_outcome C enumS enumSource ⟨"E", []⟩ enumDecl rfl rfl
+    (T := T) (R := R) (d := .loc rfl rfl) ⟨.name "e", rfl⟩ ht rfl rfl rfl
+    (.cons "e" (.enumeration _ _ rfl) .nil) ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, hc, _, _⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at hc
+    exact hc
+
+/-- Source refuses an initializer from a different enum despite identical
+producer marker spelling. Nominal identity is not inferred from that marker. -/
+theorem wrong_enum_refused : StmtD.inferSimple enumS (k := .body)
+    [("e", .enum ⟨none, "Other"⟩)]
+    (.declVar (.varDecl (.userType ⟨"E", []⟩) none "se1") (.some (.ident "e"))) = none :=
+  infer_declInit_conversion_refused enumS [("e", .enum ⟨none, "Other"⟩)] "se1"
+    (d := .loc rfl rfl) rfl rfl rfl rfl
+
+/-- The pointwise relation also keeps scalar and enum bindings in one context. -/
+example : Context [("e", .val .uint 256 [("#enum", 1)]), ("b", .val .bool 256 [])]
+    [("e", .enum ⟨none, "E"⟩), ("b", .bool)] :=
+  .cons "e" (.enumeration _ _ rfl)
+    (ScalarContext.toContext (.cons "b" (.ofKind .boolean _ rfl) .nil))
+
+/-- A scalar capture composes in a context that already contains an enum. -/
+theorem source_scalar_in_enum_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    Context [("se1", .val .bool 256 []), ("b", .val .bool 256 []),
+      ("e", .val .uint 256 [("#enum", 1)])]
+      [("se1", .bool), ("b", .bool), ("e", .enum ⟨none, "E"⟩)] := by
+  let locals : ECtx := [("b", .val .bool 256 []), ("e", .val .uint 256 [("#enum", 1)])]
+  let L : List (String × STy) := [("b", .bool), ("e", .enum ⟨none, "E"⟩)]
+  have ht : synth C locals.toNCtx (.name "b") =
+      .ok (.val .bool (.simple (.local .here))) := by
+    simp [locals, synth, ECtx.toNCtx, LocalTy.toLTy, NCtx.lookupTy, NCtx.idx, NCtx.find, Except.map]
+    rfl
+  have ho := Outcome.scalar (C := C) (e := .name "b") (locals := locals) (next := 1)
+    .bool (.simple (.local .here)) ⟨_, ht, rfl⟩ rfl
+  have hb := scalar_mixed_context_outcome C .boolean enumS L (T := T) (R := R)
+    (d := .loc rfl rfl) ⟨.name "b", rfl⟩ ht rfl rfl rfl
+    (.cons "b" (.scalar (.ofKind .boolean _ rfl)) (.cons "e" (.enumeration _ _ rfl) .nil)) ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, hc, _, _⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at hc
+    exact hc
+
+private def fnParams : Syn (.list .param) :=
+  .cons (.param (.elem (.int false 256 (by decide))) none none) .nil
+private def fnSig : String := fnTyStr ["uint256"] [] true
+private def fnRows : List (String × Nat) := [("#" ++ fnSig, 0)]
+private def fnLocals : ECtx := [("f", .val .uint 256 fnRows)]
+private def fnTy : STy := .fn true [.int IntTy.u256] [] none
+private def fnSourceLocals : List (String × STy) := [("f", fnTy)]
+
+private theorem fn_params_spelling : ParamSpelling ["uint256"] fnParams :=
+  .cons none (.atom (.integer false 256 (by decide))) .nil
+private theorem fn_rows_read : fnRow? fnRows "" = some fnSig := by
+  simpa [fnRows] using Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.fnRow?_marker ""
+    (Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.fnTy?_fnTyStr ["uint256"] [] true) 0 []
+private theorem fn_query :
+    (rawFnTyOfExpr? C fnLocals (.name "f")).orElse (fun _ => fnTyOfExpr C fnLocals (.name "f")) =
+      some fnSig := by
+  change (fnRow? fnRows "").orElse _ = some fnSig
+  rw [fn_rows_read]
+  rfl
+
+-- The producer retains the original alias and duplicates its function marker.
+#guard match result (.name "f") fnLocals with
+  | .ok (.name "se1", locals, 2) =>
+      locals == ("se1", .val .uint 256 (fnRows ++ fnRows)) :: fnLocals
+  | _ => false
+
+/-- Actual function child equations extend the same mixed-context interface. -/
+theorem source_function_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    Context (("se1", .val .uint 256 (scalarShape C fnLocals (.name "f"))) :: fnLocals)
+      (("se1", fnTy) :: fnSourceLocals) := by
+  have ht := synth_scalar_head .uint "f" 256 fnRows
+  have ho := Outcome.scalar (C := C) (e := .name "f") (locals := fnLocals) (next := 1)
+    .uint (.simple (.local .here)) ⟨_, ht, rfl⟩ rfl
+  have hb := function_context_outcome C S fnSourceLocals ["uint256"] [] fnParams .nil
+    (some .external) none [.int IntTy.u256] [] fn_params_spelling .nil rfl rfl
+    (T := T) (R := R) (d := .loc rfl rfl) ⟨.name "f", rfl⟩ ht rfl rfl fn_query
+    (.cons "f" (.function S (some .external) none fn_params_spelling .nil rfl rfl fn_rows_read) .nil) ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, hc, _, _⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at hc
+    exact hc
+
+/-- The inferred external flag cannot be changed by capture declaration spelling. -/
+theorem function_visibility_refused : StmtD.inferSimple S (k := .body) fnSourceLocals
+    (.declVar (.varDecl (.fnType fnParams none none .nil) none "se1") (.some (.ident "f"))) =
+      none := rfl
+
+/-- The marker cannot supply an incompatible mutability annotation. -/
+theorem function_mutability_refused : StmtD.inferSimple S (k := .body) fnSourceLocals
+    (.declVar (.varDecl (.fnType fnParams (some .external) (some .pure) .nil) none "se1")
+      (.some (.ident "f"))) = none := rfl
+
+-- Both original integer aliases and nested/reference component syntax are retained.
+example : TypeSpelling (.named "uint") (.elem (.int false 256 (by decide))) := .atom .uint
+example : TypeSpelling (.named "int256") (.elem (.int true 256 (by decide))) :=
+  .atom (.integer true 256 (by decide))
+example : ParamSpelling ["bool[]calldata"]
+    (.cons (.param (.array (.elem .bool) .none) (some .calldata) none) .nil) :=
+  .cons (some .calldata) (.array (.atom .boolean)) .nil
+example : TypeSpelling (.mapping (.named "address") (.fixed (.named "bytes") 2))
+    (.mapping (.elem .address (by intro h; cases h)) none
+      (.array (.elem .bytes) (.some (.lit (.num (.dec 2 0 0))))) none) :=
+  .mapping (.atom (by intro h; cases h) .address) (.fixed 2 (.atom .bytes))
+example : TypeSpelling (.named (fnTyStr ["uint256"] [] true))
+    (.fnType fnParams (some .external) none .nil) :=
+  .function (some .external) none fn_params_spelling .nil
+
+example : ParamSpelling [fnTyStr ["uint256"] [] true]
+    (.cons (.param (.fnType fnParams (some .external) none .nil) none none) .nil) :=
+  .cons none (.function (some .external) none fn_params_spelling .nil) .nil
+example : TypeSpelling (.named "A.B") (.userType ⟨"A", ["B"]⟩) := .nominal ⟨"A", ["B"]⟩
+
+example : TypeSpelling (.named "ufixed") (.elem (.fixed false none)) :=
+  .atom (.fixedDefault false)
+example : TypeSpelling (.named "fixed128x18")
+    (.elem (.fixed true (some ⟨128, 18, by decide⟩))) := by
+  simpa using TypeSpelling.atom (AtomSpelling.fixed true ⟨128, 18, by decide⟩)
+
+-- Malformed signature metadata is still a successful producer input.
+#guard match result (.name "bad") [("bad", .val .uint 256 [("#function(", 0)])] with
+  | .ok (.name "se1", locals, 2) => locals ==
+      [("se1", .val .uint 256 [("#function(", 0), ("#function(", 0)]),
+       ("bad", .val .uint 256 [("#function(", 0)])]
+  | _ => false
+#guard (fnParts? "function(").isNone
+
+-- Reference captures preserve the complete selected child's rows, including duplicates.
+private def nestedRows : List (String × Nat) := [("[][]", 8), ("[][]", 8)]
+#guard match result (.index (.name "a") (.num 0))
+    [("a", .alias (.array (.array .uint)) nestedRows)] with
+  | .ok (.name "sp1", ("sp1", .alias (.array .uint) rows) :: _, 2) =>
+      rows == [("[]", 8), ("[]", 8)]
+  | _ => false
+#guard match result (.index (.name "a") (.num 0))
+    [("a", .mem (.array (.array .uint)) nestedRows)] with
+  | .ok (.name "mv1", ("mv1", .mem (.array .uint) rows) :: _, 2) =>
+      rows == [("[]", 8), ("[]", 8)]
+  | _ => false
+
+/-- `bool[]` shares both syntaxes and Source location from an actual leaf equation. -/
+private theorem boolArrayWitness (loc : DataLoc)
+    (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
+    TypeWitness C S loc (.array (.named "bool")) (.array .bool) []
+      (.array (.elem .bool) .none) (.array loc .bool none) :=
+  .array (.atom .boolean .boolean leaf)
+
+/-- Composite producer metadata is derived from the child, not supplied as a premise. -/
+theorem bool_array_producer (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
+    elabTyW C (.array (.named "bool")) = .ok (.array .bool, []) :=
+  (boolArrayWitness .storage leaf).producer C
+
+/-- The same array type can retain calldata without becoming a memory Source type. -/
+theorem calldata_array_source (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
+    (Syn.array (.elem .bool) .none).tys S.env S.scope .calldata =
+      some [.array .calldata .bool none] :=
+  (boolArrayWitness .calldata leaf).source C
+
+/-- `mapping(bytes => bool[])` derives the hash-key row and Source mapping type. -/
+theorem bytes_mapping_witness (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
+    TypeWitness C S .storage (.mapping (.named "bytes") (.array (.named "bool")))
+      (.mapping .uint (.array .bool)) hashKeyRows
+      (.mapping (.elem .bytes (by decide)) none (.array (.elem .bool) .none) none)
+      (.mapping (.bytes .memory) (.array .storage .bool none)) :=
+  .bytesMapping (boolArrayWitness .storage leaf)
+
+/-- Fixed array length is checked by actual Source interpretation. -/
+example (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
+    TypeWitness C S .storage (.fixed (.named "bool") 2) (.fixed .bool 2) []
+      (.array (.elem .bool) (.some (.lit (.num (.dec 2 0 0)))))
+      (.array .storage .bool (some 2)) :=
+  .fixed 2 rfl (.atom .boolean .boolean leaf)
+
+-- Both location alternatives extend the pointwise context with the original location.
+example (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
+    Context [("mv1", .mem (.array .bool) [])] [("mv1", .array .calldata .bool none)] :=
+  .cons _ (.memory C S .calldata (Or.inr rfl) (boolArrayWitness .calldata leaf)) .nil
+example (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
+    Context [("sp1", .alias (.array .bool) [])] [("sp1", .array .storage .bool none)] :=
+  .cons _ (.storage C S (boolArrayWitness .storage leaf)) .nil
+
+-- Actual Source refusals remain boundaries even where the raw producer succeeds.
+#guard (elabTyW C (.fixed (.named "bool") 0)).isOk
+example : (Syn.array (.elem .bool) (.some (.lit (.num (.dec 0 0 0))))).tys
+    S.env S.scope .storage = none := rfl
+example : (Syn.mapping (.elem .bytes (by decide)) none (.elem .bool) none).tys
+    S.env S.scope .memory = none := rfl
+example : (Syn.mapping (.elem .bytes (by decide)) none (.elem .bool) none).tys
+    S.env S.scope .calldata = none := rfl
+
+-- Primitive spelling alone cannot establish the producer type under enum shadowing.
+#guard match elabTyW { C with enums := [("bool", ["x"])] } (.array (.named "bool")) with
+  | .ok (.array .uint, rows) => rows == [("[]#enum", 1)]
+  | _ => false
+
+/-- The non-name nested index feeds the storage context bridge through actual child equations. -/
+theorem source_storage_reference_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry)
+    (leaf : elabTyW C (.named "bool") = .ok (.bool, []))
+    (p : SPath C (ECtx.toNCtx [("a", .alias (.array (.array .bool)) [])]).ctx
+      (.array .bool))
+    (synthesis : synth C (ECtx.toNCtx [("a", .alias (.array (.array .bool)) [])])
+      (.index (.name "a") (.num 0)) = .ok (.path (.array .bool) p)) :
+    Context [("sp1", .alias (.array .bool) []), ("a", .alias (.array (.array .bool)) [])]
+      [("sp1", .array .storage .bool none),
+       ("a", .array .storage (.array .storage .bool none) none)] := by
+  let L : List (String × STy) := [("a", .array .storage (.array .storage .bool none) none)]
+  let a : Syn .expr := .index (.ident "a") (.some (num 0))
+  obtain ⟨d, hd⟩ : ∃ d, Typed.infer (S.at L) a =
+      some ⟨.array .storage .bool none, d⟩ := ⟨_, rfl⟩
+  have ho := Outcome.storage (C := C) (next := 1) (.array .bool) p synthesis rfl
+  have hc : Context [("a", .alias (.array (.array .bool)) [])] L :=
+    .cons _ (.storage C S (.array (boolArrayWitness .storage leaf))) .nil
+  have hb := storage_context_outcome C S L
+    (T := T) (registry := R) (boolArrayWitness .storage leaf)
+    ⟨.index (.name "a") (.num 0), hd⟩ synthesis rfl (by decide) hc ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, ctx, _, _⟩
+  · cases empty
+  · have name : toString x = "sp1" := RawExpr.name.inj hx.symm
+    rw [name] at ctx
+    exact ctx
+
+/-- The non-name nested index feeds the calldata context bridge through actual child equations. -/
+theorem source_memory_reference_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry)
+    (leaf : elabTyW C (.named "bool") = .ok (.bool, []))
+    (p : MPath C (ECtx.toNCtx [("a", .mem (.array (.array .bool)) [])]).ctx
+      (.array .bool))
+    (synthesis : synth C (ECtx.toNCtx [("a", .mem (.array (.array .bool)) [])])
+      (.index (.name "a") (.num 0)) = .ok (.mpath (.array .bool) p)) :
+    Context [("mv1", .mem (.array .bool) []), ("a", .mem (.array (.array .bool)) [])]
+      [("mv1", .array .calldata .bool none),
+       ("a", .array .calldata (.array .calldata .bool none) none)] := by
+  let L : List (String × STy) := [("a", .array .calldata (.array .calldata .bool none) none)]
+  let a : Syn .expr := .index (.ident "a") (.some (num 0))
+  obtain ⟨d, hd⟩ : ∃ d, Typed.infer (S.at L) a =
+      some ⟨.array .calldata .bool none, d⟩ := ⟨_, rfl⟩
+  have ho := Outcome.memory (C := C) (next := 1) (.array .bool) p synthesis rfl
+  have hc : Context [("a", .mem (.array (.array .bool)) [])] L :=
+    .cons _ (.memory C S .calldata (Or.inr rfl) (.array (boolArrayWitness .calldata leaf))) .nil
+  have hb := memory_context_outcome C S L .calldata (Or.inr rfl)
+    (T := T) (registry := R) (boolArrayWitness .calldata leaf)
+    ⟨.index (.name "a") (.num 0), hd⟩ synthesis rfl (by decide) hc ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, ctx, _, _⟩
+  · cases empty
+  · have name : toString x = "mv1" := RawExpr.name.inj hx.symm
+    rw [name] at ctx
+    exact ctx
+
+example (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
+    TypeSpelling (.array (.named "bool")) (.array (.elem .bool) .none) :=
+  (boolArrayWitness .storage leaf).spelling C
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture

@@ -1,5 +1,7 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip
+import Solidity.Correctness.Lowering.Total.FunctionTypeRefs
 
 /-!
 Capture allocation and the actual Source declaration inference steps.
@@ -348,5 +350,627 @@ theorem integer_outcome (S : Source.Ctx) (L : List (String × STy))
       exact ⟨_, infer_declInit S L _ (τ := .int i) (d := d) rfl rfl child.2 hi⟩
   | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
   | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+
+/-- Scalar kinds whose Source spelling is elementary. Nominal and reference
+kinds are separate obligations; this is not a successful-input admission test. -/
+inductive ScalarKind where
+  | boolean
+  | integer (i : Source.IntTy)
+  | address (payable : Bool)
+  | bytes (n : Nat) (valid : 1 ≤ n ∧ n ≤ 32)
+
+def ScalarKind.prim : ScalarKind → PrimTy
+  | .boolean => .bool
+  | .integer i => if i.signed then .int else .uint
+  | .address _ | .bytes _ _ => .uint
+
+def ScalarKind.bits : ScalarKind → Nat
+  | .integer i => i.bits
+  | .bytes n _ => 8 * n
+  | _ => 256
+
+def ScalarKind.elem : ScalarKind → Source.Elem
+  | .boolean => .bool
+  | .integer i => .int i.signed i.bits i.valid
+  | .address true => .addressPayable
+  | .address false => .address
+  | .bytes n h => .fixedBytes n h
+
+def ScalarKind.ty (k : ScalarKind) : STy := k.elem.ty .memory
+
+/-- Markers are read by first match; all rows, including duplicates and other
+keys, remain present. The child Source type supplies the erased payability. -/
+def ScalarKind.markers : ScalarKind → List (String × Nat) → Prop
+  | .boolean, ws | .integer _, ws => ws = []
+  | .address _, ws => Semantics.lookupBy "#address" ws = some 20
+  | .bytes n _, ws => Semantics.lookupBy "#bytes" ws = some n
+
+/-- Address observations survive the producer's other prepended markers. -/
+theorem scalarShape_address {locals : ECtx} {e : RawExpr}
+    (ha : markOf? C locals "#address" e = some 20) :
+    Semantics.lookupBy "#address" (scalarShape C locals e) = some 20 := by
+  cases hf : (rawFnTyOfExpr? C locals e).or (fnTyOfExpr C locals e) <;>
+    cases hb : bytesOf? C locals e <;> cases he : markOf? C locals "#enum" e <;>
+    simp [scalarShape, hf, hb, ha, he, Semantics.lookupBy, Id.run, pure]
+
+/-- Bytes observations survive address/enum prepending without removing rows. -/
+theorem scalarShape_bytes {locals : ECtx} {e : RawExpr} {n : Nat}
+    (hb : bytesOf? C locals e = some n) :
+    Semantics.lookupBy "#bytes" (scalarShape C locals e) = some n := by
+  cases hf : (rawFnTyOfExpr? C locals e).or (fnTyOfExpr C locals e) <;>
+    cases ha : markOf? C locals "#address" e <;> cases he : markOf? C locals "#enum" e <;>
+    simp [scalarShape, hf, hb, ha, he, Semantics.lookupBy, Id.run, pure]
+
+/-- Local child metadata equations, before allocation. Width remains a separate
+obligation: a bytes marker alone does not establish the producer's bit width. -/
+def ScalarKind.childMarkers (k : ScalarKind) (locals : ECtx) (e : RawExpr) : Prop :=
+  match k with
+  | .boolean | .integer _ => scalarShape C locals e = []
+  | .address _ => markOf? C locals "#address" e = some 20
+  | .bytes n _ => bytesOf? C locals e = some n
+
+/-- Child observations establish the actual captured marker rows. -/
+theorem ScalarKind.markers_of_child (k : ScalarKind) {locals : ECtx} {e : RawExpr}
+    (h : k.childMarkers C locals e) : k.markers (scalarShape C locals e) := by
+  cases k with
+  | boolean => exact h
+  | integer i => exact h
+  | address p => exact scalarShape_address C h
+  | bytes n hn => exact scalarShape_bytes C h
+
+/-- Concrete scalar type correspondence; no decoder success or arbitrary Source
+type is an input. This relation makes no uniqueness claim about erased metadata. -/
+inductive ScalarBinding : LocalTy → STy → Prop where
+  | ofKind (k : ScalarKind) (ws : List (String × Nat)) (hm : k.markers ws) :
+      ScalarBinding (.val k.prim k.bits ws) k.ty
+
+/-- Pointwise named scalar contexts, including shadowed names in their order.
+Contexts containing nominal/reference bindings remain a separate obligation. -/
+inductive ScalarContext : ECtx → List (String × STy) → Prop where
+  | nil : ScalarContext [] []
+  | cons (x : String) {t : LocalTy} {τ : STy} {locals : ECtx} {L : List (String × STy)} :
+      ScalarBinding t τ → ScalarContext locals L → ScalarContext ((x, t) :: locals) ((x, τ) :: L)
+
+/-- Elementary capture declarations pass their type, location and self-conversion checks. -/
+theorem ScalarKind.infer_decl (k : ScalarKind) (S : Source.Ctx) (L : List (String × STy))
+    (x : String) {a : Syn .expr} {d : Typed (S.at L) a k.ty}
+    (he : Typed.infer (S.at L) a = some ⟨k.ty, d⟩) :
+    ∃ sd, Source.StmtD.inferSimple S (k := .body) L
+      (.declVar (.varDecl (.elem k.elem) none x) (.some a)) = some ⟨(x, k.ty) :: L, sd⟩ := by
+  have hl : Source.locOK k.ty none true = true := by
+    cases k with
+    | address p => cases p <;> rfl
+    | _ => rfl
+  have hi : k.ty.implicit S.isBase S.mapFree k.ty = true := by
+    cases k with
+    | integer i => change i.implicit i = true; simp [Source.IntTy.implicit]
+    | address p => cases p <;> rfl
+    | bytes n hn => change decide (n ≤ n) = true; simp
+    | boolean => rfl
+  exact ⟨_, infer_declInit S L x (τ := k.ty) (d := d) rfl hl he hi⟩
+
+/-- Elementary scalar capture composes exact producer metadata, pointwise input
+context correspondence and actual Source declaration/identifier inference.
+The kept case remains explicit; nominal and reference types are not excluded
+from the exhaustive producer theorem and still need their own correspondence. -/
+theorem scalar_context_outcome (k : ScalarKind) (S : Source.Ctx) (L : List (String × STy))
+    {T : Tables} {R : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {d : Typed (S.at L) a k.ty}
+    (child : CallSpellExt.ExprX T R e a ∧ Typed.infer (S.at L) a = some ⟨k.ty, d⟩)
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {t : TExpr C locals.toNCtx.ctx} {v : Val C locals.toNCtx.ctx k.prim}
+    (ht : synth C locals.toNCtx e = .ok t) (hv : t.toVal? = some ⟨k.prim, v⟩)
+    (hw : widthIn C locals e = k.bits) (hm : k.childMarkers C locals e)
+    (hctx : ScalarContext locals L) (h : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .val k.prim k.bits (scalarShape C locals e)) :: locals ∧
+      ScalarContext locals' ((toString x, k.ty) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl (.elem k.elem) none (toString x)) (.some a)) =
+          some ⟨(toString x, k.ty) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, k.ty) :: L)) (.ident (toString x)) = some ⟨k.ty, d'⟩ := by
+  cases h with
+  | kept => exact Or.inl ⟨rfl, rfl⟩
+  | scalar p w hc hf =>
+    obtain ⟨u, hu, huval⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans ht)
+    subst u
+    have eq := Option.some.inj (huval.symm.trans hv)
+    cases eq
+    rw [hw]
+    refine Or.inr ⟨.fresh "se" next, rfl, fresh_roundTrip "se" (by simp) next, rfl,
+      .cons _ (.ofKind k _ (k.markers_of_child C hm)) hctx, k.infer_decl S L _ child.2, ?_⟩
+    exact infer_capture S L _ k.ty (Syn.ident (toString (Var.fresh "se" next))).nodes.length
+  | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+  | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+
+/-- The enum observation is the producer's final prepended marker. -/
+theorem scalarShape_enum {locals : ECtx} {e : RawExpr}
+    (he : markOf? C locals "#enum" e = some 1) :
+    Semantics.lookupBy "#enum" (scalarShape C locals e) = some 1 := by
+  cases hf : (rawFnTyOfExpr? C locals e).or (fnTyOfExpr C locals e) <;>
+    cases hb : bytesOf? C locals e <;> cases ha : markOf? C locals "#address" e <;>
+    simp [scalarShape, hf, hb, ha, he, Semantics.lookupBy, Id.run, pure]
+
+/-- Shared elementary spellings retain both sized and unsized 256-bit aliases.
+This is syntax correspondence, not a decoder-success premise. -/
+inductive AtomSpelling : String → Source.Elem → Prop where
+  | boolean : AtomSpelling "bool" .bool
+  | address : AtomSpelling "address" .address
+  | payable : AtomSpelling "address" .addressPayable
+  | bytes : AtomSpelling "bytes" .bytes
+  | string : AtomSpelling "string" .string
+  | uint : AtomSpelling "uint" (.int false 256 (by decide))
+  | int : AtomSpelling "int" (.int true 256 (by decide))
+  | integer (signed : Bool) (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) :
+      AtomSpelling ((if signed then "int" else "uint") ++ toString bits) (.int signed bits valid)
+  | fixedBytes (n : Nat) (valid : 1 ≤ n ∧ n ≤ 32) :
+      AtomSpelling ("bytes" ++ toString n) (.fixedBytes n valid)
+  | fixedDefault (signed : Bool) :
+      AtomSpelling (if signed then "fixed" else "ufixed") (.fixed signed none)
+  | fixed (signed : Bool) (dims : Source.FixDims) :
+      AtomSpelling ((if signed then "fixed" else "ufixed") ++ toString dims.bits ++ "x" ++
+        toString dims.digits) (.fixed signed (some dims))
+
+/-- The same written nominal path, including every qualification component. -/
+def pathSpelling (path : Source.IdPath) : String :=
+  String.intercalate "." (path.head :: path.tail)
+
+mutual
+/-- Shared raw/Source type syntax; semantic child equations are supplied separately.
+No inference about struct layout, nominal resolution or data location is hidden here. -/
+inductive TypeSpelling : RawTy → Syn .typeName → Prop where
+  | atom {s e} : AtomSpelling s e → TypeSpelling (.named s) (.elem e)
+  | nominal (path : Source.IdPath) :
+      TypeSpelling (.named (pathSpelling path)) (.userType path)
+  | array {raw t} : TypeSpelling raw t → TypeSpelling (.array raw) (.array t .none)
+  | fixed {raw t} (n : Nat) : TypeSpelling raw t →
+      TypeSpelling (.fixed raw n) (.array t (.some (.lit (.num (.dec n 0 0)))))
+  | mapping {key raw k t} : KeySpelling key k → TypeSpelling raw t →
+      TypeSpelling (.mapping key raw) (.mapping k none t none)
+  | function {ps rs P R} (vis : Option Source.Visibility) (mutability : Option Source.Mutability) :
+      ParamSpelling ps P → ParamSpelling rs R →
+      TypeSpelling (.named (fnTyStr ps rs (vis == some .external))) (.fnType P vis mutability R)
+/-- Mapping keys use the same elementary or nominal spelling. -/
+inductive KeySpelling : RawTy → Source.MapKey → Prop where
+  | atom {s e} (h : e ≠ .addressPayable) : AtomSpelling s e →
+      KeySpelling (.named s) (.elem e h)
+  | nominal (path : Source.IdPath) :
+      KeySpelling (.named (pathSpelling path)) (.path path)
+/-- Function components retain their original strings, order and locations;
+thus `uint256` is not silently rewritten to `uint`. -/
+inductive ParamSpelling : List String → Syn (.list .param) → Prop where
+  | nil : ParamSpelling [] .nil
+  | cons {raw t ss ts} (loc : Option Source.DataLoc) : TypeSpelling raw t → ParamSpelling ss ts →
+      ParamSpelling (FunctionTypeRefs.Entry.key ⟨raw, loc⟩ :: ss) (.cons (.param t loc none) ts)
+end
+
+/-- Elementary model types and complete declaration rows, before capture.
+These fixed outputs prevent primitive-name enum shadowing from changing the interpretation. -/
+inductive AtomModel : Source.Elem → Ty → List (String × Nat) → Prop where
+  | boolean : AtomModel .bool .bool []
+  | integer (signed : Bool) (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) :
+      AtomModel (.int signed bits valid) (.prim (if signed then .int else .uint))
+        (if bits = 256 then [] else [("", bits)])
+  | address : AtomModel .address .uint addressRows
+  | payable : AtomModel .addressPayable .uint addressRows
+  | fixedBytes (n : Nat) (valid : 1 ≤ n ∧ n ≤ 32) :
+      AtomModel (.fixedBytes n valid) .uint
+        ((if n < 32 then [("", 8 * n)] else []) ++ [("#bytes", n)])
+  | bytes : AtomModel .bytes (.array .uint) dynBytesRows
+  | string : AtomModel .string (.array .uint) (dynBytesRowsOf "string")
+
+/-- The type syntax of a mapping key; the actual key-admission equation remains local. -/
+def keyTypeSyntax : Source.MapKey → Syn .typeName
+  | .elem e _ => .elem e
+  | .path path => .userType path
+
+/-- Common type structure with explicit producer leaf and Source child equations.
+This does not assert existence for every captured shape, nor struct-field agreement. -/
+inductive TypeWitness (C : Contract) (S : Source.Ctx) :
+    Source.DataLoc → RawTy → Ty → List (String × Nat) → Syn .typeName → STy → Prop where
+  | atom {loc s e model rows} (spelling : AtomSpelling s e) (shape : AtomModel e model rows)
+      (child : elabTyW C (.named s) = .ok (model, rows)) :
+      TypeWitness C S loc (.named s) model rows (.elem e) (e.ty loc)
+  | enumeration {loc} (path : Source.IdPath) (decl : Source.Decl)
+      (lookup : S.env.lookupPath S.scope path = [decl]) (kind : decl.kind = .enum)
+      (child : elabTyW C (.named (pathSpelling path)) = .ok (.uint, enumRows)) :
+      TypeWitness C S loc (.named (pathSpelling path)) .uint enumRows (.userType path)
+        (.enum ⟨decl.scope, decl.name⟩)
+  | structureType {loc} (path : Source.IdPath) (decl : Source.Decl) (table : Name)
+      (lookup : S.env.lookupPath S.scope path = [decl]) (kind : decl.kind = .struct)
+      (child : elabTyW C (.named (pathSpelling path)) = .ok (.struct table, [])) :
+      TypeWitness C S loc (.named (pathSpelling path)) (.struct table) [] (.userType path)
+        (.struct loc ⟨decl.scope, decl.name⟩)
+  | function {loc ss ts ps rs args rets} (vis : Option Source.Visibility)
+      (mutability : Option Source.Mutability) (params : ParamSpelling ss ps)
+      (returns : ParamSpelling ts rs) (hp : ps.tys S.env S.scope .memory = some args)
+      (hr : rs.tys S.env S.scope .memory = some rets)
+      (child : elabTyW C (.named (fnTyStr ss ts (vis == some .external))) =
+        .ok (.uint, [("#" ++ fnTyStr ss ts (vis == some .external), 0)])) :
+      TypeWitness C S loc (.named (fnTyStr ss ts (vis == some .external))) .uint
+        [("#" ++ fnTyStr ss ts (vis == some .external), 0)] (.fnType ps vis mutability rs)
+        (.fn (vis == some .external) args rets mutability)
+  | array {loc raw model rows t τ} : TypeWitness C S loc raw model rows t τ →
+      TypeWitness C S loc (.array raw) (.array model) (rows.map fun (k, n) => ("[]" ++ k, n))
+        (.array t .none) (.array loc τ none)
+  | fixed {loc raw model rows t τ} (n : Nat)
+      (length : Source.arrayLen (.some (.lit (.num (.dec n 0 0)))) = some (some n)) :
+      TypeWitness C S loc raw model rows t τ →
+      TypeWitness C S loc (.fixed raw n) (.fixed model n) (rows.map fun (k, n) => ("[]" ++ k, n))
+        (.array t (.some (.lit (.num (.dec n 0 0))))) (.array loc τ (some n))
+  | mapping {key raw p model kw rows k t κ τ}
+      (keyShape : TypeWitness C S .memory key (.prim p) kw (keyTypeSyntax k) κ)
+      (keySpelling : KeySpelling key k) (keyTyped : S.env.keyTy S.scope k = some κ) :
+      TypeWitness C S .storage raw model rows t τ →
+      TypeWitness C S .storage (.mapping key raw) (.mapping p model)
+        (kw.map (fun (k, n) => ("{}" ++ k, n)) ++ rows.map fun (k, n) => ("[]" ++ k, n))
+        (.mapping k none t none) (.mapping κ τ)
+  | bytesMapping {raw model rows t τ} : TypeWitness C S .storage raw model rows t τ →
+      TypeWitness C S .storage (.mapping (.named "bytes") raw) (.mapping .uint model)
+        (hashKeyRows ++ rows.map fun (k, n) => ("[]" ++ k, n))
+        (.mapping (.elem .bytes (by decide)) none t none) (.mapping (.bytes .memory) τ)
+  | stringMapping {raw model rows t τ} : TypeWitness C S .storage raw model rows t τ →
+      TypeWitness C S .storage (.mapping (.named "string") raw) (.mapping .uint model)
+        (hashKeyRows ++ rows.map fun (k, n) => ("[]" ++ k, n))
+        (.mapping (.elem .string (by decide)) none t none) (.mapping (.string .memory) τ)
+
+theorem TypeWitness.spelling {S loc raw model rows t τ}
+    (h : TypeWitness C S loc raw model rows t τ) : TypeSpelling raw t := by
+  induction h with
+  | atom spelling _ _ => exact .atom spelling
+  | enumeration path _ _ _ _ => exact .nominal path
+  | structureType path _ _ _ _ _ => exact .nominal path
+  | function vis mutability params returns _ _ _ => exact .function vis mutability params returns
+  | array _ ih => exact .array ih
+  | fixed n _ _ ih => exact .fixed n ih
+  | mapping _ keySpelling _ _ _ ih => exact .mapping keySpelling ih
+  | bytesMapping _ ih => exact .mapping (.atom (by decide) .bytes) ih
+  | stringMapping _ ih => exact .mapping (.atom (by decide) .string) ih
+
+/-- Actual Source interpretation follows the same structure, preserving location. -/
+theorem TypeWitness.source {S loc raw model rows t τ}
+    (h : TypeWitness C S loc raw model rows t τ) : t.tys S.env S.scope loc = some [τ] := by
+  induction h with
+  | atom _ _ _ => rfl
+  | enumeration path decl lookup kind _ | structureType path decl _ lookup kind _ =>
+    simp [Source.Syn.tys, Source.Env.userTy, lookup, kind]
+  | function _ _ _ _ hp hr _ => simp [Source.Syn.tys, hp, hr]
+  | array _ ih => simp [Source.Syn.tys, Source.arrayLen, ih]
+  | fixed n length _ ih => simp only [Source.Syn.tys, ih, length]
+  | mapping _ _ keyTyped _ _ ih => simp [Source.Syn.tys, keyTyped, ih]
+  | bytesMapping _ ih | stringMapping _ ih => simp [Source.Syn.tys, Source.Env.keyTy, Source.Elem.ty, ih]
+
+private theorem elab_mapping_rows {key raw : RawTy} {p : PrimTy} {model : Ty} {kw rows}
+    (hk : elabTyW C key = .ok (.prim p, kw)) (hv : elabTyW C raw = .ok (model, rows)) :
+    elabTyW C (.mapping key raw) = .ok (.mapping p model,
+      kw.map (fun (k, n) => ("{}" ++ k, n)) ++ rows.map fun (k, n) => ("[]" ++ k, n)) := by
+  cases key with
+  | named s =>
+    have hd : dynBytesTy s = false := by
+      cases hd : dynBytesTy s with
+      | false => rfl
+      | true =>
+        simp [elabTyW, hd] at hk
+        cases hk
+    rw [elabTyW]
+    simp only [hd, Bool.false_eq_true, ↓reduceIte]
+    rw [hk, hv]
+    rfl
+  | mapping k v | array k | fixed k n =>
+    rw [elabTyW, hk, hv] <;> first | rfl | simp
+
+/-- Producer elaboration and every metadata row are derived, not assumed for
+composite types. The dynamic-key branch retains its original precedence. -/
+theorem TypeWitness.producer {S loc raw model rows t τ}
+    (h : TypeWitness C S loc raw model rows t τ) : elabTyW C raw = .ok (model, rows) := by
+  induction h with
+  | atom _ _ child => exact child
+  | enumeration _ _ _ _ child => exact child
+  | structureType _ _ _ _ _ child => exact child
+  | function _ _ _ _ _ _ child => exact child
+  | array _ ih | fixed _ _ _ ih => rw [elabTyW, ih]; rfl
+  | mapping _ _ _ _ ihk ihv => exact elab_mapping_rows C ihk ihv
+  | bytesMapping _ ih | stringMapping _ ih => simp [elabTyW, dynBytesTy, ih]; rfl
+
+/-- Pointwise binding correspondence retains every metadata row. Nominal identity
+and function components use actual Source child equations; reference constructors
+require a common type witness for the complete retained shape. -/
+inductive Binding : LocalTy → STy → Prop where
+  | scalar {t τ} : ScalarBinding t τ → Binding t τ
+  | enumeration (d : Source.DeclName) (ws : List (String × Nat))
+      (hm : Semantics.lookupBy "#enum" ws = some 1) :
+      Binding (.val .uint 256 ws) (.enum d)
+  | function (S : Source.Ctx) {ss ts P R args rets ws}
+      (vis : Option Source.Visibility) (mutability : Option Source.Mutability)
+      (params : ParamSpelling ss P) (returns : ParamSpelling ts R)
+      (hp : P.tys S.env S.scope .memory = some args)
+      (hr : R.tys S.env S.scope .memory = some rets)
+      (hm : fnRow? ws "" = some (fnTyStr ss ts (vis == some .external))) :
+      Binding (.val .uint 256 ws) (.fn (vis == some .external) args rets mutability)
+  | storage (C : Contract) (S : Source.Ctx) {raw ref rows t τ} :
+      TypeWitness C S .storage raw (.ref ref) rows t τ → Binding (.alias ref rows) τ
+  | memory (C : Contract) (S : Source.Ctx) (loc : Source.DataLoc) {raw ref rows t τ}
+      (location : loc = .memory ∨ loc = .calldata) :
+      TypeWitness C S loc raw (.ref ref) rows t τ → Binding (.mem ref rows) τ
+
+/-- Pointwise correspondence preserves name order and shadowing. -/
+inductive Context : ECtx → List (String × STy) → Prop where
+  | nil : Context [] []
+  | cons (x : String) {t : LocalTy} {τ : STy} {locals : ECtx} {L : List (String × STy)} :
+      Binding t τ → Context locals L → Context ((x, t) :: locals) ((x, τ) :: L)
+
+/-- Previously established elementary contexts embed without changing bindings. -/
+theorem ScalarContext.toContext {locals L} (h : ScalarContext locals L) : Context locals L := by
+  induction h with
+  | nil => exact .nil
+  | cons x hb _ ih => exact .cons x (.scalar hb) ih
+
+omit [FreshNames] in
+/-- Enum declaration spelling resolves the same nominal identity as the child.
+A marker alone neither resolves a declaration nor establishes this identity. -/
+theorem infer_enum_decl (S : Source.Ctx) (L : List (String × STy)) (x : String)
+    (path : Source.IdPath) (decl : Source.Decl)
+    (lookup : S.env.lookupPath S.scope path = [decl]) (kind : decl.kind = .enum)
+    {a : Syn .expr} {d : Typed (S.at L) a (.enum ⟨decl.scope, decl.name⟩)}
+    (he : Typed.infer (S.at L) a = some ⟨.enum ⟨decl.scope, decl.name⟩, d⟩) :
+    ∃ sd, Source.StmtD.inferSimple S (k := .body) L
+      (.declVar (.varDecl (.userType path) none x) (.some a)) =
+        some ⟨(x, .enum ⟨decl.scope, decl.name⟩) :: L, sd⟩ := by
+  have ht : (Syn.userType path).ty S.env S.scope .memory =
+      some (.enum ⟨decl.scope, decl.name⟩) := by
+    simp [Source.Syn.ty, Source.Syn.tys, Source.Env.userTy, lookup, kind]
+  have hi : (STy.enum ⟨decl.scope, decl.name⟩).implicit S.isBase S.mapFree
+      (.enum ⟨decl.scope, decl.name⟩) = true := by
+    change (Source.DeclName.mk decl.scope decl.name == Source.DeclName.mk decl.scope decl.name) = true
+    exact beq_self_eq_true _
+  exact ⟨_, infer_declInit S L x (t := .userType path) (l := none) (d := d) ht rfl he hi⟩
+
+/-- Enum capture composes actual synthesis, child Source inference and nominal
+lookup with the preserved marker rows and new Source/local context heads. -/
+theorem enum_context_outcome (S : Source.Ctx) (L : List (String × STy))
+    (path : Source.IdPath) (decl : Source.Decl)
+    (lookup : S.env.lookupPath S.scope path = [decl]) (kind : decl.kind = .enum)
+    {T : Tables} {R : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {d : Typed (S.at L) a (.enum ⟨decl.scope, decl.name⟩)}
+    (child : CallSpellExt.ExprX T R e a ∧
+      Typed.infer (S.at L) a = some ⟨.enum ⟨decl.scope, decl.name⟩, d⟩)
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {t : TExpr C locals.toNCtx.ctx} {v : Val C locals.toNCtx.ctx .uint}
+    (ht : synth C locals.toNCtx e = .ok t) (hv : t.toVal? = some ⟨.uint, v⟩)
+    (hw : widthIn C locals e = 256) (hm : markOf? C locals "#enum" e = some 1)
+    (hctx : Context locals L) (h : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .val .uint 256 (scalarShape C locals e)) :: locals ∧
+      Context locals' ((toString x, .enum ⟨decl.scope, decl.name⟩) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl (.userType path) none (toString x)) (.some a)) =
+          some ⟨(toString x, .enum ⟨decl.scope, decl.name⟩) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, .enum ⟨decl.scope, decl.name⟩) :: L))
+        (.ident (toString x)) = some ⟨.enum ⟨decl.scope, decl.name⟩, d'⟩ := by
+  cases h with
+  | kept => exact Or.inl ⟨rfl, rfl⟩
+  | scalar p w hc hf =>
+    obtain ⟨u, hu, huval⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans ht)
+    subst u
+    have eq := Option.some.inj (huval.symm.trans hv)
+    cases eq
+    rw [hw]
+    refine Or.inr ⟨.fresh "se" next, rfl, fresh_roundTrip "se" (by simp) next, rfl,
+      .cons _ (.enumeration _ _ (scalarShape_enum C hm)) hctx,
+      infer_enum_decl S L _ path decl lookup kind child.2, ?_⟩
+    exact infer_capture S L _ _ (Syn.ident (toString (Var.fresh "se" next))).nodes.length
+  | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+  | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+
+/-- Elementary scalar capture also composes with the broader pointwise context,
+including existing nominal bindings. The original scalar-only theorem is retained. -/
+theorem scalar_mixed_context_outcome (k : ScalarKind) (S : Source.Ctx) (L : List (String × STy))
+    {T : Tables} {R : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {d : Typed (S.at L) a k.ty}
+    (child : CallSpellExt.ExprX T R e a ∧ Typed.infer (S.at L) a = some ⟨k.ty, d⟩)
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {t : TExpr C locals.toNCtx.ctx} {v : Val C locals.toNCtx.ctx k.prim}
+    (ht : synth C locals.toNCtx e = .ok t) (hv : t.toVal? = some ⟨k.prim, v⟩)
+    (hw : widthIn C locals e = k.bits) (hm : k.childMarkers C locals e)
+    (hctx : Context locals L) (h : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .val k.prim k.bits (scalarShape C locals e)) :: locals ∧
+      Context locals' ((toString x, k.ty) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl (.elem k.elem) none (toString x)) (.some a)) =
+          some ⟨(toString x, k.ty) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, k.ty) :: L)) (.ident (toString x)) = some ⟨k.ty, d'⟩ := by
+  cases h with
+  | kept => exact Or.inl ⟨rfl, rfl⟩
+  | scalar p w hc hf =>
+    obtain ⟨u, hu, huval⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans ht)
+    subst u
+    have eq := Option.some.inj (huval.symm.trans hv)
+    cases eq
+    rw [hw]
+    refine Or.inr ⟨.fresh "se" next, rfl, fresh_roundTrip "se" (by simp) next, rfl,
+      .cons _ (.scalar (.ofKind k _ (k.markers_of_child C hm))) hctx, k.infer_decl S L _ child.2, ?_⟩
+    exact infer_capture S L _ k.ty (Syn.ident (toString (Var.fresh "se" next))).nodes.length
+  | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+  | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+
+/-- The selected function signature survives the other prepended markers.
+The original metadata tail, including duplicate signatures, is retained. -/
+theorem scalarShape_function {locals : ECtx} {e : RawExpr} {sig : String}
+    (hs : (rawFnTyOfExpr? C locals e).orElse (fun _ => fnTyOfExpr C locals e) = some sig)
+    (hf : fnTy? sig = true) :
+    fnRow? (scalarShape C locals e) "" = some sig := by
+  have mark (rows : List (String × Nat)) :
+      fnRow? (("#" ++ sig, 0) :: rows) "" = some sig := by
+    simpa using FunctionTypeRoundTrip.fnRow?_marker "" hf 0 rows
+  have bytes (n : Nat) (rows : List (String × Nat)) :
+      fnRow? (("#bytes", n) :: rows) "" = fnRow? rows "" :=
+    FunctionTypeRoundTrip.fnRow?_skip "" n rows rfl
+  have address (n : Nat) (rows : List (String × Nat)) :
+      fnRow? (("#address", n) :: rows) "" = fnRow? rows "" :=
+    FunctionTypeRoundTrip.fnRow?_skip "" n rows rfl
+  have enumeration (n : Nat) (rows : List (String × Nat)) :
+      fnRow? (("#enum", n) :: rows) "" = fnRow? rows "" :=
+    FunctionTypeRoundTrip.fnRow?_skip "" n rows rfl
+  have hs' : (rawFnTyOfExpr? C locals e).or (fnTyOfExpr C locals e) = some sig := by
+    simpa using hs
+  cases hb : bytesOf? C locals e <;> cases ha : markOf? C locals "#address" e <;>
+    cases he : markOf? C locals "#enum" e <;>
+    simp [scalarShape, hs', hb, ha, he, Id.run, pure, Bind.bind, bytes, address, enumeration, mark]
+
+omit [FreshNames] in
+/-- Actual function declaration inference from the parameter/return child equations.
+The signature marker does not determine the erased mutability. -/
+theorem infer_function_decl (S : Source.Ctx) (L : List (String × STy)) (x : String)
+    (ps rs : Syn (.list .param)) (vis : Option Source.Visibility)
+    (mutability : Option Source.Mutability) (args rets : List STy)
+    (hp : ps.tys S.env S.scope .memory = some args)
+    (hr : rs.tys S.env S.scope .memory = some rets)
+    {a : Syn .expr} {d : Typed (S.at L) a (.fn (vis == some .external) args rets mutability)}
+    (he : Typed.infer (S.at L) a = some ⟨.fn (vis == some .external) args rets mutability, d⟩) :
+    ∃ sd, Source.StmtD.inferSimple S (k := .body) L
+      (.declVar (.varDecl (.fnType ps vis mutability rs) none x) (.some a)) =
+        some ⟨(x, .fn (vis == some .external) args rets mutability) :: L, sd⟩ := by
+  have ht : (Syn.fnType ps vis mutability rs).ty S.env S.scope .memory =
+      some (.fn (vis == some .external) args rets mutability) := by
+    simp [Source.Syn.ty, Source.Syn.tys, hp, hr]
+  have hi : (STy.fn (vis == some .external) args rets mutability).implicit S.isBase S.mapFree
+      (.fn (vis == some .external) args rets mutability) = true := by
+    change (((vis == some .external) == (vis == some .external)) &&
+      STy.sameList args args && STy.sameList rets rets && (mutability == mutability)) = true
+    rw [STy.sameList_refl, STy.sameList_refl]
+    simp only [beq_self_eq_true, Bool.true_and]
+  exact ⟨_, infer_declInit S L x (t := .fnType ps vis mutability rs) (l := none) (d := d)
+    ht rfl he hi⟩
+
+/-- Function captures preserve the complete rows and extend a mixed context.
+Original component strings are linked to Source syntax, not normalized through a decoder. -/
+theorem function_context_outcome (S : Source.Ctx) (L : List (String × STy))
+    (ss ts : List String) (ps rs : Syn (.list .param))
+    (vis : Option Source.Visibility) (mutability : Option Source.Mutability)
+    (args rets : List STy) (params : ParamSpelling ss ps) (returns : ParamSpelling ts rs)
+    (hp : ps.tys S.env S.scope .memory = some args)
+    (hr : rs.tys S.env S.scope .memory = some rets)
+    {T : Tables} {R : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {d : Typed (S.at L) a (.fn (vis == some .external) args rets mutability)}
+    (child : CallSpellExt.ExprX T R e a ∧
+      Typed.infer (S.at L) a = some ⟨.fn (vis == some .external) args rets mutability, d⟩)
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {t : TExpr C locals.toNCtx.ctx} {v : Val C locals.toNCtx.ctx .uint}
+    (ht : synth C locals.toNCtx e = .ok t) (hv : t.toVal? = some ⟨.uint, v⟩)
+    (hw : widthIn C locals e = 256)
+    (hs : (rawFnTyOfExpr? C locals e).orElse (fun _ => fnTyOfExpr C locals e) =
+      some (fnTyStr ss ts (vis == some .external)))
+    (hctx : Context locals L) (h : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .val .uint 256 (scalarShape C locals e)) :: locals ∧
+      Context locals' ((toString x, .fn (vis == some .external) args rets mutability) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl (.fnType ps vis mutability rs) none (toString x)) (.some a)) =
+          some ⟨(toString x, .fn (vis == some .external) args rets mutability) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, .fn (vis == some .external) args rets mutability) :: L))
+        (.ident (toString x)) = some ⟨.fn (vis == some .external) args rets mutability, d'⟩ := by
+  cases h with
+  | kept => exact Or.inl ⟨rfl, rfl⟩
+  | scalar p w hc hf =>
+    obtain ⟨u, hu, huval⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans ht)
+    subst u
+    have eq := Option.some.inj (huval.symm.trans hv)
+    cases eq
+    rw [hw]
+    refine Or.inr ⟨.fresh "se" next, rfl, fresh_roundTrip "se" (by simp) next, rfl,
+      .cons _ (.function S vis mutability params returns hp hr
+        (scalarShape_function C hs (FunctionTypeParserLaws.fnTy?_fnTyStr _ _ _))) hctx,
+      infer_function_decl S L _ ps rs vis mutability args rets hp hr child.2, ?_⟩
+    exact infer_capture S L _ _ (Syn.ident (toString (Var.fresh "se" next))).nodes.length
+  | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+  | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans ht); cases hv
+
+/-- A storage capture derives its Source declaration and context extension from
+actual child equations. The witness describes the complete input shape. -/
+theorem storage_context_outcome (S : Source.Ctx) (L : List (String × STy))
+    {T : Tables} {registry : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {ref : RefTy} {sp : SPath C locals.toNCtx.ctx (.ref ref)} {raw : RawTy}
+    {t : Syn .typeName} {τ σ : STy} {d : Typed (S.at L) a σ}
+    (witness : TypeWitness C S .storage raw (.ref ref) (exprShape C locals e) t τ)
+    (child : CallSpellExt.ExprX T registry e a ∧ Typed.infer (S.at L) a = some ⟨σ, d⟩)
+    (synthesis : synth C locals.toNCtx e = .ok (.path (.ref ref) sp))
+    (location : Source.locOK τ (some .storage) true = true)
+    (conversion : σ.implicit S.isBase S.mapFree τ = true)
+    (context : Context locals L) (outcome : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .alias ref (exprShape C locals e)) :: locals ∧
+      Context locals' ((toString x, τ) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl t (some .storage) (toString x)) (.some a)) =
+          some ⟨(toString x, τ) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, τ) :: L)) (.ident (toString x)) = some ⟨τ, d'⟩ := by
+  have ht : t.ty S.env S.scope .storage = some τ := by
+    simp only [Source.Syn.ty, witness.source C]
+  cases outcome with
+  | kept => exact Or.inl ⟨rfl, rfl⟩
+  | scalar p v hc _ =>
+    obtain ⟨u, hu, hv⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans synthesis)
+    subst u
+    cases hv
+  | storage r path hc _ =>
+    have eq := Except.ok.inj (hc.symm.trans synthesis)
+    cases eq
+    refine Or.inr ⟨.fresh "sp" next, rfl, fresh_roundTrip "sp" (by simp) next, rfl,
+      .cons _ (.storage C S witness) context, ⟨_, infer_declInit S L _ (t := t) (l := some .storage) ht location child.2 conversion⟩, ?_⟩
+    exact infer_capture S L _ τ (Syn.ident (toString (Var.fresh "sp" next))).nodes.length
+  | memory _ _ hc _ => cases Except.ok.inj (hc.symm.trans synthesis)
+
+/-- Memory captures use the explicitly selected Source target location, subject
+to actual location and conversion guards. The intrinsic `.mem` tag alone does
+not choose between memory and calldata, or imply equality with the child location. -/
+theorem memory_context_outcome (S : Source.Ctx) (L : List (String × STy))
+    (loc : Source.DataLoc) (admitted : loc = .memory ∨ loc = .calldata)
+    {T : Tables} {registry : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {ref : RefTy} {mp : MPath C locals.toNCtx.ctx (.ref ref)} {raw : RawTy}
+    {t : Syn .typeName} {τ σ : STy} {d : Typed (S.at L) a σ}
+    (witness : TypeWitness C S loc raw (.ref ref) (exprShape C locals e) t τ)
+    (child : CallSpellExt.ExprX T registry e a ∧ Typed.infer (S.at L) a = some ⟨σ, d⟩)
+    (synthesis : synth C locals.toNCtx e = .ok (.mpath (.ref ref) mp))
+    (location : Source.locOK τ (some loc) true = true)
+    (conversion : σ.implicit S.isBase S.mapFree τ = true)
+    (context : Context locals L) (outcome : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .mem ref (exprShape C locals e)) :: locals ∧
+      Context locals' ((toString x, τ) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl t (some loc) (toString x)) (.some a)) =
+          some ⟨(toString x, τ) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, τ) :: L)) (.ident (toString x)) = some ⟨τ, d'⟩ := by
+  have ht : t.ty S.env S.scope loc = some τ := by
+    simp only [Source.Syn.ty, witness.source C]
+  cases outcome with
+  | kept => exact Or.inl ⟨rfl, rfl⟩
+  | scalar p v hc _ =>
+    obtain ⟨u, hu, hv⟩ := hc
+    have eq := Except.ok.inj (hu.symm.trans synthesis)
+    subst u
+    cases hv
+  | storage _ _ hc _ => cases Except.ok.inj (hc.symm.trans synthesis)
+  | memory r path hc _ =>
+    have eq := Except.ok.inj (hc.symm.trans synthesis)
+    cases eq
+    refine Or.inr ⟨.fresh "mv" next, rfl, fresh_roundTrip "mv" (by simp) next, rfl,
+      .cons _ (.memory C S loc admitted witness) context,
+      ⟨_, infer_declInit S L _ (t := t) (l := some loc) ht location child.2 conversion⟩, ?_⟩
+    exact infer_capture S L _ τ (Syn.ident (toString (Var.fresh "mv" next))).nodes.length
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
