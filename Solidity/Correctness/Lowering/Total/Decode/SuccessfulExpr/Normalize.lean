@@ -4351,4 +4351,72 @@ theorem externalAnnotated_eval {E : Source.Env} {Δ : Source.RCtx} {dn ps rs}
     AnnotatedExpr.evalE, AnnotatedExpr.Mode.node_root, AnnotatedExpr.Mode.child_node, signature]
   rfl
 
+private theorem externalFit {dn name σs fd ps rs}
+    (selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs = [fd])
+    (signature : fd.fnSig Γ.env = some (ps, rs)) : Source.argsFit Γ.isBase Γ.mapFree σs ps = true := by
+  have hp := Source.mem_of_filter_eq selected
+  simp only [signature] at hp
+  exact hp
+/-- Registered ordinary external calls retain the generated zero value and
+actual argument conversions; no receiver namespace or argument value is invented. -/
+theorem orderNamed_claimed_external_infer_eval {funs f args es entry c name ts σs dn fd ps rs n}
+    {dc : Typed Γ c (.contract dn)} {da : Source.TypedArgs Γ ts σs}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.call (.member c name) (.positional ts)))
+    (receiver : Typed.inferN n Γ c = some ⟨.contract dn, dc⟩)
+    (arguments : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs = [fd])
+    (signature : fd.fnSig Γ.env = some (ps, rs)) (targetMode argsMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let target : AnnotatedExpr.Expr Γ.env Γ.tys (.contract dn) := ⟨dc.toR, targetMode⟩
+    let value : AnnotatedExpr.Expr Γ.env Γ.tys (.int Source.IntTy.u256) :=
+      (⟨.const (Source.Q.ofInt 0), fun _ => ambient⟩ : AnnotatedExpr.Expr Γ.env Γ.tys _).convert ambient
+        (.inl (Source.zero_u256 _ _))
+    let converted := Source.RArgs.convert ps da.toR (externalFit selected signature)
+    let built := externalAnnotated target value converted argsMode fd signature ambient
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.call (.member c name) (.positional ts)) ∧
+      Typed.inferN (n + 1) Γ (.call (.member c name) (.positional ts)) =
+        some ⟨STy.ret rs, .extCall dc da selected signature⟩ ∧
+      built.erase = (Typed.extCall dc da selected signature).toR ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known =
+          externalAction target value converted argsMode fd ambient G F fuel plan known) := by
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  exact ⟨run.1, run.2, inferN_external receiver arguments selected signature, rfl,
+    externalAnnotated_eval _ _ _ _ _ signature ambient⟩
+/-- Value-option construction keeps the independently annotated value beneath
+its real implicit conversion and retains the actual payable-only inference guard. -/
+theorem orderNamed_claimed_externalValue_infer_eval {funs f args es entry c name v ts σs dn σ fd ps rs n}
+    {dc : Typed Γ c (.contract dn)} {dv : Typed Γ v σ} {da : Source.TypedArgs Γ ts σs}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (externalValueSpelling c name v ts))
+    (receiver : Typed.inferN n Γ c = some ⟨.contract dn, dc⟩)
+    (value : Typed.inferN n Γ v = some ⟨σ, dv⟩)
+    (arguments : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (fit : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true)
+    (selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs = [fd])
+    (signature : fd.fnSig Γ.env = some (ps, rs)) (payable : fd.fnMut = some .payable)
+    (targetMode valueMode argsMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let target : AnnotatedExpr.Expr Γ.env Γ.tys (.contract dn) := ⟨dc.toR, targetMode⟩
+    let amount := (⟨dv.toR, valueMode⟩ : AnnotatedExpr.Expr Γ.env Γ.tys σ).convert ambient (.inl fit)
+    let converted := Source.RArgs.convert ps da.toR (externalFit selected signature)
+    let built := externalAnnotated target amount converted argsMode fd signature ambient
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (externalValueSpelling c name v ts) ∧
+      Typed.inferN (n + 1) Γ (externalValueSpelling c name v ts) =
+        some ⟨STy.ret rs, .extCallValue dc dv fit da selected signature payable⟩ ∧
+      built.erase = (Typed.extCallValue dc dv fit da selected signature payable).toR ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known =
+          externalAction target amount converted argsMode fd ambient G F fuel plan known) := by
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  exact ⟨run.1, run.2, inferN_externalValue receiver value arguments fit selected signature payable, rfl,
+    externalAnnotated_eval _ _ _ _ _ signature ambient⟩
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
