@@ -500,6 +500,52 @@ example : StmtD.inferSimple S (k := .body) []
       (.some (.unaryPrefix .neg (.lit (.num (.dec 1 0 0)))))) = none :=
   infer_rational_decl_refused S [] "se1" IntTy.u8 (Q.ofInt (-1)) rfl (by decide)
 
+private def rationalSum : RawExpr := .binop .add (.num 1) (.num 2)
+private def rationalSumSyntax : Syn .expr := .addSub .add (num 1) (num 2)
+
+private theorem rational_sum_synth : synth C (ECtx.toNCtx []) rationalSum =
+    .ok (.val .uint (.simple (.lit 3 rfl))) := by
+  simp only [rationalSum, synth]
+  rfl
+
+/-- `1 + 2` is captured rather than passed through: allocation preserves the
+exact uint256 width, empty metadata, fresh name, counter and memo. -/
+theorem rational_sum_run : captureExpr C rationalSum { funs := [] } ([], 1) {} =
+    .ok ((([.of (ECtx.toNCtx []) (.declLocal .uint (.fresh "se" 1)
+      (some (.simple (.lit 3 rfl))))], .name "se1"),
+      ([("se1", .val .uint 256 [])], 2)), {}) := by
+  simp only [captureExpr, synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind,
+    StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure,
+    StateT.pure, StateT.lift, Except.bind, Except.pure, liftM, monadLift,
+    MonadLift.monadLift, rational_sum_synth]
+  simp only [rationalSum, RawExpr.isLit, Bool.false_or, Bool.false_eq_true, if_false,
+    pure, bind, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure, StateT.get,
+    ElabM.lift, StateT.lift, Except.bind, Except.pure, synth]
+  rfl
+
+/-- `uint256 se1 = 1 + 2` connects the successful producer to actual rational
+child inference, conversion, declaration inference and the captured identifier. -/
+theorem rational_sum_correspondence (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    Context [("se1", .val .uint 256 [])] [("se1", .int IntTy.u256)] ∧
+    (∃ sd, StmtD.inferSimple S (k := .body) []
+      (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
+        (.some rationalSumSyntax)) = some ⟨[("se1", .int IntTy.u256)], sd⟩) ∧
+    ∃ d, Typed.infer (S.at [("se1", .int IntTy.u256)]) (.ident "se1") =
+      some ⟨.int IntTy.u256, d⟩ := by
+  have ho := (captureExpr_success C rationalSum { funs := [] } [] 1 {} _ _ 2 {}
+    rational_sum_run).2.1
+  have hb := scalar_conversion_context_outcome C (.integer IntTy.u256) S []
+    (T := T) (R := R) (σ := .rational (Q.ofInt 3))
+    (d := .const rfl rfl rfl)
+    ⟨.binop (op := .add) rfl (.num 1) (.num 2) rfl, rfl⟩ rfl
+    (t := .val .uint (.simple (.lit 3 rfl))) rational_sum_synth rfl rfl rfl .nil ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, ctx, decl, ident⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at ctx decl ident
+    exact ⟨ctx, decl, ident⟩
+
 /-- A uint8 local initializes a uint256 declaration through actual widening. -/
 example : ∃ d, StmtD.inferSimple S (k := .body) [("n", .int IntTy.u8)]
     (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")

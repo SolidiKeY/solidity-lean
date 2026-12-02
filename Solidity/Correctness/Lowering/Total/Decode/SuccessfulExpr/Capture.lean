@@ -314,6 +314,23 @@ theorem captureExpr_success (e : RawExpr) (sc : ElabScope) (locals : ECtx)
   obtain ⟨hm, ho⟩ := captureExpr_outcome C e sc locals next memo out locals' next' memo' h
   exact ⟨hm, ho, ho.context C⟩
 
+/-- Numeric passthrough needs no synthesis or range premise: the actual producer
+keeps even an oversized literal, and Source infers its exact rational type. -/
+theorem capture_num_source (n : Nat) (sc : ElabScope) (locals : ECtx)
+    (next : Nat) (memo : CallMemo) (S : Source.Ctx) (L : List (String × STy))
+    (T : Tables) (R : CallSpellExt.Registry) :
+    captureExpr C (.num n) sc (locals, next) memo =
+      .ok ((([], .num n), (locals, next)), memo) ∧
+    CallSpellExt.ExprX T R (.num n) (Decode.num n) ∧
+    ∃ d : Typed (S.at L) (Decode.num n) (.rational (Source.Q.ofInt n)),
+      Typed.infer (S.at L) (Decode.num n) = some ⟨_, d⟩ :=
+by
+  refine ⟨rfl, .num n, ?_⟩
+  have value : (Source.NumLit.dec n 0 0).value = Source.Q.ofInt n := by
+    simp [Source.NumLit.value, Source.Q.ofInt]
+  rw [← value]
+  exact ⟨.const rfl rfl rfl, rfl⟩
+
 /-- The actual producer's integer case, including primitive reads through paths.
 The local child equations identify sign, width, kind metadata and Source syntax.
 Other Source kinds and initial-context correspondence remain separate obligations. -/
