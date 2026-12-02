@@ -2356,6 +2356,110 @@ theorem orderNamed_input_tuple (C : Contract) {funs args a b sa sb}
   rw [orderNamed_children (show orderNamedStep funs (.tuple args) = .ok (.tuple args) from rfl)]
   simp only [descend, children, bind, pure, Except.bind, Except.pure]
 
+/-- Slot inference consumes its own list step; it does not reuse the tuple parent's fuel. -/
+theorem inferN_slots_cons {e es τ τs n} {d : Typed Γ e τ} {ds : Source.TypedSlots Γ es τs}
+    (head : Typed.inferN n Γ e = some ⟨τ, d⟩)
+    (tail : Source.TypedSlots.inferN n Γ es = some ⟨τs, ds⟩) :
+    Source.TypedSlots.inferN (n + 1) Γ (.cons (.some e) es) = some ⟨τ :: τs, .cons d ds⟩ := by
+  show (Typed.inferN n Γ e >>= _) = _
+  simp only [head, tail, bind, pure, Option.bind]
+
+/-- Canonical tuple normalization retains arbitrary tails, every mobile conversion,
+actual slot inference and the full argument-spine annotation and computation. -/
+theorem orderNamed_tuple_infer_eval (C : Contract) {funs args a b sa sb τ σ σs n}
+    (pairs : List (RawExpr × Syn .expr))
+    {da : Typed Γ sa τ}
+    {ds : Source.TypedSlots Γ (.cons (.some sb) (pairs.foldr (fun p ts => .cons (.some p.2) ts) .nil)) (σ :: σs)}
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.tuple args))) =
+      .ok (a :: b :: pairs.map Prod.fst))
+    (ca : Input T R C a sa) (cb : Input T R C b sb)
+    (tail : ∀ i : Fin pairs.length, Input T R C (pairs[i]).1 (pairs[i]).2)
+    (first : Typed.inferN n Γ sa = some ⟨τ, da⟩)
+    (slots : Source.TypedSlots.inferN n Γ (.cons (.some sb) (pairs.foldr (fun p ts => .cons (.some p.2) ts) .nil)) =
+      some ⟨σ :: σs, ds⟩)
+    (firstMode tailMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let source := Syn.tuple (.some sa) (.cons (.some sb) (pairs.foldr (fun p ts => .cons (.some p.2) ts) .nil))
+    let dt : Typed Γ source (.tuple (τ.mobile :: (σ :: σs).map STy.mobile)) :=
+      .tuple da ds (List.cons_ne_nil σ σs)
+    let head := (⟨da.toR, firstMode⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τ).convert ambient Source.mobile_conv
+    let rest : AnnotatedExpr.Args Γ.env Γ.tys ((σ :: σs).map STy.mobile) := ⟨ds.toR, tailMode⟩
+    let values := AnnotatedExpr.Args.cons head rest
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.tuple (τ.mobile :: (σ :: σs).map STy.mobile)) :=
+      ⟨.tuple values.term, AnnotatedExpr.Mode.node ambient (fun _ => values.mode)⟩
+    (.tuple args : RawExpr).orderNamed funs = .ok (.tuple (a :: b :: pairs.map Prod.fst)) ∧
+      Nonempty (Input T R C (.tuple (a :: b :: pairs.map Prod.fst)) source) ∧
+      Typed.inferN (n + 1) Γ source = some ⟨.tuple (τ.mobile :: (σ :: σs).map STy.mobile), dt⟩ ∧
+      built.erase = dt.toR ∧ built.at [0, 0, 0] = some ⟨τ, ⟨da.toR, firstMode⟩⟩ ∧
+      (AnnotatedExpr.Term.expr built.erase).at [0, 1] = some (.args ds.toR) ∧
+      (∀ path, built.mode (0 :: 0 :: 0 :: path) = firstMode path) ∧
+      (∀ path, built.mode (0 :: 1 :: path) = tailMode path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known =
+          Source.withLibraryCalldata known (.tuple (τ.mobile :: (σ :: σs).map STy.mobile)) (do
+            return .tuple (← values.eval G {F with checked := ambient} fuel plan known false))) := by
+  dsimp only
+  obtain ⟨run, carrier⟩ := orderNamed_input_tuple C pairs children ca cb tail
+  refine ⟨run, carrier, inferN_tuple first slots, rfl, rfl, rfl, (fun _ => rfl), (fun _ => rfl), ?_⟩
+  intro G F fuel plan known
+  rfl
+
+/-- Three ordinary arguments use their actual decreasing inference horizons. -/
+theorem inferN_args_three {a b k τa τb τk n}
+    {da : Typed Γ a τa} {db : Typed Γ b τb} {dk : Typed Γ k τk}
+    (ia : Typed.inferN (n + 3) Γ a = some ⟨τa, da⟩)
+    (ib : Typed.inferN (n + 2) Γ b = some ⟨τb, db⟩)
+    (ik : Typed.inferN (n + 1) Γ k = some ⟨τk, dk⟩) :
+    Source.TypedArgs.inferN (n + 4) Γ (.cons a (.cons b (.cons k .nil))) =
+      some ⟨[τa, τb, τk], .cons da (.cons db (.cons dk .nil))⟩ := by
+  simp only [Source.TypedArgs.inferN, ia, ib, ik, bind, pure, Option.bind]
+
+/-- Actual modular callback results (intrinsic or unshadowed call) use ORIGINAL
+input fuel. Builtin selection, status, call type and each child procedure remain explicit. -/
+theorem orderNamed_modular_builtin_infer_eval (C : Contract)
+    {funs original op a b k a' b' k' sa sb sk τa τb τk τ bfn feature n}
+    {da : Typed Γ sa τa} {db : Typed Γ sb τb} {dk : Typed Γ sk τk}
+    (step : orderNamedStep funs original = .ok (.modular op a b k))
+    (ha : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel original) a = .ok a')
+    (hb : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel original) b = .ok b')
+    (hk : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel original) k = .ok k')
+    (ca : Input T R C a' sa) (cb : Input T R C b' sb) (ck : Input T R C k' sk)
+    (ia : Typed.inferN (n + 3) Γ sa = some ⟨τa, da⟩)
+    (ib : Typed.inferN (n + 2) Γ sb = some ⟨τb, db⟩)
+    (ik : Typed.inferN (n + 1) Γ sk = some ⟨τk, dk⟩)
+    (selected : Γ.resolve op.toStr = some (.builtin bfn))
+    (status : bfn.status = .admitted feature)
+    (callType : bfn.callTy Γ.isBase Γ.mapFree [τa, τb, τk] = some τ)
+    (ma mb mk : AnnotatedExpr.Mode) (ambient : Bool) :
+    let source := Syn.call (.ident op.toStr) (.positional (.cons sa (.cons sb (.cons sk .nil))))
+    let dargs : Source.TypedArgs Γ (.cons sa (.cons sb (.cons sk .nil))) [τa, τb, τk] :=
+      .cons da (.cons db (.cons dk .nil))
+    let dt : Typed Γ source τ := .builtinCall selected status dargs callType
+    let values := AnnotatedExpr.Args.cons (⟨da.toR, ma⟩ : AnnotatedExpr.Expr Γ.env Γ.tys τa)
+      (AnnotatedExpr.Args.cons ⟨db.toR, mb⟩ (AnnotatedExpr.Args.cons ⟨dk.toR, mk⟩ AnnotatedExpr.Args.nil))
+    let built := AnnotatedExpr.Expr.builtin ambient bfn values callType
+    original.orderNamed funs = .ok (.modular op a' b' k') ∧
+      Nonempty (Input T R C (.modular op a' b' k') source) ∧
+      Typed.inferN (n + 5) Γ source = some ⟨τ, dt⟩ ∧ built.erase = dt.toR ∧
+      built.at [0, 0] = some ⟨τa, ⟨da.toR, ma⟩⟩ ∧
+      built.at [0, 1, 0] = some ⟨τb, ⟨db.toR, mb⟩⟩ ∧
+      built.at [0, 1, 1, 0] = some ⟨τk, ⟨dk.toR, mk⟩⟩ ∧
+      (∀ path, built.mode (0 :: 0 :: path) = ma path) ∧
+      (∀ path, built.mode (0 :: 1 :: 0 :: path) = mb path) ∧
+      (∀ path, built.mode (0 :: 1 :: 1 :: 0 :: path) = mk path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ
+          (AnnotatedExpr.evalBuiltin G {F with checked := ambient} fuel values.mode bfn values.term τ plan known)) := by
+  dsimp only
+  refine ⟨?_, ⟨.modular op ca cb ck⟩,
+    inferN_builtin (inferN_args_three ia ib ik) selected status callType,
+    rfl, rfl, rfl, rfl, (fun _ => rfl), (fun _ => rfl), (fun _ => rfl), ?_⟩
+  · rw [orderNamed_children step]
+    simp only [descend, ha, hb, hk, bind, pure, Except.bind, Except.pure]
+  · intro G F fuel plan known
+    exact AnnotatedExpr.Expr.eval_builtin G F fuel ambient bfn _ callType plan known
+
 /-- An unshadowed modular call also preserves independently annotated operands. -/
 theorem orderNamed_input_modular_call (C : Contract) {funs f op a b k a' b' k' sa sb sk}
     (shadow : funs.any (fun p : Name × FunDecl => p.1 == f) = false)
