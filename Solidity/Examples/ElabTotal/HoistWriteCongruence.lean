@@ -40,4 +40,38 @@ example (C : Contract) (rc rd : ElabRec C) (sc : ElabScope)
   intro h
   simp only [heffect, Bool.true_eq_false] at h
 
+/-- `xs[i++] = 7;` exercises the optional RHS capture before target hoisting.
+The bound applies to the actual production helper at every successful run. -/
+example (C : Contract) (H : RawExpr → ElabM (SProg C × RawExpr))
+    (primitive : ∀ e, ElabControlProof.Obs (H e)
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height e))
+    (top : ElabControlProof.Obs (hoistTopWith C H (.num 7))
+      (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height (.num 7))) :
+    ElabControlProof.Obs
+      (hoistAssignWith C H (.index (.name "xs") (.incDec .postInc (.name "i"))) (.num 7))
+      (fun out => ElabV2.stmtHeight out.2 ≤
+        ElabV2.stmtHeight (.assign (.index (.name "xs")
+          (.incDec .postInc (.name "i"))) (.num 7))) :=
+  ElabCallHeight.hoistAssignWith_output_height C H _ _ primitive top
+
+/-- The effectful-target case has a successful production run, even with an
+opaque reader and memo. The primitive callback leaves expressions in place. -/
+example (sc : ElabScope) (m : CallMemo) :
+    (((hoistAssignWith ({vars := []} : Contract) (fun e => pure ([], e))
+      (.index (.name "xs") (.incDec .postInc (.name "i"))) (.num 7)).run sc).run
+      ([], 0)).run m = .ok ((([], .assign
+        (.index (.name "xs") (.incDec .postInc (.name "i"))) (.num 7)), ([], 0)), m) := by
+  have literal (Γ : NCtx) : synth ({vars := []} : Contract) Γ (.num 7) =
+      .ok (.val .uint (.simple (.lit 7 (by decide)))) := by
+    rw [synth]
+    rfl
+  unfold hoistAssignWith
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun n => n.toString.endsWith ".hoistAssignPartsWith")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp [literal, RawExpr.hasIncDec, RawExpr.any, captureExpr, RawExpr.isLit]
+  rfl
+
 end Solidity.Examples.ElabTotal.HoistWriteCongruence

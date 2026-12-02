@@ -225,4 +225,203 @@ theorem true_wrapper_mutation_control :
     rfl
   · rfl
 
+/-- Actual intrinsic exhaustion matches the reached false annotation, but
+not the true annotation executing the same nonempty Source program. All
+Source runtime inputs and the target execution are identical between cases. -/
+theorem annotation_controls_exhaustion (spec : AnnotationInputProposal.Specification)
+    {C Δ} (t : State C Δ) (rel : Simulation.StateRelation incrementSource.env C)
+    (m : Lowering.V07.ContextMap incrementSource.before Δ) :
+    ¬ AnnotationInputProposal.Matches spec
+      ((LoopExhaustionReference.Program.ofSource incrementSource).assume "entry" (.bool true))
+      rel m m Thin.refl incrementInput 9
+      ((.cons .assumeFalse .nil : Prog C Δ Δ).run t) ∧
+    AnnotationInputProposal.Matches spec
+      ((LoopExhaustionReference.Program.ofSource incrementSource).assume "entry" (.bool false))
+      rel m m Thin.refl incrementInput 9
+      ((.cons .assumeFalse .nil : Prog C Δ Δ).run t) := by
+  constructor
+  · rw [show 9 = 8 + 1 from rfl, AnnotationInputProposal.true_legacy_matches_iff]
+    change ¬ False
+    exact id
+  · change LoopExhaustionReference.Exhausted (AnnotationInputProposal.execute
+      ((LoopExhaustionReference.Program.ofSource incrementSource).assume "entry" (.bool false))
+      incrementInput 9)
+    rw [true_wrapper_mutation_control.2]
+    exact ⟨_, rfl⟩
+
+open Source.SemanticsExamples in
+/-- Source `data;` reads a bytes-calldata local, retaining its input context. -/
+def calldataSource : SourceProgram :=
+  ⟨E0, [], false, .body, [.bytes .calldata], [.bytes .calldata],
+    .stmt (.expr (.local .here)) .nil⟩
+
+open Source.SemanticsExamples in
+def calldataInput : SourceExecution calldataSource :=
+  ⟨G0 .legacy, F0, 0, none, (.cons (.cdRef rfl 0 0) .nil, s0), none, false⟩
+
+open Source.SemanticsExamples in
+/-- Reading `data;` with unknown calldata is stuck; changing only the actual
+calldata-knowledge input completes normally with the same locals and state. -/
+theorem calldata_knowledge_control (n : Nat) :
+    calldataInput.result (n + 3) =
+      (.error (.stuck "unsupported calldata observation"), (.nil, s0)) ∧
+    ({calldataInput with calldataKnown := true} : SourceExecution calldataSource).result
+      (n + 3) = (.ok (.normal calldataInput.initial.1), (.nil, s0)) := by
+  constructor <;> rfl
+
+/-- A true annotation does not turn the actual stuck `data;` run into any
+matching target result. No Source input is excluded by this negative control. -/
+theorem unknown_calldata_unmatched (spec : AnnotationInputProposal.Specification)
+    (n : Nat) {C Γ Δ H} (rel : Simulation.StateRelation calldataSource.env C)
+    (m : Lowering.V07.ContextMap calldataSource.before Γ)
+    (m' : Lowering.V07.ContextMap calldataSource.after Δ) (emb : Thin Γ Δ)
+    (tgt : TRes (Out C H Δ)) :
+    ¬ AnnotationInputProposal.Matches spec
+      ((LoopExhaustionReference.Program.ofSource calldataSource).assume "entry" (.bool true))
+      rel m m' emb calldataInput (n + 4) tgt := by
+  rw [show n + 4 = (n + 3) + 1 from rfl, AnnotationInputProposal.true_legacy_matches_iff,
+    calldata_knowledge_control n |>.1]
+  cases tgt <;> exact id
+
+/-- Conditional bridge obstruction for `assume(true); data;`: if an actual
+successful request is associated with this input, the unchanged contract
+cannot be inhabited. Neither that association nor pipeline success is supplied
+here; this does not justify excluding the input or changing the contract. -/
+theorem calldata_association_obstruction (spec : AnnotationInputProposal.Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C)
+    (b : SemanticBoundary) (i : RawSourceInterpretation) (decode : Request → Option SourceProgram)
+    (r : Request) o after parts (p : Blk r.contract r.context.ctx)
+    (associated : spec.associated r
+      ((LoopExhaustionReference.Program.ofSource calldataSource).assume "entry" (.bool true)))
+    (pipeline : r.pipeline o after parts p) :
+    ¬ AnnotationInputProposal.ProposedContract spec rel b i decode := by
+  intro contract
+  obtain ⟨m, m', emb, t, N, _, _, _, matched⟩ :=
+    contract.execution_witness r o after parts p _ associated pipeline calldataInput
+  exact unknown_calldata_unmatched spec N _ m m' emb (p.2.run t)
+    (by simpa only [Nat.add_comm] using matched 4)
+
+open Source.SemanticsExamples in
+/-- Actual Source `I(target).ping();`, retaining its external call/answer trace. -/
+def eventSource : SourceProgram :=
+  ⟨EB, [], false, .body, [.address false], [.address false], callOutBody.items⟩
+
+open Source.SemanticsExamples in
+def eventInput : SourceExecution eventSource :=
+  ⟨GB answerOnly, FC, 0, none, (.cons (.address ext) .nil, sB), none, true⟩
+
+open Source.SemanticsExamples in
+/-- The actual external call completes and records its ordered call and answer,
+including the target, value, selector payload and static flag. -/
+theorem event_run_control :
+    (eventInput.result 20).1 = .ok (.normal eventInput.initial.1) ∧
+    (eventInput.result 20).2.2.events =
+      [.call ext (word 0) (selOf "ping()") false, .answer (.success []) none] := by
+  constructor <;> rfl
+
+open Source.SemanticsExamples in
+/-- True annotation preserves the actual eventful result and full post-state
+at all later horizons. The coarse reference observation remains visibly lossy;
+this control does not select it as a faithful policy. -/
+theorem annotated_event_control {m : Nat} (later : 21 ≤ m) :
+    let a := (LoopExhaustionReference.Program.ofSource eventSource).assume "entry" (.bool true)
+    LoopExhaustionReference.forget (AnnotationInputProposal.execute a eventInput m) =
+      some (eventInput.result 20) ∧
+    (LoopExhaustionReference.forget (AnnotationInputProposal.execute a eventInput m)).map
+      (fun result => result.2.2.events) =
+      some [.call ext (word 0) (selOf "ping()") false, .answer (.success []) none] ∧
+    (LoopExhaustionReference.observe a eventInput m).events ≠ (eventInput.result 20).2.2.events ∧
+    ∀ n, ¬ LoopExhaustionReference.Exhausted (AnnotationInputProposal.execute a eventInput n) := by
+  dsimp only
+  have stable := AnnotationInputProposal.ordinary_stable
+    ((LoopExhaustionReference.Program.ofSource eventSource).assume "entry" (.bool true)) eventInput
+    (AnnotationInputProposal.true_legacy_forget eventSource "entry" eventInput 20)
+    (by rw [event_run_control.1]; intro impossible; cases impossible) later
+  refine ⟨stable, ?_, ?_, ?_⟩
+  · rw [stable]
+    exact congrArg some event_run_control.2
+  · rw [event_run_control.2]
+    intro impossible
+    cases impossible
+  · exact AnnotationInputProposal.ordinary_never_refused
+      ((LoopExhaustionReference.Program.ofSource eventSource).assume "entry" (.bool true))
+      eventInput stable (by rw [event_run_control.1]; intro impossible; cases impossible)
+
+private def emptyScopeBefore : Correctness.Lowering.Checker.Snapshot := ⟨([], 0), {}⟩
+private def emptyScopeRequest (unchecked : Bool) : Correctness.Lowering.Total.Request :=
+  ⟨{ vars := [] }, ⟨.ofPrefixes "se" "sp" "ie" "mv", none, [],
+    { funs := [], unchecked }, emptyScopeBefore⟩, none⟩
+private def emptyScopeDecoded (unchecked : Bool) : SourceProgram :=
+  ⟨(Source.Syn.unit (.cons (.contract false Decode.contractName .none .nil .nil) .nil)).env,
+    [], false, ⟨false, unchecked⟩, [], [], .nil⟩
+
+/-- Actual empty production/elaboration/placement succeeds in both arithmetic
+scopes, using only the checked empty equations, without a totalization premise. -/
+theorem emptyScope_pipeline (unchecked : Bool) :
+    (emptyScopeRequest unchecked).pipeline
+      ⟨[], emptyScopeBefore⟩ emptyScopeBefore [] ⟨[], .nil⟩ := by
+  refine ⟨?_, ?_, rfl⟩
+  · change (((lowerLoops none []).run _).run _).run _ = _
+    unfold lowerLoops
+    rw [lowerList.eq_def]
+    rfl
+  · change (((elabStmtsP _ []).run _).run _).run _ = _
+    rw [elabStmtsP_nil]
+    rfl
+
+/-- The candidate retains the actual arithmetic scope on both empty inputs. -/
+theorem emptyScope_decode_control (unchecked : Bool) :
+    AnnotationInputProposal.decodeWithEmptyScope (emptyScopeRequest unchecked) =
+      some (emptyScopeDecoded unchecked) := by
+  cases unchecked with
+  | false => exact AnnotationInputProposal.decodeWithEmptyScope_preserves rfl
+  | true =>
+    apply (AnnotationInputProposal.decodeWithEmptyScope_new (by rfl)).mpr
+    exact ⟨rfl, _, [], rfl, rfl, rfl⟩
+
+/-- The unchecked request genuinely succeeds despite the stage-1 decoding gap;
+the separate candidate now decodes that exact request. -/
+theorem unchecked_empty_repair :
+    (emptyScopeRequest true).Succeeds ∧ Decode.decode (emptyScopeRequest true) = none ∧
+    AnnotationInputProposal.decodeWithEmptyScope (emptyScopeRequest true) =
+      some (emptyScopeDecoded true) :=
+  ⟨⟨_, _, _, _, emptyScope_pipeline true⟩, rfl, emptyScope_decode_control true⟩
+
+/-- Unsupported nonempty input is still a decoding gap, never reinterpreted
+as empty or removed from the production domain. -/
+theorem emptyScope_nonempty_gap (unchecked : Bool) :
+    AnnotationInputProposal.decodeWithEmptyScope
+      { emptyScopeRequest unchecked with input.raw := [.assumeFalse] } = none := by
+  cases unchecked <;> rfl
+
+/-- Callee/return/overflow metadata cannot enter the new fallback case. These
+remain coverage obligations, not an admission restriction. -/
+theorem emptyScope_metadata_gaps (callee : CalleeRequest) (mode : OFMode) :
+    AnnotationInputProposal.decodeWithEmptyScope
+      { emptyScopeRequest true with callee := some callee } = none ∧
+    AnnotationInputProposal.decodeWithEmptyScope
+      { emptyScopeRequest true with input.returnSlots := some [] } = none ∧
+    AnnotationInputProposal.decodeWithEmptyScope
+      { emptyScopeRequest true with input.scope.overflow := some mode } = none :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- The placed empty pipeline and the decoded Source candidate have the
+proved local correspondence in both arithmetic scopes. Related initial states
+remain the simulation's premises, not an asserted initial-totality witness. -/
+theorem emptyScope_pipeline_correspondence (unchecked : Bool)
+    (spec : AnnotationInputProposal.Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C)
+    (m : Lowering.V07.ContextMap [] []) :
+    AnnotationInputProposal.decodeWithEmptyScope (emptyScopeRequest unchecked) =
+      some (emptyScopeDecoded unchecked) ∧
+    (emptyScopeRequest unchecked).pipeline
+      ⟨[], emptyScopeBefore⟩ emptyScopeBefore [] ⟨[], .nil⟩ ∧
+    AnnotationInputProposal.SimulatesAt spec rel
+      (LoopExhaustionReference.Program.ofSource (emptyScopeDecoded unchecked))
+      (⟨[], .nil⟩ : Blk (emptyScopeRequest unchecked).contract []) m m Thin.refl :=
+  ⟨emptyScope_decode_control unchecked, emptyScope_pipeline unchecked,
+    AnnotationInputProposal.emptyScopeSource_simulates (emptyScopeRequest unchecked)
+      { env := (emptyScopeDecoded unchecked).env, scope := some Decode.contractName, locals := [] }
+      [] spec rel m⟩
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
