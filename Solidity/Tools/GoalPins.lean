@@ -240,7 +240,14 @@ private theorem padded_aligned (msg : List Nat) :
     (pad false msg).length = ((pad false msg).length / 64) * 64 := by
   have hm : (pad false msg).length % 64 = 0 := by
     simp only [pad, beBytes, Bool.false_eq_true, ↓reduceIte, List.length_append, List.length_cons, List.length_nil,
-      List.length_replicate, List.length_map, List.length_reverse, List.length_range] <;> omega
+      List.length_replicate, List.length_map, List.length_reverse, List.length_range]
+    have hr : msg.length % 64 ≤ 119 :=
+      Nat.le_trans (Nat.le_of_lt (Nat.mod_lt _ (by decide))) (by decide)
+    have hz : (msg.length + (119 - msg.length % 64) % 64) % 64 = 119 % 64 := by
+      rw [Nat.add_mod_mod, ← Nat.mod_add_mod, Nat.add_sub_of_le hr]
+    rw [Nat.add_right_comm msg.length 1 ((119 - msg.length % 64) % 64)]
+    change ((msg.length + (119 - msg.length % 64) % 64) + 9) % 64 = 0
+    rw [← Nat.mod_add_mod (msg.length + (119 - msg.length % 64) % 64) 64 9, hz]
   simpa only [hm, Nat.zero_add] using (Nat.mod_add_div' (pad false msg).length 64).symm
 
 /-- Exact unrestricted-Nat agreement; there is no byte-range premise. -/
