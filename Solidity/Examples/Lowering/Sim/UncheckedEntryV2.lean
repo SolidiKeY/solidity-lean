@@ -30,6 +30,12 @@ example {C : Contract} [FreshNames]
   mapCapture_chain f pre ns Δ out h
 
 
+/-- Splitting preparation retains the complete legacy block action and its state order. -/
+example [FreshNames] (C : Contract) (ss : List RawStmt) :
+    elabStmtsPWith C (fun s => elabStmtsPWith C (Solidity.elabStmtP C) (prepareList [s])) ss =
+      elabStmtsPWith C (Solidity.elabStmtP C) (prepareList ss) :=
+  prepareList_sequence C (Solidity.elabStmtP C) ss
+
 /-- Explicit wrapping retains every result, error, capture and mutable-state effect. -/
 example [FreshNames] (C : Contract) (z a b : String) :
     Solidity.UncheckedEntryV2.elabStmtP C
