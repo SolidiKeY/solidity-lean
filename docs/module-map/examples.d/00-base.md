@@ -120,9 +120,6 @@
 | `Examples/Tactics/Latex.lean` | Both LaTeX backends pinned: formulas, judgements, line breaking, proved chains, a derivation with the filter, `tests/solc/FixedLength.sol`'s obligation and derivation, the symbol table's coverage, definition links. |
 | `Examples/Tactics/ProgramTrace.lean` | Checked program traces: capture order, read continuations, JSON rows, parameters, kernel submission, budget failure. |
 | `Examples/Tactics/SelfPowerData.lean` | Both-pipeline concrete kernel executions for unsigned-power panic bytes in ordinary self-call frames, conditional/index ordering, rollback and negative expectations. |
-
-| Module | What it shows |
-|---|---|
 | `Examples/ChainNotation.lean`, `Examples/ChainRewrites.lean`, `Examples/ExampleNames.lean` | How a chain is written and checked, its rewrite links, the printed names of fresh variables. |
 | `Examples/ChainExpand.lean` | The expansion links past the program (`Calculus/ExpandLaws.lean`), the closer on the expanded lines, which types expand. |
 | `Examples/ChainRewritesOpen.lean` | The rewrite links while the program is open, on the scoped line (`Calculus/RewriteScoped.lean`), a step of the strategy after them in the same chain. |

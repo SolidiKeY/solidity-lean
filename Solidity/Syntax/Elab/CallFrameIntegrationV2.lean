@@ -387,7 +387,8 @@ theorem elabCallRetWithTraceV2_erase (rc : ElabRec C) (f : String)
     (targets ctor resNew selfFrame : Bool) :
     Prod.fst <$> elabCallRetWithTraceV2 C rc f args res resW targets ctor resNew selfFrame =
       elabCallRetWith C rc f args res resW targets ctor resNew selfFrame := by
-  unfold elabCallRetWithTraceV2 elabCallRetWith
+  rw [← elabCallRetWithV2_eq]
+  unfold elabCallRetWithTraceV2 elabCallRetWithV2
   simp only [map_bind, map_pure]
   apply bind_congr
   intro sc
@@ -395,6 +396,6 @@ theorem elabCallRetWithTraceV2_erase (rc : ElabRec C) (f : String)
   intro entry
   rw [← bind_map_left Prod.fst
     (elabCallRetCoreTraceV2 C rc f args res resW targets ctor resNew selfFrame)
-    (fun r => do CallMemo.leave entry; pure r), elabCallRetCoreTraceV2_erase]
+    (fun r => do CallMemo.leave entry; pure r), elabCallRetCoreTraceV2_erase, elabCallRetCoreV2_eq]
 
 end Solidity.ElabCallTrace

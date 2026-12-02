@@ -147,4 +147,23 @@ example : ∃ q, (execute ((Program.ofSource emptySource).assume "guard" (.bool 
   rw [false_assumption_result] at hq
   cases hq
   rfl
+/-- `assume(false)` times out at one yet refuses at all horizons from two,
+with exactly no legacy projection. Every plan and calldata flag is retained. -/
+theorem false_assumption_all_later (s : SourceProgram) (e : SourceExecution s) (n : Nat) :
+    TimedOut (execute ((Program.ofSource s).assume "guard" (.bool false)) e 1) ∧
+    Exhausted (execute ((Program.ofSource s).assume "guard" (.bool false)) e (n + 2)) ∧
+    forget (execute ((Program.ofSource s).assume "guard" (.bool false)) e (n + 2)) = none := by
+  have h := exhausted_mono ((Program.ofSource s).assume "guard" (.bool false)) e (show 2 ≤ n + 2 by omega) (false_assumption_exhausted s e "guard")
+  exact ⟨(assumption_timeouts s e).2, h, (forget_none_iff_exhausted _).mpr h⟩
+
+/-- A legacy embedding cannot acquire eventual refusal, including when its
+ordinary result is timeout, stuck, revert or panic. -/
+theorem legacy_not_eventually_exhausted (s : SourceProgram) (e : SourceExecution s) :
+    ¬ ∃ N, ∀ n, Exhausted (execute (Program.ofSource s) e (n + N)) := by
+  intro h
+  obtain ⟨n, hn⟩ := (eventually_exhausted_iff (Program.ofSource s) e).mp h
+  have absent := (forget_none_iff_exhausted _).mpr hn
+  rw [legacy_compatibility] at absent
+  cases absent
+
 end Solidity.Examples.Lowering.Total.LoopExhaustionReference
