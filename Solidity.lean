@@ -1130,6 +1130,8 @@ import Solidity.Backend.Passes.Bytes.FullMachine.Memory
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryReads
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.NegatedCheck
+import Solidity.Backend.Passes.Bytes.FullMachine.NumericMemory
+import Solidity.Backend.Passes.Bytes.FullMachine.NumericSequence
 import Solidity.Backend.Passes.Bytes.FullMachine.Observation
 import Solidity.Backend.Passes.Bytes.FullMachine.ObservationPrefix
 import Solidity.Backend.Passes.Bytes.FullMachine.ObservationTotal
@@ -4020,6 +4022,7 @@ import Solidity.Source.Agreement.PrimitiveSlotAssign
 import Solidity.Source.Agreement.PrimitiveSlotReverse
 import Solidity.Source.Agreement.PrimitiveTypes
 import Solidity.Source.AssumptionV2.Execution
+import Solidity.Source.AssumptionV2.Provenance
 import Solidity.Source.AssumptionV2.Recursive
 import Solidity.Source.AssumptionV2.Stability
 import Solidity.Source.AssumptionV2.Syntax
