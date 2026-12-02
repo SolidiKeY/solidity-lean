@@ -13,6 +13,7 @@ assert neither stability of the knot nor a decrease for every recursive call.
 namespace Solidity.ElabAgree
 
 open Semantics
+open ElabCallHeight (implicitByteCast_height)
 
 private theorem byteBind_ok {α β : Type} {x : Except String α}
     {f : α → Except String β} {b : β} (run : (x >>= f) = .ok b) :
@@ -20,34 +21,6 @@ private theorem byteBind_ok {α β : Type} {x : Except String α}
   cases x with
   | error err => cases run
   | ok a => exact ⟨a, rfl, run⟩
-
-private theorem implicitByteCast_height [FreshNames] (C : Contract) (Γ : ECtx)
-    (n : Option Nat) (original e out : RawExpr) (run : toBytesAt? C Γ n original e = .ok out) :
-    ElabCallHeight.height out ≤ ElabCallHeight.height e + 10 := by
-  cases n with
-  | none => cases run; omega
-  | some n =>
-    unfold toBytesAt? toBytesAt at run
-    cases literal : original.bytesLit? with
-    | some bs =>
-      cases aligned : bytesAlign n bs with
-      | error err => simp only [literal, aligned, bind, Except.bind] at run; cases run
-      | ok k =>
-        simp only [literal, aligned, bind, Except.bind, pure, Except.pure] at run
-        cases run
-        simp only [ElabCallHeight.height]
-        omega
-    | none =>
-      simp only [literal, pure_bind] at run
-      cases width : bytesOf? C Γ original with
-      | none => simp only [width] at run; cases run; omega
-      | some m =>
-        simp only [width] at run
-        split at run
-        · cases run; omega
-        · split at run
-          · cases run; exact ElabV3.widenBytes_height m n e
-          · cases run
 
 section BytePreprocessing
 

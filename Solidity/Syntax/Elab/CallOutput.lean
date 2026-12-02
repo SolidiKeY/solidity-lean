@@ -741,6 +741,50 @@ theorem raw_decode_request_lt (b i j : RawExpr) (v : SliceView) (rest : List Raw
 
 end Solidity.ElabCallHeight
 
+namespace Solidity.ElabCallHeight
+
+open Semantics
+
+private theorem byteWidening_height (m n : Nat) (e : RawExpr) :
+    height (widenBytes m n e) ≤ height e + 10 := by
+  have callCost : cost (tyName .uint (8 * n)) ≤ 9 := by
+    unfold cost
+    split <;> first | decide | (split <;> decide)
+  have := height_pos e
+  simp only [widenBytes, height, heights]
+  omega
+
+/-- A successful expected-width conversion adds at most one widening wrapper. -/
+theorem implicitByteCast_height [FreshNames] (C : Contract) (Γ : ECtx)
+    (n : Option Nat) (original e out : RawExpr) (run : toBytesAt? C Γ n original e = .ok out) :
+    height out ≤ height e + 10 := by
+  cases n with
+  | none => cases run; omega
+  | some n =>
+    unfold toBytesAt? toBytesAt at run
+    cases literal : original.bytesLit? with
+    | some bs =>
+      cases aligned : bytesAlign n bs with
+      | error err => simp only [literal, aligned, bind, Except.bind] at run; cases run
+      | ok k =>
+        simp only [literal, aligned, bind, Except.bind, pure, Except.pure] at run
+        cases run
+        simp only [height]
+        omega
+    | none =>
+      simp only [literal, pure_bind] at run
+      cases width : bytesOf? C Γ original with
+      | none => simp only [width] at run; cases run; omega
+      | some m =>
+        simp only [width] at run
+        split at run
+        · cases run; omega
+        · split at run
+          · cases run; exact byteWidening_height m n e
+          · cases run
+
+end Solidity.ElabCallHeight
+
 namespace Solidity.ElabControlProof
 /-- A successful checking step retains its result predicate when lifted. -/
 theorem obs_lift {α : Type} {x : Except String α} {Q : α → Prop}
@@ -752,6 +796,48 @@ theorem obs_lift {α : Type} {x : Except String α} {Q : α → Prop}
     simp only [he] at h
     cases h
     exact hx _ he
+
+open Semantics
+
+private theorem obs_mapM_height_le {α : Type} (f : α → ElabM RawExpr)
+    (xs : List α) (n : Nat)
+    (bound : ∀ a ∈ xs, Obs (f a) (fun b => ElabCallHeight.height b ≤ n)) :
+    Obs (xs.mapM f) (fun es => ElabCallHeight.heights es ≤ n) := by
+  induction xs with
+  | nil => exact obs_pure (Nat.zero_le _)
+  | cons a xs ih =>
+    rw [List.mapM_cons]
+    refine obs_bind (bound a List.mem_cons_self) (fun b hb => ?_)
+    refine obs_bind (ih fun x hx => bound x (List.mem_cons_of_mem _ hx)) (fun bs hbs => ?_)
+    exact obs_pure (Nat.max_le.mpr ⟨hb, hbs⟩)
+
+/-- The custom-error argument pass preserves a height reserve for every
+fresh-name spelling, including the production arity check and context read. -/
+theorem errorArgs_height [FreshNames] (C : Contract) (e : String) (args : List RawExpr) :
+    Obs (match lookupBy e C.errors with
+      | none => pure args
+      | some d => if d.params.length == args.length then do
+          let Γ ← ctx
+          (d.params.zip args).mapM (fun ((n, _), a) =>
+            ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a))
+        else throw s!"`{e}` takes {d.params.length} arguments, given {args.length}")
+      (fun out => ElabCallHeight.heights out ≤ ElabCallHeight.heights args + 10) := by
+  split
+  next => exact obs_pure (Nat.le_add_right _ _)
+  next d hd =>
+    split
+    next =>
+      apply obs_any
+      intro Γ
+      apply obs_mapM_height_le
+      intro p hp
+      apply obs_lift
+      intro out h
+      have cast := ElabCallHeight.implicitByteCast_height C Γ _ _ _ out h
+      have input := ElabCallHeight.mem_height_le (List.of_mem_zip hp).2
+      omega
+    next => exact obs_throw
+
 end Solidity.ElabControlProof
 
 namespace Solidity.ElabCallHeight
