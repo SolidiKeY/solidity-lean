@@ -57,6 +57,73 @@ example : ∃ mid out, bytesStmt widths [] loopStmt = .ok mid ∧
   exact ⟨loopStmt, loopStmt, loop_run, narrow, (narrowBlocks.trans byteBlocks).trans rfl,
     ElabAgree.bytesStmt_narrow_stmtHeight widths [] [] true loopStmt loopStmt loopStmt loop_run narrow⟩
 
+section CustomError
+
+local instance : FreshNames := .ofPrefixes "tmp" "ref" "idx" "mref"
+
+private def errorWidths : Contract := {
+  widths with errors := [("Wide", {
+    params := [("x", .prim .uint)], widths := [("x#bytes", 2)], body := []
+  })]
+}
+
+private def errorArgumentRun : ElabM (List RawExpr) := do
+  let args := [RawExpr.name "small"]
+  let some d := lookupBy "Wide" errorWidths.errors | pure args
+  unless d.params.length == args.length do
+    throw s!"`Wide` takes {d.params.length} arguments, given {args.length}"
+  let Γ ← ctx
+  (d.params.zip args).mapM fun ((n, _), a) =>
+    ElabM.lift (toBytesAt? errorWidths Γ (lookupBy (n ++ "#bytes") d.widths) a a)
+
+/-- A declared custom error widens its bytes1 input to bytes2 under a
+non-default fresh-name spelling and preserves the elaboration state. -/
+example (sc : ElabScope) (counter : Nat) (memo : CallMemo) :
+    errorArgumentRun sc ([], counter) memo =
+      .ok (([widenBytes 1 2 (.name "small")], ([], counter)), memo) ∧
+    ElabCallHeight.heights [widenBytes 1 2 (.name "small")] ≤
+      ElabCallHeight.heights [.name "small"] + 10 := by
+  have run : errorArgumentRun sc ([], counter) memo =
+      .ok (([widenBytes 1 2 (.name "small")], ([], counter)), memo) := rfl
+  exact ⟨run, ElabControlProof.errorArgs_height errorWidths "Wide" [.name "small"]
+    sc ([], counter) memo _ ([], counter) memo run⟩
+
+end CustomError
+
+section FunctionCall
+
+local instance : FreshNames := .ofPrefixes "tmp" "ref" "idx" "mref"
+
+private def functionContract : Contract :=
+  { widths with funs := [("handler", { params := [("x", .prim .uint)], body := [] })] }
+
+/-- A nonempty call through an external member rewrites the receiver.
+Both height bounds apply to the observed rewritten statement. -/
+example :
+    let args := [RawExpr.field (.name "this") "handler", .num 7]
+    let outArgs := [RawExpr.field (.env .selfAddress) "handler", .num 7]
+    fnPure functionContract [] (.call callValueName args) = .ok (.call callValueName outArgs) ∧
+      ElabCallHeight.heights (RawStmt.call (.name callValueName) outArgs).exprs ≤
+        12 * ElabCallHeight.heights (RawStmt.call (.name callValueName) args).exprs + 108 ∧
+      ElabV2.stmtHeight (.call (.name callValueName) outArgs) ≤
+        12 * ElabV2.stmtHeight (.call (.name callValueName) args) + 9 := by
+  intro args outArgs
+  have receiver : extMember? functionContract [] (.field (.name "this") "handler") =
+      some (.env .selfAddress, "handler") := rfl
+  have run : fnPure functionContract [] (.call callValueName args) =
+      .ok (.call callValueName outArgs) := by
+    change fnPure functionContract [] (.call callValueName [.field (.name "this") "handler", .num 7]) = _
+    rw [fnPure_callValue functionContract [] callValueName _ _ (by decide) (by decide) (by decide)]
+    simp only [receiver, (fnPure_other functionContract []).2.2.2, (fnPure_other functionContract []).1,
+      List.mapM_cons, List.mapM_nil, pure_bind] <;> rfl
+  refine ⟨run, ElabAgree.fnPure_statement_call_height_fresh functionContract [] callValueName args _ run,
+    ElabAgree.fnStmt_entry_stmtHeight_fresh functionContract [] _ _ ?_⟩
+  change (do let e ← fnPure functionContract [] (.call callValueName args)
+             pure (RawStmt.call (.name callValueName) (match e with | .call _ as => as | _ => args))) = _
+  rw [run] <;> rfl
+
+end FunctionCall
+
 private def quantifiedGuard : RawExpr := .binop .eqB (.name "i") (.name "i")
 
 private def annotatedLoop : RawStmt :=
