@@ -332,6 +332,23 @@ by
   rw [← value]
   exact ⟨.const rfl rfl rfl, rfl⟩
 
+/-- Negative numeric passthrough also has no range premise. Source reads the
+same signed rational value while the producer leaves every state layer intact. -/
+theorem capture_neg_num_source (n : Nat) (sc : ElabScope) (locals : ECtx)
+    (next : Nat) (memo : CallMemo) (S : Source.Ctx) (L : List (String × STy))
+    (T : Tables) (R : CallSpellExt.Registry) :
+    captureExpr C (.unop .neg (.num n)) sc (locals, next) memo =
+      .ok ((([], .unop .neg (.num n)), (locals, next)), memo) ∧
+    CallSpellExt.ExprX T R (.unop .neg (.num n)) (.unaryPrefix .neg (Decode.num n)) ∧
+    ∃ d : Typed (S.at L) (.unaryPrefix .neg (Decode.num n)) (.rational (Source.Q.ofInt (-(n : Int)))),
+      Typed.infer (S.at L) (.unaryPrefix .neg (Decode.num n)) = some ⟨_, d⟩ := by
+  refine ⟨rfl, .neg (.num n), ?_⟩
+  have value : (Source.NumLit.dec n 0 0).value.neg = Source.Q.ofInt (-(n : Int)) := by
+    change (⟨-((n : Int) * 1), 1, by decide⟩ : Source.Q) = ⟨-(n : Int), 1, by decide⟩
+    simp only [Int.mul_one]
+  rw [← value]
+  exact ⟨.const rfl rfl rfl, rfl⟩
+
 /-- The actual producer's integer case, including primitive reads through paths.
 The local child equations identify sign, width, kind metadata and Source syntax.
 Other Source kinds and initial-context correspondence remain separate obligations. -/
@@ -872,6 +889,127 @@ theorem scalar_conversion_context_outcome (k : ScalarKind) (S : Source.Ctx) (L :
       .cons _ (.scalar (.ofKind k _ (k.markers_of_child C hm))) hctx,
       k.infer_decl_conversion S L _ child.2 conversion,
       infer_capture S L _ k.ty (Syn.ident (toString x)).nodes.length⟩
+
+/-- A scalar head is synthesized from the nearest intrinsic binding, including
+when its spelling is a canonical capture name or shadows an older binding. -/
+theorem synth_scalar_cons (x : String) (p : PrimTy) (bits : Nat)
+    (rows : List (String × Nat)) (locals : ECtx) :
+    synth C (ECtx.toNCtx ((x, .val p bits rows) :: locals)) (.name x) =
+      .ok (.val p (.simple (.local .here))) := by
+  simp only [synth, ECtx.toNCtx, List.map_cons, LocalTy.toLTy, NCtx.lookupTy,
+    ↓reduceIte, NCtx.idx, NCtx.find, Except.map]
+  rfl
+
+/-- Capturing a head local copies its actual width, rather than the width of
+any Source type to which its initializer could also be converted. -/
+theorem width_scalar_cons (x : String) (p : PrimTy) (bits : Nat)
+    (rows : List (String × Nat)) (locals : ECtx) :
+    widthIn C ((x, .val p bits rows) :: locals) (.name x) = bits := by
+  have head : intTyOf C ((x, .val p bits rows) :: locals) (.name x) = some (p, bits) := by
+    change (match Semantics.lookupBy x ((x, .val p bits rows) :: locals) with
+      | some (.val p n _) => some (p, n)
+      | some _ => some (.uint, 256)
+      | none => match C.rootType x with
+        | some (.prim p) => some (p, (Semantics.lookupBy x C.widths).getD 256)
+        | _ => some (.uint, 256)) = _
+    rw [Semantics.lookupBy, if_pos rfl]
+  unfold widthIn
+  rw [head]
+  rfl
+
+private theorem scalarShape_empty_cons (x : String) (p : PrimTy) (bits : Nat)
+    (locals : ECtx) : scalarShape C ((x, .val p bits []) :: locals) (.name x) = [] := by
+  simp only [scalarShape, widthPath?, localShape, rawFnTyOfExpr?_name,
+    fnTyOfExpr_name, fnTyOf?, localFn?, bytesOf?_name, localBytes?, markOf?,
+    localMark?, Semantics.lookupBy, beq_self_eq_true, ↓reduceIte, LocalTy.shape,
+    fnRow?]
+  rfl
+
+/-- Input kind markers suffice for the actual head-local marker computation;
+address and byte markers may be duplicated, and are not normalized away. -/
+theorem ScalarKind.childMarkers_cons (k : ScalarKind) (x : String)
+    (rows : List (String × Nat)) (locals : ECtx) (markers : k.markers rows) :
+    k.childMarkers C ((x, .val k.prim k.bits rows) :: locals) (.name x) := by
+  cases k with
+  | boolean =>
+    change rows = [] at markers
+    subst rows
+    exact scalarShape_empty_cons C x _ _ locals
+  | integer i =>
+    change rows = [] at markers
+    subst rows
+    exact scalarShape_empty_cons C x _ _ locals
+  | address payable =>
+    simpa only [ScalarKind.childMarkers, markOf?, localMark?, Semantics.lookupBy,
+      beq_self_eq_true, ↓reduceIte, LocalTy.shape] using markers
+  | bytes n valid =>
+    simpa only [ScalarKind.childMarkers, bytesOf?_name, localBytes?, Semantics.lookupBy,
+      beq_self_eq_true, ↓reduceIte, LocalTy.shape] using markers
+
+/-- Every successful capture of a scalar head composes with actual Source
+identifier inference and the actual initializer-conversion decision. Synthesis,
+spelling, width and child inference are derived here. Only input binding facts
+and kind observations are premises; refused conversion does not exclude a
+successful producer. The full outcome retains the emitted initializer, fresh
+name and counter. No scope restriction excludes passthrough or recapture. -/
+theorem capture_scalar_head_conversion (k : ScalarKind) (S : Source.Ctx)
+    (L : List (String × STy)) (T : Tables) (R : CallSpellExt.Registry)
+    (x : String) (rows : List (String × Nat)) (locals : ECtx) (σ : STy)
+    (binding : Binding (.val k.prim k.bits rows) σ) (context : Context locals L)
+    (markers : k.markers rows)
+    (sc : ElabScope) (next : Nat) (memo : CallMemo) (out : SProg C × RawExpr)
+    (locals' : ECtx) (next' : Nat) (memo' : CallMemo)
+    (run : captureExpr C (.name x) sc (((x, .val k.prim k.bits rows) :: locals), next) memo =
+      .ok ((out, (locals', next')), memo')) :
+    memo' = memo ∧
+    Outcome C (.name x) ((x, .val k.prim k.bits rows) :: locals) next out locals' next' ∧
+    ContextOutcome C (.name x) ((x, .val k.prim k.bits rows) :: locals) next out locals' next' ∧
+    ((out = ([], .name x) ∧ locals' = (x, .val k.prim k.bits rows) :: locals ∧
+      ∃ d, Typed.infer (S.at ((x, σ) :: L)) (.ident x) = some ⟨σ, d⟩) ∨
+    ∃ y : Var,
+      out.2 = .name (toString y) ∧ Var.ofName (toString y) = y ∧
+      locals' = (toString y, .val k.prim k.bits
+        (scalarShape C ((x, .val k.prim k.bits rows) :: locals) (.name x))) ::
+          (x, .val k.prim k.bits rows) :: locals ∧
+      Context locals' ((toString y, k.ty) :: (x, σ) :: L) ∧
+      ((σ.implicit S.isBase S.mapFree k.ty = true ∧
+        ∃ sd, Source.StmtD.inferSimple S (k := .body) ((x, σ) :: L)
+          (.declVar (.varDecl (.elem k.elem) none (toString y)) (.some (.ident x))) =
+            some ⟨(toString y, k.ty) :: (x, σ) :: L, sd⟩) ∨
+       (σ.implicit S.isBase S.mapFree k.ty = false ∧
+        Source.StmtD.inferSimple S (k := .body) ((x, σ) :: L)
+          (.declVar (.varDecl (.elem k.elem) none (toString y)) (.some (.ident x))) = none)) ∧
+      ∃ d, Typed.infer (S.at ((toString y, k.ty) :: (x, σ) :: L)) (.ident (toString y)) =
+        some ⟨k.ty, d⟩) := by
+  obtain ⟨d, child⟩ := infer_capture S L x σ (Syn.ident x).nodes.length
+  obtain ⟨hm, outcome, shape⟩ := captureExpr_success C (.name x) sc
+    ((x, .val k.prim k.bits rows) :: locals) next memo out locals' next' memo' run
+  have synthesis := synth_scalar_cons C x k.prim k.bits rows locals
+  have width := width_scalar_cons C x k.prim k.bits rows locals
+  have marks := k.childMarkers_cons C x rows locals markers
+  refine ⟨hm, outcome, shape, ?_⟩
+  cases conversion : σ.implicit S.isBase S.mapFree k.ty with
+  | true =>
+    have result := scalar_conversion_context_outcome C k S ((x, σ) :: L)
+      (T := T) (R := R) ⟨.name x, child⟩ conversion synthesis rfl width marks
+      (.cons x binding context) outcome
+    rcases result with ⟨kept, same⟩ | ⟨y, output, spelling, bindings, ctx, decl, ident⟩
+    · exact Or.inl ⟨kept, same, d, child⟩
+    · exact Or.inr ⟨y, output, spelling, bindings, ctx, Or.inl ⟨rfl, decl⟩, ident⟩
+  | false =>
+    rcases outcome.scalar_shape C synthesis rfl width with ⟨kept, same⟩ |
+      ⟨y, output, spelling, bindings⟩
+    · exact Or.inl ⟨kept, same, d, child⟩
+    · subst locals'
+      have location : Source.locOK k.ty none true = true := by
+        cases k with
+        | address payable => cases payable <;> rfl
+        | _ => rfl
+      exact Or.inr ⟨y, output, spelling, rfl,
+        .cons _ (.scalar (.ofKind k _ (k.markers_of_child C marks))) (.cons x binding context),
+        Or.inr ⟨rfl, infer_declInit_conversion_refused S ((x, σ) :: L) (toString y)
+          rfl location child conversion⟩,
+        infer_capture S ((x, σ) :: L) (toString y) k.ty (Syn.ident (toString y)).nodes.length⟩
 
 /-- Elementary scalar capture also composes with the broader pointwise context,
 including existing nominal bindings. The original scalar-only theorem is retained. -/
