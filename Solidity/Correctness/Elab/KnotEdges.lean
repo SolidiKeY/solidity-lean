@@ -1,4 +1,5 @@
 import Solidity.Syntax.Elab.KnotV2
+import Solidity.Syntax.Elab.MeasureV3
 import Solidity.Correctness.Elab.CallValueCongruence
 import Solidity.Correctness.Elab.Total
 import Solidity.Correctness.Lowering.Sim.Expr.Operand
@@ -12,6 +13,22 @@ assert neither stability of the knot nor a decrease for every recursive call.
 namespace Solidity.ElabAgree
 
 open Semantics
+
+/-- For the default fresh-name instance, successful byte and narrow preprocessing
+on the path to hoisting bounds the whole statement height, including unchanged
+child blocks and the cost of a direct callee. -/
+theorem bytesStmt_narrow_stmtHeight (C : Contract) (Γb Γn : ECtx) (unc : Bool) (s mid out : RawStmt)
+    (bytes : bytesStmt C Γb s = .ok mid)
+    (narrow : mid.mapExprsM (narrowPure C unc Γn) = .ok out) :
+    ElabV2.stmtHeight out ≤ 176 * ElabV2.stmtHeight s + 119 := by
+  have h := ElabV3.bytesStmt_narrow_weighted_height C Γb Γn unc s mid out bytes narrow
+  have own := ElabV2.exprs_le_stmtHeight s
+  have keep := (RawStmt.mapExprsM_blocks (narrowPure C unc Γn) mid out narrow).trans
+    (RawStmt.bytesStmt_blocks C Γb s mid bytes)
+  have bound : ElabV2.stmtHeight out ≤ (176 * ElabV2.stmtHeight s + 110) + 9 :=
+    RawStmt.stmtHeight_le_of_blocks_eq keep (by omega) (by omega)
+  omega
+
 variable [FreshNames] (C : Contract)
 
 omit [FreshNames] in

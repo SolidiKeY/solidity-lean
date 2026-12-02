@@ -520,4 +520,45 @@ theorem Registered.infer_suffixUpdate {T R Γ f raw entry a τ n} {lhs : Source.
   dsimp only
   rw [Registered.inferSyntax_annotate]
   exact infer_project selected spelled (SuccessfulExpr.inferN_suffix op location numeric) _ _
+/-- Actual deletion inference retains mapping and local-reference refusals. -/
+theorem Registered.infer_delete {T R Γ f raw entry a τ n} {lhs : Source.LVal Γ a τ}
+    (selected : R.lookup f = some entry) (spelled : entry.spell raw = some (.unaryPrefix .delete a))
+    (location : Source.LVal.inferN n Γ a = some ⟨τ, lhs⟩)
+    (notMapping : τ.isMapping = false) (allowed : Γ.deleteRefused τ a = false)
+    (locationMode : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let built := AnnotatedExpr.Expr.delete checked ⟨lhs.toR, locationMode⟩
+    (Registered.inferSyntax T R Γ f raw (n + 1) ambient).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨.tuple [], built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  dsimp only
+  rw [Registered.inferSyntax_annotate]
+  exact infer_project selected spelled (SuccessfulExpr.inferN_delete location notMapping allowed) _ _
+/-- Actual Source division transports child rational equations, including signed raw denominators. -/
+theorem div_cross {a b result : Source.Q} {an ad bn bd : Int}
+    (left : a.num * ad = an * (a.den : Int)) (right : b.num * bd = bn * (b.den : Int))
+    (run : a.div b = some result) :
+    result.num * (ad * bn) = (an * bd) * (result.den : Int) := by
+  unfold Source.Q.div at run
+  split at run
+  · cases run
+  · cases Option.some.inj run
+    dsimp only
+    rw [Int.natCast_mul]
+    calc
+      _ = (a.num * ad) * (bn * (b.den : Int)) * b.num.sign := by ac_rfl
+      _ = (an * (a.den : Int)) * (b.num * bd) * b.num.sign := by rw [left, ← right]
+      _ = (an * bd) * ((a.den : Int) * (b.num * b.num.sign)) := by ac_rfl
+      _ = _ := by rw [Int.mul_sign_self]
+/-- Transport a local value equation through actual bounded success; do not assume the bound succeeds. -/
+theorem bounded_cross {a q : Source.Q} {n d : Int} (run : a.bounded = some q)
+    (value : a.num * d = n * (a.den : Int)) :
+    q.num * d = n * (q.den : Int) ∧ Nat.gcd q.num.natAbs q.den = 1 := by
+  obtain ⟨eqv, coprime⟩ := bounded_normalform run
+  refine ⟨?_, coprime⟩
+  apply Int.eq_of_mul_eq_mul_right (a := (a.den : Int)) (by have := a.den_pos; omega)
+  calc
+    _ = (q.num * (a.den : Int)) * d := by ac_rfl
+    _ = (a.num * (q.den : Int)) * d := by rw [eqv]
+    _ = (a.num * d) * (q.den : Int) := by ac_rfl
+    _ = _ := by rw [value]; ac_rfl
 end Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation

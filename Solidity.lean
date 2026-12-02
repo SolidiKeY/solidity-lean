@@ -3263,6 +3263,7 @@ import Solidity.Goals.Panic
 import Solidity.Goals.PanicProvenance
 import Solidity.Goals.PanicRun
 import Solidity.Goals.PanicSource
+import Solidity.Goals.Pins
 import Solidity.Goals.Plan
 import Solidity.Goals.Playground
 import Solidity.Goals.ProseCalibrated
@@ -4026,6 +4027,7 @@ import Solidity.Source.AssumptionV2.Provenance
 import Solidity.Source.AssumptionV2.Recursive
 import Solidity.Source.AssumptionV2.Stability
 import Solidity.Source.AssumptionV2.Syntax
+import Solidity.Source.AssumptionV2.Traversal
 import Solidity.Source.Calldata
 import Solidity.Source.CalldataAggregates
 import Solidity.Source.CalldataCopy

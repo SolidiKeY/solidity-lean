@@ -1,4 +1,4 @@
-import Solidity.Syntax.Elab.MeasureV3
+import Solidity.Correctness.Elab.KnotEdges
 
 namespace Solidity.Examples.ElabTotal.StatementPreprocessingControl
 
@@ -43,6 +43,20 @@ example : (widenBytes 1 2 (.name "small")).nodes ≤ 4 * 1 + 3 := by
     simp only [assignment, RawStmt.exprs, List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl <;> decide
 
+/-- The actual byte and narrow passes retain the `for` initializer and body,
+and the bound applies to the whole resulting statement. -/
+example : ∃ mid out, bytesStmt widths [] loopStmt = .ok mid ∧
+    mid.mapExprsM (narrowPure widths true []) = .ok out ∧
+    out.blocks = [[assignment], [.eval []], []] ∧
+    ElabV2.stmtHeight out ≤ 176 * ElabV2.stmtHeight loopStmt + 119 := by
+  have narrow : loopStmt.mapExprsM (narrowPure widths true []) = .ok loopStmt := by
+    simp only [loopStmt, RawStmt.mapExprsM, RawLoopSpec.mapM,
+      (narrowPure_other widths true []).2.2.1, Option.mapM, pure, Except.pure, bind, Except.bind] <;> rfl
+  have byteBlocks := RawStmt.bytesStmt_blocks widths [] loopStmt loopStmt loop_run
+  have narrowBlocks := RawStmt.mapExprsM_blocks (narrowPure widths true []) loopStmt loopStmt narrow
+  exact ⟨loopStmt, loopStmt, loop_run, narrow, (narrowBlocks.trans byteBlocks).trans rfl,
+    ElabAgree.bytesStmt_narrow_stmtHeight widths [] [] true loopStmt loopStmt loopStmt loop_run narrow⟩
+
 private def quantifiedGuard : RawExpr := .binop .eqB (.name "i") (.name "i")
 
 private def annotatedLoop : RawStmt :=
@@ -57,5 +71,51 @@ example : ElabCallHeight.height quantifiedGuard ≤ 11 * ElabV2.stmtHeight annot
     ?_ quantifiedGuard quantifiedGuard_mem
   simp only [annotatedLoop, RawStmt.mapExprsM, RawLoopSpec.mapM,
     (narrowPure_other widths true []).2.2.1, Option.mapM, pure, Except.pure, bind, Except.bind] <;> rfl
+
+
+private def namedFuns : List (Name × FunDecl) :=
+  [("pick", { params := [("x", .prim .uint), ("x", .prim .uint), ("y", .prim .uint)], body := [] })]
+
+private def namedInput : RawExpr :=
+  .named "pick" ["x", "x", "y"] [.num 7]
+
+private def namedOutput : RawExpr :=
+  .call "pick" [.num 7, .num 7, .num 0]
+
+/-- The actual pass fills the declaration's arity, copying the first actual
+and supplying zero for the missing value. The input labels account for both. -/
+example : namedInput.orderNamed namedFuns = .ok namedOutput ∧
+    namedInput.nodes < namedOutput.nodes ∧ RawExpr.WidthLE 3 namedOutput ∧
+    namedOutput.nodes ≤ 4 ^ ElabCallHeight.height namedInput := by
+  have input : RawExpr.WidthLE 3 namedInput := by
+    refine .intro (by decide) ?_
+    intro a ha
+    simp only [namedInput, RawExpr.parts, List.mem_singleton] at ha
+    subst a
+    exact .intro (by decide) (by simp [RawExpr.parts])
+  have run : namedInput.orderNamed namedFuns = .ok namedOutput := rfl
+  have stmtRun : (RawStmt.eval [namedInput]).mapExprsM (RawExpr.orderNamed namedFuns) =
+      .ok (.eval [namedOutput]) := rfl
+  have output := RawStmt.orderNamed_own_widthLE namedFuns
+    (by simpa only [RawStmt.exprs, List.mem_singleton, forall_eq] using input)
+    stmtRun namedOutput (by simp [RawStmt.exprs])
+  exact ⟨run, by decide, output, Nat.le_trans output.nodes_le
+    (Nat.pow_le_pow_right (by decide) (ElabV3.orderNamed_height _ _ _ run))⟩
+
+
+private def namedLoopBody : List RawStmt := [.whileLoop {} (.bool true) [.eval [.num 9]]]
+
+/-- Named normalization rewrites the outer condition and keeps both nested
+blocks. The rank bound is on the full result statement. -/
+example :
+    let s := RawStmt.whileLoop {} namedInput namedLoopBody
+    let out := RawStmt.whileLoop {} namedOutput namedLoopBody
+    out.blocks = s.blocks ∧ ElabV2.stmtHeight out ≤ ElabV2.stmtHeight s + 9 := by
+  intro s out
+  have run : s.mapExprsM (RawExpr.orderNamed namedFuns) = .ok out := rfl
+  refine ⟨RawStmt.mapExprsM_blocks _ s out run, ?_⟩
+  have height := RawStmt.mapExprsM_stmtHeight (RawExpr.orderNamed namedFuns) s out run 1 0 (by decide)
+    (fun x y h => by simpa using ElabV3.orderNamed_height namedFuns x y h)
+  simpa using height
 
 end Solidity.Examples.ElabTotal.StatementPreprocessingControl
