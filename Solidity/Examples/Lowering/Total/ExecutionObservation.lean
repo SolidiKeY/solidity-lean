@@ -580,7 +580,7 @@ open Source.SemanticsExamples in
 def staticWriteInput : SourceExecution staticWriteSource :=
   ⟨GB answerOnly, { FC with static := true }, 0, none, (.nil, sB), none, true⟩
 
-/-- The complete Source storage assignment refuses the static write and retains
+/-- The complete Source storage assignment reverts on a static write and retains
 its entire initial state. This is a runtime receipt, not a pipeline receipt. -/
 theorem staticWrite_result :
     staticWriteInput.result 12 = (.error (.revert []), staticWriteInput.initial) := by
@@ -596,7 +596,7 @@ theorem rootWrite_success (t : State writeContract []) :
     ∃ out, writeProgram.run t = .ok out := by
   exact ⟨_, rfl⟩
 
-/-- Actual static Source refusal cannot match this successful intrinsic write,
+/-- Actual static Source revert cannot match this successful intrinsic write,
 regardless of the chosen state relation. No compiler or association witness
 is asserted by this pair of execution receipts. -/
 theorem staticWrite_unmatched (spec : AnnotationInputProposal.Specification)
