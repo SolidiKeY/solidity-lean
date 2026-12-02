@@ -43,8 +43,9 @@ theorem primitive_copy_sequence_not_swap_v2 (D : Layout) (C : Contract) (H : HTy
     (a b : Bool) (different : a ≠ b) :
     ¬ LocalsRel D C H [.bool,.bool]
       (.cons (.bool a) (.cons (.bool a) .nil)) (b,a,()) :=
-  fun related => match related with
-    | .cons (.bool _) _ => different rfl
+  fun related =>
+    different (Source.Val.bool.inj (primitive_related_ofModel D .bool _ _
+      (primitive_slot_get_related D C H _ [] _ _ _ related)))
 
 theorem primitive_copy_inward_model_deep (p : PrimTy)
     (model : Solidity.State C (modelContext [p,p])) :
