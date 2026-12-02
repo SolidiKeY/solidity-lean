@@ -974,4 +974,146 @@ example : (2 : Int) ≠ 0 := constRat_den_ne_zero (.binop .div (.num 1) (.num 2)
 example : (RawExpr.binop .div (.num 1) (.num 0)).constRat? = none := rfl
 example : (RawExpr.binop .div (.num 1) (.num 0)).foldConst = .ok (.binop .div (.num 1) (.num 0)) := rfl
 
+-- One actual whole fold uses add/sub/mul/div, negative denominators and fractional children.
+private def rationalHalfRaw : RawExpr := .binop .div (.num 1) (.num 2)
+private def rationalHalfSource : Syn .expr := .mulDivMod .div (Decode.num 1) (Decode.num 2)
+private theorem rationalHalfSpelling (T : Decode.Tables) (R : Registry) :
+    ExprX T R rationalHalfRaw rationalHalfSource := .binop rfl (.num 1) (.num 2) rfl
+private def rationalMixedRaw : RawExpr :=
+  .binop .mul (.binop .add rationalHalfRaw rationalHalfRaw)
+    (.binop .sub (.binop .div (.num 6) (.unop .neg (.num 3))) (.num 1))
+private def rationalMixedSource : Syn .expr :=
+  .mulDivMod .mul (.addSub .add rationalHalfSource rationalHalfSource)
+    (.addSub .sub (.mulDivMod .div (Decode.num 6) (.unaryPrefix .neg (Decode.num 3))) (Decode.num 1))
+private theorem rationalMixedSpelling (T : Decode.Tables) (R : Registry) :
+    ExprX T R rationalMixedRaw rationalMixedSource :=
+  .binop rfl (.binop rfl (rationalHalfSpelling T R) (rationalHalfSpelling T R) rfl)
+    (.binop rfl (.binop rfl (.num 6) (.neg (.num 3)) rfl) (.num 1) rfl) rfl
+
+example (T : Decode.Tables) (R : Registry) :
+    ∃ k : Int, Q.ofInt (-3) = Q.ofInt k ∧
+      (RawExpr.unop .neg (.num 3)) = if k < 0 then .unop .neg (.num k.natAbs) else .num k.toNat := by
+  exact (foldConst_source_value (rationalMixedSpelling T R) rfl rfl).resolve_left (by intro h; cases h)
+example (T : Decode.Tables) (R : Registry) :
+    (Q.ofInt (-3)).num * (-12) = 36 * ((Q.ofInt (-3)).den : Int) := by
+  exact constRat_source_cross (rationalMixedSpelling T R) rfl rfl
+example (T : Decode.Tables) (R : Registry) : Nat.gcd (Q.ofInt (-3)).num.natAbs (Q.ofInt (-3)).den = 1 :=
+  constRat_source_coprime (rationalMixedSpelling T R) rfl rfl
+
+-- The actual Source procedure collapses the whole expression before child inference.
+example (T : Decode.Tables) (R : Registry) (ctx : Source.Ctx) :
+    ∃ d : Typed ctx rationalMixedSource (.rational (Q.ofInt (-3))),
+      Typed.inferN 1 ctx rationalMixedSource = some ⟨.rational (Q.ofInt (-3)), d⟩ ∧
+      d.toR = .const (Q.ofInt (-3)) ∧
+      (∀ (mode : Decode.AnnotatedExpr.Mode) (G : Glob ctx.env) (F : Fr) (n : Nat)
+        (plan : FailureExecution.RuntimePlan) (known : Bool),
+        (Decode.AnnotatedExpr.Expr.mk d.toR mode).eval G F (n + 1) plan known = pure (.const (Q.ofInt (-3)))) := by
+  obtain ⟨d, infer, resolved, eval⟩ :=
+    constRat_source_infer_eval (Γ := ctx) (rationalMixedSpelling T R) rfl rfl
+  exact ⟨d, infer 0, resolved, eval⟩
+example (ctx : Source.Ctx) : Typed.inferN 0 ctx rationalHalfSource = none := rfl
+
+private def rationalMixedTyped : Typed Γ rationalMixedSource (.rational (Q.ofInt (-3))) := .const rfl rfl rfl
+private def rationalFoldedTyped : Typed Γ (.unaryPrefix .neg (Decode.num 3)) (.rational (Q.ofInt (-3))) := .const rfl rfl rfl
+example (original folded : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr) (n : Nat)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (Decode.AnnotatedExpr.Expr.mk rationalMixedTyped.toR original).eval G F (n + 1) plan known =
+      (Decode.AnnotatedExpr.Expr.mk rationalFoldedTyped.toR folded).eval G F (n + 1) plan known := by
+  cases known <;> rfl
+example (mode : Decode.AnnotatedExpr.Mode) :
+    (Decode.AnnotatedExpr.Expr.mk rationalMixedTyped.toR mode).at [0] = none := rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr) :
+    (Decode.AnnotatedExpr.Expr.mk rationalMixedTyped.toR mode).eval G F 0 = EM.halt .timeout := rfl
+
+-- Source constant success does not make a fractional whole integral.
+example : rationalHalfSource.const = some (⟨1, 2, by decide⟩ : Q) := rfl
+example : rationalHalfRaw.foldConst = .error "a non-integral rational constant" := rfl
+example : (Syn.mulDivMod .div (Decode.num 1) (Decode.num 0)).const = none := rfl
+example : Typed.inferN 3 Γ (.mulDivMod .div (Decode.num 1) (Decode.num 0)) = none := rfl
+
+-- A registered spelling may ignore wrapping/data children and denote a fraction.
+-- Its successful unchanged fold must not be forced into the integer branch.
+private def rationalFractionEntry : CallSpelling where
+  name := "#fraction"
+  spell _ := some rationalHalfSource
+private def rationalOpaqueRaw : RawExpr :=
+  .call "#fraction" [.call "missing" [], .binop .addW (.num 255) (.num 1)]
+example (T : Decode.Tables) {out : RawExpr} (run : rationalOpaqueRaw.foldConst = .ok out) :
+    out = rationalOpaqueRaw := by
+  have spelling : ExprX T [rationalFractionEntry] rationalOpaqueRaw rationalHalfSource := .claimed rfl rfl
+  rcases foldConst_source_value spelling (q := (⟨1, 2, by decide⟩ : Q)) rfl run with unchanged | ⟨k, equal, _⟩
+  · exact unchanged
+  · have impossible : (2 : Nat) = 1 := congrArg Q.den equal
+    cases impossible
+example (T : Decode.Tables) : Decode.Calls.expr T [rationalFractionEntry] rationalOpaqueRaw = some rationalHalfSource := rfl
+
+-- Consume the joint theorem: both actual procedures and complete computations agree.
+example (T : Decode.Tables) (R : Registry) (ctx : Source.Ctx) :
+    ∃ t, ∃ original : Typed ctx rationalMixedSource (.rational (Q.ofInt (-3))),
+      ∃ folded : Typed ctx t (.rational (Q.ofInt (-3))),
+      ExprX T R (.unop .neg (.num 3)) t ∧
+      Typed.inferN 1 ctx rationalMixedSource = some ⟨.rational (Q.ofInt (-3)), original⟩ ∧
+      Typed.inferN 1 ctx t = some ⟨.rational (Q.ofInt (-3)), folded⟩ ∧
+      (∀ (before after : Decode.AnnotatedExpr.Mode) (G : Glob ctx.env) (F : Fr) (n : Nat)
+        (plan : FailureExecution.RuntimePlan) (known : Bool),
+        (Decode.AnnotatedExpr.Expr.mk original.toR before).eval G F (n + 1) plan known =
+          (Decode.AnnotatedExpr.Expr.mk folded.toR after).eval G F (n + 1) plan known) := by
+  rcases foldConst_source_infer_eval (Γ := ctx) (rationalMixedSpelling T R) rfl rfl with
+    unchanged | ⟨t, original, folded, spelled, infer, inferFolded, _, _, eval⟩
+  · cases unchanged
+  · exact ⟨t, original, folded, spelled, infer 0, inferFolded 0, eval⟩
+
+-- A non-existing carrier exercises the real binary/negation grammar closure.
+private def rationalHalfInput (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Decode.SuccessfulExpr.Input T R C rationalHalfRaw rationalHalfSource :=
+  .binary rfl (.existing (.num 1)) (.existing (.num 2))
+private def rationalMixedInput (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Decode.SuccessfulExpr.Input T R C rationalMixedRaw rationalMixedSource :=
+  .binary rfl (.binary rfl (rationalHalfInput C T R) (rationalHalfInput C T R))
+    (.binary rfl (.binary rfl (.existing (.num 6)) (.neg (.existing (.num 3)))) (.existing (.num 1)))
+private def rationalAnyTyped (ctx : Source.Ctx) :
+    Typed ctx rationalMixedSource (.rational (Q.ofInt (-3))) := .const rfl rfl rfl
+
+-- No Source constant-success receipt is passed to these new facts.
+example (T : Decode.Tables) (R : Registry) (ctx : Source.Ctx) {τ : STy}
+    (d : Typed ctx rationalMixedSource τ) :
+    ∃ q, rationalMixedSource.const = some q ∧ τ = .rational q ∧
+      HEq d.toR (RExpr.const (E := ctx.env) (Γ := ctx.tys) q) :=
+  constRat_typed_constant (rationalMixedSpelling T R) rfl d
+example (T : Decode.Tables) (R : Registry) (ctx : Source.Ctx) :
+    (Typed.inferN 1 ctx rationalHalfSource).isSome = rationalHalfSource.const.isSome :=
+  constRat_infer_isSome 0 (rationalHalfSpelling T R) rfl
+example (C : Contract) (T : Decode.Tables) (R : Registry) (ctx : Source.Ctx) :
+    ∃ t, ∃ folded : Typed ctx t (.rational (Q.ofInt (-3))),
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.unop .neg (.num 3)) t) ∧
+      Typed.inferN 1 ctx t = some ⟨.rational (Q.ofInt (-3)), folded⟩ ∧
+      (rationalAnyTyped ctx).toR = folded.toR ∧
+      (∀ (mode : Decode.AnnotatedExpr.Mode) (G : Glob ctx.env) (F : Fr) (fuel : Nat)
+        (plan : FailureExecution.RuntimePlan) (known : Bool),
+        (Decode.AnnotatedExpr.Expr.mk (rationalAnyTyped ctx).toR mode).eval G F fuel plan known =
+          (Decode.AnnotatedExpr.Expr.mk folded.toR mode).eval G F fuel plan known) :=
+  foldConst_input_inferN_preserves C 0 (rationalMixedInput C T R) rfl rfl
+
+-- Outside the raw-rational fragment, Source procedural inference can succeed
+-- with no Source constant. The whole Input theorem keeps this wrapping carrier.
+private def wrappingFoldRaw : RawExpr := .binop .addW (.call "byte" [.num 2]) (.call "byte" [.num 2])
+private def wrappingFoldSource : Syn .expr := .addSub .add (byteSyntax 2) (byteSyntax 2)
+private def wrappingFoldInput (C : Contract) (T : Decode.Tables) :
+    Decode.SuccessfulExpr.Input T [byteEntry] C wrappingFoldRaw wrappingFoldSource :=
+  .wrapping .add (.existing (.claimed rfl rfl)) (.existing (.claimed rfl rfl))
+private def wrappingFoldTyped : Typed Γ wrappingFoldSource (.int IntTy.u8) :=
+  ((Typed.inferN 6 Γ wrappingFoldSource).get (by rfl)).2
+example : wrappingFoldRaw.constRat? = none := rfl
+example : wrappingFoldSource.const = none := rfl
+example : (Typed.inferN 6 Γ wrappingFoldSource).isSome = true := rfl
+example (C : Contract) (T : Decode.Tables) :
+    ∃ t, ∃ folded : Typed Γ t (.int IntTy.u8),
+      Nonempty (Decode.SuccessfulExpr.Input T [byteEntry] C wrappingFoldRaw t) ∧
+      Typed.inferN 6 Γ t = some ⟨.int IntTy.u8, folded⟩ ∧ wrappingFoldTyped.toR = folded.toR ∧
+      (∀ (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr) (fuel : Nat)
+        (plan : FailureExecution.RuntimePlan) (known : Bool),
+        (Decode.AnnotatedExpr.Expr.mk wrappingFoldTyped.toR mode).eval G F fuel plan known =
+          (Decode.AnnotatedExpr.Expr.mk folded.toR mode).eval G F fuel plan known) :=
+  foldConst_input_inferN_preserves C 5 (wrappingFoldInput C T) rfl rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower

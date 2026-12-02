@@ -86,6 +86,7 @@
 | `Backend/Passes/Bytes/FullMachine/NumericMemory.lean` | Existing V3 numeric-memory codec, exact read/write/recovery laws, checked byte observations and simultaneous primitive-local images from Input; symbolic/heap encoding and global physical fit remain open. |
 | `Backend/Passes/Bytes/FullMachine/NumericSequence.lean` | Ordered checked stores establish the complete numeric update encoding and preserve/reflect observations, including repeated destinations; physical coordinates and capacity remain local obligations. |
 | `Examples/Backend/BytesFullMachine/ReadFootprint.lean` | Arbitrarily many distinct indexed reads occur in accepted core programs with inhabited original Input and no static refusal; no general producer impossibility or temporal-layout claim. |
+| `Backend/Passes/Bytes/FullMachine/LocalFrameBase.lean` | Numeric local footprint, arbitrary-base projection and relocated execution lemmas; dependency split retaining the LocalFrame public namespace and unchanged theorem bodies. |
 | `Goals/LoweringDiagramV3.lean` | Caller-placed lowering diagram goal (H3333, H1182). |
 | `Examples/Goals/LoweringDiagramV3.lean` | Version bridges and caller-placement boundary pins. |
 | `Dedup/Preserved.lean` | Proves the approved twelve checked-arithmetic source statement specializations at their existing complete types. |
