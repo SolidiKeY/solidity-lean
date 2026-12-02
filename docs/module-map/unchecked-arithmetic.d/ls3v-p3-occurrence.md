@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Sim/Match/AssociationV2/Occurrence.lean` | Exact local assembly factorization and success/error laws for all return kinds; dependent checked-frame event, callback states, placement and installed lazy thunk; nonrecursive event absence. Supplies P3 composition facts, not whole-producer integration or accepted-domain coverage. |
+| `Examples/Lowering/Sim/AssociationV2/Occurrence.lean` | Return-kind, reused-thunk, state-update, validation/placement-failure and genuine checked-frame controls, including a consumer of the occurrence theorem. |

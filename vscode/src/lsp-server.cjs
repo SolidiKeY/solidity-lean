@@ -143,7 +143,7 @@ class SolidityService {
       if(!this.current(doc,version))return;
       const action=this.settings.automaticVerification==='change'?this.verify(doc.uri,{}):this.analyze(doc);
       action.catch(error=>{if(![-32800,-32801].includes(error.code))this.notify('window/logMessage',{type:2,message:error.message});});
-    },150);
+    },100);
   }
   save(params){
     const doc=this.docs.get(params.textDocument.uri);if(!doc)return;

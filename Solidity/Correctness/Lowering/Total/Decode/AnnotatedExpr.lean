@@ -66,6 +66,23 @@ def Expr.at {Γ τ} (root : Expr E Γ τ) (path : List Nat) : Option (Σ σ, Exp
   match ← (Term.expr root.term).at path with
   | .expr e => some ⟨_, ⟨e, root.mode.at path⟩⟩
   | _ => none
+/-- A successful expression query composes through arbitrary helper/conversion paths.
+The successful prefix is essential: a helper endpoint is not itself an expression. -/
+theorem Expr.at_after {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    {p : List Nat} (occurrence : root.at p = some ⟨σ, child⟩) (q : List Nat) :
+    root.at (p ++ q) = child.at q := by
+  unfold Expr.at at occurrence ⊢
+  rw [Term.at_append]
+  cases h : (Term.expr root.term).at p with
+  | none => simp [h] at occurrence
+  | some t =>
+    cases t <;> simp only [h, Option.bind_some] at occurrence
+    case expr e =>
+      cases Option.some.inj occurrence
+      have modes : root.mode.at (p ++ q) = (root.mode.at p).at q := by
+        funext suffix; exact congrArg root.mode (List.append_assoc p q suffix)
+      rw [modes]; rfl
+    all_goals contradiction
 /-- A real inserted conversion keeps its own inherited mode and the complete child annotation. -/
 def Expr.convert {Γ σ τ} (checked : Bool) (a : Expr E Γ σ) (h : Conv E.isBase E.mapFree σ τ) : Expr E Γ τ :=
   ⟨.conv a.term h, Mode.node checked (fun _ => a.mode)⟩
@@ -655,4 +672,123 @@ theorem Term.eval_congr_modes (n : Nat) : ∀ {Γ} (root : Term E Γ) (G : Glob 
 /-- Map the actual inference result; retain its chosen derivation, including constant collapse. -/
 def inferN (n : Nat) (Γ : Source.Ctx) (s : Syn .expr) (m : Mode) : Option (Σ τ, Expr Γ.env Γ.tys τ) := (Typed.inferN n Γ s).map fun ⟨τ, d⟩ => ⟨τ, ⟨d.toR, m⟩⟩
 theorem inferN_isSome (n : Nat) (Γ : Source.Ctx) (s : Syn .expr) (m : Mode) : (inferN n Γ s m).isSome = (Typed.inferN n Γ s).isSome := Option.isSome_map
+/-- Intrinsic lvalue annotations retain modes only for their actual expression descendants.
+The lvalue helper itself keeps its caller's frame; its root flag is not an override. -/
+structure LValue (E : Source.Env) (Γ : Source.RCtx) (τ : Source.STy) where
+  term : Source.RLVal E Γ τ
+  mode : Mode
+/-- Location resolution adds no annotation-wrapper fuel or frame replacement. -/
+def LValue.eval {Γ τ} (lhs : LValue E Γ τ) (G : Glob E) (F : Fr) (n : Nat)
+    (p : FailureExecution.RuntimePlan) (known : Bool) : EM E Γ (Source.Loc E.layout Γ τ) :=
+  evalLoc G F n lhs.mode lhs.term p known
+/-- Uniform lvalue annotations recover the complete original helper computation. -/
+theorem LValue.eval_inherit {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (lhs : RLVal E Γ τ)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (LValue.mk lhs (fun _ => F.checked)).eval G F n p known = Source.evalLoc G F n lhs p known :=
+  (agreement n).loc G F lhs p known
+/-- Assignment's structural lvalue/RHS slots are independent of its RHS-first execution. -/
+def Expr.assign {Γ τ} (checked : Bool) (lhs : LValue E Γ τ) (rhs : Expr E Γ τ) : Expr E Γ τ :=
+  ⟨.assign lhs.term rhs.term, Mode.node checked (fun i => if i = 0 then lhs.mode else rhs.mode)⟩
+theorem Expr.assign_lvalue {Γ τ} (checked : Bool) (lhs : LValue E Γ τ) (rhs : Expr E Γ τ) :
+    (Term.expr (Expr.assign checked lhs rhs).term).at [0] = some (.lval lhs.term) ∧
+      (Expr.assign checked lhs rhs).mode.child 0 = lhs.mode := ⟨rfl, rfl⟩
+theorem Expr.assign_rhs {Γ τ} (checked : Bool) (lhs : LValue E Γ τ) (rhs : Expr E Γ τ) :
+    (Expr.assign checked lhs rhs).at [1] = some ⟨τ, rhs⟩ := rfl
+/-- Preserve RHS-before-location order, parent-frame helper/write behavior and all EM effects. -/
+theorem Expr.eval_assign {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (lhs : LValue E Γ τ) (rhs : Expr E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.assign checked lhs rhs).eval G F (n + 1) p known = withLibraryCalldata known τ (do
+      let v ← rhs.eval G F n p known
+      let loc ← lhs.eval G {F with checked := checked} n p known
+      let x ← getV v
+      writeLoc {F with checked := checked} n loc x
+      pure (.val x)) := by
+  simp only [Expr.eval, Expr.erase, Expr.assign, evalE, Mode.node_root, Mode.child_node,
+    evalE_checked, LValue.eval, ↓reduceIte]
+  rfl
+/-- Copy assignment retains its source type and the real storage-copy evidence. -/
+def Expr.assignCopy {Γ τ σ} (checked : Bool) (lhs : LValue E Γ τ)
+    (rhs : Expr E Γ σ) (copies : σ.copiesTo τ = true) : Expr E Γ τ :=
+  ⟨.assignCopy lhs.term rhs.term copies,
+    Mode.node checked (fun i => if i = 0 then lhs.mode else rhs.mode)⟩
+theorem Expr.assignCopy_children {Γ τ σ} (checked : Bool) (lhs : LValue E Γ τ)
+    (rhs : Expr E Γ σ) (copies : σ.copiesTo τ = true) :
+    (Term.expr (Expr.assignCopy checked lhs rhs copies).term).at [0] = some (.lval lhs.term) ∧
+    (Expr.assignCopy checked lhs rhs copies).mode.child 0 = lhs.mode ∧
+    (Expr.assignCopy checked lhs rhs copies).at [1] = some ⟨σ, rhs⟩ := ⟨rfl, rfl, rfl⟩
+/-- The copy kernel retains RHS-before-location order and the actual storage-target refusal. -/
+theorem Expr.eval_assignCopy {Γ τ σ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (lhs : LValue E Γ τ) (rhs : Expr E Γ σ) (copies : σ.copiesTo τ = true)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.assignCopy checked lhs rhs copies).eval G F (n + 1) p known =
+      withLibraryCalldata known τ (do
+        let v ← rhs.eval G F n p known
+        match ← lhs.eval G {F with checked := checked} n p known with
+        | .stor target =>
+          copyInto {F with checked := checked} n τ target v
+          return .val (← storRef τ target)
+        | _ => halt (.stuck "copy target")) := by
+  simp only [Expr.eval, Expr.erase, Expr.assignCopy, evalE, Mode.node_root,
+    Mode.child_node, evalE_checked, LValue.eval, ↓reduceIte]
+  rfl
+/-- Compound assignment keeps RHS conversion inside the actual read/modify/write kernel. -/
+def Expr.compound {Γ τ σ} (op : Source.AssignOp) (checked : Bool) (lhs : LValue E Γ τ)
+    (rhs : Expr E Γ σ) (fits : op.fits E.isBase E.mapFree σ τ = true) : Expr E Γ τ :=
+  ⟨.compound op lhs.term rhs.term fits,
+    Mode.node checked (fun i => if i = 0 then lhs.mode else rhs.mode)⟩
+theorem Expr.compound_children {Γ τ σ} (op : Source.AssignOp) (checked : Bool)
+    (lhs : LValue E Γ τ) (rhs : Expr E Γ σ) (fits : op.fits E.isBase E.mapFree σ τ = true) :
+    (Term.expr (Expr.compound op checked lhs rhs fits).term).at [0] = some (.lval lhs.term) ∧
+    (Expr.compound op checked lhs rhs fits).mode.child 0 = lhs.mode ∧
+    (Expr.compound op checked lhs rhs fits).at [1] = some ⟨σ, rhs⟩ := ⟨rfl, rfl, rfl⟩
+/-- Complete compound action, including amount extraction versus value conversion and all writes. -/
+theorem Expr.eval_compound {Γ τ σ} (G : Glob E) (F : Fr) (n : Nat) (op : Source.AssignOp)
+    (checked : Bool) (lhs : LValue E Γ τ) (rhs : Expr E Γ σ)
+    (fits : op.fits E.isBase E.mapFree σ τ = true) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.compound op checked lhs rhs fits).eval G F (n + 1) p known =
+      withLibraryCalldata known τ (do
+        let v ← rhs.eval G F n p known
+        let loc ← lhs.eval G {F with checked := checked} n p known
+        let old ← readLoc {F with checked := checked} loc
+        let new ← match op.kind? with
+          | some .shift => lift (shiftVal checked
+              (if op = .shl then .shl else if op = .sar then .sar else .shr) (← lift v.amount) old)
+          | _ => do
+            let y ← getV (← convRV {F with checked := checked} n τ v)
+            lift (binVal checked op.binOp old y)
+        writeLoc {F with checked := checked} n loc new
+        pure (.val new)) := by
+  simp only [Expr.eval, Expr.erase, Expr.compound, evalE, Mode.node_root,
+    Mode.child_node, evalE_checked, LValue.eval, ↓reduceIte]
+  rfl
+/-- Increment/decrement annotates the real lvalue helper, without inventing an expression child. -/
+def Expr.incDec {Γ τ} (inc pre checked : Bool) (lhs : LValue E Γ τ) : Expr E Γ τ :=
+  ⟨.incDec inc pre lhs.term, Mode.node checked (fun _ => lhs.mode)⟩
+theorem Expr.incDec_lvalue {Γ τ} (inc pre checked : Bool) (lhs : LValue E Γ τ) :
+    (Term.expr (Expr.incDec inc pre checked lhs).term).at [0] = some (.lval lhs.term) ∧
+    (Expr.incDec inc pre checked lhs).mode.child 0 = lhs.mode := ⟨rfl, rfl⟩
+/-- Both prefix and postfix write the new value; only the returned value differs. -/
+theorem Expr.eval_incDec {Γ τ} (G : Glob E) (F : Fr) (n : Nat)
+    (inc pre checked : Bool) (lhs : LValue E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.incDec inc pre checked lhs).eval G F (n + 1) p known =
+      withLibraryCalldata known τ (do
+        let loc ← lhs.eval G {F with checked := checked} n p known
+        let old ← readLoc {F with checked := checked} loc
+        let new ← lift (incDecVal checked inc old)
+        writeLoc {F with checked := checked} n loc new
+        pure (.val (if pre then new else old))) := rfl
+/-- Deletion retains the actual location helper and returns the original empty tuple type. -/
+def Expr.delete {Γ τ} (checked : Bool) (lhs : LValue E Γ τ) : Expr E Γ (.tuple []) :=
+  ⟨.delete lhs.term, Mode.node checked (fun _ => lhs.mode)⟩
+theorem Expr.delete_lvalue {Γ τ} (checked : Bool) (lhs : LValue E Γ τ) :
+    (Term.expr (Expr.delete checked lhs).term).at [0] = some (.lval lhs.term) ∧
+    (Expr.delete checked lhs).mode.child 0 = lhs.mode := ⟨rfl, rfl⟩
+/-- Resolve before deleting, retaining all helper refusals, effects and the parent frame. -/
+theorem Expr.eval_delete {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (lhs : LValue E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.delete checked lhs).eval G F (n + 1) p known =
+      withLibraryCalldata known (.tuple []) (do
+        deleteLoc {F with checked := checked} n
+          (← lhs.eval G {F with checked := checked} n p known)
+        pure RVal.unit) := rfl
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr

@@ -1,0 +1,345 @@
+[
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyBench/AccessRestriction.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "498c2f1fbcc33fff4e4397edefa81bc02366b8b42e5426498f68a6910728c60f",
+    "fixture": "fixtures/SolkeyBench/AccessRestriction.sol",
+    "fixtureSha256": "3cc0b3c58bd3f49e41c0095a14a81d26a2c40993ee34a06e86e07d0ec0eec050",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "50a1469c8c34abf522c7027e47e6f53292d6920a",
+      "path": "keyext.solidity.examples/contracts/benchmark/AccessRestriction.sol",
+      "sha256": "3cc0b3c58bd3f49e41c0095a14a81d26a2c40993ee34a06e86e07d0ec0eec050",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/AccessRestriction.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/benchmark/AccessRestriction.sol",
+        "sha256": "3cc0b3c58bd3f49e41c0095a14a81d26a2c40993ee34a06e86e07d0ec0eec050",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/benchmark/AccessRestriction.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/AccessRestriction.sol",
+        "revision": "50a1469c8c34abf522c7027e47e6f53292d6920a",
+        "path": "keyext.solidity.examples/contracts/benchmark/AccessRestriction.sol",
+        "sha256": "3cc0b3c58bd3f49e41c0095a14a81d26a2c40993ee34a06e86e07d0ec0eec050",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/AccessRestriction.sol",
+        "inputLine": 10
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model drops payable casts, braces branches, inlines onlyBy/onlyAfter/costs modifiers with literal parameters, and moves state initializers into its constructor."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyBench/Fund.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "cf4434adcbe66d39cf428e37dd1f61f7d56934859932a14966d240e9c457a3f8",
+    "fixture": "fixtures/SolkeyBench/Fund.sol",
+    "fixtureSha256": "3bc430aabf58c1da70e93baed4fccefb4c64a9034d7885927a0ed8ff72821fe1",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "50a1469c8c34abf522c7027e47e6f53292d6920a",
+      "path": "keyext.solidity.examples/contracts/benchmark/Fund.sol",
+      "sha256": "3bc430aabf58c1da70e93baed4fccefb4c64a9034d7885927a0ed8ff72821fe1",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/Fund.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/benchmark/Fund.sol",
+        "sha256": "3bc430aabf58c1da70e93baed4fccefb4c64a9034d7885927a0ed8ff72821fe1",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/benchmark/Fund.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/Fund.sol",
+        "revision": "50a1469c8c34abf522c7027e47e6f53292d6920a",
+        "path": "keyext.solidity.examples/contracts/benchmark/Fund.sol",
+        "sha256": "3bc430aabf58c1da70e93baed4fccefb4c64a9034d7885927a0ed8ff72821fe1",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/Fund.sol",
+        "inputLine": 10
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model replaces NatSpec with native clauses, drops payable casts and braces branches."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyBench/SendContract.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "165eb0c39c7cfae34f2f01745251c759297993f3d46e8abc88fdfc9db94b709d",
+    "fixture": "fixtures/SolkeyBench/SendContract.sol",
+    "fixtureSha256": "4b37b74d19223346d3bd35124d99a579cab64dfa2215ebfa8a24ee94fe55add9",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "50a1469c8c34abf522c7027e47e6f53292d6920a",
+      "path": "keyext.solidity.examples/contracts/benchmark/SendContract.sol",
+      "sha256": "4b37b74d19223346d3bd35124d99a579cab64dfa2215ebfa8a24ee94fe55add9",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/SendContract.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/benchmark/SendContract.sol",
+        "sha256": "4b37b74d19223346d3bd35124d99a579cab64dfa2215ebfa8a24ee94fe55add9",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/benchmark/SendContract.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/SendContract.sol",
+        "revision": "50a1469c8c34abf522c7027e47e6f53292d6920a",
+        "path": "keyext.solidity.examples/contracts/benchmark/SendContract.sol",
+        "sha256": "4b37b74d19223346d3bd35124d99a579cab64dfa2215ebfa8a24ee94fe55add9",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/SendContract.sol",
+        "inputLine": 10
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model drops payable casts, changes address payable to address, braces branches and represents NatSpec as native clauses."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyBench/SendingEther.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "c975cc91bbc26efcd76752967c637de27e8051848ce796ce735b24f663d39caf",
+    "fixture": "fixtures/SolkeyBench/SendingEther.sol",
+    "fixtureSha256": "e39e439c071148931f13e3e2e03017be917f29686ded942097f5a3780a2462c0",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "50a1469c8c34abf522c7027e47e6f53292d6920a",
+      "path": "keyext.solidity.examples/contracts/benchmark/SendingEther.sol",
+      "sha256": "e39e439c071148931f13e3e2e03017be917f29686ded942097f5a3780a2462c0",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/SendingEther.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/benchmark/SendingEther.sol",
+        "sha256": "e39e439c071148931f13e3e2e03017be917f29686ded942097f5a3780a2462c0",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/benchmark/SendingEther.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/SendingEther.sol",
+        "revision": "50a1469c8c34abf522c7027e47e6f53292d6920a",
+        "path": "keyext.solidity.examples/contracts/benchmark/SendingEther.sol",
+        "sha256": "e39e439c071148931f13e3e2e03017be917f29686ded942097f5a3780a2462c0",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/SendingEther.sol",
+        "inputLine": 10
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Only SendEther is ported locally; ReceiveEther receive/fallback bodies are omitted. Local model drops payable casts and payable address kind, braces branches and represents NatSpec as native clauses."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyBench/SimpleAuction.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "946a40e7e82cef8d13872edaa46ce030c58461ea09e8df6433141c7b0c60585b",
+    "fixture": "fixtures/SolkeyBench/SimpleAuction.sol",
+    "fixtureSha256": "69c3af12177e8f214806080033892c61f553476680899c775559f4551ecf0d87",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "50a1469c8c34abf522c7027e47e6f53292d6920a",
+      "path": "keyext.solidity.examples/contracts/benchmark/SimpleAuction.sol",
+      "sha256": "69c3af12177e8f214806080033892c61f553476680899c775559f4551ecf0d87",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/SimpleAuction.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/benchmark/SimpleAuction.sol",
+        "sha256": "69c3af12177e8f214806080033892c61f553476680899c775559f4551ecf0d87",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/benchmark/SimpleAuction.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/SimpleAuction.sol",
+        "revision": "50a1469c8c34abf522c7027e47e6f53292d6920a",
+        "path": "keyext.solidity.examples/contracts/benchmark/SimpleAuction.sol",
+        "sha256": "69c3af12177e8f214806080033892c61f553476680899c775559f4551ecf0d87",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/SimpleAuction.sol",
+        "inputLine": 10
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model drops payable casts, braces branches and binds send() results before branching. This is the Solkey timeNow variant, not the distinct Governance/EnglishAuction source."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyBench/Todos.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "b933ed26306745a7f2dc73677f11346d8b26f37a82fdf03277a42cdfe3ac5b69",
+    "fixture": "fixtures/SolkeyBench/Todos.sol",
+    "fixtureSha256": "78a0a160e93958213cc3ef05e2cd6926dbaebd08532e060987307c781aa26d45",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "50a1469c8c34abf522c7027e47e6f53292d6920a",
+      "path": "keyext.solidity.examples/contracts/benchmark/Todos.sol",
+      "sha256": "78a0a160e93958213cc3ef05e2cd6926dbaebd08532e060987307c781aa26d45",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/Todos.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/benchmark/Todos.sol",
+        "sha256": "78a0a160e93958213cc3ef05e2cd6926dbaebd08532e060987307c781aa26d45",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/benchmark/Todos.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/Todos.sol",
+        "revision": "50a1469c8c34abf522c7027e47e6f53292d6920a",
+        "path": "keyext.solidity.examples/contracts/benchmark/Todos.sol",
+        "sha256": "78a0a160e93958213cc3ef05e2cd6926dbaebd08532e060987307c781aa26d45",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/Todos.sol",
+        "inputLine": 10
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model replaces wrapper/NatSpec syntax and braces branches; described Solkey source already omits create(). Candidate versus local intrinsic source equivalence remains unproved."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyBench/WithdrawalContract.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "29b8d15ce0257c11a693ac2ae2ca20d9cef28e4789295ff75988b942e9ac6229",
+    "fixture": "fixtures/SolkeyBench/WithdrawalContract.sol",
+    "fixtureSha256": "1ee9b63b12d66bb605002543e62642d1c64798083649ec2985cb5444ae1de121",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "50a1469c8c34abf522c7027e47e6f53292d6920a",
+      "path": "keyext.solidity.examples/contracts/benchmark/WithdrawalContract.sol",
+      "sha256": "1ee9b63b12d66bb605002543e62642d1c64798083649ec2985cb5444ae1de121",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/WithdrawalContract.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/benchmark/WithdrawalContract.sol",
+        "sha256": "1ee9b63b12d66bb605002543e62642d1c64798083649ec2985cb5444ae1de121",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/benchmark/WithdrawalContract.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/WithdrawalContract.sol",
+        "revision": "50a1469c8c34abf522c7027e47e6f53292d6920a",
+        "path": "keyext.solidity.examples/contracts/benchmark/WithdrawalContract.sol",
+        "sha256": "1ee9b63b12d66bb605002543e62642d1c64798083649ec2985cb5444ae1de121",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/50a1469c8c34abf522c7027e47e6f53292d6920a/keyext.solidity.examples/contracts/benchmark/WithdrawalContract.sol",
+        "inputLine": 10
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model drops payable casts, braces branches, represents NatSpec as native clauses and omits the documentation-only NatSpec line."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  }
+]

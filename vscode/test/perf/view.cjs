@@ -1,0 +1,26 @@
+'use strict';
+const {EventEmitter}=require('node:events');
+const {activate}=require('../../src/features/counterexample-view.cjs');
+const language=require('../../src/language-services.cjs');
+// Same minimal VS Code surface as counterexample-view.test.cjs.
+function view(rpc,uri,text,point){
+  const service=new EventEmitter(),subscriptions=[],handlers={};let provider,decorations=[],errors=[];
+  const doc={uri:{toString:()=>uri},version:1,isClosed:false,getText:()=>text,
+    offsetAt:p=>language.offset(text,p),positionAt:n=>language.position(text,n),
+    lineAt:line=>({range:{start:{line,character:0},end:{line,character:text.split('\n')[line].length}}})};
+  const editor={document:doc,selection:{active:point},setDecorations:(_,values)=>{decorations=values;}};
+  const listen=()=>({dispose(){}});
+  const vscode={EventEmitter:class{event=listen;fire(){}dispose(){}},ThemeColor:class{},TreeItem:class{constructor(label){this.label=label;}},TreeItemCollapsibleState:{Collapsed:1,None:0},
+    workspace:{textDocuments:[doc],onDidChangeTextDocument:listen,onDidCloseTextDocument:listen},
+    window:{activeTextEditor:editor,visibleTextEditors:[editor],createTextEditorDecorationType:()=>({dispose(){}}),createTreeView:(_,opts)=>{provider=opts.treeDataProvider;return{dispose(){}};},onDidChangeActiveTextEditor:listen,onDidChangeVisibleTextEditors:listen,showQuickPick:async rows=>rows[0]},
+    commands:{registerCommand:(name,fn)=>{handlers[name]=fn;return{dispose(){}};},executeCommand:async()=>{}}};
+  service.request=(method,document,params)=>rpc.request(method,{...params,textDocument:{uri:document.uri.toString(),version:document.version}});
+  activate({subscriptions},{vscode,service,output:{appendLine:message=>errors.push(message)}});
+  return {receive:params=>service.emit('report',params),update(value,version){text=value;doc.version=version;},
+    async show(){decorations=[];errors=[];await handlers['solidityLean.showCounterexample']();
+      if(errors.length)throw new Error(errors.join('\n'));
+      const tree=await provider.getChildren();if(!tree.length||!decorations.length)throw new Error('Counterexample view did not populate tree and decorations');
+      const visit=async rows=>{for(const row of rows){provider.getTreeItem(row);await visit(await provider.getChildren(row));}};await visit(tree);
+    },dispose(){subscriptions.slice().reverse().forEach(s=>s.dispose());}};
+}
+module.exports={view};

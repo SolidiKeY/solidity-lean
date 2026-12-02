@@ -32,9 +32,8 @@ theorem source (a b k : Scalar.Word) :
       some (fun _ => (result a b k).toFin) := compiled.source #v[a,b,k]
 
 theorem target_run (a b k : Scalar.Word) (caller : Stack) :
-    run code ([a,b,k]++caller) = some (result a b k::([a,b,k]++caller)) := by
-  simpa only [Vector.toList_empty,List.nil_append] using
-    compiled.lowered.correct 0 code (Option.some_get (by rfl)).symm #v[a,b,k] #v[] caller
+    run code ([a,b,k]++caller) = some (result a b k::([a,b,k]++caller)) :=
+  compiled.lowered.correct 0 code (Option.some_get (by rfl)).symm #v[a,b,k] #v[] caller
 
 theorem shifted_run (a b k : Scalar.Word) (newer : Vector Scalar.Word 12) (caller : Stack) :
     run shiftedCode (newer.toList++([a,b,k]++caller)) =
@@ -45,8 +44,7 @@ theorem result_zero (a b : Scalar.Word) : result a b 0 = 0 := by rfl
 
 theorem target_zero (a b : Scalar.Word) (caller : Stack) :
     run code ([a,b,0]++caller) = some (0::([a,b,0]++caller)) :=
-  (target_run a b 0 caller).trans
-    (congrArg (fun value : Scalar.Word => some (value::([a,b,0]++caller))) (result_zero a b))
+  target_run a b 0 caller
 
 /-- Numeric result of the original combination; the discriminating dirty-index
 control below additionally uses all-ones byte data. -/
@@ -65,9 +63,8 @@ theorem plain_shape : CodeShape plainCode 3 4 :=
     0 plainCode (Option.some_get (by rfl)).symm
 
 theorem plain_run (a b k : Scalar.Word) (caller : Stack) :
-    run plainCode ([a,b,k]++caller) = some (selectAddMod.value a b k::([a,b,k]++caller)) := by
-  simpa only [Vector.toList_empty,List.nil_append] using
-    plainCompiled.lowered.correct 0 plainCode (Option.some_get (by rfl)).symm #v[a,b,k] #v[] caller
+    run plainCode ([a,b,k]++caller) = some (selectAddMod.value a b k::([a,b,k]++caller)) :=
+  plainCompiled.lowered.correct 0 plainCode (Option.some_get (by rfl)).symm #v[a,b,k] #v[] caller
 
 def maxWord : Scalar.Word := BitVec.ofNat 256 (2^256-1)
 
@@ -111,11 +108,8 @@ theorem capacity_not_operands : stackBound plainCode 1 = true :=
 theorem oversized (a b k : Scalar.Word) (caller : Vector Scalar.Word 1019) :
     run plainCode ([a,b,k]++caller.toList) =
       some (selectAddMod.value a b k::([a,b,k]++caller.toList)) ∧
-    stackBound plainCode 1022 ≠ true := by
-  refine ⟨plain_run a b k caller.toList,?_⟩
-  intro accepted
-  have bound := (plain_capacity 1022).mp accepted
-  omega
+    stackBound plainCode 1022 ≠ true :=
+  ⟨plain_run a b k caller.toList, mt (plain_capacity 1022).mp (by decide)⟩
 
 #guard (PureExpressions.compile 2 expression).isNone
 #guard compiled.lowered.code 13 = none
