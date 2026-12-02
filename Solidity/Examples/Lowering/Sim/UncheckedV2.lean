@@ -21,6 +21,8 @@ example [FreshNames] : diagramV3.FrameTotal := UncheckedV2.frame_matching
 #check @UncheckedV2.arithmetic_simulates
 #print axioms UncheckedV2.arithmetic_simulates
 #print axioms UncheckedV2.unsigned_quotrem_simulates
+#print axioms UncheckedV2.unsigned_effect_quotrem_simulates
+#print axioms UncheckedV2.converted_unsigned_effect_quotrem_simulates
 
 -- A payload-preserving division panic is not an unqualified revert.
 example : Solidity.THalt.ofData (Solidity.Source.panicData .divZero) ≠ .revert := by decide
@@ -450,3 +452,42 @@ theorem resolved_run (rem : Bool) (G : Source.Glob C.env) (F : Source.Fr) (n nps
 #print axioms resolved_run
 #print axioms UncheckedV2.converted_signed_effect_quotrem_simulates
 end Solidity.Examples.Lowering.Sim.UncheckedV2.TypedSignedEffects
+
+namespace Solidity.Examples.Lowering.Sim.UncheckedV2.UnsignedEffects
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Lowering.V07 Source.SemanticsExamples
+
+/-- Zero is tested before the write in legacy order and after it in viaIR order.
+Both zero placements are checked; the destination aliases the written operand. -/
+private def check (pipeline : Roadmap.Pipeline) (rem assignedZero : Bool) : Bool :=
+  let t := UnsignedNarrowing.ty 8 (by decide)
+  let x : Int := if assignedZero then 0 else 7
+  let y : Int := if assignedZero then 7 else 0
+  let panic := (pipeline == .legacy) != assignedZero
+  let src : Source.EMState E0 [.int t, .int t] :=
+    (.cons (Source.intWrap t y) (.cons (Source.intWrap t x) .nil), s0)
+  let tgt : State (default : Contract) [.val .uint, .val .uint] :=
+    ((State.init default).push (integerValue t (t.wrap x) (t.wrap_mem x))).push
+      (integerValue t (t.wrap y) (t.wrap_mem y))
+  let statement := UncheckedV2.convertedEffectQuotientBlock (E := E0) (R := []) (M := false)
+    t rem .here .here (.there .here) (.inl rfl)
+  let operand := UnsignedQuotRemPass.effectsOperand (C := default)
+    (Γ := [.val .uint, .val .uint]) pipeline rem .here (.there .here)
+  let program := Prog.cons (Solidity.Lowering.G17.storePrimitiveOperand .here operand) .nil
+  let expected : Int := if rem || assignedZero then 0 else 1
+  let sourceOk := match (Source.execS (G0 pipeline) F0 12 0 none statement src.1).run (.nil, src.2) with
+    | (.ok (.normal ls), _) => !panic &&
+        (ls.get .here).key == some expected && (ls.get (.there .here)).key == some x
+    | (.error (.revert data), _) => panic && data == Source.panicData .divZero
+    | _ => false
+  let targetOk := match program.runF 0 tgt with
+    | .ok q => !panic && (TEnv.get .here q.st.env).val == expected &&
+        (TEnv.get (.there .here) q.st.env).val == x
+    | .error halt => panic && halt == THalt.ofData (Source.panicData .divZero)
+  sourceOk && targetOk
+
+/-- info: true -/
+#guard_msgs in
+#eval IO.println (reprStr ([Roadmap.Pipeline.legacy, .viaIR].all fun p =>
+  [false, true].all fun assignedZero => check p false assignedZero && check p true assignedZero))
+end Solidity.Examples.Lowering.Sim.UncheckedV2.UnsignedEffects
