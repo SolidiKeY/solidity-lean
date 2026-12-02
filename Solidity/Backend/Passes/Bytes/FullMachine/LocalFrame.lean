@@ -427,19 +427,12 @@ theorem recoverLocal_copy {C : Contract} {Γ Δ : Ctx} {F : Evm.Frag Γ}
       Semantics.wordBytes (Scalar.encodeValue p (snapshot.env.get j)).toNat := by
     rw [readCoordinate]
     exact (images j).2
-  have first := WordRead.placed [] (encode (WordWrite.code destination)) entered
-    address (Scalar.encodeValue p (snapshot.env.get j)) tail image (by omega)
-  have second := WordWrite.placed (encode (WordRead.code address)) [] entered
-    destination (Scalar.encodeValue p (snapshot.env.get j)) tail capacity
-  have width : size (WordRead.code address) = 34 := rfl
-  simp only [List.nil_append, List.length_nil, Nat.zero_add] at first
-  simp only [List.append_nil, length_encode, width] at second
   have executed : checkedAdvance 4 code initial = some (final, none) := by
-    change checkedAdvance (2 + 2) _ _ = _
-    dsimp only [code, initial]
-    rw [literalArtifact_code, encode_append, checkedAdvance_add, first]
-    simp only [Option.bind_some, resume]
-    exact second
+    dsimp only [code]
+    rw [literalArtifact_code]
+    simpa only [List.nil_append, List.append_nil, List.length_nil, Nat.zero_add] using
+      WordWrite.copy [] [] entered address destination
+        (Scalar.encodeValue p (snapshot.env.get j)) tail image capacity
   have written := WordWrite.image entered 68 destination
     (Scalar.encodeValue p (snapshot.env.get j)) tail
   refine ⟨rfl, executed, ?_, ?_, ?_⟩
