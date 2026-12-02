@@ -6,8 +6,8 @@ import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
 
 /-! Normalization equations for the actual producer and Source inference.
 The child inference equations remain local obligations at the indicated fuel.
-Constant-value transport retains actual Source constant success; complete
-producer correspondence remains open. -/
+Canonical raw-rational typing determines Source constant success and erasure.
+Complete producer correspondence remains open. -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 
 open Source (Syn STy Typed)
@@ -297,6 +297,126 @@ theorem constRat_source_infer_eval {e : RawExpr} {s : Syn .expr} {an ad : Int} {
   change AnnotatedExpr.evalE G F (n + 1) mode (.const q) plan known = _
   cases known <;> rfl
 
+private theorem typed_arith_source_const {s a b : Syn .expr} {τ : STy}
+    (classified : s.binOp? = some (.arith, a, b)) (d : Typed Γ s τ)
+    (left : ∀ {ρ}, Typed Γ a ρ → ∃ q, a.const = some q)
+    (right : ∀ {ρ}, Typed Γ b ρ → ∃ q, b.const = some q) :
+    ∃ q, s.const = some q := by
+  cases d with
+  | const constant _ _ => exact ⟨_, constant⟩
+  | arith shape da db common _ _ =>
+    obtain ⟨_, rfl, rfl⟩ := Source.bin_same classified shape
+    obtain ⟨qa, ha⟩ := left da
+    obtain ⟨qb, hb⟩ := right db
+    exact (Source.bin_const_false ha hb da db common).elim
+  | bit shape _ _ _ _ => cases (Source.bin_same classified shape).1
+  | shift shape _ _ _ _ _ => cases (Source.bin_same classified shape).1
+  | exp shape _ _ _ _ _ => cases (Source.bin_same classified shape).1
+  | order shape _ _ _ _ => cases (Source.bin_same classified shape).1
+  | eq shape _ _ _ _ => cases (Source.bin_same classified shape).1
+  | logic shape _ _ => cases (Source.bin_same classified shape).1
+  | compareConst shape kind _ _ =>
+    obtain ⟨rfl, _, _⟩ := Source.bin_same classified shape
+    rcases kind with h | h <;> cases h
+  | _ => cases classified
+
+private theorem typed_neg_source_const {s : Syn .expr} {τ : STy}
+    (d : Typed Γ (.unaryPrefix .neg s) τ)
+    (child : ∀ {ρ}, Typed Γ s ρ → ∃ q, s.const = some q) :
+    ∃ q, (Syn.unaryPrefix .neg s).const = some q := by
+  cases d with
+  | const constant _ _ => exact ⟨_, constant⟩
+  | neg de _ | negFixed de =>
+    obtain ⟨q, hq⟩ := child de
+    refine ⟨q.neg, ?_⟩
+    change s.const.map Source.Q.neg = some q.neg
+    rw [hq]; rfl
+  | incDec op _ _ => rcases op with h | h <;> cases h
+  | arith shape _ _ _ _ _ => cases shape
+  | bit shape _ _ _ _ => cases shape
+  | shift shape _ _ _ _ _ => cases shape
+  | exp shape _ _ _ _ _ => cases shape
+  | order shape _ _ _ _ => cases shape
+  | eq shape _ _ _ _ => cases shape
+  | compareConst shape _ _ _ => cases shape
+  | logic shape _ _ => cases shape
+
+private theorem constRat_typed_source_const {e : RawExpr} {s : Syn .expr} {an ad : Int} {τ : STy}
+    (spelling : ExprX T R e s) (raw : e.constRat? = some (an, ad)) (d : Typed Γ s τ) :
+    ∃ q, s.const = some q := by
+  cases e with
+  | num k => cases spelling; exact ⟨(Source.NumLit.dec k 0 0).value, rfl⟩
+  | unop op a =>
+    cases op <;> try (simp [RawExpr.constRat?] at raw)
+    cases spelling with
+    | @neg _ a' child =>
+      cases ha : a.constRat? with
+      | none => simp [RawExpr.constRat?, ha] at raw
+      | some pair =>
+        rcases pair with ⟨na, da⟩
+        exact typed_neg_source_const d (fun de => constRat_typed_source_const child ha de)
+  | binop op a b =>
+    cases ha : a.constRat? with
+    | none => simp [RawExpr.constRat?, ha] at raw
+    | some pair =>
+      rcases pair with ⟨na, da⟩
+      cases hb : b.constRat? with
+      | none => simp [RawExpr.constRat?, ha, hb] at raw
+      | some pair =>
+        rcases pair with ⟨nb, db⟩
+        cases spelling with
+        | @binop _ f _ a' _ b' _ hop left right same =>
+          cases op <;> try (simp [RawExpr.constRat?, ha, hb] at raw)
+          all_goals
+            simp only [Decode.binop, Option.some.injEq] at hop
+            cases hop
+            cases same
+            exact typed_arith_source_const rfl d
+              (fun da => constRat_typed_source_const left ha da)
+              (fun db => constRat_typed_source_const right hb db)
+  | _ => simp [RawExpr.constRat?] at raw
+termination_by sizeOf e
+decreasing_by all_goals subst_vars; simp +arith
+
+/-- Typing a canonically spelled successful raw rational expression forces the
+actual Source constant branch and its rational type and constant erasure.
+No Source constant-success, inference-completeness or child typing premise is added. -/
+theorem constRat_typed_constant {e : RawExpr} {s : Syn .expr} {an ad : Int} {τ : STy}
+    (spelling : ExprX T R e s) (raw : e.constRat? = some (an, ad)) (d : Typed Γ s τ) :
+    ∃ q, s.const = some q ∧ τ = .rational q ∧
+      HEq d.toR (Source.RExpr.const (E := Γ.env) (Γ := Γ.tys) q) := by
+  obtain ⟨q, constant⟩ := constRat_typed_source_const spelling raw d
+  obtain ⟨_, hex⟩ := constRat_source_flags spelling raw
+  rcases Typed.constShape d constant with ⟨rational, _, erased⟩ | ⟨nl, len, _, hx, _⟩
+  · exact ⟨q, constant, rational, erased⟩
+  · rw [hex] at hx
+    cases hx
+
+/-- A refused Source constant cannot be rescued by procedural inference on this
+canonical raw rational fragment, at any inference horizon. -/
+theorem constRat_infer_none {e : RawExpr} {s : Syn .expr} {an ad : Int} (n : Nat)
+    (spelling : ExprX T R e s) (raw : e.constRat? = some (an, ad)) (refused : s.const = none) :
+    Typed.inferN n Γ s = none := by
+  cases run : Typed.inferN n Γ s with
+  | none => rfl
+  | some result =>
+    rcases result with ⟨τ, d⟩
+    obtain ⟨q, constant, _⟩ := constRat_typed_constant spelling raw d
+    rw [refused] at constant
+    cases constant
+
+/-- Actual positive-horizon inference is available exactly when Source constant
+evaluation succeeds; raw evaluation success does not erase Source's bounds. -/
+theorem constRat_infer_isSome {e : RawExpr} {s : Syn .expr} {an ad : Int} (n : Nat)
+    (spelling : ExprX T R e s) (raw : e.constRat? = some (an, ad)) :
+    (Typed.inferN (n + 1) Γ s).isSome = s.const.isSome := by
+  cases constant : s.const with
+  | none => rw [constRat_infer_none (n + 1) spelling raw constant]; rfl
+  | some q =>
+    obtain ⟨address, hex⟩ := constRat_source_flags spelling raw
+    rw [ArithmeticInference.inferN_const constant address hex]
+    rfl
+
 private theorem rational_integer_normalform (q : Source.Q) (k : Int)
     (coprime : Nat.gcd q.num.natAbs q.den = 1) (value : q.num = k * (q.den : Int)) :
     q = Source.Q.ofInt k := by
@@ -392,6 +512,100 @@ theorem foldConst_source_infer_eval {e out : RawExpr} {s : Syn .expr} {q : Sourc
       rw [evaluated]
       change pure (.const q) = AnnotatedExpr.evalE G F (n + 1) after (.const q) plan known
       cases known <;> rfl
+
+/-- A successful fold of an actually typed canonical spelling preserves its type
+and resolved computation. Source constant success is derived from typing, not
+supplied. Chosen inference derivations are kept separate from the input derivation. -/
+theorem foldConst_typed_infer_eval {e out : RawExpr} {s : Syn .expr} {τ : STy}
+    (spelling : ExprX T R e s) (d : Typed Γ s τ) (run : e.foldConst = .ok out) :
+    out = e ∨ ∃ t, ∃ original : Typed Γ s τ, ∃ folded : Typed Γ t τ,
+      ExprX T R out t ∧ d.toR = original.toR ∧
+      (∀ n, Typed.inferN (n + 1) Γ s = some ⟨τ, original⟩) ∧
+      (∀ n, Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩) ∧
+      (∀ (before after : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk d.toR before).eval G F (n + 1) plan known =
+          (AnnotatedExpr.Expr.mk folded.toR after).eval G F (n + 1) plan known) := by
+  cases raw : e.constRat? with
+  | none =>
+    left
+    have unchanged : e.foldConst = .ok e := by simp only [RawExpr.foldConst, raw]; rfl
+    exact (Except.ok.inj (unchanged.symm.trans run)).symm
+  | some pair =>
+    rcases pair with ⟨an, ad⟩
+    obtain ⟨q, source, rfl, erased⟩ := constRat_typed_constant spelling raw d
+    rcases foldConst_source_infer_eval (Γ := Γ) spelling source run with unchanged |
+      ⟨t, original, folded, spelled, infer, inferFolded, originalErased, _, eval⟩
+    · exact .inl unchanged
+    · have aligned : d.toR = original.toR := (eq_of_heq erased).trans originalErased.symm
+      refine .inr ⟨t, original, folded, spelled, aligned, infer, inferFolded, ?_⟩
+      intro before after G F n plan known
+      simpa only [aligned] using eval before after G F n plan known
+
+private theorem constRat_input_spelling (C : Contract) {e : RawExpr} {s : Syn .expr} {an ad : Int}
+    (input : Input T R C e s) (raw : e.constRat? = some (an, ad)) : ExprX T R e s := by
+  cases input with
+  | existing spelling => exact spelling
+  | @neg a a' child =>
+    cases ha : a.constRat? with
+    | none => simp [RawExpr.constRat?, ha] at raw
+    | some pair =>
+      rcases pair with ⟨na, da⟩
+      exact .neg (constRat_input_spelling C child ha)
+  | @binary op f a b a' b' classified left right =>
+    cases ha : a.constRat? with
+    | none => simp [RawExpr.constRat?, ha] at raw
+    | some pair =>
+      rcases pair with ⟨na, da⟩
+      cases hb : b.constRat? with
+      | none => simp [RawExpr.constRat?, ha, hb] at raw
+      | some pair =>
+        rcases pair with ⟨nb, db⟩
+        exact .binop classified (constRat_input_spelling C left ha) (constRat_input_spelling C right hb) rfl
+  | cast signed _ => cases signed <;> simp [RawExpr.constRat?] at raw
+  | wrapping op _ _ =>
+    cases op <;> simp [WrapOp.raw, RawExpr.constRat?, Option.bind_eq_bind, Option.bind_fun_none] at raw
+  | _ => simp [RawExpr.constRat?] at raw
+termination_by sizeOf e
+decreasing_by all_goals subst_vars; simp +arith
+
+/-- Across every original Input form, a successful fold preserves the actual
+inferred type, carrier and resolved tree. Using the same complete mode function
+therefore preserves the entire computation at every runtime horizon, including zero. -/
+theorem foldConst_input_inferN_preserves (C : Contract) {e out : RawExpr} {s : Syn .expr} {τ : STy}
+    {d : Typed Γ s τ} (n : Nat) (input : Input T R C e s)
+    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out) :
+    ∃ t, ∃ folded : Typed Γ t τ, Nonempty (Input T R C out t) ∧
+      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧ d.toR = folded.toR ∧
+      (∀ (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk d.toR mode).eval G F fuel plan known =
+          (AnnotatedExpr.Expr.mk folded.toR mode).eval G F fuel plan known) := by
+  have unchanged : out = e → ∃ t, ∃ folded : Typed Γ t τ, Nonempty (Input T R C out t) ∧
+      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧ d.toR = folded.toR ∧
+      (∀ (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk d.toR mode).eval G F fuel plan known =
+          (AnnotatedExpr.Expr.mk folded.toR mode).eval G F fuel plan known) := by
+    intro same
+    subst out
+    exact ⟨s, d, ⟨input⟩, inference, rfl, fun _ _ _ _ _ _ => rfl⟩
+  cases raw : e.constRat? with
+  | none =>
+    apply unchanged
+    have same : e.foldConst = .ok e := by simp only [RawExpr.foldConst, raw]; rfl
+    exact (Except.ok.inj (same.symm.trans run)).symm
+  | some pair =>
+    rcases pair with ⟨an, ad⟩
+    have spelling := constRat_input_spelling C input raw
+    obtain ⟨q, source, rfl, erased⟩ := constRat_typed_constant spelling raw d
+    rcases foldConst_source_infer_eval (Γ := Γ) spelling source run with same |
+      ⟨t, original, folded, spelled, _, inferFolded, _, foldedErased, _⟩
+    · exact unchanged same
+    · have aligned : d.toR = folded.toR := (eq_of_heq erased).trans foldedErased.symm
+      refine ⟨t, folded, ⟨.existing spelled⟩, inferFolded n, aligned, ?_⟩
+      intro mode G F fuel plan known
+      rw [aligned]
 
 /-- Successful folding preserves canonical spelling, including registered calls. -/
 theorem foldConst_spells (Γ : Source.Ctx) {e out s} (he : ExprX T R e s)

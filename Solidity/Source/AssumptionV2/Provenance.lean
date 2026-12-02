@@ -665,4 +665,761 @@ example {E} (G : Glob E) (F : Fr) (state : St E) :
     F true [] [] (.call FamilyExamples.calleeDecl (by rfl) .nil : RExpr E [] (.ret []))
     (.nil, state) _ (congrArg Prod.fst (FamilyExamples.callee_refusal G F state))
 
+namespace Traversal
+open Solidity.Roadmap
+
+/-- Concrete typed invocations, not arbitrary actions or callbacks. Metadata in
+root inputs and initial continuations is supplied context, not an entry claim. -/
+inductive Invocation (E : Env) : RCtx → Type → Type where
+  | expression {Γ τ} (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl) (e : RExpr E Γ τ) : Invocation E Γ (RVal E.layout τ)
+  | pair {Γ σ τ} (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl) (a : RExpr E Γ σ) (b : RExpr E Γ τ) : Invocation E Γ (RVal E.layout σ × RVal E.layout τ)
+  | args {Γ τs} (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl) (es : RArgs E Γ τs) : Invocation E Γ (RVals E.layout τs)
+  | converted {Γ τs} (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl) (es : RConvArgs E Γ τs) : Invocation E Γ (Vals E.layout τs)
+  | reversed {Γ τs} (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl) (es : RArgs E Γ τs) : Invocation E Γ (RVals E.layout τs)
+  | location {Γ τ} (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl) (l : RLVal E Γ τ) : Invocation E Γ (Loc E.layout Γ τ)
+  | builtin {Γ σs} (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl) (b : Builtin) (args : RArgs E Γ σs) (τ : STy) : Invocation E Γ (RVal E.layout τ)
+  | pay {Γ} (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl) (a : RExpr E Γ (.address true)) (value : RExpr E Γ (.int IntTy.u256)) : Invocation E Γ Outcome
+  | statement {R M k Γ Δ} (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl) (nps : Nat) (ph : Option (Continuation E)) (s : Stmt E R M k Γ Δ) (locals : Locals E.layout Γ) : Invocation E [] (Out E.layout Γ Δ)
+  | items {R M k Γ Δ} (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl) (nps : Nat) (ph : Option (Continuation E)) (s : Items E R M k Γ Δ) (locals : Locals E.layout Γ) : Invocation E [] (Out E.layout Γ Δ)
+  | loop {R M u Γ Δ} (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl) (nps : Nat) (ph : Option (Continuation E)) (cond : ROptBool E Γ) (post : ROptExpr E Γ) (body : Stmt E R M ⟨true, u⟩ Γ Δ) (locals : Locals E.layout Γ) : Invocation E [] (Out E.layout Γ Γ)
+  | modifiers (F : Fr) (known : Bool) (body : RBody E) (decorated : Body body) (mods : List (RModInv E body.locals)) (locals : Locals E.layout body.locals) (bodyPath modsPath : List Nat) (calls : List Decl) : Invocation E [] (Locals E.layout body.locals)
+  | internal {ps} (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl) (d : Decl) (values : Vals E.layout ps) (rs : List STy) : Invocation E [] (RVal E.layout (.ret rs))
+  | library {ps} (F : Fr) (path : List Nat) (calls : List Decl) (d : Decl) (values : Vals E.layout ps) (rs : List STy) : Invocation E [] (Except Bytes (Vals E.layout rs))
+  | address (F : Fr) (path : List Nat) (calls : List Decl) (a : Address) (value : Word) (input : Bytes) (static : Bool) : Invocation E [] Outcome
+  | entry (path : List Nat) (calls : List Decl) (a sender : Address) (value : Word) (input : Bytes) (static : Bool) (c : String) (depth : Nat) (saved : Nat × Nat × Heap E.layout) : Invocation E [] Outcome
+  | environment (path : List Nat) (calls : List Decl) (depth : Nat) (static : Bool) : Invocation E [] Outcome
+  | dispatch (F : Fr) (path : List Nat) (calls : List Decl) (input : Bytes) : Invocation E [] Bytes
+
+/-- This dispatch uses the existing closed family without changing its fuel or
+input data. There is no action-equality constructor that could invent a visit. -/
+def Invocation.run {E Γ α} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n : Nat) (invocation : Invocation E Γ α) : AM E Γ α :=
+  match invocation with
+  | .expression F known path calls e => (family G program plan n).expression F known path calls e
+  | .pair F known path calls a b => (family G program plan n).pair F known path calls a b
+  | .args F known path calls es => (family G program plan n).args F known path calls es
+  | .converted F known path calls es => (family G program plan n).converted F known path calls es
+  | .reversed F known path calls es => (family G program plan n).reversed F known path calls es
+  | .location F known path calls l => (family G program plan n).location F known path calls l
+  | .builtin F known path calls b es τ => (family G program plan n).builtin F known path calls b es τ
+  | .pay F known path calls a value => (family G program plan n).pay F known path calls a value
+  | .statement F known path calls nps ph s locals => (family G program plan n).statement F known path calls nps ph s locals
+  | .items F known path calls nps ph s locals => (family G program plan n).items F known path calls nps ph s locals
+  | .loop F known path calls nps ph cond post body locals => (family G program plan n).loop F known path calls nps ph cond post body locals
+  | .modifiers F known body decorated mods locals bodyPath modsPath calls => (family G program plan n).modifiers F known body decorated mods locals bodyPath modsPath calls
+  | .internal F known path calls d values rs => (family G program plan n).internal F known path calls d values rs
+  | .library F path calls d values rs => (family G program plan n).library F path calls d values rs
+  | .address F path calls a value input static => (family G program plan n).address F path calls a value input static
+  | .entry path calls a sender value input static c depth saved => (family G program plan n).entry path calls a sender value input static c depth saved
+  | .environment path calls depth static => (family G program plan n).environment path calls depth static
+  | .dispatch F path calls input => (family G program plan n).dispatch F path calls input
+
+theorem Invocation.run_zero {E Γ α} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (invocation : Invocation E Γ α) (before : State E Γ) :
+    (invocation.run G program plan 0).run before = (.error (.source .timeout), before) := by
+  cases invocation <;> rfl
+
+/-- A typed operation together with its actual local/global starting state. -/
+structure Config (E : Env) where
+  ctx : RCtx
+  resultType : Type
+  invocation : Invocation E ctx resultType
+  fuel : Nat
+  before : State E ctx
+
+def Config.of {E Γ α} (n : Nat) (invocation : Invocation E Γ α) (before : State E Γ) : Config E :=
+  ⟨Γ, α, invocation, n, before⟩
+
+def Config.run {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (config : Config E) : Result E config.ctx config.resultType :=
+  (config.invocation.run G program plan config.fuel).run config.before
+
+def Config.Refused {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (config : Config E) (receipt : Refusal E) : Prop :=
+  (config.run G program plan).1 = .error (.refused receipt)
+
+theorem Config.refused_positive {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (config : Config E) (receipt : Refusal E) (refused : config.Refused G program plan receipt) : 0 < config.fuel := by
+  cases fuel : config.fuel with
+  | zero =>
+    change ((config.invocation.run G program plan config.fuel).run config.before).1 = _ at refused
+    rw [fuel, Invocation.run_zero] at refused
+    cases refused
+  | succ n => omega
+
+/-- Shared construction of the point used by the unchanged statement/item rules. -/
+def point {E Γ} (G : Glob E) (plan : FailureExecution.RuntimePlan) (F : Fr) (known : Bool) (nps : Nat)
+    (ph : Option (Continuation E)) (path : List Nat) (calls : List Decl) (site : Site E Γ) : Point E Γ :=
+  ⟨site, path, calls, G, F, nps, ph.map Continuation.erase, plan, known⟩
+
+/-- A terminal creation rule at an actual typed assume invocation. It records
+false evaluation at the predecessor horizon, not merely a returned-refusal test. -/
+inductive Leaf {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) :
+    Config E → Refusal E → Prop where
+  | items {R M k Γ Δ} (n F known path calls nps ph) (guard : Guard E Γ) (next : Items E R M k Γ Δ)
+      (locals : Locals E.layout Γ) (before : State E []) (after : State E Γ)
+      (evaluation : (((family G program plan n).blockCalls known).boolean F (path ++ [0]) calls guard.expression).run
+        (locals, before.2) = (.ok false, after)) :
+      Leaf G program plan (Config.of (n + 1) (.items F known path calls nps ph (.assume guard next) locals) before)
+        ⟨Γ, point G plan F known nps ph path calls (.items guard next), (locals, before.2), after⟩
+  | statement {R M k Γ Δ} (n F known path calls nps ph) (guard : Guard E Γ) (next : Stmt E R M k Γ Δ)
+      (locals : Locals E.layout Γ) (before : State E []) (after : State E Γ)
+      (evaluation : (((family G program plan n).blockCalls known).boolean F (path ++ [0]) calls guard.expression).run
+        (locals, before.2) = (.ok false, after)) :
+      Leaf G program plan (Config.of (n + 1) (.statement F known path calls nps ph (.assume guard next) locals) before)
+        ⟨Γ, point G plan F known nps ph path calls (.statement guard next), (locals, before.2), after⟩
+
+private theorem check_sub_bind {E Γ Δ α} (evaluate : RExpr E Δ .bool → AM E Δ Bool) (site : Point E Δ)
+    (locals : Locals E.layout Δ) (before : State E Γ) (after : State E Δ)
+    (next : Unit × Locals E.layout Δ → AM E Γ α)
+    (evaluation : (evaluate site.site.guard.expression).run (locals, before.2) = (.ok false, after)) :
+    ((AM.sub locals (AM.check evaluate site) >>= next).run before) =
+      (.error (.refused ⟨Δ, site, (locals, before.2), after⟩), (before.1, after.2)) := by
+  rw [AM.run_bind]
+  simp only [AM.sub, AM.check, ExceptT.run, ExceptT.mk] at evaluation ⊢
+  rw [evaluation]
+
+/-- Leaf evidence determines the complete result and post-state at this visit. -/
+theorem Leaf.run_eq {E} {G : Glob E} {program : Program G.prog} {plan : FailureExecution.RuntimePlan}
+    {config : Config E} {receipt : Refusal E} (leaf : Leaf G program plan config receipt) :
+    config.run G program plan = (.error (.refused receipt), (config.before.1, receipt.after.2)) := by
+  cases leaf with
+  | items n F known path calls nps ph guard next locals before after evaluation =>
+    exact check_sub_bind (((family G program plan n).blockCalls known).boolean F (path ++ [0]) calls)
+      (point G plan F known nps ph path calls (.items guard next)) locals before after _ evaluation
+  | statement n F known path calls nps ph guard next locals before after evaluation =>
+    exact check_sub_bind (((family G program plan n).blockCalls known).boolean F (path ++ [0]) calls)
+      (point G plan F known nps ph path calls (.statement guard next)) locals before after _ evaluation
+
+theorem Leaf.refused {E} {G : Glob E} {program : Program G.prog} {plan : FailureExecution.RuntimePlan}
+    {config : Config E} {receipt : Refusal E} (leaf : Leaf G program plan config receipt) :
+    config.Refused G program plan receipt := congrArg Prod.fst leaf.run_eq
+
+
+/-- Invert a bind while retaining the exact state at continuation selection. -/
+theorem bind_origin {E Γ α β} (action : AM E Γ α) (next : α → AM E Γ β)
+    (before : State E Γ) (receipt : Refusal E)
+    (refused : ((action >>= next).run before).1 = .error (.refused receipt)) :
+    (action.run before).1 = .error (.refused receipt) ∨
+    ∃ value after, action.run before = (.ok value, after) ∧
+      ((next value).run after).1 = .error (.refused receipt) := by
+  rw [AM.run_bind] at refused
+  rcases h : action.run before with ⟨result, after⟩
+  rw [h] at refused
+  cases result with
+  | ok value => exact .inr ⟨value, after, rfl, refused⟩
+  | error why => cases refused; exact .inl rfl
+
+theorem sub_origin {E Γ Δ α} (locals : Locals E.layout Δ) (action : AM E Δ α)
+    (before : State E Γ) (receipt : Refusal E)
+    (refused : ((AM.sub locals action).run before).1 = .error (.refused receipt)) :
+    (action.run (locals, before.2)).1 = .error (.refused receipt) := by
+  rcases h : action.run (locals, before.2) with ⟨result, after⟩
+  simp only [AM.sub, ExceptT.run, ExceptT.mk] at h refused
+  rw [h] at refused
+  cases result with
+  | ok value => cases refused
+  | error why => cases refused; rfl
+
+theorem boolean_origin {E Γ} (ops : BlockCalls E) (F : Fr) (path : List Nat) (calls : List Decl)
+    (expression : RExpr E Γ .bool) (before : State E Γ) (receipt : Refusal E)
+    (refused : ((ops.boolean F path calls expression).run before).1 = .error (.refused receipt)) :
+    ((ops.expression F path calls expression).run before).1 = .error (.refused receipt) := by
+  rcases bind_origin _ _ before receipt refused with head | ⟨value, after, _, tail⟩
+  · exact head
+  · exact False.elim ((RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _)
+      (fun value => by cases value <;> first | exact RefusalInvariant.pure _ | contradiction)) after receipt tail)
+
+/-- The outer constructor of a sequence, including an opaque legacy wrapper.
+Exposing that constructor consumes no additional horizon. -/
+inductive ItemSequence {E R M k Γ Δ Θ} : Items E R M k Γ Θ →
+    Stmt E R M k Γ Δ → Items E R M k Δ Θ → Prop where
+  | decorated (first : Stmt E R M k Γ Δ) (rest : Items E R M k Δ Θ) :
+      ItemSequence (.stmt first rest) first rest
+  | legacy (first : RStmt E R M k Γ Δ) (rest : RItems E R M k Δ Θ) :
+      ItemSequence (.legacy (.stmt first rest)) (.legacy first) (.legacy rest)
+
+inductive UncheckedSequence {E R M lp Γ Δ Θ} : Items E R M ⟨lp, false⟩ Γ Θ →
+    Items E R M ⟨lp, true⟩ Γ Δ → Items E R M ⟨lp, false⟩ Γ Θ → Prop where
+  | decorated (inner : Items E R M ⟨lp, true⟩ Γ Δ) (rest : Items E R M ⟨lp, false⟩ Γ Θ) :
+      UncheckedSequence (.unchecked inner rest) inner rest
+  | legacy (inner : RItems E R M ⟨lp, true⟩ Γ Δ) (rest : RItems E R M ⟨lp, false⟩ Γ Θ) :
+      UncheckedSequence (.legacy (.unchecked inner rest)) (.legacy inner) (.legacy rest)
+
+/-- All recursive children of an item invocation. Tail edges require the exact
+successful execution prior; ordinary failure and abrupt control do not select
+that tail. Supplied continuation metadata is retained without an entry claim. -/
+inductive ItemsEdge {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) :
+    Config E → Config E → Prop where
+  | statement {R M k Γ Δ Θ} (n F known path calls nps ph)
+      (parent : Items E R M k Γ Θ) (first : Stmt E R M k Γ Δ) (rest : Items E R M k Δ Θ)
+      (shape : ItemSequence parent first rest) (locals : Locals E.layout Γ) (before : State E []) :
+      ItemsEdge G program plan (Config.of (n+1) (.items F known path calls nps ph parent locals) before)
+        (Config.of n (.statement F known (path ++ [0]) calls nps ph first locals) before)
+  | rest {R M k Γ Δ Θ} (n F known path calls nps ph)
+      (parent : Items E R M k Γ Θ) (first : Stmt E R M k Γ Δ) (rest : Items E R M k Δ Θ)
+      (shape : ItemSequence parent first rest) (locals : Locals E.layout Γ) (next : Locals E.layout Δ)
+      (before after : State E [])
+      (prior : ((family G program plan n).statement F known (path ++ [0]) calls nps ph first locals).run before =
+        (.ok (.normal next), after)) :
+      ItemsEdge G program plan (Config.of (n+1) (.items F known path calls nps ph parent locals) before)
+        (Config.of n (.items F known (path ++ [1]) calls nps ph rest next) after)
+  | unchecked {R M lp Γ Δ Θ} (n F known path calls nps ph)
+      (parent : Items E R M ⟨lp, false⟩ Γ Θ) (inner : Items E R M ⟨lp, true⟩ Γ Δ)
+      (rest : Items E R M ⟨lp, false⟩ Γ Θ) (shape : UncheckedSequence parent inner rest)
+      (locals : Locals E.layout Γ) (before : State E []) :
+      ItemsEdge G program plan (Config.of (n+1) (.items F known path calls nps ph parent locals) before)
+        (Config.of n (.items { F with checked := false } known (path ++ [0]) calls nps ph inner locals) before)
+  | uncheckedRest {R M lp Γ Δ Θ} (n F known path calls nps ph)
+      (parent : Items E R M ⟨lp, false⟩ Γ Θ) (inner : Items E R M ⟨lp, true⟩ Γ Δ)
+      (rest : Items E R M ⟨lp, false⟩ Γ Θ) (shape : UncheckedSequence parent inner rest)
+      (locals restored : Locals E.layout Γ) (next : Locals E.layout Δ) (before after : State E [])
+      (prior : ((family G program plan n).items { F with checked := false } known (path ++ [0]) calls nps ph inner locals).run before =
+        (.ok (.normal next), after)) (restore : next.restore Γ = .ok restored) :
+      ItemsEdge G program plan (Config.of (n+1) (.items F known path calls nps ph parent locals) before)
+        (Config.of n (.items F known (path ++ [1]) calls nps ph rest restored) after)
+  | guard {R M k Γ Δ} (n F known path calls nps ph) (guard : Guard E Γ) (next : Items E R M k Γ Δ)
+      (locals : Locals E.layout Γ) (before : State E []) :
+      ItemsEdge G program plan (Config.of (n+1) (.items F known path calls nps ph (.assume guard next) locals) before)
+        (Config.of n (.expression F known (path ++ [0]) calls guard.expression) (locals, before.2))
+  | next {R M k Γ Δ} (n F known path calls nps ph) (guard : Guard E Γ) (next : Items E R M k Γ Δ)
+      (locals afterLocals : Locals E.layout Γ) (before after : State E [])
+      (prior : (AM.sub locals (AM.check (((family G program plan n).blockCalls known).boolean F (path ++ [0]) calls)
+        (point G plan F known nps ph path calls (.items guard next)))).run before = (.ok ((), afterLocals), after)) :
+      ItemsEdge G program plan (Config.of (n+1) (.items F known path calls nps ph (.assume guard next) locals) before)
+        (Config.of n (.items F known (path ++ [1]) calls nps ph next afterLocals) after)
+
+theorem ItemsEdge.fuel {E G program plan} {parent child : Config E}
+    (edge : ItemsEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
+  cases edge <;> rfl
+
+/-- At an assumption item, refusal is either this terminal creation or a refusal
+in an actually selected recursive child. This is a local extraction rule. -/
+theorem items_assume_origin {E R M k Γ Δ} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (n F known path calls nps ph) (guard : Guard E Γ)
+    (next : Items E R M k Γ Δ) (locals : Locals E.layout Γ) (before : State E []) (receipt : Refusal E)
+    (refused : (Config.of (n+1) (.items F known path calls nps ph (.assume guard next) locals) before).Refused G program plan receipt) :
+    Leaf G program plan (Config.of (n+1) (.items F known path calls nps ph (.assume guard next) locals) before) receipt ∨
+    ∃ child, ItemsEdge G program plan (Config.of (n+1) (.items F known path calls nps ph (.assume guard next) locals) before) child ∧
+      child.Refused G program plan receipt := by
+  rcases bind_origin _ _ before receipt refused with head | ⟨⟨token, afterLocals⟩, after, prior, tail⟩
+  · have checked := sub_origin locals _ before receipt head
+    rcases AM.check_origin _ _ (locals, before.2) receipt checked with nested | created
+    · rcases nested with ⟨after, evaluation⟩
+      exact .inr ⟨_, .guard n F known path calls nps ph guard next locals before,
+        boolean_origin _ _ _ _ _ _ _ (congrArg Prod.fst evaluation)⟩
+    · rcases created with ⟨after, evaluation, same⟩
+      subst receipt
+      exact .inl (.items n F known path calls nps ph guard next locals before after evaluation)
+  · cases token
+    exact .inr ⟨_, .next n F known path calls nps ph guard next locals afterLocals before after prior, tail⟩
+
+
+private theorem stmt_origin {E R M k Γ Δ Θ} (ops : ItemsCalls E) (F : Fr) nps ph path calls
+    (first : Stmt E R M k Γ Δ) (rest : Items E R M k Δ Θ) (locals : Locals E.layout Γ)
+    (before : State E []) (receipt : Refusal E)
+    (refused : ((ItemsStep.stmt ops F nps ph path calls first rest locals).run before).1 = .error (.refused receipt)) :
+    ((ops.statement F (path ++ [0]) calls nps ph first locals).run before).1 = .error (.refused receipt) ∨
+    ∃ next after, (ops.statement F (path ++ [0]) calls nps ph first locals).run before = (.ok (.normal next), after) ∧
+      ((ops.items F (path ++ [1]) calls nps ph rest next).run after).1 = .error (.refused receipt) := by
+  rcases bind_origin _ _ before receipt refused with head | ⟨out, after, prior, tail⟩
+  · exact .inl head
+  · cases out with
+    | normal next =>
+      rcases bind_origin _ _ after receipt tail with child | ⟨value, final, _, impossible⟩
+      · exact .inr ⟨next, after, prior, child⟩
+      · exact False.elim (RefusalInvariant.lift (P := fun _ => False) _ final receipt impossible)
+    | brk _ => cases tail
+    | cont _ => cases tail
+    | ret _ => cases tail
+
+private theorem restore_origin {E Γ Δ} (locals : Locals E.layout Δ) (before after : State E [])
+    (restored : Locals E.layout Γ)
+    (success : (AM.lift (Solidity.Source.EM.lift (locals.restore Γ))).run before = (.ok restored, after)) :
+    locals.restore Γ = .ok restored ∧ after = before := by
+  cases h : locals.restore Γ with
+  | error why =>
+    rw [h] at success
+    cases success
+  | ok value =>
+    rw [h] at success
+    cases success
+    exact ⟨rfl, rfl⟩
+
+private theorem unchecked_origin {E R M lp Γ Δ Θ} (ops : ItemsCalls E) (F : Fr) nps ph path calls
+    (inner : Items E R M ⟨lp, true⟩ Γ Δ) (rest : Items E R M ⟨lp, false⟩ Γ Θ) (locals : Locals E.layout Γ)
+    (before : State E []) (receipt : Refusal E)
+    (refused : ((ItemsStep.unchecked ops F nps ph path calls inner rest locals).run before).1 = .error (.refused receipt)) :
+    ((ops.items { F with checked := false } (path ++ [0]) calls nps ph inner locals).run before).1 = .error (.refused receipt) ∨
+    ∃ next restored after,
+      (ops.items { F with checked := false } (path ++ [0]) calls nps ph inner locals).run before = (.ok (.normal next), after) ∧
+      next.restore Γ = .ok restored ∧
+      ((ops.items F (path ++ [1]) calls nps ph rest restored).run after).1 = .error (.refused receipt) := by
+  rcases bind_origin _ _ before receipt refused with head | ⟨out, after, prior, tail⟩
+  · exact .inl head
+  · cases out with
+    | normal next =>
+      rcases bind_origin _ _ after receipt tail with impossible | ⟨restored, final, restoration, child⟩
+      · exact False.elim (RefusalInvariant.lift (P := fun _ => False) _ after receipt impossible)
+      · obtain ⟨restore, same⟩ := restore_origin next after final restored restoration
+        subst final
+        exact .inr ⟨next, restored, after, prior, restore, child⟩
+    | brk _ => cases tail
+    | cont _ => cases tail
+    | ret _ => cases tail
+
+private theorem sequence_origin {E R M k Γ Δ Θ} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (n F known path calls nps ph)
+    (parent : Items E R M k Γ Θ) (first : Stmt E R M k Γ Δ) (rest : Items E R M k Δ Θ)
+    (shape : ItemSequence parent first rest) (locals : Locals E.layout Γ) (before : State E []) (receipt : Refusal E)
+    (refused : (Config.of (n+1) (.items F known path calls nps ph parent locals) before).Refused G program plan receipt) :
+    ∃ child, ItemsEdge G program plan (Config.of (n+1) (.items F known path calls nps ph parent locals) before) child ∧
+      child.Refused G program plan receipt := by
+  have actual : ((ItemsStep.stmt ((family G program plan n).itemsCalls known) F nps ph path calls first rest locals).run before).1 =
+      .error (.refused receipt) := by cases shape <;> exact refused
+  rcases stmt_origin _ _ _ _ _ _ _ _ _ _ _ actual with head | ⟨next, after, prior, tail⟩
+  · exact ⟨_, .statement n F known path calls nps ph parent first rest shape locals before, head⟩
+  · exact ⟨_, .rest n F known path calls nps ph parent first rest shape locals next before after prior, tail⟩
+
+private theorem unchecked_sequence_origin {E R M lp Γ Δ Θ} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (n F known path calls nps ph)
+    (parent : Items E R M ⟨lp, false⟩ Γ Θ) (inner : Items E R M ⟨lp, true⟩ Γ Δ)
+    (rest : Items E R M ⟨lp, false⟩ Γ Θ) (shape : UncheckedSequence parent inner rest)
+    (locals : Locals E.layout Γ) (before : State E []) (receipt : Refusal E)
+    (refused : (Config.of (n+1) (.items F known path calls nps ph parent locals) before).Refused G program plan receipt) :
+    ∃ child, ItemsEdge G program plan (Config.of (n+1) (.items F known path calls nps ph parent locals) before) child ∧
+      child.Refused G program plan receipt := by
+  have actual : ((ItemsStep.unchecked ((family G program plan n).itemsCalls known) F nps ph path calls inner rest locals).run before).1 =
+      .error (.refused receipt) := by cases shape <;> exact refused
+  rcases unchecked_origin _ _ _ _ _ _ _ _ _ _ _ actual with head | ⟨next, restored, after, prior, restore, tail⟩
+  · exact ⟨_, .unchecked n F known path calls nps ph parent inner rest shape locals before, head⟩
+  · exact ⟨_, .uncheckedRest n F known path calls nps ph parent inner rest shape locals restored next before after prior restore, tail⟩
+
+/-- Complete one-step extraction for every typed item tree, including legacy
+outer constructors. It does not impose a new premise on admitted programs. -/
+theorem items_origin {E R M k Γ Δ} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (n F known path calls nps ph) (items : Items E R M k Γ Δ)
+    (locals : Locals E.layout Γ) (before : State E []) (receipt : Refusal E)
+    (refused : (Config.of (n+1) (.items F known path calls nps ph items locals) before).Refused G program plan receipt) :
+    Leaf G program plan (Config.of (n+1) (.items F known path calls nps ph items locals) before) receipt ∨
+    ∃ child, ItemsEdge G program plan (Config.of (n+1) (.items F known path calls nps ph items locals) before) child ∧
+      child.Refused G program plan receipt := by
+  cases items with
+  | nil => cases refused
+  | assume guard next => exact items_assume_origin G program plan n F known path calls nps ph guard next locals before receipt refused
+  | stmt first rest => exact .inr (sequence_origin G program plan n F known path calls nps ph _ first rest (.decorated _ _) locals before receipt refused)
+  | unchecked inner rest => exact .inr (unchecked_sequence_origin G program plan n F known path calls nps ph _ inner rest (.decorated _ _) locals before receipt refused)
+  | legacy old =>
+    cases old with
+    | nil => cases refused
+    | stmt first rest => exact .inr (sequence_origin G program plan n F known path calls nps ph _ _ _ (.legacy first rest) locals before receipt refused)
+    | unchecked inner rest => exact .inr (unchecked_sequence_origin G program plan n F known path calls nps ph _ _ _ (.legacy inner rest) locals before receipt refused)
+
+
+namespace Examples
+variable {E : Env}
+
+/-- An actual assignment selects the rest at the changed local state, then
+that typed item creates its terminal receipt. -/
+theorem mutation_then_leaf (G : Glob E) (F : Fr) (state : St E) :
+    let first : Stmt E [] false .body [.bool] [.bool] := .legacy (.expr (.assign (.local .here) (.bool false)))
+    let guard : Guard E [.bool] := ⟨"after-assignment", .local .here⟩
+    let rest : Items E [] false .body [.bool] [.bool] := .assume guard .nil
+    let child := Config.of 8 (.items F true [1] [] 0 none rest (.cons (.bool false) .nil)) (.nil, state)
+    ItemsEdge G (Program.legacy G.prog) none
+      (Config.of 9 (.items F true [] [] 0 none (.stmt first rest) (.cons (.bool true) .nil)) (.nil, state)) child ∧
+    Leaf G (Program.legacy G.prog) none child
+      ⟨[.bool], point G none F true 0 none [1] [] (.items guard (.nil : Items E [] false .body [.bool] [.bool])),
+        (.cons (.bool false) .nil, state), (.cons (.bool false) .nil, state)⟩ := by
+  exact ⟨.rest 8 F true [] [] 0 none _ _ _ (.decorated _ _) _ _ _ _ rfl,
+    .items 7 F true [1] [] 0 none _ _ _ _ _ rfl⟩
+
+/-- Successful mutating assumptions select their continuation with the actual
+post-guard locals, not the pre-guard locals. -/
+theorem true_mutation_next (G : Glob E) (F : Fr) (state : St E) :
+    let guard : Guard E [.bool] := ⟨"true-assignment", .assign (.local .here) (.bool true)⟩
+    let rest : Items E [] false .body [.bool] [.bool] := .assume ⟨"next", .bool false⟩ .nil
+    ItemsEdge G (Program.legacy G.prog) none
+      (Config.of 9 (.items F true [] [] 0 none (.assume guard rest) (.cons (.bool false) .nil)) (.nil, state))
+      (Config.of 8 (.items F true [1] [] 0 none rest (.cons (.bool true) .nil)) (.nil, state)) := by
+  exact .next 8 F true [] [] 0 none _ _ _ _ _ _ rfl
+
+/-- Unchecked completion restores the original frame and keeps mutated locals
+when selecting the subsequent assumption. -/
+theorem unchecked_rest (G : Glob E) (F : Fr) (state : St E) :
+    let inner : Items E [] false ⟨false, true⟩ [.bool] [.bool] :=
+      .stmt (.legacy (.expr (.assign (.local .here) (.bool false)))) .nil
+    let rest : Items E [] false .body [.bool] [.bool] := .assume ⟨"after-unchecked", .local .here⟩ .nil
+    ItemsEdge G (Program.legacy G.prog) none
+      (Config.of 9 (.items F true [] [] 0 none (.unchecked inner rest) (.cons (.bool true) .nil)) (.nil, state))
+      (Config.of 8 (.items F true [1] [] 0 none rest (.cons (.bool false) .nil)) (.nil, state)) := by
+  exact .uncheckedRest 8 F true [] [] 0 none _ _ _ (.decorated _ _) _ _ _ _ _ rfl rfl
+
+/-- A legacy outer wrapper does not add a horizon before the real children. -/
+theorem legacy_rest (G : Glob E) (F : Fr) (state : St E) :
+    let first : RStmt E [] false .body [] [] := .expr (.bool true)
+    let rest : RItems E [] false .body [] [] := .nil
+    ItemsEdge G (Program.legacy G.prog) none
+      (Config.of 5 (.items F true [] [] 0 none (.legacy (.stmt first rest)) .nil) (.nil, state))
+      (Config.of 4 (.items F true [1] [] 0 none (.legacy rest) .nil) (.nil, state)) := by
+  exact .rest 4 F true [] [] 0 none _ _ _ (.legacy _ _) _ _ _ _ rfl
+
+end Examples
+
+
+/-- A consumer can descend strictly in fuel from any refusing item invocation,
+without an additional premise about its syntax, placeholders or runtime input. -/
+example {E R M k Γ Δ} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls nps ph) (items : Items E R M k Γ Δ) locals before receipt
+    (refused : (Config.of n (.items F known path calls nps ph items locals) before).Refused G program plan receipt) :
+    0 < n ∧ (Leaf G program plan (Config.of n (.items F known path calls nps ph items locals) before) receipt ∨
+      ∃ child, ItemsEdge G program plan (Config.of n (.items F known path calls nps ph items locals) before) child ∧
+        child.fuel < n ∧ child.Refused G program plan receipt) := by
+  have positive := Config.refused_positive G program plan _ receipt refused
+  change 0 < n at positive
+  refine ⟨positive, ?_⟩
+  cases n with
+  | zero => omega
+  | succ n =>
+    rcases items_origin G program plan n F known path calls nps ph items locals before receipt refused with leaf | ⟨child, edge, reached⟩
+    · exact .inl leaf
+    · have step := edge.fuel
+      exact .inr ⟨child, edge, by change child.fuel + 1 = n + 1 at step; omega, reached⟩
+
+/-- The selected post-assignment child actually returns its terminal receipt. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let guard : Guard E [.bool] := ⟨"after-assignment", .local .here⟩
+    let rest : Items E [] false .body [.bool] [.bool] := .assume guard .nil
+    (Config.of 8 (.items F true [1] [] 0 none rest (.cons (.bool false) .nil)) (.nil, state)).Refused G (Program.legacy G.prog) none
+      ⟨[.bool], point G none F true 0 none [1] [] (.items guard (.nil : Items E [] false .body [.bool] [.bool])),
+        (.cons (.bool false) .nil, state), (.cons (.bool false) .nil, state)⟩ :=
+  (Examples.mutation_then_leaf G F state).2.refused
+
+/-- The true-mutating guard's selected child can itself refuse, at changed locals. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let guard : Guard E [.bool] := ⟨"true-assignment", .assign (.local .here) (.bool true)⟩
+    let nextGuard : Guard E [.bool] := ⟨"next", .bool false⟩
+    let rest : Items E [] false .body [.bool] [.bool] := .assume nextGuard .nil
+    ∃ child, ItemsEdge G (Program.legacy G.prog) none
+      (Config.of 9 (.items F true [] [] 0 none (.assume guard rest) (.cons (.bool false) .nil)) (.nil, state)) child ∧
+      child.Refused G (Program.legacy G.prog) none
+        ⟨[.bool], point G none F true 0 none [1] [] (.items nextGuard (.nil : Items E [] false .body [.bool] [.bool])),
+          (.cons (.bool true) .nil, state), (.cons (.bool true) .nil, state)⟩ :=
+  ⟨_, Examples.true_mutation_next G F state, rfl⟩
+
+/-- Refusal after unchecked restoration records the original frame. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let inner : Items E [] false ⟨false, true⟩ [.bool] [.bool] := .stmt (.legacy (.expr (.assign (.local .here) (.bool false)))) .nil
+    let guard : Guard E [.bool] := ⟨"after-unchecked", .local .here⟩
+    let rest : Items E [] false .body [.bool] [.bool] := .assume guard .nil
+    ∃ child, ItemsEdge G (Program.legacy G.prog) none
+      (Config.of 9 (.items F true [] [] 0 none (.unchecked inner rest) (.cons (.bool true) .nil)) (.nil, state)) child ∧
+      child.Refused G (Program.legacy G.prog) none
+        ⟨[.bool], point G none F true 0 none [1] [] (.items guard (.nil : Items E [] false .body [.bool] [.bool])),
+          (.cons (.bool false) .nil, state), (.cons (.bool false) .nil, state)⟩ :=
+  ⟨_, Examples.unchecked_rest G F state, rfl⟩
+
+/-- The legacy sequence's selected child completes normally at predecessor fuel. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let first : RStmt E [] false .body [] [] := .expr (.bool true)
+    let rest : RItems E [] false .body [] [] := .nil
+    ItemsEdge G (Program.legacy G.prog) none
+      (Config.of 5 (.items F true [] [] 0 none (.legacy (.stmt first rest)) .nil) (.nil, state))
+      (Config.of 4 (.items F true [1] [] 0 none (.legacy rest) .nil) (.nil, state)) ∧
+    (Config.of 4 (.items F true [1] [] 0 none (.legacy rest) .nil) (.nil, state)).run G (Program.legacy G.prog) none =
+      (.ok (.normal .nil), (.nil, state)) := ⟨Examples.legacy_rest G F state, rfl⟩
+
+
+/-- Two recursive actions followed by pure assembly cannot create a refusal.
+The second action starts with the exact first result and post-state. -/
+theorem two_bind_origin {E Γ α β γ} (first : AM E Γ α) (second : α → AM E Γ β)
+    (finish : α → β → γ) (before : State E Γ) (receipt : Refusal E)
+    (refused : ((do let a ← first; let b ← second a; pure (finish a b)).run before).1 = .error (.refused receipt)) :
+    (first.run before).1 = .error (.refused receipt) ∨
+    ∃ value after, first.run before = (.ok value, after) ∧
+      ((second value).run after).1 = .error (.refused receipt) := by
+  rcases bind_origin _ _ before receipt refused with head | ⟨value, after, prior, tail⟩
+  · exact .inl head
+  · rcases bind_origin _ _ after receipt tail with child | ⟨result, final, _, impossible⟩
+    · exact .inr ⟨value, after, prior, child⟩
+    · cases impossible
+
+/-- Actual pipeline-dependent operand order, with the complete successful prior
+execution required before visiting the second operand. -/
+inductive PairEdge {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) :
+    Config E → Config E → Prop where
+  | legacyRight {Γ σ τ} (n F known path calls) (a : RExpr E Γ σ) (b : RExpr E Γ τ)
+      (before : State E Γ) (pipeline : G.pipeline = .legacy) :
+      PairEdge G program plan (Config.of (n+1) (.pair F known path calls a b) before)
+        (Config.of n (.expression F known (path ++ [1]) calls b) before)
+  | legacyLeft {Γ σ τ} (n F known path calls) (a : RExpr E Γ σ) (b : RExpr E Γ τ)
+      (before after : State E Γ) (value : RVal E.layout τ) (pipeline : G.pipeline = .legacy)
+      (prior : ((family G program plan n).expression F known (path ++ [1]) calls b).run before = (.ok value, after)) :
+      PairEdge G program plan (Config.of (n+1) (.pair F known path calls a b) before)
+        (Config.of n (.expression F known (path ++ [0]) calls a) after)
+  | viaIRLeft {Γ σ τ} (n F known path calls) (a : RExpr E Γ σ) (b : RExpr E Γ τ)
+      (before : State E Γ) (pipeline : G.pipeline = .viaIR) :
+      PairEdge G program plan (Config.of (n+1) (.pair F known path calls a b) before)
+        (Config.of n (.expression F known (path ++ [0]) calls a) before)
+  | viaIRRight {Γ σ τ} (n F known path calls) (a : RExpr E Γ σ) (b : RExpr E Γ τ)
+      (before after : State E Γ) (value : RVal E.layout σ) (pipeline : G.pipeline = .viaIR)
+      (prior : ((family G program plan n).expression F known (path ++ [0]) calls a).run before = (.ok value, after)) :
+      PairEdge G program plan (Config.of (n+1) (.pair F known path calls a b) before)
+        (Config.of n (.expression F known (path ++ [1]) calls b) after)
+
+theorem PairEdge.fuel {E G program plan} {parent child : Config E}
+    (edge : PairEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
+  cases edge <;> rfl
+
+theorem pair_origin {E Γ σ τ} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls) (a : RExpr E Γ σ) (b : RExpr E Γ τ) before receipt
+    (refused : (Config.of (n+1) (.pair F known path calls a b) before).Refused G program plan receipt) :
+    ∃ child, PairEdge G program plan (Config.of (n+1) (.pair F known path calls a b) before) child ∧
+      child.Refused G program plan receipt := by
+  change ((ArgumentStep.pair G.pipeline ((family G program plan n).arguments F known calls) path a b).run before).1 = _ at refused
+  cases pipeline : G.pipeline with
+  | legacy =>
+    simp only [ArgumentStep.pair, pipeline] at refused
+    rcases two_bind_origin _ _ _ before receipt refused with head | ⟨value, after, prior, tail⟩
+    · exact ⟨_, .legacyRight n F known path calls a b before pipeline, head⟩
+    · exact ⟨_, .legacyLeft n F known path calls a b before after value pipeline prior, tail⟩
+  | viaIR =>
+    simp only [ArgumentStep.pair, pipeline] at refused
+    rcases two_bind_origin _ _ _ before receipt refused with head | ⟨value, after, prior, tail⟩
+    · exact ⟨_, .viaIRLeft n F known path calls a b before pipeline, head⟩
+    · exact ⟨_, .viaIRRight n F known path calls a b before after value pipeline prior, tail⟩
+
+/-- Ordinary arguments visit the head expression before the remaining list. -/
+inductive ArgsEdge {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) :
+    Config E → Config E → Prop where
+  | head {Γ τ τs} (n F known path calls) (e : RExpr E Γ τ) (rest : RArgs E Γ τs) (before : State E Γ) :
+      ArgsEdge G program plan (Config.of (n+1) (.args F known path calls (.cons e rest)) before)
+        (Config.of n (.expression F known (path ++ [0]) calls e) before)
+  | tail {Γ τ τs} (n F known path calls) (e : RExpr E Γ τ) (rest : RArgs E Γ τs)
+      (before after : State E Γ) (value : RVal E.layout τ)
+      (prior : ((family G program plan n).expression F known (path ++ [0]) calls e).run before = (.ok value, after)) :
+      ArgsEdge G program plan (Config.of (n+1) (.args F known path calls (.cons e rest)) before)
+        (Config.of n (.args F known (path ++ [1]) calls rest) after)
+
+theorem ArgsEdge.fuel {E G program plan} {parent child : Config E}
+    (edge : ArgsEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
+  cases edge <;> rfl
+
+theorem args_origin {E Γ τs} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls) (es : RArgs E Γ τs) before receipt
+    (refused : (Config.of (n+1) (.args F known path calls es) before).Refused G program plan receipt) :
+    ∃ child, ArgsEdge G program plan (Config.of (n+1) (.args F known path calls es) before) child ∧
+      child.Refused G program plan receipt := by
+  cases es with
+  | nil => cases refused
+  | cons e rest =>
+    rcases two_bind_origin _ _ _ before receipt refused with head | ⟨value, after, prior, tail⟩
+    · exact ⟨_, .head n F known path calls e rest before, head⟩
+    · exact ⟨_, .tail n F known path calls e rest before after value prior, tail⟩
+
+/-- Reversed arguments visit the remaining list before the head expression. -/
+inductive ReversedEdge {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) :
+    Config E → Config E → Prop where
+  | tail {Γ τ τs} (n F known path calls) (e : RExpr E Γ τ) (rest : RArgs E Γ τs) (before : State E Γ) :
+      ReversedEdge G program plan (Config.of (n+1) (.reversed F known path calls (.cons e rest)) before)
+        (Config.of n (.reversed F known (path ++ [1]) calls rest) before)
+  | head {Γ τ τs} (n F known path calls) (e : RExpr E Γ τ) (rest : RArgs E Γ τs)
+      (before after : State E Γ) (values : RVals E.layout τs)
+      (prior : ((family G program plan n).reversed F known (path ++ [1]) calls rest).run before = (.ok values, after)) :
+      ReversedEdge G program plan (Config.of (n+1) (.reversed F known path calls (.cons e rest)) before)
+        (Config.of n (.expression F known (path ++ [0]) calls e) after)
+
+theorem ReversedEdge.fuel {E G program plan} {parent child : Config E}
+    (edge : ReversedEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
+  cases edge <;> rfl
+
+theorem reversed_origin {E Γ τs} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls) (es : RArgs E Γ τs) before receipt
+    (refused : (Config.of (n+1) (.reversed F known path calls es) before).Refused G program plan receipt) :
+    ∃ child, ReversedEdge G program plan (Config.of (n+1) (.reversed F known path calls es) before) child ∧
+      child.Refused G program plan receipt := by
+  cases es with
+  | nil => cases refused
+  | cons e rest =>
+    rcases two_bind_origin _ _ _ before receipt refused with head | ⟨value, after, prior, tail⟩
+    · exact ⟨_, .tail n F known path calls e rest before, head⟩
+    · exact ⟨_, .head n F known path calls e rest before after value prior, tail⟩
+
+
+/-- Conversion is an ordinary Source operation. The tail is selected only after
+both expression evaluation and conversion/getV succeed, retaining both states. -/
+inductive ConvertedEdge {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) :
+    Config E → Config E → Prop where
+  | head {Γ σ τ τs} (n F known path calls) (e : RExpr E Γ σ)
+      (compatible : σ.implicit E.isBase E.mapFree τ = true) (rest : RConvArgs E Γ τs) (before : State E Γ) :
+      ConvertedEdge G program plan (Config.of (n+1) (.converted F known path calls (.cons e compatible rest)) before)
+        (Config.of n (.expression F known (path ++ [0]) calls e) before)
+  | tail {Γ σ τ τs} (n F known path calls) (e : RExpr E Γ σ)
+      (compatible : σ.implicit E.isBase E.mapFree τ = true) (rest : RConvArgs E Γ τs)
+      (before middle after : State E Γ) (value : RVal E.layout σ) (converted : Val E.layout τ)
+      (prior : ((family G program plan n).expression F known (path ++ [0]) calls e).run before = (.ok value, middle))
+      (conversion : (AM.lift (do getV (← convRV F n τ value))).run middle = (.ok converted, after)) :
+      ConvertedEdge G program plan (Config.of (n+1) (.converted F known path calls (.cons e compatible rest)) before)
+        (Config.of n (.converted F known (path ++ [1]) calls rest) after)
+
+theorem ConvertedEdge.fuel {E G program plan} {parent child : Config E}
+    (edge : ConvertedEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
+  cases edge <;> rfl
+
+theorem converted_origin {E Γ τs} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls) (es : RConvArgs E Γ τs) before receipt
+    (refused : (Config.of (n+1) (.converted F known path calls es) before).Refused G program plan receipt) :
+    ∃ child, ConvertedEdge G program plan (Config.of (n+1) (.converted F known path calls es) before) child ∧
+      child.Refused G program plan receipt := by
+  cases es with
+  | nil => cases refused
+  | cons e compatible rest =>
+    rcases bind_origin _ _ before receipt refused with head | ⟨value, middle, prior, tail⟩
+    · exact ⟨_, .head n F known path calls e compatible rest before, head⟩
+    · rcases bind_origin _ _ middle receipt tail with impossible | ⟨converted, after, conversion, tail⟩
+      · exact False.elim (RefusalInvariant.lift (P := fun _ => False) _ middle receipt impossible)
+      · rcases bind_origin _ _ after receipt tail with child | ⟨values, final, _, impossible⟩
+        · exact ⟨_, .tail n F known path calls e compatible rest before middle after value converted prior conversion, child⟩
+        · cases impossible
+
+/-- Consumers obtain a genuinely refusing child at exactly predecessor fuel. -/
+example {E Γ σ τ} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls) (a : RExpr E Γ σ) (b : RExpr E Γ τ) before receipt
+    (refused : (Config.of (n+1) (.pair F known path calls a b) before).Refused G program plan receipt) :
+    ∃ child, PairEdge G program plan (Config.of (n+1) (.pair F known path calls a b) before) child ∧
+      child.fuel = n ∧ child.Refused G program plan receipt := by
+  obtain ⟨child, edge, same⟩ := pair_origin G program plan n F known path calls a b before receipt refused
+  exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
+
+example {E Γ τs} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls) (es : RArgs E Γ τs) before receipt
+    (refused : (Config.of (n+1) (.args F known path calls es) before).Refused G program plan receipt) :
+    ∃ child, ArgsEdge G program plan (Config.of (n+1) (.args F known path calls es) before) child ∧
+      child.fuel = n ∧ child.Refused G program plan receipt := by
+  obtain ⟨child, edge, same⟩ := args_origin G program plan n F known path calls es before receipt refused
+  exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
+
+example {E Γ τs} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls) (es : RArgs E Γ τs) before receipt
+    (refused : (Config.of (n+1) (.reversed F known path calls es) before).Refused G program plan receipt) :
+    ∃ child, ReversedEdge G program plan (Config.of (n+1) (.reversed F known path calls es) before) child ∧
+      child.fuel = n ∧ child.Refused G program plan receipt := by
+  obtain ⟨child, edge, same⟩ := reversed_origin G program plan n F known path calls es before receipt refused
+  exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
+
+example {E Γ τs} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls) (es : RConvArgs E Γ τs) before receipt
+    (refused : (Config.of (n+1) (.converted F known path calls es) before).Refused G program plan receipt) :
+    ∃ child, ConvertedEdge G program plan (Config.of (n+1) (.converted F known path calls es) before) child ∧
+      child.fuel = n ∧ child.Refused G program plan receipt := by
+  obtain ⟨child, edge, same⟩ := converted_origin G program plan n F known path calls es before receipt refused
+  exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
+
+
+/-- Builtins select the actual argument order; primitive completion cannot
+manufacture an additive refusal. -/
+inductive BuiltinEdge {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) :
+    Config E → Config E → Prop where
+  | reversed {Γ σs} (n F known path calls) (b : Builtin) (es : RArgs E Γ σs) (τ : STy) (before : State E Γ)
+      (order : ((b = .addmod || b = .mulmod) && G.pipeline = .legacy) = true) :
+      BuiltinEdge G program plan (Config.of (n+1) (.builtin F known path calls b es τ) before)
+        (Config.of n (.reversed F known (path ++ [0]) calls es) before)
+  | forward {Γ σs} (n F known path calls) (b : Builtin) (es : RArgs E Γ σs) (τ : STy) (before : State E Γ)
+      (order : ¬ ((b = .addmod || b = .mulmod) && G.pipeline = .legacy) = true) :
+      BuiltinEdge G program plan (Config.of (n+1) (.builtin F known path calls b es τ) before)
+        (Config.of n (.args F known (path ++ [0]) calls es) before)
+
+theorem BuiltinEdge.fuel {E G program plan} {parent child : Config E}
+    (edge : BuiltinEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
+  cases edge <;> rfl
+
+theorem builtin_origin {E Γ σs} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls) (b : Builtin) (es : RArgs E Γ σs) (τ : STy) before receipt
+    (refused : (Config.of (n+1) (.builtin F known path calls b es τ) before).Refused G program plan receipt) :
+    ∃ child, BuiltinEdge G program plan (Config.of (n+1) (.builtin F known path calls b es τ) before) child ∧
+      child.Refused G program plan receipt := by
+  change ((BuiltinStep.run G F n ((family G program plan n).arguments F known calls) path b es τ).run before).1 = _ at refused
+  unfold BuiltinStep.run at refused
+  split at refused
+  · rename_i order
+    rcases bind_origin _ _ before receipt refused with head | ⟨values, after, _, impossible⟩
+    · exact ⟨_, .reversed n F known path calls b es τ before order, head⟩
+    · exact False.elim (RefusalInvariant.lift (P := fun _ => False) _ after receipt impossible)
+  · rename_i order
+    rcases bind_origin _ _ before receipt refused with head | ⟨values, after, _, impossible⟩
+    · exact ⟨_, .forward n F known path calls b es τ before order, head⟩
+    · exact False.elim (RefusalInvariant.lift (P := fun _ => False) _ after receipt impossible)
+
+example {E Γ σs} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls) (b : Builtin) (es : RArgs E Γ σs) (τ : STy) before receipt
+    (refused : (Config.of (n+1) (.builtin F known path calls b es τ) before).Refused G program plan receipt) :
+    ∃ child, BuiltinEdge G program plan (Config.of (n+1) (.builtin F known path calls b es τ) before) child ∧
+      child.fuel = n ∧ child.Refused G program plan receipt := by
+  obtain ⟨child, edge, same⟩ := builtin_origin G program plan n F known path calls b es τ before receipt refused
+  exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
+
+
+/-- Legacy order mutates the caller local on the right, then the actual callee
+on the left refuses in its entered empty local frame. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let base := { G with pipeline := .legacy }
+    let source := FamilyExamples.calleeGlob base
+    let program := FamilyExamples.calleeProgram base
+    let call : RExpr E [.bool] (.ret []) := .call FamilyExamples.calleeDecl (by rfl) .nil
+    let assign : RExpr E [.bool] .bool := .assign (.local .here) (.bool true)
+    let child := Config.of 8 (.expression F true [0] [] call) (.cons (.bool true) .nil, state)
+    PairEdge source program none
+      (Config.of 9 (.pair F true [] [] call assign) (.cons (.bool false) .nil, state)) child ∧
+    child.run source program none = (.error (.refused ⟨[],
+      point source none { F with checked := true } true 0 none [0,1,0,0] [FamilyExamples.calleeDecl]
+        (.items (FamilyExamples.calleeGuard E) (.nil : Items E [] false .body [] [])),
+      (.nil, state), (.nil, state)⟩), (.cons (.bool true) .nil, state)) := by
+  refine ⟨.legacyLeft 8 F true [] [] _ _ _ _ (.val (.bool true)) rfl ?_, ?_⟩ <;> rfl
+
+/-- ViaIR order mutates on the left before the actual callee on the right. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let base := { G with pipeline := .viaIR }
+    let source := FamilyExamples.calleeGlob base
+    let program := FamilyExamples.calleeProgram base
+    let call : RExpr E [.bool] (.ret []) := .call FamilyExamples.calleeDecl (by rfl) .nil
+    let assign : RExpr E [.bool] .bool := .assign (.local .here) (.bool true)
+    let child := Config.of 8 (.expression F true [1] [] call) (.cons (.bool true) .nil, state)
+    PairEdge source program none
+      (Config.of 9 (.pair F true [] [] assign call) (.cons (.bool false) .nil, state)) child ∧
+    child.run source program none = (.error (.refused ⟨[],
+      point source none { F with checked := true } true 0 none [1,1,0,0] [FamilyExamples.calleeDecl]
+        (.items (FamilyExamples.calleeGuard E) (.nil : Items E [] false .body [] [])),
+      (.nil, state), (.nil, state)⟩), (.cons (.bool true) .nil, state)) := by
+  refine ⟨.viaIRRight 8 F true [] [] _ _ _ _ (.val (.bool true)) rfl ?_, ?_⟩ <;> rfl
+
+/-- Forward lists select the remaining list at the mutated state. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let base := { G with pipeline := .legacy }
+    let assign : RExpr E [.bool] .bool := .assign (.local .here) (.bool true)
+    let rest : RArgs E [.bool] [.bool] := .cons (.local .here) .nil
+    ArgsEdge base (Program.legacy base.prog) none
+      (Config.of 9 (.args F true [] [] (.cons assign rest)) (.cons (.bool false) .nil, state))
+      (Config.of 8 (.args F true [1] [] rest) (.cons (.bool true) .nil, state)) := by
+  exact .tail 8 F true [] [] _ _ _ _ (.val (.bool true)) rfl
+
+/-- Reverse lists evaluate their tail before selecting the head at its changed state. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let base := { G with pipeline := .legacy }
+    let head : RExpr E [.bool] .bool := .local .here
+    let rest : RArgs E [.bool] [.bool] := .cons (.assign (.local .here) (.bool true)) .nil
+    ReversedEdge base (Program.legacy base.prog) none
+      (Config.of 9 (.reversed F true [] [] (.cons head rest)) (.cons (.bool false) .nil, state))
+      (Config.of 8 (.expression F true [0] [] head) (.cons (.bool true) .nil, state)) := by
+  exact .head 8 F true [] [] _ _ _ _ (.cons (.val (.bool true)) .nil) rfl
+
+/-- Literal conversion supplies the additional successful prefix for the tail. -/
+example {E} (G : Glob E) (F : Fr) (state : State E []) :
+    let rest : RConvArgs E [] [] := .nil
+    ConvertedEdge G (Program.legacy G.prog) none
+      (Config.of 5 (.converted F true [] [] (.cons (τ := .bool) (.bool true) rfl rest)) state)
+      (Config.of 4 (.converted F true [1] [] rest) state) := by
+  exact .tail 4 F true [] [] _ rfl _ state state state (.val (.bool true)) (.bool true) rfl rfl
+
+end Traversal
+
 end Solidity.Source.AssumptionV2
