@@ -1126,6 +1126,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.JumpFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.LocalCoordinates
 import Solidity.Backend.Passes.Bytes.FullMachine.LocalFrame
 import Solidity.Backend.Passes.Bytes.FullMachine.LocalFrameBase
+import Solidity.Backend.Passes.Bytes.FullMachine.LocalInputStoreRead
 import Solidity.Backend.Passes.Bytes.FullMachine.LoopTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Memory
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryReads
@@ -2409,6 +2410,7 @@ import Solidity.Correctness.Lowering.Total.ReferenceDecode
 import Solidity.Correctness.Lowering.Total.ReferenceStateDecode
 import Solidity.Correctness.Lowering.Total.ReferenceStatePlacement
 import Solidity.Correctness.Lowering.Total.Relation
+import Solidity.Correctness.Lowering.Total.SemanticAdapter
 import Solidity.Correctness.Lowering.Total.Spells
 import Solidity.Correctness.Lowering.Total.StructDecode
 import Solidity.Correctness.Lowering.Total.StructRows

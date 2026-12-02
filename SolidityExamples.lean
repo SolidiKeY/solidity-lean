@@ -6,6 +6,7 @@ import Solidity.Examples.AutoComplete
 import Solidity.Examples.Backend.BytesFullMachine.DenseLocals
 import Solidity.Examples.Backend.BytesFullMachine.FixedLayout
 import Solidity.Examples.Backend.BytesFullMachine.Intrinsic
+import Solidity.Examples.Backend.BytesFullMachine.LocalInputStoreRead
 import Solidity.Examples.Backend.BytesFullMachine.OverflowLoop
 import Solidity.Examples.Backend.BytesFullMachine.ReadFootprint
 import Solidity.Examples.Backend.BytesFullMachine.SourceErasure
@@ -348,6 +349,7 @@ import Solidity.Examples.Goals
 import Solidity.Examples.Goals.AuditData
 import Solidity.Examples.Goals.BenchmarkBudgetsMet
 import Solidity.Examples.Goals.BenchmarkCorpus
+import Solidity.Examples.Goals.BytesEndpoint
 import Solidity.Examples.Goals.CallSummarySound
 import Solidity.Examples.Goals.CertificateCheckSound
 import Solidity.Examples.Goals.CommentsAsCode
@@ -469,6 +471,7 @@ import Solidity.Examples.Lowering.Total.RawTypeAgreement
 import Solidity.Examples.Lowering.Total.ReferenceDecode
 import Solidity.Examples.Lowering.Total.ReferenceStateDecode
 import Solidity.Examples.Lowering.Total.ReferenceStatePlacement
+import Solidity.Examples.Lowering.Total.SemanticAdapter
 import Solidity.Examples.Lowering.Total.StructDecode
 import Solidity.Examples.Lowering.Total.StructRows
 import Solidity.Examples.Lowering.Total.StructTableAgreement

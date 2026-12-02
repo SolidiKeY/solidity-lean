@@ -1,3 +1,4 @@
+import {withTelemetryPhase} from './bench/telemetry.mjs';
 /** Freeze complete compiler inputs around both modes; never compare just the main file. */
 import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {resolve,dirname,join} from 'node:path';
@@ -34,6 +35,9 @@ export function sourceCounterexample(ast,row) {
 }
 
 export function compileSnapshot(source,options={}) {
+  return withTelemetryPhase('source-compile', () => compileSnapshotImpl(source,options));
+}
+function compileSnapshotImpl(source,options={}) {
   const scratch=mkdtempSync(join(tmpdir(),'verify-source-'));
   try {
     const sourceBytes=readFileSync(source), sourceSha256=sourceHash(sourceBytes);
@@ -82,6 +86,9 @@ export function compileSnapshot(source,options={}) {
 
 /** Correct contract-level list metadata with the original per-function classifiers. */
 export function discoverSnapshot(snapshot,source,options={}) {
+  return withTelemetryPhase('import-elaborate', () => discoverSnapshotImpl(snapshot,source,options));
+}
+function discoverSnapshotImpl(snapshot,source,options={}) {
   const report=runSolidityTests([source],{...options,list:true,counterexamples:false});
   const groups=new Map();
   for(const row of report.results) {

@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.ExecutionObservation
+import Solidity.Source.SemanticsExamples
 
 namespace Solidity.Examples.Lowering.Total.ExecutionObservation
 
@@ -155,11 +156,9 @@ theorem true_nil_revert_mismatch {E R M k Γ C Δ} (label : String)
         ⟨E, R, M, k, Γ, Γ, .assume label (.bool true) (.legacy .nil)⟩ e 2) = some ordinary ∧
       Simulation.Final (s := ⟨E, R, M, k, Γ, Γ, .nil⟩) rel m m Thin.refl
         e.glob e.frame ordinary ((.cons .revert .nil : Prog C Δ Δ).run t) := by
-  rw [show 2 = 0 + 2 from rfl, AnnotationInputProposal.true_nil_result,
-    LoopExhaustionReference.forget_inject]
-  rintro ⟨ordinary, eq, matched⟩
-  cases Option.some.inj eq
-  exact matched
+  intro matched
+  exact (AnnotationInputProposal.true_legacy_final_iff
+    ⟨E, R, M, k, Γ, Γ, .nil⟩ label e 1 rel m m Thin.refl _).mp matched
 
 /-- The same underlying Source inputs match ordinarily under a true annotation,
 but have no ordinary projection under a false annotation with identical erasure. -/
@@ -196,5 +195,156 @@ theorem true_revert_matching_control {E R M k Γ C Δ} (label : String)
         rel m m Thin.refl e.glob e.frame ordinary ((.nil : Prog C Δ Δ).run t) := by
   rw [AnnotationInputProposal.true_revert_result, LoopExhaustionReference.forget_inject]
   exact ⟨_, rfl, Or.inl rfl, fun impossible => impossible⟩
+
+open Source.SemanticsExamples in
+/-- Nonempty Source code: `++x;`, with the normal exit retaining the new local. -/
+def incrementSource : SourceProgram :=
+  ⟨E0, [], false, .body, [uint], [uint],
+    .stmt (.expr (.incDec true true (.local .here))) .nil⟩
+
+open Source.SemanticsExamples in
+def incrementInput : SourceExecution incrementSource :=
+  ⟨G0 .legacy, F0, 0, none, (l1, s0), none, true⟩
+
+open Source.SemanticsExamples in
+/-- `assume(true); ++x;` retains the actual incremented local and full state;
+changing only the annotation to false refuses before that mutation. -/
+theorem true_wrapper_mutation_control :
+    LoopExhaustionReference.forget (AnnotationInputProposal.execute
+      ((LoopExhaustionReference.Program.ofSource incrementSource).assume "entry" (.bool true))
+      incrementInput 9) =
+        some (.ok (.normal (.cons (.int 2 (by decide)) .nil)), (.nil, s0)) ∧
+    AnnotationInputProposal.execute
+      ((LoopExhaustionReference.Program.ofSource incrementSource).assume "entry" (.bool false))
+      incrementInput 9 =
+        (.error (.refused ⟨[uint], ⟨[], "entry"⟩, .bool false, G0 .legacy, F0, 8,
+          none, true, (l1, s0), (l1, s0), by rfl⟩), (.nil, s0)) := by
+  constructor
+  · rw [← AnnotationInputProposal.recursive_legacy_true_projection
+      incrementSource "entry" incrementInput 8 [3] [4] [5] []]
+    rfl
+  · rfl
+
+/-- Actual intrinsic exhaustion matches the reached false annotation, but
+not the true annotation executing the same nonempty Source program. All
+Source runtime inputs and the target execution are identical between cases. -/
+theorem annotation_controls_exhaustion (spec : AnnotationInputProposal.Specification)
+    {C Δ} (t : State C Δ) (rel : Simulation.StateRelation incrementSource.env C)
+    (m : Lowering.V07.ContextMap incrementSource.before Δ) :
+    ¬ AnnotationInputProposal.Matches spec
+      ((LoopExhaustionReference.Program.ofSource incrementSource).assume "entry" (.bool true))
+      rel m m Thin.refl incrementInput 9
+      ((.cons .assumeFalse .nil : Prog C Δ Δ).run t) ∧
+    AnnotationInputProposal.Matches spec
+      ((LoopExhaustionReference.Program.ofSource incrementSource).assume "entry" (.bool false))
+      rel m m Thin.refl incrementInput 9
+      ((.cons .assumeFalse .nil : Prog C Δ Δ).run t) := by
+  constructor
+  · rw [show 9 = 8 + 1 from rfl, AnnotationInputProposal.true_legacy_matches_iff]
+    change ¬ False
+    exact id
+  · change LoopExhaustionReference.Exhausted (AnnotationInputProposal.execute
+      ((LoopExhaustionReference.Program.ofSource incrementSource).assume "entry" (.bool false))
+      incrementInput 9)
+    rw [true_wrapper_mutation_control.2]
+    exact ⟨_, rfl⟩
+
+open Source.SemanticsExamples in
+/-- Source `data;` reads a bytes-calldata local, retaining its input context. -/
+def calldataSource : SourceProgram :=
+  ⟨E0, [], false, .body, [.bytes .calldata], [.bytes .calldata],
+    .stmt (.expr (.local .here)) .nil⟩
+
+open Source.SemanticsExamples in
+def calldataInput : SourceExecution calldataSource :=
+  ⟨G0 .legacy, F0, 0, none, (.cons (.cdRef rfl 0 0) .nil, s0), none, false⟩
+
+open Source.SemanticsExamples in
+/-- Reading `data;` with unknown calldata is stuck; changing only the actual
+calldata-knowledge input completes normally with the same locals and state. -/
+theorem calldata_knowledge_control (n : Nat) :
+    calldataInput.result (n + 3) =
+      (.error (.stuck "unsupported calldata observation"), (.nil, s0)) ∧
+    ({calldataInput with calldataKnown := true} : SourceExecution calldataSource).result
+      (n + 3) = (.ok (.normal calldataInput.initial.1), (.nil, s0)) := by
+  constructor <;> rfl
+
+/-- A true annotation does not turn the actual stuck `data;` run into any
+matching target result. No Source input is excluded by this negative control. -/
+theorem unknown_calldata_unmatched (spec : AnnotationInputProposal.Specification)
+    (n : Nat) {C Γ Δ H} (rel : Simulation.StateRelation calldataSource.env C)
+    (m : Lowering.V07.ContextMap calldataSource.before Γ)
+    (m' : Lowering.V07.ContextMap calldataSource.after Δ) (emb : Thin Γ Δ)
+    (tgt : TRes (Out C H Δ)) :
+    ¬ AnnotationInputProposal.Matches spec
+      ((LoopExhaustionReference.Program.ofSource calldataSource).assume "entry" (.bool true))
+      rel m m' emb calldataInput (n + 4) tgt := by
+  rw [show n + 4 = (n + 3) + 1 from rfl, AnnotationInputProposal.true_legacy_matches_iff,
+    calldata_knowledge_control n |>.1]
+  cases tgt <;> exact id
+
+/-- Conditional bridge obstruction for `assume(true); data;`: if an actual
+successful request is associated with this input, the unchanged contract
+cannot be inhabited. Neither that association nor pipeline success is supplied
+here; this does not justify excluding the input or changing the contract. -/
+theorem calldata_association_obstruction (spec : AnnotationInputProposal.Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C)
+    (b : SemanticBoundary) (i : RawSourceInterpretation) (decode : Request → Option SourceProgram)
+    (r : Request) o after parts (p : Blk r.contract r.context.ctx)
+    (associated : spec.associated r
+      ((LoopExhaustionReference.Program.ofSource calldataSource).assume "entry" (.bool true)))
+    (pipeline : r.pipeline o after parts p) :
+    ¬ AnnotationInputProposal.ProposedContract spec rel b i decode := by
+  intro contract
+  obtain ⟨m, m', emb, t, N, _, _, _, matched⟩ :=
+    contract.execution_witness r o after parts p _ associated pipeline calldataInput
+  exact unknown_calldata_unmatched spec N _ m m' emb (p.2.run t)
+    (by simpa only [Nat.add_comm] using matched 4)
+
+open Source.SemanticsExamples in
+/-- Actual Source `I(target).ping();`, retaining its external call/answer trace. -/
+def eventSource : SourceProgram :=
+  ⟨EB, [], false, .body, [.address false], [.address false], callOutBody.items⟩
+
+open Source.SemanticsExamples in
+def eventInput : SourceExecution eventSource :=
+  ⟨GB answerOnly, FC, 0, none, (.cons (.address ext) .nil, sB), none, true⟩
+
+open Source.SemanticsExamples in
+/-- The actual external call completes and records its ordered call and answer,
+including the target, value, selector payload and static flag. -/
+theorem event_run_control :
+    (eventInput.result 20).1 = .ok (.normal eventInput.initial.1) ∧
+    (eventInput.result 20).2.2.events =
+      [.call ext (word 0) (selOf "ping()") false, .answer (.success []) none] := by
+  constructor <;> rfl
+
+open Source.SemanticsExamples in
+/-- True annotation preserves the actual eventful result and full post-state
+at all later horizons. The coarse reference observation remains visibly lossy;
+this control does not select it as a faithful policy. -/
+theorem annotated_event_control {m : Nat} (later : 21 ≤ m) :
+    let a := (LoopExhaustionReference.Program.ofSource eventSource).assume "entry" (.bool true)
+    LoopExhaustionReference.forget (AnnotationInputProposal.execute a eventInput m) =
+      some (eventInput.result 20) ∧
+    (LoopExhaustionReference.forget (AnnotationInputProposal.execute a eventInput m)).map
+      (fun result => result.2.2.events) =
+      some [.call ext (word 0) (selOf "ping()") false, .answer (.success []) none] ∧
+    (LoopExhaustionReference.observe a eventInput m).events ≠ (eventInput.result 20).2.2.events ∧
+    ∀ n, ¬ LoopExhaustionReference.Exhausted (AnnotationInputProposal.execute a eventInput n) := by
+  dsimp only
+  have stable := AnnotationInputProposal.ordinary_stable
+    ((LoopExhaustionReference.Program.ofSource eventSource).assume "entry" (.bool true)) eventInput
+    (AnnotationInputProposal.true_legacy_forget eventSource "entry" eventInput 20)
+    (by rw [event_run_control.1]; intro impossible; cases impossible) later
+  refine ⟨stable, ?_, ?_, ?_⟩
+  · rw [stable]
+    exact congrArg some event_run_control.2
+  · rw [event_run_control.2]
+    intro impossible
+    cases impossible
+  · exact AnnotationInputProposal.ordinary_never_refused
+      ((LoopExhaustionReference.Program.ofSource eventSource).assume "entry" (.bool true))
+      eventInput stable (by rw [event_run_control.1]; intro impossible; cases impossible)
 
 end Solidity.Examples.Lowering.Total.ExecutionObservation
