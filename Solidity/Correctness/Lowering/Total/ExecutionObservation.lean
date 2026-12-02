@@ -228,4 +228,27 @@ theorem true_revert_result {E R M k Γ} (label : String)
   cases e with
   | mk G F nps ph initial plan known => cases known <;> rfl
 
+/-- The retained initial and bound obligations force an actual matching target
+state for every Source execution of every associated successful request.
+Positional uniqueness joins their independently quantified context maps. -/
+theorem ProposedContract.execution_witness {spec : Specification}
+    {rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C}
+    {b : SemanticBoundary} {i : RawSourceInterpretation} {decode : Request → Option SourceProgram}
+    (h : ProposedContract spec rel b i decode) (r : Request) o after parts
+    (p : Blk r.contract r.context.ctx) (a : Input)
+    (associated : spec.associated r a) (pipeline : r.pipeline o after parts p) (e : Env a) :
+    ∃ (m : Lowering.V07.ContextMap a.erase.before r.context.ctx)
+      (m' : Lowering.V07.ContextMap a.erase.after p.1) (emb : Thin r.context.ctx p.1)
+      (t : State r.contract r.context.ctx) (N : Nat),
+      Simulation.Positional m ∧
+      m.Related ((rel a.erase.env r.contract).val t.H) e.initial.1 t.env ∧
+      (rel a.erase.env r.contract).glob e.glob e.frame e.initial.2 t.glob ∧
+      ∀ n, Matches spec a (rel a.erase.env r.contract) m m' emb e (n + N) (p.2.run t) := by
+  obtain ⟨mi, hi, initial⟩ := h.initial r a ⟨o, after, parts, p, pipeline⟩ associated
+  obtain ⟨m, m', emb, hm, sim, _⟩ := h.bound r o after parts p a associated pipeline
+  cases Simulation.Positional.unique hi hm
+  obtain ⟨t, locals, globals⟩ := initial e
+  obtain ⟨N, matched⟩ := sim e t locals globals
+  exact ⟨mi, m', emb, t, N, hi, locals, globals, matched⟩
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
