@@ -210,4 +210,81 @@ theorem input_read {C : Contract} {Γ Δ : Ctx} {F : Evm.Frag Γ}
 #print axioms store
 #print axioms load
 
+/-- Reuse the existing primitive ABI decoder, including signed words and canonical Booleans. -/
+private theorem primitive_word_roundtrip (p : PrimTy) (value : p.Denote) :
+    PrimTy.ofWord? p (PrimTy.toWord value) = some value := by
+  cases p with
+  | bool => cases value <;> rfl
+  | uint => rfl
+  | int =>
+    have bounds := value.property
+    simp only [PrimTy.inRange, decide_eq_true_eq, Int.natCast_pow] at bounds
+    by_cases nonnegative : 0 ≤ value.val
+    · have low : value.val < 2 ^ 255 := bounds.2
+      simp only [PrimTy.toWord, nonnegative, dite_true, PrimTy.ofWord?, low, if_true,
+        PrimTy.ofInt?, value.property, dite_true]
+      rfl
+    · have high : ¬value.val + 2 ^ 256 < 2 ^ 255 := by omega
+      have back : value.val + 2 ^ 256 - 2 ^ 256 = value.val := by omega
+      simp only [PrimTy.toWord, nonnegative, dite_false, PrimTy.ofWord?, high, if_false,
+        back, PrimTy.ofInt?, value.property, dite_true]
+      rfl
+
+/-- H4528 local recovery reads reached bytes through the existing MLOAD/ABI
+word decoder and changes only the selected local of the fixed initial snapshot.
+It neither evaluates source code nor chooses a global address layout. The
+existing primitive decoder retains its rejection of noncanonical Boolean words. -/
+def recoverLocal {C : Contract} {Γ : Ctx} {p : PrimTy}
+    (snapshot : Solidity.State C Γ) (i : Idx Γ (.val p))
+    (address : Scalar.Word) (reached : State) : Option (Solidity.State C Γ) :=
+  (PrimTy.ofWord? p (uintOfNat (Backend.ofBytesBE
+    (Environment.readMemory reached.data.memory address.toNat 32)))).map
+      (fun value => snapshot.setLocal i value)
+
+/-- An actual full-word image determines recovery for every original primitive type. -/
+theorem recoverLocal_image {C : Contract} {Γ : Ctx} {p : PrimTy}
+    (snapshot : Solidity.State C Γ) (i : Idx Γ (.val p))
+    (address : Scalar.Word) (reached : State) (value : p.Denote)
+    (image : Environment.readMemory reached.data.memory address.toNat 32 =
+      Semantics.wordBytes (Scalar.encodeValue p value).toNat) :
+    recoverLocal snapshot i address reached = some (snapshot.setLocal i value) := by
+  have decoded : uintOfNat (Backend.ofBytesBE
+      (Semantics.wordBytes (Scalar.encodeValue p value).toNat)) = PrimTy.toWord value := by
+    rw [Yul.World.LoadV2Port.word_image
+      ⟨(Scalar.encodeValue p value).toNat, (Scalar.encodeValue p value).isLt⟩,
+      uintOfNat_eq_lenU (Scalar.encodeValue p value).isLt]
+    change environmentWord (Scalar.encodeValue p value) = PrimTy.toWord value
+    rw [Scalar.encodeValue_toWord]
+    exact environmentWord_encode (PrimTy.toWord value)
+  simp only [recoverLocal, image, decoded, primitive_word_roundtrip, Option.map_some]
+
+/-- The actual checked store justifies the recovered local mutation. Every byte
+observation is preserved and reflected through that prefix. Address association,
+runtime operand correctness, and global fit/isolation remain compiler obligations;
+this prefix recovery does not define transaction completion or rollback. -/
+theorem recoverLocal_store {C : Contract} {Γ : Ctx} {p : PrimTy}
+    (snapshot : Solidity.State C Γ) (i : Idx Γ (.val p)) (value : p.Denote)
+    (before after : List UInt8) (s : State) (address : Scalar.Word) (tail : Scalar.Stack)
+    (capacity : tail.length + 2 ≤ 1024) :
+    let code := before ++ (encode (WordWrite.code address) ++ after)
+    let initial := s.withControl ⟨before.length, Scalar.encodeValue p value :: tail⟩
+    let final := WordWrite.result s (before.length + 34) address (Scalar.encodeValue p value) tail
+    checkedAdvance 2 code initial = some (final, none) ∧
+      recoverLocal snapshot i address final = some (snapshot.setLocal i value) ∧
+      ∀ observation : ByteObservation,
+        ObservesBytes code initial observation ↔ ObservesBytes code final observation := by
+  intro code initial final
+  refine ⟨WordWrite.placed before after s address (Scalar.encodeValue p value) tail capacity,
+    ?_, ?_⟩
+  · exact recoverLocal_image snapshot i address final value
+      (WordWrite.image s (before.length + 34) address (Scalar.encodeValue p value) tail)
+  · intro observation
+    exact WordWrite.observes_iff before after s address
+      (Scalar.encodeValue p value) tail capacity observation
+
+#print axioms primitive_word_roundtrip
+#print axioms recoverLocal_image
+#print axioms recoverLocal_store
+
+
 end Solidity.Backend.Passes.Bytes.FullMachine.V2.LocalFrame
