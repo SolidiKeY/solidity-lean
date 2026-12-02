@@ -699,4 +699,188 @@ example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
     rfl rfl rfl rfl rfl rfl rfl rfl rfl mode false
   exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
 
+-- Leaf constructors consume actual inference, even at their minimum positive fuel.
+example (T : Decode.Tables) (R : Registry) (v : Bool) :
+    (RawExpr.bool v).orderNamed [] = .ok (.bool v) ∧
+      ExprX T R (.bool v) (.lit (.bool v)) ∧
+      Typed.inferN 1 Γ (.lit (.bool v)) = some ⟨.bool, .bool v⟩ := by
+  have h := orderNamed_bool_infer_eval (Γ := Γ) (T := T) (R := R) (funs := []) v 0 (fun _ => false)
+  exact ⟨h.1, h.2.1, h.2.2.1⟩
+example (T : Decode.Tables) (R : Registry) :
+    let k := 2 ^ 300
+    ∃ dt : Typed Γ (Decode.num k) (.rational (Source.NumLit.dec k 0 0).value),
+      (RawExpr.num k).orderNamed [] = .ok (.num k) ∧ ExprX T R (.num k) (Decode.num k) ∧
+      Typed.inferN 1 Γ (Decode.num k) = some ⟨_, dt⟩ := by
+  have h := orderNamed_num_infer_eval (Γ := Γ) (T := T) (R := R) (funs := []) (2 ^ 300) 0 (fun _ => true)
+  exact ⟨_, h.1, h.2.1, h.2.2.1⟩
+example (v : Bool) (G : Glob Γ.env) (F : Fr) (state : Source.St Γ.env) (known : Bool) :
+    (⟨.bool v, fun _ => false⟩ : Decode.AnnotatedExpr.Expr Γ.env Γ.tys .bool).eval G F 1 none known (.nil, state) =
+      (.ok (.val (.bool v)), (.nil, state)) := by cases known <;> rfl
+example : Typed.inferN 0 Γ (Decode.num (2 ^ 300)) = none := rfl
+
+private def leafLocal (τ : STy) (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr (unaryΓ τ).env (unaryΓ τ).tys τ := ⟨(unaryLocal τ).toR, mode⟩
+example (T : Decode.Tables) (R : Registry) (τ : STy) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt : Typed (unaryΓ τ) (.ident "x") τ,
+      (RawExpr.name "x").orderNamed [] = .ok (.name "x") ∧ ExprX T R (.name "x") (.ident "x") ∧
+      Typed.inferN 1 (unaryΓ τ) (.ident "x") = some ⟨τ, dt⟩ ∧ (leafLocal τ mode).at [0] = none := by
+  have h := orderNamed_local_infer_eval (Γ := unaryΓ τ) (T := T) (R := R) (funs := []) (x := "x") (n := 0) rfl rfl mode
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+example (v : Bool) (mode : Decode.AnnotatedExpr.Mode) (G : Glob (unaryΓ .bool).env) (F : Fr)
+    (state : Source.St (unaryΓ .bool).env) (known : Bool) :
+    (leafLocal .bool mode).eval G F 1 none known (.cons (.bool v) .nil, state) =
+      (.ok (.val (.bool v)), (.cons (.bool v) .nil, state)) := by cases known <;> rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob (unaryΓ (.bytes .calldata)).env) (F : Fr) :
+    (leafLocal (.bytes .calldata) mode).eval G F 1 none false =
+      EM.halt (.stuck "unsupported calldata observation") := rfl
+example : Typed.inferN 1 Γ (.ident "missing") = none := rfl
+example : Typed.inferN 0 (unaryΓ .bool) (.ident "x") = none := rfl
+
+private def leafFlagDecl (constant : Bool) : Decl :=
+  ⟨.stateVar, "flag", some "C", false,
+    .stateVar (.elem .bool) none (if constant then some .constant else none) none false "flag" .none⟩
+private def leafItemsDecl : Decl :=
+  ⟨.stateVar, "items", some "C", false,
+    .stateVar (.array (.elem .bool) .none) none none none false "items" .none⟩
+private def leafStateΓ (constant : Bool) : Source.Ctx :=
+  { Γ with scope := some "C", env := (Syn.unit (.cons (.contract false "C" .none .nil
+    (.cons (leafFlagDecl constant).node (.cons leafItemsDecl.node .nil))) .nil)).env }
+private def leafState (constant : Bool) (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr (leafStateΓ constant).env [] .bool :=
+  ⟨(Typed.state (x := "flag") (d := leafFlagDecl constant) rfl rfl).toR, mode⟩
+example (T : Decode.Tables) (R : Registry) (constant : Bool) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt : Typed (leafStateΓ constant) (.ident "flag") .bool,
+      (RawExpr.name "flag").orderNamed [] = .ok (.name "flag") ∧ ExprX T R (.name "flag") (.ident "flag") ∧
+      Typed.inferN 1 (leafStateΓ constant) (.ident "flag") = some ⟨.bool, dt⟩ ∧ (leafState constant mode).at [0] = none := by
+  have h := orderNamed_state_infer_eval (Γ := leafStateΓ constant) (T := T) (R := R)
+    (funs := []) (x := "flag") (d := leafFlagDecl constant) (n := 0) rfl rfl mode
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob (leafStateΓ false).env) (F : Fr)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (leafState false mode).eval G F 1 plan known =
+      (do return .val (← readAt {F with checked := mode []} (leafFlagDecl false).path .bool)) := by
+  cases known <;> rfl
+private def leafItems (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr (leafStateΓ false).env [] (.array .storage .bool none) :=
+  ⟨(Typed.state (x := "items") (d := leafItemsDecl) rfl rfl).toR, mode⟩
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob (leafStateΓ false).env) (F : Fr)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (leafItems mode).eval G F 1 plan known = pure (.val (.storRef rfl leafItemsDecl.path)) := by
+  cases known <;> rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob (leafStateΓ true).env) (F : Fr) (fuel : Nat)
+    (missing : G.prog.consts (leafFlagDecl true) = none) (known : Bool) :
+    (leafState true mode).eval G F (fuel + 1) none known = EM.halt (.stuck "constant without a value") := by
+  change Source.withLibraryCalldata known .bool
+    (Source.evalE G {F with checked := mode []} (fuel + 1) (.state (leafFlagDecl true) rfl) none known) = _
+  rw [Source.evalE, missing]
+  cases known <;> rfl
+example (v : Bool) (mode : Decode.AnnotatedExpr.Mode) (G : Glob (leafStateΓ true).env) (F : Fr)
+    (known : Bool) :
+    let init : Source.RInit (leafStateΓ true).env := ⟨leafFlagDecl true, .bool, rfl, .bool v⟩
+    let global := {G with prog := {G.prog with consts := fun _ => some init}}
+    (leafState true mode).eval global F 2 none known = pure (.val (.bool v)) := by
+  cases known <;> rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob (leafStateΓ true).env) (F : Fr) :
+    (leafState true mode).eval G F 0 = EM.halt .timeout := rfl
+
+private def leafThis (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr (leafStateΓ false).env [] (.contract ⟨none, "C"⟩) :=
+  ⟨(Typed.this (Γ := leafStateΓ false) rfl rfl).toR, mode⟩
+example (T : Decode.Tables) (R : Registry) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt : Typed (leafStateΓ false) (.ident "this") (.contract ⟨none, "C"⟩),
+      (RawExpr.name "this").orderNamed [] = .ok (.name "this") ∧
+      ExprX T R (.name "this") (.ident "this") ∧
+      Typed.inferN 1 (leafStateΓ false) (.ident "this") = some ⟨_, dt⟩ ∧ (leafThis mode).at [0] = none := by
+  have h := orderNamed_this_infer_eval (Γ := leafStateΓ false) (T := T) (R := R) (funs := []) (n := 0) rfl rfl mode
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob (leafStateΓ false).env) (F : Fr) (known : Bool) :
+    (leafThis mode).eval G F 1 none known = pure (.val (.contract F.this)) := by cases known <;> rfl
+example : Typed.inferN 1 Γ (.ident "this") = none := rfl
+example : (Typed.inferN 1 ((leafStateΓ false).push "this" .bool) (.ident "this")).map Sigma.fst = some .bool := rfl
+
+-- A non-v1 table may spell any environment key as a supported magic leaf.
+private def leafEnvTables (T : Decode.Tables) : Decode.Tables :=
+  {T with env := fun _ => some (.member (.ident "msg") "sender")}
+example (T : Decode.Tables) (R : Registry) (k : EnvKey) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt : Typed Γ (.member (.ident "msg") "sender") (.address false),
+      (RawExpr.env k).orderNamed [] = .ok (.env k) ∧ ExprX (leafEnvTables T) R (.env k) (.member (.ident "msg") "sender") ∧
+      Typed.inferN 1 Γ (.member (.ident "msg") "sender") = some ⟨.address false, dt⟩ ∧
+      (⟨dt.toR, mode⟩ : Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.address false)).at [0] = none := by
+  have h := orderNamed_env_magic_infer_eval (Γ := Γ) (T := leafEnvTables T) (R := R)
+    (funs := []) (k := k) (n := 0) (feature := "msgSender") rfl rfl rfl rfl rfl mode
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr) (known : Bool) :
+    (⟨.magic .msg "sender" rfl, mode⟩ : Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.address false)).eval G F 1 none known =
+      pure (.val (.address F.sender)) := by cases known <;> rfl
+example : Decode.env .msgSender = none := rfl
+example : Typed.inferN 1 {Γ with msgValue := false} (.member (.ident "msg") "value") = none := rfl
+example : Typed.inferN 1 Γ (.member (.ident "block") "number") = none := rfl
+
+-- Self spellings keep their real Source nodes and accept arbitrary table keys.
+private def selfEnvTables (T : Decode.Tables) (balance : Bool) : Decode.Tables :=
+  {T with env := fun _ => some (if balance then Decode.thisBalance else Decode.thisAddress)}
+private def selfAddressExpr (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr (leafStateΓ false).env [] (.address false) :=
+  ⟨(Version.Self.typedAddress (leafStateΓ false) rfl rfl).toR, mode⟩
+private def selfBalanceExpr (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr (leafStateΓ false).env [] (.int IntTy.u256) :=
+  ⟨(Version.Self.typedBalance (leafStateΓ false) rfl rfl).toR, mode⟩
+
+example (T : Decode.Tables) (R : Registry) (k : EnvKey) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt : Typed (leafStateΓ false) Decode.thisAddress (.address false),
+      (RawExpr.env k).orderNamed [] = .ok (.env k) ∧
+      ExprX (selfEnvTables T false) R (.env k) Decode.thisAddress ∧
+      Typed.inferN 2 (leafStateΓ false) Decode.thisAddress = some ⟨.address false, dt⟩ ∧
+      (selfAddressExpr mode).at [0] = some ⟨.contract ⟨none, "C"⟩, ⟨.this "C", mode.child 0⟩⟩ := by
+  have h := orderNamed_env_selfAddress_infer_eval (Γ := leafStateΓ false) (T := selfEnvTables T false) (R := R)
+    (funs := []) (k := k) (n := 0) rfl rfl rfl mode
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+example (T : Decode.Tables) (R : Registry) (k : EnvKey) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt : Typed (leafStateΓ false) Decode.thisBalance (.int IntTy.u256),
+      (RawExpr.env k).orderNamed [] = .ok (.env k) ∧
+      ExprX (selfEnvTables T true) R (.env k) Decode.thisBalance ∧
+      Typed.inferN 3 (leafStateΓ false) Decode.thisBalance = some ⟨.int IntTy.u256, dt⟩ ∧
+      (selfBalanceExpr mode).at [0] = some ⟨.address false, ⟨(Version.Self.typedAddress (leafStateΓ false) rfl rfl).toR, mode.child 0⟩⟩ ∧
+      (selfBalanceExpr mode).at [0, 0] = some ⟨.contract ⟨none, "C"⟩, ⟨.this "C", fun path => mode (0 :: 0 :: path)⟩⟩ := by
+  have h := orderNamed_env_selfBalance_infer_eval (Γ := leafStateΓ false) (T := selfEnvTables T true) (R := R)
+    (funs := []) (k := k) (n := 0) rfl rfl rfl mode
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1⟩
+
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob (leafStateΓ false).env) (F : Fr)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) (fuel : Nat)
+    (state : Source.St (leafStateΓ false).env) :
+    (selfAddressExpr mode).eval G F (fuel + 2) plan known (.nil, state) =
+      (.ok (.val (.address F.this)), (.nil, state)) := by cases known <;> rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob (leafStateΓ false).env) (F : Fr)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) (fuel : Nat)
+    (state : Source.St (leafStateΓ false).env) :
+    let balance := match (state.ex.world.accounts F.this).code with
+      | some _ => Source.Monetary.wordView (state.ex.world.accounts F.this).balance
+      | none => G.fixed.ledger G.balance0 state.events F.this
+    (selfBalanceExpr mode).eval G F (fuel + 3) plan known (.nil, state) =
+      (.ok (.val (intWrap IntTy.u256 balance.val)), (.nil, state)) := by cases known <;> rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob (leafStateΓ false).env) (F : Fr) :
+    (selfAddressExpr mode).eval G F 1 = EM.halt .timeout := rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob (leafStateΓ false).env) (F : Fr) :
+    (selfBalanceExpr mode).eval G F 2 = EM.halt .timeout := rfl
+example : Typed.inferN 1 (leafStateΓ false) Decode.thisAddress = none := rfl
+example : Typed.inferN 2 (leafStateΓ false) Decode.thisBalance = none := rfl
+example : Typed.inferN 2 Γ Decode.thisAddress = none := rfl
+example : Typed.inferN 3 ((leafStateΓ false).push "this" .bool) Decode.thisBalance = none := rfl
+example : Decode.env .selfAddress = none ∧ Decode.env .selfBalance = none := ⟨rfl, rfl⟩
+
+-- All five landed self-aware table entries really infer at the common horizon.
+example (k : EnvKey) :
+    ∃ source, Decode.tablesT.env k = some source ∧
+      (Typed.inferN 3 (leafStateΓ false) source).isSome = true := by
+  cases k <;> exact ⟨_, rfl, rfl⟩
+
+-- A written state leaf is not a zero-cost initializer: its closed body still needs fuel.
+example (v : Bool) (mode : Decode.AnnotatedExpr.Mode) (G : Glob (leafStateΓ true).env) (F : Fr)
+    (known : Bool) :
+    let init : Source.RInit (leafStateΓ true).env := ⟨leafFlagDecl true, .bool, rfl, .bool v⟩
+    let global := {G with prog := {G.prog with consts := fun _ => some init}}
+    (leafState true mode).eval global F 1 none known = EM.halt .timeout := by
+  cases known <;> rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower

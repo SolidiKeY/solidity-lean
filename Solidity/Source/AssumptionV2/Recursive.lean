@@ -1,7 +1,8 @@
 import Solidity.Source.AssumptionV2.Execution
 
-/-! Statement successors for recursive Source assumptions. Recursive callbacks
-remain open here until the actual decorated horizon family closes them. -/
+/-! Statement successors and closed recursive Source assumption execution.
+The open-step legacy comparisons below do not yet establish the whole-family
+legacy embedding theorem. Actual loop/callee refusal controls use the family. -/
 namespace Solidity.Source.AssumptionV2
 open Solidity.Roadmap Solidity.Source.EM
 
@@ -265,4 +266,273 @@ theorem run_legacy (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Continuatio
   old_legacy G F n nps ph plan known path calls s locals
 
 end StatementStep
+/-- The complete Eval operation family. Calldata knowledge is an argument where
+Source accepts it; dispatch and library calls retain their own Source defaults. -/
+structure Family (E : Env) where
+  expression : {Γ : RCtx} → {τ : STy} → Fr → Bool → List Nat → List Decl → RExpr E Γ τ → AM E Γ (RVal E.layout τ)
+  pair : {Γ : RCtx} → {σ τ : STy} → Fr → Bool → List Nat → List Decl → RExpr E Γ σ → RExpr E Γ τ → AM E Γ (RVal E.layout σ × RVal E.layout τ)
+  args : {Γ : RCtx} → {τs : List STy} → Fr → Bool → List Nat → List Decl → RArgs E Γ τs → AM E Γ (RVals E.layout τs)
+  converted : {Γ : RCtx} → {τs : List STy} → Fr → Bool → List Nat → List Decl → RConvArgs E Γ τs → AM E Γ (Vals E.layout τs)
+  reversed : {Γ : RCtx} → {τs : List STy} → Fr → Bool → List Nat → List Decl → RArgs E Γ τs → AM E Γ (RVals E.layout τs)
+  location : {Γ : RCtx} → {τ : STy} → Fr → Bool → List Nat → List Decl → RLVal E Γ τ → AM E Γ (Loc E.layout Γ τ)
+  builtin : {Γ : RCtx} → {σs : List STy} → Fr → Bool → List Nat → List Decl → Builtin → RArgs E Γ σs → (τ : STy) → AM E Γ (RVal E.layout τ)
+  pay : {Γ : RCtx} → Fr → Bool → List Nat → List Decl → RExpr E Γ (.address true) → RExpr E Γ (.int IntTy.u256) → AM E Γ Outcome
+  statement : {R : List STy} → {M : Bool} → {k : SCtx} → {Γ Δ : RCtx} → Fr → Bool → List Nat → List Decl → Nat → Option (Continuation E) → Stmt E R M k Γ Δ → Locals E.layout Γ → AM E [] (Out E.layout Γ Δ)
+  items : {R : List STy} → {M : Bool} → {k : SCtx} → {Γ Δ : RCtx} → Fr → Bool → List Nat → List Decl → Nat → Option (Continuation E) → Items E R M k Γ Δ → Locals E.layout Γ → AM E [] (Out E.layout Γ Δ)
+  loop : {R : List STy} → {M u : Bool} → {Γ Δ : RCtx} → Fr → Bool → List Nat → List Decl → Nat → Option (Continuation E) → ROptBool E Γ → ROptExpr E Γ → Stmt E R M ⟨true, u⟩ Γ Δ → Locals E.layout Γ → AM E [] (Out E.layout Γ Γ)
+  modifiers : Fr → Bool → (body : RBody E) → Body body → List (RModInv E body.locals) → Locals E.layout body.locals → List Nat → List Nat → List Decl → AM E [] (Locals E.layout body.locals)
+  internal : Fr → Bool → List Nat → List Decl → Decl → {ps : List STy} → Vals E.layout ps → (rs : List STy) → AM E [] (RVal E.layout (.ret rs))
+  library : Fr → List Nat → List Decl → Decl → {ps : List STy} → Vals E.layout ps → (rs : List STy) → AM E [] (Except Bytes (Vals E.layout rs))
+  address : Fr → List Nat → List Decl → Address → Word → Bytes → Bool → AM E [] Outcome
+  entry : List Nat → List Decl → Address → Address → Word → Bytes → Bool → String → Nat → (Nat × Nat × Heap E.layout) → AM E [] Outcome
+  environment : List Nat → List Decl → Nat → Bool → AM E [] Outcome
+  dispatch : Fr → List Nat → List Decl → Bytes → AM E [] Bytes
+
+namespace Family
+variable {E : Env}
+
+/-- Pure callback assembly, never an additional evaluation/fuel step. -/
+def arguments (ops : Family E) (F : Fr) (known : Bool) (calls : List Decl) {Γ : RCtx} : ArgumentHandler E Γ :=
+  fun path request => match request with
+  | .expr e => ops.expression F known path calls e
+  | .args es => ops.args F known path calls es
+  | .converted es => ops.converted F known path calls es
+  | .reversed es => ops.reversed F known path calls es
+
+def expressionCalls (ops : Family E) (F : Fr) (known : Bool) (calls : List Decl) : ExpressionCalls E where
+  arguments := ops.arguments F known calls
+  pair path _ _ a b := ops.pair F known path calls a b
+  location path _ l := ops.location F known path calls l
+  builtin path _ b args τ := ops.builtin F known path calls b args τ
+  internal path d _ values rs := ops.internal F known path calls d values rs
+  address path a value input static := ops.address F path calls a value input static
+  pay path a value := ops.pay F known path calls a value
+
+def blockCalls (ops : Family E) (known : Bool) : BlockCalls E where
+  expression F path calls e := ops.expression F known path calls e
+  statement F path calls nps ph s locals := ops.statement F known path calls nps ph s locals
+
+def itemsCalls (ops : Family E) (known : Bool) : ItemsCalls E where
+  toBlockCalls := ops.blockCalls known
+  items F path calls nps ph s locals := ops.items F known path calls nps ph s locals
+
+def forCalls (ops : Family E) (known : Bool) : ForCalls E where
+  toBlockCalls := ops.blockCalls known
+  loop F path calls nps ph cond post body locals := ops.loop F known path calls nps ph cond post body locals
+
+def resume (ops : Family E) (F : Fr) (known : Bool) : Resume E :=
+  fun cont locals => ops.modifiers F known cont.body cont.decorated cont.rest locals cont.bodyPath cont.modsPath cont.calls
+
+def statementCalls (ops : Family E) (known : Bool) : StatementCalls E where
+  toItemsCalls := ops.itemsCalls known
+  loop F path calls nps ph cond post body locals := ops.loop F known path calls nps ph cond post body locals
+  converted F path calls args := ops.converted F known path calls args
+  library F path calls d _ values rs := ops.library F path calls d values rs
+  address F path calls a value input static := ops.address F path calls a value input static
+  resume F := ops.resume F known
+
+def modifierCalls (ops : Family E) (F : Fr) (known : Bool) (calls : List Decl) : ModifierCalls E where
+  arguments path args := ops.converted F known path calls args
+  items path active nps ph s locals := ops.items F known path active nps ph s locals
+
+/-- The declaration is pushed only after the actual lookup and frame checks
+reach body entry. Arbitrary initial placeholders do not require such a lookup. -/
+def bodyCall (ops : Family E) (G : Glob E) (program : Program G.prog) (calls : List Decl) : BodyCall G :=
+  fun path F known d b found locals =>
+    ops.modifiers F known b (program.body d b found) b.mods locals (path ++ [0]) (path ++ [1]) (calls ++ [d])
+
+def addressCalls (ops : Family E) (calls : List Decl) : AddressCalls E where
+  enter path a sender value input static c depth saved := ops.entry path calls a sender value input static c depth saved
+  environment path depth static := ops.environment path calls depth static
+
+def dispatchCalls (ops : Family E) (G : Glob E) (program : Program G.prog)
+    (F : Fr) (calls : List Decl) : DispatchCalls G where
+  expression path _ _ e := ops.expression F true path calls e
+  internal path d _ values rs := ops.internal F true path calls d values rs
+  body path d b found locals := ops.bodyCall G program calls path F true d b found locals
+
+/-- Zero fuel preserves the original ordinary timeout category for every field. -/
+def zero : Family E where
+  expression _ _ _ _ _ := AM.halt .timeout
+  pair _ _ _ _ _ _ := AM.halt .timeout
+  args _ _ _ _ _ := AM.halt .timeout
+  converted _ _ _ _ _ := AM.halt .timeout
+  reversed _ _ _ _ _ := AM.halt .timeout
+  location _ _ _ _ _ := AM.halt .timeout
+  builtin _ _ _ _ _ _ _ := AM.halt .timeout
+  pay _ _ _ _ _ _ := AM.halt .timeout
+  statement _ _ _ _ _ _ _ _ := AM.halt .timeout
+  items _ _ _ _ _ _ _ _ := AM.halt .timeout
+  loop _ _ _ _ _ _ _ _ _ _ := AM.halt .timeout
+  modifiers _ _ _ _ _ _ _ _ _ := AM.halt .timeout
+  internal _ _ _ _ _ _ _ _ := AM.halt .timeout
+  library _ _ _ _ _ _ _ := AM.halt .timeout
+  address _ _ _ _ _ _ _ := AM.halt .timeout
+  entry _ _ _ _ _ _ _ _ _ _ := AM.halt .timeout
+  environment _ _ _ _ := AM.halt .timeout
+  dispatch _ _ _ _ := AM.halt .timeout
+
+/-- Every recursive edge selects the predecessor family. No legacy evaluator is
+used as a callback, including calls inside guard evaluation and reentrant calls. -/
+def successor (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n : Nat) (ops : Family E) : Family E where
+  expression F known path calls e := ExpressionStep.run G F n known (ops.expressionCalls F known calls) path e
+  pair F known path calls a b := ArgumentStep.pair G.pipeline (ops.arguments F known calls) path a b
+  args F known path calls es := ArgumentStep.args (ops.arguments F known calls) path es
+  converted F known path calls es := ArgumentStep.converted F n (ops.arguments F known calls) path es
+  reversed F known path calls es := ArgumentStep.reversed (ops.arguments F known calls) path es
+  location F known path calls l := ArgumentStep.location F n (ops.arguments F known calls) path l
+  builtin F known path calls b args τ := BuiltinStep.run G F n (ops.arguments F known calls) path b args τ
+  pay F known path calls a value := PaymentStep.run (ops.expressionCalls F known calls) path a value
+  statement F known path calls nps ph s locals := StatementStep.run G F n nps ph plan known (ops.statementCalls known) path calls s locals
+  items F known path calls nps ph s locals := ItemsStep.run G F nps ph plan known (ops.itemsCalls known) path calls s locals
+  loop F known path calls nps ph cond post body locals := ForStep.run (ops.forCalls known) F nps ph path calls cond post body locals
+  modifiers F known b decorated mods locals bodyPath modsPath calls := ModifierStep.run G F program (ops.modifierCalls F known calls) b decorated mods locals bodyPath modsPath calls
+  internal F known path calls d _ values rs := InternalStep.run G F n known (ops.bodyCall G program calls) path d values rs
+  library F path calls d _ values rs := LibraryStep.run G F n plan (fun child frame known decl _ vs rs => ops.internal frame known child calls decl vs rs) path d values rs
+  address F path calls a value input static := AddressStep.run G F plan (ops.addressCalls calls) path a value input static
+  entry path calls a sender value input static c depth saved := EntryStep.run plan (fun child F input => ops.dispatch F child calls input) path a sender value input static c depth saved
+  environment path calls depth static := EnvironmentStep.run G plan (ops.addressCalls calls) path depth static
+  dispatch F path calls input := DispatchStep.run G F n (ops.dispatchCalls G program F calls) path input
+
+end Family
+
+/-- Closed recursive Source execution over the actual decorated runtime program.
+This definition alone does not assert preservation or horizon stability. -/
+def family {E : Env} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) : Nat → Family E
+  | 0 => Family.zero
+  | n + 1 => Family.successor G program plan n (family G program plan n)
+
+namespace FamilyExamples
+variable {E : Env}
+
+def loopGuard (E : Env) : Guard E [.bool] := ⟨"after-loop-mutation", .local .here⟩
+def loopItems (E : Env) : Items E [] false .body [.bool] [.bool] :=
+  .stmt (.whileLoop (.local .here) (.block (.stmt
+    (.legacy (.expr (.assign (.local .here) (.bool false))))
+    (.assume (loopGuard E) .nil)))) .nil
+
+/-- The guard is initially true. Actual loop-body assignment makes it false
+before its first visit; this is execution of the closed decorated family. -/
+theorem loop_refusal (G : Glob E) (F : Fr) (state : St E) :
+    let next : Items E [] false ⟨true, false⟩ [.bool] [.bool] := .nil
+    let point : Point E [.bool] := ⟨.items (loopGuard E) next, [0, 1, 0, 1], [], G, F, 0, none, none, true⟩
+    let atGuard : State E [.bool] := (.cons (.bool false) .nil, state)
+    ((family G (Program.legacy G.prog) none 12).items F true [] [] 0 none (loopItems E)
+      (.cons (.bool true) .nil)).run (.nil, state) =
+      (.error (.refused ⟨[.bool], point, atGuard, atGuard⟩), (.nil, state)) := by rfl
+
+/-- With the condition initially false the body is not entered. -/
+theorem loop_skipped (G : Glob E) (F : Fr) (state : St E) :
+    ((family G (Program.legacy G.prog) none 12).items F true [] [] 0 none (loopItems E)
+      (.cons (.bool false) .nil)).run (.nil, state) =
+      (.ok (.normal (.cons (.bool false) .nil)), (.nil, state)) := by rfl
+
+def calleeDecl : Decl := ⟨.function, "callee", none, false,
+  .function (.ident "callee") .nil (some .internal) none .nil false none .nil (.some (.block .nil))⟩
+def calleeBody (E : Env) : RBody E := ⟨[], [], false, [], [], .nil, []⟩
+def calleeGlob (G : Glob E) : Glob E := { G with prog := { G.prog with body := fun _ => some (calleeBody E) } }
+def calleeGuard (E : Env) : Guard E [] := ⟨"entered-callee", .bool false⟩
+def calleeProgram (G : Glob E) : Program (calleeGlob G).prog where
+  body _ b found := by
+    have same : calleeBody E = b := Option.some.inj found
+    subst b
+    exact ⟨.assume (calleeGuard E) .nil, rfl⟩
+  ctor := (Program.legacy (calleeGlob G).prog).ctor
+
+/-- Actual typed call syntax enters the looked-up decorated body. The receipt
+records the resolved declaration and the checked callee frame. -/
+theorem callee_refusal (G : Glob E) (F : Fr) (state : St E) :
+    let next : Items E [] false .body [] [] := .nil
+    let point : Point E [] := ⟨.items (calleeGuard E) next, [1, 0, 0], [calleeDecl],
+      calleeGlob G, { F with checked := true }, 0, none, none, true⟩
+    ((family (calleeGlob G) (calleeProgram G) none 8).expression F true [] []
+      (.call calleeDecl (by rfl) .nil : RExpr E [] (.ret []))).run (.nil, state) =
+      (.error (.refused ⟨[], point, (.nil, state), (.nil, state)⟩), (.nil, state)) := by rfl
+
+/-- Zero fuel never becomes refusal, even for an annotated input. -/
+theorem items_timeout {R M k Γ Δ} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl) (nps : Nat) (ph : Option (Continuation E))
+    (items : Items E R M k Γ Δ) (locals : Locals E.layout Γ) (state : State E []) :
+    ((family G program plan 0).items F known path calls nps ph items locals).run state =
+      (.error (.source .timeout), state) := by rfl
+
+/-- True guards thread their mutation through actual closed item execution. -/
+theorem true_completion (G : Glob E) (F : Fr) (state : St E) :
+    let items : Items E [] false .body [.bool] [.bool] :=
+      .assume ⟨"true", .assign (.local .here) (.bool true)⟩ .nil
+    ((family G (Program.legacy G.prog) none 8).items F true [] [] 0 none items
+      (.cons (.bool false) .nil)).run (.nil, state) =
+      (.ok (.normal (.cons (.bool true) .nil)), (.nil, state)) := by rfl
+
+/-- The closed family retains ordinary assert panic and revert bytes. -/
+theorem ordinary_failures (G : Glob E) (F : Fr) (state : St E) :
+    let panic : Items E [] false .body [] [] := .legacy (.stmt (.expr (.builtin .assert (.cons (.bool false) .nil) rfl)) .nil)
+    let revert : Items E [] false .body [] [] := .legacy (.stmt (.expr (.builtin .revert .nil rfl)) .nil)
+    ((family G (Program.legacy G.prog) none 12).items F true [] [] 0 none panic .nil).run (.nil, state) =
+      (.error (.source (.revert (panicData .assert))), (.nil, state)) ∧
+    ((family G (Program.legacy G.prog) none 12).items F true [] [] 0 none revert .nil).run (.nil, state) =
+      (.error (.source (.revert [])), (.nil, state)) := by exact ⟨rfl, rfl⟩
+
+theorem ordinary_stuck (G : Glob E) (F : Fr) (state : St E) :
+    let items : Items E [] false .body [] [] := .legacy (.stmt (.expr (.unary .neg (.bool true))) .nil)
+    ((family G (Program.legacy G.prog) none 8).items F true [] [] 0 none items .nil).run (.nil, state) =
+      (.error (.source (.stuck "boolean unary")), (.nil, state)) := by rfl
+
+end FamilyExamples
+
+/-! Internal legacy-induction witnesses. These describe absence of annotations,
+not admission conditions: every original syntax/body/placeholder embeds below.
+Composite cases are required because loop execution reconstructs recursive syntax. -/
+mutual
+  def Stmt.Unannotated {E R M k Γ Δ} : Stmt E R M k Γ Δ → Prop
+    | .legacy _ => True
+    | .assume _ _ => False
+    | .block items => items.Unannotated
+    | .ifThen _ yes => yes.Unannotated
+    | .ifElse _ yes no => yes.Unannotated ∧ no.Unannotated
+    | .whileLoop _ body => body.Unannotated
+    | .doWhile body _ => body.Unannotated
+    | .forLoop init _ _ body => init.Unannotated ∧ body.Unannotated
+    | .tryCall _ _ _ _ ok _ cat => ok.Unannotated ∧ cat.Unannotated
+    | .tryLibrary _ _ _ _ ok cat => ok.Unannotated ∧ cat.Unannotated
+  def Items.Unannotated {E R M k Γ Δ} : Items E R M k Γ Δ → Prop
+    | .legacy _ | .nil => True
+    | .assume _ _ => False
+    | .stmt first rest => first.Unannotated ∧ rest.Unannotated
+    | .unchecked body rest => body.Unannotated ∧ rest.Unannotated
+end
+
+def Body.Unannotated {E} {original : RBody E} (body : Body original) : Prop := body.items.Unannotated
+def Continuation.Unannotated {E} (cont : Continuation E) : Prop := cont.decorated.Unannotated
+def Program.Unannotated {E} {original : Solidity.Source.Program E} (program : Program original) : Prop :=
+  (∀ d b found, (program.body d b found).Unannotated) ∧
+  (∀ name b found, (program.ctor name b found).Unannotated)
+
+theorem Stmt.unannotated_legacy {E R M k Γ Δ} (s : RStmt E R M k Γ Δ) :
+    (Stmt.legacy s).Unannotated := True.intro
+theorem Items.unannotated_legacy {E R M k Γ Δ} (items : RItems E R M k Γ Δ) :
+    (Items.legacy items).Unannotated := True.intro
+theorem Body.unannotated_legacy {E} (body : RBody E) : (Body.legacy body).Unannotated := True.intro
+theorem Program.unannotated_legacy {E} (program : Solidity.Source.Program E) :
+    (Program.legacy program).Unannotated := ⟨fun _ _ _ => True.intro, fun _ _ _ => True.intro⟩
+theorem Continuation.unannotated_ofSource {E} (ph : Solidity.Source.Ph E)
+    (bodyPath modsPath : List Nat) (calls : List Decl) :
+    (Continuation.ofSource ph bodyPath modsPath calls).Unannotated := True.intro
+
+/-- The witness survives a reconstructed loop, not just a literal legacy wrapper. -/
+example {E R M l u Γ Δ} (cond : RExpr E Γ .bool) (body : RStmt E R M ⟨true, u⟩ Γ Δ) :
+    (Stmt.whileLoop (l := l) cond (.legacy body)).Unannotated ∧
+    (Items.stmt (.doWhile (l := l) (.legacy body) cond) (.legacy (.nil))).Unannotated :=
+  ⟨Stmt.unannotated_legacy body, Stmt.unannotated_legacy body, Items.unannotated_legacy .nil⟩
+
+/-- Arbitrary initial placeholders need no lookup, modifier-suffix or local-equality premise. -/
+example {E} (program : Solidity.Source.Program E) (ph : Solidity.Source.Ph E)
+    (bodyPath modsPath : List Nat) (calls : List Decl) :
+    (Program.legacy program).Unannotated ∧ (Body.legacy ph.body).Unannotated ∧
+    (Continuation.ofSource ph bodyPath modsPath calls).Unannotated ∧
+    (Continuation.ofSource ph bodyPath modsPath calls).erase = ph :=
+  ⟨Program.unannotated_legacy program, Body.unannotated_legacy ph.body,
+    Continuation.unannotated_ofSource ph bodyPath modsPath calls, Continuation.erase_ofSource ph bodyPath modsPath calls⟩
+
 end Solidity.Source.AssumptionV2

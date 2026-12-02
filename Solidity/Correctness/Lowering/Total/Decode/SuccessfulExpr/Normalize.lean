@@ -786,6 +786,155 @@ theorem orderNamed_leaf {funs : List (Name × FunDecl)} {e : RawExpr}
     e.orderNamed funs = .ok e := by
   cases e <;> cases leaf <;> rw [orderNamed_children rfl] <;> rfl
 
+/-- Boolean leaves use the actual positive-fuel Source branch and complete EM. -/
+theorem orderNamed_bool_infer_eval {funs} (v : Bool) (n : Nat) (mode : AnnotatedExpr.Mode) :
+    let dt : Typed Γ (.lit (.bool v)) .bool := .bool v
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys .bool := ⟨dt.toR, mode⟩
+    (RawExpr.bool v).orderNamed funs = .ok (.bool v) ∧
+      ExprX T R (.bool v) (.lit (.bool v)) ∧
+      Typed.inferN (n + 1) Γ (.lit (.bool v)) = some ⟨.bool, dt⟩ ∧ built.at [0] = none ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = pure (.val (.bool v))) := by
+  refine ⟨orderNamed_leaf trivial, .bool v, rfl, rfl, ?_⟩
+  intro G F fuel plan known
+  cases known <;> rfl
+
+/-- Numeric leaves retain the actual literal rational, without a word-size bound. -/
+theorem orderNamed_num_infer_eval {funs} (k n : Nat) (mode : AnnotatedExpr.Mode) :
+    let q := (Source.NumLit.dec k 0 0).value
+    let dt : Typed Γ (Decode.num k) (.rational q) := .const rfl rfl rfl
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.rational q) := ⟨dt.toR, mode⟩
+    (RawExpr.num k).orderNamed funs = .ok (.num k) ∧ ExprX T R (.num k) (Decode.num k) ∧
+      Typed.inferN (n + 1) Γ (Decode.num k) = some ⟨.rational q, dt⟩ ∧ built.at [0] = none ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = pure (.const q)) := by
+  refine ⟨orderNamed_leaf trivial, .num k, rfl, rfl, ?_⟩
+  intro G F fuel plan known
+  cases known <;> rfl
+
+/-- A local leaf uses actual name/slot resolution, retaining the calldata guard. -/
+theorem orderNamed_local_infer_eval {funs x i τ n}
+    (resolved : Γ.resolve x = some (.loc i)) (slot : Γ.tys[i]? = some τ)
+    (mode : AnnotatedExpr.Mode) :
+    let dt : Typed Γ (.ident x) τ := .loc resolved slot
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys τ := ⟨dt.toR, mode⟩
+    (RawExpr.name x).orderNamed funs = .ok (.name x) ∧ ExprX T R (.name x) (.ident x) ∧
+      Typed.inferN (n + 1) Γ (.ident x) = some ⟨τ, dt⟩ ∧ built.at [0] = none ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ
+          (do return .val ((← Source.EM.locals).get (Source.Idx.ofGet? Γ.tys i slot)))) := by
+  refine ⟨orderNamed_leaf trivial, .name x, ArgumentInference.inferN_loc resolved slot, rfl, ?_⟩
+  intro G F fuel plan known
+  change Source.withLibraryCalldata known τ (Source.withLibraryCalldata known τ _) = Source.withLibraryCalldata known τ _
+  cases known <;> simp only [Source.withLibraryCalldata] <;> first | rfl | (split <;> rfl)
+
+/-- State leaves preserve constant initializer delegation and storage read/reference
+branches. Initializers are not children of the written expression's mode tree. -/
+theorem orderNamed_state_infer_eval {funs x d τ n}
+    (resolved : Γ.resolve x = some (.decls [d])) (variableType : d.varTy Γ.env = some τ)
+    (mode : AnnotatedExpr.Mode) :
+    let dt : Typed Γ (.ident x) τ := .state resolved variableType
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys τ := ⟨dt.toR, mode⟩
+    (RawExpr.name x).orderNamed funs = .ok (.name x) ∧ ExprX T R (.name x) (.ident x) ∧
+      Typed.inferN (n + 1) Γ (.ident x) = some ⟨τ, dt⟩ ∧ built.at [0] = none ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known =
+          Source.evalE G {F with checked := mode []} (fuel + 1)
+            (.state d variableType) plan known) := by
+  refine ⟨orderNamed_leaf trivial, .name x, inferN_state resolved variableType, rfl, ?_⟩
+  intro G F fuel plan known
+  change Source.withLibraryCalldata known τ (Source.withLibraryCalldata known τ _) = Source.withLibraryCalldata known τ _
+  cases known <;> simp only [Source.withLibraryCalldata] <;> first | rfl | (split <;> rfl)
+
+/-- `this` is inferred from actual builtin resolution and scope, not its spelling alone. -/
+theorem orderNamed_this_infer_eval {funs c n}
+    (resolved : Γ.resolve "this" = some (.builtin .this)) (scope : Γ.scope = some c)
+    (mode : AnnotatedExpr.Mode) :
+    let τ := STy.contract ⟨none, c⟩
+    let dt : Typed Γ (.ident "this") τ := .this resolved scope
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys τ := ⟨dt.toR, mode⟩
+    (RawExpr.name "this").orderNamed funs = .ok (.name "this") ∧
+      ExprX T R (.name "this") (.ident "this") ∧
+      Typed.inferN (n + 1) Γ (.ident "this") = some ⟨τ, dt⟩ ∧ built.at [0] = none ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = pure (.val (.contract F.this))) := by
+  refine ⟨orderNamed_leaf trivial, .name "this", inferN_this resolved scope, rfl, ?_⟩
+  intro G F fuel plan known
+  cases known <;> rfl
+
+/-- Environment tables remain arbitrary: an actual magic spelling and live Source
+resolution/status/type/value guards derive the leaf, without child inference. -/
+theorem orderNamed_env_magic_infer_eval {funs k g m b τ feature n}
+    (spelled : T.env k = some (.member (.ident g) m))
+    (resolved : Γ.resolve g = some (.builtin b))
+    (admitted : b.memberStatus m = some (.admitted feature)) (memberType : b.memberTy m = some τ)
+    (valueGuard : (b == .msg && m == "value" && !Γ.msgValue) = false)
+    (mode : AnnotatedExpr.Mode) :
+    let dt : Typed Γ (.member (.ident g) m) τ := .magic resolved admitted memberType valueGuard
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys τ := ⟨dt.toR, mode⟩
+    (RawExpr.env k).orderNamed funs = .ok (.env k) ∧
+      ExprX T R (.env k) (.member (.ident g) m) ∧
+      Typed.inferN (n + 1) Γ (.member (.ident g) m) = some ⟨τ, dt⟩ ∧ built.at [0] = none ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ
+          (match (motive := (b : Source.Builtin) → (m : String) → (r : STy) → Source.EM Γ.env Γ.tys (Source.RVal Γ.env.layout r)) b, m, τ with
+          | .msg, "sender", .address _ => pure (.val (.address F.sender))
+          | .msg, "value", .int t => do return .val (← Source.EM.lift (Source.mkInt t F.value.val))
+          | .block, "timestamp", .int t => do return .val (← Source.EM.lift (Source.mkInt t G.timestamp.val))
+          | _, _, _ => Source.EM.halt (.stuck "magic member"))) := by
+  refine ⟨orderNamed_leaf trivial, .env spelled,
+    inferN_magic resolved admitted memberType valueGuard, rfl, ?_⟩
+  intro G F fuel plan known
+  unfold Source.Builtin.memberTy at memberType
+  split at memberType <;> cases memberType <;> cases known <;> rfl
+
+/-- An arbitrary environment table may select the self-address spelling.
+Actual builtin/scope resolution derives inference; the real cast child and its
+entire mode subtree remain, without a raw-key faithfulness assumption. -/
+theorem orderNamed_env_selfAddress_infer_eval {funs k c n}
+    (spelled : T.env k = some Decode.thisAddress)
+    (resolved : Γ.resolve "this" = some (.builtin .this)) (scope : Γ.scope = some c)
+    (mode : AnnotatedExpr.Mode) :
+    let dt := Version.Self.typedAddress Γ resolved scope
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.address false) := ⟨dt.toR, mode⟩
+    (RawExpr.env k).orderNamed funs = .ok (.env k) ∧ ExprX T R (.env k) Decode.thisAddress ∧
+      Typed.inferN (n + 2) Γ Decode.thisAddress = some ⟨.address false, dt⟩ ∧
+      built.at [0] = some ⟨.contract ⟨none, c⟩, ⟨.this c, mode.child 0⟩⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 2) plan known = pure (.val (.address F.this))) := by
+  refine ⟨orderNamed_leaf trivial, .env spelled, inferN_thisAddress resolved scope, rfl, ?_⟩
+  intro G F fuel plan known
+  cases known <;> rfl
+
+/-- The selected own-balance spelling retains the actual address cast and both
+mode subtrees. Complete state observations preserve world-code/ledger dispatch. -/
+theorem orderNamed_env_selfBalance_infer_eval {funs k c n}
+    (spelled : T.env k = some Decode.thisBalance)
+    (resolved : Γ.resolve "this" = some (.builtin .this)) (scope : Γ.scope = some c)
+    (mode : AnnotatedExpr.Mode) :
+    let address := Version.Self.typedAddress Γ resolved scope
+    let dt := Version.Self.typedBalance Γ resolved scope
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.int Source.IntTy.u256) := ⟨dt.toR, mode⟩
+    (RawExpr.env k).orderNamed funs = .ok (.env k) ∧ ExprX T R (.env k) Decode.thisBalance ∧
+      Typed.inferN (n + 3) Γ Decode.thisBalance = some ⟨.int Source.IntTy.u256, dt⟩ ∧
+      built.at [0] = some ⟨.address false, ⟨address.toR, mode.child 0⟩⟩ ∧
+      built.at [0, 0] = some ⟨.contract ⟨none, c⟩, ⟨.this c, fun path => mode (0 :: 0 :: path)⟩⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+        (locals : Source.Locals Γ.env.layout Γ.tys) (state : Source.St Γ.env),
+        built.eval G F (fuel + 3) plan known (locals, state) =
+          (.ok (.val (Source.intWrap Source.IntTy.u256 (Version.Relation.ownBalance G F state).val)), (locals, state))) := by
+  refine ⟨orderNamed_leaf trivial, .env spelled, inferN_thisBalance resolved scope, rfl, rfl, ?_⟩
+  intro G F fuel plan known locals state
+  cases known <;> rfl
+
 /-- Unshadowed modular builtins normalize their actual recursive children. -/
 theorem orderNamed_modular {funs f op a b k a' b' k' sa sb sk}
     (hs : funs.any (fun p : Name × FunDecl => p.1 == f) = false)
