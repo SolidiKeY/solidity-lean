@@ -1,8 +1,9 @@
 import Solidity.Source.AssumptionV2.Execution
 
 /-! Statement successors and closed recursive Source assumption execution.
-The open-step legacy comparisons below do not yet establish the whole-family
-legacy embedding theorem. Actual loop/callee refusal controls use the family. -/
+The closed family preserves every legacy execution and its exact full state at
+the same horizon. Actual loop/callee refusal controls use this family; generic
+reached-site and runtime-entry provenance remains a separate proof obligation. -/
 namespace Solidity.Source.AssumptionV2
 open Solidity.Roadmap Solidity.Source.EM
 
@@ -919,5 +920,194 @@ example {E R M k Γ Δ} (G : Glob E) (program : Program G.prog) (F : Fr)
   change AM.forget ((Family.zero.items F known [] [] nps _ (.legacy s) locals).run state) = _
   rw [base, AM.lift_run, AM.forget_inject]
   cases ph <;> rfl
+
+namespace LegacyFamily
+variable {E : Env} {G : Glob E} {plan : FailureExecution.RuntimePlan} {n : Nat} {ops : Family E}
+
+theorem arguments (h : LegacyFamily G plan n ops) (F : Fr) (known : Bool) (calls : List Decl) {Γ : RCtx} :
+    (@Family.arguments E ops F known calls Γ) = (@ArgumentStep.legacyHandler E Γ G F n plan known) := by
+  funext α path request
+  cases request <;> first | exact h.expression _ _ _ _ _ | exact h.args _ _ _ _ _ |
+    exact h.converted _ _ _ _ _ | exact h.reversed _ _ _ _ _
+
+theorem expressionCalls (h : LegacyFamily G plan n ops) (F : Fr) (known : Bool) (calls : List Decl) :
+    ops.expressionCalls F known calls = ExpressionStep.legacy G F n plan known := by
+  unfold Family.expressionCalls ExpressionStep.legacy
+  congr 1
+  · funext Γ; exact h.arguments F known calls
+  · funext Γ path σ τ a b; exact h.pair F known path calls a b
+  · funext Γ path τ l; exact h.location F known path calls l
+  · funext Γ path σs b args τ; exact h.builtin F known path calls b args τ
+  · funext path d ps values rs; exact h.internal F known path calls d values rs
+  · funext path a value input static; exact h.address F path calls a value input static
+  · funext Γ path a value; exact h.pay F known path calls a value
+
+theorem blockCalls (h : LegacyFamily G plan n ops) (known : Bool) (nps : Nat)
+    (ph : Option (Continuation E)) (hp : Continuation.UnannotatedOption ph) :
+    BlockCalls.UnannotatedEq (ops.blockCalls known) (BlockCalls.legacy G n plan known) nps ph where
+  expression F path calls e := h.expression F known path calls e
+  statement F path calls s clean locals := h.statement F known path calls nps ph s hp clean locals
+
+theorem itemsCalls (h : LegacyFamily G plan n ops) (known : Bool) (nps : Nat)
+    (ph : Option (Continuation E)) (hp : Continuation.UnannotatedOption ph) :
+    ItemsStep.UnannotatedEq (ops.itemsCalls known) (ItemsStep.legacy G n plan known) nps ph where
+  block := h.blockCalls known nps ph hp
+  items F path calls s clean locals := h.items F known path calls nps ph s hp clean locals
+
+theorem forCalls (h : LegacyFamily G plan n ops) (known : Bool) (nps : Nat)
+    (ph : Option (Continuation E)) (hp : Continuation.UnannotatedOption ph) :
+    ForStep.UnannotatedEq (ops.forCalls known) (ForStep.legacy G n plan known) nps ph where
+  block := h.blockCalls known nps ph hp
+  loop F path calls cond post body clean locals := h.loop F known path calls nps ph cond post body hp clean locals
+
+theorem statementCalls (h : LegacyFamily G plan n ops) (known : Bool) (nps : Nat)
+    (ph : Option (Continuation E)) (hp : Continuation.UnannotatedOption ph) :
+    StatementStep.UnannotatedEq (ops.statementCalls known) (StatementStep.legacy G n plan known) nps ph where
+  items := h.itemsCalls known nps ph hp
+  loop F path calls cond post body clean locals := h.loop F known path calls nps ph cond post body hp clean locals
+  converted F path calls args := h.converted F known path calls args
+  library F path calls d values rs := h.library F path calls d values rs
+  address F path calls a value input static := h.address F path calls a value input static
+  resume F cont clean locals := h.modifiers F known cont.body cont.decorated clean cont.rest locals cont.bodyPath cont.modsPath cont.calls
+
+theorem modifierCalls (h : LegacyFamily G plan n ops) (F : Fr) (known : Bool) (calls : List Decl) :
+    ModifierStep.UnannotatedEq (ops.modifierCalls F known calls) (ModifierStep.legacy G F n plan known) where
+  arguments path args := h.converted F known path calls args
+  items path active nps ph s clean hp locals := h.items F known path active nps ph s hp clean locals
+
+theorem bodyCall (h : LegacyFamily G plan n ops) (program : Program G.prog) (hp : program.Unannotated)
+    (calls : List Decl) : ops.bodyCall G program calls = InternalStep.legacy G n plan := by
+  funext path F known d b found locals
+  exact h.modifiers F known b (program.body d b found) (hp.1 d b found) b.mods locals (path ++ [0]) (path ++ [1]) (calls ++ [d])
+
+theorem addressCalls (h : LegacyFamily G plan n ops) (calls : List Decl) :
+    ops.addressCalls calls = AddressStep.legacy G n plan := by
+  unfold Family.addressCalls AddressStep.legacy
+  congr 1
+  · funext path a sender value input static c depth saved; exact h.entry path calls a sender value input static c depth saved
+  · funext path depth static; exact h.environment path calls depth static
+
+theorem dispatchCalls (h : LegacyFamily G plan n ops) (program : Program G.prog) (hp : program.Unannotated)
+    (F : Fr) (calls : List Decl) : ops.dispatchCalls G program F calls = DispatchStep.legacy G F n plan := by
+  unfold Family.dispatchCalls DispatchStep.legacy
+  rw [h.bodyCall program hp calls]
+  congr 1
+  · funext path Γ τ e; exact h.expression F true path calls e
+  · funext path d ps values rs; exact h.internal F true path calls d values rs
+
+/-- Every recursive callback is discharged by the same-horizon induction
+hypothesis. No callback equation is imposed on the final legacy input domain. -/
+theorem successor (h : LegacyFamily G plan n ops) (program : Program G.prog) (hp : program.Unannotated) :
+    LegacyFamily G plan (n + 1) (Family.successor G program plan n ops) where
+  expression F known path calls e := by
+    simpa only [Family.successor, h.expressionCalls] using ExpressionStep.run_legacy G F n plan known path e
+  pair F known path calls a b := by
+    simpa only [Family.successor, h.arguments] using ArgumentStep.pair_legacy G F n plan known path a b
+  args F known path calls es := by
+    simpa only [Family.successor, h.arguments] using ArgumentStep.args_legacy G F n plan known path es
+  converted F known path calls es := by
+    simpa only [Family.successor, h.arguments] using ArgumentStep.converted_legacy G F n plan known path es
+  reversed F known path calls es := by
+    simpa only [Family.successor, h.arguments] using ArgumentStep.reversed_legacy G F n plan known path es
+  location F known path calls l := by
+    simpa only [Family.successor, h.arguments] using ArgumentStep.location_legacy G F n plan known path l
+  builtin F known path calls b args τ := by
+    simpa only [Family.successor, h.arguments] using BuiltinStep.run_legacy G F n plan known path b args τ
+  pay F known path calls a value := by
+    simpa only [Family.successor, h.expressionCalls] using PaymentStep.run_legacy G F n plan known path a value
+  statement F known path calls nps ph s hph clean locals := by
+    simpa only [Family.successor] using StatementStep.run_unannotated G F n nps ph hph plan known
+      (ops.statementCalls known) (h.statementCalls known nps ph hph) path calls s clean locals
+  items F known path calls nps ph s hph clean locals := by
+    simpa only [Family.successor] using ItemsStep.run_unannotated G F n nps ph plan known
+      (ops.itemsCalls known) (h.itemsCalls known nps ph hph) path calls s clean locals
+  loop F known path calls nps ph cond post body hph clean locals := by
+    simpa only [Family.successor] using ForStep.run_unannotated G F n nps ph plan known
+      (ops.forCalls known) (h.forCalls known nps ph hph) path calls cond post body clean locals
+  modifiers F known b decorated clean mods locals bodyPath modsPath calls := by
+    simpa only [Family.successor] using ModifierStep.run_unannotated G F n plan known program hp
+      (ops.modifierCalls F known calls) (h.modifierCalls F known calls) b decorated clean mods locals bodyPath modsPath calls
+  internal F known path calls d values rs := by
+    simpa only [Family.successor, h.bodyCall program hp calls] using InternalStep.run_legacy G F n plan known path d values rs
+  library F path calls d values rs := by
+    simpa only [Family.successor, h.internal, LibraryStep.legacy] using LibraryStep.run_legacy G F n plan path d values rs
+  address F path calls a value input static := by
+    simpa only [Family.successor, h.addressCalls] using AddressStep.run_legacy G F n plan path a value input static
+  entry path calls a sender value input static c depth saved := by
+    simpa only [Family.successor, h.dispatch] using EntryStep.run_legacy G n plan path a sender value input static c depth saved
+  environment path calls depth static := by
+    simpa only [Family.successor, h.addressCalls] using EnvironmentStep.run_legacy G n plan path depth static
+  dispatch F path calls input := by
+    simpa only [Family.successor, h.dispatchCalls program hp F calls] using DispatchStep.run_legacy G F n plan path input
+
+end LegacyFamily
+
+/-- The actual closed family preserves every unannotated execution at exactly
+the original horizon, including arbitrary retained continuations and failures. -/
+theorem family_legacy {E} (G : Glob E) (program : Program G.prog) (hp : program.Unannotated)
+    (plan : FailureExecution.RuntimePlan) (n : Nat) : LegacyFamily G plan n (family G program plan n) := by
+  induction n with
+  | zero => exact LegacyFamily.zero G plan
+  | succ n ih => exact ih.successor program hp
+
+/-- Unrestricted embedding of every original item execution. All initial
+placeholders, runtime plans, calldata knowledge and structural metadata remain
+quantified; the internal cleanliness witnesses are discharged by construction. -/
+theorem family_items_legacy {E R M k Γ Δ} (G : Glob E) (F : Fr) (n nps : Nat)
+    (ph : Option (Solidity.Source.Ph E)) (plan : FailureExecution.RuntimePlan) (known : Bool)
+    (path bodyPath modsPath : List Nat) (calls : List Decl) (s : RItems E R M k Γ Δ)
+    (locals : Locals E.layout Γ) :
+    (family G (Program.legacy G.prog) plan n).items F known path calls nps
+      (ph.map (fun p => Continuation.ofSource p bodyPath modsPath calls)) (.legacy s) locals =
+      AM.lift (execItems G F n nps ph s locals plan known) := by
+  have legacy := (family_legacy G (Program.legacy G.prog) (Program.unannotated_legacy G.prog) plan n).items
+    F known path calls nps (ph.map (fun p => Continuation.ofSource p bodyPath modsPath calls))
+    (.legacy s) (Continuation.unannotatedOption_ofSource ph bodyPath modsPath calls)
+    (Items.unannotated_legacy s) locals
+  cases ph <;> exact legacy
+
+/-- The embedding preserves the complete result and post-state, not only a
+terminal observation. In particular every event and ordinary failure survives. -/
+theorem family_items_legacy_run {E R M k Γ Δ} (G : Glob E) (F : Fr) (n nps : Nat)
+    (ph : Option (Solidity.Source.Ph E)) (plan : FailureExecution.RuntimePlan) (known : Bool)
+    (path bodyPath modsPath : List Nat) (calls : List Decl) (s : RItems E R M k Γ Δ)
+    (locals : Locals E.layout Γ) (state : State E []) :
+    ((family G (Program.legacy G.prog) plan n).items F known path calls nps
+      (ph.map (fun p => Continuation.ofSource p bodyPath modsPath calls)) (.legacy s) locals).run state =
+      AM.inject ((execItems G F n nps ph s locals plan known).run state) := by
+  rw [family_items_legacy, AM.lift_run]
+
+/-- Exact rich-to-legacy projection, with no restriction on the original input. -/
+theorem family_items_legacy_forget {E R M k Γ Δ} (G : Glob E) (F : Fr) (n nps : Nat)
+    (ph : Option (Solidity.Source.Ph E)) (plan : FailureExecution.RuntimePlan) (known : Bool)
+    (path bodyPath modsPath : List Nat) (calls : List Decl) (s : RItems E R M k Γ Δ)
+    (locals : Locals E.layout Γ) (state : State E []) :
+    AM.forget (((family G (Program.legacy G.prog) plan n).items F known path calls nps
+      (ph.map (fun p => Continuation.ofSource p bodyPath modsPath calls)) (.legacy s) locals).run state) =
+      some ((execItems G F n nps ph s locals plan known).run state) := by
+  rw [family_items_legacy_run, AM.forget_inject]
+
+/-- No legacy success, timeout, stuck, revert or panic becomes assumption refusal. -/
+theorem family_items_legacy_not_refused {E R M k Γ Δ} (G : Glob E) (F : Fr) (n nps : Nat)
+    (ph : Option (Solidity.Source.Ph E)) (plan : FailureExecution.RuntimePlan) (known : Bool)
+    (path bodyPath modsPath : List Nat) (calls : List Decl) (s : RItems E R M k Γ Δ)
+    (locals : Locals E.layout Γ) (state : State E []) (receipt : Refusal E) :
+    (((family G (Program.legacy G.prog) plan n).items F known path calls nps
+      (ph.map (fun p => Continuation.ofSource p bodyPath modsPath calls)) (.legacy s) locals).run state).1 ≠
+      .error (.refused receipt) := by
+  intro refused
+  have projected := family_items_legacy_forget G F n nps ph plan known path bodyPath modsPath calls s locals state
+  unfold AM.forget at projected
+  rw [refused] at projected
+  contradiction
+
+example {E R M k Γ Δ} (G : Glob E) (F : Fr) (n nps : Nat)
+    (ph : Option (Solidity.Source.Ph E)) (plan : FailureExecution.RuntimePlan) (known : Bool)
+    (s : RItems E R M k Γ Δ) (locals : Locals E.layout Γ) (state : State E []) :
+    ¬ ∃ receipt, (((family G (Program.legacy G.prog) plan n).items F known [] [] nps
+      (ph.map (fun p => Continuation.ofSource p [] [] [])) (.legacy s) locals).run state).1 =
+      .error (.refused receipt) := by
+  rintro ⟨receipt, refused⟩
+  exact family_items_legacy_not_refused G F n nps ph plan known [] [] [] [] s locals state receipt refused
 
 end Solidity.Source.AssumptionV2

@@ -36,6 +36,33 @@ def checks {C : Contract} {Γ : Ctx} : List (Idx Γ (.val .uint)) → Solidity.P
   | [] => .nil
   | i :: rest => .cons (.require (condition i)) (checks rest)
 
+/-- The selected `require(x == 0)` condition uses the original typed evaluator. -/
+theorem condition_eval {C : Contract} {Γ : Ctx} (source : Solidity.State C Γ)
+    (i : Idx Γ (.val .uint)) :
+    (condition i).evalT source = .ok (decide ((source.env.get i).val = 0)) := rfl
+
+/-- The existing check family succeeds exactly when every selected local is zero.
+Success preserves the whole source state; otherwise the original run reverts.
+This is source execution, not a byte representation or producer feasibility claim. -/
+theorem checks_run {C : Contract} {Γ : Ctx} (source : Solidity.State C Γ)
+    (locals : List (Idx Γ (.val .uint))) :
+    (checks locals).run source =
+      if locals.all (fun i => decide ((source.env.get i).val = 0)) then
+        .ok ⟨source, List.prefix_refl _⟩ else .error .revert := by
+  induction locals with
+  | nil => rfl
+  | cons i rest ih =>
+    change TRun.seq (TRun.require (condition i)) (checks rest).run source = _
+    cases value : decide ((source.env.get i).val = 0) <;>
+      simp only [TRun.seq, TRun.require, condition_eval, value, bind, Except.bind,
+        pure, Except.pure, boolT, Bool.false_eq_true, ↓reduceIte,
+        List.all_cons, Bool.false_and, Bool.true_and]
+    rw [ih]
+    split <;> rfl
+
+#print axioms condition_eval
+#print axioms checks_run
+
 /-- Every member of the family is in the unchanged compiler domain. -/
 theorem accepted {C : Contract} {Γ : Ctx} (locals : List (Idx Γ (.val .uint))) :
     ProgOk [] (checks (C := C) locals) := by
