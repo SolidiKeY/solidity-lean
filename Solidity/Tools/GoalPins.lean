@@ -301,14 +301,15 @@ theorem step_mono (env : Environment) (fuel larger : Nat) (task : Task)
     (h : step env fuel task = .ok result) : step env larger task = .ok result := by
   unfold step at h ⊢
   dsimp only at h ⊢
-  cases hr : raw task.params task.locals.length (erase task.expression) with
-  | error err => rw [hr] at h; cases h
+  generalize raw task.params task.locals.length (erase task.expression) = r at h ⊢
+  cases r with
+  | error err => cases h
   | ok rawValue =>
-    rw [hr] at h
-    cases hi : inferred env task with
-    | error err => rw [hi] at h; cases h
+    dsimp only [bind, Except.bind] at h ⊢
+    generalize inferred env task = i at h ⊢
+    cases i with
+    | error err => cases h
     | ok ty =>
-      rw [hi] at h
       dsimp only [bind, Except.bind] at h ⊢
       cases hp : propResult env fuel ty with
       | error err => rw [hp] at h; cases h
