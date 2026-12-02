@@ -1,24 +1,34 @@
 import Solidity.Source.Agreement.NormalStep
 
-/-! Primitive-local read and write transport through the existing Source and
-model indices. Integer values retain their intrinsic range proofs. These are
-local-state facts and an actual initialization consumer, not a heap simulation. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- Source position of a primitive below an arbitrary primitive prefix. -/
 def sourcePrimitiveSlot (p : PrimTy) (tail : List PrimTy) : (pre : List PrimTy) →
     Source.Idx (sourceContext (pre ++ p::tail)) (sourceTy p)
   | [] => .here
   | _::ps => .there (sourcePrimitiveSlot p tail ps)
 
-/-- Model position at the same physical local slot. -/
 def modelPrimitiveSlot (p : PrimTy) (tail : List PrimTy) : (pre : List PrimTy) →
     Solidity.Idx (modelContext (pre ++ p::tail)) (.val p)
   | [] => .here
   | _::ps => .there (modelPrimitiveSlot p tail ps)
 
-/-- The selected actual reads preserve the primitive relation. -/
+theorem sourcePrimitiveSlot_depth (p : PrimTy) (pre tail : List PrimTy) :
+    (sourcePrimitiveSlot p tail pre).toNat = pre.length := by
+  induction pre with
+  | nil => rfl
+  | cons q ps ih => exact congrArg Nat.succ ih
+
+theorem modelPrimitiveSlot_depth (p : PrimTy) (pre tail : List PrimTy) :
+    (modelPrimitiveSlot p tail pre).toNat = pre.length := by
+  induction pre with
+  | nil => rfl
+  | cons q ps ih => exact congrArg Nat.succ ih
+
+example (p : PrimTy) (pre tail : List PrimTy) :
+    (sourcePrimitiveSlot p tail pre).toNat = (modelPrimitiveSlot p tail pre).toNat :=
+  (sourcePrimitiveSlot_depth p pre tail).trans (modelPrimitiveSlot_depth p pre tail).symm
+
 theorem primitive_slot_get_related (D : Layout) (C : Contract) (H : HTy)
     (p : PrimTy) (pre tail : List PrimTy)
     (ls : Locals D (sourceContext (pre ++ p::tail)))
@@ -30,7 +40,6 @@ theorem primitive_slot_get_related (D : Layout) (C : Contract) (H : HTy)
   | nil => cases related with | cons head rest => exact head
   | cons q ps ih => cases related with | cons head rest => exact ih _ _ rest
 
-/-- Replacing one slot by related values retains every other local. -/
 theorem primitive_slot_set_related (D : Layout) (C : Contract) (H : HTy)
     (p : PrimTy) (pre tail : List PrimTy)
     (ls : Locals D (sourceContext (pre ++ p::tail)))
@@ -45,19 +54,50 @@ theorem primitive_slot_set_related (D : Layout) (C : Contract) (H : HTy)
   | nil => cases related with | cons head rest => exact .cons value rest
   | cons q ps ih => cases related with | cons head rest => exact .cons head (ih _ _ rest)
 
-/-- Self-conversion for precisely the supported primitive Source types. -/
+example (D : Layout) (p : PrimTy) (pre tail : List PrimTy)
+    (ls : Locals D (sourceContext (pre ++ p::tail))) (v : Source.Val D (sourceTy p))
+    {ty : STy} (j : Source.Idx (sourceContext (pre ++ p::tail)) ty)
+    (different : (sourcePrimitiveSlot p tail pre).toNat ≠ j.toNat) :
+    (ls.set (sourcePrimitiveSlot p tail pre) v).get j = ls.get j := by
+  induction pre with
+  | nil =>
+    cases ls with
+    | cons head rest =>
+      cases j with
+      | here => exact False.elim (different rfl)
+      | there j => rfl
+  | cons q ps ih =>
+    cases ls with
+    | cons head rest =>
+      cases j with
+      | here => rfl
+      | there j => exact ih rest j (fun h => different (congrArg Nat.succ h))
+
+example (C : Contract) (H : HTy)
+    (p : PrimTy) (pre tail : List PrimTy)
+    (ws : TEnv C H (modelContext (pre ++ p::tail))) (v : p.Denote)
+    {ty : LTy} (j : Solidity.Idx (modelContext (pre ++ p::tail)) ty)
+    (different : (modelPrimitiveSlot p tail pre).toNat ≠ j.toNat) :
+    TEnv.get j (TEnv.set (modelPrimitiveSlot p tail pre) v ws) = TEnv.get j ws := by
+  induction pre with
+  | nil =>
+    cases j with
+    | here => exact False.elim (different rfl)
+    | there j => rfl
+  | cons q ps ih =>
+    cases j with
+    | here => rfl
+    | there j => exact ih ws.2 j (fun h => different (congrArg Nat.succ h))
+
 theorem primitive_source_implicit (E : Env) (p : PrimTy) :
     STy.implicit E.isBase E.mapFree (sourceTy p) (sourceTy p) = true := by
   cases p <;> rfl
 
-/-- The primitive relation retains the same value and its intrinsic evidence. -/
 theorem primitive_related_ofModel (D : Layout) (p : PrimTy)
     (s : Source.Val D (sourceTy p)) (v : p.Denote)
     (related : PrimitiveRel D p s v) : s = ofModel D p v := by
   cases related <;> rfl
 
-/-- Actual Source initialization copies the selected primitive, without writing
-heap or storage and without a desired value premise. -/
 theorem primitive_read_init_source (p : PrimTy) (pre tail : List PrimTy)
     (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (pre ++ p::tail))) (st : St E) :
@@ -68,7 +108,6 @@ theorem primitive_read_init_source (p : PrimTy) (pre tail : List PrimTy)
         (.nil, st)) := by
   cases p <;> rfl
 
-/-- Actual model initialization copies its existing environment value. -/
 theorem primitive_read_init_model (p : PrimTy) (pre tail : List PrimTy) (name : Var)
     (model : Solidity.State C (modelContext (pre ++ p::tail))) :
     Solidity.Stmt.runC (.declLocal p name
@@ -77,8 +116,6 @@ theorem primitive_read_init_model (p : PrimTy) (pre tail : List PrimTy) (name : 
         List.prefix_refl _⟩ := by
   rfl
 
-/-- Concrete initialization agreement for every supported primitive. Both
-interpreter computations and the actual read relation are supplied internally. -/
 theorem primitive_read_init_step (p : PrimTy) (pre tail : List PrimTy) (name : Var)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) :
     NormalStmtObligation (C := C) (R := R) (M := M) (k := k)

@@ -1,0 +1,1 @@
+| `Correctness/Lowering/Total/Support.lean` | Generic loop lowering boundary and residual support declarations, including associated uniqueness, request lowering, production correctness and empty-boundary residual; `Total.Main` remains an import facade. |

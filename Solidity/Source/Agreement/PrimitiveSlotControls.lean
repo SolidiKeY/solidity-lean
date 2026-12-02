@@ -1,12 +1,8 @@
 import Solidity.Source.Agreement.PrimitiveSlot
 
-/-! Actual primitive copy clients and horizon/value controls. These controls
-are independent interpreter examples, not installed-source/native fixtures. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- The initial relation and actual Source run are produced internally from any
-model state. No desired read value, execution or terminal state is assumed. -/
 theorem primitive_read_init_client (R : List STy) (M : Bool) (k : SCtx)
     (p : PrimTy) (pre tail : List PrimTy) (name : Var)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
@@ -26,7 +22,6 @@ theorem primitive_read_init_client (R : List STy) (M : Bool) (k : SCtx)
   subst out
   exact related
 
-/-- A local read still requires its own Source horizon. -/
 theorem primitive_read_init_one_timeout (p : PrimTy) (pre tail : List PrimTy)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (pre ++ p::tail))) (st : St E) :
@@ -37,7 +32,6 @@ theorem primitive_read_init_one_timeout (p : PrimTy) (pre tail : List PrimTy)
       (.error .timeout, (.nil, st)) := by
   rfl
 
-/-- Every intrinsically ranged unsigned integer is copied by actual Source execution. -/
 theorem primitive_uint_copy_source (v : PrimTy.uint.Denote) (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E)) (st : St E) :
     (execS G F (n+2) nps ph
@@ -48,7 +42,6 @@ theorem primitive_uint_copy_source (v : PrimTy.uint.Denote) (G : Glob E) (F : Fr
         (.cons (ofModel E.layout .uint v) .nil))), (.nil, st)) := by
   rfl
 
-/-- Signed copying retains the signed range evidence, including negative values. -/
 theorem primitive_int_copy_source (v : PrimTy.int.Denote) (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E)) (st : St E) :
     (execS G F (n+2) nps ph
@@ -59,7 +52,6 @@ theorem primitive_int_copy_source (v : PrimTy.int.Denote) (G : Glob E) (F : Fr)
         (.cons (ofModel E.layout .int v) .nil))), (.nil, st)) := by
   rfl
 
-/-- A different unsigned number cannot stand for the copied Source integer. -/
 theorem primitive_uint_wrong_value (D : Layout) (v w : PrimTy.uint.Denote)
     (different : v ≠ w) : ¬ PrimitiveRel D .uint (ofModel D .uint v) w := by
   intro related

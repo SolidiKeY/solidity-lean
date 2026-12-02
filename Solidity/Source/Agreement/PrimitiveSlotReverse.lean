@@ -1,12 +1,8 @@
 import Solidity.Source.Agreement.PrimitiveSlot
 
-/-! Actual copy from a deeper primitive slot into the head. The RHS read is
-from the old locals; the source slot and all neighbors survive the write.
-Only a fixed resolved primitive-local pair is associated here. -/
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- Actual Source assignment reads the deeper old slot before writing the head. -/
 theorem primitive_reverse_source (p : PrimTy) (pre tail : List PrimTy)
     (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (p::pre ++ p::tail))) (st : St E) :
@@ -18,7 +14,6 @@ theorem primitive_reverse_source (p : PrimTy) (pre tail : List PrimTy)
         (.nil, st)) := by
   cases p <;> rfl
 
-/-- Actual model assignment reads the same physical source before writing. -/
 theorem primitive_reverse_model (p : PrimTy) (pre tail : List PrimTy)
     (model : Solidity.State C (modelContext (p::pre ++ p::tail))) :
     Solidity.Stmt.runC (.assignLocal .here
@@ -27,7 +22,6 @@ theorem primitive_reverse_model (p : PrimTy) (pre tail : List PrimTy)
         List.prefix_refl _⟩ := by
   rfl
 
-/-- The operand relation is derived from the actual deeper getter. -/
 theorem primitive_reverse_step (p : PrimTy) (pre tail : List PrimTy)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) :
     NormalStmtObligation (C := C) (R := R) (M := M) (k := k)
@@ -55,7 +49,6 @@ theorem primitive_reverse_step (p : PrimTy) (pre tail : List PrimTy)
           primitive_slot_set_related E.layout C model.H p [] (pre ++ p::tail) ls model.env
             _ _ operand related⟩
 
-/-- Initial locals and actual Source execution are produced internally. -/
 theorem primitive_reverse_client (R : List STy) (M : Bool) (k : SCtx)
     (p : PrimTy) (pre tail : List PrimTy) (G : Glob E) (F : Fr)
     (nps : Nat) (ph : Option (Ph E))
@@ -75,7 +68,6 @@ theorem primitive_reverse_client (R : List STy) (M : Bool) (k : SCtx)
   subst out
   exact related
 
-/-- Location evaluation retains its actual insufficient-horizon error. -/
 theorem primitive_reverse_two_timeout (p : PrimTy) (pre tail : List PrimTy)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext (p::pre ++ p::tail))) (st : St E) :

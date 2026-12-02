@@ -1,3 +1,3 @@
-| `Solidity/Correctness/Lowering/Total/Decode/RegisteredAnnotation.lean` | Complete raw-child mode provenance and intrinsically typed registered roots; decoder projections, without semantic faithfulness assumptions. |
-| `Solidity/Examples/Lowering/Total/AnnotatedExpr.lean` | Registered data arguments retaining wrapping structure, independent child modes and original named ordering. |
-| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | Provisional full resolved-tree mode evaluator and exact uniform-mode Source correspondence; producer alignment remains separate. |
+| `Solidity/Correctness/Lowering/Total/Decode/RegisteredAnnotation.lean` | Raw/typed occurrence links, actual registered inference, folded-literal construction and named producer selection with original callback fuel/state. |
+| `Solidity/Examples/Lowering/Total/AnnotatedExpr.lean` | Registered wrapping placement and evaluation, conversion builders, both pipelines, rational folding, named padding/duplication/shadowing and refusals. |
+| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | Full resolved-tree evaluation and occurrence queries; inherited Source agreement and conversion-aware local mode/evaluation construction. |

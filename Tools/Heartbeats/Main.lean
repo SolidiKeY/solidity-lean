@@ -82,10 +82,13 @@ unsafe def main (args : List String) : IO UInt32 := do
       return 2
   if let some setup := setup? then
     -- Options too: `lean` reparses them after the imports (`weak.` prefixes, typed values).
-    unless setup.dynlibs.isEmpty && setup.plugins.isEmpty && !setup.isModule
+    unless setup.plugins.isEmpty && !setup.isModule
         && setup.options.values.isEmpty do
-      IO.eprintln "hbcollect: --lean does not support dynlibs, plugins, options or module-system files"
+      IO.eprintln "hbcollect: --lean does not support plugins, options or module-system files"
       return 2
+    -- Match the pinned frontend: load in setup order, before importing modules.
+    -- Loader exceptions propagate before any artifacts or report are written.
+    setup.dynlibs.forM Lean.loadDynlib
   initSearchPath (← findSysroot)
   enableInitializersExecution
   let input ← IO.FS.readFile file

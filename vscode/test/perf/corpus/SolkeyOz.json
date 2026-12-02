@@ -1,0 +1,351 @@
+[
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyOz/OZCounters.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "0eb3b82dd6f97d984d40e7bfca1e9dbe51158cf27d7b5d04503b03e88982b95c",
+    "fixture": "fixtures/SolkeyOz/OZCounters.sol",
+    "fixtureSha256": "16ea7c127c08b6ef37eb1de3f02577ec33db8e7734b13f247baf10f85de146c3",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+      "path": "keyext.solidity.examples/contracts/real-world/OZCounters.sol",
+      "sha256": "16ea7c127c08b6ef37eb1de3f02577ec33db8e7734b13f247baf10f85de146c3",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZCounters.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/real-world/OZCounters.sol",
+        "sha256": "16ea7c127c08b6ef37eb1de3f02577ec33db8e7734b13f247baf10f85de146c3",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/real-world/OZCounters.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZCounters.sol",
+        "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+        "path": "keyext.solidity.examples/contracts/real-world/OZCounters.sol",
+        "sha256": "16ea7c127c08b6ef37eb1de3f02577ec33db8e7734b13f247baf10f85de146c3",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZCounters.sol",
+        "inputLine": 7
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model uses contract! and native clauses for the Solkey inlined library contract; intrinsic unchecked arithmetic proof obligations are not a source correspondence proof."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyOz/OZMath.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "ee46223de02c6a065fefb3f8d41e9dcb8300f344f8b43229fc9ddd28498bb450",
+    "fixture": "fixtures/SolkeyOz/OZMath.sol",
+    "fixtureSha256": "eb5b71408903e09c726db5a354bd93212d0337e64e75f7faaff62419394578c3",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+      "path": "keyext.solidity.examples/contracts/real-world/OZMath.sol",
+      "sha256": "eb5b71408903e09c726db5a354bd93212d0337e64e75f7faaff62419394578c3",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZMath.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/real-world/OZMath.sol",
+        "sha256": "9fa038ddbc096f791799b0983651d1a1d0c294b5a626f4d85e6ad07c37042d93",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/real-world/OZMath.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZMath.sol",
+        "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+        "path": "keyext.solidity.examples/contracts/real-world/OZMath.sol",
+        "sha256": "eb5b71408903e09c726db5a354bd93212d0337e64e75f7faaff62419394578c3",
+        "snapshotByteIdentity": false
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZMath.sol",
+        "inputLine": 7
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model uses contract!, block branches and native clauses. Solkey source itself omits mulDiv/sqrt/log and rounding variants from upstream; no substitution with full OpenZeppelin source.",
+      "The cited 8f0bb7a source differs from the later 473da894 tracked snapshot: it contains tryDiv, tryMod, average and ceilDiv, later moved into open/OZMath.sol. Fixture preserves all four functions from the cited historical file; none are silently omitted."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyOz/OZNonces.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "f40431baffc7dd4597a42818d7c34f39211cb08a4a4b254cc33ec29a3dc05a28",
+    "fixture": "fixtures/SolkeyOz/OZNonces.sol",
+    "fixtureSha256": "c01a0ff7512475db5339888077bea4b14c4e5b1611e73ad4fef6dad2145ba600",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+      "path": "keyext.solidity.examples/contracts/real-world/OZNonces.sol",
+      "sha256": "c01a0ff7512475db5339888077bea4b14c4e5b1611e73ad4fef6dad2145ba600",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZNonces.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/real-world/OZNonces.sol",
+        "sha256": "c01a0ff7512475db5339888077bea4b14c4e5b1611e73ad4fef6dad2145ba600",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/real-world/OZNonces.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZNonces.sol",
+        "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+        "path": "keyext.solidity.examples/contracts/real-world/OZNonces.sol",
+        "sha256": "c01a0ff7512475db5339888077bea4b14c4e5b1611e73ad4fef6dad2145ba600",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZNonces.sol",
+        "inputLine": 7
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model drops mapping key names and expands unchecked postincrement into a temporary, assignment and return; native clauses and branch spelling differ."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyOz/OZOwnable2Step.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "669d15387ca0147b885f69064cd5e18c09bf7d3c4d21a0d15daf42550605423d",
+    "fixture": "fixtures/SolkeyOz/OZOwnable2Step.sol",
+    "fixtureSha256": "6ca91626c79ac1a309b9af56808d1319280fa929ee4597fe128f21a4ac81c9e8",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+      "path": "keyext.solidity.examples/contracts/real-world/OZOwnable2Step.sol",
+      "sha256": "6ca91626c79ac1a309b9af56808d1319280fa929ee4597fe128f21a4ac81c9e8",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZOwnable2Step.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/real-world/OZOwnable2Step.sol",
+        "sha256": "6ca91626c79ac1a309b9af56808d1319280fa929ee4597fe128f21a4ac81c9e8",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/real-world/OZOwnable2Step.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZOwnable2Step.sol",
+        "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+        "path": "keyext.solidity.examples/contracts/real-world/OZOwnable2Step.sol",
+        "sha256": "6ca91626c79ac1a309b9af56808d1319280fa929ee4597fe128f21a4ac81c9e8",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZOwnable2Step.sol",
+        "inputLine": 7
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model reorders _transferOwnership before its callers, inlines modifiers and uses contract!/native clauses. Candidate remains Solkey flattened v5 source, not Governance/Ownable v4."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyOz/OZPausable.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "0a565792e7d1e3ccf7a18bf0a4ed001da823e361db1fb859b1582bc6a422868c",
+    "fixture": "fixtures/SolkeyOz/OZPausable.sol",
+    "fixtureSha256": "b6056598a53ecc1e1b3f9acb15760f837e3ad80b0176b01beb85d9c5c7aaaf75",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+      "path": "keyext.solidity.examples/contracts/real-world/OZPausable.sol",
+      "sha256": "b6056598a53ecc1e1b3f9acb15760f837e3ad80b0176b01beb85d9c5c7aaaf75",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZPausable.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/real-world/OZPausable.sol",
+        "sha256": "b6056598a53ecc1e1b3f9acb15760f837e3ad80b0176b01beb85d9c5c7aaaf75",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/real-world/OZPausable.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZPausable.sol",
+        "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+        "path": "keyext.solidity.examples/contracts/real-world/OZPausable.sol",
+        "sha256": "b6056598a53ecc1e1b3f9acb15760f837e3ad80b0176b01beb85d9c5c7aaaf75",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZPausable.sol",
+        "inputLine": 7
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model inlines modifiers and changes wrapper/branch/specification spelling; it models the Solkey mock variant, not Governance/Pausable."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyOz/OZReentrancyGuard.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "32ccc7b14b00de9752482b16cc6afdabef329dbb7497f1d09a7c3c18243675f1",
+    "fixture": "fixtures/SolkeyOz/OZReentrancyGuard.sol",
+    "fixtureSha256": "bfc6f689ad7e6e9c7833b6c114521f9123d02dba547b0807a0b8092b84a52709",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+      "path": "keyext.solidity.examples/contracts/real-world/OZReentrancyGuard.sol",
+      "sha256": "bfc6f689ad7e6e9c7833b6c114521f9123d02dba547b0807a0b8092b84a52709",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZReentrancyGuard.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/real-world/OZReentrancyGuard.sol",
+        "sha256": "bfc6f689ad7e6e9c7833b6c114521f9123d02dba547b0807a0b8092b84a52709",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/real-world/OZReentrancyGuard.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZReentrancyGuard.sol",
+        "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+        "path": "keyext.solidity.examples/contracts/real-world/OZReentrancyGuard.sol",
+        "sha256": "bfc6f689ad7e6e9c7833b6c114521f9123d02dba547b0807a0b8092b84a52709",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/OZReentrancyGuard.sol",
+        "inputLine": 7
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model reorders _count before callers, inlines the modifier, uses native contract invariants/clauses and contract! block spelling; recursive/revert semantics are not independently equated."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyOz/SolmateOwned.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "f1ef3ab0aa07259964cfe7c41b2240710c72cd08d12f0b632eb349fb1ffcc133",
+    "fixture": "fixtures/SolkeyOz/SolmateOwned.sol",
+    "fixtureSha256": "99288057d2ef14f103ad72410aa3272c5f83f354652c9ce740229865d0143705",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+      "path": "keyext.solidity.examples/contracts/real-world/SolmateOwned.sol",
+      "sha256": "99288057d2ef14f103ad72410aa3272c5f83f354652c9ce740229865d0143705",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/SolmateOwned.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/real-world/SolmateOwned.sol",
+        "sha256": "99288057d2ef14f103ad72410aa3272c5f83f354652c9ce740229865d0143705",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/real-world/SolmateOwned.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/SolmateOwned.sol",
+        "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+        "path": "keyext.solidity.examples/contracts/real-world/SolmateOwned.sol",
+        "sha256": "99288057d2ef14f103ad72410aa3272c5f83f354652c9ce740229865d0143705",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/SolmateOwned.sol",
+        "inputLine": 7
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/transmissions11/solmate/blob/v7/src/auth/Owned.sol",
+        "inputLine": 8
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model drops modifier virtual, inlines the modifier and uses contract!/native clauses. No local semantic equivalence is inferred."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  }
+]
