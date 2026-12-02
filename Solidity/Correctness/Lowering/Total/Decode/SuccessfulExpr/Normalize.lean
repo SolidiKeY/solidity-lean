@@ -4116,4 +4116,62 @@ theorem inferN_payment (send : Bool) {a v σ n} {dc : Typed Γ a (.address true)
      rw [dif_pos fit]
      rfl)
 
+/-- Retain both independent operand annotations through the real amount conversion. -/
+def paymentAnnotated (send : Bool) {a v σ} (dc : Typed Γ a (.address true)) (dv : Typed Γ v σ)
+    (fit : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true)
+    (addressMode valueMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    AnnotatedExpr.Expr Γ.env Γ.tys (if send then .bool else .tuple []) :=
+  ⟨(paymentTyped send dc dv fit).toR, AnnotatedExpr.Mode.node ambient (fun i =>
+    if i == 0 then addressMode else AnnotatedExpr.Mode.node ambient (fun _ => valueMode))⟩
+/-- Outcome classification preserves transfer's revert data and send's Boolean result.
+Failures outside the returned Outcome continue to propagate through the enclosing bind. -/
+def paymentResult {E : Source.Env} {Δ : Source.RCtx} (send : Bool) (outcome : Solidity.Roadmap.Outcome) :
+    Source.EM E Δ (Source.RVal E.layout (if send then .bool else .tuple [])) :=
+  match send, outcome with
+  | false, .success _ => pure Source.RVal.unit
+  | false, .revert data => Source.EM.halt (.revert data)
+  | true, .success _ => pure (.val (.bool true))
+  | true, .revert _ => pure (.val (.bool false))
+/-- Registered payments keep the actual Source inference horizons, real inserted
+conversion, independent child modes and complete payment/outcome computation. -/
+theorem orderNamed_claimed_payment_infer_eval (send : Bool) {funs f args es entry a v σ n}
+    {dc : Typed Γ a (.address true)} {dv : Typed Γ v σ}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry) (spelled : entry.spell es = some (paymentSpelling send a v))
+    (receiver : Typed.inferN (n + 2) Γ a = some ⟨.address true, dc⟩)
+    (amount : Typed.inferN (n + 1) Γ v = some ⟨σ, dv⟩)
+    (fit : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true)
+    (addressMode valueMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt := paymentTyped send dc dv fit
+    let built := paymentAnnotated send dc dv fit addressMode valueMode ambient
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (paymentSpelling send a v) ∧
+      Typed.inferN (n + 3) Γ (paymentSpelling send a v) = some ⟨if send then .bool else .tuple [], dt⟩ ∧
+      built.at [0] = some ⟨.address true, ⟨dc.toR, addressMode⟩⟩ ∧
+      built.at [1, 0] = some ⟨σ, ⟨dv.toR, valueMode⟩⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known =
+          Source.withLibraryCalldata known (if send then .bool else .tuple []) (do
+            let outcome ← AnnotatedExpr.pay G {F with checked := ambient} fuel built.mode
+              dc.toR (.conv dv.toR (.inl fit)) plan known
+            paymentResult send outcome)) := by
+  dsimp only
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, inferN_payment send receiver amount fit, ?_, ?_, ?_⟩
+  · cases send <;> rfl
+  · cases send <;> rfl
+  · intro G F fuel plan known
+    cases send <;>
+      simp only [paymentAnnotated, paymentTyped, Typed.toR, AnnotatedExpr.Expr.eval,
+        AnnotatedExpr.Expr.erase, AnnotatedExpr.evalE, AnnotatedExpr.Mode.node_root,
+        paymentResult, Bool.false_eq_true, ↓reduceIte]
+    all_goals
+      congr 1
+      congr 1
+      funext outcome
+      cases outcome <;> rfl
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
