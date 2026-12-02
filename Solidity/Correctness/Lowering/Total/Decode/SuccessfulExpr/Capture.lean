@@ -327,7 +327,8 @@ theorem capture_num_source (n : Nat) (sc : ElabScope) (locals : ECtx)
 by
   refine ⟨rfl, .num n, ?_⟩
   have value : (Source.NumLit.dec n 0 0).value = Source.Q.ofInt n := by
-    simp [Source.NumLit.value, Source.Q.ofInt]
+    change (⟨(n : Int) * 1, 1, by decide⟩ : Source.Q) = ⟨n, 1, by decide⟩
+    simp only [Int.mul_one]
   rw [← value]
   exact ⟨.const rfl rfl rfl, rfl⟩
 

@@ -500,6 +500,22 @@ example : StmtD.inferSimple S (k := .body) []
       (.some (.unaryPrefix .neg (.lit (.num (.dec 1 0 0)))))) = none :=
   infer_rational_decl_refused S [] "se1" IntTy.u8 (Q.ofInt (-1)) rfl (by decide)
 
+/-- An oversized literal still passes through capture and receives its exact
+rational Source type, but cannot initialize the uint256 capture type. -/
+theorem oversized_literal_passthrough (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    captureExpr C (.num (2 ^ 256)) { funs := [] } ([], 1) {} =
+      .ok ((([], .num (2 ^ 256)), ([], 1)), {}) ∧
+    (∃ d : Typed S (num (2 ^ 256)) (.rational (Q.ofInt (2 ^ 256 : Nat))),
+      Typed.infer S (num (2 ^ 256)) = some ⟨_, d⟩) ∧
+    StmtD.inferSimple S (k := .body) []
+      (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
+        (.some (num (2 ^ 256)))) = none := by
+  have h := capture_num_source C (2 ^ 256) { funs := [] } [] 1 {} S [] T R
+  refine ⟨h.1, h.2.2, ?_⟩
+  exact infer_rational_decl_refused S [] "se1" IntTy.u256
+    (Q.ofInt (2 ^ 256 : Nat)) rfl (by decide)
+
 private def rationalSum : RawExpr := .binop .add (.num 1) (.num 2)
 private def rationalSumSyntax : Syn .expr := .addSub .add (num 1) (num 2)
 
