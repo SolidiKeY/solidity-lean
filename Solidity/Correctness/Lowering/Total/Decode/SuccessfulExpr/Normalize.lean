@@ -297,6 +297,101 @@ theorem constRat_source_infer_eval {e : RawExpr} {s : Syn .expr} {an ad : Int} {
   change AnnotatedExpr.evalE G F (n + 1) mode (.const q) plan known = _
   cases known <;> rfl
 
+private theorem typed_arith_source_const {s a b : Syn .expr} {τ : STy}
+    (classified : s.binOp? = some (.arith, a, b)) (d : Typed Γ s τ)
+    (left : ∀ {ρ}, Typed Γ a ρ → ∃ q, a.const = some q)
+    (right : ∀ {ρ}, Typed Γ b ρ → ∃ q, b.const = some q) :
+    ∃ q, s.const = some q := by
+  cases d with
+  | const constant _ _ => exact ⟨_, constant⟩
+  | arith shape da db common _ _ =>
+    obtain ⟨_, rfl, rfl⟩ := Source.bin_same classified shape
+    obtain ⟨qa, ha⟩ := left da
+    obtain ⟨qb, hb⟩ := right db
+    exact (Source.bin_const_false ha hb da db common).elim
+  | bit shape _ _ _ _ => cases (Source.bin_same classified shape).1
+  | shift shape _ _ _ _ _ => cases (Source.bin_same classified shape).1
+  | exp shape _ _ _ _ _ => cases (Source.bin_same classified shape).1
+  | order shape _ _ _ _ => cases (Source.bin_same classified shape).1
+  | eq shape _ _ _ _ => cases (Source.bin_same classified shape).1
+  | logic shape _ _ => cases (Source.bin_same classified shape).1
+  | compareConst shape kind _ _ =>
+    obtain ⟨rfl, _, _⟩ := Source.bin_same classified shape
+    rcases kind with h | h <;> cases h
+  | _ => cases classified
+
+private theorem typed_neg_source_const {s : Syn .expr} {τ : STy}
+    (d : Typed Γ (.unaryPrefix .neg s) τ)
+    (child : ∀ {ρ}, Typed Γ s ρ → ∃ q, s.const = some q) :
+    ∃ q, (Syn.unaryPrefix .neg s).const = some q := by
+  cases d with
+  | const constant _ _ => exact ⟨_, constant⟩
+  | neg de _ | negFixed de =>
+    obtain ⟨q, hq⟩ := child de
+    refine ⟨q.neg, ?_⟩
+    change s.const.map Source.Q.neg = some q.neg
+    rw [hq]; rfl
+  | incDec op _ _ => rcases op with h | h <;> cases h
+  | arith shape _ _ _ _ _ => cases shape
+  | bit shape _ _ _ _ => cases shape
+  | shift shape _ _ _ _ _ => cases shape
+  | exp shape _ _ _ _ _ => cases shape
+  | order shape _ _ _ _ => cases shape
+  | eq shape _ _ _ _ => cases shape
+  | compareConst shape _ _ _ => cases shape
+  | logic shape _ _ => cases shape
+
+private theorem constRat_typed_source_const {e : RawExpr} {s : Syn .expr} {an ad : Int} {τ : STy}
+    (spelling : ExprX T R e s) (raw : e.constRat? = some (an, ad)) (d : Typed Γ s τ) :
+    ∃ q, s.const = some q := by
+  cases e with
+  | num k => cases spelling; exact ⟨(Source.NumLit.dec k 0 0).value, rfl⟩
+  | unop op a =>
+    cases op <;> try (simp [RawExpr.constRat?] at raw)
+    cases spelling with
+    | @neg _ a' child =>
+      cases ha : a.constRat? with
+      | none => simp [RawExpr.constRat?, ha] at raw
+      | some pair =>
+        rcases pair with ⟨na, da⟩
+        exact typed_neg_source_const d (fun de => constRat_typed_source_const child ha de)
+  | binop op a b =>
+    cases ha : a.constRat? with
+    | none => simp [RawExpr.constRat?, ha] at raw
+    | some pair =>
+      rcases pair with ⟨na, da⟩
+      cases hb : b.constRat? with
+      | none => simp [RawExpr.constRat?, ha, hb] at raw
+      | some pair =>
+        rcases pair with ⟨nb, db⟩
+        cases spelling with
+        | @binop _ f _ a' _ b' _ hop left right same =>
+          cases op <;> try (simp [RawExpr.constRat?, ha, hb] at raw)
+          all_goals
+            simp only [Decode.binop, Option.some.injEq] at hop
+            cases hop
+            cases same
+            exact typed_arith_source_const rfl d
+              (fun da => constRat_typed_source_const left ha da)
+              (fun db => constRat_typed_source_const right hb db)
+  | _ => simp [RawExpr.constRat?] at raw
+termination_by sizeOf e
+decreasing_by all_goals subst_vars; simp +arith
+
+/-- Typing a canonically spelled successful raw rational expression forces the
+actual Source constant branch and its rational type and constant erasure.
+No Source constant-success, inference-completeness or child typing premise is added. -/
+theorem constRat_typed_constant {e : RawExpr} {s : Syn .expr} {an ad : Int} {τ : STy}
+    (spelling : ExprX T R e s) (raw : e.constRat? = some (an, ad)) (d : Typed Γ s τ) :
+    ∃ q, s.const = some q ∧ τ = .rational q ∧
+      HEq d.toR (Source.RExpr.const (E := Γ.env) (Γ := Γ.tys) q) := by
+  obtain ⟨q, constant⟩ := constRat_typed_source_const spelling raw d
+  obtain ⟨_, hex⟩ := constRat_source_flags spelling raw
+  rcases Typed.constShape d constant with ⟨rational, _, erased⟩ | ⟨nl, len, _, hx, _⟩
+  · exact ⟨q, constant, rational, erased⟩
+  · rw [hex] at hx
+    cases hx
+
 private theorem rational_integer_normalform (q : Source.Q) (k : Int)
     (coprime : Nat.gcd q.num.natAbs q.den = 1) (value : q.num = k * (q.den : Int)) :
     q = Source.Q.ofInt k := by
