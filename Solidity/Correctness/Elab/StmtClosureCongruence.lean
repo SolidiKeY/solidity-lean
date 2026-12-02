@@ -1,5 +1,7 @@
 import Solidity.Correctness.Elab.Congruence
 import Solidity.Syntax.Elab.Stmt
+import Solidity.Syntax.Elab.MeasureV3
+import Solidity.Syntax.Elab.StatementPreprocessingControl
 
 /-! Agreement for the early slice rewrites of the closed statement arm.
 The continuation premises describe the actual prefix, rather than `StmtPSite`.
@@ -202,5 +204,329 @@ theorem elabStmtPClosedWith_self_agree (rc : ElabRec C)
       (elabStmtPClosedWith C rc s) := by
   rw [elabStmtPClosedWith_independent]
   exact agree_refl _ _
+
+
+/-! The callback-free normal entry prefix. The following stages preserve the
+production guards and monadic sequencing, including error retention and the
+whole-call function-value fallback. -/
+
+def entryErrorArgs (e : String) (args : List RawExpr) : ElabM (List RawExpr) := do
+  let some d := lookupBy e C.errors | pure args
+  unless d.params.length == args.length do
+    throw s!"`{e}` takes {d.params.length} arguments, given {args.length}"
+  let Γ ← ctx
+  (d.params.zip args).mapM fun ((n, _), a) =>
+    ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a)
+
+def entryCustomErrors (self : Bool) (s : RawStmt) : ElabM RawStmt := do
+  let s ← match s with
+    | .revertErr e args => pure (.revertErr e (← entryErrorArgs C e args))
+    | .requireErr c e args => pure (.requireErr c e (← entryErrorArgs C e args))
+    | s => pure s
+  let s ← match s with
+    | .requireErr c e args => do
+      if (lookupBy e C.errors).isNone then
+        pure (RawStmt.requireReason c (.call e args))
+      else do
+        let total ← args.allM (canDiscardArg C)
+        if self then
+          pure (.ite c (if total then [] else [.eval args]) [.revertErr e args])
+        else pure (if total then .require c else RawStmt.requireWith c args)
+    | s => pure s
+  pure s
+
+def entryReasonCheck (s : RawStmt) : ElabM Unit := do
+  match s with
+  | .revertReason m | .requireReason _ m => do
+    let Γ ← ctx
+    -- Validate nested string conversions before bytesPure erases them too.
+    let invalid := m.any fun e => match e with
+      | .call "string" [_] | .call "string.concat" _ => !stringReason? C Γ e
+      | _ => false
+    unless stringReason? C Γ m && !invalid do
+      throw "a revert reason is a string; convert bytes with string(data)"
+  | _ => pure ()
+
+def entryBuiltin (s : RawStmt) : RawStmt := match s with
+    | .call (.field (.name n) g) args =>
+      if builtinMember n g then .eval [.call (n ++ "." ++ g) args] else s
+    | .call (.name f) args =>
+      if (byteBuiltin f || f == "erc7201" || f.startsWith "#slice") && (lookupBy f C.funs).isNone then
+        .eval [.call f args]
+      else s
+    | _ => s
+
+def entryValue (s : RawStmt) : RawStmt := match s with
+    | .call (.name _) _ => s
+    | .call e@(.field _ m) args =>
+      if ["push", "pop", "transfer"].contains m then s else .call (.name callValueName) (e :: args)
+    | .call e args => .call (.name callValueName) (e :: args)
+    | s => s
+
+def entryFn (s : RawStmt) : ElabM RawStmt := do
+  match s with
+    | .call (.name f) as =>
+      if f == callValueName then do
+        let as' ← match ← ElabM.lift (fnPure C (← ctx) (.call f as)) with
+          | .call _ as' => pure as'
+          | _ => pure as
+        pure (.call (.name f) as')
+      else ElabM.lift (s.mapExprsM (fnPure C (← ctx)))
+    | s => ElabM.lift (s.mapExprsM (fnPure C (← ctx)))
+
+/-- Entry after slice and literal-target guards, stopping before tuple decoding. -/
+def entryPrefix (s : RawStmt) : ElabM RawStmt := do
+  let s ← ElabM.lift (s.mapExprsM (RawExpr.orderNamed (← read).funs))
+  let sc ← read
+  let s ← entryCustomErrors C (sc.selfFrame || sc.retainFailureData) s
+  entryReasonCheck C s
+  entryFn C (entryValue (entryBuiltin C s))
+
+/-- The production prefix with an abstract continuation at the tuple boundary. -/
+def entryPrefixK {α : Type} (s : RawStmt) (next : RawStmt → ElabM α) : ElabM α := do
+  let s ← ElabM.lift (s.mapExprsM (RawExpr.orderNamed (← read).funs))
+  let sc ← read
+  let self := sc.selfFrame || sc.retainFailureData
+  let errorArgs (e : String) (args : List RawExpr) : ElabM (List RawExpr) := do
+    let some d := lookupBy e C.errors | pure args
+    unless d.params.length == args.length do
+      throw s!"`{e}` takes {d.params.length} arguments, given {args.length}"
+    let Γ ← ctx
+    (d.params.zip args).mapM fun ((n, _), a) =>
+      ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a)
+  let s ← match s with
+    | .revertErr e args => pure (.revertErr e (← errorArgs e args))
+    | .requireErr c e args => pure (.requireErr c e (← errorArgs e args))
+    | s => pure s
+  let s ← match s with
+    | .requireErr c e args => do
+      if (lookupBy e C.errors).isNone then
+        pure (RawStmt.requireReason c (.call e args))
+      else do
+        let total ← args.allM (canDiscardArg C)
+        if self then
+          pure (.ite c (if total then [] else [.eval args]) [.revertErr e args])
+        else pure (if total then .require c else RawStmt.requireWith c args)
+    | s => pure s
+  match s with
+  | .revertReason m | .requireReason _ m => do
+    let Γ ← ctx
+    let invalid := m.any fun e => match e with
+      | .call "string" [_] | .call "string.concat" _ => !stringReason? C Γ e
+      | _ => false
+    unless stringReason? C Γ m && !invalid do
+      throw "a revert reason is a string; convert bytes with string(data)"
+  | _ => pure ()
+  let s : RawStmt := match s with
+    | .call (.field (.name n) g) args =>
+      if builtinMember n g then .eval [.call (n ++ "." ++ g) args] else s
+    | .call (.name f) args =>
+      if (byteBuiltin f || f == "erc7201" || f.startsWith "#slice") && (lookupBy f C.funs).isNone then
+        .eval [.call f args]
+      else s
+    | _ => s
+  let s := match s with
+    | .call (.name _) _ => s
+    | .call e@(.field _ m) args =>
+      if ["push", "pop", "transfer"].contains m then s else .call (.name callValueName) (e :: args)
+    | .call e args => .call (.name callValueName) (e :: args)
+    | s => s
+  let s ← match s with
+    | .call (.name f) as =>
+      if f == callValueName then do
+        let as' ← match ← ElabM.lift (fnPure C (← ctx) (.call f as)) with
+          | .call _ as' => pure as'
+          | _ => pure as
+        pure (.call (.name f) as')
+      else ElabM.lift (s.mapExprsM (fnPure C (← ctx)))
+    | s => ElabM.lift (s.mapExprsM (fnPure C (← ctx)))
+  next s
+
+/-- Continuation passing is exactly the state-threaded prefix bind. -/
+theorem entryPrefixK_eq {α : Type} (s : RawStmt) (next : RawStmt → ElabM α) :
+    entryPrefixK C s next = (entryPrefix C s >>= next) := by
+  unfold entryPrefixK entryPrefix entryCustomErrors entryErrorArgs entryReasonCheck
+    entryBuiltin entryValue entryFn
+  simp only [bind_assoc, pure_bind, bind_pure]
+  congr 1
+  funext scope
+  congr 1
+  funext ordered
+  congr 1
+  funext retention
+  cases ordered <;> simp only [bind_assoc, pure_bind, bind_pure]
+  all_goals try rfl
+  · rename_i f args
+    generalize entryValue (entryBuiltin C (.call f args)) = dispatched
+    split <;> (try split) <;> simp only [bind_assoc, pure_bind, bind_pure]
+    all_goals try rfl
+    congr 1
+    funext Γ
+    congr 1
+    funext out
+    cases out <;> rfl
+  · rename_i m
+    congr 1
+    funext Γ
+    split <;> simp only [pure_bind] <;> rfl
+  · rename_i c m
+    congr 1
+    funext Γ
+    split <;> simp only [pure_bind] <;> rfl
+  · rename_i c e args
+    congr 1
+    funext converted
+    by_cases found : (lookupBy e C.errors).isNone = true
+    · rw [if_pos found, if_pos found]
+      simp only [bind_assoc, pure_bind, bind_pure]
+      congr 1
+      funext Γ
+      split <;> simp only [pure_bind] <;> rfl
+    · rw [if_neg found, if_neg found, bind_assoc]
+      congr 1
+      funext total
+      cases converted <;> cases total <;> cases hs : (retention.selfFrame || retention.retainFailureData) <;>
+        simp only [hs, Bool.false_eq_true, ↓reduceIte,
+          RawStmt.requireWith, bind_assoc, pure_bind, bind_pure] <;> rfl
+
+/-- The earlier guards and callbacks, with a continuation at the tuple boundary. -/
+def entryGuarded (rc : ElabRec C) (s : RawStmt)
+    (next : RawStmt → ElabM (SProg C)) : ElabM (SProg C) := do
+  if let .declMemory (.named "#sliceBase") x (some e) := s then
+    let (P, e) ← rc.hoist e
+    let Γ ← ctx
+    let .mpath (.ref R@(.array _)) _ ← ElabM.lift (synth C Γ.toNCtx e)
+      | throw "a calldata slice needs a dynamic array base"
+    let ws := exprShape C Γ e
+    let T := rawTyW ws (.ref R) ""
+    let Q ← rc.elabStmtP (.declMemory T x (some e))
+    -- Retain source-only markers too (rawTyW intentionally omits enum
+    -- identity and whole string metadata). Copies must see them to refuse
+    -- unsupported nominal elements instead of treating them as integers.
+    declareShape x ws
+    return P ++ Q
+  -- Tuple decoding must retain its ABI continuation instead of taking
+  -- the generic multi-return function-call path.
+  let slicedDecode := match s with
+    | .tupleAssign ts (.call "#sliceDecode" (view :: rest)) =>
+      some (view, fun data => RawStmt.tupleAssign ts (.call "abi.decode" (data :: rest)))
+    | .tupleDecl ts (.call "#sliceDecode" (view :: rest)) =>
+      some (view, fun data => RawStmt.tupleDecl ts (.call "abi.decode" (data :: rest)))
+    | _ => none
+  if let some (view, resume) := slicedDecode then
+    let t := toString (← freshCapture "mv")
+    let (v, pre) ← ElabM.lift (inlineSliceOpen t view)
+    let P ← rc.elabStmtsP pre
+    let Q ← rc.elabStmtP (resume (.call sliceViewName [.name v.base, v.off, v.len]))
+    return P ++ Q
+  let literalTarget : RawExpr → Bool
+    | .call "#array" _ => true
+    | _ => false
+  match s with
+  | .assign l _ | .opAssign _ l _ | .incDec _ l | .delete l =>
+    if literalTarget l then throw "an inline array literal is not an assignment or delete target"
+  | _ => pure ()
+  entryPrefixK C s next
+
+private theorem entry_map_count (f : RawExpr → Except String RawExpr) (s out : RawStmt)
+    (run : s.mapExprsM f = .ok out) :
+    ElabLoopMeasure.stmtCount out = ElabLoopMeasure.stmtCount s := by
+  have h := ElabLoopMeasure.mapExprsM_count f s
+  rw [run] at h
+  exact Except.ok.inj h
+
+/-- Named ordering bounds the entire statement, retaining nested blocks. -/
+theorem entryNamed_bounds (funs : List (Name × FunDecl)) (s out : RawStmt)
+    (run : s.mapExprsM (RawExpr.orderNamed funs) = .ok out) :
+    ElabV2.stmtHeight out ≤ ElabV2.stmtHeight s + 9 ∧
+      ElabLoopMeasure.stmtCount out = ElabLoopMeasure.stmtCount s := by
+  refine ⟨?_, entry_map_count _ _ _ run⟩
+  simpa only [Nat.one_mul, Nat.add_zero] using
+    RawStmt.mapExprsM_stmtHeight (RawExpr.orderNamed funs) s out run 1 0 (by decide)
+      (fun x y h => by simpa only [Nat.one_mul, Nat.add_zero] using
+        ElabV3.orderNamed_height funs x y h)
+
+private theorem entryCustomErrors_count (self : Bool) (s : RawStmt) :
+    ElabControlProof.Obs (entryCustomErrors C self s) (fun out =>
+      ElabLoopMeasure.stmtCount out = ElabLoopMeasure.stmtCount s) := by
+  cases s <;> simp only [entryCustomErrors, pure_bind, bind_pure]
+  case revertErr e args =>
+    apply ElabControlProof.obs_any
+    intro converted
+    exact ElabControlProof.obs_pure rfl
+  case requireErr c e args =>
+    apply ElabControlProof.obs_any
+    intro converted
+    split
+    · exact ElabControlProof.obs_pure rfl
+    · apply ElabControlProof.obs_any
+      intro total
+      cases self <;> cases total <;> cases converted <;> exact ElabControlProof.obs_pure rfl
+  all_goals exact ElabControlProof.obs_pure rfl
+
+private theorem entryBuiltin_shape (s : RawStmt) :
+    (entryBuiltin C s).blocks = s.blocks ∧
+      ElabLoopMeasure.stmtCount (entryBuiltin C s) = ElabLoopMeasure.stmtCount s := by
+  unfold entryBuiltin
+  split <;> (try split) <;> exact ⟨rfl, rfl⟩
+
+private theorem entryValue_shape (s : RawStmt) :
+    (entryValue s).blocks = s.blocks ∧
+      ElabLoopMeasure.stmtCount (entryValue s) = ElabLoopMeasure.stmtCount s := by
+  unfold entryValue
+  split <;> (try split) <;> exact ⟨rfl, rfl⟩
+
+/-- Both function-value success and fallback preserve child blocks and loops. -/
+theorem entryFn_shape (s : RawStmt) :
+    ElabControlProof.Obs (entryFn C s) (fun out => out.blocks = s.blocks ∧
+      ElabLoopMeasure.stmtCount out = ElabLoopMeasure.stmtCount s) := by
+  have mapped (Γ : ECtx) (s : RawStmt) :
+      ElabControlProof.Obs (ElabM.lift (s.mapExprsM (fnPure C Γ))) (fun out =>
+        out.blocks = s.blocks ∧ ElabLoopMeasure.stmtCount out = ElabLoopMeasure.stmtCount s) :=
+    ElabControlProof.obs_lift (fun out run =>
+      ⟨RawStmt.mapExprsM_blocks _ _ _ run, entry_map_count _ _ _ run⟩)
+  unfold entryFn
+  split
+  · split
+    · apply ElabControlProof.obs_any
+      intro Γ
+      apply ElabControlProof.obs_any
+      intro out
+      cases out <;> exact ElabControlProof.obs_pure ⟨rfl, rfl⟩
+    · apply ElabControlProof.obs_any
+      intro Γ
+      exact mapped Γ _
+  · apply ElabControlProof.obs_any
+    intro Γ
+    exact mapped Γ _
+
+/-- Source loop count is preserved by every successful prefix run, uniformly
+in the fresh-name spelling, scope, context, state and memo. -/
+theorem entryPrefix_count (s : RawStmt) :
+    ElabControlProof.Obs (entryPrefix C s) (fun out =>
+      ElabLoopMeasure.stmtCount out = ElabLoopMeasure.stmtCount s) := by
+  unfold entryPrefix
+  apply ElabControlProof.obs_any
+  intro scope
+  refine ElabControlProof.obs_bind (ElabControlProof.obs_lift (entryNamed_bounds scope.funs s)) ?_
+  intro ordered hn
+  apply ElabControlProof.obs_any
+  intro retention
+  refine ElabControlProof.obs_bind (entryCustomErrors_count C _ ordered) ?_
+  intro custom hc
+  apply ElabControlProof.obs_any
+  intro _
+  intro sc st m out st' m' run
+  have hf := (entryFn_shape C _ sc st m out st' m' run).2
+  exact hf.trans ((entryValue_shape _).2.trans ((entryBuiltin_shape C _).2.trans (hc.trans hn.2)))
+
+/-- A single continuation, independent of the source statement, is the actual
+suffix of the production arm. Equality in `ElabM` retains failures and all
+scope, context, fresh-name and memo threading, as well as successful results. -/
+theorem elabStmtPWith_entry_decomposition (rc : ElabRec C) :
+    ∃ next : RawStmt → ElabM (SProg C), ∀ s,
+      elabStmtPWith C rc s = entryGuarded C rc s next := by
+  refine ⟨?next, fun s => ?proof⟩
+  case proof => rfl
 
 end Solidity.ElabAgree
