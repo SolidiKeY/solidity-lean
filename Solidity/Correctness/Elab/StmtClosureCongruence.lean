@@ -480,6 +480,28 @@ private theorem entryValue_shape (s : RawStmt) :
   unfold entryValue
   split <;> (try split) <;> exact ⟨rfl, rfl⟩
 
+omit [FreshNames] in
+/-- Builtin and value-call dispatch have a full-statement bound, including
+unchanged child blocks and the direct-call reserve. -/
+theorem entryDispatch_bounds (s : RawStmt) :
+    ElabV2.stmtHeight (entryValue (entryBuiltin C s)) ≤ ElabV2.stmtHeight s + 18 ∧
+    ElabLoopMeasure.stmtCount (entryValue (entryBuiltin C s)) =
+      ElabLoopMeasure.stmtCount s := by
+  have hb := ElabV3.builtin_statement_height C s
+  change ElabCallHeight.heights (entryBuiltin C s).exprs ≤ _ at hb
+  have hv : ElabCallHeight.heights (entryValue (entryBuiltin C s)).exprs =
+      ElabCallHeight.heights (entryBuiltin C s).exprs := by
+    generalize entryBuiltin C s = t
+    unfold entryValue
+    split <;> (try split) <;> first | rfl | exact ElabV3.call_value_statement_height _ _
+  have hs := ElabV2.exprs_le_stmtHeight s
+  have blocks := (entryValue_shape (entryBuiltin C s)).1.trans (entryBuiltin_shape C s).1
+  have full := RawStmt.stmtHeight_le_of_blocks_eq blocks
+    (show ElabV2.stmtHeight s ≤ ElabV2.stmtHeight s + 9 by omega)
+    (show ElabCallHeight.heights (entryValue (entryBuiltin C s)).exprs ≤
+      ElabV2.stmtHeight s + 9 by omega)
+  exact ⟨by omega, (entryValue_shape _).2.trans (entryBuiltin_shape C s).2⟩
+
 /-- Both function-value success and fallback preserve child blocks and loops. -/
 theorem entryFn_shape (s : RawStmt) :
     ElabControlProof.Obs (entryFn C s) (fun out => out.blocks = s.blocks ∧
@@ -522,7 +544,7 @@ theorem entryPrefix_count (s : RawStmt) :
   intro _
   intro sc st m out st' m' run
   have hf := (entryFn_shape C _ sc st m out st' m' run).2
-  exact hf.trans ((entryValue_shape _).2.trans ((entryBuiltin_shape C _).2.trans (hc.trans hn.2)))
+  exact hf.trans ((entryDispatch_bounds C _).2.trans (hc.trans hn.2))
 
 /-- A single continuation, independent of the source statement, is the actual
 suffix of the production arm. Equality in `ElabM` retains failures and all
