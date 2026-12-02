@@ -199,4 +199,258 @@ example {E ps} (G : Glob E) (program : Program G.prog) plan n F known path calls
   obtain ⟨child, edge, same⟩ := internal_origin G program plan n F known path calls d values rs before receipt refused
   exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
 
+/-- A legacy primitive cannot originate an additive refusal. -/
+theorem lift_bind_origin {E Γ α β} (action : Solidity.Source.EM E Γ α) (next : α → AM E Γ β)
+    before receipt (refused : ((AM.lift action >>= next).run before).1 = .error (.refused receipt)) :
+    ∃ value after, (AM.lift action).run before = (.ok value, after) ∧
+      ((next value).run after).1 = .error (.refused receipt) := by
+  rcases bind_origin _ _ before receipt refused with impossible | result
+  · exact False.elim (RefusalInvariant.lift (P := fun _ => False) _ before receipt impossible)
+  · exact result
+
+theorem attempt_origin {E Γ α} (action : AM E Γ α) before receipt
+    (refused : ((AM.attempt action).run before).1 = .error (.refused receipt)) :
+    (action.run before).1 = .error (.refused receipt) := by
+  rcases h : action.run before with ⟨result, after⟩
+  simp only [AM.attempt, ExceptT.run, ExceptT.mk] at h refused
+  rw [h] at refused
+  cases result with
+  | ok value => cases refused
+  | error why =>
+    cases why with
+    | source why => cases refused
+    | refused prior => cases refused; rfl
+
+/-- The selected preflight check succeeded at its actual post-state. -/
+inductive PreflightEntry {E Γ} : FailureExecution.RuntimePlan → State E Γ → State E Γ → Prop where
+  | plain (before) : PreflightEntry none before before
+  | planned (points) (before entered : State E Γ)
+      (checked : (AM.lift (FailureExecution.check (some points))).run before = (.ok (), entered)) :
+      PreflightEntry (some points) before entered
+
+theorem preflight_origin {E Γ α} (plan) (action : AM E Γ α) before receipt
+    (refused : ((AM.preflight plan action).run before).1 = .error (.refused receipt)) :
+    ∃ entered, PreflightEntry plan before entered ∧ (action.run entered).1 = .error (.refused receipt) := by
+  cases plan with
+  | none => exact ⟨before, .plain before, refused⟩
+  | some points =>
+    obtain ⟨unit, entered, checked, child⟩ := lift_bind_origin _ _ before receipt refused
+    cases unit
+    exact ⟨entered, .planned points before entered checked, child⟩
+
+/-- Successful frame entry records both checks and the resource-frame mutation.
+This is entry evidence only, not a replacement for ordinary catch cleanup. -/
+inductive FrameEntry {E Γ} : FailureExecution.RuntimePlan → State E Γ → State E Γ → Prop where
+  | plain (before) : FrameEntry none before before
+  | planned (points) (before checked framed entered : State E Γ)
+      (first : (AM.lift (FailureExecution.check (some points))).run before = (.ok (), checked))
+      (pushed : (AM.lift (EM.modSt fun s => { s with resource := s.resource.enterFrame points })).run checked = (.ok (), framed))
+      (second : (AM.lift (FailureExecution.check (some points))).run framed = (.ok (), entered)) :
+      FrameEntry (some points) before entered
+
+theorem frame_origin {E Γ α} (plan) (action : AM E Γ α) before receipt
+    (refused : ((AM.frame plan action).run before).1 = .error (.refused receipt)) :
+    ∃ entered, FrameEntry plan before entered ∧ (action.run entered).1 = .error (.refused receipt) := by
+  cases plan with
+  | none => exact ⟨before, .plain before, refused⟩
+  | some points =>
+    simp only [AM.frame] at refused
+    obtain ⟨unit, checked, first, tail⟩ := lift_bind_origin _ _ before receipt refused
+    cases unit
+    obtain ⟨unit, framed, pushed, tail⟩ := lift_bind_origin _ _ checked receipt tail
+    cases unit
+    rcases bind_origin _ _ framed receipt tail with child | ⟨result, final, _, impossible⟩
+    · have inner := attempt_origin _ framed receipt child
+      obtain ⟨unit, entered, second, tail⟩ := lift_bind_origin _ _ framed receipt inner
+      cases unit
+      rcases bind_origin _ _ entered receipt tail with child | ⟨value, final, _, impossible⟩
+      · exact ⟨entered, .planned points before checked framed entered first pushed second, child⟩
+      · exact False.elim ((RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _)
+          (fun _ => RefusalInvariant.pure _)) final receipt impossible)
+    · exact False.elim ((RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _)
+        (fun _ => by cases result <;> first | exact RefusalInvariant.pure _ | exact RefusalInvariant.halt _)) final receipt impossible)
+
+/-- Actual conditional library calldata construction, before heap/frame entry. -/
+def libraryInput {E ps} (G : Glob E) (F : Fr) (n : Nat) (d : Decl)
+    (values : Vals E.layout ps) : AM E [] Bytes :=
+  if ps.all STy.isValue then do
+    let encoded ← AM.lift (encodeVals F n false values.toR)
+    pure (G.selector (sigOf E.layout d.name ps) ++ encoded)
+  else pure []
+
+/-- Library entry follows the actual preflight, ABI, encoding, heap and frame prefixes. -/
+inductive LibraryEdge {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) :
+    Config E → Config E → Prop where
+  | call {ps} (n : Nat) (F : Fr) (path : List Nat) (calls : List Decl) (d : Decl)
+      (values : Vals E.layout ps) (rs : List STy) (before checked encoded marked cleared entered : State E [])
+      (input : Bytes) (saved : Nat × Nat × Heap E.layout)
+      (preflight : PreflightEntry plan before checked) (depth : ¬ F.depth ≥ 1024)
+      (boundary : ¬ (!libraryBoundary ps rs) = true)
+      (encoding : (libraryInput G F n d values).run checked = (.ok input, encoded))
+      (mark : (AM.lift (Solidity.Source.mark (E := E) (Γ := []))).run encoded = (.ok saved, marked))
+      (clear : (AM.lift (EM.modSt fun s => { s with heap := Heap.empty })).run marked = (.ok (), cleared))
+      (frame : FrameEntry plan cleared entered) :
+      LibraryEdge G program plan (Config.of (n+1) (.library F path calls d values rs) before)
+        (Config.of n (.internal { F with cd := input, depth := F.depth + 1 } (ps.all STy.isValue)
+          (path ++ [0]) calls d values rs) entered)
+
+theorem LibraryEdge.fuel {E G program plan} {parent child : Config E}
+    (edge : LibraryEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
+  cases edge <;> rfl
+
+theorem library_origin {E ps} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    n F path calls d (values : Vals E.layout ps) rs before receipt
+    (refused : (Config.of (n+1) (.library F path calls d values rs) before).Refused G program plan receipt) :
+    ∃ child, LibraryEdge G program plan (Config.of (n+1) (.library F path calls d values rs) before) child ∧
+      child.Refused G program plan receipt := by
+  change ((LibraryStep.run G F n plan
+    (fun p f known decl _ vals result => (family G program plan n).internal f known p calls decl vals result)
+    path d values rs).run before).1 = _ at refused
+  unfold LibraryStep.run at refused
+  obtain ⟨checked, preflight, tail⟩ := preflight_origin _ _ before receipt refused
+  simp only [pure_bind] at tail
+  split at tail
+  · cases tail
+  · rename_i depth
+    split at tail
+    · cases tail
+    · rename_i boundary
+      split at tail
+      · rename_i known
+        obtain ⟨raw, encoded, success, tail⟩ := lift_bind_origin _ _ checked receipt tail
+        let input := G.selector (sigOf E.layout d.name ps) ++ raw
+        have encoding : (libraryInput G F n d values).run checked = (.ok input, encoded) := by
+          simp only [libraryInput, known, ↓reduceIte, AM.run_bind, success]
+          rfl
+        obtain ⟨saved, marked, mark, tail⟩ := lift_bind_origin _ _ encoded receipt tail
+        obtain ⟨unit, cleared, clear, tail⟩ := lift_bind_origin _ _ marked receipt tail
+        cases unit
+        rcases bind_origin _ _ cleared receipt tail with child | ⟨result, final, _, impossible⟩
+        · obtain ⟨entered, frame, child⟩ := frame_origin _ _ cleared receipt (attempt_origin _ _ _ child)
+          exact ⟨_, .call n F path calls d values rs before checked encoded marked cleared entered
+            input saved preflight depth boundary encoding mark clear frame, child⟩
+        · apply False.elim
+          apply RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _) _ final receipt impossible
+          intro _
+          cases result with
+          | ok value =>
+            exact RefusalInvariant.bind (RefusalInvariant.lift _) (fun _ =>
+              RefusalInvariant.bind (RefusalInvariant.lift _) (fun _ =>
+                RefusalInvariant.preflight _ (RefusalInvariant.pure _)))
+          | error why =>
+            cases why <;> first
+              | exact RefusalInvariant.halt _
+              | exact RefusalInvariant.bind (RefusalInvariant.lift _) (fun _ =>
+                  RefusalInvariant.preflight _ (RefusalInvariant.pure _))
+      · rename_i known
+        let input : Bytes := []
+        let encoded := checked
+        have encoding : (libraryInput G F n d values).run checked = (.ok input, encoded) := by
+          simp only [libraryInput, known, ↓reduceIte]
+          rfl
+        obtain ⟨saved, marked, mark, tail⟩ := lift_bind_origin _ _ encoded receipt tail
+        obtain ⟨unit, cleared, clear, tail⟩ := lift_bind_origin _ _ marked receipt tail
+        cases unit
+        rcases bind_origin _ _ cleared receipt tail with child | ⟨result, final, _, impossible⟩
+        · obtain ⟨entered, frame, child⟩ := frame_origin _ _ cleared receipt (attempt_origin _ _ _ child)
+          exact ⟨_, .call n F path calls d values rs before checked encoded marked cleared entered
+            input saved preflight depth boundary encoding mark clear frame, child⟩
+        · apply False.elim
+          apply RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _) _ final receipt impossible
+          intro _
+          cases result with
+          | ok value =>
+            exact RefusalInvariant.bind (RefusalInvariant.lift _) (fun _ =>
+              RefusalInvariant.bind (RefusalInvariant.lift _) (fun _ =>
+                RefusalInvariant.preflight _ (RefusalInvariant.pure _)))
+          | error why =>
+            cases why <;> first
+              | exact RefusalInvariant.halt _
+              | exact RefusalInvariant.bind (RefusalInvariant.lift _) (fun _ =>
+                  RefusalInvariant.preflight _ (RefusalInvariant.pure _))
+
+example {E ps} (G : Glob E) (program : Program G.prog) plan n F path calls d
+    (values : Vals E.layout ps) rs before receipt
+    (refused : (Config.of (n+1) (.library F path calls d values rs) before).Refused G program plan receipt) :
+    ∃ child, LibraryEdge G program plan (Config.of (n+1) (.library F path calls d values rs) before) child ∧
+      child.fuel = n ∧ child.Refused G program plan receipt := by
+  obtain ⟨child, edge, same⟩ := library_origin G program plan n F path calls d values rs before receipt refused
+  exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
+
+/-- Instance entry selects dispatch only after heap clearing and actual frame entry. -/
+inductive EntryEdge {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) :
+    Config E → Config E → Prop where
+  | dispatch (n : Nat) (path : List Nat) (calls : List Decl) (a sender : Address) (value : Word)
+      (input : Bytes) (static : Bool) (contract : String) (depth : Nat) (saved : Nat × Nat × Heap E.layout)
+      (before cleared entered : State E [])
+      (clear : (AM.lift (EM.modSt fun s => { s with heap := Heap.empty })).run before = (.ok (), cleared))
+      (frame : FrameEntry plan cleared entered) :
+      EntryEdge G program plan (Config.of (n+1) (.entry path calls a sender value input static contract depth saved) before)
+        (Config.of n (.dispatch { this := a, sender := sender, value := value, static := static, contract := contract, depth := depth, cd := input } (path ++ [0]) calls input) entered)
+
+theorem EntryEdge.fuel {E G program plan} {parent child : Config E}
+    (edge : EntryEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
+  cases edge <;> rfl
+
+theorem entry_origin {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    n path calls a sender value input static contract depth saved before receipt
+    (refused : (Config.of (n+1) (.entry path calls a sender value input static contract depth saved) before).Refused G program plan receipt) :
+    ∃ child, EntryEdge G program plan (Config.of (n+1) (.entry path calls a sender value input static contract depth saved) before) child ∧
+      child.Refused G program plan receipt := by
+  change ((EntryStep.run plan (fun p f data => (family G program plan n).dispatch f p calls data)
+    path a sender value input static contract depth saved).run before).1 = _ at refused
+  unfold EntryStep.run at refused
+  obtain ⟨unit, cleared, clear, tail⟩ := lift_bind_origin _ _ before receipt refused
+  cases unit
+  rcases bind_origin _ _ cleared receipt tail with child | ⟨result, final, _, impossible⟩
+  · obtain ⟨entered, frame, child⟩ := frame_origin _ _ cleared receipt (attempt_origin _ _ _ child)
+    exact ⟨_, .dispatch n path calls a sender value input static contract depth saved before cleared entered clear frame, child⟩
+  · apply False.elim
+    apply RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _) _ final receipt impossible
+    intro _
+    cases result with
+    | ok data => exact RefusalInvariant.preflight _ (RefusalInvariant.pure _)
+    | error why =>
+      cases why <;> first
+        | exact RefusalInvariant.halt _
+        | exact RefusalInvariant.bind (RefusalInvariant.lift _) (fun _ =>
+            RefusalInvariant.preflight _ (RefusalInvariant.pure _))
+
+example {E} (G : Glob E) (program : Program G.prog) plan n path calls a sender value input static contract depth saved before receipt
+    (refused : (Config.of (n+1) (.entry path calls a sender value input static contract depth saved) before).Refused G program plan receipt) :
+    ∃ child, EntryEdge G program plan (Config.of (n+1) (.entry path calls a sender value input static contract depth saved) before) child ∧
+      child.fuel = n ∧ child.Refused G program plan receipt := by
+  obtain ⟨child, edge, same⟩ := entry_origin G program plan n path calls a sender value input static contract depth saved before receipt refused
+  exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
+
+/-- Actual plan entry changes the resource cursor; ordinary failure still performs cleanup. -/
+example {E} (why : Solidity.Source.Halt) :
+    let points : Roadmap.Evm.FailurePoints := { tx := fun _ => .runs 257 none, frame := fun _ => none }
+    let before : State E [] := (.nil, St.init E)
+    let entered : State E [] := (.nil, { St.init E with resource := FailureExecution.Cursor.empty.enterFrame points })
+    FrameEntry (some points) before entered ∧
+      (AM.frame (some points) (AM.halt why : AM E [] Unit)).run before =
+        (.error (.source why), (.nil, { St.init E with resource :=
+          (FailureExecution.Cursor.empty.enterFrame points).leaveFrame })) := by
+  exact ⟨.planned _ _ _ _ _ rfl rfl rfl, rfl⟩
+
+/-- Actual library operation reaches the decorated callee after clearing its heap. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let source := FamilyExamples.calleeGlob G
+    let frame := { F with depth := 0 }
+    let entered := { state with heap := Heap.empty }
+    let callee := { frame with depth := 1, cd := G.selector (sigOf E.layout FamilyExamples.calleeDecl.name []) ++ [], checked := true }
+    let point : Point E [] := ⟨.items (R := []) (M := false) (k := .body) (FamilyExamples.calleeGuard E) .nil,
+      [0, 0, 0], [FamilyExamples.calleeDecl], source, callee, 0, none, none, true⟩
+    ((family source (FamilyExamples.calleeProgram G) none 5).library frame [] [] FamilyExamples.calleeDecl
+      (.nil : Vals E.layout []) []).run (.nil, state) =
+      (.error (.refused ⟨[], point, (.nil, entered), (.nil, entered)⟩), (.nil, entered)) := by
+  rfl
+
+/-- At the depth boundary an ordinary library revert occurs without entering a child. -/
+example {E} (G : Glob E) (program : Program G.prog) (F : Fr) (state : St E) :
+    ((family G program none 8).library { F with depth := 1024 } [] [] FamilyExamples.calleeDecl
+      (.nil : Vals E.layout []) []).run (.nil, state) = (.ok (.error []), (.nil, state)) := by
+  rfl
+
 end Solidity.Source.AssumptionV2.Traversal
