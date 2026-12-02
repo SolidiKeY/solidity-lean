@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {withTelemetryPhase} from './bench/telemetry.mjs';
 /** Solidity-file testing API. No npm dependencies; proofs are checked by Lean. */
 import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -110,7 +111,7 @@ export function runSolidityTests(paths, options = {}) {
       for (const key of ["solkey", "soljson"]) if (options[key]) args.push(`--${key}`, resolve(options[key]));
       if(options.projectRoot)args.push('--project-root',resolve(options.projectRoot));
       for(const path of options.includePaths??[])args.push('--include-path',path);for(const rule of options.remappings??[])args.push('--remapping',rule);
-      runTool(process.execPath, args, timeoutMs);
+      withTelemetryPhase('source-compile', () => runTool(process.execPath, args, timeoutMs));
       stage = "discovery";
       const data = readFileSync(fixture);
       const parsed = JSON.parse(data);
@@ -149,8 +150,8 @@ ${command}
           // `lake lean` supplies the artifact-cache import map. `lake env lean`
           // only sees local oleans, which a freshly cached worktree need not have.
           // The API's build step above owns rebuilding; keep this check read-only.
-          const diagnostics = runTool(lake, ["--quiet", "--no-build", "lean", wrapper,
-            "--", "--tstack=131072"], timeoutMs);
+          const diagnostics = withTelemetryPhase('import-elaborate', () => runTool(lake, ["--quiet", "--no-build", "lean", wrapper,
+            "--", "--tstack=131072"], timeoutMs));
           // Keep other/legacy import warnings visible alongside refused deployment rows.
           if (diagnostics.includes("warning: solc_import:")) errors.push({ source, contract, reason: diagnostics.trim() });
           } catch (e) { errors.push({ source, contract, stage: "lean", reason: e.message,

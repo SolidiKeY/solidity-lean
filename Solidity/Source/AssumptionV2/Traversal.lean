@@ -453,4 +453,145 @@ example {E} (G : Glob E) (program : Program G.prog) (F : Fr) (state : St E) :
       (.nil : Vals E.layout []) []).run (.nil, state) = (.ok (.error []), (.nil, state)) := by
   rfl
 
+/-- Actual recursive lvalue children. Index/key edges retain both base evaluation
+and the successful typed projection; mapping keys require a storage reference. -/
+inductive LocationEdge {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) :
+    Config E → Config E → Prop where
+  | arrayBase {Γ l τ σ len} (n : Nat) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl)
+      (a : RExpr E Γ (.array l τ len)) (hl : l ≠ .calldata) (i : RExpr E Γ σ) (hi : σ.isIndex = true) (before : State E Γ) :
+      LocationEdge G program plan (Config.of (n+1) (.location F known path calls (.indexArray a hl i hi)) before)
+        (Config.of n (.expression F known (path ++ [0]) calls a) before)
+  | arrayIndex {Γ l τ σ len} (n : Nat) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl)
+      (a : RExpr E Γ (.array l τ len)) (hl : l ≠ .calldata) (i : RExpr E Γ σ) (hi : σ.isIndex = true)
+      (before middle after : State E Γ) (value : RVal E.layout (.array l τ len)) (av : Val E.layout (.array l τ len))
+      (base : ((family G program plan n).expression F known (path ++ [0]) calls a).run before = (.ok value, middle))
+      (projected : (AM.lift (getV value)).run middle = (.ok av, after)) :
+      LocationEdge G program plan (Config.of (n+1) (.location F known path calls (.indexArray a hl i hi)) before)
+        (Config.of n (.expression F known (path ++ [1]) calls i) after)
+  | mappingBase {Γ τk τv} (n : Nat) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl)
+      (a : RExpr E Γ (.mapping τk τv)) (key : RExpr E Γ τk) (before : State E Γ) :
+      LocationEdge G program plan (Config.of (n+1) (.location F known path calls (.indexMapping a key)) before)
+        (Config.of n (.expression F known (path ++ [0]) calls a) before)
+  | mappingKey {Γ τk τv} (n : Nat) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl)
+      (a : RExpr E Γ (.mapping τk τv)) (key : RExpr E Γ τk) (before middle after : State E Γ)
+      (value : RVal E.layout (.mapping τk τv)) (storage : SPath)
+      (base : ((family G program plan n).expression F known (path ++ [0]) calls a).run before = (.ok value, middle))
+      (projected : (AM.lift (getV value)).run middle = (.ok (.storRef rfl storage), after)) :
+      LocationEdge G program plan (Config.of (n+1) (.location F known path calls (.indexMapping a key)) before)
+        (Config.of n (.expression F known (path ++ [1]) calls key) after)
+  | bytesBase {Γ l σ} (n : Nat) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl)
+      (a : RExpr E Γ (.bytes l)) (hl : l ≠ .calldata) (i : RExpr E Γ σ) (hi : σ.isIndex = true) (before : State E Γ) :
+      LocationEdge G program plan (Config.of (n+1) (.location F known path calls (.indexBytes a hl i hi)) before)
+        (Config.of n (.expression F known (path ++ [0]) calls a) before)
+  | bytesIndex {Γ l σ} (n : Nat) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl)
+      (a : RExpr E Γ (.bytes l)) (hl : l ≠ .calldata) (i : RExpr E Γ σ) (hi : σ.isIndex = true)
+      (before middle after : State E Γ) (value : RVal E.layout (.bytes l)) (av : Val E.layout (.bytes l))
+      (base : ((family G program plan n).expression F known (path ++ [0]) calls a).run before = (.ok value, middle))
+      (projected : (AM.lift (getV value)).run middle = (.ok av, after)) :
+      LocationEdge G program plan (Config.of (n+1) (.location F known path calls (.indexBytes a hl i hi)) before)
+        (Config.of n (.expression F known (path ++ [1]) calls i) after)
+  | memberBase {Γ l dn τ} (n : Nat) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl)
+      (a : RExpr E Γ (.struct l dn)) (hl : l ≠ .calldata) (i : Nat) (field : E.fieldTy? dn l i = some τ) (before : State E Γ) :
+      LocationEdge G program plan (Config.of (n+1) (.location F known path calls (.member a hl i field)) before)
+        (Config.of n (.expression F known (path ++ [0]) calls a) before)
+
+theorem LocationEdge.fuel {E G program plan} {parent child : Config E}
+    (edge : LocationEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
+  cases edge <;> rfl
+
+/-- Every actual location refusal comes from a selected recursive expression.
+Primitive projection, index/key conversion and validation failures stay ordinary. -/
+theorem location_origin {E Γ τ} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    n F known path calls (loc : RLVal E Γ τ) before receipt
+    (refused : (Config.of (n+1) (.location F known path calls loc) before).Refused G program plan receipt) :
+    ∃ child, LocationEdge G program plan (Config.of (n+1) (.location F known path calls loc) before) child ∧
+      child.Refused G program plan receipt := by
+  change ((ArgumentStep.location F n ((family G program plan n).arguments F known calls) path loc).run before).1 = _ at refused
+  cases loc <;> simp only [ArgumentStep.location, Family.arguments] at refused
+  case «local» => cases refused
+  case state => cases refused
+  case indexArray =>
+    rename_i l σ len hl i hi a
+    rcases bind_origin _ _ before receipt refused with child | ⟨value, middle, base, tail⟩
+    · exact ⟨_, .arrayBase n F known path calls a hl i hi before, child⟩
+    · obtain ⟨av, after, projected, tail⟩ := lift_bind_origin _ _ middle receipt tail
+      rcases bind_origin _ _ after receipt tail with child | ⟨index, final, _, impossible⟩
+      · exact ⟨_, .arrayIndex n F known path calls a hl i hi before middle after value av base projected, child⟩
+      · exact False.elim ((RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _)
+          (fun _ => RefusalInvariant.lift _)) final receipt impossible)
+  case indexMapping =>
+    rename_i τk key a
+    rcases bind_origin _ _ before receipt refused with child | ⟨value, middle, base, tail⟩
+    · exact ⟨_, .mappingBase n F known path calls a key before, child⟩
+    · obtain ⟨av, after, projected, tail⟩ := lift_bind_origin _ _ middle receipt tail
+      cases av <;> try cases tail
+      case storRef storage h =>
+        rcases bind_origin _ _ after receipt tail with child | ⟨keyValue, final, _, impossible⟩
+        · exact ⟨_, .mappingKey n F known path calls a key before middle after value storage base projected, child⟩
+        · exact False.elim ((RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _)
+            (fun _ => RefusalInvariant.pure _)) final receipt impossible)
+  case indexBytes a hl i hi =>
+    rcases bind_origin _ _ before receipt refused with child | ⟨value, middle, base, tail⟩
+    · exact ⟨_, .bytesBase n F known path calls a hl i hi before, child⟩
+    · obtain ⟨av, after, projected, tail⟩ := lift_bind_origin _ _ middle receipt tail
+      rcases bind_origin _ _ after receipt tail with child | ⟨index, final, _, impossible⟩
+      · exact ⟨_, .bytesIndex n F known path calls a hl i hi before middle after value av base projected, child⟩
+      · apply False.elim
+        apply RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _) _ final receipt impossible
+        intro k
+        cases av <;> simp only [] <;> first
+          | exact RefusalInvariant.pure _
+          | exact RefusalInvariant.halt _
+          | (intro state refusal h
+             obtain ⟨len, after, _, h⟩ := lift_bind_origin _ _ state refusal h
+             split at h
+             · cases h
+             · exact RefusalInvariant.lift (P := fun _ => False) _ after refusal h)
+  case member a hl i field =>
+    rcases bind_origin _ _ before receipt refused with child | ⟨value, middle, _, tail⟩
+    · exact ⟨_, .memberBase n F known path calls a hl i field before, child⟩
+    · apply False.elim
+      apply RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _) _ middle receipt tail
+      intro av
+      cases av <;> first | exact RefusalInvariant.pure _ | exact RefusalInvariant.halt _
+
+example {E Γ τ} (G : Glob E) (program : Program G.prog) plan n F known path calls (loc : RLVal E Γ τ) before receipt
+    (refused : (Config.of (n+1) (.location F known path calls loc) before).Refused G program plan receipt) :
+    ∃ child, LocationEdge G program plan (Config.of (n+1) (.location F known path calls loc) before) child ∧
+      child.fuel = n ∧ child.Refused G program plan receipt := by
+  obtain ⟨child, edge, same⟩ := location_origin G program plan n F known path calls loc before receipt refused
+  exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
+
+/-- The selected byte index sees the base assignment's changed local reference. -/
+example {E} (G : Glob E) (program : Program G.prog) (F : Fr) (state : St E) :
+    let base : RExpr E [.bytes .memory, .bytes .memory] (.bytes .memory) :=
+      .assign (.local .here) (.local (.there .here))
+    let index : RExpr E [.bytes .memory, .bytes .memory] (.rational (Q.ofInt 0)) := .const (Q.ofInt 0)
+    let before : State E [.bytes .memory, .bytes .memory] :=
+      (.cons (.memRef rfl 0) (.cons (.memRef rfl 1) .nil), state)
+    let after : State E [.bytes .memory, .bytes .memory] :=
+      (.cons (.memRef rfl 1) (.cons (.memRef rfl 1) .nil), state)
+    LocationEdge G program none
+      (Config.of 9 (.location F true [] [] (.indexBytes base (by decide) index zero_isIndex)) before)
+      (Config.of 8 (.expression F true [1] [] index) after) ∧
+    ((family G program none 9).location F true [] [] (.indexBytes base (by decide) index zero_isIndex)).run before =
+      (.ok (.memByte 1 0), after) := by
+  refine ⟨.bytesIndex 8 F true [] [] _ (by decide) _ zero_isIndex _
+    (.cons (.memRef rfl 1) (.cons (.memRef rfl 1) .nil), state) _
+    (.val (.memRef rfl 1)) (.memRef rfl 1) ?_ ?_, ?_⟩ <;> rfl
+
+/-- Insufficient predecessor fuel stops before projection or index selection. -/
+example {E} (G : Glob E) (program : Program G.prog) plan (F : Fr) (state : State E [.bytes .memory]) :
+    ((family G program plan 1).location F false [] []
+      (.indexBytes (.local .here) (by decide) (.const (Q.ofInt 0)) zero_isIndex)).run state =
+      (.error (.source .timeout), state) := by rfl
+
+/-- An ordinary base failure prevents the index from running and stays stuck. -/
+example {E} (G : Glob E) (program : Program G.prog) (F : Fr) (state : State E [.bytes .memory]) :
+    let base : RExpr E [.bytes .memory] (.bytes .memory) :=
+      .cond (.unary .neg (.bool true)) (.local .here) (.local .here)
+    ((family G program none 8).location F true [] []
+      (.indexBytes base (by decide) (.const (Q.ofInt 0)) zero_isIndex)).run state =
+      (.error (.source (.stuck "boolean unary")), state) := by rfl
+
 end Solidity.Source.AssumptionV2.Traversal
