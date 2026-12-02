@@ -198,7 +198,7 @@ theorem named_control {E} (G : Glob E) (program : Program G.prog)
 
 /-- A concrete allocation control through actual refusal extraction: the
 selected internal child carries the decoded reference and the changed heap. -/
-theorem allocation_control {E} (G : Glob E) (program : Program G.prog) plan
+example {E} (G : Glob E) (program : Program G.prog) plan
     (n F path calls d) (before : State E []) receipt
     (picked : G.pickFn F ([0, 0, 0, 0] ++ List.replicate 31 0 ++ [32] ++ List.replicate 32 0) = some d)
     (signature : d.fnSig E = some ([.bytes .memory], []))
@@ -208,8 +208,9 @@ theorem allocation_control {E} (G : Glob E) (program : Program G.prog) plan
       child = Config.of n (.internal F true (path ++ [0]) calls d
         (.cons (.memRef rfl before.2.heap.next) .nil : Vals E.layout [.bytes .memory]) [])
         (L0 E, {before.2 with heap := (before.2.heap.alloc ⟨.bytes .memory, Data.bytes []⟩).1}) ∧
-      child.before.2.heap.next ≠ before.2.heap.next := by
+      child.fuel + 1 = n+1 ∧ child.before.2.heap.next ≠ before.2.heap.next := by
   obtain ⟨child, edge, childRefused⟩ := dispatch_origin G program plan n F path calls _ before receipt refused
+  have childFuel := edge.fuel
   obtain ⟨ps, rs, values, middle, sig, decoded, selected⟩ :=
     named_control G program n F path calls _ d before child picked rfl edge
   rw [signature] at sig
@@ -221,7 +222,7 @@ theorem allocation_control {E} (G : Glob E) (program : Program G.prog) plan
         (before.1, {before.2 with heap := (before.2.heap.alloc ⟨.bytes .memory, Data.bytes []⟩).1})) := rfl
   rw [evaluated] at decoded
   cases decoded
-  refine ⟨child, childRefused, selected, ?_⟩
+  refine ⟨child, childRefused, selected, childFuel, ?_⟩
   rw [selected]
   exact Nat.succ_ne_self _
 
