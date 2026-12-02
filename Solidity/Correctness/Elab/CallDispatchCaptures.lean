@@ -23,17 +23,6 @@ theorem DispatchNames.heights_le {actuals : List RawExpr}
     simp only [heights, height]
     omega
 
-/-- Nonempty named operands attain exactly the leaf height. -/
-theorem DispatchNames.heights_eq {actuals : List RawExpr}
-    (hn : DispatchNames actuals) (hne : actuals ≠ []) : heights actuals = 1 := by
-  have upper := hn.heights_le
-  cases actuals with
-  | nil => exact False.elim (hne rfl)
-  | cons a rest =>
-    have lower := mem_height_le (a := a) (args := a :: rest) (by simp)
-    have positive := height_pos a
-    omega
-
 /-- The generated named statement call retains the actual callee cost. -/
 theorem DispatchNames.call_stmtHeight {actuals : List RawExpr}
     (hn : DispatchNames actuals) (g : String) :
@@ -110,15 +99,6 @@ theorem DispatchTrace.names_length {C : Contract} {late : Bool} {rows pre post a
       · obtain rfl := List.mem_singleton.mp ha
         exact ⟨_, rfl⟩
     · simp only [List.length_append, List.length_singleton, ih.2]
-
-/-- Legacy argument evaluation introduces no deferred copies. -/
-theorem DispatchTrace.legacy_post {C : Contract} {rows pre post actuals}
-    (h : DispatchTrace C false rows pre post actuals) : post = [] := by
-  generalize he : false = late at h
-  induction h with
-  | nil => rfl
-  | direct _ _ ih => exact ih
-  | deferred _ hl _ _ => cases he.trans hl
 
 private theorem capture_listHeight_append (xs ys : List RawStmt) :
     listHeight (xs ++ ys) = max (listHeight xs) (listHeight ys) := by

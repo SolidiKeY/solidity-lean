@@ -9,7 +9,31 @@ private def C : Contract := {
 private def args : List RawExpr := [.name "xs", .num 7]
 private def ps := ["uint[]memory", "uint"]
 private def ty := "function(uint[]memory,uint)"
+private def memTy := "function(uint[]memory,uint)returns(bytesmemory)"
 private def sc : ElabScope := { funs := [] }
+
+/-- The rooted producer exposes the proved shape, arity, and weighted bounds. -/
+example out (run : Out sc (dispatchCaptures C (.name "h") ty ps args) out) :
+    DispatchCaptureShape C (.name "h") ty ps args out ∧ DispatchNames out.2.2 ∧
+    out.2.2.length = 2 ∧ listHeight out.1 ≤ 1 ∧
+    stmtHeight (.call (.name "#callValue") out.2.2) ≤ cost "#callValue" + 1 ∧
+    stmtHeight (.assign (.name "r") (.call "#callValue" out.2.2)) ≤ cost "#callValue" + 1 := by
+  have b := dispatchCaptures_bounds C sc (.name "h") ty ps args out run
+  exact ⟨dispatchCaptures_shape C sc (.name "h") ty ps args out run, b.1, b.2.1, b.2.2.2,
+    dispatchCaptures_generated_bounds C sc (.name "h") ty ps args out run "#callValue" "r"⟩
+
+/-- The internal prefix's validation supplies full arity at this root. -/
+example d (run : Out sc (internalDispatchPrefix C "h" ty ps [] args none 256 false) d) :
+    d.2.2.2.1.length = 2 ∧ listHeight d.2.1 ≤ 1 := by
+  have b := internalDispatchPrefix_bounds C sc "h" ty ps [] args none 256 false d run
+  exact ⟨b.2.2.1, b.2.2.2⟩
+
+/-- The nonempty memory prefix exposes the same full-arity source bound. -/
+example d (run : Out sc (memoryDispatchPrefix C (.name "h") memTy args) d) :
+    d.actuals.length = 2 ∧ listHeight d.pre ≤ 1 := by
+  obtain ⟨_, _, _, _, _, ha, hb⟩ := memoryDispatchPrefix_bounds C sc (.name "h") memTy args
+    (by simp [args]) d run
+  exact ⟨ha, hb⟩
 
 -- The real storage alias precedes an ordinary capture. Its exact alias name
 -- initializes the deferred copy after all arguments; every actual is a name.
@@ -31,6 +55,12 @@ private def sc : ElabScope := { funs := [] }
 #guard match (dispatchCaptures { C with evalOrder := {} } (.name "h") ty ps args).runFrom sc ([],1) with
   | .ok (([.declMemory (.array (.named "uint")) "se1" (some (.name "xs")),
       .decl (.named "uint") "se2" (some (.num 7))], .name "h", [.name "se1", .name "se2"]), (_,3)) => true
+  | _ => false
+
+#guard match (memoryDispatchPrefix C (.name "h") memTy args).runFrom sc ([],1) with
+  | .ok (d, (_,6)) => match d.actuals with
+    | [.name "se2", .name "se4"] => d.dst == "mv5" && d.pre.length == 4 && decide (listHeight d.pre ≤ 1)
+    | _ => false
   | _ => false
 
 -- Empty memory dispatch separately captures even a pure legacy tag.
