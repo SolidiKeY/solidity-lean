@@ -444,4 +444,48 @@ theorem recoverLocal_copy {C : Contract} {Γ Δ : Ctx} {F : Evm.Frag Γ}
 
 #print axioms recoverLocal_copy
 
+/-- Assign any approved full-width environment word through reached bytes,
+retaining all five metadata images. The destination coordinate is a local layout
+obligation; global fit, physical identity conversion and producer agreement remain open. -/
+theorem recoverLocal_environment {C : Contract} {Γ : Ctx}
+    (snapshot : Solidity.State C Γ) (i : Idx Γ (.val .uint)) (key : EnvKey)
+    (s : State) (destination : Scalar.Word) (tail : Scalar.Stack)
+    (capacity : tail.length + 2 ≤ 1024)
+    (coordinate : destination.toNat = 160 + 32 * Evm.lvl 0 i) :
+    let entered := EnvironmentIsolation.entry snapshot s
+    let code := encode (literalArtifact
+      (WordRead.code (EnvironmentEntry.address key) ++ WordWrite.code destination)).code
+    let initial := entered.withControl ⟨0, tail⟩
+    let final := WordWrite.result entered 68 destination
+      (Scalar.encodeValue .uint (snapshot.envVal key)) tail
+    TRun.assignLocal i (.simple (.env key rfl)) snapshot =
+        .ok ⟨snapshot.setLocal i (snapshot.envVal key), List.prefix_refl _⟩ ∧
+      checkedAdvance 4 code initial = some (final, none) ∧
+      recoverLocal snapshot i destination final = some (snapshot.setLocal i (snapshot.envVal key)) ∧
+      (∀ other : EnvKey, Environment.readMemory final.data.memory
+        (EnvironmentEntry.address other).toNat 32 =
+          Semantics.wordBytes (Scalar.encodeValue .uint (snapshot.envVal other)).toNat) ∧
+      ∀ observation : ByteObservation,
+        ObservesBytes code initial observation ↔ ObservesBytes code final observation := by
+  intro entered code initial final
+  have executed : checkedAdvance 4 code initial = some (final, none) := by
+    dsimp only [code]
+    rw [literalArtifact_code]
+    simpa only [List.nil_append, List.append_nil, List.length_nil, Nat.zero_add] using
+      WordWrite.copy [] [] entered (EnvironmentEntry.address key) destination
+        (Scalar.encodeValue .uint (snapshot.envVal key)) tail
+        (EntryRelocation.image snapshot s.data.memory key) capacity
+  refine ⟨rfl, executed, ?_, ?_, ?_⟩
+  · exact recoverLocal_image snapshot i destination final (snapshot.envVal key)
+      (WordWrite.image entered 68 destination
+        (Scalar.encodeValue .uint (snapshot.envVal key)) tail)
+  · intro other
+    exact EnvironmentIsolation.write_image snapshot s.data.memory destination.toNat
+      (Semantics.wordBytes (Scalar.encodeValue .uint (snapshot.envVal key)).toNat)
+      (by omega) other
+  · intro observation
+    exact observesBytes_prefix_iff _ _ _ _ executed observation
+
+#print axioms recoverLocal_environment
+
 end Solidity.Backend.Passes.Bytes.FullMachine.V2.LocalFrame
