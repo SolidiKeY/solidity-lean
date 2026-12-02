@@ -894,6 +894,47 @@ theorem orderNamed_env_magic_infer_eval {funs k g m b τ feature n}
   unfold Source.Builtin.memberTy at memberType
   split at memberType <;> cases memberType <;> cases known <;> rfl
 
+/-- An arbitrary environment table may select the self-address spelling.
+Actual builtin/scope resolution derives inference; the real cast child and its
+entire mode subtree remain, without a raw-key faithfulness assumption. -/
+theorem orderNamed_env_selfAddress_infer_eval {funs k c n}
+    (spelled : T.env k = some Decode.thisAddress)
+    (resolved : Γ.resolve "this" = some (.builtin .this)) (scope : Γ.scope = some c)
+    (mode : AnnotatedExpr.Mode) :
+    let dt := Version.Self.typedAddress Γ resolved scope
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.address false) := ⟨dt.toR, mode⟩
+    (RawExpr.env k).orderNamed funs = .ok (.env k) ∧ ExprX T R (.env k) Decode.thisAddress ∧
+      Typed.inferN (n + 2) Γ Decode.thisAddress = some ⟨.address false, dt⟩ ∧
+      built.at [0] = some ⟨.contract ⟨none, c⟩, ⟨.this c, mode.child 0⟩⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 2) plan known = pure (.val (.address F.this))) := by
+  refine ⟨orderNamed_leaf trivial, .env spelled, inferN_thisAddress resolved scope, rfl, ?_⟩
+  intro G F fuel plan known
+  cases known <;> rfl
+
+/-- The selected own-balance spelling retains the actual address cast and both
+mode subtrees. Complete state observations preserve world-code/ledger dispatch. -/
+theorem orderNamed_env_selfBalance_infer_eval {funs k c n}
+    (spelled : T.env k = some Decode.thisBalance)
+    (resolved : Γ.resolve "this" = some (.builtin .this)) (scope : Γ.scope = some c)
+    (mode : AnnotatedExpr.Mode) :
+    let address := Version.Self.typedAddress Γ resolved scope
+    let dt := Version.Self.typedBalance Γ resolved scope
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.int Source.IntTy.u256) := ⟨dt.toR, mode⟩
+    (RawExpr.env k).orderNamed funs = .ok (.env k) ∧ ExprX T R (.env k) Decode.thisBalance ∧
+      Typed.inferN (n + 3) Γ Decode.thisBalance = some ⟨.int Source.IntTy.u256, dt⟩ ∧
+      built.at [0] = some ⟨.address false, ⟨address.toR, mode.child 0⟩⟩ ∧
+      built.at [0, 0] = some ⟨.contract ⟨none, c⟩, ⟨.this c, fun path => mode (0 :: 0 :: path)⟩⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+        (locals : Source.Locals Γ.env.layout Γ.tys) (state : Source.St Γ.env),
+        built.eval G F (fuel + 3) plan known (locals, state) =
+          (.ok (.val (Source.intWrap Source.IntTy.u256 (Version.Relation.ownBalance G F state).val)), (locals, state))) := by
+  refine ⟨orderNamed_leaf trivial, .env spelled, inferN_thisBalance resolved scope, rfl, rfl, ?_⟩
+  intro G F fuel plan known locals state
+  cases known <;> rfl
+
 /-- Unshadowed modular builtins normalize their actual recursive children. -/
 theorem orderNamed_modular {funs f op a b k a' b' k' sa sb sk}
     (hs : funs.any (fun p : Name × FunDecl => p.1 == f) = false)
