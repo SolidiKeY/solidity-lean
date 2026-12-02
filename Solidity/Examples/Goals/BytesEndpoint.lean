@@ -117,6 +117,60 @@ example {ir : List Evm.Instr} {n : Nat} {program : Program}
     Evm.run ir m = .fault ↔ stage ir n = .error .height :=
   selected_fault_iff selected shaped input height m stack
 
+/-- Exact legacy acceptance conditions; this is not full compiler-domain coverage. -/
+theorem legacy_accepted_iff (ir : List Evm.Instr) (n : Nat) :
+    (∃ accepted : Accepted ir n, stage ir n = .ok accepted) ↔
+      ∃ (program : Program) (output : Nat), compileScalar ir = some program ∧
+        (program.all fun i => (LabelExec.arity i).isSome) = true ∧
+        heightAfter program n = some output ∧
+        Scalar.stackBound program (n : Int) = true := by
+  constructor
+  · rintro ⟨accepted, staged⟩
+    unfold stage at staged
+    split at staged
+    · cases staged
+    · next program selected =>
+      split at staged
+      · next shaped =>
+        split at staged
+        · cases staged
+        · next output fits =>
+          split at staged
+          · next bounded => exact ⟨program, output, selected, shaped, fits, bounded⟩
+          · cases staged
+      · cases staged
+  · rintro ⟨program, output, selected, shaped, fits, bounded⟩
+    unfold stage
+    split
+    · next absent => simp [selected] at absent
+    · next actual found =>
+      have same : actual = program := Option.some.inj (found.symm.trans selected)
+      subst actual
+      simp only [shaped, ↓reduceIte]
+      split
+      · next absent => simp [fits] at absent
+      · next actual found =>
+        have same : actual = output := Option.some.inj (found.symm.trans fits)
+        subst actual
+        simp only [bounded, ↓reduceDIte]
+        exact ⟨_, rfl⟩
+
+/-- The selected instructions and the actual assembled bytes belong to one certificate.
+This only records existing scalar provenance, not full-machine assembly coverage. -/
+example {ir : List Evm.Instr} {n : Nat} (accepted : Accepted ir n) :
+    compileScalar ir = some accepted.program ∧
+      assemble 0 LabelExec.emptyLink
+        (accepted.code.instructions.map (Item.instr (L := Nat) (Lib := Empty))) =
+          some accepted.composition.assembled ∧
+      accepted.bytes = encode
+        (scalarComposition ir accepted.code accepted.selected).assembled.code ∧
+      accepted.finish = size accepted.program := by
+  refine ⟨?_, accepted.composition.assembly, rfl, rfl⟩
+  rw [accepted.program_eq]
+  exact accepted.selected
+
+#print axioms legacy_accepted_iff
+
 #print axioms legacy_height_iff
 #print axioms legacy_capacity_iff
 #print axioms legacy_unshaped_iff

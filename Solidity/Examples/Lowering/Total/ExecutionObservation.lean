@@ -225,4 +225,28 @@ theorem true_wrapper_mutation_control :
     rfl
   · rfl
 
+/-- Actual intrinsic exhaustion matches the reached false annotation, but
+not the true annotation executing the same nonempty Source program. All
+Source runtime inputs and the target execution are identical between cases. -/
+theorem annotation_controls_exhaustion (spec : AnnotationInputProposal.Specification)
+    {C Δ} (t : State C Δ) (rel : Simulation.StateRelation incrementSource.env C)
+    (m : Lowering.V07.ContextMap incrementSource.before Δ) :
+    ¬ AnnotationInputProposal.Matches spec
+      ((LoopExhaustionReference.Program.ofSource incrementSource).assume "entry" (.bool true))
+      rel m m Thin.refl incrementInput 9
+      ((.cons .assumeFalse .nil : Prog C Δ Δ).run t) ∧
+    AnnotationInputProposal.Matches spec
+      ((LoopExhaustionReference.Program.ofSource incrementSource).assume "entry" (.bool false))
+      rel m m Thin.refl incrementInput 9
+      ((.cons .assumeFalse .nil : Prog C Δ Δ).run t) := by
+  constructor
+  · rw [show 9 = 8 + 1 from rfl, AnnotationInputProposal.true_legacy_matches_iff]
+    change ¬ False
+    exact id
+  · change LoopExhaustionReference.Exhausted (AnnotationInputProposal.execute
+      ((LoopExhaustionReference.Program.ofSource incrementSource).assume "entry" (.bool false))
+      incrementInput 9)
+    rw [true_wrapper_mutation_control.2]
+    exact ⟨_, rfl⟩
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
