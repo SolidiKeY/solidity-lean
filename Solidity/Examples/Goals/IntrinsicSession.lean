@@ -11,7 +11,9 @@ info: proved Solidity.Goals.intrinsicSessionSemantics ← Solidity.Semantics.Int
 #guard_msgs in
 #roadmap_goal intrinsicSessionSemantics
 
-/-- info: 'Solidity.Semantics.IntrinsicSession.session_semantics_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solidity.Semantics.IntrinsicSession.session_semantics_correct' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms Solidity.Semantics.IntrinsicSession.session_semantics_correct
 
 /-! The intrinsic session laws refuse a candidate that never observes an event:
