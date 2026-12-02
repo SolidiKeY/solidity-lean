@@ -3754,4 +3754,57 @@ theorem LeafSelection.infer {n s τ} (selection : LeafSelection Γ n s τ) :
     rw [ih]
     rfl
 
+/-- Leaf annotations retain every supplied mode, even when inference erased syntax. -/
+def LeafSelection.annotate {n s τ} (selection : LeafSelection Γ n s τ)
+    (mode : AnnotatedExpr.Mode) : AnnotatedExpr.Expr Γ.env Γ.tys τ :=
+  ⟨selection.typed.toR, mode⟩
+
+/-- A collapsed Source leaf has no written resolved child, regardless of raw arity. -/
+theorem LeafSelection.parts {n s τ} (selection : LeafSelection Γ n s τ) :
+    (AnnotatedExpr.Term.expr selection.typed.toR).parts = [] := by
+  induction selection with
+  | compare equality kind constant left right => cases equality <;> rfl
+  | paren constant child ih => exact ih
+  | _ => rfl
+
+/-- Arbitrary descendant modes cannot affect a resolved leaf. Its own mode
+sets the actual Source frame, including delegated state-initializer behavior. -/
+theorem LeafSelection.eval {n s τ} (selection : LeafSelection Γ n s τ)
+    (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (selection.annotate mode).eval G F fuel plan known =
+      Source.evalE G {F with checked := mode []} fuel selection.typed.toR plan known := by
+  have children : AnnotatedExpr.ChildEquations G {F with checked := mode []}
+      (.expr selection.typed.toR) fuel mode (fun _ => mode []) plan known := by
+    constructor <;> intro _ _ _ _ impossible _ <;>
+      simp only [selection.parts, List.getElem?_nil] at impossible <;> cases impossible
+  have eq := AnnotatedExpr.evalE_congr_children G F fuel mode (fun _ => mode [])
+    selection.typed.toR plan known rfl children
+  exact eq.trans ((AnnotatedExpr.evalE_checked G F (mode []) fuel (fun _ => mode [])
+    selection.typed.toR plan known).symm.trans
+      (AnnotatedExpr.Expr.eval_inherit G {F with checked := mode []} fuel
+        selection.typed.toR plan known))
+
+/-- Registered leaf assembly uses the actual transformed arguments and selected
+Source branch. Opaque raw data is retained without inventing child typing.
+The inherited-mode bridge compares complete EM computations at identical fuel. -/
+theorem orderNamed_claimed_leaf_infer_eval {funs f args es entry source τ n}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry) (spelled : entry.spell es = some source)
+    (selection : LeafSelection Γ n source τ) :
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) source ∧
+      Typed.inferN n Γ source = some ⟨τ, selection.typed⟩ ∧
+      (AnnotatedExpr.Term.expr selection.typed.toR).parts = [] ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (selection.annotate (fun _ => F.checked)).eval G F fuel plan known =
+          Source.evalE G F fuel selection.typed.toR plan known) := by
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, selection.infer, selection.parts, ?_⟩
+  intro G F fuel plan known
+  exact AnnotatedExpr.Expr.eval_inherit G F fuel selection.typed.toR plan known
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
