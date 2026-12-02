@@ -1109,6 +1109,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.Checked
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckedDivergence
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckedMemory
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckedTrace
+import Solidity.Backend.Passes.Bytes.FullMachine.CompiledReads
 import Solidity.Backend.Passes.Bytes.FullMachine.ConditionalEmission
 import Solidity.Backend.Passes.Bytes.FullMachine.Control
 import Solidity.Backend.Passes.Bytes.FullMachine.Coverage
@@ -1126,10 +1127,15 @@ import Solidity.Backend.Passes.Bytes.FullMachine.FirstLocal
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
 import Solidity.Backend.Passes.Bytes.FullMachine.JumpFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.LocalCoordinates
+import Solidity.Backend.Passes.Bytes.FullMachine.LocalFrame
+import Solidity.Backend.Passes.Bytes.FullMachine.LocalFrameBase
 import Solidity.Backend.Passes.Bytes.FullMachine.LoopTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Memory
+import Solidity.Backend.Passes.Bytes.FullMachine.MemoryReads
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.NegatedCheck
+import Solidity.Backend.Passes.Bytes.FullMachine.NumericMemory
+import Solidity.Backend.Passes.Bytes.FullMachine.NumericSequence
 import Solidity.Backend.Passes.Bytes.FullMachine.Observation
 import Solidity.Backend.Passes.Bytes.FullMachine.ObservationPrefix
 import Solidity.Backend.Passes.Bytes.FullMachine.ObservationTotal
@@ -1139,6 +1145,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.PacketTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Producer
 import Solidity.Backend.Passes.Bytes.FullMachine.RawFault
 import Solidity.Backend.Passes.Bytes.FullMachine.RawRun
+import Solidity.Backend.Passes.Bytes.FullMachine.ReadDependencies
 import Solidity.Backend.Passes.Bytes.FullMachine.ScalarCheck
 import Solidity.Backend.Passes.Bytes.FullMachine.ScalarCheckTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.ScalarFailure
@@ -2241,6 +2248,7 @@ import Solidity.Correctness.IntrinsicSession.Laws.Common
 import Solidity.Correctness.IntrinsicSession.Laws.Frames
 import Solidity.Correctness.IntrinsicSession.Laws.Frames.Steps
 import Solidity.Correctness.IntrinsicSession.Laws.Structure
+import Solidity.Correctness.IntrinsicSession.Main
 import Solidity.Correctness.IntrinsicSession.Run
 import Solidity.Correctness.IntrinsicSession.Spec
 import Solidity.Correctness.IntrinsicSession.Step
@@ -2297,6 +2305,7 @@ import Solidity.Correctness.Lowering.Sim.Expr.Strength
 import Solidity.Correctness.Lowering.Sim.Induction.Knot
 import Solidity.Correctness.Lowering.Sim.Match
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2
+import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Occurrence
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Provenance
 import Solidity.Correctness.Lowering.Sim.Match.Cases
 import Solidity.Correctness.Lowering.Sim.Match.CasesV2
@@ -3257,6 +3266,7 @@ import Solidity.Goals.Panic
 import Solidity.Goals.PanicProvenance
 import Solidity.Goals.PanicRun
 import Solidity.Goals.PanicSource
+import Solidity.Goals.Pins
 import Solidity.Goals.Plan
 import Solidity.Goals.Playground
 import Solidity.Goals.ProseCalibrated
@@ -4015,6 +4025,12 @@ import Solidity.Source.Agreement.PrimitiveSlot
 import Solidity.Source.Agreement.PrimitiveSlotAssign
 import Solidity.Source.Agreement.PrimitiveSlotReverse
 import Solidity.Source.Agreement.PrimitiveTypes
+import Solidity.Source.AssumptionV2.Execution
+import Solidity.Source.AssumptionV2.Provenance
+import Solidity.Source.AssumptionV2.Recursive
+import Solidity.Source.AssumptionV2.Stability
+import Solidity.Source.AssumptionV2.Syntax
+import Solidity.Source.AssumptionV2.Traversal
 import Solidity.Source.Calldata
 import Solidity.Source.CalldataAggregates
 import Solidity.Source.CalldataCopy
@@ -4199,6 +4215,7 @@ import Solidity.Syntax.Contract
 import Solidity.Syntax.DispatchChain
 import Solidity.Syntax.Elab
 import Solidity.Syntax.Elab.Arms
+import Solidity.Syntax.Elab.CallFrameIntegrationV2
 import Solidity.Syntax.Elab.CallFrameProducerV2
 import Solidity.Syntax.Elab.CallFrameTrace
 import Solidity.Syntax.Elab.CallMeasure
@@ -4212,12 +4229,14 @@ import Solidity.Syntax.Elab.MeasureV2
 import Solidity.Syntax.Elab.MeasureV3
 import Solidity.Syntax.Elab.MeasureV3.Foundation
 import Solidity.Syntax.Elab.MeasureV3.Narrow
+import Solidity.Syntax.Elab.NarrowBounds
 import Solidity.Syntax.Elab.NarrowPreprocessingHeight
 import Solidity.Syntax.Elab.NarrowPreprocessingTraversal
 import Solidity.Syntax.Elab.Panic
 import Solidity.Syntax.Elab.SliceCopy
 import Solidity.Syntax.Elab.StatementPreprocessingControl
 import Solidity.Syntax.Elab.Stmt
+import Solidity.Syntax.Elab.UncheckedEntryV2
 import Solidity.Syntax.Elab.Values
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.Grammar

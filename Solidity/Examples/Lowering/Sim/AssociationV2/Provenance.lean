@@ -130,4 +130,23 @@ example :
       (input 0 (fun _ => Prog.recBase))
     (match result with | .error _ => true | .ok _ => false) = true := rfl
 
+/-- Reusing the second parameter preserves its exact fresh identifier, including
+its old index, without consuming the caller counter or changing either state. -/
+example (rf : RecFrame) (sc : ElabScope) (locals : ECtx × Nat) (memo : CallMemo) :
+    let reused := { rf with params := [.user "first", .fresh "parameter" 3] }
+    (match reused.params[1]? with
+      | some x => pure x
+      | none => throw "internal: f's recursive frame has no name 1" :
+        ElabM Var) sc locals memo =
+      .ok ((.fresh "parameter" 3, locals), memo) := rfl
+
+/-- Lowering observation records both actual state transitions, even when the
+action replaces the locals and memo and decreases the counter. -/
+example (sc : ElabScope) (before after : ECtx) (memo nextMemo : CallMemo)
+    (raw : List RawStmt) :
+    observeCallLowering (fun _ _ _ => .ok ((raw, (after, 2)), nextMemo))
+        sc (before, 10) memo =
+      .ok (((raw, sc, ((before, 10), memo), ((after, 2), nextMemo)),
+        (after, 2)), nextMemo) := rfl
+
 end Solidity.Examples.Lowering.Sim.AssociationV2.Provenance

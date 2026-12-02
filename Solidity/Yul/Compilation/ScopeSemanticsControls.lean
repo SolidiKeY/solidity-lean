@@ -38,21 +38,16 @@ example : run (writeSequence (n := 16) [(⟨⟨15, by decide⟩, by decide⟩, d
     ((Vector.replicate 16 0).toList ++ [77, 88]) =
     some (((Vector.replicate 16 0).set 15 dirty (by decide)).toList ++ [77, 88]) :=
   writeSequence_run _ _ _
-example : ¬ ∃ i : {i : Fin 17 // i.val < 16}, i.val.val = 16 := by
-  rintro ⟨i, h⟩
-  have hb := i.property
-  omega
+example : ¬ ∃ i : {i : Fin 17 // i.val < 16}, i.val.val = 16 :=
+  fun ⟨i,h⟩ => Nat.ne_of_lt i.property h
 
 /-- Newer words shift a formerly accessible local out of DUP16's range. -/
 example : step (readSlot ⟨15, by decide⟩)
     ([100, 101] ++ ((Vector.replicate 14 0).toList ++ [77, 88])) =
     some (0 :: ([100, 101] ++ ((Vector.replicate 14 0).toList ++ [77, 88]))) :=
   read_under_prefix (Vector.replicate 14 0) #v[100, 101] ⟨13, by decide⟩ (by decide) _
-example : ¬ ∃ depth : Fin 16, depth.val = 2 + (⟨14, by decide⟩ : Fin 15).val := by
-  rintro ⟨depth, eq⟩
-  change depth.val = 16 at eq
-  have hb := depth.isLt
-  omega
+example : ¬ ∃ depth : Fin 16, depth.val = 2 + (⟨14, by decide⟩ : Fin 15).val :=
+  fun ⟨depth,h⟩ => Nat.ne_of_lt depth.isLt h
 example : (Slots.at (n := 3) ⟨2⟩ ⟨1, by decide⟩) = 3 := rfl
 example : (2 + 3 + 2 - 1) - Slots.at (n := 3) ⟨2⟩ ⟨1, by decide⟩ = 3 :=
   Slots.live_depth ⟨2⟩ ⟨1, by decide⟩ 2
@@ -66,10 +61,12 @@ example : ∃ depth : Fin 16,
 example : run (popPrefix 4) [4, 5, 6] = none := popPrefix_underflow _ _ (by decide)
 example : run (popPrefix 1) [] = none := rfl
 example : run (writeSequence (n := 3) [(⟨⟨2, by decide⟩, by decide⟩, dirty)]) [4, 5] =
-    none := by
-  simp only [writeSequence, writeSlot, List.append_nil, List.cons_append,
-    List.nil_append, run, step_pushWord, Option.bind_some]
-  rfl
+    none :=
+  (show run (writeSequence (n := 3) [(⟨⟨2, by decide⟩, by decide⟩, dirty)]) [4,5] =
+      run (writeSlot ⟨2, by decide⟩) (dirty :: [4,5]) from by
+    simp only [writeSequence, List.append_nil, List.cons_append,
+      List.nil_append, run, step_pushWord, Option.bind_some]).trans
+    (write_slot_underflow ⟨2, by decide⟩ dirty [4,5] (by decide))
 example : run (writeSequence (n := 3)
     [(⟨⟨0, by decide⟩, by decide⟩, dirty), (⟨⟨2, by decide⟩, by decide⟩, 513)])
     [4, 5, 6, 77, 88] =

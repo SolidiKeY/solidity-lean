@@ -777,4 +777,18 @@ theorem Expr.eval_incDec {Γ τ} (G : Glob E) (F : Fr) (n : Nat)
         let new ← lift (incDecVal checked inc old)
         writeLoc {F with checked := checked} n loc new
         pure (.val (if pre then new else old))) := rfl
+/-- Deletion retains the actual location helper and returns the original empty tuple type. -/
+def Expr.delete {Γ τ} (checked : Bool) (lhs : LValue E Γ τ) : Expr E Γ (.tuple []) :=
+  ⟨.delete lhs.term, Mode.node checked (fun _ => lhs.mode)⟩
+theorem Expr.delete_lvalue {Γ τ} (checked : Bool) (lhs : LValue E Γ τ) :
+    (Term.expr (Expr.delete checked lhs).term).at [0] = some (.lval lhs.term) ∧
+    (Expr.delete checked lhs).mode.child 0 = lhs.mode := ⟨rfl, rfl⟩
+/-- Resolve before deleting, retaining all helper refusals, effects and the parent frame. -/
+theorem Expr.eval_delete {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (lhs : LValue E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.delete checked lhs).eval G F (n + 1) p known =
+      withLibraryCalldata known (.tuple []) (do
+        deleteLoc {F with checked := checked} n
+          (← lhs.eval G {F with checked := checked} n p known)
+        pure RVal.unit) := rfl
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
