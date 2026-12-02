@@ -6,8 +6,8 @@ import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
 
 /-! Normalization equations for the actual producer and Source inference.
 The child inference equations remain local obligations at the indicated fuel.
-Constant-value transport retains actual Source constant success; complete
-producer correspondence remains open. -/
+Canonical raw-rational typing determines Source constant success and erasure.
+Complete producer correspondence remains open. -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 
 open Source (Syn STy Typed)
@@ -541,6 +541,71 @@ theorem foldConst_typed_infer_eval {e out : RawExpr} {s : Syn .expr} {τ : STy}
       refine .inr ⟨t, original, folded, spelled, aligned, infer, inferFolded, ?_⟩
       intro before after G F n plan known
       simpa only [aligned] using eval before after G F n plan known
+
+private theorem constRat_input_spelling (C : Contract) {e : RawExpr} {s : Syn .expr} {an ad : Int}
+    (input : Input T R C e s) (raw : e.constRat? = some (an, ad)) : ExprX T R e s := by
+  cases input with
+  | existing spelling => exact spelling
+  | @neg a a' child =>
+    cases ha : a.constRat? with
+    | none => simp [RawExpr.constRat?, ha] at raw
+    | some pair =>
+      rcases pair with ⟨na, da⟩
+      exact .neg (constRat_input_spelling C child ha)
+  | @binary op f a b a' b' classified left right =>
+    cases ha : a.constRat? with
+    | none => simp [RawExpr.constRat?, ha] at raw
+    | some pair =>
+      rcases pair with ⟨na, da⟩
+      cases hb : b.constRat? with
+      | none => simp [RawExpr.constRat?, ha, hb] at raw
+      | some pair =>
+        rcases pair with ⟨nb, db⟩
+        exact .binop classified (constRat_input_spelling C left ha) (constRat_input_spelling C right hb) rfl
+  | cast signed _ => cases signed <;> simp [RawExpr.constRat?] at raw
+  | wrapping op _ _ =>
+    cases op <;> simp [WrapOp.raw, RawExpr.constRat?, Option.bind_eq_bind, Option.bind_fun_none] at raw
+  | _ => simp [RawExpr.constRat?] at raw
+termination_by sizeOf e
+decreasing_by all_goals subst_vars; simp +arith
+
+/-- Across every original Input form, a successful fold preserves the actual
+inferred type, carrier and resolved tree. Using the same complete mode function
+therefore preserves the entire computation at every runtime horizon, including zero. -/
+theorem foldConst_input_inferN_preserves (C : Contract) {e out : RawExpr} {s : Syn .expr} {τ : STy}
+    {d : Typed Γ s τ} (n : Nat) (input : Input T R C e s)
+    (inference : Typed.inferN (n + 1) Γ s = some ⟨τ, d⟩) (run : e.foldConst = .ok out) :
+    ∃ t, ∃ folded : Typed Γ t τ, Nonempty (Input T R C out t) ∧
+      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧ d.toR = folded.toR ∧
+      (∀ (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk d.toR mode).eval G F fuel plan known =
+          (AnnotatedExpr.Expr.mk folded.toR mode).eval G F fuel plan known) := by
+  have unchanged : out = e → ∃ t, ∃ folded : Typed Γ t τ, Nonempty (Input T R C out t) ∧
+      Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩ ∧ d.toR = folded.toR ∧
+      (∀ (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk d.toR mode).eval G F fuel plan known =
+          (AnnotatedExpr.Expr.mk folded.toR mode).eval G F fuel plan known) := by
+    intro same
+    subst out
+    exact ⟨s, d, ⟨input⟩, inference, rfl, fun _ _ _ _ _ _ => rfl⟩
+  cases raw : e.constRat? with
+  | none =>
+    apply unchanged
+    have same : e.foldConst = .ok e := by simp only [RawExpr.foldConst, raw]; rfl
+    exact (Except.ok.inj (same.symm.trans run)).symm
+  | some pair =>
+    rcases pair with ⟨an, ad⟩
+    have spelling := constRat_input_spelling C input raw
+    obtain ⟨q, source, rfl, erased⟩ := constRat_typed_constant spelling raw d
+    rcases foldConst_source_infer_eval (Γ := Γ) spelling source run with same |
+      ⟨t, original, folded, spelled, _, inferFolded, _, foldedErased, _⟩
+    · exact unchanged same
+    · have aligned : d.toR = folded.toR := (eq_of_heq erased).trans foldedErased.symm
+      refine ⟨t, folded, ⟨.existing spelled⟩, inferFolded n, aligned, ?_⟩
+      intro mode G F fuel plan known
+      rw [aligned]
 
 /-- Successful folding preserves canonical spelling, including registered calls. -/
 theorem foldConst_spells (Γ : Source.Ctx) {e out s} (he : ExprX T R e s)
