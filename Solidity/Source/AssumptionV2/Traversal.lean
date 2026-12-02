@@ -1,0 +1,202 @@
+import Solidity.Source.AssumptionV2.Provenance
+import Solidity.Source.Semantics
+
+/-! Payment traversal retains actual execution prefixes. Aggregate
+root-to-site/runtime-entry completeness remains unfinished. -/
+namespace Solidity.Source.AssumptionV2.Traversal
+open Solidity.Roadmap
+
+/-- Actual payment address evaluation, including typed getV. -/
+def paymentAddress {E Γ} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n : Nat) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl) (a : RExpr E Γ (.address true)) : AM E Γ Address := do
+  let .address x ← AM.lift (getV (← (family G program plan n).expression F known path calls a))
+  pure x
+
+/-- Actual payment amount evaluation, including typed getV. -/
+def paymentValue {E Γ} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n : Nat) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl) (v : RExpr E Γ (.int IntTy.u256)) : AM E Γ Int := do
+  let .int w _ ← AM.lift (getV (← (family G program plan n).expression F known path calls v))
+  pure w
+
+private theorem address_origin {E Γ} (G : Glob E) (program : Program G.prog) plan n F known path calls
+    (a : RExpr E Γ (.address true)) before receipt
+    (refused : ((paymentAddress G program plan n F known path calls a).run before).1 = .error (.refused receipt)) :
+    (((family G program plan n).expression F known path calls a).run before).1 = .error (.refused receipt) := by
+  rcases bind_origin _ _ before receipt refused with head | ⟨value, after, _, tail⟩
+  · exact head
+  · exact False.elim ((RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _)
+      (fun value => by cases value <;> first | exact RefusalInvariant.pure _ | contradiction)) after receipt tail)
+
+private theorem value_origin {E Γ} (G : Glob E) (program : Program G.prog) plan n F known path calls
+    (v : RExpr E Γ (.int IntTy.u256)) before receipt
+    (refused : ((paymentValue G program plan n F known path calls v).run before).1 = .error (.refused receipt)) :
+    (((family G program plan n).expression F known path calls v).run before).1 = .error (.refused receipt) := by
+  rcases bind_origin _ _ before receipt refused with head | ⟨value, after, _, tail⟩
+  · exact head
+  · exact False.elim ((RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _)
+      (fun value => by cases value <;> first | exact RefusalInvariant.pure _ | contradiction)) after receipt tail)
+
+/-- Address precedes amount, then the actual address call enters an empty scope
+with the word, calldata and static flag used by Source.pay. -/
+inductive PaymentEdge {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) :
+    Config E → Config E → Prop where
+  | address {Γ} (n F known path calls) (a : RExpr E Γ (.address true)) (v : RExpr E Γ (.int IntTy.u256))
+      (before : State E Γ) :
+      PaymentEdge G program plan (Config.of (n+1) (.pay F known path calls a v) before)
+        (Config.of n (.expression F known (path ++ [0]) calls a) before)
+  | value {Γ} (n F known path calls) (a : RExpr E Γ (.address true)) (v : RExpr E Γ (.int IntTy.u256))
+      (before middle : State E Γ) (x : Address)
+      (prior : (paymentAddress G program plan n F known (path ++ [0]) calls a).run before = (.ok x, middle)) :
+      PaymentEdge G program plan (Config.of (n+1) (.pay F known path calls a v) before)
+        (Config.of n (.expression F known (path ++ [1]) calls v) middle)
+  | call {Γ} (n F known path calls) (a : RExpr E Γ (.address true)) (v : RExpr E Γ (.int IntTy.u256))
+      (before middle after : State E Γ) (x : Address) (w : Int)
+      (first : (paymentAddress G program plan n F known (path ++ [0]) calls a).run before = (.ok x, middle))
+      (second : (paymentValue G program plan n F known (path ++ [1]) calls v).run middle = (.ok w, after)) :
+      PaymentEdge G program plan (Config.of (n+1) (.pay F known path calls a v) before)
+        (Config.of n (.address F (path ++ [2]) calls x ⟨w.toNat % 2^256, Nat.mod_lt _ (by decide)⟩ [] false)
+          (.nil, after.2))
+
+theorem PaymentEdge.fuel {E G program plan} {parent child : Config E}
+    (edge : PaymentEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
+  cases edge <;> rfl
+
+private theorem same_bind {E Γ α β} (action : AM E Γ α) (left right : α → AM E Γ β)
+    (same : ∀ value, left value = right value) : (action >>= left) = (action >>= right) :=
+  congrArg (fun next => action >>= next) (funext same)
+
+private theorem payment_run {E Γ} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls) (a : RExpr E Γ (.address true)) (v : RExpr E Γ (.int IntTy.u256)) :
+    (family G program plan (n+1)).pay F known path calls a v = (do
+      let x ← paymentAddress G program plan n F known (path ++ [0]) calls a
+      let w ← paymentValue G program plan n F known (path ++ [1]) calls v
+      let (out, _) ← AM.sub (L0 E) ((family G program plan n).address F (path ++ [2]) calls x
+        ⟨w.toNat % 2^256, Nat.mod_lt _ (by decide)⟩ [] false)
+      pure out) := by
+  simp only [family, Family.successor, PaymentStep.run, Family.expressionCalls, Family.arguments,
+    paymentAddress, paymentValue, bind_assoc, pure_bind]
+  apply same_bind
+  intro addressResult
+  apply same_bind
+  intro addressVal
+  cases addressVal <;> try contradiction
+  case address x =>
+    simp only [pure_bind]
+    apply same_bind
+    intro valueResult
+    apply same_bind
+    intro valueVal
+    cases valueVal <;> try contradiction
+    case int w bound => simp only [pure_bind]
+
+/-- Actual refusal comes from a selected recursive child, never a primitive
+projection or pure assembly; no runtime input or state is excluded. -/
+theorem payment_origin {E Γ} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls) (a : RExpr E Γ (.address true)) (v : RExpr E Γ (.int IntTy.u256)) before receipt
+    (refused : (Config.of (n+1) (.pay F known path calls a v) before).Refused G program plan receipt) :
+    ∃ child, PaymentEdge G program plan (Config.of (n+1) (.pay F known path calls a v) before) child ∧
+      child.Refused G program plan receipt := by
+  change (((family G program plan (n+1)).pay F known path calls a v).run before).1 = _ at refused
+  rw [payment_run] at refused
+  rcases bind_origin _ _ before receipt refused with head | ⟨x, middle, first, tail⟩
+  · exact ⟨_, .address n F known path calls a v before, address_origin G program plan n F known _ calls a before receipt head⟩
+  · rcases bind_origin _ _ middle receipt tail with head | ⟨w, after, second, tail⟩
+    · exact ⟨_, .value n F known path calls a v before middle x first,
+        value_origin G program plan n F known _ calls v middle receipt head⟩
+    · rcases bind_origin _ _ after receipt tail with child | ⟨out, final, _, impossible⟩
+      · exact ⟨_, .call n F known path calls a v before middle after x w first second,
+          sub_origin _ _ after receipt child⟩
+      · cases impossible
+
+example {E Γ} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls) (a : RExpr E Γ (.address true)) (v : RExpr E Γ (.int IntTy.u256)) before receipt
+    (refused : (Config.of (n+1) (.pay F known path calls a v) before).Refused G program plan receipt) :
+    ∃ child, PaymentEdge G program plan (Config.of (n+1) (.pay F known path calls a v) before) child ∧
+      child.fuel = n ∧ child.Refused G program plan receipt := by
+  obtain ⟨child, edge, same⟩ := payment_origin G program plan n F known path calls a v before receipt refused
+  exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
+
+/-- Actual zero-value payment selects the empty-scope address child and preserves
+caller locals while appending precisely the ordinary call and answer events. -/
+example {E} (G : Glob E) (F : Fr) (a : Address) :
+    let source := { G with callee := fun _ => .answer (.success [0xAA]) }
+    let frame := { F with depth := 0, static := false }
+    let locals : Locals E.layout [.address true, .int IntTy.u256] := .cons (.address a) (.cons (.int 0 (by decide)) .nil)
+    let parent := Config.of 4 (.pay frame true [] [] (.local .here) (.local (.there .here))) (locals, St.init E)
+    PaymentEdge source (Program.legacy source.prog) none parent
+      (Config.of 3 (.address frame [2] [] a ⟨0, by decide⟩ [] false) (.nil, St.init E)) ∧
+    parent.run source (Program.legacy source.prog) none =
+      (.ok (.success [0xAA]), (locals, { St.init E with events :=
+        [.call a ⟨0, by decide⟩ [] false, .answer (.success [0xAA]) none] })) := by
+  refine ⟨.call 3 _ true [] [] _ _ _
+    (.cons (.address a) (.cons (.int 0 (by decide)) .nil), St.init E)
+    (.cons (.address a) (.cons (.int 0 (by decide)) .nil), St.init E) a 0 rfl rfl, ?_⟩
+  rfl
+
+/-- Internal entry retains actual dispatch, body lookup and successful local initialization. -/
+inductive InternalEdge {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) :
+    Config E → Config E → Prop where
+  | body {ps : List STy} (n : Nat) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl) (d : Decl) (values : Vals E.layout ps) (rs : List STy)
+      (before after : State E []) (b : RBody E) (rv : Vals E.layout rs)
+      (found : G.prog.body (G.dispatchFn F.contract d) = some b)
+      (initialized : (AM.lift (zeroVals (E := E) (Γ := []) n rs)).run before = (.ok rv, after))
+      (frame : rs.reverseAux (ps.reverseAux []) = b.locals) :
+      InternalEdge G program plan (Config.of (n+1) (.internal F known path calls d values rs) before)
+        (Config.of n (.modifiers { F with checked := true } known b
+          (program.body (G.dispatchFn F.contract d) b found) b.mods
+          (frame ▸ rv.onto (values.onto (L0 E))) ((path ++ [0]) ++ [0]) ((path ++ [0]) ++ [1])
+          (calls ++ [G.dispatchFn F.contract d])) after)
+
+theorem InternalEdge.fuel {E G program plan} {parent child : Config E}
+    (edge : InternalEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
+  cases edge <;> rfl
+
+private theorem option_origin {E Γ α β} (o : Option α) (no : o = none → AM E Γ β)
+    (yes : (a : α) → o = some a → AM E Γ β) before receipt
+    (refused : ((Option.casesOn (motive := fun x => o = x → AM E Γ β) o no yes rfl).run before).1 = .error (.refused receipt)) :
+    (∃ h : o = none, ((no h).run before).1 = .error (.refused receipt)) ∨
+    ∃ a, ∃ h : o = some a, ((yes a h).run before).1 = .error (.refused receipt) := by
+  cases o with
+  | none => exact .inl ⟨rfl, refused⟩
+  | some a => exact .inr ⟨a, rfl, refused⟩
+
+/-- No lookup, allocation, frame-check or return-conversion failure invents refusal. -/
+theorem internal_origin {E ps} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls d) (values : Vals E.layout ps) (rs : List STy) before receipt
+    (refused : (Config.of (n+1) (.internal F known path calls d values rs) before).Refused G program plan receipt) :
+    ∃ child, InternalEdge G program plan (Config.of (n+1) (.internal F known path calls d values rs) before) child ∧
+      child.Refused G program plan receipt := by
+  change ((InternalStep.run G F n known ((family G program plan n).bodyCall G program calls)
+    path d values rs).run before).1 = _ at refused
+  unfold InternalStep.run at refused
+  delta InternalStep.run.match_1 at refused
+  rcases option_origin (E := E) (Γ := []) (β := RVal E.layout (.ret rs)) (G.prog.body (G.dispatchFn F.contract d))
+    (fun _ => AM.halt (.stuck "function without a body")) (fun b found => do
+      let rv ← AM.lift (zeroVals (E := E) (Γ := []) n rs)
+      if frame : rs.reverseAux (ps.reverseAux []) = b.locals then
+        let out ← (family G program plan n).bodyCall G program calls (path ++ [0])
+          { F with checked := true } known (G.dispatchFn F.contract d) b found
+          (frame ▸ rv.onto (values.onto (L0 E)))
+        let result ← AM.lift (EM.lift (retVals out 0 rs))
+        pure (mkRet rs result)
+      else AM.halt (.stuck "call frame")) before receipt refused with ⟨_, impossible⟩ | ⟨b, found, branch⟩
+  · cases impossible
+  · rcases bind_origin _ _ before receipt branch with impossible | ⟨rv, after, initialized, tail⟩
+    · exact False.elim (RefusalInvariant.lift (P := fun _ => False) _ before receipt impossible)
+    · split at tail
+      · rename_i frame
+        rcases bind_origin _ _ after receipt tail with child | ⟨out, final, _, impossible⟩
+        · exact ⟨_, .body n F known path calls d values rs before after b rv found initialized frame, child⟩
+        · exact False.elim ((RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _)
+            (fun _ => RefusalInvariant.pure _)) final receipt impossible)
+      · cases tail
+
+example {E ps} (G : Glob E) (program : Program G.prog) plan n F known path calls d
+    (values : Vals E.layout ps) rs before receipt
+    (refused : (Config.of (n+1) (.internal F known path calls d values rs) before).Refused G program plan receipt) :
+    ∃ child, InternalEdge G program plan (Config.of (n+1) (.internal F known path calls d values rs) before) child ∧
+      child.fuel = n ∧ child.Refused G program plan receipt := by
+  obtain ⟨child, edge, same⟩ := internal_origin G program plan n F known path calls d values rs before receipt refused
+  exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
+
+end Solidity.Source.AssumptionV2.Traversal
