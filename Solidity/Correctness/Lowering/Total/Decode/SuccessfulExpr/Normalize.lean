@@ -340,6 +340,59 @@ theorem foldConst_source_value {e out : RawExpr} {s : Syn .expr} {q : Source.Q}
           _ = ((n / d) * (q.den : Int)) * d := by ac_rfl
       exact .inr ⟨n / d, rational_integer_normalform q (n / d) coprime numerator, (Except.ok.inj run).symm⟩
 
+private theorem integer_num_value (n : Nat) :
+    (Source.NumLit.dec n 0 0).value = Source.Q.ofInt n := by
+  simp [Source.NumLit.value, Source.Q.ofInt]
+
+private theorem integer_literal_source (k : Int) :
+    ∃ t : Syn .expr, ExprX T R (if k < 0 then .unop .neg (.num k.natAbs) else .num k.toNat) t ∧
+      t.const = some (Source.Q.ofInt k) ∧ t.isAddressLit = false ∧ t.hexLen? = none := by
+  cases k with
+  | ofNat n =>
+    refine ⟨Decode.num n, ?_, ?_, rfl, rfl⟩
+    · simpa using (ExprX.num (T := T) (R := R) n)
+    · change some (Source.NumLit.dec n 0 0).value = some (Source.Q.ofInt (n : Int))
+      rw [integer_num_value]
+  | negSucc n =>
+    refine ⟨.unaryPrefix .neg (Decode.num (n + 1)), ?_, ?_, rfl, rfl⟩
+    · simpa using (ExprX.neg (ExprX.num (T := T) (R := R) (n + 1)))
+    · change (some (Source.NumLit.dec (n + 1) 0 0).value).map Source.Q.neg = some (Source.Q.ofInt (Int.negSucc n))
+      rw [integer_num_value]
+      simp [Source.Q.neg, Source.Q.ofInt, Int.negSucc_eq]
+
+/-- Join the real fold result to actual inference on both canonical spellings
+and equality of their complete annotated computations. Source constant success
+is retained explicitly; it is not inferred from unbounded raw folding. -/
+theorem foldConst_source_infer_eval {e out : RawExpr} {s : Syn .expr} {q : Source.Q}
+    (spelling : ExprX T R e s) (source : s.const = some q) (run : e.foldConst = .ok out) :
+    out = e ∨ ∃ t, ∃ original : Typed Γ s (.rational q), ∃ folded : Typed Γ t (.rational q),
+      ExprX T R out t ∧
+      (∀ n, Typed.inferN (n + 1) Γ s = some ⟨.rational q, original⟩) ∧
+      (∀ n, Typed.inferN (n + 1) Γ t = some ⟨.rational q, folded⟩) ∧
+      original.toR = .const q ∧ folded.toR = .const q ∧
+      (∀ (before after : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk original.toR before).eval G F (n + 1) plan known =
+          (AnnotatedExpr.Expr.mk folded.toR after).eval G F (n + 1) plan known) := by
+  cases raw : e.constRat? with
+  | none =>
+    left
+    have unchanged : e.foldConst = .ok e := by simp only [RawExpr.foldConst, raw]; rfl
+    exact (Except.ok.inj (unchanged.symm.trans run)).symm
+  | some pair =>
+    rcases pair with ⟨an, ad⟩
+    rcases foldConst_source_value spelling source run with unchanged | ⟨k, equal, output⟩
+    · exact .inl unchanged
+    · obtain ⟨original, infer, erased, evaluated⟩ := constRat_source_infer_eval (Γ := Γ) spelling raw source
+      obtain ⟨t, spelled, constant, address, hex⟩ := integer_literal_source (T := T) (R := R) k
+      rw [← equal] at constant
+      refine .inr ⟨t, original, .const constant address hex, output ▸ spelled, infer,
+        fun _ => ArithmeticInference.inferN_const constant address hex, erased, rfl, ?_⟩
+      intro before after G F n plan known
+      rw [evaluated]
+      change pure (.const q) = AnnotatedExpr.evalE G F (n + 1) after (.const q) plan known
+      cases known <;> rfl
+
 /-- Successful folding preserves canonical spelling, including registered calls. -/
 theorem foldConst_spells (Γ : Source.Ctx) {e out s} (he : ExprX T R e s)
     (run : e.foldConst = .ok out) : ∃ t, ExprX T R out t := by

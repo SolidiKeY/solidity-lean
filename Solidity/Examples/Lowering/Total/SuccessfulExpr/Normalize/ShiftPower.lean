@@ -1047,4 +1047,20 @@ example (T : Decode.Tables) {out : RawExpr} (run : rationalOpaqueRaw.foldConst =
     cases impossible
 example (T : Decode.Tables) : Decode.Calls.expr T [rationalFractionEntry] rationalOpaqueRaw = some rationalHalfSource := rfl
 
+-- Consume the joint theorem: both actual procedures and complete computations agree.
+example (T : Decode.Tables) (R : Registry) (ctx : Source.Ctx) :
+    ∃ t, ∃ original : Typed ctx rationalMixedSource (.rational (Q.ofInt (-3))),
+      ∃ folded : Typed ctx t (.rational (Q.ofInt (-3))),
+      ExprX T R (.unop .neg (.num 3)) t ∧
+      Typed.inferN 1 ctx rationalMixedSource = some ⟨.rational (Q.ofInt (-3)), original⟩ ∧
+      Typed.inferN 1 ctx t = some ⟨.rational (Q.ofInt (-3)), folded⟩ ∧
+      (∀ (before after : Decode.AnnotatedExpr.Mode) (G : Glob ctx.env) (F : Fr) (n : Nat)
+        (plan : FailureExecution.RuntimePlan) (known : Bool),
+        (Decode.AnnotatedExpr.Expr.mk original.toR before).eval G F (n + 1) plan known =
+          (Decode.AnnotatedExpr.Expr.mk folded.toR after).eval G F (n + 1) plan known) := by
+  rcases foldConst_source_infer_eval (Γ := ctx) (rationalMixedSpelling T R) rfl rfl with
+    unchanged | ⟨t, original, folded, spelled, infer, inferFolded, _, _, eval⟩
+  · cases unchanged
+  · exact ⟨t, original, folded, spelled, infer 0, inferFolded 0, eval⟩
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
