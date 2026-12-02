@@ -176,6 +176,38 @@ inductive StatementEdge {E} (G : Glob E) (program : Program G.prog)
         (Config.of (n+1) (.statement F known path calls nps ph parent locals) before)
         (Config.of n (.statement F known path calls nps ph (.whileLoop (l := l) cond body) restored) afterBody)
 
+  | doBody {R M l u Γ Δ n F known path calls nps ph}
+      {parent : Stmt E R M ⟨l,u⟩ Γ Γ} {body : Stmt E R M ⟨true,u⟩ Γ Δ}
+      {cond : RExpr E Γ .bool} {locals : Locals E.layout Γ} {before : State E []}
+      (shape : statementHead parent = .doWhile body cond) :
+      StatementEdge G program plan
+        (Config.of (n+1) (.statement F known path calls nps ph parent locals) before)
+        (Config.of n (.statement F known (path ++ [0]) calls nps ph body locals) before)
+  | doCondition {R M l u Γ Δ n F known path calls nps ph}
+      {parent : Stmt E R M ⟨l,u⟩ Γ Γ} {body : Stmt E R M ⟨true,u⟩ Γ Δ}
+      {cond : RExpr E Γ .bool} {locals restored : Locals E.layout Γ}
+      {out : Out E.layout Γ Δ} {before afterBody : State E []}
+      (shape : statementHead parent = .doWhile body cond)
+      (bodyRun : ((family G program plan n).statement F known (path ++ [0]) calls nps ph body locals).run before =
+        (.ok out, afterBody)) (resumed : StatementResume out restored) :
+      StatementEdge G program plan
+        (Config.of (n+1) (.statement F known path calls nps ph parent locals) before)
+        (Config.of n (.expression F known (path ++ [1]) calls cond) (restored, afterBody.2))
+  | doAgain {R M l u Γ Δ n F known path calls nps ph}
+      {parent : Stmt E R M ⟨l,u⟩ Γ Γ} {body : Stmt E R M ⟨true,u⟩ Γ Δ}
+      {cond : RExpr E Γ .bool} {locals restored next : Locals E.layout Γ}
+      {value : RVal E.layout .bool} {out : Out E.layout Γ Δ}
+      {before afterBody middle after : State E []}
+      (shape : statementHead parent = .doWhile body cond)
+      (bodyRun : ((family G program plan n).statement F known (path ++ [0]) calls nps ph body locals).run before =
+        (.ok out, afterBody)) (resumed : StatementResume out restored)
+      (prior : (AM.sub restored ((family G program plan n).expression F known (path ++ [1]) calls cond)).run afterBody =
+        (.ok (value, next), middle))
+      (read : (AM.lift (Solidity.Source.getV value)).run middle = (.ok (.bool true), after)) :
+      StatementEdge G program plan
+        (Config.of (n+1) (.statement F known path calls nps ph parent locals) before)
+        (Config.of n (.statement F known path calls nps ph (.doWhile (l := l) body cond) next) after)
+
 theorem StatementEdge.fuel {E G program plan} {parent child : Config E}
     (edge : StatementEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
   cases edge <;> rfl
@@ -338,6 +370,51 @@ theorem statement_while_origin {E R M l u Γ Δ} (G : Glob E) (program : Program
           | brk _ => cases tail
           | ret _ => cases tail
       · cases selected
+
+/-- Do/while enters its body first. Only a restored normal result or continue
+selects the condition; recurrence uses its actual true read and decorated child. -/
+theorem statement_do_origin {E R M l u Γ Δ} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (n F known path calls nps ph)
+    (parent : Stmt E R M ⟨l,u⟩ Γ Γ) (body : Stmt E R M ⟨true,u⟩ Γ Δ)
+    (cond : RExpr E Γ .bool) (shape : statementHead parent = .doWhile body cond)
+    (locals : Locals E.layout Γ) (before : State E []) (receipt : Refusal E)
+    (refused : (Config.of (n+1) (.statement F known path calls nps ph parent locals) before).Refused G program plan receipt) :
+    ∃ child, StatementEdge G program plan
+      (Config.of (n+1) (.statement F known path calls nps ph parent locals) before) child ∧
+      child.Refused G program plan receipt := by
+  have actual : ((StatementStep.run G F n nps ph plan known
+      ((family G program plan n).statementCalls known) path calls parent locals).run before).1 =
+        .error (.refused receipt) := refused
+  rw [← statementHead_run G F n nps ph plan known _ path calls parent locals, shape] at actual
+  simp only [StatementStep.run, StatementStep.doWhile, pure_bind] at actual
+  rcases bind_origin _ _ before receipt actual with head | ⟨out, afterBody, bodyRun, tail⟩
+  · exact ⟨_, .doBody shape, head⟩
+  · cases out
+    case brk value => cases tail
+    case ret value => cases tail
+    case' normal value =>
+      rcases bind_origin _ _ afterBody receipt tail with bad | ⟨restored, final, restoration, tail⟩
+      · exact False.elim (lift_not_refused _ afterBody receipt bad)
+      · obtain ⟨restore, same⟩ := statement_restore_origin value afterBody final restored restoration
+        subst final
+        have resumed := StatementResume.normal value restored restore
+        rcases bind_origin _ _ afterBody receipt tail with head | ⟨⟨value, next⟩, middle, prior, tail⟩
+        · exact ⟨_, .doCondition shape bodyRun resumed, sub_origin _ _ afterBody receipt head⟩
+        · rcases bind_origin _ _ middle receipt tail with bad | ⟨readValue, after, read, selected⟩
+          · exact False.elim (lift_not_refused _ middle receipt bad)
+          · split at selected
+            · exact ⟨_, .doAgain shape bodyRun resumed prior read, selected⟩
+            · cases selected
+    case' cont value =>
+      have resumed : StatementResume (Δ := Δ) (.cont value) value := .cont value
+    all_goals
+      rcases bind_origin _ _ afterBody receipt tail with head | ⟨⟨value, next⟩, middle, prior, tail⟩
+      · exact ⟨_, .doCondition shape bodyRun resumed, sub_origin _ _ afterBody receipt head⟩
+      · rcases bind_origin _ _ middle receipt tail with bad | ⟨readValue, after, read, selected⟩
+        · exact False.elim (lift_not_refused _ middle receipt bad)
+        · split at selected
+          · exact ⟨_, .doAgain shape bodyRun resumed prior read, selected⟩
+          · cases selected
 
 /-- The condition mutates a local before selecting the yes arm. The selected
 child refuses with that local true; the unselected legacy arm succeeds. -/

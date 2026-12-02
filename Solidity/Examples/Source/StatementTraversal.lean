@@ -115,4 +115,23 @@ example {E} (G : Glob E) (F : Fr) (state : St E) :
   simpa only [Config.run, Config.of, Invocation.run] using
     congrArg (fun action : AM E [] (Out E.layout [] []) => action.run (.nil, state)) preserved
 
+/-- The do body refuses before its false condition is entered; extraction
+returns that actual predecessor visit with the complete original-state receipt. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let locals : Locals E.layout [.bool] := .cons (.bool false) .nil
+    let body : Stmt E [] false ⟨true,false⟩ [.bool] [.bool] := .assume (guard E) (.legacy .skip)
+    let parent := Config.of 6 (.statement F true [] [] 0 none
+      (.doWhile (l := false) body (.bool false)) locals) (.nil, state)
+    let r : Refusal E := ⟨[.bool], point G none F true 0 none [0] []
+      (.statement (guard E) (.legacy .skip : Stmt E [] false ⟨true,false⟩ [.bool] [.bool])),
+      (locals, state), (locals, state)⟩
+    ∃ child, StatementEdge G (Program.legacy G.prog) none parent child ∧ child.fuel = 5 ∧
+      child.Refused G (Program.legacy G.prog) none r := by
+  obtain ⟨child, edge, same⟩ := statement_do_origin G (Program.legacy G.prog) none 5 F true [] [] 0 none
+    (l := false) (.doWhile (l := false)
+      (.assume (guard E) (.legacy .skip) : Stmt E [] false ⟨true,false⟩ [.bool] [.bool]) (.bool false))
+    (.assume (guard E) (.legacy .skip) : Stmt E [] false ⟨true,false⟩ [.bool] [.bool])
+    (.bool false) rfl (.cons (.bool false) .nil) (.nil, state) _ rfl
+  exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
+
 end Solidity.Source.AssumptionV2.Traversal.Tests
