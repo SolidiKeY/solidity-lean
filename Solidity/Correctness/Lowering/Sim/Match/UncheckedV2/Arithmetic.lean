@@ -529,4 +529,78 @@ theorem unsigned_quotrem_simulates {E : Source.Env} {R : List Source.STy} {M : B
     have result := simulates_of_completed G F nps ph src tgt statement program m .refl 10 done final
     exact ⟨result.1, result.2.1, result.2.2, fun _ => frame⟩
 
+/-- Unchecked local power assignment. The exponent retains its own unsigned
+width, and the assignment retains its identity conversion. -/
+def powerBlock {E : Source.Env} {R : List Source.STy} {M : Bool} {Γ : Source.RCtx}
+    (t : Source.IntTy) (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (dest a : Source.Idx Γ (.int t))
+    (b : Source.Idx Γ (.int (UnsignedNarrowing.ty bits valid)))
+    (h : Source.Conv E.isBase E.mapFree (.int t) (.int t)) :
+    Source.RStmt E R M .body Γ Γ :=
+  .block (.unchecked (.stmt (.expr (.assign (.local dest)
+    (.conv (.shiftLike .exp (.local a) (.local b) rfl) h))) .nil) .nil)
+
+/-- Power assignment satisfies the forward, stability and backward clauses at
+FrameRel frames, for every base width/sign and typed unsigned exponent width.
+The exponent cutoff follows from its type, with no extra bound premise.
+Actual producer selection and general effectful operands remain separate. -/
+theorem power_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (t : Source.IntTy) (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (dest a : Source.Idx srcΓ (.int t))
+    (b : Source.Idx srcΓ (.int (UnsignedNarrowing.ty bits valid)))
+    (out input : Idx Γ (.val (integerPrim t))) (exponent : Idx Γ (.val .uint))
+    (destMap : m.slot dest = ⟨.val (integerPrim t), out⟩)
+    (baseMap : m.slot a = ⟨.val (integerPrim t), input⟩)
+    (exponentMap : m.slot b = ⟨.val .uint, exponent⟩)
+    (h : Source.Conv E.isBase E.mapFree (.int t) (.int t))
+    (x y : Int) (hx : t.lo ≤ x ∧ x ≤ t.hi)
+    (hy : (UnsignedNarrowing.ty bits valid).lo ≤ y ∧ y ≤ (UnsignedNarrowing.ty bits valid).hi)
+    (readA : src.1.get a = .int x hx) (readB : src.1.get b = .int y hy)
+    (program : Prog C Γ Γ) (emitted : program = .cons (.assignLocal out
+      (TypedPower.value t (.simple (.local input)) (.simple (.local exponent)))) .nil) :
+    let run := fun n => (Source.execS G F n nps ph
+      (powerBlock (R := R) (M := M) t bits valid dest a b h) src.1).run (.nil, src.2)
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m .refl (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge →
+      ∃ j, diagramV3.Final m .refl (run j) (program.runF n tgt)) ∧
+    FrameRel G F (tgt.setLocal out
+      (integerValue t (t.wrap (x ^ y.toNat)) (t.wrap_mem (x ^ y.toNat)))) := by
+  let sv : Source.Val E.layout (.int t) := Source.intWrap t (x ^ y.toNat)
+  let tv := integerValue t (t.wrap (x ^ y.toNat)) (t.wrap_mem (x ^ y.toNat))
+  have baseFamily := integerFamily m src.1 tgt.env related t
+    (fun _ : Unit => a) (fun _ => input) (fun _ => baseMap)
+  have exponentFamily := integerFamily m src.1 tgt.env related
+    (UnsignedNarrowing.ty bits valid) (fun _ : Unit => b)
+    (fun _ => exponent) (fun _ => exponentMap)
+  have arithmetic := TypedPower.transport G F 0 src tgt t bits valid a b input exponent
+    x y hx hy readA readB (baseFamily.read () x hx readA) (exponentFamily.read () y hy readB)
+  let statement := powerBlock (E := E) (R := R) (M := M) t bits valid dest a b h
+  let run := fun n => (Source.execS G F n nps ph statement src.1).run (.nil, src.2)
+  have sourceRun : run 9 = (.ok (.normal (src.1.set dest sv)), (.nil, src.2)) := by
+    apply assignment_block_run G F 3 nps ph src src dest _ (.ok sv)
+    rw [Checker.SourceAssociation.identity_eval]
+    exact arithmetic.1
+  have targetRun (n : Nat) : program.runF n tgt =
+      .ok (⟨tgt.setLocal out tv, List.prefix_refl _⟩ : Out C tgt.H Γ) := by
+    rw [emitted]
+    exact assignment_target_run tgt out _ tv arithmetic.2.1 n
+  have done : (run 9).1 ≠ .error .timeout := by
+    rw [sourceRun]
+    intro impossible
+    cases impossible
+  have final (n : Nat) : diagramV3.Final m .refl (run 9) (program.runF n tgt) := by
+    rw [sourceRun, targetRun]
+    change (m.wk .refl).Related _ _ _ ∧ globRel src.2 (tgt.setLocal out tv)
+    rw [ContextMap.wk_identity]
+    exact ⟨m.related_write _ _ _ related dest out destMap sv tv ⟨rfl, arithmetic.2.2⟩, glob⟩
+  have result := simulates_of_completed G F nps ph src tgt statement program m .refl 9 done final
+  exact ⟨result.1, result.2.1, result.2.2, frame⟩
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2

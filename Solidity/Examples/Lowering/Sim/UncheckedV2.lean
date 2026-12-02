@@ -150,3 +150,40 @@ example (G : Source.Glob MixedAssignmentControls.E)
 #print axioms UncheckedV2.negation_source
 #print axioms UncheckedV2.negation_simulates
 end Solidity.Examples.Lowering.Sim.UncheckedV2.Negation
+
+namespace Solidity.Examples.Lowering.Sim.UncheckedV2.Power
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Lowering.V07 Solidity.Lowering.G16.Arithmetic Source.SemanticsExamples
+
+private def t : Source.IntTy := SignedWidthCasts.ty 8 (by decide)
+
+/-- Executable boundary checks of the whole assignment in both source pipelines;
+these complement the universal kernel theorem, not producer admission. -/
+private def check (pipeline : Roadmap.Pipeline) (x y expected : Int) : Bool :=
+  let src : Source.EMState E0 [.int t, .int .u256] :=
+    (.cons (Source.intWrap t x) (.cons (Source.intWrap .u256 y) .nil), s0)
+  let tgt : State (default : Contract) [.val .int, .val .uint] :=
+    ((State.init default).push (integerValue .u256 (Source.IntTy.u256.wrap y) (Source.IntTy.u256.wrap_mem y))).push
+      (integerValue t (t.wrap x) (t.wrap_mem x))
+  let statement := UncheckedV2.powerBlock (E := E0) (R := []) (M := false)
+    t 256 (by decide) .here .here (.there .here) (.inl rfl)
+  let program : Prog (default : Contract) [.val .int, .val .uint] [.val .int, .val .uint] :=
+    .cons (.assignLocal .here (TypedPower.value t (.simple (.local .here))
+      (.simple (.local (.there .here))))) .nil
+  let sourceResult := match (Source.execS (G0 pipeline) F0 9 0 none statement src.1).run
+      (.nil, src.2) with
+    | (.ok (.normal ls), _) => (ls.get .here).key
+    | _ => none
+  let targetResult := match program.runF 0 tgt with
+    | .ok out => some (TEnv.get .here out.st.env).val
+    | _ => none
+  sourceResult == some expected && targetResult == some expected
+
+/-- info: true -/
+#guard_msgs in
+#eval IO.println (reprStr ([Roadmap.Pipeline.legacy, .viaIR].all fun p =>
+  check p (-128) 2 0 && check p (-128) 1 (-128) && check p 0 0 1 &&
+    check p 1 256 1))
+
+#print axioms UncheckedV2.power_simulates
+end Solidity.Examples.Lowering.Sim.UncheckedV2.Power
