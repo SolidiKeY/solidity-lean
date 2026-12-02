@@ -377,4 +377,126 @@ private def shadowedMsgΓ : Source.Ctx := {Γ with locals := [("msg", indexedByt
 example : Typed.inferN 3 shadowedMsgΓ (.member (.ident "msg") "sender") = none := rfl
 example : (Typed.inferN 3 shadowedMsgΓ (.member (.ident "msg") "length")).isSome = true := rfl
 
+private def tupleWritesSource : Syn .expr :=
+  .tuple (.some (.assign .assign (.ident "x") (Decode.num 1)))
+    (.cons (.some (.assign .assign (.ident "x") (Decode.num 2))) (.cons (.some (.ident "x")) .nil))
+private def tupleWritesSlots : TypedSlots normalizedCompoundΓ
+    (.cons (.some (.assign .assign (.ident "x") (Decode.num 2))) (.cons (.some (.ident "x")) .nil))
+    [.int IntTy.u8, .int IntTy.u8] := .cons writeTwo (.cons (unaryLocal _) .nil)
+private def tupleWritesTyped : Typed normalizedCompoundΓ tupleWritesSource
+    (.tuple [.int IntTy.u8, .int IntTy.u8, .int IntTy.u8]) :=
+  .tuple writeOne tupleWritesSlots (by decide)
+private def tupleWritesRest := Decode.AnnotatedExpr.Args.cons
+  ((⟨writeTwo.toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false mobile_conv)
+  (Decode.AnnotatedExpr.Args.cons
+    ((⟨(unaryLocal (.int IntTy.u8)).toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false mobile_conv)
+    Decode.AnnotatedExpr.Args.nil)
+private def tupleWrites : Decode.AnnotatedExpr.Expr normalizedCompoundΓ.env normalizedCompoundΓ.tys
+    (.tuple [.int IntTy.u8, .int IntTy.u8, .int IntTy.u8]) :=
+  let values := Decode.AnnotatedExpr.Args.cons
+    ((⟨writeOne.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false mobile_conv) tupleWritesRest
+  ⟨.tuple values.term, Decode.AnnotatedExpr.Mode.node false (fun _ => values.mode)⟩
+
+-- The actual tail helper consumes fuel for each slot, retaining inserted mobile conversions.
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Typed.inferN 4 normalizedCompoundΓ tupleWritesSource = some ⟨_, tupleWritesTyped⟩ ∧
+      tupleWrites.erase = tupleWritesTyped.toR ∧
+      (∀ path, tupleWrites.mode (0 :: 0 :: 0 :: path) = true) ∧
+      (∀ path, tupleWrites.mode (0 :: 1 :: path) = tupleWritesRest.mode path) := by
+  have slots : TypedSlots.inferN 3 normalizedCompoundΓ
+      (.cons (.some (.assign .assign (.ident "x") (Decode.num 2))) (.cons (.some (.ident "x")) .nil)) =
+        some ⟨_, tupleWritesSlots⟩ := inferN_slots_cons rfl (inferN_slots_cons rfl rfl)
+  have h := orderNamed_tuple_infer_eval (Γ := normalizedCompoundΓ) (T := T) (R := R) C
+    (funs := []) (args := [.assign (.name "x") (.num 1), .assign (.name "x") (.num 2), .name "x"])
+    [(.name "x", .ident "x")] (da := writeOne) (ds := tupleWritesSlots) (n := 3) rfl
+    (.assign (.existing (.name "x")) (.existing (.num 1)))
+    (.assign (.existing (.name "x")) (.existing (.num 2)))
+    (by
+      intro i
+      cases i with
+      | mk i hi =>
+        have hz : i = 0 := by simp only [List.length_cons, List.length_nil] at hi; omega
+        subst i
+        exact .existing (.name "x"))
+    rfl slots (fun _ => true) tupleWritesRest.mode false
+  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1⟩
+
+-- Tuples always traverse forward, including under the legacy pipeline.
+example (G : Glob normalizedCompoundΓ.env) (F : Fr) (state : Source.St normalizedCompoundΓ.env) :
+    (tupleWrites.eval G F 8).run (.cons (intWrap IntTy.u8 3) .nil, state) =
+      (.ok (.tuple (.cons (.val (intWrap IntTy.u8 1))
+        (.cons (.val (intWrap IntTy.u8 2)) (.cons (.val (intWrap IntTy.u8 2)) .nil)))),
+        (.cons (intWrap IntTy.u8 2) .nil, state)) := rfl
+example (G : Glob normalizedCompoundΓ.env) (F : Fr) : tupleWrites.eval G F 1 = EM.halt .timeout := rfl
+-- Rational components become actual mobile integer slots, not rational runtime slots.
+example : (Typed.inferN 3 Γ (.tuple (.some (Decode.num 1)) (.cons (.some (.lit (.bool true))) .nil))).map Sigma.fst =
+    some (.tuple [.int IntTy.u8, .bool]) := rfl
+example : TypedSlots.inferN 0 Γ .nil = none := rfl
+example : TypedSlots.inferN 3 Γ (.cons .none .nil) = none := rfl
+example (C : Contract) [FreshNames] (rc : ElabRec C) (args : List RawExpr) :
+    hoistWith C rc (.tuple args) = throw "a tuple is the right-hand side of a tuple assignment or of a `return`" := rfl
+
+private def modularBuiltin : ModOp → Builtin | .addmod => .addmod | .mulmod => .mulmod
+private def modularFeature : ModOp → String | .addmod => "addmodBuiltin" | .mulmod => "mulmodBuiltin"
+private def modularOriginal (op : ModOp) (asCall : Bool) : RawExpr :=
+  if asCall then .call op.toStr [.assign (.name "x") (.num 1), .assign (.name "x") (.num 2), .name "x"]
+  else .modular op (.assign (.name "x") (.num 1)) (.assign (.name "x") (.num 2)) (.name "x")
+private def modularSource (op : ModOp) : Syn .expr :=
+  .call (.ident op.toStr) (.positional (.cons (.assign .assign (.ident "x") (Decode.num 1))
+    (.cons (.assign .assign (.ident "x") (Decode.num 2)) (.cons (.ident "x") .nil))))
+private def modularWrites (op : ModOp) := Decode.AnnotatedExpr.Expr.builtin false (modularBuiltin op)
+  (Decode.AnnotatedExpr.Args.cons (⟨writeOne.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr _ _ _)
+    (Decode.AnnotatedExpr.Args.cons ⟨writeTwo.toR, fun _ => false⟩
+      (Decode.AnnotatedExpr.Args.cons ⟨(unaryLocal (.int IntTy.u8)).toR, fun _ => true⟩ Decode.AnnotatedExpr.Args.nil)))
+  (show (modularBuiltin op).callTy normalizedCompoundΓ.isBase normalizedCompoundΓ.mapFree
+    [.int IntTy.u8, .int IntTy.u8, .int IntTy.u8] = some (.int IntTy.u256) by cases op <;> rfl)
+
+-- Both original root forms use their own actual callback fuel and selected builtin.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (op : ModOp) (asCall : Bool) :
+    ∃ dt : Typed normalizedCompoundΓ (modularSource op) (.int IntTy.u256),
+      (modularOriginal op asCall).orderNamed [] = .ok (.modular op
+        (.assign (.name "x") (.num 1)) (.assign (.name "x") (.num 2)) (.name "x")) ∧
+      Typed.inferN 5 normalizedCompoundΓ (modularSource op) = some ⟨.int IntTy.u256, dt⟩ ∧
+      (modularWrites op).erase = dt.toR ∧
+      (∀ path, (modularWrites op).mode (0 :: 1 :: 0 :: path) = false) := by
+  have h := orderNamed_modular_builtin_infer_eval (Γ := normalizedCompoundΓ) (T := T) (R := R) C
+    (funs := []) (original := modularOriginal op asCall) (op := op)
+    (da := writeOne) (db := writeTwo) (dk := unaryLocal _) (n := 0) (bfn := modularBuiltin op) (feature := modularFeature op)
+    (by cases asCall <;> cases op <;> rfl)
+    (by cases asCall <;> cases op <;> rfl) (by cases asCall <;> cases op <;> rfl)
+    (by cases asCall <;> cases op <;> rfl)
+    (.assign (.existing (.name "x")) (.existing (.num 1)))
+    (.assign (.existing (.name "x")) (.existing (.num 2))) (.existing (.name "x"))
+    rfl rfl rfl (by cases op <;> rfl) (by cases op <;> rfl) (by cases op <;> rfl)
+    (fun _ => true) (fun _ => false) (fun _ => true) false
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.2.2.1⟩
+
+example (op : ModOp) (G : Glob normalizedCompoundΓ.env) (F : Fr) (state : Source.St normalizedCompoundΓ.env) :
+    let last : Int := match G.pipeline with | .legacy => 1 | .viaIR => 2
+    let answer : Int := match op, G.pipeline with
+      | .addmod, .legacy => 0 | .addmod, .viaIR => 1 | .mulmod, .legacy => 2 | .mulmod, .viaIR => 0
+    ((modularWrites op).eval G F 8).run (.cons (intWrap IntTy.u8 3) .nil, state) =
+      (.ok (.val (intWrap IntTy.u256 answer)), (.cons (intWrap IntTy.u8 last) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases op <;> cases pipeline <;> rfl
+example : Typed.inferN 5 normalizedCompoundΓ (.call (.ident "addmod")
+    (.positional (.cons (.ident "x") (.cons (.ident "x") (.cons (Decode.num 0) .nil))))) = none := rfl
+example : (RawExpr.call "addmod" [.num 1, .num 2, .num 3]).orderNamed
+    [("addmod", {params := [], body := []})] = .ok (.call "addmod" [.num 1, .num 2, .num 3]) := rfl
+
+-- Dynamic zero is admitted by type inference; legacy argument order still exposes its panic and writes.
+example (op : ModOp) (G : Glob normalizedCompoundΓ.env) (F : Fr) (state : Source.St normalizedCompoundΓ.env)
+    (legacy : G.pipeline = .legacy) :
+    ((modularWrites op).eval G F 8).run (.cons (intWrap IntTy.u8 0) .nil, state) =
+      (.error (.revert (panicData .divZero)), (.cons (intWrap IntTy.u8 1) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  dsimp only at legacy
+  cases legacy
+  cases op <;> rfl
+
+example : Typed.inferN 3 normalizedCompoundΓ tupleWritesSource = none := rfl
+example (op : ModOp) : Typed.inferN 4 normalizedCompoundΓ (modularSource op) = none := by cases op <;> rfl
+example : (RawExpr.call "addmod" [.num 1, .num 2]).orderNamed [] =
+    .error "addmod takes three uint arguments" := rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower

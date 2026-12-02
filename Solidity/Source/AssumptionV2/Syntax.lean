@@ -107,4 +107,21 @@ structure Continuation (E : Env) where
   modsPath : List Nat
   calls : List Decl
 
+/-- The actual annotated statement or item occurrence, with its typed continuation. -/
+inductive Site (E : Env) (Γ : RCtx) where
+  | statement {R M k Δ} (guard : Guard E Γ) (next : Stmt E R M k Γ Δ) : Site E Γ
+  | items {R M k Δ} (guard : Guard E Γ) (next : Items E R M k Γ Δ) : Site E Γ
+
+def Site.guard {E Γ} : Site E Γ → Guard E Γ
+  | .statement guard _ | .items guard _ => guard
+
+/-- Open recursive requests for argument evaluation. A handler receives the
+structural child path; it is responsible for evaluating the requested syntax,
+including entering decorated callees. No request evaluates opaque legacy code. -/
+inductive ArgumentRequest (E : Env) (Γ : RCtx) : Type → Type where
+  | expr {τ} (expression : RExpr E Γ τ) : ArgumentRequest E Γ (RVal E.layout τ)
+  | args {τs} (arguments : RArgs E Γ τs) : ArgumentRequest E Γ (RVals E.layout τs)
+  | converted {τs} (arguments : RConvArgs E Γ τs) : ArgumentRequest E Γ (Vals E.layout τs)
+  | reversed {τs} (arguments : RArgs E Γ τs) : ArgumentRequest E Γ (RVals E.layout τs)
+
 end Solidity.Source.AssumptionV2
