@@ -58,4 +58,34 @@ example : ElabCallHeight.height quantifiedGuard ≤ 11 * ElabV2.stmtHeight annot
   simp only [annotatedLoop, RawStmt.mapExprsM, RawLoopSpec.mapM,
     (narrowPure_other widths true []).2.2.1, Option.mapM, pure, Except.pure, bind, Except.bind] <;> rfl
 
+
+private def namedFuns : List (Name × FunDecl) :=
+  [("pick", { params := [("x", .prim .uint), ("x", .prim .uint), ("y", .prim .uint)], body := [] })]
+
+private def namedInput : RawExpr :=
+  .named "pick" ["x", "x", "y"] [.num 7]
+
+private def namedOutput : RawExpr :=
+  .call "pick" [.num 7, .num 7, .num 0]
+
+/-- The actual pass fills the declaration's arity, copying the first actual
+and supplying zero for the missing value. The input labels account for both. -/
+example : namedInput.orderNamed namedFuns = .ok namedOutput ∧
+    namedInput.nodes < namedOutput.nodes ∧ RawExpr.WidthLE 3 namedOutput ∧
+    namedOutput.nodes ≤ 4 ^ ElabCallHeight.height namedInput := by
+  have input : RawExpr.WidthLE 3 namedInput := by
+    refine .intro (by decide) ?_
+    intro a ha
+    simp only [namedInput, RawExpr.parts, List.mem_singleton] at ha
+    subst a
+    exact .intro (by decide) (by simp [RawExpr.parts])
+  have run : namedInput.orderNamed namedFuns = .ok namedOutput := rfl
+  have stmtRun : (RawStmt.eval [namedInput]).mapExprsM (RawExpr.orderNamed namedFuns) =
+      .ok (.eval [namedOutput]) := rfl
+  have output := RawStmt.orderNamed_own_widthLE namedFuns
+    (by simpa only [RawStmt.exprs, List.mem_singleton, forall_eq] using input)
+    stmtRun namedOutput (by simp [RawStmt.exprs])
+  exact ⟨run, by decide, output, Nat.le_trans output.nodes_le
+    (Nat.pow_le_pow_right (by decide) (ElabV3.orderNamed_height _ _ _ run))⟩
+
 end Solidity.Examples.ElabTotal.StatementPreprocessingControl
