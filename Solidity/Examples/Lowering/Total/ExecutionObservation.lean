@@ -372,7 +372,12 @@ theorem emptyScope_pipeline (unchecked : Bool) :
 /-- The candidate retains the actual arithmetic scope on both empty inputs. -/
 theorem emptyScope_decode_control (unchecked : Bool) :
     AnnotationInputProposal.decodeWithEmptyScope (emptyScopeRequest unchecked) =
-      some (emptyScopeDecoded unchecked) := by cases unchecked <;> rfl
+      some (emptyScopeDecoded unchecked) := by
+  cases unchecked with
+  | false => exact AnnotationInputProposal.decodeWithEmptyScope_preserves rfl
+  | true =>
+    apply (AnnotationInputProposal.decodeWithEmptyScope_new (by rfl)).mpr
+    exact ⟨rfl, _, [], rfl, rfl, rfl⟩
 
 /-- The unchecked request genuinely succeeds despite the stage-1 decoding gap;
 the separate candidate now decodes that exact request. -/
@@ -399,5 +404,24 @@ theorem emptyScope_metadata_gaps (callee : CalleeRequest) (mode : OFMode) :
     AnnotationInputProposal.decodeWithEmptyScope
       { emptyScopeRequest true with input.scope.overflow := some mode } = none :=
   ⟨rfl, rfl, rfl⟩
+
+/-- The placed empty pipeline and the decoded Source candidate have the
+proved local correspondence in both arithmetic scopes. Related initial states
+remain the simulation's premises, not an asserted initial-totality witness. -/
+theorem emptyScope_pipeline_correspondence (unchecked : Bool)
+    (spec : AnnotationInputProposal.Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C)
+    (m : Lowering.V07.ContextMap [] []) :
+    AnnotationInputProposal.decodeWithEmptyScope (emptyScopeRequest unchecked) =
+      some (emptyScopeDecoded unchecked) ∧
+    (emptyScopeRequest unchecked).pipeline
+      ⟨[], emptyScopeBefore⟩ emptyScopeBefore [] ⟨[], .nil⟩ ∧
+    AnnotationInputProposal.SimulatesAt spec rel
+      (LoopExhaustionReference.Program.ofSource (emptyScopeDecoded unchecked))
+      (⟨[], .nil⟩ : Blk (emptyScopeRequest unchecked).contract []) m m Thin.refl :=
+  ⟨emptyScope_decode_control unchecked, emptyScope_pipeline unchecked,
+    AnnotationInputProposal.emptyScopeSource_simulates (emptyScopeRequest unchecked)
+      { env := (emptyScopeDecoded unchecked).env, scope := some Decode.contractName, locals := [] }
+      [] spec rel m⟩
 
 end Solidity.Examples.Lowering.Total.ExecutionObservation

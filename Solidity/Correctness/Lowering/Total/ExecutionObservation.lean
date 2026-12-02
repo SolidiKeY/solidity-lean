@@ -310,7 +310,7 @@ def emptyScopeSource (r : Request) (C : Source.Ctx) (L : List (String × Source.
   ⟨C.env, C.rets, C.inModifier, ⟨false, r.input.scope.unchecked⟩,
     Source.tysOf L, Source.tysOf L, .nil⟩
 
-/-- Candidate repair for the successful unchecked-empty gap. Every existing
+/-- Candidate repair for the unchecked-empty gap of `Solidity.Goals.lowerLoopsCorrect`. Every existing
 stage-1 success takes priority, unchanged. This is neither a complete decoder
 nor its final binding; context/local gaps and all other obligations remain. -/
 def decodeWithEmptyScope (r : Request) : Option SourceProgram :=
