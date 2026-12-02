@@ -1,5 +1,6 @@
 import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Correctness.Lowering.Total.SemanticAdapter
 import Solidity.Source.SemanticsExamples
 
 namespace Solidity.Examples.Lowering.Total.LoopExhaustionReference
@@ -165,5 +166,46 @@ theorem legacy_not_eventually_exhausted (s : SourceProgram) (e : SourceExecution
   have absent := (forget_none_iff_exhausted _).mpr hn
   rw [legacy_compatibility] at absent
   cases absent
+
+private def unknownCalldataInput : SourceExecution emptySource :=
+  { emptyInput with calldataKnown := false }
+
+/-- The empty program completes with unknown calldata. The original source
+policy still rejects this input. -/
+theorem unknown_calldata_policy_gap :
+    execute (Program.ofSource emptySource) unknownCalldataInput 2 =
+      (.ok (.normal .nil), (.nil, unknownCalldataInput.initial.2)) ∧
+    ¬ (Observe.source emptySource).allowed unknownCalldataInput := by
+  refine ⟨rfl, ?_⟩
+  intro allowed
+  exact Bool.noConfusion (show false = true from allowed.2.1)
+
+/-- Changing the decoder or relation cannot admit every Source execution
+while the boundary keeps the original Source policy. -/
+theorem annotation_contract_old_source_policy_impossible
+    (spec : AnnotationInputProposal.Specification)
+    (oldRel rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C)
+    (i : RawSourceInterpretation) (decode : Correctness.Lowering.Total.Request → Option SourceProgram) :
+    ¬ AnnotationInputProposal.ProposedContract spec rel (loopBoundaryAt oldRel) i decode := by
+  intro contract
+  have faithful := ((contract_iff _ _ _).mp contract.v1).1
+  have allowed : ∀ e : (i.source emptySource).behaviour.Env,
+      (i.source emptySource).behaviour.Allowed e :=
+    contract.legacySourceExecutions emptySource
+  rw [faithful.source emptySource] at allowed
+  exact unknown_calldata_policy_gap.2 (allowed unknownCalldataInput)
+
+/-- For an associated successful request with an inhabited Source input, the
+stage-1 state relation cannot supply matching for every frame. -/
+theorem stage1_initial_matching_static_gap (spec : AnnotationInputProposal.Specification)
+    (r : Correctness.Lowering.Total.Request) (a : Program) (success : r.Succeeds)
+    (associated : spec.associated r a) (e : SourceExecution a.erase) :
+    ¬ AnnotationInputProposal.InitialMatching spec loopRel := by
+  intro matching
+  obtain ⟨_, _, allInputs⟩ := matching r a success associated
+  let staticInput : SourceExecution a.erase :=
+    { e with frame := { e.frame with static := true } }
+  obtain ⟨_, _, globals⟩ := allInputs staticInput
+  exact Bool.noConfusion (show true = false from globals.2.2.2.1)
 
 end Solidity.Examples.Lowering.Total.LoopExhaustionReference
