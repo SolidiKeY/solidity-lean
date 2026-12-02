@@ -317,4 +317,89 @@ theorem resolved_run (G : Source.Glob C.env) (F : Source.Fr) (n nps : Nat)
 
 #print axioms resolved_run
 #print axioms UncheckedV2.converted_effect_arithmetic_simulates
+private def powerItems : Source.Syn (.list (.item .body)) :=
+  .cons (.uncheckedItem (.block (.cons (.stmtItem (.simpleStmt
+    (.exprStmt (.assign .assign (.ident "z") (.exp (.ident "i") (.ident "a")))))) .nil))) .nil
+
+private def powerDerivation : Source.ItemsD C L powerItems L := by
+  have i : Source.Typed (C.at L) (.ident "i") (.int .u256) := .loc (i := 1) rfl rfl
+  have a : Source.Typed (C.at L) (.ident "a") (.int .u256) := .loc (i := 2) rfl rfl
+  exact .unchecked (.stmt (.expr (.assign (.loc (i := 0) rfl rfl)
+    (.exp rfl i a rfl rfl rfl) rfl rfl) rfl) .nil) .nil
+
+/-- Actual exponentiation typing supplies both the base and outer conversions. -/
+theorem power_resolved_eq : Source.RStmt.block powerDerivation.toR =
+    UncheckedV2.convertedPowerBlock .u256 256 (by decide) .here (.there .here)
+      (.there (.there .here)) (.inl rfl) := rfl
+
+/-- Typed power executes the existing all-width power case at its adjusted horizon. -/
+theorem power_resolved_run (G : Source.Glob C.env) (F : Source.Fr) (n nps : Nat)
+    (ph : Option (Source.Ph C.env)) (ls : Source.Locals C.env.layout (Source.tysOf L)) :
+    Source.execS G F (n + 10) nps ph (.block powerDerivation.toR) ls =
+      Source.execS G F (n + 9) nps ph
+        (UncheckedV2.powerBlock (R := []) (M := false) .u256 256 (by decide)
+          .here (.there .here) (.there (.there .here)) (.inl rfl)) ls := by
+  rw [power_resolved_eq]
+  exact UncheckedV2.converted_power_block_identity G F n nps ph ls .u256 256 (by decide) _ _ _ _
+
+#print axioms power_resolved_run
+#print axioms UncheckedV2.converted_power_simulates
 end Solidity.Examples.Lowering.Sim.UncheckedV2.TypedEffects
+
+
+namespace Solidity.Examples.Lowering.Sim.UncheckedV2.SignedEffects
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Lowering.V07 Solidity.Lowering.G16.Arithmetic Source.SemanticsExamples
+
+private def t : Source.IntTy := SignedWidthCasts.ty 8 (by decide)
+
+/-- Check the pipeline-selected zero guard, signed wrapping, both writes and a sentinel. -/
+private def check (pipeline : Roadmap.Pipeline) (rem alias : Bool)
+    (x y : Int) (expected : Option Int) : Bool :=
+  let v (n : Int) := integerValue t (t.wrap n) (t.wrap_mem n)
+  let src : Source.EMState E0 [.int t, .int t, .int t, .int t] :=
+    (.cons (Source.intWrap t 77) (.cons (Source.intWrap t y)
+      (.cons (Source.intWrap t x) (.cons (Source.intWrap t 99) .nil))), s0)
+  let tgt : State (default : Contract) [.val .int, .val .int, .val .int, .val .int] :=
+    ((((State.init default).push (v 99)).push (v x)).push (v y)).push (v 77)
+  let dest : Source.Idx [.int t, .int t, .int t, .int t] (.int t) :=
+    if alias then .there .here else .here
+  let out : Idx [.val .int, .val .int, .val .int, .val .int] (.val .int) :=
+    if alias then .there .here else .here
+  let statement := UncheckedV2.effectQuotientBlock (E := E0) (R := []) (M := false)
+    t rem dest (.there .here) (.there (.there .here))
+  let operand := SignedQuotRem.assignmentOperand 8 (by decide) rem false pipeline
+    (C := default) (Γ := [.val .int, .val .int, .val .int, .val .int])
+    (.there .here) (.there (.there .here))
+  let program := Prog.cons (.block (operand.code.join (.cons
+    (.assignLocal (.there (.there out)) (SignedQuotRem.value 8 (by decide) rem
+      (.simple (.local .here)) (.simple (.local (.there .here))))) .nil))) .nil
+  let want := [if alias then some 77 else expected, if alias then expected else some x, some x, some 99]
+  let sourceResult := match (Source.execS (G0 pipeline) F0 9 0 none statement src.1).run (.nil, src.2) with
+    | (.ok (.normal ls), _) => expected.isSome &&
+        [ (ls.get .here).key, (ls.get (.there .here)).key,
+          (ls.get (.there (.there .here))).key, (ls.get (.there (.there (.there .here)))).key ] == want
+    | (.error (.revert data), _) => expected.isNone && data == Source.panicData .divZero
+    | _ => false
+  let targetResult := match program.runF 0 tgt with
+    | .ok q => expected.isSome &&
+        [ some (TEnv.get .here q.st.env).val, some (TEnv.get (.there .here) q.st.env).val,
+          some (TEnv.get (.there (.there .here)) q.st.env).val,
+          some (TEnv.get (.there (.there (.there .here))) q.st.env).val ] == want
+    | .error halt => expected.isNone && halt == THalt.ofData (Source.panicData .divZero)
+  sourceResult && targetResult
+
+/-- info: true -/
+#guard_msgs in
+#eval IO.println (reprStr ([false, true].all fun alias =>
+  check .legacy false alias 0 2 (some 0) && check .viaIR false alias 0 2 none &&
+  check .legacy false alias 2 0 none && check .viaIR false alias 2 0 (some 1) &&
+  check .legacy true alias 0 2 (some 0) && check .viaIR true alias 0 2 none &&
+  check .legacy true alias 2 0 none && check .viaIR true alias 2 0 (some 0) &&
+  check .legacy false alias (-128) (-1) (some (-128)) &&
+  check .legacy true alias (-128) (-1) (some 0) &&
+  check .legacy false alias (-7) 3 (some (-2)) && check .legacy true alias (-7) 3 (some (-1)) &&
+  check .viaIR false alias (-128) (-1) (some 1) && check .viaIR true alias (-128) (-1) (some 0)))
+
+#print axioms UncheckedV2.signed_effect_quotrem_simulates
+end Solidity.Examples.Lowering.Sim.UncheckedV2.SignedEffects
