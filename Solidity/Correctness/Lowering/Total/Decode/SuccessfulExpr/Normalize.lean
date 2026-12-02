@@ -6,7 +6,8 @@ import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
 
 /-! Normalization equations for the actual producer and Source inference.
 The child inference equations remain local obligations at the indicated fuel.
-These facts do not assert value preservation of constant folding. -/
+Constant-value transport retains actual Source constant success; complete
+producer correspondence remains open. -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 
 open Source (Syn STy Typed)
@@ -90,6 +91,307 @@ theorem constRat_den_ne_zero (e : RawExpr) {an ad : Int}
   | _ => simp [RawExpr.constRat?] at run
 termination_by sizeOf e
 decreasing_by all_goals subst_vars; simp_all +arith
+
+private theorem rational_reduce_eqv (a : Source.Q) : a.reduce.Eqv a := by
+  let g := Nat.gcd a.num.natAbs a.den
+  have hn : a.num / (g : Int) * g = a.num :=
+    Int.ediv_mul_cancel_of_dvd (Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _))
+  have hd : ((a.den / g : Nat) : Int) * g = a.den := by
+    simpa only [Int.natCast_mul] using congrArg (fun k : Nat => (k : Int))
+      (Nat.div_mul_cancel (Nat.gcd_dvd_right a.num.natAbs a.den))
+  change a.num / (g : Int) * (a.den : Int) = a.num * ((a.den / g : Nat) : Int)
+  calc
+    _ = a.num / (g : Int) * (((a.den / g : Nat) : Int) * g) := congrArg _ hd.symm
+    _ = (a.num / (g : Int) * g) * ((a.den / g : Nat) : Int) := by ac_rfl
+    _ = _ := congrArg (fun z : Int => z * ((a.den / g : Nat) : Int)) hn
+
+private theorem rational_bounded_cross {a q : Source.Q} {n d : Int}
+    (run : a.bounded = some q) (value : a.num * d = n * (a.den : Int)) :
+    q.num * d = n * (q.den : Int) := by
+  have eqv : q.Eqv a := by
+    unfold Source.Q.bounded at run
+    dsimp only at run
+    split at run
+    · cases Option.some.inj run; exact rational_reduce_eqv a
+    · cases run
+  apply Int.eq_of_mul_eq_mul_right (a := (a.den : Int)) (by have := a.den_pos; omega)
+  calc
+    _ = (q.num * (a.den : Int)) * d := by ac_rfl
+    _ = (a.num * (q.den : Int)) * d := congrArg (· * d) eqv
+    _ = (a.num * d) * (q.den : Int) := by ac_rfl
+    _ = (n * (a.den : Int)) * (q.den : Int) := congrArg (· * (q.den : Int)) value
+    _ = _ := by ac_rfl
+
+private theorem rational_add_cross {a b : Source.Q} {an ad bn bd : Int}
+    (ha : a.num * ad = an * (a.den : Int)) (hb : b.num * bd = bn * (b.den : Int)) :
+    (a.add b).num * (ad * bd) = (an * bd + bn * ad) * ((a.add b).den : Int) := by
+  simp only [Source.Q.add, Int.natCast_mul]
+  calc
+    _ = (a.num * ad) * (bd * (b.den : Int)) + (b.num * bd) * (ad * (a.den : Int)) := by
+      simp only [Int.add_mul]; congr 1 <;> ac_rfl
+    _ = (an * (a.den : Int)) * (bd * (b.den : Int)) + (bn * (b.den : Int)) * (ad * (a.den : Int)) := by rw [ha, hb]
+    _ = _ := by simp only [Int.add_mul]; congr 1 <;> ac_rfl
+
+private theorem rational_sub_cross {a b : Source.Q} {an ad bn bd : Int}
+    (ha : a.num * ad = an * (a.den : Int)) (hb : b.num * bd = bn * (b.den : Int)) :
+    (a.sub b).num * (ad * bd) = (an * bd - bn * ad) * ((a.sub b).den : Int) := by
+  have neg : b.neg.num * bd = (-bn) * (b.neg.den : Int) := by
+    simpa only [Source.Q.neg, Int.neg_mul] using congrArg Neg.neg hb
+  simpa only [Source.Q.sub, Source.Q.neg, Int.neg_mul, Int.sub_eq_add_neg] using rational_add_cross ha neg
+
+private theorem rational_mul_cross {a b : Source.Q} {an ad bn bd : Int}
+    (ha : a.num * ad = an * (a.den : Int)) (hb : b.num * bd = bn * (b.den : Int)) :
+    (a.mul b).num * (ad * bd) = (an * bn) * ((a.mul b).den : Int) := by
+  simp only [Source.Q.mul, Int.natCast_mul]
+  calc
+    _ = (a.num * ad) * (b.num * bd) := by ac_rfl
+    _ = (an * (a.den : Int)) * (bn * (b.den : Int)) := by rw [ha, hb]
+    _ = _ := by ac_rfl
+
+private theorem rational_div_cross {a b q : Source.Q} {an ad bn bd : Int}
+    (run : a.div b = some q)
+    (ha : a.num * ad = an * (a.den : Int)) (hb : b.num * bd = bn * (b.den : Int)) :
+    q.num * (ad * bn) = (an * bd) * (q.den : Int) := by
+  unfold Source.Q.div at run
+  split at run
+  · cases run
+  · cases Option.some.inj run
+    simp only [Int.natCast_mul]
+    calc
+      _ = (a.num * ad) * (bn * (b.den : Int)) * b.num.sign := by ac_rfl
+      _ = (an * (a.den : Int)) * (b.num * bd) * b.num.sign := by rw [ha, ← hb]
+      _ = (an * bd) * ((a.den : Int) * (b.num * b.num.sign)) := by ac_rfl
+      _ = _ := by rw [Int.mul_sign_self]
+
+private theorem rational_bounded_coprime {a q : Source.Q} (run : a.bounded = some q) :
+    Nat.gcd q.num.natAbs q.den = 1 := by
+  unfold Source.Q.bounded at run
+  dsimp only at run
+  split at run
+  · cases Option.some.inj run
+    have hn : (Nat.gcd a.num.natAbs a.den : Int) ∣ a.num :=
+      Int.ofNat_dvd_left.mpr (Nat.gcd_dvd_left _ _)
+    simp only [Source.Q.reduce, Int.natAbs_ediv_of_dvd hn, Int.natAbs_natCast]
+    exact Nat.gcd_div_gcd_div_gcd_of_pos_right a.den_pos
+  · cases run
+
+private theorem constRat_source_normalform {e : RawExpr} {s : Syn .expr} {an ad : Int} {q : Source.Q}
+    (spelling : ExprX T R e s) (raw : e.constRat? = some (an, ad))
+    (source : s.const = some q) :
+    q.num * ad = an * (q.den : Int) ∧ Nat.gcd q.num.natAbs q.den = 1 := by
+  cases e with
+  | num k =>
+    cases spelling
+    simp only [RawExpr.constRat?, Option.some.injEq, Prod.mk.injEq] at raw
+    rcases raw with ⟨rfl, rfl⟩
+    have hq : q = (Source.NumLit.dec k 0 0).value := Syn.const_lit_eq source
+    rw [hq]
+    simp [Source.NumLit.value]
+  | unop op a =>
+    cases op <;> try (simp [RawExpr.constRat?] at raw)
+    cases spelling with
+    | @neg _ a' child =>
+      cases ha : a.constRat? with
+      | none => simp [RawExpr.constRat?, ha] at raw
+      | some pair =>
+        rcases pair with ⟨na, da⟩
+        change a'.const.map Source.Q.neg = some q at source
+        cases hs : a'.const with
+        | none => rw [hs] at source; cases source
+        | some qa =>
+          have value := constRat_source_normalform child ha hs
+          simp only [RawExpr.constRat?, ha, Option.bind_some, Option.some.injEq, Prod.mk.injEq] at raw
+          rcases raw with ⟨rfl, rfl⟩
+          simp only [hs, Option.map_some, Option.some.injEq] at source
+          cases source
+          constructor
+          · simpa only [Source.Q.neg, Int.neg_mul] using congrArg Neg.neg value.1
+          · simpa only [Source.Q.neg, Int.natAbs_neg] using value.2
+  | binop op a b =>
+    cases ha : a.constRat? with
+    | none => simp [RawExpr.constRat?, ha] at raw
+    | some pair =>
+      rcases pair with ⟨na, da⟩
+      cases hb : b.constRat? with
+      | none => simp [RawExpr.constRat?, ha, hb] at raw
+      | some pair =>
+        rcases pair with ⟨nb, db⟩
+        cases spelling with
+        | @binop _ f _ a' _ b' _ hop left right same =>
+          cases op <;> try (simp [RawExpr.constRat?, ha, hb] at raw)
+          all_goals
+            simp only [Decode.binop, Option.some.injEq] at hop
+            cases hop
+            cases same
+            first
+              | change (a'.const >>= fun x => b'.const >>= fun y => (x.add y).bounded) = some q at source
+              | change (a'.const >>= fun x => b'.const >>= fun y => (x.sub y).bounded) = some q at source
+              | change (a'.const >>= fun x => b'.const >>= fun y => (x.mul y).bounded) = some q at source
+              | change (a'.const >>= fun x => b'.const >>= fun y => x.div y >>= Source.Q.bounded) = some q at source
+            cases hsa : a'.const with
+            | none => rw [hsa] at source; cases source
+            | some qa =>
+              cases hsb : b'.const with
+              | none => rw [hsa] at source; simp only [Option.bind_some, hsb, Option.bind_none] at source; cases source
+              | some qb =>
+                have va := constRat_source_normalform left ha hsa
+                have vb := constRat_source_normalform right hb hsb
+                simp only [hsa, hsb, Option.bind_eq_bind, Option.bind_some] at source
+                all_goals first
+                  | try simp only [RawExpr.constRat?, ha, hb, Option.bind_some, Option.some.injEq, Prod.mk.injEq] at raw
+                    rcases raw with ⟨rfl, rfl⟩
+                    first
+                      | exact ⟨rational_bounded_cross source (rational_add_cross va.1 vb.1), rational_bounded_coprime source⟩
+                      | exact ⟨rational_bounded_cross source (rational_sub_cross va.1 vb.1), rational_bounded_coprime source⟩
+                      | exact ⟨rational_bounded_cross source (rational_mul_cross va.1 vb.1), rational_bounded_coprime source⟩
+                  | by_cases zero : nb = 0
+                    · simp [RawExpr.constRat?, ha, hb, zero] at raw
+                    · simp [RawExpr.constRat?, ha, hb, zero] at raw
+                      rcases raw with ⟨rfl, rfl⟩
+                      cases hd : qa.div qb with
+                      | none => simp [hd] at source
+                      | some pre =>
+                        simp only [hd, Option.bind_eq_bind, Option.bind_some] at source
+                        exact ⟨rational_bounded_cross source (rational_div_cross hd va.1 vb.1), rational_bounded_coprime source⟩
+  | _ => simp [RawExpr.constRat?] at raw
+termination_by sizeOf e
+decreasing_by all_goals subst_vars; simp +arith
+
+/-- Canonical spelling and actual Source constant success preserve the complete
+signed raw rational value. Raw success alone does not assert Source success. -/
+theorem constRat_source_cross {e : RawExpr} {s : Syn .expr} {an ad : Int} {q : Source.Q}
+    (spelling : ExprX T R e s) (raw : e.constRat? = some (an, ad))
+    (source : s.const = some q) : q.num * ad = an * (q.den : Int) :=
+  (constRat_source_normalform spelling raw source).1
+
+/-- Actual Source constants for successful canonical raw rational expressions
+are reduced, including negative values and signed raw division. -/
+theorem constRat_source_coprime {e : RawExpr} {s : Syn .expr} {an ad : Int} {q : Source.Q}
+    (spelling : ExprX T R e s) (raw : e.constRat? = some (an, ad))
+    (source : s.const = some q) : Nat.gcd q.num.natAbs q.den = 1 :=
+  (constRat_source_normalform spelling raw source).2
+
+private theorem constRat_source_flags {e : RawExpr} {s : Syn .expr} {an ad : Int}
+    (spelling : ExprX T R e s) (raw : e.constRat? = some (an, ad)) :
+    s.isAddressLit = false ∧ s.hexLen? = none := by
+  cases spelling <;> try (exact ⟨rfl, rfl⟩) <;> try (simp [RawExpr.constRat?] at raw)
+  case binop op f a a' b b' hop left right same =>
+    cases op <;> simp only [Decode.binop] at hop <;> cases hop
+    all_goals cases same; exact ⟨rfl, rfl⟩
+  case claimed => cases raw
+  case env => cases raw
+
+/-- Actual constant collapse is inferred at every positive horizon and evaluates
+as a constant for all modes, plans and calldata flags, without child inference. -/
+theorem constRat_source_infer_eval {e : RawExpr} {s : Syn .expr} {an ad : Int} {q : Source.Q}
+    (spelling : ExprX T R e s) (raw : e.constRat? = some (an, ad))
+    (source : s.const = some q) :
+    ∃ d : Typed Γ s (.rational q),
+      (∀ n, Typed.inferN (n + 1) Γ s = some ⟨.rational q, d⟩) ∧ d.toR = .const q ∧
+      (∀ (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk d.toR mode).eval G F (n + 1) plan known = pure (.const q)) := by
+  obtain ⟨address, hex⟩ := constRat_source_flags spelling raw
+  refine ⟨.const source address hex, fun _ => ArithmeticInference.inferN_const source address hex, rfl, ?_⟩
+  intro mode G F n plan known
+  change AnnotatedExpr.evalE G F (n + 1) mode (.const q) plan known = _
+  cases known <;> rfl
+
+private theorem rational_integer_normalform (q : Source.Q) (k : Int)
+    (coprime : Nat.gcd q.num.natAbs q.den = 1) (value : q.num = k * (q.den : Int)) :
+    q = Source.Q.ofInt k := by
+  have hd : q.den ∣ q.num.natAbs := Int.ofNat_dvd_left.mp ⟨k, by rw [value, Int.mul_comm]⟩
+  have one : q.den = 1 := (Nat.gcd_eq_right_iff_dvd.mpr hd).symm.trans coprime
+  cases q with
+  | mk num den pos => dsimp at one value; subst den; simp at value; subst num; rfl
+
+/-- Actual whole-fold success either leaves the input unchanged or returns the
+same exact integer constant as actual Source constant evaluation of its spelling.
+Every bounded Source intermediate remains justified by `source`. -/
+theorem foldConst_source_value {e out : RawExpr} {s : Syn .expr} {q : Source.Q}
+    (spelling : ExprX T R e s) (source : s.const = some q) (run : e.foldConst = .ok out) :
+    out = e ∨ ∃ k : Int, q = Source.Q.ofInt k ∧
+      out = if k < 0 then .unop .neg (.num k.natAbs) else .num k.toNat := by
+  cases raw : e.constRat? with
+  | none =>
+    left
+    have unchanged : e.foldConst = .ok e := by simp only [RawExpr.foldConst, raw]; rfl
+    exact (Except.ok.inj (unchanged.symm.trans run)).symm
+  | some pair =>
+    rcases pair with ⟨n, d⟩
+    have nonzero := constRat_den_ne_zero e raw
+    have cross := constRat_source_cross spelling raw source
+    have coprime := constRat_source_coprime spelling raw source
+    unfold RawExpr.foldConst at run
+    rw [raw] at run
+    dsimp only at run
+    split at run
+    · cases run
+    · rename_i accepted
+      have integral : n % d = 0 := by
+        by_cases h : n % d = 0
+        · exact h
+        · simp [h] at accepted
+      have numerator : q.num = (n / d) * (q.den : Int) := by
+        apply Int.eq_of_mul_eq_mul_right nonzero
+        calc
+          q.num * d = n * (q.den : Int) := cross
+          _ = ((n / d) * d) * (q.den : Int) := by rw [Int.ediv_mul_cancel_of_emod_eq_zero integral]
+          _ = ((n / d) * (q.den : Int)) * d := by ac_rfl
+      exact .inr ⟨n / d, rational_integer_normalform q (n / d) coprime numerator, (Except.ok.inj run).symm⟩
+
+private theorem integer_num_value (n : Nat) :
+    (Source.NumLit.dec n 0 0).value = Source.Q.ofInt n := by
+  simp [Source.NumLit.value, Source.Q.ofInt]
+
+private theorem integer_literal_source (k : Int) :
+    ∃ t : Syn .expr, ExprX T R (if k < 0 then .unop .neg (.num k.natAbs) else .num k.toNat) t ∧
+      t.const = some (Source.Q.ofInt k) ∧ t.isAddressLit = false ∧ t.hexLen? = none := by
+  cases k with
+  | ofNat n =>
+    refine ⟨Decode.num n, ?_, ?_, rfl, rfl⟩
+    · simpa using (ExprX.num (T := T) (R := R) n)
+    · change some (Source.NumLit.dec n 0 0).value = some (Source.Q.ofInt (n : Int))
+      rw [integer_num_value]
+  | negSucc n =>
+    refine ⟨.unaryPrefix .neg (Decode.num (n + 1)), ?_, ?_, rfl, rfl⟩
+    · simpa using (ExprX.neg (ExprX.num (T := T) (R := R) (n + 1)))
+    · change (some (Source.NumLit.dec (n + 1) 0 0).value).map Source.Q.neg = some (Source.Q.ofInt (Int.negSucc n))
+      rw [integer_num_value]
+      simp [Source.Q.neg, Source.Q.ofInt, Int.negSucc_eq]
+
+/-- Join the real fold result to actual inference on both canonical spellings
+and equality of their complete annotated computations. Source constant success
+is retained explicitly; it is not inferred from unbounded raw folding. -/
+theorem foldConst_source_infer_eval {e out : RawExpr} {s : Syn .expr} {q : Source.Q}
+    (spelling : ExprX T R e s) (source : s.const = some q) (run : e.foldConst = .ok out) :
+    out = e ∨ ∃ t, ∃ original : Typed Γ s (.rational q), ∃ folded : Typed Γ t (.rational q),
+      ExprX T R out t ∧
+      (∀ n, Typed.inferN (n + 1) Γ s = some ⟨.rational q, original⟩) ∧
+      (∀ n, Typed.inferN (n + 1) Γ t = some ⟨.rational q, folded⟩) ∧
+      original.toR = .const q ∧ folded.toR = .const q ∧
+      (∀ (before after : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk original.toR before).eval G F (n + 1) plan known =
+          (AnnotatedExpr.Expr.mk folded.toR after).eval G F (n + 1) plan known) := by
+  cases raw : e.constRat? with
+  | none =>
+    left
+    have unchanged : e.foldConst = .ok e := by simp only [RawExpr.foldConst, raw]; rfl
+    exact (Except.ok.inj (unchanged.symm.trans run)).symm
+  | some pair =>
+    rcases pair with ⟨an, ad⟩
+    rcases foldConst_source_value spelling source run with unchanged | ⟨k, equal, output⟩
+    · exact .inl unchanged
+    · obtain ⟨original, infer, erased, evaluated⟩ := constRat_source_infer_eval (Γ := Γ) spelling raw source
+      obtain ⟨t, spelled, constant, address, hex⟩ := integer_literal_source (T := T) (R := R) k
+      rw [← equal] at constant
+      refine .inr ⟨t, original, .const constant address hex, output ▸ spelled, infer,
+        fun _ => ArithmeticInference.inferN_const constant address hex, erased, rfl, ?_⟩
+      intro before after G F n plan known
+      rw [evaluated]
+      change pure (.const q) = AnnotatedExpr.evalE G F (n + 1) after (.const q) plan known
+      cases known <;> rfl
 
 /-- Successful folding preserves canonical spelling, including registered calls. -/
 theorem foldConst_spells (Γ : Source.Ctx) {e out s} (he : ExprX T R e s)
