@@ -153,6 +153,36 @@ theorem mapExprsM_charge (p q : RawExpr → Nat)
     all_goals simp only [RawStmt.exprs, expressionCharge, charge_append] at * <;> omega
 
 
+private theorem heights_le_of_mem (es : List RawExpr) (n : Nat)
+    (h : ∀ e ∈ es, ElabCallHeight.height e ≤ n) : ElabCallHeight.heights es ≤ n := by
+  induction es with
+  | nil => exact Nat.zero_le _
+  | cons e es ih =>
+    exact Nat.max_le.mpr ⟨h e List.mem_cons_self,
+      ih (fun x hx => h x (List.mem_cons_of_mem _ hx))⟩
+
+/-- Affine expression bounds transfer to the maximum over a statement's own
+expressions, including unchanged quantified invariants and typed send behavior. -/
+theorem mapExprsM_affine_height (k b : Nat) (hk : 1 ≤ k)
+    (F : RawExpr → Except String RawExpr)
+    (hf : ∀ a z, F a = .ok z → ElabCallHeight.height z ≤ k * ElabCallHeight.height a + b)
+    (s out : RawStmt) (h : s.mapExprsM F = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ k * ElabCallHeight.heights s.exprs + b := by
+  apply heights_le_of_mem
+  intro e he
+  exact RawStmt.mapExprsM_own_bound F s out h e he ElabCallHeight.height k b _ hk
+    (fun _ hx => ElabCallHeight.mem_height_le hx) hf
+
+/-- Multiplicative expression bounds transfer to statement expression maxima.
+The multiplier's lower bound also covers unchanged quantified invariants. -/
+theorem mapExprsM_weighted_height (k : Nat) (hk : 1 ≤ k)
+    (F : RawExpr → Except String RawExpr)
+    (hf : ∀ a b, F a = .ok b → ElabCallHeight.height b ≤ k * ElabCallHeight.height a)
+    (s out : RawStmt) (h : s.mapExprsM F = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ k * ElabCallHeight.heights s.exprs := by
+  simpa only [Nat.add_zero] using mapExprsM_affine_height k 0 hk F
+    (fun a b hab => by simpa only [Nat.add_zero] using hf a b hab) s out h
+
 private theorem charge_linear_nodes (a b : Nat) (es : List RawExpr) :
     expressionCharge (fun e => a * e.nodes + b) es =
       a * RawExpr.nodesList es + b * es.length := by

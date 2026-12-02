@@ -1,0 +1,320 @@
+[
+  {
+    "input": "Solidity/Examples/Benchmark/Coin.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "48bc816c31d78106f666456e2c5d2d2fa2411852169bb5aeab0ce09707627daf",
+    "fixture": "fixtures/Coin.sol",
+    "fixtureSha256": "372050e21ca490640f81f7ee9cbbc67747f7fbd40a76594571d70f1334ab1cba",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+      "path": "keyext.solidity.examples/benchmark/Coin.sol",
+      "sha256": "372050e21ca490640f81f7ee9cbbc67747f7fbd40a76594571d70f1334ab1cba",
+      "trackedPath": "tests/migration/solkey/keyext.solidity.examples/benchmark/Coin.sol",
+      "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+    },
+    "provenance": [
+      {
+        "kind": "input-citation",
+        "url": "https://raw.githubusercontent.com/ethereum/solidity/v0.8.30/docs/introduction-to-smart-contracts.rst",
+        "inputLine": 14
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model drops public getters; documented Solkey/published differences drop events, emits and custom errors and simplify require error arguments. Local constructor/deployment and specifications use the intrinsic model."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": [
+      "The local module names a Solkey path without an immutable Solkey revision; the verified current snapshot is a pinned candidate, not an authenticated missing original."
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Counter.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "e9d53bb1533dcec3468b23f417b66cf0e0cae8100d72accfaecd30301b98684b",
+    "fixture": "fixtures/Counter.sol",
+    "fixtureSha256": "80b8b71dbe0881bf62f298dc19d6e8e77473e0b56d55c55b0b9208a537349147",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+      "path": "keyext.solidity.examples/benchmark/Counter.sol",
+      "sha256": "80b8b71dbe0881bf62f298dc19d6e8e77473e0b56d55c55b0b9208a537349147",
+      "trackedPath": "tests/migration/solkey/keyext.solidity.examples/benchmark/Counter.sol",
+      "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+    },
+    "provenance": [
+      {
+        "kind": "input-citation",
+        "url": "https://raw.githubusercontent.com/Cyfrin/solidity-by-example.github.io/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/first-app/Counter.sol",
+        "inputLine": 11
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local contract! spelling and Lean comments replace Solidity wrapper syntax; Solkey specification clauses are native DSL; local calls are internal and inlined. Getter/interface identity is not proven by byte equality to the candidate."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": [
+      "The local module names a Solkey path without an immutable Solkey revision; the verified current snapshot is a pinned candidate, not an authenticated missing original."
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/ERC20.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "d5c27797cee4fd327475e45e7890af94a566a9b849c6f237f3900ed62741c808",
+    "fixture": "fixtures/ERC20.sol",
+    "fixtureSha256": "6d4f4e73e9a1b7bddf76fa017176955277516945eb0b763c0b3ecec0ac933318",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+      "path": "keyext.solidity.examples/benchmark/ERC20.sol",
+      "sha256": "6d4f4e73e9a1b7bddf76fa017176955277516945eb0b763c0b3ecec0ac933318",
+      "trackedPath": "tests/migration/solkey/keyext.solidity.examples/benchmark/ERC20.sol",
+      "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+    },
+    "provenance": [
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/Cyfrin/solidity-by-example.github.io",
+        "inputLine": 12
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model parameterizes msg.sender, uses uint for address, drops events/emits, external/internal visibility, descriptive metadata, constructor, imports and IERC20 inheritance, and renames from to holder. The pinned candidate retains code not present in the local adaptation."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": [
+      "The local module names a Solkey path without an immutable Solkey revision; the verified current snapshot is a pinned candidate, not an authenticated missing original."
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/EtherWallet.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "21e73b5a3c7f10301c69ae62eb43e97f15a640f944efc62a7aa0771afd28a803",
+    "fixture": "fixtures/EtherWallet.sol",
+    "fixtureSha256": "9c7ec49fed9f6f2ecb4aab221200dff797d87c78b78982075f9d21ad6171b6bd",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+      "path": "keyext.solidity.examples/benchmark/EtherWallet.sol",
+      "sha256": "9c7ec49fed9f6f2ecb4aab221200dff797d87c78b78982075f9d21ad6171b6bd",
+      "trackedPath": "tests/migration/solkey/keyext.solidity.examples/benchmark/EtherWallet.sol",
+      "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+    },
+    "provenance": [
+      {
+        "kind": "input-citation",
+        "url": "https://raw.githubusercontent.com/Cyfrin/solidity-by-example.github.io/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/app/ether-wallet/EtherWallet.sol",
+        "inputLine": 14
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model drops payable conversions and receive(), and restores getBalance() which its described Solkey copy dropped. Constructor/deployment and transfer callback semantics are intrinsic-model obligations, not source equivalence."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": [
+      "The local module names a Solkey path without an immutable Solkey revision; the verified current snapshot is a pinned candidate, not an authenticated missing original."
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Mapping.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "412d45a9e2d9eb724c1a253dbe48e38d049944bdd66fb00f6056845855d036cc",
+    "fixture": "fixtures/Mapping.sol",
+    "fixtureSha256": "50e44af9167e83a199b1911f5bd44e786367e7815d4b9f0b815243304fb008c8",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+      "path": "keyext.solidity.examples/benchmark/Mapping.sol",
+      "sha256": "50e44af9167e83a199b1911f5bd44e786367e7815d4b9f0b815243304fb008c8",
+      "trackedPath": "tests/migration/solkey/keyext.solidity.examples/benchmark/Mapping.sol",
+      "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+    },
+    "provenance": [
+      {
+        "kind": "input-citation",
+        "url": "https://raw.githubusercontent.com/Cyfrin/solidity-by-example.github.io/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/mapping/Mapping.sol",
+        "inputLine": 11
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Two local contract! blocks correspond to the candidate contracts; specification clauses become native DSL and implicit formula parameter/return typing differs. No semantic equivalence follows from the source citation."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": [
+      "The local module names a Solkey path without an immutable Solkey revision; the verified current snapshot is a pinned candidate, not an authenticated missing original."
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Purchase.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "f26224ef9c98cc11f3766c28d4985c7acb2e2c9123a4eb79c97985e53604ef3b",
+    "fixture": "fixtures/Purchase.sol",
+    "fixtureSha256": "962e67a0c3fe245a35b494e7c8c36cfa9e7c2d37256e3ce0cf6ea322ed4765ae",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+      "path": "keyext.solidity.examples/benchmark/Purchase.sol",
+      "sha256": "962e67a0c3fe245a35b494e7c8c36cfa9e7c2d37256e3ce0cf6ea322ed4765ae",
+      "trackedPath": "tests/migration/solkey/keyext.solidity.examples/benchmark/Purchase.sol",
+      "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+    },
+    "provenance": [
+      {
+        "kind": "input-citation",
+        "url": "https://raw.githubusercontent.com/ethereum/solidity/v0.8.30/docs/examples/safe-remote.rst",
+        "inputLine": 12
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model uses msgSender/msgValue/thisBalance state variables instead of transaction environment values, retains events/errors described as dropped by Solkey, marks constructor skip, and changes branch/block spelling. Pinned upstream candidate is not the local adaptation."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": [
+      "The local module names a Solkey path without an immutable Solkey revision; the verified current snapshot is a pinned candidate, not an authenticated missing original."
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SimpleStorage.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "394d7039960b8583d42272156b95975897d48d561d99a204e9202293289578a5",
+    "fixture": "fixtures/SimpleStorage.sol",
+    "fixtureSha256": "44281a448a6c5e9e698a88bab2ef5add4abccc4b0cd1e810fc2b30dc8b3404ad",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+      "path": "keyext.solidity.examples/benchmark/SimpleStorage.sol",
+      "sha256": "44281a448a6c5e9e698a88bab2ef5add4abccc4b0cd1e810fc2b30dc8b3404ad",
+      "trackedPath": "tests/migration/solkey/keyext.solidity.examples/benchmark/SimpleStorage.sol",
+      "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+    },
+    "provenance": [
+      {
+        "kind": "input-citation",
+        "url": "https://raw.githubusercontent.com/ethereum/solidity/v0.8.30/docs/introduction-to-smart-contracts.rst",
+        "inputLine": 11
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local contract! spelling and native specification clauses replace the Solidity wrapper and NatSpec representation; local intrinsic execution/source equivalence remains unproved."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": [
+      "The local module names a Solkey path without an immutable Solkey revision; the verified current snapshot is a pinned candidate, not an authenticated missing original."
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Syntax.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "82a536b03567dedd51759eee43c8d31031dc6fee23de3882f7c303a3beb9b80c",
+    "fixture": null,
+    "fixtureSha256": null,
+    "kind": "unresolved",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Syntax.lean",
+      "sha256": "82a536b03567dedd51759eee43c8d31031dc6fee23de3882f7c303a3beb9b80c"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# What elaborates away\n\nThe benchmark's contracts (`Examples/Benchmark/`) are written with parts of\nSolidity that no statement holds: `sol{ \u2026 }` and `contract!{ \u2026 }` read them\nand leave the statements they stand for (`Syntax.lean`, \"What elaborates\naway\").  Each is pinned here by what it elaborates to, printed.\n\n* an ether or time unit on a literal is the literal times the unit;\n* address conversions retain their ABI kind and clean numeric inputs;\n* `emit E(a, b);` evaluates what of its arguments may revert or has an\n  effect, and drops the log; `event` and `error` declarations are dropped;\n* `require(c, \"msg\")`, `require(c, Err(a))` are `require(c)` (or a branch,\n  when evaluating `a` may revert); `revert Err(a);`, `revert(\"msg\");` are\n  `revert();`;\n* an enum member is its position, a `uint`;\n* a struct constructor `T(a, b)`, `T({b: y, a: x})` is a fresh memory object\n  written member by member, the arguments evaluated first, left to right;\n* a modifier is inlined around the body of the function that applies it;\n* a call with named arguments `f({q: b, p: a})` is `f(a, b)`, in the\n  parameters' order;\n* a `constructor` is the contract's constructor, which only a deployment\n  calls (`constructor(args);`), and `constant`, like `immutable`, is a\n  storage root, with its initializer run by the constructor."
+      }
+    ],
+    "transformations": [],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "Elaborates",
+          "startLine": 33
+        },
+        {
+          "name": "MissingArg",
+          "startLine": 150
+        },
+        {
+          "name": "Twice",
+          "startLine": 160
+        },
+        {
+          "name": "TwiceLocal",
+          "startLine": 172
+        },
+        {
+          "name": "NamedArgs",
+          "startLine": 186
+        },
+        {
+          "name": "WithCtor",
+          "startLine": 204
+        },
+        {
+          "name": "WithInits",
+          "startLine": 226
+        },
+        {
+          "name": "CallsCtor",
+          "startLine": 231
+        },
+        {
+          "name": "BadInit",
+          "startLine": 256
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes",
+      "unresolvedReason": "Mixed positive and negative elaboration corpus: nine named Contract definitions, standalone sol blocks, and intentionally rejected contract snippets. Elaborates uses an imported Pair type and address/integer model coercions; MissingArg omits a modifier argument; CallsCtor calls constructor inside a function; BadInit initializes uint8 with 300. A single valid Solidity workload would require changing or omitting original negative cases. No partial subset is substituted for this input."
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  }
+]
