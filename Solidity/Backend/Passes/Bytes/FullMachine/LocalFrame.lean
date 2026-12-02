@@ -1,6 +1,7 @@
 import Solidity.Backend.Passes.Bytes.FullMachine.EntryWrite
 import Solidity.Backend.Passes.Bytes.FullMachine.LocalCoordinates
 import Solidity.Backend.Passes.Bytes.FullMachine.AssembledScalar
+import Solidity.Backend.Passes.Bytes.FullMachine.NumericMemory
 
 /-!
 # Numeric local footprints across relocated byte execution
@@ -389,5 +390,65 @@ theorem recoverLocal_closed {C : Contract} {Γ : Ctx} {p : PrimTy}
     exact observesBytes_prefix_iff _ _ _ _ executed observation
 
 #print axioms recoverLocal_closed
+
+/-- Copy a primitive source local through an actual assembled load/store prefix.
+The original Input constructs the numeric images; it need not compile this copy
+and does not establish equality with its code. Physical coordinates are local
+obligations, not accepted-domain restrictions. Symbolic/heap representation,
+global fit and producer agreement remain open. No distinct-local premise is needed. -/
+theorem recoverLocal_copy {C : Contract} {Γ Δ : Ctx} {F : Evm.Frag Γ}
+    {P : Solidity.Prog C Γ Δ} {b L frame : Nat}
+    (r : Evm.Compiler.Compilation b F P) {base : Nat → Fin Evm.W}
+    {snapshot : Solidity.State C Γ} {machine : Evm.Machine}
+    (input : r.Input L frame base snapshot machine) {p : PrimTy}
+    (i j : Idx Γ (.val p)) (s : State) (address destination : Scalar.Word)
+    (tail : Scalar.Stack) (capacity : tail.length + 2 ≤ 1024)
+    (readCoordinate : address.toNat = 160 + 32 * Evm.lvl 0 j)
+    (writeCoordinate : destination.toNat = 160 + 32 * Evm.lvl 0 i) :
+    ∃ words : Nat → Fin Evm.W,
+    let entered : State := { s with data := ⟨s.data.stack,
+      EntryRelocation.memory snapshot (NumericMemory.bytes words)⟩ }
+    let code := encode (literalArtifact (WordRead.code address ++ WordWrite.code destination)).code
+    let initial := entered.withControl ⟨0, tail⟩
+    let final := WordWrite.result entered 68 destination
+      (Scalar.encodeValue p (snapshot.env.get j)) tail
+    TRun.assignLocal i (.simple (.local j)) snapshot =
+        .ok ⟨snapshot.setLocal i (snapshot.env.get j), List.prefix_refl _⟩ ∧
+      checkedAdvance 4 code initial = some (final, none) ∧
+      Environment.readMemory final.data.memory (160 + 32 * Evm.lvl 0 i) 32 =
+        Semantics.wordBytes (Scalar.encodeValue p (snapshot.env.get j)).toNat ∧
+      recoverLocal snapshot i destination final = some (snapshot.setLocal i (snapshot.env.get j)) ∧
+      ∀ observation : ByteObservation,
+        ObservesBytes code initial observation ↔ ObservesBytes code final observation := by
+  obtain ⟨words, images⟩ := NumericMemory.input_images r input
+  refine ⟨words, ?_⟩
+  intro entered code initial final
+  have image : Environment.readMemory entered.data.memory address.toNat 32 =
+      Semantics.wordBytes (Scalar.encodeValue p (snapshot.env.get j)).toNat := by
+    rw [readCoordinate]
+    exact (images j).2
+  have first := WordRead.placed [] (encode (WordWrite.code destination)) entered
+    address (Scalar.encodeValue p (snapshot.env.get j)) tail image (by omega)
+  have second := WordWrite.placed (encode (WordRead.code address)) [] entered
+    destination (Scalar.encodeValue p (snapshot.env.get j)) tail capacity
+  have width : size (WordRead.code address) = 34 := rfl
+  simp only [List.nil_append, List.length_nil, Nat.zero_add] at first
+  simp only [List.append_nil, length_encode, width] at second
+  have executed : checkedAdvance 4 code initial = some (final, none) := by
+    change checkedAdvance (2 + 2) _ _ = _
+    dsimp only [code, initial]
+    rw [literalArtifact_code, encode_append, checkedAdvance_add, first]
+    simp only [Option.bind_some, resume]
+    exact second
+  have written := WordWrite.image entered 68 destination
+    (Scalar.encodeValue p (snapshot.env.get j)) tail
+  refine ⟨rfl, executed, ?_, ?_, ?_⟩
+  · rw [← writeCoordinate]
+    exact written
+  · exact recoverLocal_image snapshot i destination final (snapshot.env.get j) written
+  · intro observation
+    exact observesBytes_prefix_iff _ _ _ _ executed observation
+
+#print axioms recoverLocal_copy
 
 end Solidity.Backend.Passes.Bytes.FullMachine.V2.LocalFrame
