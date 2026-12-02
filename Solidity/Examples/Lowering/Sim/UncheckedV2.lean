@@ -403,3 +403,49 @@ private def check (pipeline : Roadmap.Pipeline) (rem alias : Bool)
 
 #print axioms UncheckedV2.signed_effect_quotrem_simulates
 end Solidity.Examples.Lowering.Sim.UncheckedV2.SignedEffects
+
+
+namespace Solidity.Examples.Lowering.Sim.UncheckedV2.TypedSignedEffects
+open Solidity.Correctness.Lowering
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Lowering.V07
+
+private def C : Source.Ctx :=
+  { env := (Source.Syn.unit (.cons
+      (.contract false Total.Decode.contractName .none .nil .nil) .nil)).env,
+    scope := some Total.Decode.contractName, locals := [] }
+private def t : Source.IntTy := SignedWidthCasts.ty 256 (by decide)
+private def L : List (String × Source.STy) := [("z", .int t), ("i", .int t), ("a", .int t)]
+private def items (rem : Bool) : Source.Syn (.list (.item .body)) :=
+  .cons (.uncheckedItem (.block (.cons (.stmtItem (.simpleStmt
+    (.exprStmt (.assign .assign (.ident "z") (.mulDivMod (if rem then .mod else .div)
+      (.assign .assign (.ident "i") (.ident "a")) (.ident "i")))))) .nil))) .nil
+
+private def derivation (rem : Bool) : Source.ItemsD C L (items rem) L := by
+  have a : Source.Typed (C.at L) (.ident "a") (.int t) := .loc (i := 2) rfl rfl
+  have i : Source.Typed (C.at L) (.ident "i") (.int t) := .loc (i := 1) rfl rfl
+  have write : Source.Typed (C.at L) (.assign .assign (.ident "i") (.ident "a"))
+      (.int t) := .assign (.loc (i := 1) rfl rfl) a rfl rfl
+  cases rem <;> exact .unchecked (.stmt (.expr (.assign (.loc (i := 0) rfl rfl)
+    (.arith rfl write i rfl rfl rfl) rfl rfl) rfl) .nil) .nil
+
+/-- Actual division and remainder typing retain four identity conversions.
+Integer locals may hold zero; the typing witness adds no nonzero premise. -/
+theorem resolved_eq (rem : Bool) : Source.RStmt.block (derivation rem).toR =
+    UncheckedV2.convertedEffectQuotientBlock t rem .here (.there .here)
+      (.there (.there .here)) (.inl rfl) := by cases rem <;> rfl
+
+/-- Typed quotient/remainder actions retain both pipeline orders and runtime panics.
+This establishes typing provenance, not actual producer selection or coverage. -/
+theorem resolved_run (rem : Bool) (G : Source.Glob C.env) (F : Source.Fr) (n nps : Nat)
+    (ph : Option (Source.Ph C.env)) (ls : Source.Locals C.env.layout (Source.tysOf L)) :
+    Source.execS G F (n + 12) nps ph (.block (derivation rem).toR) ls =
+      Source.execS G F (n + 9) nps ph
+        (UncheckedV2.effectQuotientBlock (R := []) (M := false) t rem
+          .here (.there .here) (.there (.there .here))) ls := by
+  rw [resolved_eq]
+  exact UncheckedV2.converted_effect_quotient_block_identity G F n nps ph ls t rem _ _ _ _
+
+#print axioms resolved_run
+#print axioms UncheckedV2.converted_signed_effect_quotrem_simulates
+end Solidity.Examples.Lowering.Sim.UncheckedV2.TypedSignedEffects

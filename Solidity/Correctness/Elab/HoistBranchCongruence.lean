@@ -1,8 +1,11 @@
 import Solidity.Correctness.Elab.HoistCongruence
+import Solidity.Syntax.Elab.MeasureV2
 
 namespace Solidity.ElabAgree
 
 open Solidity Semantics
+
+section
 
 variable (C : Contract) [FreshNames]
 
@@ -80,5 +83,44 @@ theorem hoistWith_conditional_agree (rc rd : ElabRec C) (sc : ElabScope) (c a b 
     | exact hbody _ _ (by assumption) (.copy _)
     | exact hbody _ _ (by assumption) (.value _ _ _)
     | (dsimp +zetaDelta only; split <;> first | exact ha | exact hb)
+
+end
+
+open ElabCallHeight
+
+/-- The selected short-circuit list has no source loop. The disjunction's
+negated test contributes one extra level above the captured name. -/
+theorem shortCircuitBody_measure (op : BinOp) (captured b : RawExpr) (x : String) :
+    let test := if op == .and then RawExpr.name x else .unop .not (.name x)
+    let body := [RawStmt.decl (.named "bool") x (some captured),
+      .ite test [.assign (.name x) b] []]
+    ElabLoopMeasure.listCount body = 0 ∧
+      ElabV2.listHeight body = max (height captured) (max (height b) (if op == .and then 1 else 2)) := by
+  have hb := height_pos b
+  dsimp only
+  by_cases opAnd : op == .and <;>
+    simp [opAnd, ElabLoopMeasure.listCount, ElabLoopMeasure.stmtCount,
+      ElabV2.listHeight, ElabV2.stmtHeight, RawStmt.exprs, Option.toList, heights, height] <;> omega
+
+/-- Each conditional callback list has no source loop. Its maximum only uses
+the captured condition and the two untouched branch expressions. -/
+theorem ConditionalBody.measure {c a b : RawExpr} {body : List RawStmt}
+    (h : ConditionalBody c a b body) :
+    ElabLoopMeasure.listCount body = 0 ∧
+      ElabV2.listHeight body ≤ max (height c) (max (height a) (height b)) := by
+  have ha := height_pos a
+  have hb := height_pos b
+  cases h <;>
+    simp [ElabLoopMeasure.listCount, ElabLoopMeasure.stmtCount, ElabV2.listHeight,
+      ElabV2.stmtHeight, RawStmt.exprs, Option.toList, heights, height] <;> omega
+
+/-- A non-growing condition hoist makes every conditional callback statement
+strictly shorter than the original conditional expression. -/
+theorem ConditionalBody.height_lt {c captured a b : RawExpr} {body : List RawStmt}
+    (h : ConditionalBody captured a b body) (hc : height captured ≤ height c) :
+    ElabV2.listHeight body < height (.ternary c a b) := by
+  have bound := h.measure.2
+  simp only [height]
+  omega
 
 end Solidity.ElabAgree
