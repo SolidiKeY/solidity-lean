@@ -4174,4 +4174,82 @@ theorem orderNamed_claimed_payment_infer_eval (send : Bool) {funs f args es entr
       funext outcome
       cases outcome <;> rfl
 
+private theorem inferDecode_none_of_typed {g τ x types n} (dc : Typed Γ (.ident g) τ) :
+    Source.inferDecode Γ g x types (fun _ => Typed.inferN n Γ x) = none := by
+  unfold Source.inferDecode
+  split
+  · rename_i resolved
+    have impossible := Typed.ident_builtin resolved dc
+    cases impossible
+  · rfl
+private theorem memberDecode_none_of_typed {a name ts n τ} (dc : Typed Γ a τ) :
+    memberDecodePrefix Γ a name ts n = none := by
+  cases a <;> try rfl
+  by_cases selected : name = "decode"
+  · subst name
+    cases ts with
+    | nil => rfl
+    | cons x rest =>
+      cases rest with
+      | nil => rfl
+      | cons types tail =>
+        cases tail with
+        | cons _ _ => rfl
+        | nil => exact inferDecode_none_of_typed dc
+  · unfold memberDecodePrefix memberDecodePrefix.match_1
+    dsimp only
+    rw [dif_neg selected]
+private theorem memberAbi_none_of_typed {a name ts σs τ} (dc : Typed Γ a τ)
+    (da : Source.TypedArgs Γ ts σs) : memberAbiPrefix Γ a name ts σs da = none := by
+  cases a <;> try rfl
+  unfold memberAbiPrefix abiDispatch
+  dsimp only
+  split
+  · rename_i kind resolved member
+    have impossible := Typed.ident_builtin resolved dc
+    cases impossible
+  · rfl
+private def extDispatch {c name ts σs dn} (dc : Typed Γ c (.contract dn))
+    (da : Source.TypedArgs Γ ts σs) : Option (Source.Inferred Γ (.call (.member c name) (.positional ts))) :=
+  match selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs with
+  | [d] => match signature : d.fnSig Γ.env with
+    | some (ps, rs) => some ⟨_, .extCall dc da selected signature⟩
+    | none => none
+  | _ => none
+private theorem extDispatch_success {c name ts σs dn fd ps rs} (dc : Typed Γ c (.contract dn))
+    (da : Source.TypedArgs Γ ts σs)
+    (selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs = [fd])
+    (signature : fd.fnSig Γ.env = some (ps, rs)) :
+    extDispatch (name := name) dc da = some ⟨STy.ret rs, .extCall dc da selected signature⟩ := by
+  unfold extDispatch
+  split
+  · rename_i actual actualSelected
+    cases List.singleton_inj.mp (actualSelected.symm.trans selected)
+    split
+    · rename_i actualPair actualSignature
+      cases Option.some.inj (actualSignature.symm.trans signature)
+      rfl
+    · simp_all
+  · simp_all
+/-- Actual ordinary external inference derives both ABI-prefix refusals from
+its typed receiver, including methods named decode/encode and identifier targets. -/
+theorem inferN_external {c name ts σs dn fd ps rs n} {dc : Typed Γ c (.contract dn)}
+    {da : Source.TypedArgs Γ ts σs}
+    (receiver : Typed.inferN n Γ c = some ⟨.contract dn, dc⟩)
+    (arguments : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs = [fd])
+    (signature : fd.fnSig Γ.env = some (ps, rs)) :
+    Typed.inferN (n + 1) Γ (.call (.member c name) (.positional ts)) =
+      some ⟨STy.ret rs, .extCall dc da selected signature⟩ := by
+  show (memberDecodePrefix Γ c name ts n).orElse _ = _
+  rw [memberDecode_none_of_typed dc]
+  change (Source.TypedArgs.inferN n Γ ts >>= _) = _
+  rw [arguments]
+  change (memberAbiPrefix Γ c name ts σs da).orElse _ = _
+  rw [memberAbi_none_of_typed dc da]
+  change (Typed.inferN n Γ c >>= _) = _
+  rw [receiver]
+  change extDispatch dc da = _
+  exact extDispatch_success dc da selected signature
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
