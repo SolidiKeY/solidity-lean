@@ -57,6 +57,39 @@ example : ∃ mid out, bytesStmt widths [] loopStmt = .ok mid ∧
   exact ⟨loopStmt, loopStmt, loop_run, narrow, (narrowBlocks.trans byteBlocks).trans rfl,
     ElabAgree.bytesStmt_narrow_stmtHeight widths [] [] true loopStmt loopStmt loopStmt loop_run narrow⟩
 
+section CustomError
+
+local instance : FreshNames := .ofPrefixes "tmp" "ref" "idx" "mref"
+
+private def errorWidths : Contract := {
+  widths with errors := [("Wide", {
+    params := [("x", .prim .uint)], widths := [("x#bytes", 2)], body := []
+  })]
+}
+
+private def errorArgumentRun : ElabM (List RawExpr) := do
+  let args := [RawExpr.name "small"]
+  let some d := lookupBy "Wide" errorWidths.errors | pure args
+  unless d.params.length == args.length do
+    throw s!"`Wide` takes {d.params.length} arguments, given {args.length}"
+  let Γ ← ctx
+  (d.params.zip args).mapM fun ((n, _), a) =>
+    ElabM.lift (toBytesAt? errorWidths Γ (lookupBy (n ++ "#bytes") d.widths) a a)
+
+/-- A declared custom error widens its bytes1 input to bytes2 under a
+non-default fresh-name spelling and preserves the elaboration state. -/
+example (sc : ElabScope) (counter : Nat) (memo : CallMemo) :
+    errorArgumentRun sc ([], counter) memo =
+      .ok (([widenBytes 1 2 (.name "small")], ([], counter)), memo) ∧
+    ElabCallHeight.heights [widenBytes 1 2 (.name "small")] ≤
+      ElabCallHeight.heights [.name "small"] + 10 := by
+  have run : errorArgumentRun sc ([], counter) memo =
+      .ok (([widenBytes 1 2 (.name "small")], ([], counter)), memo) := rfl
+  exact ⟨run, ElabControlProof.errorArgs_height errorWidths "Wide" [.name "small"]
+    sc ([], counter) memo _ ([], counter) memo run⟩
+
+end CustomError
+
 private def quantifiedGuard : RawExpr := .binop .eqB (.name "i") (.name "i")
 
 private def annotatedLoop : RawStmt :=
