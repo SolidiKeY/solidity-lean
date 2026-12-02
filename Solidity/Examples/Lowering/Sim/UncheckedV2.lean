@@ -150,3 +150,127 @@ example (G : Source.Glob MixedAssignmentControls.E)
 #print axioms UncheckedV2.negation_source
 #print axioms UncheckedV2.negation_simulates
 end Solidity.Examples.Lowering.Sim.UncheckedV2.Negation
+
+namespace Solidity.Examples.Lowering.Sim.UncheckedV2.Power
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Lowering.V07 Solidity.Lowering.G16.Arithmetic Source.SemanticsExamples
+
+private def t : Source.IntTy := SignedWidthCasts.ty 8 (by decide)
+
+/-- Executable boundary checks of the whole assignment in both source pipelines;
+these complement the universal kernel theorem, not producer admission. -/
+private def check (pipeline : Roadmap.Pipeline) (x y expected : Int) : Bool :=
+  let src : Source.EMState E0 [.int t, .int .u256] :=
+    (.cons (Source.intWrap t x) (.cons (Source.intWrap .u256 y) .nil), s0)
+  let tgt : State (default : Contract) [.val .int, .val .uint] :=
+    ((State.init default).push (integerValue .u256 (Source.IntTy.u256.wrap y) (Source.IntTy.u256.wrap_mem y))).push
+      (integerValue t (t.wrap x) (t.wrap_mem x))
+  let statement := UncheckedV2.powerBlock (E := E0) (R := []) (M := false)
+    t 256 (by decide) .here .here (.there .here) (.inl rfl)
+  let program : Prog (default : Contract) [.val .int, .val .uint] [.val .int, .val .uint] :=
+    .cons (.assignLocal .here (TypedPower.value t (.simple (.local .here))
+      (.simple (.local (.there .here))))) .nil
+  let sourceResult := match (Source.execS (G0 pipeline) F0 9 0 none statement src.1).run
+      (.nil, src.2) with
+    | (.ok (.normal ls), _) => (ls.get .here).key
+    | _ => none
+  let targetResult := match program.runF 0 tgt with
+    | .ok out => some (TEnv.get .here out.st.env).val
+    | _ => none
+  sourceResult == some expected && targetResult == some expected
+
+/-- info: true -/
+#guard_msgs in
+#eval IO.println (reprStr ([Roadmap.Pipeline.legacy, .viaIR].all fun p =>
+  check p (-128) 2 0 && check p (-128) 1 (-128) && check p 0 0 1 &&
+    check p 1 256 1))
+
+#print axioms UncheckedV2.power_simulates
+end Solidity.Examples.Lowering.Sim.UncheckedV2.Power
+
+namespace Solidity.Examples.Lowering.Sim.UncheckedV2.SignedQuotRem
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Lowering.V07 Solidity.Lowering.G16.Arithmetic Source.SemanticsExamples
+
+private def t : Source.IntTy := SignedWidthCasts.ty 8 (by decide)
+
+/-- Boundary executions of the complete guarded assignment, not producer admission. -/
+private def check (pipeline : Roadmap.Pipeline) (rem : Bool) (x y : Int)
+    (expected : Option Int) : Bool :=
+  let src : Source.EMState E0 [.int t, .int t] :=
+    (.cons (Source.intWrap t x) (.cons (Source.intWrap t y) .nil), s0)
+  let tgt : State (default : Contract) [.val .int, .val .int] :=
+    ((State.init default).push (integerValue t (t.wrap y) (t.wrap_mem y))).push
+      (integerValue t (t.wrap x) (t.wrap_mem x))
+  let statement := UncheckedV2.quotientBlock (E := E0) (R := []) (M := false)
+    t rem .here .here (.there .here) (.inl rfl)
+  let operand := Solidity.Lowering.G16.Arithmetic.SignedQuotRem.operand
+    (C := default) (Γ := [.val .int, .val .int]) 8 (by decide) rem false .here (.there .here)
+  let program := operand.code.join (.cons (.assignLocal .here
+    (Solidity.Lowering.G16.Arithmetic.SignedQuotRem.value 8 (by decide) rem
+      (.simple (.local .here)) (.simple (.local (.there .here))))) .nil)
+  let sourceResult := match (Source.execS (G0 pipeline) F0 10 0 none statement src.1).run
+      (.nil, src.2) with
+    | (.ok (.normal ls), _) => expected == (ls.get .here).key
+    | (.error (.revert data), _) => expected.isNone && data == Source.panicData .divZero
+    | _ => false
+  let targetResult := match program.runF 0 tgt with
+    | .ok out => expected == some (TEnv.get .here out.st.env).val
+    | .error halt => expected.isNone && halt == THalt.ofData (Source.panicData .divZero)
+  sourceResult && targetResult
+
+/-- info: true -/
+#guard_msgs in
+#eval IO.println (reprStr ([Roadmap.Pipeline.legacy, .viaIR].all fun p =>
+  check p false (-128) (-1) (some (-128)) && check p true (-128) (-1) (some 0) &&
+  check p false (-128) 0 none && check p true (-128) 0 none &&
+  check p false (-7) 3 (some (-2)) && check p true (-7) 3 (some (-1))))
+
+#print axioms UncheckedV2.signed_quotrem_simulates
+end Solidity.Examples.Lowering.Sim.UncheckedV2.SignedQuotRem
+
+namespace Solidity.Examples.Lowering.Sim.UncheckedV2.Effects
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Lowering.V07 Solidity.Lowering.G16.Arithmetic Source.SemanticsExamples
+
+private def t : Source.IntTy := UnsignedNarrowing.ty 8 (by decide)
+
+/-- Explicit pipeline results check both caller writes, destination aliasing and a sentinel local. -/
+private def check (pipeline : Roadmap.Pipeline) (op : RingOp) (alias : Bool) (expected : Int) : Bool :=
+  let v (n : Int) := integerValue t (t.wrap n) (t.wrap_mem n)
+  let src : Source.EMState E0 [.int t, .int t, .int t, .int t] :=
+    (.cons (Source.intWrap t 77) (.cons (Source.intWrap t 2)
+      (.cons (Source.intWrap t 255) (.cons (Source.intWrap t 99) .nil))), s0)
+  let tgt : State (default : Contract) [.val .uint, .val .uint, .val .uint, .val .uint] :=
+    ((((State.init default).push (v 99)).push (v 255)).push (v 2)).push (v 77)
+  let statement := UncheckedV2.effectArithmeticBlock (E := E0) (R := []) (M := false)
+    t op (if alias then .there .here else .here) (.there .here) (.there (.there .here))
+  let operand := CheckedAssignment.operand t op false pipeline
+    (C := default) (Γ := [.val .uint, .val .uint, .val .uint, .val .uint])
+    (.there .here) (.there (.there .here))
+  let out : Idx [.val .uint, .val .uint, .val .uint, .val .uint] (.val .uint) :=
+    if alias then .there .here else .here
+  let program := Prog.cons (.block (operand.code.join (.cons
+    (.assignLocal (.there (.there out))
+      (wrappingValue t op (.simple (.local .here)) (.simple (.local (.there .here))))) .nil))) .nil
+  let want := [some (if alias then 77 else expected), some (if alias then expected else 255), some 255, some 99]
+  let sourceResult := match (Source.execS (G0 pipeline) F0 9 0 none statement src.1).run (.nil, src.2) with
+    | (.ok (.normal ls), _) => [ (ls.get .here).key, (ls.get (.there .here)).key,
+        (ls.get (.there (.there .here))).key, (ls.get (.there (.there (.there .here)))).key ] == want
+    | _ => false
+  let targetResult := match program.runF 0 tgt with
+    | .ok q => [ some (TEnv.get .here q.st.env).val, some (TEnv.get (.there .here) q.st.env).val,
+        some (TEnv.get (.there (.there .here)) q.st.env).val,
+        some (TEnv.get (.there (.there (.there .here))) q.st.env).val ] == want
+    | _ => false
+  sourceResult && targetResult
+
+/-- info: true -/
+#guard_msgs in
+#eval IO.println (reprStr ([false, true].all fun alias =>
+  check .legacy .add alias 1 && check .viaIR .add alias 254 &&
+  check .legacy .sub alias 253 && check .viaIR .sub alias 0 &&
+  check .legacy .mul alias 254 && check .viaIR .mul alias 1))
+
+#print axioms UncheckedV2.effect_arithmetic_simulates
+end Solidity.Examples.Lowering.Sim.UncheckedV2.Effects
