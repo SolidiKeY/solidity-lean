@@ -197,6 +197,50 @@ private def updateSuffix {C : Contract} (n : Nat) (p : SProg C) : SProg C :=
           | _ => p
       else p
 
+section CaptureMap
+variable {C : Contract}
+/-- Change a capture initializer after elaboration. The binder and context are retained.
+`keepSuffix = false` removes the entire suffix; using it requires a producer-specific
+suffix and placement proof. This helper alone is not a runtime correctness result. -/
+def mapCapture (f : (Γ : NCtx) → (p : PrimTy) → Val C Γ.ctx p → Val C Γ.ctx p)
+    (keepSuffix : Bool) : SProg C → SProg C
+  | ⟨Γ, _, .declLocal p x (some v)⟩ :: rest =>
+    .of Γ (.declLocal p x (some (f Γ p v))) :: (if keepSuffix then rest else [])
+  | pre => pre
+
+theorem mapCapture_default (pre : SProg C) :
+    mapCapture (fun _ _ v => v) true pre = pre := by
+  cases pre with
+  | nil => rfl
+  | cons s rest =>
+    rcases s with ⟨Γ, Δ, stmt⟩
+    cases stmt <;> try rfl
+    case declLocal p x init => cases init <;> rfl
+
+/-- The action runs before the pure output transformation. -/
+def captureMapped (f : (Γ : NCtx) → (p : PrimTy) → Val C Γ.ctx p → Val C Γ.ctx p)
+    (keepSuffix : Bool) (action : ElabM (SProg C × RawExpr)) : ElabM (SProg C × RawExpr) :=
+  (fun (pre, e) => (mapCapture f keepSuffix pre, e)) <$> action
+
+theorem captureMapped_default (action : ElabM (SProg C × RawExpr)) :
+    captureMapped (fun _ _ v => v) true action = action := by
+  simp only [captureMapped, mapCapture_default, id_map']
+
+theorem captureMapped_raw (f : (Γ : NCtx) → (p : PrimTy) → Val C Γ.ctx p → Val C Γ.ctx p)
+    (keepSuffix : Bool) (action : ElabM (SProg C × RawExpr)) :
+    Prod.snd <$> captureMapped f keepSuffix action = Prod.snd <$> action := by
+  simp only [captureMapped, Functor.map_map]
+
+/-- Exact computation through the reader and both mutable state layers. -/
+theorem captureMapped_run
+    (f : (Γ : NCtx) → (p : PrimTy) → Val C Γ.ctx p → Val C Γ.ctx p)
+    (keepSuffix : Bool) (action : ElabM (SProg C × RawExpr))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (((captureMapped f keepSuffix action).run sc).run st).run memo =
+      (do let (((pre, e), st'), memo') ← ((action.run sc).run st).run memo
+          pure (((mapCapture f keepSuffix pre, e), st'), memo')) := rfl
+end CaptureMap
+
 section
 variable (C : Contract) [FreshNames]
 

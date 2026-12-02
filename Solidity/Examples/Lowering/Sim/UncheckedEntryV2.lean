@@ -4,6 +4,22 @@ import Solidity.Semantics.RunFuel
 namespace Solidity.Examples.Lowering.Sim.UncheckedEntryV2
 open Solidity.UncheckedEntryV2
 
+-- The additive map reuses the actual legacy capture action, including all errors.
+example [FreshNames] (C : Contract) (e : RawExpr) :
+    captureMapped (fun _ _ v => v) true (narrowCapture C e) = narrowCapture C e :=
+  captureMapped_default _
+example [FreshNames] (C : Contract) (e : RawExpr)
+    (f : (Γ : NCtx) → (p : PrimTy) → Val C Γ.ctx p → Val C Γ.ctx p) (keep : Bool) :
+    Prod.snd <$> captureMapped f keep (narrowCapture C e) = Prod.snd <$> narrowCapture C e :=
+  captureMapped_raw _ _ _
+example [FreshNames] (C : Contract) (e : RawExpr)
+    (f : (Γ : NCtx) → (p : PrimTy) → Val C Γ.ctx p → Val C Γ.ctx p) (keep : Bool)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (((captureMapped f keep (narrowCapture C e)).run sc).run st).run memo =
+      (do let (((pre, raw), st'), memo') ← (((narrowCapture C e).run sc).run st).run memo
+          pure (((mapCapture f keep pre, raw), st'), memo')) :=
+  captureMapped_run _ _ _ _ _ _
+
 -- Complete default action: return/error and both state layers, without input restrictions.
 example [FreshNames] (C : Contract) (rc : ElabRec C) (e : RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
