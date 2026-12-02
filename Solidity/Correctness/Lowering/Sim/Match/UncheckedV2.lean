@@ -75,6 +75,13 @@ theorem unchecked_associated :
     cases mem
   · exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
+/-- The exact obstruction fixture is produced without a kernel-totality hypothesis. -/
+theorem unchecked_production : @Coverage.ProductionV2 productionNames Coverage.uncheckedBody Coverage.uncheckedEmitted := by
+  letI : FreshNames := productionNames
+  refine ⟨⟨rfl, ?_⟩, ⟨?_, rfl⟩, ⟨rfl, rfl, rfl⟩, rfl, rfl⟩
+  · simp only [Coverage.uncheckedBody, Coverage.body, Coverage.uncheckedEmitted, lowerAt, lowerLoops, lowerList]; rfl
+  · change (((elabStmtsP Coverage.uncheckedEmitted.C []).run _).run _).run _ = _; rw [elabStmtsP_nil]; rfl
+
 end UncheckedV2
 
 /-- The diagram for ls3b-coverage-v3 and ls3-lowering-compose. Only association
