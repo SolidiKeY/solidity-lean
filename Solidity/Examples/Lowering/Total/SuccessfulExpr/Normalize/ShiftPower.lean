@@ -1183,4 +1183,154 @@ example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr)
       Source.evalE G {F with checked := mode []} fuel selectedAddressLeaf.typed.toR plan known :=
   selectedAddressLeaf.eval mode G F fuel plan known
 
+-- Registered Source casts are not restricted to the raw v1 integer aliases.
+private def selectedFixed : Syn .expr :=
+  .call (.elemType (.fixedBytes 1 (by decide)) (by decide)) (.positional (.cons (byteSyntax 2) .nil))
+private def selectedFixedTyped : Typed Γ selectedFixed fixedBitTy := .convElem d2 rfl rfl
+private def selectedFixedBuilt (mode : Decode.AnnotatedExpr.Mode) : Decode.AnnotatedExpr.Expr Γ.env Γ.tys fixedBitTy :=
+  ⟨selectedFixedTyped.toR, Decode.AnnotatedExpr.Mode.node false (fun _ => mode)⟩
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    (RawExpr.call "#alias" aliasOriginal).orderNamed [] = .ok (.call "#alias" aliasOutput) ∧
+      Typed.inferN 5 Γ selectedFixed = some ⟨fixedBitTy, selectedFixedTyped⟩ ∧
+      (selectedFixedBuilt mode).at [0] = some ⟨.int IntTy.u8, ⟨d2.toR, mode⟩⟩ := by
+  have h := orderNamed_claimed_elem_infer_eval (Γ := Γ) (T := T) (R := [aliasEntry selectedFixed])
+    (funs := []) (f := "#alias") (args := aliasOriginal) (es := aliasOutput) (da := d2) (n := 4)
+    (el := .fixedBytes 1 (by decide)) (by decide) rfl rfl rfl rfl rfl rfl mode false
+  exact ⟨h.1, h.2.2.1, h.2.2.2.1⟩
+example : Typed.inferN 5 Γ (.call (.elemType (.fixedBytes 2 (by decide)) (by decide))
+    (.positional (.cons (byteSyntax 2) .nil))) = none := rfl
+example (mode : Decode.AnnotatedExpr.Mode) (path : List Nat) :
+    (selectedFixedBuilt mode).mode (0 :: path) = mode path := rfl
+
+private def selectedSender : Syn .expr := .member (.ident "msg") "sender"
+private def selectedSenderTyped : Typed Γ selectedSender (.address false) := .magic rfl rfl rfl rfl
+private def selectedPayable : Syn .expr := .payableConv (.positional (.cons selectedSender .nil))
+private def selectedPayableTyped : Typed Γ selectedPayable (.address true) := .payable selectedSenderTyped rfl
+private def selectedPayableBuilt (mode : Decode.AnnotatedExpr.Mode) : Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.address true) :=
+  ⟨selectedPayableTyped.toR, Decode.AnnotatedExpr.Mode.node false (fun _ => mode)⟩
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    (RawExpr.call "#alias" aliasOriginal).orderNamed [] = .ok (.call "#alias" aliasOutput) ∧
+      Typed.inferN 2 Γ selectedPayable = some ⟨.address true, selectedPayableTyped⟩ ∧
+      (selectedPayableBuilt mode).at [0] = some ⟨.address false, ⟨selectedSenderTyped.toR, mode⟩⟩ := by
+  have h := orderNamed_claimed_payable_infer_eval (Γ := Γ) (T := T) (R := [aliasEntry selectedPayable])
+    (funs := []) (f := "#alias") (args := aliasOriginal) (es := aliasOutput) (da := selectedSenderTyped) (n := 1)
+    rfl rfl rfl rfl rfl rfl mode false
+  exact ⟨h.1, h.2.2.1, h.2.2.2.1⟩
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (selectedPayableBuilt mode).eval G F 2 plan known = pure (.val (.address F.sender)) := by
+  cases known <;> rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr) :
+    (selectedPayableBuilt mode).eval G F 1 = EM.halt .timeout := rfl
+example : Typed.inferN 2 Γ (.payableConv (.positional (.cons (.lit (.bool true)) .nil))) = none := rfl
+example : Typed.inferN 2 Γ (.payableConv (.positional (.cons selectedSender (.cons selectedSender .nil)))) = none := rfl
+
+private def selectedArrayName : Syn .typeName := .array (.elem .bool) .none
+private def selectedArray (size : Nat) : Syn .expr :=
+  .call (.new selectedArrayName) (.positional (.cons (Decode.num size) .nil))
+private def selectedSizeNat (large : Bool) : Nat := if large then 18446744073709551616 else 3
+private def selectedSize (large : Bool) : Typed Γ (Decode.num (selectedSizeNat large))
+    (.rational (Q.ofInt (selectedSizeNat large))) := by
+  cases large <;> exact .const rfl rfl rfl
+private def selectedArrayTyped (large : Bool) : Typed Γ (selectedArray (selectedSizeNat large)) (.array .memory .bool none) := by
+  cases large <;> exact .newArray rfl rfl (selectedSize _) rfl
+private def selectedArrayBuilt (large : Bool) (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.array .memory .bool none) :=
+  ⟨(selectedArrayTyped large).toR, Decode.AnnotatedExpr.Mode.node false (fun _ => mode)⟩
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    (RawExpr.call "#alias" aliasOriginal).orderNamed [] = .ok (.call "#alias" aliasOutput) ∧
+      Typed.inferN 2 Γ (selectedArray 3) = some ⟨.array .memory .bool none, selectedArrayTyped false⟩ ∧
+      (selectedArrayBuilt false mode).at [0] = some ⟨.rational (Q.ofInt 3), ⟨(selectedSize false).toR, mode⟩⟩ := by
+  have h := orderNamed_claimed_newArray_infer_eval (Γ := Γ) (T := T) (R := [aliasEntry (selectedArray 3)])
+    (funs := []) (f := "#alias") (args := aliasOriginal) (es := aliasOutput) (da := selectedSize false) (n := 1)
+    rfl rfl rfl rfl rfl rfl rfl rfl mode false
+  exact ⟨h.1, h.2.2.1, h.2.2.2.1⟩
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (selectedArrayBuilt false mode).eval G F 3 plan known =
+      (do pure (.val (← allocRef (← EM.lift (newData (.array .memory .bool none) 3))))) := by
+  cases known <;> rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr) :
+    (selectedArrayBuilt true mode).eval G F 3 = EM.lift (panic .alloc) := rfl
+example : Typed.inferN 2 Γ (.call (.new selectedArrayName) (.positional (.cons (.lit (.bool true)) .nil))) = none := rfl
+example : Typed.inferN 1 Γ (selectedArray 3) = none := rfl
+example : (Typed.inferN 2 Γ (selectedArray 18446744073709551616)).isSome = true := rfl
+
+-- Decode's second syntax argument denotes types and is not a runtime value.
+private def selectedDecodeTypes : Syn .expr := .elemType .bool (by decide)
+private def selectedDecodeData (bs : List UInt8) : Syn .expr := .lit (.hexStr bs)
+private def selectedDecode (bs : List UInt8) : Syn .expr :=
+  .call (.member (.ident "abi") "decode") (.positional (.cons (selectedDecodeData bs) (.cons selectedDecodeTypes .nil)))
+private def selectedDecodeTyped (bs : List UInt8) : Typed Γ (selectedDecode bs) .bool :=
+  Typed.abiDecode (g := "abi") (ts := selectedDecodeTypes) (τs := [.bool]) rfl (.hexStr bs) rfl rfl rfl
+private def selectedDecodeBuilt (bs : List UInt8) (mode : Decode.AnnotatedExpr.Mode) : Decode.AnnotatedExpr.Expr Γ.env Γ.tys .bool :=
+  ⟨(selectedDecodeTyped bs).toR, Decode.AnnotatedExpr.Mode.node false (fun _ => mode)⟩
+example : Γ.decodeTys selectedDecodeTypes = some [.bool] := rfl
+example : Typed.inferN 8 Γ selectedDecodeTypes = none := rfl
+example (bs : List UInt8) : Source.TypedArgs.inferN 8 Γ
+    (.cons (selectedDecodeData bs) (.cons selectedDecodeTypes .nil)) = none := rfl
+example (T : Decode.Tables) (bs : List UInt8) (mode : Decode.AnnotatedExpr.Mode) :
+    (RawExpr.call "#alias" aliasOriginal).orderNamed [] = .ok (.call "#alias" aliasOutput) ∧
+      Typed.inferN 2 Γ (selectedDecode bs) = some ⟨.bool, selectedDecodeTyped bs⟩ ∧
+      (selectedDecodeBuilt bs mode).at [0] = some ⟨.stringLit bs, ⟨(.hexStr bs : Typed Γ (selectedDecodeData bs) (.stringLit bs)).toR, mode⟩⟩ := by
+  have h := orderNamed_claimed_abiDecode_infer_eval (Γ := Γ) (T := T) (R := [aliasEntry (selectedDecode bs)])
+    (funs := []) (f := "#alias") (args := aliasOriginal) (es := aliasOutput)
+    (g := "abi") (ts := selectedDecodeTypes) (τs := [.bool])
+    (dx := (.hexStr bs : Typed Γ (selectedDecodeData bs) (.stringLit bs))) (n := 1)
+    rfl rfl rfl rfl rfl rfl rfl rfl rfl mode false
+  exact ⟨h.1, h.2.2.1, h.2.2.2.1⟩
+private theorem selectedDecode_eval (bs : List UInt8) (mode : Decode.AnnotatedExpr.Mode)
+    (G : Glob Γ.env) (F : Fr) (fuel : Nat) (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (selectedDecodeBuilt bs mode).eval G F (fuel + 2) plan known = Source.abiDecodeData bs [.bool] := by
+  cases known <;> rfl
+private def encodedTrue : List UInt8 := List.replicate 31 0 ++ [1]
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (selectedDecodeBuilt encodedTrue mode).eval G F 3 plan known = pure (.val (.bool true)) := by
+  have word : Source.wordAt encodedTrue 0 = 1 := by decide
+  have size : ¬ encodedTrue.length < 32 * ([.bool] : List STy).length := by decide
+  rw [selectedDecode_eval encodedTrue mode G F 1 plan known]
+  rw [Source.abiDecodeData, if_neg size]
+  simp only [Source.decodeArgs, Source.decodeArg, word, Source.decodeWord, Source.decodeElemWord]
+  rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (selectedDecodeBuilt [] mode).eval G F 2 plan known = EM.halt (.revert []) := by
+  cases known <;> rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr) :
+    (selectedDecodeBuilt [] mode).eval G F 1 = EM.halt .timeout := rfl
+example : Typed.inferN 4 Γ (.call (.member (.ident "abi") "decode")
+    (.positional (.cons (.lit (.bool true)) (.cons selectedDecodeTypes .nil)))) = none := rfl
+example : Typed.inferN 4 Γ (.call (.member (.ident "abi") "decode")
+    (.positional (.cons (selectedDecodeData encodedTrue) (.cons (.lit (.bool true)) .nil)))) = none := rfl
+
+-- The ABI namespace is not an evaluated receiver; only its arguments are slots.
+private def selectedEncodeArgs : Syn (.list .expr) := .cons (.lit (.bool true)) .nil
+private def selectedEncodeTypedArgs : Source.TypedArgs Γ selectedEncodeArgs [.bool] := .cons (.bool true) .nil
+private def selectedEncode : Syn .expr := .call (.member (.ident "abi") "encodePacked") (.positional selectedEncodeArgs)
+private def selectedEncodeTyped : Typed Γ selectedEncode (.bytes .memory) := .abiEncode rfl rfl selectedEncodeTypedArgs rfl
+private def selectedEncodeBuilt (mode : Decode.AnnotatedExpr.Mode) : Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.bytes .memory) :=
+  ⟨selectedEncodeTyped.toR, Decode.AnnotatedExpr.Mode.node false (fun _ => mode)⟩
+example : Typed.inferN 8 Γ (.ident "abi") = none := rfl
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    (RawExpr.call "#alias" aliasOriginal).orderNamed [] = .ok (.call "#alias" aliasOutput) ∧
+      Typed.inferN 3 Γ selectedEncode = some ⟨.bytes .memory, selectedEncodeTyped⟩ ∧
+      (Decode.AnnotatedExpr.Term.expr (selectedEncodeBuilt mode).erase).at [0] = some (.args selectedEncodeTypedArgs.toR) ∧
+      (selectedEncodeBuilt mode).mode.child 0 = mode := by
+  have h := orderNamed_claimed_abiEncode_infer_eval (Γ := Γ) (T := T) (R := [aliasEntry selectedEncode])
+    (funs := []) (f := "#alias") (args := aliasOriginal) (es := aliasOutput)
+    (g := "abi") (name := "encodePacked") (kind := .encodePacked) (da := selectedEncodeTypedArgs) (n := 2)
+    rfl rfl rfl rfl rfl rfl rfl rfl mode false
+  exact ⟨h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1⟩
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (selectedEncodeBuilt mode).eval G F 3 plan known =
+      (do pure (.val (← allocRef (Data.bytes (l := .memory) [1])))) := by
+  cases known <;> rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr) :
+    (selectedEncodeBuilt mode).eval G F 2 = EM.halt .timeout := rfl
+example : Typed.inferN 3 Γ (.call (.member (.ident "abi") "encodeWithSelector") (.positional selectedEncodeArgs)) = none := rfl
+example : Typed.inferN 3 Γ (.call (.member (.ident "abi") "encodeWithSignature") (.positional selectedEncodeArgs)) = none := rfl
+example : Typed.inferN 3 Γ (.call (.member (.ident "abi") "encodeWithSignature") (.positional .nil)) = none := rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
