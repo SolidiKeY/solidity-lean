@@ -228,3 +228,49 @@ private def check (pipeline : Roadmap.Pipeline) (rem : Bool) (x y : Int)
 
 #print axioms UncheckedV2.signed_quotrem_simulates
 end Solidity.Examples.Lowering.Sim.UncheckedV2.SignedQuotRem
+
+namespace Solidity.Examples.Lowering.Sim.UncheckedV2.Effects
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Lowering.V07 Solidity.Lowering.G16.Arithmetic Source.SemanticsExamples
+
+private def t : Source.IntTy := UnsignedNarrowing.ty 8 (by decide)
+
+/-- Explicit pipeline results check both caller writes, destination aliasing and a sentinel local. -/
+private def check (pipeline : Roadmap.Pipeline) (op : RingOp) (alias : Bool) (expected : Int) : Bool :=
+  let v (n : Int) := integerValue t (t.wrap n) (t.wrap_mem n)
+  let src : Source.EMState E0 [.int t, .int t, .int t, .int t] :=
+    (.cons (Source.intWrap t 77) (.cons (Source.intWrap t 2)
+      (.cons (Source.intWrap t 255) (.cons (Source.intWrap t 99) .nil))), s0)
+  let tgt : State (default : Contract) [.val .uint, .val .uint, .val .uint, .val .uint] :=
+    ((((State.init default).push (v 99)).push (v 255)).push (v 2)).push (v 77)
+  let statement := UncheckedV2.effectArithmeticBlock (E := E0) (R := []) (M := false)
+    t op (if alias then .there .here else .here) (.there .here) (.there (.there .here))
+  let operand := CheckedAssignment.operand t op false pipeline
+    (C := default) (Γ := [.val .uint, .val .uint, .val .uint, .val .uint])
+    (.there .here) (.there (.there .here))
+  let out : Idx [.val .uint, .val .uint, .val .uint, .val .uint] (.val .uint) :=
+    if alias then .there .here else .here
+  let program := Prog.cons (.block (operand.code.join (.cons
+    (.assignLocal (.there (.there out))
+      (wrappingValue t op (.simple (.local .here)) (.simple (.local (.there .here))))) .nil))) .nil
+  let want := [some (if alias then 77 else expected), some (if alias then expected else 255), some 255, some 99]
+  let sourceResult := match (Source.execS (G0 pipeline) F0 9 0 none statement src.1).run (.nil, src.2) with
+    | (.ok (.normal ls), _) => [ (ls.get .here).key, (ls.get (.there .here)).key,
+        (ls.get (.there (.there .here))).key, (ls.get (.there (.there (.there .here)))).key ] == want
+    | _ => false
+  let targetResult := match program.runF 0 tgt with
+    | .ok q => [ some (TEnv.get .here q.st.env).val, some (TEnv.get (.there .here) q.st.env).val,
+        some (TEnv.get (.there (.there .here)) q.st.env).val,
+        some (TEnv.get (.there (.there (.there .here))) q.st.env).val ] == want
+    | _ => false
+  sourceResult && targetResult
+
+/-- info: true -/
+#guard_msgs in
+#eval IO.println (reprStr ([false, true].all fun alias =>
+  check .legacy .add alias 1 && check .viaIR .add alias 254 &&
+  check .legacy .sub alias 253 && check .viaIR .sub alias 0 &&
+  check .legacy .mul alias 254 && check .viaIR .mul alias 1))
+
+#print axioms UncheckedV2.effect_arithmetic_simulates
+end Solidity.Examples.Lowering.Sim.UncheckedV2.Effects
