@@ -62,7 +62,11 @@ example : run (popPrefix 4) [4, 5, 6] = none := popPrefix_underflow _ _ (by deci
 example : run (popPrefix 1) [] = none := rfl
 example : run (writeSequence (n := 3) [(⟨⟨2, by decide⟩, by decide⟩, dirty)]) [4, 5] =
     none :=
-  write_slot_underflow ⟨2, by decide⟩ dirty [4,5] (by decide)
+  (show run (writeSequence (n := 3) [(⟨⟨2, by decide⟩, by decide⟩, dirty)]) [4,5] =
+      run (writeSlot ⟨2, by decide⟩) (dirty :: [4,5]) from by
+    simp only [writeSequence, List.append_nil, List.cons_append,
+      List.nil_append, run, step_pushWord, Option.bind_some]).trans
+    (write_slot_underflow ⟨2, by decide⟩ dirty [4,5] (by decide))
 example : run (writeSequence (n := 3)
     [(⟨⟨0, by decide⟩, by decide⟩, dirty), (⟨⟨2, by decide⟩, by decide⟩, 513)])
     [4, 5, 6, 77, 88] =
