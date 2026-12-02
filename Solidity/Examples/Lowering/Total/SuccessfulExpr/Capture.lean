@@ -1132,4 +1132,49 @@ theorem nominal_function_context (T : Tables)
   rw [shape] at ctx
   exact ctx
 
+/-- The generic theorem discharges actual producer and child obligations for `1 + 2`. -/
+example (T : Tables) : RationalDeclResult S [] "se1" IntTy.u256 rationalSumSyntax ∧
+    RetainedContext [("se1", .val .uint 256 [])] [("se1", .int IntTy.u256)] := by
+  obtain ⟨a, spelling, _, branch⟩ :=
+    (capture_rational_correspondence C S [] T rationalSum (an := 3) (ad := 1)
+      rfl rational_sum_run).2.2.2
+  have canonical : T.expr rationalSum = some rationalSumSyntax := rfl
+  cases Option.some.inj (spelling.symm.trans canonical)
+  rcases branch with ⟨impossible, _, _⟩ | ⟨signed, _, bindings, _, _, ctx, _, decl⟩
+  · cases impossible
+  · cases signed
+    · exact ⟨decl, ctx .nil⟩
+    · cases bindings
+
+/-- Signed fresh capture consumes the same general correspondence, without a child premise. -/
+example (T : Tables) : RationalDeclResult S [] "se1" signed256 rationalDifferenceSyntax ∧
+    RetainedContext [("se1", .val .int 256 [])] [("se1", .int signed256)] := by
+  obtain ⟨a, spelling, _, branch⟩ :=
+    (capture_rational_correspondence C S [] T rationalDifference (an := -1) (ad := 1)
+      rfl rational_difference_run).2.2.2
+  have canonical : T.expr rationalDifference = some rationalDifferenceSyntax := rfl
+  cases Option.some.inj (spelling.symm.trans canonical)
+  rcases branch with ⟨impossible, _, _⟩ | ⟨signed, _, bindings, _, _, ctx, _, decl⟩
+  · cases impossible
+  · cases signed
+    · cases bindings
+    · exact ⟨decl, ctx .nil⟩
+
+-- Positive value does not imply unsigned synthesis: nested negation retains int256.
+#guard match result (.unop .neg (.unop .neg (.num 1))) [] with
+  | .ok (.name "se1", [("se1", .val .int 256 [])], 2) => true
+  | _ => false
+-- The producer can capture this int256 expression while Source refuses its initializer.
+#guard match result (.unop .neg (.unop .neg (.num (2^255)))) [] with
+  | .ok (.name "se1", [("se1", .val .int 256 [])], 2) => true
+  | _ => false
+#guard (StmtD.inferSimple S (k := .body) []
+  (.declVar (.varDecl (.elem (.int true 256 (by decide))) none "se1")
+    (.some (.unaryPrefix .neg (.unaryPrefix .neg (num (2^255))))))).isNone
+-- Bounded Source intermediates may refuse an expression whose final raw value is zero.
+#guard match result (.binop .sub (.binop .add (.num (2^4097)) (.num 0)) (.num (2^4097))) [] with
+  | .ok (.name "se1", [("se1", .val .uint 256 [])], 2) => true
+  | _ => false
+#guard (Typed.infer S (.addSub .sub (.addSub .add (num (2^4097)) (num 0)) (num (2^4097)))).isNone
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture

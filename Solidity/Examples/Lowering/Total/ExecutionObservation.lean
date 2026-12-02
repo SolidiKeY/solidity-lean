@@ -424,4 +424,200 @@ theorem emptyScope_pipeline_correspondence (unchecked : Bool)
       { env := (emptyScopeDecoded unchecked).env, scope := some Decode.contractName, locals := [] }
       [] spec rel m⟩
 
+/-- The actual successful empty pipeline in either scope selects exactly its
+Source-derived legacy input, independently of target results or runtime inputs. -/
+theorem emptyScope_associated_pipeline (unchecked : Bool) :
+    (emptyScopeRequest unchecked).pipeline
+      ⟨[], emptyScopeBefore⟩ emptyScopeBefore [] ⟨[], .nil⟩ ∧
+    AnnotationInputProposal.EmptyScopeAssociated (emptyScopeRequest unchecked)
+      (LoopExhaustionReference.Program.ofSource (emptyScopeDecoded unchecked)) := by
+  refine ⟨emptyScope_pipeline unchecked, rfl, ?_⟩
+  exact ⟨{ env := (emptyScopeDecoded unchecked).env, scope := some Decode.contractName, locals := [] },
+    [], rfl, rfl, rfl⟩
+
+/-- All annotations associated with the successful empty fixture are exactly
+the Source-selected one, not arbitrary equal-erasure annotations. -/
+theorem emptyScope_associated_iff (unchecked : Bool) (a : AnnotationInputProposal.Input) :
+    AnnotationInputProposal.EmptyScopeAssociated (emptyScopeRequest unchecked) a ↔
+      a = LoopExhaustionReference.Program.ofSource (emptyScopeDecoded unchecked) := by
+  constructor
+  · intro ha
+    exact ha.unique (emptyScope_associated_pipeline unchecked).2
+  · rintro rfl
+    exact (emptyScope_associated_pipeline unchecked).2
+
+/-- Same erased empty syntax is insufficient: the actual selected input never
+refuses, whereas inserting a false assumption is not associated. No runtime
+input or finite horizon is removed, and this is not full-domain coverage. -/
+theorem emptyScope_annotation_control (unchecked : Bool)
+    (e : SourceExecution (emptyScopeDecoded unchecked)) (n : Nat) :
+    let a := LoopExhaustionReference.Program.ofSource (emptyScopeDecoded unchecked)
+    (a.assume "entry" (.bool false)).erase = a.erase ∧
+    ¬ AnnotationInputProposal.EmptyScopeAssociated (emptyScopeRequest unchecked)
+      (a.assume "entry" (.bool false)) ∧
+    ¬ LoopExhaustionReference.Exhausted (AnnotationInputProposal.execute a e n) := by
+  refine ⟨rfl, AnnotationInputProposal.emptyScopeAssociated_not_assume _ _ _ _, ?_⟩
+  exact (emptyScope_associated_pipeline unchecked).2.never_refused e n
+
+/-- The fallback decoder and the concrete partial association cover precisely
+the same unchecked-empty result; this does not assert other request coverage. -/
+theorem unchecked_empty_association_frontier :
+    ∃ a, AnnotationInputProposal.EmptyScopeAssociated (emptyScopeRequest true) a ∧
+      a.erase = emptyScopeDecoded true :=
+  (AnnotationInputProposal.emptyScopeAssociated_new_iff (by rfl)).mpr
+    (emptyScope_decode_control true)
+
+/-- The selected empty fixture has actual production success and local
+correspondence for EVERY associated annotation and actual placed pipeline.
+Initial-state relations remain premises inside SimulatesAt, not assumed total. -/
+theorem emptyScope_all_pipelines (unchecked : Bool)
+    (spec : AnnotationInputProposal.Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C) :
+    (emptyScopeRequest unchecked).Succeeds ∧
+    ∀ a, AnnotationInputProposal.EmptyScopeAssociated (emptyScopeRequest unchecked) a →
+      ∀ m : Lowering.V07.ContextMap a.erase.before (emptyScopeRequest unchecked).context.ctx,
+        ∀ o after parts p, (emptyScopeRequest unchecked).pipeline o after parts p →
+          ∃ m' emb, AnnotationInputProposal.SimulatesAt spec rel a p m m' emb := by
+  refine ⟨⟨_, _, _, _, AnnotationInputProposal.empty_caller_pipeline
+    (emptyScopeRequest unchecked) rfl rfl⟩, ?_⟩
+  intro a selected m o after parts p pipeline
+  exact selected.pipeline_simulates spec rel m pipeline
+
+/-- Unsupported metadata is a real coverage gap even for successful empty
+production. It may not be turned into a restriction of the admitted domain. -/
+theorem emptyScope_successful_metadata_gap (mode : OFMode) :
+    let r := { emptyScopeRequest true with input.returnSlots := some [], input.scope.overflow := some mode }
+    r.Succeeds ∧ AnnotationInputProposal.decodeWithEmptyScope r = none ∧
+      ∀ a, ¬ AnnotationInputProposal.EmptyScopeAssociated r a := by
+  dsimp only
+  refine ⟨⟨_, _, _, _, AnnotationInputProposal.empty_caller_pipeline _ rfl rfl⟩, rfl, ?_⟩
+  intro a selected
+  have impossible := selected.1
+  cases impossible
+
+/-- The prior selected annotation survives exactly in the additive decoder. -/
+theorem emptyCaller_preserves_selection (unchecked : Bool) :
+    AnnotationInputProposal.decodeEmptyCaller (emptyScopeRequest unchecked) =
+      some (LoopExhaustionReference.Program.ofSource (emptyScopeDecoded unchecked)) :=
+  (emptyScope_associated_pipeline unchecked).2.decodeEmptyCaller
+
+/-- Actual empty caller success and annotated selection with arbitrary return
+slots and overflow overrides, in both arithmetic scopes. -/
+theorem emptyCaller_metadata_control (unchecked : Bool)
+    (returns : Option (List String)) (overflow : Option OFMode) :
+    let r := { emptyScopeRequest unchecked with input.returnSlots := returns, input.scope.overflow := overflow }
+    r.Succeeds ∧ AnnotationInputProposal.decodeEmptyCaller r =
+      some (LoopExhaustionReference.Program.ofSource (emptyScopeDecoded unchecked)) := by
+  dsimp only
+  exact ⟨⟨_, _, _, _, AnnotationInputProposal.empty_caller_pipeline _ rfl rfl⟩, rfl⟩
+
+/-- The demonstrated successful metadata gap is covered by this DISTINCT
+annotated decoder; the earlier decoder's failure remains unchanged. -/
+theorem emptyCaller_repairs_metadata_gap (mode : OFMode) :
+    let r := { emptyScopeRequest true with input.returnSlots := some [], input.scope.overflow := some mode }
+    AnnotationInputProposal.decodeWithEmptyScope r = none ∧
+      AnnotationInputProposal.decodeEmptyCaller r =
+        some (LoopExhaustionReference.Program.ofSource (emptyScopeDecoded true)) :=
+  ⟨(emptyScope_successful_metadata_gap mode).2.1,
+    (emptyCaller_metadata_control true (some []) (some mode)).2⟩
+
+/-- The new metadata case has local correspondence with EVERY actual pipeline
+and cannot refuse at ANY horizon of ANY actual Source execution. Context maps
+and related initial pairs still do not supply a totality or Bound certificate. -/
+theorem emptyCaller_metadata_correspondence (unchecked : Bool)
+    (returns : Option (List String)) (overflow : Option OFMode)
+    (spec : AnnotationInputProposal.Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C) :
+    let r := { emptyScopeRequest unchecked with input.returnSlots := returns, input.scope.overflow := overflow }
+    let a := LoopExhaustionReference.Program.ofSource (emptyScopeDecoded unchecked)
+    (∀ m : Lowering.V07.ContextMap a.erase.before r.context.ctx,
+      ∀ o after parts p, r.pipeline o after parts p →
+        ∃ m' emb, AnnotationInputProposal.SimulatesAt spec rel a p m m' emb) ∧
+    ∀ (e : AnnotationInputProposal.Env a) n,
+      ¬ LoopExhaustionReference.Exhausted (AnnotationInputProposal.execute a e n) := by
+  have selected := (emptyCaller_metadata_control unchecked returns overflow).2
+  exact ⟨fun m _ _ _ _ pipeline =>
+    AnnotationInputProposal.decodeEmptyCaller_simulates selected spec rel m pipeline,
+    AnnotationInputProposal.decodeEmptyCaller_never_refused selected⟩
+
+private def emptyPrimitiveRequest : Request :=
+  { emptyScopeRequest false with input.before.locals :=
+      ([("flag", .val .bool 256 []), ("count", .val .uint 256 [])], 0) }
+private def emptyPrimitiveSource : SourceProgram :=
+  ⟨(emptyScopeDecoded false).env, [], false, ⟨false, false⟩,
+    Source.Agreement.sourceContext [.bool, .uint],
+    Source.Agreement.sourceContext [.bool, .uint], .nil⟩
+
+/-- An actual empty caller with TWO differently typed locals is decoded and
+successfully placed; this is not an empty-context map control. -/
+theorem emptyPrimitive_selected :
+    emptyPrimitiveRequest.Succeeds ∧
+      AnnotationInputProposal.decodeEmptyCaller emptyPrimitiveRequest =
+        some (LoopExhaustionReference.Program.ofSource emptyPrimitiveSource) :=
+  ⟨⟨_, _, _, _, AnnotationInputProposal.empty_caller_pipeline _ rfl rfl⟩, rfl⟩
+
+/-- For the actual bool/uint request, the SAME positional map supplies related
+model locals for every Source value tuple and heap, then simulates every actual
+pipeline under loopRel. No related global state or full InitialMatching follows. -/
+theorem emptyPrimitive_positional_correspondence (spec : AnnotationInputProposal.Specification) :
+    let a := LoopExhaustionReference.Program.ofSource emptyPrimitiveSource
+    ∃ m : Lowering.V07.ContextMap a.erase.before emptyPrimitiveRequest.context.ctx,
+      Simulation.Positional m ∧
+      (∀ (H : HTy) (ls : Source.Locals a.env.layout a.before),
+        ∃ env : TEnv emptyPrimitiveRequest.contract H emptyPrimitiveRequest.context.ctx,
+          m.Related (Relation.val a.env emptyPrimitiveRequest.contract H) ls env) ∧
+      ∀ o after parts p, emptyPrimitiveRequest.pipeline o after parts p →
+        ∃ m' emb, AnnotationInputProposal.SimulatesAt spec loopRel a p m m' emb :=
+  AnnotationInputProposal.decodeEmptyCaller_positional_pipelines emptyPrimitive_selected.2 spec
+
+open Source.SemanticsExamples in
+/-- The actual Source statement `x = 1`, independently of any decoder choice. -/
+def staticWriteSource : SourceProgram :=
+  ⟨EB, [], false, .body, [], [], .stmt (setX (lit 1)) .nil⟩
+
+open Source.SemanticsExamples in
+/-- All runtime inputs are fixed; the static flag is an actual execution input. -/
+def staticWriteInput : SourceExecution staticWriteSource :=
+  ⟨GB answerOnly, { FC with static := true }, 0, none, (.nil, sB), none, true⟩
+
+/-- The complete Source storage assignment reverts on a static write and retains
+its entire initial state. This is a runtime receipt, not a pipeline receipt. -/
+theorem staticWrite_result :
+    staticWriteInput.result 12 = (.error (.revert []), staticWriteInput.initial) := by
+  rfl
+
+private def writeContract : Contract := { vars := [("x", .prim .uint)] }
+private def writeProgram : Prog writeContract [] [] :=
+  .cons (.assign (.root "x" rfl) (.val (.simple (.lit 1 (by decide))))) .nil
+
+/-- The intrinsic root assignment succeeds for every initial model state;
+there is no static-frame input in this execution. -/
+theorem rootWrite_success (t : State writeContract []) :
+    ∃ out, writeProgram.run t = .ok out := by
+  exact ⟨_, rfl⟩
+
+/-- Actual static Source revert cannot match this successful intrinsic write,
+regardless of the chosen state relation. No compiler or association witness
+is asserted by this pair of execution receipts. -/
+theorem staticWrite_unmatched (spec : AnnotationInputProposal.Specification)
+    (t : State writeContract []) (rel : Simulation.StateRelation staticWriteSource.env writeContract)
+    (m m' : Lowering.V07.ContextMap [] []) (emb : Thin [] []) (n : Nat) :
+    ¬ AnnotationInputProposal.Matches spec
+      ((LoopExhaustionReference.Program.ofSource staticWriteSource).assume "entry" (.bool true))
+      rel m m' emb staticWriteInput (n + 13) (writeProgram.run t) := by
+  rw [show n + 13 = (n + 12) + 1 by omega,
+    AnnotationInputProposal.true_legacy_matches_iff]
+  have stable := Source.ExecutionObservation.execute_stable
+    staticWriteInput.glob staticWriteInput.frame 12 (n + 12)
+    staticWriteInput.nps staticWriteInput.placeholder staticWriteSource.items
+    staticWriteInput.initial.1 (.nil, staticWriteInput.initial.2)
+    staticWriteInput.plan staticWriteInput.calldataKnown (by omega)
+    (by intro h; cases h)
+  obtain ⟨out, run⟩ := rootWrite_success t
+  rw [run]
+  have result : staticWriteInput.result (n + 12) = staticWriteInput.result 12 :=
+    congrArg Source.ExecutionObservation.Observation.result stable
+  rw [result, staticWrite_result]
+  exact fun h => h
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
