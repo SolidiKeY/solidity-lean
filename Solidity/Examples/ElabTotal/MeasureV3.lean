@@ -443,4 +443,104 @@ example (C : Contract) (unc : Bool) (Γ : ECtx) (e fnOut byteOut out : RawExpr)
     ElabCallHeight.height out ≤ 2112 * ElabCallHeight.height e :=
   ElabV3.fnPure_bytes_narrow_height C unc Γ e fnOut byteOut out hf hb hn
 
+/-- Quantified invariants are not erased by mapping the loop's ordinary expressions. -/
+example (qinv : List RawInv) :
+    (RawStmt.loop { qinv := qinv } (.num 0) []).mapExprsM
+      (fun _ => Except.ok (.num 1) : RawExpr → Except String RawExpr) =
+      .ok (.loop { qinv := qinv } (.num 1) []) := rfl
+
+/-- A declaring send still checks its destination even though `exprs` omits it. -/
+example :
+    (RawStmt.send (some (.named "uint256")) (.name "destination") (.num 0) (.num 0) false).mapExprsM
+      (fun e => match e with | .name _ => Except.error "target" | _ => .ok e) =
+      (Except.error "target" : Except String RawStmt) := rfl
+
+/-- Replacing ordinary loop expressions by a literal still retains the height
+of quantified invariants through the generic maximum bound. -/
+example (spec : RawLoopSpec) (c : RawExpr) (body : List RawStmt) (out : RawStmt)
+    (h : (RawStmt.loop spec c body).mapExprsM
+      (fun _ => Except.ok (.num 0) : RawExpr → Except String RawExpr) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤
+      ElabCallHeight.heights (RawStmt.loop spec c body).exprs := by
+  have hb := ElabV3.mapExprsM_weighted_height 1 (by decide)
+    (fun _ => Except.ok (.num 0)) (by
+      intro a b hab
+      cases hab
+      have := ElabCallHeight.height_pos a
+      simpa only [ElabCallHeight.height, Nat.one_mul] using this) _ out h
+  simpa only [Nat.one_mul] using hb
+
+/-- Statement byte conversion and narrowing compose without a node-sum premise. -/
+example (C : Contract) (Γb Γn : ECtx) (unc : Bool) (s b out : RawStmt)
+    (hb : bytesStmt C Γb s = .ok b) (hn : b.mapExprsM (narrowPure C unc Γn) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ 176 * ElabCallHeight.heights s.exprs + 110 :=
+  ElabV3.bytesStmt_narrow_weighted_height C Γb Γn unc s b out hb hn
+
+/-- The empty function-value call actually succeeds and remains a call. Its
+statement-height bound is checked using that execution, without a success premise
+for an impossible non-call result. This does not claim to exercise the fallback. -/
+example (C : Contract) (Γ : ECtx) :
+    fnPure C Γ (.call callValueName []) = .ok (.call callValueName []) ∧
+      ElabCallHeight.heights (RawStmt.call (.name callValueName) []).exprs ≤
+        12 * ElabCallHeight.heights (RawStmt.call (.name callValueName) []).exprs + 108 := by
+  have h : fnPure C Γ (.call callValueName []) = .ok (.call callValueName []) := by
+    rw [fnPure_call_nil]
+    rfl
+  exact ⟨h, ElabV3.fnPure_statement_call_height C Γ callValueName [] _ h⟩
+
+/-- Named ordering composes with the explicit mapped-function/byte/narrow
+sequence without adding a height factor. Intervening statement rewrites are separate. -/
+example (C : Contract) (funs : List (Name × FunDecl)) (Γf Γb Γn : ECtx) (unc : Bool)
+    (s named f b out : RawStmt) (ho : s.mapExprsM (RawExpr.orderNamed funs) = .ok named)
+    (hf : named.mapExprsM (fnPure C Γf) = .ok f) (hb : bytesStmt C Γb f = .ok b)
+    (hn : b.mapExprsM (narrowPure C unc Γn) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ 2112 * ElabCallHeight.heights s.exprs + 110 := by
+  have := ElabV3.orderNamed_statement_height funs s named ho
+  have := ElabV3.fnStmt_bytes_narrow_weighted_height C Γf Γb Γn unc named f b out hf hb hn
+  omega
+
+/-- The actual function-value marker takes the whole-call preprocessing branch. -/
+example (C : Contract) (Γ : ECtx) (args : List RawExpr) (out : RawStmt)
+    (h : (do
+      let e ← fnPure C Γ (.call callValueName args)
+      pure (RawStmt.call (.name callValueName) (match e with | .call _ as => as | _ => args))) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤
+      12 * ElabCallHeight.heights (RawStmt.call (.name callValueName) args).exprs + 108 := by
+  apply ElabV3.fnStmt_entry_height C Γ _ out
+  simpa only [beq_self_eq_true, if_true] using h
+
+/-- Discarded `abi.encode(...)` is kept whole in an eval statement. -/
+example (C : Contract) (args : List RawExpr) :
+    ElabCallHeight.heights (RawStmt.eval [.call "abi.encode" args]).exprs ≤
+      ElabCallHeight.heights (RawStmt.call (.field (.name "abi") "encode") args).exprs + 9 := by
+  simpa only [show builtinMember "abi" "encode" = true from rfl, if_true] using
+    ElabV3.builtin_statement_height C (.call (.field (.name "abi") "encode") args)
+
+/-- Calling an indexed function value moves that expression into the argument
+list without changing the maximum inspected expression height. -/
+example (args : List RawExpr) :
+    ElabCallHeight.heights
+      (RawStmt.call (.name callValueName) (.index (.name "callbacks") (.num 0) :: args)).exprs =
+      ElabCallHeight.heights (RawStmt.call (.index (.name "callbacks") (.num 0)) args).exprs := by
+  exact ElabV3.value_call_statement_height (.call (.index (.name "callbacks") (.num 0)) args)
+
+/-- Unknown custom errors keep their arguments in the guarded conversion slice. -/
+example (C : Contract) (Γ : ECtx) (e : String) (args : List RawExpr)
+    (missing : lookupBy e C.errors = none) :
+    ElabCallHeight.heights args ≤ ElabCallHeight.heights args + 10 := by
+  apply ElabV3.errorArgs_guarded_height C Γ e args args
+  simp only [missing]
+  rfl
+
+/-- Retaining custom-error data inserts both the evaluation and revert branches;
+these branches are counted even though they contain no source loops. -/
+example (C : Contract) (c : RawExpr) (e : String) (args : List RawExpr)
+    (known : (lookupBy e C.errors).isNone = false) :
+    ElabV2.stmtHeight (.ite c [.eval args] [.revertErr e args]) ≤
+        ElabV2.stmtHeight (.requireErr c e args) + 9 ∧
+      ElabLoopMeasure.stmtCount (.ite c [.eval args] [.revertErr e args]) = 0 ∧
+      CalleeKernel.stmtWeight (.ite c [.eval args] [.revertErr e args]) ≤ 4 := by
+  simpa only [known, Bool.false_eq_true, ↓reduceIte] using
+    ElabV3.requireErr_lower_bounds C c e args true false
+
 end Solidity.Examples.ElabTotalMeasureV3

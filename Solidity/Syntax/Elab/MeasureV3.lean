@@ -1045,4 +1045,196 @@ theorem fnPure_bytes_narrow_height (C : Contract) (unc : Bool) (Γ : ECtx)
   have := ElabCallHeight.narrowPure_height C unc Γ byteOut out hn
   omega
 
+/-- Byte statement preprocessing bounds the maximum of its own expressions.
+An expected-width conversion on a declaration, assignment or push adds at most
+ten height units; nested statements are not counted by `exprs`. -/
+theorem bytesStmt_weighted_height (C : Contract) (Γ : ECtx) (s out : RawStmt)
+    (h : bytesStmt C Γ s = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ 16 * ElabCallHeight.heights s.exprs + 10 := by
+  unfold bytesStmt at h
+  obtain ⟨mid, hm, h⟩ := bind_success h
+  have hb := mapExprsM_weighted_height 16 (by decide) (bytesPure C Γ)
+    (bytesPure_weighted_height C Γ) s mid hm
+  split at h
+  case h_5 => cases h; omega
+  all_goals
+    obtain ⟨converted, hc, h⟩ := bind_success h
+    cases h
+    have hcast := toBytesAt?_height C Γ _ _ _ converted hc
+    simp only [RawStmt.exprs, ElabCallHeight.heights, Option.toList_some] at hb ⊢
+    omega
+
+/-- The actual byte/narrow suffix transports own-expression maximum height.
+Contexts may differ; statement-generated output and nested blocks remain separate. -/
+theorem bytesStmt_narrow_weighted_height (C : Contract) (Γb Γn : ECtx) (unc : Bool)
+    (s b out : RawStmt) (hb : bytesStmt C Γb s = .ok b)
+    (hn : b.mapExprsM (narrowPure C unc Γn) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ 176 * ElabCallHeight.heights s.exprs + 110 := by
+  have := bytesStmt_weighted_height C Γb s b hb
+  have := mapExprsM_weighted_height 11 (by decide) (narrowPure C unc Γn)
+    (ElabCallHeight.narrowPure_height C unc Γn) b out hn
+  omega
+
+/-- Mapping the function pass and then the byte/narrow suffix needs no bound
+on intermediate AST node counts. This is only this explicit three-pass sequence,
+not the intervening rewrites in the elaborator's statement functional. -/
+theorem fnStmt_bytes_narrow_weighted_height (C : Contract) (Γf Γb Γn : ECtx) (unc : Bool)
+    (s f b out : RawStmt) (hf : s.mapExprsM (fnPure C Γf) = .ok f)
+    (hb : bytesStmt C Γb f = .ok b)
+    (hn : b.mapExprsM (narrowPure C unc Γn) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ 2112 * ElabCallHeight.heights s.exprs + 110 := by
+  have := mapExprsM_weighted_height 12 (by decide) (fnPure C Γf)
+    (fnPure_weighted_height C Γf) s f hf
+  have := bytesStmt_narrow_weighted_height C Γb Γn unc f b out hb hn
+  omega
+
+/-- The special function-value statement branch retains only the rewritten
+call arguments, or the original arguments if the expression ceased to be a call.
+Its whole-expression reserve is bounded for every callee name. -/
+theorem fnPure_statement_call_height (C : Contract) (Γ : ECtx) (f : String)
+    (args : List RawExpr) (out : RawExpr) (h : fnPure C Γ (.call f args) = .ok out) :
+    ElabCallHeight.heights
+      (RawStmt.call (.name f) (match out with | .call _ as => as | _ => args)).exprs ≤
+      12 * ElabCallHeight.heights (RawStmt.call (.name f) args).exprs + 108 := by
+  have hh := fnPure_weighted_height C Γ (.call f args) out h
+  have hc := call_cost_le f
+  cases out <;> simp only [RawStmt.exprs, ElabCallHeight.height, ElabCallHeight.heights] at hh ⊢ <;>
+    omega
+
+/-- The exact function-preprocessing split used by statement entry, after its
+context is fixed. The `#callValue` branch processes the complete call; other
+branches use the ordinary expression traversal. No shape premise is required. -/
+theorem fnStmt_entry_height (C : Contract) (Γ : ECtx) (s out : RawStmt)
+    (h : (match s with
+      | .call (.name f) args =>
+        if f == callValueName then do
+          let e ← fnPure C Γ (.call f args)
+          pure (RawStmt.call (.name f) (match e with | .call _ as => as | _ => args))
+        else s.mapExprsM (fnPure C Γ)
+      | _ => s.mapExprsM (fnPure C Γ)) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ 12 * ElabCallHeight.heights s.exprs + 108 := by
+  split at h
+  · split at h
+    · obtain ⟨e, he, h⟩ := bind_success h
+      cases h
+      have hh := fnPure_statement_call_height C Γ _ _ e he
+      cases e <;> exact hh
+    · have := mapExprsM_weighted_height 12 (by decide) (fnPure C Γ)
+        (fnPure_weighted_height C Γ) _ out h
+      omega
+  · have := mapExprsM_weighted_height 12 (by decide) (fnPure C Γ)
+      (fnPure_weighted_height C Γ) _ out h
+    omega
+
+/-- Named-argument ordering does not increase a statement's own-expression
+maximum, even for an arbitrary function table from the active scope. -/
+theorem orderNamed_statement_height (funs : List (Name × FunDecl)) (s out : RawStmt)
+    (h : s.mapExprsM (RawExpr.orderNamed funs) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ ElabCallHeight.heights s.exprs := by
+  simpa only [Nat.one_mul] using mapExprsM_weighted_height 1 (by decide)
+    (RawExpr.orderNamed funs)
+    (fun a b hab => by simpa only [Nat.one_mul] using orderNamed_height funs a b hab) s out h
+
+/-- Keeping a discarded builtin call whole costs at most its call reserve,
+independently of the source statement's callee expression. -/
+theorem call_statement_eval_height (f : String) (callee : RawExpr) (args : List RawExpr) :
+    ElabCallHeight.heights (RawStmt.eval [.call f args]).exprs ≤
+      ElabCallHeight.heights (RawStmt.call callee args).exprs + 9 := by
+  have := call_cost_le f
+  simp only [RawStmt.exprs, ElabCallHeight.height, ElabCallHeight.heights]
+  omega
+
+/-- The builtin/member dispatch performed before function preprocessing retains
+all lookup guards and increases own-expression height by at most nine. -/
+theorem builtin_statement_height (C : Contract) (s : RawStmt) :
+    ElabCallHeight.heights (match s with
+      | .call (.field (.name n) g) args =>
+        if builtinMember n g then RawStmt.eval [.call (n ++ "." ++ g) args] else s
+      | .call (.name f) args =>
+        if (byteBuiltin f || f == "erc7201" || f.startsWith "#slice") && (lookupBy f C.funs).isNone then
+          RawStmt.eval [.call f args]
+        else s
+      | _ => s).exprs ≤ ElabCallHeight.heights s.exprs + 9 := by
+  split <;> (try split) <;> first | exact call_statement_eval_height _ _ _ | omega
+
+/-- Moving a value callee into the argument list keeps precisely the same
+own-expression maximum: the new marker name has height one. -/
+theorem call_value_statement_height (callee : RawExpr) (args : List RawExpr) :
+    ElabCallHeight.heights (RawStmt.call (.name callValueName) (callee :: args)).exprs =
+      ElabCallHeight.heights (RawStmt.call callee args).exprs := by
+  have := ElabCallHeight.height_pos callee
+  simp only [RawStmt.exprs, ElabCallHeight.height, ElabCallHeight.heights]
+  omega
+
+/-- The exact value-call dispatch preserves own-expression maximum, including
+its unchanged name, push, pop and transfer branches. -/
+theorem value_call_statement_height (s : RawStmt) :
+    ElabCallHeight.heights (match s with
+      | .call (.name _) _ => s
+      | .call e@(.field _ m) args =>
+        if ["push", "pop", "transfer"].contains m then s
+        else RawStmt.call (.name callValueName) (e :: args)
+      | .call e args => RawStmt.call (.name callValueName) (e :: args)
+      | _ => s).exprs = ElabCallHeight.heights s.exprs := by
+  split <;> (try split) <;> first | rfl | exact call_value_statement_height _ _
+
+/-- Expected-width conversion of custom-error arguments adds at most ten to
+maximum height. This bound also holds for a truncated zip; the production
+arity check remains a separate guard and is not removed by this lemma. -/
+theorem errorArgs_conversion_height (C : Contract) (Γ : ECtx) (d : FunDecl)
+    (args out : List RawExpr)
+    (h : (d.params.zip args).mapM (fun ((n, _), a) =>
+      toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a) = .ok out) :
+    ElabCallHeight.heights out ≤ ElabCallHeight.heights args + 10 := by
+  apply mapM_height_limit _ _ out _ _ h
+  intro p hp converted hc
+  have hw := toBytesAt?_height C Γ _ _ _ converted hc
+  have ha := ElabCallHeight.mem_height_le (List.of_mem_zip hp).2
+  omega
+
+/-- The fixed-context `Except` slice of custom-error conversion retains both
+lookup fallback and the production arity guard. The separate `ElabM` execution
+connection is not asserted here. -/
+theorem errorArgs_guarded_height (C : Contract) (Γ : ECtx) (e : String)
+    (args out : List RawExpr)
+    (h : (match lookupBy e C.errors with
+      | none => pure args
+      | some d => if d.params.length == args.length then
+          (d.params.zip args).mapM (fun ((n, _), a) =>
+            toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a)
+        else .error s!"`{e}` takes {d.params.length} arguments, given {args.length}") =
+      (Except.ok out : Except String (List RawExpr))) :
+    ElabCallHeight.heights out ≤ ElabCallHeight.heights args + 10 := by
+  split at h
+  next => cases h; omega
+  next d hd =>
+    split at h
+    next => exact errorArgs_conversion_height C Γ d args out h
+    next => cases h
+
+/-- `require(c, Err(args))` lowering with the actual lookup and data-retention
+branches. `total` records a successful discardability test, not a premise that
+all arguments are discardable. Child eval/revert statements are included in
+height and control weight; source-loop count alone would miss their insertion. -/
+theorem requireErr_lower_bounds (C : Contract) (c : RawExpr) (e : String)
+    (args : List RawExpr) (self total : Bool) :
+    let out := if (lookupBy e C.errors).isNone then RawStmt.requireReason c (.call e args)
+      else if self then RawStmt.ite c (if total then [] else [.eval args]) [.revertErr e args]
+      else if total then RawStmt.require c else RawStmt.requireWith c args
+    ElabV2.stmtHeight out ≤ ElabV2.stmtHeight (.requireErr c e args) + 9 ∧
+      ElabLoopMeasure.stmtCount out = 0 ∧ CalleeKernel.stmtWeight out ≤ 4 := by
+  have hc := call_cost_le e
+  cases self <;> cases total <;>
+    simp only [Bool.false_eq_true, ↓reduceIte]
+  all_goals split
+  all_goals
+    try dsimp only [RawStmt.requireWith]
+    try split
+    all_goals
+      simp only [ElabV2.stmtHeight, ElabV2.listHeight, RawStmt.exprs,
+        ElabCallHeight.height, ElabCallHeight.heights, ElabLoopMeasure.stmtCount,
+        ElabLoopMeasure.listCount, CalleeKernel.stmtWeight, CalleeKernel.listWeight]
+      simp only [true_and]
+      omega
+
 end Solidity.ElabV3

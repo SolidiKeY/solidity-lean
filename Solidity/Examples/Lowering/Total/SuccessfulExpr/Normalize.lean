@@ -1488,4 +1488,13 @@ example (G : Glob (unaryΓ fixedBitTy).env) (F : Fr) (state : Source.St (unaryΓ
 example : Typed.inferN 3 (unaryΓ (.fixed unaryFixed)) (.bitAnd (.ident "x") (.ident "x")) = none := rfl
 example : Typed.inferN 3 (unaryΓ .bool) (.bitOr (.ident "x") (.ident "x")) = none := rfl
 
+-- Boolean equality is admitted; ordering on that same common type remains refused.
+example : (Typed.inferN 3 (unaryΓ .bool) (.equality .eq (.ident "x") (.ident "x"))).isSome = true := rfl
+example : Typed.inferN 3 (unaryΓ .bool) (.order .lt (.ident "x") (.ident "x")) = none := rfl
+-- Constant comparison succeeds at parent fuel one even when both child procedures time out.
+example : (Typed.inferN 1 Γ (.order .lt (Decode.num 1) (Decode.num 2))).isSome = true ∧ Typed.inferN 0 Γ (Decode.num 1) = none := ⟨rfl, rfl⟩
+
+private def comparisonLiteral : Typed Γ (.order .lt (Decode.num 1) (Decode.num 2)) .bool := .compareConst rfl (Or.inl rfl) rfl rfl
+example : Typed.inferN 1 Γ (.order .lt (Decode.num 1) (Decode.num 2)) = some ⟨.bool, comparisonLiteral⟩ := rfl
+example (G : Glob Γ.env) (F : Fr) : (⟨comparisonLiteral.toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).eval G F 1 = pure (.val (.bool true)) := rfl
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize

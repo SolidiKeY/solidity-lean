@@ -44,7 +44,7 @@ theorem memo_run {α : Type} (shared : Bool) (f : String) (selfFrame : Bool)
     rfl
 
 /-- First entry records the exact key; repeated entry reuses the first stored
-index, without touching caller locals or either list of the memo. -/
+index. Both preserve caller locals; repeated entry preserves both memo lists. -/
 theorem enter_first_then_repeat (f : String) (selfFrame : Bool)
     (sc : ElabScope) (Γ : ECtx) (first caller : Nat) (memo : CallMemo)
     (h : Semantics.lookupBy (calleeKey f selfFrame sc) memo.starts = none) :
