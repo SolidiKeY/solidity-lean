@@ -1,3 +1,4 @@
+import Solidity.Tools.U01Telemetry
 import Solidity.Frontend.Problems
 import Solidity.Calculus.SolSpec
 import Solidity.Calculus.CallbackDerive
@@ -220,8 +221,8 @@ private def testCounterexample (ty : Expr) (name : Lean.Name) (r : ImportRow) :
   let result ← withCurrHeartbeats <| tryCatchRuntimeEx (do
     let some witness ← Tools.refuteSource? ty | return none
     if witness.proof.hasMVar || witness.proof.hasFVar || witness.proof.hasSorry then return none
-    addDecl <| .thmDecl {name, levelParams := [], type := mkNot ty, value := witness.proof}
-    let axioms ← collectAxioms name
+    U01Telemetry.withKernel <| addDecl <| .thmDecl {name, levelParams := [], type := mkNot ty, value := witness.proof}
+    let axioms ← U01Telemetry.withPhase "audit" <| collectAxioms name
     unless axioms.all (standardAxioms.contains ·) do return none
     let .ok arguments := witness.report.getObjValAs? (Array Json) "arguments" | return none
     let arguments := arguments.map fun argument =>
@@ -525,8 +526,8 @@ def testObligation (N : Lean.Name) (r : ImportRow) (tail : TailMode := .solc)
           let proof ← instantiateMVars g
           if proof.hasMVar || proof.hasFVar then return ("error", "incomplete proof term", .solc)
           let name := f ++ `tested
-          addDecl <| .thmDecl { name, levelParams := [], type := ty, value := proof }
-          unless ← usesOnlyStandardAxioms name do
+          U01Telemetry.withKernel <| addDecl <| .thmDecl { name, levelParams := [], type := ty, value := proof }
+          unless ← U01Telemetry.withPhase "audit" (usesOnlyStandardAxioms name) do
             return ("pending", pendingMsg, .solc)
           return ("proved", "", .solc)
         if recursive then
@@ -546,8 +547,8 @@ def testObligation (N : Lean.Name) (r : ImportRow) (tail : TailMode := .solc)
           let proof ← instantiateMVars g
           if proof.hasMVar || proof.hasFVar then return ("error", "incomplete proof term", .solc)
           let name := f ++ `tested
-          addDecl <| .thmDecl { name, levelParams := [], type := ty, value := proof }
-          unless ← usesOnlyStandardAxioms name do
+          U01Telemetry.withKernel <| addDecl <| .thmDecl { name, levelParams := [], type := ty, value := proof }
+          unless ← U01Telemetry.withPhase "audit" (usesOnlyStandardAxioms name) do
             return ("pending", pendingMsg, .solc)
           return ("proved", "", .solc)
         -- the clean-tails reading (O6): a plain obligation of a contract whose
@@ -639,10 +640,10 @@ def testObligation (N : Lean.Name) (r : ImportRow) (tail : TailMode := .solc)
         let name := f ++ `tested
         let checked ← benchmarkStart
         withOptions (Elab.async.set · false) <|
-          addDecl <| .thmDecl { name, levelParams := [], type := ty, value := proof }
+          U01Telemetry.withKernel <| addDecl <| .thmDecl { name, levelParams := [], type := ty, value := proof }
         benchmarkEnd "kernel" r.name checked
         let audited ← benchmarkStart
-        let standard ← usesOnlyStandardAxioms name
+        let standard ← U01Telemetry.withPhase "audit" <| usesOnlyStandardAxioms name
         benchmarkEnd "axioms" r.name audited
         unless standard do
           return ("unsupported", "proof uses nonstandard axioms", mode)

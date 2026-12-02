@@ -49,3 +49,11 @@ test('existing tool supervisor preserves outputs and child telemetry parent corr
     assert.ok(streams.every(s=>s.at(-1).event==='finish'));
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
+
+
+test('Lean completion command is opt-in and final generated-source suffix',()=>{
+  const code=`import {leanTelemetryFinish} from ${JSON.stringify(new URL('./telemetry.mjs',import.meta.url).href)};
+    console.log(JSON.stringify('existing source\\n'+leanTelemetryFinish()));`;
+  assert.equal(execute(code).stdout,JSON.stringify('existing source\n')+'\n');
+  assert.equal(execute(code,base).stdout,JSON.stringify('existing source\n#u01_telemetry_finish\n')+'\n');
+});

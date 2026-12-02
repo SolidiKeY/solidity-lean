@@ -1,3 +1,4 @@
+import Solidity.Tools.U01Telemetry
 import Solidity.Frontend.Testing
 import Solidity.Calculus.AnonLocalCapture
 
@@ -224,7 +225,7 @@ def elabExportInput : CommandElab := fun stx => do
   let type ← liftCoreM <| mkArrow (mkConst ``String) (mkConst ``String)
   let declaration := Declaration.defnDecl {
     name, levelParams := [], type, value := body, hints := .abbrev, safety := .safe }
-  liftCoreM <| addDecl declaration
+  liftCoreM <| U01Telemetry.withKernel <| addDecl declaration
   elabCommand (← `(attribute [export $(mkIdent `solidity_direct_check)] $(mkIdent name)))
   liftCoreM <| compileDecl declaration
 

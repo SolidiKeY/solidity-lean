@@ -4313,6 +4313,7 @@ import Solidity.Tools.Show
 import Solidity.Tools.SolCases
 import Solidity.Tools.SourceCounterexample
 import Solidity.Tools.Taclet
+import Solidity.Tools.U01Telemetry
 import Solidity.Tools.Upstream
 import Solidity.Tools.UpstreamEntry
 import Solidity.Tools.VerifierMetadata

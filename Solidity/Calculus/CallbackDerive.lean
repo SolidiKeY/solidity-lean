@@ -1,3 +1,4 @@
+import Solidity.Tools.U01Telemetry
 import Solidity.Calculus.Derive
 import Solidity.Calculus.CallbackSound
 import Solidity.Calculus.WalkSyntax
@@ -476,7 +477,7 @@ private theorem elim_all (k : Nat) (p : PrimTy) (a a' : LFml C) (F F' : Facts C)
 
 private def retainTyped (ty value : Expr) : MetaM Expr := do
   let name ← mkFreshUserName `prefix_elimination
-  addAndCompile <| .defnDecl {
+  U01Telemetry.addAndCompile <| .defnDecl {
     name, levelParams := [], type := ty, value := ShareCommon.shareCommon value,
     hints := .regular 0, safety := .safe }
   return mkConst name
@@ -531,7 +532,7 @@ private def proposalAt (plan : List PrefixProposal) (path : List Nat) : MetaM Pr
 
 private def retainProofInput (ty value : Expr) : MetaM Expr := do
   let name ← mkFreshUserName `prefix_checked_selector
-  addDecl <| .defnDecl {
+  U01Telemetry.withKernel <| addDecl <| .defnDecl {
     name, levelParams := [], type := ty, value,
     hints := .regular 0, safety := .safe }
   return mkConst name
@@ -646,7 +647,7 @@ private def memoryCertificate (C cn r : Expr) : MetaM Expr := do
         let decl := Declaration.defnDecl {
           name := name, levelParams := [], type := lfTy,
           value := ShareCommon.shareCommon value, hints := .regular 0, safety := .safe }
-        addDecl decl
+        U01Telemetry.withKernel <| addDecl decl
         if stage == 0 then compileDecl decl
         let form := mkConst name
         let eq ← prefixStageLemma
@@ -704,7 +705,7 @@ private def refuteAtom (C Γ H c : Expr) : MetaM Expr := do
         (mkAppN (mkConst ``quotePrefixReduction) #[C, quoteConstName cn, ψ])
       let some quoted := quoted | throwError "prefix reduction is outside the existing fragment"
       let ln ← mkFreshUserName `prefix_normal
-      addAndCompile <| .defnDecl {
+      U01Telemetry.addAndCompile <| .defnDecl {
         name := ln, levelParams := [], type := lfTy,
         value := ShareCommon.shareCommon quoted, hints := .regular 0, safety := .safe }
       let l := mkConst ln
@@ -715,7 +716,7 @@ private def refuteAtom (C Γ H c : Expr) : MetaM Expr := do
       let form ← unsafe evalExpr Expr (mkConst ``Expr)
         (mkAppN (mkConst ``quotePrefixForm) #[C, quoteConstName cn, l])
       let rn ← mkFreshUserName `prefix_refute_form
-      addAndCompile <| .defnDecl {
+      U01Telemetry.addAndCompile <| .defnDecl {
         name := rn, levelParams := [], type := lfTy,
         value := ShareCommon.shareCommon form, hints := .regular 0, safety := .safe }
       let r := mkConst rn

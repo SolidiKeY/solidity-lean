@@ -1,3 +1,4 @@
+import Solidity.Tools.U01Telemetry
 import Solidity.Tools.Counterexample
 
 /-!
@@ -134,7 +135,9 @@ def refuteSource? (goalTy : Expr) (budget : Nat := 256) : TermElabM (Option Sour
     let name ← mkFreshUserName `_source_counterexample_certificate
     let declaration := Declaration.thmDecl {name, levelParams := [], type, value := proof}
     let options := maxHeartbeats.set (← getOptions) 100000
-    match Kernel.Environment.addDecl (← getEnv).toKernelEnv options declaration with
+    let checked ← U01Telemetry.withPhase "kernel" do
+      return Kernel.Environment.addDecl (← getEnv).toKernelEnv options declaration
+    match checked with
     | .error _ => pure none
     | .ok _ => pure (some {proof, report := sourceWitnessJson C witness}))
     fun _ => pure none
@@ -199,7 +202,9 @@ def sourceCounterexampleCandidateV1? (goalTy : Expr) (original : SourceCounterex
     let checked (type value : Expr) : TermElabM Bool := do
       let name ← mkFreshUserName `_source_candidate_v1_certificate
       let declaration := Declaration.thmDecl {name, levelParams := [], type, value}
-      match Kernel.Environment.addDecl (← getEnv).toKernelEnv options declaration with
+      let result ← U01Telemetry.withPhase "kernel" do
+        return Kernel.Environment.addDecl (← getEnv).toKernelEnv options declaration
+      match result with
       | .error _ => return false
       | .ok _ => return true
     unless ← checked (mkNot goalTy) proof do return none
