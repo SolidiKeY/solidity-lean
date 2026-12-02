@@ -246,5 +246,30 @@ theorem unchecked_all_timeout_iff {E : Source.Env} {R : List Source.STy}
     obtain ⟨j, same⟩ := (unchecked_completed_iff G F nps ph items ls state plan known _ completed).mp ⟨n, rfl⟩
     exact completed (by rw [← same]; exact all j)
 
+
+/-- The full V3 per-run consumer obligation, under the registered production
+names. This retains both association branches and every forward/backward run
+clause. It is an obligation, not an assertion that the producer cases are proved. -/
+def RunsV3 : Prop :=
+  letI : FreshNames := productionNames
+  ∀ (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ),
+    Production b u → Accepted u → AssocV3 b u m → RunSim₂ b u m
+
+/-- The additive consumer is exactly the frame-aware simulation contract.
+Only this adapter is proved here: supplying `RunsV3`, coverage and session
+lifting remains separate, including actual callback and suffix provenance. -/
+theorem runsV3_iff_simulates :
+    RunsV3 ↔ (letI : FreshNames := productionNames; diagramV3.SimulatesV2) := by
+  letI : FreshNames := productionNames
+  constructor
+  · intro runs
+    refine ⟨?_, ?_, diagram_relations.2.2, runs⟩
+    · intro Dl C H v b related
+      exact diagram_relations.1 (C := C) (H := H) v b related
+    · intro Dl C H t v x related
+      exact diagram_relations.2.1 (C := C) (H := H) t v x related
+  · intro simulates
+    exact simulates.2.2.2
+
 end UncheckedV2
 end Solidity.Correctness.Lowering.Sim
