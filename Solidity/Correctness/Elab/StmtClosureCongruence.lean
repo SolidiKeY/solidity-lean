@@ -1,3 +1,4 @@
+import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.Congruence
 import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Elab.MeasureV3
@@ -546,6 +547,120 @@ theorem entryPrefix_count (s : RawStmt) :
   have hf := (entryFn_shape C _ sc st m out st' m' run).2
   exact hf.trans ((entryDispatch_bounds C _).2.trans (hc.trans hn.2))
 
+
+private theorem entryErrorArgs_height (e : String) (args : List RawExpr) :
+    ElabControlProof.Obs (entryErrorArgs C e args) (fun out =>
+      ElabCallHeight.heights out ≤ ElabCallHeight.heights args + 10) := by
+  have observed := ElabControlProof.errorArgs_height C e args
+  unfold entryErrorArgs
+  cases found : lookupBy e C.errors with
+  | none => exact ElabControlProof.obs_pure (Nat.le_add_right _ _)
+  | some d =>
+    by_cases arity : (d.params.length == args.length) = true
+    · simp only [found, arity, if_true, pure_bind] at observed ⊢
+      exact observed
+    · simp only [arity, if_false]
+      intro sc st memo out st' memo' run
+      cases run
+
+private theorem entryCustomErrors_height (self : Bool) (s : RawStmt) :
+    ElabControlProof.Obs (entryCustomErrors C self s) (fun out =>
+      ElabV2.stmtHeight out ≤ ElabV2.stmtHeight s + 19) := by
+  cases s <;> simp only [entryCustomErrors, pure_bind, bind_pure]
+  case revertErr e args =>
+    refine ElabControlProof.obs_bind (entryErrorArgs_height C e args) ?_
+    intro out h
+    apply ElabControlProof.obs_pure
+    simp only [ElabV2.stmtHeight, RawStmt.exprs]
+    omega
+  case requireErr c e args =>
+    refine ElabControlProof.obs_bind (entryErrorArgs_height C e args) ?_
+    intro converted hc
+    have hconvert : ElabV2.stmtHeight (.requireErr c e converted) ≤
+        ElabV2.stmtHeight (.requireErr c e args) + 10 := by
+      simp only [ElabV2.stmtHeight, RawStmt.exprs, ElabCallHeight.heights]
+      omega
+    split
+    next known =>
+      apply ElabControlProof.obs_pure
+      have bound := (ElabV3.requireErr_lower_bounds C c e converted self false).1
+      simp only [known, if_true] at bound
+      omega
+    next unknown =>
+      apply ElabControlProof.obs_any
+      intro total
+      have bound := (ElabV3.requireErr_lower_bounds C c e converted self total).1
+      by_cases retained : self = true <;>
+        simp only [unknown, retained, Bool.false_eq_true, if_true, if_false] at bound ⊢ <;>
+        exact ElabControlProof.obs_pure (Nat.le_trans bound (Nat.add_le_add_right hconvert 9))
+  all_goals exact ElabControlProof.obs_pure (by omega)
+
+private theorem entryFn_height (s : RawStmt) :
+    ElabControlProof.Obs (entryFn C s) (fun out =>
+      ElabV2.stmtHeight out ≤ 12 * ElabV2.stmtHeight s + 9) := by
+  have mapped (Γ : ECtx) (a : RawStmt) :
+      ElabControlProof.Obs (ElabM.lift (a.mapExprsM (fnPure C Γ))) (fun b =>
+        ElabV2.stmtHeight b ≤ 12 * ElabV2.stmtHeight a + 9) :=
+    ElabControlProof.obs_lift (fun b h =>
+      RawStmt.mapExprsM_stmtHeight (fnPure C Γ) a b h 12 0 (by decide)
+        (fun x y run => by simpa only [Nat.add_zero] using fnPure_weighted_height_fresh C Γ x y run))
+  unfold entryFn
+  split
+  next f args =>
+    split
+    next marker =>
+      apply ElabControlProof.obs_any
+      intro Γ
+      refine ElabControlProof.obs_bind (ElabControlProof.obs_lift (fun e h => h)) ?_
+      intro e run
+      cases e <;> apply ElabControlProof.obs_pure <;>
+        apply fnStmt_entry_stmtHeight_fresh C Γ (.call (.name f) args) <;>
+        simp only [marker, if_true, run] <;> rfl
+    next =>
+      apply ElabControlProof.obs_any
+      intro Γ
+      exact mapped Γ _
+  next =>
+    apply ElabControlProof.obs_any
+    intro Γ
+    exact mapped Γ _
+
+/-- The actual callback-free prefix bounds the full statement, including
+nested blocks and direct-call height, and preserves its source loop count. -/
+theorem entryPrefix_bounds (s : RawStmt) :
+    ElabControlProof.Obs (entryPrefix C s) (fun out =>
+      ElabV2.stmtHeight out ≤ 12 * ElabV2.stmtHeight s + 561 ∧
+        ElabLoopMeasure.stmtCount out = ElabLoopMeasure.stmtCount s) := by
+  have height : ElabControlProof.Obs (entryPrefix C s) (fun out =>
+      ElabV2.stmtHeight out ≤ 12 * ElabV2.stmtHeight s + 561) := by
+    unfold entryPrefix
+    apply ElabControlProof.obs_any
+    intro scope
+    refine ElabControlProof.obs_bind (ElabControlProof.obs_lift (entryNamed_bounds scope.funs s)) ?_
+    intro ordered named
+    apply ElabControlProof.obs_any
+    intro retention
+    refine ElabControlProof.obs_bind (entryCustomErrors_height C _ ordered) ?_
+    intro custom errors
+    apply ElabControlProof.obs_any
+    intro _
+    intro sc st memo out st' memo' run
+    have functionBound := entryFn_height C _ sc st memo out st' memo' run
+    have dispatch := (entryDispatch_bounds C custom).1
+    have namedHeight := named.1
+    omega
+  intro sc st memo out st' memo' run
+  exact ⟨height sc st memo out st' memo' run, entryPrefix_count C s sc st memo out st' memo' run⟩
+
+/-- The production continuation sees the same bounded statement at the tuple
+boundary, with its normal guards and state threading. -/
+theorem entryPrefixK_bounds (s : RawStmt) :
+    ElabControlProof.Obs (entryPrefixK C s (pure : RawStmt → ElabM RawStmt)) (fun out =>
+      ElabV2.stmtHeight out ≤ 12 * ElabV2.stmtHeight s + 561 ∧
+        ElabLoopMeasure.stmtCount out = ElabLoopMeasure.stmtCount s) := by
+  rw [entryPrefixK_eq, bind_pure]
+  exact entryPrefix_bounds C s
+
 /-- A single continuation, independent of the source statement, is the actual
 suffix of the production arm. Equality in `ElabM` retains failures and all
 scope, context, fresh-name and memo threading, as well as successful results. -/
@@ -555,7 +670,7 @@ theorem elabStmtPWith_entry_decomposition (rc : ElabRec C) :
   refine ⟨?next, fun s => ?proof⟩
   case proof => rfl
 
-/-- Check the production decomposition and successful-run loop contract together,
+/-- Check the production decomposition and successful-run bounds together,
 including the context and memo arguments of the actual continuation prefix. -/
 example (rc : ElabRec C) :
     ∃ next : RawStmt → ElabM (SProg C), ∀ s,
@@ -563,11 +678,11 @@ example (rc : ElabRec C) :
       ∀ sc st memo out st' memo',
         entryPrefixK C s (pure : RawStmt → ElabM RawStmt) sc st memo =
           .ok ((out, st'), memo') →
-        ElabLoopMeasure.stmtCount out = ElabLoopMeasure.stmtCount s := by
+        ElabV2.stmtHeight out ≤ 12 * ElabV2.stmtHeight s + 561 ∧
+          ElabLoopMeasure.stmtCount out = ElabLoopMeasure.stmtCount s := by
   obtain ⟨next, production⟩ := elabStmtPWith_entry_decomposition C rc
   refine ⟨next, fun s => ⟨production s, ?_⟩⟩
   intro sc st memo out st' memo' run
-  rw [entryPrefixK_eq, bind_pure] at run
-  exact entryPrefix_count C s sc st memo out st' memo' run
+  exact entryPrefixK_bounds C s sc st memo out st' memo' run
 
 end Solidity.ElabAgree
