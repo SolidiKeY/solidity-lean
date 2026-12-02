@@ -1,5 +1,6 @@
 import Solidity.Backend.Passes.Bytes.FullMachine.EntryWrite
 import Solidity.Backend.Passes.Bytes.FullMachine.LocalCoordinates
+import Solidity.Backend.Passes.Bytes.FullMachine.AssembledScalar
 
 /-!
 # Numeric local footprints across relocated byte execution
@@ -286,5 +287,107 @@ theorem recoverLocal_store {C : Contract} {Γ : Ctx} {p : PrimTy}
 #print axioms recoverLocal_image
 #print axioms recoverLocal_store
 
+
+/-- Two local updates are recovered from the same reached memory, threading the
+first recovered state into the second decode. Coincident locals are updated in
+order, so the second value wins. The locals may have different primitive
+types. Disjoint byte images are a local layout obligation, not a restriction on
+accepted source programs; no global layout or operand provenance is supplied. -/
+theorem recoverLocal_pair {C : Contract} {Γ : Ctx} {p q : PrimTy}
+    (snapshot : Solidity.State C Γ) (i : Idx Γ (.val p)) (j : Idx Γ (.val q))
+    (value : p.Denote) (other : q.Denote)
+    (before after : List UInt8) (s : State) (address destination : Scalar.Word)
+    (tail : Scalar.Stack) (capacity : tail.length + 3 ≤ 1024)
+    (separate : address.toNat + 32 ≤ destination.toNat ∨
+      destination.toNat + 32 ≤ address.toNat) :
+    let addresses := [address, destination]
+    let values := [Scalar.encodeValue p value, Scalar.encodeValue q other]
+    let code := before ++ (encode (WordSequence.code addresses) ++ after)
+    let initial := s.withControl ⟨before.length, values ++ tail⟩
+    let final := WordSequence.result s (before.length + 68) addresses values tail
+    checkedAdvance 4 code initial = some (final, none) ∧
+      ((recoverLocal snapshot i address final).bind fun updated =>
+        recoverLocal updated j destination final) =
+          some ((snapshot.setLocal i value).setLocal j other) ∧
+      ∀ observation : ByteObservation,
+        ObservesBytes code initial observation ↔ ObservesBytes code final observation := by
+  intro addresses values code initial final
+  have length : values.length = addresses.length := rfl
+  have room : values.length + tail.length + 1 ≤ 1024 := by
+    change 2 + tail.length + 1 ≤ 1024
+    omega
+  have first : Environment.readMemory final.data.memory address.toNat 32 =
+      Semantics.wordBytes (Scalar.encodeValue p value).toNat := by
+    apply WordSequence.image_at s.data.memory [] [destination]
+      [] [Scalar.encodeValue q other] address (Scalar.encodeValue p value) rfl
+    intro d member
+    have same : d = destination := by simpa only [List.mem_singleton] using member
+    subst d
+    exact separate
+  have second : Environment.readMemory final.data.memory destination.toNat 32 =
+      Semantics.wordBytes (Scalar.encodeValue q other).toNat := by
+    apply WordSequence.image_at s.data.memory [address] []
+      [Scalar.encodeValue p value] [] destination (Scalar.encodeValue q other) rfl
+    intro d member
+    cases member
+  refine ⟨WordSequence.placed before after s addresses values tail length room, ?_, ?_⟩
+  · rw [recoverLocal_image snapshot i address final value first, Option.bind_some]
+    exact recoverLocal_image (snapshot.setLocal i value) j destination final other second
+  · intro observation
+    exact WordSequence.observes_iff before after s addresses values tail length room observation
+
+#print axioms recoverLocal_pair
+
+/-- A uniformly certified successful source expression supplies the operand of
+an actual assembled assignment prefix. Recovery reads only reached bytes and
+the fixed snapshot. This covers the existing closed-expression certificates,
+not general reads, failing expressions, global layout, or a full producer. -/
+theorem recoverLocal_closed {C : Contract} {Γ : Ctx} {p : PrimTy}
+    {e : Val C Γ p} (certificate : Scalar.ClosedCertificate e)
+    (snapshot : Solidity.State C Γ) (i : Idx Γ (.val p))
+    (s : State) (address : Scalar.Word) (tail : Scalar.Stack)
+    (expressionCapacity : Scalar.stackBound certificate.code (tail.length : Int) = true)
+    (storeCapacity : tail.length + 2 ≤ 1024) :
+    let program := certificate.code ++ WordWrite.code address
+    let artifact := literalArtifact program
+    let initial := s.withControl ⟨0, tail⟩
+    let final := WordWrite.result s (size certificate.code + 34) address
+      (Scalar.encodeValue p certificate.value) tail
+    TRun.assignLocal i e snapshot =
+        .ok ⟨snapshot.setLocal i certificate.value, List.prefix_refl _⟩ ∧
+      checkedAdvance (certificate.code.length + 2) (encode artifact.code) initial =
+        some (final, none) ∧
+      recoverLocal snapshot i address final = some (snapshot.setLocal i certificate.value) ∧
+      ∀ observation : ByteObservation,
+        ObservesBytes (encode artifact.code) initial observation ↔
+          ObservesBytes (encode artifact.code) final observation := by
+  intro program artifact initial final
+  have assembly : assemble 0 LabelExec.emptyLink
+      (certificate.code.map (Item.instr (L := Nat) (Lib := Empty)) ++
+        (WordWrite.code address).map Item.instr) =
+        some artifact := by
+    simpa only [program, artifact, List.map_append] using literalArtifact_assembly program
+  have first := checked_scalar_prefix certificate.code
+    ((WordWrite.code address).map Item.instr) artifact assembly tail
+    (Scalar.encodeValue p certificate.value :: tail) (certificate.target tail)
+    expressionCapacity s
+  rw [literalArtifact_code] at first
+  have second := WordWrite.placed (encode certificate.code) [] s address
+    (Scalar.encodeValue p certificate.value) tail storeCapacity
+  rw [List.append_nil, ← encode_append, length_encode] at second
+  have executed : checkedAdvance (certificate.code.length + 2) (encode artifact.code)
+      initial = some (final, none) := by
+    rw [literalArtifact_code, checkedAdvance_add, first]
+    exact second
+  refine ⟨?_, executed, ?_, ?_⟩
+  · simp only [TRun.assignLocal, certificate.source snapshot]
+    rfl
+  · exact recoverLocal_image snapshot i address final certificate.value
+      (WordWrite.image s (size certificate.code + 34) address
+        (Scalar.encodeValue p certificate.value) tail)
+  · intro observation
+    exact observesBytes_prefix_iff _ _ _ _ executed observation
+
+#print axioms recoverLocal_closed
 
 end Solidity.Backend.Passes.Bytes.FullMachine.V2.LocalFrame
