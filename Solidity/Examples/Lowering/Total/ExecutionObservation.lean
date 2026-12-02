@@ -347,4 +347,81 @@ theorem annotated_event_control {m : Nat} (later : 21 ≤ m) :
       ((LoopExhaustionReference.Program.ofSource eventSource).assume "entry" (.bool true))
       eventInput stable (by rw [event_run_control.1]; intro impossible; cases impossible)
 
+private def emptyScopeBefore : Correctness.Lowering.Checker.Snapshot := ⟨([], 0), {}⟩
+private def emptyScopeRequest (unchecked : Bool) : Correctness.Lowering.Total.Request :=
+  ⟨{ vars := [] }, ⟨.ofPrefixes "se" "sp" "ie" "mv", none, [],
+    { funs := [], unchecked }, emptyScopeBefore⟩, none⟩
+private def emptyScopeDecoded (unchecked : Bool) : SourceProgram :=
+  ⟨(Source.Syn.unit (.cons (.contract false Decode.contractName .none .nil .nil) .nil)).env,
+    [], false, ⟨false, unchecked⟩, [], [], .nil⟩
+
+/-- Actual empty production/elaboration/placement succeeds in both arithmetic
+scopes, using only the checked empty equations, without a totalization premise. -/
+theorem emptyScope_pipeline (unchecked : Bool) :
+    (emptyScopeRequest unchecked).pipeline
+      ⟨[], emptyScopeBefore⟩ emptyScopeBefore [] ⟨[], .nil⟩ := by
+  refine ⟨?_, ?_, rfl⟩
+  · change (((lowerLoops none []).run _).run _).run _ = _
+    unfold lowerLoops
+    rw [lowerList.eq_def]
+    rfl
+  · change (((elabStmtsP _ []).run _).run _).run _ = _
+    rw [elabStmtsP_nil]
+    rfl
+
+/-- The candidate retains the actual arithmetic scope on both empty inputs. -/
+theorem emptyScope_decode_control (unchecked : Bool) :
+    AnnotationInputProposal.decodeWithEmptyScope (emptyScopeRequest unchecked) =
+      some (emptyScopeDecoded unchecked) := by
+  cases unchecked with
+  | false => exact AnnotationInputProposal.decodeWithEmptyScope_preserves rfl
+  | true =>
+    apply (AnnotationInputProposal.decodeWithEmptyScope_new (by rfl)).mpr
+    exact ⟨rfl, _, [], rfl, rfl, rfl⟩
+
+/-- The unchecked request genuinely succeeds despite the stage-1 decoding gap;
+the separate candidate now decodes that exact request. -/
+theorem unchecked_empty_repair :
+    (emptyScopeRequest true).Succeeds ∧ Decode.decode (emptyScopeRequest true) = none ∧
+    AnnotationInputProposal.decodeWithEmptyScope (emptyScopeRequest true) =
+      some (emptyScopeDecoded true) :=
+  ⟨⟨_, _, _, _, emptyScope_pipeline true⟩, rfl, emptyScope_decode_control true⟩
+
+/-- Unsupported nonempty input is still a decoding gap, never reinterpreted
+as empty or removed from the production domain. -/
+theorem emptyScope_nonempty_gap (unchecked : Bool) :
+    AnnotationInputProposal.decodeWithEmptyScope
+      { emptyScopeRequest unchecked with input.raw := [.assumeFalse] } = none := by
+  cases unchecked <;> rfl
+
+/-- Callee/return/overflow metadata cannot enter the new fallback case. These
+remain coverage obligations, not an admission restriction. -/
+theorem emptyScope_metadata_gaps (callee : CalleeRequest) (mode : OFMode) :
+    AnnotationInputProposal.decodeWithEmptyScope
+      { emptyScopeRequest true with callee := some callee } = none ∧
+    AnnotationInputProposal.decodeWithEmptyScope
+      { emptyScopeRequest true with input.returnSlots := some [] } = none ∧
+    AnnotationInputProposal.decodeWithEmptyScope
+      { emptyScopeRequest true with input.scope.overflow := some mode } = none :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- The placed empty pipeline and the decoded Source candidate have the
+proved local correspondence in both arithmetic scopes. Related initial states
+remain the simulation's premises, not an asserted initial-totality witness. -/
+theorem emptyScope_pipeline_correspondence (unchecked : Bool)
+    (spec : AnnotationInputProposal.Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C)
+    (m : Lowering.V07.ContextMap [] []) :
+    AnnotationInputProposal.decodeWithEmptyScope (emptyScopeRequest unchecked) =
+      some (emptyScopeDecoded unchecked) ∧
+    (emptyScopeRequest unchecked).pipeline
+      ⟨[], emptyScopeBefore⟩ emptyScopeBefore [] ⟨[], .nil⟩ ∧
+    AnnotationInputProposal.SimulatesAt spec rel
+      (LoopExhaustionReference.Program.ofSource (emptyScopeDecoded unchecked))
+      (⟨[], .nil⟩ : Blk (emptyScopeRequest unchecked).contract []) m m Thin.refl :=
+  ⟨emptyScope_decode_control unchecked, emptyScope_pipeline unchecked,
+    AnnotationInputProposal.emptyScopeSource_simulates (emptyScopeRequest unchecked)
+      { env := (emptyScopeDecoded unchecked).env, scope := some Decode.contractName, locals := [] }
+      [] spec rel m⟩
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
