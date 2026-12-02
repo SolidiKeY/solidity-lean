@@ -1,4 +1,5 @@
 import Solidity.Syntax.Elab.KnotV2
+import Solidity.Syntax.Elab.MeasureV3
 import Solidity.Correctness.Elab.CallValueCongruence
 import Solidity.Correctness.Elab.Total
 import Solidity.Correctness.Lowering.Sim.Expr.Operand
@@ -12,6 +13,92 @@ assert neither stability of the knot nor a decrease for every recursive call.
 namespace Solidity.ElabAgree
 
 open Semantics
+
+private theorem byteBind_ok {α β : Type} {x : Except String α}
+    {f : α → Except String β} {b : β} (run : (x >>= f) = .ok b) :
+    ∃ a, x = .ok a ∧ f a = .ok b := by
+  cases x with
+  | error err => cases run
+  | ok a => exact ⟨a, rfl, run⟩
+
+private theorem implicitByteCast_height [FreshNames] (C : Contract) (Γ : ECtx)
+    (n : Option Nat) (original e out : RawExpr) (run : toBytesAt? C Γ n original e = .ok out) :
+    ElabCallHeight.height out ≤ ElabCallHeight.height e + 10 := by
+  cases n with
+  | none => cases run; omega
+  | some n =>
+    unfold toBytesAt? toBytesAt at run
+    cases literal : original.bytesLit? with
+    | some bs =>
+      cases aligned : bytesAlign n bs with
+      | error err => simp only [literal, aligned, bind, Except.bind] at run; cases run
+      | ok k =>
+        simp only [literal, aligned, bind, Except.bind, pure, Except.pure] at run
+        cases run
+        simp only [ElabCallHeight.height]
+        omega
+    | none =>
+      simp only [literal, pure_bind] at run
+      cases width : bytesOf? C Γ original with
+      | none => simp only [width] at run; cases run; omega
+      | some m =>
+        simp only [width] at run
+        split at run
+        · cases run; omega
+        · split at run
+          · cases run; exact ElabV3.widenBytes_height m n e
+          · cases run
+
+private theorem bytesStmt_own_height [FreshNames] (C : Contract) (Γ : ECtx) (s out : RawStmt)
+    (run : bytesStmt C Γ s = .ok out)
+    (byteHeight : ∀ a b, bytesPure C Γ a = .ok b →
+      ElabCallHeight.height b ≤ 16 * ElabCallHeight.height a) :
+    ElabCallHeight.heights out.exprs ≤ 16 * ElabCallHeight.heights s.exprs + 10 := by
+  unfold bytesStmt at run
+  obtain ⟨mapped, step, finish⟩ := byteBind_ok run
+  have beforeCast := ElabV3.mapExprsM_weighted_height 16 (by decide)
+    (bytesPure C Γ) byteHeight s mapped step
+  split at finish
+  case h_5 => cases finish; omega
+  all_goals
+    obtain ⟨converted, cast, finish⟩ := byteBind_ok finish
+    cases finish
+    have castHeight := implicitByteCast_height C Γ _ _ _ converted cast
+    simp only [RawStmt.exprs, ElabCallHeight.heights, Option.toList_some] at beforeCast ⊢
+    omega
+
+/-- At the actual byte and narrow preprocessing boundary before hoisting, the
+recursive byte-expression bound suffices for the whole statement. Child blocks
+remain unchanged, and the bound includes the outgoing direct callee's cost. -/
+theorem bytesStmt_narrow_stmtHeight_of_byteHeight [FreshNames]
+    (C : Contract) (Γb Γn : ECtx) (unc : Bool) (s mid out : RawStmt)
+    (bytes : bytesStmt C Γb s = .ok mid)
+    (narrow : mid.mapExprsM (narrowPure C unc Γn) = .ok out)
+    (byteHeight : ∀ a b, bytesPure C Γb a = .ok b →
+      ElabCallHeight.height b ≤ 16 * ElabCallHeight.height a) :
+    ElabV2.stmtHeight out ≤ 176 * ElabV2.stmtHeight s + 119 := by
+  have afterBytes := bytesStmt_own_height C Γb s mid bytes byteHeight
+  have narrowHeight (a b : RawExpr) (run : narrowPure C unc Γn a = .ok b) :
+      ElabCallHeight.height b ≤ 11 * ElabCallHeight.height a :=
+    ElabNarrowBounds.narrowPure_height_le_fresh C unc Γn a b run
+  have afterNarrow := ElabV3.mapExprsM_weighted_height 11 (by decide)
+    (narrowPure C unc Γn) narrowHeight mid out narrow
+  have own := ElabV2.exprs_le_stmtHeight s
+  have blocks := (RawStmt.mapExprsM_blocks (narrowPure C unc Γn) mid out narrow).trans
+    (RawStmt.bytesStmt_blocks C Γb s mid bytes)
+  have bound : ElabV2.stmtHeight out ≤ (176 * ElabV2.stmtHeight s + 110) + 9 :=
+    RawStmt.stmtHeight_le_of_blocks_eq blocks (by omega) (by omega)
+  omega
+
+/-- The measured byte-expression bound discharges the statement-height bound for the
+default fresh-name instance. -/
+theorem bytesStmt_narrow_stmtHeight (C : Contract) (Γb Γn : ECtx) (unc : Bool) (s mid out : RawStmt)
+    (bytes : bytesStmt C Γb s = .ok mid)
+    (narrow : mid.mapExprsM (narrowPure C unc Γn) = .ok out) :
+    ElabV2.stmtHeight out ≤ 176 * ElabV2.stmtHeight s + 119 :=
+  bytesStmt_narrow_stmtHeight_of_byteHeight C Γb Γn unc s mid out bytes narrow
+    (ElabV3.bytesPure_weighted_height C Γb)
+
 variable [FreshNames] (C : Contract)
 
 omit [FreshNames] in
