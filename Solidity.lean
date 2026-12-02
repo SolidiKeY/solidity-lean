@@ -192,11 +192,13 @@ import Solidity.Backend.CompilerTotalWideMemoryLoopScopes
 import Solidity.Backend.CompilerTotalWideMemoryLoops
 import Solidity.Backend.CompilerTotalWideObjects
 import Solidity.Backend.CompilerTotalWideReferenceArrays
+import Solidity.Backend.CompilerTotalWideStructural
 import Solidity.Backend.CompilerTotalWideStructuralAliasState
 import Solidity.Backend.CompilerTotalWideStructuralCalls
 import Solidity.Backend.CompilerTotalWideStructuralCallsBase
 import Solidity.Backend.CompilerTotalWideStructuralCallsConverse
 import Solidity.Backend.CompilerTotalWideStructuralCallsHeight
+import Solidity.Backend.CompilerTotalWideStructuralCallsNormalize
 import Solidity.Backend.CompilerTotalWideStructuralCallsRecognition
 import Solidity.Backend.CompilerTotalWideStructuralCallsSelectors
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
@@ -220,6 +222,7 @@ import Solidity.Backend.CompilerTotalWideStructuralCoreSelectors
 import Solidity.Backend.CompilerTotalWideStructuralCoreSources
 import Solidity.Backend.CompilerTotalWideStructuralCoreSyntax
 import Solidity.Backend.CompilerTotalWideStructuralCoreTotal
+import Solidity.Backend.CompilerTotalWideStructuralCoverage
 import Solidity.Backend.CompilerTotalWideStructuralFixed
 import Solidity.Backend.CompilerTotalWideStructuralFixedRecognition
 import Solidity.Backend.CompilerTotalWideStructuralFixedSyntax
@@ -4033,6 +4036,7 @@ import Solidity.Source.AssumptionV2.ModifierTraversal
 import Solidity.Source.AssumptionV2.Provenance
 import Solidity.Source.AssumptionV2.Recursive
 import Solidity.Source.AssumptionV2.Stability
+import Solidity.Source.AssumptionV2.StatementTraversal
 import Solidity.Source.AssumptionV2.Syntax
 import Solidity.Source.AssumptionV2.Traversal
 import Solidity.Source.Calldata
