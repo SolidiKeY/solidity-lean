@@ -4026,6 +4026,7 @@ import Solidity.Source.AssumptionV2.Execution
 import Solidity.Source.AssumptionV2.Provenance
 import Solidity.Source.AssumptionV2.Recursive
 import Solidity.Source.AssumptionV2.Stability
+import Solidity.Source.AssumptionV2.StatementTraversal
 import Solidity.Source.AssumptionV2.Syntax
 import Solidity.Source.AssumptionV2.Traversal
 import Solidity.Source.Calldata
