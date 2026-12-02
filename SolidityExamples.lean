@@ -597,6 +597,8 @@ import Solidity.Examples.SolkeyOpen.SolcSmtControlFlow
 import Solidity.Examples.SolkeyOpen.SolcStructsMappings
 import Solidity.Examples.SolkeyOpen.SolcTypes
 import Solidity.Examples.Source.LoopTraversal
+import Solidity.Examples.Source.ModifierTraversal
+import Solidity.Examples.Source.StatementTraversal
 import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
