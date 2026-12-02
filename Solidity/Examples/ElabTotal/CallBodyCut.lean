@@ -48,7 +48,7 @@ increment must survive an actual entered declared call on both sides. -/
   | _ => false
 
 /-- A consumer can choose a concrete syntax potential and use the theorem
-in the cut-to-full orientation required by stability, through recursive runFrom. -/
+in the cut-to-full orientation required by stability, through `runFrom`. -/
 example
     (hm : ∀ h ty as, ([] = h :: as ∨ (h = .name "entered" ∧ as = [])) →
       Agree caller ((callBodyRec C0 full).fnMemoryDispatch h ty as)
