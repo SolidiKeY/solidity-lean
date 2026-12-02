@@ -532,11 +532,15 @@ def deriveMemo (env : Environment) : (fuel : Nat) → (task : Task) →
             let a ← deriveMemo env fuel t
             match ha : a.val with
             | .error err =>
-              return ⟨.error err, by simp only [List.map_cons, a.property, ha, collect]⟩
+              return ⟨.error err, by
+                exact congrArg (fun x => collect (x :: ts.map (derive env fuel)))
+                  (a.property.trans ha)⟩
             | .ok tree =>
               let b ← children ts
               return ⟨b.val.map (tree :: ·), by
-                simp only [List.map_cons, a.property, ha, collect, b.property]⟩
+                exact (congrArg (fun x => collect (x :: ts.map (derive env fuel)))
+                  (a.property.trans ha)).trans
+                  (congrArg (Except.map (tree :: ·)) b.property)⟩
         let output ← children tasks
         let result := output.val.map (fun trees => Tree.node lab trees)
         pure ⟨result, by
@@ -685,11 +689,15 @@ private def deriveQueries (env : Environment) : (fuel : Nat) → (task : Task) �
             let a ← deriveQueries env fuel t
             match ha : a.val with
             | .error err =>
-              return ⟨.error err, by simp only [List.map_cons, a.property, ha, collect]⟩
+              return ⟨.error err, by
+                exact congrArg (fun x => collect (x :: ts.map (derive env fuel)))
+                  (a.property.trans ha)⟩
             | .ok tree =>
               let b ← children ts
               return ⟨b.val.map (tree :: ·), by
-                simp only [List.map_cons, a.property, ha, collect, b.property]⟩
+                exact (congrArg (fun x => collect (x :: ts.map (derive env fuel)))
+                  (a.property.trans ha)).trans
+                  (congrArg (Except.map (tree :: ·)) b.property)⟩
         let output ← children tasks
         let result := output.val.map (fun trees => Tree.node lab trees)
         pure ⟨result, by
