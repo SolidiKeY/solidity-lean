@@ -1114,4 +1114,126 @@ theorem signed_effect_quotrem_simulates {E : Source.Env} {R : List Source.STy} {
     have result := simulates_of_completed G F nps ph src tgt statement program m .refl 9 done final
     exact ⟨result.1, result.2.1, result.2.2, fun _ => frame⟩
 
+/-- The four typing conversions preserve the complete quotient/remainder RHS action,
+including writes before a zero-divisor panic and either operand evaluation order. -/
+theorem effect_quotient_rhs_identity {E : Source.Env} {Γ : Source.RCtx} {τ : Source.STy}
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat) (rem : Bool)
+    (i a : Source.Idx Γ τ) (h : Source.Conv E.isBase E.mapFree τ τ) :
+    Source.evalE G F (n + 7) (.conv (.binary (UnsignedQuotRem.sourceOp rem)
+      (.conv (.assign (.local i) (.conv (.local a) h)) h) (.conv (.local i) h)) h) =
+      Source.evalE G F (n + 4)
+        (.binary (UnsignedQuotRem.sourceOp rem) (.assign (.local i) (.local a)) (.local i)) := by
+  rw [Checker.SourceAssociation.identity_eval]
+  conv => lhs; rw [Source.evalE]
+  conv => rhs; rw [Source.evalE]
+  cases rem <;> simp only [UnsignedQuotRem.sourceOp, Bool.false_eq_true, ite_false, ite_true,
+    reduceCtorEq, decide_false, Bool.false_or, pair_identity, effect_pair_identity]
+
+/-- Resolved assignment-read quotient/remainder with all four typing conversions. -/
+def convertedEffectQuotientBlock {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {Γ : Source.RCtx} (t : Source.IntTy) (rem : Bool) (dest i a : Source.Idx Γ (.int t))
+    (h : Source.Conv E.isBase E.mapFree (.int t) (.int t)) : Source.RStmt E R M .body Γ Γ :=
+  .block (.unchecked (.stmt (.expr (.assign (.local dest)
+    (.conv (.binary (UnsignedQuotRem.sourceOp rem)
+      (.conv (.assign (.local i) (.conv (.local a) h)) h) (.conv (.local i) h)) h))) .nil) .nil)
+
+/-- Complete block actions agree at the typing-adjusted horizons, without a success premise. -/
+theorem converted_effect_quotient_block_identity {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr) (n nps : Nat)
+    (ph : Option (Source.Ph E)) (ls : Source.Locals E.layout Γ)
+    (t : Source.IntTy) (rem : Bool) (dest i a : Source.Idx Γ (.int t))
+    (h : Source.Conv E.isBase E.mapFree (.int t) (.int t)) :
+    Source.execS G F (n + 12) nps ph (convertedEffectQuotientBlock (R := R) (M := M)
+      t rem dest i a h) ls =
+      Source.execS G F (n + 9) nps ph (effectQuotientBlock (R := R) (M := M) t rem dest i a) ls := by
+  have assigned : Source.evalE G {F with checked := false} (n + 8)
+      (.assign (.local dest) (.conv (.binary (UnsignedQuotRem.sourceOp rem)
+        (.conv (.assign (.local i) (.conv (.local a) h)) h) (.conv (.local i) h)) h)) =
+      Source.evalE G {F with checked := false} (n + 5)
+        (.assign (.local dest) (.binary (UnsignedQuotRem.sourceOp rem)
+          (.assign (.local i) (.local a)) (.local i))) := by
+    conv => lhs; rw [Source.evalE]
+    conv => rhs; rw [Source.evalE]
+    rw [effect_quotient_rhs_identity]
+    simp only [Source.evalLoc, pure_bind, Source.writeLoc]
+  simp only [convertedEffectQuotientBlock, effectQuotientBlock, Source.execS, Source.execItems]
+  rw [assigned]
+
+/-- Typed signed effect simulation retains all three run clauses and the frame,
+including selected-divisor zero panics. Actual producer selection remains separate. -/
+theorem converted_signed_effect_quotrem_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx} {ι : Type}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (si : ι → Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid)))
+    (ti : ι → Idx Γ (.val .int)) (mapped : ∀ k, m.slot (si k) = ⟨.val .int, ti k⟩)
+    (dest : Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid))) (out : Idx Γ (.val .int))
+    (destMap : m.slot dest = ⟨.val .int, out⟩) (rem : Bool) (i a : ι) (x y : Int)
+    (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧ x ≤ (SignedWidthCasts.ty bits valid).hi)
+    (hy : (SignedWidthCasts.ty bits valid).lo ≤ y ∧ y ≤ (SignedWidthCasts.ty bits valid).hi)
+    (readA : src.1.get (si a) = .int x hx) (readI : src.1.get (si i) = .int y hy)
+    (program : Prog C Γ Γ) (emitted : program = .cons (.block
+      ((SignedQuotRem.assignmentOperand bits valid rem false G.pipeline (ti i) (ti a)).code.join
+        (.cons (.assignLocal (.there (.there out)) (SignedQuotRem.value bits valid rem
+          (.simple (.local .here)) (.simple (.local (.there .here))))) .nil))) .nil)
+    (h : Source.Conv E.isBase E.mapFree (.int (SignedWidthCasts.ty bits valid))
+      (.int (SignedWidthCasts.ty bits valid))) :
+    let run := fun n => (Source.execS G F n nps ph
+      (convertedEffectQuotientBlock (R := R) (M := M) (SignedWidthCasts.ty bits valid)
+        rem dest (si i) (si a) h) src.1).run (.nil, src.2)
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m .refl (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge →
+      ∃ j, diagramV3.Final m .refl (run j) (program.runF n tgt)) ∧
+    (∀ v, FrameRel G F ((tgt.setLocal (ti i)
+      (integerValue (SignedWidthCasts.ty bits valid) x hx)).setLocal out v)) := by
+  let t := SignedWidthCasts.ty bits valid
+  let z := if G.pipeline = .legacy then y else x
+  let sv : Source.Val E.layout (.int t) := Source.intWrap t (SignedQuotRem.calculate rem x z)
+  have base := signed_effect_quotrem_simulates (R := R) (M := M) G F nps ph src tgt m
+    related glob frame bits valid si ti mapped dest out destMap rem i a x y hx hy readA readI
+    program emitted
+  let bareRun := fun n => (Source.execS G F n nps ph
+    (effectQuotientBlock (R := R) (M := M) t rem dest (si i) (si a)) src.1).run (.nil, src.2)
+  let statement := convertedEffectQuotientBlock (E := E) (R := R) (M := M)
+    t rem dest (si i) (si a) h
+  let run := fun n => (Source.execS G F n nps ph statement src.1).run (.nil, src.2)
+  have bridge : run 12 = bareRun 9 := congrArg (fun action => action.run (.nil, src.2))
+    (converted_effect_quotient_block_identity G F 0 nps ph src.1 t rem dest (si i) (si a) h)
+  have arithmetic := SignedQuotRem.assignment_transport G {F with checked := false} 0 src tgt
+    bits valid rem si ti (integerFamily m src.1 tgt.env related t si ti mapped) i a
+    x y hx hy readA readI
+  dsimp only at arithmetic
+  simp only [Bool.false_eq_true, false_and, if_false] at arithmetic
+  have sourceRun : bareRun 9 = if z = 0 then
+      (.error (.revert (Source.panicData .divZero)), (.nil, src.2)) else
+      (.ok (.normal ((src.1.set (si i) (.int x hx)).set dest sv)), (.nil, src.2)) := by
+    have rhs := arithmetic.1
+    by_cases zero : z = 0
+    · rw [if_pos zero]
+      rw [if_pos zero] at rhs
+      exact assignment_block_run G F 3 nps ph src (src.1.set (si i) (.int x hx), src.2)
+        dest _ (.error (.revert (Source.panicData .divZero))) rhs
+    · rw [if_neg zero]
+      rw [if_neg zero] at rhs
+      exact assignment_block_run G F 3 nps ph src (src.1.set (si i) (.int x hx), src.2)
+        dest _ (.ok sv) rhs
+  have done9 : (bareRun 9).1 ≠ .error .timeout := by
+    rw [sourceRun]
+    split <;> intro impossible <;> cases impossible
+  have done12 : (run 12).1 ≠ .error .timeout := by rw [bridge]; exact done9
+  have final (n : Nat) : diagramV3.Final m .refl (run 12) (program.runF n tgt) := by
+    rw [bridge]
+    have same : program.runF n tgt = program.runF (diagramV3.fuel 9) tgt := by
+      rw [emitted]
+      cases G.pipeline <;> rfl
+    rw [same]
+    exact base.1 9 done9
+  have completed := simulates_of_completed G F nps ph src tgt statement program m .refl 12 done12 final
+  exact ⟨completed.1, completed.2.1, completed.2.2, base.2.2.2⟩
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2
