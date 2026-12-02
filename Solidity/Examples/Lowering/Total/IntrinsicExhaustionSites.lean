@@ -94,4 +94,25 @@ theorem diverging_self_no_origin {C Γ ρ κ ps Γf} (call : ExtCall C Γ)
 #print axioms tryCall_origin_iff
 #print axioms recursive_refusal
 
+
+/-- Rebinding an alias to an existing path cannot refuse for capacity. -/
+theorem path_rebind_not_exhausted {C Γ R} (i : Idx Γ (.alias R))
+    (p : SPath C Γ (.ref R)) (s : State C Γ) :
+    TRun.rebind i (.path p) s ≠ .error .exhausted := by
+  intro h
+  exact (arhs_exhausted_iff (.path p) s).mp ((rebind_exhausted_iff i (.path p) s).mp h)
+
+/-- The delegated assignment push refuses before updating its destination. -/
+theorem assignment_push_full {C Γ p} (i : Idx Γ (.val p))
+    (b : SPath C Γ (.array (.prim p))) (s : State C Γ) (ref : SRef C (.ref (.array (.prim p))))
+    (hr : b.resolveT s = .ok ref) (hf : s.storage.full ref = true) :
+    TRun.assignLocalPush i b s = .error .exhausted := by
+  apply (assignLocalPush_exhausted_iff i b s).mpr
+  exact (push_exhausted_iff b none s).mpr ⟨ref, hr, none, rfl, hf⟩
+
+/-- A receiver pop is not confused with its push counterpart. -/
+theorem receiver_pop_not_exhausted {C Γ E} (b : SPath C Γ (.array E)) (s : State C Γ) :
+    TRun.receiverOp .pop b s ≠ .error .exhausted :=
+  fun h => (receiverOp_exhausted_iff .pop b s).mp h
+
 end Solidity.Examples.Lowering.Total.IntrinsicExhaustionSites
