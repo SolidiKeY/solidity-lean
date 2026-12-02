@@ -1,0 +1,357 @@
+[
+  {
+    "input": "Solidity/Examples/Benchmark/Governance/AccessControl.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "2393387ecb2de354f7856b383b42c793f671158f2fbc7a64ca5098152186823c",
+    "fixture": "fixtures/Governance/AccessControl.sol",
+    "fixtureSha256": "e0b9ee320ac53754b08a2c22c11ea77b053bcf75eaed117bad0e09b567807b10",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Governance/AccessControl.lean",
+      "sha256": "2393387ecb2de354f7856b383b42c793f671158f2fbc7a64ca5098152186823c"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/access/AccessControl.sol"
+      ],
+      "moduleNarrative": "# Governance benchmark: AccessControl\nSource: OpenZeppelin Contracts v4.9.6, access/AccessControl.sol:\n<https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/access/AccessControl.sol>.\nThe RoleData struct (members, adminRole) becomes two mappings, role identifiers\nare uint256 instead of bytes32 (DEFAULT_ADMIN_ROLE stays 0), the onlyRole check\nis a require instead of a formatted revert string, events and ERC165 are\nomitted. The constructor grants the default admin role to the deployer, as\nevery use of the abstract source contract does through _grantRole.\nNatural @custom:key clauses state that only an admin of the role grants or\nrevokes, that only the account itself renounces, the membership effect, and\nthat no other (role, account) membership changes.\nThe verdicts below concern this model only. Complete-original executable\nmodeling remains an obligation; no full-source verification credit is claimed.\nModel verdicts: constructor, hasRole, getRoleAdmin proved; grantRole, revokeRole,\nrenounceRole unknown (see obligations)."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "AccessControl: Preserved 9 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "AccessControl",
+        "line": 24
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Governance/DutchAuction.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "0451386c4473dda11bfcb94bde3aeea25163321f61e33a6576df02bd6b570d2d",
+    "fixture": "fixtures/Governance/DutchAuction.sol",
+    "fixtureSha256": "64ba7f09827771be6f6705109c460a5fd23e66bf4dfa1c7e13d61efdfb2e4395",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Governance/DutchAuction.lean",
+      "sha256": "0451386c4473dda11bfcb94bde3aeea25163321f61e33a6576df02bd6b570d2d"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/Cyfrin/solidity-by-example.github.io/blob/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/app/dutch-auction/DutchAuction.sol"
+      ],
+      "moduleNarrative": "# Governance benchmark: DutchAuction\nSource: Solidity by Example, DutchAuction, pinned revision:\n<https://github.com/Cyfrin/solidity-by-example.github.io/blob/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/app/dutch-auction/DutchAuction.sol>.\nThe linearly decreasing price, the expiry check, the price check and the\nrefund of the excess payment are kept. The NFT hand-over (`transferFrom` on an\nexternal ERC721) is modeled by the `sold` flag and the recorded `winner`, and\n`selfdestruct(seller)` by an explicit transfer of the price to the seller, so a\nsecond purchase is blocked by the flag instead of by the destroyed code. The\nseven-day duration is the constructor's `duration` argument.\nNatural @custom:key clauses state the price formula, no purchase after expiry\nor below the price, one sale, and that the buyer pays exactly the price net of\nthe refund (`net` counts the wei an address has paid in).\nThe verdicts below concern this model only. Complete-original executable\nmodeling remains an obligation; no full-source verification credit is claimed.\nModel verdicts: constructor, getPrice proved; buy unknown (see obligation)."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "DutchAuction: Preserved 8 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "DutchAuction: Inserted 2 explicit payable casts on transfer/send receivers; target expressions retained."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "DutchAuction",
+        "line": 24
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Governance/EnglishAuction.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "05cc06a9a7cf9e3c793c439e12ca03d95d6428108fb29c96dcfb634c734427a8",
+    "fixture": "fixtures/Governance/EnglishAuction.sol",
+    "fixtureSha256": "0076a3c05485a33707c94f832c860ce09fbccabf53099b0062939b190edc87bf",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Governance/EnglishAuction.lean",
+      "sha256": "05cc06a9a7cf9e3c793c439e12ca03d95d6428108fb29c96dcfb634c734427a8"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/ethereum/solidity/blob/v0.8.26/docs/examples/blind-auction.rst"
+      ],
+      "moduleNarrative": "# Governance benchmark: EnglishAuction\nSource: Solidity v0.8.26, SimpleAuction:\n<https://github.com/ethereum/solidity/blob/v0.8.26/docs/examples/blind-auction.rst>.\nThe English-auction example's revert-with-error branches become require,\nevents are omitted. The refund uses send and restores the credit on failure,\nas in the source; its result distinguishes a successful refund from failure.\nNatural @custom:key clauses state highest bid, accumulated refunds, and payout.\nThe verdicts below concern this model only. Complete-original executable\nmodeling remains an obligation; no full-source verification credit is claimed.\nModel verdicts: constructor, bid, withdraw, auctionEnd: proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "EnglishAuction: Preserved 8 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "EnglishAuction: Inserted 2 explicit payable casts on transfer/send receivers; target expressions retained."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "EnglishAuction",
+        "line": 19
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Governance/GovernorCounting.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "4beb5f1dd0f0f8e48e73d5317b3132dd8e4eed8a1596c4d2dea58d2242d29dbe",
+    "fixture": "fixtures/Governance/GovernorCounting.sol",
+    "fixtureSha256": "37d16dab6e77711be4bc61c362d2c1f98b6669ed02ca2d9a0ae2722fc4795b9c",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Governance/GovernorCounting.lean",
+      "sha256": "4beb5f1dd0f0f8e48e73d5317b3132dd8e4eed8a1596c4d2dea58d2242d29dbe"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/governance/extensions/GovernorCountingSimple.sol"
+      ],
+      "moduleNarrative": "# Governance benchmark: GovernorCounting\nSource: OpenZeppelin Contracts v4.9.6, governance/extensions/GovernorCountingSimple.sol:\n<https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/governance/extensions/GovernorCountingSimple.sol>.\nThe ProposalVote struct becomes four mappings keyed by the proposal ID. The\ninternal _countVote is entered through castVote, with the caller as the account\nand its recorded votingPower as the weight (the Governor's _getVotes); quorum is\none stored number instead of a snapshot lookup. VoteType is the source's uint8\nencoding: 0 against, 1 for, 2 abstain; any other value reverts.\nNatural @custom:key clauses state one vote per address and proposal, the tally\nselected by the vote type with the other two tallies unchanged, and the\nquorum (for + abstain) and success (for > against) predicates.\nThe verdicts below concern this model only. Complete-original executable\nmodeling remains an obligation; no full-source verification credit is claimed.\nModel verdicts: hasVoted, quorumReached, voteSucceeded, castVote: proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "GovernorCounting: Preserved 9 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "GovernorCounting",
+        "line": 23
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Governance/Multisig.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "64728da94ce6b92c186e2a0a46b223c9d2a1b1c4bd09dafa2df07842eaaaf0a4",
+    "fixture": "fixtures/Governance/Multisig.sol",
+    "fixtureSha256": "927ac5b125187d5924be7b6da1d1169ed88230bdd47761a7d6aaea5f5986f452",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Governance/Multisig.lean",
+      "sha256": "64728da94ce6b92c186e2a0a46b223c9d2a1b1c4bd09dafa2df07842eaaaf0a4"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/Cyfrin/solidity-by-example.github.io/blob/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/app/multi-sig-wallet/MultiSigWallet.sol"
+      ],
+      "moduleNarrative": "# Governance benchmark: Multisig\nSource: Solidity by Example, MultiSigWallet, pinned revision:\n<https://github.com/Cyfrin/solidity-by-example.github.io/blob/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/app/multi-sig-wallet/MultiSigWallet.sol>.\nThis is the confirmation state machine for a fixed two-owner wallet, with\ntransaction IDs rather than a transaction struct array. Payloads are Ether\ntransfers (empty calldata); arbitrary calldata and callbacks are not modeled.\nThe threshold, distinct-owner membership, confirmation and revocation guards\nare retained. No theorem claims execution of arbitrary external calldata.\nNatural @custom:key clauses state no double confirmation and threshold checks.\nThe verdicts below concern this model only. Complete-original executable\nmodeling remains an obligation; no full-source verification credit is claimed.\nModel verdicts: constructor, revoke, execute proved; submit and confirm unknown."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Multisig: Preserved 12 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Multisig: Spelled 2 zero-address comparisons/assignments explicitly as address(0), retaining the zero address value."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "Multisig",
+        "line": 21
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Governance/Ownable.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "2f4e2e735560dcbef67b961ae5812cb926d18fa60061dd585827d1ec1498c478",
+    "fixture": "fixtures/Governance/Ownable.sol",
+    "fixtureSha256": "331db4a0cba45fe4aa0d53da71b9c5c861ca0ddbd50283f545a112bcdb643ed1",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Governance/Ownable.lean",
+      "sha256": "2f4e2e735560dcbef67b961ae5812cb926d18fa60061dd585827d1ec1498c478"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/access/Ownable.sol"
+      ],
+      "moduleNarrative": "# Governance benchmark: Ownable\nSource: OpenZeppelin Contracts v4.9.6, access/Ownable.sol:\n<https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/access/Ownable.sol>.\nThe owner state machine is flattened: Context._msgSender is msg.sender,\nmodifiers and internal _transferOwnership are inlined, events omitted.\nAddress zero is spelled 0 (addresses use the model's uint representation).\nNo claim about event logs or inheritance is made.\nEvery function below has a natural @custom:key clause.\nThe verdicts below concern this model only. Complete-original executable\nmodeling remains an obligation; no full-source verification credit is claimed.\nModel verdicts: constructor, owner, renounceOwnership, transferOwnership: proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Ownable: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Ownable: Spelled 2 zero-address comparisons/assignments explicitly as address(0), retaining the zero address value."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "Ownable",
+        "line": 20
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Governance/Ownable2Step.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "d2fa3e0e45142ae71b90b2743d963d41c0a134a78873c0b72d25376676907ec4",
+    "fixture": "fixtures/Governance/Ownable2Step.sol",
+    "fixtureSha256": "004fbff7415299491304cb35bd40a11ba485c8c34c3dc70018be4c21a00bfc53",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Governance/Ownable2Step.lean",
+      "sha256": "d2fa3e0e45142ae71b90b2743d963d41c0a134a78873c0b72d25376676907ec4"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/access/Ownable2Step.sol"
+      ],
+      "moduleNarrative": "# Governance benchmark: Ownable2Step\nSource: OpenZeppelin Contracts v4.9.6, access/Ownable2Step.sol over access/Ownable.sol:\n<https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/access/Ownable2Step.sol>.\nThe two contracts are flattened into one: Context._msgSender is msg.sender,\nthe onlyOwner modifier and the overriding internal _transferOwnership (delete\nthe pending owner, then set the owner) are kept, events are omitted.\nAddress zero is spelled 0 (addresses use the model's uint representation).\nNatural @custom:key clauses state the two-step hand-over: nominating does not\nmove ownership, only the nominee accepts, and every transfer clears the nominee.\nThe verdicts below concern this model only. Complete-original executable\nmodeling remains an obligation; no full-source verification credit is claimed.\nModel verdicts: _transferOwnership, constructor, owner, pendingOwner, transferOwnership,\nacceptOwnership, renounceOwnership: proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Ownable2Step: Preserved 7 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Ownable2Step: Spelled the zero-address argument to _transferOwnership as address(0)."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "Ownable2Step",
+        "line": 22
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Governance/Pausable.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "19f230227f9f90c05bcca06a6dfe8eea137f055e3fd788188ae468e949304566",
+    "fixture": "fixtures/Governance/Pausable.sol",
+    "fixtureSha256": "f4377ebaae53abecd75642b70ce7e40bdc8c90989bfa4e1f6cce1935b7e336da",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Governance/Pausable.lean",
+      "sha256": "19f230227f9f90c05bcca06a6dfe8eea137f055e3fd788188ae468e949304566"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/security/Pausable.sol"
+      ],
+      "moduleNarrative": "# Governance benchmark: Pausable\nSource: OpenZeppelin Contracts v4.9.6, security/Pausable.sol:\n<https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/security/Pausable.sol>.\nInternal _pause/_unpause are exposed as functions for direct specification;\nwhenNotPaused/whenPaused are inlined and event emissions omitted.\nThis base class deliberately supplies no caller authorization, just as the source.\nEvery function below has a natural @custom:key clause.\nThe verdicts below concern this model only. Complete-original executable\nmodeling remains an obligation; no full-source verification credit is claimed.\nModel verdicts: constructor, paused, pause, unpause: proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Pausable: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "Pausable",
+        "line": 19
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Governance/Timelock.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "49a18417f6b3c3f576e5a686b7529f140227e5bb9ea44f4dbf0be170065c3404",
+    "fixture": "fixtures/Governance/Timelock.sol",
+    "fixtureSha256": "539fa267e416dc9c19abb80600733381c4c3ada4930f10e5ea36c7618e8b606e",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Governance/Timelock.lean",
+      "sha256": "49a18417f6b3c3f576e5a686b7529f140227e5bb9ea44f4dbf0be170065c3404"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/governance/TimelockController.sol"
+      ],
+      "moduleNarrative": "# Governance benchmark: Timelock\nSource: OpenZeppelin Contracts v4.9.6, governance/TimelockController.sol:\n<https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/governance/TimelockController.sol>.\nThis operation timelock uses explicit operation IDs, owner instead\nof role membership, and Ether transfers instead of arbitrary calldata.\nIts queue/cancel/execute lifecycle keeps the source's ready-time check and\none-shot execution. It does not model hashing, batches, roles or predecessors.\nNatural @custom:key clauses state the successful lifecycle effects; no early\nexecution and no replay are required by execute's postcondition.\nThe verdicts below concern this model only. Complete-original executable\nmodeling remains an obligation; no full-source verification credit is claimed.\nModel verdicts: constructor, schedule, cancel, execute: proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Timelock: Preserved 7 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "Timelock",
+        "line": 21
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Governance/Voting.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "23fd265ab067d1bdc99aee5a634259723a126691d13fd8a3360e2640033a1387",
+    "fixture": "fixtures/Governance/Voting.sol",
+    "fixtureSha256": "646910d53dce4db0c9fa1177c1a7a0656119fefd7b71ea4f2a842bab0ade24a3",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Governance/Voting.lean",
+      "sha256": "23fd265ab067d1bdc99aee5a634259723a126691d13fd8a3360e2640033a1387"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/ethereum/solidity/blob/v0.8.26/docs/examples/voting.rst"
+      ],
+      "moduleNarrative": "# Governance benchmark: Voting\nSource: Solidity documentation v0.8.26, voting example (Ballot):\n<https://github.com/ethereum/solidity/blob/v0.8.26/docs/examples/voting.rst>.\nThis direct-vote benchmark retains the chairperson, voting weights, one-vote\nflag and per-proposal tally. Delegation and proposal-name storage remain unmodeled;\nthe proposal count is explicit instead of a string-array constructor argument.\nIt is a direct-vote variant, not a verification of the full delegated Ballot.\nNatural @custom:key clauses cover authorization, one vote, and tally effects.\nThe verdicts below concern this model only. Complete-original executable\nmodeling remains an obligation; no full-source verification credit is claimed.\nModel verdicts: constructor, giveRightToVote, vote: proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Voting: Preserved 5 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "Voting",
+        "line": 20
+      }
+    ]
+  }
+]

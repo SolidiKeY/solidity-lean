@@ -115,4 +115,44 @@ theorem roundtrip_observes_iff (before after : List UInt8) (s : State)
 #print axioms image
 #print axioms observes_iff
 
+/-- A fetched read followed by a fetched write copies the full runtime word.
+The read precedes the write, so self-copy and overlapping windows need no
+separation premise. This is a local component, not a global layout proof. -/
+theorem copy (before after : List UInt8) (s : State)
+    (source destination value : Scalar.Word) (tail : Scalar.Stack)
+    (image : Environment.readMemory s.data.memory source.toNat 32 =
+      Semantics.wordBytes value.toNat) (capacity : tail.length + 2 ≤ 1024) :
+    checkedAdvance 4
+      (before ++ (encode (WordRead.code source ++ code destination) ++ after))
+      (s.withControl ⟨before.length, tail⟩) =
+      some (result s (before.length + 68) destination value tail, none) := by
+  have first := WordRead.placed before (encode (code destination) ++ after)
+    s source value tail image (by omega)
+  have second := placed (before ++ encode (WordRead.code source)) after
+    s destination value tail capacity
+  have width : size (WordRead.code source) = 34 := rfl
+  simp only [List.length_append, length_encode, width] at second
+  change checkedAdvance (2 + 2) _ _ = _
+  rw [checkedAdvance_add]
+  simp only [encode_append, List.append_assoc] at *
+  rw [first]
+  simp only [Option.bind_some, resume]
+  simpa only [Nat.add_assoc] using second
+
+/-- Copying transports the complete byte observation in both directions. -/
+theorem copy_observes_iff (before after : List UInt8) (s : State)
+    (source destination value : Scalar.Word) (tail : Scalar.Stack)
+    (image : Environment.readMemory s.data.memory source.toNat 32 =
+      Semantics.wordBytes value.toNat) (capacity : tail.length + 2 ≤ 1024)
+    (observation : ByteObservation) :
+    ObservesBytes (before ++ (encode (WordRead.code source ++ code destination) ++ after))
+      (s.withControl ⟨before.length, tail⟩) observation ↔
+    ObservesBytes (before ++ (encode (WordRead.code source ++ code destination) ++ after))
+      (result s (before.length + 68) destination value tail) observation :=
+  observesBytes_prefix_iff _ _ _ 4
+    (copy before after s source destination value tail image capacity) observation
+
+#print axioms copy
+#print axioms copy_observes_iff
+
 end Solidity.Backend.Passes.Bytes.FullMachine.V2.WordWrite

@@ -21,13 +21,8 @@ example (tail : Stack) : run byteExpansion (dirtyIndex :: dirty :: tail) = some 
 example : ∃ p, (lowerByte (lowerLocal (n := 2) ⟨0, by decide⟩)
     (lowerLocal (n := 2) ⟨1, by decide⟩)).code 2 = some p ∧
     run p [100, 101, 6, dirty, 77, 88] = some [1, 100, 101, 6, dirty, 77, 88] :=
-  by
-    refine ⟨_, rfl, ?_⟩
-    have h := (lowerByte (lowerLocal (n := 2) ⟨0, by decide⟩)
-      (lowerLocal (n := 2) ⟨1, by decide⟩)).correct 2 _ rfl #v[6, dirty] #v[100, 101] [77, 88]
-    have computed : indexedByteWindow 6 dirty = 1 := by decide +kernel
-    change run _ _ = some (indexedByteWindow 6 dirty :: [100, 101, 6, dirty, 77, 88]) at h
-    exact h.trans (congrArg (fun w : Word => some (w :: [100, 101, 6, dirty, 77, 88])) computed)
+  ⟨_, rfl, ((lowerByte (lowerLocal (n := 2) ⟨0, by decide⟩)
+    (lowerLocal (n := 2) ⟨1, by decide⟩)).correct 2 _ rfl #v[6, dirty] #v[100, 101] [77, 88]).trans (by decide +kernel)⟩
 example : (lowerByte (lowerLocal (n := 16) ⟨15, by decide⟩)
     (lowerLiteral 9)).code 0 = none := rfl
 example : run [.op .BYTE] [0, dirty] = none := rfl
@@ -43,26 +38,16 @@ example : stackBound byteExpansion (6 :: dirty :: List.replicate 1019 (9 : Word)
 /-- Composition with a later write preserves the other local and caller. -/
 example : ∃ p, (lowerAssign ⟨1, by decide⟩
     (lowerByte (lowerLocal (n := 2) ⟨0, by decide⟩) (lowerLiteral dirty))).code 1 = some p ∧
-    run p [100, 6, 700, 77, 88] = some [100, 6, 1, 77, 88] := by
-  refine ⟨_, rfl, ?_⟩
-  have h := (lowerAssign ⟨1, by decide⟩
-    (lowerByte (lowerLocal (n := 2) ⟨0, by decide⟩) (lowerLiteral dirty))).correct
-    1 _ rfl #v[6, 700] #v[100] [77, 88]
-  have computed : indexedByteWindow 6 dirty = 1 := by decide +kernel
-  change run _ _ = some [100, 6, indexedByteWindow 6 dirty, 77, 88] at h
-  exact h.trans (congrArg (fun w : Word => some [100, 6, w, 77, 88]) computed)
+    run p [100, 6, 700, 77, 88] = some [100, 6, 1, 77, 88] :=
+  ⟨_, rfl, ((lowerAssign ⟨1, by decide⟩ (lowerByte (lowerLocal (n := 2) ⟨0, by decide⟩)
+    (lowerLiteral dirty))).correct 1 _ rfl #v[6, 700] #v[100] [77, 88]).trans (by decide +kernel)⟩
 
 /-- BYTE nested under arithmetic runs under an already evaluated right operand. -/
 example : ∃ p, (lowerBinary selectAdd
     (lowerByte (lowerLiteral (n := 0) 0) (lowerLiteral dirty)) (lowerLiteral 1)).code 0 = some p ∧
-    run p [77, 88] = some [129, 77, 88] := by
-  refine ⟨_, rfl, ?_⟩
-  have h := (lowerBinary selectAdd
-    (lowerByte (lowerLiteral (n := 0) 0) (lowerLiteral dirty)) (lowerLiteral 1)).correct
-    0 _ rfl #v[] #v[] [77, 88]
-  have computed : indexedByteWindow 0 dirty + 1 = 129 := by decide +kernel
-  change run _ _ = some ((indexedByteWindow 0 dirty + 1) :: [77, 88]) at h
-  exact h.trans (congrArg (fun w : Word => some (w :: [77, 88])) computed)
+    run p [77, 88] = some [129, 77, 88] :=
+  ⟨_, rfl, (lowerBinary selectAdd (lowerByte (lowerLiteral (n := 0) 0)
+    (lowerLiteral dirty)) (lowerLiteral 1)).correct 0 _ rfl #v[] #v[] [77, 88]⟩
 
 example : encode byteExpansion =
     [0x60, 0xff, 0x82, 0x82, 0x60, 0x1f, 0x03, 0x60, 0x08, 0x02,
