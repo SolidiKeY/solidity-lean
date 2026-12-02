@@ -1,3 +1,4 @@
+import {withTelemetryPhase} from './bench/telemetry.mjs';
 /** Extended readings use a required, fingerprinted compiled frontend plugin. */
 import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,rmSync,existsSync,realpathSync,readdirSync,statSync,renameSync} from 'node:fs';
 import {resolve,dirname,join} from 'node:path';
@@ -89,6 +90,9 @@ export function decodeMeta(text,diagnostics,requests,nonce) {
 }
 
 export function runExtended(fixtureBytes,contract,requests,options={}) {
+  return withTelemetryPhase('native-check', () => runExtendedImpl(fixtureBytes,contract,requests,options));
+}
+function runExtendedImpl(fixtureBytes,contract,requests,options={}) {
   if(!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(contract))throw new Error('invalid extended contract name');
   const {build,sdk}=ensureBuild(options),scratch=mkdtempSync(join(tmpdir(),'verify-meta-'));
   const priorNonce=process.env.VERIFY_META_NATIVE_NONCE,nonce=randomBytes(16).toString('hex');
@@ -151,6 +155,9 @@ export function decodeReadings(text,requests) {
   return rows;
 }
 export function runReadings(fixtureBytes,contract,requests,options={}) {
+  return withTelemetryPhase('prepare', () => runReadingsImpl(fixtureBytes,contract,requests,options));
+}
+function runReadingsImpl(fixtureBytes,contract,requests,options={}) {
   if(!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(contract))throw new Error('invalid discovery contract name');
   const sdk=realpathSync(prefix());
   if(execFileSync(join(sdk,'bin/lean'),['--githash'],{encoding:'utf8'}).trim()!==commit)

@@ -281,4 +281,95 @@ theorem recoverLocal_environment {C : Contract} {Γ : Ctx}
 
 #print axioms recoverLocal_environment
 
+/-- A reached local store preserves the simultaneous images needed by subsequent
+primitive reads. Only its destination must have a physical coordinate; the other
+images remain Nat-indexed, with no global fit or compiler-entry claim. -/
+theorem recoverLocal_store_images {C : Contract} {Γ : Ctx} {p : PrimTy}
+    (snapshot : Solidity.State C Γ) (i : Idx Γ (.val p)) (value : p.Denote)
+    (before after : List UInt8) (s : State) (address : Scalar.Word) (tail : Scalar.Stack)
+    (images : ∀ {q : PrimTy} (j : Idx Γ (.val q)),
+      Environment.readMemory s.data.memory (160 + 32 * Evm.lvl 0 j) 32 =
+        Semantics.wordBytes (Scalar.encodeValue q (snapshot.env.get j)).toNat)
+    (coordinate : address.toNat = 160 + 32 * Evm.lvl 0 i)
+    (capacity : tail.length + 2 ≤ 1024) :
+    let code := before ++ (encode (WordWrite.code address) ++ after)
+    let initial := s.withControl ⟨before.length, Scalar.encodeValue p value :: tail⟩
+    let final := WordWrite.result s (before.length + 34) address (Scalar.encodeValue p value) tail
+    checkedAdvance 2 code initial = some (final, none) ∧
+      (∀ {q : PrimTy} (j : Idx Γ (.val q)),
+        Environment.readMemory final.data.memory (160 + 32 * Evm.lvl 0 j) 32 =
+          Semantics.wordBytes (Scalar.encodeValue q ((snapshot.setLocal i value).env.get j)).toNat) ∧
+      recoverLocal snapshot i address final = some (snapshot.setLocal i value) ∧
+      ∀ observation : ByteObservation,
+        ObservesBytes code initial observation ↔ ObservesBytes code final observation := by
+  intro code initial final
+  obtain ⟨executed, recovered, observed⟩ :=
+    recoverLocal_store snapshot i value before after s address tail capacity
+  refine ⟨executed, ?_, recovered, observed⟩
+  intro q j
+  by_cases same : j.toNat = i.toNat
+  · cases Evm.Idx.ty_eq j i same
+    cases Idx.toNat_inj j i same
+    simpa only [Solidity.State.setLocal, Solidity.State.withEnv, TEnv.get_set, coordinate] using
+      WordWrite.image s (before.length + 34) address (Scalar.encodeValue p value) tail
+  · have different : Evm.lvl 0 j ≠ Evm.lvl 0 i :=
+      fun equal => same ((LocalCoordinates.positions j i).mp equal)
+    have separate : 160 + 32 * Evm.lvl 0 j + 32 ≤ address.toNat ∨
+        address.toNat + (Semantics.wordBytes (Scalar.encodeValue p value).toNat).length ≤
+          160 + 32 * Evm.lvl 0 j := by
+      rw [coordinate, Environment.wordBytes_length]
+      omega
+    dsimp only [final, WordWrite.result]
+    rw [MemoryOps.Physical.readMemory_write_frame _ _ _ _ _ separate]
+    simpa only [Solidity.State.setLocal, Solidity.State.withEnv,
+      TEnv.get_set_ne i j value snapshot.env (Ne.symm same)] using images j
+
+#print axioms recoverLocal_store_images
+
+/-- A subsequent arbitrary primitive read observes the updated source local
+frame, including the overwritten local. Reuse the simultaneous image invariant;
+no disjoint-local premise or new source/byte evaluator is introduced. -/
+theorem recoverLocal_store_read {C : Contract} {Γ : Ctx} {p q : PrimTy}
+    (snapshot : Solidity.State C Γ) (i : Idx Γ (.val p)) (j : Idx Γ (.val q))
+    (value : p.Denote) (before after : List UInt8) (s : State)
+    (destination selected : Scalar.Word) (tail : Scalar.Stack)
+    (images : ∀ {r : PrimTy} (k : Idx Γ (.val r)),
+      Environment.readMemory s.data.memory (160 + 32 * Evm.lvl 0 k) 32 =
+        Semantics.wordBytes (Scalar.encodeValue r (snapshot.env.get k)).toNat)
+    (writeCoordinate : destination.toNat = 160 + 32 * Evm.lvl 0 i)
+    (readCoordinate : selected.toNat = 160 + 32 * Evm.lvl 0 j)
+    (capacity : tail.length + 2 ≤ 1024) :
+    let code := before ++ (encode (WordWrite.code destination ++ WordRead.code selected) ++ after)
+    let initial := s.withControl ⟨before.length, Scalar.encodeValue p value :: tail⟩
+    let stored := WordWrite.result s (before.length + 34) destination (Scalar.encodeValue p value) tail
+    let final := stored.withControl ⟨before.length + 68,
+      Scalar.encodeValue q ((snapshot.setLocal i value).env.get j) :: tail⟩
+    checkedAdvance 4 code initial = some (final, none) ∧
+      recoverLocal snapshot i destination final = some (snapshot.setLocal i value) ∧
+      ∀ observation : ByteObservation,
+        ObservesBytes code initial observation ↔ ObservesBytes code final observation := by
+  intro code initial stored final
+  obtain ⟨first, updated, recovered, _⟩ := recoverLocal_store_images snapshot i value before
+    (encode (WordRead.code selected) ++ after) s destination tail images writeCoordinate capacity
+  have second := WordRead.placed (before ++ encode (WordWrite.code destination)) after stored
+    selected (Scalar.encodeValue q ((snapshot.setLocal i value).env.get j)) tail
+    (by simpa only [readCoordinate] using updated j) (by omega)
+  have width : size (WordWrite.code destination) = 34 := rfl
+  simp only [List.length_append, length_encode, width] at second
+  have executed : checkedAdvance 4 code initial = some (final, none) := by
+    change checkedAdvance (2 + 2) _ _ = _
+    rw [checkedAdvance_add]
+    dsimp only [code, initial]
+    simp only [encode_append, List.append_assoc] at *
+    rw [first]
+    simp only [Option.bind_some, resume]
+    simpa only [stored, final, State.withControl_withControl, WordWrite.result,
+      State.withControl, Nat.add_assoc] using second
+  refine ⟨executed, ?_, ?_⟩
+  · exact recovered
+  · intro observation
+    exact observesBytes_prefix_iff _ _ _ 4 executed observation
+
+#print axioms recoverLocal_store_read
+
 end Solidity.Backend.Passes.Bytes.FullMachine.V2.LocalFrame

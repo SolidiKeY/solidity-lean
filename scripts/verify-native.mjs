@@ -1,3 +1,4 @@
+import {withTelemetryPhase} from './bench/telemetry.mjs';
 /** Compiled-only adapter. There is deliberately no interpreted fallback. */
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import {resolve, join, dirname, basename} from 'node:path';
@@ -88,7 +89,10 @@ export function decodeNative(text, requests) {
   });
 }
 
-export function runNative(requests, {directory,timeoutMs=300000}={}) {
+export function runNative(requests, options={}) {
+  return withTelemetryPhase('native-check', () => runNativeImpl(requests,options));
+}
+function runNativeImpl(requests, {directory,timeoutMs=300000}={}) {
   const before=nativeBuild(directory);
   const child=spawnSync(before.executable,[],{input:requests.map(r=>JSON.stringify(r)).join('\n')+'\n',
     encoding:'utf8',timeout:timeoutMs,maxBuffer:64*1024*1024});
@@ -100,6 +104,9 @@ export function runNative(requests, {directory,timeoutMs=300000}={}) {
 }
 
 function inputArtifact(fixtureBytes,contract,options) {
+  return withTelemetryPhase('native-prepare', () => inputArtifactImpl(fixtureBytes,contract,options));
+}
+function inputArtifactImpl(fixtureBytes,contract,options) {
   if(!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(contract)) throw new Error('unsupported contract name: '+contract);
   const self=options.selfAddress===undefined?'':` self ${BigInt(options.selfAddress)}`;
   const key=sourceHash(Buffer.concat([fixtureBytes,Buffer.from(JSON.stringify({contract,self,format:3}))]));

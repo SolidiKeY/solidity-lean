@@ -29,6 +29,7 @@
 | `Bridge/SolidityBridge/RoadmapV15/P10/InvocationEnvironmentControls.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
 | `Bridge/SolidityBridge/RoadmapV15/P10/PublishedShifts.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
 | `Bridge/SolidityBridge/RoadmapV15/P10/PublishedShiftsControls.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
+| `Examples/Goals/BytesEndpoint.lean` | Exact legacy scalar-stage acceptance/refusal classifications, selected assembly provenance and unchanged selected-code fault premises; not full-endpoint acceptance or a normal-completion contract. |
 | `Examples/Backend/BytesFullMachine/FixedLayout.lean` | Default-local acceptance and intrinsic write at arbitrary frame base; refutes a universal word-bounded fixed `32*b` layout without asserting byte agreement. |
 | `Backend/Passes/Bytes/FullMachine/Intrinsic.lean`, `Backend/Passes/Bytes/FullMachine/SourceIntrinsic.lean` | Intrinsic: Existing intrinsic compiler outcome projections: fault iff source divergence and zero pending skip on success; no byte-entry or byte-execution claim. SourceIntrinsic: H2944 lossless pairing of existing typed source and intrinsic results, with exact equality and unchanged conditional intrinsic compatibility; no byte-entry premise or full agreement claim. |
 | `Examples/Backend/BytesFullMachine/Intrinsic.lean` | Negative intrinsic outcome controls: source divergence cannot have intrinsic success, and success cannot retain a positive pending skip. |
@@ -144,6 +145,7 @@
 | `Examples/Goals/YulAcceptedCompilesWithArtifact.lean` | The pinned `#roadmap_goal` check for `yulAcceptedCompilesWithArtifact` and its `YulArtifact` controls. |
 | `Examples/Goals/ProseRatioRuleSound.lean` | The pinned `#roadmap_goal` check for `proseRatioRuleSound` and its `ProseRatio` controls. |
 | `Goals.lean`, `Tools/Goal.lean`, `Examples/Goals.lean` | Roadmap `@[goal]` definitions, the attribute and `#roadmap`, and pinned output, respectively. |
+| `Goals/Pins.lean` | Explicit H503 statement digest rows, checked by the reference goal-pin elaborator. |
 | `Goals/IntrinsicStorage.lean` | The storage/preimage strengthening `intrinsicStorageAccounting` (`is0-intrinsic-session`) of the intrinsic-session goal: `IntrinsicSession.Laws` plus `StorageLaws` (concrete `View.stored`, `FrameInputs`, `call_inputs`, `create_inputs` over `IntrinsicStorage.Preimages`). |
 | `Examples/Goals/IntrinsicStorage.lean` | The pinned open `#roadmap_goal` check for `intrinsicStorageAccounting`, with storage layout and preimage controls. |
 | `AuditData/RegenerationSound.lean` | Soundness of the audit-data finite regeneration check. |

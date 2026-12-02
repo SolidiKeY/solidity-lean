@@ -5,6 +5,25 @@ namespace Solidity.Examples.ElabTotal.HoistBranchCongruence
 
 open Solidity ElabAgree
 
+open ElabCallHeight
+
+/-- The right-hand call selects the generated-list arm; its height can tie the input. -/
+example :
+    let right := RawExpr.call "f" []
+    let body := [RawStmt.decl (.named "bool") "flag" (some (.bool true)),
+      .ite (.unop .not (.name "flag")) [.assign (.name "flag") right] []]
+    right.hasCall = true ∧ ElabLoopMeasure.listCount body = 0 ∧
+      ElabV2.listHeight body = height (.binop .or (.bool true) right) := by
+  refine ⟨?_, shortCircuitBody_measure .or (.bool true) (.call "f" []) "flag"⟩
+  simp [RawExpr.hasCall, RawExpr.any]
+
+/-- The copy request retains both conditional branches and drops the outer expression level. -/
+example :
+    ElabV2.listHeight [.ite (.bool true)
+      [.assign (.name "result") (.num 1)] [.assign (.name "result") (.num 2)]] <
+      height (.ternary (.bool true) (.num 1) (.num 2)) := by
+  exact ConditionalBody.height_lt (.copy "result") (Nat.le_refl _)
+
 variable [FreshNames]
 
 /-- Short-circuit hoisting passes only a boolean declaration and the guarded
