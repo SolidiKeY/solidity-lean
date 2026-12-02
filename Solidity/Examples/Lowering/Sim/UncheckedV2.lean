@@ -187,3 +187,44 @@ private def check (pipeline : Roadmap.Pipeline) (x y expected : Int) : Bool :=
 
 #print axioms UncheckedV2.power_simulates
 end Solidity.Examples.Lowering.Sim.UncheckedV2.Power
+
+namespace Solidity.Examples.Lowering.Sim.UncheckedV2.SignedQuotRem
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Lowering.V07 Solidity.Lowering.G16.Arithmetic Source.SemanticsExamples
+
+private def t : Source.IntTy := SignedWidthCasts.ty 8 (by decide)
+
+/-- Boundary executions of the complete guarded assignment, not producer admission. -/
+private def check (pipeline : Roadmap.Pipeline) (rem : Bool) (x y : Int)
+    (expected : Option Int) : Bool :=
+  let src : Source.EMState E0 [.int t, .int t] :=
+    (.cons (Source.intWrap t x) (.cons (Source.intWrap t y) .nil), s0)
+  let tgt : State (default : Contract) [.val .int, .val .int] :=
+    ((State.init default).push (integerValue t (t.wrap y) (t.wrap_mem y))).push
+      (integerValue t (t.wrap x) (t.wrap_mem x))
+  let statement := UncheckedV2.quotientBlock (E := E0) (R := []) (M := false)
+    t rem .here .here (.there .here) (.inl rfl)
+  let operand := Solidity.Lowering.G16.Arithmetic.SignedQuotRem.operand
+    (C := default) (Γ := [.val .int, .val .int]) 8 (by decide) rem false .here (.there .here)
+  let program := operand.code.join (.cons (.assignLocal .here
+    (Solidity.Lowering.G16.Arithmetic.SignedQuotRem.value 8 (by decide) rem
+      (.simple (.local .here)) (.simple (.local (.there .here))))) .nil)
+  let sourceResult := match (Source.execS (G0 pipeline) F0 10 0 none statement src.1).run
+      (.nil, src.2) with
+    | (.ok (.normal ls), _) => expected == (ls.get .here).key
+    | (.error (.revert data), _) => expected.isNone && data == Source.panicData .divZero
+    | _ => false
+  let targetResult := match program.runF 0 tgt with
+    | .ok out => expected == some (TEnv.get .here out.st.env).val
+    | .error halt => expected.isNone && halt == THalt.ofData (Source.panicData .divZero)
+  sourceResult && targetResult
+
+/-- info: true -/
+#guard_msgs in
+#eval IO.println (reprStr ([Roadmap.Pipeline.legacy, .viaIR].all fun p =>
+  check p false (-128) (-1) (some (-128)) && check p true (-128) (-1) (some 0) &&
+  check p false (-128) 0 none && check p true (-128) 0 none &&
+  check p false (-7) 3 (some (-2)) && check p true (-7) 3 (some (-1))))
+
+#print axioms UncheckedV2.signed_quotrem_simulates
+end Solidity.Examples.Lowering.Sim.UncheckedV2.SignedQuotRem
