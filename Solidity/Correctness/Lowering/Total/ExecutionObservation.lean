@@ -2,6 +2,7 @@ import Solidity.Source.ExecutionObservation
 import Solidity.Source.AssumptionV2.Recursive
 import Solidity.Semantics.ExecutionObservation
 import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Correctness.Lowering.Total.SemanticAdapter
 import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 
 /-! Additive observation exports for the statement owner's adapter. These
@@ -91,7 +92,7 @@ end Solidity.Correctness.Lowering.Total.ExecutionObservation
 namespace Solidity.Correctness.Lowering.Total.AnnotationInputProposal
 
 /-- H4176 input aliases, retaining annotations and every actual execution input.
-The specification-dependent signatures await the statement owner's DraftV3. -/
+The adapter uses local expansions of these unchanged public aliases. -/
 abbrev Input := LoopExhaustionReference.Program
 abbrev Env (a : Input) := SourceExecution a.erase
 abbrev execute (a : Input) := LoopExhaustionReference.execute a
@@ -150,6 +151,43 @@ theorem true_legacy_final_iff (s : SourceProgram) (label : String)
     exact matched
   · intro matched
     exact ⟨_, rfl, matched⟩
+
+/-- Actual H4176 matching through a true annotation is exactly frozen Final
+at the preceding horizon, including the exhausted-target case. No Source input,
+policy faithfulness, termination or matching premise is assumed. -/
+theorem true_legacy_matches_iff (spec : Specification) (s : SourceProgram) (label : String)
+    (e : SourceExecution s) (n : Nat) {C Γ Δ H}
+    (rel : Simulation.StateRelation s.env C)
+    (m : Lowering.V07.ContextMap s.before Γ) (m' : Lowering.V07.ContextMap s.after Δ)
+    (emb : Thin Γ Δ) (tgt : TRes (Out C H Δ)) :
+    Matches spec ((LoopExhaustionReference.Program.ofSource s).assume label (.bool true))
+      rel m m' emb e (n + 1) tgt ↔
+        Simulation.Final (s := s) rel m m' emb e.glob e.frame (e.result n) tgt := by
+  have noRefusal : ¬ LoopExhaustionReference.Exhausted (execute
+      ((LoopExhaustionReference.Program.ofSource s).assume label (.bool true)) e (n + 1)) := by
+    intro refused
+    have noOrdinary := (LoopExhaustionReference.forget_none_iff_exhausted _).mpr refused
+    rw [true_legacy_forget] at noOrdinary
+    cases noOrdinary
+  have ordinary := true_legacy_final_iff s label e n rel m m' emb tgt
+  cases tgt with
+  | ok out =>
+    exact ⟨fun h => ordinary.mp h.2, fun h => ⟨noRefusal, ordinary.mpr h⟩⟩
+  | error halt =>
+    cases halt <;> try exact ⟨fun h => ordinary.mp h.2, fun h => ⟨noRefusal, ordinary.mpr h⟩⟩
+    have reject : ¬ Simulation.Final (s := s) rel m m' emb e.glob e.frame
+        (e.result n) (.error .exhausted : TRes (Out C H Δ)) := by
+      rcases e.result n with ⟨result, state⟩
+      cases result with
+      | ok out => cases out <;> exact id
+      | error halt =>
+        cases halt with
+        | revert data =>
+          cases data <;> simp only [Simulation.Final, THalt.ofData, reduceCtorEq,
+            false_and, or_self, not_false_eq_true]
+        | stuck _ => exact id
+        | timeout => exact id
+    exact ⟨fun h => (noRefusal h).elim, fun h => (reject h).elim⟩
 
 /-- A true annotated empty program completes with its entire original state,
 for arbitrary runtime plan, calldata knowledge, placeholder and later horizon. -/
