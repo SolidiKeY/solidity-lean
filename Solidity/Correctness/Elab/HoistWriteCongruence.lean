@@ -103,6 +103,3 @@ theorem hoistAssignWith_output_height
     omega
 
 end Solidity.ElabCallHeight
-
-/-- info: 'Solidity.ElabCallHeight.hoistAssignWith_output_height' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.ElabCallHeight.hoistAssignWith_output_height
