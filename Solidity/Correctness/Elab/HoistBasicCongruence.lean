@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.HoistCongruence
+import Solidity.Syntax.Elab.MeasureV2
 
 namespace Solidity.ElabAgree
 
@@ -77,5 +78,59 @@ theorem hoistWith_modular_agree (rc rd : ElabRec C) (sc : ElabScope) (op : ModOp
       pure (.modular op a b k) := rfl
   hoist_callback_goals hlift
   all_goals first | exact hir | exact hmod | exact hlegacy
+
+open ElabCallHeight
+
+/-- The direct operand arms, named initialization and modular arithmetic
+agree once their smaller Hoist entries agree in the same scope. The argument
+lists in the modular arm use the production argument traversal. -/
+theorem hoistWith_basic_agree_below (rc rd : ElabRec C) (sc : ElabScope) (e : RawExpr)
+    (basic : match e with
+      | .field .. | .index .. | .incDec .. | .newArr .. | .named .. | .modular .. => True
+      | _ => False)
+    (below : ∀ a, WellFoundedRelation.rel (ElabV2.rank C (.hoist a) sc)
+        (ElabV2.rank C (.hoist e) sc) → Agree sc (rc.hoist a) (rd.hoist a)) :
+    Agree sc (hoistWith C {rc with hoistArgs := hoistArgsWith C rc.hoist} e)
+      (hoistWith C {rd with hoistArgs := hoistArgsWith C rd.hoist} e) := by
+  have smaller (a : RawExpr) (h : height a < height e) :=
+    below a (ElabV2.rank_hoist C sc (.inl h))
+  cases e <;> try contradiction
+  case field =>
+    apply hoistWith_field_agree
+    apply smaller
+    simp only [height]
+    omega
+  case index =>
+    apply hoistWith_index_agree <;> apply smaller <;> simp only [height] <;> omega
+  case incDec =>
+    apply hoistWith_incDec_agree
+    apply smaller
+    simp only [height]
+    omega
+  case newArr =>
+    apply hoistWith_newArr_agree
+    apply smaller
+    simp only [height]
+    omega
+  case named f ns args =>
+    apply hoistWith_named_agree
+    apply smaller
+    simpa only [List.map_map, Function.comp_apply] using named_request_lt C f ns args
+  case modular op a b k =>
+    have operands (x : RawExpr) (hx : x = a ∨ x = b ∨ x = k) :
+        Agree sc (rc.hoist x) (rd.hoist x) := by
+      apply smaller
+      rcases hx with rfl | rfl | rfl <;> simp only [height] <;> omega
+    apply hoistWith_modular_agree
+    · apply hoistArgsWith_agree
+      intro x hx
+      exact operands x (by simpa only [List.mem_cons, List.not_mem_nil, or_false] using hx)
+    · exact operands k (.inr (.inr rfl))
+    · apply hoistArgsWith_agree
+      intro x hx
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with hb | ha
+      · exact operands x (.inr (.inl hb))
+      · exact operands x (.inl ha)
 
 end Solidity.ElabAgree
