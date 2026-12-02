@@ -31,6 +31,8 @@ axiom-pin-tests	node --test scripts/check-axiom-pins.test.mjs tests/h62/item5/st
 w0-tooling	python3 -B tests/h62/item5/statement-graph/test_w0_tooling.py -v
 doc-paths	bash scripts/check-doc-paths.sh
 doc-navigation	python3 scripts/check-doc-navigation.py
+doc-lint-snapshot-test	python3 -B Solidity/DocLint/test_snapshot.py
+doc-lint-snapshot	python3 -B Solidity/DocLint/snapshot.py
 axiom-pins	node scripts/check-axiom-pins.mjs
 layers	node scripts/check-layers.mjs
 roots	bash scripts/coord-tools/register.sh --check

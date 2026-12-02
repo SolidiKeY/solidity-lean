@@ -13,6 +13,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python3 -m unittest discover -s scripts/check-prose-budget-tests
+      - run: python3 -B Solidity/DocLint/test_snapshot.py
+      - run: python3 -B Solidity/DocLint/snapshot.py
       - run: |
           case "$PROSE_BASE" in
             ''|0000000000000000000000000000000000000000)
