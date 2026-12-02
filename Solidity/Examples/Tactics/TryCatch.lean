@@ -294,9 +294,9 @@ theorem selfCall_noCallback : ¬ ValidT .noCallback selfCall := by
         ?exit ?resume rfl .nil nofun) .nil))
   case exit => trivial
   case resume => trivial
-  have H2 := H _ ExecF.nil
-  simp only [COut.after, holdsC, holds] at H2
-  exact absurd H2 (by with_unfolding_all decide)
+  have hNilBranch := H _ ExecF.nil
+  simp only [COut.after, holdsC, holds] at hNilBranch
+  exact absurd hNilBranch (by with_unfolding_all decide)
 
 /-- With the invariant the callee keeps, the honest reading proves what the
 invariant gives: `pingKeepsInv` under `noCallback`, the same derivation. -/
