@@ -495,4 +495,49 @@ theorem emptyScope_successful_metadata_gap (mode : OFMode) :
   have impossible := selected.1
   cases impossible
 
+/-- The prior selected annotation survives exactly in the additive decoder. -/
+theorem emptyCaller_preserves_selection (unchecked : Bool) :
+    AnnotationInputProposal.decodeEmptyCaller (emptyScopeRequest unchecked) =
+      some (LoopExhaustionReference.Program.ofSource (emptyScopeDecoded unchecked)) :=
+  (emptyScope_associated_pipeline unchecked).2.decodeEmptyCaller
+
+/-- Actual empty caller success and annotated selection with arbitrary return
+slots and overflow overrides, in both arithmetic scopes. -/
+theorem emptyCaller_metadata_control (unchecked : Bool)
+    (returns : Option (List String)) (overflow : Option OFMode) :
+    let r := { emptyScopeRequest unchecked with input.returnSlots := returns, input.scope.overflow := overflow }
+    r.Succeeds ∧ AnnotationInputProposal.decodeEmptyCaller r =
+      some (LoopExhaustionReference.Program.ofSource (emptyScopeDecoded unchecked)) := by
+  dsimp only
+  exact ⟨⟨_, _, _, _, AnnotationInputProposal.empty_caller_pipeline _ rfl rfl⟩, rfl⟩
+
+/-- The demonstrated successful metadata gap is covered by this DISTINCT
+annotated decoder; the earlier decoder's failure remains unchanged. -/
+theorem emptyCaller_repairs_metadata_gap (mode : OFMode) :
+    let r := { emptyScopeRequest true with input.returnSlots := some [], input.scope.overflow := some mode }
+    AnnotationInputProposal.decodeWithEmptyScope r = none ∧
+      AnnotationInputProposal.decodeEmptyCaller r =
+        some (LoopExhaustionReference.Program.ofSource (emptyScopeDecoded true)) :=
+  ⟨(emptyScope_successful_metadata_gap mode).2.1,
+    (emptyCaller_metadata_control true (some []) (some mode)).2⟩
+
+/-- The new metadata case has local correspondence with EVERY actual pipeline
+and cannot refuse at ANY horizon of ANY actual Source execution. Context maps
+and related initial pairs still do not supply a totality or Bound certificate. -/
+theorem emptyCaller_metadata_correspondence (unchecked : Bool)
+    (returns : Option (List String)) (overflow : Option OFMode)
+    (spec : AnnotationInputProposal.Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C) :
+    let r := { emptyScopeRequest unchecked with input.returnSlots := returns, input.scope.overflow := overflow }
+    let a := LoopExhaustionReference.Program.ofSource (emptyScopeDecoded unchecked)
+    (∀ m : Lowering.V07.ContextMap a.erase.before r.context.ctx,
+      ∀ o after parts p, r.pipeline o after parts p →
+        ∃ m' emb, AnnotationInputProposal.SimulatesAt spec rel a p m m' emb) ∧
+    ∀ (e : AnnotationInputProposal.Env a) n,
+      ¬ LoopExhaustionReference.Exhausted (AnnotationInputProposal.execute a e n) := by
+  have selected := (emptyCaller_metadata_control unchecked returns overflow).2
+  exact ⟨fun m _ _ _ _ pipeline =>
+    AnnotationInputProposal.decodeEmptyCaller_simulates selected spec rel m pipeline,
+    AnnotationInputProposal.decodeEmptyCaller_never_refused selected⟩
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation

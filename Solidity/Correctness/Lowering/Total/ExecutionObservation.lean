@@ -478,4 +478,61 @@ theorem empty_caller_pipeline (r : Request) (caller : r.callee = none)
     rw [elabStmtsP_nil]
     rfl
 
+/-- Additive annotated decoder for empty caller syntax toward
+`Solidity.Goals.lowerLoopsCorrect`. Return slots and overflow overrides need no
+operation-level interpretation for nil; actual context/local decoding remains
+mandatory. This partial candidate does not change any existing decoder. -/
+def decodeEmptyCaller (r : Request) : Option Input :=
+  if r.callee.isNone && r.input.raw.isEmpty then do
+    let ctx ← Decode.context r
+    let L ← Decode.locals r.input.before.locals.1
+    pure (LoopExhaustionReference.Program.ofSource (emptyScopeSource r ctx L))
+  else none
+
+/-- Exact Source-controlled selection frontier, retaining annotated identity.
+No pipeline receipt or target behavior is used to select the Source input. -/
+theorem decodeEmptyCaller_eq_some {r : Request} {a : Input} :
+    decodeEmptyCaller r = some a ↔ r.callee = none ∧ r.input.raw = [] ∧
+      ∃ ctx L, Decode.context r = some ctx ∧
+        Decode.locals r.input.before.locals.1 = some L ∧
+        a = LoopExhaustionReference.Program.ofSource (emptyScopeSource r ctx L) := by
+  cases hc : r.callee <;> cases hr : r.input.raw <;>
+    cases hctx : Decode.context r <;> cases hl : Decode.locals r.input.before.locals.1 <;>
+    simp [decodeEmptyCaller, hc, hr, hctx, hl, eq_comm]
+
+/-- Every previously selected empty input is retained exactly; this extends
+the partial association without replacing it or closing full coverage. -/
+theorem EmptyScopeAssociated.decodeEmptyCaller {r : Request} {a : Input}
+    (selected : EmptyScopeAssociated r a) : decodeEmptyCaller r = some a := by
+  obtain ⟨frontier, ctx, L, hctx, hl, eq⟩ := selected
+  simp only [emptyScopeCase, Bool.and_eq_true, Option.isNone_iff_eq_none,
+    List.isEmpty_iff] at frontier
+  exact decodeEmptyCaller_eq_some.mpr ⟨frontier.1.1.1, frontier.2, ctx, L, hctx, hl, eq⟩
+
+/-- Every selected annotated input matches every actual empty caller pipeline
+locally, with all runtime inputs and the existing related-pair premises intact.
+No positional initial-totality or coupled-refinement certificate is supplied. -/
+theorem decodeEmptyCaller_simulates {r : Request} {a : Input}
+    (selected : decodeEmptyCaller r = some a) (spec : Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C)
+    (m : Lowering.V07.ContextMap a.erase.before r.context.ctx)
+    {o after parts p} (pipeline : r.pipeline o after parts p) :
+    ∃ m' emb, SimulatesAt spec rel a p m m' emb := by
+  obtain ⟨caller, empty, ctx, L, _, _, rfl⟩ := decodeEmptyCaller_eq_some.mp selected
+  have hp := empty_pipeline_program caller empty pipeline
+  subst p
+  exact ⟨m, Thin.refl, emptyScopeSource_simulates r ctx L spec rel m⟩
+
+/-- Decoded legacy inputs cannot refuse at any horizon for any actual runtime
+input. Timeout at zero is included and is not identified with exhaustion. -/
+theorem decodeEmptyCaller_never_refused {r : Request} {a : Input}
+    (selected : decodeEmptyCaller r = some a) (e : Env a) (n : Nat) :
+    ¬ LoopExhaustionReference.Exhausted (execute a e n) := by
+  obtain ⟨_, _, ctx, L, _, _, rfl⟩ := decodeEmptyCaller_eq_some.mp selected
+  have ordinary := LoopExhaustionReference.legacy_compatibility (emptyScopeSource r ctx L) e n
+  intro refused
+  have absent := (LoopExhaustionReference.forget_none_iff_exhausted _).mpr refused
+  rw [ordinary] at absent
+  cases absent
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
