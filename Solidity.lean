@@ -4024,7 +4024,6 @@ import Solidity.Source.Agreement.PrimitiveSlotAssign
 import Solidity.Source.Agreement.PrimitiveSlotReverse
 import Solidity.Source.Agreement.PrimitiveTypes
 import Solidity.Source.AssumptionV2.Execution
-import Solidity.Source.AssumptionV2.ModifierTraversal
 import Solidity.Source.AssumptionV2.Provenance
 import Solidity.Source.AssumptionV2.Recursive
 import Solidity.Source.AssumptionV2.Stability
