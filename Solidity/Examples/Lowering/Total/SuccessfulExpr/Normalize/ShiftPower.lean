@@ -1063,4 +1063,57 @@ example (T : Decode.Tables) (R : Registry) (ctx : Source.Ctx) :
   · cases unchanged
   · exact ⟨t, original, folded, spelled, infer 0, inferFolded 0, eval⟩
 
+-- A non-existing carrier exercises the real binary/negation grammar closure.
+private def rationalHalfInput (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Decode.SuccessfulExpr.Input T R C rationalHalfRaw rationalHalfSource :=
+  .binary rfl (.existing (.num 1)) (.existing (.num 2))
+private def rationalMixedInput (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Decode.SuccessfulExpr.Input T R C rationalMixedRaw rationalMixedSource :=
+  .binary rfl (.binary rfl (rationalHalfInput C T R) (rationalHalfInput C T R))
+    (.binary rfl (.binary rfl (.existing (.num 6)) (.neg (.existing (.num 3)))) (.existing (.num 1)))
+private def rationalAnyTyped (ctx : Source.Ctx) :
+    Typed ctx rationalMixedSource (.rational (Q.ofInt (-3))) := .const rfl rfl rfl
+
+-- No Source constant-success receipt is passed to these new facts.
+example (T : Decode.Tables) (R : Registry) (ctx : Source.Ctx) {τ : STy}
+    (d : Typed ctx rationalMixedSource τ) :
+    ∃ q, rationalMixedSource.const = some q ∧ τ = .rational q ∧
+      HEq d.toR (RExpr.const (E := ctx.env) (Γ := ctx.tys) q) :=
+  constRat_typed_constant (rationalMixedSpelling T R) rfl d
+example (T : Decode.Tables) (R : Registry) (ctx : Source.Ctx) :
+    (Typed.inferN 1 ctx rationalHalfSource).isSome = rationalHalfSource.const.isSome :=
+  constRat_infer_isSome 0 (rationalHalfSpelling T R) rfl
+example (C : Contract) (T : Decode.Tables) (R : Registry) (ctx : Source.Ctx) :
+    ∃ t, ∃ folded : Typed ctx t (.rational (Q.ofInt (-3))),
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.unop .neg (.num 3)) t) ∧
+      Typed.inferN 1 ctx t = some ⟨.rational (Q.ofInt (-3)), folded⟩ ∧
+      (rationalAnyTyped ctx).toR = folded.toR ∧
+      (∀ (mode : Decode.AnnotatedExpr.Mode) (G : Glob ctx.env) (F : Fr) (fuel : Nat)
+        (plan : FailureExecution.RuntimePlan) (known : Bool),
+        (Decode.AnnotatedExpr.Expr.mk (rationalAnyTyped ctx).toR mode).eval G F fuel plan known =
+          (Decode.AnnotatedExpr.Expr.mk folded.toR mode).eval G F fuel plan known) :=
+  foldConst_input_inferN_preserves C 0 (rationalMixedInput C T R) rfl rfl
+
+-- Outside the raw-rational fragment, Source procedural inference can succeed
+-- with no Source constant. The whole Input theorem keeps this wrapping carrier.
+private def wrappingFoldRaw : RawExpr := .binop .addW (.call "byte" [.num 2]) (.call "byte" [.num 2])
+private def wrappingFoldSource : Syn .expr := .addSub .add (byteSyntax 2) (byteSyntax 2)
+private def wrappingFoldInput (C : Contract) (T : Decode.Tables) :
+    Decode.SuccessfulExpr.Input T [byteEntry] C wrappingFoldRaw wrappingFoldSource :=
+  .wrapping .add (.existing (.claimed rfl rfl)) (.existing (.claimed rfl rfl))
+private def wrappingFoldTyped : Typed Γ wrappingFoldSource (.int IntTy.u8) :=
+  ((Typed.inferN 6 Γ wrappingFoldSource).get (by rfl)).2
+example : wrappingFoldRaw.constRat? = none := rfl
+example : wrappingFoldSource.const = none := rfl
+example : (Typed.inferN 6 Γ wrappingFoldSource).isSome = true := rfl
+example (C : Contract) (T : Decode.Tables) :
+    ∃ t, ∃ folded : Typed Γ t (.int IntTy.u8),
+      Nonempty (Decode.SuccessfulExpr.Input T [byteEntry] C wrappingFoldRaw t) ∧
+      Typed.inferN 6 Γ t = some ⟨.int IntTy.u8, folded⟩ ∧ wrappingFoldTyped.toR = folded.toR ∧
+      (∀ (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr) (fuel : Nat)
+        (plan : FailureExecution.RuntimePlan) (known : Bool),
+        (Decode.AnnotatedExpr.Expr.mk wrappingFoldTyped.toR mode).eval G F fuel plan known =
+          (Decode.AnnotatedExpr.Expr.mk folded.toR mode).eval G F fuel plan known) :=
+  foldConst_input_inferN_preserves C 5 (wrappingFoldInput C T) rfl rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
