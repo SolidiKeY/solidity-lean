@@ -4252,4 +4252,55 @@ theorem inferN_external {c name ts σs dn fd ps rs n} {dc : Typed Γ c (.contrac
   change extDispatch dc da = _
   exact extDispatch_success dc da selected signature
 
+def externalValueSpelling (c : Syn .expr) (name : String) (v : Syn .expr) (ts : Syn (.list .expr)) : Syn .expr :=
+  .call (.callOptions (.member c name) (.namedArg "value" v) .nil) (.positional ts)
+private def extValueDispatch {c name v ts σs dn σ} (dc : Typed Γ c (.contract dn))
+    (dv : Typed Γ v σ) (da : Source.TypedArgs Γ ts σs) :
+    Option (Source.Inferred Γ (externalValueSpelling c name v ts)) :=
+  if fit : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true then
+    match selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs with
+    | [d] => match signature : d.fnSig Γ.env, payable : d.fnMut with
+      | some (ps, rs), some .payable => some ⟨_, .extCallValue dc dv fit da selected signature payable⟩
+      | _, _ => none
+    | _ => none
+  else none
+private theorem extValueDispatch_success {c name v ts σs dn σ fd ps rs}
+    (dc : Typed Γ c (.contract dn)) (dv : Typed Γ v σ) (da : Source.TypedArgs Γ ts σs)
+    (fit : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true)
+    (selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs = [fd])
+    (signature : fd.fnSig Γ.env = some (ps, rs)) (payable : fd.fnMut = some .payable) :
+    extValueDispatch (name := name) dc dv da =
+      some ⟨STy.ret rs, .extCallValue dc dv fit da selected signature payable⟩ := by
+  unfold extValueDispatch
+  rw [dif_pos fit]
+  split
+  · rename_i result actualSelected
+    cases List.singleton_inj.mp (actualSelected.symm.trans selected)
+    split
+    · rename_i actual actualSignature actualPayable
+      cases Option.some.inj (actualSignature.symm.trans signature)
+      rfl
+    · simp_all
+  · simp_all
+/-- Value options use their actual direct branch: receiver, value and arguments
+are inferred at the same predecessor horizon, with the original payable guard. -/
+theorem inferN_externalValue {c name v ts σs dn σ fd ps rs n}
+    {dc : Typed Γ c (.contract dn)} {dv : Typed Γ v σ} {da : Source.TypedArgs Γ ts σs}
+    (receiver : Typed.inferN n Γ c = some ⟨.contract dn, dc⟩)
+    (value : Typed.inferN n Γ v = some ⟨σ, dv⟩)
+    (arguments : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (fit : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true)
+    (selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs = [fd])
+    (signature : fd.fnSig Γ.env = some (ps, rs)) (payable : fd.fnMut = some .payable) :
+    Typed.inferN (n + 1) Γ (externalValueSpelling c name v ts) =
+      some ⟨STy.ret rs, .extCallValue dc dv fit da selected signature payable⟩ := by
+  show (Typed.inferN n Γ c >>= _) = _
+  rw [receiver]
+  change (Typed.inferN n Γ v >>= _) = _
+  rw [value]
+  change (Source.TypedArgs.inferN n Γ ts >>= _) = _
+  rw [arguments]
+  change extValueDispatch dc dv da = _
+  exact extValueDispatch_success dc dv da fit selected signature payable
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
