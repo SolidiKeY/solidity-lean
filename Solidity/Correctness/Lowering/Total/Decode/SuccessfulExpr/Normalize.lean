@@ -3974,4 +3974,91 @@ theorem orderNamed_claimed_abiDecode_infer_eval {funs f args es entry g x ts σ 
   intro G F fuel plan known
   rfl
 
+private def abiMember : Source.AbiKind → String
+  | .encode => "encode" | .encodePacked => "encodePacked"
+  | .encodeWithSelector => "encodeWithSelector" | .encodeWithSignature => "encodeWithSignature"
+private theorem abiMember_ofMember {name kind} (member : Source.AbiKind.ofMember name = some kind) :
+    name = abiMember kind := by
+  unfold Source.AbiKind.ofMember at member
+  split at member <;> first | (cases Option.some.inj member; rfl) | cases member
+private def abiDispatch (Γ : Source.Ctx) (g name : String) (ts : Syn (.list .expr))
+    (σs : List STy) (da : Source.TypedArgs Γ ts σs) :
+    Option (Source.Inferred Γ (.call (.member (.ident g) name) (.positional ts))) :=
+  match hr : Γ.resolve g, hk : Source.AbiKind.ofMember name with
+  | some (.builtin .abi), some kind =>
+    if allowed : kind.argsOK Γ.isBase Γ.mapFree σs = true then some ⟨_, .abiEncode hr hk da allowed⟩ else none
+  | _, _ => none
+private theorem abiDispatch_success {g name ts σs kind} (da : Source.TypedArgs Γ ts σs)
+    (resolved : Γ.resolve g = some (.builtin .abi)) (member : Source.AbiKind.ofMember name = some kind)
+    (allowed : kind.argsOK Γ.isBase Γ.mapFree σs = true) :
+    abiDispatch Γ g name ts σs da = some ⟨.bytes .memory, .abiEncode resolved member da allowed⟩ := by
+  unfold abiDispatch
+  split
+  · rename_i result actualResolve actualMember
+    cases Option.some.inj (actualMember.symm.trans member)
+    simpa only [allowed, ↓reduceDIte]
+  · simp_all
+private theorem inferN_abiEncode {g name ts σs kind n} {da : Source.TypedArgs Γ ts σs}
+    (resolved : Γ.resolve g = some (.builtin .abi)) (member : Source.AbiKind.ofMember name = some kind)
+    (child : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (allowed : kind.argsOK Γ.isBase Γ.mapFree σs = true) :
+    Typed.inferN (n + 1) Γ (.call (.member (.ident g) name) (.positional ts)) =
+      some ⟨.bytes .memory, .abiEncode resolved member da allowed⟩ := by
+  have spelling := abiMember_ofMember member
+  subst name
+  cases kind <;>
+    (show (Source.TypedArgs.inferN n Γ ts >>= _) = _
+     rw [child]
+     change (abiDispatch Γ g _ ts σs da).orElse _ = _
+     rw [abiDispatch_success da resolved member allowed]
+     rfl)
+
+/-- Encoding uses all four actual ABI members and their original argument guards.
+The real argument-container slot retains the complete independent mode function. -/
+theorem orderNamed_claimed_abiEncode_infer_eval {funs f args es entry g name ts σs kind n}
+    {da : Source.TypedArgs Γ ts σs}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.call (.member (.ident g) name) (.positional ts)))
+    (resolved : Γ.resolve g = some (.builtin .abi)) (member : Source.AbiKind.ofMember name = some kind)
+    (child : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (allowed : kind.argsOK Γ.isBase Γ.mapFree σs = true)
+    (mode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.call (.member (.ident g) name) (.positional ts)) (.bytes .memory) :=
+      .abiEncode resolved member da allowed
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.bytes .memory) :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => mode)⟩
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.call (.member (.ident g) name) (.positional ts)) ∧
+      Typed.inferN (n + 1) Γ (.call (.member (.ident g) name) (.positional ts)) = some ⟨.bytes .memory, dt⟩ ∧
+      (AnnotatedExpr.Term.expr built.erase).at [0] = some (.args da.toR) ∧
+      built.mode.child 0 = mode ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known (.bytes .memory) (do
+          let vs ← AnnotatedExpr.evalArgs G {F with checked := ambient} fuel mode da.toR plan known
+          let data ← match kind, vs with
+            | .encode, vs => Source.encodeVals {F with checked := ambient} fuel false vs
+            | .encodePacked, vs => Source.encodeVals {F with checked := ambient} fuel true vs
+            | .encodeWithSelector, .cons s vs => do
+              let sel := (← Source.getV (← Source.convRV {F with checked := ambient} fuel (.fixedBytes 4 (by decide)) s)).bytesOf
+              pure (sel ++ (← Source.encodeVals {F with checked := ambient} fuel false vs))
+            | .encodeWithSignature, .cons s vs => do
+              let sig ← Source.bytesOfRV {F with checked := ambient} fuel s
+              pure ((Source.wordBytes (G.fixed.hash sig)).take 4 ++ (← Source.encodeVals {F with checked := ambient} fuel false vs))
+            | _, _ => Source.EM.halt (.stuck "abi arguments")
+          pure (.val (← Source.allocRef (Source.Data.bytes data))))) := by
+  dsimp only
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, inferN_abiEncode resolved member child allowed, rfl, rfl, ?_⟩
+  intro G F fuel plan known
+  simp only [Typed.toR, AnnotatedExpr.Expr.eval, AnnotatedExpr.Expr.erase, AnnotatedExpr.evalE,
+    AnnotatedExpr.Mode.node_root, AnnotatedExpr.Mode.child_node]
+  congr 1
+  congr 1
+  funext vs
+  cases kind <;> cases vs <;> rfl
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
