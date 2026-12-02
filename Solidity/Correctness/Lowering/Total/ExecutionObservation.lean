@@ -429,4 +429,110 @@ theorem emptyScopeAssociated_not_assume (r : Request) (a : Input) (label : Strin
     | _ => false) eq
   cases distinct
 
+/-- Every actual caller pipeline with empty raw syntax places the intrinsic
+empty program, independently of locals, memo, return slots and scope metadata.
+This equation supplies a compiler endpoint for `Solidity.Goals.lowerLoopsCorrect`,
+not decoder coverage or a semantic admission restriction. -/
+theorem empty_pipeline_program {r : Request} {o after parts p}
+    (caller : r.callee = none) (empty : r.input.raw = [])
+    (pipeline : r.pipeline o after parts p) : p = ⟨r.context.ctx, .nil⟩ := by
+  letI : FreshNames := r.input.names
+  obtain ⟨produced, elaborated, placed⟩ := pipeline
+  simp only [Request.success, caller, SuccessfulProductionRun, empty] at produced
+  rw [lowerLoops, lowerList.eq_def] at produced
+  have raw : o.raw = [] :=
+    (congrArg (fun x => x.1.1) (Except.ok.inj produced)).symm
+  rw [raw, elabStmtsP_nil] at elaborated
+  have noParts : parts = [] :=
+    (congrArg (fun x => x.1.1) (Except.ok.inj elaborated)).symm
+  rw [noParts] at placed
+  exact (Except.ok.inj placed).symm
+
+/-- Every actual pipeline of a Source-selected empty input has local
+correspondence. All runtime inputs remain quantified inside SimulatesAt;
+related initial pairs are its existing premises, not a totality certificate. -/
+theorem EmptyScopeAssociated.pipeline_simulates {r : Request} {a : Input}
+    (selected : EmptyScopeAssociated r a) (spec : Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C)
+    (m : Lowering.V07.ContextMap a.erase.before r.context.ctx)
+    {o after parts p} (pipeline : r.pipeline o after parts p) :
+    ∃ m' emb, SimulatesAt spec rel a p m m' emb := by
+  obtain ⟨frontier, ctx, L, _, _, rfl⟩ := selected
+  simp only [emptyScopeCase, Bool.and_eq_true, Option.isNone_iff_eq_none,
+    List.isEmpty_iff] at frontier
+  have hp := empty_pipeline_program frontier.1.1.1 frontier.2 pipeline
+  subst p
+  exact ⟨m, Thin.refl, emptyScopeSource_simulates r ctx L spec rel m⟩
+
+/-- Actual empty caller pipeline existence, retaining arbitrary metadata and
+both complete checker-state layers; no totalized elaborator is assumed. -/
+theorem empty_caller_pipeline (r : Request) (caller : r.callee = none)
+    (empty : r.input.raw = []) :
+    r.pipeline ⟨[], r.input.before⟩ r.input.before [] ⟨r.context.ctx, .nil⟩ := by
+  letI : FreshNames := r.input.names
+  refine ⟨?_, ?_, rfl⟩
+  · simp only [Request.success, caller, SuccessfulProductionRun, empty]
+    rw [lowerLoops, lowerList.eq_def]
+    rfl
+  · simp only [Request.elabScope, Request.elabState, caller]
+    rw [elabStmtsP_nil]
+    rfl
+
+/-- Additive annotated decoder for empty caller syntax toward
+`Solidity.Goals.lowerLoopsCorrect`. Return slots and overflow overrides need no
+operation-level interpretation for nil; actual context/local decoding remains
+mandatory. This partial candidate does not change any existing decoder. -/
+def decodeEmptyCaller (r : Request) : Option Input :=
+  if r.callee.isNone && r.input.raw.isEmpty then do
+    let ctx ← Decode.context r
+    let L ← Decode.locals r.input.before.locals.1
+    pure (LoopExhaustionReference.Program.ofSource (emptyScopeSource r ctx L))
+  else none
+
+/-- Exact Source-controlled selection frontier, retaining annotated identity.
+No pipeline receipt or target behavior is used to select the Source input. -/
+theorem decodeEmptyCaller_eq_some {r : Request} {a : Input} :
+    decodeEmptyCaller r = some a ↔ r.callee = none ∧ r.input.raw = [] ∧
+      ∃ ctx L, Decode.context r = some ctx ∧
+        Decode.locals r.input.before.locals.1 = some L ∧
+        a = LoopExhaustionReference.Program.ofSource (emptyScopeSource r ctx L) := by
+  cases hc : r.callee <;> cases hr : r.input.raw <;>
+    cases hctx : Decode.context r <;> cases hl : Decode.locals r.input.before.locals.1 <;>
+    simp [decodeEmptyCaller, hc, hr, hctx, hl, eq_comm]
+
+/-- Every previously selected empty input is retained exactly; this extends
+the partial association without replacing it or closing full coverage. -/
+theorem EmptyScopeAssociated.decodeEmptyCaller {r : Request} {a : Input}
+    (selected : EmptyScopeAssociated r a) : decodeEmptyCaller r = some a := by
+  obtain ⟨frontier, ctx, L, hctx, hl, eq⟩ := selected
+  simp only [emptyScopeCase, Bool.and_eq_true, Option.isNone_iff_eq_none,
+    List.isEmpty_iff] at frontier
+  exact decodeEmptyCaller_eq_some.mpr ⟨frontier.1.1.1, frontier.2, ctx, L, hctx, hl, eq⟩
+
+/-- Every selected annotated input matches every actual empty caller pipeline
+locally, with all runtime inputs and the existing related-pair premises intact.
+No positional initial-totality or coupled-refinement certificate is supplied. -/
+theorem decodeEmptyCaller_simulates {r : Request} {a : Input}
+    (selected : decodeEmptyCaller r = some a) (spec : Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C)
+    (m : Lowering.V07.ContextMap a.erase.before r.context.ctx)
+    {o after parts p} (pipeline : r.pipeline o after parts p) :
+    ∃ m' emb, SimulatesAt spec rel a p m m' emb := by
+  obtain ⟨caller, empty, ctx, L, _, _, rfl⟩ := decodeEmptyCaller_eq_some.mp selected
+  have hp := empty_pipeline_program caller empty pipeline
+  subst p
+  exact ⟨m, Thin.refl, emptyScopeSource_simulates r ctx L spec rel m⟩
+
+/-- Decoded legacy inputs cannot refuse at any horizon for any actual runtime
+input. Timeout at zero is included and is not identified with exhaustion. -/
+theorem decodeEmptyCaller_never_refused {r : Request} {a : Input}
+    (selected : decodeEmptyCaller r = some a) (e : Env a) (n : Nat) :
+    ¬ LoopExhaustionReference.Exhausted (execute a e n) := by
+  obtain ⟨_, _, ctx, L, _, _, rfl⟩ := decodeEmptyCaller_eq_some.mp selected
+  have ordinary := LoopExhaustionReference.legacy_compatibility (emptyScopeSource r ctx L) e n
+  intro refused
+  have absent := (LoopExhaustionReference.forget_none_iff_exhausted _).mpr refused
+  rw [ordinary] at absent
+  cases absent
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
