@@ -1250,4 +1250,51 @@ example (S : Source.Ctx) : ∃ sd, Source.StmtD.inferSimple S (k := .body) [("b"
   obtain ⟨d, child⟩ := infer_capture S [] "b" .bool (Syn.ident "b").nodes.length
   exact ScalarKind.boolean.infer_decl_conversion S [("b", .bool)] "se1" child rfl
 
+-- Named references preserve duplicates and unprefixed rows that shapeUnder would drop.
+private def referenceHeadRows : List (String × Nat) := [("[]", 256), ("[]", 256), ("kept", 7)]
+#guard match result (.name "a") [("a", .alias (.array .uint) referenceHeadRows)] with
+  | .ok (.name "a", locals, 1) => locals == [("a", .alias (.array .uint) referenceHeadRows)]
+  | _ => false
+#guard match result (.name "a") [("a", .mem (.array .uint) referenceHeadRows)] with
+  | .ok (.name "a", locals, 1) => locals == [("a", .mem (.array .uint) referenceHeadRows)]
+  | _ => false
+-- A canonical fresh-name early return precedes memory-map refusal.
+#guard match result (.name "a") [("a", .mem (.mapping .uint .uint) referenceHeadRows)] with
+  | .error _ => true | .ok _ => false
+#guard match result (.name "mv0") [("mv0", .mem (.mapping .uint .uint) referenceHeadRows)] with
+  | .ok (.name "mv0", locals, 1) => locals == [("mv0", .mem (.mapping .uint .uint) referenceHeadRows)]
+  | _ => false
+#guard match (captureExpr C (.name "mv0")).runFrom
+  { funs := [], mutableFreshNames := ["mv0"] }
+  ([("mv0", .mem (.mapping .uint .uint) referenceHeadRows)], 1) with
+  | .error _ => true | .ok _ => false
+
+/-- The actual retained alias run supplies child inference; nominal identity stays in the context. -/
+example : RetainedContext [("a", .alias (.array .uint) referenceHeadRows)]
+    [("a", .array .storage udvtTy none)] ∧
+    ∃ d, Typed.infer (nominalS.at [("a", .array .storage udvtTy none)]) (.ident "a") =
+      some ⟨.array .storage udvtTy none, d⟩ := by
+  have input : RetainedContext [("a", .alias (.array .uint) referenceHeadRows)]
+      [("a", .array .storage udvtTy none)] :=
+    .cons _ (.storage C nominalS (.array (udvtWitness .storage)) (by decide)) .nil
+  have h := capture_alias_head_correspondence C nominalS [] "a" (.array .uint)
+    referenceHeadRows [] (.array .storage udvtTy none) input { funs := [] } 1 {}
+    ([], .name "a") [("a", .alias (.array .uint) referenceHeadRows)] 1 {}
+    (capture_alias_head C "a" (.array .uint) referenceHeadRows [] { funs := [] } 1 {})
+  exact h.2.2.2.2
+
+/-- The actual retained mem run supplies child inference; nominal identity stays in the context. -/
+example : RetainedContext [("a", .mem (.array .uint) referenceHeadRows)]
+    [("a", .array .calldata udvtTy none)] ∧
+    ∃ d, Typed.infer (nominalS.at [("a", .array .calldata udvtTy none)]) (.ident "a") =
+      some ⟨.array .calldata udvtTy none, d⟩ := by
+  have input : RetainedContext [("a", .mem (.array .uint) referenceHeadRows)]
+      [("a", .array .calldata udvtTy none)] :=
+    .cons _ (.memory C nominalS .calldata (Or.inr rfl) (.array (udvtWitness .calldata)) (by decide)) .nil
+  have h := capture_mem_head_correspondence C nominalS [] "a" (.array .uint)
+    referenceHeadRows [] (.array .calldata udvtTy none) input { funs := [] } 1 {} rfl
+    ([], .name "a") [("a", .mem (.array .uint) referenceHeadRows)] 1 {}
+    (capture_mem_head C "a" (.array .uint) referenceHeadRows [] { funs := [] } 1 {} rfl)
+  exact h.2.2.2.2
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
