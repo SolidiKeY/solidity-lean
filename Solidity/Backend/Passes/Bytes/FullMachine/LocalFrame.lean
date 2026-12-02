@@ -287,4 +287,54 @@ theorem recoverLocal_store {C : Contract} {Γ : Ctx} {p : PrimTy}
 #print axioms recoverLocal_store
 
 
+/-- Two local updates are recovered from the same reached memory, threading the
+first recovered state into the second decode. Coincident locals are updated in
+order, so the second value wins. The locals may have different primitive
+types. Disjoint byte images are a local layout obligation, not a restriction on
+accepted source programs; no global layout or operand provenance is supplied. -/
+theorem recoverLocal_pair {C : Contract} {Γ : Ctx} {p q : PrimTy}
+    (snapshot : Solidity.State C Γ) (i : Idx Γ (.val p)) (j : Idx Γ (.val q))
+    (value : p.Denote) (other : q.Denote)
+    (before after : List UInt8) (s : State) (address destination : Scalar.Word)
+    (tail : Scalar.Stack) (capacity : tail.length + 3 ≤ 1024)
+    (separate : address.toNat + 32 ≤ destination.toNat ∨
+      destination.toNat + 32 ≤ address.toNat) :
+    let addresses := [address, destination]
+    let values := [Scalar.encodeValue p value, Scalar.encodeValue q other]
+    let code := before ++ (encode (WordSequence.code addresses) ++ after)
+    let initial := s.withControl ⟨before.length, values ++ tail⟩
+    let final := WordSequence.result s (before.length + 68) addresses values tail
+    checkedAdvance 4 code initial = some (final, none) ∧
+      ((recoverLocal snapshot i address final).bind fun updated =>
+        recoverLocal updated j destination final) =
+          some ((snapshot.setLocal i value).setLocal j other) ∧
+      ∀ observation : ByteObservation,
+        ObservesBytes code initial observation ↔ ObservesBytes code final observation := by
+  intro addresses values code initial final
+  have length : values.length = addresses.length := rfl
+  have room : values.length + tail.length + 1 ≤ 1024 := by
+    change 2 + tail.length + 1 ≤ 1024
+    omega
+  have first : Environment.readMemory final.data.memory address.toNat 32 =
+      Semantics.wordBytes (Scalar.encodeValue p value).toNat := by
+    apply WordSequence.image_at s.data.memory [] [destination]
+      [] [Scalar.encodeValue q other] address (Scalar.encodeValue p value) rfl
+    intro d member
+    have same : d = destination := by simpa only [List.mem_singleton] using member
+    subst d
+    exact separate
+  have second : Environment.readMemory final.data.memory destination.toNat 32 =
+      Semantics.wordBytes (Scalar.encodeValue q other).toNat := by
+    apply WordSequence.image_at s.data.memory [address] []
+      [Scalar.encodeValue p value] [] destination (Scalar.encodeValue q other) rfl
+    intro d member
+    cases member
+  refine ⟨WordSequence.placed before after s addresses values tail length room, ?_, ?_⟩
+  · rw [recoverLocal_image snapshot i address final value first, Option.bind_some]
+    exact recoverLocal_image (snapshot.setLocal i value) j destination final other second
+  · intro observation
+    exact WordSequence.observes_iff before after s addresses values tail length room observation
+
+#print axioms recoverLocal_pair
+
 end Solidity.Backend.Passes.Bytes.FullMachine.V2.LocalFrame
