@@ -20,3 +20,25 @@ open Solidity.Correctness.Lowering.Total.SemanticAdapter.DraftV3
 #check Solidity.Correctness.Lowering.Total.LowerLoopsCorrectContractV2
 
 end Solidity.Examples.Lowering.Total.SemanticAdapter
+
+/-! The annotation-preserving interface keeps the frozen obligation explicit.
+These are signature checks, not witnesses for the proposed contract. -/
+namespace Solidity.Examples.Lowering.Total.SemanticAdapter.AnnotationInput
+open Solidity.Correctness.Lowering.Total.AnnotationInputProposal
+
+#check Specification
+#check Matches
+#check SimulatesAt
+#check InitialMatching
+#check Bound
+#check ProposedContract
+#check RetainedObligations
+#check ProposedContract.productionCoverage
+#check ProposedContract.sourceExecutions
+#check ProposedContract.sourceResources
+#check ProposedContract.legacyPolicy
+#check ProposedContract.sourceProjection
+#check ProposedContract.initial
+#check ProposedContract.bound
+
+end Solidity.Examples.Lowering.Total.SemanticAdapter.AnnotationInput
