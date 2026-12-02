@@ -570,4 +570,50 @@ example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
 example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     errorBoundRun [] sc st memo = .error "`E` takes 1 arguments, given 0" := rfl
 
+/-- The two local production stages, specialized to the declared error `E`. -/
+private def requireErrorBoundRun (c : RawExpr) (args : List RawExpr) (self : Bool) :
+    ElabM RawStmt := do
+  let converted ← errorBoundRun args
+  if (lookupBy "E" errorBoundContract.errors).isNone then
+    pure (RawStmt.requireReason c (.call "E" converted))
+  else do
+    let total ← converted.allM (canDiscardArg errorBoundContract)
+    pure (if self then RawStmt.ite c (if total then [] else [.eval converted])
+        [.revertErr "E" converted]
+      else if total then RawStmt.require c else RawStmt.requireWith c converted)
+
+/-- A call argument cannot be discarded. Both retention settings preserve its
+explicit evaluation; the successful local execution witnesses the composed bound. -/
+example (c : RawExpr) (self : Bool) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    let args := [RawExpr.call "f" []]
+    let out := if self then RawStmt.ite c [.eval args] [.revertErr "E" args]
+      else RawStmt.requireWith c args
+    requireErrorBoundRun c args self sc st memo = .ok ((out, st), memo) ∧
+      (ElabV2.stmtHeight out ≤ ElabV2.stmtHeight (.requireErr c "E" args) + 19 ∧
+        ElabLoopMeasure.stmtCount out = 0 ∧ CalleeKernel.stmtWeight out ≤ 4) := by
+  constructor
+  · rfl
+  · exact ElabV3.requireErr_preprocess_observed_bounds errorBoundContract c "E" _ self
+      sc st memo _ st memo (by rfl)
+
+/-- A numeric argument is actually discarded on the success branch, while
+retained failure data still contains its converted value. -/
+example (c : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    requireErrorBoundRun c [.num 7] true sc st memo =
+        .ok ((.ite c [] [.revertErr "E" [.num 7]], st), memo) ∧
+      requireErrorBoundRun c [.num 7] false sc st memo = .ok ((.require c, st), memo) := by
+  have hs (Γ : NCtx) : synth errorBoundContract Γ (.num 7) =
+      .ok (.val .uint (.simple (.lit 7 (by decide)))) := by
+    rw [synth]
+    rfl
+  have hd : canDiscardArg errorBoundContract (.num 7) = pure true := by
+    funext sc st memo
+    simp only [canDiscardArg, hs]
+    rfl
+  have ha : errorBoundRun [.num 7] = pure [.num 7] := rfl
+  have he : (lookupBy "E" errorBoundContract.errors).isNone = false := rfl
+  constructor <;>
+    simp only [requireErrorBoundRun, ha, pure_bind, he, Bool.false_eq_true, ↓reduceIte,
+      List.allM, hd, pure_bind] <;> rfl
+
 end Solidity.Examples.ElabTotalMeasureV3

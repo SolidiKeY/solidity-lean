@@ -1271,4 +1271,52 @@ theorem errorArgs_observed_height (C : Contract) (e : String) (args : List RawEx
       exact ElabControlProof.obs_lift (fun out h => errorArgs_conversion_height C Γ d args out h)
     next => exact ElabControlProof.obs_throw
 
+/-- Compose guarded argument conversion with the actual discardability test
+and custom-error lowering. `self` is the already captured retention flag; the
+bound is uniform in it. This covers the local two-stage computation, not the
+preceding statement-entry transformations or a recursive-call decrease. -/
+theorem requireErr_preprocess_observed_bounds (C : Contract) (c : RawExpr)
+    (e : String) (args : List RawExpr) (self : Bool) :
+    ElabControlProof.Obs ((match lookupBy e C.errors with
+        | none => pure args
+        | some d =>
+          if d.params.length == args.length then do
+            let Γ ← ctx
+            (d.params.zip args).mapM (fun ((n, _), a) =>
+              ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a))
+          else throw s!"`{e}` takes {d.params.length} arguments, given {args.length}") >>= fun converted => do
+      if (lookupBy e C.errors).isNone then
+        pure (RawStmt.requireReason c (.call e converted))
+      else do
+        let total ← converted.allM (canDiscardArg C)
+        pure (if self then RawStmt.ite c (if total then [] else [.eval converted])
+            [.revertErr e converted]
+          else if total then RawStmt.require c else RawStmt.requireWith c converted))
+      (fun out => ElabV2.stmtHeight out ≤ ElabV2.stmtHeight (.requireErr c e args) + 19 ∧
+        ElabLoopMeasure.stmtCount out = 0 ∧ CalleeKernel.stmtWeight out ≤ 4) := by
+  refine ElabControlProof.obs_bind (β := RawStmt) (errorArgs_observed_height C e args) ?_
+  intro converted hc
+  have hh : ElabV2.stmtHeight (.requireErr c e converted) ≤
+      ElabV2.stmtHeight (.requireErr c e args) + 10 := by
+    simp only [ElabV2.stmtHeight, RawStmt.exprs, ElabCallHeight.heights]
+    omega
+  have bound (total : Bool) :
+      let out := if (lookupBy e C.errors).isNone then RawStmt.requireReason c (.call e converted)
+        else if self then RawStmt.ite c (if total then [] else [.eval converted])
+            [.revertErr e converted]
+        else if total then RawStmt.require c else RawStmt.requireWith c converted
+      ElabV2.stmtHeight out ≤ ElabV2.stmtHeight (.requireErr c e args) + 19 ∧
+        ElabLoopMeasure.stmtCount out = 0 ∧ CalleeKernel.stmtWeight out ≤ 4 := by
+    have hl := requireErr_lower_bounds C c e converted self total
+    exact ⟨by omega, hl.2⟩
+  split
+  next h =>
+    apply ElabControlProof.obs_pure
+    simpa only [h, Bool.false_eq_true, ↓reduceIte] using bound false
+  next h =>
+    apply ElabControlProof.obs_any
+    intro total
+    apply ElabControlProof.obs_pure
+    simpa only [h, Bool.false_eq_true, ↓reduceIte] using bound total
+
 end Solidity.ElabV3
