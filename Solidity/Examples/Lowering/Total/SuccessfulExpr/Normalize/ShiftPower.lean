@@ -638,4 +638,65 @@ example (mode : Decode.AnnotatedExpr.Mode) (G : Glob positionalStructΓ.env) (F 
     (positionalStructBuilt mode).eval G F 1 = EM.halt .timeout := rfl
 example : Typed.inferN 3 positionalStructΓ (.call (.ident "S") (.positional (.cons (Decode.num 0) .nil))) = none := rfl
 
+-- A selected spelling consumes the transformed list, not the original payload.
+private def aliasOriginal : List RawExpr :=
+  [.call "missing" [], .call "addmod" [.num 1, .num 2, .num 3]]
+private def aliasOutput : List RawExpr :=
+  [.call "missing" [], .modular .addmod (.num 1) (.num 2) (.num 3)]
+private def aliasEntry (source : Syn .expr) : CallSpelling :=
+  ⟨"#alias", fun | [_, .modular ..] => some source | _ => none⟩
+
+example (source : Syn .expr) : (aliasEntry source).spell aliasOriginal = none := rfl
+example (source : Syn .expr) : (aliasEntry source).spell aliasOutput = some source := rfl
+example : Typed.inferN 8 Γ (.call (.ident "missing") (.positional .nil)) = none := rfl
+example (T : Decode.Tables) (source : Syn .expr) :
+    Decode.Calls.expr T [aliasEntry source] (.call "#alias" aliasOriginal) = none := rfl
+
+-- Neither data child is required to infer: the selected Source child is generated.
+example (T : Decode.Tables) (v : Bool) :
+    ∃ dt : Typed Γ (.call (.ident "assert") (.positional (.cons (.lit (.bool v)) .nil))) (.tuple []),
+      (RawExpr.call "#alias" aliasOriginal).orderNamed [] = .ok (.call "#alias" aliasOutput) ∧
+      ExprX T [aliasEntry (.call (.ident "assert") (.positional (.cons (.lit (.bool v)) .nil)))]
+        (.call "#alias" aliasOutput) (.call (.ident "assert") (.positional (.cons (.lit (.bool v)) .nil))) ∧
+      Typed.inferN 3 Γ (.call (.ident "assert") (.positional (.cons (.lit (.bool v)) .nil))) = some ⟨.tuple [], dt⟩ ∧
+      (assertBuilt v).erase = dt.toR ∧
+      (∀ path, (assertBuilt v).mode (0 :: path) = true) := by
+  have h := orderNamed_claimed_call_builtin_infer_eval (Γ := Γ) (T := T)
+    (R := [aliasEntry (.call (.ident "assert") (.positional (.cons (.lit (.bool v)) .nil)))])
+    (funs := []) (f := "#alias") (args := aliasOriginal) (es := aliasOutput)
+    (da := assertArgs v) (n := 2) (feature := "assertBuiltin")
+    rfl rfl rfl rfl rfl rfl rfl rfl (fun _ => true) false
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1⟩
+
+-- Raw arity two does not identify the two Source arguments: the first payload
+-- is an untypable call and the second is a different modular computation.
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt : Typed positionalΓ (.call (.ident "f") (.positional positionalTerms)) (.tuple []),
+      (RawExpr.call "#alias" aliasOriginal).orderNamed [] = .ok (.call "#alias" aliasOutput) ∧
+      ExprX T [aliasEntry (.call (.ident "f") (.positional positionalTerms))]
+        (.call "#alias" aliasOutput) (.call (.ident "f") (.positional positionalTerms)) ∧
+      Typed.inferN 4 positionalΓ (.call (.ident "f") (.positional positionalTerms)) = some ⟨.tuple [], dt⟩ ∧
+      (positionalBuilt mode).erase = dt.toR ∧
+      (∀ path, (positionalBuilt mode).mode (0 :: path) = mode path) := by
+  have h := orderNamed_claimed_call_internal_infer_eval (Γ := positionalΓ) (T := T)
+    (R := [aliasEntry (.call (.ident "f") (.positional positionalTerms))])
+    (funs := []) (f := "#alias") (args := aliasOriginal) (es := aliasOutput)
+    (da := positionalArgs) (fd := positionalDecl) (n := 3)
+    rfl rfl rfl rfl rfl rfl rfl mode false
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1⟩
+
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt : Typed positionalStructΓ (.call (.ident "S") (.positional (.cons (.lit (.bool true)) .nil))) (.struct .memory ⟨none, "S"⟩),
+      (RawExpr.call "#alias" aliasOriginal).orderNamed [] = .ok (.call "#alias" aliasOutput) ∧
+      ExprX T [aliasEntry (.call (.ident "S") (.positional (.cons (.lit (.bool true)) .nil)))]
+        (.call "#alias" aliasOutput) (.call (.ident "S") (.positional (.cons (.lit (.bool true)) .nil))) ∧
+      Typed.inferN 3 positionalStructΓ (.call (.ident "S") (.positional (.cons (.lit (.bool true)) .nil))) = some ⟨_, dt⟩ ∧
+      (∀ path, (positionalStructBuilt mode).mode (0 :: path) = mode path) := by
+  have h := orderNamed_claimed_call_struct_infer_eval (Γ := positionalStructΓ) (T := T)
+    (R := [aliasEntry (.call (.ident "S") (.positional (.cons (.lit (.bool true)) .nil)))])
+    (funs := []) (f := "#alias") (args := aliasOriginal) (es := aliasOutput)
+    (da := positionalStructArgs) (n := 2) (fs := [("a", .bool)])
+    rfl rfl rfl rfl rfl rfl rfl rfl rfl mode false
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
