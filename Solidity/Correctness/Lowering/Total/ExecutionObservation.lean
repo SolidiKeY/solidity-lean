@@ -367,4 +367,66 @@ theorem emptyScopeSource_simulates (r : Request) (ctx : Source.Ctx)
   rintro ⟨receipt, impossible⟩
   cases impossible
 
+/-- A partial Source-controlled association candidate for the empty-input case
+of `Solidity.Goals.lowerLoopsCorrect`. Exact annotated identity is selected from
+request syntax/context/locals alone. This is not the full admitted association. -/
+def EmptyScopeAssociated (r : Request) (a : Input) : Prop :=
+  emptyScopeCase r = true ∧ ∃ ctx L,
+    Decode.context r = some ctx ∧ Decode.locals r.input.before.locals.1 = some L ∧
+      a = LoopExhaustionReference.Program.ofSource (emptyScopeSource r ctx L)
+
+/-- The selected annotation is unique, not merely unique up to erasure. -/
+theorem EmptyScopeAssociated.unique {r : Request} {a b : Input}
+    (ha : EmptyScopeAssociated r a) (hb : EmptyScopeAssociated r b) : a = b := by
+  obtain ⟨_, ctx, L, hc, hl, rfl⟩ := ha
+  obtain ⟨_, ctx', L', hc', hl', rfl⟩ := hb
+  have ec := Option.some.inj (hc.symm.trans hc')
+  have el := Option.some.inj (hl.symm.trans hl')
+  cases ec; cases el; rfl
+
+/-- On the new decoder frontier, association yields the exact decoded erasure.
+No pipeline success or target observation chooses the annotation. -/
+theorem EmptyScopeAssociated.decode_new {r : Request} {a : Input}
+    (ha : EmptyScopeAssociated r a) (missing : Decode.decode r = none) :
+    decodeWithEmptyScope r = some a.erase := by
+  obtain ⟨hc, ctx, L, hctx, hl, rfl⟩ := ha
+  exact (decodeWithEmptyScope_new missing).mpr ⟨hc, ctx, L, hctx, hl, rfl⟩
+
+/-- Every newly decoded empty Source result has an exactly selected annotated
+input. This coverage statement is restricted to the additive fallback frontier. -/
+theorem emptyScopeAssociated_new_iff {r : Request} {s : SourceProgram}
+    (missing : Decode.decode r = none) :
+    (∃ a, EmptyScopeAssociated r a ∧ a.erase = s) ↔
+      decodeWithEmptyScope r = some s := by
+  constructor
+  · rintro ⟨a, ha, rfl⟩
+    exact ha.decode_new missing
+  · intro decoded
+    obtain ⟨hc, ctx, L, hctx, hl, rfl⟩ := (decodeWithEmptyScope_new missing).mp decoded
+    exact ⟨_, ⟨hc, ctx, L, hctx, hl, rfl⟩, rfl⟩
+
+/-- Selected empty inputs cannot refuse at any horizon, including zero, for
+EVERY actual runtime input. This follows from execution, not assumed matching. -/
+theorem EmptyScopeAssociated.never_refused {r : Request} {a : Input}
+    (ha : EmptyScopeAssociated r a) (e : Env a) (n : Nat) :
+    ¬ LoopExhaustionReference.Exhausted (execute a e n) := by
+  obtain ⟨_, ctx, L, _, _, rfl⟩ := ha
+  have ordinary := LoopExhaustionReference.legacy_compatibility
+    (emptyScopeSource r ctx L) e n
+  intro refused
+  have absent := (LoopExhaustionReference.forget_none_iff_exhausted _).mpr refused
+  rw [ordinary] at absent
+  cases absent
+
+/-- Equal erasure does not permit inserting an assumption into the selected
+input. Annotation identity is part of association even for a true guard. -/
+theorem emptyScopeAssociated_not_assume (r : Request) (a : Input) (label : String)
+    (guard : Source.RExpr a.env a.before .bool) :
+    ¬ EmptyScopeAssociated r (a.assume label guard) := by
+  rintro ⟨_, ctx, L, _, _, eq⟩
+  have distinct := congrArg (fun p : Input => match p.items with
+    | .legacy _ => true
+    | _ => false) eq
+  cases distinct
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
