@@ -43,6 +43,21 @@ example [FreshNames] (C : Contract) (z a b : String) :
     Solidity.elabStmtP C (.assign (.name z) (.binop .addW (.name a) (.name b))) :=
   elabStmtP_explicitWord C .addW z a b (Or.inl rfl)
 
+example (C : Contract) (n : Nat) (s : SStmt C) :
+    (mapAssignment C n s).Γ = s.Γ ∧ (mapAssignment C n s).Γ' = s.Γ' :=
+  mapAssignment_context C n s
+example [FreshNames] (C : Contract) (r : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
+    (((assignmentMapped C r (Solidity.elabStmtP C (.assign (.name "z") r))).run sc).run st).run m =
+      (do let ((p, st'), m') ← (((Solidity.elabStmtP C (.assign (.name "z") r)).run sc).run st).run m
+          pure ((p.map (mapAssignment C (widthIn C st.1 r)), st'), m')) :=
+  assignmentMapped_run C r _ sc st m
+example [FreshNames] (C : Contract) (kind : RawExpr → ElabM AbiKind)
+    (mem : RawExpr → ElabM (SProg C × String)) (emit : List RawStmt → ElabM (SProg C))
+    (args : List RawExpr) (marks : List (Option AbiKind)) (sel : Option RawExpr) :
+    abiEncodeNestedWithLayout? C kind mem (fun _ _ _ ss => emit ss) args marks sel =
+      abiEncodeNested? C kind mem emit args marks sel :=
+  abiEncodeNestedWithLayout_default C kind mem emit args marks sel
+
 -- Complete default action: return/error and both state layers, without input restrictions.
 example [FreshNames] (C : Contract) (rc : ElabRec C) (e : RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
@@ -94,7 +109,7 @@ private def loopPreparation (prepared : Bool) : Except String Unit := do
   | .error msg => msg.endsWith "and is evaluated again each iteration"
   | _ => false)
 
--- The occupied-name defect remains; root atomic explicit-W captures are now retained.
+-- Atomic entry repairs retain occupied names and original explicit-W captures.
 private def captureState (versioned : Bool) (n : Nat) (raw := [assignment]) (occupied := true) : Except String Nat :=
   letI : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
   let C : Contract := { vars := [] }
@@ -107,12 +122,17 @@ private def captureState (versioned : Bool) (n : Nat) (raw := [assignment]) (occ
 #guard (match captureState false 256 with | .ok 0 => true | _ => false)
 #guard (match captureState true 256 with | .ok 0 => true | _ => false)
 #guard (match captureState false 8 with | .ok 0 => true | _ => false)
-#guard (match captureState true 8 with | .error e => e == "se0 is already declared, or names a state variable" | _ => false)
+#guard (match captureState true 8 with | .ok 0 => true | _ => false)
 #guard (match captureState false 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false with | .ok _ => true | _ => false)
 #guard (match captureState true 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false,
   captureState false 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false with
   | .ok actual, .ok expected => actual == expected
   | _, _ => false)
+
+#guard (match captureState false 8 [.block [assignment]], captureState true 8 [.block [assignment]] with
+  | .ok 0, .ok 0 => true | _, _ => false)
+#guard (match captureState false 8 [.ite (.bool true) [assignment] []], captureState true 8 [.ite (.bool true) [assignment] []] with
+  | .ok 0, .ok 0 => true | _, _ => false)
 
 -- Public helper export has no width, canonicality or admission premise.
 #check @updateStmt_context
@@ -135,7 +155,7 @@ theorem touch_then {C : Contract} {Γ : Ctx} {p q : PrimTy}
 -- Executable regressions traverse the actual lowering, elaboration and placement
 -- computations. They are intrinsic-run checks, not Source simulation or EVM claims.
 private def execute (unc : Bool) (p : PrimTy) (width : Nat) (av bv : Int) (body : List RawStmt)
-    (funs : List (Solidity.Name × FunDecl) := []) (order : EvalOrder := {}) :
+    (funs : List (Solidity.Name × FunDecl) := []) (order : EvalOrder := {}) (occupied := false) (targetWidth : Option Nat := none) :
     Except String (Option THalt) :=
   letI : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
   do
@@ -144,11 +164,12 @@ private def execute (unc : Bool) (p : PrimTy) (width : Nat) (av bv : Int) (body 
       else throw "invalid test operand a"
     let operandB ← if h : p.inRange bv = true then pure (PrimTy.ofLit p bv h)
       else throw "invalid test operand b"
-    let locals : ECtx := [("z", .val p width), ("a", .val p width),
+    let locals : ECtx := [("z", .val p (targetWidth.getD width)), ("a", .val p width),
       ("b", .val p width)]
     let action : ElabM (SProg C) := do
       let lowered ← lowerLoops none body
-      Solidity.UncheckedEntryV2.elabStmtsP C lowered
+      Solidity.UncheckedEntryV2.elabStmtsP C
+        (if occupied then .decl (.named "int8") "se0" (some (.num 0)) :: lowered else lowered)
     let emitted ← action.runFrom' { funs := funs, unchecked := unc } (locals, 0)
     let ⟨_, code⟩ ← SProg.chain [.user "z", .user "a", .user "b"]
       [.val p, .val p, .val p] emitted
@@ -169,6 +190,14 @@ private def compound (op : BinOp) (expected : Int) : List RawStmt :=
   with | .ok none => true | _ => false)
 #guard (match execute true .uint 8 255 1
   [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), expectZ 0]
+  with | .ok none => true | _ => false)
+
+#guard (match execute true .int 8 127 1 [assignment, expectZ (-128)] [] {} true
+  with | .ok none => true | _ => false)
+#guard (match execute true .int 256 (2^255-1) 1 [assignment, expectZ (-(2^255))]
+  with | .ok none => true | _ => false)
+
+#guard (match execute true .int 8 127 1 [assignment, expectZ (-128)] [] {} false (some 256)
   with | .ok none => true | _ => false)
 
 -- An aliased read distinguishes the two supported operand schedules.

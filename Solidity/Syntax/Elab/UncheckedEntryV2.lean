@@ -374,18 +374,65 @@ private partial def callUnchecked (f : String) (args : List RawExpr)
     f args res resW targets ctor resNew selfFrame
 end
 
-/-- Select only from the original public entry input, before spelling changes.
-This selector is never installed in recursive/generated callbacks. -/
-private def originalWordAssignment : RawStmt → Bool
-  | .assign (.name _) (.binop op (.name _) (.name _)) =>
-    match op with
-    | .addW | .subW | .mulW | .powW => true
-    | _ => false
-  | _ => false
+/-- Repair only a typed root operation; operands and their evaluation order are retained. -/
+private def rootValue {Γ : Ctx} (n : Nat) : {p : PrimTy} → Val C Γ p → Val C Γ p
+  | _, .binop .add h hq a b => hq ▸ (wrappingValue n .add _ a b).getD (.binop .add h rfl a b)
+  | _, .binop .sub h hq a b => hq ▸ (wrappingValue n .sub _ a b).getD (.binop .sub h rfl a b)
+  | _, .binop .mul h hq a b => hq ▸ (wrappingValue n .mul _ a b).getD (.binop .mul h rfl a b)
+  | _, v => v
+
+/-- Keep every statement and guard; change only a write's root arithmetic value. -/
+def mapAssignment (n : Nat) : SStmt C → SStmt C
+  | ⟨Γ, _, .assignLocal i v⟩ => .of Γ (.assignLocal i (rootValue C n v))
+  | ⟨Γ, _, .assign l (.val v)⟩ => .of Γ (.assign l (.val (rootValue C n v)))
+  | ⟨Γ, _, .assignMem l (.val v)⟩ => .of Γ (.assignMem l (.val (rootValue C n v)))
+  | s => s
+
+omit [FreshNames] in
+/-- The caller context and intrinsic output context are unchanged. -/
+theorem mapAssignment_context (n : Nat) (s : SStmt C) :
+    (mapAssignment C n s).Γ = s.Γ ∧ (mapAssignment C n s).Γ' = s.Γ' := by
+  rcases s with ⟨Γ, Δ, stmt⟩
+  cases stmt <;> try exact ⟨rfl, rfl⟩
+  case assign l r => cases r <;> exact ⟨rfl, rfl⟩
+  case assignMem l r => cases r <;> exact ⟨rfl, rfl⟩
+
+/-- Validate and allocate exactly as before; use the original RHS width, not the target's. -/
+def assignmentMapped (r : RawExpr) (action : ElabM (SProg C)) : ElabM (SProg C) := do
+  let n := widthIn C (← ctx) r
+  return (← action).map (mapAssignment C n)
+
+/-- Complete success/error and both-state equation; no freshness or admission premise. -/
+theorem assignmentMapped_run (r : RawExpr) (action : ElabM (SProg C))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (((assignmentMapped C r action).run sc).run st).run memo =
+      (do let ((p, st'), memo') ← ((action.run sc).run st).run memo
+          pure ((p.map (mapAssignment C (widthIn C st.1 r)), st'), memo')) := rfl
 
 private def entryStmt (s : RawStmt) : ElabM (SProg C) :=
-  if originalWordAssignment s then Solidity.elabStmtP C s
-  else elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
+  match s with
+  | .assign (.name _) (r@(.binop op (.name _) (.name _))) =>
+    if op matches .addW | .subW | .mulW | .powW then Solidity.elabStmtP C s
+    else if op matches .add | .sub | .mul then assignmentMapped C r (Solidity.elabStmtP C s)
+    else elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
+  | _ => elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
+
+/-- Source control bodies retain original syntax; generated helper callbacks stay unchanged. -/
+private partial def controlEntry (s : RawStmt) : ElabM (SProg C) :=
+  if let .block b := s then elabBranchWith C controlEntry b
+  else if s matches .ite .. | .loop .. then do
+    let rc := { callbacks C (hoistUnchecked C) (stmtUnchecked C) (callUnchecked C) with
+      elabBranch := elabBranchWith C controlEntry
+      elabScope := elabScopeWith C (elabBranchWith C controlEntry) }
+    let Γ ← ctx
+    let s := match prepareStmt true s with
+      | .loop a c b => .loop a (signedWrapExpr C Γ c) b
+      | s => Id.run (s.mapExprsM (pure ∘ signedWrapExpr C Γ))
+    elabStmtPClosedWith C {rc with elabStmt1 := elabStmt1ClosedWith C rc} s
+  else entryStmt C s
+
+private def sourceEntry (s : RawStmt) : ElabM (SProg C) :=
+  if s matches .block .. | .ite .. | .loop .. then controlEntry C s else entryStmt C s
 
 omit [FreshNames] in
 /-- Singleton preparation has the same state-threaded sequence as the whole prepass. -/
@@ -405,12 +452,12 @@ theorem prepareList_sequence (emit : RawStmt → ElabM (SProg C)) (ss : List Raw
 
 /-- Single-statement entry with the same checked dispatch. -/
 def elabStmtP (s : RawStmt) : ElabM (SProg C) :=
-  inMode (entryStmt C s) (Solidity.elabStmtP C s)
+  inMode (sourceEntry C s) (Solidity.elabStmtP C s)
 
 /-- Entry after unchanged lowering: preprocess once before generated helpers;
 checked dispatch uses the original complete producer. -/
 def elabStmtsP (ss : List RawStmt) : ElabM (SProg C) :=
-  inMode (elabStmtsPWith C (entryStmt C) ss) (Solidity.elabStmtsP C ss)
+  inMode (elabStmtsPWith C (sourceEntry C) ss) (Solidity.elabStmtsP C ss)
 
 /-- Atomic explicit-word assignments retain the complete legacy action, including
 all captures, errors and both mutable state layers. No context or width premise. -/
@@ -419,7 +466,7 @@ theorem elabStmtP_explicitWord (op : BinOp) (z a b : String)
     elabStmtP C (.assign (.name z) (.binop op (.name a) (.name b))) =
       Solidity.elabStmtP C (.assign (.name z) (.binop op (.name a) (.name b))) := by
   rcases h with rfl | rfl | rfl | rfl <;> funext sc <;>
-    simp only [elabStmtP, inMode, entryStmt, originalWordAssignment] <;> split <;> rfl
+    simp only [elabStmtP, inMode, sourceEntry, entryStmt] <;> split <;> rfl
 
 /-- A checked single statement keeps the complete original computation. -/
 theorem elabStmtP_checked (s : RawStmt) (sc : ElabScope) (h : sc.unchecked = false) :
