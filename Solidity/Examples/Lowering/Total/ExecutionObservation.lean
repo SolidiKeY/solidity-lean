@@ -156,11 +156,9 @@ theorem true_nil_revert_mismatch {E R M k Γ C Δ} (label : String)
         ⟨E, R, M, k, Γ, Γ, .assume label (.bool true) (.legacy .nil)⟩ e 2) = some ordinary ∧
       Simulation.Final (s := ⟨E, R, M, k, Γ, Γ, .nil⟩) rel m m Thin.refl
         e.glob e.frame ordinary ((.cons .revert .nil : Prog C Δ Δ).run t) := by
-  rw [show 2 = 0 + 2 from rfl, AnnotationInputProposal.true_nil_result,
-    LoopExhaustionReference.forget_inject]
-  rintro ⟨ordinary, eq, matched⟩
-  cases Option.some.inj eq
-  exact matched
+  intro matched
+  exact (AnnotationInputProposal.true_legacy_final_iff
+    ⟨E, R, M, k, Γ, Γ, .nil⟩ label e 1 rel m m Thin.refl _).mp matched
 
 /-- The same underlying Source inputs match ordinarily under a true annotation,
 but have no ordinary projection under a false annotation with identical erasure. -/
@@ -222,7 +220,8 @@ theorem true_wrapper_mutation_control :
         (.error (.refused ⟨[uint], ⟨[], "entry"⟩, .bool false, G0 .legacy, F0, 8,
           none, true, (l1, s0), (l1, s0), by rfl⟩), (.nil, s0)) := by
   constructor
-  · rw [show 9 = 8 + 1 from rfl, AnnotationInputProposal.true_legacy_forget]
+  · rw [← AnnotationInputProposal.recursive_legacy_true_projection
+      incrementSource "entry" incrementInput 8 [3] [4] [5] []]
     rfl
   · rfl
 
