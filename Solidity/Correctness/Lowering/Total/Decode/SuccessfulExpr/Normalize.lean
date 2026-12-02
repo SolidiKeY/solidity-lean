@@ -51,6 +51,46 @@ theorem foldConst_hoist_error (C : Contract) [FreshNames] (rc : ElabRec C)
   rw [hfold]
   rfl
 
+/-- Successful raw rational evaluation always has a nonzero denominator.
+Division keeps its actual signed divisor numerator; positivity is not imposed. -/
+theorem constRat_den_ne_zero (e : RawExpr) {an ad : Int}
+    (run : e.constRat? = some (an, ad)) : ad ≠ 0 := by
+  cases e with
+  | num k =>
+    simp [RawExpr.constRat?] at run
+    rcases run with ⟨_, rfl⟩
+    omega
+  | unop op a =>
+    cases op <;> try (simp [RawExpr.constRat?] at run)
+    cases ha : a.constRat? with
+    | none => simp [RawExpr.constRat?, ha] at run
+    | some pair =>
+      rcases pair with ⟨na, da⟩
+      have nonzero := constRat_den_ne_zero a ha
+      simp [RawExpr.constRat?, ha] at run
+      exact run.2 ▸ nonzero
+  | binop op a b =>
+    cases ha : a.constRat? with
+    | none => simp [RawExpr.constRat?, ha] at run
+    | some pair =>
+      rcases pair with ⟨na, da⟩
+      cases hb : b.constRat? with
+      | none => simp [RawExpr.constRat?, ha, hb] at run
+      | some pair =>
+        rcases pair with ⟨nb, db⟩
+        have left := constRat_den_ne_zero a ha
+        have right := constRat_den_ne_zero b hb
+        cases op <;> try (simp [RawExpr.constRat?, ha, hb] at run)
+        case add | sub | mul => exact run.2 ▸ Int.mul_ne_zero left right
+        case div =>
+          by_cases zero : nb = 0
+          · simp [RawExpr.constRat?, ha, hb, zero] at run
+          · simp [RawExpr.constRat?, ha, hb, zero] at run
+            exact run.2 ▸ Int.mul_ne_zero left zero
+  | _ => simp [RawExpr.constRat?] at run
+termination_by sizeOf e
+decreasing_by all_goals subst_vars; simp_all +arith
+
 /-- Successful folding preserves canonical spelling, including registered calls. -/
 theorem foldConst_spells (Γ : Source.Ctx) {e out s} (he : ExprX T R e s)
     (run : e.foldConst = .ok out) : ∃ t, ExprX T R out t := by

@@ -963,4 +963,15 @@ example : Typed.inferN 3 (namedCastΓ.push "C" .bool)
     (.call (.ident "C") (.positional (.cons (.ident "addr") .nil))) = none := rfl
 example : (Typed.inferN 3 namedCastΓ (.call (.ident "Tag") (.positional (.cons (Decode.num 2) .nil)))).isSome = true := rfl
 
+-- Raw rational denominators are nonzero on success, but may be negative.
+example : (RawExpr.binop .div (.num 2) (.unop .neg (.num 1))).constRat? = some (2, -1) := rfl
+example : (-1 : Int) ≠ 0 :=
+  constRat_den_ne_zero (.binop .div (.num 2) (.unop .neg (.num 1))) rfl
+example : (RawExpr.binop .div (.num 2) (.unop .neg (.num 1))).foldConst = .ok (.unop .neg (.num 2)) := rfl
+example : (RawExpr.binop .div (.num 1) (.num 2)).constRat? = some (1, 2) := rfl
+example : (2 : Int) ≠ 0 := constRat_den_ne_zero (.binop .div (.num 1) (.num 2)) rfl
+-- A zero divisor is not a successful rational receipt: folding preserves it.
+example : (RawExpr.binop .div (.num 1) (.num 0)).constRat? = none := rfl
+example : (RawExpr.binop .div (.num 1) (.num 0)).foldConst = .ok (.binop .div (.num 1) (.num 0)) := rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
