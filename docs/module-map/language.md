@@ -411,6 +411,8 @@ callback agreements; V3 decreases, the remaining Hoist cases and final stability
 remain separate obligations of the pending stability arm.
 | `Correctness/Elab/HoistArrayCongruence.lean` | Whole-run agreement and exact successful-output witnesses for production inline arrays and recognized byte-literal calls. |
 | `Examples/ElabTotal/HoistArrayCongruence.lean` | Allocation guards, type-check refusal and literal indexed-write checks for array callback agreement. |
+| `Solidity/Correctness/Elab/HoistArrayMeasure.lean` | Exact array and recognized byte-literal callback loop counts and V2 statement-list heights. |
+| `Solidity/Examples/ElabTotal/HoistArrayMeasure.lean` | Production callback measure guards, empty recognized bytes, and the height-one operand boundary. |
 | `Correctness/Elab/HoistBasicCongruence.lean` | Callback agreement for field and index access, increment/decrement, array allocation, named construction and modular arithmetic. |
 | `Examples/ElabTotal/HoistBasicCongruence.lean` | Guards on the original operands, generated call and both modular callback schedules. |
 
