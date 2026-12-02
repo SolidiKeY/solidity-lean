@@ -543,4 +543,123 @@ example (C : Contract) (c : RawExpr) (e : String) (args : List RawExpr)
   simpa only [known, Bool.false_eq_true, ↓reduceIte] using
     ElabV3.requireErr_lower_bounds C c e args true false
 
+private def errorBoundContract : Contract :=
+  { vars := [], errors := [("E", { params := [("x", .prim .uint)], body := [] })] }
+
+/-- The production local custom-error argument computation, including `unless`
+and the context read, specialized only in the contract and error name. -/
+private def errorBoundRun (args : List RawExpr) : ElabM (List RawExpr) := do
+  let some d := lookupBy "E" errorBoundContract.errors | pure args
+  unless d.params.length == args.length do
+    throw s!"`E` takes {d.params.length} arguments, given {args.length}"
+  let Γ ← ctx
+  (d.params.zip args).mapM fun ((n, _), a) =>
+    ElabM.lift (toBytesAt? errorBoundContract Γ (lookupBy (n ++ "#bytes") d.widths) a a)
+
+/-- `E(7)` reaches a successful lifted conversion and preserves both states;
+the observed bound is instantiated with that successful execution. -/
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    errorBoundRun [.num 7] sc st memo = .ok (([.num 7], st), memo) ∧
+      ElabCallHeight.heights [.num 7] ≤ ElabCallHeight.heights [.num 7] + 10 := by
+  constructor
+  · rfl
+  · exact ElabV3.errorArgs_observed_height errorBoundContract "E" [.num 7]
+      sc st memo [.num 7] st memo (by rfl)
+
+/-- The same declared error rejects missing arguments before any conversion. -/
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    errorBoundRun [] sc st memo = .error "`E` takes 1 arguments, given 0" := rfl
+
+/-- The two local production stages, specialized to the declared error `E`. -/
+private def requireErrorBoundRun (c : RawExpr) (args : List RawExpr) (self : Bool) :
+    ElabM RawStmt := do
+  let converted ← errorBoundRun args
+  if (lookupBy "E" errorBoundContract.errors).isNone then
+    pure (RawStmt.requireReason c (.call "E" converted))
+  else do
+    let total ← converted.allM (canDiscardArg errorBoundContract)
+    pure (if self then RawStmt.ite c (if total then [] else [.eval converted])
+        [.revertErr "E" converted]
+      else if total then RawStmt.require c else RawStmt.requireWith c converted)
+
+/-- A call argument cannot be discarded. Both retention settings preserve its
+explicit evaluation; the successful local execution witnesses the composed bound. -/
+example (c : RawExpr) (self : Bool) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    let args := [RawExpr.call "f" []]
+    let out := if self then RawStmt.ite c [.eval args] [.revertErr "E" args]
+      else RawStmt.requireWith c args
+    requireErrorBoundRun c args self sc st memo = .ok ((out, st), memo) ∧
+      (ElabV2.stmtHeight out ≤ ElabV2.stmtHeight (.requireErr c "E" args) + 19 ∧
+        ElabLoopMeasure.stmtCount out = 0 ∧ CalleeKernel.stmtWeight out ≤ 4) := by
+  constructor
+  · rfl
+  · exact ElabV3.requireErr_preprocess_observed_bounds errorBoundContract c "E" _ self
+      sc st memo _ st memo (by rfl)
+
+/-- A numeric argument is actually discarded on the success branch, while
+retained failure data still contains its converted value. -/
+example (c : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    requireErrorBoundRun c [.num 7] true sc st memo =
+        .ok ((.ite c [] [.revertErr "E" [.num 7]], st), memo) ∧
+      requireErrorBoundRun c [.num 7] false sc st memo = .ok ((.require c, st), memo) := by
+  have hs (Γ : NCtx) : synth errorBoundContract Γ (.num 7) =
+      .ok (.val .uint (.simple (.lit 7 (by decide)))) := by
+    rw [synth]
+    rfl
+  have hd : canDiscardArg errorBoundContract (.num 7) = pure true := by
+    funext sc st memo
+    simp only [canDiscardArg, hs]
+    rfl
+  have ha : errorBoundRun [.num 7] = pure [.num 7] := rfl
+  have he : (lookupBy "E" errorBoundContract.errors).isNone = false := rfl
+  constructor <;>
+    simp only [requireErrorBoundRun, ha, pure_bind, he, Bool.false_eq_true, ↓reduceIte,
+      List.allM, hd, pure_bind] <;> rfl
+
+/-- A captured bytes argument and a tuple hole use the actual decoder indices.
+The declaration list has the same arity as its three type expressions. -/
+example :
+    let ts : List RawExpr := [.name "uint256", .name "uint256", .name "bytes"]
+    let vs : List (Option (RawTy × String)) :=
+      [some (.named "uint256", "a"), none, some (.named "bytes", "b")]
+    let one := (abiDecodeHeads errorBoundContract "data" ts (.name "data")).2
+    ElabV2.listHeight [.declMemory (.named "bytes") "data" (some (.name "input")),
+        .decl (.named "uint256") "a" (some (one 0)),
+        .declMemory (.named "bytes") "b" (some (one 2))] <
+      ElabV2.stmtHeight (.tupleDecl vs (.call "abi.decode" [.name "input", .tuple ts])) := by
+  exact ElabV3.abiDecode_tupleDecl_height errorBoundContract "data"
+    [.name "uint256", .name "uint256", .name "bytes"] (.name "input")
+    [some (.named "uint256", "a"), none, some (.named "bytes", "b")]
+
+/-- Inline slice views need no data capture. The component and complete
+single-declaration output both strictly decrease the original decode height. -/
+example (C : Contract) (a b c : RawExpr) :
+    let d := RawExpr.call sliceViewName [a, b, c]
+    let ts : List RawExpr := [.name "bytes"]
+    let one := (abiDecodeHeads C "unused" ts d).2 0
+    ElabCallHeight.height one < ElabCallHeight.height (.call "abi.decode" [d, .tuple ts]) ∧
+      ElabV2.listHeight [.declMemory (.named "bytes") "out" (some one)] <
+        ElabV2.stmtHeight (.tupleDecl [some (.named "bytes", "out")]
+          (.call "abi.decode" [d, .tuple ts])) := by
+  constructor
+  · exact ElabV3.abiDecodeHeads_component_lt C "unused" [.name "bytes"]
+      (.call sliceViewName [a, b, c]) 0
+  · exact ElabV3.abiDecode_tupleDecl_height C "unused" [.name "bytes"]
+      (.call sliceViewName [a, b, c]) [some (.named "bytes", "out")]
+
+/-- Tuple assignment keeps a taller left-hand side unchanged: the height
+bound is non-strict, even though its decoder request decreases. This is a
+syntactic stress case, not an assertion that this left-hand side typechecks. -/
+example :
+    let l := RawExpr.call "f" [.call "f" [.call "f" [.call "f" [.name "x"]]]]
+    let one := (abiDecodeHeads errorBoundContract "data" [.name "uint256"] (.name "data")).2 0
+    let out := [RawStmt.declMemory (.named "bytes") "data" (some (.name "input")), .assign l one]
+    let src := RawStmt.tupleAssign [some l] (.call "abi.decode" [.name "input", .tuple [.name "uint256"]])
+    ElabV2.listHeight out ≤ ElabV2.stmtHeight src ∧
+      ElabV2.listHeight out = ElabV2.stmtHeight src := by
+  constructor
+  · exact ElabV3.abiDecode_tupleAssign_height errorBoundContract "data" [.name "uint256"]
+      (.name "input") [some (.call "f" [.call "f" [.call "f" [.call "f" [.name "x"]]]])]
+  · rfl
+
 end Solidity.Examples.ElabTotalMeasureV3
