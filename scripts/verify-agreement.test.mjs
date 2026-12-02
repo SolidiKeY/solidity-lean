@@ -143,5 +143,5 @@ test('standalone source execution reaches backend errors without an import-cycle
     '/nonexistent-h906-input.sol', '--json'], {encoding: 'utf8', timeout: 10000});
   assert.equal(child.error, undefined);
   assert.equal(child.status, 2, child.stderr);
-  assert.match(child.stderr, /verify-agreement: .*no Solidity files/);
+  assert.match(child.stderr, /verify-agreement: ENOENT:.*nonexistent-h906-input/);
 });
