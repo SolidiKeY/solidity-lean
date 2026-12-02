@@ -347,4 +347,35 @@ theorem observe_exhausted (p : Program) (e : SourceExecution p.erase) (n : Nat) 
     | source why => cases why <;> simp [observe, h, terminal, snapshot, Exhausted]
     | refused q => simp [observe, h, terminal, snapshot, Exhausted]
 
+/-- The compatibility projection loses exactly the new refusal case, never
+an ordinary successful or failed result or its complete state. -/
+theorem forget_none_iff_exhausted {E Γ Δ} (r : Result E Γ Δ) :
+    forget r = none ↔ Exhausted r := by
+  rcases r with ⟨result, state⟩
+  cases result with
+  | ok value => simp [forget, Exhausted]
+  | error why => cases why <;> simp [forget, Exhausted]
+
+/-- Actual refusal persists at every greater horizon for all execution inputs.
+This derives from the existing execution stability, with no admission premise. -/
+theorem exhausted_mono (p : Program) (e : SourceExecution p.erase) {n m : Nat}
+    (le : n ≤ m) (refused : Exhausted (execute p e n)) : Exhausted (execute p e m) := by
+  have hn := (observe_exhausted p e n).mpr refused
+  rcases observe_consistent p e n m le with ⟨_, timeout | stable⟩
+  · simp [hn] at timeout
+  · apply (observe_exhausted p e m).mp
+    rw [stable]
+    exact hn
+
+/-- For this actual execution family a finite refusal is equivalent to refusal
+at every sufficiently large horizon; no arbitrary stable family is assumed. -/
+theorem eventually_exhausted_iff (p : Program) (e : SourceExecution p.erase) :
+    (∃ N, ∀ n, Exhausted (execute p e (n + N))) ↔
+      ∃ n, Exhausted (execute p e n) := by
+  constructor
+  · rintro ⟨N, h⟩
+    exact ⟨N, by simpa using h 0⟩
+  · rintro ⟨N, h⟩
+    exact ⟨N, fun n => exhausted_mono p e (by omega) h⟩
+
 end Solidity.Correctness.Lowering.Total.LoopExhaustionReference
