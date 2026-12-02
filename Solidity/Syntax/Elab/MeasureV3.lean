@@ -1468,4 +1468,26 @@ theorem errorArgs_observed_height_fresh [FreshNames] (C : Contract) (e : String)
       omega
     next => exact ElabControlProof.obs_throw
 
+/-- The same function-preprocessing bound for arbitrary fresh-name choices. -/
+theorem fnPure_weighted_height_fresh [FreshNames] (C : Contract) (Γ : ECtx)
+    (e out : RawExpr) (h : fnPure C Γ e = .ok out) :
+    ElabCallHeight.height out ≤ 12 * ElabCallHeight.height e := by
+  apply FreshBounds.fnPure_weighted_height C Γ ⟨?_, encodeCallActual_height⟩ e out h
+  intro T a out ha
+  rcases FreshBounds.encodeCallArg_primitive ha with rfl | ⟨rfl, hp⟩
+  · omega
+  · exact primitive_cast_height T a hp
+
+/-- The unchanged statement-call reserve, uniformly in fresh-name choices. -/
+theorem fnPure_statement_call_height_fresh [FreshNames] (C : Contract) (Γ : ECtx)
+    (f : String) (args : List RawExpr) (out : RawExpr)
+    (h : fnPure C Γ (.call f args) = .ok out) :
+    ElabCallHeight.heights
+      (RawStmt.call (.name f) (match out with | .call _ as => as | _ => args)).exprs ≤
+      12 * ElabCallHeight.heights (RawStmt.call (.name f) args).exprs + 108 := by
+  have hh := fnPure_weighted_height_fresh C Γ (.call f args) out h
+  have hc := call_cost_le f
+  cases out <;> simp only [RawStmt.exprs, ElabCallHeight.height, ElabCallHeight.heights] at hh ⊢ <;>
+    omega
+
 end Solidity.ElabV3
