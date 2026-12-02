@@ -297,4 +297,74 @@ theorem ordinary_never_refused (a : Input) (e : Env a) {n : Nat}
   rw [later] at absent
   cases absent
 
+/-- A bounded additive decoding case, not an admission predicate. Requests
+outside this case keep the old decoder result and its unresolved coverage gaps. -/
+def emptyScopeCase (r : Request) : Bool :=
+  r.callee.isNone && r.input.returnSlots.isNone && r.input.scope.overflow.isNone &&
+    r.input.raw.isEmpty
+
+/-- The actual empty Source program retains the decoded context/locals and
+request arithmetic-scope index. No lowered output or target execution is read. -/
+def emptyScopeSource (r : Request) (C : Source.Ctx) (L : List (String × Source.STy)) :
+    SourceProgram :=
+  ⟨C.env, C.rets, C.inModifier, ⟨false, r.input.scope.unchecked⟩,
+    Source.tysOf L, Source.tysOf L, .nil⟩
+
+/-- Candidate repair for the successful unchecked-empty gap. Every existing
+stage-1 success takes priority, unchanged. This is neither a complete decoder
+nor its final binding; context/local gaps and all other obligations remain. -/
+def decodeWithEmptyScope (r : Request) : Option SourceProgram :=
+  match Decode.decode r with
+  | some s => some s
+  | none => if emptyScopeCase r then do
+      let C ← Decode.context r
+      let L ← Decode.locals r.input.before.locals.1
+      pure (emptyScopeSource r C L)
+    else none
+
+/-- The additive candidate preserves every existing successful decode exactly. -/
+theorem decodeWithEmptyScope_preserves {r : Request} {s : SourceProgram}
+    (old : Decode.decode r = some s) : decodeWithEmptyScope r = some s := by
+  simp only [decodeWithEmptyScope, old]
+
+/-- Exact new decoding frontier: no unsupported metadata is silently ignored,
+and both original context and local decoding must succeed. -/
+theorem decodeWithEmptyScope_new {r : Request} {s : SourceProgram}
+    (missing : Decode.decode r = none) :
+    decodeWithEmptyScope r = some s ↔ emptyScopeCase r = true ∧
+      ∃ C L, Decode.context r = some C ∧ Decode.locals r.input.before.locals.1 = some L ∧
+        emptyScopeSource r C L = s := by
+  simp only [decodeWithEmptyScope, missing]
+  cases hc : emptyScopeCase r <;> cases hctx : Decode.context r <;>
+    cases hlocals : Decode.locals r.input.before.locals.1 <;>
+    simp [hc, hctx, hlocals]
+
+/-- Empty decoded execution preserves the complete initial locals and state
+for every actual runtime input, in either arithmetic scope. -/
+theorem emptyScopeSource_result (r : Request) (C : Source.Ctx) (L : List (String × Source.STy))
+    (e : SourceExecution (emptyScopeSource r C L)) (n : Nat) :
+    e.result (n + 1) = (.ok (.normal e.initial.1), (.nil, e.initial.2)) := by
+  cases e <;> rfl
+
+/-- Actual empty Source/model executions match for every related initial pair
+and all runtime inputs. This local correspondence supplies no production
+association, initial-totality witness, policy or full Bound certificate. -/
+theorem emptyScopeSource_simulates (r : Request) (ctx : Source.Ctx)
+    (L : List (String × Source.STy)) (spec : Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C)
+    {C Γ} (m : Lowering.V07.ContextMap (Source.tysOf L) Γ) :
+    SimulatesAt spec rel (LoopExhaustionReference.Program.ofSource (emptyScopeSource r ctx L))
+      (⟨Γ, .nil⟩ : Blk C Γ) m m Thin.refl := by
+  intro e t locals globals
+  refine ⟨1, fun n => ?_⟩
+  change ¬ LoopExhaustionReference.Exhausted (LoopExhaustionReference.execute _ e (n + 1)) ∧
+    ∃ ordinary, LoopExhaustionReference.forget (LoopExhaustionReference.execute _ e (n + 1)) =
+      some ordinary ∧ Simulation.Final _ m m Thin.refl e.glob e.frame ordinary
+        ((.nil : Prog C Γ Γ).run t)
+  rw [LoopExhaustionReference.execute_ofSource, emptyScopeSource_result,
+    LoopExhaustionReference.forget_inject]
+  refine ⟨?_, _, rfl, locals, globals⟩
+  rintro ⟨receipt, impossible⟩
+  cases impossible
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
