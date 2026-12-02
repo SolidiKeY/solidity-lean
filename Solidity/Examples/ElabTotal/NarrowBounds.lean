@@ -113,4 +113,12 @@ example (out : RawExpr)
     height out ≤ 11 * height collision :=
   @narrowPure_height_le customNames C0 true collisionCtx collision out h
 
+-- The additive traversal interface accepts an arbitrary naming instance and
+-- a local wrapper bound, independently of the unchanged default specialization.
+example (C : Contract) (unc : Bool) (Γ : ECtx)
+    (wrap : ∀ e out, narrowWrapNode C unc Γ e = .ok out → height out ≤ height e + 10)
+    (e out : RawExpr) (h : narrowPure C unc Γ e = .ok out) :
+    height out ≤ 11 * height e :=
+  narrowPure_height_of_wrap_fresh C unc Γ wrap e out h
+
 end Solidity.Examples.ElabTotal.NarrowBounds
