@@ -5,7 +5,7 @@ import Solidity.Storage.HashedLayoutEvm
 import Solidity.Storage.HashedKeccak
 
 /-!
-E4A/H811: specification of a word-addressed refinement of the FULL checked
+E4A: specification of a word-addressed refinement of the FULL checked
 instruction compiler. Ideal-keccak remains the existing symbolic `Evm.run`.
 E4B must construct the prefix producers and prove their operational laws,
 compiler correspondence and adaptive corollary. None is a caller-supplied
@@ -262,7 +262,7 @@ def Limit (run : Nat → Cursor S) (out : Result S) : Prop :=
     (out = .fault ∧ ∀ n r, run n ≠ .halted r)
 
 /-- Full-domain compiler obligation: same successful checked compilation,
-unchanged Input and exact symbolic agreement. H811 adds numeric correspondence;
+unchanged Input and exact symbolic agreement. The E4A specification adds numeric correspondence;
 R1/R2 remain the existing CompilerEndpoint, conjoined in the registered goal. -/
 def CompilerBridge (E : Producer) : Prop :=
   ∀ {C : Contract} {Γ Δ : Ctx} (b : Nat) (frag : Frag Γ) (P : Prog C Γ Δ)
