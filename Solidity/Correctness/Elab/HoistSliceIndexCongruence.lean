@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.HoistCongruence
+import Solidity.Syntax.Elab.MeasureV2
 
 namespace Solidity.ElabAgree
 
@@ -60,5 +61,54 @@ theorem hoistWith_sliceIndex_agree (rc rd : ElabRec C) (sc : ElabScope)
        · first
          | apply SliceIndexValue.direct <;> assumption
          | apply SliceIndexValue.captured <;> assumption)
+
+open ElabCallHeight
+
+private theorem sliceIndexValue_height (rc : ElabRec C) (sc : ElabScope) {k xv : RawExpr}
+    (h : SliceIndexValue C rc sc k xv) : height xv = 1 := by
+  cases h with
+  | direct _ direct =>
+    cases k <;> first | rfl | simp only [sliceIndexDirect, Bool.false_eq_true] at direct
+  | captured => rfl
+
+/-- The production subscript arm only needs agreement on requests below its
+entry rank, provided the actual index hoist does not increase height. The
+optional declaration and final addition use the index that run returns. -/
+theorem hoistWith_sliceIndex_agree_below (rc rd : ElabRec C)
+    (stmt stmt' : RawStmt → ElabM (SProg C)) (sc : ElabScope)
+    (off len k past : RawExpr)
+    (hsize : ∀ kh, Out sc (rc.hoist k) kh → height kh.2 ≤ height k)
+    (hhoist : ∀ e, WellFoundedRelation.rel (ElabV2.rank C (.hoist e) sc)
+        (ElabV2.rank C (.hoist (.call "#sliceIndex" [off, len, k, past])) sc) →
+      Agree sc (rc.hoist e) (rd.hoist e))
+    (hstmt : ∀ s, WellFoundedRelation.rel (ElabV2.rank C (.stmt s) sc)
+        (ElabV2.rank C (.hoist (.call "#sliceIndex" [off, len, k, past])) sc) →
+      Agree sc (stmt s) (stmt' s)) :
+    Agree sc
+      (hoistWith C {rc with elabStmtsP := elabStmtsPWith C stmt}
+        (.call "#sliceIndex" [off, len, k, past]))
+      (hoistWith C {rd with elabStmtsP := elabStmtsPWith C stmt'}
+        (.call "#sliceIndex" [off, len, k, past])) := by
+  have hk : height k < height (.call "#sliceIndex" [off, len, k, past]) :=
+    argument_lt_call "#sliceIndex" (by simp)
+  apply hoistWith_sliceIndex_agree
+  · exact hhoist _ (ElabV2.rank_hoist C sc (.inl hk))
+  · intro kh Γ fresh out _ _ _
+    apply elabStmtsPWith_agree
+    intro s hs
+    simp only [sliceIndexDecl, List.mem_singleton] at hs
+    subst s
+    apply hstmt
+    refine ElabV2.rank_written C sc (.inl rfl) rfl ?_
+    simpa only [ElabV2.stmtHeight, RawStmt.exprs, Option.toList, heights, Nat.max_zero] using
+      Nat.lt_of_le_of_lt (hsize kh out) hk
+  · apply hhoist
+    exact ElabV2.rank_hoist C sc (.inl (argument_lt_call "#sliceIndex" (by simp)))
+  · intro kh xv _ hxv
+    apply hhoist
+    have bound : height xv ≤ height k := by
+      rw [sliceIndexValue_height C _ sc hxv]
+      exact height_pos k
+    exact ElabV2.rank_hoist C sc (.inl (slice_index_request_lt off len k past xv bound))
 
 end Solidity.ElabAgree
