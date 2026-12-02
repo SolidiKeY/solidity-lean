@@ -429,4 +429,53 @@ theorem emptyScopeAssociated_not_assume (r : Request) (a : Input) (label : Strin
     | _ => false) eq
   cases distinct
 
+/-- Every actual caller pipeline with empty raw syntax places the intrinsic
+empty program, independently of locals, memo, return slots and scope metadata.
+This equation supplies a compiler endpoint for `Solidity.Goals.lowerLoopsCorrect`,
+not decoder coverage or a semantic admission restriction. -/
+theorem empty_pipeline_program {r : Request} {o after parts p}
+    (caller : r.callee = none) (empty : r.input.raw = [])
+    (pipeline : r.pipeline o after parts p) : p = ⟨r.context.ctx, .nil⟩ := by
+  letI : FreshNames := r.input.names
+  obtain ⟨produced, elaborated, placed⟩ := pipeline
+  simp only [Request.success, caller, SuccessfulProductionRun, empty] at produced
+  rw [lowerLoops, lowerList.eq_def] at produced
+  have raw : o.raw = [] :=
+    (congrArg (fun x => x.1.1) (Except.ok.inj produced)).symm
+  rw [raw, elabStmtsP_nil] at elaborated
+  have noParts : parts = [] :=
+    (congrArg (fun x => x.1.1) (Except.ok.inj elaborated)).symm
+  rw [noParts] at placed
+  exact (Except.ok.inj placed).symm
+
+/-- Every actual pipeline of a Source-selected empty input has local
+correspondence. All runtime inputs remain quantified inside SimulatesAt;
+related initial pairs are its existing premises, not a totality certificate. -/
+theorem EmptyScopeAssociated.pipeline_simulates {r : Request} {a : Input}
+    (selected : EmptyScopeAssociated r a) (spec : Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C)
+    (m : Lowering.V07.ContextMap a.erase.before r.context.ctx)
+    {o after parts p} (pipeline : r.pipeline o after parts p) :
+    ∃ m' emb, SimulatesAt spec rel a p m m' emb := by
+  obtain ⟨frontier, ctx, L, _, _, rfl⟩ := selected
+  simp only [emptyScopeCase, Bool.and_eq_true, Option.isNone_iff_eq_none,
+    List.isEmpty_iff] at frontier
+  have hp := empty_pipeline_program frontier.1.1.1 frontier.2 pipeline
+  subst p
+  exact ⟨m, Thin.refl, emptyScopeSource_simulates r ctx L spec rel m⟩
+
+/-- Actual empty caller pipeline existence, retaining arbitrary metadata and
+both complete checker-state layers; no totalized elaborator is assumed. -/
+theorem empty_caller_pipeline (r : Request) (caller : r.callee = none)
+    (empty : r.input.raw = []) :
+    r.pipeline ⟨[], r.input.before⟩ r.input.before [] ⟨r.context.ctx, .nil⟩ := by
+  letI : FreshNames := r.input.names
+  refine ⟨?_, ?_, rfl⟩
+  · simp only [Request.success, caller, SuccessfulProductionRun, empty]
+    rw [lowerLoops, lowerList.eq_def]
+    rfl
+  · simp only [Request.elabScope, Request.elabState, caller]
+    rw [elabStmtsP_nil]
+    rfl
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal

@@ -467,4 +467,32 @@ theorem unchecked_empty_association_frontier :
   (AnnotationInputProposal.emptyScopeAssociated_new_iff (by rfl)).mpr
     (emptyScope_decode_control true)
 
+/-- The selected empty fixture has actual production success and local
+correspondence for EVERY associated annotation and actual placed pipeline.
+Initial-state relations remain premises inside SimulatesAt, not assumed total. -/
+theorem emptyScope_all_pipelines (unchecked : Bool)
+    (spec : AnnotationInputProposal.Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C) :
+    (emptyScopeRequest unchecked).Succeeds ∧
+    ∀ a, AnnotationInputProposal.EmptyScopeAssociated (emptyScopeRequest unchecked) a →
+      ∀ m : Lowering.V07.ContextMap a.erase.before (emptyScopeRequest unchecked).context.ctx,
+        ∀ o after parts p, (emptyScopeRequest unchecked).pipeline o after parts p →
+          ∃ m' emb, AnnotationInputProposal.SimulatesAt spec rel a p m m' emb := by
+  refine ⟨⟨_, _, _, _, AnnotationInputProposal.empty_caller_pipeline
+    (emptyScopeRequest unchecked) rfl rfl⟩, ?_⟩
+  intro a selected m o after parts p pipeline
+  exact selected.pipeline_simulates spec rel m pipeline
+
+/-- Unsupported metadata is a real coverage gap even for successful empty
+production. It may not be turned into a restriction of the admitted domain. -/
+theorem emptyScope_successful_metadata_gap (mode : OFMode) :
+    let r := { emptyScopeRequest true with input.returnSlots := some [], input.scope.overflow := some mode }
+    r.Succeeds ∧ AnnotationInputProposal.decodeWithEmptyScope r = none ∧
+      ∀ a, ¬ AnnotationInputProposal.EmptyScopeAssociated r a := by
+  dsimp only
+  refine ⟨⟨_, _, _, _, AnnotationInputProposal.empty_caller_pipeline _ rfl rfl⟩, rfl, ?_⟩
+  intro a selected
+  have impossible := selected.1
+  cases impossible
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
