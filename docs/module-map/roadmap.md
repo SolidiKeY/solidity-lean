@@ -144,6 +144,7 @@
 | `Examples/Goals/YulAcceptedCompilesWithArtifact.lean` | The pinned `#roadmap_goal` check for `yulAcceptedCompilesWithArtifact` and its `YulArtifact` controls. |
 | `Examples/Goals/ProseRatioRuleSound.lean` | The pinned `#roadmap_goal` check for `proseRatioRuleSound` and its `ProseRatio` controls. |
 | `Goals.lean`, `Tools/Goal.lean`, `Examples/Goals.lean` | Roadmap `@[goal]` definitions, the attribute and `#roadmap`, and pinned output, respectively. |
+| `Goals/Pins.lean` | Explicit H503 statement digest rows, checked by the reference goal-pin elaborator. |
 | `Goals/IntrinsicStorage.lean` | The storage/preimage strengthening `intrinsicStorageAccounting` (`is0-intrinsic-session`) of the intrinsic-session goal: `IntrinsicSession.Laws` plus `StorageLaws` (concrete `View.stored`, `FrameInputs`, `call_inputs`, `create_inputs` over `IntrinsicStorage.Preimages`). |
 | `Examples/Goals/IntrinsicStorage.lean` | The pinned open `#roadmap_goal` check for `intrinsicStorageAccounting`, with storage layout and preimage controls. |
 | `AuditData/RegenerationSound.lean` | Soundness of the audit-data finite regeneration check. |

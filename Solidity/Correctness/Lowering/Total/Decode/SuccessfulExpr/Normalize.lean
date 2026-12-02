@@ -3647,4 +3647,418 @@ theorem named_annotated_eval (C : Contract) [FreshNames] (rc : ElabRec C)
       (AnnotatedExpr.Expr.mk d.toR mode).eval G F fuel plan known = value :=
   child out st' m' ((named_run C rc f ns args sc st st' m m' out).mp run).2.2.2
 
+/-- Real Source leaf/collapse branches, indexed by their actual inference fuel.
+The constructors carry guards, never parent inference or evaluation certificates.
+Parentheses retain their extra inference step and no resolved wrapper node. -/
+inductive LeafSelection (Γ : Source.Ctx) : Nat → Syn .expr → STy → Type where
+  | constant {n s q} (value : s.const = some q) (address : s.isAddressLit = false)
+      (hex : s.hexLen? = none) : LeafSelection Γ (n + 1) s (.rational q)
+  | bytes {n literal len} (hex : (Syn.lit (.num literal) : Syn .expr).hexLen? = some len) :
+      LeafSelection Γ (n + 1) (.lit (.num literal)) (.hexConst literal.value len)
+  | address {n digits} (length : digits.length = 40) :
+      LeafSelection Γ (n + 1) (.lit (.num (.hex digits true))) (.address false)
+  | bool (n : Nat) (value : Bool) : LeafSelection Γ (n + 1) (.lit (.bool value)) .bool
+  | str (n : Nat) (value : List UInt8) : LeafSelection Γ (n + 1) (.lit (.str value)) (.stringLit value)
+  | hexStr (n : Nat) (value : List UInt8) : LeafSelection Γ (n + 1) (.lit (.hexStr value)) (.stringLit value)
+  | unicodeStr (n : Nat) (value : List UInt8) : LeafSelection Γ (n + 1) (.lit (.unicodeStr value)) (.stringLit value)
+  | loc {n x i τ} (resolved : Γ.resolve x = some (.loc i)) (slot : Γ.tys[i]? = some τ) :
+      LeafSelection Γ (n + 1) (.ident x) τ
+  | state {n x declaration τ} (resolved : Γ.resolve x = some (.decls [declaration]))
+      (type : declaration.varTy Γ.env = some τ) : LeafSelection Γ (n + 1) (.ident x) τ
+  | this {n c} (resolved : Γ.resolve "this" = some (.builtin .this)) (scope : Γ.scope = some c) :
+      LeafSelection Γ (n + 1) (.ident "this") (.contract ⟨none, c⟩)
+  | magic {n g member builtin τ feature} (resolved : Γ.resolve g = some (.builtin builtin))
+      (status : builtin.memberStatus member = some (.admitted feature)) (type : builtin.memberTy member = some τ)
+      (value : (builtin == .msg && member == "value" && !Γ.msgValue) = false) :
+      LeafSelection Γ (n + 1) (.member (.ident g) member) τ
+  | compare {n s a b qa qb} (equality : Bool)
+      (kind : s.binOp? = some (if equality then .eq else .order, a, b))
+      (constant : s.const = none) (left : a.const = some qa) (right : b.const = some qb) :
+      LeafSelection Γ (n + 1) s .bool
+  | paren {n s τ} (constant : s.const = none) (child : LeafSelection Γ n s τ) :
+      LeafSelection Γ (n + 1) (.tuple (.some s) .nil) τ
+
+/-- The selected constructor builds the actual Source derivation. -/
+def LeafSelection.typed {n s τ} : LeafSelection Γ n s τ → Typed Γ s τ
+  | .constant value notAddress hex => .const value notAddress hex
+  | .bytes hex => .litBytes hex
+  | .address length => .litAddress length
+  | .bool _ value => .bool value
+  | .str _ value => .str value
+  | .hexStr _ value => .hexStr value
+  | .unicodeStr _ value => .unicodeStr value
+  | .loc resolved slot => .loc resolved slot
+  | .state resolved type => .state resolved type
+  | .this resolved scope => .this resolved scope
+  | .magic resolved status type value => .magic resolved status type value
+  | .compare equality kind _ left right => comparisonConstTyped equality kind left right
+  | .paren _ child => .paren child.typed
+
+private theorem inferN_leaf_bytes {literal : Source.NumLit} {len : Nat} (n : Nat)
+    (hex : (Syn.lit (.num literal) : Syn .expr).hexLen? = some len) :
+    Typed.inferN (n + 1) Γ (.lit (.num literal)) = some ⟨.hexConst literal.value len, .litBytes hex⟩ := by
+  have noConst : Source.tryConst Γ (.lit (.num literal)) = none := by
+    unfold Source.tryConst
+    split
+    · rename_i _ _ _ other
+      rw [hex] at other
+      cases other
+    · rfl
+  rw [Typed.inferN, noConst, Option.orElse_none]
+  dsimp only
+  split
+  · rename_i len' actual
+    cases Option.some.inj (actual.symm.trans hex)
+    rfl
+  · rename_i actual
+    cases actual.symm.trans hex
+
+private theorem inferN_leaf_address {digits : List (Fin 16)} (n : Nat) (length : digits.length = 40) :
+    Typed.inferN (n + 1) Γ (.lit (.num (.hex digits true))) = some ⟨.address false, .litAddress length⟩ := by
+  have noConst : (Syn.lit (.num (.hex digits true)) : Syn .expr).const = none := by
+    change (if 39 ≤ digits.length ∧ digits.length ≤ 41 then none else some _) = none
+    rw [if_pos (by omega)]
+  rw [Typed.inferN, ArithmeticInference.tryConst_none noConst, Option.orElse_none]
+  have hex := Source.Syn.hexLen?_addressLike (cs := true) length
+  dsimp only
+  split
+  · rename_i len actual
+    cases actual.symm.trans hex
+  · simp only [length, ↓reduceDIte]
+
+/-- Actual inference is derived at the selected horizon, including literal
+precedence, name resolution and all Source refusal guards. -/
+theorem LeafSelection.infer {n s τ} (selection : LeafSelection Γ n s τ) :
+    Typed.inferN n Γ s = some ⟨τ, selection.typed⟩ := by
+  induction selection with
+  | constant value address hex => exact ArithmeticInference.inferN_const value address hex
+  | bytes hex => exact inferN_leaf_bytes _ hex
+  | address length => exact inferN_leaf_address _ length
+  | bool n value => rfl
+  | str n value => rfl
+  | hexStr n value => rfl
+  | unicodeStr n value => rfl
+  | loc resolved slot => exact ArgumentInference.inferN_loc resolved slot
+  | state resolved type => exact inferN_state resolved type
+  | this resolved scope => exact inferN_this resolved scope
+  | magic resolved status type value => exact inferN_magic resolved status type value
+  | compare equality kind constant left right =>
+    rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant, Option.orElse_none]
+    cases equality
+    · exact ArithmeticInference.inferBin_order_const kind left right
+    · exact ArithmeticInference.inferBin_eq_const kind left right
+  | @paren n s τ constant child ih =>
+    have noConst : (Syn.tuple (.some s) .nil : Syn .expr).const = none := constant
+    rw [Typed.inferN, ArithmeticInference.tryConst_none noConst, Option.orElse_none]
+    change (Typed.inferN n Γ s >>= _) = _
+    rw [ih]
+    rfl
+
+/-- Leaf annotations retain every supplied mode, even when inference erased syntax. -/
+def LeafSelection.annotate {n s τ} (selection : LeafSelection Γ n s τ)
+    (mode : AnnotatedExpr.Mode) : AnnotatedExpr.Expr Γ.env Γ.tys τ :=
+  ⟨selection.typed.toR, mode⟩
+
+/-- A collapsed Source leaf has no written resolved child, regardless of raw arity. -/
+theorem LeafSelection.parts {n s τ} (selection : LeafSelection Γ n s τ) :
+    (AnnotatedExpr.Term.expr selection.typed.toR).parts = [] := by
+  induction selection with
+  | compare equality kind constant left right => cases equality <;> rfl
+  | paren constant child ih => exact ih
+  | _ => rfl
+
+/-- Arbitrary descendant modes cannot affect a resolved leaf. Its own mode
+sets the actual Source frame, including delegated state-initializer behavior. -/
+theorem LeafSelection.eval {n s τ} (selection : LeafSelection Γ n s τ)
+    (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (selection.annotate mode).eval G F fuel plan known =
+      Source.evalE G {F with checked := mode []} fuel selection.typed.toR plan known := by
+  have children : AnnotatedExpr.ChildEquations G {F with checked := mode []}
+      (.expr selection.typed.toR) fuel mode (fun _ => mode []) plan known := by
+    constructor <;> intro _ _ _ _ impossible _ <;>
+      simp only [selection.parts, List.getElem?_nil] at impossible <;> cases impossible
+  have eq := AnnotatedExpr.evalE_congr_children G F fuel mode (fun _ => mode [])
+    selection.typed.toR plan known rfl children
+  exact eq.trans ((AnnotatedExpr.evalE_checked G F (mode []) fuel (fun _ => mode [])
+    selection.typed.toR plan known).symm.trans
+      (AnnotatedExpr.Expr.eval_inherit G {F with checked := mode []} fuel
+        selection.typed.toR plan known))
+
+/-- Registered leaf assembly uses the actual transformed arguments and selected
+Source branch. Opaque raw data is retained without inventing child typing.
+The inherited-mode bridge compares complete EM computations at identical fuel. -/
+theorem orderNamed_claimed_leaf_infer_eval {funs f args es entry source τ n}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry) (spelled : entry.spell es = some source)
+    (selection : LeafSelection Γ n source τ) :
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) source ∧
+      Typed.inferN n Γ source = some ⟨τ, selection.typed⟩ ∧
+      (AnnotatedExpr.Term.expr selection.typed.toR).parts = [] ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (selection.annotate (fun _ => F.checked)).eval G F fuel plan known =
+          Source.evalE G F fuel selection.typed.toR plan known) := by
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, selection.infer, selection.parts, ?_⟩
+  intro G F fuel plan known
+  exact AnnotatedExpr.Expr.eval_inherit G F fuel selection.typed.toR plan known
+
+/-- Registered elementary casts use any admitted elementary spelling, not just
+v1 integer aliases, and keep the actual explicit-conversion operation and child. -/
+theorem orderNamed_claimed_elem_infer_eval {funs f args es entry el sa σ n}
+    {da : Typed Γ sa σ} (hel : el ≠ Source.Elem.addressPayable)
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.call (.elemType el hel) (.positional (.cons sa .nil))))
+    (inference : Typed.inferN n Γ sa = some ⟨σ, da⟩)
+    (explicit : σ.explicit Γ.isBase Γ.mapFree (el.ty σ.convLoc) = true)
+    (mode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let target := el.ty σ.convLoc
+    let dt : Typed Γ (.call (.elemType el hel) (.positional (.cons sa .nil))) target :=
+      .convElem da rfl explicit
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys target :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => mode)⟩
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.call (.elemType el hel) (.positional (.cons sa .nil))) ∧
+      Typed.inferN (n + 1) Γ (.call (.elemType el hel) (.positional (.cons sa .nil))) = some ⟨target, dt⟩ ∧
+      built.at [0] = some ⟨σ, ⟨da.toR, mode⟩⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known target (do
+          Source.convExplicitRV {F with checked := ambient} fuel target
+            (← AnnotatedExpr.evalE G {F with checked := ambient} fuel mode da.toR plan known))) := by
+  dsimp only
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, ?_, rfl, ?_⟩
+  · show (Typed.inferN n Γ sa >>= _) = _
+    rw [inference]
+    simp only [Option.bind_eq_bind, Option.bind_some, explicit, ↓reduceDIte]
+    rfl
+  · intro G F fuel plan known
+    rfl
+
+/-- The distinct payable syntax derives its real guard from the selected child
+inference and retains extraction failure and the child's complete annotation. -/
+theorem orderNamed_claimed_payable_infer_eval {funs f args es entry sa σ n}
+    {da : Typed Γ sa σ}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.payableConv (.positional (.cons sa .nil))))
+    (inference : Typed.inferN n Γ sa = some ⟨σ, da⟩) (allowed : σ.isPayableArg = true)
+    (mode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.payableConv (.positional (.cons sa .nil))) (.address true) := .payable da allowed
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.address true) :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => mode)⟩
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.payableConv (.positional (.cons sa .nil))) ∧
+      Typed.inferN (n + 1) Γ (.payableConv (.positional (.cons sa .nil))) = some ⟨.address true, dt⟩ ∧
+      built.at [0] = some ⟨σ, ⟨da.toR, mode⟩⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known (.address true) (do
+          match ← Source.getV
+            (← AnnotatedExpr.evalE G {F with checked := ambient} fuel mode da.toR plan known) with
+          | .address x | .contract x => pure (.val (.address x))
+          | _ => Source.EM.halt (.stuck "payable"))) := by
+  dsimp only
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, ?_, rfl, ?_⟩
+  · show (Typed.inferN n Γ sa >>= _) = _
+    rw [inference]
+    simp only [Option.bind_eq_bind, Option.bind_some, allowed, ↓reduceDIte]
+    rfl
+  · intro G F fuel plan known
+    simp only [Typed.toR, AnnotatedExpr.Expr.eval, AnnotatedExpr.Expr.erase, AnnotatedExpr.evalE,
+      AnnotatedExpr.Mode.node_root, AnnotatedExpr.Mode.child_node]
+    congr 1
+    congr 1
+    funext av
+    congr 1
+    funext v
+    cases v <;> try rfl
+    all_goals rename_i impossible
+    all_goals cases impossible
+
+/-- A registered allocation uses the selected Source memory type and real size
+inference, retaining the original allocation bound and complete heap operation. -/
+theorem orderNamed_claimed_newArray_infer_eval {funs f args es entry t sa σ τ n}
+    {da : Typed Γ sa σ}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.call (.new t) (.positional (.cons sa .nil))))
+    (memoryType : t.ty Γ.env Γ.scope .memory = some τ) (newable : τ.newable = true)
+    (inference : Typed.inferN n Γ sa = some ⟨σ, da⟩) (index : σ.isIndex = true)
+    (mode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.call (.new t) (.positional (.cons sa .nil))) τ :=
+      .newArray memoryType newable da index
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys τ :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => mode)⟩
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.call (.new t) (.positional (.cons sa .nil))) ∧
+      Typed.inferN (n + 1) Γ (.call (.new t) (.positional (.cons sa .nil))) = some ⟨τ, dt⟩ ∧
+      built.at [0] = some ⟨σ, ⟨da.toR, mode⟩⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ (do
+          let k ← Source.indexNat
+            (← AnnotatedExpr.evalE G {F with checked := ambient} fuel mode da.toR plan known)
+          if 2 ^ 64 ≤ k then Source.EM.lift (Source.panic .alloc)
+          else pure (.val (← Source.allocRef (← Source.EM.lift (Source.newData τ k)))))) := by
+  dsimp only
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, inferN_newArray memoryType newable inference index, rfl, ?_⟩
+  intro G F fuel plan known
+  rfl
+
+private theorem inferN_abiDecode {g x ts σ τs n} {dx : Typed Γ x σ}
+    (resolved : Γ.resolve g = some (.builtin .abi))
+    (child : Typed.inferN n Γ x = some ⟨σ, dx⟩) (source : σ.decodeSrc = true)
+    (types : Γ.decodeTys ts = some τs) (allowed : τs.all (STy.decodable Γ.env) = true) :
+    Typed.inferN (n + 1) Γ (.call (.member (.ident g) "decode") (.positional (.cons x (.cons ts .nil)))) =
+      some ⟨STy.ret τs, .abiDecode resolved dx source types allowed⟩ := by
+  have run : Source.inferDecode Γ g x ts (fun _ => Typed.inferN n Γ x) =
+      some ⟨STy.ret τs, .abiDecode resolved dx source types allowed⟩ := by
+    unfold Source.inferDecode
+    split
+    · simp only [child, source, ↓reduceDIte]
+      split
+      · rename_i result actual
+        cases Option.some.inj (actual.symm.trans types)
+        simpa only [allowed, ↓reduceDIte]
+      · simp_all
+    · simp_all
+  show (Source.inferDecode Γ g x ts (fun _ => Typed.inferN n Γ x)).orElse _ = _
+  rw [run]
+  rfl
+
+/-- ABI decode's first dispatch branch infers only its data child. The selected
+type-list syntax is resolved as types, never fabricated as a runtime argument. -/
+theorem orderNamed_claimed_abiDecode_infer_eval {funs f args es entry g x ts σ τs n}
+    {dx : Typed Γ x σ}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.call (.member (.ident g) "decode") (.positional (.cons x (.cons ts .nil)))))
+    (resolved : Γ.resolve g = some (.builtin .abi))
+    (child : Typed.inferN n Γ x = some ⟨σ, dx⟩) (source : σ.decodeSrc = true)
+    (types : Γ.decodeTys ts = some τs) (allowed : τs.all (STy.decodable Γ.env) = true)
+    (mode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.call (.member (.ident g) "decode") (.positional (.cons x (.cons ts .nil)))) (STy.ret τs) :=
+      .abiDecode resolved dx source types allowed
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (STy.ret τs) :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => mode)⟩
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.call (.member (.ident g) "decode") (.positional (.cons x (.cons ts .nil)))) ∧
+      Typed.inferN (n + 1) Γ (.call (.member (.ident g) "decode") (.positional (.cons x (.cons ts .nil)))) =
+        some ⟨STy.ret τs, dt⟩ ∧
+      built.at [0] = some ⟨σ, ⟨dx.toR, mode⟩⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known (STy.ret τs) (do
+          let v ← AnnotatedExpr.evalE G {F with checked := ambient} fuel mode dx.toR plan known
+          Source.abiDecodeData (← Source.bytesOfRV {F with checked := ambient} fuel v) τs)) := by
+  dsimp only
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, inferN_abiDecode resolved child source types allowed, rfl, ?_⟩
+  intro G F fuel plan known
+  rfl
+
+private def abiMember : Source.AbiKind → String
+  | .encode => "encode" | .encodePacked => "encodePacked"
+  | .encodeWithSelector => "encodeWithSelector" | .encodeWithSignature => "encodeWithSignature"
+private theorem abiMember_ofMember {name kind} (member : Source.AbiKind.ofMember name = some kind) :
+    name = abiMember kind := by
+  unfold Source.AbiKind.ofMember at member
+  split at member <;> first | (cases Option.some.inj member; rfl) | cases member
+private def abiDispatch (Γ : Source.Ctx) (g name : String) (ts : Syn (.list .expr))
+    (σs : List STy) (da : Source.TypedArgs Γ ts σs) :
+    Option (Source.Inferred Γ (.call (.member (.ident g) name) (.positional ts))) :=
+  match hr : Γ.resolve g, hk : Source.AbiKind.ofMember name with
+  | some (.builtin .abi), some kind =>
+    if allowed : kind.argsOK Γ.isBase Γ.mapFree σs = true then some ⟨_, .abiEncode hr hk da allowed⟩ else none
+  | _, _ => none
+private theorem abiDispatch_success {g name ts σs kind} (da : Source.TypedArgs Γ ts σs)
+    (resolved : Γ.resolve g = some (.builtin .abi)) (member : Source.AbiKind.ofMember name = some kind)
+    (allowed : kind.argsOK Γ.isBase Γ.mapFree σs = true) :
+    abiDispatch Γ g name ts σs da = some ⟨.bytes .memory, .abiEncode resolved member da allowed⟩ := by
+  unfold abiDispatch
+  split
+  · rename_i result actualResolve actualMember
+    cases Option.some.inj (actualMember.symm.trans member)
+    simpa only [allowed, ↓reduceDIte]
+  · simp_all
+private theorem inferN_abiEncode {g name ts σs kind n} {da : Source.TypedArgs Γ ts σs}
+    (resolved : Γ.resolve g = some (.builtin .abi)) (member : Source.AbiKind.ofMember name = some kind)
+    (child : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (allowed : kind.argsOK Γ.isBase Γ.mapFree σs = true) :
+    Typed.inferN (n + 1) Γ (.call (.member (.ident g) name) (.positional ts)) =
+      some ⟨.bytes .memory, .abiEncode resolved member da allowed⟩ := by
+  have spelling := abiMember_ofMember member
+  subst name
+  cases kind <;>
+    (show (Source.TypedArgs.inferN n Γ ts >>= _) = _
+     rw [child]
+     change (abiDispatch Γ g _ ts σs da).orElse _ = _
+     rw [abiDispatch_success da resolved member allowed]
+     rfl)
+
+/-- Encoding uses all four actual ABI members and their original argument guards.
+The real argument-container slot retains the complete independent mode function. -/
+theorem orderNamed_claimed_abiEncode_infer_eval {funs f args es entry g name ts σs kind n}
+    {da : Source.TypedArgs Γ ts σs}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.call (.member (.ident g) name) (.positional ts)))
+    (resolved : Γ.resolve g = some (.builtin .abi)) (member : Source.AbiKind.ofMember name = some kind)
+    (child : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (allowed : kind.argsOK Γ.isBase Γ.mapFree σs = true)
+    (mode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.call (.member (.ident g) name) (.positional ts)) (.bytes .memory) :=
+      .abiEncode resolved member da allowed
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.bytes .memory) :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => mode)⟩
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.call (.member (.ident g) name) (.positional ts)) ∧
+      Typed.inferN (n + 1) Γ (.call (.member (.ident g) name) (.positional ts)) = some ⟨.bytes .memory, dt⟩ ∧
+      (AnnotatedExpr.Term.expr built.erase).at [0] = some (.args da.toR) ∧
+      built.mode.child 0 = mode ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known (.bytes .memory) (do
+          let vs ← AnnotatedExpr.evalArgs G {F with checked := ambient} fuel mode da.toR plan known
+          let data ← match kind, vs with
+            | .encode, vs => Source.encodeVals {F with checked := ambient} fuel false vs
+            | .encodePacked, vs => Source.encodeVals {F with checked := ambient} fuel true vs
+            | .encodeWithSelector, .cons s vs => do
+              let sel := (← Source.getV (← Source.convRV {F with checked := ambient} fuel (.fixedBytes 4 (by decide)) s)).bytesOf
+              pure (sel ++ (← Source.encodeVals {F with checked := ambient} fuel false vs))
+            | .encodeWithSignature, .cons s vs => do
+              let sig ← Source.bytesOfRV {F with checked := ambient} fuel s
+              pure ((Source.wordBytes (G.fixed.hash sig)).take 4 ++ (← Source.encodeVals {F with checked := ambient} fuel false vs))
+            | _, _ => Source.EM.halt (.stuck "abi arguments")
+          pure (.val (← Source.allocRef (Source.Data.bytes data))))) := by
+  dsimp only
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, inferN_abiEncode resolved member child allowed, rfl, rfl, ?_⟩
+  intro G F fuel plan known
+  simp only [Typed.toR, AnnotatedExpr.Expr.eval, AnnotatedExpr.Expr.erase, AnnotatedExpr.evalE,
+    AnnotatedExpr.Mode.node_root, AnnotatedExpr.Mode.child_node]
+  congr 1
+  congr 1
+  funext vs
+  cases kind <;> cases vs <;> rfl
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
