@@ -616,4 +616,50 @@ example (c : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     simp only [requireErrorBoundRun, ha, pure_bind, he, Bool.false_eq_true, ↓reduceIte,
       List.allM, hd, pure_bind] <;> rfl
 
+/-- A captured bytes argument and a tuple hole use the actual decoder indices.
+The declaration list has the same arity as its three type expressions. -/
+example :
+    let ts : List RawExpr := [.name "uint256", .name "uint256", .name "bytes"]
+    let vs : List (Option (RawTy × String)) :=
+      [some (.named "uint256", "a"), none, some (.named "bytes", "b")]
+    let one := (abiDecodeHeads errorBoundContract "data" ts (.name "data")).2
+    ElabV2.listHeight [.declMemory (.named "bytes") "data" (some (.name "input")),
+        .decl (.named "uint256") "a" (some (one 0)),
+        .declMemory (.named "bytes") "b" (some (one 2))] <
+      ElabV2.stmtHeight (.tupleDecl vs (.call "abi.decode" [.name "input", .tuple ts])) := by
+  exact ElabV3.abiDecode_tupleDecl_height errorBoundContract "data"
+    [.name "uint256", .name "uint256", .name "bytes"] (.name "input")
+    [some (.named "uint256", "a"), none, some (.named "bytes", "b")]
+
+/-- Inline slice views need no data capture. The component and complete
+single-declaration output both strictly decrease the original decode height. -/
+example (C : Contract) (a b c : RawExpr) :
+    let d := RawExpr.call sliceViewName [a, b, c]
+    let ts : List RawExpr := [.name "bytes"]
+    let one := (abiDecodeHeads C "unused" ts d).2 0
+    ElabCallHeight.height one < ElabCallHeight.height (.call "abi.decode" [d, .tuple ts]) ∧
+      ElabV2.listHeight [.declMemory (.named "bytes") "out" (some one)] <
+        ElabV2.stmtHeight (.tupleDecl [some (.named "bytes", "out")]
+          (.call "abi.decode" [d, .tuple ts])) := by
+  constructor
+  · exact ElabV3.abiDecodeHeads_component_lt C "unused" [.name "bytes"]
+      (.call sliceViewName [a, b, c]) 0
+  · exact ElabV3.abiDecode_tupleDecl_height C "unused" [.name "bytes"]
+      (.call sliceViewName [a, b, c]) [some (.named "bytes", "out")]
+
+/-- Tuple assignment keeps a taller left-hand side unchanged: the height
+bound is non-strict, even though its decoder request decreases. This is a
+syntactic stress case, not an assertion that this left-hand side typechecks. -/
+example :
+    let l := RawExpr.call "f" [.call "f" [.call "f" [.call "f" [.name "x"]]]]
+    let one := (abiDecodeHeads errorBoundContract "data" [.name "uint256"] (.name "data")).2 0
+    let out := [RawStmt.declMemory (.named "bytes") "data" (some (.name "input")), .assign l one]
+    let src := RawStmt.tupleAssign [some l] (.call "abi.decode" [.name "input", .tuple [.name "uint256"]])
+    ElabV2.listHeight out ≤ ElabV2.stmtHeight src ∧
+      ElabV2.listHeight out = ElabV2.stmtHeight src := by
+  constructor
+  · exact ElabV3.abiDecode_tupleAssign_height errorBoundContract "data" [.name "uint256"]
+      (.name "input") [some (.call "f" [.call "f" [.call "f" [.call "f" [.name "x"]]]])]
+  · rfl
+
 end Solidity.Examples.ElabTotalMeasureV3

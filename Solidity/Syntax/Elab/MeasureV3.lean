@@ -1319,4 +1319,124 @@ theorem requireErr_preprocess_observed_bounds (C : Contract) (c : RawExpr)
     apply ElabControlProof.obs_pure
     simpa only [h, Bool.false_eq_true, ↓reduceIte] using bound total
 
+private theorem type_index_height (ts : List RawExpr) (i : Nat) :
+    ElabCallHeight.height ts[i]! ≤ max 1 (ElabCallHeight.heights ts) := by
+  by_cases h : i < ts.length
+  · rw [getElem!_pos ts i h]
+    exact Nat.le_trans (ElabCallHeight.mem_height_le (List.getElem_mem h)) (Nat.le_max_right _ _)
+  · rw [getElem!_neg ts i h]
+    exact Nat.le_max_left _ _
+
+/-- The actual tuple-decoder component request decreases expression height,
+for both an inline slice view and a captured data name. The numeric offsets
+and head-word totals do not increase height. The bound also covers the default
+index value; it does not remove the production tuple-arity check. -/
+theorem abiDecodeHeads_component_lt (C : Contract) (x : String) (ts : List RawExpr)
+    (d : RawExpr) (i : Nat) :
+    ElabCallHeight.height ((abiDecodeHeads C x ts (if d.isSliceView then d else .name x)).2 i) <
+      ElabCallHeight.height (.call "abi.decode" [d, .tuple ts]) := by
+  have ht := type_index_height ts i
+  have hd := ElabCallHeight.height_pos d
+  have hh := ElabCallHeight.decode_request_lt C d (.tuple ts)
+  simp only [abiDecodeHeads]
+  split <;> simp only [ElabCallHeight.height, ElabCallHeight.heights] at hh ⊢ <;> omega
+
+private theorem listHeight_lt_of_mem (ss : List RawStmt) (h : Nat) (hp : 0 < h)
+    (hm : ∀ s ∈ ss, ElabV2.stmtHeight s < h) : ElabV2.listHeight ss < h := by
+  induction ss with
+  | nil => exact hp
+  | cons s ss ih =>
+    have hs := hm s (by simp)
+    have ht := ih (fun t ht => hm t (List.mem_cons_of_mem _ ht))
+    simp only [ElabV2.listHeight]
+    omega
+
+/-- The complete tuple-declaration decoder output, including the optional data
+capture, is lower in statement-list height. This is a syntactic bound on the
+production output; lookup and arity guards still govern whether it is emitted. -/
+theorem abiDecode_tupleDecl_height (C : Contract) (x : String) (ts : List RawExpr)
+    (d : RawExpr) (vs : List (Option (RawTy × String))) :
+    let one := (abiDecodeHeads C x ts (if d.isSliceView then d else .name x)).2
+    ElabV2.listHeight ((if d.isSliceView then [] else
+        [RawStmt.declMemory (.named "bytes") x (some d)]) ++
+      vs.zipIdx.filterMap (fun (v, i) => v.map (fun (T, y) =>
+        match T with
+        | .named t => if dynBytesTy t || (C.structName? t).isSome then
+            RawStmt.declMemory T y (some (one i)) else RawStmt.decl T y (some (one i))
+        | _ => RawStmt.declMemory T y (some (one i))))) <
+      ElabV2.stmtHeight (.tupleDecl vs (.call "abi.decode" [d, .tuple ts])) := by
+  dsimp only
+  have hp := ElabCallHeight.height_pos (.call "abi.decode" [d, .tuple ts])
+  simp only [ElabV2.stmtHeight, RawStmt.exprs, ElabCallHeight.heights, Nat.max_zero]
+  apply listHeight_lt_of_mem _ _ hp
+  intro s hs
+  rcases List.mem_append.mp hs with hs | hs
+  · split at hs
+    · cases hs
+    · have he : s = .declMemory (.named "bytes") x (some d) := by simpa using hs
+      subst s
+      simp only [ElabV2.stmtHeight, RawStmt.exprs, Option.toList, ElabCallHeight.height,
+        ElabCallHeight.heights, show ElabCallHeight.cost "abi.decode" = 2 from rfl]
+      omega
+  · rcases List.mem_filterMap.mp hs with ⟨⟨v, i⟩, _, he⟩
+    cases v with
+    | none => cases he
+    | some v =>
+      rcases v with ⟨T, y⟩
+      simp only [Option.map] at he
+      split at he <;> first
+      | (cases he; simpa only [ElabV2.stmtHeight, RawStmt.exprs, Option.toList,
+          ElabCallHeight.heights, Nat.max_zero] using abiDecodeHeads_component_lt C x ts d i)
+      | (split at he <;> cases he <;>
+          simpa only [ElabV2.stmtHeight, RawStmt.exprs, Option.toList,
+            ElabCallHeight.heights, Nat.max_zero] using abiDecodeHeads_component_lt C x ts d i)
+
+/-- Tuple assignment preserves possibly taller left-hand sides. Its decoder
+output therefore does not increase statement-list height; the component
+requests themselves still strictly decrease. This does not bypass arity checks. -/
+theorem abiDecode_tupleAssign_height (C : Contract) (x : String) (ts : List RawExpr)
+    (d : RawExpr) (ls : List (Option RawExpr)) :
+    let one := (abiDecodeHeads C x ts (if d.isSliceView then d else .name x)).2
+    ElabV2.listHeight ((if d.isSliceView then [] else
+        [RawStmt.declMemory (.named "bytes") x (some d)]) ++
+      ls.zipIdx.filterMap (fun (l, i) => l.map (fun l => RawStmt.assign l (one i)))) ≤
+      ElabV2.stmtHeight (.tupleAssign ls (.call "abi.decode" [d, .tuple ts])) := by
+  dsimp only
+  let rhs := RawExpr.call "abi.decode" [d, .tuple ts]
+  let es := ls.filterMap id ++ [rhs]
+  have hr : ElabCallHeight.height rhs ≤ ElabCallHeight.heights es :=
+    ElabCallHeight.mem_height_le (List.mem_append_right _ (by simp))
+  have hd : ElabCallHeight.height d < ElabCallHeight.height rhs := by
+    simp only [rhs, ElabCallHeight.height, ElabCallHeight.heights,
+      show ElabCallHeight.cost "abi.decode" = 2 from rfl]
+    omega
+  suffices hh : ElabV2.listHeight ((if d.isSliceView then [] else
+      [RawStmt.declMemory (.named "bytes") x (some d)]) ++
+      ls.zipIdx.filterMap (fun (l, i) => l.map (fun l => RawStmt.assign l
+        ((abiDecodeHeads C x ts (if d.isSliceView then d else .name x)).2 i)))) <
+      ElabCallHeight.heights es + 1 by
+    exact Nat.le_of_lt_succ hh
+  apply listHeight_lt_of_mem _ _ (by omega)
+  intro s hs
+  rcases List.mem_append.mp hs with hs | hs
+  · split at hs
+    · cases hs
+    · have he : s = .declMemory (.named "bytes") x (some d) := by simpa using hs
+      subst s
+      simp only [ElabV2.stmtHeight, RawStmt.exprs, Option.toList,
+        ElabCallHeight.heights, Nat.max_zero]
+      omega
+  · rcases List.mem_filterMap.mp hs with ⟨⟨l, i⟩, hi, he⟩
+    cases l with
+    | none => cases he
+    | some l =>
+      have hm : l ∈ es := List.mem_append_left _
+        (List.mem_filterMap.mpr ⟨some l, List.fst_mem_of_mem_zipIdx hi, rfl⟩)
+      have hl := ElabCallHeight.mem_height_le hm
+      have hc := abiDecodeHeads_component_lt C x ts d i
+      cases he
+      simp only [ElabV2.stmtHeight, RawStmt.exprs, ElabCallHeight.heights, Nat.max_zero]
+      change _ < ElabCallHeight.height rhs at hc
+      omega
+
 end Solidity.ElabV3
