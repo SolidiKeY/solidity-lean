@@ -255,13 +255,13 @@ private theorem narrowListHeight (f : RawExpr → Except String RawExpr)
 
 /-- A local ten-level bound for wrapping lifts to a uniform height bound
 for the actual bottom-up preprocessing traversal. -/
-theorem narrowPure_height_of_wrap (C : Contract) (unc : Bool) (Γ : ECtx)
+theorem narrowPure_height_of_wrap_fresh [FreshNames] (C : Contract) (unc : Bool) (Γ : ECtx)
     (wrap : ∀ e out, narrowWrapNode C unc Γ e = .ok out → height out ≤ height e + 10)
     (e out : RawExpr) (h : narrowPure C unc Γ e = .ok out) :
     height out ≤ 11 * height e := by
   have ih (a : RawExpr) (smaller : a.nodes < e.nodes) (b : RawExpr)
       (hb : narrowPure C unc Γ a = .ok b) : height b ≤ 11 * height a :=
-    narrowPure_height_of_wrap C unc Γ wrap a b hb
+    narrowPure_height_of_wrap_fresh C unc Γ wrap a b hb
   obtain ⟨num, name, bool, env, tuple, assign, opAssign⟩ := narrowPure_other C unc Γ
   cases e <;> simp only [RawExpr.nodes] at ih
   case num n => rw [num n] at h; cases h; omega
@@ -337,9 +337,36 @@ theorem narrowPure_height_of_wrap (C : Contract) (unc : Bool) (Γ : ECtx)
 termination_by e.nodes
 decreasing_by assumption
 
+/-- A local ten-level bound for wrapping lifts to a uniform height bound
+for the actual bottom-up preprocessing traversal. -/
+theorem narrowPure_height_of_wrap (C : Contract) (unc : Bool) (Γ : ECtx)
+    (wrap : ∀ e out, narrowWrapNode C unc Γ e = .ok out → height out ≤ height e + 10)
+    (e out : RawExpr) (h : narrowPure C unc Γ e = .ok out) :
+    height out ≤ 11 * height e :=
+  narrowPure_height_of_wrap_fresh C unc Γ wrap e out h
+
 /-- The actual bottom-up narrow preprocessing has a uniform height bound. -/
 theorem narrowPure_height (C : Contract) (unc : Bool) (Γ : ECtx) (e out : RawExpr)
     (success : narrowPure C unc Γ e = .ok out) : height out ≤ 11 * height e :=
   narrowPure_height_of_wrap C unc Γ (narrowWrapNode_height C unc Γ) e out success
 
 end Solidity.ElabCallHeight
+
+/-! Uniform bounds for arbitrary fresh-name spellings. -/
+namespace Solidity.ElabNarrowBounds
+open ElabCallHeight
+variable [FreshNames]
+
+/-- The actual bottom-up traversal multiplies weighted height by at most eleven. -/
+theorem narrowPure_height_le_fresh (C : Contract) (unc : Bool) (Γ : ECtx)
+    (e out : RawExpr) (h : narrowPure C unc Γ e = .ok out) :
+    height out ≤ (wrapOverhead + 1) * height e :=
+  narrowPure_height_of_wrap_fresh C unc Γ (narrowWrapNode_height_le_fresh C unc Γ) e out h
+
+/-- Argument traversal bounds the maximum, including empty and duplicated lists. -/
+theorem narrowPure_heights_le_fresh (C : Contract) (unc : Bool) (Γ : ECtx)
+    (es outs : List RawExpr) (h : es.mapM (narrowPure C unc Γ) = .ok outs) :
+    heights outs ≤ (wrapOverhead + 1) * heights es :=
+  narrowListHeight _ es outs h (fun a _ b hb => narrowPure_height_le_fresh C unc Γ a b hb)
+
+end Solidity.ElabNarrowBounds

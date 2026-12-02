@@ -41,6 +41,10 @@ private theorem tail_free (cell : Nat) (p : PrimTy) (op : BinOp) :
       List.mem_cons, List.not_mem_nil, reduceCtorEq, false_or, or_false,
       not_false_eq_true, expCode_free]
 
+/-- Arithmetic suffixes reuse no indexed source-local cell. -/
+theorem tail_load_free (cell : Nat) (p : PrimTy) (op : BinOp) :
+    Instr.mload cell ∉ binTail p op := tail_free cell p op
+
 /-- Literal and environment code cannot invent an indexed local load. -/
 theorem simple_load (b : Nat) {p : PrimTy} (e : Simple C Γ p) {cell : Nat}
     (load : Instr.mload cell ∈ compileSimple b e) :
