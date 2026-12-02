@@ -3647,4 +3647,164 @@ theorem named_annotated_eval (C : Contract) [FreshNames] (rc : ElabRec C)
       (AnnotatedExpr.Expr.mk d.toR mode).eval G F fuel plan known = value :=
   child out st' m' ((named_run C rc f ns args sc st st' m m' out).mp run).2.2.2
 
+/-- Real Source leaf/collapse branches, indexed by their actual inference fuel.
+The constructors carry guards, never parent inference or evaluation certificates.
+Parentheses retain their extra inference step and no resolved wrapper node. -/
+inductive LeafSelection (Γ : Source.Ctx) : Nat → Syn .expr → STy → Type where
+  | constant {n s q} (value : s.const = some q) (address : s.isAddressLit = false)
+      (hex : s.hexLen? = none) : LeafSelection Γ (n + 1) s (.rational q)
+  | bytes {n literal len} (hex : (Syn.lit (.num literal) : Syn .expr).hexLen? = some len) :
+      LeafSelection Γ (n + 1) (.lit (.num literal)) (.hexConst literal.value len)
+  | address {n digits} (length : digits.length = 40) :
+      LeafSelection Γ (n + 1) (.lit (.num (.hex digits true))) (.address false)
+  | bool (n : Nat) (value : Bool) : LeafSelection Γ (n + 1) (.lit (.bool value)) .bool
+  | str (n : Nat) (value : List UInt8) : LeafSelection Γ (n + 1) (.lit (.str value)) (.stringLit value)
+  | hexStr (n : Nat) (value : List UInt8) : LeafSelection Γ (n + 1) (.lit (.hexStr value)) (.stringLit value)
+  | unicodeStr (n : Nat) (value : List UInt8) : LeafSelection Γ (n + 1) (.lit (.unicodeStr value)) (.stringLit value)
+  | loc {n x i τ} (resolved : Γ.resolve x = some (.loc i)) (slot : Γ.tys[i]? = some τ) :
+      LeafSelection Γ (n + 1) (.ident x) τ
+  | state {n x declaration τ} (resolved : Γ.resolve x = some (.decls [declaration]))
+      (type : declaration.varTy Γ.env = some τ) : LeafSelection Γ (n + 1) (.ident x) τ
+  | this {n c} (resolved : Γ.resolve "this" = some (.builtin .this)) (scope : Γ.scope = some c) :
+      LeafSelection Γ (n + 1) (.ident "this") (.contract ⟨none, c⟩)
+  | magic {n g member builtin τ feature} (resolved : Γ.resolve g = some (.builtin builtin))
+      (status : builtin.memberStatus member = some (.admitted feature)) (type : builtin.memberTy member = some τ)
+      (value : (builtin == .msg && member == "value" && !Γ.msgValue) = false) :
+      LeafSelection Γ (n + 1) (.member (.ident g) member) τ
+  | compare {n s a b qa qb} (equality : Bool)
+      (kind : s.binOp? = some (if equality then .eq else .order, a, b))
+      (constant : s.const = none) (left : a.const = some qa) (right : b.const = some qb) :
+      LeafSelection Γ (n + 1) s .bool
+  | paren {n s τ} (constant : s.const = none) (child : LeafSelection Γ n s τ) :
+      LeafSelection Γ (n + 1) (.tuple (.some s) .nil) τ
+
+/-- The selected constructor builds the actual Source derivation. -/
+def LeafSelection.typed {n s τ} : LeafSelection Γ n s τ → Typed Γ s τ
+  | .constant value notAddress hex => .const value notAddress hex
+  | .bytes hex => .litBytes hex
+  | .address length => .litAddress length
+  | .bool _ value => .bool value
+  | .str _ value => .str value
+  | .hexStr _ value => .hexStr value
+  | .unicodeStr _ value => .unicodeStr value
+  | .loc resolved slot => .loc resolved slot
+  | .state resolved type => .state resolved type
+  | .this resolved scope => .this resolved scope
+  | .magic resolved status type value => .magic resolved status type value
+  | .compare equality kind _ left right => comparisonConstTyped equality kind left right
+  | .paren _ child => .paren child.typed
+
+private theorem inferN_leaf_bytes {literal : Source.NumLit} {len : Nat} (n : Nat)
+    (hex : (Syn.lit (.num literal) : Syn .expr).hexLen? = some len) :
+    Typed.inferN (n + 1) Γ (.lit (.num literal)) = some ⟨.hexConst literal.value len, .litBytes hex⟩ := by
+  have noConst : Source.tryConst Γ (.lit (.num literal)) = none := by
+    unfold Source.tryConst
+    split
+    · rename_i _ _ _ other
+      rw [hex] at other
+      cases other
+    · rfl
+  rw [Typed.inferN, noConst, Option.orElse_none]
+  dsimp only
+  split
+  · rename_i len' actual
+    cases Option.some.inj (actual.symm.trans hex)
+    rfl
+  · rename_i actual
+    cases actual.symm.trans hex
+
+private theorem inferN_leaf_address {digits : List (Fin 16)} (n : Nat) (length : digits.length = 40) :
+    Typed.inferN (n + 1) Γ (.lit (.num (.hex digits true))) = some ⟨.address false, .litAddress length⟩ := by
+  have noConst : (Syn.lit (.num (.hex digits true)) : Syn .expr).const = none := by
+    change (if 39 ≤ digits.length ∧ digits.length ≤ 41 then none else some _) = none
+    rw [if_pos (by omega)]
+  rw [Typed.inferN, ArithmeticInference.tryConst_none noConst, Option.orElse_none]
+  have hex := Source.Syn.hexLen?_addressLike (cs := true) length
+  dsimp only
+  split
+  · rename_i len actual
+    cases actual.symm.trans hex
+  · simp only [length, ↓reduceDIte]
+
+/-- Actual inference is derived at the selected horizon, including literal
+precedence, name resolution and all Source refusal guards. -/
+theorem LeafSelection.infer {n s τ} (selection : LeafSelection Γ n s τ) :
+    Typed.inferN n Γ s = some ⟨τ, selection.typed⟩ := by
+  induction selection with
+  | constant value address hex => exact ArithmeticInference.inferN_const value address hex
+  | bytes hex => exact inferN_leaf_bytes _ hex
+  | address length => exact inferN_leaf_address _ length
+  | bool n value => rfl
+  | str n value => rfl
+  | hexStr n value => rfl
+  | unicodeStr n value => rfl
+  | loc resolved slot => exact ArgumentInference.inferN_loc resolved slot
+  | state resolved type => exact inferN_state resolved type
+  | this resolved scope => exact inferN_this resolved scope
+  | magic resolved status type value => exact inferN_magic resolved status type value
+  | compare equality kind constant left right =>
+    rw [ArithmeticInference.inferN_bin kind, ArithmeticInference.tryConst_none constant, Option.orElse_none]
+    cases equality
+    · exact ArithmeticInference.inferBin_order_const kind left right
+    · exact ArithmeticInference.inferBin_eq_const kind left right
+  | @paren n s τ constant child ih =>
+    have noConst : (Syn.tuple (.some s) .nil : Syn .expr).const = none := constant
+    rw [Typed.inferN, ArithmeticInference.tryConst_none noConst, Option.orElse_none]
+    change (Typed.inferN n Γ s >>= _) = _
+    rw [ih]
+    rfl
+
+/-- Leaf annotations retain every supplied mode, even when inference erased syntax. -/
+def LeafSelection.annotate {n s τ} (selection : LeafSelection Γ n s τ)
+    (mode : AnnotatedExpr.Mode) : AnnotatedExpr.Expr Γ.env Γ.tys τ :=
+  ⟨selection.typed.toR, mode⟩
+
+/-- A collapsed Source leaf has no written resolved child, regardless of raw arity. -/
+theorem LeafSelection.parts {n s τ} (selection : LeafSelection Γ n s τ) :
+    (AnnotatedExpr.Term.expr selection.typed.toR).parts = [] := by
+  induction selection with
+  | compare equality kind constant left right => cases equality <;> rfl
+  | paren constant child ih => exact ih
+  | _ => rfl
+
+/-- Arbitrary descendant modes cannot affect a resolved leaf. Its own mode
+sets the actual Source frame, including delegated state-initializer behavior. -/
+theorem LeafSelection.eval {n s τ} (selection : LeafSelection Γ n s τ)
+    (mode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (selection.annotate mode).eval G F fuel plan known =
+      Source.evalE G {F with checked := mode []} fuel selection.typed.toR plan known := by
+  have children : AnnotatedExpr.ChildEquations G {F with checked := mode []}
+      (.expr selection.typed.toR) fuel mode (fun _ => mode []) plan known := by
+    constructor <;> intro _ _ _ _ impossible _ <;>
+      simp only [selection.parts, List.getElem?_nil] at impossible <;> cases impossible
+  have eq := AnnotatedExpr.evalE_congr_children G F fuel mode (fun _ => mode [])
+    selection.typed.toR plan known rfl children
+  exact eq.trans ((AnnotatedExpr.evalE_checked G F (mode []) fuel (fun _ => mode [])
+    selection.typed.toR plan known).symm.trans
+      (AnnotatedExpr.Expr.eval_inherit G {F with checked := mode []} fuel
+        selection.typed.toR plan known))
+
+/-- Registered leaf assembly uses the actual transformed arguments and selected
+Source branch. Opaque raw data is retained without inventing child typing.
+The inherited-mode bridge compares complete EM computations at identical fuel. -/
+theorem orderNamed_claimed_leaf_infer_eval {funs f args es entry source τ n}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry) (spelled : entry.spell es = some source)
+    (selection : LeafSelection Γ n source τ) :
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) source ∧
+      Typed.inferN n Γ source = some ⟨τ, selection.typed⟩ ∧
+      (AnnotatedExpr.Term.expr selection.typed.toR).parts = [] ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (selection.annotate (fun _ => F.checked)).eval G F fuel plan known =
+          Source.evalE G F fuel selection.typed.toR plan known) := by
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, selection.infer, selection.parts, ?_⟩
+  intro G F fuel plan known
+  exact AnnotatedExpr.Expr.eval_inherit G F fuel selection.typed.toR plan known
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize

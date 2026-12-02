@@ -1116,4 +1116,71 @@ example (C : Contract) (T : Decode.Tables) :
           (Decode.AnnotatedExpr.Expr.mk folded.toR mode).eval G F fuel plan known) :=
   foldConst_input_inferN_preserves C 5 (wrappingFoldInput C T) rfl rfl
 
+-- Registered leaves consume transformed data, not a fictional typed raw child.
+private def selectedString : Syn .expr := .lit (.unicodeStr [0, 255, 65])
+private def selectedStringLeaf : LeafSelection Γ 1 selectedString (.stringLit [0, 255, 65]) :=
+  .unicodeStr 0 _
+example (T : Decode.Tables) :
+    (RawExpr.call "#alias" aliasOriginal).orderNamed [] = .ok (.call "#alias" aliasOutput) ∧
+      ExprX T [aliasEntry selectedString] (.call "#alias" aliasOutput) selectedString ∧
+      Typed.inferN 1 Γ selectedString = some ⟨.stringLit [0, 255, 65], selectedStringLeaf.typed⟩ ∧
+      (Decode.AnnotatedExpr.Term.expr selectedStringLeaf.typed.toR).parts = [] ∧
+      (∀ (G : Glob Γ.env) (F : Fr) (fuel : Nat) (plan : FailureExecution.RuntimePlan) (known : Bool),
+        (selectedStringLeaf.annotate (fun _ => F.checked)).eval G F fuel plan known =
+          Source.evalE G F fuel selectedStringLeaf.typed.toR plan known) :=
+  orderNamed_claimed_leaf_infer_eval rfl rfl rfl rfl selectedStringLeaf
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr)
+    (fuel : Nat) (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (selectedStringLeaf.annotate mode).eval G F (fuel + 1) plan known = pure (.strLit [0, 255, 65]) := by
+  cases known <;> rfl
+example : Typed.inferN 0 Γ selectedString = none := rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr) :
+    (selectedStringLeaf.annotate mode).eval G F 0 = EM.halt .timeout := rfl
+
+-- All three string spellings retain the exact bytes, without a v1 restriction.
+example (bytes : List UInt8) :
+    Typed.inferN 1 Γ (.lit (.str bytes)) = some ⟨.stringLit bytes, (LeafSelection.str (Γ := Γ) 0 bytes).typed⟩ :=
+  (LeafSelection.str (Γ := Γ) 0 bytes).infer
+example (bytes : List UInt8) :
+    Typed.inferN 1 Γ (.lit (.hexStr bytes)) = some ⟨.stringLit bytes, (LeafSelection.hexStr (Γ := Γ) 0 bytes).typed⟩ :=
+  (LeafSelection.hexStr (Γ := Γ) 0 bytes).infer
+
+private def selectedBytes : Syn .expr := .lit (.num (.hex [10, 11] false))
+private def selectedBytesLeaf : LeafSelection Γ 1 selectedBytes (.hexConst (Q.ofInt 171) 1) := .bytes rfl
+example : Typed.inferN 1 Γ selectedBytes = some ⟨.hexConst (Q.ofInt 171) 1, selectedBytesLeaf.typed⟩ :=
+  selectedBytesLeaf.infer
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr) :
+    (selectedBytesLeaf.annotate mode).eval G F 1 = pure (.hex (Q.ofInt 171) 1) := rfl
+
+-- Parentheses consume syntax inference fuel but introduce no evaluated child.
+private def selectedParen : Syn .expr := .tuple (.some selectedString) .nil
+private def selectedParenLeaf : LeafSelection Γ 2 selectedParen (.stringLit [0, 255, 65]) :=
+  .paren rfl selectedStringLeaf
+example : Typed.inferN 1 Γ selectedParen = none := rfl
+example : Typed.inferN 2 Γ selectedParen = some ⟨.stringLit [0, 255, 65], selectedParenLeaf.typed⟩ :=
+  selectedParenLeaf.infer
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr)
+    (fuel : Nat) (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (selectedParenLeaf.annotate mode).eval G F fuel plan known =
+      (selectedStringLeaf.annotate mode).eval G F fuel plan known := rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr)
+    (fuel : Nat) (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (selectedParenLeaf.annotate mode).eval G F fuel plan known =
+      Source.evalE G {F with checked := mode []} fuel selectedParenLeaf.typed.toR plan known :=
+  selectedParenLeaf.eval mode G F fuel plan known
+
+-- Checksum-shaped address spellings keep Source's exact length/refusal boundary.
+private def selectedAddress : Syn .expr := .lit (.num (.hex (List.replicate 40 1) true))
+private def selectedAddressLeaf : LeafSelection Γ 1 selectedAddress (.address false) := .address rfl
+example : Typed.inferN 1 Γ selectedAddress = some ⟨.address false, selectedAddressLeaf.typed⟩ :=
+  selectedAddressLeaf.infer
+example : Typed.inferN 1 Γ (.lit (.num (.hex (List.replicate 39 1) true))) = none := rfl
+example : Typed.inferN 1 Γ (.lit (.num (.hex (List.replicate 41 1) true))) = none := rfl
+example : Typed.inferN 1 Γ (.lit (.num (.hex (List.replicate 40 1) false))) = none := rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob Γ.env) (F : Fr)
+    (fuel : Nat) (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (selectedAddressLeaf.annotate mode).eval G F fuel plan known =
+      Source.evalE G {F with checked := mode []} fuel selectedAddressLeaf.typed.toR plan known :=
+  selectedAddressLeaf.eval mode G F fuel plan known
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
