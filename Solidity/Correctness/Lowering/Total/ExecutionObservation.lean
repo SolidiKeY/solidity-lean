@@ -1,4 +1,5 @@
 import Solidity.Source.ExecutionObservation
+import Solidity.Source.AssumptionV2.Recursive
 import Solidity.Semantics.ExecutionObservation
 import Solidity.Correctness.Lowering.Total.Boundary
 import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
@@ -94,6 +95,61 @@ The specification-dependent signatures await the statement owner's DraftV3. -/
 abbrev Input := LoopExhaustionReference.Program
 abbrev Env (a : Input) := SourceExecution a.erase
 abbrev execute (a : Input) := LoopExhaustionReference.execute a
+
+/-- A leading literal-true annotation has the same complete legacy result
+at the next horizon. Every result and state field survives, including finite timeout,
+failure, loops and calls; all runtime inputs remain arbitrary. -/
+theorem true_legacy_result (s : SourceProgram) (label : String)
+    (e : SourceExecution s) (n : Nat) :
+    execute ((LoopExhaustionReference.Program.ofSource s).assume label (.bool true))
+      e (n + 1) = LoopExhaustionReference.inject (e.result n) := by
+  cases n <;> cases e with
+  | mk G F nps ph initial plan known => cases known <;> rfl
+
+/-- The ordinary projection of the true wrapper is the complete actual Source
+result at the preceding horizon, with no termination or admission premise. -/
+theorem true_legacy_forget (s : SourceProgram) (label : String)
+    (e : SourceExecution s) (n : Nat) :
+    LoopExhaustionReference.forget (execute
+      ((LoopExhaustionReference.Program.ofSource s).assume label (.bool true)) e (n + 1)) =
+        some (e.result n) := by
+  rw [true_legacy_result, LoopExhaustionReference.forget_inject]
+
+open Source.AssumptionV2 in
+/-- The actual closed recursive legacy family and the true-annotated reference
+have the same complete ordinary projection, at their respective horizons.
+Every runtime input and structural path is retained; no callback premise is added. -/
+theorem recursive_legacy_true_projection (s : SourceProgram) (label : String)
+    (e : SourceExecution s) (n : Nat) (path bodyPath modsPath : List Nat)
+    (calls : List Source.Decl) :
+    AM.forget (((family e.glob (Program.legacy e.glob.prog) e.plan n).items
+      e.frame e.calldataKnown path calls e.nps
+      (e.placeholder.map (fun p => Continuation.ofSource p bodyPath modsPath calls))
+      (.legacy s.items) e.initial.1).run (.nil, e.initial.2)) =
+        LoopExhaustionReference.forget (execute
+          ((LoopExhaustionReference.Program.ofSource s).assume label (.bool true)) e (n + 1)) := by
+  rw [true_legacy_forget]
+  exact family_items_legacy_forget e.glob e.frame n e.nps e.placeholder e.plan
+    e.calldataKnown path bodyPath modsPath calls s.items e.initial.1 (.nil, e.initial.2)
+
+/-- Ordinary matching through a true annotation uses exactly the unchanged
+Final relation and actual execution result. This does not prove simulation. -/
+theorem true_legacy_final_iff (s : SourceProgram) (label : String)
+    (e : SourceExecution s) (n : Nat) {C Γ Δ H}
+    (rel : Simulation.StateRelation s.env C)
+    (m : Lowering.V07.ContextMap s.before Γ) (m' : Lowering.V07.ContextMap s.after Δ)
+    (emb : Thin Γ Δ) (tgt : TRes (Out C H Δ)) :
+    (∃ ordinary, LoopExhaustionReference.forget (execute
+        ((LoopExhaustionReference.Program.ofSource s).assume label (.bool true)) e (n + 1)) =
+          some ordinary ∧ Simulation.Final (s := s) rel m m' emb e.glob e.frame ordinary tgt) ↔
+      Simulation.Final (s := s) rel m m' emb e.glob e.frame (e.result n) tgt := by
+  rw [true_legacy_forget]
+  constructor
+  · rintro ⟨ordinary, eq, matched⟩
+    cases Option.some.inj eq
+    exact matched
+  · intro matched
+    exact ⟨_, rfl, matched⟩
 
 /-- A true annotated empty program completes with its entire original state,
 for arbitrary runtime plan, calldata knowledge, placeholder and later horizon. -/
