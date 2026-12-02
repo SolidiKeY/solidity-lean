@@ -122,9 +122,9 @@ theorem open_setX : ¬ ValidM (.nonReentrant setX) (.withCallback .top) openF :=
       (.cons (ExecSM.transferResume (st := lockSt 2 false) rfl rfl trivial trivial
           (.tail (.refl _) ⟨(), .inr ?free, {}, _, rfl, rfl, ExecP.of_run rfl, rfl⟩)) .nil))
   case free => exact fun hh => absurd hh (by with_unfolding_all exact fun h => nomatch h)
-  have H2 := H _ ExecFM.nil
-  simp only [COut.after, holdsR, holds] at H2
-  exact absurd H2 (by with_unfolding_all decide)
+  have hNilBranch := H _ ExecFM.nil
+  simp only [COut.after, holdsR, holds] at hNilBranch
+  exact absurd hNilBranch (by with_unfolding_all decide)
 
 /-- **The lock taken, a callee calling back as the lock lets it keeps `x`**:
 the only entry, `setX()`, is guarded, and the lock turns it away.  The
@@ -162,9 +162,9 @@ theorem lock_any : ¬ ValidM .any (.withCallback .top) lockF := by
         (.cons (ExecSM.transferResume (st := lockSt 2 true) (nt := []) (sb := u 10) rfl rfl
             trivial trivial trivial)
           (.cons (execOfRun rfl rfl) .nil))))
-  have H2 := H _ ExecFM.nil
-  simp only [COut.after, holdsR, holds] at H2
-  exact absurd H2 (by with_unfolding_all decide)
+  have hNilBranch := H _ ExecFM.nil
+  simp only [COut.after, holdsR, holds] at hNilBranch
+  exact absurd hNilBranch (by with_unfolding_all decide)
 
 /-- The weakening theorem asks for positive modalities: `¬ lockF` has one in
 a negative position. -/
