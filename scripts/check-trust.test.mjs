@@ -113,3 +113,34 @@ test('CLI preserves exact counted inventory and refuses inventoried forbidden pr
   assert.equal(result.status, 1);
   assert.match(result.stderr, /forbidden sorry/);
 });
+
+
+test('CLI fails closed on a missing selected source or malformed inventory', t => {
+  const { put, run } = cliFixture(t);
+  const missing = run(process.execPath, ['scripts/check-trust.mjs'],
+    'Solidity.lean\0Solidity/Missing.lean\0');
+  assert.notEqual(missing.status, 0);
+  assert.match(missing.stderr, /ENOENT/);
+  assert.doesNotMatch(missing.stdout, /0 findings/);
+  put('tests/trust-inventory.json', '{');
+  const malformed = run(process.execPath, ['scripts/check-trust.mjs'], 'Solidity.lean\0');
+  assert.notEqual(malformed.status, 0);
+  assert.match(malformed.stderr, /SyntaxError/);
+  assert.doesNotMatch(malformed.stdout, /0 findings/);
+});
+
+test('wrapper excludes ignored untracked files but checks force-tracked files', t => {
+  const { put, run } = cliFixture(t);
+  put('.gitignore', 'Solidity/Ignored*.lean\n');
+  put('Solidity/IgnoredUntracked.lean', 'by sorry');
+  put('Solidity/IgnoredTracked.lean', 'by native_decide');
+  const before = run('bash', ['scripts/check-trust.sh']);
+  assert.equal(before.status, 0);
+  assert.match(before.stdout, /trust: 1 sources, 0 inventoried implementation\/recovery sites, 0 findings/);
+  assert.equal(run('git', ['add', '-f', 'Solidity/IgnoredTracked.lean']).status, 0);
+  const after = run('bash', ['scripts/check-trust.sh']);
+  assert.equal(after.status, 1);
+  assert.match(after.stderr, /IgnoredTracked\.lean:1: forbidden native_decide/);
+  assert.doesNotMatch(after.stderr, /IgnoredUntracked/);
+  assert.match(after.stdout, /trust: 2 sources, 0 inventoried implementation\/recovery sites, 1 findings/);
+});
