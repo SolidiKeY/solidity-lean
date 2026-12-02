@@ -1127,6 +1127,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.LocalCoordinates
 import Solidity.Backend.Passes.Bytes.FullMachine.LocalFrame
 import Solidity.Backend.Passes.Bytes.FullMachine.LoopTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Memory
+import Solidity.Backend.Passes.Bytes.FullMachine.MemoryReads
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.NegatedCheck
 import Solidity.Backend.Passes.Bytes.FullMachine.Observation
