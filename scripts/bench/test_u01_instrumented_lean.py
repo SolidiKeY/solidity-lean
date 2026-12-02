@@ -1,0 +1,127 @@
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT=Path(__file__).resolve().parent
+spec=importlib.util.spec_from_file_location('builder',ROOT/'build-u01-instrumented-lean.py')
+b=importlib.util.module_from_spec(spec);spec.loader.exec_module(b)
+
+
+class Transforms(unittest.TestCase):
+    def test_hashes_and_dispatch_unchanged(self):
+        originals={p:(ROOT/'fixtures/u01-lean-upstream'/p).read_bytes() for p in b.HASHES}
+        outputs={p:b.transform(p,data) for p,data in originals.items()}
+        for p,data in originals.items():
+            with self.assertRaisesRegex(ValueError,'hash mismatch'):b.transform(p,data+b' ')
+            with self.assertRaisesRegex(ValueError,'hash mismatch'):b.transform(p,outputs[p])
+        old=originals['src/kernel/environment.cpp'].decode()
+        new=outputs['src/kernel/environment.cpp'].decode()
+        start=old.index('    switch (d.kind())',old.index('environment environment::add(declaration'))
+        end=old.index('    lean_unreachable();',start)+len('    lean_unreachable();')
+        self.assertEqual(new.count(old[start:end]),1)
+        self.assertEqual(new.count('u01_kernel_observer_begin('),1)
+        self.assertIn('u01_kernel_observer_end(u01_token, false);\n        throw;',new)
+        self.assertIn('auto const u01_token',new) # no C++17 std::uncaught_exceptions
+        self.assertNotIn('uncaught_exceptions',new)
+        runtime=outputs['src/runtime/CMakeLists.txt'].decode()
+        kernel=outputs['src/kernel/CMakeLists.txt'].decode()
+        self.assertEqual(runtime.count('list(APPEND RUNTIME_OBJS u01_kernel_observer.cpp)'),1)
+        self.assertNotIn('u01_kernel_observer.cpp',kernel)
+        for cmake in (runtime,kernel):
+            self.assertIn('observer" OFF)',cmake)
+            self.assertIn('OR CMAKE_CROSSCOMPILING',cmake)
+            self.assertIn('SOLKEY_U01_KERNEL_OBSERVER=1',cmake)
+        init=outputs['src/runtime/init_module.cpp'].decode()
+        self.assertLess(init.index('    u01_kernel_observer_ensure_initialized();'),init.index('    initialize_alloc();'))
+
+    def test_command_resource_and_identity_options(self):
+        cfg={'bootstrapSdk':'/stock','cadical':{'path':'/stock/bin/cadical'},'tools':{name:{'path':'/tools/'+name} for name in ('cmake','make','cc','c++','pkg-config','bash')}}
+        commands=b.commands(Path('/stage'),{'buildConfig':cfg},'a'*64)
+        self.assertIn('-DCMAKE_CXX_STANDARD=14',commands[0])
+        self.assertIn('-DPREV_STAGE=/stock',commands[0])
+        self.assertIn('-DSTAGE=1',commands[0])
+        self.assertIn('/stage/source/src',commands[0])
+        self.assertIn('-DUSE_MIMALLOC=ON',commands[0])
+        self.assertIn('-DCADICAL=/stock/bin/cadical',commands[0])
+        self.assertIn('-DSOLKEY_U01_KERNEL_OBSERVER=ON',commands[0])
+        self.assertEqual(commands[1][-2:],['--parallel','1'])
+        self.assertIn('/stage/build/stage1',commands[1])
+        self.assertNotIn('/stock',commands[1])
+
+    def test_stage_descriptor_excludes_outputs_and_does_not_modify_source(self):
+        # Lightweight staging integration: mock only Git transport and pinned Git
+        # identity, preserving real transforms, hashes and filesystem isolation.
+        from types import SimpleNamespace
+        import shutil
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);source=root/'upstream';shutil.copytree(ROOT/'fixtures/u01-lean-upstream',source)
+            observer=root/'observer';observer.mkdir()
+            for name in b.OBSERVER:(observer/name).write_text('// observer fixture\n')
+            stock=root/'stock';(stock/'bin').mkdir(parents=True);(stock/'lib').mkdir()
+            for name in ('lean','lake','cadical'):(stock/'bin'/name).write_text('fixture')
+            (stock/'lib'/'input.a').write_text('bootstrap artifact')
+            tools=root/'tools';tools.mkdir()
+            for name in ('cmake','make','cc','c++','pkg-config','bash'):(tools/name).write_text('build tool fixture')
+            originals={p:(source/p).read_bytes() for p in b.HASHES}
+            output=root/'stage'
+            def fake_run(command,check):
+                if 'clone' in command:shutil.copytree(Path(command[-2]),Path(command[-1]))
+            with patch.object(b,'dependency_identity',return_value={'commit':b.MIMALLOC_COMMIT}),patch.object(b,'verify_pristine',side_effect=lambda x:x),patch.object(b,'run',return_value=b.PIN),patch.object(b.subprocess,'run',side_effect=fake_run),patch.object(b.shutil,'which',side_effect=lambda name:str(tools/name)):
+                b.stage(SimpleNamespace(source=source,output=output,observer=observer,bootstrap_sdk=stock,mimalloc_source=source))
+            descriptor=json.loads((output/'descriptor.json').read_bytes())
+            self.assertEqual((output/'sdk-id').read_text().strip(),b.digest(b.canonical(descriptor)))
+            self.assertNotIn('output',descriptor)
+            self.assertNotIn('binaries',descriptor)
+            self.assertEqual(descriptor['upstreamCommit'],b.PIN)
+            self.assertEqual(set(descriptor['patchedSources']),set(b.HASHES))
+            self.assertEqual(set(descriptor['dependencies']),{'mimalloc'})
+            self.assertEqual(descriptor['buildConfig']['cadical'],b.file_identity(stock/'bin/cadical'))
+            self.assertTrue((output/b.MIMALLOC_REL).is_dir())
+            for p in b.HASHES:self.assertEqual((source/p).read_bytes(),originals[p])
+            self.assertEqual((stock/'lib'/'input.a').read_text(),'bootstrap artifact')
+            with patch.object(b,'dependency_identity',return_value={'commit':b.MIMALLOC_COMMIT}),patch.object(b,'verify_pristine',side_effect=lambda x:x),self.assertRaisesRegex(ValueError,'must not exist'):
+                b.stage(SimpleNamespace(source=source,output=output,observer=observer,bootstrap_sdk=stock,mimalloc_source=source))
+
+class BuildIdentity(unittest.TestCase):
+    def test_build_overrides_and_whitelist(self):
+        for key in ('LAKE_EXTRA_ARGS','LEAN_BASH','MAKEFILES','MAKEOVERRIDES','CMAKE_PREFIX_PATH','PKG_CONFIG_PATH',
+                    'GNUMAKEFLAGS','LEAN_PATH','LEAN_SRC_PATH','LEAN_OPTS','CMAKE_GENERATOR_TOOLSET','BASH_ENV','CXXFLAGS'):
+            with self.subTest(key=key),self.assertRaisesRegex(ValueError,key):b.reject_build_overrides({key:'untracked'})
+        b.reject_build_overrides({'LEAN_NUM_THREADS':'4','CMAKE_BUILD_PARALLEL_LEVEL':'8','PATH':'/tools'})
+        cfg={'environment':{'PATH':'/tools','HOME':'/home','LANG':'C','LC_ALL':'C'},'tools':{'bash':{'path':'/tools/bash'}}}
+        with patch.dict(b.os.environ,{'NOT_A_BUILD_INPUT':'secret','MAKEFILES':'evil'}):
+            env=b.build_environment(cfg)
+        self.assertNotIn('NOT_A_BUILD_INPUT',env);self.assertNotIn('MAKEFILES',env)
+        self.assertEqual(env['LEAN_NUM_THREADS'],'1');self.assertEqual(env['LEAN_BASH'],'/tools/bash')
+        cfg['environment']['MAKEFILES']='evil'
+        with self.assertRaises(ValueError):b.build_environment(cfg)
+
+    def test_retargeted_invocation_detected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            for name in ('old','new'):(root/name).write_text('same bytes')
+            tool=root/'lean';tool.symlink_to(root/'old')
+            before=b.file_identity(tool);tool.unlink();tool.symlink_to(root/'new')
+            after=b.file_identity(tool)
+            self.assertEqual(before['sha256'],after['sha256'])
+            self.assertEqual(before['path'],after['path'])
+            self.assertNotEqual(before,after)
+
+    def test_exact_mimalloc_tag_and_full_tree(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);(root/'source.c').write_text('original')
+            answers={('rev-parse','HEAD'):b.MIMALLOC_COMMIT,('rev-parse','refs/tags/v2.2.3'):b.MIMALLOC_TAG,
+                     ('rev-parse','refs/tags/v2.2.3^{}'):b.MIMALLOC_COMMIT,('rev-parse','HEAD^{tree}'):'tree',
+                     ('status','--porcelain','--untracked-files=all','--ignored=matching'):''}
+            with patch.object(b,'git',side_effect=lambda _,*args:answers[args]),patch.object(b.subprocess,'check_output',return_value=b'source.c\0'):
+                before=b.dependency_identity(root)
+                self.assertEqual(set(before['files']),{'source.c'})
+                (root/'source.c').write_text('changed')
+                self.assertNotEqual(before,b.dependency_identity(root))
+                answers[('rev-parse','refs/tags/v2.2.3')]='different tag'
+                with self.assertRaisesRegex(ValueError,'tag object'):b.dependency_identity(root)
+
+if __name__=='__main__':unittest.main()
