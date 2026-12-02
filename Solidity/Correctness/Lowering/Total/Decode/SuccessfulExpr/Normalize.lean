@@ -4061,4 +4061,59 @@ theorem orderNamed_claimed_abiEncode_infer_eval {funs f args es entry g name ts 
   funext vs
   cases kind <;> cases vs <;> rfl
 
+/-- Actual first member-call alternative, with the original data callback fuel. -/
+private def memberDecodePrefix (Γ : Source.Ctx) (a : Syn .expr) (name : String)
+    (ts : Syn (.list .expr)) (n : Nat) : Option (Source.Inferred Γ (.call (.member a name) (.positional ts))) :=
+  match a, name, ts with
+  | .ident g, "decode", .cons x (.cons types .nil) => Source.inferDecode Γ g x types (fun _ => Typed.inferN n Γ x)
+  | _, _, _ => none
+private def memberAbiPrefix (Γ : Source.Ctx) (a : Syn .expr) (name : String)
+    (ts : Syn (.list .expr)) (σs : List STy) (da : Source.TypedArgs Γ ts σs) :
+    Option (Source.Inferred Γ (.call (.member a name) (.positional ts))) :=
+  match a with | .ident g => abiDispatch Γ g name ts σs da | _ => none
+private theorem abiDispatch_none {g name ts σs} (da : Source.TypedArgs Γ ts σs)
+    (member : Source.AbiKind.ofMember name = none) : abiDispatch Γ g name ts σs da = none := by
+  unfold abiDispatch
+  split <;> simp_all
+/-- Canonical Source payment syntax; the two names are never ABI selectors. -/
+def paymentSpelling (send : Bool) (a v : Syn .expr) : Syn .expr :=
+  .call (.member a (if send then "send" else "transfer")) (.positional (.cons v .nil))
+def paymentTyped (send : Bool) {a v σ} (dc : Typed Γ a (.address true)) (dv : Typed Γ v σ)
+    (fit : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true) :
+    Typed Γ (paymentSpelling send a v) (if send then .bool else .tuple []) := by
+  cases send
+  · exact .transfer dc dv fit
+  · exact .send dc dv fit
+private theorem payment_decode_none (send : Bool) (a v : Syn .expr) (n : Nat) :
+    memberDecodePrefix Γ a (if send then "send" else "transfer") (.cons v .nil) n = none := by
+  cases send <;> cases a <;> rfl
+private theorem payment_abi_none (send : Bool) (a v : Syn .expr) {σ}
+    (dv : Typed Γ v σ) :
+    memberAbiPrefix Γ a (if send then "send" else "transfer") (.cons v .nil) [σ] (.cons dv .nil) = none := by
+  cases a <;> first | exact abiDispatch_none _ (by cases send <;> rfl) | rfl
+/-- Member payments preserve the real argument-list fuel layer: receiver n+2,
+amount n+1, parent n+3. ABI-prefix refusal is derived from the actual names. -/
+theorem inferN_payment (send : Bool) {a v σ n} {dc : Typed Γ a (.address true)} {dv : Typed Γ v σ}
+    (receiver : Typed.inferN (n + 2) Γ a = some ⟨.address true, dc⟩)
+    (amount : Typed.inferN (n + 1) Γ v = some ⟨σ, dv⟩)
+    (fit : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true) :
+    Typed.inferN (n + 3) Γ (paymentSpelling send a v) =
+      some ⟨if send then .bool else .tuple [], paymentTyped send dc dv fit⟩ := by
+  have args : Source.TypedArgs.inferN (n + 2) Γ (.cons v .nil) = some ⟨[σ], .cons dv .nil⟩ := by
+    show (Typed.inferN (n + 1) Γ v >>= _) = _
+    rw [amount]
+    rfl
+  show (memberDecodePrefix Γ a (if send then "send" else "transfer") (.cons v .nil) (n + 2)).orElse _ = _
+  rw [payment_decode_none]
+  change (Source.TypedArgs.inferN (n + 2) Γ (.cons v .nil) >>= _) = _
+  rw [args]
+  change (memberAbiPrefix Γ a (if send then "send" else "transfer") (.cons v .nil) [σ] (.cons dv .nil)).orElse _ = _
+  rw [payment_abi_none]
+  change (Typed.inferN (n + 2) Γ a >>= _) = _
+  rw [receiver]
+  cases send <;>
+    (change (if h : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true then _ else none) = _
+     rw [dif_pos fit]
+     rfl)
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
