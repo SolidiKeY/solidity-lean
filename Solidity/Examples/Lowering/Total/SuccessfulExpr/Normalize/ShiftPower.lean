@@ -883,4 +883,95 @@ example (v : Bool) (mode : Decode.AnnotatedExpr.Mode) (G : Glob (leafStateΓ tru
     (leafState true mode).eval global F 1 none known = EM.halt .timeout := by
   cases known <;> rfl
 
+-- Named contract/enum casts have argument-list inference ticks but no runtime Args node.
+private def namedCastΓ : Source.Ctx :=
+  { Γ with
+    scope := some "C"
+    locals := [("addr", .address false), ("index", .int IntTy.u8)]
+    env := (Syn.unit (.cons (.contract false "C" .none .nil
+      (.cons (.enum "Tag" "A" ["B"]) .nil)) .nil)).env }
+private def namedAddress : Typed namedCastΓ (.ident "addr") (.address false) := .loc rfl rfl
+private def namedIndex : Typed namedCastΓ (.ident "index") (.int IntTy.u8) := .loc rfl rfl
+private def contractCast (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr namedCastΓ.env namedCastΓ.tys (.contract ⟨none, "C"⟩) :=
+  ⟨(Typed.convUser (Γ := namedCastΓ) (n := "C") rfl namedAddress rfl).toR,
+    Decode.AnnotatedExpr.Mode.node false (fun _ => mode)⟩
+private def enumCast (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr namedCastΓ.env namedCastΓ.tys (.enum ⟨some "C", "Tag"⟩) :=
+  ⟨(Typed.convUser (Γ := namedCastΓ) (n := "Tag") rfl namedIndex rfl).toR,
+    Decode.AnnotatedExpr.Mode.node true (fun _ => mode)⟩
+
+example (C : Contract) (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt : Typed namedCastΓ (.call (.ident "C") (.positional (.cons (.ident "addr") .nil))) (.contract ⟨none, "C"⟩),
+      (RawExpr.call "C" [.name "addr"]).orderNamed [] = .ok (.call "C" [.name "addr"]) ∧
+      Nonempty (Decode.SuccessfulExpr.Input T [] C (.call "C" [.name "addr"])
+        (.call (.ident "C") (.positional (.cons (.ident "addr") .nil)))) ∧
+      Typed.inferN 3 namedCastΓ (.call (.ident "C") (.positional (.cons (.ident "addr") .nil))) = some ⟨_, dt⟩ ∧
+      (contractCast mode).erase = dt.toR ∧
+      (contractCast mode).at [0] = some ⟨.address false, ⟨namedAddress.toR, mode⟩⟩ := by
+  have h := orderNamed_call_convUser_infer_eval (Γ := namedCastΓ) (T := T) (R := []) C
+    (funs := []) (f := "C") (a := .name "addr") (dx := namedAddress) (n := 0)
+    rfl rfl rfl (.existing (.name "addr")) rfl rfl rfl mode false
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
+example (C : Contract) (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt : Typed namedCastΓ (.call (.ident "Tag") (.positional (.cons (.ident "index") .nil))) (.enum ⟨some "C", "Tag"⟩),
+      (RawExpr.call "Tag" [.name "index"]).orderNamed [] = .ok (.call "Tag" [.name "index"]) ∧
+      Typed.inferN 3 namedCastΓ (.call (.ident "Tag") (.positional (.cons (.ident "index") .nil))) = some ⟨_, dt⟩ ∧
+      (enumCast mode).erase = dt.toR := by
+  have h := orderNamed_call_convUser_infer_eval (Γ := namedCastΓ) (T := T) (R := []) C
+    (funs := []) (f := "Tag") (a := .name "index") (dx := namedIndex) (n := 0)
+    rfl rfl rfl (.existing (.name "index")) rfl rfl rfl mode true
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1⟩
+
+private def namedCastEntry : CallSpelling :=
+  ⟨"#cast", fun _ => some (.call (.ident "Tag") (.positional (.cons (.ident "index") .nil)))⟩
+example (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt : Typed namedCastΓ (.call (.ident "Tag") (.positional (.cons (.ident "index") .nil))) (.enum ⟨some "C", "Tag"⟩),
+      (RawExpr.call "#cast" [.call "missing" [], .bool true]).orderNamed [] =
+        .ok (.call "#cast" [.call "missing" [], .bool true]) ∧
+      ExprX T [namedCastEntry] (.call "#cast" [.call "missing" [], .bool true])
+        (.call (.ident "Tag") (.positional (.cons (.ident "index") .nil))) ∧
+      Typed.inferN 3 namedCastΓ (.call (.ident "Tag") (.positional (.cons (.ident "index") .nil))) = some ⟨_, dt⟩ ∧
+      (enumCast mode).erase = dt.toR := by
+  have h := orderNamed_claimed_call_convUser_infer_eval (Γ := namedCastΓ) (T := T) (R := [namedCastEntry])
+    (funs := []) (f := "#cast") (args := [.call "missing" [], .bool true]) (dx := namedIndex) (n := 0)
+    rfl rfl rfl rfl rfl rfl rfl mode true
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩
+
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob namedCastΓ.env) (F : Fr)
+    (address : Roadmap.Address) (index : Source.Val namedCastΓ.env.layout (.int IntTy.u8))
+    (state : Source.St namedCastΓ.env) (known : Bool) :
+    (contractCast mode).eval G F 2 none known (.cons (.address address) (.cons index .nil), state) =
+      (.ok (.val (.contract address)), (.cons (.address address) (.cons index .nil), state)) := by
+  cases known <;> rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob namedCastΓ.env) (F : Fr)
+    (address : Roadmap.Address) (state : Source.St namedCastΓ.env) (known : Bool) :
+    (enumCast mode).eval G F 2 none known (.cons (.address address) (.cons (intWrap IntTy.u8 1) .nil), state) =
+      (.ok (.val (.enum ⟨1, by decide⟩)), (.cons (.address address) (.cons (intWrap IntTy.u8 1) .nil), state)) := by
+  cases known <;> rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob namedCastΓ.env) (F : Fr)
+    (address : Roadmap.Address) (state : Source.St namedCastΓ.env) (known : Bool) :
+    (enumCast mode).eval G F 2 none known (.cons (.address address) (.cons (intWrap IntTy.u8 2) .nil), state) =
+      (.error (.revert (panicData .enumConv)), (.cons (.address address) (.cons (intWrap IntTy.u8 2) .nil), state)) := by
+  cases known <;> rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob namedCastΓ.env) (F : Fr) :
+    (contractCast mode).eval G F 1 = EM.halt .timeout := rfl
+example : Typed.inferN 2 namedCastΓ (.call (.ident "C") (.positional (.cons (.ident "addr") .nil))) = none := rfl
+example : Typed.inferN 3 namedCastΓ (.call (.ident "C") (.positional (.cons (.lit (.bool true)) .nil))) = none := rfl
+example : Typed.inferN 3 namedCastΓ (.call (.ident "C") (.positional .nil)) = none := rfl
+example : Typed.inferN 3 (namedCastΓ.push "C" .bool)
+    (.call (.ident "C") (.positional (.cons (.ident "addr") .nil))) = none := rfl
+example : (Typed.inferN 3 namedCastΓ (.call (.ident "Tag") (.positional (.cons (Decode.num 2) .nil)))).isSome = true := rfl
+
+-- Raw rational denominators are nonzero on success, but may be negative.
+example : (RawExpr.binop .div (.num 2) (.unop .neg (.num 1))).constRat? = some (2, -1) := rfl
+example : (-1 : Int) ≠ 0 :=
+  constRat_den_ne_zero (.binop .div (.num 2) (.unop .neg (.num 1))) rfl
+example : (RawExpr.binop .div (.num 2) (.unop .neg (.num 1))).foldConst = .ok (.unop .neg (.num 2)) := rfl
+example : (RawExpr.binop .div (.num 1) (.num 2)).constRat? = some (1, 2) := rfl
+example : (2 : Int) ≠ 0 := constRat_den_ne_zero (.binop .div (.num 1) (.num 2)) rfl
+-- A zero divisor is not a successful rational receipt: folding preserves it.
+example : (RawExpr.binop .div (.num 1) (.num 0)).constRat? = none := rfl
+example : (RawExpr.binop .div (.num 1) (.num 0)).foldConst = .ok (.binop .div (.num 1) (.num 0)) := rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
