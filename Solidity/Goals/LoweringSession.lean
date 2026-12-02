@@ -3,7 +3,7 @@ import Solidity.Correctness.IntrinsicSession.Spec
 import Solidity.Correctness.Lowering.Sim.Session.Source
 
 /-!
-# The session-level lift of the lowering diagram (H556 option A, sg1)
+# The session-level lift of the lowering diagram (option A, sg1)
 
 `SessionLift D` is the conjunct `loweringBySimulation` (`Goals/LoweringSim.lean`)
 adds for the diagram `D`: the lift of `D` from function bodies to the actual
