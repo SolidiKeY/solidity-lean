@@ -55,5 +55,7 @@ theorem delayed_origin :
 #print axioms binders_decodeT_ends
 #print axioms block_exhausted_iff
 #print axioms callRec_exhausted_iff
+#print axioms require_ends
+#print axioms assert_ends
 
 end Solidity.Examples.Lowering.Total.IntrinsicExhaustionSites

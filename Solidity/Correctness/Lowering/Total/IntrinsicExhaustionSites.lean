@@ -426,4 +426,14 @@ theorem callRec_exhausted_iff {C Γ Δ ps rs} (f : Name) (d : Nat)
         Prog.run (ret.enterT (s.withEnv a)).st (body ()) = .error .exhausted :=
   call_exhausted_iff args ret (body ()).ext (body ()).runR s
 
+/-- Require can return or revert, but cannot diverge or exhaust. -/
+theorem require_ends {C Γ} (c : Val C Γ .bool) (s : State C Γ) : (TRun.require c s).Ends := by
+  unfold TRun.require
+  exact (Val.evalT_ends s c).bind fun v => by split <;> exact ⟨nofun, nofun⟩
+
+/-- Assert can return, revert while reading, or panic, but cannot diverge or exhaust. -/
+theorem assert_ends {C Γ} (c : Val C Γ .bool) (s : State C Γ) : (TRun.assert c s).Ends := by
+  unfold TRun.assert
+  exact (Val.evalT_ends s c).bind fun v => by split <;> exact ⟨nofun, nofun⟩
+
 end Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
