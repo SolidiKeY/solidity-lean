@@ -4303,4 +4303,52 @@ theorem inferN_externalValue {c name v ts σs dn σ fd ps rs n}
   change extValueDispatch dc dv da = _
   exact extValueDispatch_success dc dv da fit selected signature payable
 
+def externalAnnotated {E : Source.Env} {Δ : Source.RCtx} {dn ps rs}
+    (target : AnnotatedExpr.Expr E Δ (.contract dn)) (value : AnnotatedExpr.Expr E Δ (.int Source.IntTy.u256))
+    (args : Source.RConvArgs E Δ ps) (argsMode : AnnotatedExpr.Mode) (fd : Source.Decl)
+    (signature : fd.fnSig E = some (ps, rs)) (ambient : Bool) : AnnotatedExpr.Expr E Δ (STy.ret rs) :=
+  ⟨.extCall target.erase fd signature value.erase args, AnnotatedExpr.Mode.node ambient (fun i =>
+    match i with | 0 => target.mode | 1 => value.mode | _ => argsMode)⟩
+/-- Complete resolved external-call action: target then value then converted
+arguments, selector/encoding, original code guard, delegated call and return. -/
+def externalAction {E : Source.Env} {Δ : Source.RCtx} {dn ps rs}
+    (target : AnnotatedExpr.Expr E Δ (.contract dn)) (value : AnnotatedExpr.Expr E Δ (.int Source.IntTy.u256))
+    (args : Source.RConvArgs E Δ ps) (argsMode : AnnotatedExpr.Mode) (fd : Source.Decl) (ambient : Bool)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    Source.EM E Δ (Source.RVal E.layout (STy.ret rs)) :=
+  Source.withLibraryCalldata known (STy.ret rs) (do
+    let parent := {F with checked := ambient}
+    let address ← match ← Source.getV (← target.eval G parent fuel plan known) with | .contract x => pure x
+    let amount ← match ← Source.getV (← value.eval G parent fuel plan known) with | .int x _ => pure x
+    let vs ← AnnotatedExpr.evalConvArgs G parent fuel argsMode args plan known
+    let input := G.selector (Source.sigOf E.layout fd.name ps) ++ (← Source.encodeVals parent fuel false vs.toR)
+    if (← Source.instanceAt G address).isNone && !G.hasCode (← Source.EM.st).events address then
+      Source.EM.halt (.revert [])
+    let (out, _) ← Source.EM.sub (Source.L0 E) (Source.callAddr G parent fuel address
+      ⟨amount.toNat % 2 ^ 256, Nat.mod_lt _ (by decide)⟩ input
+      (fd.fnMut == some .view || fd.fnMut == some .pure) plan)
+    Source.extReturn rs out)
+/-- The shared builder exposes actual target/value expressions and the real
+converted-argument helper; all complete mode suffixes are retained. -/
+theorem externalAnnotated_slots {E : Source.Env} {Δ : Source.RCtx} {dn ps rs}
+    (target : AnnotatedExpr.Expr E Δ (.contract dn)) (value : AnnotatedExpr.Expr E Δ (.int Source.IntTy.u256))
+    (args : Source.RConvArgs E Δ ps) (argsMode : AnnotatedExpr.Mode) (fd : Source.Decl)
+    (signature : fd.fnSig E = some (ps, rs)) (ambient : Bool) :
+    let built := externalAnnotated target value args argsMode fd signature ambient
+    built.at [0] = some ⟨.contract dn, target⟩ ∧ built.at [1] = some ⟨.int Source.IntTy.u256, value⟩ ∧
+      (AnnotatedExpr.Term.expr built.erase).at [2] = some (.convArgs args) ∧ built.mode.child 2 = argsMode := by
+  exact ⟨rfl, rfl, rfl, rfl⟩
+/-- Signature success rewrites only the actual selector parameters, preserving
+complete EM state/failures at identical predecessor fuel and Source frame. -/
+theorem externalAnnotated_eval {E : Source.Env} {Δ : Source.RCtx} {dn ps rs}
+    (target : AnnotatedExpr.Expr E Δ (.contract dn)) (value : AnnotatedExpr.Expr E Δ (.int Source.IntTy.u256))
+    (args : Source.RConvArgs E Δ ps) (argsMode : AnnotatedExpr.Mode) (fd : Source.Decl)
+    (signature : fd.fnSig E = some (ps, rs)) (ambient : Bool)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (externalAnnotated target value args argsMode fd signature ambient).eval G F (fuel + 1) plan known =
+      externalAction target value args argsMode fd ambient G F fuel plan known := by
+  simp only [externalAnnotated, externalAction, AnnotatedExpr.Expr.eval, AnnotatedExpr.Expr.erase,
+    AnnotatedExpr.evalE, AnnotatedExpr.Mode.node_root, AnnotatedExpr.Mode.child_node, signature]
+  rfl
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
