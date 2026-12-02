@@ -570,4 +570,54 @@ theorem emptyPrimitive_positional_correspondence (spec : AnnotationInputProposal
         ∃ m' emb, AnnotationInputProposal.SimulatesAt spec loopRel a p m m' emb :=
   AnnotationInputProposal.decodeEmptyCaller_positional_pipelines emptyPrimitive_selected.2 spec
 
+open Source.SemanticsExamples in
+/-- The actual Source statement `x = 1`, independently of any decoder choice. -/
+def staticWriteSource : SourceProgram :=
+  ⟨EB, [], false, .body, [], [], .stmt (setX (lit 1)) .nil⟩
+
+open Source.SemanticsExamples in
+/-- All runtime inputs are fixed; the static flag is an actual execution input. -/
+def staticWriteInput : SourceExecution staticWriteSource :=
+  ⟨GB answerOnly, { FC with static := true }, 0, none, (.nil, sB), none, true⟩
+
+/-- The complete Source storage assignment refuses the static write and retains
+its entire initial state. This is a runtime receipt, not a pipeline receipt. -/
+theorem staticWrite_result :
+    staticWriteInput.result 12 = (.error (.revert []), staticWriteInput.initial) := by
+  rfl
+
+private def writeContract : Contract := { vars := [("x", .prim .uint)] }
+private def writeProgram : Prog writeContract [] [] :=
+  .cons (.assign (.root "x" rfl) (.val (.simple (.lit 1 (by decide))))) .nil
+
+/-- The intrinsic root assignment succeeds for every initial model state;
+there is no static-frame input in this execution. -/
+theorem rootWrite_success (t : State writeContract []) :
+    ∃ out, writeProgram.run t = .ok out := by
+  exact ⟨_, rfl⟩
+
+/-- Actual static Source refusal cannot match this successful intrinsic write,
+regardless of the chosen state relation. No compiler or association witness
+is asserted by this pair of execution receipts. -/
+theorem staticWrite_unmatched (spec : AnnotationInputProposal.Specification)
+    (t : State writeContract []) (rel : Simulation.StateRelation staticWriteSource.env writeContract)
+    (m m' : Lowering.V07.ContextMap [] []) (emb : Thin [] []) (n : Nat) :
+    ¬ AnnotationInputProposal.Matches spec
+      ((LoopExhaustionReference.Program.ofSource staticWriteSource).assume "entry" (.bool true))
+      rel m m' emb staticWriteInput (n + 13) (writeProgram.run t) := by
+  rw [show n + 13 = (n + 12) + 1 by omega,
+    AnnotationInputProposal.true_legacy_matches_iff]
+  have stable := Source.ExecutionObservation.execute_stable
+    staticWriteInput.glob staticWriteInput.frame 12 (n + 12)
+    staticWriteInput.nps staticWriteInput.placeholder staticWriteSource.items
+    staticWriteInput.initial.1 (.nil, staticWriteInput.initial.2)
+    staticWriteInput.plan staticWriteInput.calldataKnown (by omega)
+    (by intro h; cases h)
+  obtain ⟨out, run⟩ := rootWrite_success t
+  rw [run]
+  have result : staticWriteInput.result (n + 12) = staticWriteInput.result 12 :=
+    congrArg Source.ExecutionObservation.Observation.result stable
+  rw [result, staticWrite_result]
+  exact fun h => h
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
