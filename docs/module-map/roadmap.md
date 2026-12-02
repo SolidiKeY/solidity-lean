@@ -84,6 +84,8 @@
 | `Backend/Passes/Bytes/FullMachine/CompiledReads.lean` | Exact core indexed-load/local-dependency correspondence on existing valIn admission and source evaluation congruence; dynamic memory accesses and physical layout remain separate. |
 | `Backend/Passes/Bytes/FullMachine/MemoryReads.lean` | Exact indexed-load provenance for original memory/object pointer and value certificates, with source evaluation congruence; dynamic heap footprint and physical layout remain separate. |
 | `Backend/Passes/Bytes/FullMachine/NumericMemory.lean` | Existing V3 numeric-memory codec, exact read/write/recovery laws, checked byte observations and simultaneous primitive-local images from Input; symbolic/heap encoding and global physical fit remain open. |
+| `Backend/Passes/Bytes/FullMachine/NumericSequence.lean` | Ordered checked stores establish the complete numeric update encoding and preserve/reflect observations, including repeated destinations; physical coordinates and capacity remain local obligations. |
+| `Examples/Backend/BytesFullMachine/ReadFootprint.lean` | Arbitrarily many distinct indexed reads occur in accepted core programs with inhabited original Input and no static refusal; no general producer impossibility or temporal-layout claim. |
 | `Goals/LoweringDiagramV3.lean` | Caller-placed lowering diagram goal (H3333, H1182). |
 | `Examples/Goals/LoweringDiagramV3.lean` | Version bridges and caller-placement boundary pins. |
 | `Dedup/Preserved.lean` | Proves the approved twelve checked-arithmetic source statement specializations at their existing complete types. |
