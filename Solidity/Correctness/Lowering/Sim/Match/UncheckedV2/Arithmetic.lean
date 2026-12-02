@@ -1,5 +1,7 @@
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
 import Solidity.Lowering.G16.Arithmetic
+import Solidity.Lowering.G16.UnsignedQuotRem
+import Solidity.Lowering.G17.OperandStore
 import Solidity.Lowering.V07.SignedNegation
 import Solidity.Lowering.V07.UnsignedQuotRemGuard
 import Solidity.Lowering.V07.ContextMapWrite
@@ -1231,6 +1233,163 @@ theorem converted_signed_effect_quotrem_simulates {E : Source.Env} {R : List Sou
     have same : program.runF n tgt = program.runF (diagramV3.fuel 9) tgt := by
       rw [emitted]
       cases G.pipeline <;> rfl
+    rw [same]
+    exact base.1 9 done9
+  have completed := simulates_of_completed G F nps ph src tgt statement program m .refl 12 done12 final
+  exact ⟨completed.1, completed.2.1, completed.2.2, base.2.2.2⟩
+
+/-- Unsigned division and remainder preserve operand writes and the selected divisor
+in both pipelines, including zero panics. The target uses the published panic pass
+and generic primitive capture; actual frontend selection remains separate. -/
+theorem unsigned_effect_quotrem_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx} {ι : Type}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (si : ι → Source.Idx srcΓ (.int (UnsignedNarrowing.ty bits valid)))
+    (ti : ι → Idx Γ (.val .uint)) (mapped : ∀ k, m.slot (si k) = ⟨.val .uint, ti k⟩)
+    (dest : Source.Idx srcΓ (.int (UnsignedNarrowing.ty bits valid)))
+    (out : Idx Γ (.val .uint)) (destMap : m.slot dest = ⟨.val .uint, out⟩)
+    (rem : Bool) (i a : ι) (x y : Int)
+    (hx : (UnsignedNarrowing.ty bits valid).lo ≤ x ∧ x ≤ (UnsignedNarrowing.ty bits valid).hi)
+    (hy : (UnsignedNarrowing.ty bits valid).lo ≤ y ∧ y ≤ (UnsignedNarrowing.ty bits valid).hi)
+    (readA : src.1.get (si a) = .int x hx) (readI : src.1.get (si i) = .int y hy)
+    (program : Prog C Γ Γ) (emitted : program = .cons
+      (Solidity.Lowering.G17.storePrimitiveOperand out
+        (UnsignedQuotRemPass.effectsOperand G.pipeline rem (ti i) (ti a))) .nil) :
+    let run := fun n => (Source.execS G F n nps ph
+      (effectQuotientBlock (R := R) (M := M) (UnsignedNarrowing.ty bits valid)
+        rem dest (si i) (si a)) src.1).run (.nil, src.2)
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m .refl (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge →
+      ∃ j, diagramV3.Final m .refl (run j) (program.runF n tgt)) ∧
+    (∀ v, FrameRel G F ((tgt.setLocal (ti i)
+      (integerValue (UnsignedNarrowing.ty bits valid) x hx)).setLocal out v)) := by
+  let t := UnsignedNarrowing.ty bits valid
+  let z := UnsignedQuotRemEffects.divisor G.pipeline x y
+  let statement := effectQuotientBlock (E := E) (R := R) (M := M) t rem dest (si i) (si a)
+  let run := fun n => (Source.execS G F n nps ph statement src.1).run (.nil, src.2)
+  have arithmetic := Solidity.Lowering.G16.UnsignedQuotRem.transport bits valid G
+    {F with checked := false} 0 src tgt rem si ti
+    (integerFamily m src.1 tgt.env related t si ti mapped) i a x y hx hy readA readI
+  have targetRun (n : Nat) : program.runF n tgt =
+      ((UnsignedQuotRemPass.effectsOperand G.pipeline rem (ti i) (ti a)).run tgt).map
+        (fun q => (⟨q.1.st.setLocal out q.2.view, q.1.ext⟩ : Out C tgt.H Γ)) := by
+    have fuel : program.runF n tgt = program.run tgt := by
+      rw [emitted]
+      cases G.pipeline <;> cases rem <;> rfl
+    rw [fuel, emitted]
+    change TRun.seq
+      (fun st => (Solidity.Lowering.G17.storePrimitiveOperand out
+        (UnsignedQuotRemPass.effectsOperand G.pipeline rem (ti i) (ti a))).run st)
+      (fun st => Prog.nil.run st) tgt = _
+    simp only [TRun.seq, Solidity.Lowering.G17.storePrimitiveOperand_run, Prog.run_nil]
+    cases ran : (UnsignedQuotRemPass.effectsOperand G.pipeline rem (ti i) (ti a)).run tgt with
+    | error err => rfl
+    | ok q => obtain ⟨reached, value⟩ := q; cases value; rfl
+  by_cases zero : z = 0
+  · rw [dif_pos zero] at arithmetic
+    have sourceRun : run 9 = (.error (.revert (Source.panicData .divZero)), (.nil, src.2)) :=
+      assignment_block_run G F 3 nps ph src (src.1.set (si i) (.int x hx), src.2) dest _
+        (.error (.revert (Source.panicData .divZero))) arithmetic.1
+    have done : (run 9).1 ≠ .error .timeout := by rw [sourceRun]; intro impossible; cases impossible
+    have final (n : Nat) : diagramV3.Final m .refl (run 9) (program.runF n tgt) := by
+      rw [sourceRun, targetRun, arithmetic.2.1]
+      exact Or.inl rfl
+    have result := simulates_of_completed G F nps ph src tgt statement program m .refl 9 done final
+    exact ⟨result.1, result.2.1, result.2.2, fun _ => frame⟩
+  · rw [dif_neg zero] at arithmetic
+    have bound := UnsignedQuotRem.result_range bits valid rem x z hx
+      (UnsignedQuotRemEffects.divisor_range G.pipeline t x y hx hy) zero
+    let sv : Source.Val E.layout (.int t) := .int (UnsignedQuotRem.calculate rem x z) bound
+    let tv := integerValue t (UnsignedQuotRem.calculate rem x z) bound
+    have sourceRun : run 9 =
+        (.ok (.normal ((src.1.set (si i) (.int x hx)).set dest sv)), (.nil, src.2)) :=
+      assignment_block_run G F 3 nps ph src (src.1.set (si i) (.int x hx), src.2) dest _ (.ok sv) arithmetic.1
+    have done : (run 9).1 ≠ .error .timeout := by rw [sourceRun]; intro impossible; cases impossible
+    have final (n : Nat) : diagramV3.Final m .refl (run 9) (program.runF n tgt) := by
+      rw [sourceRun, targetRun, arithmetic.2.1]
+      change (m.wk .refl).Related _ _ _ ∧ globRel src.2 _
+      rw [ContextMap.wk_identity]
+      have wrote : m.Related (fun τ u => diagramV3.valRel τ u)
+          (src.1.set (si i) (.int x hx)) (tgt.setLocal (ti i) (integerValue t x hx)).env :=
+        m.related_write _ _ _ related (si i) (ti i) (mapped i)
+          (.int x hx) (integerValue t x hx) ⟨rfl, integer_related t x hx⟩
+      exact ⟨m.related_write _ _ _ wrote dest out destMap sv tv ⟨rfl, arithmetic.2.2.1⟩, glob⟩
+    have result := simulates_of_completed G F nps ph src tgt statement program m .refl 9 done final
+    exact ⟨result.1, result.2.1, result.2.2, fun _ => frame⟩
+
+/-- The unsigned effect case retains all four conversions introduced by typing.
+No nonzero premise or successful Source execution premise is added. -/
+theorem converted_unsigned_effect_quotrem_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx} {ι : Type}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (si : ι → Source.Idx srcΓ (.int (UnsignedNarrowing.ty bits valid)))
+    (ti : ι → Idx Γ (.val .uint)) (mapped : ∀ k, m.slot (si k) = ⟨.val .uint, ti k⟩)
+    (dest : Source.Idx srcΓ (.int (UnsignedNarrowing.ty bits valid)))
+    (out : Idx Γ (.val .uint)) (destMap : m.slot dest = ⟨.val .uint, out⟩)
+    (rem : Bool) (i a : ι)
+    (h : Source.Conv E.isBase E.mapFree (.int (UnsignedNarrowing.ty bits valid))
+      (.int (UnsignedNarrowing.ty bits valid))) (x y : Int)
+    (hx : (UnsignedNarrowing.ty bits valid).lo ≤ x ∧ x ≤ (UnsignedNarrowing.ty bits valid).hi)
+    (hy : (UnsignedNarrowing.ty bits valid).lo ≤ y ∧ y ≤ (UnsignedNarrowing.ty bits valid).hi)
+    (readA : src.1.get (si a) = .int x hx) (readI : src.1.get (si i) = .int y hy)
+    (program : Prog C Γ Γ) (emitted : program = .cons
+      (Solidity.Lowering.G17.storePrimitiveOperand out
+        (UnsignedQuotRemPass.effectsOperand G.pipeline rem (ti i) (ti a))) .nil) :
+    let run := fun n => (Source.execS G F n nps ph
+      (convertedEffectQuotientBlock (R := R) (M := M) (UnsignedNarrowing.ty bits valid)
+        rem dest (si i) (si a) h) src.1).run (.nil, src.2)
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m .refl (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge →
+      ∃ j, diagramV3.Final m .refl (run j) (program.runF n tgt)) ∧
+    (∀ v, FrameRel G F ((tgt.setLocal (ti i)
+      (integerValue (UnsignedNarrowing.ty bits valid) x hx)).setLocal out v)) := by
+  let t := UnsignedNarrowing.ty bits valid
+  have base := unsigned_effect_quotrem_simulates (R := R) (M := M) G F nps ph src tgt m
+    related glob frame bits valid si ti mapped dest out destMap rem i a x y hx hy readA readI
+    program emitted
+  let bareRun := fun n => (Source.execS G F n nps ph
+    (effectQuotientBlock (R := R) (M := M) t rem dest (si i) (si a)) src.1).run (.nil, src.2)
+  let statement := convertedEffectQuotientBlock (E := E) (R := R) (M := M)
+    t rem dest (si i) (si a) h
+  let run := fun n => (Source.execS G F n nps ph statement src.1).run (.nil, src.2)
+  have bridge : run 12 = bareRun 9 := congrArg (fun action => action.run (.nil, src.2))
+    (converted_effect_quotient_block_identity G F 0 nps ph src.1 t rem dest (si i) (si a) h)
+  have arithmetic := Solidity.Lowering.G16.UnsignedQuotRem.transport bits valid G
+    {F with checked := false} 0 src tgt rem si ti
+    (integerFamily m src.1 tgt.env related t si ti mapped) i a x y hx hy readA readI
+  have done9 : (bareRun 9).1 ≠ .error .timeout := by
+    by_cases zero : UnsignedQuotRemEffects.divisor G.pipeline x y = 0
+    · rw [dif_pos zero] at arithmetic
+      have ran := assignment_block_run (R := R) (M := M) G F 3 nps ph src
+        (src.1.set (si i) (.int x hx), src.2) dest _
+        (.error (.revert (Source.panicData .divZero))) arithmetic.1
+      change bareRun 9 = _ at ran
+      rw [ran]
+      intro impossible; cases impossible
+    · rw [dif_neg zero] at arithmetic
+      have ran := assignment_block_run (R := R) (M := M) G F 3 nps ph src
+        (src.1.set (si i) (.int x hx), src.2) dest _ (.ok (.int _ _)) arithmetic.1
+      change bareRun 9 = _ at ran
+      rw [ran]
+      intro impossible; cases impossible
+  have done12 : (run 12).1 ≠ .error .timeout := by rw [bridge]; exact done9
+  have final (n : Nat) : diagramV3.Final m .refl (run 12) (program.runF n tgt) := by
+    rw [bridge]
+    have same : program.runF n tgt = program.runF (diagramV3.fuel 9) tgt := by
+      rw [emitted]
+      cases G.pipeline <;> cases rem <;> rfl
     rw [same]
     exact base.1 9 done9
   have completed := simulates_of_completed G F nps ph src tgt statement program m .refl 12 done12 final
