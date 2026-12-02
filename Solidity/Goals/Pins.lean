@@ -46,6 +46,12 @@ import Solidity.Goals.YulAcceptedCompilesWithArtifact
   190 25 84 200 239 102 178 151
   239 157 238 94 181 88 54 240 end gp_fuel 24
 
+#goal_pin Solidity.Goals.trustedSurfaceClosed "H503" gp_bytes
+  90 130 37 172 221 123 117 215
+  165 190 105 116 74 192 4 209
+  152 26 6 4 106 118 229 253
+  59 99 53 62 98 161 247 15 end gp_fuel 24
+
 #goal_pin Solidity.Goals.auditDataRegenerable "H503" gp_bytes
   131 162 48 5 73 63 54 14
   83 45 138 13 82 115 144 90
