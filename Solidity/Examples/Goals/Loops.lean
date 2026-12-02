@@ -208,8 +208,8 @@ example {source target relates allocations} :
       RelatesReturnFamily (loopBoundary source target relates allocations) :=
   (contract_reference_iff _ _).trans loopResidual_iff
 
-/-- With the policies (H1021), the simulation (H1022) and the allocation
-trace (H1023) fixed, and for a state relation that reflects Booleans and
+/-- With the policies, the simulation and the allocation
+trace fixed, and for a state relation that reflects Booleans and
 relates `false` to `false`, the contract is four obligations; the two e1
 family obligations follow from those hypotheses. No such relation is defined. -/
 example {rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C}
@@ -240,7 +240,7 @@ example : Observe.first (fun n => if n = 2 then some (.success []) else none) 5 
 example : Allocation.generated (FreshNames.ofPrefixes "se" "sp" "ie" "mv")
     1 3 ["i", "brk1", "se7"] = [("brk", 1)] := by decide
 
-/-- The decoder against the independent spelling relation (H1024): sound
+/-- The decoder against the independent spelling relation: sound
 outright, complete if Source inference is, and a request spells one program. -/
 example {r : Request} {s : SourceProgram} (h : Decode.decode r = some s) : Spells r s :=
   decode_spells h
@@ -323,7 +323,7 @@ example {decode : Request → Option SourceProgram} (h : Simulation.Bound loopRe
     Simulation.Simulates loopRel s program :=
   h.simulates d run
 
-/-- Version 2 of the contract (H1035, additive): version 1 is a conjunct, and
+/-- Version 2 of the contract (additive): version 1 is a conjunct, and
 at the stage-1 boundary it is six obligations. -/
 example {rel b i decode} (h : LowerLoopsCorrectContractV2 rel b i decode) :
     LowerLoopsCorrectContract b i decode := h.v1
