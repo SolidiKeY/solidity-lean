@@ -4061,4 +4061,362 @@ theorem orderNamed_claimed_abiEncode_infer_eval {funs f args es entry g name ts 
   funext vs
   cases kind <;> cases vs <;> rfl
 
+/-- Actual first member-call alternative, with the original data callback fuel. -/
+private def memberDecodePrefix (Γ : Source.Ctx) (a : Syn .expr) (name : String)
+    (ts : Syn (.list .expr)) (n : Nat) : Option (Source.Inferred Γ (.call (.member a name) (.positional ts))) :=
+  match a, name, ts with
+  | .ident g, "decode", .cons x (.cons types .nil) => Source.inferDecode Γ g x types (fun _ => Typed.inferN n Γ x)
+  | _, _, _ => none
+private def memberAbiPrefix (Γ : Source.Ctx) (a : Syn .expr) (name : String)
+    (ts : Syn (.list .expr)) (σs : List STy) (da : Source.TypedArgs Γ ts σs) :
+    Option (Source.Inferred Γ (.call (.member a name) (.positional ts))) :=
+  match a with | .ident g => abiDispatch Γ g name ts σs da | _ => none
+private theorem abiDispatch_none {g name ts σs} (da : Source.TypedArgs Γ ts σs)
+    (member : Source.AbiKind.ofMember name = none) : abiDispatch Γ g name ts σs da = none := by
+  unfold abiDispatch
+  split <;> simp_all
+/-- Canonical Source payment syntax; the two names are never ABI selectors. -/
+def paymentSpelling (send : Bool) (a v : Syn .expr) : Syn .expr :=
+  .call (.member a (if send then "send" else "transfer")) (.positional (.cons v .nil))
+def paymentTyped (send : Bool) {a v σ} (dc : Typed Γ a (.address true)) (dv : Typed Γ v σ)
+    (fit : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true) :
+    Typed Γ (paymentSpelling send a v) (if send then .bool else .tuple []) := by
+  cases send
+  · exact .transfer dc dv fit
+  · exact .send dc dv fit
+private theorem payment_decode_none (send : Bool) (a v : Syn .expr) (n : Nat) :
+    memberDecodePrefix Γ a (if send then "send" else "transfer") (.cons v .nil) n = none := by
+  cases send <;> cases a <;> rfl
+private theorem payment_abi_none (send : Bool) (a v : Syn .expr) {σ}
+    (dv : Typed Γ v σ) :
+    memberAbiPrefix Γ a (if send then "send" else "transfer") (.cons v .nil) [σ] (.cons dv .nil) = none := by
+  cases a <;> first | exact abiDispatch_none _ (by cases send <;> rfl) | rfl
+/-- Member payments preserve the real argument-list fuel layer: receiver n+2,
+amount n+1, parent n+3. ABI-prefix refusal is derived from the actual names. -/
+theorem inferN_payment (send : Bool) {a v σ n} {dc : Typed Γ a (.address true)} {dv : Typed Γ v σ}
+    (receiver : Typed.inferN (n + 2) Γ a = some ⟨.address true, dc⟩)
+    (amount : Typed.inferN (n + 1) Γ v = some ⟨σ, dv⟩)
+    (fit : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true) :
+    Typed.inferN (n + 3) Γ (paymentSpelling send a v) =
+      some ⟨if send then .bool else .tuple [], paymentTyped send dc dv fit⟩ := by
+  have args : Source.TypedArgs.inferN (n + 2) Γ (.cons v .nil) = some ⟨[σ], .cons dv .nil⟩ := by
+    show (Typed.inferN (n + 1) Γ v >>= _) = _
+    rw [amount]
+    rfl
+  show (memberDecodePrefix Γ a (if send then "send" else "transfer") (.cons v .nil) (n + 2)).orElse _ = _
+  rw [payment_decode_none]
+  change (Source.TypedArgs.inferN (n + 2) Γ (.cons v .nil) >>= _) = _
+  rw [args]
+  change (memberAbiPrefix Γ a (if send then "send" else "transfer") (.cons v .nil) [σ] (.cons dv .nil)).orElse _ = _
+  rw [payment_abi_none]
+  change (Typed.inferN (n + 2) Γ a >>= _) = _
+  rw [receiver]
+  cases send <;>
+    (change (if h : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true then _ else none) = _
+     rw [dif_pos fit]
+     rfl)
+
+/-- Retain both independent operand annotations through the real amount conversion. -/
+def paymentAnnotated (send : Bool) {a v σ} (dc : Typed Γ a (.address true)) (dv : Typed Γ v σ)
+    (fit : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true)
+    (addressMode valueMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    AnnotatedExpr.Expr Γ.env Γ.tys (if send then .bool else .tuple []) :=
+  ⟨(paymentTyped send dc dv fit).toR, AnnotatedExpr.Mode.node ambient (fun i =>
+    if i == 0 then addressMode else AnnotatedExpr.Mode.node ambient (fun _ => valueMode))⟩
+/-- Outcome classification preserves transfer's revert data and send's Boolean result.
+Failures outside the returned Outcome continue to propagate through the enclosing bind. -/
+def paymentResult {E : Source.Env} {Δ : Source.RCtx} (send : Bool) (outcome : Solidity.Roadmap.Outcome) :
+    Source.EM E Δ (Source.RVal E.layout (if send then .bool else .tuple [])) :=
+  match send, outcome with
+  | false, .success _ => pure Source.RVal.unit
+  | false, .revert data => Source.EM.halt (.revert data)
+  | true, .success _ => pure (.val (.bool true))
+  | true, .revert _ => pure (.val (.bool false))
+/-- Registered payments keep the actual Source inference horizons, real inserted
+conversion, independent child modes and complete payment/outcome computation. -/
+theorem orderNamed_claimed_payment_infer_eval (send : Bool) {funs f args es entry a v σ n}
+    {dc : Typed Γ a (.address true)} {dv : Typed Γ v σ}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry) (spelled : entry.spell es = some (paymentSpelling send a v))
+    (receiver : Typed.inferN (n + 2) Γ a = some ⟨.address true, dc⟩)
+    (amount : Typed.inferN (n + 1) Γ v = some ⟨σ, dv⟩)
+    (fit : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true)
+    (addressMode valueMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt := paymentTyped send dc dv fit
+    let built := paymentAnnotated send dc dv fit addressMode valueMode ambient
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (paymentSpelling send a v) ∧
+      Typed.inferN (n + 3) Γ (paymentSpelling send a v) = some ⟨if send then .bool else .tuple [], dt⟩ ∧
+      built.at [0] = some ⟨.address true, ⟨dc.toR, addressMode⟩⟩ ∧
+      built.at [1, 0] = some ⟨σ, ⟨dv.toR, valueMode⟩⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known =
+          Source.withLibraryCalldata known (if send then .bool else .tuple []) (do
+            let outcome ← AnnotatedExpr.pay G {F with checked := ambient} fuel built.mode
+              dc.toR (.conv dv.toR (.inl fit)) plan known
+            paymentResult send outcome)) := by
+  dsimp only
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, inferN_payment send receiver amount fit, ?_, ?_, ?_⟩
+  · cases send <;> rfl
+  · cases send <;> rfl
+  · intro G F fuel plan known
+    cases send <;>
+      simp only [paymentAnnotated, paymentTyped, Typed.toR, AnnotatedExpr.Expr.eval,
+        AnnotatedExpr.Expr.erase, AnnotatedExpr.evalE, AnnotatedExpr.Mode.node_root,
+        paymentResult, Bool.false_eq_true, ↓reduceIte]
+    all_goals
+      congr 1
+      congr 1
+      funext outcome
+      cases outcome <;> rfl
+
+private theorem inferDecode_none_of_typed {g τ x types n} (dc : Typed Γ (.ident g) τ) :
+    Source.inferDecode Γ g x types (fun _ => Typed.inferN n Γ x) = none := by
+  unfold Source.inferDecode
+  split
+  · rename_i resolved
+    have impossible := Typed.ident_builtin resolved dc
+    cases impossible
+  · rfl
+private theorem memberDecode_none_of_typed {a name ts n τ} (dc : Typed Γ a τ) :
+    memberDecodePrefix Γ a name ts n = none := by
+  cases a <;> try rfl
+  by_cases selected : name = "decode"
+  · subst name
+    cases ts with
+    | nil => rfl
+    | cons x rest =>
+      cases rest with
+      | nil => rfl
+      | cons types tail =>
+        cases tail with
+        | cons _ _ => rfl
+        | nil => exact inferDecode_none_of_typed dc
+  · unfold memberDecodePrefix memberDecodePrefix.match_1
+    dsimp only
+    rw [dif_neg selected]
+private theorem memberAbi_none_of_typed {a name ts σs τ} (dc : Typed Γ a τ)
+    (da : Source.TypedArgs Γ ts σs) : memberAbiPrefix Γ a name ts σs da = none := by
+  cases a <;> try rfl
+  unfold memberAbiPrefix abiDispatch
+  dsimp only
+  split
+  · rename_i kind resolved member
+    have impossible := Typed.ident_builtin resolved dc
+    cases impossible
+  · rfl
+private def extDispatch {c name ts σs dn} (dc : Typed Γ c (.contract dn))
+    (da : Source.TypedArgs Γ ts σs) : Option (Source.Inferred Γ (.call (.member c name) (.positional ts))) :=
+  match selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs with
+  | [d] => match signature : d.fnSig Γ.env with
+    | some (ps, rs) => some ⟨_, .extCall dc da selected signature⟩
+    | none => none
+  | _ => none
+private theorem extDispatch_success {c name ts σs dn fd ps rs} (dc : Typed Γ c (.contract dn))
+    (da : Source.TypedArgs Γ ts σs)
+    (selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs = [fd])
+    (signature : fd.fnSig Γ.env = some (ps, rs)) :
+    extDispatch (name := name) dc da = some ⟨STy.ret rs, .extCall dc da selected signature⟩ := by
+  unfold extDispatch
+  split
+  · rename_i actual actualSelected
+    cases List.singleton_inj.mp (actualSelected.symm.trans selected)
+    split
+    · rename_i actualPair actualSignature
+      cases Option.some.inj (actualSignature.symm.trans signature)
+      rfl
+    · simp_all
+  · simp_all
+/-- Actual ordinary external inference derives both ABI-prefix refusals from
+its typed receiver, including methods named decode/encode and identifier targets. -/
+theorem inferN_external {c name ts σs dn fd ps rs n} {dc : Typed Γ c (.contract dn)}
+    {da : Source.TypedArgs Γ ts σs}
+    (receiver : Typed.inferN n Γ c = some ⟨.contract dn, dc⟩)
+    (arguments : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs = [fd])
+    (signature : fd.fnSig Γ.env = some (ps, rs)) :
+    Typed.inferN (n + 1) Γ (.call (.member c name) (.positional ts)) =
+      some ⟨STy.ret rs, .extCall dc da selected signature⟩ := by
+  show (memberDecodePrefix Γ c name ts n).orElse _ = _
+  rw [memberDecode_none_of_typed dc]
+  change (Source.TypedArgs.inferN n Γ ts >>= _) = _
+  rw [arguments]
+  change (memberAbiPrefix Γ c name ts σs da).orElse _ = _
+  rw [memberAbi_none_of_typed dc da]
+  change (Typed.inferN n Γ c >>= _) = _
+  rw [receiver]
+  change extDispatch dc da = _
+  exact extDispatch_success dc da selected signature
+
+def externalValueSpelling (c : Syn .expr) (name : String) (v : Syn .expr) (ts : Syn (.list .expr)) : Syn .expr :=
+  .call (.callOptions (.member c name) (.namedArg "value" v) .nil) (.positional ts)
+private def extValueDispatch {c name v ts σs dn σ} (dc : Typed Γ c (.contract dn))
+    (dv : Typed Γ v σ) (da : Source.TypedArgs Γ ts σs) :
+    Option (Source.Inferred Γ (externalValueSpelling c name v ts)) :=
+  if fit : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true then
+    match selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs with
+    | [d] => match signature : d.fnSig Γ.env, payable : d.fnMut with
+      | some (ps, rs), some .payable => some ⟨_, .extCallValue dc dv fit da selected signature payable⟩
+      | _, _ => none
+    | _ => none
+  else none
+private theorem extValueDispatch_success {c name v ts σs dn σ fd ps rs}
+    (dc : Typed Γ c (.contract dn)) (dv : Typed Γ v σ) (da : Source.TypedArgs Γ ts σs)
+    (fit : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true)
+    (selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs = [fd])
+    (signature : fd.fnSig Γ.env = some (ps, rs)) (payable : fd.fnMut = some .payable) :
+    extValueDispatch (name := name) dc dv da =
+      some ⟨STy.ret rs, .extCallValue dc dv fit da selected signature payable⟩ := by
+  unfold extValueDispatch
+  rw [dif_pos fit]
+  split
+  · rename_i result actualSelected
+    cases List.singleton_inj.mp (actualSelected.symm.trans selected)
+    split
+    · rename_i actual actualSignature actualPayable
+      cases Option.some.inj (actualSignature.symm.trans signature)
+      rfl
+    · simp_all
+  · simp_all
+/-- Value options use their actual direct branch: receiver, value and arguments
+are inferred at the same predecessor horizon, with the original payable guard. -/
+theorem inferN_externalValue {c name v ts σs dn σ fd ps rs n}
+    {dc : Typed Γ c (.contract dn)} {dv : Typed Γ v σ} {da : Source.TypedArgs Γ ts σs}
+    (receiver : Typed.inferN n Γ c = some ⟨.contract dn, dc⟩)
+    (value : Typed.inferN n Γ v = some ⟨σ, dv⟩)
+    (arguments : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (fit : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true)
+    (selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs = [fd])
+    (signature : fd.fnSig Γ.env = some (ps, rs)) (payable : fd.fnMut = some .payable) :
+    Typed.inferN (n + 1) Γ (externalValueSpelling c name v ts) =
+      some ⟨STy.ret rs, .extCallValue dc dv fit da selected signature payable⟩ := by
+  show (Typed.inferN n Γ c >>= _) = _
+  rw [receiver]
+  change (Typed.inferN n Γ v >>= _) = _
+  rw [value]
+  change (Source.TypedArgs.inferN n Γ ts >>= _) = _
+  rw [arguments]
+  change extValueDispatch dc dv da = _
+  exact extValueDispatch_success dc dv da fit selected signature payable
+
+def externalAnnotated {E : Source.Env} {Δ : Source.RCtx} {dn ps rs}
+    (target : AnnotatedExpr.Expr E Δ (.contract dn)) (value : AnnotatedExpr.Expr E Δ (.int Source.IntTy.u256))
+    (args : Source.RConvArgs E Δ ps) (argsMode : AnnotatedExpr.Mode) (fd : Source.Decl)
+    (signature : fd.fnSig E = some (ps, rs)) (ambient : Bool) : AnnotatedExpr.Expr E Δ (STy.ret rs) :=
+  ⟨.extCall target.erase fd signature value.erase args, AnnotatedExpr.Mode.node ambient (fun i =>
+    match i with | 0 => target.mode | 1 => value.mode | _ => argsMode)⟩
+/-- Complete resolved external-call action: target then value then converted
+arguments, selector/encoding, original code guard, delegated call and return. -/
+def externalAction {E : Source.Env} {Δ : Source.RCtx} {dn ps rs}
+    (target : AnnotatedExpr.Expr E Δ (.contract dn)) (value : AnnotatedExpr.Expr E Δ (.int Source.IntTy.u256))
+    (args : Source.RConvArgs E Δ ps) (argsMode : AnnotatedExpr.Mode) (fd : Source.Decl) (ambient : Bool)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    Source.EM E Δ (Source.RVal E.layout (STy.ret rs)) :=
+  Source.withLibraryCalldata known (STy.ret rs) (do
+    let parent := {F with checked := ambient}
+    let address ← match ← Source.getV (← target.eval G parent fuel plan known) with | .contract x => pure x
+    let amount ← match ← Source.getV (← value.eval G parent fuel plan known) with | .int x _ => pure x
+    let vs ← AnnotatedExpr.evalConvArgs G parent fuel argsMode args plan known
+    let input := G.selector (Source.sigOf E.layout fd.name ps) ++ (← Source.encodeVals parent fuel false vs.toR)
+    if (← Source.instanceAt G address).isNone && !G.hasCode (← Source.EM.st).events address then
+      Source.EM.halt (.revert [])
+    let (out, _) ← Source.EM.sub (Source.L0 E) (Source.callAddr G parent fuel address
+      ⟨amount.toNat % 2 ^ 256, Nat.mod_lt _ (by decide)⟩ input
+      (fd.fnMut == some .view || fd.fnMut == some .pure) plan)
+    Source.extReturn rs out)
+/-- The shared builder exposes actual target/value expressions and the real
+converted-argument helper; all complete mode suffixes are retained. -/
+theorem externalAnnotated_slots {E : Source.Env} {Δ : Source.RCtx} {dn ps rs}
+    (target : AnnotatedExpr.Expr E Δ (.contract dn)) (value : AnnotatedExpr.Expr E Δ (.int Source.IntTy.u256))
+    (args : Source.RConvArgs E Δ ps) (argsMode : AnnotatedExpr.Mode) (fd : Source.Decl)
+    (signature : fd.fnSig E = some (ps, rs)) (ambient : Bool) :
+    let built := externalAnnotated target value args argsMode fd signature ambient
+    built.at [0] = some ⟨.contract dn, target⟩ ∧ built.at [1] = some ⟨.int Source.IntTy.u256, value⟩ ∧
+      (AnnotatedExpr.Term.expr built.erase).at [2] = some (.convArgs args) ∧ built.mode.child 2 = argsMode := by
+  exact ⟨rfl, rfl, rfl, rfl⟩
+/-- Signature success rewrites only the actual selector parameters, preserving
+complete EM state/failures at identical predecessor fuel and Source frame. -/
+theorem externalAnnotated_eval {E : Source.Env} {Δ : Source.RCtx} {dn ps rs}
+    (target : AnnotatedExpr.Expr E Δ (.contract dn)) (value : AnnotatedExpr.Expr E Δ (.int Source.IntTy.u256))
+    (args : Source.RConvArgs E Δ ps) (argsMode : AnnotatedExpr.Mode) (fd : Source.Decl)
+    (signature : fd.fnSig E = some (ps, rs)) (ambient : Bool)
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (externalAnnotated target value args argsMode fd signature ambient).eval G F (fuel + 1) plan known =
+      externalAction target value args argsMode fd ambient G F fuel plan known := by
+  simp only [externalAnnotated, externalAction, AnnotatedExpr.Expr.eval, AnnotatedExpr.Expr.erase,
+    AnnotatedExpr.evalE, AnnotatedExpr.Mode.node_root, AnnotatedExpr.Mode.child_node, signature]
+  rfl
+
+private theorem externalFit {dn name σs fd ps rs}
+    (selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs = [fd])
+    (signature : fd.fnSig Γ.env = some (ps, rs)) : Source.argsFit Γ.isBase Γ.mapFree σs ps = true := by
+  have hp := Source.mem_of_filter_eq selected
+  simp only [signature] at hp
+  exact hp
+/-- Registered ordinary external calls retain the generated zero value and
+actual argument conversions; no receiver namespace or argument value is invented. -/
+theorem orderNamed_claimed_external_infer_eval {funs f args es entry c name ts σs dn fd ps rs n}
+    {dc : Typed Γ c (.contract dn)} {da : Source.TypedArgs Γ ts σs}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.call (.member c name) (.positional ts)))
+    (receiver : Typed.inferN n Γ c = some ⟨.contract dn, dc⟩)
+    (arguments : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs = [fd])
+    (signature : fd.fnSig Γ.env = some (ps, rs)) (targetMode argsMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let target : AnnotatedExpr.Expr Γ.env Γ.tys (.contract dn) := ⟨dc.toR, targetMode⟩
+    let value : AnnotatedExpr.Expr Γ.env Γ.tys (.int Source.IntTy.u256) :=
+      (⟨.const (Source.Q.ofInt 0), fun _ => ambient⟩ : AnnotatedExpr.Expr Γ.env Γ.tys _).convert ambient
+        (.inl (Source.zero_u256 _ _))
+    let converted := Source.RArgs.convert ps da.toR (externalFit selected signature)
+    let built := externalAnnotated target value converted argsMode fd signature ambient
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.call (.member c name) (.positional ts)) ∧
+      Typed.inferN (n + 1) Γ (.call (.member c name) (.positional ts)) =
+        some ⟨STy.ret rs, .extCall dc da selected signature⟩ ∧
+      built.erase = (Typed.extCall dc da selected signature).toR ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known =
+          externalAction target value converted argsMode fd ambient G F fuel plan known) := by
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  exact ⟨run.1, run.2, inferN_external receiver arguments selected signature, rfl,
+    externalAnnotated_eval _ _ _ _ _ signature ambient⟩
+/-- Value-option construction keeps the independently annotated value beneath
+its real implicit conversion and retains the actual payable-only inference guard. -/
+theorem orderNamed_claimed_externalValue_infer_eval {funs f args es entry c name v ts σs dn σ fd ps rs n}
+    {dc : Typed Γ c (.contract dn)} {dv : Typed Γ v σ} {da : Source.TypedArgs Γ ts σs}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (externalValueSpelling c name v ts))
+    (receiver : Typed.inferN n Γ c = some ⟨.contract dn, dc⟩)
+    (value : Typed.inferN n Γ v = some ⟨σ, dv⟩)
+    (arguments : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (fit : σ.implicit Γ.isBase Γ.mapFree (.int Source.IntTy.u256) = true)
+    (selected : Source.extOverloads Γ.env Γ.isBase Γ.mapFree dn name σs = [fd])
+    (signature : fd.fnSig Γ.env = some (ps, rs)) (payable : fd.fnMut = some .payable)
+    (targetMode valueMode argsMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let target : AnnotatedExpr.Expr Γ.env Γ.tys (.contract dn) := ⟨dc.toR, targetMode⟩
+    let amount := (⟨dv.toR, valueMode⟩ : AnnotatedExpr.Expr Γ.env Γ.tys σ).convert ambient (.inl fit)
+    let converted := Source.RArgs.convert ps da.toR (externalFit selected signature)
+    let built := externalAnnotated target amount converted argsMode fd signature ambient
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (externalValueSpelling c name v ts) ∧
+      Typed.inferN (n + 1) Γ (externalValueSpelling c name v ts) =
+        some ⟨STy.ret rs, .extCallValue dc dv fit da selected signature payable⟩ ∧
+      built.erase = (Typed.extCallValue dc dv fit da selected signature payable).toR ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known =
+          externalAction target amount converted argsMode fd ambient G F fuel plan known) := by
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  exact ⟨run.1, run.2, inferN_externalValue receiver value arguments fit selected signature payable, rfl,
+    externalAnnotated_eval _ _ _ _ _ signature ambient⟩
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
