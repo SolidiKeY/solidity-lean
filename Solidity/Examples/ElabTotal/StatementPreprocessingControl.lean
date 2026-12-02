@@ -88,4 +88,20 @@ example : namedInput.orderNamed namedFuns = .ok namedOutput ∧
   exact ⟨run, by decide, output, Nat.le_trans output.nodes_le
     (Nat.pow_le_pow_right (by decide) (ElabV3.orderNamed_height _ _ _ run))⟩
 
+
+private def namedLoopBody : List RawStmt := [.whileLoop {} (.bool true) [.eval [.num 9]]]
+
+/-- Named normalization rewrites the outer condition and keeps both nested
+blocks. The rank bound is on the full result statement. -/
+example :
+    let s := RawStmt.whileLoop {} namedInput namedLoopBody
+    let out := RawStmt.whileLoop {} namedOutput namedLoopBody
+    out.blocks = s.blocks ∧ ElabV2.stmtHeight out ≤ ElabV2.stmtHeight s + 9 := by
+  intro s out
+  have run : s.mapExprsM (RawExpr.orderNamed namedFuns) = .ok out := rfl
+  refine ⟨RawStmt.mapExprsM_blocks _ s out run, ?_⟩
+  have height := RawStmt.mapExprsM_stmtHeight (RawExpr.orderNamed namedFuns) s out run 1 0 (by decide)
+    (fun x y h => by simpa using ElabV3.orderNamed_height namedFuns x y h)
+  simpa using height
+
 end Solidity.Examples.ElabTotal.StatementPreprocessingControl
