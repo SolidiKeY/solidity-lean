@@ -899,9 +899,7 @@ theorem synth_scalar_cons (x : String) (p : PrimTy) (bits : Nat)
   simp only [synth, ECtx.toNCtx, List.map_cons, LocalTy.toLTy, NCtx.lookupTy,
     ↓reduceIte, NCtx.idx, NCtx.find, Except.map]
   rfl
-
-/-- Capturing a head local copies its actual width, rather than the width of
-any Source type to which its initializer could also be converted. -/
+/-- Head capture copies the actual width, independently of Source conversion. -/
 theorem width_scalar_cons (x : String) (p : PrimTy) (bits : Nat)
     (rows : List (String × Nat)) (locals : ECtx) :
     widthIn C ((x, .val p bits rows) :: locals) (.name x) = bits := by
@@ -916,26 +914,18 @@ theorem width_scalar_cons (x : String) (p : PrimTy) (bits : Nat)
   unfold widthIn
   rw [head]
   rfl
-
 private theorem scalarShape_empty_cons (x : String) (p : PrimTy) (bits : Nat)
     (locals : ECtx) : scalarShape C ((x, .val p bits []) :: locals) (.name x) = [] := by
   simp only [scalarShape, widthPath?, localShape, rawFnTyOfExpr?_name,
     fnTyOfExpr_name, fnTyOf?, localFn?, bytesOf?_name, localBytes?, markOf?,
-    localMark?, Semantics.lookupBy, beq_self_eq_true, ↓reduceIte, LocalTy.shape,
-    fnRow?]
+    localMark?, Semantics.lookupBy, ↓reduceIte, LocalTy.shape, fnRow?]
   rfl
-
-/-- Input kind markers suffice for the actual head-local marker computation;
-address and byte markers may be duplicated, and are not normalized away. -/
+/-- Actual head-local markers retain address and byte duplicates. -/
 theorem ScalarKind.childMarkers_cons (k : ScalarKind) (x : String)
     (rows : List (String × Nat)) (locals : ECtx) (markers : k.markers rows) :
     k.childMarkers C ((x, .val k.prim k.bits rows) :: locals) (.name x) := by
   cases k with
-  | boolean =>
-    change rows = [] at markers
-    subst rows
-    exact scalarShape_empty_cons C x _ _ locals
-  | integer i =>
+  | boolean | integer _ =>
     change rows = [] at markers
     subst rows
     exact scalarShape_empty_cons C x _ _ locals
@@ -945,17 +935,11 @@ theorem ScalarKind.childMarkers_cons (k : ScalarKind) (x : String)
   | bytes n valid =>
     simpa only [ScalarKind.childMarkers, bytesOf?_name, localBytes?, Semantics.lookupBy,
       beq_self_eq_true, ↓reduceIte, LocalTy.shape] using markers
-
-/-- Every successful capture of a scalar head composes with actual Source
-identifier inference and the actual initializer-conversion decision. Synthesis,
-spelling, width and child inference are derived here. Only input binding facts
-and kind observations are premises; refused conversion does not exclude a
-successful producer. The full outcome retains the emitted initializer, fresh
-name and counter. No scope restriction excludes passthrough or recapture. -/
+/-- Actual scalar-head capture derives child facts and preserves conversion refusal.
+The full outcome retains exact metadata, initializer, fresh name and counter. -/
 theorem capture_scalar_head_conversion (k : ScalarKind) (S : Source.Ctx)
     (L : List (String × STy)) (T : Tables) (R : CallSpellExt.Registry)
-    (x : String) (rows : List (String × Nat)) (locals : ECtx) (σ : STy)
-    (binding : Binding (.val k.prim k.bits rows) σ) (context : Context locals L)
+    (x : String) (rows : List (String × Nat)) (locals : ECtx) (σ : STy) (binding : Binding (.val k.prim k.bits rows) σ) (context : Context locals L)
     (markers : k.markers rows)
     (sc : ElabScope) (next : Nat) (memo : CallMemo) (out : SProg C × RawExpr)
     (locals' : ECtx) (next' : Nat) (memo' : CallMemo)
@@ -971,8 +955,7 @@ theorem capture_scalar_head_conversion (k : ScalarKind) (S : Source.Ctx)
       locals' = (toString y, .val k.prim k.bits
         (scalarShape C ((x, .val k.prim k.bits rows) :: locals) (.name x))) ::
           (x, .val k.prim k.bits rows) :: locals ∧
-      Context locals' ((toString y, k.ty) :: (x, σ) :: L) ∧
-      ((σ.implicit S.isBase S.mapFree k.ty = true ∧
+      Context locals' ((toString y, k.ty) :: (x, σ) :: L) ∧ ((σ.implicit S.isBase S.mapFree k.ty = true ∧
         ∃ sd, Source.StmtD.inferSimple S (k := .body) ((x, σ) :: L)
           (.declVar (.varDecl (.elem k.elem) none (toString y)) (.some (.ident x))) =
             some ⟨(toString y, k.ty) :: (x, σ) :: L, sd⟩) ∨
@@ -1010,7 +993,6 @@ theorem capture_scalar_head_conversion (k : ScalarKind) (S : Source.Ctx)
         Or.inr ⟨rfl, infer_declInit_conversion_refused S ((x, σ) :: L) (toString y)
           rfl location child conversion⟩,
         infer_capture S ((x, σ) :: L) (toString y) k.ty (Syn.ident (toString y)).nodes.length⟩
-
 /-- Elementary scalar capture also composes with the broader pointwise context,
 including existing nominal bindings. The original scalar-only theorem is retained. -/
 theorem scalar_mixed_context_outcome (k : ScalarKind) (S : Source.Ctx) (L : List (String × STy))
