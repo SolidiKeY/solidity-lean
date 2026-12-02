@@ -315,7 +315,7 @@ elab "#check_controls_imports " id:ident : command => do
 
 /-! Complete classifier inventory and import metadata, regenerated during elaboration. -/
 namespace Source
-#controls_import_certificate "88d7bd08f1fb31dce23fa8db60f33e8a06fcbda4db7d8d5e8ded6cb4adb49c9e"
+#controls_import_certificate "fc6d688b19a6c5a15b1928abf42a1fed746a4a5b6dec897fdd01c31aec997ff8"
 end Source
 
 def sourceImports : String → String → Prop := namedImports Source.lookup Source.edges
