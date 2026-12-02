@@ -91,6 +91,8 @@
 | `Backend/Passes/Bytes/FullMachine/LocalInputStoreRead.lean`, `Examples/Backend/BytesFullMachine/LocalInputStoreRead.lean` | Original Input supplies simultaneous primitive-local images for a constructed relocated numeric entry; four checked store/read steps recover the exact source update and preserve/reflect every observation. Same/other-local checks expose overwritten/preserved values; physical coordinates and capacity remain component obligations, with no global entry or compiled-program linkage claim. |
 | `Goals/LoweringDiagramV3.lean` | Caller-placed lowering diagram goal (H3333, H1182). |
 | `Examples/Goals/LoweringDiagramV3.lean` | Version bridges and caller-placement boundary pins. |
+| `Controls/ImportClosure.lean` | Named reflexive-transitive import closure, kernel-checked finite batches, complete source-header metadata and fresh validation commands; `namedCertificate`. |
+| `Controls/OffPath.lean` | `off_critical_path` proves the exact `controlsOffCriticalPath` contract for the complete classifier inventory (H3449), independently of reachability. |
 | `Dedup/Preserved.lean` | Proves the approved twelve checked-arithmetic source statement specializations at their existing complete types. |
 | `DocLint/Model.lean` | Arithmetic over measured prose-checker rows. |
 | `DocLint/Corpus.lean` | Checker-derived corpus and effective policy snapshot. |
