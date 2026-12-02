@@ -47,6 +47,21 @@ private theorem simulates_of_completed {E : Source.Env} {R : List Source.STy}
   rw [same]
   exact final _
 
+/-- A computed local assignment executes without consuming loop fuel. -/
+private theorem assignment_target_run {C : Contract} {Γ : Ctx} {p : PrimTy}
+    (tgt : State C Γ) (out : Idx Γ (.val p)) (e : Val C Γ p)
+    (v : p.Denote) (value : e.evalT tgt = .ok v) (n : Nat) :
+    (Prog.cons (.assignLocal out e) .nil).runF n tgt =
+      .ok (⟨tgt.setLocal out v, List.prefix_refl _⟩ : Out C tgt.H Γ) := by
+  have assigned : (Stmt.assignLocal out e).run tgt =
+      .ok (⟨tgt.setLocal out v, List.prefix_refl _⟩ : Out C tgt.H Γ) := by
+    change (do let v ← e.evalT tgt; pure (⟨tgt.setLocal out v, List.prefix_refl _⟩ : Out C tgt.H Γ)) = _
+    rw [value]
+    rfl
+  change (Prog.cons (.assignLocal out e) .nil).run tgt = _
+  rw [Prog.run_cons_ok assigned, Prog.run_nil]
+  rfl
+
 /-- The arithmetic assignment inside an explicit unchecked Source block. -/
 def arithmeticBlock {E : Source.Env} {R : List Source.STy} {M : Bool}
     {Γ : Source.RCtx} (t : Source.IntTy) (op : RingOp)
@@ -169,19 +184,8 @@ theorem arithmetic_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
   have arith := wrapping_transport G F 0 src tgt t op si ti family a b x y hx hy readA readB
   have targetRun (n : Nat) : program.runF n tgt =
       .ok (⟨tgt.setLocal out tv, List.prefix_refl _⟩ : Out C tgt.H Γ) := by
-    have assigned : (Stmt.assignLocal out
-        (wrappingValue t op (.simple (.local (ti a))) (.simple (.local (ti b))))).run tgt =
-        .ok (⟨tgt.setLocal out tv, List.prefix_refl _⟩ : Out C tgt.H Γ) := by
-      change (do
-        let v ← (wrappingValue t op (.simple (.local (ti a))) (.simple (.local (ti b)))).evalT tgt
-        pure (⟨tgt.setLocal out v, List.prefix_refl _⟩ : Out C tgt.H Γ)) = _
-      rw [arith.2.1]
-      rfl
     rw [emitted]
-    change (Prog.cons (.assignLocal out
-      (wrappingValue t op (.simple (.local (ti a))) (.simple (.local (ti b))))) .nil).run tgt = _
-    rw [Prog.run_cons_ok assigned, Prog.run_nil]
-    rfl
+    exact assignment_target_run tgt out _ tv arith.2.1 n
   let statement := arithmeticBlock (E := E) (R := R) (M := M) t op dest (si a) (si b)
   let run := fun n => (Source.execS G F n nps ph statement src.1).run (.nil, src.2)
   have sourceRun : run 8 = (.ok (.normal (src.1.set dest sv)), (.nil, src.2)) :=
@@ -398,19 +402,8 @@ theorem negation_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
     rw [family.read () x hx read]
   have targetRun (n : Nat) : program.runF n tgt =
       .ok (⟨tgt.setLocal out tv, List.prefix_refl _⟩ : Out C tgt.H Γ) := by
-    have assigned : (Stmt.assignLocal out
-        (SignedNegation.negValue bits (.simple (.local input)))).run tgt =
-        .ok (⟨tgt.setLocal out tv, List.prefix_refl _⟩ : Out C tgt.H Γ) := by
-      change (do
-        let v ← (SignedNegation.negValue bits (.simple (.local input))).evalT tgt
-        pure (⟨tgt.setLocal out v, List.prefix_refl _⟩ : Out C tgt.H Γ)) = _
-      rw [value]
-      rfl
     rw [emitted]
-    change (Prog.cons (.assignLocal out
-      (SignedNegation.negValue bits (.simple (.local input)))) .nil).run tgt = _
-    rw [Prog.run_cons_ok assigned, Prog.run_nil]
-    rfl
+    exact assignment_target_run tgt out _ tv value n
   let statement := negationBlock (E := E) (R := R) (M := M) t dest a h
   let run := fun n => (Source.execS G F n nps ph statement src.1).run (.nil, src.2)
   have sourceRun : run 8 = (.ok (.normal (src.1.set dest sv)), (.nil, src.2)) :=

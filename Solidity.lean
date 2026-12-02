@@ -1106,6 +1106,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.Checked
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckedDivergence
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckedMemory
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckedTrace
+import Solidity.Backend.Passes.Bytes.FullMachine.CompiledReads
 import Solidity.Backend.Passes.Bytes.FullMachine.ConditionalEmission
 import Solidity.Backend.Passes.Bytes.FullMachine.Control
 import Solidity.Backend.Passes.Bytes.FullMachine.Coverage
@@ -1137,6 +1138,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.PacketTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Producer
 import Solidity.Backend.Passes.Bytes.FullMachine.RawFault
 import Solidity.Backend.Passes.Bytes.FullMachine.RawRun
+import Solidity.Backend.Passes.Bytes.FullMachine.ReadDependencies
 import Solidity.Backend.Passes.Bytes.FullMachine.ScalarCheck
 import Solidity.Backend.Passes.Bytes.FullMachine.ScalarCheckTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.ScalarFailure
@@ -2295,6 +2297,7 @@ import Solidity.Correctness.Lowering.Sim.Expr.Strength
 import Solidity.Correctness.Lowering.Sim.Induction.Knot
 import Solidity.Correctness.Lowering.Sim.Match
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2
+import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Occurrence
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Provenance
 import Solidity.Correctness.Lowering.Sim.Match.Cases
 import Solidity.Correctness.Lowering.Sim.Match.CasesV2
