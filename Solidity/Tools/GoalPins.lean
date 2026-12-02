@@ -46,14 +46,14 @@ private theorem rotr32_eq_word : rotr32 = rotr32Word := by
     · simp [rotr32Word, rotr32, h, hn]
     · have hn32 : n < 2^32 := Nat.lt_trans h.2 (by decide)
       have hsub : 32-n < 32 := by omega
-      have hsub32 : 32-n < 2^32 := Nat.lt_trans hsub (by decide)
       have hr : a >>> n < 2^32 := Nat.lt_of_le_of_lt (Nat.shiftRight_le a n) h.1
-      simp only [rotr32Word, if_pos h, if_neg hn, UInt32.toNat_or,
-        UInt32.toNat_shiftRight, UInt32.toNat_shiftLeft, UInt32.toNat_ofNat',
-        Nat.mod_eq_of_lt h.1, Nat.mod_eq_of_lt hn32, Nat.mod_eq_of_lt hsub32,
-        Nat.mod_eq_of_lt h.2, Nat.mod_eq_of_lt hsub]
-      simp only [rotr32, if_neg hn, mask32, Nat.and_two_pow_sub_one_eq_mod,
-        Nat.or_mod_two_pow, Nat.mod_eq_of_lt hr]
+      have shift : UInt32.ofNat a >>> UInt32.ofNat n = UInt32.ofNat (a >>> n) := by
+        apply UInt32.toNat_inj.mp
+        simp only [UInt32.toNat_shiftRight, UInt32.toNat_ofNat',
+          Nat.mod_eq_of_lt h.1, Nat.mod_eq_of_lt hn32, Nat.mod_eq_of_lt h.2, Nat.mod_eq_of_lt hr]
+      simp only [rotr32Word, if_pos h, if_neg hn]
+      rw [shift, ← UInt32.ofNat_shiftLeft a (32-n) hsub, ← UInt32.ofNat_or]
+      simp only [UInt32.toNat_ofNat', rotr32, if_neg hn, mask32, Nat.and_two_pow_sub_one_eq_mod]
   · simp [rotr32Word, rotr32Reference, h]
 end Solidity.Hashes
 
@@ -215,16 +215,16 @@ private theorem fold_aligned (k : Nat) (data h : List Nat)
     data.foldl push (start h) = start ((blocks k data).foldl shaBlock h) := by
   induction k generalizing data h with
   | zero =>
-    have hd : data = [] := List.eq_nil_of_length_eq_zero (by omega)
+    have hd : data = [] := List.eq_nil_of_length_eq_zero (by simpa only [Nat.zero_mul] using len)
     simp [hd, blocks, start]
   | succ k ih =>
     have hn : ¬ data.isEmpty := by
       simp only [List.isEmpty_iff_length_eq_zero]
       omega
-    have ht : (data.take 64).length = 64 := List.length_take_of_le (by omega)
+    have ht : (data.take 64).length = 64 := List.length_take_of_le (by
+      rw [len, Nat.succ_mul]; exact Nat.le_add_left _ _)
     have hd : (data.drop 64).length = k * 64 := by
-      simp only [List.length_drop]
-      omega
+      simp only [List.length_drop, len, Nat.succ_mul, Nat.add_sub_cancel]
     calc
       data.foldl push (start h) =
           (data.drop 64).foldl push ((data.take 64).foldl push (start h)) := by
@@ -239,8 +239,9 @@ private theorem fold_aligned (k : Nat) (data h : List Nat)
 private theorem padded_aligned (msg : List Nat) :
     (pad false msg).length = ((pad false msg).length / 64) * 64 := by
   have hm : (pad false msg).length % 64 = 0 := by
-    simp [pad, beBytes] <;> omega
-  simpa [hm] using (Nat.mod_add_div' (pad false msg).length 64).symm
+    simp only [pad, beBytes, Bool.false_eq_true, ↓reduceIte, List.length_append, List.length_cons, List.length_nil,
+      List.length_replicate, List.length_map, List.length_reverse, List.length_range] <;> omega
+  simpa only [hm, Nat.zero_add] using (Nat.mod_add_div' (pad false msg).length 64).symm
 
 /-- Exact unrestricted-Nat agreement; there is no byte-range premise. -/
 theorem finish_fold (msg : List Nat) :
@@ -279,36 +280,43 @@ theorem propResult_mono (env : Environment) (fuel : Nat) :
   induction fuel with
   | zero =>
     intro larger ty result hle h
-    simp [propResult] at h
+    cases h
   | succ fuel ih =>
     intro larger ty result hle h
     cases larger with
     | zero => omega
     | succ larger =>
       have hleSmall : fuel ≤ larger := Nat.le_of_succ_le_succ hle
+      rw [propResult] at h ⊢
       cases hw : Kernel.whnf env {} ty with
-      | error err => simp only [propResult, hw, reduceCtorEq] at h
+      | error err => rw [hw] at h; cases h
       | ok value =>
-        cases value <;> simp only [propResult, hw] at h ⊢
+        rw [hw] at h
+        cases value <;> try dsimp only at h ⊢
         all_goals try exact h
         case forallE name domain body info => exact ih larger body result hleSmall h
-        case sort level => cases level <;> simpa using h
+        case sort level => cases level <;> exact h
 theorem step_mono (env : Environment) (fuel larger : Nat) (task : Task)
     (result : Label × List Task) (hle : fuel ≤ larger)
     (h : step env fuel task = .ok result) : step env larger task = .ok result := by
+  unfold step at h ⊢
+  dsimp only at h ⊢
   cases hr : raw task.params task.locals.length (erase task.expression) with
-  | error err => simp only [step, hr, bind, Except.bind] at h; cases h
+  | error err => rw [hr] at h; cases h
   | ok rawValue =>
+    rw [hr] at h
     cases hi : inferred env task with
-    | error err => simp only [step, hr, hi, bind, Except.bind] at h; cases h
+    | error err => rw [hi] at h; cases h
     | ok ty =>
+      rw [hi] at h
+      dsimp only [bind, Except.bind] at h ⊢
       cases hp : propResult env fuel ty with
-      | error err => simp only [step, hr, hi, hp, bind, Except.bind] at h; cases h
+      | error err => rw [hp] at h; cases h
       | ok family =>
         have hpLarge : propResult env larger ty = .ok family :=
           propResult_mono env fuel larger ty family hle hp
-        simp only [step, hr, hi, hp, bind, Except.bind] at h
-        simp only [step, hr, hi, hpLarge, bind, Except.bind]
+        rw [hp] at h
+        rw [hpLarge]
         exact h
 theorem collect_mono (f g : Task → Except Error Tree)
     (hm : ∀ task tree, f task = .ok tree → g task = .ok tree) :
@@ -513,7 +521,7 @@ def deriveMemo (env : Environment) : (fuel : Nat) → (task : Task) →
       return value
     let value ← match h : step env fuel task with
       | .error err =>
-        pure ⟨.error err, by simp [derive, h, bind, Except.bind]⟩
+        pure ⟨.error err, by rw [derive, h]; rfl⟩
       | .ok (lab, tasks) => do
         let rec children (tasks : List Task) : StateM (Cache env)
             { output : Except Error (List Tree) //
@@ -524,17 +532,16 @@ def deriveMemo (env : Environment) : (fuel : Nat) → (task : Task) →
             let a ← deriveMemo env fuel t
             match ha : a.val with
             | .error err =>
-              return ⟨.error err, by simp [List.map_cons, a.property, ha, collect]⟩
+              return ⟨.error err, by simp only [List.map_cons, a.property, ha, collect]⟩
             | .ok tree =>
               let b ← children ts
               return ⟨b.val.map (tree :: ·), by
-                simp [List.map_cons, a.property, ha, collect, b.property]⟩
+                simp only [List.map_cons, a.property, ha, collect, b.property]⟩
         let output ← children tasks
         let result := output.val.map (fun trees => Tree.node lab trees)
         pure ⟨result, by
-          cases hc : output.val <;>
-            simp [derive, h, output.property, result, bind, Except.bind, Except.map,
-              Pure.pure, Except.pure, hc]⟩
+          rw [derive, h]
+          exact congrArg (Except.map (Tree.node lab)) output.property⟩
     modify (save env (fuel + 1) task value)
     return value
 
@@ -666,7 +673,7 @@ private def deriveQueries (env : Environment) : (fuel : Nat) → (task : Task) �
       | .error err =>
         pure ⟨.error err, by
           have hs := next.property.trans h
-          simp [derive, hs, bind, Except.bind]⟩
+          rw [derive, hs]; rfl⟩
       | .ok (lab, tasks) => do
         have hs := next.property.trans h
         let rec children (tasks : List Task) : StateM (QueryState env)
@@ -678,17 +685,16 @@ private def deriveQueries (env : Environment) : (fuel : Nat) → (task : Task) �
             let a ← deriveQueries env fuel t
             match ha : a.val with
             | .error err =>
-              return ⟨.error err, by simp [List.map_cons, a.property, ha, collect]⟩
+              return ⟨.error err, by simp only [List.map_cons, a.property, ha, collect]⟩
             | .ok tree =>
               let b ← children ts
               return ⟨b.val.map (tree :: ·), by
-                simp [List.map_cons, a.property, ha, collect, b.property]⟩
+                simp only [List.map_cons, a.property, ha, collect, b.property]⟩
         let output ← children tasks
         let result := output.val.map (fun trees => Tree.node lab trees)
         pure ⟨result, by
-          cases hc : output.val <;>
-            simp [derive, hs, output.property, result, bind, Except.bind, Except.map,
-              Pure.pure, Except.pure, hc]⟩
+          rw [derive, hs]
+          exact congrArg (Except.map (Tree.node lab)) output.property⟩
     modify fun state => { state with trees := save env (fuel + 1) task value state.trees }
     return value
 
