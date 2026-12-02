@@ -3,7 +3,7 @@ import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Elab.MeasureV3
 import Solidity.Syntax.Elab.StatementPreprocessingControl
 
-/-! Agreement for the early slice rewrites of the closed statement arm.
+/-! Slice agreement and the exact callback-free statement entry prefix.
 The continuation premises describe the actual prefix, rather than `StmtPSite`.
 No measure or equation for the knot is assumed. -/
 namespace Solidity.ElabAgree
@@ -528,5 +528,20 @@ theorem elabStmtPWith_entry_decomposition (rc : ElabRec C) :
       elabStmtPWith C rc s = entryGuarded C rc s next := by
   refine ⟨?next, fun s => ?proof⟩
   case proof => rfl
+
+/-- Check the production decomposition and successful-run loop contract together,
+including the context and memo arguments of the actual continuation prefix. -/
+example (rc : ElabRec C) :
+    ∃ next : RawStmt → ElabM (SProg C), ∀ s,
+      elabStmtPWith C rc s = entryGuarded C rc s next ∧
+      ∀ sc st memo out st' memo',
+        entryPrefixK C s (pure : RawStmt → ElabM RawStmt) sc st memo =
+          .ok ((out, st'), memo') →
+        ElabLoopMeasure.stmtCount out = ElabLoopMeasure.stmtCount s := by
+  obtain ⟨next, production⟩ := elabStmtPWith_entry_decomposition C rc
+  refine ⟨next, fun s => ⟨production s, ?_⟩⟩
+  intro sc st memo out st' memo' run
+  rw [entryPrefixK_eq, bind_pure] at run
+  exact entryPrefix_count C s sc st memo out st' memo' run
 
 end Solidity.ElabAgree
