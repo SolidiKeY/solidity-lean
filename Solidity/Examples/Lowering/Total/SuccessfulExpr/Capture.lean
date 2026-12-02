@@ -646,6 +646,18 @@ theorem rational_difference_correspondence (T : Tables)
     rw [name] at ctx decl ident
     exact ⟨ctx, decl, ident⟩
 
+example (T : Tables) : (Typed.infer S rationalDifferenceSyntax).isSome = true := by
+  obtain ⟨s, spelling, result⟩ :=
+    (capture_rational_source C S T rationalDifference (an := -1) (ad := 1)
+      rfl rational_difference_run).2.2.2
+  have canonical : T.expr rationalDifference = some rationalDifferenceSyntax := rfl
+  cases Option.some.inj (spelling.symm.trans canonical)
+  rcases result with ⟨q, _, d, inferred⟩ | refused
+  · rw [inferred]; rfl
+  · have accepted : (Typed.infer S rationalDifferenceSyntax).isSome = true := rfl
+    rw [refused] at accepted
+    cases accepted
+
 /-- A uint8 local initializes a uint256 declaration through actual widening. -/
 example : ∃ d, StmtD.inferSimple S (k := .body) [("n", .int IntTy.u8)]
     (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
