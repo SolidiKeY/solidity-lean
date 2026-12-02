@@ -162,7 +162,7 @@ example {E R M k Γ Δ} (G : Glob E) (program : Program G.prog) (plan : FailureE
   · have fuel := selected.fuel
     exact .inr ⟨child, selected, by change child.fuel + 1 = n + 1 at fuel; omega, reached⟩
 
-/-- Modifier runtime entry selects a strictly smaller actually refusing child. -/
+/-- Modifier execution selects a strictly smaller actually refusing child. -/
 example {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
     (n F known) (b : RBody E) (decorated : Body b) mods locals bodyPath modsPath calls before receipt
     (refused : (Config.of (n+1) (.modifiers F known b decorated mods locals bodyPath modsPath calls)
