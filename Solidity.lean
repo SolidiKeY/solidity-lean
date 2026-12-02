@@ -1106,6 +1106,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.Checked
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckedDivergence
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckedMemory
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckedTrace
+import Solidity.Backend.Passes.Bytes.FullMachine.CompiledReads
 import Solidity.Backend.Passes.Bytes.FullMachine.ConditionalEmission
 import Solidity.Backend.Passes.Bytes.FullMachine.Control
 import Solidity.Backend.Passes.Bytes.FullMachine.Coverage
