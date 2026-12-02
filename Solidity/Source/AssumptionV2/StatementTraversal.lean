@@ -5,6 +5,31 @@ The edges retain the invocation inputs and the state selecting each child.
 They do not claim aggregate root-to-site provenance. -/
 namespace Solidity.Source.AssumptionV2.Traversal
 
+/-- Expose only the outer legacy recursive constructor. Retained child
+syntax, signature evidence and continuation inputs are unchanged. -/
+def statementHead {E R M k Γ Δ} : Stmt E R M k Γ Δ → Stmt E R M k Γ Δ
+  | .legacy (.block body) => .block (.legacy body)
+  | .legacy (.ifThen cond yes) => .ifThen cond (.legacy yes)
+  | .legacy (.ifElse cond yes no) => .ifElse cond (.legacy yes) (.legacy no)
+  | .legacy (.whileLoop cond body) => .whileLoop cond (.legacy body)
+  | .legacy (.doWhile body cond) => .doWhile (.legacy body) cond
+  | .legacy (.forLoop init cond post body) => .forLoop (.legacy init) cond post (.legacy body)
+  | .legacy (.tryLibrary decl sig lib args ok cat) => .tryLibrary decl sig lib args (.legacy ok) (.legacy cat)
+  | .legacy (.tryCall target decl sig args ok cbind cat) => .tryCall target decl sig args (.legacy ok) cbind (.legacy cat)
+  | other => other
+
+/-- Head exposure preserves the complete existing statement action for every
+callback family, at the same predecessor horizon and with all inputs retained. -/
+theorem statementHead_run {E R M k Γ Δ} (G : Glob E) (F : Fr) (n nps : Nat)
+    (ph : Option (Continuation E)) (plan : FailureExecution.RuntimePlan) (known : Bool)
+    (ops : StatementCalls E) (path : List Nat) (calls : List Decl)
+    (s : Stmt E R M k Γ Δ) (locals : Locals E.layout Γ) :
+    StatementStep.run G F n nps ph plan known ops path calls (statementHead s) locals =
+      StatementStep.run G F n nps ph plan known ops path calls s locals := by
+  cases s
+  case legacy s => cases s <;> rfl
+  all_goals rfl
+
 /-- Exposing a block through a legacy wrapper costs no additional fuel. -/
 inductive StatementBlock {E R M k Γ Δ} : Stmt E R M k Γ Γ → Items E R M k Γ Δ → Prop where
   | decorated (body : Items E R M k Γ Δ) : StatementBlock (.block body) body

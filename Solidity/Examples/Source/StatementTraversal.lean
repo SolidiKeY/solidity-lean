@@ -93,4 +93,26 @@ example {E} (G : Glob E) (F : Fr) (state : St E) :
     (.decorated _ _) (.cons (.bool false) .nil) (.nil, state) _ rfl
   exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
 
+/-- Exposing a legacy branch preserves the actual entered-callee refusal,
+including the chosen arm's path, callback horizon, receipt and complete state. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let source := FamilyExamples.calleeGlob G
+    let program := FamilyExamples.calleeProgram G
+    let call : RExpr E [] (.ret []) := .call FamilyExamples.calleeDecl (by rfl) .nil
+    let raw : RStmt E [] false .body [] [] := .ifThen (.bool true) (.expr call)
+    let original := Config.of 12 (.statement F true [] [] 0 none (.legacy raw) .nil) (.nil, state)
+    let exposed := Config.of 12 (.statement F true [] [] 0 none (statementHead (.legacy raw)) .nil) (.nil, state)
+    exposed.run source program none = original.run source program none ∧
+    original.run source program none = (.error (.refused ⟨[],
+      point source none { F with checked := true } true 0 none [1,0,1,0,0] [FamilyExamples.calleeDecl]
+        (.items (FamilyExamples.calleeGuard E) (.nil : Items E [] false .body [] [])),
+      (.nil, state), (.nil, state)⟩), (.nil, state)) := by
+  refine ⟨?_, rfl⟩
+  have preserved := statementHead_run (FamilyExamples.calleeGlob G) F 11 0 none none true
+      ((family (FamilyExamples.calleeGlob G) (FamilyExamples.calleeProgram G) none 11).statementCalls true) [] []
+      (.legacy (.ifThen (.bool true) (.expr (.call FamilyExamples.calleeDecl (by rfl) .nil))) :
+        Stmt E [] false .body [] []) .nil
+  simpa only [Config.run, Config.of, Invocation.run] using
+    congrArg (fun action : AM E [] (Out E.layout [] []) => action.run (.nil, state)) preserved
+
 end Solidity.Source.AssumptionV2.Traversal.Tests
