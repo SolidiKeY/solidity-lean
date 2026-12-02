@@ -61,4 +61,23 @@ example (C : Contract) (rc : ElabRec C) (sc : ElabScope) (op : ModOp) :
   exact hoistWith_modular_agree C _ _ _ _ _ _ _
     (agree_refl _ _) (agree_refl _ _) (agree_refl _ _)
 
+/-- At each direct operand, named or modular entry, replacing the supplied
+Hoist callbacks by the actual V2 cut preserves the production run. -/
+example (C : Contract) (rc : ElabRec C) (sc : ElabScope) (e : RawExpr)
+    (basic : match e with
+      | .field .. | .index .. | .incDec .. | .newArr .. | .named .. | .modular .. => True
+      | _ => False)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    let cut := ElabV2.cut (ElabV2.rank C) (ElabV2.rank C (.hoist e) sc) K
+    let full := {rc with hoist := fun a => K (.hoist a)}
+    let bounded := {rc with hoist := fun a => cut (.hoist a)}
+    Agree sc
+      (hoistWith C {full with hoistArgs := hoistArgsWith C full.hoist} e)
+      (hoistWith C {bounded with hoistArgs := hoistArgsWith C bounded.hoist} e) := by
+  intro cut full bounded
+  apply hoistWith_basic_agree_below C full bounded sc e basic
+  intro a smaller st memo
+  change K (.hoist a) sc st memo = cut (.hoist a) sc st memo
+  simp only [cut, ElabV2.cut, if_pos smaller, ReaderT.run]
+
 end Solidity.Examples.ElabTotal.HoistBasicCongruence
