@@ -1,2 +1,2 @@
-| `Correctness/Lowering/Total/IntrinsicExhaustionSites` | Exact intrinsic exhaustion producer conditions and sequence, branch, call, finite-loop, receiver, and exact catch-data propagation. |
-| `Examples/Lowering/Total/IntrinsicExhaustionSites` | Delayed loop refusal, nonterminal zero horizon, and refused-prefix checks. |
+| `Correctness/Lowering/Total/IntrinsicExhaustionSites` | Exhaustive finite syntax-indexed exhaustion origins and converse, recursive terminal descent, exact try dispatch, nonproducer exclusions, and lossless observation evidence retaining successful Request.pipeline provenance. |
+| `Examples/Lowering/Total/IntrinsicExhaustionSites` | Exact loop/call/handler paths, delegated storage producers, pipeline/result roundtrips, distinct halt tags, and finite Source timeout controls. |
