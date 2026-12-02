@@ -1408,7 +1408,11 @@ example (mt mv mg : Decode.AnnotatedExpr.Mode) :
     (externalBuilt mt mv mg).at [0] = some ⟨.contract ⟨none, "C"⟩, ⟨(externalReceiver true).toR, mt⟩⟩ ∧
       (externalBuilt mt mv mg).at [1, 0] = some ⟨.rational (Q.ofInt 1), ⟨(externalAmount true).toR, mv⟩⟩ ∧
       (Decode.AnnotatedExpr.Term.expr (externalBuilt mt mv mg).erase).at [2] = some (.convArgs .nil) ∧
-      (externalBuilt mt mv mg).mode.child 2 = mg := ⟨rfl, rfl, rfl, rfl⟩
+      (externalBuilt mt mv mg).mode.child 2 = mg := by
+  have h := externalAnnotated_slots ⟨(externalReceiver true).toR, mt⟩
+    ((⟨(externalAmount true).toR, mv⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false (.inl rfl))
+    .nil mg (externalDecl true) rfl false
+  exact ⟨h.1, rfl, h.2.2.1, h.2.2.2⟩
 example (mt mv mg : Decode.AnnotatedExpr.Mode) (G : Glob (externalΓ true).env) (F : Fr)
     (state : Source.St (externalΓ true).env) (x : Solidity.Roadmap.Address) :
     ((externalBuilt mt mv mg).eval G F 2).run (.cons (.contract x) .nil, state) =
