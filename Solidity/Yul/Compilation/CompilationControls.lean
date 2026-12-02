@@ -14,7 +14,7 @@ example : (Slots.at (n := 3) ⟨40⟩ ⟨0, by decide⟩) = 42 := rfl
 example : (Slots.at (n := 3) ⟨40⟩ ⟨2, by decide⟩) = 40 := rfl
 example : (Frame.local (a := 2) (r := 1) (l := 3) ⟨40⟩ ⟨2, by decide⟩) = 45 := rfl
 example : ¬ (42 < 42) := by decide
-example : ¬ Nonempty (Fin 0) := by rintro ⟨i⟩; exact Nat.not_lt_zero i.val i.isLt
+example : ¬ Nonempty (Fin 0) := fun ⟨i⟩ => Fin.elim0 i
 
 /-- Exact Osaka bytes for the newly requested physical/input families. -/
 def physicalVector : Program := [.op .MLOAD, .op .MSTORE, .op .MSTORE8,

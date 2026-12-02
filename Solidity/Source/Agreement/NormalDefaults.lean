@@ -1,20 +1,13 @@
 import Solidity.Source.Agreement.NormalComposition
 
-/-! Concrete normal-step producers for existing primitive declarations without
-initializers. Only the bool/uint256/int256 defaults are related; the contract
-does not assert full-state simulation. -/
 namespace Solidity.Source.Agreement
 
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-/-- The existing Source default and existing model default retain their value
-and range evidence. No chosen source value or range premise is supplied. -/
 theorem primitive_default (D : Layout) (p : PrimTy) :
     Source.Val.default D (sourceTy p) = some (ofModel D p (PrimTy.dflt p)) := by
   cases p <;> rfl
 
-/-- Actual Source declaration result at its sufficient horizon; all unrelated
-Source journal/state fields and the entire incoming local tail are retained. -/
 theorem default_source (p : PrimTy) (ps : List PrimTy) (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E))
     (ls : Locals E.layout (sourceContext ps)) (st : St E) :
@@ -22,16 +15,12 @@ theorem default_source (p : PrimTy) (ps : List PrimTy) (G : Glob E) (F : Fr)
       (.ok (.normal (.cons (ofModel E.layout p (PrimTy.dflt p)) ls)), (.nil, st)) := by
   cases p <;> rfl
 
-/-- Actual model declaration result. The name is binder metadata; the existing
-operation changes only the local environment, keeping the complete model state. -/
 theorem default_model (p : PrimTy) (ps : List PrimTy) (name : Var)
     (model : Solidity.State C (modelContext ps)) :
     Solidity.Stmt.runC (.declLocal p name none) model =
       .ok ⟨model.push (t := .val p) (PrimTy.dflt p), List.prefix_refl _⟩ := by
   rfl
 
-/-- A real producer discharging NormalStmtObligation for this explicit pair;
-no successful run, final local value or arbitrary step fact is assumed. -/
 theorem default_step (p : PrimTy) (ps : List PrimTy) (name : Var)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) :
     NormalStmtObligation (C := C) (R := R) (M := M) (k := k)
@@ -51,8 +40,6 @@ theorem default_step (p : PrimTy) (ps : List PrimTy) (name : Var)
         default_model p ps name model, ?_⟩
       exact LocalsRel.cons (ofModel_related E.layout p (PrimTy.dflt p)) related
 
-/-- Two declaration pairs instantiate both conditional step hypotheses of the
-sequence consumer. Each default and intermediate context is derived. -/
 theorem two_defaults_agree (p q : PrimTy) (ps : List PrimTy) (x y : Var)
     (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E)) :
     NormalLocalsObligation (C := C) (R := R) (M := M) (k := k)

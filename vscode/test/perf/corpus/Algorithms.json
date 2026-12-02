@@ -1,0 +1,472 @@
+[
+  {
+    "input": "Solidity/Examples/Benchmark/Algorithms/BinarySearch.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "27960b0a507c79caf3289d474f85a0d20ff1bda959877b7e1b7bc3eba26b09d7",
+    "fixture": "fixtures/Algorithms/BinarySearch.sol",
+    "fixtureSha256": "58a10becc8b109d4ff80eb388cc2ec1eff1e9b2c9a5bf4603c27f8a8f9cfe84f",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Algorithms/BinarySearch.lean",
+      "sha256": "27960b0a507c79caf3289d474f85a0d20ff1bda959877b7e1b7bc3eba26b09d7"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Binary search in a sorted array\n\nSource: Cormen et al., *Introduction to Algorithms*, 3rd edition (2009),\nexercise 2.3-5. Adaptation: half-open interval and overflow-safe midpoint;\nthe array length denotes absence. No uniqueness of equal keys is assumed.\n`search` is the exercise's loop with its early `return`; `lowerBound` is the\nstandard return-free lower-bound variant (the leftmost insertion point, as\nC++ `std::lower_bound`), specified by the two sides of the returned index.\nIts step leaf is past one declaration's heartbeats even for `algo_leaf`, so\nthe passes are staged, one `lowerBoundStepN` each, the loop body set aside\n(`generalize`) while the rest is evaluated."
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 8 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "BinarySearch",
+          "startLine": 22,
+          "endLine": 56
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Algorithms/Division.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "ad464716e44d1ed8db05330a993cb018f25f57ec5c3e4291047d0005ecbce561",
+    "fixture": "fixtures/Algorithms/Division.sol",
+    "fixtureSha256": "09998bdf982ef89844487175c4239f1eed62f033b0b45812e43bf48bb52dfa71",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Algorithms/Division.lean",
+      "sha256": "ad464716e44d1ed8db05330a993cb018f25f57ec5c3e4291047d0005ecbce561"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Quotient by repeated subtraction\n\nSource: C. A. R. Hoare, \"An Axiomatic Basis for Computer Programming\",\nCommunications of the ACM 12(10), 1969, section 6 (the quotient and\nremainder program). Adaptation: uint256 checked arithmetic, the quotient\nreturned. Natural specification: the result `q` satisfies\n`q * b <= a < (q + 1) * b`; the upper bound is stated as `a - q * b < b`\n(the remainder is below the divisor), since `(q + 1) * b` need not fit a\nuint256. Invariant: Hoare's `a == q * b + r`; variant `r`."
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 3 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "Division",
+          "startLine": 20,
+          "endLine": 31
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Algorithms/FastExponentiation.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "e3275b85c9f8f11d516bc3c901f00c47bc668bf001f6f87573019172ea518a62",
+    "fixture": "fixtures/Algorithms/FastExponentiation.sol",
+    "fixtureSha256": "6a0daa44af810d1b2f5ee8e1751e4424d57034b97af1ba54d6f219155b246c75",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Algorithms/FastExponentiation.lean",
+      "sha256": "e3275b85c9f8f11d516bc3c901f00c47bc668bf001f6f87573019172ea518a62"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Exponentiation by squaring\n\nSource: Cormen et al., *Introduction to Algorithms*, 3rd edition (2009),\nsection 31.6, repeated-squaring method. Adaptation: ordinary checked uint256\nmultiplication rather than modular multiplication. Natural specification:\nresult=base^exponent, including 0^0=1. The mathematical loop invariant is\nr*x^e=base^exponent; the variant is e. Squaring is skipped once e=0 so that\na discarded intermediate square cannot cause an unnecessary overflow."
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 0 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "FastExponentiation",
+          "startLine": 20,
+          "endLine": 32
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Algorithms/Fibonacci.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "4a2b4608e057ebb37e1e9d3d16f16718a84dfd99499202bafc57a31b43f88024",
+    "fixture": "fixtures/Algorithms/Fibonacci.sol",
+    "fixtureSha256": "8169780d85e6a42fe114ac0945f1858f00eed3fe6b778c0f4e388fbbb582cd4e",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Algorithms/Fibonacci.lean",
+      "sha256": "4a2b4608e057ebb37e1e9d3d16f16718a84dfd99499202bafc57a31b43f88024"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Fibonacci by two accumulators\n\nSource: K. Rustan M. Leino, *Program Proofs* (MIT Press, 2023),\nFibonacci loop. Adaptation: uint256 checked arithmetic. F(0)=0, F(1)=1.\nNatural specification: result=F(n); invariant a=F(i), b=F(i+1), i<=n;\nvariant n-i. Overflow reverts; normal-return correctness is the target."
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 0 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "Fibonacci",
+          "startLine": 23,
+          "endLine": 31
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Algorithms/FindIndex.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "4446ffc9356bc839976c75409a7325ea9e4e852f115487e416a20235a265a2d5",
+    "fixture": "fixtures/Algorithms/FindIndex.sol",
+    "fixtureSha256": "4f0ce2159276d57e5a5cb58b1a7d2b5931951b7a2dea8d6843a12cac011d93e8",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Algorithms/FindIndex.lean",
+      "sha256": "4446ffc9356bc839976c75409a7325ea9e4e852f115487e416a20235a265a2d5"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Find the first negative element\n\nSource: K. Rustan M. Leino, *Program Proofs* (MIT Press, 2023),\narray traversal and loop-invariant method. Adaptation: signed Solidity\narray, with its length as the sentinel. This is predicate search rather\nthan the equality search in LinearSearch. `firstNegative` returns from\ninside the loop; `firstNegativeGuarded` is the same scan with the test in\nthe guard, under the same three clauses."
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 6 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "FindIndex",
+          "startLine": 19,
+          "endLine": 45
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Algorithms/Gcd.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "395e7a6189bdce0038b3420eaa328a1d6312d6526f13ed93e7d7e0876e0b782b",
+    "fixture": "fixtures/Algorithms/Gcd.sol",
+    "fixtureSha256": "58fe5f19f36c9accde7f6d95f556c542664dacf270147ae31c7bd59b51ba88e5",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Algorithms/Gcd.lean",
+      "sha256": "395e7a6189bdce0038b3420eaa328a1d6312d6526f13ed93e7d7e0876e0b782b"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Euclid's algorithm\n\nSource: Cormen et al., *Introduction to Algorithms*, 3rd edition (2009),\nsection 31.2, EUCLID. Adaptation: iterative remainder form over uint256.\nThe natural specification preserves exactly the positive common divisors;\ntogether with gcd(0,0)=0 this characterizes gcd, without a false positivity\nrequirement on the all-zero input."
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "Gcd",
+          "startLine": 17,
+          "endLine": 31
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Algorithms/InsertionSort.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "034aec928f919e450c8f3b011dbd823f39704496da395ce1e3894c56fad6a512",
+    "fixture": "fixtures/Algorithms/InsertionSort.sol",
+    "fixtureSha256": "16ca7e5a425209af022de433f81cffd6344cd09e7fd351acb59afa5db6bbdea3",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Algorithms/InsertionSort.lean",
+      "sha256": "034aec928f919e450c8f3b011dbd823f39704496da395ce1e3894c56fad6a512"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Insertion sort of a small memory array\n\nSource: Cormen et al., *Introduction to Algorithms*, 3rd edition (2009),\nsection 2.1, INSERTION-SORT. Adaptation: zero-based uint256 memory array,\nlimited to at most eight elements; shift larger elements before insertion.\nNatural specification: sorted result and a permutation of the entry array.\nOuter invariant: sorted prefix and unchanged multiset. Inner invariant:\nthe hole contains the saved key logically; the shifted region exceeds it."
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Removed the single DSL semicolon immediately after an inner loop block; Solidity uses the closing brace without a block-sequencing semicolon."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "InsertionSort",
+          "startLine": 21,
+          "endLine": 39
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Algorithms/LeafKit.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "42994f61d91e5ac6fbf8824998af0c89f7b006f27d52a0772eaed59be06e1643",
+    "fixture": null,
+    "fixtureSha256": null,
+    "kind": "unresolved",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Algorithms/LeafKit.lean",
+      "sha256": "42994f61d91e5ac6fbf8824998af0c89f7b006f27d52a0772eaed59be06e1643"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Hand-closed loop leaves of the algorithm benchmarks\n\n`sol_prove` walks an annotated loop and leaves its initialization, step and\nexit sequents as leaves.  Where `sol_close` runs past the declaration's\nheartbeats on such a leaf, the benchmark closes it by hand, one declaration\nper leaf: a `\u2026Leaves` definition runs the walk once and hands back each open\nleaf as a `Prop` (a `PSigma` of the leaf statements and the proof of the\nspecification from them), and each leaf lemma opens it with `algo_leaf`\n(the first passes of `sol_close_quantified`, read off\n`Calculus/CloseScoped/Steps.lean`) and finishes it in plain Lean.  Nothing\nhere changes a closer or raises a limit."
+      }
+    ],
+    "transformations": [],
+    "sourceCorrespondence": {
+      "contractDefinitions": [],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes",
+      "unresolvedReason": "Lean-only tactic and theorem helper (algo_leaf and integer witness lemmas); no contract or executable Solidity program is present. No synthetic contract is invented to stand in for the required input."
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Algorithms/LinearSearch.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "d1e4a46ae40e21675dbeeffca4092713fdb8f73bf147eaad60dd7b3b755b3845",
+    "fixture": "fixtures/Algorithms/LinearSearch.sol",
+    "fixtureSha256": "c43cbb8ca1399125d3b5ce9b15a84a24b4cfd1cb8bd60ba79afbb3acb1cc029c",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Algorithms/LinearSearch.lean",
+      "sha256": "d1e4a46ae40e21675dbeeffca4092713fdb8f73bf147eaad60dd7b3b755b3845"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Linear search, returning the first matching index\n\nSource: Cormen, Leiserson, Rivest and Stein, *Introduction to Algorithms*,\n3rd edition (MIT Press, 2009), exercise 2.1-3 (linear search).\nAdaptation: zero-based unsigned indices; the array length denotes absence.\nThe natural specification includes both the successful and absent cases and\nminimality of the returned index. Arithmetic is Solidity checked arithmetic.\n`find` is the exercise's loop with its early `return`; `findGuarded` is the\nsame search with the test in the guard (Leino, *Program Proofs*, MIT Press\n2023, chapter 13, linear search), under the same three clauses."
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 6 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "LinearSearch",
+          "startLine": 21,
+          "endLine": 47
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Algorithms/Maximum.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "26e47a80d8c68fbb4ba2ded084d05b02db35c3ef31e3a8d33373f280f1054404",
+    "fixture": "fixtures/Algorithms/Maximum.sol",
+    "fixtureSha256": "16c643f425ef89274b30196e388241fd21b1440791a437d3f7f94c98e062ee76",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Algorithms/Maximum.lean",
+      "sha256": "26e47a80d8c68fbb4ba2ded084d05b02db35c3ef31e3a8d33373f280f1054404"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Maximum of a nonempty array\n\nSource: David Gries, *The Science of Programming* (Springer, 1981),\nloop-invariant method; the standard prefix-maximum scan.\nAdaptation: uint256 memory array and zero-based indices; a local witness\nindex records where the current maximum was seen.\nThe natural specification says the result is an element and bounds every\ninput element, rather than merely asserting an upper bound.\nThe step leaf is past one declaration's heartbeats even for `algo_leaf`, so\nits passes are staged: each `maximumStepN` runs one pass and hands back the\nresulting statement, as `maximumLeaves` does for the walk."
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 3 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "Maximum",
+          "startLine": 22,
+          "endLine": 38
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Algorithms/Reverse.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "95842440439abad1b5d49c2f8df325d4ae7e7a6a171b807d34db5e4ed4f6c715",
+    "fixture": "fixtures/Algorithms/Reverse.sol",
+    "fixtureSha256": "adf83329a3a3a4a1ff04da35df083d8e01a2cbb502ca51f6f5261b52200226bd",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Algorithms/Reverse.lean",
+      "sha256": "95842440439abad1b5d49c2f8df325d4ae7e7a6a171b807d34db5e4ed4f6c715"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Reverse an array in place\n\nSource: K. Rustan M. Leino, *Program Proofs* (MIT Press, 2023),\narray reversal by symmetric swaps. Adaptation: a Solidity storage array;\nthis permits the exact entry-state specification with the existing\nstorage snapshot (the surface does not snapshot memory heaps).\nNatural loop invariant: indices below i and at least n-i are reversed;\nthe middle still equals its entry state. This relation needs entry-storage\nreads inside loop annotations, whose RawExpr grammar has no \\old.\nNatural specification: unchanged length and element i equals the old\nlength-1-i element, for every valid index, including empty arrays."
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "Reverse",
+          "startLine": 21,
+          "endLine": 34
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Algorithms/Sum.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "fd68f23f00d9b86a18d8436742c82ccb53630eac3986cb90768b7b9b0cc7a1f6",
+    "fixture": "fixtures/Algorithms/Sum.sol",
+    "fixtureSha256": "543a22ccfa6faffaa47982dac51161310de58d418fe6fb65a299ba4ecea7750f",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Algorithms/Sum.lean",
+      "sha256": "fd68f23f00d9b86a18d8436742c82ccb53630eac3986cb90768b7b9b0cc7a1f6"
+    },
+    "provenance": [
+      {
+        "kind": "local-module-narrative",
+        "text": "# Sum of an array\n\nSource: K. Rustan M. Leino, *Program Proofs* (MIT Press, 2023),\nsequence summation by a prefix loop. Adaptation: checked uint256 addition.\nNatural specification: result = sum(input), on normal return. The prefix\ninvariant is s = sum(input.take(i)), and the variant is input.length-i.\nThe SolSpec surface has no sequence fold; `NaturalSpec` retains this exact\nspecification instead of replacing it by a bound or a constant-array case."
+      }
+    ],
+    "transformations": [
+      "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
+      "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
+      "Preserved all 0 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+    ],
+    "sourceCorrespondence": {
+      "contractDefinitions": [
+        {
+          "name": "Sum",
+          "startLine": 20,
+          "endLine": 28
+        }
+      ],
+      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes"
+    },
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    }
+  }
+]
