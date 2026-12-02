@@ -535,4 +535,48 @@ theorem decodeEmptyCaller_never_refused {r : Request} {a : Input}
   rw [ordinary] at absent
   cases absent
 
+/-- The selected Source locals supply a positional map and related model
+locals for EVERY heap and actual Source locals. This closes only the locals
+component toward `Solidity.Goals.lowerLoopsCorrect`; no global/frame admission
+premise or complete initial target-state witness is introduced. -/
+theorem decodeEmptyCaller_locals_matching {r : Request} {a : Input}
+    (selected : decodeEmptyCaller r = some a) :
+    ∃ m : Lowering.V07.ContextMap a.erase.before r.context.ctx,
+      Simulation.Positional m ∧
+      ∀ (H : HTy) (ls : Source.Locals a.env.layout a.before),
+        ∃ env : TEnv r.contract H r.context.ctx,
+          m.Related (Relation.val a.env r.contract H) ls env := by
+  obtain ⟨caller, _, ctx, L, _, hL, rfl⟩ := decodeEmptyCaller_eq_some.mp selected
+  obtain ⟨contract, input, callee⟩ := r
+  dsimp only at caller
+  subst callee
+  obtain ⟨ps, hs, hm⟩ := Simulation.locals_primitive _ _ hL
+  have key : ∀ {srcΓ : Source.RCtx} {Γ : Ctx},
+      srcΓ = Source.Agreement.sourceContext ps → Γ = Source.Agreement.modelContext ps →
+      ∃ m : Lowering.V07.ContextMap srcΓ Γ, Simulation.Positional m ∧
+        ∀ (H : HTy) (ls : Source.Locals ctx.env.layout srcΓ),
+          ∃ env : TEnv contract H Γ, m.Related (Relation.val ctx.env contract H) ls env := by
+    intro srcΓ Γ e e'
+    subst e e'
+    exact ⟨Simulation.primitiveMap ps, Simulation.primitiveMap_positional ps,
+      fun H ls => Simulation.locals_onto _ _ H ps ls⟩
+  exact key hs (hm input.names)
+
+/-- One actual positional witness serves both local-value totality and EVERY
+pipeline simulation of the selected input. No context map is assumed by the
+caller. Local values and simulation both use the existing stage-1 relation;
+its global-state obstruction and coupled refinement remain open. -/
+theorem decodeEmptyCaller_positional_pipelines {r : Request} {a : Input}
+    (selected : decodeEmptyCaller r = some a) (spec : Specification) :
+    ∃ m : Lowering.V07.ContextMap a.erase.before r.context.ctx,
+      Simulation.Positional m ∧
+      (∀ (H : HTy) (ls : Source.Locals a.env.layout a.before),
+        ∃ env : TEnv r.contract H r.context.ctx,
+          m.Related (Relation.val a.env r.contract H) ls env) ∧
+      ∀ o after parts p, r.pipeline o after parts p →
+        ∃ m' emb, SimulatesAt spec loopRel a p m m' emb := by
+  obtain ⟨m, positional, locals⟩ := decodeEmptyCaller_locals_matching selected
+  exact ⟨m, positional, locals, fun _ _ _ _ pipeline =>
+    decodeEmptyCaller_simulates selected spec loopRel m pipeline⟩
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
