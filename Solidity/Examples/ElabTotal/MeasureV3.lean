@@ -543,4 +543,31 @@ example (C : Contract) (c : RawExpr) (e : String) (args : List RawExpr)
   simpa only [known, Bool.false_eq_true, ↓reduceIte] using
     ElabV3.requireErr_lower_bounds C c e args true false
 
+private def errorBoundContract : Contract :=
+  { vars := [], errors := [("E", { params := [("x", .prim .uint)], body := [] })] }
+
+/-- The production local custom-error argument computation, including `unless`
+and the context read, specialized only in the contract and error name. -/
+private def errorBoundRun (args : List RawExpr) : ElabM (List RawExpr) := do
+  let some d := lookupBy "E" errorBoundContract.errors | pure args
+  unless d.params.length == args.length do
+    throw s!"`E` takes {d.params.length} arguments, given {args.length}"
+  let Γ ← ctx
+  (d.params.zip args).mapM fun ((n, _), a) =>
+    ElabM.lift (toBytesAt? errorBoundContract Γ (lookupBy (n ++ "#bytes") d.widths) a a)
+
+/-- `E(7)` reaches a successful lifted conversion and preserves both states;
+the observed bound is instantiated with that successful execution. -/
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    errorBoundRun [.num 7] sc st memo = .ok (([.num 7], st), memo) ∧
+      ElabCallHeight.heights [.num 7] ≤ ElabCallHeight.heights [.num 7] + 10 := by
+  constructor
+  · rfl
+  · exact ElabV3.errorArgs_observed_height errorBoundContract "E" [.num 7]
+      sc st memo [.num 7] st memo (by rfl)
+
+/-- The same declared error rejects missing arguments before any conversion. -/
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    errorBoundRun [] sc st memo = .error "`E` takes 1 arguments, given 0" := rfl
+
 end Solidity.Examples.ElabTotalMeasureV3

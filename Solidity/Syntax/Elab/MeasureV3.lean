@@ -1237,4 +1237,38 @@ theorem requireErr_lower_bounds (C : Contract) (c : RawExpr) (e : String)
       simp only [true_and]
       omega
 
+/-- Traversing checking steps in `ElabM` is the lift of the `Except`
+traversal; in particular this introduces no scope, state or memo changes. -/
+private theorem mapM_lift_eq {α β : Type} (f : α → Except String β) (xs : List α) :
+    xs.mapM (fun a => ElabM.lift (f a)) = ElabM.lift (xs.mapM f) := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih =>
+    simp only [List.mapM_cons, ih]
+    funext sc st memo
+    cases ha : f a <;> cases hs : xs.mapM f <;> rfl
+
+/-- The guarded custom-error conversion, now observed in the elaborator monad.
+The context is read during execution; the bound holds for every scope, state and
+memo. This local computation is not yet a full `elabStmtPWith` prefix theorem. -/
+theorem errorArgs_observed_height (C : Contract) (e : String) (args : List RawExpr) :
+    ElabControlProof.Obs (match lookupBy e C.errors with
+      | none => pure args
+      | some d => if d.params.length == args.length then do
+          let Γ ← ctx
+          (d.params.zip args).mapM (fun ((n, _), a) =>
+            ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a))
+        else throw s!"`{e}` takes {d.params.length} arguments, given {args.length}")
+      (fun out => ElabCallHeight.heights out ≤ ElabCallHeight.heights args + 10) := by
+  split
+  next => exact ElabControlProof.obs_pure (by omega)
+  next d hd =>
+    split
+    next =>
+      apply ElabControlProof.obs_any
+      intro Γ
+      rw [mapM_lift_eq]
+      exact ElabControlProof.obs_lift (fun out h => errorArgs_conversion_height C Γ d args out h)
+    next => exact ElabControlProof.obs_throw
+
 end Solidity.ElabV3
