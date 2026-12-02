@@ -207,3 +207,6 @@ test('raw accounting rejects omitted, duplicated, corrupted and misattributed me
   const forged=structuredClone(rows);forged[0].features.hover.p95Ms=0;
   assert.throws(()=>assertAccounting(forged,['a.sol','b.sol'],samples),/match raw samples/);
 });
+
+// Keep preparatory provenance refusal checks in the standard editor test suite.
+require('./perf/corpus.test.cjs');

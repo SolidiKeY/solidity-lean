@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "corpusRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+  "disposition": "H4280 preparatory corpus only; reconstructed or candidate source identity is not original-equivalence acceptance",
+  "fragments": [
+    "corpus/Algorithms.json",
+    "corpus/Bytes.json",
+    "corpus/DataStructures.json",
+    "corpus/Defi.json",
+    "corpus/FixedPoint.json",
+    "corpus/Governance.json",
+    "corpus/Inheritance.json",
+    "corpus/MathLib.json",
+    "corpus/MemoryAlgorithms.json",
+    "corpus/Patterns.json",
+    "corpus/Root.json",
+    "corpus/SolcVerify.json",
+    "corpus/SolkeyBench.json",
+    "corpus/SolkeyData.json",
+    "corpus/SolkeyGames.json",
+    "corpus/SolkeyMisc.json",
+    "corpus/SolkeyOz.json",
+    "corpus/Swc.json",
+    "corpus/TokenExtensions.json",
+    "corpus/Tokens.json"
+  ],
+  "gitProof": "git-corpus-proof.json"
+}

@@ -1,0 +1,218 @@
+[
+  {
+    "input": "Solidity/Examples/Benchmark/TokenExtensions/AllowanceDelta.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "e9275d380a8b738e09e0aee01deed70821e703b194c572ef76dbc2fefe5c68db",
+    "fixture": "fixtures/TokenExtensions/AllowanceDelta.sol",
+    "fixtureSha256": "d1f918c9bad80a332f7fbbea32f4a61b97b72943dd3b7880b0fd8314199b0560",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/TokenExtensions/AllowanceDelta.lean",
+      "sha256": "e9275d380a8b738e09e0aee01deed70821e703b194c572ef76dbc2fefe5c68db"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/token/ERC20/ERC20.sol"
+      ],
+      "moduleNarrative": "# OpenZeppelin `increaseAllowance` / `decreaseAllowance`\n\nSource: <https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/token/ERC20/ERC20.sol> (OpenZeppelin 4.9.6: `allowance`,\n`increaseAllowance`, `decreaseAllowance`, `_approve`). `_msgSender()` is\n`msg.sender`; events, the rest of the token and inheritance are omitted; the\nincrease is checked, the decrease unchecked after its `require`, as published.\nNatural spec: the caller's allowance for `spender` moves by exactly the delta,\nboth addresses are nonzero, and no other allowance changes.\nVerdicts: on each declaration below."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "AllowanceDelta: Preserved 9 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "AllowanceDelta: Added explicit internal visibility to 4 functions whose local DSL omitted visibility; no public ABI is inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "AllowanceDelta",
+        "line": 18
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/TokenExtensions/Burnable.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "5728092b02cef2fde84010f4c4e7bfe0e3c1afd31385f5c3eff7f7fd5a14f50c",
+    "fixture": "fixtures/TokenExtensions/Burnable.sol",
+    "fixtureSha256": "490882754da790e8c189bf04d9beb13a9dd284c2c3282f522c84e93a3cb0aa82",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/TokenExtensions/Burnable.lean",
+      "sha256": "5728092b02cef2fde84010f4c4e7bfe0e3c1afd31385f5c3eff7f7fd5a14f50c"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/dbb6104ce834628e473d2173bbc9d47f81a9eec3/contracts/token/ERC20/extensions/ERC20Burnable.sol"
+      ],
+      "moduleNarrative": "# Burnable (OpenZeppelin 5.0.2 `ERC20Burnable`)\n\nSources (OpenZeppelin 5.0.2): <https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/dbb6104ce834628e473d2173bbc9d47f81a9eec3/contracts/token/ERC20/extensions/ERC20Burnable.sol>\nand the same commit's `token/ERC20/ERC20.sol` (`_update`, `_burn`,\n`_spendAllowance`, `_approve`). Unlike the 4.9.6 port\n(`Benchmark/Tokens/ERC20Burnable.lean`) burning runs through the 5.x\n`_update(account, address(0), value)` hub. Custom-error reverts are `revert();`;\n`from` is `from_`; the event flag, events and inheritance are omitted.\nNatural spec: `burn`/`burnFrom` debit the holder by `value` and the supply by\n`value` (its unchecked wrap case kept, as in the 4.9.6 port), touch no other\nbalance; `burnFrom` spends a finite allowance only.\nVerdicts: on each declaration below."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "ERC20Burnable: Preserved 17 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "ERC20Burnable: Added explicit internal visibility to 6 functions whose local DSL omitted visibility; no public ABI is inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "ERC20Burnable",
+        "line": 21
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/TokenExtensions/CappedSupply.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "161b70a1beb706cd1ee1cd4124b5b37e90e1acf2b76d3b3e92c35a59c49f4153",
+    "fixture": "fixtures/TokenExtensions/CappedSupply.sol",
+    "fixtureSha256": "b26143deb199aa451bdfb438a7d9cd50876f5c00677ab7c2ebb8785f4a007e6b",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/TokenExtensions/CappedSupply.lean",
+      "sha256": "161b70a1beb706cd1ee1cd4124b5b37e90e1acf2b76d3b3e92c35a59c49f4153"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/dbb6104ce834628e473d2173bbc9d47f81a9eec3/contracts/token/ERC20/extensions/ERC20Capped.sol"
+      ],
+      "moduleNarrative": "# Capped supply (OpenZeppelin 5.0.2 `ERC20Capped`)\n\nSources (OpenZeppelin 5.0.2): <https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/dbb6104ce834628e473d2173bbc9d47f81a9eec3/contracts/token/ERC20/extensions/ERC20Capped.sol>\nand the same commit's `token/ERC20/ERC20.sol` (`_update`, `_mint`). Unlike the\n4.9.6 port (`Benchmark/Tokens/ERC20Capped.lean`) the cap is checked after the\nbase `_update` (inlined at the head of the override), on the new supply, on\nthe mint path only. Custom-error reverts are `revert();`; `from` is a Lean\nkeyword (`from_`); events, metadata and inheritance are omitted.\nNatural spec: the mint path never leaves the supply above the cap; a mint adds\nexactly `value` to the supply, credits the account (both unchecked wrap cases kept, as in\nthe 4.9.6 port), nothing else.\nVerdicts: on each declaration below."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "ERC20Capped: Preserved 8 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "ERC20Capped: Added explicit internal visibility to 3 functions whose local DSL omitted visibility; no public ABI is inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "ERC20Capped",
+        "line": 21
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/TokenExtensions/FeeOnTransfer.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "8d6d57e2a54972b31e129d3ea77e88383fdc75933fe005a4ed84c3e6aaa112a9",
+    "fixture": "fixtures/TokenExtensions/FeeOnTransfer.sol",
+    "fixtureSha256": "337599703fdcea5d7385132fe9cdede8deded8bf628da9a00ee1bb76d701ce49",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/TokenExtensions/FeeOnTransfer.lean",
+      "sha256": "8d6d57e2a54972b31e129d3ea77e88383fdc75933fe005a4ed84c3e6aaa112a9"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://raw.githubusercontent.com/d-xo/weird-erc20/781c8f039c106eb2d5c6071046b0dbb2f72c9870/src/TransferFee.sol"
+      ],
+      "moduleNarrative": "# Fee-on-transfer token (weird-erc20 `TransferFeeToken`)\n\nSource: <https://raw.githubusercontent.com/d-xo/weird-erc20/781c8f039c106eb2d5c6071046b0dbb2f72c9870/src/TransferFee.sol>\nand the same commit's `src/ERC20.sol` (`Math`, constructor, `transfer`).\n`Math.add`/`sub` revert exactly on wrap, so they are checked `+`/`-`; events,\nmetadata and inheritance are omitted; `transfer` inlines `transferFrom`.\nNatural spec: for distinct `src`, `dst` and the sink `balanceOf[address(0)]`,\nthe three balances keep their sum (the fee goes to the sink), each moves by its\nexact amount, nothing else or `totalSupply` changes, and a third party's finite\nallowance is spent.\nVerdicts: on each declaration below."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "TransferFeeToken: Preserved 12 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "TransferFeeToken: Added explicit internal visibility to 2 functions whose local DSL omitted visibility; no public ABI is inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "TransferFeeToken",
+        "line": 20
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/TokenExtensions/RoleMint.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "047fa0d951995284f7541105609702ad78501266a571ab55a4ef671d9850a17a",
+    "fixture": "fixtures/TokenExtensions/RoleMint.sol",
+    "fixtureSha256": "a0a1e3c0ca9aafbdd790f70f67ba804a11f42103ac29cf5dfcbc0842cb2a6eda",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/TokenExtensions/RoleMint.lean",
+      "sha256": "047fa0d951995284f7541105609702ad78501266a571ab55a4ef671d9850a17a"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/token/ERC20/presets/ERC20PresetMinterPauser.sol"
+      ],
+      "moduleNarrative": "# Role-gated mint (OpenZeppelin `ERC20PresetMinterPauser.mint`)\n\nSources (OpenZeppelin 4.9.6): <https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/dc44c9f1a4c3b10af99492eed84f83ed244203f6/contracts/token/ERC20/presets/ERC20PresetMinterPauser.sol>\n(`mint`), the same commit's `access/AccessControl.sol` (`hasRole`,\n`getRoleAdmin`, `grantRole` with `onlyRole`, `_grantRole`) and\n`token/ERC20/ERC20.sol` (`_mint`, empty hooks dropped). `bytes32` role ids are\n`uint` words (no hashing; `MINTER_ROLE` is the stored word `_minterRole`), and\n`RoleData` is the mappings `_members[role][account]` and `_admin[role]`. Events,\npausing and inheritance are omitted.\nNatural spec: only a minter mints; a mint adds `amount` to the supply and to\n`to` (both unchecked wrap cases kept) and touches no other balance; granting\nneeds the admin role.\nVerdicts: on each declaration below."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "RoleMint: Preserved 13 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "RoleMint: Added explicit internal visibility to 6 functions whose local DSL omitted visibility; no public ABI is inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "RoleMint",
+        "line": 22
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/TokenExtensions/VestingWallet.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "f6891196e868ce1797420d5a14f52de008b3994bb9b7b7ae86ccb27b25b09c07",
+    "fixture": "fixtures/TokenExtensions/VestingWallet.sol",
+    "fixtureSha256": "51063a8c714d0ad82bbf51c3dbf6d9669a2eb049878a5b7478251a8666b3a12e",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/TokenExtensions/VestingWallet.lean",
+      "sha256": "f6891196e868ce1797420d5a14f52de008b3994bb9b7b7ae86ccb27b25b09c07"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/dbb6104ce834628e473d2173bbc9d47f81a9eec3/contracts/finance/VestingWallet.sol"
+      ],
+      "moduleNarrative": "# Vesting wallet release (OpenZeppelin 5.0.2 `VestingWallet`, ether)\n\nSources (OpenZeppelin 5.0.2): <https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/dbb6104ce834628e473d2173bbc9d47f81a9eec3/contracts/finance/VestingWallet.sol> and the same\ncommit's `utils/Address.sol` (`sendValue`). The ether path; `uint64` timestamps\nand casts are `uint`; `Ownable` is a stored nonzero `_owner`; `end` is `end_` (a Lean\nkeyword); `sendValue` is inlined as its balance check, call and success check;\nthe ERC-20 overloads, events and inheritance are omitted.\nNatural spec: nothing vests before `start`, everything after `end`, never more\nthan the allocation; `release()` never lowers `released()`, releases nothing\nbefore `start` and, under the no-callback payment model, empties the wallet\nafter `end`.\nVerdicts: on each declaration below."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "VestingWallet: Preserved 8 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "VestingWallet: Added explicit internal visibility to 3 functions whose local DSL omitted visibility; no public ABI is inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "VestingWallet",
+        "line": 21
+      }
+    ]
+  }
+]
