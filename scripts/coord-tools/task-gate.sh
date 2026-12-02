@@ -18,6 +18,8 @@ case "${1:-}" in
     outside=()
     while IFS= read -r -d '' f; do
       ok=0
+      # The generated import fingerprint is bookkeeping, but only at this exact path.
+      [[ $f == "Solidity/Controls/ImportFingerprint.lean" ]] && ok=1
       for g in "${globs[@]}"; do
         # shellcheck disable=SC2053  # the glob is meant to match
         if [[ $f == $g ]] || [[ $f == ${g%/}/* ]]; then ok=1; break; fi
