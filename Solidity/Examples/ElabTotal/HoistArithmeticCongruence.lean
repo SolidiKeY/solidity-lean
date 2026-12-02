@@ -78,4 +78,23 @@ example (C : Contract) (rc : ElabRec C) :
   rw [hfold]
   rfl
 
+/-- `left && right` delegates the whole folded short-circuit expression;
+no height bound on either operand callback is required. -/
+example (C : Contract) (H : RawExpr → ElabM (SProg C × RawExpr))
+    (h : ElabControlProof.Obs (H (.binop .and (.name "left") (.name "right")))
+      (fun out => ElabCallHeight.height out.2 ≤
+        ElabCallHeight.height (.binop .and (.name "left") (.name "right")))) :
+    ElabControlProof.Obs
+      (hoistTopWith C H (.binop .and (.name "left") (.name "right")))
+      (fun out => ElabCallHeight.height out.2 ≤
+        ElabCallHeight.height (.binop .and (.name "left") (.name "right"))) := by
+  apply ElabCallHeight.hoistTopWith_output_height C H
+  intro s hf
+  have he : (RawExpr.binop .and (.name "left") (.name "right")).foldConst =
+      .ok (.binop .and (.name "left") (.name "right")) := rfl
+  rw [he] at hf
+  cases hf
+  simp only [ElabCallHeight.TopHoistBounds, BinOp.shortCircuits]
+  exact ⟨fun _ => h, by intro impossible; cases impossible⟩
+
 end Solidity.Examples.ElabTotal.HoistArithmeticCongruence
