@@ -1439,4 +1439,33 @@ theorem abiDecode_tupleAssign_height (C : Contract) (x : String) (ts : List RawE
       change _ < ElabCallHeight.height rhs at hc
       omega
 
+/-- The guarded custom-error bound for arbitrary fresh-name choices, retaining
+lookup fallback, arity rejection and the observed context read. -/
+theorem errorArgs_observed_height_fresh [FreshNames] (C : Contract) (e : String)
+    (args : List RawExpr) :
+    ElabControlProof.Obs (match lookupBy e C.errors with
+      | none => pure args
+      | some d => if d.params.length == args.length then do
+          let Γ ← ctx
+          (d.params.zip args).mapM (fun ((n, _), a) =>
+            ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a))
+        else throw s!"`{e}` takes {d.params.length} arguments, given {args.length}")
+      (fun out => ElabCallHeight.heights out ≤ ElabCallHeight.heights args + 10) := by
+  split
+  next => exact ElabControlProof.obs_pure (by omega)
+  next d hd =>
+    split
+    next =>
+      apply ElabControlProof.obs_any
+      intro Γ
+      rw [mapM_lift_eq]
+      apply ElabControlProof.obs_lift
+      intro out h
+      apply mapM_height_limit _ _ out _ _ h
+      intro p hp converted hc
+      have := toBytesAt?_height_fresh C Γ _ _ _ converted hc
+      have := ElabCallHeight.mem_height_le (List.of_mem_zip hp).2
+      omega
+    next => exact ElabControlProof.obs_throw
+
 end Solidity.ElabV3

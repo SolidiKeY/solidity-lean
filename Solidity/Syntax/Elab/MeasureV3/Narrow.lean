@@ -249,4 +249,41 @@ theorem bytesStmt_narrow_height (C : Contract) (Γb Γn : ECtx) (unc : Bool)
   have := narrowStmt_exprs_height C unc Γn b out hn
   omega
 
+/-- Optional byte conversion has the same height reserve for arbitrary
+fresh-name choices, including rejected widths and literal alignment. -/
+theorem toBytesAt?_height_fresh [FreshNames] (C : Contract) (Γ : ECtx)
+    (n : Option Nat) (o e out : RawExpr) (h : toBytesAt? C Γ n o e = .ok out) :
+    ElabCallHeight.height out ≤ ElabCallHeight.height e + 10 := by
+  cases n with
+  | none => cases h; omega
+  | some n =>
+    change toBytesAt C Γ n o e = .ok out at h
+    unfold toBytesAt at h
+    cases hl : o.bytesLit? with
+    | some bs =>
+      simp only [hl] at h
+      cases hb : bytesAlign n bs with
+      | error err => simp only [hb, bind, Except.bind] at h; cases h
+      | ok k =>
+        simp only [hb, bind, Except.bind, pure, Except.pure] at h
+        cases h
+        simp only [ElabCallHeight.height]
+        have := ElabCallHeight.height_pos e
+        omega
+    | none =>
+      simp only [hl, pure_bind] at h
+      cases ht : bytesOf? C Γ o with
+      | none => simp only [ht] at h; cases h; omega
+      | some m =>
+        simp only [ht] at h
+        split at h
+        · cases h; omega
+        · split at h
+          · cases h
+            have := call_cost_le (tyName .uint (8 * n))
+            have := ElabCallHeight.height_pos e
+            simp only [widenBytes, ElabCallHeight.height, ElabCallHeight.heights]
+            omega
+          · cases h
+
 end Solidity.ElabV3
