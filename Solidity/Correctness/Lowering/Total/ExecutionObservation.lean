@@ -251,4 +251,50 @@ theorem ProposedContract.execution_witness {spec : Specification}
   obtain ⟨N, matched⟩ := sim e t locals globals
   exact ⟨mi, m', emb, t, N, hi, locals, globals, matched⟩
 
+private theorem ordinary_snapshot {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ) :
+    LoopExhaustionReference.forget r =
+      (match (LoopExhaustionReference.snapshot r).1 with
+      | .ok value => some (.ok value, (LoopExhaustionReference.snapshot r).2)
+      | .error (.inl why) => some (.error why, (LoopExhaustionReference.snapshot r).2)
+      | .error (.inr _) => none) := by
+  rcases r with ⟨result, state⟩
+  cases result with
+  | ok _ => rfl
+  | error why => cases why <;> rfl
+
+/-- Actual ordinary completion preserves the complete result and post-state
+at every greater horizon, including stuck and revert results. Only finite
+Source timeout is excluded; no matching, admission or policy premise is used. -/
+theorem ordinary_stable (a : Input) (e : Env a) {n m : Nat}
+    {ordinary : SourceResult a.erase}
+    (observed : LoopExhaustionReference.forget (execute a e n) = some ordinary)
+    (done : ordinary.1 ≠ .error .timeout) (more : n ≤ m) :
+    LoopExhaustionReference.forget (execute a e m) = some ordinary := by
+  rcases LoopExhaustionReference.run_below e.glob e.frame n m e.nps e.placeholder
+    a.items e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown [] more with timeout | stable
+  · change (execute a e n).1 = .error (.source .timeout) at timeout
+    simp only [LoopExhaustionReference.forget, timeout] at observed
+    have same := Option.some.inj observed
+    exact (done (congrArg Prod.fst same).symm).elim
+  · change LoopExhaustionReference.snapshot (execute a e n) =
+      LoopExhaustionReference.snapshot (execute a e m) at stable
+    rw [ordinary_snapshot] at observed ⊢
+    rw [← stable]
+    exact observed
+
+/-- A completed ordinary result and actual refusal cannot occur at different
+horizons of the same annotated execution. Initial inputs, annotations and plan
+are fixed; finite timeout alone gives no such exclusion. -/
+theorem ordinary_never_refused (a : Input) (e : Env a) {n : Nat}
+    {ordinary : SourceResult a.erase}
+    (observed : LoopExhaustionReference.forget (execute a e n) = some ordinary)
+    (done : ordinary.1 ≠ .error .timeout) (m : Nat) :
+    ¬ LoopExhaustionReference.Exhausted (execute a e m) := by
+  intro refused
+  have later := ordinary_stable a e observed done (Nat.le_max_left n m)
+  have refusal := LoopExhaustionReference.exhausted_mono a e (Nat.le_max_right n m) refused
+  have absent := (LoopExhaustionReference.forget_none_iff_exhausted _).mpr refusal
+  rw [later] at absent
+  cases absent
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
