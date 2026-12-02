@@ -1,8 +1,2 @@
-| Module | Contents |
-| --- | --- |
-| `Source/AssumptionV2/TraceClosure.lean` | Typed refusal traces, receipt preservation, exact fuel/count accounting, and conditional completeness from the aggregate one-step inversion contract. |
-| `Examples/Source/TraceClosure.lean` | Actual nonzero loop mutation trace and a control excluding skipped fuel. |
-
-The aggregate owner must construct the concrete edge union and discharge every
-operation and runtime-entry inversion case. These reusable composition results
-do not establish the lowering target or freeze/binding acceptance.
+| `Source/AssumptionV2/TraceClosure.lean` | Typed refusal traces, same-receipt preservation, exact fuel/count accounting, and conditional completeness from the aggregate one-step inversion contract; aggregate inversion, target proof and freeze acceptance remain separate. |
+| `Examples/Source/TraceClosure.lean` | Actual nonzero loop mutation trace, complete accounting interface consumer, and a control excluding skipped fuel. |
