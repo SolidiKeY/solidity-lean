@@ -115,4 +115,18 @@ theorem receiver_pop_not_exhausted {C Γ E} (b : SPath C Γ (.array E)) (s : Sta
     TRun.receiverOp .pop b s ≠ .error .exhausted :=
   fun h => (receiverOp_exhausted_iff .pop b s).mp h
 
+
+theorem recursive_origin_frame {C Γ Δ ps rs} (f : Name) (d : Nat) (args : Args C Γ ps)
+    (ret : CallRet Γ rs Δ) (s : State C Γ) (a : TEnv C s.H ps) (ha : args.evalT s = .ok a) :
+    ∃ b, args.evalT s = .ok b ∧ ProgOrigin (.cons .assumeFalse .nil)
+      (ret.enterT (s.withEnv b)).st :=
+  (origin_callRec_iff f d args ret _ s).mp
+    ((stmt_exhausted_iff_origin _ s).mp (recursive_refusal f d args ret s a ha))
+theorem refused_origin_path {C Γ Δ} (s : State C Γ) (tail : Prog C Γ Δ) :
+    StmtOrigin .assumeFalse s ∨ ∃ o, Stmt.run s .assumeFalse = .ok o ∧ ProgOrigin tail o.st :=
+  (origin_cons_iff .assumeFalse tail s).mp
+    ((prog_exhausted_iff_origin _ s).mp (refused_prefix s tail))
+#print axioms stmt_exhausted_iff_origin
+#print axioms prog_exhausted_iff_origin
+
 end Solidity.Examples.Lowering.Total.IntrinsicExhaustionSites

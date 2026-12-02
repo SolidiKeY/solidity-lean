@@ -659,4 +659,206 @@ theorem tryCall_origin_iff {C : Contract} {Γ ρ κ Γ₁ Γ₂ Γ₃ Γ₄ ps �
             rcases pair with ⟨r, rest⟩
             simp only [hd, bind, Except.bind, map_exhausted_iff, h0]
 
+
+structure OriginSpec {C Γ Δ} (run : TStep C Γ Δ) where
+  predicate : State C Γ → Prop
+  «exact» : ∀ s, run s = .error .exhausted ↔ predicate s
+
+variable {C : Contract} {Γ Δ Ω : Ctx}
+
+def atomicSpec (st : Stmt C Γ Δ) (h : AtomicNonproducer st) : OriginSpec st.runR :=
+  ⟨fun _ => False, fun s => iff_false_intro (atomicNonproducer_ends st h s).2⟩
+
+def arhsOrigin {R} (r : ARhs C Γ R) (s : State C Γ) : Prop := match r with
+  | .path _ => False
+  | .push b _ => ∃ ref, b.resolveT s = .ok ref ∧ s.storage.full ref = true
+
+def rebindSpec {R} (i : Idx Γ (.alias R)) (r : ARhs C Γ R) : OriginSpec (TRun.rebind i r) :=
+  ⟨arhsOrigin r, fun s => (rebind_exhausted_iff i r s).trans (arhs_exhausted_iff r s)⟩
+
+def declStorageSpec (R) (init : Option (ARhs C Γ R)) : OriginSpec (TRun.declStorage R init) :=
+  ⟨fun s => match init with | none => False | some r => arhsOrigin r s, fun s => by
+    rw [declStorage_exhausted_iff]
+    cases init with
+    | none => rfl
+    | some r => exact arhs_exhausted_iff r s⟩
+
+def pushOrigin {E} (b : SPath C Γ (.array E)) (value : Option (Src C Γ E))
+    (s : State C Γ) : Prop :=
+  ∃ ref, b.resolveT s = .ok ref ∧ ∃ x,
+    (match value with
+      | none => pure none
+      | some r => do pure (some (← r.valueT s).strip) : TRes (Option (SVal E))) = .ok x ∧
+    s.storage.full ref = true
+
+def pushSpec {E} (b : SPath C Γ (.array E)) (value : Option (Src C Γ E)) :
+    OriginSpec (TRun.push b value) := ⟨pushOrigin b value, push_exhausted_iff b value⟩
+
+def assignLocalPushSpec {p} (i : Idx Γ (.val p)) (b : SPath C Γ (.array (.prim p))) :
+    OriginSpec (TRun.assignLocalPush i b) :=
+  ⟨pushOrigin b none, fun s => (assignLocalPush_exhausted_iff i b s).trans ((pushSpec b none).«exact» s)⟩
+
+def pushOpSpec {p} (op : BinOp) (b : SPath C Γ (.array (.prim p))) (rhs : Val C Γ p) :
+    OriginSpec (TRun.pushOpAssign op b rhs) :=
+  ⟨fun s => ∃ v, rhs.evalT s = .ok v ∧ ∃ ref, b.resolveT s = .ok ref ∧
+    s.storage.full ref = true, pushOpAssign_exhausted_iff op b rhs⟩
+
+def pushIncSpec {p} (op : IncDec) (b : SPath C Γ (.array (.prim p))) :
+    OriginSpec (TRun.pushIncDec op b) :=
+  ⟨fun s => ∃ ref, b.resolveT s = .ok ref ∧ s.storage.full ref = true, pushIncDec_exhausted_iff op b⟩
+
+def receiverOrigin {E} (op : ReceiverOp C Γ E) (b : SPath C Γ (.array E)) (s : State C Γ) :
+    Prop := match op with | .push v _ => pushOrigin b v s | .pop => False
+
+def receiverSpec {E} (op : ReceiverOp C Γ E) (b : SPath C Γ (.array E)) :
+    OriginSpec (TRun.receiverOp op b) :=
+  ⟨receiverOrigin op b, fun s => by
+    rw [receiverOp_exhausted_iff]
+    cases op with
+    | push v _ => exact (pushSpec b v).«exact» s
+    | pop => rfl⟩
+
+def seqSpec {first : TStep C Γ Δ} {rest : TStep C Δ Ω}
+    (a : OriginSpec first) (b : OriginSpec rest) : OriginSpec (TRun.seq first rest) :=
+  ⟨fun s => a.predicate s ∨ ∃ o, first s = .ok o ∧ b.predicate o.st,
+    fun s => by simpa only [a.«exact», b.«exact»] using seq_exhausted_iff first rest s⟩
+
+def iteSpec (c : Val C Γ .bool) (ht : Ext Γ Δ) (he : Ext Γ Ω)
+    {thn : TStep C Γ Δ} {els : TStep C Γ Ω} (a : OriginSpec thn) (b : OriginSpec els) :
+    OriginSpec (TRun.ite c ht thn he els) :=
+  ⟨fun s => ∃ v, c.evalT s = .ok v ∧ (if boolT v then a.predicate s else b.predicate s),
+    fun s => by simpa only [a.«exact», b.«exact»] using ite_exhausted_iff c ht thn he els s⟩
+
+def loopSpec (c : Val C Γ .bool) (h : Ext Γ Δ) {body : TStep C Γ Δ}
+    (a : OriginSpec body) : OriginSpec (TRun.loop c h body) :=
+  ⟨fun s => ∃ t : Out C s.H Γ,
+    LoopPrefix (fun o : Out C s.H Γ => (body o.st).map fun u => ⟨u.st.drop h, o.ext.trans u.ext⟩)
+      (fun o => c.evalT o.st) ⟨s, List.prefix_refl _⟩ t ∧ c.evalT t.st = .ok true ∧ a.predicate t.st,
+    fun s => by simpa only [a.«exact»] using intrinsic_loop_origin_iff c h body s⟩
+
+def blockSpec (h : Ext Γ Δ) {body : TStep C Γ Δ} (a : OriginSpec body) :
+    OriginSpec (TRun.block h body) :=
+  ⟨a.predicate, fun s => (block_exhausted_iff h body s).trans (a.«exact» s)⟩
+
+def callSpec {ps rs Γf} (args : Args C Γ ps) (ret : CallRet Γ rs Δ) (h : Ext (rs ++ ps) Γf)
+    {body : TStep C (rs ++ ps) Γf} (a : OriginSpec body) : OriginSpec (TRun.call args ret h body) :=
+  ⟨fun s => ∃ v, args.evalT s = .ok v ∧ a.predicate (ret.enterT (s.withEnv v)).st,
+    fun s => by simpa only [a.«exact»] using call_exhausted_iff args ret h body s⟩
+
+def callReceiverSpec {ps Γf E} (args : Args C Γ ps) (r : Var)
+    (h : Ext ([.alias (.array E)] ++ ps) Γf) {body : TStep C ([.alias (.array E)] ++ ps) Γf}
+    (a : OriginSpec body) (op : ReceiverOp C Γ E) : OriginSpec (TRun.callReceiver args r h body op) :=
+  ⟨fun s => (callSpec args (.storage (.array E) r) h a).predicate s ∨
+    ∃ o, TRun.call args (.storage (.array E) r) h body s = .ok o ∧
+      receiverOrigin (op.wk (.drop .refl)) (.alias .here) o.st,
+    fun s => by
+      simpa only [(callSpec args (.storage (.array E) r) h a).«exact»,
+        (receiverSpec (op.wk (.drop .refl)) (.alias .here)).«exact»]
+        using callReceiver_exhausted_iff args r h body op s⟩
+
+def callReceiverPushSpec {ps Γf Γv E} (args : Args C Γ ps) (r : Var)
+    (hb : Ext ([.alias (.array E)] ++ ps) Γf) {body : TStep C ([.alias (.array E)] ++ ps) Γf}
+    (a : OriginSpec body) (he : Ext Γ Γv) {code : TStep C Γ Γv} (b : OriginSpec code)
+    (value : Src C Γv E) : OriginSpec (TRun.callReceiverPush args r hb body he code value) :=
+  ⟨fun s => (callSpec args (.storage (.array E) r) hb a).predicate s ∨
+    ∃ o, TRun.call args (.storage (.array E) r) hb body s = .ok o ∧
+      ∃ ref, SPath.resolveT o.st (.alias .here) = .ok ref ∧
+        (b.predicate (o.st.drop (.push .refl)) ∨
+          ∃ u, code (o.st.drop (.push .refl)) = .ok u ∧
+            ∃ v, value.valueT u.st = .ok v ∧ u.st.storage.full ref = true),
+    fun s => by
+      simpa only [afterReceiverPrefix_exhausted_iff, b.«exact»,
+        (callSpec args (.storage (.array E) r) hb a).«exact»]
+        using callReceiverPush_exhausted_iff args r hb body he code value s⟩
+
+def catchSpec {ρ ps Γf Γb} (c : ExtCall C Γ) (rets : Binders ρ) (args : Args C Γ ps)
+    (hs : Ext (ρ ++ ps) Γf) {callee : TStep C (ρ ++ ps) Γf} (a : OriginSpec callee)
+    (self : Bool) (kind : CatchKind) (hb : Ext (.mem bytesR :: Γ) Γb)
+    {body : TStep C (.mem bytesR :: Γ) Γb} (b : OriginSpec body) :
+    OriginSpec (TRun.catchData c rets args hs callee self kind hb body) :=
+  ⟨fun s => ((c.addr.evalT s).1 ≠ 0 ∧
+      (self && decide ((c.addr.evalT s).1 = s.tx.selfAddress.1)) = true ∧
+      (callSpec args (.rets rets.toRet) hs a).predicate s) ∨
+    ∃ d, TRun.catchBytes c rets args hs callee self s = .ok d ∧
+      ∃ bs, ∃ hd : kind.decode d = some bs,
+        b.predicate (s.allocPush (bytesObj s.H bs (CatchKind.decode_lt hd))),
+    fun s => by
+      simpa only [catchBytes_exhausted_iff, b.«exact», (callSpec args (.rets rets.toRet) hs a).«exact»]
+        using catchData_exhausted_iff c rets args hs callee self kind hb body s⟩
+
+/-! The mutually recursive syntax traversal builds only concrete producer leaves
+and recursively selected child origins. Loop traversal retains a finite prefix;
+recursive-call quotation depth is never used as execution fuel. -/
+mutual
+noncomputable def stmtSpec {C} : {Γ Δ : Ctx} → (q : Stmt C Γ Δ) → OriginSpec q.runR
+  | _, _, .assign l r => atomicSpec (.assign l r) trivial
+  | _, _, .assignLocal i r => atomicSpec (.assignLocal i r) trivial
+  | _, _, .declLocal p x init => atomicSpec (.declLocal p x init) trivial
+  | _, _, .opAssign op hop hp l r => atomicSpec (.opAssign op hop hp l r) trivial
+  | _, _, .incDec op hp l => atomicSpec (.incDec op hp l) trivial
+  | _, _, .assignIncDec i op hp l hs => atomicSpec (.assignIncDec i op hp l hs) trivial
+  | _, _, .pop b => atomicSpec (.pop b) trivial
+  | _, _, .transfer r a => atomicSpec (.transfer r a) trivial
+  | _, _, .send i r a full => atomicSpec (.send i r a full) trivial
+  | _, _, .declMem R x init hd hm => atomicSpec (.declMem R x init hd hm) trivial
+  | _, _, .rebindMem i r => atomicSpec (.rebindMem i r) trivial
+  | _, _, .assignFromMem l p => atomicSpec (.assignFromMem l p) trivial
+  | _, _, .assignMem l r => atomicSpec (.assignMem l r) trivial
+  | _, _, .delete l => atomicSpec (.delete l) trivial
+  | _, _, .deleteMem p hd => atomicSpec (.deleteMem p hd) trivial
+  | _, _, .assignNew l n h => atomicSpec (.assignNew l n h) trivial
+  | _, _, .require c => atomicSpec (.require c) trivial
+  | _, _, .assert c => atomicSpec (.assert c) trivial
+  | _, _, .revert => atomicSpec (.revert) trivial
+  | _, _, .revertData d => atomicSpec (.revertData d) trivial
+  | _, _, .assumeFalse => ⟨fun _ => True, fun _ => iff_true_intro rfl⟩
+  | _, _, .rebind i r => rebindSpec i r
+  | _, _, .declStorage R _ init => declStorageSpec R init
+  | _, _, .assignLocalPush i b => assignLocalPushSpec i b
+  | _, _, .push b v _ => pushSpec b v
+  | _, _, .pushOpAssign op _ _ b r => pushOpSpec op b r
+  | _, _, .pushIncDec op _ b => pushIncSpec op b
+  | _, _, .ite c thn els => iteSpec c thn.ext els.ext (progSpec thn) (progSpec els)
+  | _, _, .loop _ c body => loopSpec c body.ext (progSpec body)
+  | _, _, .block body => blockSpec body.ext (progSpec body)
+  | _, _, .call _ args ret body => callSpec args ret body.ext (progSpec body)
+  | _, _, .callRec _ _ args ret body => callSpec args ret (body ()).ext (progSpec (body ()))
+  | _, _, .callReceiver _ args r body op => callReceiverSpec args r body.ext (progSpec body) op
+  | _, _, .callReceiverPush _ args r body code v =>
+      callReceiverPushSpec args r body.ext (progSpec body) code.ext (progSpec code) v
+  | _, _, .catchData c rets args body self kind _ handler =>
+      catchSpec c rets args body.ext (progSpec body) self kind handler.ext (progSpec handler)
+  | _, _, .tryCall c rets ok err code pnc other args body self =>
+      let a := progSpec ok; let b := progSpec err; let d := progSpec pnc
+      let e := progSpec other; let f := progSpec body
+      ⟨tryOrigin c rets code args body.ext body.runR self
+          a.predicate b.predicate d.predicate e.predicate f.predicate,
+        tryCall_origin_iff c rets ok.ext ok.runR err.ext err.runR code pnc.ext pnc.runR
+          other.ext other.runR args body.ext body.runR self _ _ _ _ _
+          a.«exact» b.«exact» d.«exact» e.«exact» f.«exact»⟩
+noncomputable def progSpec {C} : {Γ Δ : Ctx} → (p : Prog C Γ Δ) → OriginSpec p.runR
+  | _, _, .nil => ⟨fun _ => False, fun _ => iff_false_intro nofun⟩
+  | _, _, .cons q p => seqSpec (stmtSpec q) (progSpec p)
+end
+
+/-- Finite syntax-indexed origin witnesses, including exact path and state premises. -/
+def StmtOrigin {C Γ Δ} (q : Stmt C Γ Δ) (s : State C Γ) : Prop := (stmtSpec q).predicate s
+def ProgOrigin {C Γ Δ} (p : Prog C Γ Δ) (s : State C Γ) : Prop := (progSpec p).predicate s
+
+theorem stmt_exhausted_iff_origin {C Γ Δ} (q : Stmt C Γ Δ) (s : State C Γ) :
+    Stmt.run s q = .error .exhausted ↔ StmtOrigin q s := (stmtSpec q).«exact» s
+
+theorem prog_exhausted_iff_origin {C Γ Δ} (p : Prog C Γ Δ) (s : State C Γ) :
+    Prog.run s p = .error .exhausted ↔ ProgOrigin p s := (progSpec p).«exact» s
+
+
+theorem origin_cons_iff {C Γ Δ Ω} (q : Stmt C Γ Δ) (p : Prog C Δ Ω) (s : State C Γ) :
+    ProgOrigin (.cons q p) s ↔ StmtOrigin q s ∨
+      ∃ o, Stmt.run s q = .ok o ∧ ProgOrigin p o.st := Iff.rfl
+
+theorem origin_callRec_iff {C Γ Δ ps rs} (f : Name) (d : Nat) (args : Args C Γ ps)
+    (ret : CallRet Γ rs Δ) (body : Unit → Prog C (rs ++ ps) (rs ++ ps)) (s : State C Γ) :
+    StmtOrigin (.callRec f d args ret body) s ↔
+      ∃ a, args.evalT s = .ok a ∧ ProgOrigin (body ()) (ret.enterT (s.withEnv a)).st := Iff.rfl
+
 end Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
