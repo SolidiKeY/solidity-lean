@@ -1,7 +1,8 @@
 import Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
 
 /-! Checks distinguishing a successful iteration followed by refusal from a
-nonterminal zero horizon. These are intrinsic checks, not pipeline proofs. -/
+nonterminal zero horizon. The pipeline controls preserve exact emitted programs; finite Source timeout
+remains distinct from intrinsic exhaustion. -/
 namespace Solidity.Examples.Lowering.Total.IntrinsicExhaustionSites
 
 open Correctness.Lowering.Total.IntrinsicExhaustionSites
@@ -128,5 +129,143 @@ theorem refused_origin_path {C Γ Δ} (s : State C Γ) (tail : Prog C Γ Δ) :
     ((prog_exhausted_iff_origin _ s).mp (refused_prefix s tail))
 #print axioms stmt_exhausted_iff_origin
 #print axioms prog_exhausted_iff_origin
+
+
+/-- A finite Source timeout can accompany intrinsic non-exhaustion. The next
+Source horizon succeeds with the entire state; no bridge premise is assumed. -/
+theorem finite_timeout_without_intrinsic_origin {E R M k Γ C Δ}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (ls : Source.Locals E.layout Γ) (st : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) (t : State C Δ) :
+    (Source.execItems G F 0 nps ph
+      (Source.RItems.nil : Source.RItems E R M k Γ Γ) ls plan known).run st =
+        (.error .timeout, st) ∧
+    (Source.execItems G F 1 nps ph
+      (Source.RItems.nil : Source.RItems E R M k Γ Γ) ls plan known).run st =
+        (.ok (.normal ls), st) ∧
+    ¬ ProgOrigin (.nil : Prog C Δ Δ) t := by
+  refine ⟨rfl, ?_, ?_⟩
+  · rfl
+  · intro h
+    exact h
+
+/-- A bare self revert selects the catch-all, even if the Error handler differs. -/
+theorem self_bare_revert_selects_other {C Γ ρ κ ps Γf}
+    (call : ExtCall C Γ) (rets : Binders ρ) (code : CodeBinder κ)
+    (args : Args C Γ ps) (hs : Ext (ρ ++ ps) Γf) (body : TStep C (ρ ++ ps) Γf)
+    (P0 : State C (ρ ++ Γ) → Prop) (P1 : State C Γ → Prop)
+    (P2 : State C (κ ++ Γ) → Prop) (P3 : State C Γ → Prop)
+    (Ps : State C (ρ ++ ps) → Prop) (s : State C Γ)
+    (hn : (call.addr.evalT s).1 ≠ 0)
+    (he : (call.addr.evalT s).1 = s.tx.selfAddress.1)
+    (hr : TRun.call args (.rets rets.toRet) hs body s = .error .revert) :
+    tryOrigin call rets code args hs body true P0 P1 P2 P3 Ps s ↔ P3 s := by
+  unfold tryOrigin
+  rw [if_neg hn]
+  simp only [he, decide_true, Bool.and_self, if_true, hr, ite_self]
+
+/-- Malformed successful external return data never enters any handler,
+even when every potential handler and callee predicate is true. -/
+theorem external_bad_return_no_origin {C Γ ρ κ ps Γf}
+    (call : ExtCall C Γ) (rets : Binders ρ) (code : CodeBinder κ)
+    (args : Args C Γ ps) (hs : Ext (ρ ++ ps) Γf) (body : TStep C (ρ ++ ps) Γf)
+    (self : Bool) (s : State C Γ) (vs : List Semantics.Word) (halt : THalt)
+    (hn : (call.addr.evalT s).1 ≠ 0)
+    (he : (self && decide ((call.addr.evalT s).1 = s.tx.selfAddress.1)) = false)
+    (hl : Semantics.lookupBy (call.keyT s) s.tx.ext = some (.ok vs))
+    (hd : rets.decodeT (C := C) (H := s.H) vs = .error halt) :
+    ¬ tryOrigin call rets code args hs body self
+      (fun _ => True) (fun _ => True) (fun _ => True) (fun _ => True) (fun _ => True) s := by
+  simp only [tryOrigin, hn, if_false, he, Bool.false_eq_true, hl, hd, not_false_eq_true]
+
+/-- Loop extraction reaches the actual nested syntax origin after a finite
+successful prefix, retaining local drops and every heap extension. -/
+theorem loop_origin_frame {C Γ Δ} (ann : LoopAnn C Γ) (c : Val C Γ .bool)
+    (body : Prog C Γ Δ) (s : State C Γ)
+    (h : Stmt.run s (.loop ann c body) = .error .exhausted) :
+    ∃ t : Out C s.H Γ,
+      LoopPrefix
+        (fun o : Out C s.H Γ => (body.runR o.st).map fun u => ⟨u.st.drop body.ext, o.ext.trans u.ext⟩)
+        (fun o => c.evalT o.st) ⟨s, List.prefix_refl _⟩ t ∧
+      c.evalT t.st = .ok true ∧ ProgOrigin body t.st :=
+  (stmt_exhausted_iff_origin (.loop ann c body) s).mp h
+
+/-- Conversely the exact reached body origin reconstructs loop exhaustion. -/
+theorem loop_origin_reconstruct {C Γ Δ} (ann : LoopAnn C Γ) (c : Val C Γ .bool)
+    (body : Prog C Γ Δ) (s : State C Γ) (t : Out C s.H Γ)
+    (hp : LoopPrefix
+      (fun o : Out C s.H Γ => (body.runR o.st).map fun u => ⟨u.st.drop body.ext, o.ext.trans u.ext⟩)
+      (fun o => c.evalT o.st) ⟨s, List.prefix_refl _⟩ t)
+    (hc : c.evalT t.st = .ok true) (ho : ProgOrigin body t.st) :
+    Stmt.run s (.loop ann c body) = .error .exhausted :=
+  (stmt_exhausted_iff_origin (.loop ann c body) s).mpr ⟨t, hp, hc, ho⟩
+
+/-- A successful true condition retains exactly the chosen child's origin. -/
+theorem true_condition_origin {C Γ Δ Ω} (c : Val C Γ .bool)
+    (thn : Prog C Γ Δ) (els : Prog C Γ Ω) (s : State C Γ)
+    (hc : c.evalT s = .ok true) :
+    StmtOrigin (.ite c thn els) s ↔ ProgOrigin thn s := by
+  change (∃ v, c.evalT s = .ok v ∧
+    (if boolT v then ProgOrigin thn s else ProgOrigin els s)) ↔ ProgOrigin thn s
+  simp only [hc, Except.ok.injEq, exists_eq_left', boolT, if_true]
+
+/-- Refusal in a branch that was not selected is not an execution origin. -/
+theorem unselected_refusal_no_origin {C Γ} (c : Val C Γ .bool) (s : State C Γ)
+    (hc : c.evalT s = .ok false) :
+    ¬ StmtOrigin (.ite c (.cons .assumeFalse .nil) .nil) s := by
+  change ¬ (∃ v, c.evalT s = .ok v ∧
+    (if boolT v then ProgOrigin (.cons .assumeFalse .nil) s else False))
+  simp only [hc, Except.ok.injEq, exists_eq_left', boolT, Bool.false_eq_true, if_false,
+    not_false_eq_true]
+
+#print axioms finite_timeout_without_intrinsic_origin
+#print axioms self_bare_revert_selects_other
+#print axioms external_bad_return_no_origin
+#print axioms loop_origin_frame
+#print axioms loop_origin_reconstruct
+#print axioms true_condition_origin
+#print axioms unselected_refusal_no_origin
+
+open Correctness.Lowering.Total Solidity.ExecutionObservation
+
+/-- An arbitrary successful pipeline retains its exact observation and recovers
+both directions of origin extraction, without a new Request admission premise. -/
+theorem pipeline_roundtrip {r : Request} {o : ProductionOutput}
+    {after : Correctness.Lowering.Checker.Snapshot} {parts : SProg r.contract}
+    {p : Blk r.contract r.context.ctx} (hp : r.pipeline o after parts p)
+    (s : State r.contract r.context.ctx) :
+    PipelineObservation r o after parts p s (execute p.2 s) ∧
+      (Exhausted (execute p.2 s) ↔ ProgOrigin p.2 s) :=
+  ⟨pipelineObservation_execute hp s,
+    (pipelineObservation_execute hp s).exhausted_iff_origin⟩
+
+/-- A consumer can recover the exact emitted program's complete result, including
+success state/heap-extension and every error payload, from the certificate. -/
+theorem pipeline_result_roundtrip {r : Request} {o : ProductionOutput}
+    {after : Correctness.Lowering.Checker.Snapshot} {parts : SProg r.contract}
+    {p : Blk r.contract r.context.ctx} {s : State r.contract r.context.ctx}
+    {obs : Observation r.contract s.H p.1}
+    (h : PipelineObservation r o after parts p s obs)
+    (result : TRes (Out r.contract s.H p.1)) :
+    r.pipeline o after parts p ∧ obs = execute p.2 s ∧
+      (obs.result = result ↔ p.2.run s = result) :=
+  ⟨h.pipeline, ((pipelineObservation_iff r o after parts p s obs).mp h).2,
+    h.result_iff result⟩
+
+/-- Refusal's origin does not erase the difference from panic, divergence,
+ordinary revert or revert with any payload. -/
+theorem refusal_distinct_halts {C Γ} (s : State C Γ) (bytes : List UInt8) :
+    let p : Prog C Γ Γ := .cons .assumeFalse .nil
+    p.run s ≠ .error .panic ∧ p.run s ≠ .error .diverge ∧
+      p.run s ≠ .error .revert ∧ p.run s ≠ .error (.revertWith bytes) := by
+  have h : ProgOrigin (.cons .assumeFalse .nil : Prog C Γ Γ) s :=
+    (execution_exhausted_iff_origin _ s).mp rfl
+  exact ⟨origin_excludes_other_halt h (by decide),
+    origin_excludes_other_halt h (by decide), origin_excludes_other_halt h (by decide),
+    origin_excludes_other_halt h (by intro eq; cases eq)⟩
+
+#print axioms pipelineObservation_iff
+#print axioms PipelineObservation.exhausted_iff_origin
+#print axioms PipelineObservation.result_iff
 
 end Solidity.Examples.Lowering.Total.IntrinsicExhaustionSites
