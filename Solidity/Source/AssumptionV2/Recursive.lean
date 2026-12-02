@@ -535,4 +535,206 @@ example {E} (program : Solidity.Source.Program E) (ph : Solidity.Source.Ph E)
   ⟨Program.unannotated_legacy program, Body.unannotated_legacy ph.body,
     Continuation.unannotated_ofSource ph bodyPath modsPath calls, Continuation.erase_ofSource ph bodyPath modsPath calls⟩
 
+/-- Comparison callbacks erase arbitrary unannotated composite item syntax.
+This lemma is a successor equation, not closed-family preservation. -/
+theorem ItemsStep.run_erased {E R M k Γ Δ} (G : Glob E) (F : Fr) (n nps : Nat)
+    (ph : Option (Continuation E)) (plan : FailureExecution.RuntimePlan) (known : Bool)
+    (path : List Nat) (calls : List Decl) (items : Items E R M k Γ Δ)
+    (clean : items.Unannotated) (locals : Locals E.layout Γ) :
+    ItemsStep.run G F nps ph plan known (ItemsStep.legacy G n plan known) path calls items locals =
+      AM.lift (execItems G F (n + 1) nps (ph.map Continuation.erase) items.erase locals plan known) := by
+  cases items with
+  | legacy old => exact ItemsStep.run_legacy G F n nps ph plan known path calls old locals
+  | assume guard next => cases clean
+  | nil => rfl
+  | stmt first rest =>
+    simpa only [ItemsStep.run, ItemsStep.stmt, ItemsStep.legacy, BlockCalls.legacy, Items.erase, Stmt.erase_legacy] using
+      ItemsStep.run_legacy G F n nps ph plan known path calls (.stmt first.erase rest.erase) locals
+  | unchecked inner rest =>
+    simpa only [ItemsStep.run, ItemsStep.unchecked, ItemsStep.legacy, BlockCalls.legacy, Items.erase] using
+      ItemsStep.run_legacy G F n nps ph plan known path calls (.unchecked inner.erase rest.erase) locals
+
+/-- The comparison factory observes body erasure, even for reconstructed loops.
+Actual annotated execution is not being equated with erased execution here. -/
+theorem ForStep.run_erased {E R M u Γ Δ} (G : Glob E) (F : Fr) (n nps : Nat)
+    (ph : Option (Continuation E)) (plan : FailureExecution.RuntimePlan) (known : Bool)
+    (path : List Nat) (calls : List Decl) (cond : ROptBool E Γ) (post : ROptExpr E Γ)
+    (body : Stmt E R M ⟨true, u⟩ Γ Δ) (locals : Locals E.layout Γ) :
+    ForStep.run (ForStep.legacy G n plan known) F nps ph path calls cond post body locals =
+      AM.lift (forIter G F (n + 1) nps (ph.map Continuation.erase) cond post body.erase locals plan known) := by
+  simpa only [ForStep.run, ForStep.legacy, BlockCalls.legacy, Stmt.erase_legacy] using
+    ForStep.run_legacy G F n nps ph plan known path calls cond post body.erase locals
+
+/-- Pointwise equality on the induction domain, not equality of unrestricted
+callback records. The retained placeholder is fixed but otherwise arbitrary. -/
+structure BlockCalls.UnannotatedEq {E} (first later : BlockCalls E) (nps : Nat)
+    (ph : Option (Continuation E)) : Prop where
+  expression : ∀ {Γ τ} F path calls (e : RExpr E Γ τ), first.expression F path calls e = later.expression F path calls e
+  statement : ∀ {R M k Γ Δ} F path calls (s : Stmt E R M k Γ Δ), s.Unannotated → ∀ locals,
+    first.statement F path calls nps ph s locals = later.statement F path calls nps ph s locals
+
+structure ItemsStep.UnannotatedEq {E} (first later : ItemsCalls E) (nps : Nat)
+    (ph : Option (Continuation E)) : Prop where
+  block : BlockCalls.UnannotatedEq first.toBlockCalls later.toBlockCalls nps ph
+  items : ∀ {R M k Γ Δ} F path calls (s : Items E R M k Γ Δ), s.Unannotated → ∀ locals,
+    first.items F path calls nps ph s locals = later.items F path calls nps ph s locals
+
+namespace ItemsStep
+variable {E : Env} {R : List STy} {M : Bool} {k : SCtx} {Γ Δ Θ : RCtx}
+  {first later : ItemsCalls E} {nps : Nat} {ph : Option (Continuation E)}
+
+theorem stmt_congr (same : UnannotatedEq first later nps ph) (F : Fr)
+    (path : List Nat) (calls : List Decl) (s : Stmt E R M k Γ Δ) (rest : Items E R M k Δ Θ)
+    (hs : s.Unannotated) (hr : rest.Unannotated) (locals : Locals E.layout Γ) :
+    stmt first F nps ph path calls s rest locals = stmt later F nps ph path calls s rest locals := by
+  simp only [stmt, same.block.statement F (path ++ [0]) calls s hs locals]
+  apply StatementStep.bind_congr
+  intro result
+  cases result <;> first | rfl | simp only [same.items F (path ++ [1]) calls rest hr]
+
+theorem unchecked_congr (same : UnannotatedEq first later nps ph) (F : Fr)
+    (path : List Nat) (calls : List Decl) {lp : Bool} (inner : Items E R M ⟨lp, true⟩ Γ Δ)
+    (rest : Items E R M ⟨lp, false⟩ Γ Θ) (hi : inner.Unannotated) (hr : rest.Unannotated)
+    (locals : Locals E.layout Γ) :
+    unchecked first F nps ph path calls inner rest locals = unchecked later F nps ph path calls inner rest locals := by
+  simp only [unchecked, same.items { F with checked := false } (path ++ [0]) calls inner hi locals]
+  apply StatementStep.bind_congr
+  intro result
+  cases result <;> first | rfl | simp only [same.items F (path ++ [1]) calls rest hr]
+
+/-- Only actually traversed unannotated children need the induction equation. -/
+theorem run_congr (same : UnannotatedEq first later nps ph) (G : Glob E) (F : Fr)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) (path : List Nat) (calls : List Decl)
+    (items : Items E R M k Γ Δ) (clean : items.Unannotated) (locals : Locals E.layout Γ) :
+    run G F nps ph plan known first path calls items locals =
+      run G F nps ph plan known later path calls items locals := by
+  cases items with
+  | legacy old =>
+    cases old with
+    | nil => rfl
+    | stmt s rest => exact stmt_congr same F path calls (.legacy s) (.legacy rest) True.intro True.intro locals
+    | unchecked inner rest => exact unchecked_congr same F path calls (.legacy inner) (.legacy rest) True.intro True.intro locals
+  | assume guard next => cases clean
+  | nil => rfl
+  | stmt s rest => exact stmt_congr same F path calls s rest clean.1 clean.2 locals
+  | unchecked inner rest => exact unchecked_congr same F path calls inner rest clean.1 clean.2 locals
+
+/-- Scoped successor preservation for the later simultaneous family induction. -/
+theorem run_unannotated (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Continuation E))
+    (plan : FailureExecution.RuntimePlan) (known : Bool) (ops : ItemsCalls E)
+    (same : UnannotatedEq ops (legacy G n plan known) nps ph) (path : List Nat) (calls : List Decl)
+    (items : Items E R M k Γ Δ) (clean : items.Unannotated) (locals : Locals E.layout Γ) :
+    run G F nps ph plan known ops path calls items locals =
+      AM.lift (execItems G F (n + 1) nps (ph.map Continuation.erase) items.erase locals plan known) :=
+  (run_congr same G F plan known path calls items clean locals).trans
+    (run_erased G F n nps ph plan known path calls items clean locals)
+end ItemsStep
+
+structure ForStep.UnannotatedEq {E} (first later : ForCalls E) (nps : Nat)
+    (ph : Option (Continuation E)) : Prop where
+  block : BlockCalls.UnannotatedEq first.toBlockCalls later.toBlockCalls nps ph
+  loop : ∀ {R M u Γ Δ} F path calls cond post (body : Stmt E R M ⟨true, u⟩ Γ Δ), body.Unannotated → ∀ locals,
+    first.loop F path calls nps ph cond post body locals = later.loop F path calls nps ph cond post body locals
+
+theorem ForStep.run_congr {E R M u Γ Δ} {first later : ForCalls E} {nps : Nat}
+    {ph : Option (Continuation E)} (same : ForStep.UnannotatedEq first later nps ph) (F : Fr)
+    (path : List Nat) (calls : List Decl) (cond : ROptBool E Γ) (post : ROptExpr E Γ)
+    (body : Stmt E R M ⟨true, u⟩ Γ Δ) (clean : body.Unannotated) (locals : Locals E.layout Γ) :
+    ForStep.run first F nps ph path calls cond post body locals =
+      ForStep.run later F nps ph path calls cond post body locals := by
+  simp only [ForStep.run, same.block.expression, same.block.statement F (path ++ [1]) calls body clean,
+    same.loop F path calls cond post body clean]
+
+theorem ForStep.run_unannotated {E R M u Γ Δ} (G : Glob E) (F : Fr) (n nps : Nat)
+    (ph : Option (Continuation E)) (plan : FailureExecution.RuntimePlan) (known : Bool) (ops : ForCalls E)
+    (same : ForStep.UnannotatedEq ops (ForStep.legacy G n plan known) nps ph)
+    (path : List Nat) (calls : List Decl) (cond : ROptBool E Γ) (post : ROptExpr E Γ)
+    (body : Stmt E R M ⟨true, u⟩ Γ Δ) (clean : body.Unannotated) (locals : Locals E.layout Γ) :
+    ForStep.run ops F nps ph path calls cond post body locals =
+      AM.lift (forIter G F (n + 1) nps (ph.map Continuation.erase) cond post body.erase locals plan known) :=
+  (ForStep.run_congr same F path calls cond post body clean locals).trans
+    (ForStep.run_erased G F n nps ph plan known path calls cond post body locals)
+
+/-- The comparison factory erases retained bodies and every actual modifier
+lookup decoration; arbitrary modifier lists and initial locals remain admitted. -/
+theorem ModifierStep.run_erased {E} (G : Glob E) (F : Fr) (n : Nat)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) (program : Program G.prog)
+    (b : RBody E) (decorated : Body b) (mods : List (RModInv E b.locals))
+    (locals : Locals E.layout b.locals) (bodyPath modsPath : List Nat) (calls : List Decl) :
+    ModifierStep.run G F program (ModifierStep.legacy G F n plan known) b decorated
+      mods locals bodyPath modsPath calls = AM.lift (runMods G F (n + 1) b mods locals plan known) := by
+  cases mods <;> simp only [ModifierStep.run, runMods, ModifierStep.legacy,
+    Body.erases, Option.map, Continuation.erase]
+  all_goals repeat' first
+    | rfl
+    | apply StatementStep.bind_congr
+    | intro value
+    | simp_all only [AM.lift_bind, AM.lift_sub, AM.lift_attempt,
+        StatementStep.lift_pure, StatementStep.lift_halt]
+    | split
+  all_goals grind
+
+def Continuation.UnannotatedOption {E} : Option (Continuation E) → Prop
+  | none => True
+  | some cont => cont.Unannotated
+
+structure ModifierStep.UnannotatedEq {E} (first later : ModifierCalls E) : Prop where
+  arguments : ∀ {Γ τs} path (args : RConvArgs E Γ τs), first.arguments path args = later.arguments path args
+  items : ∀ {R M k Γ Δ} path calls nps ph (s : Items E R M k Γ Δ), s.Unannotated →
+    Continuation.UnannotatedOption ph → ∀ locals,
+    first.items path calls nps ph s locals = later.items path calls nps ph s locals
+
+/-- Actual modifier lookup selects a clean decoration and retains the caller's
+clean continuation; no relation between remaining modifiers and lookup is assumed. -/
+theorem ModifierStep.run_congr {E} {first later : ModifierCalls E}
+    (same : ModifierStep.UnannotatedEq first later) (G : Glob E) (F : Fr)
+    (program : Program G.prog) (hp : program.Unannotated) (b : RBody E) (decorated : Body b)
+    (hb : decorated.Unannotated) (mods : List (RModInv E b.locals))
+    (locals : Locals E.layout b.locals) (bodyPath modsPath : List Nat) (calls : List Decl) :
+    ModifierStep.run G F program first b decorated mods locals bodyPath modsPath calls =
+      ModifierStep.run G F program later b decorated mods locals bodyPath modsPath calls := by
+  have lookup := hp.1
+  cases mods <;> simp only [ModifierStep.run, same.arguments]
+  all_goals repeat' first
+    | rfl
+    | simp_all only [same.items, Continuation.UnannotatedOption, Continuation.Unannotated, Body.Unannotated]
+    | apply StatementStep.bind_congr
+    | intro value
+    | split
+
+/-- Scoped modifier successor preservation; its callback premises will be
+proved internally by the simultaneous family induction. -/
+theorem ModifierStep.run_unannotated {E} (G : Glob E) (F : Fr) (n : Nat)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) (program : Program G.prog)
+    (hp : program.Unannotated) (ops : ModifierCalls E)
+    (same : ModifierStep.UnannotatedEq ops (ModifierStep.legacy G F n plan known))
+    (b : RBody E) (decorated : Body b) (hb : decorated.Unannotated) (mods : List (RModInv E b.locals))
+    (locals : Locals E.layout b.locals) (bodyPath modsPath : List Nat) (calls : List Decl) :
+    ModifierStep.run G F program ops b decorated mods locals bodyPath modsPath calls =
+      AM.lift (runMods G F (n + 1) b mods locals plan known) :=
+  (ModifierStep.run_congr same G F program hp b decorated hb mods locals bodyPath modsPath calls).trans
+    (ModifierStep.run_erased G F n plan known program b decorated mods locals bodyPath modsPath calls)
+
+/-- Comparison callbacks identify recursive composites with their old outer
+constructor, including the reconstructed recursive loop nodes. -/
+theorem StatementStep.run_erase_eq_old {E R M k Γ Δ} (G : Glob E) (F : Fr) (n nps : Nat)
+    (ph : Option (Continuation E)) (plan : FailureExecution.RuntimePlan) (known : Bool)
+    (path : List Nat) (calls : List Decl) (s : Stmt E R M k Γ Δ) (clean : s.Unannotated)
+    (locals : Locals E.layout Γ) :
+    StatementStep.run G F n nps ph plan known (StatementStep.legacy G n plan known) path calls s locals =
+      StatementStep.old G F n nps ph (StatementStep.legacy G n plan known) path calls s.erase locals := by
+  cases s <;> first | exact False.elim clean | (try rfl)
+  case tryCall =>
+    rename_i Δ Θ dn ps rs decl sig cbind target args ok cat
+    cases cbind <;> rfl
+
+theorem StatementStep.run_erased {E R M k Γ Δ} (G : Glob E) (F : Fr) (n nps : Nat)
+    (ph : Option (Continuation E)) (plan : FailureExecution.RuntimePlan) (known : Bool)
+    (path : List Nat) (calls : List Decl) (s : Stmt E R M k Γ Δ) (clean : s.Unannotated)
+    (locals : Locals E.layout Γ) :
+    StatementStep.run G F n nps ph plan known (StatementStep.legacy G n plan known) path calls s locals =
+      AM.lift (execS G F (n + 1) nps (ph.map Continuation.erase) s.erase locals plan known) :=
+  (StatementStep.run_erase_eq_old G F n nps ph plan known path calls s clean locals).trans
+    (StatementStep.old_legacy G F n nps ph plan known path calls s.erase locals)
+
 end Solidity.Source.AssumptionV2
