@@ -662,4 +662,9 @@ example :
       (.name "input") [some (.call "f" [.call "f" [.call "f" [.call "f" [.name "x"]]]])]
   · rfl
 
+-- Export checks expose the arbitrary FreshNames binder, not a default instance.
+#check @ElabV3.fnPure_weighted_height_fresh
+#check @ElabV3.fnPure_statement_call_height_fresh
+#check @ElabV3.errorArgs_observed_height_fresh
+
 end Solidity.Examples.ElabTotalMeasureV3
