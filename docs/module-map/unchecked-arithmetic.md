@@ -268,6 +268,7 @@ correctness.
 | `Examples/Lowering/Total/SuccessfulExpr/RegisteredCalls.lean` | Registered calls retain raw arguments, first-match refusal, and live Source lookup. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Base.lean` | Capture allocation and the actual Source declaration inference steps. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Rational.lean` | Actual Source inference or refusal for every successful raw rational tree. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Metadata.lean` | Actual scalar-head capture preserves retained metadata observations and derives Source declaration and identifier inference, without assuming output rows or child inference. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture.lean` | Capture allocation and the actual Source declaration inference steps. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture.lean` | Producer and Source inference checks. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Normalize.lean` | Successful folding spelling/inference and retained input annotations; actual named-function ordering at recursive fuel, declared/undeclared run equations, arbitrary-registry spelling and call inference; named-struct callback/positional inference and refusal boundaries. |
