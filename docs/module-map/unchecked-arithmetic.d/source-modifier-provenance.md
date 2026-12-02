@@ -1,0 +1,1 @@
+| `Source/AssumptionV2/ModifierTraversal.lean` | Actual modifier refusal successors retain predecessor fuel, caller argument state, selected body lookup, installed frame and decorated continuation; local extraction only. |
