@@ -6,7 +6,7 @@ import Solidity.TrustSurface.Closed
 namespace Solidity.Goals
 
 /--
-info: unstated Solidity.Goals.trustedSurfaceClosed ← Solidity.Main.trusted_surface_closed plan va1-trust-surface
+info: proved Solidity.Goals.trustedSurfaceClosed ← Solidity.Main.trusted_surface_closed plan va1-trust-surface
 -/
 #guard_msgs in
 #roadmap_goal trustedSurfaceClosed

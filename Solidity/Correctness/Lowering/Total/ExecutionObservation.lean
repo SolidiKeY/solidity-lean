@@ -1,6 +1,8 @@
 import Solidity.Source.ExecutionObservation
+import Solidity.Source.AssumptionV2.Recursive
 import Solidity.Semantics.ExecutionObservation
 import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Correctness.Lowering.Total.SemanticAdapter
 import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 
 /-! Additive observation exports for the statement owner's adapter. These
@@ -90,10 +92,102 @@ end Solidity.Correctness.Lowering.Total.ExecutionObservation
 namespace Solidity.Correctness.Lowering.Total.AnnotationInputProposal
 
 /-- H4176 input aliases, retaining annotations and every actual execution input.
-The specification-dependent signatures await the statement owner's DraftV3. -/
+The adapter uses local expansions of these unchanged public aliases. -/
 abbrev Input := LoopExhaustionReference.Program
 abbrev Env (a : Input) := SourceExecution a.erase
 abbrev execute (a : Input) := LoopExhaustionReference.execute a
+
+/-- A leading literal-true annotation has the same complete legacy result
+at the next horizon. Every result and state field survives, including finite timeout,
+failure, loops and calls; all runtime inputs remain arbitrary. -/
+theorem true_legacy_result (s : SourceProgram) (label : String)
+    (e : SourceExecution s) (n : Nat) :
+    execute ((LoopExhaustionReference.Program.ofSource s).assume label (.bool true))
+      e (n + 1) = LoopExhaustionReference.inject (e.result n) := by
+  cases n <;> cases e with
+  | mk G F nps ph initial plan known => cases known <;> rfl
+
+/-- The ordinary projection of the true wrapper is the complete actual Source
+result at the preceding horizon, with no termination or admission premise. -/
+theorem true_legacy_forget (s : SourceProgram) (label : String)
+    (e : SourceExecution s) (n : Nat) :
+    LoopExhaustionReference.forget (execute
+      ((LoopExhaustionReference.Program.ofSource s).assume label (.bool true)) e (n + 1)) =
+        some (e.result n) := by
+  rw [true_legacy_result, LoopExhaustionReference.forget_inject]
+
+open Source.AssumptionV2 in
+/-- The actual closed recursive legacy family and the true-annotated reference
+have the same complete ordinary projection, at their respective horizons.
+Every runtime input and structural path is retained; no callback premise is added. -/
+theorem recursive_legacy_true_projection (s : SourceProgram) (label : String)
+    (e : SourceExecution s) (n : Nat) (path bodyPath modsPath : List Nat)
+    (calls : List Source.Decl) :
+    AM.forget (((family e.glob (Program.legacy e.glob.prog) e.plan n).items
+      e.frame e.calldataKnown path calls e.nps
+      (e.placeholder.map (fun p => Continuation.ofSource p bodyPath modsPath calls))
+      (.legacy s.items) e.initial.1).run (.nil, e.initial.2)) =
+        LoopExhaustionReference.forget (execute
+          ((LoopExhaustionReference.Program.ofSource s).assume label (.bool true)) e (n + 1)) := by
+  rw [true_legacy_forget]
+  exact family_items_legacy_forget e.glob e.frame n e.nps e.placeholder e.plan
+    e.calldataKnown path bodyPath modsPath calls s.items e.initial.1 (.nil, e.initial.2)
+
+/-- Ordinary matching through a true annotation uses exactly the unchanged
+Final relation and actual execution result. This does not prove simulation. -/
+theorem true_legacy_final_iff (s : SourceProgram) (label : String)
+    (e : SourceExecution s) (n : Nat) {C Γ Δ H}
+    (rel : Simulation.StateRelation s.env C)
+    (m : Lowering.V07.ContextMap s.before Γ) (m' : Lowering.V07.ContextMap s.after Δ)
+    (emb : Thin Γ Δ) (tgt : TRes (Out C H Δ)) :
+    (∃ ordinary, LoopExhaustionReference.forget (execute
+        ((LoopExhaustionReference.Program.ofSource s).assume label (.bool true)) e (n + 1)) =
+          some ordinary ∧ Simulation.Final (s := s) rel m m' emb e.glob e.frame ordinary tgt) ↔
+      Simulation.Final (s := s) rel m m' emb e.glob e.frame (e.result n) tgt := by
+  rw [true_legacy_forget]
+  constructor
+  · rintro ⟨ordinary, eq, matched⟩
+    cases Option.some.inj eq
+    exact matched
+  · intro matched
+    exact ⟨_, rfl, matched⟩
+
+/-- Actual H4176 matching through a true annotation is exactly frozen Final
+at the preceding horizon, including the exhausted-target case. No Source input,
+policy faithfulness, termination or matching premise is assumed. -/
+theorem true_legacy_matches_iff (spec : Specification) (s : SourceProgram) (label : String)
+    (e : SourceExecution s) (n : Nat) {C Γ Δ H}
+    (rel : Simulation.StateRelation s.env C)
+    (m : Lowering.V07.ContextMap s.before Γ) (m' : Lowering.V07.ContextMap s.after Δ)
+    (emb : Thin Γ Δ) (tgt : TRes (Out C H Δ)) :
+    Matches spec ((LoopExhaustionReference.Program.ofSource s).assume label (.bool true))
+      rel m m' emb e (n + 1) tgt ↔
+        Simulation.Final (s := s) rel m m' emb e.glob e.frame (e.result n) tgt := by
+  have noRefusal : ¬ LoopExhaustionReference.Exhausted (execute
+      ((LoopExhaustionReference.Program.ofSource s).assume label (.bool true)) e (n + 1)) := by
+    intro refused
+    have noOrdinary := (LoopExhaustionReference.forget_none_iff_exhausted _).mpr refused
+    rw [true_legacy_forget] at noOrdinary
+    cases noOrdinary
+  have ordinary := true_legacy_final_iff s label e n rel m m' emb tgt
+  cases tgt with
+  | ok out =>
+    exact ⟨fun h => ordinary.mp h.2, fun h => ⟨noRefusal, ordinary.mpr h⟩⟩
+  | error halt =>
+    cases halt <;> try exact ⟨fun h => ordinary.mp h.2, fun h => ⟨noRefusal, ordinary.mpr h⟩⟩
+    have reject : ¬ Simulation.Final (s := s) rel m m' emb e.glob e.frame
+        (e.result n) (.error .exhausted : TRes (Out C H Δ)) := by
+      rcases e.result n with ⟨result, state⟩
+      cases result with
+      | ok out => cases out <;> exact id
+      | error halt =>
+        cases halt with
+        | revert data =>
+          cases data <;> simp only [Simulation.Final, THalt.ofData, reduceCtorEq,
+            false_and, or_self, not_false_eq_true]
+        | stuck _ => exact id
+        | timeout => exact id
+    exact ⟨fun h => (noRefusal h).elim, fun h => (reject h).elim⟩
 
 /-- A true annotated empty program completes with its entire original state,
 for arbitrary runtime plan, calldata knowledge, placeholder and later horizon. -/
@@ -133,5 +227,28 @@ theorem true_revert_result {E R M k Γ} (label : String)
       LoopExhaustionReference.inject (.error (.revert []), (.nil, e.initial.2)) := by
   cases e with
   | mk G F nps ph initial plan known => cases known <;> rfl
+
+/-- The retained initial and bound obligations force an actual matching target
+state for every Source execution of every associated successful request.
+Positional uniqueness joins their independently quantified context maps. -/
+theorem ProposedContract.execution_witness {spec : Specification}
+    {rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C}
+    {b : SemanticBoundary} {i : RawSourceInterpretation} {decode : Request → Option SourceProgram}
+    (h : ProposedContract spec rel b i decode) (r : Request) o after parts
+    (p : Blk r.contract r.context.ctx) (a : Input)
+    (associated : spec.associated r a) (pipeline : r.pipeline o after parts p) (e : Env a) :
+    ∃ (m : Lowering.V07.ContextMap a.erase.before r.context.ctx)
+      (m' : Lowering.V07.ContextMap a.erase.after p.1) (emb : Thin r.context.ctx p.1)
+      (t : State r.contract r.context.ctx) (N : Nat),
+      Simulation.Positional m ∧
+      m.Related ((rel a.erase.env r.contract).val t.H) e.initial.1 t.env ∧
+      (rel a.erase.env r.contract).glob e.glob e.frame e.initial.2 t.glob ∧
+      ∀ n, Matches spec a (rel a.erase.env r.contract) m m' emb e (n + N) (p.2.run t) := by
+  obtain ⟨mi, hi, initial⟩ := h.initial r a ⟨o, after, parts, p, pipeline⟩ associated
+  obtain ⟨m, m', emb, hm, sim, _⟩ := h.bound r o after parts p a associated pipeline
+  cases Simulation.Positional.unique hi hm
+  obtain ⟨t, locals, globals⟩ := initial e
+  obtain ⟨N, matched⟩ := sim e t locals globals
+  exact ⟨mi, m', emb, t, N, hi, locals, globals, matched⟩
 
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
