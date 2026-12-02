@@ -1439,4 +1439,49 @@ theorem callee_stable (G : Glob E) (F : Fr) (state : St E) {n : Nat} (more : 8 �
   · exact same.symm
 end FamilyExamples
 
+namespace FamilyExamples
+/-- The exported stability laws imply persistent actual refusals, not only
+agreement of an arbitrary family of observations. -/
+example (G : Glob E) (F : Fr) (state : St E) {n : Nat} (more : 12 ≤ n) :
+    ∃ receipt, ((family G (Program.legacy G.prog) none n).items F true [] [] 0 none
+      (loopItems E) (.cons (.bool true) .nil)).run (.nil, state) =
+      (.error (.refused receipt), (.nil, state)) := by
+  rw [loop_stable G F state more, loop_refusal]; exact ⟨_, rfl⟩
+
+example (G : Glob E) (F : Fr) (state : St E) {n : Nat} (more : 8 ≤ n) :
+    ∃ receipt, ((family (calleeGlob G) (calleeProgram G) none n).expression F true [] []
+      (.call calleeDecl (by rfl) .nil : RExpr E [] (.ret []))).run (.nil, state) =
+      (.error (.refused receipt), (.nil, state)) := by
+  rw [callee_stable G F state more, callee_refusal]; exact ⟨_, rfl⟩
+
+/-- The controls cannot be mistaken for an assumption refusal. -/
+example (G : Glob E) (F : Fr) (state : St E) (receipt : Refusal E) :
+    (((family G (Program.legacy G.prog) none 12).items F true [] [] 0 none
+      (loopItems E) (.cons (.bool false) .nil)).run (.nil, state)).1 ≠ .error (.refused receipt) := by
+  rw [loop_skipped]; intro impossible; cases impossible
+
+example (G : Glob E) (F : Fr) (state : St E) (receipt : Refusal E) :
+    let items : Items E [] false .body [.bool] [.bool] := .assume ⟨"true", .assign (.local .here) (.bool true)⟩ .nil
+    (((family G (Program.legacy G.prog) none 8).items F true [] [] 0 none items
+      (.cons (.bool false) .nil)).run (.nil, state)).1 ≠ .error (.refused receipt) := by
+  dsimp only; rw [true_completion]; intro impossible; cases impossible
+
+example (G : Glob E) (F : Fr) (state : St E) (receipt : Refusal E) :
+    let items : Items E [] false .body [] [] := .legacy (.stmt (.expr (.builtin .assert (.cons (.bool false) .nil) rfl)) .nil)
+    (((family G (Program.legacy G.prog) none 12).items F true [] [] 0 none items .nil).run
+      (.nil, state)).1 ≠ .error (.refused receipt) := by
+  dsimp only; rw [(ordinary_failures G F state).1]; intro impossible; cases impossible
+
+example (G : Glob E) (F : Fr) (state : St E) (receipt : Refusal E) :
+    let items : Items E [] false .body [] [] := .legacy (.stmt (.expr (.unary .neg (.bool true))) .nil)
+    (((family G (Program.legacy G.prog) none 8).items F true [] [] 0 none items .nil).run
+      (.nil, state)).1 ≠ .error (.refused receipt) := by
+  dsimp only; rw [ordinary_stuck]; intro impossible; cases impossible
+
+example {R M k Γ Δ} (G : Glob E) (program : Program G.prog) (F : Fr) (plan : FailureExecution.RuntimePlan)
+    (items : Items E R M k Γ Δ) (locals : Locals E.layout Γ) (state : State E []) (receipt : Refusal E) :
+    (((family G program plan 0).items F false [] [] 0 none items locals).run state).1 ≠ .error (.refused receipt) := by
+  rw [items_timeout]; intro impossible; cases impossible
+end FamilyExamples
+
 end Solidity.Source.AssumptionV2
