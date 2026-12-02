@@ -30,6 +30,13 @@ example {C : Contract} [FreshNames]
   mapCapture_chain f pre ns Δ out h
 
 
+/-- Explicit wrapping retains every result, error, capture and mutable-state effect. -/
+example [FreshNames] (C : Contract) (z a b : String) :
+    Solidity.UncheckedEntryV2.elabStmtP C
+      (.assign (.name z) (.binop .addW (.name a) (.name b))) =
+    Solidity.elabStmtP C (.assign (.name z) (.binop .addW (.name a) (.name b))) :=
+  elabStmtP_explicitWord C .addW z a b (Or.inl rfl)
+
 -- Complete default action: return/error and both state layers, without input restrictions.
 example [FreshNames] (C : Contract) (rc : ElabRec C) (e : RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
@@ -81,7 +88,7 @@ private def loopPreparation (prepared : Bool) : Except String Unit := do
   | .error msg => msg.endsWith "and is evaluated again each iteration"
   | _ => false)
 
--- Placement checks retain both occupied-name and explicit-capture admission counterexamples.
+-- The occupied-name defect remains; root atomic explicit-W captures are now retained.
 private def captureState (versioned : Bool) (n : Nat) (raw := [assignment]) (occupied := true) : Except String Nat :=
   letI : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
   let C : Contract := { vars := [] }
@@ -96,7 +103,10 @@ private def captureState (versioned : Bool) (n : Nat) (raw := [assignment]) (occ
 #guard (match captureState false 8 with | .ok 0 => true | _ => false)
 #guard (match captureState true 8 with | .error e => e == "se0 is already declared, or names a state variable" | _ => false)
 #guard (match captureState false 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false with | .ok _ => true | _ => false)
-#guard (match captureState true 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false with | .error e => e == "unknown name se2" | _ => false)
+#guard (match captureState true 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false,
+  captureState false 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false with
+  | .ok actual, .ok expected => actual == expected
+  | _, _ => false)
 
 -- Public helper export has no width, canonicality or admission premise.
 #check @updateStmt_context
@@ -146,6 +156,14 @@ private def expectZ (n : Int) : RawStmt :=
 
 private def compound (op : BinOp) (expected : Int) : List RawStmt :=
   [.assign (.name "z") (.name "a"), .opAssign op (.name "z") (.name "b"), expectZ expected]
+
+-- Original explicit wrapping still truncates after preserving legacy captures.
+#guard (match execute true .int 256 (2^255-1) 1
+  [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), expectZ (-(2^255))]
+  with | .ok none => true | _ => false)
+#guard (match execute true .uint 8 255 1
+  [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), expectZ 0]
+  with | .ok none => true | _ => false)
 
 -- An aliased read distinguishes the two supported operand schedules.
 private def scheduled : RawStmt := .assign (.name "z")

@@ -59,6 +59,11 @@ decreasing_by
     | omega
     | (have := CalleeKernel.stmtWeight_pos ‹RawStmt›; omega)
 
+/-- The prepass preserves source-statement boundaries. -/
+theorem prepareList_cons (s : RawStmt) (ss : List RawStmt) :
+    prepareList (s :: ss) = prepareList [s] ++ prepareList ss := by
+  cases s <;> simp only [prepareList, List.cons_append, List.nil_append]
+
 /-- Select the prepass from the actual entry reader's mode. -/
 def prepareEntry (unchecked : Bool) (ss : List RawStmt) : List RawStmt :=
   if unchecked then prepareList ss else ss
@@ -369,14 +374,52 @@ private partial def callUnchecked (f : String) (args : List RawExpr)
     f args res resW targets ctor resNew selfFrame
 end
 
+/-- Select only from the original public entry input, before spelling changes.
+This selector is never installed in recursive/generated callbacks. -/
+private def originalWordAssignment : RawStmt → Bool
+  | .assign (.name _) (.binop op (.name _) (.name _)) =>
+    match op with
+    | .addW | .subW | .mulW | .powW => true
+    | _ => false
+  | _ => false
+
+private def entryStmt (s : RawStmt) : ElabM (SProg C) :=
+  if originalWordAssignment s then Solidity.elabStmtP C s
+  else elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
+
+omit [FreshNames] in
+/-- Singleton preparation has the same state-threaded sequence as the whole prepass. -/
+theorem prepareList_sequence (emit : RawStmt → ElabM (SProg C)) (ss : List RawStmt) :
+    elabStmtsPWith C (fun s => elabStmtsPWith C emit (prepareList [s])) ss =
+      elabStmtsPWith C emit (prepareList ss) := by
+  have hz : prepareList [] = [] := by rw [prepareList]
+  induction ss with
+  | nil => rw [hz]; rfl
+  | cons s ss ih =>
+    have ht : ∃ t, prepareList [s] = [t] := by
+      cases s <;> simp only [prepareList] <;> exact ⟨_, rfl⟩
+    obtain ⟨t, ht⟩ := ht
+    rw [prepareList_cons, ht]
+    simp only [elabStmtsPWith, ht, ih, pure_bind, List.append_nil, bind_pure,
+      List.cons_append, List.nil_append]
+
 /-- Single-statement entry with the same checked dispatch. -/
 def elabStmtP (s : RawStmt) : ElabM (SProg C) :=
-  inMode (elabStmtsPWith C (stmtUnchecked C) (prepareList [s])) (Solidity.elabStmtP C s)
+  inMode (entryStmt C s) (Solidity.elabStmtP C s)
 
 /-- Entry after unchanged lowering: preprocess once before generated helpers;
 checked dispatch uses the original complete producer. -/
 def elabStmtsP (ss : List RawStmt) : ElabM (SProg C) :=
-  inMode (elabStmtsPWith C (stmtUnchecked C) (prepareList ss)) (Solidity.elabStmtsP C ss)
+  inMode (elabStmtsPWith C (entryStmt C) ss) (Solidity.elabStmtsP C ss)
+
+/-- Atomic explicit-word assignments retain the complete legacy action, including
+all captures, errors and both mutable state layers. No context or width premise. -/
+theorem elabStmtP_explicitWord (op : BinOp) (z a b : String)
+    (h : op = .addW ∨ op = .subW ∨ op = .mulW ∨ op = .powW) :
+    elabStmtP C (.assign (.name z) (.binop op (.name a) (.name b))) =
+      Solidity.elabStmtP C (.assign (.name z) (.binop op (.name a) (.name b))) := by
+  rcases h with rfl | rfl | rfl | rfl <;> funext sc <;>
+    simp only [elabStmtP, inMode, entryStmt, originalWordAssignment] <;> split <;> rfl
 
 /-- A checked single statement keeps the complete original computation. -/
 theorem elabStmtP_checked (s : RawStmt) (sc : ElabScope) (h : sc.unchecked = false) :
