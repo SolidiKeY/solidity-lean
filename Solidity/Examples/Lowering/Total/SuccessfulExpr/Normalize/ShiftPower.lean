@@ -1333,4 +1333,94 @@ example : Typed.inferN 3 Γ (.call (.member (.ident "abi") "encodeWithSelector")
 example : Typed.inferN 3 Γ (.call (.member (.ident "abi") "encodeWithSignature") (.positional selectedEncodeArgs)) = none := rfl
 example : Typed.inferN 3 Γ (.call (.member (.ident "abi") "encodeWithSignature") (.positional .nil)) = none := rfl
 
+-- Registered payment operands keep the receiver and converted amount distinct.
+private def paymentOne : Typed (unaryΓ (.address true)) (Decode.num 1) (.rational (Q.ofInt 1)) := .const rfl rfl rfl
+example (send : Bool) (T : Decode.Tables) (ma mv : Decode.AnnotatedExpr.Mode) :
+    (RawExpr.call "#alias" aliasOriginal).orderNamed [] = .ok (.call "#alias" aliasOutput) ∧
+      Typed.inferN 3 (unaryΓ (.address true)) (paymentSpelling send (.ident "x") (Decode.num 1)) =
+        some ⟨if send then .bool else .tuple [], paymentTyped send (unaryLocal _) paymentOne rfl⟩ ∧
+      (paymentAnnotated send (unaryLocal _) paymentOne rfl ma mv false).at [1, 0] =
+        some ⟨.rational (Q.ofInt 1), ⟨paymentOne.toR, mv⟩⟩ := by
+  have h := orderNamed_claimed_payment_infer_eval send (Γ := unaryΓ (.address true)) (T := T)
+    (R := [aliasEntry (paymentSpelling send (.ident "x") (Decode.num 1))])
+    (funs := []) (f := "#alias") (args := aliasOriginal) (es := aliasOutput)
+    (dc := unaryLocal _) (dv := paymentOne) (n := 0) rfl rfl rfl rfl rfl rfl rfl ma mv false
+  exact ⟨h.1, h.2.2.1, h.2.2.2.2.1⟩
+example (send : Bool) (ma mv : Decode.AnnotatedExpr.Mode) (G : Glob (unaryΓ (.address true)).env) (F : Fr) :
+    (paymentAnnotated send (unaryLocal _) paymentOne rfl ma mv false).eval G F 1 = EM.halt .timeout := by
+  cases send <;> rfl
+example : Typed.inferN 3 (unaryΓ (.address false)) (paymentSpelling true (.ident "x") (Decode.num 1)) = none := rfl
+example : Typed.inferN 3 (unaryΓ (.address true)) (paymentSpelling false (.ident "x") (.lit (.bool true))) = none := rfl
+example : Typed.inferN 3 (unaryΓ (.address true)) (.call (.member (.ident "x") "send") (.positional .nil)) = none := rfl
+example : Typed.inferN 2 (unaryΓ (.address true)) (paymentSpelling true (.ident "x") (Decode.num 1)) = none := rfl
+example (data : List UInt8) : (paymentResult (E := Γ.env) (Δ := Γ.tys) false (.revert data)) = EM.halt (.revert data) := rfl
+example (data : List UInt8) : (paymentResult (E := Γ.env) (Δ := Γ.tys) true (.revert data)) = pure (.val (.bool false)) := rfl
+
+-- A contract method named decode is not the ABI namespace's decode branch.
+private def externalDecl (paid : Bool) : Decl :=
+  ⟨.function, "decode", some "C", false, .function (.ident "decode") .nil (some .external)
+    (if paid then some .payable else none) .nil false none .nil (.some (.block .nil))⟩
+private def externalΓ (paid : Bool) : Source.Ctx :=
+  {Γ with env := ⟨[externalDecl paid]⟩, locals := [("x", .contract ⟨none, "C"⟩)]}
+private def externalReceiver (paid : Bool) : Typed (externalΓ paid) (.ident "x") (.contract ⟨none, "C"⟩) :=
+  ((Typed.inferN 1 (externalΓ paid) (.ident "x")).get (by cases paid <;> rfl)).2
+private def externalSource : Syn .expr := .call (.member (.ident "x") "decode") (.positional .nil)
+private def externalAmount (paid : Bool) : Typed (externalΓ paid) (Decode.num 1) (.rational (Q.ofInt 1)) := .const rfl rfl rfl
+example (paid : Bool) (T : Decode.Tables) (mt mg : Decode.AnnotatedExpr.Mode) :
+    (RawExpr.call "#alias" aliasOriginal).orderNamed [] = .ok (.call "#alias" aliasOutput) ∧
+      Typed.inferN 2 (externalΓ paid) externalSource =
+        some ⟨.tuple [], Typed.extCall (f := "decode") (d := externalDecl paid) (ps := []) (rs := []) (externalReceiver paid) .nil (by cases paid <;> rfl) (by cases paid <;> rfl)⟩ := by
+  have h := orderNamed_claimed_external_infer_eval (Γ := externalΓ paid) (T := T) (R := [aliasEntry externalSource])
+    (funs := []) (f := "#alias") (args := aliasOriginal) (es := aliasOutput) (dc := externalReceiver paid)
+    (da := Source.TypedArgs.nil) (name := "decode") (fd := externalDecl paid) (ps := []) (rs := []) (n := 1)
+    rfl rfl rfl rfl (by cases paid <;> rfl) rfl (by cases paid <;> rfl) (by cases paid <;> rfl) mt mg false
+  exact ⟨h.1, h.2.2.1⟩
+example (T : Decode.Tables) (mt mv mg : Decode.AnnotatedExpr.Mode) :
+    (RawExpr.call "#alias" aliasOriginal).orderNamed [] = .ok (.call "#alias" aliasOutput) ∧
+      Typed.inferN 2 (externalΓ true) (externalValueSpelling (.ident "x") "decode" (Decode.num 1) .nil) =
+        some ⟨.tuple [], Typed.extCallValue (f := "decode") (d := externalDecl true) (ps := []) (rs := []) (externalReceiver true) (externalAmount true) rfl .nil rfl rfl rfl⟩ := by
+  have h := orderNamed_claimed_externalValue_infer_eval (Γ := externalΓ true) (T := T)
+    (R := [aliasEntry (externalValueSpelling (.ident "x") "decode" (Decode.num 1) .nil)])
+    (funs := []) (f := "#alias") (args := aliasOriginal) (es := aliasOutput)
+    (dc := externalReceiver true) (dv := externalAmount true) (da := Source.TypedArgs.nil)
+    (name := "decode") (fd := externalDecl true) (ps := []) (rs := []) (n := 1)
+    rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl mt mv mg false
+  exact ⟨h.1, h.2.2.1⟩
+example : Typed.inferN 2 (externalΓ false) (externalValueSpelling (.ident "x") "decode" (Decode.num 1) .nil) = none := rfl
+example : Typed.inferN 2 (externalΓ true) (externalValueSpelling (.ident "x") "decode" (.lit (.bool true)) .nil) = none := rfl
+example : Typed.inferN 1 (externalΓ true) externalSource = none := rfl
+example : Typed.inferN 2 (externalΓ true) (.call (.member (.ident "x") "missing") (.positional .nil)) = none := rfl
+
+-- Complete payment execution reaches the depth refusal, beyond operand evaluation.
+example (send : Bool) (ma mv : Decode.AnnotatedExpr.Mode) (G : Glob (unaryΓ (.address true)).env)
+    (F : Fr) (state : Source.St (unaryΓ (.address true)).env) (x : Solidity.Roadmap.Address) :
+    ((paymentAnnotated send (unaryLocal _) paymentOne rfl ma mv false).eval G {F with depth := 1024} 5).run
+      (.cons (.address x) .nil, state) =
+        (paymentResult (E := (unaryΓ (.address true)).env) (Δ := (unaryΓ (.address true)).tys)
+          send (.revert [])).run (.cons (.address x) .nil, state) := by
+  cases send <;> rfl
+private def externalBuilt (mt mv mg : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr (externalΓ true).env (externalΓ true).tys (.tuple []) :=
+  externalAnnotated ⟨(externalReceiver true).toR, mt⟩
+    ((⟨(externalAmount true).toR, mv⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false (.inl rfl))
+    .nil mg (externalDecl true) rfl false
+example (mt mv mg : Decode.AnnotatedExpr.Mode) :
+    (externalBuilt mt mv mg).at [0] = some ⟨.contract ⟨none, "C"⟩, ⟨(externalReceiver true).toR, mt⟩⟩ ∧
+      (externalBuilt mt mv mg).at [1, 0] = some ⟨.rational (Q.ofInt 1), ⟨(externalAmount true).toR, mv⟩⟩ ∧
+      (Decode.AnnotatedExpr.Term.expr (externalBuilt mt mv mg).erase).at [2] = some (.convArgs .nil) ∧
+      (externalBuilt mt mv mg).mode.child 2 = mg := ⟨rfl, rfl, rfl, rfl⟩
+example (mt mv mg : Decode.AnnotatedExpr.Mode) (G : Glob (externalΓ true).env) (F : Fr)
+    (state : Source.St (externalΓ true).env) (x : Solidity.Roadmap.Address) :
+    ((externalBuilt mt mv mg).eval G F 2).run (.cons (.contract x) .nil, state) =
+      (.error .timeout, (.cons (.contract x) .nil, state)) := rfl
+
+-- Two actual arguments exercise the decode-prefix candidate, whose typed
+-- contract receiver rules out namespace resolution without a name exclusion.
+private def externalDecode2 : Decl :=
+  ⟨.function, "decode", some "C", false, .function (.ident "decode") (.cons (.param (.elem .bool) none none)
+    (.cons (.param (.elem .bool) none none) .nil)) (some .external) none .nil false none .nil (.some (.block .nil))⟩
+example : (Typed.inferN 4 {externalΓ false with env := ⟨[externalDecode2]⟩}
+    (.call (.member (.ident "x") "decode")
+      (.positional (.cons (.lit (.bool true)) (.cons (.lit (.bool false)) .nil))))).isSome = true := rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
