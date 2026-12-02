@@ -1,0 +1,218 @@
+[
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyGames/EtherGame.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "f80810089460bd7f9a6f88398615ac82839c6adf86dbbec2b5bf680278e5e221",
+    "fixture": "fixtures/SolkeyGames/EtherGame.sol",
+    "fixtureSha256": "582c133638a46fded97a952e2b41ac58bbb290759777364313c4a84885aacc0c",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+      "path": "keyext.solidity.examples/contracts/real-world/EtherGame.sol",
+      "sha256": "582c133638a46fded97a952e2b41ac58bbb290759777364313c4a84885aacc0c",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/EtherGame.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/real-world/EtherGame.sol",
+        "sha256": "582c133638a46fded97a952e2b41ac58bbb290759777364313c4a84885aacc0c",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/real-world/EtherGame.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/EtherGame.sol",
+        "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+        "path": "keyext.solidity.examples/contracts/real-world/EtherGame.sol",
+        "sha256": "582c133638a46fded97a952e2b41ac58bbb290759777364313c4a84885aacc0c",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/EtherGame.sol",
+        "inputLine": 13
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/Cyfrin/solidity-by-example.github.io/blob/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/hacks/self-destruct/PreventForceEther.sol",
+        "inputLine": 15
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local source uses contract! and native clauses; ether units are written in wei. Intrinsic typed states include self-payment states beyond the described external program use; source/model equivalence remains unproved."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyGames/EtherStore.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "2e5c5755eadd73aa3260e5eba8bf65f4c67516a0e642be2cb70beb5798688cdd",
+    "fixture": "fixtures/SolkeyGames/EtherStore.sol",
+    "fixtureSha256": "2a6c0f924a35113a8fdfdefa300e656dfbca3b6a310cea6ae41018b7e4eb721a",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+      "path": "keyext.solidity.examples/contracts/real-world/EtherStore.sol",
+      "sha256": "2a6c0f924a35113a8fdfdefa300e656dfbca3b6a310cea6ae41018b7e4eb721a",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/EtherStore.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/real-world/EtherStore.sol",
+        "sha256": "2a6c0f924a35113a8fdfdefa300e656dfbca3b6a310cea6ae41018b7e4eb721a",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/real-world/EtherStore.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/EtherStore.sol",
+        "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+        "path": "keyext.solidity.examples/contracts/real-world/EtherStore.sol",
+        "sha256": "2a6c0f924a35113a8fdfdefa300e656dfbca3b6a310cea6ae41018b7e4eb721a",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/EtherStore.sol",
+        "inputLine": 13
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/Cyfrin/solidity-by-example.github.io/blob/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/hacks/re-entrancy/ReEntrancy.sol",
+        "inputLine": 15
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local source uses contract! and native clauses; intrinsic transfer/callback interpretation is separately scoped and its typed states include self-payment cases. No runtime/proof equivalence claimed."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyGames/KingOfEther.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "81b2344dc69b476fe82a9bd6bf6b72e7d218e4bfd76a33ce39c8b4cdb02a34e4",
+    "fixture": "fixtures/SolkeyGames/KingOfEther.sol",
+    "fixtureSha256": "520293bdb1c4573f154ba1aae793ade6c135db516ab674d9d51a43d6ac03459d",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+      "path": "keyext.solidity.examples/contracts/real-world/KingOfEther.sol",
+      "sha256": "520293bdb1c4573f154ba1aae793ade6c135db516ab674d9d51a43d6ac03459d",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/KingOfEther.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/real-world/KingOfEther.sol",
+        "sha256": "520293bdb1c4573f154ba1aae793ade6c135db516ab674d9d51a43d6ac03459d",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/real-world/KingOfEther.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/KingOfEther.sol",
+        "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+        "path": "keyext.solidity.examples/contracts/real-world/KingOfEther.sol",
+        "sha256": "520293bdb1c4573f154ba1aae793ade6c135db516ab674d9d51a43d6ac03459d",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/KingOfEther.sol",
+        "inputLine": 13
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/Cyfrin/solidity-by-example.github.io/blob/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/hacks/denial-of-service/PreventDenialOfService.sol",
+        "inputLine": 15
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local source uses contract! and native clauses; intrinsic typed states include self-payment cases. No original-source equivalence is inferred."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyGames/SendEther.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "b9984f399572da023a35041ef0b9de9d44b0c769a3f1fd9f5dcdd347fd9b142f",
+    "fixture": "fixtures/SolkeyGames/SendEther.sol",
+    "fixtureSha256": "1060dd815259b02b7929611fc6173edf3fff96a8b39696c8453b841b399b6534",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+      "path": "keyext.solidity.examples/contracts/real-world/SendEther.sol",
+      "sha256": "1060dd815259b02b7929611fc6173edf3fff96a8b39696c8453b841b399b6534",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/SendEther.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/real-world/SendEther.sol",
+        "sha256": "1060dd815259b02b7929611fc6173edf3fff96a8b39696c8453b841b399b6534",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/real-world/SendEther.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/SendEther.sol",
+        "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+        "path": "keyext.solidity.examples/contracts/real-world/SendEther.sol",
+        "sha256": "1060dd815259b02b7929611fc6173edf3fff96a8b39696c8453b841b399b6534",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/SendEther.sol",
+        "inputLine": 13
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/Cyfrin/solidity-by-example.github.io/blob/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/sending-ether/SendingEther.sol",
+        "inputLine": 15
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model drops payable address kind and spells address(this) as this in clauses; contract! and native specification representation differ. Intrinsic payment semantics remain separate."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  }
+]

@@ -204,4 +204,462 @@ example : let e := RawExpr.call "abi.encode" [.tuple [.call "bytes2" [.call "byt
     rfl
   exact ⟨h, by decide, ElabV3.bytesPure_nodes C0 {} e out h⟩
 
+/-- The actual named-normalization pass pads missing values with zero;
+the potential bound includes this behavior, even though node count grows. -/
+example : let fs : List (Name × FunDecl) :=
+    [("f", { params := [("a", .prim .uint), ("b", .prim .uint)], body := [] })]
+    let e := RawExpr.named "f" ["a", "b"] []
+    let out := RawExpr.call "f" [.num 0, .num 0]
+    e.orderNamed fs = .ok out ∧ e.nodes < out.nodes ∧
+      ElabCallHeight.height out ≤ ElabCallHeight.height e := by
+  intro fs e out
+  have h : e.orderNamed fs = .ok out := rfl
+  exact ⟨h, by decide, ElabV3.orderNamed_height fs e out h⟩
+
+/-- Duplicate declaration names can duplicate a selected actual; the maximum
+potential remains bounded without asserting that the inputs are a permutation. -/
+example : let fs : List (Name × FunDecl) :=
+    [("f", { params := [("a", .prim .uint), ("a", .prim .uint)], body := [] })]
+    let e := RawExpr.named "f" ["a", "a"] [.binop .addW (.num 1) (.num 2)]
+    let out := RawExpr.call "f" [.binop .addW (.num 1) (.num 2), .binop .addW (.num 1) (.num 2)]
+    e.orderNamed fs = .ok out ∧ e.nodes < out.nodes ∧
+      ElabCallHeight.height out ≤ ElabCallHeight.height e := by
+  intro fs e out
+  have h : e.orderNamed fs = .ok out := rfl
+  exact ⟨h, by decide, ElabV3.orderNamed_height fs e out h⟩
+
+/-- Builtin modular calls normalize to their intrinsic expression constructor. -/
+example : let e := RawExpr.call "addmod" [.num 1, .num 2, .num 3]
+    let out := RawExpr.modular .addmod (.num 1) (.num 2) (.num 3)
+    e.orderNamed [] = .ok out ∧ ElabCallHeight.height out ≤ ElabCallHeight.height e := by
+  intro e out
+  have h : e.orderNamed [] = .ok out := rfl
+  exact ⟨h, ElabV3.orderNamed_height [] e out h⟩
+
+/-- A classified external function selector duplicates its operand in the
+actual arithmetic expansion, while the complete preprocessing bound holds. -/
+example (C : Contract) (Γ : ECtx) (ty : String)
+    (ht : fnTyOfExpr C Γ (.name "h") = some ty)
+    (hp : fnParts? ty = some ([], [], true)) :
+    let e := RawExpr.field (.name "h") "selector"
+    let out := RawExpr.binop .sub (.name "h")
+      (.binop .mul (.binop .div (.name "h") (.num selShift)) (.num selShift))
+    fnPure C Γ e = .ok out ∧ e.nodes < out.nodes ∧
+      ElabCallHeight.height out ≤ 12 * e.nodes := by
+  intro e out
+  have h : fnPure C Γ e = .ok out := by
+    rw [fnPure_field]
+    simp only [extMember?, ht, hp, (fnPure_other C Γ).2.1, pure_bind]
+    rfl
+  exact ⟨h, by decide, ElabV3.fnPure_height C Γ e out h⟩
+
+/-- The untouched assignment target can have the largest call reserve;
+the theorem bounds it without requiring a recursive preprocessing result. -/
+example (C : Contract) (Γ : ECtx) :
+    let e := RawExpr.assign (.call "#callValue" []) (.num 1)
+    fnPure C Γ e = .ok e ∧ ElabCallHeight.height e ≤ 12 * e.nodes := by
+  intro e
+  have h : fnPure C Γ e = .ok e := by
+    rw [fnPure_assign, (fnPure_other C Γ).1]
+    rfl
+  exact ⟨h, ElabV3.fnPure_height C Γ e e h⟩
+
+
+/-- Quantified invariant expressions survive a mapper that replaces every
+visited expression by zero; their call height still contributes to `exprs`. -/
+example :
+    let spec : RawLoopSpec := { qinv := [.expr (.call "#callValue" [])] }
+    let s := RawStmt.whileLoop spec (.num 1) []
+    let out := RawStmt.whileLoop spec (.num 0) []
+    s.mapExprsM (fun _ => (Except.ok (.num 0) : Except String RawExpr)) = .ok out ∧
+      ElabCallHeight.heights out.exprs = 9 := by
+  constructor <;> rfl
+
+/-- A declaring send's target is absent from `exprs` but still visited:
+mapping its expression list can succeed while the statement map fails. -/
+example :
+    let reject : RawExpr → Except String RawExpr := fun e =>
+      match e with | .name "hidden" => .error "target" | _ => .ok e
+    let s := RawStmt.send (some (.named "uint")) (.name "hidden") (.num 0) (.num 0) false
+    s.exprs.mapM reject = .ok [.num 0, .num 0] ∧
+      s.mapExprsM reject = .error "target" := by
+  constructor <;> rfl
+
+
+/-- Successful byte and narrow passes on `255 + 1` retain the byte reserve,
+independently of the contexts in which the passes accept the expression. -/
+example (C : Contract) (Γb Γn : ECtx) (unc : Bool) (b out : RawExpr)
+    (hb : bytesPure C Γb (.binop .add (.num 255) (.num 1)) = .ok b)
+    (hn : narrowPure C unc Γn b = .ok out) :
+    ElabCallHeight.height out + 66 ≤ 264 := by
+  simpa only [RawExpr.nodes] using ElabV3.bytes_narrow_height C Γb Γn unc _ b out hb hn
+
+/-- Writing the same expression at an expected byte width consumes its
+reserve without increasing the final multiplicative budget. -/
+example (C : Contract) (Γb Γc Γn : ECtx) (unc : Bool) (n : Option Nat)
+    (o b converted out : RawExpr)
+    (hb : bytesPure C Γb (.binop .add (.num 255) (.num 1)) = .ok b)
+    (hc : toBytesAt? C Γc n o b = .ok converted)
+    (hn : narrowPure C unc Γn converted = .ok out) :
+    ElabCallHeight.height out ≤ 264 := by
+  simpa only [RawExpr.nodes] using
+    ElabV3.bytes_convert_narrow_height C Γb Γc Γn unc n o _ b converted out hb hc hn
+
+/-- The suffix budget includes a quantified invariant even though the
+statement mapper leaves it unchanged. The loop body is outside this bound. -/
+example (C : Contract) (Γb Γn : ECtx) (unc : Bool) (b out : RawStmt)
+    (body : List RawStmt)
+    (hb : bytesStmt C Γb
+      (.whileLoop { qinv := [.expr (.call "#callValue" [])] } (.bool true) body) = .ok b)
+    (hn : b.mapExprsM (narrowPure C unc Γn) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ 176 := by
+  simpa only [RawStmt.exprs, RawLoopSpec.exprs, RawInv.exprs, List.flatMap_cons,
+    List.flatMap_nil, List.nil_append, List.cons_append, Option.toList_none,
+    RawExpr.nodesList, RawExpr.nodes] using
+    ElabV3.bytesStmt_narrow_height C Γb Γn unc _ b out hb hn
+
+
+/-- A call-through-value receiver is rebuilt with one field level. A known
+external member does not require preprocessing the whole member expression. -/
+example (C : Contract) (Γ : ECtx) (e r b : RawExpr) (g : String)
+    (hm : extMember? C Γ e = some (r, g)) (hb : fnPure C Γ r = .ok b)
+    (height : ElabCallHeight.height b ≤ 5) :
+    let out := RawExpr.field b g
+    (match extMember? C Γ e with
+      | some (r, g) => do pure (RawExpr.field (← fnPure C Γ r) g)
+      | none => fnPure C Γ e) = .ok out ∧ ElabCallHeight.height out ≤ 6 := by
+  intro out
+  have hs : (match extMember? C Γ e with
+      | some (r, g) => do pure (RawExpr.field (← fnPure C Γ r) g)
+      | none => fnPure C Γ e) = .ok out := by simp only [hm, hb]; rfl
+  refine ⟨hs, ElabV3.fnPure_receiver_limit C Γ e out 5 ?_ ?_ hs⟩
+  · intro hn; rw [hm] at hn; cases hn
+  · intro r' g' hr b' hb'
+    rw [hm] at hr; cases hr
+    rw [hb] at hb'; cases hb'
+    exact height
+
+/-- The selector arm consumes a height-based induction hypothesis without
+assuming a node bound on its duplicated output expression. -/
+example (C : Contract) (Γ : ECtx) (e out : RawExpr)
+    (ih : ∀ a, a.nodes < (RawExpr.field e "selector").nodes → ∀ b,
+      fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ 3 * ElabCallHeight.height a)
+    (h : fnPure C Γ (.field e "selector") = .ok out) :
+    ElabCallHeight.height out ≤ 3 * ElabCallHeight.height (.field e "selector") :=
+  ElabV3.fnPure_field_height_step C Γ e out "selector" 3 (by decide) ih h
+
+/-- An accepted ABI argument conversion whose actual recursive output has
+height at most seven fits height nine after the optional bytes24 marker. -/
+example (C : Contract) (Γ : ECtx) (T : String) (out : RawExpr)
+    (ih : ∀ a, encodeCallArg C Γ T (.name "callback") = .ok a → ∀ b,
+      fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ 7)
+    (h : (do
+      let a ← encodeCallArg C Γ T (.name "callback")
+      let b ← fnPure C Γ a
+      if ((rawFnTyOfExpr? C Γ a).bind fnParts?).any (fun (x : List String × List String × Bool) => x.2.2)
+        then return RawExpr.call "bytes24" [b]
+      return b) = .ok out) : ElabCallHeight.height out ≤ 9 :=
+  ElabV3.fnPure_encodeArg_limit C Γ T (.name "callback") out 7 ih h
+
+
+/-- A changed ABI argument is a primitive conversion, not an arbitrary call. -/
+example {C : Contract} {Γ : ECtx} {T : String} {a out : RawExpr}
+    (h : encodeCallArg C Γ T a = .ok out) (hne : out ≠ a) :
+    out = .call T [a] ∧
+      ((bytesTy? T).isSome ∨ (castTy? T).isSome ∨ T = "bool" ∨ T = "address") :=
+  (ElabV3.encodeCallArg_primitive h).resolve_left hne
+
+/-- Primitive casts reserve at most two levels even for arbitrary operands. -/
+example (e : RawExpr) : ElabCallHeight.height (.call "bool" [e]) ≤
+    ElabCallHeight.height e + 2 :=
+  ElabV3.primitive_cast_height "bool" e (Or.inr (Or.inr (Or.inl rfl)))
+
+/-- The selector bound no longer needs a recursive-output induction premise. -/
+example (C : Contract) (Γ : ECtx) (out : RawExpr)
+    (h : fnPure C Γ (.field (.name "callback") "selector") = .ok out) :
+    ElabCallHeight.height out ≤ 24 :=
+  ElabV3.fnPure_weighted_height C Γ _ out h
+
+/-- ABI argument-list width does not enter the successful-output bound. -/
+example (C : Contract) (Γ : ECtx) (args : List RawExpr) (out : RawExpr) (n : Nat)
+    (ha : ElabCallHeight.heights args ≤ n)
+    (h : fnPure C Γ (.call "abi.encodeCall" [.name "callback", .tuple args]) = .ok out) :
+    ElabCallHeight.height out ≤ 12 * (n + 5) := by
+  have := ElabV3.fnPure_weighted_height C Γ _ out h
+  simp only [ElabCallHeight.height, ElabCallHeight.heights, Nat.max_zero] at this
+  change ElabCallHeight.height out ≤ 12 * (4 + max 1 (1 + ElabCallHeight.heights args)) at this
+  omega
+
+/-- Successful implicit conversion has an unconditional additive height bound. -/
+example (C : Contract) (Γ : ECtx) (T : String) (a out : RawExpr)
+    (h : encodeCallArg C Γ T a = .ok out) :
+    ElabCallHeight.height out ≤ ElabCallHeight.height a + 2 :=
+  ElabV3.encodeCallArg_height h
+
+/-- Named selection and function preprocessing compose without a node-size premise. -/
+example (C : Contract) (Γ : ECtx) (funs : List (Name × FunDecl)) (e ordered out : RawExpr)
+    (ho : e.orderNamed funs = .ok ordered) (hf : fnPure C Γ ordered = .ok out) :
+    ElabCallHeight.height out ≤ 12 * ElabCallHeight.height e :=
+  ElabV3.orderNamed_fnPure_height C Γ funs e ordered out ho hf
+
+/-- Implicit byte widening has a height bound independent of operand width. -/
+example (C : Contract) (Γ : ECtx) (n : Option Nat) (o e out : RawExpr)
+    (h : toBytesAt? C Γ n o e = .ok out) :
+    ElabCallHeight.height out ≤ ElabCallHeight.height e + 10 :=
+  ElabV3.toBytesAt?_height C Γ n o e out h
+
+/-- Byte indexing bounds both literal and symbolic index outputs. -/
+example (n : Nat) (b i out : RawExpr) (h : bytesAt n b i = .ok out) :
+    ElabCallHeight.height out ≤ max (ElabCallHeight.height b) (ElabCallHeight.height i) + 15 :=
+  ElabV3.bytesAt_height n b i out h
+
+/-- The comparison arm transports both operand bounds through implicit widening. -/
+example (C : Contract) (Γ : ECtx) (a b out : RawExpr)
+    (ha : ∀ a', bytesPure C Γ a = .ok a' → ElabCallHeight.height a' ≤ 16 * ElabCallHeight.height a)
+    (hb : ∀ b', bytesPure C Γ b = .ok b' → ElabCallHeight.height b' ≤ 16 * ElabCallHeight.height b)
+    (h : bytesPure C Γ (.binop .eqB a b) = .ok out) :
+    ElabCallHeight.height out ≤ 16 * ElabCallHeight.height (.binop .eqB a b) :=
+  ElabV3.bytesPure_binop_height_step C Γ .eqB a b out ha hb h
+
+/-- The complete byte pass discharges both index-operand induction premises. -/
+example (C : Contract) (Γ : ECtx) (out : RawExpr)
+    (h : bytesPure C Γ (.index (.name "buffer") (.name "index")) = .ok out) :
+    ElabCallHeight.height out ≤ 32 :=
+  ElabV3.bytesPure_weighted_height C Γ _ out h
+
+/-- Tuple width does not enter the complete successful byte-pass bound. -/
+example (C : Contract) (Γ : ECtx) (args : List RawExpr) (out : RawExpr) (n : Nat)
+    (ha : ElabCallHeight.heights args ≤ n)
+    (h : bytesPure C Γ (.tuple args) = .ok out) :
+    ElabCallHeight.height out ≤ 16 * (n + 1) := by
+  have := ElabV3.bytesPure_weighted_height C Γ _ out h
+  simp only [ElabCallHeight.height] at this
+  omega
+
+/-- The expression-pass composition needs no bound on either intermediate AST. -/
+example (C : Contract) (unc : Bool) (Γ : ECtx) (e fnOut byteOut out : RawExpr)
+    (hf : fnPure C Γ e = .ok fnOut) (hb : bytesPure C Γ fnOut = .ok byteOut)
+    (hn : narrowPure C unc Γ byteOut = .ok out) :
+    ElabCallHeight.height out ≤ 2112 * ElabCallHeight.height e :=
+  ElabV3.fnPure_bytes_narrow_height C unc Γ e fnOut byteOut out hf hb hn
+
+/-- Quantified invariants are not erased by mapping the loop's ordinary expressions. -/
+example (qinv : List RawInv) :
+    (RawStmt.loop { qinv := qinv } (.num 0) []).mapExprsM
+      (fun _ => Except.ok (.num 1) : RawExpr → Except String RawExpr) =
+      .ok (.loop { qinv := qinv } (.num 1) []) := rfl
+
+/-- A declaring send still checks its destination even though `exprs` omits it. -/
+example :
+    (RawStmt.send (some (.named "uint256")) (.name "destination") (.num 0) (.num 0) false).mapExprsM
+      (fun e => match e with | .name _ => Except.error "target" | _ => .ok e) =
+      (Except.error "target" : Except String RawStmt) := rfl
+
+/-- Replacing ordinary loop expressions by a literal still retains the height
+of quantified invariants through the generic maximum bound. -/
+example (spec : RawLoopSpec) (c : RawExpr) (body : List RawStmt) (out : RawStmt)
+    (h : (RawStmt.loop spec c body).mapExprsM
+      (fun _ => Except.ok (.num 0) : RawExpr → Except String RawExpr) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤
+      ElabCallHeight.heights (RawStmt.loop spec c body).exprs := by
+  have hb := ElabV3.mapExprsM_weighted_height 1 (by decide)
+    (fun _ => Except.ok (.num 0)) (by
+      intro a b hab
+      cases hab
+      have := ElabCallHeight.height_pos a
+      simpa only [ElabCallHeight.height, Nat.one_mul] using this) _ out h
+  simpa only [Nat.one_mul] using hb
+
+/-- Statement byte conversion and narrowing compose without a node-sum premise. -/
+example (C : Contract) (Γb Γn : ECtx) (unc : Bool) (s b out : RawStmt)
+    (hb : bytesStmt C Γb s = .ok b) (hn : b.mapExprsM (narrowPure C unc Γn) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ 176 * ElabCallHeight.heights s.exprs + 110 :=
+  ElabV3.bytesStmt_narrow_weighted_height C Γb Γn unc s b out hb hn
+
+/-- The empty function-value call actually succeeds and remains a call. Its
+statement-height bound is checked using that execution, without a success premise
+for an impossible non-call result. This does not claim to exercise the fallback. -/
+example (C : Contract) (Γ : ECtx) :
+    fnPure C Γ (.call callValueName []) = .ok (.call callValueName []) ∧
+      ElabCallHeight.heights (RawStmt.call (.name callValueName) []).exprs ≤
+        12 * ElabCallHeight.heights (RawStmt.call (.name callValueName) []).exprs + 108 := by
+  have h : fnPure C Γ (.call callValueName []) = .ok (.call callValueName []) := by
+    rw [fnPure_call_nil]
+    rfl
+  exact ⟨h, ElabV3.fnPure_statement_call_height C Γ callValueName [] _ h⟩
+
+/-- Named ordering composes with the explicit mapped-function/byte/narrow
+sequence without adding a height factor. Intervening statement rewrites are separate. -/
+example (C : Contract) (funs : List (Name × FunDecl)) (Γf Γb Γn : ECtx) (unc : Bool)
+    (s named f b out : RawStmt) (ho : s.mapExprsM (RawExpr.orderNamed funs) = .ok named)
+    (hf : named.mapExprsM (fnPure C Γf) = .ok f) (hb : bytesStmt C Γb f = .ok b)
+    (hn : b.mapExprsM (narrowPure C unc Γn) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤ 2112 * ElabCallHeight.heights s.exprs + 110 := by
+  have := ElabV3.orderNamed_statement_height funs s named ho
+  have := ElabV3.fnStmt_bytes_narrow_weighted_height C Γf Γb Γn unc named f b out hf hb hn
+  omega
+
+/-- The actual function-value marker takes the whole-call preprocessing branch. -/
+example (C : Contract) (Γ : ECtx) (args : List RawExpr) (out : RawStmt)
+    (h : (do
+      let e ← fnPure C Γ (.call callValueName args)
+      pure (RawStmt.call (.name callValueName) (match e with | .call _ as => as | _ => args))) = .ok out) :
+    ElabCallHeight.heights out.exprs ≤
+      12 * ElabCallHeight.heights (RawStmt.call (.name callValueName) args).exprs + 108 := by
+  apply ElabV3.fnStmt_entry_height C Γ _ out
+  simpa only [beq_self_eq_true, if_true] using h
+
+/-- Discarded `abi.encode(...)` is kept whole in an eval statement. -/
+example (C : Contract) (args : List RawExpr) :
+    ElabCallHeight.heights (RawStmt.eval [.call "abi.encode" args]).exprs ≤
+      ElabCallHeight.heights (RawStmt.call (.field (.name "abi") "encode") args).exprs + 9 := by
+  simpa only [show builtinMember "abi" "encode" = true from rfl, if_true] using
+    ElabV3.builtin_statement_height C (.call (.field (.name "abi") "encode") args)
+
+/-- Calling an indexed function value moves that expression into the argument
+list without changing the maximum inspected expression height. -/
+example (args : List RawExpr) :
+    ElabCallHeight.heights
+      (RawStmt.call (.name callValueName) (.index (.name "callbacks") (.num 0) :: args)).exprs =
+      ElabCallHeight.heights (RawStmt.call (.index (.name "callbacks") (.num 0)) args).exprs := by
+  exact ElabV3.value_call_statement_height (.call (.index (.name "callbacks") (.num 0)) args)
+
+/-- Unknown custom errors keep their arguments in the guarded conversion slice. -/
+example (C : Contract) (Γ : ECtx) (e : String) (args : List RawExpr)
+    (missing : lookupBy e C.errors = none) :
+    ElabCallHeight.heights args ≤ ElabCallHeight.heights args + 10 := by
+  apply ElabV3.errorArgs_guarded_height C Γ e args args
+  simp only [missing]
+  rfl
+
+/-- Retaining custom-error data inserts both the evaluation and revert branches;
+these branches are counted even though they contain no source loops. -/
+example (C : Contract) (c : RawExpr) (e : String) (args : List RawExpr)
+    (known : (lookupBy e C.errors).isNone = false) :
+    ElabV2.stmtHeight (.ite c [.eval args] [.revertErr e args]) ≤
+        ElabV2.stmtHeight (.requireErr c e args) + 9 ∧
+      ElabLoopMeasure.stmtCount (.ite c [.eval args] [.revertErr e args]) = 0 ∧
+      CalleeKernel.stmtWeight (.ite c [.eval args] [.revertErr e args]) ≤ 4 := by
+  simpa only [known, Bool.false_eq_true, ↓reduceIte] using
+    ElabV3.requireErr_lower_bounds C c e args true false
+
+private def errorBoundContract : Contract :=
+  { vars := [], errors := [("E", { params := [("x", .prim .uint)], body := [] })] }
+
+/-- The production local custom-error argument computation, including `unless`
+and the context read, specialized only in the contract and error name. -/
+private def errorBoundRun (args : List RawExpr) : ElabM (List RawExpr) := do
+  let some d := lookupBy "E" errorBoundContract.errors | pure args
+  unless d.params.length == args.length do
+    throw s!"`E` takes {d.params.length} arguments, given {args.length}"
+  let Γ ← ctx
+  (d.params.zip args).mapM fun ((n, _), a) =>
+    ElabM.lift (toBytesAt? errorBoundContract Γ (lookupBy (n ++ "#bytes") d.widths) a a)
+
+/-- `E(7)` reaches a successful lifted conversion and preserves both states;
+the observed bound is instantiated with that successful execution. -/
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    errorBoundRun [.num 7] sc st memo = .ok (([.num 7], st), memo) ∧
+      ElabCallHeight.heights [.num 7] ≤ ElabCallHeight.heights [.num 7] + 10 := by
+  constructor
+  · rfl
+  · exact ElabV3.errorArgs_observed_height errorBoundContract "E" [.num 7]
+      sc st memo [.num 7] st memo (by rfl)
+
+/-- The same declared error rejects missing arguments before any conversion. -/
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    errorBoundRun [] sc st memo = .error "`E` takes 1 arguments, given 0" := rfl
+
+/-- The two local production stages, specialized to the declared error `E`. -/
+private def requireErrorBoundRun (c : RawExpr) (args : List RawExpr) (self : Bool) :
+    ElabM RawStmt := do
+  let converted ← errorBoundRun args
+  if (lookupBy "E" errorBoundContract.errors).isNone then
+    pure (RawStmt.requireReason c (.call "E" converted))
+  else do
+    let total ← converted.allM (canDiscardArg errorBoundContract)
+    pure (if self then RawStmt.ite c (if total then [] else [.eval converted])
+        [.revertErr "E" converted]
+      else if total then RawStmt.require c else RawStmt.requireWith c converted)
+
+/-- A call argument cannot be discarded. Both retention settings preserve its
+explicit evaluation; the successful local execution witnesses the composed bound. -/
+example (c : RawExpr) (self : Bool) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    let args := [RawExpr.call "f" []]
+    let out := if self then RawStmt.ite c [.eval args] [.revertErr "E" args]
+      else RawStmt.requireWith c args
+    requireErrorBoundRun c args self sc st memo = .ok ((out, st), memo) ∧
+      (ElabV2.stmtHeight out ≤ ElabV2.stmtHeight (.requireErr c "E" args) + 19 ∧
+        ElabLoopMeasure.stmtCount out = 0 ∧ CalleeKernel.stmtWeight out ≤ 4) := by
+  constructor
+  · rfl
+  · exact ElabV3.requireErr_preprocess_observed_bounds errorBoundContract c "E" _ self
+      sc st memo _ st memo (by rfl)
+
+/-- A numeric argument is actually discarded on the success branch, while
+retained failure data still contains its converted value. -/
+example (c : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    requireErrorBoundRun c [.num 7] true sc st memo =
+        .ok ((.ite c [] [.revertErr "E" [.num 7]], st), memo) ∧
+      requireErrorBoundRun c [.num 7] false sc st memo = .ok ((.require c, st), memo) := by
+  have hs (Γ : NCtx) : synth errorBoundContract Γ (.num 7) =
+      .ok (.val .uint (.simple (.lit 7 (by decide)))) := by
+    rw [synth]
+    rfl
+  have hd : canDiscardArg errorBoundContract (.num 7) = pure true := by
+    funext sc st memo
+    simp only [canDiscardArg, hs]
+    rfl
+  have ha : errorBoundRun [.num 7] = pure [.num 7] := rfl
+  have he : (lookupBy "E" errorBoundContract.errors).isNone = false := rfl
+  constructor <;>
+    simp only [requireErrorBoundRun, ha, pure_bind, he, Bool.false_eq_true, ↓reduceIte,
+      List.allM, hd, pure_bind] <;> rfl
+
+/-- A captured bytes argument and a tuple hole use the actual decoder indices.
+The declaration list has the same arity as its three type expressions. -/
+example :
+    let ts : List RawExpr := [.name "uint256", .name "uint256", .name "bytes"]
+    let vs : List (Option (RawTy × String)) :=
+      [some (.named "uint256", "a"), none, some (.named "bytes", "b")]
+    let one := (abiDecodeHeads errorBoundContract "data" ts (.name "data")).2
+    ElabV2.listHeight [.declMemory (.named "bytes") "data" (some (.name "input")),
+        .decl (.named "uint256") "a" (some (one 0)),
+        .declMemory (.named "bytes") "b" (some (one 2))] <
+      ElabV2.stmtHeight (.tupleDecl vs (.call "abi.decode" [.name "input", .tuple ts])) := by
+  exact ElabV3.abiDecode_tupleDecl_height errorBoundContract "data"
+    [.name "uint256", .name "uint256", .name "bytes"] (.name "input")
+    [some (.named "uint256", "a"), none, some (.named "bytes", "b")]
+
+/-- Inline slice views need no data capture. The component and complete
+single-declaration output both strictly decrease the original decode height. -/
+example (C : Contract) (a b c : RawExpr) :
+    let d := RawExpr.call sliceViewName [a, b, c]
+    let ts : List RawExpr := [.name "bytes"]
+    let one := (abiDecodeHeads C "unused" ts d).2 0
+    ElabCallHeight.height one < ElabCallHeight.height (.call "abi.decode" [d, .tuple ts]) ∧
+      ElabV2.listHeight [.declMemory (.named "bytes") "out" (some one)] <
+        ElabV2.stmtHeight (.tupleDecl [some (.named "bytes", "out")]
+          (.call "abi.decode" [d, .tuple ts])) := by
+  constructor
+  · exact ElabV3.abiDecodeHeads_component_lt C "unused" [.name "bytes"]
+      (.call sliceViewName [a, b, c]) 0
+  · exact ElabV3.abiDecode_tupleDecl_height C "unused" [.name "bytes"]
+      (.call sliceViewName [a, b, c]) [some (.named "bytes", "out")]
+
+/-- Tuple assignment keeps a taller left-hand side unchanged: the height
+bound is non-strict, even though its decoder request decreases. This is a
+syntactic stress case, not an assertion that this left-hand side typechecks. -/
+example :
+    let l := RawExpr.call "f" [.call "f" [.call "f" [.call "f" [.name "x"]]]]
+    let one := (abiDecodeHeads errorBoundContract "data" [.name "uint256"] (.name "data")).2 0
+    let out := [RawStmt.declMemory (.named "bytes") "data" (some (.name "input")), .assign l one]
+    let src := RawStmt.tupleAssign [some l] (.call "abi.decode" [.name "input", .tuple [.name "uint256"]])
+    ElabV2.listHeight out ≤ ElabV2.stmtHeight src ∧
+      ElabV2.listHeight out = ElabV2.stmtHeight src := by
+  constructor
+  · exact ElabV3.abiDecode_tupleAssign_height errorBoundContract "data" [.name "uint256"]
+      (.name "input") [some (.call "f" [.call "f" [.call "f" [.call "f" [.name "x"]]]])]
+  · rfl
+
 end Solidity.Examples.ElabTotalMeasureV3

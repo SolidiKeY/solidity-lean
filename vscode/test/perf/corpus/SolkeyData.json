@@ -1,0 +1,296 @@
+[
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyData/ArrayRemoveByShifting.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "ee27bb2a7456855ab177252205c328690e49cca65a9c8eec72730a62bcd64a0f",
+    "fixture": "fixtures/SolkeyData/ArrayRemoveByShifting.sol",
+    "fixtureSha256": "30423e721a6cf8269692639f018172121138816f718650c345e967dd73da2af2",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+      "path": "keyext.solidity.examples/contracts/real-world/ArrayRemoveByShifting.sol",
+      "sha256": "30423e721a6cf8269692639f018172121138816f718650c345e967dd73da2af2",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/ArrayRemoveByShifting.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/real-world/ArrayRemoveByShifting.sol",
+        "sha256": "30423e721a6cf8269692639f018172121138816f718650c345e967dd73da2af2",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/real-world/ArrayRemoveByShifting.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/ArrayRemoveByShifting.sol",
+        "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+        "path": "keyext.solidity.examples/contracts/real-world/ArrayRemoveByShifting.sol",
+        "sha256": "30423e721a6cf8269692639f018172121138816f718650c345e967dd73da2af2",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/ArrayRemoveByShifting.sol",
+        "inputLine": 7
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local source uses contract! spelling and native clauses; cited Solkey already removes require messages, adds loop invariants and expands array literals into delete/push operations. Intrinsic loop obligations remain separate."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyData/ArrayRemoveByShiftingOpen.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "c0c2474d209d07c080b523c4aca2f58d2eb8efe3579884964d7daf2d066da64e",
+    "fixture": "fixtures/SolkeyData/ArrayRemoveByShiftingOpen.sol",
+    "fixtureSha256": "e406e88ae477b523da8037d04d433d3fc28ffdfb5c5e564296f5889913995db5",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+      "path": "keyext.solidity.examples/contracts/real-world/open/ArrayRemoveByShifting.sol",
+      "sha256": "e406e88ae477b523da8037d04d433d3fc28ffdfb5c5e564296f5889913995db5",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/open/ArrayRemoveByShifting.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/real-world/open/ArrayRemoveByShifting.sol",
+        "sha256": "e406e88ae477b523da8037d04d433d3fc28ffdfb5c5e564296f5889913995db5",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/real-world/open/ArrayRemoveByShifting.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/open/ArrayRemoveByShifting.sol",
+        "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+        "path": "keyext.solidity.examples/contracts/real-world/open/ArrayRemoveByShifting.sol",
+        "sha256": "e406e88ae477b523da8037d04d433d3fc28ffdfb5c5e564296f5889913995db5",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/open/ArrayRemoveByShifting.sol",
+        "inputLine": 7
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local source uses contract! spelling and native clauses; the test() function exists in the sibling non-open variant. Published loop invariant is retained and insufficient for the local stated functional specification; no stronger invariant substituted."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyData/ArrayReplaceFromEnd.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "2cf8c10d4b64cb6013bba50c8af847c4b3c976076a0787391b0911f789979d23",
+    "fixture": "fixtures/SolkeyData/ArrayReplaceFromEnd.sol",
+    "fixtureSha256": "08630ae04977bb23ff3123748aaebc2ae563f64f20440d99fbbc3adb777d5fdd",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+      "path": "keyext.solidity.examples/contracts/real-world/ArrayReplaceFromEnd.sol",
+      "sha256": "08630ae04977bb23ff3123748aaebc2ae563f64f20440d99fbbc3adb777d5fdd",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/ArrayReplaceFromEnd.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/real-world/ArrayReplaceFromEnd.sol",
+        "sha256": "08630ae04977bb23ff3123748aaebc2ae563f64f20440d99fbbc3adb777d5fdd",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/real-world/ArrayReplaceFromEnd.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/ArrayReplaceFromEnd.sol",
+        "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+        "path": "keyext.solidity.examples/contracts/real-world/ArrayReplaceFromEnd.sol",
+        "sha256": "08630ae04977bb23ff3123748aaebc2ae563f64f20440d99fbbc3adb777d5fdd",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/ArrayReplaceFromEnd.sol",
+        "inputLine": 10
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local source uses contract! spelling and native clauses; cited Solkey expands array literals into delete/push operations and local calls inline. Source/model equivalence remains unproved."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyData/Enum.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "49a15ebb95b7e0a37420ddb74170b875676e4d59b287d76b2314e012b73501fd",
+    "fixture": "fixtures/SolkeyData/Enum.sol",
+    "fixtureSha256": "1abc0d7058b6f36d3d989f92f4d109a7f74794dac663c420af1d806bf83a5122",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+      "path": "keyext.solidity.examples/contracts/real-world/Enum.sol",
+      "sha256": "1abc0d7058b6f36d3d989f92f4d109a7f74794dac663c420af1d806bf83a5122",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/Enum.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/real-world/Enum.sol",
+        "sha256": "1abc0d7058b6f36d3d989f92f4d109a7f74794dac663c420af1d806bf83a5122",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/real-world/Enum.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/Enum.sol",
+        "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+        "path": "keyext.solidity.examples/contracts/real-world/Enum.sol",
+        "sha256": "1abc0d7058b6f36d3d989f92f4d109a7f74794dac663c420af1d806bf83a5122",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/Enum.sol",
+        "inputLine": 10
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local model represents enum members as uint positions and uses contract! plus native clauses; the named result and function syntax alone do not prove source/model equivalence."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyData/IterableMapping.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "4609bd311daf015a0eea251afa1b43b45c5df5dc628c3601446c198914731c1a",
+    "fixture": "fixtures/SolkeyData/IterableMapping.sol",
+    "fixtureSha256": "635553b780350821c13ff8f8bfc59701ef2a43a0d3c91201e85664f5e3489377",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+      "path": "keyext.solidity.examples/contracts/real-world/IterableMapping.sol",
+      "sha256": "635553b780350821c13ff8f8bfc59701ef2a43a0d3c91201e85664f5e3489377",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/IterableMapping.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/real-world/IterableMapping.sol",
+        "sha256": "635553b780350821c13ff8f8bfc59701ef2a43a0d3c91201e85664f5e3489377",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/real-world/IterableMapping.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/IterableMapping.sol",
+        "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+        "path": "keyext.solidity.examples/contracts/real-world/IterableMapping.sol",
+        "sha256": "635553b780350821c13ff8f8bfc59701ef2a43a0d3c91201e85664f5e3489377",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/IterableMapping.sol",
+        "inputLine": 10
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local native clauses/invariants and intrinsic call representation differ; cited Solkey already merges a library into a contract and inlines library bodies. No independent equivalence proof is supplied."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/SolkeyData/NestedMapping.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "3d873be9557edfb570054655ddff7354a32574edb374687d25d544c1636e2d6c",
+    "fixture": "fixtures/SolkeyData/NestedMapping.sol",
+    "fixtureSha256": "bdbf53566543dc78aedfde4c71591014cc36868b7c4bc16a53216a784eefb0dd",
+    "kind": "pinned-source",
+    "source": {
+      "repository": "https://github.com/SolidiKeY/solkey",
+      "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+      "path": "keyext.solidity.examples/contracts/real-world/NestedMapping.sol",
+      "sha256": "bdbf53566543dc78aedfde4c71591014cc36868b7c4bc16a53216a784eefb0dd",
+      "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/NestedMapping.sol",
+      "trackedCandidate": {
+        "repository": "https://github.com/SolidiKeY/solkey",
+        "revision": "473da8944ca7329e6b76819863591407db26e7ec",
+        "path": "keyext.solidity.examples/real-world/NestedMapping.sol",
+        "sha256": "bdbf53566543dc78aedfde4c71591014cc36868b7c4bc16a53216a784eefb0dd",
+        "trackedPath": "tests/migration/solkey/keyext.solidity.examples/real-world/NestedMapping.sol",
+        "snapshotManifestSha256": "c8d6166c3d728174eded3c3279fe499470f143943877a1307745f7a6b2da1b37"
+      }
+    },
+    "provenance": [
+      {
+        "kind": "historical-citation",
+        "url": "https://raw.githubusercontent.com/SolidiKeY/solkey/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/NestedMapping.sol",
+        "revision": "8f0bb7a56bdc7292240250d93bafe93727ef266b",
+        "path": "keyext.solidity.examples/contracts/real-world/NestedMapping.sol",
+        "sha256": "bdbf53566543dc78aedfde4c71591014cc36868b7c4bc16a53216a784eefb0dd",
+        "snapshotByteIdentity": true
+      },
+      {
+        "kind": "input-citation",
+        "url": "https://github.com/SolidiKeY/solkey/blob/8f0bb7a56bdc7292240250d93bafe93727ef266b/keyext.solidity.examples/contracts/real-world/NestedMapping.sol",
+        "inputLine": 10
+      }
+    ],
+    "transformations": [],
+    "differences": [
+      "Local source uses contract! and native real-world clauses with named result/two-key frames; these differ from the root Mapping specification even where programs correspond."
+    ],
+    "correspondence": "Candidate-only exact pinned Solidity bytes; not a reconstruction of the local contract! adaptation. No complete source/model equivalence established.",
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
+    },
+    "dependencies": [],
+    "issues": []
+  }
+]

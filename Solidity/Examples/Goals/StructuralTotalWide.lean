@@ -1,3 +1,6 @@
+import Solidity.Backend.CompilerTotalWideStructuralCalls
+import Solidity.Backend.CompilerTotalWideStructuralCallsBase
+import Solidity.Backend.CompilerTotalWideStructuralMemoryLoopScopes
 import Solidity.Backend.CompilerTotalWideStructuralCopyConstruction
 import Solidity.Backend.CompilerTotalWideStructuralMemoryLoops
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopy
@@ -1578,5 +1581,245 @@ example (K : AliasEnv) (ann : LoopAnn C Γ) (x : Var) : ¬ ∃ out,
   | finite hs => cases hs
   | loop _ _ hb _ => cases hb with | cons hs _ =>
     cases hs with | declMem _ _ _ _ _ hi => cases hi with | array _ hb => exact Nat.lt_irrefl _ hb
+
+-- Scoped loops accept loops inside blocks while preserving both conditional resource bounds.
+example (ann : LoopAnn C []) :
+    let P : Prog C [] [] := .cons (.block (.cons
+      (.loop ann (.simple (.bool false)) .nil) .nil)) .nil
+    ∃ candidate result, Goals.AcceptedCoverage.candidate .memoryLoopScopes 0 P = some candidate ∧
+      Evm.Compiler.compile 0 (Evm.Frag.init []) P = some result ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused candidate L frame = false ↔
+        Goals.AcceptedCoverage.Fits candidate L frame) ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused result L frame = false ↔
+        Goals.AcceptedCoverage.Fits result L frame) := by
+  dsimp only
+  apply (memoryLoopScopes_total C [] [] 0 _).2
+  exact ⟨_, .cons (.block (.cons (.base (.loop ann (.core (.simple (.bool false)))
+    (.nil _) rfl)) (.nil _))) (.nil _)⟩
+
+-- The overlapping finite representation also compiles through the scoped selector.
+example (b : Nat) (K : AliasEnv) : ∃ out,
+    Evm.Memory.LoopScopes.compileStmt b (.block (.nil : Prog C Γ Γ))
+      (AliasEnv.toFrag Γ K) = some out ∧ out.frag = AliasEnv.toFrag Γ K := by
+  have h := MemoryLoopScopeStmtSyntax.accepts (b := b) _ _ _
+    (.base (.finite (.block (.nil K))) : MemoryLoopScopeStmtSyntax b K
+      (.block (.nil : Prog C Γ Γ)) (AliasEnv.restrict Γ Γ K))
+  simpa only [AliasEnv.restrict, Nat.sub_self, List.drop_zero] using h
+
+-- Scope recursion does not broaden finite loop bodies to nested loops.
+example (b : Nat) (K : AliasEnv) (ann : LoopAnn C Γ) : ¬ ∃ out,
+    Evm.Memory.LoopScopes.compileStmt b
+      (.loop ann (.simple (.bool true)) (.cons (.loop ann (.simple (.bool false)) .nil) .nil))
+      (AliasEnv.toFrag Γ K) = some out := by
+  rintro ⟨out, ho⟩
+  have hs := memoryLoopScopeStmtSyntax_of _ K out ho
+  obtain ⟨L, hs⟩ : ∃ L, MemoryLoopScopeStmtSyntax _ K _ L := ⟨_, hs⟩
+  cases hs with | base hs => cases hs with
+    | finite hs => cases hs
+    | loop _ _ hb _ => cases hb with | cons hs _ => cases hs
+
+example (b : Nat) (P : Prog C Γ Γ) (r)
+    (h : Goals.AcceptedCoverage.candidate .memoryLoopScopes b P = some r) :
+    ∃ L, MemoryLoopScopeProgSyntax b (AliasEnv.initial Γ) P L :=
+  (memoryLoopScopes_domain_iff b P).mpr ⟨r, h⟩
+
+-- Conditional overlap retains mixed aliases in both independently written representations.
+example (b : Nat) : ∃ out,
+    Evm.Memory.LoopScopes.compileStmt b
+      (.ite (.simple (.bool true)) (.nil : Prog C Γ Γ) .nil)
+      (AliasEnv.toFrag Γ [.indexed, .stable]) = some out := by
+  obtain ⟨out, ho, _⟩ := MemoryLoopScopeStmtSyntax.accepts (b := b) _ _ _
+    (.base (.finite (.ite (.core (.simple (.bool true))) (.nil _) (.nil _))) :
+      MemoryLoopScopeStmtSyntax b [.indexed, .stable]
+        (.ite (.simple (.bool true)) (.nil : Prog C Γ Γ) .nil) _)
+  exact ⟨out, ho⟩
+
+example (b : Nat) (ann : LoopAnn C Γ) : ∃ out,
+    Evm.Memory.LoopScopes.compileStmt b
+      (.ite (.simple (.bool true)) (.cons (.loop ann (.simple (.bool false)) .nil) .nil) .nil)
+      (AliasEnv.toFrag Γ [.indexed, .stable]) = some out := by
+  obtain ⟨out, ho, _⟩ := MemoryLoopScopeStmtSyntax.accepts (b := b) _ _ _
+    (.ite (.core (.simple (.bool true)))
+      (.cons (.base (.loop ann (.core (.simple (.bool false))) (.nil _)
+        (by simp only [AliasEnv.restrict, Nat.sub_self, List.drop_zero]))) (.nil _)) (.nil _) :
+      MemoryLoopScopeStmtSyntax b [.indexed, .stable] _ _)
+  exact ⟨out, ho⟩
+
+-- Calls depth zero preserves the exact arbitrary alias list in both directions.
+example (b : Nat) (K : AliasEnv) : ∃ out,
+    Evm.Memory.Calls.compile b (AliasEnv.toFrag Γ K) (.nil : Prog C Γ Γ) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K :=
+  (calls_compile_zero_iff rfl).mp (.zero (.nil K))
+
+-- A real none-return call goes through one expansion level.
+example (b : Nat) (f : Name) : ∃ out,
+    Evm.Memory.Calls.compile b (Evm.Frag.init Γ)
+      (.cons (.call f .nil .none (.nil : Prog C [] [])) .nil) = some out := by
+  rw [calls_compile_eq]
+  change ∃ out, callsAtHeight b 1 _ _ = some out
+  rw [callsAtHeight_succ, callsProgramUsing_cons, callsStatementUsing_call, callsExpandCall_none]
+  exact ⟨_, rfl⟩
+
+-- Supported expansion consumes one level for arbitrary bodies, without a cap.
+example {ps Γf : Ctx} (f : Name) (args : Args C Γ ps) (body : Prog C ps Γf) :
+    sourceCallHeight (Evm.Memory.Calls.expandNone args body) <
+      sourceStatementCallHeight (.call f args .none body) := by
+  rw [sourceCallHeight_expandNone]
+  exact Nat.lt_succ_self _
+
+example {ps Γf : Ctx} (f : Name) (args : Args C Γ ps) (p : PrimTy) (r : Var)
+    (res : Option (Idx Γ (.val p))) (body : Prog C (.val p :: ps) Γf) :
+    sourceCallHeight (Evm.Memory.Calls.expandVal args p r res body) <
+      sourceStatementCallHeight (.call f args (.val p r res) body) := by
+  rw [sourceCallHeight_expandVal]
+  exact Nat.lt_succ_self _
+
+example {ps Γf : Ctx} (f : Name) (args : Args C Γ ps) (R : RefTy) (r : Var)
+    (hd : (Ty.ref R).defaultOkS = true) (hm : (Ty.ref R).mapFree = true)
+    (body : Prog C (.mem R :: ps) Γf) :
+    sourceCallHeight (Evm.Memory.Calls.expandMem args R r hd hm body) <
+      sourceStatementCallHeight (.call f args (.mem R r hd hm) body) := by
+  rw [sourceCallHeight_expandMem]
+  exact Nat.lt_succ_self _
+
+-- Unsupported storage and multiple returns remain refused by the actual selector.
+example (b : Nat) (f : Name) (R : RefTy) (r : Var) :
+    Evm.Memory.Calls.compile b (Evm.Frag.init Γ)
+      (.cons (.call f .nil (.storage R r) (.nil : Prog C [.alias R] [.alias R])) .nil) = none := rfl
+
+example (b : Nat) (f : Name) :
+    Evm.Memory.Calls.compile b (Evm.Frag.init Γ)
+      (.cons (.call f .nil (.rets .nil) (.nil : Prog C [] [])) .nil) = none := rfl
+
+-- Both primitive return destinations use the actual supported expansion.
+example (b : Nat) (f : Name) (r : Var) (res : Option (Idx Γ (.val .uint))) : ∃ out,
+    Evm.Memory.Calls.compile b (Evm.Frag.init Γ)
+      (.cons (.call f .nil (.val .uint r res) (.nil : Prog C [.val .uint] [.val .uint])) .nil) = some out := by
+  rw [calls_compile_eq]
+  change ∃ out, callsAtHeight b 1 _ _ = some out
+  rw [callsAtHeight_succ, callsProgramUsing_cons, callsStatementUsing_call, callsExpandCall_val]
+  cases res <;> exact ⟨_, rfl⟩
+
+-- At depth zero the existing finite-memory certificate enforces the push guard.
+example (b : Nat) (P : Prog C Γ Γ) (out)
+    (hh : sourceCallHeight P = 0) (ho : Evm.Memory.Calls.compile b (Evm.Frag.init Γ) P = some out) :
+    Evm.Prog.pushes P = 0 := by
+  rw [calls_compile_eq, hh] at ho
+  exact calls_zero_pushes_zero ho
+
+-- Refusal persists at every positive expansion depth, not just public sample height.
+example (b n : Nat) (f : Name) (R : RefTy) (r : Var) :
+    callsAtHeight b (n + 1) (Evm.Frag.init Γ)
+      (.cons (.call f .nil (.storage R r) (.nil : Prog C [.alias R] [.alias R])) .nil) = none := by
+  rw [callsAtHeight_succ, callsProgramUsing_cons, callsStatementUsing_call, callsExpandCall_storage]
+  rfl
+
+example (b n : Nat) (f : Name) :
+    callsAtHeight b (n + 1) (Evm.Frag.init Γ)
+      (.cons (.call f .nil (.rets .nil) (.nil : Prog C [] [])) .nil) = none := by
+  rw [callsAtHeight_succ, callsProgramUsing_cons, callsStatementUsing_call, callsExpandCall_rets]
+  rfl
+
+example (f : Name) (r : Var) : ∃ out,
+    Evm.Memory.Calls.compile 1 (Evm.Frag.init Γ)
+      (.cons (.call f .nil (.mem (.array .uint) r rfl rfl)
+        (.nil : Prog C [.mem (.array .uint)] [.mem (.array .uint)])) .nil) = some out := by
+  rw [calls_compile_eq]
+  change ∃ out, callsAtHeight 1 1 _ _ = some out
+  rw [callsAtHeight_succ, callsProgramUsing_cons, callsStatementUsing_call, callsExpandCall_mem]
+  exact ⟨_, rfl⟩
+
+-- Intercepted scopes recursively use the actual successor-depth selector.
+example (b n : Nat) : ∃ out,
+    callsStatementUsing (C := C) b (callsExpandCall b (callsAtHeight b n))
+      (Evm.Frag.init Γ) (.block .nil) = some out := by
+  rw [callsStatementUsing_block, callsProgramUsing_nil]
+  exact ⟨_, rfl⟩
+
+example (b n : Nat) : ∃ out,
+    callsStatementUsing (C := C) b (callsExpandCall b (callsAtHeight b n))
+      (Evm.Frag.init Γ) (.ite (.simple (.bool true)) .nil .nil) = some out := by
+  rw [callsStatementUsing_ite]
+  simp only [callsProgramUsing_nil]
+  exact ⟨_, rfl⟩
+
+-- A genuine source-grammar inhabitant, not syntax reconstructed from compilation.
+private theorem emptyNoneCall (b : Nat) (K : AliasEnv) (f : Name) :
+    MemoryCallsStmtSyntax b 1 K (.call f (.nil : Args C Γ []) .none (.nil : Prog C [] [])) K := by
+  apply MemoryCallsStmtSyntax.none 0 f .nil .nil
+  apply MemoryCallsAtDepthSyntax.zero
+  have hnil : FiniteMemoryProgSyntax b K (.nil : Prog C Γ Γ) K := .nil K
+  simpa only [AliasEnv.restrict, Nat.sub_self, List.drop_zero] using
+    (FiniteMemoryProgSyntax.cons (.block (.cons (.block hnil) (.nil _))) (.nil _))
+
+example (b : Nat) (f : Name) :
+    let P : Prog C Γ Γ := .cons (.call f .nil .none (.nil : Prog C [] [])) .nil
+    ∃ candidate result, Goals.AcceptedCoverage.candidate .memoryCalls b P = some candidate ∧
+      Evm.Compiler.compile b (Evm.Frag.init Γ) P = some result ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused candidate L frame = false ↔
+        Goals.AcceptedCoverage.Fits candidate L frame) ∧
+      (∀ L frame, Backend.Passes.WholeProgram.staticRefused result L frame = false ↔
+        Goals.AcceptedCoverage.Fits result L frame) := by
+  dsimp only
+  apply (memoryCalls_total C Γ Γ b _).2
+  exact ⟨_, .cons 0 (emptyNoneCall b _ f) (.nil 0 _), rfl⟩
+
+-- Exact depth equivalence preserves unreadable and indexed entries beyond the frame.
+example (b : Nat) (f : Name) : ∃ out,
+    callsAtHeight b 1 (AliasEnv.toFrag Γ [.unreadable, .indexed, .stable])
+      (.cons (.call f .nil .none (.nil : Prog C [] [])) .nil) = some out ∧
+      out.frag = AliasEnv.toFrag Γ [.unreadable, .indexed, .stable] :=
+  (memoryCallsAtDepthSyntax_iff).mp (.cons 0 (emptyNoneCall b _ f) (.nil 0 _))
+
+example (b n : Nat) (K : AliasEnv) (P : Prog C Γ Γ) (out)
+    (h : callsAtHeight b n (AliasEnv.toFrag Γ K) P = some out) :
+    MemoryCallsAtDepthSyntax b n K P (AliasEnv.ofFrag out.frag) :=
+  memoryCallsAtDepthSyntax_of P K out h
+
+example (b : Nat) (P : Prog C Γ Γ) (r)
+    (h : Goals.AcceptedCoverage.candidate .memoryCalls b P = some r) :
+    ∃ L, MemoryCallsProgSyntax b (AliasEnv.initial Γ) P L :=
+  (memoryCalls_domain_iff b P).mpr ⟨r, h⟩
+
+-- Memory-return restriction drops private-frame aliases and pushes a stable pointer.
+example (f : Name) (r : Var) : ∃ out,
+    callsAtHeight 1 1 (AliasEnv.toFrag Γ [.indexed, .unreadable])
+      (.cons (.call f .nil (.mem (.array .uint) r rfl rfl)
+        (.nil : Prog C [.mem (.array .uint)] [.mem (.array .uint)])) .nil) = some out ∧
+      out.frag = AliasEnv.toFrag (.mem (.array .uint) :: Γ) [.stable, .indexed, .unreadable] := by
+  apply MemoryCallsAtDepthSyntax.accepts
+  apply MemoryCallsAtDepthSyntax.cons 0
+  · apply MemoryCallsStmtSyntax.mem 0 f .nil (.array .uint) r rfl rfl .nil
+    apply MemoryCallsAtDepthSyntax.zero
+    have hb : FiniteMemoryProgSyntax 1 (.stable :: [.indexed, .unreadable])
+        (.nil : Prog C (.mem (.array .uint) :: Γ) _) (.stable :: [.indexed, .unreadable]) := .nil _
+    simpa only [AliasEnv.restrict, Nat.sub_self, List.drop_zero] using
+      (FiniteMemoryProgSyntax.cons (.declMem _ r none rfl rfl (.array .uint (by decide)))
+        (.cons (.block hb) (.nil _)))
+  · simpa only [AliasEnv.restrict, List.nil_append, List.length_cons, Nat.add_sub_cancel_left,
+      List.drop_succ_cons, List.drop_zero] using
+      (MemoryCallsAtDepthSyntax.nil (C := C) (Γ := .mem (.array .uint) :: Γ) (b := 1)
+        0 [.stable, .indexed, .unreadable])
+
+-- Two nested source calls consume two levels; the inhabitant is built compositionally.
+example (b : Nat) (K : AliasEnv) (f g : Name) : ∃ out,
+    callsAtHeight b 2 (AliasEnv.toFrag Γ K)
+      (.cons (.call f .nil .none (.cons (.call g .nil .none (.nil : Prog C [] [])) .nil)) .nil) = some out ∧
+      out.frag = AliasEnv.toFrag Γ K := by
+  apply MemoryCallsAtDepthSyntax.accepts
+  apply MemoryCallsAtDepthSyntax.cons 1
+  · apply MemoryCallsStmtSyntax.none 1 f .nil _
+    have inner : MemoryCallsAtDepthSyntax b 1 K
+        (.cons (.call g .nil .none (.nil : Prog C [] [])) (.nil : Prog C Γ Γ)) K :=
+      .cons 0 (emptyNoneCall b K g) (.nil 0 K)
+    simpa only [AliasEnv.restrict, Nat.sub_self, List.drop_zero] using
+      (MemoryCallsAtDepthSyntax.cons 0 (.block 0 (.cons 0 (.block 0 inner) (.nil 0 _))) (.nil 0 _))
+  · exact .nil 1 _
+
+-- A memory-return default allocation still refuses base zero.
+example (f : Name) (r : Var) :
+    Goals.AcceptedCoverage.candidate .memoryCalls 0
+      (.cons (.call f (.nil : Args C Γ []) (.mem (.array .uint) r rfl rfl)
+        (.nil : Prog C [.mem (.array .uint)] [.mem (.array .uint)])) .nil) = none := rfl
 
 end Solidity.Examples.Goals.StructuralTotalWide

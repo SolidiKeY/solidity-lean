@@ -606,4 +606,42 @@ example (T : Decode.Tables) (G : Source.Glob assignmentCtx.env) (F : Source.Fr) 
     (((suffixUpdate T .inc).2.val.annotate (fun _ => true)).eval G F 2).run
       (.cons (Source.intWrap Source.IntTy.u8 255) .nil, s) =
       (.error (.revert (Source.panicData .arithmetic)), (.cons (Source.intWrap Source.IntTy.u8 255) .nil, s)) := rfl
+private def deleteEntry : CallSpelling := ⟨"#delete", fun _ => some (.unaryPrefix .delete (.ident "x"))⟩
+private def deletion (T : Decode.Tables) :=
+    (Registered.inferSyntax T [deleteEntry] assignmentCtx "#delete" rawArgs 3 true).get (by
+  have h := Registered.infer_delete (T := T) (R := [deleteEntry]) (Γ := assignmentCtx)
+    (f := "#delete") (raw := rawArgs) (entry := deleteEntry) (n := 2)
+    (lhs := ((Source.LVal.inferN 2 assignmentCtx (.ident "x")).get (by rfl)).2)
+    rfl rfl rfl rfl rfl (fun _ => true) true true
+  simpa only [Option.isSome_map, Option.isSome_some] using congrArg Option.isSome h)
+/-- The actual registered deletion zeroes its local and returns unit, preserving all other state. -/
+example (T : Decode.Tables) (G : Source.Glob assignmentCtx.env) (F : Source.Fr) (s : Source.St assignmentCtx.env) :
+    (((deletion T).2.val.annotate (fun _ => true)).eval G F 2).run
+      (.cons (Source.intWrap Source.IntTy.u8 7) .nil, s) =
+      (.ok Source.RVal.unit, (.cons (Source.intWrap Source.IntTy.u8 0) .nil, s)) := rfl
+/-- Actual mapping refusal is retained even though lvalue lookup succeeds. -/
+example (T : Decode.Tables) :
+    (Registered.inferSyntax T [deleteEntry]
+      (callCtx.push "x" (.mapping (.int Source.IntTy.u256) (.int Source.IntTy.u8)))
+      "#delete" rawArgs 3 true).isNone = true := rfl
+/-- Nonmapping storage-reference locals retain the separate local-reference refusal. -/
+example (T : Decode.Tables) :
+    (Registered.inferSyntax T [deleteEntry]
+      (callCtx.push "x" (.array .storage (.int Source.IntTy.u8) none))
+      "#delete" rawArgs 3 true).isNone = true := rfl
+example {E Γ τ} (checked : Bool) (lhs : LValue E Γ τ) :
+    (Expr.delete checked lhs).mode.child 0 = lhs.mode := (Expr.delete_lvalue checked lhs).2
+/-- Insufficient location fuel prevents deletion effects. -/
+example {E Γ τ} (G : Source.Glob E) (F : Source.Fr) (checked : Bool) (lhs : LValue E Γ τ) :
+    (Expr.delete checked lhs).eval G F 1 none true = Source.EM.halt .timeout := by
+  rw [Expr.eval_delete]
+  rfl
+/-- Source normalizes the sign; raw division may retain a negative denominator. -/
+example : (Source.Q.mk (-1) 2 (by decide)).num * (1 * (-2)) =
+    (1 * 1) * ((Source.Q.mk (-1) 2 (by decide)).den : Int) :=
+  div_cross (a := .ofInt 1) (b := .ofInt (-2)) rfl rfl rfl
+/-- The unreduced raw pair4/2 relates to actual bounded Source2/1 without identifying their fields. -/
+example : (Source.Q.ofInt 2).num * 2 = 4 * ((Source.Q.ofInt 2).den : Int) ∧
+    Nat.gcd (Source.Q.ofInt 2).num.natAbs (Source.Q.ofInt 2).den = 1 :=
+  bounded_cross (a := ⟨4, 2, by decide⟩) rfl rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

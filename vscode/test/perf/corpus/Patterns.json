@@ -1,0 +1,248 @@
+[
+  {
+    "input": "Solidity/Examples/Benchmark/Patterns/CircuitBreaker.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "2399e09d988ecf769e806d52b0e941b74226f4329eabd1fe3da3b85822d840ea",
+    "fixture": "fixtures/Patterns/CircuitBreaker.sol",
+    "fixtureSha256": "dc54351c51a0f861d3e23806f45a68dfe43ab9a4807bbe659b614bde67896fbc",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Patterns/CircuitBreaker.lean",
+      "sha256": "2399e09d988ecf769e806d52b0e941b74226f4329eabd1fe3da3b85822d840ea"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/ConsenSysDiligence/smart-contract-best-practices/blob/f3a9741ce3954a8dac3b3cbdcdafda14d8f4d948/docs/development-recommendations/precautions/circuit-breakers.md"
+      ],
+      "moduleNarrative": "# Patterns benchmark: circuit breaker (emergency stop)\n\nSource: ConsenSys Diligence, Smart Contract Best Practices, \"Circuit Breakers\":\n<https://github.com/ConsenSysDiligence/smart-contract-best-practices/blob/f3a9741ce3954a8dac3b3cbdcdafda14d8f4d948/docs/development-recommendations/precautions/circuit-breakers.md>.\n\nUnlike OpenZeppelin's `Pausable` (`Benchmark/Governance/Pausable.lean`), the\nbreaker is one admin toggle and its modifiers skip the body silently\n(`if (!stopped) _;`) instead of reverting. Changes: the fragment is wrapped in\na contract, the modifiers' `if` bodies are braced, and a constructor `owner = msg.sender;` is added, without which\n`owner` stays `0` and `isAdmin` admits no real caller. The bodies stay\nempty (\"some code\"). Natural `@custom:key` clauses: only the admin flips the\nbreaker; `deposit` and `withdraw` never change it or the admin.\n\nVerdicts: constructor, toggleContractActive, deposit, withdraw proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "CircuitBreaker: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "CircuitBreaker",
+        "line": 23
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Patterns/CommitReveal.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "489d00a6423cd86569d760c4b9070a53fc983b93e63659017156ae741dad6aa4",
+    "fixture": "fixtures/Patterns/CommitReveal.sol",
+    "fixtureSha256": "e833ec66b2d0a4425f76fc7e422ec437e15bc266649770a5f5c017d1a56cf635",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Patterns/CommitReveal.lean",
+      "sha256": "489d00a6423cd86569d760c4b9070a53fc983b93e63659017156ae741dad6aa4"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/Cyfrin/solidity-by-example.github.io/blob/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/hacks/front-running/PreventFrontRunning.sol"
+      ],
+      "moduleNarrative": "# Patterns benchmark: commit-reveal\n\nSource: Solidity by Example, \"Front Running\", `SecuredFindThisHash`, pinned revision:\n<https://github.com/Cyfrin/solidity-by-example.github.io/blob/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/hacks/front-running/PreventFrontRunning.sol>.\n\nChanges: none but the spelling of `contract!{ \u2026 }`; messages are dropped and\n`revert(\"\u2026\")` is `revert();` by elaboration. Natural `@custom:key`\nclauses: one commit per account, stamped with the time; a reveal in a later\nblock, matching the commitment, ends the game for the revealer.\n\nVerdicts: constructor, commitSolution proved; getMySolution's guard proved,\nits returns unspecified (an unnamed tuple cannot be named by a clause); revealSolution unknown."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "SecuredFindThisHash: Preserved 8 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "SecuredFindThisHash",
+        "line": 21
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Patterns/Mutex.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "f9182aa04ae192329ad1c09d6ac58ab468701125650e69e4fce3b810fe23c918",
+    "fixture": "fixtures/Patterns/Mutex.sol",
+    "fixtureSha256": "c3d8a672630144d7aa6a55dc67b58a02d6a21e8e7f00889360ad6992cbecefdc",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Patterns/Mutex.lean",
+      "sha256": "f9182aa04ae192329ad1c09d6ac58ab468701125650e69e4fce3b810fe23c918"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/Cyfrin/solidity-by-example.github.io/blob/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/hacks/re-entrancy/ReEntrancy.sol",
+        "https://github.com/Cyfrin/solidity-by-example.github.io/blob/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/hacks/re-entrancy/ReEntrancyGuard.sol"
+      ],
+      "moduleNarrative": "# Patterns benchmark: hand-written mutex guard\n\nSources: Solidity by Example, \"Re-Entrancy\", pinned revision: the guard\n<https://github.com/Cyfrin/solidity-by-example.github.io/blob/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/hacks/re-entrancy/ReEntrancyGuard.sol>\napplied, as the page's preventative technique says, to its `EtherStore`\n<https://github.com/Cyfrin/solidity-by-example.github.io/blob/5bcdca0239409d7336a07b66a6fca8d0bcc710e6/contracts/src/hacks/re-entrancy/ReEntrancy.sol>.\n\nChanges: the two contracts are one (the guard's `locked` and `noReentrant`\nbeside `EtherStore`), `withdraw` carries `noReentrant`, and\n`msg.sender.call` is `payable(msg.sender).call`. Messages are dropped by\nelaboration. Natural `@custom:key` clauses: `withdraw` starts unlocked,\nreleases the lock, clears the caller's balance and pays it; `deposit` credits\nit. In this model `call{value: \u2026}` books the payment and runs no recipient code,\nso re-entry is not exercised and the lock clauses state the guard's discipline\nonly.\n\nVerdicts: deposit, withdraw (by `sol_auto`), getBalance proved."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "EtherStore: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "EtherStore",
+        "line": 26
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Patterns/RateLimiter.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "094d586afcf88ff4d71f0bdc70f350cccb2694927f5d3be884ada6a07eb1f4d7",
+    "fixture": "fixtures/Patterns/RateLimiter.sol",
+    "fixtureSha256": "44ef1d15894516f18052ea7b7fca4444c1a92f85ceafb31dfa6669cf9907a2c0",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Patterns/RateLimiter.lean",
+      "sha256": "094d586afcf88ff4d71f0bdc70f350cccb2694927f5d3be884ada6a07eb1f4d7"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/ConsenSysDiligence/smart-contract-best-practices/blob/f3a9741ce3954a8dac3b3cbdcdafda14d8f4d948/docs/development-recommendations/precautions/rate-limiting.md"
+      ],
+      "moduleNarrative": "# Patterns benchmark: rate limiter per period\n\nSource: ConsenSys Diligence, Smart Contract Best Practices, \"Rate Limiting\":\n<https://github.com/ConsenSysDiligence/smart-contract-best-practices/blob/f3a9741ce3954a8dac3b3cbdcdafda14d8f4d948/docs/development-recommendations/precautions/rate-limiting.md>.\n\nChanges: the fragment is wrapped in a contract; `block.number` is\n`block.timestamp` (this model has no block number, so a period is measured\nin seconds, not blocks; under 0.8 checked arithmetic the addition reverts on\noverflow, so the source's `require(totalAmount >= \u2026)` can no longer fail); the pre-0.7 `constructor(\u2026) public` drops\n`public`, the messages take double quotes,\n`updatePeriod` is declared before its caller (this model inlines a call to an\nearlier function) and `msg.sender.transfer` is `payable(msg.sender).transfer`.\nNatural `@custom:key` clauses: after a withdrawal the period's total stays\nbelow the limit, the period rolls over when it has ended, and the caller is paid.\n\nVerdicts: constructor proved; withdraw unknown. `updatePeriod` is internal\nand inlined, with no clause of its own."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "RateLimiter: Preserved 5 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "RateLimiter",
+        "line": 26
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Patterns/StateMachine.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "2a9741e502ccf32b6f5b682d5d2d8e13bd925886a597598234c8d98c3c059908",
+    "fixture": "fixtures/Patterns/StateMachine.sol",
+    "fixtureSha256": "d8868d9929f865b786c13422e4e61e3e8e036b9ce471bf39270f40c62f8839aa",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Patterns/StateMachine.lean",
+      "sha256": "2a9741e502ccf32b6f5b682d5d2d8e13bd925886a597598234c8d98c3c059908"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/ethereum/solidity/blob/v0.8.28/docs/common-patterns.rst"
+      ],
+      "moduleNarrative": "# Patterns benchmark: explicit state machine\n\nSource: Solidity documentation v0.8.28, Common Patterns, \"State Machine\":\n<https://github.com/ethereum/solidity/blob/v0.8.28/docs/common-patterns.rst>.\n\nChanges: none but the spelling of `contract!{ \u2026 }` (each unbraced `if` body\nbraced); the error and comments are\ndropped by elaboration. Stage members are their positions (0 to 4); a clause spells `10 days`\nas `864000` and `12 days` as `1036800` seconds.\nNatural `@custom:key` clauses: each function runs only at its stage (after the\ntimed transitions), and the stage only moves forward (`stage >= \\old(stage)`);\n`bid` and `reveal` also state the deadline that has not passed.\n\nVerdicts: g, h, i proved; bid, reveal unknown. `nextStage` is internal and\ninlined, with no clause of its own."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "StateMachine: Preserved 5 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "StateMachine",
+        "line": 24
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Patterns/TwoStepOwnership.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "d340ab400f6d3c85ebb0fec3446d8fdc2c943fc36ccd8a2312dfeee00a8bd9ad",
+    "fixture": "fixtures/Patterns/TwoStepOwnership.sol",
+    "fixtureSha256": "c6277669afc7d260390eb6afa2cbe1e305be456a9d62f4c6dbb6e0c1280315e7",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Patterns/TwoStepOwnership.lean",
+      "sha256": "d340ab400f6d3c85ebb0fec3446d8fdc2c943fc36ccd8a2312dfeee00a8bd9ad"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/compound-finance/compound-protocol/blob/a3214f67b73310d547e00fc578e8355911c9d376/contracts/Unitroller.sol"
+      ],
+      "moduleNarrative": "# Patterns benchmark: two-step ownership handover\n\nSource: Compound Protocol, `Unitroller.sol` (`_setPendingAdmin`,\n`_acceptAdmin`), pinned revision:\n<https://github.com/compound-finance/compound-protocol/blob/a3214f67b73310d547e00fc578e8355911c9d376/contracts/Unitroller.sol>.\n\nNot OpenZeppelin's `Ownable2Step`: a failed check returns an error code\ninstead of reverting. Changes: only the admin handover of `Unitroller` is\nkept (no implementation slot or delegation); `fail(Error.UNAUTHORIZED, \u2026)`,\nwhich logs and returns the code, is `return uint(Error.UNAUTHORIZED);`\n(`1`; the error enum keeps only its first two members, with their values), and the events are dropped by elaboration. Natural `@custom:key`\nclauses: a nomination succeeds for the admin only, acceptance for the nominee\nonly, and a failed call changes nothing.\n\nVerdicts: constructor, _setPendingAdmin, _acceptAdmin proved (the last by\n`sol_auto`: `sol_prove` alone leaves the short-circuit `||` leaf)."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Unitroller: Preserved 6 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "Unitroller",
+        "line": 25
+      }
+    ]
+  },
+  {
+    "input": "Solidity/Examples/Benchmark/Patterns/Withdrawal.lean",
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "4562dc59d12ae86177fe5b77e69872206b2f52c2c36fd9bf9af79ab9c1aa71ce",
+    "fixture": "fixtures/Patterns/Withdrawal.sol",
+    "fixtureSha256": "3b565147cabcc51aa361ea29ce3d13ea156fb3b1fabccbc11268c9d31dcb8864",
+    "kind": "reconstructed",
+    "source": {
+      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+      "path": "Solidity/Examples/Benchmark/Patterns/Withdrawal.lean",
+      "sha256": "4562dc59d12ae86177fe5b77e69872206b2f52c2c36fd9bf9af79ab9c1aa71ce"
+    },
+    "provenance": {
+      "basis": "Local Lean contract DSL, not replacement upstream Solidity",
+      "urls": [
+        "https://github.com/ethereum/solidity/blob/v0.8.28/docs/common-patterns.rst"
+      ],
+      "moduleNarrative": "# Patterns benchmark: pull-payment withdrawal\n\nSource: Solidity documentation v0.8.28, Common Patterns, \"Withdrawal from\nContracts\" (`WithdrawalContract`):\n<https://github.com/ethereum/solidity/blob/v0.8.28/docs/common-patterns.rst>.\n\nChanges: none but the spelling of `contract!{ \u2026 }` (the unbraced `if` body\nbraced); the error is dropped by\nelaboration and `revert NotEnoughEther()` is `revert();`. `transfer` uses\nthis model's payment semantics. Natural `@custom:key` clauses: an outbid\nrichest is credited, not paid; a withdrawal clears the caller's credit and pays\nit (the ledger `net(a)` counts what `a` paid in, so a payment lowers it).\n\nVerdicts: constructor and withdraw proved; becomeRichest unknown."
+    },
+    "transformations": [
+      "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "WithdrawalContract: Preserved 6 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+    ],
+    "originalEquivalence": {
+      "status": "UNVERIFIABLE",
+      "reason": "No frozen original Solidity bytes or equivalence proof; reconstructed local DSL is explicitly an adaptation and not an original-source claim."
+    },
+    "contractDefinitions": [
+      {
+        "name": "WithdrawalContract",
+        "line": 23
+      }
+    ]
+  }
+]
