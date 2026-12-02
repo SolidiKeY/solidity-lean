@@ -5,7 +5,7 @@ import Solidity.Goals.IntrinsicSession
 import Solidity.Goals.IntrinsicStorage
 
 /-!
-# The lowering shrink goal (H517)
+# The lowering shrink goal
 
 * `loweringBySimulation` (`Solidity.Correctness.Lowering.Sim.lowering_producer`):
   ONE forward simulation diagram over the actual production lowering
@@ -16,7 +16,7 @@ import Solidity.Goals.IntrinsicStorage
   stuttering, progress, source determinacy, a backward diagram, fresh-state
   soundness and coverage of every fragment production run.
 
-Session level (H556 option A, sg1-restate-lowering-goal): for the same
+Session level (option A, sg1-restate-lowering-goal): for the same
 diagram, `Shrink.Lowering.SessionLift` (`Goals/LoweringSession.lean`) lifts it
 to the actual Source session semantics (`sourceLangEvents`) and the concrete
 intrinsic session semantics (`IntrinsicSession.spec F`, every `F`): a lowered
@@ -52,7 +52,7 @@ open Solidity.Goal
 
 /-- Production lowering on t0's fragment by one simulation diagram, under the
 production fresh-name policy, lifted to the intrinsic session semantics
-(H556 option A). -/
+(option A). -/
 @[goal Solidity.Correctness.Lowering.Sim.lowering_producer "ls3-lowering-compose" ←
     intrinsicSessionSemantics intrinsicStorageAccounting]
 def loweringBySimulation : Prop :=
