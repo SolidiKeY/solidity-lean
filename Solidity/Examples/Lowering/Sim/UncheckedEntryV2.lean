@@ -20,6 +20,16 @@ example [FreshNames] (C : Contract) (e : RawExpr)
           pure (((mapCapture f keep pre, raw), st'), memo')) :=
   captureMapped_run _ _ _ _ _ _
 
+/-- Keeping the original capture suffix preserves every admitted chain context. -/
+example {C : Contract} [FreshNames]
+    (f : (Γ : NCtx) → (p : PrimTy) → Val C Γ.ctx p → Val C Γ.ctx p)
+    (pre : SProg C) (ns : List Var) (Δ : Ctx) (out : Blk C Δ)
+    (h : SProg.chain ns Δ pre = .ok out) :
+    ∃ code : Prog C Δ out.1,
+      SProg.chain ns Δ (mapCapture f true pre) = .ok ⟨out.1, code⟩ :=
+  mapCapture_chain f pre ns Δ out h
+
+
 -- Complete default action: return/error and both state layers, without input restrictions.
 example [FreshNames] (C : Contract) (rc : ElabRec C) (e : RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :

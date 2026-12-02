@@ -239,6 +239,70 @@ theorem captureMapped_run
     (((captureMapped f keepSuffix action).run sc).run st).run memo =
       (do let (((pre, e), st'), memo') ← ((action.run sc).run st).run memo
           pure (((mapCapture f keepSuffix pre, e), st'), memo')) := rfl
+section Placement
+variable [FreshNames]
+
+private theorem decl_initializer_place (Γ : NCtx) (p : PrimTy) (x : Var)
+    (v w : Val C Γ.ctx p) (ns : List Var) (Δ : Ctx)
+    (r : (Δ' : Ctx) × Stmt C Δ Δ')
+    (h : (SStmt.of Γ (.declLocal p x (some v))).place ns Δ = .ok r) :
+    ∃ r', (SStmt.of Γ (.declLocal p x (some w))).place ns Δ = .ok r' ∧
+      r'.1 = r.1 ∧ r'.2.outNames ns = r.2.outNames ns := by
+  unfold SStmt.place at h ⊢
+  split at h
+  · rename_i hΓ
+    rw [dif_pos hΓ]
+    rcases hΓ with ⟨hΔ, hns⟩
+    subst Δ
+    cases h
+    exact ⟨_, rfl, rfl, rfl⟩
+  · rename_i hΓ
+    rw [dif_neg hΓ]
+    split at h
+    · rename_i th hth
+      rw [hth]
+      cases h
+      exact ⟨_, rfl, rfl, rfl⟩
+    · cases h
+private theorem decl_initializer_chain (Γ : NCtx) (p : PrimTy) (x : Var)
+    (v w : Val C Γ.ctx p) (ns : List Var) (Δ : Ctx) (rest : SProg C) (out : Blk C Δ)
+    (h : SProg.chain ns Δ (.of Γ (.declLocal p x (some v)) :: rest) = .ok out) :
+    ∃ code : Prog C Δ out.1,
+      SProg.chain ns Δ (.of Γ (.declLocal p x (some w)) :: rest) = .ok ⟨out.1, code⟩ := by
+  cases hp : (SStmt.of Γ (.declLocal p x (some v))).place ns Δ with
+  | error err => simp only [SProg.chain, hp, bind, Except.bind] at h; cases h
+  | ok r =>
+    obtain ⟨r', hp', hc, hn⟩ := decl_initializer_place Γ p x v w ns Δ r hp
+    rcases r with ⟨Δ₁, s₁⟩
+    rcases r' with ⟨Δ₂, s₂⟩
+    dsimp at hc hn
+    subst Δ₂
+    cases ht : SProg.chain (s₁.outNames ns) Δ₁ rest with
+    | error err => simp only [SProg.chain, hp, ht, bind, Except.bind] at h; cases h
+    | ok tail =>
+      rcases tail with ⟨Δf, P⟩
+      simp only [SProg.chain, hp, ht, pure, bind, Except.bind] at h
+      cases h
+      refine ⟨.cons s₂ P, ?_⟩
+      simp only [SProg.chain, hp', hn, ht, pure, bind, Except.bind, Except.pure]
+/-- Retaining the suffix preserves every successful chain's output context. -/
+theorem mapCapture_chain
+    (f : (Γ : NCtx) → (p : PrimTy) → Val C Γ.ctx p → Val C Γ.ctx p)
+    (pre : SProg C) (ns : List Var) (Δ : Ctx) (out : Blk C Δ)
+    (h : SProg.chain ns Δ pre = .ok out) :
+    ∃ code : Prog C Δ out.1,
+      SProg.chain ns Δ (mapCapture f true pre) = .ok ⟨out.1, code⟩ := by
+  cases pre with
+  | nil => exact ⟨out.2, h⟩
+  | cons s rest =>
+    rcases s with ⟨Γ, Δ', stmt⟩
+    cases stmt <;> try exact ⟨out.2, h⟩
+    case declLocal p x init =>
+      cases init with
+      | none => exact ⟨out.2, h⟩
+      | some v => exact decl_initializer_chain Γ p x v (f Γ p v) ns Δ rest out h
+end Placement
+
 end CaptureMap
 
 section
