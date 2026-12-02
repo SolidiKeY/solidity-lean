@@ -4,7 +4,7 @@ import Solidity.Semantics.RunFuel
 import Solidity.Backend.AbiWorld.PublicCompilerTotal
 
 /-!
-# Lowering-by-simulation vocabulary (H517, H666)
+# Lowering-by-simulation vocabulary
 
 The diagram vocabulary `loweringBySimulation` (`Goals/LoweringSim.lean`) is
 stated over; no goal here.

@@ -8,7 +8,7 @@ import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.AuditData
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
 
-/-! Reviewed goal-statement pins, recomputed during elaboration (H503). -/
+/-! Reviewed goal-statement pins, recomputed during elaboration. -/
 
 #goal_pin Solidity.Goals.lowerLoopsCorrect "H503" gp_bytes
   98 194 226 172 88 76 241 152
