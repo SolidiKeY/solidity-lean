@@ -7,7 +7,7 @@ import Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
 
 /-! Structural accepted-language totality, separate from the frozen recognizer
-preimage theorem. Each domain below is independent source syntax. H1658 retains
+preimage theorem. Each domain below is independent source syntax. This retains
 unconditional acceptance and exact conditional resource boundaries for both the
 candidate and selected compilation, without requiring those boundaries as premises. -/
 namespace Solidity.Goals.StructuralCoverage

@@ -5,7 +5,7 @@ import Solidity.Backend.Passes.WholeProgram.Refusal
 /-! Exact accepted-language coverage of the eleven public compiler branches.
 The domains are recognizer preimages, not arbitrary correctness certificates.
 They retain the base: allocation recognition can require a positive base.
-H1658: acceptance is unconditional on numeric resource bounds; static refusal
+Acceptance is unconditional on numeric resource bounds; static refusal
 is characterized exactly, rather than claimed absent for arbitrary frames. -/
 
 namespace Solidity.Goals.AcceptedCoverage
