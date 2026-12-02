@@ -1126,6 +1126,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.JumpFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.LocalCoordinates
 import Solidity.Backend.Passes.Bytes.FullMachine.LocalFrame
 import Solidity.Backend.Passes.Bytes.FullMachine.LocalFrameBase
+import Solidity.Backend.Passes.Bytes.FullMachine.LocalInputStoreRead
 import Solidity.Backend.Passes.Bytes.FullMachine.LoopTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Memory
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryReads
@@ -2222,6 +2223,7 @@ import Solidity.Correctness.Elab.Congruence
 import Solidity.Correctness.Elab.HashCongruence
 import Solidity.Correctness.Elab.HoistArithmeticCongruence
 import Solidity.Correctness.Elab.HoistArrayCongruence
+import Solidity.Correctness.Elab.HoistArrayMeasure
 import Solidity.Correctness.Elab.HoistBasicCongruence
 import Solidity.Correctness.Elab.HoistBranchCongruence
 import Solidity.Correctness.Elab.HoistCongruence
@@ -4026,6 +4028,7 @@ import Solidity.Source.Agreement.PrimitiveSlotAssign
 import Solidity.Source.Agreement.PrimitiveSlotReverse
 import Solidity.Source.Agreement.PrimitiveTypes
 import Solidity.Source.AssumptionV2.Execution
+import Solidity.Source.AssumptionV2.LoopTraversal
 import Solidity.Source.AssumptionV2.Provenance
 import Solidity.Source.AssumptionV2.Recursive
 import Solidity.Source.AssumptionV2.Stability
