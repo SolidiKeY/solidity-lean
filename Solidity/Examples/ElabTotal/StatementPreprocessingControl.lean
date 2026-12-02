@@ -185,4 +185,61 @@ example :
     (fun x y h => by simpa using ElabV3.orderNamed_height namedFuns x y h)
   simpa using height
 
+section UncheckedPush
+
+local instance : FreshNames := .ofPrefixes "tmp" "ref" "idx" "mref"
+
+private def pushContract : Contract := {
+  vars := [("small", .ref (.array (.prim .uint)))], widths := [("small[]", 8)]
+}
+
+private def smallPath : TExpr pushContract [] :=
+  .path (.ref (.array (.prim .uint))) (.loc (.root "small" rfl))
+
+/-- The selected `uint8[]` subtraction arm pushes `255` and leaves the
+state and memo intact. Its exact continuation receives the same raw list. -/
+example (sc : ElabScope) (counter : Nat) (memo : CallMemo) :
+    let b := RawExpr.name "small"
+    let xs := [RawStmt.call (.field b "push") [.num 255]]
+    let emit : List RawStmt → ElabM (List RawStmt) := fun ss => pure (ss ++ ss)
+    let push := ElabAgree.uncheckedPushList pushContract .sub b (.num 1)
+    push sc ([], counter) memo = .ok ((xs, ([], counter)), memo) ∧
+      ElabAgree.UncheckedPushPayload b (.num 1) xs ∧
+      (push >>= emit) sc ([], counter) memo = .ok ((xs ++ xs, ([], counter)), memo) := by
+  intro b xs emit push
+  let atState (m : ElabM (List RawStmt)) := m sc ([], counter) memo
+  have found : synth pushContract [] b = .ok smallPath := by
+    change synth pushContract [] (.name "small") = _
+    rw [synth]
+    rfl
+  have runSynth : synthM pushContract b sc ([], counter) memo =
+      .ok ((⟨[], smallPath⟩, ([], counter)), memo) := by
+    change ((ElabM.lift (synth pushContract [] b) >>= fun t =>
+      (pure ⟨[], t⟩ : ElabM ((Γ : NCtx) × TExpr pushContract Γ.ctx))) sc ([], counter) memo) = _
+    rw [found]
+    rfl
+  have bindSynth (next : ((Γ : NCtx) × TExpr pushContract Γ.ctx) → ElabM (List RawStmt)) :
+      atState (synthM pushContract b >>= next) = atState (next ⟨[], smallPath⟩) := by
+    change (do let ((v, st), m) ← synthM pushContract b sc ([], counter) memo
+               next v sc st m) = _
+    rw [runSynth]
+    rfl
+  have bindCtx (next : ECtx → ElabM (List RawStmt)) :
+      atState (ctx >>= next) = atState (next []) := rfl
+  have width : widthIn pushContract [] (.index b (.num 0)) = 8 := by decide
+  have applyArm (sink : List RawStmt → ElabM (List RawStmt)) :
+      atState (push >>= sink) = atState (sink xs) := by
+    have arm := ElabAgree.uncheckedPushList_bind pushContract .sub b (.num 1) sink
+    refine (congrArg atState arm).trans ?_
+    rw [bindSynth]
+    simp only [smallPath, PrimTy.isNumeric, if_true, pure_bind, bind_pure]
+    rw [bindCtx, width]
+    rfl
+  have run : push sc ([], counter) memo = .ok ((xs, ([], counter)), memo) := by
+    simpa only [atState, bind_pure] using applyArm pure
+  exact ⟨run, ElabAgree.uncheckedPushList_observed pushContract .sub b (.num 1)
+    sc ([], counter) memo xs ([], counter) memo run, (applyArm emit).trans rfl⟩
+
+end UncheckedPush
+
 end Solidity.Examples.ElabTotal.StatementPreprocessingControl
