@@ -831,6 +831,156 @@ theorem inferN_builtin {Γ : Source.Ctx} {n f args σs b τ feature}
 
 
 
+/-- A positional call retains every successful child carrier and uses actual
+Source argument inference and builtin guards. The callback equation is one node,
+not a parent normalization or inference certificate; its original fuel is kept. -/
+theorem orderNamed_call_builtin_infer_eval (C : Contract)
+    {funs f args σs b τ feature n} (pairs : List (RawExpr × Syn .expr))
+    {da : Source.TypedArgs Γ (pairs.foldr (fun p ts => .cons p.2 ts) .nil) σs}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok (pairs.map Prod.fst))
+    (unclaimed : R.claims f = false)
+    (carriers : ∀ i : Fin pairs.length, Input T R C (pairs[i]).1 (pairs[i]).2)
+    (inference : Source.TypedArgs.inferN n Γ
+      (pairs.foldr (fun p ts => .cons p.2 ts) .nil) = some ⟨σs, da⟩)
+    (resolved : Γ.resolve f = some (.builtin b)) (admitted : b.status = .admitted feature)
+    (callType : b.callTy Γ.isBase Γ.mapFree σs = some τ)
+    (argumentMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let ts := pairs.foldr (fun p ts => .cons p.2 ts) .nil
+    let dt : Typed Γ (.call (.ident f) (.positional ts)) τ :=
+      .builtinCall resolved admitted da callType
+    let built := AnnotatedExpr.Expr.builtin ambient b ⟨da.toR, argumentMode⟩ callType
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f (pairs.map Prod.fst)) ∧
+      Nonempty (Input T R C (.call f (pairs.map Prod.fst)) (.call (.ident f) (.positional ts))) ∧
+      Typed.inferN (n + 1) Γ (.call (.ident f) (.positional ts)) = some ⟨τ, dt⟩ ∧
+      built.erase = dt.toR ∧ built.mode [] = ambient ∧
+      (∀ path, built.mode (0 :: path) = argumentMode path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ
+          (AnnotatedExpr.evalBuiltin G {F with checked := ambient} fuel argumentMode
+            b da.toR τ plan known)) := by
+  dsimp only
+  refine ⟨?_, ⟨.call f unclaimed carriers⟩,
+    inferN_builtin inference resolved admitted callType, rfl, rfl, (fun _ => rfl), ?_⟩
+  · rw [orderNamed_children step]
+    simp only [descend, children, bind, pure, Except.bind, Except.pure]
+  · intro G F fuel plan known
+    exact AnnotatedExpr.Expr.eval_builtin G F fuel ambient b _ callType plan known
+
+/-- Positional internal construction from actual child carriers, argument inference
+and real selection guards; converted occurrences and full helper EM are retained. -/
+theorem orderNamed_call_internal_infer_eval (C : Contract)
+    {funs f args es ts σs n ps rs}
+    {da : Source.TypedArgs Γ ts σs} {fd : Source.Decl}
+    (pairs : List (RawExpr × Syn .expr))
+    (values : pairs.map Prod.fst = es)
+    (terms : pairs.foldr (fun p ts => .cons p.2 ts) .nil = ts)
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (unclaimed : R.claims f = false)
+    (carriers : ∀ i : Fin pairs.length, Input T R C (pairs[i]).1 (pairs[i]).2)
+    (inference : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (selected : (Γ.functions f).filter (CalleeSelection.fits Γ σs) = [fd])
+    (signature : fd.fnSig Γ.env = some (ps, rs))
+    (argumentMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let fit : Source.argsFit Γ.isBase Γ.mapFree σs ps = true := by
+      have hp := Source.mem_of_filter_eq selected
+      simpa only [CalleeSelection.fits, signature] using hp
+    let converted := da.toR.convert ps fit
+    let dt := CalleeSelection.typedCall da selected signature
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (STy.ret rs) :=
+      ⟨.call fd signature converted, AnnotatedExpr.Mode.node ambient (fun _ => argumentMode)⟩
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      Nonempty (Input T R C (.call f es) (.call (.ident f) (.positional ts))) ∧
+      Typed.inferN (n + 1) Γ (.call (.ident f) (.positional ts)) = some ⟨STy.ret rs, dt⟩ ∧
+      built.erase = dt.toR ∧
+      (∀ path, built.mode (0 :: path) = argumentMode path) ∧
+      (∀ path σ (e : Source.RExpr Γ.env Γ.tys σ),
+        (AnnotatedExpr.Term.convArgs converted).at path = some (.expr e) ↔
+          (AnnotatedExpr.Term.args da.toR).at path = some (.expr e)) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known (STy.ret rs) (do
+          let vs ← AnnotatedExpr.evalConvArgs G {F with checked := ambient} fuel
+            argumentMode converted plan known
+          let (r, _) ← Source.EM.sub (Source.L0 Γ.env)
+            (Source.callInternal G {F with checked := ambient} fuel fd vs rs plan known)
+          pure r)) := by
+  have inputs : Nonempty (Input T R C (.call f es) (.call (.ident f) (.positional ts))) := by
+    rw [← values, ← terms]
+    exact ⟨.call f unclaimed carriers⟩
+  have run : (.call f args : RawExpr).orderNamed funs = .ok (.call f es) := by
+    rw [orderNamed_children step]
+    simp only [descend, children, bind, pure, Except.bind, Except.pure]
+  dsimp only
+  have member : fd ∈ (Γ.functions f).filter (CalleeSelection.fits Γ σs) :=
+    selected.symm ▸ List.mem_cons_self
+  have inferred := (CalleeInference.inferN_call_dispatch inference
+    (CalleeInference.notOther_of_functions (List.mem_filter.mp member).1)).trans
+      (CalleeSelection.inferCall_selected da selected signature)
+  refine ⟨run, inputs, inferred, rfl, (fun _ => rfl), ?_, ?_⟩
+  · intro path σ e
+    exact AnnotatedExpr.Term.convert_occurrence da.toR _ path e
+  · intro G F fuel plan known
+    rfl
+
+
+/-- Positional struct construction from actual child carriers, argument inference
+and real selection guards; converted occurrences and full helper EM are retained. -/
+theorem orderNamed_call_struct_infer_eval (C : Contract)
+    {funs f args es ts σs n dn fs}
+    {da : Source.TypedArgs Γ ts σs}
+    (pairs : List (RawExpr × Syn .expr))
+    (values : pairs.map Prod.fst = es)
+    (terms : pairs.foldr (fun p ts => .cons p.2 ts) .nil = ts)
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (unclaimed : R.claims f = false)
+    (carriers : ∀ i : Fin pairs.length, Input T R C (pairs[i]).1 (pairs[i]).2)
+    (inference : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (conversion : Γ.convTarget f = none) (selected : Γ.structOf f = some dn)
+    (fields : Γ.env.structFields dn .memory = some fs)
+    (fit : Source.argsFit Γ.isBase Γ.mapFree σs (fs.map Prod.snd) = true)
+    (argumentMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.call (.ident f) (.positional ts)) (.struct .memory dn) :=
+      .structNew selected fields da fit
+    let converted := da.toR.convert (fs.map Prod.snd) fit
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.struct .memory dn) :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => argumentMode)⟩
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      Nonempty (Input T R C (.call f es) (.call (.ident f) (.positional ts))) ∧
+      Typed.inferN (n + 1) Γ (.call (.ident f) (.positional ts)) = some ⟨_, dt⟩ ∧
+      (∀ path, built.mode (0 :: path) = argumentMode path) ∧
+      (∀ path σ (e : Source.RExpr Γ.env Γ.tys σ),
+        (AnnotatedExpr.Term.convArgs converted).at path = some (.expr e) ↔
+          (AnnotatedExpr.Term.args da.toR).at path = some (.expr e)) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known =
+          Source.withLibraryCalldata known (.struct .memory dn) (do
+            let vs ← AnnotatedExpr.evalConvArgs G {F with checked := ambient} fuel
+              argumentMode converted plan known
+            let values ← Source.fieldsOf vs (Γ.env.layout.fields dn)
+            pure (.val (← Source.allocRef (Source.Data.struct values))))) := by
+  have inputs : Nonempty (Input T R C (.call f es) (.call (.ident f) (.positional ts))) := by
+    rw [← values, ← terms]
+    exact ⟨.call f unclaimed carriers⟩
+  have run : (.call f args : RawExpr).orderNamed funs = .ok (.call f es) := by
+    rw [orderNamed_children step]
+    simp only [descend, children, bind, pure, Except.bind, Except.pure]
+  dsimp only
+  refine ⟨run, inputs, inferN_structNew inference conversion selected fields fit,
+    (fun _ => rfl), ?_, ?_⟩
+  · intro path σ e
+    exact AnnotatedExpr.Term.convert_occurrence da.toR _ path e
+  · intro G F fuel plan known
+    rfl
+
+
 /-- Named ordering followed by live builtin resolution derives actual parent
 inference and the entire annotated builtin action from the selected children. -/
 theorem orderNamed_builtin_infer_eval {funs f g ns args d es ts σs b τ feature n}

@@ -51,3 +51,4 @@
 | `Examples/Backend/BytesFullMachine/DenseLocals.lean` | Accepted empty programs have inhabited original compiler inputs at arbitrary uint-context lengths; these inputs do not imply a dense all-local physical footprint. |
 | `Backend/Passes/Bytes/FullMachine/ReadDependencies.lean` | Existing source read predicates determine complete evaluation under typed-local agreement, including aliases, memory/storage and hash expressions; no physical-fit claim. |
 | `Backend/Passes/Bytes/FullMachine/CompiledReads.lean` | Exact core indexed-load/local-dependency correspondence on existing valIn admission and source evaluation congruence; dynamic memory accesses and physical layout remain separate. |
+| `Backend/Passes/Bytes/FullMachine/MemoryReads.lean` | Exact indexed-load provenance for original memory/object pointer and value certificates, with source evaluation congruence; dynamic heap footprint and physical layout remain separate. |
