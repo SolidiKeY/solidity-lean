@@ -1,6 +1,6 @@
 import Solidity.Goals.OffCriticalPath
 
-/-! The approved controls contract, using the full classifier inventory (H3449). -/
+/-! The approved controls contract, using the full classifier inventory (H3449; re-approved by H4586). -/
 
 namespace Solidity.Controls
 

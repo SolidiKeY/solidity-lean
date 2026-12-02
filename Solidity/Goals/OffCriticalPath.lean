@@ -7,8 +7,8 @@ namespace Solidity.Goals
 
 open Solidity.Goal
 
-/-- Every library control instance in the unchanged classifier inventory, validated
-against both generated roots (CO1-Q1, H3449), is outside the reflexive-transitive
+/-- Every library `*Controls` module reported by the unchanged classifier, validated
+against both generated roots (CO1-Q1, H3449; re-approved by H4586), is outside the reflexive-transitive
 import closure of the finish assembly, including the assembly itself. -/
 @[goal Solidity.Controls.off_critical_path "t2-controls-off-path"]
 def controlsOffCriticalPath : Prop :=

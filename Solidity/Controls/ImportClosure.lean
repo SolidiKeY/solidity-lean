@@ -103,7 +103,7 @@ def namedCertificate {bound rootId} (lookup : String → Option Nat)
     subst id
     exact (checkedCertificate edges inventory rootBound).excludes member below
 
-/-- Source snapshot for the complete read-only classifier inventory approved in H3449.
+/-- Source snapshot for the complete read-only classifier inventory approved in H3449 and re-approved by H4586.
 Names are unique; the root and its complete closure form the initial segment.
 Imports include implicit Init and all external modules, parsed by Lake's own parser. -/
 structure ImportSnapshot where
