@@ -3920,4 +3920,58 @@ theorem orderNamed_claimed_newArray_infer_eval {funs f args es entry t sa σ τ 
   intro G F fuel plan known
   rfl
 
+private theorem inferN_abiDecode {g x ts σ τs n} {dx : Typed Γ x σ}
+    (resolved : Γ.resolve g = some (.builtin .abi))
+    (child : Typed.inferN n Γ x = some ⟨σ, dx⟩) (source : σ.decodeSrc = true)
+    (types : Γ.decodeTys ts = some τs) (allowed : τs.all (STy.decodable Γ.env) = true) :
+    Typed.inferN (n + 1) Γ (.call (.member (.ident g) "decode") (.positional (.cons x (.cons ts .nil)))) =
+      some ⟨STy.ret τs, .abiDecode resolved dx source types allowed⟩ := by
+  have run : Source.inferDecode Γ g x ts (fun _ => Typed.inferN n Γ x) =
+      some ⟨STy.ret τs, .abiDecode resolved dx source types allowed⟩ := by
+    unfold Source.inferDecode
+    split
+    · simp only [child, source, ↓reduceDIte]
+      split
+      · rename_i result actual
+        cases Option.some.inj (actual.symm.trans types)
+        simpa only [allowed, ↓reduceDIte]
+      · simp_all
+    · simp_all
+  show (Source.inferDecode Γ g x ts (fun _ => Typed.inferN n Γ x)).orElse _ = _
+  rw [run]
+  rfl
+
+/-- ABI decode's first dispatch branch infers only its data child. The selected
+type-list syntax is resolved as types, never fabricated as a runtime argument. -/
+theorem orderNamed_claimed_abiDecode_infer_eval {funs f args es entry g x ts σ τs n}
+    {dx : Typed Γ x σ}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.call (.member (.ident g) "decode") (.positional (.cons x (.cons ts .nil)))))
+    (resolved : Γ.resolve g = some (.builtin .abi))
+    (child : Typed.inferN n Γ x = some ⟨σ, dx⟩) (source : σ.decodeSrc = true)
+    (types : Γ.decodeTys ts = some τs) (allowed : τs.all (STy.decodable Γ.env) = true)
+    (mode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.call (.member (.ident g) "decode") (.positional (.cons x (.cons ts .nil)))) (STy.ret τs) :=
+      .abiDecode resolved dx source types allowed
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (STy.ret τs) :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => mode)⟩
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.call (.member (.ident g) "decode") (.positional (.cons x (.cons ts .nil)))) ∧
+      Typed.inferN (n + 1) Γ (.call (.member (.ident g) "decode") (.positional (.cons x (.cons ts .nil)))) =
+        some ⟨STy.ret τs, dt⟩ ∧
+      built.at [0] = some ⟨σ, ⟨dx.toR, mode⟩⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known (STy.ret τs) (do
+          let v ← AnnotatedExpr.evalE G {F with checked := ambient} fuel mode dx.toR plan known
+          Source.abiDecodeData (← Source.bytesOfRV {F with checked := ambient} fuel v) τs)) := by
+  dsimp only
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, inferN_abiDecode resolved child source types allowed, rfl, ?_⟩
+  intro G F fuel plan known
+  rfl
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
