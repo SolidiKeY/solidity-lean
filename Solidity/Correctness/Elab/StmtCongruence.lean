@@ -94,6 +94,57 @@ inductive HoistStmtSite (rc : ElabRec C) (sc : ElabScope) (s : RawStmt) : Site �
   | reason {c m out} (x : String) : s = .requireReason c m → Out sc (rc.hoist m) out →
       HoistStmtSite rc sc s (.stmts [.declMemory (.named "string") x (some out.2)])
 
+/-- The height component of a recursive statement-arm request. -/
+def Site.height : Site → Nat
+  | .hoist e => ElabCallHeight.height e
+  | .hoistStmt s | .stmtP s | .stmt1 s => ElabV2.stmtHeight s
+  | .stmts ss => ElabV2.listHeight ss
+
+omit [FreshNames] in
+private theorem hoistInner_height_le {s : RawStmt} {e : RawExpr} (he : e ∈ hoistInner s) :
+    ElabCallHeight.height e ≤ ElabV2.stmtHeight s := by
+  cases s
+  case' assign _ r => cases r
+  case' declMemory _ _ init => cases init <;> try cases ‹RawExpr›
+  case' call f _ => cases f
+  all_goals simp only [hoistInner, List.not_mem_nil, List.mem_singleton] at he
+  all_goals try (subst e; simp only [ElabV2.stmtHeight, RawStmt.exprs, Option.toList,
+    ElabCallHeight.height, ElabCallHeight.heights]; omega)
+  case call.name =>
+    rename_i args f
+    rcases List.mem_cons.mp he with rfl | hm
+    · exact Nat.le_max_right _ _
+    · split at hm
+      next a b k =>
+        cases tag : ModOp.ofName? f <;> simp only [tag, Option.toList, List.map_nil,
+          List.map_singleton, List.not_mem_nil, List.mem_singleton] at hm
+        subst e
+        have positive := ElabCallHeight.height_pos (.call f [])
+        simp only [ElabV2.stmtHeight, ElabCallHeight.height, ElabCallHeight.heights] at positive ⊢
+        omega
+      next => cases hm
+
+omit [FreshNames] in
+/-- The hoist requests, including synthetic modular expressions, fit the
+statement's height. For the generated reason declaration, use the height
+bound of the already successful reason hoist in the same scope. -/
+theorem HoistStmtSite.height_le (C : Contract) {rc : ElabRec C} {sc : ElabScope}
+    {s : RawStmt} {site : Site} (h : HoistStmtSite C rc sc s site)
+    (reasonHeight : ∀ m out, Out sc (rc.hoist m) out →
+      ElabCallHeight.height out.2 ≤ ElabCallHeight.height m) :
+    site.height ≤ ElabV2.stmtHeight s := by
+  cases h with
+  | expr he =>
+    rcases List.mem_append.mp he with he | he
+    · exact Nat.le_trans (ElabCallHeight.mem_height_le he) (ElabV2.exprs_le_stmtHeight s)
+    · exact hoistInner_height_le he
+  | reason x hs ho =>
+    subst s
+    have bound := reasonHeight _ _ ho
+    simp only [Site.height, ElabV2.listHeight, ElabV2.stmtHeight, RawStmt.exprs, Option.toList,
+      ElabCallHeight.heights]
+    omega
+
 local macro "site_mem" : tactic => `(tactic| first
   | exact List.mem_append_left _ (.head _) | exact List.mem_append_left _ (.tail _ (.head _))
   | exact List.mem_append_left _ (.tail _ (.tail _ (.head _)))

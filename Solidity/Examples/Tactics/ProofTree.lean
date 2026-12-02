@@ -11,7 +11,7 @@ trees differ from today's:
 
 * a parameter is bound by `∀` (`cdl!`), so the tree starts with `allRight`;
 * a rule that leaves no statement goes on into the rest of the program, or
-  past the frames to the postcondition, in one step (`Fml.modalK`, Gate G0's
+  past the frames to the postcondition, in one step (`Fml.modalK`, the intrinsic gate's
   condition 6), so there is no `emptyModality` after it;
 * a leaf is closed by `closeTrue`, else by `sol_leaf` and the scoped
   `sol_close`, behind a diamond update too.
