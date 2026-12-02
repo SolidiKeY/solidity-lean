@@ -3807,4 +3807,117 @@ theorem orderNamed_claimed_leaf_infer_eval {funs f args es entry source τ n}
   intro G F fuel plan known
   exact AnnotatedExpr.Expr.eval_inherit G F fuel selection.typed.toR plan known
 
+/-- Registered elementary casts use any admitted elementary spelling, not just
+v1 integer aliases, and keep the actual explicit-conversion operation and child. -/
+theorem orderNamed_claimed_elem_infer_eval {funs f args es entry el sa σ n}
+    {da : Typed Γ sa σ} (hel : el ≠ Source.Elem.addressPayable)
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.call (.elemType el hel) (.positional (.cons sa .nil))))
+    (inference : Typed.inferN n Γ sa = some ⟨σ, da⟩)
+    (explicit : σ.explicit Γ.isBase Γ.mapFree (el.ty σ.convLoc) = true)
+    (mode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let target := el.ty σ.convLoc
+    let dt : Typed Γ (.call (.elemType el hel) (.positional (.cons sa .nil))) target :=
+      .convElem da rfl explicit
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys target :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => mode)⟩
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.call (.elemType el hel) (.positional (.cons sa .nil))) ∧
+      Typed.inferN (n + 1) Γ (.call (.elemType el hel) (.positional (.cons sa .nil))) = some ⟨target, dt⟩ ∧
+      built.at [0] = some ⟨σ, ⟨da.toR, mode⟩⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known target (do
+          Source.convExplicitRV {F with checked := ambient} fuel target
+            (← AnnotatedExpr.evalE G {F with checked := ambient} fuel mode da.toR plan known))) := by
+  dsimp only
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, ?_, rfl, ?_⟩
+  · show (Typed.inferN n Γ sa >>= _) = _
+    rw [inference]
+    simp only [Option.bind_eq_bind, Option.bind_some, explicit, ↓reduceDIte]
+    rfl
+  · intro G F fuel plan known
+    rfl
+
+/-- The distinct payable syntax derives its real guard from the selected child
+inference and retains extraction failure and the child's complete annotation. -/
+theorem orderNamed_claimed_payable_infer_eval {funs f args es entry sa σ n}
+    {da : Typed Γ sa σ}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.payableConv (.positional (.cons sa .nil))))
+    (inference : Typed.inferN n Γ sa = some ⟨σ, da⟩) (allowed : σ.isPayableArg = true)
+    (mode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.payableConv (.positional (.cons sa .nil))) (.address true) := .payable da allowed
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.address true) :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => mode)⟩
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.payableConv (.positional (.cons sa .nil))) ∧
+      Typed.inferN (n + 1) Γ (.payableConv (.positional (.cons sa .nil))) = some ⟨.address true, dt⟩ ∧
+      built.at [0] = some ⟨σ, ⟨da.toR, mode⟩⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known (.address true) (do
+          match ← Source.getV
+            (← AnnotatedExpr.evalE G {F with checked := ambient} fuel mode da.toR plan known) with
+          | .address x | .contract x => pure (.val (.address x))
+          | _ => Source.EM.halt (.stuck "payable"))) := by
+  dsimp only
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, ?_, rfl, ?_⟩
+  · show (Typed.inferN n Γ sa >>= _) = _
+    rw [inference]
+    simp only [Option.bind_eq_bind, Option.bind_some, allowed, ↓reduceDIte]
+    rfl
+  · intro G F fuel plan known
+    simp only [Typed.toR, AnnotatedExpr.Expr.eval, AnnotatedExpr.Expr.erase, AnnotatedExpr.evalE,
+      AnnotatedExpr.Mode.node_root, AnnotatedExpr.Mode.child_node]
+    congr 1
+    congr 1
+    funext av
+    congr 1
+    funext v
+    cases v <;> try rfl
+    all_goals rename_i impossible
+    all_goals cases impossible
+
+/-- A registered allocation uses the selected Source memory type and real size
+inference, retaining the original allocation bound and complete heap operation. -/
+theorem orderNamed_claimed_newArray_infer_eval {funs f args es entry t sa σ τ n}
+    {da : Typed Γ sa σ}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.call (.new t) (.positional (.cons sa .nil))))
+    (memoryType : t.ty Γ.env Γ.scope .memory = some τ) (newable : τ.newable = true)
+    (inference : Typed.inferN n Γ sa = some ⟨σ, da⟩) (index : σ.isIndex = true)
+    (mode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.call (.new t) (.positional (.cons sa .nil))) τ :=
+      .newArray memoryType newable da index
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys τ :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => mode)⟩
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.call (.new t) (.positional (.cons sa .nil))) ∧
+      Typed.inferN (n + 1) Γ (.call (.new t) (.positional (.cons sa .nil))) = some ⟨τ, dt⟩ ∧
+      built.at [0] = some ⟨σ, ⟨da.toR, mode⟩⟩ ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ (do
+          let k ← Source.indexNat
+            (← AnnotatedExpr.evalE G {F with checked := ambient} fuel mode da.toR plan known)
+          if 2 ^ 64 ≤ k then Source.EM.lift (Source.panic .alloc)
+          else pure (.val (← Source.allocRef (← Source.EM.lift (Source.newData τ k)))))) := by
+  dsimp only
+  have run := orderNamed_claimed_call (T := T) step children registered spelled
+  refine ⟨run.1, run.2, inferN_newArray memoryType newable inference index, rfl, ?_⟩
+  intro G F fuel plan known
+  rfl
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
