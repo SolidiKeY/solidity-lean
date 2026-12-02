@@ -52,3 +52,4 @@
 | `Backend/Passes/Bytes/FullMachine/ReadDependencies.lean` | Existing source read predicates determine complete evaluation under typed-local agreement, including aliases, memory/storage and hash expressions; no physical-fit claim. |
 | `Backend/Passes/Bytes/FullMachine/CompiledReads.lean` | Exact core indexed-load/local-dependency correspondence on existing valIn admission and source evaluation congruence; dynamic memory accesses and physical layout remain separate. |
 | `Backend/Passes/Bytes/FullMachine/MemoryReads.lean` | Exact indexed-load provenance for original memory/object pointer and value certificates, with source evaluation congruence; dynamic heap footprint and physical layout remain separate. |
+| `Backend/Passes/Bytes/FullMachine/NumericMemory.lean` | Existing V3 numeric-memory codec, exact read/write/recovery laws, checked byte observations and simultaneous primitive-local images from Input; symbolic/heap encoding and global physical fit remain open. |
