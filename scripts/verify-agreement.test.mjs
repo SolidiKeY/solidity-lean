@@ -34,3 +34,16 @@ test('shared omissions, changed readings and failed rows are bugs', () => {
   assert.equal(compareModes(report('native',[null]),certified(),[row]).status,'bug');
   assert.equal(compareModes({results:fast().results,errors:[null]},certified(),[row]).status,'bug');
 });
+
+
+test('disagreements retain both verdicts, function identity and open branches', () => {
+  const a = report('native', [{...row, openBranches: [{id: 1, sequent: 'native branch'}]}]);
+  const b = report('certified', [{...row, status: 'pending', openBranches: [{id: 2, sequent: 'certified branch'}]}]);
+  const before = JSON.stringify([a, b]);
+  const result = compareModes(a, b, [row]);
+  assert.equal(result.status, 'bug');
+  const bug = result.bugs.find(bug => bug.startsWith('verdict disagreement:'));
+  for (const fragment of ['fixture.sol', 'C', 'f', 'native=proved', 'certified=pending',
+    'native branch', 'certified branch', '"id":1', '"id":2']) assert.ok(bug.includes(fragment), fragment);
+  assert.equal(JSON.stringify([a, b]), before);
+});

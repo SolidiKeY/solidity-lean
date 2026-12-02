@@ -49,8 +49,12 @@ export function compareModes(fast, certified, expected) {
   const a = index(fast, 'fast'), b = index(certified, 'certified');
   for (const key of new Set([...a.keys(), ...b.keys()])) {
     if (!a.has(key) || !b.has(key)) bugs.push(`missing obligation in one mode: ${key}`);
-    else if (a.get(key).status !== b.get(key).status)
-      bugs.push(`verdict disagreement: ${key}: native=${a.get(key).status}, certified=${b.get(key).status}`);
+    else if (a.get(key).status !== b.get(key).status) {
+      const native = a.get(key), certified = b.get(key);
+      bugs.push(`verdict disagreement: ${key}: native=${native.status}, certified=${certified.status}; `
+        + `open branches: native=${JSON.stringify(native.openBranches ?? [])}, `
+        + `certified=${JSON.stringify(certified.openBranches ?? [])}`);
+    }
   }
   return {status: bugs.length ? 'bug' : 'agree', obligations: a.size, bugs};
 }
