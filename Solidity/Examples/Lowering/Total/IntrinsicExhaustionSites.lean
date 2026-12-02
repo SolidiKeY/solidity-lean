@@ -58,4 +58,40 @@ theorem delayed_origin :
 #print axioms require_ends
 #print axioms assert_ends
 
+
+/-- Quotation depth does not mask refusal in a successfully entered recursive call. -/
+theorem recursive_refusal {C Γ Δ ps rs} (f : Name) (depth : Nat) (args : Args C Γ ps)
+    (ret : CallRet Γ rs Δ) (s : State C Γ) (a : TEnv C s.H ps)
+    (ha : args.evalT s = .ok a) :
+    Stmt.run s (.callRec f depth args ret (fun _ => .cons .assumeFalse .nil)) =
+      .error .exhausted := by
+  apply (callRec_exhausted_iff f depth args ret _ s).mpr
+  exact ⟨a, ha, rfl⟩
+
+/-- Even arbitrary revert payload expressions cannot be exhaustion producers. -/
+theorem revert_payload_not_exhausted {C Γ} (d : List (RevPart C Γ)) (s : State C Γ) :
+    Stmt.run s (.revertData d) ≠ .error .exhausted :=
+  (atomicNonproducer_ends (.revertData d) trivial s).2
+
+/-- An unset storage alias is not a capacity-refusal site. -/
+theorem unset_alias_not_exhausted {C Γ} (R : RefTy) (s : State C Γ) :
+    TRun.declStorage R none s ≠ .error .exhausted :=
+  fun h => (declStorage_exhausted_iff R none s).mp h
+
+/-- A diverging self callee does not select any catch-origin predicate. -/
+theorem diverging_self_no_origin {C Γ ρ κ ps Γf} (call : ExtCall C Γ)
+    (rets : Binders ρ) (code : CodeBinder κ) (args : Args C Γ ps)
+    (hs : Ext (ρ ++ ps) Γf) (body : TStep C (ρ ++ ps) Γf) (s : State C Γ)
+    (hn : (call.addr.evalT s).1 ≠ 0)
+    (he : (call.addr.evalT s).1 = s.tx.selfAddress.1)
+    (hd : TRun.call args (.rets rets.toRet) hs body s = .error .diverge) :
+    ¬ tryOrigin call rets code args hs body true
+      (fun _ => True) (fun _ => True) (fun _ => True) (fun _ => True) (fun _ => True) s := by
+  simp only [tryOrigin, hn, he, decide_true, Bool.and_self, if_true, hd, ite_self, not_false_eq_true]
+
+#print axioms atomicNonproducer_ends
+#print axioms arhs_exhausted_iff
+#print axioms tryCall_origin_iff
+#print axioms recursive_refusal
+
 end Solidity.Examples.Lowering.Total.IntrinsicExhaustionSites

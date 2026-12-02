@@ -436,4 +436,227 @@ theorem assert_ends {C Γ} (c : Val C Γ .bool) (s : State C Γ) : (TRun.assert 
   unfold TRun.assert
   exact (Val.evalT_ends s c).bind fun v => by split <;> exact ⟨nofun, nofun⟩
 
+
+private theorem clear_ends {C Γ} (s : State C Γ) : {T : Ty} → (a : MAddr s.H T) →
+    (hm : T.mapFree = true) → (TRun.clearT s a hm).Ends
+  | .prim _, _, _ => (TRes.Ends.ofOpt _).bind fun _ => TRes.Ends.ok _
+  | .ref _, _, _ => by
+    simp only [TRun.clearT]
+    split <;> exact ⟨nofun, nofun⟩
+
+private theorem revertData_ends {C Γ} (d : List (RevPart C Γ)) (s : State C Γ) :
+    (TRun.revertData d s).Ends := by
+  unfold TRun.revertData
+  have hm : ∀ l : List (RevPart C Γ), (l.mapM (fun p : RevPart C Γ => p.evalT s)).Ends := by
+    intro l
+    induction l with
+    | nil => exact TRes.Ends.ok _
+    | cons a l ih =>
+      rw [List.mapM_cons]
+      refine TRes.Ends.bind ?_ fun _ => ih.bind fun _ => TRes.Ends.ok _
+      cases a with
+      | bytes => exact TRes.Ends.ok _
+      | sel => exact TRes.Ends.ok _
+      | word v => exact (Val.evalT_ends s v).bind fun _ => TRes.Ends.ok _
+      | mem kind src => exact (MPath.mvalT_ends s (.var src rfl)).bind fun _ => TRes.Ends.ok _
+  refine (hm d).bind fun bs => ?_
+  cases h : bs.flatten <;> exact ⟨nofun, nofun⟩
+
+/-- Atomic syntax whose execution cannot produce exhaustion or divergence. -/
+def AtomicNonproducer {C Γ Δ} : Stmt C Γ Δ → Prop
+  | .assign .. | .assignLocal .. | .declLocal .. | .opAssign .. | .incDec ..
+  | .assignIncDec .. | .pop .. | .transfer .. | .send .. | .declMem .. | .rebindMem ..
+  | .assignFromMem .. | .assignMem .. | .delete .. | .deleteMem .. | .assignNew ..
+  | .require .. | .assert .. | .revert | .revertData .. => True
+  | _ => False
+
+theorem atomicNonproducer_ends {C} : {Γ Δ : Ctx} → (st : Stmt C Γ Δ) →
+    AtomicNonproducer st → (s : State C Γ) → (Stmt.run s st).Ends
+  | _, _, .assign l r, _, s => (Src.valueT_ends s r).bind fun _ =>
+      (Loc.resolveT_ends s l).bind fun _ => (TRes.Ends.ofOpt _).bind fun _ => TRes.Ends.ok _
+  | _, _, .assignLocal _ r, _, s => (Val.evalT_ends s r).bind fun _ => TRes.Ends.ok _
+  | _, _, .declLocal _ _ init, _, s => by
+    cases init with
+    | none => exact TRes.Ends.ok _
+    | some e => exact (Val.evalT_ends s e).bind fun _ => TRes.Ends.ok _
+  | _, _, .opAssign op _ _ l r, _, s =>
+      (Val.evalT_ends s r).bind fun v => OpLoc.storeT_ends s op l v
+  | _, _, .incDec op _ l, _, s => (OpLoc.bumpT_ends s op l).bind fun _ => TRes.Ends.ok _
+  | _, _, .assignIncDec _ op _ l _, _, s =>
+      (OpLoc.bumpT_ends s op l).bind fun _ => TRes.Ends.ok _
+  | _, _, .pop b, _, s => (SPath.resolveT_ends s b).bind fun _ =>
+      (TRes.Ends.ofOpt _).bind fun _ => TRes.Ends.ok _
+  | _, _, .transfer r a, _, s => by
+    refine (Val.evalT_ends s r).bind fun _ => (Val.evalT_ends s a).bind fun _ => ?_
+    split <;> exact ⟨nofun, nofun⟩
+  | _, _, .send _ r a _, _, s => (Val.evalT_ends s r).bind fun _ =>
+      (Val.evalT_ends s a).bind fun _ => TRes.Ends.ok _
+  | _, _, .declMem _ _ init _ _, _, s => by
+    cases init with
+    | none => exact TRes.Ends.ok _
+    | some r => exact (MRhs.evalT_ends s r).bind fun _ => TRes.Ends.ok _
+  | _, _, .rebindMem _ r, _, s => (MRhs.evalT_ends s r).bind fun _ => TRes.Ends.ok _
+  | _, _, .assignFromMem l p, _, s => (MPath.mvalT_ends s p).bind fun _ =>
+      (Loc.resolveT_ends s l).bind fun _ => (TRes.Ends.ofOpt _).bind fun _ => TRes.Ends.ok _
+  | _, _, .assignMem l r, _, s => (MSrc.mvalT_ends s r).bind fun _ =>
+      (MLoc.addrT_ends s l).bind fun _ => (TRes.Ends.ofOpt _).bind fun _ => TRes.Ends.ok _
+  | _, _, .delete l, _, s => (Loc.resolveT_ends s l).bind fun _ =>
+      (TRes.Ends.ofOpt _).bind fun _ => TRes.Ends.ok _
+  | _, _, .deleteMem p _, _, s => by
+    cases p with
+    | var _ _ => exact TRes.Ends.ok _
+    | loc l => exact (MLoc.addrT_ends s l).bind fun a => clear_ends s a l.mapFree
+  | _, _, .assignNew l n h, _, s => by
+    change (TRun.assignNew l n h s).Ends
+    unfold TRun.assignNew
+    cases l with
+    | store l => exact (Loc.resolveT_ends _ l).bind fun _ =>
+        (TRes.Ends.ofOpt _).bind fun _ => TRes.Ends.ok _
+    | mem l => exact (MLoc.addrT_ends _ l).bind fun _ =>
+        (TRes.Ends.ofOpt _).bind fun _ => TRes.Ends.ok _
+  | _, _, .require c, _, s => require_ends c s
+  | _, _, .assert c, _, s => assert_ends c s
+  | _, _, .revert, _, _ => ⟨nofun, nofun⟩
+  | _, _, .revertData d, _, s => revertData_ends d s
+  | _, _, .rebind .., h, _ | _, _, .declStorage .., h, _
+  | _, _, .assignLocalPush .., h, _ | _, _, .push .., h, _ | _, _, .ite .., h, _
+  | _, _, .assumeFalse, h, _ | _, _, .call .., h, _ | _, _, .tryCall .., h, _
+  | _, _, .loop .., h, _ | _, _, .block .., h, _ | _, _, .pushOpAssign .., h, _
+  | _, _, .pushIncDec .., h, _ | _, _, .callReceiver .., h, _
+  | _, _, .callReceiverPush .., h, _ | _, _, .callRec .., h, _
+  | _, _, .catchData .., h, _ => False.elim h
+
+theorem arhs_exhausted_iff {C Γ R} (r : ARhs C Γ R) (s : State C Γ) :
+    r.evalT s = .error .exhausted ↔ match r with
+      | .path _ => False
+      | .push b _ => ∃ ref, b.resolveT s = .ok ref ∧ s.storage.full ref = true := by
+  cases r with
+  | path p => exact iff_false_intro (((SPath.resolveT_ends s p).bind fun _ => TRes.Ends.ok _).2)
+  | push b hd => exact alias_push_exhausted_iff b hd s
+
+theorem rebind_exhausted_iff {C Γ R} (i : Idx Γ (.alias R)) (r : ARhs C Γ R)
+    (s : State C Γ) : TRun.rebind i r s = .error .exhausted ↔ r.evalT s = .error .exhausted := by
+  unfold TRun.rebind
+  cases hr : r.evalT s <;>
+    simp only [ok_bind, error_bind, pure, Except.pure, Except.error.injEq, reduceCtorEq]
+
+theorem declStorage_exhausted_iff {C Γ} (R : RefTy) (init : Option (ARhs C Γ R))
+    (s : State C Γ) : TRun.declStorage R init s = .error .exhausted ↔
+      match init with | none => False | some r => r.evalT s = .error .exhausted := by
+  cases init with
+  | none => simp only [TRun.declStorage, pure, Except.pure, reduceCtorEq]
+  | some r =>
+    unfold TRun.declStorage
+    cases hr : r.evalT s <;>
+      simp only [hr, ok_bind, error_bind, pure, Except.pure, Except.error.injEq, reduceCtorEq]
+
+theorem assignLocalPush_exhausted_iff {C Γ p} (i : Idx Γ (.val p))
+    (b : SPath C Γ (.array (.prim p))) (s : State C Γ) :
+    TRun.assignLocalPush i b s = .error .exhausted ↔ TRun.push b none s = .error .exhausted := by
+  unfold TRun.assignLocalPush
+  cases hr : TRun.push b none s <;>
+    simp only [ok_bind, error_bind, pure, Except.pure, Except.error.injEq, reduceCtorEq]
+
+theorem receiverOp_exhausted_iff {C Γ E} (op : ReceiverOp C Γ E)
+    (b : SPath C Γ (.array E)) (s : State C Γ) :
+    TRun.receiverOp op b s = .error .exhausted ↔
+      match op with | .push v _ => TRun.push b v s = .error .exhausted | .pop => False := by
+  cases op with
+  | push => rfl
+  | pop => exact iff_false_intro ((atomicNonproducer_ends (.pop b) trivial s).2)
+
+/-- Exact selected-clause algebra with predicates for recursive composition.
+This algebra alone does not supply syntax-indexed terminal extraction. -/
+def tryOrigin {C : Contract} {Γ ρ κ ps Γf : Ctx}
+    (call : ExtCall C Γ) (rets : Binders ρ) (code : CodeBinder κ)
+    (sargs : Args C Γ ps) (hs : Ext (ρ ++ ps) Γf)
+    (sbody : TStep C (ρ ++ ps) Γf) (self : Bool)
+    (P0 : State C (ρ ++ Γ) → Prop) (P1 : State C Γ → Prop)
+    (P2 : State C (κ ++ Γ) → Prop) (P3 : State C Γ → Prop)
+    (Ps : State C (ρ ++ ps) → Prop) (σ : State C Γ) : Prop :=
+  if (call.addr.evalT σ).1 = 0 then False else
+  if self && decide ((call.addr.evalT σ).1 = σ.tx.selfAddress.1) then
+    match TRun.call sargs (.rets rets.toRet) hs sbody σ with
+    | .ok o => P0 o.st
+    | .error .revert => P3 σ
+    | .error (.revertWith d) =>
+      match Semantics.decodeError d with
+      | some _ => P1 σ
+      | none => match Semantics.decodePanic d with
+        | some c => P2 (σ.withEnv (TEnv.append κ (code.decodeT (H := σ.H) c) σ.env))
+        | none => P3 σ
+    | .error .panic =>
+      P2 (σ.withEnv (TEnv.append κ (code.decodeT (H := σ.H) (TRun.selfPanicCode call σ)) σ.env))
+    | .error .exhausted => ∃ a, sargs.evalT σ = .ok a ∧
+        Ps ((CallRet.rets (Γ := Γ) rets.toRet).enterT (σ.withEnv a)).st
+    | .error .diverge => False
+  else match Semantics.lookupBy (call.keyT σ) σ.tx.ext with
+  | none => False
+  | some (.ok vs) => match rets.decodeT (C := C) (H := σ.H) vs with
+    | .error _ => False
+    | .ok (r, _) => P0 (σ.withEnv (TEnv.append ρ r σ.env))
+  | some (.error _) => P1 σ
+  | some (.panic c) => P2 (σ.withEnv (TEnv.append κ (code.decodeT (H := σ.H) c) σ.env))
+  | some (.other _) => P3 σ
+
+/-- The selected-origin algebra is exact for every dispatch path, including
+callee refusal and handler refusal, with no restriction on caller states. -/
+theorem tryCall_origin_iff {C : Contract} {Γ ρ κ Γ₁ Γ₂ Γ₃ Γ₄ ps Γf : Ctx}
+    (call : ExtCall C Γ) (rets : Binders ρ)
+    (h₁ : Ext (ρ ++ Γ) Γ₁) (ok : TStep C (ρ ++ Γ) Γ₁)
+    (h₂ : Ext Γ Γ₂) (err : TStep C Γ Γ₂) (code : CodeBinder κ)
+    (h₃ : Ext (κ ++ Γ) Γ₃) (pnc : TStep C (κ ++ Γ) Γ₃)
+    (h₄ : Ext Γ Γ₄) (other : TStep C Γ Γ₄) (sargs : Args C Γ ps)
+    (hs : Ext (ρ ++ ps) Γf) (sbody : TStep C (ρ ++ ps) Γf) (self : Bool)
+    (P0 : State C (ρ ++ Γ) → Prop) (P1 : State C Γ → Prop)
+    (P2 : State C (κ ++ Γ) → Prop) (P3 : State C Γ → Prop)
+    (Ps : State C (ρ ++ ps) → Prop)
+    (h0 : ∀ s, ok s = .error .exhausted ↔ P0 s)
+    (h1 : ∀ s, err s = .error .exhausted ↔ P1 s)
+    (h2 : ∀ s, pnc s = .error .exhausted ↔ P2 s)
+    (h3 : ∀ s, other s = .error .exhausted ↔ P3 s)
+    (hb : ∀ s, sbody s = .error .exhausted ↔ Ps s) (σ : State C Γ) :
+    TRun.tryCall call rets h₁ ok h₂ err code h₃ pnc h₄ other sargs hs sbody self σ =
+      .error .exhausted ↔ tryOrigin call rets code sargs hs sbody self P0 P1 P2 P3 Ps σ := by
+  have hc : TRun.call sargs (.rets rets.toRet) hs sbody σ = .error .exhausted ↔
+      ∃ a, sargs.evalT σ = .ok a ∧
+        Ps ((CallRet.rets (Γ := Γ) rets.toRet).enterT (σ.withEnv a)).st := by
+    rw [call_exhausted_iff]
+    simp only [hb]
+  unfold TRun.tryCall tryOrigin
+  split
+  · simp only [Except.error.injEq, reduceCtorEq]
+  · split
+    · cases hr : TRun.call sargs (.rets rets.toRet) hs sbody σ with
+      | ok o => simp only [map_exhausted_iff, h0]
+      | error e =>
+        cases e with
+        | revert => simp only [map_exhausted_iff, h3]
+        | panic => simp only [map_exhausted_iff, h2]
+        | diverge => simp only [Except.error.injEq, reduceCtorEq]
+        | exhausted => simpa only [hr] using hc
+        | revertWith d =>
+          cases hd : Semantics.decodeError d with
+          | some reason => simp only [hd, map_exhausted_iff, h1]
+          | none =>
+            cases hp : Semantics.decodePanic d with
+            | some c => simp only [hd, hp, map_exhausted_iff, h2]
+            | none => simp only [hd, hp, map_exhausted_iff, h3]
+    · cases hl : Semantics.lookupBy (call.keyT σ) σ.tx.ext with
+      | none => simp only [Except.error.injEq, reduceCtorEq]
+      | some outcome =>
+        cases outcome with
+        | error reason => simp only [map_exhausted_iff, h1]
+        | panic c => simp only [map_exhausted_iff, h2]
+        | other data => simp only [map_exhausted_iff, h3]
+        | ok vs =>
+          cases hd : rets.decodeT (C := C) (H := σ.H) vs with
+          | error e =>
+            have hn := (binders_decodeT_ends (C := C) (H := σ.H) rets vs).2
+            simp only [hd] at hn
+            simpa only [hd, bind, Except.bind, Except.error.injEq] using (iff_false_intro hn)
+          | ok pair =>
+            rcases pair with ⟨r, rest⟩
+            simp only [hd, bind, Except.bind, map_exhausted_iff, h0]
+
 end Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
