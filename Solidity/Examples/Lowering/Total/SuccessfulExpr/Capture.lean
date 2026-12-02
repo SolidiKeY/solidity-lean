@@ -1258,6 +1258,10 @@ private def referenceHeadRows : List (String × Nat) := [("[]", 256), ("[]", 256
 #guard match result (.name "a") [("a", .mem (.array .uint) referenceHeadRows)] with
   | .ok (.name "a", locals, 1) => locals == [("a", .mem (.array .uint) referenceHeadRows)]
   | _ => false
+example : synth C (ECtx.toNCtx [("a", .mem (.mapping .uint .uint) referenceHeadRows)])
+    (.name "a") = .error "a is a memory local of a type that holds a mapping" :=
+  synth_mem_cons_refused C "a" (.mapping .uint .uint) referenceHeadRows [] rfl
+
 -- A canonical fresh-name early return precedes memory-map refusal.
 #guard match result (.name "a") [("a", .mem (.mapping .uint .uint) referenceHeadRows)] with
   | .error _ => true | .ok _ => false
