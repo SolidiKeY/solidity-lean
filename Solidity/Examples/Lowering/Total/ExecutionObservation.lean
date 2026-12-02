@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.ExecutionObservation
+import Solidity.Source.SemanticsExamples
 
 namespace Solidity.Examples.Lowering.Total.ExecutionObservation
 
@@ -155,11 +156,9 @@ theorem true_nil_revert_mismatch {E R M k Γ C Δ} (label : String)
         ⟨E, R, M, k, Γ, Γ, .assume label (.bool true) (.legacy .nil)⟩ e 2) = some ordinary ∧
       Simulation.Final (s := ⟨E, R, M, k, Γ, Γ, .nil⟩) rel m m Thin.refl
         e.glob e.frame ordinary ((.cons .revert .nil : Prog C Δ Δ).run t) := by
-  rw [show 2 = 0 + 2 from rfl, AnnotationInputProposal.true_nil_result,
-    LoopExhaustionReference.forget_inject]
-  rintro ⟨ordinary, eq, matched⟩
-  cases Option.some.inj eq
-  exact matched
+  intro matched
+  exact (AnnotationInputProposal.true_legacy_final_iff
+    ⟨E, R, M, k, Γ, Γ, .nil⟩ label e 1 rel m m Thin.refl _).mp matched
 
 /-- The same underlying Source inputs match ordinarily under a true annotation,
 but have no ordinary projection under a false annotation with identical erasure. -/
@@ -196,5 +195,34 @@ theorem true_revert_matching_control {E R M k Γ C Δ} (label : String)
         rel m m Thin.refl e.glob e.frame ordinary ((.nil : Prog C Δ Δ).run t) := by
   rw [AnnotationInputProposal.true_revert_result, LoopExhaustionReference.forget_inject]
   exact ⟨_, rfl, Or.inl rfl, fun impossible => impossible⟩
+
+open Source.SemanticsExamples in
+/-- Nonempty Source code: `++x;`, with the normal exit retaining the new local. -/
+def incrementSource : SourceProgram :=
+  ⟨E0, [], false, .body, [uint], [uint],
+    .stmt (.expr (.incDec true true (.local .here))) .nil⟩
+
+open Source.SemanticsExamples in
+def incrementInput : SourceExecution incrementSource :=
+  ⟨G0 .legacy, F0, 0, none, (l1, s0), none, true⟩
+
+open Source.SemanticsExamples in
+/-- `assume(true); ++x;` retains the actual incremented local and full state;
+changing only the annotation to false refuses before that mutation. -/
+theorem true_wrapper_mutation_control :
+    LoopExhaustionReference.forget (AnnotationInputProposal.execute
+      ((LoopExhaustionReference.Program.ofSource incrementSource).assume "entry" (.bool true))
+      incrementInput 9) =
+        some (.ok (.normal (.cons (.int 2 (by decide)) .nil)), (.nil, s0)) ∧
+    AnnotationInputProposal.execute
+      ((LoopExhaustionReference.Program.ofSource incrementSource).assume "entry" (.bool false))
+      incrementInput 9 =
+        (.error (.refused ⟨[uint], ⟨[], "entry"⟩, .bool false, G0 .legacy, F0, 8,
+          none, true, (l1, s0), (l1, s0), by rfl⟩), (.nil, s0)) := by
+  constructor
+  · rw [← AnnotationInputProposal.recursive_legacy_true_projection
+      incrementSource "entry" incrementInput 8 [3] [4] [5] []]
+    rfl
+  · rfl
 
 end Solidity.Examples.Lowering.Total.ExecutionObservation
