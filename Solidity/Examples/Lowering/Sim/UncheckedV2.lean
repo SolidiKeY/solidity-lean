@@ -274,3 +274,47 @@ private def check (pipeline : Roadmap.Pipeline) (op : RingOp) (alias : Bool) (ex
 
 #print axioms UncheckedV2.effect_arithmetic_simulates
 end Solidity.Examples.Lowering.Sim.UncheckedV2.Effects
+
+
+namespace Solidity.Examples.Lowering.Sim.UncheckedV2.TypedEffects
+open Solidity.Correctness.Lowering
+open Solidity.Correctness.Lowering.Sim
+
+private def C : Source.Ctx :=
+  { env := (Source.Syn.unit (.cons
+      (.contract false Total.Decode.contractName .none .nil .nil) .nil)).env,
+    scope := some Total.Decode.contractName, locals := [] }
+private def L : List (String × Source.STy) :=
+  [("z", .int .u256), ("i", .int .u256), ("a", .int .u256)]
+private def items : Source.Syn (.list (.item .body)) :=
+  .cons (.uncheckedItem (.block (.cons (.stmtItem (.simpleStmt
+    (.exprStmt (.assign .assign (.ident "z") (.addSub .add
+      (.assign .assign (.ident "i") (.ident "a")) (.ident "i")))))) .nil))) .nil
+
+private def derivation : Source.ItemsD C L items L := by
+  have a : Source.Typed (C.at L) (.ident "a") (.int .u256) := .loc (i := 2) rfl rfl
+  have i : Source.Typed (C.at L) (.ident "i") (.int .u256) := .loc (i := 1) rfl rfl
+  have write : Source.Typed (C.at L) (.assign .assign (.ident "i") (.ident "a"))
+      (.int .u256) := .assign (.loc (i := 1) rfl rfl) a rfl rfl
+  exact .unchecked (.stmt (.expr (.assign (.loc (i := 0) rfl rfl)
+    (.arith rfl write i rfl rfl rfl) rfl rfl) rfl) .nil) .nil
+
+/-- Actual typing retains the four conversions of the effectful adapter. -/
+theorem resolved_eq : Source.RStmt.block derivation.toR =
+    UncheckedV2.convertedEffectArithmeticBlock .u256 .add .here (.there .here)
+      (.there (.there .here)) (.inl rfl) := rfl
+
+/-- Full action equality preserves the pipeline-dependent write/read order.
+This fixture supplies typing provenance, not a production or coverage receipt. -/
+theorem resolved_run (G : Source.Glob C.env) (F : Source.Fr) (n nps : Nat)
+    (ph : Option (Source.Ph C.env)) (ls : Source.Locals C.env.layout (Source.tysOf L)) :
+    Source.execS G F (n + 12) nps ph (.block derivation.toR) ls =
+      Source.execS G F (n + 9) nps ph
+        (UncheckedV2.effectArithmeticBlock (R := []) (M := false) .u256 .add
+          .here (.there .here) (.there (.there .here))) ls := by
+  rw [resolved_eq]
+  exact UncheckedV2.converted_effect_block_identity G F n nps ph ls .u256 .add _ _ _ _
+
+#print axioms resolved_run
+#print axioms UncheckedV2.converted_effect_arithmetic_simulates
+end Solidity.Examples.Lowering.Sim.UncheckedV2.TypedEffects
