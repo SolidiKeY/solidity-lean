@@ -729,6 +729,117 @@ theorem effect_arithmetic_simulates {E : Source.Env} {R : List Source.STy} {M : 
   have completed := simulates_of_completed G F nps ph src tgt statement program m .refl 9 done9 final
   exact ⟨completed.1, completed.2.1, completed.2.2, fun _ => frame⟩
 
+/-- Removing the inner assignment conversion preserves both pipeline orders and writes.
+The right operand is a local read, so its extra positive horizon is immaterial. -/
+theorem effect_pair_identity {E : Source.Env} {Γ : Source.RCtx} {τ : Source.STy}
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat) (i a : Source.Idx Γ τ)
+    (h : Source.Conv E.isBase E.mapFree τ τ) :
+    Source.evalPair G F (n + 4) (.assign (.local i) (.conv (.local a) h)) (.local i) =
+      Source.evalPair G F (n + 3) (.assign (.local i) (.local a)) (.local i) := by
+  cases G.pipeline <;> simp only [Source.evalPair, assignment_identity] <;> rfl
+
+/-- The four conversions retained by typing cost three horizons along the longest path.
+This is equality of complete actions, including operand effects and failures. -/
+theorem effect_rhs_identity {E : Source.Env} {Γ : Source.RCtx} {τ : Source.STy}
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat) (op : RingOp)
+    (i a : Source.Idx Γ τ) (h : Source.Conv E.isBase E.mapFree τ τ) :
+    Source.evalE G F (n + 7) (.conv (.binary op.source
+      (.conv (.assign (.local i) (.conv (.local a) h)) h) (.conv (.local i) h)) h) =
+      Source.evalE G F (n + 4) (.binary op.source (.assign (.local i) (.local a)) (.local i)) := by
+  rw [Checker.SourceAssociation.identity_eval, ring_identity G F (n + 2)]
+  conv => lhs; rw [Source.evalE]
+  conv => rhs; rw [Source.evalE]
+  cases op <;> simp only [RingOp.source, reduceCtorEq, decide_false, Bool.false_or,
+    Bool.false_eq_true, ite_false, effect_pair_identity]
+
+/-- The resolved assignment-read block with every typing conversion retained. -/
+def convertedEffectArithmeticBlock {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {Γ : Source.RCtx} (t : Source.IntTy) (op : RingOp) (dest i a : Source.Idx Γ (.int t))
+    (h : Source.Conv E.isBase E.mapFree (.int t) (.int t)) : Source.RStmt E R M .body Γ Γ :=
+  .block (.unchecked (.stmt (.expr (.assign (.local dest) (.conv (.binary op.source
+    (.conv (.assign (.local i) (.conv (.local a) h)) h) (.conv (.local i) h)) h))) .nil) .nil)
+
+/-- Full action equality of the typed and bare effectful blocks at their respective horizons. -/
+theorem converted_effect_block_identity {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr) (n nps : Nat)
+    (ph : Option (Source.Ph E)) (ls : Source.Locals E.layout Γ)
+    (t : Source.IntTy) (op : RingOp) (dest i a : Source.Idx Γ (.int t))
+    (h : Source.Conv E.isBase E.mapFree (.int t) (.int t)) :
+    Source.execS G F (n + 12) nps ph (convertedEffectArithmeticBlock (R := R) (M := M)
+      t op dest i a h) ls =
+      Source.execS G F (n + 9) nps ph (effectArithmeticBlock (R := R) (M := M) t op dest i a) ls := by
+  have assigned : Source.evalE G {F with checked := false} (n + 8)
+      (.assign (.local dest) (.conv (.binary op.source
+        (.conv (.assign (.local i) (.conv (.local a) h)) h) (.conv (.local i) h)) h)) =
+      Source.evalE G {F with checked := false} (n + 5)
+        (.assign (.local dest) (.binary op.source (.assign (.local i) (.local a)) (.local i))) := by
+    conv => lhs; rw [Source.evalE]
+    conv => rhs; rw [Source.evalE]
+    rw [effect_rhs_identity]
+    simp only [Source.evalLoc, pure_bind, Source.writeLoc]
+  simp only [convertedEffectArithmeticBlock, effectArithmeticBlock, Source.execS, Source.execItems]
+  rw [assigned]
+
+/-- Conversion-bearing assignment-read simulation with the unchanged diagram and frame.
+This links typed Source syntax to the operational case, not to an unapproved producer. -/
+theorem converted_effect_arithmetic_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx} {ι : Type}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (t : Source.IntTy) (op : RingOp)
+    (si : ι → Source.Idx srcΓ (.int t)) (ti : ι → Idx Γ (.val (integerPrim t)))
+    (mapped : ∀ k, m.slot (si k) = ⟨.val (integerPrim t), ti k⟩)
+    (dest : Source.Idx srcΓ (.int t)) (out : Idx Γ (.val (integerPrim t)))
+    (destMap : m.slot dest = ⟨.val (integerPrim t), out⟩)
+    (i a : ι) (x y : Int) (hx : t.lo ≤ x ∧ x ≤ t.hi) (hy : t.lo ≤ y ∧ y ≤ t.hi)
+    (readA : src.1.get (si a) = .int x hx) (readI : src.1.get (si i) = .int y hy)
+    (program : Prog C Γ Γ) (emitted : program = .cons (.block
+      ((CheckedAssignment.operand t op false G.pipeline (ti i) (ti a)).code.join
+        (.cons (.assignLocal (.there (.there out))
+          (wrappingValue t op (.simple (.local .here)) (.simple (.local (.there .here))))) .nil))) .nil)
+    (h : Source.Conv E.isBase E.mapFree (.int t) (.int t)) :
+    let run := fun n => (Source.execS G F n nps ph
+      (convertedEffectArithmeticBlock (R := R) (M := M) t op dest (si i) (si a) h) src.1).run (.nil, src.2)
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m .refl (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge →
+      ∃ j, diagramV3.Final m .refl (run j) (program.runF n tgt)) ∧
+    (∀ v, FrameRel G F ((tgt.setLocal (ti i) (integerValue t x hx)).setLocal out v)) := by
+  have base := effect_arithmetic_simulates (R := R) (M := M) G F nps ph src tgt m related glob frame
+    t op si ti mapped dest out destMap i a x y hx hy readA readI program emitted
+  let bareRun := fun n => (Source.execS G F n nps ph
+    (effectArithmeticBlock (R := R) (M := M) t op dest (si i) (si a)) src.1).run (.nil, src.2)
+  let statement := convertedEffectArithmeticBlock (E := E) (R := R) (M := M)
+    t op dest (si i) (si a) h
+  let run := fun n => (Source.execS G F n nps ph statement src.1).run (.nil, src.2)
+  have bridge : run 12 = bareRun 9 := congrArg (fun action => action.run (.nil, src.2))
+    (converted_effect_block_identity G F 0 nps ph src.1 t op dest (si i) (si a) h)
+  have arith := CheckedAssignment.transport G {F with checked := false} 0 src tgt t op si ti
+    (integerFamily m src.1 tgt.env related t si ti mapped) i a x y hx hy readA readI
+  simp only [Bool.false_eq_true, false_and, if_false] at arith
+  have sourceRun := assignment_block_run (R := R) (M := M) G F 3 nps ph src
+    (src.1.set (si i) (.int x hx), src.2) dest _
+    (.ok (Source.intWrap t (op.calculate x (if G.pipeline = .legacy then y else x)))) arith.1
+  have done9 : (bareRun 9).1 ≠ .error .timeout := by
+    change ((Source.execS G F 9 nps ph _ src.1).run (.nil, src.2)).1 ≠ _
+    simp only [effectArithmeticBlock]
+    rw [sourceRun]
+    intro impossible
+    cases impossible
+  have done12 : (run 12).1 ≠ .error .timeout := by rw [bridge]; exact done9
+  have final (n : Nat) : diagramV3.Final m .refl (run 12) (program.runF n tgt) := by
+    rw [bridge]
+    have same : program.runF n tgt = program.runF (diagramV3.fuel 9) tgt := by
+      rw [emitted]
+      cases G.pipeline <;> rfl
+    rw [same]
+    exact base.1 9 done9
+  have completed := simulates_of_completed G F nps ph src tgt statement program m .refl 12 done12 final
+  exact ⟨completed.1, completed.2.1, completed.2.2, base.2.2.2⟩
+
 /-- Unchecked local power assignment. The exponent retains its own unsigned
 width, and the assignment retains its identity conversion. -/
 def powerBlock {E : Source.Env} {R : List Source.STy} {M : Bool} {Γ : Source.RCtx}
