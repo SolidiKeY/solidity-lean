@@ -1,7 +1,7 @@
 import Solidity.Goals.Plan
 
 /-!
-Inactive calibrated contract (H659/H666/H671), separate from `ProseRatio`.
+Inactive calibrated contract (prior recorded authorizations), separate from `ProseRatio`.
 References refreshed at f2f915369596117bd9386cbbb51b539c5f7ad27a:
 `Plan.lean:870-1143`; `scripts/prose-backtest/README.md:65-138,234-247`;
 `backtest.py:812-830` (`v2_test`, `v2_allowance`); calibration-additive.json
@@ -276,7 +276,7 @@ end ProseCalibrated
 
 /-- Open calibrated arithmetic/classification laws. The companion
 `ProseCalibrated.ImplementationCorrespondence` must additionally be discharged for
-actual pb2 tooling under separate H659 path authorization. Closing this goal alone
+actual pb2 tooling under separate path authorization. Closing this goal alone
 does not establish implementation soundness; arithmetic cannot imply
 that Python parses, measures or verifies correctly. -/
 @[goal Solidity.Docs.prose_calibrated_ratio_rule_sound "pb2-prose-ratio-rule"]
