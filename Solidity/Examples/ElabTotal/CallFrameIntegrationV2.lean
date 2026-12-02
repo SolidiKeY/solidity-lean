@@ -92,4 +92,30 @@ example (rc : ElabRec contract) (f : String) (args : List RawExpr)
     Prod.fst <$> elabCallRetWithTraceV2 contract rc f args res w targets ctor fresh self =
       elabCallRetWith contract rc f args res w targets ctor fresh self :=
   elabCallRetWithTraceV2_erase contract rc f args res w targets ctor fresh self
+
+/-- A nonrecursive shared callee, with no parameter or return allocation. -/
+private def sharedContract : Contract :=
+  { vars := [], funs := [("plain", { params := [], body := [] })] }
+private def sharedCallbacks : ElabRec sharedContract :=
+  { (default : ElabRec sharedContract) with
+    elabStmtsP := fun _ => fun sc st m =>
+      if sc.top || st.2 != 7 then .error "wrong shared entry"
+      else .ok (([], (st.1, st.2 + 2)), m) }
+
+/- First entry records the start; repeated entry reuses it but restores the
+later caller counter on exit. Neither call manufactures a recursive event.
+This checks the observable memo protocol, not compiled cache hit identity. -/
+#guard
+  let sc : ElabScope := { funs := sharedContract.funs }
+  let key := calleeKey "plain" false sc
+  match elabCallRetWithTraceV2 sharedContract sharedCallbacks "plain" [] none
+      256 false false false false sc ([], 7) memo with
+  | .ok (((_, none), st), m) =>
+      st.2 == 9 && m.starts == (key, 7) :: memo.starts &&
+      (match elabCallRetWithTraceV2 sharedContract sharedCallbacks "plain" [] none
+          256 false false false false sc ([], 20) m with
+       | .ok (((_, none), final), finalMemo) =>
+           decide (final = ([], 20)) && finalMemo.starts == m.starts
+       | _ => false)
+  | _ => false
 end Solidity.Examples.ElabTotal.CallFrameIntegrationV2
