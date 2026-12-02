@@ -14,7 +14,7 @@ after `new Bomb{value: 1}(payable(c))` with
 `contract Bomb { constructor(address payable to) payable { selfdestruct(to); } }`
 the contract holds 1 wei and `c.get()` fails with `Panic(0x01)`: a foreign
 `SELFDESTRUCT`, a block reward or a withdrawal credits an account without
-running its code (`docs/solidity-scope.md`, G06 Q1, keeps such credits in scope).
+running its code (`docs/solidity-scope.md`, forced ether Q1, keeps such credits in scope).
 
 Culprit: the specified obligation (`specPiecesWithContextV1`,
 Solidity/Calculus/SurfaceSpec.lean:654; the invariants are "assumed and owed",

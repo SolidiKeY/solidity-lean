@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.HoistCongruence
 import Solidity.Correctness.Elab.StmtClosureCongruence
+import Solidity.Syntax.Elab.CallOutput
 
 namespace Solidity.ElabAgree
 
@@ -37,6 +38,44 @@ theorem sliceDecodeOpen_origin (sc : ElabScope) (view : RawExpr)
   obtain ⟨fresh, hfresh, hopened⟩ := Out.bind ho
   obtain ⟨st, m, st', m', run⟩ := hopened
   exact ⟨fresh, hfresh, ElabControlProof.obs_lift (fun _ h => h) sc st m out st' m' run⟩
+
+open ElabCallHeight
+
+private theorem sliceDecodePrefix_opening (rc : ElabRec C) (sc : ElabScope) (view : RawExpr)
+    (out : SliceView × SProg C) (ho : Out sc (sliceDecodePrefix C rc view) out) :
+    ∃ t pre, inlineSliceOpen t view = .ok (out.1, pre) := by
+  unfold sliceDecodePrefix at ho
+  obtain ⟨⟨v, pre⟩, hopen, ho⟩ := Out.bind ho
+  obtain ⟨P, _, ho⟩ := Out.bind ho
+  have eq := Out.pure_value ho
+  cases eq
+  obtain ⟨fresh, _, he⟩ := sliceDecodeOpen_origin sc view (v, pre) hopen
+  exact ⟨toString fresh, pre, he⟩
+
+/-- The actual length callback after the opened prelude is strictly smaller. -/
+theorem sliceLength_run_request_lt (rc : ElabRec C) (sc : ElabScope) (view : RawExpr)
+    (out : SliceView × SProg C) (ho : Out sc (sliceDecodePrefix C rc view) out) :
+    height out.1.len < height (.call "#sliceLength" [view]) := by
+  obtain ⟨t, pre, he⟩ := sliceDecodePrefix_opening C rc sc view out ho
+  exact slice_length_request_lt_of_raw_bounds view t out.1 pre inlineSliceOpen_raw_height he
+
+/-- The actual index callback after the opened prelude is strictly smaller. -/
+theorem sliceAt_run_request_lt (rc : ElabRec C) (sc : ElabScope) (view k : RawExpr)
+    (out : SliceView × SProg C) (ho : Out sc (sliceDecodePrefix C rc view) out) :
+    height (.index (.name out.1.base) (.call "#sliceIndex"
+      [out.1.off, out.1.len, k, .field (.name out.1.base) "length"])) <
+      height (.call "#sliceAt" [view, k]) := by
+  obtain ⟨t, pre, he⟩ := sliceDecodePrefix_opening C rc sc view out ho
+  exact slice_at_request_lt_of_raw_bounds view k t out.1 pre inlineSliceOpen_raw_height he
+
+/-- The actual ABI decode callback after the opened prelude is strictly smaller. -/
+theorem sliceDecode_run_request_lt (rc : ElabRec C) (sc : ElabScope) (view : RawExpr)
+    (rest : List RawExpr) (out : SliceView × SProg C)
+    (ho : Out sc (sliceDecodePrefix C rc view) out) :
+    height (.call "abi.decode" (.call sliceViewName [.name out.1.base, out.1.off, out.1.len] :: rest)) <
+      height (.call "#sliceDecode" (view :: rest)) := by
+  obtain ⟨t, pre, he⟩ := sliceDecodePrefix_opening C rc sc view out ho
+  exact slice_decode_request_lt_of_raw_bounds view rest t out.1 pre inlineSliceOpen_raw_height he
 
 /-- Only the length of the successfully opened view is hoisted. -/
 theorem hoistWith_sliceLength_agree (rc rd : ElabRec C) (sc : ElabScope) (view : RawExpr)

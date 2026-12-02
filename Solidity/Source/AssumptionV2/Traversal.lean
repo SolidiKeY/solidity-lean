@@ -453,4 +453,465 @@ example {E} (G : Glob E) (program : Program G.prog) (F : Fr) (state : St E) :
       (.nil : Vals E.layout []) []).run (.nil, state) = (.ok (.error []), (.nil, state)) := by
   rfl
 
+/-- Actual recursive lvalue children. Index/key edges retain both base evaluation
+and the successful typed projection; mapping keys require a storage reference. -/
+inductive LocationEdge {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) :
+    Config E → Config E → Prop where
+  | arrayBase {Γ l τ σ len} (n : Nat) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl)
+      (a : RExpr E Γ (.array l τ len)) (hl : l ≠ .calldata) (i : RExpr E Γ σ) (hi : σ.isIndex = true) (before : State E Γ) :
+      LocationEdge G program plan (Config.of (n+1) (.location F known path calls (.indexArray a hl i hi)) before)
+        (Config.of n (.expression F known (path ++ [0]) calls a) before)
+  | arrayIndex {Γ l τ σ len} (n : Nat) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl)
+      (a : RExpr E Γ (.array l τ len)) (hl : l ≠ .calldata) (i : RExpr E Γ σ) (hi : σ.isIndex = true)
+      (before middle after : State E Γ) (value : RVal E.layout (.array l τ len)) (av : Val E.layout (.array l τ len))
+      (base : ((family G program plan n).expression F known (path ++ [0]) calls a).run before = (.ok value, middle))
+      (projected : (AM.lift (getV value)).run middle = (.ok av, after)) :
+      LocationEdge G program plan (Config.of (n+1) (.location F known path calls (.indexArray a hl i hi)) before)
+        (Config.of n (.expression F known (path ++ [1]) calls i) after)
+  | mappingBase {Γ τk τv} (n : Nat) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl)
+      (a : RExpr E Γ (.mapping τk τv)) (key : RExpr E Γ τk) (before : State E Γ) :
+      LocationEdge G program plan (Config.of (n+1) (.location F known path calls (.indexMapping a key)) before)
+        (Config.of n (.expression F known (path ++ [0]) calls a) before)
+  | mappingKey {Γ τk τv} (n : Nat) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl)
+      (a : RExpr E Γ (.mapping τk τv)) (key : RExpr E Γ τk) (before middle after : State E Γ)
+      (value : RVal E.layout (.mapping τk τv)) (storage : SPath)
+      (base : ((family G program plan n).expression F known (path ++ [0]) calls a).run before = (.ok value, middle))
+      (projected : (AM.lift (getV value)).run middle = (.ok (.storRef rfl storage), after)) :
+      LocationEdge G program plan (Config.of (n+1) (.location F known path calls (.indexMapping a key)) before)
+        (Config.of n (.expression F known (path ++ [1]) calls key) after)
+  | bytesBase {Γ l σ} (n : Nat) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl)
+      (a : RExpr E Γ (.bytes l)) (hl : l ≠ .calldata) (i : RExpr E Γ σ) (hi : σ.isIndex = true) (before : State E Γ) :
+      LocationEdge G program plan (Config.of (n+1) (.location F known path calls (.indexBytes a hl i hi)) before)
+        (Config.of n (.expression F known (path ++ [0]) calls a) before)
+  | bytesIndex {Γ l σ} (n : Nat) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl)
+      (a : RExpr E Γ (.bytes l)) (hl : l ≠ .calldata) (i : RExpr E Γ σ) (hi : σ.isIndex = true)
+      (before middle after : State E Γ) (value : RVal E.layout (.bytes l)) (av : Val E.layout (.bytes l))
+      (base : ((family G program plan n).expression F known (path ++ [0]) calls a).run before = (.ok value, middle))
+      (projected : (AM.lift (getV value)).run middle = (.ok av, after)) :
+      LocationEdge G program plan (Config.of (n+1) (.location F known path calls (.indexBytes a hl i hi)) before)
+        (Config.of n (.expression F known (path ++ [1]) calls i) after)
+  | memberBase {Γ l dn τ} (n : Nat) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl)
+      (a : RExpr E Γ (.struct l dn)) (hl : l ≠ .calldata) (i : Nat) (field : E.fieldTy? dn l i = some τ) (before : State E Γ) :
+      LocationEdge G program plan (Config.of (n+1) (.location F known path calls (.member a hl i field)) before)
+        (Config.of n (.expression F known (path ++ [0]) calls a) before)
+
+theorem LocationEdge.fuel {E G program plan} {parent child : Config E}
+    (edge : LocationEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
+  cases edge <;> rfl
+
+/-- Every actual location refusal comes from a selected recursive expression.
+Primitive projection, index/key conversion and validation failures stay ordinary. -/
+theorem location_origin {E Γ τ} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    n F known path calls (loc : RLVal E Γ τ) before receipt
+    (refused : (Config.of (n+1) (.location F known path calls loc) before).Refused G program plan receipt) :
+    ∃ child, LocationEdge G program plan (Config.of (n+1) (.location F known path calls loc) before) child ∧
+      child.Refused G program plan receipt := by
+  change ((ArgumentStep.location F n ((family G program plan n).arguments F known calls) path loc).run before).1 = _ at refused
+  cases loc <;> simp only [ArgumentStep.location, Family.arguments] at refused
+  case «local» => cases refused
+  case state => cases refused
+  case indexArray =>
+    rename_i l σ len hl i hi a
+    rcases bind_origin _ _ before receipt refused with child | ⟨value, middle, base, tail⟩
+    · exact ⟨_, .arrayBase n F known path calls a hl i hi before, child⟩
+    · obtain ⟨av, after, projected, tail⟩ := lift_bind_origin _ _ middle receipt tail
+      rcases bind_origin _ _ after receipt tail with child | ⟨index, final, _, impossible⟩
+      · exact ⟨_, .arrayIndex n F known path calls a hl i hi before middle after value av base projected, child⟩
+      · exact False.elim ((RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _)
+          (fun _ => RefusalInvariant.lift _)) final receipt impossible)
+  case indexMapping =>
+    rename_i τk key a
+    rcases bind_origin _ _ before receipt refused with child | ⟨value, middle, base, tail⟩
+    · exact ⟨_, .mappingBase n F known path calls a key before, child⟩
+    · obtain ⟨av, after, projected, tail⟩ := lift_bind_origin _ _ middle receipt tail
+      cases av <;> try cases tail
+      case storRef storage h =>
+        rcases bind_origin _ _ after receipt tail with child | ⟨keyValue, final, _, impossible⟩
+        · exact ⟨_, .mappingKey n F known path calls a key before middle after value storage base projected, child⟩
+        · exact False.elim ((RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _)
+            (fun _ => RefusalInvariant.pure _)) final receipt impossible)
+  case indexBytes a hl i hi =>
+    rcases bind_origin _ _ before receipt refused with child | ⟨value, middle, base, tail⟩
+    · exact ⟨_, .bytesBase n F known path calls a hl i hi before, child⟩
+    · obtain ⟨av, after, projected, tail⟩ := lift_bind_origin _ _ middle receipt tail
+      rcases bind_origin _ _ after receipt tail with child | ⟨index, final, _, impossible⟩
+      · exact ⟨_, .bytesIndex n F known path calls a hl i hi before middle after value av base projected, child⟩
+      · apply False.elim
+        apply RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _) _ final receipt impossible
+        intro k
+        cases av <;> simp only [] <;> first
+          | exact RefusalInvariant.pure _
+          | exact RefusalInvariant.halt _
+          | (intro state refusal h
+             obtain ⟨len, after, _, h⟩ := lift_bind_origin _ _ state refusal h
+             split at h
+             · cases h
+             · exact RefusalInvariant.lift (P := fun _ => False) _ after refusal h)
+  case member a hl i field =>
+    rcases bind_origin _ _ before receipt refused with child | ⟨value, middle, _, tail⟩
+    · exact ⟨_, .memberBase n F known path calls a hl i field before, child⟩
+    · apply False.elim
+      apply RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _) _ middle receipt tail
+      intro av
+      cases av <;> first | exact RefusalInvariant.pure _ | exact RefusalInvariant.halt _
+
+example {E Γ τ} (G : Glob E) (program : Program G.prog) plan n F known path calls (loc : RLVal E Γ τ) before receipt
+    (refused : (Config.of (n+1) (.location F known path calls loc) before).Refused G program plan receipt) :
+    ∃ child, LocationEdge G program plan (Config.of (n+1) (.location F known path calls loc) before) child ∧
+      child.fuel = n ∧ child.Refused G program plan receipt := by
+  obtain ⟨child, edge, same⟩ := location_origin G program plan n F known path calls loc before receipt refused
+  exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
+
+/-- The selected byte index sees the base assignment's changed local reference. -/
+example {E} (G : Glob E) (program : Program G.prog) (F : Fr) (state : St E) :
+    let base : RExpr E [.bytes .memory, .bytes .memory] (.bytes .memory) :=
+      .assign (.local .here) (.local (.there .here))
+    let index : RExpr E [.bytes .memory, .bytes .memory] (.rational (Q.ofInt 0)) := .const (Q.ofInt 0)
+    let before : State E [.bytes .memory, .bytes .memory] :=
+      (.cons (.memRef rfl 0) (.cons (.memRef rfl 1) .nil), state)
+    let after : State E [.bytes .memory, .bytes .memory] :=
+      (.cons (.memRef rfl 1) (.cons (.memRef rfl 1) .nil), state)
+    LocationEdge G program none
+      (Config.of 9 (.location F true [] [] (.indexBytes base (by decide) index zero_isIndex)) before)
+      (Config.of 8 (.expression F true [1] [] index) after) ∧
+    ((family G program none 9).location F true [] [] (.indexBytes base (by decide) index zero_isIndex)).run before =
+      (.ok (.memByte 1 0), after) := by
+  refine ⟨.bytesIndex 8 F true [] [] _ (by decide) _ zero_isIndex _
+    (.cons (.memRef rfl 1) (.cons (.memRef rfl 1) .nil), state) _
+    (.val (.memRef rfl 1)) (.memRef rfl 1) ?_ ?_, ?_⟩ <;> rfl
+
+/-- Insufficient predecessor fuel stops before projection or index selection. -/
+example {E} (G : Glob E) (program : Program G.prog) plan (F : Fr) (state : State E [.bytes .memory]) :
+    ((family G program plan 1).location F false [] []
+      (.indexBytes (.local .here) (by decide) (.const (Q.ofInt 0)) zero_isIndex)).run state =
+      (.error (.source .timeout), state) := by rfl
+
+/-- An ordinary base failure prevents the index from running and stays stuck. -/
+example {E} (G : Glob E) (program : Program G.prog) (F : Fr) (state : State E [.bytes .memory]) :
+    let base : RExpr E [.bytes .memory] (.bytes .memory) :=
+      .cond (.unary .neg (.bool true)) (.local .here) (.local .here)
+    ((family G program none 8).location F true [] []
+      (.indexBytes base (by decide) (.const (Q.ofInt 0)) zero_isIndex)).run state =
+      (.error (.source (.stuck "boolean unary")), state) := by rfl
+
+/-- Actual balance check or transfer preceding a known-instance entry. -/
+def addressTransfer {E} (F : Fr) (a : Address) (value : Word) : AM E [] Bool :=
+  if a = F.this then AM.lift (do pure (decide (value.val ≤ ((← EM.st).ex.world.accounts a).balance)))
+  else AM.lift (do
+    match (← EM.st).ex.transfer F.this a value with
+    | some ex' => EM.modSt fun s => { s with ex := ex' }; pure true
+    | none => pure false)
+
+/-- Address-call edges retain the successful preflight, lookup, mark and value
+handling before the child. Unknown instances emit the call before environment entry. -/
+inductive AddressEdge {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) :
+    Config E → Config E → Prop where
+  | instance (n F path calls a value input static contract saved)
+      (before checked looked marked entered : State E [])
+      (preflight : PreflightEntry plan before checked)
+      (depth : ¬ F.depth ≥ 1024) (allowed : ¬ (F.static && value.val ≠ 0))
+      (lookup : (AM.lift (instanceAt G a)).run checked = (.ok (some contract), looked))
+      (mark : (AM.lift mark).run looked = (.ok saved, marked))
+      (transfer : (addressTransfer F a value).run marked = (.ok true, entered)) :
+      AddressEdge G program plan (Config.of (n+1) (.address F path calls a value input static) before)
+        (Config.of n (.entry (path ++ [0]) calls a F.this value input (static || F.static) contract (F.depth+1) saved) entered)
+  | environment (n F path calls a value input static saved)
+      (before checked looked marked debited entered : State E [])
+      (preflight : PreflightEntry plan before checked)
+      (depth : ¬ F.depth ≥ 1024) (allowed : ¬ (F.static && value.val ≠ 0))
+      (lookup : (AM.lift (instanceAt G a)).run checked = (.ok none, looked))
+      (mark : (AM.lift mark).run looked = (.ok saved, marked))
+      (debit : (value.val = 0 ∧ debited = marked) ∨
+        (value.val ≠ 0 ∧ (AM.lift (debit F.this value)).run marked = (.ok true, debited)))
+      (event : (AM.lift (emitEvent (plan := plan) (.call a value input (static || F.static)))).run debited = (.ok (), entered)) :
+      AddressEdge G program plan (Config.of (n+1) (.address F path calls a value input static) before)
+        (Config.of n (.environment (path ++ [1]) calls (F.depth+1) (static || F.static)) entered)
+
+theorem AddressEdge.fuel {E G program plan} {parent child : Config E}
+    (edge : AddressEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
+  cases edge <;> rfl
+
+/-- Refusal follows one actual recursive exit; balance, depth, static and event
+failures retain their ordinary classification and cannot manufacture a receipt. -/
+theorem address_call_origin {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    n F path calls a value input static before receipt
+    (refused : (Config.of (n+1) (.address F path calls a value input static) before).Refused G program plan receipt) :
+    ∃ child, AddressEdge G program plan (Config.of (n+1) (.address F path calls a value input static) before) child ∧
+      child.Refused G program plan receipt := by
+  change ((AddressStep.run G F plan ((family G program plan n).addressCalls calls)
+    path a value input static).run before).1 = _ at refused
+  unfold AddressStep.run at refused
+  obtain ⟨checked, preflight, tail⟩ := preflight_origin _ _ before receipt refused
+  by_cases depth : F.depth ≥ 1024
+  · simp only [depth, ↓reduceIte] at tail; cases tail
+  · simp only [depth, ↓reduceIte, pure_bind] at tail
+    by_cases allowed : (F.static && value.val ≠ 0)
+    · simp only [allowed, ↓reduceIte] at tail; cases tail
+    · simp only [allowed, ↓reduceIte, pure_bind] at tail
+      obtain ⟨found, looked, lookup, tail⟩ := lift_bind_origin _ _ checked receipt tail
+      cases found with
+      | some contract =>
+        obtain ⟨saved, marked, mark, tail⟩ := lift_bind_origin _ _ looked receipt tail
+        have transferred : ((addressTransfer F a value >>= fun ok =>
+            if !ok then pure (.revert []) else
+              (family G program plan n).entry (path ++ [0]) calls a F.this value input
+                (static || F.static) contract (F.depth+1) saved).run marked).1 = .error (.refused receipt) := by
+          by_cases same : a = F.this <;> simpa only [addressTransfer, same, ↓reduceIte] using tail
+        rcases bind_origin _ _ marked receipt transferred with impossible | ⟨ok, entered, transfer, tail⟩
+        · exact False.elim (by
+            change ((addressTransfer F a value).run marked).1 = _ at impossible
+            unfold addressTransfer at impossible
+            split at impossible <;> exact RefusalInvariant.lift (P := fun _ => False) _ marked receipt impossible)
+        · cases ok with
+          | false => cases tail
+          | true => exact ⟨_, .instance n F path calls a value input static contract saved
+              before checked looked marked entered preflight depth allowed lookup mark transfer, tail⟩
+      | none =>
+        obtain ⟨saved, marked, mark, tail⟩ := lift_bind_origin _ _ looked receipt tail
+        have finish : ∀ debited, ((value.val = 0 ∧ debited = marked) ∨
+            (value.val ≠ 0 ∧ (AM.lift (debit F.this value)).run marked = (.ok true, debited))) →
+            ∀ (tail : ((do
+              AM.lift (emitEvent (plan := plan) (.call a value input (static || F.static)))
+              let o ← (family G program plan n).environment (path ++ [1]) calls (F.depth+1) (static || F.static)
+              match o with
+              | .revert _ => do AM.lift (rollbackTo saved); pure o
+              | .success _ => pure o).run debited).1 = .error (.refused receipt)),
+            ∃ child, AddressEdge G program plan (Config.of (n+1) (.address F path calls a value input static) before) child ∧
+              child.Refused G program plan receipt := by
+          intro debited debit tail
+          obtain ⟨unit, entered, event, tail⟩ := lift_bind_origin _ _ debited receipt tail
+          cases unit
+          rcases bind_origin _ _ entered receipt tail with child | ⟨out, final, _, impossible⟩
+          · exact ⟨_, .environment n F path calls a value input static saved before checked looked marked debited entered
+              preflight depth allowed lookup mark debit event, child⟩
+          · exact False.elim ((by
+              cases out
+              · exact RefusalInvariant.pure _
+              · exact RefusalInvariant.bind (RefusalInvariant.lift _) (fun _ => RefusalInvariant.pure _)
+              : RefusalInvariant (fun _ => False) _) final receipt impossible)
+        by_cases nonzero : value.val ≠ 0
+        · rw [if_pos nonzero] at tail
+          obtain ⟨ok, debited, debit, tail⟩ := lift_bind_origin _ _ marked receipt tail
+          cases ok with
+          | false => cases tail
+          | true => exact finish debited (.inr ⟨nonzero, debit⟩) tail
+        · simp only [nonzero, ↓reduceIte, pure_bind] at tail
+          exact finish marked (.inl ⟨by simpa using nonzero, rfl⟩) tail
+
+example {E} (G : Glob E) (program : Program G.prog) plan n F path calls a value input static before receipt
+    (refused : (Config.of (n+1) (.address F path calls a value input static) before).Refused G program plan receipt) :
+    ∃ child, AddressEdge G program plan (Config.of (n+1) (.address F path calls a value input static) before) child ∧
+      child.fuel = n ∧ child.Refused G program plan receipt := by
+  obtain ⟨child, edge, same⟩ := address_call_origin G program plan n F path calls a value input static before receipt refused
+  exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
+
+/-- The selected unknown-instance child starts after exactly the call event. -/
+example {E} (G : Glob E) (F : Fr) (a : Address) :
+    let source := { G with callee := fun _ => .answer (.success [0xAA]) }
+    let frame := { F with depth := 0, static := false }
+    let initial : State E [] := (.nil, St.init E)
+    let emitted : State E [] := (.nil, { St.init E with events := [.call a ⟨0, by decide⟩ [] false] })
+    let parent := Config.of 2 (.address frame [] [] a ⟨0, by decide⟩ [] false) initial
+    AddressEdge source (Program.legacy source.prog) none parent
+      (Config.of 1 (.environment [1] [] 1 false) emitted) ∧
+    parent.run source (Program.legacy source.prog) none =
+      (.ok (.success [0xAA]), (.nil, { St.init E with events :=
+        [.call a ⟨0, by decide⟩ [] false, .answer (.success [0xAA]) none] })) := by
+  refine ⟨.environment 1 _ [] [] a ⟨0, by decide⟩ [] false (0, 0, Heap.empty)
+    (.nil, St.init E) (.nil, St.init E) (.nil, St.init E) (.nil, St.init E) (.nil, St.init E)
+    (.nil, { St.init E with events := [.call a ⟨0, by decide⟩ [] false] })
+    (.plain _) (by simp) (by simp) rfl rfl (.inl ⟨rfl, rfl⟩) rfl, ?_⟩
+  rfl
+
+/-- One step emits the call, then predecessor timeout retains that event. -/
+example {E} (G : Glob E) (program : Program G.prog) (F : Fr) (a : Address) :
+    ((family G program none 1).address { F with depth := 0, static := false } [] [] a ⟨0, by decide⟩ [] false).run
+      (.nil, St.init E) =
+      (.error (.source .timeout), (.nil, { St.init E with events := [.call a ⟨0, by decide⟩ [] false] })) := by rfl
+
+/-- Depth rejection is a returned revert, before lookup or event emission. -/
+example {E} (G : Glob E) (program : Program G.prog) n (F : Fr) a value input static (state : State E []) :
+    ((family G program none (n+1)).address { F with depth := 1024 } [] [] a value input static).run state =
+      (.ok (.revert []), state) := by rfl
+
+/-- Static value rejection is an ordinary halted revert, not a returned outcome. -/
+example {E} (G : Glob E) (program : Program G.prog) n (F : Fr) a input static (state : State E []) :
+    ((family G program none (n+1)).address { F with depth := 0, static := true } [] [] a ⟨1, by decide⟩ input static).run state =
+      (.error (.source (.revert [])), state) := by rfl
+
+/-- Insufficient funds prevent an unknown-instance call event. -/
+example {E} (G : Glob E) (program : Program G.prog) n (F : Fr) a input static :
+    ((family G program none (n+1)).address { F with depth := 0, static := false } [] [] a ⟨1, by decide⟩ input static).run
+      (.nil, St.init E) = (.ok (.revert []), (.nil, St.init E)) := by rfl
+
+/-- Actual reentry attempt before the environment emits its reentered event. -/
+def environmentAttempt {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n : Nat) (path : List Nat) (calls : List Decl) (depth : Nat) (pstatic : Bool)
+    (target sender : Address) (value : Word) (input : Bytes) (static : Bool) : AM E [] Outcome := do
+  if depth ≥ 1024 || (pstatic && value.val ≠ 0) then pure (.revert []) else
+    match ← AM.lift (instanceAt G target) with
+    | some contract => do
+      let saved ← AM.lift mark
+      AM.lift (credit target value)
+      (family G program plan n).entry (path ++ [1]) calls target sender value input (static || pstatic) contract (depth+1) saved
+    | none => pure (.revert [])
+
+/-- The strategy reads the actual starting trace. Every edge records event and
+funds operations in order; a later continuation also retains the reentry result. -/
+inductive EnvironmentEdge {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) :
+    Config E → Config E → Prop where
+  | credit (n path calls depth pstatic target value found)
+      (before read emitted looked entered : State E []) (snapshot : St E)
+      (readState : (AM.lift EM.st).run before = (.ok snapshot, read))
+      (choice : G.callee snapshot.events = .credit target value)
+      (event : (AM.lift (emitEvent (plan := plan) (.credit target value))).run read = (.ok (), emitted))
+      (lookup : (AM.lift (instanceAt G target)).run emitted = (.ok found, looked))
+      (funds : ((if found.isSome then AM.lift (credit target value) else pure ()) : AM E [] Unit).run looked = (.ok (), entered)) :
+      EnvironmentEdge G program plan (Config.of (n+1) (.environment path calls depth pstatic) before)
+        (Config.of n (.environment (path ++ [0]) calls depth pstatic) entered)
+  | entry (n path calls depth pstatic target sender value input static contract saved)
+      (before read emitted looked marked entered : State E []) (snapshot : St E)
+      (readState : (AM.lift EM.st).run before = (.ok snapshot, read))
+      (choice : G.callee snapshot.events = .reenter target sender value input static)
+      (event : (AM.lift (emitEvent (plan := plan) (.reenter target sender value input static))).run read = (.ok (), emitted))
+      (allowed : ¬ (depth ≥ 1024 || (pstatic && value.val ≠ 0)))
+      (lookup : (AM.lift (instanceAt G target)).run emitted = (.ok (some contract), looked))
+      (mark : (AM.lift Solidity.Source.mark).run looked = (.ok saved, marked))
+      (funds : (AM.lift (credit target value)).run marked = (.ok (), entered)) :
+      EnvironmentEdge G program plan (Config.of (n+1) (.environment path calls depth pstatic) before)
+        (Config.of n (.entry (path ++ [1]) calls target sender value input (static || pstatic) contract (depth+1) saved) entered)
+  | reentered (n path calls depth pstatic target sender value input static out)
+      (before read emitted returned entered : State E []) (snapshot : St E)
+      (readState : (AM.lift EM.st).run before = (.ok snapshot, read))
+      (choice : G.callee snapshot.events = .reenter target sender value input static)
+      (event : (AM.lift (emitEvent (plan := plan) (.reenter target sender value input static))).run read = (.ok (), emitted))
+      (attempt : (environmentAttempt G program plan n path calls depth pstatic target sender value input static).run emitted = (.ok out, returned))
+      (answer : (AM.lift (emitEvent (plan := plan) (.reentered out))).run returned = (.ok (), entered)) :
+      EnvironmentEdge G program plan (Config.of (n+1) (.environment path calls depth pstatic) before)
+        (Config.of n (.environment (path ++ [2]) calls depth pstatic) entered)
+
+theorem EnvironmentEdge.fuel {E G program plan} {parent child : Config E}
+    (edge : EnvironmentEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
+  cases edge <;> rfl
+
+/-- Answers and primitive failures cannot originate refusal. Credit, entered
+reentry and post-reentry continuation exhaust the actual recursive exits. -/
+theorem environment_origin {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    n path calls depth pstatic before receipt
+    (refused : (Config.of (n+1) (.environment path calls depth pstatic) before).Refused G program plan receipt) :
+    ∃ child, EnvironmentEdge G program plan (Config.of (n+1) (.environment path calls depth pstatic) before) child ∧
+      child.Refused G program plan receipt := by
+  change ((EnvironmentStep.run G plan ((family G program plan n).addressCalls calls) path depth pstatic).run before).1 = _ at refused
+  unfold EnvironmentStep.run at refused
+  obtain ⟨snapshot, read, readState, tail⟩ := lift_bind_origin _ _ before receipt refused
+  cases choice : G.callee snapshot.events with
+  | answer out =>
+    simp only [choice] at tail
+    exact False.elim ((RefusalInvariant.bind (P := fun _ => False) (RefusalInvariant.lift _)
+      (fun _ => RefusalInvariant.pure _)) read receipt tail)
+  | credit target value =>
+    simp only [choice] at tail
+    obtain ⟨unit, emitted, event, tail⟩ := lift_bind_origin _ _ read receipt tail
+    cases unit
+    obtain ⟨found, looked, lookup, tail⟩ := lift_bind_origin _ _ emitted receipt tail
+    have joined : (((if found.isSome then AM.lift (credit target value) else pure ()) >>= fun _ =>
+        (family G program plan n).environment (path ++ [0]) calls depth pstatic).run looked).1 = .error (.refused receipt) := by
+      cases found <;> exact tail
+    rcases bind_origin _ _ looked receipt joined with impossible | ⟨unit, entered, funds, child⟩
+    · exact False.elim (by
+        split at impossible
+        · exact RefusalInvariant.lift (P := fun _ => False) _ looked receipt impossible
+        · cases impossible)
+    · cases unit
+      exact ⟨_, .credit n path calls depth pstatic target value found before read emitted looked entered snapshot
+        readState choice event lookup funds, child⟩
+  | reenter target sender value input static =>
+    simp only [choice] at tail
+    obtain ⟨unit, emitted, event, tail⟩ := lift_bind_origin _ _ read receipt tail
+    cases unit
+    have joined : ((environmentAttempt G program plan n path calls depth pstatic target sender value input static >>= fun out => do
+        AM.lift (emitEvent (plan := plan) (.reentered out))
+        (family G program plan n).environment (path ++ [2]) calls depth pstatic).run emitted).1 = .error (.refused receipt) := by
+      have normalize : ∀ (next : Outcome → AM E [] Outcome),
+          (environmentAttempt G program plan n path calls depth pstatic target sender value input static >>= next) =
+          (if depth ≥ 1024 || (pstatic && value.val ≠ 0) then (pure (.revert []) >>= next) else do
+            match ← AM.lift (instanceAt G target) with
+            | some contract => do
+              let saved ← AM.lift mark
+              AM.lift (credit target value)
+              let out ← (family G program plan n).entry (path ++ [1]) calls target sender value input (static || pstatic) contract (depth+1) saved
+              next out
+            | none => pure (.revert []) >>= next) := by
+        intro next
+        unfold environmentAttempt
+        split
+        · rfl
+        · simp only [bind_assoc]
+          apply same_bind
+          intro found
+          cases found <;> simp only [bind_assoc]
+      rw [normalize]
+      exact tail
+    rcases bind_origin _ _ emitted receipt joined with child | ⟨out, returned, attempt, tail⟩
+    · change ((environmentAttempt G program plan n path calls depth pstatic target sender value input static).run emitted).1 = _ at child
+      unfold environmentAttempt at child
+      split at child
+      · cases child
+      · rename_i allowed
+        obtain ⟨found, looked, lookup, child⟩ := lift_bind_origin _ _ emitted receipt child
+        cases found with
+        | none => cases child
+        | some contract =>
+          obtain ⟨saved, marked, mark, child⟩ := lift_bind_origin _ _ looked receipt child
+          obtain ⟨unit, entered, funds, child⟩ := lift_bind_origin _ _ marked receipt child
+          cases unit
+          exact ⟨_, .entry n path calls depth pstatic target sender value input static contract saved
+            before read emitted looked marked entered snapshot readState choice event allowed lookup mark funds, child⟩
+    · obtain ⟨unit, entered, answer, child⟩ := lift_bind_origin _ _ returned receipt tail
+      cases unit
+      exact ⟨_, .reentered n path calls depth pstatic target sender value input static out
+        before read emitted returned entered snapshot readState choice event attempt answer, child⟩
+
+example {E} (G : Glob E) (program : Program G.prog) plan n path calls depth pstatic before receipt
+    (refused : (Config.of (n+1) (.environment path calls depth pstatic) before).Refused G program plan receipt) :
+    ∃ child, EnvironmentEdge G program plan (Config.of (n+1) (.environment path calls depth pstatic) before) child ∧
+      child.fuel = n ∧ child.Refused G program plan receipt := by
+  obtain ⟨child, edge, same⟩ := environment_origin G program plan n path calls depth pstatic before receipt refused
+  exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
+
+/-- Credit to an unknown account still emits credit before selecting continuation. -/
+example {E} (G : Glob E) (a : Address) :
+    let source := { G with callee := fun events => if events.isEmpty then .credit a ⟨0, by decide⟩ else .answer (.success []) }
+    let emitted : State E [] := (.nil, { St.init E with events := [.credit a ⟨0, by decide⟩] })
+    let parent := Config.of 2 (.environment [] [] 0 false) (.nil, St.init E)
+    EnvironmentEdge source (Program.legacy source.prog) none parent
+      (Config.of 1 (.environment [0] [] 0 false) emitted) ∧
+    parent.run source (Program.legacy source.prog) none =
+      (.ok (.success []), (.nil, { St.init E with events := [.credit a ⟨0, by decide⟩, .answer (.success []) none] })) := by
+  refine ⟨.credit 1 [] [] 0 false a ⟨0, by decide⟩ none
+    (.nil, St.init E) (.nil, St.init E)
+    (.nil, { St.init E with events := [.credit a ⟨0, by decide⟩] })
+    (.nil, { St.init E with events := [.credit a ⟨0, by decide⟩] })
+    (.nil, { St.init E with events := [.credit a ⟨0, by decide⟩] }) (St.init E)
+    rfl rfl rfl rfl rfl, ?_⟩
+  rfl
+
+/-- Reentry to an unknown account returns revert, then emits reentered before
+continuation. It is not assumption refusal or an ordinary halted revert. -/
+example {E} (G : Glob E) (target sender : Address) :
+    let source := { G with callee := fun events => if events.isEmpty then .reenter target sender ⟨0, by decide⟩ [] false else .answer (.success []) }
+    let first := .reenter target sender ⟨0, by decide⟩ [] false
+    let parent := Config.of 2 (.environment [] [] 0 false) (.nil, St.init E)
+    EnvironmentEdge source (Program.legacy source.prog) none parent
+      (Config.of 1 (.environment [2] [] 0 false) (.nil, { St.init E with events := [first, .reentered (.revert [])] })) ∧
+    parent.run source (Program.legacy source.prog) none =
+      (.ok (.success []), (.nil, { St.init E with events := [first, .reentered (.revert []), .answer (.success []) none] })) := by
+  refine ⟨.reentered 1 [] [] 0 false target sender ⟨0, by decide⟩ [] false (.revert [])
+    (.nil, St.init E) (.nil, St.init E)
+    (.nil, { St.init E with events := [.reenter target sender ⟨0, by decide⟩ [] false] })
+    (.nil, { St.init E with events := [.reenter target sender ⟨0, by decide⟩ [] false] })
+    (.nil, { St.init E with events := [.reenter target sender ⟨0, by decide⟩ [] false, .reentered (.revert [])] })
+    (St.init E) rfl rfl rfl rfl rfl, ?_⟩
+  rfl
+
 end Solidity.Source.AssumptionV2.Traversal

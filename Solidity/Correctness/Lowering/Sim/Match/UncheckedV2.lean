@@ -75,6 +75,12 @@ theorem unchecked_associated :
     cases mem
   · exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
+/-- The exact obstruction fixture is produced without a kernel-totality hypothesis. -/
+theorem unchecked_production : @Coverage.ProductionV2 productionNames Coverage.uncheckedBody Coverage.uncheckedEmitted := by
+  letI : FreshNames := productionNames
+  refine ⟨⟨rfl, ?_⟩, ⟨?_, rfl⟩, ⟨rfl, rfl, rfl⟩, rfl, rfl⟩
+  · simp only [Coverage.uncheckedBody, Coverage.body, Coverage.uncheckedEmitted, lowerAt, lowerLoops, lowerList]; rfl
+  · change (((elabStmtsP Coverage.uncheckedEmitted.C []).run _).run _).run _ = _; rw [elabStmtsP_nil]; rfl
 end UncheckedV2
 
 /-- The diagram for ls3b-coverage-v3 and ls3-lowering-compose. Only association
@@ -120,6 +126,125 @@ theorem empty_normalization {E : Source.Env} {R : List Source.STy}
   simp only [Source.execS, Source.execItems, pure_bind,
     Solidity.Lowering.G19.AssignmentWhileReset.restore_self, Source.EM.lift,
     Source.Out.close]
+
+/-- An unchecked wrapper changes only the interior frame and one execution horizon.
+This is equality of complete actions: arbitrary effects, local restoration failures,
+abrupt exits, failure plans and calldata knowledge are retained without a run premise. -/
+theorem unchecked_block_action {E : Source.Env} {R : List Source.STy}
+    {M loop : Bool} {Γ Δ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
+    (n nps : Nat) (ph : Option (Source.Ph E))
+    (items : Source.RItems E R M ⟨loop, true⟩ Γ Δ) (ls : Source.Locals E.layout Γ)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    Source.execS G F (n + 3) nps ph (.block (.unchecked items .nil)) ls plan known =
+      Source.execS G {F with checked := false} (n + 2) nps ph (.block items) ls plan known := by
+  funext state
+  change (Source.execS G F (n + 3) nps ph (.block (.unchecked items .nil)) ls plan known).run state =
+    (Source.execS G {F with checked := false} (n + 2) nps ph (.block items) ls plan known).run state
+  rw [Source.execS, Source.Hoare.run_bind, Source.execItems, Source.Hoare.run_bind,
+    Source.execS, Source.Hoare.run_bind]
+  rcases ran : (Source.execItems G {F with checked := false} (n + 1) nps ph
+    items ls plan known).run state with ⟨result, after⟩
+  cases result with
+  | error err => rfl
+  | ok out =>
+    cases out with
+    | normal locals =>
+      cases restored : locals.restore Γ with
+      | error err => simp only [Source.Out.close, Source.EM.lift, restored]; rfl
+      | ok closed =>
+        simp only [Source.Out.close, Source.EM.lift, restored, Source.execItems,
+          Solidity.Lowering.G19.AssignmentWhileReset.restore_self, pure_bind]
+        rfl
+    | brk locals => rfl
+    | cont locals => rfl
+    | ret locals => rfl
+
+/-- Scope exit precedes the suffix, which resumes in the original caller frame.
+All abrupt exits and errors bypass the suffix; the complete state and failure
+parameters are retained, including when restoring the local scope fails. -/
+theorem unchecked_suffix_action {E : Source.Env} {R : List Source.STy}
+    {M loop : Bool} {Γ Δ Θ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
+    (n nps : Nat) (ph : Option (Source.Ph E))
+    (items : Source.RItems E R M ⟨loop, true⟩ Γ Δ)
+    (rest : Source.RItems E R M ⟨loop, false⟩ Γ Θ) (ls : Source.Locals E.layout Γ)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    Source.execItems G F (n + 1) nps ph (.unchecked items rest) ls plan known = (do
+      match ← Source.execS G {F with checked := false} (n + 1) nps ph (.block items) ls plan known with
+      | .normal next => Source.execItems G F n nps ph rest next plan known
+      | .brk next => pure (.brk next)
+      | .cont next => pure (.cont next)
+      | .ret next => pure (.ret next)) := by
+  rw [Source.execItems, Source.execS, bind_assoc]
+  apply congrArg (fun continuation : Source.Out E.layout Γ Δ →
+      Source.EM E [] (Source.Out E.layout Γ Θ) =>
+    Source.execItems G {F with checked := false} n nps ph items ls plan known >>= continuation)
+  funext out
+  cases out with
+  | normal locals =>
+    cases restored : locals.restore Γ <;>
+      simp only [Source.Out.close, Source.EM.lift, restored, pure_bind] <;> rfl
+  | brk locals => rfl
+  | cont locals => rfl
+  | ret locals => rfl
+
+
+/-- The wrapper and the unchecked-frame body have exactly the same completed
+results across all horizons, including full failure state and abrupt exits.
+Timeout is only horizon exhaustion; this makes no semantic divergence claim. -/
+theorem unchecked_completed_iff {E : Source.Env} {R : List Source.STy}
+    {M loop : Bool} {Γ Δ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
+    (nps : Nat) (ph : Option (Source.Ph E))
+    (items : Source.RItems E R M ⟨loop, true⟩ Γ Δ) (ls : Source.Locals E.layout Γ)
+    (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (result : Except Source.Halt (Source.Out E.layout Γ Γ) ×
+      (Source.Locals E.layout [] × Source.St E))
+    (done : result.1 ≠ .error .timeout) :
+    (∃ n, (Source.execS G F n nps ph (.block (.unchecked items .nil)) ls plan known).run state = result) ↔
+    (∃ n, (Source.execS G {F with checked := false} n nps ph (.block items) ls plan known).run state = result) := by
+  constructor
+  · rintro ⟨n, ran⟩
+    cases n with
+    | zero => exact False.elim (done (congrArg Prod.fst ran).symm)
+    | succ n =>
+      cases n with
+      | zero => exact False.elim (done (congrArg Prod.fst ran).symm)
+      | succ n =>
+        cases n with
+        | zero => exact False.elim (done (congrArg Prod.fst ran).symm)
+        | succ n =>
+          exact ⟨n + 2, by rw [unchecked_block_action] at ran; exact ran⟩
+  · rintro ⟨n, ran⟩
+    cases n with
+    | zero => exact False.elim (done (congrArg Prod.fst ran).symm)
+    | succ n =>
+      cases n with
+      | zero => exact False.elim (done (congrArg Prod.fst ran).symm)
+      | succ n => exact ⟨n + 3, by rw [unchecked_block_action]; exact ran⟩
+
+
+/-- Having no completed horizon is invariant under the unchecked wrapper.
+This retains every failure and stuck result as completion, without equating
+finite-horizon timeout with divergence of an external execution. -/
+theorem unchecked_all_timeout_iff {E : Source.Env} {R : List Source.STy}
+    {M loop : Bool} {Γ Δ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
+    (nps : Nat) (ph : Option (Source.Ph E))
+    (items : Source.RItems E R M ⟨loop, true⟩ Γ Δ) (ls : Source.Locals E.layout Γ)
+    (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (∀ n, ((Source.execS G F n nps ph (.block (.unchecked items .nil)) ls plan known).run state).1 = .error .timeout) ↔
+    (∀ n, ((Source.execS G {F with checked := false} n nps ph (.block items) ls plan known).run state).1 = .error .timeout) := by
+  constructor
+  · intro all n
+    apply Classical.byContradiction
+    intro completed
+    obtain ⟨j, same⟩ := (unchecked_completed_iff G F nps ph items ls state plan known _ completed).mpr ⟨n, rfl⟩
+    exact completed (by rw [← same]; exact all j)
+  · intro all n
+    apply Classical.byContradiction
+    intro completed
+    obtain ⟨j, same⟩ := (unchecked_completed_iff G F nps ph items ls state plan known _ completed).mp ⟨n, rfl⟩
+    exact completed (by rw [← same]; exact all j)
 
 end UncheckedV2
 end Solidity.Correctness.Lowering.Sim
