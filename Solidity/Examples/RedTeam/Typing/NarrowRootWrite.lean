@@ -9,7 +9,7 @@ Claim: a narrow width is not part of a type: `uint8 s;` is a root of type
 elaborator reads. So the typed statement `s = 300;`, which solc 0.8.38
 rejects ("Type int_const 300 is not implicitly convertible to expected type
 uint8. Literal is too large to fit in uint8.") and the elaborator refuses,
-is a `Stmt`, and its run leaves `s > 255`. The intrinsic syntax (Gate G0) does
+is a `Stmt`, and its run leaves `s > 255`. The intrinsic syntax (`docs/intrinsic.md`) does
 not exclude it: anything consuming typed programs rather than elaborated ones
 (rules, lowering, the calculus's `Fml.Valid` over every typed state, `#run …
 with s := 300`) sees `uint8` roots outside their range.
