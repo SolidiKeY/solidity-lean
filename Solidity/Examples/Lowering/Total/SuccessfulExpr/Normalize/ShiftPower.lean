@@ -499,4 +499,143 @@ example (op : ModOp) : Typed.inferN 4 normalizedCompoundΓ (modularSource op) = 
 example : (RawExpr.call "addmod" [.num 1, .num 2]).orderNamed [] =
     .error "addmod takes three uint arguments" := rfl
 
+-- Positional builtins use the actual argument procedure, including its nil tick.
+private def assertArgs (v : Bool) : TypedArgs Γ (.cons (.lit (.bool v)) .nil) [.bool] :=
+  .cons (.bool v) .nil
+private def assertBuilt (v : Bool) : Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.tuple []) :=
+  Decode.AnnotatedExpr.Expr.builtin false .assert ⟨(assertArgs v).toR, fun _ => true⟩ rfl
+
+example (C : Contract) (T : Decode.Tables) (v : Bool) :
+    ∃ dt : Typed Γ (.call (.ident "assert") (.positional (.cons (.lit (.bool v)) .nil))) (.tuple []),
+      (RawExpr.call "assert" [.bool v]).orderNamed [] = .ok (.call "assert" [.bool v]) ∧
+      Nonempty (Decode.SuccessfulExpr.Input T [] C (.call "assert" [.bool v])
+        (.call (.ident "assert") (.positional (.cons (.lit (.bool v)) .nil)))) ∧
+      Typed.inferN 3 Γ (.call (.ident "assert") (.positional (.cons (.lit (.bool v)) .nil))) = some ⟨.tuple [], dt⟩ ∧
+      (assertBuilt v).erase = dt.toR ∧
+      (∀ path, (assertBuilt v).mode (0 :: path) = true) := by
+  have h := orderNamed_call_builtin_infer_eval (Γ := Γ) (T := T) (R := []) C
+    (funs := []) (f := "assert") (args := [.bool v])
+    [(.bool v, .lit (.bool v))] (da := assertArgs v) (n := 2) (feature := "assertBuiltin")
+    rfl rfl rfl (by
+      intro ⟨i, hi⟩
+      have hz : i = 0 := by simp only [List.length_cons, List.length_nil] at hi; omega
+      subst i
+      exact .existing (.bool v))
+    rfl rfl rfl rfl (fun _ => true) false
+  exact ⟨_, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
+
+example (v : Bool) (G : Glob Γ.env) (F : Fr) (state : Source.St Γ.env) :
+    ((assertBuilt v).eval G F 4).run (.nil, state) =
+      ((if v then .ok .unit else .error (.revert (panicData .assert))), (.nil, state)) := by
+  cases v <;> rfl
+example (G : Glob Γ.env) (F : Fr) (state : Source.St Γ.env) :
+    ((assertBuilt true).eval G F 1).run (.nil, state) =
+      (.error .timeout, (.nil, state)) := rfl
+example : Typed.inferN 2 Γ (.call (.ident "assert") (.positional (.cons (.lit (.bool true)) .nil))) = none := rfl
+example : Typed.inferN 3 Γ (.call (.ident "assert") (.positional (.cons (Decode.num 1) .nil))) = none := rfl
+
+private def revertBuilt : Decode.AnnotatedExpr.Expr Γ.env Γ.tys (.tuple []) :=
+  Decode.AnnotatedExpr.Expr.builtin true .revert ⟨TypedArgs.toR (.nil : TypedArgs Γ .nil []), fun _ => false⟩ rfl
+example (C : Contract) (T : Decode.Tables) :
+    ∃ dt : Typed Γ (.call (.ident "revert") (.positional .nil)) (.tuple []),
+      (RawExpr.call "revert" []).orderNamed [] = .ok (.call "revert" []) ∧
+      Typed.inferN 2 Γ (.call (.ident "revert") (.positional .nil)) = some ⟨.tuple [], dt⟩ ∧
+      revertBuilt.erase = dt.toR := by
+  have h := orderNamed_call_builtin_infer_eval (Γ := Γ) (T := T) (R := []) C
+    (funs := []) (f := "revert") (args := []) [] (da := .nil) (n := 1) (feature := "revertBuiltin")
+    rfl rfl rfl (fun i => Fin.elim0 i) rfl rfl rfl rfl (fun _ => false) true
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1⟩
+example (G : Glob Γ.env) (F : Fr) (state : Source.St Γ.env) :
+    (revertBuilt.eval G F 3).run (.nil, state) = (.error (.revert []), (.nil, state)) := rfl
+example : Typed.inferN 1 Γ (.call (.ident "revert") (.positional .nil)) = none := rfl
+
+-- Actual Source overload selection keeps the helper conversions and their slots.
+private def positionalΓ : Source.Ctx :=
+  { Γ with scope := some "C", env := (Syn.unit (.cons (.contract false "C" .none .nil
+      (.cons (.function (.ident "f")
+        (.cons (.param (.elem (.int false 256 (by decide))) none (some "a"))
+          (.cons (.param (.elem (.int false 256 (by decide))) none (some "b")) .nil))
+        (some .internal) none .nil false none .nil (.some (.block .nil))) .nil)) .nil)).env }
+private def positionalTerms : Syn (.list .expr) := .cons (Decode.num 1) (.cons (Decode.num 2) .nil)
+private def positionalArgs : TypedArgs positionalΓ positionalTerms [.rational (Q.ofInt 1), .rational (Q.ofInt 2)] :=
+  ((TypedArgs.inferN 3 positionalΓ positionalTerms).get (by rfl)).2
+private def positionalDecl : Decl := (positionalΓ.functions "f")[0]'(by decide)
+private def positionalBuilt (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr positionalΓ.env positionalΓ.tys (.tuple []) :=
+  ⟨(CalleeSelection.typedCall positionalArgs (f := "f") (d := positionalDecl) rfl rfl).toR,
+    Decode.AnnotatedExpr.Mode.node false (fun _ => mode)⟩
+
+example (C : Contract) (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt : Typed positionalΓ (.call (.ident "f") (.positional positionalTerms)) (.tuple []),
+      (RawExpr.call "f" [.num 1, .num 2]).orderNamed [] = .ok (.call "f" [.num 1, .num 2]) ∧
+      Typed.inferN 4 positionalΓ (.call (.ident "f") (.positional positionalTerms)) = some ⟨.tuple [], dt⟩ ∧
+      (positionalBuilt mode).erase = dt.toR ∧
+      (∀ path, (positionalBuilt mode).mode (0 :: path) = mode path) := by
+  have h := orderNamed_call_internal_infer_eval (Γ := positionalΓ) (T := T) (R := []) C
+    (funs := []) (f := "f") (args := [.num 1, .num 2]) (da := positionalArgs) (fd := positionalDecl) (n := 3)
+    [(.num 1, Decode.num 1), (.num 2, Decode.num 2)] rfl rfl rfl rfl rfl
+    (by
+      intro ⟨i, hi⟩
+      simp only [List.length_cons, List.length_nil] at hi
+      rcases i with _ | i
+      · exact .existing (.num 1)
+      rcases i with _ | i
+      · exact .existing (.num 2)
+      · omega)
+    rfl rfl rfl mode false
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1⟩
+example (mode : Decode.AnnotatedExpr.Mode) :
+    (positionalBuilt mode).at [0, 0] = some
+      ⟨.rational (Q.ofInt 1), ⟨.const (Q.ofInt 1), mode.child 0⟩⟩ := rfl
+example (G : Glob positionalΓ.env) (F : Fr) (mode : Decode.AnnotatedExpr.Mode) :
+    (positionalBuilt mode).eval G F 1 = EM.halt .timeout := rfl
+example (G : Glob positionalΓ.env) (F : Fr) (mode : Decode.AnnotatedExpr.Mode)
+    (missing : G.prog.body (G.dispatchFn F.contract positionalDecl) = none) :
+    (positionalBuilt mode).eval G F 6 = EM.halt (.stuck "function without a body") := by
+  change (do
+    let (r, _) ← EM.sub (L0 positionalΓ.env)
+      (Source.callInternal G {F with checked := false} 5 positionalDecl
+        (.cons (intWrap IntTy.u256 1) (.cons (intWrap IntTy.u256 2) .nil)) [] none true)
+    pure r) = _
+  rw [Source.callInternal, missing]
+  rfl
+example : Typed.inferN 4 {positionalΓ with locals := [("f", .bool)]}
+    (.call (.ident "f") (.positional positionalTerms)) = none := rfl
+example : Typed.inferN 3 positionalΓ (.call (.ident "f") (.positional positionalTerms)) = none := rfl
+
+private def positionalStructΓ : Source.Ctx :=
+  { Γ with env := (Syn.unit (.cons
+      (.topPart (.struct "S" (.structMember (.elem .bool) "a") .nil)) .nil)).env }
+private def positionalStructArgs : TypedArgs positionalStructΓ (.cons (.lit (.bool true)) .nil) [.bool] :=
+  .cons (.bool true) .nil
+private def positionalStructBuilt (mode : Decode.AnnotatedExpr.Mode) :
+    Decode.AnnotatedExpr.Expr positionalStructΓ.env positionalStructΓ.tys (.struct .memory ⟨none, "S"⟩) :=
+  ⟨(Typed.structNew (S := "S") (dn := ⟨none, "S"⟩) (fs := [("a", .bool)]) rfl rfl positionalStructArgs rfl).toR,
+    Decode.AnnotatedExpr.Mode.node false (fun _ => mode)⟩
+example (C : Contract) (T : Decode.Tables) (mode : Decode.AnnotatedExpr.Mode) :
+    ∃ dt : Typed positionalStructΓ (.call (.ident "S") (.positional (.cons (.lit (.bool true)) .nil))) (.struct .memory ⟨none, "S"⟩),
+      (RawExpr.call "S" [.bool true]).orderNamed [] = .ok (.call "S" [.bool true]) ∧
+      Typed.inferN 3 positionalStructΓ (.call (.ident "S") (.positional (.cons (.lit (.bool true)) .nil))) = some ⟨_, dt⟩ ∧
+      (∀ path, (positionalStructBuilt mode).mode (0 :: path) = mode path) := by
+  have h := orderNamed_call_struct_infer_eval (Γ := positionalStructΓ) (T := T) (R := []) C
+    (funs := []) (f := "S") (args := [.bool true]) (da := positionalStructArgs) (n := 2) (fs := [("a", .bool)])
+    [(.bool true, .lit (.bool true))] rfl rfl rfl rfl rfl
+    (by
+      intro ⟨i, hi⟩
+      have hz : i = 0 := by simp only [List.length_cons, List.length_nil] at hi; omega
+      subst i
+      exact .existing (.bool true))
+    rfl rfl rfl rfl rfl mode false
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1⟩
+example (mode : Decode.AnnotatedExpr.Mode) :
+    (positionalStructBuilt mode).at [0, 0] = some ⟨.bool, ⟨.bool true, mode.child 0⟩⟩ := rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob positionalStructΓ.env) (F : Fr)
+    (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    (positionalStructBuilt mode).eval G F 4 plan known =
+      (do pure (.val (← allocRef (Data.struct (.cons (.val (.bool true)) .nil))))) := by
+  cases known <;> rfl
+example (mode : Decode.AnnotatedExpr.Mode) (G : Glob positionalStructΓ.env) (F : Fr) :
+    (positionalStructBuilt mode).eval G F 1 = EM.halt .timeout := rfl
+example : Typed.inferN 3 positionalStructΓ (.call (.ident "S") (.positional (.cons (Decode.num 0) .nil))) = none := rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower

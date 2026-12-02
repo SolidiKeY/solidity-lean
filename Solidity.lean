@@ -1130,6 +1130,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.Memory
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryReads
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.NegatedCheck
+import Solidity.Backend.Passes.Bytes.FullMachine.NumericMemory
 import Solidity.Backend.Passes.Bytes.FullMachine.Observation
 import Solidity.Backend.Passes.Bytes.FullMachine.ObservationPrefix
 import Solidity.Backend.Passes.Bytes.FullMachine.ObservationTotal
@@ -2242,6 +2243,7 @@ import Solidity.Correctness.IntrinsicSession.Laws.Common
 import Solidity.Correctness.IntrinsicSession.Laws.Frames
 import Solidity.Correctness.IntrinsicSession.Laws.Frames.Steps
 import Solidity.Correctness.IntrinsicSession.Laws.Structure
+import Solidity.Correctness.IntrinsicSession.Main
 import Solidity.Correctness.IntrinsicSession.Run
 import Solidity.Correctness.IntrinsicSession.Spec
 import Solidity.Correctness.IntrinsicSession.Step
@@ -4219,6 +4221,7 @@ import Solidity.Syntax.Elab.MeasureV2
 import Solidity.Syntax.Elab.MeasureV3
 import Solidity.Syntax.Elab.MeasureV3.Foundation
 import Solidity.Syntax.Elab.MeasureV3.Narrow
+import Solidity.Syntax.Elab.NarrowBounds
 import Solidity.Syntax.Elab.NarrowPreprocessingHeight
 import Solidity.Syntax.Elab.NarrowPreprocessingTraversal
 import Solidity.Syntax.Elab.Panic
