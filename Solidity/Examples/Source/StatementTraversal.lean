@@ -74,4 +74,23 @@ example {E} (G : Glob E) (F : Fr) (state : St E) :
     (.decorated _ _ _ _) (.cons (.bool false) .nil) (.nil, state) _ rfl
   exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
 
+/-- A true condition mutates the local before the while body refuses. The
+extracted body is at the predecessor horizon with the same changed-state receipt. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let locals : Locals E.layout [.bool] := .cons (.bool false) .nil
+    let changed : Locals E.layout [.bool] := .cons (.bool true) .nil
+    let body : Stmt E [] false ⟨true,false⟩ [.bool] [.bool] := .assume (guard E) (.legacy .skip)
+    let cond : RExpr E [.bool] .bool := .assign (.local .here) (.bool true)
+    let parent := Config.of 6 (.statement F true [] [] 0 none (.whileLoop (l := false) cond body) locals) (.nil, state)
+    let r : Refusal E := ⟨[.bool], point G none F true 0 none [1] []
+      (.statement (guard E) (.legacy .skip : Stmt E [] false ⟨true,false⟩ [.bool] [.bool])),
+      (changed, state), (changed, state)⟩
+    ∃ child, StatementEdge G (Program.legacy G.prog) none parent child ∧ child.fuel = 5 ∧
+      child.Refused G (Program.legacy G.prog) none r := by
+  obtain ⟨child, edge, same⟩ := statement_while_origin G (Program.legacy G.prog) none 5 F true [] [] 0 none
+    (l := false) _ (.assign (.local .here) (.bool true))
+    (.assume (guard E) (.legacy .skip) : Stmt E [] false ⟨true,false⟩ [.bool] [.bool])
+    (.decorated _ _) (.cons (.bool false) .nil) (.nil, state) _ rfl
+  exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
+
 end Solidity.Source.AssumptionV2.Traversal.Tests
