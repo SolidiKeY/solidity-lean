@@ -1,4 +1,4 @@
-import Solidity.Syntax.Elab.MeasureV3
+import Solidity.Correctness.Elab.KnotEdges
 
 namespace Solidity.Examples.ElabTotal.StatementPreprocessingControl
 
@@ -42,6 +42,20 @@ example : (widenBytes 1 2 (.name "small")).nodes ≤ 4 * 1 + 3 := by
   · intro x hx
     simp only [assignment, RawStmt.exprs, List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl <;> decide
+
+/-- The actual byte and narrow passes retain the `for` initializer and body,
+and the bound applies to the whole resulting statement. -/
+example : ∃ mid out, bytesStmt widths [] loopStmt = .ok mid ∧
+    mid.mapExprsM (narrowPure widths true []) = .ok out ∧
+    out.blocks = [[assignment], [.eval []], []] ∧
+    ElabV2.stmtHeight out ≤ 176 * ElabV2.stmtHeight loopStmt + 119 := by
+  have narrow : loopStmt.mapExprsM (narrowPure widths true []) = .ok loopStmt := by
+    simp only [loopStmt, RawStmt.mapExprsM, RawLoopSpec.mapM,
+      (narrowPure_other widths true []).2.2.1, Option.mapM, pure, Except.pure, bind, Except.bind] <;> rfl
+  have byteBlocks := RawStmt.bytesStmt_blocks widths [] loopStmt loopStmt loop_run
+  have narrowBlocks := RawStmt.mapExprsM_blocks (narrowPure widths true []) loopStmt loopStmt narrow
+  exact ⟨loopStmt, loopStmt, loop_run, narrow, (narrowBlocks.trans byteBlocks).trans rfl,
+    ElabAgree.bytesStmt_narrow_stmtHeight widths [] [] true loopStmt loopStmt loopStmt loop_run narrow⟩
 
 private def quantifiedGuard : RawExpr := .binop .eqB (.name "i") (.name "i")
 
@@ -87,5 +101,21 @@ example : namedInput.orderNamed namedFuns = .ok namedOutput ∧
     stmtRun namedOutput (by simp [RawStmt.exprs])
   exact ⟨run, by decide, output, Nat.le_trans output.nodes_le
     (Nat.pow_le_pow_right (by decide) (ElabV3.orderNamed_height _ _ _ run))⟩
+
+
+private def namedLoopBody : List RawStmt := [.whileLoop {} (.bool true) [.eval [.num 9]]]
+
+/-- Named normalization rewrites the outer condition and keeps both nested
+blocks. The rank bound is on the full result statement. -/
+example :
+    let s := RawStmt.whileLoop {} namedInput namedLoopBody
+    let out := RawStmt.whileLoop {} namedOutput namedLoopBody
+    out.blocks = s.blocks ∧ ElabV2.stmtHeight out ≤ ElabV2.stmtHeight s + 9 := by
+  intro s out
+  have run : s.mapExprsM (RawExpr.orderNamed namedFuns) = .ok out := rfl
+  refine ⟨RawStmt.mapExprsM_blocks _ s out run, ?_⟩
+  have height := RawStmt.mapExprsM_stmtHeight (RawExpr.orderNamed namedFuns) s out run 1 0 (by decide)
+    (fun x y h => by simpa using ElabV3.orderNamed_height namedFuns x y h)
+  simpa using height
 
 end Solidity.Examples.ElabTotal.StatementPreprocessingControl
