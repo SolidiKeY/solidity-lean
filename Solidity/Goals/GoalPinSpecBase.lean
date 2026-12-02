@@ -1,7 +1,7 @@
 import Solidity.Tools.Goal
 import Solidity.Hashes
 
-/-! The goal-pin vocabulary `GoalPinSpec`, moved out of `Goals/Plan.lean` (H666). -/
+/-! The goal-pin vocabulary `GoalPinSpec`, moved out of `Goals/Plan.lean`. -/
 
 namespace Solidity.Goals
 
