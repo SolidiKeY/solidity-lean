@@ -392,6 +392,31 @@ theorem constRat_typed_constant {e : RawExpr} {s : Syn .expr} {an ad : Int} {τ 
   · rw [hex] at hx
     cases hx
 
+/-- A refused Source constant cannot be rescued by procedural inference on this
+canonical raw rational fragment, at any inference horizon. -/
+theorem constRat_infer_none {e : RawExpr} {s : Syn .expr} {an ad : Int} (n : Nat)
+    (spelling : ExprX T R e s) (raw : e.constRat? = some (an, ad)) (refused : s.const = none) :
+    Typed.inferN n Γ s = none := by
+  cases run : Typed.inferN n Γ s with
+  | none => rfl
+  | some result =>
+    rcases result with ⟨τ, d⟩
+    obtain ⟨q, constant, _⟩ := constRat_typed_constant spelling raw d
+    rw [refused] at constant
+    cases constant
+
+/-- Actual positive-horizon inference is available exactly when Source constant
+evaluation succeeds; raw evaluation success does not erase Source's bounds. -/
+theorem constRat_infer_isSome {e : RawExpr} {s : Syn .expr} {an ad : Int} (n : Nat)
+    (spelling : ExprX T R e s) (raw : e.constRat? = some (an, ad)) :
+    (Typed.inferN (n + 1) Γ s).isSome = s.const.isSome := by
+  cases constant : s.const with
+  | none => rw [constRat_infer_none (n + 1) spelling raw constant]; rfl
+  | some q =>
+    obtain ⟨address, hex⟩ := constRat_source_flags spelling raw
+    rw [ArithmeticInference.inferN_const constant address hex]
+    rfl
+
 private theorem rational_integer_normalform (q : Source.Q) (k : Int)
     (coprime : Nat.gcd q.num.natAbs q.den = 1) (value : q.num = k * (q.den : Int)) :
     q = Source.Q.ofInt k := by
@@ -487,6 +512,35 @@ theorem foldConst_source_infer_eval {e out : RawExpr} {s : Syn .expr} {q : Sourc
       rw [evaluated]
       change pure (.const q) = AnnotatedExpr.evalE G F (n + 1) after (.const q) plan known
       cases known <;> rfl
+
+/-- A successful fold of an actually typed canonical spelling preserves its type
+and resolved computation. Source constant success is derived from typing, not
+supplied. Chosen inference derivations are kept separate from the input derivation. -/
+theorem foldConst_typed_infer_eval {e out : RawExpr} {s : Syn .expr} {τ : STy}
+    (spelling : ExprX T R e s) (d : Typed Γ s τ) (run : e.foldConst = .ok out) :
+    out = e ∨ ∃ t, ∃ original : Typed Γ s τ, ∃ folded : Typed Γ t τ,
+      ExprX T R out t ∧ d.toR = original.toR ∧
+      (∀ n, Typed.inferN (n + 1) Γ s = some ⟨τ, original⟩) ∧
+      (∀ n, Typed.inferN (n + 1) Γ t = some ⟨τ, folded⟩) ∧
+      (∀ (before after : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        (AnnotatedExpr.Expr.mk d.toR before).eval G F (n + 1) plan known =
+          (AnnotatedExpr.Expr.mk folded.toR after).eval G F (n + 1) plan known) := by
+  cases raw : e.constRat? with
+  | none =>
+    left
+    have unchanged : e.foldConst = .ok e := by simp only [RawExpr.foldConst, raw]; rfl
+    exact (Except.ok.inj (unchanged.symm.trans run)).symm
+  | some pair =>
+    rcases pair with ⟨an, ad⟩
+    obtain ⟨q, source, rfl, erased⟩ := constRat_typed_constant spelling raw d
+    rcases foldConst_source_infer_eval (Γ := Γ) spelling source run with unchanged |
+      ⟨t, original, folded, spelled, infer, inferFolded, originalErased, _, eval⟩
+    · exact .inl unchanged
+    · have aligned : d.toR = original.toR := (eq_of_heq erased).trans originalErased.symm
+      refine .inr ⟨t, original, folded, spelled, aligned, infer, inferFolded, ?_⟩
+      intro before after G F n plan known
+      simpa only [aligned] using eval before after G F n plan known
 
 /-- Successful folding preserves canonical spelling, including registered calls. -/
 theorem foldConst_spells (Γ : Source.Ctx) {e out s} (he : ExprX T R e s)
