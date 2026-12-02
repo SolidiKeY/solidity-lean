@@ -42,6 +42,32 @@ example (rc : ElabRec C) (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
       .error "receiver boundary" := by
   rfl
 
+omit [FreshNames] in
+/-- A named modular call's synthetic operand has the same height as the
+input statement. A separately hoisted reason fits the generated allocation. -/
+example (rc : ElabRec C) (sc : ElabScope) :
+    let statement := RawStmt.call (.name "addmod") [.num 7, .num 11, .num 13]
+    let modular := Site.hoist (.modular .addmod (.num 7) (.num 11) (.num 13))
+    let reason := RawExpr.name "message"
+    let allocation := Site.stmts [.declMemory (.named "string") "capture" (some reason)]
+    modular.height ≤ ElabV2.stmtHeight statement ∧
+      modular.height = ElabV2.stmtHeight statement ∧
+      allocation.height ≤ ElabV2.stmtHeight (.requireReason (.bool true) reason) := by
+  intro statement modular reason allocation
+  let bounded : ElabRec C := {rc with hoist := fun e => pure ([], e)}
+  have heightBound (e : RawExpr) (out : SProg C × RawExpr)
+      (run : Out sc (bounded.hoist e) out) : ElabCallHeight.height out.2 ≤ ElabCallHeight.height e := by
+    obtain ⟨st, memo, st', memo', run⟩ := run
+    change Except.ok ((([], e), st), memo) = .ok ((out, st'), memo') at run
+    cases run
+    exact Nat.le_refl _
+  have modularSite : HoistStmtSite C bounded sc statement modular :=
+    .expr (List.mem_append_right _ (.tail _ (.head _)))
+  have observed : Out sc (bounded.hoist reason) ([], reason) := ⟨([], 0), {}, ([], 0), {}, rfl⟩
+  have allocationSite : HoistStmtSite C bounded sc (.requireReason (.bool true) reason) allocation :=
+    .reason "capture" rfl observed
+  exact ⟨modularSite.height_le C heightBound, rfl, allocationSite.height_le C heightBound⟩
+
 /-! The consumer: a well-founded cut (`ElabMeasure.cut`) is its record below
 its level, so each arm runs alike over both once its sites are below. -/
 section Cut

@@ -1,0 +1,1 @@
+| `Examples/Goals/BytesEndpoint.lean` | Exact legacy scalar-stage acceptance/refusal classifications, selected assembly provenance and unchanged selected-code fault premises; not full-endpoint acceptance or a normal-completion contract. |
