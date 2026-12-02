@@ -500,6 +500,164 @@ example : StmtD.inferSimple S (k := .body) []
       (.some (.unaryPrefix .neg (.lit (.num (.dec 1 0 0)))))) = none :=
   infer_rational_decl_refused S [] "se1" IntTy.u8 (Q.ofInt (-1)) rfl (by decide)
 
+/-- An oversized literal still passes through capture and receives its exact
+rational Source type, but cannot initialize the uint256 capture type. -/
+theorem oversized_literal_passthrough (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    captureExpr C (.num (2 ^ 256)) { funs := [] } ([], 1) {} =
+      .ok ((([], .num (2 ^ 256)), ([], 1)), {}) ∧
+    (∃ d : Typed S (num (2 ^ 256)) (.rational (Q.ofInt (2 ^ 256 : Nat))),
+      Typed.infer S (num (2 ^ 256)) = some ⟨_, d⟩) ∧
+    StmtD.inferSimple S (k := .body) []
+      (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
+        (.some (num (2 ^ 256)))) = none := by
+  have h := capture_num_source C (2 ^ 256) { funs := [] } [] 1 {} S [] T R
+  refine ⟨h.1, h.2.2, ?_⟩
+  exact infer_rational_decl_refused S [] "se1" IntTy.u256
+    (Q.ofInt (2 ^ 256 : Nat)) rfl (by decide)
+
+/-- A negative literal passes through capture with its rational type, while
+an unsigned declaration refuses it. No signed-range assumption limits passthrough. -/
+theorem negative_literal_passthrough (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    captureExpr C (.unop .neg (.num 1)) { funs := [] } ([], 1) {} =
+      .ok ((([], .unop .neg (.num 1)), ([], 1)), {}) ∧
+    (∃ d : Typed S (.unaryPrefix .neg (num 1)) (.rational (Q.ofInt (-1))),
+      Typed.infer S (.unaryPrefix .neg (num 1)) = some ⟨_, d⟩) ∧
+    StmtD.inferSimple S (k := .body) []
+      (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
+        (.some (.unaryPrefix .neg (num 1)))) = none := by
+  have h := capture_neg_num_source C 1 { funs := [] } [] 1 {} S [] T R
+  exact ⟨h.1, h.2.2, infer_rational_decl_refused S [] "se1" IntTy.u256
+    (Q.ofInt (-1)) rfl (by decide)⟩
+
+private def rationalSum : RawExpr := .binop .add (.num 1) (.num 2)
+private def rationalSumSyntax : Syn .expr := .addSub .add (num 1) (num 2)
+
+private theorem rational_sum_synth : synth C (ECtx.toNCtx []) rationalSum =
+    .ok (.val .uint (.simple (.lit 3 rfl))) := by
+  simp only [rationalSum, synth]
+  rfl
+
+/-- `1 + 2` is captured rather than passed through: allocation preserves the
+exact uint256 width, empty metadata, fresh name, counter and memo. -/
+theorem rational_sum_run : captureExpr C rationalSum { funs := [] } ([], 1) {} =
+    .ok ((([.of (ECtx.toNCtx []) (.declLocal .uint (.fresh "se" 1)
+      (some (.simple (.lit 3 rfl))))], .name "se1"),
+      ([("se1", .val .uint 256 [])], 2)), {}) := by
+  simp only [captureExpr, synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind,
+    StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure,
+    StateT.pure, StateT.lift, Except.bind, Except.pure, liftM, monadLift,
+    MonadLift.monadLift, rational_sum_synth]
+  simp only [rationalSum, RawExpr.isLit, Bool.false_or, Bool.false_eq_true, if_false,
+    pure, bind, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure, StateT.get,
+    ElabM.lift, StateT.lift, Except.bind, Except.pure, synth]
+  rfl
+
+/-- `uint256 se1 = 1 + 2` connects the successful producer to actual rational
+child inference, conversion, declaration inference and the captured identifier. -/
+theorem rational_sum_correspondence (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    Context [("se1", .val .uint 256 [])] [("se1", .int IntTy.u256)] ∧
+    (∃ sd, StmtD.inferSimple S (k := .body) []
+      (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
+        (.some rationalSumSyntax)) = some ⟨[("se1", .int IntTy.u256)], sd⟩) ∧
+    ∃ d, Typed.infer (S.at [("se1", .int IntTy.u256)]) (.ident "se1") =
+      some ⟨.int IntTy.u256, d⟩ := by
+  have ho := (captureExpr_success C rationalSum { funs := [] } [] 1 {} _ _ 2 {}
+    rational_sum_run).2.1
+  have hb := scalar_conversion_context_outcome C (.integer IntTy.u256) S []
+    (T := T) (R := R) (σ := .rational (Q.ofInt 3))
+    (d := .const rfl rfl rfl)
+    ⟨.binop (op := .add) rfl (.num 1) (.num 2) rfl, rfl⟩ rfl
+    (t := .val .uint (.simple (.lit 3 rfl))) rational_sum_synth rfl rfl rfl .nil ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, ctx, decl, ident⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at ctx decl ident
+    exact ⟨ctx, decl, ident⟩
+
+private def halfSyntax : Syn .expr := .mulDivMod .div (num 1) (num 2)
+private def halfQ : Q := ⟨1, 2, by decide⟩
+
+/-- Fractional arithmetic is refused before allocation; Source retains its
+rational value, but also refuses conversion to the integer capture type. -/
+theorem fractional_capture_refused :
+    captureExpr C (.binop .div (.num 1) (.num 2)) { funs := [] } ([], 1) {} =
+      .error "a non-integral rational constant" ∧
+    (∃ d : Typed S halfSyntax (.rational halfQ),
+      Typed.infer S halfSyntax = some ⟨_, d⟩) ∧
+    StmtD.inferSimple S (k := .body) []
+      (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
+        (.some halfSyntax)) = none := by
+  refine ⟨?_, ⟨.const rfl rfl rfl, rfl⟩, ?_⟩
+  · simp only [captureExpr, synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind,
+      StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure,
+      StateT.pure, StateT.lift, Except.bind, Except.pure, liftM, monadLift,
+      MonadLift.monadLift, RawExpr.isLit, Bool.false_or, Bool.false_eq_true, if_false, synth]
+    rfl
+  · exact infer_rational_decl_refused S [] "se1" IntTy.u256 halfQ rfl (by decide)
+
+private def signed256 : IntTy := ⟨true, 256, by decide⟩
+
+private def rationalDifference : RawExpr := .binop .sub (.num 1) (.num 2)
+private def rationalDifferenceSyntax : Syn .expr := .addSub .sub (num 1) (num 2)
+
+private theorem rational_difference_synth : synth C (ECtx.toNCtx []) rationalDifference =
+    .ok (.val .int (.simple (.lit (-1) rfl))) := by
+  simp only [rationalDifference, synth]
+  rfl
+
+/-- `1 - 2` is captured rather than passed through: allocation preserves the
+exact int256 width, empty metadata, fresh name, counter and memo. -/
+theorem rational_difference_run : captureExpr C rationalDifference { funs := [] } ([], 1) {} =
+    .ok ((([.of (ECtx.toNCtx []) (.declLocal .int (.fresh "se" 1)
+      (some (.simple (.lit (-1) rfl))))], .name "se1"),
+      ([("se1", .val .int 256 [])], 2)), {}) := by
+  simp only [captureExpr, synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind,
+    StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure,
+    StateT.pure, StateT.lift, Except.bind, Except.pure, liftM, monadLift,
+    MonadLift.monadLift, rational_difference_synth]
+  simp only [rationalDifference, RawExpr.isLit, Bool.false_or, Bool.false_eq_true, if_false,
+    pure, bind, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure, StateT.get,
+    ElabM.lift, StateT.lift, Except.bind, Except.pure, synth]
+  rfl
+
+/-- `int256 se1 = 1 - 2` connects the successful producer to actual rational
+child inference, conversion, declaration inference and the captured identifier. -/
+theorem rational_difference_correspondence (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    Context [("se1", .val .int 256 [])] [("se1", .int signed256)] ∧
+    (∃ sd, StmtD.inferSimple S (k := .body) []
+      (.declVar (.varDecl (.elem (.int true 256 (by decide))) none "se1")
+        (.some rationalDifferenceSyntax)) = some ⟨[("se1", .int signed256)], sd⟩) ∧
+    ∃ d, Typed.infer (S.at [("se1", .int signed256)]) (.ident "se1") =
+      some ⟨.int signed256, d⟩ := by
+  have ho := (captureExpr_success C rationalDifference { funs := [] } [] 1 {} _ _ 2 {}
+    rational_difference_run).2.1
+  have hb := scalar_conversion_context_outcome C (.integer signed256) S []
+    (T := T) (R := R) (σ := .rational (Q.ofInt (-1)))
+    (d := .const rfl rfl rfl)
+    ⟨.binop (op := .sub) rfl (.num 1) (.num 2) rfl, rfl⟩ rfl
+    (t := .val .int (.simple (.lit (-1) rfl))) rational_difference_synth rfl rfl rfl .nil ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, ctx, decl, ident⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at ctx decl ident
+    exact ⟨ctx, decl, ident⟩
+
+example (T : Tables) : (Typed.infer S rationalDifferenceSyntax).isSome = true := by
+  obtain ⟨s, spelling, result⟩ :=
+    (capture_rational_source C S T rationalDifference (an := -1) (ad := 1)
+      rfl rational_difference_run).2.2.2
+  have canonical : T.expr rationalDifference = some rationalDifferenceSyntax := rfl
+  cases Option.some.inj (spelling.symm.trans canonical)
+  rcases result with ⟨q, _, d, inferred⟩ | refused
+  · rw [inferred]; rfl
+  · have accepted : (Typed.infer S rationalDifferenceSyntax).isSome = true := rfl
+    rw [refused] at accepted
+    cases accepted
+
 /-- A uint8 local initializes a uint256 declaration through actual widening. -/
 example : ∃ d, StmtD.inferSimple S (k := .body) [("n", .int IntTy.u8)]
     (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
@@ -535,6 +693,102 @@ theorem payable_capture_conversion (T : Tables)
   · have name : toString x = "se1" := RawExpr.name.inj hx.symm
     rw [name] at ctx
     exact ctx
+
+private def narrowHead : ECtx := [("se0", .val .uint 8)]
+private def mutableHead : ElabScope := { funs := [], mutableFreshNames := ["se0"] }
+
+/-- A canonical capture name is read unchanged when its scope does not mark it
+mutable. Its Source identifier inference is derived by the generic bridge. -/
+theorem canonical_head_passthrough (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    Outcome C (.name "se0") narrowHead 1 ([], .name "se0") narrowHead 1 ∧
+    ∃ d, Typed.infer (S.at [("se0", .int IntTy.u8)]) (.ident "se0") =
+      some ⟨.int IntTy.u8, d⟩ := by
+  have h := capture_scalar_head_conversion C (.integer IntTy.u8) S [] T R "se0" [] []
+    (.int IntTy.u8) (.scalar (.ofKind (.integer IntTy.u8) [] rfl)) .nil rfl
+    { funs := [] } 1 {} ([], .name "se0") narrowHead 1 {} rfl
+  refine ⟨h.2.1, ?_⟩
+  rcases h.2.2.2 with ⟨_, _, child⟩ | ⟨y, _, _, bindings, _⟩
+  · exact child
+  · have length := congrArg List.length bindings
+    cases length
+
+/-- Marking that same canonical name mutable forces a new narrow capture. -/
+theorem mutable_head_run : captureExpr C (.name "se0") mutableHead (narrowHead, 1) {} =
+    .ok ((([.of narrowHead.toNCtx (.declLocal .uint (.fresh "se" 1)
+      (some (.simple (.local .here))))], .name "se1"),
+      (("se1", .val .uint 8) :: narrowHead, 2)), {}) := by
+  simp only [captureExpr, synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind,
+    StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure,
+    StateT.pure, StateT.lift, Except.bind, Except.pure, liftM, monadLift,
+    MonadLift.monadLift]
+  simp only [RawExpr.isLit, show Var.ofName "se0" = .fresh "se" 0 from rfl,
+    Bool.false_or, Bool.false_eq_true, if_false, pure, bind, ReaderT.bind, StateT.bind,
+    ReaderT.pure, StateT.pure, StateT.get, ElabM.lift, StateT.lift, Except.bind,
+    Except.pure, narrowHead, synth_scalar_cons]
+  have force : ((C.rootType "se0").isSome || mutableHead.mutableFreshNames.contains "se0" ||
+    mutableHead.inlined.any (fun r => decide (r.1 ≤ 0) && decide (0 < r.2))) = true := rfl
+  simp only [read, readThe, MonadReaderOf.read, ReaderT.read, pure, StateT.pure,
+    Except.pure, force, if_true, bind, ReaderT.bind, StateT.bind, ReaderT.pure,
+    StateT.get, ElabM.lift, StateT.lift, Except.bind]
+  rw [synth_scalar_cons C "se0" .uint 8 [] []]
+  rfl
+
+/-- Forced recapture preserves uint8, and actual Source declaration and read
+inference use precisely that width rather than widening it to uint256. -/
+theorem mutable_head_source (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    Context (("se1", .val .uint 8) :: narrowHead)
+      [("se1", .int IntTy.u8), ("se0", .int IntTy.u8)] ∧
+    (∃ sd, StmtD.inferSimple S (k := .body) [("se0", .int IntTy.u8)]
+      (.declVar (.varDecl (.elem (.int false 8 (by decide))) none "se1")
+        (.some (.ident "se0"))) = some ⟨[("se1", .int IntTy.u8), ("se0", .int IntTy.u8)], sd⟩) ∧
+    ∃ d, Typed.infer (S.at [("se1", .int IntTy.u8), ("se0", .int IntTy.u8)])
+      (.ident "se1") = some ⟨.int IntTy.u8, d⟩ := by
+  have h := capture_scalar_head_conversion C (.integer IntTy.u8) S [] T R "se0" [] []
+    (.int IntTy.u8) (.scalar (.ofKind (.integer IntTy.u8) [] rfl)) .nil rfl
+    mutableHead 1 {} _ _ 2 {} mutable_head_run
+  rcases h.2.2.2 with ⟨empty, _⟩ | ⟨y, output, _, _, ctx, decision, ident⟩
+  · cases empty
+  · have name : toString y = "se1" := RawExpr.name.inj output.symm
+    rw [name] at ctx decision ident
+    rcases decision with ⟨_, decl⟩ | ⟨refused, _⟩
+    · exact ⟨ctx, decl, ident⟩
+    · cases refused
+
+private theorem address_head_run : captureExpr C (.name "a") { funs := [] } (marked, 1) {} =
+    .ok ((([.of marked.toNCtx (.declLocal .uint (.fresh "se" 1)
+      (some (.simple (.local .here))))], .name "se1"), (("se1", doubled) :: marked, 2)), {}) := by
+  simp only [captureExpr, synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind,
+    StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure,
+    StateT.pure, StateT.lift, Except.bind, Except.pure, liftM, monadLift,
+    MonadLift.monadLift]
+  simp only [RawExpr.isLit, show Var.ofName "a" = .user "a" from rfl,
+    Bool.false_or, Bool.false_eq_true, if_false, pure, bind, ReaderT.bind, StateT.bind,
+    ReaderT.pure, StateT.pure, StateT.get, ElabM.lift, StateT.lift, Except.bind,
+    Except.pure, marked, synth_scalar_cons]
+  rfl
+
+/-- Erased payability does not make `address payable se1 = a` valid when `a`
+is nonpayable: actual capture succeeds, but actual Source declaration refuses. -/
+theorem payable_head_refused (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    Outcome C (.name "a") marked 1
+      ([.of marked.toNCtx (.declLocal .uint (.fresh "se" 1)
+        (some (.simple (.local .here))))], .name "se1") (("se1", doubled) :: marked) 2 ∧
+    StmtD.inferSimple S (k := .body) [("a", .address false)]
+      (.declVar (.varDecl (.elem .addressPayable) none "se1") (.some (.ident "a"))) = none := by
+  have h := capture_scalar_head_conversion C (.address true) S [] T R "a" [("#address", 20)] []
+    (.address false) (.scalar (.ofKind (.address false) _ rfl)) .nil rfl
+    { funs := [] } 1 {} _ _ 2 {} address_head_run
+  refine ⟨h.2.1, ?_⟩
+  rcases h.2.2.2 with ⟨empty, _⟩ | ⟨y, output, _, _, _, decision, _⟩
+  · cases empty
+  · have name : toString y = "se1" := RawExpr.name.inj output.symm
+    rw [name] at decision
+    rcases decision with ⟨accepted, _⟩ | ⟨_, refused⟩
+    · cases accepted
+    · exact refused
 
 private def contractDecl : Decl :=
   ⟨.contract, "K", none, true, .contract false "K" .none .nil .nil⟩
@@ -877,5 +1131,50 @@ theorem nominal_function_context (T : Tables)
     (by rw [shape]; exact outputRows)
   rw [shape] at ctx
   exact ctx
+
+/-- The generic theorem discharges actual producer and child obligations for `1 + 2`. -/
+example (T : Tables) : RationalDeclResult S [] "se1" IntTy.u256 rationalSumSyntax ∧
+    RetainedContext [("se1", .val .uint 256 [])] [("se1", .int IntTy.u256)] := by
+  obtain ⟨a, spelling, _, branch⟩ :=
+    (capture_rational_correspondence C S [] T rationalSum (an := 3) (ad := 1)
+      rfl rational_sum_run).2.2.2
+  have canonical : T.expr rationalSum = some rationalSumSyntax := rfl
+  cases Option.some.inj (spelling.symm.trans canonical)
+  rcases branch with ⟨impossible, _, _⟩ | ⟨signed, _, bindings, _, _, ctx, _, decl⟩
+  · cases impossible
+  · cases signed
+    · exact ⟨decl, ctx .nil⟩
+    · cases bindings
+
+/-- Signed fresh capture consumes the same general correspondence, without a child premise. -/
+example (T : Tables) : RationalDeclResult S [] "se1" signed256 rationalDifferenceSyntax ∧
+    RetainedContext [("se1", .val .int 256 [])] [("se1", .int signed256)] := by
+  obtain ⟨a, spelling, _, branch⟩ :=
+    (capture_rational_correspondence C S [] T rationalDifference (an := -1) (ad := 1)
+      rfl rational_difference_run).2.2.2
+  have canonical : T.expr rationalDifference = some rationalDifferenceSyntax := rfl
+  cases Option.some.inj (spelling.symm.trans canonical)
+  rcases branch with ⟨impossible, _, _⟩ | ⟨signed, _, bindings, _, _, ctx, _, decl⟩
+  · cases impossible
+  · cases signed
+    · cases bindings
+    · exact ⟨decl, ctx .nil⟩
+
+-- Positive value does not imply unsigned synthesis: nested negation retains int256.
+#guard match result (.unop .neg (.unop .neg (.num 1))) [] with
+  | .ok (.name "se1", [("se1", .val .int 256 [])], 2) => true
+  | _ => false
+-- The producer can capture this int256 expression while Source refuses its initializer.
+#guard match result (.unop .neg (.unop .neg (.num (2^255)))) [] with
+  | .ok (.name "se1", [("se1", .val .int 256 [])], 2) => true
+  | _ => false
+#guard (StmtD.inferSimple S (k := .body) []
+  (.declVar (.varDecl (.elem (.int true 256 (by decide))) none "se1")
+    (.some (.unaryPrefix .neg (.unaryPrefix .neg (num (2^255))))))).isNone
+-- Bounded Source intermediates may refuse an expression whose final raw value is zero.
+#guard match result (.binop .sub (.binop .add (.num (2^4097)) (.num 0)) (.num (2^4097))) [] with
+  | .ok (.name "se1", [("se1", .val .uint 256 [])], 2) => true
+  | _ => false
+#guard (Typed.infer S (.addSub .sub (.addSub .add (num (2^4097)) (num 0)) (num (2^4097)))).isNone
 
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture

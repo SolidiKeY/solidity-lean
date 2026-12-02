@@ -251,4 +251,332 @@ theorem ProposedContract.execution_witness {spec : Specification}
   obtain ⟨N, matched⟩ := sim e t locals globals
   exact ⟨mi, m', emb, t, N, hi, locals, globals, matched⟩
 
+private theorem ordinary_snapshot {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ) :
+    LoopExhaustionReference.forget r =
+      (match (LoopExhaustionReference.snapshot r).1 with
+      | .ok value => some (.ok value, (LoopExhaustionReference.snapshot r).2)
+      | .error (.inl why) => some (.error why, (LoopExhaustionReference.snapshot r).2)
+      | .error (.inr _) => none) := by
+  rcases r with ⟨result, state⟩
+  cases result with
+  | ok _ => rfl
+  | error why => cases why <;> rfl
+
+/-- Actual ordinary completion preserves the complete result and post-state
+at every greater horizon, including stuck and revert results. Only finite
+Source timeout is excluded; no matching, admission or policy premise is used. -/
+theorem ordinary_stable (a : Input) (e : Env a) {n m : Nat}
+    {ordinary : SourceResult a.erase}
+    (observed : LoopExhaustionReference.forget (execute a e n) = some ordinary)
+    (done : ordinary.1 ≠ .error .timeout) (more : n ≤ m) :
+    LoopExhaustionReference.forget (execute a e m) = some ordinary := by
+  rcases LoopExhaustionReference.run_below e.glob e.frame n m e.nps e.placeholder
+    a.items e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown [] more with timeout | stable
+  · change (execute a e n).1 = .error (.source .timeout) at timeout
+    simp only [LoopExhaustionReference.forget, timeout] at observed
+    have same := Option.some.inj observed
+    exact (done (congrArg Prod.fst same).symm).elim
+  · change LoopExhaustionReference.snapshot (execute a e n) =
+      LoopExhaustionReference.snapshot (execute a e m) at stable
+    rw [ordinary_snapshot] at observed ⊢
+    rw [← stable]
+    exact observed
+
+/-- A completed ordinary result and actual refusal cannot occur at different
+horizons of the same annotated execution. Initial inputs, annotations and plan
+are fixed; finite timeout alone gives no such exclusion. -/
+theorem ordinary_never_refused (a : Input) (e : Env a) {n : Nat}
+    {ordinary : SourceResult a.erase}
+    (observed : LoopExhaustionReference.forget (execute a e n) = some ordinary)
+    (done : ordinary.1 ≠ .error .timeout) (m : Nat) :
+    ¬ LoopExhaustionReference.Exhausted (execute a e m) := by
+  intro refused
+  have later := ordinary_stable a e observed done (Nat.le_max_left n m)
+  have refusal := LoopExhaustionReference.exhausted_mono a e (Nat.le_max_right n m) refused
+  have absent := (LoopExhaustionReference.forget_none_iff_exhausted _).mpr refusal
+  rw [later] at absent
+  cases absent
+
+/-- A bounded additive decoding case, not an admission predicate. Requests
+outside this case keep the old decoder result and its unresolved coverage gaps. -/
+def emptyScopeCase (r : Request) : Bool :=
+  r.callee.isNone && r.input.returnSlots.isNone && r.input.scope.overflow.isNone &&
+    r.input.raw.isEmpty
+
+/-- The actual empty Source program retains the decoded context/locals and
+request arithmetic-scope index. No lowered output or target execution is read. -/
+def emptyScopeSource (r : Request) (C : Source.Ctx) (L : List (String × Source.STy)) :
+    SourceProgram :=
+  ⟨C.env, C.rets, C.inModifier, ⟨false, r.input.scope.unchecked⟩,
+    Source.tysOf L, Source.tysOf L, .nil⟩
+
+/-- Candidate repair for the unchecked-empty gap of `Solidity.Goals.lowerLoopsCorrect`. Every existing
+stage-1 success takes priority, unchanged. This is neither a complete decoder
+nor its final binding; context/local gaps and all other obligations remain. -/
+def decodeWithEmptyScope (r : Request) : Option SourceProgram :=
+  match Decode.decode r with
+  | some s => some s
+  | none => if emptyScopeCase r then do
+      let C ← Decode.context r
+      let L ← Decode.locals r.input.before.locals.1
+      pure (emptyScopeSource r C L)
+    else none
+
+/-- The additive candidate preserves every existing successful decode exactly. -/
+theorem decodeWithEmptyScope_preserves {r : Request} {s : SourceProgram}
+    (old : Decode.decode r = some s) : decodeWithEmptyScope r = some s := by
+  simp only [decodeWithEmptyScope, old]
+
+/-- Exact new decoding frontier: no unsupported metadata is silently ignored,
+and both original context and local decoding must succeed. -/
+theorem decodeWithEmptyScope_new {r : Request} {s : SourceProgram}
+    (missing : Decode.decode r = none) :
+    decodeWithEmptyScope r = some s ↔ emptyScopeCase r = true ∧
+      ∃ C L, Decode.context r = some C ∧ Decode.locals r.input.before.locals.1 = some L ∧
+        emptyScopeSource r C L = s := by
+  simp only [decodeWithEmptyScope, missing]
+  cases hc : emptyScopeCase r <;> cases hctx : Decode.context r <;>
+    cases hlocals : Decode.locals r.input.before.locals.1 <;>
+    simp [hc, hctx, hlocals]
+
+/-- Empty decoded execution preserves the complete initial locals and state
+for every actual runtime input, in either arithmetic scope. -/
+theorem emptyScopeSource_result (r : Request) (C : Source.Ctx) (L : List (String × Source.STy))
+    (e : SourceExecution (emptyScopeSource r C L)) (n : Nat) :
+    e.result (n + 1) = (.ok (.normal e.initial.1), (.nil, e.initial.2)) := by
+  cases e <;> rfl
+
+/-- Actual empty Source/model executions match for every related initial pair
+and all runtime inputs. This local correspondence supplies no production
+association, initial-totality witness, policy or full Bound certificate. -/
+theorem emptyScopeSource_simulates (r : Request) (ctx : Source.Ctx)
+    (L : List (String × Source.STy)) (spec : Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C)
+    {C Γ} (m : Lowering.V07.ContextMap (Source.tysOf L) Γ) :
+    SimulatesAt spec rel (LoopExhaustionReference.Program.ofSource (emptyScopeSource r ctx L))
+      (⟨Γ, .nil⟩ : Blk C Γ) m m Thin.refl := by
+  intro e t locals globals
+  refine ⟨1, fun n => ?_⟩
+  change ¬ LoopExhaustionReference.Exhausted (LoopExhaustionReference.execute _ e (n + 1)) ∧
+    ∃ ordinary, LoopExhaustionReference.forget (LoopExhaustionReference.execute _ e (n + 1)) =
+      some ordinary ∧ Simulation.Final _ m m Thin.refl e.glob e.frame ordinary
+        ((.nil : Prog C Γ Γ).run t)
+  rw [LoopExhaustionReference.execute_ofSource, emptyScopeSource_result,
+    LoopExhaustionReference.forget_inject]
+  refine ⟨?_, _, rfl, locals, globals⟩
+  rintro ⟨receipt, impossible⟩
+  cases impossible
+
+/-- A partial Source-controlled association candidate for the empty-input case
+of `Solidity.Goals.lowerLoopsCorrect`. Exact annotated identity is selected from
+request syntax/context/locals alone. This is not the full admitted association. -/
+def EmptyScopeAssociated (r : Request) (a : Input) : Prop :=
+  emptyScopeCase r = true ∧ ∃ ctx L,
+    Decode.context r = some ctx ∧ Decode.locals r.input.before.locals.1 = some L ∧
+      a = LoopExhaustionReference.Program.ofSource (emptyScopeSource r ctx L)
+
+/-- The selected annotation is unique, not merely unique up to erasure. -/
+theorem EmptyScopeAssociated.unique {r : Request} {a b : Input}
+    (ha : EmptyScopeAssociated r a) (hb : EmptyScopeAssociated r b) : a = b := by
+  obtain ⟨_, ctx, L, hc, hl, rfl⟩ := ha
+  obtain ⟨_, ctx', L', hc', hl', rfl⟩ := hb
+  have ec := Option.some.inj (hc.symm.trans hc')
+  have el := Option.some.inj (hl.symm.trans hl')
+  cases ec; cases el; rfl
+
+/-- On the new decoder frontier, association yields the exact decoded erasure.
+No pipeline success or target observation chooses the annotation. -/
+theorem EmptyScopeAssociated.decode_new {r : Request} {a : Input}
+    (ha : EmptyScopeAssociated r a) (missing : Decode.decode r = none) :
+    decodeWithEmptyScope r = some a.erase := by
+  obtain ⟨hc, ctx, L, hctx, hl, rfl⟩ := ha
+  exact (decodeWithEmptyScope_new missing).mpr ⟨hc, ctx, L, hctx, hl, rfl⟩
+
+/-- Every newly decoded empty Source result has an exactly selected annotated
+input. This coverage statement is restricted to the additive fallback frontier. -/
+theorem emptyScopeAssociated_new_iff {r : Request} {s : SourceProgram}
+    (missing : Decode.decode r = none) :
+    (∃ a, EmptyScopeAssociated r a ∧ a.erase = s) ↔
+      decodeWithEmptyScope r = some s := by
+  constructor
+  · rintro ⟨a, ha, rfl⟩
+    exact ha.decode_new missing
+  · intro decoded
+    obtain ⟨hc, ctx, L, hctx, hl, rfl⟩ := (decodeWithEmptyScope_new missing).mp decoded
+    exact ⟨_, ⟨hc, ctx, L, hctx, hl, rfl⟩, rfl⟩
+
+/-- Selected empty inputs cannot refuse at any horizon, including zero, for
+EVERY actual runtime input. This follows from execution, not assumed matching. -/
+theorem EmptyScopeAssociated.never_refused {r : Request} {a : Input}
+    (ha : EmptyScopeAssociated r a) (e : Env a) (n : Nat) :
+    ¬ LoopExhaustionReference.Exhausted (execute a e n) := by
+  obtain ⟨_, ctx, L, _, _, rfl⟩ := ha
+  have ordinary := LoopExhaustionReference.legacy_compatibility
+    (emptyScopeSource r ctx L) e n
+  intro refused
+  have absent := (LoopExhaustionReference.forget_none_iff_exhausted _).mpr refused
+  rw [ordinary] at absent
+  cases absent
+
+/-- Equal erasure does not permit inserting an assumption into the selected
+input. Annotation identity is part of association even for a true guard. -/
+theorem emptyScopeAssociated_not_assume (r : Request) (a : Input) (label : String)
+    (guard : Source.RExpr a.env a.before .bool) :
+    ¬ EmptyScopeAssociated r (a.assume label guard) := by
+  rintro ⟨_, ctx, L, _, _, eq⟩
+  have distinct := congrArg (fun p : Input => match p.items with
+    | .legacy _ => true
+    | _ => false) eq
+  cases distinct
+
+/-- Every actual caller pipeline with empty raw syntax places the intrinsic
+empty program, independently of locals, memo, return slots and scope metadata.
+This equation supplies a compiler endpoint for `Solidity.Goals.lowerLoopsCorrect`,
+not decoder coverage or a semantic admission restriction. -/
+theorem empty_pipeline_program {r : Request} {o after parts p}
+    (caller : r.callee = none) (empty : r.input.raw = [])
+    (pipeline : r.pipeline o after parts p) : p = ⟨r.context.ctx, .nil⟩ := by
+  letI : FreshNames := r.input.names
+  obtain ⟨produced, elaborated, placed⟩ := pipeline
+  simp only [Request.success, caller, SuccessfulProductionRun, empty] at produced
+  rw [lowerLoops, lowerList.eq_def] at produced
+  have raw : o.raw = [] :=
+    (congrArg (fun x => x.1.1) (Except.ok.inj produced)).symm
+  rw [raw, elabStmtsP_nil] at elaborated
+  have noParts : parts = [] :=
+    (congrArg (fun x => x.1.1) (Except.ok.inj elaborated)).symm
+  rw [noParts] at placed
+  exact (Except.ok.inj placed).symm
+
+/-- Every actual pipeline of a Source-selected empty input has local
+correspondence. All runtime inputs remain quantified inside SimulatesAt;
+related initial pairs are its existing premises, not a totality certificate. -/
+theorem EmptyScopeAssociated.pipeline_simulates {r : Request} {a : Input}
+    (selected : EmptyScopeAssociated r a) (spec : Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C)
+    (m : Lowering.V07.ContextMap a.erase.before r.context.ctx)
+    {o after parts p} (pipeline : r.pipeline o after parts p) :
+    ∃ m' emb, SimulatesAt spec rel a p m m' emb := by
+  obtain ⟨frontier, ctx, L, _, _, rfl⟩ := selected
+  simp only [emptyScopeCase, Bool.and_eq_true, Option.isNone_iff_eq_none,
+    List.isEmpty_iff] at frontier
+  have hp := empty_pipeline_program frontier.1.1.1 frontier.2 pipeline
+  subst p
+  exact ⟨m, Thin.refl, emptyScopeSource_simulates r ctx L spec rel m⟩
+
+/-- Actual empty caller pipeline existence, retaining arbitrary metadata and
+both complete checker-state layers; no totalized elaborator is assumed. -/
+theorem empty_caller_pipeline (r : Request) (caller : r.callee = none)
+    (empty : r.input.raw = []) :
+    r.pipeline ⟨[], r.input.before⟩ r.input.before [] ⟨r.context.ctx, .nil⟩ := by
+  letI : FreshNames := r.input.names
+  refine ⟨?_, ?_, rfl⟩
+  · simp only [Request.success, caller, SuccessfulProductionRun, empty]
+    rw [lowerLoops, lowerList.eq_def]
+    rfl
+  · simp only [Request.elabScope, Request.elabState, caller]
+    rw [elabStmtsP_nil]
+    rfl
+
+/-- Additive annotated decoder for empty caller syntax toward
+`Solidity.Goals.lowerLoopsCorrect`. Return slots and overflow overrides need no
+operation-level interpretation for nil; actual context/local decoding remains
+mandatory. This partial candidate does not change any existing decoder. -/
+def decodeEmptyCaller (r : Request) : Option Input :=
+  if r.callee.isNone && r.input.raw.isEmpty then do
+    let ctx ← Decode.context r
+    let L ← Decode.locals r.input.before.locals.1
+    pure (LoopExhaustionReference.Program.ofSource (emptyScopeSource r ctx L))
+  else none
+
+/-- Exact Source-controlled selection frontier, retaining annotated identity.
+No pipeline receipt or target behavior is used to select the Source input. -/
+theorem decodeEmptyCaller_eq_some {r : Request} {a : Input} :
+    decodeEmptyCaller r = some a ↔ r.callee = none ∧ r.input.raw = [] ∧
+      ∃ ctx L, Decode.context r = some ctx ∧
+        Decode.locals r.input.before.locals.1 = some L ∧
+        a = LoopExhaustionReference.Program.ofSource (emptyScopeSource r ctx L) := by
+  cases hc : r.callee <;> cases hr : r.input.raw <;>
+    cases hctx : Decode.context r <;> cases hl : Decode.locals r.input.before.locals.1 <;>
+    simp [decodeEmptyCaller, hc, hr, hctx, hl, eq_comm]
+
+/-- Every previously selected empty input is retained exactly; this extends
+the partial association without replacing it or closing full coverage. -/
+theorem EmptyScopeAssociated.decodeEmptyCaller {r : Request} {a : Input}
+    (selected : EmptyScopeAssociated r a) : decodeEmptyCaller r = some a := by
+  obtain ⟨frontier, ctx, L, hctx, hl, eq⟩ := selected
+  simp only [emptyScopeCase, Bool.and_eq_true, Option.isNone_iff_eq_none,
+    List.isEmpty_iff] at frontier
+  exact decodeEmptyCaller_eq_some.mpr ⟨frontier.1.1.1, frontier.2, ctx, L, hctx, hl, eq⟩
+
+/-- Every selected annotated input matches every actual empty caller pipeline
+locally, with all runtime inputs and the existing related-pair premises intact.
+No positional initial-totality or coupled-refinement certificate is supplied. -/
+theorem decodeEmptyCaller_simulates {r : Request} {a : Input}
+    (selected : decodeEmptyCaller r = some a) (spec : Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C)
+    (m : Lowering.V07.ContextMap a.erase.before r.context.ctx)
+    {o after parts p} (pipeline : r.pipeline o after parts p) :
+    ∃ m' emb, SimulatesAt spec rel a p m m' emb := by
+  obtain ⟨caller, empty, ctx, L, _, _, rfl⟩ := decodeEmptyCaller_eq_some.mp selected
+  have hp := empty_pipeline_program caller empty pipeline
+  subst p
+  exact ⟨m, Thin.refl, emptyScopeSource_simulates r ctx L spec rel m⟩
+
+/-- Decoded legacy inputs cannot refuse at any horizon for any actual runtime
+input. Timeout at zero is included and is not identified with exhaustion. -/
+theorem decodeEmptyCaller_never_refused {r : Request} {a : Input}
+    (selected : decodeEmptyCaller r = some a) (e : Env a) (n : Nat) :
+    ¬ LoopExhaustionReference.Exhausted (execute a e n) := by
+  obtain ⟨_, _, ctx, L, _, _, rfl⟩ := decodeEmptyCaller_eq_some.mp selected
+  have ordinary := LoopExhaustionReference.legacy_compatibility (emptyScopeSource r ctx L) e n
+  intro refused
+  have absent := (LoopExhaustionReference.forget_none_iff_exhausted _).mpr refused
+  rw [ordinary] at absent
+  cases absent
+
+/-- The selected Source locals supply a positional map and related model
+locals for EVERY heap and actual Source locals. This closes only the locals
+component toward `Solidity.Goals.lowerLoopsCorrect`; no global/frame admission
+premise or complete initial target-state witness is introduced. -/
+theorem decodeEmptyCaller_locals_matching {r : Request} {a : Input}
+    (selected : decodeEmptyCaller r = some a) :
+    ∃ m : Lowering.V07.ContextMap a.erase.before r.context.ctx,
+      Simulation.Positional m ∧
+      ∀ (H : HTy) (ls : Source.Locals a.env.layout a.before),
+        ∃ env : TEnv r.contract H r.context.ctx,
+          m.Related (Relation.val a.env r.contract H) ls env := by
+  obtain ⟨caller, _, ctx, L, _, hL, rfl⟩ := decodeEmptyCaller_eq_some.mp selected
+  obtain ⟨contract, input, callee⟩ := r
+  dsimp only at caller
+  subst callee
+  obtain ⟨ps, hs, hm⟩ := Simulation.locals_primitive _ _ hL
+  have key : ∀ {srcΓ : Source.RCtx} {Γ : Ctx},
+      srcΓ = Source.Agreement.sourceContext ps → Γ = Source.Agreement.modelContext ps →
+      ∃ m : Lowering.V07.ContextMap srcΓ Γ, Simulation.Positional m ∧
+        ∀ (H : HTy) (ls : Source.Locals ctx.env.layout srcΓ),
+          ∃ env : TEnv contract H Γ, m.Related (Relation.val ctx.env contract H) ls env := by
+    intro srcΓ Γ e e'
+    subst e e'
+    exact ⟨Simulation.primitiveMap ps, Simulation.primitiveMap_positional ps,
+      fun H ls => Simulation.locals_onto _ _ H ps ls⟩
+  exact key hs (hm input.names)
+
+/-- One actual positional witness serves both local-value totality and EVERY
+pipeline simulation of the selected input. No context map is assumed by the
+caller. Local values and simulation both use the existing stage-1 relation;
+its global-state obstruction and coupled refinement remain open. -/
+theorem decodeEmptyCaller_positional_pipelines {r : Request} {a : Input}
+    (selected : decodeEmptyCaller r = some a) (spec : Specification) :
+    ∃ m : Lowering.V07.ContextMap a.erase.before r.context.ctx,
+      Simulation.Positional m ∧
+      (∀ (H : HTy) (ls : Source.Locals a.env.layout a.before),
+        ∃ env : TEnv r.contract H r.context.ctx,
+          m.Related (Relation.val a.env r.contract H) ls env) ∧
+      ∀ o after parts p, r.pipeline o after parts p →
+        ∃ m' emb, SimulatesAt spec loopRel a p m m' emb := by
+  obtain ⟨m, positional, locals⟩ := decodeEmptyCaller_locals_matching selected
+  exact ⟨m, positional, locals, fun _ _ _ _ pipeline =>
+    decodeEmptyCaller_simulates selected spec loopRel m pipeline⟩
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
