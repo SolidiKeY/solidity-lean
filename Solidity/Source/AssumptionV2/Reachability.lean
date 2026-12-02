@@ -109,4 +109,69 @@ theorem modifiers_step {E} (G : Glob E) (program : Program G.prog)
     modifiers_origin G program plan n F known b decorated mods locals bodyPath modsPath calls before receipt refused
   exact ⟨child, .modifier selected, fuel, reached⟩
 
+/-- A consumer with exhaustive local extraction gets a bounded concrete origin.
+The extraction hypothesis is explicit here; discharging it for the complete
+Source family remains the aggregate implementation obligation. -/
+example {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (receipt : Refusal E)
+    (decompose : ∀ root, root.Refused G program plan receipt →
+      Leaf G program plan root receipt ∨
+        ∃ child, Edge G program plan root child ∧ child.Refused G program plan receipt)
+    (root : Config E) (refused : root.Refused G program plan receipt) :
+    ∃ count terminal, count < root.fuel ∧ count + terminal.fuel = root.fuel ∧
+      RefusalPath G program plan (Edge G program plan) receipt count root terminal ∧
+      Leaf G program plan terminal receipt := by
+  have origin : Origin G program plan root receipt :=
+    finite_refusal_descent G program plan _ receipt Edge.fuel decompose root refused
+  exact origin.bounded
+
+/-- A path prefix can be joined to a known creation path without changing its
+receipt or losing the selected runtime edges. -/
+example {E} {G : Glob E} {program : Program G.prog} {plan} {receipt : Refusal E}
+    {root middle : Config E} {count}
+    (initialPath : RefusalPath G program plan (Edge G program plan) receipt count root middle)
+    (suffix : Origin G program plan middle receipt) : Origin G program plan root receipt := by
+  obtain ⟨more, terminal, rest, leaf⟩ := suffix
+  exact ⟨count + more, terminal, initialPath.append rest, leaf⟩
+
+/-- Actual mutation before assumption checking produces a concrete aggregate
+origin; its root refusal and bounded terminal visit use the same receipt. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let first : Stmt E [] false .body [.bool] [.bool] := .legacy (.expr (.assign (.local .here) (.bool false)))
+    let guard : Guard E [.bool] := ⟨"after-assignment", .local .here⟩
+    let rest : Items E [] false .body [.bool] [.bool] := .assume guard .nil
+    let root := Config.of 9 (.items F true [] [] 0 none (.stmt first rest) (.cons (.bool true) .nil)) (.nil, state)
+    let receipt : Refusal E := ⟨[.bool], point G none F true 0 none [1] []
+      (.items guard (.nil : Items E [] false .body [.bool] [.bool])),
+      (.cons (.bool false) .nil, state), (.cons (.bool false) .nil, state)⟩
+    Origin G (Program.legacy G.prog) none root receipt ∧ root.Refused G (Program.legacy G.prog) none receipt := by
+  have selected := Traversal.Examples.mutation_then_leaf G F state
+  have origin := Origin.prepend (by rfl) (.items selected.1) (Origin.of_leaf selected.2)
+  exact ⟨origin, origin.refused⟩
+
+/-- Aggregate item descent retains arbitrary continuations and exact receipt. -/
+example {E R M k Γ Δ} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls nps ph) (items : Items E R M k Γ Δ) locals before receipt
+    (refused : (Config.of (n+1) (.items F known path calls nps ph items locals) before).Refused G program plan receipt) :
+    Origin G program plan (Config.of (n+1) (.items F known path calls nps ph items locals) before) receipt ∨
+    ∃ child, Edge G program plan (Config.of (n+1) (.items F known path calls nps ph items locals) before) child ∧
+      child.fuel = n ∧ child.Refused G program plan receipt := by
+  rcases items_step G program plan n F known path calls nps ph items locals before receipt refused with
+    leaf | ⟨child, selected, reached⟩
+  · exact .inl (.of_leaf leaf)
+  · have fuel := selected.fuel
+    exact .inr ⟨child, selected, by change child.fuel + 1 = n + 1 at fuel; omega, reached⟩
+
+/-- Modifier runtime entry selects a strictly smaller actually refusing child. -/
+example {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known) (b : RBody E) (decorated : Body b) mods locals bodyPath modsPath calls before receipt
+    (refused : (Config.of (n+1) (.modifiers F known b decorated mods locals bodyPath modsPath calls)
+      before).Refused G program plan receipt) :
+    ∃ child, Edge G program plan
+      (Config.of (n+1) (.modifiers F known b decorated mods locals bodyPath modsPath calls) before) child ∧
+      child.fuel < n+1 ∧ child.Refused G program plan receipt := by
+  obtain ⟨child, selected, fuel, reached⟩ :=
+    modifiers_step G program plan n F known b decorated mods locals bodyPath modsPath calls before receipt refused
+  exact ⟨child, selected, by omega, reached⟩
+
 end Solidity.Source.AssumptionV2.Reachability
