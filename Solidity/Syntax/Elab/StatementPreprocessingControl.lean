@@ -482,4 +482,18 @@ theorem mapExprsM_stmtHeight (f : RawExpr → Except String RawExpr) (s out : Ra
 
 end RawStmt
 
+/-- The extra byte conversions change the value written by the current
+statement. They keep its child statement blocks verbatim. -/
+theorem RawStmt.bytesStmt_blocks [FreshNames] (C : Contract) (Γ : ECtx) (s out : RawStmt)
+    (run : bytesStmt C Γ s = .ok out) : out.blocks = s.blocks := by
+  unfold bytesStmt at run
+  obtain ⟨mid, step, finish⟩ := bindOk run
+  have keep := RawStmt.mapExprsM_blocks (bytesPure C Γ) s mid step
+  rw [← keep]
+  split at finish
+  all_goals
+    repeat' (obtain ⟨_, _, finish⟩ := bindOk finish)
+    cases finish
+    rfl
+
 end Solidity
