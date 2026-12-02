@@ -540,4 +540,34 @@ theorem emptyCaller_metadata_correspondence (unchecked : Bool)
     AnnotationInputProposal.decodeEmptyCaller_simulates selected spec rel m pipeline,
     AnnotationInputProposal.decodeEmptyCaller_never_refused selected⟩
 
+private def emptyPrimitiveRequest : Request :=
+  { emptyScopeRequest false with input.before.locals :=
+      ([("flag", .val .bool 256 []), ("count", .val .uint 256 [])], 0) }
+private def emptyPrimitiveSource : SourceProgram :=
+  ⟨(emptyScopeDecoded false).env, [], false, ⟨false, false⟩,
+    Source.Agreement.sourceContext [.bool, .uint],
+    Source.Agreement.sourceContext [.bool, .uint], .nil⟩
+
+/-- An actual empty caller with TWO differently typed locals is decoded and
+successfully placed; this is not an empty-context map control. -/
+theorem emptyPrimitive_selected :
+    emptyPrimitiveRequest.Succeeds ∧
+      AnnotationInputProposal.decodeEmptyCaller emptyPrimitiveRequest =
+        some (LoopExhaustionReference.Program.ofSource emptyPrimitiveSource) :=
+  ⟨⟨_, _, _, _, AnnotationInputProposal.empty_caller_pipeline _ rfl rfl⟩, rfl⟩
+
+/-- For the actual bool/uint request, the SAME positional map supplies related
+model locals for every Source value tuple and heap, then simulates every actual
+pipeline under loopRel. No related global state or full InitialMatching follows. -/
+theorem emptyPrimitive_positional_correspondence (spec : AnnotationInputProposal.Specification) :
+    let a := LoopExhaustionReference.Program.ofSource emptyPrimitiveSource
+    ∃ m : Lowering.V07.ContextMap a.erase.before emptyPrimitiveRequest.context.ctx,
+      Simulation.Positional m ∧
+      (∀ (H : HTy) (ls : Source.Locals a.env.layout a.before),
+        ∃ env : TEnv emptyPrimitiveRequest.contract H emptyPrimitiveRequest.context.ctx,
+          m.Related (Relation.val a.env emptyPrimitiveRequest.contract H) ls env) ∧
+      ∀ o after parts p, emptyPrimitiveRequest.pipeline o after parts p →
+        ∃ m' emb, AnnotationInputProposal.SimulatesAt spec loopRel a p m m' emb :=
+  AnnotationInputProposal.decodeEmptyCaller_positional_pipelines emptyPrimitive_selected.2 spec
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
