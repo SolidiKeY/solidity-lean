@@ -90,6 +90,40 @@ example (sc : ElabScope) (counter : Nat) (memo : CallMemo) :
 
 end CustomError
 
+section FunctionCall
+
+local instance : FreshNames := .ofPrefixes "tmp" "ref" "idx" "mref"
+
+private def functionContract : Contract :=
+  { widths with funs := [("handler", { params := [("x", .prim .uint)], body := [] })] }
+
+/-- A nonempty call through an external member rewrites the receiver.
+Both height bounds apply to the observed rewritten statement. -/
+example :
+    let args := [RawExpr.field (.name "this") "handler", .num 7]
+    let outArgs := [RawExpr.field (.env .selfAddress) "handler", .num 7]
+    fnPure functionContract [] (.call callValueName args) = .ok (.call callValueName outArgs) ∧
+      ElabCallHeight.heights (RawStmt.call (.name callValueName) outArgs).exprs ≤
+        12 * ElabCallHeight.heights (RawStmt.call (.name callValueName) args).exprs + 108 ∧
+      ElabV2.stmtHeight (.call (.name callValueName) outArgs) ≤
+        12 * ElabV2.stmtHeight (.call (.name callValueName) args) + 9 := by
+  intro args outArgs
+  have receiver : extMember? functionContract [] (.field (.name "this") "handler") =
+      some (.env .selfAddress, "handler") := rfl
+  have run : fnPure functionContract [] (.call callValueName args) =
+      .ok (.call callValueName outArgs) := by
+    change fnPure functionContract [] (.call callValueName [.field (.name "this") "handler", .num 7]) = _
+    rw [fnPure_callValue functionContract [] callValueName _ _ (by decide) (by decide) (by decide)]
+    simp only [receiver, (fnPure_other functionContract []).2.2.2, (fnPure_other functionContract []).1,
+      List.mapM_cons, List.mapM_nil, pure_bind] <;> rfl
+  refine ⟨run, ElabAgree.fnPure_statement_call_height_fresh functionContract [] callValueName args _ run,
+    ElabAgree.fnStmt_entry_stmtHeight_fresh functionContract [] _ _ ?_⟩
+  change (do let e ← fnPure functionContract [] (.call callValueName args)
+             pure (RawStmt.call (.name callValueName) (match e with | .call _ as => as | _ => args))) = _
+  rw [run] <;> rfl
+
+end FunctionCall
+
 private def quantifiedGuard : RawExpr := .binop .eqB (.name "i") (.name "i")
 
 private def annotatedLoop : RawStmt :=
