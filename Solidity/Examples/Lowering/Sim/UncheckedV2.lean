@@ -13,13 +13,21 @@ example (b : Body) (u : Emitted) (m : Solidity.Lowering.V07.ContextMap b.ctx u.�
 
 example [FreshNames] : diagramV3.FrameTotal := UncheckedV2.frame_matching
 
+#print axioms UncheckedV2.unchecked_production
 #print axioms UncheckedV2.unchecked_associated
 #print axioms UncheckedV2.initial_matching
 #print axioms UncheckedV2.frame_matching
 #print axioms UncheckedV2.empty_normalization
+#print axioms UncheckedV2.unchecked_block_action
+#print axioms UncheckedV2.unchecked_suffix_action
+#print axioms UncheckedV2.unchecked_completed_iff
+#print axioms UncheckedV2.unchecked_all_timeout_iff
+#print axioms UncheckedV2.runsV3_iff_simulates
 #check @UncheckedV2.arithmetic_simulates
 #print axioms UncheckedV2.arithmetic_simulates
 #print axioms UncheckedV2.unsigned_quotrem_simulates
+#print axioms UncheckedV2.unsigned_effect_quotrem_simulates
+#print axioms UncheckedV2.converted_unsigned_effect_quotrem_simulates
 
 -- A payload-preserving division panic is not an unqualified revert.
 example : Solidity.THalt.ofData (Solidity.Source.panicData .divZero) ≠ .revert := by decide
@@ -449,3 +457,86 @@ theorem resolved_run (rem : Bool) (G : Source.Glob C.env) (F : Source.Fr) (n nps
 #print axioms resolved_run
 #print axioms UncheckedV2.converted_signed_effect_quotrem_simulates
 end Solidity.Examples.Lowering.Sim.UncheckedV2.TypedSignedEffects
+
+namespace Solidity.Examples.Lowering.Sim.UncheckedV2.UnsignedEffects
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Lowering.V07 Source.SemanticsExamples
+
+/-- Zero is tested before the write in legacy order and after it in viaIR order.
+Both zero placements are checked; the destination aliases the written operand. -/
+private def check (pipeline : Roadmap.Pipeline) (rem assignedZero : Bool) : Bool :=
+  let t := UnsignedNarrowing.ty 8 (by decide)
+  let x : Int := if assignedZero then 0 else 7
+  let y : Int := if assignedZero then 7 else 0
+  let panic := (pipeline == .legacy) != assignedZero
+  let src : Source.EMState E0 [.int t, .int t] :=
+    (.cons (Source.intWrap t y) (.cons (Source.intWrap t x) .nil), s0)
+  let tgt : State (default : Contract) [.val .uint, .val .uint] :=
+    ((State.init default).push (integerValue t (t.wrap x) (t.wrap_mem x))).push
+      (integerValue t (t.wrap y) (t.wrap_mem y))
+  let statement := UncheckedV2.convertedEffectQuotientBlock (E := E0) (R := []) (M := false)
+    t rem .here .here (.there .here) (.inl rfl)
+  let operand := UnsignedQuotRemPass.effectsOperand (C := default)
+    (Γ := [.val .uint, .val .uint]) pipeline rem .here (.there .here)
+  let program := Prog.cons (Solidity.Lowering.G17.storePrimitiveOperand .here operand) .nil
+  let expected : Int := if rem || assignedZero then 0 else 1
+  let sourceOk := match (Source.execS (G0 pipeline) F0 12 0 none statement src.1).run (.nil, src.2) with
+    | (.ok (.normal ls), _) => !panic &&
+        (ls.get .here).key == some expected && (ls.get (.there .here)).key == some x
+    | (.error (.revert data), _) => panic && data == Source.panicData .divZero
+    | _ => false
+  let targetOk := match program.runF 0 tgt with
+    | .ok q => !panic && (TEnv.get .here q.st.env).val == expected &&
+        (TEnv.get (.there .here) q.st.env).val == x
+    | .error halt => panic && halt == THalt.ofData (Source.panicData .divZero)
+  sourceOk && targetOk
+
+/-- info: true -/
+#guard_msgs in
+#eval IO.println (reprStr ([Roadmap.Pipeline.legacy, .viaIR].all fun p =>
+  [false, true].all fun assignedZero => check p false assignedZero && check p true assignedZero))
+end Solidity.Examples.Lowering.Sim.UncheckedV2.UnsignedEffects
+
+namespace Solidity.Examples.Lowering.Sim.UncheckedV2.Scope
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Lowering.V07 Source.SemanticsExamples
+
+private def t : Source.IntTy := UnsignedNarrowing.ty 8 (by decide)
+private abbrev Γ : Source.RCtx := [.int t, .int t]
+private def locals : Source.Locals E0.layout Γ :=
+  .cons (Source.intWrap t 255) (.cons (Source.intWrap t 1) .nil)
+private def assign {k : Source.SCtx} (op : Source.BinOp) : Source.RStmt E0 [] false k Γ Γ :=
+  .expr (.assign (.local .here) (.binary op (.local .here) (.local (.there .here))))
+
+/-- The unchecked addition wraps to zero; the suffix subtracts in the caller's
+checkedness mode, so it panics only when the outer frame is checked. -/
+private def suffixMode (pipeline : Roadmap.Pipeline) (checked : Bool) : Bool :=
+  let items : Source.RItems E0 [] false ⟨false, false⟩ Γ Γ :=
+    .unchecked (.stmt (assign .add) .nil) (.stmt (assign .sub) .nil)
+  match (Source.execItems (G0 pipeline) {F0 with checked := checked} 12 0 none items locals).run
+      (.nil, s0) with
+  | (.error (.revert data), _) => checked && data == Source.panicData .arithmetic
+  | (.ok (.normal ls), _) => !checked && (ls.get .here).key == some 255 &&
+      (ls.get (.there .here)).key == some 1
+  | _ => false
+
+/-- Return, break and continue bypass a suffix that would otherwise overflow. -/
+private def abruptSuffix (pipeline : Roadmap.Pipeline) (exit : Nat) : Bool :=
+  let jump : Source.RStmt E0 [] false ⟨true, true⟩ Γ Γ :=
+    match exit with | 0 => .brk | 1 => .cont | _ => .ret rfl
+  let items : Source.RItems E0 [] false ⟨true, false⟩ Γ Γ :=
+    .unchecked (.stmt jump .nil) (.stmt (assign .add) .nil)
+  let same (ls : Source.Locals E0.layout Γ) :=
+    (ls.get .here).key == some 255 && (ls.get (.there .here)).key == some 1
+  match (Source.execItems (G0 pipeline) {F0 with checked := true} 12 0 none items locals).run
+      (.nil, s0) with
+  | (.ok (.brk ls), _) => exit == 0 && same ls
+  | (.ok (.cont ls), _) => exit == 1 && same ls
+  | (.ok (.ret ls), _) => exit == 2 && same ls
+  | _ => false
+
+/-- info: true -/
+#guard_msgs in
+#eval IO.println (reprStr ([Roadmap.Pipeline.legacy, .viaIR].all fun p =>
+  suffixMode p true && suffixMode p false && [0, 1, 2].all (abruptSuffix p)))
+end Solidity.Examples.Lowering.Sim.UncheckedV2.Scope

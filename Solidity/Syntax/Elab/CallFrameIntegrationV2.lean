@@ -398,4 +398,103 @@ theorem elabCallRetWithTraceV2_erase (rc : ElabRec C) (f : String)
     (elabCallRetCoreTraceV2 C rc f args res resW targets ctor resNew selfFrame)
     (fun r => do CallMemo.leave entry; pure r), elabCallRetCoreTraceV2_erase, elabCallRetCoreV2_eq]
 
+/-- A successful traced wrapper contains the actual core execution between the
+exact memo-entry and memo-exit computations, retaining both mutable layers. -/
+theorem elabCallRetWithTraceV2_eq_ok_iff (rc : ElabRec C) (f : String)
+    (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
+    (targets ctor fresh self : Bool) (sc : ElabScope) (st finalSt : ECtx × Nat)
+    (memo finalMemo : CallMemo) (out : CallResult C × Option (FirstFrameEvent C)) :
+    elabCallRetWithTraceV2 C rc f args res w targets ctor fresh self sc st memo =
+        .ok ((out, finalSt), finalMemo) ↔
+      ∃ (entry : Option Nat × Nat) (enteredSt : ECtx × Nat) (enteredMemo : CallMemo)
+          (coreSt : ECtx × Nat) (coreMemo : CallMemo),
+        CallMemo.enter
+          (!ctor && !targets && sc.recs.all (·.name != f) && !isRecursiveC C f &&
+            ((sc.funs.find? (·.1 == f)).map (·.2.endsWithCall)).getD false)
+          f (self || sc.selfFrame) sc st memo = .ok ((entry, enteredSt), enteredMemo) ∧
+        elabCallRetCoreTraceV2 C rc f args res w targets ctor fresh self sc enteredSt
+          enteredMemo = .ok ((out, coreSt), coreMemo) ∧
+        CallMemo.leave entry sc coreSt coreMemo = .ok (((), finalSt), finalMemo) := by
+  let shared := !ctor && !targets && sc.recs.all (·.name != f) && !isRecursiveC C f &&
+    ((sc.funs.find? (·.1 == f)).map (·.2.endsWithCall)).getD false
+  change ((CallMemo.enter shared f (self || sc.selfFrame) sc st memo).bind fun entered =>
+    (elabCallRetCoreTraceV2 C rc f args res w targets ctor fresh self sc
+      entered.1.2 entered.2).bind fun core =>
+    (CallMemo.leave entered.1.1 sc core.1.2 core.2).bind fun finished =>
+      .ok ((core.1.1, finished.1.2), finished.2)) = .ok ((out, finalSt), finalMemo) ↔ _
+  constructor
+  · intro h
+    cases he : CallMemo.enter shared f (self || sc.selfFrame) sc st memo with
+    | error err => simp only [he, Except.bind, reduceCtorEq] at h
+    | ok entered =>
+      rcases entered with ⟨⟨entry, enteredSt⟩, enteredMemo⟩
+      simp only [he, Except.bind] at h
+      cases hc : elabCallRetCoreTraceV2 C rc f args res w targets ctor fresh self sc
+          enteredSt enteredMemo with
+      | error err => simp only [hc, reduceCtorEq] at h
+      | ok core =>
+        rcases core with ⟨⟨coreOut, coreSt⟩, coreMemo⟩
+        simp only [hc] at h
+        cases hl : CallMemo.leave entry sc coreSt coreMemo with
+        | error err => simp only [hl, reduceCtorEq] at h
+        | ok finished =>
+          rcases finished with ⟨⟨u, endSt⟩, endMemo⟩
+          cases u
+          simp only [hl, Except.ok.injEq, Prod.mk.injEq] at h
+          rcases h with ⟨⟨ho, hs⟩, hm⟩
+          subst coreOut endSt endMemo
+          exact ⟨entry, enteredSt, enteredMemo, coreSt, coreMemo, rfl, hc, hl⟩
+  · rintro ⟨entry, enteredSt, enteredMemo, coreSt, coreMemo, he, hc, hl⟩
+    simp only [shared, he, Except.bind, hc, hl]
+
+omit [FreshNames] in
+/-- Erasing a returned component preserves exactly the successful computation's
+value and both final mutable layers. -/
+private theorem fst_map_eq_ok_iff {α β : Type} (action : ElabM (α × β))
+    (sc : ElabScope) (st finalSt : ECtx × Nat) (memo finalMemo : CallMemo) (a : α) :
+    (Prod.fst <$> action) sc st memo = .ok ((a, finalSt), finalMemo) ↔
+      ∃ b, action sc st memo = .ok (((a, b), finalSt), finalMemo) := by
+  change Except.map (fun v => ((v.1.1.1, v.1.2), v.2)) (action sc st memo) =
+    .ok ((a, finalSt), finalMemo) ↔ _
+  cases h : action sc st memo with
+  | error err =>
+    simp only [Except.map, reduceCtorEq]
+    exact ⟨False.elim, fun ⟨_, h⟩ => h⟩
+  | ok result =>
+    rcases result with ⟨⟨⟨a', b⟩, st'⟩, memo'⟩
+    simp only [Except.map, Except.ok.injEq, Prod.mk.injEq]
+    constructor
+    · rintro ⟨⟨ha, hs⟩, hm⟩
+      exact ⟨b, ⟨⟨⟨ha, rfl⟩, hs⟩, hm⟩⟩
+    · rintro ⟨b', ⟨⟨⟨ha, _⟩, hs⟩, hm⟩⟩
+      exact ⟨⟨ha, hs⟩, hm⟩
+
+/-- An original core success has an actual traced execution with the same
+result and final states. The optional event need not be present; its fields
+require the traced producer's occurrence analysis. -/
+theorem elabCallRetCore_eq_ok_iff_traceV2 (rc : ElabRec C) (f : String)
+    (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
+    (targets ctor fresh self : Bool) (sc : ElabScope) (st finalSt : ECtx × Nat)
+    (memo finalMemo : CallMemo) (out : CallResult C) :
+    elabCallRetCore C rc f args res w targets ctor fresh self sc st memo =
+        .ok ((out, finalSt), finalMemo) ↔
+      ∃ event, elabCallRetCoreTraceV2 C rc f args res w targets ctor fresh self
+        sc st memo = .ok (((out, event), finalSt), finalMemo) := by
+  rw [← elabCallRetCoreTraceV2_erase C rc f args res w targets ctor fresh self]
+  exact fst_map_eq_ok_iff _ sc st finalSt memo finalMemo out
+
+/-- An original memo-wrapper success has an actual traced execution with the
+same result and final states. This makes no unconditional public-elaborator
+identification and does not assert that a first-frame event is present. -/
+theorem elabCallRetWith_eq_ok_iff_traceV2 (rc : ElabRec C) (f : String)
+    (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
+    (targets ctor fresh self : Bool) (sc : ElabScope) (st finalSt : ECtx × Nat)
+    (memo finalMemo : CallMemo) (out : CallResult C) :
+    elabCallRetWith C rc f args res w targets ctor fresh self sc st memo =
+        .ok ((out, finalSt), finalMemo) ↔
+      ∃ event, elabCallRetWithTraceV2 C rc f args res w targets ctor fresh self
+        sc st memo = .ok (((out, event), finalSt), finalMemo) := by
+  rw [← elabCallRetWithTraceV2_erase C rc f args res w targets ctor fresh self]
+  exact fst_map_eq_ok_iff _ sc st finalSt memo finalMemo out
+
 end Solidity.ElabCallTrace
