@@ -410,4 +410,20 @@ theorem binders_decodeT_ends {C : Contract} {H : HTy} :
         · exact ⟨nofun, nofun⟩
       · exact ⟨nofun, nofun⟩
 
+/-- Dropping block locals preserves exactly the body's exhaustion. -/
+theorem block_exhausted_iff {C Γ Δ} (h : Ext Γ Δ)
+    (body : TStep C Γ Δ) (s : State C Γ) :
+    TRun.block h body s = .error .exhausted ↔ body s = .error .exhausted :=
+  map_exhausted_iff _ _
+
+/-- Recursive-call quotation depth is not fuel; exhaustion comes from the
+exact body entered with the successfully evaluated arguments. -/
+theorem callRec_exhausted_iff {C Γ Δ ps rs} (f : Name) (d : Nat)
+    (args : Args C Γ ps) (ret : CallRet Γ rs Δ)
+    (body : Unit → Prog C (rs ++ ps) (rs ++ ps)) (s : State C Γ) :
+    Stmt.run s (.callRec f d args ret body) = .error .exhausted ↔
+      ∃ a, args.evalT s = .ok a ∧
+        Prog.run (ret.enterT (s.withEnv a)).st (body ()) = .error .exhausted :=
+  call_exhausted_iff args ret (body ()).ext (body ()).runR s
+
 end Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
