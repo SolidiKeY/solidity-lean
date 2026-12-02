@@ -13,6 +13,7 @@ example (b : Body) (u : Emitted) (m : Solidity.Lowering.V07.ContextMap b.ctx u.Î
 
 example [FreshNames] : diagramV3.FrameTotal := UncheckedV2.frame_matching
 
+#print axioms UncheckedV2.unchecked_production
 #print axioms UncheckedV2.unchecked_associated
 #print axioms UncheckedV2.initial_matching
 #print axioms UncheckedV2.frame_matching

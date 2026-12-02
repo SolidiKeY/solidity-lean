@@ -81,7 +81,6 @@ theorem unchecked_production : @Coverage.ProductionV2 productionNames Coverage.u
   refine ⟨⟨rfl, ?_⟩, ⟨?_, rfl⟩, ⟨rfl, rfl, rfl⟩, rfl, rfl⟩
   · simp only [Coverage.uncheckedBody, Coverage.body, Coverage.uncheckedEmitted, lowerAt, lowerLoops, lowerList]; rfl
   · change (((elabStmtsP Coverage.uncheckedEmitted.C []).run _).run _).run _ = _; rw [elabStmtsP_nil]; rfl
-
 end UncheckedV2
 
 /-- The diagram for ls3b-coverage-v3 and ls3-lowering-compose. Only association
