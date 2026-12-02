@@ -47,4 +47,21 @@ increment must survive an actual entered declared call on both sides. -/
   | .ok ((_, ([], 10)), memo) => memo.starts.contains ("body-entered", 23)
   | _ => false
 
+/-- A consumer can choose a concrete syntax potential and use the theorem
+in the cut-to-full orientation required by stability, through recursive runFrom. -/
+example
+    (hm : ∀ h ty as, ([] = h :: as ∨ (h = .name "entered" ∧ as = [])) →
+      Agree caller ((callBodyRec C0 full).fnMemoryDispatch h ty as)
+        ((callBodyRec C0 below).fnMemoryDispatch h ty as))
+    (hv : ∀ h as, [] = h :: as →
+      Agree caller ((callBodyRec C0 full).callValue h as none 256 false)
+        ((callBodyRec C0 below).callValue h as none 256 false))
+    (hd : ∀ ty, Agree caller ((callBodyRec C0 full).fnDispatch "entered" ty [] none 256 false)
+      ((callBodyRec C0 below).fnDispatch "entered" ty [] none 256 false))
+    (st : ECtx × Nat) :
+    (knotF C0 below parent).runFrom caller st =
+      (knotF C0 full parent).runFrom caller st := by
+  exact ((knotF_call_cut_agree C0 potential full caller "entered" [] none 256
+    false false false false hm hv hd).runFrom st).symm
+
 end Solidity.Examples.ElabTotal.CallBodyCut
