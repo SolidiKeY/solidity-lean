@@ -981,6 +981,211 @@ theorem bytesStmt_narrow_stmtHeight (C : Contract) (Γb Γn : ECtx) (unc : Bool)
     ElabV2.stmtHeight out ≤ 176 * ElabV2.stmtHeight s + 119 :=
   bytesStmt_narrow_stmtHeight_fresh C Γb Γn unc s mid out bytes narrow
 
+section UncheckedPush
+
+open ElabControlProof ElabCallHeight
+private def uncheckedPushLiteral (p : PrimTy) (n : Nat) (v : Int) : RawExpr :=
+  let m : Int := 2 ^ n
+  let w := if p == .int then ((v + m / 2) % m + m) % m - m / 2 else (v % m + m) % m
+  if w < 0 then .unop .neg (.num w.natAbs) else .num w.toNat
+private def uncheckedPushValue (p : PrimTy) (n : Nat) (op : BinOp) (r : RawExpr) : RawExpr :=
+  match op with
+  | .add => r
+  | .mul => .binop .mul r (.num 0)
+  | _ =>
+    if p == .int then
+      .ternary (.binop .eqB r (.unop .neg (.num (2 ^ (n - 1))))) r (.binop .sub (.num 0) r)
+    else
+      .ternary (.binop .eqB r (.num 0)) (.num 0)
+        (.binop .add (.binop .sub (.num (2 ^ n - 1)) r) (.num 1))
+private theorem uncheckedPushLiteral_height (p : PrimTy) (n : Nat) (v : Int) :
+    height (uncheckedPushLiteral p n v) ≤ 2 := by
+  let m : Int := 2 ^ n
+  let w := if p == .int then ((v + m / 2) % m + m) % m - m / 2 else (v % m + m) % m
+  change height (if w < 0 then .unop .neg (.num w.natAbs) else .num w.toNat) ≤ 2
+  split
+  · exact (show 2 ≤ 2 by decide)
+  · exact (show 1 ≤ 2 by decide)
+private theorem uncheckedPushValue_height (p : PrimTy) (n : Nat) (op : BinOp) (r : RawExpr) :
+    height (uncheckedPushValue p n op r) ≤ height r + 3 := by
+  have positive := height_pos r
+  cases op <;> simp only [uncheckedPushValue] <;>
+    first | omega | (simp only [height]; omega) | (split <;> simp only [height] <;> omega)
+
+private def uncheckedPushOperandM [FreshNames] (T : String) (r : RawExpr) : ElabM (List RawStmt × RawExpr) :=
+  if r.isPure then pure ([], .call T [r]) else do
+    let y := toString (← freshCapture "pa")
+    pure ([.decl (.named T) y (some r)], .name y)
+
+private def uncheckedPushNumeric [FreshNames] (p : PrimTy) (n : Nat) (op : BinOp)
+    (b r : RawExpr) : ElabM (List RawStmt) := do
+  let T := tyName p n
+  let push (pre : List RawStmt) (v : RawExpr) := pre ++ [.call (.field b "push") [v]]
+  match op, r.litVal? with
+  | .add, some v => pure (push [] (uncheckedPushLiteral p n v))
+  | .sub, some v => pure (push [] (uncheckedPushLiteral p n (-v)))
+  | .mul, some _ => pure (push [] (.num 0))
+  | .add, none | .sub, none | .mul, none =>
+    let (pre, R) ← uncheckedPushOperandM T r
+    pure (push pre (uncheckedPushValue p n op R))
+  | _, _ => pure (push [] (.binop op (.num 0) r))
+
+/-- The selected unchecked-push arm threads the storage-array guard and width
+read before producing the list for the statement callback. -/
+def uncheckedPushList [FreshNames] (C : Contract) (op : BinOp) (b r : RawExpr) : ElabM (List RawStmt) := do
+  let ⟨_, t⟩ ← synthM C b
+  let .path (.ref (.array (.prim p))) _ := t
+    | throw "push arithmetic needs a storage array of primitive numeric elements"
+  if p.isNumeric then
+    let n := widthIn C (← ctx) (.index b (.num 0))
+    uncheckedPushNumeric p n op b r
+  else throw s!"push arithmetic at {p.toStr}"
+
+/-- The selected push callback bounds its whole list and has at most one
+capture of the original operand before the plain push. -/
+def UncheckedPushPayload (b r : RawExpr) (ss : List RawStmt) : Prop :=
+  ElabV2.listHeight ss ≤ max (height b) (height r) + 12 ∧
+    ElabLoopMeasure.listCount ss = 0 ∧
+    ∃ v, ss = [.call (.field b "push") [v]] ∨
+      ∃ T y, ss = [.decl (.named T) y (some r), .call (.field b "push") [v]]
+private theorem uncheckedPush_emit (b r v : RawExpr) (pre : List RawStmt)
+    (hp : pre = [] ∨ ∃ T y, pre = [.decl (.named T) y (some r)])
+    (hv : height v ≤ height r + 12) :
+    UncheckedPushPayload b r (pre ++ [.call (.field b "push") [v]]) := by
+  rcases hp with rfl | ⟨T, y, rfl⟩
+  · refine ⟨?_, rfl, v, Or.inl rfl⟩
+    change max (max (1 + height b) (max (height v) 0)) 0 ≤ _
+    omega
+  · refine ⟨?_, rfl, v, Or.inr ⟨T, y, rfl⟩⟩
+    change max (max (height r) 0) (max (max (1 + height b) (max (height v) 0)) 0) ≤ _
+    omega
+private theorem uncheckedPushOperand [FreshNames] (T : String) (r : RawExpr) :
+    Obs (uncheckedPushOperandM T r)
+      (fun result => (result.1 = [] ∨ ∃ T y, result.1 = [.decl (.named T) y (some r)]) ∧
+        height result.2 ≤ height r + 9) := by
+  unfold uncheckedPushOperandM
+  split
+  · apply obs_pure
+    refine ⟨Or.inl rfl, ?_⟩
+    have costBound := ElabV3.call_cost_le T
+    simp only [height, heights, Nat.max_zero]
+    omega
+  · apply obs_any
+    intro y
+    apply obs_pure
+    refine ⟨Or.inr ⟨T, toString y, rfl⟩, ?_⟩
+    simp only [height]
+    omega
+private theorem uncheckedPushNumeric_observed [FreshNames] (p : PrimTy) (n : Nat) (op : BinOp)
+    (b r : RawExpr) : Obs (uncheckedPushNumeric p n op b r) (UncheckedPushPayload b r) := by
+  have finishLiteral (v : Int) :=
+    uncheckedPush_emit b r (uncheckedPushLiteral p n v) [] (Or.inl rfl)
+      (by have bound := uncheckedPushLiteral_height p n v; omega)
+  have finishDynamic (T : String) :
+      Obs (do
+        let (pre, R) ← uncheckedPushOperandM T r
+        pure (pre ++ [.call (.field b "push") [uncheckedPushValue p n op R]]))
+        (UncheckedPushPayload b r) := by
+    refine obs_bind (uncheckedPushOperand T r) ?_
+    rintro ⟨pre, R⟩ ⟨hp, hR⟩
+    apply obs_pure
+    apply uncheckedPush_emit b r _ pre hp
+    have bound := uncheckedPushValue_height p n op R
+    dsimp at hR
+    omega
+  unfold uncheckedPushNumeric
+  dsimp only
+  split
+  · exact obs_pure (finishLiteral _)
+  · exact obs_pure (finishLiteral _)
+  · exact obs_pure (uncheckedPush_emit b r (.num 0) [] (Or.inl rfl) (by simp [height]))
+  all_goals first
+    | exact finishDynamic _
+    | exact obs_pure (uncheckedPush_emit b r _ [] (Or.inl rfl)
+        (by have positive := height_pos r; simp only [height]; omega))
+
+/-- The actual payload can grow in height. Its bound retains both the captured
+initializer and the wrapping expression, and every emitted list is loop-free. -/
+theorem uncheckedPushList_observed [FreshNames] (C : Contract) (op : BinOp) (b r : RawExpr) :
+    Obs (uncheckedPushList C op b r) (UncheckedPushPayload b r) := by
+  unfold uncheckedPushList
+  refine obs_any (x := synthM C b) ?_
+  rintro ⟨Γ, t⟩
+  dsimp only
+  split
+  next p _ =>
+    by_cases numeric : p.isNumeric = true
+    · simp only [numeric, if_true]
+      refine obs_any (x := ctx) ?_
+      intro Γ'
+      exact uncheckedPushNumeric_observed p (widthIn C Γ' (.index b (.num 0))) op b r
+    · simp only [numeric, if_false]
+      exact obs_throw
+  next => exact obs_throw
+
+/-- Factoring the list observation through any continuation preserves the exact
+selected production arm, including failures and all context and memo threading. -/
+theorem uncheckedPushList_bind [FreshNames] {α : Type} (C : Contract) (op : BinOp) (b r : RawExpr)
+    (emit : List RawStmt → ElabM α) :
+    (uncheckedPushList C op b r >>= emit) = (do
+      let ⟨_, t⟩ ← synthM C b
+      let .path (.ref (.array (.prim p))) _ := t
+        | throw "push arithmetic needs a storage array of primitive numeric elements"
+      unless p.isNumeric do throw s!"push arithmetic at {p.toStr}"
+      let n := widthIn C (← ctx) (.index b (.num 0))
+      let T := tyName p n
+      let m : Int := 2 ^ n
+      let lit (v : Int) : RawExpr :=
+        let w := if p == .int then ((v + m / 2) % m + m) % m - m / 2 else (v % m + m) % m
+        if w < 0 then .unop .neg (.num w.natAbs) else .num w.toNat
+      let push (pre : List RawStmt) (v : RawExpr) : ElabM α :=
+        emit (pre ++ [.call (.field b "push") [v]])
+      match op, r.litVal? with
+      | .add, some v => return ← push [] (lit v)
+      | .sub, some v => return ← push [] (lit (-v))
+      | .mul, some _ => return ← push [] (.num 0)
+      | .add, none | .sub, none | .mul, none =>
+        -- `r` at the element's type, captured where it is not a name
+        let (pre, R) ← if r.isPure then pure ([], RawExpr.call T [r]) else do
+          let y := toString (← freshCapture "pa")
+          pure ([RawStmt.decl (.named T) y (some r)], RawExpr.name y)
+        let v : RawExpr := match op with
+          | .add => R
+          | .mul => .binop .mul R (.num 0)
+          | _ =>
+            if p == .int then
+              .ternary (.binop .eqB R (.unop .neg (.num (2 ^ (n - 1))))) R (.binop .sub (.num 0) R)
+            else
+              .ternary (.binop .eqB R (.num 0)) (.num 0)
+                (.binop .add (.binop .sub (.num (2 ^ n - 1)) R) (.num 1))
+        return ← push pre v
+      | _, _ => return ← push [] (.binop op (.num 0) r)) := by
+  unfold uncheckedPushList
+  simp only [bind_assoc]
+  congr 1
+  funext input
+  rcases input with ⟨Γ, t⟩
+  dsimp only
+  split
+  next p _ =>
+    by_cases numeric : p.isNumeric = true
+    · simp only [numeric, if_true, pure_bind, bind_assoc]
+      congr 1
+      funext Γ'
+      unfold uncheckedPushNumeric
+      dsimp only
+      split <;> try simp only [pure_bind, bind_pure]
+      all_goals
+        first | rfl | (unfold uncheckedPushOperandM; split <;> simp only [pure_bind, bind_pure, bind_assoc] <;> rfl)
+    · simp only [numeric, if_false]
+      funext sc st memo
+      rfl
+  next =>
+    funext sc st memo
+    rfl
+
+end UncheckedPush
+
 variable [FreshNames] (C : Contract)
 
 omit [FreshNames] in
