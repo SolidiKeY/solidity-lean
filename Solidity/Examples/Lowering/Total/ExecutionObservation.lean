@@ -301,4 +301,50 @@ theorem calldata_association_obstruction (spec : AnnotationInputProposal.Specifi
   exact unknown_calldata_unmatched spec N _ m m' emb (p.2.run t)
     (by simpa only [Nat.add_comm] using matched 4)
 
+open Source.SemanticsExamples in
+/-- Actual Source `I(target).ping();`, retaining its external call/answer trace. -/
+def eventSource : SourceProgram :=
+  ⟨EB, [], false, .body, [.address false], [.address false], callOutBody.items⟩
+
+open Source.SemanticsExamples in
+def eventInput : SourceExecution eventSource :=
+  ⟨GB answerOnly, FC, 0, none, (.cons (.address ext) .nil, sB), none, true⟩
+
+open Source.SemanticsExamples in
+/-- The actual external call completes and records its ordered call and answer,
+including the target, value, selector payload and static flag. -/
+theorem event_run_control :
+    (eventInput.result 20).1 = .ok (.normal eventInput.initial.1) ∧
+    (eventInput.result 20).2.2.events =
+      [.call ext (word 0) (selOf "ping()") false, .answer (.success []) none] := by
+  constructor <;> rfl
+
+open Source.SemanticsExamples in
+/-- True annotation preserves the actual eventful result and full post-state
+at all later horizons. The coarse reference observation remains visibly lossy;
+this control does not select it as a faithful policy. -/
+theorem annotated_event_control {m : Nat} (later : 21 ≤ m) :
+    let a := (LoopExhaustionReference.Program.ofSource eventSource).assume "entry" (.bool true)
+    LoopExhaustionReference.forget (AnnotationInputProposal.execute a eventInput m) =
+      some (eventInput.result 20) ∧
+    (LoopExhaustionReference.forget (AnnotationInputProposal.execute a eventInput m)).map
+      (fun result => result.2.2.events) =
+      some [.call ext (word 0) (selOf "ping()") false, .answer (.success []) none] ∧
+    (LoopExhaustionReference.observe a eventInput m).events ≠ (eventInput.result 20).2.2.events ∧
+    ∀ n, ¬ LoopExhaustionReference.Exhausted (AnnotationInputProposal.execute a eventInput n) := by
+  dsimp only
+  have stable := AnnotationInputProposal.ordinary_stable
+    ((LoopExhaustionReference.Program.ofSource eventSource).assume "entry" (.bool true)) eventInput
+    (AnnotationInputProposal.true_legacy_forget eventSource "entry" eventInput 20)
+    (by rw [event_run_control.1]; intro impossible; cases impossible) later
+  refine ⟨stable, ?_, ?_, ?_⟩
+  · rw [stable]
+    exact congrArg some event_run_control.2
+  · rw [event_run_control.2]
+    intro impossible
+    cases impossible
+  · exact AnnotationInputProposal.ordinary_never_refused
+      ((LoopExhaustionReference.Program.ofSource eventSource).assume "entry" (.bool true))
+      eventInput stable (by rw [event_run_control.1]; intro impossible; cases impossible)
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
