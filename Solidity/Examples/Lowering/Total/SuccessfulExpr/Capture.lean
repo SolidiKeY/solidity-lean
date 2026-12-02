@@ -633,4 +633,249 @@ example : (Syn.mapping (.elem .string (by decide)) none udvtSyntax none).tys
     nominalS.env nominalS.scope .storage = some [.mapping (.string .memory) udvtTy] :=
   (ErasedWitness.stringMapping (udvtWitness .storage)).source C
 
+-- Successful integer and Boolean captures retain nonempty, non-kind rows.
+#guard match result (.name "n") [("n", .val .uint 256 [("#kept", 3)])] with
+  | .ok (.name "se1", ("se1", .val .uint 256 rows) :: _, 2) => rows == [("#kept", 3)]
+  | _ => false
+#guard match result (.name "b") [("b", .val .bool 256 [("#kept", 3)])] with
+  | .ok (.name "se1", ("se1", .val .bool 256 rows) :: _, 2) => rows == [("#kept", 3)]
+  | _ => false
+
+example (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) : RetainedBinding (.val .bool 256 [("#kept", 3)]) .bool :=
+  .scalar C S (.existing (.atom .boolean .boolean leaf)) (by decide)
+
+example : RetainedBinding (.val .uint 256 [("#kept", 3)]) udvtTy :=
+  .scalar C nominalS (udvtWitness .memory) (by decide)
+
+-- The actual duplicate rows from the indexed reference captures above agree
+-- at each type position; a changed first width or kind marker fails these equations.
+example : RetainedRows (.array .uint) [("[]", 8)] [("[]", 8), ("[]", 8)] := by decide
+example : ¬ RetainedRows (.array .uint) [("[]", 8)] [("[]", 16), ("[]", 8)] := by decide
+example : ¬ RetainedRows .uint [] [("#address", 20)] := by decide
+example (f g : String) (hf : fnTy? f = true) (hg : fnTy? g = true) (hne : f ≠ g) :
+    ¬ RetainedRows .uint [("" ++ "#" ++ f, 0), ("" ++ "#" ++ g, 0)]
+      [("" ++ "#" ++ g, 0), ("" ++ "#" ++ f, 0)] := by
+  intro h
+  have eq := congrArg (fun obs => obs.2.2) (h "" (List.mem_singleton_self ""))
+  simp only [rowObservation] at eq
+  rw [Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.fnRow?_marker "" hf,
+    Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.fnRow?_marker "" hg] at eq
+  exact hne (Option.some.inj eq)
+
+-- Selected type observations deliberately do not imply `sameShape`.
+example : RetainedRows (.array .uint) [("[]", 8)] [("[]", 8), ("[]", 16)] := by decide
+#guard !sameShape [("[]", 8)] [("[]", 8), ("[]", 16)]
+
+private theorem marked_scalar_check (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry)
+    (S : Source.Ctx) (p : PrimTy) {raw stx τ canonical} (ws : List (String × Nat))
+    (witness : ErasedWitness C S .memory raw (.prim p) canonical stx τ)
+    (location : Source.locOK τ none true = true)
+    (conversion : τ.implicit S.isBase S.mapFree τ = true)
+    (inputRows : RetainedRows (.prim p) canonical (("", 256) :: ws))
+    (outputRows : RetainedRows (.prim p) canonical
+      (("", 256) :: scalarShape C [("f", .val p 256 ws)] (.name "f"))) :
+    RetainedContext
+      [("se1", .val p 256 (scalarShape C [("f", .val p 256 ws)] (.name "f"))),
+       ("f", .val p 256 ws)] [("se1", τ), ("f", τ)] := by
+  have ht := synth_scalar_head p "f" 256 ws
+  have ho := Outcome.scalar (C := C) (locals := [("f", .val p 256 ws)]) (next := 1)
+    p (.simple (.local .here)) ⟨_, ht, rfl⟩ rfl
+  have hb := scalar_retained_context_outcome C S [("f", τ)] (T := T) (registry := R)
+    (d := .loc rfl rfl) witness ⟨.name "f", rfl⟩ location conversion ht rfl rfl outputRows
+    (.cons _ (.scalar C S witness inputRows) .nil) ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, ctx, _, _⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at ctx
+    exact ctx
+
+
+private theorem retained_scalar_check (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry)
+    (S : Source.Ctx) (p : PrimTy) {raw stx τ}
+    (witness : ErasedWitness C S .memory raw (.prim p) [] stx τ)
+    (location : Source.locOK τ none true = true)
+    (conversion : τ.implicit S.isBase S.mapFree τ = true) :
+    RetainedContext [("se1", .val p 256 [("#kept", 3)]), ("f", .val p 256 [("#kept", 3)])]
+      [("se1", τ), ("f", τ)] := by
+  have shape : scalarShape C [("f", .val p 256 [("#kept", 3)])] (.name "f") =
+      [("#kept", 3)] := by cases p <;> rfl
+  have rows : RetainedRows (.prim p) [] [("", 256), ("#kept", 3)] := by cases p <;> decide
+  have ctx := marked_scalar_check T R S p [("#kept", 3)] witness location conversion rows
+    (by rw [shape]; exact rows)
+  rw [shape] at ctx
+  exact ctx
+
+theorem nonempty_udvt_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    RetainedContext [("se1", .val .uint 256 [("#kept", 3)]), ("f", .val .uint 256 [("#kept", 3)])]
+      [("se1", udvtTy), ("f", udvtTy)] :=
+  retained_scalar_check T R nominalS .uint (udvtWitness .memory) rfl rfl
+
+example (T : Tables) (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry)
+    (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
+    RetainedContext [("se1", .val .bool 256 [("#kept", 3)]), ("f", .val .bool 256 [("#kept", 3)])]
+      [("se1", .bool), ("f", .bool)] :=
+  retained_scalar_check T R S .bool (.existing (.atom .boolean .boolean leaf)) rfl rfl
+
+private def nominalRows : List (String × Nat) := [("[][]", 256), ("[][]", 256)]
+private theorem nominal_shape_under : shapeUnder nominalRows "[]" = [("[]", 256), ("[]", 256)] := by
+  have pref : "[][]".startsWith "[][" = true := by
+    rw [show "[][]" = String.mk ['[', ']', '[', ']'] from rfl,
+      show "[][" = String.mk ['[', ']', '['] from rfl,
+      Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk]
+    decide
+  have dropped : "[][]".drop "[]".length = "[]" :=
+    Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Str.drop_mk ['[', ']', '[', ']'] 2
+  simp [shapeUnder, nominalRows, List.filterMap_cons, pref, dropped]
+
+#guard match result (.index (.name "a") (.num 0))
+    [("a", .alias (.array (.array .uint)) nominalRows)] with
+  | .ok (.name "sp1", ("sp1", .alias (.array .uint) rows) :: _, 2) =>
+      rows == [("[]", 256), ("[]", 256)]
+  | _ => false
+#guard match result (.index (.name "a") (.num 0))
+    [("a", .mem (.array (.array .uint)) nominalRows)] with
+  | .ok (.name "mv1", ("mv1", .mem (.array .uint) rows) :: _, 2) =>
+      rows == [("[]", 256), ("[]", 256)]
+  | _ => false
+
+/-- Duplicated retained reference rows and nominal elements enter the actual context bridge. -/
+theorem nominal_storage_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry)
+    (p : SPath C (ECtx.toNCtx [("a", .alias (.array (.array .uint)) nominalRows)]).ctx (.array .uint))
+    (synthesis : synth C (ECtx.toNCtx [("a", .alias (.array (.array .uint)) nominalRows)])
+      (.index (.name "a") (.num 0)) = .ok (.path (.array .uint) p)) :
+    RetainedContext [("sp1", .alias (.array .uint) [("[]", 256), ("[]", 256)]),
+      ("a", .alias (.array (.array .uint)) nominalRows)]
+      [("sp1", .array .storage udvtTy none), ("a", .array .storage (.array .storage udvtTy none) none)] := by
+  let L : List (String × STy) := [("a", .array .storage (.array .storage udvtTy none) none)]
+  let a : Syn .expr := .index (.ident "a") (.some (num 0))
+  obtain ⟨d, hd⟩ : ∃ d, Typed.infer (nominalS.at L) a =
+      some ⟨.array .storage udvtTy none, d⟩ := ⟨_, rfl⟩
+  have ho := Outcome.storage (C := C) (next := 1) (.array .uint) p synthesis rfl
+  have hc : RetainedContext [("a", .alias (.array (.array .uint)) nominalRows)] L :=
+    .cons _ (.storage C nominalS (.array (.array (udvtWitness .storage))) (by decide)) .nil
+  have shape : exprShape C [("a", .alias (.array (.array .uint)) nominalRows)]
+      (.index (.name "a") (.num 0)) = [("[]", 256), ("[]", 256)] := by
+    simp [exprShape, placeShape, widthPath?, Semantics.lookupBy, nominal_shape_under]
+  have hb := storage_retained_context_outcome C nominalS L
+    (T := T) (registry := R) (.array (udvtWitness .storage))
+    ⟨.index (.name "a") (.num 0), hd⟩ synthesis rfl (by decide) (by rw [shape]; decide) hc ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, ctx, _, _⟩
+  · cases empty
+  · have name : toString x = "sp1" := RawExpr.name.inj hx.symm
+    rw [name, shape] at ctx
+    exact ctx
+
+/-- Duplicated retained reference rows and nominal elements enter the actual context bridge. -/
+theorem nominal_memory_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry)
+    (p : MPath C (ECtx.toNCtx [("a", .mem (.array (.array .uint)) nominalRows)]).ctx (.array .uint))
+    (synthesis : synth C (ECtx.toNCtx [("a", .mem (.array (.array .uint)) nominalRows)])
+      (.index (.name "a") (.num 0)) = .ok (.mpath (.array .uint) p)) :
+    RetainedContext [("mv1", .mem (.array .uint) [("[]", 256), ("[]", 256)]),
+      ("a", .mem (.array (.array .uint)) nominalRows)]
+      [("mv1", .array .calldata udvtTy none), ("a", .array .calldata (.array .calldata udvtTy none) none)] := by
+  let L : List (String × STy) := [("a", .array .calldata (.array .calldata udvtTy none) none)]
+  let a : Syn .expr := .index (.ident "a") (.some (num 0))
+  obtain ⟨d, hd⟩ : ∃ d, Typed.infer (nominalS.at L) a =
+      some ⟨.array .calldata udvtTy none, d⟩ := ⟨_, rfl⟩
+  have ho := Outcome.memory (C := C) (next := 1) (.array .uint) p synthesis rfl
+  have hc : RetainedContext [("a", .mem (.array (.array .uint)) nominalRows)] L :=
+    .cons _ (.memory C nominalS .calldata (Or.inr rfl) (.array (.array (udvtWitness .calldata))) (by decide)) .nil
+  have shape : exprShape C [("a", .mem (.array (.array .uint)) nominalRows)]
+      (.index (.name "a") (.num 0)) = [("[]", 256), ("[]", 256)] := by
+    simp [exprShape, placeShape, widthPath?, Semantics.lookupBy, nominal_shape_under]
+  have hb := memory_retained_context_outcome C nominalS L .calldata (Or.inr rfl)
+    (T := T) (registry := R) (.array (udvtWitness .calldata))
+    ⟨.index (.name "a") (.num 0), hd⟩ synthesis rfl (by decide) (by rw [shape]; decide) hc ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, ctx, _, _⟩
+  · cases empty
+  · have name : toString x = "mv1" := RawExpr.name.inj hx.symm
+    rw [name, shape] at ctx
+    exact ctx
+
+example (T : Tables) (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry)
+    (leaf : elabTyW C (.named "uint") = .ok (.uint, [])) :
+    RetainedContext [("se1", .val .uint 256 [("#kept", 3)]), ("f", .val .uint 256 [("#kept", 3)])]
+      [("se1", .int IntTy.u256), ("f", .int IntTy.u256)] :=
+  retained_scalar_check T R S .uint
+    (.existing (.atom .uint (.integer false 256 (by decide)) leaf)) rfl rfl
+
+
+example (T : Tables) (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    RetainedContext [("se1", .val .uint 256 (addressRows ++ addressRows)),
+      ("f", .val .uint 256 addressRows)]
+      [("se1", .contract ⟨none, "K"⟩), ("f", .contract ⟨none, "K"⟩)] :=
+  marked_scalar_check T R nominalS .uint addressRows
+    (.contract ⟨"K", []⟩ contractDecl rfl (Or.inl rfl) rfl) rfl rfl (by decide) (by decide)
+
+example (T : Tables) (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    RetainedContext [("se1", .val .uint 256 (addressRows ++ addressRows)),
+      ("f", .val .uint 256 addressRows)]
+      [("se1", .contract ⟨none, "I"⟩), ("f", .contract ⟨none, "I"⟩)] :=
+  marked_scalar_check T R nominalS .uint addressRows
+    (.contract ⟨"I", []⟩ interfaceDecl rfl (Or.inr rfl) rfl) rfl rfl (by decide) (by decide)
+
+private theorem observation_double (rows : List (String × Nat)) (key : String) :
+    rowObservation (rows ++ rows) key = rowObservation rows key := by
+  simp [rowObservation, Solidity.Correctness.Lowering.Total.RawTypeAgreement.lookupBy_append,
+    fnRow?, List.findSome?_append, Option.or_self]
+
+private theorem observation_width (rows : List (String × Nat))
+    (width : (Semantics.lookupBy "" rows).getD 256 = 256) :
+    rowObservation (("", 256) :: rows) "" = rowObservation rows "" := by
+  have empty : "".startsWith "#function(" = false := by decide
+  simp [rowObservation, Semantics.lookupBy, fnRow?, List.findSome?, width, empty]
+
+private def nominalFnRows : List (String × Nat) := [("#" ++ fnTyStr [erasedParam] [] true, 0)]
+#guard match result (.name "f") [("f", .val .uint 256 nominalFnRows)] with
+  | .ok (.name "se1", ("se1", .val .uint 256 rows) :: _, 2) => rows == nominalFnRows ++ nominalFnRows
+  | _ => false
+
+private theorem nominal_fn_shape :
+    scalarShape C [("f", .val .uint 256 nominalFnRows)] (.name "f") = nominalFnRows ++ nominalFnRows := by
+  have read : fnRow? nominalFnRows "" = some (fnTyStr [erasedParam] [] true) := by
+    simpa [nominalFnRows] using Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.fnRow?_marker ""
+      (Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.fnTy?_fnTyStr [erasedParam] [] true) 0 []
+  have query : (rawFnTyOfExpr? C [("f", .val .uint 256 nominalFnRows)] (.name "f")).orElse
+      (fun _ => fnTyOfExpr C [("f", .val .uint 256 nominalFnRows)] (.name "f")) =
+      some (fnTyStr [erasedParam] [] true) := by
+    change (fnRow? nominalFnRows "").orElse _ = _
+    rw [read]
+    rfl
+  simp only [Option.orElse_eq_or] at query
+  have bytes : bytesOf? C [("f", .val .uint 256 nominalFnRows)] (.name "f") = none := by decide
+  have address : markOf? C [("f", .val .uint 256 nominalFnRows)] "#address" (.name "f") = none := by decide
+  have enumeration : markOf? C [("f", .val .uint 256 nominalFnRows)] "#enum" (.name "f") = none := by decide
+  simp [scalarShape, query, bytes, address, enumeration, widthPath?, localShape,
+    Semantics.lookupBy, Id.run, pure]
+  rfl
+
+theorem nominal_function_context (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry)
+    (leaf : elabTyW C (.named (fnTyStr [erasedParam] [] true)) = .ok (.uint, nominalFnRows))
+    :
+    RetainedContext [("se1", .val .uint 256 (nominalFnRows ++ nominalFnRows)),
+      ("f", .val .uint 256 nominalFnRows)]
+      [("se1", .fn true [.array .memory udvtTy none] [] none),
+       ("f", .fn true [.array .memory udvtTy none] [] none)] := by
+  have shape := nominal_fn_shape
+  have inputRows : RetainedRows .uint nominalFnRows (("", 256) :: nominalFnRows) := by
+    intro key hk
+    have : key = "" := by simpa [metadataPositions] using hk
+    subst key
+    exact (observation_width _ (by decide)).symm
+  have outputRows : RetainedRows .uint nominalFnRows (("", 256) :: (nominalFnRows ++ nominalFnRows)) := by
+    intro key hk
+    have : key = "" := by simpa [metadataPositions] using hk
+    subst key
+    rw [observation_width _ (by decide), observation_double]
+  have ctx := marked_scalar_check T R nominalS .uint nominalFnRows (erasedFnWitness leaf) rfl rfl inputRows
+    (by rw [shape]; exact outputRows)
+  rw [shape] at ctx
+  exact ctx
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture

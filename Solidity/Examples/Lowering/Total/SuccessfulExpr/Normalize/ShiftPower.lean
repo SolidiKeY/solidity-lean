@@ -1,0 +1,502 @@
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
+
+/-! Ordinary shift/power normalization fixtures with actual inference, full mode/state behavior and refusal boundaries. -/
+
+namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
+open Source
+open Solidity.Correctness.Lowering.Total
+open Decode.SuccessfulExpr.Normalize CallSpellExt
+
+private def Γ : Source.Ctx := { env := (Syn.unit .nil).env, scope := none, locals := [] }
+
+private def unaryΓ (τ : STy) : Source.Ctx := { Γ with locals := [("x", τ)] }
+
+private def unaryLocal (τ : STy) : Typed (unaryΓ τ) (.ident "x") τ :=
+  ((Typed.inferN 2 (unaryΓ τ) (.ident "x")).get (by rfl)).2
+
+private def unaryI8 : IntTy := ⟨true, 8, by decide⟩
+
+private def fixedBitTy : STy := .fixedBytes 1 (by decide)
+
+private def normalizedCompoundΓ : Source.Ctx := {Γ with locals := [("x", .int IntTy.u8)]}
+
+private def normalizedCompoundLoc : Source.LVal normalizedCompoundΓ (.ident "x") (.int IntTy.u8) :=
+  ((Source.LVal.inferN 2 normalizedCompoundΓ (.ident "x")).get (by rfl)).2
+
+private def writeOne : Typed normalizedCompoundΓ
+    (.assign .assign (.ident "x") (Decode.num 1)) (.int IntTy.u8) :=
+  .assign normalizedCompoundLoc (.const rfl rfl rfl) rfl rfl
+
+private def writeTwo : Typed normalizedCompoundΓ
+    (.assign .assign (.ident "x") (Decode.num 2)) (.int IntTy.u8) :=
+  .assign normalizedCompoundLoc (.const rfl rfl rfl) rfl rfl
+
+private def byteSyntax (k : Nat) : Syn .expr :=
+  .call (.elemType (.int false 8 (by decide)) (by decide)) (.positional (.cons (Decode.num k) .nil))
+
+private def byteEntry : CallSpelling := ⟨"byte", fun
+  | [.num k] => some (byteSyntax k)
+  | _ => none⟩
+
+private def d2 : Typed Γ (byteSyntax 2) (.int IntTy.u8) :=
+  ((Typed.inferN 4 Γ (byteSyntax 2)).get (by rfl)).2
+
+private def d8 : Typed Γ (Decode.num 8) (.rational (Q.ofInt 8)) := .const rfl rfl rfl
+
+private def shiftSource (right : Bool) (a b : Syn .expr) : Syn .expr :=
+  .shift (if right then .sar else .shl) a b
+private def shiftWrites (right : Bool) := Decode.AnnotatedExpr.Expr.shiftLike
+  (shiftSource right (.assign .assign (.ident "x") (Decode.num 1))
+    (.assign .assign (.ident "x") (Decode.num 2))).binOpName false
+  ((⟨writeOne.toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false shiftTy_conv)
+  (⟨writeTwo.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr _ _ _) (by rfl)
+
+-- Raw right shift really spells Source arithmetic shift; the amount is not converted.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (right : Bool) :
+    ∃ dt, (.binop (if right then .shr else .shl)
+        (.assign (.name "x") (.num 1)) (.assign (.name "x") (.num 2)) : RawExpr).orderNamed [] =
+        .ok (.binop (if right then .shr else .shl)
+          (.assign (.name "x") (.num 1)) (.assign (.name "x") (.num 2))) ∧
+      Typed.inferN 4 normalizedCompoundΓ
+        (shiftSource right (.assign .assign (.ident "x") (Decode.num 1))
+          (.assign .assign (.ident "x") (Decode.num 2))) = some ⟨.int IntTy.u8, dt⟩ ∧
+      (shiftWrites right).erase = dt.toR ∧
+      (shiftWrites right).at [1] = some ⟨.int IntTy.u8, ⟨writeTwo.toR, fun _ => true⟩⟩ := by
+  have h := orderNamed_shift_infer_eval (Γ := normalizedCompoundΓ) (T := T) (R := R) C
+    (funs := []) (op := if right then .shr else .shl) (f := shiftSource right)
+    (a := .assign (.name "x") (.num 1)) (b := .assign (.name "x") (.num 2))
+    (da := writeOne) (db := writeTwo) (n := 3)
+    (by cases right <;> rfl) (by cases right <;> rfl) (by cases right <;> rfl)
+    (.assign (.existing (.name "x")) (.existing (.num 1)))
+    (.assign (.existing (.name "x")) (.existing (.num 2)))
+    (by cases right <;> rfl) (by cases right <;> rfl) rfl rfl rfl rfl rfl
+    (fun _ => false) (fun _ => true) false
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
+
+-- Both pipelines compute the same shift result but preserve their different last writes.
+example (G : Glob normalizedCompoundΓ.env) (F : Fr) (state : Source.St normalizedCompoundΓ.env)
+    (before : Source.Val normalizedCompoundΓ.env.layout (.int IntTy.u8)) (right : Bool) :
+    let last : Int := match G.pipeline with | .legacy => 1 | .viaIR => 2
+    ((shiftWrites right).eval G F 6).run (.cons before .nil, state) =
+      (.ok (.val (intWrap IntTy.u8 (if right then 0 else 4))), (.cons (intWrap IntTy.u8 last) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases right <;> cases pipeline <;> rfl
+example (G : Glob normalizedCompoundΓ.env) (F : Fr) (right : Bool) :
+    (shiftWrites right).eval G F 2 = EM.halt .timeout := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases right <;> cases pipeline <;> rfl
+
+private def ordinaryPower (checked : Bool) := Decode.AnnotatedExpr.Expr.shiftLike .exp checked
+  ((⟨d2.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr Γ.env Γ.tys _).convert checked shiftTy_conv)
+  ⟨d8.toR, fun _ => false⟩ (by rfl)
+
+-- Ordinary power derives the actual parent, with a real base conversion and rational amount slot.
+example (C : Contract) (T : Decode.Tables) (checked : Bool) :
+    ∃ dt, Typed.inferN 5 Γ (.exp (byteSyntax 2) (Decode.num 8)) = some ⟨.int IntTy.u8, dt⟩ ∧
+      (ordinaryPower checked).erase = dt.toR ∧
+      (ordinaryPower checked).at [1] = some ⟨.rational (Q.ofInt 8), ⟨d8.toR, fun _ => false⟩⟩ := by
+  have h := orderNamed_pow_infer_eval (Γ := Γ) (T := T) (R := [byteEntry]) C
+    (funs := []) (a := .call "byte" [.num 2]) (b := .num 8) (da := d2) (db := d8) (n := 4)
+    rfl rfl (.existing (.claimed rfl rfl)) (.existing (.num 8))
+    rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => false) checked
+  exact ⟨_, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
+example (G : Glob Γ.env) (F : Fr) : (ordinaryPower true).eval G F 6 = EM.lift (panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+example (G : Glob Γ.env) (F : Fr) : (ordinaryPower false).eval G F 6 = pure (.val (intWrap IntTy.u8 0)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+
+private def signedShiftTyped : Typed (unaryΓ (.int unaryI8))
+    (.shift .sar (.ident "x") (Decode.num 1)) (.int unaryI8) :=
+  .shift rfl (unaryLocal _) (.const rfl rfl rfl) rfl rfl rfl
+private def signedShiftBuilt : Decode.AnnotatedExpr.Expr (unaryΓ (.int unaryI8)).env
+    (unaryΓ (.int unaryI8)).tys (.int unaryI8) := ⟨signedShiftTyped.toR, fun _ => true⟩
+
+-- Signed arithmetic right shift preserves the sign rather than using logical SHR.
+example : Typed.inferN 3 (unaryΓ (.int unaryI8)) (.shift .sar (.ident "x") (Decode.num 1)) =
+    some ⟨.int unaryI8, signedShiftTyped⟩ := rfl
+example (G : Glob (unaryΓ (.int unaryI8)).env) (F : Fr) (state : Source.St (unaryΓ (.int unaryI8)).env) :
+    (signedShiftBuilt.eval G F 4).run (.cons (intWrap unaryI8 (-4)) .nil, state) =
+      (.ok (.val (intWrap unaryI8 (-2))), (.cons (intWrap unaryI8 (-4)) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+-- A signed amount type is refused even when its possible runtime value could be positive.
+example : Typed.inferN 3 (unaryΓ (.int unaryI8)) (.shift .sar (.ident "x") (.ident "x")) = none := rfl
+-- Fixed bytes support shifts; the distinct power integer-base guard still refuses them.
+example : (Typed.inferN 3 (unaryΓ fixedBitTy) (.shift .shl (.ident "x") (Decode.num 1))).isSome = true := rfl
+example : Typed.inferN 3 (unaryΓ fixedBitTy) (.exp (.ident "x") (Decode.num 1)) = none := rfl
+
+private def shiftComparisonTyped : Typed (unaryΓ (.int unaryI8))
+    (.order .lt (.shift .sar (.ident "x") (Decode.num 1)) (.ident "x")) .bool :=
+  comparisonTyped false (da := signedShiftTyped) (db := unaryLocal _) rfl rfl rfl
+private def shiftComparison : Decode.AnnotatedExpr.Expr (unaryΓ (.int unaryI8)).env
+    (unaryΓ (.int unaryI8)).tys .bool :=
+  let left := (⟨signedShiftTyped.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false
+    (common?_left (show STy.common? (unaryΓ (.int unaryI8)).isBase
+      (unaryΓ (.int unaryI8)).mapFree (.int unaryI8) (.int unaryI8) = some (.int unaryI8) from rfl))
+  let right := (⟨(unaryLocal (.int unaryI8)).toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false
+    (common?_right (show STy.common? (unaryΓ (.int unaryI8)).isBase
+      (unaryΓ (.int unaryI8)).mapFree (.int unaryI8) (.int unaryI8) = some (.int unaryI8) from rfl))
+  ⟨.compare .lt left.erase right.erase, Decode.AnnotatedExpr.Mode.node false
+    (fun i => if i = 0 then left.mode else right.mode)⟩
+
+-- A comparison parent retains the shifted child's complete independently checked subtree.
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Typed.inferN 4 (unaryΓ (.int unaryI8))
+        (.order .lt (.shift .sar (.ident "x") (Decode.num 1)) (.ident "x")) =
+      some ⟨.bool, shiftComparisonTyped⟩ ∧ shiftComparison.erase = shiftComparisonTyped.toR ∧
+      (∀ path, shiftComparison.mode (0 :: 0 :: path) = true) ∧
+      (∀ path, shiftComparison.mode (1 :: 0 :: path) = false) := by
+  have h := orderNamed_compare_infer_eval (Γ := unaryΓ (.int unaryI8)) (T := T) (R := R) C false
+    (funs := []) (op := .lt) (f := Syn.order .lt) (a := .binop .shr (.name "x") (.num 1))
+    (b := .name "x") (da := signedShiftTyped) (db := unaryLocal _) (n := 3)
+    rfl rfl rfl (.binary rfl (.existing (.name "x")) (.existing (.num 1)))
+    (.existing (.name "x")) rfl rfl rfl rfl rfl rfl rfl (fun _ => true) (fun _ => false) false
+  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1⟩
+private theorem shiftComparison_legacy (G : Glob (unaryΓ (.int unaryI8)).env) (F : Fr)
+    (state : Source.St (unaryΓ (.int unaryI8)).env) (selected : G.pipeline = .legacy) :
+    (shiftComparison.eval G F 7).run (.cons (intWrap unaryI8 (-4)) .nil, state) =
+      (.ok (.val (.bool false)), (.cons (intWrap unaryI8 (-4)) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  dsimp only at selected
+  cases selected
+  rfl
+
+private theorem shiftComparison_viaIR (G : Glob (unaryΓ (.int unaryI8)).env) (F : Fr)
+    (state : Source.St (unaryΓ (.int unaryI8)).env) (selected : G.pipeline = .viaIR) :
+    (shiftComparison.eval G F 7).run (.cons (intWrap unaryI8 (-4)) .nil, state) =
+      (.ok (.val (.bool false)), (.cons (intWrap unaryI8 (-4)) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  dsimp only at selected
+  cases selected
+  rfl
+
+example (G : Glob (unaryΓ (.int unaryI8)).env) (F : Fr) (state : Source.St (unaryΓ (.int unaryI8)).env) :
+    (shiftComparison.eval G F 7).run (.cons (intWrap unaryI8 (-4)) .nil, state) =
+      (.ok (.val (.bool false)), (.cons (intWrap unaryI8 (-4)) .nil, state)) := by
+  cases selected : G.pipeline
+  · exact shiftComparison_legacy G F state selected
+  · exact shiftComparison_viaIR G F state selected
+
+-- Constant comparison sees the whole power value without asking either child to infer.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (G : Glob Γ.env) (F : Fr) :
+    ∃ dt : Typed Γ (.order .lt (.exp (Decode.num 2) (Decode.num 3)) (Decode.num 9)) .bool,
+      Typed.inferN 1 Γ (.order .lt (.exp (Decode.num 2) (Decode.num 3)) (Decode.num 9)) = some ⟨.bool, dt⟩ ∧
+      dt.toR = .compareConst .lt (Q.ofInt 8) (Q.ofInt 9) ∧
+      (⟨dt.toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).eval G F 1 = pure (.val (.bool true)) := by
+  have h := orderNamed_compare_const_infer_eval (Γ := Γ) (T := T) (R := R) C false
+    (funs := []) (op := .lt) (f := Syn.order .lt) (a := .binop .pow (.num 2) (.num 3)) (b := .num 9)
+    (n := 0) rfl rfl rfl (.binary rfl (.existing (.num 2)) (.existing (.num 3)))
+    (.existing (.num 9)) rfl rfl rfl rfl (fun _ => false)
+  exact ⟨_, h.2.2.1, h.2.2.2.1, rfl⟩
+
+private def powerIndex : Syn .expr := .exp (Decode.num 1) (Decode.num 0)
+private def powerIndexTyped (τ : STy) : Typed (unaryΓ τ) powerIndex (.rational (Q.ofInt 1)) :=
+  .const rfl rfl rfl
+private def indexedArrayTy : STy := .array .memory (.int IntTy.u8) (some 2)
+private def indexedArrayTyped : Typed (unaryΓ indexedArrayTy)
+    (.index (.ident "x") (.some powerIndex)) (.int IntTy.u8) :=
+  .indexArray (unaryLocal _) (powerIndexTyped _) rfl rfl
+
+-- A power-valued index uses the actual array procedure and keeps both child subtrees.
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    ∃ built : Decode.AnnotatedExpr.Expr (unaryΓ indexedArrayTy).env
+        (unaryΓ indexedArrayTy).tys (.int IntTy.u8),
+      Typed.inferN 3 (unaryΓ indexedArrayTy) (.index (.ident "x") (.some powerIndex)) =
+        some ⟨.int IntTy.u8, indexedArrayTyped⟩ ∧ built.erase = indexedArrayTyped.toR ∧
+      (∀ path, built.mode (0 :: path) = true) ∧ (∀ path, built.mode (1 :: path) = false) := by
+  have h := orderNamed_indexArray_infer_eval (Γ := unaryΓ indexedArrayTy) (T := T) (R := R) C
+    (funs := []) (a := .name "x") (i := .binop .pow (.num 1) (.num 0))
+    (da := unaryLocal _) (di := powerIndexTyped _) (n := 2) rfl rfl
+    (.existing (.name "x")) (.binary rfl (.existing (.num 1)) (.existing (.num 0)))
+    rfl rfl rfl rfl (fun _ => true) (fun _ => false) false
+  exact ⟨_, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1⟩
+
+private def indexedMappingTy : STy := .mapping (.int IntTy.u8) (.int IntTy.u8)
+-- Mapping keys keep their real implicit conversion; no array-index premise is added.
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    ∃ dt : Typed (unaryΓ indexedMappingTy) (.index (.ident "x") (.some powerIndex)) (.int IntTy.u8),
+      Typed.inferN 3 (unaryΓ indexedMappingTy) (.index (.ident "x") (.some powerIndex)) =
+        some ⟨.int IntTy.u8, dt⟩ ∧
+      dt.toR = .indexMapping (unaryLocal indexedMappingTy).toR
+        (.conv (powerIndexTyped indexedMappingTy).toR (.inl (by rfl))) := by
+  have h := orderNamed_indexMapping_infer_eval (Γ := unaryΓ indexedMappingTy) (T := T) (R := R) C
+    (funs := []) (a := .name "x") (i := .binop .pow (.num 1) (.num 0))
+    (da := unaryLocal _) (di := powerIndexTyped _) (n := 2) rfl rfl
+    (.existing (.name "x")) (.binary rfl (.existing (.num 1)) (.existing (.num 0)))
+    rfl rfl rfl (fun _ => true) (fun _ => false) false
+  exact ⟨_, h.2.2.1, rfl⟩
+
+private def indexedBytesTy : STy := .fixedBytes 2 (by decide)
+private def indexedBytesTyped : Typed (unaryΓ indexedBytesTy)
+    (.index (.ident "x") (.some powerIndex)) (.fixedBytes 1 (by decide)) :=
+  .indexBytes (unaryLocal _) rfl (powerIndexTyped _) rfl rfl
+private def indexedBytes : Decode.AnnotatedExpr.Expr (unaryΓ indexedBytesTy).env
+    (unaryΓ indexedBytesTy).tys (.fixedBytes 1 (by decide)) :=
+  ⟨.indexBytes (unaryLocal indexedBytesTy).toR (powerIndexTyped indexedBytesTy).toR (by rfl),
+    Decode.AnnotatedExpr.Mode.node false (fun j => if j = 0 then (fun _ => true) else (fun _ => false))⟩
+
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Typed.inferN 3 (unaryΓ indexedBytesTy) (.index (.ident "x") (.some powerIndex)) =
+      some ⟨.fixedBytes 1 (by decide), indexedBytesTyped⟩ ∧ indexedBytes.erase = indexedBytesTyped.toR ∧
+      (∀ path, indexedBytes.mode (0 :: path) = true) ∧
+      (∀ path, indexedBytes.mode (1 :: path) = false) := by
+  have h := orderNamed_indexBytes_infer_eval (Γ := unaryΓ indexedBytesTy) (T := T) (R := R) C
+    (funs := []) (a := .name "x") (i := .binop .pow (.num 1) (.num 0))
+    (da := unaryLocal _) (di := powerIndexTyped _) (n := 2) rfl rfl
+    (.existing (.name "x")) (.binary rfl (.existing (.num 1)) (.existing (.num 0)))
+    rfl rfl rfl rfl rfl (fun _ => true) (fun _ => false) false
+  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1⟩
+example (G : Glob (unaryΓ indexedBytesTy).env) (F : Fr) (state : Source.St (unaryΓ indexedBytesTy).env) :
+    (indexedBytes.eval G F 2).run (.cons (.fixedBytes [7, 9] rfl) .nil, state) =
+      (.ok (.val (.fixedBytes [9] rfl)), (.cons (.fixedBytes [7, 9] rfl) .nil, state)) := rfl
+example (G : Glob (unaryΓ indexedBytesTy).env) (F : Fr) : indexedBytes.eval G F 1 = EM.halt .timeout := rfl
+
+-- Static bounds and mapping-key conversion retain their distinct refusals.
+example : Typed.inferN 3 (unaryΓ (.array .memory (.int IntTy.u8) (some 0)))
+    (.index (.ident "x") (.some powerIndex)) = none := rfl
+example : Typed.inferN 3 (unaryΓ indexedBytesTy)
+    (.index (.ident "x") (.some (.exp (Decode.num 2) (Decode.num 1)))) = none := rfl
+example : Typed.inferN 3 (unaryΓ (.mapping .bool (.int IntTy.u8)))
+    (.index (.ident "x") (.some powerIndex)) = none := rfl
+example : (Typed.inferN 3 (unaryΓ (.mapping .bool (.int IntTy.u8)))
+    (.index (.ident "x") (.some (.lit (.bool true))))).isSome = true := rfl
+
+private def dynamicIndexΓ : Source.Ctx :=
+  { Γ with locals := [("x", indexedBytesTy), ("i", .int IntTy.u8)] }
+private def dynamicByteBase : Typed dynamicIndexΓ (.ident "x") indexedBytesTy :=
+  ((Typed.inferN 2 dynamicIndexΓ (.ident "x")).get (by rfl)).2
+private def dynamicByteKey : Typed dynamicIndexΓ (.ident "i") (.int IntTy.u8) :=
+  ((Typed.inferN 2 dynamicIndexΓ (.ident "i")).get (by rfl)).2
+private def dynamicByteTyped : Typed dynamicIndexΓ (.index (.ident "x") (.some (.ident "i")))
+    (.fixedBytes 1 (by decide)) := .indexBytes dynamicByteBase rfl dynamicByteKey rfl rfl
+private def dynamicByteIndex : Decode.AnnotatedExpr.Expr dynamicIndexΓ.env dynamicIndexΓ.tys
+    (.fixedBytes 1 (by decide)) := ⟨.indexBytes dynamicByteBase.toR dynamicByteKey.toR (by rfl), fun _ => false⟩
+
+-- A nonconstant index is admitted but its actual value can still panic, preserving the state.
+example : Typed.inferN 3 dynamicIndexΓ (.index (.ident "x") (.some (.ident "i"))) =
+    some ⟨.fixedBytes 1 (by decide), dynamicByteTyped⟩ ∧ dynamicByteIndex.erase = dynamicByteTyped.toR := ⟨rfl, rfl⟩
+example (G : Glob dynamicIndexΓ.env) (F : Fr) (state : Source.St dynamicIndexΓ.env) :
+    (dynamicByteIndex.eval G F 2).run (.cons (.fixedBytes [7, 9] rfl) (.cons (intWrap IntTy.u8 2) .nil), state) =
+      (.error (.revert (panicData .index)), (.cons (.fixedBytes [7, 9] rfl) (.cons (intWrap IntTy.u8 2) .nil), state)) := rfl
+example : Typed.inferN 3 {dynamicIndexΓ with locals := [("x", indexedBytesTy), ("i", .int unaryI8)]}
+    (.index (.ident "x") (.some (.ident "i"))) = none := rfl
+
+private def byteLengthTyped : Typed (unaryΓ indexedBytesTy) (.member (.ident "x") "length") (.int IntTy.u8) :=
+  .length (unaryLocal _) rfl
+private def byteLength : Decode.AnnotatedExpr.Expr (unaryΓ indexedBytesTy).env
+    (unaryΓ indexedBytesTy).tys (.int IntTy.u8) :=
+  ⟨.length (unaryLocal indexedBytesTy).toR (by rfl), Decode.AnnotatedExpr.Mode.node false (fun _ _ => true)⟩
+
+-- Fixed-byte length really infers uint8, and remains usable as a power operand.
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Typed.inferN 3 (unaryΓ indexedBytesTy) (.member (.ident "x") "length") =
+      some ⟨.int IntTy.u8, byteLengthTyped⟩ ∧ byteLength.erase = byteLengthTyped.toR ∧
+      (∀ path, byteLength.mode (0 :: path) = true) := by
+  have h := orderNamed_length_infer_eval (Γ := unaryΓ indexedBytesTy) (T := T) (R := R) C
+    (funs := []) (a := .name "x") (da := unaryLocal _) (n := 2)
+    rfl (.existing (.name "x")) rfl rfl rfl (fun _ => true) false
+  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
+example : (Typed.inferN 4 (unaryΓ indexedBytesTy)
+    (.exp (.member (.ident "x") "length") (Decode.num 1))).isSome = true := rfl
+example (G : Glob (unaryΓ indexedBytesTy).env) (F : Fr) (state : Source.St (unaryΓ indexedBytesTy).env) :
+    (byteLength.eval G F 2).run (.cons (.fixedBytes [7, 9] rfl) .nil, state) =
+      (.ok (.val (intWrap IntTy.u8 2)), (.cons (.fixedBytes [7, 9] rfl) .nil, state)) := rfl
+example (G : Glob (unaryΓ indexedBytesTy).env) (F : Fr) : byteLength.eval G F 1 = EM.halt .timeout := rfl
+example : Typed.inferN 3 (unaryΓ indexedBytesTy) (.member (.ident "x") "balance") = none := rfl
+example : Typed.inferN 3 (unaryΓ (.string .memory)) (.member (.ident "x") "length") = none := rfl
+
+private def addressBalanceTyped : Typed (unaryΓ (.address false))
+    (.member (.ident "x") "balance") (.int IntTy.u256) := .balance (unaryLocal _)
+private def addressBalance : Decode.AnnotatedExpr.Expr (unaryΓ (.address false)).env
+    (unaryΓ (.address false)).tys (.int IntTy.u256) :=
+  ⟨.balance (unaryLocal (.address false)).toR, Decode.AnnotatedExpr.Mode.node true (fun _ _ => false)⟩
+
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Typed.inferN 3 (unaryΓ (.address false)) (.member (.ident "x") "balance") =
+      some ⟨.int IntTy.u256, addressBalanceTyped⟩ ∧ addressBalance.erase = addressBalanceTyped.toR ∧
+      (∀ path, addressBalance.mode (0 :: path) = false) := by
+  have h := orderNamed_balance_infer_eval (Γ := unaryΓ (.address false)) (T := T) (R := R) C
+    (funs := []) (a := .name "x") (da := unaryLocal _) (n := 2)
+    rfl (.existing (.name "x")) rfl rfl (fun _ => false) true
+  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
+-- Both real balance branches are checked for every account state and ledger function.
+example (G : Glob (unaryΓ (.address false)).env) (F : Fr)
+    (state : Source.St (unaryΓ (.address false)).env) (x : Solidity.Roadmap.Address) :
+    let w := match (state.ex.world.accounts x).code with
+      | some _ => Source.Monetary.wordView (state.ex.world.accounts x).balance
+      | none => G.fixed.ledger G.balance0 state.events x
+    (addressBalance.eval G F 2).run (.cons (.address x) .nil, state) =
+      (.ok (.val (intWrap IntTy.u256 w.val)), (.cons (.address x) .nil, state)) := rfl
+example : Typed.inferN 3 (unaryΓ (.address true)) (.member (.ident "x") "length") = none := rfl
+
+private def memberΓ (l : DataLoc) : Source.Ctx :=
+  { Γ with
+    env := (Syn.unit (.cons (.topPart (.struct "S" (.structMember (.elem .bool) "a") .nil)) .nil)).env
+    locals := [("x", .struct l ⟨none, "S"⟩)] }
+private def memberLocal (l : DataLoc) : Typed (memberΓ l) (.ident "x") (.struct l ⟨none, "S"⟩) :=
+  ((Typed.inferN 2 (memberΓ l) (.ident "x")).get (by rfl)).2
+private def memberTyped (l : DataLoc) : Typed (memberΓ l) (.member (.ident "x") "a") .bool :=
+  .member (memberLocal l) (by rfl)
+private def memberBuilt (l : DataLoc) : Decode.AnnotatedExpr.Expr (memberΓ l).env (memberΓ l).tys .bool :=
+  ⟨.member (memberLocal l).toR 0 (Env.fieldTy?_of_fieldAt (show (memberΓ l).env.fieldAt ⟨none, "S"⟩ l "a" = some (0, .bool) from rfl)),
+    Decode.AnnotatedExpr.Mode.node false (fun _ _ => true)⟩
+
+-- Field selection uses the actual table at every admitted data location.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (l : DataLoc) :
+    Typed.inferN 3 (memberΓ l) (.member (.ident "x") "a") = some ⟨.bool, memberTyped l⟩ ∧
+      (memberBuilt l).erase = (memberTyped l).toR ∧
+      (∀ path, (memberBuilt l).mode (0 :: path) = true) := by
+  have h := orderNamed_member_infer_eval (Γ := memberΓ l) (T := T) (R := R) C
+    (funs := []) (a := .name "x") (f := "a") (da := memberLocal l) (n := 2)
+    rfl (.existing (.name "x")) rfl rfl rfl (fun _ => true) false
+  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1⟩
+example : Typed.inferN 3 (memberΓ .memory) (.member (.ident "x") "missing") = none := rfl
+-- Successful field inference does not suppress the existing calldata runtime refusal.
+example (G : Glob (memberΓ .calldata).env) (F : Fr) (state : Source.St (memberΓ .calldata).env) :
+    ((memberBuilt .calldata).eval G F 2).run (.cons (.cdRef (τ := .struct .calldata ⟨none, "S"⟩) (by rfl) 0 1) .nil, state) =
+      (.error (.stuck "member of calldata"), (.cons (.cdRef (τ := .struct .calldata ⟨none, "S"⟩) (by rfl) 0 1) .nil, state)) := rfl
+example (G : Glob (memberΓ .calldata).env) (F : Fr) :
+    (memberBuilt .calldata).eval G F 2 none false = EM.halt (.stuck "unsupported calldata observation") := rfl
+
+-- A magic namespace need not typecheck as a child: its parent still infers at fuel one.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (G : Glob Γ.env) (F : Fr) :
+    ∃ dt : Typed Γ (.member (.ident "msg") "sender") (.address false),
+      Typed.inferN 1 Γ (.member (.ident "msg") "sender") = some ⟨.address false, dt⟩ ∧
+      Typed.inferN 0 Γ (.ident "msg") = none ∧
+      (⟨dt.toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).at [0] = none ∧
+      (⟨dt.toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).eval G F 1 = pure (.val (.address F.sender)) := by
+  have h := orderNamed_magic_infer_eval (Γ := Γ) (T := T) (R := R) C
+    (funs := []) (a := .name "msg") (g := "msg") (m := "sender") (b := .msg) (n := 0)
+    rfl (.existing (.name "msg")) rfl rfl rfl rfl (fun _ => false)
+  exact ⟨_, h.2.2.1, rfl, h.2.2.2.2.1, rfl⟩
+example : Typed.inferN 3 {Γ with msgValue := false} (.member (.ident "msg") "value") = none := rfl
+example : Typed.inferN 3 Γ (.member (.ident "block") "number") = none := rfl
+private def shadowedMsgΓ : Source.Ctx := {Γ with locals := [("msg", indexedBytesTy)]}
+example : Typed.inferN 3 shadowedMsgΓ (.member (.ident "msg") "sender") = none := rfl
+example : (Typed.inferN 3 shadowedMsgΓ (.member (.ident "msg") "length")).isSome = true := rfl
+
+private def tupleWritesSource : Syn .expr :=
+  .tuple (.some (.assign .assign (.ident "x") (Decode.num 1)))
+    (.cons (.some (.assign .assign (.ident "x") (Decode.num 2))) (.cons (.some (.ident "x")) .nil))
+private def tupleWritesSlots : TypedSlots normalizedCompoundΓ
+    (.cons (.some (.assign .assign (.ident "x") (Decode.num 2))) (.cons (.some (.ident "x")) .nil))
+    [.int IntTy.u8, .int IntTy.u8] := .cons writeTwo (.cons (unaryLocal _) .nil)
+private def tupleWritesTyped : Typed normalizedCompoundΓ tupleWritesSource
+    (.tuple [.int IntTy.u8, .int IntTy.u8, .int IntTy.u8]) :=
+  .tuple writeOne tupleWritesSlots (by decide)
+private def tupleWritesRest := Decode.AnnotatedExpr.Args.cons
+  ((⟨writeTwo.toR, fun _ => false⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false mobile_conv)
+  (Decode.AnnotatedExpr.Args.cons
+    ((⟨(unaryLocal (.int IntTy.u8)).toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false mobile_conv)
+    Decode.AnnotatedExpr.Args.nil)
+private def tupleWrites : Decode.AnnotatedExpr.Expr normalizedCompoundΓ.env normalizedCompoundΓ.tys
+    (.tuple [.int IntTy.u8, .int IntTy.u8, .int IntTy.u8]) :=
+  let values := Decode.AnnotatedExpr.Args.cons
+    ((⟨writeOne.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr _ _ _).convert false mobile_conv) tupleWritesRest
+  ⟨.tuple values.term, Decode.AnnotatedExpr.Mode.node false (fun _ => values.mode)⟩
+
+-- The actual tail helper consumes fuel for each slot, retaining inserted mobile conversions.
+example (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Typed.inferN 4 normalizedCompoundΓ tupleWritesSource = some ⟨_, tupleWritesTyped⟩ ∧
+      tupleWrites.erase = tupleWritesTyped.toR ∧
+      (∀ path, tupleWrites.mode (0 :: 0 :: 0 :: path) = true) ∧
+      (∀ path, tupleWrites.mode (0 :: 1 :: path) = tupleWritesRest.mode path) := by
+  have slots : TypedSlots.inferN 3 normalizedCompoundΓ
+      (.cons (.some (.assign .assign (.ident "x") (Decode.num 2))) (.cons (.some (.ident "x")) .nil)) =
+        some ⟨_, tupleWritesSlots⟩ := inferN_slots_cons rfl (inferN_slots_cons rfl rfl)
+  have h := orderNamed_tuple_infer_eval (Γ := normalizedCompoundΓ) (T := T) (R := R) C
+    (funs := []) (args := [.assign (.name "x") (.num 1), .assign (.name "x") (.num 2), .name "x"])
+    [(.name "x", .ident "x")] (da := writeOne) (ds := tupleWritesSlots) (n := 3) rfl
+    (.assign (.existing (.name "x")) (.existing (.num 1)))
+    (.assign (.existing (.name "x")) (.existing (.num 2)))
+    (by
+      intro i
+      cases i with
+      | mk i hi =>
+        have hz : i = 0 := by simp only [List.length_cons, List.length_nil] at hi; omega
+        subst i
+        exact .existing (.name "x"))
+    rfl slots (fun _ => true) tupleWritesRest.mode false
+  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1⟩
+
+-- Tuples always traverse forward, including under the legacy pipeline.
+example (G : Glob normalizedCompoundΓ.env) (F : Fr) (state : Source.St normalizedCompoundΓ.env) :
+    (tupleWrites.eval G F 8).run (.cons (intWrap IntTy.u8 3) .nil, state) =
+      (.ok (.tuple (.cons (.val (intWrap IntTy.u8 1))
+        (.cons (.val (intWrap IntTy.u8 2)) (.cons (.val (intWrap IntTy.u8 2)) .nil)))),
+        (.cons (intWrap IntTy.u8 2) .nil, state)) := rfl
+example (G : Glob normalizedCompoundΓ.env) (F : Fr) : tupleWrites.eval G F 1 = EM.halt .timeout := rfl
+-- Rational components become actual mobile integer slots, not rational runtime slots.
+example : (Typed.inferN 3 Γ (.tuple (.some (Decode.num 1)) (.cons (.some (.lit (.bool true))) .nil))).map Sigma.fst =
+    some (.tuple [.int IntTy.u8, .bool]) := rfl
+example : TypedSlots.inferN 0 Γ .nil = none := rfl
+example : TypedSlots.inferN 3 Γ (.cons .none .nil) = none := rfl
+example (C : Contract) [FreshNames] (rc : ElabRec C) (args : List RawExpr) :
+    hoistWith C rc (.tuple args) = throw "a tuple is the right-hand side of a tuple assignment or of a `return`" := rfl
+
+private def modularBuiltin : ModOp → Builtin | .addmod => .addmod | .mulmod => .mulmod
+private def modularFeature : ModOp → String | .addmod => "addmodBuiltin" | .mulmod => "mulmodBuiltin"
+private def modularOriginal (op : ModOp) (asCall : Bool) : RawExpr :=
+  if asCall then .call op.toStr [.assign (.name "x") (.num 1), .assign (.name "x") (.num 2), .name "x"]
+  else .modular op (.assign (.name "x") (.num 1)) (.assign (.name "x") (.num 2)) (.name "x")
+private def modularSource (op : ModOp) : Syn .expr :=
+  .call (.ident op.toStr) (.positional (.cons (.assign .assign (.ident "x") (Decode.num 1))
+    (.cons (.assign .assign (.ident "x") (Decode.num 2)) (.cons (.ident "x") .nil))))
+private def modularWrites (op : ModOp) := Decode.AnnotatedExpr.Expr.builtin false (modularBuiltin op)
+  (Decode.AnnotatedExpr.Args.cons (⟨writeOne.toR, fun _ => true⟩ : Decode.AnnotatedExpr.Expr _ _ _)
+    (Decode.AnnotatedExpr.Args.cons ⟨writeTwo.toR, fun _ => false⟩
+      (Decode.AnnotatedExpr.Args.cons ⟨(unaryLocal (.int IntTy.u8)).toR, fun _ => true⟩ Decode.AnnotatedExpr.Args.nil)))
+  (show (modularBuiltin op).callTy normalizedCompoundΓ.isBase normalizedCompoundΓ.mapFree
+    [.int IntTy.u8, .int IntTy.u8, .int IntTy.u8] = some (.int IntTy.u256) by cases op <;> rfl)
+
+-- Both original root forms use their own actual callback fuel and selected builtin.
+example (C : Contract) (T : Decode.Tables) (R : Registry) (op : ModOp) (asCall : Bool) :
+    ∃ dt : Typed normalizedCompoundΓ (modularSource op) (.int IntTy.u256),
+      (modularOriginal op asCall).orderNamed [] = .ok (.modular op
+        (.assign (.name "x") (.num 1)) (.assign (.name "x") (.num 2)) (.name "x")) ∧
+      Typed.inferN 5 normalizedCompoundΓ (modularSource op) = some ⟨.int IntTy.u256, dt⟩ ∧
+      (modularWrites op).erase = dt.toR ∧
+      (∀ path, (modularWrites op).mode (0 :: 1 :: 0 :: path) = false) := by
+  have h := orderNamed_modular_builtin_infer_eval (Γ := normalizedCompoundΓ) (T := T) (R := R) C
+    (funs := []) (original := modularOriginal op asCall) (op := op)
+    (da := writeOne) (db := writeTwo) (dk := unaryLocal _) (n := 0) (bfn := modularBuiltin op) (feature := modularFeature op)
+    (by cases asCall <;> cases op <;> rfl)
+    (by cases asCall <;> cases op <;> rfl) (by cases asCall <;> cases op <;> rfl)
+    (by cases asCall <;> cases op <;> rfl)
+    (.assign (.existing (.name "x")) (.existing (.num 1)))
+    (.assign (.existing (.name "x")) (.existing (.num 2))) (.existing (.name "x"))
+    rfl rfl rfl (by cases op <;> rfl) (by cases op <;> rfl) (by cases op <;> rfl)
+    (fun _ => true) (fun _ => false) (fun _ => true) false
+  exact ⟨_, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.2.2.1⟩
+
+example (op : ModOp) (G : Glob normalizedCompoundΓ.env) (F : Fr) (state : Source.St normalizedCompoundΓ.env) :
+    let last : Int := match G.pipeline with | .legacy => 1 | .viaIR => 2
+    let answer : Int := match op, G.pipeline with
+      | .addmod, .legacy => 0 | .addmod, .viaIR => 1 | .mulmod, .legacy => 2 | .mulmod, .viaIR => 0
+    ((modularWrites op).eval G F 8).run (.cons (intWrap IntTy.u8 3) .nil, state) =
+      (.ok (.val (intWrap IntTy.u256 answer)), (.cons (intWrap IntTy.u8 last) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases op <;> cases pipeline <;> rfl
+example : Typed.inferN 5 normalizedCompoundΓ (.call (.ident "addmod")
+    (.positional (.cons (.ident "x") (.cons (.ident "x") (.cons (Decode.num 0) .nil))))) = none := rfl
+example : (RawExpr.call "addmod" [.num 1, .num 2, .num 3]).orderNamed
+    [("addmod", {params := [], body := []})] = .ok (.call "addmod" [.num 1, .num 2, .num 3]) := rfl
+
+-- Dynamic zero is admitted by type inference; legacy argument order still exposes its panic and writes.
+example (op : ModOp) (G : Glob normalizedCompoundΓ.env) (F : Fr) (state : Source.St normalizedCompoundΓ.env)
+    (legacy : G.pipeline = .legacy) :
+    ((modularWrites op).eval G F 8).run (.cons (intWrap IntTy.u8 0) .nil, state) =
+      (.error (.revert (panicData .divZero)), (.cons (intWrap IntTy.u8 1) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  dsimp only at legacy
+  cases legacy
+  cases op <;> rfl
+
+example : Typed.inferN 3 normalizedCompoundΓ tupleWritesSource = none := rfl
+example (op : ModOp) : Typed.inferN 4 normalizedCompoundΓ (modularSource op) = none := by cases op <;> rfl
+example : (RawExpr.call "addmod" [.num 1, .num 2]).orderNamed [] =
+    .error "addmod takes three uint arguments" := rfl
+
+end Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
