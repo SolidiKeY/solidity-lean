@@ -127,5 +127,65 @@ theorem empty_normalization {E : Source.Env} {R : List Source.STy}
     Solidity.Lowering.G19.AssignmentWhileReset.restore_self, Source.EM.lift,
     Source.Out.close]
 
+/-- An unchecked wrapper changes only the interior frame and one execution horizon.
+This is equality of complete actions: arbitrary effects, local restoration failures,
+abrupt exits, failure plans and calldata knowledge are retained without a run premise. -/
+theorem unchecked_block_action {E : Source.Env} {R : List Source.STy}
+    {M loop : Bool} {Γ Δ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
+    (n nps : Nat) (ph : Option (Source.Ph E))
+    (items : Source.RItems E R M ⟨loop, true⟩ Γ Δ) (ls : Source.Locals E.layout Γ)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    Source.execS G F (n + 3) nps ph (.block (.unchecked items .nil)) ls plan known =
+      Source.execS G {F with checked := false} (n + 2) nps ph (.block items) ls plan known := by
+  funext state
+  change (Source.execS G F (n + 3) nps ph (.block (.unchecked items .nil)) ls plan known).run state =
+    (Source.execS G {F with checked := false} (n + 2) nps ph (.block items) ls plan known).run state
+  rw [Source.execS, Source.Hoare.run_bind, Source.execItems, Source.Hoare.run_bind,
+    Source.execS, Source.Hoare.run_bind]
+  rcases ran : (Source.execItems G {F with checked := false} (n + 1) nps ph
+    items ls plan known).run state with ⟨result, after⟩
+  cases result with
+  | error err => rfl
+  | ok out =>
+    cases out with
+    | normal locals =>
+      cases restored : locals.restore Γ with
+      | error err => simp only [Source.Out.close, Source.EM.lift, restored]; rfl
+      | ok closed =>
+        simp only [Source.Out.close, Source.EM.lift, restored, Source.execItems,
+          Solidity.Lowering.G19.AssignmentWhileReset.restore_self, pure_bind]
+        rfl
+    | brk locals => rfl
+    | cont locals => rfl
+    | ret locals => rfl
+
+/-- Scope exit precedes the suffix, which resumes in the original caller frame.
+All abrupt exits and errors bypass the suffix; the complete state and failure
+parameters are retained, including when restoring the local scope fails. -/
+theorem unchecked_suffix_action {E : Source.Env} {R : List Source.STy}
+    {M loop : Bool} {Γ Δ Θ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
+    (n nps : Nat) (ph : Option (Source.Ph E))
+    (items : Source.RItems E R M ⟨loop, true⟩ Γ Δ)
+    (rest : Source.RItems E R M ⟨loop, false⟩ Γ Θ) (ls : Source.Locals E.layout Γ)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    Source.execItems G F (n + 1) nps ph (.unchecked items rest) ls plan known = (do
+      match ← Source.execS G {F with checked := false} (n + 1) nps ph (.block items) ls plan known with
+      | .normal next => Source.execItems G F n nps ph rest next plan known
+      | .brk next => pure (.brk next)
+      | .cont next => pure (.cont next)
+      | .ret next => pure (.ret next)) := by
+  rw [Source.execItems, Source.execS, bind_assoc]
+  apply congrArg (fun continuation : Source.Out E.layout Γ Δ →
+      Source.EM E [] (Source.Out E.layout Γ Θ) =>
+    Source.execItems G {F with checked := false} n nps ph items ls plan known >>= continuation)
+  funext out
+  cases out with
+  | normal locals =>
+    cases restored : locals.restore Γ <;>
+      simp only [Source.Out.close, Source.EM.lift, restored, pure_bind] <;> rfl
+  | brk locals => rfl
+  | cont locals => rfl
+  | ret locals => rfl
+
 end UncheckedV2
 end Solidity.Correctness.Lowering.Sim

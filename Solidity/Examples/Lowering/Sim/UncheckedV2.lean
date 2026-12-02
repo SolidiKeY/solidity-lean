@@ -18,6 +18,8 @@ example [FreshNames] : diagramV3.FrameTotal := UncheckedV2.frame_matching
 #print axioms UncheckedV2.initial_matching
 #print axioms UncheckedV2.frame_matching
 #print axioms UncheckedV2.empty_normalization
+#print axioms UncheckedV2.unchecked_block_action
+#print axioms UncheckedV2.unchecked_suffix_action
 #check @UncheckedV2.arithmetic_simulates
 #print axioms UncheckedV2.arithmetic_simulates
 #print axioms UncheckedV2.unsigned_quotrem_simulates
@@ -491,3 +493,47 @@ private def check (pipeline : Roadmap.Pipeline) (rem assignedZero : Bool) : Bool
 #eval IO.println (reprStr ([Roadmap.Pipeline.legacy, .viaIR].all fun p =>
   [false, true].all fun assignedZero => check p false assignedZero && check p true assignedZero))
 end Solidity.Examples.Lowering.Sim.UncheckedV2.UnsignedEffects
+
+namespace Solidity.Examples.Lowering.Sim.UncheckedV2.Scope
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Lowering.V07 Source.SemanticsExamples
+
+private def t : Source.IntTy := UnsignedNarrowing.ty 8 (by decide)
+private abbrev Γ : Source.RCtx := [.int t, .int t]
+private def locals : Source.Locals E0.layout Γ :=
+  .cons (Source.intWrap t 255) (.cons (Source.intWrap t 1) .nil)
+private def assign {k : Source.SCtx} (op : Source.BinOp) : Source.RStmt E0 [] false k Γ Γ :=
+  .expr (.assign (.local .here) (.binary op (.local .here) (.local (.there .here))))
+
+/-- The unchecked addition wraps to zero; the suffix subtracts in the caller's
+checkedness mode, so it panics only when the outer frame is checked. -/
+private def suffixMode (pipeline : Roadmap.Pipeline) (checked : Bool) : Bool :=
+  let items : Source.RItems E0 [] false ⟨false, false⟩ Γ Γ :=
+    .unchecked (.stmt (assign .add) .nil) (.stmt (assign .sub) .nil)
+  match (Source.execItems (G0 pipeline) {F0 with checked := checked} 12 0 none items locals).run
+      (.nil, s0) with
+  | (.error (.revert data), _) => checked && data == Source.panicData .arithmetic
+  | (.ok (.normal ls), _) => !checked && (ls.get .here).key == some 255 &&
+      (ls.get (.there .here)).key == some 1
+  | _ => false
+
+/-- Return, break and continue bypass a suffix that would otherwise overflow. -/
+private def abruptSuffix (pipeline : Roadmap.Pipeline) (exit : Nat) : Bool :=
+  let jump : Source.RStmt E0 [] false ⟨true, true⟩ Γ Γ :=
+    match exit with | 0 => .brk | 1 => .cont | _ => .ret rfl
+  let items : Source.RItems E0 [] false ⟨true, false⟩ Γ Γ :=
+    .unchecked (.stmt jump .nil) (.stmt (assign .add) .nil)
+  let same (ls : Source.Locals E0.layout Γ) :=
+    (ls.get .here).key == some 255 && (ls.get (.there .here)).key == some 1
+  match (Source.execItems (G0 pipeline) {F0 with checked := true} 12 0 none items locals).run
+      (.nil, s0) with
+  | (.ok (.brk ls), _) => exit == 0 && same ls
+  | (.ok (.cont ls), _) => exit == 1 && same ls
+  | (.ok (.ret ls), _) => exit == 2 && same ls
+  | _ => false
+
+/-- info: true -/
+#guard_msgs in
+#eval IO.println (reprStr ([Roadmap.Pipeline.legacy, .viaIR].all fun p =>
+  suffixMode p true && suffixMode p false && [0, 1, 2].all (abruptSuffix p)))
+end Solidity.Examples.Lowering.Sim.UncheckedV2.Scope
