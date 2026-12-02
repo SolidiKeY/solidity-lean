@@ -208,4 +208,68 @@ theorem stage1_initial_matching_static_gap (spec : AnnotationInputProposal.Speci
   obtain ⟨_, _, globals⟩ := allInputs staticInput
   exact Bool.noConfusion (show true = false from globals.2.2.2.1)
 
+private def emptyPipelineBefore : Correctness.Lowering.Checker.Snapshot :=
+  ⟨([], 0), {}⟩
+
+private def emptyPipelineRequest (unchecked : Bool) : Correctness.Lowering.Total.Request :=
+  ⟨{ vars := [] }, ⟨.ofPrefixes "se" "sp" "ie" "mv", none, [],
+    { funs := [], unchecked }, emptyPipelineBefore⟩, none⟩
+
+/-- The actual empty request succeeds with either arithmetic scope. The
+empty elaboration equation suffices, without a general kernel theorem. -/
+theorem empty_pipeline_succeeds (unchecked : Bool) : (emptyPipelineRequest unchecked).Succeeds := by
+  refine ⟨⟨[], emptyPipelineBefore⟩, emptyPipelineBefore, [], ⟨[], .nil⟩, ?_, ?_, rfl⟩
+  · change (((lowerLoops none []).run _).run _).run _ = _
+    unfold lowerLoops
+    rw [lowerList.eq_def]
+    rfl
+  · change (((elabStmtsP _ []).run _).run _).run _ = _
+    rw [elabStmtsP_nil]
+    rfl
+
+/-- The stage-1 decoder has a gap on a successful production request, so
+changing only the interpretation or state relation cannot repair coverage. -/
+theorem stage1_decoder_full_domain_impossible (b : SemanticBoundary)
+    (i : RawSourceInterpretation) (full : FullDomain b) :
+    ¬ LowerLoopsCorrectContract b i Decode.decode := by
+  intro contract
+  have gap : Decode.decode (emptyPipelineRequest true) = none := rfl
+  exact ((contract_iff _ _ _).mp contract).2.fails_of_undecoded full gap
+    (empty_pipeline_succeeds true)
+
+private def decodedEmpty : SourceProgram :=
+  ⟨(Source.Syn.unit (.cons (.contract false Decode.contractName .none .nil .nil) .nil)).env,
+    [], false, .body, [], [], .nil⟩
+
+open Source.SemanticsExamples in
+private def decodedEmptyInput : SourceExecution decodedEmpty :=
+  let original := G0 .legacy
+  let program : Source.Program decodedEmpty.env := {
+    body := fun _ => none
+    consts := fun _ => none
+    inits := fun _ => []
+    ctor := fun _ => none
+    ctorLocals := fun _ => []
+    baseArgs := fun _ => []
+    contracts := [] }
+  ⟨⟨program, original.pipeline, original.fixed, original.balance0, original.hasCode,
+    original.callee, original.timestamp⟩, F0, 0, none, (.nil, s0), none, true⟩
+
+/-- Any decoder that preserves the ordinary empty program at this successful
+request fails the draft's all-input matching requirement under `loopRel`.
+The contract's own decoder-association field provides the annotation. -/
+theorem no_stage1_relation_for_decoded_empty (spec : AnnotationInputProposal.Specification)
+    (b : SemanticBoundary) (i : RawSourceInterpretation)
+    (decode : Correctness.Lowering.Total.Request → Option SourceProgram)
+    (same : decode (emptyPipelineRequest false) = Decode.decode (emptyPipelineRequest false)) :
+    ¬ AnnotationInputProposal.ProposedContract spec loopRel b i decode := by
+  intro contract
+  have success := empty_pipeline_succeeds false
+  have baseline : Decode.decode (emptyPipelineRequest false) = some decodedEmpty := rfl
+  obtain ⟨a, associated, erase⟩ :=
+    (contract.decoderAssociation (emptyPipelineRequest false) decodedEmpty success).mp
+      (same.trans baseline)
+  have input : SourceExecution a.erase := erase.symm ▸ decodedEmptyInput
+  exact stage1_initial_matching_static_gap spec _ a success associated input contract.initial
+
 end Solidity.Examples.Lowering.Total.LoopExhaustionReference
