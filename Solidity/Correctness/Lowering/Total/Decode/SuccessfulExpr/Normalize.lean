@@ -1248,6 +1248,130 @@ theorem orderNamed_claimed_struct_infer_eval
   · intro G F fuel plan known
     rfl
 
+/-- A registered positional spelling may generate builtin syntax and ignore
+raw data. Only the transformed argument spelling and actual Source child procedure
+and selection guards are used; full independent argument modes and EM remain. -/
+theorem orderNamed_claimed_call_builtin_infer_eval
+    {funs f args es entry target ts σs b τ feature n}
+    {da : Source.TypedArgs Γ ts σs}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.call (.ident target) (.positional ts)))
+    (inference : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (resolved : Γ.resolve target = some (.builtin b)) (admitted : b.status = .admitted feature)
+    (callType : b.callTy Γ.isBase Γ.mapFree σs = some τ)
+    (argumentMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.call (.ident target) (.positional ts)) τ :=
+      .builtinCall resolved admitted da callType
+    let built := AnnotatedExpr.Expr.builtin ambient b ⟨da.toR, argumentMode⟩ callType
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.call (.ident target) (.positional ts)) ∧
+      Typed.inferN (n + 1) Γ (.call (.ident target) (.positional ts)) = some ⟨τ, dt⟩ ∧
+      built.erase = dt.toR ∧
+      (∀ path, built.mode (0 :: path) = argumentMode path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known τ
+          (AnnotatedExpr.evalBuiltin G {F with checked := ambient} fuel argumentMode
+            b da.toR τ plan known)) := by
+  dsimp only
+  refine ⟨?_, .claimed selected spelled, inferN_builtin inference resolved admitted callType,
+    rfl, (fun _ => rfl), ?_⟩
+  · exact (orderNamed_claimed_call (T := T) step children selected spelled).1
+  · intro G F fuel plan known
+    exact AnnotatedExpr.Expr.eval_builtin G F fuel ambient b _ callType plan known
+
+
+/-- A registered positional spelling may generate internal syntax and ignore
+raw data. Only the transformed argument spelling and actual Source child procedure
+and selection guards are used; full independent argument modes and EM remain. -/
+theorem orderNamed_claimed_call_internal_infer_eval
+    {funs f args es entry target ts σs n ps rs}
+    {da : Source.TypedArgs Γ ts σs} {fd : Source.Decl}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.call (.ident target) (.positional ts)))
+    (inference : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (selected : (Γ.functions target).filter (CalleeSelection.fits Γ σs) = [fd])
+    (signature : fd.fnSig Γ.env = some (ps, rs))
+    (argumentMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let fit : Source.argsFit Γ.isBase Γ.mapFree σs ps = true := by
+      have hp := Source.mem_of_filter_eq selected
+      simpa only [CalleeSelection.fits, signature] using hp
+    let converted := da.toR.convert ps fit
+    let dt := CalleeSelection.typedCall da selected signature
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (STy.ret rs) :=
+      ⟨.call fd signature converted, AnnotatedExpr.Mode.node ambient (fun _ => argumentMode)⟩
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.call (.ident target) (.positional ts)) ∧
+      Typed.inferN (n + 1) Γ (.call (.ident target) (.positional ts)) = some ⟨STy.ret rs, dt⟩ ∧
+      built.erase = dt.toR ∧
+      (∀ path, built.mode (0 :: path) = argumentMode path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known = Source.withLibraryCalldata known (STy.ret rs) (do
+          let vs ← AnnotatedExpr.evalConvArgs G {F with checked := ambient} fuel
+            argumentMode converted plan known
+          let (r, _) ← Source.EM.sub (Source.L0 Γ.env)
+            (Source.callInternal G {F with checked := ambient} fuel fd vs rs plan known)
+          pure r)) := by
+  dsimp only
+  have member : fd ∈ (Γ.functions target).filter (CalleeSelection.fits Γ σs) :=
+    selected.symm ▸ List.mem_cons_self
+  have inferred := (CalleeInference.inferN_call_dispatch inference
+    (CalleeInference.notOther_of_functions (List.mem_filter.mp member).1)).trans
+      (CalleeSelection.inferCall_selected da selected signature)
+  refine ⟨?_, .claimed registered spelled, inferred, rfl, (fun _ => rfl), ?_⟩
+  · exact (orderNamed_claimed_call (T := T) step children registered spelled).1
+  · intro G F fuel plan known
+    rfl
+
+
+/-- A registered positional spelling may generate struct syntax and ignore
+raw data. Only the transformed argument spelling and actual Source child procedure
+and selection guards are used; full independent argument modes and EM remain. -/
+theorem orderNamed_claimed_call_struct_infer_eval
+    {funs f args es entry target ts σs n dn fs}
+    {da : Source.TypedArgs Γ ts σs}
+    (step : orderNamedStep funs (.call f args) = .ok (.call f args))
+    (children : args.mapM (RawExpr.mapMFuel (orderNamedStep funs)
+      (orderNamedFuel (.call f args))) = .ok es)
+    (registered : R.lookup f = some entry)
+    (spelled : entry.spell es = some (.call (.ident target) (.positional ts)))
+    (inference : Source.TypedArgs.inferN n Γ ts = some ⟨σs, da⟩)
+    (conversion : Γ.convTarget target = none) (selected : Γ.structOf target = some dn)
+    (fields : Γ.env.structFields dn .memory = some fs)
+    (fit : Source.argsFit Γ.isBase Γ.mapFree σs (fs.map Prod.snd) = true)
+    (argumentMode : AnnotatedExpr.Mode) (ambient : Bool) :
+    let dt : Typed Γ (.call (.ident target) (.positional ts)) (.struct .memory dn) :=
+      .structNew selected fields da fit
+    let converted := da.toR.convert (fs.map Prod.snd) fit
+    let built : AnnotatedExpr.Expr Γ.env Γ.tys (.struct .memory dn) :=
+      ⟨dt.toR, AnnotatedExpr.Mode.node ambient (fun _ => argumentMode)⟩
+    (.call f args : RawExpr).orderNamed funs = .ok (.call f es) ∧
+      ExprX T R (.call f es) (.call (.ident target) (.positional ts)) ∧
+      Typed.inferN (n + 1) Γ (.call (.ident target) (.positional ts)) = some ⟨_, dt⟩ ∧
+      (∀ path, built.mode (0 :: path) = argumentMode path) ∧
+      (∀ (G : Source.Glob Γ.env) (F : Source.Fr) (fuel : Nat)
+        (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F (fuel + 1) plan known =
+          Source.withLibraryCalldata known (.struct .memory dn) (do
+            let vs ← AnnotatedExpr.evalConvArgs G {F with checked := ambient} fuel
+              argumentMode converted plan known
+            let values ← Source.fieldsOf vs (Γ.env.layout.fields dn)
+            pure (.val (← Source.allocRef (Source.Data.struct values))))) := by
+  dsimp only
+  refine ⟨?_, .claimed registered spelled,
+    inferN_structNew inference conversion selected fields fit, (fun _ => rfl), ?_⟩
+  · exact (orderNamed_claimed_call (T := T) step children registered spelled).1
+  · intro G F fuel plan known
+    rfl
+
+
 /-- Ordinary fields preserve a nested original-input carrier, including wrapping tags. -/
 theorem orderNamed_input_field (C : Contract) {funs a a' f s}
     (child : RawExpr.mapMFuel (orderNamedStep funs) (orderNamedFuel (.field a f)) a = .ok a')
