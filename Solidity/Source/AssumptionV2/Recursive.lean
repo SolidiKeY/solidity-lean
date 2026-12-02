@@ -481,4 +481,58 @@ theorem ordinary_stuck (G : Glob E) (F : Fr) (state : St E) :
 
 end FamilyExamples
 
+/-! Internal legacy-induction witnesses. These describe absence of annotations,
+not admission conditions: every original syntax/body/placeholder embeds below.
+Composite cases are required because loop execution reconstructs recursive syntax. -/
+mutual
+  def Stmt.Unannotated {E R M k Γ Δ} : Stmt E R M k Γ Δ → Prop
+    | .legacy _ => True
+    | .assume _ _ => False
+    | .block items => items.Unannotated
+    | .ifThen _ yes => yes.Unannotated
+    | .ifElse _ yes no => yes.Unannotated ∧ no.Unannotated
+    | .whileLoop _ body => body.Unannotated
+    | .doWhile body _ => body.Unannotated
+    | .forLoop init _ _ body => init.Unannotated ∧ body.Unannotated
+    | .tryCall _ _ _ _ ok _ cat => ok.Unannotated ∧ cat.Unannotated
+    | .tryLibrary _ _ _ _ ok cat => ok.Unannotated ∧ cat.Unannotated
+  def Items.Unannotated {E R M k Γ Δ} : Items E R M k Γ Δ → Prop
+    | .legacy _ | .nil => True
+    | .assume _ _ => False
+    | .stmt first rest => first.Unannotated ∧ rest.Unannotated
+    | .unchecked body rest => body.Unannotated ∧ rest.Unannotated
+end
+
+def Body.Unannotated {E} {original : RBody E} (body : Body original) : Prop := body.items.Unannotated
+def Continuation.Unannotated {E} (cont : Continuation E) : Prop := cont.decorated.Unannotated
+def Program.Unannotated {E} {original : Solidity.Source.Program E} (program : Program original) : Prop :=
+  (∀ d b found, (program.body d b found).Unannotated) ∧
+  (∀ name b found, (program.ctor name b found).Unannotated)
+
+theorem Stmt.unannotated_legacy {E R M k Γ Δ} (s : RStmt E R M k Γ Δ) :
+    (Stmt.legacy s).Unannotated := True.intro
+theorem Items.unannotated_legacy {E R M k Γ Δ} (items : RItems E R M k Γ Δ) :
+    (Items.legacy items).Unannotated := True.intro
+theorem Body.unannotated_legacy {E} (body : RBody E) : (Body.legacy body).Unannotated := True.intro
+theorem Program.unannotated_legacy {E} (program : Solidity.Source.Program E) :
+    (Program.legacy program).Unannotated := ⟨fun _ _ _ => True.intro, fun _ _ _ => True.intro⟩
+theorem Continuation.unannotated_ofSource {E} (ph : Solidity.Source.Ph E)
+    (bodyPath modsPath : List Nat) (calls : List Decl) :
+    (Continuation.ofSource ph bodyPath modsPath calls).Unannotated := True.intro
+
+/-- The witness survives a reconstructed loop, not just a literal legacy wrapper. -/
+example {E R M l u Γ Δ} (cond : RExpr E Γ .bool) (body : RStmt E R M ⟨true, u⟩ Γ Δ) :
+    (Stmt.whileLoop (l := l) cond (.legacy body)).Unannotated ∧
+    (Items.stmt (.doWhile (l := l) (.legacy body) cond) (.legacy (.nil))).Unannotated :=
+  ⟨Stmt.unannotated_legacy body, Stmt.unannotated_legacy body, Items.unannotated_legacy .nil⟩
+
+/-- Arbitrary initial placeholders need no lookup, modifier-suffix or local-equality premise. -/
+example {E} (program : Solidity.Source.Program E) (ph : Solidity.Source.Ph E)
+    (bodyPath modsPath : List Nat) (calls : List Decl) :
+    (Program.legacy program).Unannotated ∧ (Body.legacy ph.body).Unannotated ∧
+    (Continuation.ofSource ph bodyPath modsPath calls).Unannotated ∧
+    (Continuation.ofSource ph bodyPath modsPath calls).erase = ph :=
+  ⟨Program.unannotated_legacy program, Body.unannotated_legacy ph.body,
+    Continuation.unannotated_ofSource ph bodyPath modsPath calls, Continuation.erase_ofSource ph bodyPath modsPath calls⟩
+
 end Solidity.Source.AssumptionV2
