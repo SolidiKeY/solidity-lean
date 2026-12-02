@@ -1439,4 +1439,55 @@ theorem abiDecode_tupleAssign_height (C : Contract) (x : String) (ts : List RawE
       change _ < ElabCallHeight.height rhs at hc
       omega
 
+/-- The guarded custom-error bound for arbitrary fresh-name choices, retaining
+lookup fallback, arity rejection and the observed context read. -/
+theorem errorArgs_observed_height_fresh [FreshNames] (C : Contract) (e : String)
+    (args : List RawExpr) :
+    ElabControlProof.Obs (match lookupBy e C.errors with
+      | none => pure args
+      | some d => if d.params.length == args.length then do
+          let Γ ← ctx
+          (d.params.zip args).mapM (fun ((n, _), a) =>
+            ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a))
+        else throw s!"`{e}` takes {d.params.length} arguments, given {args.length}")
+      (fun out => ElabCallHeight.heights out ≤ ElabCallHeight.heights args + 10) := by
+  split
+  next => exact ElabControlProof.obs_pure (by omega)
+  next d hd =>
+    split
+    next =>
+      apply ElabControlProof.obs_any
+      intro Γ
+      rw [mapM_lift_eq]
+      apply ElabControlProof.obs_lift
+      intro out h
+      apply mapM_height_limit _ _ out _ _ h
+      intro p hp converted hc
+      have := toBytesAt?_height_fresh C Γ _ _ _ converted hc
+      have := ElabCallHeight.mem_height_le (List.of_mem_zip hp).2
+      omega
+    next => exact ElabControlProof.obs_throw
+
+/-- The same function-preprocessing bound for arbitrary fresh-name choices. -/
+theorem fnPure_weighted_height_fresh [FreshNames] (C : Contract) (Γ : ECtx)
+    (e out : RawExpr) (h : fnPure C Γ e = .ok out) :
+    ElabCallHeight.height out ≤ 12 * ElabCallHeight.height e := by
+  apply FreshBounds.fnPure_weighted_height C Γ ⟨?_, encodeCallActual_height⟩ e out h
+  intro T a out ha
+  rcases FreshBounds.encodeCallArg_primitive ha with rfl | ⟨rfl, hp⟩
+  · omega
+  · exact primitive_cast_height T a hp
+
+/-- The unchanged statement-call reserve, uniformly in fresh-name choices. -/
+theorem fnPure_statement_call_height_fresh [FreshNames] (C : Contract) (Γ : ECtx)
+    (f : String) (args : List RawExpr) (out : RawExpr)
+    (h : fnPure C Γ (.call f args) = .ok out) :
+    ElabCallHeight.heights
+      (RawStmt.call (.name f) (match out with | .call _ as => as | _ => args)).exprs ≤
+      12 * ElabCallHeight.heights (RawStmt.call (.name f) args).exprs + 108 := by
+  have hh := fnPure_weighted_height_fresh C Γ (.call f args) out h
+  have hc := call_cost_le f
+  cases out <;> simp only [RawStmt.exprs, ElabCallHeight.height, ElabCallHeight.heights] at hh ⊢ <;>
+    omega
+
 end Solidity.ElabV3
