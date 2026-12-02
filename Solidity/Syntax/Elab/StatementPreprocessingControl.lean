@@ -414,4 +414,72 @@ theorem RawStmt.orderNamed_own_widthLE {width : Nat} (funs : List (Name × FunDe
     exact input a ha
   · exact RawExpr.orderNamed_widthLE funs (input a ha) rewritten
 
+
+namespace RawStmt
+
+open ElabV2
+
+private def blockHeight (s : RawStmt) : Nat :=
+  s.blocks.foldr (fun b n => max (listHeight b) n) 0
+
+private theorem blocks_le_stmtHeight (s : RawStmt) : blockHeight s ≤ stmtHeight s := by
+  cases s <;> simp only [blockHeight, blocks, List.foldr_cons, List.foldr_nil, Nat.max_zero,
+    stmtHeight] <;> omega
+
+private theorem stmtHeight_le_parts (s : RawStmt) :
+    stmtHeight s ≤ max (ElabCallHeight.heights s.exprs + 9) (blockHeight s) := by
+  cases s <;> simp only [blockHeight, blocks, List.foldr_cons, List.foldr_nil, Nat.max_zero,
+    stmtHeight, exprs, ElabCallHeight.heights] <;> try omega
+  case call f args =>
+    cases f <;> simp only [] <;> try omega
+    case name g =>
+      have cost : ElabCallHeight.cost g ≤ 9 := by
+        unfold ElabCallHeight.cost
+        split <;> first | decide | (split <;> decide)
+      simp only [ElabCallHeight.height]
+      omega
+
+/-- Mapping a statement's own expressions keeps its child blocks verbatim. -/
+theorem mapExprsM_blocks (f : RawExpr → Except String RawExpr) (s out : RawStmt)
+    (run : s.mapExprsM f = .ok out) : out.blocks = s.blocks := by
+  cases s <;> simp only [RawStmt.mapExprsM] at run
+  all_goals
+    repeat' (obtain ⟨_, _, run⟩ := bindOk run)
+    cases run
+    rfl
+
+private theorem heights_le_of_mem (es : List RawExpr) (n : Nat)
+    (bound : ∀ a ∈ es, ElabCallHeight.height a ≤ n) : ElabCallHeight.heights es ≤ n := by
+  induction es with
+  | nil => exact Nat.zero_le _
+  | cons a es ih =>
+    exact Nat.max_le.mpr ⟨bound a List.mem_cons_self, ih (fun b hb => bound b (List.mem_cons_of_mem _ hb))⟩
+
+/-- A step that keeps its child blocks can be bounded using just the incoming
+statement height and the outgoing own expressions. The extra reserve covers
+the call cost when the outgoing callee is a direct name. -/
+theorem stmtHeight_le_of_blocks_eq {s out : RawStmt} {n : Nat}
+    (keepBlocks : out.blocks = s.blocks) (prior : stmtHeight s ≤ n)
+    (own : ElabCallHeight.heights out.exprs ≤ n) : stmtHeight out ≤ n + 9 := by
+  have oldBlock := blocks_le_stmtHeight s
+  have keep : blockHeight out = blockHeight s :=
+    congrArg (List.foldr (fun q m => max (listHeight q) m) 0) keepBlocks
+  have full := stmtHeight_le_parts out
+  omega
+
+/-- An own-expression bound gives a bound for the whole statement. Child
+blocks retain their original height, and direct calls reserve their call cost. -/
+theorem mapExprsM_stmtHeight (f : RawExpr → Except String RawExpr) (s out : RawStmt)
+    (run : s.mapExprsM f = .ok out) (k b : Nat) (positive : 1 ≤ k)
+    (bound : ∀ x y, f x = .ok y → ElabCallHeight.height y ≤ k * ElabCallHeight.height x + b) :
+    stmtHeight out ≤ k * stmtHeight s + b + 9 := by
+  have own := heights_le_of_mem out.exprs (k * stmtHeight s + b)
+    (fun e he => mapExprsM_own_height f s out run e he k b positive bound)
+  have scale : stmtHeight s ≤ k * stmtHeight s := by
+    simpa using Nat.mul_le_mul_right (stmtHeight s) positive
+  exact stmtHeight_le_of_blocks_eq (mapExprsM_blocks f s out run)
+    (Nat.le_trans scale (Nat.le_add_right _ _)) own
+
+end RawStmt
+
 end Solidity
