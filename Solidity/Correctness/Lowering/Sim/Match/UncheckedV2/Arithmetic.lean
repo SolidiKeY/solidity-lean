@@ -419,7 +419,7 @@ theorem negation_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
     8 done8 final
   exact ⟨result.1, result.2.1, result.2.2, frame⟩
 
-/-- Typed unsigned quotient/remainder assignment inside an unchecked block. -/
+/-- Typed quotient/remainder assignment inside an unchecked block. -/
 def quotientBlock {E : Source.Env} {R : List Source.STy} {M : Bool} {Γ : Source.RCtx}
     (t : Source.IntTy) (rem : Bool) (i a b : Source.Idx Γ (.int t))
     (h : Source.Conv E.isBase E.mapFree (.int t) (.int t)) :
@@ -528,5 +528,390 @@ theorem unsigned_quotrem_simulates {E : Source.Env} {R : List Source.STy} {M : B
       exact ⟨m.related_write _ _ _ related dest out destMap sv tv ⟨rfl, arithmetic.2.2⟩, glob⟩
     have result := simulates_of_completed G F nps ph src tgt statement program m .refl 10 done final
     exact ⟨result.1, result.2.1, result.2.2, fun _ => frame⟩
+
+/-- Consume an actual deferred operand by assigning its value after its prefix.
+Same-context prefixes retain all writes and heap growth on successful execution. -/
+private theorem assignment_operand_run {C : Contract} {Γ : Ctx} {p : PrimTy}
+    (steps : Prog C Γ Γ) (value : Val C Γ p) (out : Idx Γ (.val p)) (tgt : State C Γ) :
+    (steps.join (.cons (.assignLocal out value) .nil)).run tgt =
+      (DeferredSource.Operand.run ⟨Γ, steps, .val value⟩ tgt).map
+        (fun q => (⟨q.1.st.setLocal out q.2.view, q.1.ext⟩ : Out C tgt.H Γ)) := by
+  rw [DeferredSource.join_run]
+  unfold DeferredSource.Operand.run
+  rw [Ext.eq_of_depth steps.ext Ext.refl]
+  unfold TRun.seq
+  dsimp only [Prog.run]
+  cases ran : steps.runR tgt with
+  | error err => rfl
+  | ok reached =>
+    simp only [Prog.runR, TRun.seq, TRun.assignLocal, TRun.nil, Src.valueT]
+    dsimp only [bind, Except.bind, pure, Except.pure]
+    cases value.evalT reached.st <;> rfl
+
+/-- Signed quotient and remainder preserve zero panics and unchecked minimum divided by negative one wrapping.
+The emitted operand includes its actual guard; producer selection is separate. -/
+theorem signed_quotrem_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx} {ι : Type}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (si : ι → Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid)))
+    (ti : ι → Idx Γ (.val .int)) (mapped : ∀ k, m.slot (si k) = ⟨.val .int, ti k⟩)
+    (dest : Source.Idx srcΓ (.int (SignedWidthCasts.ty bits valid))) (out : Idx Γ (.val .int))
+    (destMap : m.slot dest = ⟨.val .int, out⟩) (rem : Bool) (a b : ι) (x y : Int)
+    (hx : (SignedWidthCasts.ty bits valid).lo ≤ x ∧ x ≤ (SignedWidthCasts.ty bits valid).hi)
+    (hy : (SignedWidthCasts.ty bits valid).lo ≤ y ∧ y ≤ (SignedWidthCasts.ty bits valid).hi)
+    (readA : src.1.get (si a) = .int x hx) (readB : src.1.get (si b) = .int y hy)
+    (h : Source.Conv E.isBase E.mapFree (.int (SignedWidthCasts.ty bits valid))
+      (.int (SignedWidthCasts.ty bits valid)))
+    (program : Prog C Γ Γ) (emitted : program =
+      (SignedQuotRem.operand bits valid rem false (ti a) (ti b)).code.join
+        (.cons (.assignLocal out (SignedQuotRem.value bits valid rem
+          (.simple (.local (ti a))) (.simple (.local (ti b))))) .nil)) :
+    let run := fun n => (Source.execS G F n nps ph
+      (quotientBlock (R := R) (M := M) (SignedWidthCasts.ty bits valid) rem dest (si a) (si b) h)
+      src.1).run (.nil, src.2)
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m .refl (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge →
+      ∃ j, diagramV3.Final m .refl (run j) (program.runF n tgt)) ∧
+    (∀ v : PrimTy.int.Denote, FrameRel G F (tgt.setLocal out v)) := by
+  let t := SignedWidthCasts.ty bits valid
+  let statement := quotientBlock (E := E) (R := R) (M := M) t rem dest (si a) (si b) h
+  let run := fun n => (Source.execS G F n nps ph statement src.1).run (.nil, src.2)
+  have family := integerFamily m src.1 tgt.env related t si ti mapped
+  have adapted : Source.evalE G {F with checked := false} 5
+      (.conv (.binary (UnsignedQuotRem.sourceOp rem) (.conv (.local (si a)) h)
+        (.conv (.local (si b)) h)) h) =
+      Source.evalE G {F with checked := false} 3
+        (.binary (UnsignedQuotRem.sourceOp rem) (.local (si a)) (.local (si b))) := by
+    rw [Checker.SourceAssociation.identity_eval]
+    conv => lhs; rw [Source.evalE]
+    conv => rhs; rw [Source.evalE]
+    cases rem <;> simp only [UnsignedQuotRem.sourceOp, Bool.false_eq_true, ite_false, ite_true,
+      reduceCtorEq, decide_false, Bool.false_or, pair_identity]
+  have targetRun (n : Nat) : program.runF n tgt =
+      ((SignedQuotRem.operand bits valid rem false (ti a) (ti b)).run tgt).map
+        (fun q => (⟨q.1.st.setLocal out q.2.view, q.1.ext⟩ : Out C tgt.H Γ)) := by
+    rw [emitted]
+    exact assignment_operand_run
+      (SignedQuotRem.operand bits valid rem false (ti a) (ti b)).code
+      (SignedQuotRem.value bits valid rem (.simple (.local (ti a))) (.simple (.local (ti b)))) out tgt
+  have arithmetic := SignedQuotRem.transport G {F with checked := false} 0 src tgt
+    bits valid rem si ti family a b x y hx hy readA readB
+  simp only [Bool.false_eq_true, false_and, if_false] at arithmetic
+  by_cases zero : y = 0
+  · rw [if_pos zero] at arithmetic
+    have sourceRun : run 10 = (.error (.revert (Source.panicData .divZero)), (.nil, src.2)) := by
+      apply assignment_block_run G F 4 nps ph src src dest _ (.error (.revert (Source.panicData .divZero)))
+      rw [adapted]
+      exact arithmetic.1
+    have done : (run 10).1 ≠ .error .timeout := by rw [sourceRun]; intro impossible; cases impossible
+    have final (n : Nat) : diagramV3.Final m .refl (run 10) (program.runF n tgt) := by
+      rw [sourceRun, targetRun, arithmetic.2]
+      exact Or.inl rfl
+    have result := simulates_of_completed G F nps ph src tgt statement program m .refl 10 done final
+    exact ⟨result.1, result.2.1, result.2.2, fun _ => frame⟩
+  · rw [if_neg zero] at arithmetic
+    let sv : Source.Val E.layout (.int t) := Source.intWrap t (SignedQuotRem.calculate rem x y)
+    let tv := integerValue t (t.wrap (SignedQuotRem.calculate rem x y))
+      (t.wrap_mem (SignedQuotRem.calculate rem x y))
+    have sourceRun : run 10 = (.ok (.normal (src.1.set dest sv)), (.nil, src.2)) := by
+      apply assignment_block_run G F 4 nps ph src src dest _ (.ok sv)
+      rw [adapted]
+      exact arithmetic.1
+    have done : (run 10).1 ≠ .error .timeout := by rw [sourceRun]; intro impossible; cases impossible
+    have final (n : Nat) : diagramV3.Final m .refl (run 10) (program.runF n tgt) := by
+      rw [sourceRun, targetRun, arithmetic.2.1]
+      change (m.wk .refl).Related _ _ _ ∧ globRel src.2 (tgt.setLocal out tv)
+      rw [ContextMap.wk_identity]
+      exact ⟨m.related_write _ _ _ related dest out destMap sv tv ⟨rfl, arithmetic.2.2⟩, glob⟩
+    have result := simulates_of_completed G F nps ph src tgt statement program m .refl 10 done final
+    exact ⟨result.1, result.2.1, result.2.2, fun _ => frame⟩
+
+/-- Consume two private captures inside a block, retaining caller writes and heap growth. -/
+private theorem captured_assignment_run {C : Contract} {Γ : Ctx} {p : PrimTy}
+    (steps : Prog C Γ (.val p :: .val p :: Γ))
+    (value : Val C (.val p :: .val p :: Γ) p) (out : Idx Γ (.val p)) (tgt : State C Γ) :
+    (Prog.cons (.block (steps.join (.cons (.assignLocal (.there (.there out)) value) .nil))) .nil).run tgt =
+      (DeferredSource.Operand.run ⟨_, steps, .val value⟩ tgt).map
+        (fun q => (⟨q.1.st.setLocal out q.2.view, q.1.ext⟩ : Out C tgt.H Γ)) := by
+  change TRun.seq (TRun.block _ ((steps.join _).run)) TRun.nil tgt = _
+  unfold TRun.seq TRun.block
+  dsimp only
+  rw [DeferredSource.join_run]
+  unfold DeferredSource.Operand.run
+  rw [Ext.eq_of_depth (steps.join (.cons (.assignLocal (.there (.there out)) value) .nil)).ext
+    (.push (.push .refl)), Ext.eq_of_depth steps.ext (.push (.push .refl))]
+  unfold TRun.seq
+  dsimp only [Prog.run]
+  cases ran : steps.runR tgt with
+  | error err => rfl
+  | ok reached =>
+    simp only [Prog.runR, TRun.seq, TRun.assignLocal, TRun.nil, Src.valueT]
+    dsimp only [bind, Except.bind, pure, Except.pure]
+    cases value.evalT reached.st <;> rfl
+
+/-- The left operand writes a caller local; the right read follows the actual pipeline order. -/
+def effectArithmeticBlock {E : Source.Env} {R : List Source.STy} {M : Bool} {Γ : Source.RCtx}
+    (t : Source.IntTy) (op : RingOp) (dest i a : Source.Idx Γ (.int t)) :
+    Source.RStmt E R M .body Γ Γ :=
+  .block (.unchecked (.stmt (.expr (.assign (.local dest)
+    (.binary op.source (.assign (.local i) (.local a)) (.local i)))) .nil) .nil)
+
+/-- Unchecked assignment-read arithmetic retains both writes, both pipelines and arbitrary
+aliasing. The two target captures are scoped away, never substituted for caller locals.
+Producer selection and nested typing conversions remain separate obligations. -/
+theorem effect_arithmetic_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx} {ι : Type}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (t : Source.IntTy) (op : RingOp)
+    (si : ι → Source.Idx srcΓ (.int t)) (ti : ι → Idx Γ (.val (integerPrim t)))
+    (mapped : ∀ k, m.slot (si k) = ⟨.val (integerPrim t), ti k⟩)
+    (dest : Source.Idx srcΓ (.int t)) (out : Idx Γ (.val (integerPrim t)))
+    (destMap : m.slot dest = ⟨.val (integerPrim t), out⟩)
+    (i a : ι) (x y : Int) (hx : t.lo ≤ x ∧ x ≤ t.hi) (hy : t.lo ≤ y ∧ y ≤ t.hi)
+    (readA : src.1.get (si a) = .int x hx) (readI : src.1.get (si i) = .int y hy)
+    (program : Prog C Γ Γ) (emitted : program = .cons (.block
+      ((CheckedAssignment.operand t op false G.pipeline (ti i) (ti a)).code.join
+        (.cons (.assignLocal (.there (.there out))
+          (wrappingValue t op (.simple (.local .here)) (.simple (.local (.there .here))))) .nil))) .nil) :
+    let run := fun n => (Source.execS G F n nps ph
+      (effectArithmeticBlock (R := R) (M := M) t op dest (si i) (si a)) src.1).run (.nil, src.2)
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m .refl (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge →
+      ∃ j, diagramV3.Final m .refl (run j) (program.runF n tgt)) ∧
+    (∀ v, FrameRel G F ((tgt.setLocal (ti i) (integerValue t x hx)).setLocal out v)) := by
+  let result := op.calculate x (if G.pipeline = .legacy then y else x)
+  let sv : Source.Val E.layout (.int t) := Source.intWrap t result
+  let tv := integerValue t (t.wrap result) (t.wrap_mem result)
+  have family := integerFamily m src.1 tgt.env related t si ti mapped
+  have arith := CheckedAssignment.transport G {F with checked := false} 0 src tgt t op
+    si ti family i a x y hx hy readA readI
+  simp only [Bool.false_eq_true, false_and, if_false, not_false_eq_true, true_implies] at arith
+  have targetRun (n : Nat) : program.runF n tgt =
+      .ok (⟨(tgt.setLocal (ti i) (integerValue t x hx)).setLocal out tv,
+        List.prefix_refl _⟩ : Out C tgt.H Γ) := by
+    have bridge := captured_assignment_run
+      (CheckedAssignment.operand t op false G.pipeline (ti i) (ti a)).code
+      (wrappingValue t op (.simple (.local .here)) (.simple (.local (.there .here)))) out tgt
+    change _ = ((CheckedAssignment.operand t op false G.pipeline (ti i) (ti a)).run tgt).map
+      (fun q => (⟨q.1.st.setLocal out q.2.view, q.1.ext⟩ : Out C tgt.H Γ)) at bridge
+    rw [arith.2.1] at bridge
+    have fuel : program.runF n tgt = program.run tgt := by
+      rw [emitted]
+      cases G.pipeline <;> rfl
+    rw [fuel, emitted]
+    exact bridge
+  let statement := effectArithmeticBlock (E := E) (R := R) (M := M) t op dest (si i) (si a)
+  let run := fun n => (Source.execS G F n nps ph statement src.1).run (.nil, src.2)
+  have sourceRun : run 9 =
+      (.ok (.normal ((src.1.set (si i) (.int x hx)).set dest sv)), (.nil, src.2)) :=
+    assignment_block_run G F 3 nps ph src (src.1.set (si i) (.int x hx), src.2) dest _ (.ok sv) arith.1
+  have done9 : (run 9).1 ≠ .error .timeout := by rw [sourceRun]; intro h; cases h
+  have final (n : Nat) : diagramV3.Final m .refl (run 9) (program.runF n tgt) := by
+    rw [sourceRun, targetRun]
+    change (m.wk .refl).Related _ _ _ ∧ globRel src.2 _
+    rw [ContextMap.wk_identity]
+    have wrote : m.Related (fun τ u => diagramV3.valRel τ u)
+        (src.1.set (si i) (.int x hx)) (tgt.setLocal (ti i) (integerValue t x hx)).env :=
+      m.related_write _ _ _ related (si i) (ti i) (mapped i)
+        (.int x hx) (integerValue t x hx) ⟨rfl, integer_related t x hx⟩
+    exact ⟨m.related_write _ _ _ wrote dest out destMap sv tv ⟨rfl, arith.2.2.1⟩, glob⟩
+  have completed := simulates_of_completed G F nps ph src tgt statement program m .refl 9 done9 final
+  exact ⟨completed.1, completed.2.1, completed.2.2, fun _ => frame⟩
+
+/-- Removing the inner assignment conversion preserves both pipeline orders and writes.
+The right operand is a local read, so its extra positive horizon is immaterial. -/
+theorem effect_pair_identity {E : Source.Env} {Γ : Source.RCtx} {τ : Source.STy}
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat) (i a : Source.Idx Γ τ)
+    (h : Source.Conv E.isBase E.mapFree τ τ) :
+    Source.evalPair G F (n + 4) (.assign (.local i) (.conv (.local a) h)) (.local i) =
+      Source.evalPair G F (n + 3) (.assign (.local i) (.local a)) (.local i) := by
+  cases G.pipeline <;> simp only [Source.evalPair, assignment_identity] <;> rfl
+
+/-- The four conversions retained by typing cost three horizons along the longest path.
+This is equality of complete actions, including operand effects and failures. -/
+theorem effect_rhs_identity {E : Source.Env} {Γ : Source.RCtx} {τ : Source.STy}
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat) (op : RingOp)
+    (i a : Source.Idx Γ τ) (h : Source.Conv E.isBase E.mapFree τ τ) :
+    Source.evalE G F (n + 7) (.conv (.binary op.source
+      (.conv (.assign (.local i) (.conv (.local a) h)) h) (.conv (.local i) h)) h) =
+      Source.evalE G F (n + 4) (.binary op.source (.assign (.local i) (.local a)) (.local i)) := by
+  rw [Checker.SourceAssociation.identity_eval, ring_identity G F (n + 2)]
+  conv => lhs; rw [Source.evalE]
+  conv => rhs; rw [Source.evalE]
+  cases op <;> simp only [RingOp.source, reduceCtorEq, decide_false, Bool.false_or,
+    Bool.false_eq_true, ite_false, effect_pair_identity]
+
+/-- The resolved assignment-read block with every typing conversion retained. -/
+def convertedEffectArithmeticBlock {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {Γ : Source.RCtx} (t : Source.IntTy) (op : RingOp) (dest i a : Source.Idx Γ (.int t))
+    (h : Source.Conv E.isBase E.mapFree (.int t) (.int t)) : Source.RStmt E R M .body Γ Γ :=
+  .block (.unchecked (.stmt (.expr (.assign (.local dest) (.conv (.binary op.source
+    (.conv (.assign (.local i) (.conv (.local a) h)) h) (.conv (.local i) h)) h))) .nil) .nil)
+
+/-- Full action equality of the typed and bare effectful blocks at their respective horizons. -/
+theorem converted_effect_block_identity {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr) (n nps : Nat)
+    (ph : Option (Source.Ph E)) (ls : Source.Locals E.layout Γ)
+    (t : Source.IntTy) (op : RingOp) (dest i a : Source.Idx Γ (.int t))
+    (h : Source.Conv E.isBase E.mapFree (.int t) (.int t)) :
+    Source.execS G F (n + 12) nps ph (convertedEffectArithmeticBlock (R := R) (M := M)
+      t op dest i a h) ls =
+      Source.execS G F (n + 9) nps ph (effectArithmeticBlock (R := R) (M := M) t op dest i a) ls := by
+  have assigned : Source.evalE G {F with checked := false} (n + 8)
+      (.assign (.local dest) (.conv (.binary op.source
+        (.conv (.assign (.local i) (.conv (.local a) h)) h) (.conv (.local i) h)) h)) =
+      Source.evalE G {F with checked := false} (n + 5)
+        (.assign (.local dest) (.binary op.source (.assign (.local i) (.local a)) (.local i))) := by
+    conv => lhs; rw [Source.evalE]
+    conv => rhs; rw [Source.evalE]
+    rw [effect_rhs_identity]
+    simp only [Source.evalLoc, pure_bind, Source.writeLoc]
+  simp only [convertedEffectArithmeticBlock, effectArithmeticBlock, Source.execS, Source.execItems]
+  rw [assigned]
+
+/-- Conversion-bearing assignment-read simulation with the unchanged diagram and frame.
+This links typed Source syntax to the operational case, not to an unapproved producer. -/
+theorem converted_effect_arithmetic_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx} {ι : Type}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (t : Source.IntTy) (op : RingOp)
+    (si : ι → Source.Idx srcΓ (.int t)) (ti : ι → Idx Γ (.val (integerPrim t)))
+    (mapped : ∀ k, m.slot (si k) = ⟨.val (integerPrim t), ti k⟩)
+    (dest : Source.Idx srcΓ (.int t)) (out : Idx Γ (.val (integerPrim t)))
+    (destMap : m.slot dest = ⟨.val (integerPrim t), out⟩)
+    (i a : ι) (x y : Int) (hx : t.lo ≤ x ∧ x ≤ t.hi) (hy : t.lo ≤ y ∧ y ≤ t.hi)
+    (readA : src.1.get (si a) = .int x hx) (readI : src.1.get (si i) = .int y hy)
+    (program : Prog C Γ Γ) (emitted : program = .cons (.block
+      ((CheckedAssignment.operand t op false G.pipeline (ti i) (ti a)).code.join
+        (.cons (.assignLocal (.there (.there out))
+          (wrappingValue t op (.simple (.local .here)) (.simple (.local (.there .here))))) .nil))) .nil)
+    (h : Source.Conv E.isBase E.mapFree (.int t) (.int t)) :
+    let run := fun n => (Source.execS G F n nps ph
+      (convertedEffectArithmeticBlock (R := R) (M := M) t op dest (si i) (si a) h) src.1).run (.nil, src.2)
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m .refl (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge →
+      ∃ j, diagramV3.Final m .refl (run j) (program.runF n tgt)) ∧
+    (∀ v, FrameRel G F ((tgt.setLocal (ti i) (integerValue t x hx)).setLocal out v)) := by
+  have base := effect_arithmetic_simulates (R := R) (M := M) G F nps ph src tgt m related glob frame
+    t op si ti mapped dest out destMap i a x y hx hy readA readI program emitted
+  let bareRun := fun n => (Source.execS G F n nps ph
+    (effectArithmeticBlock (R := R) (M := M) t op dest (si i) (si a)) src.1).run (.nil, src.2)
+  let statement := convertedEffectArithmeticBlock (E := E) (R := R) (M := M)
+    t op dest (si i) (si a) h
+  let run := fun n => (Source.execS G F n nps ph statement src.1).run (.nil, src.2)
+  have bridge : run 12 = bareRun 9 := congrArg (fun action => action.run (.nil, src.2))
+    (converted_effect_block_identity G F 0 nps ph src.1 t op dest (si i) (si a) h)
+  have arith := CheckedAssignment.transport G {F with checked := false} 0 src tgt t op si ti
+    (integerFamily m src.1 tgt.env related t si ti mapped) i a x y hx hy readA readI
+  simp only [Bool.false_eq_true, false_and, if_false] at arith
+  have sourceRun := assignment_block_run (R := R) (M := M) G F 3 nps ph src
+    (src.1.set (si i) (.int x hx), src.2) dest _
+    (.ok (Source.intWrap t (op.calculate x (if G.pipeline = .legacy then y else x)))) arith.1
+  have done9 : (bareRun 9).1 ≠ .error .timeout := by
+    change ((Source.execS G F 9 nps ph _ src.1).run (.nil, src.2)).1 ≠ _
+    simp only [effectArithmeticBlock]
+    rw [sourceRun]
+    intro impossible
+    cases impossible
+  have done12 : (run 12).1 ≠ .error .timeout := by rw [bridge]; exact done9
+  have final (n : Nat) : diagramV3.Final m .refl (run 12) (program.runF n tgt) := by
+    rw [bridge]
+    have same : program.runF n tgt = program.runF (diagramV3.fuel 9) tgt := by
+      rw [emitted]
+      cases G.pipeline <;> rfl
+    rw [same]
+    exact base.1 9 done9
+  have completed := simulates_of_completed G F nps ph src tgt statement program m .refl 12 done12 final
+  exact ⟨completed.1, completed.2.1, completed.2.2, base.2.2.2⟩
+
+/-- Unchecked local power assignment. The exponent retains its own unsigned
+width, and the assignment retains its identity conversion. -/
+def powerBlock {E : Source.Env} {R : List Source.STy} {M : Bool} {Γ : Source.RCtx}
+    (t : Source.IntTy) (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (dest a : Source.Idx Γ (.int t))
+    (b : Source.Idx Γ (.int (UnsignedNarrowing.ty bits valid)))
+    (h : Source.Conv E.isBase E.mapFree (.int t) (.int t)) :
+    Source.RStmt E R M .body Γ Γ :=
+  .block (.unchecked (.stmt (.expr (.assign (.local dest)
+    (.conv (.shiftLike .exp (.local a) (.local b) rfl) h))) .nil) .nil)
+
+/-- Power assignment satisfies the forward, stability and backward clauses at
+FrameRel frames, for every base width/sign and typed unsigned exponent width.
+The exponent cutoff follows from its type, with no extra bound premise.
+Actual producer selection and general effectful operands remain separate. -/
+theorem power_simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
+    {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx}
+    (G : Source.Glob E) (F : Source.Fr) (nps : Nat) (ph : Option (Source.Ph E))
+    (src : Source.EMState E srcΓ) (tgt : State C Γ) (m : ContextMap srcΓ Γ)
+    (related : m.Related (fun τ u => diagramV3.valRel τ u) src.1 tgt.env)
+    (glob : diagramV3.globRel src.2 tgt) (frame : FrameRel G F tgt)
+    (t : Source.IntTy) (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
+    (dest a : Source.Idx srcΓ (.int t))
+    (b : Source.Idx srcΓ (.int (UnsignedNarrowing.ty bits valid)))
+    (out input : Idx Γ (.val (integerPrim t))) (exponent : Idx Γ (.val .uint))
+    (destMap : m.slot dest = ⟨.val (integerPrim t), out⟩)
+    (baseMap : m.slot a = ⟨.val (integerPrim t), input⟩)
+    (exponentMap : m.slot b = ⟨.val .uint, exponent⟩)
+    (h : Source.Conv E.isBase E.mapFree (.int t) (.int t))
+    (x y : Int) (hx : t.lo ≤ x ∧ x ≤ t.hi)
+    (hy : (UnsignedNarrowing.ty bits valid).lo ≤ y ∧ y ≤ (UnsignedNarrowing.ty bits valid).hi)
+    (readA : src.1.get a = .int x hx) (readB : src.1.get b = .int y hy)
+    (program : Prog C Γ Γ) (emitted : program = .cons (.assignLocal out
+      (TypedPower.value t (.simple (.local input)) (.simple (.local exponent)))) .nil) :
+    let run := fun n => (Source.execS G F n nps ph
+      (powerBlock (R := R) (M := M) t bits valid dest a b h) src.1).run (.nil, src.2)
+    (∀ n, (run n).1 ≠ .error .timeout →
+      diagramV3.Final m .refl (run n) (program.runF (diagramV3.fuel n) tgt)) ∧
+    (∀ n n', n ≤ n' → (run n).1 ≠ .error .timeout → run n' = run n) ∧
+    (∀ n, program.runF n tgt ≠ .error .diverge →
+      ∃ j, diagramV3.Final m .refl (run j) (program.runF n tgt)) ∧
+    FrameRel G F (tgt.setLocal out
+      (integerValue t (t.wrap (x ^ y.toNat)) (t.wrap_mem (x ^ y.toNat)))) := by
+  let sv : Source.Val E.layout (.int t) := Source.intWrap t (x ^ y.toNat)
+  let tv := integerValue t (t.wrap (x ^ y.toNat)) (t.wrap_mem (x ^ y.toNat))
+  have baseFamily := integerFamily m src.1 tgt.env related t
+    (fun _ : Unit => a) (fun _ => input) (fun _ => baseMap)
+  have exponentFamily := integerFamily m src.1 tgt.env related
+    (UnsignedNarrowing.ty bits valid) (fun _ : Unit => b)
+    (fun _ => exponent) (fun _ => exponentMap)
+  have arithmetic := TypedPower.transport G F 0 src tgt t bits valid a b input exponent
+    x y hx hy readA readB (baseFamily.read () x hx readA) (exponentFamily.read () y hy readB)
+  let statement := powerBlock (E := E) (R := R) (M := M) t bits valid dest a b h
+  let run := fun n => (Source.execS G F n nps ph statement src.1).run (.nil, src.2)
+  have sourceRun : run 9 = (.ok (.normal (src.1.set dest sv)), (.nil, src.2)) := by
+    apply assignment_block_run G F 3 nps ph src src dest _ (.ok sv)
+    rw [Checker.SourceAssociation.identity_eval]
+    exact arithmetic.1
+  have targetRun (n : Nat) : program.runF n tgt =
+      .ok (⟨tgt.setLocal out tv, List.prefix_refl _⟩ : Out C tgt.H Γ) := by
+    rw [emitted]
+    exact assignment_target_run tgt out _ tv arithmetic.2.1 n
+  have done : (run 9).1 ≠ .error .timeout := by
+    rw [sourceRun]
+    intro impossible
+    cases impossible
+  have final (n : Nat) : diagramV3.Final m .refl (run 9) (program.runF n tgt) := by
+    rw [sourceRun, targetRun]
+    change (m.wk .refl).Related _ _ _ ∧ globRel src.2 (tgt.setLocal out tv)
+    rw [ContextMap.wk_identity]
+    exact ⟨m.related_write _ _ _ related dest out destMap sv tv ⟨rfl, arithmetic.2.2⟩, glob⟩
+  have result := simulates_of_completed G F nps ph src tgt statement program m .refl 9 done final
+  exact ⟨result.1, result.2.1, result.2.2, frame⟩
 
 end Solidity.Correctness.Lowering.Sim.UncheckedV2
