@@ -1066,6 +1066,69 @@ theorem legacy_rest (G : Glob E) (F : Fr) (state : St E) :
 
 end Examples
 
+
+/-- A consumer can descend strictly in fuel from any refusing item invocation,
+without an additional premise about its syntax, placeholders or runtime input. -/
+example {E R M k Γ Δ} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls nps ph) (items : Items E R M k Γ Δ) locals before receipt
+    (refused : (Config.of n (.items F known path calls nps ph items locals) before).Refused G program plan receipt) :
+    0 < n ∧ (Leaf G program plan (Config.of n (.items F known path calls nps ph items locals) before) receipt ∨
+      ∃ child, ItemsEdge G program plan (Config.of n (.items F known path calls nps ph items locals) before) child ∧
+        child.fuel < n ∧ child.Refused G program plan receipt) := by
+  have positive := Config.refused_positive G program plan _ receipt refused
+  change 0 < n at positive
+  refine ⟨positive, ?_⟩
+  cases n with
+  | zero => omega
+  | succ n =>
+    rcases items_origin G program plan n F known path calls nps ph items locals before receipt refused with leaf | ⟨child, edge, reached⟩
+    · exact .inl leaf
+    · have step := edge.fuel
+      exact .inr ⟨child, edge, by change child.fuel + 1 = n + 1 at step; omega, reached⟩
+
+/-- The selected post-assignment child actually returns its terminal receipt. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let guard : Guard E [.bool] := ⟨"after-assignment", .local .here⟩
+    let rest : Items E [] false .body [.bool] [.bool] := .assume guard .nil
+    (Config.of 8 (.items F true [1] [] 0 none rest (.cons (.bool false) .nil)) (.nil, state)).Refused G (Program.legacy G.prog) none
+      ⟨[.bool], point G none F true 0 none [1] [] (.items guard (.nil : Items E [] false .body [.bool] [.bool])),
+        (.cons (.bool false) .nil, state), (.cons (.bool false) .nil, state)⟩ :=
+  (Examples.mutation_then_leaf G F state).2.refused
+
+/-- The true-mutating guard's selected child can itself refuse, at changed locals. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let guard : Guard E [.bool] := ⟨"true-assignment", .assign (.local .here) (.bool true)⟩
+    let nextGuard : Guard E [.bool] := ⟨"next", .bool false⟩
+    let rest : Items E [] false .body [.bool] [.bool] := .assume nextGuard .nil
+    ∃ child, ItemsEdge G (Program.legacy G.prog) none
+      (Config.of 9 (.items F true [] [] 0 none (.assume guard rest) (.cons (.bool false) .nil)) (.nil, state)) child ∧
+      child.Refused G (Program.legacy G.prog) none
+        ⟨[.bool], point G none F true 0 none [1] [] (.items nextGuard (.nil : Items E [] false .body [.bool] [.bool])),
+          (.cons (.bool true) .nil, state), (.cons (.bool true) .nil, state)⟩ :=
+  ⟨_, Examples.true_mutation_next G F state, rfl⟩
+
+/-- Refusal after unchecked restoration records the original frame. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let inner : Items E [] false ⟨false, true⟩ [.bool] [.bool] := .stmt (.legacy (.expr (.assign (.local .here) (.bool false)))) .nil
+    let guard : Guard E [.bool] := ⟨"after-unchecked", .local .here⟩
+    let rest : Items E [] false .body [.bool] [.bool] := .assume guard .nil
+    ∃ child, ItemsEdge G (Program.legacy G.prog) none
+      (Config.of 9 (.items F true [] [] 0 none (.unchecked inner rest) (.cons (.bool true) .nil)) (.nil, state)) child ∧
+      child.Refused G (Program.legacy G.prog) none
+        ⟨[.bool], point G none F true 0 none [1] [] (.items guard (.nil : Items E [] false .body [.bool] [.bool])),
+          (.cons (.bool false) .nil, state), (.cons (.bool false) .nil, state)⟩ :=
+  ⟨_, Examples.unchecked_rest G F state, rfl⟩
+
+/-- The legacy sequence's selected child completes normally at predecessor fuel. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let first : RStmt E [] false .body [] [] := .expr (.bool true)
+    let rest : RItems E [] false .body [] [] := .nil
+    ItemsEdge G (Program.legacy G.prog) none
+      (Config.of 5 (.items F true [] [] 0 none (.legacy (.stmt first rest)) .nil) (.nil, state))
+      (Config.of 4 (.items F true [1] [] 0 none (.legacy rest) .nil) (.nil, state)) ∧
+    (Config.of 4 (.items F true [1] [] 0 none (.legacy rest) .nil) (.nil, state)).run G (Program.legacy G.prog) none =
+      (.ok (.normal .nil), (.nil, state)) := ⟨Examples.legacy_rest G F state, rfl⟩
+
 end Traversal
 
 end Solidity.Source.AssumptionV2
