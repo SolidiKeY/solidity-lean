@@ -1,3 +1,4 @@
+import Solidity.Correctness.Lowering.Total.Contract
 import Solidity.Semantics.ExecutionObservation
 import Solidity.Semantics.Ends
 import Solidity.Semantics.AllocBytes
@@ -860,5 +861,74 @@ theorem origin_callRec_iff {C Γ Δ ps rs} (f : Name) (d : Nat) (args : Args C �
     (ret : CallRet Γ rs Δ) (body : Unit → Prog C (rs ++ ps) (rs ++ ps)) (s : State C Γ) :
     StmtOrigin (.callRec f d args ret body) s ↔
       ∃ a, args.evalT s = .ok a ∧ ProgOrigin (body ()) (ret.enterT (s.withEnv a)).st := Iff.rfl
+
+open Solidity.ExecutionObservation
+
+/-- An observation of exactly the program emitted by this successful request.
+No initial-state restriction, program substitution, or outcome quotient is used.
+This is intrinsic evidence for observation/V3 consumers, not a Source bridge. -/
+structure PipelineObservation (r : Request) (o : ProductionOutput)
+    (after : Checker.Snapshot) (parts : SProg r.contract)
+    (p : Blk r.contract r.context.ctx) (s : State r.contract r.context.ctx)
+    (obs : Observation r.contract s.H p.1) : Prop where
+  pipeline : r.pipeline o after parts p
+  result : obs.result = p.2.run s
+
+/-- Extraction and reconstruction retain the exact elaboration receipt and observation. -/
+theorem pipelineObservation_iff (r : Request) (o : ProductionOutput)
+    (after : Checker.Snapshot) (parts : SProg r.contract)
+    (p : Blk r.contract r.context.ctx) (s : State r.contract r.context.ctx)
+    (obs : Observation r.contract s.H p.1) :
+    PipelineObservation r o after parts p s obs ↔
+      r.pipeline o after parts p ∧ obs = execute p.2 s := by
+  constructor
+  · intro h
+    refine ⟨h.pipeline, ?_⟩
+    cases obs
+    exact congrArg observe h.result
+  · rintro ⟨hp, rfl⟩
+    exact ⟨hp, execute_result _ _⟩
+
+/-- No halt tags, heap extension, output context, or final state are discarded. -/
+theorem PipelineObservation.result_iff {r : Request} {o : ProductionOutput}
+    {after : Checker.Snapshot} {parts : SProg r.contract}
+    {p : Blk r.contract r.context.ctx} {s : State r.contract r.context.ctx}
+    {obs : Observation r.contract s.H p.1}
+    (h : PipelineObservation r o after parts p s obs)
+    (result : TRes (Out r.contract s.H p.1)) :
+    obs.result = result ↔ p.2.run s = result := by rw [h.result]
+
+/-- The selected producer retains all local/call frames and successful path premises
+through the transparent recursive ProgOrigin predicate. -/
+theorem PipelineObservation.exhausted_iff_origin {r : Request} {o : ProductionOutput}
+    {after : Checker.Snapshot} {parts : SProg r.contract}
+    {p : Blk r.contract r.context.ctx} {s : State r.contract r.context.ctx}
+    {obs : Observation r.contract s.H p.1}
+    (h : PipelineObservation r o after parts p s obs) :
+    Exhausted obs ↔ ProgOrigin p.2 s := by
+  change obs.result = .error .exhausted ↔ _
+  rw [h.result]
+  exact prog_exhausted_iff_origin _ _
+
+/-- Every successful request has its exact lossless observation, with no admission premise. -/
+theorem pipelineObservation_execute {r : Request} {o : ProductionOutput}
+    {after : Checker.Snapshot} {parts : SProg r.contract}
+    {p : Blk r.contract r.context.ctx} (hp : r.pipeline o after parts p)
+    (s : State r.contract r.context.ctx) :
+    PipelineObservation r o after parts p s (execute p.2 s) :=
+  ⟨hp, execute_result _ _⟩
+
+/-- The complete observation recovers the actual run, independently of any pipeline. -/
+theorem execution_exhausted_iff_origin {C Γ Δ} (p : Prog C Γ Δ) (s : State C Γ) :
+    Exhausted (execute p s) ↔ ProgOrigin p s := prog_exhausted_iff_origin p s
+
+/-- Distinguishes every non-exhaustion halt, including divergence and revert payloads. -/
+theorem origin_excludes_other_halt {C Γ Δ} {p : Prog C Γ Δ} {s : State C Γ}
+    (h : ProgOrigin p s) {halt : THalt} (hne : halt ≠ .exhausted) :
+    p.run s ≠ .error halt := by
+  intro he
+  have eq := (prog_exhausted_iff_origin p s).mpr h
+  rw [he] at eq
+  exact hne (Except.error.inj eq)
 
 end Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
