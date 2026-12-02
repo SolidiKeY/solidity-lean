@@ -1,9 +1,9 @@
 import Solidity.Source.AssumptionV2.Recursive
 import Solidity.Source.FailureEvaluatorStability
 
-/-! Compositional stability obligations for the refusal-aware operations.
-These lemmas do not assert stability of a recursive Source interpreter: that
-interpreter must establish this relation for its actual execution families. -/
+/-! Compositional stability of refusal-aware operations and the closed Source
+family. The fieldwise induction below discharges the open callback obligations
+for actual execution; whole-program legacy preservation remains separate. -/
 namespace Solidity.Source.AssumptionV2
 
 variable {E : Env} {Γ : RCtx} {α : Type}
@@ -1285,5 +1285,158 @@ example (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Continuation E))
   run_below G F n nps ph plan known (legacy_below G n plan known) [] [] s locals
 
 end StatementStep
+
+/-- Fieldwise stability over every typed input, including arbitrary decorations
+and retained continuations. This is discharged for the actual family below. -/
+structure FamilyBelow (first later : Family E) : Prop where
+  expression : ∀ {Γ τ} F known path calls (e : RExpr E Γ τ), Below (first.expression F known path calls e) (later.expression F known path calls e)
+  pair : ∀ {Γ σ τ} F known path calls (a : RExpr E Γ σ) (b : RExpr E Γ τ), Below (first.pair F known path calls a b) (later.pair F known path calls a b)
+  args : ∀ {Γ τs} F known path calls (es : RArgs E Γ τs), Below (first.args F known path calls es) (later.args F known path calls es)
+  converted : ∀ {Γ τs} F known path calls (es : RConvArgs E Γ τs), Below (first.converted F known path calls es) (later.converted F known path calls es)
+  reversed : ∀ {Γ τs} F known path calls (es : RArgs E Γ τs), Below (first.reversed F known path calls es) (later.reversed F known path calls es)
+  location : ∀ {Γ τ} F known path calls (l : RLVal E Γ τ), Below (first.location F known path calls l) (later.location F known path calls l)
+  builtin : ∀ {Γ σs} F known path calls b (args : RArgs E Γ σs) τ, Below (first.builtin F known path calls b args τ) (later.builtin F known path calls b args τ)
+  pay : ∀ {Γ} F known path calls (a : RExpr E Γ (.address true)) value, Below (first.pay F known path calls a value) (later.pay F known path calls a value)
+  statement : ∀ {R M k Γ Δ} F known path calls nps ph (s : Stmt E R M k Γ Δ) locals, Below (first.statement F known path calls nps ph s locals) (later.statement F known path calls nps ph s locals)
+  items : ∀ {R M k Γ Δ} F known path calls nps ph (s : Items E R M k Γ Δ) locals, Below (first.items F known path calls nps ph s locals) (later.items F known path calls nps ph s locals)
+  loop : ∀ {R M u Γ Δ} F known path calls nps ph cond post (body : Stmt E R M ⟨true, u⟩ Γ Δ) locals, Below (first.loop F known path calls nps ph cond post body locals) (later.loop F known path calls nps ph cond post body locals)
+  modifiers : ∀ F known b decorated mods locals bodyPath modsPath calls, Below (first.modifiers F known b decorated mods locals bodyPath modsPath calls) (later.modifiers F known b decorated mods locals bodyPath modsPath calls)
+  internal : ∀ {ps} F known path calls d (values : Vals E.layout ps) rs, Below (first.internal F known path calls d values rs) (later.internal F known path calls d values rs)
+  library : ∀ {ps} F path calls d (values : Vals E.layout ps) rs, Below (first.library F path calls d values rs) (later.library F path calls d values rs)
+  address : ∀ F path calls a value input static, Below (first.address F path calls a value input static) (later.address F path calls a value input static)
+  entry : ∀ path calls a sender value input static c depth saved, Below (first.entry path calls a sender value input static c depth saved) (later.entry path calls a sender value input static c depth saved)
+  environment : ∀ path calls depth static, Below (first.environment path calls depth static) (later.environment path calls depth static)
+  dispatch : ∀ F path calls input, Below (first.dispatch F path calls input) (later.dispatch F path calls input)
+
+namespace FamilyBelow
+variable {first later : Family E}
+
+theorem arguments (r : FamilyBelow first later) (F : Fr) (known : Bool) (calls : List Decl) {Γ : RCtx} :
+    ArgumentStep.HandlerBelow (first.arguments F known calls (Γ := Γ)) (later.arguments F known calls) := by
+  intro α path request
+  cases request <;> first | exact r.expression _ _ _ _ _ | exact r.args _ _ _ _ _ | exact r.converted _ _ _ _ _ | exact r.reversed _ _ _ _ _
+
+theorem expressionCalls (r : FamilyBelow first later) (F : Fr) (known : Bool) (calls : List Decl) :
+    ExpressionStep.CallsBelow (first.expressionCalls F known calls) (later.expressionCalls F known calls) where
+  arguments := r.arguments F known calls
+  pair path a b := r.pair F known path calls a b
+  location path l := r.location F known path calls l
+  builtin path b args τ := r.builtin F known path calls b args τ
+  internal path d values rs := r.internal F known path calls d values rs
+  address path a value input static := r.address F path calls a value input static
+  pay path a value := r.pay F known path calls a value
+
+theorem blockCalls (r : FamilyBelow first later) (known : Bool) : BlockCalls.CallsBelow (first.blockCalls known) (later.blockCalls known) where
+  expression F path calls e := r.expression F known path calls e
+  statement F path calls nps ph s locals := r.statement F known path calls nps ph s locals
+
+theorem itemsCalls (r : FamilyBelow first later) (known : Bool) : ItemsStep.CallsBelow (first.itemsCalls known) (later.itemsCalls known) where
+  toCallsBelow := r.blockCalls known
+  items F path calls nps ph s locals := r.items F known path calls nps ph s locals
+
+theorem forCalls (r : FamilyBelow first later) (known : Bool) : ForStep.CallsBelow (first.forCalls known) (later.forCalls known) where
+  toCallsBelow := r.blockCalls known
+  loop F path calls nps ph cond post body locals := r.loop F known path calls nps ph cond post body locals
+
+theorem statementCalls (r : FamilyBelow first later) (known : Bool) : StatementStep.CallsBelow (first.statementCalls known) (later.statementCalls known) where
+  toItemsBelow := r.itemsCalls known
+  loop F path calls nps ph cond post body locals := r.loop F known path calls nps ph cond post body locals
+  converted F path calls args := r.converted F known path calls args
+  library F path calls d _ values rs := r.library F path calls d values rs
+  address F path calls a value input static := r.address F path calls a value input static
+  resume F := fun cont locals => r.modifiers F known cont.body cont.decorated cont.rest locals cont.bodyPath cont.modsPath cont.calls
+
+theorem modifierCalls (r : FamilyBelow first later) (F : Fr) (known : Bool) (calls : List Decl) :
+    ModifierStep.CallsBelow (first.modifierCalls F known calls) (later.modifierCalls F known calls) where
+  arguments path args := r.converted F known path calls args
+  items path active nps ph s locals := r.items F known path active nps ph s locals
+
+theorem bodyCall (r : FamilyBelow first later) (G : Glob E) (program : Program G.prog) (calls : List Decl) :
+    InternalStep.BodyBelow (first.bodyCall G program calls) (later.bodyCall G program calls) :=
+  fun path F known d b found locals => r.modifiers F known b (program.body d b found) b.mods locals (path ++ [0]) (path ++ [1]) (calls ++ [d])
+
+theorem addressCalls (r : FamilyBelow first later) (calls : List Decl) : AddressStep.CallsBelow (first.addressCalls calls) (later.addressCalls calls) where
+  enter path a sender value input static c depth saved := r.entry path calls a sender value input static c depth saved
+  environment path depth static := r.environment path calls depth static
+
+theorem dispatchCalls (r : FamilyBelow first later) (G : Glob E) (program : Program G.prog) (F : Fr) (calls : List Decl) :
+    DispatchStep.CallsBelow (first.dispatchCalls G program F calls) (later.dispatchCalls G program F calls) where
+  expression path _ _ e := r.expression F true path calls e
+  internal path d _ values rs := r.internal F true path calls d values rs
+  body path d b found locals := r.bodyCall G program calls path F true d b found locals
+
+theorem successor (r : FamilyBelow first later) (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) (n : Nat) :
+    FamilyBelow (Family.successor G program plan n first) (Family.successor G program plan (n + 1) later) where
+  expression F known path calls e := by simpa only [Family.successor] using ExpressionStep.run_below G F n known (r.expressionCalls F known calls) path e
+  pair F known path calls a b := by simpa only [Family.successor] using ArgumentStep.pair_below (r.arguments F known calls) G.pipeline path a b
+  args F known path calls es := by simpa only [Family.successor] using ArgumentStep.args_below (r.arguments F known calls) path es
+  converted F known path calls es := by simpa only [Family.successor] using ArgumentStep.converted_below (r.arguments F known calls) F n path es
+  reversed F known path calls es := by simpa only [Family.successor] using ArgumentStep.reversed_below (r.arguments F known calls) path es
+  location F known path calls l := by simpa only [Family.successor] using ArgumentStep.location_below (r.arguments F known calls) F n path l
+  builtin F known path calls b args τ := by simpa only [Family.successor] using BuiltinStep.run_below G F n (r.arguments F known calls) path b args τ
+  pay F known path calls a value := by simpa only [Family.successor] using PaymentStep.run_below (r.expressionCalls F known calls) path a value
+  statement F known path calls nps ph s locals := by simpa only [Family.successor] using StatementStep.run_below G F n nps ph plan known (r.statementCalls known) path calls s locals
+  items F known path calls nps ph s locals := by simpa only [Family.successor] using ItemsStep.run_below (r.itemsCalls known) G F nps ph plan known path calls s locals
+  loop F known path calls nps ph cond post body locals := by simpa only [Family.successor] using ForStep.run_below (r.forCalls known) F nps ph path calls cond post body locals
+  modifiers F known b decorated mods locals bodyPath modsPath calls := by simpa only [Family.successor] using ModifierStep.run_below G F program (r.modifierCalls F known calls) b decorated mods locals bodyPath modsPath calls
+  internal F known path calls d values rs := by simpa only [Family.successor] using InternalStep.run_below F n known (r.bodyCall G program calls) path d values rs
+  library F path calls d values rs := by simpa only [Family.successor] using LibraryStep.run_below G F n plan (fun child frame known decl ps vs rs => r.internal frame known child calls decl vs rs) path d values rs
+  address F path calls a value input static := by simpa only [Family.successor] using AddressStep.run_below G F plan (r.addressCalls calls) path a value input static
+  entry path calls a sender value input static c depth saved := by simpa only [Family.successor] using EntryStep.run_below plan (fun child F input => r.dispatch F child calls input) path a sender value input static c depth saved
+  environment path calls depth static := by simpa only [Family.successor] using EnvironmentStep.run_below G plan (r.addressCalls calls) path depth static
+  dispatch F path calls input := by simpa only [Family.successor] using DispatchStep.run_below F n (r.dispatchCalls G program F calls) path input
+
+theorem zero (later : Family E) : FamilyBelow Family.zero later := by
+  constructor <;> intros <;> exact fun _ => Or.inl rfl
+
+end FamilyBelow
+
+/-- Actual closed-family stability: no callback or program-admission premise. -/
+theorem family_succ {E : Env} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan) (n : Nat) :
+    FamilyBelow (family G program plan n) (family G program plan (n + 1)) := by
+  induction n with
+  | zero => exact FamilyBelow.zero _
+  | succ n ih => exact ih.successor G program plan n
+
+/-- At larger horizons, actual item execution either was a timeout or preserves
+its entire result and outer state, for all typed inputs and runtime plans. -/
+theorem family_items_below {E R M k Γ Δ} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl)
+    (nps : Nat) (ph : Option (Continuation E)) (items : Items E R M k Γ Δ) (locals : Locals E.layout Γ)
+    {n m : Nat} (more : n ≤ m) :
+    Below ((family G program plan n).items F known path calls nps ph items locals)
+      ((family G program plan m).items F known path calls nps ph items locals) :=
+  Below.mono (fun h => (family_succ G program plan h).items F known path calls nps ph items locals) more
+
+namespace FamilyExamples
+/-- The actual loop refusal persists with its full receipt/state at every larger horizon. -/
+theorem loop_stable (G : Glob E) (F : Fr) (state : St E) {n : Nat} (more : 12 ≤ n) :
+    ((family G (Program.legacy G.prog) none n).items F true [] [] 0 none (loopItems E)
+      (.cons (.bool true) .nil)).run (.nil, state) =
+    ((family G (Program.legacy G.prog) none 12).items F true [] [] 0 none (loopItems E)
+      (.cons (.bool true) .nil)).run (.nil, state) := by
+  rcases family_items_below G (Program.legacy G.prog) none F true [] [] 0 none (loopItems E)
+    (.cons (.bool true) .nil) more (.nil, state) with timeout | same
+  · have refused := loop_refusal G F state
+    dsimp only at refused
+    rw [refused] at timeout
+    cases timeout
+  · exact same.symm
+
+/-- Stability is discharged for the entered callee computation, not assumed for an arbitrary family. -/
+theorem callee_stable (G : Glob E) (F : Fr) (state : St E) {n : Nat} (more : 8 ≤ n) :
+    let e : RExpr E [] (.ret []) := .call calleeDecl (by rfl) .nil
+    ((family (calleeGlob G) (calleeProgram G) none n).expression F true [] [] e).run (.nil, state) =
+    ((family (calleeGlob G) (calleeProgram G) none 8).expression F true [] [] e).run (.nil, state) := by
+  dsimp only
+  have stable := Below.mono (fun h => (family_succ (calleeGlob G) (calleeProgram G) none h).expression
+    F true [] [] (.call calleeDecl (by rfl) .nil : RExpr E [] (.ret []))) more (.nil, state)
+  rcases stable with timeout | same
+  · have refused := callee_refusal G F state
+    dsimp only at refused
+    rw [refused] at timeout
+    cases timeout
+  · exact same.symm
+end FamilyExamples
 
 end Solidity.Source.AssumptionV2
