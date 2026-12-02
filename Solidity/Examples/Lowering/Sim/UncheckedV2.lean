@@ -20,6 +20,8 @@ example [FreshNames] : diagramV3.FrameTotal := UncheckedV2.frame_matching
 #print axioms UncheckedV2.empty_normalization
 #print axioms UncheckedV2.unchecked_block_action
 #print axioms UncheckedV2.unchecked_suffix_action
+#print axioms UncheckedV2.unchecked_completed_iff
+#print axioms UncheckedV2.unchecked_all_timeout_iff
 #check @UncheckedV2.arithmetic_simulates
 #print axioms UncheckedV2.arithmetic_simulates
 #print axioms UncheckedV2.unsigned_quotrem_simulates

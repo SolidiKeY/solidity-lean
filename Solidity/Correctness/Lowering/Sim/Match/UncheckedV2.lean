@@ -187,5 +187,64 @@ theorem unchecked_suffix_action {E : Source.Env} {R : List Source.STy}
   | cont locals => rfl
   | ret locals => rfl
 
+
+/-- The wrapper and the unchecked-frame body have exactly the same completed
+results across all horizons, including full failure state and abrupt exits.
+Timeout is only horizon exhaustion; this makes no semantic divergence claim. -/
+theorem unchecked_completed_iff {E : Source.Env} {R : List Source.STy}
+    {M loop : Bool} {Γ Δ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
+    (nps : Nat) (ph : Option (Source.Ph E))
+    (items : Source.RItems E R M ⟨loop, true⟩ Γ Δ) (ls : Source.Locals E.layout Γ)
+    (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (result : Except Source.Halt (Source.Out E.layout Γ Γ) ×
+      (Source.Locals E.layout [] × Source.St E))
+    (done : result.1 ≠ .error .timeout) :
+    (∃ n, (Source.execS G F n nps ph (.block (.unchecked items .nil)) ls plan known).run state = result) ↔
+    (∃ n, (Source.execS G {F with checked := false} n nps ph (.block items) ls plan known).run state = result) := by
+  constructor
+  · rintro ⟨n, ran⟩
+    cases n with
+    | zero => exact False.elim (done (congrArg Prod.fst ran).symm)
+    | succ n =>
+      cases n with
+      | zero => exact False.elim (done (congrArg Prod.fst ran).symm)
+      | succ n =>
+        cases n with
+        | zero => exact False.elim (done (congrArg Prod.fst ran).symm)
+        | succ n =>
+          exact ⟨n + 2, by rw [unchecked_block_action] at ran; exact ran⟩
+  · rintro ⟨n, ran⟩
+    cases n with
+    | zero => exact False.elim (done (congrArg Prod.fst ran).symm)
+    | succ n =>
+      cases n with
+      | zero => exact False.elim (done (congrArg Prod.fst ran).symm)
+      | succ n => exact ⟨n + 3, by rw [unchecked_block_action]; exact ran⟩
+
+
+/-- Having no completed horizon is invariant under the unchecked wrapper.
+This retains every failure and stuck result as completion, without equating
+finite-horizon timeout with divergence of an external execution. -/
+theorem unchecked_all_timeout_iff {E : Source.Env} {R : List Source.STy}
+    {M loop : Bool} {Γ Δ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
+    (nps : Nat) (ph : Option (Source.Ph E))
+    (items : Source.RItems E R M ⟨loop, true⟩ Γ Δ) (ls : Source.Locals E.layout Γ)
+    (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (∀ n, ((Source.execS G F n nps ph (.block (.unchecked items .nil)) ls plan known).run state).1 = .error .timeout) ↔
+    (∀ n, ((Source.execS G {F with checked := false} n nps ph (.block items) ls plan known).run state).1 = .error .timeout) := by
+  constructor
+  · intro all n
+    apply Classical.byContradiction
+    intro completed
+    obtain ⟨j, same⟩ := (unchecked_completed_iff G F nps ph items ls state plan known _ completed).mpr ⟨n, rfl⟩
+    exact completed (by rw [← same]; exact all j)
+  · intro all n
+    apply Classical.byContradiction
+    intro completed
+    obtain ⟨j, same⟩ := (unchecked_completed_iff G F nps ph items ls state plan known _ completed).mp ⟨n, rfl⟩
+    exact completed (by rw [← same]; exact all j)
+
 end UncheckedV2
 end Solidity.Correctness.Lowering.Sim
