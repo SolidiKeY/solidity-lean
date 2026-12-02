@@ -91,7 +91,7 @@ run_cmd do
   check (Json.mkObj [("nodeType", .str "Identifier"), ("name", .str "missing"),
     ("referencedDeclaration", toJson (999999 : Int)),
     ("typeDescriptions", Json.mkObj [("typeString", .str "uint256")])]) .unresolvedReference
-  -- Fixed point is in the profile (G00 Q6) but unimplemented: refused, not dropped.
+  -- Fixed point is in the profile (Q6) but unimplemented: refused, not dropped.
   let fixedType := Json.mkObj [("nodeType", .str "ElementaryTypeName"), ("name", .str "fixed128x18")]
   check fixedType .missingImplementation
   let fixedScan := Admission.scan ast provenance { entry := fixedType, evaluatedRoots := [fixedType] }
