@@ -1,0 +1,2 @@
+| `Syntax/Elab/NarrowBounds.lean` | Context-independent bounds for successful narrow node rewrites and bottom-up preprocessing in the existing weighted call height; exports `ElabNarrowBounds.wrapOverhead`, `narrowWrapNode_height_le`, `narrowPure_height_le`, and `narrowPure_heights_le`. |
+| `Examples/ElabTotal/NarrowBounds.lean` | Signed and unsigned producer checks, duplicated full-width division, nested named arguments, refusal boundaries, and intentionally opaque traversal forms. |
