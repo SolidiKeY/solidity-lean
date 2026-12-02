@@ -1,10 +1,9 @@
 import Solidity.Correctness.Elab.HoistCongruence
+import Solidity.Syntax.Elab.MeasureV2
 
 namespace Solidity.ElabAgree
 
 open Solidity Semantics
-
-variable (C : Contract) [FreshNames]
 
 /-- The wrapper around the production element-copy request. -/
 def sliceCopyBody (v : SliceView) (T : RawTy) (L j r : String)
@@ -15,10 +14,73 @@ def sliceCopyBody (v : SliceView) (T : RawTy) (L j r : String)
     .whileLoop {} (.binop .lt (.name j) (.name L)) (copy ++ [
       .assign (.name j) (.binop .add (.name j) (.num 1))])]
 
+open ElabCallHeight ElabLoopMeasure ElabControlProof
+
+private theorem listHeight_append (xs ys : List RawStmt) :
+    ElabV2.listHeight (xs ++ ys) = max (ElabV2.listHeight xs) (ElabV2.listHeight ys) := by
+  induction xs with
+  | nil => simp only [List.nil_append, ElabV2.listHeight, Nat.zero_max]
+  | cons x xs ih => simp only [List.cons_append, ElabV2.listHeight, ih, Nat.max_assoc]
+
+/-- The copy wrapper adds one loop and only constant-height scaffolding
+besides the view's computed length. -/
+theorem sliceCopyBody_measure (v : SliceView) (T : RawTy) (L j r : String)
+    (copy : List RawStmt) :
+    listCount (sliceCopyBody v T L j r copy) = listCount copy + 1 ∧
+      ElabV2.listHeight (sliceCopyBody v T L j r copy) =
+        max (height v.len) (max 2 (ElabV2.listHeight copy)) := by
+  constructor
+  · simp only [sliceCopyBody, listCount, stmtCount, listCount_append, Nat.zero_add, Nat.add_zero]
+  · simp only [sliceCopyBody, ElabV2.listHeight, ElabV2.stmtHeight, RawLoopSpec.exprs,
+      RawStmt.exprs, Option.toList, List.flatMap_nil, List.nil_append, listHeight_append]
+    simp only [heights, height, Nat.max_zero, Nat.max_self]
+    omega
+
+private theorem sliceElementCopy_measure [FreshNames] (E : Ty) (ws : List (String × Nat))
+    (source target : RawExpr) :
+    Obs (sliceElementCopy E ws source target) fun copy =>
+      listCount copy ≤ 1 ∧ ElabV2.listHeight copy ≤ 1 + max (height source) (height target) := by
+  have hs := height_pos source
+  have ht := height_pos target
+  unfold sliceElementCopy
+  split
+  · apply obs_pure
+    simp only [listCount, stmtCount, ElabV2.listHeight, ElabV2.stmtHeight, RawStmt.exprs,
+      heights, Nat.max_zero]
+    omega
+  · apply obs_any
+    intro row
+    apply obs_any
+    intro idx
+    apply obs_pure
+    simp only [listCount, stmtCount, ElabV2.listHeight, ElabV2.stmtHeight,
+      RawLoopSpec.exprs, RawStmt.exprs, Option.toList, List.flatMap_nil, List.nil_append,
+      heights, height, Nat.max_zero, Nat.max_self]
+    omega
+  · exact obs_throw
+
+/-- For either supported element shape, the exact production copy list has
+at most two loops and reserves at most three levels over the view offset. -/
+theorem sliceCopyBody_measure_of_copy [FreshNames] (sc : ElabScope) (v : SliceView)
+    (T : RawTy) (L j r : String) (E : Ty) (ws : List (String × Nat)) (copy : List RawStmt)
+    (hout : Out sc (sliceElementCopy E ws (.index (.name v.base) (sliceAdd v.off (.name j)))
+      (.index (.name r) (.name j))) copy) :
+    listCount (sliceCopyBody v T L j r copy) ≤ 2 ∧
+      ElabV2.listHeight (sliceCopyBody v T L j r copy) ≤ max (height v.len) (height v.off + 3) := by
+  obtain ⟨st, m, st', m', hrun⟩ := hout
+  obtain ⟨count, heightCopy⟩ := sliceElementCopy_measure E ws _ _ sc st m copy st' m' hrun
+  obtain ⟨countBody, heightBody⟩ := sliceCopyBody_measure v T L j r copy
+  have hadd := sliceAdd_height_le v.off (.name j)
+  have hoff := height_pos v.off
+  simp only [height] at heightCopy hadd
+  omega
+
 private theorem out_lift {α : Type} {sc : ElabScope} {e : Except String α} {out : α}
     (ho : Out sc (ElabM.lift e) out) : e = .ok out := by
   obtain ⟨st, m, st', m', run⟩ := ho
   exact ElabControlProof.obs_lift (fun _ h => h) sc st m out st' m' run
+
+variable (C : Contract) [FreshNames]
 
 /-- Only the opened prelude and the actual generated allocation and copy loop
 require statement-list callback agreement. -/
