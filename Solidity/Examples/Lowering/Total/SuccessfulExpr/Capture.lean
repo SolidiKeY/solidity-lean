@@ -577,6 +577,75 @@ theorem rational_sum_correspondence (T : Tables)
     rw [name] at ctx decl ident
     exact ⟨ctx, decl, ident⟩
 
+private def halfSyntax : Syn .expr := .mulDivMod .div (num 1) (num 2)
+private def halfQ : Q := ⟨1, 2, by decide⟩
+
+/-- Fractional arithmetic is refused before allocation; Source retains its
+rational value, but also refuses conversion to the integer capture type. -/
+theorem fractional_capture_refused :
+    captureExpr C (.binop .div (.num 1) (.num 2)) { funs := [] } ([], 1) {} =
+      .error "a non-integral rational constant" ∧
+    (∃ d : Typed S halfSyntax (.rational halfQ),
+      Typed.infer S halfSyntax = some ⟨_, d⟩) ∧
+    StmtD.inferSimple S (k := .body) []
+      (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
+        (.some halfSyntax)) = none := by
+  refine ⟨?_, ⟨.const rfl rfl rfl, rfl⟩, ?_⟩
+  · simp only [captureExpr, synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind,
+      StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure,
+      StateT.pure, StateT.lift, Except.bind, Except.pure, liftM, monadLift,
+      MonadLift.monadLift, RawExpr.isLit, Bool.false_or, Bool.false_eq_true, if_false, synth]
+    rfl
+  · exact infer_rational_decl_refused S [] "se1" IntTy.u256 halfQ rfl (by decide)
+
+private def signed256 : IntTy := ⟨true, 256, by decide⟩
+
+private def rationalDifference : RawExpr := .binop .sub (.num 1) (.num 2)
+private def rationalDifferenceSyntax : Syn .expr := .addSub .sub (num 1) (num 2)
+
+private theorem rational_difference_synth : synth C (ECtx.toNCtx []) rationalDifference =
+    .ok (.val .int (.simple (.lit (-1) rfl))) := by
+  simp only [rationalDifference, synth]
+  rfl
+
+/-- `1 - 2` is captured rather than passed through: allocation preserves the
+exact int256 width, empty metadata, fresh name, counter and memo. -/
+theorem rational_difference_run : captureExpr C rationalDifference { funs := [] } ([], 1) {} =
+    .ok ((([.of (ECtx.toNCtx []) (.declLocal .int (.fresh "se" 1)
+      (some (.simple (.lit (-1) rfl))))], .name "se1"),
+      ([("se1", .val .int 256 [])], 2)), {}) := by
+  simp only [captureExpr, synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind,
+    StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure,
+    StateT.pure, StateT.lift, Except.bind, Except.pure, liftM, monadLift,
+    MonadLift.monadLift, rational_difference_synth]
+  simp only [rationalDifference, RawExpr.isLit, Bool.false_or, Bool.false_eq_true, if_false,
+    pure, bind, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure, StateT.get,
+    ElabM.lift, StateT.lift, Except.bind, Except.pure, synth]
+  rfl
+
+/-- `int256 se1 = 1 - 2` connects the successful producer to actual rational
+child inference, conversion, declaration inference and the captured identifier. -/
+theorem rational_difference_correspondence (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    Context [("se1", .val .int 256 [])] [("se1", .int signed256)] ∧
+    (∃ sd, StmtD.inferSimple S (k := .body) []
+      (.declVar (.varDecl (.elem (.int true 256 (by decide))) none "se1")
+        (.some rationalDifferenceSyntax)) = some ⟨[("se1", .int signed256)], sd⟩) ∧
+    ∃ d, Typed.infer (S.at [("se1", .int signed256)]) (.ident "se1") =
+      some ⟨.int signed256, d⟩ := by
+  have ho := (captureExpr_success C rationalDifference { funs := [] } [] 1 {} _ _ 2 {}
+    rational_difference_run).2.1
+  have hb := scalar_conversion_context_outcome C (.integer signed256) S []
+    (T := T) (R := R) (σ := .rational (Q.ofInt (-1)))
+    (d := .const rfl rfl rfl)
+    ⟨.binop (op := .sub) rfl (.num 1) (.num 2) rfl, rfl⟩ rfl
+    (t := .val .int (.simple (.lit (-1) rfl))) rational_difference_synth rfl rfl rfl .nil ho
+  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, ctx, decl, ident⟩
+  · cases empty
+  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
+    rw [name] at ctx decl ident
+    exact ⟨ctx, decl, ident⟩
+
 /-- A uint8 local initializes a uint256 declaration through actual widening. -/
 example : ∃ d, StmtD.inferSimple S (k := .body) [("n", .int IntTy.u8)]
     (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
