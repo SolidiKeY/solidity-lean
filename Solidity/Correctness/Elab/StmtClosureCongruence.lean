@@ -354,11 +354,11 @@ theorem entryPrefixK_eq {α : Type} (s : RawStmt) (next : RawStmt → ElabM α) 
   funext ordered
   congr 1
   funext retention
-  cases ordered <;> simp only [bind_assoc, pure_bind, bind_pure]
+  cases ordered <;> simp only [bind_assoc, pure_bind]
   all_goals try rfl
   · rename_i f args
     generalize entryValue (entryBuiltin C (.call f args)) = dispatched
-    split <;> (try split) <;> simp only [bind_assoc, pure_bind, bind_pure]
+    split <;> (try split) <;> simp only [bind_assoc]
     all_goals try rfl
     congr 1
     funext Γ
@@ -378,7 +378,7 @@ theorem entryPrefixK_eq {α : Type} (s : RawStmt) (next : RawStmt → ElabM α) 
     funext converted
     by_cases found : (lookupBy e C.errors).isNone = true
     · rw [if_pos found, if_pos found]
-      simp only [bind_assoc, pure_bind, bind_pure]
+      simp only [bind_assoc, pure_bind]
       congr 1
       funext Γ
       split <;> simp only [pure_bind] <;> rfl
@@ -386,8 +386,8 @@ theorem entryPrefixK_eq {α : Type} (s : RawStmt) (next : RawStmt → ElabM α) 
       congr 1
       funext total
       cases converted <;> cases total <;> cases hs : (retention.selfFrame || retention.retainFailureData) <;>
-        simp only [hs, Bool.false_eq_true, ↓reduceIte,
-          RawStmt.requireWith, bind_assoc, pure_bind, bind_pure] <;> rfl
+        simp only [Bool.false_eq_true, ↓reduceIte,
+          RawStmt.requireWith, bind_assoc, pure_bind] <;> rfl
 
 /-- The earlier guards and callbacks, with a continuation at the tuple boundary. -/
 def entryGuarded (rc : ElabRec C) (s : RawStmt)
@@ -428,6 +428,7 @@ def entryGuarded (rc : ElabRec C) (s : RawStmt)
   | _ => pure ()
   entryPrefixK C s next
 
+omit [FreshNames] in
 private theorem entry_map_count (f : RawExpr → Except String RawExpr) (s out : RawStmt)
     (run : s.mapExprsM f = .ok out) :
     ElabLoopMeasure.stmtCount out = ElabLoopMeasure.stmtCount s := by
@@ -435,6 +436,7 @@ private theorem entry_map_count (f : RawExpr → Except String RawExpr) (s out :
   rw [run] at h
   exact Except.ok.inj h
 
+omit [FreshNames] in
 /-- Named ordering bounds the entire statement, retaining nested blocks. -/
 theorem entryNamed_bounds (funs : List (Name × FunDecl)) (s out : RawStmt)
     (run : s.mapExprsM (RawExpr.orderNamed funs) = .ok out) :
@@ -464,12 +466,14 @@ private theorem entryCustomErrors_count (self : Bool) (s : RawStmt) :
       cases self <;> cases total <;> cases converted <;> exact ElabControlProof.obs_pure rfl
   all_goals exact ElabControlProof.obs_pure rfl
 
+omit [FreshNames] in
 private theorem entryBuiltin_shape (s : RawStmt) :
     (entryBuiltin C s).blocks = s.blocks ∧
       ElabLoopMeasure.stmtCount (entryBuiltin C s) = ElabLoopMeasure.stmtCount s := by
   unfold entryBuiltin
   split <;> (try split) <;> exact ⟨rfl, rfl⟩
 
+omit [FreshNames] in
 private theorem entryValue_shape (s : RawStmt) :
     (entryValue s).blocks = s.blocks ∧
       ElabLoopMeasure.stmtCount (entryValue s) = ElabLoopMeasure.stmtCount s := by
