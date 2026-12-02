@@ -92,4 +92,58 @@ example (rc : ElabRec contract) (f : String) (args : List RawExpr)
     Prod.fst <$> elabCallRetWithTraceV2 contract rc f args res w targets ctor fresh self =
       elabCallRetWith contract rc f args res w targets ctor fresh self :=
   elabCallRetWithTraceV2_erase contract rc f args res w targets ctor fresh self
+
+/-- A nonrecursive shared callee, with no parameter or return allocation. -/
+private def sharedContract : Contract :=
+  { vars := [], funs := [("plain", { params := [], body := [] })] }
+private def sharedCallbacks : ElabRec sharedContract :=
+  { (default : ElabRec sharedContract) with
+    elabStmtsP := fun _ => fun sc st m =>
+      if sc.top || st.2 != 7 then .error "wrong shared entry"
+      else .ok (([], (st.1, st.2 + 2)), m) }
+
+/- First entry records the start; repeated entry reuses it but restores the
+later caller counter on exit. Neither call manufactures a recursive event.
+This checks the observable memo protocol, not compiled cache hit identity. -/
+#guard
+  let sc : ElabScope := { funs := sharedContract.funs }
+  let key := calleeKey "plain" false sc
+  match elabCallRetWithTraceV2 sharedContract sharedCallbacks "plain" [] none
+      256 false false false false sc ([], 7) memo with
+  | .ok (((_, none), st), m) =>
+      st.2 == 9 && m.starts == (key, 7) :: memo.starts &&
+      (match elabCallRetWithTraceV2 sharedContract sharedCallbacks "plain" [] none
+          256 false false false false sc ([], 20) m with
+       | .ok (((_, none), final), finalMemo) =>
+           decide (final = ([], 20)) && finalMemo.starts == m.starts
+       | _ => false)
+  | _ => false
+
+/- An occurrence consumer starts with an original wrapper execution, obtains an
+actual trace witness, decomposes its memo protocol, and transfers the resulting
+core execution back through erasure. No event header is supplied as a premise. -/
+example (rc : ElabRec contract) (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (targets ctor fresh self : Bool)
+    (sc : ElabScope) (st finalSt : ECtx × Nat) (memo finalMemo : CallMemo)
+    (out : CallResult contract)
+    (h : elabCallRetWith contract rc f args res w targets ctor fresh self sc st memo =
+      .ok ((out, finalSt), finalMemo)) :
+    ∃ (entry : Option Nat × Nat) (inside : ECtx × Nat) (entered : CallMemo)
+        (coreSt : ECtx × Nat) (coreMemo : CallMemo),
+      CallMemo.enter
+        (!ctor && !targets && sc.recs.all (·.name != f) && !isRecursiveC contract f &&
+          ((sc.funs.find? (·.1 == f)).map (·.2.endsWithCall)).getD false)
+        f (self || sc.selfFrame) sc st memo = .ok ((entry, inside), entered) ∧
+      elabCallRetCore contract rc f args res w targets ctor fresh self sc inside entered =
+        .ok ((out, coreSt), coreMemo) ∧
+      CallMemo.leave entry sc coreSt coreMemo = .ok (((), finalSt), finalMemo) := by
+  obtain ⟨event, traced⟩ :=
+    (elabCallRetWith_eq_ok_iff_traceV2 contract rc f args res w targets ctor fresh self
+      sc st finalSt memo finalMemo out).mp h
+  obtain ⟨entry, inside, entered, coreSt, coreMemo, enter, core, leave⟩ :=
+    (elabCallRetWithTraceV2_eq_ok_iff contract rc f args res w targets ctor fresh self
+      sc st finalSt memo finalMemo (out, event)).mp traced
+  exact ⟨entry, inside, entered, coreSt, coreMemo, enter,
+    (elabCallRetCore_eq_ok_iff_traceV2 contract rc f args res w targets ctor fresh self
+      sc inside coreSt entered coreMemo out).mpr ⟨event, core⟩, leave⟩
 end Solidity.Examples.ElabTotal.CallFrameIntegrationV2

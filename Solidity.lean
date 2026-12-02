@@ -192,11 +192,13 @@ import Solidity.Backend.CompilerTotalWideMemoryLoopScopes
 import Solidity.Backend.CompilerTotalWideMemoryLoops
 import Solidity.Backend.CompilerTotalWideObjects
 import Solidity.Backend.CompilerTotalWideReferenceArrays
+import Solidity.Backend.CompilerTotalWideStructural
 import Solidity.Backend.CompilerTotalWideStructuralAliasState
 import Solidity.Backend.CompilerTotalWideStructuralCalls
 import Solidity.Backend.CompilerTotalWideStructuralCallsBase
 import Solidity.Backend.CompilerTotalWideStructuralCallsConverse
 import Solidity.Backend.CompilerTotalWideStructuralCallsHeight
+import Solidity.Backend.CompilerTotalWideStructuralCallsNormalize
 import Solidity.Backend.CompilerTotalWideStructuralCallsRecognition
 import Solidity.Backend.CompilerTotalWideStructuralCallsSelectors
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
@@ -220,6 +222,7 @@ import Solidity.Backend.CompilerTotalWideStructuralCoreSelectors
 import Solidity.Backend.CompilerTotalWideStructuralCoreSources
 import Solidity.Backend.CompilerTotalWideStructuralCoreSyntax
 import Solidity.Backend.CompilerTotalWideStructuralCoreTotal
+import Solidity.Backend.CompilerTotalWideStructuralCoverage
 import Solidity.Backend.CompilerTotalWideStructuralFixed
 import Solidity.Backend.CompilerTotalWideStructuralFixedRecognition
 import Solidity.Backend.CompilerTotalWideStructuralFixedSyntax
@@ -1126,6 +1129,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.JumpFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.LocalCoordinates
 import Solidity.Backend.Passes.Bytes.FullMachine.LocalFrame
 import Solidity.Backend.Passes.Bytes.FullMachine.LocalFrameBase
+import Solidity.Backend.Passes.Bytes.FullMachine.LocalInputStoreRead
 import Solidity.Backend.Passes.Bytes.FullMachine.LoopTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.Memory
 import Solidity.Backend.Passes.Bytes.FullMachine.MemoryReads
@@ -2211,6 +2215,8 @@ import Solidity.Calculus.UpdateRules
 import Solidity.Calculus.VisitedSet
 import Solidity.Calculus.WalkSyntax
 import Solidity.Calculus.WkOver
+import Solidity.Controls.ImportClosure
+import Solidity.Controls.OffPath
 import Solidity.Correctness.Elab.AbiDecodeCongruence
 import Solidity.Correctness.Elab.CallExternalDispatch
 import Solidity.Correctness.Elab.CallInternalDispatch
@@ -2220,6 +2226,7 @@ import Solidity.Correctness.Elab.Congruence
 import Solidity.Correctness.Elab.HashCongruence
 import Solidity.Correctness.Elab.HoistArithmeticCongruence
 import Solidity.Correctness.Elab.HoistArrayCongruence
+import Solidity.Correctness.Elab.HoistArrayMeasure
 import Solidity.Correctness.Elab.HoistBasicCongruence
 import Solidity.Correctness.Elab.HoistBranchCongruence
 import Solidity.Correctness.Elab.HoistCongruence
@@ -2376,6 +2383,8 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Assign
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Base
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Rational
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Tuple
@@ -4025,9 +4034,12 @@ import Solidity.Source.Agreement.PrimitiveSlotAssign
 import Solidity.Source.Agreement.PrimitiveSlotReverse
 import Solidity.Source.Agreement.PrimitiveTypes
 import Solidity.Source.AssumptionV2.Execution
+import Solidity.Source.AssumptionV2.LoopTraversal
+import Solidity.Source.AssumptionV2.ModifierTraversal
 import Solidity.Source.AssumptionV2.Provenance
 import Solidity.Source.AssumptionV2.Recursive
 import Solidity.Source.AssumptionV2.Stability
+import Solidity.Source.AssumptionV2.StatementTraversal
 import Solidity.Source.AssumptionV2.Syntax
 import Solidity.Source.AssumptionV2.Traversal
 import Solidity.Source.Calldata
