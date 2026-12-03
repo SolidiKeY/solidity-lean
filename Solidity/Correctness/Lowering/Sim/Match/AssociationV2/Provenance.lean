@@ -472,7 +472,7 @@ elab "provenance_post_prefix" : tactic => withMainContext do
     throwError "expected EventPost"
   let action := target.getAppArgs.back!.headBeta.consumeMData
   unless action.isAppOf ``Bind.bind do
-    throwError "no exposed bind; preserve opaque action"
+    throwError "no exposed bind; preserve callback body"
   let args := action.getAppArgs
   let prior := args[args.size - 2]!
   let next := args.back!
@@ -495,8 +495,18 @@ elab "provenance_post_split" : tactic => withMainContext do
   let action := target.getAppArgs.back!.headBeta.consumeMData
   let isMatch := (← matchMatcherApp? action).isSome
   unless action.isAppOf ``ite || action.isAppOf ``dite || isMatch do
-    throwError "no outer conditional/matcher; preserve opaque action"
+    throwError "no outer conditional/matcher; preserve callback body"
   evalTactic (← `(tactic| split))
+
+-- Share the same guarded traversal across parameter, return and dispatch paths.
+macro "provenance_post_walk" rule:ident : tactic =>
+  `(tactic| repeat' first
+    | apply $rule
+    | provenance_post_let
+    | provenance_post_prefix
+    | apply eventPost_throw
+    | (apply eventPost_pure; intro ev he; cases he)
+    | provenance_post_split)
 
 /-- Every fresh event from the callback-parametric core retains its reader,
 frame input and actual lowering computation. No linkage or totality premise
@@ -604,55 +614,23 @@ theorem core_event_input_links
         clear_value finish
         -- No loop definitions are unfolded: prefixes return arbitrary values
         -- into the shared proven finish continuation.
-        repeat' first
-          | apply hf
-          | provenance_post_let
-          | provenance_post_prefix
-          | apply eventPost_throw
-          | provenance_post_split
+        provenance_post_walk hf
       clear_value params
       have ha : ∀ u, EventPost sc Q (arity u) := by as_aux_lemma =>
         intro u
         simp -zeta only [arity]
-        repeat' first
-          | apply hp
-          | provenance_post_let
-          | provenance_post_prefix
-          | apply eventPost_throw
-          | provenance_post_split
+        provenance_post_walk hp
       clear_value arity
-      repeat' first
-        | apply ha
-        | provenance_post_let
-        | provenance_post_prefix
-        | apply eventPost_throw
-        | provenance_post_split
+      provenance_post_walk ha
     clear_value selected
-    repeat' first
-      | apply hs
-      | provenance_post_let
-      | provenance_post_prefix
-      | apply eventPost_throw
-      | provenance_post_split
+    provenance_post_walk hs
   clear_value named
   have hd : ∀ u, EventPost sc Q (dispatchCont u) := by as_aux_lemma =>
     intro u
     simp -zeta only [dispatchCont]
-    repeat' first
-      | apply hn
-      | provenance_post_let
-      | provenance_post_prefix
-      | apply eventPost_throw
-      | (apply eventPost_pure; intro ev he; cases he)
-      | provenance_post_split
+    provenance_post_walk hn
   clear_value dispatchCont
-  repeat' first
-    | apply hd
-    | provenance_post_let
-    | provenance_post_prefix
-    | apply eventPost_throw
-    | (apply eventPost_pure; intro ev he; cases he)
-    | provenance_post_split
+  provenance_post_walk hd
 
 
 /-- Transfer the proved input links and lowering computation through the memo wrapper.
