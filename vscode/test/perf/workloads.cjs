@@ -86,13 +86,13 @@ function discoverWorkloads(repository=path.resolve(__dirname,'../../..'),perf=__
   const catalog=JSON.parse(fs.readFileSync(regular(perf,'workload-manifest.json'),'utf8'));
   shape(catalog,['schemaVersion','corpusRevision','fragments'],'catalog');assert.equal(catalog.schemaVersion,1,'unknown catalog version');assert.equal(catalog.corpusRevision,baseline.corpusRevision,'baseline revision');
   assert.ok(Array.isArray(catalog.fragments),'fragment list required');
-  const rows=[],families=new Set(),inputs=new Set(),declared=new Set();
+  const rows=[],families=new Set(),inputs=new Set(),mains=new Set(),declared=new Set();
   for(const item of catalog.fragments){
     shape(item,['family','path','sha256'],'fragment reference');assert.match(item.family??'',/^[A-Za-z][A-Za-z0-9]*$/,'family name');assert.ok(!families.has(item.family),'duplicate family');families.add(item.family);
     assert.equal(item.path,'workload-corpus/'+item.family+'.json','canonical fragment path');hash(item.sha256);
     const bytes=fs.readFileSync(regular(perf,item.path));assert.equal(corpus.sha256(bytes),item.sha256,'fragment hash');
     const fragment=JSON.parse(bytes);shape(fragment,['schemaVersion','family','workloads'],'fragment');assert.equal(fragment.schemaVersion,1,'unknown fragment version');assert.equal(fragment.family,item.family);assert.ok(Array.isArray(fragment.workloads),'workload list');
-    for(const row of fragment.workloads){assert.ok(!inputs.has(row.input),'duplicate workload input');inputs.add(row.input);const closure=checkRow(row,baseline,repository,item.family);for(const s of closure.values())if(s.source.root==='workload')declared.add(s.file);rows.push(row);}
+    for(const row of fragment.workloads){assert.ok(!inputs.has(row.input),'duplicate workload input');inputs.add(row.input);const main=refKey(row.workload.source);assert.ok(!mains.has(main),'duplicate workload main source');mains.add(main);const closure=checkRow(row,baseline,repository,item.family);for(const s of closure.values())if(s.source.root==='workload')declared.add(s.file);rows.push(row);}
   }
   assert.deepEqual(inventory(path.join(repository,roots.workload)).sort(),[...declared].sort(),'undeclared workload sources');
   const result=freeze({repository,baseline,provenance,catalog,rows});catalogs.add(result);return result;
@@ -123,6 +123,20 @@ function resolveNode(index,reference,closure){
   assert.deepEqual(index.nodeRange(node),reference.range,'stale UTF-16 range');
   assert.deepEqual(index.nameRange(node),reference.nameRange,'stale UTF-16 name range');
   assert.ok(reference.range&&reference.nameRange,'missing source ranges');return node;
+}
+// Conservative body-use check: a guard or identity return is not an operation.
+// This is structural source evidence, never proof that the operation executes.
+function meaningfulUse(index,node,fn){
+  for(let p=index.parents.get(node);p&&p!==fn;p=index.parents.get(p)){
+    if(p.nodeType==='Assignment'){
+      let left=p.leftHandSide;while(left?.nodeType==='IndexAccess')left=left.baseExpression;
+      return contains(index,p.rightHandSide,node)&&index.declarations.get(left?.referencedDeclaration)?.stateVariable===true;
+    }
+    if(p.nodeType==='Return')return p.expression!==node&&['BinaryOperation','UnaryOperation'].includes(p.expression?.nodeType);
+    if(p.nodeType==='FunctionCall')return p.expression?.nodeType==='MemberAccess'&&['transfer','send'].includes(p.expression.memberName)&&p.arguments.some(a=>contains(index,a,node));
+    if(['IfStatement','Conditional','WhileStatement','ForStatement','DoWhileStatement'].includes(p.nodeType))return false;
+  }
+  return false;
 }
 function literal(parameter,value){
   const sourceType=parameter.typeDescriptions?.typeString;
@@ -161,6 +175,8 @@ function bindWorkload(selection,index){
   assert.equal(call.nodeType,'FunctionCall');assert.equal(call.expression?.referencedDeclaration,fn.id,'scenario declaration binding');
   assert.ok(!call.names?.length&&call.arguments.length===fn.parameters.parameters.length,'positional scenario binding required');
   assert.ok(!contains(index,fn,call),'recursive scenario binding refused');
+  const statement=index.parents.get(call),callerBody=index.parents.get(statement),caller=index.parents.get(callerBody);
+  assert.ok(statement?.nodeType==='ExpressionStatement'&&statement.expression===call&&callerBody?.nodeType==='Block'&&caller?.nodeType==='FunctionDefinition'&&caller.body===callerBody&&!caller.modifiers?.length,'literal binding requires a direct modifier-free caller statement');
   const params=fn.parameters.parameters;assert.ok(params.length,'literal-bound scenario parameters required');
   const arguments_=params.map((p,i)=>{assert.ok(p.name&&index.nameRange(p),'visible parameter declaration required');return {...literal(p,call.arguments[i]),modelName:'p'+i,sourceName:p.name,sourceType:p.typeDescriptions.typeString,paramIndex:i};});
   const used=new Set(),operations=new Set();
@@ -174,11 +190,11 @@ function bindWorkload(selection,index){
     assert.ok(params.includes(parameter),'wrong scenario parameter declaration');
     assert.ok(!operation.names?.length&&operation.arguments.length===target.parameters.parameters.length,'positional original binding required');
     assert.ok(operation.expression.nodeType==='Identifier'||(operation.expression.nodeType==='MemberAccess'&&operation.expression.expression?.nodeType==='Identifier'),'nested or transformed operation receiver refused');
-    for(const [i,a] of operation.arguments.entries()){if(a.nodeType==='Identifier')assert.ok(params.some(p=>p.id===a.referencedDeclaration),'unbound operation argument');else literal(target.parameters.parameters[i],a);}
+    for(const [i,a] of operation.arguments.entries()){if(a.nodeType==='Identifier'){const p=params.find(p=>p.id===a.referencedDeclaration);assert.ok(p,'unbound operation argument');assert.equal(p.typeDescriptions.typeString,target.parameters.parameters[i].typeDescriptions.typeString,'unsupported operand transformation');}else literal(target.parameters.parameters[i],a);}
     const argument=operation.arguments[link.argumentIndex],targetParameter=target.parameters.parameters[link.argumentIndex];
     assert.ok(argument?.nodeType==='Identifier'&&argument.referencedDeclaration===parameter.id,'direct declaration-ID dataflow required');
     assert.equal(parameter.typeDescriptions.typeString,targetParameter.typeDescriptions.typeString,'unsupported operand transformation');
-    assert.ok(index.allNodes.some(n=>n.nodeType==='Identifier'&&n.referencedDeclaration===targetParameter.id&&contains(index,target.body,n)),'ignored original argument');
+    assert.ok(index.allNodes.some(n=>n.nodeType==='Identifier'&&n.referencedDeclaration===targetParameter.id&&contains(index,target.body,n)&&meaningfulUse(index,n,target)),'ignored or guard-only original argument');
     used.add(parameter);
   }
   assert.equal(used.size,params.length,'ignored scenario parameters');

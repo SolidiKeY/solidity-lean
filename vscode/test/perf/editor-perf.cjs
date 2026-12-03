@@ -203,10 +203,11 @@ function viewEvidence(index,fn,row){
   }
   return {arguments:arguments_,storage:{label:'Initial storage',value:fields.length?undefined:storage,children:fields},annotations};
 }
-async function run({prepared=false,workloads=false,only}={}){
+async function run({prepared=false,workloads=false,only,repositoryRoot=root,perfRoot=path.join(repositoryRoot,'vscode/test/perf'),backendRoot=repositoryRoot}={}){
+  const root=repositoryRoot,corpus=path.join(root,'Solidity/Examples/Benchmark');
 
   assert.ok(!(prepared&&workloads),'--workloads and --prepared are separate modes');
-  const began=performance.now(),workloadDiscovery=workloads?discoverWorkloads():null,discovery=workloadDiscovery?{manifest:workloadDiscovery.baseline,provenance:workloadDiscovery.provenance}:prepared?discoverPrepared():null;
+  const began=performance.now(),workloadDiscovery=workloads?discoverWorkloads(root,perfRoot):null,discovery=workloadDiscovery?{manifest:workloadDiscovery.baseline,provenance:workloadDiscovery.provenance}:prepared?discoverPrepared(root,perfRoot):null;
   if(discovery)console.error(JSON.stringify({kind:'prepared-discovery',mapping:discovery.manifest.inputs,provenance:discovery.provenance,acceptance:'Preparatory only; injected backend transport evidence is not native verification or original-corpus equivalence'}));
   assert.ok(!only||prepared||workloads,'--input requires --prepared or --workloads');
   const selected=workloadDiscovery?selectWorkloads(workloadDiscovery,only).map(w=>({file:w.sourceFile,workload:w})):discovery?selectPrepared(discovery,only):null;
@@ -223,7 +224,7 @@ async function run({prepared=false,workloads=false,only}={}){
   let recording=false;
   const measure=async(name,action)=>{const start=performance.now();const result=await action();if(recording)samples[name].push(performance.now()-start);return result;};
   try{
-    await request('initialize',{rootUri:pathToFileURL(root).href,capabilities:{},initializationOptions:{settings:{automaticVerification:'never',workers:1}}});
+    await request('initialize',{rootUri:pathToFileURL(root).href,capabilities:{},initializationOptions:{backendPath:backendRoot,settings:{...(workloads?{projectRoot:root}:{}),automaticVerification:'never',workers:1}}});
     rpc.notify('initialized',{});
     startupMs=performance.now()-began;
     // Attribute edit overhead without replacing any work or changing its endpoint.

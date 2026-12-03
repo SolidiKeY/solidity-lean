@@ -42,6 +42,7 @@ test('actual pinned compiler authenticates imported operation, scalar literal an
 test('catalog refuses duplicate/unknown records, altered baseline identity, paths, hashes and undeclared sources',async t=>{
   const f=fixture(t),{row}=await record(f);
   publish(f,[row,row]);assert.throws(()=>discoverWorkloads(f.root,f.perf),/duplicate workload/);
+  const duplicateMain=structuredClone(row);duplicateMain.input='Solidity/Examples/Benchmark/Counter.lean';publish(f,[row,duplicateMain]);assert.throws(()=>discoverWorkloads(f.root,f.perf),/duplicate workload main/);
   const mutations=[r=>r.input='unknown',r=>r.baseline.inputSha256='0'.repeat(64),r=>r.originalEquivalence=true,r=>r.workload.source.path='../escape.sol',r=>r.workload.source.root='unknown',r=>r.sources[0].sha256='0'.repeat(64),r=>r.sources.pop(),r=>r.sources.push(r.sources[0]),r=>r.sources[0].source.path='/tmp/escape.sol',r=>r.scenario.definition.source=r.sources[1].source];
   for(const mutate of mutations){const bad=structuredClone(row);mutate(bad);publish(f,[bad]);assert.throws(()=>discoverWorkloads(f.root,f.perf));}
   publish(f,[row]);const extra=path.join(path.dirname(f.source),'Extra.sol');fs.writeFileSync(extra,'contract Extra {}');assert.throws(()=>discoverWorkloads(f.root,f.perf),/undeclared workload/);fs.unlinkSync(extra);
@@ -62,9 +63,10 @@ test('compiler identities, overloads, UTF-8/UTF-16 spans, URI, dataflow and miss
 
 test('real compiler scenarios refuse reassignment, guards, modifiers, padding and transformations',async t=>{
   const f=fixture(t),base=f.text;
-  for(const body of ['x = 99; target.set(x);','if (false) target.set(x);','target.set(x + 1);','target.set(99);','target.set(x); scenario(x);']){
+  for(const body of ['x = 99; target.set(x);','if (false) target.set(x);','target.set(x + 1);','target.set(99);','target.set(x); scenario(x);','target.set(x++);']){
     f.text=base.replace('target.set(x);',body);fs.writeFileSync(f.source,f.text);const r=await record(f);assert.throws(()=>bindWorkload(selection(f,r.row),r.index));
   }
+  f.text=base.replace('scenario(7);','if (false) scenario(7);');fs.writeFileSync(f.source,f.text);const unreachable=await record(f);assert.throws(()=>bindWorkload(selection(f,unreachable.row),unreachable.index),/direct modifier-free caller/);
   f.text=base.replace('function scenario','modifier never() { if (false) _; } function scenario').replace('scenario(uint x) public','scenario(uint x) public never');fs.writeFileSync(f.source,f.text);const r=await record(f);assert.throws(()=>bindWorkload(selection(f,r.row),r.index),/modifiers unsupported/);
 });
 test('address zero, one and max160 are bounded but remain refused without truthful UI; dynamic conversions refused',async t=>{
@@ -99,6 +101,20 @@ test('real LSP and workload view preserve URI/version ownership and edited-snaps
     ui.invalidate();assert.equal(ui.snapshot().decorations.length,0);
     rpc.notify('textDocument/didChange',{textDocument:{uri,version:2},contentChanges:[{text:f.text+'\n'}]});
     await request('textDocument/documentSymbol',{textDocument:{uri,version:2}});assert.throws(()=>bindWorkload(s,doc.index),/snapshot mismatch/);
+    rpc.notify('textDocument/didChange',{textDocument:{uri,version:3},contentChanges:[{text:f.text}]});
+    await request('textDocument/documentSymbol',{textDocument:{uri,version:3}});bindWorkload(s,doc.index);
+    const dependency=path.join(f.perf,'fixtures/SimpleStorage.sol'),dependencyUri=pathToFileURL(dependency).href;
+    rpc.notify('textDocument/didOpen',{textDocument:{uri:dependencyUri,version:1,languageId:'solidity',text:fs.readFileSync(dependency,'utf8')+'\n'}});
+    await request('textDocument/documentSymbol',{textDocument:{uri,version:3}});
+    assert.throws(()=>bindWorkload(s,doc.index),/snapshot mismatch/);
+    rpc.notify('textDocument/didClose',{textDocument:{uri:dependencyUri}});
     rpc.notify('textDocument/didClose',{textDocument:{uri}});
   }finally{ui?.dispose();await request('shutdown',{});rpc.close();server.peer.close();incoming.destroy();outgoing.destroy();}
+});
+
+// Opt-in measured smoke preserves the real strict budgets and 20 trials. It is
+// deliberately separate from correctness tests and is never full DP3 acceptance.
+if(process.env.WORKLOAD_RUNNER_SMOKE==='1')test('full preparatory workload runner smoke (all eight features, twenty measurements)',async t=>{
+  const f=fixture(t),r=await record(f);publish(f,[r.row]);
+  await require('./editor-perf.cjs').run({workloads:true,only:input,repositoryRoot:f.root,backendRoot:repository});
 });
