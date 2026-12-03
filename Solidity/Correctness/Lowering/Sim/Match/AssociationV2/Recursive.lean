@@ -67,6 +67,170 @@ theorem recursive_declaration {b : Body} {u : Emitted} {alias : Name}
   subst c
   exact bound.lookup
 
+namespace Candidate
+
+/-- A candidate with the same declaration in scope and contract. The recursive
+call is in an unreachable modifier tail; no execution of recursion is claimed. -/
+def returnModifier : ModApp :=
+  { name := "m", params := [], args := [],
+    body := [.ret none, .call (.name "f") [], .hole] }
+def modifiedDeclaration : FunDecl :=
+  { Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration with
+    mods := [returnModifier] }
+def modifiedC : Solidity.Contract :=
+  { vars := [], funs := [("f", modifiedDeclaration)] }
+def modifierParts : Source.Syn (.list (.part false)) :=
+  .cons (.modifier "m" .none false none (.some (.block
+    (.cons (.stmtItem (.returnStmt .none))
+      (.cons (.stmtItem (.simpleStmt (.exprStmt
+        (.call (.ident "f") (.positional .nil)))) )
+        (.cons (.stmtItem (.simpleStmt (.exprStmt (.ident "_")))) .nil)))))) .nil
+
+theorem modified_callees : modifiedDeclaration.callees = ["f"] := by
+  simp [FunDecl.callees, modifiedDeclaration, returnModifier,
+    Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration,
+    RawStmt.calleesList, RawStmt.flatMapDeep, RawStmt.exprs, RawExpr.callees]
+
+theorem modified_valueCallees : modifiedDeclaration.valueCallees modifiedC = [] := by
+  simp [FunDecl.valueCallees, modifiedC, modifiedDeclaration, returnModifier,
+    Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration,
+    FunDecl.callees, RawStmt.calleesList, RawStmt.flatMapDeep, RawStmt.exprs,
+    RawExpr.callees]
+
+theorem classified : isRecursiveC modifiedC "f" = true := by
+  change (reachableBy (fun d => d.callees ++ d.valueCallees modifiedC)
+    [("f", modifiedDeclaration)] "f").contains "f" = true
+  simp only [reachableBy, Semantics.lookupBy, List.length_cons, List.length_nil,
+    ↓reduceIte, Option.map_some, Option.getD_some, apply_ite, modified_callees,
+    modified_valueCallees, List.append_nil]
+  rw [Std.Range.forIn_eq_forIn_range']
+  rfl
+
+private def sourceFunction : Source.Syn (.part false) :=
+  .function (.ident "f") .nil (some .internal) none
+    (.cons (.modInv ⟨"m", []⟩ (.some (.positional .nil))) .nil)
+    false none .nil (.some (.block .nil))
+private def sourceModifierNode : Source.Syn (.part false) :=
+  match modifierParts with
+  | .cons m _ => m
+  | .nil => .modifier "m" .none false none .none
+private def sourceParts : Source.Syn (.list (.part false)) :=
+  .cons sourceModifierNode (.cons sourceFunction .nil)
+private def sourceUnit : Source.Syn .unit :=
+  .unit (.cons (.contract false "C" .none .nil sourceParts) .nil)
+private def sourceDecl : Source.Decl := ⟨.function, "f", some "C", false, sourceFunction⟩
+private def modifierDecl : Source.Decl := ⟨.modifier, "m", some "C", false, sourceModifierNode⟩
+private def sourceEnv : Source.Env :=
+  ⟨[⟨.contract, "C", none, true, .contract false "C" .none .nil sourceParts⟩,
+    modifierDecl, sourceDecl]⟩
+private def sourceResolution : Source.Resolution :=
+  ⟨sourceUnit, sourceEnv, .legacy,
+    Source.Settings.coder { pipeline := .legacy } sourceUnit⟩
+private theorem source_resolve : Source.resolveUnit { pipeline := .legacy } sourceUnit =
+    sourceResolution := by
+  simp only [Source.resolveUnit, Source.Syn.env, Source.Syn.decls, sourceUnit,
+    Source.Syn.collect, sourceParts, sourceFunction, sourceModifierNode, modifierParts]
+  rfl
+private theorem source_bases : sourceEnv.bases "C" = [] := by
+  change (Source.inheritPaths (.nil : Source.Syn (.list .inherit))).map
+    (fun p => p.tail.getLast?.getD p.head) = []
+  rw [Source.inheritPaths]
+  · rfl
+  · intro c x xs hc hh; cases Source.Cat.list.inj hc; cases hh
+  · intro p a hc _; cases hc
+private theorem source_linearize : sourceEnv.linearize "C" = some ["C"] := by
+  change sourceEnv.linearizeF 4 "C" = some ["C"]
+  rw [Source.Env.linearizeF, source_bases]
+  rfl
+private def functionFrame := (sourceDecl.frame? sourceEnv).get (by rfl)
+private def modifierFrame := (modifierDecl.frame? sourceEnv).get (by rfl)
+private theorem function_infer :
+    (Source.ItemsD.infer (functionFrame.ctx sourceEnv sourceDecl.scope)
+      functionFrame.locals functionFrame.body).isSome = true := by rfl
+private theorem modifier_infer :
+    (Source.ItemsD.infer (modifierFrame.ctx sourceEnv modifierDecl.scope)
+      modifierFrame.locals modifierFrame.body).isSome = true := by rfl
+
+private theorem function_mods :
+    (Source.elabMods sourceEnv sourceDecl functionFrame sourceDecl.modInvs.invList).isSome =
+      true := by
+  have hm : sourceEnv.modifierAt (some "C") ⟨"m", []⟩ = some (modifierDecl, []) := by
+    simp only [Source.Env.modifierAt, Source.Env.lookupPath, Source.Env.lookup,
+      source_linearize]
+    rfl
+  have hi : sourceDecl.modInvs.invList = [(⟨"m", []⟩, .some (.positional .nil))] := by
+    rw [show sourceDecl.modInvs =
+      .cons (.modInv ⟨"m", []⟩ (.some (.positional .nil))) .nil from rfl,
+      Source.Syn.invList, Source.Syn.invList]
+  rw [hi, Source.elabMods, Source.elabMods]
+  dsimp only [Bind.bind, Option.bind]
+  split
+  next m ps he =>
+    have eq : (m, ps) = (modifierDecl, []) := Option.some.inj (he.symm.trans hm)
+    cases eq
+    rfl
+  next he =>
+    change sourceEnv.modifierAt (some "C") ⟨"m", []⟩ = none at he
+    rw [hm] at he; cases he
+private theorem modifier_body : (Source.elabBody sourceEnv modifierDecl).isSome = true :=
+  Solidity.Lowering.P9.InferenceCuts.body_some _ _ modifierFrame rfl modifier_infer
+    (by rw [show modifierDecl.modInvs = .nil from rfl, Source.Syn.invList])
+private theorem function_body : (Source.elabBody sourceEnv sourceDecl).isSome = true := by
+  have hf : sourceDecl.frame? sourceEnv = some functionFrame := rfl
+  have hi := function_infer
+  have hm := function_mods
+  unfold Source.elabBody
+  split
+  next he => rw [he] at hf; cases hf
+  next f he =>
+    have same : f = functionFrame := Option.some.inj (he.symm.trans hf)
+    subst f
+    split
+    next he => rw [he] at hi; cases hi
+    next after derivation he =>
+      split
+      next he => rw [he] at hm; cases hm
+      next mods hmods he => rfl
+private theorem source_elaborates : Source.elaborates sourceEnv = true := by
+  have hb : (Source.elabBaseArgs sourceEnv "C").isSome = true :=
+    Solidity.Lowering.P9.InferenceCuts.base_some _ _
+      (by rw [show sourceEnv.inheritOf "C" = .nil from rfl, Source.Syn.inheritList]) rfl
+  change ((true && ((Source.elabBody sourceEnv modifierDecl).isSome && ((Source.elabBody sourceEnv sourceDecl).isSome && true))) &&
+    true && ((Source.elabBaseArgs sourceEnv "C").isSome && true)) = true
+  rw [modifier_body, function_body, hb]
+  rfl
+
+/-- The actual binding producer succeeds on the same declaration used by the
+recursive caller candidate. This supplies binding, not caller/event success. -/
+theorem binding_exists : ∃ s : BindingOutput,
+    Total.Version.CalleeBinding.fromFunctions Total.Decode.tablesS []
+      { pipeline := .legacy } "C" modifierParts modifiedC.funs 0 = some s := by
+  unfold Total.Version.CalleeBinding.fromFunctions
+  rw [show Total.Decode.Callee.withFunctions Total.Decode.tablesS [] "C" modifierParts
+      modifiedC.funs = some sourceUnit by
+    simp only [Total.Decode.Callee.withFunctions, modifiedC, modifiedDeclaration,
+      emptyDeclaration, returnModifier, Total.Decode.Callee.functionParts,
+      Total.Decode.Callee.fromMetadata, Total.Decode.Callee.functionDecl,
+      Total.Decode.Callee.modifiers, Total.Decode.Calls.exprs,
+      Total.Decode.Callee.ordinaryVisibility, Total.Decode.Callee.signature,
+      Total.Decode.Tables.WithExpr.items, Total.Decode.Callee.ordinaryNode,
+      Option.bind_eq_bind, Option.bind_some, Option.pure_def,
+      Total.Decode.Callee.appendParts, modifierParts, sourceUnit, sourceParts,
+      sourceModifierNode, sourceFunction]
+    rfl]
+  simp only [Option.bind_eq_bind, Option.bind_some]
+  rw [source_resolve]
+  change ∃ s, Total.Version.CalleeBinding.fromResolution sourceResolution sourceDecl = some s
+  unfold Total.Version.CalleeBinding.fromResolution
+  simp only [Source.elaborate, show sourceResolution.env = sourceEnv from rfl,
+    source_elaborates, ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
+  dsimp only [sourceResolution]
+  cases hb : Source.elabBody sourceEnv sourceDecl with
+  | none => have h := function_body; rw [hb] at h; cases h
+  | some body => exact ⟨_, rfl⟩
+
+end Candidate
+
 variable (hk : Solidity.Goals.elabKernelTotal) (C : Solidity.Contract) [FreshNames]
 include hk
 

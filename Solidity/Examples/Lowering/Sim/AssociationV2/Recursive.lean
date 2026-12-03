@@ -119,48 +119,31 @@ private def priorFrame : RecFrame :=
   | .error err => err == "internal: f's recursive frame has another context"
   | _ => false
 
-/- Same-declaration candidate: recursion is in the modifier's unreachable tail.
-These executable controls retain the modifier in both representations and do
-not establish kernel caller success, event presence, or Coverage. -/
-private def returnModifier : ModApp :=
-  { name := "m", params := [], args := [],
-    body := [.ret none, .call (.name "f") [], .hole] }
-private def modifiedDeclaration : FunDecl :=
-  { Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration with
-    mods := [returnModifier] }
-private def modifiedC : Solidity.Contract :=
-  { vars := [], funs := [("f", modifiedDeclaration)] }
-private def modifierParts : Source.Syn (.list (.part false)) :=
-  .cons (.modifier "m" .none false none (.some (.block
-    (.cons (.stmtItem (.returnStmt .none))
-      (.cons (.stmtItem (.simpleStmt (.exprStmt
-        (.call (.ident "f") (.positional .nil)))) )
-        (.cons (.stmtItem (.simpleStmt (.exprStmt (.ident "_")))) .nil)))))) .nil
+open Solidity.Correctness.Lowering.Sim.AssociationV2.Recursive.Candidate
 
-private theorem modified_callees : modifiedDeclaration.callees = ["f"] := by
-  simp [FunDecl.callees, modifiedDeclaration, returnModifier,
-    Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration,
-    RawStmt.calleesList, RawStmt.flatMapDeep, RawStmt.exprs, RawExpr.callees]
+/-- The same-declaration candidate has kernel-proved recursive classification. -/
+example : isRecursiveC modifiedC "f" = true := classified
 
-private theorem modified_valueCallees : modifiedDeclaration.valueCallees modifiedC = [] := by
-  simp [FunDecl.valueCallees, modifiedC, modifiedDeclaration, returnModifier,
-    Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration,
-    FunDecl.callees, RawStmt.calleesList, RawStmt.flatMapDeep, RawStmt.exprs,
-    RawExpr.callees]
-
-example : isRecursiveC modifiedC "f" = true := by
-  change (reachableBy (fun d => d.callees ++ d.valueCallees modifiedC)
-    [("f", modifiedDeclaration)] "f").contains "f" = true
-  simp only [reachableBy, Semantics.lookupBy, List.length_cons, List.length_nil,
-    ↓reduceIte, Option.map_some, Option.getD_some, apply_ite, modified_callees,
-    modified_valueCallees, List.append_nil]
-  rw [Std.Range.forIn_eq_forIn_range']
+/-- Actual same-declaration binding fixes the initial Source local context. -/
+example : ∃ s : Solidity.Correctness.Lowering.Sim.AssociationV2.BindingOutput,
+    Solidity.Correctness.Lowering.Total.Version.CalleeBinding.fromFunctions
+      Solidity.Correctness.Lowering.Total.Decode.tablesS []
+      { pipeline := .legacy } "C" modifierParts modifiedC.funs 0 = some s ∧
+      s.body.locals = [] := by
+  obtain ⟨s, hs⟩ := binding_exists
+  refine ⟨s, hs, ?_⟩
+  rw [(binding_named_context hs
+    (show modifiedC.funs[0]? = some ("f", modifiedDeclaration) from rfl)).2]
   rfl
 
+/- The guards below are executable observations. Binding existence is proved
+separately; caller success, Reads, association and Coverage remain open. -/
 #guard isRecursiveC modifiedC "f"
-#guard (Solidity.Correctness.Lowering.Total.Version.CalleeBinding.fromFunctions
-  Solidity.Correctness.Lowering.Total.Decode.tablesS []
-  { pipeline := .legacy } "C" modifierParts modifiedC.funs 0).isSome
+#guard match Solidity.Correctness.Lowering.Total.Version.CalleeBinding.fromFunctions
+    Solidity.Correctness.Lowering.Total.Decode.tablesS []
+    { pipeline := .legacy } "C" modifierParts modifiedC.funs 0 with
+  | some s => s.body.mods.length == 1
+  | none => false
 
 #guard match elabCallRetWithTraceV2 modifiedC (elabRec modifiedC ())
     "f" [] none 256 false false false false { funs := modifiedC.funs }
