@@ -12,8 +12,8 @@ CI must independently verify immutable human approval, recomputation and registr
 coverage. Passing this script is neither goalPinsCorrect nor approval evidence.
 
 The source parser accepts imports, nested comments and the delivered #goal_pin
-command (decimal byte literals and fuel). Other Lean commands/literal forms fail
-closed. Pin-file edits without changed triples also fail closed. Deletions bind
+command (qualified ASCII goal names, decimal byte literals and fuel). Other Lean commands/literal forms fail
+closed. Deletions bind
 the removed triple; replacements bind the new triple. Merge deltas are checked
 against every parent. All range trees are checked, including ledger-only edits.
 """
@@ -49,7 +49,7 @@ class Pin:
 
 
 def make_pin(goal, digest, decision):
-    if not isinstance(goal, str) or re.fullmatch(NAME, goal) is None:
+    if not isinstance(goal, str) or '.' not in goal or re.fullmatch(NAME, goal) is None:
         raise LedgerError("invalid or unsupported goal name")
     if not isinstance(digest, list) or len(digest) != 32 or any(
             type(n) is not int or not 0 <= n <= 255 for n in digest):
@@ -194,11 +194,15 @@ def check(repo: Path, base: str, head: str, ledger: str) -> int:
     changes = pin_changes(repo, base, head)
     before, after = commit_id(repo, base), commit_id(repo, head)
     cache = {}
+    validated = set()
 
-    def snapshot(commit):
+    def snapshot(commit, validate=True):
         if commit not in cache:
             source = read_file(repo, commit, PIN_PATH)
             pins = parse_pins(source) if source is not None else {}
+            cache[commit] = pins
+        pins = cache[commit]
+        if validate and commit not in validated:
             manifest = read_file(repo, commit, ledger)
             if manifest is None:
                 if pins:
@@ -207,10 +211,12 @@ def check(repo: Path, base: str, head: str, ledger: str) -> int:
                 _revision, records = parse_manifest(manifest)
                 if {g: r[0] for g, r in records.items()} != pins:
                     raise LedgerError(f"{commit}: manifest disagrees with pins (missing, extra or mismatched record)")
-            cache[commit] = pins
-        return cache[commit]
+            validated.add(commit)
+        return pins
 
-    snapshot(before)
+    # The trusted base and parents outside the range predate this CI obligation.
+    # Parse their pins for deltas, but do not require retroactive publication.
+    snapshot(before, validate=False)
     for commit in git(repo, 'rev-list', '--reverse', after, '--not', before).decode().splitlines():
         snapshot(commit)
     snapshot(after)
@@ -218,12 +224,12 @@ def check(repo: Path, base: str, head: str, ledger: str) -> int:
         current = snapshot(commit)
         parents = git(repo, 'show', '-s', '--format=%P', commit).decode().split()
         changed = set()
-        for parent in parents:
-            previous = snapshot(parent)
+        for parent in parents or [None]:
+            previous = snapshot(parent, validate=False) if parent else {}
             for goal in previous.keys() | current.keys():
                 if previous.get(goal) != current.get(goal):
                     changed.add(current[goal] if goal in current else previous[goal])
-        if not changed or any(pin.decision != decision for pin in changed):
+        if any(pin.decision != decision for pin in changed):
             raise LedgerError(f"{commit}: Goal-Change {decision} does not bind every changed triple")
     return len(changes)
 

@@ -36,6 +36,7 @@ class SyntaxTests(unittest.TestCase):
         for source in (valid + valid, valid.replace('H42', 'H042'), valid.replace('1 ', '256 ', 1),
                        valid.replace('1 ', '', 1), valid.replace('gp_fuel 48', 'gp_fuel'),
                        valid + '#goal_pin broken', valid + 'def hidden := 1',
+                       pin_source(goal='if'), pin_source(goal='by'), pin_source(goal='import'),
                        valid.replace('end', '0 end'), '/- unclosed',
                        valid.replace('"H42"', '"H42--bad"'), valid + 'junk'):
             with self.subTest(source=source), self.assertRaises((LedgerError, ValueError)):
@@ -109,6 +110,35 @@ class HistoryTests(unittest.TestCase):
                               '--head', 'HEAD', '--ledger', LEDGER], capture_output=True)
         self.assertEqual(cli.returncode, 0, cli.stderr)
         self.assertIn(b'approval provenance remains external', cli.stdout)
+
+    def test_first_publication_does_not_require_retroactive_base_ledger(self):
+        self.write(PIN_PATH, pin_source())
+        self.base = self.commit('trusted pre-ledger base')
+        self.write(LEDGER, json.dumps(manifest()))
+        self.commit('first ledger publication')
+        self.assertEqual(self.run_check(), 0)
+        self.add_pin(2, 'H43', 'Goal-Change: H43')
+        self.assertEqual(self.run_check(), 1)
+
+    def test_source_only_edits_still_require_canonical_trailer(self):
+        self.add_pin()
+        self.write(PIN_PATH, pin_source().replace('gp_fuel 48', 'gp_fuel 96') + '-- comment\n')
+        self.commit('budget/comment edit\n\nGoal-Change: H42')
+        self.assertEqual(self.run_check(), 2)
+        self.write(PIN_PATH, pin_source() + '-- another comment\n')
+        self.commit('missing trailer')
+        with self.assertRaises(TrailerError):
+            self.run_check()
+
+    def test_unrelated_history_root_is_compared_to_empty(self):
+        main = self.git('branch', '--show-current')
+        self.git('checkout', '-q', '--orphan', 'side')
+        self.git('rm', '-q', '-rf', '.')
+        self.add_pin()
+        self.git('checkout', '-q', main)
+        self.git('merge', '-q', '--allow-unrelated-histories', '--no-ff', 'side',
+                 '-m', 'merge\n\nGoal-Change: H42')
+        self.assertEqual(self.run_check(), 2)
 
     def test_missing_duplicate_malformed_unrelated_trailer(self):
         for trailer in ('', 'Goal-Change: H42\nGoal-Change: H42', 'Goal-Change: H042',
