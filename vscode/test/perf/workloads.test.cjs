@@ -89,8 +89,11 @@ test('address zero, one and max160 are bounded but remain refused without truthf
     await assert.rejects(()=>record(f)); // the actual compiler itself rejects these casts
   }
 });
-test('real LSP and workload view preserve URI/version ownership and edited-snapshot refusal',async t=>{
-  const f=fixture(t),r=await record(f),s=selection(f,r.row);
+for(const [inherited,eol] of [[false,'\n'],[true,'\n'],[true,'\r\n'],[true,'\r']])test('real LSP and workload view preserve URI/version ownership and edited-snapshot refusal'+(inherited?' through imported inheritance '+JSON.stringify(eol):''),async t=>{
+  const f=fixture(t);
+  if(inherited){f.text=f.text.replace('contract Caller { SimpleStorage target;','contract Caller is SimpleStorage {').replace('target.set(x)','set(x)');fs.writeFileSync(f.source,f.text);}
+  if(eol!=='\n'){f.text=(f.text+'\n').replaceAll('\n',eol);fs.writeFileSync(f.source,f.text);}
+  const r=await record(f),s=selection(f,r.row);
   const {PassThrough}=require('node:stream'),{startServer}=require('../../src/lsp-server.cjs'),{RpcPeer}=require('../../src/rpc.cjs');
   const incoming=new PassThrough(),outgoing=new PassThrough(),server=startServer(incoming,outgoing),rpc=new RpcPeer(outgoing,incoming);
   const uri=pathToFileURL(f.source).href,request=(method,params)=>rpc.request(method,params,{timeoutMs:10000});
@@ -106,7 +109,25 @@ test('real LSP and workload view preserve URI/version ownership and edited-snaps
     const report=await request('solidityLean/verify',{textDocument:{uri,version:1},options});assert.equal(report.results.length,1);
     ui=view(rpc,uri,f.text,doc.index.nodeRange(bound.fn).start);
     ui.receive({uri,version:1,sourceHash:sha256(f.text),report});
+    if(inherited)assert.equal(server.service.docs.has(pathToFileURL(path.join(f.perf,'fixtures/SimpleStorage.sol')).href),false);
     const shown=await ui.show();assertWorkloadViewEvidence(shown,viewEvidence(doc.index,bound.fn,report.results[0]),f.text,bound);
+    if(inherited){
+      assert.equal(shown.decorations[0].range.end.character,f.text.split(eol)[1].length,'decoration range excludes the actual line terminator');
+      const dependency=path.join(f.perf,'fixtures/SimpleStorage.sol'),dependencyUri=pathToFileURL(dependency).href,original=fs.readFileSync(dependency,'utf8');
+      assert.equal(server.service.docs.has(dependencyUri),true,'view opens the actual imported declaration document');
+      const originalDefinition=await request('textDocument/definition',{textDocument:{uri,version:1},position:r.index.nameRange(r.operation.expression).start});assert.equal(originalDefinition.uri,dependencyUri);assert.deepEqual(originalDefinition.range,r.index.nameRange(r.original));
+      const opened=await ui.openDocument(dependencyUri);assert.equal(opened.uri.toString(),dependencyUri);assert.equal(opened.version,1);assert.equal(opened.getText(),original);
+      assert.equal(server.service.docs.get(dependencyUri).text,original);assert.equal(r.index.origins.get(r.original).uri,dependencyUri);
+      ui.updateDependency(dependencyUri,original+'\n',2);assert.equal(ui.snapshot().decorations.length,0);await ui.show({populated:false});
+      assert.equal((await ui.openDocument(dependencyUri)).version,2,'reopening must not reset an edited buffer');
+      await request('textDocument/documentSymbol',{textDocument:{uri,version:1}});assert.throws(()=>bindWorkload(s,doc.index),/snapshot mismatch/);
+      assert.equal(fs.readFileSync(dependency,'utf8'),original,'in-memory dependency edit never modifies authenticated baseline');
+      ui.updateDependency(dependencyUri,original,3);await request('textDocument/documentSymbol',{textDocument:{uri,version:1}});const rebound=bindWorkload(s,doc.index);
+      const restored=await request('solidityLean/verify',{textDocument:{uri,version:1},options});ui.receive({uri,version:1,sourceHash:sha256(f.text),report:restored});
+      assertWorkloadViewEvidence(await ui.show(),viewEvidence(doc.index,rebound.fn,restored.results[0]),f.text,rebound);
+      ui.closeDependency(dependencyUri);assert.equal(opened.isClosed,true);assert.equal(ui.snapshot().decorations.length,0);await ui.show({populated:false});
+      await request('textDocument/documentSymbol',{textDocument:{uri,version:1}});assert.equal(server.service.docs.has(dependencyUri),false);bindWorkload(s,doc.index);
+    }
     ui.invalidate();assert.equal(ui.snapshot().decorations.length,0);
     rpc.notify('textDocument/didChange',{textDocument:{uri,version:2},contentChanges:[{text:f.text+'\n'}]});
     await request('textDocument/documentSymbol',{textDocument:{uri,version:2}});assert.throws(()=>bindWorkload(s,doc.index),/snapshot mismatch/);
