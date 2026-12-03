@@ -121,8 +121,9 @@ private def nestedAssignment : RawStmt := .assign (.name "z") (.binop .mul arith
 #guard capturePair 256 [nestedAssignment]
 #guard [false, true].all fun v => match captureState v 8 [nestedAssignment] true "se1" with
   | .ok 1 => true | _ => false
-#guard [false, true].all fun v => match captureState v 8
-    [.assign (.name "z") (.binop .add (.binop .pow (.name "a") (.num 2)) (.name "b"))] true "se1" with
+#guard [RawExpr.name "b", .unop .neg (.num 1), .binop .div (.unop .neg (.num 2)) (.num 2)].all fun rhs =>
+  [false, true].all fun v => match captureState v 8
+    [.assign (.name "z") (.binop .add (.binop .pow (.name "a") (.num 2)) rhs)] true "se1" with
   | .ok 1 => true | _ => false
 #guard [false, true].all fun v => match captureState v 8
     [.assign (.name "z") (.binop .mul (.binop .add (.name "a") (.name "a")) (.name "b"))] true "se1" 16 with
@@ -202,7 +203,8 @@ private def compound (op : BinOp) (expected : Int) : List RawStmt :=
 #guard succeeds (execute true .int 8 127 1 [assignment, expectZ (-128)] [] {} false (some 256))
 #guard [false, true].all fun v => match captureState v 256 [.decl (.named "int256") "w" (some (.binop .pow (.num 2) (.num 255)))] with | .error e => e == "a uint where a int is expected" | _ => false
 #guard [PrimTy.int, .uint].all fun p => succeeds (execute true p 8 16 0 [powerAssignment, expectZ 0] [] {} true)
-#guard succeeds (execute true .int 8 16 1 [.assign (.name "z") (.binop .add (.binop .pow (.name "a") (.num 2)) (.name "b")), expectZ 1])
+#guard [(RawExpr.name "b", 1), (.unop .neg (.num 1), -1), (.binop .div (.unop .neg (.num 2)) (.num 2), -1)].all fun (rhs, expected) =>
+  succeeds (execute true .int 8 16 1 [.assign (.name "z") (.binop .add (.binop .pow (.name "a") (.num 2)) rhs), expectZ expected])
 #guard succeeds (execute true .int 8 127 1 [.decl (.named "int16") "c" (some (.num 2)), .assign (.name "z") (.binop .mul arithmetic (.name "c")), expectZ (-256)] [] {} false (some 16))
 #guard succeeds (execute true .int 256 (2^255-1) 1 [.assign (.name "z") (.binop .pow arithmetic (.num 2)), expectZ 0] [] {} true)
 #guard succeeds (execute true .int 8 127 1 [.decl (.named "int16") "c" (some (.num 2)), .decl (.named "int16") "se00" (some (.binop .mul arithmetic (.name "c"))), .assign (.name "z") (.name "se00"), expectZ (-256)] [] {} false (some 16))

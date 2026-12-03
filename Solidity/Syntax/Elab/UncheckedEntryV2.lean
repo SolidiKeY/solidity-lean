@@ -406,7 +406,7 @@ private def entryStmt (s : RawStmt) : ElabM (SProg C) :=
     let atomic := (a matches .name _ | .num _) && (b matches .name _ | .num _)
     if atomic && (op matches .addW | .subW | .mulW | .powW) then Solidity.elabStmtP C s
     else do
-      let pureTree := !r.any fun e => match e with
+      let pureTree := !r.any fun e => if e.constRat?.isSome then false else match e with
         | .name _ | .num _ => false
         | .binop op .. => !(op matches .add | .sub | .mul | .pow)
         | _ => true
