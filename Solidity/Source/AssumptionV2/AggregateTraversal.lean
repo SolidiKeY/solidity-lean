@@ -1,4 +1,5 @@
 import Solidity.Source.AssumptionV2.TraceClosure
+import Solidity.Source.AssumptionV2.Stability
 import Solidity.Source.AssumptionV2.ExpressionTraversal
 import Solidity.Source.AssumptionV2.StatementTraversal
 import Solidity.Source.AssumptionV2.ModifierTraversal
@@ -124,5 +125,75 @@ theorem aggregate_trace_complete {E : Env} (G : Glob E) (program : Program G.pro
     (refused : root.Refused G program plan receipt) :
     ∃ terminal count, Trace G program plan (AggregateEdge G program plan) receipt root terminal count :=
   trace_complete (aggregate_oneStep G program plan) root receipt refused
+
+
+private theorem invocation_below {E Γ α} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (invocation : Invocation E Γ α) {n m : Nat}
+    (more : n ≤ m) : Below (invocation.run G program plan n) (invocation.run G program plan m) := by
+  apply Below.mono (family := fun fuel => invocation.run G program plan fuel) _ more
+  intro fuel
+  have stable := family_succ G program plan fuel
+  cases invocation with
+  | expression F known path calls e => exact stable.expression F known path calls e
+  | pair F known path calls a b => exact stable.pair F known path calls a b
+  | args F known path calls es => exact stable.args F known path calls es
+  | converted F known path calls es => exact stable.converted F known path calls es
+  | reversed F known path calls es => exact stable.reversed F known path calls es
+  | location F known path calls l => exact stable.location F known path calls l
+  | builtin F known path calls b args τ => exact stable.builtin F known path calls b args τ
+  | pay F known path calls a value => exact stable.pay F known path calls a value
+  | statement F known path calls nps ph s locals =>
+    exact stable.statement F known path calls nps ph s locals
+  | items F known path calls nps ph items locals => exact stable.items F known path calls nps ph items locals
+  | loop F known path calls nps ph cond post body locals =>
+    exact stable.loop F known path calls nps ph cond post body locals
+  | modifiers F known body decorated mods locals bodyPath modsPath calls =>
+    exact stable.modifiers F known body decorated mods locals bodyPath modsPath calls
+  | internal F known path calls d values rs => exact stable.internal F known path calls d values rs
+  | library F path calls d values rs => exact stable.library F path calls d values rs
+  | address F path calls a value input static => exact stable.address F path calls a value input static
+  | entry path calls a sender value input static c depth saved =>
+    exact stable.entry path calls a sender value input static c depth saved
+  | environment path calls depth static => exact stable.environment path calls depth static
+  | dispatch F path calls input => exact stable.dispatch F path calls input
+
+/-- A refusal in the actual recursive family has a first horizon and a typed
+trace at that horizon. Every earlier result times out. Every later result keeps
+the entire returned state and refusal receipt, including the events. -/
+theorem aggregate_refusal_first {E Γ α} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (invocation : Invocation E Γ α) (before : State E Γ)
+    (n : Nat) (receipt : Refusal E) (refused : (Config.of n invocation before).Refused G program plan receipt) :
+    ∃ first terminal count, first ≤ n ∧
+      Trace G program plan (AggregateEdge G program plan) receipt (Config.of first invocation before) terminal count ∧
+      (∀ k < first, ((invocation.run G program plan k).run before).1 = .error (.source .timeout)) ∧
+      (∀ m, first ≤ m → (invocation.run G program plan m).run before =
+        (invocation.run G program plan n).run before) := by
+  let run := fun fuel => (invocation.run G program plan fuel).run before
+  have stable {i j : Nat} (more : i ≤ j) : (run i).1 = .error (.source .timeout) ∨ run i = run j :=
+    invocation_below G program plan invocation more before
+  have earliest (horizon : Nat) (hit : (run horizon).1 = .error (.refused receipt)) :
+      ∃ first ≤ horizon, (run first).1 = .error (.refused receipt) ∧
+        ∀ k < first, (run k).1 = .error (.source .timeout) := by
+    induction horizon with
+    | zero => exact ⟨0, Nat.le_refl _, hit, fun k lt => (Nat.not_lt_zero k lt).elim⟩
+    | succ horizon ih =>
+      rcases stable (Nat.le_succ horizon) with timeout | same
+      · refine ⟨horizon + 1, Nat.le_refl _, hit, ?_⟩
+        intro k lt
+        rcases stable (Nat.le_of_lt_succ lt) with earlier | eq
+        · exact earlier
+        · rw [eq]; exact timeout
+      · obtain ⟨first, le, found, earlier⟩ := ih ((congrArg Prod.fst same).trans hit)
+        exact ⟨first, Nat.le.step le, found, earlier⟩
+  obtain ⟨first, le, found, earlier⟩ := earliest n refused
+  obtain ⟨terminal, count, trace⟩ :=
+    aggregate_trace_complete G program plan (Config.of first invocation before) receipt found
+  have unchanged {m} (later : first ≤ m) : run first = run m := by
+    rcases stable later with timeout | same
+    · rw [found] at timeout
+      cases timeout
+    · exact same
+  exact ⟨first, terminal, count, le, trace, earlier, fun _ later =>
+    (unchanged later).symm.trans (unchanged le)⟩
 
 end Solidity.Source.AssumptionV2.Traversal
