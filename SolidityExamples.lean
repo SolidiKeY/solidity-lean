@@ -188,6 +188,7 @@ import Solidity.Examples.Chains.StorageToMemory
 import Solidity.Examples.CheckedLinear
 import Solidity.Examples.CompleteVerification
 import Solidity.Examples.ContractTypes
+import Solidity.Examples.Correctness.Lowering.EmptyCallerInitial
 import Solidity.Examples.Decision
 import Solidity.Examples.DecisionArithmetic
 import Solidity.Examples.DecisionArrayCore
@@ -295,13 +296,17 @@ import Solidity.Examples.ElabTotal.CallValueCongruence
 import Solidity.Examples.ElabTotal.Context
 import Solidity.Examples.ElabTotal.Guard
 import Solidity.Examples.ElabTotal.HashCongruence
+import Solidity.Examples.ElabTotal.HoistArgumentTrace
 import Solidity.Examples.ElabTotal.HoistArithmeticCongruence
 import Solidity.Examples.ElabTotal.HoistArrayCongruence
 import Solidity.Examples.ElabTotal.HoistArrayMeasure
 import Solidity.Examples.ElabTotal.HoistBasicCongruence
 import Solidity.Examples.ElabTotal.HoistBranchCongruence
 import Solidity.Examples.ElabTotal.HoistCongruence
+import Solidity.Examples.ElabTotal.HoistDecodeConditional
 import Solidity.Examples.ElabTotal.HoistEncodeCongruence
+import Solidity.Examples.ElabTotal.HoistEncodePackedConditional
+import Solidity.Examples.ElabTotal.HoistHashConditional
 import Solidity.Examples.ElabTotal.HoistPowerCongruence
 import Solidity.Examples.ElabTotal.HoistSliceCopyCongruence
 import Solidity.Examples.ElabTotal.HoistSliceIndexCongruence
@@ -461,6 +466,7 @@ import Solidity.Examples.Lowering.Total.EnumUseDecode
 import Solidity.Examples.Lowering.Total.ExecutionObservation
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagPipelineReceipt
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagStaticErasure
+import Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
 import Solidity.Examples.Lowering.Total.FullDomain
 import Solidity.Examples.Lowering.Total.FunctionTypeDecode
 import Solidity.Examples.Lowering.Total.FunctionTypeFuelLaws
@@ -606,10 +612,13 @@ import Solidity.Examples.SolkeyOpen.SolcStructsMappings
 import Solidity.Examples.SolkeyOpen.SolcTypes
 import Solidity.Examples.Source.AggregateTraversal
 import Solidity.Examples.Source.AssumptionV2EventApproximation
+import Solidity.Examples.Source.AssumptionV2EventCallbacks
 import Solidity.Examples.Source.DispatchTraversal
 import Solidity.Examples.Source.DispatchTraversal.CalldataSpecial
+import Solidity.Examples.Source.DispatchTraversal.EmptySpecial
 import Solidity.Examples.Source.DispatchTraversal.Getter
 import Solidity.Examples.Source.DispatchTraversal.NamedAdmission
+import Solidity.Examples.Source.DispatchTraversal.NamedSelectedChild
 import Solidity.Examples.Source.ExpressionTraversal
 import Solidity.Examples.Source.LoopTraversal
 import Solidity.Examples.Source.ModifierTraversal
@@ -618,6 +627,7 @@ import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
+import Solidity.Examples.Summaries.BodyHalts
 import Solidity.Examples.Summaries.CallChain
 import Solidity.Examples.Summaries.Library
 import Solidity.Examples.Summaries.Pricing

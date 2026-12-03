@@ -89,8 +89,11 @@ test('address zero, one and max160 are bounded but remain refused without truthf
     await assert.rejects(()=>record(f)); // the actual compiler itself rejects these casts
   }
 });
-test('real LSP and workload view preserve URI/version ownership and edited-snapshot refusal',async t=>{
-  const f=fixture(t),r=await record(f),s=selection(f,r.row);
+for(const [inherited,eol] of [[false,'\n'],[true,'\n'],[true,'\r\n'],[true,'\r']])test('real LSP and workload view preserve URI/version ownership and edited-snapshot refusal'+(inherited?' through imported inheritance '+JSON.stringify(eol):''),async t=>{
+  const f=fixture(t);
+  if(inherited){f.text=f.text.replace('contract Caller { SimpleStorage target;','contract Caller is SimpleStorage {').replace('target.set(x)','set(x)');fs.writeFileSync(f.source,f.text);}
+  if(eol!=='\n'){f.text=(f.text+'\n').replaceAll('\n',eol);fs.writeFileSync(f.source,f.text);}
+  const r=await record(f),s=selection(f,r.row);
   const {PassThrough}=require('node:stream'),{startServer}=require('../../src/lsp-server.cjs'),{RpcPeer}=require('../../src/rpc.cjs');
   const incoming=new PassThrough(),outgoing=new PassThrough(),server=startServer(incoming,outgoing),rpc=new RpcPeer(outgoing,incoming);
   const uri=pathToFileURL(f.source).href,request=(method,params)=>rpc.request(method,params,{timeoutMs:10000});
@@ -106,7 +109,25 @@ test('real LSP and workload view preserve URI/version ownership and edited-snaps
     const report=await request('solidityLean/verify',{textDocument:{uri,version:1},options});assert.equal(report.results.length,1);
     ui=view(rpc,uri,f.text,doc.index.nodeRange(bound.fn).start);
     ui.receive({uri,version:1,sourceHash:sha256(f.text),report});
+    if(inherited)assert.equal(server.service.docs.has(pathToFileURL(path.join(f.perf,'fixtures/SimpleStorage.sol')).href),false);
     const shown=await ui.show();assertWorkloadViewEvidence(shown,viewEvidence(doc.index,bound.fn,report.results[0]),f.text,bound);
+    if(inherited){
+      assert.equal(shown.decorations[0].range.end.character,f.text.split(eol)[1].length,'decoration range excludes the actual line terminator');
+      const dependency=path.join(f.perf,'fixtures/SimpleStorage.sol'),dependencyUri=pathToFileURL(dependency).href,original=fs.readFileSync(dependency,'utf8');
+      assert.equal(server.service.docs.has(dependencyUri),true,'view opens the actual imported declaration document');
+      const originalDefinition=await request('textDocument/definition',{textDocument:{uri,version:1},position:r.index.nameRange(r.operation.expression).start});assert.equal(originalDefinition.uri,dependencyUri);assert.deepEqual(originalDefinition.range,r.index.nameRange(r.original));
+      const opened=await ui.openDocument(dependencyUri);assert.equal(opened.uri.toString(),dependencyUri);assert.equal(opened.version,1);assert.equal(opened.getText(),original);
+      assert.equal(server.service.docs.get(dependencyUri).text,original);assert.equal(r.index.origins.get(r.original).uri,dependencyUri);
+      ui.updateDependency(dependencyUri,original+'\n',2);assert.equal(ui.snapshot().decorations.length,0);await ui.show({populated:false});
+      assert.equal((await ui.openDocument(dependencyUri)).version,2,'reopening must not reset an edited buffer');
+      await request('textDocument/documentSymbol',{textDocument:{uri,version:1}});assert.throws(()=>bindWorkload(s,doc.index),/snapshot mismatch/);
+      assert.equal(fs.readFileSync(dependency,'utf8'),original,'in-memory dependency edit never modifies authenticated baseline');
+      ui.updateDependency(dependencyUri,original,3);await request('textDocument/documentSymbol',{textDocument:{uri,version:1}});const rebound=bindWorkload(s,doc.index);
+      const restored=await request('solidityLean/verify',{textDocument:{uri,version:1},options});ui.receive({uri,version:1,sourceHash:sha256(f.text),report:restored});
+      assertWorkloadViewEvidence(await ui.show(),viewEvidence(doc.index,rebound.fn,restored.results[0]),f.text,rebound);
+      ui.closeDependency(dependencyUri);assert.equal(opened.isClosed,true);assert.equal(ui.snapshot().decorations.length,0);await ui.show({populated:false});
+      await request('textDocument/documentSymbol',{textDocument:{uri,version:1}});assert.equal(server.service.docs.has(dependencyUri),false);bindWorkload(s,doc.index);
+    }
     ui.invalidate();assert.equal(ui.snapshot().decorations.length,0);
     rpc.notify('textDocument/didChange',{textDocument:{uri,version:2},contentChanges:[{text:f.text+'\n'}]});
     await request('textDocument/documentSymbol',{textDocument:{uri,version:2}});assert.throws(()=>bindWorkload(s,doc.index),/snapshot mismatch/);
@@ -179,4 +200,34 @@ test('scenario and literal caller cannot hide monetary override dispatch or paya
     base.replace('run() public','run() public payable')
   ];
   for(const text of sources){f.text=text;fs.writeFileSync(f.source,text);const r=await record(f);assert.throws(()=>bindWorkload(selection(f,r.row),r.index),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&e.missing[0].reason==='unknown ledger state');}
+});
+
+
+test('unchanged ERC4626 operations and conversion helpers refuse unknown token ledger state',async t=>{
+  const f=fixture(t),{sha256:hash}=require('./corpus.cjs');
+  for(const name of ['deposit','redeem','_convertToShares','_convertToAssets']){
+    f.text='pragma solidity 0.8.34; import "../../perf/fixtures/Defi/ERC4626.sol"; contract Caller is ERC4626 { function scenario(uint x) public { '+name+'(x); } function run() public { scenario(7); } }';fs.writeFileSync(f.source,f.text);
+    const r=await record(f,{originalInput:'Solidity/Examples/Benchmark/Defi/ERC4626.lean',originalName:name,originalContract:'ERC4626'}),selected=selection(f,r.row);
+    assert.throws(()=>bindWorkload(selected,r.index),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&e.missing[0].reason==='unknown ledger state'&&/persistent|account identity/.test(e.missing[0].detail));
+    assert.equal(hash(fs.readFileSync(path.join(f.perf,'fixtures/Defi/ERC4626.sol'))),r.row.baseline.fixtureSha256);
+  }
+});
+test('compiler-derived owner-state refusal uses types, inheritance and ambient context rather than ledger names',async t=>{
+  const f=fixture(t),base=f.text,{assertLedgerIndependent}=require('./workloads.cjs');
+  const cases=[
+    'contract Effect { mapping(address=>uint) records; uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { mapping(uint=>uint) renamed; uint stored; function op(uint x) public { stored=x; } }',
+    'contract LedgerParent { mapping(address=>uint) records; } contract Effect is LedgerParent { uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { uint[] items; uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { address account; uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { struct S { uint n; } S aggregate; uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { uint stored; function op(uint x) public { require(msg.sender==address(1)); stored=x; } }',
+    'contract Effect { uint stored; function op(uint x) public { require(tx.origin==address(1)); stored=x; } }',
+    'contract Effect { uint stored; function op(uint x) public { stored=x+tx.gasprice; } }',
+    'contract Effect { uint stored; function op(uint x) public { stored=x+uint160(address(block.coinbase)); } }',
+    'contract Effect { uint stored; function op(uint x) public { stored=x+block.basefee; } }',
+    'contract Effect { uint stored; function op(uint x) public { stored=x+block.blobbasefee; } }'
+  ];
+  for(const source of cases){f.text=base+source;fs.writeFileSync(f.source,f.text);const r=await record(f);const target=r.index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='op');assert.throws(()=>assertLedgerIndependent(r.index,target,'compiler-derived state control'),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&/persistent|account identity/.test(e.missing[0].detail));}
+  f.text=base+' contract ScalarParent { uint inheritedCount; } contract Effect is ScalarParent { int signedCount; bool flag; uint stored; function op(uint x) public { stored=x; } }';fs.writeFileSync(f.source,f.text);const r=await record(f);assertLedgerIndependent(r.index,r.index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='op'),'compiler-derived scalar positive control');
 });
