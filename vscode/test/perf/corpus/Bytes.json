@@ -233,7 +233,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "4d49d0a47b280562cf6cd7785f1509b99dd04ba364970b582b3f73f730daa1c1",
     "fixture": "fixtures/Bytes/SliceCopy.sol",
-    "fixtureSha256": "054c55a42bf1ee1a05fa3b2145ca015eca5c0c4345974c2ee98cec59753c377f",
+    "fixtureSha256": "f14b15d14e1bb586e2d8cb14bb55669be5c0cb8d9bdb2327993db4bea3ab702a",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -256,7 +256,7 @@
       "Preserved all 1 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
       "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; original declarations retained.",
       "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
-      "Added callKeep as a preparatory forwarding entry point to keep with the same arguments and return values; this modified fixture does not establish historical original-source equivalence."
+      "Added callKeep as a preparatory forwarding entry point to storeSlice, an internal helper with the same slice assignment as the unchanged original keep; this modified fixture does not establish historical original-source equivalence."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
