@@ -50,3 +50,10 @@ contract ERC1155 {
     }
   }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract ERC1155EditorLiterals is ERC1155 {
+  function approveOperatorForEditor(address operator) external {
+    setApprovalForAll(operator, true);
+  }
+}

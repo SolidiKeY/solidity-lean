@@ -4,7 +4,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "e9275d380a8b738e09e0aee01deed70821e703b194c572ef76dbc2fefe5c68db",
     "fixture": "fixtures/TokenExtensions/AllowanceDelta.sol",
-    "fixtureSha256": "d1f918c9bad80a332f7fbbea32f4a61b97b72943dd3b7880b0fd8314199b0560",
+    "fixtureSha256": "c051d4517f3522e16082bda9e937c090219248b42fa2804df32e44df6f555717",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -22,7 +22,8 @@
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "AllowanceDelta: Preserved 9 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
-      "AllowanceDelta: Added explicit internal visibility to 4 functions whose local DSL omitted visibility; no public ABI is inferred."
+      "AllowanceDelta: Added explicit internal visibility to 4 functions whose local DSL omitted visibility; no public ABI is inferred.",
+      "Subsequent source-backed editor preparation: appended AllowanceDeltaEditorLiterals with increaseAllowance(spender, 1); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -76,7 +77,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "161b70a1beb706cd1ee1cd4124b5b37e90e1acf2b76d3b3e92c35a59c49f4153",
     "fixture": "fixtures/TokenExtensions/CappedSupply.sol",
-    "fixtureSha256": "b26143deb199aa451bdfb438a7d9cd50876f5c00677ab7c2ebb8785f4a007e6b",
+    "fixtureSha256": "47d86b3fdd10f55c95956c5add916ce86df74f79c21da574847129cdeb766651",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -94,7 +95,8 @@
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "ERC20Capped: Preserved 8 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
-      "ERC20Capped: Added explicit internal visibility to 3 functions whose local DSL omitted visibility; no public ABI is inferred."
+      "ERC20Capped: Added explicit internal visibility to 3 functions whose local DSL omitted visibility; no public ABI is inferred.",
+      "Subsequent source-backed editor preparation: appended ERC20CappedEditorLiterals with _mint(account, 1); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. Constructor parameters are forwarded unchanged to the original base constructor. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -112,7 +114,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "8d6d57e2a54972b31e129d3ea77e88383fdc75933fe005a4ed84c3e6aaa112a9",
     "fixture": "fixtures/TokenExtensions/FeeOnTransfer.sol",
-    "fixtureSha256": "337599703fdcea5d7385132fe9cdede8deded8bf628da9a00ee1bb76d701ce49",
+    "fixtureSha256": "54e52260c6aaee3a9d3c57f5a75593ddeaa191618dbeebacefa0d038936647a4",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -130,7 +132,8 @@
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "TransferFeeToken: Preserved 12 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
-      "TransferFeeToken: Added explicit internal visibility to 2 functions whose local DSL omitted visibility; no public ABI is inferred."
+      "TransferFeeToken: Added explicit internal visibility to 2 functions whose local DSL omitted visibility; no public ABI is inferred.",
+      "Subsequent source-backed editor preparation: appended TransferFeeTokenEditorLiterals with transfer(recipient, 1); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. Constructor parameters are forwarded unchanged to the original base constructor. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -184,7 +187,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "f6891196e868ce1797420d5a14f52de008b3994bb9b7b7ae86ccb27b25b09c07",
     "fixture": "fixtures/TokenExtensions/VestingWallet.sol",
-    "fixtureSha256": "51063a8c714d0ad82bbf51c3dbf6d9669a2eb049878a5b7478251a8666b3a12e",
+    "fixtureSha256": "c92d13fe6867da049258b619cd148964245f6df781a3e0f4a125d3da344e2843",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -202,7 +205,8 @@
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "VestingWallet: Preserved 8 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
-      "VestingWallet: Added explicit internal visibility to 3 functions whose local DSL omitted visibility; no public ABI is inferred."
+      "VestingWallet: Added explicit internal visibility to 3 functions whose local DSL omitted visibility; no public ABI is inferred.",
+      "Subsequent source-backed editor preparation: appended VestingWalletEditorLiterals with _vestingSchedule(100, timestamp); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. Constructor parameters are forwarded unchanged to the original base constructor. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
