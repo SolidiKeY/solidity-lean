@@ -1017,4 +1017,31 @@ theorem flag_nested_boundary_control (label : String)
   refine ⟨trail, ?_, origin, fuel⟩
   simpa only [nestedSegmentReceipt, afterEmptyReceipt, List.nil_append] using origin.symm
 
+/-- Equal labels do not identify an annotation: the path retains the exact guard. -/
+theorem repeated_label_sites :
+    AnnotationInputProposal.segmentAnnotationAt (flagNested "entry").items [1] =
+      some ⟨[], "entry", .bool true⟩ ∧
+    AnnotationInputProposal.segmentAnnotationAt (flagNested "entry").items [1, 0] =
+      some ⟨[], "entry", .bool false⟩ := ⟨rfl, rfl⟩
+
+/-- Invalid edge choices and the opaque legacy body contain no segment site. -/
+theorem nested_invalid_sites :
+    AnnotationInputProposal.segmentAnnotationAt (flagNested "entry").items [0] = none ∧
+    AnnotationInputProposal.segmentAnnotationAt (flagNested "entry").items [1, 1] = none ∧
+    AnnotationInputProposal.segmentAnnotationAt (flagNested "entry").items [1, 0, 0] = none :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- Actual execution selects the false guard despite the repeated label. Lookup
+alone does not assert reachability; this control supplies the execution receipt. -/
+theorem nested_refusal_site (e : AnnotationInputProposal.Env (flagNested "entry")) :
+    let receipt := nestedSegmentReceipt e.glob e.frame "entry" e.initial.1
+      (.nil, e.initial.2) e.plan e.calldataKnown
+    AnnotationInputProposal.segmentAnnotationAt (flagNested "entry").items
+      receipt.origin.path = some ⟨receipt.ctx, receipt.origin.label, receipt.guard⟩ := by
+  dsimp only
+  apply AnnotationInputProposal.execute_refusal_annotation (flagNested "entry") e 4
+    _ (.nil, e.initial.2)
+  exact empty_true_false_result e.glob e.frame e.nps e.placeholder "entry"
+    (.legacy flagSource.items) e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
