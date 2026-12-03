@@ -152,4 +152,47 @@ theorem keccakBadArity_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (a 
     if_false, if_true, bind_pure]
   exact hh
 
+/-- The outer entry selects the unchanged hash producer for every builtin
+hash name, at the exact scope and complete incoming state. -/
+theorem hash_entry_run (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (kind : HashKind) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (builtin : sc.funs.all (·.1 != kind.toStr) = true) :
+    knotF C k (.hoist (.call kind.toStr args)) sc st memo =
+      hoistHashWith C (callBodyRec C k).hoist (callBodyRec C k).abiMemBytes
+        (callBodyRec C k).elabStmtsP kind.toStr args sc st memo := by
+  change hoistWith C (callBodyRec C k) (.call kind.toStr args) sc st memo = _
+  generalize callBodyRec C k = rc
+  have read_at (F : ElabScope → ElabM (SProg C × RawExpr)) :
+      (read >>= F) sc st memo = F sc sc st memo := rfl
+  have hfold : (liftM (RawExpr.call kind.toStr args).foldConst : ElabM RawExpr) =
+      pure (.call kind.toStr args) := rfl
+  have hp : kind.toStr.startsWith "#bytesPrefix" = false := by cases kind <;> decide
+  have he : (kind.toStr == "erc7201") = false := by cases kind <;> decide
+  have hn : isHashName kind.toStr = true := by cases kind <;> rfl
+  unfold hoistWith
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  cases kind <;> change ((read >>= _) : ElabM (SProg C × RawExpr)) sc st memo = _
+  all_goals
+    rw [read_at]
+    simp -zeta only [HashKind.toStr] at builtin hp he hn ⊢
+    simp -zeta only [builtin, hp, he, hn, Bool.true_and, Bool.false_eq_true,
+      if_false, if_true, bind_pure]
+    rfl
+
+/-- Every builtin hash's malformed arity refuses at its selected helper,
+so the complete outer entry agrees without any recursive decrease. -/
+theorem hashBadArity_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (kind : HashKind) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (builtin : sc.funs.all (·.1 != kind.toStr) = true)
+    (bad : if kind.toStr = "ecrecover" then args.length ≠ 4 else args.length ≠ 1) :
+    knotF C (ElabV2.cut μ a k) (.hoist (.call kind.toStr args)) sc st memo =
+      knotF C k (.hoist (.call kind.toStr args)) sc st memo := by
+  rw [hash_entry_run _ kind args sc st memo builtin,
+    hash_entry_run _ kind args sc st memo builtin]
+  exact hashBadArity_cut_run μ a k kind.toStr args sc st memo bad
+
 end Solidity.ElabAgree.HoistConditional
