@@ -887,7 +887,7 @@ theorem observe_done_le {n k : Nat} {s : State} {r : Out} (h : n ≤ k)
 -- Kernel reduction controls for nested execution, pending jumps and halts.
 example (m : Machine) :
     run [.loop [.loop [.push w[0]] [], .push w[0]] []] m 100 =
-      .inr (.ok m 0) := rfl
+      .inr (.ok m 0) := observe_done_le (by decide : 50 ≤ 100) rfl
 
 example (m : Machine) :
     (match run [.loop [.push w[1]] [.loop [.push w[1]] []]] m 100 with
