@@ -390,6 +390,36 @@ without an event and preserves this no-argument call's locals, counter and memo.
       st.1.isEmpty && st.2 == 50 && decide (memo.starts = callerMemo.starts) && memo.bodies.isEmpty
   | _ => false
 
+/-- Finite compiled control of the returned recursive call, including forcing
+its reused thunk. The first matching alias wins; a mismatched first frame must
+fail rather than falling back to an older frame with the same alias. -/
+private def compiledReusedBodyProbe : Except String Bool := do
+  let first : RecFrame := { reusedFrame with
+    below := ⟨linkedC, [], fun _ => .cons .revert .nil⟩ }
+  let older : RecFrame := { reusedFrame with depth := 9 }
+  let run := fun frames =>
+    elabCallRetWithTraceV2 linkedC rejectingCallbacks "f" [] none
+      256 false false false false { reusedScope with recs := frames }
+      ([], 50) callerMemo
+  let (((out, event), st), memo) ← run [first, older]
+  let bodyOK := match out.1 with
+    | [⟨_, _, .callRec alias depth _ _ thunk⟩] =>
+        alias == "f" && depth == 4 &&
+          (match thunk () with | .cons .revert .nil => true | _ => false)
+    | _ => false
+  let wrong : RecFrame := { first with
+    below := ⟨linkedC, [.val .bool], fun _ => Prog.recBase⟩ }
+  let failureOK := match run [wrong, older] with
+    | .error e => e == "internal: f's recursive frame has another context"
+    | .ok _ => false
+  pure (bodyOK && out.2.1.isNone && out.2.2.isEmpty && event.isNone &&
+    st == ([], 50) && memo.starts == callerMemo.starts && memo.bodies.isEmpty &&
+    failureOK)
+
+/-- info: Except.ok true -/
+#guard_msgs in
+#eval compiledReusedBodyProbe
+
 /-- Arbitrary successful reused calls cannot emit fresh events. This theorem
 makes no general state-preservation claim about argument preparation. -/
 example (out : CallResult linkedC) (observed : Option (FirstFrameEvent linkedC))
