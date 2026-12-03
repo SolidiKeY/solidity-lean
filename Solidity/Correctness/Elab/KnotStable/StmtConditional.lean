@@ -1,6 +1,8 @@
 import Solidity.Correctness.Elab.CallBodyCut
 import Solidity.Correctness.Elab.StmtClosureCongruence
 import Solidity.Correctness.Elab.KnotEdges
+import Solidity.Correctness.Elab.StmtCongruence
+import Solidity.Correctness.Elab.AbiDecodeCongruence
 
 /-! Cut transport for the actual outputs of statement preprocessing.
 These lemmas do not assert stability or discharge a concrete ranking function.
@@ -93,5 +95,177 @@ theorem loweredLoop_cut_agree (μ : Call → ElabScope → α) (a : α)
   apply agree_bind (agree_refl _ _)
   intro ss lowered
   exact block_cut_agree C μ a k sc ss (loweredStatementDecrease ss lowered)
+
+/-- Exact custom-error argument conversion, including the missing-error and
+arity branches. This is output provenance, not another preprocessing evaluator. -/
+def ErrorArgsOut (sc : ElabScope) (e : String) (args out : List RawExpr) : Prop :=
+  match lookupBy e C.errors with
+  | none => out = args
+  | some d => d.params.length = args.length ∧ ∃ Γ, Out sc ctx Γ ∧
+      Out sc ((d.params.zip args).mapM fun ((n, _), a) =>
+        ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a)) out
+
+/-- Read the successful result of the production custom-error conversion. -/
+theorem errorArgs_out (sc : ElabScope) (e : String) (args out : List RawExpr)
+    (produced : Out sc (do
+      let some d := lookupBy e C.errors | pure args
+      unless d.params.length == args.length do
+        throw s!"`{e}` takes {d.params.length} arguments, given {args.length}"
+      let Γ ← ctx
+      (d.params.zip args).mapM fun ((n, _), a) =>
+        ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a)) out) :
+    ErrorArgsOut C sc e args out := by
+  cases found : lookupBy e C.errors with
+  | none =>
+    simp only [ErrorArgsOut, found] at produced ⊢
+    exact produced.pure_value
+  | some d =>
+    simp only [ErrorArgsOut, found] at produced ⊢
+    by_cases arity : d.params.length == args.length
+    · simp only [arity, ↓reduceIte, pure_bind] at produced
+      obtain ⟨Γ, hΓ, h⟩ := produced.bind
+      exact ⟨by simpa using arity, Γ, hΓ, h⟩
+    · simp only [arity, Bool.false_eq_true, ↓reduceIte] at produced
+      rcases produced with ⟨st, memo, st', memo', h⟩
+      cases h
+
+/-- The first error stage preserves its constructor and uses only successfully
+converted argument lists; all other statements pass through unchanged. -/
+def ErrorConverted (sc : ElabScope) (s out : RawStmt) : Prop :=
+  match s with
+  | .revertErr e args => ∃ args', ErrorArgsOut C sc e args args' ∧ out = .revertErr e args'
+  | .requireErr c e args => ∃ args', ErrorArgsOut C sc e args args' ∧ out = .requireErr c e args'
+  | _ => out = s
+
+theorem errorConverted_out (sc : ElabScope) (convert : String → List RawExpr → ElabM (List RawExpr))
+    (conversion : ∀ e args out, Out sc (convert e args) out → ErrorArgsOut C sc e args out)
+    (s out : RawStmt) (produced : Out sc (match s with
+      | .revertErr e args => do pure (.revertErr e (← convert e args))
+      | .requireErr c e args => do pure (.requireErr c e (← convert e args))
+      | s => pure s) out) : ErrorConverted C sc s out := by
+  cases s <;> first
+    | exact produced.pure_value
+    | (obtain ⟨args, hargs, h⟩ := produced.bind
+       exact ⟨args, conversion _ _ _ hargs, h.pure_value⟩)
+
+/-- The second error stage keeps the unknown-error fallback, discardability
+result and the actual reader flags that select retained failure data. -/
+def RequireOut (sc : ElabScope) (s out : RawStmt) : Prop :=
+  match s with
+  | .requireErr c e args =>
+    if (lookupBy e C.errors).isNone then out = .requireReason c (.call e args)
+    else ∃ total, Out sc (args.allM (canDiscardArg C)) total ∧
+      out = if sc.selfFrame || sc.retainFailureData then
+        .ite c (if total then [] else [.eval args]) [.revertErr e args]
+      else if total then .require c else RawStmt.requireWith c args
+  | _ => out = s
+
+theorem require_out (sc : ElabScope) (s out : RawStmt)
+    (produced : Out sc (match s with
+      | .requireErr c e args => do
+        if (lookupBy e C.errors).isNone then
+          pure (RawStmt.requireReason c (.call e args))
+        else do
+          let total ← args.allM (canDiscardArg C)
+          if sc.selfFrame || sc.retainFailureData then
+            pure (.ite c (if total then [] else [.eval args]) [.revertErr e args])
+          else pure (if total then .require c else RawStmt.requireWith c args)
+      | s => pure s) out) : RequireOut C sc s out := by
+  cases s <;> try exact produced.pure_value
+  case requireErr c e args =>
+    simp only [RequireOut]
+    dsimp only at produced
+    split at produced <;> rename_i selected <;> simp only [selected, ↓reduceIte]
+    · exact produced.pure_value
+    · obtain ⟨total, ht, h⟩ := produced.bind
+      refine ⟨total, ht, ?_⟩
+      split at h <;> rename_i retained <;> simp only [retained, ↓reduceIte]
+      all_goals exact h.pure_value
+
+/-- Function-value preprocessing retains the whole special call until
+`fnPure` returns, including its non-call-result fallback to the original args. -/
+def FnOut (sc : ElabScope) (s out : RawStmt) : Prop :=
+  match s with
+  | .call (.name f) args =>
+    if f == callValueName then
+      ∃ Γ, Out sc ctx Γ ∧ ∃ e, Out sc (ElabM.lift (fnPure C Γ (.call f args))) e ∧
+        out = .call (.name f) (match e with | .call _ args' => args' | _ => args)
+    else ∃ Γ, Out sc ctx Γ ∧ Out sc (ElabM.lift (s.mapExprsM (fnPure C Γ))) out
+  | _ => ∃ Γ, Out sc ctx Γ ∧ Out sc (ElabM.lift (s.mapExprsM (fnPure C Γ))) out
+
+theorem fn_out (sc : ElabScope) (s out : RawStmt)
+    (produced : Out sc (match s with
+      | .call (.name f) args =>
+        if f == callValueName then do
+          let args' ← match ← ElabM.lift (fnPure C (← ctx) (.call f args)) with
+            | .call _ args' => pure args'
+            | _ => pure args
+          pure (.call (.name f) args')
+        else do ElabM.lift (s.mapExprsM (fnPure C (← ctx)))
+      | s => do ElabM.lift (s.mapExprsM (fnPure C (← ctx)))) out) : FnOut C sc s out := by
+  cases s <;> first
+    | (obtain ⟨Γ, hΓ, h⟩ := produced.bind; exact ⟨Γ, hΓ, h⟩)
+    | skip
+  case call e args =>
+    cases e <;> first
+      | (obtain ⟨Γ, hΓ, h⟩ := produced.bind; exact ⟨Γ, hΓ, h⟩)
+      | skip
+    case name f =>
+      dsimp only at produced
+      simp only [FnOut]
+      split at produced <;> rename_i special <;> simp only [special, ↓reduceIte]
+      · obtain ⟨Γ, hΓ, h⟩ := produced.bind
+        obtain ⟨e, he, h⟩ := h.bind
+        refine ⟨Γ, hΓ, e, he, ?_⟩
+        cases e <;> exact h.pure_value
+      · obtain ⟨Γ, hΓ, h⟩ := produced.bind
+        exact ⟨Γ, hΓ, h⟩
+
+/-- The selected tuple decoder's output list, not the unrestricted `rest`
+parameter of `StmtPSite.decode`. Both target arities are retained. -/
+def TupleDecodeRest (s : RawStmt) (ts : List RawExpr) (one : Nat → RawExpr)
+    (rest : List RawStmt) : Prop :=
+  match s with
+  | .tupleDecl vs _ => vs.length = ts.length ∧ rest =
+      vs.zipIdx.filterMap fun (v, i) => v.map fun (T, y) => match T with
+        | .named t => if dynBytesTy t || (C.structName? t).isSome then
+            .declMemory T y (some (one i)) else .decl T y (some (one i))
+        | _ => .declMemory T y (some (one i))
+  | .tupleAssign ls _ => ls.length = ts.length ∧ rest =
+      ls.zipIdx.filterMap fun (l, i) => l.map fun l => .assign l (one i)
+  | _ => False
+
+omit [FreshNames] in
+theorem tupleDecode_rest_out (sc : ElabScope) (s : RawStmt) (d : RawExpr)
+    (ts : List RawExpr) (x : String) (rest : List RawStmt)
+    (selected : (match s with
+      | .tupleDecl _ (.call "abi.decode" [d, .tuple ts])
+      | .tupleAssign _ (.call "abi.decode" [d, .tuple ts]) => some (d, ts)
+      | _ => none) = some (d, ts))
+    (produced : Out sc (let one := (abiDecodeHeads C x ts (if d.isSliceView then d else .name x)).2
+      match s with
+      | .tupleDecl vs _ => do
+        unless vs.length == ts.length do
+          throw s!"abi.decode gives {ts.length} values, not {vs.length}"
+        pure (vs.zipIdx.filterMap fun (v, i) => v.map fun (T, y) => match T with
+          | .named t => if dynBytesTy t || (C.structName? t).isSome then
+              .declMemory T y (some (one i)) else .decl T y (some (one i))
+          | _ => .declMemory T y (some (one i)))
+      | .tupleAssign ls _ => do
+        unless ls.length == ts.length do
+          throw s!"abi.decode gives {ts.length} values, not {ls.length}"
+        pure (ls.zipIdx.filterMap fun (l, i) => l.map fun l => .assign l (one i))
+      | _ => pure []) rest) :
+    TupleDecodeRest C s ts
+      (abiDecodeHeads C x ts (if d.isSliceView then d else .name x)).2 rest := by
+  split at selected <;> try contradiction
+  all_goals
+    dsimp only at produced
+    simp only [TupleDecodeRest]
+    split at produced
+    · rename_i arity
+      exact ⟨by simpa using arity, produced.pure_value⟩
+    · rcases produced with ⟨st, memo, st', memo', h⟩
+      cases h
 
 end Solidity.ElabAgree.StmtConditional
