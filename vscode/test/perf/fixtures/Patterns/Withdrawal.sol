@@ -31,4 +31,7 @@ contract WithdrawalContract {
     pendingWithdrawals[msg.sender] = 0;
     payable(msg.sender).transfer(amount);
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfBecomeRichest() public payable { becomeRichest(); }
 }

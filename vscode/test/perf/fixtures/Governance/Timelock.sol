@@ -44,4 +44,7 @@ contract Timelock {
     queued[id] = false;
     done[id] = true;
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfCancel(uint256 id) public { cancel(id); }
 }

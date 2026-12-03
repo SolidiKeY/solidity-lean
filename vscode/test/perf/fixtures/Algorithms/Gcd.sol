@@ -18,4 +18,9 @@ contract Gcd {
     }
     return x;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callGcd(uint a, uint b) external pure returns (uint) {
+    return gcd(a, b);
+  }
 }

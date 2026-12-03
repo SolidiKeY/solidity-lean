@@ -1,6 +1,6 @@
 import Solidity.Tools.Goal
 
-/-! Retired: the t1 goal `genericYulViewsPreserve` was removed (H517); `yulLayoutView` replaces it. -/
+/-! Retired: the t1 goal `genericYulViewsPreserve` was removed; `yulLayoutView` replaces it. -/
 
 namespace Solidity.Goals
 

@@ -11,4 +11,7 @@ contract CeilDiv {
   function ceilDiv(uint256 a, uint256 b) public pure returns (uint256) {
     return a == 0 ? 0 : (a - 1) / b + 1;
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfCeilDiv(uint256 a, uint256 b) public pure returns (uint256) { return ceilDiv(a, b); }
 }

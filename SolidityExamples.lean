@@ -384,6 +384,7 @@ import Solidity.Examples.Goals.Panic
 import Solidity.Examples.Goals.PanicProvenance
 import Solidity.Examples.Goals.PanicRun
 import Solidity.Examples.Goals.PanicSource
+import Solidity.Examples.Goals.Pins
 import Solidity.Examples.Goals.Plan
 import Solidity.Examples.Goals.Playground
 import Solidity.Examples.Goals.ProseCalibrated
@@ -596,6 +597,8 @@ import Solidity.Examples.SolkeyOpen.SolcPayments
 import Solidity.Examples.SolkeyOpen.SolcSmtControlFlow
 import Solidity.Examples.SolkeyOpen.SolcStructsMappings
 import Solidity.Examples.SolkeyOpen.SolcTypes
+import Solidity.Examples.Source.DispatchTraversal
+import Solidity.Examples.Source.ExpressionTraversal
 import Solidity.Examples.Source.LoopTraversal
 import Solidity.Examples.Source.ModifierTraversal
 import Solidity.Examples.Source.StatementTraversal

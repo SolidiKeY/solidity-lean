@@ -24,4 +24,7 @@ contract Dedupe {
     }
     return m;
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfDedupe(uint[] memory xs, uint[] memory out) public pure returns (uint) { return dedupe(xs, out); }
 }
