@@ -302,7 +302,7 @@
     "provenance": [
       {
         "kind": "local-module-narrative",
-        "text": "# Hand-closed loop leaves of the algorithm benchmarks\n\n`sol_prove` walks an annotated loop and leaves its initialization, step and\nexit sequents as leaves.  Where `sol_close` runs past the declaration's\nheartbeats on such a leaf, the benchmark closes it by hand, one declaration\nper leaf: a `…Leaves` definition runs the walk once and hands back each open\nleaf as a `Prop` (a `PSigma` of the leaf statements and the proof of the\nspecification from them), and each leaf lemma opens it with `algo_leaf`\n(the first passes of `sol_close_quantified`, read off\n`Calculus/CloseScoped/Steps.lean`) and finishes it in plain Lean.  Nothing\nhere changes a closer or raises a limit."
+        "text": "# Hand-closed loop leaves of the algorithm benchmarks\n\n`sol_prove` walks an annotated loop and leaves its initialization, step and\nexit sequents as leaves.  Where `sol_close` runs past the declaration's\nheartbeats on such a leaf, the benchmark closes it by hand, one declaration\nper leaf: a `\u2026Leaves` definition runs the walk once and hands back each open\nleaf as a `Prop` (a `PSigma` of the leaf statements and the proof of the\nspecification from them), and each leaf lemma opens it with `algo_leaf`\n(the first passes of `sol_close_quantified`, read off\n`Calculus/CloseScoped/Steps.lean`) and finishes it in plain Lean.  Nothing\nhere changes a closer or raises a limit."
       }
     ],
     "transformations": [],
