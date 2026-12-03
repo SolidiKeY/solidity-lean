@@ -75,21 +75,41 @@ function selectPrepared(discovery,only){
 }
 function scalar(node){
   const type=node.typeDescriptions?.typeString;
-  if(/^uint(?:[0-9]+)?$/.test(type))return {type:'uint',value:'0'};
-  if(/^int(?:[0-9]+)?$/.test(type))return {type:'int',value:'0'};
   if(type==='bool')return {type:'bool',value:false};
-  return null;
+  const match=/^(u?int)([0-9]*)$/.exec(type??'');
+  if(!match)return null;
+  const bits=Number(match[2]||256);
+  return bits>=8&&bits<=256&&bits%8===0?{type:match[1]==='uint'?'uint':'int',value:'0',bits}:null;
 }
-function sourceState(index,fn){
-  const owner=index.parents.get(fn),arguments_=fn.parameters.parameters.map((p,paramIndex)=>{
-    const value=scalar(p);
+function literalValue(index,node,expression){
+  const target=scalar(node);
+  if(!target||!expression||!index.nodeRange(expression))return null;
+  if(target.type==='bool')return expression.nodeType==='Literal'&&expression.kind==='bool'&&['true','false'].includes(expression.value)?{type:'bool',value:expression.value==='true'}:null;
+  let sign=1n,literal=expression;
+  if(expression.nodeType==='UnaryOperation'&&expression.operator==='-'&&target.type==='int'){sign=-1n;literal=expression.subExpression;}
+  if(literal?.nodeType!=='Literal'||literal.kind!=='number'||literal.subdenomination||!/^(0|[1-9][0-9]*)$/.test(literal.value??''))return null;
+  const value=sign*BigInt(literal.value),limit=1n<<BigInt(target.bits-(target.type==='int'?1:0));
+  if(value< (target.type==='int'?-limit:0n)||value>=limit)return null;
+  return {type:target.type,value:value.toString()};
+}
+function sourceState(index,fn,call){
+  const owner=index.parents.get(fn),params=fn.parameters.parameters;
+  const positional=call&&!call.names?.length&&call.arguments?.length===params.length;
+  const arguments_=positional?params.map((p,paramIndex)=>{
+    const value=literalValue(index,p,call.arguments[paramIndex]);
     return value&&index.nodeRange(p)?{...value,modelName:'p'+paramIndex,sourceName:p.name,sourceType:p.typeDescriptions.typeString,paramIndex}:null;
-  }).filter(Boolean);
-  // Only direct, nonconstant, scalar fields: no guessed inheritance renaming,
-  // aggregate layout, constructor state, or unrelated contracts' declarations.
-  const fields=index.nodes.filter(n=>n.nodeType==='VariableDeclaration'&&n.stateVariable&&
-    index.parents.get(n)===owner&&!n.constant&&n.mutability!=='immutable'&&n.name&&scalar(n)&&index.nameRange(n));
-  return {arguments:arguments_,initialStorage:fields.map(n=>n.name+' = '+scalar(n).value).join('; ')||'default'};
+  }).filter(Boolean):[];
+  // Initial storage is source-derived only when no constructor, base contract,
+  // or nonliteral initializer can change it. Never guess inherited layout or
+  // the result of initialization code. Function-entry execution is not claimed.
+  const variables=(owner.nodes||[]).filter(n=>n.nodeType==='VariableDeclaration'&&n.stateVariable);
+  const initialStateKnown=!owner.baseContracts?.length&&!(owner.nodes||[]).some(n=>n.nodeType==='FunctionDefinition'&&n.kind==='constructor')&&
+    variables.every(n=>!n.value||literalValue(index,n,n.value));
+  const fields=initialStateKnown?variables.filter(n=>index.nodes.includes(n)&&!n.constant&&n.mutability!=='immutable'&&n.name&&scalar(n)&&index.nameRange(n)):[];
+  return {arguments:arguments_,initialStorage:fields.map(n=>{
+    const value=n.value?literalValue(index,n,n.value):scalar(n);
+    return n.name+' = '+value.value;
+  }).join('; ')||'default'};
 }
 function adaptFunctional(index,text){
   const reasons=[];
@@ -98,7 +118,7 @@ function adaptFunctional(index,text){
     if(fn?.nodeType!=='FunctionDefinition'||!index.nodes.includes(fn)||parent?.nodeType!=='ContractDefinition'||!fn.name||!fn.body)continue;
     const range=index.nodeRange(fn),callRange=index.nodeRange(call.expression);
     if(!range||!callRange||!index.nameRange(fn))continue;
-    const state=sourceState(index,fn);
+    const state=sourceState(index,fn,call);
     if(!state.arguments.length&&state.initialStorage==='default'){reasons.push('resolved function '+parent.name+'.'+fn.name+' has no eligible source-backed decoration state');continue;}
     const end=language.offset(text,callRange.end),whole=index.nodeRange(call);
     if(!whole)continue;
@@ -114,7 +134,12 @@ function sourceLinkedResult(index,text,file,options){
   const matches=index.nodes.filter(n=>n.nodeType==='FunctionDefinition'&&index.parents.get(n)?.name===options.contract&&
     n.name+'('+n.parameters.parameters.map(p=>p.typeDescriptions.typeString).join(',')+')'===options.function);
   assert.equal(matches.length,1,'Injected backend needs an exact source function identity');
-  const fn=matches[0],origin=index.origins.get(fn),state=sourceState(index,fn);
+  const fn=matches[0],origin=index.origins.get(fn);
+  const call=index.nodes.find(n=>{
+    if(n.nodeType!=='FunctionCall'||n.expression?.referencedDeclaration!==fn.id)return false;
+    const state=sourceState(index,fn,n);return state.arguments.length||state.initialStorage!=='default';
+  });
+  const state=sourceState(index,fn,call);
   assert.equal(origin?.text,text,'Counterexample source text must match parsed index');
   if(origin.uri)assert.equal(origin.uri,pathToFileURL(file).href,'Counterexample source path must match parsed index');
   assert.ok(state.arguments.length||state.initialStorage!=='default','No eligible source-backed counterexample state');
@@ -123,7 +148,8 @@ function sourceLinkedResult(index,text,file,options){
   const counterexample={kind:'model-state',certified:false,goalKind:'fmlValid',...state,
     transaction:{msgSender:'0',selfAddress:'0',msgValue:'0',timestamp:'0',ext:[]},
     initialLedger:[],initialBalance:'0',
-    lines:['INJECTED backend transport test; zero scalar assignment, not a verifier result']};
+    lines:['INJECTED backend transport test; argument/storage literals and declaration defaults only, not a verifier result',
+      'Transaction, ledger and balance are synthetic transport scaffolding; no function-entry state or execution is claimed']};
   const row={source:file,sourceHash:hash(text),contract:options.contract,function:fn.name,signature:options.function,
     status:'refuted',verification:'direct',range:index.nodeRange(fn),counterexample};
   assert.ok(row.range,'Source function needs an exact range');validateCounterexample(row);return row;

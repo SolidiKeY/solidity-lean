@@ -1177,4 +1177,77 @@ example (T : Tables) : RationalDeclResult S [] "se1" signed256 rationalDifferenc
   | _ => false
 #guard (Typed.infer S (.addSub .sub (.addSub .add (num (2^4097)) (num 0)) (num (2^4097)))).isNone
 
+
+/-- Actual nonempty-metadata capture used by the Source/context consumers below. -/
+private theorem metadata_head_run (p : PrimTy) (bits : Nat) :
+    captureExpr C (.name "f") { funs := [] } ([("f", .val p bits [("#kept", 3)])], 1) {} =
+      .ok ((([.of (ECtx.toNCtx [("f", .val p bits [("#kept", 3)])])
+        (.declLocal p (.fresh "se" 1) (some (.simple (.local .here))))], .name "se1"),
+        ([("se1", .val p bits (scalarShape C [("f", .val p bits [("#kept", 3)])] (.name "f"))),
+          ("f", .val p bits [("#kept", 3)])], 2)), {}) := by
+  simp only [captureExpr, synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind,
+    StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure,
+    StateT.pure, StateT.lift, Except.bind, Except.pure, liftM, monadLift,
+    MonadLift.monadLift]
+  simp only [RawExpr.isLit, show Var.ofName "f" = .user "f" from rfl,
+    Bool.false_or, Bool.false_eq_true, if_false, pure, bind, ReaderT.bind, StateT.bind,
+    ReaderT.pure, StateT.pure, StateT.get, ElabM.lift, StateT.lift, Except.bind,
+    Except.pure, synth_scalar_cons]
+  cases p <;> rfl
+
+/-- Actual producer and type-leaf computations discharge the correspondence premises. -/
+example (S : Source.Ctx) (T : Tables) (registry : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    RetainedContext [("se1", .val .bool 256 [("#kept", 3)]), ("f", .val .bool 256 [("#kept", 3)])]
+      [("se1", .bool), ("f", .bool)] ∧
+    ∃ sd, Source.StmtD.inferSimple S (k := .body) [("f", .bool)]
+      (.declVar (.varDecl (.elem .bool) none "se1") (.some (.ident "f"))) =
+        some ⟨[("se1", .bool), ("f", .bool)], sd⟩ := by
+  have h := capture_scalar_head_retained C .boolean S [] T registry
+    "f" [("#kept", 3)] [] (metadata_head_run .bool 256)
+  rcases h.2.2.2.2.2 with kept | ⟨_, _, _, _, ctx, decl, _⟩
+  · cases kept.1
+  · have input : RetainedBinding (.val .bool 256 [("#kept", 3)]) .bool :=
+      .scalar C S (.existing (.atom .boolean .boolean (by
+        have narrow : narrowTy? "bool" = none := by
+          rw [Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.narrowTy?_mk "bool".data]; rfl
+        simp only [elabTyW, valueRows?, narrow]
+        rfl))) (by decide)
+    exact ⟨ctx input .nil, decl⟩
+
+/-- Actual producer and type-leaf computations discharge the correspondence premises. -/
+example (S : Source.Ctx) (T : Tables) (registry : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    RetainedContext [("se1", .val .uint 8 [("#kept", 3)]), ("f", .val .uint 8 [("#kept", 3)])]
+      [("se1", .int Source.IntTy.u8), ("f", .int Source.IntTy.u8)] ∧
+    ∃ sd, Source.StmtD.inferSimple S (k := .body) [("f", .int Source.IntTy.u8)]
+      (.declVar (.varDecl (.elem (.int false 8 (by decide))) none "se1") (.some (.ident "f"))) =
+        some ⟨[("se1", .int Source.IntTy.u8), ("f", .int Source.IntTy.u8)], sd⟩ := by
+  have h := capture_scalar_head_retained C (.integer Source.IntTy.u8) S [] T registry
+    "f" [("#kept", 3)] [] (metadata_head_run .uint 8)
+  rcases h.2.2.2.2.2 with kept | ⟨_, _, _, _, ctx, decl, _⟩
+  · cases kept.1
+  · have input : RetainedBinding (.val .uint 8 [("#kept", 3)]) (.int Source.IntTy.u8) :=
+      .scalar C S (.existing (.atom (.integer false 8 (by decide))
+        (.integer false 8 (by decide)) (by
+          change elabTyW C (.named "uint8") = .ok (.uint, [("", 8)])
+          have narrow : narrowTy? "uint8" = some (.uint, 8) := by
+            rw [Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.narrowTy?_mk "uint8".data]; rfl
+          simp only [elabTyW, valueRows?, narrow]
+          rfl))) (by decide)
+    exact ⟨ctx input .nil, decl⟩
+-- A canonical capture spelling keeps nonempty metadata unchanged.
+#guard match result (.name "se0") [("se0", .val .bool 256 [("#kept", 3)])] with
+  | .ok (.name "se0", [("se0", .val .bool 256 [("#kept", 3)])], 1) => true
+  | _ => false
+-- Inconsistent Boolean/address metadata still captures; decoder refusal is not Source refusal.
+#guard match result (.name "b") [("b", .val .bool 256 [("#address", 20)])] with
+  | .ok (.name "se1", ("se1", .val .bool 256 rows) :: _, 2) =>
+      rows == [("#address", 20), ("#address", 20)]
+  | _ => false
+example : localTyB (.val .bool 256 [("#address", 20), ("#address", 20)]) = none := rfl
+example (S : Source.Ctx) : ∃ sd, Source.StmtD.inferSimple S (k := .body) [("b", .bool)]
+    (.declVar (.varDecl (.elem .bool) none "se1") (.some (.ident "b"))) =
+      some ⟨[("se1", .bool), ("b", .bool)], sd⟩ := by
+  obtain ⟨d, child⟩ := infer_capture S [] "b" .bool (Syn.ident "b").nodes.length
+  exact ScalarKind.boolean.infer_decl_conversion S [("b", .bool)] "se1" child rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
