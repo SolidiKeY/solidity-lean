@@ -208,16 +208,19 @@ theorem tupleDecode_cut_agree_at (μ : Call → ElabScope → α) (a : α)
   apply block_cut_agree_at C μ a k sc final fm _
   exact tuplePayloadDecrease v mid mm captured rest final fm produced builtin
 
+local macro "scoped_prefix " c:term " at " s:term " using " h:term : tactic =>
+  `(tactic| (have hmap {m : Type → Type} [Monad m] (f : RawExpr → m RawExpr) :
+                RawStmt.mapExprsM f $s = pure $s := rfl
+             have hbytes (Γ : ECtx) : bytesStmt $c Γ $s = pure $s := rfl
+             have lift_pure {β : Type} (x : β) : ElabM.lift (pure x) = (pure x : ElabM β) := rfl
+             intro st memo
+             simp [hmap, hbytes, lift_pure, elabStmtPWith, RawStmt.exprs, ($h)]
+             rfl))
+
 private theorem unchecked_entry (rc : ElabRec C) (ss : List RawStmt) (sc : ElabScope)
     (hh : rc.hoistStmt (.unchecked ss) = pure ([], .unchecked ss)) :
     Agree sc (elabStmtPWith C rc (.unchecked ss)) (rc.elabStmt1 (.unchecked ss)) := by
-  have hmap {m : Type → Type} [Monad m] (f : RawExpr → m RawExpr) :
-      RawStmt.mapExprsM f (.unchecked ss) = pure (.unchecked ss) := rfl
-  have hbytes (Γ : ECtx) : bytesStmt C Γ (.unchecked ss) = pure (.unchecked ss) := rfl
-  have lift_pure {β : Type} (x : β) : ElabM.lift (pure x) = (pure x : ElabM β) := rfl
-  intro st memo
-  simp [hmap, hbytes, lift_pure, elabStmtPWith, RawStmt.exprs, hh]
-  rfl
+  scoped_prefix C at (.unchecked ss) using hh
 
 /-- The actual unchecked entry factors through successful lowering and its branch reader. -/
 theorem knotF_unchecked (j : Knot Call (Call.Res C)) (ss : List RawStmt)
@@ -254,13 +257,7 @@ theorem knotF_unchecked_cut_agree_at (μ : Call → ElabScope → α) (level : �
 private theorem checked_entry (rc : ElabRec C) (o : OFMode) (ss : List RawStmt) (sc : ElabScope)
     (hh : rc.hoistStmt (.checked o ss) = pure ([], .checked o ss)) :
     Agree sc (elabStmtPWith C rc (.checked o ss)) (rc.elabStmt1 (.checked o ss)) := by
-  have hmap {m : Type → Type} [Monad m] (f : RawExpr → m RawExpr) :
-      RawStmt.mapExprsM f (.checked o ss) = pure (.checked o ss) := rfl
-  have hbytes (Γ : ECtx) : bytesStmt C Γ (.checked o ss) = pure (.checked o ss) := rfl
-  have lift_pure {β : Type} (x : β) : ElabM.lift (pure x) = (pure x : ElabM β) := rfl
-  intro st memo
-  simp [hmap, hbytes, lift_pure, elabStmtPWith, RawStmt.exprs, hh]
-  rfl
+  scoped_prefix C at (.checked o ss) using hh
 
 /-- Checked entry preserves the production nesting refusal and outermost overflow wrapper. -/
 theorem knotF_checked (j : Knot Call (Call.Res C)) (o : OFMode) (ss : List RawStmt)
