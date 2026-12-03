@@ -12,6 +12,23 @@ variable {C : Contract} [FreshNames]
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
 
+/-- A bind comparison at one complete state. Unlike `Out`, the continuation
+premise retains the successful prefix's exact input and output states. -/
+theorem bind_run {β γ : Type} (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (x y : ElabM β) (f g : β → ElabM γ)
+    (first_run : x sc st memo = y sc st memo)
+    (next : ∀ b st' memo', y sc st memo = .ok ((b, st'), memo') →
+      f b sc st' memo' = g b sc st' memo') :
+    (x >>= f) sc st memo = (y >>= g) sc st memo := by
+  change (do let ((b, st'), memo') ← x sc st memo; f b sc st' memo') =
+    (do let ((b, st'), memo') ← y sc st memo; g b sc st' memo')
+  rw [first_run]
+  cases hr : y sc st memo with
+  | error err => rfl
+  | ok out =>
+    rcases out with ⟨⟨b, st'⟩, memo'⟩
+    exact next b st' memo' hr
+
 /-- Constant-folding refusal reaches no callback and needs no decrease. -/
 theorem foldError_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
     (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
@@ -53,5 +70,56 @@ theorem hashBadArity_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
     hoistHashWith C rc.hoist rc.abiMemBytes rc.elabStmtsP f args sc st memo =
       hoistHashWith C rd.hoist rd.abiMemBytes rd.elabStmtsP f args sc st memo := by
   exact hoistHashWith_bad_arity_agree C _ _ _ _ _ _ sc f args bad st memo
+
+/-- The production bytes helper allocates unless a named expression already
+synthesizes to a memory path in the actual initial context. -/
+def BytesCaptureNeeded (C : Contract) (e : RawExpr) (Γ : ECtx) : Prop :=
+  match e with
+  | .name _ => match synth C Γ.toNCtx e with
+    | .ok (.mpath ..) => False
+    | _ => True
+  | _ => True
+
+/-- Only the allocation branch needs a decrease, at its actual fresh name,
+reader scope and reached context/counter and memo. -/
+theorem abiMemBytes_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (e : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (below : BytesCaptureNeeded C e st.1 → ∀ fresh st' memo',
+      freshCapture "mv" sc st memo = .ok ((fresh, st'), memo') →
+      WellFoundedRelation.rel
+        (μ (.stmt (.declMemory (.named "bytes") (toString fresh) (some e))) sc) a) :
+    (callBodyRec C (ElabV2.cut μ a k)).abiMemBytes e sc st memo =
+      (callBodyRec C k).abiMemBytes e sc st memo := by
+  let alloc (stmt : RawStmt → ElabM (SProg C)) : ElabM (SProg C × String) := do
+    let x := toString (← freshCapture "mv")
+    pure (← elabStmtsPWith C stmt [.declMemory (.named "bytes") x (some e)], x)
+  have allocate (needed : BytesCaptureNeeded C e st.1) :
+      alloc (fun s => ElabV2.cut μ a k (.stmt s)) sc st memo =
+        alloc (fun s => k (.stmt s)) sc st memo := by
+    dsimp only [alloc]
+    apply bind_run _ _ _ _ _ _ _ rfl
+    intro fresh st' memo' hf
+    have hc : ElabV2.cut μ a k
+        (.stmt (.declMemory (.named "bytes") (toString fresh) (some e))) sc st' memo' =
+        k (.stmt (.declMemory (.named "bytes") (toString fresh) (some e))) sc st' memo' := by
+      simp only [ElabV2.cut, if_pos (below needed fresh st' memo' hf), ReaderT.run]
+    simp only [elabStmtsPWith, bind_assoc, pure_bind]
+    apply bind_run _ _ _ _ _ _ _ hc
+    intros
+    rfl
+  change abiMemBytesWith C (fun s => ElabV2.cut μ a k (.stmt s)) e sc st memo =
+    abiMemBytesWith C (fun s => k (.stmt s)) e sc st memo
+  cases e with
+  | name x =>
+    unfold abiMemBytesWith
+    simp only [pure_bind]
+    have read_at (F : NCtx → ElabM (SProg C × String)) :
+        (nctx >>= F) sc st memo = F st.1.toNCtx sc st memo := rfl
+    rw [read_at, read_at]
+    cases hs : synth C st.1.toNCtx (.name x) with
+    | error err => exact allocate (by simp [BytesCaptureNeeded, hs])
+    | ok t => cases t <;> first | rfl | exact allocate (by simp [BytesCaptureNeeded, hs])
+  | _ => exact allocate (by trivial)
 
 end Solidity.ElabAgree.HoistConditional
