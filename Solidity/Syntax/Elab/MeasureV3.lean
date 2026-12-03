@@ -76,4 +76,38 @@ theorem rank_lowered_after_fnStmt_bytes (C : Contract) (Γf Γb : ECtx)
   have member := (ElabV2.mem_le hc).1
   exact ElabV2.rank_stmt C sc hs (.inl (by omega))
 
+
+/-- The actual raw-slice binding policy eliminates every weighted reserve except
+those on atoms and fields. In particular these bounds carry no credit for a
+loop-generating operator when atoms and unary constructors have zero weight. -/
+theorem boundAtom_potential_zero (w : ExprWeights) (ha : w.atom = 0)
+    (hu : w.unary = 0) (e : RawExpr) (h : ElabSliceOpen.BoundAtom e) :
+    exprPotential w e = 0 := by
+  cases e <;> simp_all [ElabSliceOpen.BoundAtom, exprPotential]
+  case field a f => cases a <;> simp_all [ElabSliceOpen.BoundAtom, exprPotential]
+
+/-- Folding a slice length preserves zero credit when subtraction itself has
+zero reserve. This does not assume either operand is a literal. -/
+theorem sliceSub_potential_zero (w : ExprWeights) (ha : w.atom = 0)
+    (hs : w.binary .sub = 0) (e o : RawExpr)
+    (he : exprPotential w e = 0) (ho : exprPotential w o = 0) :
+    exprPotential w (sliceSub e o) = 0 := by
+  unfold sliceSub
+  split <;> simp_all [exprPotential]
+
+/-- Successful raw-slice opening returns bounds and a length with zero credit
+for any weights satisfying the explicit three zero-reserve equations. The
+prelude is deliberately not bounded here, nor are pre-existing slice views.
+This is an output invariant, not an all-edge decrease or a concrete rank. -/
+theorem inlineSliceOpen_raw_potential_zero (w : ExprWeights)
+    (ha : w.atom = 0) (hu : w.unary = 0) (hs : w.binary .sub = 0)
+    (t : String) (b i j : RawExpr) (v : SliceView) (pre : List RawStmt)
+    (h : inlineSliceOpen t (.call "#sliceRaw" [b, i, j]) = .ok (v, pre)) :
+    exprPotential w v.off = 0 ∧ exprPotential w v.fin = 0 ∧
+      exprPotential w v.len = 0 := by
+  obtain ⟨hoff, hfin⟩ := ElabSliceOpen.inlineSliceOpen_raw_atoms t b i j v pre h
+  have off := boundAtom_potential_zero w ha hu v.off hoff
+  have fin := boundAtom_potential_zero w ha hu v.fin hfin
+  exact ⟨off, fin, sliceSub_potential_zero w ha hs v.fin v.off fin off⟩
+
 end Solidity.ElabV3
