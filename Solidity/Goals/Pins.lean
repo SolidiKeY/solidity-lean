@@ -7,6 +7,7 @@ import Solidity.Goals.ProseCalibrated
 import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.AuditData
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
+import Solidity.Goals.OffCriticalPath
 
 /-! Reviewed goal-statement pins, recomputed during elaboration. -/
 
@@ -63,3 +64,9 @@ import Solidity.Goals.YulAcceptedCompilesWithArtifact
   244 239 170 227 92 162 63 194
   138 207 52 7 83 71 247 221
   229 185 200 236 76 16 240 215 end gp_fuel 96
+
+#goal_pin Solidity.Goals.controlsOffCriticalPath "H503" gp_bytes
+  53 171 131 18 47 32 58 227
+  124 11 178 2 23 15 30 242
+  83 196 13 241 201 37 41 194
+  7 190 62 119 118 196 231 147 end gp_fuel 96
