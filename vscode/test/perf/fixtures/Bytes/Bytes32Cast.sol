@@ -21,4 +21,9 @@ contract Bytes32Cast {
   function bytesRoundTrip(bytes32 b) public pure returns (bytes32) {
     return bytes32(uint256(b));
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callToBytes32(uint256 x) external pure returns (bytes32) {
+    return toBytes32(x);
+  }
 }

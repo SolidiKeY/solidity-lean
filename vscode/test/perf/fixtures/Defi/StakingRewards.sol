@@ -18,4 +18,9 @@ contract StakingRewards {
       public pure returns (uint) {
     return balance * (accumulator - paid) / 1000000000000000000 + stored;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callRewardPerToken(uint supply, uint stored, uint elapsed, uint rate) external pure returns (uint) {
+    return rewardPerToken(supply, stored, elapsed, rate);
+  }
 }

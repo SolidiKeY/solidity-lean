@@ -12,4 +12,9 @@ contract ConcatLength {
     bytes memory concatBytes = bytes.concat(bytes(s), bc, bc[:2], "Literal", bytes(sm), b);
     assert((bytes(s).length + bc.length + 2 + 7 + bytes(sm).length + b.length) == concatBytes.length);
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callF(bytes calldata bc, string memory sm, bytes16 b) external view {
+    f(bc, sm, b);
+  }
 }
