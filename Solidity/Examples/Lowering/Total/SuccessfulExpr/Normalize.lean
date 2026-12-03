@@ -1,9 +1,8 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
 
-/-! Concrete normalization, Source inference and annotated evaluation checks, including
-rational-fold preservation for successfully inferred canonical inputs. External EVM
-agreement and complete producer correspondence remain separate obligations. -/
+/-! Concrete normalization, Source inference and annotated evaluation checks, including rational-fold
+preservation for inferred canonical inputs. External EVM and complete producer correspondence remain open. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
 open Source
 open Solidity.Correctness.Lowering.Total
