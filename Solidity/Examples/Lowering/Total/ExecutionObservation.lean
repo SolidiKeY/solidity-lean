@@ -620,4 +620,269 @@ theorem staticWrite_unmatched (spec : AnnotationInputProposal.Specification)
   rw [result, staticWrite_result]
   exact fun h => h
 
+private def flagPart : Source.Syn (.part false) :=
+  .stateVar (.elem .bool) none none none false "flag" .none
+private def flagUnit : Source.Syn .unit :=
+  .unit (.cons (.contract false Decode.contractName .none .nil (.cons flagPart .nil)) .nil)
+private def flagDecl : Source.Decl :=
+  ⟨.stateVar, "flag", some Decode.contractName, false, flagPart⟩
+
+/-- The canonical decoder input is the plain request `flag = true`. -/
+def flagRequest : Correctness.Lowering.Total.Request :=
+  ⟨{ vars := [("flag", .prim .bool)] },
+    ⟨.ofPrefixes "se" "sp" "ie" "mv", none, [.assign (.name "flag") (.bool true)],
+      { funs := [] }, emptyScopeBefore⟩, none⟩
+
+/-- Actual loop lowering preserves this non-loop assignment and both checker
+state layers. Elaboration and placement are separate obligations. -/
+theorem flag_production : flagRequest.success ⟨flagRequest.input.raw, emptyScopeBefore⟩ := by
+  change (((lowerLoops none [.assign (.name "flag") (.bool true)]).run _).run _).run _ = _
+  simp only [lowerLoops, lowerList.eq_def, lowerStmt.eq_def]
+  rfl
+
+/-- The resolved Source spelling retains the decoder's actual conversion. -/
+def flagSource : SourceProgram :=
+  ⟨flagUnit.env, [], false, .body, [], [],
+    .stmt (.expr (.assign (.state flagDecl (by rfl) rfl)
+      (.conv (.bool true) (.inl rfl)))) .nil⟩
+
+/-- Actual decoding succeeds with this exact environment and resolved body. -/
+theorem flag_decode : Decode.decode flagRequest = some flagSource := by rfl
+
+private def flagRuntime : Source.Program flagSource.env where
+  body _ := none
+  consts _ := none
+  inits _ := []
+  ctor _ := none
+  ctorLocals _ := []
+  baseArgs _ := []
+  contracts := [Decode.contractName]
+
+open Source.SemanticsExamples in
+/-- The two executions differ only in the actual static-frame flag. -/
+def flagInput (static : Bool) : SourceExecution flagSource :=
+  ⟨⟨flagRuntime, .legacy, toyFixed, fun _ => word 0, fun _ _ => false,
+      answerOnly, word 0⟩,
+    { F0 with static }, 0, none, (.nil, Source.St.init flagSource.env), none, true⟩
+
+/-- The decoded storage write reverts in a static frame with complete state unchanged. -/
+theorem flag_static_result :
+    (flagInput true).result 12 = (.error (.revert []), (flagInput true).initial) := by rfl
+
+/-- Changing only the frame flag permits the actual decoded write and stores true. -/
+theorem flag_ordinary_result :
+    ∃ st, (flagInput false).result 12 = (.ok (.normal .nil), (.nil, st)) ∧
+      (st.ex.world.accounts (flagInput false).frame.this).storage.read flagDecl.path =
+        some (.bool true) := by
+  exact ⟨_, rfl, rfl⟩
+
+def flagTarget : Prog flagRequest.contract [] [] :=
+  .cons (.assign (.root "flag" rfl) (.val (.simple (.bool true)))) .nil
+
+/-- The corresponding intrinsic root write succeeds for every model state.
+This execution equation does not assert a compiler pipeline receipt. -/
+theorem flag_target_success (t : State flagRequest.contract []) :
+    ∃ out, flagTarget.run t = .ok out := ⟨_, rfl⟩
+
+/-- The actual canonical-decoded static execution cannot match the root write
+under any relation at any sufficiently large horizon. -/
+theorem flag_static_unmatched (spec : AnnotationInputProposal.Specification)
+    (t : State flagRequest.contract []) (rel : Simulation.StateRelation flagSource.env flagRequest.contract)
+    (m m' : Lowering.V07.ContextMap [] []) (emb : Thin [] []) (n : Nat) :
+    ¬ AnnotationInputProposal.Matches spec
+      ((LoopExhaustionReference.Program.ofSource flagSource).assume "entry" (.bool true))
+      rel m m' emb (flagInput true) (n + 13) (flagTarget.run t) := by
+  rw [show n + 13 = (n + 12) + 1 by omega,
+    AnnotationInputProposal.true_legacy_matches_iff]
+  have stable := Source.ExecutionObservation.execute_stable
+    (flagInput true).glob (flagInput true).frame 12 (n + 12)
+    (flagInput true).nps (flagInput true).placeholder flagSource.items
+    (flagInput true).initial.1 (.nil, (flagInput true).initial.2)
+    (flagInput true).plan (flagInput true).calldataKnown (by omega) (by intro h; cases h)
+  obtain ⟨out, run⟩ := flag_target_success t
+  rw [run]
+  have result : (flagInput true).result (n + 12) = (flagInput true).result 12 :=
+    congrArg Source.ExecutionObservation.Observation.result stable
+  rw [result, flag_static_result]
+  exact fun h => h
+
+/-- A conditional obstruction tied to the actual decoded request. Neither
+successful elaboration/placement nor association with this true annotation is
+supplied; these premises must not be inferred from decoder/producer success. -/
+theorem flag_association_obstruction (spec : AnnotationInputProposal.Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C)
+    (b : SemanticBoundary) (i : RawSourceInterpretation) (decode : Request → Option SourceProgram)
+    o after parts
+    (associated : spec.associated flagRequest
+      ((LoopExhaustionReference.Program.ofSource flagSource).assume "entry" (.bool true)))
+    (pipeline : flagRequest.pipeline o after parts ⟨[], flagTarget⟩) :
+    ¬ AnnotationInputProposal.ProposedContract spec rel b i decode := by
+  intro contract
+  obtain ⟨m, m', emb, t, N, _, _, _, matched⟩ :=
+    contract.execution_witness flagRequest o after parts ⟨[], flagTarget⟩ _
+      associated pipeline (flagInput true)
+  exact flag_static_unmatched spec t _ m m' emb N
+    (by simpa only [Nat.add_comm] using matched 13)
+
+/-- The canonical storage write reverts with unchanged state for EVERY
+Source execution in a static frame, including arbitrary plans and calldata knowledge. -/
+theorem flag_static_result_all (e : SourceExecution flagSource)
+    (static : e.frame.static = true) :
+    e.result 12 = (.error (.revert []), e.initial) := by
+  rcases e with ⟨⟨program, pipeline, fixed, balance, code, callee, time⟩,
+    ⟨self, sender, value, isStatic, contract, checked, depth, cd⟩,
+    nps, ph, ⟨locals, st⟩, plan, known⟩
+  cases locals
+  change isStatic = true at static
+  subst isStatic
+  cases pipeline <;> cases plan <;> cases known <;> rfl
+
+/-- No horizon of this static write can produce any successful Source exit.
+The argument retains complete observations and compares them at a common horizon. -/
+theorem flag_static_no_success (e : SourceExecution flagSource)
+    (static : e.frame.static = true) (n : Nat) (out) (after) :
+    e.result n ≠ (.ok out, after) := by
+  intro success
+  have stable (k m : Nat) (le : k ≤ m) (done : (e.result k).1 ≠ .error .timeout) :
+      e.result m = e.result k :=
+    congrArg Source.ExecutionObservation.Observation.result
+      (Source.ExecutionObservation.execute_stable e.glob e.frame k m e.nps e.placeholder
+        flagSource.items e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown le done)
+  have fromSuccess := stable n (max n 12) (Nat.le_max_left _ _)
+    (by rw [success]; intro h; cases h)
+  have fromRevert := stable 12 (max n 12) (Nat.le_max_right _ _)
+    (by rw [flag_static_result_all e static]; intro h; cases h)
+  rw [fromSuccess, success, flag_static_result_all e static] at fromRevert
+  cases fromRevert
+
+/-- The true annotation cannot make the static write match target success,
+for arbitrary runtime inputs and every underlying Source horizon, including zero. -/
+theorem flag_static_unmatched_all (spec : AnnotationInputProposal.Specification)
+    (e : SourceExecution flagSource) (static : e.frame.static = true)
+    (t : State flagRequest.contract []) (rel : Simulation.StateRelation flagSource.env flagRequest.contract)
+    (m m' : Lowering.V07.ContextMap [] []) (emb : Thin [] []) (n : Nat) :
+    ¬ AnnotationInputProposal.Matches spec
+      ((LoopExhaustionReference.Program.ofSource flagSource).assume "entry" (.bool true))
+      rel m m' emb e (n + 1) (flagTarget.run t) := by
+  rw [AnnotationInputProposal.true_legacy_matches_iff]
+  obtain ⟨out, run⟩ := flag_target_success t
+  rw [run]
+  cases observed : e.result n with
+  | mk result after =>
+    cases result with
+    | ok value => exact (flag_static_no_success e static n value after observed).elim
+    | error halt => cases halt <;> exact id
+
+/-- An arbitrary entry guard cannot turn the static write into a successful
+exit. Its actual post-state is retained; no guard-purity premise is used. -/
+theorem flag_guard_no_success (e : SourceExecution flagSource)
+    (static : e.frame.static = true) (label : String)
+    (guard : Source.RExpr flagSource.env [] .bool) (n : Nat) (out) (after) :
+    LoopExhaustionReference.execute
+      ((LoopExhaustionReference.Program.ofSource flagSource).assume label guard) e n ≠
+        (.ok out, after) := by
+  cases n with
+  | zero => intro h; cases h
+  | succ n =>
+    change LoopExhaustionReference.run e.glob e.frame (n + 1) e.nps e.placeholder
+      (.assume label guard (.legacy flagSource.items)) e.initial.1 (.nil, e.initial.2)
+      e.plan e.calldataKnown [] ≠ _
+    cases observed : (LoopExhaustionReference.guardRun e.glob e.frame n guard
+        e.plan e.calldataKnown).run (e.initial.1, e.initial.2) with
+    | mk result next =>
+      rcases next with ⟨nextLocals, nextState⟩
+      cases result with
+      | error why =>
+        rw [LoopExhaustionReference.assume_failure e.glob e.frame n e.nps e.placeholder
+          label guard (.legacy flagSource.items) e.initial.1 (.nil, e.initial.2)
+          e.plan e.calldataKnown [] why (nextLocals, nextState) observed]
+        intro h; cases h
+      | ok accepted =>
+        cases accepted with
+        | false =>
+          rw [LoopExhaustionReference.assume_false e.glob e.frame n e.nps e.placeholder
+            label guard (.legacy flagSource.items) e.initial.1 (.nil, e.initial.2)
+            e.plan e.calldataKnown [] (nextLocals, nextState) observed]
+          intro h; cases h
+        | true =>
+          rw [LoopExhaustionReference.assume_true e.glob e.frame n e.nps e.placeholder
+            label guard (.legacy flagSource.items) e.initial.1 (.nil, e.initial.2)
+            e.plan e.calldataKnown [] (nextLocals, nextState) observed]
+          change LoopExhaustionReference.inject
+            (({ e with initial := (nextLocals, nextState) } : SourceExecution flagSource).result n) ≠ _
+          intro h
+          have forgotten := congrArg LoopExhaustionReference.forget h
+          rw [LoopExhaustionReference.forget_inject] at forgotten
+          exact flag_static_no_success { e with initial := (nextLocals, nextState) } static n out after
+            (Option.some.inj forgotten)
+
+/-- With every runtime input fixed, true reaches ordinary static revert while
+false reaches genuine annotation exhaustion. Neither result is successful. -/
+theorem flag_annotation_failure_control (e : SourceExecution flagSource)
+    (static : e.frame.static = true) :
+    LoopExhaustionReference.execute
+      ((LoopExhaustionReference.Program.ofSource flagSource).assume "entry" (.bool true)) e 13 =
+        LoopExhaustionReference.inject (.error (.revert []), e.initial) ∧
+    LoopExhaustionReference.Exhausted (LoopExhaustionReference.execute
+      ((LoopExhaustionReference.Program.ofSource flagSource).assume "entry" (.bool false)) e 13) := by
+  constructor
+  · exact (AnnotationInputProposal.true_legacy_result flagSource "entry" e 12).trans
+      (congrArg LoopExhaustionReference.inject (flag_static_result_all e static))
+  · apply LoopExhaustionReference.exhausted_mono
+      ((LoopExhaustionReference.Program.ofSource flagSource).assume "entry" (.bool false))
+      e (show 2 ≤ 13 by decide)
+    change LoopExhaustionReference.Exhausted (LoopExhaustionReference.run e.glob e.frame 2
+      e.nps e.placeholder (.assume "entry" (.bool false) (.legacy flagSource.items))
+      e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown [])
+    rw [LoopExhaustionReference.assume_false e.glob e.frame 1 e.nps e.placeholder
+      "entry" (.bool false) (.legacy flagSource.items) e.initial.1 (.nil, e.initial.2)
+      e.plan e.calldataKnown [] e.initial
+      (LoopExhaustionReference.guardRun_bool e.glob e.frame false e.plan e.calldataKnown e.initial)]
+    exact ⟨_, rfl⟩
+
+/-- Every finite entry-guard prefix of the static storage write has no successful
+exit, for all incoming locals, complete states, paths and horizons. -/
+theorem flag_prefix_no_success (e : SourceExecution flagSource)
+    (static : e.frame.static = true)
+    (guards : List (String × Source.RExpr flagSource.env [] .bool)) :
+    AnnotationInputProposal.NoSuccessfulRun e.glob e.frame e.nps e.placeholder
+      (AnnotationInputProposal.guardPrefix guards (.legacy flagSource.items))
+      e.plan e.calldataKnown := by
+  apply AnnotationInputProposal.guardPrefix_no_success _ guards
+  intro n locals state path out after
+  rcases state with ⟨outer, st⟩
+  cases outer
+  change LoopExhaustionReference.inject
+    (({ e with initial := (locals, st) } : SourceExecution flagSource).result n) ≠ _
+  intro h
+  have forgotten := congrArg LoopExhaustionReference.forget h
+  rw [LoopExhaustionReference.forget_inject] at forgotten
+  exact flag_static_no_success { e with initial := (locals, st) } static n out after
+    (Option.some.inj forgotten)
+
+/-- The selected finite prefix is retained as annotation syntax, in list order. -/
+def flagPrefixed (guards : List (String × Source.RExpr flagSource.env [] .bool)) :
+    LoopExhaustionReference.Program :=
+  { LoopExhaustionReference.Program.ofSource flagSource with
+    items := AnnotationInputProposal.guardPrefix guards (.legacy flagSource.items) }
+
+/-- Entry annotations preserve this canonical Source program's exact erasure. -/
+theorem flagPrefixed_erase (guards : List (String × Source.RExpr flagSource.env [] .bool)) :
+    (flagPrefixed guards).erase = flagSource := by
+  change SourceProgram.mk _ _ _ _ _ _
+    (AnnotationInputProposal.guardPrefix guards (.legacy flagSource.items)).erase = _
+  rw [AnnotationInputProposal.guardPrefix_erase]
+  rfl
+
+/-- Actual execution of any finite entry prefix cannot turn the static write
+into success. Runtime inputs are unchanged, and no association is assumed. -/
+theorem flagPrefixed_execute_no_success
+    (guards : List (String × Source.RExpr flagSource.env [] .bool))
+    (e : SourceExecution (flagPrefixed guards).erase) (static : e.frame.static = true)
+    (n : Nat) (out) (after) :
+    LoopExhaustionReference.execute (flagPrefixed guards) e n ≠ (.ok out, after) := by
+  let base : SourceExecution flagSource :=
+    ⟨e.glob, e.frame, e.nps, e.placeholder, e.initial, e.plan, e.calldataKnown⟩
+  exact flag_prefix_no_success base static guards n e.initial.1 (.nil, e.initial.2) [] out after
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation

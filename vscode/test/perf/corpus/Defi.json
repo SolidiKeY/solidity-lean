@@ -4,7 +4,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "d1ce2fbccc9551997f7b33e0c156ab5cf66903543ee17e78c30e160b66825e82",
     "fixture": "fixtures/Defi/ConstantProduct.sol",
-    "fixtureSha256": "7c35f534c1af4201114cb69c405acbe9f828728348b30dd772c2460f02e6f1c0",
+    "fixtureSha256": "041f3e3c6f1e96863e088e3d23ec34531497a611a56a1b2092617f327bf2e073",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -20,8 +20,9 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
-      "ConstantProduct: Preserved 3 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+      "Retained all actual literal contract DSL definitions and their executable bodies; original declarations retained.",
+      "ConstantProduct: Preserved 3 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Added callSwap as a preparatory forwarding entry point to swap with the same arguments and return values; this modified fixture does not establish historical original-source equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -32,7 +33,24 @@
         "name": "ConstantProduct",
         "line": 22
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "ConstantProduct",
+      "function": "swap",
+      "signature": "swap(uint256,uint256)",
+      "call": {
+        "byteOffset": 984,
+        "byteLength": 4,
+        "line": 25,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 582,
+        "byteLength": 4,
+        "line": 13,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/ERC4626.lean",
@@ -67,14 +85,31 @@
         "name": "ERC4626",
         "line": 40
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "ERC4626",
+      "function": "_convertToShares",
+      "signature": "_convertToShares(uint256)",
+      "call": {
+        "byteOffset": 1264,
+        "byteLength": 16,
+        "line": 24,
+        "character": 21
+      },
+      "definition": {
+        "byteOffset": 480,
+        "byteLength": 16,
+        "line": 12,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/Escrow.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "3e91de9eea63497a10433d0f25a24d2eba75ecf2d5fb19c4e4bb890bbdeb7c8a",
     "fixture": "fixtures/Defi/Escrow.sol",
-    "fixtureSha256": "efac1323ba4b2664f2c34aa700bba6aef0d6d2926c1dd63367ca67970a5679f1",
+    "fixtureSha256": "bc0e7df68fbfaa376ddaee5078266350b04a95f225e80e3ac10ac1f23e1b7f64",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -90,9 +125,10 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; original declarations retained.",
       "Escrow: Preserved 8 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
-      "Escrow: Inserted 1 explicit payable casts on transfer/send receivers; target expressions retained."
+      "Escrow: Inserted 1 explicit payable casts on transfer/send receivers; target expressions retained.",
+      "Added callDepositsOf as a preparatory forwarding entry point to depositsOf with the same arguments and return values; this modified fixture does not establish historical original-source equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -103,14 +139,31 @@
         "name": "Escrow",
         "line": 27
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "Escrow",
+      "function": "depositsOf",
+      "signature": "depositsOf(address)",
+      "call": {
+        "byteOffset": 1469,
+        "byteLength": 10,
+        "line": 37,
+        "character": 11
+      },
+      "definition": {
+        "byteOffset": 490,
+        "byteLength": 10,
+        "line": 15,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/FixedRateVault.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "9dfba77dfa4039ed44b7a5bd5a1e533825e4f3eeda04a422318b216cf7fb2682",
     "fixture": "fixtures/Defi/FixedRateVault.sol",
-    "fixtureSha256": "0692111451c862e85c3e3ef857862742ca295dcb41dfb66376f5b41ee28e1196",
+    "fixtureSha256": "e72f36822b956930d927befa16645c24071c73194d4581271f360f368f538a5a",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -126,9 +179,10 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; original declarations retained.",
       "FixedRateVault: Preserved 6 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
-      "FixedRateVault: Inserted 1 explicit payable casts on transfer/send receivers; target expressions retained."
+      "FixedRateVault: Inserted 1 explicit payable casts on transfer/send receivers; target expressions retained.",
+      "Added callDeposit as a preparatory forwarding entry point to deposit with the same arguments and return values; this modified fixture does not establish historical original-source equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -139,7 +193,24 @@
         "name": "FixedRateVault",
         "line": 23
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "FixedRateVault",
+      "function": "deposit",
+      "signature": "deposit()",
+      "call": {
+        "byteOffset": 1309,
+        "byteLength": 7,
+        "line": 31,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 644,
+        "byteLength": 7,
+        "line": 14,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/PaymentSplitter.lean",
@@ -175,14 +246,31 @@
         "name": "PaymentSplitter",
         "line": 39
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "PaymentSplitter",
+      "function": "_addPayee",
+      "signature": "_addPayee(address,uint256)",
+      "call": {
+        "byteOffset": 2099,
+        "byteLength": 9,
+        "line": 36,
+        "character": 6
+      },
+      "definition": {
+        "byteOffset": 1131,
+        "byteLength": 9,
+        "line": 20,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/RefundEscrow.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "cfd77ee57348e41f8eb85bf5718f367fa05a1eb7a3b33e6d109b658896bf6c37",
     "fixture": "fixtures/Defi/RefundEscrow.sol",
-    "fixtureSha256": "763c87a01e385e24581de762b11cae4b3f72f23cc7f4cfe35ee4b5ee2d3b41c1",
+    "fixtureSha256": "5972e90f9223d342528c9df26e564cee86f39e9c38da261453f186f90d29c6ff",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -198,10 +286,11 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; original declarations retained.",
       "RefundEscrow: Preserved 9 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "RefundEscrow: Inserted 2 explicit payable casts on transfer/send receivers; target expressions retained.",
-      "RefundEscrow: Spelled 1 zero-address comparisons/assignments explicitly as address(0), retaining the zero address value."
+      "RefundEscrow: Spelled 1 zero-address comparisons/assignments explicitly as address(0), retaining the zero address value.",
+      "Added callDeposit as a preparatory forwarding entry point to deposit with the same arguments and return values; this modified fixture does not establish historical original-source equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -212,7 +301,24 @@
         "name": "RefundEscrow",
         "line": 22
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "RefundEscrow",
+      "function": "deposit",
+      "signature": "deposit(address)",
+      "call": {
+        "byteOffset": 2018,
+        "byteLength": 7,
+        "line": 56,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 726,
+        "byteLength": 7,
+        "line": 20,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
@@ -242,14 +348,31 @@
       "reason": "Fixture is a byte-for-byte copy of the exact adjacent physical Solidity input at the recorded repository revision; the Lean module imports its adjacent compiler AST."
     },
     "dependencies": [],
-    "issues": []
+    "issues": [],
+    "positiveFunctionCall": {
+      "contract": "StakingRewards",
+      "function": "rewardPerToken",
+      "signature": "rewardPerToken()",
+      "call": {
+        "byteOffset": 1693,
+        "byteLength": 14,
+        "line": 44,
+        "character": 31
+      },
+      "definition": {
+        "byteOffset": 2704,
+        "byteLength": 14,
+        "line": 64,
+        "character": 13
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/StakingRewards.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "14f88358d4d0ddaf16aa9cb04e492d45ddca531cbceba911fb24acd6066be7c3",
     "fixture": "fixtures/Defi/StakingRewards.sol",
-    "fixtureSha256": "cdf1a1fc41dcdca5e5509d1805aa324f3a86dbd78ad7326b2ec75bae5b64422e",
+    "fixtureSha256": "fb4a8476a7106db24965c4e57be3766d0df21d96fce65753ab318832d2a88f09",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -265,8 +388,9 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
-      "StakingRewards: Preserved 3 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+      "Retained all actual literal contract DSL definitions and their executable bodies; original declarations retained.",
+      "StakingRewards: Preserved 3 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Added callRewardPerToken as a preparatory forwarding entry point to rewardPerToken with the same arguments and return values; this modified fixture does not establish historical original-source equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -277,14 +401,31 @@
         "name": "StakingRewards",
         "line": 27
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "StakingRewards",
+      "function": "rewardPerToken",
+      "signature": "rewardPerToken(uint256,uint256,uint256,uint256)",
+      "call": {
+        "byteOffset": 1185,
+        "byteLength": 14,
+        "line": 23,
+        "character": 11
+      },
+      "definition": {
+        "byteOffset": 481,
+        "byteLength": 14,
+        "line": 10,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/UniswapV2Library.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "033be7dec6ef5168713843d513407fc80d39bd4b489e6722e4dbc2feaf1acf1f",
     "fixture": "fixtures/Defi/UniswapV2Library.sol",
-    "fixtureSha256": "2b7fbf71baa5d633b11d42daa047e0002c006dcc3d50872c597a748a4bb5da06",
+    "fixtureSha256": "c4e35385872ad17d0c2e9299c0ee54e5460eaff393d094eeede01558c2dc5c83",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -300,8 +441,9 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
-      "UniswapV2Library: Preserved 6 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+      "Retained all actual literal contract DSL definitions and their executable bodies; original declarations retained.",
+      "UniswapV2Library: Preserved 6 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Added callQuote as a preparatory forwarding entry point to quote with the same arguments and return values; this modified fixture does not establish historical original-source equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -312,7 +454,24 @@
         "name": "UniswapV2Library",
         "line": 29
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "UniswapV2Library",
+      "function": "quote",
+      "signature": "quote(uint256,uint256,uint256)",
+      "call": {
+        "byteOffset": 2238,
+        "byteLength": 5,
+        "line": 37,
+        "character": 11
+      },
+      "definition": {
+        "byteOffset": 458,
+        "byteLength": 5,
+        "line": 10,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/VestingWallet.lean",
@@ -347,14 +506,31 @@
         "name": "VestingWallet",
         "line": 46
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "VestingWallet",
+      "function": "start",
+      "signature": "start()",
+      "call": {
+        "byteOffset": 1923,
+        "byteLength": 5,
+        "line": 41,
+        "character": 20
+      },
+      "definition": {
+        "byteOffset": 1134,
+        "byteLength": 5,
+        "line": 25,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/WrappedEther.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "7e70a4a2f5fd0dae8eee4acdd92f0262737c948f6c159dd8b2fd601497c35593",
     "fixture": "fixtures/Defi/WrappedEther.sol",
-    "fixtureSha256": "61c384d0ed0937490369ef984ea3d637a0650903aaeda30589759e0302a337e8",
+    "fixtureSha256": "20099c614eb28959832da9b325960a18ace38d2215649476117d653d0e6d8117",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -370,10 +546,11 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; original declarations retained.",
       "WrappedEther: Preserved 6 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "WrappedEther: Inserted 1 explicit payable casts on transfer/send receivers; target expressions retained.",
-      "WrappedEther: Removed 2 DSL semicolon separators immediately after statement/declaration blocks; executable block contents retained."
+      "WrappedEther: Removed 2 DSL semicolon separators immediately after statement/declaration blocks; executable block contents retained.",
+      "Added callDeposit as a preparatory forwarding entry point to deposit with the same arguments and return values; this modified fixture does not establish historical original-source equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -384,6 +561,23 @@
         "name": "WrappedEther",
         "line": 28
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "WrappedEther",
+      "function": "deposit",
+      "signature": "deposit()",
+      "call": {
+        "byteOffset": 1316,
+        "byteLength": 7,
+        "line": 28,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 543,
+        "byteLength": 7,
+        "line": 12,
+        "character": 11
+      }
+    }
   }
 ]

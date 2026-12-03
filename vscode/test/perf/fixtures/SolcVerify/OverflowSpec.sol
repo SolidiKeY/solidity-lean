@@ -17,4 +17,8 @@ contract Overflow {
     x = 0;
     y = 255;
   }
+  // Preparatory editor call to the existing implementation; not an original-source claim.
+  function editorPerfCall() public {
+    inc();
+  }
 }

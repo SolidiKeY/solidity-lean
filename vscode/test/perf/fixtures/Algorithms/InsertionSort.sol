@@ -22,4 +22,9 @@ contract InsertionSort {
       xs[j] = key; i++;
     }
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callSort(uint[] memory xs) external pure {
+    sort(xs);
+  }
 }
