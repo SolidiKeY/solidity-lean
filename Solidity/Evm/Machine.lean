@@ -880,6 +880,10 @@ theorem observe_add (n k : Nat) (s : State) : observe (n + k) s =
     | inl next => exact ih next
     | inr result => rfl
 
+/-- A terminal observation persists at every larger bound. -/
+theorem observe_done_le {n k : Nat} {s : State} {r : Out} (h : n ≤ k)
+    (hr : observe n s = .inr r) : observe k s = .inr r := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h; simp only [observe_add, hr]
 -- Kernel reduction controls for nested execution, pending jumps and halts.
 example (m : Machine) :
     run [.loop [.loop [.push w[0]] [], .push w[0]] []] m 100 =
