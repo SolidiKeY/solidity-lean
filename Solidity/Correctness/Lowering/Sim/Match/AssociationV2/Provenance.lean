@@ -6,9 +6,9 @@ import Solidity.Syntax.Elab.CallFrameIntegrationV2
 /-! State and provenance laws for `Solidity.Goals.loweringBySimulation`.
 The generic computation laws are independent of caller integration and kernel
 totality. Supplied snapshots alone are not execution certificates. The later
-caller laws compose the published traced integration to derive frame-input links
-and the actual lowering equation from successful computations.
-Declaration/index selection, full returned-call occurrence and public partial-
+caller laws compose the published traced integration to derive frame-input links,
+the actual lowering equation and declaration/index selection from computations.
+Full returned-call occurrence and public partial-
 elaborator identification remain separate obligations. Logical body caching is
 inert; the finite compiled controls do not establish universal cache correctness
 or final P3 assembly and acceptance. -/
@@ -508,10 +508,33 @@ macro "provenance_post_walk" rule:ident : tactic =>
     | (apply eventPost_pure; intro ev he; cases he)
     | provenance_post_split)
 
-/-- Every fresh event from the callback-parametric core retains its reader,
-frame input and actual lowering computation. No linkage or totality premise
-is assumed; declaration/index selection remains a separate obligation. -/
-theorem core_event_input_links
+/-- Actual header facts for a present freshly checked event. Contract lookup
+retains its own defaulted index; it is not identified with the caller index. -/
+private def HeaderProvenance (C : Contract) (f : String) (ctor : Bool)
+    (sc : ElabScope) (event : FirstFrameEvent C) : Prop :=
+  ctor = false ∧ sc.recs.find? (·.name == f) = none ∧
+    isRecursiveC C f = true ∧ event.alias = f ∧
+    sc.funs.findIdx? (·.1 == f) = some event.callerIndex ∧
+    (sc.funs[event.callerIndex]?.map Prod.snd) = some event.declaration ∧
+    event.contractIndex = (C.funs.findIdx? (·.1 == f)).getD 0
+
+/-- The nonconstructor continuation retains the actual first-index lookup and
+its selected declaration. Constructor handling does not assume this lookup. -/
+private def SelectedHeader (funs : List (Name × FunDecl)) (f : String)
+    (ctor : Bool) (d : FunDecl) : Prop :=
+  ctor = false → ∃ index, funs.findIdx? (·.1 == f) = some index ∧
+    (funs[index]?.map Prod.snd) = some d
+
+private theorem selected_header_lookup (funs : List (Name × FunDecl))
+    (f : String) (index : Nat)
+    (h : funs.findIdx? (·.1 == f) = some index) :
+    (funs[index]?.map Prod.snd) = some ((funs[index]?.map Prod.snd).getD default) := by
+  obtain ⟨hi, _, _⟩ := List.findIdx?_eq_some_iff_getElem.mp h
+  simp only [List.getElem?_eq_getElem hi, Option.map_some, Option.getD_some]
+
+/-- One traversal retains lowering computation and actual header selection.
+The public input-link theorem below remains its unchanged first projection. -/
+private theorem core_event_provenance
     (C : Contract) [FreshNames] (rc : ElabRec C)
     (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
     (resW : Nat) (targets ctor resNew selfFrame : Bool)
@@ -519,15 +542,13 @@ theorem core_event_input_links
     (result : CallResult C) (event : FirstFrameEvent C)
     (h : elabCallRetCoreTraceV2 C rc f args res resW targets ctor
         resNew selfFrame sc locals memo = .ok (((result, some event), final), finalMemo)) :
-    event.loweringScope = sc ∧ event.frameInput.outer = event.loweringScope ∧
-    event.frameInput.afterLowerCounter = event.afterLower.1.2 ∧
-    calleeBody C event.declaration event.«renaming» ctor (selfFrame || sc.selfFrame)
-      event.calleeLocals event.loweringScope event.beforeLower.1 event.beforeLower.2 =
-        .ok ((event.loweredRaw, event.afterLower.1), event.afterLower.2) := by
-  suffices hp : EventPost sc (InputLinks ctor selfFrame sc)
+    InputLinks ctor selfFrame sc event ∧ HeaderProvenance C f ctor sc event := by
+  suffices hp : EventPost sc (fun ev => InputLinks ctor selfFrame sc ev ∧
+      HeaderProvenance C f ctor sc ev)
       (elabCallRetCoreTraceV2 C rc f args res resW targets ctor resNew selfFrame) from
     hp locals memo result event final finalMemo h
-  generalize hQ : InputLinks ctor selfFrame sc = Q
+  generalize hQ : (fun ev => InputLinks ctor selfFrame sc ev ∧
+    HeaderProvenance C f ctor sc ev) = Q
   unfold elabCallRetCoreTraceV2
   -- Share continuations before splitting cases, as in the published erasure proof.
   extract_lets dispatch value stmts rho0 gp0 pj0 pnames0 mret0 mrets0 P0 rb j partners
@@ -541,8 +562,9 @@ theorem core_event_input_links
     extract_lets self
     apply eventPost_read
     extract_lets recs site recursive pick selected
-    have hs : ∀ ds, EventPost sc Q (selected ds) := by as_aux_lemma =>
-      intro ds
+    have hs : ∀ ds, SelectedHeader funs f ctor ds.1 →
+        EventPost sc Q (selected ds) := by as_aux_lemma =>
+      intro ds hSelected
       simp -zeta only [selected]
       clear_value selected
       extract_lets values params arity
@@ -578,11 +600,24 @@ theorem core_event_input_links
             apply eventPost_finish
             exact eventPost_assemble sc Q _ _ _ _ _ _ _ _ _ _ hmk
           clear_value assemble
-          cases site with
+          cases hsite : site with
           | none =>
             simp only [pure_bind]
             split
-            · -- Retain the actual observation before intervening state changes.
+            · -- A fresh event is impossible for a constructor or reused frame.
+              rename_i hrec
+              have hrec' : (!ctor && isRecursiveC C f) = true := by
+                simpa only [recursive, hsite, Option.isSome, Bool.false_or] using hrec
+              have hctor : ctor = false := by
+                cases hc : ctor with
+                | false => rfl
+                | true =>
+                  simp only [hc, Bool.not_true, Bool.false_and, Bool.false_eq_true] at hrec'
+              have hRecursive : isRecursiveC C f = true := by
+                simpa only [hctor, Bool.not_false, Bool.true_and] using hrec'
+              have hNoFrame : sc.recs.find? (·.name == f) = none := by
+                simpa only [site, hctor, Bool.false_eq_true, ↓reduceIte, recs] using hsite
+              obtain ⟨index, hlookup, hdecl⟩ := hSelected hctor
               apply eventPost_observe_get
               intro raw before beforeMemo after afterMemo hlower
               apply hj
@@ -593,7 +628,15 @@ theorem core_event_input_links
               apply eventPost_checked
               intro output
               rw [← hQ]
-              exact ⟨rfl, rfl, rfl, hlower⟩
+              refine ⟨⟨rfl, rfl, rfl, hlower⟩, ?_⟩
+              refine ⟨hctor, hNoFrame, hRecursive, rfl, ?_, ?_, rfl⟩
+              · change funs.findIdx? (·.1 == f) =
+                  some ((funs.findIdx? (·.1 == f)).getD 0)
+                rw [hlookup]
+                rfl
+              · change (funs[(funs.findIdx? (·.1 == f)).getD 0]?.map Prod.snd) =
+                  some ds.1
+                simpa only [hlookup, Option.getD_some] using hdecl
             · apply eventPost_bind
               intro inline
               apply hj
@@ -623,7 +666,22 @@ theorem core_event_input_links
       clear_value arity
       provenance_post_walk ha
     clear_value selected
-    provenance_post_walk hs
+    -- Preserve the actual selector equation rather than forgetting this pure
+    -- prefix through the arbitrary-value bind rule.
+    split
+    · rename_i hctor
+      simp only [pure_bind]
+      apply hs
+      intro hfalse
+      simp only [hfalse, Bool.false_eq_true] at hctor
+    · cases hlookup : funs.findIdx? (·.1 == f) with
+      | none => apply eventPost_throw
+      | some index =>
+        simp only
+        split <;> simp only [pure_bind] <;> apply hs
+        all_goals
+          intro hfalse
+          exact ⟨index, hlookup, selected_header_lookup funs f index hlookup⟩
   clear_value named
   have hd : ∀ u, EventPost sc Q (dispatchCont u) := by as_aux_lemma =>
     intro u
@@ -632,6 +690,43 @@ theorem core_event_input_links
   clear_value dispatchCont
   provenance_post_walk hd
 
+
+/-- Every fresh event from the callback-parametric core retains its reader,
+frame input and actual lowering computation. No linkage or totality premise
+is assumed. -/
+theorem core_event_input_links
+    (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (resW : Nat) (targets ctor resNew selfFrame : Bool)
+    (sc : ElabScope) (locals final : ECtx × Nat) (memo finalMemo : CallMemo)
+    (result : CallResult C) (event : FirstFrameEvent C)
+    (h : elabCallRetCoreTraceV2 C rc f args res resW targets ctor
+        resNew selfFrame sc locals memo = .ok (((result, some event), final), finalMemo)) :
+    event.loweringScope = sc ∧ event.frameInput.outer = event.loweringScope ∧
+    event.frameInput.afterLowerCounter = event.afterLower.1.2 ∧
+    calleeBody C event.declaration event.«renaming» ctor (selfFrame || sc.selfFrame)
+      event.calleeLocals event.loweringScope event.beforeLower.1 event.beforeLower.2 =
+        .ok ((event.loweredRaw, event.afterLower.1), event.afterLower.2) := by
+  exact (core_event_provenance C rc f args res resW targets ctor resNew selfFrame
+    sc locals final memo finalMemo result event h).1
+
+/-- Present fresh events certify the actual caller declaration lookup and
+absence of a reused frame. The contract index retains its original fallback. -/
+theorem core_event_header_provenance
+    (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (resW : Nat) (targets ctor resNew selfFrame : Bool)
+    (sc : ElabScope) (locals final : ECtx × Nat) (memo finalMemo : CallMemo)
+    (result : CallResult C) (event : FirstFrameEvent C)
+    (h : elabCallRetCoreTraceV2 C rc f args res resW targets ctor
+        resNew selfFrame sc locals memo = .ok (((result, some event), final), finalMemo)) :
+    ctor = false ∧ sc.recs.find? (·.name == f) = none ∧
+    isRecursiveC C f = true ∧ event.alias = f ∧
+    sc.funs.findIdx? (·.1 == f) = some event.callerIndex ∧
+    (sc.funs[event.callerIndex]?.map Prod.snd) = some event.declaration ∧
+    event.contractIndex = (C.funs.findIdx? (·.1 == f)).getD 0 := by
+  exact (core_event_provenance C rc f args res resW targets ctor resNew selfFrame
+    sc locals final memo finalMemo result event h).2
 
 /-- Transfer the proved input links and lowering computation through the memo wrapper.
 The published success API preserves exact enter/core/leave computations;
@@ -682,5 +777,77 @@ theorem caller_event_input_links
   intro event he
   exact wrapper_event_input_links C rc f args res resW targets ctor resNew selfFrame
     sc locals final memo finalMemo result event (he ▸ traced)
+
+/-- The wrapper preserves the actual first caller lookup and the separate
+contract fallback; memo entry/exit supplies the core computation equation. -/
+theorem wrapper_event_header_provenance
+    (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (resW : Nat) (targets ctor resNew selfFrame : Bool)
+    (sc : ElabScope) (locals final : ECtx × Nat) (memo finalMemo : CallMemo)
+    (result : CallResult C) (event : FirstFrameEvent C)
+    (h : elabCallRetWithTraceV2 C rc f args res resW targets ctor
+        resNew selfFrame sc locals memo = .ok (((result, some event), final), finalMemo)) :
+    ctor = false ∧ sc.recs.find? (·.name == f) = none ∧
+    isRecursiveC C f = true ∧ event.alias = f ∧
+    sc.funs.findIdx? (·.1 == f) = some event.callerIndex ∧
+    (sc.funs[event.callerIndex]?.map Prod.snd) = some event.declaration ∧
+    event.contractIndex = (C.funs.findIdx? (·.1 == f)).getD 0 := by
+  obtain ⟨entry, inside, entered, coreSt, coreMemo, _, hc, _⟩ :=
+    (elabCallRetWithTraceV2_eq_ok_iff C rc f args res resW targets ctor resNew selfFrame
+      sc locals final memo finalMemo (result, some event)).mp h
+  exact core_event_header_provenance C rc f args res resW targets ctor resNew selfFrame
+    sc inside coreSt entered coreMemo result event hc
+
+/-- Actual original-wrapper success supplies an optional event with both input
+and header provenance. No event existence or lookup equation is assumed. -/
+theorem caller_event_provenance
+    (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (resW : Nat) (targets ctor resNew selfFrame : Bool)
+    (sc : ElabScope) (locals final : ECtx × Nat) (memo finalMemo : CallMemo)
+    (result : CallResult C)
+    (h : elabCallRetWith C rc f args res resW targets ctor resNew selfFrame sc locals memo =
+      .ok ((result, final), finalMemo)) :
+    ∃ observed, elabCallRetWithTraceV2 C rc f args res resW targets ctor resNew selfFrame
+        sc locals memo = .ok (((result, observed), final), finalMemo) ∧
+      ∀ event, observed = some event →
+        (event.loweringScope = sc ∧ event.frameInput.outer = event.loweringScope ∧
+          event.frameInput.afterLowerCounter = event.afterLower.1.2 ∧
+          calleeBody C event.declaration event.«renaming» ctor (selfFrame || sc.selfFrame)
+            event.calleeLocals event.loweringScope event.beforeLower.1 event.beforeLower.2 =
+              .ok ((event.loweredRaw, event.afterLower.1), event.afterLower.2)) ∧
+        (ctor = false ∧ sc.recs.find? (·.name == f) = none ∧
+          isRecursiveC C f = true ∧ event.alias = f ∧
+          sc.funs.findIdx? (·.1 == f) = some event.callerIndex ∧
+          (sc.funs[event.callerIndex]?.map Prod.snd) = some event.declaration ∧
+          event.contractIndex = (C.funs.findIdx? (·.1 == f)).getD 0) := by
+  obtain ⟨observed, traced, links⟩ := caller_event_input_links C rc f args res resW
+    targets ctor resNew selfFrame sc locals final memo finalMemo result h
+  refine ⟨observed, traced, ?_⟩
+  intro event he
+  exact ⟨links event he, wrapper_event_header_provenance C rc f args res resW targets
+    ctor resNew selfFrame sc locals final memo finalMemo result event (he ▸ traced)⟩
+
+/-- Constructor or reused-frame successes cannot emit a newly checked frame.
+This says nothing about whether a call succeeds or which error it returns. -/
+theorem wrapper_reused_or_constructor_no_event
+    (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (resW : Nat) (targets ctor resNew selfFrame : Bool)
+    (sc : ElabScope) (locals final : ECtx × Nat) (memo finalMemo : CallMemo)
+    (result : CallResult C) (observed : Option (FirstFrameEvent C))
+    (h : elabCallRetWithTraceV2 C rc f args res resW targets ctor
+        resNew selfFrame sc locals memo = .ok (((result, observed), final), finalMemo))
+    (branch : ctor = true ∨ sc.recs.find? (·.name == f) ≠ none) :
+    observed = none := by
+  cases observed with
+  | none => rfl
+  | some event =>
+    obtain ⟨hctor, hframe, _⟩ := wrapper_event_header_provenance C rc f args res resW
+      targets ctor resNew selfFrame sc locals final memo finalMemo result event h
+    rcases branch with hc | hr
+    · simp only [hctor, Bool.false_eq_true] at hc
+    · exact False.elim (hr hframe)
 
 end Solidity.Correctness.Lowering.Sim.AssociationV2.Provenance
