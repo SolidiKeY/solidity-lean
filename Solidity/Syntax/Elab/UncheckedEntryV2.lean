@@ -411,9 +411,10 @@ theorem assignmentMapped_run (r : RawExpr) (action : ElabM (SProg C))
 
 private def entryStmt (s : RawStmt) : ElabM (SProg C) :=
   match s with
-  | .assign (.name _) (r@(.binop op (.name _) (.name _))) =>
-    if op matches .addW | .subW | .mulW | .powW then Solidity.elabStmtP C s
-    else if op matches .add | .sub | .mul then assignmentMapped C r (Solidity.elabStmtP C s)
+  | .assign (.name _) (r@(.binop op a b)) =>
+    let atomic := (a matches .name _ | .num _) && (b matches .name _ | .num _)
+    if atomic && (op matches .addW | .subW | .mulW | .powW) then Solidity.elabStmtP C s
+    else if atomic && (op matches .add | .sub | .mul) then assignmentMapped C r (Solidity.elabStmtP C s)
     else elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
   | _ => elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
 

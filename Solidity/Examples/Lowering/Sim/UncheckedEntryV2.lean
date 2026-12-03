@@ -123,6 +123,9 @@ private def captureState (versioned : Bool) (n : Nat) (raw := [assignment]) (occ
 #guard (match captureState true 256 with | .ok 0 => true | _ => false)
 #guard (match captureState false 8 with | .ok 0 => true | _ => false)
 #guard (match captureState true 8 with | .ok 0 => true | _ => false)
+private def literalAssignment : RawStmt := .assign (.name "z") (.binop .add (.name "a") (.num 1))
+#guard (match captureState false 8 [literalAssignment], captureState true 8 [literalAssignment] with
+  | .ok 0, .ok 0 => true | _, _ => false)
 #guard (match captureState false 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false with | .ok _ => true | _ => false)
 #guard (match captureState true 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false,
   captureState false 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false with
@@ -194,9 +197,10 @@ private def compound (op : BinOp) (expected : Int) : List RawStmt :=
 
 #guard (match execute true .int 8 127 1 [assignment, expectZ (-128)] [] {} true
   with | .ok none => true | _ => false)
+#guard (match execute true .int 8 127 1 [literalAssignment, expectZ (-128)] [] {} true
+  with | .ok none => true | _ => false)
 #guard (match execute true .int 256 (2^255-1) 1 [assignment, expectZ (-(2^255))]
   with | .ok none => true | _ => false)
-
 #guard (match execute true .int 8 127 1 [assignment, expectZ (-128)] [] {} false (some 256)
   with | .ok none => true | _ => false)
 
