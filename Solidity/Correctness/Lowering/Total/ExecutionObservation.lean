@@ -1341,4 +1341,110 @@ theorem execute_refused_ne_of_horizon_ne (a : Input) (e f : Env a) (n m : Nat)
   have right := execute_refusal_horizon a f m receipt _ (same.symm.trans raw)
   exact different (left.symm.trans right)
 
+open Source.AssumptionV2 in
+/-- The closed recursive family evaluates an actual guard exactly as the segment
+reference when every looked-up body retains its legacy annotation. No callback
+matching hypothesis is assumed. -/
+theorem recursive_guard_legacy {E Γ} (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (path : List Nat) (calls : List Source.Decl) (guard : Source.RExpr E Γ .bool) :
+    ((family G (Program.legacy G.prog) plan n).blockCalls known).boolean F path calls guard =
+      AM.lift (LoopExhaustionReference.guardRun G F n guard plan known) := by
+  have expression := (family_legacy G (Program.legacy G.prog)
+    (Program.unannotated_legacy G.prog) plan n).expression F known path calls guard
+  simp only [BlockCalls.boolean, Family.blockCalls, expression,
+    LoopExhaustionReference.guardRun, AM.lift_bind]
+  have pure_eq (v : Source.Val E.layout .bool) :
+      (match v with | .bool b => (pure b : AM E Γ Bool)) =
+        AM.lift (match v with | .bool b => (pure b : Source.EM E Γ Bool)) := by
+    cases v with
+    | bool b => rfl
+    | memRef h _ => cases h
+    | storRef h _ => cases h
+    | cdRef h _ _ => cases h
+  apply congrArg (Bind.bind (AM.lift (Source.evalE G F n guard plan known)))
+  funext value
+  apply congrArg (Bind.bind (AM.lift (Source.getV value)))
+  funext value
+  exact pure_eq value
+
+/-- The corresponding ordered recursive item annotations. This construction
+retains every guard and uses the recursive interpreter's own path convention. -/
+def recursiveGuardPrefix {E R M k Γ Δ}
+    (guards : List (String × Source.RExpr E Γ .bool)) (rest : Source.RItems E R M k Γ Δ) :
+    Source.AssumptionV2.Items E R M k Γ Δ :=
+  guards.foldr (fun entry tail => .assume ⟨entry.1, entry.2⟩ tail) (.legacy rest)
+
+/-- Translation keeps the complete original Source syntax under erasure. -/
+theorem recursiveGuardPrefix_erase {E R M k Γ Δ}
+    (guards : List (String × Source.RExpr E Γ .bool)) (rest : Source.RItems E R M k Γ Δ) :
+    (recursiveGuardPrefix guards rest).erase = rest := by
+  induction guards with
+  | nil => rfl
+  | cons entry guards ih => exact ih
+
+open Source.AssumptionV2 in
+/-- Same-horizon interoperability on the shared prefix language preserves every
+ordinary result and the complete outer post-state, including refusal state.
+Refusal receipt identity and the different path conventions are not projected
+into this statement; their correspondence is a separate obligation. -/
+theorem guardPrefix_recursive_projection {E R M k Γ Δ} (G : Source.Glob E)
+    (F : Source.Fr) (n nps : Nat) (ph : Option (Source.Ph E))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (guards : List (String × Source.RExpr E Γ .bool)) (rest : Source.RItems E R M k Γ Δ)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (recursivePath segmentPath bodyPath modsPath : List Nat) (calls : List Source.Decl) :
+    let recursive := ((family G (Program.legacy G.prog) plan n).items F known recursivePath calls nps
+      (ph.map (fun p => Continuation.ofSource p bodyPath modsPath calls))
+      (recursiveGuardPrefix guards rest) locals).run state
+    let segment := LoopExhaustionReference.run G F n nps ph
+      (guardPrefix guards (.legacy rest)) locals state plan known segmentPath
+    (AM.forget recursive, recursive.2) = (LoopExhaustionReference.forget segment, segment.2) := by
+  induction guards generalizing n locals state recursivePath segmentPath with
+  | nil =>
+    dsimp only [recursiveGuardPrefix, guardPrefix, List.foldr_nil]
+    rw [family_items_legacy_run]
+    cases h : (Source.execItems G F n nps ph rest locals plan known).run state with
+    | mk result after =>
+      cases result <;> simp only [LoopExhaustionReference.run, h, AM.inject, AM.forget,
+        LoopExhaustionReference.inject, LoopExhaustionReference.liftResult, LoopExhaustionReference.forget]
+  | cons entry guards ih =>
+    cases n with
+    | zero => rfl
+    | succ n =>
+      simp only [recursiveGuardPrefix, guardPrefix, List.foldr_cons, family, Family.successor,
+        ItemsStep.run, Family.itemsCalls]
+      simp only [AM.run_bind]
+      dsimp only [AM.sub, AM.check, ExceptT.run, ExceptT.mk, Site.guard]
+      simp only [recursive_guard_legacy]
+      dsimp only [AM.lift, ExceptT.mk, AM.inject]
+      cases observed : (LoopExhaustionReference.guardRun G F n entry.2 plan known).run
+        (locals, state.2) with
+      | mk result after =>
+        rcases after with ⟨next, finalState⟩
+        cases result with
+        | error why =>
+          have rule := LoopExhaustionReference.assume_failure G F n nps ph entry.1 entry.2
+            (guardPrefix guards (.legacy rest)) locals state plan known segmentPath why
+            (next, finalState) observed
+          dsimp only [guardPrefix] at rule
+          rw [rule]
+          rfl
+        | ok accepted =>
+          cases accepted with
+          | false =>
+            have rule := LoopExhaustionReference.assume_false G F n nps ph entry.1 entry.2
+              (guardPrefix guards (.legacy rest)) locals state plan known segmentPath
+              (next, finalState) observed
+            dsimp only [guardPrefix] at rule
+            rw [rule]
+            rfl
+          | true =>
+            have rule := LoopExhaustionReference.assume_true G F n nps ph entry.1 entry.2
+              (guardPrefix guards (.legacy rest)) locals state plan known segmentPath
+              (next, finalState) observed
+            dsimp only [guardPrefix] at rule
+            rw [rule]
+            exact ih n next (state.1, finalState) (recursivePath ++ [1]) (segmentPath ++ [0])
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
