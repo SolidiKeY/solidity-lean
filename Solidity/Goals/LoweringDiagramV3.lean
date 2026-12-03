@@ -1,11 +1,11 @@
 import Solidity.Goals.LoweringDiagramV2
 
 /-!
-# Caller-placed lowering diagram, v3 (H3333, H1182)
+# Caller-placed lowering diagram, v3
 
 The frozen `Production` leaves the emitted context and names free, so the
 candidate diagram cannot satisfy its `Total` contract. This additive boundary
-fixes placement to the caller's locals, exactly as the proof-side H1182
+fixes placement to the caller's locals, exactly as the proof-side
 contract does. Loop callers use their input locals; callee and recursive
 callers reset to their declared frame locals. Placement uses production names.
 
@@ -18,7 +18,7 @@ namespace Solidity.Goals
 
 namespace Shrink.Lowering
 
-/-- V1 threading plus the caller's emitted context and names (H1182). -/
+/-- V1 threading plus the caller's emitted context and names. -/
 def ThreadedV2 (b : Body) (u : Emitted) : Prop :=
   letI : FreshNames := productionNames
   let caller := ECtx.toNCtx (match b.site with

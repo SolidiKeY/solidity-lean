@@ -22,4 +22,7 @@ contract Ownable {
     require(newOwner != address(0));
     currentOwner = newOwner;
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfOwner() public view returns (address) { return owner(); }
 }

@@ -42,14 +42,18 @@ The optional result declaration must already be visible inside the branch. -/
 private def generatedStmt (new : Bool) (s : RawStmt) : ElabM (SProg C0) := do
   if (← read).top then throw "top escaped"
   let (Γ, k) ← get
-  if Γ.length != (if new then 2 else 1) then throw "wrong declaration"
-  match new, lookupBy "out" Γ with
-  | true, some (.val .uint 17 []) | false, none => pure ()
-  | _, _ => throw "wrong result type or width"
+  match new, Γ with
+  | true, [("out", .val .uint 17 []),
+      ("fp", .val .uint 256 [("#function(uint)returns(uint)", 0)])]
+    | false, [("fp", .val .uint 256 [("#function(uint)returns(uint)", 0)])] => pure ()
+  | _, _ => throw "wrong branch context"
   match s with
   | .decl (.named "function(uint)returns(uint)") "se3"
-      (some (.ternary (.bool true) (.name "fp") (.name "fp"))) => pure ()
-  | .assign (.name "out") (.call "se3" [.num 7]) => set (([] : ECtx), k)
+      (some (.ternary (.bool true) (.name "fp") (.name "fp"))) =>
+    if k != 4 then throw "wrong capture position"
+  | .assign (.name "out") (.call "se3" [.num 7]) =>
+    if k != 7 then throw "wrong assignment position"
+    set (([] : ECtx), k)
   | _ => throw "wrong generated statement"
   modify fun (Γ, k) => (Γ, k + 3)
   modifyThe CallMemo fun m => {m with starts := ("generated", 9) :: m.starts}
@@ -141,5 +145,23 @@ example (H K : RawExpr → ElabM (SProg C × RawExpr)) (rc : PanicProducerRec C)
   apply callValue_callbacks_hv
   · intros; exact agree_refl _ _
   · intros; intro st m; rfl
+
+/-- Complete transport for the actual assembled records follows from discharged
+callback premises, including callbacks that differ outside the branch scope. -/
+example (H K : RawExpr → ElabM (SProg C × RawExpr)) (rc : PanicProducerRec C)
+    (sc : ElabScope) (h : RawExpr) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (new : Bool) :
+    let lhs := elabRecWithProducers C (elabRecWithCallbacks C H (fun _ => pure []) (@rc.elabCallRet))
+      (panicProducerWithCallbacks C (fun _ => pure []) (@rc.elabCallRet))
+    let rhs := elabRecWithProducers C (elabRecWithCallbacks C K (branchOnly C) (@rc.elabCallRet))
+      (panicProducerWithCallbacks C (branchOnly C) (@rc.elabCallRet))
+    (lhs.callValue h args res w new) sc = (rhs.callValue h args res w new) sc ∧
+      ∀ P, Out sc (lhs.callValue h args res w new) P ↔
+        Out sc (rhs.callValue h args res w new) P := by
+  have ha := callValue_callbacks_agree C H K (fun _ => pure []) (branchOnly C)
+    rc rc sc h args res w new
+    (by intros; exact agree_refl _ _)
+    (by intros; intro st m; rfl)
+  exact ⟨ha.eq, ha.out_iff⟩
 
 end Solidity.Examples.ElabTotal.CallValueCongruence
