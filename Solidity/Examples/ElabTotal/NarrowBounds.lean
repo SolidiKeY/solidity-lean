@@ -195,4 +195,27 @@ example (outs : List RawExpr)
     narrowPure_heights_le C0 true (ctx .int 256)
       [a, .binop .div a b, .binop .div a b] outs h
 
+-- Negative signed literals select distinct word-conversion branches.
+#guard [false, true].all fun unc =>
+  same (narrowPure C0 unc (ctx .int 8) (.binop .addW a (.unop .neg (.num 1))))
+    (.call "int8" [.binop .subW (.call "uint" [a]) (.num 1)])
+#guard [false, true].all fun unc =>
+  same (narrowPure C0 unc (ctx .int 8) (.binop .subW a (.unop .neg (.num 1))))
+    (.call "int8" [.binop .addW (.call "uint" [a]) (.num 1)])
+#guard [false, true].all fun unc =>
+  same (narrowPure C0 unc (ctx .int 8) (.binop .powW (.unop .neg (.num 1)) b))
+    (.call "int" [.binop .powW (.num (2 ^ 256 - 1)) b])
+#guard [false, true].all fun unc =>
+  (shown (narrowPure C0 unc (ctx .int 8)
+    (.binop .powW (.unop .neg (.num (2 ^ 255 + 1))) b))).startsWith
+      "error: -57896044618658097711785492504343953926634992332820282019728792003956564819969 does not fit int"
+
+-- Binary and unary traversal rewrite their children before the outer node.
+#guard same (narrowPure C0 true (ctx .uint 8) (.binop .add wrapping wrapping))
+  (.binop .add wrapped wrapped)
+#guard same (narrowPure C0 true (ctx .uint 8) (.unop .neg wrapping))
+  (.unop .neg wrapped)
+#guard (shown (narrowPure C0 false (ctx .uint 8) (.unop .neg refusing))).startsWith
+  "error: 256 does not fit"
+
 end Solidity.Examples.ElabTotal.NarrowBounds
