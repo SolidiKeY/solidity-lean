@@ -648,4 +648,45 @@ theorem guardPrefix_no_success {E R M k Γ Δ} {G : Source.Glob E} {F : Source.F
   | nil => exact child
   | cons entry guards ih => exact noSuccessfulRun_assume ih entry.1 entry.2
 
+/-- A failing legacy segment propagates its actual halt and complete post-state;
+no continuation or annotation is executed after that failure. -/
+theorem thenLegacy_failure {E R M k Γ Θ Δ} (G : Source.Glob E) (F : Source.Fr)
+    (n nps : Nat) (ph : Option (Source.Ph E))
+    (first : Source.RItems E R M k Γ Θ) (rest : LoopExhaustionReference.Items E R M k Θ Δ)
+    (locals : Source.Locals E.layout Γ)
+    (state after : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) (path : List Nat)
+    (why : Source.Halt)
+    (failed : (Source.execItems G F n nps ph first locals plan known).run state =
+      (.error why, after)) :
+    LoopExhaustionReference.run G F (n + 1) nps ph (.thenLegacy first rest)
+      locals state plan known path = LoopExhaustionReference.inject (.error why, after) := by
+  simp only [LoopExhaustionReference.run, failed]
+
+/-- A legacy segment with no successful exit cannot acquire one from an
+arbitrary annotated continuation. Abrupt successful exits are not discarded. -/
+theorem noSuccessfulRun_thenLegacy {E R M k Γ Θ Δ} {G : Source.Glob E} {F : Source.Fr}
+    {nps : Nat} {ph : Option (Source.Ph E)} {first : Source.RItems E R M k Γ Θ}
+    {plan : Source.FailureExecution.RuntimePlan} {known : Bool}
+    (firstNoSuccess : NoSuccessfulRun G F nps ph (.legacy first) plan known)
+    (rest : LoopExhaustionReference.Items E R M k Θ Δ) :
+    NoSuccessfulRun G F nps ph (.thenLegacy first rest) plan known := by
+  intro n locals state path out after
+  cases n with
+  | zero => intro h; cases h
+  | succ n =>
+    cases observed : (Source.execItems G F n nps ph first locals plan known).run state with
+    | mk result next =>
+      cases result with
+      | error why =>
+        rw [thenLegacy_failure G F n nps ph first rest locals state next plan known path why observed]
+        intro h; cases h
+      | ok value =>
+        have impossible := firstNoSuccess n locals state path value next
+        apply False.elim
+        apply impossible
+        change LoopExhaustionReference.inject _ = _
+        rw [observed]
+        rfl
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
