@@ -26,4 +26,12 @@ theorem narrowPure_heights_le (C : Contract) (unc : Bool) (Γ : ECtx)
     heights outs ≤ (wrapOverhead + 1) * heights es :=
   narrowPure_heights_le_fresh C unc Γ es outs h
 
+-- The additive traversal interface accepts an arbitrary naming instance and
+-- a local wrapper bound, independently of the unchanged default specialization.
+example (C : Contract) (unc : Bool) (Γ : ECtx)
+    (wrap : ∀ e out, narrowWrapNode C unc Γ e = .ok out → height out ≤ height e + 10)
+    (e out : RawExpr) (h : narrowPure C unc Γ e = .ok out) :
+    height out ≤ 11 * height e :=
+  narrowPure_height_of_wrap_fresh C unc Γ wrap e out h
+
 end Solidity.ElabNarrowBounds
