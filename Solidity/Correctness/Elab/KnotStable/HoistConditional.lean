@@ -290,10 +290,13 @@ private theorem structural_noncall
   rw [structural_entry]
   cases e <;> first | rfl | contradiction
 
-local macro "hoist_operand_congr " folded:term " using " operand:term : tactic =>
-  `(tactic| (unfold hoistWith
+local macro "hoist_operand_congr " input:term " to " output:term
+    " via_fold " folded:term " using " operand:term : tactic =>
+  `(tactic| (have hfold : (liftM ($input).foldConst : ElabM RawExpr) = pure $output := by
+               rw [($folded)]; rfl
+             unfold hoistWith
              extract_lets
-             rw [($folded)]
+             rw [hfold]
              simp -zeta only [pure_bind]
              try dsimp +zetaDelta only
              apply bind_run _ _ _ _ _ _ _ $operand
@@ -305,40 +308,28 @@ private theorem field_run_congr (rc rd : ElabRec C) (sc : ElabScope)
     (folded_to : e.foldConst = .ok (.field operand name))
     (operand_run : rc.hoist operand sc st memo = rd.hoist operand sc st memo) :
     hoistWith C rc e sc st memo = hoistWith C rd e sc st memo := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.field operand name) := by
-    rw [folded_to]
-    rfl
-  hoist_operand_congr hfold using operand_run
+  hoist_operand_congr e to (.field operand name) via_fold folded_to using operand_run
 
 private theorem unop_run_congr (rc rd : ElabRec C) (sc : ElabScope)
     (st : ECtx × Nat) (memo : CallMemo) (e operand : RawExpr) (op : UnOp)
     (folded_to : e.foldConst = .ok (.unop op operand))
     (operand_run : rc.hoist operand sc st memo = rd.hoist operand sc st memo) :
     hoistWith C rc e sc st memo = hoistWith C rd e sc st memo := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.unop op operand) := by
-    rw [folded_to]
-    rfl
-  hoist_operand_congr hfold using operand_run
+  hoist_operand_congr e to (.unop op operand) via_fold folded_to using operand_run
 
 private theorem incDec_run_congr (rc rd : ElabRec C) (sc : ElabScope)
     (st : ECtx × Nat) (memo : CallMemo) (e operand : RawExpr) (op : IncDec)
     (folded_to : e.foldConst = .ok (.incDec op operand))
     (operand_run : rc.hoist operand sc st memo = rd.hoist operand sc st memo) :
     hoistWith C rc e sc st memo = hoistWith C rd e sc st memo := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.incDec op operand) := by
-    rw [folded_to]
-    rfl
-  hoist_operand_congr hfold using operand_run
+  hoist_operand_congr e to (.incDec op operand) via_fold folded_to using operand_run
 
 private theorem newArr_run_congr (rc rd : ElabRec C) (sc : ElabScope)
     (st : ECtx × Nat) (memo : CallMemo) (e operand : RawExpr) (ty : RawTy)
     (folded_to : e.foldConst = .ok (.newArr ty operand))
     (operand_run : rc.hoist operand sc st memo = rd.hoist operand sc st memo) :
     hoistWith C rc e sc st memo = hoistWith C rd e sc st memo := by
-  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.newArr ty operand) := by
-    rw [folded_to]
-    rfl
-  hoist_operand_congr hfold using operand_run
+  hoist_operand_congr e to (.newArr ty operand) via_fold folded_to using operand_run
 
 /-- The continuation is callback-free; only the operand's actual initial run
 is compared, with no premise about any other state or expression. -/
