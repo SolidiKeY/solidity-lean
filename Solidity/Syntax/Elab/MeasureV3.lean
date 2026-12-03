@@ -1,3 +1,4 @@
+import Solidity.Correctness.Elab.HoistSliceCopyCongruence
 import Solidity.Syntax.Elab.MeasureV3.Preprocessing
 
 /-!
