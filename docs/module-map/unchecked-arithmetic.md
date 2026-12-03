@@ -289,6 +289,7 @@ correctness.
 | `Correctness/Lowering/Total/Decode/SuccessfulStmt/Steps.lean` | One-step equations for Source statement inference. |
 | `Examples/Lowering/Total/SuccessfulStmt/Steps.lean` | Executable checks of Source inference and local-context threading. |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlags.lean`, `Examples/Lowering/Total/Pipeline/Allocation/FlagAliases.lean` | Additive counter reservation for the standalone raw loop lowerer, safety above the reserved counter, exact agreement when the incoming counter already protects the names, and the actual `first00` caller alias regression. |
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites.lean` | Exact execution of actual abrupt loop flag reuse and fresh allocation with arbitrary incoming state; actual singleton notAny guard; parsed and string disjointness above reservation; exact first-iteration capture transition and safety. Recursive site attribution and typed/callee allocation remain separate obligations. |
 | `Correctness/Lowering/Total/Pipeline/Allocation.lean` | Exact logical fresh-capture and memo entry/exit state transitions, retaining locals and memo. |
 | `Examples/Lowering/Total/Pipeline/Allocation.lean` | Memo rewind, first-call insertion and caller high-water restoration checks. |
 | `Examples/Lowering/Total/BoundaryV2.lean` | Kernel successful-pipeline alias witness under elabKernelTotal, executable control, and refutation of the frozen stage-1 allocation contract at any decoder. |
