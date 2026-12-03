@@ -103,11 +103,6 @@ structure LoopSelection (sc : ElabScope) (Γ : ECtx) (s : RawStmt) where
 
 attribute [local irreducible] RawStmt.mapExprsM bytesStmt lowerLoops
 
-private theorem sourceLoop_bytes_eq (Γ : ECtx) (s : RawStmt) (h : SourceLoop s) :
-    bytesStmt C Γ s = s.mapExprsM (bytesPure C Γ) := by
-  cases s <;> simp only [SourceLoop, Bool.false_eq_true] at h
-  all_goals simp only [bytesStmt, bind_pure]
-
 local macro "selected_loop_proof" C:ident sc:ident st:ident memo:ident s:term:max
     receipt:ident : tactic => `(tactic| (
   rcases ($receipt:ident) with ⟨ordered, functions, selected, hs, ho, hf, hl, horder, hfun, hbytes⟩
@@ -121,7 +116,11 @@ local macro "selected_loop_proof" C:ident sc:ident st:ident memo:ident s:term:ma
     exact Except.ok.inj h
   have cb : selected.control = functions.control := by
     have h := RawStmt.mapExprsM_control (bytesPure $C ($st).1) functions
-    rw [← sourceLoop_bytes_eq $C ($st).1 functions hf, hbytes] at h
+    have mapBytes : bytesStmt $C ($st).1 functions =
+        functions.mapExprsM (bytesPure $C ($st).1) := by
+      cases functions <;> simp only [SourceLoop, Bool.false_eq_true] at hf
+      all_goals simp only [bytesStmt, bind_pure]
+    rw [← mapBytes, hbytes] at h
     exact Except.ok.inj h
   have orderRun : ElabM.lift (($s).mapExprsM (RawExpr.orderNamed ($sc).funs)) $sc $st $memo =
       .ok ((ordered, $st), $memo) := by rw [horder]; rfl
