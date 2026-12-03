@@ -724,4 +724,120 @@ theorem flag_association_obstruction (spec : AnnotationInputProposal.Specificati
   exact flag_static_unmatched spec t _ m m' emb N
     (by simpa only [Nat.add_comm] using matched 13)
 
+/-- The canonical storage write reverts with unchanged state for EVERY
+Source execution in a static frame, including arbitrary plans and calldata knowledge. -/
+theorem flag_static_result_all (e : SourceExecution flagSource)
+    (static : e.frame.static = true) :
+    e.result 12 = (.error (.revert []), e.initial) := by
+  rcases e with ⟨⟨program, pipeline, fixed, balance, code, callee, time⟩,
+    ⟨self, sender, value, isStatic, contract, checked, depth, cd⟩,
+    nps, ph, ⟨locals, st⟩, plan, known⟩
+  cases locals
+  change isStatic = true at static
+  subst isStatic
+  cases pipeline <;> cases plan <;> cases known <;> rfl
+
+/-- No horizon of this static write can produce any successful Source exit.
+The argument retains complete observations and compares them at a common horizon. -/
+theorem flag_static_no_success (e : SourceExecution flagSource)
+    (static : e.frame.static = true) (n : Nat) (out) (after) :
+    e.result n ≠ (.ok out, after) := by
+  intro success
+  have stable (k m : Nat) (le : k ≤ m) (done : (e.result k).1 ≠ .error .timeout) :
+      e.result m = e.result k :=
+    congrArg Source.ExecutionObservation.Observation.result
+      (Source.ExecutionObservation.execute_stable e.glob e.frame k m e.nps e.placeholder
+        flagSource.items e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown le done)
+  have fromSuccess := stable n (max n 12) (Nat.le_max_left _ _)
+    (by rw [success]; intro h; cases h)
+  have fromRevert := stable 12 (max n 12) (Nat.le_max_right _ _)
+    (by rw [flag_static_result_all e static]; intro h; cases h)
+  rw [fromSuccess, success, flag_static_result_all e static] at fromRevert
+  cases fromRevert
+
+/-- The true annotation cannot make the static write match target success,
+for arbitrary runtime inputs and every underlying Source horizon, including zero. -/
+theorem flag_static_unmatched_all (spec : AnnotationInputProposal.Specification)
+    (e : SourceExecution flagSource) (static : e.frame.static = true)
+    (t : State flagRequest.contract []) (rel : Simulation.StateRelation flagSource.env flagRequest.contract)
+    (m m' : Lowering.V07.ContextMap [] []) (emb : Thin [] []) (n : Nat) :
+    ¬ AnnotationInputProposal.Matches spec
+      ((LoopExhaustionReference.Program.ofSource flagSource).assume "entry" (.bool true))
+      rel m m' emb e (n + 1) (flagTarget.run t) := by
+  rw [AnnotationInputProposal.true_legacy_matches_iff]
+  obtain ⟨out, run⟩ := flag_target_success t
+  rw [run]
+  cases observed : e.result n with
+  | mk result after =>
+    cases result with
+    | ok value => exact (flag_static_no_success e static n value after observed).elim
+    | error halt => cases halt <;> exact id
+
+/-- An arbitrary entry guard cannot turn the static write into a successful
+exit. Its actual post-state is retained; no guard-purity premise is used. -/
+theorem flag_guard_no_success (e : SourceExecution flagSource)
+    (static : e.frame.static = true) (label : String)
+    (guard : Source.RExpr flagSource.env [] .bool) (n : Nat) (out) (after) :
+    LoopExhaustionReference.execute
+      ((LoopExhaustionReference.Program.ofSource flagSource).assume label guard) e n ≠
+        (.ok out, after) := by
+  cases n with
+  | zero => intro h; cases h
+  | succ n =>
+    change LoopExhaustionReference.run e.glob e.frame (n + 1) e.nps e.placeholder
+      (.assume label guard (.legacy flagSource.items)) e.initial.1 (.nil, e.initial.2)
+      e.plan e.calldataKnown [] ≠ _
+    cases observed : (LoopExhaustionReference.guardRun e.glob e.frame n guard
+        e.plan e.calldataKnown).run (e.initial.1, e.initial.2) with
+    | mk result next =>
+      rcases next with ⟨nextLocals, nextState⟩
+      cases result with
+      | error why =>
+        rw [LoopExhaustionReference.assume_failure e.glob e.frame n e.nps e.placeholder
+          label guard (.legacy flagSource.items) e.initial.1 (.nil, e.initial.2)
+          e.plan e.calldataKnown [] why (nextLocals, nextState) observed]
+        intro h; cases h
+      | ok accepted =>
+        cases accepted with
+        | false =>
+          rw [LoopExhaustionReference.assume_false e.glob e.frame n e.nps e.placeholder
+            label guard (.legacy flagSource.items) e.initial.1 (.nil, e.initial.2)
+            e.plan e.calldataKnown [] (nextLocals, nextState) observed]
+          intro h; cases h
+        | true =>
+          rw [LoopExhaustionReference.assume_true e.glob e.frame n e.nps e.placeholder
+            label guard (.legacy flagSource.items) e.initial.1 (.nil, e.initial.2)
+            e.plan e.calldataKnown [] (nextLocals, nextState) observed]
+          change LoopExhaustionReference.inject
+            (({ e with initial := (nextLocals, nextState) } : SourceExecution flagSource).result n) ≠ _
+          intro h
+          have forgotten := congrArg LoopExhaustionReference.forget h
+          rw [LoopExhaustionReference.forget_inject] at forgotten
+          exact flag_static_no_success { e with initial := (nextLocals, nextState) } static n out after
+            (Option.some.inj forgotten)
+
+/-- With every runtime input fixed, true reaches ordinary static revert while
+false reaches genuine annotation exhaustion. Neither result is successful. -/
+theorem flag_annotation_failure_control (e : SourceExecution flagSource)
+    (static : e.frame.static = true) :
+    LoopExhaustionReference.execute
+      ((LoopExhaustionReference.Program.ofSource flagSource).assume "entry" (.bool true)) e 13 =
+        LoopExhaustionReference.inject (.error (.revert []), e.initial) ∧
+    LoopExhaustionReference.Exhausted (LoopExhaustionReference.execute
+      ((LoopExhaustionReference.Program.ofSource flagSource).assume "entry" (.bool false)) e 13) := by
+  constructor
+  · exact (AnnotationInputProposal.true_legacy_result flagSource "entry" e 12).trans
+      (congrArg LoopExhaustionReference.inject (flag_static_result_all e static))
+  · apply LoopExhaustionReference.exhausted_mono
+      ((LoopExhaustionReference.Program.ofSource flagSource).assume "entry" (.bool false))
+      e (show 2 ≤ 13 by decide)
+    change LoopExhaustionReference.Exhausted (LoopExhaustionReference.run e.glob e.frame 2
+      e.nps e.placeholder (.assume "entry" (.bool false) (.legacy flagSource.items))
+      e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown [])
+    rw [LoopExhaustionReference.assume_false e.glob e.frame 1 e.nps e.placeholder
+      "entry" (.bool false) (.legacy flagSource.items) e.initial.1 (.nil, e.initial.2)
+      e.plan e.calldataKnown [] e.initial
+      (LoopExhaustionReference.guardRun_bool e.glob e.frame false e.plan e.calldataKnown e.initial)]
+    exact ⟨_, rfl⟩
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
