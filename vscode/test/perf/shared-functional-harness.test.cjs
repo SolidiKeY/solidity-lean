@@ -6,15 +6,15 @@ const language=require('../../src/language-services.cjs');
 const {cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult}=require('./editor-perf.cjs');
 const {view}=require('./view.cjs');
 // Small synthetic ASTs test adapter decisions, not compiler or verifier execution.
-function indexed({parameter=true,storage=false,call=true}={}){
-  const text='contract C { uint stored; function f(uint x) public { } function g() public { f(0); } }';
+function indexed({parameter=true,storage=false,call=true,initializer}={}){
+  const text='contract C { uint stored'+(initializer===undefined?'':' = '+initializer)+'; function f(uint x) public { } function g() public { f(0); } }';
   let id=1;
   const node=(nodeType,start,length,extra={})=>({nodeType,id:id++,src:start+':'+length+':0',...extra});
-  const variable=node('VariableDeclaration',text.indexOf('uint stored'),11,{name:'stored',nameLocation:text.indexOf('stored')+':6:0',stateVariable:true,typeDescriptions:{typeString:'uint256'}});
+  const variable=node('VariableDeclaration',text.indexOf('uint stored'),text.indexOf(';')-text.indexOf('uint stored'),{name:'stored',nameLocation:text.indexOf('stored')+':6:0',stateVariable:true,typeDescriptions:{typeString:'uint256'},...(initializer===undefined?{}:{value:node('Literal',text.indexOf(' = ')+3,initializer.length,{kind:'number',value:initializer})})});
   const param=node('VariableDeclaration',text.indexOf('uint x'),6,{name:'x',nameLocation:text.indexOf('x)')+':1:0',typeDescriptions:{typeString:'uint256'}});
   const fn=node('FunctionDefinition',text.indexOf('function f'),text.indexOf(' function g')-text.indexOf('function f'),{name:'f',nameLocation:text.indexOf('f(')+':1:0',parameters:node('ParameterList',text.indexOf('(uint'),8,{parameters:parameter?[param]:[]}),body:node('Block',text.indexOf('{ }'),3)});
   const expression=node('Identifier',text.lastIndexOf('f(0)'),1,{name:'f',referencedDeclaration:fn.id});
-  const caller=node('FunctionDefinition',text.indexOf('function g'),text.lastIndexOf('}')-text.indexOf('function g')-1,{name:'g',parameters:{parameters:[]},body:node('Block',text.lastIndexOf('{'),9,{statements:call?[node('FunctionCall',text.lastIndexOf('f(0)'),4,{expression})]:[]})});
+  const caller=node('FunctionDefinition',text.indexOf('function g'),text.lastIndexOf('}')-text.indexOf('function g')-1,{name:'g',parameters:{parameters:[]},body:node('Block',text.lastIndexOf('{'),9,{statements:call?[node('FunctionCall',text.lastIndexOf('f(0)'),4,{expression,arguments:[node('Literal',text.lastIndexOf('f(0)')+2,1,{kind:'number',value:'0'})]})]:[]})});
   const owner=node('ContractDefinition',0,text.length,{name:'C',nameLocation:'9:1:0',nodes:[...(storage?[variable]:[]),fn,caller]});
   const ast=node('SourceUnit',0,text.length,{nodes:[owner]});
   return {text,index:language.index(text,ast),fn,param,variable};
@@ -32,7 +32,7 @@ test('prepared discovery retains authenticated full mapping and missing fixtures
   assert.throws(()=>selectPrepared(d,'invented'),/identify one prepared mapping/);
   assert.equal(d.provenance.inputs,153);assert.equal(d.provenance.originalCoverageComplete,false);
 });
-test('supported resolved call adapts exact source identity and zero scalar parameter',()=>{
+test('supported resolved call adapts exact source identity and actual scalar literal',()=>{
   const f=indexed(),a=adaptFunctional(f.index,f.text);
   assert.equal(a.fn,f.fn);assert.equal(a.parent.name,'C');assert.equal(a.signature,'f(uint256)');
   const options={contract:'C',function:a.signature},row=sourceLinkedResult(f.index,f.text,'/C.sol',options);
@@ -81,4 +81,30 @@ test('actual counterexample view populates tree and decorations then invalidates
     const invalid=structuredClone(report);invalid.version=2;invalid.sourceHash=require('./corpus.cjs').sha256(f.text+'\n');invalid.report.results[0].counterexample.arguments[0].value='-1';
     v.receive(invalid);assert.match(v.snapshot().errors.join(' '),/invalid certified/);await v.show({populated:false});
   }finally{v.dispose();}
+});
+
+test('state values come from actual literals and reject constructor, inheritance and dynamic initialization',()=>{
+  const initialized=indexed({parameter:false,storage:true,initializer:'7'});
+  const initialRow=sourceLinkedResult(initialized.index,initialized.text,'/C.sol',{contract:'C',function:'f()'});
+  assert.equal(initialRow.counterexample.initialStorage,'stored = 7');
+  const f=indexed({storage:true}),call=f.index.nodes.find(n=>n.nodeType==='FunctionCall');
+  const original=f.text,changed=original.replace('f(0)','f(7)');call.arguments[0].value='7';
+  const ast=f.index.parents.get(f.index.parents.get(f.fn)),index=language.index(changed,ast);
+  const row=sourceLinkedResult(index,changed,'/C.sol',{contract:'C',function:'f(uint256)'});
+  assert.equal(row.counterexample.arguments[0].value,'7');
+  // A nonliteral argument supplies no invented parameter value.
+  call.arguments[0].nodeType='Identifier';delete call.arguments[0].value;
+  for(const kind of ['inheritance','constructor','dynamic initializer']){
+    const g=indexed({parameter:false,storage:true}),o=g.index.parents.get(g.fn);
+    if(kind==='inheritance')o.baseContracts=[{}];
+    else if(kind==='constructor')o.nodes.push({nodeType:'FunctionDefinition',kind:'constructor'});
+    else g.variable.value={nodeType:'FunctionCall'};
+    assert.throws(()=>adaptFunctional(g.index,g.text),/no eligible/);
+  }
+  const dynamicIndex=language.index(changed,ast),dynamic=sourceLinkedResult(dynamicIndex,changed,'/C.sol',{contract:'C',function:'f(uint256)'});
+  assert.deepEqual(dynamic.counterexample.arguments,[]);assert.equal(dynamic.counterexample.initialStorage,'stored = 0');
+  // Narrow integer parameter bounds are enforced rather than truncated.
+  f.param.typeDescriptions.typeString='uint8';call.arguments[0].nodeType='Literal';call.arguments[0].kind='number';call.arguments[0].value='256';
+  const narrow=sourceLinkedResult(language.index(changed,ast),changed,'/C.sol',{contract:'C',function:'f(uint8)'});
+  assert.deepEqual(narrow.counterexample.arguments,[]);
 });
