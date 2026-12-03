@@ -33,37 +33,6 @@ example (k : Knot Call (Call.Res C)) (sc : ElabScope)
   rw [← h (Γ, n) memo]
   rfl
 
-/-- Custom-error expansion preserves states and provenance across lookup/scope-flag branches. -/
-example (c : RawExpr) (e : String) (args : List RawExpr) (sc : ElabScope)
-    (st st' : ECtx × Nat) (memo memo' : CallMemo) (out : RawStmt)
-    (run : (do
-      if (lookupBy e C.errors).isNone then
-        pure (RawStmt.requireReason c (.call e args))
-      else do
-        let total ← args.allM (canDiscardArg C)
-        if sc.selfFrame || sc.retainFailureData then
-          pure (.ite c (if total then [] else [.eval args]) [.revertErr e args])
-        else pure (if total then .require c else RawStmt.requireWith c args)
-      : ElabM RawStmt) sc st memo = .ok ((out, st'), memo')) :
-    st' = st ∧ memo' = memo ∧ RequireAt C sc st memo (.requireErr c e args) out :=
-  require_at C sc (.requireErr c e args) out st st' memo memo' run
-
-/-- Successful error conversion preserves parameter widths/order, context, counter and memo. -/
-example (sc : ElabScope) (e : String) (d : FunDecl) (args out : List RawExpr)
-    (st st' : ECtx × Nat) (memo memo' : CallMemo) (found : lookupBy e C.errors = some d)
-    (run : (do
-      let some d := lookupBy e C.errors | pure args
-      unless d.params.length == args.length do
-        throw s!"`{e}` takes {d.params.length} arguments, given {args.length}"
-      let Γ ← ctx
-      (d.params.zip args).mapM fun ((n, _), a) =>
-        ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a)
-      : ElabM (List RawExpr)) sc st memo = .ok ((out, st'), memo')) :
-    st' = st ∧ memo' = memo ∧ d.params.length = args.length ∧
-      (d.params.zip args).mapM (fun ((n, _), a) =>
-        toBytesAt? C st.1 (lookupBy (n ++ "#bytes") d.widths) a a) = .ok out := by
-  simpa only [ErrorArgsAt, found] using errorArgs_at C sc e args out st st' memo memo' run
-
 /-- A false effects guard allocates nothing even when the cut admits no callbacks. -/
 example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     hoistWith C (callBodyRec C (cut (fun _ _ => (0 : Nat)) 0 k))
@@ -123,5 +92,42 @@ example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res
              pure ((Q, (st.1, q.2)), m)) = .ok ((P, (st.1, st'.2)), memo')
   simp [elabStmtsPWith, Bind.bind, ReaderT.bind, StateT.bind, Except.bind, ran,
     Pure.pure, ReaderT.pure, StateT.pure, Except.pure]
+
+/-- A mismatched checked mode refuses before callbacks, even when the cut admits none. -/
+example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (ss : List RawStmt) (mode : sc.overflow = some .ignoring) :
+    knotF C (cut (fun _ _ => (0 : Nat)) 0 k) (.stmt (.checked .checking ss)) sc st memo =
+      .error "`checked { … }` and `ignoringOverflow { … }` do not nest in each other" := by
+  have h := knotF_checked_cut_agree_at C (fun _ _ => (0 : Nat)) 0 k sc st memo .checking ss
+    (by intro allowed; simp [mode] at allowed)
+  rw [← h, knotF_checked C k, mode]
+  rfl
+
+/-- Admitted checked blocks wrap only at the outermost mode and preserve exact branch states. -/
+example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res C))
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo) (o : OFMode) (s : RawStmt) (P : SProg C)
+    (allowed : sc.overflow = none ∨ sc.overflow = some o)
+    (decrease : μ (.stmt s) {sc with overflow := some o, top := false} < level)
+    (ran : k (.stmt s) {sc with overflow := some o, top := false} st memo = .ok ((P, st'), memo')) :
+    knotF C (cut μ level k) (.stmt (.checked o [s])) sc st memo =
+      .ok (((if sc.overflow.isNone then P.flatMap (SStmt.withOF o (sc.selfFrame || sc.retainFailureData)) else P),
+        (st.1, st'.2)), memo') := by
+  have h := knotF_checked_cut_agree_at C μ level k sc st memo o [s] (by
+    intro _ t reached; cases reached with
+    | head => exact decrease
+    | tail _ impossible => cases impossible)
+  have branch : elabBranchWith C (fun t => k (.stmt t)) [s] {sc with overflow := some o} st memo =
+      .ok ((P, (st.1, st'.2)), memo') := by
+    change (do let ((Q, q), m) ← elabStmtsPWith C (fun t => k (.stmt t)) [s]
+                 {sc with overflow := some o, top := false} st memo
+               pure ((Q, (st.1, q.2)), m)) = .ok ((P, (st.1, st'.2)), memo')
+    simp [elabStmtsPWith, Bind.bind, ReaderT.bind, StateT.bind, Except.bind, ran,
+      Pure.pure, ReaderT.pure, StateT.pure, Except.pure]
+  rw [← h, knotF_checked C k]
+  rcases allowed with mode | mode
+  · rw [mode, branch]; rfl
+  · have scopeEq : {sc with overflow := some o} = sc := by cases sc; cases mode; rfl
+    rw [scopeEq] at branch
+    simpa [mode] using branch
 
 end Solidity.Examples.ElabTotalStmtConditional

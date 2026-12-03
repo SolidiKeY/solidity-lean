@@ -143,57 +143,6 @@ theorem shortCircuit_cut_agree (μ : Call → ElabScope → α) (level : α)
     intro Q next nm bodyRun
     rfl
 
-/-- Error arguments converted at the exact initial context, in parameter order. -/
-def ErrorArgsAt (Γ : ECtx) (e : String) (args out : List RawExpr) : Prop :=
-  match lookupBy e C.errors with
-  | none => out = args
-  | some d => d.params.length = args.length ∧ (d.params.zip args).mapM
-      (fun ((n, _), a) => toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a) = .ok out
-
-omit [FreshNames] in
-private theorem mapM_lift_eq {α β : Type} (f : α → Except String β) (xs : List α) :
-    xs.mapM (fun a => ElabM.lift (f a)) = ElabM.lift (xs.mapM f) := by
-  induction xs with
-  | nil => rfl
-  | cons a xs ih =>
-    simp only [List.mapM_cons, ih]
-    funext sc st memo
-    cases ha : f a <;> cases hs : xs.mapM f <;> rfl
-
-omit [FreshNames] in
-private theorem ctx_lift_at {β : Type} (f : ECtx → Except String β) (sc : ElabScope)
-    (st st' : ECtx × Nat) (memo memo' : CallMemo) (out : β)
-    (run : (do ElabM.lift (f (← ctx)) : ElabM β) sc st memo = .ok ((out, st'), memo')) :
-    st' = st ∧ memo' = memo ∧ f st.1 = .ok out := by
-  simp only [ctx, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind, ReaderT.pure,
-    StateT.pure, MonadState.get, getThe, MonadStateOf.get, liftM, MonadLiftT.monadLift,
-    MonadLift.monadLift, StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure] at run
-  cases h : f st.1 <;> simp only [h] at run
-  · cases run
-  · cases run; exact ⟨rfl, rfl, rfl⟩
-
-/-- Successful error conversion reads the initial context and preserves both states. -/
-theorem errorArgs_at (sc : ElabScope) (e : String) (args out : List RawExpr)
-    (st st' : ECtx × Nat) (memo memo' : CallMemo)
-    (run : (do
-      let some d := lookupBy e C.errors | pure args
-      unless d.params.length == args.length do
-        throw s!"`{e}` takes {d.params.length} arguments, given {args.length}"
-      let Γ ← ctx
-      (d.params.zip args).mapM fun ((n, _), a) =>
-        ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a) : ElabM (List RawExpr)) sc st memo =
-          .ok ((out, st'), memo')) :
-    st' = st ∧ memo' = memo ∧ ErrorArgsAt C st.1 e args out := by
-  unfold ErrorArgsAt
-  cases found : lookupBy e C.errors <;> simp only [found] at run ⊢
-  · cases run; exact ⟨rfl, rfl, rfl⟩
-  next d =>
-    by_cases arity : d.params.length == args.length
-    · simp only [arity, ↓reduceIte, pure_bind, mapM_lift_eq] at run
-      obtain ⟨hs, hm, converted⟩ := ctx_lift_at _ sc st st' memo memo' out run
-      exact ⟨hs, hm, by simpa using arity, converted⟩
-    · simp only [arity, Bool.false_eq_true, ↓reduceIte] at run; cases run
-
 /-- Reached tuple callbacks retain capture/target runs, arity refusals and optional bytes. -/
 theorem tupleDecode_cut_agree (μ : Call → ElabScope → α) (a : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (s : RawStmt)
@@ -242,90 +191,6 @@ theorem tupleDecode_cut_agree (μ : Call → ElabScope → α) (a : α)
   apply block_cut_agree_at C μ a k sc final fm _
   exact tuplePayloadDecrease st memo v mid mm captured rest final fm produced builtin
 
-/-- Custom-error discardability reads the initial context and preserves both state layers. -/
-theorem canDiscardArg_preserves (e : RawExpr) (sc : ElabScope)
-    (st st' : ECtx × Nat) (memo memo' : CallMemo) (b : Bool)
-    (run : canDiscardArg C e sc st memo = .ok ((b, st'), memo')) :
-    st' = st ∧ memo' = memo := by
-  cases hp : e.isPure
-  · simp [canDiscardArg, hp] at run
-    cases run
-    exact ⟨rfl, rfl⟩
-  · simp only [canDiscardArg, hp, if_true, pure_bind] at run
-    simp only [nctx, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind,
-      ReaderT.pure, StateT.pure, MonadState.get, getThe, MonadStateOf.get, liftM, MonadLiftT.monadLift,
-      MonadLift.monadLift, StateT.get,
-      Except.bind, Except.pure] at run
-    cases hs : synth C st.1.toNCtx e with
-    | error err =>
-      simp only [hs] at run
-      cases run
-      exact ⟨rfl, rfl⟩
-    | ok expr =>
-      simp only [hs] at run
-      rcases hv : expr.toVal? with _ | ⟨p, v⟩ <;>
-        simp only [hv] at run <;> cases run <;> exact ⟨rfl, rfl⟩
-
-/-- The short-circuiting discardability scan preserves both state layers. -/
-theorem allDiscardArgs_preserves (args : List RawExpr) (sc : ElabScope)
-    (st st' : ECtx × Nat) (memo memo' : CallMemo) (b : Bool)
-    (run : args.allM (canDiscardArg C) sc st memo = .ok ((b, st'), memo')) :
-    st' = st ∧ memo' = memo := by
-  induction args generalizing st st' memo memo' b with
-  | nil => cases run; exact ⟨rfl, rfl⟩
-  | cons e es ih =>
-    simp only [List.allM, Bind.bind, ReaderT.bind, StateT.bind, Except.bind] at run
-    cases h : canDiscardArg C e sc st memo with
-    | error err => simp only [h] at run; cases run
-    | ok v =>
-      rcases v with ⟨⟨q, mid⟩, mm⟩
-      obtain ⟨rfl, rfl⟩ := canDiscardArg_preserves C e sc st mid memo mm q h
-      simp only [h] at run
-      cases q with
-      | false => cases run; exact ⟨rfl, rfl⟩
-      | true => exact ih _ _ _ _ _ run
-
-/-- The require rewrite retains its exact initial-state scan and reader flags. -/
-def RequireAt (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (s out : RawStmt) : Prop :=
-  match s with
-  | .requireErr c e args =>
-    if (lookupBy e C.errors).isNone then out = .requireReason c (.call e args)
-    else ∃ total, args.allM (canDiscardArg C) sc st memo = .ok ((total, st), memo) ∧
-      out = if sc.selfFrame || sc.retainFailureData then
-        .ite c (if total then [] else [.eval args]) [.revertErr e args]
-      else if total then .require c else RawStmt.requireWith c args
-  | _ => out = s
-
-/-- Actual require expansion preserves both states, including the unknown-error fallback. -/
-theorem require_at (sc : ElabScope) (s out : RawStmt)
-    (st st' : ECtx × Nat) (memo memo' : CallMemo)
-    (run : (match s with
-      | .requireErr c e args => do
-        if (lookupBy e C.errors).isNone then
-          pure (RawStmt.requireReason c (.call e args))
-        else do
-          let total ← args.allM (canDiscardArg C)
-          if sc.selfFrame || sc.retainFailureData then
-            pure (.ite c (if total then [] else [.eval args]) [.revertErr e args])
-          else pure (if total then .require c else RawStmt.requireWith c args)
-      | s => pure s : ElabM RawStmt) sc st memo = .ok ((out, st'), memo')) :
-    st' = st ∧ memo' = memo ∧ RequireAt C sc st memo s out := by
-  cases s <;> try (cases run; exact ⟨rfl, rfl, rfl⟩)
-  case requireErr c e args =>
-    simp only [RequireAt]
-    dsimp only at run
-    split at run <;> rename_i selected <;> simp only [selected, ↓reduceIte]
-    · cases run; exact ⟨rfl, rfl, rfl⟩
-    · simp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind] at run
-      cases h : args.allM (canDiscardArg C) sc st memo with
-      | error err => simp only [h] at run; cases run
-      | ok v =>
-        rcases v with ⟨⟨total, mid⟩, mm⟩
-        obtain ⟨rfl, rfl⟩ := allDiscardArgs_preserves C args sc st mid memo mm total h
-        simp only [h] at run
-        split at run <;> rename_i retained <;> simp only [retained, ↓reduceIte]
-        all_goals cases run; exact ⟨rfl, rfl, total, rfl, rfl⟩
-
 private theorem unchecked_entry (rc : ElabRec C) (ss : List RawStmt) (sc : ElabScope)
     (hh : rc.hoistStmt (.unchecked ss) = pure ([], .unchecked ss)) :
     Agree sc (elabStmtPWith C rc (.unchecked ss)) (rc.elabStmt1 (.unchecked ss)) := by
@@ -368,5 +233,71 @@ theorem knotF_unchecked_cut_agree_at (μ : Call → ElabScope → α) (level : �
   | ok body =>
     have h := knotF_block_cut_agree_at C μ level k {sc with unchecked := true} st memo body (uncheckedBodyDecrease body lowered)
     rw [knotF_block C k, knotF_block C (cut μ level k)] at h; exact h
+
+private theorem checked_entry (rc : ElabRec C) (o : OFMode) (ss : List RawStmt) (sc : ElabScope)
+    (hh : rc.hoistStmt (.checked o ss) = pure ([], .checked o ss)) :
+    Agree sc (elabStmtPWith C rc (.checked o ss)) (rc.elabStmt1 (.checked o ss)) := by
+  have hmap {m : Type → Type} [Monad m] (f : RawExpr → m RawExpr) :
+      RawStmt.mapExprsM f (.checked o ss) = pure (.checked o ss) := rfl
+  have hbytes (Γ : ECtx) : bytesStmt C Γ (.checked o ss) = pure (.checked o ss) := rfl
+  have lift_pure {β : Type} (x : β) : ElabM.lift (pure x) = (pure x : ElabM β) := rfl
+  intro st memo
+  simp [hmap, hbytes, lift_pure, elabStmtPWith, RawStmt.exprs, hh]
+  rfl
+
+/-- Checked entry preserves the production nesting refusal and outermost overflow wrapper. -/
+theorem knotF_checked (j : Knot Call (Call.Res C)) (o : OFMode) (ss : List RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    knotF C j (.stmt (.checked o ss)) sc st memo =
+      (match sc.overflow with
+      | some o' => if o' == o then elabBranchWith C (fun t => j (.stmt t)) ss sc st memo
+        else .error "`checked { … }` and `ignoringOverflow { … }` do not nest in each other"
+      | none => do
+        let ((P, final), fm) ← elabBranchWith C (fun t => j (.stmt t)) ss {sc with overflow := some o} st memo
+        pure ((P.flatMap (SStmt.withOF o (sc.selfFrame || sc.retainFailureData)), final), fm)) := by
+  change elabStmtPWith C {callBodyRec C j with elabStmtP := elabStmtPWith C (callBodyRec C j)}
+    (.checked o ss) sc st memo = _
+  rw [checked_entry C _ o ss sc (by rfl)]
+  change ((match sc.overflow with
+    | some prior =>
+      if prior == o then elabBranchWith C (fun t => j (.stmt t)) ss
+      else throw "`checked { … }` and `ignoringOverflow { … }` do not nest in each other"
+    | none => do
+      let P ← withReader (fun sc : ElabScope => {sc with overflow := some o})
+        (elabBranchWith C (fun t => j (.stmt t)) ss)
+      let sc ← read
+      pure (P.flatMap (SStmt.withOF o (sc.selfFrame || sc.retainFailureData)))) sc st memo) = _
+  cases mode : sc.overflow with
+  | some prior => cases eq : prior == o <;> simp only [eq, ↓reduceIte] <;> rfl
+  | none => rfl
+
+/-- Checked entry reaches its body only when the production nesting guard admits its mode. -/
+theorem knotF_checked_cut_agree_at (μ : Call → ElabScope → α) (level : α)
+    (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (o : OFMode) (ss : List RawStmt)
+    (checkedBodyDecrease : (sc.overflow = none ∨ sc.overflow = some o) → ∀ t,
+      BlockSite C k {sc with overflow := some o, top := false} st memo ss t →
+      WellFoundedRelation.rel (μ (.stmt t) {sc with overflow := some o, top := false}) level) :
+    knotF C k (.stmt (.checked o ss)) sc st memo =
+      knotF C (cut μ level k) (.stmt (.checked o ss)) sc st memo := by
+  have branch (allowed : sc.overflow = none ∨ sc.overflow = some o) :
+      elabBranchWith C (fun t => k (.stmt t)) ss {sc with overflow := some o} st memo =
+      elabBranchWith C (fun t => cut μ level k (.stmt t)) ss {sc with overflow := some o} st memo := by
+    have h := knotF_block_cut_agree_at C μ level k {sc with overflow := some o} st memo ss
+      (checkedBodyDecrease allowed)
+    rw [knotF_block C k, knotF_block C (cut μ level k)] at h
+    exact h
+  rw [knotF_checked C k, knotF_checked C (cut μ level k)]
+  cases mode : sc.overflow with
+  | none => rw [branch (.inl mode)]
+  | some prior =>
+    by_cases same : prior = o
+    · subst prior
+      have scopeEq : {sc with overflow := some o} = sc := by cases sc; cases mode; rfl
+      have h := branch (.inr mode)
+      rw [scopeEq] at h
+      simpa only [beq_self_eq_true, ↓reduceIte] using h
+    · have different : (prior == o) = false := by cases prior <;> cases o <;> simp_all
+      simp only [different, Bool.false_eq_true, ↓reduceIte]
 
 end Solidity.ElabAgree.StmtConditional
