@@ -1,11 +1,13 @@
+import Solidity.Source.AssumptionV2.ExpressionTraversal
+import Solidity.Source.AssumptionV2.DispatchTraversal
 import Solidity.Source.AssumptionV2.ModifierTraversal
 import Solidity.Source.AssumptionV2.LoopTraversal
 import Solidity.Source.AssumptionV2.StatementTraversal
 
 /-! Concrete aggregate edges retain the existing local execution witnesses.
-This module does not yet prove exhaustive extraction for every invocation.
-Expression, dispatch and complete statement extraction remain with their
-operation-family owners; no completeness hypothesis is imposed on programs. -/
+The original partial Edge and Origin exports are retained. CompleteEdge below
+consumes all landed operation-family exports for exhaustive extraction; no
+completeness hypothesis is imposed on programs. -/
 namespace Solidity.Source.AssumptionV2.Reachability
 open Solidity.Roadmap Traversal
 
@@ -173,5 +175,116 @@ example {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.Run
   obtain ⟨child, selected, fuel, reached⟩ :=
     modifiers_step G program plan n F known b decorated mods locals bodyPath modsPath calls before receipt refused
   exact ⟨child, selected, by omega, reached⟩
+
+/-- Additive completion of the original aggregate relation. Every edge retains
+its checked local execution/lookup/entry evidence, including dispatch. -/
+inductive CompleteEdge {E} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) : Config E → Config E → Prop where
+  | prior {parent child} : Edge G program plan parent child → CompleteEdge G program plan parent child
+  | expression {parent child} : ExpressionEdge G program plan parent child → CompleteEdge G program plan parent child
+  | dispatch {parent child} : DispatchEdge G program parent child → CompleteEdge G program plan parent child
+
+theorem CompleteEdge.fuel {E G program plan} {parent child : Config E}
+    (edge : CompleteEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
+  cases edge with
+  | prior selected => exact selected.fuel
+  | expression selected => exact selected.fuel
+  | dispatch selected => exact selected.fuel
+
+/-- Exhaustive actual-family extraction over all eighteen operations. There is
+no callback-stability, termination, continuation or admission hypothesis. -/
+theorem decompose {E} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (root : Config E) (receipt : Refusal E)
+    (refused : root.Refused G program plan receipt) :
+    Leaf G program plan root receipt ∨
+      ∃ child, CompleteEdge G program plan root child ∧ child.Refused G program plan receipt := by
+  have positive := Config.refused_positive G program plan root receipt refused
+  rcases root with ⟨Γ, α, invocation, n, before⟩
+  cases n with
+  | zero => change 0 < 0 at positive; omega
+  | succ n =>
+    cases invocation with
+    | expression F known path calls e =>
+      obtain ⟨child, selected, _, reached⟩ := expression_origin G program plan n F known path calls e before receipt refused
+      exact .inr ⟨child, .expression selected, reached⟩
+    | pair F known path calls a b =>
+      obtain ⟨child, selected, reached⟩ := pair_origin G program plan n F known path calls a b before receipt refused
+      exact .inr ⟨child, .prior (.pair selected), reached⟩
+    | args F known path calls es =>
+      obtain ⟨child, selected, reached⟩ := args_origin G program plan n F known path calls es before receipt refused
+      exact .inr ⟨child, .prior (.args selected), reached⟩
+    | converted F known path calls es =>
+      obtain ⟨child, selected, reached⟩ := converted_origin G program plan n F known path calls es before receipt refused
+      exact .inr ⟨child, .prior (.converted selected), reached⟩
+    | reversed F known path calls es =>
+      obtain ⟨child, selected, reached⟩ := reversed_origin G program plan n F known path calls es before receipt refused
+      exact .inr ⟨child, .prior (.reversed selected), reached⟩
+    | location F known path calls loc =>
+      obtain ⟨child, selected, reached⟩ := location_origin G program plan n F known path calls loc before receipt refused
+      exact .inr ⟨child, .prior (.location selected), reached⟩
+    | builtin F known path calls b es ty =>
+      obtain ⟨child, selected, reached⟩ := builtin_origin G program plan n F known path calls b es ty before receipt refused
+      exact .inr ⟨child, .prior (.builtin selected), reached⟩
+    | pay F known path calls a value =>
+      obtain ⟨child, selected, reached⟩ := payment_origin G program plan n F known path calls a value before receipt refused
+      exact .inr ⟨child, .prior (.payment selected), reached⟩
+    | items F known path calls nps ph items locals =>
+      rcases items_origin G program plan n F known path calls nps ph items locals before receipt refused with leaf | ⟨child, selected, reached⟩
+      · exact .inl leaf
+      · exact .inr ⟨child, .prior (.items selected), reached⟩
+    | statement F known path calls nps ph stmt locals =>
+      rcases statement_origin G program plan n F known path calls nps ph stmt locals before receipt refused with leaf | ⟨child, selected, reached⟩
+      · exact .inl leaf
+      · exact .inr ⟨child, .prior (.statement selected), reached⟩
+    | loop F known path calls nps ph cond post body locals =>
+      obtain ⟨child, selected, reached⟩ := loop_origin G program plan n F known path calls nps ph cond post body locals before receipt refused
+      exact .inr ⟨child, .prior (.loop selected), reached⟩
+    | modifiers F known b decorated mods locals bodyPath modsPath calls =>
+      obtain ⟨child, selected, _, reached⟩ := modifiers_origin G program plan n F known b decorated mods locals bodyPath modsPath calls before receipt refused
+      exact .inr ⟨child, .prior (.modifier selected), reached⟩
+    | internal F known path calls d values rs =>
+      obtain ⟨child, selected, reached⟩ := internal_origin G program plan n F known path calls d values rs before receipt refused
+      exact .inr ⟨child, .prior (.internal selected), reached⟩
+    | library F path calls d values rs =>
+      obtain ⟨child, selected, reached⟩ := library_origin G program plan n F path calls d values rs before receipt refused
+      exact .inr ⟨child, .prior (.library selected), reached⟩
+    | address F path calls addr value input static =>
+      obtain ⟨child, selected, reached⟩ := address_call_origin G program plan n F path calls addr value input static before receipt refused
+      exact .inr ⟨child, .prior (.address selected), reached⟩
+    | entry path calls addr sender value input static contract depth saved =>
+      obtain ⟨child, selected, reached⟩ := entry_origin G program plan n path calls addr sender value input static contract depth saved before receipt refused
+      exact .inr ⟨child, .prior (.entry selected), reached⟩
+    | environment path calls depth static =>
+      obtain ⟨child, selected, reached⟩ := environment_origin G program plan n path calls depth static before receipt refused
+      exact .inr ⟨child, .prior (.environment selected), reached⟩
+    | dispatch F path calls input =>
+      obtain ⟨child, selected, reached⟩ := dispatch_origin G program plan n F path calls input before receipt refused
+      exact .inr ⟨child, .dispatch selected, reached⟩
+
+/-- Every actual refusal has a finite concrete path to its actual typed guard
+creation, with the identical receipt and exact terminal post-state. All Source
+inputs, plans and arbitrary initial continuations remain in the domain. -/
+theorem reached {E} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (root : Config E) (receipt : Refusal E)
+    (refused : root.Refused G program plan receipt) :
+    ∃ count terminal, RefusalPath G program plan (CompleteEdge G program plan) receipt count root terminal ∧
+      Leaf G program plan terminal receipt ∧ count < root.fuel ∧
+      count + terminal.fuel = root.fuel ∧
+      terminal.run G program plan = (.error (.refused receipt), (terminal.before.1, receipt.after.2)) := by
+  obtain ⟨count, terminal, path, leaf⟩ := finite_refusal_descent G program plan _ receipt
+    CompleteEdge.fuel (fun node reached => decompose G program plan node receipt reached) root refused
+  exact ⟨count, terminal, path, leaf, path.length_lt CompleteEdge.fuel,
+    path.fuel CompleteEdge.fuel, leaf.run_eq⟩
+
+/-- Full-input item entry consumes exhaustive extraction, including arbitrary
+retained initial continuations; callers provide only an actual refusal. -/
+example {E R M k Γ Δ} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls nps ph) (items : Items E R M k Γ Δ) locals before receipt
+    (refused : (Config.of n (.items F known path calls nps ph items locals) before).Refused G program plan receipt) :
+    ∃ count terminal, RefusalPath G program plan (CompleteEdge G program plan) receipt count
+      (Config.of n (.items F known path calls nps ph items locals) before) terminal ∧
+      Leaf G program plan terminal receipt ∧ count < n := by
+  obtain ⟨count, terminal, visited, leaf, bound, _⟩ := reached G program plan _ receipt refused
+  exact ⟨count, terminal, visited, leaf, bound⟩
 
 end Solidity.Source.AssumptionV2.Reachability
