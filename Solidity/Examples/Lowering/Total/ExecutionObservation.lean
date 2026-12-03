@@ -950,4 +950,71 @@ theorem empty_then_false_timeout {E R M k Γ Δ} (G : Source.Glob E) (F : Source
       LoopExhaustionReference.inject (.error .timeout, state) := by
   cases known <;> rfl
 
+/-- The creating false guard follows an empty legacy edge and an accepted guard. -/
+def nestedSegmentReceipt {E Γ} (G : Source.Glob E) (F : Source.Fr) (label : String)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    LoopExhaustionReference.Refusal E :=
+  { afterEmptyReceipt G F label locals state plan known with origin := ⟨[1, 0], label⟩ }
+
+/-- An actual nested trace exercises both continuation edge types. Every
+runtime input and the complete intermediate/final states remain explicit. -/
+theorem empty_true_false_trace {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr)
+    (nps : Nat) (ph : Option (Source.Ph E)) (label : String)
+    (rest : LoopExhaustionReference.Items E R M k Γ Δ)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    AnnotationInputProposal.SegmentRefusalTrace G F nps ph plan known 4
+      (.thenLegacy .nil (.assume "entry" (.bool true) (.assume label (.bool false) rest)))
+      locals state [] (nestedSegmentReceipt G F label locals state plan known) state := by
+  apply AnnotationInputProposal.SegmentRefusalTrace.legacy (next := locals) (middle := state)
+  · rfl
+  · apply AnnotationInputProposal.SegmentRefusalTrace.guard (after := (locals, state.2))
+    · cases known <;> rfl
+    · exact AnnotationInputProposal.SegmentRefusalTrace.leaf
+        (LoopExhaustionReference.guardRun_bool G F false plan known (locals, state.2))
+
+/-- Trace soundness recovers the actual complete refusal result, including the
+nested origin [1,0] and terminal guard horizon one, from the concrete trace. -/
+theorem empty_true_false_result {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr)
+    (nps : Nat) (ph : Option (Source.Ph E)) (label : String)
+    (rest : LoopExhaustionReference.Items E R M k Γ Δ)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    LoopExhaustionReference.run G F 4 nps ph
+      (.thenLegacy .nil (.assume "entry" (.bool true) (.assume label (.bool false) rest)))
+      locals state plan known [] =
+        (.error (.refused (nestedSegmentReceipt G F label locals state plan known)), state) :=
+  (empty_true_false_trace G F nps ph label rest locals state plan known).sound
+
+/-- A concrete annotation input retains the canonical body under two entry edges. -/
+def flagNested (label : String) : AnnotationInputProposal.Input :=
+  { LoopExhaustionReference.Program.ofSource flagSource with
+    items := .thenLegacy .nil (.assume "entry" (.bool true)
+      (.assume label (.bool false) (.legacy flagSource.items))) }
+
+/-- The nested annotations preserve the exact canonical Source input. -/
+theorem flagNested_erase (label : String) : (flagNested label).erase = flagSource := rfl
+
+/-- Invert actual Input/Env execution through the public iff, then recover the
+exact nested path and horizon accounting from the derived trace. -/
+theorem flag_nested_boundary_control (label : String)
+    (e : AnnotationInputProposal.Env (flagNested label)) :
+    let receipt := nestedSegmentReceipt e.glob e.frame label e.initial.1
+      (.nil, e.initial.2) e.plan e.calldataKnown
+    AnnotationInputProposal.SegmentRefusalTrace e.glob e.frame e.nps e.placeholder
+      e.plan e.calldataKnown 4 (flagNested label).items e.initial.1 (.nil, e.initial.2)
+      [] receipt (.nil, e.initial.2) ∧
+    ∃ trail, trail = [1, 0] ∧ receipt.origin.path = [] ++ trail ∧
+      receipt.horizon + trail.length + 1 = 4 := by
+  dsimp only
+  have executed := empty_true_false_result e.glob e.frame e.nps e.placeholder label
+    (.legacy flagSource.items) e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown
+  have trace := (AnnotationInputProposal.execute_refusal_iff_segmentTrace
+    (flagNested label) e 4 _ (.nil, e.initial.2)).mp executed
+  refine ⟨trace, ?_⟩
+  obtain ⟨trail, origin, fuel⟩ := trace.path_fuel
+  refine ⟨trail, ?_, origin, fuel⟩
+  simpa only [nestedSegmentReceipt, afterEmptyReceipt, List.nil_append] using origin.symm
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
