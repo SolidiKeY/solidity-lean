@@ -2413,6 +2413,7 @@ import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 import Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
 import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 import Solidity.Correctness.Lowering.Total.Main
+import Solidity.Correctness.Lowering.Total.ObservationRefinement
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
