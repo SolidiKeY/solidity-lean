@@ -16,11 +16,13 @@ theorem bind_at {α β : Type} (sc : ElabScope) (st : ECtx × Nat) (memo : CallM
   change (do let ((a, s), m) ← x sc st memo; f a sc s m) =
     (do let ((a, s), m) ← y sc st memo; g a sc s m)
   rw [← hx]
-  cases hr : x sc st memo with
-  | error err => rfl
-  | ok v =>
-    rcases v with ⟨⟨a, s⟩, m⟩
-    exact hnext a s m hr
+  clear hx
+  cases hr : x sc st memo <;> simp_all [bind, Except.bind]
+
+private theorem bind_same_at {α β : Type} (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (x y : ElabM α) (f : α → ElabM β) (h : x sc st memo = y sc st memo) :
+    (x >>= f) sc st memo = (y >>= f) sc st memo :=
+  bind_at sc st memo x y f f h (fun _ _ _ _ => rfl)
 
 theorem read_bind_at {β : Type} (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (f g : ElabScope → ElabM β)
@@ -54,9 +56,7 @@ theorem ite_at {β : Type} (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (p : Prop) [Decidable p] (x y x' y' : ElabM β)
     (ht : p → x sc st memo = x' sc st memo) (hf : ¬p → y sc st memo = y' sc st memo) :
     (if p then x else y) sc st memo = (if p then x' else y') sc st memo := by
-  split
-  · exact ht ‹_›
-  · exact hf ‹_›
+  split <;> solve_by_elim
 
 /-- Save both state layers and compose two actual stages. The continuation
 receives the saved layers and runs at the actual second-stage output state.
@@ -102,8 +102,7 @@ theorem callback_at (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (h : WellFoundedRelation.rel (μ i sc) cutoff) :
     ElabV2.cut μ cutoff k i sc st memo = k i sc st memo := by
-  simp only [ElabV2.cut, if_pos h]
-  rfl
+  simp [ElabV2.cut, h, ReaderT.run]
 
 /-- Generated statements retain exact refusals and the complete final result,
 context, fresh-name counter and memo. Later decreases are needed only after
@@ -124,11 +123,8 @@ theorem stmts_at (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
     apply bind_at
     · exact callback_at C μ cutoff k (.stmt s) sc st memo hlt
     · intro P st' memo' hr
-      rw [callback_at C μ cutoff k (.stmt s) sc st memo hlt] at hr
-      apply bind_at
-      · exact ih st' memo' (hnext P st' memo' hr)
-      · intros
-        rfl
+      apply bind_same_at
+      exact ih st' memo' (hnext P st' memo' ((callback_at C μ cutoff k (.stmt s) sc st memo hlt).symm.trans hr))
 
 /-- The production statement list for a short-circuit capture. -/
 def shortCircuitBody (op : BinOp) (captured b : RawExpr) (x : String) : List RawStmt :=
@@ -190,10 +186,8 @@ theorem shortCircuit_reached_at
       apply bind_at
       · rfl
       · intro fresh st₂ memo₂ hf
-        apply bind_at
-        · exact stmts_at C μ cutoff k sc _ st₂ memo₂ (hbody _ _ _ hr hn _ _ _ hf)
-        · intros
-          rfl
+        apply bind_same_at
+        exact stmts_at C μ cutoff k sc _ st₂ memo₂ (hbody _ _ _ hr hn _ _ _ hf)
     · dsimp only [needed] at hn
       simp only [hn, Bool.false_eq_true, if_false]
 
@@ -330,10 +324,8 @@ theorem conditional_reached_at
       apply bind_at
       · rfl
       · intro fresh st₂ memo₂ hf
-        apply bind_at
-        · exact stmts_at C μ cutoff k sc _ st₂ memo₂ (bodies _ _ _ (.string hs hf))
-        · intros
-          rfl
+        apply bind_same_at
+        exact stmts_at C μ cutoff k sc _ st₂ memo₂ (bodies _ _ _ (.string hs hf))
     · simp only [hs, Bool.false_eq_true, if_false]
       change ((if conditionalEffects C sc st₁.1 a b then _ else _) : ElabM (SProg C × RawExpr))
           sc st₁ memo₁ =
@@ -362,11 +354,9 @@ theorem conditional_reached_at
               apply bind_at
               · rfl
               · intro fresh st₂ memo₂ hf
-                apply bind_at
-                · apply stmts_at C μ cutoff k sc _ st₂ memo₂
-                  exact bodies _ _ _ (.value hs he typedRun (by intro R; simp [hty]) hv hf)
-                · intros
-                  rfl
+                apply bind_same_at
+                apply stmts_at C μ cutoff k sc _ st₂ memo₂
+                exact bodies _ _ _ (.value hs he typedRun (by intro R; simp [hty]) hv hf)
           | ref R =>
             have probes := (children hs he).2 _ _ R typedRun hty
             dsimp +zetaDelta only
@@ -419,11 +409,9 @@ theorem conditional_reached_at
                         · rfl
                         · intro u stQ memoQ hQ
                           cases u
-                          apply bind_at
-                          · exact stmts_at C μ cutoff k sc _ stQ memoQ
-                              (bodies _ _ _ (.copy hs he ready hS hf hD hQ))
-                          · intros
-                            rfl
+                          apply bind_same_at
+                          exact stmts_at C μ cutoff k sc _ stQ memoQ
+                            (bodies _ _ _ (.copy hs he ready hS hf hD hQ))
                 · intro _
                   rfl
 
