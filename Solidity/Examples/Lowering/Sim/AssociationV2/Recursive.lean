@@ -58,4 +58,50 @@ example : ∃ s : Solidity.Correctness.Lowering.Sim.AssociationV2.BindingOutput,
   rw [(binding_frame hb).2.2.2, Source.Frame.locals, hn, hrn]
   rfl
 
+/- Executable controls only: the actual public callback record is used. The
+scope-selected declaration is empty; the contract declaration classifies the
+same alias as recursive. These are distinct inputs in the frozen contract.
+No compiled observation below is a kernel proof of Coverage or event presence. -/
+private def recursiveC : Solidity.Contract :=
+  { vars := [], funs := [("f", {
+      Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration with
+      body := [.call (.name "f") []] })] }
+private def selectedScope : ElabScope :=
+  { funs := [("f", Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration)] }
+/-- Pin the selected input body; this is not a caller-success equation. -/
+example : selectedScope.funs.findIdx? (fun entry => entry.1 == "f") = some 0 ∧
+    (selectedScope.funs[0]?.map (fun entry => entry.2.body)) = some [] :=
+  ⟨by decide, rfl⟩
+
+private def callerMemo : CallMemo := { starts := [("caller", 11)] }
+
+#guard match elabCallRetWithTraceV2 recursiveC (elabRec recursiveC ())
+    "f" [] none 256 false false false false selectedScope ([], 7) callerMemo with
+  | .ok (((out, some event), st), memo) =>
+      out.1.length == 1 && event.alias == "f" && event.declaration.body.isEmpty &&
+      event.loweredRaw.isEmpty && event.frameOutput.elaborated.isEmpty &&
+      event.frameInput.depth == recDepth - 1 && event.frameInput.placementNames.isEmpty &&
+      !event.frameInput.scope.top && event.frameInput.scope.recs.length == 1 &&
+      decide (st = ([], 7)) && memo.starts == callerMemo.starts && memo.bodies.isEmpty
+  | _ => false
+
+private def priorFrame : RecFrame :=
+  { name := "f", params := [], rets := [], depth := 4,
+    below := ⟨recursiveC, [], fun _ => Prog.recBase⟩ }
+
+#guard match elabCallRetWithTraceV2 recursiveC (elabRec recursiveC ())
+    "f" [] none 256 false false false false
+    { selectedScope with recs := [priorFrame] } ([], 7) callerMemo with
+  | .ok (((out, none), st), memo) =>
+      out.1.length == 1 && decide (st = ([], 7)) &&
+      memo.starts == callerMemo.starts && memo.bodies.isEmpty
+  | _ => false
+
+#guard match elabCallRetCoreTraceV2 recursiveC (elabRec recursiveC ())
+    "f" [] none 256 false false false false
+    { selectedScope with recs := [{ priorFrame with
+      below := ⟨recursiveC, [.val .bool], fun _ => Prog.recBase⟩ }] } ([], 7) callerMemo with
+  | .error err => err == "internal: f's recursive frame has another context"
+  | _ => false
+
 end Solidity.Examples.Lowering.Sim.AssociationV2.Recursive
