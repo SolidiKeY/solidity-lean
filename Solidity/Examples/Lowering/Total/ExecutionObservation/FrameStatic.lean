@@ -72,4 +72,21 @@ theorem location_failure_before_write (σ : State flagRequest.contract []) :
       (σ.push (t := .alias (.array (.prim .bool))) none) = .error .revert :=
   FrameExecution.assign_static_location_error _ _ _ _ .revert rfl rfl
 
+/-- `++x` is an actual local update in a static Source frame. Static mode
+restricts effects, not successful execution of every nonempty body. -/
+def localInput : SourceExecution incrementSource :=
+  { incrementInput with frame := { incrementInput.frame with static := true } }
+
+open Source.SemanticsExamples in
+/-- The selected local update succeeds and retains the complete Source state. -/
+theorem source_static_local_success :
+    localInput.result 12 =
+      (.ok (.normal (.cons (.int 2 (by decide)) .nil)), (.nil, localInput.initial.2)) := rfl
+
+/-- Reading `flag` into a local uses the existing typed local-update step.
+This equation is a primitive control, not a framed-program interpreter. -/
+theorem read_local_success (σ : State flagRequest.contract [.val .bool]) :
+    TRun.assignLocal .here (.read (.root "flag" rfl)) σ =
+      .ok ⟨σ.setLocal .here ((σ.storage.get (f := "flag") rfl).view), List.prefix_refl _⟩ := rfl
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
