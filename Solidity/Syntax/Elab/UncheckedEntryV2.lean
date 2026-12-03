@@ -384,9 +384,6 @@ private def rootValue {Γ : Ctx} (n : Nat) : {p : PrimTy} → Val C Γ p → Val
       (.binop (p := .uint) .eqB _ _ (.binop (p := .uint) .mod _ _ b _) _)) _ _) _ _ => wrappingSignedPower n a b
   | _, v => v
 
-private theorem rootValue_signedPower {Γ : Ctx} (n : Nat) (a : Val C Γ .int) (b : Val C Γ .uint) :
-    rootValue C n (Val.checkedSignedPower a b) = wrappingSignedPower n a b := rfl
-
 /-- Keep every statement and guard; change only a write or declaration's root arithmetic value. -/
 def mapAssignment (n : Nat) : SStmt C → SStmt C
   | ⟨Γ, _, .declLocal p x (some v)⟩ => .of Γ (.declLocal p x (some (rootValue C n v)))
@@ -394,6 +391,10 @@ def mapAssignment (n : Nat) : SStmt C → SStmt C
   | ⟨Γ, _, .assign l (.val v)⟩ => .of Γ (.assign l (.val (rootValue C n v)))
   | ⟨Γ, _, .assignMem l (.val v)⟩ => .of Γ (.assignMem l (.val (rootValue C n v)))
   | s => s
+/-- Signed power maps to its wrapping initializer without changing the declaration. -/
+theorem mapAssignment_signedPower {Γ : NCtx} (n : Nat) (x : Var) (a : Val C Γ.ctx .int) (b : Val C Γ.ctx .uint) :
+    mapAssignment C n (.of Γ (.declLocal .int x (some (Val.checkedSignedPower a b)))) =
+      .of Γ (.declLocal .int x (some (wrappingSignedPower n a b))) := rfl
 
 omit [FreshNames] in
 /-- The caller context and intrinsic output context are unchanged. -/

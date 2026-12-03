@@ -138,7 +138,7 @@ private def powerAssignment : RawStmt := .assign (.name "z") (.binop .pow (.name
 example (C : Contract) (s : RawStmt) (sc : ElabScope) (h : sc.unchecked = false) :
     (Solidity.UncheckedEntryV2.elabStmtP C s).run sc = (Solidity.elabStmtP C s).run sc :=
   elabStmtP_checked C s sc h
-#check @elabStmtsP_checked
+#check And.intro (@elabStmtsP_checked) (@mapAssignment_signedPower)
 
 /-- The direct-update guard propagates RHS failure before evaluating the
 replacement value, without any success or canonicality premise. -/
