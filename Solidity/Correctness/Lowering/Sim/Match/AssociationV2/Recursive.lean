@@ -11,6 +11,24 @@ namespace Solidity.Correctness.Lowering.Sim.AssociationV2.Recursive
 
 open Solidity.ElabCallTrace
 
+/-- Actual body binding starts in the selected Source frame's full local
+context, including every parameter and return slot. No empty-context premise
+or independent body receipt replaces the producer's successful computation. -/
+theorem binding_frame {res : Source.Resolution} {d : Source.Decl}
+    {s : BindingOutput}
+    (h : Total.Version.CalleeBinding.fromResolution res d = some s) :
+    s.body.ps = s.frame.ps ∧ s.body.rs = s.frame.rs ∧
+      s.body.inModifier = s.frame.inModifier ∧
+      s.body.locals = Source.tysOf s.frame.locals := by
+  obtain ⟨_, _, _, hf, _, hb⟩ :=
+    Total.Version.CalleeBinding.fromResolution_bound h
+  have derived : Source.RBody.Derived s.source.res.env d s.body :=
+    Source.mem_of_map_val hb
+  obtain ⟨frame, after, hf', ⟨D, hps, hrs, hm, hl, _, _⟩, _⟩ := derived
+  have same : frame = s.frame := Option.some.inj (hf'.symm.trans hf)
+  subst frame
+  exact ⟨hps, hrs, hm, hl⟩
+
 variable (hk : Solidity.Goals.elabKernelTotal) (C : Solidity.Contract) [FreshNames]
 include hk
 
