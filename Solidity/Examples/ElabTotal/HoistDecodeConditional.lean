@@ -184,4 +184,71 @@ example (k : DecodeKnot C0) (args : List RawExpr) (sc : ElabScope) (st : ECtx ×
   decodeHoistArgs_trace C0 k (fun K e => K (.hoist e)) args sc st memo
     (fun e _ st memo => ⟨_, .call (.hoist e) sc st memo⟩)
 
+/-- Eager arguments have concrete traces without any child equality premise. -/
+example (k : DecodeKnot C0) (args : List RawExpr) (discard : Bool)
+    (expected : List (Option PrimTy)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C0 k
+      (fun K => eagerArgsWith C0 (fun e => K (.hoist e)) args discard expected) sc st memo sites :=
+  decodeEagerArgs_trace C0 k (fun K e => K (.hoist e)) args discard expected sc st memo
+    (fun e _ st memo => ⟨_, .call (.hoist e) sc st memo⟩)
+
+/-- An effectful compound-assignment target has an empty trace even with arbitrary knot fields. -/
+example (k : DecodeKnot C0) (R : DecodeKnot C0 → ElabRec C0)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    DecodeTrace C0 k
+      (fun K => hoistWith C0 (R K)
+        (.opAssign .add (.assign (.name "x") (.num 0)) (.num 1))) sc st memo [] := by
+  unfold hoistWith
+  have hfold : (liftM (RawExpr.opAssign .add (.assign (.name "x") (.num 0))
+      (.num 1)).foldConst : ElabM RawExpr) =
+      pure (.opAssign .add (.assign (.name "x") (.num 0)) (.num 1)) := rfl
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  split
+  · exact .bindError (.constant _ sc st memo) rfl
+  · rename_i h
+    exact False.elim (h (by simp [RawExpr.hasIncDec, RawExpr.any]))
+
+/-- A direct arm traces its real child; typed suffix failure needs no further callback. -/
+example (k : DecodeKnot C0) (R : DecodeKnot C0 → ElabRec C0)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C0 k
+      (fun K => hoistWith C0 {R K with hoist := fun e => K (.hoist e)}
+        (.field (.name "rows") "length")) sc st memo sites := by
+  apply decodeHoistDirect_trace C0 k R (fun K e => K (.hoist e))
+    _ (.field (.name "rows") "length") rfl trivial sc st memo
+  intro e next nextMemo
+  exact ⟨_, .call (.hoist e) sc next nextMemo⟩
+
+/-- Both evaluation orders trace actual operands and intervening captures. -/
+example (C : Contract) [FreshNames] (k : DecodeKnot C) (op : BinOp) (a b : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C k
+      (fun K => hoistBinopWith C (fun e => K (.hoist e)) op a b) sc st memo sites :=
+  decodeHoistBinop_trace C k (fun K e => K (.hoist e)) op a b sc st memo
+    (fun st memo => ⟨_, .call (.hoist a) sc st memo⟩)
+    (fun st memo => ⟨_, .call (.hoist b) sc st memo⟩)
+
+/-- The assignment's generated block is traced after the captured RHS. -/
+example (k : DecodeKnot C0) (R : DecodeKnot C0 → ElabRec C0) (l r : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C0 k
+      (fun K => hoistWith C0 {R K with
+        hoist := (fun e => K (.hoist e))
+        elabStmtsP := elabStmtsPWith C0 (fun s => K (.stmt s))} (.assign l r)) sc st memo sites := by
+  apply decodeHoistAssign_trace C0 k R _ _ _ l r rfl sc st memo
+    ⟨_, .call (.hoist r) sc st memo⟩
+  intro value next nextMemo
+  exact decodeStmts_trace C0 k sc _ next nextMemo
+
+/-- Compound writes use the same concrete block trace, only when the target permits it. -/
+example (k : DecodeKnot C0) (R : DecodeKnot C0 → ElabRec C0) (op : BinOp) (l r : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C0 k
+      (fun K => hoistWith C0 {R K with
+        elabStmtsP := elabStmtsPWith C0 (fun s => K (.stmt s))} (.opAssign op l r)) sc st memo sites := by
+  apply decodeHoistOpAssign_trace C0 k R _ _ l r op rfl sc st memo
+  intro _
+  exact decodeStmts_trace C0 k sc _ st memo
+
 end Solidity.Examples.ElabTotal.HoistDecodeConditional
