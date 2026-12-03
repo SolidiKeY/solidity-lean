@@ -4,6 +4,9 @@ import Solidity.Syntax.Elab.Lower
 /-! Finish-line component 3: `Solidity.Correctness.Lowering.lowerLoops_correct`
 (owner: e1-loops), and the pa-lowering study target that reuses its statement. -/
 
+-- Keep generated matcher names stable across incoming elaboration modes for goal pins.
+set_option Elab.async false
+
 namespace Solidity.Goals
 
 open Solidity.Goal
