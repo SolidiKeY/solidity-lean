@@ -540,4 +540,188 @@ theorem emptyCaller_metadata_correspondence (unchecked : Bool)
     AnnotationInputProposal.decodeEmptyCaller_simulates selected spec rel m pipeline,
     AnnotationInputProposal.decodeEmptyCaller_never_refused selected⟩
 
+private def emptyPrimitiveRequest : Request :=
+  { emptyScopeRequest false with input.before.locals :=
+      ([("flag", .val .bool 256 []), ("count", .val .uint 256 [])], 0) }
+private def emptyPrimitiveSource : SourceProgram :=
+  ⟨(emptyScopeDecoded false).env, [], false, ⟨false, false⟩,
+    Source.Agreement.sourceContext [.bool, .uint],
+    Source.Agreement.sourceContext [.bool, .uint], .nil⟩
+
+/-- An actual empty caller with TWO differently typed locals is decoded and
+successfully placed; this is not an empty-context map control. -/
+theorem emptyPrimitive_selected :
+    emptyPrimitiveRequest.Succeeds ∧
+      AnnotationInputProposal.decodeEmptyCaller emptyPrimitiveRequest =
+        some (LoopExhaustionReference.Program.ofSource emptyPrimitiveSource) :=
+  ⟨⟨_, _, _, _, AnnotationInputProposal.empty_caller_pipeline _ rfl rfl⟩, rfl⟩
+
+/-- For the actual bool/uint request, the SAME positional map supplies related
+model locals for every Source value tuple and heap, then simulates every actual
+pipeline under loopRel. No related global state or full InitialMatching follows. -/
+theorem emptyPrimitive_positional_correspondence (spec : AnnotationInputProposal.Specification) :
+    let a := LoopExhaustionReference.Program.ofSource emptyPrimitiveSource
+    ∃ m : Lowering.V07.ContextMap a.erase.before emptyPrimitiveRequest.context.ctx,
+      Simulation.Positional m ∧
+      (∀ (H : HTy) (ls : Source.Locals a.env.layout a.before),
+        ∃ env : TEnv emptyPrimitiveRequest.contract H emptyPrimitiveRequest.context.ctx,
+          m.Related (Relation.val a.env emptyPrimitiveRequest.contract H) ls env) ∧
+      ∀ o after parts p, emptyPrimitiveRequest.pipeline o after parts p →
+        ∃ m' emb, AnnotationInputProposal.SimulatesAt spec loopRel a p m m' emb :=
+  AnnotationInputProposal.decodeEmptyCaller_positional_pipelines emptyPrimitive_selected.2 spec
+
+open Source.SemanticsExamples in
+/-- The actual Source statement `x = 1`, independently of any decoder choice. -/
+def staticWriteSource : SourceProgram :=
+  ⟨EB, [], false, .body, [], [], .stmt (setX (lit 1)) .nil⟩
+
+open Source.SemanticsExamples in
+/-- All runtime inputs are fixed; the static flag is an actual execution input. -/
+def staticWriteInput : SourceExecution staticWriteSource :=
+  ⟨GB answerOnly, { FC with static := true }, 0, none, (.nil, sB), none, true⟩
+
+/-- The complete Source storage assignment reverts on a static write and retains
+its entire initial state. This is a runtime receipt, not a pipeline receipt. -/
+theorem staticWrite_result :
+    staticWriteInput.result 12 = (.error (.revert []), staticWriteInput.initial) := by
+  rfl
+
+private def writeContract : Contract := { vars := [("x", .prim .uint)] }
+private def writeProgram : Prog writeContract [] [] :=
+  .cons (.assign (.root "x" rfl) (.val (.simple (.lit 1 (by decide))))) .nil
+
+/-- The intrinsic root assignment succeeds for every initial model state;
+there is no static-frame input in this execution. -/
+theorem rootWrite_success (t : State writeContract []) :
+    ∃ out, writeProgram.run t = .ok out := by
+  exact ⟨_, rfl⟩
+
+/-- Actual static Source revert cannot match this successful intrinsic write,
+regardless of the chosen state relation. No compiler or association witness
+is asserted by this pair of execution receipts. -/
+theorem staticWrite_unmatched (spec : AnnotationInputProposal.Specification)
+    (t : State writeContract []) (rel : Simulation.StateRelation staticWriteSource.env writeContract)
+    (m m' : Lowering.V07.ContextMap [] []) (emb : Thin [] []) (n : Nat) :
+    ¬ AnnotationInputProposal.Matches spec
+      ((LoopExhaustionReference.Program.ofSource staticWriteSource).assume "entry" (.bool true))
+      rel m m' emb staticWriteInput (n + 13) (writeProgram.run t) := by
+  rw [show n + 13 = (n + 12) + 1 by omega,
+    AnnotationInputProposal.true_legacy_matches_iff]
+  have stable := Source.ExecutionObservation.execute_stable
+    staticWriteInput.glob staticWriteInput.frame 12 (n + 12)
+    staticWriteInput.nps staticWriteInput.placeholder staticWriteSource.items
+    staticWriteInput.initial.1 (.nil, staticWriteInput.initial.2)
+    staticWriteInput.plan staticWriteInput.calldataKnown (by omega)
+    (by intro h; cases h)
+  obtain ⟨out, run⟩ := rootWrite_success t
+  rw [run]
+  have result : staticWriteInput.result (n + 12) = staticWriteInput.result 12 :=
+    congrArg Source.ExecutionObservation.Observation.result stable
+  rw [result, staticWrite_result]
+  exact fun h => h
+
+private def flagPart : Source.Syn (.part false) :=
+  .stateVar (.elem .bool) none none none false "flag" .none
+private def flagUnit : Source.Syn .unit :=
+  .unit (.cons (.contract false Decode.contractName .none .nil (.cons flagPart .nil)) .nil)
+private def flagDecl : Source.Decl :=
+  ⟨.stateVar, "flag", some Decode.contractName, false, flagPart⟩
+
+/-- The canonical decoder input is the plain request `flag = true`. -/
+def flagRequest : Correctness.Lowering.Total.Request :=
+  ⟨{ vars := [("flag", .prim .bool)] },
+    ⟨.ofPrefixes "se" "sp" "ie" "mv", none, [.assign (.name "flag") (.bool true)],
+      { funs := [] }, emptyScopeBefore⟩, none⟩
+
+/-- Actual loop lowering preserves this non-loop assignment and both checker
+state layers. Elaboration and placement are separate obligations. -/
+theorem flag_production : flagRequest.success ⟨flagRequest.input.raw, emptyScopeBefore⟩ := by
+  change (((lowerLoops none [.assign (.name "flag") (.bool true)]).run _).run _).run _ = _
+  simp only [lowerLoops, lowerList.eq_def, lowerStmt.eq_def]
+  rfl
+
+/-- The resolved Source spelling retains the decoder's actual conversion. -/
+def flagSource : SourceProgram :=
+  ⟨flagUnit.env, [], false, .body, [], [],
+    .stmt (.expr (.assign (.state flagDecl (by rfl) rfl)
+      (.conv (.bool true) (.inl rfl)))) .nil⟩
+
+/-- Actual decoding succeeds with this exact environment and resolved body. -/
+theorem flag_decode : Decode.decode flagRequest = some flagSource := by rfl
+
+private def flagRuntime : Source.Program flagSource.env where
+  body _ := none
+  consts _ := none
+  inits _ := []
+  ctor _ := none
+  ctorLocals _ := []
+  baseArgs _ := []
+  contracts := [Decode.contractName]
+
+open Source.SemanticsExamples in
+/-- The two executions differ only in the actual static-frame flag. -/
+def flagInput (static : Bool) : SourceExecution flagSource :=
+  ⟨⟨flagRuntime, .legacy, toyFixed, fun _ => word 0, fun _ _ => false,
+      answerOnly, word 0⟩,
+    { F0 with static }, 0, none, (.nil, Source.St.init flagSource.env), none, true⟩
+
+/-- The decoded storage write reverts in a static frame with complete state unchanged. -/
+theorem flag_static_result :
+    (flagInput true).result 12 = (.error (.revert []), (flagInput true).initial) := by rfl
+
+/-- Changing only the frame flag permits the actual decoded write and stores true. -/
+theorem flag_ordinary_result :
+    ∃ st, (flagInput false).result 12 = (.ok (.normal .nil), (.nil, st)) ∧
+      (st.ex.world.accounts (flagInput false).frame.this).storage.read flagDecl.path =
+        some (.bool true) := by
+  exact ⟨_, rfl, rfl⟩
+
+def flagTarget : Prog flagRequest.contract [] [] :=
+  .cons (.assign (.root "flag" rfl) (.val (.simple (.bool true)))) .nil
+
+/-- The corresponding intrinsic root write succeeds for every model state.
+This execution equation does not assert a compiler pipeline receipt. -/
+theorem flag_target_success (t : State flagRequest.contract []) :
+    ∃ out, flagTarget.run t = .ok out := ⟨_, rfl⟩
+
+/-- The actual canonical-decoded static execution cannot match the root write
+under any relation at any sufficiently large horizon. -/
+theorem flag_static_unmatched (spec : AnnotationInputProposal.Specification)
+    (t : State flagRequest.contract []) (rel : Simulation.StateRelation flagSource.env flagRequest.contract)
+    (m m' : Lowering.V07.ContextMap [] []) (emb : Thin [] []) (n : Nat) :
+    ¬ AnnotationInputProposal.Matches spec
+      ((LoopExhaustionReference.Program.ofSource flagSource).assume "entry" (.bool true))
+      rel m m' emb (flagInput true) (n + 13) (flagTarget.run t) := by
+  rw [show n + 13 = (n + 12) + 1 by omega,
+    AnnotationInputProposal.true_legacy_matches_iff]
+  have stable := Source.ExecutionObservation.execute_stable
+    (flagInput true).glob (flagInput true).frame 12 (n + 12)
+    (flagInput true).nps (flagInput true).placeholder flagSource.items
+    (flagInput true).initial.1 (.nil, (flagInput true).initial.2)
+    (flagInput true).plan (flagInput true).calldataKnown (by omega) (by intro h; cases h)
+  obtain ⟨out, run⟩ := flag_target_success t
+  rw [run]
+  have result : (flagInput true).result (n + 12) = (flagInput true).result 12 :=
+    congrArg Source.ExecutionObservation.Observation.result stable
+  rw [result, flag_static_result]
+  exact fun h => h
+
+/-- A conditional obstruction tied to the actual decoded request. Neither
+successful elaboration/placement nor association with this true annotation is
+supplied; these premises must not be inferred from decoder/producer success. -/
+theorem flag_association_obstruction (spec : AnnotationInputProposal.Specification)
+    (rel : (E : Source.Env) → (C : Contract) → Simulation.StateRelation E C)
+    (b : SemanticBoundary) (i : RawSourceInterpretation) (decode : Request → Option SourceProgram)
+    o after parts
+    (associated : spec.associated flagRequest
+      ((LoopExhaustionReference.Program.ofSource flagSource).assume "entry" (.bool true)))
+    (pipeline : flagRequest.pipeline o after parts ⟨[], flagTarget⟩) :
+    ¬ AnnotationInputProposal.ProposedContract spec rel b i decode := by
+  intro contract
+  obtain ⟨m, m', emb, t, N, _, _, _, matched⟩ :=
+    contract.execution_witness flagRequest o after parts ⟨[], flagTarget⟩ _
+      associated pipeline (flagInput true)
+  exact flag_static_unmatched spec t _ m m' emb N
+    (by simpa only [Nat.add_comm] using matched 13)
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
