@@ -2245,6 +2245,7 @@ import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.KnotLaws.Fix
 import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.KnotLaws.Names
+import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 import Solidity.Correctness.Elab.KnotV2
 import Solidity.Correctness.Elab.StmtClosureCongruence
 import Solidity.Correctness.Elab.StmtClosureFallback
@@ -2401,6 +2402,7 @@ import Solidity.Correctness.Lowering.Total.Decode.WithExpr
 import Solidity.Correctness.Lowering.Total.EnumDecode
 import Solidity.Correctness.Lowering.Total.EnumUseDecode
 import Solidity.Correctness.Lowering.Total.ExecutionObservation
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.EmptyCallerInitial
 import Solidity.Correctness.Lowering.Total.FunctionTypeDecode
 import Solidity.Correctness.Lowering.Total.FunctionTypeFuelLaws
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
