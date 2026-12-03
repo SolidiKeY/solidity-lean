@@ -63,6 +63,8 @@
 | `Semantics/ExecutionObservation.lean` | Lossless intrinsic results, preserving exhaustion separately from divergence. |
 | `Correctness/Lowering/Total/ExecutionObservation.lean` | Actual-execution exports; `Matches`, `SimulatesAt`, `simulatesAt_iff` and `contractV2_iff_observed` transport the complete frozen V2 obligations without discharging them. |
 | `Examples/Lowering/Total/ExecutionObservation.lean` | Empty-program timeout/success, revert payload fidelity and actual intrinsic exhaustion. |
+| `Examples/Lowering/Total/ExecutionObservation/FlagPipelineReceipt.lean` | Actual lowering, elaboration and placement receipt for `flag = true` from `elabKernelTotal`, with the original checker state. |
+| `Examples/Lowering/Total/ExecutionObservation/FlagStaticErasure.lean` | Static-frame counterexample to the proposed full-domain annotation contract for every annotation of the exact `flag = true` decode. |
 | `Examples/Lowering/Total/FullDomain.lean` | Frozen decoder refusal-boundary regressions for callee requests, return slots, unchecked/overflow caller scopes, checked blocks and missing function metadata, plus the frozen final relation’s refusal of exhaustion; no full-domain coverage claim. |
 | `Correctness/Lowering/Total/IntrinsicExhaustionSites` | Exact intrinsic exhaustion producer conditions and sequence, branch, call, finite-loop, receiver, and exact catch-data propagation. |
 | `Examples/Lowering/Total/IntrinsicExhaustionSites` | Delayed loop refusal, nonterminal zero horizon, and refused-prefix checks. |
