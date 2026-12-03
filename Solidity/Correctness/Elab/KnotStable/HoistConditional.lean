@@ -1,6 +1,7 @@
 import Solidity.Correctness.Elab.CallBodyCut
+import Solidity.Correctness.Elab.HashCongruence
 
-/-! Cut agreement for folding failures and callback-free folded expressions. -/
+/-! Cut agreement for callback-free Hoist entries and hash-helper refusals. -/
 namespace Solidity.ElabAgree.HoistConditional
 
 open Semantics
@@ -40,5 +41,17 @@ theorem leaf_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
   unfold hoistWith
   rw [folded_to]
   cases folded <;> first | contradiction | rfl
+
+/-- A malformed hash argument list refuses before any callback. This is the
+production helper entry, retaining its exact arity test and complete state. -/
+theorem hashBadArity_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (f : String) (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (bad : if f = "ecrecover" then args.length ≠ 4 else args.length ≠ 1) :
+    let rc := callBodyRec C (ElabV2.cut μ a k)
+    let rd := callBodyRec C k
+    hoistHashWith C rc.hoist rc.abiMemBytes rc.elabStmtsP f args sc st memo =
+      hoistHashWith C rd.hoist rd.abiMemBytes rd.elabStmtsP f args sc st memo := by
+  exact hoistHashWith_bad_arity_agree C _ _ _ _ _ _ sc f args bad st memo
 
 end Solidity.ElabAgree.HoistConditional
