@@ -326,4 +326,17 @@ theorem bindBound_prelude_budget (w : ExprWeights) (t base sfx : String)
       ElabLoopMeasure.listCount, ElabLoopMeasure.stmtCount, RawStmt.flatMapDeep,
       RawStmt.exprs, exprPotentials_append, exprPotentials]
 
+/-- Literal bytes, including the checked-power panic payload, need only the
+bytes-call and atom reserves, independently of payload length. -/
+theorem bytesLit_potential_le (w : ExprWeights) (bs : List Nat) :
+    exprPotential w (.bytesLit bs) ≤ w.call bytesLitName + w.atom := by
+  have nums : exprPotentials w (bs.map RawExpr.num) ≤ w.atom := by
+    induction bs with
+    | nil => simp [exprPotentials]
+    | cons n ns ih =>
+      simp only [List.map_cons, exprPotentials, exprPotential]
+      omega
+  simpa only [RawExpr.bytesLit, exprPotential] using
+    Nat.add_le_add_left nums (w.call bytesLitName)
+
 end Solidity.ElabV3

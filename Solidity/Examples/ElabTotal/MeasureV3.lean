@@ -784,4 +784,12 @@ example (t base sfx : String) :
     ElabV3.v2Weights] using ElabV3.bindBound_prelude_budget ElabV3.v2Weights
       t base sfx (.binop .pow (.num 2) (.num 3)) #[]
 
+/-- The actual checked-power overflow payload carries no potential when
+literal bytes and atoms have zero reserves; this does not bound its loop. -/
+example (w : ElabV3.ExprWeights) (ha : w.atom = 0) (hb : w.call bytesLitName = 0) :
+    ElabV3.exprPotential w (.bytesLit ((Semantics.encodePanic 0x11).map UInt8.toNat)) = 0 := by
+  have h := ElabV3.bytesLit_potential_le w ((Semantics.encodePanic 0x11).map UInt8.toNat)
+  simp only [ha, hb, Nat.zero_add] at h
+  omega
+
 end Solidity.Examples.ElabTotalMeasureV3
