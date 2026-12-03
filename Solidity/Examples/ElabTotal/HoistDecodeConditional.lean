@@ -164,4 +164,18 @@ example (k : DecodeKnot C0) (ss : List RawStmt) (sc : ElabScope)
   intro site _
   exact Nat.zero_lt_succ 0
 
+/-- A trace stops at a failing callback; the cut excludes the later revert. -/
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    elabStmtsPWith C0 (fun s => full (.stmt s)) [.eval [], .revert] sc st memo =
+      elabStmtsPWith C0 (fun s => below (.stmt s)) [.eval [], .revert] sc st memo := by
+  have traced : DecodeTrace C0 full
+      (fun K => elabStmtsPWith C0 (fun s => K (.stmt s)) [.eval [], .revert])
+      sc st memo [⟨.stmt (.eval []), sc, st, memo⟩] :=
+    .bindError (.call (.stmt (.eval [])) sc st memo) rfl
+  apply traced.cut_run rank 1
+  intro site reached
+  have same := List.mem_singleton.mp reached
+  subst site
+  exact Nat.zero_lt_succ 0
+
 end Solidity.Examples.ElabTotal.HoistDecodeConditional
