@@ -191,53 +191,32 @@ theorem errorConverted_at (sc : ElabScope) (s out : RawStmt)
       cases run
       exact ⟨rfl, rfl, args', facts, rfl⟩
 
-/-- The second error stage keeps the unknown-error fallback, discardability
-result and the actual reader flags that select retained failure data. -/
-def RequireOut (sc : ElabScope) (s out : RawStmt) : Prop :=
-  match s with
-  | .requireErr c e args =>
-    if (lookupBy e C.errors).isNone then out = .requireReason c (.call e args)
-    else ∃ total, Out sc (args.allM (canDiscardArg C)) total ∧
-      out = if sc.selfFrame || sc.retainFailureData then
-        .ite c (if total then [] else [.eval args]) [.revertErr e args]
-      else if total then .require c else RawStmt.requireWith c args
-  | _ => out = s
-
-theorem require_out (sc : ElabScope) (s out : RawStmt)
-    (produced : Out sc (match s with
-      | .requireErr c e args => do
-        if (lookupBy e C.errors).isNone then
-          pure (RawStmt.requireReason c (.call e args))
-        else do
-          let total ← args.allM (canDiscardArg C)
-          if sc.selfFrame || sc.retainFailureData then
-            pure (.ite c (if total then [] else [.eval args]) [.revertErr e args])
-          else pure (if total then .require c else RawStmt.requireWith c args)
-      | s => pure s) out) : RequireOut C sc s out := by
-  cases s <;> try exact produced.pure_value
-  case requireErr c e args =>
-    simp only [RequireOut]
-    dsimp only at produced
-    split at produced <;> rename_i selected <;> simp only [selected, ↓reduceIte]
-    · exact produced.pure_value
-    · obtain ⟨total, ht, h⟩ := produced.bind
-      refine ⟨total, ht, ?_⟩
-      split at h <;> rename_i retained <;> simp only [retained, ↓reduceIte]
-      all_goals exact h.pure_value
-
-/-- Function-value preprocessing retains the whole special call until
-`fnPure` returns, including its non-call-result fallback to the original args. -/
-def FnOut (sc : ElabScope) (s out : RawStmt) : Prop :=
+/-- Exact function-value preprocessing, including the original-argument fallback. -/
+def FnAt (Γ : ECtx) (s out : RawStmt) : Prop :=
   match s with
   | .call (.name f) args =>
     if f == callValueName then
-      ∃ Γ, Out sc ctx Γ ∧ ∃ e, Out sc (ElabM.lift (fnPure C Γ (.call f args))) e ∧
+      ∃ e, fnPure C Γ (.call f args) = .ok e ∧
         out = .call (.name f) (match e with | .call _ args' => args' | _ => args)
-    else ∃ Γ, Out sc ctx Γ ∧ Out sc (ElabM.lift (s.mapExprsM (fnPure C Γ))) out
-  | _ => ∃ Γ, Out sc ctx Γ ∧ Out sc (ElabM.lift (s.mapExprsM (fnPure C Γ))) out
+    else s.mapExprsM (fnPure C Γ) = .ok out
+  | _ => s.mapExprsM (fnPure C Γ) = .ok out
 
-theorem fn_out (sc : ElabScope) (s out : RawStmt)
-    (produced : Out sc (match s with
+omit [FreshNames] in
+private theorem ctx_lift_at {β : Type} (f : ECtx → Except String β) (sc : ElabScope)
+    (st st' : ECtx × Nat) (memo memo' : CallMemo) (out : β)
+    (run : (do ElabM.lift (f (← ctx)) : ElabM β) sc st memo = .ok ((out, st'), memo')) :
+    st' = st ∧ memo' = memo ∧ f st.1 = .ok out := by
+  simp only [ctx, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind, ReaderT.pure,
+    StateT.pure, MonadState.get, getThe, MonadStateOf.get, liftM, MonadLiftT.monadLift,
+    MonadLift.monadLift, StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure] at run
+  cases h : f st.1 <;> simp only [h] at run
+  · cases run
+  · cases run; exact ⟨rfl, rfl, rfl⟩
+
+/-- The actual function-value stage preserves both states and uses their initial context. -/
+theorem fn_at (sc : ElabScope) (s out : RawStmt)
+    (st st' : ECtx × Nat) (memo memo' : CallMemo)
+    (run : (match s with
       | .call (.name f) args =>
         if f == callValueName then do
           let args' ← match ← ElabM.lift (fnPure C (← ctx) (.call f args)) with
@@ -245,24 +224,23 @@ theorem fn_out (sc : ElabScope) (s out : RawStmt)
             | _ => pure args
           pure (.call (.name f) args')
         else do ElabM.lift (s.mapExprsM (fnPure C (← ctx)))
-      | s => do ElabM.lift (s.mapExprsM (fnPure C (← ctx)))) out) : FnOut C sc s out := by
-  cases s <;> first
-    | (obtain ⟨Γ, hΓ, h⟩ := produced.bind; exact ⟨Γ, hΓ, h⟩)
-    | skip
+      | s => do ElabM.lift (s.mapExprsM (fnPure C (← ctx))) : ElabM RawStmt) sc st memo =
+        .ok ((out, st'), memo')) : st' = st ∧ memo' = memo ∧ FnAt C st.1 s out := by
+  cases s <;> try exact ctx_lift_at _ sc st st' memo memo' out run
   case call e args =>
-    cases e <;> first
-      | (obtain ⟨Γ, hΓ, h⟩ := produced.bind; exact ⟨Γ, hΓ, h⟩)
-      | skip
+    cases e <;> try exact ctx_lift_at _ sc st st' memo memo' out run
     case name f =>
-      dsimp only at produced
-      simp only [FnOut]
-      split at produced <;> rename_i special <;> simp only [special, ↓reduceIte]
-      · obtain ⟨Γ, hΓ, h⟩ := produced.bind
-        obtain ⟨e, he, h⟩ := h.bind
-        refine ⟨Γ, hΓ, e, he, ?_⟩
-        cases e <;> exact h.pure_value
-      · obtain ⟨Γ, hΓ, h⟩ := produced.bind
-        exact ⟨Γ, hΓ, h⟩
+      dsimp only at run
+      simp only [FnAt] at ⊢
+      split at run <;> rename_i special <;> simp only [special, ↓reduceIte]
+      · simp only [ctx, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind, ReaderT.pure,
+          StateT.pure, MonadState.get, getThe, MonadStateOf.get, liftM, MonadLiftT.monadLift,
+          MonadLift.monadLift, StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure] at run
+        cases h : fnPure C st.1 (.call f args) <;> simp only [h] at run
+        · cases run
+        next e =>
+          cases e <;> cases run <;> exact ⟨rfl, rfl, _, rfl, rfl⟩
+      · exact ctx_lift_at _ sc st st' memo memo' out run
 
 /-- The selected tuple decoder's output list, not the unrestricted `rest`
 parameter of `StmtPSite.decode`. Both target arities are retained. -/
@@ -407,19 +385,45 @@ theorem allDiscardArgs_preserves (args : List RawExpr) (sc : ElabScope)
       | false => cases run; exact ⟨rfl, rfl⟩
       | true => exact ih _ _ _ _ _ run
 
-/-- A successful discardability bind reaches its continuation at the initial full state. -/
-theorem allDiscardArgs_bind_out {β : Type} (args : List RawExpr) (sc : ElabScope)
-    (st st' : ECtx × Nat) (memo memo' : CallMemo) (f : Bool → ElabM β) (out : β)
-    (run : (args.allM (canDiscardArg C) >>= f) sc st memo = .ok ((out, st'), memo')) :
-    ∃ b, args.allM (canDiscardArg C) sc st memo = .ok ((b, st), memo) ∧
-      f b sc st memo = .ok ((out, st'), memo') := by
-  simp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind] at run
-  cases h : args.allM (canDiscardArg C) sc st memo with
-  | error err => simp only [h] at run; cases run
-  | ok v =>
-    rcases v with ⟨⟨b, mid⟩, mm⟩
-    obtain ⟨rfl, rfl⟩ := allDiscardArgs_preserves C args sc st mid memo mm b h
-    simp only [h] at run
-    exact ⟨b, rfl, run⟩
+/-- The require rewrite retains its exact initial-state scan and reader flags. -/
+def RequireAt (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (s out : RawStmt) : Prop :=
+  match s with
+  | .requireErr c e args =>
+    if (lookupBy e C.errors).isNone then out = .requireReason c (.call e args)
+    else ∃ total, args.allM (canDiscardArg C) sc st memo = .ok ((total, st), memo) ∧
+      out = if sc.selfFrame || sc.retainFailureData then
+        .ite c (if total then [] else [.eval args]) [.revertErr e args]
+      else if total then .require c else RawStmt.requireWith c args
+  | _ => out = s
+
+/-- Actual require expansion preserves both states, including the unknown-error fallback. -/
+theorem require_at (sc : ElabScope) (s out : RawStmt)
+    (st st' : ECtx × Nat) (memo memo' : CallMemo)
+    (run : (match s with
+      | .requireErr c e args => do
+        if (lookupBy e C.errors).isNone then
+          pure (RawStmt.requireReason c (.call e args))
+        else do
+          let total ← args.allM (canDiscardArg C)
+          if sc.selfFrame || sc.retainFailureData then
+            pure (.ite c (if total then [] else [.eval args]) [.revertErr e args])
+          else pure (if total then .require c else RawStmt.requireWith c args)
+      | s => pure s : ElabM RawStmt) sc st memo = .ok ((out, st'), memo')) :
+    st' = st ∧ memo' = memo ∧ RequireAt C sc st memo s out := by
+  cases s <;> try (cases run; exact ⟨rfl, rfl, rfl⟩)
+  case requireErr c e args =>
+    simp only [RequireAt]
+    dsimp only at run
+    split at run <;> rename_i selected <;> simp only [selected, ↓reduceIte]
+    · cases run; exact ⟨rfl, rfl, rfl⟩
+    · simp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind] at run
+      cases h : args.allM (canDiscardArg C) sc st memo with
+      | error err => simp only [h] at run; cases run
+      | ok v =>
+        rcases v with ⟨⟨total, mid⟩, mm⟩
+        obtain ⟨rfl, rfl⟩ := allDiscardArgs_preserves C args sc st mid memo mm total h
+        simp only [h] at run
+        split at run <;> rename_i retained <;> simp only [retained, ↓reduceIte]
+        all_goals cases run; exact ⟨rfl, rfl, total, rfl, rfl⟩
 
 end Solidity.ElabAgree.StmtConditional
