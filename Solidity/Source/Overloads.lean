@@ -16,11 +16,12 @@ def Decl.sameParams (E : Env) (d d' : Decl) : Bool :=
 
 example (E : Env) (d d' : Decl) (missing : d.fnSig E = none) :
     d.sameParams E d' = false := by
-  simp [Decl.sameParams, missing]
+  simp only [Decl.sameParams, missing]
 
 example (E : Env) (d d' : Decl) (missing : d'.fnSig E = none) :
     d.sameParams E d' = false := by
-  cases signature : d.fnSig E <;> simp [Decl.sameParams, signature, missing]
+  unfold Decl.sameParams
+  cases d.fnSig E <;> simp only [missing]
 
 def InheritedFn (E : Env) (c x : String) (d : Decl) : Prop :=
   ∃ pre b post, E.chain c = pre ++ b :: post ∧ d ∈ E.visibleFns c b x ∧

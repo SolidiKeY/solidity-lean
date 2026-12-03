@@ -15,21 +15,21 @@ def check (plan : RuntimePlan) : EM E Γ Unit :=
       modSt fun s => { s with resource := { cursor with pending := some stop } }
       halt (.revert [])
 
-example : check (E := E) (Γ := Γ) none = pure () := rfl
+example : check (E := E) (Γ := Γ) none = pure (f := EM E Γ) (α := Unit) () := rfl
 
 def pending (plan : RuntimePlan) : EM E Γ Bool :=
   match plan with
   | none => pure false
   | some _ => do return (← st).resource.pending.isSome
 
-example : pending (E := E) (Γ := Γ) none = pure false := rfl
+example : pending (E := E) (Γ := Γ) none = pure (f := EM E Γ) (α := Bool) false := rfl
 
 abbrev preflight {α : Type} (plan : RuntimePlan) (body : EM E Γ α) : EM E Γ α :=
   match plan with
   | none => body
   | some _ => do check plan; body
 
-example {α : Type} (body : EM E Γ α) : preflight none body = body := rfl
+example {α : Type} (body : EM E Γ α) : preflight (E := E) (Γ := Γ) (α := α) none body = body := rfl
 
 def frame {α : Type} (plan : RuntimePlan) (body : EM E Γ α) : EM E Γ α :=
   match plan with
@@ -47,6 +47,6 @@ def frame {α : Type} (plan : RuntimePlan) (body : EM E Γ α) : EM E Γ α :=
     | .ok value => pure value
     | .error why => halt why
 
-example {α : Type} (body : EM E Γ α) : frame none body = body := rfl
+example {α : Type} (body : EM E Γ α) : frame (E := E) (Γ := Γ) (α := α) none body = body := rfl
 
 end Solidity.Source.FailureExecution

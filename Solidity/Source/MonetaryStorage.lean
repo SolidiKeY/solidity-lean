@@ -42,16 +42,17 @@ theorem setCell_preserves (locals : Locals E.layout Γ) (state : St E) (frame : 
     (path : SPath) (value : Option (Val E.layout (E.cellTy path)))
     (fit : state.ex.BalancesFit) :
     ((setCell frame path value : EM E Γ Unit).run (locals,state)).2.2.ex.BalancesFit := by
+  have applied (operation : Op E.layout E.lay E.lay)
+      (preserved : (state.ex.apply operation).BalancesFit) :
+      ((applyOp frame operation : EM E Γ Unit).run (locals,state)).2.2.ex.BalancesFit := by
+    rw [applyOp_run]
+    split
+    · exact fit
+    · exact preserved
   unfold setCell
   split
-  · rw [applyOp_run]
-    split
-    · exact fit
-    · exact state.ex.transient_balancesFit frame.this _ fit
-  · rw [applyOp_run]
-    split
-    · exact fit
-    · exact state.ex.storage_balancesFit frame.this (fun storage => storage.set path value) fit
+  · exact applied _ (state.ex.transient_balancesFit frame.this _ fit)
+  · exact applied _ (state.ex.storage_balancesFit frame.this (fun storage => storage.set path value) fit)
 
 theorem writeAt_preserves (locals : Locals E.layout Γ) (state : St E) (frame : Fr)
     (path : SPath) {type : STy} (value : Val E.layout type) (fit : state.ex.BalancesFit) :

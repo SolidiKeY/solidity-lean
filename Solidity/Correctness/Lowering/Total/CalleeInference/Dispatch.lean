@@ -17,6 +17,26 @@ open Source (STy Syn Ctx Typed TypedArgs Decl Denot)
 
 variable {Γ : Ctx} {n : Nat} {f : String} {args : Syn (.list .expr)}
 
+universe u
+
+private def callConversionMatch (Γ : Ctx)
+    (motive : Option STy → (args : Syn (.list .expr)) → (σs : List STy) →
+      TypedArgs Γ args σs → (Σ τs, TypedArgs Γ args τs) → Sort u)
+    (x : Option STy) (args : Syn (.list .expr)) (σs : List STy)
+    (da : TypedArgs Γ args σs) (discr : Σ τs, TypedArgs Γ args τs)
+    (convert : ∀ (τ : STy) (a : Syn .expr) (σ : STy) (dx : Typed Γ a σ)
+      (discr : Σ τs, TypedArgs Γ (.cons a .nil) τs),
+      x = some τ → motive (some τ) (.cons a .nil) [σ] (.cons dx .nil) discr)
+    (fallback : ∀ (x' : Option STy) (args : Syn (.list .expr)) (σs : List STy)
+      (da : TypedArgs Γ args σs) (discr : Σ τs, TypedArgs Γ args τs),
+      x = x' → motive x' args σs da discr) : motive x args σs da discr :=
+  show motive (id x) args σs da discr from
+    match h : id x, args, σs, da with
+    | some τ, .cons _ .nil, [σ], .cons dx .nil => convert τ _ σ dx discr h
+    | _, args, σs, da => fallback _ args σs da discr h
+
+local notation "Typed.inferN.match_39" => callConversionMatch
+
 /-- The competing branches before `inferCall` do not apply to callee `f`. -/
 structure NotOther (Γ : Ctx) (f : String) : Prop where
   conv : Γ.convTarget f = none
@@ -50,7 +70,7 @@ theorem inferN_call_dispatch {σs : List STy} {da : TypedArgs Γ args σs}
   rw [Typed.inferN]
   show (TypedArgs.inferN n Γ args >>= _) = _
   rw [hargs]
-  show Typed.inferN.match_39 _ _ _ _ _ _ _ _ _ = _
+  change callConversionMatch Γ _ (Γ.convTarget f) args σs da _ _ _ = _
   rw [convMatch_none ho.conv]
   split
   · rename_i hs; rw [ho.struct] at hs; cases hs

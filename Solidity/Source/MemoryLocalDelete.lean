@@ -7,7 +7,8 @@ variable {E : Env} {Γ : RCtx}
 theorem convRV_same_run (F : Fr) (budget : Nat) {τ : STy}
     (value : RVal E.layout τ) (before : EMState E Γ) :
     (convRV F budget τ value).run before = (.ok value,before) := by
-  simp only [convRV]
+  unfold convRV
+  rw [dif_pos rfl]
   rfl
 
 theorem deleteLocal_array_run (F : Fr) (budget : Nat) (σ : STy)

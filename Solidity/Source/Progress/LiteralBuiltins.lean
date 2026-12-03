@@ -20,9 +20,13 @@ theorem literalHashInput_run (F : Fr) (n : Nat) (bs : Roadmap.Bytes)
       (setSt t : EM E Γ _).run x = (.ok (), (x.1,t)) := rfl
   have rp {α : Type} (a : α) (x : EMState E Γ) :
       (pure a : EM E Γ _).run x = (.ok a, x) := rfl
-  simp only [convRV, reduceCtorEq, ↓reduceDIte, pure_bind,
-    allocRef, alloc, bytesOfRV, heapBytes, heapObj, Hoare.run_bind,
-    rs, rt, rp, STy.loc?, ↓reduceDIte, Heap.alloc_get]
+  have convert : (convRV F n (.bytes .memory) (.strLit bs) : EM E Γ _) =
+      (do let v ← allocRef (Data.bytes (l := .memory) bs); pure (.val v)) := by rfl
+  rw [convert]
+  simp only [allocRef, STy.loc?, ↓reduceDIte, alloc,
+    Hoare.run_bind, rs, rt, rp, pure_bind]
+  simp only [bytesOfRV, heapBytes, heapObj, Hoare.run_bind,
+    rs, rp, Heap.alloc_get, pure_bind]
 
 
 theorem literalHashInput_ns (F : Fr) (n : Nat) (bs : Roadmap.Bytes)

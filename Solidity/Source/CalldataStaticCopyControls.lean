@@ -46,7 +46,7 @@ theorem fixed_copy :
     words (fixed.2.2.heap.get sB.heap.next) = some [some 2, some 3] := by
   refine ⟨rfl, rfl⟩
 
-theorem flat_copy : words (flat.2.2.heap.get sB.heap.next) = some [some 1, some 2, some 3, some 4] := rfl
+theorem flat_copy : words (flat.2.2.heap.get sB.heap.next) = some [some 1, some 2, some 3, some 4] := by decide
 
 theorem dirty_reverts : dirty.1 = .error (.revert []) := rfl
 

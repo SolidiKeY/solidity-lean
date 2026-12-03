@@ -18,18 +18,15 @@ theorem ExecState.apply_account_balancesFit (state : ExecState D L T) (address :
     (state.apply (.account address update)).BalancesFit := by
   refine ⟨World.set_balancesFit _ _ _ fit.1 new, ?_⟩
   intro entry member
-  change entry ∈ .account address (state.world.accounts address) :: state.journal at member
-  rcases List.mem_cons.mp member with same | previous
-  · cases same
-    exact fit.1 address
-  · exact fit.2 entry previous
+  exact (List.mem_cons.mp member).elim
+    (fun same => same.symm ▸ fit.1 address) (fit.2 entry)
 
 theorem ExecState.apply_sameBalance_balancesFit (state : ExecState D L T) (address : Address)
     (update : Account D (L address) → Account D (L address))
     (same : ∀ account, (update account).balance = account.balance) (fit : state.BalancesFit) :
     (state.apply (.account address update)).BalancesFit :=
   state.apply_account_balancesFit address update fit
-    (by rw [same]; exact fit.1 address)
+    ((same (state.world.accounts address)).symm ▸ fit.1 address)
 
 theorem ExecState.apply_wordBalance_balancesFit (state : ExecState D L T) (address : Address)
     (amount : Word) (fit : state.BalancesFit) :

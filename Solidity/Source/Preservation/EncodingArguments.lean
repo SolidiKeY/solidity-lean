@@ -17,7 +17,8 @@ example {E : Env} {Γ : RCtx} {τ : STy} {ts : List STy} (G : Glob E) (F : Fr) (
     (e : RExpr E Γ τ) (es : RArgs E Γ ts) (plan : FailureExecution.RuntimePlan) (known : Bool) :
     evalArgs (plan := plan) (calldataKnown := known) G F (n+1) (.cons e es) = (do
       let v ← evalE (plan := plan) (calldataKnown := known) G F n e
-      pure (.cons v (← evalArgs (plan := plan) (calldataKnown := known) G F n es))) := by rfl
+      pure (.cons v (← evalArgs (plan := plan) (calldataKnown := known) G F n es))) := by
+  exact evalArgs.eq_3 G F plan known n τ ts e es
 
 example {E : Env} {Γ : RCtx} {ts : List STy} (G : Glob E) (F : Fr) (es : RArgs E Γ ts)
     (plan : FailureExecution.RuntimePlan) (known : Bool) :

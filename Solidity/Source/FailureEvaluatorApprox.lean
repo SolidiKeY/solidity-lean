@@ -1,5 +1,7 @@
 import Solidity.Source.FailureEvaluatorGrow
 
+set_option Elab.async false
+
 namespace Solidity.Source.FailureExecution.PlannedApprox
 open EM
 open Solidity.Roadmap (Address Word Bytes)
@@ -95,57 +97,131 @@ theorem callLibrary_astep_known (ih : ApproxAtKnown G points n) (F : Fr) (d : De
 
 theorem evalE_apart_0_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G points n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 0 ≤ e.ctorIdx ∧ e.ctorIdx < 12) : Approx (evalE (plan := some points) G F (n + 1) e (calldataKnown := known)) (evalE (plan := some points) G F (n + 1 + 1) e (calldataKnown := known)) := by
-  have gn := PlannedGrow.growAtKnown G (points := points) n
-  have gs := PlannedGrow.growAtKnown G (points := points) (n + 1)
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [frame_approx, ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, Approx.sub] [check_grow, frame_grow, emit_plan_grow, heapPut_grow, alloc_grow, readCell_grow, readAt_grow, applyOp_grow, setCell_grow, writeAt_grow, readLen_grow, writeLen_grow, heapObj_grow, heapAt_grow, heapBytes_grow, allocRef_grow, storRef_grow, getV_grow, zeroVal_grow, zeroData_grow, loadMem_grow, deleteStor_grow, storeData_grow, storeVal_grow, memSet_grow, memElem_grow, readLoc_grow, lengthOf_grow, indexLoc_grow, indexNat_grow, instanceAt_grow, emitEvent_grow, credit_grow, debit_grow, mark_grow, rollbackTo_grow, reraise_grow, fieldsOf_grow, ret32_grow, decodeArgs_grow, abiDecodeData_grow, bytesOfRV_grow, encodeVals_grow, convRV_grow, pushVals_grow, convExplicitRV_grow, writeLoc_grow, deleteLoc_grow, keyStep_grow, zeroVals_grow, zeroInner_grow, copyInto_grow, getterPath_grow, extReturn_grow, gn.evalE, gn.evalPair, gn.evalArgs, gn.evalConvArgs, gn.evalLoc, gn.evalBuiltin, gn.evalArgsRev, gn.pay, gn.execS, gn.forIter, gn.execItems, gn.runMods, gn.callInternal, gn.callLibrary, gn.callAddr, gn.enterInstance, gn.envLoop, gn.dispatch, gs.evalE, gs.evalPair, gs.evalArgs, gs.evalConvArgs, gs.evalLoc, gs.evalBuiltin, gs.evalArgsRev, gs.pay, gs.execS, gs.forIter, gs.execItems, gs.runMods, gs.callInternal, gs.callLibrary, gs.callAddr, gs.enterInstance, gs.envLoop, gs.dispatch] [convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, storeData_below, storeVal_below, loadMem_below, deleteStor_below] [heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const, memElem_const, readLoc_const, lengthOf_const, indexLoc_const, indexNat_const, instanceAt_const, credit_const, debit_const, mark_const, rollbackTo_const, reraise_const, fieldsOf_const, ret32_const, decodeArgs_const, bytesOfRV_const, encodeVals_const, convRV_const, pushVals_const, convExplicitRV_const, writeLoc_const, deleteLoc_const, keyStep_const, zeroVals_const, zeroInner_const, copyInto_const, getterPath_const, extReturn_const])
+  cases e <;> first
+  | (exfalso; simp only [RExpr.ctorIdx] at h; omega)
+  | (
+      below_unfold evalE n
+      apply Approx.withLibraryCalldata
+      approx_go
+        [ih.evalE, ih.evalArgs, Approx.sub]
+        [readAt_grow, storRef_grow, getV_grow]
+        [convRV_below, convExplicitRV_below]
+        [convRV_const, convExplicitRV_const]
+    )
+
 
 theorem evalE_apart_1_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G points n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 12 ≤ e.ctorIdx ∧ e.ctorIdx < 24) : Approx (evalE (plan := some points) G F (n + 1) e (calldataKnown := known)) (evalE (plan := some points) G F (n + 1 + 1) e (calldataKnown := known)) := by
-  have gn := PlannedGrow.growAtKnown G (points := points) n
-  have gs := PlannedGrow.growAtKnown G (points := points) (n + 1)
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [frame_approx, ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, Approx.sub] [check_grow, frame_grow, emit_plan_grow, heapPut_grow, alloc_grow, readCell_grow, readAt_grow, applyOp_grow, setCell_grow, writeAt_grow, readLen_grow, writeLen_grow, heapObj_grow, heapAt_grow, heapBytes_grow, allocRef_grow, storRef_grow, getV_grow, zeroVal_grow, zeroData_grow, loadMem_grow, deleteStor_grow, storeData_grow, storeVal_grow, memSet_grow, memElem_grow, readLoc_grow, lengthOf_grow, indexLoc_grow, indexNat_grow, instanceAt_grow, emitEvent_grow, credit_grow, debit_grow, mark_grow, rollbackTo_grow, reraise_grow, fieldsOf_grow, ret32_grow, decodeArgs_grow, abiDecodeData_grow, bytesOfRV_grow, encodeVals_grow, convRV_grow, pushVals_grow, convExplicitRV_grow, writeLoc_grow, deleteLoc_grow, keyStep_grow, zeroVals_grow, zeroInner_grow, copyInto_grow, getterPath_grow, extReturn_grow, gn.evalE, gn.evalPair, gn.evalArgs, gn.evalConvArgs, gn.evalLoc, gn.evalBuiltin, gn.evalArgsRev, gn.pay, gn.execS, gn.forIter, gn.execItems, gn.runMods, gn.callInternal, gn.callLibrary, gn.callAddr, gn.enterInstance, gn.envLoop, gn.dispatch, gs.evalE, gs.evalPair, gs.evalArgs, gs.evalConvArgs, gs.evalLoc, gs.evalBuiltin, gs.evalArgsRev, gs.pay, gs.execS, gs.forIter, gs.execItems, gs.runMods, gs.callInternal, gs.callLibrary, gs.callAddr, gs.enterInstance, gs.envLoop, gs.dispatch] [convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, storeData_below, storeVal_below, loadMem_below, deleteStor_below] [heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const, memElem_const, readLoc_const, lengthOf_const, indexLoc_const, indexNat_const, instanceAt_const, credit_const, debit_const, mark_const, rollbackTo_const, reraise_const, fieldsOf_const, ret32_const, decodeArgs_const, bytesOfRV_const, encodeVals_const, convRV_const, pushVals_const, convExplicitRV_const, writeLoc_const, deleteLoc_const, keyStep_const, zeroVals_const, zeroInner_const, copyInto_const, getterPath_const, extReturn_const])
+  cases e <;> first
+  | (exfalso; simp only [RExpr.ctorIdx] at h; omega)
+  | (
+      below_unfold evalE n
+      apply Approx.withLibraryCalldata
+      approx_go
+        [ih.evalE, ih.evalPair, ih.evalLoc, Approx.sub]
+        [readLoc_grow, getV_grow, indexNat_grow, indexLoc_grow, readLen_grow, readAt_grow]
+        [writeLoc_below, deleteLoc_below, convRV_below, keyStep_below]
+        [writeLoc_const, deleteLoc_const, convRV_const, keyStep_const]
+    )
 
 theorem evalE_apart_2_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G points n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 24 ≤ e.ctorIdx ∧ e.ctorIdx < 28) : Approx (evalE (plan := some points) G F (n + 1) e (calldataKnown := known)) (evalE (plan := some points) G F (n + 1 + 1) e (calldataKnown := known)) := by
-  have gn := PlannedGrow.growAtKnown G (points := points) n
-  have gs := PlannedGrow.growAtKnown G (points := points) (n + 1)
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [frame_approx, ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, Approx.sub] [check_grow, frame_grow, emit_plan_grow, heapPut_grow, alloc_grow, readCell_grow, readAt_grow, applyOp_grow, setCell_grow, writeAt_grow, readLen_grow, writeLen_grow, heapObj_grow, heapAt_grow, heapBytes_grow, allocRef_grow, storRef_grow, getV_grow, zeroVal_grow, zeroData_grow, loadMem_grow, deleteStor_grow, storeData_grow, storeVal_grow, memSet_grow, memElem_grow, readLoc_grow, lengthOf_grow, indexLoc_grow, indexNat_grow, instanceAt_grow, emitEvent_grow, credit_grow, debit_grow, mark_grow, rollbackTo_grow, reraise_grow, fieldsOf_grow, ret32_grow, decodeArgs_grow, abiDecodeData_grow, bytesOfRV_grow, encodeVals_grow, convRV_grow, pushVals_grow, convExplicitRV_grow, writeLoc_grow, deleteLoc_grow, keyStep_grow, zeroVals_grow, zeroInner_grow, copyInto_grow, getterPath_grow, extReturn_grow, gn.evalE, gn.evalPair, gn.evalArgs, gn.evalConvArgs, gn.evalLoc, gn.evalBuiltin, gn.evalArgsRev, gn.pay, gn.execS, gn.forIter, gn.execItems, gn.runMods, gn.callInternal, gn.callLibrary, gn.callAddr, gn.enterInstance, gn.envLoop, gn.dispatch, gs.evalE, gs.evalPair, gs.evalArgs, gs.evalConvArgs, gs.evalLoc, gs.evalBuiltin, gs.evalArgsRev, gs.pay, gs.execS, gs.forIter, gs.execItems, gs.runMods, gs.callInternal, gs.callLibrary, gs.callAddr, gs.enterInstance, gs.envLoop, gs.dispatch] [convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, storeData_below, storeVal_below, loadMem_below, deleteStor_below] [heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const, memElem_const, readLoc_const, lengthOf_const, indexLoc_const, indexNat_const, instanceAt_const, credit_const, debit_const, mark_const, rollbackTo_const, reraise_const, fieldsOf_const, ret32_const, decodeArgs_const, bytesOfRV_const, encodeVals_const, convRV_const, pushVals_const, convExplicitRV_const, writeLoc_const, deleteLoc_const, keyStep_const, zeroVals_const, zeroInner_const, copyInto_const, getterPath_const, extReturn_const])
+  cases e <;> first
+  | (exfalso; simp only [RExpr.ctorIdx] at h; omega)
+  | (
+      below_unfold evalE n
+      apply Approx.withLibraryCalldata
+      approx_go
+        [ih.evalE, ih.evalConvArgs, ih.callInternal, Approx.sub]
+        [getV_grow, lengthOf_grow]
+        []
+        []
+    )
 
 theorem evalE_apart_3_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G points n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 28 ≤ e.ctorIdx ∧ e.ctorIdx < 32) : Approx (evalE (plan := some points) G F (n + 1) e (calldataKnown := known)) (evalE (plan := some points) G F (n + 1 + 1) e (calldataKnown := known)) := by
-  have gn := PlannedGrow.growAtKnown G (points := points) n
-  have gs := PlannedGrow.growAtKnown G (points := points) (n + 1)
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [frame_approx, ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, Approx.sub] [check_grow, frame_grow, emit_plan_grow, heapPut_grow, alloc_grow, readCell_grow, readAt_grow, applyOp_grow, setCell_grow, writeAt_grow, readLen_grow, writeLen_grow, heapObj_grow, heapAt_grow, heapBytes_grow, allocRef_grow, storRef_grow, getV_grow, zeroVal_grow, zeroData_grow, loadMem_grow, deleteStor_grow, storeData_grow, storeVal_grow, memSet_grow, memElem_grow, readLoc_grow, lengthOf_grow, indexLoc_grow, indexNat_grow, instanceAt_grow, emitEvent_grow, credit_grow, debit_grow, mark_grow, rollbackTo_grow, reraise_grow, fieldsOf_grow, ret32_grow, decodeArgs_grow, abiDecodeData_grow, bytesOfRV_grow, encodeVals_grow, convRV_grow, pushVals_grow, convExplicitRV_grow, writeLoc_grow, deleteLoc_grow, keyStep_grow, zeroVals_grow, zeroInner_grow, copyInto_grow, getterPath_grow, extReturn_grow, gn.evalE, gn.evalPair, gn.evalArgs, gn.evalConvArgs, gn.evalLoc, gn.evalBuiltin, gn.evalArgsRev, gn.pay, gn.execS, gn.forIter, gn.execItems, gn.runMods, gn.callInternal, gn.callLibrary, gn.callAddr, gn.enterInstance, gn.envLoop, gn.dispatch, gs.evalE, gs.evalPair, gs.evalArgs, gs.evalConvArgs, gs.evalLoc, gs.evalBuiltin, gs.evalArgsRev, gs.pay, gs.execS, gs.forIter, gs.execItems, gs.runMods, gs.callInternal, gs.callLibrary, gs.callAddr, gs.enterInstance, gs.envLoop, gs.dispatch] [convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, storeData_below, storeVal_below, loadMem_below, deleteStor_below] [heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const, memElem_const, readLoc_const, lengthOf_const, indexLoc_const, indexNat_const, instanceAt_const, credit_const, debit_const, mark_const, rollbackTo_const, reraise_const, fieldsOf_const, ret32_const, decodeArgs_const, bytesOfRV_const, encodeVals_const, convRV_const, pushVals_const, convExplicitRV_const, writeLoc_const, deleteLoc_const, keyStep_const, zeroVals_const, zeroInner_const, copyInto_const, getterPath_const, extReturn_const])
+  cases e <;> first
+  | (exfalso; simp only [RExpr.ctorIdx] at h; omega)
+  | (
+      below_unfold evalE n
+      apply Approx.withLibraryCalldata
+      approx_go
+        [ih.evalE, ih.evalBuiltin, ih.evalConvArgs]
+        [getV_grow, readLoc_grow, fieldsOf_grow, allocRef_grow]
+        []
+        []
+    )
 
 theorem evalE_apart_4_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G points n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 32 ≤ e.ctorIdx ∧ e.ctorIdx < 33) : Approx (evalE (plan := some points) G F (n + 1) e (calldataKnown := known)) (evalE (plan := some points) G F (n + 1 + 1) e (calldataKnown := known)) := by
-  have gn := PlannedGrow.growAtKnown G (points := points) n
-  have gs := PlannedGrow.growAtKnown G (points := points) (n + 1)
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [frame_approx, ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, Approx.sub] [check_grow, frame_grow, emit_plan_grow, heapPut_grow, alloc_grow, readCell_grow, readAt_grow, applyOp_grow, setCell_grow, writeAt_grow, readLen_grow, writeLen_grow, heapObj_grow, heapAt_grow, heapBytes_grow, allocRef_grow, storRef_grow, getV_grow, zeroVal_grow, zeroData_grow, loadMem_grow, deleteStor_grow, storeData_grow, storeVal_grow, memSet_grow, memElem_grow, readLoc_grow, lengthOf_grow, indexLoc_grow, indexNat_grow, instanceAt_grow, emitEvent_grow, credit_grow, debit_grow, mark_grow, rollbackTo_grow, reraise_grow, fieldsOf_grow, ret32_grow, decodeArgs_grow, abiDecodeData_grow, bytesOfRV_grow, encodeVals_grow, convRV_grow, pushVals_grow, convExplicitRV_grow, writeLoc_grow, deleteLoc_grow, keyStep_grow, zeroVals_grow, zeroInner_grow, copyInto_grow, getterPath_grow, extReturn_grow, gn.evalE, gn.evalPair, gn.evalArgs, gn.evalConvArgs, gn.evalLoc, gn.evalBuiltin, gn.evalArgsRev, gn.pay, gn.execS, gn.forIter, gn.execItems, gn.runMods, gn.callInternal, gn.callLibrary, gn.callAddr, gn.enterInstance, gn.envLoop, gn.dispatch, gs.evalE, gs.evalPair, gs.evalArgs, gs.evalConvArgs, gs.evalLoc, gs.evalBuiltin, gs.evalArgsRev, gs.pay, gs.execS, gs.forIter, gs.execItems, gs.runMods, gs.callInternal, gs.callLibrary, gs.callAddr, gs.enterInstance, gs.envLoop, gs.dispatch] [convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, storeData_below, storeVal_below, loadMem_below, deleteStor_below] [heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const, memElem_const, readLoc_const, lengthOf_const, indexLoc_const, indexNat_const, instanceAt_const, credit_const, debit_const, mark_const, rollbackTo_const, reraise_const, fieldsOf_const, ret32_const, decodeArgs_const, bytesOfRV_const, encodeVals_const, convRV_const, pushVals_const, convExplicitRV_const, writeLoc_const, deleteLoc_const, keyStep_const, zeroVals_const, zeroInner_const, copyInto_const, getterPath_const, extReturn_const])
+  cases e <;> first
+  | (exfalso; simp only [RExpr.ctorIdx] at h; omega)
+  | (
+      below_unfold evalE n
+      apply Approx.withLibraryCalldata
+      approx_go
+        [ih.evalE, ih.evalConvArgs, ih.callAddr, Approx.sub]
+        [getV_grow, instanceAt_grow, extReturn_grow]
+        [encodeVals_below]
+        [encodeVals_const]
+    )
 
 theorem evalE_apart_5_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G points n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 33 ≤ e.ctorIdx ∧ e.ctorIdx < 34) : Approx (evalE (plan := some points) G F (n + 1) e (calldataKnown := known)) (evalE (plan := some points) G F (n + 1 + 1) e (calldataKnown := known)) := by
-  have gn := PlannedGrow.growAtKnown G (points := points) n
-  have gs := PlannedGrow.growAtKnown G (points := points) (n + 1)
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [frame_approx, ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, Approx.sub] [check_grow, frame_grow, emit_plan_grow, heapPut_grow, alloc_grow, readCell_grow, readAt_grow, applyOp_grow, setCell_grow, writeAt_grow, readLen_grow, writeLen_grow, heapObj_grow, heapAt_grow, heapBytes_grow, allocRef_grow, storRef_grow, getV_grow, zeroVal_grow, zeroData_grow, loadMem_grow, deleteStor_grow, storeData_grow, storeVal_grow, memSet_grow, memElem_grow, readLoc_grow, lengthOf_grow, indexLoc_grow, indexNat_grow, instanceAt_grow, emitEvent_grow, credit_grow, debit_grow, mark_grow, rollbackTo_grow, reraise_grow, fieldsOf_grow, ret32_grow, decodeArgs_grow, abiDecodeData_grow, bytesOfRV_grow, encodeVals_grow, convRV_grow, pushVals_grow, convExplicitRV_grow, writeLoc_grow, deleteLoc_grow, keyStep_grow, zeroVals_grow, zeroInner_grow, copyInto_grow, getterPath_grow, extReturn_grow, gn.evalE, gn.evalPair, gn.evalArgs, gn.evalConvArgs, gn.evalLoc, gn.evalBuiltin, gn.evalArgsRev, gn.pay, gn.execS, gn.forIter, gn.execItems, gn.runMods, gn.callInternal, gn.callLibrary, gn.callAddr, gn.enterInstance, gn.envLoop, gn.dispatch, gs.evalE, gs.evalPair, gs.evalArgs, gs.evalConvArgs, gs.evalLoc, gs.evalBuiltin, gs.evalArgsRev, gs.pay, gs.execS, gs.forIter, gs.execItems, gs.runMods, gs.callInternal, gs.callLibrary, gs.callAddr, gs.enterInstance, gs.envLoop, gs.dispatch] [convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, storeData_below, storeVal_below, loadMem_below, deleteStor_below] [heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const, memElem_const, readLoc_const, lengthOf_const, indexLoc_const, indexNat_const, instanceAt_const, credit_const, debit_const, mark_const, rollbackTo_const, reraise_const, fieldsOf_const, ret32_const, decodeArgs_const, bytesOfRV_const, encodeVals_const, convRV_const, pushVals_const, convExplicitRV_const, writeLoc_const, deleteLoc_const, keyStep_const, zeroVals_const, zeroInner_const, copyInto_const, getterPath_const, extReturn_const])
+  cases e <;> first
+  | (exfalso; simp only [RExpr.ctorIdx] at h; omega)
+  | (
+      below_unfold evalE n
+      apply Approx.withLibraryCalldata
+      approx_go
+        [ih.pay]
+        []
+        []
+        []
+    )
 
 theorem evalE_apart_6_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G points n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 34 ≤ e.ctorIdx ∧ e.ctorIdx < 35) : Approx (evalE (plan := some points) G F (n + 1) e (calldataKnown := known)) (evalE (plan := some points) G F (n + 1 + 1) e (calldataKnown := known)) := by
-  have gn := PlannedGrow.growAtKnown G (points := points) n
-  have gs := PlannedGrow.growAtKnown G (points := points) (n + 1)
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [frame_approx, ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, Approx.sub] [check_grow, frame_grow, emit_plan_grow, heapPut_grow, alloc_grow, readCell_grow, readAt_grow, applyOp_grow, setCell_grow, writeAt_grow, readLen_grow, writeLen_grow, heapObj_grow, heapAt_grow, heapBytes_grow, allocRef_grow, storRef_grow, getV_grow, zeroVal_grow, zeroData_grow, loadMem_grow, deleteStor_grow, storeData_grow, storeVal_grow, memSet_grow, memElem_grow, readLoc_grow, lengthOf_grow, indexLoc_grow, indexNat_grow, instanceAt_grow, emitEvent_grow, credit_grow, debit_grow, mark_grow, rollbackTo_grow, reraise_grow, fieldsOf_grow, ret32_grow, decodeArgs_grow, abiDecodeData_grow, bytesOfRV_grow, encodeVals_grow, convRV_grow, pushVals_grow, convExplicitRV_grow, writeLoc_grow, deleteLoc_grow, keyStep_grow, zeroVals_grow, zeroInner_grow, copyInto_grow, getterPath_grow, extReturn_grow, gn.evalE, gn.evalPair, gn.evalArgs, gn.evalConvArgs, gn.evalLoc, gn.evalBuiltin, gn.evalArgsRev, gn.pay, gn.execS, gn.forIter, gn.execItems, gn.runMods, gn.callInternal, gn.callLibrary, gn.callAddr, gn.enterInstance, gn.envLoop, gn.dispatch, gs.evalE, gs.evalPair, gs.evalArgs, gs.evalConvArgs, gs.evalLoc, gs.evalBuiltin, gs.evalArgsRev, gs.pay, gs.execS, gs.forIter, gs.execItems, gs.runMods, gs.callInternal, gs.callLibrary, gs.callAddr, gs.enterInstance, gs.envLoop, gs.dispatch] [convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, storeData_below, storeVal_below, loadMem_below, deleteStor_below] [heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const, memElem_const, readLoc_const, lengthOf_const, indexLoc_const, indexNat_const, instanceAt_const, credit_const, debit_const, mark_const, rollbackTo_const, reraise_const, fieldsOf_const, ret32_const, decodeArgs_const, bytesOfRV_const, encodeVals_const, convRV_const, pushVals_const, convExplicitRV_const, writeLoc_const, deleteLoc_const, keyStep_const, zeroVals_const, zeroInner_const, copyInto_const, getterPath_const, extReturn_const])
+  cases e <;> first
+  | (exfalso; simp only [RExpr.ctorIdx] at h; omega)
+  | (
+      below_unfold evalE n
+      apply Approx.withLibraryCalldata
+      approx_go
+        [ih.pay]
+        []
+        []
+        []
+    )
 
 theorem evalE_apart_7_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G points n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 35 ≤ e.ctorIdx ∧ e.ctorIdx < 36) : Approx (evalE (plan := some points) G F (n + 1) e (calldataKnown := known)) (evalE (plan := some points) G F (n + 1 + 1) e (calldataKnown := known)) := by
-  have gn := PlannedGrow.growAtKnown G (points := points) n
-  have gs := PlannedGrow.growAtKnown G (points := points) (n + 1)
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [frame_approx, ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, Approx.sub] [check_grow, frame_grow, emit_plan_grow, heapPut_grow, alloc_grow, readCell_grow, readAt_grow, applyOp_grow, setCell_grow, writeAt_grow, readLen_grow, writeLen_grow, heapObj_grow, heapAt_grow, heapBytes_grow, allocRef_grow, storRef_grow, getV_grow, zeroVal_grow, zeroData_grow, loadMem_grow, deleteStor_grow, storeData_grow, storeVal_grow, memSet_grow, memElem_grow, readLoc_grow, lengthOf_grow, indexLoc_grow, indexNat_grow, instanceAt_grow, emitEvent_grow, credit_grow, debit_grow, mark_grow, rollbackTo_grow, reraise_grow, fieldsOf_grow, ret32_grow, decodeArgs_grow, abiDecodeData_grow, bytesOfRV_grow, encodeVals_grow, convRV_grow, pushVals_grow, convExplicitRV_grow, writeLoc_grow, deleteLoc_grow, keyStep_grow, zeroVals_grow, zeroInner_grow, copyInto_grow, getterPath_grow, extReturn_grow, gn.evalE, gn.evalPair, gn.evalArgs, gn.evalConvArgs, gn.evalLoc, gn.evalBuiltin, gn.evalArgsRev, gn.pay, gn.execS, gn.forIter, gn.execItems, gn.runMods, gn.callInternal, gn.callLibrary, gn.callAddr, gn.enterInstance, gn.envLoop, gn.dispatch, gs.evalE, gs.evalPair, gs.evalArgs, gs.evalConvArgs, gs.evalLoc, gs.evalBuiltin, gs.evalArgsRev, gs.pay, gs.execS, gs.forIter, gs.execItems, gs.runMods, gs.callInternal, gs.callLibrary, gs.callAddr, gs.enterInstance, gs.envLoop, gs.dispatch] [convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, storeData_below, storeVal_below, loadMem_below, deleteStor_below] [heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const, memElem_const, readLoc_const, lengthOf_const, indexLoc_const, indexNat_const, instanceAt_const, credit_const, debit_const, mark_const, rollbackTo_const, reraise_const, fieldsOf_const, ret32_const, decodeArgs_const, bytesOfRV_const, encodeVals_const, convRV_const, pushVals_const, convExplicitRV_const, writeLoc_const, deleteLoc_const, keyStep_const, zeroVals_const, zeroInner_const, copyInto_const, getterPath_const, extReturn_const])
+  cases e <;> first
+  | (exfalso; simp only [RExpr.ctorIdx] at h; omega)
+  | (
+      below_unfold evalE n
+      apply Approx.withLibraryCalldata
+      approx_go
+        [ih.evalArgs]
+        [getV_grow, allocRef_grow]
+        [encodeVals_below, convRV_below, bytesOfRV_below]
+        [encodeVals_const, convRV_const, bytesOfRV_const]
+    )
 
 theorem evalE_apart_8_known {G : Glob E} {n : Nat} (ih : ApproxAtKnown G points n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
     (h : 36 ≤ e.ctorIdx ∧ e.ctorIdx < 60) : Approx (evalE (plan := some points) G F (n + 1) e (calldataKnown := known)) (evalE (plan := some points) G F (n + 1 + 1) e (calldataKnown := known)) := by
-  have gn := PlannedGrow.growAtKnown G (points := points) n
-  have gs := PlannedGrow.growAtKnown G (points := points) (n + 1)
-  cases e <;> first | (exfalso; simp only [RExpr.ctorIdx] at h; omega) | (below_unfold evalE n; apply Approx.withLibraryCalldata; approx_go [frame_approx, ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, Approx.sub] [check_grow, frame_grow, emit_plan_grow, heapPut_grow, alloc_grow, readCell_grow, readAt_grow, applyOp_grow, setCell_grow, writeAt_grow, readLen_grow, writeLen_grow, heapObj_grow, heapAt_grow, heapBytes_grow, allocRef_grow, storRef_grow, getV_grow, zeroVal_grow, zeroData_grow, loadMem_grow, deleteStor_grow, storeData_grow, storeVal_grow, memSet_grow, memElem_grow, readLoc_grow, lengthOf_grow, indexLoc_grow, indexNat_grow, instanceAt_grow, emitEvent_grow, credit_grow, debit_grow, mark_grow, rollbackTo_grow, reraise_grow, fieldsOf_grow, ret32_grow, decodeArgs_grow, abiDecodeData_grow, bytesOfRV_grow, encodeVals_grow, convRV_grow, pushVals_grow, convExplicitRV_grow, writeLoc_grow, deleteLoc_grow, keyStep_grow, zeroVals_grow, zeroInner_grow, copyInto_grow, getterPath_grow, extReturn_grow, gn.evalE, gn.evalPair, gn.evalArgs, gn.evalConvArgs, gn.evalLoc, gn.evalBuiltin, gn.evalArgsRev, gn.pay, gn.execS, gn.forIter, gn.execItems, gn.runMods, gn.callInternal, gn.callLibrary, gn.callAddr, gn.enterInstance, gn.envLoop, gn.dispatch, gs.evalE, gs.evalPair, gs.evalArgs, gs.evalConvArgs, gs.evalLoc, gs.evalBuiltin, gs.evalArgsRev, gs.pay, gs.execS, gs.forIter, gs.execItems, gs.runMods, gs.callInternal, gs.callLibrary, gs.callAddr, gs.enterInstance, gs.envLoop, gs.dispatch] [convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, storeData_below, storeVal_below, loadMem_below, deleteStor_below] [heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const, memElem_const, readLoc_const, lengthOf_const, indexLoc_const, indexNat_const, instanceAt_const, credit_const, debit_const, mark_const, rollbackTo_const, reraise_const, fieldsOf_const, ret32_const, decodeArgs_const, bytesOfRV_const, encodeVals_const, convRV_const, pushVals_const, convExplicitRV_const, writeLoc_const, deleteLoc_const, keyStep_const, zeroVals_const, zeroInner_const, copyInto_const, getterPath_const, extReturn_const])
+  cases e <;> first
+  | (exfalso; simp only [RExpr.ctorIdx] at h; omega)
+  | (
+      below_unfold evalE n
+      apply Approx.withLibraryCalldata
+      approx_go
+        [ih.evalE, ih.evalLoc, ih.evalConvArgs]
+        [storRef_grow, abiDecodeData_grow, allocRef_grow, indexNat_grow, getV_grow]
+        [copyInto_below, bytesOfRV_below]
+        [copyInto_const, bytesOfRV_const]
+    )
+
 
 theorem evalE_astep_known (ih : ApproxAtKnown G points n) (known : Bool) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ) :
     Approx (evalE (plan := some points) G F (n + 1) e (calldataKnown := known)) (evalE (plan := some points) G F (n + 1 + 1) e (calldataKnown := known)) := by
@@ -170,16 +246,28 @@ theorem evalE_astep_known (ih : ApproxAtKnown G points n) (known : Bool) (F : Fr
 
 theorem evalPair_astep_known (ih : ApproxAtKnown G points n) (known : Bool) (F : Fr) {Γ : RCtx} {σ τ : STy} (a : RExpr E Γ σ) (b : RExpr E Γ τ) :
     Approx (evalPair (plan := some points) G F (n + 1) a b (calldataKnown := known)) (evalPair (plan := some points) G F (n + 1 + 1) a b (calldataKnown := known)) := by
-  have gn := PlannedGrow.growAtKnown G (points := points) n
-  have gs := PlannedGrow.growAtKnown G (points := points) (n + 1)
   below_unfold evalPair n
-  approx_go [frame_approx, ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, Approx.sub] [check_grow, frame_grow, emit_plan_grow, heapPut_grow, alloc_grow, readCell_grow, readAt_grow, applyOp_grow, setCell_grow, writeAt_grow, readLen_grow, writeLen_grow, heapObj_grow, heapAt_grow, heapBytes_grow, allocRef_grow, storRef_grow, getV_grow, zeroVal_grow, zeroData_grow, loadMem_grow, deleteStor_grow, storeData_grow, storeVal_grow, memSet_grow, memElem_grow, readLoc_grow, lengthOf_grow, indexLoc_grow, indexNat_grow, instanceAt_grow, emitEvent_grow, credit_grow, debit_grow, mark_grow, rollbackTo_grow, reraise_grow, fieldsOf_grow, ret32_grow, decodeArgs_grow, abiDecodeData_grow, bytesOfRV_grow, encodeVals_grow, convRV_grow, pushVals_grow, convExplicitRV_grow, writeLoc_grow, deleteLoc_grow, keyStep_grow, zeroVals_grow, zeroInner_grow, copyInto_grow, getterPath_grow, extReturn_grow, gn.evalE, gn.evalPair, gn.evalArgs, gn.evalConvArgs, gn.evalLoc, gn.evalBuiltin, gn.evalArgsRev, gn.pay, gn.execS, gn.forIter, gn.execItems, gn.runMods, gn.callInternal, gn.callLibrary, gn.callAddr, gn.enterInstance, gn.envLoop, gn.dispatch, gs.evalE, gs.evalPair, gs.evalArgs, gs.evalConvArgs, gs.evalLoc, gs.evalBuiltin, gs.evalArgsRev, gs.pay, gs.execS, gs.forIter, gs.execItems, gs.runMods, gs.callInternal, gs.callLibrary, gs.callAddr, gs.enterInstance, gs.envLoop, gs.dispatch] [convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, storeData_below, storeVal_below, loadMem_below, deleteStor_below] [heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const, memElem_const, readLoc_const, lengthOf_const, indexLoc_const, indexNat_const, instanceAt_const, credit_const, debit_const, mark_const, rollbackTo_const, reraise_const, fieldsOf_const, ret32_const, decodeArgs_const, bytesOfRV_const, encodeVals_const, convRV_const, pushVals_const, convExplicitRV_const, writeLoc_const, deleteLoc_const, keyStep_const, zeroVals_const, zeroInner_const, copyInto_const, getterPath_const, extReturn_const]
+  split
+  · exact Approx.bind (ih.evalE known F b) fun y =>
+      Approx.bind (ih.evalE known F a) fun x =>
+        Approx.refl (Grow.pure (x, y))
+  · exact Approx.bind (ih.evalE known F a) fun x =>
+      Approx.bind (ih.evalE known F b) fun y =>
+        Approx.refl (Grow.pure (x, y))
+
 
 theorem evalArgs_astep_known (ih : ApproxAtKnown G points n) (known : Bool) (F : Fr) {Γ : RCtx} {τs : List STy} (es : RArgs E Γ τs) :
     Approx (evalArgs (plan := some points) G F (n + 1) es (calldataKnown := known)) (evalArgs (plan := some points) G F (n + 1 + 1) es (calldataKnown := known)) := by
-  have gn := PlannedGrow.growAtKnown G (points := points) n
-  have gs := PlannedGrow.growAtKnown G (points := points) (n + 1)
-  cases es <;> below_unfold evalArgs n <;> approx_go [frame_approx, ih.evalE, ih.evalPair, ih.evalArgs, ih.evalConvArgs, ih.evalLoc, ih.evalBuiltin, ih.evalArgsRev, ih.pay, ih.execS, ih.forIter, ih.execItems, ih.runMods, ih.callInternal, ih.callLibrary, ih.callAddr, ih.enterInstance, ih.envLoop, ih.dispatch, Approx.sub] [check_grow, frame_grow, emit_plan_grow, heapPut_grow, alloc_grow, readCell_grow, readAt_grow, applyOp_grow, setCell_grow, writeAt_grow, readLen_grow, writeLen_grow, heapObj_grow, heapAt_grow, heapBytes_grow, allocRef_grow, storRef_grow, getV_grow, zeroVal_grow, zeroData_grow, loadMem_grow, deleteStor_grow, storeData_grow, storeVal_grow, memSet_grow, memElem_grow, readLoc_grow, lengthOf_grow, indexLoc_grow, indexNat_grow, instanceAt_grow, emitEvent_grow, credit_grow, debit_grow, mark_grow, rollbackTo_grow, reraise_grow, fieldsOf_grow, ret32_grow, decodeArgs_grow, abiDecodeData_grow, bytesOfRV_grow, encodeVals_grow, convRV_grow, pushVals_grow, convExplicitRV_grow, writeLoc_grow, deleteLoc_grow, keyStep_grow, zeroVals_grow, zeroInner_grow, copyInto_grow, getterPath_grow, extReturn_grow, gn.evalE, gn.evalPair, gn.evalArgs, gn.evalConvArgs, gn.evalLoc, gn.evalBuiltin, gn.evalArgsRev, gn.pay, gn.execS, gn.forIter, gn.execItems, gn.runMods, gn.callInternal, gn.callLibrary, gn.callAddr, gn.enterInstance, gn.envLoop, gn.dispatch, gs.evalE, gs.evalPair, gs.evalArgs, gs.evalConvArgs, gs.evalLoc, gs.evalBuiltin, gs.evalArgsRev, gs.pay, gs.execS, gs.forIter, gs.execItems, gs.runMods, gs.callInternal, gs.callLibrary, gs.callAddr, gs.enterInstance, gs.envLoop, gs.dispatch] [convRV_below, pushVals_below, convExplicitRV_below, bytesOfRV_below, encodeVals_below, writeLoc_below, deleteLoc_below, keyStep_below, zeroVals_below, zeroInner_below, zeroVal_below, getterPath_below, copyInto_below, storeData_below, storeVal_below, loadMem_below, deleteStor_below] [heapPut_const, alloc_const, readCell_const, readAt_const, applyOp_const, setCell_const, writeAt_const, readLen_const, writeLen_const, heapObj_const, heapAt_const, heapBytes_const, allocRef_const, storRef_const, getV_const, zeroVal_const, zeroData_const, loadMem_const, deleteStor_const, storeData_const, storeVal_const, memSet_const, memElem_const, readLoc_const, lengthOf_const, indexLoc_const, indexNat_const, instanceAt_const, credit_const, debit_const, mark_const, rollbackTo_const, reraise_const, fieldsOf_const, ret32_const, decodeArgs_const, bytesOfRV_const, encodeVals_const, convRV_const, pushVals_const, convExplicitRV_const, writeLoc_const, deleteLoc_const, keyStep_const, zeroVals_const, zeroInner_const, copyInto_const, getterPath_const, extReturn_const]
+  cases es with
+  | nil =>
+    below_unfold evalArgs n
+    exact Approx.refl (Grow.pure _)
+  | cons e es =>
+    below_unfold evalArgs n
+    exact Approx.bind (ih.evalE known F e) fun v =>
+      Approx.bind (ih.evalArgs known F es) fun vs =>
+        Approx.refl (Grow.pure _)
+
 
 theorem evalConvArgs_astep_known (ih : ApproxAtKnown G points n) (known : Bool) (F : Fr) {Γ : RCtx} {τs : List STy} (es : RConvArgs E Γ τs) :
     Approx (evalConvArgs (plan := some points) G F (n + 1) es (calldataKnown := known)) (evalConvArgs (plan := some points) G F (n + 1 + 1) es (calldataKnown := known)) := by

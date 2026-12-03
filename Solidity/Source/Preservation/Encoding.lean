@@ -114,10 +114,7 @@ theorem encode_storage_bytes_timeout_two (frame : Fr) (path : SPath)
       (.error .timeout,before) := by
     change ((do pure (Data.bytes (← loadBytes frame 1 path 0 (← readLen frame path)))) :
       EM E Γ (Data E.layout (.bytes .memory))).run before = _
-    rw [Hoare.run_bind,lengthRead]
-    change ((do pure (Data.bytes (← loadBytes frame 1 path 0 2))) :
-      EM E Γ (Data E.layout (.bytes .memory))).run before = _
-    rw [Hoare.run_bind,copied]
+    simp only [Hoare.run_bind, lengthRead, copied]
   simp only [encodeVals,encodeParts,encodeOne,bytesOfRV,Hoare.run_bind,loaded]
 /-- info: 'Solidity.Source.Preservation.encode_storage_bytes_timeout_two' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms encode_storage_bytes_timeout_two

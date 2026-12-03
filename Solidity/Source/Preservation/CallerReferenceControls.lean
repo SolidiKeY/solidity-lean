@@ -9,12 +9,12 @@ def original : St E := {St.init E with heap :=
 def caller : Locals E.layout [.bytes .memory] := .cons (.memRef rfl 0) .nil
 
 theorem caller_valid : MemOK E (Heap.empty : Heap E.layout).ty (caller, original) := by
-  have h0 : MemOK E (Heap.empty : Heap E.layout).ty (.nil, St.init E) :=
-    ⟨⟨⟨HeapOK.empty, HeapTy.Le.refl _⟩, trivial⟩, HeapShaped.empty, HeapInner.empty⟩
-  have ha := allocBytes_mem (E := E) (Γ := []) (H := (Heap.empty : Heap E.layout).ty) [1] _ h0
-  change MemOK E (Heap.empty : Heap E.layout).ty (.nil, original) ∧
-    (Val.memRef rfl 0 : Val E.layout (.bytes .memory)).RefOK E (original (E := E)).heap.ty at ha
-  exact relocalize ha.1 caller ⟨ha.2, trivial⟩
+  exact
+    ⟨⟨⟨HeapOK.alloc HeapOK.empty (.bytes [1]),
+          Heap.alloc_le _ _⟩,
+        ⟨⟨.bytes .memory, Heap.alloc_ty _ _, rfl⟩, trivial⟩⟩,
+      HeapShaped.alloc HeapShaped.empty trivial,
+      HeapInner.alloc HeapInner.empty trivial⟩
 
 theorem run_preserves_caller :
     ((sub (.nil : Locals E.layout []) (allocRef (FrameControls.bytes [7, 9]))) :

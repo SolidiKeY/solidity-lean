@@ -38,15 +38,12 @@ theorem fieldsOf_pres : ∀ {ps : List STy} (vs : Vals E.layout ps) (ts : List S
       split
       next he =>
         subst u
-        have ht : Hoare (fun y => P y ∧ RValsOK E y.2.heap.ty (Vals.cons v vs).toR)
-            (fieldsOf vs us : EM E Γ _)
-            (fun fs y => P y ∧ v.RefOK E y.2.heap.ty ∧ DataListOK E y.2.heap.ty fs ∧ fs.AllVal)
-            (fun _ y => P y) :=
-          Hoare.conseq (ih us (fun y => P y ∧ v.RefOK E y.2.heap.ty))
-            (fun _ h => ⟨⟨h.1, h.2.1⟩, h.2.2⟩)
-            (fun _ _ h => ⟨h.1.1, h.1.2, h.2⟩) (fun _ _ h => h.1)
-        exact Hoare.bind ht fun fs => Hoare.pure' fun _ h =>
-          ⟨h.1, .cons (.val h.2.1) h.2.2.1, ⟨⟨v, rfl⟩, h.2.2.2⟩⟩
+        exact Hoare.conseq
+          (Hoare.bind (ih us (fun y => P y ∧ v.RefOK E y.2.heap.ty)) fun fs =>
+            Hoare.pure' fun _ h =>
+              ⟨h.1.1, .cons (.val h.1.2) h.2.1, ⟨⟨v, rfl⟩, h.2.2⟩⟩)
+          (fun _ h => ⟨⟨h.1, h.2.1⟩, h.2.2⟩)
+          (fun _ _ h => h) (fun _ _ h => h.1)
       next he => exact Hoare.halt' fun _ h => h.1
 
 theorem structAlloc_mem {H : HeapTy} {ps : List STy} (vs : Vals E.layout ps) (dn : DeclName) :
@@ -76,12 +73,10 @@ theorem evalE_structNew_mem (G : Glob E) (F : Fr) (n : Nat) {H : HeapTy}
     Hoare (MemOK E H) (evalE G F (n + 1) (.structNew hs args))
       (fun v y => MemOK E H y ∧ RValOK E y.2.heap.ty v) (fun _ y => MemOK E H y) := by
   simp only [evalE]
-  refine Hoare.bind ha fun vs => Hoare.bind (fieldsOf_pres vs _ (MemOK E H)) fun fs => ?_
-  intro y h
-  exact (Hoare.bind (allocRef_mem (Data.struct (l := .memory) (d := dn) fs) rfl trivial h.2.2)
-    (fun v => Hoare.pure' (a := RVal.val v)
-      (Q := fun w y => MemOK E H y ∧ RValOK E y.2.heap.ty w)
-      (X := fun _ y => MemOK E H y) (fun _ h => h))) y ⟨h.1, .struct h.2.1⟩
+  refine Hoare.bind ha fun vs => ?_
+  rw [← bind_assoc]
+  exact Hoare.bind (structAlloc_mem vs dn) fun v =>
+    Hoare.pure' fun _ h => h
 
 #print axioms fieldsOf_pres
 #print axioms structAlloc_mem

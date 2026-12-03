@@ -52,7 +52,7 @@ theorem plain_body_expr_mem {A : Decl → Prop} {G : Glob E} {c : String}
     Hoare (MemOK E H) (do getV (← convRV F n τ (← evalE G F n e)))
       (fun v y => MemOK E H y ∧ v.RefOK E y.2.heap.ty) (fun _ y => MemOK E H y) := by
   refine Hoare.bind (eval_body_expr_mem calls F hc n e h H) (fun v => ?_)
-  simp only [convRV,↓reduceDIte,pure_bind]
+  rw [convRV_identity, pure_bind]
   exact getV_ref_mem v H
 
 theorem memory_stmt_step {A : Decl → Prop} {G : Glob E} {c : String} {n : Nat}

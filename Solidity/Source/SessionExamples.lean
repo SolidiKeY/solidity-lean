@@ -85,7 +85,7 @@ example (el : Elaborated) (main : String)
       | .pending => 3 := by
   dsimp only
   intro success
-  simp only [fateAfterDeploy, success]
+  dsimp only [fateAfterDeploy]; rw [success]
 
 def reqOf (input : Bytes) : Request := ⟨SemanticsExamples.user, addr 0, word 0, word 0, input⟩
 

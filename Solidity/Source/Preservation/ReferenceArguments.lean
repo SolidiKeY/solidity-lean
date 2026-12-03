@@ -39,15 +39,18 @@ example {E : Env} {Γ : RCtx} {σ τ : STy} {ts : List STy} (G : Glob E) (F : Fr
     (plan : FailureExecution.RuntimePlan) (known : Bool) :
     evalConvArgs (plan := plan) (calldataKnown := known) G F (n+1) (.cons e h es) = (do
       let v ← getV (← convRV F n τ (← evalE (plan := plan) (calldataKnown := known) G F n e))
-      pure (.cons v (← evalConvArgs (plan := plan) (calldataKnown := known) G F n es))) := by rfl
+      pure (.cons v (← evalConvArgs (plan := plan) (calldataKnown := known) G F n es))) := by
+  exact evalConvArgs.eq_3 G F plan known n σ τ ts e h es
 
 example {E : Env} {Γ : RCtx} {ts : List STy} (G : Glob E) (F : Fr) (es : RConvArgs E Γ ts)
     (plan : FailureExecution.RuntimePlan) (known : Bool) :
-    evalConvArgs (plan := plan) (calldataKnown := known) G F 0 es = halt .timeout := by rfl
+    evalConvArgs (plan := plan) (calldataKnown := known) G F 0 es = halt .timeout := by
+  exact evalConvArgs.eq_1 G F es plan known
 
 example {E : Env} {Γ : RCtx} (G : Glob E) (F : Fr) (n : Nat)
     (plan : FailureExecution.RuntimePlan) (known : Bool) :
-    evalConvArgs (plan := plan) (calldataKnown := known) G F (n+1) (.nil : RConvArgs E Γ []) = pure .nil := by rfl
+    evalConvArgs (plan := plan) (calldataKnown := known) G F (n+1) (.nil : RConvArgs E Γ []) = pure .nil := by
+  exact evalConvArgs.eq_2 G F plan known n
 
 theorem eval_exact_args_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : String}
     (calls : CallsOK A G c) (F : Fr) (contract : F.contract = c) :
@@ -57,9 +60,11 @@ theorem eval_exact_args_mem {E : Env} {A : Decl → Prop} {G : Glob E} {c : Stri
   | 0, _, _, _, _, _ => by rw [evalConvArgs.eq_1]; exact Hoare.halt' (fun _ h => h)
   | n+1, _, _, _, admitted, H => by
     cases admitted with
-    | nil => exact Hoare.pure' (fun _ h => ⟨h, trivial⟩)
+    | nil =>
+      rw [evalConvArgs.eq_2]
+      exact Hoare.pure' (fun _ h => ⟨h, trivial⟩)
     | @cons τ ts e es same head tail =>
-      rw [evalConvArgs]
+      rw [evalConvArgs.eq_3]
       refine Hoare.bind (eval_allocating_mem calls F contract n e head H) (fun v => ?_)
       rw [convRV_identity, pure_bind]
       refine Hoare.bind (getV_ref_mem v H) (fun x => ?_)

@@ -42,13 +42,17 @@ theorem allocString_mem {H : HeapTy} (bs : Roadmap.Bytes) :
 theorem literalBytes_mem {H : HeapTy} (F : Fr) (n : Nat) (bs : Roadmap.Bytes) :
     Hoare (MemOK E H) (convRV F n (.bytes .memory) (.strLit bs) : EM E Γ _)
       (fun v y => MemOK E H y ∧ RValOK E y.2.heap.ty v) (fun _ y => MemOK E H y) := by
-  simp only [convRV, reduceCtorEq, ↓reduceDIte, pure_bind]
+  change Hoare (MemOK E H)
+    (do let v ← allocRef (Data.bytes (D := E.layout) (l := .memory) bs)
+        pure (RVal.val v) : EM E Γ (RVal E.layout (.bytes .memory))) _ _
   exact Hoare.bind (allocBytes_mem bs) fun v => Hoare.pure' fun _ h => h
 
 theorem literalString_mem {H : HeapTy} (F : Fr) (n : Nat) (bs : Roadmap.Bytes) :
     Hoare (MemOK E H) (convRV F n (.string .memory) (.strLit bs) : EM E Γ _)
       (fun v y => MemOK E H y ∧ RValOK E y.2.heap.ty v) (fun _ y => MemOK E H y) := by
-  simp only [convRV, reduceCtorEq, ↓reduceDIte, pure_bind]
+  change Hoare (MemOK E H)
+    (do let v ← allocRef (Data.string (D := E.layout) (l := .memory) bs)
+        pure (RVal.val v) : EM E Γ (RVal E.layout (.string .memory))) _ _
   exact Hoare.bind (allocString_mem bs) fun v => Hoare.pure' fun _ h => h
 
 #print axioms literalBytes_mem
