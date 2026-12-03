@@ -622,16 +622,19 @@ private structure QueryState (env : Environment) where
   types : InferCache env := {}
   typeCount : Nat := 0
 private def rememberInference (env : Environment) (task : Task) :
-    StateM (QueryState env) Unit := do
+    StateM (QueryState env) { r : Except Error Expr // inferred env task = r } := do
   let state ← get
-  if state.typeCount ≥ 65536 then return
   let key := close task.locals (erase task.expression)
-  if (findInference env key (state.types.getD (hash key) [])).isSome then return
-  let entry : InferEntry env := ⟨key, inferClosed env key, rfl⟩
-  modify fun state => ⟨state.trees, state.types.insert (hash key) (entry :: state.types.getD (hash key) []), state.typeCount + 1⟩
-private def stepWithInferenceCore (inferFn : Task → Except Error Expr) (env : Environment) (fuel : Nat) (t : Task) : Except Error (Label × List Task) := do
+  match findInference env key (state.types.getD (hash key) []) with
+  | some value => return ⟨value.val, value.property⟩
+  | none =>
+    let entry : InferEntry env := ⟨key, inferClosed env key, rfl⟩
+    if state.typeCount < 65536 then
+      modify fun state => ⟨state.trees, state.types.insert (hash key)
+        (entry :: state.types.getD (hash key) []), state.typeCount + 1⟩
+    return ⟨entry.result, entry.proof⟩
+private def stepWithInferenceCore (inferFn : Task → Except Error Expr) (env : Environment) (fuel : Nat) (t : Task) (ty : Expr) : Except Error (Label × List Task) := do
   let e := erase t.expression
-  let ty ← inferFn t
   let family ← propResult env fuel ty
   if let .const n levels := e.getAppFn then
     let some ci := env.toKernelEnv.find? n | throw (.definition .missing)
@@ -685,7 +688,8 @@ private def stepWithInferenceCore (inferFn : Task → Except Error Expr) (env : 
 private def stepWithInference (inferFn : Task → Except Error Expr) (env : Environment) (fuel : Nat)
     (t : Task) : Except Error (Label × List Task) := do
   let _ ← raw t.params t.locals.length (erase t.expression)
-  stepWithInferenceCore inferFn env fuel t
+  let ty ← inferFn t
+  stepWithInferenceCore inferFn env fuel t ty
 private theorem stepWithInference_eq (env : Environment) (fuel : Nat) (task : Task)
     (inferFn : Task → Except Error Expr) (correct : ∀ t, inferFn t = inferred env t) :
     stepWithInference inferFn env fuel task = step env fuel task := by
@@ -698,13 +702,15 @@ private def queryStep (env : Environment) (fuel : Nat) (task : Task) :
   match hr : raw task.params task.locals.length (erase task.expression) with
   | .error _ => return ⟨step env fuel task, rfl⟩
   | .ok _ =>
-    rememberInference env task
+    let rootType ← rememberInference env task
     let state ← get
     let oracle := fun t => (inferenceOracle env state.types t).val
-    return ⟨stepWithInferenceCore oracle env fuel task, by
+    return ⟨(do let ty ← rootType.val; stepWithInferenceCore oracle env fuel task ty), by
+      have hroot : oracle task = rootType.val :=
+        (inferenceOracle env state.types task).property.symm.trans rootType.property
       have h := stepWithInference_eq env fuel task oracle
         (fun t => (inferenceOracle env state.types t).property.symm)
-      simpa only [stepWithInference, hr, bind, Except.bind] using h.symm⟩
+      simpa only [stepWithInference, hr, hroot, bind, Except.bind] using h.symm⟩
 private def deriveQueries (env : Environment) : (fuel : Nat) → (task : Task) →
     StateM (QueryState env) (Certified env fuel task)
   | 0, task => pure ⟨.error .resource, rfl⟩
