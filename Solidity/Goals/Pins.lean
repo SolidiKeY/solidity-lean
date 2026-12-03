@@ -1,4 +1,5 @@
 import Solidity.Tools.GoalPins
+import Solidity.Goals.PanicRun
 import Solidity.Goals.DedupStatementsPreserved
 import Solidity.Goals.OpcodeEvalUniversal
 import Solidity.Goals.Loops
@@ -79,3 +80,5 @@ import Solidity.Goals.OffCriticalPath
   200 17 117 33 106 25 170 0 211 129 174 120 70 193 177 206 end gp_fuel 96
 #goal_pin Solidity.Goals.dedupStatementsPreserved "H503" gp_bytes 103 142 94 203 117 105 186 83 104 28 81 233 147 237 57 28
   159 139 1 106 160 88 232 130 88 185 51 206 186 1 92 160 end gp_fuel 96
+#goal_pin Solidity.Goals.panicRunOutcomes "H503" gp_bytes 83 33 20 116 238 215 78 84 203 231 232 149 242 65 60 71
+  225 45 242 173 42 235 233 38 112 102 206 206 249 54 60 183 end gp_fuel 96
