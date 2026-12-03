@@ -48,6 +48,15 @@ example : (Typed.infer (C.at (("reason", .string .memory) :: outer)) (.ident "re
   (stmt (read "first") (read "reason"))).isSome
 #guard !(StmtD.inferN 1 C outer (stmt (read "first") (read "reason"))).isSome
 
+-- Exercise the exported equation with complete concrete predecessor-fuel children.
+example : (StmtD.inferN 4 C outer (stmt (read "second") (read "reason"))).isSome = true := by
+  have equation := inferN_libraryCatch (C := C) (k := ⟨false, false⟩) (n := 3)
+    (L := outer) (c := .ident "Lib") (f := "f") (args := .nil)
+    (rets := returns) (okb := read "second") (cb := read "reason") (name := some "reason")
+    (ha := rfl) (ho := rfl) (hs := rfl) (hf := rfl) (hb := rfl) (ht := rfl)
+    (same := rfl) (hok := rfl) (hcatch := rfl)
+  exact congrArg Option.isSome equation
+
 -- Inspect the selected constructor, rather than only testing that inference succeeds.
 private def libraryRoute : Bool :=
   match StmtD.inferN 4 C outer (stmt (read "second") (read "reason")) with
