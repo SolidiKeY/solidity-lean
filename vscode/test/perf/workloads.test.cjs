@@ -180,3 +180,33 @@ test('scenario and literal caller cannot hide monetary override dispatch or paya
   ];
   for(const text of sources){f.text=text;fs.writeFileSync(f.source,text);const r=await record(f);assert.throws(()=>bindWorkload(selection(f,r.row),r.index),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&e.missing[0].reason==='unknown ledger state');}
 });
+
+
+test('unchanged ERC4626 operations and conversion helpers refuse unknown token ledger state',async t=>{
+  const f=fixture(t),{sha256:hash}=require('./corpus.cjs');
+  for(const name of ['deposit','redeem','_convertToShares','_convertToAssets']){
+    f.text='pragma solidity 0.8.34; import "../../perf/fixtures/Defi/ERC4626.sol"; contract Caller is ERC4626 { function scenario(uint x) public { '+name+'(x); } function run() public { scenario(7); } }';fs.writeFileSync(f.source,f.text);
+    const r=await record(f,{originalInput:'Solidity/Examples/Benchmark/Defi/ERC4626.lean',originalName:name,originalContract:'ERC4626'}),selected=selection(f,r.row);
+    assert.throws(()=>bindWorkload(selected,r.index),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&e.missing[0].reason==='unknown ledger state'&&/persistent|account identity/.test(e.missing[0].detail));
+    assert.equal(hash(fs.readFileSync(path.join(f.perf,'fixtures/Defi/ERC4626.sol'))),r.row.baseline.fixtureSha256);
+  }
+});
+test('compiler-derived owner-state refusal uses types, inheritance and ambient context rather than ledger names',async t=>{
+  const f=fixture(t),base=f.text,{assertLedgerIndependent}=require('./workloads.cjs');
+  const cases=[
+    'contract Effect { mapping(address=>uint) records; uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { mapping(uint=>uint) renamed; uint stored; function op(uint x) public { stored=x; } }',
+    'contract LedgerParent { mapping(address=>uint) records; } contract Effect is LedgerParent { uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { uint[] items; uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { address account; uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { struct S { uint n; } S aggregate; uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { uint stored; function op(uint x) public { require(msg.sender==address(1)); stored=x; } }',
+    'contract Effect { uint stored; function op(uint x) public { require(tx.origin==address(1)); stored=x; } }',
+    'contract Effect { uint stored; function op(uint x) public { stored=x+tx.gasprice; } }',
+    'contract Effect { uint stored; function op(uint x) public { stored=x+uint160(address(block.coinbase)); } }',
+    'contract Effect { uint stored; function op(uint x) public { stored=x+block.basefee; } }',
+    'contract Effect { uint stored; function op(uint x) public { stored=x+block.blobbasefee; } }'
+  ];
+  for(const source of cases){f.text=base+source;fs.writeFileSync(f.source,f.text);const r=await record(f);const target=r.index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='op');assert.throws(()=>assertLedgerIndependent(r.index,target,'compiler-derived state control'),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&/persistent|account identity/.test(e.missing[0].detail));}
+  f.text=base+' contract ScalarParent { uint inheritedCount; } contract Effect is ScalarParent { int signedCount; bool flag; uint stored; function op(uint x) public { stored=x; } }';fs.writeFileSync(f.source,f.text);const r=await record(f);assertLedgerIndependent(r.index,r.index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='op'),'compiler-derived scalar positive control');
+});
