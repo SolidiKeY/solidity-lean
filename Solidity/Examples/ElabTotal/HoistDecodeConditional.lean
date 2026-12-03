@@ -178,4 +178,10 @@ example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
   subst site
   exact Nat.zero_lt_succ 0
 
+/-- Concrete knot callbacks admit traces through every argument capture. -/
+example (k : DecodeKnot C0) (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C0 k (fun K => hoistArgsWith C0 (fun e => K (.hoist e)) args) sc st memo sites :=
+  decodeHoistArgs_trace C0 k (fun K e => K (.hoist e)) args sc st memo
+    (fun e _ st memo => ⟨_, .call (.hoist e) sc st memo⟩)
+
 end Solidity.Examples.ElabTotal.HoistDecodeConditional

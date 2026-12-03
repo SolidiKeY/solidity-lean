@@ -288,4 +288,24 @@ theorem decodeStmts_trace_cut_run (μ : ElabV2.Call → ElabScope → α) (a : �
   obtain ⟨sites, traced⟩ := decodeStmts_trace C k sc ss st memo
   exact traced.cut_run μ a (fun site reached => statement_lt site ⟨sites, traced, reached⟩)
 
+/-- Argument traces retain capture effects and stop at the first failing prefix. -/
+theorem decodeHoistArgs_trace (k : DecodeKnot C)
+    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
+    (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (child : ∀ e ∈ args, ∀ st memo, ∃ sites, DecodeTrace C k (fun K => H K e) sc st memo sites) :
+    ∃ sites, DecodeTrace C k (fun K => hoistArgsWith C (H K) args) sc st memo sites := by
+  induction args generalizing st memo with
+  | nil => exact ⟨[], .constant (pure ([], [])) sc st memo⟩
+  | cons e es ih =>
+    apply DecodeTrace.bind_exists (child e (by simp) st memo)
+    rintro ⟨P, e'⟩ next nextMemo returned; clear returned
+    dsimp only
+    split <;> split
+    all_goals
+      apply DecodeTrace.bind_exists ⟨[], .constant _ sc next nextMemo⟩
+      rintro ⟨Pc, e''⟩ next' nextMemo' _
+      apply DecodeTrace.bind_exists (ih next' nextMemo' (fun a ha => child a (by simp [ha])))
+      rintro ⟨Q, rest⟩ last lastMemo _
+      exact ⟨[], .constant (pure (P ++ Pc ++ Q, e'' :: rest)) sc last lastMemo⟩
+
 end Solidity.ElabAgree
