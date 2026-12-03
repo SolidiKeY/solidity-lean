@@ -123,4 +123,34 @@ theorem loop_early_exit (f : RawStmt → ElabM (SProg C)) (s : RawStmt) :
   rw [EncodingM.run_forIn]
   rfl
 
+/-- Empty nested encoding bypasses every recursive callback, with arbitrary
+selectors, marks, starting state and cut level; no decrease is needed. -/
+theorem nested_empty_cut [FreshNames]
+    (marks : List (Option AbiKind)) (sel : Option RawExpr)
+    (μ : ElabV2.Call → ElabScope → α) (level : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    abiEncodeNested? C (abiKind C) (abiMemBytesWith C (fun s => ElabV2.cut μ level k (.stmt s)))
+      (elabStmtsPWith C (fun s => ElabV2.cut μ level k (.stmt s))) [] marks sel sc st memo =
+    abiEncodeNested? C (abiKind C) (abiMemBytesWith C (fun s => k (.stmt s)))
+      (elabStmtsPWith C (fun s => k (.stmt s))) [] marks sel sc st memo := by
+  apply EncodingM.nested_cut_run
+  intro site s sc' st' memo' hr
+  change False ∨ ∃ (Γ : ECtx) (st₁ : ECtx × Nat) (memo₁ : CallMemo),
+    ctx sc st memo = .ok ((Γ, st₁), memo₁) ∧ False at hr
+  rcases hr with h | ⟨_, _, _, _, h⟩ <;> exact h.elim
+
+private def nestedContract : Contract := { vars := [] }
+/-- A nested memory array reaches body elaboration, not byte capture or an
+unrelated inference refusal, with either selector mode. -/
+private def reachesNestedBody (sel : Option RawExpr) : Bool :=
+  match abiEncodeNested? nestedContract (abiKind nestedContract)
+  (abiMemBytesWith nestedContract (fun _ => throw "unexpected-byte"))
+  (elabStmtsPWith nestedContract (fun _ => throw "nested-body")) [.name "matrix"] [none] sel
+  { funs := [] } ([("matrix", .mem (.array (.ref (.array (.prim .uint)))))], 0) {} with
+  | .error e => e == "nested-body"
+  | _ => false
+#guard reachesNestedBody none
+#guard reachesNestedBody (some (.num 305419896))
+
 end Solidity.Examples.ElabTotal.HoistEncodeConditional

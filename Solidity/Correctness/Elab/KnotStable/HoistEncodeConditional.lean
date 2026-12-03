@@ -222,5 +222,104 @@ theorem bytes_cut_run (site : Site) (a : RawExpr)
   rw [← run_bytes site a, ← run_bytes site a]
   exact cut_run _ μ level k sc st memo hcapture
 
+/-- The production nested encoder with statement invocation tracking. -/
+def nested (args : List RawExpr) (marks : List (Option AbiKind))
+    (sel : Option RawExpr) : EncodingM C (Option (SProg C × RawExpr)) := do
+  let Γ ← lift ctx
+  let tyOf (a : RawExpr) : Option AbiTy :=
+    match synth C Γ.toNCtx a with
+    | .ok (.mpath (.ref R) _) | .ok (.path (.ref R) _) => AbiTy.of (.ref R) (placeShape C Γ a) ""
+    | _ => none
+  unless args.any (fun a => (tyOf a).any (!·.flat)) do return none
+  let mut P : SProg C := []
+  let mut ms : List (AbiTy × RawExpr) := []
+  for (a, mark) in args.zip marks do
+    match mark with
+    | some k => ms := ms ++ [(.val k, a)]
+    | none =>
+      if a.bytesLit?.isSome then
+        let (Q, x) ← bytes .nestedBytes a
+        P := P ++ Q
+        ms := ms ++ [(.bytes, .name x)]
+      else match synth C (← lift nctx) a with
+        | .ok (.mpath (.ref _) _) | .ok (.path (.ref _) _) =>
+          let some t := tyOf a | lift (throw s!"{a.toStr}: a mapping is not ABI-encoded")
+          ms := ms ++ [(t, a)]
+        | .ok _ => ms := ms ++ [(.val (← lift (abiKind C a)), a)]
+        | .error e => lift (throw e)
+  let r := toString (← lift (freshCapture "mv"))
+  let tot ← lift abiFresh
+  let p ← lift abiFresh
+  let base : Nat := if sel.isSome then 4 else 0
+  let (sz, n) ← lift (abiTupleSizeGen ms)
+  let selW : List RawStmt ← match sel with
+    | none => pure []
+    | some e => do
+      let w ← lift abiFresh
+      pure (.decl (.named "uint") w (some e) :: abiBytes r (.num 0) (.name w) 4)
+  let S : List RawStmt := sz ++ [.decl (.named "uint") tot (some (n.addN base)),
+    .declMemory (.named "bytes") r (some (.newArr (.named "bytes") (.name tot))),
+    .decl (.named "uint") p (some (.num base))] ++ selW ++ (← lift (abiTupleWriteGen r ms p))
+  return some (P ++ (← statements .nestedBody S), .name r)
+
+/-- The tracked nested encoder erases to the unchanged production helper. -/
+theorem run_nested (args : List RawExpr) (marks : List (Option AbiKind))
+    (sel : Option RawExpr) (f : RawStmt → ElabM (SProg C)) :
+    (nested args marks sel).run f =
+      abiEncodeNested? C (abiKind C) (abiMemBytesWith C f)
+        (elabStmtsPWith C f) args marks sel := by
+  have htype (Γ : ECtx) (a : RawExpr) :
+      nested.match_1 Γ (fun _ => Option AbiTy) (synth C Γ.toNCtx a)
+        (fun R _ => AbiTy.of (.ref R) (placeShape C Γ a) "")
+        (fun R _ => AbiTy.of (.ref R) (placeShape C Γ a) "") (fun _ => none) =
+      abiEncodeNested?.match_1 C Γ (fun _ => Option AbiTy) (synth C Γ.toNCtx a)
+        (fun R _ => AbiTy.of (.ref R) (placeShape C Γ a) "")
+        (fun R _ => AbiTy.of (.ref R) (placeShape C Γ a) "") (fun _ => none) := by
+    cases synth C Γ.toNCtx a with
+    | error e => rfl
+    | ok t =>
+      cases t with
+      | path T p => cases T <;> rfl
+      | mpath T p => cases T <;> rfl
+      | val p v => rfl
+  unfold nested abiEncodeNested?
+  simp only [htype]
+  simp only [Bind.bind, run_bind, lift, pure]
+  congr 1
+  funext Γ
+  split
+  · simp only [Bind.bind, run_bind, run_pure, run_forIn, pure]
+    congr 1
+    funext u
+    congr 1
+    · congr 1
+      funext am acc
+      rcases am with ⟨a, mark⟩
+      cases mark <;> simp only [Bind.bind, run_bind, run_pure, pure]
+      split <;> simp only [Bind.bind, run_bind, run_pure, run_bytes, pure]
+      congr 1
+      funext Γ'
+      split <;> simp_all only [Bind.bind, run_bind, run_pure, pure]
+      all_goals split <;> simp_all only [Bind.bind, run_bind, run_pure, pure]
+    · funext acc
+      cases sel <;> simp only [Bind.bind, run_bind, run_pure, run_statements, pure]
+  · exact run_pure _ _
+
+/-- Nested encoding preserves its complete run over the cut. The premise
+ranges only over statement entries actually reached by the production run. -/
+theorem nested_cut_run (args : List RawExpr) (marks : List (Option AbiKind))
+    (sel : Option RawExpr) (μ : ElabV2.Call → ElabScope → α) (level : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (h_nestedStatements : ∀ site s sc' st' memo',
+      (nested args marks sel).reaches (fun s => k (.stmt s)) sc st memo site s sc' st' memo' →
+      WellFoundedRelation.rel (μ (.stmt s) sc') level) :
+    abiEncodeNested? C (abiKind C) (abiMemBytesWith C (fun s => ElabV2.cut μ level k (.stmt s)))
+      (elabStmtsPWith C (fun s => ElabV2.cut μ level k (.stmt s))) args marks sel sc st memo =
+    abiEncodeNested? C (abiKind C) (abiMemBytesWith C (fun s => k (.stmt s)))
+      (elabStmtsPWith C (fun s => k (.stmt s))) args marks sel sc st memo := by
+  rw [← run_nested, ← run_nested]
+  exact cut_run _ μ level k sc st memo h_nestedStatements
+
 end EncodingM
 end Solidity.ElabAgree.HoistEncodeConditional
