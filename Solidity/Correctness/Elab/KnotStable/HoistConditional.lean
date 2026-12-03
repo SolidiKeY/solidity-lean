@@ -122,4 +122,34 @@ theorem abiMemBytes_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
     | ok t => cases t <;> first | rfl | exact allocate (by simp [BytesCaptureNeeded, hs])
   | _ => exact allocate (by trivial)
 
+/-- The builtin hash arity refusal survives the outer Hoist dispatch. A user
+function with the same name is deliberately excluded by the actual scope guard. -/
+theorem keccakBadArity_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (builtin : sc.funs.all (·.1 != "keccak256") = true) (bad : args.length ≠ 1) :
+    knotF C (ElabV2.cut μ a k) (.hoist (.call "keccak256" args)) sc st memo =
+      knotF C k (.hoist (.call "keccak256" args)) sc st memo := by
+  change hoistWith C (callBodyRec C _) (.call "keccak256" args) sc st memo =
+    hoistWith C (callBodyRec C k) (.call "keccak256" args) sc st memo
+  have hh := hashBadArity_cut_run μ a k "keccak256" args sc st memo (by simpa using bad)
+  generalize callBodyRec C (ElabV2.cut μ a k) = rc at hh ⊢
+  generalize callBodyRec C k = rd at hh ⊢
+  have read_at (F : ElabScope → ElabM (SProg C × RawExpr)) :
+      (read >>= F) sc st memo = F sc sc st memo := rfl
+  have hfold : (liftM (RawExpr.call "keccak256" args).foldConst : ElabM RawExpr) =
+      pure (.call "keccak256" args) := rfl
+  unfold hoistWith
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  change ((read >>= _) : ElabM (SProg C × RawExpr)) sc st memo =
+    ((read >>= _) : ElabM (SProg C × RawExpr)) sc st memo
+  rw [read_at, read_at]
+  have hp : "keccak256".startsWith "#bytesPrefix" = false := by decide
+  have he : ("keccak256" == "erc7201") = false := by decide
+  have hn : isHashName "keccak256" = true := rfl
+  simp -zeta only [builtin, hp, he, hn, Bool.true_and, Bool.false_eq_true,
+    if_false, if_true, bind_pure]
+  exact hh
+
 end Solidity.ElabAgree.HoistConditional
