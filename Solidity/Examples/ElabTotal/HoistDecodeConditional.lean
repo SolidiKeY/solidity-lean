@@ -304,4 +304,29 @@ example (k : DecodeKnot C0) (e : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (m
   | .error "addmod: arithmetic modulo zero" => true
   | _ => false
 
+/-- Every structural arm is covered with actual knot children and concrete block traces. -/
+example (k : DecodeKnot C0) (e : RawExpr) (hs : ElabHoist.structural e = true)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C0 k
+      (fun K => hoistWith C0 {callBodyRec C0 K with
+        hoist := fun e => K (.hoist e)
+        elabStmtsP := elabStmtsPWith C0 (fun s => K (.stmt s))
+        hoistArgs := hoistArgsWith C0 (fun e => K (.hoist e))
+        hoistBinop := hoistBinopWith C0 (fun e => K (.hoist e))} e) sc st memo sites := by
+  apply decodeHoistStructuralStep_trace C0 k (callBodyRec C0) _ _ e hs sc st memo
+  · exact fun e st memo => ⟨_, .call (.hoist e) sc st memo⟩
+  · exact fun ss st memo => decodeStmts_trace C0 k sc ss st memo
+
+private def typedProbe (_ : RawExpr) : ElabM (SProg C0 × RawExpr) := do
+  modify fun (_, q) => ([("temporary", .val .bool)], q + 20)
+  modifyThe CallMemo fun m => {m with starts := ("temporary", 99) :: m.starts}
+  pure ([], .num 2)
+
+/- Type probing restores context, fresh counter and memo before the generated block. -/
+#guard match decodeTernaryTyped C0 typedProbe (fun _ => pure []) [] (.bool true)
+    (.call "f" []) (.num 1) {funs := []} ([], 7) {starts := [("kept", 3)]} with
+  | .ok ((([], .name x), ([], 8)), memo) =>
+    x == toString (Var.fresh "se" 7) && memo.starts == [("kept", 3)]
+  | _ => false
+
 end Solidity.Examples.ElabTotal.HoistDecodeConditional
