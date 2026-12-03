@@ -41,7 +41,8 @@ FIXED = [("docs/module-map.md", "docs/module-map.d", "md"),
 PIN_HELPER = pathlib.Path(__file__).resolve().parents[1] / "check-axiom-pins.mjs"
 PIN_FRAGMENT_ROOTS = ("scripts/g07-axiom-pins.d", "scripts/axiom-pins")
 AREAS = "docs/module-map"
-ROOTS = ["Solidity.lean", "SolidityExamples.lean", "Bridge/SolidityBridge.lean"]
+ROOTS = ["Solidity.lean", "SolidityExamples.lean", "Bridge/SolidityBridge.lean",
+         "Solidity/Controls/ImportFingerprint.lean"]
 JS = r"""let s="";process.stdin.setEncoding("utf8");process.stdin.on("data",c=>s+=c).on("end",()=>{
 const {dicts,compact}=JSON.parse(s),o={};for(const [p,d] of Object.entries(dicts)){
 o[p]=JSON.stringify(Object.fromEntries(Object.entries(d).sort(([a],[b])=>a.localeCompare(b))),null,compact?undefined:1)+"\n";}
