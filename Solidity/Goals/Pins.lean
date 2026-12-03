@@ -1,4 +1,5 @@
 import Solidity.Tools.GoalPins
+import Solidity.Goals.OpcodeEvalUniversal
 import Solidity.Goals.Loops
 import Solidity.Goals.PanicProvenance
 import Solidity.Goals.Taclets
@@ -70,3 +71,6 @@ import Solidity.Goals.OffCriticalPath
   124 11 178 2 23 15 30 242
   83 196 13 241 201 37 41 194
   7 190 62 119 118 196 231 147 end gp_fuel 96
+
+#goal_pin Solidity.Goals.opcodeEvalUniversal "H503" gp_bytes 187 40 184 110 41 177 150 77 89 165 207 55 175 148 200 18
+  59 12 129 166 102 93 94 28 163 212 31 51 193 218 60 203 end gp_fuel 96

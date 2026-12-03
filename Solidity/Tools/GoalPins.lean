@@ -1163,7 +1163,7 @@ private abbrev Fed (env : Environment) (fuel : Nat) (task : Task)
           simp [hl] at hh⟩
       | some header => do
         let start := (Encoding.number header.length ++ header).foldl push initial
-        let rec children (tasks : List Task) (s : α) : StateM (State env)
+        let rec @[specialize] children (tasks : List Task) (s : α) : StateM (State env)
             { result : Except Error α // ∀ trees bs,
               collect (tasks.map (derive env fuel)) = .ok trees →
               EncodingV2.forestBytes trees = some bs → result = .ok (bs.foldl push s) } := do
