@@ -74,4 +74,98 @@ example (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo)
   rw [h]
   rfl
 
+
+private def recoverKnot (expectedBytes : String) : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)
+  | .hoist (.call "abi.encode" [.num 1, .num 2, .num 3, .num 4]) => pure ([], .num 7)
+  | .stmt (.declMemory (.named "bytes") _ (some (.num 7))) => pure []
+  | .stmt (.decl (.named "address") _ (some (.field (.name bytes) "#ecrecover"))) =>
+    if bytes == expectedBytes then pure [] else throw "wrong capture name"
+  | .hoist _ => throw "wrong encoded request"
+  | .stmt _ => throw "wrong generated declaration"
+  | .callRet .. => throw "unexpected call"
+
+/-- The actual ecrecover callback record requests the encoded tuple and both
+correctly typed declarations; it allocates mv before se and retains the memo. -/
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hashWithKnot C (ElabV2.cut (fun _ _ => (0 : Nat)) 1 (recoverKnot C (toString (Var.fresh "mv" st.2))))
+      "ecrecover" [.num 1, .num 2, .num 3, .num 4] sc st memo =
+      .ok ((([], .name (toString (Var.fresh "se" (st.2 + 1)))),
+        (st.1, st.2 + 2)), memo) := by
+  rw [hashEcrecover_cut_run C (fun _ _ => (0 : Nat)) 1 (recoverKnot C (toString (Var.fresh "mv" st.2)))
+    sc st memo (.num 1) (.num 2) (.num 3) (.num 4)
+    (Nat.zero_lt_succ 0) (by intros; exact Nat.zero_lt_succ 0)
+    (by intros; exact Nat.zero_lt_succ 0)]
+  have hs : recoverKnot C (toString (Var.fresh "mv" st.2))
+      (.stmt (.decl (.named "address") (toString (Var.fresh "se" (st.2 + 1)))
+        (some (.field (.name (toString (Var.fresh "mv" st.2))) "#ecrecover")))) = pure [] := by
+    simp only [recoverKnot, BEq.rfl, ↓reduceIte]
+  change (do
+    let R ← elabStmtsPWith C
+      (fun s => recoverKnot C (toString (Var.fresh "mv" st.2)) (.stmt s))
+      [.decl (.named "address") (toString (Var.fresh "se" (st.2 + 1)))
+        (some (.field (.name (toString (Var.fresh "mv" st.2))) "#ecrecover"))]
+    pure (R, RawExpr.name (toString (Var.fresh "se" (st.2 + 1)))))
+    sc (st.1, st.2 + 2) memo = _
+  simp only [elabStmtsPWith, hs, pure_bind]
+  rfl
+
+/-- A failing ABI request needs neither a byte nor result decrease. This
+pins the error boundary before either fresh name can be allocated. -/
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (a b c d : RawExpr) :
+    hashWithKnot C (ElabV2.cut (fun _ _ => (0 : Nat)) 1
+      (fun i => (throw "encode failed" : ElabM (ElabV2.Call.Res C i))))
+      "ecrecover" [a,b,c,d] sc st memo = .error "encode failed" := by
+  rw [hashEcrecover_cut_run C (fun _ _ => (0 : Nat)) 1
+    (fun i => (throw "encode failed" : ElabM (ElabV2.Call.Res C i)))
+    sc st memo a b c d (Nat.zero_lt_succ 0)
+    (by intros out stH memoH h; cases h)
+    (by intros out stH memoH h; cases h)]
+  change hoistHashWith C (hoistWithCallbacks C _ _ _) _ _ _ _ _ _ _ = _
+  simp only [hoistHashWith, BEq.rfl, ↓reduceIte, hoistWithCallbacks,
+    ElabHoist.namedStructural_call]
+  rfl
+
+
+private def recoverFailureKnot (atBytes : Bool) :
+    ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)
+  | .hoist (.call "abi.encode" [.num 1, .num 2, .num 3, .num 4]) => pure ([], .num 7)
+  | .stmt (.declMemory (.named "bytes") _ (some (.num 7))) =>
+    if atBytes then throw "capture failed" else pure []
+  | .stmt (.decl (.named "address") _ (some (.field (.name _) "#ecrecover"))) =>
+    throw "result failed"
+  | .hoist _ => throw "wrong encoded request"
+  | .stmt _ => throw "wrong generated declaration"
+  | .callRet .. => throw "unexpected call"
+
+private def beforeResult : ElabV2.Call → ElabScope → Nat
+  | .hoist _, _ | .stmt (.declMemory ..), _ => 0
+  | _, _ => 1
+
+/-- Byte failure makes the result decrease unnecessary: this measure would
+refuse every result declaration, but the original capture error wins. -/
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hashWithKnot C (ElabV2.cut beforeResult 1 (recoverFailureKnot C true))
+      "ecrecover" [.num 1, .num 2, .num 3, .num 4] sc st memo =
+      .error "capture failed" := by
+  rw [hashEcrecover_cut_run C beforeResult 1 (recoverFailureKnot C true)
+    sc st memo (.num 1) (.num 2) (.num 3) (.num 4)
+    (Nat.zero_lt_succ 0) (by intros; exact Nat.zero_lt_succ 0)
+    (by
+      intro out stH memoH hh bytes stB memoB hb
+      cases hh
+      cases hb)]
+  rfl
+
+/-- Failure of the generated address declaration remains the returned error
+when the request is below the cut, after both allocations have been reached. -/
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hashWithKnot C (ElabV2.cut (fun _ _ => (0 : Nat)) 1 (recoverFailureKnot C false))
+      "ecrecover" [.num 1, .num 2, .num 3, .num 4] sc st memo =
+      .error "result failed" := by
+  rw [hashEcrecover_cut_run C (fun _ _ => (0 : Nat)) 1 (recoverFailureKnot C false)
+    sc st memo (.num 1) (.num 2) (.num 3) (.num 4)
+    (Nat.zero_lt_succ 0) (by intros; exact Nat.zero_lt_succ 0)
+    (by intros; exact Nat.zero_lt_succ 0)]
+  rfl
+
 end Solidity.Examples.ElabTotal.HoistHashConditional
