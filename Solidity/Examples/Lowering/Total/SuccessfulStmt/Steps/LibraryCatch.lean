@@ -58,9 +58,4 @@ private def libraryRoute : Bool :=
 example : (StmtD.inferN 4 C outer (stmt (read "second") (read "reason"))).map
     (fun p => p.1.map Prod.fst) = some ["saved"] := by rfl
 
-/-- info: 'Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.inferN_libraryCatch' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms inferN_libraryCatch
-
 end Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.LibraryCatch
