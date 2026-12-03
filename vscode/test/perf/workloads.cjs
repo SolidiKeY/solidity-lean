@@ -157,6 +157,47 @@ function literal(parameter,value){
   assert.ok(n?.nodeType==='Literal'&&n.kind==='number'&&!n.subdenomination&&/^(0|[1-9][0-9]*)$/.test(n.value),'direct literal binding required');
   const v=sign*BigInt(n.value),limit=1n<<BigInt(bits-(m[1]==='int'?1:0));assert.ok(v>=(m[1]==='int'?-limit:0n)&&v<limit,'integer bound');return {type:m[1],value:String(v)};
 }
+// No v1 ledger-prestate interface exists. Literal operation operands and
+// synthetic transport zeros cannot authenticate funding or balances. Inspect
+// original bodies, internal callees and modifiers before producing any model
+// state; opaque dispatch/assembly cannot establish ledger independence either.
+function refuseLedger(index,fn,input,reason,node=fn){
+  const origin=index.origins.get(node);throw Object.assign(new Error('Unmet workload prerequisites: unknown ledger state ('+reason+')'),{code:'UNMET_FUNCTIONAL_PREREQUISITES',missing:[{input,reason:'unknown ledger state',detail:reason,sourceUri:origin?.uri,sourceHash:origin?.text===undefined?undefined:corpus.sha256(origin.text),declarationId:fn.id,nodeId:node.id,src:node.src,range:index.nodeRange(node)}]});
+}
+function assertLedgerIndependent(index,fn,input){
+  const visited=new Set();
+  const refuse=(node,reason)=>refuseLedger(index,fn,input,reason,node);
+  const safeBuiltins=new Set(['require','assert','revert','keccak256','sha256','ripemd160','ecrecover','addmod','mulmod','blockhash','gasleft']);
+  function visit(scope){
+    if(visited.has(scope))return;visited.add(scope);
+    if(!scope.body)refuse(scope,'missing callable body');
+    if(scope.stateMutability==='payable')refuse(scope,'payable original operation');
+    if(scope.virtual||scope.overrides)refuse(scope,'unsupported virtual or override dispatch');
+    for(const modifier of scope.modifiers||[]){
+      const target=index.declarations.get(modifier.modifierName?.referencedDeclaration);
+      if(target?.nodeType!=='ModifierDefinition')refuse(scope,'unresolved modifier effects');
+      visit(target);
+    }
+    // Include modifier invocation arguments, not just the callable body.
+    const nodes=index.allNodes.filter(n=>contains(index,scope,n));
+    for(const n of nodes){
+      if(n.nodeType==='InlineAssembly'||n.nodeType==='NewExpression')refuse(n,'opaque assembly or deployment effects');
+      if(n.nodeType==='FunctionCallOptions')refuse(n,'unsupported call options or monetary operand');
+      if(n.nodeType==='MemberAccess'&&(['balance','transfer','send','call','callcode','delegatecall','staticcall'].includes(n.memberName)||(n.memberName==='value'&&n.expression?.name==='msg')))refuse(n,'monetary or external account operation '+n.memberName);
+      }
+    for(const n of nodes){
+      if(n.nodeType!=='FunctionCall'||['typeConversion','structConstructorCall'].includes(n.kind))continue;
+      const expression=n.expression;
+      const builtinId=expression?.referencedDeclaration;
+      const builtinReference=Number.isSafeInteger(builtinId)&&(builtinId<0||(builtinId>=0xffff0000&&builtinId<=0xffffffff));
+      if(expression?.nodeType==='Identifier'&&safeBuiltins.has(expression.name)&&builtinReference&&!index.declarations.has(builtinId)&&expression.typeDescriptions?.typeIdentifier?.startsWith('t_function_'+expression.name+'_'))continue;
+      const target=index.declarations.get(expression?.referencedDeclaration);
+      if(expression?.nodeType!=='Identifier'||target?.nodeType!=='FunctionDefinition')refuse(n,'unresolved or external call effects');
+      visit(target);
+    }
+  }
+  visit(fn);
+}
 // Caller supplies the actual compiler/LSP index, never hand-authored name links.
 // This checks its complete source snapshots against the authenticated closure.
 // Every scenario parameter must flow directly to an original operation argument.
@@ -171,6 +212,8 @@ function bindWorkload(selection,index){
   assert.deepEqual([...seen].sort(),[...closure.values()].map(s=>pathToFileURL(s.file).href).sort(),'compiler closure substitution');
   const resolve=r=>resolveNode(index,r,closure),fn=resolve(row.scenario.definition),call=resolve(row.scenario.call),owner=index.parents.get(fn);
   assert.equal(fn.nodeType,'FunctionDefinition');assert.ok(fn.body,'scenario callable body required');
+  if(fn.stateMutability==='payable')refuseLedger(index,fn,row.input,'payable scenario');
+  if(fn.virtual||fn.overrides)refuseLedger(index,fn,row.input,'unsupported scenario virtual or override dispatch');
   assert.ok(!fn.modifiers?.length,'scenario modifiers unsupported');
   assert.ok(fn.body.statements?.length&&fn.body.statements.every(s=>s.nodeType==='ExpressionStatement'&&s.expression?.nodeType==='FunctionCall'),'only straight-line original operation calls supported');
   assert.equal(owner?.name,row.scenario.contract,'scenario contract');assert.equal(signature(fn),row.scenario.signature,'scenario overload');
@@ -179,6 +222,8 @@ function bindWorkload(selection,index){
   assert.ok(!contains(index,fn,call),'recursive scenario binding refused');
   const statement=index.parents.get(call),callerBody=index.parents.get(statement),caller=index.parents.get(callerBody);
   assert.ok(statement?.nodeType==='ExpressionStatement'&&statement.expression===call&&callerBody?.nodeType==='Block'&&caller?.nodeType==='FunctionDefinition'&&caller.body===callerBody&&callerBody.statements.length===1&&!caller.modifiers?.length,'literal binding requires a direct modifier-free caller statement');
+  if(caller.stateMutability==='payable')refuseLedger(index,caller,row.input,'payable literal caller');
+  if(caller.virtual||caller.overrides)refuseLedger(index,caller,row.input,'unsupported literal caller virtual or override dispatch');
   const params=fn.parameters.parameters;assert.ok(params.length,'literal-bound scenario parameters required');
   const arguments_=params.map((p,i)=>{assert.ok(p.name&&index.nameRange(p),'visible parameter declaration required');return {...literal(p,call.arguments[i]),modelName:'p'+i,sourceName:p.name,sourceType:p.typeDescriptions.typeString,paramIndex:i};});
   const used=new Set(),operations=new Set();
@@ -186,6 +231,7 @@ function bindWorkload(selection,index){
     const target=resolve(link.definition),operation=resolve(link.call),parameter=resolve(link.scenarioParameter);
     assert.equal(target.nodeType,'FunctionDefinition');assert.ok(target.body&&target.body.statements?.length,'original callable body required');
     assert.equal(index.parents.get(target)?.name,link.contract,'original contract');assert.equal(signature(target),link.signature,'original overload');
+    assertLedgerIndependent(index,target,row.input);
     assert.equal(operation.nodeType,'FunctionCall');assert.equal(operation.expression?.referencedDeclaration,target.id,'original declaration binding');
     assert.ok(fn.body.statements.some(s=>s.expression===operation),'operation must be a direct scenario statement');
     operations.add(operation);
@@ -203,4 +249,5 @@ function bindWorkload(selection,index){
   assert.equal(operations.size,fn.body.statements.length,'unreviewed or dummy scenario calls');
   return {fn,call,parent:owner,signature:signature(fn),arguments:arguments_,selection};
 }
-module.exports={discoverWorkloads,selectWorkloads,bindWorkload};
+// The structural effect check alone is not authenticated workload admission.
+module.exports={discoverWorkloads,selectWorkloads,bindWorkload,assertLedgerIndependent};
