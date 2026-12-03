@@ -12,7 +12,7 @@ function view(rpc,uri,text,point){
   function document(key,value,owned=false){
     const doc={uri:{toString:()=>key},version:1,isClosed:false,getText:()=>value,
       offsetAt:p=>language.offset(value,p),positionAt:n=>language.position(value,n),
-      lineAt:line=>({range:{start:{line,character:0},end:{line,character:value.split('\n')[line].replace(/\r$/,'').length}}})};
+      lineAt:line=>({range:{start:{line,character:0},end:{line,character:value.split(/\r\n|\r|\n/)[line].length}}})};
     const record={doc,owned,update(next,version){assert.ok(!doc.isClosed&&Number.isSafeInteger(version)&&version>doc.version,'document version must increase');value=next;doc.version=version;}};
     records.set(key,record);documents.push(doc);return doc;
   }
@@ -62,7 +62,7 @@ function assertViewEvidence(shown,expected,text){
   assert.deepEqual(shown.tree[4],expected.storage,'Tree storage matches source-backed evidence');
   const lines=new Map();
   for(const a of expected.annotations){const values=lines.get(a.line)||[];values.push(a.text);lines.set(a.line,values);}
-  const sourceLines=text.split('\n');
+  const sourceLines=text.split(/\r\n|\r|\n/);
   const decorations=[...lines].map(([line,values])=>({
     range:{start:{line,character:0},end:{line,character:sourceLines[line].length}},
     renderOptions:{after:{contentText:values.join('; ')}}

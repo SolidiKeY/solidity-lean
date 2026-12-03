@@ -89,9 +89,10 @@ test('address zero, one and max160 are bounded but remain refused without truthf
     await assert.rejects(()=>record(f)); // the actual compiler itself rejects these casts
   }
 });
-for(const inherited of [false,true])test('real LSP and workload view preserve URI/version ownership and edited-snapshot refusal'+(inherited?' through imported inheritance':''),async t=>{
+for(const [inherited,eol] of [[false,'\n'],[true,'\n'],[true,'\r\n'],[true,'\r']])test('real LSP and workload view preserve URI/version ownership and edited-snapshot refusal'+(inherited?' through imported inheritance '+JSON.stringify(eol):''),async t=>{
   const f=fixture(t);
   if(inherited){f.text=f.text.replace('contract Caller { SimpleStorage target;','contract Caller is SimpleStorage {').replace('target.set(x)','set(x)');fs.writeFileSync(f.source,f.text);}
+  if(eol!=='\n'){f.text=(f.text+'\n').replaceAll('\n',eol);fs.writeFileSync(f.source,f.text);}
   const r=await record(f),s=selection(f,r.row);
   const {PassThrough}=require('node:stream'),{startServer}=require('../../src/lsp-server.cjs'),{RpcPeer}=require('../../src/rpc.cjs');
   const incoming=new PassThrough(),outgoing=new PassThrough(),server=startServer(incoming,outgoing),rpc=new RpcPeer(outgoing,incoming);
@@ -111,6 +112,7 @@ for(const inherited of [false,true])test('real LSP and workload view preserve UR
     if(inherited)assert.equal(server.service.docs.has(pathToFileURL(path.join(f.perf,'fixtures/SimpleStorage.sol')).href),false);
     const shown=await ui.show();assertWorkloadViewEvidence(shown,viewEvidence(doc.index,bound.fn,report.results[0]),f.text,bound);
     if(inherited){
+      assert.equal(shown.decorations[0].range.end.character,f.text.split(eol)[1].length,'decoration range excludes the actual line terminator');
       const dependency=path.join(f.perf,'fixtures/SimpleStorage.sol'),dependencyUri=pathToFileURL(dependency).href,original=fs.readFileSync(dependency,'utf8');
       assert.equal(server.service.docs.has(dependencyUri),true,'view opens the actual imported declaration document');
       const originalDefinition=await request('textDocument/definition',{textDocument:{uri,version:1},position:r.index.nameRange(r.operation.expression).start});assert.equal(originalDefinition.uri,dependencyUri);assert.deepEqual(originalDefinition.range,r.index.nameRange(r.original));
