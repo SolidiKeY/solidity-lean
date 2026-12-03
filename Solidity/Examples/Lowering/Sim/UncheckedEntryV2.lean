@@ -120,19 +120,18 @@ private def captureState (versioned : Bool) (n : Nat) (raw := [assignment]) (occ
     (SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx p).map (fun _ => st.2)
 private def capturePair (n : Nat) (raw := [assignment]) : Bool :=
   match captureState false n raw, captureState true n raw with | .ok 0, .ok 0 => true | _, _ => false
-#guard capturePair 256
-#guard capturePair 8
+#guard [256, 8].all capturePair
 private def literalAssignment : RawStmt := .assign (.name "z") (.binop .add (.name "a") (.num 1))
-#guard capturePair 8 [literalAssignment]
 private def declaration : RawStmt := .decl (.named "int8") "w" (some arithmetic)
-#guard capturePair 8 [declaration]
+private def powerAssignment : RawStmt := .assign (.name "z") (.binop .pow (.name "a") (.num 2))
+#guard [[literalAssignment], [declaration], [powerAssignment],
+  [.decl (.named "int8") "w" (some (.binop .pow (.name "a") (.num 2)))]].all (fun ss : List RawStmt => capturePair 8 ss)
 #guard (match captureState true 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false,
   captureState false 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false with
   | .ok actual, .ok expected => actual == expected
   | _, _ => false)
 
-#guard capturePair 8 [.block [assignment]]
-#guard capturePair 8 [.ite (.bool true) [assignment] []]
+#guard [[.block [assignment]], [.ite (.bool true) [assignment] []]].all (fun ss : List RawStmt => capturePair 8 ss)
 
 -- Public helper export has no width, canonicality or admission premise.
 #check @updateStmt_context
@@ -177,6 +176,8 @@ private def execute (unc : Bool) (p : PrimTy) (width : Nat) (av bv : Int) (body 
       (t := .val p) operandA).push (t := .val p) (PrimTy.dflt p)
     pure (code.runF 200 initial).halt?
 
+private def succeeds (r : Except String (Option THalt)) : Bool := match r with | .ok none => true | _ => false
+
 private def expectZ (n : Int) : RawStmt :=
   .require (.binop .eqB (.name "z")
     (if n < 0 then .unop .neg (.num n.natAbs) else .num n.toNat))
@@ -185,46 +186,42 @@ private def compound (op : BinOp) (expected : Int) : List RawStmt :=
   [.assign (.name "z") (.name "a"), .opAssign op (.name "z") (.name "b"), expectZ expected]
 
 -- Original explicit wrapping still truncates after preserving legacy captures.
-#guard (match execute true .int 256 (2^255-1) 1
-  [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), expectZ (-(2^255))]
-  with | .ok none => true | _ => false)
-#guard (match execute true .uint 8 255 1
-  [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), expectZ 0]
-  with | .ok none => true | _ => false)
+#guard succeeds (execute true .int 256 (2^255-1) 1
+  [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), expectZ (-(2^255))])
+#guard succeeds (execute true .uint 8 255 1
+  [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), expectZ 0])
 
-#guard (match execute true .int 8 127 1 [declaration, .assign (.name "z") (.name "w"), expectZ (-128)] [] {} true
-  with | .ok none => true | _ => false)
-#guard (match execute true .int 8 127 1 [assignment, expectZ (-128)] [] {} true
-  with | .ok none => true | _ => false)
-#guard (match execute true .int 8 127 1 [literalAssignment, expectZ (-128)] [] {} true
-  with | .ok none => true | _ => false)
-#guard (match execute true .int 256 (2^255-1) 1 [assignment, expectZ (-(2^255))]
-  with | .ok none => true | _ => false)
-#guard (match execute true .int 8 127 1 [assignment, expectZ (-128)] [] {} false (some 256)
-  with | .ok none => true | _ => false)
+#guard succeeds (execute true .int 8 127 1 [declaration, .assign (.name "z") (.name "w"), expectZ (-128)] [] {} true)
+#guard succeeds (execute true .int 8 127 1 [assignment, expectZ (-128)] [] {} true)
+#guard succeeds (execute true .int 8 127 1 [literalAssignment, expectZ (-128)] [] {} true)
+#guard succeeds (execute true .int 256 (2^255-1) 1 [assignment, expectZ (-(2^255))])
+#guard succeeds (execute true .int 8 127 1 [assignment, expectZ (-128)] [] {} false (some 256))
+
+#guard [false, true].all fun v => match captureState v 256 [.decl (.named "int256") "w" (some (.binop .pow (.num 2) (.num 255)))] with | .error e => e == "a uint where a int is expected" | _ => false
+#guard [PrimTy.int, .uint].all fun p => succeeds (execute true p 8 16 0 [powerAssignment, expectZ 0] [] {} true)
+#guard succeeds (execute true .int 256 (-1) 0 [.assign (.name "z") (.binop .pow (.name "a") (.num (2^256-1))), expectZ (-1)] [] {} true)
+#guard (match execute false .int 8 16 0 [powerAssignment] with | .ok (some .revert) => true | _ => false)
+#guard (match execute true .int 8 16 0 [.checked .checking [powerAssignment]] with | .ok (some .panic) => true | _ => false)
 
 -- An aliased read distinguishes the two supported operand schedules.
 private def scheduled : RawStmt := .assign (.name "z")
   (.binop .add (.incDec .postInc (.name "a")) (.name "a"))
-#guard (match execute true .int 256 5 0 [scheduled, expectZ 10] with | .ok none => true | _ => false)
-#guard (match execute true .int 256 5 0 [scheduled, expectZ 11] [] .viaIR with | .ok none => true | _ => false)
+#guard succeeds (execute true .int 256 5 0 [scheduled, expectZ 10])
+#guard succeeds (execute true .int 256 5 0 [scheduled, expectZ 11] [] .viaIR)
 
 -- Exact intrinsic outcomes from the actual versioned producer.
-#guard (match execute false .uint 256 2 3 [assignment, expectZ 5] with | .ok (none) => true | _ => false)
-#guard (match execute true .uint 256 2 3 [assignment, expectZ 5] with | .ok (none) => true | _ => false)
+#guard [false, true].all fun unc => succeeds (execute unc .uint 256 2 3 [assignment, expectZ 5])
 #guard (match execute false .uint 256 (2^256-1) 1 [assignment] with | .ok (some .revert) => true | _ => false)
-#guard (match execute true .uint 256 (2^256-1) 1 [assignment, expectZ 0] with | .ok (none) => true | _ => false)
+#guard succeeds (execute true .uint 256 (2^256-1) 1 [assignment, expectZ 0])
 #guard (match execute true .uint 256 (2^256-1) 1 [.checked .checking [assignment]] with | .ok (some .panic) => true | _ => false)
-#guard (match execute true .uint 8 255 1 [assignment, expectZ 0] with | .ok (none) => true | _ => false)
+#guard succeeds (execute true .uint 8 255 1 [assignment, expectZ 0])
 #guard (match execute false .uint 8 255 1 [assignment] with | .ok (some .revert) => true | _ => false)
-#guard (match execute true .uint 8 255 1 [.assign (.name "z") (.name "a"),
-  .opAssign .add (.name "z") (.name "b"), expectZ 0] with | .ok (none) => true | _ => false)
+#guard succeeds (execute true .uint 8 255 1 [.assign (.name "z") (.name "a"),
+  .opAssign .add (.name "z") (.name "b"), expectZ 0])
 
 -- Signed wide loop admission: no synthetic statement prelude is allowed.
-#guard (match execute false .int 256 1 2
-  [.loop {} (.binop .lt arithmetic (.num 0)) []] with | .ok (none) => true | _ => false)
-#guard (match execute true .int 256 1 2
-  [.loop {} (.binop .lt arithmetic (.num 0)) []] with | .ok (none) => true | _ => false)
+#guard [false, true].all fun unc => succeeds (execute unc .int 256 1 2
+  [.loop {} (.binop .lt arithmetic (.num 0)) []])
 -- Preserve the index before the assigned increment changes z.
 private def aliasIncrement : List RawStmt :=
   [.declMemory (.array (.named "uint8")) "xs"
@@ -233,36 +230,32 @@ private def aliasIncrement : List RawStmt :=
    .assignIncDec (.name "z") .postInc (.index (.name "xs") (.name "z")),
    expectZ 1,
    .require (.binop .eqB (.index (.name "xs") (.num 0)) (.num 2))]
-#guard (match execute true .uint 8 0 0 aliasIncrement with | .ok (none) => true | _ => false)
-#guard (match execute true .uint 8 5 2 [.assign (.name "z") (.name "a"),
-  .opAssign .div (.name "z") (.name "b"), expectZ 2] with | .ok (none) => true | _ => false)
+#guard succeeds (execute true .uint 8 0 0 aliasIncrement)
+#guard succeeds (execute true .uint 8 5 2 [.assign (.name "z") (.name "a"),
+  .opAssign .div (.name "z") (.name "b"), expectZ 2])
 #guard (match execute true .uint 8 5 0 [.assign (.name "z") (.name "a"),
   .opAssign .div (.name "z") (.name "b")] with | .ok (some .revert) => true | _ => false)
 
-#guard (match execute true .int 256 (2^255-1) 1
+#guard succeeds (execute true .int 256 (2^255-1) 1
     [.loop {} (.binop .lt arithmetic (.num 0))
-      [.assign (.name "z") (.num 1), .brk], expectZ 1] with
-  | .ok none => true | _ => false)
+      [.assign (.name "z") (.num 1), .brk], expectZ 1])
 
 -- These full-pipeline checks replace the earlier isolated wrapping/bump probes.
-#guard (match execute true .uint 8 0 1 (compound .sub 255) with | .ok none => true | _ => false)
-#guard (match execute true .uint 8 128 2 (compound .mul 0) with | .ok none => true | _ => false)
-#guard (match execute true .int 8 127 1 (compound .add (-128)) with | .ok none => true | _ => false)
-#guard (match execute true .int 8 (-128) (-1) (compound .div (-128)) with | .ok none => true | _ => false)
-#guard (match execute true .int 256 (-(2^255)) (-1) (compound .div (-(2^255))) with | .ok none => true | _ => false)
+#guard [(0, 1, BinOp.sub, 255), (128, 2, BinOp.mul, 0)].all fun (a, b, op, z) => succeeds (execute true .uint 8 a b (compound op z))
+#guard [(127, 1, BinOp.add), (-128, -1, BinOp.div)].all fun (a, b, op) => succeeds (execute true .int 8 a b (compound op (-128)))
+#guard succeeds (execute true .int 256 (-(2^255)) (-1) (compound .div (-(2^255))))
 #guard (match execute true .int 8 1 0
     [.assign (.name "z") (.name "a"), .opAssign .div (.name "z") (.name "b")] with | .ok (some .revert) => true | _ => false)
-#guard (match execute true .uint 8 255 0 [.assign (.name "z") (.name "a"),
-  .assignIncDec (.name "z") .postInc (.name "z"), expectZ 255] with | .ok none => true | _ => false)
-#guard (match execute true .uint 8 255 0 [.assign (.name "z") (.name "a"),
-  .assignIncDec (.name "z") .preInc (.name "z"), expectZ 0] with | .ok none => true | _ => false)
-#guard (match execute true .uint 8 255 0 [.assignIncDec (.name "z") .postInc (.name "a"),
-  expectZ 255, .require (.binop .eqB (.name "a") (.num 0))] with | .ok none => true | _ => false)
+#guard succeeds (execute true .uint 8 255 0 [.assign (.name "z") (.name "a"),
+  .assignIncDec (.name "z") .postInc (.name "z"), expectZ 255])
+#guard succeeds (execute true .uint 8 255 0 [.assign (.name "z") (.name "a"),
+  .assignIncDec (.name "z") .preInc (.name "z"), expectZ 0])
+#guard succeeds (execute true .uint 8 255 0 [.assignIncDec (.name "z") .postInc (.name "a"),
+  expectZ 255, .require (.binop .eqB (.name "a") (.num 0))])
 
-
-#guard (match execute true .uint 8 255 1
+#guard succeeds (execute true .uint 8 255 1
     [.assign (.name "z") (.binop .add (.incDec .postInc (.name "a")) (.name "b")),
-     expectZ 0, .require (.binop .eqB (.name "a") (.num 0))] with | .ok none => true | _ => false)
+     expectZ 0, .require (.binop .eqB (.name "a") (.num 0))])
 #guard (match execute true .int 256 1 2
     [.loop {} (.binop .lt (.binop .add (.call "int" [.name "a"]) (.name "b")) (.num 0)) []] with
   | .error msg => msg.endsWith "and is evaluated again each iteration" | _ => false)

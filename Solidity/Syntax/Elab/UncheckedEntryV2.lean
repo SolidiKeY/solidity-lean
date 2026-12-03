@@ -215,12 +215,9 @@ def mapCapture (f : (Γ : NCtx) → (p : PrimTy) → Val C Γ.ctx p → Val C Γ
 
 theorem mapCapture_default (pre : SProg C) :
     mapCapture (fun _ _ v => v) true pre = pre := by
-  cases pre with
-  | nil => rfl
-  | cons s rest =>
-    rcases s with ⟨Γ, Δ, stmt⟩
-    cases stmt <;> try rfl
-    case declLocal p x init => cases init <;> rfl
+  rcases pre with _ | ⟨⟨Γ, Δ, stmt⟩, rest⟩ <;> try rfl
+  cases stmt <;> try rfl
+  case declLocal p x init => cases init <;> rfl
 
 /-- The action runs before the pure output transformation. -/
 def captureMapped (f : (Γ : NCtx) → (p : PrimTy) → Val C Γ.ctx p → Val C Γ.ctx p)
@@ -277,9 +274,8 @@ private theorem decl_initializer_chain (Γ : NCtx) (p : PrimTy) (x : Var)
   cases hp : (SStmt.of Γ (.declLocal p x (some v))).place ns Δ with
   | error err => simp only [SProg.chain, hp, bind, Except.bind] at h; cases h
   | ok r =>
-    obtain ⟨r', hp', hc, hn⟩ := decl_initializer_place Γ p x v w ns Δ r hp
     rcases r with ⟨Δ₁, s₁⟩
-    rcases r' with ⟨Δ₂, s₂⟩
+    obtain ⟨⟨Δ₂, s₂⟩, hp', hc, hn⟩ := decl_initializer_place Γ p x v w ns Δ ⟨Δ₁, s₁⟩ hp
     dsimp at hc hn
     subst Δ₂
     cases ht : SProg.chain (s₁.outNames ns) Δ₁ rest with
@@ -297,15 +293,10 @@ theorem mapCapture_chain
     (h : SProg.chain ns Δ pre = .ok out) :
     ∃ code : Prog C Δ out.1,
       SProg.chain ns Δ (mapCapture f true pre) = .ok ⟨out.1, code⟩ := by
-  cases pre with
-  | nil => exact ⟨out.2, h⟩
-  | cons s rest =>
-    rcases s with ⟨Γ, Δ', stmt⟩
-    cases stmt <;> try exact ⟨out.2, h⟩
-    case declLocal p x init =>
-      cases init with
-      | none => exact ⟨out.2, h⟩
-      | some v => exact decl_initializer_chain Γ p x v (f Γ p v) ns Δ rest out h
+  rcases pre with _ | ⟨⟨Γ, Δ', stmt⟩, rest⟩ <;> try exact ⟨out.2, h⟩
+  cases stmt <;> try exact ⟨out.2, h⟩
+  case declLocal p x init =>
+    cases init <;> first | exact ⟨out.2, h⟩ | exact decl_initializer_chain _ _ _ _ _ _ _ _ _ h
 end Placement
 
 end CaptureMap
@@ -374,12 +365,27 @@ private partial def callUnchecked (f : String) (args : List RawExpr)
     f args res resW targets ctor resNew selfFrame
 end
 
+/-- Retain signed power's unit-magnitude shortcut and unsigned exponent. -/
+def wrappingSignedPower {C : Contract} {Γ : Ctx} (n : Nat) (a : Val C Γ .int) (b : Val C Γ .uint) : Val C Γ .int :=
+  let m := Val.signedMagnitude a
+  let power := match Val.magnitudePower m b with
+    | .ternary c t _ => .ternary c t (.binop .powW rfl rfl m b)
+    | v => v
+  signedWord n (.ternary (Val.powerNegative a b)
+    (.binop .subW rfl rfl (.simple (.lit 0 (by decide))) power) power)
+
 /-- Repair only a typed root operation; operands and their evaluation order are retained. -/
 private def rootValue {Γ : Ctx} (n : Nat) : {p : PrimTy} → Val C Γ p → Val C Γ p
   | _, .binop .add h hq a b => hq ▸ (wrappingValue n .add _ a b).getD (.binop .add h rfl a b)
   | _, .binop .sub h hq a b => hq ▸ (wrappingValue n .sub _ a b).getD (.binop .sub h rfl a b)
   | _, .binop .mul h hq a b => hq ▸ (wrappingValue n .mul _ a b).getD (.binop .mul h rfl a b)
+  | _, .binop (p := .uint) .pow _ hq a b => hq ▸ lowWord n (.binop .powW rfl rfl a b)
+  | .int, .ternary (.ternary (.binop .and _ _ (.binop (p := .int) .lt _ _ a _)
+      (.binop (p := .uint) .eqB _ _ (.binop (p := .uint) .mod _ _ b _) _)) _ _) _ _ => wrappingSignedPower n a b
   | _, v => v
+
+private theorem rootValue_signedPower {Γ : Ctx} (n : Nat) (a : Val C Γ .int) (b : Val C Γ .uint) :
+    rootValue C n (Val.checkedSignedPower a b) = wrappingSignedPower n a b := rfl
 
 /-- Keep every statement and guard; change only a write or declaration's root arithmetic value. -/
 def mapAssignment (n : Nat) : SStmt C → SStmt C
@@ -416,7 +422,7 @@ private def entryStmt (s : RawStmt) : ElabM (SProg C) :=
   | .assign (.name _) (r@(.binop op a b)) | .decl _ _ (some (r@(.binop op a b))) =>
     let atomic := (a matches .name _ | .num _) && (b matches .name _ | .num _)
     if atomic && (op matches .addW | .subW | .mulW | .powW) then Solidity.elabStmtP C s
-    else if atomic && (op matches .add | .sub | .mul) then assignmentMapped C r (Solidity.elabStmtP C s)
+    else if atomic && (op matches .add | .sub | .mul | .pow) then assignmentMapped C r (Solidity.elabStmtP C s)
     else elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
   | _ => elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
 
