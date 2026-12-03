@@ -689,4 +689,52 @@ theorem noSuccessfulRun_thenLegacy {E R M k Γ Θ Δ} {G : Source.Glob E} {F : S
         rw [observed]
         rfl
 
+/-- Refusal after a legacy segment comes from the actual normal continuation,
+with the identical receipt and complete final state at the predecessor horizon. -/
+theorem thenLegacy_refusal_iff {E R M k Γ Θ Δ} (G : Source.Glob E) (F : Source.Fr)
+    (n nps : Nat) (ph : Option (Source.Ph E))
+    (first : Source.RItems E R M k Γ Θ) (rest : LoopExhaustionReference.Items E R M k Θ Δ)
+    (locals : Source.Locals E.layout Γ)
+    (state finalState : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) (path : List Nat)
+    (receipt : LoopExhaustionReference.Refusal E) :
+    LoopExhaustionReference.run G F (n + 1) nps ph (.thenLegacy first rest)
+      locals state plan known path = (.error (.refused receipt), finalState) ↔
+    ∃ next middle,
+      (Source.execItems G F n nps ph first locals plan known).run state =
+        (.ok (.normal next), middle) ∧
+      LoopExhaustionReference.run G F n nps ph rest next middle plan known (path ++ [1]) =
+        (.error (.refused receipt), finalState) := by
+  constructor
+  · intro refused
+    cases observed : (Source.execItems G F n nps ph first locals plan known).run state with
+    | mk result middle =>
+      cases result with
+      | error why =>
+        simp only [LoopExhaustionReference.run, observed, LoopExhaustionReference.inject,
+          LoopExhaustionReference.liftResult] at refused
+        cases refused
+      | ok out =>
+        cases out with
+        | brk next | cont next | ret next =>
+          simp only [LoopExhaustionReference.run, observed] at refused
+          cases refused
+        | normal next =>
+          cases child : LoopExhaustionReference.run G F n nps ph rest next middle plan known
+              (path ++ [1]) with
+          | mk result after =>
+            cases result with
+            | error why =>
+              refine ⟨next, middle, rfl, ?_⟩
+              simp only [LoopExhaustionReference.run, observed, child] at refused
+              cases refused
+              exact child
+            | ok value =>
+              cases lifted : value.up Γ <;>
+                simp only [LoopExhaustionReference.run, observed, child,
+                  LoopExhaustionReference.liftResult, lifted] at refused <;> cases refused
+  · rintro ⟨next, middle, completed, refused⟩
+    simp only [LoopExhaustionReference.run, completed, refused]
+
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
