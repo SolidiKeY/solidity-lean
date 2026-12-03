@@ -66,6 +66,7 @@ test('real compiler scenarios refuse reassignment, guards, modifiers, padding an
   for(const body of ['x = 99; target.set(x);','if (false) target.set(x);','target.set(x + 1);','target.set(99);','target.set(x); scenario(x);','target.set(x++);']){
     f.text=base.replace('target.set(x);',body);fs.writeFileSync(f.source,f.text);const r=await record(f);assert.throws(()=>bindWorkload(selection(f,r.row),r.index));
   }
+  for(const prefix of ['return; ','revert(); ']){f.text=base.replace('scenario(7);',prefix+'scenario(7);');fs.writeFileSync(f.source,f.text);const r=await record(f);assert.throws(()=>bindWorkload(selection(f,r.row),r.index),/direct modifier-free caller/);}
   f.text=base.replace('scenario(7);','if (false) scenario(7);');fs.writeFileSync(f.source,f.text);const unreachable=await record(f);assert.throws(()=>bindWorkload(selection(f,unreachable.row),unreachable.index),/direct modifier-free caller/);
   f.text=base.replace('function scenario','modifier never() { if (false) _; } function scenario').replace('scenario(uint x) public','scenario(uint x) public never');fs.writeFileSync(f.source,f.text);const r=await record(f);assert.throws(()=>bindWorkload(selection(f,r.row),r.index),/modifiers unsupported/);
 });

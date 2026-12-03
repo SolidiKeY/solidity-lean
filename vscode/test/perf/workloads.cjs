@@ -176,7 +176,7 @@ function bindWorkload(selection,index){
   assert.ok(!call.names?.length&&call.arguments.length===fn.parameters.parameters.length,'positional scenario binding required');
   assert.ok(!contains(index,fn,call),'recursive scenario binding refused');
   const statement=index.parents.get(call),callerBody=index.parents.get(statement),caller=index.parents.get(callerBody);
-  assert.ok(statement?.nodeType==='ExpressionStatement'&&statement.expression===call&&callerBody?.nodeType==='Block'&&caller?.nodeType==='FunctionDefinition'&&caller.body===callerBody&&!caller.modifiers?.length,'literal binding requires a direct modifier-free caller statement');
+  assert.ok(statement?.nodeType==='ExpressionStatement'&&statement.expression===call&&callerBody?.nodeType==='Block'&&caller?.nodeType==='FunctionDefinition'&&caller.body===callerBody&&callerBody.statements.length===1&&!caller.modifiers?.length,'literal binding requires a direct modifier-free caller statement');
   const params=fn.parameters.parameters;assert.ok(params.length,'literal-bound scenario parameters required');
   const arguments_=params.map((p,i)=>{assert.ok(p.name&&index.nameRange(p),'visible parameter declaration required');return {...literal(p,call.arguments[i]),modelName:'p'+i,sourceName:p.name,sourceType:p.typeDescriptions.typeString,paramIndex:i};});
   const used=new Set(),operations=new Set();
