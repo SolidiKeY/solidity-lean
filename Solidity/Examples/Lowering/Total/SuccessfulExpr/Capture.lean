@@ -1,5 +1,6 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf
+import Solidity.Syntax.Elab.KnotV2
 
 /-! Producer and Source inference checks. These are model checks, not external
 EVM tests or a proof of producer completeness. Frozen-table refusal is not an
@@ -1414,4 +1415,77 @@ example (σ : STy) {out locals next memo}
   have h := capture_mem_head_success_correspondence C S [] "mv0" (.mapping .uint .uint)
     referenceHeadRows [] σ { funs := [] } 1 {} run
   exact ⟨h.1, h.2.2.2.2.1⟩
+
+/-- These controls execute the complete measured statement producer, including
+both shape checks, preprocessing, hoisting and final reference rebinding. -/
+private def referenceAssignment (x y : String) (left right : LocalTy) :
+    Except String (SProg C × ECtx × Nat) :=
+  (elabStmtPV2 (ElabV2.rank C) C (.assign (.name x) (.name y))).runFrom
+    { funs := [] } ([(x, left), (y, right)], 1)
+
+private def assignmentRows : List (String × Nat) := [("[]", 256), ("[]", 256)]
+
+private def referenceRebind {Γ Γ'} (s : Stmt C Γ Γ') : Option (Bool × Nat × Nat) :=
+  match s with
+  | .rebind dst (.path (.alias src)) => some (false, dst.toNat, src.toNat)
+  | .rebindMem dst (.alias (.var src _)) => some (true, dst.toNat, src.toNat)
+  | _ => none
+
+#guard match referenceAssignment "a" "b" (.alias (.array .uint) assignmentRows)
+    (.alias (.array .uint) assignmentRows) with
+  | .ok ([stmt], locals, next) =>
+    referenceRebind stmt.s == some (false, 0, 1) && next == 1 &&
+      locals == [("a", .alias (.array .uint) assignmentRows), ("b", .alias (.array .uint) assignmentRows)]
+  | _ => false
+#guard match referenceAssignment "a" "b" (.mem (.array .uint) assignmentRows)
+    (.mem (.array .uint) assignmentRows) with
+  | .ok ([stmt], locals, next) =>
+    referenceRebind stmt.s == some (true, 0, 1) && next == 1 &&
+      locals == [("a", .mem (.array .uint) assignmentRows), ("b", .mem (.array .uint) assignmentRows)]
+  | _ => false
+
+-- Lookup observations agree, but a conflicting duplicate still refuses assignment.
+example : RetainedRows (.array .uint) assignmentRows [("[]", 256), ("[]", 8)] := by decide
+#guard match referenceAssignment "a" "b" (.alias (.array .uint) assignmentRows)
+    (.alias (.array .uint) [("[]", 256), ("[]", 8)]) with
+  | .error _ => true | .ok _ => false
+#guard match referenceAssignment "a" "b" (.mem (.array .uint) assignmentRows)
+    (.mem (.array .uint) [("[]", 256), ("[]", 8)]) with
+  | .error _ => true | .ok _ => false
+
+private def assignmentV : Decl := ⟨.udvt, "V", none, true, .udvt "V" (.int false 256 (by decide))⟩
+private def assignmentS : Source.Ctx := { nominalS with env := ⟨[udvtDecl, assignmentV]⟩ }
+
+/-- Both distinct nominal interpretations have actual declaration witnesses in
+this environment, despite erasing to the same intrinsic array and rows. -/
+example : RetainedContext
+    [("a", .alias (.array .uint) assignmentRows), ("b", .alias (.array .uint) assignmentRows)]
+    [("a", .array .storage udvtTy none), ("b", .array .storage (.udvt ⟨none, "V"⟩) none)] := by
+  have w := ErasedWitness.udvt (C := C) (S := assignmentS) (loc := .storage)
+    ⟨"W", []⟩ "W" none true rfl .uint (.integer false 256 (by decide))
+    ((udvtWitness .storage).producer C)
+  have v := ErasedWitness.udvt (C := C) (S := assignmentS) (loc := .storage)
+    ⟨"V", []⟩ "V" none true rfl .uint (.integer false 256 (by decide))
+    ((udvtWitness .storage).producer C)
+  exact .cons _ (.storage C assignmentS (.array w) (by decide))
+    (.cons _ (.storage C assignmentS (.array v) (by decide)) .nil)
+
+example : ∃ d, Typed.infer
+    (assignmentS.at [("a", .array .storage udvtTy none), ("b", .array .storage udvtTy none)])
+    (.assign .assign (.ident "a") (.ident "b")) = some ⟨.array .storage udvtTy none, d⟩ := ⟨_, rfl⟩
+-- The same successful intrinsic assignment does not establish nominal conversion.
+example : Typed.infer
+    (assignmentS.at [("a", .array .storage udvtTy none),
+      ("b", .array .storage (.udvt ⟨none, "V"⟩) none)])
+    (.assign .assign (.ident "a") (.ident "b")) = none := rfl
+
+-- Distinct raw spellings can select the same intrinsic slot. No injectivity is assumed.
+#guard match referenceAssignment "sp1" "sp01" (.alias (.array .uint) assignmentRows)
+    (.alias (.array .bool) assignmentRows) with
+  | .ok ([stmt], _, next) =>
+    referenceRebind stmt.s == some (false, 0, 0) && next == 1
+  | _ => false
+example : Typed.infer
+    (S.at [("sp1", .array .storage (.int IntTy.u256) none), ("sp01", .array .storage .bool none)])
+    (.assign .assign (.ident "sp1") (.ident "sp01")) = none := rfl
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
