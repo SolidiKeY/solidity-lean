@@ -265,6 +265,22 @@ example (err : String) (hk : k (.hoist (.call "operand" [])) sc st memo = .error
   rw [hk]
   rfl
 
+/-- Unary narrow capture is not reached after the operand callback refuses. -/
+example (err : String) (hk : k (.hoist (.call "operand" [])) sc st memo = .error err) :
+    (callBodyRec C (ElabV2.cut (fun _ _ => (0 : Nat)) 1 k)).hoist
+      (.unop .neg (.call "operand" [])) sc st memo = .error err := by
+  rw [hashUnopCallHoist_cut_run C _ _ k sc st memo _ _ _ (Nat.zero_lt_succ 0)]
+  change hoistWithCallbacks C _ _ _ _ sc st memo = _
+  simp only [hoistWithCallbacks, ElabHoist.namedStructural_eq]
+  change (do
+    let out ← (callBodyRec C k).hoist (.call "operand" [])
+    let next ← narrowCapture C (.unop .neg out.2)
+    pure (out.1 ++ next.1, next.2)) sc st memo = _
+  simp only [callLeaf]
+  change (Except.bind (k (.hoist (.call "operand" [])) sc st memo) _) = _
+  rw [hk]
+  rfl
+
 private def indexKnot : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)
   | .hoist (.call "base" []) => do
     modify fun (ec, n) => (ec, n + 3)

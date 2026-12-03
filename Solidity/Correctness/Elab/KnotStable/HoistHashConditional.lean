@@ -1,6 +1,7 @@
 import Solidity.Correctness.Elab.HashCongruence
 import Solidity.Correctness.Elab.CallBodyCut
 import Solidity.Correctness.Elab.Total
+import Solidity.Correctness.Elab.HoistArithmeticCongruence
 
 /-! Conditional cut agreement for the hash pipeline. These helpers do not
 assert whole-entry stability or choose a concrete rank. -/
@@ -186,6 +187,23 @@ theorem hashNewArrCallHoist_cut_run (ty : RawTy) :
       (callBodyRec C k).hoist (.newArr ty (.call f args)) sc st memo :=
   hashFrame_call_cut_run C μ level k sc st memo (.newArr ty) f args h_call_decrease
 end SingleCall
+
+/-- Unary operators on a call preserve the reached call and the subsequent
+narrow capture, including either refusal and the complete state and memo. -/
+theorem hashUnopCallHoist_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (op : UnOp) (f : String) (args : List RawExpr)
+    (h_call_decrease : WellFoundedRelation.rel (μ (.hoist (.call f args)) sc) level) :
+    (callBodyRec C (ElabV2.cut μ level k)).hoist (.unop op (.call f args)) sc st memo =
+      (callBodyRec C k).hoist (.unop op (.call f args)) sc st memo := by
+  change hoistWithCallbacks C _ _ _ _ sc st memo = hoistWithCallbacks C _ _ _ _ sc st memo
+  simp only [hoistWithCallbacks, ElabHoist.namedStructural_eq]
+  apply hoistWith_unop_agree C _ _ sc _ (.call f args) op _ _ st memo
+  · cases op <;> rfl
+  · intro st' memo'
+    simp only [ElabHoist.namedStructural_call, ElabV2.cut, if_pos h_call_decrease]
+    rfl
 
 /-- The callback-free index prelude runs after the base, and may capture it.
 The Boolean is the actual decision to evaluate the original index operand. -/
