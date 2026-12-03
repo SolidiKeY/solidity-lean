@@ -123,6 +123,46 @@ def ErrorArgsOut (sc : ElabScope) (e : String) (args out : List RawExpr) : Prop 
       Out sc ((d.params.zip args).mapM fun ((n, _), a) =>
         ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a)) out
 
+omit [FreshNames] in
+private theorem mapM_lift_eq {α β : Type} (f : α → Except String β) (xs : List α) :
+    xs.mapM (fun a => ElabM.lift (f a)) = ElabM.lift (xs.mapM f) := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih =>
+    simp only [List.mapM_cons, ih]
+    funext sc st memo
+    cases ha : f a <;> cases hs : xs.mapM f <;> rfl
+
+/-- Successful error conversion reads the initial context and preserves both states. -/
+theorem errorArgs_at (sc : ElabScope) (e : String) (args out : List RawExpr)
+    (st st' : ECtx × Nat) (memo memo' : CallMemo)
+    (run : (do
+      let some d := lookupBy e C.errors | pure args
+      unless d.params.length == args.length do
+        throw s!"`{e}` takes {d.params.length} arguments, given {args.length}"
+      let Γ ← ctx
+      (d.params.zip args).mapM fun ((n, _), a) =>
+        ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a) : ElabM (List RawExpr)) sc st memo =
+          .ok ((out, st'), memo')) :
+    st' = st ∧ memo' = memo ∧ match lookupBy e C.errors with
+    | none => out = args
+    | some d => d.params.length = args.length ∧ (d.params.zip args).mapM
+        (fun ((n, _), a) => toBytesAt? C st.1 (lookupBy (n ++ "#bytes") d.widths) a a) = .ok out := by
+  cases found : lookupBy e C.errors <;> simp only [found] at run ⊢
+  · cases run; exact ⟨rfl, rfl, rfl⟩
+  next d =>
+    by_cases arity : d.params.length == args.length
+    · simp only [arity, ↓reduceIte, pure_bind, mapM_lift_eq] at run
+      simp only [ctx, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind, ReaderT.pure,
+        StateT.pure, MonadState.get, getThe, MonadStateOf.get, liftM, MonadLiftT.monadLift,
+        MonadLift.monadLift, StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure] at run
+      cases converted : (d.params.zip args).mapM
+          (fun ((n, _), a) => toBytesAt? C st.1 (lookupBy (n ++ "#bytes") d.widths) a a) <;>
+        simp only [converted] at run
+      · cases run
+      · cases run; exact ⟨rfl, rfl, by simpa using arity, rfl⟩
+    · simp only [arity, Bool.false_eq_true, ↓reduceIte] at run; cases run
+
 /-- Read the successful result of the production custom-error conversion. -/
 theorem errorArgs_out (sc : ElabScope) (e : String) (args out : List RawExpr)
     (produced : Out sc (do
@@ -133,19 +173,14 @@ theorem errorArgs_out (sc : ElabScope) (e : String) (args out : List RawExpr)
       (d.params.zip args).mapM fun ((n, _), a) =>
         ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a)) out) :
     ErrorArgsOut C sc e args out := by
-  cases found : lookupBy e C.errors with
-  | none =>
-    simp only [ErrorArgsOut, found] at produced ⊢
-    exact produced.pure_value
-  | some d =>
-    simp only [ErrorArgsOut, found] at produced ⊢
-    by_cases arity : d.params.length == args.length
-    · simp only [arity, ↓reduceIte, pure_bind] at produced
-      obtain ⟨Γ, hΓ, h⟩ := produced.bind
-      exact ⟨by simpa using arity, Γ, hΓ, h⟩
-    · simp only [arity, Bool.false_eq_true, ↓reduceIte] at produced
-      rcases produced with ⟨st, memo, st', memo', h⟩
-      cases h
+  rcases produced with ⟨st, memo, st', memo', run⟩
+  obtain ⟨rfl, rfl, result⟩ := errorArgs_at C sc e args out st st' memo memo' run
+  cases found : lookupBy e C.errors <;> simp only [ErrorArgsOut, found] at result ⊢
+  · exact result
+  next d =>
+    refine ⟨result.1, st'.1, ⟨st', memo', st', memo', rfl⟩, ?_⟩
+    rw [mapM_lift_eq]
+    exact ⟨st', memo', st', memo', by rw [result.2]; rfl⟩
 
 /-- The first error stage preserves its constructor and uses only successfully
 converted argument lists; all other statements pass through unchanged. -/
