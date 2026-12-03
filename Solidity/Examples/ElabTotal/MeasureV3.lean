@@ -772,4 +772,16 @@ example [FreshNames] (t : String) (view : RawExpr) (v : SliceView) (pre : List R
   exact ElabV3.sliceCopyBody_member_budget_lt _ rfl rfl rfl rfl rfl (by decide)
     t view v pre hopen T L j r E ws sc st st' m m' copy hcopy s hs
 
+/-- Binding the concrete bound `2 ** 3` adds no loop and retains at most its
+v2 expression potential, even with positive atom and unary weights. -/
+example (t base sfx : String) :
+    let pre := (ElabSliceOpen.bindBound t base sfx
+      (.binop .pow (.num 2) (.num 3)) #[]).2.toList
+    ElabLoopMeasure.listCount pre = 0 ∧
+      ElabV3.exprPotentials ElabV3.v2Weights
+        (pre.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) ≤ 2 := by
+  simpa [ElabLoopMeasure.listCount, ElabV3.exprPotentials, ElabV3.exprPotential,
+    ElabV3.v2Weights] using ElabV3.bindBound_prelude_budget ElabV3.v2Weights
+      t base sfx (.binop .pow (.num 2) (.num 3)) #[]
+
 end Solidity.Examples.ElabTotalMeasureV3

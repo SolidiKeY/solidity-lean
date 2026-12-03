@@ -308,4 +308,22 @@ theorem sliceCopyBody_member_budget_lt [FreshNames] (w : ExprWeights)
         argument_le w (List.mem_flatMap.mpr ⟨s, hs, he⟩))
   omega
 
+/-- Binding one slice bound appends at most its initializer to the prelude.
+It creates no loop and needs no zero-weight assumptions. This is a local
+producer step, not a bound for the recursive slice-opening callbacks. -/
+theorem bindBound_prelude_budget (w : ExprWeights) (t base sfx : String)
+    (x : RawExpr) (ss : Array RawStmt) :
+    ElabLoopMeasure.listCount (ElabSliceOpen.bindBound t base sfx x ss).2.toList =
+      ElabLoopMeasure.listCount ss.toList ∧
+    exprPotentials w ((ElabSliceOpen.bindBound t base sfx x ss).2.toList.flatMap
+      (RawStmt.flatMapDeep RawStmt.exprs)) ≤
+      max (exprPotentials w (ss.toList.flatMap (RawStmt.flatMapDeep RawStmt.exprs)))
+        (exprPotential w x) := by
+  unfold ElabSliceOpen.bindBound
+  split
+  · exact ⟨rfl, Nat.le_max_left _ _⟩
+  · simp [Array.toList_push, List.flatMap_append, ElabLoopMeasure.listCount_append,
+      ElabLoopMeasure.listCount, ElabLoopMeasure.stmtCount, RawStmt.flatMapDeep,
+      RawStmt.exprs, exprPotentials_append, exprPotentials]
+
 end Solidity.ElabV3
