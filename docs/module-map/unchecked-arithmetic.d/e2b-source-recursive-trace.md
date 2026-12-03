@@ -1,0 +1,1 @@
+| `Source/AssumptionV2/AggregateTraversal.lean`, `Examples/Source/AggregateTraversal.lean` | The concrete union of typed Source invocation edges discharges one-step refusal inversion. A real refusal reaches its creation site through a finite trace with the same receipt. The example uses an actual typed callee refusal. |
