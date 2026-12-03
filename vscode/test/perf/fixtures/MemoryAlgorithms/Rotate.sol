@@ -15,4 +15,7 @@ contract Rotate {
     /// @custom:key decreases n - i
     while (i < n) { r[(i + k % n) % n] = xs[i]; i++; }
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfRotate(uint[] memory xs, uint k, uint[] memory r) public pure returns (uint[] memory) { rotate(xs, k, r); return r; }
 }

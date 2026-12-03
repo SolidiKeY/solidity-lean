@@ -13,4 +13,9 @@ contract EncodePackedLength {
   function packedValues(int16 a, bytes1 b, uint16 c) public pure returns (uint256) {
     return abi.encodePacked(a, b, c).length;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callDocumented() external pure returns (uint256) {
+    return documented();
+  }
 }

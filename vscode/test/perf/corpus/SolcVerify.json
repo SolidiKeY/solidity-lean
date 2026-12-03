@@ -4,7 +4,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "5c739f81683d06fb517cb0a4aebe29d682888219307cff08d301498dbd0809b9",
     "fixture": "fixtures/SolcVerify/CaseAnalysisSimple.sol",
-    "fixtureSha256": "f28b57f068e4fc2945d85fcd3691ffb7adc80384438b67141a0a472c5389ebb3",
+    "fixtureSha256": "efa05998589f16e38a43e015e0100c0c590e03aeeeff791efac5397261373b75",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -21,7 +21,8 @@
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
-      "CaseAnalysisSimple: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+      "CaseAnalysisSimple: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "After the initial reconstruction recorded above, added editorPerfCall() calling existing correct() for positive editor navigation; original definitions and their specifications remain unchanged. This preparatory caller does not establish historical equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -32,14 +33,31 @@
         "name": "CaseAnalysisSimple",
         "line": 18
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "CaseAnalysisSimple",
+      "function": "correct",
+      "signature": "correct()",
+      "call": {
+        "byteOffset": 847,
+        "byteLength": 7,
+        "line": 24,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 448,
+        "byteLength": 7,
+        "line": 12,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolcVerify/DoWhile.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "c59d96a8cca3ee5c1f3285751e6351d3686f8b82f5eeb19bfd8cc9bff6760da0",
     "fixture": "fixtures/SolcVerify/DoWhile.sol",
-    "fixtureSha256": "153c834b31649f9b93622c2afcc3c242775d468089dc5e3552ce003804b25516",
+    "fixtureSha256": "816b2d328abefe3b752d76579513eeecc8641b1fc9d7009b23fb9b8cd4542113",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -55,7 +73,8 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added."
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "After the initial reconstruction recorded above, added editorPerfCall() calling existing f1() for positive editor navigation; original definitions and their specifications remain unchanged. This preparatory caller does not establish historical equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -66,14 +85,31 @@
         "name": "DoWhile",
         "line": 27
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "DoWhile",
+      "function": "f1",
+      "signature": "f1()",
+      "call": {
+        "byteOffset": 1063,
+        "byteLength": 2,
+        "line": 47,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 288,
+        "byteLength": 2,
+        "line": 8,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolcVerify/LoopInvar.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "c90e646ece3b04b8ba194262e9044bdf68a08ba3c5013da108062678242c7af8",
     "fixture": "fixtures/SolcVerify/LoopInvar.sol",
-    "fixtureSha256": "4df595c28ff3728b128e2b2556352fba95b86bcf8faacc4bfff74d276ef5d7cb",
+    "fixtureSha256": "c477baeab1f8233e02ee3f28abefdc0844b550b85a3f9e6a624362bf501041ae",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -89,7 +125,8 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added."
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "After the initial reconstruction recorded above, added editorPerfCall() calling existing correct() for positive editor navigation; original definitions and their specifications remain unchanged. This preparatory caller does not establish historical equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -100,14 +137,31 @@
         "name": "LoopInvar",
         "line": 21
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "LoopInvar",
+      "function": "correct",
+      "signature": "correct()",
+      "call": {
+        "byteOffset": 1307,
+        "byteLength": 7,
+        "line": 58,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 294,
+        "byteLength": 7,
+        "line": 8,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolcVerify/OldExpr.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "ef81ddc18d8af28e201ea1347e6d7dd36e23e9a71051afbda74a06c0f136cf00",
     "fixture": "fixtures/SolcVerify/OldExpr.sol",
-    "fixtureSha256": "b71710f19b25bd7b98e3bbddd8b6fa578d8b2cb365d0d0fd286ad98ddbc68bb1",
+    "fixtureSha256": "73cc299a48d7071f0bbafed170bca97188bb421ba32063e0c0f084263be78d3b",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -124,7 +178,8 @@
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
-      "OldExpr: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+      "OldExpr: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "After the initial reconstruction recorded above, added editorPerfCall() calling existing increment() for positive editor navigation; original definitions and their specifications remain unchanged. This preparatory caller does not establish historical equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -135,14 +190,31 @@
         "name": "OldExpr",
         "line": 19
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "OldExpr",
+      "function": "increment",
+      "signature": "increment()",
+      "call": {
+        "byteOffset": 1066,
+        "byteLength": 9,
+        "line": 31,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 878,
+        "byteLength": 9,
+        "line": 25,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolcVerify/OverflowSpec.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "ea3c80aa148587eeb588b721fe6c8204faafc2bedd46cb5b19d83482dd209566",
     "fixture": "fixtures/SolcVerify/OverflowSpec.sol",
-    "fixtureSha256": "001a538701e12e4be755fd5b709dfea2b2fe0a6aa50bf1944e08f286702a9242",
+    "fixtureSha256": "7f1a3f6d74d5dccc3fc568dd681c035937883a1aa63c1a82a69d1e6e66d4011b",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -159,7 +231,8 @@
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
-      "Overflow: Preserved 1 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+      "Overflow: Preserved 1 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "After the initial reconstruction recorded above, added editorPerfCall() calling existing inc() for positive editor navigation; original definitions and their specifications remain unchanged. This preparatory caller does not establish historical equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -170,7 +243,24 @@
         "name": "Overflow",
         "line": 19
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "Overflow",
+      "function": "inc",
+      "signature": "inc()",
+      "call": {
+        "byteOffset": 593,
+        "byteLength": 3,
+        "line": 21,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 370,
+        "byteLength": 3,
+        "line": 11,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolcVerify/Simple.lean",
@@ -205,7 +295,24 @@
         "name": "Simple",
         "line": 18
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "Simple",
+      "function": "add",
+      "signature": "add(uint256)",
+      "call": {
+        "byteOffset": 609,
+        "byteLength": 3,
+        "line": 25,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 390,
+        "byteLength": 3,
+        "line": 15,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolcVerify/Storage.lean",
@@ -240,14 +347,31 @@
         "name": "Storage",
         "line": 20
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "Storage",
+      "function": "isSet",
+      "signature": "isSet(struct Storage.Record)",
+      "call": {
+        "byteOffset": 897,
+        "byteLength": 5,
+        "line": 29,
+        "character": 13
+      },
+      "definition": {
+        "byteOffset": 588,
+        "byteLength": 5,
+        "line": 22,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolcVerify/StructMapping.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "3f573f73d2d26dd8632414897e697bcb3ccb189183a8dac9c71701f4bb0dae86",
     "fixture": "fixtures/SolcVerify/StructMapping.sol",
-    "fixtureSha256": "7c65152c34968738014d570e61ac1a6527243b1b5590942953852541400d72c2",
+    "fixtureSha256": "82af145846674dab9126cce33be830f9041281ee6899b965c524fa90b6aa49b8",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -263,7 +387,8 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added."
+      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "After the initial reconstruction recorded above, added editorPerfCall(uint y, uint v) calling existing f(y, v) for positive editor navigation; original definitions and their specifications remain unchanged. This preparatory caller does not establish historical equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -274,6 +399,23 @@
         "name": "C",
         "line": 17
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "C",
+      "function": "f",
+      "signature": "f(uint256,uint256)",
+      "call": {
+        "byteOffset": 595,
+        "byteLength": 1,
+        "line": 19,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 339,
+        "byteLength": 1,
+        "line": 12,
+        "character": 11
+      }
+    }
   }
 ]

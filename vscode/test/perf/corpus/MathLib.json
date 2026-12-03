@@ -4,7 +4,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "b719c5b7432f2ca2e301a889f70ce13696b07c0e6e8420d617a8e6b3db2e2b06",
     "fixture": "fixtures/MathLib/Average.sol",
-    "fixtureSha256": "0712a220a8826e6034798bed8915c97962805d0595148561b60e8be2cb4496e5",
+    "fixtureSha256": "2d1c2758258a56b385f442121c9e01589af70a183657d004f2dd22c5eca01391",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -25,8 +25,9 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
-      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
@@ -41,6 +42,23 @@
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
       "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "Average",
+      "function": "average",
+      "signature": "average(uint256,uint256)",
+      "call": {
+        "byteOffset": 822,
+        "byteLength": 7,
+        "line": 15,
+        "character": 91
+      },
+      "definition": {
+        "byteOffset": 560,
+        "byteLength": 7,
+        "line": 10,
+        "character": 12
+      }
     }
   },
   {
@@ -48,7 +66,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "695ee2e24e3d7630c71b28173aaf77c496be4f86ea0a83d5a34d72140ccab18d",
     "fixture": "fixtures/MathLib/CeilDiv.sol",
-    "fixtureSha256": "8b0ecd676ce1721766d3aec0c4c3751e5573eb3a99b6fcad4f2b62a969b13fe7",
+    "fixtureSha256": "9b9aac401c4aba14af3b6fb579cd22124acd1634ac71af967e445d250fae266e",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -69,8 +87,9 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 3 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
-      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
@@ -85,6 +104,23 @@
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
       "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "CeilDiv",
+      "function": "ceilDiv",
+      "signature": "ceilDiv(uint256,uint256)",
+      "call": {
+        "byteOffset": 810,
+        "byteLength": 7,
+        "line": 16,
+        "character": 91
+      },
+      "definition": {
+        "byteOffset": 541,
+        "byteLength": 7,
+        "line": 11,
+        "character": 12
+      }
     }
   },
   {
@@ -92,7 +128,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "9da3d73c23f456bba8a4ea4450c3c756b9d4886d157c1da1e726e2241a356bcc",
     "fixture": "fixtures/MathLib/Log2.sol",
-    "fixtureSha256": "aae13f65098b55a2b425e4678cb8250913c07528d88ddc485a624763d89da134",
+    "fixtureSha256": "b5e0bffa2b9434589b97d4693d26616d57849fd716d109e1deb2cf10a0a28b44",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -113,8 +149,9 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
-      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
@@ -129,6 +166,23 @@
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
       "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "Log2",
+      "function": "log2",
+      "signature": "log2(uint256)",
+      "call": {
+        "byteOffset": 1159,
+        "byteLength": 4,
+        "line": 26,
+        "character": 81
+      },
+      "definition": {
+        "byteOffset": 436,
+        "byteLength": 4,
+        "line": 10,
+        "character": 12
+      }
     }
   },
   {
@@ -136,7 +190,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "3723571b42210f7bfdee5b095dbf80afc310a4e89337b38282166006cac0c608",
     "fixture": "fixtures/MathLib/MinMax.sol",
-    "fixtureSha256": "8b27e1d3c5003274c65b31b005eae57aca795fcd406086088021387b4c5c2229",
+    "fixtureSha256": "9d03a906ea7cb6b90967be53882c275873e3b5f2450458a1b5e3c36b34b83afb",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -161,8 +215,9 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 8 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
-      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
@@ -177,6 +232,23 @@
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
       "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "MinMax",
+      "function": "clamp",
+      "signature": "clamp(uint256,uint256,uint256)",
+      "call": {
+        "byteOffset": 1441,
+        "byteLength": 5,
+        "line": 28,
+        "character": 114
+      },
+      "definition": {
+        "byteOffset": 1091,
+        "byteLength": 5,
+        "line": 22,
+        "character": 12
+      }
     }
   },
   {
@@ -184,7 +256,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "d70dca47db836bdcc0b56c08794825c0a0eebe413d9a2ba4abad6ee6010c4154",
     "fixture": "fixtures/MathLib/MulDiv64.sol",
-    "fixtureSha256": "b2e86625fb268b39ecfc380b949c02742eff93e54c04e54c89b3841b74d50ccb",
+    "fixtureSha256": "c33ca74bee9564a5d04e052b403d00bfd524e639874605f9a15d4c908cbcc02c",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -205,8 +277,9 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 1 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
-      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
@@ -221,6 +294,23 @@
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
       "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "MulDiv64",
+      "function": "mulDiv",
+      "signature": "mulDiv(uint64,uint64,uint64)",
+      "call": {
+        "byteOffset": 783,
+        "byteLength": 6,
+        "line": 16,
+        "character": 107
+      },
+      "definition": {
+        "byteOffset": 401,
+        "byteLength": 6,
+        "line": 9,
+        "character": 12
+      }
     }
   },
   {
@@ -228,7 +318,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "4b6995cb90842f61c0751a2ba89752796f0ec24839cb12a8fe7790cff64ad439",
     "fixture": "fixtures/MathLib/Saturating.sol",
-    "fixtureSha256": "57a31f8c1a3533748f57dd612dc9f9ff971f9575f9d2ff13871ea83f8c8dfcc0",
+    "fixtureSha256": "e2cb7ff5f78b9c08ee50cccc4825a11e61fb4916d4c82bbbbab4303eb361ec4a",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -257,8 +347,9 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 4 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
-      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
@@ -273,6 +364,23 @@
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
       "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "Saturating",
+      "function": "saturatingAdd",
+      "signature": "saturatingAdd(uint256,uint256)",
+      "call": {
+        "byteOffset": 1452,
+        "byteLength": 13,
+        "line": 29,
+        "character": 97
+      },
+      "definition": {
+        "byteOffset": 695,
+        "byteLength": 13,
+        "line": 10,
+        "character": 12
+      }
     }
   },
   {
@@ -280,7 +388,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "1173e57cdf6ddc42ba5d971c9c4da7f830a51b885f5be1d90198554fa602fdeb",
     "fixture": "fixtures/MathLib/SignedAbs.sol",
-    "fixtureSha256": "3964c7c0bfca694fabebeb60fd55f6de10191821249127416f20232711b9b29b",
+    "fixtureSha256": "5b0026c4a237ed161d56116970dc3bb6ed58fb1e241a963f10d105288abed02c",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -305,8 +413,9 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 1 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
-      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
@@ -321,6 +430,23 @@
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
       "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "SignedAbs",
+      "function": "abs",
+      "signature": "abs(int256)",
+      "call": {
+        "byteOffset": 718,
+        "byteLength": 3,
+        "line": 19,
+        "character": 75
+      },
+      "definition": {
+        "byteOffset": 339,
+        "byteLength": 3,
+        "line": 8,
+        "character": 12
+      }
     }
   },
   {
@@ -328,7 +454,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "1e9d7de02a3d5b9901188e6d963004eb9eb5e63b2517dac5277681fe55839ea3",
     "fixture": "fixtures/MathLib/Sqrt.sol",
-    "fixtureSha256": "575e07fb1e53f014e6b00bd08b7979e206200cbbb44cf837f21636fa212dfe0c",
+    "fixtureSha256": "51e6261af38c07979049693d23e277e493ce6a07c57d0b2d8b6ffde30426eb08",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -349,8 +475,9 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 1 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
-      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
@@ -365,6 +492,23 @@
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
       "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "Sqrt",
+      "function": "sqrt",
+      "signature": "sqrt(uint256)",
+      "call": {
+        "byteOffset": 1044,
+        "byteLength": 4,
+        "line": 27,
+        "character": 71
+      },
+      "definition": {
+        "byteOffset": 420,
+        "byteLength": 4,
+        "line": 9,
+        "character": 12
+      }
     }
   }
 ]

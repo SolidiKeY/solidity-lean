@@ -22,4 +22,7 @@ contract Sqrt {
       z = 1;
     }
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfSqrt(uint y) public pure returns (uint) { return sqrt(y); }
 }

@@ -69,3 +69,10 @@ contract SolmateERC20 {
     unchecked { totalSupply -= amount; }
   }
 }
+
+// Preparatory editor caller only; original contract and specifications remain above.
+contract SolmateERC20EditorCalls is SolmateERC20 {
+  function transferForEditor(address to, uint amount) external returns (bool) {
+    return transfer(to, amount);
+  }
+}

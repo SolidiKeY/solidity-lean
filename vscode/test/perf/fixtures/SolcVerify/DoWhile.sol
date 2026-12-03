@@ -43,4 +43,8 @@ contract DoWhile {
       x = 1;
     } while(i < 10);
   }
+  // Preparatory editor call to the existing implementation; not an original-source claim.
+  function editorPerfCall() public pure {
+    f1();
+  }
 }

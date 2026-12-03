@@ -10,4 +10,9 @@ contract StringEquality {
   function equal(string memory a, string memory b) internal pure returns (bool) {
     return bytes(a).length == bytes(b).length && keccak256(bytes(a)) == keccak256(bytes(b));
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callEqual(string memory a, string memory b) external pure returns (bool) {
+    return equal(a, b);
+  }
 }
