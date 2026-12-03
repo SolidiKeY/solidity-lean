@@ -1,4 +1,5 @@
 import Solidity.Source.FailureEvaluatorStability
+import Solidity.Source.FailureEvaluatorApprox
 
 /-! Lossless horizon observations. Timeout describes a finite evaluation budget;
 it is not a divergence claim. All state, including failure state, is retained. -/
@@ -73,5 +74,69 @@ theorem execute_stable {E R M k Γ Δ} (G : Glob E) (F : Fr) (n m nps : Nat)
   | some points =>
     exact (FailureExecution.PlannedBelow.belowAtKnown G points fuel).execItems
       known F nps ph items locals
+
+/-- Increasing the actual evaluator horizon extends its complete ordered event
+trace, including at timeout. All runtime plans and calldata inputs are retained. -/
+theorem execute_events_mono {E R M k Γ Δ} (G : Glob E) (F : Fr) (n m nps : Nat)
+    (ph : Option (Ph E)) (items : RItems E R M k Γ Δ) (locals : Locals E.layout Γ)
+    (state : Locals E.layout [] × St E) (plan : FailureExecution.RuntimePlan)
+    (known : Bool) (le : n ≤ m) :
+    (execute G F n nps ph items locals state plan known).result.2.2.events <+:
+      (execute G F m nps ph items locals state plan known).result.2.2.events := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le le
+  clear le
+  induction d with
+  | zero => exact List.prefix_refl _
+  | succ d ih =>
+    apply ih.trans
+    let m := n + d
+    have step : Approx (execItems G F m nps ph items locals plan known)
+        (execItems G F (m + 1) nps ph items locals plan known) := by
+      cases plan with
+      | none => exact (approxAtKnown G m).execItems known F nps ph items locals
+      | some points =>
+        exact (FailureExecution.PlannedApprox.approxAtKnown G (points := points) m).execItems
+          known F nps ph items locals
+    rcases step.2.2 state with timeout | same
+    · exact timeout.2
+    · change ((execItems G F m nps ph items locals plan known).run state).2.2.events <+:
+        ((execItems G F (m + 1) nps ph items locals plan known).run state).2.2.events
+      rw [same]
+      exact List.prefix_refl _
+
+/-- Actual events at every horizon, with the entire result when non-timeout.
+The separate Observation still retains timeout state; this prefix does not
+reinterpret finite timeout as divergence or select a transaction-outcome policy. -/
+noncomputable def completedPrefix {E Γ Δ} (o : Observation E Γ Δ) :
+    Roadmap.Prefix Roadmap.Event (Result E Γ Δ) := by
+  classical
+  exact ⟨o.result.2.2.events, if TimedOut o then none else some o.result⟩
+
+/-- No event is filtered, reordered or replaced by a synthetic event. -/
+theorem completedPrefix_events {E Γ Δ} (o : Observation E Γ Δ) :
+    (completedPrefix o).events = o.result.2.2.events := rfl
+
+/-- Every non-timeout result, including stuck and abrupt exits, is preserved
+with its complete post-state. The equality is not a successful-termination test. -/
+theorem completedPrefix_final_iff {E Γ Δ} (o : Observation E Γ Δ) (r : Result E Γ Δ) :
+    (completedPrefix o).final = some r ↔ ¬ TimedOut o ∧ o.result = r := by
+  classical
+  simp only [completedPrefix]
+  split <;> simp_all
+
+/-- The actual Source family forms consistent event prefixes with complete
+terminal results, without any admission, termination or matching premise. -/
+theorem completedPrefix_consistent {E R M k Γ Δ} (G : Glob E) (F : Fr) (nps : Nat)
+    (ph : Option (Ph E)) (items : RItems E R M k Γ Δ) (locals : Locals E.layout Γ)
+    (state : Locals E.layout [] × St E) (plan : FailureExecution.RuntimePlan) (known : Bool) :
+    Roadmap.Prefixes.Consistent (fun n =>
+      completedPrefix (execute G F n nps ph items locals state plan known)) := by
+  intro n m le
+  refine ⟨execute_events_mono G F n m nps ph items locals state plan known le, ?_⟩
+  classical
+  by_cases timeout : TimedOut (execute G F n nps ph items locals state plan known)
+  · exact Or.inl (by simp [completedPrefix, timeout])
+  · exact Or.inr (congrArg completedPrefix
+      (execute_stable G F n m nps ph items locals state plan known le timeout))
 
 end Solidity.Source.ExecutionObservation
