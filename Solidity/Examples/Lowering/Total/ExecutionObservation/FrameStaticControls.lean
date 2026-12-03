@@ -42,6 +42,34 @@ theorem selected_empty (σ : State flagRequest.contract []) :
 /-- A reached static root write is refused even when the value is unchanged. -/
 theorem noop_write_refused (σ : State flagRequest.contract []) :
     FrameExecution.assign .static (.root "flag" rfl)
-      (.val (.read (.root "flag" rfl))) σ = .error .revert := rfl
+      (.val (.read (.root "flag" rfl))) σ = .error .revert :=
+  FrameExecution.assign_static_reached _ _ σ _ _ rfl rfl
+
+/-- Ordinary `flag = true` preserves the full existing assignment result. -/
+theorem ordinary_assignment (σ : State flagRequest.contract []) :
+    FrameExecution.assign .call (.root "flag" rfl) (.val (.simple (.bool true))) σ =
+      TRun.assign (.root "flag" rfl) (.val (.simple (.bool true))) σ :=
+  congrFun (FrameExecution.assign_call _ _) σ
+
+private def failingRhs : Src flagRequest.contract [] (.prim .bool) :=
+  .val (.binop .eqB (p := .uint) rfl rfl
+    (.binop .div rfl rfl (.simple (.lit 1 rfl)) (.simple (.lit 0 rfl)))
+    (.simple (.lit 0 rfl)))
+
+/-- `flag = (1 / 0 == 0)` retains the existing intrinsic RHS error.
+This control uses Run.lean, whose TRes.ofOpt maps arithmetic failure to revert. -/
+theorem rhs_failure_before_write (σ : State flagRequest.contract []) :
+    FrameExecution.assign .static (.root "flag" rfl) failingRhs σ = .error .revert :=
+  FrameExecution.assign_static_rhs_error _ _ σ .revert rfl
+
+private def unsetLocation :
+    Loc flagRequest.contract [.alias (.array (.prim .bool))] (.prim .bool) :=
+  .index (.arr .dyn) (.alias .here) (.simple (.lit 0 rfl))
+
+/-- `unsetAlias[0] = true` retains location failure after a successful RHS. -/
+theorem location_failure_before_write (σ : State flagRequest.contract []) :
+    FrameExecution.assign .static unsetLocation (.val (.simple (.bool true)))
+      (σ.push (t := .alias (.array (.prim .bool))) none) = .error .revert :=
+  FrameExecution.assign_static_location_error _ _ _ _ .revert rfl rfl
 
 end Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStaticControls
