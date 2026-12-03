@@ -18,8 +18,10 @@ const {createHash}=require('node:crypto');
 const {startServer}=require('../../src/lsp-server.cjs');
 const {RpcPeer}=require('../../src/rpc.cjs');
 const language=require('../../src/language-services.cjs');
-const {evidence}=require('../witness.cjs');
-const {view}=require('./view.cjs');
+const {tokens}=require('../../src/solidity-text.cjs');
+const {loadManifest,validate}=require('./corpus.cjs');
+const {validateCounterexample}=require('../../src/counterexample.cjs');
+const {view,assertViewEvidence}=require('./view.cjs');
 const {notificationTiming}=require('./notification-timing.cjs');
 const root=path.resolve(__dirname,'../../..'),corpus=path.join(root,'Solidity/Examples/Benchmark');
 const featureBudgets=Object.freeze({hover:300,completion:300,signatureHelp:300,definition:300,codeLens:300,diagnosticsAfterEdit:300,counterexampleView:300,verifyFunction:1000});
@@ -56,8 +58,156 @@ function assertAccounting(perFile,expectedFiles,samples){
     }
   }
 }
-async function run(){
-  const began=performance.now(),files=sources(corpus);assert.ok(files.length,'No benchmark Solidity sources');
+// Prepared mode authenticates the complete mapping before selecting physical work.
+// A subset smoke run is never original-corpus acceptance.
+function discoverPrepared(repository=root,fixtureRoot=__dirname){
+  const manifest=loadManifest(fixtureRoot),provenance=validate(manifest,repository,fixtureRoot);
+  assert.equal(manifest.inputs.length,153,'Prepared corpus must preserve all 153 original inputs');
+  return {manifest,provenance,entries:manifest.inputs.map(entry=>({input:entry.input,
+    file:entry.fixture===null?null:path.join(fixtureRoot,entry.fixture),provenance:entry}))};
+}
+function selectPrepared(discovery,only){
+  const entries=only?discovery.entries.filter(e=>e.input===only):discovery.entries;
+  assert.ok(entries.length&&(!only||entries.length===1),'--input must identify one prepared mapping');
+  const missing=entries.filter(e=>!e.file).map(e=>({input:e.input,reason:'no prepared physical fixture'}));
+  if(missing.length)throw Object.assign(new Error('Unmet prepared-fixture prerequisites: '+JSON.stringify(missing)),{code:'UNMET_PREPARED_PREREQUISITES',missing});
+  return entries;
+}
+function scalar(node){
+  const type=node.typeDescriptions?.typeString;
+  if(type==='bool')return {type:'bool',value:false};
+  const match=/^(u?int)([0-9]*)$/.exec(type??'');
+  if(!match)return null;
+  const bits=Number(match[2]||256);
+  return bits>=8&&bits<=256&&bits%8===0?{type:match[1]==='uint'?'uint':'int',value:'0',bits}:null;
+}
+function literalValue(index,node,expression){
+  const target=scalar(node);
+  if(!target||!expression||!index.nodeRange(expression))return null;
+  if(target.type==='bool')return expression.nodeType==='Literal'&&expression.kind==='bool'&&['true','false'].includes(expression.value)?{type:'bool',value:expression.value==='true'}:null;
+  let sign=1n,literal=expression;
+  if(expression.nodeType==='UnaryOperation'&&expression.operator==='-'&&target.type==='int'){sign=-1n;literal=expression.subExpression;}
+  if(literal?.nodeType!=='Literal'||literal.kind!=='number'||literal.subdenomination||!/^(0|[1-9][0-9]*)$/.test(literal.value??''))return null;
+  const value=sign*BigInt(literal.value),limit=1n<<BigInt(target.bits-(target.type==='int'?1:0));
+  if(value< (target.type==='int'?-limit:0n)||value>=limit)return null;
+  return {type:target.type,value:value.toString()};
+}
+function sourceState(index,fn,call){
+  const owner=index.parents.get(fn),params=fn.parameters.parameters;
+  const positional=call&&!call.names?.length&&call.arguments?.length===params.length;
+  const arguments_=positional?params.map((p,paramIndex)=>{
+    const value=literalValue(index,p,call.arguments[paramIndex]);
+    return value&&index.nodeRange(p)?{...value,modelName:'p'+paramIndex,sourceName:p.name,sourceType:p.typeDescriptions.typeString,paramIndex}:null;
+  }).filter(Boolean):[];
+  // Initial storage is source-derived only when no constructor, base contract,
+  // or nonliteral initializer can change it. Never guess inherited layout or
+  // the result of initialization code. Function-entry execution is not claimed.
+  const variables=(owner.nodes||[]).filter(n=>n.nodeType==='VariableDeclaration'&&n.stateVariable);
+  const initialStateKnown=!owner.baseContracts?.length&&!(owner.nodes||[]).some(n=>n.nodeType==='FunctionDefinition'&&n.kind==='constructor')&&
+    variables.every(n=>!n.value||literalValue(index,n,n.value));
+  const fields=initialStateKnown?variables.filter(n=>index.nodes.includes(n)&&!n.constant&&n.mutability!=='immutable'&&n.name&&scalar(n)&&index.nameRange(n)):[];
+  return {arguments:arguments_,initialStorage:fields.map(n=>{
+    const value=n.value?literalValue(index,n,n.value):scalar(n);
+    return n.name+' = '+value.value;
+  }).join('; ')||'Unavailable: no eligible source-backed storage annotations',storageAnnotationCount:fields.length};
+}
+const hasSourceState=state=>state.arguments.length>0||state.storageAnnotationCount>0;
+function adaptFunctional(index,text){
+  const reasons=[],missing=[];
+  for(const call of index.nodes.filter(n=>n.nodeType==='FunctionCall')){
+    const fn=index.declarations.get(call.expression?.referencedDeclaration),parent=index.parents.get(fn);
+    if(fn?.nodeType!=='FunctionDefinition'||!index.nodes.includes(fn)||parent?.nodeType!=='ContractDefinition'||!fn.name||!fn.body)continue;
+    const range=index.nodeRange(fn),callRange=index.nodeRange(call.expression),callNameRange=index.nameRange(call.expression);
+    if(!range||!callRange||!callNameRange||!index.nameRange(fn))continue;
+    const state=sourceState(index,fn,call);
+    if(!hasSourceState(state)){
+      reasons.push('resolved function '+parent.name+'.'+fn.name+' has no eligible source-backed decoration state');
+      const variables=(parent.nodes||[]).filter(n=>n.nodeType==='VariableDeclaration'&&n.stateVariable);
+      const prerequisites=[];
+      if(!fn.parameters.parameters.length)prerequisites.push('function has no parameters');
+      for(const [paramIndex,p] of fn.parameters.parameters.entries()){
+        const argument=call.arguments?.[paramIndex];
+        prerequisites.push(!scalar(p)?'parameter '+paramIndex+' has unsupported type '+p.typeDescriptions?.typeString:
+          call.names?.length?'parameter '+paramIndex+' uses unsupported named-call binding':
+          'parameter '+paramIndex+' needs an in-range scalar literal at this call; found '+(argument?.nodeType||'no argument'));
+      }
+      if(parent.baseContracts?.length)prerequisites.push('inherited initial storage is unsupported');
+      if((parent.nodes||[]).some(n=>n.nodeType==='FunctionDefinition'&&n.kind==='constructor'))prerequisites.push('constructor effects on initial storage are unsupported');
+      if(variables.some(n=>n.value&&!literalValue(index,n,n.value)))prerequisites.push('nonliteral or unsupported storage initializer');
+      if(!variables.some(n=>!n.constant&&n.mutability!=='immutable'&&n.name&&scalar(n)))prerequisites.push('no eligible scalar storage declaration');
+      missing.push({sourceHash:hash(text),contract:parent.name,
+        signature:fn.name+'('+fn.parameters.parameters.map(p=>p.typeDescriptions.typeString).join(',')+')',
+        functionRange:range,callRange:index.nodeRange(call),prerequisites});
+      continue;
+    }
+    const end=language.offset(text,callRange.end),whole=index.nodeRange(call);
+    if(!whole)continue;
+    const opening=tokens(text.slice(end,language.offset(text,whole.end))).find(t=>t.kind!=='comment');
+    if(opening?.text!=='(')continue;
+    const signature=fn.name+'('+fn.parameters.parameters.map(p=>p.typeDescriptions.typeString).join(',')+')';
+    return {fn,parent,signature,point:callNameRange.start,signaturePoint:language.position(text,end+opening.end)};
+  }
+  throw Object.assign(new Error('Unmet positive-call prerequisites: '+(reasons.join('; ')||'no resolved same-source implemented contract function call')),{code:'UNMET_FUNCTIONAL_PREREQUISITES',missing});
+}
+function sourceLinkedResult(index,text,file,options){
+  // Resolve by full contract/signature, never by the first matching bare name.
+  const matches=index.nodes.filter(n=>n.nodeType==='FunctionDefinition'&&index.parents.get(n)?.name===options.contract&&
+    n.name+'('+n.parameters.parameters.map(p=>p.typeDescriptions.typeString).join(',')+')'===options.function);
+  assert.equal(matches.length,1,'Injected backend needs an exact source function identity');
+  const fn=matches[0],origin=index.origins.get(fn);
+  const call=index.nodes.find(n=>{
+    if(n.nodeType!=='FunctionCall'||n.expression?.referencedDeclaration!==fn.id)return false;
+    const state=sourceState(index,fn,n);return hasSourceState(state);
+  });
+  assert.ok(call,'Injected backend needs a resolved positive call with eligible source-backed state');
+  const state=sourceState(index,fn,call);
+  assert.equal(origin?.text,text,'Counterexample source text must match parsed index');
+  if(origin.uri)assert.equal(origin.uri,pathToFileURL(file).href,'Counterexample source path must match parsed index');
+  assert.ok(hasSourceState(state),'No eligible source-backed counterexample state');
+  // Use the supported uncertified transport envelope, without inventing a
+  // certificate, axioms, or execution outcome. No direct verifier ran either.
+  const counterexample={kind:'model-state',certified:false,goalKind:'fmlValid',arguments:state.arguments,initialStorage:state.initialStorage,
+    transaction:{msgSender:'0',selfAddress:'0',msgValue:'0',timestamp:'0',ext:[]},
+    initialLedger:[],initialBalance:'0',
+    lines:['INJECTED backend transport test; argument/storage literals and declaration defaults only, not a verifier result',
+      'Transaction, ledger and balance are synthetic transport scaffolding; no function-entry state or execution is claimed']};
+  const row={source:file,sourceHash:hash(text),contract:options.contract,function:fn.name,signature:options.function,
+    status:'refuted',verification:'direct',range:index.nodeRange(fn),counterexample};
+  assert.ok(row.range,'Source function needs an exact range');validateCounterexample(row);return row;
+}
+function assertSourceLinkedResult(row,index,text,file,options){
+  validateCounterexample(row);
+  assert.deepEqual(row,sourceLinkedResult(index,text,file,options),'Counterexample evidence must match indexed source and eligible test state');
+}
+// Expected annotations use compiler declaration ranges, independently of the
+// view's token-based declaration lookup. Keep these assertions outside timing.
+function viewEvidence(index,fn,row){
+  const arguments_=row.counterexample.arguments.map(a=>({label:a.sourceName||a.modelName,value:String(a.value),children:[]}));
+  const storage=row.counterexample.initialStorage;
+  const fields=storage.startsWith('Unavailable:')?[]:storage.split('; ').map(entry=>{
+    const [label,value]=entry.split(' = ');return {label,value,children:[]};
+  });
+  const annotations=row.counterexample.arguments.map(a=>{
+    const param=fn.parameters.parameters[a.paramIndex];
+    const range=param.name?index.nameRange(param):index.nodeRange(param);
+    assert.ok(range,'Argument annotation needs a source declaration range');
+    return {line:range.start.line,text:(a.sourceName||a.modelName)+' = '+a.value};
+  });
+  for(const field of fields){
+    const declarations=index.parents.get(fn).nodes.filter(n=>n.nodeType==='VariableDeclaration'&&n.stateVariable&&n.name===field.label);
+    assert.equal(declarations.length,1,'Storage annotation needs an exact declaration');
+    const range=index.nameRange(declarations[0]);assert.ok(range);
+    annotations.push({line:range.start.line,text:field.label+' = '+field.value});
+  }
+  return {arguments:arguments_,storage:{label:'Initial storage',value:fields.length?undefined:storage,children:fields},annotations};
+}
+async function run({prepared=false,only}={}){
+
+  const began=performance.now(),discovery=prepared?discoverPrepared():null;
+  if(discovery)console.error(JSON.stringify({kind:'prepared-discovery',mapping:discovery.manifest.inputs,provenance:discovery.provenance,acceptance:'Preparatory only; injected backend transport evidence is not native verification or original-corpus equivalence'}));
+  assert.ok(!only||prepared,'--input requires --prepared');
+  const selected=discovery?selectPrepared(discovery,only):null;
+  const files=selected?selected.map(e=>e.file):sources(corpus);assert.ok(files.length,'No benchmark Solidity sources');
   const incoming=new PassThrough(),outgoing=new PassThrough(),server=startServer(incoming,outgoing),rpc=new RpcPeer(outgoing,incoming);
   const samples=Object.fromEntries(Object.keys(featureBudgets).map(name=>[name,[]]));
   const perFile=[],waiters=new Set(),diagnosticPhases=[],compiling=new Map();let activeView,backendCalls=0,latestReport,editWork;
@@ -85,14 +235,12 @@ async function run(){
         }}
       };
     }
-    // Only Lean work is replaced. Real solc, indexing, project snapshots,
+    // Backend verification work is replaced. Real solc, indexing, project snapshots,
     // fingerprinting, validation, publication and JSON-RPC stay on the path.
     server.service.testing.verify=async task=>{
       backendCalls++;const doc=server.service.docs.get(pathToFileURL(task.source).href);
-      const fn=doc.index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name===task.options.function.split('(')[0]);
-      assert.ok(fn,'selected function reached injected backend');
-      return {results:[{source:task.source,sourceHash:hash(task.text),contract:task.options.contract,function:fn.name,signature:task.options.function,
-        status:'refuted',range:doc.index.nodeRange(fn),counterexample:evidence({arguments:[],initialStorage:doc.index.nodes.filter(n=>n.nodeType==='VariableDeclaration'&&n.stateVariable&&/^uint/.test(n.typeDescriptions?.typeString)).map(n=>n.name+' = 9').join('; ') || 'default'})}],errors:[]};
+      assert.equal(doc.text,task.text,'Injected backend source must match current parsed document');
+      return {results:[sourceLinkedResult(doc.index,task.text,task.source,task.options)],errors:[]};
     };
     for(const file of files){
       let text=fs.readFileSync(file,'utf8'),version=1;const uri=pathToFileURL(file).href;
@@ -102,12 +250,9 @@ async function run(){
       const symbols=await request('textDocument/documentSymbol',{textDocument:ref()});assert.ok(symbols.length,'real compiler symbols');
       const coldAnalysisMs=performance.now()-cold;
       const doc=server.service.docs.get(uri),index=doc.index;
-      const call=index.nodes.find(n=>n.nodeType==='FunctionCall'&&index.declarations.get(n.expression?.referencedDeclaration)?.nodeType==='FunctionDefinition');
-      assert.ok(call,'benchmark must contain a resolved function call');
-      const fn=index.declarations.get(call.expression.referencedDeclaration),parent=index.parents.get(fn);
-      const callRange=index.nodeRange(call.expression),point=callRange.start;
-      const signaturePoint=language.position(text,language.offset(text,callRange.end)+1);
-      const signature=fn.name+'('+fn.parameters.parameters.map(p=>p.typeDescriptions.typeString).join(',')+')';
+      let adapted;
+      try{adapted=adaptFunctional(index,text);}catch(error){error.message=file+': '+error.message;throw error;}
+      const {fn,parent,signature,point,signaturePoint}=adapted;
       const options={contract:parent.name,function:signature,counterexamples:true};
       activeView=view(rpc,uri,text,index.nodeRange(fn).start);
       const verify=()=>request('solidityLean/verify',{textDocument:ref(),options});
@@ -116,8 +261,9 @@ async function run(){
       const firstVerifyMs=performance.now()-firstVerifyStart;
       const before=Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.length]));
       const firstViewStart=performance.now();
-      await activeView.show();
+      const firstShown=await activeView.show();
       const firstViewMs=performance.now()-firstViewStart;
+      assertViewEvidence(firstShown,viewEvidence(index,fn,first.results[0]),text);
       for(let trial=-1;trial<trialsPerFile;trial++){
         recording=trial>=0;
         const hover=await measure('hover',()=>request('textDocument/hover',{textDocument:ref(),position:point}));
@@ -141,11 +287,13 @@ async function run(){
         assert.equal(result.contract,parent.name);assert.equal(result.function,fn.name);
         assert.equal(result.signature,signature);assert.equal(result.status,'refuted');
         assert.deepEqual(result.range,index.nodeRange(fn));assert.ok(result.counterexample);
+        assertSourceLinkedResult(result,doc.index,text,file,options);
         assert.equal(latestReport.uri,uri);assert.equal(latestReport.version,version);
         assert.equal(latestReport.sourceHash,hash(text));
         assert.deepEqual(latestReport.report.results,verified.results);
         // Fresh report resets view selection; includes symbol/definition queries.
-        await measure('counterexampleView',()=>activeView.show());
+        const shown=await measure('counterexampleView',()=>activeView.show());
+        assertViewEvidence(shown,viewEvidence(index,fn,result),text);
         const next=text+'\n// editor latency trial '+trial+'\n',nextVersion=version+1;
         editWork={changeMs:0,changeCpuMs:0,fingerprintMs:0,fingerprintCpuMs:0};
         const receipt=await notificationTiming({waiters,
@@ -183,9 +331,19 @@ async function run(){
   }
   const results=summarize(samples),elapsedMs=performance.now()-began;
   assertAccounting(perFile,files.map(file=>path.relative(root,file)),samples);
-  console.log(JSON.stringify({schemaVersion:3,startupMs,node:process.version,scope:'All recursive .sol files in Benchmark; real compiler and LSP byte framing; injected zero-work Lean proof; VS Code API mock, no renderer timing',diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
+  console.log(JSON.stringify({schemaVersion:3,prepared:!!discovery,subset:!!only,preparedMapping:discovery?.manifest.inputs,provenance:discovery?.provenance,startupMs,node:process.version,scope:'Selected physical inputs (prepared mode preserves full mapping separately);  real compiler and LSP byte framing; injected backend transport evidence, no verifier execution; VS Code API mock, no renderer timing',diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
   for(const [name,r] of Object.entries(results))console.error(name+': p50='+r.p50Ms.toFixed(2)+'ms p95='+r.p95Ms.toFixed(2)+'ms budget<'+r.budgetMs+'ms');
   assertBudgets(perFile,elapsedMs);
 }
-if(require.main===module)run().catch(error=>{console.error(error);process.exitCode=1;});
-module.exports={sources,percentile,summarize,assertBudgets,assertAccounting};
+function cliOptions(args){
+  const at=args.indexOf('--input');
+  assert.ok(at<0||typeof args[at+1]==='string'&&!args[at+1].startsWith('--'),'--input needs an original input path');
+  return {prepared:args.includes('--prepared'),only:at<0?undefined:args[at+1]};
+}
+if(require.main===module)Promise.resolve().then(()=>run(cliOptions(process.argv.slice(2)))).catch(error=>{
+  // Error inspection abbreviates nested ranges/arrays; retain a complete record
+  // for consumers auditing unsupported fixture prerequisites.
+  if(error.missing)console.error(JSON.stringify({kind:'unmet-prerequisites',code:error.code,message:error.message,missing:error.missing}));
+  console.error(error);process.exitCode=1;
+});
+module.exports={sources,percentile,summarize,assertBudgets,assertAccounting,cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence,run};

@@ -33,7 +33,24 @@
         "name": "CaseAnalysisSimple",
         "line": 18
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "CaseAnalysisSimple",
+      "function": "correct",
+      "signature": "correct()",
+      "call": {
+        "byteOffset": 847,
+        "byteLength": 7,
+        "line": 24,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 448,
+        "byteLength": 7,
+        "line": 12,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolcVerify/DoWhile.lean",
@@ -68,7 +85,24 @@
         "name": "DoWhile",
         "line": 27
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "DoWhile",
+      "function": "f1",
+      "signature": "f1()",
+      "call": {
+        "byteOffset": 1063,
+        "byteLength": 2,
+        "line": 47,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 288,
+        "byteLength": 2,
+        "line": 8,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolcVerify/LoopInvar.lean",
@@ -103,7 +137,24 @@
         "name": "LoopInvar",
         "line": 21
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "LoopInvar",
+      "function": "correct",
+      "signature": "correct()",
+      "call": {
+        "byteOffset": 1307,
+        "byteLength": 7,
+        "line": 58,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 294,
+        "byteLength": 7,
+        "line": 8,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolcVerify/OldExpr.lean",
@@ -139,7 +190,24 @@
         "name": "OldExpr",
         "line": 19
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "OldExpr",
+      "function": "increment",
+      "signature": "increment()",
+      "call": {
+        "byteOffset": 1066,
+        "byteLength": 9,
+        "line": 31,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 878,
+        "byteLength": 9,
+        "line": 25,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolcVerify/OverflowSpec.lean",
@@ -175,7 +243,24 @@
         "name": "Overflow",
         "line": 19
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "Overflow",
+      "function": "inc",
+      "signature": "inc()",
+      "call": {
+        "byteOffset": 593,
+        "byteLength": 3,
+        "line": 21,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 370,
+        "byteLength": 3,
+        "line": 11,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolcVerify/Simple.lean",
@@ -210,7 +295,24 @@
         "name": "Simple",
         "line": 18
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "Simple",
+      "function": "add",
+      "signature": "add(uint256)",
+      "call": {
+        "byteOffset": 609,
+        "byteLength": 3,
+        "line": 25,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 390,
+        "byteLength": 3,
+        "line": 15,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolcVerify/Storage.lean",
@@ -245,7 +347,24 @@
         "name": "Storage",
         "line": 20
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "Storage",
+      "function": "isSet",
+      "signature": "isSet(struct Storage.Record)",
+      "call": {
+        "byteOffset": 897,
+        "byteLength": 5,
+        "line": 29,
+        "character": 13
+      },
+      "definition": {
+        "byteOffset": 588,
+        "byteLength": 5,
+        "line": 22,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolcVerify/StructMapping.lean",
@@ -280,6 +399,23 @@
         "name": "C",
         "line": 17
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "C",
+      "function": "f",
+      "signature": "f(uint256,uint256)",
+      "call": {
+        "byteOffset": 595,
+        "byteLength": 1,
+        "line": 19,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 339,
+        "byteLength": 1,
+        "line": 12,
+        "character": 11
+      }
+    }
   }
 ]
