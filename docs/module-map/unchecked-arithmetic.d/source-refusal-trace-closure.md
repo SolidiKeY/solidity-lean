@@ -1,0 +1,2 @@
+| `Source/AssumptionV2/TraceClosure.lean` | Typed refusal traces, same-receipt preservation, exact fuel/count accounting, and conditional completeness from the aggregate one-step inversion contract; aggregate inversion, target proof and freeze acceptance remain separate. |
+| `Examples/Source/TraceClosure.lean` | Actual nonzero loop mutation trace, complete accounting interface consumer, and a control excluding skipped fuel. |

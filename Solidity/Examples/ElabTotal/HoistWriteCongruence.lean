@@ -74,4 +74,62 @@ example (sc : ElabScope) (m : CallMemo) :
   simp [literal, RawExpr.hasIncDec, RawExpr.any, captureExpr, RawExpr.isLit]
   rfl
 
+/-- `xs[i++] = missing.value;` refuses in the optional capture with the
+production synthesis error. A field forces synthesis for every fresh-name spelling. -/
+example (sc : ElabScope) (m : CallMemo) (n : Nat) :
+    (((hoistAssignWith ({vars := []} : Contract) (fun e => pure ([], e))
+      (.index (.name "xs") (.incDec .postInc (.name "i")))
+      (.field (.name "missing") "value")).run sc).run ([], n)).run m =
+        .error "unknown name missing" := by
+  have unknown : synth ({vars := []} : Contract) [] (.name "missing") =
+      .error "unknown name missing" := by
+    rw [synth]
+    rfl
+  have missing : synth ({vars := []} : Contract) []
+      (.field (.name "missing") "value") = .error "unknown name missing" := by
+    rw [synth, unknown]
+    rfl
+  unfold hoistAssignWith
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun n => n.toString.endsWith ".hoistAssignPartsWith")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp only [StateT.run, ReaderT.run, bind, ReaderT.bind, StateT.bind, Except.bind,
+      Bool.false_eq_true, ↓reduceIte, pure, nctx, get, getThe, MonadStateOf.get, liftM, monadLift,
+      MonadLift.monadLift, ECtx.toNCtx, RawExpr.hasIncDec, RawExpr.any, Bool.or_self, Bool.or_false,
+      Bool.or_true, captureExpr, RawExpr.isLit, Bool.or_eq_true, List.contains_eq_mem,
+      decide_eq_true_eq, List.any_eq_true, Bool.and_eq_true, Prod.exists, synthM, Option.orElse_eq_or,
+      List.forIn_cons, List.forIn_nil, List.append_assoc, ReaderT.pure, StateT.pure, Except.pure,
+      StateT.get, List.map_nil, missing, reduceCtorEq, imp_self, implies_true, or_self, ElabM.lift,
+      StateT.lift]
+
+/-- `xs[i++] = 7;` propagates a target callback refusal after the RHS and
+literal capture succeed, for every reader, memo, and initial fresh counter. -/
+example (sc : ElabScope) (m : CallMemo) (n : Nat) :
+    (((hoistAssignWith ({vars := []} : Contract)
+      (fun e => match e with
+        | .num k => pure ([], .num k)
+        | _ => throw "target hoist refused")
+      (.index (.name "xs") (.incDec .postInc (.name "i"))) (.num 7)).run sc).run
+      ([], n)).run m = .error "target hoist refused" := by
+  have literal (Γ : NCtx) : synth ({vars := []} : Contract) Γ (.num 7) =
+      .ok (.val .uint (.simple (.lit 7 (by decide)))) := by
+    rw [synth]
+    rfl
+  unfold hoistAssignWith
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun n => n.toString.endsWith ".hoistAssignPartsWith")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  simp only [Bool.false_eq_true, ↓reduceIte, RawExpr.hasIncDec, RawExpr.any, Bool.or_self,
+      Bool.or_false, Bool.or_true, captureExpr, RawExpr.isLit, Bool.or_eq_true, List.contains_eq_mem,
+      decide_eq_true_eq, List.any_eq_true, Bool.and_eq_true, Prod.exists, bind_pure_comp,
+      Option.orElse_eq_or, map_pure, List.forIn_cons, List.forIn_nil, bind_assoc, pure_bind,
+      List.append_assoc, or_self, List.cons_append, List.nil_append, literal, Except.ok.injEq,
+      reduceCtorEq, imp_self, implies_true, or_false, map_bind, Functor.map_map, ReaderT.run_bind,
+      ReaderT.run_map, StateT.run_bind, StateT.run_map]
+  rfl
+
 end Solidity.Examples.ElabTotal.HoistWriteCongruence

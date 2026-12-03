@@ -2216,8 +2216,12 @@ import Solidity.Calculus.VisitedSet
 import Solidity.Calculus.WalkSyntax
 import Solidity.Calculus.WkOver
 import Solidity.Controls.ImportClosure
+import Solidity.Controls.ImportFingerprint
+import Solidity.Controls.ImportMetadata
 import Solidity.Controls.OffPath
 import Solidity.Correctness.Elab.AbiDecodeCongruence
+import Solidity.Correctness.Elab.CallBodyCut
+import Solidity.Correctness.Elab.CallDispatchCaptures
 import Solidity.Correctness.Elab.CallExternalDispatch
 import Solidity.Correctness.Elab.CallInternalDispatch
 import Solidity.Correctness.Elab.CallMemoryDispatch
@@ -4044,6 +4048,7 @@ import Solidity.Source.AssumptionV2.Recursive
 import Solidity.Source.AssumptionV2.Stability
 import Solidity.Source.AssumptionV2.StatementTraversal
 import Solidity.Source.AssumptionV2.Syntax
+import Solidity.Source.AssumptionV2.TraceClosure
 import Solidity.Source.AssumptionV2.Traversal
 import Solidity.Source.Calldata
 import Solidity.Source.CalldataAggregates
