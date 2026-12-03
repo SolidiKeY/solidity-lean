@@ -9,18 +9,24 @@ function view(rpc,uri,text,point){
     offsetAt:p=>language.offset(text,p),positionAt:n=>language.position(text,n),
     lineAt:line=>({range:{start:{line,character:0},end:{line,character:text.split('\n')[line].length}}})};
   const editor={document:doc,selection:{active:point},setDecorations:(_,values)=>{decorations=values;}};
+  const listeners={};
   const listen=()=>({dispose(){}});
+  const onChange=fn=>{listeners.change=fn;return{dispose(){delete listeners.change;}};};
   const vscode={EventEmitter:class{event=listen;fire(){}dispose(){}},ThemeColor:class{},TreeItem:class{constructor(label){this.label=label;}},TreeItemCollapsibleState:{Collapsed:1,None:0},
-    workspace:{textDocuments:[doc],onDidChangeTextDocument:listen,onDidCloseTextDocument:listen},
+    workspace:{textDocuments:[doc],onDidChangeTextDocument:onChange,onDidCloseTextDocument:listen},
     window:{activeTextEditor:editor,visibleTextEditors:[editor],createTextEditorDecorationType:()=>({dispose(){}}),createTreeView:(_,opts)=>{provider=opts.treeDataProvider;return{dispose(){}};},onDidChangeActiveTextEditor:listen,onDidChangeVisibleTextEditors:listen,showQuickPick:async rows=>rows[0]},
     commands:{registerCommand:(name,fn)=>{handlers[name]=fn;return{dispose(){}};},executeCommand:async()=>{}}};
   service.request=(method,document,params)=>rpc.request(method,{...params,textDocument:{uri:document.uri.toString(),version:document.version}});
   activate({subscriptions},{vscode,service,output:{appendLine:message=>errors.push(message)}});
-  return {receive:params=>service.emit('report',params),update(value,version){text=value;doc.version=version;},
-    async show(){decorations=[];errors=[];await handlers['solidityLean.showCounterexample']();
+  return {receive:params=>service.emit('report',params),update(value,version){text=value;doc.version=version;listeners.change?.({document:doc});},
+    invalidate:()=>service.emit('invalidated',{uri}),
+    snapshot:()=>({decorations,errors}),
+    async show({populated=true}={}){decorations=[];errors=[];await handlers['solidityLean.showCounterexample']();
       if(errors.length)throw new Error(errors.join('\n'));
-      const tree=await provider.getChildren();if(!tree.length||!decorations.length)throw new Error('Counterexample view did not populate tree and decorations');
+      const tree=await provider.getChildren();if(populated&&(!tree.length||!decorations.length))throw new Error('Counterexample view did not populate tree and decorations');
       const visit=async rows=>{for(const row of rows){provider.getTreeItem(row);await visit(await provider.getChildren(row));}};await visit(tree);
+      if(!populated&&(tree.length||decorations.length))throw new Error('Stale or invalid counterexample populated the view');
+      return {tree,decorations};
     },dispose(){subscriptions.slice().reverse().forEach(s=>s.dispose());}};
 }
 module.exports={view};
