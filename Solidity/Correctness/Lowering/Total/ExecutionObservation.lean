@@ -1168,4 +1168,79 @@ theorem execute_events_mono (a : Input) (e : Env a) (n m : Nat) (le : n ≤ m) :
     exact ih.trans (segment_events_step e.glob e.frame (n + d) e.nps e.placeholder a.items
       e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown [])
 
+/-- The existing semantic snapshot retains ordinary results and complete states;
+refusal fuel/proof remain available in the separate raw execution result. -/
+abbrev SegmentSnapshot (E : Source.Env) (Γ Δ : Source.RCtx) :=
+  Except (Source.Halt ⊕ LoopExhaustionReference.RefusalState E) (Source.Out E.layout Γ Δ) ×
+    (Source.Locals E.layout [] × Source.St E)
+
+/-- Snapshot normalization preserves precisely the finite-timeout classification. -/
+theorem snapshot_timeout_iff {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ) :
+    (LoopExhaustionReference.snapshot r).1 = .error (.inl .timeout) ↔
+      LoopExhaustionReference.TimedOut r := by
+  rcases r with ⟨result, state⟩
+  cases result with
+  | ok out => simp [LoopExhaustionReference.snapshot, LoopExhaustionReference.TimedOut]
+  | error why => cases why <;> simp [LoopExhaustionReference.snapshot, LoopExhaustionReference.TimedOut]
+
+/-- Every actual event plus the complete non-timeout semantic snapshot. Raw
+results still retain timeout state and refusal fuel/proof; this auxiliary prefix
+is not itself a lossless raw-result encoding or a selected adapter policy. -/
+noncomputable def segmentPrefix {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ) :
+    Roadmap.Prefix Roadmap.Event (SegmentSnapshot E Γ Δ) := by
+  classical
+  let observed := LoopExhaustionReference.snapshot r
+  exact ⟨observed.2.2.events,
+    if observed.1 = .error (.inl .timeout) then none else some observed⟩
+
+/-- All actual ordered events survive, even when the horizon times out. -/
+theorem segmentPrefix_events {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ) :
+    (segmentPrefix r).events = r.2.2.events := rfl
+
+/-- An absent terminal means exactly this finite timeout, not divergence. -/
+theorem segmentPrefix_none_iff {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ) :
+    (segmentPrefix r).final = none ↔ LoopExhaustionReference.TimedOut r := by
+  classical
+  simp [segmentPrefix, snapshot_timeout_iff]
+
+/-- Every other outcome retains the entire semantic snapshot: ordinary failures,
+all successful exits and the complete fuel-independent refusal record. -/
+theorem segmentPrefix_final_iff {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ)
+    (observed : SegmentSnapshot E Γ Δ) :
+    (segmentPrefix r).final = some observed ↔
+      ¬ LoopExhaustionReference.TimedOut r ∧ LoopExhaustionReference.snapshot r = observed := by
+  classical
+  simp only [segmentPrefix]
+  split <;> simp_all [snapshot_timeout_iff]
+
+/-- Actual assumption refusal, and only refusal, supplies this terminal branch. -/
+theorem segmentPrefix_refusal_iff {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ) :
+    (∃ receipt, (segmentPrefix r).final = some (.error (.inr receipt), r.2)) ↔
+      LoopExhaustionReference.Exhausted r := by
+  classical
+  rcases r with ⟨result, state⟩
+  cases result with
+  | ok out => simp [segmentPrefix, LoopExhaustionReference.snapshot, LoopExhaustionReference.Exhausted]
+  | error why =>
+    cases why <;> simp [segmentPrefix, LoopExhaustionReference.snapshot, LoopExhaustionReference.Exhausted]
+
+/-- Equal semantic snapshots determine equal prefixes without equating raw
+refusal receipts, whose evaluator horizon and proof can differ. -/
+theorem segmentPrefix_eq_of_snapshot_eq {E Γ Δ} {a b : LoopExhaustionReference.Result E Γ Δ}
+    (same : LoopExhaustionReference.snapshot a = LoopExhaustionReference.snapshot b) :
+    segmentPrefix a = segmentPrefix b := by
+  unfold segmentPrefix
+  rw [same]
+
+/-- The actual annotated family is consistent under event-prefix extension and
+stable terminal snapshots, for every Input and every complete Env. -/
+theorem segmentPrefix_consistent (a : Input) (e : Env a) :
+    Roadmap.Prefixes.Consistent (fun n => segmentPrefix (execute a e n)) := by
+  intro n m le
+  refine ⟨execute_events_mono a e n m le, ?_⟩
+  rcases LoopExhaustionReference.run_below e.glob e.frame n m e.nps e.placeholder a.items
+      e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown [] le with timeout | same
+  · exact Or.inl ((segmentPrefix_none_iff _).mpr timeout)
+  · exact Or.inr (segmentPrefix_eq_of_snapshot_eq same.symm)
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
