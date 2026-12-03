@@ -911,4 +911,43 @@ theorem flag_surrounded_no_success (e : SourceExecution flagSource)
   apply AnnotationInputProposal.noSuccessfulRun_thenLegacy _ rest
   exact flag_prefix_no_success e static []
 
+/-- Actual false-guard receipt reached after an empty legacy segment. Its
+origin is the continuation edge, and every runtime field/state is retained. -/
+def afterEmptyReceipt {E Γ} (G : Source.Glob E) (F : Source.Fr) (label : String)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    LoopExhaustionReference.Refusal E :=
+  ⟨Γ, ⟨[1], label⟩, .bool false, G, F, 1, plan, known,
+    (locals, state.2), (locals, state.2),
+    LoopExhaustionReference.guardRun_bool G F false plan known (locals, state.2)⟩
+
+/-- Empty legacy execution really reaches the false annotation at horizon three.
+The iff recovers the actual normal prefix, exact receipt and complete final state. -/
+theorem empty_then_false_refusal {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr)
+    (nps : Nat) (ph : Option (Source.Ph E)) (label : String)
+    (rest : LoopExhaustionReference.Items E R M k Γ Δ)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    LoopExhaustionReference.run G F 3 nps ph
+      (.thenLegacy .nil (.assume label (.bool false) rest)) locals state plan known [] =
+      (.error (.refused (afterEmptyReceipt G F label locals state plan known)), state) := by
+  apply (AnnotationInputProposal.thenLegacy_refusal_iff G F 2 nps ph .nil
+    (.assume label (.bool false) rest) locals state state plan known [] _).mpr
+  refine ⟨locals, state, rfl, ?_⟩
+  exact LoopExhaustionReference.assume_false G F 1 nps ph label (.bool false) rest
+    locals state plan known [1] (locals, state.2)
+    (LoopExhaustionReference.guardRun_bool G F false plan known (locals, state.2))
+
+/-- At the preceding horizon the same execution times out while evaluating
+its guard; timeout is not the refusal observed at horizon three. -/
+theorem empty_then_false_timeout {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr)
+    (nps : Nat) (ph : Option (Source.Ph E)) (label : String)
+    (rest : LoopExhaustionReference.Items E R M k Γ Δ)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    LoopExhaustionReference.run G F 2 nps ph
+      (.thenLegacy .nil (.assume label (.bool false) rest)) locals state plan known [] =
+      LoopExhaustionReference.inject (.error .timeout, state) := by
+  cases known <;> rfl
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
