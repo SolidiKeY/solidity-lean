@@ -4,6 +4,23 @@ namespace Solidity.Examples.ElabTotalStmtConditional
 open Semantics ElabV2 ElabAgree ElabAgree.StmtConditional
 variable (C : Contract) [FreshNames]
 
+local macro "finish_run" "[" hs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
+  `(tactic| simp only [elabBranchWith, sliceDecodePrefix, elabStmtsPWith,
+    Bind.bind, ReaderT.bind, StateT.bind, Pure.pure, ReaderT.pure, StateT.pure,
+    get, getThe, MonadStateOf.get, MonadStateOf.set, StateT.get, StateT.set,
+    withReader, withTheReader, MonadWithReaderOf.withReader,
+    liftM, MonadLift.monadLift, MonadLiftT.monadLift, StateT.lift,
+    Except.bind, Except.pure, List.append_nil, $hs,*])
+
+/-- Numeric final assignment preserves complete results even under a zero cut. -/
+example (k : Knot Call (Call.Res C)) (lhs : RawExpr) (n : Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    elabStmt1With C (callBodyRec C k) (.assign lhs (.num n)) sc st memo =
+      elabStmt1With C (callBodyRec C (cut (fun _ _ => (0 : Nat)) 0 k))
+        (.assign lhs (.num n)) sc st memo :=
+  congrArg (fun action : ElabM (SProg C) => action sc st memo)
+    (nonCall_assign_independent C _ _ lhs (.num n) rfl)
+
 /-- Literal assignment targets refuse before callbacks at every full initial state. -/
 example (k : Knot Call (Call.Res C)) (args : List RawExpr) (rhs : RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
@@ -33,11 +50,7 @@ example (k : Knot Call (Call.Res C)) (sc : ElabScope)
       cases produced
       simp only [d, RawExpr.isSliceView] at reached
       cases reached)
-  change (do let _ ← freshCapture "mv"; (callBodyRec C k).elabStmtsP []) sc (Γ, n) memo =
-    (do let _ ← freshCapture "mv"
-        (callBodyRec C (cut (fun _ _ => (0 : Nat)) 0 k)).elabStmtsP []) sc (Γ, n) memo at h
-  rw [← h]
-  rfl
+  exact h.symm.trans (by rfl)
 
 /-- A false effects guard allocates nothing even when the cut admits no callbacks. -/
 example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
@@ -68,10 +81,7 @@ example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res
     | head => exact decrease
     | tail run _ => simp [failed] at run)
   rw [← h, knotF_block C k [s, t] sc st memo]
-  change (do let ((P, q), m) ← elabStmtsPWith C (fun u => k (.stmt u)) [s, t]
-               {sc with top := false} st memo
-             pure ((P, (st.1, q.2)), m)) = .error err
-  simp [elabStmtsPWith, Bind.bind, ReaderT.bind, StateT.bind, Except.bind, failed]
+  finish_run [failed]
 
 /-- Unchecked increment reaches wrapping arithmetic and restores locals, retaining counter/memo. -/
 example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res C))
@@ -93,11 +103,7 @@ example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res
     | head => exact decrease
     | tail _ impossible => cases impossible)
   rw [← h, knotF_unchecked C k, lowering]
-  change (do let ((Q, q), m) ← elabStmtsPWith C (fun u => k (.stmt u)) [.opAssign .addW (.name x) (.num 1)]
-               {sc with unchecked := true, top := false} st memo
-             pure ((Q, (st.1, q.2)), m)) = .ok ((P, (st.1, st'.2)), memo')
-  simp [elabStmtsPWith, Bind.bind, ReaderT.bind, StateT.bind, Except.bind, ran,
-    Pure.pure, ReaderT.pure, StateT.pure, Except.pure]
+  finish_run [ran]
 
 /-- A mismatched checked mode refuses before callbacks, even when the cut admits none. -/
 example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
@@ -124,11 +130,7 @@ example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res
     | tail _ impossible => cases impossible)
   have branch : elabBranchWith C (fun t => k (.stmt t)) [s] {sc with overflow := some o} st memo =
       .ok ((P, (st.1, st'.2)), memo') := by
-    change (do let ((Q, q), m) ← elabStmtsPWith C (fun t => k (.stmt t)) [s]
-                 {sc with overflow := some o, top := false} st memo
-               pure ((Q, (st.1, q.2)), m)) = .ok ((P, (st.1, st'.2)), memo')
-    simp [elabStmtsPWith, Bind.bind, ReaderT.bind, StateT.bind, Except.bind, ran,
-      Pure.pure, ReaderT.pure, StateT.pure, Except.pure]
+    finish_run [ran]
   rw [← h, knotF_checked C k]
   rcases allowed with mode | mode
   · rw [mode, branch]; rfl
@@ -145,10 +147,7 @@ example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat)
   have h := sliceDecodePrefix_cut_agree_at C (fun _ _ => (0 : Nat)) 0 k sc st memo view
     (by intro out mid mm opened; rw [refused] at opened; cases opened)
   rw [← h]
-  change (do let ((out, mid), mm) ← sliceDecodeOpen view sc st memo
-             let ((P, final), fm) ← (callBodyRec C k).elabStmtsP out.2 sc mid mm
-             pure (((out.1, P), final), fm)) = .error err
-  rw [refused]; rfl
+  finish_run [refused]
 
 /-- A successful slice prelude retains its opened view and the callback's complete final state. -/
 example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res C))
@@ -167,10 +166,7 @@ example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res
     | head => exact decrease
     | tail _ rest => cases rest)
   rw [← h]
-  change (do let ((out, next), nm) ← sliceDecodeOpen view sc st memo
-             let ((Q, q), m) ← elabStmtsPWith C (fun t => k (.stmt t)) out.2 sc next nm
-             pure (((out.1, Q), q), m)) = .ok (((v, P), final), fm)
-  simp [opened, elabStmtsPWith, Bind.bind, ReaderT.bind, StateT.bind, Except.bind, ran,
-    Pure.pure, ReaderT.pure, StateT.pure, Except.pure]
+  have block : (callBodyRec C k).elabStmtsP = elabStmtsPWith C (fun t => k (.stmt t)) := rfl
+  finish_run [opened, block, ran]
 
 end Solidity.Examples.ElabTotalStmtConditional

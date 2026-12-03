@@ -10,6 +10,13 @@ namespace Solidity.ElabAgree.StmtConditional
 
 open Semantics ElabV2
 variable (C : Contract) [FreshNames]
+/-- Final non-call assignments execute independently of every callback record field. -/
+theorem nonCall_assign_independent (rc rc' : ElabRec C) (lhs rhs : RawExpr)
+    (notCall : (rhs matches .call ..) = false) :
+    elabStmt1With C rc (.assign lhs rhs) = elabStmt1With C rc' (.assign lhs rhs) := by
+  cases rhs <;> simp only [Bool.true_eq_false] at notCall
+  all_goals rfl
+
 /-- The four production target refusals, before any preprocessing callback. -/
 inductive LiteralTarget : RawStmt → Prop where
   | assign (as : List RawExpr) (r : RawExpr) :
@@ -224,8 +231,7 @@ theorem tupleDecode_cut_agree_at (μ : Call → ElabScope → α) (a : α)
   intro v mid mm captured
   apply bind_agree_at sc mid mm _ _ _ _ rfl
   intro rest final fm produced
-  apply block_cut_agree_at C μ a k sc final fm _
-  exact tuplePayloadDecrease v mid mm captured rest final fm produced builtin
+  exact block_cut_agree_at C μ a k sc final fm _ (tuplePayloadDecrease v mid mm captured rest final fm produced builtin)
 
 local macro "scoped_prefix " c:term " at " s:term " using " h:term : tactic =>
   `(tactic| (have hmap {m : Type → Type} [Monad m] (f : RawExpr → m RawExpr) :
@@ -290,9 +296,7 @@ theorem knotF_checked (j : Knot Call (Call.Res C)) (o : OFMode) (ss : List RawSt
     (.checked o ss) sc st memo = _
   rw [checked_entry C _ o ss sc (by rfl)]
   cases sc
-  cases ‹Option OFMode› with
-  | none => rfl
-  | some prior => cases prior <;> cases o <;> rfl
+  cases ‹Option OFMode› <;> first | rfl | (cases ‹OFMode› <;> cases o <;> rfl)
 
 /-- Checked entry reaches its body only when the production nesting guard admits its mode. -/
 theorem knotF_checked_cut_agree_at (μ : Call → ElabScope → α) (level : α)
