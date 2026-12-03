@@ -152,4 +152,55 @@ theorem lowerList_from_derive [FreshNames] (rs : Option (List String)) (ss : Lis
     lowerList rs ss = (derive (LowerKernel.listMeasure ss + 1)).list rs ss :=
   ((derive_eq_production _).1 rs ss (Nat.lt_succ_self _)).symm
 
+/-- A cached spelling has its specified base and an index in the interval. -/
+def FlagBetween [FreshNames] (floor stop : Nat) (base : String) : Option String → Prop
+  | none => True
+  | some name => ∃ i, floor ≤ i ∧ i < stop ∧ name = FreshNames.name base i
+
+/-- The counter bounds canonical spellings for every cached abrupt flag. -/
+def CacheBetween [FreshNames] (floor stop : Nat) (fl : Solidity.LoopFlags) : Prop :=
+  floor ≤ stop ∧ FlagBetween floor stop "brk" fl.brk ∧
+    FlagBetween floor stop "cnt" fl.cnt ∧ FlagBetween floor stop "ret" fl.ret
+
+private theorem FlagBetween.mono [FreshNames] {floor stop stop' : Nat} {base : String}
+    {name : Option String} (h : FlagBetween floor stop base name) (le : stop ≤ stop') :
+    FlagBetween floor stop' base name := by
+  cases name with
+  | none => trivial
+  | some name =>
+    obtain ⟨i, lo, hi, eq⟩ := h
+    exact ⟨i, lo, Nat.lt_of_lt_of_le hi le, eq⟩
+
+/-- A real abrupt-flag call preserves cached spelling/index bounds and returns an
+identity in the interval, whether the call allocates or reuses a flag. -/
+theorem flag_cache_between [FreshNames] (floor counter : Nat) (k : Abrupt)
+    (fl fl' : Solidity.LoopFlags) (scope : ElabScope) (locals locals' : ECtx)
+    (memo memo' : CallMemo) (name : String) (stop : Nat)
+    (valid : CacheBetween floor counter fl)
+    (run : Solidity.LoopFlags.flag k fl scope (locals, counter) memo =
+      .ok (((name, fl'), (locals', stop)), memo')) :
+    CacheBetween floor stop fl' ∧
+      ∃ i, floor ≤ i ∧ i < stop ∧
+        name = FreshNames.name (match k with | .brk => "brk" | .cnt => "cnt" | .ret => "ret") i := by
+  rcases fl with ⟨b, c, r, inside⟩
+  rcases valid with ⟨lo, hb, hc, hr⟩
+  have growB := hb.mono (Nat.le_succ counter)
+  have growC := hc.mono (Nat.le_succ counter)
+  have growR := hr.mono (Nat.le_succ counter)
+  have fresh (base : String) : FlagBetween floor (counter + 1) base
+      (some (FreshNames.name base counter)) := ⟨counter, lo, Nat.lt_succ_self _, rfl⟩
+  cases k with
+  | brk =>
+    cases b <;> cases run
+    · exact ⟨⟨Nat.le_trans lo (Nat.le_succ _), fresh "brk", growC, growR⟩, fresh "brk"⟩
+    · exact ⟨⟨lo, hb, hc, hr⟩, hb⟩
+  | cnt =>
+    cases c <;> cases run
+    · exact ⟨⟨Nat.le_trans lo (Nat.le_succ _), growB, fresh "cnt", growR⟩, fresh "cnt"⟩
+    · exact ⟨⟨lo, hb, hc, hr⟩, hc⟩
+  | ret =>
+    cases r <;> cases run
+    · exact ⟨⟨Nat.le_trans lo (Nat.le_succ _), growB, growC, fresh "ret"⟩, fresh "ret"⟩
+    · exact ⟨⟨lo, hb, hc, hr⟩, hr⟩
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
