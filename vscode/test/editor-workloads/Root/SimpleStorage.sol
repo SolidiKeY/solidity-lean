@@ -5,9 +5,10 @@ import "../../perf/fixtures/SimpleStorage.sol";
 
 // Preparatory call to the original domain operation. No initial-state,
 // execution, verifier-result or historical-equivalence claim.
-contract SimpleStorageWorkload is SimpleStorage {
+contract SimpleStorageWorkload {
+    SimpleStorage private target;
     function scenario(uint256 value) public {
-        set(value);
+        target.set(value);
     }
 
     function editorCall() public {

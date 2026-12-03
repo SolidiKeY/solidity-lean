@@ -5,9 +5,10 @@ import "../../perf/fixtures/SolcVerify/Simple.sol";
 
 // Preparatory call to the original domain operation. No initial-state,
 // execution, verifier-result or historical-equivalence claim.
-contract SimpleWorkload is Simple {
+contract SimpleWorkload {
+    Simple private target;
     function scenario(uint256 amount) public {
-        add(amount);
+        target.add(amount);
     }
 
     function editorCall() public {

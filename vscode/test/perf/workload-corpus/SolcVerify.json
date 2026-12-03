@@ -15,7 +15,7 @@
           "root": "workload",
           "path": "SolcVerify/Simple.sol"
         },
-        "sha256": "898c680b6fb3afa36a127aa8e173c9be085e64baca0d17de779b2d6cdaf102b5"
+        "sha256": "de376a3a0101a973b765b34c08ea8fc363df17e96aea6dc3ef263eefc02feced"
       },
       "sources": [
         {
@@ -31,7 +31,7 @@
             "root": "workload",
             "path": "SolcVerify/Simple.sol"
           },
-          "sha256": "898c680b6fb3afa36a127aa8e173c9be085e64baca0d17de779b2d6cdaf102b5",
+          "sha256": "de376a3a0101a973b765b34c08ea8fc363df17e96aea6dc3ef263eefc02feced",
           "role": "caller"
         }
       ],
@@ -43,27 +43,27 @@
             "root": "workload",
             "path": "SolcVerify/Simple.sol"
           },
-          "sha256": "898c680b6fb3afa36a127aa8e173c9be085e64baca0d17de779b2d6cdaf102b5",
-          "id": 14,
-          "src": "292:69:0",
-          "nameSrc": "301:8:0",
+          "sha256": "de376a3a0101a973b765b34c08ea8fc363df17e96aea6dc3ef263eefc02feced",
+          "id": 17,
+          "src": "309:76:0",
+          "nameSrc": "318:8:0",
           "range": {
             "start": {
-              "line": 8,
+              "line": 9,
               "character": 4
             },
             "end": {
-              "line": 10,
+              "line": 11,
               "character": 5
             }
           },
           "nameRange": {
             "start": {
-              "line": 8,
+              "line": 9,
               "character": 13
             },
             "end": {
-              "line": 8,
+              "line": 9,
               "character": 21
             }
           }
@@ -73,27 +73,27 @@
             "root": "workload",
             "path": "SolcVerify/Simple.sol"
           },
-          "sha256": "898c680b6fb3afa36a127aa8e173c9be085e64baca0d17de779b2d6cdaf102b5",
-          "id": 19,
-          "src": "406:11:0",
-          "nameSrc": "406:8:0",
+          "sha256": "de376a3a0101a973b765b34c08ea8fc363df17e96aea6dc3ef263eefc02feced",
+          "id": 22,
+          "src": "430:11:0",
+          "nameSrc": "430:8:0",
           "range": {
             "start": {
-              "line": 13,
+              "line": 14,
               "character": 8
             },
             "end": {
-              "line": 13,
+              "line": 14,
               "character": 19
             }
           },
           "nameRange": {
             "start": {
-              "line": 13,
+              "line": 14,
               "character": 8
             },
             "end": {
-              "line": 13,
+              "line": 14,
               "character": 16
             }
           }
@@ -108,28 +108,28 @@
               "root": "workload",
               "path": "SolcVerify/Simple.sol"
             },
-            "sha256": "898c680b6fb3afa36a127aa8e173c9be085e64baca0d17de779b2d6cdaf102b5",
-            "id": 11,
-            "src": "343:11:0",
-            "nameSrc": "343:3:0",
+            "sha256": "de376a3a0101a973b765b34c08ea8fc363df17e96aea6dc3ef263eefc02feced",
+            "id": 14,
+            "src": "360:18:0",
+            "nameSrc": "367:3:0",
             "range": {
               "start": {
-                "line": 9,
+                "line": 10,
                 "character": 8
               },
               "end": {
-                "line": 9,
-                "character": 19
+                "line": 10,
+                "character": 26
               }
             },
             "nameRange": {
               "start": {
-                "line": 9,
-                "character": 8
+                "line": 10,
+                "character": 15
               },
               "end": {
-                "line": 9,
-                "character": 11
+                "line": 10,
+                "character": 18
               }
             }
           },
@@ -139,7 +139,7 @@
               "path": "fixtures/SolcVerify/Simple.sol"
             },
             "sha256": "fc034118e82b6efe087bf5949e48c7ddf89faed9557e336e071ba000926dc410",
-            "id": 55,
+            "id": 58,
             "src": "381:72:1",
             "nameSrc": "390:3:1",
             "range": {
@@ -168,27 +168,27 @@
               "root": "workload",
               "path": "SolcVerify/Simple.sol"
             },
-            "sha256": "898c680b6fb3afa36a127aa8e173c9be085e64baca0d17de779b2d6cdaf102b5",
-            "id": 6,
-            "src": "310:14:0",
-            "nameSrc": "318:6:0",
+            "sha256": "de376a3a0101a973b765b34c08ea8fc363df17e96aea6dc3ef263eefc02feced",
+            "id": 7,
+            "src": "327:14:0",
+            "nameSrc": "335:6:0",
             "range": {
               "start": {
-                "line": 8,
+                "line": 9,
                 "character": 22
               },
               "end": {
-                "line": 8,
+                "line": 9,
                 "character": 36
               }
             },
             "nameRange": {
               "start": {
-                "line": 8,
+                "line": 9,
                 "character": 30
               },
               "end": {
-                "line": 8,
+                "line": 9,
                 "character": 36
               }
             }
