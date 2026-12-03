@@ -362,4 +362,60 @@ example (out : CallResult linkedC) (final : ECtx × Nat) (memo : CallMemo)
   obtain ⟨links, _, _, _, _, index, _⟩ := provenance event he
   exact ⟨links.2.1.trans links.1, Option.some.inj index.symm⟩
 
+/-- Actual wrapper success links the checked thunk to the uninstrumented full tuple. -/
+example (out : CallResult linkedC) (event : FirstFrameEvent linkedC)
+    (final : ECtx × Nat) (memo : CallMemo)
+    (h : linkedRun = .ok (((out, some event), final), memo)) :
+    ∃ (Γ : NCtx) (ps : Ctx) (args : Args linkedC Γ.ctx ps)
+      (mret : Option (RefTy × Var × Bool)) (mrets : List (Var × LocalTy)) (call : SStmt linkedC),
+      AssembledFrame linkedCallbacks.elabStmtsP "f" Γ args call event ∧
+      args.separated Γ.names = true ∧
+      out = ([call], mret.map (fun (R, r, storage) => (Γ, R, r, storage)), mrets) := by
+  obtain ⟨Γ, ps, args, mr, mrs, call, checked, separated, result⟩ :=
+    wrapper_event_occurrence linkedC linkedCallbacks "f" [] none
+      256 false false false false linkedScope ([], 50) final callerMemo memo out event h
+  exact ⟨Γ, ps, args, mr, mrs, call, checked, separated, result⟩
+
+private def instrumentedScope : ElabScope :=
+  { linkedScope with retainFailureData := true, top := true }
+private def instrumentedRun :=
+  elabCallRetWithTraceV2 linkedC linkedCallbacks "f" [] none
+    256 false false false false instrumentedScope ([], 50) callerMemo
+
+/- Finite compiled control ensures the instrumentation-enabled fixture actually succeeds. -/
+#guard match instrumentedRun with
+  | .ok (((out, some _), _), _) => out.1.length == 1
+  | _ => false
+
+/-- The returned code retains withPanics instead of equating it to the original thunk. -/
+example (out : CallResult linkedC) (event : FirstFrameEvent linkedC)
+    (final : ECtx × Nat) (memo : CallMemo)
+    (h : instrumentedRun = .ok (((out, some event), final), memo)) :
+    ∃ (Γ : NCtx) (ps : Ctx) (args : Args linkedC Γ.ctx ps) (call : SStmt linkedC),
+      AssembledFrame linkedCallbacks.elabStmtsP "f" Γ args call event ∧
+      out.1 = [{ call with s := call.s.withPanics }] := by
+  obtain ⟨Γ, ps, args, mr, mrs, call, checked, _, result⟩ :=
+    wrapper_event_occurrence linkedC linkedCallbacks "f" [] none
+      256 false false false false instrumentedScope ([], 50) final callerMemo memo out event h
+  exact ⟨Γ, ps, args, call, checked, congrArg Prod.fst result⟩
+
+/-- One actual original-caller trace simultaneously supplies occurrence and lowering linkage. -/
+example (out : CallResult linkedC) (final : ECtx × Nat) (memo : CallMemo)
+    (h : elabCallRetWith linkedC linkedCallbacks "f" [] none
+      256 false false false false linkedScope ([], 50) callerMemo =
+        .ok ((out, final), memo)) :
+    ∃ observed,
+      elabCallRetWithTraceV2 linkedC linkedCallbacks "f" [] none
+        256 false false false false linkedScope ([], 50) callerMemo =
+          .ok (((out, observed), final), memo) ∧
+      ∀ event, observed = some event →
+        ReturnedFrame linkedScope linkedCallbacks.elabStmtsP "f" out event ∧
+        event.frameInput.outer = linkedScope := by
+  obtain ⟨observed, traced, both⟩ := caller_event_occurrence linkedC linkedCallbacks
+    "f" [] none 256 false false false false linkedScope ([], 50) final callerMemo memo out h
+  refine ⟨observed, traced, ?_⟩
+  intro event he
+  obtain ⟨occurrence, links, _⟩ := both event he
+  exact ⟨occurrence, links.2.1.trans links.1⟩
+
 end Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
