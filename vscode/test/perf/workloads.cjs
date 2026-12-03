@@ -165,8 +165,27 @@ function refuseLedger(index,fn,input,reason,node=fn){
   const origin=index.origins.get(node);throw Object.assign(new Error('Unmet workload prerequisites: unknown ledger state ('+reason+')'),{code:'UNMET_FUNCTIONAL_PREREQUISITES',missing:[{input,reason:'unknown ledger state',detail:reason,sourceUri:origin?.uri,sourceHash:origin?.text===undefined?undefined:corpus.sha256(origin.text),declarationId:fn.id,nodeId:node.id,src:node.src,range:index.nodeRange(node)}]});
 }
 function assertLedgerIndependent(index,fn,input){
-  const visited=new Set();
+  const visited=new Set(),owners=new Set();
   const refuse=(node,reason)=>refuseLedger(index,fn,input,reason,node);
+  function scalarState(declaration){
+    const type=declaration.typeDescriptions?.typeString,id=declaration.typeDescriptions?.typeIdentifier;
+    if(type==='bool')return id==='t_bool';
+    const match=/^(u?int)([0-9]+)$/.exec(type??'');
+    return !!match&&Number(match[2])>=8&&Number(match[2])<=256&&Number(match[2])%8===0&&id==='t_'+type;
+  }
+  function checkOwnerState(scope){
+    let owner=scope;while(owner&&owner.nodeType!=='ContractDefinition')owner=index.parents.get(owner);
+    if(!owner)return;
+    // Scalar totals can depend on an account ledger elsewhere in the owner
+    // (for example ERC4626 conversion helpers). Check the complete inherited
+    // persistent shape, not variable names or only this function's reads.
+    for(const id of owner.linearizedBaseContracts??[owner.id]){
+      const base=id===owner.id?owner:index.declarations.get(id);
+      if(base?.nodeType!=='ContractDefinition')refuse(scope,'unresolved inherited state owner');
+      if(owners.has(base))continue;owners.add(base);
+      for(const declaration of base.nodes??[])if(declaration.nodeType==='VariableDeclaration'&&declaration.stateVariable&&!scalarState(declaration))refuse(declaration,'unsupported persistent owner state '+declaration.typeDescriptions?.typeString);
+    }
+  }
   const safeBuiltins=new Set(['require','assert','revert','keccak256','sha256','ripemd160','ecrecover','addmod','mulmod','blockhash','gasleft']);
   function visit(scope){
     if(visited.has(scope))return;visited.add(scope);
@@ -195,6 +214,13 @@ function assertLedgerIndependent(index,fn,input){
       if(expression?.nodeType!=='Identifier'||target?.nodeType!=='FunctionDefinition')refuse(n,'unresolved or external call effects');
       visit(target);
     }
+    for(const n of nodes){
+      const declaration=index.declarations.get(n.referencedDeclaration);
+      if(declaration?.stateVariable&&!scalarState(declaration))refuse(n,'unsupported persistent state reference');
+      const context=n.expression?.typeDescriptions?.typeIdentifier;
+      if(n.nodeType==='MemberAccess'&&((context==='t_magic_message'&&n.memberName==='sender')||(context==='t_magic_transaction'&&['origin','gasprice'].includes(n.memberName))||(context==='t_magic_block'&&['coinbase','basefee','blobbasefee'].includes(n.memberName))))refuse(n,'unsupported ambient account identity or monetary context');
+    }
+    checkOwnerState(scope);
   }
   visit(fn);
 }

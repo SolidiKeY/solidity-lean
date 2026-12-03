@@ -145,4 +145,41 @@ example {E} (G : Glob E) (program : Program G.prog) plan (n F path calls d)
   expression_refusal G program plan n F path calls _ d [] .bool before ri receipt after
     absent picked payment rfl rfl constant child
 
+/-- Solidity nonconstant getters execute the storage path/read/encoding branch.
+A missing constant initializer does not invoke the expression callback; ordinary
+storage failures remain primitive Source errors, as `nonconstant_no_refusal` proves. -/
+theorem nonconstant_storage {E} (G : Glob E) (callbacks : DispatchCalls G)
+    (n F path input d ps r τ)
+    (absent : G.pickFn F input = none)
+    (picked : G.pickGetter F input = some (d, ps, r)) (payment : F.value.val = 0)
+    (length : ¬ input.length < 4 + 32 * ps.length)
+    (types : (r :: ps).all STy.isValueTy = true)
+    (constant : G.prog.consts d = none) (storageType : d.varTy E = some τ) :
+    DispatchStep.run G F n callbacks path input = (do
+      let (p, ρ) ← AM.lift (getterPath F n (input.drop 4) τ d.path 0)
+      let v ← AM.lift (readAt F p ρ)
+      AM.lift (encodeVals F n false (.cons (.val v) .nil))) := by
+  simp only [DispatchStep.run, absent, picked, payment, ne_eq, not_true_eq_false,
+    ↓reduceIte, length, types, Bool.not_true, Bool.false_eq_true, pure_bind,
+    constant, storageType]
+
+/-- Solidity constant getters actually enter the expression at predecessor fuel:
+with one dispatch step available, the zero-fuel child times out. This remains a
+primitive Source timeout, distinct from an assumption-refusal receipt. -/
+theorem expression_timeout {E} (G : Glob E) (program : Program G.prog) plan
+    (F path calls input d ps r) (before : State E []) (ri : RInit E)
+    (absent : G.pickFn F input = none)
+    (picked : G.pickGetter F input = some (d, ps, r)) (payment : F.value.val = 0)
+    (length : ¬ input.length < 4 + 32 * ps.length)
+    (types : (r :: ps).all STy.isValueTy = true)
+    (constant : G.prog.consts d = some ri) :
+    (Config.of 1 (.dispatch F path calls input) before).run G program plan =
+      (.error (.source .timeout), before) := by
+  change (DispatchStep.run G F 0 ((family G program plan 0).dispatchCalls G program F calls)
+    path input).run before = _
+  simp only [DispatchStep.run, absent, picked, payment, ne_eq, not_true_eq_false,
+    ↓reduceIte, length, types, Bool.not_true, Bool.false_eq_true, pure_bind, constant]
+  rw [AM.run_bind]
+  rfl
+
 end Solidity.Examples.Source.DispatchTraversal.Getter

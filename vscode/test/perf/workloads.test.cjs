@@ -27,15 +27,23 @@ async function record(f,{originalInput=input,originalName='set',originalContract
 }
 function publish(f,rows){const fragment={schemaVersion:1,family:'Test',workloads:rows},bytes=JSON.stringify(fragment);fs.mkdirSync(path.join(f.perf,'workload-corpus'),{recursive:true});fs.writeFileSync(path.join(f.perf,'workload-corpus/Test.json'),bytes);fs.writeFileSync(path.join(f.perf,'workload-manifest.json'),JSON.stringify({schemaVersion:1,corpusRevision:loadManifest(f.perf).corpusRevision,fragments:[{family:'Test',path:'workload-corpus/Test.json',sha256:sha256(bytes)}]}));}
 function selection(f,row){publish(f,[row]);return selectWorkloads(discoverWorkloads(f.root,f.perf),row.input)[0];}
-test('empty published catalog authenticates all 153 original identities and refuses full selection',()=>{
-  const d=discoverWorkloads();assert.equal(d.baseline.inputs.length,153);assert.deepEqual(d.baseline,loadManifest(__dirname));assert.equal(d.rows.length,0);
-  assert.throws(()=>selectWorkloads(d),e=>e.code==='UNMET_WORKLOAD_PREREQUISITES'&&e.missing.length===153);
+test('published catalog retains all 153 identities as registered family workloads arrive',()=>{
+  const d=discoverWorkloads();assert.equal(d.baseline.inputs.length,153);assert.deepEqual(d.baseline,loadManifest(__dirname));
+  const present=new Set(d.rows.map(r=>r.input)),missing=d.baseline.inputs.filter(e=>!present.has(e.input)).map(e=>({input:e.input,reason:'no preparatory workload'}));
+  if(missing.length)assert.throws(()=>selectWorkloads(d),e=>{assert.equal(e.code,'UNMET_WORKLOAD_PREREQUISITES');assert.deepEqual(e.missing,missing);return true;});
+  else assert.deepEqual(selectWorkloads(d).map(s=>s.input),d.baseline.inputs.map(e=>e.input));
   assert.throws(()=>selectWorkloads(d,'unknown'),/unknown original/);assert.throws(()=>selectWorkloads({...d}),/authenticated discovery/);
+});
+test('isolated empty catalog refuses every original without constraining the published catalog',t=>{
+  const f=fixture(t);fs.unlinkSync(f.source);publish(f,[]);
+  const d=discoverWorkloads(f.root,f.perf);assert.equal(d.rows.length,0);
+  assert.throws(()=>selectWorkloads(d),e=>{assert.equal(e.code,'UNMET_WORKLOAD_PREREQUISITES');assert.deepEqual(e.missing,d.baseline.inputs.map(e=>({input:e.input,reason:'no preparatory workload'})));assert.equal(e.missing.length,153);return true;});
 });
 test('actual pinned compiler authenticates imported operation, scalar literal and immutable selection',async t=>{
   const f=fixture(t),r=await record(f),s=selection(f,r.row),bound=bindWorkload(s,r.index);
   assert.equal(bound.fn,r.fn);assert.equal(bound.call,r.call);assert.equal(bound.arguments[0].value,'7');assert.equal(bound.arguments[0].sourceName,'x');assert.equal(s.mode,'preparatory-workload');
-  assert.ok(Object.isFrozen(s.scenarioTarget));assert.equal(discoverWorkloads(f.root,f.perf).baseline.inputs.length,153);
+  assert.ok(Object.isFrozen(s.scenarioTarget));const discovery=discoverWorkloads(f.root,f.perf);assert.equal(discovery.baseline.inputs.length,153);
+  assert.throws(()=>selectWorkloads(discovery),e=>e.code==='UNMET_WORKLOAD_PREREQUISITES'&&e.missing.length===152&&e.missing.every(m=>m.input!==input));
   assert.throws(()=>bindWorkload({...s},r.index),/authenticated selection/);
   t.diagnostic('Actual compiler '+r.compiled.compiler.version+'; source/AST authentication only, no verifier or EVM execution');
 });
@@ -171,4 +179,34 @@ test('scenario and literal caller cannot hide monetary override dispatch or paya
     base.replace('run() public','run() public payable')
   ];
   for(const text of sources){f.text=text;fs.writeFileSync(f.source,text);const r=await record(f);assert.throws(()=>bindWorkload(selection(f,r.row),r.index),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&e.missing[0].reason==='unknown ledger state');}
+});
+
+
+test('unchanged ERC4626 operations and conversion helpers refuse unknown token ledger state',async t=>{
+  const f=fixture(t),{sha256:hash}=require('./corpus.cjs');
+  for(const name of ['deposit','redeem','_convertToShares','_convertToAssets']){
+    f.text='pragma solidity 0.8.34; import "../../perf/fixtures/Defi/ERC4626.sol"; contract Caller is ERC4626 { function scenario(uint x) public { '+name+'(x); } function run() public { scenario(7); } }';fs.writeFileSync(f.source,f.text);
+    const r=await record(f,{originalInput:'Solidity/Examples/Benchmark/Defi/ERC4626.lean',originalName:name,originalContract:'ERC4626'}),selected=selection(f,r.row);
+    assert.throws(()=>bindWorkload(selected,r.index),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&e.missing[0].reason==='unknown ledger state'&&/persistent|account identity/.test(e.missing[0].detail));
+    assert.equal(hash(fs.readFileSync(path.join(f.perf,'fixtures/Defi/ERC4626.sol'))),r.row.baseline.fixtureSha256);
+  }
+});
+test('compiler-derived owner-state refusal uses types, inheritance and ambient context rather than ledger names',async t=>{
+  const f=fixture(t),base=f.text,{assertLedgerIndependent}=require('./workloads.cjs');
+  const cases=[
+    'contract Effect { mapping(address=>uint) records; uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { mapping(uint=>uint) renamed; uint stored; function op(uint x) public { stored=x; } }',
+    'contract LedgerParent { mapping(address=>uint) records; } contract Effect is LedgerParent { uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { uint[] items; uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { address account; uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { struct S { uint n; } S aggregate; uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { uint stored; function op(uint x) public { require(msg.sender==address(1)); stored=x; } }',
+    'contract Effect { uint stored; function op(uint x) public { require(tx.origin==address(1)); stored=x; } }',
+    'contract Effect { uint stored; function op(uint x) public { stored=x+tx.gasprice; } }',
+    'contract Effect { uint stored; function op(uint x) public { stored=x+uint160(address(block.coinbase)); } }',
+    'contract Effect { uint stored; function op(uint x) public { stored=x+block.basefee; } }',
+    'contract Effect { uint stored; function op(uint x) public { stored=x+block.blobbasefee; } }'
+  ];
+  for(const source of cases){f.text=base+source;fs.writeFileSync(f.source,f.text);const r=await record(f);const target=r.index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='op');assert.throws(()=>assertLedgerIndependent(r.index,target,'compiler-derived state control'),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&/persistent|account identity/.test(e.missing[0].detail));}
+  f.text=base+' contract ScalarParent { uint inheritedCount; } contract Effect is ScalarParent { int signedCount; bool flag; uint stored; function op(uint x) public { stored=x; } }';fs.writeFileSync(f.source,f.text);const r=await record(f);assertLedgerIndependent(r.index,r.index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='op'),'compiler-derived scalar positive control');
 });
