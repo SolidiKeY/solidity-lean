@@ -6,7 +6,7 @@ import Solidity.Backend.Passes.WholeProgram.Refusal
 `t0-endpoint-total`): every program of the intrinsic `ProgOk []` domain is compiled by
 the public entry from its fresh frame, and the result passes the production static
 refusal check for every array bound `L ≤ Lmax` and every frame, so success cannot come
-from refusing every input (H503(1), H506). -/
+from refusing every input. -/
 
 namespace Solidity.Goals
 

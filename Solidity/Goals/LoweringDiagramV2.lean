@@ -5,7 +5,7 @@ import Solidity.Goals.IntrinsicSession
 import Solidity.Goals.IntrinsicStorage
 
 /-!
-# The frame-aware lowering diagram contract, v2 (H1391, ls3a prerequisite P4)
+# The frame-aware lowering diagram contract, v2 (ls3a prerequisite P4)
 
 `Diagram.Simulates` (`Goals/LoweringDiagram.lean`, frozen) asks its run clauses
 at every Source frame. A static frame reverts in Source at a storage write the
@@ -108,7 +108,7 @@ end Shrink.Lowering
 open Solidity.Goal
 
 /-- Production lowering on t0's fragment by one simulation diagram at
-transactional frames (v2 of `loweringBySimulation`, H1391), under the
+transactional frames (v2 of `loweringBySimulation`), under the
 production fresh-name policy, lifted to the intrinsic session semantics. -/
 @[goal Solidity.Correctness.Lowering.Sim.lowering_producer_v2 "ls3-lowering-compose" ←
     intrinsicSessionSemantics intrinsicStorageAccounting]
