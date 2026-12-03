@@ -21,8 +21,8 @@ example (tail : Stack) : run byteExpansion (dirtyIndex :: dirty :: tail) = some 
 example : ∃ p, (lowerByte (lowerLocal (n := 2) ⟨0, by decide⟩)
     (lowerLocal (n := 2) ⟨1, by decide⟩)).code 2 = some p ∧
     run p [100, 101, 6, dirty, 77, 88] = some [1, 100, 101, 6, dirty, 77, 88] :=
-  ⟨_, rfl, ((lowerByte (lowerLocal (n := 2) ⟨0, by decide⟩)
-    (lowerLocal (n := 2) ⟨1, by decide⟩)).correct 2 _ rfl #v[6, dirty] #v[100, 101] [77, 88]).trans (by decide +kernel)⟩
+  ⟨_, rfl, (lowerByte (lowerLocal (n := 2) (0 : Fin 2))
+    (lowerLocal (n := 2) (1 : Fin 2))).correct 2 _ rfl #v[6, dirty] #v[100, 101] [77, 88]⟩
 example : (lowerByte (lowerLocal (n := 16) ⟨15, by decide⟩)
     (lowerLiteral 9)).code 0 = none := rfl
 example : run [.op .BYTE] [0, dirty] = none := rfl
