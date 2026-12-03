@@ -96,6 +96,24 @@ theorem knotF_block_cut_agree_at (μ : Call → ElabScope → α) (level : α)
         pure ((P, (st.1, s.2)), n))
   rw [blocks]
 
+/-- Slice preludes use only the opening output and the complete state it actually returns. -/
+theorem sliceDecodePrefix_cut_agree_at (μ : Call → ElabScope → α) (level : α)
+    (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (view : RawExpr)
+    (slicePreludeDecrease : ∀ out mid mm,
+      sliceDecodeOpen view sc st memo = .ok ((out, mid), mm) → ∀ t,
+      BlockSite C k sc mid mm out.2 t → WellFoundedRelation.rel (μ (.stmt t) sc) level) :
+    sliceDecodePrefix C (callBodyRec C k) view sc st memo =
+      sliceDecodePrefix C (callBodyRec C (cut μ level k)) view sc st memo := by
+  unfold sliceDecodePrefix
+  apply bind_agree_at sc st memo _ _ _ _ rfl
+  intro out mid mm opened
+  rcases out with ⟨v, pre⟩
+  apply bind_agree_at sc mid mm _ _ _ _
+    (block_cut_agree_at C μ level k sc mid mm pre (slicePreludeDecrease (v, pre) mid mm opened))
+  intro P final fm ran
+  rfl
+
 /-- Short-circuit cuts retain guarded states; left agreement is an internal structural IH. -/
 theorem shortCircuit_cut_agree (μ : Call → ElabScope → α) (level : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)

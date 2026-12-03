@@ -129,4 +129,18 @@ example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res
     rw [scopeEq] at branch
     simpa [mode] using branch
 
+/-- A refused slice opening reaches no prelude callback, even when the cut admits none. -/
+example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) (view : RawExpr) (err : String)
+    (refused : sliceDecodeOpen view sc st memo = .error err) :
+    sliceDecodePrefix C (callBodyRec C (cut (fun _ _ => (0 : Nat)) 0 k)) view sc st memo =
+      .error err := by
+  have h := sliceDecodePrefix_cut_agree_at C (fun _ _ => (0 : Nat)) 0 k sc st memo view
+    (by intro out mid mm opened; rw [refused] at opened; cases opened)
+  rw [← h]
+  change (do let ((out, mid), mm) ← sliceDecodeOpen view sc st memo
+             let ((P, final), fm) ← (callBodyRec C k).elabStmtsP out.2 sc mid mm
+             pure (((out.1, P), final), fm)) = .error err
+  rw [refused]; rfl
+
 end Solidity.Examples.ElabTotalStmtConditional
