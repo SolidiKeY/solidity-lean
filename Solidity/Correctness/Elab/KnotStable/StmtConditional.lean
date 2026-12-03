@@ -268,4 +268,55 @@ theorem tupleDecode_rest_out (sc : ElabScope) (s : RawStmt) (d : RawExpr)
     · rcases produced with ⟨st, memo, st', memo', h⟩
       cases h
 
+/-- The selected ABI tuple arm agrees after its actual fresh capture and
+successful target construction. Arity refusals never require a decrease.
+The optional bytes declaration is part of the callback payload. -/
+theorem tupleDecode_cut_agree (μ : Call → ElabScope → α) (a : α)
+    (k : Knot Call (Call.Res C)) (sc : ElabScope) (s : RawStmt)
+    (d : RawExpr) (ts : List RawExpr)
+    (selected : (match s with
+      | .tupleDecl _ (.call "abi.decode" [d, .tuple ts])
+      | .tupleAssign _ (.call "abi.decode" [d, .tuple ts]) => some (d, ts)
+      | _ => none) = some (d, ts))
+    (builtin : sc.funs.all (·.1 != "abi.decode") = true) :
+    let targets := fun x =>
+      let one := (abiDecodeHeads C x ts (if d.isSliceView then d else .name x)).2
+      (match s with
+      | .tupleDecl vs _ => do
+        unless vs.length == ts.length do
+          throw s!"abi.decode gives {ts.length} values, not {vs.length}"
+        pure (vs.zipIdx.filterMap fun (v, i) => v.map fun (T, y) => match T with
+          | .named t => if dynBytesTy t || (C.structName? t).isSome then
+              .declMemory T y (some (one i)) else .decl T y (some (one i))
+          | _ => .declMemory T y (some (one i)))
+      | .tupleAssign ls _ => do
+        unless ls.length == ts.length do
+          throw s!"abi.decode gives {ts.length} values, not {ls.length}"
+        pure (ls.zipIdx.filterMap fun (l, i) => l.map fun l => .assign l (one i))
+      | _ => pure [] : ElabM (List RawStmt))
+    let payload := fun x rest =>
+      (if d.isSliceView then [] else [.declMemory (.named "bytes") x (some d)]) ++ rest
+    ∀ (tuplePayloadDecrease : ∀ v, Out sc (freshCapture "mv") v → ∀ rest,
+      TupleDecodeRest C s ts
+        (abiDecodeHeads C (toString v) ts (if d.isSliceView then d else .name (toString v))).2 rest →
+      sc.funs.all (·.1 != "abi.decode") = true →
+      ∀ t ∈ payload (toString v) rest, WellFoundedRelation.rel (μ (.stmt t) sc) a),
+    Agree sc
+      (do let v ← freshCapture "mv"
+          let rest ← targets (toString v)
+          (callBodyRec C k).elabStmtsP (payload (toString v) rest))
+      (do let v ← freshCapture "mv"
+          let rest ← targets (toString v)
+          (callBodyRec C (cut μ a k)).elabStmtsP (payload (toString v) rest)) := by
+  dsimp only
+  intro tuplePayloadDecrease
+  apply agree_bind (agree_refl _ _)
+  intro v fresh
+  apply agree_bind (agree_refl _ _)
+  intro rest produced
+  apply block_cut_agree
+  apply tuplePayloadDecrease v fresh rest _ builtin
+  apply tupleDecode_rest_out C sc s d ts (toString v) rest selected
+  cases s <;> exact produced
+
 end Solidity.ElabAgree.StmtConditional
