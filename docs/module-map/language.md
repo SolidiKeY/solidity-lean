@@ -499,6 +499,8 @@ The Stmt stability proof can apply `elabStmt1ClosedWith_agree_of_sites` to an ou
 | `Examples/ElabTotal/StatementPreprocessingControl.lean` | Fixed-byte assignment widening and the unchanged initializer and body of a `for` loop. |
 | `Correctness/Elab/StmtClosureFallback.lean` | Run-level agreement for the closed statement arm when neither direct slice rewrite applies, using the existing statement callback sites. |
 | `Examples/ElabTotal/StmtClosureFallback.lean` | Fallback checks for a block and a slice-decode call with no arguments, with the axiom inventory. |
+| `Correctness/Elab/KnotStable/StmtLoopConditional.lean` | Reached loop continuations, with an arbitrary measure. |
+| `Examples/ElabTotal/StmtLoopConditional.lean` | Production loop controls with observable context, counter, memo and program outputs. |
 | `Goals/Panic.lean` | `runCarriesPanicCodes`: conjunction of `panicRunOutcomes`, `panicCodeProvenance` and `panicSourceAssociation` (plan w3b-panic-bind). |
 | `Correctness/Panic/Main.lean` | `Semantics.run_panic_codes` assembles the three component proofs; guarded axiom pin permits only `propext`, `Classical.choice` and `Quot.sound`. |
 | `Examples/Goals/Panic.lean` | Roadmap pin and example of `runCarriesPanicCodes` proved by `Semantics.run_panic_codes`. |
