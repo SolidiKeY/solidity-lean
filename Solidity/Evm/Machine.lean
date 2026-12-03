@@ -901,6 +901,25 @@ example (m : Machine) :
 example (m : Machine) :
     run [.loop [.push w[1]] [.loop [.revert] []]] m 100 = .inr .revert := rfl
 
+-- A storage load agrees with v1 for every stack shape, including faults.
+example (m : Machine) : run [.sload] m 4 = .inr (Evm.run [.sload] m) := by
+  have he : atomic .sload m = Instr.step .sload m := atomic_eq .sload m
+  simp only [run, Evm.run, exec, observe, transition]
+  rw [← he]
+  cases atomic .sload m with
+  | ok m k => cases k <;> rfl
+  | revert => rfl
+  | fault => rfl
+
+-- A suspended false-condition loop resumes to the same completed machine.
+example (m : Machine) :
+    (match run [.loop [.push w[0]] []] m 4 with
+     | .inl s => observe 4 s
+     | .inr r => .inr r) = .inr (.ok m 0) := by
+  unfold run
+  rw [← observe_add]
+  rfl
+
 end V2
 
 end Evm
