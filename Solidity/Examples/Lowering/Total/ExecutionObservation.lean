@@ -1081,4 +1081,29 @@ theorem empty_timeout_prefix {E : Source.Env} (G : Source.Glob E) (F : Source.Fr
     Source.ExecutionObservation.execute, Source.ExecutionObservation.observe, Source.execItems]
   rfl
 
+/-- The actual eventful call followed by a Source-side false annotation. -/
+def eventThenRefusal : AnnotationInputProposal.Input :=
+  { LoopExhaustionReference.Program.ofSource eventSource with
+    items := .thenLegacy eventSource.items (.assume "after-call" (.bool false) (.legacy .nil)) }
+
+open Source.SemanticsExamples in
+/-- Refusal retains the actual call/answer events. Every earlier annotated
+horizon has a prefix of that same trace, including finite timeout horizons. -/
+theorem event_refusal_prefix_control (n : Nat) (le : n ≤ 22) :
+    LoopExhaustionReference.Exhausted (AnnotationInputProposal.execute eventThenRefusal eventInput 22) ∧
+    (AnnotationInputProposal.execute eventThenRefusal eventInput 22).2.2.events =
+      [.call ext (word 0) (selOf "ping()") false, .answer (.success []) none] ∧
+    (AnnotationInputProposal.execute eventThenRefusal eventInput n).2.2.events <+:
+      (AnnotationInputProposal.execute eventThenRefusal eventInput 22).2.2.events := by
+  refine ⟨?_, rfl, AnnotationInputProposal.execute_events_mono eventThenRefusal eventInput n 22 le⟩
+  exact ⟨_, rfl⟩
+
+/-- The same annotated input at zero horizon times out; refusal is not inferred
+from a missing terminal observation or from the eventual event trace. -/
+theorem event_refusal_zero_timeout :
+    LoopExhaustionReference.TimedOut (AnnotationInputProposal.execute eventThenRefusal eventInput 0) ∧
+    ¬ LoopExhaustionReference.Exhausted (AnnotationInputProposal.execute eventThenRefusal eventInput 0) := by
+  refine ⟨rfl, ?_⟩
+  exact LoopExhaustionReference.source_failure_not_exhausted .timeout _
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
