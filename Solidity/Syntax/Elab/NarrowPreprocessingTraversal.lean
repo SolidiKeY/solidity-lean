@@ -342,8 +342,84 @@ for the actual bottom-up preprocessing traversal. -/
 theorem narrowPure_height_of_wrap (C : Contract) (unc : Bool) (Γ : ECtx)
     (wrap : ∀ e out, narrowWrapNode C unc Γ e = .ok out → height out ≤ height e + 10)
     (e out : RawExpr) (h : narrowPure C unc Γ e = .ok out) :
-    height out ≤ 11 * height e :=
-  narrowPure_height_of_wrap_fresh C unc Γ wrap e out h
+    height out ≤ 11 * height e := by
+  have ih (a : RawExpr) (smaller : a.nodes < e.nodes) (b : RawExpr)
+      (hb : narrowPure C unc Γ a = .ok b) : height b ≤ 11 * height a :=
+    narrowPure_height_of_wrap C unc Γ wrap a b hb
+  obtain ⟨num, name, bool, env, tuple, assign, opAssign⟩ := narrowPure_other C unc Γ
+  cases e <;> simp only [RawExpr.nodes] at ih
+  case num n => rw [num n] at h; cases h; omega
+  case name x => rw [name x] at h; cases h; omega
+  case bool b => rw [bool b] at h; cases h; omega
+  case env k => rw [env k] at h; cases h; omega
+  case tuple args => rw [tuple args] at h; cases h; omega
+  case assign a b => rw [assign a b] at h; cases h; omega
+  case opAssign op a b => rw [opAssign op a b] at h; cases h; omega
+  case binop op a b =>
+    rw [narrowPure_binop] at h
+    obtain ⟨a', ra, h⟩ := bindOk h
+    obtain ⟨b', rb, h⟩ := bindOk h
+    have ha := ih a (by omega) a' ra
+    have hb := ih b (by omega) b' rb
+    have hw := wrap _ _ h
+    simp only [height] at hw ⊢
+    omega
+  case unop op a =>
+    rw [narrowPure_unop] at h
+    obtain ⟨a', ra, h⟩ := bindOk h
+    have ha := ih a (by omega) a' ra
+    have hw := wrap _ _ h
+    simp only [height] at hw ⊢
+    omega
+  case index a b =>
+    have finish (success : (do
+        pure (RawExpr.index (← narrowPure C unc Γ a) (← narrowPure C unc Γ b))) = .ok out) :
+        height out ≤ 11 * height (.index a b) := by
+      obtain ⟨a', ra, success⟩ := bindOk success
+      obtain ⟨b', rb, success⟩ := bindOk success
+      have ha := ih a (by omega) a' ra
+      have hb := ih b (by omega) b' rb
+      cases success
+      simp only [height]
+      omega
+    rw [narrowPure_index] at h
+    split at h
+    · split at h
+      · obtain ⟨_, _, h⟩ := bindOk h
+        exact finish h
+      · exact finish (by simpa only [pure_bind] using h)
+    · exact finish (by simpa only [pure_bind] using h)
+  case call f args =>
+    rw [narrowPure_call] at h
+    obtain ⟨bs, hs, h⟩ := bindOk h
+    have bounds := narrowListHeight _ args bs hs (fun a ha => ih a (by
+      have := RawExpr.nodes_lt_of_mem ha
+      omega))
+    cases h
+    simp only [height]
+    omega
+  case named f ns args =>
+    rw [narrowPure_named] at h
+    obtain ⟨bs, hs, h⟩ := bindOk h
+    have bounds := narrowListHeight _ args bs hs (fun a ha => ih a (by
+      have := RawExpr.nodes_lt_of_mem ha
+      omega))
+    cases h
+    simp only [height]
+    omega
+  all_goals
+    first
+    | rw [narrowPure_field] at h
+    | rw [narrowPure_incDec] at h
+    | rw [narrowPure_newArr] at h
+    | rw [narrowPure_ternary] at h
+    | rw [narrowPure_modular] at h
+    repeat' (obtain ⟨b, rb, h⟩ := bindOk h; have _ := ih _ (by omega) b rb)
+    cases h
+    simp only [height]
+    omega
+termination_by e.nodes
+decreasing_by assumption
 
 /-- The actual bottom-up narrow preprocessing has a uniform height bound. -/
 theorem narrowPure_height (C : Contract) (unc : Bool) (Γ : ECtx) (e out : RawExpr)
@@ -356,17 +432,138 @@ end Solidity.ElabCallHeight
 namespace Solidity.ElabNarrowBounds
 open ElabCallHeight
 variable [FreshNames]
+mutual
+private theorem traversal (C : Contract) (unc : Bool) (Γ : ECtx) (e : RawExpr) :
+    Obs (narrowPure C unc Γ e) (fun out => height out ≤ 11 * height e) := by
+  cases e with
+  | binop op a b =>
+    rw [narrowPure_binop]
+    with_reducible apply obs_bind (traversal C unc Γ a)
+    intro a' ha
+    with_reducible apply obs_bind (traversal C unc Γ b)
+    intro b' hb out hout
+    have hw := narrowWrapNode_height_le_fresh C unc Γ (.binop op a' b') out hout
+    simp only [height, wrapOverhead] at hw ⊢
+    omega
+  | unop op a =>
+    rw [narrowPure_unop]
+    with_reducible apply obs_bind (traversal C unc Γ a)
+    intro a' ha out hout
+    have hw := narrowWrapNode_height_le_fresh C unc Γ (.unop op a') out hout
+    simp only [height, wrapOverhead] at hw ⊢
+    omega
+  | call f args =>
+    rw [narrowPure_call]
+    with_reducible apply obs_bind (traversal_list C unc Γ args)
+    intro args' hs
+    with_reducible apply obs_pure
+    simp only [height]
+    omega
+  | named f ns args =>
+    rw [narrowPure_named]
+    with_reducible apply obs_bind (traversal_list C unc Γ args)
+    intro args' hs
+    with_reducible apply obs_pure
+    simp only [height]
+    omega
+  | field a f =>
+    rw [narrowPure_field]
+    with_reducible apply obs_bind (traversal C unc Γ a)
+    intro a' ha
+    with_reducible apply obs_pure
+    simp only [height]
+    omega
+  | incDec op a =>
+    rw [narrowPure_incDec]
+    with_reducible apply obs_bind (traversal C unc Γ a)
+    intro a' ha
+    with_reducible apply obs_pure
+    simp only [height]
+    omega
+  | newArr t a =>
+    rw [narrowPure_newArr]
+    with_reducible apply obs_bind (traversal C unc Γ a)
+    intro a' ha
+    with_reducible apply obs_pure
+    simp only [height]
+    omega
+  | ternary c a b =>
+    rw [narrowPure_ternary]
+    with_reducible apply obs_bind (traversal C unc Γ c)
+    intro c' hc
+    with_reducible apply obs_bind (traversal C unc Γ a)
+    intro a' ha
+    with_reducible apply obs_bind (traversal C unc Γ b)
+    intro b' hb
+    with_reducible apply obs_pure
+    simp only [height]
+    omega
+  | modular op a b k =>
+    rw [narrowPure_modular]
+    with_reducible apply obs_bind (traversal C unc Γ a)
+    intro a' ha
+    with_reducible apply obs_bind (traversal C unc Γ b)
+    intro b' hb
+    with_reducible apply obs_bind (traversal C unc Γ k)
+    intro k' hk
+    with_reducible apply obs_pure
+    simp only [height]
+    omega
+  | index a b =>
+    rw [narrowPure_index]
+    have hp : Obs (do pure (.index (← narrowPure C unc Γ a)
+        (← narrowPure C unc Γ b)))
+        (fun out => height out ≤ 11 * height (.index a b)) := by
+      with_reducible apply obs_bind (traversal C unc Γ a)
+      intro a' ha
+      with_reducible apply obs_bind (traversal C unc Γ b)
+      intro b' hb
+      with_reducible apply obs_pure
+      simp only [height]
+      omega
+    repeat' first
+      | exact hp
+      | (with_reducible apply obs_any; intro value)
+      | split
+  | num n | name n | bool n | env n | tuple n =>
+    rw [narrowPure] <;> first
+      | (with_reducible apply obs_pure; omega)
+      | (intros; contradiction)
+  | assign a b | opAssign op a b =>
+    rw [narrowPure] <;> first
+      | (with_reducible apply obs_pure; omega)
+      | (intros; contradiction)
+termination_by sizeOf e
+
+private theorem traversal_list (C : Contract) (unc : Bool) (Γ : ECtx) (es : List RawExpr) :
+    Obs (es.mapM (narrowPure C unc Γ)) (fun outs => heights outs ≤ 11 * heights es) := by
+  cases es with
+  | nil =>
+    rw [List.mapM_nil]
+    with_reducible apply obs_pure
+    simp only [heights, Nat.mul_zero, Nat.le_refl]
+  | cons a args =>
+    rw [List.mapM_cons]
+    with_reducible apply obs_bind (traversal C unc Γ a)
+    intro a' ha
+    with_reducible apply obs_bind (traversal_list C unc Γ args)
+    intro args' hs
+    with_reducible apply obs_pure
+    simp only [heights]
+    omega
+termination_by sizeOf es
+end
 
 /-- The actual bottom-up traversal multiplies weighted height by at most eleven. -/
 theorem narrowPure_height_le_fresh (C : Contract) (unc : Bool) (Γ : ECtx)
     (e out : RawExpr) (h : narrowPure C unc Γ e = .ok out) :
     height out ≤ (wrapOverhead + 1) * height e :=
-  narrowPure_height_of_wrap_fresh C unc Γ (narrowWrapNode_height_le_fresh C unc Γ) e out h
+  traversal C unc Γ e out h
 
 /-- Argument traversal bounds the maximum, including empty and duplicated lists. -/
 theorem narrowPure_heights_le_fresh (C : Contract) (unc : Bool) (Γ : ECtx)
     (es outs : List RawExpr) (h : es.mapM (narrowPure C unc Γ) = .ok outs) :
     heights outs ≤ (wrapOverhead + 1) * heights es :=
-  narrowListHeight _ es outs h (fun a _ b hb => narrowPure_height_le_fresh C unc Γ a b hb)
+  traversal_list C unc Γ es outs h
 
 end Solidity.ElabNarrowBounds
