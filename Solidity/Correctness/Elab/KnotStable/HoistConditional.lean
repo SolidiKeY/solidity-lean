@@ -3,6 +3,7 @@ import Solidity.Correctness.Elab.HashCongruence
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
+import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 
 /-! Cut agreement for callback-free Hoist entries and hash-helper refusals. -/
 namespace Solidity.ElabAgree.HoistConditional
@@ -399,5 +400,32 @@ theorem packed_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : �
       (encoding_sites marks s m hm P args' s' m' ha))
   intros
   rfl
+
+
+/-- The production argument evaluator supplies its trace. Only strict decreases
+at reached argument callbacks and reached encoder statements remain premises. -/
+theorem packed_entry_reached_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (f : String) (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (route : f = "abi.encodePacked" ∨ f = "string.concat" ∨ f = "bytes.concat")
+    (builtin : sc.funs.all (·.1 != f) = true)
+    (argument_lt : ∀ marks s m, abiMarks C args sc st memo = .ok ((marks, s), m) →
+      ∀ site, DecodeReached k
+        (fun K => (callBodyRec C K).hoistArgs
+          ((encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a))
+        sc s m site → WellFoundedRelation.rel (μ site.entry site.scope) cutoff)
+    (encoding_sites : ∀ marks s m, abiMarks C args sc st memo = .ok ((marks, s), m) →
+      ∀ P args' s' m', (callBodyRec C k).hoistArgs
+        ((encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a) sc s m =
+          .ok (((P, args'), s'), m') →
+      Packed.Below μ cutoff k (Packed.encode C (f == "string.concat")
+        (encodeRestored (encodeInputs args) args') marks none) sc s' m') :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo =
+      knotF C k (.hoist (.call f args)) sc st memo := by
+  apply packed_entry_cut_run μ cutoff k f args sc st memo route builtin _ encoding_sites
+  intro marks s m hm
+  obtain ⟨sites, trace⟩ := HoistArgumentTrace.callBodyHoistArgs_trace C k
+    ((encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a) sc s m
+  exact ⟨sites, trace, fun site hs => argument_lt marks s m hm site ⟨sites, trace, hs⟩⟩
 
 end Solidity.ElabAgree.HoistConditional
