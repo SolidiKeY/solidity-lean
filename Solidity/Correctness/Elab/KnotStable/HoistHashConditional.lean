@@ -218,4 +218,20 @@ private theorem hashPlan_cut_run (μ : ElabV2.Call → ElabScope → α) (level 
   | localScope scope x ih =>
     exact ih (scope sc) st memo h_decrease
 
+
+/-- Fixed operational plan for the generated statement sequence. -/
+private def hashStmtPlan : List RawStmt → HashPlan C (SProg C)
+  | [] => .effect (pure [])
+  | s :: ss => .bind (.request (.stmt s)) fun P =>
+    .bind (hashStmtPlan ss) fun Q => .effect (pure (P ++ Q))
+
+omit [FreshNames] in
+/-- Statement plans align uniformly with the unchanged production traversal. -/
+private theorem runHashStmtPlan
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (ss : List RawStmt) :
+    runHashPlan C k (hashStmtPlan C ss) = elabStmtsPWith C (fun s => k (.stmt s)) ss := by
+  induction ss with
+  | nil => rfl
+  | cons s ss ih => simp only [hashStmtPlan, runHashPlan, elabStmtsPWith, ih]
+
 end Solidity.ElabAgree
