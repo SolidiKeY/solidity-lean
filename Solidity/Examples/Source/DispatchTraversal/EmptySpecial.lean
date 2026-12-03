@@ -116,6 +116,7 @@ variable {E : Env} (G : Glob E) (program : Program G.prog)
     (calls : List Decl) (d : Decl) (body : RBody E)
     (payment : ¬ (F.value.val ≠ 0 && !d.specialPayable) = true)
     (found : G.prog.body d = some body) (locals : body.locals = [])
+include payment
 
 /-- Empty calldata actually enters the receive body, independently of named selection. -/
 theorem receive_run (getter : G.pickGetter F [] = none)
@@ -151,6 +152,45 @@ theorem nonempty_fallback_run (input : Bytes) (nonempty : input.isEmpty = false)
           pure []) := by
   exact empty_run G program plan n F path calls input d body (.inl picked) getter
     (nonempty_fallback F d input nonempty fallback) payment found locals
+
+/-- Receive priority also fixes the actual recursive refusal child when fallback is installed. -/
+theorem receive_refusal (getter : G.pickGetter F [] = none)
+    (receive : E.special F.contract .receive = some d) (fallback : Decl)
+    (also : E.special F.contract .fallback = some fallback)
+    (before : State E []) receipt
+    (refused : (Config.of (n+1) (.dispatch F path calls []) before).Refused G program plan receipt) :
+    let child := Config.of n (.modifiers F true body (program.body d body found) body.mods
+      (locals ▸ L0 E) ((path ++ [2]) ++ [0]) ((path ++ [2]) ++ [1]) (calls ++ [d])) before
+    DispatchEdge G program (Config.of (n+1) (.dispatch F path calls []) before) child ∧
+      child.Refused G program plan receipt ∧ child.fuel + 1 = n+1 ∧ child.before = before := by
+  exact empty_refusal G program plan n F path calls [] d before body receipt (.inr rfl) getter
+    (receive_priority F d fallback receive also) payment found locals refused
+
+/-- Empty-input fallback propagates the unchanged receipt from its exact modifier child. -/
+theorem empty_fallback_refusal (getter : G.pickGetter F [] = none)
+    (receive : E.special F.contract .receive = none)
+    (fallback : E.special F.contract .fallback = some d)
+    (before : State E []) receipt
+    (refused : (Config.of (n+1) (.dispatch F path calls []) before).Refused G program plan receipt) :
+    let child := Config.of n (.modifiers F true body (program.body d body found) body.mods
+      (locals ▸ L0 E) ((path ++ [2]) ++ [0]) ((path ++ [2]) ++ [1]) (calls ++ [d])) before
+    DispatchEdge G program (Config.of (n+1) (.dispatch F path calls []) before) child ∧
+      child.Refused G program plan receipt ∧ child.fuel + 1 = n+1 ∧ child.before = before := by
+  exact empty_refusal G program plan n F path calls [] d before body receipt (.inr rfl) getter
+    (empty_fallback F d receive fallback) payment found locals refused
+
+/-- Nonempty-input fallback propagates the unchanged receipt from its exact modifier child. -/
+theorem nonempty_fallback_refusal (input : Bytes) (nonempty : input.isEmpty = false)
+    (picked : G.pickFn F input = none) (getter : G.pickGetter F input = none)
+    (fallback : E.special F.contract .fallback = some d)
+    (before : State E []) receipt
+    (refused : (Config.of (n+1) (.dispatch F path calls input) before).Refused G program plan receipt) :
+    let child := Config.of n (.modifiers F true body (program.body d body found) body.mods
+      (locals ▸ L0 E) ((path ++ [2]) ++ [0]) ((path ++ [2]) ++ [1]) (calls ++ [d])) before
+    DispatchEdge G program (Config.of (n+1) (.dispatch F path calls input) before) child ∧
+      child.Refused G program plan receipt ∧ child.fuel + 1 = n+1 ∧ child.before = before := by
+  exact empty_refusal G program plan n F path calls input d before body receipt (.inl picked) getter
+    (nonempty_fallback F d input nonempty fallback) payment found locals refused
 
 end SelectedRuns
 
