@@ -60,4 +60,7 @@ contract SecuredFindThisHash {
       revert("Failed to send ether.");
     }
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfSolution() public view returns (bytes32, uint256, bool) { return getMySolution(); }
 }

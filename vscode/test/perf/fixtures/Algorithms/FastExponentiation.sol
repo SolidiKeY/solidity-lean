@@ -16,4 +16,9 @@ contract FastExponentiation {
     }
     return r;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callPower(uint base, uint exponent) external pure returns (uint) {
+    return power(base, exponent);
+  }
 }
