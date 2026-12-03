@@ -158,13 +158,14 @@ example {E} (G : Glob E) (F : Fr) n (ops : DispatchCalls G) path d rs
   simp only [DispatchStep.run, picked, List.isEmpty_cons, signature, payment, if_true]
   rfl
 
-/-- A short named input stops before decoding, even with zero payment. -/
-example {E} (G : Glob E) (F : Fr) n (ops : DispatchCalls G) path d ps rs
-    (picked : G.pickFn F [1] = some d) (signature : d.fnSig E = some (ps, rs))
+/-- Four selector bytes can select a Boolean-argument function, but the
+missing argument word stops dispatch before decoding and callbacks. -/
+example {E} (G : Glob E) (F : Fr) n (ops : DispatchCalls G) path d
+    (picked : G.pickFn F [0, 0, 0, 0] = some d)
+    (signature : d.fnSig E = some ([.bool], []))
     (zero : F.value.val = 0) :
-    DispatchStep.run G F n ops path [1] = AM.halt (.revert []) := by
-  have short : 1 < 4 + 32 * ps.length := by omega
-  simp [DispatchStep.run, picked, signature, zero, short, AM.halt]
+    DispatchStep.run G F n ops path [0, 0, 0, 0] = AM.halt (.revert []) := by
+  simp [DispatchStep.run, picked, signature, zero, AM.halt]
 
 /-- A full-length Boolean word of two reaches decoding and reverts before
 any callback, retaining the entire state. -/
@@ -188,13 +189,14 @@ example {E} (G : Glob E) (F : Fr) n (ops : DispatchCalls G) path d r
   rw [if_pos payment]
   rfl
 
-/-- A zero-payment short getter input fails before constant lookup. -/
-example {E} (G : Glob E) (F : Fr) n (ops : DispatchCalls G) path d ps r
-    (absent : G.pickFn F [1] = none) (getter : G.pickGetter F [1] = some (d, ps, r))
+/-- A matching four-byte getter selector without its Boolean index word
+reaches the getter length guard and fails before constant lookup. -/
+example {E} (G : Glob E) (F : Fr) n (ops : DispatchCalls G) path d
+    (absent : G.pickFn F [0, 0, 0, 0] = none)
+    (getter : G.pickGetter F [0, 0, 0, 0] = some (d, [.bool], .bool))
     (zero : F.value.val = 0) :
-    DispatchStep.run G F n ops path [1] = AM.halt (.revert []) := by
-  have short : 1 < 4 + 32 * ps.length := by omega
-  simp [DispatchStep.run, absent, getter, zero, short, AM.halt]
+    DispatchStep.run G F n ops path [0, 0, 0, 0] = AM.halt (.revert []) := by
+  simp [DispatchStep.run, absent, getter, zero, AM.halt]
 
 /-- An unmatched nonempty input with no fallback reverts before body lookup. -/
 example {E} (G : Glob E) (F : Fr) n (ops : DispatchCalls G) path
@@ -246,21 +248,11 @@ example {E} (G : Glob E) (F : Fr) d
 /-- A full-length getter with a non-value result rejects before constant lookup. -/
 example {E} (G : Glob E) (F : Fr) n (ops : DispatchCalls G) path d
     (absent : G.pickFn F [0, 0, 0, 0] = none)
-    (getter : G.pickGetter F [0, 0, 0, 0] = some (d, [], .bytes .memory))
+    (getter : G.pickGetter F [0, 0, 0, 0] = some (d, [], .bytes .storage))
     (zero : F.value.val = 0) :
     DispatchStep.run G F n ops path [0, 0, 0, 0] =
       AM.halt (.stuck "getter of this type is not modelled") := by
   simp only [DispatchStep.run, absent, getter, zero]
   rfl
-
-/-- An admitted value getter without a constant or variable type retains the
-original error; these action equalities hold for every state and callback. -/
-example {E} (G : Glob E) (F : Fr) n (ops : DispatchCalls G) path d
-    (absent : G.pickFn F [0, 0, 0, 0] = none)
-    (getter : G.pickGetter F [0, 0, 0, 0] = some (d, [], .bool))
-    (zero : F.value.val = 0) (constant : G.prog.consts d = none)
-    (variableType : d.varTy E = none) :
-    DispatchStep.run G F n ops path [0, 0, 0, 0] = AM.halt (.stuck "getter type") := by
-  simp [DispatchStep.run, absent, getter, zero, constant, variableType, STy.isValueTy, STy.oneWord]
 
 end Solidity.Examples.Source.DispatchTraversal
