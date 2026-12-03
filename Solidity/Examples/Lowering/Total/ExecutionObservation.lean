@@ -1044,4 +1044,41 @@ theorem nested_refusal_site (e : AnnotationInputProposal.Env (flagNested "entry"
   exact empty_true_false_result e.glob e.frame e.nps e.placeholder "entry"
     (.legacy flagSource.items) e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown
 
+open Source.SemanticsExamples in
+/-- The eventful call's complete terminal result and ordered call/answer are
+retained together; earlier timeout horizons expose prefixes of this same trace. -/
+theorem event_prefix_control (n : Nat) (le : n ≤ 20) :
+    let observation := ExecutionObservation.source eventInput 20
+    (Source.ExecutionObservation.completedPrefix observation).events =
+      [.call ext (word 0) (selOf "ping()") false, .answer (.success []) none] ∧
+    (Source.ExecutionObservation.completedPrefix observation).final = some (eventInput.result 20) ∧
+    (ExecutionObservation.source eventInput n).result.2.2.events <+:
+      (Source.ExecutionObservation.completedPrefix observation).events := by
+  refine ⟨?_, ?_, ?_⟩
+  · rw [Source.ExecutionObservation.completedPrefix_events]
+    exact event_run_control.2
+  · apply (Source.ExecutionObservation.completedPrefix_final_iff _ _).mpr
+    refine ⟨?_, rfl⟩
+    change (eventInput.result 20).1 ≠ .error .timeout
+    rw [event_run_control.1]
+    intro impossible
+    cases impossible
+  · exact (Source.ExecutionObservation.completedPrefix_consistent eventInput.glob eventInput.frame
+      eventInput.nps eventInput.placeholder eventSource.items eventInput.initial.1
+      (.nil, eventInput.initial.2) eventInput.plan eventInput.calldataKnown n 20 le).1
+
+/-- Finite timeout retains the entire initial state in the lossless observation
+and all existing events in its prefix; it does not invent a terminal outcome. -/
+theorem empty_timeout_prefix {E : Source.Env} (G : Source.Glob E) (F : Source.Fr)
+    (state : Source.St E) (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    let observation := Source.ExecutionObservation.execute G F 0 0 none
+      (Source.RItems.nil : Source.RItems E [] false .body [] []) .nil (.nil, state) plan known
+    observation.result = (.error .timeout, (.nil, state)) ∧
+    (Source.ExecutionObservation.completedPrefix observation).events = state.events ∧
+    (Source.ExecutionObservation.completedPrefix observation).final = none := by
+  refine ⟨rfl, rfl, ?_⟩
+  simp [Source.ExecutionObservation.completedPrefix, Source.ExecutionObservation.TimedOut,
+    Source.ExecutionObservation.execute, Source.ExecutionObservation.observe, Source.execItems]
+  rfl
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
