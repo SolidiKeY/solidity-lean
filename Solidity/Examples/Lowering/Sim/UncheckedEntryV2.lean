@@ -102,12 +102,12 @@ private def loopPreparation (prepared : Bool) : Except String Unit := do
   | _ => false)
 
 -- Atomic entry repairs retain occupied names and original explicit-W captures.
-private def captureState (versioned : Bool) (n : Nat) (raw := [assignment]) (occupied := true) (occupiedName := "se0") : Except String Nat :=
+private def captureState (versioned : Bool) (n : Nat) (raw := [assignment]) (occupied := true) (occupiedName := "se0") (outerWidth := n) : Except String Nat :=
   letI : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
   let C : Contract := { vars := [] }
   let action := if versioned then Solidity.UncheckedEntryV2.elabStmtsP C raw
     else Solidity.elabStmtsP C raw
-  let Γ : ECtx := [("z", .val .int n), ("a", .val .int n), ("b", .val .int n)] ++
+  let Γ : ECtx := [("z", .val .int outerWidth), ("a", .val .int n), ("b", .val .int outerWidth)] ++
     (if occupied then [(occupiedName, .val .int n)] else [])
   (action.runFrom { funs := [], unchecked := true } (Γ, 0)).bind fun (p, st) =>
     (SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx p).map (fun _ => st.2)
@@ -120,6 +120,12 @@ private def powerAssignment : RawStmt := .assign (.name "z") (.binop .pow (.name
 private def nestedAssignment : RawStmt := .assign (.name "z") (.binop .mul arithmetic (.name "b"))
 #guard capturePair 256 [nestedAssignment]
 #guard [false, true].all fun v => match captureState v 8 [nestedAssignment] true "se1" with
+  | .ok 1 => true | _ => false
+#guard [false, true].all fun v => match captureState v 8
+    [.assign (.name "z") (.binop .add (.binop .pow (.name "a") (.num 2)) (.name "b"))] true "se1" with
+  | .ok 1 => true | _ => false
+#guard [false, true].all fun v => match captureState v 8
+    [.assign (.name "z") (.binop .mul (.binop .add (.name "a") (.name "a")) (.name "b"))] true "se1" 16 with
   | .ok 1 => true | _ => false
 #guard [[literalAssignment], [declaration], [powerAssignment],
   [.decl (.named "int8") "w" (some (.binop .pow (.name "a") (.num 2)))]].all (fun ss : List RawStmt => capturePair 8 ss)
@@ -196,6 +202,10 @@ private def compound (op : BinOp) (expected : Int) : List RawStmt :=
 #guard succeeds (execute true .int 8 127 1 [assignment, expectZ (-128)] [] {} false (some 256))
 #guard [false, true].all fun v => match captureState v 256 [.decl (.named "int256") "w" (some (.binop .pow (.num 2) (.num 255)))] with | .error e => e == "a uint where a int is expected" | _ => false
 #guard [PrimTy.int, .uint].all fun p => succeeds (execute true p 8 16 0 [powerAssignment, expectZ 0] [] {} true)
+#guard succeeds (execute true .int 8 16 1 [.assign (.name "z") (.binop .add (.binop .pow (.name "a") (.num 2)) (.name "b")), expectZ 1])
+#guard succeeds (execute true .int 8 127 1 [.decl (.named "int16") "c" (some (.num 2)), .assign (.name "z") (.binop .mul arithmetic (.name "c")), expectZ (-256)] [] {} false (some 16))
+#guard succeeds (execute true .int 256 (2^255-1) 1 [.assign (.name "z") (.binop .pow arithmetic (.num 2)), expectZ 0] [] {} true)
+#guard succeeds (execute true .int 8 127 1 [.decl (.named "int16") "c" (some (.num 2)), .decl (.named "int16") "se00" (some (.binop .mul arithmetic (.name "c"))), .assign (.name "z") (.name "se00"), expectZ (-256)] [] {} false (some 16))
 #guard succeeds (execute true .int 256 (-1) 0 [.assign (.name "z") (.binop .pow (.name "a") (.num (2^256-1))), expectZ (-1)] [] {} true)
 #guard (match execute false .int 8 16 0 [powerAssignment] with | .ok (some .revert) => true | _ => false)
 #guard (match execute true .int 8 16 0 [.checked .checking [powerAssignment]] with | .ok (some .panic) => true | _ => false)

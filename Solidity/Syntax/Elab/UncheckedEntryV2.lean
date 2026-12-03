@@ -10,10 +10,7 @@ namespace Solidity.UncheckedEntryV2
 
 /-- The arithmetic operators whose caller-mode execution wraps. -/
 def wrapOp : BinOp → BinOp
-  | .add => .addW
-  | .sub => .subW
-  | .mul => .mulW
-  | .pow => .powW
+  | .add => .addW | .sub => .subW | .mul => .mulW | .pow => .powW
   | op => op
 
 /-- Change spelling without evaluation; retain constant folding and increment captures. -/
@@ -253,39 +250,24 @@ private theorem decl_initializer_place (Γ : NCtx) (p : PrimTy) (x : Var)
   unfold SStmt.place at h ⊢
   split at h
   · rename_i hΓ
-    rw [dif_pos hΓ]
-    rcases hΓ with ⟨hΔ, hns⟩
-    subst Δ
-    cases h
-    exact ⟨_, rfl, rfl, rfl⟩
+    rw [dif_pos hΓ]; rcases hΓ with ⟨hΔ, hns⟩; subst Δ; cases h; exact ⟨_, rfl, rfl, rfl⟩
   · rename_i hΓ
-    rw [dif_neg hΓ]
-    split at h
-    · rename_i th hth
-      rw [hth]
-      cases h
-      exact ⟨_, rfl, rfl, rfl⟩
+    rw [dif_neg hΓ]; split at h
+    · rename_i th hth; rw [hth]; cases h; exact ⟨_, rfl, rfl, rfl⟩
     · cases h
 private theorem decl_initializer_chain (Γ : NCtx) (p : PrimTy) (x : Var)
     (v w : Val C Γ.ctx p) (ns : List Var) (Δ : Ctx) (rest : SProg C) (out : Blk C Δ)
     (h : SProg.chain ns Δ (.of Γ (.declLocal p x (some v)) :: rest) = .ok out) :
     ∃ code : Prog C Δ out.1,
       SProg.chain ns Δ (.of Γ (.declLocal p x (some w)) :: rest) = .ok ⟨out.1, code⟩ := by
-  cases hp : (SStmt.of Γ (.declLocal p x (some v))).place ns Δ with
-  | error err => simp only [SProg.chain, hp, bind, Except.bind] at h; cases h
-  | ok r =>
-    rcases r with ⟨Δ₁, s₁⟩
-    obtain ⟨⟨Δ₂, s₂⟩, hp', hc, hn⟩ := decl_initializer_place Γ p x v w ns Δ ⟨Δ₁, s₁⟩ hp
-    dsimp at hc hn
-    subst Δ₂
-    cases ht : SProg.chain (s₁.outNames ns) Δ₁ rest with
-    | error err => simp only [SProg.chain, hp, ht, bind, Except.bind] at h; cases h
-    | ok tail =>
-      rcases tail with ⟨Δf, P⟩
-      simp only [SProg.chain, hp, ht, pure, bind, Except.bind] at h
-      cases h
-      refine ⟨.cons s₂ P, ?_⟩
-      simp only [SProg.chain, hp', hn, ht, pure, bind, Except.bind, Except.pure]
+  rcases hp : (SStmt.of Γ (.declLocal p x (some v))).place ns Δ with err | ⟨Δ₁, s₁⟩
+  · simp only [SProg.chain, hp, bind, Except.bind] at h; cases h
+  · obtain ⟨⟨Δ₂, s₂⟩, hp', hc, hn⟩ := decl_initializer_place Γ p x v w ns Δ ⟨Δ₁, s₁⟩ hp
+    dsimp at hc hn; subst Δ₂
+    rcases ht : SProg.chain (s₁.outNames ns) Δ₁ rest with err | ⟨Δf, P⟩
+    · simp only [SProg.chain, hp, ht, bind, Except.bind] at h; cases h
+    · simp only [SProg.chain, hp, ht, pure, bind, Except.bind] at h; cases h
+      exact ⟨.cons s₂ P, by simp only [SProg.chain, hp', hn, ht, pure, bind, Except.bind, Except.pure]⟩
 /-- Retaining the suffix preserves every successful chain's output context. -/
 theorem mapCapture_chain
     (f : (Γ : NCtx) → (p : PrimTy) → Val C Γ.ctx p → Val C Γ.ctx p)
@@ -306,8 +288,7 @@ variable (C : Contract) [FreshNames]
 
 private def updateResult (target : RawExpr) (action : ElabM (SProg C)) : ElabM (SProg C) := do
   let p ← action
-  let n := widthIn C (← ctx) target
-  pure (updateSuffix n p)
+  return updateSuffix (widthIn C (← ctx) target) p
 
 private def updateArm (emit : RawStmt → ElabM (SProg C)) (s : RawStmt) : ElabM (SProg C) :=
   match s with
@@ -375,22 +356,23 @@ def wrappingSignedPower {C : Contract} {Γ : Ctx} (n : Nat) (a : Val C Γ .int) 
     (.binop .subW rfl rfl (.simple (.lit 0 (by decide))) power) power)
 
 /-- Wrap ring operands recursively; leave conversions and power helpers opaque. -/
-private def rootValue {Γ : Ctx} (n : Nat) : {p : PrimTy} → Val C Γ p → Val C Γ p
-  | _, .binop .add h hq a b => hq ▸ (wrappingValue n .add _ (rootValue n a) (rootValue n b)).getD (.binop .add h rfl a b)
-  | _, .binop .sub h hq a b => hq ▸ (wrappingValue n .sub _ (rootValue n a) (rootValue n b)).getD (.binop .sub h rfl a b)
-  | _, .binop .mul h hq a b => hq ▸ (wrappingValue n .mul _ (rootValue n a) (rootValue n b)).getD (.binop .mul h rfl a b)
-  | _, .binop (p := .uint) .pow _ hq a b => hq ▸ lowWord n (.binop .powW rfl rfl a b)
+private def rootValueWith {Γ : Ctx} (powers : Bool) (n : Nat) : {p : PrimTy} → Val C Γ p → Val C Γ p
+  | _, .binop .add h hq a b => hq ▸ (wrappingValue n .add _ (rootValueWith powers n a) (rootValueWith powers n b)).getD (.binop .add h rfl a b)
+  | _, .binop .sub h hq a b => hq ▸ (wrappingValue n .sub _ (rootValueWith powers n a) (rootValueWith powers n b)).getD (.binop .sub h rfl a b)
+  | _, .binop .mul h hq a b => hq ▸ (wrappingValue n .mul _ (rootValueWith powers n a) (rootValueWith powers n b)).getD (.binop .mul h rfl a b)
+  | _, .binop (p := .uint) .pow _ hq a b => hq ▸ lowWord n (.binop .powW rfl rfl (if powers then rootValueWith powers n a else a) (if powers then rootValueWith powers 256 b else b))
   | .int, .ternary (.ternary (.binop .and _ _ (.binop (p := .int) .lt _ _ a _)
-      (.binop (p := .uint) .eqB _ _ (.binop (p := .uint) .mod _ _ b _) _)) _ _) _ _ => wrappingSignedPower n a b
+      (.binop (p := .uint) .eqB _ _ (.binop (p := .uint) .mod _ _ b _) _)) _ _) _ _ => wrappingSignedPower n (if powers then rootValueWith powers n a else a) (if powers then rootValueWith powers 256 b else b)
   | _, v => v
 
 /-- Keep every statement and guard; change only a write or declaration's arithmetic value. -/
-def mapAssignment (n : Nat) : SStmt C → SStmt C
-  | ⟨Γ, _, .declLocal p x (some v)⟩ => .of Γ (.declLocal p x (some (rootValue C n v)))
-  | ⟨Γ, _, .assignLocal i v⟩ => .of Γ (.assignLocal i (rootValue C n v))
-  | ⟨Γ, _, .assign l (.val v)⟩ => .of Γ (.assign l (.val (rootValue C n v)))
-  | ⟨Γ, _, .assignMem l (.val v)⟩ => .of Γ (.assignMem l (.val (rootValue C n v)))
+private def mapAssignmentWith (powers : Bool) (n : Nat) : SStmt C → SStmt C
+  | ⟨Γ, _, .declLocal p x (some v)⟩ => .of Γ (.declLocal p x (some (rootValueWith C powers n v)))
+  | ⟨Γ, _, .assignLocal i v⟩ => .of Γ (.assignLocal i (rootValueWith C powers n v))
+  | ⟨Γ, _, .assign l (.val v)⟩ => .of Γ (.assign l (.val (rootValueWith C powers n v)))
+  | ⟨Γ, _, .assignMem l (.val v)⟩ => .of Γ (.assignMem l (.val (rootValueWith C powers n v)))
   | s => s
+def mapAssignment (n : Nat) : SStmt C → SStmt C := mapAssignmentWith C false n
 /-- Signed power maps to its wrapping initializer without changing the declaration. -/
 theorem mapAssignment_signedPower {Γ : NCtx} (n : Nat) (x : Var) (a : Val C Γ.ctx .int) (b : Val C Γ.ctx .uint) :
     mapAssignment C n (.of Γ (.declLocal .int x (some (Val.checkedSignedPower a b)))) =
@@ -423,16 +405,22 @@ private def entryStmt (s : RawStmt) : ElabM (SProg C) :=
   | .assign (.name _) (r@(.binop op a b)) | .decl _ _ (some (r@(.binop op a b))) =>
     let atomic := (a matches .name _ | .num _) && (b matches .name _ | .num _)
     if atomic && (op matches .addW | .subW | .mulW | .powW) then Solidity.elabStmtP C s
-    else if atomic && (op matches .add | .sub | .mul | .pow) then assignmentMapped C r (Solidity.elabStmtP C s)
     else do
-      let Γ ← ctx
-      let n := widthIn C Γ r
-      -- Reuse narrow captures and retain wide trees; no helper arithmetic occurs here.
-      let uniform := !r.any fun e => match e with
+      let pureTree := !r.any fun e => match e with
         | .name _ | .num _ => false
-        | .binop op .. => !(op matches .add | .sub | .mul) || widthIn C Γ e != n
+        | .binop op .. => !(op matches .add | .sub | .mul | .pow)
         | _ => true
-      if uniform then assignmentMapped C r (Solidity.elabStmtP C s)
+      if pureTree then
+        let n := widthIn C (← ctx) r
+        let p ← Solidity.elabStmtP C s
+        let Δ ← ctx
+        return p.map fun stmt =>
+          let width := match stmt with
+            | ⟨_, _, .declLocal _ x _⟩ =>
+              if (s matches .decl ..) && stmt.Γ'.length == Δ.length then n
+              else widthIn C Δ (.name (toString x))
+            | _ => n
+          mapAssignmentWith C true width stmt
       else elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
   | _ => elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
 
@@ -485,7 +473,7 @@ theorem elabStmtP_explicitWord (op : BinOp) (z a b : String)
     elabStmtP C (.assign (.name z) (.binop op (.name a) (.name b))) =
       Solidity.elabStmtP C (.assign (.name z) (.binop op (.name a) (.name b))) := by
   rcases h with rfl | rfl | rfl | rfl <;> funext sc <;>
-    simp only [elabStmtP, inMode, sourceEntry, entryStmt] <;> split <;> rfl
+    simp only [elabStmtP, inMode] <;> split <;> rfl
 
 /-- A checked single statement keeps the complete original computation. -/
 theorem elabStmtP_checked (s : RawStmt) (sc : ElabScope) (h : sc.unchecked = false) :
