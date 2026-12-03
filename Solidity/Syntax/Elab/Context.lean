@@ -2464,4 +2464,37 @@ theorem RecFrameV2.getAt_ne {C : Contract} (f : String) (rf : RecFrameV2 C)
     rf.getAt f F = .error s!"internal: {f}'s recursive frame has another context" := by
   simp only [getAt, h, dite_false]
 
+/-- Erasing a recursive frame retains all metadata and its exact lazy payload. -/
+example {C : Contract} (rf : RecFrameV2 C) :
+    (rf.toLegacy.name, rf.toLegacy.params, rf.toLegacy.rets, rf.toLegacy.depth) =
+      (rf.name, rf.params, rf.rets, rf.depth) ∧
+    rf.toLegacy.below.ctr = C ∧ rf.toLegacy.below.frame = rf.frame ∧
+    rf.toLegacy.below.thunk = rf.below.get :=
+  ⟨rfl, RecThunkV2.toLegacy_ctr rf.below, RecThunkV2.toLegacy_frame rf.below,
+    RecThunkV2.toLegacy_thunk rf.below⟩
+
+/-- A round trip through another frame retains the function, without forcing it. -/
+example {C : Contract} {F G : Ctx} (t : Unit → Prog C F F) (h : F = G) :
+    (((RecThunkV2.mk t).castFrame h).castFrame h.symm).get = t := by
+  rw [RecThunkV2.castFrame_trans]
+  have hh : h.trans h.symm = (rfl : F = F) := Subsingleton.elim _ _
+  rw [hh, RecThunkV2.castFrame_rfl, RecThunkV2.get_mk]
+
+/-- A concrete frame accepts its own context and refuses a different one,
+using the caller's name in the refusal rather than the stored frame's name. -/
+example {C : Contract} (t : Unit → Prog C [] []) :
+    let rf : RecFrameV2 C :=
+      { name := "stored", params := [], rets := [], depth := 3, frame := [], below := ⟨t⟩ }
+    rf.getAt "caller" [] = .ok t ∧
+      rf.getAt "caller" [.old] =
+        .error "internal: caller's recursive frame has another context" := by
+  let rf : RecFrameV2 C :=
+    { name := "stored", params := [], rets := [], depth := 3, frame := [], below := ⟨t⟩ }
+  change rf.getAt "caller" [] = .ok t ∧ rf.getAt "caller" [.old] = _
+  have h : rf.frame = [] := (RecFrameV2.frame_guard rf []).mp rfl
+  constructor
+  · rw [RecFrameV2.getAt_eq _ _ _ h]
+    rfl
+  · exact RecFrameV2.getAt_ne _ _ _ (by intro h; cases h)
+
 end Solidity
