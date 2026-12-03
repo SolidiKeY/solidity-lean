@@ -17,4 +17,9 @@ contract Reverse {
       values[n - 1 - i] = t; i++;
     }
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callReverse() external {
+    reverse();
+  }
 }

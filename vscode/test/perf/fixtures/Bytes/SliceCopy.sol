@@ -10,4 +10,13 @@ contract SliceCopy {
   function keep(bytes calldata data, uint256 startIndex, uint256 endIndex) external {
     stored = data[startIndex:endIndex];
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callKeep(bytes calldata data, uint256 startIndex, uint256 endIndex) external {
+    storeSlice(data, startIndex, endIndex);
+  }
+  // Same slice assignment as keep, callable without an external receiver.
+  function storeSlice(bytes calldata data, uint256 startIndex, uint256 endIndex) internal {
+    stored = data[startIndex:endIndex];
+  }
 }

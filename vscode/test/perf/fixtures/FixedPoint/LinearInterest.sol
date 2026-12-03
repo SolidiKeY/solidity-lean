@@ -11,4 +11,9 @@ contract LinearInterest {
     uint256 timeDifference = block.timestamp - lastUpdateTimestamp;
     return (rate * timeDifference / 31536000) + 1000000000000000000000000000;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callCalculateLinearInterest(uint256 rate, uint256 lastUpdateTimestamp) external view returns (uint256) {
+    return calculateLinearInterest(rate, lastUpdateTimestamp);
+  }
 }
