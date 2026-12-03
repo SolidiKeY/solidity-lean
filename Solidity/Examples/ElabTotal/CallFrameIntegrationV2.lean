@@ -29,6 +29,26 @@ checked frame state and frame-local memo; only its fresh counter escapes. -/
       e.frameOutput.afterMemo.starts == [("frame", 9)] &&
       m.starts == memo.starts && decide (st.1 = [])
   | _ => false
+private def replacingCallbacks : ElabRec contract :=
+  { callbacks with
+    elabStmtsP := fun _ => fun sc st m =>
+      if sc.top || sc.recs.isEmpty || !m.starts.isEmpty then .error "wrong frame setup"
+      else .ok (([], ([("frameLocal", .val .uint)], st.2 + 2)),
+        { starts := [("frame", 9)], bodies := m.bodies }) }
+/- A callback may replace its local context; only its fresh counter escapes.
+The caller context is nonempty and differs from the observed frame output. -/
+#guard
+  let caller : ECtx := [("callerLocal", .val .bool)]
+  match elabCallRetWithTraceV2 contract replacingCallbacks "f" [] none
+      256 false false false false scope (caller, 7) memo with
+  | .ok (((_, some e), st), m) =>
+      decide (e.beforeLower.1.1 = caller) &&
+      decide (e.frameOutput.afterLocals.1 = [("frameLocal", .val .uint)]) &&
+      decide (st.1 = caller) && st.2 == e.afterLower.1.2 + 2 &&
+      e.frameOutput.afterMemo.starts == [("frame", 9)] &&
+      m.starts == memo.starts && m.bodies.isEmpty
+  | _ => false
+
 private def reused : RecFrame :=
   { name := "f", params := [], rets := [], depth := 4,
     below := ⟨contract, [], fun _ => Prog.recBase⟩ }
@@ -46,16 +66,22 @@ private def reused : RecFrame :=
   | _ => false
 
 /- Declaration and argument validation still precede frame construction. -/
-#guard match elabCallRetCoreTraceV2 contract callbacks "missing" [] none 256 false false false false scope ([], 7) memo with
+#guard match elabCallRetCoreTraceV2 contract
+    { callbacks with elabStmtsP := fun _ => throw "must not run before refusal" }
+    "missing" [] none 256 false false false false scope ([], 7) memo with
   | .error e => e == "missing is not a function declared before this one"
   | _ => false
 
-#guard match elabCallRetCoreTraceV2 contract callbacks "f" [.num 1] none 256 false false false false scope ([], 7) memo with
+#guard match elabCallRetCoreTraceV2 contract
+    { callbacks with elabStmtsP := fun _ => throw "must not run before refusal" }
+    "f" [.num 1] none 256 false false false false scope ([], 7) memo with
   | .error e => e == "f takes 0 arguments, not 1"
   | _ => false
 
 /- A reused frame with the wrong intrinsic context is rejected before the callback. -/
-#guard match elabCallRetCoreTraceV2 contract callbacks "f" [] none
+#guard match elabCallRetCoreTraceV2 contract
+    { callbacks with elabStmtsP := fun _ => throw "must not run before refusal" }
+    "f" [] none
     256 false false false false
     { scope with recs := [{ reused with below := ⟨contract, [.val .bool], fun _ => Prog.recBase⟩ }] }
     ([], 7) memo with
@@ -85,6 +111,14 @@ private def scalarCallbacks : ElabRec scalar := { (default : ElabRec scalar) wit
     ([], 7) memo with
   | .ok (((_, none), st), _) => st.2 == 7
   | _ => false
+
+/- Whole-core erasure is also callback-parametric, including refusals and
+both mutable state layers, rather than only successful event projections. -/
+example (C : Contract) (rc : ElabRec C) (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (targets ctor fresh self : Bool) :
+    Prod.fst <$> elabCallRetCoreTraceV2 C rc f args res w targets ctor fresh self =
+      elabCallRetCore C rc f args res w targets ctor fresh self :=
+  elabCallRetCoreTraceV2_erase C rc f args res w targets ctor fresh self
 
 /- The exported erasure applies without any callback or state precondition. -/
 example (rc : ElabRec contract) (f : String) (args : List RawExpr)

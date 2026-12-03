@@ -21,7 +21,7 @@ const language=require('../../src/language-services.cjs');
 const {tokens}=require('../../src/solidity-text.cjs');
 const {loadManifest,validate}=require('./corpus.cjs');
 const {validateCounterexample}=require('../../src/counterexample.cjs');
-const {view}=require('./view.cjs');
+const {view,assertViewEvidence}=require('./view.cjs');
 const {notificationTiming}=require('./notification-timing.cjs');
 const root=path.resolve(__dirname,'../../..'),corpus=path.join(root,'Solidity/Examples/Benchmark');
 const featureBudgets=Object.freeze({hover:300,completion:300,signatureHelp:300,definition:300,codeLens:300,diagnosticsAfterEdit:300,counterexampleView:300,verifyFunction:1000});
@@ -109,25 +109,45 @@ function sourceState(index,fn,call){
   return {arguments:arguments_,initialStorage:fields.map(n=>{
     const value=n.value?literalValue(index,n,n.value):scalar(n);
     return n.name+' = '+value.value;
-  }).join('; ')||'default'};
+  }).join('; ')||'Unavailable: no eligible source-backed storage annotations',storageAnnotationCount:fields.length};
 }
+const hasSourceState=state=>state.arguments.length>0||state.storageAnnotationCount>0;
 function adaptFunctional(index,text){
-  const reasons=[];
+  const reasons=[],missing=[];
   for(const call of index.nodes.filter(n=>n.nodeType==='FunctionCall')){
     const fn=index.declarations.get(call.expression?.referencedDeclaration),parent=index.parents.get(fn);
     if(fn?.nodeType!=='FunctionDefinition'||!index.nodes.includes(fn)||parent?.nodeType!=='ContractDefinition'||!fn.name||!fn.body)continue;
-    const range=index.nodeRange(fn),callRange=index.nodeRange(call.expression);
-    if(!range||!callRange||!index.nameRange(fn))continue;
+    const range=index.nodeRange(fn),callRange=index.nodeRange(call.expression),callNameRange=index.nameRange(call.expression);
+    if(!range||!callRange||!callNameRange||!index.nameRange(fn))continue;
     const state=sourceState(index,fn,call);
-    if(!state.arguments.length&&state.initialStorage==='default'){reasons.push('resolved function '+parent.name+'.'+fn.name+' has no eligible source-backed decoration state');continue;}
+    if(!hasSourceState(state)){
+      reasons.push('resolved function '+parent.name+'.'+fn.name+' has no eligible source-backed decoration state');
+      const variables=(parent.nodes||[]).filter(n=>n.nodeType==='VariableDeclaration'&&n.stateVariable);
+      const prerequisites=[];
+      if(!fn.parameters.parameters.length)prerequisites.push('function has no parameters');
+      for(const [paramIndex,p] of fn.parameters.parameters.entries()){
+        const argument=call.arguments?.[paramIndex];
+        prerequisites.push(!scalar(p)?'parameter '+paramIndex+' has unsupported type '+p.typeDescriptions?.typeString:
+          call.names?.length?'parameter '+paramIndex+' uses unsupported named-call binding':
+          'parameter '+paramIndex+' needs an in-range scalar literal at this call; found '+(argument?.nodeType||'no argument'));
+      }
+      if(parent.baseContracts?.length)prerequisites.push('inherited initial storage is unsupported');
+      if((parent.nodes||[]).some(n=>n.nodeType==='FunctionDefinition'&&n.kind==='constructor'))prerequisites.push('constructor effects on initial storage are unsupported');
+      if(variables.some(n=>n.value&&!literalValue(index,n,n.value)))prerequisites.push('nonliteral or unsupported storage initializer');
+      if(!variables.some(n=>!n.constant&&n.mutability!=='immutable'&&n.name&&scalar(n)))prerequisites.push('no eligible scalar storage declaration');
+      missing.push({sourceHash:hash(text),contract:parent.name,
+        signature:fn.name+'('+fn.parameters.parameters.map(p=>p.typeDescriptions.typeString).join(',')+')',
+        functionRange:range,callRange:index.nodeRange(call),prerequisites});
+      continue;
+    }
     const end=language.offset(text,callRange.end),whole=index.nodeRange(call);
     if(!whole)continue;
     const opening=tokens(text.slice(end,language.offset(text,whole.end))).find(t=>t.kind!=='comment');
     if(opening?.text!=='(')continue;
     const signature=fn.name+'('+fn.parameters.parameters.map(p=>p.typeDescriptions.typeString).join(',')+')';
-    return {fn,parent,signature,point:callRange.start,signaturePoint:language.position(text,end+opening.end)};
+    return {fn,parent,signature,point:callNameRange.start,signaturePoint:language.position(text,end+opening.end)};
   }
-  throw Object.assign(new Error('Unmet positive-call prerequisites: '+(reasons.join('; ')||'no resolved same-source implemented contract function call')),{code:'UNMET_FUNCTIONAL_PREREQUISITES'});
+  throw Object.assign(new Error('Unmet positive-call prerequisites: '+(reasons.join('; ')||'no resolved same-source implemented contract function call')),{code:'UNMET_FUNCTIONAL_PREREQUISITES',missing});
 }
 function sourceLinkedResult(index,text,file,options){
   // Resolve by full contract/signature, never by the first matching bare name.
@@ -137,15 +157,16 @@ function sourceLinkedResult(index,text,file,options){
   const fn=matches[0],origin=index.origins.get(fn);
   const call=index.nodes.find(n=>{
     if(n.nodeType!=='FunctionCall'||n.expression?.referencedDeclaration!==fn.id)return false;
-    const state=sourceState(index,fn,n);return state.arguments.length||state.initialStorage!=='default';
+    const state=sourceState(index,fn,n);return hasSourceState(state);
   });
+  assert.ok(call,'Injected backend needs a resolved positive call with eligible source-backed state');
   const state=sourceState(index,fn,call);
   assert.equal(origin?.text,text,'Counterexample source text must match parsed index');
   if(origin.uri)assert.equal(origin.uri,pathToFileURL(file).href,'Counterexample source path must match parsed index');
-  assert.ok(state.arguments.length||state.initialStorage!=='default','No eligible source-backed counterexample state');
+  assert.ok(hasSourceState(state),'No eligible source-backed counterexample state');
   // Use the supported uncertified transport envelope, without inventing a
   // certificate, axioms, or execution outcome. No direct verifier ran either.
-  const counterexample={kind:'model-state',certified:false,goalKind:'fmlValid',...state,
+  const counterexample={kind:'model-state',certified:false,goalKind:'fmlValid',arguments:state.arguments,initialStorage:state.initialStorage,
     transaction:{msgSender:'0',selfAddress:'0',msgValue:'0',timestamp:'0',ext:[]},
     initialLedger:[],initialBalance:'0',
     lines:['INJECTED backend transport test; argument/storage literals and declaration defaults only, not a verifier result',
@@ -157,6 +178,28 @@ function sourceLinkedResult(index,text,file,options){
 function assertSourceLinkedResult(row,index,text,file,options){
   validateCounterexample(row);
   assert.deepEqual(row,sourceLinkedResult(index,text,file,options),'Counterexample evidence must match indexed source and eligible test state');
+}
+// Expected annotations use compiler declaration ranges, independently of the
+// view's token-based declaration lookup. Keep these assertions outside timing.
+function viewEvidence(index,fn,row){
+  const arguments_=row.counterexample.arguments.map(a=>({label:a.sourceName||a.modelName,value:String(a.value),children:[]}));
+  const storage=row.counterexample.initialStorage;
+  const fields=storage.startsWith('Unavailable:')?[]:storage.split('; ').map(entry=>{
+    const [label,value]=entry.split(' = ');return {label,value,children:[]};
+  });
+  const annotations=row.counterexample.arguments.map(a=>{
+    const param=fn.parameters.parameters[a.paramIndex];
+    const range=param.name?index.nameRange(param):index.nodeRange(param);
+    assert.ok(range,'Argument annotation needs a source declaration range');
+    return {line:range.start.line,text:(a.sourceName||a.modelName)+' = '+a.value};
+  });
+  for(const field of fields){
+    const declarations=index.parents.get(fn).nodes.filter(n=>n.nodeType==='VariableDeclaration'&&n.stateVariable&&n.name===field.label);
+    assert.equal(declarations.length,1,'Storage annotation needs an exact declaration');
+    const range=index.nameRange(declarations[0]);assert.ok(range);
+    annotations.push({line:range.start.line,text:field.label+' = '+field.value});
+  }
+  return {arguments:arguments_,storage:{label:'Initial storage',value:fields.length?undefined:storage,children:fields},annotations};
 }
 async function run({prepared=false,only}={}){
 
@@ -192,7 +235,7 @@ async function run({prepared=false,only}={}){
         }}
       };
     }
-    // Only Lean work is replaced. Real solc, indexing, project snapshots,
+    // Backend verification work is replaced. Real solc, indexing, project snapshots,
     // fingerprinting, validation, publication and JSON-RPC stay on the path.
     server.service.testing.verify=async task=>{
       backendCalls++;const doc=server.service.docs.get(pathToFileURL(task.source).href);
@@ -218,8 +261,9 @@ async function run({prepared=false,only}={}){
       const firstVerifyMs=performance.now()-firstVerifyStart;
       const before=Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.length]));
       const firstViewStart=performance.now();
-      await activeView.show();
+      const firstShown=await activeView.show();
       const firstViewMs=performance.now()-firstViewStart;
+      assertViewEvidence(firstShown,viewEvidence(index,fn,first.results[0]),text);
       for(let trial=-1;trial<trialsPerFile;trial++){
         recording=trial>=0;
         const hover=await measure('hover',()=>request('textDocument/hover',{textDocument:ref(),position:point}));
@@ -248,7 +292,8 @@ async function run({prepared=false,only}={}){
         assert.equal(latestReport.sourceHash,hash(text));
         assert.deepEqual(latestReport.report.results,verified.results);
         // Fresh report resets view selection; includes symbol/definition queries.
-        await measure('counterexampleView',()=>activeView.show());
+        const shown=await measure('counterexampleView',()=>activeView.show());
+        assertViewEvidence(shown,viewEvidence(index,fn,result),text);
         const next=text+'\n// editor latency trial '+trial+'\n',nextVersion=version+1;
         editWork={changeMs:0,changeCpuMs:0,fingerprintMs:0,fingerprintCpuMs:0};
         const receipt=await notificationTiming({waiters,
@@ -295,5 +340,10 @@ function cliOptions(args){
   assert.ok(at<0||typeof args[at+1]==='string'&&!args[at+1].startsWith('--'),'--input needs an original input path');
   return {prepared:args.includes('--prepared'),only:at<0?undefined:args[at+1]};
 }
-if(require.main===module)Promise.resolve().then(()=>run(cliOptions(process.argv.slice(2)))).catch(error=>{console.error(error);process.exitCode=1;});
-module.exports={sources,percentile,summarize,assertBudgets,assertAccounting,cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,run};
+if(require.main===module)Promise.resolve().then(()=>run(cliOptions(process.argv.slice(2)))).catch(error=>{
+  // Error inspection abbreviates nested ranges/arrays; retain a complete record
+  // for consumers auditing unsupported fixture prerequisites.
+  if(error.missing)console.error(JSON.stringify({kind:'unmet-prerequisites',code:error.code,message:error.message,missing:error.missing}));
+  console.error(error);process.exitCode=1;
+});
+module.exports={sources,percentile,summarize,assertBudgets,assertAccounting,cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence,run};

@@ -15,7 +15,7 @@ def addFrame (a b : Scalar.Word) (newer : Vector Scalar.Word 14) :
    simp only [List.length_append,Vector.length_toList]; decide)
 
 theorem actual_program : program = [.op (.DUP 15),.op (.DUP 15),.op .ADD] := rfl
-theorem actual_peak : peak program = 2 := by decide
+theorem actual_peak : peak program = 2 := peak_eq program 2 (by decide) (by decide)
 
 theorem frame_run (a b : Scalar.Word) (newer : Vector Scalar.Word 14) (tail : Stack) :
  Scalar.run (addFrame a b newer).code ((newer.toList++[a,b])++tail) =

@@ -62,7 +62,7 @@ theorem capacity_exact (height : Int) :
 theorem overflow_separate :
     run code ([dirty,5] ++ List.replicate 1020 0) =
       some (((dirty*3)-(5+7)) :: ([dirty,5] ++ List.replicate 1020 0)) ∧
-    stackBound code 1022 = false := ⟨target_run dirty 5 _,by decide⟩
+    stackBound code 1022 = false := ⟨target_run dirty 5 _, Bool.eq_false_iff.mpr (mt (capacity_exact 1022).mp (by decide))⟩
 
 #guard (ProducerExpressions.compile 2 expression).isNone
 #guard compiled.lowered.code 14 == none
