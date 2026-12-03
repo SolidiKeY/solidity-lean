@@ -20,7 +20,7 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "AccessControl: Preserved 9 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
@@ -126,7 +126,7 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "EnglishAuction: Preserved 8 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "EnglishAuction: Inserted 2 explicit payable casts on transfer/send receivers; target expressions retained.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
@@ -180,7 +180,7 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "GovernorCounting: Preserved 9 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
@@ -233,7 +233,7 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "Multisig: Preserved 12 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "Multisig: Spelled 2 zero-address comparisons/assignments explicitly as address(0), retaining the zero address value.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
@@ -287,7 +287,7 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "Ownable: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "Ownable: Spelled 2 zero-address comparisons/assignments explicitly as address(0), retaining the zero address value.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
@@ -394,7 +394,7 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "Pausable: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
@@ -447,7 +447,7 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "Timelock: Preserved 7 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
@@ -500,7 +500,7 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "Voting: Preserved 5 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
