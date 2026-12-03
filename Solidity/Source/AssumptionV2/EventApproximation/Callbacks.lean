@@ -30,24 +30,27 @@ theorem sub (locals : Locals E.layout Δ) {first later : AM E Δ α}
       EventGrow (AM.sub (Γ := Γ) locals action) := by
     intro action grows
     rintro ⟨outer, state⟩
-    have prefix := grows (locals, state)
+    have tracePrefix := grows (locals, state)
     rcases actual : action.run (locals, state) with ⟨result, next, after⟩
-    rw [actual] at prefix
-    cases result <;> simpa only [AM.sub, ExceptT.run, ExceptT.mk, actual] using prefix
+    rw [actual] at tracePrefix
+    simp only [ExceptT.run] at actual
+    cases result <;> simpa only [AM.sub, ExceptT.run, ExceptT.mk, actual] using tracePrefix
   refine ⟨growth first h.growsFirst, growth later h.growsLater, ?_⟩
   rintro ⟨outer, state⟩
-  rcases h.step (locals, state) with ⟨timeout, prefix⟩ | same
+  rcases h.step (locals, state) with ⟨timeout, tracePrefix⟩ | same
   · left
     rcases actual : first.run (locals, state) with ⟨result, next, after⟩
-    rw [actual] at timeout prefix
+    rw [actual] at timeout tracePrefix
     cases timeout
+    simp only [ExceptT.run] at actual
     refine ⟨?_, ?_⟩
     · simp only [AM.sub, ExceptT.run, ExceptT.mk, actual]
     · rcases other : later.run (locals, state) with ⟨result, next', after'⟩
-      rw [other] at prefix
-      cases result <;> simpa only [AM.sub, ExceptT.run, ExceptT.mk, actual, other] using prefix
+      rw [other] at tracePrefix
+      simp only [ExceptT.run] at other
+      cases result <;> simpa only [AM.sub, ExceptT.run, ExceptT.mk, actual, other] using tracePrefix
   · right
-    simp only [AM.sub, ExceptT.run, ExceptT.mk]
+    simp only [AM.sub, ExceptT.run, ExceptT.mk] at same ⊢
     rw [same]
 end EventApprox
 
@@ -66,7 +69,7 @@ end EventGrow
 
 /-- Exact typed selection from an arbitrary callback family. No argument is
 reconstructed or erased; in particular statements retain their input locals. -/
-def Invocation.inFamily (ops : Family E) (invocation : Invocation E Γ α) : AM E Γ α :=
+def Traversal.Invocation.inFamily (ops : Family E) (invocation : Traversal.Invocation E Γ α) : AM E Γ α :=
   match invocation with
   | .expression F known path calls e => ops.expression F known path calls e
   | .pair F known path calls a b => ops.pair F known path calls a b
@@ -88,19 +91,19 @@ def Invocation.inFamily (ops : Family E) (invocation : Invocation E Γ α) : AM 
   | .dispatch F path calls input => ops.dispatch F path calls input
 
 /-- The interface dispatch is definitionally the production dispatch. -/
-theorem Invocation.inFamily_actual (G : Glob E) (program : Program G.prog)
-    (plan : FailureExecution.RuntimePlan) (n : Nat) (invocation : Invocation E Γ α) :
+theorem Traversal.Invocation.inFamily_actual (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (n : Nat) (invocation : Traversal.Invocation E Γ α) :
     invocation.inFamily (family G program plan n) = invocation.run G program plan n := by
   cases invocation <;> rfl
 
 /-- Every separately typed callback grows events at its actual input state. -/
 def FamilyEventGrow (ops : Family E) : Prop :=
-  ∀ {Γ α} (invocation : Invocation E Γ α), EventGrow (invocation.inFamily ops)
+  ∀ {Γ α} (invocation : Traversal.Invocation E Γ α), EventGrow (invocation.inFamily ops)
 
 /-- Common callback hypothesis for the branch groups. Quantification over
 Invocation covers every Family field with its exact dependent result type. -/
 def FamilyEventApprox (first later : Family E) : Prop :=
-  ∀ {Γ α} (invocation : Invocation E Γ α),
+  ∀ {Γ α} (invocation : Traversal.Invocation E Γ α),
     EventApprox (invocation.inFamily first) (invocation.inFamily later)
 
 namespace FamilyEventApprox
@@ -114,12 +117,12 @@ theorem growsLater {first later : Family E} (h : FamilyEventApprox first later) 
 
 /-- Callback invocation needs only the already handled family hypothesis. -/
 theorem callback {first later : Family E} (h : FamilyEventApprox first later)
-    (invocation : Invocation E Γ α) :
+    (invocation : Traversal.Invocation E Γ α) :
     EventApprox (invocation.inFamily first) (invocation.inFamily later) := h invocation
 
 /-- The interface exposes event prefixes at the original typed state. -/
 theorem events {first later : Family E} (h : FamilyEventApprox first later)
-    (invocation : Invocation E Γ α) (before : State E Γ) :
+    (invocation : Traversal.Invocation E Γ α) (before : State E Γ) :
     ((invocation.inFamily first).run before).2.2.events <+:
       ((invocation.inFamily later).run before).2.2.events := (h invocation).events before
 
@@ -143,8 +146,8 @@ theorem zero_to_first (G : Glob E) (program : Program G.prog)
 theorem run (G : Glob E) (program : Program G.prog)
     (plan : FailureExecution.RuntimePlan) {n m : Nat}
     (h : FamilyEventApprox (family G program plan n) (family G program plan m))
-    (invocation : Invocation E Γ α) :
+    (invocation : Traversal.Invocation E Γ α) :
     EventApprox (invocation.run G program plan n) (invocation.run G program plan m) := by
-  simpa only [Invocation.inFamily_actual] using h invocation
+  simpa only [Traversal.Invocation.inFamily_actual] using h invocation
 end FamilyEventApprox
 end Solidity.Source.AssumptionV2

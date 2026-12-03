@@ -1,7 +1,7 @@
 import Solidity.Source.AssumptionV2.EventApproximation.Callbacks
 
 namespace Solidity.Examples.Source.AssumptionV2EventCallbacks
-open Solidity.Source Solidity.Source.AssumptionV2
+open Solidity.Source Solidity.Source.AssumptionV2 Solidity.Source.AssumptionV2.Traversal
 
 /-- Solidity `true`: the actual recursive expression callback at the first
 horizon grows events at every state, including pre-existing event traces. -/
