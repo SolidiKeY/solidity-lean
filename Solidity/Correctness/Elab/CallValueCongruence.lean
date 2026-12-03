@@ -6,6 +6,20 @@ open Solidity Semantics
 variable (C : Contract) [FreshNames]
 
 omit [FreshNames] in
+/-- Whole-run agreement is equality of the complete scoped computation. -/
+theorem Agree.eq {α : Type} {sc : ElabScope} {x y : ElabM α}
+    (h : Agree sc x y) : x sc = y sc := by
+  funext st m
+  exact h st m
+
+omit [FreshNames] in
+/-- Agreement transports exactly the successful outputs in both directions. -/
+theorem Agree.out_iff {α : Type} {sc : ElabScope} {x y : ElabM α}
+    (h : Agree sc x y) (a : α) : Out sc x a ↔ Out sc y a := by
+  unfold Out
+  rw [h.eq]
+
+omit [FreshNames] in
 /-- The branch compares its own statements at the production reader update. -/
 theorem elabBranchWith_agree (stmt stmt' : RawStmt → ElabM (SProg C))
     (sc : ElabScope) (ss : List RawStmt)
