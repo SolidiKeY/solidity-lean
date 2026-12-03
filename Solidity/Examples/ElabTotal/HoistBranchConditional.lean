@@ -1,5 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
-
+/-! Reached and unreached Hoist branch controls with exact refusals and complete final states. -/
 namespace Solidity.Examples.ElabTotal.HoistBranchConditional
 open Solidity ElabAgree ElabAgree.HoistBranchConditional
 variable (C : Contract) [FreshNames]

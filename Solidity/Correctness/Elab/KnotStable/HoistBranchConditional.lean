@@ -1,6 +1,6 @@
 import Solidity.Correctness.Elab.CallBodyCut
 import Solidity.Correctness.Elab.HoistBranchCongruence
-
+/-! State-sensitive cut/full agreement for conditional and short-circuit Hoist branches. -/
 namespace Solidity.ElabAgree.HoistBranchConditional
 
 open Solidity Semantics
