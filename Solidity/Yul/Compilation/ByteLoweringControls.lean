@@ -29,12 +29,12 @@ example : run [.op .BYTE] [0, dirty] = none := rfl
 example : run byteExpansion [] = none := rfl
 example : run byteExpansion [1] = none := rfl
 
-example : stackBound byteExpansion 1020 = true := by decide +kernel
-example : stackBound byteExpansion 1021 = false := by decide +kernel
+example : stackBound byteExpansion 1020 = true := (byteExpansion_bound_iff 1020).mpr ⟨by decide, by decide⟩
+example : stackBound byteExpansion 1021 = false := Bool.eq_false_iff.mpr (mt (byteExpansion_bound_iff 1021).mp (by decide))
 example : run byteExpansion (6 :: dirty :: List.replicate 1019 9) =
     some (1 :: List.replicate 1019 9) := byteExpansion_run 6 dirty _
 example : stackBound byteExpansion (6 :: dirty :: List.replicate 1019 (9 : Word)).length = false :=
-  by decide +kernel
+  by simpa only [List.length_cons, List.length_replicate] using Bool.eq_false_iff.mpr (mt (byteExpansion_bound_iff 1021).mp (by decide))
 /-- Composition with a later write preserves the other local and caller. -/
 example : ∃ p, (lowerAssign ⟨1, by decide⟩
     (lowerByte (lowerLocal (n := 2) ⟨0, by decide⟩) (lowerLiteral dirty))).code 1 = some p ∧
@@ -53,5 +53,5 @@ example : encode byteExpansion =
     [0x60, 0xff, 0x82, 0x82, 0x60, 0x1f, 0x03, 0x60, 0x08, 0x02,
      0x1c, 0x16, 0x60, 0x20, 0x82, 0x10, 0x02, 0x91, 0x50, 0x50] := rfl
 example : size byteExpansion = 20 := byteExpansion_size
-example : stackBound byteExpansion 1 = true := by decide +kernel
+example : stackBound byteExpansion 1 = true := (byteExpansion_bound_iff 1).mpr ⟨by decide, by decide⟩
 end Solidity.Yul.Compilation

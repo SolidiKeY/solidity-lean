@@ -22,4 +22,9 @@ contract RayMath {
     require(a <= (type(uint256).max - halfB) / 1000000000000000000000000000, "48");
     return (a * 1000000000000000000000000000 + halfB) / b;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callRayMul(uint256 a, uint256 b) external pure returns (uint256) {
+    return rayMul(a, b);
+  }
 }

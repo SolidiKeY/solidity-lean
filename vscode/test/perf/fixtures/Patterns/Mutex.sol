@@ -31,4 +31,7 @@ contract EtherStore {
   function getBalance() public view returns (uint256) {
     return address(this).balance;
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfBalance() public view returns (uint256) { return getBalance(); }
 }

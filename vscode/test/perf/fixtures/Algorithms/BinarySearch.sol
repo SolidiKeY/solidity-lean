@@ -38,4 +38,9 @@ contract BinarySearch {
     }
     return lo;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callSearch(uint[] memory xs, uint key) external pure returns (uint) {
+    return search(xs, key);
+  }
 }

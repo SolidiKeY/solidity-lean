@@ -32,3 +32,10 @@ contract Wallet {
     payable(to).transfer(address(this).balance);
   }
 }
+
+// Preparatory editor caller only; original contract and specifications remain above.
+contract WalletEditorCalls is Wallet {
+  function withdrawForEditor(uint256 amount) external {
+    withdraw(amount);
+  }
+}

@@ -14,4 +14,7 @@ contract SignedAbs {
   function neg(int256 n) public pure returns (int256) {
     return -n;
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfAbs(int256 n) public pure returns (uint256) { return abs(n); }
 }

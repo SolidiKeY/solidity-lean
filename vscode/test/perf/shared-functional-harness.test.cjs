@@ -1,0 +1,84 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const language=require('../../src/language-services.cjs');
+const {cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult}=require('./editor-perf.cjs');
+const {view}=require('./view.cjs');
+// Small synthetic ASTs test adapter decisions, not compiler or verifier execution.
+function indexed({parameter=true,storage=false,call=true}={}){
+  const text='contract C { uint stored; function f(uint x) public { } function g() public { f(0); } }';
+  let id=1;
+  const node=(nodeType,start,length,extra={})=>({nodeType,id:id++,src:start+':'+length+':0',...extra});
+  const variable=node('VariableDeclaration',text.indexOf('uint stored'),11,{name:'stored',nameLocation:text.indexOf('stored')+':6:0',stateVariable:true,typeDescriptions:{typeString:'uint256'}});
+  const param=node('VariableDeclaration',text.indexOf('uint x'),6,{name:'x',nameLocation:text.indexOf('x)')+':1:0',typeDescriptions:{typeString:'uint256'}});
+  const fn=node('FunctionDefinition',text.indexOf('function f'),text.indexOf(' function g')-text.indexOf('function f'),{name:'f',nameLocation:text.indexOf('f(')+':1:0',parameters:node('ParameterList',text.indexOf('(uint'),8,{parameters:parameter?[param]:[]}),body:node('Block',text.indexOf('{ }'),3)});
+  const expression=node('Identifier',text.lastIndexOf('f(0)'),1,{name:'f',referencedDeclaration:fn.id});
+  const caller=node('FunctionDefinition',text.indexOf('function g'),text.lastIndexOf('}')-text.indexOf('function g')-1,{name:'g',parameters:{parameters:[]},body:node('Block',text.lastIndexOf('{'),9,{statements:call?[node('FunctionCall',text.lastIndexOf('f(0)'),4,{expression})]:[]})});
+  const owner=node('ContractDefinition',0,text.length,{name:'C',nameLocation:'9:1:0',nodes:[...(storage?[variable]:[]),fn,caller]});
+  const ast=node('SourceUnit',0,text.length,{nodes:[owner]});
+  return {text,index:language.index(text,ast),fn,param,variable};
+}
+test('CLI refuses a missing input argument',()=>{
+  assert.throws(()=>cliOptions(['--prepared','--input']),/needs an original input path/);
+  assert.throws(()=>cliOptions(['--input','--prepared']),/needs an original input path/);
+});
+test('prepared discovery retains authenticated full mapping and missing fixtures',()=>{
+  const d=discoverPrepared();assert.equal(d.entries.length,153);
+  assert.deepEqual(d.entries.map(e=>e.input),d.manifest.inputs.map(e=>e.input));
+  for(const entry of d.entries){assert.equal(entry.file,entry.provenance.fixture===null?null:path.join(__dirname,entry.provenance.fixture));}
+  assert.throws(()=>selectPrepared(d),e=>e.code==='UNMET_PREPARED_PREREQUISITES'&&e.missing.every(r=>r.reason==='no prepared physical fixture'));
+  const physical=d.entries.find(e=>e.file);assert.deepEqual(selectPrepared(d,physical.input),[physical]);
+  assert.throws(()=>selectPrepared(d,'invented'),/identify one prepared mapping/);
+  assert.equal(d.provenance.inputs,153);assert.equal(d.provenance.originalCoverageComplete,false);
+});
+test('supported resolved call adapts exact source identity and zero scalar parameter',()=>{
+  const f=indexed(),a=adaptFunctional(f.index,f.text);
+  assert.equal(a.fn,f.fn);assert.equal(a.parent.name,'C');assert.equal(a.signature,'f(uint256)');
+  const options={contract:'C',function:a.signature},row=sourceLinkedResult(f.index,f.text,'/C.sol',options);
+  assertSourceLinkedResult(row,f.index,f.text,'/C.sol',options);
+  assert.deepEqual(row.counterexample.arguments,[{type:'uint',value:'0',modelName:'p0',sourceName:'x',sourceType:'uint256',paramIndex:0}]);
+  assert.deepEqual(row.range,f.index.nodeRange(f.fn));
+  assert.equal(row.counterexample.certified,false);assert.equal(row.counterexample.outcome,undefined);
+  assert.equal(row.counterexample.certificateDeclaration,undefined);
+  const origin=f.index.origins.get(f.fn);origin.uri='file:///C.sol';
+  assert.throws(()=>sourceLinkedResult(f.index,f.text,'/Other.sol',options),/path must match parsed index/);
+  assert.throws(()=>sourceLinkedResult(f.index,f.text+'changed','/C.sol',options),/match parsed index/);
+  assert.match(row.counterexample.lines[0],/INJECTED.*not a verifier result/);
+});
+test('call adaptation locates opening parentheses after whitespace and comments',()=>{
+  const f=indexed(),start=f.text.lastIndexOf('f(0)'),text=f.text.slice(0,start+1)+' /* (ignored) */ '+f.text.slice(start+1);
+  // Move only the call/containing source extents for this synthetic AST case.
+  const ast=f.index.parents.get(f.index.parents.get(f.fn)),delta=text.length-f.text.length;
+  for(const node of f.index.nodes){if(['SourceUnit','ContractDefinition','FunctionDefinition','Block','FunctionCall'].includes(node.nodeType)){const [a,b,c]=node.src.split(':').map(Number);if(a+b>start)node.src=[a,b+delta,c].join(':');}}
+  const index=language.index(text,ast),adapted=adaptFunctional(index,text);
+  assert.equal(language.offset(text,adapted.signaturePoint),text.lastIndexOf('(0)')+1);
+});
+test('missing positive call and eligible source state are explicit prerequisites',()=>{
+  for(const options of [{call:false},{parameter:false}]){
+    const f=indexed(options);assert.throws(()=>adaptFunctional(f.index,f.text),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&/Unmet positive-call prerequisites/.test(e.message));
+  }
+  const f=indexed({parameter:false,storage:true});assert.equal(adaptFunctional(f.index,f.text).fn,f.fn);
+  const row=sourceLinkedResult(f.index,f.text,'/C.sol',{contract:'C',function:'f()'});assert.equal(row.counterexample.initialStorage,'stored = 0');
+  f.variable.constant=true;assert.throws(()=>adaptFunctional(f.index,f.text),/no eligible/);
+});
+test('invalid evidence, hashes, identities, ranges and unsupported state are rejected',()=>{
+  const f=indexed(),options={contract:'C',function:'f(uint256)'},row=sourceLinkedResult(f.index,f.text,'/C.sol',options);
+  for(const mutate of [r=>r.sourceHash='0'.repeat(64),r=>r.source='/Other.sol',r=>r.contract='Other',r=>r.signature='f(bool)',r=>r.range.end.character++,r=>r.counterexample.arguments[0].sourceName='invented',r=>r.counterexample.arguments[0].value='-1',r=>r.counterexample.initialStorage='invented = 9']){
+    const invalid=structuredClone(row);mutate(invalid);assert.throws(()=>assertSourceLinkedResult(invalid,f.index,f.text,'/C.sol',options));
+  }
+  assert.throws(()=>sourceLinkedResult(f.index,f.text,'/C.sol',{contract:'Other',function:'f(uint256)'}),/exact source function/);
+});
+test('actual counterexample view populates tree and decorations then invalidates',async()=>{
+  const f=indexed(),options={contract:'C',function:'f(uint256)'},row=sourceLinkedResult(f.index,f.text,'/C.sol',options),uri='file:///C.sol';
+  const rpc={request:async method=>{assert.equal(method,'textDocument/documentSymbol');return [{name:'C',range:f.index.nodeRange(f.index.parents.get(f.fn)),children:[{name:'f',range:row.range}]}];}};
+  const v=view(rpc,uri,f.text,row.range.start),report={uri,version:1,sourceHash:row.sourceHash,report:{results:[row]}};
+  try{
+    v.receive(report);const shown=await v.show();assert.equal(shown.tree[0].children[0].label,'x');
+    assert.match(shown.decorations[0].renderOptions.after.contentText,/x = 0/);
+    v.update(f.text+'\n',2);await v.show({populated:false});
+    v.receive(report);await v.show({populated:false});
+    const invalid=structuredClone(report);invalid.version=2;invalid.sourceHash=require('./corpus.cjs').sha256(f.text+'\n');invalid.report.results[0].counterexample.arguments[0].value='-1';
+    v.receive(invalid);assert.match(v.snapshot().errors.join(' '),/invalid certified/);await v.show({populated:false});
+  }finally{v.dispose();}
+});

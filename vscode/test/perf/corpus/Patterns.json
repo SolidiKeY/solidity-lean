@@ -4,7 +4,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "2399e09d988ecf769e806d52b0e941b74226f4329eabd1fe3da3b85822d840ea",
     "fixture": "fixtures/Patterns/CircuitBreaker.sol",
-    "fixtureSha256": "dc54351c51a0f861d3e23806f45a68dfe43ab9a4807bbe659b614bde67896fbc",
+    "fixtureSha256": "8998636886375a92c62495a8feffe88adaa318d4fb4d7f7112894d68bbf933c4",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -20,8 +20,9 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
-      "CircuitBreaker: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "CircuitBreaker: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -32,14 +33,31 @@
         "name": "CircuitBreaker",
         "line": 23
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "CircuitBreaker",
+      "function": "toggleContractActive",
+      "signature": "toggleContractActive()",
+      "call": {
+        "byteOffset": 1195,
+        "byteLength": 20,
+        "line": 31,
+        "character": 40
+      },
+      "definition": {
+        "byteOffset": 644,
+        "byteLength": 20,
+        "line": 18,
+        "character": 12
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Patterns/CommitReveal.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "489d00a6423cd86569d760c4b9070a53fc983b93e63659017156ae741dad6aa4",
     "fixture": "fixtures/Patterns/CommitReveal.sol",
-    "fixtureSha256": "e833ec66b2d0a4425f76fc7e422ec437e15bc266649770a5f5c017d1a56cf635",
+    "fixtureSha256": "04aaaeed3bf85894947869db11fe2d88976f851da5b60fad18cc94ce597064fd",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -55,8 +73,9 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
-      "SecuredFindThisHash: Preserved 8 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "SecuredFindThisHash: Preserved 8 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -67,14 +86,31 @@
         "name": "SecuredFindThisHash",
         "line": 21
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "SecuredFindThisHash",
+      "function": "getMySolution",
+      "signature": "getMySolution()",
+      "call": {
+        "byteOffset": 2942,
+        "byteLength": 13,
+        "line": 65,
+        "character": 87
+      },
+      "definition": {
+        "byteOffset": 1438,
+        "byteLength": 13,
+        "line": 38,
+        "character": 12
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Patterns/Mutex.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "f9182aa04ae192329ad1c09d6ac58ab468701125650e69e4fce3b810fe23c918",
     "fixture": "fixtures/Patterns/Mutex.sol",
-    "fixtureSha256": "c3d8a672630144d7aa6a55dc67b58a02d6a21e8e7f00889360ad6992cbecefdc",
+    "fixtureSha256": "297372995a8dcaf9103f4d512f7c7d3cce36e4fcead8f291348e8b31195ad253",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -91,8 +127,9 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
-      "EtherStore: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "EtherStore: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -103,7 +140,24 @@
         "name": "EtherStore",
         "line": 26
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "EtherStore",
+      "function": "getBalance",
+      "signature": "getBalance()",
+      "call": {
+        "byteOffset": 1460,
+        "byteLength": 10,
+        "line": 36,
+        "character": 71
+      },
+      "definition": {
+        "byteOffset": 1235,
+        "byteLength": 10,
+        "line": 31,
+        "character": 12
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Patterns/RateLimiter.lean",
@@ -138,7 +192,24 @@
         "name": "RateLimiter",
         "line": 26
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "RateLimiter",
+      "function": "updatePeriod",
+      "signature": "updatePeriod()",
+      "call": {
+        "byteOffset": 1431,
+        "byteLength": 12,
+        "line": 30,
+        "character": 5
+      },
+      "definition": {
+        "byteOffset": 672,
+        "byteLength": 12,
+        "line": 19,
+        "character": 12
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Patterns/StateMachine.lean",
@@ -173,14 +244,31 @@
         "name": "StateMachine",
         "line": 24
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "StateMachine",
+      "function": "nextStage",
+      "signature": "nextStage()",
+      "call": {
+        "byteOffset": 845,
+        "byteLength": 9,
+        "line": 24,
+        "character": 7
+      },
+      "definition": {
+        "byteOffset": 650,
+        "byteLength": 9,
+        "line": 19,
+        "character": 12
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Patterns/TwoStepOwnership.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "d340ab400f6d3c85ebb0fec3446d8fdc2c943fc36ccd8a2312dfeee00a8bd9ad",
     "fixture": "fixtures/Patterns/TwoStepOwnership.sol",
-    "fixtureSha256": "c6277669afc7d260390eb6afa2cbe1e305be456a9d62f4c6dbb6e0c1280315e7",
+    "fixtureSha256": "833dae12d581346cbfae67ba146e8ee99e34f7fd05ca359a5cb24cd198ae2f10",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -196,8 +284,9 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
-      "Unitroller: Preserved 6 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Unitroller: Preserved 6 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -208,14 +297,31 @@
         "name": "Unitroller",
         "line": 25
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "Unitroller",
+      "function": "_setPendingAdmin",
+      "signature": "_setPendingAdmin(address)",
+      "call": {
+        "byteOffset": 2096,
+        "byteLength": 16,
+        "line": 46,
+        "character": 91
+      },
+      "definition": {
+        "byteOffset": 885,
+        "byteLength": 16,
+        "line": 21,
+        "character": 12
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Patterns/Withdrawal.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "4562dc59d12ae86177fe5b77e69872206b2f52c2c36fd9bf9af79ab9c1aa71ce",
     "fixture": "fixtures/Patterns/Withdrawal.sol",
-    "fixtureSha256": "3b565147cabcc51aa361ea29ce3d13ea156fb3b1fabccbc11268c9d31dcb8864",
+    "fixtureSha256": "edeab7a26daeccd0fb0411db9a4a7917a0b837a4a18a6ad107fb2adad13223ff",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -231,8 +337,9 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
-      "WithdrawalContract: Preserved 6 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "WithdrawalContract: Preserved 6 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -243,6 +350,23 @@
         "name": "WithdrawalContract",
         "line": 23
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "WithdrawalContract",
+      "function": "becomeRichest",
+      "signature": "becomeRichest()",
+      "call": {
+        "byteOffset": 1619,
+        "byteLength": 13,
+        "line": 36,
+        "character": 55
+      },
+      "definition": {
+        "byteOffset": 842,
+        "byteLength": 13,
+        "line": 20,
+        "character": 12
+      }
+    }
   }
 ]
