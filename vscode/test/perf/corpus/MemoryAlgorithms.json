@@ -25,7 +25,7 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
       "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
@@ -87,7 +87,7 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
       "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
       "Removed the single DSL semicolon immediately after an inner loop block; Solidity uses the closing brace without a block-sequencing semicolon.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
@@ -150,7 +150,7 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 0 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
       "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
@@ -212,7 +212,7 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 6 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
       "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
@@ -274,7 +274,7 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
       "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
@@ -336,7 +336,7 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 3 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
       "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
@@ -398,7 +398,7 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 3 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
       "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
@@ -460,7 +460,7 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
+      "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
       "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
