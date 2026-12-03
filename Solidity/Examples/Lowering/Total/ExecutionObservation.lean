@@ -840,4 +840,181 @@ theorem flag_annotation_failure_control (e : SourceExecution flagSource)
       (LoopExhaustionReference.guardRun_bool e.glob e.frame false e.plan e.calldataKnown e.initial)]
     exact ⟨_, rfl⟩
 
+/-- Every finite entry-guard prefix of the static storage write has no successful
+exit, for all incoming locals, complete states, paths and horizons. -/
+theorem flag_prefix_no_success (e : SourceExecution flagSource)
+    (static : e.frame.static = true)
+    (guards : List (String × Source.RExpr flagSource.env [] .bool)) :
+    AnnotationInputProposal.NoSuccessfulRun e.glob e.frame e.nps e.placeholder
+      (AnnotationInputProposal.guardPrefix guards (.legacy flagSource.items))
+      e.plan e.calldataKnown := by
+  apply AnnotationInputProposal.guardPrefix_no_success _ guards
+  intro n locals state path out after
+  rcases state with ⟨outer, st⟩
+  cases outer
+  change LoopExhaustionReference.inject
+    (({ e with initial := (locals, st) } : SourceExecution flagSource).result n) ≠ _
+  intro h
+  have forgotten := congrArg LoopExhaustionReference.forget h
+  rw [LoopExhaustionReference.forget_inject] at forgotten
+  exact flag_static_no_success { e with initial := (locals, st) } static n out after
+    (Option.some.inj forgotten)
+
+/-- The selected finite prefix is retained as annotation syntax, in list order. -/
+def flagPrefixed (guards : List (String × Source.RExpr flagSource.env [] .bool)) :
+    LoopExhaustionReference.Program :=
+  { LoopExhaustionReference.Program.ofSource flagSource with
+    items := AnnotationInputProposal.guardPrefix guards (.legacy flagSource.items) }
+
+/-- Entry annotations preserve this canonical Source program's exact erasure. -/
+theorem flagPrefixed_erase (guards : List (String × Source.RExpr flagSource.env [] .bool)) :
+    (flagPrefixed guards).erase = flagSource := by
+  change SourceProgram.mk _ _ _ _ _ _
+    (AnnotationInputProposal.guardPrefix guards (.legacy flagSource.items)).erase = _
+  rw [AnnotationInputProposal.guardPrefix_erase]
+  rfl
+
+/-- Actual execution of any finite entry prefix cannot turn the static write
+into success. Runtime inputs are unchanged, and no association is assumed. -/
+theorem flagPrefixed_execute_no_success
+    (guards : List (String × Source.RExpr flagSource.env [] .bool))
+    (e : SourceExecution (flagPrefixed guards).erase) (static : e.frame.static = true)
+    (n : Nat) (out) (after) :
+    LoopExhaustionReference.execute (flagPrefixed guards) e n ≠ (.ok out, after) := by
+  let base : SourceExecution flagSource :=
+    ⟨e.glob, e.frame, e.nps, e.placeholder, e.initial, e.plan, e.calldataKnown⟩
+  exact flag_prefix_no_success base static guards n e.initial.1 (.nil, e.initial.2) [] out after
+
+/-- Actual static-write failure skips every annotated suffix, preserving the
+ordinary revert and complete state rather than reaching a later refusal. -/
+theorem flag_thenLegacy_result (e : SourceExecution flagSource)
+    (static : e.frame.static = true) {Δ}
+    (rest : LoopExhaustionReference.Items flagSource.env [] false .body [] Δ) :
+    LoopExhaustionReference.run e.glob e.frame 13 e.nps e.placeholder
+      (.thenLegacy flagSource.items rest) e.initial.1 (.nil, e.initial.2)
+      e.plan e.calldataKnown [] =
+        LoopExhaustionReference.inject (.error (.revert []), e.initial) :=
+  AnnotationInputProposal.thenLegacy_failure e.glob e.frame 12 e.nps e.placeholder
+    flagSource.items rest e.initial.1 (.nil, e.initial.2) e.initial e.plan e.calldataKnown []
+    (.revert []) (flag_static_result_all e static)
+
+/-- Effectful entry guards and arbitrary following annotations cannot make the
+static write succeed. Every incoming state, horizon and successful exit remains quantified. -/
+theorem flag_surrounded_no_success (e : SourceExecution flagSource)
+    (static : e.frame.static = true)
+    (guards : List (String × Source.RExpr flagSource.env [] .bool)) {Δ}
+    (rest : LoopExhaustionReference.Items flagSource.env [] false .body [] Δ) :
+    AnnotationInputProposal.NoSuccessfulRun e.glob e.frame e.nps e.placeholder
+      (AnnotationInputProposal.guardPrefix guards (.thenLegacy flagSource.items rest))
+      e.plan e.calldataKnown := by
+  apply AnnotationInputProposal.guardPrefix_no_success _ guards
+  apply AnnotationInputProposal.noSuccessfulRun_thenLegacy _ rest
+  exact flag_prefix_no_success e static []
+
+/-- Actual false-guard receipt reached after an empty legacy segment. Its
+origin is the continuation edge, and every runtime field/state is retained. -/
+def afterEmptyReceipt {E Γ} (G : Source.Glob E) (F : Source.Fr) (label : String)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    LoopExhaustionReference.Refusal E :=
+  ⟨Γ, ⟨[1], label⟩, .bool false, G, F, 1, plan, known,
+    (locals, state.2), (locals, state.2),
+    LoopExhaustionReference.guardRun_bool G F false plan known (locals, state.2)⟩
+
+/-- Empty legacy execution really reaches the false annotation at horizon three.
+The iff recovers the actual normal prefix, exact receipt and complete final state. -/
+theorem empty_then_false_refusal {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr)
+    (nps : Nat) (ph : Option (Source.Ph E)) (label : String)
+    (rest : LoopExhaustionReference.Items E R M k Γ Δ)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    LoopExhaustionReference.run G F 3 nps ph
+      (.thenLegacy .nil (.assume label (.bool false) rest)) locals state plan known [] =
+      (.error (.refused (afterEmptyReceipt G F label locals state plan known)), state) := by
+  apply (AnnotationInputProposal.thenLegacy_refusal_iff G F 2 nps ph .nil
+    (.assume label (.bool false) rest) locals state state plan known [] _).mpr
+  refine ⟨locals, state, rfl, ?_⟩
+  exact LoopExhaustionReference.assume_false G F 1 nps ph label (.bool false) rest
+    locals state plan known [1] (locals, state.2)
+    (LoopExhaustionReference.guardRun_bool G F false plan known (locals, state.2))
+
+/-- At the preceding horizon the same execution times out while evaluating
+its guard; timeout is not the refusal observed at horizon three. -/
+theorem empty_then_false_timeout {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr)
+    (nps : Nat) (ph : Option (Source.Ph E)) (label : String)
+    (rest : LoopExhaustionReference.Items E R M k Γ Δ)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    LoopExhaustionReference.run G F 2 nps ph
+      (.thenLegacy .nil (.assume label (.bool false) rest)) locals state plan known [] =
+      LoopExhaustionReference.inject (.error .timeout, state) := by
+  cases known <;> rfl
+
+/-- The creating false guard follows an empty legacy edge and an accepted guard. -/
+def nestedSegmentReceipt {E Γ} (G : Source.Glob E) (F : Source.Fr) (label : String)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    LoopExhaustionReference.Refusal E :=
+  { afterEmptyReceipt G F label locals state plan known with origin := ⟨[1, 0], label⟩ }
+
+/-- An actual nested trace exercises both continuation edge types. Every
+runtime input and the complete intermediate/final states remain explicit. -/
+theorem empty_true_false_trace {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr)
+    (nps : Nat) (ph : Option (Source.Ph E)) (label : String)
+    (rest : LoopExhaustionReference.Items E R M k Γ Δ)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    AnnotationInputProposal.SegmentRefusalTrace G F nps ph plan known 4
+      (.thenLegacy .nil (.assume "entry" (.bool true) (.assume label (.bool false) rest)))
+      locals state [] (nestedSegmentReceipt G F label locals state plan known) state := by
+  apply AnnotationInputProposal.SegmentRefusalTrace.legacy (next := locals) (middle := state)
+  · rfl
+  · apply AnnotationInputProposal.SegmentRefusalTrace.guard (after := (locals, state.2))
+    · cases known <;> rfl
+    · exact AnnotationInputProposal.SegmentRefusalTrace.leaf
+        (LoopExhaustionReference.guardRun_bool G F false plan known (locals, state.2))
+
+/-- Trace soundness recovers the actual complete refusal result, including the
+nested origin [1,0] and terminal guard horizon one, from the concrete trace. -/
+theorem empty_true_false_result {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr)
+    (nps : Nat) (ph : Option (Source.Ph E)) (label : String)
+    (rest : LoopExhaustionReference.Items E R M k Γ Δ)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    LoopExhaustionReference.run G F 4 nps ph
+      (.thenLegacy .nil (.assume "entry" (.bool true) (.assume label (.bool false) rest)))
+      locals state plan known [] =
+        (.error (.refused (nestedSegmentReceipt G F label locals state plan known)), state) :=
+  (empty_true_false_trace G F nps ph label rest locals state plan known).sound
+
+/-- A concrete annotation input retains the canonical body under two entry edges. -/
+def flagNested (label : String) : AnnotationInputProposal.Input :=
+  { LoopExhaustionReference.Program.ofSource flagSource with
+    items := .thenLegacy .nil (.assume "entry" (.bool true)
+      (.assume label (.bool false) (.legacy flagSource.items))) }
+
+/-- The nested annotations preserve the exact canonical Source input. -/
+theorem flagNested_erase (label : String) : (flagNested label).erase = flagSource := rfl
+
+/-- Invert actual Input/Env execution through the public iff, then recover the
+exact nested path and horizon accounting from the derived trace. -/
+theorem flag_nested_boundary_control (label : String)
+    (e : AnnotationInputProposal.Env (flagNested label)) :
+    let receipt := nestedSegmentReceipt e.glob e.frame label e.initial.1
+      (.nil, e.initial.2) e.plan e.calldataKnown
+    AnnotationInputProposal.SegmentRefusalTrace e.glob e.frame e.nps e.placeholder
+      e.plan e.calldataKnown 4 (flagNested label).items e.initial.1 (.nil, e.initial.2)
+      [] receipt (.nil, e.initial.2) ∧
+    ∃ trail, trail = [1, 0] ∧ receipt.origin.path = [] ++ trail ∧
+      receipt.horizon + trail.length + 1 = 4 := by
+  dsimp only
+  have executed := empty_true_false_result e.glob e.frame e.nps e.placeholder label
+    (.legacy flagSource.items) e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown
+  have trace := (AnnotationInputProposal.execute_refusal_iff_segmentTrace
+    (flagNested label) e 4 _ (.nil, e.initial.2)).mp executed
+  refine ⟨trace, ?_⟩
+  obtain ⟨trail, origin, fuel⟩ := trace.path_fuel
+  refine ⟨trail, ?_, origin, fuel⟩
+  simpa only [nestedSegmentReceipt, afterEmptyReceipt, List.nil_append] using origin.symm
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation

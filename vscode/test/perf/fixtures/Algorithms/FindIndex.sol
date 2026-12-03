@@ -30,4 +30,9 @@ contract FindIndex {
     while (i < xs.length && xs[i] >= 0) { i++; }
     return i;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callFirstNegative(int[] memory xs) external pure returns (uint) {
+    return firstNegative(xs);
+  }
 }

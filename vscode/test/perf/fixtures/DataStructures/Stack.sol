@@ -21,4 +21,9 @@ contract Stack {
   function top() public view returns (uint256) {
     return arr[arr.length - 1];
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callPush(uint256 i) external {
+    push(i);
+  }
 }

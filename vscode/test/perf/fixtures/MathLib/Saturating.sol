@@ -24,4 +24,7 @@ contract Saturating {
       return c * (success ? 1 : 0);
     }
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfSaturatingAdd(uint256 a, uint256 b) public pure returns (uint256) { return saturatingAdd(a, b); }
 }

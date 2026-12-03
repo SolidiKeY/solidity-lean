@@ -20,4 +20,8 @@ contract CaseAnalysisSimple {
     if (x > 0) { y = 1; }
     y = -1;
   }
+  // Preparatory editor call to the existing implementation; not an original-source claim.
+  function editorPerfCall() public {
+    correct();
+  }
 }

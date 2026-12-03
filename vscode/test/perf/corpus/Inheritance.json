@@ -33,7 +33,24 @@
         "name": "C",
         "line": 30
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "C",
+      "function": "a",
+      "signature": "a()",
+      "call": {
+        "byteOffset": 480,
+        "byteLength": 1,
+        "line": 12,
+        "character": 55
+      },
+      "definition": {
+        "byteOffset": 328,
+        "byteLength": 1,
+        "line": 10,
+        "character": 12
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Inheritance/ConstructorArgs.lean",
@@ -69,7 +86,24 @@
         "name": "Derived",
         "line": 33
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "Derived",
+      "function": "BaseBase_constructor",
+      "signature": "BaseBase_constructor(uint256)",
+      "call": {
+        "byteOffset": 583,
+        "byteLength": 20,
+        "line": 15,
+        "character": 19
+      },
+      "definition": {
+        "byteOffset": 353,
+        "byteLength": 20,
+        "line": 11,
+        "character": 12
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Inheritance/ConstructorOrder.lean",
@@ -105,7 +139,24 @@
         "name": "X",
         "line": 37
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "X",
+      "function": "A_constructor",
+      "signature": "A_constructor(uint256)",
+      "call": {
+        "byteOffset": 845,
+        "byteLength": 13,
+        "line": 19,
+        "character": 19
+      },
+      "definition": {
+        "byteOffset": 298,
+        "byteLength": 13,
+        "line": 10,
+        "character": 12
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Inheritance/ExplicitBase.lean",
@@ -141,7 +192,24 @@
         "name": "Derived",
         "line": 33
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "Derived",
+      "function": "BaseBase_g",
+      "signature": "BaseBase_g()",
+      "call": {
+        "byteOffset": 612,
+        "byteLength": 10,
+        "line": 14,
+        "character": 52
+      },
+      "definition": {
+        "byteOffset": 339,
+        "byteLength": 10,
+        "line": 10,
+        "character": 12
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Inheritance/ModifierOrder.lean",
@@ -177,7 +245,24 @@
         "name": "D",
         "line": 45
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "D",
+      "function": "C_constructor",
+      "signature": "C_constructor(uint256)",
+      "call": {
+        "byteOffset": 800,
+        "byteLength": 13,
+        "line": 20,
+        "character": 22
+      },
+      "definition": {
+        "byteOffset": 385,
+        "byteLength": 13,
+        "line": 12,
+        "character": 12
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Inheritance/ModifierOverride.lean",
@@ -213,14 +298,31 @@
         "name": "C",
         "line": 51
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "C",
+      "function": "f2",
+      "signature": "f2()",
+      "call": {
+        "byteOffset": 527,
+        "byteLength": 2,
+        "line": 15,
+        "character": 23
+      },
+      "definition": {
+        "byteOffset": 302,
+        "byteLength": 2,
+        "line": 10,
+        "character": 12
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Inheritance/ModifierStacking.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "147cb6552e6954da2bbd5fe59280c7138fb9a31e1e8eace543f9a9f2ff6a1d24",
     "fixture": "fixtures/Inheritance/ModifierStacking.sol",
-    "fixtureSha256": "374ccfec4b9ccd55bf852935f3d3ddb298c45c691faf59716087659e27616ef5",
+    "fixtureSha256": "c80ca202731c2b766680b04a854908f58b427ce4ee4ed346a9ffdfeb7c7554d2",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -236,8 +338,9 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
-      "C: Preserved 1 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "C: Preserved 1 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -248,7 +351,24 @@
         "name": "C",
         "line": 32
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "C",
+      "function": "f",
+      "signature": "f(uint256)",
+      "call": {
+        "byteOffset": 640,
+        "byteLength": 1,
+        "line": 15,
+        "character": 76
+      },
+      "definition": {
+        "byteOffset": 420,
+        "byteLength": 1,
+        "line": 12,
+        "character": 12
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Inheritance/SuperInConstructor.lean",
@@ -284,7 +404,24 @@
         "name": "D",
         "line": 39
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "D",
+      "function": "A_f",
+      "signature": "A_f()",
+      "call": {
+        "byteOffset": 511,
+        "byteLength": 3,
+        "line": 13,
+        "character": 63
+      },
+      "definition": {
+        "byteOffset": 349,
+        "byteLength": 3,
+        "line": 11,
+        "character": 12
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Inheritance/UsingFor.lean",
@@ -319,6 +456,23 @@
         "name": "C",
         "line": 32
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "C",
+      "function": "D_double",
+      "signature": "D_double(uint256)",
+      "call": {
+        "byteOffset": 494,
+        "byteLength": 8,
+        "line": 12,
+        "character": 53
+      },
+      "definition": {
+        "byteOffset": 330,
+        "byteLength": 8,
+        "line": 10,
+        "character": 12
+      }
+    }
   }
 ]

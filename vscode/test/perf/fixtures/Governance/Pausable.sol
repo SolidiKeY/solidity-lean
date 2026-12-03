@@ -21,4 +21,7 @@ contract Pausable {
     require(stopped);
     stopped = false;
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfPaused() public view returns (bool) { return paused(); }
 }
