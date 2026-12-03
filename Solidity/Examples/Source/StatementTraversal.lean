@@ -21,8 +21,8 @@ example {E} (G : Glob E) (F : Fr) (state : St E) :
       ∃ child, StatementEdge G (Program.legacy G.prog) none parent child ∧
         child.Refused G (Program.legacy G.prog) none r) ∧
     parent.run G (Program.legacy G.prog) none = (.error (.refused r), (.nil, state)) := by
-  exact ⟨statement_assume_origin G (Program.legacy G.prog) none 5 F true [] [] 0 none
-    (guard E) (skip E) _ _ _ rfl, rfl⟩
+  exact ⟨statement_origin G (Program.legacy G.prog) none 5 F true [] [] 0 none
+    (guarded E) _ _ _ rfl, rfl⟩
 
 /-- Block extraction preserves the exact receipt from its entered items. -/
 example {E} (G : Glob E) (F : Fr) (state : St E) :
@@ -219,6 +219,25 @@ example {E} (G : Glob E) (F : Fr) (state : St E) :
     FamilyExamples.calleeDecl (by rfl) (by rfl) .nil .nil .nil rfl .nil (.nil,state)
     (calleeReceipt G { F with depth := 1, cd := G.selector (sigOf E.layout FamilyExamples.calleeDecl.name []) ++ [], checked := true }
       [1,0,0,0] { state with heap := Heap.empty }) (by rfl)
+  exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
+
+/-- A try-call target enters the refusing callee before its address conversion
+or argument evaluation. Extraction retains that exact target receipt and fuel. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let source := FamilyExamples.calleeGlob G
+    let program := FamilyExamples.calleeProgram G
+    let target : RExpr E [] (.contract ⟨none,"Target"⟩) :=
+      .convExplicit (.payable (.call FamilyExamples.calleeDecl (by rfl) .nil : RExpr E [] (.ret []))) (by rfl)
+    let parent := Config.of 12 (.statement F true [] [] 0 none
+      (.tryCall target FamilyExamples.calleeDecl (by rfl) .nil .nil false .nil : Stmt E [] false .body [] []) .nil) (.nil,state)
+    let r := calleeReceipt G F [0,0,0,1,0,0] state
+    ∃ child, StatementEdge source program none parent child ∧ child.fuel = 11 ∧ child.Refused source program none r := by
+  obtain ⟨child, edge, same⟩ := statement_call_origin (FamilyExamples.calleeGlob G)
+    (FamilyExamples.calleeProgram G) none 11 F true [] [] 0 none
+    (.tryCall (.convExplicit (.payable
+      (.call FamilyExamples.calleeDecl (by rfl) .nil : RExpr E [] (.ret []))) (τ := .contract ⟨none,"Target"⟩) (by rfl))
+      FamilyExamples.calleeDecl (by rfl) .nil .nil false .nil : Stmt E [] false .body [] [])
+    _ _ _ _ _ _ _ rfl .nil (.nil,state) (calleeReceipt G F [0,0,0,1,0,0] state) (by rfl)
   exact ⟨child, edge, Nat.add_right_cancel edge.fuel, same⟩
 
 end Solidity.Source.AssumptionV2.Traversal.Tests

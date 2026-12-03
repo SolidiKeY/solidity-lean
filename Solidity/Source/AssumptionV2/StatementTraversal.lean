@@ -109,6 +109,35 @@ inductive StatementPrimitive {E R M k Γ Δ} (parent : Stmt E R M k Γ Δ) : Pro
   | converted {ps} (args : RConvArgs E Γ ps) (shape : StatementConverted parent args) : StatementPrimitive parent
   | terminal (shape : StatementTerminal parent) : StatementPrimitive parent
 
+/-- The actual target expression and contract read inside the caller scope. -/
+structure CallTarget {E Γ dn} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls) (target : RExpr E Γ (.contract dn)) (start : State E Γ) where
+  value : RVal E.layout (.contract dn)
+  address : Roadmap.Address
+  evaluated : State E Γ
+  readState : State E Γ
+  evaluation : ((family G program plan n).expression F known (path ++ [0]) calls target).run start = (.ok value, evaluated)
+  read : (AM.lift (getV value)).run evaluated = (.ok (.contract address), readState)
+
+/-- Encoding, account lookup and the hoisted state read precede the code gate.
+This record contains run equations, not an alternative evaluator. -/
+structure CallReady {E Γ dn ps} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls) (target : RExpr E Γ (.contract dn)) (args : RConvArgs E Γ ps)
+    (start : State E Γ) extends CallTarget G program plan n F known path calls target start where
+  argv : Vals E.layout ps
+  encoded : Roadmap.Bytes
+  foundInstance : Option String
+  snapshot : St E
+  arguments : State E Γ
+  encodedState : State E Γ
+  instanceState : State E Γ
+  readyState : State E Γ
+  converted : ((family G program plan n).converted F known (path ++ [1]) calls args).run readState = (.ok argv, arguments)
+  encoding : (AM.lift (encodeVals F n false argv.toR)).run arguments = (.ok encoded, encodedState)
+  lookup : (AM.lift (instanceAt G address)).run encodedState = (.ok foundInstance, instanceState)
+  stateRead : (AM.lift Solidity.Source.EM.st).run instanceState = (.ok snapshot, readyState)
+  code : (foundInstance.isNone && !G.hasCode snapshot.events address) = false
+
 /-- Actual predecessor calls selected by statement execution. -/
 inductive StatementEdge {E} (G : Glob E) (program : Program G.prog)
     (plan : FailureExecution.RuntimePlan) : Config E → Config E → Prop where
@@ -333,6 +362,84 @@ inductive StatementEdge {E} (G : Glob E) (program : Program G.prog)
       StatementEdge G program plan
         (Config.of (n+1) (.statement F known path calls nps ph parent locals) before)
         (Config.of n (.items F known (path ++ [3]) calls nps ph cat (.cons text next)) afterAlloc)
+
+  | callTarget {R M k Γ Δ Θ dn ps rs n F known path calls nps ph}
+      {parent : Stmt E R M k Γ Γ} {target : RExpr E Γ (.contract dn)}
+      {decl : Decl} {sig : decl.fnSig E = some (ps,rs)} {args : RConvArgs E Γ ps}
+      {ok : Items E R M k (rs.reverseAux Γ) Δ} {cbind : Bool} {cat : Items E R M k (catchCtx cbind Γ) Θ}
+      {locals : Locals E.layout Γ} {before : State E []}
+      (shape : statementHead parent = .tryCall target decl sig args ok cbind cat) :
+      StatementEdge G program plan
+        (Config.of (n+1) (.statement F known path calls nps ph parent locals) before)
+        (Config.of n (.expression F known (path ++ [0]) calls target) (locals,before.2))
+  | callArguments {R M k Γ Δ Θ dn ps rs n F known path calls nps ph}
+      {parent : Stmt E R M k Γ Γ} {target : RExpr E Γ (.contract dn)}
+      {decl : Decl} {sig : decl.fnSig E = some (ps,rs)} {args : RConvArgs E Γ ps}
+      {ok : Items E R M k (rs.reverseAux Γ) Δ} {cbind : Bool} {cat : Items E R M k (catchCtx cbind Γ) Θ}
+      {locals : Locals E.layout Γ} {before : State E []}
+      {preceding : CallTarget G program plan n F known path calls target (locals,before.2)}
+      (shape : statementHead parent = .tryCall target decl sig args ok cbind cat) :
+      StatementEdge G program plan
+        (Config.of (n+1) (.statement F known path calls nps ph parent locals) before)
+        (Config.of n (.converted F known (path ++ [1]) calls args) preceding.readState)
+  | callAddress {R M k Γ Δ Θ dn ps rs n F known path calls nps ph}
+      {parent : Stmt E R M k Γ Γ} {target : RExpr E Γ (.contract dn)}
+      {decl : Decl} {sig : decl.fnSig E = some (ps,rs)} {args : RConvArgs E Γ ps}
+      {ok : Items E R M k (rs.reverseAux Γ) Δ} {cbind : Bool} {cat : Items E R M k (catchCtx cbind Γ) Θ}
+      {locals : Locals E.layout Γ} {before : State E []}
+      {ready : CallReady G program plan n F known path calls target args (locals,before.2)}
+      (shape : statementHead parent = .tryCall target decl sig args ok cbind cat) :
+      StatementEdge G program plan
+        (Config.of (n+1) (.statement F known path calls nps ph parent locals) before)
+        (Config.of n (.address F (path ++ [2]) calls ready.address ⟨0, by decide⟩
+          (G.selector (sigOf E.layout decl.name (match decl.fnSig E with | some (ps,_) => ps | none => [])) ++ ready.encoded)
+          (decl.fnMut == some .view || decl.fnMut == some .pure)) (L0 E,ready.readyState.2))
+  | callOk {R M k Γ Δ Θ dn ps rs n F known path calls nps ph}
+      {parent : Stmt E R M k Γ Γ} {target : RExpr E Γ (.contract dn)}
+      {decl : Decl} {sig : decl.fnSig E = some (ps,rs)} {args : RConvArgs E Γ ps}
+      {ok : Items E R M k (rs.reverseAux Γ) Δ} {cbind : Bool} {cat : Items E R M k (catchCtx cbind Γ) Θ}
+      {locals : Locals E.layout Γ} {before : State E []}
+      {ready : CallReady G program plan n F known path calls target args (locals,before.2)} {data : Roadmap.Bytes} {afterAddress : State E []}
+      (shape : statementHead parent = .tryCall target decl sig args ok cbind cat)
+      (called : ((family G program plan n).address F (path ++ [2]) calls ready.address ⟨0, by decide⟩
+        (G.selector (sigOf E.layout decl.name (match decl.fnSig E with | some (ps,_) => ps | none => [])) ++ ready.encoded)
+        (decl.fnMut == some .view || decl.fnMut == some .pure)).run (L0 E,ready.readyState.2) = (.ok (.success data), afterAddress))
+      {values : Vals E.layout rs} {afterDecode : State E []}
+      (length : ¬ data.length < 32 * rs.length)
+      (decoded : (AM.lift (Solidity.Source.EM.lift (decodeVals E.layout data rs 0))).run
+        (before.1,afterAddress.2) = (.ok values,afterDecode)) :
+      StatementEdge G program plan
+        (Config.of (n+1) (.statement F known path calls nps ph parent locals) before)
+        (Config.of n (.items F known (path ++ [3]) calls nps ph ok (values.onto ready.readyState.1)) afterDecode)
+  | callCatchBound {R M k Γ Δ Θ dn ps rs n F known path calls nps ph}
+      {parent : Stmt E R M k Γ Γ} {target : RExpr E Γ (.contract dn)}
+      {decl : Decl} {sig : decl.fnSig E = some (ps,rs)} {args : RConvArgs E Γ ps}
+      {ok : Items E R M k (rs.reverseAux Γ) Δ}  {cat : Items E R M k (catchCtx true Γ) Θ}
+      {locals : Locals E.layout Γ} {before : State E []}
+      {ready : CallReady G program plan n F known path calls target args (locals,before.2)} {data : Roadmap.Bytes} {afterAddress : State E []}
+      (shape : statementHead parent = .tryCall target decl sig args ok true cat)
+      (called : ((family G program plan n).address F (path ++ [2]) calls ready.address ⟨0, by decide⟩
+        (G.selector (sigOf E.layout decl.name (match decl.fnSig E with | some (ps,_) => ps | none => [])) ++ ready.encoded)
+        (decl.fnMut == some .view || decl.fnMut == some .pure)).run (L0 E,ready.readyState.2) = (.ok (.revert data), afterAddress))
+      {ref : Val E.layout (.bytes .memory)} {afterAlloc : State E []}
+      (allocated : (AM.lift (allocRef (Data.bytes (D := E.layout) (l := .memory) data))).run
+        (before.1,afterAddress.2) = (.ok ref,afterAlloc)) :
+      StatementEdge G program plan
+        (Config.of (n+1) (.statement F known path calls nps ph parent locals) before)
+        (Config.of n (.items F known (path ++ [4]) calls nps ph cat (.cons ref ready.readyState.1)) afterAlloc)
+  | callCatchUnbound {R M k Γ Δ Θ dn ps rs n F known path calls nps ph}
+      {parent : Stmt E R M k Γ Γ} {target : RExpr E Γ (.contract dn)}
+      {decl : Decl} {sig : decl.fnSig E = some (ps,rs)} {args : RConvArgs E Γ ps}
+      {ok : Items E R M k (rs.reverseAux Γ) Δ}  {cat : Items E R M k (catchCtx false Γ) Θ}
+      {locals : Locals E.layout Γ} {before : State E []}
+      {ready : CallReady G program plan n F known path calls target args (locals,before.2)} {data : Roadmap.Bytes} {afterAddress : State E []}
+      (shape : statementHead parent = .tryCall target decl sig args ok false cat)
+      (called : ((family G program plan n).address F (path ++ [2]) calls ready.address ⟨0, by decide⟩
+        (G.selector (sigOf E.layout decl.name (match decl.fnSig E with | some (ps,_) => ps | none => [])) ++ ready.encoded)
+        (decl.fnMut == some .view || decl.fnMut == some .pure)).run (L0 E,ready.readyState.2) = (.ok (.revert data), afterAddress))
+      : StatementEdge G program plan
+        (Config.of (n+1) (.statement F known path calls nps ph parent locals) before)
+        (Config.of n (.items F known (path ++ [4]) calls nps ph cat ready.readyState.1) (before.1,afterAddress.2))
 
 theorem StatementEdge.fuel {E G program plan} {parent child : Config E}
     (edge : StatementEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
@@ -708,6 +815,223 @@ theorem statement_library_origin {E R M k Γ Δ Θ ps rs} (G : Glob E) (program 
           · exact False.elim (lift_not_refused _ afterCall receipt bad)
           · exact ⟨_, .libraryCatch shape prior called decoded allocated,
               bind_ordinary_origin _ _ (by intro value; statement_ordinary) afterAlloc receipt tail⟩
+
+private theorem apply_bind {E Γ α β} (action : AM E Γ α) (next : α → AM E Γ β) (state : State E Γ) :
+    (action >>= next) state = match action state with
+      | (.ok value, after) => next value after
+      | (.error why, after) => (.error why, after) := AM.run_bind action next state
+
+private theorem apply_pure {E Γ α} (value : α) (state : State E Γ) :
+    (pure value : AM E Γ α) state = (.ok value,state) := rfl
+
+private theorem up_close_origin {E Γ Δ Θ} (action : AM E [] (Out E.layout Δ Θ))
+    (before : State E []) (receipt : Refusal E)
+    (refused : ((do let out ← action; AM.lift (do
+      let lifted ← Solidity.Source.EM.lift (out.up Γ)
+      Solidity.Source.EM.lift lifted.close)).run before).1 = .error (.refused receipt)) :
+    (action.run before).1 = .error (.refused receipt) :=
+  bind_ordinary_origin _ _ (fun _ => RefusalInvariant.lift _) before receipt refused
+
+local macro "read_ordinary " action:term " from " start:term " into " value:ident after:ident proof:ident " at " actual:ident : tactic => `(tactic|
+  (rcases $proof:ident : (AM.lift $action) $start with ⟨result, $after:ident⟩
+   rw [($proof)] at $actual:ident
+   cases result <;> first
+     | (simp only at $actual:ident; cases ($actual) <;>
+         exact False.elim (lift_not_refused _ $start _ (congrArg Prod.fst $proof)))
+     | (rename_i $value:ident; simp only at $actual:ident)))
+
+/-- Extract the actual recursive try-call child, retaining every execution prefix. -/
+theorem statement_call_origin {E R M k Γ Δ Θ dn ps rs} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (n F known path calls nps ph)
+    (parent : Stmt E R M k Γ Γ) (target : RExpr E Γ (.contract dn))
+    (decl : Decl) (sig : decl.fnSig E = some (ps,rs)) (args : RConvArgs E Γ ps)
+    (ok : Items E R M k (rs.reverseAux Γ) Δ) (cbind : Bool) (cat : Items E R M k (catchCtx cbind Γ) Θ)
+    (shape : statementHead parent = .tryCall target decl sig args ok cbind cat)
+    (locals : Locals E.layout Γ) (before : State E []) (receipt : Refusal E)
+    (refused : (Config.of (n+1) (.statement F known path calls nps ph parent locals) before).Refused G program plan receipt) :
+    ∃ child, StatementEdge G program plan
+      (Config.of (n+1) (.statement F known path calls nps ph parent locals) before) child ∧
+      child.Refused G program plan receipt := by
+  have actual : ((StatementStep.run G F n nps ph plan known
+      ((family G program plan n).statementCalls known) path calls parent locals).run before).1 =
+        .error (.refused receipt) := refused
+  rw [← statementHead_run G F n nps ph plan known _ path calls parent locals, shape] at actual
+  simp only [StatementStep.run, StatementStep.tryCall] at actual
+  rw [AM.run_bind] at actual
+  simp only [AM.sub, ExceptT.run, ExceptT.mk, apply_bind, Family.statementCalls,
+    Family.itemsCalls, Family.blockCalls] at actual
+  rcases evaluation : ((family G program plan n).expression F known (path ++ [0]) calls target)
+      (locals,before.2) with ⟨result,evaluated⟩
+  rw [evaluation] at actual
+  cases result with
+  | error why =>
+    cases why with
+    | source why => cases actual
+    | refused prior =>
+      cases actual
+      exact ⟨_, .callTarget shape, congrArg Prod.fst evaluation⟩
+  | ok value =>
+    simp only at actual
+    read_ordinary (getV value) from evaluated into contractValue readState read at actual
+    cases contractValue <;> try contradiction
+    case contract address =>
+      let preceding : CallTarget G program plan n F known path calls target (locals,before.2) :=
+        ⟨value,address,evaluated,readState,evaluation,read⟩
+      simp only [pure_bind, apply_bind, apply_pure] at actual
+      rcases converted : ((family G program plan n).converted F known (path ++ [1]) calls args) readState with
+        ⟨result,arguments⟩
+      rw [converted] at actual
+      cases result with
+      | error why =>
+        cases why with
+        | source why => cases actual
+        | refused prior =>
+          cases actual
+          exact ⟨_, .callArguments (preceding := preceding) shape, congrArg Prod.fst converted⟩
+      | ok argv =>
+        simp only at actual
+        read_ordinary (encodeVals F n false argv.toR) from arguments into encoded encodedState encoding at actual
+        read_ordinary (instanceAt G address) from encodedState into foundInstance instanceState lookup at actual
+        read_ordinary Solidity.Source.EM.st from instanceState into snapshot readyState stateRead at actual
+        by_cases permitted : (foundInstance.isNone && !G.hasCode snapshot.events address) = true
+        · rw [if_pos permitted] at actual
+          simp only [apply_bind] at actual
+          cases actual
+        · rw [if_neg permitted] at actual
+          have code : (foundInstance.isNone && !G.hasCode snapshot.events address) = false := Bool.eq_false_iff.mpr permitted
+          let ready : CallReady G program plan n F known path calls target args (locals,before.2) :=
+            ⟨preceding,argv,encoded,foundInstance,snapshot,arguments,encodedState,instanceState,readyState,
+              converted,encoding,lookup,stateRead,code⟩
+          simp only [apply_bind, apply_pure] at actual
+          rcases called : ((family G program plan n).address F (path ++ [2]) calls address ⟨0, by decide⟩
+              (G.selector (sigOf E.layout decl.name (match decl.fnSig E with | some (ps,_) => ps | none => [])) ++ encoded)
+              (decl.fnMut == some .view || decl.fnMut == some .pure)) (L0 E,readyState.2) with ⟨result,afterAddress⟩
+          simp only [sig] at actual called
+          rw [called] at actual
+          cases result with
+          | error why =>
+            cases why with
+            | source why => cases actual
+            | refused prior =>
+              cases actual
+              exact ⟨_, .callAddress (ready := ready) shape, by simpa only [sig] using congrArg Prod.fst called⟩
+          | ok outcome =>
+            simp only at actual
+            cases outcome with
+            | success data =>
+              simp only at actual
+              by_cases short : data.length < 32 * rs.length
+              · rw [if_pos short] at actual
+                simp only [apply_bind] at actual
+                cases actual
+              · rw [if_neg short] at actual
+                simp only [apply_bind] at actual
+                read_ordinary (Solidity.Source.EM.lift (decodeVals E.layout data rs 0))
+                  from (before.1,afterAddress.2) into values afterDecode decoded at actual
+                exact ⟨_, .callOk (ready := ready) (afterAddress := afterAddress) shape (by simpa only [sig] using called) short decoded,
+                  up_close_origin (Γ := Γ) _ afterDecode receipt (by simpa only [Config.of, Invocation.run, ExceptT.run, apply_bind] using actual)⟩
+            | revert data =>
+              cases cbind with
+              | false =>
+                simp only at actual
+                exact ⟨_, .callCatchUnbound (ready := ready) (afterAddress := afterAddress) shape (by simpa only [sig] using called),
+                  bind_ordinary_origin _ _ (by intro value; statement_ordinary) _ receipt actual⟩
+              | true =>
+                simp only [apply_bind] at actual
+                read_ordinary (allocRef (Data.bytes (D := E.layout) (l := .memory) data))
+                  from (before.1,afterAddress.2) into ref afterAlloc allocated at actual
+                exact ⟨_, .callCatchBound (ready := ready) (afterAddress := afterAddress) shape (by simpa only [sig] using called) allocated,
+                  up_close_origin (Γ := Γ) _ afterAlloc receipt (by simpa only [Config.of, Invocation.run, ExceptT.run, apply_bind] using actual)⟩
+
+
+/-- Every actual statement refusal is created by its reached false guard or
+propagated from an exact predecessor invocation with the same receipt. -/
+theorem statement_origin {E R M k Γ Δ} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (n F known path calls nps ph)
+    (s : Stmt E R M k Γ Δ) (locals : Locals E.layout Γ)
+    (before : State E []) (receipt : Refusal E)
+    (refused : (Config.of (n+1)
+      (.statement F known path calls nps ph s locals) before).Refused G program plan receipt) :
+    Leaf G program plan (Config.of (n+1)
+      (.statement F known path calls nps ph s locals) before) receipt ∨
+    ∃ child, StatementEdge G program plan (Config.of (n+1)
+      (.statement F known path calls nps ph s locals) before) child ∧
+      child.Refused G program plan receipt := by
+  cases s
+  case assume guard next =>
+    exact statement_assume_origin G program plan n F known path calls nps ph
+      guard next locals before receipt refused
+  case block =>
+    exact .inr (statement_block_origin G program plan n F known path calls nps ph
+      _ _ (.decorated _) locals before receipt refused)
+  case ifThen =>
+    exact .inr (statement_branch_origin (Θ := Γ) G program plan n F known path calls nps ph
+      _ _ _ none (.ifThen _ _) locals before receipt refused)
+  case ifElse =>
+    exact .inr (statement_branch_origin G program plan n F known path calls nps ph
+      _ _ _ _ (.ifElse _ _ _) locals before receipt refused)
+  case whileLoop =>
+    exact .inr (statement_while_origin G program plan n F known path calls nps ph
+      _ _ _ (.decorated _ _) locals before receipt refused)
+  case doWhile =>
+    exact .inr (statement_do_origin G program plan n F known path calls nps ph
+      _ _ _ rfl locals before receipt refused)
+  case forLoop =>
+    exact .inr (statement_for_origin G program plan n F known path calls nps ph
+      _ _ _ _ _ (.decorated _ _ _ _) locals before receipt refused)
+  case tryLibrary =>
+    exact .inr (statement_library_origin G program plan n F known path calls nps ph
+      _ _ _ _ _ _ _ rfl locals before receipt refused)
+  case tryCall =>
+    exact .inr (statement_call_origin G program plan n F known path calls nps ph
+      _ _ _ _ _ _ _ _ rfl locals before receipt refused)
+  case legacy raw =>
+    apply Or.inr
+    cases raw
+    case placeholder permit =>
+      exact statement_placeholder_origin G program plan n F known path calls nps ph
+        permit locals before receipt refused
+    case block =>
+      exact statement_block_origin G program plan n F known path calls nps ph
+        _ _ (.legacy _) locals before receipt refused
+    case ifThen =>
+      exact statement_branch_origin (Θ := Γ) G program plan n F known path calls nps ph
+        _ _ _ none (.legacyThen _ _) locals before receipt refused
+    case ifElse =>
+      exact statement_branch_origin G program plan n F known path calls nps ph
+        _ _ _ _ (.legacyElse _ _ _) locals before receipt refused
+    case whileLoop =>
+      exact statement_while_origin G program plan n F known path calls nps ph
+        _ _ _ (.legacy _ _) locals before receipt refused
+    case doWhile =>
+      exact statement_do_origin G program plan n F known path calls nps ph
+        _ _ _ rfl locals before receipt refused
+    case forLoop =>
+      exact statement_for_origin G program plan n F known path calls nps ph
+        _ _ _ _ _ (.legacy _ _ _ _) locals before receipt refused
+    case tryLibrary =>
+      exact statement_library_origin G program plan n F known path calls nps ph
+        _ _ _ _ _ _ _ rfl locals before receipt refused
+    case tryCall =>
+      exact statement_call_origin G program plan n F known path calls nps ph
+        _ _ _ _ _ _ _ _ rfl locals before receipt refused
+    all_goals
+      refine statement_primitive_origin G program plan n F known path calls nps ph
+        _ ?_ locals before receipt refused
+      first
+      | exact .expression _ (.expr _)
+      | exact .expression _ (.declInit _ _)
+      | exact .expression _ (.declTuple _ _ _)
+      | exact .expression _ (.retVal _ _ _)
+      | exact .converted _ (.retTuple _)
+      | exact .converted _ (.emit _ _ _)
+      | exact .converted _ (.revertError _ _ _)
+      | exact .terminal (.declVar _)
+      | exact .terminal .skip
+      | exact .terminal .brk
+      | exact .terminal .cont
+      | exact .terminal (.ret _)
+      | exact .terminal (.rethrow _)
 
 /-- The condition mutates a local before selecting the yes arm. The selected
 child refuses with that local true; the unselected legacy arm succeeds. -/
