@@ -1,0 +1,1 @@
+| `Correctness/Lowering/Total/ObservationRefinement.lean`, `Examples/Lowering/Total/ObservationRefinement.lean` | Lift both directions of legacy refinement while keeping its environment map and forward bound. The extra obligations match exact exhausted prefixes in either direction. A real intrinsic false guard exercises both certificates. |
