@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "family": "SolcVerify",
+  "workloads": [
+    {
+      "input": "Solidity/Examples/Benchmark/SolcVerify/Simple.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "bba2eab4d04320eab93c53ffc351baee4a4b54abfc9bf64854c35995ffd1b7bf",
+        "fixture": "fixtures/SolcVerify/Simple.sol",
+        "fixtureSha256": "fc034118e82b6efe087bf5949e48c7ddf89faed9557e336e071ba000926dc410"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "SolcVerify/Simple.sol"
+        },
+        "sha256": "898c680b6fb3afa36a127aa8e173c9be085e64baca0d17de779b2d6cdaf102b5"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SolcVerify/Simple.sol"
+          },
+          "sha256": "fc034118e82b6efe087bf5949e48c7ddf89faed9557e336e071ba000926dc410",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "SolcVerify/Simple.sol"
+          },
+          "sha256": "898c680b6fb3afa36a127aa8e173c9be085e64baca0d17de779b2d6cdaf102b5",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "SimpleWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "SolcVerify/Simple.sol"
+          },
+          "sha256": "898c680b6fb3afa36a127aa8e173c9be085e64baca0d17de779b2d6cdaf102b5",
+          "id": 14,
+          "src": "292:69:0",
+          "nameSrc": "301:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "SolcVerify/Simple.sol"
+          },
+          "sha256": "898c680b6fb3afa36a127aa8e173c9be085e64baca0d17de779b2d6cdaf102b5",
+          "id": 19,
+          "src": "406:11:0",
+          "nameSrc": "406:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Simple",
+          "signature": "add(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolcVerify/Simple.sol"
+            },
+            "sha256": "898c680b6fb3afa36a127aa8e173c9be085e64baca0d17de779b2d6cdaf102b5",
+            "id": 11,
+            "src": "343:11:0",
+            "nameSrc": "343:3:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 19
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 11
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolcVerify/Simple.sol"
+            },
+            "sha256": "fc034118e82b6efe087bf5949e48c7ddf89faed9557e336e071ba000926dc410",
+            "id": 55,
+            "src": "381:72:1",
+            "nameSrc": "390:3:1",
+            "range": {
+              "start": {
+                "line": 15,
+                "character": 2
+              },
+              "end": {
+                "line": 18,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 15,
+                "character": 11
+              },
+              "end": {
+                "line": 15,
+                "character": 14
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolcVerify/Simple.sol"
+            },
+            "sha256": "898c680b6fb3afa36a127aa8e173c9be085e64baca0d17de779b2d6cdaf102b5",
+            "id": 6,
+            "src": "310:14:0",
+            "nameSrc": "318:6:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 36
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 36
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    }
+  ]
+}
