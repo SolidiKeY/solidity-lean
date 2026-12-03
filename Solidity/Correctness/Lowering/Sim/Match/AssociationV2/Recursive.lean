@@ -10,6 +10,7 @@ Existential Coverage and the universal recursive TotalV2 obligation are distinct
 namespace Solidity.Correctness.Lowering.Sim.AssociationV2.Recursive
 
 open Solidity.ElabCallTrace
+open Solidity.Goals.Shrink.Lowering
 
 /-- Actual body binding starts in the selected Source frame's full local
 context, including every parameter and return slot. No empty-context premise
@@ -28,6 +29,43 @@ theorem binding_frame {res : Source.Resolution} {d : Source.Decl}
   have same : frame = s.frame := Option.some.inj (hf'.symm.trans hf)
   subst frame
   exact ⟨hps, hrs, hm, hl⟩
+
+/-- The selected producer fixes the complete original parameter/return context.
+This preserves slot order and does not infer caller placement or target names. -/
+theorem binding_named_context
+    {T : Total.Decode.Tables} {R : Total.CallSpellExt.Registry}
+    {settings : Source.Settings} {scope : String}
+    {leadingParts : Source.Syn (.list (.part false))}
+    {fs : List (Name × FunDecl)} {index : Nat} {alias : Name} {d : FunDecl}
+    {s : BindingOutput}
+    (h : Total.Version.CalleeBinding.fromFunctions T R settings scope leadingParts
+      fs index = some s) (hi : fs[index]? = some (alias, d)) :
+    s.body.inModifier = false ∧
+      s.body.locals = Source.tysOf
+        ((((d.params.map (fun p => some p.1) ++ d.rets.map (fun p => some p.1)).zip
+          (s.frame.ps ++ s.frame.rs)).map (fun (n, τ) => (n.getD "", τ))).reverse) := by
+  obtain ⟨_, _, _, _, _, hb⟩ :=
+    Total.Version.CalleeBinding.fromFunctions_bound h hi
+  obtain ⟨_, _, _, _, _, _, _, hn, hrn, _, _, _, hm⟩ :=
+    Total.Version.CalleeBinding.fromFunctions_frame h hi
+  have frame := binding_frame hb
+  refine ⟨frame.2.2.1.trans hm, ?_⟩
+  rw [frame.2.2.2, Source.Frame.locals, hn, hrn]
+
+/-- Recursive association binds the site's declaration in the contract itself.
+A different scope-selected declaration cannot be substituted to obtain Coverage. -/
+theorem recursive_declaration {b : Body} {u : Emitted} {alias : Name}
+    {d : FunDecl} {ρ : List (String × String)} {ctor selfFrame : Bool}
+    {Γf : ECtx} {funs : List (Name × FunDecl)} {k₀ : Nat}
+    {sc : ElabScope} {rf : RecFrame}
+    (site : b.site = .recursive d ρ ctor selfFrame Γf funs k₀ sc rf)
+    (h : CalleeAt b u alias) : Semantics.lookupBy alias u.C.funs = some d := by
+  obtain ⟨bindingSite, c, s, _, bound, _, _, _⟩ := h
+  have hc : c = ⟨d, ρ, ctor, selfFrame, Γf, funs, k₀⟩ := by
+    apply Option.some.inj
+    simpa only [request, site, siteCallee] using bound.callee.symm
+  subst c
+  exact bound.lookup
 
 variable (hk : Solidity.Goals.elabKernelTotal) (C : Solidity.Contract) [FreshNames]
 include hk

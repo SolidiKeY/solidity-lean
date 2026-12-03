@@ -50,22 +50,37 @@ example : ∃ s : Solidity.Correctness.Lowering.Sim.AssociationV2.BindingOutput,
   obtain ⟨s, hs⟩ := Solidity.Correctness.Lowering.Sim.AssociationV2.emptyBinding_exists
   have hi : [("f", Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration)][0]? =
       some ("f", Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration) := rfl
-  obtain ⟨_, _, _, _, _, hb⟩ :=
-    Solidity.Correctness.Lowering.Total.Version.CalleeBinding.fromFunctions_bound hs hi
-  obtain ⟨_, _, _, _, _, _, _, hn, hrn, _, _, _, _⟩ :=
-    Solidity.Correctness.Lowering.Total.Version.CalleeBinding.fromFunctions_frame hs hi
   refine ⟨s, hs, ?_⟩
-  rw [(binding_frame hb).2.2.2, Source.Frame.locals, hn, hrn]
+  rw [(binding_named_context hs hi).2]
   rfl
 
 /- Executable controls only: the actual public callback record is used. The
 scope-selected declaration is empty; the contract declaration classifies the
-same alias as recursive. These are distinct inputs in the frozen contract.
+same alias as recursive. These are distinct inputs in RecursiveOrigin, but
+CalleeAt additionally requires the same declaration in the contract. Thus this
+split fixture cannot witness Coverage.
 No compiled observation below is a kernel proof of Coverage or event presence. -/
 private def recursiveC : Solidity.Contract :=
   { vars := [], funs := [("f", {
       Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration with
       body := [.call (.name "f") []] })] }
+/-- The split executable fixture cannot satisfy recursive callee association. -/
+example {b : Solidity.Goals.Shrink.Lowering.Body}
+    {u : Solidity.Goals.Shrink.Lowering.Emitted}
+    {ρ : List (String × String)} {ctor selfFrame : Bool} {Γf : ECtx}
+    {funs : List (Name × FunDecl)} {k₀ : Nat} {sc : ElabScope} {rf : RecFrame}
+    (hc : u.C = recursiveC)
+    (hs : b.site = .recursive
+      Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration
+      ρ ctor selfFrame Γf funs k₀ sc rf) :
+    ¬ Solidity.Correctness.Lowering.Sim.AssociationV2.CalleeAt b u "f" := by
+  intro h
+  have lookup := recursive_declaration hs h
+  rw [hc] at lookup
+  have bodies := congrArg (fun entry => entry.map FunDecl.body) lookup
+  simp [recursiveC, Semantics.lookupBy,
+    Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration] at bodies
+
 private def selectedScope : ElabScope :=
   { funs := [("f", Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration)] }
 /-- Pin the selected input body; this is not a caller-success equation. -/
