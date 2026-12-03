@@ -609,6 +609,7 @@ import Solidity.Examples.Source.AggregateTraversal
 import Solidity.Examples.Source.AssumptionV2EventApproximation
 import Solidity.Examples.Source.DispatchTraversal
 import Solidity.Examples.Source.DispatchTraversal.CalldataSpecial
+import Solidity.Examples.Source.DispatchTraversal.EmptySpecial
 import Solidity.Examples.Source.DispatchTraversal.Getter
 import Solidity.Examples.Source.DispatchTraversal.NamedAdmission
 import Solidity.Examples.Source.ExpressionTraversal
