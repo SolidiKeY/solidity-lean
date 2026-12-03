@@ -462,4 +462,401 @@ theorem decodeHoistOpAssign_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabR
     intro Q next nextMemo _
     exact ⟨[], .constant _ sc next nextMemo⟩
 
+/-- Index traces preserve branch-specific base captures and skipped callbacks. -/
+theorem decodeHoistIndex_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
+    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
+    (e base index : RawExpr) (folded_ok : e.foldConst = .ok (.index base index))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (base_trace : ∃ sites, DecodeTrace C k (fun K => H K base) sc st memo sites)
+    (index_trace : ∀ st memo, ∃ sites, DecodeTrace C k (fun K => H K index) sc st memo sites) :
+    ∃ sites, DecodeTrace C k
+      (fun K => hoistWith C {R K with hoist := H K} e) sc st memo sites := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.index base index) := by
+    rw [folded_ok]; rfl
+  unfold hoistWith
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  apply DecodeTrace.bind_exists base_trace
+  rintro ⟨P, base'⟩ st1 memo1 _
+  split
+  · apply DecodeTrace.bind_exists ⟨[], .constant ctx sc st1 memo1⟩
+    intro Γ st2 memo2 _
+    dsimp only
+    split
+    all_goals
+      apply DecodeTrace.bind_exists ⟨[], .constant _ sc st2 memo2⟩
+      rintro ⟨Pc, base''⟩ st3 memo3 _
+      apply DecodeTrace.bind_exists (index_trace st3 memo3)
+      rintro ⟨Q, index'⟩ st4 memo4 _
+      exact ⟨[], .constant _ sc st4 memo4⟩
+  · apply DecodeTrace.bind_exists ⟨[], .constant (read : ElabM ElabScope) sc st1 memo1⟩
+    intro scopeNow st2 memo2 _
+    apply DecodeTrace.bind_exists ⟨[], .constant ctx sc st2 memo2⟩
+    intro Γ st3 memo3 _
+    split
+    · apply DecodeTrace.bind_exists ⟨[], .constant _ sc st3 memo3⟩
+      rintro ⟨Pc, base''⟩ st4 memo4 _
+      apply DecodeTrace.bind_exists (index_trace st4 memo4)
+      rintro ⟨Q, index'⟩ st5 memo5 _
+      exact ⟨[], .constant _ sc st5 memo5⟩
+    · apply DecodeTrace.bind_exists ⟨[], .constant ctx sc st3 memo3⟩
+      intro Γ' st4 memo4 _
+      split
+      · apply DecodeTrace.bind_exists (index_trace st4 memo4)
+        rintro ⟨Q, index'⟩ st5 memo5 _
+        exact ⟨[], .constant _ sc st5 memo5⟩
+      · exact ⟨[], .constant _ sc st4 memo4⟩
+
+/-- Terminal expressions and tuple refusals invoke no recursive callback. -/
+theorem decodeHoistTerminal_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
+    (e folded : RawExpr) (folded_ok : e.foldConst = .ok folded)
+    (terminal : match folded with
+      | .num .. | .name .. | .bool .. | .env .. | .tuple .. => True
+      | _ => False)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    DecodeTrace C k (fun K => hoistWith C (R K) e) sc st memo [] := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure folded := by rw [folded_ok]; rfl
+  unfold hoistWith
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  cases folded <;> try contradiction
+  all_goals exact .constant _ sc st memo
+
+/-- Constant-fold failure stops before dispatch, independent of all knot fields. -/
+theorem decodeHoistFoldError_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
+    (e : RawExpr) (err : String) (folded_error : e.foldConst = .error err)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    DecodeTrace C k (fun K => hoistWith C (R K) e) sc st memo [] := by
+  unfold hoistWith
+  exact .bindError (.constant _ sc st memo) (by rw [folded_error]; rfl)
+
+/-- Modular evaluation retains the early zero refusal and both operand schedules. -/
+theorem decodeHoistModular_trace (knot : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
+    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
+    (e a b modulus : RawExpr) (op : ModOp)
+    (folded_ok : e.foldConst = .ok (.modular op a b modulus))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (child : ∀ e st memo, ∃ sites, DecodeTrace C knot (fun K => H K e) sc st memo sites) :
+    ∃ sites, DecodeTrace C knot
+      (fun K => hoistWith C {R K with hoist := H K, hoistArgs := hoistArgsWith C (H K)} e)
+      sc st memo sites := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.modular op a b modulus) := by
+    rw [folded_ok]; rfl
+  unfold hoistWith
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  apply DecodeTrace.bind_exists ⟨[], .constant nctx sc st memo⟩
+  intro Γ st1 memo1 _
+  dsimp only
+  split
+  all_goals
+    try (split <;> try exact ⟨[], .bindError (.constant _ sc st1 memo1) rfl⟩)
+  all_goals
+    try dsimp only
+    try split
+  all_goals
+    first
+    | (apply DecodeTrace.bind_exists (decodeHoistArgs_trace C knot H _ sc st1 memo1
+         (fun e _ st memo => child e st memo))
+       rintro ⟨P, args⟩ next nextMemo _
+       dsimp only
+       split <;> first
+         | exact ⟨[], .constant _ sc next nextMemo⟩
+         | exact ⟨[], .bindError (.constant _ sc next nextMemo) rfl⟩)
+    | (apply DecodeTrace.bind_exists (child modulus st1 memo1)
+       rintro ⟨P, modulus'⟩ st2 memo2 _
+       apply DecodeTrace.bind_exists ⟨[], .constant _ sc st2 memo2⟩
+       rintro ⟨Pc, modulus''⟩ st3 memo3 _
+       apply DecodeTrace.bind_exists ⟨[], .constant nctx sc st3 memo3⟩
+       intro Γ' st4 memo4 _
+       apply DecodeTrace.bind_exists ⟨[], .constant _ sc st4 memo4⟩
+       intro guard st5 memo5 _
+       apply DecodeTrace.bind_exists (decodeHoistArgs_trace C knot H _ sc st5 memo5
+         (fun e _ st memo => child e st memo))
+       rintro ⟨Q, args⟩ st6 memo6 _
+       exact ⟨[], .constant _ sc st6 memo6⟩)
+
+/-- Named requests trace the checked reordered call; other inputs trace their direct fallback. -/
+theorem decodeNamedClosure_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
+    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
+    (e : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (fallback : ∀ e, ∃ sites, DecodeTrace C k (fun K => H K e) sc st memo sites) :
+    ∃ sites, DecodeTrace C k
+      (fun K => ElabHoist.namedClosure C (R K) (H K) e) sc st memo sites := by
+  cases e <;> try exact fallback _
+  rename_i f names args
+  change ∃ sites, DecodeTrace C k
+    (fun K => hoistWith C {R K with hoist := H K} (.named f names args)) sc st memo sites
+  have hfold : (liftM (RawExpr.named f names args).foldConst : ElabM RawExpr) =
+      pure (.named f names args) := rfl
+  unfold hoistWith
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  dsimp only
+  split
+  · exact ⟨[], .bindError (.constant _ sc st memo) rfl⟩
+  · split
+    · split
+      · exact ⟨[], .bindError (.constant _ sc st memo) rfl⟩
+      · exact fallback _
+    · exact ⟨[], .bindError (.constant _ sc st memo) rfl⟩
+
+/-- Binary arms trace checked power, short-circuit blocks and ordinary operand schedules. -/
+theorem decodeHoistBinary_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
+    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
+    (S : DecodeKnot C → List RawStmt → ElabM (SProg C))
+    (e a b : RawExpr) (op : BinOp) (folded_ok : e.foldConst = .ok (.binop op a b))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (child : ∀ e st memo, ∃ sites, DecodeTrace C k (fun K => H K e) sc st memo sites)
+    (statements : ∀ ss st memo, ∃ sites, DecodeTrace C k (fun K => S K ss) sc st memo sites) :
+    ∃ sites, DecodeTrace C k
+      (fun K => hoistWith C {R K with
+        hoist := H K, elabStmtsP := S K
+        hoistBinop := hoistBinopWith C (H K)} e) sc st memo sites := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.binop op a b) := by
+    rw [folded_ok]; rfl
+  unfold hoistWith
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  repeat' first
+    | exact ⟨[], .constant _ _ _ _⟩
+    | exact ⟨[], .bindError (.constant _ _ _ _) rfl⟩
+    | exact child _ _ _
+    | exact statements _ _ _
+    | exact decodeHoistBinop_trace C k H _ _ _ sc _ _ (child _) (child _)
+    | exact decodeEagerArgs_trace C k H _ _ _ sc _ _ (fun e _ st memo => child e st memo)
+    | apply DecodeTrace.bind_exists
+    | (intro v)
+    | (dsimp only)
+    | split
+
+/-- A reference probe restores both state layers only after hoisting and synthesis succeed. -/
+theorem decodeTernaryProbe_trace (k : DecodeKnot C)
+    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
+    (e : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (child : ∀ st memo, ∃ sites, DecodeTrace C k (fun K => H K e) sc st memo sites) :
+    ∃ sites, DecodeTrace C k (fun K => do
+      let saved ← get
+      let savedMemo ← getThe CallMemo
+      let (_, e') ← H K e
+      let ⟨_, t⟩ ← synthM C e'
+      let loc := match t with | .mpath .. => true | _ => false
+      let ty := t.ty
+      set saved
+      modifyThe CallMemo fun _ => savedMemo
+      pure (ty, loc)) sc st memo sites := by
+  apply DecodeTrace.bind_exists ⟨[], .constant _ sc st memo⟩
+  intro saved st1 memo1 _
+  apply DecodeTrace.bind_exists ⟨[], .constant _ sc st1 memo1⟩
+  intro savedMemo st2 memo2 _
+  apply DecodeTrace.bind_exists (child st2 memo2)
+  rintro ⟨P, e'⟩ st3 memo3 _
+  exact ⟨[], .constant _ sc st3 memo3⟩
+
+omit [FreshNames] in
+/-- Split the actual outer guard without splitting matches inside its predicate. -/
+theorem decodeIf_trace {β : Type} (k : DecodeKnot C) (p : Prop) [Decidable p]
+    (F G : DecodeKnot C → ElabM β) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (yes : p → ∃ sites, DecodeTrace C k F sc st memo sites)
+    (no : ¬p → ∃ sites, DecodeTrace C k G sc st memo sites) :
+    ∃ sites, DecodeTrace C k (fun K => if p then F K else G K) sc st memo sites := by
+  by_cases hp : p
+  · simpa only [if_pos hp] using yes hp
+  · simpa only [if_neg hp] using no hp
+
+/-- Transparent proof-local copy of the effectful ternary type-inference path. -/
+abbrev decodeTernaryTyped
+    (hoist : RawExpr → ElabM (SProg C × RawExpr))
+    (stmts : List RawStmt → ElabM (SProg C))
+    (P : SProg C) (c a b : RawExpr) : ElabM (SProg C × RawExpr) := do
+  let typed := if a.isLit then b else a
+  let st ← get
+  let memo ← getThe CallMemo
+  let (_, typed) ← hoist typed
+  let ⟨_, t⟩ ← synthM C typed
+  let w := widthIn C (← ctx) typed
+  set st
+  modifyThe CallMemo fun _ => memo
+  if let .ref R := t.ty then
+    let probe (e : RawExpr) : ElabM (Ty × Bool) := do
+      let saved ← get
+      let memo ← getThe CallMemo
+      let (_, e) ← hoist e
+      let ⟨_, t⟩ ← synthM C e
+      let loc := match t with | .mpath .. => true | _ => false
+      let ty := t.ty
+      set saved
+      modifyThe CallMemo fun _ => memo
+      pure (ty, loc)
+    let (ta, ma) ← probe a
+    let (tb, mb) ← probe b
+    unless ta == .ref R && tb == .ref R && (ma || mb) do
+      throw "a conditional of references with effects in a branch needs one memory endpoint and equal types"
+    let Γ ← ctx
+    let ws := exprShape C Γ a
+    ElabM.lift (shapeCheck C Γ ws b)
+    let x := toString (← freshCapture "mv")
+    let D ← stmts [.declMemory (rawTyW ws (.ref R) "") x none]
+    declareShape x ws
+    let Q ← stmts [.ite c [.assign (.name x) a] [.assign (.name x) b]]
+    return (P ++ D ++ Q, .name x)
+  let some ⟨p, _⟩ := t.toVal? | throw "a conditional of references with effects in a branch"
+  let x := toString (← freshCapture "se")
+  let Q ← stmts [.decl (.named (tyName p w)) x none,
+    .ite c [.assign (.name x) a] [.assign (.name x) b]]
+  return (P ++ Q, .name x)
+
+/-- The inferred-type path traces probes and generated blocks at their actual states. -/
+theorem decodeTernaryTyped_trace (k : DecodeKnot C)
+    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
+    (S : DecodeKnot C → List RawStmt → ElabM (SProg C))
+    (P : SProg C) (c a b : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (child : ∀ e st memo, ∃ sites, DecodeTrace C k (fun K => H K e) sc st memo sites)
+    (statements : ∀ ss st memo, ∃ sites, DecodeTrace C k (fun K => S K ss) sc st memo sites) :
+    ∃ sites, DecodeTrace C k
+      (fun K => decodeTernaryTyped C (H K) (S K) P c a b) sc st memo sites := by
+  unfold decodeTernaryTyped
+  apply DecodeTrace.bind_exists ⟨[], .constant _ sc st memo⟩
+  intro saved st1 memo1 _
+  apply DecodeTrace.bind_exists ⟨[], .constant _ sc st1 memo1⟩
+  intro savedMemo st2 memo2 _
+  apply DecodeTrace.bind_exists (child (if a.isLit then b else a) st2 memo2)
+  rintro ⟨Ptyped, typed⟩ st3 memo3 _
+  apply DecodeTrace.bind_exists ⟨[], .constant _ sc st3 memo3⟩
+  rintro ⟨Γt, t⟩ st4 memo4 _
+  apply DecodeTrace.bind_exists ⟨[], .constant ctx sc st4 memo4⟩
+  intro Γw st5 memo5 _
+  apply DecodeTrace.bind_exists ⟨[], .constant _ sc st5 memo5⟩
+  intro restored st6 memo6 _
+  apply DecodeTrace.bind_exists ⟨[], .constant _ sc st6 memo6⟩
+  intro restoredMemo st7 memo7 _
+  dsimp only
+  split
+  · apply DecodeTrace.bind_exists (decodeTernaryProbe_trace C k H a sc st7 memo7 (child a))
+    rintro ⟨ta, ma⟩ st8 memo8 _
+    apply DecodeTrace.bind_exists (decodeTernaryProbe_trace C k H b sc st8 memo8 (child b))
+    rintro ⟨tb, mb⟩ st9 memo9 _
+    dsimp only
+    apply decodeIf_trace
+    · intro compatible
+      repeat' first
+        | exact ⟨[], .constant _ _ _ _⟩
+        | exact statements _ _ _
+        | apply DecodeTrace.bind_exists
+        | (intro v)
+        | (dsimp only)
+    · intro incompatible
+      exact ⟨[], .bindError (.constant _ sc st9 memo9) rfl⟩
+  · split
+    · repeat' first
+        | exact ⟨[], .constant _ _ _ _⟩
+        | exact statements _ _ _
+        | apply DecodeTrace.bind_exists
+        | (intro v)
+        | (dsimp only)
+    · exact ⟨[], .constant _ sc st7 memo7⟩
+
+/-- The effectful ternary path keeps a callback-free tail opaque during tracing. -/
+theorem decodeTernaryEffects_trace (k : DecodeKnot C)
+    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
+    (S : DecodeKnot C → List RawStmt → ElabM (SProg C))
+    (P : SProg C) (c a b : RawExpr) (fallback : ElabM (SProg C × RawExpr))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (child : ∀ e st memo, ∃ sites, DecodeTrace C k (fun K => H K e) sc st memo sites)
+    (statements : ∀ ss st memo, ∃ sites, DecodeTrace C k (fun K => S K ss) sc st memo sites) :
+    ∃ sites, DecodeTrace C k (fun K => do
+      if a.hasCall || b.hasCall || a.hasIncDec || b.hasIncDec ||
+          (a matches .ternary ..) || (b matches .ternary ..) ||
+          hasNarrow C (← ctx) a || hasNarrow C (← ctx) b ||
+          powerDataNeeded C (← read) (← ctx) a || powerDataNeeded C (← read) (← ctx) b then
+        -- a branch's effects, calls and checks run only in the branch solc
+        -- evaluates: `T se; if (c) { se = a; } else { se = b; }`, solkey's
+        -- `ternaryToIf` on a capture.  `T` is the type of the branch that is
+        -- not a literal, read after its effects are hoisted, which is undone
+        decodeTernaryTyped C (H K) (S K) P c a b
+      else fallback) sc st memo sites := by
+  apply DecodeTrace.bind_exists ⟨[], .constant ctx sc st memo⟩
+  intro Γa st1 memo1 _
+  apply DecodeTrace.bind_exists ⟨[], .constant ctx sc st1 memo1⟩
+  intro Γb st2 memo2 _
+  apply DecodeTrace.bind_exists ⟨[], .constant (read : ElabM ElabScope) sc st2 memo2⟩
+  intro scopeA st3 memo3 _
+  apply DecodeTrace.bind_exists ⟨[], .constant ctx sc st3 memo3⟩
+  intro Γpa st4 memo4 _
+  apply DecodeTrace.bind_exists ⟨[], .constant (read : ElabM ElabScope) sc st4 memo4⟩
+  intro scopeB st5 memo5 _
+  apply DecodeTrace.bind_exists ⟨[], .constant ctx sc st5 memo5⟩
+  intro Γpb st6 memo6 _
+  dsimp only
+  apply decodeIf_trace
+  · intro effectful
+    exact decodeTernaryTyped_trace C k H S P c a b sc st6 memo6 child statements
+  · intro pureBranch
+    exact ⟨[], .constant fallback sc st6 memo6⟩
+
+/-- Ternary traces retain probe state/memo restoration and exact conditional blocks. -/
+theorem decodeHoistTernary_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
+    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
+    (S : DecodeKnot C → List RawStmt → ElabM (SProg C))
+    (e c a b : RawExpr) (folded_ok : e.foldConst = .ok (.ternary c a b))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (child : ∀ e st memo, ∃ sites, DecodeTrace C k (fun K => H K e) sc st memo sites)
+    (statements : ∀ ss st memo, ∃ sites, DecodeTrace C k (fun K => S K ss) sc st memo sites) :
+    ∃ sites, DecodeTrace C k
+      (fun K => hoistWith C {R K with hoist := H K, elabStmtsP := S K} e)
+      sc st memo sites := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.ternary c a b) := by
+    rw [folded_ok]; rfl
+  unfold hoistWith
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  apply DecodeTrace.bind_exists (child c st memo)
+  rintro ⟨P, c'⟩ next nextMemo _
+  dsimp only
+  apply decodeIf_trace
+  · intro strings
+    apply DecodeTrace.bind_exists ⟨[], .constant _ sc next nextMemo⟩
+    intro x current currentMemo _
+    apply DecodeTrace.bind_exists (statements _ current currentMemo)
+    intro Q last lastMemo _
+    exact ⟨[], .constant _ sc last lastMemo⟩
+  · intro nonstrings
+    exact decodeTernaryEffects_trace C k H S P c' a b _ sc next nextMemo child statements
+
+/-- Every actual structural arm has a trace when its child producers have traces. -/
+theorem decodeHoistStructuralStep_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
+    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
+    (S : DecodeKnot C → List RawStmt → ElabM (SProg C))
+    (e : RawExpr) (structural : ElabHoist.structural e = true)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (child : ∀ e st memo, ∃ sites, DecodeTrace C k (fun K => H K e) sc st memo sites)
+    (statements : ∀ ss st memo, ∃ sites, DecodeTrace C k (fun K => S K ss) sc st memo sites) :
+    ∃ sites, DecodeTrace C k
+      (fun K => hoistWith C {R K with
+        hoist := H K, elabStmtsP := S K
+        hoistArgs := hoistArgsWith C (H K), hoistBinop := hoistBinopWith C (H K)} e)
+      sc st memo sites := by
+  let R' := fun K => {R K with
+    hoist := H K, elabStmtsP := S K
+    hoistArgs := hoistArgsWith C (H K), hoistBinop := hoistBinopWith C (H K)}
+  change ∃ sites, DecodeTrace C k (fun K => hoistWith C (R' K) e) sc st memo sites
+  cases hf : e.foldConst with
+  | error err => exact ⟨[], decodeHoistFoldError_trace C k R' e err hf sc st memo⟩
+  | ok folded =>
+    have hs : ElabHoist.structural folded = true := by
+      rcases ElabHoist.foldConst_same_or_lit e folded hf with he | hl
+      · subst folded; exact structural
+      · cases folded <;> simp_all only [ElabHoist.structural, RawExpr.isLit, Bool.false_eq_true]
+    cases folded <;> simp only [ElabHoist.structural, Bool.false_eq_true] at hs
+    all_goals first
+      | exact ⟨[], decodeHoistTerminal_trace C k R' e _ hf (by trivial) sc st memo⟩
+      | exact decodeHoistDirect_trace C k R' H e _ hf (by trivial) sc st memo child
+      | exact decodeHoistIndex_trace C k R' H e _ _ hf sc st memo (child _ st memo) (child _)
+      | exact decodeHoistBinary_trace C k R' H S e _ _ _ hf sc st memo child statements
+      | exact decodeHoistTernary_trace C k R' H S e _ _ _ hf sc st memo child statements
+      | exact decodeHoistModular_trace C k R' H e _ _ _ _ hf sc st memo child
+      | exact decodeHoistAssign_trace C k R' H S e _ _ hf sc st memo
+          (child _ st memo) (fun _ st memo => statements _ st memo)
+      | exact decodeHoistOpAssign_trace C k R' S e _ _ _ hf sc st memo (fun _ => statements _ st memo)
+
 end Solidity.ElabAgree
