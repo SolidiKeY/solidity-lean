@@ -4,14 +4,11 @@ import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.StmtCongruence
 import Solidity.Correctness.Elab.AbiDecodeCongruence
 
-/-! Cut transport for the actual outputs of statement preprocessing.
-These lemmas do not assert stability or discharge a concrete ranking function.
-In particular, no decrease is requested for the arbitrary statements admitted
-by `StmtPSite.hoistStmt` or `StmtPSite.decode`. -/
+/-! Cut transport for actual preprocessing outputs, without stability or concrete ranks.
+No decrease is requested for arbitrary `StmtPSite.hoistStmt` or `.decode` inputs. -/
 namespace Solidity.ElabAgree.StmtConditional
 
 open Semantics ElabV2
-
 variable (C : Contract) [FreshNames]
 /-- The four production target refusals, before any preprocessing callback. -/
 inductive LiteralTarget : RawStmt → Prop where
@@ -23,8 +20,7 @@ inductive LiteralTarget : RawStmt → Prop where
       LiteralTarget (.incDec op (.call "#array" as))
   | delete (as : List RawExpr) : LiteralTarget (.delete (.call "#array" as))
 
-/-- The actual statement entry refuses literal targets identically for every
-knot and every complete initial state; no callback decrease is needed. -/
+/-- Literal targets refuse at every full initial state, without callback decreases. -/
 theorem literalTarget_refusal (k : Knot Call (Call.Res C)) (s : RawStmt)
     (target : LiteralTarget s) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     knotF C k (.stmt s) sc st memo =
@@ -32,8 +28,7 @@ theorem literalTarget_refusal (k : Knot Call (Call.Res C)) (s : RawStmt)
   cases target <;> rfl
 
 omit [FreshNames] in
-/-- Compose at the actual prefix's returned state, retaining its success equation.
-Errors and both final state layers are included in the run equality. -/
+/-- Compose at the actual returned states, retaining success equations and exact refusals. -/
 theorem bind_agree_at {β γ : Type} (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (x y : ElabM β) (f g : β → ElabM γ)
     (prefixRun : x sc st memo = y sc st memo)
@@ -49,20 +44,17 @@ theorem bind_agree_at {β γ : Type} (sc : ElabScope) (st : ECtx × Nat) (memo :
     rcases v with ⟨⟨a, mid⟩, mm⟩
     exact continuation a mid mm run
 
-
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
 
 omit [FreshNames] in
-/-- A named strict decrease at a knot callback removes its cut, at every
-complete initial elaboration state, including the call memo. -/
+/-- A strict callback decrease removes its cut at every complete initial state. -/
 theorem callback_cut_agree (μ : Call → ElabScope → α) (a : α)
     (k : Knot Call (Call.Res C)) (i : Call) (sc : ElabScope)
     (callbackDecrease : WellFoundedRelation.rel (μ i sc) a) :
     Agree sc (k i) (cut μ a k i) := by
   intro st memo
-  simp only [cut, if_pos callbackDecrease]
-  rfl
+  simp only [cut, if_pos callbackDecrease]; rfl
 
 /-- A block reaches its tail only after the actual full-knot head succeeds. -/
 inductive BlockSite (k : Knot Call (Call.Res C)) (sc : ElabScope) :
@@ -91,8 +83,7 @@ theorem block_cut_agree_at (μ : Call → ElabScope → α) (level : α)
     intro Q final fm tailRun
     rfl
 
-/-- The actual block entry transports reached callbacks at the branch reader,
-including local restoration, fresh numbering, memo results, and refusals. -/
+/-- Actual block entry agreement includes reader, local restoration, counter, memo and refusals. -/
 theorem knotF_block_cut_agree_at (μ : Call → ElabScope → α) (level : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (ss : List RawStmt)
@@ -108,8 +99,7 @@ theorem knotF_block_cut_agree_at (μ : Call → ElabScope → α) (level : α)
         pure ((P, (st.1, s.2)), n))
   rw [blocks]
 
-/-- Short-circuit cuts use only the guarded body reached through the actual states.
-Left agreement is the internal structural induction input, not knot stability. -/
+/-- Short-circuit cuts retain guarded states; left agreement is an internal structural IH. -/
 theorem shortCircuit_cut_agree (μ : Call → ElabScope → α) (level : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (op : BinOp) (a b : RawExpr) (hshort : op.shortCircuits = true) :
@@ -207,8 +197,7 @@ theorem errorArgs_at (sc : ElabScope) (e : String) (args out : List RawExpr)
       exact ⟨hs, hm, by simpa using arity, converted⟩
     · simp only [arity, Bool.false_eq_true, ↓reduceIte] at run; cases run
 
-/-- The selected tuple decoder's output list, not the unrestricted `rest`
-parameter of `StmtPSite.decode`. Both target arities are retained. -/
+/-- Actual tuple targets with both arities, replacing unrestricted `StmtPSite.decode` rest. -/
 def TupleDecodeRest (s : RawStmt) (ts : List RawExpr) (one : Nat → RawExpr)
     (rest : List RawStmt) : Prop :=
   match s with
@@ -254,8 +243,7 @@ theorem tupleDecode_rest_out (sc : ElabScope) (s : RawStmt) (d : RawExpr)
     · rcases produced with ⟨st, memo, st', memo', h⟩
       cases h
 
-/-- The selected tuple decoder compares reached callbacks after exact capture and target runs.
-Arity refusals need no decrease; the optional bytes declaration stays in the payload. -/
+/-- Reached tuple callbacks retain capture/target runs, arity refusals and optional bytes. -/
 theorem tupleDecode_cut_agree (μ : Call → ElabScope → α) (a : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (s : RawStmt)
     (d : RawExpr) (ts : List RawExpr)

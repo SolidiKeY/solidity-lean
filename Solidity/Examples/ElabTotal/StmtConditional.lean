@@ -4,17 +4,14 @@ namespace Solidity.Examples.ElabTotalStmtConditional
 open Semantics ElabV2 ElabAgree ElabAgree.StmtConditional
 variable (C : Contract) [FreshNames]
 
-/-- The production statement entry refuses literal assignment targets before
-any callback, for every scope and the complete initial state. -/
+/-- Literal assignment targets refuse before callbacks at every full initial state. -/
 example (k : Knot Call (Call.Res C)) (args : List RawExpr) (rhs : RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     knotF C k (.stmt (.assign (.call "#array" args) rhs)) sc st memo =
       .error "an inline array literal is not an assignment or delete target" :=
   literalTarget_refusal C k _ (.assign args rhs) sc st memo
 
-/-- A selected zero-target slice decoder consumes exactly one fresh name,
-returns the empty program, and preserves both the context and memo, even
-when its callback cut admits no calls. This checks the selected suffix only. -/
+/-- Selected empty decoder suffix: one fresh name, unchanged context/memo, no admitted callbacks. -/
 example (k : Knot Call (Call.Res C)) (sc : ElabScope)
     (builtin : sc.funs.all (·.1 != "abi.decode") = true)
     (Γ : ECtx) (n : Nat) (memo : CallMemo) :
@@ -36,8 +33,7 @@ example (k : Knot Call (Call.Res C)) (sc : ElabScope)
   rw [← h (Γ, n) memo]
   rfl
 
-/-- The custom-error expansion retains its exact output provenance and both
-initial state layers for either lookup branch and either scope-flag branch. -/
+/-- Custom-error expansion preserves states and provenance across lookup/scope-flag branches. -/
 example (c : RawExpr) (e : String) (args : List RawExpr) (sc : ElabScope)
     (st st' : ECtx × Nat) (memo memo' : CallMemo) (out : RawStmt)
     (run : (do
@@ -51,6 +47,22 @@ example (c : RawExpr) (e : String) (args : List RawExpr) (sc : ElabScope)
       : ElabM RawStmt) sc st memo = .ok ((out, st'), memo')) :
     st' = st ∧ memo' = memo ∧ RequireAt C sc st memo (.requireErr c e args) out :=
   require_at C sc (.requireErr c e args) out st st' memo memo' run
+
+/-- Successful error conversion preserves parameter widths/order, context, counter and memo. -/
+example (sc : ElabScope) (e : String) (d : FunDecl) (args out : List RawExpr)
+    (st st' : ECtx × Nat) (memo memo' : CallMemo) (found : lookupBy e C.errors = some d)
+    (run : (do
+      let some d := lookupBy e C.errors | pure args
+      unless d.params.length == args.length do
+        throw s!"`{e}` takes {d.params.length} arguments, given {args.length}"
+      let Γ ← ctx
+      (d.params.zip args).mapM fun ((n, _), a) =>
+        ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a)
+      : ElabM (List RawExpr)) sc st memo = .ok ((out, st'), memo')) :
+    st' = st ∧ memo' = memo ∧ d.params.length = args.length ∧
+      (d.params.zip args).mapM (fun ((n, _), a) =>
+        toBytesAt? C st.1 (lookupBy (n ++ "#bytes") d.widths) a a) = .ok out := by
+  simpa only [ErrorArgsAt, found] using errorArgs_at C sc e args out st st' memo memo' run
 
 /-- A false effects guard allocates nothing even when the cut admits no callbacks. -/
 example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
