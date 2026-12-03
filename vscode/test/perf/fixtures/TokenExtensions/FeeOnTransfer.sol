@@ -43,3 +43,11 @@ contract TransferFeeToken {
     return ok;
   }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract TransferFeeTokenEditorLiterals is TransferFeeToken {
+  constructor(uint supply, uint fee_) TransferFeeToken(supply, fee_) {}
+  function transferOneForEditor(address recipient) external returns (bool) {
+    return transfer(recipient, 1);
+  }
+}

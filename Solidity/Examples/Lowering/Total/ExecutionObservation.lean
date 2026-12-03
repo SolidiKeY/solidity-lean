@@ -1106,4 +1106,47 @@ theorem event_refusal_zero_timeout :
   refine ⟨rfl, ?_⟩
   exact LoopExhaustionReference.source_failure_not_exhausted .timeout _
 
+open Source.SemanticsExamples in
+/-- After actual refusal, consistency retains the whole semantic prefix, not
+just its event list. The raw receipt may still carry a different horizon. -/
+theorem event_refusal_prefix_stable (n : Nat) :
+    let observed := fun m => AnnotationInputProposal.segmentPrefix
+      (AnnotationInputProposal.execute eventThenRefusal eventInput m)
+    observed (22 + n) = observed 22 ∧
+    (∃ receipt, (observed 22).final = some (.error (.inr receipt),
+      (AnnotationInputProposal.execute eventThenRefusal eventInput 22).2)) ∧
+    (observed (22 + n)).events =
+      [.call ext (word 0) (selOf "ping()") false, .answer (.success []) none] := by
+  dsimp only
+  obtain ⟨receipt, terminal⟩ := (AnnotationInputProposal.segmentPrefix_refusal_iff _).mpr
+    (event_refusal_prefix_control 22 (Nat.le_refl 22)).1
+  have stable := (AnnotationInputProposal.segmentPrefix_consistent eventThenRefusal eventInput
+    22 (22 + n) (by omega)).final_eq terminal
+  dsimp only at stable
+  refine ⟨stable, ⟨receipt, terminal⟩, ?_⟩
+  rw [stable, AnnotationInputProposal.segmentPrefix_events]
+  exact (event_refusal_prefix_control 22 (Nat.le_refl 22)).2.1
+
+/-- The same annotated execution's zero horizon has no terminal snapshot,
+because it actually times out, not because it is classified as divergence. -/
+theorem event_segmentPrefix_zero :
+    (AnnotationInputProposal.segmentPrefix
+      (AnnotationInputProposal.execute eventThenRefusal eventInput 0)).final = none :=
+  (AnnotationInputProposal.segmentPrefix_none_iff _).mpr event_refusal_zero_timeout.1
+
+open Source.SemanticsExamples in
+/-- Actual unknown-calldata stuck remains a full terminal ordinary snapshot;
+it is neither dropped like timeout nor relabeled as assumption refusal. -/
+theorem calldata_stuck_segmentPrefix (n : Nat) :
+    (AnnotationInputProposal.segmentPrefix (AnnotationInputProposal.execute
+      (LoopExhaustionReference.Program.ofSource calldataSource) calldataInput (n + 3))).final =
+      some (.error (.inl (.stuck "unsupported calldata observation")), (.nil, s0)) := by
+  apply (AnnotationInputProposal.segmentPrefix_final_iff _ _).mpr
+  unfold AnnotationInputProposal.execute
+  rw [LoopExhaustionReference.execute_ofSource, (calldata_knowledge_control n).1]
+  constructor
+  · intro impossible
+    cases impossible
+  · rfl
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
