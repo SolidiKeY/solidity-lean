@@ -1,0 +1,1 @@
+| `Correctness/Lowering/Sim/Match/AssociationV2/Recursive.lean` | Public call-return equation and complete trace erasure/success equivalence under the exact elaborator-kernel obligation; optional trace existence does not establish a fresh recursive event or Coverage. |
