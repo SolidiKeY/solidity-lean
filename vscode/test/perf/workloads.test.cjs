@@ -1,0 +1,212 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {pathToFileURL}=require('node:url');
+const {sha256,loadManifest}=require('./corpus.cjs');
+const {discoverWorkloads,selectWorkloads,bindWorkload}=require('./workloads.cjs');
+const language=require('../../src/language-services.cjs');
+const repository=path.resolve(__dirname,'../../..');
+const input='Solidity/Examples/Benchmark/SimpleStorage.lean';
+function fixture(t){
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'editor-workloads-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  for(const p of ['Solidity/Examples/Benchmark','tests/migration/solkey','tests/migration/solkey.pin.json','vscode/test/perf']){fs.mkdirSync(path.dirname(path.join(root,p)),{recursive:true});fs.cpSync(path.join(repository,p),path.join(root,p),{recursive:true});}
+  const perf=path.join(root,'vscode/test/perf'),source=path.join(root,'vscode/test/editor-workloads/Test/Caller.sol');fs.mkdirSync(path.dirname(source),{recursive:true});
+  const text='// 😀 Unicode span control\npragma solidity ^0.8.34; import "../../perf/fixtures/SimpleStorage.sol"; contract Caller { SimpleStorage target; function scenario(uint x) public { target.set(x); } function run() public { scenario(7); } }';fs.writeFileSync(source,text);
+  return {root,perf,source,text};
+}
+async function record(f,{originalInput=input,originalName='set',originalContract='SimpleStorage'}={}){
+  const {compileFixture}=await import('../../../scripts/solc-ast.mjs');
+  const compiled=compileFixture({args:['--source',f.source,'--out',path.join(f.root,'compiler.json'),'--no-wrapper','--project-root',f.root],analysisOnly:true,quiet:true});
+  const index=language.index(f.text,compiled.rawAst,{asts:compiled.rawAsts,files:compiled.project.files,uri:pathToFileURL(f.source).href});
+  const ref=n=>{const o=index.origins.get(n),rel=path.relative(f.root,require('node:url').fileURLToPath(o.uri)).split(path.sep).join('/');return {source:rel.startsWith('vscode/test/perf/')?{root:'baseline',path:rel.slice('vscode/test/perf/'.length)}:{root:'workload',path:rel.slice('vscode/test/editor-workloads/'.length)},sha256:sha256(o.text),id:n.id,src:n.src,nameSrc:n.nodeType==='FunctionCall'?(n.expression.memberLocation??n.expression.nameLocation??n.expression.src):(n.nameLocation??null),range:index.nodeRange(n),nameRange:index.nameRange(n.nodeType==='FunctionCall'?n.expression:n)};};
+  const fn=index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='scenario'),original=index.allNodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name===originalName);
+  const call=index.nodes.find(n=>n.nodeType==='FunctionCall'&&n.expression?.referencedDeclaration===fn.id),operation=index.nodes.find(n=>n.nodeType==='FunctionCall'&&n.expression?.referencedDeclaration===original.id);
+  const base=loadManifest(f.perf).inputs.find(e=>e.input===originalInput);
+  const row={input:originalInput,baseline:Object.fromEntries(['inputRevision','inputSha256','fixture','fixtureSha256'].map(k=>[k,base[k]])),workload:{source:{root:'workload',path:'Test/Caller.sol'},sha256:sha256(f.text)},sources:[{source:{root:'workload',path:'Test/Caller.sol'},sha256:sha256(f.text),role:'caller'},{source:{root:'baseline',path:base.fixture},sha256:base.fixtureSha256,role:'unchanged-baseline'}],scenario:{contract:'Caller',signature:'scenario('+fn.parameters.parameters.map(p=>p.typeDescriptions.typeString).join(',')+')',definition:ref(fn),call:ref(call)},originalCalleeRefs:[{contract:originalContract,signature:originalName+'('+original.parameters.parameters.map(p=>p.typeDescriptions.typeString).join(',')+')',call:ref(operation),definition:ref(original),scenarioParameter:ref(fn.parameters.parameters[0]),argumentIndex:0}]};
+  return {row,index,fn,call,operation,original,compiled};
+}
+function publish(f,rows){const fragment={schemaVersion:1,family:'Test',workloads:rows},bytes=JSON.stringify(fragment);fs.mkdirSync(path.join(f.perf,'workload-corpus'),{recursive:true});fs.writeFileSync(path.join(f.perf,'workload-corpus/Test.json'),bytes);fs.writeFileSync(path.join(f.perf,'workload-manifest.json'),JSON.stringify({schemaVersion:1,corpusRevision:loadManifest(f.perf).corpusRevision,fragments:[{family:'Test',path:'workload-corpus/Test.json',sha256:sha256(bytes)}]}));}
+function selection(f,row){publish(f,[row]);return selectWorkloads(discoverWorkloads(f.root,f.perf),row.input)[0];}
+test('published catalog retains all 153 identities as registered family workloads arrive',()=>{
+  const d=discoverWorkloads();assert.equal(d.baseline.inputs.length,153);assert.deepEqual(d.baseline,loadManifest(__dirname));
+  const present=new Set(d.rows.map(r=>r.input)),missing=d.baseline.inputs.filter(e=>!present.has(e.input)).map(e=>({input:e.input,reason:'no preparatory workload'}));
+  if(missing.length)assert.throws(()=>selectWorkloads(d),e=>{assert.equal(e.code,'UNMET_WORKLOAD_PREREQUISITES');assert.deepEqual(e.missing,missing);return true;});
+  else assert.deepEqual(selectWorkloads(d).map(s=>s.input),d.baseline.inputs.map(e=>e.input));
+  assert.throws(()=>selectWorkloads(d,'unknown'),/unknown original/);assert.throws(()=>selectWorkloads({...d}),/authenticated discovery/);
+});
+test('isolated empty catalog refuses every original without constraining the published catalog',t=>{
+  const f=fixture(t);fs.unlinkSync(f.source);publish(f,[]);
+  const d=discoverWorkloads(f.root,f.perf);assert.equal(d.rows.length,0);
+  assert.throws(()=>selectWorkloads(d),e=>{assert.equal(e.code,'UNMET_WORKLOAD_PREREQUISITES');assert.deepEqual(e.missing,d.baseline.inputs.map(e=>({input:e.input,reason:'no preparatory workload'})));assert.equal(e.missing.length,153);return true;});
+});
+test('actual pinned compiler authenticates imported operation, scalar literal and immutable selection',async t=>{
+  const f=fixture(t),r=await record(f),s=selection(f,r.row),bound=bindWorkload(s,r.index);
+  assert.equal(bound.fn,r.fn);assert.equal(bound.call,r.call);assert.equal(bound.arguments[0].value,'7');assert.equal(bound.arguments[0].sourceName,'x');assert.equal(s.mode,'preparatory-workload');
+  assert.ok(Object.isFrozen(s.scenarioTarget));const discovery=discoverWorkloads(f.root,f.perf);assert.equal(discovery.baseline.inputs.length,153);
+  assert.throws(()=>selectWorkloads(discovery),e=>e.code==='UNMET_WORKLOAD_PREREQUISITES'&&e.missing.length===152&&e.missing.every(m=>m.input!==input));
+  assert.throws(()=>bindWorkload({...s},r.index),/authenticated selection/);
+  t.diagnostic('Actual compiler '+r.compiled.compiler.version+'; source/AST authentication only, no verifier or EVM execution');
+});
+test('catalog refuses duplicate/unknown records, altered baseline identity, paths, hashes and undeclared sources',async t=>{
+  const f=fixture(t),{row}=await record(f);
+  publish(f,[row,row]);assert.throws(()=>discoverWorkloads(f.root,f.perf),/duplicate workload/);
+  const duplicateMain=structuredClone(row);duplicateMain.input='Solidity/Examples/Benchmark/Counter.lean';publish(f,[row,duplicateMain]);assert.throws(()=>discoverWorkloads(f.root,f.perf),/duplicate workload main/);
+  const mutations=[r=>r.input='unknown',r=>r.baseline.inputSha256='0'.repeat(64),r=>r.originalEquivalence=true,r=>r.workload.source.path='../escape.sol',r=>r.workload.source.root='unknown',r=>r.sources[0].sha256='0'.repeat(64),r=>r.sources.pop(),r=>r.sources.push(r.sources[0]),r=>r.sources[0].source.path='/tmp/escape.sol',r=>r.scenario.definition.source=r.sources[1].source];
+  for(const mutate of mutations){const bad=structuredClone(row);mutate(bad);publish(f,[bad]);assert.throws(()=>discoverWorkloads(f.root,f.perf));}
+  publish(f,[row]);const extra=path.join(path.dirname(f.source),'Extra.sol');fs.writeFileSync(extra,'contract Extra {}');assert.throws(()=>discoverWorkloads(f.root,f.perf),/undeclared workload/);fs.unlinkSync(extra);
+  fs.renameSync(f.source,f.source+'.saved');fs.symlinkSync(f.source+'.saved',f.source);assert.throws(()=>discoverWorkloads(f.root,f.perf),/symlink/);fs.unlinkSync(f.source);fs.renameSync(f.source+'.saved',f.source);
+  const before=fs.readFileSync(path.join(f.perf,'fixtures/SimpleStorage.sol'));fs.appendFileSync(path.join(f.perf,'fixtures/SimpleStorage.sol'),'\n');assert.throws(()=>discoverWorkloads(f.root,f.perf));fs.writeFileSync(path.join(f.perf,'fixtures/SimpleStorage.sol'),before);
+});
+test('compiler identities, overloads, UTF-8/UTF-16 spans, URI, dataflow and missing bodies fail closed',async t=>{
+  const f=fixture(t),r=await record(f);
+  for(const mutate of [x=>x.scenario.definition.id++,x=>x.scenario.definition.src='0:1:0',x=>x.scenario.definition.range.start.character++,x=>x.scenario.definition.nameSrc='0:1:0',x=>x.scenario.call.nameRange.start.character++,x=>x.originalCalleeRefs[0].call.nameSrc='0:1:0',x=>x.scenario.signature='scenario(bool)',x=>x.originalCalleeRefs[0].signature='set(bool)',x=>x.originalCalleeRefs[0].contract='Other',x=>x.originalCalleeRefs[0].argumentIndex=1,x=>x.originalCalleeRefs[0].scenarioParameter=x.scenario.definition,x=>x.scenario.call.sha256='0'.repeat(64)]){
+    const bad=structuredClone(r.row);mutate(bad);assert.throws(()=>bindWorkload(selection(f,bad),r.index));
+  }
+  const s=selection(f,r.row),origin=r.index.origins.get(r.fn),old=origin.uri;origin.uri='file:///substitution.sol';assert.throws(()=>bindWorkload(s,r.index),/closure substitution|URI/);origin.uri=old;
+  const body=r.fn.body;r.fn.body=null;assert.throws(()=>bindWorkload(s,r.index),/callable body/);r.fn.body=body;
+  const argument=r.operation.arguments[0],id=argument.referencedDeclaration;argument.referencedDeclaration=-1;assert.throws(()=>bindWorkload(s,r.index),/dataflow|unbound operation argument/);argument.referencedDeclaration=id;
+  const targetBody=r.original.body;r.original.body={statements:[]};assert.throws(()=>bindWorkload(s,r.index),/callable body/);r.original.body=targetBody;
+  for(const field of ['initialBalance','initialLedger','monetaryOperand']){const bad=structuredClone(r.row);bad[field]='7';assert.throws(()=>selection(f,bad),/fields/);}
+});
+
+test('real compiler scenarios refuse reassignment, guards, modifiers, padding and transformations',async t=>{
+  const f=fixture(t),base=f.text;
+  for(const body of ['x = 99; target.set(x);','if (false) target.set(x);','target.set(x + 1);','target.set(99);','target.set(x); scenario(x);','target.set(x++);']){
+    f.text=base.replace('target.set(x);',body);fs.writeFileSync(f.source,f.text);const r=await record(f);assert.throws(()=>bindWorkload(selection(f,r.row),r.index));
+  }
+  for(const prefix of ['return; ','revert(); ']){f.text=base.replace('scenario(7);',prefix+'scenario(7);');fs.writeFileSync(f.source,f.text);const r=await record(f);assert.throws(()=>bindWorkload(selection(f,r.row),r.index),/direct modifier-free caller/);}
+  f.text=base.replace('scenario(7);','if (false) scenario(7);');fs.writeFileSync(f.source,f.text);const unreachable=await record(f);assert.throws(()=>bindWorkload(selection(f,unreachable.row),unreachable.index),/direct modifier-free caller/);
+  f.text=base.replace('function scenario','modifier never() { if (false) _; } function scenario').replace('scenario(uint x) public','scenario(uint x) public never');fs.writeFileSync(f.source,f.text);const r=await record(f);assert.throws(()=>bindWorkload(selection(f,r.row),r.index),/modifiers unsupported/);
+});
+test('address zero, one and max160 are bounded but remain refused without truthful UI; dynamic conversions refused',async t=>{
+  const f=fixture(t),base=f.text;
+  for(const value of ['0','1',String((1n<<160n)-1n),'uint160(block.timestamp)']){
+    f.text=base.replace('scenario(uint x)','scenario(address x)').replace('target.set(x)','target.set(uint160(x))').replace('scenario(7)','scenario(address('+value+'))');fs.writeFileSync(f.source,f.text);
+    const r=await record(f);assert.throws(()=>bindWorkload(selection(f,r.row),r.index),value.includes('timestamp')?/unsupported address literal/:/visible address label/);
+  }
+  for(const value of ['-1',String(1n<<160n)]){
+    f.text=base.replace('scenario(uint x)','scenario(address x)').replace('target.set(x)','target.set(uint160(x))').replace('scenario(7)','scenario(address('+value+'))');fs.writeFileSync(f.source,f.text);
+    await assert.rejects(()=>record(f)); // the actual compiler itself rejects these casts
+  }
+});
+test('real LSP and workload view preserve URI/version ownership and edited-snapshot refusal',async t=>{
+  const f=fixture(t),r=await record(f),s=selection(f,r.row);
+  const {PassThrough}=require('node:stream'),{startServer}=require('../../src/lsp-server.cjs'),{RpcPeer}=require('../../src/rpc.cjs');
+  const incoming=new PassThrough(),outgoing=new PassThrough(),server=startServer(incoming,outgoing),rpc=new RpcPeer(outgoing,incoming);
+  const uri=pathToFileURL(f.source).href,request=(method,params)=>rpc.request(method,params,{timeoutMs:10000});
+  const {sourceLinkedResult,viewEvidence}=require('./editor-perf.cjs'),{view,assertWorkloadViewEvidence}=require('./view.cjs');let ui;
+  try{
+    await request('initialize',{rootUri:pathToFileURL(f.root).href,capabilities:{},initializationOptions:{backendPath:repository,settings:{projectRoot:f.root,automaticVerification:'never',workers:1}}});rpc.notify('initialized',{});
+    rpc.notify('textDocument/didOpen',{textDocument:{uri,languageId:'solidity',version:1,text:f.text}});
+    await request('textDocument/documentSymbol',{textDocument:{uri,version:1}});
+    const doc=server.service.docs.get(uri),bound=bindWorkload(s,doc.index),options={contract:'Caller',function:'scenario(uint256)'};
+    server.service.testing.verify=async task=>({results:[sourceLinkedResult(doc.index,task.text,task.source,task.options,s)],errors:[]});
+    const point=doc.index.nameRange(bound.call.expression).start;
+    const definition=await request('textDocument/definition',{textDocument:{uri,version:1},position:point});assert.equal(definition.uri,uri);assert.deepEqual(definition.range,doc.index.nameRange(bound.fn));
+    const report=await request('solidityLean/verify',{textDocument:{uri,version:1},options});assert.equal(report.results.length,1);
+    ui=view(rpc,uri,f.text,doc.index.nodeRange(bound.fn).start);
+    ui.receive({uri,version:1,sourceHash:sha256(f.text),report});
+    const shown=await ui.show();assertWorkloadViewEvidence(shown,viewEvidence(doc.index,bound.fn,report.results[0]),f.text,bound);
+    ui.invalidate();assert.equal(ui.snapshot().decorations.length,0);
+    rpc.notify('textDocument/didChange',{textDocument:{uri,version:2},contentChanges:[{text:f.text+'\n'}]});
+    await request('textDocument/documentSymbol',{textDocument:{uri,version:2}});assert.throws(()=>bindWorkload(s,doc.index),/snapshot mismatch/);
+    rpc.notify('textDocument/didChange',{textDocument:{uri,version:3},contentChanges:[{text:f.text}]});
+    await request('textDocument/documentSymbol',{textDocument:{uri,version:3}});bindWorkload(s,doc.index);
+    const dependency=path.join(f.perf,'fixtures/SimpleStorage.sol'),dependencyUri=pathToFileURL(dependency).href;
+    rpc.notify('textDocument/didOpen',{textDocument:{uri:dependencyUri,version:1,languageId:'solidity',text:fs.readFileSync(dependency,'utf8')+'\n'}});
+    await request('textDocument/documentSymbol',{textDocument:{uri,version:3}});
+    assert.throws(()=>bindWorkload(s,doc.index),/snapshot mismatch/);
+    rpc.notify('textDocument/didClose',{textDocument:{uri:dependencyUri}});
+    rpc.notify('textDocument/didClose',{textDocument:{uri}});
+  }finally{ui?.dispose();await request('shutdown',{});rpc.close();server.peer.close();incoming.destroy();outgoing.destroy();}
+});
+
+// Opt-in measured smoke preserves the real strict budgets and 20 trials. It is
+// deliberately separate from correctness tests and is never full DP3 acceptance.
+if(process.env.WORKLOAD_RUNNER_SMOKE==='1')test('full preparatory workload runner smoke (all eight features, twenty measurements)',async t=>{
+  const f=fixture(t),r=await record(f);publish(f,[r.row]);
+  await require('./editor-perf.cjs').run({workloads:true,only:input,repositoryRoot:f.root,backendRoot:repository});
+});
+
+
+test('real WrappedEther withdrawal refuses unknown ledger state despite direct scalar forwarding',async t=>{
+  const f=fixture(t);f.text=f.text.replace('fixtures/SimpleStorage.sol','fixtures/Defi/WrappedEther.sol').replace('SimpleStorage target','WrappedEther target').replace('target.set(x)','target.withdraw(x)');fs.writeFileSync(f.source,f.text);
+  const r=await record(f,{originalInput:'Solidity/Examples/Benchmark/Defi/WrappedEther.lean',originalName:'withdraw',originalContract:'WrappedEther'}),s=selection(f,r.row);
+  const refusal=e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&e.missing[0].reason==='unknown ledger state'&&/transfer/.test(e.missing[0].detail);
+  assert.throws(()=>bindWorkload(s,r.index),refusal);
+  // Model-state labels and synthetic zeros must never substitute for refusal.
+  assert.throws(()=>require('./editor-perf.cjs').sourceLinkedResult(r.index,f.text,f.source,{contract:'Caller',function:'scenario(uint256)'},s),refusal);
+  assert.equal(sha256(fs.readFileSync(path.join(f.perf,'fixtures/Defi/WrappedEther.sol'))),r.row.baseline.fixtureSha256);
+});
+
+
+test('real internal forwarding to inherited Wallet withdrawal retains unknown-ledger refusal',async t=>{
+  const f=fixture(t);f.text=f.text.replace('fixtures/SimpleStorage.sol','fixtures/Swc/WalletOk.sol').replace('SimpleStorage target','WalletEditorCalls target').replace('target.set(x)','target.withdrawForEditor(x)');fs.writeFileSync(f.source,f.text);
+  const r=await record(f,{originalInput:'Solidity/Examples/Benchmark/Swc/WalletOk.lean',originalName:'withdrawForEditor',originalContract:'WalletEditorCalls'});
+  // Existing preparatory helper is a negative case, not an original-operation
+  // admission or a newly permitted family source.
+  assert.throws(()=>bindWorkload(selection(f,r.row),r.index),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&/transfer/.test(e.missing[0].detail));
+});
+test('compiler-derived effect controls cover modifier arguments, bodies, virtual dispatch and opaque calls',async t=>{
+  const f=fixture(t),base=f.text,{assertLedgerIndependent}=require('./workloads.cjs');
+  const cases=[
+    ['function op(uint x) public payable { stored=x; }',/payable/],
+    ['function op(uint x) public { stored=x+address(this).balance; }',/balance/],
+    ['modifier gate(uint y) { require(y>0); _; } function op(uint x) public gate(address(this).balance) { stored=x; }',/balance/],
+    ['modifier gate() { require(address(this).balance>0); _; } function op(uint x) public gate { stored=x; }',/balance/],
+    ['function effect(uint x) internal virtual { stored=x; } function op(uint x) public { effect(x); }',/virtual/],
+    ['function effect(uint x) internal { payable(msg.sender).transfer(x); } function op(uint x) public { stored=x; effect(x); }',/transfer/],
+    ['function op(uint x) public { stored=x; address(this).call{value:x}(""); }',/call options|monetary/],
+    ['function op(uint x) public { stored=x; assembly { pop(call(gas(),caller(),x,0,0,0,0)) } }',/assembly/],
+    ['Effect other; function op(uint x) public { stored=x; other.op(x); }',/external call/]
+  ];
+  for(const [body,reason] of cases){
+    f.text=base+' contract Effect { uint stored; '+body+' }';fs.writeFileSync(f.source,f.text);const r=await record(f);
+    const target=r.index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='op');
+    assert.throws(()=>assertLedgerIndependent(r.index,target,'synthetic compiler control'),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&reason.test(e.missing[0].detail));
+  }
+  f.text=base+' contract Effect { uint stored; modifier gate(uint y) { require(y>0); _; } function effect(uint x) internal { stored=x; } function op(uint x) public gate(1) { effect(x); } }';fs.writeFileSync(f.source,f.text);const r=await record(f);
+  assertLedgerIndependent(r.index,r.index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='op'),'synthetic compiler control');
+});
+
+
+test('scenario and literal caller cannot hide monetary override dispatch or payable state',async t=>{
+  const f=fixture(t),base=f.text;
+  const sources=[
+    base.replace('scenario(uint x) public','scenario(uint x) public virtual')+' contract Derived is Caller { function scenario(uint x) public override { payable(msg.sender).transfer(x); } }',
+    base.replace('run() public','run() public virtual')+' contract Derived is Caller { function run() public override { payable(msg.sender).transfer(7); } }',
+    base.replace('scenario(uint x) public','scenario(uint x) public payable'),
+    base.replace('run() public','run() public payable')
+  ];
+  for(const text of sources){f.text=text;fs.writeFileSync(f.source,text);const r=await record(f);assert.throws(()=>bindWorkload(selection(f,r.row),r.index),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&e.missing[0].reason==='unknown ledger state');}
+});
+
+
+test('unchanged ERC4626 operations and conversion helpers refuse unknown token ledger state',async t=>{
+  const f=fixture(t),{sha256:hash}=require('./corpus.cjs');
+  for(const name of ['deposit','redeem','_convertToShares','_convertToAssets']){
+    f.text='pragma solidity 0.8.34; import "../../perf/fixtures/Defi/ERC4626.sol"; contract Caller is ERC4626 { function scenario(uint x) public { '+name+'(x); } function run() public { scenario(7); } }';fs.writeFileSync(f.source,f.text);
+    const r=await record(f,{originalInput:'Solidity/Examples/Benchmark/Defi/ERC4626.lean',originalName:name,originalContract:'ERC4626'}),selected=selection(f,r.row);
+    assert.throws(()=>bindWorkload(selected,r.index),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&e.missing[0].reason==='unknown ledger state'&&/persistent|account identity/.test(e.missing[0].detail));
+    assert.equal(hash(fs.readFileSync(path.join(f.perf,'fixtures/Defi/ERC4626.sol'))),r.row.baseline.fixtureSha256);
+  }
+});
+test('compiler-derived owner-state refusal uses types, inheritance and ambient context rather than ledger names',async t=>{
+  const f=fixture(t),base=f.text,{assertLedgerIndependent}=require('./workloads.cjs');
+  const cases=[
+    'contract Effect { mapping(address=>uint) records; uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { mapping(uint=>uint) renamed; uint stored; function op(uint x) public { stored=x; } }',
+    'contract LedgerParent { mapping(address=>uint) records; } contract Effect is LedgerParent { uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { uint[] items; uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { address account; uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { struct S { uint n; } S aggregate; uint stored; function op(uint x) public { stored=x; } }',
+    'contract Effect { uint stored; function op(uint x) public { require(msg.sender==address(1)); stored=x; } }',
+    'contract Effect { uint stored; function op(uint x) public { require(tx.origin==address(1)); stored=x; } }',
+    'contract Effect { uint stored; function op(uint x) public { stored=x+tx.gasprice; } }',
+    'contract Effect { uint stored; function op(uint x) public { stored=x+uint160(address(block.coinbase)); } }',
+    'contract Effect { uint stored; function op(uint x) public { stored=x+block.basefee; } }',
+    'contract Effect { uint stored; function op(uint x) public { stored=x+block.blobbasefee; } }'
+  ];
+  for(const source of cases){f.text=base+source;fs.writeFileSync(f.source,f.text);const r=await record(f);const target=r.index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='op');assert.throws(()=>assertLedgerIndependent(r.index,target,'compiler-derived state control'),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&/persistent|account identity/.test(e.missing[0].detail));}
+  f.text=base+' contract ScalarParent { uint inheritedCount; } contract Effect is ScalarParent { int signedCount; bool flag; uint stored; function op(uint x) public { stored=x; } }';fs.writeFileSync(f.source,f.text);const r=await record(f);assertLedgerIndependent(r.index,r.index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='op'),'compiler-derived scalar positive control');
+});
