@@ -64,43 +64,32 @@ theorem callback_cut_agree (μ : Call → ElabScope → α) (a : α)
   simp only [cut, if_pos callbackDecrease]
   rfl
 
-/-- A produced block uses the statement callback only at its members. The
-existing traversal proof preserves ordering, refusals and both final states. -/
-theorem block_cut_agree (μ : Call → ElabScope → α) (a : α)
-    (k : Knot Call (Call.Res C)) (sc : ElabScope) (ss : List RawStmt)
-    (statementDecrease : ∀ t ∈ ss, WellFoundedRelation.rel (μ (.stmt t) sc) a) :
-    Agree sc ((callBodyRec C k).elabStmtsP ss)
-      ((callBodyRec C (cut μ a k)).elabStmtsP ss) := by
-  apply elabStmtsPWith_agree
-  intro t ht
-  exact callback_cut_agree C μ a k (.stmt t) sc (statementDecrease t ht)
+/-- A block reaches its tail only after the actual full-knot head succeeds. -/
+inductive BlockSite (k : Knot Call (Call.Res C)) (sc : ElabScope) :
+    (ECtx × Nat) → CallMemo → List RawStmt → RawStmt → Prop where
+  | head {st memo s ss} : BlockSite k sc st memo (s :: ss) s
+  | tail {st memo s ss t P mid mm}
+      (run : k (.stmt s) sc st memo = .ok ((P, mid), mm))
+      (next : BlockSite k sc mid mm ss t) : BlockSite k sc st memo (s :: ss) t
 
-/-- The selected unchecked-push arm uses only its successfully produced
-payload. `uncheckedPushList_bind` identifies this bind with the production
-arm, including the storage-array and numeric guards and fresh capture. -/
-theorem uncheckedPush_cut_agree (μ : Call → ElabScope → α) (a : α)
-    (k : Knot Call (Call.Res C)) (sc : ElabScope) (op : BinOp) (b r : RawExpr)
-    (pushPayloadDecrease : ∀ ss, Out sc (uncheckedPushList C op b r) ss →
-      ∀ t ∈ ss, WellFoundedRelation.rel (μ (.stmt t) sc) a) :
-    Agree sc
-      (uncheckedPushList C op b r >>= (callBodyRec C k).elabStmtsP)
-      (uncheckedPushList C op b r >>= (callBodyRec C (cut μ a k)).elabStmtsP) := by
-  apply agree_bind (agree_refl _ _)
-  intro ss produced
-  exact block_cut_agree C μ a k sc ss (pushPayloadDecrease ss produced)
-
-/-- Lowering contributes the actual returned block, including its generated
-control flow. A refusal of lowering is the same before consulting the knot. -/
-theorem loweredLoop_cut_agree (μ : Call → ElabScope → α) (a : α)
-    (k : Knot Call (Call.Res C)) (sc : ElabScope) (s : RawStmt)
-    (loweredStatementDecrease : ∀ ss, Out sc (lowerLoops none [s]) ss →
-      ∀ t ∈ ss, WellFoundedRelation.rel (μ (.stmt t) sc) a) :
-    Agree sc
-      (lowerLoops none [s] >>= (callBodyRec C k).elabStmtsP)
-      (lowerLoops none [s] >>= (callBodyRec C (cut μ a k)).elabStmtsP) := by
-  apply agree_bind (agree_refl _ _)
-  intro ss lowered
-  exact block_cut_agree C μ a k sc ss (loweredStatementDecrease ss lowered)
+/-- Cut transport requires decreases only for callbacks actually reached by the block. -/
+theorem block_cut_agree_at (μ : Call → ElabScope → α) (level : α)
+    (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (ss : List RawStmt)
+    (decrease : ∀ t, BlockSite C k sc st memo ss t → WellFoundedRelation.rel (μ (.stmt t) sc) level) :
+    (callBodyRec C k).elabStmtsP ss sc st memo =
+      (callBodyRec C (cut μ level k)).elabStmtsP ss sc st memo := by
+  change elabStmtsPWith C (fun t => k (.stmt t)) ss sc st memo =
+    elabStmtsPWith C (fun t => cut μ level k (.stmt t)) ss sc st memo
+  induction ss generalizing st memo with
+  | nil => rfl
+  | cons s ss ih =>
+    simp only [elabStmtsPWith]
+    apply bind_agree_at sc st memo _ _ _ _ (callback_cut_agree C μ level k (.stmt s) sc (decrease s .head) st memo)
+    intro P mid mm headRun
+    apply bind_agree_at sc mid mm _ _ _ _ (ih mid mm (fun t reached => decrease t (.tail headRun reached)))
+    intro Q final fm tailRun
+    rfl
 
 /-- Short-circuit cuts use only the guarded body reached through the actual states.
 Left agreement is the internal structural induction input, not knot stability. -/
@@ -116,8 +105,8 @@ theorem shortCircuit_cut_agree (μ : Call → ElabScope → α) (level : α)
         ∀ fresh final fm, freshCapture "se" sc mid mm = .ok ((fresh, final), fm) →
         let x := toString fresh
         let test := if op == .and then RawExpr.name x else .unop .not (.name x)
-        ∀ t ∈ [RawStmt.decl (.named "bool") x (some captured.2),
-          .ite test [.assign (.name x) b] []], WellFoundedRelation.rel (μ (.stmt t) sc) level),
+        ∀ t, BlockSite C k sc final fm [RawStmt.decl (.named "bool") x (some captured.2),
+          .ite test [.assign (.name x) b] []] t → WellFoundedRelation.rel (μ (.stmt t) sc) level),
     hoistWith C rc (.binop op a b) sc st memo = hoistWith C rd (.binop op a b) sc st memo := by
   intro rc rd leftAgreement shortCircuitStatementDecrease
   have ops : op = .and ∨ op = .or := by cases op <;> simp_all [BinOp.shortCircuits]
@@ -145,8 +134,8 @@ theorem shortCircuit_cut_agree (μ : Call → ElabScope → α) (level : α)
     rename_i effects
     apply bind_agree_at sc mid mm _ _ _ _ rfl
     intro fresh final fm freshRun
-    apply bind_agree_at sc final fm _ _ _ _ (block_cut_agree C μ level k sc _
-      (shortCircuitStatementDecrease captured mid mm leftRun effects fresh final fm freshRun) final fm)
+    apply bind_agree_at sc final fm _ _ _ _ (block_cut_agree_at C μ level k sc final fm _
+      (shortCircuitStatementDecrease captured mid mm leftRun effects fresh final fm freshRun))
     intro Q next nm bodyRun
     rfl
 
@@ -308,11 +297,14 @@ theorem tupleDecode_cut_agree (μ : Call → ElabScope → α) (a : α)
       | _ => pure [] : ElabM (List RawStmt))
     let payload := fun x rest =>
       (if d.isSliceView then [] else [.declMemory (.named "bytes") x (some d)]) ++ rest
-    ∀ (tuplePayloadDecrease : ∀ v, Out sc (freshCapture "mv") v → ∀ rest,
+    ∀ (tuplePayloadDecrease : ∀ st memo v mid mm,
+      freshCapture "mv" sc st memo = .ok ((v, mid), mm) → ∀ rest final fm,
+      targets (toString v) sc mid mm = .ok ((rest, final), fm) →
       TupleDecodeRest C s ts
         (abiDecodeHeads C (toString v) ts (if d.isSliceView then d else .name (toString v))).2 rest →
       sc.funs.all (·.1 != "abi.decode") = true →
-      ∀ t ∈ payload (toString v) rest, WellFoundedRelation.rel (μ (.stmt t) sc) a),
+      ∀ t, BlockSite C k sc final fm (payload (toString v) rest) t →
+        WellFoundedRelation.rel (μ (.stmt t) sc) a),
     Agree sc
       (do let v ← freshCapture "mv"
           let rest ← targets (toString v)
@@ -326,8 +318,8 @@ theorem tupleDecode_cut_agree (μ : Call → ElabScope → α) (a : α)
   intro v mid mm captured
   apply bind_agree_at sc mid mm _ _ _ _ rfl
   intro rest final fm produced
-  apply block_cut_agree C μ a k sc _ ?_ final fm
-  apply tuplePayloadDecrease v ⟨st, memo, mid, mm, captured⟩ rest _ builtin
+  apply block_cut_agree_at C μ a k sc final fm _
+  apply tuplePayloadDecrease st memo v mid mm captured rest final fm produced _ builtin
   apply tupleDecode_rest_out C sc s d ts (toString v) rest selected
   cases s <;> exact ⟨mid, mm, final, fm, produced⟩
 

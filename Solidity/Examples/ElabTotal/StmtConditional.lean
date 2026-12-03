@@ -24,10 +24,11 @@ example (k : Knot Call (Call.Res C)) (sc : ElabScope)
   let d := RawExpr.call sliceViewName [.name "data", .num 0, .num 0]
   have h := tupleDecode_cut_agree C (fun _ _ => (0 : Nat)) 0 k sc
     (.tupleAssign [] (.call "abi.decode" [d, .tuple []])) d [] rfl builtin
-    (fun v _ rest produced _ t member => by
+    (fun st memo v mid mm _ rest final fm _ produced _ t reached => by
       have empty : rest = [] := produced.2
       subst rest
-      simp [d, RawExpr.isSliceView] at member)
+      simp only [d, RawExpr.isSliceView] at reached
+      cases reached)
   change Agree sc
     (do let _ ← freshCapture "mv"; (callBodyRec C k).elabStmtsP [])
     (do let _ ← freshCapture "mv"
@@ -67,5 +68,20 @@ example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo :
   simp -zeta [leaf, RawExpr.foldConst, RawExpr.constRat?, hasNarrow,
     checkedNarrow?, powerDataNeeded, RawExpr.any, RawExpr.hasCall, RawExpr.hasIncDec]
   rfl
+
+/-- A failing first callback needs no decrease for any later callback. -/
+example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res C))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (s t : RawStmt) (err : String)
+    (decrease : μ (.stmt s) sc < level)
+    (failed : k (.stmt s) sc st memo = .error err) :
+    (callBodyRec C (cut μ level k)).elabStmtsP [s, t] sc st memo = .error err := by
+  have h := block_cut_agree_at C μ level k sc st memo [s, t] (by
+    intro u reached
+    cases reached with
+    | head => exact decrease
+    | tail run _ => simp [failed] at run)
+  rw [← h]
+  change elabStmtsPWith C (fun u => k (.stmt u)) [s, t] sc st memo = .error err
+  simp [elabStmtsPWith, Bind.bind, ReaderT.bind, StateT.bind, Except.bind, failed]
 
 end Solidity.Examples.ElabTotalStmtConditional
