@@ -290,7 +290,7 @@ elab "#check_controls_imports " id:ident : command => do
   logInfo m!"complete import metadata: {current.names.size} modules, {current.edges.size} edges, {current.controls.size} controls, {current.closureSize} closure modules"
 
 namespace Source
-#controls_import_certificate "b6df2d51ae9c4bdde41431643c287d223011dda631bc8a59762672a488871da9"
+#controls_import_certificate "9e4d04181621589a814e624be372d12004ea72564a7f0d5e3ba20acf971384a5"
 end Source
 
 def sourceImports : String → String → Prop := namedImports Source.lookup Source.edges

@@ -10,4 +10,7 @@ contract C {
   modifier mod(uint256 x) { a += x; _; }
 // Lean specification: ensures a == \old(a) + 2 + 5 + x && \result == a;
   function f(uint256 x) public mod(2) mod(5) mod(x) returns (uint256) { return a; }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfModified(uint256 x) public returns (uint256) { return f(x); }
 }

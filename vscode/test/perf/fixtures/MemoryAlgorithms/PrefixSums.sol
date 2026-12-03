@@ -16,4 +16,7 @@ contract PrefixSums {
     /// @custom:key decreases xs.length - i
     while (i < xs.length) { out[i + 1] = out[i] + xs[i]; i++; }
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfPrefixSums(uint[] memory xs, uint[] memory out) public pure returns (uint[] memory) { prefixSums(xs, out); return out; }
 }
