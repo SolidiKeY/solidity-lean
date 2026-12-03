@@ -1,5 +1,6 @@
 import Solidity.Examples.ElabTotal.MeasureV2
 import Solidity.Syntax.Elab.MeasureV3
+import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 
 /-!
@@ -682,5 +683,29 @@ example :
   · decide
   · exact ElabV3.fnStmt_bytes_narrow_stmtHeight C0 [] [] [] false
       _ _ _ _ rfl rfl rfl
+
+/-- The two passes before loop lowering succeed on the documented `forT`.
+The existing actual-lowering equation supplies its output, rather than a
+hypothesis about a substituted callback. The composed decrease is still a
+local V2 fact, not the unfinished all-edge V3 result. -/
+example :
+    forT.mapExprsM (fnPure C0 []) = .ok forT ∧
+      bytesStmt C0 [] forT = .ok forT ∧
+      WellFoundedRelation.rel (ElabV2.rank C0 (.stmt blk) sc0)
+        (ElabV2.rank C0 (.stmt forT) sc0) := by
+  have hf : forT.mapExprsM (fnPure C0 []) = .ok forT := by
+    simp [forT, RawStmt.mapExprsM, RawLoopSpec.mapM]
+    rfl
+  have hb : bytesStmt C0 [] forT = .ok forT := by
+    simp [bytesStmt, forT, RawStmt.mapExprsM, RawLoopSpec.mapM]
+    rfl
+  refine ⟨hf, hb, ?_⟩
+  apply ElabV3.rank_lowered_after_fnStmt_bytes C0 [] [] forT forT forT
+    hf hb rfl none sc0 ([], 0) ([], 0) {} {} [blk] ?_ sc0 sc0 (.inl rfl) blk
+      (List.mem_cons_self)
+  change (((lowerLoops none [.forLoop {} [.eval []] none [] []]).run sc0).run
+    ([], 0)).run {} = .ok (([blk], ([], 0)), {})
+  rw [ElabAgree.lower_for_init_eval]
+  rfl
 
 end Solidity.Examples.ElabTotalMeasureV3

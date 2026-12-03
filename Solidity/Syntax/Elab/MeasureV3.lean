@@ -30,4 +30,50 @@ theorem fnStmt_bytes_narrow_stmtHeight (C : Contract) (Γf Γb Γn : ECtx) (unc 
     apply RawStmt.stmtHeight_le_of_blocks_eq keep <;> omega
   omega
 
+/-- The two local preprocessing passes before the source-loop branch preserve
+its source-loop count. This uses the default fresh-name instance, like the
+existing byte-preprocessing control theorem. -/
+theorem fnStmt_bytes_count (C : Contract) (Γf Γb : ECtx) (s f b : RawStmt)
+    (hf : s.mapExprsM (fnPure C Γf) = .ok f)
+    (hb : bytesStmt C Γb f = .ok b) :
+    ElabLoopMeasure.stmtCount b = ElabLoopMeasure.stmtCount s := by
+  have keep := ElabLoopMeasure.mapExprsM_count (fnPure C Γf) s
+  rw [hf] at keep
+  exact (ElabLoopMeasure.bytesStmt_count C Γb f b hb).trans (Except.ok.inj keep)
+
+/-- Lowering a source loop after these two passes consumes a source-loop unit
+measured at their input. The root premise is on the statement selected by the
+actual loop branch. Earlier entry rewrites and later generated loops are not
+covered by this local composition. -/
+theorem fnStmt_bytes_lowered_count (C : Contract) (Γf Γb : ECtx) (s f b : RawStmt)
+    (hf : s.mapExprsM (fnPure C Γf) = .ok f)
+    (hb : bytesStmt C Γb f = .ok b) (hroot : ElabLoopMeasure.rootCount b = 1)
+    (rs : Option (List String)) (sc : ElabScope) (st st' : ECtx × Nat)
+    (m m' : CallMemo) (out : List RawStmt)
+    (hrun : (((lowerLoops rs [b]).run sc).run st).run m = .ok ((out, st'), m')) :
+    ElabLoopMeasure.listCount out < ElabLoopMeasure.stmtCount s := by
+  have keep := fnStmt_bytes_count C Γf Γb s f b hf hb
+  have lower := ElabLoopMeasure.lowerLoops_single_count rs b sc st st' m m' out hrun
+  omega
+
+/-- A member of the resulting lowering is below the two-pass input in the
+existing rank. No expression-height bound on preprocessing is needed, because
+the source-loop component strictly decreases. This is not a new all-edge rank. -/
+theorem rank_lowered_after_fnStmt_bytes (C : Contract) (Γf Γb : ECtx)
+    (s f b : RawStmt) (hf : s.mapExprsM (fnPure C Γf) = .ok f)
+    (hb : bytesStmt C Γb f = .ok b) (hroot : ElabLoopMeasure.rootCount b = 1)
+    (rs : Option (List String)) (sc₀ : ElabScope) (st st' : ECtx × Nat)
+    (m m' : CallMemo) (out : List RawStmt)
+    (hrun : (((lowerLoops rs [b]).run sc₀).run st).run m = .ok ((out, st'), m'))
+    (sc sc' : ElabScope)
+    (hs : sc'.callRank C = sc.callRank C ∨
+      WellFoundedRelation.rel (sc'.callRank C) (sc.callRank C))
+    (child : RawStmt) (hc : child ∈ out) :
+    WellFoundedRelation.rel (ElabV2.rank C (.stmt child) sc')
+      (ElabV2.rank C (.stmt s) sc) := by
+  have lower := fnStmt_bytes_lowered_count C Γf Γb s f b hf hb hroot
+    rs sc₀ st st' m m' out hrun
+  have member := (ElabV2.mem_le hc).1
+  exact ElabV2.rank_stmt C sc hs (.inl (by omega))
+
 end Solidity.ElabV3
