@@ -33,7 +33,24 @@
         "name": "HashForEther",
         "line": 30
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "HashForEther",
+      "function": "_sendWinnings",
+      "signature": "_sendWinnings()",
+      "call": {
+        "byteOffset": 594,
+        "byteLength": 13,
+        "line": 15,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 357,
+        "byteLength": 13,
+        "line": 9,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Swc/HashForEtherFixed.lean",
@@ -69,7 +86,24 @@
         "name": "HashForEther",
         "line": 21
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "HashForEther",
+      "function": "_sendWinnings",
+      "signature": "_sendWinnings()",
+      "call": {
+        "byteOffset": 540,
+        "byteLength": 13,
+        "line": 14,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 301,
+        "byteLength": 13,
+        "line": 8,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Swc/IntegerOverflowMinimal.lean",
@@ -106,7 +140,24 @@
         "name": "IntegerOverflowMinimal",
         "line": 25
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "IntegerOverflowMinimal",
+      "function": "run",
+      "signature": "run(uint256)",
+      "call": {
+        "byteOffset": 688,
+        "byteLength": 3,
+        "line": 18,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 408,
+        "byteLength": 3,
+        "line": 10,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Swc/IntegerOverflowMinimalFixed.lean",
@@ -141,7 +192,24 @@
         "name": "IntegerOverflowMinimal",
         "line": 23
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "IntegerOverflowMinimal",
+      "function": "sub",
+      "signature": "sub(uint256,uint256)",
+      "call": {
+        "byteOffset": 567,
+        "byteLength": 3,
+        "line": 15,
+        "character": 12
+      },
+      "definition": {
+        "byteOffset": 352,
+        "byteLength": 3,
+        "line": 9,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Swc/MultiOwnedFixed.lean",
@@ -178,7 +246,24 @@
         "name": "MultiOwnable",
         "line": 25
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "MultiOwnable",
+      "function": "newOwner",
+      "signature": "newOwner(address)",
+      "call": {
+        "byteOffset": 1419,
+        "byteLength": 8,
+        "line": 36,
+        "character": 18
+      },
+      "definition": {
+        "byteOffset": 712,
+        "byteLength": 8,
+        "line": 20,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Swc/MultiOwnedVulnerable.lean",
@@ -215,14 +300,31 @@
         "name": "MultiOwnable",
         "line": 30
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "MultiOwnable",
+      "function": "newOwner",
+      "signature": "newOwner(address)",
+      "call": {
+        "byteOffset": 1414,
+        "byteLength": 8,
+        "line": 36,
+        "character": 18
+      },
+      "definition": {
+        "byteOffset": 717,
+        "byteLength": 8,
+        "line": 20,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Swc/WalletOk.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "f41122e84c1d2c2d1de2eb477e902435df1f1b6e1f7569d9ab164a84a0b8a3de",
     "fixture": "fixtures/Swc/WalletOk.sol",
-    "fixtureSha256": "45a7835e75e5f85334fa87225811620134b7a0ad2ddc29b45db61b84966c3907",
+    "fixtureSha256": "c1a72fd97379dd0a8e848a028cebc2acce6fb7525416ca987179d34af4204b91",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -241,7 +343,8 @@
       "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "Wallet: Preserved 5 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "Wallet: Inserted 3 explicit payable casts on transfer/send receivers; target expressions retained.",
-      "Subsequent editor preparation: appended WalletEditorCalls derived contract with withdraw(amount) targeting the retained original function; original contract bytes and specification comments are unchanged. The earlier no-synthetic-caller description records the initial reconstruction. This caller does not establish historical identity or proof outcomes."
+      "Subsequent editor preparation: appended WalletEditorCalls derived contract with withdraw(amount) targeting the retained original function; original contract bytes and specification comments are unchanged. The earlier no-synthetic-caller description records the initial reconstruction. This caller does not establish historical identity or proof outcomes.",
+      "Subsequent source-backed editor preparation: appended WalletEditorLiterals with withdraw(1); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -252,14 +355,31 @@
         "name": "Wallet",
         "line": 30
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "Wallet",
+      "function": "withdraw",
+      "signature": "withdraw(uint256)",
+      "call": {
+        "byteOffset": 1678,
+        "byteLength": 8,
+        "line": 44,
+        "character": 45
+      },
+      "definition": {
+        "byteOffset": 773,
+        "byteLength": 8,
+        "line": 18,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Swc/WalletRefundNoSub.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "464452b286b205c56d3673c011608980a49bdfad6f5504c8ff5b2015d55c1f38",
     "fixture": "fixtures/Swc/WalletRefundNoSub.sol",
-    "fixtureSha256": "ab939f0cde5a406e9872fa807beb6b7165263427d4bd9323f7c04ef7e7c2d50f",
+    "fixtureSha256": "f832fd225de8a40ab94ae0bfbe8550168210661d6c2833240a5c5a9446278a60",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -278,7 +398,8 @@
       "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "Wallet: Preserved 5 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "Wallet: Inserted 3 explicit payable casts on transfer/send receivers; target expressions retained.",
-      "Subsequent editor preparation: appended WalletEditorCalls derived contract with withdraw(amount) targeting the retained original function; original contract bytes and specification comments are unchanged. The earlier no-synthetic-caller description records the initial reconstruction. This caller does not establish historical identity or proof outcomes."
+      "Subsequent editor preparation: appended WalletEditorCalls derived contract with withdraw(amount) targeting the retained original function; original contract bytes and specification comments are unchanged. The earlier no-synthetic-caller description records the initial reconstruction. This caller does not establish historical identity or proof outcomes.",
+      "Subsequent source-backed editor preparation: appended WalletEditorLiterals with withdraw(1); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -289,6 +410,23 @@
         "name": "Wallet",
         "line": 30
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "Wallet",
+      "function": "withdraw",
+      "signature": "withdraw(uint256)",
+      "call": {
+        "byteOffset": 1657,
+        "byteLength": 8,
+        "line": 43,
+        "character": 45
+      },
+      "definition": {
+        "byteOffset": 782,
+        "byteLength": 8,
+        "line": 18,
+        "character": 11
+      }
+    }
   }
 ]

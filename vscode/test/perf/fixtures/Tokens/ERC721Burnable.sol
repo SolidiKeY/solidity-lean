@@ -32,3 +32,8 @@ contract ERC721BurnableEditorCalls is ERC721Burnable {
     burn(id);
   }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract ERC721BurnableEditorLiterals is ERC721Burnable {
+  function burnTokenOneForEditor() external { burn(1); }
+}

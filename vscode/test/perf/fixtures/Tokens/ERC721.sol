@@ -80,3 +80,8 @@ contract ERC721 {
     delete _approvals[id];
   }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract ERC721EditorLiterals is ERC721 {
+  function ownerOfTokenOneForEditor() external returns (address) { return ownerOf(1); }
+}

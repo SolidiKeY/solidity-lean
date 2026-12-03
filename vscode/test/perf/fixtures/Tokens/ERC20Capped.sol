@@ -26,3 +26,9 @@ contract ERC20Capped {
     unchecked { _balances[account] += amount; }
   }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract ERC20CappedEditorLiterals is ERC20Capped {
+  constructor(uint cap_) ERC20Capped(cap_) {}
+  function mintOneForEditor(address account) external { _mint(account, 1); }
+}
