@@ -51,4 +51,23 @@ theorem scoped_false_refusal {E Γ Δ} (G : Glob E) (F : Fr) (point : Point E Δ
   simp only [AM.sub, AM.check, ExceptT.run, ExceptT.mk, same]
   rfl
 
+/-- Solidity `true` through the staged base interface: a branch owner's grown
+successor supplies the zero-to-first comparison for an actual scoped callback,
+with the supplied program, resource plan, call metadata and initial state. -/
+theorem grown_scoped_callback {E Γ Δ} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (F : Fr) (known : Bool)
+    (path : List Nat) (calls : List Decl) (locals : Locals E.layout Δ)
+    (before : Solidity.Source.AssumptionV2.State E Γ)
+    (grows : FamilyEventGrow (Family.successor G program plan 0 Family.zero)) :
+    let invocation := Invocation.expression F known path calls (.bool true : RExpr E Δ .bool)
+    ((AM.sub locals (invocation.run G program plan 0)).run before).2.2.events <+:
+      ((AM.sub locals (invocation.run G program plan 1)).run before).2.2.events := by
+  intro invocation
+  have callbacks := FamilyEventApprox.callback
+    (FamilyEventApprox.zero_to_first G program plan grows) invocation
+  have actual : EventApprox (invocation.run G program plan 0)
+      (invocation.run G program plan 1) := by
+    simpa only [Invocation.inFamily_actual] using callbacks
+  exact (EventApprox.sub locals actual).events before
+
 end Solidity.Examples.Source.AssumptionV2EventCallbacks
