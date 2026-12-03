@@ -44,4 +44,12 @@ function assertViewEvidence(shown,expected,text){
   assert.ok(decorations.length,'Expected evidence must decorate a source declaration');
   assert.deepEqual(shown.decorations,decorations,'Decorations match source declaration lines and values');
 }
-module.exports={view,assertViewEvidence};
+// Workload arguments must remain genuine declaration decorations. The v1
+// consumer refuses address arguments until a visible typed encoding is supported.
+function assertWorkloadViewEvidence(shown,expected,text,binding){
+  assert.ok(binding.arguments.length,'workload needs meaningful argument decorations');
+  assert.ok(binding.arguments.every(a=>a.sourceType!=='address'&&a.sourceType!=='address payable'),'unsupported address UI');
+  assert.deepEqual(expected.arguments.map(a=>[a.label,a.value]),binding.arguments.map(a=>[a.sourceName,String(a.value)]),'workload visible declaration binding');
+  assertViewEvidence(shown,expected,text);
+}
+module.exports={view,assertViewEvidence,assertWorkloadViewEvidence};
