@@ -2245,6 +2245,7 @@ import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.KnotLaws.Fix
 import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.KnotLaws.Names
+import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
@@ -3901,6 +3902,7 @@ import Solidity.Semantics.EntryReturn
 import Solidity.Semantics.ExecutionObservation
 import Solidity.Semantics.ExternalReturnBytes
 import Solidity.Semantics.ExternalTryWitness
+import Solidity.Semantics.FrameExecution.Assignment
 import Solidity.Semantics.Heap
 import Solidity.Semantics.IntrinsicStorage.Layout
 import Solidity.Semantics.IntrinsicStorage.Preimages.Calls
