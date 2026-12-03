@@ -708,4 +708,22 @@ example :
   rw [ElabAgree.lower_for_init_eval]
   rfl
 
+
+/-- A nonzero weighting for power and slice-copy syntax loses its credit in
+successful raw-slice bounds. This checks an instance of the output theorem,
+not execution of a new slice input or decrease of its emitted prelude. -/
+example (t : String) (b i j : RawExpr) (v : SliceView) (pre : List RawStmt)
+    (h : inlineSliceOpen t (.call "#sliceRaw" [b, i, j]) = .ok (v, pre)) :
+    let w : ElabV3.ExprWeights :=
+      { atom := 0, unary := 0, binary := fun op => if op == .pow then 1 else 0,
+        ternary := 0, assignment := 0, compound := fun op => if op == .pow then 1 else 0,
+        call := fun f => if f == "#sliceCopy" then 1 else 0, named := 0, tuple := 0 }
+    ElabV3.exprPotential w (.binop .pow (.num 2) (.num 3)) = 1 ∧
+      ElabV3.exprPotential w (.call "#sliceCopy" []) = 1 ∧
+      ElabV3.exprPotential w v.off = 0 ∧ ElabV3.exprPotential w v.fin = 0 ∧
+      ElabV3.exprPotential w v.len = 0 := by
+  dsimp only
+  refine ⟨rfl, rfl, ?_⟩
+  exact ElabV3.inlineSliceOpen_raw_potential_zero _ rfl rfl rfl t b i j v pre h
+
 end Solidity.Examples.ElabTotalMeasureV3
