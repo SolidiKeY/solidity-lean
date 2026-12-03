@@ -6,16 +6,18 @@ const language=require('../../src/language-services.cjs');
 const {cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult}=require('./editor-perf.cjs');
 const {view}=require('./view.cjs');
 // Small synthetic ASTs test adapter decisions, not compiler or verifier execution.
-function indexed({parameter=true,storage=false,call=true,initializer}={}){
-  const text='contract C { uint stored'+(initializer===undefined?'':' = '+initializer)+'; function f(uint x) public { } function g() public { f(0); } }';
+function indexed({parameter=true,storage=false,call=true,initializer,receiver}={}){
+  const text='contract C { uint stored'+(initializer===undefined?'':' = '+initializer)+'; function f(uint x) public { } function g() public { '+(receiver?receiver+'.':'')+'f(0); } }';
   let id=1;
   const node=(nodeType,start,length,extra={})=>({nodeType,id:id++,src:start+':'+length+':0',...extra});
   const variable=node('VariableDeclaration',text.indexOf('uint stored'),text.indexOf(';')-text.indexOf('uint stored'),{name:'stored',nameLocation:text.indexOf('stored')+':6:0',stateVariable:true,typeDescriptions:{typeString:'uint256'},...(initializer===undefined?{}:{value:node('Literal',text.indexOf(' = ')+3,initializer.length,{kind:'number',value:initializer})})});
   const param=node('VariableDeclaration',text.indexOf('uint x'),6,{name:'x',nameLocation:text.indexOf('x)')+':1:0',typeDescriptions:{typeString:'uint256'}});
   const fn=node('FunctionDefinition',text.indexOf('function f'),text.indexOf(' function g')-text.indexOf('function f'),{name:'f',nameLocation:text.indexOf('f(')+':1:0',parameters:node('ParameterList',text.indexOf('(uint'),8,{parameters:parameter?[param]:[]}),body:node('Block',text.indexOf('{ }'),3)});
-  const expression=node('Identifier',text.lastIndexOf('f(0)'),1,{name:'f',referencedDeclaration:fn.id});
-  const caller=node('FunctionDefinition',text.indexOf('function g'),text.lastIndexOf('}')-text.indexOf('function g')-1,{name:'g',parameters:{parameters:[]},body:node('Block',text.lastIndexOf('{'),9,{statements:call?[node('FunctionCall',text.lastIndexOf('f(0)'),4,{expression,arguments:[node('Literal',text.lastIndexOf('f(0)')+2,1,{kind:'number',value:'0'})]})]:[]})});
+  const nameAt=text.lastIndexOf('f(0)'),callStart=nameAt-(receiver?receiver.length+1:0);
+  const expression=receiver?node('MemberAccess',callStart,receiver.length+2,{memberName:'f',memberLocation:nameAt+':1:0',referencedDeclaration:fn.id,expression:node('Identifier',callStart,receiver.length,{name:receiver,referencedDeclaration:-1})}):node('Identifier',nameAt,1,{name:'f',referencedDeclaration:fn.id});
+  const caller=node('FunctionDefinition',text.indexOf('function g'),text.lastIndexOf('}')-text.indexOf('function g')-1,{name:'g',parameters:{parameters:[]},body:node('Block',text.lastIndexOf('{'),9+(receiver?receiver.length+1:0),{statements:call?[node('FunctionCall',callStart,nameAt+4-callStart,{expression,arguments:[node('Literal',text.lastIndexOf('f(0)')+2,1,{kind:'number',value:'0'})]})]:[]})});
   const owner=node('ContractDefinition',0,text.length,{name:'C',nameLocation:'9:1:0',nodes:[...(storage?[variable]:[]),fn,caller]});
+  if(receiver==='C')expression.expression.referencedDeclaration=owner.id;
   const ast=node('SourceUnit',0,text.length,{nodes:[owner]});
   return {text,index:language.index(text,ast),fn,param,variable};
 }
@@ -107,4 +109,36 @@ test('state values come from actual literals and reject constructor, inheritance
   f.param.typeDescriptions.typeString='uint8';call.arguments[0].nodeType='Literal';call.arguments[0].kind='number';call.arguments[0].value='256';
   const narrow=sourceLinkedResult(language.index(changed,ast),changed,'/C.sol',{contract:'C',function:'f(uint8)'});
   assert.deepEqual(narrow.counterexample.arguments,[]);
+});
+
+test('member call queries select the function name rather than its receiver',()=>{
+  for(const receiver of ['this','C']){
+    const f=indexed({receiver}),a=adaptFunctional(f.index,f.text);
+    const call=f.index.nodes.find(n=>n.nodeType==='FunctionCall');
+    assert.deepEqual(a.point,f.index.nameRange(call.expression).start);
+    assert.equal(f.index.target(a.point),f.fn);
+    assert.equal(language.offset(f.text,a.signaturePoint),f.text.lastIndexOf('f(0)')+2);
+  }
+});
+
+test('literal arguments remain usable while unsupported storage is visibly unavailable',async()=>{
+  for(const reason of ['constructor','dynamic initializer']){
+    const f=indexed({storage:true}),owner=f.index.parents.get(f.fn);
+    if(reason==='constructor')owner.nodes.push({nodeType:'FunctionDefinition',kind:'constructor'});
+    else f.variable.value={nodeType:'FunctionCall'};
+    const a=adaptFunctional(f.index,f.text),options={contract:'C',function:a.signature};
+    const row=sourceLinkedResult(f.index,f.text,'/C.sol',options);
+    assert.equal(row.counterexample.arguments[0].value,'0');
+    assert.match(row.counterexample.initialStorage,/^Unavailable:/);
+    assert.equal(row.counterexample.storageAnnotationCount,undefined,'Eligibility metadata is internal, not a wire schema change');
+    const rpc={request:async method=>{assert.equal(method,'textDocument/documentSymbol');return f.index.symbols;}};
+    const v=view(rpc,'file:///C.sol',f.text,row.range.start);
+    try{
+      v.receive({uri:'file:///C.sol',version:1,sourceHash:row.sourceHash,report:{results:[row]}});
+      const shown=await v.show(),storage=shown.tree.find(n=>n.label==='Initial storage');
+      assert.match(storage.value,/^Unavailable:/);assert.deepEqual(storage.children,[]);
+      assert.ok(shown.decorations.every(d=>/x = 0/.test(d.renderOptions.after.contentText)),'Only the source-backed argument is decorated');
+      assert.ok(shown.decorations.every(d=>!d.renderOptions.after.contentText.includes('stored')));
+    }finally{v.dispose();}
+  }
 });
