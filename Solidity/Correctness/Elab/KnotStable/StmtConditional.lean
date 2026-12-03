@@ -91,6 +91,23 @@ theorem block_cut_agree_at (μ : Call → ElabScope → α) (level : α)
     intro Q final fm tailRun
     rfl
 
+/-- The actual block entry transports reached callbacks at the branch reader,
+including local restoration, fresh numbering, memo results, and refusals. -/
+theorem knotF_block_cut_agree_at (μ : Call → ElabScope → α) (level : α)
+    (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (ss : List RawStmt)
+    (decrease : ∀ t, BlockSite C k {sc with top := false} st memo ss t →
+      WellFoundedRelation.rel (μ (.stmt t) {sc with top := false}) level) :
+    knotF C k (.stmt (.block ss)) sc st memo =
+      knotF C (cut μ level k) (.stmt (.block ss)) sc st memo := by
+  rw [knotF_block C k ss sc st memo, knotF_block C (cut μ level k) ss sc st memo]
+  have blocks := block_cut_agree_at C μ level k {sc with top := false} st memo ss decrease
+  change (do let ((P, s), n) ← (callBodyRec C k).elabStmtsP ss {sc with top := false} st memo
+             pure ((P, (st.1, s.2)), n)) =
+    (do let ((P, s), n) ← (callBodyRec C (cut μ level k)).elabStmtsP ss {sc with top := false} st memo
+        pure ((P, (st.1, s.2)), n))
+  rw [blocks]
+
 /-- Short-circuit cuts use only the guarded body reached through the actual states.
 Left agreement is the internal structural induction input, not knot stability. -/
 theorem shortCircuit_cut_agree (μ : Call → ElabScope → α) (level : α)
@@ -190,38 +207,6 @@ theorem errorArgs_at (sc : ElabScope) (e : String) (args out : List RawExpr)
       exact ⟨hs, hm, by simpa using arity, converted⟩
     · simp only [arity, Bool.false_eq_true, ↓reduceIte] at run; cases run
 
-/-- The actual error rewrite preserves constructor, condition, and both state layers. -/
-theorem errorConverted_at (sc : ElabScope) (s out : RawStmt)
-    (st st' : ECtx × Nat) (memo memo' : CallMemo) :
-    let convert := fun e args => (do
-      let some d := lookupBy e C.errors | pure args
-      unless d.params.length == args.length do
-        throw s!"`{e}` takes {d.params.length} arguments, given {args.length}"
-      let Γ ← ctx
-      (d.params.zip args).mapM fun ((n, _), a) =>
-        ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a) : ElabM (List RawExpr))
-    ∀ (_ : (match s with
-      | .revertErr e args => do pure (.revertErr e (← convert e args))
-      | .requireErr c e args => do pure (.requireErr c e (← convert e args))
-      | s => pure s : ElabM RawStmt) sc st memo = .ok ((out, st'), memo')),
-    st' = st ∧ memo' = memo ∧ match s with
-      | .revertErr e args => ∃ args', ErrorArgsAt C st.1 e args args' ∧ out = .revertErr e args'
-      | .requireErr c e args => ∃ args', ErrorArgsAt C st.1 e args args' ∧ out = .requireErr c e args'
-      | _ => out = s := by
-  intro convert run
-  cases s <;> try (cases run; exact ⟨rfl, rfl, rfl⟩)
-  all_goals
-    rename_i e args
-    simp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind] at run
-    cases h : convert e args sc st memo with
-    | error err => simp only [h] at run; cases run
-    | ok v =>
-      rcases v with ⟨⟨args', mid⟩, mm⟩
-      obtain ⟨rfl, rfl, facts⟩ := errorArgs_at C sc e args args' st mid memo mm h
-      simp only [h] at run
-      cases run
-      exact ⟨rfl, rfl, args', facts, rfl⟩
-
 /-- The selected tuple decoder's output list, not the unrestricted `rest`
 parameter of `StmtPSite.decode`. Both target arities are retained. -/
 def TupleDecodeRest (s : RawStmt) (ts : List RawExpr) (one : Nat → RawExpr)
@@ -269,9 +254,8 @@ theorem tupleDecode_rest_out (sc : ElabScope) (s : RawStmt) (d : RawExpr)
     · rcases produced with ⟨st, memo, st', memo', h⟩
       cases h
 
-/-- The selected ABI tuple arm agrees after its actual fresh capture and
-successful target construction. Arity refusals never require a decrease.
-The optional bytes declaration is part of the callback payload. -/
+/-- The selected tuple decoder compares reached callbacks after exact capture and target runs.
+Arity refusals need no decrease; the optional bytes declaration stays in the payload. -/
 theorem tupleDecode_cut_agree (μ : Call → ElabScope → α) (a : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (s : RawStmt)
     (d : RawExpr) (ts : List RawExpr)
@@ -323,9 +307,7 @@ theorem tupleDecode_cut_agree (μ : Call → ElabScope → α) (a : α)
   apply tupleDecode_rest_out C sc s d ts (toString v) rest selected
   cases s <;> exact ⟨mid, mm, final, fm, produced⟩
 
-/-- The discardability query used by custom-error preprocessing reads the
-initial context without changing either state layer. This supports indexing
-successive preprocessing facts by one initial context. -/
+/-- Custom-error discardability reads the initial context and preserves both state layers. -/
 theorem canDiscardArg_preserves (e : RawExpr) (sc : ElabScope)
     (st st' : ECtx × Nat) (memo memo' : CallMemo) (b : Bool)
     (run : canDiscardArg C e sc st memo = .ok ((b, st'), memo')) :

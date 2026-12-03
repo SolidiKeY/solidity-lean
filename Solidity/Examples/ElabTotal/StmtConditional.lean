@@ -69,19 +69,37 @@ example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo :
     checkedNarrow?, powerDataNeeded, RawExpr.any, RawExpr.hasCall, RawExpr.hasIncDec]
   rfl
 
-/-- A failing first callback needs no decrease for any later callback. -/
+/-- The real block entry preserves a first-callback refusal without a tail decrease. -/
 example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res C))
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (s t : RawStmt) (err : String)
-    (decrease : μ (.stmt s) sc < level)
-    (failed : k (.stmt s) sc st memo = .error err) :
-    (callBodyRec C (cut μ level k)).elabStmtsP [s, t] sc st memo = .error err := by
-  have h := block_cut_agree_at C μ level k sc st memo [s, t] (by
+    (decrease : μ (.stmt s) {sc with top := false} < level)
+    (failed : k (.stmt s) {sc with top := false} st memo = .error err) :
+    knotF C (cut μ level k) (.stmt (.block [s, t])) sc st memo = .error err := by
+  have h := knotF_block_cut_agree_at C μ level k sc st memo [s, t] (by
     intro u reached
     cases reached with
     | head => exact decrease
     | tail run _ => simp [failed] at run)
-  rw [← h]
-  change elabStmtsPWith C (fun u => k (.stmt u)) [s, t] sc st memo = .error err
+  rw [← h, knotF_block C k [s, t] sc st memo]
+  change (do let ((P, q), m) ← elabStmtsPWith C (fun u => k (.stmt u)) [s, t]
+               {sc with top := false} st memo
+             pure ((P, (st.1, q.2)), m)) = .error err
   simp [elabStmtsPWith, Bind.bind, ReaderT.bind, StateT.bind, Except.bind, failed]
+
+/-- A successful block restores locals but retains the callback's counter and memo. -/
+example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res C))
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo) (s : RawStmt) (P : SProg C)
+    (decrease : μ (.stmt s) {sc with top := false} < level)
+    (ran : k (.stmt s) {sc with top := false} st memo = .ok ((P, st'), memo')) :
+    knotF C (cut μ level k) (.stmt (.block [s])) sc st memo = .ok ((P, (st.1, st'.2)), memo') := by
+  have h := knotF_block_cut_agree_at C μ level k sc st memo [s] (by
+    intro t reached; cases reached with
+    | head => exact decrease
+    | tail _ impossible => cases impossible)
+  rw [← h, knotF_block C k [s] sc st memo]
+  change (do let ((Q, q), m) ← elabStmtsPWith C (fun u => k (.stmt u)) [s] {sc with top := false} st memo
+             pure ((Q, (st.1, q.2)), m)) = .ok ((P, (st.1, st'.2)), memo')
+  simp [elabStmtsPWith, Bind.bind, ReaderT.bind, StateT.bind, Except.bind, ran,
+    Pure.pure, ReaderT.pure, StateT.pure, Except.pure]
 
 end Solidity.Examples.ElabTotalStmtConditional
