@@ -166,3 +166,31 @@ test('view evidence checks exact tree values and declaration line decorations',a
     v.invalidate();await v.show({populated:false});
   }finally{v.dispose();}
 });
+
+
+test('unsupported forwarding prerequisites retain source hash and exact call identity',()=>{
+  const f=indexed({storage:false}),call=f.index.nodes.find(n=>n.nodeType==='FunctionCall');
+  call.arguments[0].nodeType='Identifier';delete call.arguments[0].value;
+  assert.throws(()=>adaptFunctional(f.index,f.text),error=>{
+    assert.equal(error.code,'UNMET_FUNCTIONAL_PREREQUISITES');assert.equal(error.missing.length,1);
+    const missing=error.missing[0];
+    assert.equal(missing.sourceHash,require('./corpus.cjs').sha256(f.text));
+    assert.equal(missing.contract,'C');assert.equal(missing.signature,'f(uint256)');
+    assert.deepEqual(missing.functionRange,f.index.nodeRange(f.fn));
+    assert.deepEqual(missing.callRange,f.index.nodeRange(call));
+    assert.ok(missing.prerequisites.includes('parameter 0 needs an in-range scalar literal at this call; found Identifier'));
+    assert.ok(missing.prerequisites.includes('no eligible scalar storage declaration'));
+    return true;
+  });
+  for(const kind of ['constructor','inheritance','dynamic initializer']){
+    const g=indexed({parameter:false,storage:true}),owner=g.index.parents.get(g.fn);
+    if(kind==='constructor')owner.nodes.push({nodeType:'FunctionDefinition',kind:'constructor'});
+    else if(kind==='inheritance')owner.baseContracts=[{}];
+    else g.variable.value={nodeType:'FunctionCall'};
+    assert.throws(()=>adaptFunctional(g.index,g.text),error=>{
+      assert.equal(error.code,'UNMET_FUNCTIONAL_PREREQUISITES');
+      assert.ok(error.missing[0].prerequisites.some(reason=>reason.includes(kind==='inheritance'?'inherited':kind==='dynamic initializer'?'initializer':'constructor')));
+      return true;
+    });
+  }
+});

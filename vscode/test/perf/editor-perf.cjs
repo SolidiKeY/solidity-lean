@@ -113,14 +113,33 @@ function sourceState(index,fn,call){
 }
 const hasSourceState=state=>state.arguments.length>0||state.storageAnnotationCount>0;
 function adaptFunctional(index,text){
-  const reasons=[];
+  const reasons=[],missing=[];
   for(const call of index.nodes.filter(n=>n.nodeType==='FunctionCall')){
     const fn=index.declarations.get(call.expression?.referencedDeclaration),parent=index.parents.get(fn);
     if(fn?.nodeType!=='FunctionDefinition'||!index.nodes.includes(fn)||parent?.nodeType!=='ContractDefinition'||!fn.name||!fn.body)continue;
     const range=index.nodeRange(fn),callRange=index.nodeRange(call.expression),callNameRange=index.nameRange(call.expression);
     if(!range||!callRange||!callNameRange||!index.nameRange(fn))continue;
     const state=sourceState(index,fn,call);
-    if(!hasSourceState(state)){reasons.push('resolved function '+parent.name+'.'+fn.name+' has no eligible source-backed decoration state');continue;}
+    if(!hasSourceState(state)){
+      reasons.push('resolved function '+parent.name+'.'+fn.name+' has no eligible source-backed decoration state');
+      const variables=(parent.nodes||[]).filter(n=>n.nodeType==='VariableDeclaration'&&n.stateVariable);
+      const prerequisites=[];
+      if(!fn.parameters.parameters.length)prerequisites.push('function has no parameters');
+      for(const [paramIndex,p] of fn.parameters.parameters.entries()){
+        const argument=call.arguments?.[paramIndex];
+        prerequisites.push(!scalar(p)?'parameter '+paramIndex+' has unsupported type '+p.typeDescriptions?.typeString:
+          call.names?.length?'parameter '+paramIndex+' uses unsupported named-call binding':
+          'parameter '+paramIndex+' needs an in-range scalar literal at this call; found '+(argument?.nodeType||'no argument'));
+      }
+      if(parent.baseContracts?.length)prerequisites.push('inherited initial storage is unsupported');
+      if((parent.nodes||[]).some(n=>n.nodeType==='FunctionDefinition'&&n.kind==='constructor'))prerequisites.push('constructor effects on initial storage are unsupported');
+      if(variables.some(n=>n.value&&!literalValue(index,n,n.value)))prerequisites.push('nonliteral or unsupported storage initializer');
+      if(!variables.some(n=>!n.constant&&n.mutability!=='immutable'&&n.name&&scalar(n)))prerequisites.push('no eligible scalar storage declaration');
+      missing.push({sourceHash:hash(text),contract:parent.name,
+        signature:fn.name+'('+fn.parameters.parameters.map(p=>p.typeDescriptions.typeString).join(',')+')',
+        functionRange:range,callRange:index.nodeRange(call),prerequisites});
+      continue;
+    }
     const end=language.offset(text,callRange.end),whole=index.nodeRange(call);
     if(!whole)continue;
     const opening=tokens(text.slice(end,language.offset(text,whole.end))).find(t=>t.kind!=='comment');
@@ -128,7 +147,7 @@ function adaptFunctional(index,text){
     const signature=fn.name+'('+fn.parameters.parameters.map(p=>p.typeDescriptions.typeString).join(',')+')';
     return {fn,parent,signature,point:callNameRange.start,signaturePoint:language.position(text,end+opening.end)};
   }
-  throw Object.assign(new Error('Unmet positive-call prerequisites: '+(reasons.join('; ')||'no resolved same-source implemented contract function call')),{code:'UNMET_FUNCTIONAL_PREREQUISITES'});
+  throw Object.assign(new Error('Unmet positive-call prerequisites: '+(reasons.join('; ')||'no resolved same-source implemented contract function call')),{code:'UNMET_FUNCTIONAL_PREREQUISITES',missing});
 }
 function sourceLinkedResult(index,text,file,options){
   // Resolve by full contract/signature, never by the first matching bare name.
