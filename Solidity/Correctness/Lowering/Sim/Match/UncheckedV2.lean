@@ -271,5 +271,42 @@ theorem runsV3_iff_simulates :
   · intro simulates
     exact simulates.2.2.2
 
+/-- Successful constant folding followed by actual synthesis denotes the exact
+rational quotient in every target state. Both stage receipts are retained;
+this does not identify a production callback or discharge Source admission. -/
+theorem folded_rational_value (C : Contract) [FreshNames] (Γ : NCtx)
+    (e folded : RawExpr) {an ad : Int} {p : PrimTy} {v : Val C Γ.ctx p}
+    (raw : e.constRat? = some (an, ad)) (foldedRun : e.foldConst = .ok folded)
+    (typed : synth C Γ folded = .ok (.val p v)) :
+    ∃ w : p.Denote, PrimTy.num? w = some (an / ad) ∧
+      ∀ state : State C Γ.ctx, v.evalT state = .ok w := by
+  simp only [RawExpr.foldConst, raw] at foldedRun
+  split at foldedRun
+  · cases foldedRun
+  · dsimp only at foldedRun
+    split at foldedRun
+    · rename_i negative
+      cases foldedRun
+      rw [synth] at typed
+      cases range : PrimTy.int.inRange (-(an / ad).natAbs : Int) with
+      | false => simp [litAt, range] at typed
+      | true =>
+        simp only [litAt, range] at typed
+        cases typed
+        refine ⟨⟨_, range⟩, ?_, fun _ => rfl⟩
+        change some (-(an / ad).natAbs : Int) = some (an / ad)
+        rw [← Int.eq_neg_natAbs_of_nonpos (Int.le_of_lt negative)]
+    · rename_i nonnegative
+      cases foldedRun
+      rw [synth] at typed
+      cases range : PrimTy.uint.inRange ((an / ad).toNat : Int) with
+      | false => simp [litAt, range] at typed
+      | true =>
+        simp only [litAt, range] at typed
+        cases typed
+        refine ⟨⟨_, range⟩, ?_, fun _ => rfl⟩
+        change some ((an / ad).toNat : Int) = some (an / ad)
+        rw [Int.toNat_of_nonneg (Int.le_of_not_gt nonnegative)]
+
 end UncheckedV2
 end Solidity.Correctness.Lowering.Sim
