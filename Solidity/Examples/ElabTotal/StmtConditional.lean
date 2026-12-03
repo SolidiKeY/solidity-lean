@@ -19,18 +19,17 @@ example (k : Knot Call (Call.Res C)) (sc : ElabScope)
         (callBodyRec C (cut (fun _ _ => (0 : Nat)) 0 k)).elabStmtsP []) sc (Γ, n) memo =
       .ok (([], (Γ, n + 1)), memo) := by
   let d := RawExpr.call sliceViewName [.name "data", .num 0, .num 0]
-  have h := tupleDecode_cut_agree C (fun _ _ => (0 : Nat)) 0 k sc
+  have h := tupleDecode_cut_agree_at C (fun _ _ => (0 : Nat)) 0 k sc (Γ, n) memo
     (.tupleAssign [] (.call "abi.decode" [d, .tuple []])) d [] rfl builtin
-    (fun st memo v mid mm _ rest final fm produced _ t reached => by
+    (fun v mid mm _ rest final fm produced _ t reached => by
       change Except.ok (([], mid), mm) = .ok ((rest, final), fm) at produced
       cases produced
       simp only [d, RawExpr.isSliceView] at reached
       cases reached)
-  change Agree sc
-    (do let _ ← freshCapture "mv"; (callBodyRec C k).elabStmtsP [])
+  change (do let _ ← freshCapture "mv"; (callBodyRec C k).elabStmtsP []) sc (Γ, n) memo =
     (do let _ ← freshCapture "mv"
-        (callBodyRec C (cut (fun _ _ => (0 : Nat)) 0 k)).elabStmtsP []) at h
-  rw [← h (Γ, n) memo]
+        (callBodyRec C (cut (fun _ _ => (0 : Nat)) 0 k)).elabStmtsP []) sc (Γ, n) memo at h
+  rw [← h]
   rfl
 
 /-- A false effects guard allocates nothing even when the cut admits no callbacks. -/

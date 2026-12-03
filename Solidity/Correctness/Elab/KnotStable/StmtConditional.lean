@@ -143,10 +143,10 @@ theorem shortCircuit_cut_agree (μ : Call → ElabScope → α) (level : α)
     intro Q next nm bodyRun
     rfl
 
-/-- Reached tuple callbacks retain capture/target runs, arity refusals and optional bytes. -/
-theorem tupleDecode_cut_agree (μ : Call → ElabScope → α) (a : α)
-    (k : Knot Call (Call.Res C)) (sc : ElabScope) (s : RawStmt)
-    (d : RawExpr) (ts : List RawExpr)
+/-- At one complete initial state, reached tuple callbacks retain capture/target runs. -/
+theorem tupleDecode_cut_agree_at (μ : Call → ElabScope → α) (a : α)
+    (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (s : RawStmt) (d : RawExpr) (ts : List RawExpr)
     (selected : (match s with
       | .tupleDecl _ (.call "abi.decode" [d, .tuple ts])
       | .tupleAssign _ (.call "abi.decode" [d, .tuple ts]) => some (d, ts)
@@ -169,27 +169,26 @@ theorem tupleDecode_cut_agree (μ : Call → ElabScope → α) (a : α)
       | _ => pure [] : ElabM (List RawStmt))
     let payload := fun x rest =>
       (if d.isSliceView then [] else [.declMemory (.named "bytes") x (some d)]) ++ rest
-    ∀ (tuplePayloadDecrease : ∀ st memo v mid mm,
+    ∀ (tuplePayloadDecrease : ∀ v mid mm,
       freshCapture "mv" sc st memo = .ok ((v, mid), mm) → ∀ rest final fm,
       targets (toString v) sc mid mm = .ok ((rest, final), fm) →
       sc.funs.all (·.1 != "abi.decode") = true →
       ∀ t, BlockSite C k sc final fm (payload (toString v) rest) t →
         WellFoundedRelation.rel (μ (.stmt t) sc) a),
-    Agree sc
+    (do let v ← freshCapture "mv"
+          let rest ← targets (toString v)
+          (callBodyRec C k).elabStmtsP (payload (toString v) rest)) sc st memo =
       (do let v ← freshCapture "mv"
           let rest ← targets (toString v)
-          (callBodyRec C k).elabStmtsP (payload (toString v) rest))
-      (do let v ← freshCapture "mv"
-          let rest ← targets (toString v)
-          (callBodyRec C (cut μ a k)).elabStmtsP (payload (toString v) rest)) := by
+          (callBodyRec C (cut μ a k)).elabStmtsP (payload (toString v) rest)) sc st memo := by
   dsimp only
-  intro tuplePayloadDecrease st memo
+  intro tuplePayloadDecrease
   apply bind_agree_at sc st memo _ _ _ _ rfl
   intro v mid mm captured
   apply bind_agree_at sc mid mm _ _ _ _ rfl
   intro rest final fm produced
   apply block_cut_agree_at C μ a k sc final fm _
-  exact tuplePayloadDecrease st memo v mid mm captured rest final fm produced builtin
+  exact tuplePayloadDecrease v mid mm captured rest final fm produced builtin
 
 private theorem unchecked_entry (rc : ElabRec C) (ss : List RawStmt) (sc : ElabScope)
     (hh : rc.hoistStmt (.unchecked ss) = pure ([], .unchecked ss)) :
