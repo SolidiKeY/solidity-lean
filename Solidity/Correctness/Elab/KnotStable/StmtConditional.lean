@@ -31,6 +31,24 @@ theorem literalTarget_refusal (k : Knot Call (Call.Res C)) (s : RawStmt)
       .error "an inline array literal is not an assignment or delete target" := by
   cases target <;> rfl
 
+omit [FreshNames] in
+/-- Compose at the actual prefix's returned state, retaining its success equation.
+Errors and both final state layers are included in the run equality. -/
+theorem bind_agree_at {β γ : Type} (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (x y : ElabM β) (f g : β → ElabM γ)
+    (prefixRun : x sc st memo = y sc st memo)
+    (continuation : ∀ a mid mm, x sc st memo = .ok ((a, mid), mm) →
+      f a sc mid mm = g a sc mid mm) :
+    (x >>= f) sc st memo = (y >>= g) sc st memo := by
+  change (do let ((a, mid), mm) ← x sc st memo; f a sc mid mm) =
+    (do let ((a, mid), mm) ← y sc st memo; g a sc mid mm)
+  rw [← prefixRun]
+  cases run : x sc st memo with
+  | error err => rfl
+  | ok v =>
+    rcases v with ⟨⟨a, mid⟩, mm⟩
+    exact continuation a mid mm run
+
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
 
@@ -309,15 +327,15 @@ theorem tupleDecode_cut_agree (μ : Call → ElabScope → α) (a : α)
           let rest ← targets (toString v)
           (callBodyRec C (cut μ a k)).elabStmtsP (payload (toString v) rest)) := by
   dsimp only
-  intro tuplePayloadDecrease
-  apply agree_bind (agree_refl _ _)
-  intro v fresh
-  apply agree_bind (agree_refl _ _)
-  intro rest produced
-  apply block_cut_agree
-  apply tuplePayloadDecrease v fresh rest _ builtin
+  intro tuplePayloadDecrease st memo
+  apply bind_agree_at sc st memo _ _ _ _ rfl
+  intro v mid mm captured
+  apply bind_agree_at sc mid mm _ _ _ _ rfl
+  intro rest final fm produced
+  apply block_cut_agree C μ a k sc _ ?_ final fm
+  apply tuplePayloadDecrease v ⟨st, memo, mid, mm, captured⟩ rest _ builtin
   apply tupleDecode_rest_out C sc s d ts (toString v) rest selected
-  cases s <;> exact produced
+  cases s <;> exact ⟨mid, mm, final, fm, produced⟩
 
 /-- The discardability query used by custom-error preprocessing reads the
 initial context without changing either state layer. This supports indexing
@@ -342,16 +360,8 @@ theorem canDiscardArg_preserves (e : RawExpr) (sc : ElabScope)
       exact ⟨rfl, rfl⟩
     | ok expr =>
       simp only [hs] at run
-      cases hv : expr.toVal? with
-      | none =>
-        simp only [hv] at run
-        cases run
-        exact ⟨rfl, rfl⟩
-      | some val =>
-        rcases val with ⟨p, v⟩
-        simp only [hv] at run
-        cases run
-        exact ⟨rfl, rfl⟩
+      rcases hv : expr.toVal? with _ | ⟨p, v⟩ <;>
+        simp only [hv] at run <;> cases run <;> exact ⟨rfl, rfl⟩
 
 /-- The short-circuiting discardability scan preserves both state layers. -/
 theorem allDiscardArgs_preserves (args : List RawExpr) (sc : ElabScope)
