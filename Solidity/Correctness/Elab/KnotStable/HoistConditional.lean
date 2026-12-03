@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.CallBodyCut
 import Solidity.Correctness.Elab.HashCongruence
+import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 
 /-! Cut agreement for callback-free Hoist entries and hash-helper refusals. -/
 namespace Solidity.ElabAgree.HoistConditional
@@ -194,5 +195,33 @@ theorem hashBadArity_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (a : 
   rw [hash_entry_run _ kind args sc st memo builtin,
     hash_entry_run _ kind args sc st memo builtin]
   exact hashBadArity_cut_run μ a k kind.toStr args sc st memo bad
+
+/-- The selected ecrecover entry agrees from its three actual reached-site
+obligations: transformed ABI request, byte capture, and result declaration. -/
+theorem ecrecover_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (a b c d : RawExpr)
+    (builtin : sc.funs.all (·.1 != "ecrecover") = true)
+    (encode_lt : WellFoundedRelation.rel
+      (μ (.hoist (.call "abi.encode" [a,b,c,d])) sc) cutoff)
+    (bytes_lt : ∀ out stH memoH,
+      k (.hoist (.call "abi.encode" [a,b,c,d])) sc st memo = .ok ((out, stH), memoH) →
+      hashBytesNeedsCapture C out.2 stH →
+      WellFoundedRelation.rel (μ (.stmt (.declMemory (.named "bytes")
+        (toString (Var.fresh "mv" stH.2)) (some out.2))) sc) cutoff)
+    (result_lt : ∀ out stH memoH,
+      k (.hoist (.call "abi.encode" [a,b,c,d])) sc st memo = .ok ((out, stH), memoH) →
+      ∀ bytes stB memoB,
+      abiMemBytesWith C (fun s => k (.stmt s)) out.2 sc stH memoH =
+        .ok ((bytes, stB), memoB) →
+      WellFoundedRelation.rel (μ (.stmt (.decl (.named "address")
+        (toString (Var.fresh "se" stB.2))
+        (some (.field (.name bytes.2) (hashMember .ecrecover))))) sc) cutoff) :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist (.call "ecrecover" [a,b,c,d])) sc st memo =
+      knotF C k (.hoist (.call "ecrecover" [a,b,c,d])) sc st memo := by
+  exact (hash_entry_run (C := C) (ElabV2.cut μ cutoff k) .ecrecover
+    [a,b,c,d] sc st memo builtin).trans
+    ((hashEcrecover_cut_run C μ cutoff k sc st memo a b c d encode_lt bytes_lt result_lt).trans
+      (hash_entry_run (C := C) k .ecrecover [a,b,c,d] sc st memo builtin).symm)
 
 end Solidity.ElabAgree.HoistConditional
