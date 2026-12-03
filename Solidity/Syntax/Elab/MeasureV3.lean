@@ -110,4 +110,64 @@ theorem inlineSliceOpen_raw_potential_zero (w : ExprWeights)
   have fin := boundAtom_potential_zero w ha hu v.fin hfin
   exact ⟨off, fin, sliceSub_potential_zero w ha hs v.fin v.off fin off⟩
 
+
+/-- Index translation preserves zero potential when addition has zero reserve. -/
+theorem sliceAdd_potential_zero (w : ExprWeights) (ha : w.atom = 0)
+    (had : w.binary .add = 0) (o k : RawExpr)
+    (ho : exprPotential w o = 0) (hk : exprPotential w k = 0) :
+    exprPotential w (sliceAdd o k) = 0 := by
+  unfold sliceAdd
+  split <;> simp_all [exprPotential]
+
+/-- The actual element-copy producer preserves zero expression potential at
+all block depths, including the fixed-row loop body. This statement measures
+its expressions, not loop credit or a general statement rank. Unsupported
+reference shapes retain their existing refusal. -/
+theorem sliceElementCopy_potential_zero [FreshNames] (w : ExprWeights)
+    (ha : w.atom = 0) (hu : w.unary = 0)
+    (hlt : w.binary .lt = 0) (had : w.binary .add = 0)
+    (E : Ty) (ws : List (String × Nat)) (source target : RawExpr)
+    (hs : exprPotential w source = 0) (ht : exprPotential w target = 0)
+    (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (copy : List RawStmt)
+    (h : (((sliceElementCopy E ws source target).run sc).run st).run m =
+      .ok ((copy, st'), m')) :
+    exprPotentials w (copy.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) = 0 := by
+  have keep : ElabControlProof.Obs (sliceElementCopy E ws source target)
+      (fun out => exprPotentials w (out.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) = 0) := by
+    unfold sliceElementCopy
+    split
+    · apply ElabControlProof.obs_pure
+      simp [RawStmt.flatMapDeep, RawStmt.exprs, exprPotentials, hs, ht]
+    · apply ElabControlProof.obs_any
+      intro row
+      apply ElabControlProof.obs_any
+      intro idx
+      apply ElabControlProof.obs_pure
+      simp [RawStmt.flatMapDeep, RawStmt.exprs, RawLoopSpec.exprs,
+        exprPotentials, exprPotential, ha, hu, hlt, had, hs, ht]
+    · exact ElabControlProof.obs_throw
+  exact keep sc st m copy st' m' h
+
+/-- Compose real raw-view opening with the production element-copy arguments.
+The returned length and every expression in the copy have zero potential;
+the opening prelude, wrapper loop credit and strict decrease remain separate. -/
+theorem raw_sliceElementCopy_potential_zero [FreshNames] (w : ExprWeights)
+    (ha : w.atom = 0) (hu : w.unary = 0) (hsub : w.binary .sub = 0)
+    (hlt : w.binary .lt = 0) (had : w.binary .add = 0)
+    (t : String) (b lo hi : RawExpr) (v : SliceView) (pre : List RawStmt)
+    (hopen : inlineSliceOpen t (.call "#sliceRaw" [b, lo, hi]) = .ok (v, pre))
+    (E : Ty) (ws : List (String × Nat)) (j r : String)
+    (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (copy : List RawStmt)
+    (hcopy : (((sliceElementCopy E ws (.index (.name v.base) (sliceAdd v.off (.name j)))
+      (.index (.name r) (.name j))).run sc).run st).run m = .ok ((copy, st'), m')) :
+    exprPotentials w (copy.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) = 0 ∧
+      exprPotential w v.len = 0 := by
+  obtain ⟨hoff, _, hlen⟩ := inlineSliceOpen_raw_potential_zero w ha hu hsub
+    t b lo hi v pre hopen
+  have hadd := sliceAdd_potential_zero w ha had v.off (.name j) hoff ha
+  refine ⟨sliceElementCopy_potential_zero w ha hu hlt had E ws _ _ ?_ ?_
+    sc st st' m m' copy hcopy, hlen⟩
+  · simp [exprPotential, hu, ha, hadd]
+  · simp [exprPotential, hu, ha]
+
 end Solidity.ElabV3

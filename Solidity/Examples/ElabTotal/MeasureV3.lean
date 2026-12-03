@@ -726,4 +726,28 @@ example (t : String) (b i j : RawExpr) (v : SliceView) (pre : List RawStmt)
   refine ⟨rfl, rfl, ?_⟩
   exact ElabV3.inlineSliceOpen_raw_potential_zero _ rfl rfl rfl t b i j v pre h
 
+
+/-- The fixed-primitive-row branch includes its nested copy loop in the
+zero-expression-credit result. Fresh names, reached scope, state and memo are
+arbitrary. This remains a successful-run instance, not a strict rank decrease. -/
+example [FreshNames] (t : String) (b lo hi : RawExpr) (v : SliceView)
+    (pre : List RawStmt)
+    (hopen : inlineSliceOpen t (.call "#sliceRaw" [b, lo, hi]) = .ok (v, pre))
+    (p : PrimTy) (n : Nat) (ws : List (String × Nat)) (j r : String)
+    (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (copy : List RawStmt)
+    (hcopy : (((sliceElementCopy (.ref (.fixed (.prim p) n)) ws
+      (.index (.name v.base) (sliceAdd v.off (.name j)))
+      (.index (.name r) (.name j))).run sc).run st).run m = .ok ((copy, st'), m')) :
+    let w : ElabV3.ExprWeights :=
+      { atom := 0, unary := 0, binary := fun op => if op == .pow then 1 else 0,
+        ternary := 0, assignment := 0, compound := fun op => if op == .pow then 1 else 0,
+        call := fun f => if f == "#sliceCopy" then 1 else 0, named := 0, tuple := 0 }
+    ElabV3.exprPotential w (.binop .pow (.num 2) (.num 3)) = 1 ∧
+      ElabV3.exprPotentials w (copy.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) = 0 ∧
+      ElabV3.exprPotential w v.len = 0 := by
+  dsimp only
+  refine ⟨rfl, ?_⟩
+  exact ElabV3.raw_sliceElementCopy_potential_zero _ rfl rfl rfl rfl rfl
+    t b lo hi v pre hopen (.ref (.fixed (.prim p) n)) ws j r sc st st' m m' copy hcopy
+
 end Solidity.Examples.ElabTotalMeasureV3
