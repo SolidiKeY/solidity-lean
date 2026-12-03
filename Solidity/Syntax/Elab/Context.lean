@@ -2376,4 +2376,92 @@ def MLoc.indexFree {Γ : Ctx} : {T : Ty} → MLoc C Γ T → Bool
   | _, .index .. => false
 end
 
+/-! ## Indexed recursive frames, version 2
+
+These carriers retain the contract and frame indices instead of recovering
+them through the opaque legacy accessor. Erasure below exposes the stored
+payload; it supplies no equation for `RecThunk.get`. -/
+
+/-- A lazy recursive body at its actual contract and frame. -/
+structure RecThunkV2 (C : Contract) (F : Ctx) where
+  thunk : Unit → Prog C F F
+
+/-- Read the stored thunk without evaluating its body. -/
+def RecThunkV2.get {C : Contract} {F : Ctx} (r : RecThunkV2 C F) :
+    Unit → Prog C F F := r.thunk
+
+/-- Transport only the frame index; the contract stays fixed. -/
+def RecThunkV2.castFrame {C : Contract} {G F : Ctx} (h : G = F)
+    (r : RecThunkV2 C G) : RecThunkV2 C F := h ▸ r
+
+/-- Forget indices by retaining them beside the exact typed payload. -/
+def RecThunkV2.toLegacy {C : Contract} {F : Ctx} (r : RecThunkV2 C F) : RecThunk :=
+  ⟨C, F, r.thunk⟩
+
+/-- A recursive call reads exactly the supplied lazy body. -/
+theorem RecThunkV2.get_mk {C : Contract} {F : Ctx} (t : Unit → Prog C F F) :
+    (RecThunkV2.mk t).get = t := rfl
+
+/-- Keeping a recursive call's frame requires no transport. -/
+theorem RecThunkV2.castFrame_rfl {C : Contract} {F : Ctx} (r : RecThunkV2 C F) :
+    r.castFrame rfl = r := rfl
+
+/-- Two successive frame identifications preserve the same recursive body. -/
+theorem RecThunkV2.castFrame_trans {C : Contract} {F G H : Ctx}
+    (r : RecThunkV2 C F) (h : F = G) (k : G = H) :
+    (r.castFrame h).castFrame k = r.castFrame (h.trans k) := by
+  cases h
+  cases k
+  rfl
+
+/-- Erasure retains a recursive body's actual contract. -/
+theorem RecThunkV2.toLegacy_ctr {C : Contract} {F : Ctx} (r : RecThunkV2 C F) :
+    r.toLegacy.ctr = C := rfl
+
+/-- Erasure retains a recursive body's actual frame. -/
+theorem RecThunkV2.toLegacy_frame {C : Contract} {F : Ctx} (r : RecThunkV2 C F) :
+    r.toLegacy.frame = F := rfl
+
+/-- Erasure retains the payload, independently of the opaque legacy getter. -/
+theorem RecThunkV2.toLegacy_thunk {C : Contract} {F : Ctx} (r : RecThunkV2 C F) :
+    r.toLegacy.thunk = r.get := rfl
+
+/-- Recursive frame metadata with the current contract retained in its type. -/
+structure RecFrameV2 (C : Contract) where
+  name : String
+  params : List Var
+  rets : List Var
+  depth : Nat
+  frame : Ctx
+  below : RecThunkV2 C frame
+
+/-- Erase a frame while retaining all metadata and its typed payload. -/
+def RecFrameV2.toLegacy {C : Contract} (rf : RecFrameV2 C) : RecFrame :=
+  { name := rf.name, params := rf.params, rets := rf.rets, depth := rf.depth,
+    below := rf.below.toLegacy }
+
+/-- The legacy Boolean frame guard tests precisely the transported index. -/
+theorem RecFrameV2.frame_guard {C : Contract} (rf : RecFrameV2 C) (F : Ctx) :
+    (rf.toLegacy.below.frame == F) = true ↔ rf.frame = F := by
+  exact beq_iff_eq
+
+/-- A recursive-site lookup preserves the existing frame mismatch error.
+There is no contract test: the contract is already the carrier's index. -/
+def RecFrameV2.getAt {C : Contract} (f : String) (rf : RecFrameV2 C) (F : Ctx) :
+    Except String (Unit → Prog C F F) :=
+  if h : rf.frame = F then .ok ((rf.below.castFrame h).get)
+  else .error s!"internal: {f}'s recursive frame has another context"
+
+/-- Matching frames return the transported thunk, still unevaluated. -/
+theorem RecFrameV2.getAt_eq {C : Contract} (f : String) (rf : RecFrameV2 C)
+    (F : Ctx) (h : rf.frame = F) :
+    rf.getAt f F = .ok ((rf.below.castFrame h).get) := by
+  simp only [getAt, h, dite_true]
+
+/-- A mismatching frame returns exactly the existing refusal string. -/
+theorem RecFrameV2.getAt_ne {C : Contract} (f : String) (rf : RecFrameV2 C)
+    (F : Ctx) (h : rf.frame ≠ F) :
+    rf.getAt f F = .error s!"internal: {f}'s recursive frame has another context" := by
+  simp only [getAt, h, dite_false]
+
 end Solidity
