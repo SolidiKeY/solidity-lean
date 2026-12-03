@@ -74,5 +74,5 @@ import Solidity.Goals.OffCriticalPath
 
 #goal_pin Solidity.Goals.opcodeEvalUniversal "H503" gp_bytes 187 40 184 110 41 177 150 77 89 165 207 55 175 148 200 18
   59 12 129 166 102 93 94 28 163 212 31 51 193 218 60 203 end gp_fuel 96
-#goal_pin Solidity.Goals.loweringKernelTotal "H503" gp_bytes 153 170 107 165 212 121 194 66 21 120 73 191 134 57 154 249
-  159 178 97 86 191 67 107 104 96 154 57 83 65 189 45 208 end gp_fuel 96
+#goal_pin Solidity.Goals.loweringKernelTotal "H503" gp_bytes 80 206 194 94 174 208 137 188 173 59 29 49 106 217 174 124
+  200 17 117 33 106 25 170 0 211 129 174 120 70 193 177 206 end gp_fuel 96
