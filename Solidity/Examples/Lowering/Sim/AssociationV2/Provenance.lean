@@ -231,6 +231,61 @@ private def compiledCacheProbe (C other : Contract) : Except String Bool := do
 #guard_msgs in
 #eval compiledCacheProbe C0 { vars := [("different-contract", .prim .bool)] }
 
+/-- Finite production-path control. A miss computes and caches the callback's
+body; a later hit must bypass a failing callback. This observes compiled cache
+behavior, not a universal correctness theorem for its unsafe representation. -/
+private def compiledInlinedBodyProbe (C : Contract) : Except String Bool := do
+  let caller : ECtx := [("caller", .val .bool)]
+  let frame : ECtx := [("frame", .val .bool)]
+  let hitCaller : ECtx := [("hit-caller", .val .bool)]
+  let decl : FunDecl := { params := [], body := [] }
+  let scope := [("probe", decl)]
+  let key := calleeKey "inline-probe" false outer
+  let exactBody : SProg C → Bool := fun P => match P with
+    | [s] => s.Γ == [] && s.Γ' == [] && isRevertBody P
+    | _ => false
+  let good : ElabRec C := { (default : ElabRec C) with
+    elabStmtsP := fun raw sc st memo =>
+      if raw.isEmpty && st == (frame, 50) && sc.funs.map Prod.fst == scope.map Prod.fst &&
+          !sc.top && !sc.selfFrame && !sc.unchecked &&
+          sc.inlined == (50, 50) :: outer.inlined &&
+          memo.starts == callerMemo.starts && memo.bodies.isEmpty then
+        .ok (([.of [] .revert], (frame, 7)),
+          { memo with starts := ("callback", 3) :: memo.starts })
+      else .error "incorrect inline frame" }
+  let bad : ElabRec C := { (default : ElabRec C) with
+    elabStmtsP := fun _ => throw "cache callback reached" }
+  let run := fun rc f shared start =>
+    inlinedBody C rc f decl [] shared false false scope start caller frame
+  let ((body, afterMiss), memo) ← run good "inline-probe" true 50
+    outer (caller, 50) callerMemo
+  let ((cached, afterRead), readMemo) ← CallMemo.body? C key 50 outer afterMiss memo
+  let ((hit, afterHit), hitMemo) ← run bad "inline-probe" true 50
+    outer (hitCaller, 91) memo
+  let ((hitCached, afterHitRead), hitReadMemo) ←
+    CallMemo.body? C key 50 outer afterHit hitMemo
+  let cachedOK := fun value => match value with
+    | some (P, k) => exactBody P && k == 7
+    | none => false
+  let memoOK := fun (m : CallMemo) =>
+    m.starts == ("callback", 3) :: callerMemo.starts &&
+    m.bodies.map Prod.fst == [(key, 50)]
+  let fails := fun result => match result with
+    | .error e => e == "cache callback reached"
+    | .ok _ => false
+  pure (exactBody body && afterMiss == (caller, 7) && memoOK memo &&
+    cachedOK cached && afterRead == afterMiss && memoOK readMemo &&
+    exactBody hit && afterHit == (hitCaller, 7) && memoOK hitMemo &&
+    cachedOK hitCached && afterHitRead == afterHit && memoOK hitReadMemo &&
+    fails (run bad "inline-probe" true 51 outer (caller, 91) memo) &&
+    fails (run bad "other-inline-probe" true 50 outer (caller, 91) memo) &&
+    fails (run bad "inline-probe" false 50 outer (caller, 91) memo) &&
+    fails (run bad "inline-probe" true 50 outer (caller, 91) callerMemo))
+
+/-- info: Except.ok true -/
+#guard_msgs in
+#eval compiledInlinedBodyProbe C0
+
 private def linkedC : Contract :=
   { C0 with
     funs := [("f", {
