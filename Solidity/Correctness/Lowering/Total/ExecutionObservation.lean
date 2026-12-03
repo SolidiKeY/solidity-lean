@@ -881,4 +881,55 @@ theorem execute_refusal_iff_segmentTrace (a : Input) (e : Env a) (n : Nat)
   · intro trace
     exact trace.sound
 
+/-- Syntax-only lookup of a segment annotation, preserving its typing context,
+label and exact guard. A successful lookup alone does not assert reachability. -/
+def segmentAnnotationAt {E R M k Γ Δ}
+    (code : LoopExhaustionReference.Items E R M k Γ Δ) :
+    List Nat → Option (Σ ctx : Source.RCtx, String × Source.RExpr E ctx .bool) :=
+  match code with
+  | .legacy _ => fun _ => none
+  | .assume label guard rest => fun path =>
+    match path with
+    | [] => some ⟨_, label, guard⟩
+    | 0 :: tail => segmentAnnotationAt rest tail
+    | _ => none
+  | .thenLegacy _ rest => fun path =>
+    match path with
+    | 1 :: tail => segmentAnnotationAt rest tail
+    | _ => none
+termination_by structural code
+
+/-- The creating receipt names the precise typed annotation in the original
+segment syntax, at the exact suffix of the root's origin path. -/
+theorem SegmentRefusalTrace.annotation {E R M k Γ Δ} {G : Source.Glob E} {F : Source.Fr}
+    {nps : Nat} {ph : Option (Source.Ph E)} {plan : Source.FailureExecution.RuntimePlan}
+    {known : Bool} {n : Nat} {code : LoopExhaustionReference.Items E R M k Γ Δ}
+    {locals : Source.Locals E.layout Γ} {state : Source.Locals E.layout [] × Source.St E}
+    {path : List Nat} {receipt finalState}
+    (trace : SegmentRefusalTrace G F nps ph plan known n code locals state path receipt finalState) :
+    ∃ trail, receipt.origin.path = path ++ trail ∧
+      segmentAnnotationAt code trail = some ⟨receipt.ctx, receipt.origin.label, receipt.guard⟩ := by
+  induction trace with
+  | leaf failed => exact ⟨[], by simp, rfl⟩
+  | guard accepted child ih =>
+    obtain ⟨trail, origin, site⟩ := ih
+    refine ⟨0 :: trail, ?_, site⟩
+    simpa only [List.append_assoc, List.singleton_append] using origin
+  | legacy completed child ih =>
+    obtain ⟨trail, origin, site⟩ := ih
+    refine ⟨1 :: trail, ?_, site⟩
+    simpa only [List.append_assoc, List.singleton_append] using origin
+
+/-- Every actual boundary refusal identifies its exact Source annotation.
+Neither target execution nor a convenient association premise selects the site. -/
+theorem execute_refusal_annotation (a : Input) (e : Env a) (n : Nat)
+    (receipt : LoopExhaustionReference.Refusal a.env)
+    (finalState : Source.Locals a.env.layout [] × Source.St a.env)
+    (refused : execute a e n = (.error (.refused receipt), finalState)) :
+    segmentAnnotationAt a.items receipt.origin.path =
+      some ⟨receipt.ctx, receipt.origin.label, receipt.guard⟩ := by
+  have trace := (execute_refusal_iff_segmentTrace a e n receipt finalState).mp refused
+  obtain ⟨trail, origin, site⟩ := trace.annotation
+  simpa only [List.nil_append] using origin ▸ site
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
