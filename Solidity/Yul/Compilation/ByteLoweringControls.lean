@@ -39,8 +39,8 @@ example : stackBound byteExpansion (6 :: dirty :: List.replicate 1019 (9 : Word)
 example : ∃ p, (lowerAssign ⟨1, by decide⟩
     (lowerByte (lowerLocal (n := 2) ⟨0, by decide⟩) (lowerLiteral dirty))).code 1 = some p ∧
     run p [100, 6, 700, 77, 88] = some [100, 6, 1, 77, 88] :=
-  ⟨_, rfl, ((lowerAssign ⟨1, by decide⟩ (lowerByte (lowerLocal (n := 2) ⟨0, by decide⟩)
-    (lowerLiteral dirty))).correct 1 _ rfl #v[6, 700] #v[100] [77, 88]).trans (by decide +kernel)⟩
+  ⟨_, rfl, (lowerAssign (1 : Fin 2) (lowerByte (lowerLocal (n := 2) (0 : Fin 2))
+    (lowerLiteral dirty))).correct 1 _ rfl #v[6, 700] #v[100] [77, 88]⟩
 
 /-- BYTE nested under arithmetic runs under an already evaluated right operand. -/
 example : ∃ p, (lowerBinary selectAdd
