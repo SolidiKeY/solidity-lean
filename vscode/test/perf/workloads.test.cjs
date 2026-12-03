@@ -18,7 +18,7 @@ async function record(f){
   const {compileFixture}=await import('../../../scripts/solc-ast.mjs');
   const compiled=compileFixture({args:['--source',f.source,'--out',path.join(f.root,'compiler.json'),'--no-wrapper','--project-root',f.root],analysisOnly:true,quiet:true});
   const index=language.index(f.text,compiled.rawAst,{asts:compiled.rawAsts,files:compiled.project.files,uri:pathToFileURL(f.source).href});
-  const ref=n=>{const o=index.origins.get(n),rel=path.relative(f.root,require('node:url').fileURLToPath(o.uri)).split(path.sep).join('/');return {source:rel.startsWith('vscode/test/perf/')?{root:'baseline',path:rel.slice('vscode/test/perf/'.length)}:{root:'workload',path:rel.slice('vscode/test/editor-workloads/'.length)},sha256:sha256(o.text),id:n.id,src:n.src,nameSrc:n.nameLocation??null,range:index.nodeRange(n),nameRange:index.nameRange(n)};};
+  const ref=n=>{const o=index.origins.get(n),rel=path.relative(f.root,require('node:url').fileURLToPath(o.uri)).split(path.sep).join('/');return {source:rel.startsWith('vscode/test/perf/')?{root:'baseline',path:rel.slice('vscode/test/perf/'.length)}:{root:'workload',path:rel.slice('vscode/test/editor-workloads/'.length)},sha256:sha256(o.text),id:n.id,src:n.src,nameSrc:n.nodeType==='FunctionCall'?(n.expression.memberLocation??n.expression.nameLocation??n.expression.src):(n.nameLocation??null),range:index.nodeRange(n),nameRange:index.nameRange(n.nodeType==='FunctionCall'?n.expression:n)};};
   const fn=index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='scenario'),original=index.allNodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='set');
   const call=index.nodes.find(n=>n.nodeType==='FunctionCall'&&n.expression?.referencedDeclaration===fn.id),operation=index.nodes.find(n=>n.nodeType==='FunctionCall'&&n.expression?.referencedDeclaration===original.id);
   const base=loadManifest(f.perf).inputs.find(e=>e.input===input);
@@ -51,7 +51,7 @@ test('catalog refuses duplicate/unknown records, altered baseline identity, path
 });
 test('compiler identities, overloads, UTF-8/UTF-16 spans, URI, dataflow and missing bodies fail closed',async t=>{
   const f=fixture(t),r=await record(f);
-  for(const mutate of [x=>x.scenario.definition.id++,x=>x.scenario.definition.src='0:1:0',x=>x.scenario.definition.range.start.character++,x=>x.scenario.definition.nameSrc='0:1:0',x=>x.scenario.signature='scenario(bool)',x=>x.originalCalleeRefs[0].signature='set(bool)',x=>x.originalCalleeRefs[0].contract='Other',x=>x.originalCalleeRefs[0].argumentIndex=1,x=>x.originalCalleeRefs[0].scenarioParameter=x.scenario.definition,x=>x.scenario.call.sha256='0'.repeat(64)]){
+  for(const mutate of [x=>x.scenario.definition.id++,x=>x.scenario.definition.src='0:1:0',x=>x.scenario.definition.range.start.character++,x=>x.scenario.definition.nameSrc='0:1:0',x=>x.scenario.call.nameRange.start.character++,x=>x.originalCalleeRefs[0].call.nameSrc='0:1:0',x=>x.scenario.signature='scenario(bool)',x=>x.originalCalleeRefs[0].signature='set(bool)',x=>x.originalCalleeRefs[0].contract='Other',x=>x.originalCalleeRefs[0].argumentIndex=1,x=>x.originalCalleeRefs[0].scenarioParameter=x.scenario.definition,x=>x.scenario.call.sha256='0'.repeat(64)]){
     const bad=structuredClone(r.row);mutate(bad);assert.throws(()=>bindWorkload(selection(f,bad),r.index));
   }
   const s=selection(f,r.row),origin=r.index.origins.get(r.fn),old=origin.uri;origin.uri='file:///substitution.sol';assert.throws(()=>bindWorkload(s,r.index),/closure substitution|URI/);origin.uri=old;

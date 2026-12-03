@@ -119,9 +119,11 @@ function resolveNode(index,reference,closure){
   assert.equal(origin.text,source.text,'compiled source snapshot mismatch');
   assert.equal(corpus.sha256(Buffer.from(origin.text)),reference.sha256,'compiled source hash mismatch');
   assert.equal(node.src,reference.src,'stale compiler byte span');
-  assert.equal(node.nameLocation??null,reference.nameSrc,'stale declaration name byte span');
+  const named=node.nodeType==='FunctionCall'?node.expression:node;
+  const nameSrc=node.nodeType==='FunctionCall'?(named.memberLocation??named.nameLocation??named.src):(node.nameLocation??null);
+  assert.equal(nameSrc,reference.nameSrc,'stale declaration/call name byte span');
   assert.deepEqual(index.nodeRange(node),reference.range,'stale UTF-16 range');
-  assert.deepEqual(index.nameRange(node),reference.nameRange,'stale UTF-16 name range');
+  assert.deepEqual(index.nameRange(named),reference.nameRange,'stale UTF-16 name range');
   assert.ok(reference.range&&reference.nameRange,'missing source ranges');return node;
 }
 // Conservative body-use check: a guard or identity return is not an operation.
