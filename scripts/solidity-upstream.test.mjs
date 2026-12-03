@@ -1,9 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseFixture,withPreamble,evmCompatible,diagnosticLines,semanticVectors,partition,runtimePipelines,combineVariants,revertBytes,verifySnapshot} from './solidity-upstream.mjs';
+import {parseFixture,withPreamble,evmCompatible,diagnosticLines,semanticVectors,partition,runtimePipelines,combineVariants,revertBytes,verifySnapshot,createSnapshotExternalSourceReader} from './solidity-upstream.mjs';
 import {mergeRetry,compatible,mergeDirectories} from './merge-solidity-upstream-retries.mjs';
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
-import {join} from 'node:path';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,symlinkSync,renameSync} from 'node:fs';
+import {join,posix} from 'node:path';
+import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
@@ -324,4 +325,155 @@ test('retries preserve every runtime adapter and payment reference identity',()=
     assert.throws(()=>compatible({[key]:'original'},{[key]:'changed'}),new RegExp(key));
     assert.throws(()=>compatible({[key]:'present'},{}),new RegExp(key));
   }
+});
+
+
+const externalSha = bytes => createHash('sha256').update(bytes).digest('hex');
+function externalResult(bytes, member='deps/content.sol') {
+  return {bytes, member, byteLength:bytes.length, sha256:externalSha(bytes)};
+}
+function externalFixtureTree() {
+  const directory=mkdtempSync(join(tmpdir(),'upstream-external-'));
+  const entries=[['cases/main.sol',Buffer.from('fixture')],['cases/deps/content.sol',Buffer.from('contract E {}')]];
+  for(const [member,bytes] of entries){mkdirSync(join(directory,posix.dirname(member)),{recursive:true});writeFileSync(join(directory,member),bytes);}
+  const manifest={files:entries.map(([path,bytes])=>({path,bytes:bytes.length,sha256:externalSha(bytes)}))};
+  return {directory,manifest};
+}
+
+test('ExternalSource is explicit opt-in and preserves source bytes, names, main source and metadata',()=>{
+  const bytes=Buffer.from('\ufeff// ----\ncontract E {}'); // BOM, marker-like content, no final newline
+  const observed=[];
+  const reader=request=>{observed.push(request);return externalResult(bytes);};
+  const lines=['==== Source: Main.sol ====','contract Main {}',
+    '==== ExternalSource: /logical//../E.sol = deps/content=part.sol ====',
+    '// ====','// compileViaYul: true','// ----','// f() -> 3','// gas legacy: 44','//'];
+  const text=lines.join('\n')+'\n';
+  for(const options of [undefined,{}, {readExternalSource:true}])
+    assert.throws(()=>parseFixture(text,options),/external-source fixture needs upstream filesystem callback/);
+  const plain=parseFixture('contract Main {}\n');
+  assert.deepEqual(Object.keys(plain),['sources','settings','expectations','mainSource']);
+  const parsed=parseFixture(text,{readExternalSource:reader});
+  assert.deepEqual(observed,[{sourceName:'/logical//../E.sol',target:'deps/content=part.sol',lineNumber:3}]);
+  assert.equal(parsed.mainSource,'Main.sol');
+  assert.equal(parsed.sources.get('Main.sol'),'contract Main {}\n');
+  assert.equal(parsed.sources.get('/logical//../E.sol'),bytes.toString('utf8'));
+  assert.deepEqual(parsed.settings,{compileViaYul:'true'});
+  assert.deepEqual(parsed.expectations,['f() -> 3','gas legacy: 44','']);
+  assert.deepEqual(parsed.externalSources.get('/logical//../E.sol'),
+    {target:'deps/content=part.sol',member:'deps/content.sol',sha256:externalSha(bytes),byteLength:bytes.length});
+  const names=['./a.sol','../b.sol','C/////c.sol','C/../////D/d.sol','__proto__'];
+  const result=parseFixture(names.map(name=>`==== ExternalSource: ${name} = dep.sol ====\n`).join(''),{readExternalSource:reader});
+  assert.deepEqual([...result.externalSources.keys()],names);
+  assert.equal(result.mainSource,'');
+});
+
+test('ExternalSource malformed headers, duplicates and callback identity failures are explicit',()=>{
+  const ok={readExternalSource:()=>externalResult(Buffer.from('contract E {}'))};
+  for(const text of ['==== ExternalSource: = dep.sol ====\n','==== ExternalSource: name = ====\n','==== ExternalSource: name'])
+    assert.throws(()=>parseFixture(text,ok),e=>e.code==='EXTERNAL_SOURCE_DIRECTIVE');
+  for(const target of ['/absolute.sol','//server/share','\\\\server\\share','C:\\absolute.sol','C:relative.sol'])
+    assert.throws(()=>parseFixture(`==== ExternalSource: logical = ${target} ====\n`,ok),e=>e.code==='EXTERNAL_SOURCE_PATH');
+  for(const text of [
+    '==== ExternalSource: E = a ====\n==== ExternalSource: E = b ====\n',
+    '==== Source: E ====\ncontract E {}\n==== ExternalSource: E = b ====\n',
+    '==== ExternalSource: E = a ====\n==== Source: E ====\ncontract E {}\n'])
+    assert.throws(()=>parseFixture(text,ok),/duplicate source/);
+  const text='==== ExternalSource: E = a ====\n';
+  for(const result of [null,{...externalResult(Buffer.from('x')),bytes:'x'},
+    {...externalResult(Buffer.from('x')),byteLength:2},{...externalResult(Buffer.from('x')),sha256:'0'.repeat(64)},
+    {...externalResult(Buffer.from('x')),member:''}])
+    assert.throws(()=>parseFixture(text,{readExternalSource:()=>result}),e=>e.code==='EXTERNAL_SOURCE_IDENTITY');
+  assert.throws(()=>parseFixture(text,{readExternalSource:()=>externalResult(Buffer.from([0xc3,0x28]))}),
+    e=>e.code==='EXTERNAL_SOURCE_UTF8');
+});
+
+test('snapshot reader binds immutable manifest identities and rejects missing, escaped and drifted files',()=>{
+  const tree=externalFixtureTree();
+  try {
+    const reader=createSnapshotExternalSourceReader(tree,'cases/main.sol');
+    const request={sourceName:'../logical.sol',target:'deps//content.sol',lineNumber:1};
+    const good=reader(request);
+    assert.equal(good.member,'cases/deps/content.sol');
+    assert.equal(good.bytes.toString(),'contract E {}');
+    assert.throws(()=>reader({...request,target:'../../../outside.sol'}),e=>e.code==='EXTERNAL_SOURCE_PATH');
+    assert.throws(()=>reader({...request,target:'absent.sol'}),e=>e.code==='EXTERNAL_SOURCE_MEMBERSHIP');
+    assert.throws(()=>createSnapshotExternalSourceReader(tree,'absent.sol'),e=>e.code==='EXTERNAL_SOURCE_MANIFEST');
+    const target=join(tree.directory,good.member);
+    writeFileSync(target,'contract X {}'); // same length, different hash
+    tree.manifest.files[1].sha256=externalSha(Buffer.from('contract X {}'));
+    assert.throws(()=>reader(request),e=>e.code==='EXTERNAL_SOURCE_IDENTITY');
+    writeFileSync(target,'short');
+    assert.throws(()=>reader(request),e=>e.code==='EXTERNAL_SOURCE_IDENTITY');
+    rmSync(target);
+    assert.throws(()=>reader(request),e=>e.code==='EXTERNAL_SOURCE_READ');
+  } finally {rmSync(tree.directory,{recursive:true,force:true});}
+});
+
+test('snapshot reader rejects final/ancestor symlinks, nonregular targets and invalid UTF-8',()=>{
+  const tree=externalFixtureTree();
+  try {
+    const reader=createSnapshotExternalSourceReader(tree,'cases/main.sol');
+    const request={sourceName:'E',target:'deps/content.sol',lineNumber:1};
+    const target=join(tree.directory,'cases/deps/content.sol');
+    const original=readFileSync(target);rmSync(target);writeFileSync(join(tree.directory,'copy.sol'),original);
+    symlinkSync(join(tree.directory,'copy.sol'),target);
+    assert.throws(()=>reader(request),e=>e.code==='EXTERNAL_SOURCE_PATH');
+    rmSync(target);mkdirSync(target);
+    assert.throws(()=>reader(request),e=>e.code==='EXTERNAL_SOURCE_PATH');
+    rmSync(target,{recursive:true});writeFileSync(target,original);
+    renameSync(join(tree.directory,'cases/deps'),join(tree.directory,'moved'));
+    symlinkSync(join(tree.directory,'moved'),join(tree.directory,'cases/deps'),'dir');
+    assert.throws(()=>reader(request),e=>e.code==='EXTERNAL_SOURCE_PATH');
+    rmSync(join(tree.directory,'cases/deps'));renameSync(join(tree.directory,'moved'),join(tree.directory,'cases/deps'));
+    const invalid=Buffer.from([0xc3,0x28]);writeFileSync(target,invalid);
+    tree.manifest.files[1]={path:'cases/deps/content.sol',bytes:invalid.length,sha256:externalSha(invalid)};
+    assert.throws(()=>createSnapshotExternalSourceReader(tree,'cases/main.sol')(request),e=>e.code==='EXTERNAL_SOURCE_UTF8');
+  } finally {rmSync(tree.directory,{recursive:true,force:true});}
+});
+
+test('all selected frozen ExternalSource fixtures retain every dependency and original oracle',()=>{
+  const temp=mkdtempSync(join(tmpdir(),'upstream-external-frozen-'));
+  try {
+    const snapshot=verifySnapshot(join(temp,'snapshot'));
+    const seen=new Set();let fixtures=0,references=0;
+    for(const entry of snapshot.manifest.files) {
+      if(!entry.path.startsWith('test/libsolidity/semanticTests/') || !entry.path.endsWith('.sol'))continue;
+      const text=readFileSync(join(snapshot.directory,entry.path),'utf8');
+      if(!text.includes('==== ExternalSource:'))continue;
+      fixtures++;
+      const parsed=parseFixture(text,{readExternalSource:createSnapshotExternalSourceReader(snapshot,entry.path)});
+      const inline=parseFixture(text.split('\n').filter(line=>!line.startsWith('==== ExternalSource:')).join('\n'));
+      assert.equal(parsed.mainSource,inline.mainSource);
+      assert.deepEqual(parsed.settings,inline.settings);assert.deepEqual(parsed.expectations,inline.expectations);
+      for(const [name,source] of inline.sources)assert.equal(parsed.sources.get(name),source);
+      const directives=text.split('\n').filter(line=>line.startsWith('==== ExternalSource:'));
+      assert.equal(parsed.externalSources.size,directives.length);
+      for(const directive of directives) {
+        const payload=directive.slice('==== ExternalSource:'.length,-4).trim(),eq=payload.indexOf('=');
+        const name=(eq<0?payload:payload.slice(0,eq)).trim(),target=(eq<0?payload:payload.slice(eq+1)).trim();
+        const member=posix.normalize(posix.join(posix.dirname(entry.path),target));
+        const bytes=readFileSync(join(snapshot.directory,member));
+        const pin=snapshot.manifest.files.find(file=>file.path===member);
+        assert.ok(pin);assert.equal(pin.sha256,externalSha(bytes));assert.equal(pin.bytes,bytes.length);
+        assert.deepEqual(parsed.externalSources.get(name),{target,member,sha256:pin.sha256,byteLength:pin.bytes});
+        assert.equal(parsed.sources.get(name),new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes));
+        references++;seen.add(member);
+      }
+      assert.equal(parsed.sources.size,inline.sources.size+parsed.externalSources.size);
+    }
+    assert.equal(fixtures,15);assert.equal(references,36);assert.equal(seen.size,27);
+  } finally {rmSync(temp,{recursive:true,force:true});}
+});
+
+
+test('snapshot reader remains bound to its verified root after directory replacement',()=>{
+  const tree=externalFixtureTree(),moved=tree.directory+'-moved';
+  try {
+    const reader=createSnapshotExternalSourceReader(tree,'cases/main.sol');
+    const request={sourceName:'E',target:'deps/content.sol',lineNumber:1};
+    renameSync(tree.directory,moved);mkdirSync(tree.directory);
+    assert.throws(()=>reader(request),e=>e.code==='EXTERNAL_SOURCE_IDENTITY');
+    rmSync(tree.directory,{recursive:true});symlinkSync(moved,tree.directory,'dir');
+    assert.throws(()=>reader(request),e=>e.code==='EXTERNAL_SOURCE_PATH');
+  } finally {rmSync(tree.directory,{recursive:true,force:true});rmSync(moved,{recursive:true,force:true});}
 });

@@ -88,7 +88,8 @@ function stageSeam(overrides={}){
     readFile:file=>{const relative=path.relative(root,file);if(known.has(relative))return fs.readFileSync(file);
       throw new Error('test intentionally lacks source body');},
     loadModule:async url=>{events.push(url);assert.equal(events[0],'checked');
-      return url.endsWith('/scripts/solidity-upstream.mjs')?{verifySnapshot:()=>{},parseFixture}:{suiteSources};},
+      return url.endsWith('/scripts/solidity-upstream.mjs')?{verifySnapshot:directory=>({directory,manifest:{files:[]}}),parseFixture,
+        createSnapshotExternalSourceReader:()=>()=>{throw new Error("test intentionally lacks external source body");}}:{suiteSources};},
     ...overrides}};
 }
 const stageOptions={repoRoot:root,snapshotDirectory:'/unused-u01-source-test-snapshot'};
@@ -98,6 +99,7 @@ test('proposal checker precedes imports; adapter failure retains all other sourc
   seam.options.loadModule=async url=>{if(url.endsWith('/scripts/testsuite-performance.mjs'))throw new Error('adapter failed');return originalLoad(url);};
   const report=await prepareSources(stageOptions,seam.options);
   assert.equal(report.records.length,1705);assert.equal(report.counts.velvet.selected,83);
+  assert.ok(report.records.filter(row=>row.group==="upstream-semantic").every(row=>row.status==="read-error"));
   assert.equal(report.unexpandedGroups[0].expectedSources,83);
   assert.equal(report.errors[0].stage,'approved-velvet-adapter');
   assert.equal(report.accepted,false);assert.equal(report.preparationComplete,false);
@@ -124,7 +126,8 @@ test('midrun adapter drift is a global error and never accepted',async()=>{
 
 test('failed existing proposal check is retained and cannot yield complete preparation',async()=>{
   const seam=stageSeam({checkProposal:()=>{throw new Error('identity check failed');},
-    loadModule:async url=>url.endsWith('/scripts/solidity-upstream.mjs')?{verifySnapshot:()=>{},parseFixture}:{suiteSources}});
+    loadModule:async url=>url.endsWith('/scripts/solidity-upstream.mjs')?{verifySnapshot:directory=>({directory,manifest:{files:[]}}),parseFixture,
+        createSnapshotExternalSourceReader:()=>()=>{throw new Error("test intentionally lacks external source body");}}:{suiteSources}});
   const report=await prepareSources(stageOptions,seam.options);
   assert.equal(report.errors[0].stage,'existing-proposal-identity-check');
   assert.equal(report.records.length,1788);assert.equal(report.accepted,false);assert.equal(report.preparationComplete,false);
@@ -142,4 +145,27 @@ test('report writes are exclusive and preserve existing files, symlinks and hard
     assert.throws(()=>writePreparationReport(fresh,{accepted:true}),{code:'EEXIST'});
     assert.deepEqual(JSON.parse(fs.readFileSync(fresh,'utf8')),{accepted:false});
   }finally{fs.rmSync(directory,{recursive:true,force:true});}
+});
+
+
+test('approved external callback retains dependency identity and raw source bytes',()=>{
+  const bytes=Buffer.from('==== ExternalSource: alias.sol=../dep.sol ====\ncontract C {}\n// ----\n// f() -> 3\n');
+  const dependency=Buffer.from('\ufeffcontract D {}');
+  const selected=selection(bytes,{member:'test/fixture.sol'});
+  let requested;
+  const row=prepareSource(selected,{readBytes:()=>bytes,parseFixture,
+    externalSourceReader:s=>{assert.equal(s.member,selected.member);return request=>{
+      requested=request;return {bytes:dependency,member:'dep.sol',sha256:sha256(dependency),byteLength:dependency.length};
+    };}});
+  assert.equal(row.status,'prepared');
+  assert.deepEqual(requested,{sourceName:'alias.sol',target:'../dep.sol',lineNumber:1});
+  assert.deepEqual(Buffer.from(row.raw.bytesBase64,'base64'),bytes);
+  assert.deepEqual(Buffer.from(row.sourceUnits.find(u=>u.name==='alias.sol').bytesBase64,'base64'),dependency);
+  assert.equal(row.externalSources[0].member,'dep.sol');
+  assert.equal(row.externalSources[0].sha256,sha256(dependency));
+  assert.deepEqual(row.fixtureExpectations,['f() -> 3']);
+  const failed=prepareSource(selected,{readBytes:()=>bytes,parseFixture,
+    externalSourceReader:()=>()=>{throw new Error('dependency drift');}});
+  assert.equal(failed.status,'parse-error');assert.equal(failed.externalSources,null);
+  assert.deepEqual(Buffer.from(failed.raw.bytesBase64,'base64'),bytes);
 });

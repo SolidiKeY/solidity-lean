@@ -25,9 +25,9 @@ function payload(bytes){return {sha256:sha256(bytes),bytes:bytes.length,bytesBas
  * when its parser-derived units normalize the final newline or reject a fixture.
  * expectedHash/expectedBytes bind the proposal or verified snapshot selection.
  */
-export function prepareSource(selection,{readBytes,parseFixture}){
+export function prepareSource(selection,{readBytes,parseFixture,externalSourceReader}){
   const row={...selection,status:'unprepared',raw:null,sourceUnits:null,settings:null,
-    fixtureExpectations:null,mainSource:null,errors:[]};
+    fixtureExpectations:null,mainSource:null,externalSources:null,errors:[]};
   let bytes;
   try{bytes=readBytes(selection);require(Buffer.isBuffer(bytes),'source reader must return bytes');}
   catch(error){row.status='read-error';row.errors.push(failure('read',error));return row;}
@@ -40,19 +40,20 @@ export function prepareSource(selection,{readBytes,parseFixture}){
   try{text=utf8(bytes);}catch(error){row.status='decode-error';row.errors.push(failure('utf8',error));return row;}
   try{
     if(selection.sourceKind==='upstream-fixture'){
-      const parsed=parseFixture(text);
+      const parsed=parseFixture(text,externalSourceReader?{readExternalSource:externalSourceReader(selection)}:{});
       require(parsed.sources instanceof Map,'existing fixture parser must return a source Map');
       row.sourceUnits=[...parsed.sources].map(([name,source])=>({name,...payload(Buffer.from(source,'utf8'))}));
       row.settings=parsed.settings;
       row.fixtureExpectations=parsed.expectations;
       row.mainSource=parsed.mainSource;
+      row.externalSources=parsed.externalSources?[...parsed.externalSources].map(([name,identity])=>({name,...identity})):[];
     }else{
       row.sourceUnits=[{name:selection.unitName,...payload(bytes)}];
       row.settings=null;row.fixtureExpectations=null;row.mainSource=selection.unitName;
     }
     row.status='prepared';
   }catch(error){row.status='parse-error';row.sourceUnits=null;row.settings=null;row.fixtureExpectations=null;
-    row.mainSource=null;row.errors.push(failure('existing-fixture-parser',error));}
+    row.mainSource=null;row.externalSources=null;row.errors.push(failure('existing-fixture-parser',error));}
   return row;
 }
 
@@ -132,8 +133,9 @@ export async function prepareSources({repoRoot=defaultRoot,snapshotDirectory}, {
   catch(error){report.errors.push(failure('existing-proposal-identity-check',error));}
   for(const [name,file] of [['upstream','scripts/solidity-upstream.mjs'],['velvet','scripts/testsuite-performance.mjs']])
     report.adapters[name]={path:file,sha256:sha256(readFile(path.join(root,file)))};
-  const {verifySnapshot,parseFixture}=await loadModule(pathToFileURL(path.join(root,report.adapters.upstream.path)).href);
-  try{verifySnapshot(path.resolve(snapshotDirectory));}
+  const {verifySnapshot,parseFixture,createSnapshotExternalSourceReader}=await loadModule(pathToFileURL(path.join(root,report.adapters.upstream.path)).href);
+  let verifiedSnapshot;
+  try{verifiedSnapshot=verifySnapshot(path.resolve(snapshotDirectory));}
   catch(error){report.errors.push(failure('existing-snapshot-verification',error));}
   const velvet=proposal.groups.find(g=>g.id==='velvet');
   let velvetRows=null;
@@ -156,7 +158,9 @@ export async function prepareSources({repoRoot=defaultRoot,snapshotDirectory}, {
   const selections=selectedSources(proposal,snapshot,velvetRows);
   report.selectedSourceCount=selections.length;
   const generated=new Map((velvetRows??[]).map(row=>[row.name,Buffer.from(row.source,'utf8')]));
-  report.records=prepareSelections(selections,{parseFixture,readBytes:selection=>{
+  report.records=prepareSelections(selections,{parseFixture,
+    externalSourceReader:selection=>createSnapshotExternalSourceReader(verifiedSnapshot,selection.member),
+    readBytes:selection=>{
     if(selection.sourceKind==='approved-velvet-generated')return generated.get(selection.originalFunctionName);
     return readFile(selection.member?path.join(snapshotDirectory,selection.member):path.join(root,selection.path));
   }});
