@@ -74,14 +74,9 @@ theorem savedStages_at {δ ε β : Type} (sc : ElabScope) (st : ECtx × Nat)
         let a ← y; let b ← probe a; g saved savedMemo a b) sc st memo := by
   apply get_bind_at
   apply memo_bind_at
-  apply bind_at
-  · exact hxy
-  · intro a sa ma ha
-    rw [hxy] at ha
-    apply bind_at
-    · rfl
-    · intro b sb mb hb
-      exact hnext a sa ma b sb mb ha hb
+  exact bind_at sc st memo x y _ _ hxy fun a sa ma ha =>
+    bind_at sc sa ma (probe a) (probe a) _ _ rfl fun b sb mb hb =>
+      hnext a sa ma b sb mb (hxy.symm.trans ha) hb
 
 variable (C : Contract) [FreshNames]
 variable {α : Type} [WellFoundedRelation α]
@@ -340,12 +335,6 @@ theorem conditional_reached_at
         · intros
           rfl
     · simp only [hs, Bool.false_eq_true, if_false]
-      apply ctx_bind_at
-      apply ctx_bind_at
-      apply read_bind_at
-      apply ctx_bind_at
-      apply read_bind_at
-      apply ctx_bind_at
       change ((if conditionalEffects C sc st₁.1 a b then _ else _) : ElabM (SProg C × RawExpr))
           sc st₁ memo₁ =
         ((if conditionalEffects C sc st₁.1 a b then _ else _) : ElabM (SProg C × RawExpr)) sc st₁ memo₁
@@ -362,7 +351,6 @@ theorem conditional_reached_at
           apply ctx_bind_at
           apply set_bind_at
           apply restoreMemo_bind_at
-          dsimp only
           cases hty : t.ty with
           | prim p₀ =>
             dsimp only
@@ -394,7 +382,6 @@ theorem conditional_reached_at
                   ⟨capA, stAH, memoAH, stAT, memoAT, hA, hSA, rfl⟩, rfl, rfl⟩
               apply set_bind_at
               apply restoreMemo_bind_at
-              dsimp only
               apply savedStages_at sc st₁ memo₁
                 ((callBodyRec C (ElabV2.cut μ cutoff k)).hoist b) ((callBodyRec C k).hoist b)
                 (fun cap => synthM C cap.2)
@@ -406,7 +393,6 @@ theorem conditional_reached_at
                     ⟨capB, stBH, memoBH, stBT, memoBT, hB, hSB, rfl⟩, rfl, rfl⟩
                 apply set_bind_at
                 apply restoreMemo_bind_at
-                dsimp only
                 apply ite_at
                 · intro hvv
                   have checked : (tA.ty == .ref R && tB.ty == .ref R &&
