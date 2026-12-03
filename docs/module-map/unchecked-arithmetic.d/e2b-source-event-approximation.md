@@ -1,0 +1,1 @@
+| `Source/AssumptionV2/EventApproximation.lean`, `Examples/Source/AssumptionV2EventApproximation.lean` | Refusal-aware Source guards and frames preserve ordered event prefixes when a shorter execution times out, and preserve the complete result and post-state when it does not. The example uses the actual typed Boolean evaluator and resource frame. |
