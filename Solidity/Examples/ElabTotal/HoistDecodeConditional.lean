@@ -87,4 +87,14 @@ example :
   · exact Nat.zero_lt_succ 0
   · cases he
 
+/-- Empty argument lists refuse at either dispatch name without any decrease. -/
+example (f : String) (sc : ElabScope) :
+    Agree sc (hoistDecode C0 full f [])
+      (hoistDecode C0 (ElabV2.cut rank 0 full) f []) := by
+  apply hoistDecode_refusal_cut_agree
+  · intro _ b ty h
+    cases h
+  · intro _ b ty i n h
+    cases h
+
 end Solidity.Examples.ElabTotal.HoistDecodeConditional
