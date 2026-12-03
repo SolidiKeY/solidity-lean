@@ -2466,11 +2466,13 @@ theorem RecFrameV2.getAt_ne {C : Contract} (f : String) (rf : RecFrameV2 C)
 
 /-- Erasing a recursive frame retains all metadata and its exact lazy payload. -/
 example {C : Contract} (rf : RecFrameV2 C) :
-    (rf.toLegacy.name, rf.toLegacy.params, rf.toLegacy.rets, rf.toLegacy.depth) =
+    let erased := RecFrameV2.toLegacy rf
+    (erased.name, erased.params, erased.rets, erased.depth) =
       (rf.name, rf.params, rf.rets, rf.depth) ∧
-    rf.toLegacy.below.ctr = C ∧ rf.toLegacy.below.frame = rf.frame ∧
-    rf.toLegacy.below.thunk = rf.below.get :=
-  ⟨rfl, RecThunkV2.toLegacy_ctr rf.below, RecThunkV2.toLegacy_frame rf.below,
+    erased.below = RecThunkV2.toLegacy rf.below ∧
+    erased.below.ctr = C ∧ erased.below.frame = rf.frame ∧
+    erased.below.thunk = rf.below.get :=
+  ⟨rfl, rfl, RecThunkV2.toLegacy_ctr rf.below, RecThunkV2.toLegacy_frame rf.below,
     RecThunkV2.toLegacy_thunk rf.below⟩
 
 /-- A round trip through another frame retains the function, without forcing it. -/
