@@ -1,0 +1,113 @@
+import Solidity.Source.AssumptionV2.DispatchTraversal
+
+namespace Solidity.Examples.Source.DispatchTraversal.EmptySpecial
+open Solidity.Source Solidity.Source.AssumptionV2 Solidity.Source.AssumptionV2.Traversal
+open Solidity.Roadmap Solidity.Source.EM
+
+/-- `receive() external payable {}` and empty-local fallback enter the exact
+modifier callback, without an initialization action or intermediate update. -/
+theorem empty_run {E} (G : Glob E) (program : Program G.prog) plan
+    (n F path calls input d) (body : RBody E)
+    (skipped : G.pickFn F input = none ∨ input.isEmpty = true)
+    (getter : G.pickGetter F input = none)
+    (special : selectedSpecial (E := E) F input = some d)
+    (payment : ¬ (F.value.val ≠ 0 && !d.specialPayable) = true)
+    (found : G.prog.body d = some body) (locals : body.locals = []) :
+    DispatchStep.run G F n ((family G program plan n).dispatchCalls G program F calls) path input =
+      (do let _ ← (family G program plan n).modifiers F true body
+            (program.body d body found) body.mods (locals ▸ L0 E)
+            ((path ++ [2]) ++ [0]) ((path ++ [2]) ++ [1]) (calls ++ [d])
+          pure []) := by
+  cases picked : G.pickFn F input <;> cases empty : input.isEmpty <;>
+    simp_all [DispatchStep.run, selectedSpecial, Family.dispatchCalls, Family.bodyCall]
+
+/-- Actual recursive refusal from an empty-local special body retains the
+receipt, full initial state, lookup proof, local initialization and both paths. -/
+theorem empty_refusal {E} (G : Glob E) (program : Program G.prog) plan
+    (n F path calls input d) (before : State E []) (body : RBody E) receipt
+    (skipped : G.pickFn F input = none ∨ input.isEmpty = true)
+    (getter : G.pickGetter F input = none)
+    (special : selectedSpecial (E := E) F input = some d)
+    (payment : ¬ (F.value.val ≠ 0 && !d.specialPayable) = true)
+    (found : G.prog.body d = some body) (locals : body.locals = [])
+    (refused : (Config.of (n+1) (.dispatch F path calls input) before).Refused G program plan receipt) :
+    let child := Config.of n (.modifiers F true body (program.body d body found) body.mods
+      (locals ▸ L0 E) ((path ++ [2]) ++ [0]) ((path ++ [2]) ++ [1]) (calls ++ [d])) before
+    DispatchEdge G program (Config.of (n+1) (.dispatch F path calls input) before) child ∧
+      child.Refused G program plan receipt ∧ child.fuel + 1 = n+1 ∧ child.before = before := by
+  change ((DispatchStep.run G F n ((family G program plan n).dispatchCalls G program F calls)
+    path input).run before).1 = _ at refused
+  rw [empty_run G program plan n F path calls input d body skipped getter special payment found locals] at refused
+  rcases bind_origin _ _ before receipt refused with child | ⟨_, after, _, impossible⟩
+  · exact ⟨.emptyBody n F path calls input d before body skipped getter special payment found locals,
+      child, rfl, rfl⟩
+  · cases impossible
+
+/-- Empty calldata selects receive even when fallback is also installed. -/
+theorem receive_priority {E : Env} (F : Fr) (receive fallback : Decl)
+    (present : E.special F.contract .receive = some receive)
+    (other : E.special F.contract .fallback = some fallback) :
+    selectedSpecial (E := E) F [] = some receive := by
+  simp [selectedSpecial, present]
+
+/-- Empty calldata selects fallback when receive is absent. -/
+theorem empty_fallback {E : Env} (F : Fr) (fallback : Decl)
+    (absent : E.special F.contract .receive = none)
+    (present : E.special F.contract .fallback = some fallback) :
+    selectedSpecial (E := E) F [] = some fallback := by
+  simp [selectedSpecial, absent, present]
+
+/-- Nonempty calldata selects fallback regardless of receive availability. -/
+theorem nonempty_fallback {E : Env} (F : Fr) (fallback : Decl) (input : Bytes)
+    (nonempty : input.isEmpty = false)
+    (present : E.special F.contract .fallback = some fallback) :
+    selectedSpecial (E := E) F input = some fallback := by
+  simp [selectedSpecial, nonempty, present]
+
+/-- A nonpayable special function rejects value before any body callback. -/
+theorem payment_rejection {E} (G : Glob E) (F : Fr) n (callbacks : DispatchCalls G)
+    path input d (skipped : G.pickFn F input = none ∨ input.isEmpty = true)
+    (getter : G.pickGetter F input = none)
+    (special : selectedSpecial (E := E) F input = some d)
+    (rejected : (F.value.val ≠ 0 && !d.specialPayable) = true) :
+    DispatchStep.run G F n callbacks path input = AM.halt (.revert []) := by
+  cases picked : G.pickFn F input <;> cases empty : input.isEmpty <;>
+    simp_all [DispatchStep.run, selectedSpecial]
+
+/-- A selected special declaration without a body is a primitive stuck result. -/
+theorem absent_body {E} (G : Glob E) (F : Fr) n (callbacks : DispatchCalls G)
+    path input d (skipped : G.pickFn F input = none ∨ input.isEmpty = true)
+    (getter : G.pickGetter F input = none)
+    (special : selectedSpecial (E := E) F input = some d)
+    (payment : ¬ (F.value.val ≠ 0 && !d.specialPayable) = true)
+    (absent : G.prog.body d = none) :
+    DispatchStep.run G F n callbacks path input =
+      AM.halt (.stuck "special function without a body") := by
+  cases picked : G.pickFn F input <;> cases empty : input.isEmpty <;>
+    simp_all [DispatchStep.run, selectedSpecial]
+
+/-- Unsupported local shapes stop before recursion; calldata locals are a
+separate supported branch, excluded explicitly here rather than rejected. -/
+theorem local_boundary {E} (G : Glob E) (F : Fr) n (callbacks : DispatchCalls G)
+    path input d (body : RBody E)
+    (skipped : G.pickFn F input = none ∨ input.isEmpty = true)
+    (getter : G.pickGetter F input = none)
+    (special : selectedSpecial (E := E) F input = some d)
+    (payment : ¬ (F.value.val ≠ 0 && !d.specialPayable) = true)
+    (found : G.prog.body d = some body) (nonempty : body.locals ≠ [])
+    (unsupported : body.locals ≠ [.bytes .memory, .bytes .calldata]) :
+    DispatchStep.run G F n callbacks path input =
+      AM.halt (.stuck "fallback with this signature is not modelled") := by
+  cases picked : G.pickFn F input <;> cases empty : input.isEmpty <;>
+    simp_all [DispatchStep.run, selectedSpecial]
+
+/-- Primitive rejection never creates or propagates a recursive receipt. -/
+theorem primitive_not_refused {E} (G : Glob E) (F : Fr) n (callbacks : DispatchCalls G)
+    path input why (primitive : DispatchStep.run G F n callbacks path input = AM.halt why)
+    (before : State E []) receipt :
+    ((DispatchStep.run G F n callbacks path input).run before).1 ≠ .error (.refused receipt) := by
+  rw [primitive]
+  intro impossible
+  cases impossible
+
+end Solidity.Examples.Source.DispatchTraversal.EmptySpecial
