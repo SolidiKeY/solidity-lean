@@ -667,4 +667,20 @@ example :
 #check @ElabV3.fnPure_statement_call_height_fresh
 #check @ElabV3.errorArgs_observed_height_fresh
 
+/-- The three local passes really succeed on this nested block. Its own
+expression list is empty, while its whole-statement height is positive; the
+composition bound therefore also covers the retained child blocks. -/
+example :
+    let s : RawStmt := .block [.block [.eval [.num 7]]]
+    s.mapExprsM (fnPure C0 []) = .ok s ∧
+      bytesStmt C0 [] s = .ok s ∧
+      s.mapExprsM (narrowPure C0 false []) = .ok s ∧
+      s.exprs = [] ∧ 0 < ElabV2.stmtHeight s ∧
+      ElabV2.stmtHeight s ≤ 2112 * ElabV2.stmtHeight s + 119 := by
+  dsimp only
+  refine ⟨rfl, rfl, rfl, rfl, ?_, ?_⟩
+  · decide
+  · exact ElabV3.fnStmt_bytes_narrow_stmtHeight C0 [] [] [] false
+      _ _ _ _ rfl rfl rfl
+
 end Solidity.Examples.ElabTotalMeasureV3
