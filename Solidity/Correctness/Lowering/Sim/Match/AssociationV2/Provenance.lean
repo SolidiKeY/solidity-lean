@@ -9,7 +9,8 @@ remain obligations of the original P3 owner. In particular, caller occurrence
 must supply the declaration/index lookup equations and the links
 `event.frameInput.outer = event.loweringScope` and
 `event.frameInput.afterLowerCounter = event.afterLower.1.2`.
-The frame and lowering laws below do not derive those links from record fields. -/
+The observed-segment laws below derive these links from computations, not record
+fields alone; occurrence in the complete public producer remains separate. -/
 namespace Solidity.Correctness.Lowering.Sim.AssociationV2.Provenance
 
 open Solidity.ElabCallTrace
@@ -197,5 +198,105 @@ theorem declaration_selection (sc : ElabScope) (f : String) (i : Nat)
   obtain ⟨hi, hn, hp⟩ := List.findIdx?_eq_some_iff_getElem.mp h
   exact ⟨hi, by simpa only [beq_iff_eq] using hn,
     fun j hj => by simpa only [beq_iff_eq] using hp j hj⟩
+
+/-- Decompose the actual successful state/error computation. No success or
+state-preservation property of the arbitrary prefix is assumed. -/
+private theorem bind_success_iff {α β : Type} (x : ElabM α) (next : α → ElabM β)
+    (sc : ElabScope) (locals final : ECtx × Nat) (memo finalMemo : CallMemo)
+    (result : β) :
+    (x >>= next) sc locals memo = .ok ((result, final), finalMemo) ↔
+      ∃ value middle middleMemo,
+        x sc locals memo = .ok ((value, middle), middleMemo) ∧
+        next value sc middle middleMemo = .ok ((result, final), finalMemo) := by
+  change Except.bind (x sc locals memo) _ = _ ↔ _
+  cases hx : x sc locals memo with
+  | error err => simp only [Except.bind, reduceCtorEq, false_and, exists_false]
+  | ok output =>
+    rcases output with ⟨⟨value, middle⟩, middleMemo⟩
+    simp only [Except.bind, Except.ok.injEq, Prod.mk.injEq]
+    constructor
+    · intro h
+      exact ⟨value, middle, middleMemo, ⟨⟨rfl, rfl⟩, rfl⟩, h⟩
+    · rintro ⟨v, st, m, ⟨⟨hv, hs⟩, hm⟩, h⟩
+      subst v st m
+      exact h
+
+/-- Links come from an actual lowering observation and the actual frame check
+with the producer's input construction. The frame check may start from different
+caller locals and memo (assembly preparation may have changed them). -/
+theorem observed_maker_links {C : Contract} {F : Ctx} [FreshNames]
+    (lower : ElabM (List RawStmt)) (stmt : List RawStmt → ElabM (SProg C))
+    (template : RecursiveFrameInput C F)
+    (d : FunDecl) (i j : Nat) (ρ : List (String × String))
+    (sc loweringScope : ElabScope) (before after : MutableState)
+    (locals loweredLocals callerLocals final : ECtx × Nat)
+    (memo loweredMemo callerMemo finalMemo : CallMemo) (raw : List RawStmt)
+    (thunk : Unit → Prog C F F) (event : FirstFrameEvent C)
+    (hlower : observeCallLowering lower sc locals memo =
+      .ok (((raw, loweringScope, before, after), loweredLocals), loweredMemo))
+    (hframe : checkFirstFrameEvent stmt
+        (fun n bt => { template with
+          raw := raw, outer := sc, afterLowerCounter := loweredLocals.2, depth := n, below := bt })
+        d i j ρ loweringScope before after sc callerLocals callerMemo =
+      .ok (((thunk, event), final), finalMemo)) :
+    event.loweringScope = sc ∧
+    event.frameInput.outer = event.loweringScope ∧
+    event.frameInput.afterLowerCounter = event.afterLower.1.2 ∧
+    lower event.loweringScope event.beforeLower.1 event.beforeLower.2 =
+      .ok ((event.loweredRaw, event.afterLower.1), event.afterLower.2) := by
+  obtain ⟨hs, hb, ha, hr⟩ := observeCallLowering_success lower sc loweringScope
+    locals loweredLocals memo loweredMemo raw before after hlower
+  obtain ⟨output, _, _, _, _, he⟩ := checkFirstFrameEvent_success stmt
+    (fun n bt => { template with
+      raw := raw, outer := sc, afterLowerCounter := loweredLocals.2, depth := n, below := bt })
+    d i j ρ loweringScope before after sc callerLocals callerMemo
+    thunk event final finalMemo hframe
+  subst event
+  change loweringScope = sc ∧ sc = loweringScope ∧
+    loweredLocals.2 = after.1.2 ∧
+    lower loweringScope before.1 before.2 = .ok ((raw, after.1), after.2)
+  exact ⟨hs, hs.symm, by rw [ha], by simpa only [hs, hb, ha] using hr⟩
+
+/-- Actual observed-lowering/fresh-frame segment, allowing an arbitrary
+intervening computation that may change both mutable state layers. The captured
+lowering counter and reader links are derived, not supplied as premises.
+This segment theorem alone does not establish occurrence in the whole core. -/
+theorem observed_fresh_segment_links {C : Contract} {F : Ctx} [FreshNames]
+    (lower : ElabM (List RawStmt)) (between : ElabM Unit)
+    (stmt : List RawStmt → ElabM (SProg C)) (template : RecursiveFrameInput C F)
+    (d : FunDecl) (i j : Nat) (ρ : List (String × String))
+    (sc : ElabScope) (locals final : ECtx × Nat) (memo finalMemo : CallMemo)
+    (thunk : Unit → Prog C F F) (event : FirstFrameEvent C)
+    (h : (do
+      let (raw, loweringScope, before, after) ← observeCallLowering lower
+      let k₁ := (← get).2
+      between
+      let frameScope ← read
+      checkFirstFrameEvent stmt
+        (fun n bt => { template with
+          raw := raw, outer := frameScope, afterLowerCounter := k₁, depth := n, below := bt })
+        d i j ρ loweringScope before after :
+      ElabM ((Unit → Prog C F F) × FirstFrameEvent C)) sc locals memo =
+        .ok (((thunk, event), final), finalMemo)) :
+    event.loweringScope = sc ∧
+    event.frameInput.outer = event.loweringScope ∧
+    event.frameInput.afterLowerCounter = event.afterLower.1.2 ∧
+    lower event.loweringScope event.beforeLower.1 event.beforeLower.2 =
+      .ok ((event.loweredRaw, event.afterLower.1), event.afterLower.2) := by
+  obtain ⟨⟨raw, loweringScope, before, after⟩, loweredLocals, loweredMemo,
+    hlower, hrest⟩ := (bind_success_iff _ _ sc locals final memo finalMemo
+      (thunk, event)).mp h
+  change (between >>= fun _ =>
+      checkFirstFrameEvent stmt
+        (fun n bt => { template with
+          raw := raw, outer := sc, afterLowerCounter := loweredLocals.2, depth := n, below := bt })
+        d i j ρ loweringScope before after) sc loweredLocals loweredMemo =
+      .ok (((thunk, event), final), finalMemo) at hrest
+  obtain ⟨ignored, callerLocals, callerMemo, _, hframe⟩ :=
+    (bind_success_iff _ _ sc loweredLocals final loweredMemo finalMemo
+      (thunk, event)).mp hrest
+  exact observed_maker_links lower stmt template d i j ρ sc loweringScope
+    before after locals loweredLocals callerLocals final memo loweredMemo
+    callerMemo finalMemo raw thunk event hlower hframe
 
 end Solidity.Correctness.Lowering.Sim.AssociationV2.Provenance
