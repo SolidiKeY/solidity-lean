@@ -10,6 +10,85 @@ variable (C : Contract) [FreshNames]
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
 
+/-! Internal operational scaffolding for structural hoisting. Builders must
+take no knot argument, expose every production callback as a request, and use
+knot-independent effects. Production alignment must then hold for every knot.
+No public consumer interface is frozen here. -/
+private inductive HashPlan : Type → Type 1 where
+  | effect {β : Type} (x : ElabM β) : HashPlan β
+  | request (i : ElabV2.Call) : HashPlan (ElabV2.Call.Res C i)
+  | bind {β γ : Type} (x : HashPlan β) (f : β → HashPlan γ) : HashPlan γ
+  | localScope {β : Type} (scope : ElabScope → ElabScope) (x : HashPlan β) : HashPlan β
+
+private def runHashPlan (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    {β : Type} : HashPlan C β → ElabM β
+  | .effect x => x
+  | .request i => k i
+  | .bind x f => runHashPlan k x >>= fun a => runHashPlan k (f a)
+  | .localScope scope x => fun sc => runHashPlan k x (scope sc)
+
+/-- The fixed plan's requests must decrease, including a request that fails.
+A bind imposes continuation obligations only at the actual successful output,
+with the complete returned context, counter and memo. -/
+private def HashPlanBelow (μ : ElabV2.Call → ElabScope → α) (level : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) {β : Type}
+    (plan : HashPlan C β) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  match plan with
+  | .effect _ => True
+  | .request i => WellFoundedRelation.rel (μ i sc) level
+  | .bind x f => HashPlanBelow μ level k x sc st memo ∧
+    ∀ a st' memo', runHashPlan C k x sc st memo = .ok ((a, st'), memo') →
+      HashPlanBelow μ level k (f a) sc st' memo'
+  | .localScope scope x => HashPlanBelow μ level k x (scope sc) st memo
+
+omit [FreshNames] in
+/-- Operational cut agreement requires only the strict decreases at reached
+requests. This is independent of whole-knot stability and retains failures. -/
+private theorem hashPlan_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) {β : Type}
+    (plan : HashPlan C β) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (h_decrease : HashPlanBelow C μ level k plan sc st memo) :
+    runHashPlan C (ElabV2.cut μ level k) plan sc st memo =
+      runHashPlan C k plan sc st memo := by
+  induction plan generalizing sc st memo with
+  | effect x => rfl
+  | request i =>
+    change WellFoundedRelation.rel (μ i sc) level at h_decrease
+    simp only [runHashPlan, ElabV2.cut, if_pos h_decrease]
+    rfl
+  | bind x f ihx ihf =>
+    change (do
+      let ((a, st'), memo') ← runHashPlan C (ElabV2.cut μ level k) x sc st memo
+      runHashPlan C (ElabV2.cut μ level k) (f a) sc st' memo') =
+      (do
+      let ((a, st'), memo') ← runHashPlan C k x sc st memo
+      runHashPlan C k (f a) sc st' memo')
+    rw [ihx sc st memo h_decrease.1]
+    cases hr : runHashPlan C k x sc st memo with
+    | error err => rfl
+    | ok v =>
+      rcases v with ⟨⟨a, st'⟩, memo'⟩
+      exact ihf a sc st' memo' (h_decrease.2 a st' memo' hr)
+  | localScope scope x ih =>
+    exact ih (scope sc) st memo h_decrease
+
+
+/-- Fixed operational plan for the generated statement sequence. -/
+private def hashStmtPlan : List RawStmt → HashPlan C (SProg C)
+  | [] => .effect (pure [])
+  | s :: ss => .bind (.request (.stmt s)) fun P =>
+    .bind (hashStmtPlan ss) fun Q => .effect (pure (P ++ Q))
+
+omit [FreshNames] in
+/-- Statement plans align uniformly with the unchanged production traversal. -/
+private theorem runHashStmtPlan
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (ss : List RawStmt) :
+    runHashPlan C k (hashStmtPlan C ss) = elabStmtsPWith C (fun s => k (.stmt s)) ss := by
+  induction ss with
+  | nil => rfl
+  | cons s ss ih => simp only [hashStmtPlan, runHashPlan, elabStmtsPWith, ih]
+
+
 /-- The byte stage needs a capture unless its input already names a memory
 path in the actual elaboration context. This is the branch test in
 `abiMemBytesWith`, before any allocation or recursive statement. -/
@@ -40,12 +119,11 @@ theorem hashBytes_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
           [.declMemory (.named "bytes") (toString (Var.fresh "mv" st.2)) (some a)])
         (elabStmtsPWith C (fun s => k (.stmt s))
           [.declMemory (.named "bytes") (toString (Var.fresh "mv" st.2)) (some a)]) := by
-    apply elabStmtsPWith_agree
-    intro s hs st' memo'
-    simp only [List.mem_singleton] at hs
-    subst s
-    simp only [ElabV2.cut, if_pos (h_capture_decrease h)]
-    rfl
+    intro st' memo'
+    rw [← runHashStmtPlan, ← runHashStmtPlan]
+    apply hashPlan_cut_run
+    exact ⟨h_capture_decrease h, fun _ _ _ _ =>
+      ⟨trivial, fun _ _ _ _ => trivial⟩⟩
   have capture_run (h : hashBytesNeedsCapture C a st) :
       (do
         let x := toString (← freshCapture "mv")
@@ -156,82 +234,5 @@ theorem hashEcrecover_cut_run (μ : ElabV2.Call → ElabScope → α) (level : �
       rw [hs (stB.1, stB.2 + 1) memoB]
 
 
-/-! Internal operational scaffolding for structural hoisting. Builders must
-take no knot argument, expose every production callback as a request, and use
-knot-independent effects. Production alignment must then hold for every knot.
-No public consumer interface is frozen here. -/
-private inductive HashPlan : Type → Type 1 where
-  | effect {β : Type} (x : ElabM β) : HashPlan β
-  | request (i : ElabV2.Call) : HashPlan (ElabV2.Call.Res C i)
-  | bind {β γ : Type} (x : HashPlan β) (f : β → HashPlan γ) : HashPlan γ
-  | localScope {β : Type} (scope : ElabScope → ElabScope) (x : HashPlan β) : HashPlan β
-
-private def runHashPlan (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
-    {β : Type} : HashPlan C β → ElabM β
-  | .effect x => x
-  | .request i => k i
-  | .bind x f => runHashPlan k x >>= fun a => runHashPlan k (f a)
-  | .localScope scope x => fun sc => runHashPlan k x (scope sc)
-
-/-- The fixed plan's requests must decrease, including a request that fails.
-A bind imposes continuation obligations only at the actual successful output,
-with the complete returned context, counter and memo. -/
-private def HashPlanBelow (μ : ElabV2.Call → ElabScope → α) (level : α)
-    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) {β : Type}
-    (plan : HashPlan C β) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) : Prop :=
-  match plan with
-  | .effect _ => True
-  | .request i => WellFoundedRelation.rel (μ i sc) level
-  | .bind x f => HashPlanBelow μ level k x sc st memo ∧
-    ∀ a st' memo', runHashPlan C k x sc st memo = .ok ((a, st'), memo') →
-      HashPlanBelow μ level k (f a) sc st' memo'
-  | .localScope scope x => HashPlanBelow μ level k x (scope sc) st memo
-
-omit [FreshNames] in
-/-- Operational cut agreement requires only the strict decreases at reached
-requests. This is independent of whole-knot stability and retains failures. -/
-private theorem hashPlan_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
-    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) {β : Type}
-    (plan : HashPlan C β) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (h_decrease : HashPlanBelow C μ level k plan sc st memo) :
-    runHashPlan C (ElabV2.cut μ level k) plan sc st memo =
-      runHashPlan C k plan sc st memo := by
-  induction plan generalizing sc st memo with
-  | effect x => rfl
-  | request i =>
-    change WellFoundedRelation.rel (μ i sc) level at h_decrease
-    simp only [runHashPlan, ElabV2.cut, if_pos h_decrease]
-    rfl
-  | bind x f ihx ihf =>
-    change (do
-      let ((a, st'), memo') ← runHashPlan C (ElabV2.cut μ level k) x sc st memo
-      runHashPlan C (ElabV2.cut μ level k) (f a) sc st' memo') =
-      (do
-      let ((a, st'), memo') ← runHashPlan C k x sc st memo
-      runHashPlan C k (f a) sc st' memo')
-    rw [ihx sc st memo h_decrease.1]
-    cases hr : runHashPlan C k x sc st memo with
-    | error err => rfl
-    | ok v =>
-      rcases v with ⟨⟨a, st'⟩, memo'⟩
-      exact ihf a sc st' memo' (h_decrease.2 a st' memo' hr)
-  | localScope scope x ih =>
-    exact ih (scope sc) st memo h_decrease
-
-
-/-- Fixed operational plan for the generated statement sequence. -/
-private def hashStmtPlan : List RawStmt → HashPlan C (SProg C)
-  | [] => .effect (pure [])
-  | s :: ss => .bind (.request (.stmt s)) fun P =>
-    .bind (hashStmtPlan ss) fun Q => .effect (pure (P ++ Q))
-
-omit [FreshNames] in
-/-- Statement plans align uniformly with the unchanged production traversal. -/
-private theorem runHashStmtPlan
-    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (ss : List RawStmt) :
-    runHashPlan C k (hashStmtPlan C ss) = elabStmtsPWith C (fun s => k (.stmt s)) ss := by
-  induction ss with
-  | nil => rfl
-  | cons s ss ih => simp only [hashStmtPlan, runHashPlan, elabStmtsPWith, ih]
 
 end Solidity.ElabAgree
