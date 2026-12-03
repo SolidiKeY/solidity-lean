@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
 
 /-! Controls for conditional hash byte capture, including arbitrary incoming
 state and memo and the failure when its strict decrease is omitted. -/
@@ -262,6 +263,99 @@ example (err : String) (hk : k (.hoist (.call "operand" [])) sc st memo = .error
   simp only [callLeaf]
   change (Except.bind (k (.hoist (.call "operand" [])) sc st memo) _) = _
   rw [hk]
+  rfl
+
+private def indexKnot : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)
+  | .hoist (.call "base" []) => do
+    modify fun (ec, n) => (ec, n + 3)
+    pure ([], .num 7)
+  | .hoist (.call "index" []) => do
+    modify fun (ec, n) => (ec, n * 2)
+    pure ([], .num 2)
+  | .hoist _ => throw "unexpected index request"
+  | .stmt _ => throw "unexpected statement request"
+  | .callRet .. => throw "unexpected call-return request"
+
+private def indexBaseOnly : ElabV2.Call → ElabScope → Nat
+  | .hoist (.call "base" []), _ => 0
+  | _, _ => 1
+
+private theorem indexLiteralPrefix :
+    hashIndexPrefix C (.num 7) (.call "index" []) = pure ([], .num 7, true) := by
+  have hc : castTy? "index" = none := by
+    unfold castTy?
+    have hu : "index".startsWith "uint" = false :=
+      Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk "index".data "uint".data
+    have hi : "index".startsWith "int" = false :=
+      Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk "index".data "int".data
+    unfold narrowTy?
+    rw [hu, hi]
+    rfl
+  have hb : bytesTy? "index" = none := by
+    have hb : "index".startsWith "bytes" = false :=
+      Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk "index".data "bytes".data
+    unfold bytesTy?
+    rw [hb]
+    rfl
+  have effect : (RawExpr.call "index" []).hasIncDec = true := by
+    simp only [RawExpr.hasIncDec, RawExpr.any, List.attach_nil, List.any_nil,
+      Bool.or_false, hc, hb, Option.isNone_none, Bool.true_and, Bool.and_true, bytesLitName]
+    decide
+  simp only [hashIndexPrefix, effect, ↓reduceIte, RawExpr.any, List.attach_nil,
+    List.any_nil, Bool.or_false, Bool.and_false, captureExpr, RawExpr.isLit]
+  rfl
+
+/-- The selected index callback runs after the base's fresh-counter change. -/
+example : (callBodyRec C (ElabV2.cut (fun _ _ => (0 : Nat)) 1 (indexKnot C))).hoist
+    (.index (.call "base" []) (.call "index" [])) sc st memo =
+    .ok ((([], .index (.num 7) (.num 2)), (st.1, (st.2 + 3) * 2)), memo) := by
+  rw [hashIndexCallsHoist_cut_run C _ _ (indexKnot C) sc st memo _ _ _ _
+    (Nat.zero_lt_succ 0) (by intros; exact Nat.zero_lt_succ 0)]
+  rw [hashIndexCalls_run]
+  simp only [indexKnot, bind_assoc, pure_bind, indexLiteralPrefix, ↓reduceIte, List.nil_append]
+  rfl
+
+/-- Keeping only the base below the cut refuses a reached index callback. -/
+example : (callBodyRec C (ElabV2.cut indexBaseOnly 1 (indexKnot C))).hoist
+    (.index (.call "base" []) (.call "index" [])) sc st memo = .error "" := by
+  rw [hashIndexCalls_run]
+  rw [show ElabV2.cut indexBaseOnly 1 (indexKnot C) (.hoist (.call "base" [])) =
+      indexKnot C (.hoist (.call "base" [])) from rfl]
+  rw [show ElabV2.cut indexBaseOnly 1 (indexKnot C) (.hoist (.call "index" [])) =
+      (throw "" : ElabM (SProg C × RawExpr)) from rfl]
+  simp only [indexKnot, bind_assoc, pure_bind, indexLiteralPrefix, ↓reduceIte]
+  rfl
+
+/-- A literal byte expression does not reach the index callback. -/
+private theorem indexBytesPrefix : hashIndexPrefix C (.num 7) (.bytesLit []) =
+    pure ([], .num 7, false) := by
+  simp only [hashIndexPrefix, RawExpr.bytesLit, bytesLitName, RawExpr.hasIncDec,
+    RawExpr.hasIdxLen, RawExpr.hasCast, RawExpr.any, hasNarrow, checkedNarrow?,
+    powerDataNeeded, List.map_nil, List.attach_nil, List.any_nil, Bool.or_false, Bool.and_false]
+  have cast : castTy? "#bytes" = none := by
+    unfold castTy?
+    have hu : "#bytes".startsWith "uint" = false :=
+      Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk "#bytes".data "uint".data
+    have hi : "#bytes".startsWith "int" = false :=
+      Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk "#bytes".data "int".data
+    unfold narrowTy?
+    rw [hu, hi]
+    rfl
+  simp only [cast, Option.isNone_none, Option.isSome_none, Bool.true_and, Bool.false_or,
+    Bool.false_eq_true, ↓reduceIte, bne_self_eq_false, Bool.false_and]
+  rfl
+
+/-- The excluded index request is harmless when the production prelude skips it. -/
+example : (callBodyRec C (ElabV2.cut indexBaseOnly 1 (indexKnot C))).hoist
+    (.index (.call "base" []) (.bytesLit [])) sc st memo =
+    .ok ((([], .index (.num 7) (.bytesLit [])), (st.1, st.2 + 3)), memo) := by
+  change (callBodyRec C (ElabV2.cut indexBaseOnly 1 (indexKnot C))).hoist
+    (.index (.call "base" []) (.call "#bytes" [])) sc st memo = _
+  rw [hashIndexCalls_run]
+  rw [show ElabV2.cut indexBaseOnly 1 (indexKnot C) (.hoist (.call "base" [])) =
+      indexKnot C (.hoist (.call "base" [])) from rfl]
+  simp only [indexKnot, bind_assoc, pure_bind,
+    show RawExpr.call "#bytes" [] = .bytesLit [] from rfl, indexBytesPrefix]
   rfl
 
 end Solidity.Examples.ElabTotal.HoistHashConditional

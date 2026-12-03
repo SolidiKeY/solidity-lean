@@ -187,6 +187,113 @@ theorem hashNewArrCallHoist_cut_run (ty : RawTy) :
   hashFrame_call_cut_run C μ level k sc st memo (.newArr ty) f args h_call_decrease
 end SingleCall
 
+/-- The callback-free index prelude runs after the base, and may capture it.
+The Boolean is the actual decision to evaluate the original index operand. -/
+def hashIndexPrefix (base : RawExpr) (index : RawExpr) : ElabM (SProg C × RawExpr × Bool) := do
+  if index.hasIncDec then
+    let ec ← ctx
+    let rebinds := index.any fun
+      | .assign target _ => storageMappingAlias? C ec target
+      | _ => false
+    let (P, base) ← if storageMappingAlias? C ec base && rebinds then forceArg C base
+      else captureExpr C base
+    return (P, base, true)
+  else if powerDataNeeded C (← read) (← ctx) index then
+    let (P, base) ← captureExpr C base
+    return (P, base, true)
+  else return ([], base, index.hasIdxLen || index.hasCast || hasNarrow C (← ctx) index)
+
+private def hashIndexPlan (index : RawExpr)
+    (baseChild indexChild : HashPlan C (SProg C × RawExpr)) : HashPlan C (SProg C × RawExpr) :=
+  .bind baseChild fun out => .bind (.effect (hashIndexPrefix C out.2 index)) fun pre =>
+    if pre.2.2 then .bind indexChild fun rhs =>
+      .effect (pure (out.1 ++ pre.1 ++ rhs.1, .index pre.2.1 rhs.2))
+    else .effect (pure (out.1, .index out.2 index))
+
+omit [FreshNames] in
+private theorem hashBind_ite {β γ : Type} (p : Prop) [Decidable p]
+    (x y : ElabM β) (f : β → ElabM γ) :
+    ((if p then x else y) >>= f) = (if p then x >>= f else y >>= f) := by
+  split <;> rfl
+
+private theorem hashIndex_run (rc : ElabRec C) (base index : RawExpr) :
+    hoistWith C rc (.index base index) = (do
+      let (P, base) ← rc.hoist base
+      let (Pc, base', reached) ← hashIndexPrefix C base index
+      if reached then
+        let (Q, index) ← rc.hoist index
+        pure (P ++ Pc ++ Q, .index base' index)
+      else pure (P, .index base index)) := by
+  have hfold : (liftM (RawExpr.index base index).foldConst : ElabM RawExpr) =
+      pure (.index base index) := rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  dsimp +zetaDelta only
+  simp only [hashIndexPrefix, bind_assoc, pure_bind, hashBind_ite, ↓reduceIte, List.append_nil]
+  rfl
+
+/-- Exact operational equation used by the index cut proof and its controls. -/
+theorem hashIndexCalls_run
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (f g : String)
+    (args indices : List RawExpr) :
+    (callBodyRec C k).hoist (.index (.call f args) (.call g indices)) = (do
+      let (P, base) ← k (.hoist (.call f args))
+      let (Pc, base', reached) ← hashIndexPrefix C base (.call g indices)
+      if reached then
+        let (Q, index) ← k (.hoist (.call g indices))
+        pure (P ++ Pc ++ Q, .index base' index)
+      else pure (P, .index base (.call g indices))) := by
+  change hoistWithCallbacks C _ _ _ _ = _
+  simp only [hoistWithCallbacks, ElabHoist.namedStructural_eq]
+  rw [hashIndex_run]
+  simp only [ElabHoist.namedStructural_call]
+
+private theorem hashIndex_calls_run
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (f g : String)
+    (args indices : List RawExpr) :
+    runHashPlan C k (hashIndexPlan C (.call g indices)
+      (.request (.hoist (.call f args))) (.request (.hoist (.call g indices)))) =
+      (callBodyRec C k).hoist (.index (.call f args) (.call g indices)) := by
+  rw [hashIndexCalls_run]
+  simp only [hashIndexPlan, runHashPlan]
+  apply congrArg (fun h => k (.hoist (.call f args)) >>= h)
+  funext out
+  rcases out with ⟨P, base⟩
+  apply congrArg (fun h => hashIndexPrefix C base (.call g indices) >>= h)
+  funext pre
+  rcases pre with ⟨Pc, base', reached⟩
+  cases reached <;> rfl
+
+/-- Indexing requests its second call only after the actual capture prelude
+succeeds and selects it. Both callback states and all prefix errors are retained. -/
+theorem hashIndexCallsHoist_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (f g : String) (args indices : List RawExpr)
+    (h_base_decrease : WellFoundedRelation.rel (μ (.hoist (.call f args)) sc) level)
+    (h_index_decrease : ∀ out stB memoB,
+      k (.hoist (.call f args)) sc st memo = .ok ((out, stB), memoB) →
+      ∀ pre stI memoI,
+      hashIndexPrefix C out.2 (.call g indices) sc stB memoB = .ok ((pre, stI), memoI) →
+      pre.2.2 = true → WellFoundedRelation.rel (μ (.hoist (.call g indices)) sc) level) :
+    (callBodyRec C (ElabV2.cut μ level k)).hoist
+      (.index (.call f args) (.call g indices)) sc st memo =
+      (callBodyRec C k).hoist (.index (.call f args) (.call g indices)) sc st memo := by
+  rw [← hashIndex_calls_run, ← hashIndex_calls_run]
+  apply hashPlan_cut_run
+  refine ⟨h_base_decrease, ?_⟩
+  intro out stB memoB hb
+  refine ⟨trivial, ?_⟩
+  intro pre stI memoI hp
+  by_cases reached : pre.2.2 = true
+  · simp only [reached, ↓reduceIte]
+    exact ⟨h_index_decrease out stB memoB hb pre stI memoI hp reached,
+      fun _ _ _ _ => trivial⟩
+  · simp only [reached]
+    trivial
+
 /-- Named arguments check their spelling and effect order before reordering. -/
 private def hashNamedInput (f : String) (ns : List String) (args : List RawExpr) :
     ElabM RawExpr := do
