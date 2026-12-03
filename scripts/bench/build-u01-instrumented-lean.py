@@ -21,7 +21,13 @@ The compile-time option defaults OFF. Runtime opt-in requires
 SOLKEY_U01_TELEMETRY, SOLKEY_U01_KERNEL_DIR and SOLKEY_U01_KERNEL_CONTEXT_SHA256.
 The separate build uses direct src/STAGE=1 with a clean mimalloc v2.2.3 checkout
 pinned by both tag object and peeled commit, and the hashed stock cadical binary.
-It does not fetch build dependencies. The build subprocess environment is a
+It does not fetch build dependencies. Where libuv development files are absent,
+--libuv-source supplies pristine v1.48.0 headers (the pinned SDK distribution recipe)
+with the existing hashed stock lib/libuv.a through a checked stage-local .pc file.
+This optional route records PKG_CONFIG_LIBDIR and uses an absolute static archive;
+it never selects -luv or adds inherited pkg-config paths. Generated leanc retains
+that absolute archive dependency. Version agreement is not archive provenance or
+ABI/PIC/runtime validation; those remain explicit follow-up checks. The build subprocess environment is a
 recorded PATH/HOME/LANG/LC_ALL whitelist plus fixed concurrency and hashed bash.
 This is not a hermetic system-library/compiler build; actual binary and loaded
 library receipts remain required. Native Linux x86_64/aarch64 only. Each worker touches its fixed3149824-byte sidecar
@@ -42,6 +48,7 @@ import os
 from pathlib import Path
 import platform
 import resource
+import re
 import shutil
 import signal
 import subprocess
@@ -51,6 +58,9 @@ PIN = '797c613eb9b6d4ec95db23e3e00af9ac6657f24b'
 MIMALLOC_COMMIT = '94036de6fe20bfd8a73d4a6d142fcf532ea604d9'
 MIMALLOC_TAG = 'd8791e5336c6c31966c8514b22a890fa01754a4a'
 MIMALLOC_REL = 'build/mimalloc/src/mimalloc'
+LIBUV_COMMIT = 'e9f29cb984231524e3931aa0ae2c5dae1a32884e'
+LIBUV_TAG = '2afed16f6d377e22d1b1bbc6d209ee63a35eb3e0'
+LIBUV_REL = 'dependencies/libuv'
 HASHES = {
  'src/kernel/environment.cpp':'7dfa720bd86b5c7c3de2d5ae3ede19885e136cc1dcd5dd268dea5d56c67556f9',
  'src/kernel/CMakeLists.txt':'805030783f9117f935ee8a2d6ecea4f3fd3d5501f2483f903812c6fbb37ce507',
@@ -186,6 +196,32 @@ def dependency_identity(source):
             'files':hashes}
 
 
+def libuv_identity(source):
+    source = source.resolve(strict=True)
+    require(git(source, 'rev-parse', 'HEAD') == LIBUV_COMMIT, 'libuv commit mismatch')
+    require(git(source, 'rev-parse', 'refs/tags/v1.48.0') == LIBUV_TAG, 'libuv tag object mismatch')
+    require(git(source, 'rev-parse', 'refs/tags/v1.48.0^{}') == LIBUV_COMMIT, 'libuv peeled tag mismatch')
+    require(not git(source, 'status', '--porcelain', '--untracked-files=all', '--ignored=matching'), 'libuv source is not pristine')
+    headers = {}
+    for path in sorted((source/'include').rglob('*')):
+        require(not path.is_symlink(), 'libuv header symlink')
+        if path.is_file(): headers[str(path.relative_to(source))] = digest_file(path)
+        else: require(path.is_dir(), 'libuv special header file')
+    require('include/uv.h' in headers and 'include/uv/version.h' in headers, 'libuv public headers missing')
+    return {'repository':'https://github.com/libuv/libuv.git', 'tag':'v1.48.0',
+            'tagObject':LIBUV_TAG, 'commit':LIBUV_COMMIT,
+            'tree':git(source, 'rev-parse', 'HEAD^{tree}'), 'headers':headers}
+
+
+def libuv_pc(output, config):
+    archive = config['libuvArchive']['path']
+    include = str(output/LIBUV_REL/'include')
+    for value in (archive, include, str(output/'pkgconfig')):
+        require(re.fullmatch(r'[A-Za-z0-9_./:+-]+', value), 'unsupported pkg-config path characters')
+    return ('Name: libuv\nDescription: observed stock static archive with pinned source headers\n'
+            'Version: 1.48.0\nLibs: '+archive+' -lpthread -ldl -lrt\nCflags: -I'+include+'\n').encode()
+
+
 def reject_build_overrides(environ):
     exact = {'CC','CXX','CFLAGS','CXXFLAGS','CPPFLAGS','LDFLAGS','MAKEFILES','MAKEOVERRIDES',
              'MAKEFLAGS','MFLAGS','GNUMAKEFLAGS','CPATH','C_INCLUDE_PATH','CPLUS_INCLUDE_PATH',
@@ -221,6 +257,12 @@ def stage(args):
                   'builderSha256':digest(Path(__file__).read_bytes()),'originalSources':HASHES,'dependencies':{'mimalloc':mimalloc},
                   'patchedSources':{path:digest(data) for path,data in patches.items()},
                   'observerSources':{name:digest(data) for name,data in observer.items()},'buildConfig':config}
+    libuv_source = getattr(args, 'libuv_source', None)
+    if libuv_source is not None:
+        descriptor['dependencies']['libuv'] = libuv_identity(libuv_source)
+        config['libuvArchive'] = file_identity(bootstrap/'lib/libuv.a')
+        config['environment']['PKG_CONFIG_LIBDIR'] = str(output/'pkgconfig')
+        config['libuvPkgConfigSha256'] = digest(libuv_pc(output, config))
     sdk_id = digest(canonical(descriptor))
     output.mkdir(parents=True)
     # --no-local copies objects without hardlinks or source-repository alternates.
@@ -232,6 +274,14 @@ def stage(args):
     subprocess.run(['git','clone','--no-local','--no-checkout',str(args.mimalloc_source.resolve()),str(target)],check=True)
     subprocess.run(['git','-C',str(target),'checkout','--detach',MIMALLOC_COMMIT],check=True)
     require(dependency_identity(target) == mimalloc, 'staged mimalloc identity mismatch')
+    if libuv_source is not None:
+        target = output/LIBUV_REL
+        target.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(['git','clone','--no-local','--no-checkout',str(libuv_source.resolve()),str(target)],check=True)
+        subprocess.run(['git','-C',str(target),'checkout','--detach',LIBUV_COMMIT],check=True)
+        require(libuv_identity(target) == descriptor['dependencies']['libuv'], 'staged libuv identity mismatch')
+        (output/'pkgconfig').mkdir()
+        (output/'pkgconfig/libuv.pc').write_bytes(libuv_pc(output, config))
     for path,data in patches.items(): (output/'source'/path).write_bytes(data)
     for name,data in observer.items(): (output/'source/src/runtime'/name).write_bytes(data)
     (output/'descriptor.json').write_bytes(canonical(descriptor)+b'\n')
@@ -244,7 +294,18 @@ def verify_stage(output):
     descriptor = json.loads((output/'descriptor.json').read_bytes())
     sdk_id = digest(canonical(descriptor))
     require((output/'sdk-id').read_text().strip() == sdk_id, 'descriptor identity mismatch')
-    require(set(descriptor['dependencies']) == {'mimalloc'}, 'exact dependency set required')
+    require(set(descriptor['dependencies']) in ({'mimalloc'}, {'mimalloc','libuv'}), 'exact dependency set required')
+    cfg = descriptor['buildConfig']
+    if 'libuv' in descriptor['dependencies']:
+        require(libuv_identity(output/LIBUV_REL) == descriptor['dependencies']['libuv'], 'libuv headers changed')
+        require(file_identity(Path(cfg['libuvArchive']['path'])) == cfg['libuvArchive'], 'stock libuv archive changed')
+        require(cfg['libuvArchive']['path'] == str(Path(cfg['bootstrapSdk'])/'lib/libuv.a'), 'unexpected libuv archive')
+        require(cfg['environment']['PKG_CONFIG_LIBDIR'] == str(output/'pkgconfig'), 'unexpected pkg-config directory')
+        pc = libuv_pc(output, cfg)
+        require(digest(pc) == cfg['libuvPkgConfigSha256'] and (output/'pkgconfig/libuv.pc').read_bytes() == pc, 'libuv pkg-config changed')
+        require(sorted(p.name for p in (output/'pkgconfig').iterdir()) == ['libuv.pc'], 'unexpected pkg-config input')
+    else:
+        require('PKG_CONFIG_LIBDIR' not in cfg['environment'] and 'libuvArchive' not in cfg, 'unbound libuv configuration')
     require(dependency_identity(output/MIMALLOC_REL) == descriptor['dependencies']['mimalloc'], 'dependency changed')
     require(set(descriptor['patchedSources']) == set(HASHES), 'exact patched source set required')
     require(set(descriptor['observerSources']) == set(OBSERVER), 'exact observer source set required')
@@ -271,6 +332,7 @@ def commands(output, descriptor, sdk_id):
     return [
       [cfg['tools']['cmake']['path'],'-S',str(output/'source/src'),'-B',str(output/'build/stage1'),'-G','Unix Makefiles',
        '-DSTAGE=1','-DPREV_STAGE='+cfg['bootstrapSdk'],'-DUSE_MIMALLOC=ON','-DCCACHE=OFF',
+       '-DLEAN_STANDALONE=OFF','-DPKG_CONFIG_USE_CMAKE_PREFIX_PATH=FALSE',
        '-DCADICAL='+cfg['cadical']['path'],'-DPKG_CONFIG_EXECUTABLE='+cfg['tools']['pkg-config']['path'],
        '-DCMAKE_BUILD_TYPE=Release','-DCMAKE_CXX_STANDARD=14','-DCMAKE_CXX_STANDARD_REQUIRED=ON',
        '-DSOLKEY_U01_KERNEL_OBSERVER=ON','-DSOLKEY_U01_SDK_ID='+sdk_id,
@@ -281,7 +343,7 @@ def commands(output, descriptor, sdk_id):
 
 def build_environment(config):
     # Deliberate whitelist: no network dependency fetch, shell startup, or observer config.
-    require(set(config['environment']) == {'PATH','HOME','LANG','LC_ALL'}, 'unexpected build environment keys')
+    require(set(config['environment']) in ({'PATH','HOME','LANG','LC_ALL'}, {'PATH','HOME','LANG','LC_ALL','PKG_CONFIG_LIBDIR'}), 'unexpected build environment keys')
     return dict(config['environment'],LEAN_NUM_THREADS='1',CMAKE_BUILD_PARALLEL_LEVEL='1',MAKEFLAGS='-j1',MFLAGS='-j1',
                 LEAN_BASH=config['tools']['bash']['path'])
 
@@ -331,6 +393,7 @@ def main():
     check=sub.add_parser('check');check.add_argument('--source',type=Path,required=True)
     st=sub.add_parser('stage')
     for name in ('source','output','observer','bootstrap-sdk','mimalloc-source'):st.add_argument('--'+name,type=Path,required=True)
+    st.add_argument('--libuv-source',type=Path,help='optional pristine v1.48.0 headers paired with the hashed stock static archive')
     inspect=sub.add_parser('inspect');inspect.add_argument('--output',type=Path,required=True)
     b=sub.add_parser('build');b.add_argument('--output',type=Path,required=True);b.add_argument('--timeout-seconds',type=int,required=True)
     args=parser.parse_args()

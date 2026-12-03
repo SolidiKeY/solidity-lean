@@ -124,4 +124,46 @@ class BuildIdentity(unittest.TestCase):
                 answers[('rev-parse','refs/tags/v2.2.3')]='different tag'
                 with self.assertRaisesRegex(ValueError,'tag object'):b.dependency_identity(root)
 
+class LibuvDependency(unittest.TestCase):
+    def test_pinned_public_headers_reject_drift_and_symlinks(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source=Path(temp);(source/'include/uv').mkdir(parents=True)
+            (source/'include/uv.h').write_text('header')
+            (source/'include/uv/version.h').write_text('version')
+            answers={('rev-parse','HEAD'):b.LIBUV_COMMIT,
+                     ('rev-parse','refs/tags/v1.48.0'):b.LIBUV_TAG,
+                     ('rev-parse','refs/tags/v1.48.0^{}'):b.LIBUV_COMMIT,
+                     ('rev-parse','HEAD^{tree}'):'tree',
+                     ('status','--porcelain','--untracked-files=all','--ignored=matching'):''}
+            with patch.object(b,'git',side_effect=lambda _,*args:answers[args]):
+                before=b.libuv_identity(source)
+                (source/'include/uv/version.h').write_text('changed')
+                self.assertNotEqual(before,b.libuv_identity(source))
+                (source/'include/escape.h').symlink_to(source/'include/uv.h')
+                with self.assertRaisesRegex(ValueError,'symlink'):b.libuv_identity(source)
+                (source/'include/escape.h').unlink()
+                answers[('rev-parse','refs/tags/v1.48.0')]='wrong tag'
+                with self.assertRaisesRegex(ValueError,'tag object'):b.libuv_identity(source)
+
+    def test_actual_pkg_config_selects_only_absolute_static_archive(self):
+        import os,subprocess,shlex
+        with tempfile.TemporaryDirectory() as temp:
+            out=Path(temp);(out/'pkgconfig').mkdir()
+            archive=out/'stock/libuv.a';archive.parent.mkdir();archive.write_bytes(b'archive fixture')
+            cfg={'libuvArchive':{'path':str(archive)},
+                 'environment':{'PATH':os.environ['PATH'],'HOME':temp,'LANG':'C','LC_ALL':'C',
+                                'PKG_CONFIG_LIBDIR':str(out/'pkgconfig')},
+                 'tools':{'bash':{'path':'/bin/bash'}}}
+            (out/'pkgconfig/libuv.pc').write_bytes(b.libuv_pc(out,cfg))
+            with patch.dict(os.environ,{'PKG_CONFIG_PATH':'/untrusted','PKG_CONFIG_SYSROOT_DIR':'/untrusted'}):
+                env=b.build_environment(cfg)
+            self.assertNotIn('PKG_CONFIG_PATH',env);self.assertNotIn('PKG_CONFIG_SYSROOT_DIR',env)
+            flags=shlex.split(subprocess.check_output(['pkg-config','--cflags','--libs','libuv'],env=env,text=True))
+            self.assertIn(str(archive),flags)
+            self.assertIn('-I'+str(out/b.LIBUV_REL/'include'),flags)
+            self.assertTrue({'-lpthread','-ldl','-lrt'}.issubset(flags))
+            self.assertNotIn('-luv',flags)
+            cfg['libuvArchive']['path']='/bad path/libuv.a'
+            with self.assertRaisesRegex(ValueError,'path characters'):b.libuv_pc(out,cfg)
+
 if __name__=='__main__':unittest.main()
