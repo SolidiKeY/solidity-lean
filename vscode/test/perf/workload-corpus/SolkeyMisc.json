@@ -1,0 +1,591 @@
+{
+  "schemaVersion": 1,
+  "family": "SolkeyMisc",
+  "workloads": [
+    {
+      "input": "Solidity/Examples/Benchmark/SolkeyMisc/Account.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "7f593019d13419187aee7ec3a1eb2ef33536bd7a6eba8dbe501aa949343890cc",
+        "fixture": "fixtures/SolkeyMisc/Account.sol",
+        "fixtureSha256": "1bbbf32691c9f21d9d7da54f58f8af28ca1d036dcde12b857975e806a285daba"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "SolkeyMisc/AccountCaller.sol"
+        },
+        "sha256": "8d84e82f243832bffb7c98af222640fe51a6f6b886a0b1f17c58578c9551219f"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyMisc/AccountCaller.sol"
+          },
+          "sha256": "8d84e82f243832bffb7c98af222640fe51a6f6b886a0b1f17c58578c9551219f",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SolkeyMisc/Account.sol"
+          },
+          "sha256": "1bbbf32691c9f21d9d7da54f58f8af28ca1d036dcde12b857975e806a285daba",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "AccountWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyMisc/AccountCaller.sol"
+          },
+          "sha256": "8d84e82f243832bffb7c98af222640fe51a6f6b886a0b1f17c58578c9551219f",
+          "id": 14,
+          "src": "316:74:0",
+          "nameSrc": "325:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyMisc/AccountCaller.sol"
+          },
+          "sha256": "8d84e82f243832bffb7c98af222640fe51a6f6b886a0b1f17c58578c9551219f",
+          "id": 19,
+          "src": "430:11:0",
+          "nameSrc": "430:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Account",
+          "signature": "withdraw(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyMisc/AccountCaller.sol"
+            },
+            "sha256": "8d84e82f243832bffb7c98af222640fe51a6f6b886a0b1f17c58578c9551219f",
+            "id": 11,
+            "src": "367:16:0",
+            "nameSrc": "367:8:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 24
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 16
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolkeyMisc/Account.sol"
+            },
+            "sha256": "1bbbf32691c9f21d9d7da54f58f8af28ca1d036dcde12b857975e806a285daba",
+            "id": 103,
+            "src": "990:260:1",
+            "nameSrc": "999:8:1",
+            "range": {
+              "start": {
+                "line": 26,
+                "character": 4
+              },
+              "end": {
+                "line": 38,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 26,
+                "character": 13
+              },
+              "end": {
+                "line": 26,
+                "character": 21
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyMisc/AccountCaller.sol"
+            },
+            "sha256": "8d84e82f243832bffb7c98af222640fe51a6f6b886a0b1f17c58578c9551219f",
+            "id": 6,
+            "src": "334:14:0",
+            "nameSrc": "342:6:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 36
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 36
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/SolkeyMisc/FunctionModifier.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "23991cd70b6e9564de98946ba4a54fc2e7211531ccb7503b30568c741570d307",
+        "fixture": "fixtures/SolkeyMisc/FunctionModifier.sol",
+        "fixtureSha256": "177d89f9256d9fe8d309ddecca7eb380b406184819b29d53775d9ff8285f5223"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "SolkeyMisc/FunctionModifierCaller.sol"
+        },
+        "sha256": "8c98eca86f5a3b55d82f4db219e40b0fa3b909f0cecab252c572210eee082b01"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyMisc/FunctionModifierCaller.sol"
+          },
+          "sha256": "8c98eca86f5a3b55d82f4db219e40b0fa3b909f0cecab252c572210eee082b01",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SolkeyMisc/FunctionModifier.sol"
+          },
+          "sha256": "177d89f9256d9fe8d309ddecca7eb380b406184819b29d53775d9ff8285f5223",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "FunctionModifierWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyMisc/FunctionModifierCaller.sol"
+          },
+          "sha256": "8c98eca86f5a3b55d82f4db219e40b0fa3b909f0cecab252c572210eee082b01",
+          "id": 14,
+          "src": "343:75:0",
+          "nameSrc": "352:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyMisc/FunctionModifierCaller.sol"
+          },
+          "sha256": "8c98eca86f5a3b55d82f4db219e40b0fa3b909f0cecab252c572210eee082b01",
+          "id": 19,
+          "src": "458:11:0",
+          "nameSrc": "458:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "FunctionModifier",
+          "signature": "decrement(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyMisc/FunctionModifierCaller.sol"
+            },
+            "sha256": "8c98eca86f5a3b55d82f4db219e40b0fa3b909f0cecab252c572210eee082b01",
+            "id": 11,
+            "src": "394:17:0",
+            "nameSrc": "394:9:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 25
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 17
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolkeyMisc/FunctionModifier.sol"
+            },
+            "sha256": "177d89f9256d9fe8d309ddecca7eb380b406184819b29d53775d9ff8285f5223",
+            "id": 125,
+            "src": "1475:135:1",
+            "nameSrc": "1484:9:1",
+            "range": {
+              "start": {
+                "line": 47,
+                "character": 4
+              },
+              "end": {
+                "line": 53,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 47,
+                "character": 13
+              },
+              "end": {
+                "line": 47,
+                "character": 22
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyMisc/FunctionModifierCaller.sol"
+            },
+            "sha256": "8c98eca86f5a3b55d82f4db219e40b0fa3b909f0cecab252c572210eee082b01",
+            "id": 6,
+            "src": "361:14:0",
+            "nameSrc": "369:6:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 36
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 36
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/SolkeyMisc/TimeLock.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "85f8b29902f7204994a6b7cbaf19511f00c169a177cc840e0744b6d12c332cab",
+        "fixture": "fixtures/SolkeyMisc/TimeLock.sol",
+        "fixtureSha256": "2840102ac62196afda375e0c0ee5d1b82eca606060199c799b7cefcfb45ccdef"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "SolkeyMisc/TimeLockCaller.sol"
+        },
+        "sha256": "c983fd126ac58b8706f56e76c08ddf72ba982732c85ba1a0cd7d9865700985b0"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyMisc/TimeLockCaller.sol"
+          },
+          "sha256": "c983fd126ac58b8706f56e76c08ddf72ba982732c85ba1a0cd7d9865700985b0",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SolkeyMisc/TimeLock.sol"
+          },
+          "sha256": "2840102ac62196afda375e0c0ee5d1b82eca606060199c799b7cefcfb45ccdef",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "TimeLockWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyMisc/TimeLockCaller.sol"
+          },
+          "sha256": "c983fd126ac58b8706f56e76c08ddf72ba982732c85ba1a0cd7d9865700985b0",
+          "id": 14,
+          "src": "319:104:0",
+          "nameSrc": "328:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyMisc/TimeLockCaller.sol"
+          },
+          "sha256": "c983fd126ac58b8706f56e76c08ddf72ba982732c85ba1a0cd7d9865700985b0",
+          "id": 19,
+          "src": "463:11:0",
+          "nameSrc": "463:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "TimeLock",
+          "signature": "increaseLockTime(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyMisc/TimeLockCaller.sol"
+            },
+            "sha256": "c983fd126ac58b8706f56e76c08ddf72ba982732c85ba1a0cd7d9865700985b0",
+            "id": 11,
+            "src": "381:35:0",
+            "nameSrc": "381:16:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 43
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 24
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolkeyMisc/TimeLock.sol"
+            },
+            "sha256": "2840102ac62196afda375e0c0ee5d1b82eca606060199c799b7cefcfb45ccdef",
+            "id": 72,
+            "src": "1378:120:1",
+            "nameSrc": "1387:16:1",
+            "range": {
+              "start": {
+                "line": 25,
+                "character": 4
+              },
+              "end": {
+                "line": 27,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 25,
+                "character": 13
+              },
+              "end": {
+                "line": 25,
+                "character": 29
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyMisc/TimeLockCaller.sol"
+            },
+            "sha256": "c983fd126ac58b8706f56e76c08ddf72ba982732c85ba1a0cd7d9865700985b0",
+            "id": 6,
+            "src": "337:25:0",
+            "nameSrc": "345:17:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 47
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 47
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    }
+  ]
+}
