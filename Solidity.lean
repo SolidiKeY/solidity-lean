@@ -2216,6 +2216,8 @@ import Solidity.Calculus.VisitedSet
 import Solidity.Calculus.WalkSyntax
 import Solidity.Calculus.WkOver
 import Solidity.Controls.ImportClosure
+import Solidity.Controls.ImportFingerprint
+import Solidity.Controls.ImportMetadata
 import Solidity.Controls.OffPath
 import Solidity.Correctness.Elab.AbiDecodeCongruence
 import Solidity.Correctness.Elab.CallExternalDispatch
