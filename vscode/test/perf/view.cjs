@@ -1,5 +1,6 @@
 'use strict';
 const {EventEmitter}=require('node:events');
+const assert=require('node:assert/strict');
 const {activate}=require('../../src/features/counterexample-view.cjs');
 const language=require('../../src/language-services.cjs');
 // Same minimal VS Code surface as counterexample-view.test.cjs.
@@ -29,4 +30,18 @@ function view(rpc,uri,text,point){
       return {tree,decorations};
     },dispose(){subscriptions.slice().reverse().forEach(s=>s.dispose());}};
 }
-module.exports={view};
+function assertViewEvidence(shown,expected,text){
+  assert.deepEqual(shown.tree.map(n=>n.label),['Arguments','Transaction','Initial balance','Initial ledger','Initial storage']);
+  assert.deepEqual(shown.tree[0].children,expected.arguments,'Tree arguments match source-backed evidence');
+  assert.deepEqual(shown.tree[4],expected.storage,'Tree storage matches source-backed evidence');
+  const lines=new Map();
+  for(const a of expected.annotations){const values=lines.get(a.line)||[];values.push(a.text);lines.set(a.line,values);}
+  const sourceLines=text.split('\n');
+  const decorations=[...lines].map(([line,values])=>({
+    range:{start:{line,character:0},end:{line,character:sourceLines[line].length}},
+    renderOptions:{after:{contentText:values.join('; ')}}
+  }));
+  assert.ok(decorations.length,'Expected evidence must decorate a source declaration');
+  assert.deepEqual(shown.decorations,decorations,'Decorations match source declaration lines and values');
+}
+module.exports={view,assertViewEvidence};
