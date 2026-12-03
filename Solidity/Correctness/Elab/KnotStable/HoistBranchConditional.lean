@@ -141,10 +141,8 @@ def shortCircuitBody (op : BinOp) (captured b : RawExpr) (x : String) : List Raw
     .ite (if op == .and then .name x else .unop .not (.name x))
       [.assign (.name x) b] []]
 
-/-- Short-circuit agreement at an arbitrary complete entry state. The child
-hypothesis is structural; every direct knot callback is justified by a strict
-decrease, only after the actual left operand and fresh capture succeed. -/
-theorem shortCircuit_at (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+section ShortCircuit
+variable (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
     (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (op : BinOp) (a b : RawExpr) (hshort : op.shortCircuits = true)
@@ -156,7 +154,14 @@ theorem shortCircuit_at (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
         powerDataNeeded C sc st₁.1 b) = true →
       ∀ fresh st₂ memo₂,
       freshCapture "se" sc st₁ memo₁ = .ok ((fresh, st₂), memo₂) →
-      StmtsBelow C μ cutoff k sc (shortCircuitBody op captured.2 b (toString fresh)) st₂ memo₂) :
+      StmtsBelow C μ cutoff k sc (shortCircuitBody op captured.2 b (toString fresh)) st₂ memo₂)
+include hshort hbody
+/-- Short-circuit agreement at an arbitrary complete entry state. The child
+hypothesis is pointwise; every direct knot callback is justified by a strict
+decrease, only after the actual left operand and fresh capture succeed. -/
+theorem shortCircuit_reached_at
+    (hleft : (callBodyRec C (ElabV2.cut μ cutoff k)).hoist a sc st memo =
+      (callBodyRec C k).hoist a sc st memo) :
     knotF C (ElabV2.cut μ cutoff k) (.hoist (.binop op a b)) sc st memo =
       knotF C k (.hoist (.binop op a b)) sc st memo := by
   have ops : op = .and ∨ op = .or := by cases op <;> simp_all [BinOp.shortCircuits]
@@ -175,9 +180,9 @@ theorem shortCircuit_at (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
   apply read_bind_at
   dsimp only
   apply bind_at
-  · exact ha st memo
+  · exact hleft
   · intro captured st₁ memo₁ hr
-    rw [ha st memo] at hr
+    rw [hleft] at hr
     rcases captured with ⟨P, captured⟩
     let needed := b.hasCall || b.hasIncDec || hasNarrow C st₁.1 b ||
       powerDataNeeded C sc st₁.1 b
@@ -196,6 +201,13 @@ theorem shortCircuit_at (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
           rfl
     · dsimp only [needed] at hn
       simp only [hn, Bool.false_eq_true, if_false]
+
+include ha in
+theorem shortCircuit_at :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist (.binop op a b)) sc st memo =
+      knotF C k (.hoist (.binop op a b)) sc st memo :=
+  shortCircuit_reached_at C μ cutoff k sc st memo op a b hshort hbody (ha st memo)
+end ShortCircuit
 
 /-- The production effects test, evaluated in the post-condition context. -/
 def conditionalEffects (sc : ElabScope) (Γ : ECtx) (a b : RawExpr) : Bool :=
@@ -277,9 +289,8 @@ theorem ConditionalReached.body {k sc st memo c a b body st' memo'}
     (h : ConditionalReached C k sc st memo c a b body st' memo') :
     ConditionalBody c a b body := by cases h <;> constructor
 
-/-- Conditional cut agreement from structural child agreement and strict
-statement decreases at the entries reached by the production continuation. -/
-theorem conditional_at (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+section Conditional
+variable (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
     (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (c a b : RawExpr)
     (hc : Agree sc ((callBodyRec C (ElabV2.cut μ cutoff k)).hoist c) ((callBodyRec C k).hoist c))
@@ -288,7 +299,20 @@ theorem conditional_at (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
     (hbody : ∀ captured st₁ memo₁,
       (callBodyRec C k).hoist c sc st memo = .ok ((captured, st₁), memo₁) →
       ∀ body st' memo', ConditionalReached C k sc st₁ memo₁ captured.2 a b body st' memo' →
-        StmtsBelow C μ cutoff k sc body st' memo') :
+        StmtsBelow C μ cutoff k sc body st' memo')
+include hbody
+/-- Conditional cut agreement from reached child agreement and strict
+statement decreases at the entries reached by the production continuation. -/
+theorem conditional_reached_at
+    (hcond : (callBodyRec C (ElabV2.cut μ cutoff k)).hoist c sc st memo =
+      (callBodyRec C k).hoist c sc st memo)
+    (hchildren : ∀ captured s m, (callBodyRec C k).hoist c sc st memo = .ok ((captured, s), m) →
+      (hoistWith.stringsOnly a && hoistWith.stringsOnly b) ≠ true → conditionalEffects C sc s.1 a b = true →
+      let eq := fun e => (callBodyRec C (ElabV2.cut μ cutoff k)).hoist e sc s m =
+        (callBodyRec C k).hoist e sc s m
+      eq (if a.isLit then b else a) ∧ ∀ typed w R,
+        TypedRun C k sc s m (if a.isLit then b else a) typed w → typed.2.ty = .ref R →
+        eq a ∧ ∀ ta ma, ProbeRun C k sc s m a ta ma → eq b) :
     knotF C (ElabV2.cut μ cutoff k) (.hoist (.ternary c a b)) sc st memo =
       knotF C k (.hoist (.ternary c a b)) sc st memo := by
   have hlift : (liftM (RawExpr.ternary c a b).foldConst : ElabM RawExpr) =
@@ -300,10 +324,11 @@ theorem conditional_at (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
   rw [hlift]
   simp -zeta only [pure_bind]
   apply bind_at
-  · exact hc st memo
+  · exact hcond
   · intro captured st₁ memo₁ hr
-    rw [hc st memo] at hr
+    rw [hcond] at hr
     have bodies := hbody captured st₁ memo₁ hr
+    have children := hchildren captured st₁ memo₁ hr
     rcases captured with ⟨P, captured⟩
     by_cases hs : (hoistWith.stringsOnly a && hoistWith.stringsOnly b) = true
     · simp only [hs, if_true]
@@ -326,103 +351,106 @@ theorem conditional_at (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
         ((if conditionalEffects C sc st₁.1 a b then _ else _) : ElabM (SProg C × RawExpr)) sc st₁ memo₁
       by_cases he : conditionalEffects C sc st₁.1 a b = true
       · simp only [he, if_true]
-        apply get_bind_at
-        apply memo_bind_at
-        have ht : Agree sc ((callBodyRec C (ElabV2.cut μ cutoff k)).hoist
-            (if a.isLit then b else a)) ((callBodyRec C k).hoist (if a.isLit then b else a)) := by
-          split <;> assumption
-        apply bind_at
-        · exact ht st₁ memo₁
-        · intro capT stH memoH hH
-          rw [ht st₁ memo₁] at hH
+        apply savedStages_at sc st₁ memo₁
+          ((callBodyRec C (ElabV2.cut μ cutoff k)).hoist (if a.isLit then b else a))
+          ((callBodyRec C k).hoist (if a.isLit then b else a)) (fun cap => synthM C cap.2)
+        · exact (children hs he).1
+        · intro capT stH memoH typed stT memoT hH hT
+          have typedRun : TypedRun C k sc st₁ memo₁ (if a.isLit then b else a)
+              typed (widthIn C stT.1 capT.2) := ⟨capT, stH, memoH, stT, memoT, hH, hT, rfl⟩
+          rcases typed with ⟨Γ, t⟩
+          apply ctx_bind_at
+          apply set_bind_at
+          apply restoreMemo_bind_at
           dsimp only
-          apply bind_at
-          · rfl
-          · intro typed stT memoT hT
-            have typedRun : TypedRun C k sc st₁ memo₁ (if a.isLit then b else a)
-                typed (widthIn C stT.1 capT.2) := ⟨capT, stH, memoH, stT, memoT, hH, hT, rfl⟩
-            rcases typed with ⟨Γ, t⟩
-            apply ctx_bind_at
-            apply set_bind_at
-            apply restoreMemo_bind_at
+          cases hty : t.ty with
+          | prim p₀ =>
             dsimp only
-            cases hty : t.ty with
-            | prim p₀ =>
+            cases hv : t.toVal? with
+            | none => rfl
+            | some v =>
+              rcases v with ⟨p, hp⟩
               dsimp only
-              cases hv : t.toVal? with
-              | none => rfl
-              | some v =>
-                rcases v with ⟨p, hp⟩
-                dsimp only
+              apply bind_at
+              · rfl
+              · intro fresh st₂ memo₂ hf
                 apply bind_at
-                · rfl
-                · intro fresh st₂ memo₂ hf
-                  apply bind_at
-                  · apply stmts_at C μ cutoff k sc _ st₂ memo₂
-                    exact bodies _ _ _ (.value hs he typedRun (by intro R; simp [hty]) hv hf)
-                  · intros
-                    rfl
-            | ref R =>
-              dsimp +zetaDelta only
-              simp only [bind_assoc, pure_bind]
+                · apply stmts_at C μ cutoff k sc _ st₂ memo₂
+                  exact bodies _ _ _ (.value hs he typedRun (by intro R; simp [hty]) hv hf)
+                · intros
+                  rfl
+          | ref R =>
+            have probes := (children hs he).2 _ _ R typedRun hty
+            dsimp +zetaDelta only
+            simp only [bind_assoc, pure_bind]
+            apply savedStages_at sc st₁ memo₁
+              ((callBodyRec C (ElabV2.cut μ cutoff k)).hoist a) ((callBodyRec C k).hoist a)
+              (fun cap => synthM C cap.2)
+            · exact probes.1
+            · intro capA stAH memoAH typedA stAT memoAT hA hSA
+              rcases typedA with ⟨ΓA, tA⟩
+              have probeA : ProbeRun C k sc st₁ memo₁ a tA.ty (memoryEndpoint C tA) :=
+                ⟨⟨ΓA, tA⟩, widthIn C stAT.1 capA.2,
+                  ⟨capA, stAH, memoAH, stAT, memoAT, hA, hSA, rfl⟩, rfl, rfl⟩
+              apply set_bind_at
+              apply restoreMemo_bind_at
+              dsimp only
               apply savedStages_at sc st₁ memo₁
-                ((callBodyRec C (ElabV2.cut μ cutoff k)).hoist a) ((callBodyRec C k).hoist a)
+                ((callBodyRec C (ElabV2.cut μ cutoff k)).hoist b) ((callBodyRec C k).hoist b)
                 (fun cap => synthM C cap.2)
-              · exact ha st₁ memo₁
-              · intro capA stAH memoAH typedA stAT memoAT hA hSA
-                rcases typedA with ⟨ΓA, tA⟩
-                have probeA : ProbeRun C k sc st₁ memo₁ a tA.ty (memoryEndpoint C tA) :=
-                  ⟨⟨ΓA, tA⟩, widthIn C stAT.1 capA.2,
-                    ⟨capA, stAH, memoAH, stAT, memoAT, hA, hSA, rfl⟩, rfl, rfl⟩
+              · exact probes.2 _ _ probeA
+              · intro capB stBH memoBH typedB stBT memoBT hB hSB
+                rcases typedB with ⟨ΓB, tB⟩
+                have probeB : ProbeRun C k sc st₁ memo₁ b tB.ty (memoryEndpoint C tB) :=
+                  ⟨⟨ΓB, tB⟩, widthIn C stBT.1 capB.2,
+                    ⟨capB, stBH, memoBH, stBT, memoBT, hB, hSB, rfl⟩, rfl, rfl⟩
                 apply set_bind_at
                 apply restoreMemo_bind_at
                 dsimp only
-                apply savedStages_at sc st₁ memo₁
-                  ((callBodyRec C (ElabV2.cut μ cutoff k)).hoist b) ((callBodyRec C k).hoist b)
-                  (fun cap => synthM C cap.2)
-                · exact hb st₁ memo₁
-                · intro capB stBH memoBH typedB stBT memoBT hB hSB
-                  rcases typedB with ⟨ΓB, tB⟩
-                  have probeB : ProbeRun C k sc st₁ memo₁ b tB.ty (memoryEndpoint C tB) :=
-                    ⟨⟨ΓB, tB⟩, widthIn C stBT.1 capB.2,
-                      ⟨capB, stBH, memoBH, stBT, memoBT, hB, hSB, rfl⟩, rfl, rfl⟩
-                  apply set_bind_at
-                  apply restoreMemo_bind_at
-                  dsimp only
-                  apply ite_at
-                  · intro hvv
-                    have checked : (tA.ty == .ref R && tB.ty == .ref R &&
-                        (memoryEndpoint C tA || memoryEndpoint C tB)) = true := by
-                      cases tA <;> cases tB <;> exact hvv
-                    have ready : ReferenceReady C k sc st₁ memo₁ a b R :=
-                      ⟨⟨Γ, t⟩, widthIn C stT.1 capT.2, tA.ty, memoryEndpoint C tA,
-                        tB.ty, memoryEndpoint C tB, typedRun, hty, probeA, probeB, checked⟩
-                    apply ctx_bind_at
+                apply ite_at
+                · intro hvv
+                  have checked : (tA.ty == .ref R && tB.ty == .ref R &&
+                      (memoryEndpoint C tA || memoryEndpoint C tB)) = true := by
+                    cases tA <;> cases tB <;> exact hvv
+                  have ready : ReferenceReady C k sc st₁ memo₁ a b R :=
+                    ⟨⟨Γ, t⟩, widthIn C stT.1 capT.2, tA.ty, memoryEndpoint C tA,
+                      tB.ty, memoryEndpoint C tB, typedRun, hty, probeA, probeB, checked⟩
+                  apply ctx_bind_at
+                  apply bind_at
+                  · rfl
+                  · intro u stS memoS hS
+                    cases u
                     apply bind_at
                     · rfl
-                    · intro u stS memoS hS
-                      cases u
+                    · intro fresh st₂ memo₂ hf
+                      have declEq := stmts_at C μ cutoff k sc _ st₂ memo₂
+                        (bodies _ _ _ (.memory hs he ready hS hf))
                       apply bind_at
-                      · rfl
-                      · intro fresh st₂ memo₂ hf
-                        have declEq := stmts_at C μ cutoff k sc _ st₂ memo₂
-                          (bodies _ _ _ (.memory hs he ready hS hf))
+                      · exact declEq
+                      · intro D stD memoD hD
+                        rw [declEq] at hD
                         apply bind_at
-                        · exact declEq
-                        · intro D stD memoD hD
-                          rw [declEq] at hD
+                        · rfl
+                        · intro u stQ memoQ hQ
+                          cases u
                           apply bind_at
-                          · rfl
-                          · intro u stQ memoQ hQ
-                            cases u
-                            apply bind_at
-                            · exact stmts_at C μ cutoff k sc _ stQ memoQ
-                                (bodies _ _ _ (.copy hs he ready hS hf hD hQ))
-                            · intros
-                              rfl
-                  · intro _
-                    rfl
+                          · exact stmts_at C μ cutoff k sc _ stQ memoQ
+                              (bodies _ _ _ (.copy hs he ready hS hf hD hQ))
+                          · intros
+                            rfl
+                · intro _
+                  rfl
 
       · simp only [he, Bool.false_eq_true, if_false]
+
+include hc ha hb in
+theorem conditional_at :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist (.ternary c a b)) sc st memo =
+      knotF C k (.hoist (.ternary c a b)) sc st memo := by
+  apply conditional_reached_at C μ cutoff k sc st memo c a b hbody (hc st memo)
+  intro captured s m _ _ _
+  refine ⟨?_, fun _ _ _ _ _ => ⟨ha s m, fun _ _ _ => hb s m⟩⟩
+  split <;> first | exact ha s m | exact hb s m
+end Conditional
 
 end Solidity.ElabAgree.HoistBranchConditional
