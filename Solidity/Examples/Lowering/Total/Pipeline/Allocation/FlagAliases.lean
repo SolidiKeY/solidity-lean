@@ -91,4 +91,29 @@ theorem constant_while_control :
   simp only [nil, hc]
   rfl
 
+/-- Counter reservation alone is not an induction invariant for arbitrary
+cached flags. The standalone pass initializes an empty cache; its recursive
+proof must preserve provenance of the flags placed there by the real sites. -/
+theorem cached_alias_obstruction :
+    Solidity.LoopFlags.flag .ret { ret := some "first00", inLoop := true }
+      ({ funs := [] } : ElabScope) ([], 1) {} =
+      .ok ((("first00", { ret := some "first00", inLoop := true }), ([], 1)), {}) ∧
+    FreshNames.parse "first00" = some ("first", 0) := by
+  constructor
+  · rfl
+  · decide +kernel
+
+/-- Each abrupt allocation site skips its noncanonical zero-index alias. -/
+example (k : Abrupt) :
+    let base := match k with | .brk => "brk" | .cnt => "cnt" | .ret => "ret"
+    (∃ fl', Solidity.LoopFlags.flag k {} scope (caller, 1) {} =
+      .ok (((toString (Var.fresh base 1), fl'), (caller, 2)), {})) ∧
+    FreshNames.parse (FreshNames.name base 1) = some (base, 1) ∧
+    FreshNames.name base 1 ∉ ["brk00", "cnt00", "ret00"] ∧
+    ∀ spelling ∈ ["brk00", "cnt00", "ret00"], FreshNames.parse spelling ≠ some (base, 1) := by
+  cases k <;> dsimp only
+  all_goals
+    exact abrupt_allocation_safe ["brk00", "cnt00", "ret00"] 0 1 _ {} scope caller {}
+      (by decide +kernel) rfl
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases

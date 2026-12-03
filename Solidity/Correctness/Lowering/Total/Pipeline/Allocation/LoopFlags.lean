@@ -106,21 +106,9 @@ theorem abrupt_flag_allocates [FreshNames] (k : Abrupt) (fl : Solidity.LoopFlags
   cases k <;> rcases fl with ⟨b, c, r, i⟩ <;>
     dsimp only at missing <;> subst_vars <;> exact ⟨_, rfl⟩
 
-/-- Counter reservation alone is not an induction invariant for arbitrary
-cached flags. The standalone pass initializes an empty cache; its recursive
-proof must preserve provenance of the flags placed there by the real sites. -/
-theorem cached_alias_obstruction :
-    Solidity.LoopFlags.flag .ret { ret := some "first00", inLoop := true }
-      ({ funs := [] } : ElabScope) ([], 1) {} =
-      .ok ((("first00", { ret := some "first00", inLoop := true }), ([], 1)), {}) ∧
-    FreshNames.parse "first00" = some ("first", 0) := by
-  constructor
-  · rfl
-  · decide +kernel
-
 /-- Separation attached to the real abrupt-flag allocation equation, with
-its exact one-step counter interval. Cached flags require the separate
-recursive invariant exhibited by `cached_alias_obstruction`. -/
+its exact one-step counter interval. Cached flags require a separate
+recursive provenance invariant. -/
 theorem abrupt_allocation_safe [FreshNames] (names : List String) (start counter : Nat)
     (k : Abrupt) (fl : Solidity.LoopFlags) (scope : ElabScope) (locals : ECtx) (memo : CallMemo)
     (reserved : ValuesV2.nextIndex names start ≤ counter)
