@@ -290,6 +290,16 @@ private theorem structural_noncall
   rw [structural_entry]
   cases e <;> first | rfl | contradiction
 
+local macro "hoist_operand_congr " folded:term " using " operand:term : tactic =>
+  `(tactic| (unfold hoistWith
+             extract_lets
+             rw [($folded)]
+             simp -zeta only [pure_bind]
+             try dsimp +zetaDelta only
+             apply bind_run _ _ _ _ _ _ _ $operand
+             intro _ _ _ _
+             rfl))
+
 private theorem field_run_congr (rc rd : ElabRec C) (sc : ElabScope)
     (st : ECtx × Nat) (memo : CallMemo) (e operand : RawExpr) (name : String)
     (folded_to : e.foldConst = .ok (.field operand name))
@@ -298,14 +308,7 @@ private theorem field_run_congr (rc rd : ElabRec C) (sc : ElabScope)
   have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.field operand name) := by
     rw [folded_to]
     rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  try dsimp +zetaDelta only
-  apply bind_run sc st memo _ _ _ _ operand_run
-  intro _ _ _ _
-  rfl
+  hoist_operand_congr hfold using operand_run
 
 private theorem unop_run_congr (rc rd : ElabRec C) (sc : ElabScope)
     (st : ECtx × Nat) (memo : CallMemo) (e operand : RawExpr) (op : UnOp)
@@ -315,14 +318,7 @@ private theorem unop_run_congr (rc rd : ElabRec C) (sc : ElabScope)
   have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.unop op operand) := by
     rw [folded_to]
     rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  try dsimp +zetaDelta only
-  apply bind_run sc st memo _ _ _ _ operand_run
-  intro _ _ _ _
-  rfl
+  hoist_operand_congr hfold using operand_run
 
 private theorem incDec_run_congr (rc rd : ElabRec C) (sc : ElabScope)
     (st : ECtx × Nat) (memo : CallMemo) (e operand : RawExpr) (op : IncDec)
@@ -332,14 +328,7 @@ private theorem incDec_run_congr (rc rd : ElabRec C) (sc : ElabScope)
   have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.incDec op operand) := by
     rw [folded_to]
     rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  try dsimp +zetaDelta only
-  apply bind_run sc st memo _ _ _ _ operand_run
-  intro _ _ _ _
-  rfl
+  hoist_operand_congr hfold using operand_run
 
 private theorem newArr_run_congr (rc rd : ElabRec C) (sc : ElabScope)
     (st : ECtx × Nat) (memo : CallMemo) (e operand : RawExpr) (ty : RawTy)
@@ -349,14 +338,7 @@ private theorem newArr_run_congr (rc rd : ElabRec C) (sc : ElabScope)
   have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.newArr ty operand) := by
     rw [folded_to]
     rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  try dsimp +zetaDelta only
-  apply bind_run sc st memo _ _ _ _ operand_run
-  intro _ _ _ _
-  rfl
+  hoist_operand_congr hfold using operand_run
 
 /-- The continuation is callback-free; only the operand's actual initial run
 is compared, with no premise about any other state or expression. -/
@@ -496,5 +478,23 @@ theorem assign_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
         (write_decreases rhs st₁ memo₁ captured st₂ memo₂ hr (by first | simpa only [if_pos h] using hc | simpa only [if_neg h] using hc))
     · intro _ _ _ _
       rfl
+
+/-- Public decoding decreases only at the transformed request after its tuple guard. -/
+theorem decodePublic_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (b ty : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (decode_decrease : (ty matches .tuple _) = false →
+      WellFoundedRelation.rel
+        (μ (.hoist (.call abiDecodeName [b, ty, .num 0, .num (decodeHeadWords C ty)])) sc) a) :
+    let rc := callBodyRec C (ElabV2.cut μ a k)
+    let rd := callBodyRec C k
+    abiDecodeWith C rc.hoist rc.abiMemBytes rc.elabStmtsP rc.abiDecodeBytes
+      "abi.decode" [b, ty] sc st memo =
+    abiDecodeWith C rd.hoist rd.abiMemBytes rd.elabStmtsP rd.abiDecodeBytes
+      "abi.decode" [b, ty] sc st memo := by
+  refine abiDecodeWith_public_agree C _ _ _ _ _ _ _ _ sc b ty ?_ st memo
+  intro h st' memo'
+  rw [structural_entry, structural_entry]
+  exact callback_cut_run μ a k _ sc st' memo' (decode_decrease h)
 
 end Solidity.ElabAgree.HoistConditional
