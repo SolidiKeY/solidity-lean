@@ -1,5 +1,8 @@
 import Solidity.Source.AssumptionV2.DispatchTraversal
 
+/-! Actual empty-local receive and fallback dispatch, exact refusal children,
+and primitive rejection boundaries. -/
+
 namespace Solidity.Examples.Source.DispatchTraversal.EmptySpecial
 open Solidity.Source Solidity.Source.AssumptionV2 Solidity.Source.AssumptionV2.Traversal
 open Solidity.Roadmap Solidity.Source.EM
@@ -18,8 +21,21 @@ theorem empty_run {E} (G : Glob E) (program : Program G.prog) plan
             (program.body d body found) body.mods (locals ▸ L0 E)
             ((path ++ [2]) ++ [0]) ((path ++ [2]) ++ [1]) (calls ++ [d])
           pure []) := by
-  cases picked : G.pickFn F input <;> cases empty : input.isEmpty <;>
-    simp_all [DispatchStep.run, selectedSpecial, Family.dispatchCalls, Family.bodyCall]
+  cases picked : G.pickFn F input <;> cases empty : input.isEmpty
+  all_goals try (solve | rcases skipped with h | h <;> simp_all)
+  all_goals
+    have chosen := special
+    unfold selectedSpecial at chosen
+    simp only [empty, Bool.false_eq_true, ↓reduceIte] at chosen
+    simp only [DispatchStep.run, picked, empty, Bool.false_eq_true, ↓reduceIte,
+      getter, chosen, payment, pure_bind, Family.dispatchCalls, Family.bodyCall]
+    split
+    · rename_i b hb
+      have same : b = body := Option.some.inj (hb.symm.trans found)
+      subst b
+      simp only [dif_pos locals]
+    · rename_i hb
+      simp [found] at hb
 
 /-- Actual recursive refusal from an empty-local special body retains the
 receipt, full initial state, lookup proof, local initialization and both paths. -/
@@ -39,7 +55,21 @@ theorem empty_refusal {E} (G : Glob E) (program : Program G.prog) plan
     dispatch_origin G program plan n F path calls input before receipt refused
   have selected : child = Config.of n (.modifiers F true body (program.body d body found) body.mods
       (locals ▸ L0 E) ((path ++ [2]) ++ [0]) ((path ++ [2]) ++ [1]) (calls ++ [d])) before := by
-    cases edge <;> simp_all [Config.of]
+    cases edge with
+    | named => simp_all
+    | getter => simp_all
+    | emptyBody _ _ _ _ _ d' _ body' _ _ special' _ found' _ =>
+      have sameDecl : d' = d := Option.some.inj (special'.symm.trans special)
+      subst d'
+      have sameBody : body' = body := Option.some.inj (found'.symm.trans found)
+      subst body'
+      rfl
+    | calldataBody _ _ _ _ _ d' _ _ body' _ _ special' _ found' nonempty' _ _ _ =>
+      have sameDecl : d' = d := Option.some.inj (special'.symm.trans special)
+      subst d'
+      have sameBody : body' = body := Option.some.inj (found'.symm.trans found)
+      subst body'
+      exact False.elim (nonempty' locals)
   subst child
   exact ⟨edge, childRefused, rfl, rfl⟩
 
@@ -71,8 +101,15 @@ theorem payment_rejection {E} (G : Glob E) (F : Fr) n (callbacks : DispatchCalls
     (special : selectedSpecial (E := E) F input = some d)
     (rejected : (F.value.val ≠ 0 && !d.specialPayable) = true) :
     DispatchStep.run G F n callbacks path input = AM.halt (.revert []) := by
-  cases picked : G.pickFn F input <;> cases empty : input.isEmpty <;>
-    simp_all [DispatchStep.run, selectedSpecial]
+  cases picked : G.pickFn F input <;> cases empty : input.isEmpty
+  all_goals try (solve | rcases skipped with h | h <;> simp_all)
+  all_goals
+    have chosen := special
+    unfold selectedSpecial at chosen
+    simp only [empty, Bool.false_eq_true, ↓reduceIte] at chosen
+    simp only [DispatchStep.run, picked, empty, Bool.false_eq_true, ↓reduceIte,
+      getter, chosen, rejected]
+    simp [AM.halt]
 
 /-- A selected special declaration without a body is a primitive stuck result. -/
 theorem absent_body {E} (G : Glob E) (F : Fr) n (callbacks : DispatchCalls G)
@@ -83,8 +120,18 @@ theorem absent_body {E} (G : Glob E) (F : Fr) n (callbacks : DispatchCalls G)
     (absent : G.prog.body d = none) :
     DispatchStep.run G F n callbacks path input =
       AM.halt (.stuck "special function without a body") := by
-  cases picked : G.pickFn F input <;> cases empty : input.isEmpty <;>
-    simp_all [DispatchStep.run, selectedSpecial]
+  cases picked : G.pickFn F input <;> cases empty : input.isEmpty
+  all_goals try (solve | rcases skipped with h | h <;> simp_all)
+  all_goals
+    have chosen := special
+    unfold selectedSpecial at chosen
+    simp only [empty, Bool.false_eq_true, ↓reduceIte] at chosen
+    simp only [DispatchStep.run, picked, empty, Bool.false_eq_true, ↓reduceIte,
+      getter, chosen, payment, pure_bind]
+    split
+    · rename_i b hb
+      simp [absent] at hb
+    · rfl
 
 /-- Unsupported local shapes stop before recursion; calldata locals are a
 separate supported branch, excluded explicitly here rather than rejected. -/
@@ -98,8 +145,21 @@ theorem local_boundary {E} (G : Glob E) (F : Fr) n (callbacks : DispatchCalls G)
     (unsupported : body.locals ≠ [.bytes .memory, .bytes .calldata]) :
     DispatchStep.run G F n callbacks path input =
       AM.halt (.stuck "fallback with this signature is not modelled") := by
-  cases picked : G.pickFn F input <;> cases empty : input.isEmpty <;>
-    simp_all [DispatchStep.run, selectedSpecial]
+  cases picked : G.pickFn F input <;> cases empty : input.isEmpty
+  all_goals try (solve | rcases skipped with h | h <;> simp_all)
+  all_goals
+    have chosen := special
+    unfold selectedSpecial at chosen
+    simp only [empty, Bool.false_eq_true, ↓reduceIte] at chosen
+    simp only [DispatchStep.run, picked, empty, Bool.false_eq_true, ↓reduceIte,
+      getter, chosen, payment, pure_bind]
+    split
+    · rename_i b hb
+      have same : b = body := Option.some.inj (hb.symm.trans found)
+      subst b
+      simp only [dif_neg nonempty, dif_neg unsupported]
+    · rename_i hb
+      simp [found] at hb
 
 /-- Primitive rejection never creates or propagates a recursive receipt. -/
 theorem primitive_not_refused {E} (G : Glob E) (F : Fr) n (callbacks : DispatchCalls G)
