@@ -335,8 +335,12 @@ def loopDecoration {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (state :
 /-- Actual loop mutation changes the initially true guard before refusing. -/
 theorem loop_exhausted {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) :
     Recursive.Exhausted (loopDecoration G F state true) 12 := by
-  refine ⟨_, ?_⟩
-  exact congrArg Prod.fst (FamilyExamples.loop_refusal G F state)
+  let next : Source.AssumptionV2.Items E [] false ⟨true, false⟩ [.bool] [.bool] := .nil
+  let point : Point E [.bool] :=
+    ⟨.items (FamilyExamples.loopGuard E) next, [0, 1, 0, 1], [], G, F, 0, none, none, true⟩
+  let atGuard : Source.AssumptionV2.State E [.bool] := (.cons (.bool false) .nil, state)
+  exact ⟨⟨[.bool], point, atGuard, atGuard⟩,
+    congrArg Prod.fst (FamilyExamples.loop_refusal G F state)⟩
 
 /-- The same full annotated input has a finite timeout at zero, then exhausts. -/
 theorem finite_timeout {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) :
@@ -381,6 +385,12 @@ theorem stuck_control {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (stat
     Recursive.execute (statementDecoration G F state (.expr (.unary .neg (.bool true)))) 8 =
       (.error (.source (.stuck "boolean unary")), (.nil, state)) :=
   FamilyExamples.ordinary_stuck G F state
+
+/-- Erasing the assumption on the same initially true input completes instead
+of refusing, with the loop mutation retained in the returned locals. -/
+theorem erased_loop_completion {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) :
+    Recursive.execute (Recursive.Decoration.legacy _ (loopInput G F state true)) 12 =
+      (.ok (.normal (.cons (.bool false) .nil)), (.nil, state)) := rfl
 
 /-- No erased-input detector can distinguish these recursive annotations: the
 full Source program, state, plan, knowledge and horizon are identical. The
