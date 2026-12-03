@@ -71,6 +71,13 @@ class SyntaxTests(unittest.TestCase):
         with self.assertRaises(LedgerError):
             parse_pins('import Lean DefinitelyNotASecondImport\n')
 
+    def test_unqualified_imports_are_only_supported_standard_roots(self):
+        for module in ('Init', 'Lean', 'Std'):
+            self.assertEqual(parse_pins('import ' + module + '\n'), {})
+        for module in ('if', 'by', 'import', 'prelude', 'module', 'meta', 'public', 'all', 'Custom'):
+            with self.subTest(module=module), self.assertRaises(LedgerError):
+                parse_pins('import ' + module + '\n')
+
     def test_plain_comments_can_contain_tabs(self):
         self.assertIn(GOAL, parse_pins('/- ordinary\tcomment -/\n' + pin_source()))
 
@@ -211,6 +218,13 @@ class HistoryTests(unittest.TestCase):
         self.add_pin()
         self.write(PIN_PATH, 'import Lean NotASecondImport\n' + pin_source())
         self.commit('malformed import\n\nGoal-Change: H42')
+        with self.assertRaises(LedgerError):
+            self.run_check()
+
+    def test_reserved_import_in_committed_pin_source_is_rejected(self):
+        self.add_pin()
+        self.write(PIN_PATH, 'import if\n' + pin_source())
+        self.commit('reserved import\n\nGoal-Change: H42')
         with self.assertRaises(LedgerError):
             self.run_check()
 

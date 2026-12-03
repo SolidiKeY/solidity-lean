@@ -11,8 +11,9 @@ Source metadata is required and retained, but is NOT authenticated here. Downstr
 CI must independently verify immutable human approval, recomputation and registry
 coverage. Passing this script is neither goalPinsCorrect nor approval evidence.
 
-The source parser accepts header imports, plain nested comments, top-level module
-doc comments and the delivered #goal_pin
+The source parser accepts header imports of qualified ASCII modules or the bare
+standard roots Init/Lean/Std, plain nested comments, top-level module doc comments
+and the delivered #goal_pin
 command (qualified ASCII goal names, decimal byte literals and fuel). Other Lean commands/literal forms fail
 closed. Deletions bind
 the removed triple; replacements bind the new triple. Merge deltas are checked
@@ -41,7 +42,8 @@ NAT = r"[0-9]+"
 SOURCE_WHITESPACE = " \n"
 PIN = re.compile(r'#goal_pin[ \n]+(' + NAME + r')[ \n]+"([^"\\]*)"[ \n]+gp_bytes[ \n]+'
                  r'(' + NAT + r'(?:[ \n]+' + NAT + r')*)[ \n]+end[ \n]+gp_fuel[ \n]+(' + NAT + r')')
-IMPORT = re.compile(r"import[ ]+" + NAME + r"[ ]*(?:\n|$)")
+IMPORT = re.compile(r"import[ ]+(" + NAME + r")[ ]*(?:\n|$)")
+BARE_MODULES = frozenset(("Init", "Lean", "Std"))
 
 
 @dataclass(frozen=True)
@@ -129,6 +131,9 @@ def parse_pins(source: str) -> dict[str, Pin]:
         if match:
             if not header:
                 raise LedgerError("imports must precede pin and module-doc commands")
+            module = match.group(1)
+            if "." not in module and module not in BARE_MODULES:
+                raise LedgerError("unsupported unqualified import module")
             pos = match.end()
             continue
         match = PIN.match(text, pos)
