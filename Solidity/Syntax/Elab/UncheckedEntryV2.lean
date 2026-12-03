@@ -424,7 +424,16 @@ private def entryStmt (s : RawStmt) : ElabM (SProg C) :=
     let atomic := (a matches .name _ | .num _) && (b matches .name _ | .num _)
     if atomic && (op matches .addW | .subW | .mulW | .powW) then Solidity.elabStmtP C s
     else if atomic && (op matches .add | .sub | .mul | .pow) then assignmentMapped C r (Solidity.elabStmtP C s)
-    else elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
+    else do
+      let Γ ← ctx
+      let n := widthIn C Γ r
+      -- Narrow ring nodes already have legacy captures; no helper arithmetic occurs here.
+      let uniform := !r.any fun e => match e with
+        | .name _ | .num _ => false
+        | .binop op .. => !(op matches .add | .sub | .mul) || widthIn C Γ e != n
+        | _ => true
+      if n < 256 && uniform then assignmentMapped C r (Solidity.elabStmtP C s)
+      else elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
   | _ => elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
 
 /-- Source control bodies retain original syntax; generated helper callbacks stay unchanged. -/

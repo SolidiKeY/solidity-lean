@@ -41,7 +41,6 @@ example [FreshNames] (C : Contract) (z a b : String) :
       (.assign (.name z) (.binop .addW (.name a) (.name b))) =
     Solidity.elabStmtP C (.assign (.name z) (.binop .addW (.name a) (.name b))) :=
   elabStmtP_explicitWord C .addW z a b (Or.inl rfl)
-
 example (C : Contract) (n : Nat) (s : SStmt C) :
     (mapAssignment C n s).Γ = s.Γ ∧ (mapAssignment C n s).Γ' = s.Γ' :=
   mapAssignment_context C n s
@@ -63,13 +62,11 @@ example [FreshNames] (C : Contract) (rc : ElabRec C) (e : RawExpr)
     (((hoistWithCaptures C (narrowCapture C) (castCapture C) rc e).run sc).run st).run memo =
       (((hoistWith C rc e).run sc).run st).run memo := by
   rw [hoistWithCaptures_default]
-
 private def arithmetic : RawExpr := .binop .add (.name "a") (.name "b")
 private def assignment : RawStmt := .assign (.name "z") arithmetic
 
 -- These are kernel checks of the entry prepass, not producer simulations.
 example : prepareEntry false [assignment] = [assignment] := prepareEntry_checked _
-
 example : prepareEntry true [assignment] =
     [.assign (.name "z") (.binop .addW (.name "a") (.name "b"))] := by simp only [prepareEntry, prepareList, prepareStmt, arithmetic, assignment]; rfl
 
@@ -102,20 +99,19 @@ private def loopPreparation (prepared : Bool) : Except String Unit := do
     Solidity.elabStmtsP C (if prepared then prepareEntry true raw else raw)
   (action.runFrom' { funs := [], unchecked := true }
     ([("a", .val .int), ("b", .val .int)], 0)).map (fun _ => ())
-
 #guard (match loopPreparation false with | .ok () => true | _ => false)
 #guard (match loopPreparation true with
   | .error msg => msg.endsWith "and is evaluated again each iteration"
   | _ => false)
 
 -- Atomic entry repairs retain occupied names and original explicit-W captures.
-private def captureState (versioned : Bool) (n : Nat) (raw := [assignment]) (occupied := true) : Except String Nat :=
+private def captureState (versioned : Bool) (n : Nat) (raw := [assignment]) (occupied := true) (occupiedName := "se0") : Except String Nat :=
   letI : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
   let C : Contract := { vars := [] }
   let action := if versioned then Solidity.UncheckedEntryV2.elabStmtsP C raw
     else Solidity.elabStmtsP C raw
   let Γ : ECtx := [("z", .val .int n), ("a", .val .int n), ("b", .val .int n)] ++
-    (if occupied then [("se0", .val .int n)] else [])
+    (if occupied then [(occupiedName, .val .int n)] else [])
   (action.runFrom { funs := [], unchecked := true } (Γ, 0)).bind fun (p, st) =>
     (SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx p).map (fun _ => st.2)
 private def capturePair (n : Nat) (raw := [assignment]) : Bool :=
@@ -124,13 +120,15 @@ private def capturePair (n : Nat) (raw := [assignment]) : Bool :=
 private def literalAssignment : RawStmt := .assign (.name "z") (.binop .add (.name "a") (.num 1))
 private def declaration : RawStmt := .decl (.named "int8") "w" (some arithmetic)
 private def powerAssignment : RawStmt := .assign (.name "z") (.binop .pow (.name "a") (.num 2))
+private def nestedAssignment : RawStmt := .assign (.name "z") (.binop .mul arithmetic (.name "b"))
+#guard [false, true].all fun v => match captureState v 8 [nestedAssignment] true "se1" with
+  | .ok 1 => true | _ => false
 #guard [[literalAssignment], [declaration], [powerAssignment],
   [.decl (.named "int8") "w" (some (.binop .pow (.name "a") (.num 2)))]].all (fun ss : List RawStmt => capturePair 8 ss)
 #guard (match captureState true 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false,
   captureState false 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false with
   | .ok actual, .ok expected => actual == expected
   | _, _ => false)
-
 #guard [[.block [assignment]], [.ite (.bool true) [assignment] []]].all (fun ss : List RawStmt => capturePair 8 ss)
 
 -- Public helper export has no width, canonicality or admission premise.
@@ -175,13 +173,10 @@ private def execute (unc : Bool) (p : PrimTy) (width : Nat) (av bv : Int) (body 
     let initial := (((State.init C).push (t := .val p) operandB).push
       (t := .val p) operandA).push (t := .val p) (PrimTy.dflt p)
     pure (code.runF 200 initial).halt?
-
 private def succeeds (r : Except String (Option THalt)) : Bool := match r with | .ok none => true | _ => false
-
 private def expectZ (n : Int) : RawStmt :=
   .require (.binop .eqB (.name "z")
     (if n < 0 then .unop .neg (.num n.natAbs) else .num n.toNat))
-
 private def compound (op : BinOp) (expected : Int) : List RawStmt :=
   [.assign (.name "z") (.name "a"), .opAssign op (.name "z") (.name "b"), expectZ expected]
 
@@ -190,25 +185,25 @@ private def compound (op : BinOp) (expected : Int) : List RawStmt :=
   [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), expectZ (-(2^255))])
 #guard succeeds (execute true .uint 8 255 1
   [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), expectZ 0])
-
 #guard succeeds (execute true .int 8 127 1 [declaration, .assign (.name "z") (.name "w"), expectZ (-128)] [] {} true)
 #guard succeeds (execute true .int 8 127 1 [assignment, expectZ (-128)] [] {} true)
 #guard succeeds (execute true .int 8 127 1 [literalAssignment, expectZ (-128)] [] {} true)
+#guard [(PrimTy.int, 127, 1, -128), (.uint, 255, 1, 0), (.int, 127, 2, 2), (.uint, 200, 100, 48)].all fun (p, a, b, z) =>
+  succeeds (execute true p 8 a b [.decl (.named "int8") "se1" (some (.num 0)), nestedAssignment, expectZ z])
+#guard (match execute true .int 8 127 1 [.checked .checking [nestedAssignment]] with
+  | .ok (some .panic) => true | _ => false)
 #guard succeeds (execute true .int 256 (2^255-1) 1 [assignment, expectZ (-(2^255))])
 #guard succeeds (execute true .int 8 127 1 [assignment, expectZ (-128)] [] {} false (some 256))
-
 #guard [false, true].all fun v => match captureState v 256 [.decl (.named "int256") "w" (some (.binop .pow (.num 2) (.num 255)))] with | .error e => e == "a uint where a int is expected" | _ => false
 #guard [PrimTy.int, .uint].all fun p => succeeds (execute true p 8 16 0 [powerAssignment, expectZ 0] [] {} true)
 #guard succeeds (execute true .int 256 (-1) 0 [.assign (.name "z") (.binop .pow (.name "a") (.num (2^256-1))), expectZ (-1)] [] {} true)
 #guard (match execute false .int 8 16 0 [powerAssignment] with | .ok (some .revert) => true | _ => false)
 #guard (match execute true .int 8 16 0 [.checked .checking [powerAssignment]] with | .ok (some .panic) => true | _ => false)
-
 -- An aliased read distinguishes the two supported operand schedules.
 private def scheduled : RawStmt := .assign (.name "z")
   (.binop .add (.incDec .postInc (.name "a")) (.name "a"))
 #guard succeeds (execute true .int 256 5 0 [scheduled, expectZ 10])
 #guard succeeds (execute true .int 256 5 0 [scheduled, expectZ 11] [] .viaIR)
-
 -- Exact intrinsic outcomes from the actual versioned producer.
 #guard [false, true].all fun unc => succeeds (execute unc .uint 256 2 3 [assignment, expectZ 5])
 #guard (match execute false .uint 256 (2^256-1) 1 [assignment] with | .ok (some .revert) => true | _ => false)
@@ -218,7 +213,6 @@ private def scheduled : RawStmt := .assign (.name "z")
 #guard (match execute false .uint 8 255 1 [assignment] with | .ok (some .revert) => true | _ => false)
 #guard succeeds (execute true .uint 8 255 1 [.assign (.name "z") (.name "a"),
   .opAssign .add (.name "z") (.name "b"), expectZ 0])
-
 -- Signed wide loop admission: no synthetic statement prelude is allowed.
 #guard [false, true].all fun unc => succeeds (execute unc .int 256 1 2
   [.loop {} (.binop .lt arithmetic (.num 0)) []])
@@ -235,11 +229,9 @@ private def aliasIncrement : List RawStmt :=
   .opAssign .div (.name "z") (.name "b"), expectZ 2])
 #guard (match execute true .uint 8 5 0 [.assign (.name "z") (.name "a"),
   .opAssign .div (.name "z") (.name "b")] with | .ok (some .revert) => true | _ => false)
-
 #guard succeeds (execute true .int 256 (2^255-1) 1
     [.loop {} (.binop .lt arithmetic (.num 0))
       [.assign (.name "z") (.num 1), .brk], expectZ 1])
-
 -- These full-pipeline checks replace the earlier isolated wrapping/bump probes.
 #guard [(0, 1, BinOp.sub, 255), (128, 2, BinOp.mul, 0)].all fun (a, b, op, z) => succeeds (execute true .uint 8 a b (compound op z))
 #guard [(127, 1, BinOp.add), (-128, -1, BinOp.div)].all fun (a, b, op) => succeeds (execute true .int 8 a b (compound op (-128)))
@@ -252,7 +244,6 @@ private def aliasIncrement : List RawStmt :=
   .assignIncDec (.name "z") .preInc (.name "z"), expectZ 0])
 #guard succeeds (execute true .uint 8 255 0 [.assignIncDec (.name "z") .postInc (.name "a"),
   expectZ 255, .require (.binop .eqB (.name "a") (.num 0))])
-
 #guard succeeds (execute true .uint 8 255 1
     [.assign (.name "z") (.binop .add (.incDec .postInc (.name "a")) (.name "b")),
      expectZ 0, .require (.binop .eqB (.name "a") (.num 0))])
