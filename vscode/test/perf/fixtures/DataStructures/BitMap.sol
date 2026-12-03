@@ -23,4 +23,9 @@ contract BitMap {
     uint256 mask = 1 << (index & 0xff);
     _data[bucket] &= ~mask;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callGet(uint256 index) external view returns (bool) {
+    return get(index);
+  }
 }

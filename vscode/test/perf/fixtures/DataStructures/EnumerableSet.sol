@@ -53,4 +53,9 @@ contract EnumerableSet {
   function contains(uint256 value) public view returns (bool) {
     return _indexes[value] != 0;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callAdd(uint256 value) external returns (bool) {
+    return add(value);
+  }
 }

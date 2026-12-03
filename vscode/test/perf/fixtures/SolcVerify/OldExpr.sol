@@ -27,4 +27,8 @@ contract OldExpr {
     counter++;
     counter2++;
   }
+  // Preparatory editor call to the existing implementation; not an original-source claim.
+  function editorPerfCall() public {
+    increment();
+  }
 }

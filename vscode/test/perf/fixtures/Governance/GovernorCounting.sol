@@ -39,4 +39,7 @@ contract GovernorCounting {
     else if (support == 2) { abstainVotes[proposalId] += weight; }
     else { revert(); }
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfQuorumReached(uint256 proposalId) public view returns (bool) { return quorumReached(proposalId); }
 }

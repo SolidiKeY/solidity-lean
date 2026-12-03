@@ -12,4 +12,9 @@ contract Sum {
     while (i < xs.length) { s += xs[i]; i++; }
     return s;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callSum(uint[] memory xs) external pure returns (uint) {
+    return sum(xs);
+  }
 }

@@ -20,4 +20,9 @@ contract Maximum {
     }
     return m;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callMaximum(uint[] memory xs) external pure returns (uint) {
+    return maximum(xs);
+  }
 }

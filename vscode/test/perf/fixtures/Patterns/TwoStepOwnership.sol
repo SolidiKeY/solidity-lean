@@ -41,4 +41,7 @@ contract Unitroller {
     emit NewPendingAdmin(oldPendingAdmin, pendingAdmin);
     return uint(Error.NO_ERROR);
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfPendingAdmin(address newPendingAdmin) public returns (uint) { return _setPendingAdmin(newPendingAdmin); }
 }

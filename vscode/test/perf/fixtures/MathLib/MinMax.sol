@@ -23,4 +23,7 @@ contract MinMax {
     z = x < minValue ? minValue : x;
     z = maxValue < z ? maxValue : z;
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfClamp(uint256 x, uint256 minValue, uint256 maxValue) public pure returns (uint256) { return clamp(x, minValue, maxValue); }
 }
