@@ -425,6 +425,8 @@ The comparisons retain the compiler's checks and refusal paths. Named constructi
 | `Examples/ElabTotal/HoistBranchCongruence.lean` | Guarded statement producers check the generated boolean and conditional bodies. |
 
 `hoistWith_shortCircuit_agree` exposes the left operand and the guarded assignment of the right operand. `hoistWith_conditional_agree` exposes the condition, both branch probes and the exact generated statement-list forms. The effectful reference path uses separate callbacks for the destination declaration and the branch copies. Both lemmas retain the successful condition or operand run at the generated sites. The Hoist stability proof still needs the actual V3 decrease at every reached callback.
+| `Correctness/Elab/KnotStable/HoistDecodeConditional.lean` | Conditional cut agreement for the unchanged ABI decoder producers. |
+| `Examples/ElabTotal/HoistDecodeConditional.lean` | Controls exercise actual decoder producers, with observable state and memo changes. |
 | `Correctness/Elab/HoistPowerCongruence.lean` | Callback agreement for the unsigned power rewrite and its ordinary binary fallback. |
 | `Examples/ElabTotal/HoistPowerCongruence.lean` | A statement producer that refuses the wrong loop count checks the generated body. |
 
