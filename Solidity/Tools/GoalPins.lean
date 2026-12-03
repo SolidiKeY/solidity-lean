@@ -522,6 +522,27 @@ def save (env : Environment) (fuel : Nat) (task : Task) (value : Certified env f
   let entry : CacheEntry env := ⟨fuel, task, value.val, value.property⟩
   cache.insert key (entry :: cache.getD key [])
 
+/-- Shared left-to-right traversal retains the exact reference collect certificate. -/
+private def collectCertified [Monad m] (env : Environment) (fuel : Nat)
+    (visit : (task : Task) → m (Certified env fuel task)) (tasks : List Task) :
+    m { output : Except Error (List Tree) //
+      collect (tasks.map (derive env fuel)) = output } := do
+  match tasks with
+  | [] => return ⟨.ok [], rfl⟩
+  | t :: ts =>
+    let a ← visit t
+    match ha : a.val with
+    | .error err =>
+      return ⟨.error err, by
+        exact congrArg (fun x => collect (x :: ts.map (derive env fuel)))
+          (a.property.trans ha)⟩
+    | .ok tree =>
+      let b ← collectCertified env fuel visit ts
+      return ⟨b.val.map (tree :: ·), by
+        exact (congrArg (fun x => collect (x :: ts.map (derive env fuel)))
+          (a.property.trans ha)).trans
+          (congrArg (Except.map (tree :: ·)) b.property)⟩
+
 def deriveMemo (env : Environment) : (fuel : Nat) → (task : Task) →
     StateM (Cache env) (Certified env fuel task)
   | 0, task => pure ⟨.error .resource, rfl⟩
@@ -533,25 +554,7 @@ def deriveMemo (env : Environment) : (fuel : Nat) → (task : Task) →
       | .error err =>
         pure ⟨.error err, by rw [derive, h]; rfl⟩
       | .ok (lab, tasks) => do
-        let rec children (tasks : List Task) : StateM (Cache env)
-            { output : Except Error (List Tree) //
-              collect (tasks.map (derive env fuel)) = output } := do
-          match tasks with
-          | [] => return ⟨.ok [], rfl⟩
-          | t :: ts =>
-            let a ← deriveMemo env fuel t
-            match ha : a.val with
-            | .error err =>
-              return ⟨.error err, by
-                exact congrArg (fun x => collect (x :: ts.map (derive env fuel)))
-                  (a.property.trans ha)⟩
-            | .ok tree =>
-              let b ← children ts
-              return ⟨b.val.map (tree :: ·), by
-                exact (congrArg (fun x => collect (x :: ts.map (derive env fuel)))
-                  (a.property.trans ha)).trans
-                  (congrArg (Except.map (tree :: ·)) b.property)⟩
-        let output ← children tasks
+        let output ← collectCertified env fuel (deriveMemo env fuel) tasks
         let result := output.val.map (fun trees => Tree.node lab trees)
         pure ⟨result, by
           rw [derive, h]
@@ -690,25 +693,7 @@ private def deriveQueries (env : Environment) : (fuel : Nat) → (task : Task) �
           rw [derive, hs]; rfl⟩
       | .ok (lab, tasks) => do
         have hs := next.property.trans h
-        let rec children (tasks : List Task) : StateM (QueryState env)
-            { output : Except Error (List Tree) //
-              collect (tasks.map (derive env fuel)) = output } := do
-          match tasks with
-          | [] => return ⟨.ok [], rfl⟩
-          | t :: ts =>
-            let a ← deriveQueries env fuel t
-            match ha : a.val with
-            | .error err =>
-              return ⟨.error err, by
-                exact congrArg (fun x => collect (x :: ts.map (derive env fuel)))
-                  (a.property.trans ha)⟩
-            | .ok tree =>
-              let b ← children ts
-              return ⟨b.val.map (tree :: ·), by
-                exact (congrArg (fun x => collect (x :: ts.map (derive env fuel)))
-                  (a.property.trans ha)).trans
-                  (congrArg (Except.map (tree :: ·)) b.property)⟩
-        let output ← children tasks
+        let output ← collectCertified env fuel (deriveQueries env fuel) tasks
         let result := output.val.map (fun trees => Tree.node lab trees)
         pure ⟨result, by
           rw [derive, hs]
