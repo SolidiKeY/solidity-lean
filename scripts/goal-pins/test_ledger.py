@@ -44,7 +44,7 @@ class SyntaxTests(unittest.TestCase):
                 parse_pins(source)
 
     def test_only_lean_whitespace_separates_source_tokens(self):
-        for whitespace in ('\v', '\f', '\x1c', '\x85', '\xa0', '\u2003'):
+        for whitespace in ('\t', '\r', '\v', '\f', '\x1c', '\x85', '\xa0', '\u2003'):
             with self.subTest(whitespace=repr(whitespace)):
                 with self.assertRaises(LedgerError):
                     parse_pins(pin_source().replace('gp_bytes ', 'gp_bytes' + whitespace))
@@ -54,6 +54,21 @@ class SyntaxTests(unittest.TestCase):
     def test_crlf_imports_and_pins(self):
         source = 'import Solidity.Goals.Example\n' + pin_source()
         self.assertIn(GOAL, parse_pins(source.replace('\n', '\r\n')))
+
+    def test_documentation_tokens_are_not_pin_whitespace(self):
+        for doc in ('/-! module doc -/', '/-- declaration doc -/'):
+            with self.subTest(doc=doc), self.assertRaises(LedgerError):
+                parse_pins(pin_source().replace('gp_bytes ', 'gp_bytes ' + doc + ' '))
+        self.assertIn(GOAL, parse_pins('/-! top-level module doc -/\n' + pin_source()))
+        with self.assertRaises(LedgerError):
+            parse_pins('/-- unsupported declaration doc -/\n' + pin_source())
+
+    def test_imports_are_header_commands(self):
+        with self.assertRaises(LedgerError):
+            parse_pins(pin_source() + 'import Lean\n')
+
+    def test_plain_comments_can_contain_tabs(self):
+        self.assertIn(GOAL, parse_pins('/- ordinary\tcomment -/\n' + pin_source()))
 
     def test_manifest_strictness(self):
         cases = []
@@ -172,9 +187,19 @@ class HistoryTests(unittest.TestCase):
             check(self.repo, self.base, moved[0], LEDGER)
 
     def test_non_lean_whitespace_in_committed_pin_is_rejected(self):
+        for whitespace in ('\t', '\r', '\v'):
+            with self.subTest(whitespace=repr(whitespace)):
+                self.setUp()
+                self.add_pin()
+                self.write(PIN_PATH, pin_source().replace('gp_bytes ', 'gp_bytes' + whitespace))
+                self.commit('invalid lexical separator\n\nGoal-Change: H42')
+                with self.assertRaises(LedgerError):
+                    self.run_check()
+
+    def test_module_doc_cannot_hide_inside_a_committed_pin(self):
         self.add_pin()
-        self.write(PIN_PATH, pin_source().replace('gp_bytes ', 'gp_bytes\v'))
-        self.commit('invalid lexical separator\n\nGoal-Change: H42')
+        self.write(PIN_PATH, pin_source().replace('gp_bytes ', 'gp_bytes /-! doc -/ '))
+        self.commit('invalid doc token\n\nGoal-Change: H42')
         with self.assertRaises(LedgerError):
             self.run_check()
 

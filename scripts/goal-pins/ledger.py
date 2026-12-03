@@ -11,7 +11,8 @@ Source metadata is required and retained, but is NOT authenticated here. Downstr
 CI must independently verify immutable human approval, recomputation and registry
 coverage. Passing this script is neither goalPinsCorrect nor approval evidence.
 
-The source parser accepts imports, nested comments and the delivered #goal_pin
+The source parser accepts header imports, plain nested comments, top-level module
+doc comments and the delivered #goal_pin
 command (qualified ASCII goal names, decimal byte literals and fuel). Other Lean commands/literal forms fail
 closed. Deletions bind
 the removed triple; replacements bind the new triple. Merge deltas are checked
@@ -36,11 +37,11 @@ class LedgerError(ValueError):
 # Deliberately bounded subset of Lean identifiers; unsupported syntax is rejected.
 NAME = r"[A-Za-z_][A-Za-z_0-9']*(?:\.[A-Za-z_][A-Za-z_0-9']*)*"
 NAT = r"[0-9]+"
-# Lean 4.24 Char.isWhitespace; Python str.isspace()/regex \s accept more.
-SOURCE_WHITESPACE = " \t\r\n"
-PIN = re.compile(r'#goal_pin[ \t\r\n]+(' + NAME + r')[ \t\r\n]+"([^"\\]*)"[ \t\r\n]+gp_bytes[ \t\r\n]+'
-                 r'(' + NAT + r'(?:[ \t\r\n]+' + NAT + r')*)[ \t\r\n]+end[ \t\r\n]+gp_fuel[ \t\r\n]+(' + NAT + r')')
-IMPORT = re.compile(r"import[ \t]+" + NAME + r"(?:[ \t]+" + NAME + r")*[ \t]*(?:\r?\n|$)")
+# Lean Parser.whitespace rejects tabs/isolated CR; file input normalizes CRLF.
+SOURCE_WHITESPACE = " \n"
+PIN = re.compile(r'#goal_pin[ \n]+(' + NAME + r')[ \n]+"([^"\\]*)"[ \n]+gp_bytes[ \n]+'
+                 r'(' + NAT + r'(?:[ \n]+' + NAT + r')*)[ \n]+end[ \n]+gp_fuel[ \n]+(' + NAT + r')')
+IMPORT = re.compile(r"import[ ]+" + NAME + r"(?:[ ]+" + NAME + r")*[ ]*(?:\n|$)")
 
 
 @dataclass(frozen=True)
@@ -61,6 +62,23 @@ def make_pin(goal, digest, decision):
     return Pin(goal, tuple(digest), decision)
 
 
+def block_end(source: str, start: int) -> int:
+    """Find the end of a nested Lean block comment or documentation token."""
+    end, depth = start + 2, 1
+    while depth and end < len(source):
+        if source.startswith('/-', end):
+            depth += 1
+            end += 2
+        elif source.startswith('-/', end):
+            depth -= 1
+            end += 2
+        else:
+            end += 1
+    if depth:
+        raise LedgerError("unterminated block comment")
+    return end
+
+
 def uncomment(source: str) -> str:
     """Blank comments without treating comment markers inside strings as syntax."""
     out = list(source)
@@ -70,18 +88,12 @@ def uncomment(source: str) -> str:
             end = source.find('\n', i)
             end = len(source) if end < 0 else end
         elif source.startswith('/-', i):
-            end, depth = i + 2, 1
-            while depth and end < len(source):
-                if source.startswith('/-', end):
-                    depth += 1
-                    end += 2
-                elif source.startswith('-/', end):
-                    depth -= 1
-                    end += 2
-                else:
-                    end += 1
-            if depth:
-                raise LedgerError("unterminated block comment")
+            end = block_end(source, i)
+            # /-! and /-- are tokens, not whitespace. Retain them so a doc
+            # command inserted inside a pin cannot disappear during parsing.
+            if source.startswith(('/-!', '/--'), i):
+                i = end
+                continue
         elif source[i] == '"':
             i += 1
             while i < len(source) and source[i] != '"':
@@ -101,20 +113,28 @@ def uncomment(source: str) -> str:
 
 
 def parse_pins(source: str) -> dict[str, Pin]:
-    text = uncomment(source)
+    text = uncomment(source.replace("\r\n", "\n"))
     pins = {}
+    header = True
     pos = 0
     while pos < len(text):
         if text[pos] in SOURCE_WHITESPACE:
             pos += 1
             continue
+        if text.startswith('/-!', pos):
+            header = False
+            pos = block_end(text, pos)
+            continue
         match = IMPORT.match(text, pos)
         if match:
+            if not header:
+                raise LedgerError("imports must precede pin and module-doc commands")
             pos = match.end()
             continue
         match = PIN.match(text, pos)
         if not match or (match.end() < len(text) and text[match.end()] not in SOURCE_WHITESPACE):
             raise LedgerError(f"malformed or unsupported pin source at offset {pos}")
+        header = False
         goal, decision, numbers, _fuel = match.groups()
         pin = make_pin(goal, [int(n) for n in numbers.split()], decision)
         if goal in pins:
