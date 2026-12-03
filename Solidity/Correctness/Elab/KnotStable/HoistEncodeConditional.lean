@@ -288,21 +288,21 @@ theorem run_nested (args : List RawExpr) (marks : List (Option AbiKind))
   congr 1
   funext Γ
   split
-  · simp only [Bind.bind, run_bind, run_pure, run_forIn, pure]
+  · simp only [Bind.bind, run_bind, run_pure, run_forIn]
     congr 1
     funext u
     congr 1
     · congr 1
       funext am acc
       rcases am with ⟨a, mark⟩
-      cases mark <;> simp only [Bind.bind, run_bind, run_pure, pure]
-      split <;> simp only [Bind.bind, run_bind, run_pure, run_bytes, pure]
+      cases mark <;> simp only [Bind.bind, run_bind, run_pure]
+      split <;> simp only [Bind.bind, run_bind, run_pure, run_bytes]
       congr 1
       funext Γ'
-      split <;> simp_all only [Bind.bind, run_bind, run_pure, pure]
-      all_goals split <;> simp_all only [Bind.bind, run_bind, run_pure, pure]
+      split <;> simp_all only [Bind.bind, run_bind, run_pure]
+      all_goals split <;> simp_all only [Bind.bind, run_bind, run_pure]
     · funext acc
-      cases sel <;> simp only [Bind.bind, run_bind, run_pure, run_statements, pure]
+      cases sel <;> simp only [Bind.bind, run_bind, run_pure, run_statements]
   · exact run_pure _ _
 
 /-- Nested encoding preserves its complete run over the cut. The premise
