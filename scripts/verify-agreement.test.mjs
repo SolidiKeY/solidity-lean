@@ -145,3 +145,23 @@ test('standalone source execution reaches backend errors without an import-cycle
   assert.equal(child.status, 2, child.stderr);
   assert.match(child.stderr, /verify-agreement: ENOENT:.*nonexistent-h906-input/);
 });
+
+
+test('malformed backend rows remain bugs and do not abort later functions', async () => {
+  for (const malformed of [[null], {}, 'invalid']) {
+    let calls = 0;
+    const result = await runFunctionAgreement(['fixture.sol'], {}, {listing, differential: () => {
+      const r = functionResult(inputs[calls++]);
+      if (calls === 1) r.fast.results = malformed;
+      return r;
+    }});
+    assert.equal(calls, 2);
+    assert.equal(result.status, 'bug');
+    assert.equal(result.rows.length, 2);
+    assert.equal(result.rows[0].fastVerdict, null);
+    assert.equal(result.rows[0].certifiedVerdict, 'proved');
+    assert.equal(result.rows[0].agreement, false);
+    assert.equal(result.rows[1].agreement, true);
+    assert.match(result.bugs.join(' '), /invalid obligation identity|malformed report/);
+  }
+});
