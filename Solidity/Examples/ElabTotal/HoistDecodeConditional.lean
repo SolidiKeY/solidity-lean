@@ -329,4 +329,129 @@ private def typedProbe (_ : RawExpr) : ElabM (SProg C0 × RawExpr) := do
     x == toString (Var.fresh "se" 7) && memo.starts == [("kept", 3)]
   | _ => false
 
+/-- Actual recursive structural closure needs no abstract child-trace premise. -/
+example (k : DecodeKnot C0) (e : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (callBodyRec C0 k).hoist e sc st memo =
+      (callBodyRec C0 (ElabV2.cut copyRank 1 k)).hoist e sc st memo := by
+  apply decodeActualHoist_cut_run
+  intro site _
+  exact Nat.zero_lt_succ 0
+
+/-- The complete public/internal theorem is usable with arbitrary initial state and memo. -/
+example (C : Contract) [FreshNames] (k : DecodeKnot C) (f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hoistDecode C k f args sc st memo =
+      hoistDecode C (ElabV2.cut copyRank 1 k) f args sc st memo := by
+  apply hoistDecode_cut_run
+  intro site _
+  exact Nat.zero_lt_succ 0
+
+private def view (len : Nat) : RawExpr :=
+  .call sliceViewName [.name "input", .num 0, .num len]
+
+/- Internal dynamic bytes bypass source hoisting and retain four fresh allocations,
+including the dynamic requirement rather than the static short-input revert. -/
+#guard match hoistDecode C0 (ElabV2.cut byteRank 1 byteHook) abiDecodeName
+    [view 0, .name "bytes", .num 0, .num 1] {funs := []} ([], 5) {} with
+  | .error "dynamic length requirement" => true
+  | _ => false
+
+private def shortHook : DecodeKnot C0 := fun i => match i with
+  | .stmt .revert => throw "short static input"
+  | .stmt _ => throw "unreached static statement"
+  | .hoist _ => throw "unreached source hoist"
+  | .callRet _ _ _ _ _ _ _ _ => throw "unreached call"
+private def shortRank (i : ElabV2.Call) (_ : ElabScope) : Nat :=
+  match i with | .stmt .revert => 0 | _ => 1
+
+/- The static short-input branch stops before every word-read callback. -/
+#guard match hoistDecode C0 (ElabV2.cut shortRank 1 shortHook) abiDecodeName
+    [view 0, .name "uint", .num 0, .num 1] {funs := []} ([], 5) {} with
+  | .error "short static input" => true
+  | _ => false
+#guard match hoistDecode C0 (ElabV2.cut shortRank 0 shortHook) abiDecodeName
+    [view 0, .name "uint", .num 0, .num 1] {funs := []} ([], 5) {} with
+  | .error "" => true
+  | _ => false
+
+private def recording (C : Contract) : DecodeKnot C := fun i => match i with
+  | .stmt s => do
+    let tag := match s with
+      | .declMemory _ _ _ => "memory"
+      | .whileLoop _ _ _ => "loop"
+      | .decl _ _ _ => "decl"
+      | .require _ => "require"
+      | _ => "other"
+    modify fun (Γ, q) => ((tag, .val .bool) :: Γ, q + 1)
+    let q := (← get).2
+    modifyThe CallMemo fun m => {m with starts := (tag, q) :: m.starts}
+    pure []
+  | .hoist _ => throw "unexpected source hoist"
+  | .callRet _ _ _ _ _ _ _ _ => throw "unexpected call"
+
+/- Scalar generation emits the length check, all 32 word reads and final binding;
+callback context/counter/memo changes survive in full, after both fresh names. -/
+#guard match hoistDecode C0 (ElabV2.cut copyRank 1 (recording C0)) abiDecodeName
+    [view 32, .name "uint", .num 0, .num 1] {funs := []} ([], 3) {starts := [("kept", 2)]} with
+  | .ok ((([], .name x), (Γ, q)), memo) =>
+    x == toString (Var.fresh "se" 4) && q == 39 && Γ.length == 34 &&
+      memo.starts.length == 35 && memo.starts.head? == some ("decl", 39) &&
+      memo.starts.getLast? == some ("kept", 2)
+  | _ => false
+
+private def enumC : Contract := {vars := [], enums := [("E", ["A", "B"])]}
+/- Enum decoding retains its 31 padding checks, byte read, bound check and cast. -/
+#guard match hoistDecode enumC (ElabV2.cut copyRank 1 (recording enumC)) abiDecodeName
+    [view 32, .name "E", .num 0, .num 1] {funs := []} ([], 3) {} with
+  | .ok ((([], .name x), (Γ, q)), memo) =>
+    x == toString (Var.fresh "se" 4) && q == 40 && Γ.length == 35 &&
+      memo.starts.length == 35 && memo.starts.head? == some ("decl", 40)
+  | _ => false
+
+/- Supported nested dynamic aggregates reach their generated memory and loop blocks. -/
+#guard match hoistDecode C0 (ElabV2.cut copyRank 1 (recording C0)) abiDecodeName
+    [view 256, .name "uint[][]", .num 0, .num 1] {funs := []} ([], 3) {} with
+  | .ok ((([], .name _), (Γ, q)), memo) =>
+    q > 3 && Γ.length == memo.starts.length &&
+      memo.starts.any (fun x => x.1 == "memory") && memo.starts.any (fun x => x.1 == "loop")
+  | _ => false
+
+private def transformed : DecodeKnot C0 := fun i => match i with
+  | .hoist (.call "fetch" []) => do
+    modify fun (_, q) => (memoryCtx, q + 2)
+    modifyThe CallMemo fun m => {m with starts := ("hoisted", 1) :: m.starts}
+    pure ([], .name "input")
+  | .stmt (.declMemory _ _ _) => throw "unexpected memory copy"
+  | other => recording C0 other
+
+/- The ordinary source is transformed before memory-path lookup in the updated context. -/
+#guard match hoistDecode C0 (ElabV2.cut copyRank 1 transformed) abiDecodeName
+    [.call "fetch" [], .name "uint", .num 0, .num 1] {funs := []} ([], 3) {} with
+  | .ok ((([], .name x), (Γ, q)), memo) =>
+    x == toString (Var.fresh "se" 6) && q == 41 && Γ.length == 35 &&
+      memo.starts.getLast? == some ("hoisted", 1)
+  | _ => false
+
+/- Unsupported types refuse after the callback-free view, even with no decreases. -/
+#guard match hoistDecode C0 (ElabV2.cut rank 0 full) abiDecodeName
+    [view 32, .name "mapping", .num 0, .num 1] {funs := []} ([], 3) {} with
+  | .error "abi.decode at mapping: a value type, a byte string, an array or a struct" => true
+  | _ => false
+
+/- A malformed view base is an ordinary expression: its reached hoist failure
+wins over later decoder checks, whose decreases are deliberately unavailable. -/
+#guard match hoistDecode C0 below abiDecodeName
+    [.call sliceViewName [.num 7, .num 0, .num 32], .name "uint", .num 0, .num 1]
+    {funs := []} ([], 3) {} with
+  | .error "wrong generated request" => true
+  | _ => false
+
+/- Fixed aggregates keep both component word-read sequences and memory allocation. -/
+#guard match hoistDecode C0 (ElabV2.cut copyRank 1 (recording C0)) abiDecodeName
+    [view 64, .index (.name "uint") (.num 2), .num 0, .num 2] {funs := []} ([], 3) {} with
+  | .ok ((([], .name x), (Γ, q)), memo) =>
+    x == toString (Var.fresh "mv" 3) && q == 74 && Γ.length == 68 &&
+      memo.starts.length == 68 && memo.starts.any (fun x => x.1 == "memory")
+  | _ => false
+
 end Solidity.Examples.ElabTotal.HoistDecodeConditional
