@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "family": "Root",
+  "workloads": [
+    {
+      "input": "Solidity/Examples/Benchmark/SimpleStorage.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "394d7039960b8583d42272156b95975897d48d561d99a204e9202293289578a5",
+        "fixture": "fixtures/SimpleStorage.sol",
+        "fixtureSha256": "44281a448a6c5e9e698a88bab2ef5add4abccc4b0cd1e810fc2b30dc8b3404ad"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Root/SimpleStorage.sol"
+        },
+        "sha256": "cfce9c1b1928ba2522f1c145bf575cf2ff94e58611a3593ff058d5ad5be0a948"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SimpleStorage.sol"
+          },
+          "sha256": "44281a448a6c5e9e698a88bab2ef5add4abccc4b0cd1e810fc2b30dc8b3404ad",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Root/SimpleStorage.sol"
+          },
+          "sha256": "cfce9c1b1928ba2522f1c145bf575cf2ff94e58611a3593ff058d5ad5be0a948",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "SimpleStorageWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Root/SimpleStorage.sol"
+          },
+          "sha256": "cfce9c1b1928ba2522f1c145bf575cf2ff94e58611a3593ff058d5ad5be0a948",
+          "id": 17,
+          "src": "319:74:0",
+          "nameSrc": "328:8:0",
+          "range": {
+            "start": {
+              "line": 9,
+              "character": 4
+            },
+            "end": {
+              "line": 11,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 9,
+              "character": 13
+            },
+            "end": {
+              "line": 9,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Root/SimpleStorage.sol"
+          },
+          "sha256": "cfce9c1b1928ba2522f1c145bf575cf2ff94e58611a3593ff058d5ad5be0a948",
+          "id": 22,
+          "src": "438:11:0",
+          "nameSrc": "438:8:0",
+          "range": {
+            "start": {
+              "line": 14,
+              "character": 8
+            },
+            "end": {
+              "line": 14,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 14,
+              "character": 8
+            },
+            "end": {
+              "line": 14,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "SimpleStorage",
+          "signature": "set(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Root/SimpleStorage.sol"
+            },
+            "sha256": "cfce9c1b1928ba2522f1c145bf575cf2ff94e58611a3593ff058d5ad5be0a948",
+            "id": 14,
+            "src": "369:17:0",
+            "nameSrc": "376:3:0",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 8
+              },
+              "end": {
+                "line": 10,
+                "character": 25
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 15
+              },
+              "end": {
+                "line": 10,
+                "character": 18
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SimpleStorage.sol"
+            },
+            "sha256": "44281a448a6c5e9e698a88bab2ef5add4abccc4b0cd1e810fc2b30dc8b3404ad",
+            "id": 41,
+            "src": "364:59:1",
+            "nameSrc": "373:3:1",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 4
+              },
+              "end": {
+                "line": 12,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 13
+              },
+              "end": {
+                "line": 10,
+                "character": 16
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Root/SimpleStorage.sol"
+            },
+            "sha256": "cfce9c1b1928ba2522f1c145bf575cf2ff94e58611a3593ff058d5ad5be0a948",
+            "id": 7,
+            "src": "337:13:0",
+            "nameSrc": "345:5:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 22
+              },
+              "end": {
+                "line": 9,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 30
+              },
+              "end": {
+                "line": 9,
+                "character": 35
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    }
+  ]
+}

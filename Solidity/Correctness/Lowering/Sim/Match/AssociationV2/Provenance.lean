@@ -8,8 +8,8 @@ The generic computation laws are independent of caller integration and kernel
 totality. Supplied snapshots alone are not execution certificates. The later
 caller laws compose the published traced integration to derive frame-input links,
 the actual lowering equation and declaration/index selection from computations.
-Full returned-call occurrence and public partial-
-elaborator identification remain separate obligations. Logical body caching is
+The returned-call laws retain the actual checked thunk and panic instrumentation.
+Public partial-elaborator identification remains a separate obligation. Logical body caching is
 inert; the finite compiled controls do not establish universal cache correctness
 or final P3 assembly and acceptance. -/
 namespace Solidity.Correctness.Lowering.Sim.AssociationV2.Provenance
@@ -310,6 +310,46 @@ private def EventPost {C : Contract} {α : Type} (sc : ElabScope)
   ∀ locals memo value event final finalMemo,
     action sc locals memo = .ok (((value, some event), final), finalMemo) → Q event
 
+/-- Actual eager-frame computation, its placement names, and the same lazy thunk.
+This certifies the first frame only; later lazy failures retain their fallback. -/
+def CheckedFrameThunk {C : Contract} {F : Ctx} [FreshNames]
+    (stmt : List RawStmt → ElabM (SProg C)) (names : List Var)
+    (thunk : Unit → Prog C F F) (event : FirstFrameEvent C) : Prop :=
+  ∃ (input : Nat → (Unit → Prog C F F) → RecursiveFrameInput C F)
+    (output : RecursiveFrameOutput C F),
+    runRecursiveFrame stmt (input (recDepth - 1) (fun _ => Prog.recBase)) = .ok output ∧
+    (input (recDepth - 1) (fun _ => Prog.recBase)).placementNames = names ∧
+    event = FirstFrameEvent.ofFrame event.declaration event.callerIndex event.contractIndex
+      event.«renaming» event.loweringScope event.beforeLower event.afterLower
+      (input (recDepth - 1) (fun _ => Prog.recBase)) output ∧
+    thunk = recursiveFrameThunk stmt input
+
+/-- The actual assembled recursive call contains the certified lazy thunk. -/
+def AssembledFrame {C : Contract} [FreshNames]
+    (stmt : List RawStmt → ElabM (SProg C)) (f : String)
+    (Γ : NCtx) {ps : Ctx} (args : Args C Γ.ctx ps)
+    (call : SStmt C) (event : FirstFrameEvent C) : Prop :=
+  ∃ (slots out : Ctx) (ret : CallRet Γ.ctx slots out) (thunk : Unit → Prog C (slots ++ ps) (slots ++ ps)),
+    CheckedFrameThunk stmt (ret.names ++ args.names) thunk event ∧
+    call = .of Γ (.callRec f recDepth args ret thunk)
+
+/-- Returned code preserves the actual assembly and conditional panic instrumentation. -/
+def ReturnedFrame {C : Contract} [FreshNames] (sc : ElabScope)
+    (stmt : List RawStmt → ElabM (SProg C)) (f : String)
+    (result : CallResult C) (event : FirstFrameEvent C) : Prop :=
+  ∃ (Γ : NCtx) (ps : Ctx) (args : Args C Γ.ctx ps)
+    (mret : Option (RefTy × Var × Bool)) (mrets : List (Var × LocalTy)) (call : SStmt C),
+    AssembledFrame stmt f Γ args call event ∧ args.separated Γ.names = true ∧
+    result = ([if sc.retainFailureData && sc.top then
+      { call with s := call.s.withPanics } else call],
+      mret.map (fun (R, r, storage) => (Γ, R, r, storage)), mrets)
+
+private def ResultPost {C : Contract} {α : Type} (sc : ElabScope)
+    (Q : α → FirstFrameEvent C → Prop)
+    (action : ElabM (α × Option (FirstFrameEvent C))) : Prop :=
+  ∀ locals memo value event final finalMemo,
+    action sc locals memo = .ok (((value, some event), final), finalMemo) → Q value event
+
 private def InputLinks {C : Contract} [FreshNames] (ctor selfFrame : Bool)
     (sc : ElabScope) (event : FirstFrameEvent C) : Prop :=
   event.loweringScope = sc ∧ event.frameInput.outer = event.loweringScope ∧
@@ -451,6 +491,151 @@ private theorem eventPost_finish {C : Contract} {α β : Type}
       subst ev
       exact source locals memo value event ls ms ha
 
+private theorem resultPost_bind {C : Contract} {α β : Type}
+    (sc : ElabScope) (Q : β → FirstFrameEvent C → Prop)
+    (prior : ElabM α) (next : α → ElabM (β × Option (FirstFrameEvent C)))
+    (hn : ∀ value, ResultPost sc Q (next value)) : ResultPost sc Q (prior >>= next) := by
+  intro locals memo value event final finalMemo h
+  change Except.bind (prior sc locals memo) _ = _ at h
+  cases hp : prior sc locals memo with
+  | error err => simp only [hp, Except.bind, reduceCtorEq] at h
+  | ok output =>
+    rcases output with ⟨⟨a, middle⟩, middleMemo⟩
+    simp only [hp, Except.bind] at h
+    exact hn a middle middleMemo value event final finalMemo h
+
+private theorem resultPost_read {C : Contract} {α : Type}
+    (sc : ElabScope) (Q : α → FirstFrameEvent C → Prop)
+    (next : ElabScope → ElabM (α × Option (FirstFrameEvent C)))
+    (hn : ResultPost sc Q (next sc)) : ResultPost sc Q (read >>= next) := by
+  intro locals memo value event final finalMemo h
+  change next sc sc locals memo = _ at h
+  exact hn locals memo value event final finalMemo h
+
+private theorem resultPost_pure {C : Contract} {α : Type}
+    (sc : ElabScope) (Q : α → FirstFrameEvent C → Prop) (value : α)
+    (ev : Option (FirstFrameEvent C)) (hq : ∀ e, ev = some e → Q value e) :
+    ResultPost sc Q (pure (value, ev)) := by
+  intro locals memo answer event final finalMemo h
+  change Except.ok (((value, ev), locals), memo) = _ at h
+  simp only [Except.ok.injEq, Prod.mk.injEq] at h
+  rcases h with ⟨⟨⟨hv, he⟩, _⟩, _⟩
+  subst answer
+  exact hq event he
+
+private theorem resultPost_throw {C : Contract} {α : Type}
+    (sc : ElabScope) (Q : α → FirstFrameEvent C → Prop) (err : String) :
+    ResultPost (α := α) sc Q (throw err) := by
+  intro locals memo answer event final finalMemo h
+  cases h
+
+private theorem resultPost_checked {C : Contract} {F : Ctx} [FreshNames]
+    (sc : ElabScope) (Q : (Unit → Prog C F F) → FirstFrameEvent C → Prop)
+    (stmt : List RawStmt → ElabM (SProg C))
+    (input : Nat → (Unit → Prog C F F) → RecursiveFrameInput C F)
+    (d : FunDecl) (i j : Nat) (ρ : List (String × String))
+    (lowerScope : ElabScope) (before after : MutableState)
+    (hq : ∀ output, runRecursiveFrame stmt (input (recDepth - 1) (fun _ => Prog.recBase)) = .ok output →
+      Q (recursiveFrameThunk stmt input) (FirstFrameEvent.ofFrame d i j ρ lowerScope before after
+      (input (recDepth - 1) (fun _ => Prog.recBase)) output)) :
+    ResultPost sc Q ((fun checked => (checked.1, some checked.2)) <$>
+      checkFirstFrameEvent stmt input d i j ρ lowerScope before after) := by
+  intro locals memo value event final finalMemo h
+  change Except.map (fun v => (((v.1.1.1, some v.1.1.2), v.1.2), v.2))
+    (checkFirstFrameEvent stmt input d i j ρ lowerScope before after sc locals memo) = _ at h
+  cases hc : checkFirstFrameEvent stmt input d i j ρ lowerScope before after sc locals memo with
+  | error err => simp only [hc, Except.map, reduceCtorEq] at h
+  | ok output =>
+    rcases output with ⟨⟨⟨thunk, ev⟩, ls⟩, ms⟩
+    simp only [hc, Except.map, Except.ok.injEq, Prod.mk.injEq, Option.some.injEq] at h
+    rcases h with ⟨⟨⟨hv, he⟩, _⟩, _⟩
+    subst ev
+    obtain ⟨out, hr, _, _, ht, hev⟩ := checkFirstFrameEvent_success stmt input d i j ρ
+      lowerScope before after sc locals memo thunk event ls ms hc
+    subst value
+    rw [ht, hev]
+    exact hq out hr
+
+private theorem resultPost_assemble {C : Contract} [FreshNames]
+    (sc : ElabScope) (Q : FirstFrameEvent C → Prop)
+    (stmt : List RawStmt → ElabM (SProg C))
+    (f : String) (ps : Ctx) (Γ : NCtx) (args : Args C Γ.ctx ps)
+    (kind : RetKind) (res : Option (Var × PrimTy)) (Γp : ECtx)
+    (mrets : List (Var × LocalTy)) (P : SProg C) (recursive : Option (Nat × Maker C))
+    (makers : ∀ n mk, recursive = some (n, mk) → ∀ F ns,
+      ResultPost sc (fun thunk event => Q event ∧ n = recDepth ∧
+        CheckedFrameThunk stmt ns thunk event) (mk F ns)) :
+    ResultPost sc (fun call event => Q event ∧ AssembledFrame stmt f Γ args call event)
+      (assembleCallTrace f ps Γ args kind res Γp mrets P recursive) := by
+  intro locals memo call event final finalMemo h
+  obtain ⟨p, ls, ms, _, hd⟩ := (assemble_success f ps Γ args kind res Γp mrets P
+    recursive sc locals final memo finalMemo call (some event)).mp h
+  cases recursive with
+  | none =>
+    obtain ⟨_, _, _, he, _, _⟩ := (nonrecursive_success f ps Γ args p sc ls final
+      ms finalMemo call (some event)).mp hd
+    cases he
+  | some pair =>
+    rcases pair with ⟨n, mk⟩
+    obtain ⟨thunk, hm, hc⟩ := (recursive_success f ps Γ args p n mk sc ls final
+      ms finalMemo call (some event)).mp hd
+    obtain ⟨hq, hn, checked⟩ := makers n mk rfl (p.slots ++ ps)
+      (p.ret.names ++ args.names) ls ms thunk event final finalMemo hm
+    exact ⟨hq, p.slots, p.out, p.ret, thunk, checked, by simpa only [hn] using hc.symm⟩
+
+/-- Finishing preserves exactly the conditional instrumentation in returned code. -/
+private theorem finish_result_code {C : Contract} [FreshNames]
+    (f : String) (Γ : NCtx) {ps : Ctx} (args : Args C Γ.ctx ps)
+    (mret : Option (RefTy × Var × Bool)) (mrets : List (Var × LocalTy))
+    (call : SStmt C) (sc : ElabScope) (locals final : ECtx × Nat)
+    (memo finalMemo : CallMemo) (result : CallResult C)
+    (h : finishCallResultV2 C f Γ args mret mrets call sc locals memo =
+      .ok ((result, final), finalMemo)) :
+    args.separated Γ.names = true ∧
+    result = ([if sc.retainFailureData && sc.top then
+      { call with s := call.s.withPanics } else call],
+      mret.map (fun (R, r, storage) => (Γ, R, r, storage)), mrets) := by
+  cases hs : args.separated Γ.names with
+  | false =>
+    simp only [finishCallResultV2, hs, Bool.false_eq_true, ↓reduceIte] at h
+    cases h
+  | true =>
+    simp only [finishCallResultV2, hs, ↓reduceIte,
+      pure_bind] at h
+    change Except.ok ((_, locals), memo) = .ok ((result, final), finalMemo) at h
+    exact ⟨rfl, (congrArg (fun x => x.1.1) (Except.ok.inj h)).symm⟩
+
+private theorem resultPost_finish {C : Contract} [FreshNames]
+    (sc : ElabScope) (Q : FirstFrameEvent C → Prop)
+    (stmt : List RawStmt → ElabM (SProg C))
+    (f : String) (Γ : NCtx) {ps : Ctx} (args : Args C Γ.ctx ps)
+    (mret : Option (RefTy × Var × Bool)) (mrets : List (Var × LocalTy))
+    (action : ElabM (SStmt C × Option (FirstFrameEvent C)))
+    (source : ResultPost sc (fun call event => Q event ∧ AssembledFrame stmt f Γ args call event) action) :
+    ResultPost sc (fun result event => Q event ∧ ReturnedFrame sc stmt f result event) (do
+      let checked ← action
+      (fun result => (result, checked.2)) <$> finishCallResultV2 C f Γ args mret mrets checked.1) := by
+  intro locals memo result event final finalMemo h
+  change Except.bind (action sc locals memo) _ = _ at h
+  cases ha : action sc locals memo with
+  | error err => simp only [ha, Except.bind, reduceCtorEq] at h
+  | ok checked =>
+    rcases checked with ⟨⟨⟨call, ev⟩, ls⟩, ms⟩
+    simp only [ha, Except.bind] at h
+    change Except.map (fun v => (((v.1.1, ev), v.1.2), v.2))
+      (finishCallResultV2 C f Γ args mret mrets call sc ls ms) =
+        .ok (((result, some event), final), finalMemo) at h
+    cases hf : finishCallResultV2 C f Γ args mret mrets call sc ls ms with
+    | error err => simp only [hf, Except.map, reduceCtorEq] at h
+    | ok finished =>
+      rcases finished with ⟨⟨answer, endLocals⟩, endMemo⟩
+      simp only [hf, Except.map, Except.ok.injEq, Prod.mk.injEq] at h
+      rcases h with ⟨⟨⟨hv, he⟩, _⟩, _⟩
+      subst ev answer
+      obtain ⟨hq, assembled⟩ := source locals memo call event ls ms ha
+      exact ⟨hq, Γ, ps, args, mret, mrets, call, assembled, finish_result_code f Γ args mret mrets call sc ls
+        endLocals ms endMemo result hf⟩
+
 -- Restrict automation to a syntactically exposed bind. In particular it must
 -- not solve higher-order unification by treating an opaque whole action as a
 -- reader continuation, nor unfold a forIn body looking for a prior.
@@ -507,6 +692,60 @@ macro "provenance_post_walk" rule:ident : tactic =>
     | apply eventPost_throw
     | (apply eventPost_pure; intro ev he; cases he)
     | provenance_post_split)
+
+open Lean Meta Elab Tactic in
+elab "provenance_result_let" : tactic => withMainContext do
+  let target := (← instantiateMVars (← getMainTarget)).consumeMData
+  unless target.isAppOf ``ResultPost do
+    throwError "expected ResultPost"
+  let args := target.getAppArgs
+  let action := args.back!.headBeta.consumeMData
+  let .letE _ _ value body _ := action | throwError "no outer let"
+  let normalized := mkAppN target.getAppFn (args.set! (args.size - 1) (body.instantiate1 value))
+  replaceMainGoal [← (← getMainGoal).change normalized]
+
+open Lean Meta Elab Tactic in
+elab "provenance_result_prefix" : tactic => withMainContext do
+  let target := (← instantiateMVars (← getMainTarget)).consumeMData
+  unless target.isAppOf ``ResultPost do
+    throwError "expected ResultPost"
+  let action := target.getAppArgs.back!.headBeta.consumeMData
+  unless action.isAppOf ``Bind.bind do
+    throwError "no exposed bind; preserve callback body"
+  let args := action.getAppArgs
+  let prior := args[args.size - 2]!
+  let next := args.back!
+  let params := target.getAppArgs
+  let sc := params[params.size - 3]!
+  let q := params[params.size - 2]!
+  if prior.isAppOf ``MonadReader.read then
+    let rule ← mkAppM ``resultPost_read #[sc, q, next]
+    replaceMainGoal (← (← getMainGoal).apply rule)
+  else
+    let rule ← mkAppM ``resultPost_bind #[sc, q, prior, next]
+    replaceMainGoal (← (← getMainGoal).apply rule)
+    evalTactic (← `(tactic| intro x))
+
+open Lean Meta Elab Tactic in
+elab "provenance_result_split" : tactic => withMainContext do
+  let target := (← instantiateMVars (← getMainTarget)).consumeMData
+  unless target.isAppOf ``ResultPost do
+    throwError "expected ResultPost"
+  let action := target.getAppArgs.back!.headBeta.consumeMData
+  let isMatch := (← matchMatcherApp? action).isSome
+  unless action.isAppOf ``ite || action.isAppOf ``dite || isMatch do
+    throwError "no outer conditional/matcher; preserve callback body"
+  evalTactic (← `(tactic| split))
+
+-- Share the same guarded traversal across parameter, return and dispatch paths.
+macro "provenance_result_walk" rule:ident : tactic =>
+  `(tactic| repeat' first
+    | apply $rule
+    | provenance_result_let
+    | provenance_result_prefix
+    | apply resultPost_throw
+    | (apply resultPost_pure; intro ev he; cases he)
+    | provenance_result_split)
 
 /-- Actual header facts for a present freshly checked event. Contract lookup
 retains its own defaulted index; it is not identified with the caller index. -/
@@ -693,6 +932,131 @@ private theorem core_event_provenance
   provenance_post_walk hd
 
 
+/-- Reuse the unchanged input/header proof and separately retain the returned value. -/
+private theorem core_event_result_provenance
+    (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (resW : Nat) (targets ctor resNew selfFrame : Bool)
+    (sc : ElabScope) (locals final : ECtx × Nat) (memo finalMemo : CallMemo)
+    (result : CallResult C) (event : FirstFrameEvent C)
+    (h : elabCallRetCoreTraceV2 C rc f args res resW targets ctor
+        resNew selfFrame sc locals memo = .ok (((result, some event), final), finalMemo)) :
+    (InputLinks ctor selfFrame sc event ∧ HeaderProvenance C f ctor sc event) ∧
+      ReturnedFrame sc rc.elabStmtsP f result event := by
+  refine ⟨core_event_provenance C rc f args res resW targets ctor resNew selfFrame
+    sc locals final memo finalMemo result event h, ?_⟩
+  let Q := fun (_ : FirstFrameEvent C) => True
+  let R := fun r ev => Q ev ∧ ReturnedFrame sc rc.elabStmtsP f r ev
+  suffices hp : ResultPost sc R
+      (elabCallRetCoreTraceV2 C rc f args res resW targets ctor resNew selfFrame) from
+    (hp locals memo result event final finalMemo h).2
+  unfold elabCallRetCoreTraceV2
+  -- Share continuations before splitting cases, as in the published erasure proof.
+  extract_lets dispatch value stmts rho0 gp0 pj0 pnames0 mret0 mrets0 P0 rb j partners
+  apply resultPost_read
+  extract_lets funs named dispatchCont
+  have hn : ∀ u, ResultPost sc R (named u) := by as_aux_lemma =>
+    intro u
+    simp -zeta only [named]
+    clear_value named dispatchCont
+    apply resultPost_read
+    extract_lets self
+    apply resultPost_read
+    extract_lets recs site recursive pick selected
+    have hs : ∀ ds, ResultPost sc R (selected ds) := by as_aux_lemma =>
+      intro ds
+      simp -zeta only [selected]
+      clear_value selected
+      extract_lets values params arity
+      have hp : ∀ u, ResultPost sc R (params u) := by as_aux_lemma =>
+        intro u
+        simp -zeta only [params]
+        clear_value params arity
+        apply resultPost_bind
+        intro Γ
+        apply resultPost_bind
+        intro Γn
+        apply resultPost_bind
+        intro initial
+        extract_lets k0 targs0 iter Γs
+        apply resultPost_bind
+        intro parameters
+        extract_lets finish
+        have hf : ∀ mr mrs gr rho kind,
+            ResultPost sc R (finish mr mrs gr rho kind) := by as_aux_lemma =>
+          intro mr mrs gr rho kind
+          simp -zeta only [finish]
+          clear_value finish
+          extract_lets Γf rnames assemble
+          have hj : ∀ P rb u,
+              (∀ n mk, rb = some (n, mk) → ∀ F ns,
+                ResultPost sc (fun thunk ev => Q ev ∧ n = recDepth ∧
+                  CheckedFrameThunk stmts ns thunk ev) (mk F ns)) →
+              ResultPost sc R (assemble P rb u) := by as_aux_lemma =>
+            intro P rb u hmk
+            simp -zeta only [assemble]
+            apply resultPost_bind
+            intro wk
+            extract_lets as
+            change ResultPost sc (fun r ev => Q ev ∧ ReturnedFrame sc stmts f r ev) _
+            apply resultPost_finish
+            exact resultPost_assemble sc Q stmts _ _ _ _ _ _ _ _ _ _ hmk
+          clear_value assemble
+          cases hsite : site with
+          | none =>
+            simp only [pure_bind]
+            split
+            · apply resultPost_bind
+              rintro ⟨raw, loweringScope, beforeLower, afterLower⟩
+              apply resultPost_bind
+              intro captured
+              apply hj
+              intro n mk hm
+              cases hm
+              intro F ns
+              apply resultPost_read
+              apply resultPost_checked
+              intro output hr
+              exact ⟨True.intro, rfl, _, output, hr, rfl, rfl, rfl⟩
+            · apply resultPost_bind
+              intro inline
+              apply hj
+              intro n mk hm
+              simp only [rb, reduceCtorEq] at hm
+          | some rf =>
+            simp only [pure_bind]
+            apply hj
+            intro n mk hm
+            cases hm
+            intro F ns
+            dsimp -zeta only
+            split
+            · apply resultPost_pure
+              intro ev he
+              cases he
+            · apply resultPost_throw
+        clear_value finish
+        -- No loop definitions are unfolded: prefixes return arbitrary values
+        -- into the shared proven finish continuation.
+        provenance_result_walk hf
+      clear_value params
+      have ha : ∀ u, ResultPost sc R (arity u) := by as_aux_lemma =>
+        intro u
+        simp -zeta only [arity]
+        provenance_result_walk hp
+      clear_value arity
+      provenance_result_walk ha
+    clear_value selected
+    provenance_result_walk hs
+  clear_value named
+  have hd : ∀ u, ResultPost sc R (dispatchCont u) := by as_aux_lemma =>
+    intro u
+    simp -zeta only [dispatchCont]
+    provenance_result_walk hn
+  clear_value dispatchCont
+  provenance_result_walk hd
+
+
 /-- Every fresh event from the callback-parametric core retains its reader,
 frame input and actual lowering computation. No linkage or totality premise
 is assumed. -/
@@ -851,5 +1215,65 @@ theorem wrapper_reused_or_constructor_no_event
     rcases branch with hc | hr
     · simp only [hctor, Bool.false_eq_true] at hc
     · exact False.elim (hr hframe)
+
+/-- A present event occurs in the actual returned recursive call, including
+its checked input/output, placement, lazy thunk and conditional instrumentation. -/
+theorem core_event_occurrence
+    (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (resW : Nat) (targets ctor resNew selfFrame : Bool)
+    (sc : ElabScope) (locals final : ECtx × Nat) (memo finalMemo : CallMemo)
+    (result : CallResult C) (event : FirstFrameEvent C)
+    (h : elabCallRetCoreTraceV2 C rc f args res resW targets ctor
+        resNew selfFrame sc locals memo = .ok (((result, some event), final), finalMemo)) :
+    ReturnedFrame sc rc.elabStmtsP f result event :=
+  (core_event_result_provenance C rc f args res resW targets ctor resNew selfFrame
+    sc locals final memo finalMemo result event h).2
+
+/-- Memo entry/exit preserves occurrence in the same returned call result. -/
+theorem wrapper_event_occurrence
+    (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (resW : Nat) (targets ctor resNew selfFrame : Bool)
+    (sc : ElabScope) (locals final : ECtx × Nat) (memo finalMemo : CallMemo)
+    (result : CallResult C) (event : FirstFrameEvent C)
+    (h : elabCallRetWithTraceV2 C rc f args res resW targets ctor
+        resNew selfFrame sc locals memo = .ok (((result, some event), final), finalMemo)) :
+    ReturnedFrame sc rc.elabStmtsP f result event := by
+  obtain ⟨entry, inside, entered, coreSt, coreMemo, _, hc, _⟩ :=
+    (elabCallRetWithTraceV2_eq_ok_iff C rc f args res resW targets ctor resNew selfFrame
+      sc locals final memo finalMemo (result, some event)).mp h
+  exact core_event_occurrence C rc f args res resW targets ctor resNew selfFrame
+    sc inside coreSt entered coreMemo result event hc
+
+/-- Original callback-parametric success supplies an actual optional trace;
+present events certify occurrence in the returned result, without a totality premise. -/
+theorem caller_event_occurrence
+    (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (resW : Nat) (targets ctor resNew selfFrame : Bool)
+    (sc : ElabScope) (locals final : ECtx × Nat) (memo finalMemo : CallMemo)
+    (result : CallResult C)
+    (h : elabCallRetWith C rc f args res resW targets ctor resNew selfFrame sc locals memo =
+      .ok ((result, final), finalMemo)) :
+    ∃ observed, elabCallRetWithTraceV2 C rc f args res resW targets ctor resNew selfFrame
+        sc locals memo = .ok (((result, observed), final), finalMemo) ∧
+      ∀ event, observed = some event →
+        ReturnedFrame sc rc.elabStmtsP f result event ∧
+        (event.loweringScope = sc ∧ event.frameInput.outer = event.loweringScope ∧
+          event.frameInput.afterLowerCounter = event.afterLower.1.2 ∧
+          calleeBody C event.declaration event.«renaming» ctor (selfFrame || sc.selfFrame)
+            event.calleeLocals event.loweringScope event.beforeLower.1 event.beforeLower.2 =
+              .ok ((event.loweredRaw, event.afterLower.1), event.afterLower.2)) ∧
+        (ctor = false ∧ sc.recs.find? (·.name == f) = none ∧
+          isRecursiveC C f = true ∧ event.alias = f ∧
+          sc.funs.findIdx? (·.1 == f) = some event.callerIndex ∧
+          (sc.funs[event.callerIndex]?.map Prod.snd) = some event.declaration ∧
+          event.contractIndex = (C.funs.findIdx? (·.1 == f)).getD 0) := by
+  obtain ⟨observed, traced, provenance⟩ := caller_event_provenance C rc f args res resW
+    targets ctor resNew selfFrame sc locals final memo finalMemo result h
+  exact ⟨observed, traced, fun event he => ⟨wrapper_event_occurrence C rc f args res resW
+    targets ctor resNew selfFrame sc locals final memo finalMemo result event (he ▸ traced),
+    provenance event he⟩⟩
 
 end Solidity.Correctness.Lowering.Sim.AssociationV2.Provenance
