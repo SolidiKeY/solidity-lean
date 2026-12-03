@@ -1017,4 +1017,68 @@ theorem flag_nested_boundary_control (label : String)
   refine ⟨trail, ?_, origin, fuel⟩
   simpa only [nestedSegmentReceipt, afterEmptyReceipt, List.nil_append] using origin.symm
 
+/-- Equal labels do not identify an annotation: the path retains the exact guard. -/
+theorem repeated_label_sites :
+    AnnotationInputProposal.segmentAnnotationAt (flagNested "entry").items [1] =
+      some ⟨[], "entry", .bool true⟩ ∧
+    AnnotationInputProposal.segmentAnnotationAt (flagNested "entry").items [1, 0] =
+      some ⟨[], "entry", .bool false⟩ := ⟨rfl, rfl⟩
+
+/-- Invalid edge choices and the opaque legacy body contain no segment site. -/
+theorem nested_invalid_sites :
+    AnnotationInputProposal.segmentAnnotationAt (flagNested "entry").items [0] = none ∧
+    AnnotationInputProposal.segmentAnnotationAt (flagNested "entry").items [1, 1] = none ∧
+    AnnotationInputProposal.segmentAnnotationAt (flagNested "entry").items [1, 0, 0] = none :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- Actual execution selects the false guard despite the repeated label. Lookup
+alone does not assert reachability; this control supplies the execution receipt. -/
+theorem nested_refusal_site (e : AnnotationInputProposal.Env (flagNested "entry")) :
+    let receipt := nestedSegmentReceipt e.glob e.frame "entry" e.initial.1
+      (.nil, e.initial.2) e.plan e.calldataKnown
+    AnnotationInputProposal.segmentAnnotationAt (flagNested "entry").items
+      receipt.origin.path = some ⟨receipt.ctx, receipt.origin.label, receipt.guard⟩ := by
+  dsimp only
+  apply AnnotationInputProposal.execute_refusal_annotation (flagNested "entry") e 4
+    _ (.nil, e.initial.2)
+  exact empty_true_false_result e.glob e.frame e.nps e.placeholder "entry"
+    (.legacy flagSource.items) e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown
+
+open Source.SemanticsExamples in
+/-- The eventful call's complete terminal result and ordered call/answer are
+retained together; earlier timeout horizons expose prefixes of this same trace. -/
+theorem event_prefix_control (n : Nat) (le : n ≤ 20) :
+    let observation := ExecutionObservation.source eventInput 20
+    (Source.ExecutionObservation.completedPrefix observation).events =
+      [.call ext (word 0) (selOf "ping()") false, .answer (.success []) none] ∧
+    (Source.ExecutionObservation.completedPrefix observation).final = some (eventInput.result 20) ∧
+    (ExecutionObservation.source eventInput n).result.2.2.events <+:
+      (Source.ExecutionObservation.completedPrefix observation).events := by
+  refine ⟨?_, ?_, ?_⟩
+  · rw [Source.ExecutionObservation.completedPrefix_events]
+    exact event_run_control.2
+  · apply (Source.ExecutionObservation.completedPrefix_final_iff _ _).mpr
+    refine ⟨?_, rfl⟩
+    change (eventInput.result 20).1 ≠ .error .timeout
+    rw [event_run_control.1]
+    intro impossible
+    cases impossible
+  · exact (Source.ExecutionObservation.completedPrefix_consistent eventInput.glob eventInput.frame
+      eventInput.nps eventInput.placeholder eventSource.items eventInput.initial.1
+      (.nil, eventInput.initial.2) eventInput.plan eventInput.calldataKnown n 20 le).1
+
+/-- Finite timeout retains the entire initial state in the lossless observation
+and all existing events in its prefix; it does not invent a terminal outcome. -/
+theorem empty_timeout_prefix {E : Source.Env} (G : Source.Glob E) (F : Source.Fr)
+    (state : Source.St E) (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    let observation := Source.ExecutionObservation.execute G F 0 0 none
+      (Source.RItems.nil : Source.RItems E [] false .body [] []) .nil (.nil, state) plan known
+    observation.result = (.error .timeout, (.nil, state)) ∧
+    (Source.ExecutionObservation.completedPrefix observation).events = state.events ∧
+    (Source.ExecutionObservation.completedPrefix observation).final = none := by
+  refine ⟨rfl, rfl, ?_⟩
+  simp [Source.ExecutionObservation.completedPrefix, Source.ExecutionObservation.TimedOut,
+    Source.ExecutionObservation.execute, Source.ExecutionObservation.observe, Source.execItems]
+  rfl
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
