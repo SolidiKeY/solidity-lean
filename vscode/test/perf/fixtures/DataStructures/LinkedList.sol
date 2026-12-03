@@ -49,4 +49,9 @@ contract LinkedList {
     size -= 1;
     return _node;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callInsertAfter(uint256 _node, uint256 _new) external returns (bool) {
+    return insertAfter(_node, _new);
+  }
 }

@@ -7,8 +7,9 @@ import Solidity.Goals.ProseCalibrated
 import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.AuditData
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
+import Solidity.Goals.OffCriticalPath
 
-/-! Reviewed goal-statement pins, recomputed during elaboration (H503). -/
+/-! Reviewed goal-statement pins, recomputed during elaboration. -/
 
 #goal_pin Solidity.Goals.lowerLoopsCorrect "H503" gp_bytes
   98 194 226 172 88 76 241 152
@@ -46,6 +47,12 @@ import Solidity.Goals.YulAcceptedCompilesWithArtifact
   190 25 84 200 239 102 178 151
   239 157 238 94 181 88 54 240 end gp_fuel 24
 
+#goal_pin Solidity.Goals.trustedSurfaceClosed "H503" gp_bytes
+  90 130 37 172 221 123 117 215
+  165 190 105 116 74 192 4 209
+  152 26 6 4 106 118 229 253
+  59 99 53 62 98 161 247 15 end gp_fuel 24
+
 #goal_pin Solidity.Goals.auditDataRegenerable "H503" gp_bytes
   131 162 48 5 73 63 54 14
   83 45 138 13 82 115 144 90
@@ -57,3 +64,9 @@ import Solidity.Goals.YulAcceptedCompilesWithArtifact
   244 239 170 227 92 162 63 194
   138 207 52 7 83 71 247 221
   229 185 200 236 76 16 240 215 end gp_fuel 96
+
+#goal_pin Solidity.Goals.controlsOffCriticalPath "H503" gp_bytes
+  53 171 131 18 47 32 58 227
+  124 11 178 2 23 15 30 242
+  83 196 13 241 201 37 41 194
+  7 190 62 119 118 196 231 147 end gp_fuel 96

@@ -30,4 +30,9 @@ contract LinearSearch {
     while (i < xs.length && xs[i] != key) { i++; }
     return i;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callFind(uint[] memory xs, uint key) external pure returns (uint) {
+    return find(xs, key);
+  }
 }

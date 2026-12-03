@@ -10,4 +10,7 @@ contract Average {
   function average(uint256 a, uint256 b) public pure returns (uint256) {
     return (a & b) + (a ^ b) / 2;
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfAverage(uint256 a, uint256 b) public pure returns (uint256) { return average(a, b); }
 }

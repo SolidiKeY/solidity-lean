@@ -579,4 +579,73 @@ theorem decodeEmptyCaller_positional_pipelines {r : Request} {a : Input}
   exact ⟨m, positional, locals, fun _ _ _ _ pipeline =>
     decodeEmptyCaller_simulates selected spec loopRel m pipeline⟩
 
+/-- Actual execution has no successful exit at any horizon or incoming state.
+All ordinary control exits, full post-states and refusal-origin paths are quantified. -/
+def NoSuccessfulRun {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr) (nps : Nat)
+    (ph : Option (Source.Ph E)) (code : LoopExhaustionReference.Items E R M k Γ Δ)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) : Prop :=
+  ∀ n (locals : Source.Locals E.layout Γ)
+    (state : Source.Locals E.layout [] × Source.St E) (path : List Nat)
+    (out : Source.Out E.layout Γ Δ) (after : Source.Locals E.layout [] × Source.St E),
+    LoopExhaustionReference.run G F n nps ph code locals state plan known path ≠ (.ok out, after)
+
+/-- An assumption preserves non-success of its continuation at every incoming
+state. The true branch uses the actual guard post-state, without purity. -/
+theorem noSuccessfulRun_assume {E R M k Γ Δ} {G : Source.Glob E} {F : Source.Fr}
+    {nps : Nat} {ph : Option (Source.Ph E)}
+    {rest : LoopExhaustionReference.Items E R M k Γ Δ}
+    {plan : Source.FailureExecution.RuntimePlan} {known : Bool}
+    (child : NoSuccessfulRun G F nps ph rest plan known)
+    (label : String) (guard : Source.RExpr E Γ .bool) :
+    NoSuccessfulRun G F nps ph (.assume label guard rest) plan known := by
+  intro n locals state path out after
+  cases n with
+  | zero => intro h; cases h
+  | succ n =>
+    cases observed : (LoopExhaustionReference.guardRun G F n guard plan known).run
+        (locals, state.2) with
+    | mk result next =>
+      rcases next with ⟨nextLocals, nextState⟩
+      cases result with
+      | error why =>
+        rw [LoopExhaustionReference.assume_failure G F n nps ph label guard rest locals state
+          plan known path why (nextLocals, nextState) observed]
+        intro h; cases h
+      | ok accepted =>
+        cases accepted with
+        | false =>
+          rw [LoopExhaustionReference.assume_false G F n nps ph label guard rest locals state
+            plan known path (nextLocals, nextState) observed]
+          intro h; cases h
+        | true =>
+          rw [LoopExhaustionReference.assume_true G F n nps ph label guard rest locals state
+            plan known path (nextLocals, nextState) observed]
+          exact child n nextLocals (state.1, nextState) (path ++ [0]) out after
+
+/-- A finite ordered prefix of actual Source guards; the continuation is unchanged. -/
+def guardPrefix {E R M k Γ Δ} (guards : List (String × Source.RExpr E Γ .bool))
+    (rest : LoopExhaustionReference.Items E R M k Γ Δ) :
+    LoopExhaustionReference.Items E R M k Γ Δ :=
+  guards.foldr (fun entry tail => .assume entry.1 entry.2 tail) rest
+
+/-- Prefix construction preserves exact syntactic erasure, not execution effects. -/
+theorem guardPrefix_erase {E R M k Γ Δ} (guards : List (String × Source.RExpr E Γ .bool))
+    (rest : LoopExhaustionReference.Items E R M k Γ Δ) :
+    (guardPrefix guards rest).erase = rest.erase := by
+  induction guards with
+  | nil => rfl
+  | cons entry guards ih => exact ih
+
+/-- Non-success is closed under every finite prefix, including effectful guards. -/
+theorem guardPrefix_no_success {E R M k Γ Δ} {G : Source.Glob E} {F : Source.Fr}
+    {nps : Nat} {ph : Option (Source.Ph E)}
+    {rest : LoopExhaustionReference.Items E R M k Γ Δ}
+    {plan : Source.FailureExecution.RuntimePlan} {known : Bool}
+    (child : NoSuccessfulRun G F nps ph rest plan known)
+    (guards : List (String × Source.RExpr E Γ .bool)) :
+    NoSuccessfulRun G F nps ph (guardPrefix guards rest) plan known := by
+  induction guards with
+  | nil => exact child
+  | cons entry guards ih => exact noSuccessfulRun_assume ih entry.1 entry.2
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal

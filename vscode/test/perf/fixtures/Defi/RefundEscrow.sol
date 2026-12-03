@@ -51,4 +51,9 @@ contract RefundEscrow {
     deposits[payee] = 0;
     payable(payee).transfer(payment);
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callDeposit(address payee) external payable {
+    deposit(payee);
+  }
 }

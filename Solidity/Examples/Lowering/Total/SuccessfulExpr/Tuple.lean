@@ -51,6 +51,12 @@ example : TypedSlots.inferN 3 Γ (.cons (.some (.ident "missing")) .nil) = none 
 #guard (Typed.inferN 3 Γ (.tuple (.some (.ident "x")) (.cons .none .nil))).isNone
 #guard (LVal.inferN 3 Γ (.tuple (.some (.lit (.bool true))) .nil)).isNone
 
+-- A successful head cannot hide a missing or untypable later component.
+#guard (TypedSlots.inferN 4 Γ
+  (.cons (.some (.ident "x")) (.cons .none .nil))).isNone
+#guard (TypedSlots.inferN 4 Γ
+  (.cons (.some (.ident "x")) (.cons (.some (.ident "missing")) .nil))).isNone
+
 variable (T : Tables) (R : Registry)
 example : ComponentsX T R [] .nil ∧ Calls.components T R [] = some .nil :=
   components_nil
@@ -113,5 +119,19 @@ example (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
 example : hoistArgsWith C (fun _ => pure ([], .bool true)) [] = pure ([], []) ∧
     ComponentsX T R [] .nil ∧ Calls.components T R [] = some .nil ∧
     TypedSlots.inferN 1 Γ .nil = some ⟨[], .nil⟩ := hoistArgs_empty_infers C _
+
+-- Singleton preparation preserves callback failure, including its diagnostic.
+example (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
+    hoistArgsWith C (fun _ _ _ _ => .error "tuple child") [.num 7] sc st m =
+      .error "tuple child" := by
+  rw [hoistArgs_singleton]
+  rfl
+
+-- Callback statements and updated state/memo survive singleton preparation.
+example (P : SProg C) (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) :
+    hoistArgsWith C (fun _ _ _ _ => .ok (((P, .bool true), st'), m'))
+      [.num 7] sc st m = .ok (((P, [.bool true]), st'), m') := by
+  rw [hoistArgs_singleton]
+  rfl
 
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Tuple
