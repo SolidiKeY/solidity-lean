@@ -529,29 +529,6 @@ private theorem resultPost_throw {C : Contract} {α : Type}
   intro locals memo answer event final finalMemo h
   cases h
 
-private theorem resultPost_observe_get {C : Contract} {α : Type}
-    (sc : ElabScope) (Q : α → FirstFrameEvent C → Prop) (lower : ElabM (List RawStmt))
-    (next : (List RawStmt × ElabScope × MutableState × MutableState) →
-      (ECtx × Nat) → ElabM (α × Option (FirstFrameEvent C)))
-    (hn : ∀ raw before beforeMemo after afterMemo,
-      lower sc before beforeMemo = .ok ((raw, after), afterMemo) →
-      ResultPost sc Q (next (raw, sc, (before, beforeMemo), (after, afterMemo)) after)) :
-    ResultPost sc Q (do
-      let observed ← observeCallLowering lower
-      let captured ← get
-      next observed captured) := by
-  intro locals memo value event final finalMemo h
-  change Except.bind (observeCallLowering lower sc locals memo) _ = _ at h
-  cases hl : lower sc locals memo with
-  | error err =>
-    simp only [observeCallLowering, hl, Except.map, Except.bind, reduceCtorEq] at h
-  | ok output =>
-    rcases output with ⟨⟨raw, after⟩, afterMemo⟩
-    simp only [observeCallLowering, hl, Except.map, Except.bind] at h
-    change next (raw, sc, (locals, memo), (after, afterMemo)) after
-      sc after afterMemo = .ok (((value, some event), final), finalMemo) at h
-    exact hn raw locals memo after afterMemo hl after afterMemo value event final finalMemo h
-
 private theorem resultPost_checked {C : Contract} {F : Ctx} [FreshNames]
     (sc : ElabScope) (Q : (Unit → Prog C F F) → FirstFrameEvent C → Prop)
     (stmt : List RawStmt → ElabM (SProg C))
@@ -620,10 +597,10 @@ private theorem finish_result_code {C : Contract} [FreshNames]
       mret.map (fun (R, r, storage) => (Γ, R, r, storage)), mrets) := by
   cases hs : args.separated Γ.names with
   | false =>
-    simp only [finishCallResultV2, hs, Bool.false_eq_true, not_false_eq_true, ↓reduceIte] at h
+    simp only [finishCallResultV2, hs, Bool.false_eq_true, ↓reduceIte] at h
     cases h
   | true =>
-    simp only [finishCallResultV2, hs, not_true_eq_false, ↓reduceIte,
+    simp only [finishCallResultV2, hs, ↓reduceIte,
       pure_bind] at h
     change Except.ok ((_, locals), memo) = .ok ((result, final), finalMemo) at h
     exact ⟨rfl, (congrArg (fun x => x.1.1) (Except.ok.inj h)).symm⟩
@@ -802,40 +779,160 @@ private theorem fresh_recursive_branch (ctor recursive : Bool)
     exact ⟨rfl, by simpa only [hc, Bool.not_false, Bool.true_and] using h⟩
   | true => simp only [hc, Bool.not_true, Bool.false_and, Bool.false_eq_true] at h
 
-/-- Preserve the first declaration selector before entering an arbitrary continuation. -/
-private theorem resultPost_select {C : Contract} {α : Type}
-    (sc : ElabScope) (Q : α → FirstFrameEvent C → Prop)
-    (funs : List (Name × FunDecl)) (f : String) (ctor recursive : Bool)
-    (constructor : FunDecl) (contractFuns : List (Name × FunDecl))
-    (j : Nat) (partners : List String)
-    (selected : FunDecl × List (Name × FunDecl) → ElabM (α × Option (FirstFrameEvent C)))
-    (hs : ∀ ds, SelectedHeader funs f ctor ds.1 → ResultPost sc Q (selected ds)) :
-    ResultPost sc Q (do
-      let ds ← if ctor then pure (constructor, contractFuns) else
-        let some index := funs.findIdx? (·.1 == f) |
-          throw s!"{f} is not a function declared before this one"
-        let d := (funs[index]?.map Prod.snd).getD default
-        if recursive then pure (d, contractFuns.take j ++
-          (contractFuns.drop j).filter (partners.contains ·.1))
-        else pure (d, funs.take index)
-      selected ds) := by
-  split
-  · rename_i hctor
-    simp only [pure_bind]
-    apply hs
-    intro hfalse
-    simp only [hfalse, Bool.false_eq_true] at hctor
-  · cases hlookup : funs.findIdx? (·.1 == f) with
-    | none => apply resultPost_throw
-    | some index =>
-      simp only
-      split <;> simp only [pure_bind] <;> apply hs
-      all_goals
-        intro hfalse
-        exact ⟨index, hlookup, selected_header_lookup funs f index hlookup⟩
-
 /-- One traversal retains lowering computation and actual header selection.
 The public input-link theorem below remains its unchanged first projection. -/
+private theorem core_event_provenance
+    (C : Contract) [FreshNames] (rc : ElabRec C)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (resW : Nat) (targets ctor resNew selfFrame : Bool)
+    (sc : ElabScope) (locals final : ECtx × Nat) (memo finalMemo : CallMemo)
+    (result : CallResult C) (event : FirstFrameEvent C)
+    (h : elabCallRetCoreTraceV2 C rc f args res resW targets ctor
+        resNew selfFrame sc locals memo = .ok (((result, some event), final), finalMemo)) :
+    InputLinks ctor selfFrame sc event ∧ HeaderProvenance C f ctor sc event := by
+  suffices hp : EventPost sc (fun ev => InputLinks ctor selfFrame sc ev ∧
+      HeaderProvenance C f ctor sc ev)
+      (elabCallRetCoreTraceV2 C rc f args res resW targets ctor resNew selfFrame) from
+    hp locals memo result event final finalMemo h
+  generalize hQ : (fun ev => InputLinks ctor selfFrame sc ev ∧
+    HeaderProvenance C f ctor sc ev) = Q
+  unfold elabCallRetCoreTraceV2
+  -- Share continuations before splitting cases, as in the published erasure proof.
+  extract_lets dispatch value stmts rho0 gp0 pj0 pnames0 mret0 mrets0 P0 rb j partners
+  apply eventPost_read
+  extract_lets funs named dispatchCont
+  have hn : ∀ u, EventPost sc Q (named u) := by as_aux_lemma =>
+    intro u
+    simp -zeta only [named]
+    clear_value named dispatchCont
+    apply eventPost_read
+    extract_lets self
+    apply eventPost_read
+    extract_lets recs site recursive pick selected
+    have hs : ∀ ds, SelectedHeader funs f ctor ds.1 →
+        EventPost sc Q (selected ds) := by as_aux_lemma =>
+      intro ds hSelected
+      simp -zeta only [selected]
+      clear_value selected
+      extract_lets values params arity
+      have hp : ∀ u, EventPost sc Q (params u) := by as_aux_lemma =>
+        intro u
+        simp -zeta only [params]
+        clear_value params arity
+        apply eventPost_bind
+        intro Γ
+        apply eventPost_bind
+        intro Γn
+        apply eventPost_bind
+        intro initial
+        extract_lets k0 targs0 iter Γs
+        apply eventPost_bind
+        intro parameters
+        extract_lets finish
+        have hf : ∀ mr mrs gr rho kind,
+            EventPost sc Q (finish mr mrs gr rho kind) := by as_aux_lemma =>
+          intro mr mrs gr rho kind
+          simp -zeta only [finish]
+          clear_value finish
+          extract_lets Γf rnames assemble
+          have hj : ∀ P rb u,
+              (∀ n mk, rb = some (n, mk) → ∀ F ns,
+                EventPost sc Q (mk F ns)) →
+              EventPost sc Q (assemble P rb u) := by as_aux_lemma =>
+            intro P rb u hmk
+            simp -zeta only [assemble]
+            apply eventPost_bind
+            intro wk
+            extract_lets as
+            apply eventPost_finish
+            exact eventPost_assemble sc Q _ _ _ _ _ _ _ _ _ _ hmk
+          clear_value assemble
+          cases hsite : site with
+          | none =>
+            simp only [pure_bind]
+            split
+            · -- A fresh event is impossible for a constructor or reused frame.
+              rename_i hrec
+              have hrec' : (!ctor && isRecursiveC C f) = true := by
+                simpa only [recursive, hsite, Option.isSome, Bool.false_or] using hrec
+              obtain ⟨hctor, hRecursive⟩ := fresh_recursive_branch ctor (isRecursiveC C f) hrec'
+              have hNoFrame : sc.recs.find? (·.name == f) = none := by
+                simpa only [site, hctor, Bool.false_eq_true, ↓reduceIte, recs] using hsite
+              obtain ⟨index, hlookup, hdecl⟩ := hSelected hctor
+              apply eventPost_observe_get
+              intro raw before beforeMemo after afterMemo hlower
+              apply hj
+              intro n mk hm
+              cases hm
+              intro F ns
+              apply eventPost_read
+              apply eventPost_checked
+              intro output
+              rw [← hQ]
+              refine ⟨⟨rfl, rfl, rfl, hlower⟩, ?_⟩
+              refine ⟨hctor, hNoFrame, hRecursive, rfl, ?_, ?_, rfl⟩
+              · change funs.findIdx? (·.1 == f) =
+                  some ((funs.findIdx? (·.1 == f)).getD 0)
+                rw [hlookup]
+                rfl
+              · change (funs[(funs.findIdx? (·.1 == f)).getD 0]?.map Prod.snd) =
+                  some ds.1
+                simpa only [hlookup, Option.getD_some] using hdecl
+            · apply eventPost_bind
+              intro inline
+              apply hj
+              intro n mk hm
+              simp only [rb, reduceCtorEq] at hm
+          | some rf =>
+            simp only [pure_bind]
+            apply hj
+            intro n mk hm
+            cases hm
+            intro F ns
+            dsimp -zeta only
+            split
+            · apply eventPost_pure
+              intro ev he
+              cases he
+            · apply eventPost_throw
+        clear_value finish
+        -- No loop definitions are unfolded: prefixes return arbitrary values
+        -- into the shared proven finish continuation.
+        provenance_post_walk hf
+      clear_value params
+      have ha : ∀ u, EventPost sc Q (arity u) := by as_aux_lemma =>
+        intro u
+        simp -zeta only [arity]
+        provenance_post_walk hp
+      clear_value arity
+      provenance_post_walk ha
+    clear_value selected
+    -- Preserve the actual selector equation rather than forgetting this pure
+    -- prefix through the arbitrary-value bind rule.
+    split
+    · rename_i hctor
+      simp only [pure_bind]
+      apply hs
+      intro hfalse
+      simp only [hfalse, Bool.false_eq_true] at hctor
+    · cases hlookup : funs.findIdx? (·.1 == f) with
+      | none => apply eventPost_throw
+      | some index =>
+        simp only
+        split <;> simp only [pure_bind] <;> apply hs
+        all_goals
+          intro hfalse
+          exact ⟨index, hlookup, selected_header_lookup funs f index hlookup⟩
+  clear_value named
+  have hd : ∀ u, EventPost sc Q (dispatchCont u) := by as_aux_lemma =>
+    intro u
+    simp -zeta only [dispatchCont]
+    provenance_post_walk hn
+  clear_value dispatchCont
+  provenance_post_walk hd
+
+
+/-- Reuse the unchanged input/header proof and separately retain the returned value. -/
 private theorem core_event_result_provenance
     (C : Contract) [FreshNames] (rc : ElabRec C)
     (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
@@ -846,11 +943,13 @@ private theorem core_event_result_provenance
         resNew selfFrame sc locals memo = .ok (((result, some event), final), finalMemo)) :
     (InputLinks ctor selfFrame sc event ∧ HeaderProvenance C f ctor sc event) ∧
       ReturnedFrame sc rc.elabStmtsP f result event := by
-  let Q := fun ev => InputLinks ctor selfFrame sc ev ∧ HeaderProvenance C f ctor sc ev
+  refine ⟨core_event_provenance C rc f args res resW targets ctor resNew selfFrame
+    sc locals final memo finalMemo result event h, ?_⟩
+  let Q := fun (_ : FirstFrameEvent C) => True
   let R := fun r ev => Q ev ∧ ReturnedFrame sc rc.elabStmtsP f r ev
   suffices hp : ResultPost sc R
       (elabCallRetCoreTraceV2 C rc f args res resW targets ctor resNew selfFrame) from
-    hp locals memo result event final finalMemo h
+    (hp locals memo result event final finalMemo h).2
   unfold elabCallRetCoreTraceV2
   -- Share continuations before splitting cases, as in the published erasure proof.
   extract_lets dispatch value stmts rho0 gp0 pj0 pnames0 mret0 mrets0 P0 rb j partners
@@ -864,9 +963,8 @@ private theorem core_event_result_provenance
     extract_lets self
     apply resultPost_read
     extract_lets recs site recursive pick selected
-    have hs : ∀ ds, SelectedHeader funs f ctor ds.1 →
-        ResultPost sc R (selected ds) := by as_aux_lemma =>
-      intro ds hSelected
+    have hs : ∀ ds, ResultPost sc R (selected ds) := by as_aux_lemma =>
+      intro ds
       simp -zeta only [selected]
       clear_value selected
       extract_lets values params arity
@@ -908,16 +1006,10 @@ private theorem core_event_result_provenance
           | none =>
             simp only [pure_bind]
             split
-            · -- A fresh event is impossible for a constructor or reused frame.
-              rename_i hrec
-              have hrec' : (!ctor && isRecursiveC C f) = true := by
-                simpa only [recursive, hsite, Option.isSome, Bool.false_or] using hrec
-              obtain ⟨hctor, hRecursive⟩ := fresh_recursive_branch ctor (isRecursiveC C f) hrec'
-              have hNoFrame : sc.recs.find? (·.name == f) = none := by
-                simpa only [site, hctor, Bool.false_eq_true, ↓reduceIte, recs] using hsite
-              obtain ⟨index, hlookup, hdecl⟩ := hSelected hctor
-              apply resultPost_observe_get
-              intro raw before beforeMemo after afterMemo hlower
+            · apply resultPost_bind
+              rintro ⟨raw, loweringScope, beforeLower, afterLower⟩
+              apply resultPost_bind
+              intro captured
               apply hj
               intro n mk hm
               cases hm
@@ -925,17 +1017,7 @@ private theorem core_event_result_provenance
               apply resultPost_read
               apply resultPost_checked
               intro output hr
-              refine ⟨?_, rfl, ?_⟩
-              · refine ⟨⟨rfl, rfl, rfl, hlower⟩, ?_⟩
-                refine ⟨hctor, hNoFrame, hRecursive, rfl, ?_, ?_, rfl⟩
-                · change funs.findIdx? (·.1 == f) =
-                    some ((funs.findIdx? (·.1 == f)).getD 0)
-                  rw [hlookup]
-                  rfl
-                · change (funs[(funs.findIdx? (·.1 == f)).getD 0]?.map Prod.snd) =
-                    some ds.1
-                  simpa only [hlookup, Option.getD_some] using hdecl
-              · exact ⟨_, output, hr, rfl, rfl, rfl⟩
+              exact ⟨True.intro, rfl, _, output, hr, rfl, rfl, rfl⟩
             · apply resultPost_bind
               intro inline
               apply hj
@@ -965,8 +1047,7 @@ private theorem core_event_result_provenance
       clear_value arity
       provenance_result_walk ha
     clear_value selected
-    exact resultPost_select sc R funs f ctor recursive
-      (C.ctor.getD { params := [], body := [] }) C.funs j partners selected hs
+    provenance_result_walk hs
   clear_value named
   have hd : ∀ u, ResultPost sc R (dispatchCont u) := by as_aux_lemma =>
     intro u
@@ -975,18 +1056,6 @@ private theorem core_event_result_provenance
   clear_value dispatchCont
   provenance_result_walk hd
 
-
-private theorem core_event_provenance
-    (C : Contract) [FreshNames] (rc : ElabRec C)
-    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
-    (resW : Nat) (targets ctor resNew selfFrame : Bool)
-    (sc : ElabScope) (locals final : ECtx × Nat) (memo finalMemo : CallMemo)
-    (result : CallResult C) (event : FirstFrameEvent C)
-    (h : elabCallRetCoreTraceV2 C rc f args res resW targets ctor
-        resNew selfFrame sc locals memo = .ok (((result, some event), final), finalMemo)) :
-    InputLinks ctor selfFrame sc event ∧ HeaderProvenance C f ctor sc event := by
-  exact (core_event_result_provenance C rc f args res resW targets ctor resNew selfFrame
-    sc locals final memo finalMemo result event h).1
 
 /-- Every fresh event from the callback-parametric core retains its reader,
 frame input and actual lowering computation. No linkage or totality premise
