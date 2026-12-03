@@ -105,8 +105,8 @@ export async function runFunctionAgreement(paths, options = {}, runners = {}) {
     const wallMs = result.timingsMs;
     if (!wallMs || !['fast', 'certified'].every(mode => Number.isFinite(wallMs[mode]) && wallMs[mode] >= 0))
       localBugs.push('invalid per-function wall time: ' + id);
-    const match = report => report?.results?.find(row =>
-      JSON.stringify([row.source, row.contract, row.sourceId, row.signature ?? row.function]) === id);
+    const match = report => Array.isArray(report?.results) ? report.results.find(row =>
+      row && JSON.stringify([row.source, row.contract, row.sourceId, row.signature ?? row.function]) === id) : undefined;
     const fast = match(result.fast), certified = match(result.certified);
     rows.push({source: input.source, contract: input.contract, sourceId: input.sourceId,
       function: input.function, signature, fastVerdict: fast?.status ?? null,
