@@ -29,7 +29,6 @@ example {C : Contract} [FreshNames]
       SProg.chain ns Δ (mapCapture f true pre) = .ok ⟨out.1, code⟩ :=
   mapCapture_chain f pre ns Δ out h
 
-
 /-- Splitting preparation retains the complete legacy block action and its state order. -/
 example [FreshNames] (C : Contract) (ss : List RawStmt) :
     elabStmtsPWith C (fun s => elabStmtsPWith C (Solidity.elabStmtP C) (prepareList [s])) ss =
@@ -119,23 +118,21 @@ private def captureState (versioned : Bool) (n : Nat) (raw := [assignment]) (occ
     (if occupied then [("se0", .val .int n)] else [])
   (action.runFrom { funs := [], unchecked := true } (Γ, 0)).bind fun (p, st) =>
     (SProg.chain Γ.toNCtx.names Γ.toNCtx.ctx p).map (fun _ => st.2)
-#guard (match captureState false 256 with | .ok 0 => true | _ => false)
-#guard (match captureState true 256 with | .ok 0 => true | _ => false)
-#guard (match captureState false 8 with | .ok 0 => true | _ => false)
-#guard (match captureState true 8 with | .ok 0 => true | _ => false)
+private def capturePair (n : Nat) (raw := [assignment]) : Bool :=
+  match captureState false n raw, captureState true n raw with | .ok 0, .ok 0 => true | _, _ => false
+#guard capturePair 256
+#guard capturePair 8
 private def literalAssignment : RawStmt := .assign (.name "z") (.binop .add (.name "a") (.num 1))
-#guard (match captureState false 8 [literalAssignment], captureState true 8 [literalAssignment] with
-  | .ok 0, .ok 0 => true | _, _ => false)
-#guard (match captureState false 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false with | .ok _ => true | _ => false)
+#guard capturePair 8 [literalAssignment]
+private def declaration : RawStmt := .decl (.named "int8") "w" (some arithmetic)
+#guard capturePair 8 [declaration]
 #guard (match captureState true 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false,
   captureState false 256 [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), .assign (.name "z") (.name "se2")] false with
   | .ok actual, .ok expected => actual == expected
   | _, _ => false)
 
-#guard (match captureState false 8 [.block [assignment]], captureState true 8 [.block [assignment]] with
-  | .ok 0, .ok 0 => true | _, _ => false)
-#guard (match captureState false 8 [.ite (.bool true) [assignment] []], captureState true 8 [.ite (.bool true) [assignment] []] with
-  | .ok 0, .ok 0 => true | _, _ => false)
+#guard capturePair 8 [.block [assignment]]
+#guard capturePair 8 [.ite (.bool true) [assignment] []]
 
 -- Public helper export has no width, canonicality or admission premise.
 #check @updateStmt_context
@@ -195,6 +192,8 @@ private def compound (op : BinOp) (expected : Int) : List RawStmt :=
   [.assign (.name "z") (.binop .addW (.name "a") (.name "b")), expectZ 0]
   with | .ok none => true | _ => false)
 
+#guard (match execute true .int 8 127 1 [declaration, .assign (.name "z") (.name "w"), expectZ (-128)] [] {} true
+  with | .ok none => true | _ => false)
 #guard (match execute true .int 8 127 1 [assignment, expectZ (-128)] [] {} true
   with | .ok none => true | _ => false)
 #guard (match execute true .int 8 127 1 [literalAssignment, expectZ (-128)] [] {} true
@@ -244,7 +243,6 @@ private def aliasIncrement : List RawStmt :=
     [.loop {} (.binop .lt arithmetic (.num 0))
       [.assign (.name "z") (.num 1), .brk], expectZ 1] with
   | .ok none => true | _ => false)
-
 
 -- These full-pipeline checks replace the earlier isolated wrapping/bump probes.
 #guard (match execute true .uint 8 0 1 (compound .sub 255) with | .ok none => true | _ => false)

@@ -381,8 +381,9 @@ private def rootValue {Γ : Ctx} (n : Nat) : {p : PrimTy} → Val C Γ p → Val
   | _, .binop .mul h hq a b => hq ▸ (wrappingValue n .mul _ a b).getD (.binop .mul h rfl a b)
   | _, v => v
 
-/-- Keep every statement and guard; change only a write's root arithmetic value. -/
+/-- Keep every statement and guard; change only a write or declaration's root arithmetic value. -/
 def mapAssignment (n : Nat) : SStmt C → SStmt C
+  | ⟨Γ, _, .declLocal p x (some v)⟩ => .of Γ (.declLocal p x (some (rootValue C n v)))
   | ⟨Γ, _, .assignLocal i v⟩ => .of Γ (.assignLocal i (rootValue C n v))
   | ⟨Γ, _, .assign l (.val v)⟩ => .of Γ (.assign l (.val (rootValue C n v)))
   | ⟨Γ, _, .assignMem l (.val v)⟩ => .of Γ (.assignMem l (.val (rootValue C n v)))
@@ -394,6 +395,7 @@ theorem mapAssignment_context (n : Nat) (s : SStmt C) :
     (mapAssignment C n s).Γ = s.Γ ∧ (mapAssignment C n s).Γ' = s.Γ' := by
   rcases s with ⟨Γ, Δ, stmt⟩
   cases stmt <;> try exact ⟨rfl, rfl⟩
+  case declLocal p x init => cases init <;> exact ⟨rfl, rfl⟩
   case assign l r => cases r <;> exact ⟨rfl, rfl⟩
   case assignMem l r => cases r <;> exact ⟨rfl, rfl⟩
 
@@ -411,7 +413,7 @@ theorem assignmentMapped_run (r : RawExpr) (action : ElabM (SProg C))
 
 private def entryStmt (s : RawStmt) : ElabM (SProg C) :=
   match s with
-  | .assign (.name _) (r@(.binop op a b)) =>
+  | .assign (.name _) (r@(.binop op a b)) | .decl _ _ (some (r@(.binop op a b))) =>
     let atomic := (a matches .name _ | .num _) && (b matches .name _ | .num _)
     if atomic && (op matches .addW | .subW | .mulW | .powW) then Solidity.elabStmtP C s
     else if atomic && (op matches .add | .sub | .mul) then assignmentMapped C r (Solidity.elabStmtP C s)
