@@ -462,4 +462,39 @@ theorem unary_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
     sc st memo e operand form folded_to
     (hoist_decreases_sound μ a k operand sc st memo operand_decreases)
 
+/-- Assignment decreases are attached to the RHS and captured value actually reached. -/
+theorem assign_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (l r : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (rhs_decreases : HoistDecreases μ a k r sc st memo)
+    (write_decreases : ∀ rhs st₁ memo₁ captured st₂ memo₂,
+      (callBodyRec C k).hoist r sc st memo = .ok ((rhs, st₁), memo₁) →
+      (if storageMappingAlias? C st₁.1 l then forceArg C rhs.2
+        else captureExpr C rhs.2) sc st₁ memo₁ = .ok ((captured, st₂), memo₂) →
+      StmtDecreases μ a k sc [.assign l captured.2] st₂ memo₂) :
+    knotF C (ElabV2.cut μ a k) (.hoist (.assign l r)) sc st memo =
+      knotF C k (.hoist (.assign l r)) sc st memo := by
+  have hfold : (liftM (RawExpr.assign l r).foldConst : ElabM RawExpr) =
+      pure (.assign l r) := rfl
+  change hoistWith C (callBodyRec C _) _ sc st memo =
+    hoistWith C (callBodyRec C k) _ sc st memo
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  apply bind_run sc st memo _ _ _ _ (hoist_decreases_sound μ a k r sc st memo rhs_decreases)
+  intro rhs st₁ memo₁ hr
+  apply bind_run sc st₁ memo₁ _ _ _ _ rfl
+  intro Γ stΓ memoΓ hΓ
+  cases hΓ
+  dsimp only; split <;> rename_i h
+  all_goals
+    apply bind_run sc st₁ memo₁ _ _ _ _ rfl
+    intro captured st₂ memo₂ hc
+    apply bind_run sc st₂ memo₂
+    · exact stmts_cut_run μ a k sc _ st₂ memo₂
+        (write_decreases rhs st₁ memo₁ captured st₂ memo₂ hr (by first | simpa only [if_pos h] using hc | simpa only [if_neg h] using hc))
+    · intro _ _ _ _
+      rfl
+
 end Solidity.ElabAgree.HoistConditional
