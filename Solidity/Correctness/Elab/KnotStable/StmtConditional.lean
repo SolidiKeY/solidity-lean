@@ -372,4 +372,19 @@ theorem allDiscardArgs_preserves (args : List RawExpr) (sc : ElabScope)
       | false => cases run; exact ⟨rfl, rfl⟩
       | true => exact ih _ _ _ _ _ run
 
+/-- A successful discardability bind reaches its continuation at the initial full state. -/
+theorem allDiscardArgs_bind_out {β : Type} (args : List RawExpr) (sc : ElabScope)
+    (st st' : ECtx × Nat) (memo memo' : CallMemo) (f : Bool → ElabM β) (out : β)
+    (run : (args.allM (canDiscardArg C) >>= f) sc st memo = .ok ((out, st'), memo')) :
+    ∃ b, args.allM (canDiscardArg C) sc st memo = .ok ((b, st), memo) ∧
+      f b sc st memo = .ok ((out, st'), memo') := by
+  simp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind] at run
+  cases h : args.allM (canDiscardArg C) sc st memo with
+  | error err => simp only [h] at run; cases run
+  | ok v =>
+    rcases v with ⟨⟨b, mid⟩, mm⟩
+    obtain ⟨rfl, rfl⟩ := allDiscardArgs_preserves C args sc st mid memo mm b h
+    simp only [h] at run
+    exact ⟨b, rfl, run⟩
+
 end Solidity.ElabAgree.StmtConditional

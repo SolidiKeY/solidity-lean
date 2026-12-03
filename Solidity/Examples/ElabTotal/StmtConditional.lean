@@ -35,4 +35,26 @@ example (k : Knot Call (Call.Res C)) (sc : ElabScope)
   rw [← h (Γ, n) memo]
   rfl
 
+/-- The selected known-custom-error expansion retains its exact output
+provenance and both initial state layers for either scope-flag branch. -/
+example (c : RawExpr) (e : String) (args : List RawExpr) (sc : ElabScope)
+    (st st' : ECtx × Nat) (memo memo' : CallMemo) (out : RawStmt)
+    (known : (lookupBy e C.errors).isNone = false)
+    (run : (do
+      if (lookupBy e C.errors).isNone then
+        pure (RawStmt.requireReason c (.call e args))
+      else do
+        let total ← args.allM (canDiscardArg C)
+        if sc.selfFrame || sc.retainFailureData then
+          pure (.ite c (if total then [] else [.eval args]) [.revertErr e args])
+        else pure (if total then .require c else RawStmt.requireWith c args)
+      : ElabM RawStmt) sc st memo = .ok ((out, st'), memo')) :
+    st' = st ∧ memo' = memo ∧ RequireOut C sc (.requireErr c e args) out := by
+  have produced := require_out C sc (.requireErr c e args) out
+    ⟨st, memo, st', memo', run⟩
+  simp only [known, Bool.false_eq_true, ↓reduceIte] at run
+  obtain ⟨total, _, result⟩ :=
+    allDiscardArgs_bind_out C args sc st st' memo memo' _ out run
+  split at result <;> cases result <;> exact ⟨rfl, rfl, produced⟩
+
 end Solidity.Examples.ElabTotalStmtConditional
