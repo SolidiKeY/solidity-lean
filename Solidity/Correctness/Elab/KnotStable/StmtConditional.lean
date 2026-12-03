@@ -40,9 +40,7 @@ theorem bind_agree_at {β γ : Type} (sc : ElabScope) (st : ECtx × Nat) (memo :
   rw [← prefixRun]
   cases run : x sc st memo with
   | error err => rfl
-  | ok v =>
-    rcases v with ⟨⟨a, mid⟩, mm⟩
-    exact continuation a mid mm run
+  | ok v => rcases v with ⟨⟨a, mid⟩, mm⟩; exact continuation a mid mm run
 
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
@@ -80,8 +78,7 @@ theorem block_cut_agree_at (μ : Call → ElabScope → α) (level : α)
     apply bind_agree_at sc st memo _ _ _ _ (callback_cut_agree C μ level k (.stmt s) sc (decrease s .head) st memo)
     intro P mid mm headRun
     apply bind_agree_at sc mid mm _ _ _ _ (ih mid mm (fun t reached => decrease t (.tail headRun reached)))
-    intro Q final fm tailRun
-    rfl
+    intro Q final fm tailRun; rfl
 
 /-- Actual block entry agreement includes reader, local restoration, counter, memo and refusals. -/
 theorem knotF_block_cut_agree_at (μ : Call → ElabScope → α) (level : α)
@@ -197,52 +194,6 @@ theorem errorArgs_at (sc : ElabScope) (e : String) (args out : List RawExpr)
       exact ⟨hs, hm, by simpa using arity, converted⟩
     · simp only [arity, Bool.false_eq_true, ↓reduceIte] at run; cases run
 
-/-- Actual tuple targets with both arities, replacing unrestricted `StmtPSite.decode` rest. -/
-def TupleDecodeRest (s : RawStmt) (ts : List RawExpr) (one : Nat → RawExpr)
-    (rest : List RawStmt) : Prop :=
-  match s with
-  | .tupleDecl vs _ => vs.length = ts.length ∧ rest =
-      vs.zipIdx.filterMap fun (v, i) => v.map fun (T, y) => match T with
-        | .named t => if dynBytesTy t || (C.structName? t).isSome then
-            .declMemory T y (some (one i)) else .decl T y (some (one i))
-        | _ => .declMemory T y (some (one i))
-  | .tupleAssign ls _ => ls.length = ts.length ∧ rest =
-      ls.zipIdx.filterMap fun (l, i) => l.map fun l => .assign l (one i)
-  | _ => False
-
-omit [FreshNames] in
-theorem tupleDecode_rest_out (sc : ElabScope) (s : RawStmt) (d : RawExpr)
-    (ts : List RawExpr) (x : String) (rest : List RawStmt)
-    (selected : (match s with
-      | .tupleDecl _ (.call "abi.decode" [d, .tuple ts])
-      | .tupleAssign _ (.call "abi.decode" [d, .tuple ts]) => some (d, ts)
-      | _ => none) = some (d, ts))
-    (produced : Out sc (let one := (abiDecodeHeads C x ts (if d.isSliceView then d else .name x)).2
-      match s with
-      | .tupleDecl vs _ => do
-        unless vs.length == ts.length do
-          throw s!"abi.decode gives {ts.length} values, not {vs.length}"
-        pure (vs.zipIdx.filterMap fun (v, i) => v.map fun (T, y) => match T with
-          | .named t => if dynBytesTy t || (C.structName? t).isSome then
-              .declMemory T y (some (one i)) else .decl T y (some (one i))
-          | _ => .declMemory T y (some (one i)))
-      | .tupleAssign ls _ => do
-        unless ls.length == ts.length do
-          throw s!"abi.decode gives {ts.length} values, not {ls.length}"
-        pure (ls.zipIdx.filterMap fun (l, i) => l.map fun l => .assign l (one i))
-      | _ => pure []) rest) :
-    TupleDecodeRest C s ts
-      (abiDecodeHeads C x ts (if d.isSliceView then d else .name x)).2 rest := by
-  split at selected <;> try contradiction
-  all_goals
-    dsimp only at produced
-    simp only [TupleDecodeRest]
-    split at produced
-    · rename_i arity
-      exact ⟨by simpa using arity, produced.pure_value⟩
-    · rcases produced with ⟨st, memo, st', memo', h⟩
-      cases h
-
 /-- Reached tuple callbacks retain capture/target runs, arity refusals and optional bytes. -/
 theorem tupleDecode_cut_agree (μ : Call → ElabScope → α) (a : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (s : RawStmt)
@@ -272,8 +223,6 @@ theorem tupleDecode_cut_agree (μ : Call → ElabScope → α) (a : α)
     ∀ (tuplePayloadDecrease : ∀ st memo v mid mm,
       freshCapture "mv" sc st memo = .ok ((v, mid), mm) → ∀ rest final fm,
       targets (toString v) sc mid mm = .ok ((rest, final), fm) →
-      TupleDecodeRest C s ts
-        (abiDecodeHeads C (toString v) ts (if d.isSliceView then d else .name (toString v))).2 rest →
       sc.funs.all (·.1 != "abi.decode") = true →
       ∀ t, BlockSite C k sc final fm (payload (toString v) rest) t →
         WellFoundedRelation.rel (μ (.stmt t) sc) a),
@@ -291,9 +240,7 @@ theorem tupleDecode_cut_agree (μ : Call → ElabScope → α) (a : α)
   apply bind_agree_at sc mid mm _ _ _ _ rfl
   intro rest final fm produced
   apply block_cut_agree_at C μ a k sc final fm _
-  apply tuplePayloadDecrease st memo v mid mm captured rest final fm produced _ builtin
-  apply tupleDecode_rest_out C sc s d ts (toString v) rest selected
-  cases s <;> exact ⟨mid, mm, final, fm, produced⟩
+  exact tuplePayloadDecrease st memo v mid mm captured rest final fm produced builtin
 
 /-- Custom-error discardability reads the initial context and preserves both state layers. -/
 theorem canDiscardArg_preserves (e : RawExpr) (sc : ElabScope)
@@ -378,5 +325,48 @@ theorem require_at (sc : ElabScope) (s out : RawStmt)
         simp only [h] at run
         split at run <;> rename_i retained <;> simp only [retained, ↓reduceIte]
         all_goals cases run; exact ⟨rfl, rfl, total, rfl, rfl⟩
+
+private theorem unchecked_entry (rc : ElabRec C) (ss : List RawStmt) (sc : ElabScope)
+    (hh : rc.hoistStmt (.unchecked ss) = pure ([], .unchecked ss)) :
+    Agree sc (elabStmtPWith C rc (.unchecked ss)) (rc.elabStmt1 (.unchecked ss)) := by
+  have hmap {m : Type → Type} [Monad m] (f : RawExpr → m RawExpr) :
+      RawStmt.mapExprsM f (.unchecked ss) = pure (.unchecked ss) := rfl
+  have hbytes (Γ : ECtx) : bytesStmt C Γ (.unchecked ss) = pure (.unchecked ss) := rfl
+  have lift_pure {β : Type} (x : β) : ElabM.lift (pure x) = (pure x : ElabM β) := rfl
+  intro st memo
+  simp [hmap, hbytes, lift_pure, elabStmtPWith, RawStmt.exprs, hh]
+  rfl
+
+/-- The actual unchecked entry factors through successful lowering and its branch reader. -/
+theorem knotF_unchecked (j : Knot Call (Call.Res C)) (ss : List RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    knotF C j (.stmt (.unchecked ss)) sc st memo =
+      (do let body ← uncheckStmts ss
+          elabBranchWith C (fun t => j (.stmt t)) body {sc with unchecked := true} st memo) := by
+  change elabStmtPWith C {callBodyRec C j with elabStmtP := elabStmtPWith C (callBodyRec C j)}
+    (.unchecked ss) sc st memo = _
+  rw [unchecked_entry C _ ss sc (by rfl)]
+  change ((do let body ← ElabM.lift (uncheckStmts ss)
+              withReader (fun sc : ElabScope => {sc with unchecked := true})
+                (elabBranchWith C (fun t => j (.stmt t)) body)) sc st memo) = _
+  cases uncheckStmts ss <;>
+    simp [ElabM.lift, Bind.bind, ReaderT.bind, StateT.bind, StateT.lift,
+      Pure.pure, StateT.pure, Except.bind, Except.pure] <;> rfl
+
+/-- Unchecked entry reaches only successfully lowered bodies at its production reader. -/
+theorem knotF_unchecked_cut_agree_at (μ : Call → ElabScope → α) (level : α)
+    (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (ss : List RawStmt)
+    (uncheckedBodyDecrease : ∀ body, uncheckStmts ss = .ok body → ∀ t,
+      BlockSite C k {sc with unchecked := true, top := false} st memo body t →
+      WellFoundedRelation.rel (μ (.stmt t) {sc with unchecked := true, top := false}) level) :
+    knotF C k (.stmt (.unchecked ss)) sc st memo =
+      knotF C (cut μ level k) (.stmt (.unchecked ss)) sc st memo := by
+  rw [knotF_unchecked C k, knotF_unchecked C (cut μ level k)]
+  cases lowered : uncheckStmts ss with
+  | error err => rfl
+  | ok body =>
+    have h := knotF_block_cut_agree_at C μ level k {sc with unchecked := true} st memo body (uncheckedBodyDecrease body lowered)
+    rw [knotF_block C k, knotF_block C (cut μ level k)] at h; exact h
 
 end Solidity.ElabAgree.StmtConditional

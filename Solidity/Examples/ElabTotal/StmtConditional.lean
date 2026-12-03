@@ -21,9 +21,9 @@ example (k : Knot Call (Call.Res C)) (sc : ElabScope)
   let d := RawExpr.call sliceViewName [.name "data", .num 0, .num 0]
   have h := tupleDecode_cut_agree C (fun _ _ => (0 : Nat)) 0 k sc
     (.tupleAssign [] (.call "abi.decode" [d, .tuple []])) d [] rfl builtin
-    (fun st memo v mid mm _ rest final fm _ produced _ t reached => by
-      have empty : rest = [] := produced.2
-      subst rest
+    (fun st memo v mid mm _ rest final fm produced _ t reached => by
+      change Except.ok (([], mid), mm) = .ok ((rest, final), fm) at produced
+      cases produced
       simp only [d, RawExpr.isSliceView] at reached
       cases reached)
   change Agree sc
@@ -98,18 +98,28 @@ example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res
              pure ((P, (st.1, q.2)), m)) = .error err
   simp [elabStmtsPWith, Bind.bind, ReaderT.bind, StateT.bind, Except.bind, failed]
 
-/-- A successful block restores locals but retains the callback's counter and memo. -/
+/-- Unchecked increment reaches wrapping arithmetic and restores locals, retaining counter/memo. -/
 example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res C))
-    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo) (s : RawStmt) (P : SProg C)
-    (decrease : μ (.stmt s) {sc with top := false} < level)
-    (ran : k (.stmt s) {sc with top := false} st memo = .ok ((P, st'), memo')) :
-    knotF C (cut μ level k) (.stmt (.block [s])) sc st memo = .ok ((P, (st.1, st'.2)), memo') := by
-  have h := knotF_block_cut_agree_at C μ level k sc st memo [s] (by
-    intro t reached; cases reached with
+    (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo) (x : String) (P : SProg C)
+    (decrease : μ (.stmt (.opAssign .addW (.name x) (.num 1))) {sc with unchecked := true, top := false} < level)
+    (ran : k (.stmt (.opAssign .addW (.name x) (.num 1))) {sc with unchecked := true, top := false}
+      st memo = .ok ((P, st'), memo')) :
+    knotF C (cut μ level k) (.stmt (.unchecked [.incDec .postInc (.name x)])) sc st memo =
+      .ok ((P, (st.1, st'.2)), memo') := by
+  have uname : (RawExpr.name x).uncheck = .ok (.name x) := by
+    unfold RawExpr.uncheck RawExpr.mapM; cases h : RawExpr.mapMSlack + (RawExpr.name x).fuel with
+    | zero => simp [RawExpr.mapMSlack] at h
+    | succ fuel => rfl
+  have lowering : uncheckStmts [.incDec .postInc (.name x)] = .ok [.opAssign .addW (.name x) (.num 1)] := by
+    simp [uncheckStmts, uname, IncDec.isIncrement]; rfl
+  have h := knotF_unchecked_cut_agree_at C μ level k sc st memo [.incDec .postInc (.name x)] (by
+    intro body lowered t reached; rw [lowering] at lowered; cases lowered
+    cases reached with
     | head => exact decrease
     | tail _ impossible => cases impossible)
-  rw [← h, knotF_block C k [s] sc st memo]
-  change (do let ((Q, q), m) ← elabStmtsPWith C (fun u => k (.stmt u)) [s] {sc with top := false} st memo
+  rw [← h, knotF_unchecked C k, lowering]
+  change (do let ((Q, q), m) ← elabStmtsPWith C (fun u => k (.stmt u)) [.opAssign .addW (.name x) (.num 1)]
+               {sc with unchecked := true, top := false} st memo
              pure ((Q, (st.1, q.2)), m)) = .ok ((P, (st.1, st'.2)), memo')
   simp [elabStmtsPWith, Bind.bind, ReaderT.bind, StateT.bind, Except.bind, ran,
     Pure.pure, ReaderT.pure, StateT.pure, Except.pure]
