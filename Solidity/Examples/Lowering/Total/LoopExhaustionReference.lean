@@ -319,4 +319,82 @@ theorem no_erasure_only_association_for_decoded_empty
   exact empty_pipeline_association_no_refusal spec rel b i decode contract false refused assocRefused
     decodedEmptyInput 2 (false_assumption_exhausted decodedEmpty decodedEmptyInput "entry")
 
+namespace RecursiveControls
+open Source.AssumptionV2
+
+/-- The full source input retains the real loop syntax erased from decoration. -/
+def loopSource (E : Source.Env) : SourceProgram :=
+  ⟨E, [], false, .body, [.bool], [.bool], (FamilyExamples.loopItems E).erase⟩
+def loopInput {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (state : Source.St E)
+    (initial : Bool) : SourceExecution (loopSource E) :=
+  ⟨G, F, 0, none, (.cons (.bool initial) .nil, state), none, true⟩
+def loopDecoration {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (state : Source.St E)
+    (initial : Bool) : Recursive.Decoration (loopSource E) (loopInput G F state initial) :=
+  ⟨FamilyExamples.loopItems E, rfl, .legacy G.prog, none, rfl⟩
+
+/-- Actual loop mutation changes the initially true guard before refusing. -/
+theorem loop_exhausted {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) :
+    Recursive.Exhausted (loopDecoration G F state true) 12 := by
+  refine ⟨_, ?_⟩
+  exact congrArg Prod.fst (FamilyExamples.loop_refusal G F state)
+
+/-- The same full annotated input has a finite timeout at zero, then exhausts. -/
+theorem finite_timeout {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) :
+    Recursive.TimedOut (loopDecoration G F state true) 0 ∧
+      Recursive.Exhausted (loopDecoration G F state true) 12 :=
+  ⟨rfl, loop_exhausted G F state⟩
+
+/-- The same loop completes when its condition is initially false. -/
+theorem normal_completion {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) :
+    Recursive.execute (loopDecoration G F state false) 12 =
+      (.ok (.normal (.cons (.bool false) .nil)), (.nil, state)) :=
+  FamilyExamples.loop_skipped G F state
+
+/-- Full legacy inputs retain arbitrary failures and every post-state component. -/
+theorem ordinary_failure {s : SourceProgram} (e : SourceExecution s) (n : Nat)
+    (why : Source.Halt) (after : Source.Locals s.env.layout [] × Source.St s.env)
+    (failed : e.result n = (.error why, after)) :
+    AM.forget (Recursive.execute (Recursive.Decoration.legacy s e) n) = some (.error why, after) := by
+  rw [Recursive.legacy_compatibility, failed]
+
+/-- A full input for closed legacy statements, used to check ordinary failures. -/
+def statementSource (E : Source.Env) (statement : Source.RStmt E [] false .body [] []) : SourceProgram :=
+  ⟨E, [], false, .body, [], [], .stmt statement .nil⟩
+def statementInput {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (state : Source.St E)
+    (statement : Source.RStmt E [] false .body [] []) : SourceExecution (statementSource E statement) :=
+  ⟨G, F, 0, none, (.nil, state), none, true⟩
+def statementDecoration {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (state : Source.St E)
+    (statement : Source.RStmt E [] false .body [] []) :=
+  Recursive.Decoration.legacy (statementSource E statement) (statementInput G F state statement)
+
+/-- Assertion panic and explicit revert retain their distinct bytes and full state. -/
+theorem panic_and_revert {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) :
+    Recursive.execute (statementDecoration G F state
+      (.expr (.builtin .assert (.cons (.bool false) .nil) rfl))) 12 =
+      (.error (.source (.revert (Source.panicData .assert))), (.nil, state)) ∧
+    Recursive.execute (statementDecoration G F state (.expr (.builtin .revert .nil rfl))) 12 =
+      (.error (.source (.revert [])), (.nil, state)) :=
+  FamilyExamples.ordinary_failures G F state
+
+/-- An ordinary stuck execution is not recategorized as assumption refusal. -/
+theorem stuck_control {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) :
+    Recursive.execute (statementDecoration G F state (.expr (.unary .neg (.bool true)))) 8 =
+      (.error (.source (.stuck "boolean unary")), (.nil, state)) :=
+  FamilyExamples.ordinary_stuck G F state
+
+/-- No erased-input detector can distinguish these recursive annotations: the
+full Source program, state, plan, knowledge and horizon are identical. The
+missing data is the typed annotation (including decorated bodies/continuations). -/
+theorem no_erased_detector {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) :
+    ¬ ∃ detect : (s : SourceProgram) → SourceExecution s → Nat → Prop,
+      ∀ s e (d : Recursive.Decoration s e) n, detect s e n ↔ Recursive.Exhausted d n := by
+  rintro ⟨detect, correct⟩
+  have observed := (correct _ _ (loopDecoration G F state true) 12).mpr (loop_exhausted G F state)
+  have legacy := (correct _ _ (Recursive.Decoration.legacy _ (loopInput G F state true)) 12).mp observed
+  have lost := (Recursive.forget_none_iff_exhausted _ _).mpr legacy
+  rw [Recursive.legacy_compatibility] at lost
+  cases lost
+
+end RecursiveControls
+
 end Solidity.Examples.Lowering.Total.LoopExhaustionReference
