@@ -6,10 +6,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from ledger import LedgerError, check, parse_manifest, parse_pins
-from trailers import PIN_PATH, TrailerError
+from trailers import PIN_PATH, TrailerError, pin_changes
 
 LEDGER = "scripts/goal-pins/ledger.json"
 GOAL = "Solidity.Goals.example"
@@ -41,6 +42,44 @@ class SyntaxTests(unittest.TestCase):
                        valid.replace('"H42"', '"H42--bad"'), valid + 'junk'):
             with self.subTest(source=source), self.assertRaises((LedgerError, ValueError)):
                 parse_pins(source)
+
+    def test_only_lean_whitespace_separates_source_tokens(self):
+        for whitespace in ('\t', '\r', '\v', '\f', '\x1c', '\x85', '\xa0', '\u2003'):
+            with self.subTest(whitespace=repr(whitespace)):
+                with self.assertRaises(LedgerError):
+                    parse_pins(pin_source().replace('gp_bytes ', 'gp_bytes' + whitespace))
+                with self.assertRaises(LedgerError):
+                    parse_pins(whitespace)
+
+    def test_crlf_imports_and_pins(self):
+        source = 'import Solidity.Goals.Example\n' + pin_source()
+        self.assertIn(GOAL, parse_pins(source.replace('\n', '\r\n')))
+
+    def test_documentation_tokens_are_not_pin_whitespace(self):
+        for doc in ('/-! module doc -/', '/-- declaration doc -/'):
+            with self.subTest(doc=doc), self.assertRaises(LedgerError):
+                parse_pins(pin_source().replace('gp_bytes ', 'gp_bytes ' + doc + ' '))
+        self.assertIn(GOAL, parse_pins('/-! top-level module doc -/\n' + pin_source()))
+        with self.assertRaises(LedgerError):
+            parse_pins('/-- unsupported declaration doc -/\n' + pin_source())
+
+    def test_imports_are_header_commands(self):
+        with self.assertRaises(LedgerError):
+            parse_pins(pin_source() + 'import Lean\n')
+
+    def test_one_module_per_import_directive(self):
+        with self.assertRaises(LedgerError):
+            parse_pins('import Lean DefinitelyNotASecondImport\n')
+
+    def test_unqualified_imports_are_only_supported_standard_roots(self):
+        for module in ('Init', 'Lean', 'Std'):
+            self.assertEqual(parse_pins('import ' + module + '\n'), {})
+        for module in ('if', 'by', 'import', 'prelude', 'module', 'meta', 'public', 'all', 'Custom'):
+            with self.subTest(module=module), self.assertRaises(LedgerError):
+                parse_pins('import ' + module + '\n')
+
+    def test_plain_comments_can_contain_tabs(self):
+        self.assertIn(GOAL, parse_pins('/- ordinary\tcomment -/\n' + pin_source()))
 
     def test_manifest_strictness(self):
         cases = []
@@ -139,6 +178,55 @@ class HistoryTests(unittest.TestCase):
         self.git('merge', '-q', '--allow-unrelated-histories', '--no-ff', 'side',
                  '-m', 'merge\n\nGoal-Change: H42')
         self.assertEqual(self.run_check(), 2)
+
+    def test_symbolic_range_is_frozen_before_trailer_inspection(self):
+        trusted = self.add_pin()
+        moved = []
+
+        def move_head_after_inspection(repo, base, head):
+            changes = pin_changes(repo, base, head)
+            # A different publisher moves HEAD after the reader finishes. Its
+            # malformed tree is outside the range selected at check entry.
+            self.write(LEDGER, '{invalid later publication')
+            moved.append(self.commit('later publication'))
+            return changes
+
+        with patch('ledger.pin_changes', side_effect=move_head_after_inspection):
+            self.assertEqual(self.run_check(), 1)
+        self.assertNotEqual(self.git('rev-parse', 'HEAD'), trusted)
+        with self.assertRaises(LedgerError):
+            check(self.repo, self.base, moved[0], LEDGER)
+
+    def test_non_lean_whitespace_in_committed_pin_is_rejected(self):
+        for whitespace in ('\t', '\r', '\v'):
+            with self.subTest(whitespace=repr(whitespace)):
+                self.setUp()
+                self.add_pin()
+                self.write(PIN_PATH, pin_source().replace('gp_bytes ', 'gp_bytes' + whitespace))
+                self.commit('invalid lexical separator\n\nGoal-Change: H42')
+                with self.assertRaises(LedgerError):
+                    self.run_check()
+
+    def test_module_doc_cannot_hide_inside_a_committed_pin(self):
+        self.add_pin()
+        self.write(PIN_PATH, pin_source().replace('gp_bytes ', 'gp_bytes /-! doc -/ '))
+        self.commit('invalid doc token\n\nGoal-Change: H42')
+        with self.assertRaises(LedgerError):
+            self.run_check()
+
+    def test_malformed_import_in_committed_pin_source_is_rejected(self):
+        self.add_pin()
+        self.write(PIN_PATH, 'import Lean NotASecondImport\n' + pin_source())
+        self.commit('malformed import\n\nGoal-Change: H42')
+        with self.assertRaises(LedgerError):
+            self.run_check()
+
+    def test_reserved_import_in_committed_pin_source_is_rejected(self):
+        self.add_pin()
+        self.write(PIN_PATH, 'import if\n' + pin_source())
+        self.commit('reserved import\n\nGoal-Change: H42')
+        with self.assertRaises(LedgerError):
+            self.run_check()
 
     def test_missing_duplicate_malformed_unrelated_trailer(self):
         for trailer in ('', 'Goal-Change: H42\nGoal-Change: H42', 'Goal-Change: H042',
