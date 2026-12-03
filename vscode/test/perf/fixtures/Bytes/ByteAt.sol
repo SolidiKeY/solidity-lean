@@ -11,4 +11,9 @@ contract ByteAt {
   function byteAt(uint256 i) public view returns (bytes1) {
     return data[i];
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callByteAt(uint256 i) external view returns (bytes1) {
+    return byteAt(i);
+  }
 }

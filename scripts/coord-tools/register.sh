@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# register.sh [--check] [MODULE...]: the generated library roots.
+# register.sh [--check] [MODULE...]: generated library roots and import fingerprint.
 #
 # Each root below imports every module under its source prefix, sorted, minus
 # the excluded subtrees (other libraries' modules and Solidity/Scratch/). The
@@ -8,17 +8,20 @@
 # integrator regenerates them after a merge instead of resolving their hunks
 # (`docs/parallelism.md`, "Shared registries").
 #
-#   register.sh            rewrite every root that differs from the tree
+#   register.sh            refresh roots and the complete import fingerprint
 #   register.sh MODULE...  the same, after checking that each MODULE exists
 #   register.sh --check    write nothing; exit 1 and list the differences
-#                          when a root is out of date
+#                          when a root is out of date (Lean-free, legacy CI)
+# Native admission uses register-certificate.sh --check for roots AND fingerprint.
+# Ordinary explicit sparse registration retains its roots-only behavior; native
+# certificate admission requires a complete checkout and a working Lean scan.
 #
 # Exit 0 = roots up to date (or rewritten), 1 = --check found a stale root,
 # 2 = invalid input or another error.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 exec python3 - "$@" <<'PY'
-import pathlib,re,runpy,subprocess,sys
+import os,pathlib,re,runpy,subprocess,sys,tempfile
 
 # H109: the three slow examples and DecisionGaps reverse-import closure.
 SLOW_EXAMPLES = ['Solidity.Examples.DecisionGaps', 'Solidity.Examples.DecisionAPF', 'Solidity.Examples.DecisionBlocks', 'Solidity.Examples.DecisionGapCore', 'Solidity.Examples.DecisionGapHashes', 'Solidity.Examples.DecisionGapKInt', 'Solidity.Examples.DecisionLedger', 'Solidity.Examples.DecisionOperators', 'Solidity.Examples.DecisionRefutations', 'Solidity.Examples.DecisionResidue', 'Solidity.Examples.DecisionStorageArrays', 'Solidity.Examples.DecisionThreeKindCoverage', 'Solidity.Examples.Tactics.OpenLoops', 'Solidity.Examples.Tactics.RevertData', 'Solidity.Examples.Tactics.OpenLoops.RowsNine']
@@ -67,10 +70,53 @@ def modules(src,prefix,excluded,exact=False):
 
 def render(header,mods): return "\n".join(header+["import "+m for m in mods])+"\n"
 
+def atomic_write(path, want):
+    fd, temporary = tempfile.mkstemp(prefix="." + path.name + ".", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w") as stream: stream.write(want)
+        os.chmod(temporary, path.stat().st_mode & 0o777 if path.exists() else 0o644)
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary): os.unlink(temporary)
+
+# Conflict repair must happen before the unchanged classifier reads the tree.
+# Obtain the header from the single Lean codec, not a second Python copy.
+def certificate_project():
+    # Standalone roots/classifier fixtures have no certificate to refresh. A
+    # tracked certificate still identifies the real project if its file was
+    # deleted locally: missing support must then fail, never silently skip.
+    return pathlib.Path("lakefile.toml").is_file() or bool(subprocess.run(
+        ["git", "ls-files", "--", "Solidity/Controls/ImportClosure.lean"],
+        capture_output=True, text=True, check=True).stdout.strip())
+
+def prepare_fingerprint():
+    if sys.argv[1:2] in (["--check"], ["--certificate-check"]): return None
+    sparse = subprocess.run(["git", "config", "--bool", "core.sparseCheckout"],
+                            capture_output=True, text=True).stdout.strip() == "true"
+    if sparse or not pathlib.Path("Solidity").is_dir() or not certificate_project(): return None
+    path = pathlib.Path("Solidity/Controls/ImportFingerprint.lean")
+    original = path.read_text() if path.exists() else None
+    result = subprocess.run(["lean", "--run", "Solidity/Controls/ImportMetadata.lean", "--header"],
+                            capture_output=True, text=True)
+    if result.returncode: raise ValueError("canonical fingerprint header failed: " + result.stdout + result.stderr)
+    header = result.stdout
+    if original is None or not original.startswith(header) or any(
+            line.startswith(("<<<<<<<", "=======", ">>>>>>>", "|||||||")) for line in original.splitlines()):
+        atomic_write(path, header)
+        return path, original
+    return None
+
 def main():
-    args=sys.argv[1:]; check=bool(args and args[0]=="--check")
+    args=sys.argv[1:]
+    certificate_check = args == ["--certificate-check"]
+    if certificate_check: args = ["--check"]
+    check=bool(args and args[0]=="--check")
     if check: args=args[1:]
     if check and args: raise ValueError("--check takes no modules")
+    sparse = subprocess.run(["git", "config", "--bool", "core.sparseCheckout"],
+                            capture_output=True, text=True).stdout.strip() == "true"
+    if certificate_check and (sparse or not pathlib.Path("Solidity").is_dir() or not certificate_project()):
+        raise ValueError("complete import scan requires a complete Solidity checkout")
     # A root whose source directory is absent (a sparse checkout) is left alone.
     gen=[(r,modules(src,prefix,excluded,exact=(r == "SolidityExamples.lean")),header) for r,src,prefix,excluded,header in ROOTS
          if (pathlib.Path(src)/prefix.replace(".","/")).is_dir()]
@@ -99,9 +145,29 @@ def main():
     for m in args:
         if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+",m) or m not in known:
             raise ValueError("unknown or excluded module: "+m)
+    # Compute every generated byte before publishing any file. The Lean reader
+    # audits these exact final roots and the canonical fingerprint header, even
+    # when the working fingerprint contains merge conflict markers.
+    outputs = {root: render(header, mods) for root, mods, header in gen}
+    fingerprint = "Solidity/Controls/ImportFingerprint.lean"
+    if (certificate_check or (not check and not sparse and certificate_project())) and any(r == "Solidity.lean" for r,_,_ in gen):
+        with tempfile.TemporaryDirectory(prefix="register-certificate-") as directory:
+            if not check:
+                for root, content in outputs.items():
+                    preview = pathlib.Path(directory) / root
+                    preview.parent.mkdir(parents=True, exist_ok=True)
+                    preview.write_text(content)
+            command = ["lean", "--run", "Solidity/Controls/ImportMetadata.lean"]
+            if not check: command.append(directory)
+            result = subprocess.run(command, capture_output=True, text=True)
+            if result.returncode:
+                raise ValueError("complete import scan failed: " + result.stdout + result.stderr)
+            outputs[fingerprint] = result.stdout
     stale=0
-    for root,mods,header in gen:
-        path=pathlib.Path(root); want=render(header,mods)
+    for root, want in outputs.items():
+        mods = [line[7:] for line in want.splitlines() if line.startswith("import ")]
+
+        path=pathlib.Path(root)
         have=path.read_text() if path.is_file() else ""
         if have==want: continue
         if check:
@@ -109,10 +175,23 @@ def main():
             got={l.split()[1] for l in have.splitlines() if l.startswith("import ") and len(l.split())>1}
             for m in sorted(set(mods)-got): print(f"{root}: missing import {m}")
             for m in sorted(got-set(mods)): print(f"{root}: extra import {m}")
-            if set(mods)==got: print(f"{root}: not in generated form (order or comments)")
-        else: path.write_text(want)
+            if set(mods)==got: print(f"{root}: stale generated content")
+        else:
+            # Same-directory replacement is atomic; current files retain bytes,
+            # inode and timestamps. Do not truncate a reader's generated file.
+            atomic_write(path, want)
     if stale: print("register: stale roots; run scripts/coord-tools/register.sh",file=sys.stderr)
     return stale
-try: sys.exit(main())
-except Exception as e: print("register: "+str(e),file=sys.stderr); sys.exit(2)
+prepared = None
+try:
+    prepared = prepare_fingerprint()
+    status = main()
+except Exception as e:
+    if prepared is not None:
+        path, original = prepared
+        if original is None: path.unlink(missing_ok=True)
+        else: atomic_write(path, original)
+    print("register: "+str(e),file=sys.stderr)
+    sys.exit(2)
+sys.exit(status)
 PY

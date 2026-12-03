@@ -76,7 +76,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "c47ca5aabd5d87ed6f0e76c20b40f549796e034805f6afca2ef3e29b8ef1098f",
     "fixture": "fixtures/Swc/IntegerOverflowMinimal.sol",
-    "fixtureSha256": "dfcea3f43e3de38962014fb8994155ff6f01c935f86a34a457329cec8aeba53a",
+    "fixtureSha256": "fa1d5d65fa5b7605aa9a1a0f62cee08fcec333dcb400d6d5295cc52474ef88d9",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -94,7 +94,8 @@
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "IntegerOverflowMinimal: Preserved 1 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
-      "IntegerOverflowMinimal: Removed 1 DSL semicolon separators immediately after statement/declaration blocks; executable block contents retained."
+      "IntegerOverflowMinimal: Removed 1 DSL semicolon separators immediately after statement/declaration blocks; executable block contents retained.",
+      "Subsequent editor preparation: appended IntegerOverflowMinimalEditorCalls derived contract with run(input) targeting the retained original function; original contract bytes and specification comments are unchanged. The earlier no-synthetic-caller description records the initial reconstruction. This caller does not establish historical identity or proof outcomes."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -147,7 +148,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "a4d51ebabb4d5be0ab8614905c8298a3971c48001636c4e8ca6e5b8bd89a407c",
     "fixture": "fixtures/Swc/MultiOwnedFixed.sol",
-    "fixtureSha256": "877c5966fafee80c8e9442001704bb226031d167dc1ffbdc45fb97b336516420",
+    "fixtureSha256": "f70c7bd085e6888dce2ba8ad567aaad3337584f50ae6ebc49b62cba4a87ce9ca",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -165,7 +166,8 @@
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "MultiOwnable: Preserved 3 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
-      "MultiOwnable: Spelled 4 zero-address comparisons/assignments explicitly as address(0), retaining the zero address value."
+      "MultiOwnable: Spelled 4 zero-address comparisons/assignments explicitly as address(0), retaining the zero address value.",
+      "Subsequent editor preparation: appended separate MultiOwnableEditorCalls contract calling target.newOwner(owner); retained external visibility, authorization checks and original contract bytes unchanged. The target observes the caller contract as msg.sender. The earlier no-synthetic-caller description records the initial reconstruction. This caller does not establish historical identity or proof outcomes."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -183,7 +185,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "67010fbb98ae031ab03f972895b356bcea99ffc8a2a139d56dafe9a660cdae4e",
     "fixture": "fixtures/Swc/MultiOwnedVulnerable.sol",
-    "fixtureSha256": "468640f954c9d7291ca1eeadafaa378ee06b5fbc2868602366b6ab363307971e",
+    "fixtureSha256": "9411fbfc3d5daab37819f3e18b0949f84f86f7d0fde42e3dceaeb3832fa8af7f",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -201,7 +203,8 @@
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "MultiOwnable: Preserved 3 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
-      "MultiOwnable: Spelled 4 zero-address comparisons/assignments explicitly as address(0), retaining the zero address value."
+      "MultiOwnable: Spelled 4 zero-address comparisons/assignments explicitly as address(0), retaining the zero address value.",
+      "Subsequent editor preparation: appended separate MultiOwnableEditorCalls contract calling target.newOwner(owner); retained external visibility, authorization checks and original contract bytes unchanged. The target observes the caller contract as msg.sender. The earlier no-synthetic-caller description records the initial reconstruction. This caller does not establish historical identity or proof outcomes."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -219,7 +222,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "f41122e84c1d2c2d1de2eb477e902435df1f1b6e1f7569d9ab164a84a0b8a3de",
     "fixture": "fixtures/Swc/WalletOk.sol",
-    "fixtureSha256": "20ee9c88f50c5d625f4c080996735440908c45f2c7c6c117418b700fa0f97752",
+    "fixtureSha256": "45a7835e75e5f85334fa87225811620134b7a0ad2ddc29b45db61b84966c3907",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -237,7 +240,8 @@
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "Wallet: Preserved 5 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
-      "Wallet: Inserted 3 explicit payable casts on transfer/send receivers; target expressions retained."
+      "Wallet: Inserted 3 explicit payable casts on transfer/send receivers; target expressions retained.",
+      "Subsequent editor preparation: appended WalletEditorCalls derived contract with withdraw(amount) targeting the retained original function; original contract bytes and specification comments are unchanged. The earlier no-synthetic-caller description records the initial reconstruction. This caller does not establish historical identity or proof outcomes."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -255,7 +259,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "464452b286b205c56d3673c011608980a49bdfad6f5504c8ff5b2015d55c1f38",
     "fixture": "fixtures/Swc/WalletRefundNoSub.sol",
-    "fixtureSha256": "11f2ddeff2c40a001b6c374b10d3ca372125f2f8d52a473275822bcdc3a88ddb",
+    "fixtureSha256": "ab939f0cde5a406e9872fa807beb6b7165263427d4bd9323f7c04ef7e7c2d50f",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -273,7 +277,8 @@
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "Wallet: Preserved 5 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
-      "Wallet: Inserted 3 explicit payable casts on transfer/send receivers; target expressions retained."
+      "Wallet: Inserted 3 explicit payable casts on transfer/send receivers; target expressions retained.",
+      "Subsequent editor preparation: appended WalletEditorCalls derived contract with withdraw(amount) targeting the retained original function; original contract bytes and specification comments are unchanged. The earlier no-synthetic-caller description records the initial reconstruction. This caller does not establish historical identity or proof outcomes."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",

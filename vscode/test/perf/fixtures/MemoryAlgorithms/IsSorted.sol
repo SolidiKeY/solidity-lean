@@ -14,4 +14,7 @@ contract IsSorted {
     while (i + 1 < xs.length && xs[i] <= xs[i + 1]) { i++; }
     return i + 1 >= xs.length;
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfIsSorted(uint[] memory xs) public pure returns (bool) { return isSorted(xs); }
 }
