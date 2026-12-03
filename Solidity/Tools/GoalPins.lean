@@ -1000,7 +1000,7 @@ private structure Entry (env : Environment) where
   proof : countSpec env fuel task = result
 private structure Cache (env : Environment) where
   entries : Std.HashMap UInt64 (List (Entry env)) := {}
-  count : Nat := 0
+private def cacheKey (task : Task) : UInt64 := taskHash task % 262144
 private def find (env : Environment) (fuel : Nat) (task : Task) :
     List (Entry env) → Option (Counted env fuel task)
   | [] => none
@@ -1022,10 +1022,7 @@ private def find (env : Environment) (fuel : Nat) (task : Task) :
     else find env fuel task rest
 private def save (env : Environment) (fuel : Nat) (task : Task)
     (value : Counted env fuel task) (cache : Cache env) : Cache env :=
-  let base : Cache env := if cache.count < 262144 then cache else {}
-  let key := taskHash task
-  ⟨base.entries.insert key (⟨fuel, task, value.val, value.property⟩ ::
-    base.entries.getD key []), base.count + 1⟩
+  ⟨cache.entries.insert (cacheKey task) [⟨fuel, task, value.val, value.property⟩]⟩
 private structure State (env : Environment) where
   -- queryStep updates types only; trees stays empty and is never read here.
   queries : QueryState env := {}
@@ -1069,7 +1066,7 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
   | fuel + 1, task => do
     let s ← get
     if let some value := find env (fuel + 1) task
-        (s.counts.entries.getD (taskHash task) []) then return value
+        (s.counts.entries.getD (cacheKey task) []) then return value
     let (next, updated) := queryHeader env fuel task s
     set updated
     let value ← match hn : next.val with
