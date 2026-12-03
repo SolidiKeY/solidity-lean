@@ -1309,4 +1309,109 @@ example {out locals next memo}
     out = ([], .name "mv0") ∧ locals = [("mv0", .mem (.mapping .uint .uint) referenceHeadRows)] ∧
       next = 1 ∧ memo = {} :=
   capture_mem_head_success C "mv0" (.mapping .uint .uint) referenceHeadRows [] { funs := [] } 1 {} run
+
+/-- The indexed storage producer, synthesis child, declaration and retained context
+are all discharged here; no successful child equation is an input. -/
+theorem nominal_storage_capture_actual (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    ∃ prog, captureExpr C (.index (.name "a") (.num 0)) { funs := [] }
+      ([("a", .alias (.array (.array .uint)) nominalRows)], 1) {} =
+        .ok (((prog, .name "sp1"),
+          ([("sp1", .alias (.array .uint) [("[]", 256), ("[]", 256)]),
+            ("a", .alias (.array (.array .uint)) nominalRows)], 2)), {}) ∧
+    RetainedContext [("sp1", .alias (.array .uint) [("[]", 256), ("[]", 256)]),
+      ("a", .alias (.array (.array .uint)) nominalRows)]
+      [("sp1", .array .storage udvtTy none), ("a", .array .storage (.array .storage udvtTy none) none)] ∧
+    (∃ sd, Source.StmtD.inferSimple nominalS (k := .body)
+      [("a", .array .storage (.array .storage udvtTy none) none)]
+      (.declVar (.varDecl (.array (.userType ⟨"W", []⟩) .none) (some .storage) "sp1")
+        (.some (.index (.ident "a") (.some (num 0))))) =
+      some ⟨[("sp1", .array .storage udvtTy none),
+        ("a", .array .storage (.array .storage udvtTy none) none)], sd⟩) ∧
+    ∃ d, Typed.infer (nominalS.at [("sp1", .array .storage udvtTy none),
+      ("a", .array .storage (.array .storage udvtTy none) none)]) (.ident "sp1") =
+        some ⟨.array .storage udvtTy none, d⟩ := by
+  refine ⟨[.of (ECtx.toNCtx [("a", .alias (.array (.array .uint)) nominalRows)])
+    (.declStorage (.array .uint) (.fresh "sp" 1)
+      (some (.path (.loc (.index (.arr .dyn) (.alias .here)
+        (.simple (.lit 0 (by decide))))))))], ?_, nominal_storage_context T R _
+    (synth_alias_index_zero C "a" (.array .uint) nominalRows []), ?_, ?_⟩
+  · have shape : exprShape C [("a", .alias (.array (.array .uint)) nominalRows)]
+        (.index (.name "a") (.num 0)) = [("[]", 256), ("[]", 256)] := by
+      simp [exprShape, placeShape, widthPath?, Semantics.lookupBy, nominal_shape_under]
+    rw [← shape]
+    simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift]
+    simp only [RawExpr.isLit, Bool.false_or, Bool.false_eq_true, if_false,
+      pure, bind, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+      StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure,
+      synth_alias_index_zero]
+    rfl
+  · obtain ⟨d, hd⟩ : ∃ d, Typed.infer
+        (nominalS.at [("a", .array .storage (.array .storage udvtTy none) none)])
+        (.index (.ident "a") (.some (num 0))) = some ⟨.array .storage udvtTy none, d⟩ := ⟨_, rfl⟩
+    exact (ErasedWitness.array (udvtWitness .storage)).infer_decl C _ "sp1"
+      (some .storage) rfl hd rfl (by decide)
+  · exact infer_capture nominalS _ "sp1" (.array .storage udvtTy none) (Syn.ident "sp1").nodes.length
+
+/-- The memory counterpart retains the original calldata Source location. -/
+theorem nominal_memory_capture_actual (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    ∃ prog, captureExpr C (.index (.name "a") (.num 0)) { funs := [] }
+      ([("a", .mem (.array (.array .uint)) nominalRows)], 1) {} =
+        .ok (((prog, .name "mv1"),
+          ([("mv1", .mem (.array .uint) [("[]", 256), ("[]", 256)]),
+            ("a", .mem (.array (.array .uint)) nominalRows)], 2)), {}) ∧
+    RetainedContext [("mv1", .mem (.array .uint) [("[]", 256), ("[]", 256)]),
+      ("a", .mem (.array (.array .uint)) nominalRows)]
+      [("mv1", .array .calldata udvtTy none), ("a", .array .calldata (.array .calldata udvtTy none) none)] ∧
+    (∃ sd, Source.StmtD.inferSimple nominalS (k := .body)
+      [("a", .array .calldata (.array .calldata udvtTy none) none)]
+      (.declVar (.varDecl (.array (.userType ⟨"W", []⟩) .none) (some .calldata) "mv1")
+        (.some (.index (.ident "a") (.some (num 0))))) =
+      some ⟨[("mv1", .array .calldata udvtTy none),
+        ("a", .array .calldata (.array .calldata udvtTy none) none)], sd⟩) ∧
+    ∃ d, Typed.infer (nominalS.at [("mv1", .array .calldata udvtTy none),
+      ("a", .array .calldata (.array .calldata udvtTy none) none)]) (.ident "mv1") =
+        some ⟨.array .calldata udvtTy none, d⟩ := by
+  refine ⟨[.of (ECtx.toNCtx [("a", .mem (.array (.array .uint)) nominalRows)])
+    (.declMem (.array .uint) (.fresh "mv" 1)
+      (some (.alias (.loc (.index .dyn (.var .here rfl)
+        (.simple (.lit 0 (by decide))))))) rfl rfl)], ?_, nominal_memory_context T R _
+    (synth_mem_index_zero C "a" (.array .uint) nominalRows [] rfl), ?_, ?_⟩
+  · have shape : exprShape C [("a", .mem (.array (.array .uint)) nominalRows)]
+        (.index (.name "a") (.num 0)) = [("[]", 256), ("[]", 256)] := by
+      simp [exprShape, placeShape, widthPath?, Semantics.lookupBy, nominal_shape_under]
+    rw [← shape]
+    simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift]
+    simp only [RawExpr.isLit, Bool.false_or, Bool.false_eq_true, if_false,
+      pure, bind, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+      StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure,
+      synth_mem_index_zero C "a" (.array .uint) nominalRows [] rfl]
+    rfl
+  · obtain ⟨d, hd⟩ : ∃ d, Typed.infer
+        (nominalS.at [("a", .array .calldata (.array .calldata udvtTy none) none)])
+        (.index (.ident "a") (.some (num 0))) = some ⟨.array .calldata udvtTy none, d⟩ := ⟨_, rfl⟩
+    exact (ErasedWitness.array (udvtWitness .calldata)).infer_decl C _ "mv1"
+      (some .calldata) rfl hd rfl (by decide)
+  · exact infer_capture nominalS _ "mv1" (.array .calldata udvtTy none) (Syn.ident "mv1").nodes.length
+
+-- A fresh declaration collision still refuses the indexed producer.
+#guard match result (.index (.name "sp1") (.num 0))
+    [("sp1", .alias (.array (.array .uint)) nominalRows)] with
+  | .error _ => true | .ok _ => false
+#guard match result (.index (.name "mv1") (.num 0))
+    [("mv1", .mem (.array (.array .uint)) nominalRows)] with
+  | .error _ => true | .ok _ => false
+
+/-- Canonical mapping bypass keeps its output and reads the supplied Source head.
+This does not assert a retained memory-mapping type relation. -/
+example (σ : STy) {out locals next memo}
+    (run : captureExpr C (.name "mv0") { funs := [] }
+      ([("mv0", .mem (.mapping .uint .uint) referenceHeadRows)], 1) {} =
+        .ok ((out, (locals, next)), memo)) :
+    out = ([], .name "mv0") ∧
+      ∃ d, Typed.infer (S.at [("mv0", σ)]) (.ident "mv0") = some ⟨σ, d⟩ := by
+  have h := capture_mem_head_success_correspondence C S [] "mv0" (.mapping .uint .uint)
+    referenceHeadRows [] σ { funs := [] } 1 {} run
+  exact ⟨h.1, h.2.2.2.2.1⟩
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture

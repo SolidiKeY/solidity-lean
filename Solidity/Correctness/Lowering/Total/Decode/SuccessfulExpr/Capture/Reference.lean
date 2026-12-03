@@ -138,4 +138,43 @@ theorem capture_mem_head_success (x : String) (R : RefTy)
       exact (impossible hs).elim
     | storage r path child fresh => exact (impossible child).elim
     | memory r path child fresh => exact (impossible child).elim
+
+/-- Source reading is derived from the supplied head type for every successful
+memory-head capture; retention follows whenever the input context is related. -/
+theorem capture_mem_head_success_correspondence (S : Source.Ctx) (L : List (String × STy))
+    (x : String) (R : RefTy) (rows : List (String × Nat)) (locals : ECtx) (σ : STy)
+    (sc : ElabScope) (next : Nat) (memo : CallMemo)
+    {out locals' next' memo'}
+    (run : captureExpr C (.name x) sc (((x, .mem R rows) :: locals), next) memo =
+      .ok ((out, (locals', next')), memo')) :
+    out = ([], .name x) ∧ locals' = (x, .mem R rows) :: locals ∧
+    next' = next ∧ memo' = memo ∧
+    (∃ d, Typed.infer (S.at ((x, σ) :: L)) (.ident x) = some ⟨σ, d⟩) ∧
+    (RetainedContext ((x, .mem R rows) :: locals) ((x, σ) :: L) →
+      RetainedContext locals' ((x, σ) :: L)) := by
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := capture_mem_head_success C x R rows locals sc next memo run
+  exact ⟨rfl, rfl, rfl, rfl, infer_capture S L x σ (Syn.ident x).nodes.length, id⟩
+
+theorem synth_alias_index_zero (x : String) (E : Ty)
+    (rows : List (String × Nat)) (locals : ECtx) :
+    synth C (ECtx.toNCtx ((x, .alias (.array E) rows) :: locals))
+      (.index (.name x) (.num 0)) =
+      .ok (.path E (.loc (.index (.arr .dyn) (.alias .here)
+        (.simple (.lit 0 (by decide)))))) := by
+  rw [synth]
+  simp only [synth_alias_cons, bind, Except.bind]
+  rw [check]
+  rfl
+
+theorem synth_mem_index_zero (x : String) (E : Ty)
+    (rows : List (String × Nat)) (locals : ECtx)
+    (hm : (Ty.ref (.array E)).mapFree = true) :
+    synth C (ECtx.toNCtx ((x, .mem (.array E) rows) :: locals))
+      (.index (.name x) (.num 0)) =
+      .ok (.mpath E (.loc (.index .dyn (.var .here hm)
+        (.simple (.lit 0 (by decide)))))) := by
+  rw [synth]
+  simp only [synth_mem_cons C x (.array E) rows locals hm, bind, Except.bind]
+  rw [check]
+  rfl
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
