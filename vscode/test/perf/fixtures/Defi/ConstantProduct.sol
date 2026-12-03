@@ -20,4 +20,9 @@ contract ConstantProduct {
     reserve0 = x;
     reserve1 = y;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callSwap(uint amountIn, uint amountOut) external {
+    swap(amountIn, amountOut);
+  }
 }

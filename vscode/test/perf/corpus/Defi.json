@@ -4,7 +4,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "d1ce2fbccc9551997f7b33e0c156ab5cf66903543ee17e78c30e160b66825e82",
     "fixture": "fixtures/Defi/ConstantProduct.sol",
-    "fixtureSha256": "7c35f534c1af4201114cb69c405acbe9f828728348b30dd772c2460f02e6f1c0",
+    "fixtureSha256": "041f3e3c6f1e96863e088e3d23ec34531497a611a56a1b2092617f327bf2e073",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -20,8 +20,9 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
-      "ConstantProduct: Preserved 3 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+      "Retained all actual literal contract DSL definitions and their executable bodies; original declarations retained.",
+      "ConstantProduct: Preserved 3 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Added callSwap as a preparatory forwarding entry point to swap with the same arguments and return values; this modified fixture does not establish historical original-source equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -74,7 +75,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "3e91de9eea63497a10433d0f25a24d2eba75ecf2d5fb19c4e4bb890bbdeb7c8a",
     "fixture": "fixtures/Defi/Escrow.sol",
-    "fixtureSha256": "efac1323ba4b2664f2c34aa700bba6aef0d6d2926c1dd63367ca67970a5679f1",
+    "fixtureSha256": "bc0e7df68fbfaa376ddaee5078266350b04a95f225e80e3ac10ac1f23e1b7f64",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -90,9 +91,10 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; original declarations retained.",
       "Escrow: Preserved 8 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
-      "Escrow: Inserted 1 explicit payable casts on transfer/send receivers; target expressions retained."
+      "Escrow: Inserted 1 explicit payable casts on transfer/send receivers; target expressions retained.",
+      "Added callDepositsOf as a preparatory forwarding entry point to depositsOf with the same arguments and return values; this modified fixture does not establish historical original-source equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -110,7 +112,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "9dfba77dfa4039ed44b7a5bd5a1e533825e4f3eeda04a422318b216cf7fb2682",
     "fixture": "fixtures/Defi/FixedRateVault.sol",
-    "fixtureSha256": "0692111451c862e85c3e3ef857862742ca295dcb41dfb66376f5b41ee28e1196",
+    "fixtureSha256": "e72f36822b956930d927befa16645c24071c73194d4581271f360f368f538a5a",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -126,9 +128,10 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; original declarations retained.",
       "FixedRateVault: Preserved 6 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
-      "FixedRateVault: Inserted 1 explicit payable casts on transfer/send receivers; target expressions retained."
+      "FixedRateVault: Inserted 1 explicit payable casts on transfer/send receivers; target expressions retained.",
+      "Added callDeposit as a preparatory forwarding entry point to deposit with the same arguments and return values; this modified fixture does not establish historical original-source equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -182,7 +185,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "cfd77ee57348e41f8eb85bf5718f367fa05a1eb7a3b33e6d109b658896bf6c37",
     "fixture": "fixtures/Defi/RefundEscrow.sol",
-    "fixtureSha256": "763c87a01e385e24581de762b11cae4b3f72f23cc7f4cfe35ee4b5ee2d3b41c1",
+    "fixtureSha256": "5972e90f9223d342528c9df26e564cee86f39e9c38da261453f186f90d29c6ff",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -198,10 +201,11 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; original declarations retained.",
       "RefundEscrow: Preserved 9 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "RefundEscrow: Inserted 2 explicit payable casts on transfer/send receivers; target expressions retained.",
-      "RefundEscrow: Spelled 1 zero-address comparisons/assignments explicitly as address(0), retaining the zero address value."
+      "RefundEscrow: Spelled 1 zero-address comparisons/assignments explicitly as address(0), retaining the zero address value.",
+      "Added callDeposit as a preparatory forwarding entry point to deposit with the same arguments and return values; this modified fixture does not establish historical original-source equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -249,7 +253,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "14f88358d4d0ddaf16aa9cb04e492d45ddca531cbceba911fb24acd6066be7c3",
     "fixture": "fixtures/Defi/StakingRewards.sol",
-    "fixtureSha256": "cdf1a1fc41dcdca5e5509d1805aa324f3a86dbd78ad7326b2ec75bae5b64422e",
+    "fixtureSha256": "fb4a8476a7106db24965c4e57be3766d0df21d96fce65753ab318832d2a88f09",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -265,8 +269,9 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
-      "StakingRewards: Preserved 3 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+      "Retained all actual literal contract DSL definitions and their executable bodies; original declarations retained.",
+      "StakingRewards: Preserved 3 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Added callRewardPerToken as a preparatory forwarding entry point to rewardPerToken with the same arguments and return values; this modified fixture does not establish historical original-source equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -284,7 +289,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "033be7dec6ef5168713843d513407fc80d39bd4b489e6722e4dbc2feaf1acf1f",
     "fixture": "fixtures/Defi/UniswapV2Library.sol",
-    "fixtureSha256": "2b7fbf71baa5d633b11d42daa047e0002c006dcc3d50872c597a748a4bb5da06",
+    "fixtureSha256": "c4e35385872ad17d0c2e9299c0ee54e5460eaff393d094eeede01558c2dc5c83",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -300,8 +305,9 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
-      "UniswapV2Library: Preserved 6 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+      "Retained all actual literal contract DSL definitions and their executable bodies; original declarations retained.",
+      "UniswapV2Library: Preserved 6 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Added callQuote as a preparatory forwarding entry point to quote with the same arguments and return values; this modified fixture does not establish historical original-source equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -331,7 +337,7 @@
       "urls": [
         "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/finance/VestingWallet.sol"
       ],
-      "moduleNarrative": "# DeFi: linear Ether vesting wallet\n\nSource: OpenZeppelin Contracts v4.9.6, `finance/VestingWallet.sol`:\n<https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/finance/VestingWallet.sol>.\n\nChanges: the Ether half only (the ERC20 overloads `released(token)`,\n`releasable(token)`, `release(token)`, `vestedAmount(token, \u2026)` call another\ncontract and are omitted, with `_erc20Released`); events and the empty\n`receive()` are omitted; `Address.sendValue(payable(beneficiary()), amount)`\nis `transfer`, this model's payment without a recipient callback; the\ngetters `beneficiary()`, `start()`, `duration()` are kept and called as in\nthe source. Statement order (book `_released`, then pay) is the source's.\n\nThe clauses state the schedule in its three phases (nothing before the start,\neverything after the end, pro rata between, truncated), that `released() +\nreleasable()` is the vested amount, and that `release()` books it and pays\nthe beneficiary exactly what it books. `net(a)` is what `a` has paid in, so a\npayment to `a` lowers it. The clauses of `release()` read the state after the\npayment: for a beneficiary other than the wallet, balance plus `_released`\nis still the total allocation.\n\nTwo limits of the clause language shape them. It has no cast, so the clauses\nof `releasable()` and `release()` assume `block.timestamp` fits 64 bits, where\n`uint64(block.timestamp)` is the identity. And a clause adds `_start +\n_duration` at `uint64`, where the program adds the getters' `uint256`: when\nthat sum does not fit 64 bits the pro-rata clause is vacuous (the after-end\nbranch is then unreachable). The complete form, guarded by `timestamp -\n_start <= _duration`, is not closed by `sol_auto` at the pro-rata leaf.\n\n`Benchmark/FixedPoint/Vesting.lean` has the accounting kernel of the same\nsource with bound specifications (vested at most the allocation); this module\nis the wallet with its getters and payment, and the exact phase equations.\n\nVerdicts: constructor, `beneficiary`, `start`, `duration`, `released` and\n`_vestingSchedule` proved; `vestedAmount`, `releasable` and `release` unknown."
+      "moduleNarrative": "# DeFi: linear Ether vesting wallet\n\nSource: OpenZeppelin Contracts v4.9.6, `finance/VestingWallet.sol`:\n<https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v4.9.6/contracts/finance/VestingWallet.sol>.\n\nChanges: the Ether half only (the ERC20 overloads `released(token)`,\n`releasable(token)`, `release(token)`, `vestedAmount(token, …)` call another\ncontract and are omitted, with `_erc20Released`); events and the empty\n`receive()` are omitted; `Address.sendValue(payable(beneficiary()), amount)`\nis `transfer`, this model's payment without a recipient callback; the\ngetters `beneficiary()`, `start()`, `duration()` are kept and called as in\nthe source. Statement order (book `_released`, then pay) is the source's.\n\nThe clauses state the schedule in its three phases (nothing before the start,\neverything after the end, pro rata between, truncated), that `released() +\nreleasable()` is the vested amount, and that `release()` books it and pays\nthe beneficiary exactly what it books. `net(a)` is what `a` has paid in, so a\npayment to `a` lowers it. The clauses of `release()` read the state after the\npayment: for a beneficiary other than the wallet, balance plus `_released`\nis still the total allocation.\n\nTwo limits of the clause language shape them. It has no cast, so the clauses\nof `releasable()` and `release()` assume `block.timestamp` fits 64 bits, where\n`uint64(block.timestamp)` is the identity. And a clause adds `_start +\n_duration` at `uint64`, where the program adds the getters' `uint256`: when\nthat sum does not fit 64 bits the pro-rata clause is vacuous (the after-end\nbranch is then unreachable). The complete form, guarded by `timestamp -\n_start <= _duration`, is not closed by `sol_auto` at the pro-rata leaf.\n\n`Benchmark/FixedPoint/Vesting.lean` has the accounting kernel of the same\nsource with bound specifications (vested at most the allocation); this module\nis the wallet with its getters and payment, and the exact phase equations.\n\nVerdicts: constructor, `beneficiary`, `start`, `duration`, `released` and\n`_vestingSchedule` proved; `vestedAmount`, `releasable` and `release` unknown."
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
@@ -354,7 +360,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "7e70a4a2f5fd0dae8eee4acdd92f0262737c948f6c159dd8b2fd601497c35593",
     "fixture": "fixtures/Defi/WrappedEther.sol",
-    "fixtureSha256": "61c384d0ed0937490369ef984ea3d637a0650903aaeda30589759e0302a337e8",
+    "fixtureSha256": "20099c614eb28959832da9b325960a18ace38d2215649476117d653d0e6d8117",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -370,10 +376,11 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Retained all actual literal contract DSL definitions and their executable bodies; original declarations retained.",
       "WrappedEther: Preserved 6 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "WrappedEther: Inserted 1 explicit payable casts on transfer/send receivers; target expressions retained.",
-      "WrappedEther: Removed 2 DSL semicolon separators immediately after statement/declaration blocks; executable block contents retained."
+      "WrappedEther: Removed 2 DSL semicolon separators immediately after statement/declaration blocks; executable block contents retained.",
+      "Added callDeposit as a preparatory forwarding entry point to deposit with the same arguments and return values; this modified fixture does not establish historical original-source equivalence."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
