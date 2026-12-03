@@ -58,6 +58,31 @@ theorem ite_at {β : Type} (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
   · exact ht ‹_›
   · exact hf ‹_›
 
+/-- Save both state layers and compose two actual stages. The continuation
+receives the saved layers and runs at the actual second-stage output state.
+Refusals require no continuation proof; restoration stays explicit at use sites. -/
+theorem savedStages_at {δ ε β : Type} (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) (x y : ElabM δ) (probe : δ → ElabM ε)
+    (f g : (ECtx × Nat) → CallMemo → δ → ε → ElabM β)
+    (hxy : x sc st memo = y sc st memo)
+    (hnext : ∀ a sa ma b sb mb, y sc st memo = .ok ((a, sa), ma) →
+      probe a sc sa ma = .ok ((b, sb), mb) →
+      f st memo a b sc sb mb = g st memo a b sc sb mb) :
+    (do let saved ← get; let savedMemo ← getThe CallMemo
+        let a ← x; let b ← probe a; f saved savedMemo a b) sc st memo =
+    (do let saved ← get; let savedMemo ← getThe CallMemo
+        let a ← y; let b ← probe a; g saved savedMemo a b) sc st memo := by
+  apply get_bind_at
+  apply memo_bind_at
+  apply bind_at
+  · exact hxy
+  · intro a sa ma ha
+    rw [hxy] at ha
+    apply bind_at
+    · rfl
+    · intro b sb mb hb
+      exact hnext a sa ma b sb mb ha hb
+
 variable (C : Contract) [FreshNames]
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
@@ -340,75 +365,63 @@ theorem conditional_at (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
             | ref R =>
               dsimp +zetaDelta only
               simp only [bind_assoc, pure_bind]
-              apply get_bind_at
-              apply memo_bind_at
-              apply bind_at
+              apply savedStages_at sc st₁ memo₁
+                ((callBodyRec C (ElabV2.cut μ cutoff k)).hoist a) ((callBodyRec C k).hoist a)
+                (fun cap => synthM C cap.2)
               · exact ha st₁ memo₁
-              · intro capA stAH memoAH hA
-                rw [ha st₁ memo₁] at hA
+              · intro capA stAH memoAH typedA stAT memoAT hA hSA
+                rcases typedA with ⟨ΓA, tA⟩
+                have probeA : ProbeRun C k sc st₁ memo₁ a tA.ty (memoryEndpoint C tA) :=
+                  ⟨⟨ΓA, tA⟩, widthIn C stAT.1 capA.2,
+                    ⟨capA, stAH, memoAH, stAT, memoAT, hA, hSA, rfl⟩, rfl, rfl⟩
+                apply set_bind_at
+                apply restoreMemo_bind_at
                 dsimp only
-                apply bind_at
-                · rfl
-                · intro typedA stAT memoAT hSA
-                  rcases typedA with ⟨ΓA, tA⟩
-                  have probeA : ProbeRun C k sc st₁ memo₁ a tA.ty
-                      (memoryEndpoint C tA) :=
-                    ⟨⟨ΓA, tA⟩, widthIn C stAT.1 capA.2,
-                      ⟨capA, stAH, memoAH, stAT, memoAT, hA, hSA, rfl⟩, rfl, (by cases tA <;> rfl)⟩
+                apply savedStages_at sc st₁ memo₁
+                  ((callBodyRec C (ElabV2.cut μ cutoff k)).hoist b) ((callBodyRec C k).hoist b)
+                  (fun cap => synthM C cap.2)
+                · exact hb st₁ memo₁
+                · intro capB stBH memoBH typedB stBT memoBT hB hSB
+                  rcases typedB with ⟨ΓB, tB⟩
+                  have probeB : ProbeRun C k sc st₁ memo₁ b tB.ty (memoryEndpoint C tB) :=
+                    ⟨⟨ΓB, tB⟩, widthIn C stBT.1 capB.2,
+                      ⟨capB, stBH, memoBH, stBT, memoBT, hB, hSB, rfl⟩, rfl, rfl⟩
                   apply set_bind_at
                   apply restoreMemo_bind_at
                   dsimp only
-                  apply get_bind_at
-                  apply memo_bind_at
-                  apply bind_at
-                  · exact hb st₁ memo₁
-                  · intro capB stBH memoBH hB
-                    rw [hb st₁ memo₁] at hB
-                    dsimp only
+                  apply ite_at
+                  · intro hvv
+                    have checked : (tA.ty == .ref R && tB.ty == .ref R &&
+                        (memoryEndpoint C tA || memoryEndpoint C tB)) = true := by
+                      cases tA <;> cases tB <;> exact hvv
+                    have ready : ReferenceReady C k sc st₁ memo₁ a b R :=
+                      ⟨⟨Γ, t⟩, widthIn C stT.1 capT.2, tA.ty, memoryEndpoint C tA,
+                        tB.ty, memoryEndpoint C tB, typedRun, hty, probeA, probeB, checked⟩
+                    apply ctx_bind_at
                     apply bind_at
                     · rfl
-                    · intro typedB stBT memoBT hSB
-                      rcases typedB with ⟨ΓB, tB⟩
-                      have probeB : ProbeRun C k sc st₁ memo₁ b tB.ty
-                          (memoryEndpoint C tB) :=
-                        ⟨⟨ΓB, tB⟩, widthIn C stBT.1 capB.2,
-                          ⟨capB, stBH, memoBH, stBT, memoBT, hB, hSB, rfl⟩, rfl, (by cases tB <;> rfl)⟩
-                      apply set_bind_at
-                      apply restoreMemo_bind_at
-                      dsimp only
-                      apply ite_at
-                      · intro hvv
-                        have checked : (tA.ty == .ref R && tB.ty == .ref R &&
-                            (memoryEndpoint C tA || memoryEndpoint C tB)) = true := by
-                          cases tA <;> cases tB <;> exact hvv
-                        have ready : ReferenceReady C k sc st₁ memo₁ a b R :=
-                          ⟨⟨Γ, t⟩, widthIn C stT.1 capT.2, tA.ty, memoryEndpoint C tA,
-                            tB.ty, memoryEndpoint C tB, typedRun, hty, probeA, probeB, checked⟩
-                        apply ctx_bind_at
+                    · intro u stS memoS hS
+                      cases u
+                      apply bind_at
+                      · rfl
+                      · intro fresh st₂ memo₂ hf
+                        have declEq := stmts_at C μ cutoff k sc _ st₂ memo₂
+                          (bodies _ _ _ (.memory hs he ready hS hf))
                         apply bind_at
-                        · rfl
-                        · intro u stS memoS hS
-                          cases u
+                        · exact declEq
+                        · intro D stD memoD hD
+                          rw [declEq] at hD
                           apply bind_at
                           · rfl
-                          · intro fresh st₂ memo₂ hf
-                            have declEq := stmts_at C μ cutoff k sc _ st₂ memo₂
-                              (bodies _ _ _ (.memory hs he ready hS hf))
+                          · intro u stQ memoQ hQ
+                            cases u
                             apply bind_at
-                            · exact declEq
-                            · intro D stD memoD hD
-                              rw [declEq] at hD
-                              apply bind_at
-                              · rfl
-                              · intro u stQ memoQ hQ
-                                cases u
-                                apply bind_at
-                                · exact stmts_at C μ cutoff k sc _ stQ memoQ
-                                    (bodies _ _ _ (.copy hs he ready hS hf hD hQ))
-                                · intros
-                                  rfl
-                      · intro _
-                        rfl
+                            · exact stmts_at C μ cutoff k sc _ stQ memoQ
+                                (bodies _ _ _ (.copy hs he ready hS hf hD hQ))
+                            · intros
+                              rfl
+                  · intro _
+                    rfl
 
       · simp only [he, Bool.false_eq_true, if_false]
 
