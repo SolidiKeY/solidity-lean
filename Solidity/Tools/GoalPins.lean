@@ -870,6 +870,171 @@ initialize pinExt : SimplePersistentEnvExtension CheckedPin (Array CheckedPin) �
     addEntryFn := Array.push
     addImportedFn := fun arrays => arrays.foldl (· ++ ·) #[] }
 
+namespace CompactPlan
+open Solidity.Goals.GoalPinSpecV2 Solidity.Goals.GoalPinSpec
+variable {α : Type}
+
+private inductive Plan where
+  | node (label : Label) (length : Nat) (children : List Plan)
+private def planLength : Plan → Nat | .node _ n _ => n
+private def forestLength : List Plan → Nat
+  | [] => 1
+  | p :: ps => 1 + (Encoding.number (planLength p)).length + planLength p + forestLength ps
+mutual
+  private def feedPlan (push : α → Nat → α) : Plan → α → α
+    | .node lab _ ps, s => match EncodingV2.labelBytes lab with
+      | none => s
+      | some bs => feedForest push ps (bs.foldl push ((Encoding.number bs.length).foldl push s))
+  private def feedForest (push : α → Nat → α) : List Plan → α → α
+    | [], s => push s 0
+    | p :: ps, s => feedForest push ps
+        (feedPlan push p ((Encoding.number (planLength p)).foldl push (push s 1)))
+end
+private structure Stream (α : Type) where
+  length : Nat
+  feed : α → α
+private def reify (push : α → Nat → α) (bs : List Nat) : Stream α :=
+  ⟨bs.length, fun s => bs.foldl push s⟩
+private def append (a b : Stream α) : Stream α :=
+  ⟨a.length + b.length, fun s => b.feed (a.feed s)⟩
+private def view (push : α → Nat → α) (p : Plan) : Stream α :=
+  ⟨planLength p, feedPlan push p⟩
+private def forestView (push : α → Nat → α) (ps : List Plan) : Stream α :=
+  ⟨forestLength ps, feedForest push ps⟩
+@[simp] private theorem reify_length (push : α → Nat → α) (bs : List Nat) :
+    (reify push bs).length = bs.length := rfl
+@[simp] private theorem view_length (push : α → Nat → α) (p : Plan) :
+    (view push p).length = planLength p := rfl
+@[simp] private theorem append_reify (push : α → Nat → α) (a b : List Nat) :
+    append (reify push a) (reify push b) = reify push (a ++ b) := by
+  simp [append, reify, List.foldl_append]
+private theorem view_node (push : α → Nat → α) (lab : Label) (ps : List Plan)
+    (bs : List Nat) (h : EncodingV2.labelBytes lab = some bs) :
+    view push (.node lab ((Encoding.number bs.length).length + bs.length + forestLength ps) ps) =
+      append (reify push (Encoding.number bs.length ++ bs)) (forestView push ps) := by
+  simp [view, forestView, append, reify, planLength, feedPlan, h,
+    List.foldl_append, List.length_append, Nat.add_assoc]
+private theorem forestView_cons (push : α → Nat → α) (p : Plan) (ps : List Plan) :
+    forestView push (p :: ps) = append (reify push ([1] ++ Encoding.number (planLength p)))
+      (append (view push p) (forestView push ps)) := by
+  simp [forestView, forestLength, view, append, reify, feedForest,
+    List.foldl_append, Nat.add_assoc] <;> omega
+mutual
+  private def buildTree : (t : Tree) → {out : Option Plan //
+      ∀ (α : Type) (push : α → Nat → α),
+        out.map (view push) = (EncodingV2.treeBytes t).map (reify push)}
+    | .node lab children =>
+      match h : EncodingV2.labelBytes lab with
+      | none => ⟨none, by intro α push; simp [EncodingV2.treeBytes, h]⟩
+      | some bs =>
+        let headLength := (Encoding.number bs.length).length + bs.length
+        let f := buildForest children
+        match hf : f.val with
+        | none => ⟨none, by
+            intro α push
+            have q := f.property α push
+            rw [hf] at q
+            have he := Option.map_eq_none_iff.mp q.symm
+            simp [EncodingV2.treeBytes, h, he]⟩
+        | some ps =>
+          let n := headLength + forestLength ps
+          ⟨some (.node lab n ps), by
+            intro α push
+            have q := f.property α push
+            rw [hf] at q
+            cases hb : EncodingV2.forestBytes children <;>
+              simp_all [EncodingV2.treeBytes, n, headLength,
+                view_node push lab ps bs h, List.append_assoc]⟩
+  private def buildForest : (ts : List Tree) → {out : Option (List Plan) //
+      ∀ (α : Type) (push : α → Nat → α),
+        out.map (forestView push) = (EncodingV2.forestBytes ts).map (reify push)}
+    | [] => ⟨some [], by intro α push; rfl⟩
+    | t :: ts =>
+      let a := buildTree t
+      match ha : a.val with
+      | none => ⟨none, by
+          intro α push
+          have q := a.property α push
+          rw [ha] at q
+          have ht := Option.map_eq_none_iff.mp q.symm
+          simp [EncodingV2.forestBytes, ht]⟩
+      | some p =>
+        let b := buildForest ts
+        match hb : b.val with
+        | none => ⟨none, by
+            intro α push
+            have q := b.property α push
+            rw [hb] at q
+            have ht := Option.map_eq_none_iff.mp q.symm
+            cases hh : EncodingV2.treeBytes t <;> simp [EncodingV2.forestBytes, hh, ht]⟩
+        | some ps => ⟨some (p :: ps), by
+            intro α push
+            have qa := a.property α push
+            have qb := b.property α push
+            rw [ha] at qa
+            rw [hb] at qb
+            cases ht : EncodingV2.treeBytes t with
+            | none => simp [ht] at qa
+            | some bs =>
+              have hn : planLength p = bs.length :=
+                congrArg Stream.length (Option.some.inj
+                  (qa.trans (congrArg (Option.map (reify push)) ht)))
+              cases hr : EncodingV2.forestBytes ts <;>
+                simp_all [EncodingV2.forestBytes, forestView_cons, List.append_assoc]⟩
+end
+private def framedView (push : α → Nat → α) (p : Plan) : Stream α :=
+  append (reify push [71, 80, 2, 0]) (view push p)
+private theorem encode_view (t : Tree) (push : α → Nat → α) :
+    (buildTree t).val.map (framedView push) = (EncodingV2.encode t).map (reify push) := by
+  have q := (buildTree t).property α push
+  cases hp : (buildTree t).val <;> cases ht : EncodingV2.treeBytes t <;>
+    simp_all [EncodingV2.encode, framedView]
+/-- Private diagnostic only: strict result argument is evaluated before the marker. -/
+@[noinline] private def phaseResultTrace {β : Type} (marker : String) (result : β) : β :=
+  dbgTrace marker (fun _ => result)
+private theorem phaseResultTrace_eq {β : Type} (marker : String) (result : β) :
+    phaseResultTrace marker result = result := rfl
+private def digestPlan (env : Lean.Environment) (fuel : Nat) (name : Lean.Name) :
+    Except Error (List Nat) := do
+  let tracedName := phaseResultTrace "gp-pins-phase recompute:begin" name
+  let tree ← phaseResultTrace "gp-pins-phase recompute:return" (recompute env fuel tracedName)
+  let some p := phaseResultTrace "gp-pins-phase plan:return" ((buildTree tree).val)
+    | throw .unsupported
+  let start := Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0
+  let afterPrefix := [71, 80, 2, 0].foldl Solidity.Hashes.ShaStream.push start
+  let fed := phaseResultTrace "gp-pins-phase feed:return"
+    (feedPlan Solidity.Hashes.ShaStream.push p afterPrefix)
+  pure (phaseResultTrace "gp-pins-phase finish:return"
+    (Solidity.Hashes.ShaStream.finish (4 + planLength p) fed))
+@[csimp] private theorem digest_eq_plan : Solidity.GoalPins.digest = digestPlan := by
+  funext env fuel name
+  cases hr : recompute env fuel name with
+  | error err => simp [phaseResultTrace_eq, digest, digestPlan, hr, bind, Except.bind]
+  | ok tree =>
+    have q := encode_view tree Solidity.Hashes.ShaStream.push
+    cases hp : (buildTree tree).val with
+    | none =>
+      have he : EncodingV2.encode tree = none := by
+        simpa [hp] using q.symm
+      simp [phaseResultTrace_eq, digest, digestPlan, hr, hp, he, bind, Except.bind]
+    | some p =>
+      cases he : EncodingV2.encode tree with
+      | none => simp [hp, he] at q
+      | some bs =>
+        have eq : framedView Solidity.Hashes.ShaStream.push p =
+            reify Solidity.Hashes.ShaStream.push bs := by simpa [hp, he] using q
+        have hn : 4 + planLength p = bs.length := congrArg Stream.length eq
+        have hs : feedPlan Solidity.Hashes.ShaStream.push p
+            ([71, 80, 2, 0].foldl Solidity.Hashes.ShaStream.push
+              (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)) =
+            bs.foldl Solidity.Hashes.ShaStream.push
+              (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) :=
+          congrFun (congrArg Stream.feed eq)
+            (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)
+        simp only [phaseResultTrace_eq, digest, digestPlan, hr, hp, he, bind, Except.bind]
+        rw [hn, hs, Solidity.Hashes.ShaStream.finish_fold]
+end CompactPlan
+
 /-- Print a digest for a registered goal, for preparing a reviewed pin. -/
 elab "#goal_pin_digest " id:ident " gp_fuel " fuel:num : command => do
   let name ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
