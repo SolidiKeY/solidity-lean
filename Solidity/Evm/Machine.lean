@@ -707,6 +707,24 @@ inside nested loop conditions and bodies. An unfinished observation retains
 its continuation; it is not a fault or a proof of divergence. -/
 namespace V2
 
+/-- Apply a scalar binary opcode, retaining stack-shape faults. -/
+def binary (f : Fin W → Fin W → Fin W) (m : Machine) : Out :=
+  match m.stack with
+  | .val a :: .val b :: st => m.next (.val (f a b) :: st)
+  | _ => .fault
+
+/-- Apply a scalar unary opcode, retaining stack-shape faults. -/
+def unary (f : Fin W → Fin W) (m : Machine) : Out :=
+  match m.stack with
+  | .val a :: st => m.next (.val (f a) :: st)
+  | _ => .fault
+
+/-- Read or transform the slot at the top of the stack. -/
+def slotUnary (f : Slot → Word) (m : Machine) : Out :=
+  match m.stack with
+  | .slot s :: st => m.next (f s :: st)
+  | _ => .fault
+
 /-- Atomic instructions only. A loop is dispatched by `transition`, never
 by this function; its defensive loop branch faults. -/
 def atomic : Instr → Machine → Out
@@ -729,65 +747,31 @@ def atomic : Instr → Machine → Out
     | .val i :: .slot s :: st => m.next (.slot (s.add i.1) :: st)
     | .slot s :: .val i :: st => m.next (.slot (s.add i.1) :: st)
     | _ => .fault
-  | .sub, m => match m.stack with
-    | .val a :: .val b :: st => m.next (.val (wmod (a.1 + (W - b.1))) :: st)
-    | _ => .fault
-  | .mul, m => match m.stack with
-    | .val a :: .val b :: st => m.next (.val (wmod (a.1 * b.1)) :: st)
-    | _ => .fault
-  | .div, m => match m.stack with
-    | .val a :: .val b :: st => m.next (.val ⟨if b.1 = 0 then 0 else a.1 / b.1, by
+  | .sub, m => binary (fun a b => (wmod (a.1 + (W - b.1)))) m
+  | .mul, m => binary (fun a b => (wmod (a.1 * b.1))) m
+  | .div, m => binary (fun a b => ⟨if b.1 = 0 then 0 else a.1 / b.1, by
       split
       · exact W_pos
-      · exact Nat.lt_of_le_of_lt (Nat.div_le_self _ _) a.2⟩ :: st)
-    | _ => .fault
-  | .mod, m => match m.stack with
-    | .val a :: .val b :: st => m.next (.val ⟨if b.1 = 0 then 0 else a.1 % b.1, by
+      · exact Nat.lt_of_le_of_lt (Nat.div_le_self _ _) a.2⟩) m
+  | .mod, m => binary (fun a b => ⟨if b.1 = 0 then 0 else a.1 % b.1, by
       split
       · exact W_pos
-      · exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) a.2⟩ :: st)
-    | _ => .fault
-  | .lt, m => match m.stack with
-    | .val a :: .val b :: st => m.next (.val (bword (decide (a.1 < b.1))) :: st)
-    | _ => .fault
-  | .gt, m => match m.stack with
-    | .val a :: .val b :: st => m.next (.val (bword (decide (b.1 < a.1))) :: st)
-    | _ => .fault
-  | .eq, m => match m.stack with
-    | .val a :: .val b :: st => m.next (.val (bword (decide (a.1 = b.1))) :: st)
-    | _ => .fault
-  | .iszero, m => match m.stack with
-    | .val a :: st => m.next (.val (bword (decide (a.1 = 0))) :: st)
-    | _ => .fault
-  | .or, m => match m.stack with
-    | .val a :: .val b :: st => m.next (.val ⟨a.1 ||| b.1, Nat.or_lt_two_pow a.2 b.2⟩ :: st)
-    | _ => .fault
-  | .and, m => match m.stack with
-    | .val a :: .val b :: st => m.next (.val ⟨a.1 &&& b.1, Nat.and_lt_two_pow _ b.2⟩ :: st)
-    | _ => .fault
-  | .slt, m => match m.stack with
-    | .val a :: .val b :: st => m.next (.val (bword (decide (sgn a.1 < sgn b.1))) :: st)
-    | _ => .fault
-  | .sgt, m => match m.stack with
-    | .val a :: .val b :: st => m.next (.val (bword (decide (sgn b.1 < sgn a.1))) :: st)
-    | _ => .fault
-  | .sdiv, m => match m.stack with
-    | .val a :: .val b :: st =>
-      m.next (.val (if b.1 = 0 then ⟨0, W_pos⟩ else sword (Int.tdiv (sgn a.1) (sgn b.1))) :: st)
-    | _ => .fault
-  | .smod, m => match m.stack with
-    | .val a :: .val b :: st =>
-      m.next (.val (if b.1 = 0 then ⟨0, W_pos⟩ else sword (Int.tmod (sgn a.1) (sgn b.1))) :: st)
-    | _ => .fault
+      · exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) a.2⟩) m
+  | .lt, m => binary (fun a b => (bword (decide (a.1 < b.1)))) m
+  | .gt, m => binary (fun a b => (bword (decide (b.1 < a.1)))) m
+  | .eq, m => binary (fun a b => (bword (decide (a.1 = b.1)))) m
+  | .iszero, m => unary (fun a => (bword (decide (a.1 = 0)))) m
+  | .or, m => binary (fun a b => ⟨a.1 ||| b.1, Nat.or_lt_two_pow a.2 b.2⟩) m
+  | .and, m => binary (fun a b => ⟨a.1 &&& b.1, Nat.and_lt_two_pow _ b.2⟩) m
+  | .slt, m => binary (fun a b => (bword (decide (sgn a.1 < sgn b.1)))) m
+  | .sgt, m => binary (fun a b => (bword (decide (sgn b.1 < sgn a.1)))) m
+  | .sdiv, m => binary (fun a b => (if b.1 = 0 then ⟨0, W_pos⟩ else sword (Int.tdiv (sgn a.1) (sgn b.1)))) m
+  | .smod, m => binary (fun a b => (if b.1 = 0 then ⟨0, W_pos⟩ else sword (Int.tmod (sgn a.1) (sgn b.1)))) m
   | .keccakMap, m => match m.stack with
     | .val k :: .slot s :: st => m.next (.slot (.hash k s 0) :: st)
     | _ => .fault
-  | .keccakArr, m => match m.stack with
-    | .slot s :: st => m.next (.slot (.data s 0) :: st)
-    | _ => .fault
-  | .sload, m => match m.stack with
-    | .slot s :: st => m.next (.val (m.store.cells s) :: st)
-    | _ => .fault
+  | .keccakArr, m => slotUnary (fun s => .slot (.data s 0)) m
+  | .sload, m => slotUnary (fun s => .val (m.store.cells s)) m
   | .sstore, m => match m.stack with
     | .slot s :: .val v :: st => .ok { m with stack := st, store := WordStore.write m.store s v.1 } 0
     | _ => .fault
@@ -812,25 +796,13 @@ def atomic : Instr → Machine → Out
       else .ok { m with stack := w[1] :: st, bal := pay m.bal m.self a v.1 } 0
     | _ => .fault
   | .revert, _ => .revert
-  | .xor, m => match m.stack with
-    | .val a :: .val b :: st => m.next (.val ⟨a.1 ^^^ b.1, Nat.xor_lt_two_pow a.2 b.2⟩ :: st)
-    | _ => .fault
-  | .not, m => match m.stack with
-    | .val a :: st => m.next (.val ⟨W - 1 - a.1, by have := W_pos; omega⟩ :: st)
-    | _ => .fault
-  | .shl, m => match m.stack with
-    | .val n :: .val a :: st => m.next (.val (if n.1 < 256 then wmod (a.1 * 2 ^ n.1) else ⟨0, W_pos⟩) :: st)
-    | _ => .fault
-  | .shr, m => match m.stack with
-    | .val n :: .val a :: st => m.next (.val (if n.1 < 256 then ⟨a.1 / 2 ^ n.1,
-      Nat.lt_of_le_of_lt (Nat.div_le_self _ _) a.2⟩ else ⟨0, W_pos⟩) :: st)
-    | _ => .fault
-  | .exp, m => match m.stack with
-    | .val a :: .val b :: st => m.next (.val (wmod (a.1 ^ b.1)) :: st)
-    | _ => .fault
-  | .sar, m => match m.stack with
-    | .val n :: .val a :: st => m.next (.val (sarWord n a) :: st)
-    | _ => .fault
+  | .xor, m => binary (fun a b => ⟨a.1 ^^^ b.1, Nat.xor_lt_two_pow a.2 b.2⟩) m
+  | .not, m => unary (fun a => ⟨W - 1 - a.1, by have := W_pos; omega⟩) m
+  | .shl, m => binary (fun n a => (if n.1 < 256 then wmod (a.1 * 2 ^ n.1) else ⟨0, W_pos⟩)) m
+  | .shr, m => binary (fun n a => (if n.1 < 256 then ⟨a.1 / 2 ^ n.1,
+      Nat.lt_of_le_of_lt (Nat.div_le_self _ _) a.2⟩ else ⟨0, W_pos⟩)) m
+  | .exp, m => binary (fun a b => (wmod (a.1 ^ b.1))) m
+  | .sar, m => binary (fun n a => (sarWord n a)) m
   | .caller, m => m.next (.val m.caller :: m.stack)
   | .callvalue, m => m.next (.val m.callvalue :: m.stack)
   | .timestamp, m => m.next (.val m.timestamp :: m.stack)
