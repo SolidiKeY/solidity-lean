@@ -1,0 +1,1 @@
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlags.lean`, `Examples/Lowering/Total/Pipeline/Allocation/FlagAliases.lean` | Additive counter reservation for the standalone raw loop lowerer, safety above the reserved counter, exact agreement when the incoming counter already protects the names, and the actual `first00` caller alias regression. |

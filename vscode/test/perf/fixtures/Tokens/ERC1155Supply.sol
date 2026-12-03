@@ -41,3 +41,8 @@ contract ERC1155Supply {
     }
   }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract ERC1155SupplyEditorLiterals is ERC1155Supply {
+  function supplyOfTokenOneForEditor() external returns (uint) { return totalSupply(1); }
+}

@@ -285,6 +285,8 @@ import Solidity.Examples.Docs.ProseCalibrated.Allowance
 import Solidity.Examples.ElabTotal.AbiDecodeCongruence
 import Solidity.Examples.ElabTotal.AbiFnType
 import Solidity.Examples.ElabTotal.AbiTyExpr
+import Solidity.Examples.ElabTotal.CallBodyCut
+import Solidity.Examples.ElabTotal.CallDispatchCaptures
 import Solidity.Examples.ElabTotal.CallExternalDispatch
 import Solidity.Examples.ElabTotal.CallFrameIntegrationV2
 import Solidity.Examples.ElabTotal.CallInternalDispatch
@@ -457,6 +459,8 @@ import Solidity.Examples.Lowering.Total.ConstructorPlacement
 import Solidity.Examples.Lowering.Total.EnumDecode
 import Solidity.Examples.Lowering.Total.EnumUseDecode
 import Solidity.Examples.Lowering.Total.ExecutionObservation
+import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagPipelineReceipt
+import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagStaticErasure
 import Solidity.Examples.Lowering.Total.FullDomain
 import Solidity.Examples.Lowering.Total.FunctionTypeDecode
 import Solidity.Examples.Lowering.Total.FunctionTypeFuelLaws
@@ -466,7 +470,10 @@ import Solidity.Examples.Lowering.Total.FunctionTypeRoundTrip
 import Solidity.Examples.Lowering.Total.IntrinsicExhaustionSites
 import Solidity.Examples.Lowering.Total.LoopExhaustionReference
 import Solidity.Examples.Lowering.Total.MetadataRepresentation
+import Solidity.Examples.Lowering.Total.ObservationRefinement
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation
+import Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases
+import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopCounterExamples
 import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Examples.Lowering.Total.PrefixProjection
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
@@ -597,11 +604,14 @@ import Solidity.Examples.SolkeyOpen.SolcPayments
 import Solidity.Examples.SolkeyOpen.SolcSmtControlFlow
 import Solidity.Examples.SolkeyOpen.SolcStructsMappings
 import Solidity.Examples.SolkeyOpen.SolcTypes
+import Solidity.Examples.Source.AggregateTraversal
+import Solidity.Examples.Source.AssumptionV2EventApproximation
 import Solidity.Examples.Source.DispatchTraversal
 import Solidity.Examples.Source.ExpressionTraversal
 import Solidity.Examples.Source.LoopTraversal
 import Solidity.Examples.Source.ModifierTraversal
 import Solidity.Examples.Source.StatementTraversal
+import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws

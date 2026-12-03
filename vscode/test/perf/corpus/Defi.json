@@ -33,7 +33,24 @@
         "name": "ConstantProduct",
         "line": 22
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "ConstantProduct",
+      "function": "swap",
+      "signature": "swap(uint256,uint256)",
+      "call": {
+        "byteOffset": 984,
+        "byteLength": 4,
+        "line": 25,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 582,
+        "byteLength": 4,
+        "line": 13,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/ERC4626.lean",
@@ -68,7 +85,24 @@
         "name": "ERC4626",
         "line": 40
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "ERC4626",
+      "function": "_convertToShares",
+      "signature": "_convertToShares(uint256)",
+      "call": {
+        "byteOffset": 1264,
+        "byteLength": 16,
+        "line": 24,
+        "character": 21
+      },
+      "definition": {
+        "byteOffset": 480,
+        "byteLength": 16,
+        "line": 12,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/Escrow.lean",
@@ -105,7 +139,24 @@
         "name": "Escrow",
         "line": 27
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "Escrow",
+      "function": "depositsOf",
+      "signature": "depositsOf(address)",
+      "call": {
+        "byteOffset": 1469,
+        "byteLength": 10,
+        "line": 37,
+        "character": 11
+      },
+      "definition": {
+        "byteOffset": 490,
+        "byteLength": 10,
+        "line": 15,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/FixedRateVault.lean",
@@ -142,7 +193,24 @@
         "name": "FixedRateVault",
         "line": 23
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "FixedRateVault",
+      "function": "deposit",
+      "signature": "deposit()",
+      "call": {
+        "byteOffset": 1309,
+        "byteLength": 7,
+        "line": 31,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 644,
+        "byteLength": 7,
+        "line": 14,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/PaymentSplitter.lean",
@@ -178,7 +246,24 @@
         "name": "PaymentSplitter",
         "line": 39
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "PaymentSplitter",
+      "function": "_addPayee",
+      "signature": "_addPayee(address,uint256)",
+      "call": {
+        "byteOffset": 2099,
+        "byteLength": 9,
+        "line": 36,
+        "character": 6
+      },
+      "definition": {
+        "byteOffset": 1131,
+        "byteLength": 9,
+        "line": 20,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/RefundEscrow.lean",
@@ -216,7 +301,24 @@
         "name": "RefundEscrow",
         "line": 22
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "RefundEscrow",
+      "function": "deposit",
+      "signature": "deposit(address)",
+      "call": {
+        "byteOffset": 2018,
+        "byteLength": 7,
+        "line": 56,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 726,
+        "byteLength": 7,
+        "line": 20,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
@@ -246,7 +348,24 @@
       "reason": "Fixture is a byte-for-byte copy of the exact adjacent physical Solidity input at the recorded repository revision; the Lean module imports its adjacent compiler AST."
     },
     "dependencies": [],
-    "issues": []
+    "issues": [],
+    "positiveFunctionCall": {
+      "contract": "StakingRewards",
+      "function": "rewardPerToken",
+      "signature": "rewardPerToken()",
+      "call": {
+        "byteOffset": 1693,
+        "byteLength": 14,
+        "line": 44,
+        "character": 31
+      },
+      "definition": {
+        "byteOffset": 2704,
+        "byteLength": 14,
+        "line": 64,
+        "character": 13
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/StakingRewards.lean",
@@ -282,7 +401,24 @@
         "name": "StakingRewards",
         "line": 27
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "StakingRewards",
+      "function": "rewardPerToken",
+      "signature": "rewardPerToken(uint256,uint256,uint256,uint256)",
+      "call": {
+        "byteOffset": 1185,
+        "byteLength": 14,
+        "line": 23,
+        "character": 11
+      },
+      "definition": {
+        "byteOffset": 481,
+        "byteLength": 14,
+        "line": 10,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/UniswapV2Library.lean",
@@ -318,7 +454,24 @@
         "name": "UniswapV2Library",
         "line": 29
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "UniswapV2Library",
+      "function": "quote",
+      "signature": "quote(uint256,uint256,uint256)",
+      "call": {
+        "byteOffset": 2238,
+        "byteLength": 5,
+        "line": 37,
+        "character": 11
+      },
+      "definition": {
+        "byteOffset": 458,
+        "byteLength": 5,
+        "line": 10,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/VestingWallet.lean",
@@ -353,7 +506,24 @@
         "name": "VestingWallet",
         "line": 46
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "VestingWallet",
+      "function": "start",
+      "signature": "start()",
+      "call": {
+        "byteOffset": 1923,
+        "byteLength": 5,
+        "line": 41,
+        "character": 20
+      },
+      "definition": {
+        "byteOffset": 1134,
+        "byteLength": 5,
+        "line": 25,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Defi/WrappedEther.lean",
@@ -391,6 +561,23 @@
         "name": "WrappedEther",
         "line": 28
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "WrappedEther",
+      "function": "deposit",
+      "signature": "deposit()",
+      "call": {
+        "byteOffset": 1316,
+        "byteLength": 7,
+        "line": 28,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 543,
+        "byteLength": 7,
+        "line": 12,
+        "character": 11
+      }
+    }
   }
 ]

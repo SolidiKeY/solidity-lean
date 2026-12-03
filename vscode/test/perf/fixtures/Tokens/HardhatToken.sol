@@ -42,3 +42,8 @@ contract HardhatTokenEditorCalls is HardhatToken {
     transfer(to, amount);
   }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract HardhatTokenEditorLiterals is HardhatToken {
+  function transferOneForEditor(address recipient) external { transfer(recipient, 1); }
+}

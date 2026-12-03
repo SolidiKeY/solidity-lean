@@ -20,7 +20,7 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "CircuitBreaker: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
@@ -73,7 +73,7 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "SecuredFindThisHash: Preserved 8 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
@@ -127,7 +127,7 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "EtherStore: Preserved 4 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
@@ -284,7 +284,7 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "Unitroller: Preserved 6 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
@@ -337,7 +337,7 @@
     },
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
-      "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
+      "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "WithdrawalContract: Preserved 6 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
     ],
