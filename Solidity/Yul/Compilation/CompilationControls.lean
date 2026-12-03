@@ -13,7 +13,7 @@ open Backend
 example : (Slots.at (n := 3) ⟨40⟩ ⟨0, by decide⟩) = 42 := rfl
 example : (Slots.at (n := 3) ⟨40⟩ ⟨2, by decide⟩) = 40 := rfl
 example : (Frame.local (a := 2) (r := 1) (l := 3) ⟨40⟩ ⟨2, by decide⟩) = 45 := rfl
-example : ¬ (42 < 42) := by decide
+example : ¬ (42 < 42) := Nat.lt_irrefl 42
 example : ¬ Nonempty (Fin 0) := fun ⟨i⟩ => Fin.elim0 i
 
 /-- Exact Osaka bytes for the newly requested physical/input families. -/
@@ -28,9 +28,9 @@ example : decode (encode physicalVector) = some physicalVector := decode_encode 
 example : encode [.op .MSTORE8] ≠ encode [.op .MSTORE] := by decide +kernel
 
 /-- Noncommutative, zero-divisor and dirty-bit controls on the existing slice. -/
-example : Scalar.run [.op .SUB] [9, 4, 77] = some [5, 77] := by decide +kernel
-example : Scalar.run [.op .SUB, .op .DIV] [9, 4, 0, 77] = some [0, 77] := by decide +kernel
-example : Scalar.run [.op .ADD] [256, 1, 77] = some [257, 77] := by decide +kernel
+example : Scalar.run [.op .SUB] [9, 4, 77] = some [5, 77] := Scalar.run_frame (p := [.op .SUB]) (s := [9,4]) (t := [5]) (by decide +kernel) [77]
+example : Scalar.run [.op .SUB, .op .DIV] [9, 4, 0, 77] = some [0, 77] := Scalar.run_frame (p := [.op .SUB, .op .DIV]) (s := [9,4,0]) (t := [0]) (by decide +kernel) [77]
+example : Scalar.run [.op .ADD] [256, 1, 77] = some [257, 77] := Scalar.run_frame (p := [.op .ADD]) (s := [256,1]) (t := [257]) (by decide +kernel) [77]
 example : Scalar.run [.op .SUB] [9] = none := rfl
 example : Scalar.run [.op .MSTORE] [0, 9] = none := rfl
 example : Scalar.stackBound [.op (.DUP ⟨0, by decide⟩)] 1024 = false := by decide +kernel
