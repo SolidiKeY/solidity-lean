@@ -353,4 +353,23 @@ theorem canDiscardArg_preserves (e : RawExpr) (sc : ElabScope)
         cases run
         exact ⟨rfl, rfl⟩
 
+/-- The short-circuiting discardability scan preserves both state layers. -/
+theorem allDiscardArgs_preserves (args : List RawExpr) (sc : ElabScope)
+    (st st' : ECtx × Nat) (memo memo' : CallMemo) (b : Bool)
+    (run : args.allM (canDiscardArg C) sc st memo = .ok ((b, st'), memo')) :
+    st' = st ∧ memo' = memo := by
+  induction args generalizing st st' memo memo' b with
+  | nil => cases run; exact ⟨rfl, rfl⟩
+  | cons e es ih =>
+    simp only [List.allM, Bind.bind, ReaderT.bind, StateT.bind, Except.bind] at run
+    cases h : canDiscardArg C e sc st memo with
+    | error err => simp only [h] at run; cases run
+    | ok v =>
+      rcases v with ⟨⟨q, mid⟩, mm⟩
+      obtain ⟨rfl, rfl⟩ := canDiscardArg_preserves C e sc st mid memo mm q h
+      simp only [h] at run
+      cases q with
+      | false => cases run; exact ⟨rfl, rfl⟩
+      | true => exact ih _ _ _ _ _ run
+
 end Solidity.ElabAgree.StmtConditional
