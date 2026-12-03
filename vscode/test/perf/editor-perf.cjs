@@ -21,7 +21,7 @@ const language=require('../../src/language-services.cjs');
 const {tokens}=require('../../src/solidity-text.cjs');
 const {loadManifest,validate}=require('./corpus.cjs');
 const {validateCounterexample}=require('../../src/counterexample.cjs');
-const {view}=require('./view.cjs');
+const {view,assertViewEvidence}=require('./view.cjs');
 const {notificationTiming}=require('./notification-timing.cjs');
 const root=path.resolve(__dirname,'../../..'),corpus=path.join(root,'Solidity/Examples/Benchmark');
 const featureBudgets=Object.freeze({hover:300,completion:300,signatureHelp:300,definition:300,codeLens:300,diagnosticsAfterEdit:300,counterexampleView:300,verifyFunction:1000});
@@ -140,6 +140,7 @@ function sourceLinkedResult(index,text,file,options){
     if(n.nodeType!=='FunctionCall'||n.expression?.referencedDeclaration!==fn.id)return false;
     const state=sourceState(index,fn,n);return hasSourceState(state);
   });
+  assert.ok(call,'Injected backend needs a resolved positive call with eligible source-backed state');
   const state=sourceState(index,fn,call);
   assert.equal(origin?.text,text,'Counterexample source text must match parsed index');
   if(origin.uri)assert.equal(origin.uri,pathToFileURL(file).href,'Counterexample source path must match parsed index');
@@ -158,6 +159,28 @@ function sourceLinkedResult(index,text,file,options){
 function assertSourceLinkedResult(row,index,text,file,options){
   validateCounterexample(row);
   assert.deepEqual(row,sourceLinkedResult(index,text,file,options),'Counterexample evidence must match indexed source and eligible test state');
+}
+// Expected annotations use compiler declaration ranges, independently of the
+// view's token-based declaration lookup. Keep these assertions outside timing.
+function viewEvidence(index,fn,row){
+  const arguments_=row.counterexample.arguments.map(a=>({label:a.sourceName||a.modelName,value:String(a.value),children:[]}));
+  const storage=row.counterexample.initialStorage;
+  const fields=storage.startsWith('Unavailable:')?[]:storage.split('; ').map(entry=>{
+    const [label,value]=entry.split(' = ');return {label,value,children:[]};
+  });
+  const annotations=row.counterexample.arguments.map(a=>{
+    const param=fn.parameters.parameters[a.paramIndex];
+    const range=param.name?index.nameRange(param):index.nodeRange(param);
+    assert.ok(range,'Argument annotation needs a source declaration range');
+    return {line:range.start.line,text:(a.sourceName||a.modelName)+' = '+a.value};
+  });
+  for(const field of fields){
+    const declarations=index.parents.get(fn).nodes.filter(n=>n.nodeType==='VariableDeclaration'&&n.stateVariable&&n.name===field.label);
+    assert.equal(declarations.length,1,'Storage annotation needs an exact declaration');
+    const range=index.nameRange(declarations[0]);assert.ok(range);
+    annotations.push({line:range.start.line,text:field.label+' = '+field.value});
+  }
+  return {arguments:arguments_,storage:{label:'Initial storage',value:fields.length?undefined:storage,children:fields},annotations};
 }
 async function run({prepared=false,only}={}){
 
@@ -219,8 +242,9 @@ async function run({prepared=false,only}={}){
       const firstVerifyMs=performance.now()-firstVerifyStart;
       const before=Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.length]));
       const firstViewStart=performance.now();
-      await activeView.show();
+      const firstShown=await activeView.show();
       const firstViewMs=performance.now()-firstViewStart;
+      assertViewEvidence(firstShown,viewEvidence(index,fn,first.results[0]),text);
       for(let trial=-1;trial<trialsPerFile;trial++){
         recording=trial>=0;
         const hover=await measure('hover',()=>request('textDocument/hover',{textDocument:ref(),position:point}));
@@ -249,7 +273,8 @@ async function run({prepared=false,only}={}){
         assert.equal(latestReport.sourceHash,hash(text));
         assert.deepEqual(latestReport.report.results,verified.results);
         // Fresh report resets view selection; includes symbol/definition queries.
-        await measure('counterexampleView',()=>activeView.show());
+        const shown=await measure('counterexampleView',()=>activeView.show());
+        assertViewEvidence(shown,viewEvidence(index,fn,result),text);
         const next=text+'\n// editor latency trial '+trial+'\n',nextVersion=version+1;
         editWork={changeMs:0,changeCpuMs:0,fingerprintMs:0,fingerprintCpuMs:0};
         const receipt=await notificationTiming({waiters,
@@ -297,4 +322,4 @@ function cliOptions(args){
   return {prepared:args.includes('--prepared'),only:at<0?undefined:args[at+1]};
 }
 if(require.main===module)Promise.resolve().then(()=>run(cliOptions(process.argv.slice(2)))).catch(error=>{console.error(error);process.exitCode=1;});
-module.exports={sources,percentile,summarize,assertBudgets,assertAccounting,cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,run};
+module.exports={sources,percentile,summarize,assertBudgets,assertAccounting,cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence,run};

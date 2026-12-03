@@ -3,8 +3,8 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const language=require('../../src/language-services.cjs');
-const {cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult}=require('./editor-perf.cjs');
-const {view}=require('./view.cjs');
+const {cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence}=require('./editor-perf.cjs');
+const {view,assertViewEvidence}=require('./view.cjs');
 // Small synthetic ASTs test adapter decisions, not compiler or verifier execution.
 function indexed({parameter=true,storage=false,call=true,initializer,receiver}={}){
   const text='contract C { uint stored'+(initializer===undefined?'':' = '+initializer)+'; function f(uint x) public { } function g() public { '+(receiver?receiver+'.':'')+'f(0); } }';
@@ -141,4 +141,28 @@ test('literal arguments remain usable while unsupported storage is visibly unava
       assert.ok(shown.decorations.every(d=>!d.renderOptions.after.contentText.includes('stored')));
     }finally{v.dispose();}
   }
+});
+
+
+test('result helper refuses storage evidence without a positive source call',()=>{
+  const f=indexed({parameter:false,storage:true,call:false});
+  assert.throws(()=>sourceLinkedResult(f.index,f.text,'/C.sol',{contract:'C',function:'f()'}),/resolved positive call/);
+});
+
+test('view evidence checks exact tree values and declaration line decorations',async()=>{
+  const f=indexed({storage:true}),options={contract:'C',function:'f(uint256)'};
+  const row=sourceLinkedResult(f.index,f.text,'/C.sol',options),uri='file:///C.sol';
+  const expected=viewEvidence(f.index,f.fn,row);
+  const v=view({request:async()=>f.index.symbols},uri,f.text,row.range.start);
+  try{
+    v.receive({uri,version:1,sourceHash:row.sourceHash,report:{results:[row]}});
+    const shown=await v.show();assertViewEvidence(shown,expected,f.text);
+    for(const mutate of [s=>s.tree[0].children[0].value='9',s=>s.tree[4].children[0].value='9',
+      s=>s.decorations[0].range.end.character++,s=>s.decorations[0].renderOptions.after.contentText='invented = 0',
+      s=>s.decorations.pop()]){
+      const invalid=structuredClone(shown);mutate(invalid);
+      assert.throws(()=>assertViewEvidence(invalid,expected,f.text));
+    }
+    v.invalidate();await v.show({populated:false});
+  }finally{v.dispose();}
 });
