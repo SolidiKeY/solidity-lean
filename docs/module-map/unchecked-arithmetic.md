@@ -59,6 +59,7 @@
 | `Correctness/Lowering/Total/Decode/Self.lean` | Self-aware decoder tables: `address(this)` and its balance spelled; the environment table has no gap. |
 | `Correctness/Lowering/Total/Versions/Self.lean` | Self-aware version: soundness, boundary, Source typing/evaluation of the two reads and value faithfulness under related globals. |
 | `Correctness/Lowering/Total/Decode/Casts.lean` | Casts written as calls read as Source explicit conversions: cast equation, conservativity over the registered-call decoder, typing and integer value faithfulness. |
+| `Examples/Source/DispatchTraversal/EmptySpecial.lean` | Actual empty-local receive and fallback dispatch, exact refusal children, and primitive rejection boundaries. |
 | `Source/ExecutionObservation.lean` | Lossless complete Source results and horizon families; finite timeout and unresolved-family distinction. |
 | `Semantics/ExecutionObservation.lean` | Lossless intrinsic results, preserving exhaustion separately from divergence. |
 | `Correctness/Lowering/Total/ExecutionObservation.lean` | Actual-execution exports; `Matches`, `SimulatesAt`, `simulatesAt_iff` and `contractV2_iff_observed` transport the complete frozen V2 obligations without discharging them. |

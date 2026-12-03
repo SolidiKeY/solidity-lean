@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Provenance
+import Solidity.Syntax.Elab.Stmt
 
 /-! Kernel provenance consumers and finite compiled cache/caller controls. -/
 namespace Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
@@ -502,5 +503,45 @@ example (out : CallResult linkedC) (final : ECtx × Nat) (memo : CallMemo)
   intro event he
   obtain ⟨occurrence, links, _⟩ := both event he
   exact ⟨occurrence, links.2.1.trans links.1⟩
+
+/-- Finite public-path control for `uint temp; f();`, using the actual
+elaborator callbacks. Observed state and call shape agree with the traced run;
+this is not the missing universal public-name equation, nor thunk equality. -/
+private def publicFreshProbe : Except String Bool := do
+  let ((publicOut, publicState), publicMemo) ←
+    elabCallRet linkedC "f" [] none 256 false false false false
+      linkedScope ([], 50) callerMemo
+  let (((tracedOut, observed), tracedState), tracedMemo) ←
+    elabCallRetWithTraceV2 linkedC (elabRec linkedC ()) "f" [] none
+      256 false false false false linkedScope ([], 50) callerMemo
+  let some event := observed | throw "missing production fresh event"
+  let callShape := fun (out : CallResult linkedC) =>
+    out.2.1.isNone && out.2.2.isEmpty &&
+      (match out.1 with | [s] => s.Γ.isEmpty && s.Γ'.isEmpty | _ => false) &&
+      (match out.1 with
+      | [⟨_, _, .callRec alias depth args .none _⟩] =>
+          alias == "f" && depth == recDepth && args.names.isEmpty
+      | _ => false)
+  let memoOK := fun (memo : CallMemo) =>
+    memo.starts == callerMemo.starts && memo.bodies.isEmpty
+  let missingPublic := elabCallRet linkedC "missing" [] none
+    256 false false false false linkedScope ([], 50) callerMemo
+  let missingTraced := elabCallRetWithTraceV2 linkedC (elabRec linkedC ())
+    "missing" [] none 256 false false false false linkedScope ([], 50) callerMemo
+  let failureOK := match missingPublic, missingTraced with
+    | .error a, .error b =>
+        a == "missing is not a function declared before this one" && a == b
+    | _, _ => false
+  pure (callShape publicOut && callShape tracedOut && publicState == tracedState &&
+    publicState.1.isEmpty && publicState.2 == event.frameOutput.afterLocals.2 &&
+    memoOK publicMemo && memoOK tracedMemo &&
+    event.alias == "f" && event.callerIndex == 0 && event.contractIndex == 0 &&
+    !event.frameOutput.elaborated.isEmpty &&
+    event.frameInput.afterLowerCounter == event.afterLower.1.2 &&
+    decide (event.afterLower.1.2 > event.beforeLower.1.2) && failureOK)
+
+/-- info: Except.ok true -/
+#guard_msgs in
+#eval publicFreshProbe
 
 end Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
