@@ -67,6 +67,10 @@ class SyntaxTests(unittest.TestCase):
         with self.assertRaises(LedgerError):
             parse_pins(pin_source() + 'import Lean\n')
 
+    def test_one_module_per_import_directive(self):
+        with self.assertRaises(LedgerError):
+            parse_pins('import Lean DefinitelyNotASecondImport\n')
+
     def test_plain_comments_can_contain_tabs(self):
         self.assertIn(GOAL, parse_pins('/- ordinary\tcomment -/\n' + pin_source()))
 
@@ -200,6 +204,13 @@ class HistoryTests(unittest.TestCase):
         self.add_pin()
         self.write(PIN_PATH, pin_source().replace('gp_bytes ', 'gp_bytes /-! doc -/ '))
         self.commit('invalid doc token\n\nGoal-Change: H42')
+        with self.assertRaises(LedgerError):
+            self.run_check()
+
+    def test_malformed_import_in_committed_pin_source_is_rejected(self):
+        self.add_pin()
+        self.write(PIN_PATH, 'import Lean NotASecondImport\n' + pin_source())
+        self.commit('malformed import\n\nGoal-Change: H42')
         with self.assertRaises(LedgerError):
             self.run_check()
 

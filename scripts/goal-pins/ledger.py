@@ -41,7 +41,7 @@ NAT = r"[0-9]+"
 SOURCE_WHITESPACE = " \n"
 PIN = re.compile(r'#goal_pin[ \n]+(' + NAME + r')[ \n]+"([^"\\]*)"[ \n]+gp_bytes[ \n]+'
                  r'(' + NAT + r'(?:[ \n]+' + NAT + r')*)[ \n]+end[ \n]+gp_fuel[ \n]+(' + NAT + r')')
-IMPORT = re.compile(r"import[ ]+" + NAME + r"(?:[ ]+" + NAME + r")*[ ]*(?:\n|$)")
+IMPORT = re.compile(r"import[ ]+" + NAME + r"[ ]*(?:\n|$)")
 
 
 @dataclass(frozen=True)
