@@ -30,3 +30,10 @@ contract MultiOwnable {
     return true;
   }
 }
+
+// Preparatory editor caller only; original contract and specifications remain above.
+contract MultiOwnableEditorCalls {
+  function addOwnerForEditor(MultiOwnable target, address owner) external returns (bool) {
+    return target.newOwner(owner);
+  }
+}
