@@ -10,7 +10,7 @@ import Solidity.Yul.Views.EnumeratedMemory
 import Solidity.Yul.Views.JointMemory
 
 /-!
-# The two shrink goals (H517)
+# The two shrink goals
 
 Two open targets, stated here and proved by later lanes (yv1–yv3, ls1–ls4).
 Neither replaces the historical `genericYulViewsPreserve` of `Goals/Plan.lean`.
@@ -156,7 +156,7 @@ open Solidity.Goal
 def yulLayoutView : Prop :=
   ∃ V : Shrink.LayoutView, V.Laws ∧ V.Geometric ∧ V.Instances
 
-/-- The Scalar pilot of `yulLayoutView` (H517): ONE recursive view and
+/-- The Scalar pilot of `yulLayoutView`: ONE recursive view and
 allocator with the general laws over every layout, and the Scalar
 correspondence of that same view. -/
 @[goal Solidity.Yul.Layout.pilot_correct "yv1-yul-layout-view"]
