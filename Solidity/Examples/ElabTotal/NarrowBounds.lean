@@ -113,4 +113,86 @@ example (out : RawExpr)
     height out ≤ 11 * height collision :=
   @narrowPure_height_le customNames C0 true collisionCtx collision out h
 
+-- Additive constructor controls: explicit word operators retain their producer semantics
+-- in both modes; the mode flag is not a replacement for the operator constructor.
+private def wordOps : List BinOp := [.addW, .subW, .mulW, .powW]
+#guard [false, true].all fun unc => wordOps.all fun op =>
+  same (narrowPure C0 unc (ctx .uint 8) (.binop op a b))
+    (.binop .mod (.binop op a b) (.num 256))
+#guard [false, true].all fun unc => [.addW, .subW, .mulW].all fun op =>
+  same (narrowPure C0 unc (ctx .int 8) (.binop op a b))
+    (.call "int8" [.binop op (.call "uint" [a]) (.call "uint" [b])])
+#guard [false, true].all fun unc =>
+  same (narrowPure C0 unc (ctx .int 8) (.binop .powW a b))
+    (.call "int8" [.binop .powW (.call "uint" [a]) b])
+#guard [false, true].all fun unc => [.uint, .int].all fun p =>
+  [.add, .sub, .mul, .pow, .mod, .shr].all fun op =>
+    same (narrowPure C0 unc (ctx p 8) (.binop op a b)) (.binop op a b)
+#guard [false, true].all fun unc =>
+  same (narrowPure C0 unc (ctx .uint 8) (.binop .shl a b))
+    (.binop .mod (.binop .shl a b) (.num 256))
+#guard [false, true].all fun unc =>
+  same (narrowPure C0 unc (ctx .int 8) (.binop .shl a b))
+    (.call "int8" [.binop .shl (.call "uint" [a]) b])
+#guard [false, true].all fun unc => [.uint, .int].all fun p =>
+  same (narrowPure C0 unc (ctx p 8) (.unop .bnot a))
+    (.binop .subW (.num 255) a)
+#guard same (narrowPure C0 false (ctx .int 8) (.unop .neg a)) (.unop .neg a)
+#guard same (narrowPure C0 true (ctx .uint 8) (.unop .neg a)) (.unop .neg a)
+#guard same (narrowPure C0 true (ctx .int 8) (.binop .div a (.num 2)))
+  (.binop .div a (.num 2))
+#guard same (narrowPure C0 true (ctx .int 256)
+  (.binop .div a (.unop .neg (.num 1))))
+  (.call "int" [.binop .subW (.num 0) (.call "uint" [a])])
+#guard (shown (narrowPure C0 true (ctx .int 256)
+  (.binop .div a (.incDec .postInc b)))).endsWith
+  "inside `unchecked`: a signed quotient of an operand with an effect"
+
+#guard [false, true].all fun unc =>
+  same (narrowPure C0 unc (ctx .uint 8) (.binop .div a b)) (.binop .div a b)
+#guard [false, true].all fun unc => wordOps.all fun op =>
+  same (narrowPure C0 unc (ctx .uint 256) (.binop op a b)) (.binop op a b)
+#guard (shown (narrowPure C0 false (ctx .uint 8)
+  (.call "f" [a, refusing]))).startsWith "error: 256 does not fit"
+#guard (shown (narrowPure C0 false (ctx .uint 8)
+  (.named "f" ["x", "y"] [a, refusing]))).startsWith "error: 256 does not fit"
+
+-- Exercise every other recursive arm with a child that actually changes.
+private def wrapping : RawExpr := .binop .addW a b
+private def wrapped : RawExpr := .binop .mod wrapping (.num 256)
+private def containers : List (RawExpr → RawExpr) :=
+  [fun e => .field e "x", fun e => .index e e,
+   fun e => .ternary e e e, fun e => .incDec .postInc e,
+   fun e => .newArr (.named "uint") e, fun e => .modular .addmod e e e,
+   fun e => .call "f" [e, e], fun e => .named "f" ["x", "y"] [e, e]]
+#guard containers.all fun mk =>
+  same (narrowPure C0 true (ctx .uint 8) (mk wrapping)) (mk wrapped)
+#guard containers.all fun mk =>
+  (shown (narrowPure C0 false (ctx .uint 8) (mk refusing))).startsWith
+    "error: 256 does not fit"
+
+-- Empty, unequal-height and duplicate arguments use maximum, never summed height.
+#guard heights ([] : List RawExpr) == 0
+#guard heights [a, fullQuotient, a, fullQuotient] == 8
+#guard heights [fullQuotient, fullQuotient] == height fullQuotient
+#guard (([] : List RawExpr).mapM (narrowPure C0 true (ctx .int 256))).isOk
+#guard same (narrowPure C0 true (ctx .int 256)
+  (.named "f" ["x", "y"] [.binop .div a b, .call "g" [.binop .div a b]]))
+  (.named "f" ["x", "y"] [fullQuotient, .call "g" [fullQuotient]])
+
+/-- The empty argument list has zero maximum height after a successful run. -/
+example (outs : List RawExpr)
+    (h : ([] : List RawExpr).mapM (narrowPure C0 true (ctx .int 256)) = .ok outs) :
+    heights outs ≤ 0 := by
+  simpa [heights] using narrowPure_heights_le C0 true (ctx .int 256) [] outs h
+
+/-- Unequal heights and duplicated division operands retain the list maximum bound. -/
+example (outs : List RawExpr)
+    (h : [a, .binop .div a b, .binop .div a b].mapM
+      (narrowPure C0 true (ctx .int 256)) = .ok outs) :
+    heights outs ≤ 22 := by
+  simpa [heights, height, a, b, wrapOverhead] using
+    narrowPure_heights_le C0 true (ctx .int 256)
+      [a, .binop .div a b, .binop .div a b] outs h
+
 end Solidity.Examples.ElabTotal.NarrowBounds
