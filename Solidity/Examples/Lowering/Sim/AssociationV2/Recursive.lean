@@ -119,4 +119,57 @@ private def priorFrame : RecFrame :=
   | .error err => err == "internal: f's recursive frame has another context"
   | _ => false
 
+/- Same-declaration candidate: recursion is in the modifier's unreachable tail.
+These executable controls retain the modifier in both representations and do
+not establish kernel caller success, event presence, or Coverage. -/
+private def returnModifier : ModApp :=
+  { name := "m", params := [], args := [],
+    body := [.ret none, .call (.name "f") [], .hole] }
+private def modifiedDeclaration : FunDecl :=
+  { Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration with
+    mods := [returnModifier] }
+private def modifiedC : Solidity.Contract :=
+  { vars := [], funs := [("f", modifiedDeclaration)] }
+private def modifierParts : Source.Syn (.list (.part false)) :=
+  .cons (.modifier "m" .none false none (.some (.block
+    (.cons (.stmtItem (.returnStmt .none))
+      (.cons (.stmtItem (.simpleStmt (.exprStmt
+        (.call (.ident "f") (.positional .nil)))) )
+        (.cons (.stmtItem (.simpleStmt (.exprStmt (.ident "_")))) .nil)))))) .nil
+
+private theorem modified_callees : modifiedDeclaration.callees = ["f"] := by
+  simp [FunDecl.callees, modifiedDeclaration, returnModifier,
+    Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration,
+    RawStmt.calleesList, RawStmt.flatMapDeep, RawStmt.exprs, RawExpr.callees]
+
+private theorem modified_valueCallees : modifiedDeclaration.valueCallees modifiedC = [] := by
+  simp [FunDecl.valueCallees, modifiedC, modifiedDeclaration, returnModifier,
+    Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration,
+    FunDecl.callees, RawStmt.calleesList, RawStmt.flatMapDeep, RawStmt.exprs,
+    RawExpr.callees]
+
+example : isRecursiveC modifiedC "f" = true := by
+  change (reachableBy (fun d => d.callees ++ d.valueCallees modifiedC)
+    [("f", modifiedDeclaration)] "f").contains "f" = true
+  simp only [reachableBy, Semantics.lookupBy, List.length_cons, List.length_nil,
+    ↓reduceIte, Option.map_some, Option.getD_some, apply_ite, modified_callees,
+    modified_valueCallees, List.append_nil]
+  rw [Std.Range.forIn_eq_forIn_range']
+  rfl
+
+#guard isRecursiveC modifiedC "f"
+#guard (Solidity.Correctness.Lowering.Total.Version.CalleeBinding.fromFunctions
+  Solidity.Correctness.Lowering.Total.Decode.tablesS []
+  { pipeline := .legacy } "C" modifierParts modifiedC.funs 0).isSome
+
+#guard match elabCallRetWithTraceV2 modifiedC (elabRec modifiedC ())
+    "f" [] none 256 false false false false { funs := modifiedC.funs }
+    ([], 7) callerMemo with
+  | .ok (((out, some event), st), memo) =>
+      out.1.length == 1 && event.alias == "f" &&
+      event.declaration.mods.length == 1 && event.declaration.body.isEmpty &&
+      event.loweredRaw.isEmpty && event.frameOutput.elaborated.isEmpty &&
+      decide (st = ([], 7)) && memo.starts == callerMemo.starts && memo.bodies.isEmpty
+  | _ => false
+
 end Solidity.Examples.Lowering.Sim.AssociationV2.Recursive
