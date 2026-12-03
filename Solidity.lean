@@ -2219,6 +2219,7 @@ import Solidity.Controls.ImportClosure
 import Solidity.Controls.OffPath
 import Solidity.Correctness.Elab.AbiDecodeCongruence
 import Solidity.Correctness.Elab.CallDispatchCaptures
+import Solidity.Correctness.Elab.CallBodyCut
 import Solidity.Correctness.Elab.CallExternalDispatch
 import Solidity.Correctness.Elab.CallInternalDispatch
 import Solidity.Correctness.Elab.CallMemoryDispatch
