@@ -11,6 +11,13 @@ example (k : Knot Call (Call.Res C)) (args : List RawExpr) (rhs : RawExpr)
       .error "an inline array literal is not an assignment or delete target" :=
   literalTarget_refusal C k _ (.assign args rhs) sc st memo
 
+/-- Even a zero cut preserves the literal-target refusal at every complete initial state. -/
+example (k : Knot Call (Call.Res C)) (args : List RawExpr) (rhs : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    knotF C k (.stmt (.assign (.call "#array" args) rhs)) sc st memo =
+      knotF C (cut (fun _ _ => (0 : Nat)) 0 k) (.stmt (.assign (.call "#array" args) rhs)) sc st memo :=
+  literalTarget_cut_agree C (fun _ _ => (0 : Nat)) 0 k _ (.assign args rhs) sc st memo
+
 /-- Selected empty decoder suffix: one fresh name, unchanged context/memo, no admitted callbacks. -/
 example (k : Knot Call (Call.Res C)) (sc : ElabScope)
     (builtin : sc.funs.all (·.1 != "abi.decode") = true)

@@ -45,6 +45,14 @@ theorem bind_agree_at {β γ : Type} (sc : ElabScope) (st : ECtx × Nat) (memo :
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
 
+/-- Actual literal-target refusals agree without admitting any callback. -/
+theorem literalTarget_cut_agree (μ : Call → ElabScope → α) (level : α)
+    (k : Knot Call (Call.Res C)) (s : RawStmt) (target : LiteralTarget s)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    knotF C k (.stmt s) sc st memo = knotF C (cut μ level k) (.stmt s) sc st memo := by
+  rw [literalTarget_refusal C k s target sc st memo,
+    literalTarget_refusal C (cut μ level k) s target sc st memo]
+
 omit [FreshNames] in
 /-- A strict callback decrease removes its cut at every complete initial state. -/
 theorem callback_cut_agree (μ : Call → ElabScope → α) (a : α)
@@ -170,8 +178,7 @@ theorem shortCircuit_cut_agree (μ : Call → ElabScope → α) (level : α)
     intro fresh final fm freshRun
     apply bind_agree_at sc final fm _ _ _ _ (block_cut_agree_at C μ level k sc final fm _
       (shortCircuitStatementDecrease captured mid mm leftRun effects fresh final fm freshRun))
-    intro Q next nm bodyRun
-    rfl
+    intro Q next nm bodyRun; rfl
 
 /-- At one complete initial state, reached tuple callbacks retain capture/target runs. -/
 theorem tupleDecode_cut_agree_at (μ : Call → ElabScope → α) (a : α)
@@ -246,9 +253,7 @@ theorem knotF_unchecked (j : Knot Call (Call.Res C)) (ss : List RawStmt)
   change ((do let body ← ElabM.lift (uncheckStmts ss)
               withReader (fun sc : ElabScope => {sc with unchecked := true})
                 (elabBranchWith C (fun t => j (.stmt t)) body)) sc st memo) = _
-  cases uncheckStmts ss <;>
-    simp [ElabM.lift, Bind.bind, ReaderT.bind, StateT.bind, StateT.lift,
-      Pure.pure, StateT.pure, Except.bind, Except.pure] <;> rfl
+  cases uncheckStmts ss <;> rfl
 
 /-- Unchecked entry reaches only successfully lowered bodies at its production reader. -/
 theorem knotF_unchecked_cut_agree_at (μ : Call → ElabScope → α) (level : α)
@@ -284,18 +289,10 @@ theorem knotF_checked (j : Knot Call (Call.Res C)) (o : OFMode) (ss : List RawSt
   change elabStmtPWith C {callBodyRec C j with elabStmtP := elabStmtPWith C (callBodyRec C j)}
     (.checked o ss) sc st memo = _
   rw [checked_entry C _ o ss sc (by rfl)]
-  change ((match sc.overflow with
-    | some prior =>
-      if prior == o then elabBranchWith C (fun t => j (.stmt t)) ss
-      else throw "`checked { … }` and `ignoringOverflow { … }` do not nest in each other"
-    | none => do
-      let P ← withReader (fun sc : ElabScope => {sc with overflow := some o})
-        (elabBranchWith C (fun t => j (.stmt t)) ss)
-      let sc ← read
-      pure (P.flatMap (SStmt.withOF o (sc.selfFrame || sc.retainFailureData)))) sc st memo) = _
-  cases mode : sc.overflow with
-  | some prior => cases eq : prior == o <;> simp only [eq, ↓reduceIte] <;> rfl
+  cases sc
+  cases ‹Option OFMode› with
   | none => rfl
+  | some prior => cases prior <;> cases o <;> rfl
 
 /-- Checked entry reaches its body only when the production nesting guard admits its mode. -/
 theorem knotF_checked_cut_agree_at (μ : Call → ElabScope → α) (level : α)
@@ -309,10 +306,8 @@ theorem knotF_checked_cut_agree_at (μ : Call → ElabScope → α) (level : α)
   have branch (allowed : sc.overflow = none ∨ sc.overflow = some o) :
       elabBranchWith C (fun t => k (.stmt t)) ss {sc with overflow := some o} st memo =
       elabBranchWith C (fun t => cut μ level k (.stmt t)) ss {sc with overflow := some o} st memo := by
-    have h := knotF_block_cut_agree_at C μ level k {sc with overflow := some o} st memo ss
-      (checkedBodyDecrease allowed)
-    rw [knotF_block C k, knotF_block C (cut μ level k)] at h
-    exact h
+    simpa only [knotF_block C k ss {sc with overflow := some o} st memo, knotF_block C (cut μ level k) ss {sc with overflow := some o} st memo] using
+      knotF_block_cut_agree_at C μ level k {sc with overflow := some o} st memo ss (checkedBodyDecrease allowed)
   rw [knotF_checked C k, knotF_checked C (cut μ level k)]
   cases mode : sc.overflow with
   | none => rw [branch (.inl mode)]
@@ -320,9 +315,7 @@ theorem knotF_checked_cut_agree_at (μ : Call → ElabScope → α) (level : α)
     by_cases same : prior = o
     · subst prior
       have scopeEq : {sc with overflow := some o} = sc := by cases sc; cases mode; rfl
-      have h := branch (.inr mode)
-      rw [scopeEq] at h
-      simpa only [beq_self_eq_true, ↓reduceIte] using h
+      simpa only [scopeEq, beq_self_eq_true, ↓reduceIte] using branch (.inr mode)
     · have different : (prior == o) = false := by cases prior <;> cases o <;> simp_all
       simp only [different, Bool.false_eq_true, ↓reduceIte]
 
