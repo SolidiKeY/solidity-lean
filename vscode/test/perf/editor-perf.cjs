@@ -20,8 +20,9 @@ const {RpcPeer}=require('../../src/rpc.cjs');
 const language=require('../../src/language-services.cjs');
 const {tokens}=require('../../src/solidity-text.cjs');
 const {loadManifest,validate}=require('./corpus.cjs');
+const {discoverWorkloads,selectWorkloads,bindWorkload}=require('./workloads.cjs');
 const {validateCounterexample}=require('../../src/counterexample.cjs');
-const {view,assertViewEvidence}=require('./view.cjs');
+const {view,assertViewEvidence,assertWorkloadViewEvidence}=require('./view.cjs');
 const {notificationTiming}=require('./notification-timing.cjs');
 const root=path.resolve(__dirname,'../../..'),corpus=path.join(root,'Solidity/Examples/Benchmark');
 const featureBudgets=Object.freeze({hover:300,completion:300,signatureHelp:300,definition:300,codeLens:300,diagnosticsAfterEdit:300,counterexampleView:300,verifyFunction:1000});
@@ -112,9 +113,9 @@ function sourceState(index,fn,call){
   }).join('; ')||'Unavailable: no eligible source-backed storage annotations',storageAnnotationCount:fields.length};
 }
 const hasSourceState=state=>state.arguments.length>0||state.storageAnnotationCount>0;
-function adaptFunctional(index,text){
+function adaptFunctional(index,text,binding){
   const reasons=[],missing=[];
-  for(const call of index.nodes.filter(n=>n.nodeType==='FunctionCall')){
+  for(const call of index.nodes.filter(n=>n.nodeType==='FunctionCall'&&(!binding||n===binding.call))){
     const fn=index.declarations.get(call.expression?.referencedDeclaration),parent=index.parents.get(fn);
     if(fn?.nodeType!=='FunctionDefinition'||!index.nodes.includes(fn)||parent?.nodeType!=='ContractDefinition'||!fn.name||!fn.body)continue;
     const range=index.nodeRange(fn),callRange=index.nodeRange(call.expression),callNameRange=index.nameRange(call.expression);
@@ -149,18 +150,19 @@ function adaptFunctional(index,text){
   }
   throw Object.assign(new Error('Unmet positive-call prerequisites: '+(reasons.join('; ')||'no resolved same-source implemented contract function call')),{code:'UNMET_FUNCTIONAL_PREREQUISITES',missing});
 }
-function sourceLinkedResult(index,text,file,options){
+function sourceLinkedResult(index,text,file,options,workload){
+  const binding=workload?bindWorkload(workload,index):null;
   // Resolve by full contract/signature, never by the first matching bare name.
   const matches=index.nodes.filter(n=>n.nodeType==='FunctionDefinition'&&index.parents.get(n)?.name===options.contract&&
     n.name+'('+n.parameters.parameters.map(p=>p.typeDescriptions.typeString).join(',')+')'===options.function);
   assert.equal(matches.length,1,'Injected backend needs an exact source function identity');
   const fn=matches[0],origin=index.origins.get(fn);
   const call=index.nodes.find(n=>{
-    if(n.nodeType!=='FunctionCall'||n.expression?.referencedDeclaration!==fn.id)return false;
+    if(n.nodeType!=='FunctionCall'||n.expression?.referencedDeclaration!==fn.id||(binding&&n!==binding.call))return false;
     const state=sourceState(index,fn,n);return hasSourceState(state);
   });
   assert.ok(call,'Injected backend needs a resolved positive call with eligible source-backed state');
-  const state=sourceState(index,fn,call);
+  const state=binding?{arguments:binding.arguments,initialStorage:'Unavailable: workload initial state is not authenticated',storageAnnotationCount:0}:sourceState(index,fn,call);
   assert.equal(origin?.text,text,'Counterexample source text must match parsed index');
   if(origin.uri)assert.equal(origin.uri,pathToFileURL(file).href,'Counterexample source path must match parsed index');
   assert.ok(hasSourceState(state),'No eligible source-backed counterexample state');
@@ -175,9 +177,9 @@ function sourceLinkedResult(index,text,file,options){
     status:'refuted',verification:'direct',range:index.nodeRange(fn),counterexample};
   assert.ok(row.range,'Source function needs an exact range');validateCounterexample(row);return row;
 }
-function assertSourceLinkedResult(row,index,text,file,options){
+function assertSourceLinkedResult(row,index,text,file,options,workload){
   validateCounterexample(row);
-  assert.deepEqual(row,sourceLinkedResult(index,text,file,options),'Counterexample evidence must match indexed source and eligible test state');
+  assert.deepEqual(row,sourceLinkedResult(index,text,file,options,workload),'Counterexample evidence must match indexed source and eligible test state');
 }
 // Expected annotations use compiler declaration ranges, independently of the
 // view's token-based declaration lookup. Keep these assertions outside timing.
@@ -201,12 +203,14 @@ function viewEvidence(index,fn,row){
   }
   return {arguments:arguments_,storage:{label:'Initial storage',value:fields.length?undefined:storage,children:fields},annotations};
 }
-async function run({prepared=false,only}={}){
+async function run({prepared=false,workloads=false,only}={}){
 
-  const began=performance.now(),discovery=prepared?discoverPrepared():null;
+  assert.ok(!(prepared&&workloads),'--workloads and --prepared are separate modes');
+  const began=performance.now(),workloadDiscovery=workloads?discoverWorkloads():null,discovery=workloadDiscovery?{manifest:workloadDiscovery.baseline,provenance:workloadDiscovery.provenance}:prepared?discoverPrepared():null;
   if(discovery)console.error(JSON.stringify({kind:'prepared-discovery',mapping:discovery.manifest.inputs,provenance:discovery.provenance,acceptance:'Preparatory only; injected backend transport evidence is not native verification or original-corpus equivalence'}));
-  assert.ok(!only||prepared,'--input requires --prepared');
-  const selected=discovery?selectPrepared(discovery,only):null;
+  assert.ok(!only||prepared||workloads,'--input requires --prepared or --workloads');
+  const selected=workloadDiscovery?selectWorkloads(workloadDiscovery,only).map(w=>({file:w.sourceFile,workload:w})):discovery?selectPrepared(discovery,only):null;
+  const workloadByFile=new Map((selected||[]).filter(e=>e.workload).map(e=>[e.file,e.workload]));
   const files=selected?selected.map(e=>e.file):sources(corpus);assert.ok(files.length,'No benchmark Solidity sources');
   const incoming=new PassThrough(),outgoing=new PassThrough(),server=startServer(incoming,outgoing),rpc=new RpcPeer(outgoing,incoming);
   const samples=Object.fromEntries(Object.keys(featureBudgets).map(name=>[name,[]]));
@@ -240,10 +244,10 @@ async function run({prepared=false,only}={}){
     server.service.testing.verify=async task=>{
       backendCalls++;const doc=server.service.docs.get(pathToFileURL(task.source).href);
       assert.equal(doc.text,task.text,'Injected backend source must match current parsed document');
-      return {results:[sourceLinkedResult(doc.index,task.text,task.source,task.options)],errors:[]};
+      return {results:[sourceLinkedResult(doc.index,task.text,task.source,task.options,workloadByFile.get(task.source))],errors:[]};
     };
     for(const file of files){
-      let text=fs.readFileSync(file,'utf8'),version=1;const uri=pathToFileURL(file).href;
+      let text=fs.readFileSync(file,'utf8'),version=1;const originalText=text,workload=workloadByFile.get(file),uri=pathToFileURL(file).href;
       const cold=performance.now();
       rpc.notify('textDocument/didOpen',{textDocument:{uri,languageId:'solidity',version,text}});
       const ref=()=>({uri,version});
@@ -251,7 +255,7 @@ async function run({prepared=false,only}={}){
       const coldAnalysisMs=performance.now()-cold;
       const doc=server.service.docs.get(uri),index=doc.index;
       let adapted;
-      try{adapted=adaptFunctional(index,text);}catch(error){error.message=file+': '+error.message;throw error;}
+      try{adapted=adaptFunctional(index,text,workload?bindWorkload(workload,index):null);}catch(error){error.message=file+': '+error.message;throw error;}
       const {fn,parent,signature,point,signaturePoint}=adapted;
       const options={contract:parent.name,function:signature,counterexamples:true};
       activeView=view(rpc,uri,text,index.nodeRange(fn).start);
@@ -263,7 +267,8 @@ async function run({prepared=false,only}={}){
       const firstViewStart=performance.now();
       const firstShown=await activeView.show();
       const firstViewMs=performance.now()-firstViewStart;
-      assertViewEvidence(firstShown,viewEvidence(index,fn,first.results[0]),text);
+      if(workload)assertWorkloadViewEvidence(firstShown,viewEvidence(index,fn,first.results[0]),text,bindWorkload(workload,index));
+      else assertViewEvidence(firstShown,viewEvidence(index,fn,first.results[0]),text);
       for(let trial=-1;trial<trialsPerFile;trial++){
         recording=trial>=0;
         const hover=await measure('hover',()=>request('textDocument/hover',{textDocument:ref(),position:point}));
@@ -287,13 +292,14 @@ async function run({prepared=false,only}={}){
         assert.equal(result.contract,parent.name);assert.equal(result.function,fn.name);
         assert.equal(result.signature,signature);assert.equal(result.status,'refuted');
         assert.deepEqual(result.range,index.nodeRange(fn));assert.ok(result.counterexample);
-        assertSourceLinkedResult(result,doc.index,text,file,options);
+        assertSourceLinkedResult(result,doc.index,text,file,options,workload);
         assert.equal(latestReport.uri,uri);assert.equal(latestReport.version,version);
         assert.equal(latestReport.sourceHash,hash(text));
         assert.deepEqual(latestReport.report.results,verified.results);
         // Fresh report resets view selection; includes symbol/definition queries.
         const shown=await measure('counterexampleView',()=>activeView.show());
-        assertViewEvidence(shown,viewEvidence(index,fn,result),text);
+        if(workload)assertWorkloadViewEvidence(shown,viewEvidence(doc.index,doc.index.declarations.get(fn.id),result),text,bindWorkload(workload,doc.index));
+        else assertViewEvidence(shown,viewEvidence(index,fn,result),text);
         const next=text+'\n// editor latency trial '+trial+'\n',nextVersion=version+1;
         editWork={changeMs:0,changeCpuMs:0,fingerprintMs:0,fingerprintCpuMs:0};
         const receipt=await notificationTiming({waiters,
@@ -321,6 +327,16 @@ async function run({prepared=false,only}={}){
         assert.ok(!receipt.params.diagnostics.some(d=>d.severity===1),'valid edited source has no compiler errors');
         text=next;version=nextVersion;activeView.update(text,version);
         assert.equal(doc.compiled.sourceHash??doc.compiled.fixture.header.sourceSha256,hash(text));
+        if(workload){
+          // Catalog snapshots cannot authenticate edited bytes. Demonstrate the
+          // strict refusal, then restore exact bytes at a fresh editor version.
+          assert.throws(()=>bindWorkload(workload,doc.index),/snapshot mismatch|hash mismatch/);
+          const restored=version+1;
+          await notificationTiming({waiters,accept:p=>p.uri===uri&&p.version===restored&&!!doc.compiled,
+            send:()=>rpc.notify('textDocument/didChange',{textDocument:{uri,version:restored},contentChanges:[{text:originalText}]})});
+          text=originalText;version=restored;activeView.update(text,version);
+          bindWorkload(workload,doc.index);
+        }
         await verify(); // restore current report outside language-service measurements
       }
       perFile.push({file:path.relative(root,file),coldAnalysisMs,firstVerifyMs,firstViewMs,features:summarize(Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,v.slice(before[k])])) )});
@@ -331,14 +347,15 @@ async function run({prepared=false,only}={}){
   }
   const results=summarize(samples),elapsedMs=performance.now()-began;
   assertAccounting(perFile,files.map(file=>path.relative(root,file)),samples);
-  console.log(JSON.stringify({schemaVersion:3,prepared:!!discovery,subset:!!only,preparedMapping:discovery?.manifest.inputs,provenance:discovery?.provenance,startupMs,node:process.version,scope:'Selected physical inputs (prepared mode preserves full mapping separately);  real compiler and LSP byte framing; injected backend transport evidence, no verifier execution; VS Code API mock, no renderer timing',diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
+  console.log(JSON.stringify({schemaVersion:3,prepared:!!discovery,workloadMode:workloads,workloadSelections:workloads?selected.map(e=>e.workload):undefined,subset:!!only,preparedMapping:discovery?.manifest.inputs,provenance:discovery?.provenance,startupMs,node:process.version,scope:'Selected physical inputs (prepared mode preserves full mapping separately);  real compiler and LSP byte framing; injected backend transport evidence, no verifier execution; VS Code API mock, no renderer timing',diagnosticsEndpoint:'client receipt of post-analysis diagnostics; awaitCompletionMs retains the former endpoint',warmups:1,trialsPerFile,files:perFile,backendCalls,elapsedMs,samples,diagnosticPhases,results},null,2));
   for(const [name,r] of Object.entries(results))console.error(name+': p50='+r.p50Ms.toFixed(2)+'ms p95='+r.p95Ms.toFixed(2)+'ms budget<'+r.budgetMs+'ms');
   assertBudgets(perFile,elapsedMs);
 }
 function cliOptions(args){
   const at=args.indexOf('--input');
   assert.ok(at<0||typeof args[at+1]==='string'&&!args[at+1].startsWith('--'),'--input needs an original input path');
-  return {prepared:args.includes('--prepared'),only:at<0?undefined:args[at+1]};
+  assert.ok(!(args.includes('--prepared')&&args.includes('--workloads')),'--workloads and --prepared are separate modes');
+  return {prepared:args.includes('--prepared'),...(args.includes('--workloads')?{workloads:true}:{}),only:at<0?undefined:args[at+1]};
 }
 if(require.main===module)Promise.resolve().then(()=>run(cliOptions(process.argv.slice(2)))).catch(error=>{
   // Error inspection abbreviates nested ranges/arrays; retain a complete record
