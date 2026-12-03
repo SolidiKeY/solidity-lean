@@ -4042,6 +4042,7 @@ import Solidity.Source.Agreement.PrimitiveSlotReverse
 import Solidity.Source.Agreement.PrimitiveTypes
 import Solidity.Source.AssumptionV2.AggregateTraversal
 import Solidity.Source.AssumptionV2.DispatchTraversal
+import Solidity.Source.AssumptionV2.EventApproximation
 import Solidity.Source.AssumptionV2.Execution
 import Solidity.Source.AssumptionV2.ExpressionTraversal
 import Solidity.Source.AssumptionV2.LoopTraversal

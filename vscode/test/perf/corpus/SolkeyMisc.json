@@ -96,7 +96,24 @@
       "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
     },
     "dependencies": [],
-    "issues": []
+    "issues": [],
+    "positiveFunctionCall": {
+      "contract": "DocsBallot",
+      "function": "winningProposal",
+      "signature": "winningProposal()",
+      "call": {
+        "byteOffset": 6024,
+        "byteLength": 15,
+        "line": 129,
+        "character": 32
+      },
+      "definition": {
+        "byteOffset": 4610,
+        "byteLength": 15,
+        "line": 106,
+        "character": 13
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolkeyMisc/FunctionModifier.lean",
@@ -145,7 +162,24 @@
       "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
     },
     "dependencies": [],
-    "issues": []
+    "issues": [],
+    "positiveFunctionCall": {
+      "contract": "FunctionModifier",
+      "function": "decrement",
+      "signature": "decrement(uint256)",
+      "call": {
+        "byteOffset": 1577,
+        "byteLength": 9,
+        "line": 51,
+        "character": 12
+      },
+      "definition": {
+        "byteOffset": 1484,
+        "byteLength": 9,
+        "line": 47,
+        "character": 13
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolkeyMisc/TimeLock.lean",
@@ -243,6 +277,23 @@
       "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
     },
     "dependencies": [],
-    "issues": []
+    "issues": [],
+    "positiveFunctionCall": {
+      "contract": "WETH9",
+      "function": "deposit",
+      "signature": "deposit()",
+      "call": {
+        "byteOffset": 1278,
+        "byteLength": 7,
+        "line": 24,
+        "character": 8
+      },
+      "definition": {
+        "byteOffset": 1159,
+        "byteLength": 7,
+        "line": 19,
+        "character": 13
+      }
+    }
   }
 ]
