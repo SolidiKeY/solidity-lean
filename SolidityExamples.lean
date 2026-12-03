@@ -285,6 +285,7 @@ import Solidity.Examples.Docs.ProseCalibrated.Allowance
 import Solidity.Examples.ElabTotal.AbiDecodeCongruence
 import Solidity.Examples.ElabTotal.AbiFnType
 import Solidity.Examples.ElabTotal.AbiTyExpr
+import Solidity.Examples.ElabTotal.CallBodyCut
 import Solidity.Examples.ElabTotal.CallDispatchCaptures
 import Solidity.Examples.ElabTotal.CallExternalDispatch
 import Solidity.Examples.ElabTotal.CallFrameIntegrationV2
@@ -458,6 +459,8 @@ import Solidity.Examples.Lowering.Total.ConstructorPlacement
 import Solidity.Examples.Lowering.Total.EnumDecode
 import Solidity.Examples.Lowering.Total.EnumUseDecode
 import Solidity.Examples.Lowering.Total.ExecutionObservation
+import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagPipelineReceipt
+import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagStaticErasure
 import Solidity.Examples.Lowering.Total.FullDomain
 import Solidity.Examples.Lowering.Total.FunctionTypeDecode
 import Solidity.Examples.Lowering.Total.FunctionTypeFuelLaws
@@ -468,6 +471,7 @@ import Solidity.Examples.Lowering.Total.IntrinsicExhaustionSites
 import Solidity.Examples.Lowering.Total.LoopExhaustionReference
 import Solidity.Examples.Lowering.Total.MetadataRepresentation
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation
+import Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases
 import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Examples.Lowering.Total.PrefixProjection
 import Solidity.Examples.Lowering.Total.RawTypeAgreement

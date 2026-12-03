@@ -109,23 +109,24 @@ function sourceState(index,fn,call){
   return {arguments:arguments_,initialStorage:fields.map(n=>{
     const value=n.value?literalValue(index,n,n.value):scalar(n);
     return n.name+' = '+value.value;
-  }).join('; ')||'default'};
+  }).join('; ')||'Unavailable: no eligible source-backed storage annotations',storageAnnotationCount:fields.length};
 }
+const hasSourceState=state=>state.arguments.length>0||state.storageAnnotationCount>0;
 function adaptFunctional(index,text){
   const reasons=[];
   for(const call of index.nodes.filter(n=>n.nodeType==='FunctionCall')){
     const fn=index.declarations.get(call.expression?.referencedDeclaration),parent=index.parents.get(fn);
     if(fn?.nodeType!=='FunctionDefinition'||!index.nodes.includes(fn)||parent?.nodeType!=='ContractDefinition'||!fn.name||!fn.body)continue;
-    const range=index.nodeRange(fn),callRange=index.nodeRange(call.expression);
-    if(!range||!callRange||!index.nameRange(fn))continue;
+    const range=index.nodeRange(fn),callRange=index.nodeRange(call.expression),callNameRange=index.nameRange(call.expression);
+    if(!range||!callRange||!callNameRange||!index.nameRange(fn))continue;
     const state=sourceState(index,fn,call);
-    if(!state.arguments.length&&state.initialStorage==='default'){reasons.push('resolved function '+parent.name+'.'+fn.name+' has no eligible source-backed decoration state');continue;}
+    if(!hasSourceState(state)){reasons.push('resolved function '+parent.name+'.'+fn.name+' has no eligible source-backed decoration state');continue;}
     const end=language.offset(text,callRange.end),whole=index.nodeRange(call);
     if(!whole)continue;
     const opening=tokens(text.slice(end,language.offset(text,whole.end))).find(t=>t.kind!=='comment');
     if(opening?.text!=='(')continue;
     const signature=fn.name+'('+fn.parameters.parameters.map(p=>p.typeDescriptions.typeString).join(',')+')';
-    return {fn,parent,signature,point:callRange.start,signaturePoint:language.position(text,end+opening.end)};
+    return {fn,parent,signature,point:callNameRange.start,signaturePoint:language.position(text,end+opening.end)};
   }
   throw Object.assign(new Error('Unmet positive-call prerequisites: '+(reasons.join('; ')||'no resolved same-source implemented contract function call')),{code:'UNMET_FUNCTIONAL_PREREQUISITES'});
 }
@@ -137,15 +138,15 @@ function sourceLinkedResult(index,text,file,options){
   const fn=matches[0],origin=index.origins.get(fn);
   const call=index.nodes.find(n=>{
     if(n.nodeType!=='FunctionCall'||n.expression?.referencedDeclaration!==fn.id)return false;
-    const state=sourceState(index,fn,n);return state.arguments.length||state.initialStorage!=='default';
+    const state=sourceState(index,fn,n);return hasSourceState(state);
   });
   const state=sourceState(index,fn,call);
   assert.equal(origin?.text,text,'Counterexample source text must match parsed index');
   if(origin.uri)assert.equal(origin.uri,pathToFileURL(file).href,'Counterexample source path must match parsed index');
-  assert.ok(state.arguments.length||state.initialStorage!=='default','No eligible source-backed counterexample state');
+  assert.ok(hasSourceState(state),'No eligible source-backed counterexample state');
   // Use the supported uncertified transport envelope, without inventing a
   // certificate, axioms, or execution outcome. No direct verifier ran either.
-  const counterexample={kind:'model-state',certified:false,goalKind:'fmlValid',...state,
+  const counterexample={kind:'model-state',certified:false,goalKind:'fmlValid',arguments:state.arguments,initialStorage:state.initialStorage,
     transaction:{msgSender:'0',selfAddress:'0',msgValue:'0',timestamp:'0',ext:[]},
     initialLedger:[],initialBalance:'0',
     lines:['INJECTED backend transport test; argument/storage literals and declaration defaults only, not a verifier result',
@@ -192,7 +193,7 @@ async function run({prepared=false,only}={}){
         }}
       };
     }
-    // Only Lean work is replaced. Real solc, indexing, project snapshots,
+    // Backend verification work is replaced. Real solc, indexing, project snapshots,
     // fingerprinting, validation, publication and JSON-RPC stay on the path.
     server.service.testing.verify=async task=>{
       backendCalls++;const doc=server.service.docs.get(pathToFileURL(task.source).href);

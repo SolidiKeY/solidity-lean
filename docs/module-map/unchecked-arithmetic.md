@@ -63,6 +63,8 @@
 | `Semantics/ExecutionObservation.lean` | Lossless intrinsic results, preserving exhaustion separately from divergence. |
 | `Correctness/Lowering/Total/ExecutionObservation.lean` | Actual-execution exports; `Matches`, `SimulatesAt`, `simulatesAt_iff` and `contractV2_iff_observed` transport the complete frozen V2 obligations without discharging them. |
 | `Examples/Lowering/Total/ExecutionObservation.lean` | Empty-program timeout/success, revert payload fidelity and actual intrinsic exhaustion. |
+| `Examples/Lowering/Total/ExecutionObservation/FlagPipelineReceipt.lean` | Actual lowering, elaboration and placement receipt for `flag = true` from `elabKernelTotal`, with the original checker state. |
+| `Examples/Lowering/Total/ExecutionObservation/FlagStaticErasure.lean` | Static-frame counterexample to the proposed full-domain annotation contract for every annotation of the exact `flag = true` decode. |
 | `Examples/Lowering/Total/FullDomain.lean` | Frozen decoder refusal-boundary regressions for callee requests, return slots, unchecked/overflow caller scopes, checked blocks and missing function metadata, plus the frozen final relation’s refusal of exhaustion; no full-domain coverage claim. |
 | `Correctness/Lowering/Total/IntrinsicExhaustionSites` | Exact intrinsic exhaustion producer conditions and sequence, branch, call, finite-loop, receiver, and exact catch-data propagation. |
 | `Examples/Lowering/Total/IntrinsicExhaustionSites` | Delayed loop refusal, nonterminal zero horizon, and refused-prefix checks. |
@@ -286,6 +288,7 @@ correctness.
 | `Examples/Lowering/Total/SuccessfulStmt/Fuel.lean` | Checks for exact-result fuel transport, insufficient fuel, and local-context threading. |
 | `Correctness/Lowering/Total/Decode/SuccessfulStmt/Steps.lean` | One-step equations for Source statement inference. |
 | `Examples/Lowering/Total/SuccessfulStmt/Steps.lean` | Executable checks of Source inference and local-context threading. |
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlags.lean`, `Examples/Lowering/Total/Pipeline/Allocation/FlagAliases.lean` | Additive counter reservation for the standalone raw loop lowerer, safety above the reserved counter, exact agreement when the incoming counter already protects the names, and the actual `first00` caller alias regression. |
 | `Correctness/Lowering/Total/Pipeline/Allocation.lean` | Exact logical fresh-capture and memo entry/exit state transitions, retaining locals and memo. |
 | `Examples/Lowering/Total/Pipeline/Allocation.lean` | Memo rewind, first-call insertion and caller high-water restoration checks. |
 | `Examples/Lowering/Total/BoundaryV2.lean` | Kernel successful-pipeline alias witness under elabKernelTotal, executable control, and refutation of the frozen stage-1 allocation contract at any decoder. |
