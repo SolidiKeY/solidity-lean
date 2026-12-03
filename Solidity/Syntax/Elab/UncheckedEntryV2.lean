@@ -374,17 +374,17 @@ def wrappingSignedPower {C : Contract} {Γ : Ctx} (n : Nat) (a : Val C Γ .int) 
   signedWord n (.ternary (Val.powerNegative a b)
     (.binop .subW rfl rfl (.simple (.lit 0 (by decide))) power) power)
 
-/-- Repair only a typed root operation; operands and their evaluation order are retained. -/
+/-- Wrap ring operands recursively; leave conversions and power helpers opaque. -/
 private def rootValue {Γ : Ctx} (n : Nat) : {p : PrimTy} → Val C Γ p → Val C Γ p
-  | _, .binop .add h hq a b => hq ▸ (wrappingValue n .add _ a b).getD (.binop .add h rfl a b)
-  | _, .binop .sub h hq a b => hq ▸ (wrappingValue n .sub _ a b).getD (.binop .sub h rfl a b)
-  | _, .binop .mul h hq a b => hq ▸ (wrappingValue n .mul _ a b).getD (.binop .mul h rfl a b)
+  | _, .binop .add h hq a b => hq ▸ (wrappingValue n .add _ (rootValue n a) (rootValue n b)).getD (.binop .add h rfl a b)
+  | _, .binop .sub h hq a b => hq ▸ (wrappingValue n .sub _ (rootValue n a) (rootValue n b)).getD (.binop .sub h rfl a b)
+  | _, .binop .mul h hq a b => hq ▸ (wrappingValue n .mul _ (rootValue n a) (rootValue n b)).getD (.binop .mul h rfl a b)
   | _, .binop (p := .uint) .pow _ hq a b => hq ▸ lowWord n (.binop .powW rfl rfl a b)
   | .int, .ternary (.ternary (.binop .and _ _ (.binop (p := .int) .lt _ _ a _)
       (.binop (p := .uint) .eqB _ _ (.binop (p := .uint) .mod _ _ b _) _)) _ _) _ _ => wrappingSignedPower n a b
   | _, v => v
 
-/-- Keep every statement and guard; change only a write or declaration's root arithmetic value. -/
+/-- Keep every statement and guard; change only a write or declaration's arithmetic value. -/
 def mapAssignment (n : Nat) : SStmt C → SStmt C
   | ⟨Γ, _, .declLocal p x (some v)⟩ => .of Γ (.declLocal p x (some (rootValue C n v)))
   | ⟨Γ, _, .assignLocal i v⟩ => .of Γ (.assignLocal i (rootValue C n v))
@@ -427,12 +427,12 @@ private def entryStmt (s : RawStmt) : ElabM (SProg C) :=
     else do
       let Γ ← ctx
       let n := widthIn C Γ r
-      -- Narrow ring nodes already have legacy captures; no helper arithmetic occurs here.
+      -- Reuse narrow captures and retain wide trees; no helper arithmetic occurs here.
       let uniform := !r.any fun e => match e with
         | .name _ | .num _ => false
         | .binop op .. => !(op matches .add | .sub | .mul) || widthIn C Γ e != n
         | _ => true
-      if n < 256 && uniform then assignmentMapped C r (Solidity.elabStmtP C s)
+      if uniform then assignmentMapped C r (Solidity.elabStmtP C s)
       else elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
   | _ => elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
 

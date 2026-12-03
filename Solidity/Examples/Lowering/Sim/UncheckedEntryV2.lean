@@ -3,7 +3,6 @@ import Solidity.Semantics.RunFuel
 
 namespace Solidity.Examples.Lowering.Sim.UncheckedEntryV2
 open Solidity.UncheckedEntryV2
-
 -- The additive map reuses the actual legacy capture action, including all errors.
 example [FreshNames] (C : Contract) (e : RawExpr) :
     captureMapped (fun _ _ v => v) true (narrowCapture C e) = narrowCapture C e :=
@@ -55,7 +54,6 @@ example [FreshNames] (C : Contract) (kind : RawExpr → ElabM AbiKind)
     abiEncodeNestedWithLayout? C kind mem (fun _ _ _ ss => emit ss) args marks sel =
       abiEncodeNested? C kind mem emit args marks sel :=
   abiEncodeNestedWithLayout_default C kind mem emit args marks sel
-
 -- Complete default action: return/error and both state layers, without input restrictions.
 example [FreshNames] (C : Contract) (rc : ElabRec C) (e : RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
@@ -64,7 +62,6 @@ example [FreshNames] (C : Contract) (rc : ElabRec C) (e : RawExpr)
   rw [hoistWithCaptures_default]
 private def arithmetic : RawExpr := .binop .add (.name "a") (.name "b")
 private def assignment : RawStmt := .assign (.name "z") arithmetic
-
 -- These are kernel checks of the entry prepass, not producer simulations.
 example : prepareEntry false [assignment] = [assignment] := prepareEntry_checked _
 example : prepareEntry true [assignment] =
@@ -121,6 +118,7 @@ private def literalAssignment : RawStmt := .assign (.name "z") (.binop .add (.na
 private def declaration : RawStmt := .decl (.named "int8") "w" (some arithmetic)
 private def powerAssignment : RawStmt := .assign (.name "z") (.binop .pow (.name "a") (.num 2))
 private def nestedAssignment : RawStmt := .assign (.name "z") (.binop .mul arithmetic (.name "b"))
+#guard capturePair 256 [nestedAssignment]
 #guard [false, true].all fun v => match captureState v 8 [nestedAssignment] true "se1" with
   | .ok 1 => true | _ => false
 #guard [[literalAssignment], [declaration], [powerAssignment],
@@ -193,6 +191,8 @@ private def compound (op : BinOp) (expected : Int) : List RawStmt :=
 #guard (match execute true .int 8 127 1 [.checked .checking [nestedAssignment]] with
   | .ok (some .panic) => true | _ => false)
 #guard succeeds (execute true .int 256 (2^255-1) 1 [assignment, expectZ (-(2^255))])
+#guard succeeds (execute true .int 256 (2^255-1) 1 [.assign (.name "z") (.binop .mul arithmetic (.num 0)), expectZ 0] [] {} true)
+#guard succeeds (execute true .uint 256 0 1 [.assign (.name "z") (.binop .add (.binop .sub (.name "a") (.name "b")) (.name "b")), expectZ 0] [] {} true)
 #guard succeeds (execute true .int 8 127 1 [assignment, expectZ (-128)] [] {} false (some 256))
 #guard [false, true].all fun v => match captureState v 256 [.decl (.named "int256") "w" (some (.binop .pow (.num 2) (.num 255)))] with | .error e => e == "a uint where a int is expected" | _ => false
 #guard [PrimTy.int, .uint].all fun p => succeeds (execute true p 8 16 0 [powerAssignment, expectZ 0] [] {} true)
