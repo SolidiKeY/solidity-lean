@@ -319,4 +319,38 @@ theorem tupleDecode_cut_agree (μ : Call → ElabScope → α) (a : α)
   apply tupleDecode_rest_out C sc s d ts (toString v) rest selected
   cases s <;> exact produced
 
+/-- The discardability query used by custom-error preprocessing reads the
+initial context without changing either state layer. This supports indexing
+successive preprocessing facts by one initial context. -/
+theorem canDiscardArg_preserves (e : RawExpr) (sc : ElabScope)
+    (st st' : ECtx × Nat) (memo memo' : CallMemo) (b : Bool)
+    (run : canDiscardArg C e sc st memo = .ok ((b, st'), memo')) :
+    st' = st ∧ memo' = memo := by
+  cases hp : e.isPure
+  · simp [canDiscardArg, hp] at run
+    cases run
+    exact ⟨rfl, rfl⟩
+  · simp only [canDiscardArg, hp, if_true, pure_bind] at run
+    simp only [nctx, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind,
+      ReaderT.pure, StateT.pure, MonadState.get, getThe, MonadStateOf.get, liftM, MonadLiftT.monadLift,
+      MonadLift.monadLift, StateT.get,
+      Except.bind, Except.pure] at run
+    cases hs : synth C st.1.toNCtx e with
+    | error err =>
+      simp only [hs] at run
+      cases run
+      exact ⟨rfl, rfl⟩
+    | ok expr =>
+      simp only [hs] at run
+      cases hv : expr.toVal? with
+      | none =>
+        simp only [hv] at run
+        cases run
+        exact ⟨rfl, rfl⟩
+      | some val =>
+        rcases val with ⟨p, v⟩
+        simp only [hv] at run
+        cases run
+        exact ⟨rfl, rfl⟩
+
 end Solidity.ElabAgree.StmtConditional
