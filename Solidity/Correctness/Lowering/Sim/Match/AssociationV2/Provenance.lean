@@ -532,6 +532,14 @@ private theorem selected_header_lookup (funs : List (Name × FunDecl))
   obtain ⟨hi, _, _⟩ := List.findIdx?_eq_some_iff_getElem.mp h
   simp only [List.getElem?_eq_getElem hi, Option.map_some, Option.getD_some]
 
+/-- The fresh recursive branch excludes constructors and records recursion. -/
+private theorem fresh_recursive_branch (ctor recursive : Bool)
+    (h : (!ctor && recursive) = true) : ctor = false ∧ recursive = true := by
+  cases hc : ctor with
+  | false =>
+    exact ⟨rfl, by simpa only [hc, Bool.not_false, Bool.true_and] using h⟩
+  | true => simp only [hc, Bool.not_true, Bool.false_and, Bool.false_eq_true] at h
+
 /-- One traversal retains lowering computation and actual header selection.
 The public input-link theorem below remains its unchanged first projection. -/
 private theorem core_event_provenance
@@ -608,13 +616,7 @@ private theorem core_event_provenance
               rename_i hrec
               have hrec' : (!ctor && isRecursiveC C f) = true := by
                 simpa only [recursive, hsite, Option.isSome, Bool.false_or] using hrec
-              have hctor : ctor = false := by
-                cases hc : ctor with
-                | false => rfl
-                | true =>
-                  simp only [hc, Bool.not_true, Bool.false_and, Bool.false_eq_true] at hrec'
-              have hRecursive : isRecursiveC C f = true := by
-                simpa only [hctor, Bool.not_false, Bool.true_and] using hrec'
+              obtain ⟨hctor, hRecursive⟩ := fresh_recursive_branch ctor (isRecursiveC C f) hrec'
               have hNoFrame : sc.recs.find? (·.name == f) = none := by
                 simpa only [site, hctor, Bool.false_eq_true, ↓reduceIte, recs] using hsite
               obtain ⟨index, hlookup, hdecl⟩ := hSelected hctor
