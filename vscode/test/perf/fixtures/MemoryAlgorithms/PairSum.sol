@@ -21,4 +21,7 @@ contract PairSum {
     }
     return found;
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfHasPair(uint[] memory xs, uint t) public pure returns (bool) { return hasPair(xs, t); }
 }

@@ -12,3 +12,10 @@ contract IntegerOverflowMinimal {
     unchecked { count -= input; }
   }
 }
+
+// Preparatory editor caller only; original contract and specifications remain above.
+contract IntegerOverflowMinimalEditorCalls is IntegerOverflowMinimal {
+  function runForEditor(uint256 input) external {
+    run(input);
+  }
+}

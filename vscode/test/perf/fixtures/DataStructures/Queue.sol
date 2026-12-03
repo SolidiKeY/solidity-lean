@@ -41,4 +41,9 @@ contract Queue {
     int128 frontIndex = _begin;
     return _data[frontIndex];
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callPushBack(bytes32 value) external {
+    pushBack(value);
+  }
 }

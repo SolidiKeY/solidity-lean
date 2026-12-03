@@ -16,4 +16,7 @@ contract ArrayEquals {
     while (i < a.length && a[i] == b[i]) { i++; }
     return i == a.length;
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfEquals(uint[] memory a, uint[] memory b) public pure returns (bool) { return equals(a, b); }
 }

@@ -32,4 +32,7 @@ contract BubbleSort {
       if (noSwaps) { break; }
     }
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfSort(uint256[] memory xs) public pure returns (uint256[] memory) { bubbleSort(xs); return xs; }
 }

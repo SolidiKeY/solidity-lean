@@ -1,2 +1,3 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Base
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Rational

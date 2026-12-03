@@ -11,4 +11,9 @@ contract HexDigit {
     bytes16 HEX_DIGITS = "0123456789abcdef";
     return HEX_DIGITS[value & 0xf];
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callHexDigit(uint256 value) external pure returns (bytes1) {
+    return hexDigit(value);
+  }
 }

@@ -36,4 +36,7 @@ contract AccessControl {
     require(account == msg.sender);
     if (members[role][account]) { members[role][account] = false; }
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfHasRole(uint256 role, address account) public view returns (bool) { return hasRole(role, account); }
 }

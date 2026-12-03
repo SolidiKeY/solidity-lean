@@ -1,4 +1,32 @@
 import Solidity.Goals
+import Solidity.AuditData.RegenerationSound
+import Solidity.Automation.Summary.Sound
+import Solidity.Backend.CompilerEndpoint
+import Solidity.Backend.CompilerOptimized
+import Solidity.Backend.CompilerTotal
+import Solidity.Backend.CompilerTotalWide
+import Solidity.Backend.CompilerTotalWideStructural
+import Solidity.Backend.Payments.Headlines
+import Solidity.Calculus.RuleShapes
+import Solidity.Controls.OffPath
+import Solidity.Correctness.IntrinsicSession.Main
+import Solidity.Correctness.IntrinsicSession.Storage
+import Solidity.Correctness.Panic.Main
+import Solidity.Correctness.Panic.Provenance
+import Solidity.Dedup.Preserved
+import Solidity.Docs.ProseCalibrated
+import Solidity.Docs.ProseRatio
+import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedArtifact
+import Solidity.Goals.PanicRun
+import Solidity.Goals.PanicSource
+import Solidity.Hash.CompilerCorrect.Prefix
+import Solidity.LeanInventory.Sound
+import Solidity.Syntax.Elab.Lower
+import Solidity.Theorems
+import Solidity.TrustSurface.Closed
+import Solidity.Yul.Checks.Arithmetic
+import Solidity.Yul.Layout.Main
+import Solidity.Yul.Layout.Pilot
 
 /-! Temporary-environment controls for statement pinning. -/
 
