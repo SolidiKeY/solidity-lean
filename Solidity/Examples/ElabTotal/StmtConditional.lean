@@ -11,7 +11,6 @@ local macro "finish_run" "[" hs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
     withReader, withTheReader, MonadWithReaderOf.withReader,
     liftM, MonadLift.monadLift, MonadLiftT.monadLift, StateT.lift,
     Except.bind, Except.pure, List.append_nil, $hs,*])
-
 /-- Numeric final assignment preserves complete results even under a zero cut. -/
 example (k : Knot Call (Call.Res C)) (lhs : RawExpr) (n : Nat)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
@@ -20,21 +19,26 @@ example (k : Knot Call (Call.Res C)) (lhs : RawExpr) (n : Nat)
         (.assign lhs (.num n)) sc st memo :=
   congrArg (fun action : ElabM (SProg C) => action sc st memo)
     (nonCall_assign_independent C _ _ lhs (.num n) rfl)
-
+/-- The actual closed final field preserves numeric assignments under a zero cut. -/
+example (k : Knot Call (Call.Res C)) (lhs : RawExpr) (n : Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (callBodyRec C k).elabStmt1 (.assign lhs (.num n)) sc st memo =
+      (callBodyRec C (cut (fun _ _ => (0 : Nat)) 0 k)).elabStmt1 (.assign lhs (.num n)) sc st memo := by
+  simp only [statementFinal_eq]
+  exact congrArg (fun action : ElabM (SProg C) => action sc st memo)
+    (nonCall_assign_independent C _ _ lhs (.num n) rfl)
 /-- Literal assignment targets refuse before callbacks at every full initial state. -/
 example (k : Knot Call (Call.Res C)) (args : List RawExpr) (rhs : RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     knotF C k (.stmt (.assign (.call "#array" args) rhs)) sc st memo =
       .error "an inline array literal is not an assignment or delete target" :=
   literalTarget_refusal C k _ (.assign args rhs) sc st memo
-
 /-- Even a zero cut preserves the literal-target refusal at every complete initial state. -/
 example (k : Knot Call (Call.Res C)) (args : List RawExpr) (rhs : RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     knotF C k (.stmt (.assign (.call "#array" args) rhs)) sc st memo =
       knotF C (cut (fun _ _ => (0 : Nat)) 0 k) (.stmt (.assign (.call "#array" args) rhs)) sc st memo :=
   literalTarget_cut_agree C (fun _ _ => (0 : Nat)) 0 k _ (.assign args rhs) sc st memo
-
 /-- Selected empty decoder suffix: one fresh name, unchanged context/memo, no admitted callbacks. -/
 example (k : Knot Call (Call.Res C)) (sc : ElabScope)
     (builtin : sc.funs.all (·.1 != "abi.decode") = true)
@@ -51,7 +55,6 @@ example (k : Knot Call (Call.Res C)) (sc : ElabScope)
       simp only [d, RawExpr.isSliceView] at reached
       cases reached)
   exact h.symm.trans (by rfl)
-
 /-- A false effects guard allocates nothing even when the cut admits no callbacks. -/
 example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     hoistWith C (callBodyRec C (cut (fun _ _ => (0 : Nat)) 0 k))
@@ -68,7 +71,6 @@ example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo :
   simp -zeta [leaf, RawExpr.foldConst, RawExpr.constRat?, hasNarrow,
     checkedNarrow?, powerDataNeeded, RawExpr.any, RawExpr.hasCall, RawExpr.hasIncDec]
   rfl
-
 /-- The real block entry preserves a first-callback refusal without a tail decrease. -/
 example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res C))
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (s t : RawStmt) (err : String)
@@ -82,7 +84,6 @@ example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res
     | tail run _ => simp [failed] at run)
   rw [← h, knotF_block C k [s, t] sc st memo]
   finish_run [failed]
-
 /-- Unchecked increment reaches wrapping arithmetic and restores locals, retaining counter/memo. -/
 example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res C))
     (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo) (x : String) (P : SProg C)

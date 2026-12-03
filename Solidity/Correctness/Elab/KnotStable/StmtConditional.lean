@@ -10,13 +10,17 @@ namespace Solidity.ElabAgree.StmtConditional
 
 open Semantics ElabV2
 variable (C : Contract) [FreshNames]
+/-- The production final field satisfies its closed direct-recursion equation. -/
+theorem statementFinal_eq (k : Knot Call (Call.Res C)) (s : RawStmt) :
+    (callBodyRec C k).elabStmt1 s = elabStmt1With C (callBodyRec C k) s := by
+  dsimp only [callBodyRec, elabRecWithCallbacks, elabRecWithProducers]
+  conv => lhs; rw [elabStmt1ClosedWith_eq]
 /-- Final non-call assignments execute independently of every callback record field. -/
 theorem nonCall_assign_independent (rc rc' : ElabRec C) (lhs rhs : RawExpr)
     (notCall : (rhs matches .call ..) = false) :
     elabStmt1With C rc (.assign lhs rhs) = elabStmt1With C rc' (.assign lhs rhs) := by
   cases rhs <;> simp only [Bool.true_eq_false] at notCall
   all_goals rfl
-
 /-- The four production target refusals, before any preprocessing callback. -/
 inductive LiteralTarget : RawStmt → Prop where
   | assign (as : List RawExpr) (r : RawExpr) :
@@ -26,7 +30,6 @@ inductive LiteralTarget : RawStmt → Prop where
   | incDec (op : IncDec) (as : List RawExpr) :
       LiteralTarget (.incDec op (.call "#array" as))
   | delete (as : List RawExpr) : LiteralTarget (.delete (.call "#array" as))
-
 /-- Literal targets refuse at every full initial state, without callback decreases. -/
 theorem literalTarget_refusal (k : Knot Call (Call.Res C)) (s : RawStmt)
     (target : LiteralTarget s) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
@@ -51,7 +54,6 @@ theorem bind_agree_at {β γ : Type} (sc : ElabScope) (st : ECtx × Nat) (memo :
 
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
-
 /-- Actual literal-target refusals agree without admitting any callback. -/
 theorem literalTarget_cut_agree (μ : Call → ElabScope → α) (level : α)
     (k : Knot Call (Call.Res C)) (s : RawStmt) (target : LiteralTarget s)
@@ -68,7 +70,6 @@ theorem callback_cut_agree (μ : Call → ElabScope → α) (a : α)
     Agree sc (k i) (cut μ a k i) := by
   intro st memo
   simp only [cut, if_pos callbackDecrease]; rfl
-
 /-- A block reaches its tail only after the actual full-knot head succeeds. -/
 inductive BlockSite (k : Knot Call (Call.Res C)) (sc : ElabScope) :
     (ECtx × Nat) → CallMemo → List RawStmt → RawStmt → Prop where
@@ -76,7 +77,6 @@ inductive BlockSite (k : Knot Call (Call.Res C)) (sc : ElabScope) :
   | tail {st memo s ss t P mid mm}
       (run : k (.stmt s) sc st memo = .ok ((P, mid), mm))
       (next : BlockSite k sc mid mm ss t) : BlockSite k sc st memo (s :: ss) t
-
 /-- Cut transport requires decreases only for callbacks actually reached by the block. -/
 theorem block_cut_agree_at (μ : Call → ElabScope → α) (level : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
@@ -94,7 +94,6 @@ theorem block_cut_agree_at (μ : Call → ElabScope → α) (level : α)
     intro P mid mm headRun
     apply bind_agree_at sc mid mm _ _ _ _ (ih mid mm (fun t reached => decrease t (.tail headRun reached)))
     intro Q final fm tailRun; rfl
-
 /-- Actual block entry agreement includes reader, local restoration, counter, memo and refusals. -/
 theorem knotF_block_cut_agree_at (μ : Call → ElabScope → α) (level : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
