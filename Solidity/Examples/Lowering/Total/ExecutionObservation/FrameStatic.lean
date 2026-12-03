@@ -3,7 +3,7 @@ import Solidity.Semantics.FrameExecution.Assignment
 import Solidity.Semantics.Transient
 import Solidity.Semantics.ContractWorld
 
-namespace Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStaticControls
+namespace Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
 
 open Solidity.Correctness.Lowering.Total
 
@@ -72,4 +72,4 @@ theorem location_failure_before_write (σ : State flagRequest.contract []) :
       (σ.push (t := .alias (.array (.prim .bool))) none) = .error .revert :=
   FrameExecution.assign_static_location_error _ _ _ _ .revert rfl rfl
 
-end Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStaticControls
+end Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
