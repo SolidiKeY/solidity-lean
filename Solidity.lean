@@ -3897,6 +3897,7 @@ import Solidity.Semantics.EntryReturn
 import Solidity.Semantics.ExecutionObservation
 import Solidity.Semantics.ExternalReturnBytes
 import Solidity.Semantics.ExternalTryWitness
+import Solidity.Semantics.FrameExecution.Assignment
 import Solidity.Semantics.Heap
 import Solidity.Semantics.IntrinsicStorage.Layout
 import Solidity.Semantics.IntrinsicStorage.Preimages.Calls
