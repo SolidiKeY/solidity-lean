@@ -596,7 +596,7 @@ private structure QueryState (env : Environment) where
 private def rememberInference (env : Environment) (task : Task) :
     StateM (QueryState env) Unit := do
   let state ← get
-  if state.typeCount ≥ 256 then return
+  if state.typeCount ≥ 4096 then return
   let key := close task.locals (erase task.expression)
   if (findInference env key (state.types.getD (hash key) [])).isSome then return
   let entry : InferEntry env := ⟨key, inferClosed env key, rfl⟩
@@ -1008,7 +1008,7 @@ private def find (env : Environment) (fuel : Nat) (task : Task) :
     else find env fuel task rest
 private def save (env : Environment) (fuel : Nat) (task : Task)
     (value : Counted env fuel task) (cache : Cache env) : Cache env :=
-  let base : Cache env := if cache.count < 128 then cache else {}
+  let base : Cache env := if cache.count < 4096 then cache else {}
   let key := taskHash task
   ⟨base.entries.insert key (⟨fuel, task, value.val, value.property⟩ ::
     base.entries.getD key []), base.count + 1⟩
