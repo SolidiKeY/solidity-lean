@@ -81,11 +81,19 @@ def atomic_write(path, want):
 
 # Conflict repair must happen before the unchanged classifier reads the tree.
 # Obtain the header from the single Lean codec, not a second Python copy.
+def certificate_project():
+    # Standalone roots/classifier fixtures have no certificate to refresh. A
+    # tracked certificate still identifies the real project if its file was
+    # deleted locally: missing support must then fail, never silently skip.
+    return pathlib.Path("lakefile.toml").is_file() or bool(subprocess.run(
+        ["git", "ls-files", "--", "Solidity/Controls/ImportClosure.lean"],
+        capture_output=True, text=True, check=True).stdout.strip())
+
 def prepare_fingerprint():
     if sys.argv[1:2] in (["--check"], ["--certificate-check"]): return None
     sparse = subprocess.run(["git", "config", "--bool", "core.sparseCheckout"],
                             capture_output=True, text=True).stdout.strip() == "true"
-    if sparse or not pathlib.Path("Solidity").is_dir(): return None
+    if sparse or not pathlib.Path("Solidity").is_dir() or not certificate_project(): return None
     path = pathlib.Path("Solidity/Controls/ImportFingerprint.lean")
     original = path.read_text() if path.exists() else None
     result = subprocess.run(["lean", "--run", "Solidity/Controls/ImportMetadata.lean", "--header"],
@@ -107,7 +115,7 @@ def main():
     if check and args: raise ValueError("--check takes no modules")
     sparse = subprocess.run(["git", "config", "--bool", "core.sparseCheckout"],
                             capture_output=True, text=True).stdout.strip() == "true"
-    if certificate_check and (sparse or not pathlib.Path("Solidity").is_dir()):
+    if certificate_check and (sparse or not pathlib.Path("Solidity").is_dir() or not certificate_project()):
         raise ValueError("complete import scan requires a complete Solidity checkout")
     # A root whose source directory is absent (a sparse checkout) is left alone.
     gen=[(r,modules(src,prefix,excluded,exact=(r == "SolidityExamples.lean")),header) for r,src,prefix,excluded,header in ROOTS
@@ -142,7 +150,7 @@ def main():
     # when the working fingerprint contains merge conflict markers.
     outputs = {root: render(header, mods) for root, mods, header in gen}
     fingerprint = "Solidity/Controls/ImportFingerprint.lean"
-    if (certificate_check or (not check and not sparse)) and any(r == "Solidity.lean" for r,_,_ in gen):
+    if (certificate_check or (not check and not sparse and certificate_project())) and any(r == "Solidity.lean" for r,_,_ in gen):
         with tempfile.TemporaryDirectory(prefix="register-certificate-") as directory:
             if not check:
                 for root, content in outputs.items():
