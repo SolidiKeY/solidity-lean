@@ -109,4 +109,33 @@ theorem capture_mem_head_correspondence (S : Source.Ctx) (L : List (String × ST
   rw [capture_mem_head C x R rows locals sc next memo hm] at run
   cases run
   exact ⟨rfl, rfl, rfl, rfl, input, infer_capture S L x σ (Syn.ident x).nodes.length⟩
+
+theorem capture_mem_head_success (x : String) (R : RefTy)
+    (rows : List (String × Nat)) (locals : ECtx)
+    (sc : ElabScope) (next : Nat) (memo : CallMemo)
+    {out locals' next' memo'}
+    (run : captureExpr C (.name x) sc (((x, .mem R rows) :: locals), next) memo =
+      .ok ((out, (locals', next')), memo')) :
+    out = ([], .name x) ∧ locals' = (x, .mem R rows) :: locals ∧
+      next' = next ∧ memo' = memo := by
+  cases hm : (Ty.ref R).mapFree with
+  | true =>
+    rw [capture_mem_head C x R rows locals sc next memo hm] at run
+    cases run
+    exact ⟨rfl, rfl, rfl, rfl⟩
+  | false =>
+    obtain ⟨same, outcome, _⟩ := captureExpr_success C (.name x) sc
+      ((x, .mem R rows) :: locals) next memo out locals' next' memo' run
+    have impossible {t}
+        (hs : synth C (ECtx.toNCtx ((x, .mem R rows) :: locals)) (.name x) = .ok t) :
+        False := by
+      rw [synth_mem_cons_refused C x R rows locals hm] at hs
+      cases hs
+    cases outcome with
+    | kept => exact ⟨rfl, rfl, rfl, same⟩
+    | scalar p v child fresh =>
+      obtain ⟨t, hs, _⟩ := child
+      exact (impossible hs).elim
+    | storage r path child fresh => exact (impossible child).elim
+    | memory r path child fresh => exact (impossible child).elim
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

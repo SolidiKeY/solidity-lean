@@ -1301,4 +1301,12 @@ example : RetainedContext [("a", .mem (.array .uint) referenceHeadRows)]
     (capture_mem_head C "a" (.array .uint) referenceHeadRows [] { funs := [] } 1 {} rfl)
   exact h.2.2.2.2
 
+
+example {out locals next memo}
+    (run : captureExpr C (.name "mv0") { funs := [] }
+      ([("mv0", .mem (.mapping .uint .uint) referenceHeadRows)], 1) {} =
+        .ok ((out, (locals, next)), memo)) :
+    out = ([], .name "mv0") ∧ locals = [("mv0", .mem (.mapping .uint .uint) referenceHeadRows)] ∧
+      next = 1 ∧ memo = {} :=
+  capture_mem_head_success C "mv0" (.mapping .uint .uint) referenceHeadRows [] { funs := [] } 1 {} run
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
