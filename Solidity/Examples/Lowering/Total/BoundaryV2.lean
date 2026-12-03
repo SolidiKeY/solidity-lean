@@ -399,4 +399,282 @@ theorem candidate_contract_impossible (hk : Solidity.Goals.elabKernelTotal)
     ¬ LowerLoopsCorrectContract loopBoundaryStage1 loopBoundaryStage1.reference decode :=
   fun h => candidate_coverage_impossible hk decode h.2.1
 
+namespace Reserved
+
+/-- The reserved raw witness; the legacy witness above remains unchanged. -/
+def lowered : List RawStmt :=
+  [.block [RawStmt.declBool "first1" true,
+    .loop {} (.binop .or (.name "first1") (.bool false))
+      [RawStmt.setBool "first1" false]]]
+
+def flagProgram : SProg contract :=
+  [.of (ECtx.toNCtx caller)
+    (.declLocal .bool (Var.ofName "first1") (some (.simple (.bool true))))]
+
+/-- Under the authorized kernel equation hypothesis, the actual declaration
+producer accepts the flag beside the aliased caller. The complete pipeline
+receipt below composes this step with the generated loop. -/
+theorem flag_run (hk : Solidity.Goals.elabKernelTotal) :
+    (((elabStmtP contract (RawStmt.declBool "first1" true)).run
+      { funs := [], top := false }).run (caller, 2)).run {} =
+      .ok ((flagProgram, (("first1", .val .bool) :: caller, 2)), {}) := by
+  have hp : elabStmtP contract = elabStmtPWith contract (elabRec contract ()) :=
+    (hk.1 contract).1.2.2.1
+  rw [hp]
+  conv => lhs; whnf
+  simp only [RawStmt.mapExprsM, Option.mapM, fnPure_other]
+  conv => lhs; whnf
+  simp only [bytesStmt, RawStmt.mapExprsM, Option.mapM, bytesPure_other]
+  conv => lhs; whnf
+  simp only [RawStmt.exprs, Option.toList, List.map_cons, List.map_nil,
+    List.forIn_cons, List.forIn_nil, Bool.false_eq_true, if_false, narrowWholeUse?_other]
+  conv => lhs; whnf
+  simp only [narrowPure_other]
+  conv => lhs; whnf
+  rw [(hk.1 contract).1.2.2.2.1]
+  unfold elabStmt1With
+  dsimp only
+  rw [bool_decl_type]
+  dsimp only [ElabM.lift, StateT.lift, ReaderT.run, StateT.run, Bind.bind,
+    ReaderT.bind, StateT.bind, Pure.pure, ReaderT.pure, StateT.pure, Except.bind, Except.pure]
+  simp only [Option.mapM, checkIn, bool_checked, bool_rows]
+  conv => lhs; whnf
+  rfl
+
+open Solidity.Correctness.Lowering.Sim.Coverage.BooleanReceipt
+
+def flagLocals : ECtx := ("first1", .val .bool) :: caller
+
+def setFlagProgram : SProg contract :=
+  [.of (ECtx.toNCtx flagLocals) (.assignLocal .here (.simple (.bool false)))]
+
+private theorem synth_flag : synth contract (ECtx.toNCtx flagLocals) (.name "first1") =
+    .ok (.val .bool (.simple (.local .here))) := by
+  rw [synth]
+  rfl
+
+private theorem narrow_flag (sc : ElabScope) (k : Nat) (memo : CallMemo) :
+    narrowPost contract (.name "first1") (.bool false) sc (flagLocals, k) memo =
+      .ok (([], (flagLocals, k)), memo) := rfl
+
+/-- The loop's actual flag write also succeeds in the aliased intrinsic context. -/
+theorem set_flag_run (hk : Solidity.Goals.elabKernelTotal) :
+    elabStmtP contract (RawStmt.setBool "first1" false)
+      { funs := [], top := false } (flagLocals, 2) {} =
+      .ok ((setFlagProgram, (flagLocals, 2)), {}) := by
+  have hp : elabStmtP contract = elabStmtPWith contract (elabRec contract ()) :=
+    (hk.1 contract).1.2.2.1
+  have ha : (elabRec contract ()).hoistAssign (.name "first1") (.bool false) =
+      pure ([], .assign (.name "first1") (.bool false)) :=
+    kernel_hoist_assign_bool hk contract "first1" false
+  rw [hp]
+  conv => lhs; whnf
+  simp only [RawStmt.mapExprsM, fnPure_other]
+  conv => lhs; whnf
+  simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_other]
+  conv => lhs; whnf
+  simp only [RawStmt.exprs, List.map_cons, List.map_nil, List.forIn_cons, List.forIn_nil,
+    Bool.false_eq_true, if_false, narrowWholeUse?_other, narrowWholeUse?_name]
+  conv => lhs; whnf
+  simp only [narrowPure_other]
+  conv => lhs; whnf
+  rw [(hk.1 contract).1.2.2.2.2.1]
+  unfold hoistStmtWith
+  dsimp only
+  rw [ha]
+  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind, Pure.pure,
+    ReaderT.pure, StateT.pure, Except.pure]
+  rw [nctx_run]
+  conv => lhs; whnf
+  dsimp only
+  rw [(hk.1 contract).1.2.2.2.1]
+  unfold elabStmt1With
+  dsimp only
+  conv => lhs; whnf
+  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+  rw [narrow_flag]
+  dsimp only
+  unfold synthM
+  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, Except.bind]
+  rw [nctx_run]
+  dsimp only
+  rw [synth_flag]
+  dsimp only [ElabM.lift, StateT.lift, Bind.bind, ReaderT.bind, StateT.bind,
+    Pure.pure, ReaderT.pure, StateT.pure, Except.bind, Except.pure]
+  simp only [checkIn, check_bool]
+  rfl
+
+def condition : RawExpr := .binop .or (.name "first1") (.bool false)
+def conditionValue : Val contract [.val .bool, .val .bool] .bool :=
+  .binop .or rfl rfl (.simple (.local .here)) (.simple (.bool false))
+
+private theorem condition_not_constant : condition.constRat? = none := by
+  unfold condition
+  rw [RawExpr.constRat?, RawExpr.constRat?]
+  all_goals first | rfl | simp
+
+private theorem flag_not_literal : (RawExpr.name "first1").isLit = false := by
+  rw [RawExpr.isLit]
+  all_goals first | rfl | simp
+
+private theorem check_flag : check contract (ECtx.toNCtx flagLocals) .bool (.name "first1") =
+    .ok (.simple (.local .here)) := by
+  rw [check, checkVia, synth_flag]
+  all_goals first | rfl | simp
+
+private theorem check_condition : check contract (ECtx.toNCtx flagLocals)
+    .bool condition = .ok conditionValue := by
+  have hc := condition_not_constant
+  dsimp only [condition] at hc
+  unfold condition
+  rw [check, hc]
+  simp only [flag_not_literal, Bool.false_and, Bool.false_eq_true, if_false]
+  rw [checkVia, synth, hc]
+  simp only [flag_not_literal, Bool.false_eq_true, if_false]
+  rw [synth_flag]
+  dsimp only
+  conv => lhs; whnf
+  simp only [synth_bool]
+  conv => lhs; whnf
+  dsimp only [Bind.bind, Except.bind, Pure.pure, Except.pure, TExpr.toVal?, BinOp.accepts, BinOp.ret]
+  rw [check_flag, check_bool]
+  rfl
+  all_goals simp
+
+private theorem bool_any (f : RawExpr → Bool) :
+    RawExpr.any f (.bool false) = f (.bool false) := by
+  rw [RawExpr.any]
+  all_goals first | rfl | simp
+
+private theorem condition_hoist (hk : Solidity.Goals.elabKernelTotal) :
+    hoist contract condition { funs := [], top := false } (flagLocals, 2) {} =
+      .ok ((([], condition), (flagLocals, 2)), {}) := by
+  have hh : hoist contract = hoistWith contract (elabRec contract ()) :=
+    (hk.1 contract).1.2.2.2.2.2
+  have hf : condition.foldConst = pure condition := by
+    unfold RawExpr.foldConst
+    rw [condition_not_constant]
+  have hp : ((RawExpr.bool false).hasCall || (RawExpr.bool false).hasIncDec ||
+      hasNarrow contract flagLocals (.bool false) ||
+      powerDataNeeded contract { funs := [], top := false } flagLocals (.bool false)) = false := by
+    simp only [RawExpr.hasCall, RawExpr.hasIncDec, hasNarrow, powerDataNeeded, bool_any]
+    rfl
+  rw [hh]
+  unfold hoistWith
+  rw [hf]
+  conv => lhs; whnf
+  rw [hp]
+  rfl
+
+/-- Loop-condition processing succeeds without allocating a prelude. -/
+theorem condition_run (hk : Solidity.Goals.elabKernelTotal) :
+    loopExpr contract (ECtx.toNCtx flagLocals) .bool condition "condition"
+      { funs := [], top := false } (flagLocals, 2) {} =
+      .ok ((conditionValue, (flagLocals, 2)), {}) := by
+  unfold loopExpr loopExprWith
+  conv => lhs; whnf
+  rw [condition_hoist hk]
+  conv => lhs; whnf
+  rw [check_condition]
+  rfl
+
+open Solidity.Correctness.Lowering.Sim
+
+def bodyBlock : Blk contract [.val .bool, .val .bool] :=
+  ⟨_, .cons (.assignLocal .here (.simple (.bool false))) .nil⟩
+
+theorem body_placed : SProg.chain (ECtx.toNCtx flagLocals).names
+    (ECtx.toNCtx flagLocals).ctx setFlagProgram = .ok bodyBlock := rfl
+
+theorem body_run (hk : Solidity.Goals.elabKernelTotal) :
+    elabScope contract (ECtx.toNCtx flagLocals) [RawStmt.setBool "first1" false]
+      { funs := [], top := false } (flagLocals, 2) {} =
+      .ok ((bodyBlock, (flagLocals, 2)), {}) := by
+  apply CoverageBranch.actual_scope (C := contract)
+    (sc := { funs := [], top := false }) (Γ := ECtx.toNCtx flagLocals)
+    (entry := flagLocals) (k := 2)
+    (CoverageBranch.Children.cons (set_flag_run hk)
+      (CoverageBranch.Children.nil (flagLocals, 2) ({} : CallMemo)))
+  exact body_placed
+
+def loopProgram : SProg contract :=
+  [.of (ECtx.toNCtx flagLocals) (.loop .auto conditionValue bodyBlock.2)]
+
+private theorem loop_primitive (hk : Solidity.Goals.elabKernelTotal) :
+    elabStmt1 contract (.loop {} condition [RawStmt.setBool "first1" false])
+      { funs := [], top := false } (flagLocals, 2) {} =
+      .ok ((loopProgram, (flagLocals, 2)), {}) :=
+  CoverageControl.producer_loop_default_success contract hk _ _
+    { funs := [], top := false } (flagLocals, 2) (flagLocals, 2) (flagLocals, 2)
+    {} {} {} conditionValue bodyBlock (condition_run hk) (body_run hk)
+
+/-- Full preprocessing and elaboration of the generated loop. -/
+theorem loop_run (hk : Solidity.Goals.elabKernelTotal) :
+    elabStmtP contract (.loop {} condition [RawStmt.setBool "first1" false])
+      { funs := [], top := false } (flagLocals, 2) {} =
+      .ok ((loopProgram, (flagLocals, 2)), {}) := by
+  have hp : elabStmtP contract = elabStmtPWith contract (elabRec contract ()) :=
+    (hk.1 contract).1.2.2.1
+  have hg : (elabRec contract ()).elabStmt1
+      (.loop {} condition [RawStmt.setBool "first1" false])
+      { funs := [], top := false } (flagLocals, 2) {} =
+      .ok ((loopProgram, (flagLocals, 2)), {}) := loop_primitive hk
+  dsimp only [condition] at hg
+  rw [hp]
+  unfold condition
+  conv => lhs; whnf
+  simp only [RawStmt.mapExprsM, fnPure_binop, fnPure_other]
+  conv => lhs; whnf
+  simp only [bytesStmt, RawStmt.mapExprsM, bytesPure_binop, bytesPure_other]
+  conv => lhs; whnf
+  simp only [RawStmt.exprs, RawLoopSpec.exprs, Option.toList, List.flatMap_nil,
+    List.reverse_nil, List.nil_append, List.map_cons, List.map_nil,
+    List.forIn_cons, List.forIn_nil, Bool.false_eq_true, if_false,
+    narrowWholeUse?_binop, narrowWholeUse?_name, narrowWholeUse?_other]
+  conv => lhs; whnf
+  simp only [narrowPure_binop, narrowPure_other]
+  conv => lhs; whnf
+  dsimp only
+  simp only [List.reverse_nil]
+  rw [hg]
+  rfl
+
+def program : Blk contract [.val .bool] :=
+  ⟨[.val .bool, .val .bool],
+    .cons (.declLocal .bool (Var.ofName "first1") (some (.simple (.bool true))))
+      (.cons (.loop .auto conditionValue bodyBlock.2) .nil)⟩
+
+theorem program_placed : SProg.chain (ECtx.toNCtx caller).names
+    (ECtx.toNCtx caller).ctx (flagProgram ++ loopProgram) = .ok program := rfl
+
+private theorem block_run (hk : Solidity.Goals.elabKernelTotal) :
+    elabStmtP contract (.block [RawStmt.declBool "first1" true,
+      .loop {} condition [RawStmt.setBool "first1" false]]) scope (caller, 2) {} =
+      .ok ((flagProgram ++ loopProgram, (caller, 2)), {}) := by
+  have hp : elabStmtP contract = elabStmtPWith contract (elabRec contract ()) :=
+    (hk.1 contract).1.2.2.1
+  have hb : (elabRec contract ()).elabStmt1 (.block [RawStmt.declBool "first1" true,
+      .loop {} condition [RawStmt.setBool "first1" false]]) scope (caller, 2) {} =
+      .ok ((flagProgram ++ loopProgram, (caller, 2)), {}) := by
+    have h := CoverageBranch.actual_block (C := contract) hk (sc := scope)
+      (CoverageBranch.Children.cons (flag_run hk)
+        (CoverageBranch.Children.cons (loop_run hk)
+          (CoverageBranch.Children.nil (flagLocals, 2) ({} : CallMemo))))
+    simpa only [List.append_nil] using h
+  rw [hp]
+  conv => lhs; whnf
+  dsimp only
+  rw [hb]
+  rfl
+
+/-- Kernel-proved elaboration of the complete lowered output, with both state layers. -/
+theorem elaborated (hk : Solidity.Goals.elabKernelTotal) :
+    elabStmtsP contract lowered scope (caller, 2) {} =
+      .ok ((flagProgram ++ loopProgram, (caller, 2)), {}) := by
+  simpa only [List.append_nil] using CoverageBranch.actual_list
+    (CoverageBranch.Children.cons (block_run hk)
+      (CoverageBranch.Children.nil (caller, 2) ({} : CallMemo)))
+
+end Reserved
+
 end Solidity.Examples.Lowering.Total.BoundaryV2

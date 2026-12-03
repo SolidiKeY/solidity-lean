@@ -73,4 +73,67 @@ theorem lowerWithReservedFlags_agrees [FreshNames] (extra : List String)
       (((lowerLoops returnSlots input).run scope).run (locals, start)).run memo := by
   rw [lowerWithReservedFlags_run, nextIndex_unchanged _ _ protectedBelow]
 
+/-- The first-iteration allocation site in the actual loop pass, for an
+empty body and any condition. This is a run
+receipt, not a separately recorded list of generated names. -/
+theorem doWhile_empty_run [FreshNames] (rs : Option (List String)) (c : RawExpr)
+    (scope : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    lowerLoops rs [.doWhile {} [] c] scope (locals, counter) memo =
+      .ok (([.block [RawStmt.declBool (toString (Var.fresh "first" counter)) true,
+        .loop {} (.binop .or (.name (toString (Var.fresh "first" counter))) c)
+          [RawStmt.setBool (toString (Var.fresh "first" counter)) false]]],
+        (locals, counter + 1)), memo) := by
+  have nil : lowerList rs [] = pure ([], []) := by rw [lowerList.eq_def]
+  unfold lowerLoops
+  rw [lowerList.eq_def]
+  dsimp only
+  rw [lowerStmt.eq_def]
+  dsimp only
+  rw [lowerLoop.eq_def]
+  dsimp only
+  simp only [nil]
+  rfl
+
+/-- The other actual allocation site: an absent abrupt flag is allocated
+at the incoming counter. All reader, local and memo data are retained. -/
+theorem abrupt_flag_allocates [FreshNames] (k : Abrupt) (fl : Solidity.LoopFlags)
+    (scope : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (missing : (match k with | .brk => fl.brk | .cnt => fl.cnt | .ret => fl.ret) = none) :
+    ∃ fl', Solidity.LoopFlags.flag k fl scope (locals, counter) memo =
+      .ok (((toString (Var.fresh
+        (match k with | .brk => "brk" | .cnt => "cnt" | .ret => "ret") counter), fl'),
+        (locals, counter + 1)), memo) := by
+  cases k <;> rcases fl with ⟨b, c, r, i⟩ <;>
+    dsimp only at missing <;> subst_vars <;> exact ⟨_, rfl⟩
+
+/-- Counter reservation alone is not an induction invariant for arbitrary
+cached flags. The standalone pass initializes an empty cache; its recursive
+proof must preserve provenance of the flags placed there by the real sites. -/
+theorem cached_alias_obstruction :
+    Solidity.LoopFlags.flag .ret { ret := some "first00", inLoop := true }
+      ({ funs := [] } : ElabScope) ([], 1) {} =
+      .ok ((("first00", { ret := some "first00", inLoop := true }), ([], 1)), {}) ∧
+    FreshNames.parse "first00" = some ("first", 0) := by
+  constructor
+  · rfl
+  · decide +kernel
+
+/-- Separation attached to the real abrupt-flag allocation equation, with
+its exact one-step counter interval. Cached flags require the separate
+recursive invariant exhibited by `cached_alias_obstruction`. -/
+theorem abrupt_allocation_safe [FreshNames] (names : List String) (start counter : Nat)
+    (k : Abrupt) (fl : Solidity.LoopFlags) (scope : ElabScope) (locals : ECtx) (memo : CallMemo)
+    (reserved : ValuesV2.nextIndex names start ≤ counter)
+    (missing : (match k with | .brk => fl.brk | .cnt => fl.cnt | .ret => fl.ret) = none) :
+    let base := match k with | .brk => "brk" | .cnt => "cnt" | .ret => "ret"
+    (∃ fl', Solidity.LoopFlags.flag k fl scope (locals, counter) memo =
+      .ok (((toString (Var.fresh base counter), fl'), (locals, counter + 1)), memo)) ∧
+    FreshNames.parse (FreshNames.name base counter) = some (base, counter) ∧
+    FreshNames.name base counter ∉ names ∧
+    ∀ spelling ∈ names, FreshNames.parse spelling ≠ some (base, counter) := by
+  cases k <;> dsimp only
+  all_goals
+    refine ⟨abrupt_flag_allocates _ fl scope locals counter memo missing, ?_⟩
+    exact atOrAbove_safe names start counter _ reserved (by decide)
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
