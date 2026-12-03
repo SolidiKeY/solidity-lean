@@ -35,13 +35,13 @@ theorem empty_refusal {E} (G : Glob E) (program : Program G.prog) plan
       (locals ▸ L0 E) ((path ++ [2]) ++ [0]) ((path ++ [2]) ++ [1]) (calls ++ [d])) before
     DispatchEdge G program (Config.of (n+1) (.dispatch F path calls input) before) child ∧
       child.Refused G program plan receipt ∧ child.fuel + 1 = n+1 ∧ child.before = before := by
-  change ((DispatchStep.run G F n ((family G program plan n).dispatchCalls G program F calls)
-    path input).run before).1 = _ at refused
-  rw [empty_run G program plan n F path calls input d body skipped getter special payment found locals] at refused
-  rcases bind_origin _ _ before receipt refused with child | ⟨_, after, _, impossible⟩
-  · exact ⟨.emptyBody n F path calls input d before body skipped getter special payment found locals,
-      child, rfl, rfl⟩
-  · cases impossible
+  obtain ⟨child, edge, childRefused⟩ :=
+    dispatch_origin G program plan n F path calls input before receipt refused
+  have selected : child = Config.of n (.modifiers F true body (program.body d body found) body.mods
+      (locals ▸ L0 E) ((path ++ [2]) ++ [0]) ((path ++ [2]) ++ [1]) (calls ++ [d])) before := by
+    cases edge <;> simp_all [Config.of]
+  subst child
+  exact ⟨edge, childRefused, rfl, rfl⟩
 
 /-- Empty calldata selects receive even when fallback is also installed. -/
 theorem receive_priority {E : Env} (F : Fr) (receive fallback : Decl)
@@ -109,5 +109,49 @@ theorem primitive_not_refused {E} (G : Glob E) (F : Fr) n (callbacks : DispatchC
   rw [primitive]
   intro impossible
   cases impossible
+
+section SelectedRuns
+variable {E : Env} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (n : Nat) (F : Fr) (path : List Nat)
+    (calls : List Decl) (d : Decl) (body : RBody E)
+    (payment : ¬ (F.value.val ≠ 0 && !d.specialPayable) = true)
+    (found : G.prog.body d = some body) (locals : body.locals = [])
+
+/-- Empty calldata actually enters the receive body, independently of named selection. -/
+theorem receive_run (getter : G.pickGetter F [] = none)
+    (receive : E.special F.contract .receive = some d) :
+    DispatchStep.run G F n ((family G program plan n).dispatchCalls G program F calls) path [] =
+      (do let _ ← (family G program plan n).modifiers F true body
+            (program.body d body found) body.mods (locals ▸ L0 E)
+            ((path ++ [2]) ++ [0]) ((path ++ [2]) ++ [1]) (calls ++ [d])
+          pure []) := by
+  exact empty_run G program plan n F path calls [] d body (.inr rfl) getter
+    (by simp [selectedSpecial, receive]) payment found locals
+
+/-- Without receive, empty calldata actually enters fallback. -/
+theorem empty_fallback_run (getter : G.pickGetter F [] = none)
+    (receive : E.special F.contract .receive = none)
+    (fallback : E.special F.contract .fallback = some d) :
+    DispatchStep.run G F n ((family G program plan n).dispatchCalls G program F calls) path [] =
+      (do let _ ← (family G program plan n).modifiers F true body
+            (program.body d body found) body.mods (locals ▸ L0 E)
+            ((path ++ [2]) ++ [0]) ((path ++ [2]) ++ [1]) (calls ++ [d])
+          pure []) := by
+  exact empty_run G program plan n F path calls [] d body (.inr rfl) getter
+    (empty_fallback F d receive fallback) payment found locals
+
+/-- Unmatched nonempty calldata actually enters fallback with empty locals. -/
+theorem nonempty_fallback_run (input : Bytes) (nonempty : input.isEmpty = false)
+    (picked : G.pickFn F input = none) (getter : G.pickGetter F input = none)
+    (fallback : E.special F.contract .fallback = some d) :
+    DispatchStep.run G F n ((family G program plan n).dispatchCalls G program F calls) path input =
+      (do let _ ← (family G program plan n).modifiers F true body
+            (program.body d body found) body.mods (locals ▸ L0 E)
+            ((path ++ [2]) ++ [0]) ((path ++ [2]) ++ [1]) (calls ++ [d])
+          pure []) := by
+  exact empty_run G program plan n F path calls input d body (.inl picked) getter
+    (nonempty_fallback F d input nonempty fallback) payment found locals
+
+end SelectedRuns
 
 end Solidity.Examples.Source.DispatchTraversal.EmptySpecial
