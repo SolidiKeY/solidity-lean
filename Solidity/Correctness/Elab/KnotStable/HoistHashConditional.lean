@@ -89,6 +89,68 @@ private theorem runHashStmtPlan
   | cons s ss ih => simp only [hashStmtPlan, runHashPlan, elabStmtsPWith, ih]
 
 
+/-- Named arguments check their spelling and effect order before reordering. -/
+private def hashNamedInput (f : String) (ns : List String) (args : List RawExpr) :
+    ElabM RawExpr := do
+  let fs := (C.structFields f).map (·.1)
+  if fs.isEmpty then throw s!"{f}(\{…}): {f} is not a struct or a function declared before this one"
+  unless ns.length == fs.length && fs.all ns.contains do
+    throw s!"{f}(\{…}) names each member of {f} once: {fs}"
+  if ns != fs && args.any (·.hasIncDec) then
+    throw s!"{f}(\{…}): an argument with an effect, out of the members' order"
+  pure (.call f (fs.map fun g => (lookupBy g (ns.zip args)).getD (.num 0)))
+
+private def hashNamedPlan (f : String) (ns : List String) (args : List RawExpr) :
+    HashPlan C (SProg C × RawExpr) :=
+  .bind (.effect (hashNamedInput C f ns args)) fun e => .request (.hoist e)
+
+private theorem hashNamedInput_run (rc : ElabRec C)
+    (f : String) (ns : List String) (args : List RawExpr) :
+    (hashNamedInput C f ns args >>= rc.hoist) = hoistWith C rc (.named f ns args) := by
+  funext sc st memo
+  change _ = ((if ((C.structFields f).map (·.1)).isEmpty then throw _ else _ :
+    ElabM (SProg C × RawExpr)) sc st memo)
+  dsimp only [hashNamedInput]
+  (repeat' split) <;> simp_all only [Bool.not_eq_true, Bool.false_eq_true,
+    Bool.true_eq_false, pure_bind] <;> rfl
+
+private theorem runHashNamedPlan
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (f : String) (ns : List String) (args : List RawExpr) :
+    runHashPlan C k (hashNamedPlan C f ns args) =
+      (callBodyRec C k).hoist (.named f ns args) := by
+  change _ = hoistWithCallbacks C _ _ _ (.named f ns args)
+  simp only [hoistWithCallbacks, ElabHoist.namedStructural_named]
+  rw [← hashNamedInput_run]
+  simp only [hashNamedPlan, runHashPlan, hashNamedInput]
+  (repeat' split) <;> simp_all only [pure_bind, bind_assoc,
+    ElabHoist.namedStructural_call] <;> rfl
+
+/-- The named structural arm requests only the reordered call, after all
+three guards pass. Its refusals need no decrease and retain the exact run. -/
+theorem hashNamedHoist_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (f : String) (ns : List String) (args : List RawExpr)
+    (h_reordered_decrease : let fs := (C.structFields f).map (·.1)
+      fs.isEmpty = false → (ns.length == fs.length && fs.all ns.contains) = true →
+      (ns != fs && args.any (·.hasIncDec)) = false →
+      WellFoundedRelation.rel
+        (μ (.hoist (.call f (fs.map fun g => (lookupBy g (ns.zip args)).getD (.num 0)))) sc)
+        level) :
+    (callBodyRec C (ElabV2.cut μ level k)).hoist (.named f ns args) sc st memo =
+      (callBodyRec C k).hoist (.named f ns args) sc st memo := by
+  rw [← runHashNamedPlan, ← runHashNamedPlan]
+  apply hashPlan_cut_run
+  refine ⟨trivial, ?_⟩
+  intro e st' memo' h
+  dsimp only [runHashPlan, hashNamedInput] at h
+  (repeat' split at h) <;> simp_all only [Bool.not_eq_true, Bool.false_eq_true,
+    Bool.true_eq_false, pure_bind]
+  all_goals cases h
+  exact h_reordered_decrease trivial trivial trivial
+
+
 /-- The byte stage needs a capture unless its input already names a memory
 path in the actual elaboration context. This is the branch test in
 `abiMemBytesWith`, before any allocation or recursive statement. -/

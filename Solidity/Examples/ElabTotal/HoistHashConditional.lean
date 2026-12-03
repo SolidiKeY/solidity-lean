@@ -168,4 +168,29 @@ example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     (by intros; exact Nat.zero_lt_succ 0)]
   rfl
 
+variable (hfields : (C.structFields "Pair").map (·.1) = ["a", "b"])
+  (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+  (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+/-- Pure arguments reach exactly the reordered callback, with arbitrary output. -/
+example : (callBodyRec C (ElabV2.cut (fun _ _ => (0 : Nat)) 1 k)).hoist
+    (.named "Pair" ["b", "a"] [.num 2, .num 1]) sc st memo =
+    k (.hoist (.call "Pair" [.num 1, .num 2])) sc st memo := by
+  rw [hashNamedHoist_cut_run C _ _ k sc st memo _ _ _ (by intros; exact Nat.zero_lt_succ 0)]
+  change hoistWithCallbacks C _ _ _ _ sc st memo = _
+  simp only [hoistWithCallbacks, ElabHoist.namedStructural_named]
+  change (if ((C.structFields "Pair").map (·.1)).isEmpty then throw _ else _ :
+    ElabM (SProg C × RawExpr)) sc st memo = _
+  simp [hfields, ElabHoist.namedStructural_call, Semantics.lookupBy, RawExpr.hasIncDec, RawExpr.any]
+/-- An empty cut still preserves effect-order refusal: no callback is reached. -/
+example : (callBodyRec C (ElabV2.cut (fun _ _ => (0 : Nat)) 0 k)).hoist
+    (.named "Pair" ["b", "a"] [.incDec .preInc (.name "x"), .num 1]) sc st memo =
+    .error "Pair({…}): an argument with an effect, out of the members' order" := by
+  rw [hashNamedHoist_cut_run C _ _ k sc st memo _ _ _ (by simp [hfields, RawExpr.hasIncDec, RawExpr.any])]
+  change hoistWithCallbacks C _ _ _ _ sc st memo = _
+  simp only [hoistWithCallbacks, ElabHoist.namedStructural_named]
+  change (if ((C.structFields "Pair").map (·.1)).isEmpty then throw _ else _ :
+    ElabM (SProg C × RawExpr)) sc st memo = _
+  simp [hfields, RawExpr.hasIncDec, RawExpr.any]
+  rfl
+
 end Solidity.Examples.ElabTotal.HoistHashConditional
