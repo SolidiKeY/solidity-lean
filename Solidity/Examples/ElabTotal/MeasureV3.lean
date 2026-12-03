@@ -750,4 +750,26 @@ example [FreshNames] (t : String) (b lo hi : RawExpr) (v : SliceView)
   exact ElabV3.raw_sliceElementCopy_potential_zero _ rfl rfl rfl rfl rfl
     t b lo hi v pre hopen (.ref (.fixed (.prim p) n)) ws j r sc st st' m m' copy hcopy
 
+
+/-- With three units reserved for slice-copy syntax, every statement in the
+actual generated body has smaller local budget, for either opening form.
+This does not cover the prelude or instantiate a complete knot rank. -/
+example [FreshNames] (t : String) (view : RawExpr) (v : SliceView) (pre : List RawStmt)
+    (hopen : inlineSliceOpen t view = .ok (v, pre))
+    (T : RawTy) (L j r : String) (E : Ty) (ws : List (String × Nat))
+    (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (copy : List RawStmt)
+    (hcopy : (((sliceElementCopy E ws (.index (.name v.base) (sliceAdd v.off (.name j)))
+      (.index (.name r) (.name j))).run sc).run st).run m = .ok ((copy, st'), m'))
+    (s : RawStmt) (hs : s ∈ ElabAgree.sliceCopyBody v T L j r copy) :
+    let w : ElabV3.ExprWeights :=
+      { atom := 0, unary := 0, binary := fun op => if op == .pow then 2 else 0,
+        ternary := 0, assignment := 0, compound := fun op => if op == .pow then 2 else 0,
+        call := fun f => if f == "#sliceCopy" then 3 else 0, named := 0, tuple := 0 }
+    ElabLoopMeasure.stmtCount s +
+      ElabV3.exprPotentials w (s.flatMapDeep RawStmt.exprs) <
+      ElabV3.exprPotential w (.call "#sliceCopy" [view]) := by
+  dsimp only
+  exact ElabV3.sliceCopyBody_member_budget_lt _ rfl rfl rfl rfl rfl (by decide)
+    t view v pre hopen T L j r E ws sc st st' m m' copy hcopy s hs
+
 end Solidity.Examples.ElabTotalMeasureV3

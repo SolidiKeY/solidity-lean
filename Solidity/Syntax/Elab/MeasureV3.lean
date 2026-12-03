@@ -171,4 +171,141 @@ theorem raw_sliceElementCopy_potential_zero [FreshNames] (w : ExprWeights)
   · simp [exprPotential, hu, ha, hadd]
   · simp [exprPotential, hu, ha]
 
+
+private theorem exprPotentials_append (w : ExprWeights) (xs ys : List RawExpr) :
+    exprPotentials w (xs ++ ys) = max (exprPotentials w xs) (exprPotentials w ys) := by
+  induction xs with
+  | nil => simp [exprPotentials]
+  | cons x xs ih => simp [exprPotentials, ih, Nat.max_assoc]
+
+/-- The nonzero counterpart of the slice-offset invariant. -/
+theorem sliceAdd_potential_max (w : ExprWeights) (ha : w.atom = 0)
+    (had : w.binary .add = 0) (o k : RawExpr) :
+    exprPotential w (sliceAdd o k) = max (exprPotential w o) (exprPotential w k) := by
+  unfold sliceAdd
+  split <;> simp_all [exprPotential]
+
+/-- Descriptor lengths retain the maximum potential of their two bounds. -/
+theorem sliceSub_potential_max (w : ExprWeights) (ha : w.atom = 0)
+    (hs : w.binary .sub = 0) (e o : RawExpr) :
+    exprPotential w (sliceSub e o) = max (exprPotential w e) (exprPotential w o) := by
+  unfold sliceSub
+  split <;> simp_all [exprPotential]
+
+/-- Element copying retains arbitrary input expression potential, including
+for pre-existing descriptors whose bounds have not been captured. This is
+still the expression projection at all block depths, not a statement rank. -/
+theorem sliceElementCopy_potential_max [FreshNames] (w : ExprWeights)
+    (ha : w.atom = 0) (hu : w.unary = 0)
+    (hlt : w.binary .lt = 0) (had : w.binary .add = 0)
+    (E : Ty) (ws : List (String × Nat)) (source target : RawExpr)
+    (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (copy : List RawStmt)
+    (h : (((sliceElementCopy E ws source target).run sc).run st).run m =
+      .ok ((copy, st'), m')) :
+    exprPotentials w (copy.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) =
+      max (exprPotential w source) (exprPotential w target) := by
+  have keep : ElabControlProof.Obs (sliceElementCopy E ws source target)
+      (fun out => exprPotentials w (out.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) =
+        max (exprPotential w source) (exprPotential w target)) := by
+    unfold sliceElementCopy
+    split
+    · apply ElabControlProof.obs_pure
+      simp [RawStmt.flatMapDeep, RawStmt.exprs, exprPotentials, Nat.max_comm]
+    · apply ElabControlProof.obs_any
+      intro row
+      apply ElabControlProof.obs_any
+      intro idx
+      apply ElabControlProof.obs_pure
+      simp [RawStmt.flatMapDeep, RawStmt.exprs, RawLoopSpec.exprs,
+        exprPotentials, exprPotential, ha, hu, hlt, had, Nat.max_comm]
+    · exact ElabControlProof.obs_throw
+  exact keep sc st m copy st' m' h
+
+/-- The existing production wrapper adds no expression reserve under these
+weights; the imported wrapper definition and count/height facts stay unchanged. -/
+theorem sliceCopyBody_potential (w : ExprWeights) (ha : w.atom = 0)
+    (hu : w.unary = 0) (hlt : w.binary .lt = 0) (had : w.binary .add = 0)
+    (v : SliceView) (T : RawTy) (L j r : String) (copy : List RawStmt) :
+    exprPotentials w ((ElabAgree.sliceCopyBody v T L j r copy).flatMap
+      (RawStmt.flatMapDeep RawStmt.exprs)) =
+      max (exprPotential w v.len)
+        (exprPotentials w (copy.flatMap (RawStmt.flatMapDeep RawStmt.exprs))) := by
+  simp [ElabAgree.sliceCopyBody, List.flatMap_append, RawStmt.flatMapDeep,
+    RawStmt.exprs, RawLoopSpec.exprs, exprPotentials_append, exprPotentials,
+    exprPotential, ha, hu, hlt, had]
+
+/-- At the actual element-copy arguments, the complete wrapper's expression
+projection depends only on the opened view's length and offset. -/
+theorem sliceCopyBody_potential_of_copy [FreshNames] (w : ExprWeights)
+    (ha : w.atom = 0) (hu : w.unary = 0)
+    (hlt : w.binary .lt = 0) (had : w.binary .add = 0)
+    (v : SliceView) (T : RawTy) (L j r : String) (E : Ty) (ws : List (String × Nat))
+    (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (copy : List RawStmt)
+    (hcopy : (((sliceElementCopy E ws (.index (.name v.base) (sliceAdd v.off (.name j)))
+      (.index (.name r) (.name j))).run sc).run st).run m = .ok ((copy, st'), m')) :
+    exprPotentials w ((ElabAgree.sliceCopyBody v T L j r copy).flatMap
+      (RawStmt.flatMapDeep RawStmt.exprs)) = max (exprPotential w v.len) (exprPotential w v.off) := by
+  have hc := sliceElementCopy_potential_max w ha hu hlt had E ws _ _
+    sc st st' m m' copy hcopy
+  have hadd := sliceAdd_potential_max w ha had v.off (.name j)
+  have keep : exprPotentials w (copy.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) =
+      exprPotential w v.off := by simpa [exprPotential, ha, hu, hadd] using hc
+  rw [sliceCopyBody_potential w ha hu hlt had, keep]
+
+/-- Both successful opening forms pay for the production wrapper's at-most-two
+loops and its expression projection. Descriptor bounds may retain arbitrary
+potential. The opening prelude is not covered; this is a local syntax-budget
+decrease, not a concrete all-call rank or a scope/stability theorem. -/
+theorem sliceCopyBody_budget_lt [FreshNames] (w : ExprWeights)
+    (ha : w.atom = 0) (hu : w.unary = 0) (hsub : w.binary .sub = 0)
+    (hlt : w.binary .lt = 0) (had : w.binary .add = 0)
+    (reserve : 2 < w.call "#sliceCopy")
+    (t : String) (view : RawExpr) (v : SliceView) (pre : List RawStmt)
+    (hopen : inlineSliceOpen t view = .ok (v, pre))
+    (T : RawTy) (L j r : String) (E : Ty) (ws : List (String × Nat))
+    (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (copy : List RawStmt)
+    (hcopy : (((sliceElementCopy E ws (.index (.name v.base) (sliceAdd v.off (.name j)))
+      (.index (.name r) (.name j))).run sc).run st).run m = .ok ((copy, st'), m')) :
+    ElabLoopMeasure.listCount (ElabAgree.sliceCopyBody v T L j r copy) +
+      exprPotentials w ((ElabAgree.sliceCopyBody v T L j r copy).flatMap
+        (RawStmt.flatMapDeep RawStmt.exprs)) < exprPotential w (.call "#sliceCopy" [view]) := by
+  obtain ⟨count, _⟩ := ElabAgree.sliceCopyBody_measure_of_copy sc v T L j r E ws copy
+    ⟨st, m, st', m', hcopy⟩
+  have keep := sliceCopyBody_potential_of_copy w ha hu hlt had v T L j r E ws
+    sc st st' m m' copy hcopy
+  have bound : max (exprPotential w v.len) (exprPotential w v.off) ≤ exprPotential w view := by
+    rcases ElabCallHeight.inlineSliceOpen_cases t view v pre hopen with ⟨rfl, _⟩ | ⟨b, i, k, rfl⟩
+    · have hlen := sliceSub_potential_max w ha hsub v.fin v.off
+      simp only [SliceView.len, hlen, exprPotential, exprPotentials, ha, Nat.max_zero,
+        Nat.zero_max]
+      omega
+    · obtain ⟨off, _, len⟩ := inlineSliceOpen_raw_potential_zero w ha hu hsub t b i k v pre hopen
+      simp [off, len]
+  simp only [exprPotential, exprPotentials, Nat.max_zero] at ⊢
+  omega
+
+/-- Each actual statement request in that wrapper inherits the strict budget
+bound. This does not claim that the same budget decreases on other knot arms. -/
+theorem sliceCopyBody_member_budget_lt [FreshNames] (w : ExprWeights)
+    (ha : w.atom = 0) (hu : w.unary = 0) (hsub : w.binary .sub = 0)
+    (hlt : w.binary .lt = 0) (had : w.binary .add = 0)
+    (reserve : 2 < w.call "#sliceCopy")
+    (t : String) (view : RawExpr) (v : SliceView) (pre : List RawStmt)
+    (hopen : inlineSliceOpen t view = .ok (v, pre))
+    (T : RawTy) (L j r : String) (E : Ty) (ws : List (String × Nat))
+    (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (copy : List RawStmt)
+    (hcopy : (((sliceElementCopy E ws (.index (.name v.base) (sliceAdd v.off (.name j)))
+      (.index (.name r) (.name j))).run sc).run st).run m = .ok ((copy, st'), m'))
+    (s : RawStmt) (hs : s ∈ ElabAgree.sliceCopyBody v T L j r copy) :
+    ElabLoopMeasure.stmtCount s + exprPotentials w (s.flatMapDeep RawStmt.exprs) <
+      exprPotential w (.call "#sliceCopy" [view]) := by
+  have total := sliceCopyBody_budget_lt w ha hu hsub hlt had reserve
+    t view v pre hopen T L j r E ws sc st st' m m' copy hcopy
+  have count := (ElabV2.mem_le hs).1
+  have exprs := potentials_le w (s.flatMapDeep RawStmt.exprs)
+    (exprPotentials w ((ElabAgree.sliceCopyBody v T L j r copy).flatMap
+      (RawStmt.flatMapDeep RawStmt.exprs))) (fun e he =>
+        argument_le w (List.mem_flatMap.mpr ⟨s, hs, he⟩))
+  omega
+
 end Solidity.ElabV3
