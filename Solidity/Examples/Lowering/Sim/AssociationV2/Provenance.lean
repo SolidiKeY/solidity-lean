@@ -1,6 +1,6 @@
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Provenance
 
-/-! Kernel controls for generic provenance laws and a finite compiled-cache control. -/
+/-! Kernel provenance consumers and finite compiled cache/caller controls. -/
 namespace Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
 
 open Solidity.Correctness.Lowering.Sim.AssociationV2.Provenance
@@ -230,5 +230,62 @@ private def compiledCacheProbe (C other : Contract) : Except String Bool := do
 /-- info: Except.ok true -/
 #guard_msgs in
 #eval compiledCacheProbe C0 { vars := [("different-contract", .prim .bool)] }
+
+private def linkedC : Contract :=
+  { C0 with
+    funs := [("f", {
+      params := []
+      body := [.decl (.named "uint") "temp" none, .call (.name "f") []] })] }
+private def linkedScope : ElabScope := { outer with funs := linkedC.funs }
+private def linkedCallbacks : ElabRec linkedC :=
+  { (default : ElabRec linkedC) with
+    elabStmtsP := fun _ _ st _ => .ok (([], (st.1, 2)), frameMemo) }
+private def linkedRun :=
+  elabCallRetWithTraceV2 linkedC linkedCallbacks "f" [] none
+    256 false false false false linkedScope ([], 50) callerMemo
+
+/- Executable recursive-wrapper success control: lowering consumes names, while the frame
+callback independently replaces the final caller counter with 2. -/
+#guard match linkedRun with
+  | .ok (((_, some e), st), _) =>
+      st.2 == 2 && decide (e.afterLower.1.2 > e.beforeLower.1.2)
+  | _ => false
+
+/-- Both caller APIs retain the actual lowering equation, and distinguish its
+captured counter from the final caller counter. -/
+example (out : CallResult linkedC) (event : FirstFrameEvent linkedC)
+    (final : ECtx × Nat) (memo : CallMemo)
+    (h : linkedRun = .ok (((out, some event), final), memo)) :
+    event.frameInput.afterLowerCounter = event.afterLower.1.2 ∧
+    calleeBody linkedC event.declaration event.«renaming» false
+      (false || linkedScope.selfFrame) event.calleeLocals
+      event.loweringScope event.beforeLower.1 event.beforeLower.2 =
+        .ok ((event.loweredRaw, event.afterLower.1), event.afterLower.2) := by
+  obtain ⟨entry, inside, entered, coreSt, coreMemo, _, hc, _⟩ :=
+    (elabCallRetWithTraceV2_eq_ok_iff linkedC linkedCallbacks "f" [] none
+      256 false false false false linkedScope ([], 50) final
+      callerMemo memo (out, some event)).mp h
+  have core := core_event_input_links linkedC linkedCallbacks "f" [] none
+    256 false false false false linkedScope inside coreSt entered coreMemo
+    out event hc
+  have wrapped := wrapper_event_input_links linkedC linkedCallbacks "f" [] none
+    256 false false false false linkedScope ([], 50) final callerMemo memo
+    out event h
+  exact ⟨wrapped.2.2.1, core.2.2.2⟩
+
+/-- Original wrapper success supplies the event witness; no event header or
+reader-link premise is provided by the caller. -/
+example (out : CallResult linkedC) (final : ECtx × Nat) (memo : CallMemo)
+    (h : elabCallRetWith linkedC linkedCallbacks "f" [] none
+      256 false false false false linkedScope ([], 50) callerMemo =
+        .ok ((out, final), memo)) :
+    ∃ observed,
+      elabCallRetWithTraceV2 linkedC linkedCallbacks "f" [] none
+        256 false false false false linkedScope ([], 50) callerMemo =
+          .ok (((out, observed), final), memo) ∧
+      ∀ event, observed = some event → event.frameInput.outer = linkedScope := by
+  obtain ⟨observed, traced, links⟩ := caller_event_input_links linkedC linkedCallbacks
+    "f" [] none 256 false false false false linkedScope ([], 50) final callerMemo memo out h
+  exact ⟨observed, traced, fun event he => (links event he).2.1.trans (links event he).1⟩
 
 end Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
