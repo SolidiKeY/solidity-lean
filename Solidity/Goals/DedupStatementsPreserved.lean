@@ -10,7 +10,7 @@ namespace Solidity.Goals
 
 open Solidity.Backend.PrimitivePackets
 
-/-- The explicit twelve source arithmetic cases approved in H3073/H3062.
+/-- The explicit twelve source arithmetic cases approved for this contract.
 Each homogeneous equality requires the specialized generic proof at the complete
 existing per-case theorem type, including every binder and premise. -/
 @[goal Solidity.Dedup.statements_preserved "t3-dedup-rollout"]
