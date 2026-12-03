@@ -90,12 +90,22 @@ private def stepList (w : List Nat) (t : Nat) : List Nat :=
 private theorem stepArray_toList (w : Array Nat) (t : Nat) :
     (stepArray w t).toList = stepList w.toList t := by
   simp only [stepArray, stepList, Array.toList_push, getD_toList]
+private def initialWords : Nat → List Nat → List Nat
+  | 0, _ => []
+  | n + 1, blk => ofBytes (blk.take 4) :: initialWords n (blk.drop 4)
+private theorem initialWords_eq (n : Nat) (blk : List Nat) :
+    initialWords n blk = (List.range n).map (fun i => ofBytes ((blk.drop (4 * i)).take 4)) := by
+  induction n generalizing blk with
+  | zero => rfl
+  | succ n ih =>
+      simp [initialWords, List.range_succ_eq_map, List.map_map, ih,
+        Function.comp_def, List.drop_drop, Nat.mul_succ, Nat.add_comm]
 private def scheduleArray (blk : List Nat) : Array Nat :=
-  let w0 : List Nat := (List.range 16).map fun i => ofBytes ((blk.drop (4 * i)).take 4)
+  let w0 := initialWords 16 blk
   (List.range 48).foldl stepArray w0.toArray
 private theorem scheduleArray_toList (blk : List Nat) :
     (scheduleArray blk).toList = shaSchedule blk := by
-  unfold scheduleArray shaSchedule
+  simp only [scheduleArray, initialWords_eq, shaSchedule]
   have hom :=
     (List.foldl_hom Array.toList (g₁ := stepArray) (g₂ := stepList) (l := List.range 48)
       (init := ((List.range 16).map fun i => ofBytes ((blk.drop (4 * i)).take 4)).toArray)
