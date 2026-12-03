@@ -1299,4 +1299,25 @@ theorem nominal_scalar_capture_actual (T : Tables)
   · exact infer_declInit_conversion_refused nominalS [("f", udvtTy)] "se1"
       rfl rfl child rfl
 
+/-- Actual scalar capture computes its output metadata for every retained row list. -/
+theorem scalar_rows_head_run (p : PrimTy) (bits : Nat) (rows : List (String × Nat)) :
+    captureExpr C (.name "f") { funs := [] } ([("f", .val p bits rows)], 1) {} =
+      .ok ((([.of (ECtx.toNCtx [("f", .val p bits rows)])
+        (.declLocal p (.fresh "se" 1) (some (.simple (.local .here))))], .name "se1"),
+        ([("se1", .val p bits (scalarShape C [("f", .val p bits rows)] (.name "f"))),
+          ("f", .val p bits rows)], 2)), {}) := by
+  simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get,
+    pure, liftM, monadLift, MonadLift.monadLift]
+  simp only [RawExpr.isLit, show Var.ofName "f" = .user "f" from rfl, Bool.false_or,
+    Bool.false_eq_true, if_false, pure, bind, ReaderT.bind, StateT.bind, ReaderT.pure,
+    StateT.pure, StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, synth_scalar_cons, TExpr.toVal?]
+  cases hf : (rawFnTyOfExpr? C [("f", .val p bits rows)] (.name "f")).orElse
+      (fun _ => fnTyOfExpr C [("f", .val p bits rows)] (.name "f")) <;>
+    cases hb : bytesOf? C [("f", .val p bits rows)] (.name "f") <;>
+    cases ha : markOf? C [("f", .val p bits rows)] "#address" (.name "f") <;>
+    cases he : markOf? C [("f", .val p bits rows)] "#enum" (.name "f") <;>
+    simp only [scalarShape, hf, hb, ha, he, List.forIn_cons, List.forIn_nil,
+      bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure, Except.bind,
+      Except.pure, SuccessfulExpr.captureAs_run] <;> rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
