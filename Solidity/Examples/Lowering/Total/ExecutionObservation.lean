@@ -1196,6 +1196,12 @@ private def flagPrefixGuards : List (String × Source.RExpr flagSource.env [] .b
   [("store", .assign (.state flagDecl (by rfl) rfl) (.conv (.bool true) (.inl rfl))),
     ("refuse", .bool false)]
 
+/-- The recursive prefix retains the exact decoded body under syntactic erasure,
+even though its actual guards may mutate state or refuse execution. -/
+theorem flag_prefix_recursive_erasure :
+    (AnnotationInputProposal.recursiveGuardPrefix flagPrefixGuards flagSource.items).erase =
+      flagSource.items := AnnotationInputProposal.recursiveGuardPrefix_erase _ _
+
 private def flagPrefixSegment (static : Bool) (n : Nat) :=
   let e := flagInput static
   LoopExhaustionReference.run e.glob e.frame n e.nps e.placeholder
