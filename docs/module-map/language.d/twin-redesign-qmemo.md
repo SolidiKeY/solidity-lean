@@ -1,0 +1,1 @@
+| `Correctness/IntrinsicSession/Storage/RunV2Bridge.lean` | Finite-turn logical observations with full-domain limit correspondence to the frozen logical loop; compiled callback dependencies remain separate. |
