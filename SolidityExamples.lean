@@ -471,6 +471,7 @@ import Solidity.Examples.Lowering.Total.IntrinsicExhaustionSites
 import Solidity.Examples.Lowering.Total.LoopExhaustionReference
 import Solidity.Examples.Lowering.Total.MetadataRepresentation
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation
+import Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases
 import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Examples.Lowering.Total.PrefixProjection
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
