@@ -2218,6 +2218,7 @@ import Solidity.Calculus.WkOver
 import Solidity.Controls.ImportClosure
 import Solidity.Controls.OffPath
 import Solidity.Correctness.Elab.AbiDecodeCongruence
+import Solidity.Correctness.Elab.CallDispatchCaptures
 import Solidity.Correctness.Elab.CallExternalDispatch
 import Solidity.Correctness.Elab.CallInternalDispatch
 import Solidity.Correctness.Elab.CallMemoryDispatch
@@ -2384,6 +2385,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Assign
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Base
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Rational
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls
@@ -4032,6 +4034,7 @@ import Solidity.Source.Agreement.PrimitiveSlot
 import Solidity.Source.Agreement.PrimitiveSlotAssign
 import Solidity.Source.Agreement.PrimitiveSlotReverse
 import Solidity.Source.Agreement.PrimitiveTypes
+import Solidity.Source.AssumptionV2.DispatchTraversal
 import Solidity.Source.AssumptionV2.Execution
 import Solidity.Source.AssumptionV2.ExpressionTraversal
 import Solidity.Source.AssumptionV2.LoopTraversal
@@ -4041,6 +4044,7 @@ import Solidity.Source.AssumptionV2.Recursive
 import Solidity.Source.AssumptionV2.Stability
 import Solidity.Source.AssumptionV2.StatementTraversal
 import Solidity.Source.AssumptionV2.Syntax
+import Solidity.Source.AssumptionV2.TraceClosure
 import Solidity.Source.AssumptionV2.Traversal
 import Solidity.Source.Calldata
 import Solidity.Source.CalldataAggregates

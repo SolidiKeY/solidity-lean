@@ -15,4 +15,7 @@ contract CountOccurrences {
     }
     return c;
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfCount(uint[] memory xs, uint key) public pure returns (uint) { return count(xs, key); }
 }

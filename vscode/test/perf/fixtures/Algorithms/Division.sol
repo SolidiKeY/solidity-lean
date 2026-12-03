@@ -15,4 +15,9 @@ contract Division {
     while (r >= b) { r -= b; q++; }
     return q;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callDivide(uint a, uint b) external pure returns (uint) {
+    return divide(a, b);
+  }
 }
