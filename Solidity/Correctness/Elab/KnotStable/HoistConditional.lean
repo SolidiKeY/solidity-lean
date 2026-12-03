@@ -266,4 +266,200 @@ theorem bytesLiteral_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
   · intro _ _ _ _
     rfl
 
+/-- The four arms whose first and only recursive request is their operand. -/
+inductive UnaryForm where
+  | field (name : String)
+  | unop (op : UnOp)
+  | incDec (op : IncDec)
+  | newArr (ty : RawTy)
+
+def UnaryForm.expr : UnaryForm → RawExpr → RawExpr
+  | .field name, e => .field e name
+  | .unop op, e => .unop op e
+  | .incDec op, e => .incDec op e
+  | .newArr ty, e => .newArr ty e
+
+/-- Calls bypass structural/named closure, even when their spelling is a builtin. -/
+def NonCall : RawExpr → Prop
+  | .call .. => False
+  | _ => True
+
+private theorem structural_noncall
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (h : NonCall e) :
+    (callBodyRec C k).hoist e = knotF C k (.hoist e) := by
+  rw [structural_entry]
+  cases e <;> first | rfl | contradiction
+
+private theorem field_run_congr (rc rd : ElabRec C) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) (e operand : RawExpr) (name : String)
+    (folded_to : e.foldConst = .ok (.field operand name))
+    (operand_run : rc.hoist operand sc st memo = rd.hoist operand sc st memo) :
+    hoistWith C rc e sc st memo = hoistWith C rd e sc st memo := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.field operand name) := by
+    rw [folded_to]
+    rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  try dsimp +zetaDelta only
+  apply bind_run sc st memo _ _ _ _ operand_run
+  intro _ _ _ _
+  rfl
+
+private theorem unop_run_congr (rc rd : ElabRec C) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) (e operand : RawExpr) (op : UnOp)
+    (folded_to : e.foldConst = .ok (.unop op operand))
+    (operand_run : rc.hoist operand sc st memo = rd.hoist operand sc st memo) :
+    hoistWith C rc e sc st memo = hoistWith C rd e sc st memo := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.unop op operand) := by
+    rw [folded_to]
+    rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  try dsimp +zetaDelta only
+  apply bind_run sc st memo _ _ _ _ operand_run
+  intro _ _ _ _
+  rfl
+
+private theorem incDec_run_congr (rc rd : ElabRec C) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) (e operand : RawExpr) (op : IncDec)
+    (folded_to : e.foldConst = .ok (.incDec op operand))
+    (operand_run : rc.hoist operand sc st memo = rd.hoist operand sc st memo) :
+    hoistWith C rc e sc st memo = hoistWith C rd e sc st memo := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.incDec op operand) := by
+    rw [folded_to]
+    rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  try dsimp +zetaDelta only
+  apply bind_run sc st memo _ _ _ _ operand_run
+  intro _ _ _ _
+  rfl
+
+private theorem newArr_run_congr (rc rd : ElabRec C) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) (e operand : RawExpr) (ty : RawTy)
+    (folded_to : e.foldConst = .ok (.newArr ty operand))
+    (operand_run : rc.hoist operand sc st memo = rd.hoist operand sc st memo) :
+    hoistWith C rc e sc st memo = hoistWith C rd e sc st memo := by
+  have hfold : (liftM e.foldConst : ElabM RawExpr) = pure (.newArr ty operand) := by
+    rw [folded_to]
+    rfl
+  unfold hoistWith
+  extract_lets
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  try dsimp +zetaDelta only
+  apply bind_run sc st memo _ _ _ _ operand_run
+  intro _ _ _ _
+  rfl
+
+/-- The continuation is callback-free; only the operand's actual initial run
+is compared, with no premise about any other state or expression. -/
+private theorem unary_run_congr (rc rd : ElabRec C) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) (e operand : RawExpr) (form : UnaryForm)
+    (folded_to : e.foldConst = .ok (form.expr operand))
+    (operand_run : rc.hoist operand sc st memo = rd.hoist operand sc st memo) :
+    hoistWith C rc e sc st memo = hoistWith C rd e sc st memo := by
+  cases form with
+  | field name => exact field_run_congr rc rd sc st memo e operand name folded_to operand_run
+  | unop op => exact unop_run_congr rc rd sc st memo e operand op folded_to operand_run
+  | incDec op => exact incDec_run_congr rc rd sc st memo e operand op folded_to operand_run
+  | newArr ty => exact newArr_run_congr rc rd sc st memo e operand ty folded_to operand_run
+
+mutual
+/-- Actual-site derivations for callback-free, unary, named and compound-write paths. -/
+inductive EntryDecreases (μ : ElabV2.Call → ElabScope → α) (a : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    RawExpr → ElabScope → ECtx × Nat → CallMemo → Prop
+  | refused {e sc st memo err} (fold_error : e.foldConst = .error err) :
+      EntryDecreases μ a k e sc st memo
+  | leaf {e folded sc st memo} (folded_to : e.foldConst = .ok folded)
+      (no_callback : match folded with
+        | .num .. | .name .. | .bool .. | .env .. | .tuple .. => True
+        | _ => False) : EntryDecreases μ a k e sc st memo
+  | unary {e operand sc st memo} (form : UnaryForm)
+      (folded_to : e.foldConst = .ok (form.expr operand))
+      (operand_decreases : HoistDecreases μ a k operand sc st memo) :
+      EntryDecreases μ a k e sc st memo
+  | opAssign {op l r sc st memo}
+      (write_decrease : l.hasIncDec = false →
+        WellFoundedRelation.rel (μ (.stmt (.opAssign op l r)) sc) a) :
+      EntryDecreases μ a k (.opAssign op l r) sc st memo
+  | named {f ns args sc st memo}
+      (named_decrease :
+        let fields := (C.structFields f).map (·.1)
+        fields.isEmpty = false →
+        (ns.length == fields.length && fields.all ns.contains) = true →
+        (ns != fields && args.any (·.hasIncDec)) = false →
+        WellFoundedRelation.rel (μ (.hoist (.call f (fields.map fun name =>
+          (lookupBy name (ns.zip args)).getD (.num 0)))) sc) a) :
+      EntryDecreases μ a k (.named f ns args) sc st memo
+/-- Structural closure retains the entry's cutoff; calls use their actual
+knot input rather than entering the Hoist body or folding the call first. -/
+inductive HoistDecreases (μ : ElabV2.Call → ElabScope → α) (a : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) :
+    RawExpr → ElabScope → ECtx × Nat → CallMemo → Prop
+  | call {f args sc st memo}
+      (call_decrease : WellFoundedRelation.rel (μ (.hoist (.call f args)) sc) a) :
+      HoistDecreases μ a k (.call f args) sc st memo
+  | closed {e sc st memo} (noncall : NonCall e)
+      (entry_decreases : EntryDecreases μ a k e sc st memo) :
+      HoistDecreases μ a k e sc st memo
+end
+
+private theorem entry_decreases_sound (μ : ElabV2.Call → ElabScope → α) (a : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (e : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (decreases : EntryDecreases μ a k e sc st memo) :
+    knotF C (ElabV2.cut μ a k) (.hoist e) sc st memo = knotF C k (.hoist e) sc st memo := by
+  induction decreases using EntryDecreases.rec
+      (motive_2 := fun e sc st memo _ =>
+        (callBodyRec C (ElabV2.cut μ a k)).hoist e sc st memo =
+          (callBodyRec C k).hoist e sc st memo) with
+  | refused hf => exact foldError_cut_run μ a k _ _ _ _ _ hf
+  | leaf hf hl => exact leaf_cut_run μ a k _ _ _ _ _ hf hl
+  | unary form hf _ ih =>
+    exact unary_run_congr (callBodyRec C (ElabV2.cut μ a k)) (callBodyRec C k)
+      _ _ _ _ _ form hf ih
+  | opAssign hd => exact opAssign_cut_run μ a k _ _ _ _ _ _ hd
+  | named hd => exact named_cut_run μ a k _ _ _ _ _ _ hd
+  | call hd =>
+    rw [structural_entry, structural_entry]
+    exact callback_cut_run μ a k _ _ _ _ hd
+  | closed hn _ ih =>
+    rw [structural_noncall _ _ hn, structural_noncall _ _ hn]
+    exact ih
+
+private theorem hoist_decreases_sound (μ : ElabV2.Call → ElabScope → α) (a : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (e : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (decreases : HoistDecreases μ a k e sc st memo) :
+    (callBodyRec C (ElabV2.cut μ a k)).hoist e sc st memo =
+      (callBodyRec C k).hoist e sc st memo := by
+  cases decreases with
+  | call hd =>
+    rw [structural_entry, structural_entry]
+    exact callback_cut_run μ a k _ _ _ _ hd
+  | closed hn he =>
+    rw [structural_noncall _ _ hn, structural_noncall _ _ hn]
+    exact entry_decreases_sound μ a k _ _ _ _ he
+
+/-- Unary Hoist entries agree from decreases along the reached structural
+operand path, at the same scope and complete initial state. -/
+theorem unary_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (e operand : RawExpr) (form : UnaryForm) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (folded_to : e.foldConst = .ok (form.expr operand))
+    (operand_decreases : HoistDecreases μ a k operand sc st memo) :
+    knotF C (ElabV2.cut μ a k) (.hoist e) sc st memo = knotF C k (.hoist e) sc st memo := by
+  exact unary_run_congr (callBodyRec C (ElabV2.cut μ a k)) (callBodyRec C k)
+    sc st memo e operand form folded_to
+    (hoist_decreases_sound μ a k operand sc st memo operand_decreases)
+
 end Solidity.ElabAgree.HoistConditional
