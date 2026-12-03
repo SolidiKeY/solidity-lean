@@ -1,5 +1,7 @@
 import Solidity.Syntax.Elab.MeasureV3.SlicePrelude
 
+/-! Production controls for local slice-bound declarations and guards. -/
+
 namespace Solidity.Examples.ElabTotal.MeasureV3SlicePrelude
 
 open Semantics ElabV3 ElabV3.SlicePrelude ElabSliceOpen
