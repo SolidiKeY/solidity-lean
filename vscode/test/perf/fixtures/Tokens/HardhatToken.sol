@@ -35,3 +35,10 @@ contract HardhatToken {
     return balances[account];
   }
 }
+
+// Preparatory editor caller only; original contract and specifications remain above.
+contract HardhatTokenEditorCalls is HardhatToken {
+  function transferForEditor(address to, uint amount) external {
+    transfer(to, amount);
+  }
+}

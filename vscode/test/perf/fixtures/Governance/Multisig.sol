@@ -65,4 +65,7 @@ contract Multisig {
     (bool success, ) = recipient[id].call{value: amount[id]}("");
     require(success);
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfConfirm(uint256 id) public { confirm(id); }
 }

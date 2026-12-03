@@ -23,4 +23,9 @@ contract WrappedEther {
     unchecked { totalSupply -= amount; }
     payable(msg.sender).transfer(amount);
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callDeposit() external payable {
+    deposit();
+  }
 }

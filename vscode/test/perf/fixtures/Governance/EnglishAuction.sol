@@ -46,4 +46,7 @@ contract EnglishAuction {
     ended = true;
     payable(beneficiary).transfer(highestBid);
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfWithdraw() public returns (bool) { return withdraw(); }
 }
