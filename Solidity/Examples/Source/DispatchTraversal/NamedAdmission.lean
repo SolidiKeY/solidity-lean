@@ -69,14 +69,29 @@ theorem decoder_failure {E} (G : Glob E) (callbacks : DispatchCalls G)
   rw [AM.run_bind, AM.lift_run, decoded]
   rfl
 
-/-- Solidity payment rejection wins over simultaneously short calldata. -/
-example {E} (G : Glob E) (callbacks : DispatchCalls G) (n F path d rs)
-    (before : State E []) (picked : G.pickFn F [1] = some d)
+/-- A matching Solidity selector has exactly four bytes. For a Boolean
+argument its word is missing, but payment rejection wins before length admission. -/
+theorem payment_before_length {E} (G : Glob E) (callbacks : DispatchCalls G)
+    (n F path d rs) (before : State E [])
+    (picked : G.pickFn F (G.selector (sigOf E.layout d.name [.bool])) = some d)
     (signature : d.fnSig E = some ([.bool], rs))
     (payment : (F.value.val ≠ 0 && d.fnMut != some .payable) = true) :
-    (DispatchStep.run G F n callbacks path [1]).run before =
-      (.error (.source (.revert [])), before) :=
-  nonpayable_value G callbacks n F path _ d _ rs before picked rfl signature payment
+    (G.selector (sigOf E.layout d.name [.bool])).length = 4 ∧
+    (G.selector (sigOf E.layout d.name [.bool])).length < 4 + 32 * ([.bool] : List STy).length ∧
+    (DispatchStep.run G F n callbacks path (G.selector (sigOf E.layout d.name [.bool]))).run before =
+      (.error (.source (.revert [])), before) := by
+  have size : (G.selector (sigOf E.layout d.name [.bool])).length = 4 := by
+    simp only [Glob.selector, List.length_take, wordBytes_length]
+    rfl
+  have nonempty : (G.selector (sigOf E.layout d.name [.bool])).isEmpty = false := by
+    apply List.isEmpty_eq_false_iff.mpr
+    intro empty
+    rw [empty] at size
+    contradiction
+  refine ⟨size, ?_, nonpayable_value G callbacks n F path _ d _ rs before
+    picked nonempty signature payment⟩
+  rw [size]
+  decide
 
 /-- The decoder accepts this model-level zero offset, allocates, and then
 rejects the Boolean word, regardless of any remaining argument types. -/
