@@ -392,6 +392,36 @@ theorem erased_loop_completion {E : Source.Env} (G : Source.Glob E) (F : Source.
     Recursive.execute (Recursive.Decoration.legacy _ (loopInput G F state true)) 12 =
       (.ok (.normal (.cons (.bool false) .nil)), (.nil, state)) := rfl
 
+/-- The actual mutated-loop refusal has both a concrete creation trace and a
+false-guard witness for the very same receipt. -/
+theorem loop_provenance {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) :
+    ∃ receipt terminal count,
+      Traversal.Trace G (.legacy G.prog) none (Traversal.AggregateEdge G (.legacy G.prog) none)
+        receipt (Recursive.root (loopDecoration G F state true) 12) terminal count ∧
+      GuardWitness G (.legacy G.prog) none receipt := by
+  obtain ⟨receipt, terminal, count, trace⟩ :=
+    (Recursive.exhausted_iff_trace (loopDecoration G F state true) 12).mp (loop_exhausted G F state)
+  exact ⟨receipt, terminal, count, trace,
+    Recursive.exhaustion_guard (loopDecoration G F state true) 12 receipt trace.root_refused⟩
+
+/-- Larger horizons retain the actual loop refusal receipt and entire state. -/
+theorem loop_all_later {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (state : Source.St E)
+    {n : Nat} (more : 12 ≤ n) :
+    Recursive.execute (loopDecoration G F state true) 12 =
+      Recursive.execute (loopDecoration G F state true) n := by
+  rcases Recursive.execute_below (loopDecoration G F state true) more with timeout | stable
+  · exact (Recursive.source_failure_not_exhausted _ _ .timeout timeout (loop_exhausted G F state)).elim
+  · exact stable
+
+/-- An all-timeout execution family has no finite creation trace at any horizon;
+this is an evaluator statement, not an external EVM-divergence identification. -/
+theorem timeout_family_no_trace {s : SourceProgram} {e : SourceExecution s}
+    (d : Recursive.Decoration s e) (timeout : ∀ n, Recursive.TimedOut d n) (n : Nat) :
+    ¬ ∃ receipt terminal count, Traversal.Trace e.glob d.program e.plan
+      (Traversal.AggregateEdge e.glob d.program e.plan) receipt (Recursive.root d n) terminal count := by
+  intro trace
+  exact Recursive.all_timeout_not_exhausted d timeout n ((Recursive.exhausted_iff_trace d n).mpr trace)
+
 /-- No erased-input detector can distinguish these recursive annotations: the
 full Source program, state, plan, knowledge and horizon are identical. The
 missing data is the typed annotation (including decorated bodies/continuations). -/
