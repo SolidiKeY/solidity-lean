@@ -406,7 +406,7 @@ private def entryStmt (s : RawStmt) : ElabM (SProg C) :=
       let pureTree := !r.any fun e => if e.constRat?.isSome then false else match e with
         | .name _ | .num _ => false
         | .call f [_] => (castTy? f).isNone
-        | .binop op .. => !(op matches .add | .sub | .mul | .pow)
+        | .binop op .. => !(op matches .add | .sub | .mul | .pow | .mod)
         | _ => true
       if pureTree then
         let n := widthIn C (← ctx) r
