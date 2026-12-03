@@ -271,6 +271,26 @@ theorem runsV3_iff_simulates :
   · intro simulates
     exact simulates.2.2.2
 
+private theorem literal_value (C : Contract) (Γ : NCtx) (k : PrimTy) (z : Int)
+    (numeric : k = .int ∨ k = .uint) {p : PrimTy} {v : Val C Γ.ctx p}
+    (typed : (litAt C Γ k z >>= fun s => Except.ok (TExpr.val k (.simple s))) =
+      .ok (.val p v)) :
+    ∃ w : p.Denote, PrimTy.num? w = some z ∧
+      ∀ state : State C Γ.ctx, v.evalT state = .ok w := by
+  rcases numeric with rfl | rfl
+  · unfold litAt at typed
+    split at typed
+    · rename_i range
+      cases typed
+      exact ⟨⟨z, range⟩, rfl, fun _ => rfl⟩
+    · cases typed
+  · unfold litAt at typed
+    split at typed
+    · rename_i range
+      cases typed
+      exact ⟨⟨z, range⟩, rfl, fun _ => rfl⟩
+    · cases typed
+
 /-- Successful constant folding followed by actual synthesis denotes the exact
 rational quotient in every target state. Both stage receipts are retained;
 this does not identify a production callback or discharge Source admission. -/
@@ -283,30 +303,23 @@ theorem folded_rational_value (C : Contract) [FreshNames] (Γ : NCtx)
   simp only [RawExpr.foldConst, raw] at foldedRun
   split at foldedRun
   · cases foldedRun
-  · dsimp only at foldedRun
-    split at foldedRun
+  · split at foldedRun
     · rename_i negative
       cases foldedRun
       rw [synth] at typed
-      cases range : PrimTy.int.inRange (-(an / ad).natAbs : Int) with
-      | false => simp [litAt, range] at typed
-      | true =>
-        simp only [litAt, range] at typed
-        cases typed
-        refine ⟨⟨_, range⟩, ?_, fun _ => rfl⟩
-        change some (-(an / ad).natAbs : Int) = some (an / ad)
-        rw [← Int.eq_neg_natAbs_of_nonpos (Int.le_of_lt negative)]
+      obtain ⟨w, observed, run⟩ := literal_value C Γ .int
+        (-(an / ad).natAbs) (Or.inl rfl) typed
+      refine ⟨w, ?_, run⟩
+      rw [← Int.eq_neg_natAbs_of_nonpos (Int.le_of_lt negative)] at observed
+      exact observed
     · rename_i nonnegative
       cases foldedRun
       rw [synth] at typed
-      cases range : PrimTy.uint.inRange ((an / ad).toNat : Int) with
-      | false => simp [litAt, range] at typed
-      | true =>
-        simp only [litAt, range] at typed
-        cases typed
-        refine ⟨⟨_, range⟩, ?_, fun _ => rfl⟩
-        change some ((an / ad).toNat : Int) = some (an / ad)
-        rw [Int.toNat_of_nonneg (Int.le_of_not_gt nonnegative)]
+      obtain ⟨w, observed, run⟩ := literal_value C Γ .uint
+        (an / ad).toNat (Or.inr rfl) typed
+      refine ⟨w, ?_, run⟩
+      rw [Int.toNat_of_nonneg (Int.le_of_not_gt nonnegative)] at observed
+      exact observed
 
 end UncheckedV2
 end Solidity.Correctness.Lowering.Sim
