@@ -1,6 +1,6 @@
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Provenance
 
-/-! Kernel controls for the generic provenance laws, not compiled-cache tests. -/
+/-! Kernel controls for generic provenance laws and a finite compiled-cache control. -/
 namespace Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
 
 open Solidity.Correctness.Lowering.Sim.AssociationV2.Provenance
@@ -148,5 +148,49 @@ example (sc : ElabScope) (before after : ECtx) (memo nextMemo : CallMemo)
         sc (before, 10) memo =
       .ok (((raw, sc, ((before, 10), memo), ((after, 2), nextMemo)),
         (after, 2)), nextMemo) := rfl
+
+private def isRevertBody {C : Contract} (P : SProg C) : Bool :=
+  match P with
+  | [⟨_, _, .revert⟩] => true
+  | _ => false
+
+/-- Finite compiled control: a hit cannot be obtained from the logical
+`body? = pure none` interpretation. This is not a kernel cache-correctness proof. -/
+private def compiledCacheProbe (C other : Contract) : Except String Bool := do
+  let locals : ECtx × Nat := ([("caller", .val .bool)], 50)
+  let key := calleeKey "cache-probe" false outer
+  let action : ElabM Bool := do
+    let entry ← CallMemo.enter true "cache-probe" false
+    let missing ← CallMemo.body? C key 50
+    CallMemo.setBody C key 50 [] 7
+    let first ← CallMemo.body? C key 50
+    let wrongKey ← CallMemo.body? C (calleeKey "other" false outer) 50
+    let wrongStart ← CallMemo.body? C key 51
+    let wrongContract ← CallMemo.body? other key 50
+    let afterReads ← get
+    let memoAfterReads ← getThe CallMemo
+    CallMemo.setBody C key 50 [.of [] .revert] 11
+    let replacement ← CallMemo.body? C key 50
+    modify fun (Γ, _) => (Γ, 91)
+    let repeated ← CallMemo.enter true "cache-probe" false
+    let repeatLocals ← get
+    let repeatedBody ← CallMemo.body? C key 50
+    CallMemo.leave repeated
+    pure (entry == (none, 50) && missing.isNone &&
+      (match first with | some (P, k) => P.isEmpty && k == 7 | none => false) &&
+      wrongKey.isNone && wrongStart.isNone && wrongContract.isNone &&
+      afterReads == locals && memoAfterReads.bodies.length == 1 &&
+      memoAfterReads.starts == (key, 50) :: callerMemo.starts &&
+      (match replacement with | some (P, k) => isRevertBody P && k == 11 | none => false) &&
+      repeated == (some 50, 91) && repeatLocals == locals &&
+      (match repeatedBody with | some (P, k) => isRevertBody P && k == 11 | none => false))
+  let ((ok, final), memo) ← action outer locals callerMemo
+  pure (ok && final == (locals.1, 91) &&
+    memo.starts == (key, 50) :: callerMemo.starts &&
+    memo.bodies.map Prod.fst == [(key, 50), (key, 50)])
+
+/-- info: Except.ok true -/
+#guard_msgs in
+#eval compiledCacheProbe C0 { vars := [("different-contract", .prim .bool)] }
 
 end Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
