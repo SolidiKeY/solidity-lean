@@ -65,3 +65,10 @@ contract ERC20Pausable {
     return true;
   }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract ERC20PausableEditorLiterals is ERC20Pausable {
+  function transferOneForEditor(address recipient) external returns (bool) {
+    return transfer(recipient, 1);
+  }
+}
