@@ -116,4 +116,13 @@ example (k : Abrupt) :
     exact abrupt_allocation_safe ["brk00", "cnt00", "ret00"] 0 1 _ {} scope caller {}
       (by decide +kernel) rfl
 
+/-- Computation equality alone cannot identify the syntactic allocation site:
+a different capture followed by a pure renaming has the same result and both
+state layers. A complete provenance trace must retain syntax/site identity. -/
+theorem capture_site_erasure :
+    (liftM (freshCapture "first") : LowerM Var) =
+      (do
+        let v ← liftM (freshCapture "brk")
+        pure (match v with | .fresh _ i => .fresh "first" i | other => other)) := rfl
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases
