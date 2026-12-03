@@ -3,8 +3,8 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const language=require('../../src/language-services.cjs');
-const {cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult}=require('./editor-perf.cjs');
-const {view}=require('./view.cjs');
+const {cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence}=require('./editor-perf.cjs');
+const {view,assertViewEvidence}=require('./view.cjs');
 // Small synthetic ASTs test adapter decisions, not compiler or verifier execution.
 function indexed({parameter=true,storage=false,call=true,initializer,receiver}={}){
   const text='contract C { uint stored'+(initializer===undefined?'':' = '+initializer)+'; function f(uint x) public { } function g() public { '+(receiver?receiver+'.':'')+'f(0); } }';
@@ -141,4 +141,67 @@ test('literal arguments remain usable while unsupported storage is visibly unava
       assert.ok(shown.decorations.every(d=>!d.renderOptions.after.contentText.includes('stored')));
     }finally{v.dispose();}
   }
+});
+
+
+test('result helper refuses storage evidence without a positive source call',()=>{
+  const f=indexed({parameter:false,storage:true,call:false});
+  assert.throws(()=>sourceLinkedResult(f.index,f.text,'/C.sol',{contract:'C',function:'f()'}),/resolved positive call/);
+});
+
+test('view evidence checks exact tree values and declaration line decorations',async()=>{
+  const f=indexed({storage:true}),options={contract:'C',function:'f(uint256)'};
+  const row=sourceLinkedResult(f.index,f.text,'/C.sol',options),uri='file:///C.sol';
+  const expected=viewEvidence(f.index,f.fn,row);
+  const v=view({request:async()=>f.index.symbols},uri,f.text,row.range.start);
+  try{
+    v.receive({uri,version:1,sourceHash:row.sourceHash,report:{results:[row]}});
+    const shown=await v.show();assertViewEvidence(shown,expected,f.text);
+    for(const mutate of [s=>s.tree[0].children[0].value='9',s=>s.tree[4].children[0].value='9',
+      s=>s.decorations[0].range.end.character++,s=>s.decorations[0].renderOptions.after.contentText='invented = 0',
+      s=>s.decorations.pop()]){
+      const invalid=structuredClone(shown);mutate(invalid);
+      assert.throws(()=>assertViewEvidence(invalid,expected,f.text));
+    }
+    v.invalidate();await v.show({populated:false});
+  }finally{v.dispose();}
+});
+
+
+test('unsupported forwarding prerequisites retain source hash and exact call identity',()=>{
+  const f=indexed({storage:false}),call=f.index.nodes.find(n=>n.nodeType==='FunctionCall');
+  call.arguments[0].nodeType='Identifier';delete call.arguments[0].value;
+  assert.throws(()=>adaptFunctional(f.index,f.text),error=>{
+    assert.equal(error.code,'UNMET_FUNCTIONAL_PREREQUISITES');assert.equal(error.missing.length,1);
+    const missing=error.missing[0];
+    assert.equal(missing.sourceHash,require('./corpus.cjs').sha256(f.text));
+    assert.equal(missing.contract,'C');assert.equal(missing.signature,'f(uint256)');
+    assert.deepEqual(missing.functionRange,f.index.nodeRange(f.fn));
+    assert.deepEqual(missing.callRange,f.index.nodeRange(call));
+    assert.ok(missing.prerequisites.includes('parameter 0 needs an in-range scalar literal at this call; found Identifier'));
+    assert.ok(missing.prerequisites.includes('no eligible scalar storage declaration'));
+    return true;
+  });
+  for(const kind of ['constructor','inheritance','dynamic initializer']){
+    const g=indexed({parameter:false,storage:true}),owner=g.index.parents.get(g.fn);
+    if(kind==='constructor')owner.nodes.push({nodeType:'FunctionDefinition',kind:'constructor'});
+    else if(kind==='inheritance')owner.baseContracts=[{}];
+    else g.variable.value={nodeType:'FunctionCall'};
+    assert.throws(()=>adaptFunctional(g.index,g.text),error=>{
+      assert.equal(error.code,'UNMET_FUNCTIONAL_PREREQUISITES');
+      assert.ok(error.missing[0].prerequisites.some(reason=>reason.includes(kind==='inheritance'?'inherited':kind==='dynamic initializer'?'initializer':'constructor')));
+      return true;
+    });
+  }
+});
+
+
+test('CLI emits complete machine-readable prerequisite records and fails closed',()=>{
+  const {spawnSync}=require('node:child_process');
+  const result=spawnSync(process.execPath,[path.join(__dirname,'editor-perf.cjs'),'--prepared'],{encoding:'utf8',maxBuffer:4*1024*1024});
+  assert.equal(result.error,undefined);assert.equal(result.status,1);
+  const record=JSON.parse(result.stderr.split('\n').find(line=>line.startsWith('{"kind":"unmet-prerequisites"')));
+  assert.equal(record.code,'UNMET_PREPARED_PREREQUISITES');
+  assert.match(record.message,/Unmet prepared-fixture prerequisites/);
+  assert.deepEqual(record.missing,discoverPrepared().entries.filter(e=>!e.file).map(e=>({input:e.input,reason:'no prepared physical fixture'})));
 });

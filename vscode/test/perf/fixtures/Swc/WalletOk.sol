@@ -39,3 +39,8 @@ contract WalletEditorCalls is Wallet {
     withdraw(amount);
   }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract WalletEditorLiterals is Wallet {
+  function withdrawOneForEditor() external { withdraw(1); }
+}
