@@ -210,11 +210,15 @@ test('workload mode is explicit, separate from prepared and refuses absent famil
   assert.deepEqual(cliOptions(['--workloads','--input','original']),{prepared:false,workloads:true,only:'original'});
   assert.throws(()=>cliOptions(['--prepared','--workloads']),/separate modes/);
   const {spawnSync}=require('node:child_process');
+  const discovery=require('./workloads.cjs').discoverWorkloads(),present=new Set(discovery.rows.map(r=>r.input));
+  const expected=discovery.baseline.inputs.filter(e=>!present.has(e.input)).map(e=>({input:e.input,reason:'no preparatory workload'}));
+  const nullBaselines=discovery.baseline.inputs.filter(e=>e.fixture===null);
+  assert.ok(nullBaselines.length&&nullBaselines.every(e=>expected.some(m=>m.input===e.input)),'frozen null baselines remain unmet before measurements');
   const result=spawnSync(process.execPath,[path.join(__dirname,'editor-perf.cjs'),'--workloads'],{encoding:'utf8',maxBuffer:4*1024*1024});
   assert.equal(result.status,1);
   const records=result.stderr.split('\n').filter(s=>s.startsWith('{')).map(s=>JSON.parse(s));
   assert.equal(records.find(r=>r.kind==='prepared-discovery').mapping.length,153);
-  const missing=records.find(r=>r.kind==='unmet-prerequisites');assert.equal(missing.code,'UNMET_WORKLOAD_PREREQUISITES');assert.equal(missing.missing.length,153);
+  const missing=records.find(r=>r.kind==='unmet-prerequisites');assert.equal(missing.code,'UNMET_WORKLOAD_PREREQUISITES');assert.deepEqual(missing.missing,expected);
 });
 test('workload view checks actual declaration values and retains unsupported address UI refusal',async()=>{
   const f=indexed(),options={contract:'C',function:'f(uint256)'},row=sourceLinkedResult(f.index,f.text,'/C.sol',options);
