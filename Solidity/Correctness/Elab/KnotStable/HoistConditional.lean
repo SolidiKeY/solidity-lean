@@ -428,4 +428,60 @@ theorem packed_entry_reached_cut_run (μ : ElabV2.Call → ElabScope → α) (cu
     ((encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a) sc s m
   exact ⟨sites, trace, fun site hs => argument_lt marks s m hm site ⟨sites, trace, hs⟩⟩
 
+/-- The production structural closure re-enters the knot only for ordinary
+calls. Its other cases execute the Hoist body with the same callbacks. -/
+theorem structural_entry (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (e : RawExpr) :
+    (callBodyRec C k).hoist e = match e with
+      | .call .. => k (.hoist e)
+      | _ => knotF C k (.hoist e) := by
+  change hoistWithCallbacks C _ _ _ e = _
+  unfold hoistWithCallbacks
+  rw [ElabHoist.namedStructural_eq]
+  let rc := callBodyRec C k
+  have ha : rc.hoistArgs = hoistArgsWith C rc.hoist := rfl
+  have hb : rc.hoistBinop = hoistBinopWith C rc.hoist := rfl
+  have hs : rc.elabStmtsP = elabStmtsPWith C (fun s => k (.stmt s)) := rfl
+  have record_eq : ({rc with
+      hoist := rc.hoist,
+      hoistArgs := hoistArgsWith C rc.hoist,
+      hoistBinop := hoistBinopWith C rc.hoist,
+      elabStmtsP := elabStmtsPWith C (fun s => k (.stmt s))} : ElabRec C) = rc := by
+    rw [← ha, ← hb, ← hs]
+  change (match e with
+    | .call .. => k (.hoist e)
+    | _ => hoistWith C {rc with
+        hoist := rc.hoist,
+        hoistArgs := hoistArgsWith C rc.hoist,
+        hoistBinop := hoistBinopWith C rc.hoist,
+        elabStmtsP := elabStmtsPWith C (fun s => k (.stmt s))} e) = _
+  rw [record_eq]
+  cases e <;> rfl
+
+/-- Public and internal decoder entries agree from their actual reached sites. -/
+theorem decode_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (f : String) (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (decoder : f = "abi.decode" ∨ f = abiDecodeName)
+    (builtin : sc.funs.all (·.1 != f) = true)
+    (decoder_lt : ∀ site, DecodeReached k (fun K => hoistDecode C K f args) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) cutoff) :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo =
+      knotF C k (.hoist (.call f args)) sc st memo := by
+  rw [decode_entry_run _ _ _ _ _ _ decoder builtin, decode_entry_run _ _ _ _ _ _ decoder builtin]
+  exact (hoistDecode_cut_run C μ cutoff k f args sc st memo decoder_lt).symm
+
+/-- Every non-call Hoist entry uses the actual structural producer trace. -/
+theorem structural_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (noncall : ∀ f args, e ≠ .call f args)
+    (site_lt : ∀ site, DecodeReached k (fun K => (callBodyRec C K).hoist e) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) cutoff) :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist e) sc st memo =
+      knotF C k (.hoist e) sc st memo := by
+  have h := (decodeActualHoist_cut_run C μ cutoff k e sc st memo site_lt).symm
+  rw [structural_entry, structural_entry] at h
+  cases e <;> first | exact h | exact (noncall _ _ rfl).elim
+
 end Solidity.ElabAgree.HoistConditional
