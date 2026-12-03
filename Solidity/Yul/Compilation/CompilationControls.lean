@@ -13,7 +13,7 @@ open Backend
 example : (Slots.at (n := 3) ⟨40⟩ ⟨0, by decide⟩) = 42 := rfl
 example : (Slots.at (n := 3) ⟨40⟩ ⟨2, by decide⟩) = 40 := rfl
 example : (Frame.local (a := 2) (r := 1) (l := 3) ⟨40⟩ ⟨2, by decide⟩) = 45 := rfl
-example : ¬ (42 < 42) := by decide
+example : ¬ (42 < 42) := Nat.lt_irrefl 42
 example : ¬ Nonempty (Fin 0) := fun ⟨i⟩ => Fin.elim0 i
 
 /-- Exact Osaka bytes for the newly requested physical/input families. -/

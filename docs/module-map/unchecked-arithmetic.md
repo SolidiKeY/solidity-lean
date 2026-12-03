@@ -290,6 +290,7 @@ correctness.
 | `Examples/Lowering/Total/SuccessfulStmt/Fuel.lean` | Checks for exact-result fuel transport, insufficient fuel, and local-context threading. |
 | `Correctness/Lowering/Total/Decode/SuccessfulStmt/Steps.lean` | One-step equations for Source statement inference. |
 | `Examples/Lowering/Total/SuccessfulStmt/Steps.lean` | Executable checks of Source inference and local-context threading. |
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopCounter.lean`, `Examples/Lowering/Total/Pipeline/Allocation/LoopCounterExamples.lean` | Every successful raw lowering run preserves its caller locals and memo and advances or retains the counter. This holds from the protected-name reservation in the alias-safe entry point. The examples use the actual legacy and reserved loop runs. |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlags.lean`, `Examples/Lowering/Total/Pipeline/Allocation/FlagAliases.lean` | Additive counter reservation for the standalone raw loop lowerer, safety above the reserved counter, exact agreement when the incoming counter already protects the names, and the actual `first00` caller alias regression. |
 | `Correctness/Lowering/Total/Pipeline/Allocation.lean` | Exact logical fresh-capture and memo entry/exit state transitions, retaining locals and memo. |
 | `Examples/Lowering/Total/Pipeline/Allocation.lean` | Memo rewind, first-call insertion and caller high-water restoration checks. |
