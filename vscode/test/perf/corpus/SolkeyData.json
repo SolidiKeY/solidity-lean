@@ -46,7 +46,24 @@
       "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
     },
     "dependencies": [],
-    "issues": []
+    "issues": [],
+    "positiveFunctionCall": {
+      "contract": "ArrayRemoveByShifting",
+      "function": "remove",
+      "signature": "remove(uint256)",
+      "call": {
+        "byteOffset": 1247,
+        "byteLength": 6,
+        "line": 31,
+        "character": 8
+      },
+      "definition": {
+        "byteOffset": 829,
+        "byteLength": 6,
+        "line": 14,
+        "character": 13
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolkeyData/ArrayRemoveByShiftingOpen.lean",
@@ -144,7 +161,24 @@
       "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
     },
     "dependencies": [],
-    "issues": []
+    "issues": [],
+    "positiveFunctionCall": {
+      "contract": "ArrayReplaceFromEnd",
+      "function": "remove",
+      "signature": "remove(uint256)",
+      "call": {
+        "byteOffset": 944,
+        "byteLength": 6,
+        "line": 24,
+        "character": 8
+      },
+      "definition": {
+        "byteOffset": 703,
+        "byteLength": 6,
+        "line": 12,
+        "character": 13
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolkeyData/Enum.lean",

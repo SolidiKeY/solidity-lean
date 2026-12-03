@@ -46,6 +46,23 @@
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
       "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "ByteAt",
+      "function": "byteAt",
+      "signature": "byteAt(uint256)",
+      "call": {
+        "byteOffset": 674,
+        "byteLength": 6,
+        "line": 16,
+        "character": 11
+      },
+      "definition": {
+        "byteOffset": 447,
+        "byteLength": 6,
+        "line": 10,
+        "character": 11
+      }
     }
   },
   {
@@ -91,6 +108,23 @@
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
       "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "Bytes32Cast",
+      "function": "toBytes32",
+      "signature": "toBytes32(uint256)",
+      "call": {
+        "byteOffset": 1063,
+        "byteLength": 9,
+        "line": 26,
+        "character": 11
+      },
+      "definition": {
+        "byteOffset": 387,
+        "byteLength": 9,
+        "line": 8,
+        "character": 11
+      }
     }
   },
   {
@@ -136,6 +170,23 @@
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
       "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "ConcatLength",
+      "function": "f",
+      "signature": "f(bytes,string,bytes16)",
+      "call": {
+        "byteOffset": 966,
+        "byteLength": 1,
+        "line": 17,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 367,
+        "byteLength": 1,
+        "line": 8,
+        "character": 11
+      }
     }
   },
   {
@@ -181,6 +232,23 @@
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
       "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "EncodePackedLength",
+      "function": "documented",
+      "signature": "documented()",
+      "call": {
+        "byteOffset": 881,
+        "byteLength": 10,
+        "line": 18,
+        "character": 11
+      },
+      "definition": {
+        "byteOffset": 402,
+        "byteLength": 10,
+        "line": 8,
+        "character": 11
+      }
     }
   },
   {
@@ -226,6 +294,23 @@
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
       "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "HexDigit",
+      "function": "hexDigit",
+      "signature": "hexDigit(uint256)",
+      "call": {
+        "byteOffset": 794,
+        "byteLength": 8,
+        "line": 16,
+        "character": 11
+      },
+      "definition": {
+        "byteOffset": 494,
+        "byteLength": 8,
+        "line": 9,
+        "character": 11
+      }
     }
   },
   {
@@ -271,6 +356,23 @@
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
       "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "SliceCopy",
+      "function": "storeSlice",
+      "signature": "storeSlice(bytes,uint256,uint256)",
+      "call": {
+        "byteOffset": 715,
+        "byteLength": 10,
+        "line": 15,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 845,
+        "byteLength": 10,
+        "line": 18,
+        "character": 11
+      }
     }
   },
   {
@@ -316,6 +418,23 @@
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
       "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+    },
+    "positiveFunctionCall": {
+      "contract": "StringEquality",
+      "function": "equal",
+      "signature": "equal(string,string)",
+      "call": {
+        "byteOffset": 869,
+        "byteLength": 5,
+        "line": 15,
+        "character": 11
+      },
+      "definition": {
+        "byteOffset": 527,
+        "byteLength": 5,
+        "line": 9,
+        "character": 11
+      }
     }
   }
 ]
