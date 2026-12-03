@@ -1,0 +1,296 @@
+{
+  "schemaVersion": 1,
+  "family": "SolkeyOz",
+  "workloads": [
+    {
+      "input": "Solidity/Examples/Benchmark/SolkeyOz/OZMath.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "ee46223de02c6a065fefb3f8d41e9dcb8300f344f8b43229fc9ddd28498bb450",
+        "fixture": "fixtures/SolkeyOz/OZMath.sol",
+        "fixtureSha256": "eb5b71408903e09c726db5a354bd93212d0337e64e75f7faaff62419394578c3"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "SolkeyOz/OZMathCaller.sol"
+        },
+        "sha256": "a07b90d8662b890cdd3eb171dbe5904e83f830b9ee2910e1d1f5de4b4357067d"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyOz/OZMathCaller.sol"
+          },
+          "sha256": "a07b90d8662b890cdd3eb171dbe5904e83f830b9ee2910e1d1f5de4b4357067d",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SolkeyOz/OZMath.sol"
+          },
+          "sha256": "eb5b71408903e09c726db5a354bd93212d0337e64e75f7faaff62419394578c3",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "OZMathWorkload",
+        "signature": "scenario(uint256,uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyOz/OZMathCaller.sol"
+          },
+          "sha256": "a07b90d8662b890cdd3eb171dbe5904e83f830b9ee2910e1d1f5de4b4357067d",
+          "id": 17,
+          "src": "311:77:0",
+          "nameSrc": "320:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyOz/OZMathCaller.sol"
+          },
+          "sha256": "a07b90d8662b890cdd3eb171dbe5904e83f830b9ee2910e1d1f5de4b4357067d",
+          "id": 23,
+          "src": "428:14:0",
+          "nameSrc": "428:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 22
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "OZMath",
+          "signature": "average(uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyOz/OZMathCaller.sol"
+            },
+            "sha256": "a07b90d8662b890cdd3eb171dbe5904e83f830b9ee2910e1d1f5de4b4357067d",
+            "id": 14,
+            "src": "368:13:0",
+            "nameSrc": "368:7:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 21
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 15
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolkeyOz/OZMath.sol"
+            },
+            "sha256": "eb5b71408903e09c726db5a354bd93212d0337e64e75f7faaff62419394578c3",
+            "id": 246,
+            "src": "2997:116:1",
+            "nameSrc": "3006:7:1",
+            "range": {
+              "start": {
+                "line": 78,
+                "character": 4
+              },
+              "end": {
+                "line": 80,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 78,
+                "character": 13
+              },
+              "end": {
+                "line": 78,
+                "character": 20
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyOz/OZMathCaller.sol"
+            },
+            "sha256": "a07b90d8662b890cdd3eb171dbe5904e83f830b9ee2910e1d1f5de4b4357067d",
+            "id": 6,
+            "src": "329:9:0",
+            "nameSrc": "337:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "OZMath",
+          "signature": "average(uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyOz/OZMathCaller.sol"
+            },
+            "sha256": "a07b90d8662b890cdd3eb171dbe5904e83f830b9ee2910e1d1f5de4b4357067d",
+            "id": 14,
+            "src": "368:13:0",
+            "nameSrc": "368:7:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 21
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 15
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolkeyOz/OZMath.sol"
+            },
+            "sha256": "eb5b71408903e09c726db5a354bd93212d0337e64e75f7faaff62419394578c3",
+            "id": 246,
+            "src": "2997:116:1",
+            "nameSrc": "3006:7:1",
+            "range": {
+              "start": {
+                "line": 78,
+                "character": 4
+              },
+              "end": {
+                "line": 80,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 78,
+                "character": 13
+              },
+              "end": {
+                "line": 78,
+                "character": 20
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyOz/OZMathCaller.sol"
+            },
+            "sha256": "a07b90d8662b890cdd3eb171dbe5904e83f830b9ee2910e1d1f5de4b4357067d",
+            "id": 8,
+            "src": "340:9:0",
+            "nameSrc": "348:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 33
+              },
+              "end": {
+                "line": 8,
+                "character": 42
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 41
+              },
+              "end": {
+                "line": 8,
+                "character": 42
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    }
+  ]
+}
