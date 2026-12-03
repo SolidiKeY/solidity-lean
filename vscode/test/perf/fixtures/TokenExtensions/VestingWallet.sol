@@ -41,3 +41,12 @@ contract VestingWallet {
     require(success);
   }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract VestingWalletEditorLiterals is VestingWallet {
+  constructor(address beneficiary, uint start, uint duration)
+    VestingWallet(beneficiary, start, duration) {}
+  function vestedHundredForEditor(uint timestamp) external returns (uint) {
+    return _vestingSchedule(100, timestamp);
+  }
+}
