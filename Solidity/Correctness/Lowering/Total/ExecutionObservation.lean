@@ -737,4 +737,148 @@ theorem thenLegacy_refusal_iff {E R M k Γ Θ Δ} (G : Source.Glob E) (F : Sourc
     simp only [LoopExhaustionReference.run, completed, refused]
 
 
+/-- Finite operational provenance for the segment reference only. Every edge
+retains an actual Source prefix and the exact refusal receipt/final state. -/
+inductive SegmentRefusalTrace {E R M k} (G : Source.Glob E) (F : Source.Fr)
+    (nps : Nat) (ph : Option (Source.Ph E))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    {Γ Δ : Source.RCtx} → Nat → LoopExhaustionReference.Items E R M k Γ Δ →
+    Source.Locals E.layout Γ → (Source.Locals E.layout [] × Source.St E) → List Nat →
+    LoopExhaustionReference.Refusal E → (Source.Locals E.layout [] × Source.St E) → Prop where
+  | leaf {Γ Δ n label} {guard : Source.RExpr E Γ .bool}
+      {rest : LoopExhaustionReference.Items E R M k Γ Δ}
+      {locals : Source.Locals E.layout Γ} {state : Source.Locals E.layout [] × Source.St E}
+      {after : Source.EMState E Γ} {path : List Nat}
+      (failed : (LoopExhaustionReference.guardRun G F n guard plan known).run
+        (locals, state.2) = (.ok false, after)) :
+      SegmentRefusalTrace G F nps ph plan known (n + 1) (.assume label guard rest)
+        locals state path ⟨Γ, ⟨path, label⟩, guard, G, F, n, plan, known,
+          (locals, state.2), after, failed⟩ (state.1, after.2)
+  | guard {Γ Δ n label} {condition : Source.RExpr E Γ .bool}
+      {rest : LoopExhaustionReference.Items E R M k Γ Δ}
+      {locals : Source.Locals E.layout Γ} {state : Source.Locals E.layout [] × Source.St E}
+      {after : Source.EMState E Γ} {path : List Nat} {receipt finalState}
+      (accepted : (LoopExhaustionReference.guardRun G F n condition plan known).run
+        (locals, state.2) = (.ok true, after))
+      (child : SegmentRefusalTrace G F nps ph plan known n rest after.1
+        (state.1, after.2) (path ++ [0]) receipt finalState) :
+      SegmentRefusalTrace G F nps ph plan known (n + 1) (.assume label condition rest)
+        locals state path receipt finalState
+  | legacy {Γ Θ Δ n} {first : Source.RItems E R M k Γ Θ}
+      {rest : LoopExhaustionReference.Items E R M k Θ Δ}
+      {locals : Source.Locals E.layout Γ} {state : Source.Locals E.layout [] × Source.St E}
+      {next : Source.Locals E.layout Θ} {middle : Source.Locals E.layout [] × Source.St E}
+      {path : List Nat} {receipt finalState}
+      (completed : (Source.execItems G F n nps ph first locals plan known).run state =
+        (.ok (.normal next), middle))
+      (child : SegmentRefusalTrace G F nps ph plan known n rest next middle
+        (path ++ [1]) receipt finalState) :
+      SegmentRefusalTrace G F nps ph plan known (n + 1) (.thenLegacy first rest)
+        locals state path receipt finalState
+
+/-- A segment trace reconstructs the actual execution, not just its refusal tag. -/
+theorem SegmentRefusalTrace.sound {E R M k Γ Δ} {G : Source.Glob E} {F : Source.Fr}
+    {nps : Nat} {ph : Option (Source.Ph E)} {plan : Source.FailureExecution.RuntimePlan}
+    {known : Bool} {n : Nat} {code : LoopExhaustionReference.Items E R M k Γ Δ}
+    {locals : Source.Locals E.layout Γ} {state : Source.Locals E.layout [] × Source.St E}
+    {path : List Nat} {receipt finalState}
+    (trace : SegmentRefusalTrace G F nps ph plan known n code locals state path receipt finalState) :
+    LoopExhaustionReference.run G F n nps ph code locals state plan known path =
+      (.error (.refused receipt), finalState) := by
+  induction trace with
+  | leaf failed =>
+    exact LoopExhaustionReference.assume_false _ _ _ _ _ _ _ _ _ _ _ _ _ _ failed
+  | guard accepted child ih =>
+    rw [LoopExhaustionReference.assume_true _ _ _ _ _ _ _ _ _ _ _ _ _ _ accepted]
+    exact ih
+  | legacy completed child ih =>
+    exact (thenLegacy_refusal_iff _ _ _ _ _ _ _ _ _ _ _ _ _ _).mpr ⟨_, _, completed, ih⟩
+
+/-- Every actual segment-reference refusal has a finite trace to its creating
+false guard. No supplied inversion interface or assumed matching is required. -/
+theorem segmentRefusalTrace_complete {E R M k Γ Δ} {G : Source.Glob E} {F : Source.Fr}
+    {nps : Nat} {ph : Option (Source.Ph E)} {plan : Source.FailureExecution.RuntimePlan}
+    {known : Bool} (code : LoopExhaustionReference.Items E R M k Γ Δ) (n : Nat)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (path : List Nat) (receipt : LoopExhaustionReference.Refusal E)
+    (finalState : Source.Locals E.layout [] × Source.St E)
+    (refused : LoopExhaustionReference.run G F n nps ph code locals state plan known path =
+      (.error (.refused receipt), finalState)) :
+    SegmentRefusalTrace G F nps ph plan known n code locals state path receipt finalState := by
+  induction code generalizing n state path receipt finalState with
+  | legacy items =>
+    cases observed : (Source.execItems G F n nps ph items locals plan known).run state with
+    | mk outcome after =>
+      cases outcome <;>
+        simp only [LoopExhaustionReference.run, observed, LoopExhaustionReference.inject,
+          LoopExhaustionReference.liftResult] at refused <;> cases refused
+  | assume label guard rest ih =>
+    cases n with
+    | zero => cases refused
+    | succ n =>
+      cases observed : (LoopExhaustionReference.guardRun G F n guard plan known).run
+          (locals, state.2) with
+      | mk outcome after =>
+        cases outcome with
+        | error why =>
+          rw [LoopExhaustionReference.assume_failure _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ observed] at refused
+          cases refused
+        | ok accepted =>
+          cases accepted with
+          | false =>
+            rw [LoopExhaustionReference.assume_false _ _ _ _ _ _ _ _ _ _ _ _ _ _ observed] at refused
+            cases refused
+            exact .leaf observed
+          | true =>
+            rw [LoopExhaustionReference.assume_true _ _ _ _ _ _ _ _ _ _ _ _ _ _ observed] at refused
+            apply SegmentRefusalTrace.guard observed
+            apply ih
+            exact refused
+  | thenLegacy first rest ih =>
+    cases n with
+    | zero => cases refused
+    | succ n =>
+      obtain ⟨next, middle, completed, child⟩ :=
+        (thenLegacy_refusal_iff _ _ _ _ _ _ _ _ _ _ _ _ _ _).mp refused
+      apply SegmentRefusalTrace.legacy completed
+      apply ih
+      exact child
+
+/-- Each traversed segment edge consumes one horizon and appends exactly one
+origin component; the terminal false guard consumes the final unit. -/
+theorem SegmentRefusalTrace.path_fuel {E R M k Γ Δ} {G : Source.Glob E} {F : Source.Fr}
+    {nps : Nat} {ph : Option (Source.Ph E)} {plan : Source.FailureExecution.RuntimePlan}
+    {known : Bool} {n : Nat} {code : LoopExhaustionReference.Items E R M k Γ Δ}
+    {locals : Source.Locals E.layout Γ} {state : Source.Locals E.layout [] × Source.St E}
+    {path : List Nat} {receipt finalState}
+    (trace : SegmentRefusalTrace G F nps ph plan known n code locals state path receipt finalState) :
+    ∃ trail, receipt.origin.path = path ++ trail ∧ receipt.horizon + trail.length + 1 = n := by
+  induction trace with
+  | leaf failed => exact ⟨[], by simp, by simp⟩
+  | guard accepted child ih =>
+    obtain ⟨trail, origin, fuel⟩ := ih
+    refine ⟨0 :: trail, ?_, ?_⟩
+    · simpa only [List.append_assoc, List.singleton_append] using origin
+    · simp only [List.length_cons]; omega
+  | legacy completed child ih =>
+    obtain ⟨trail, origin, fuel⟩ := ih
+    refine ⟨1 :: trail, ?_, ?_⟩
+    · simpa only [List.append_assoc, List.singleton_append] using origin
+    · simp only [List.length_cons]; omega
+
+/-- The existing annotation-input boundary has exact segment traces for every
+actual refusal, retaining the complete Env and result without an admission premise. -/
+theorem execute_refusal_iff_segmentTrace (a : Input) (e : Env a) (n : Nat)
+    (receipt : LoopExhaustionReference.Refusal a.env)
+    (finalState : Source.Locals a.env.layout [] × Source.St a.env) :
+    execute a e n = (.error (.refused receipt), finalState) ↔
+    SegmentRefusalTrace e.glob e.frame e.nps e.placeholder e.plan e.calldataKnown n
+      a.items e.initial.1 (.nil, e.initial.2) [] receipt finalState := by
+  constructor
+  · intro refused
+    exact segmentRefusalTrace_complete a.items n e.initial.1 (.nil, e.initial.2) []
+      receipt finalState refused
+  · intro trace
+    exact trace.sound
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
