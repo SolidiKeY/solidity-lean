@@ -364,7 +364,7 @@ private def shortHook : DecodeKnot C0 := fun i => match i with
 private def shortRank (i : ElabV2.Call) (_ : ElabScope) : Nat :=
   match i with | .stmt .revert => 0 | _ => 1
 
-/- The static short-input branch stops before every word-read callback. -/
+/- A failing short-input revert callback excludes later word-read callbacks. -/
 #guard match hoistDecode C0 (ElabV2.cut shortRank 1 shortHook) abiDecodeName
     [view 0, .name "uint", .num 0, .num 1] {funs := []} ([], 5) {} with
   | .error "short static input" => true
@@ -389,7 +389,7 @@ private def recording (C : Contract) : DecodeKnot C := fun i => match i with
   | .hoist _ => throw "unexpected source hoist"
   | .callRet _ _ _ _ _ _ _ _ => throw "unexpected call"
 
-/- Scalar generation emits the length check, all 32 word reads and final binding;
+/- Scalar generation emits the length check, all 32 byte-assembly statements and final binding;
 callback context/counter/memo changes survive in full, after both fresh names. -/
 #guard match hoistDecode C0 (ElabV2.cut copyRank 1 (recording C0)) abiDecodeName
     [view 32, .name "uint", .num 0, .num 1] {funs := []} ([], 3) {starts := [("kept", 2)]} with
