@@ -14,15 +14,8 @@ theorem reserved_alias_run :
       .ok ((lowered, (caller, 2)), {}) := by
   rw [lowerWithReservedFlags_run]
   change (((lowerLoops none input).run scope).run (caller, 1)).run {} = _
-  have nil : lowerList none [] = pure ([], []) := by rw [lowerList.eq_def]
-  unfold lowerLoops input
-  rw [lowerList.eq_def]
-  dsimp only
-  rw [lowerStmt.eq_def]
-  dsimp only
-  rw [lowerLoop.eq_def]
-  dsimp only
-  simp only [nil]
+  unfold lowerLoops
+  rw [lowerList_from_derive]
   rfl
 
 /-- The noncanonical incoming spelling cannot parse to the new flag. -/

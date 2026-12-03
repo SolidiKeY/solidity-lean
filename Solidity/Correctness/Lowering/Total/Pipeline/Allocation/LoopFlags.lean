@@ -1,5 +1,6 @@
 import Solidity.Syntax.Elab.Lower
 import Solidity.Syntax.Elab.ValuesV2
+import Solidity.Correctness.Lowering.Total.Relation
 
 /-! Counter reservation for the standalone raw loop lowerer.
 
@@ -123,5 +124,32 @@ theorem abrupt_allocation_safe [FreshNames] (names : List String) (start counter
   all_goals
     refine ⟨abrupt_flag_allocates _ fl scope locals counter memo missing, ?_⟩
     exact atOrAbove_safe names start counter _ reserved (by decide)
+
+open LowerKernel in
+/-- The actual mutual lowerer equals its finite unfolding at sufficient depth,
+for all constructors and all states, including refusals. This exposes the
+induction bridge without asserting that computation equality retains sites. -/
+theorem derive_eq_production [FreshNames] (d : Nat) :
+    (∀ rs ss, listMeasure ss < d → (derive d).list rs ss = lowerList rs ss) ∧
+    (∀ rs s, stmtMeasure s < d → (derive d).stmt rs s = lowerStmt rs s) ∧
+    (∀ rs s, loopMeasure s < d → (derive d).loop rs s = lowerLoop rs s) := by
+  induction d with
+  | zero =>
+    exact ⟨fun _ _ h => absurd h (Nat.not_lt_zero _), fun _ _ h => absurd h (Nat.not_lt_zero _),
+      fun _ _ h => absurd h (Nat.not_lt_zero _)⟩
+  | succ d ih =>
+    have below (n : Nat) (hn : n ≤ d) :=
+      contractive n (derive d).list lowerList (derive d).stmt lowerStmt (derive d).loop lowerLoop
+        (fun rs ss h => ih.1 rs ss (Nat.lt_of_lt_of_le h hn))
+        (fun rs s h => ih.2.1 rs s (Nat.lt_of_lt_of_le h hn))
+        (fun rs s h => ih.2.2 rs s (Nat.lt_of_lt_of_le h hn))
+    exact ⟨fun rs ss h => ((below _ (Nat.le_of_lt_succ h)).1 rs ss rfl).trans (fixed.1 rs ss).symm,
+      fun rs s h => ((below _ (Nat.le_of_lt_succ h)).2.1 rs s rfl).trans (fixed.2.1 rs s).symm,
+      fun rs s h => ((below _ (Nat.le_of_lt_succ h)).2.2 rs s rfl).trans (fixed.2.2 rs s).symm⟩
+
+/-- A syntax-derived depth suffices without restricting accepted raw inputs. -/
+theorem lowerList_from_derive [FreshNames] (rs : Option (List String)) (ss : List RawStmt) :
+    lowerList rs ss = (derive (LowerKernel.listMeasure ss + 1)).list rs ss :=
+  ((derive_eq_production _).1 rs ss (Nat.lt_succ_self _)).symm
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
