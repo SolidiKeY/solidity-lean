@@ -26,4 +26,9 @@ contract FixedRateVault {
     totalSupply -= assets;
     payable(msg.sender).transfer(assets);
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callDeposit() external payable {
+    deposit();
+  }
 }

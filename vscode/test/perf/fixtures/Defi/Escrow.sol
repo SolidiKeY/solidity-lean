@@ -32,4 +32,9 @@ contract Escrow {
     deposits[payee] = 0;
     payable(payee).transfer(payment);
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callDepositsOf(address payee) external view returns (uint) {
+    return depositsOf(payee);
+  }
 }

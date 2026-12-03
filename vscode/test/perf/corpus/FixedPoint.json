@@ -96,7 +96,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "0eef116d948196c87dae89902869891dab4f4aef1e63ee003dbbea98948fe642",
     "fixture": "fixtures/FixedPoint/LinearInterest.sol",
-    "fixtureSha256": "2882b08e36094e710ecace19460d09a7808ddfdee8ead0b205537e3d2ec0ffda",
+    "fixtureSha256": "c99d280de50c583be6dd87575f61e4f8f3281c999e26a4f9d7ef39ffe898dbbd",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -117,8 +117,9 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
-      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; original declarations retained.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added callCalculateLinearInterest as a preparatory forwarding entry point to calculateLinearInterest with the same arguments and return values; this modified fixture does not establish historical original-source equivalence."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
@@ -140,7 +141,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "bf549bee80a232537a34ee9154ec78fbdebab5ad0e1c4003ffeb9f605a6b4656",
     "fixture": "fixtures/FixedPoint/RayMath.sol",
-    "fixtureSha256": "8ce17ca737484ffb49feb800ee3e070404772435558b50e59f4b946975a07739",
+    "fixtureSha256": "9e316396a010deb070e387953cdfa6ef638ac56e45115b86ee51878eb982e137",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -161,8 +162,9 @@
       "Replaced the single named Lean contract! envelope with a Solidity contract bearing the same definition name.",
       "Added pragma solidity 0.8.34 to select the existing benchmark compiler; this pragma is reconstructed metadata, not recovered original text.",
       "Preserved all 4 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
-      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
-      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity."
+      "Preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; original declarations retained.",
+      "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
+      "Added callRayMul as a preparatory forwarding entry point to rayMul with the same arguments and return values; this modified fixture does not establish historical original-source equivalence."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
