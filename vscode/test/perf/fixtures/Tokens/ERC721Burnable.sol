@@ -25,3 +25,10 @@ contract ERC721Burnable {
     delete _owners[id];
   }
 }
+
+// Preparatory editor caller only; original contract and specifications remain above.
+contract ERC721BurnableEditorCalls is ERC721Burnable {
+  function burnForEditor(uint id) external {
+    burn(id);
+  }
+}

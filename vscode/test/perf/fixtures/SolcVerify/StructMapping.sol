@@ -15,4 +15,8 @@ contract C {
     S memory smem = S(v);
     assert(smap[y].x == smem.x);
   }
+  // Preparatory editor call to the existing implementation; not an original-source claim.
+  function editorPerfCall(uint y, uint v) public {
+    f(y, v);
+  }
 }

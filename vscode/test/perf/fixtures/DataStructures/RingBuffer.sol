@@ -37,4 +37,9 @@ contract RingBuffer {
     }
     return _data[(index - i - 1) % modulus];
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callPush(bytes32 value) external {
+    push(value);
+  }
 }

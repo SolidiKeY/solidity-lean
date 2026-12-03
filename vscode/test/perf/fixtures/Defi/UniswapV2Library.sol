@@ -32,4 +32,9 @@ contract UniswapV2Library {
     uint denominator = (reserveOut - amountOut) * 997;
     amountIn = numerator / denominator + 1;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callQuote(uint amountA, uint reserveA, uint reserveB) external pure returns (uint amountB) {
+    return quote(amountA, reserveA, reserveB);
+  }
 }

@@ -12,4 +12,9 @@ contract Fibonacci {
     while (i < n) { uint t = a + b; a = b; b = t; i++; }
     return a;
   }
+
+  // Preparatory forwarding entry point; not part of the historical source.
+  function callFibonacci(uint n) external pure returns (uint) {
+    return fibonacci(n);
+  }
 }

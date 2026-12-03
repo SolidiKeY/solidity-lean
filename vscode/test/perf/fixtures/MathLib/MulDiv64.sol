@@ -11,4 +11,7 @@ contract MulDiv64 {
     require(r <= type(uint64).max);
     return uint64(r);
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfMulDiv(uint64 x, uint64 y, uint64 denominator) public pure returns (uint64) { return mulDiv(x, y, denominator); }
 }
