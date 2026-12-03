@@ -209,4 +209,59 @@ example : (callBodyRec C (ElabV2.cut (fun _ _ => (0 : Nat)) 0 k)).hoist
       List.map_nil, pure_bind]
   rfl
 
+private theorem callLeaf (f : String) (args : List RawExpr) :
+    (callBodyRec C k).hoist (.call f args) = k (.hoist (.call f args)) := by
+  change hoistWithCallbacks C _ _ _ _ = _
+  exact ElabHoist.namedStructural_call C _ _ _ _ _
+
+/-- A field suffix keeps the callback's complete program, state and memo. -/
+example (P : SProg C) (a : RawExpr) (st' : ECtx × Nat) (memo' : CallMemo)
+    (hk : k (.hoist (.call "operand" [])) sc st memo = .ok (((P, a), st'), memo')) :
+    (callBodyRec C (ElabV2.cut (fun _ _ => (0 : Nat)) 1 k)).hoist
+      (.field (.call "operand" []) "member") sc st memo =
+      .ok (((P, .field a "member"), st'), memo') := by
+  rw [hashFieldCallHoist_cut_run C _ _ k sc st memo _ _ (Nat.zero_lt_succ 0)]
+  change hoistWithCallbacks C _ _ _ _ sc st memo = _
+  simp only [hoistWithCallbacks, ElabHoist.namedStructural_eq]
+  change (do
+    let out ← (callBodyRec C k).hoist (.call "operand" [])
+    pure (out.1, RawExpr.field out.2 "member")) sc st memo = _
+  simp only [callLeaf]
+  change (do let ((out, stR), memoR) ← k (.hoist (.call "operand" [])) sc st memo
+             pure (((out.1, RawExpr.field out.2 "member"), stR), memoR)) = _
+  rw [hk]
+  rfl
+
+/-- Increment checks never run after an operand callback fails. -/
+example (err : String) (hk : k (.hoist (.call "operand" [])) sc st memo = .error err) :
+    (callBodyRec C (ElabV2.cut (fun _ _ => (0 : Nat)) 1 k)).hoist
+      (.incDec .preInc (.call "operand" [])) sc st memo = .error err := by
+  rw [hashIncDecCallHoist_cut_run C _ _ k sc st memo _ _ (Nat.zero_lt_succ 0)]
+  change hoistWithCallbacks C _ _ _ _ sc st memo = _
+  simp only [hoistWithCallbacks, ElabHoist.namedStructural_eq]
+  change (do
+    let out ← (callBodyRec C k).hoist (.call "operand" [])
+    hoistWith C { (default : ElabRec C) with hoist := fun _ => pure out }
+      (.incDec .preInc (.call "operand" []))) sc st memo = _
+  simp only [callLeaf]
+  change (Except.bind (k (.hoist (.call "operand" [])) sc st memo) _) = _
+  rw [hk]
+  rfl
+
+/-- Allocation checks likewise preserve the earlier callback's exact failure. -/
+example (err : String) (hk : k (.hoist (.call "operand" [])) sc st memo = .error err) :
+    (callBodyRec C (ElabV2.cut (fun _ _ => (0 : Nat)) 1 k)).hoist
+      (.newArr (.named "uint") (.call "operand" [])) sc st memo = .error err := by
+  rw [hashNewArrCallHoist_cut_run C _ _ k sc st memo _ _ (Nat.zero_lt_succ 0)]
+  change hoistWithCallbacks C _ _ _ _ sc st memo = _
+  simp only [hoistWithCallbacks, ElabHoist.namedStructural_eq]
+  change (do
+    let out ← (callBodyRec C k).hoist (.call "operand" [])
+    hoistWith C { (default : ElabRec C) with hoist := fun _ => pure out }
+      (.newArr (.named "uint") (.call "operand" []))) sc st memo = _
+  simp only [callLeaf]
+  change (Except.bind (k (.hoist (.call "operand" [])) sc st memo) _) = _
+  rw [hk]
+  rfl
+
 end Solidity.Examples.ElabTotal.HoistHashConditional

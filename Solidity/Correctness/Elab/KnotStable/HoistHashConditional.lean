@@ -89,6 +89,104 @@ private theorem runHashStmtPlan
   | cons s ss ih => simp only [hashStmtPlan, runHashPlan, elabStmtsPWith, ih]
 
 
+/-- These arms fold to themselves and invoke their operand exactly once. -/
+private inductive HashFrame where
+  | field (name : String)
+  | incDec (op : IncDec)
+  | newArr (ty : RawTy)
+
+private def HashFrame.wrap : HashFrame → RawExpr → RawExpr
+  | .field f, a => .field a f
+  | .incDec op, a => .incDec op a
+  | .newArr ty, a => .newArr ty a
+
+/-- The suffix uses no recursive callback other than its pure replay. -/
+private def hashReplayRec (out : SProg C × RawExpr) : ElabRec C :=
+  { (default : ElabRec C) with hoist := fun _ => pure out }
+
+private theorem hashFrame_run (rc : ElabRec C) (frame : HashFrame) (a : RawExpr) :
+    hoistWith C rc (frame.wrap a) =
+      (rc.hoist a >>= fun out => hoistWith C (hashReplayRec C out) (frame.wrap a)) := by
+  cases frame with
+  | field f => rfl
+  | incDec op => rfl
+  | newArr ty => rfl
+
+private def hashFramePlan (frame : HashFrame) (a : RawExpr)
+    (child : HashPlan C (SProg C × RawExpr)) : HashPlan C (SProg C × RawExpr) :=
+  .bind child fun out => .effect (hoistWith C (hashReplayRec C out) (frame.wrap a))
+
+private theorem runHashFramePlan
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (frame : HashFrame)
+    (a : RawExpr) (child : HashPlan C (SProg C × RawExpr)) :
+    runHashPlan C k (hashFramePlan C frame a child) =
+      hoistWith C { (default : ElabRec C) with hoist := fun _ => runHashPlan C k child }
+        (frame.wrap a) := by
+  rw [hashFrame_run]
+  rfl
+
+private theorem hashFrame_structural
+    (record : (RawExpr → ElabM (SProg C × RawExpr)) → ElabRec C)
+    (stmts : List RawStmt → ElabM (SProg C))
+    (fallback : RawExpr → ElabM (SProg C × RawExpr)) (frame : HashFrame) (a : RawExpr) :
+    ElabHoist.namedStructural C record stmts fallback (frame.wrap a) =
+      hoistWith C { record (ElabHoist.namedStructural C record stmts fallback) with
+        hoist := ElabHoist.namedStructural C record stmts fallback, elabStmtsP := stmts,
+        hoistArgs := hoistArgsWith C (ElabHoist.namedStructural C record stmts fallback),
+        hoistBinop := hoistBinopWith C (ElabHoist.namedStructural C record stmts fallback) }
+        (frame.wrap a) := by
+  rw [ElabHoist.namedStructural_eq]
+  cases frame <;> rfl
+
+private theorem hashFrame_call_run
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (frame : HashFrame) (f : String) (args : List RawExpr) :
+    runHashPlan C k (hashFramePlan C frame (.call f args) (.request (.hoist (.call f args)))) =
+      (callBodyRec C k).hoist (frame.wrap (.call f args)) := by
+  rw [runHashFramePlan, hashFrame_run]
+  change _ = hoistWithCallbacks C _ _ _ _
+  simp only [hoistWithCallbacks, hashFrame_structural]
+  conv => rhs; rw [hashFrame_run]
+  simp only [ElabHoist.namedStructural_call, runHashPlan]
+
+private theorem hashFrame_call_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (frame : HashFrame) (f : String) (args : List RawExpr)
+    (h_call_decrease : WellFoundedRelation.rel (μ (.hoist (.call f args)) sc) level) :
+    (callBodyRec C (ElabV2.cut μ level k)).hoist (frame.wrap (.call f args)) sc st memo =
+      (callBodyRec C k).hoist (frame.wrap (.call f args)) sc st memo := by
+  rw [← hashFrame_call_run, ← hashFrame_call_run]
+  apply hashPlan_cut_run
+  exact ⟨h_call_decrease, fun _ _ _ _ => trivial⟩
+
+section SingleCall
+variable (μ : ElabV2.Call → ElabScope → α) (level : α)
+  (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+  (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (f : String) (args : List RawExpr)
+  (h_call_decrease : WellFoundedRelation.rel (μ (.hoist (.call f args)) sc) level)
+
+include h_call_decrease
+
+/-- The field suffix, including fixed-array length capture, preserves the run. -/
+theorem hashFieldCallHoist_cut_run (field : String) :
+    (callBodyRec C (ElabV2.cut μ level k)).hoist (.field (.call f args) field) sc st memo =
+      (callBodyRec C k).hoist (.field (.call f args) field) sc st memo :=
+  hashFrame_call_cut_run C μ level k sc st memo (.field field) f args h_call_decrease
+
+/-- The increment/decrement suffix retains its typing failures and captures. -/
+theorem hashIncDecCallHoist_cut_run (op : IncDec) :
+    (callBodyRec C (ElabV2.cut μ level k)).hoist (.incDec op (.call f args)) sc st memo =
+      (callBodyRec C k).hoist (.incDec op (.call f args)) sc st memo :=
+  hashFrame_call_cut_run C μ level k sc st memo (.incDec op) f args h_call_decrease
+
+/-- Allocation checks and fresh names run at the operand callback's output state. -/
+theorem hashNewArrCallHoist_cut_run (ty : RawTy) :
+    (callBodyRec C (ElabV2.cut μ level k)).hoist (.newArr ty (.call f args)) sc st memo =
+      (callBodyRec C k).hoist (.newArr ty (.call f args)) sc st memo :=
+  hashFrame_call_cut_run C μ level k sc st memo (.newArr ty) f args h_call_decrease
+end SingleCall
+
 /-- Named arguments check their spelling and effect order before reordering. -/
 private def hashNamedInput (f : String) (ns : List String) (args : List RawExpr) :
     ElabM RawExpr := do
