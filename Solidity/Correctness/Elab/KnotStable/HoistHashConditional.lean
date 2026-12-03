@@ -313,17 +313,6 @@ theorem hashIndexCallsHoist_cut_run (μ : ElabV2.Call → ElabScope → α) (lev
   · simp only [reached]
     trivial
 
-/-- Index traces use the exact callback-free capture prelude and retain only
-selected operand invocations. Child trace existence is not callback agreement. -/
-theorem hashIndex_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
-    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr)) (base index : RawExpr)
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (base_trace : ∃ sites, DecodeTrace C k (fun K => H K base) sc st memo sites)
-    (index_trace : ∀ st memo, ∃ sites, DecodeTrace C k (fun K => H K index) sc st memo sites) :
-    ∃ sites, DecodeTrace C k (fun K => hoistWith C {R K with hoist := H K}
-      (.index base index)) sc st memo sites := by
-  exact decodeHoistIndex_trace C k R H (.index base index) base index rfl sc st memo base_trace index_trace
-
 /-- Named arguments check their spelling and effect order before reordering. -/
 private def hashNamedInput (f : String) (ns : List String) (args : List RawExpr) :
     ElabM RawExpr := do
@@ -369,77 +358,6 @@ theorem hashNamedClosure_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabRec 
       sc st memo sites := by
   exact decodeNamedClosure_trace C k R F e sc st memo (fun a => fallback_trace a st memo)
 
-/-- Modular traversal traces the actual operand schedule after its early
-zero-modulus refusal, including captures and the generated runtime guard. -/
-theorem hashModular_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
-    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
-    (op : ModOp) (a b modulus : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (child : ∀ e st memo, ∃ sites, DecodeTrace C k (fun K => H K e) sc st memo sites) :
-    ∃ sites, DecodeTrace C k (fun K => hoistWith C
-      {R K with hoist := H K, hoistArgs := hoistArgsWith C (H K)} (.modular op a b modulus))
-      sc st memo sites := by
-  exact decodeHoistModular_trace C k R H (.modular op a b modulus) a b modulus op rfl sc st memo child
-
-/-- Binary dispatch traces include power expansion and short-circuit bodies,
-not just the ordinary binary operand traversal. -/
-theorem hashBinop_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
-    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
-    (S : DecodeKnot C → List RawStmt → ElabM (SProg C))
-    (e a b : RawExpr) (op : BinOp) (folded : e.foldConst = .ok (.binop op a b))
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (child : ∀ a st memo, ∃ sites, DecodeTrace C k (fun K => H K a) sc st memo sites)
-    (statements : ∀ ss st memo, ∃ sites, DecodeTrace C k (fun K => S K ss) sc st memo sites) :
-    ∃ sites, DecodeTrace C k (fun K => hoistWith C
-      {R K with hoist := H K, hoistBinop := hoistBinopWith C (H K), elabStmtsP := S K} e)
-      sc st memo sites := by
-  exact decodeHoistBinary_trace C k R H S e a b op folded sc st memo child statements
-
-/-- The reference probe restores saved state and memo only after synthesis succeeds. -/
-private theorem hashReferenceProbe_trace (k : DecodeKnot C)
-    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
-    (e : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (child : ∀ st memo, ∃ sites, DecodeTrace C k (fun K => H K e) sc st memo sites) :
-    ∃ sites, DecodeTrace C k (fun K => do
-      let saved ← get
-      let savedMemo ← getThe CallMemo
-      let (_, value) ← H K e
-      let ⟨_, t⟩ ← synthM C value
-      let loc := match t with | .mpath .. => true | _ => false
-      let ty := t.ty
-      set saved
-      modifyThe CallMemo fun _ => savedMemo
-      pure (ty, loc)) sc st memo sites := by
-  exact decodeTernaryProbe_trace C k H e sc st memo child
-
-private theorem hashIf_trace {β : Type} (k : DecodeKnot C) (p : Prop) [Decidable p]
-    (yes no : DecodeKnot C → ElabM β) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (hy : p → ∃ sites, DecodeTrace C k yes sc st memo sites)
-    (hn : ¬p → ∃ sites, DecodeTrace C k no sc st memo sites) :
-    ∃ sites, DecodeTrace C k (fun K => if p then yes K else no K) sc st memo sites := by
-  exact decodeIf_trace C k p yes no sc st memo hy hn
-
-/-- Conditional traces retain probe callbacks before successful restoration,
-then the actual generated declarations and branches in their returned states. -/
-theorem hashConditional_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
-    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
-    (S : DecodeKnot C → List RawStmt → ElabM (SProg C))
-    (e condition a b : RawExpr) (folded : e.foldConst = .ok (.ternary condition a b))
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (child : ∀ a st memo, ∃ sites, DecodeTrace C k (fun K => H K a) sc st memo sites)
-    (statements : ∀ ss st memo, ∃ sites, DecodeTrace C k (fun K => S K ss) sc st memo sites) :
-    ∃ sites, DecodeTrace C k (fun K => hoistWith C
-      {R K with hoist := H K, elabStmtsP := S K} e) sc st memo sites := by
-  exact decodeHoistTernary_trace C k R H S e condition a b folded sc st memo child statements
-
-private theorem hashTerminal_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
-    (e out : RawExpr) (hf : e.foldConst = .ok out)
-    (terminal : match out with
-      | .num .. | .name .. | .bool .. | .env .. | .tuple .. => True
-      | _ => False)
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    ∃ sites, DecodeTrace C k (fun K => hoistWith C (R K) e) sc st memo sites := by
-  exact ⟨[], decodeHoistTerminal_trace C k R e out hf terminal sc st memo⟩
-
 /-- Every structural production arm has a finite trace over its child producers. -/
 theorem hashStructural_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
     (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
@@ -470,7 +388,7 @@ theorem hashFuel_trace (k : DecodeKnot C)
     by_cases hs : ElabHoist.structural e = true
     · simp only [hs, ↓reduceIte]
       exact hashStructural_trace C k _ _ S e hs sc st memo ih statements
-    · simp only [hs, ↓reduceIte]
+    · simp only [hs]
       exact fallback e st memo
 
 /-- The production structural/named closure has a trace for every input and complete state. -/
