@@ -119,4 +119,16 @@ theorem inherited_static_self_refusal :
         (.root "flag" rfl) (.val (.simple (.bool true)))) true selfState = .error .revert := rfl
 
 
+/-- Even this one actual self-call input rules out simultaneous old-run
+agreement and static refusal. Universal ordinary agreement implies this instance;
+this obstruction does not define a replacement interpreter or weaken either law. -/
+theorem ordinary_inherited_static_incompatible
+    (candidate : (σ : State flagRequest.contract []) →
+      TRes (Out flagRequest.contract σ.H []))
+    (ordinary : candidate selfState = selfTarget.run selfState)
+    (refuses : candidate selfState = .error .revert) : False := by
+  obtain ⟨out, success⟩ := legacy_static_self_success
+  rw [ordinary, success] at refuses
+  cases refuses
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
