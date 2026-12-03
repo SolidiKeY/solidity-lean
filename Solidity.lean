@@ -2245,6 +2245,7 @@ import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.KnotLaws.Fix
 import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.KnotLaws.Names
+import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotV2
 import Solidity.Correctness.Elab.StmtClosureCongruence
 import Solidity.Correctness.Elab.StmtClosureFallback
