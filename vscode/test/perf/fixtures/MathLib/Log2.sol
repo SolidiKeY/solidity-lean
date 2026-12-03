@@ -21,4 +21,7 @@ contract Log2 {
     }
     return result;
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfLog2(uint256 value) public pure returns (uint256) { return log2(value); }
 }
