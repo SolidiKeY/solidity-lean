@@ -340,5 +340,10 @@ function cliOptions(args){
   assert.ok(at<0||typeof args[at+1]==='string'&&!args[at+1].startsWith('--'),'--input needs an original input path');
   return {prepared:args.includes('--prepared'),only:at<0?undefined:args[at+1]};
 }
-if(require.main===module)Promise.resolve().then(()=>run(cliOptions(process.argv.slice(2)))).catch(error=>{console.error(error);process.exitCode=1;});
+if(require.main===module)Promise.resolve().then(()=>run(cliOptions(process.argv.slice(2)))).catch(error=>{
+  // Error inspection abbreviates nested ranges/arrays; retain a complete record
+  // for consumers auditing unsupported fixture prerequisites.
+  if(error.missing)console.error(JSON.stringify({kind:'unmet-prerequisites',code:error.code,message:error.message,missing:error.missing}));
+  console.error(error);process.exitCode=1;
+});
 module.exports={sources,percentile,summarize,assertBudgets,assertAccounting,cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence,run};

@@ -194,3 +194,14 @@ test('unsupported forwarding prerequisites retain source hash and exact call ide
     });
   }
 });
+
+
+test('CLI emits complete machine-readable prerequisite records and fails closed',()=>{
+  const {spawnSync}=require('node:child_process');
+  const result=spawnSync(process.execPath,[path.join(__dirname,'editor-perf.cjs'),'--prepared'],{encoding:'utf8',maxBuffer:4*1024*1024});
+  assert.equal(result.error,undefined);assert.equal(result.status,1);
+  const record=JSON.parse(result.stderr.split('\n').find(line=>line.startsWith('{"kind":"unmet-prerequisites"')));
+  assert.equal(record.code,'UNMET_PREPARED_PREREQUISITES');
+  assert.match(record.message,/Unmet prepared-fixture prerequisites/);
+  assert.deepEqual(record.missing,discoverPrepared().entries.filter(e=>!e.file).map(e=>({input:e.input,reason:'no prepared physical fixture'})));
+});
