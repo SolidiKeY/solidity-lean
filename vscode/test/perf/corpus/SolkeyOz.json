@@ -145,7 +145,24 @@
       "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
     },
     "dependencies": [],
-    "issues": []
+    "issues": [],
+    "positiveFunctionCall": {
+      "contract": "OZNonces",
+      "function": "_useNonce",
+      "signature": "_useNonce(address)",
+      "call": {
+        "byteOffset": 1056,
+        "byteLength": 9,
+        "line": 23,
+        "character": 26
+      },
+      "definition": {
+        "byteOffset": 815,
+        "byteLength": 9,
+        "line": 16,
+        "character": 13
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolkeyOz/OZOwnable2Step.lean",
@@ -194,7 +211,24 @@
       "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
     },
     "dependencies": [],
-    "issues": []
+    "issues": [],
+    "positiveFunctionCall": {
+      "contract": "OZOwnable2Step",
+      "function": "_transferOwnership",
+      "signature": "_transferOwnership(address)",
+      "call": {
+        "byteOffset": 1170,
+        "byteLength": 18,
+        "line": 20,
+        "character": 8
+      },
+      "definition": {
+        "byteOffset": 2261,
+        "byteLength": 18,
+        "line": 56,
+        "character": 13
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolkeyOz/OZPausable.lean",
@@ -243,7 +277,24 @@
       "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
     },
     "dependencies": [],
-    "issues": []
+    "issues": [],
+    "positiveFunctionCall": {
+      "contract": "OZPausable",
+      "function": "paused",
+      "signature": "paused()",
+      "call": {
+        "byteOffset": 1365,
+        "byteLength": 6,
+        "line": 41,
+        "character": 12
+      },
+      "definition": {
+        "byteOffset": 1217,
+        "byteLength": 6,
+        "line": 36,
+        "character": 13
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolkeyOz/OZReentrancyGuard.lean",
@@ -292,7 +343,24 @@
       "reason": "Pinned-source byte identity establishes the cited/snapshot candidate only. Local adaptation and intrinsic specification correspondence is not established by this fixture."
     },
     "dependencies": [],
-    "issues": []
+    "issues": [],
+    "positiveFunctionCall": {
+      "contract": "OZReentrancyGuard",
+      "function": "_count",
+      "signature": "_count()",
+      "call": {
+        "byteOffset": 1531,
+        "byteLength": 6,
+        "line": 39,
+        "character": 8
+      },
+      "definition": {
+        "byteOffset": 1826,
+        "byteLength": 6,
+        "line": 51,
+        "character": 13
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/SolkeyOz/SolmateOwned.lean",

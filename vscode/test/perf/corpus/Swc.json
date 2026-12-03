@@ -33,7 +33,24 @@
         "name": "HashForEther",
         "line": 30
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "HashForEther",
+      "function": "_sendWinnings",
+      "signature": "_sendWinnings()",
+      "call": {
+        "byteOffset": 594,
+        "byteLength": 13,
+        "line": 15,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 357,
+        "byteLength": 13,
+        "line": 9,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Swc/HashForEtherFixed.lean",
@@ -69,7 +86,24 @@
         "name": "HashForEther",
         "line": 21
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "HashForEther",
+      "function": "_sendWinnings",
+      "signature": "_sendWinnings()",
+      "call": {
+        "byteOffset": 540,
+        "byteLength": 13,
+        "line": 14,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 301,
+        "byteLength": 13,
+        "line": 8,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Swc/IntegerOverflowMinimal.lean",
@@ -106,7 +140,24 @@
         "name": "IntegerOverflowMinimal",
         "line": 25
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "IntegerOverflowMinimal",
+      "function": "run",
+      "signature": "run(uint256)",
+      "call": {
+        "byteOffset": 688,
+        "byteLength": 3,
+        "line": 18,
+        "character": 4
+      },
+      "definition": {
+        "byteOffset": 408,
+        "byteLength": 3,
+        "line": 10,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Swc/IntegerOverflowMinimalFixed.lean",
@@ -141,7 +192,24 @@
         "name": "IntegerOverflowMinimal",
         "line": 23
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "IntegerOverflowMinimal",
+      "function": "sub",
+      "signature": "sub(uint256,uint256)",
+      "call": {
+        "byteOffset": 567,
+        "byteLength": 3,
+        "line": 15,
+        "character": 12
+      },
+      "definition": {
+        "byteOffset": 352,
+        "byteLength": 3,
+        "line": 9,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Swc/MultiOwnedFixed.lean",
@@ -178,7 +246,24 @@
         "name": "MultiOwnable",
         "line": 25
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "MultiOwnable",
+      "function": "newOwner",
+      "signature": "newOwner(address)",
+      "call": {
+        "byteOffset": 1419,
+        "byteLength": 8,
+        "line": 36,
+        "character": 18
+      },
+      "definition": {
+        "byteOffset": 712,
+        "byteLength": 8,
+        "line": 20,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Swc/MultiOwnedVulnerable.lean",
@@ -215,7 +300,24 @@
         "name": "MultiOwnable",
         "line": 30
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "MultiOwnable",
+      "function": "newOwner",
+      "signature": "newOwner(address)",
+      "call": {
+        "byteOffset": 1414,
+        "byteLength": 8,
+        "line": 36,
+        "character": 18
+      },
+      "definition": {
+        "byteOffset": 717,
+        "byteLength": 8,
+        "line": 20,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Swc/WalletOk.lean",
@@ -253,7 +355,24 @@
         "name": "Wallet",
         "line": 30
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "Wallet",
+      "function": "withdraw",
+      "signature": "withdraw(uint256)",
+      "call": {
+        "byteOffset": 1678,
+        "byteLength": 8,
+        "line": 44,
+        "character": 45
+      },
+      "definition": {
+        "byteOffset": 773,
+        "byteLength": 8,
+        "line": 18,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/Swc/WalletRefundNoSub.lean",
@@ -291,6 +410,23 @@
         "name": "Wallet",
         "line": 30
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "Wallet",
+      "function": "withdraw",
+      "signature": "withdraw(uint256)",
+      "call": {
+        "byteOffset": 1657,
+        "byteLength": 8,
+        "line": 43,
+        "character": 45
+      },
+      "definition": {
+        "byteOffset": 782,
+        "byteLength": 8,
+        "line": 18,
+        "character": 11
+      }
+    }
   }
 ]

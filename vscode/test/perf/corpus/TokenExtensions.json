@@ -34,7 +34,24 @@
         "name": "AllowanceDelta",
         "line": 18
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "AllowanceDelta",
+      "function": "increaseAllowance",
+      "signature": "increaseAllowance(address,uint256)",
+      "call": {
+        "byteOffset": 2478,
+        "byteLength": 17,
+        "line": 42,
+        "character": 11
+      },
+      "definition": {
+        "byteOffset": 1235,
+        "byteLength": 17,
+        "line": 20,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/TokenExtensions/Burnable.lean",
@@ -70,7 +87,24 @@
         "name": "ERC20Burnable",
         "line": 21
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "ERC20Burnable",
+      "function": "_approve",
+      "signature": "_approve(address,address,uint256)",
+      "call": {
+        "byteOffset": 1949,
+        "byteLength": 8,
+        "line": 32,
+        "character": 18
+      },
+      "definition": {
+        "byteOffset": 950,
+        "byteLength": 8,
+        "line": 21,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/TokenExtensions/CappedSupply.lean",
@@ -107,7 +141,24 @@
         "name": "ERC20Capped",
         "line": 21
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "ERC20Capped",
+      "function": "_mint",
+      "signature": "_mint(address,uint256)",
+      "call": {
+        "byteOffset": 2476,
+        "byteLength": 5,
+        "line": 47,
+        "character": 56
+      },
+      "definition": {
+        "byteOffset": 2101,
+        "byteLength": 5,
+        "line": 38,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/TokenExtensions/FeeOnTransfer.lean",
@@ -144,7 +195,24 @@
         "name": "TransferFeeToken",
         "line": 20
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "TransferFeeToken",
+      "function": "transfer",
+      "signature": "transfer(address,uint256)",
+      "call": {
+        "byteOffset": 3482,
+        "byteLength": 8,
+        "line": 50,
+        "character": 11
+      },
+      "definition": {
+        "byteOffset": 3048,
+        "byteLength": 8,
+        "line": 40,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/TokenExtensions/RoleMint.lean",
@@ -180,7 +248,24 @@
         "name": "RoleMint",
         "line": 22
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "RoleMint",
+      "function": "hasRole",
+      "signature": "hasRole(uint256,address)",
+      "call": {
+        "byteOffset": 896,
+        "byteLength": 7,
+        "line": 19,
+        "character": 15
+      },
+      "definition": {
+        "byteOffset": 528,
+        "byteLength": 7,
+        "line": 14,
+        "character": 11
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/TokenExtensions/VestingWallet.lean",
@@ -217,6 +302,23 @@
         "name": "VestingWallet",
         "line": 21
       }
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "VestingWallet",
+      "function": "_vestingSchedule",
+      "signature": "_vestingSchedule(uint256,uint256)",
+      "call": {
+        "byteOffset": 2358,
+        "byteLength": 16,
+        "line": 49,
+        "character": 11
+      },
+      "definition": {
+        "byteOffset": 1119,
+        "byteLength": 16,
+        "line": 24,
+        "character": 11
+      }
+    }
   }
 ]
