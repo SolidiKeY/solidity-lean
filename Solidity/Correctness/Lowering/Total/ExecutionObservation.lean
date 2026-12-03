@@ -1243,4 +1243,102 @@ theorem segmentPrefix_consistent (a : Input) (e : Env a) :
   · exact Or.inl ((segmentPrefix_none_iff _).mpr timeout)
   · exact Or.inr (segmentPrefix_eq_of_snapshot_eq same.symm)
 
+/-- The actual public horizon and structural refusal path determine the guard
+fuel. This is derived from execution, for every runtime input and annotation. -/
+theorem execute_refusal_horizon (a : Input) (e : Env a) (n : Nat)
+    (receipt : LoopExhaustionReference.Refusal a.env)
+    (finalState : Source.Locals a.env.layout [] × Source.St a.env)
+    (refused : execute a e n = (.error (.refused receipt), finalState)) :
+    receipt.horizon + receipt.origin.path.length + 1 = n := by
+  obtain ⟨trail, origin, fuel⟩ :=
+    ((execute_refusal_iff_segmentTrace a e n receipt finalState).mp refused).path_fuel
+  simp only [List.nil_append] at origin
+  rw [origin]
+  exact fuel
+
+private theorem snapshot_eq_of_fuel {E Γ Δ} (n : Nat)
+    (a b : LoopExhaustionReference.Result E Γ Δ)
+    (fuelA : ∀ q state, a = (.error (.refused q), state) →
+      q.horizon + q.origin.path.length + 1 = n)
+    (fuelB : ∀ q state, b = (.error (.refused q), state) →
+      q.horizon + q.origin.path.length + 1 = n)
+    (same : LoopExhaustionReference.snapshot a = LoopExhaustionReference.snapshot b) : a = b := by
+  rcases a with ⟨a, sa⟩
+  rcases b with ⟨b, sb⟩
+  cases a with
+  | ok x =>
+    cases b with
+    | ok y => simpa only [LoopExhaustionReference.snapshot, Prod.mk.injEq, Except.ok.injEq] using same
+    | error why => cases why <;> cases same
+  | error why =>
+    cases why with
+    | source why =>
+      cases b with
+      | ok _ => cases same
+      | error other =>
+        cases other with
+        | source other =>
+          simpa only [LoopExhaustionReference.snapshot, Prod.mk.injEq,
+            Except.error.injEq, Sum.inl.injEq, LoopExhaustionReference.Halt.source.injEq] using same
+        | refused _ => cases same
+    | refused qa =>
+      cases b with
+      | ok _ => cases same
+      | error other =>
+        cases other with
+        | source _ => cases same
+        | refused qb =>
+          have fa := fuelA qa sa rfl
+          have fb := fuelB qb sb rfl
+          cases qa
+          cases qb
+          simp only [LoopExhaustionReference.snapshot, Prod.mk.injEq,
+            Except.error.injEq, Sum.inr.injEq] at same
+          obtain ⟨same, rfl⟩ := same
+          cases same
+          simp only at fa fb
+          have fuel : _ := Nat.add_right_cancel (Nat.add_right_cancel (fa.trans fb.symm))
+          cases fuel
+          rfl
+
+/-- At a fixed public horizon the semantic snapshot is lossless on actual
+executions, even for refusal receipts. No admission or matching premise is
+needed; equality at different horizons is deliberately not asserted. -/
+theorem execute_snapshot_eq_iff (a : Input) (e f : Env a) (n : Nat) :
+    LoopExhaustionReference.snapshot (execute a e n) =
+      LoopExhaustionReference.snapshot (execute a f n) ↔ execute a e n = execute a f n := by
+  constructor
+  · exact snapshot_eq_of_fuel n _ _ (execute_refusal_horizon a e n)
+      (execute_refusal_horizon a f n)
+  · exact congrArg LoopExhaustionReference.snapshot
+
+/-- A completed prefix at a fixed horizon recovers the complete actual result
+from another execution of the same annotated input. Finite timeout is excluded
+because the prefix intentionally omits its terminal state. -/
+theorem execute_segmentPrefix_eq_iff (a : Input) (e f : Env a) (n : Nat)
+    (done : ¬ LoopExhaustionReference.TimedOut (execute a e n)) :
+    segmentPrefix (execute a e n) = segmentPrefix (execute a f n) ↔
+      execute a e n = execute a f n := by
+  constructor
+  · intro same
+    have terminal := (segmentPrefix_final_iff _ _).mpr ⟨done, rfl⟩
+    rw [same] at terminal
+    exact (execute_snapshot_eq_iff a e f n).mp
+      ((segmentPrefix_final_iff _ _).mp terminal).2.symm
+  · exact congrArg segmentPrefix
+
+/-- Actual refusals at distinct public horizons cannot have identical raw
+receipts: the stored guard fuel is fixed by that horizon and the same path.
+Semantic snapshots may nevertheless be equal, as stability requires. -/
+theorem execute_refused_ne_of_horizon_ne (a : Input) (e f : Env a) (n m : Nat)
+    (refused : LoopExhaustionReference.Exhausted (execute a e n)) (different : n ≠ m) :
+    execute a e n ≠ execute a f m := by
+  intro same
+  obtain ⟨receipt, found⟩ := refused
+  have raw : execute a e n = (.error (.refused receipt), (execute a e n).2) :=
+    Prod.ext found rfl
+  have left := execute_refusal_horizon a e n receipt _ raw
+  have right := execute_refusal_horizon a f m receipt _ (same.symm.trans raw)
+  exact different (left.symm.trans right)
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
