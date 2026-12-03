@@ -49,6 +49,7 @@ theorem bind_agree_at {β γ : Type} (sc : ElabScope) (st : ECtx × Nat) (memo :
     rcases v with ⟨⟨a, mid⟩, mm⟩
     exact continuation a mid mm run
 
+
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
 
@@ -73,19 +74,6 @@ theorem block_cut_agree (μ : Call → ElabScope → α) (a : α)
   apply elabStmtsPWith_agree
   intro t ht
   exact callback_cut_agree C μ a k (.stmt t) sc (statementDecrease t ht)
-
-/-- Slice-opening decreases refer to the prelude actually returned after
-fresh-name allocation and opening, rather than an arbitrary list. An opening
-failure requires no decrease and is preserved verbatim. -/
-theorem slicePrefix_cut_agree (μ : Call → ElabScope → α) (a : α)
-    (k : Knot Call (Call.Res C)) (sc : ElabScope) (view : RawExpr)
-    (slicePreludeDecrease : ∀ out, Out sc (sliceDecodeOpen view) out →
-      ∀ t ∈ out.2, WellFoundedRelation.rel (μ (.stmt t) sc) a) :
-    Agree sc (sliceDecodePrefix C (callBodyRec C k) view)
-      (sliceDecodePrefix C (callBodyRec C (cut μ a k)) view) := by
-  apply sliceDecodePrefix_agree
-  intro out opened
-  exact block_cut_agree C μ a k sc out.2 (slicePreludeDecrease out opened)
 
 /-- The selected unchecked-push arm uses only its successfully produced
 payload. `uncheckedPushList_bind` identifies this bind with the production
@@ -113,6 +101,54 @@ theorem loweredLoop_cut_agree (μ : Call → ElabScope → α) (a : α)
   apply agree_bind (agree_refl _ _)
   intro ss lowered
   exact block_cut_agree C μ a k sc ss (loweredStatementDecrease ss lowered)
+
+/-- Short-circuit cuts use only the guarded body reached through the actual states.
+Left agreement is the internal structural induction input, not knot stability. -/
+theorem shortCircuit_cut_agree (μ : Call → ElabScope → α) (level : α)
+    (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (op : BinOp) (a b : RawExpr) (hshort : op.shortCircuits = true) :
+    let rc := callBodyRec C k
+    let rd := callBodyRec C (cut μ level k)
+    ∀ (leftAgreement : rc.hoist a sc st memo = rd.hoist a sc st memo)
+      (shortCircuitStatementDecrease : ∀ captured mid mm,
+        rc.hoist a sc st memo = .ok ((captured, mid), mm) →
+        (b.hasCall || b.hasIncDec || hasNarrow C mid.1 b || powerDataNeeded C sc mid.1 b) = true →
+        ∀ fresh final fm, freshCapture "se" sc mid mm = .ok ((fresh, final), fm) →
+        let x := toString fresh
+        let test := if op == .and then RawExpr.name x else .unop .not (.name x)
+        ∀ t ∈ [RawStmt.decl (.named "bool") x (some captured.2),
+          .ite test [.assign (.name x) b] []], WellFoundedRelation.rel (μ (.stmt t) sc) level),
+    hoistWith C rc (.binop op a b) sc st memo = hoistWith C rd (.binop op a b) sc st memo := by
+  intro rc rd leftAgreement shortCircuitStatementDecrease
+  have ops : op = .and ∨ op = .or := by cases op <;> simp_all [BinOp.shortCircuits]
+  have npow : (op == .pow) = false := by rcases ops with rfl | rfl <;> rfl
+  have fold : (RawExpr.binop op a b).foldConst = .ok (.binop op a b) := by
+    rcases ops with rfl | rfl <;> simp only [RawExpr.foldConst, RawExpr.constRat?] <;>
+      cases a.constRat? <;> cases b.constRat? <;> rfl
+  have hlift : (liftM (RawExpr.binop op a b).foldConst : ElabM RawExpr) =
+      pure (.binop op a b) := by rw [fold]; rfl
+  unfold hoistWith
+  extract_lets
+  rw [hlift]
+  simp -zeta only [pure_bind, npow, Bool.false_and, Bool.false_eq_true, if_false, hshort, if_true]
+  simp only [ctx, MonadReader.read, readThe, MonadReaderOf.read, ReaderT.read,
+    Bind.bind, ReaderT.bind, StateT.bind, Pure.pure, ReaderT.pure, StateT.pure,
+    MonadState.get, getThe, MonadStateOf.get, liftM, MonadLiftT.monadLift,
+    MonadLift.monadLift, StateT.get, Except.bind, Except.pure]
+  rw [← leftAgreement]
+  cases leftRun : rc.hoist a sc st memo with
+  | error err => rfl
+  | ok v =>
+    rcases v with ⟨⟨captured, mid⟩, mm⟩
+    dsimp only
+    split <;> try rfl
+    rename_i effects
+    apply bind_agree_at sc mid mm _ _ _ _ rfl
+    intro fresh final fm freshRun
+    apply bind_agree_at sc final fm _ _ _ _ (block_cut_agree C μ level k sc _
+      (shortCircuitStatementDecrease captured mid mm leftRun effects fresh final fm freshRun) final fm)
+    intro Q next nm bodyRun
+    rfl
 
 /-- Error arguments converted at the exact initial context, in parameter order. -/
 def ErrorArgsAt (Γ : ECtx) (e : String) (args out : List RawExpr) : Prop :=
@@ -196,45 +232,6 @@ theorem errorConverted_at (sc : ElabScope) (s out : RawStmt)
       simp only [h] at run
       cases run
       exact ⟨rfl, rfl, args', facts, rfl⟩
-
-/-- Exact function-value preprocessing, including the original-argument fallback. -/
-def FnAt (Γ : ECtx) (s out : RawStmt) : Prop :=
-  match s with
-  | .call (.name f) args =>
-    if f == callValueName then
-      ∃ e, fnPure C Γ (.call f args) = .ok e ∧
-        out = .call (.name f) (match e with | .call _ args' => args' | _ => args)
-    else s.mapExprsM (fnPure C Γ) = .ok out
-  | _ => s.mapExprsM (fnPure C Γ) = .ok out
-
-/-- The actual function-value stage preserves both states and uses their initial context. -/
-theorem fn_at (sc : ElabScope) (s out : RawStmt)
-    (st st' : ECtx × Nat) (memo memo' : CallMemo)
-    (run : (match s with
-      | .call (.name f) args =>
-        if f == callValueName then do
-          let args' ← match ← ElabM.lift (fnPure C (← ctx) (.call f args)) with
-            | .call _ args' => pure args'
-            | _ => pure args
-          pure (.call (.name f) args')
-        else do ElabM.lift (s.mapExprsM (fnPure C (← ctx)))
-      | s => do ElabM.lift (s.mapExprsM (fnPure C (← ctx))) : ElabM RawStmt) sc st memo =
-        .ok ((out, st'), memo')) : st' = st ∧ memo' = memo ∧ FnAt C st.1 s out := by
-  cases s <;> try exact ctx_lift_at _ sc st st' memo memo' out run
-  case call e args =>
-    cases e <;> try exact ctx_lift_at _ sc st st' memo memo' out run
-    case name f =>
-      dsimp only at run
-      simp only [FnAt] at ⊢
-      split at run <;> rename_i special <;> simp only [special, ↓reduceIte]
-      · simp only [ctx, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind, ReaderT.pure,
-          StateT.pure, MonadState.get, getThe, MonadStateOf.get, liftM, MonadLiftT.monadLift,
-          MonadLift.monadLift, StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure] at run
-        cases h : fnPure C st.1 (.call f args) <;> simp only [h] at run
-        · cases run
-        next e =>
-          cases e <;> cases run <;> exact ⟨rfl, rfl, _, rfl, rfl⟩
-      · exact ctx_lift_at _ sc st st' memo memo' out run
 
 /-- The selected tuple decoder's output list, not the unrestricted `rest`
 parameter of `StmtPSite.decode`. Both target arities are retained. -/
