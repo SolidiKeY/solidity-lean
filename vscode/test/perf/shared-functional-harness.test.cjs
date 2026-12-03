@@ -205,3 +205,25 @@ test('CLI emits complete machine-readable prerequisite records and fails closed'
   assert.match(record.message,/Unmet prepared-fixture prerequisites/);
   assert.deepEqual(record.missing,discoverPrepared().entries.filter(e=>!e.file).map(e=>({input:e.input,reason:'no prepared physical fixture'})));
 });
+
+test('workload mode is explicit, separate from prepared and refuses absent family selections',()=>{
+  assert.deepEqual(cliOptions(['--workloads','--input','original']),{prepared:false,workloads:true,only:'original'});
+  assert.throws(()=>cliOptions(['--prepared','--workloads']),/separate modes/);
+  const {spawnSync}=require('node:child_process');
+  const result=spawnSync(process.execPath,[path.join(__dirname,'editor-perf.cjs'),'--workloads'],{encoding:'utf8',maxBuffer:4*1024*1024});
+  assert.equal(result.status,1);
+  const records=result.stderr.split('\n').filter(s=>s.startsWith('{')).map(s=>JSON.parse(s));
+  assert.equal(records.find(r=>r.kind==='prepared-discovery').mapping.length,153);
+  const missing=records.find(r=>r.kind==='unmet-prerequisites');assert.equal(missing.code,'UNMET_WORKLOAD_PREREQUISITES');assert.equal(missing.missing.length,153);
+});
+test('workload view checks actual declaration values and retains unsupported address UI refusal',async()=>{
+  const f=indexed(),options={contract:'C',function:'f(uint256)'},row=sourceLinkedResult(f.index,f.text,'/C.sol',options);
+  const ui=view({request:async()=>[{name:'C',range:f.index.nodeRange(f.index.parents.get(f.fn)),children:[{name:'f',range:row.range}]}]},'file:///C.sol',f.text,f.index.nodeRange(f.fn).start);
+  ui.receive({uri:'file:///C.sol',version:1,sourceHash:row.sourceHash,report:{results:[row]}});
+  try{
+    const shown=await ui.show(),expected=viewEvidence(f.index,f.fn,row),binding={arguments:row.counterexample.arguments};
+    const {assertWorkloadViewEvidence}=require('./view.cjs');assertWorkloadViewEvidence(shown,expected,f.text,binding);
+    const bad=structuredClone(binding);bad.arguments[0].sourceName='different';assert.throws(()=>assertWorkloadViewEvidence(shown,expected,f.text,bad),/declaration binding/);
+    bad.arguments[0].sourceType='address';assert.throws(()=>assertWorkloadViewEvidence(shown,expected,f.text,bad),/unsupported address UI/);
+  }finally{ui.dispose();}
+});
