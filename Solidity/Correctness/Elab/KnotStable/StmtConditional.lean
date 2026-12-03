@@ -131,6 +131,18 @@ private theorem mapM_lift_eq {α β : Type} (f : α → Except String β) (xs : 
     funext sc st memo
     cases ha : f a <;> cases hs : xs.mapM f <;> rfl
 
+omit [FreshNames] in
+private theorem ctx_lift_at {β : Type} (f : ECtx → Except String β) (sc : ElabScope)
+    (st st' : ECtx × Nat) (memo memo' : CallMemo) (out : β)
+    (run : (do ElabM.lift (f (← ctx)) : ElabM β) sc st memo = .ok ((out, st'), memo')) :
+    st' = st ∧ memo' = memo ∧ f st.1 = .ok out := by
+  simp only [ctx, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind, ReaderT.pure,
+    StateT.pure, MonadState.get, getThe, MonadStateOf.get, liftM, MonadLiftT.monadLift,
+    MonadLift.monadLift, StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure] at run
+  cases h : f st.1 <;> simp only [h] at run
+  · cases run
+  · cases run; exact ⟨rfl, rfl, rfl⟩
+
 /-- Successful error conversion reads the initial context and preserves both states. -/
 theorem errorArgs_at (sc : ElabScope) (e : String) (args out : List RawExpr)
     (st st' : ECtx × Nat) (memo memo' : CallMemo)
@@ -149,14 +161,8 @@ theorem errorArgs_at (sc : ElabScope) (e : String) (args out : List RawExpr)
   next d =>
     by_cases arity : d.params.length == args.length
     · simp only [arity, ↓reduceIte, pure_bind, mapM_lift_eq] at run
-      simp only [ctx, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind, ReaderT.pure,
-        StateT.pure, MonadState.get, getThe, MonadStateOf.get, liftM, MonadLiftT.monadLift,
-        MonadLift.monadLift, StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure] at run
-      cases converted : (d.params.zip args).mapM
-          (fun ((n, _), a) => toBytesAt? C st.1 (lookupBy (n ++ "#bytes") d.widths) a a) <;>
-        simp only [converted] at run
-      · cases run
-      · cases run; exact ⟨rfl, rfl, by simpa using arity, rfl⟩
+      obtain ⟨hs, hm, converted⟩ := ctx_lift_at _ sc st st' memo memo' out run
+      exact ⟨hs, hm, by simpa using arity, converted⟩
     · simp only [arity, Bool.false_eq_true, ↓reduceIte] at run; cases run
 
 /-- The actual error rewrite preserves constructor, condition, and both state layers. -/
@@ -200,18 +206,6 @@ def FnAt (Γ : ECtx) (s out : RawStmt) : Prop :=
         out = .call (.name f) (match e with | .call _ args' => args' | _ => args)
     else s.mapExprsM (fnPure C Γ) = .ok out
   | _ => s.mapExprsM (fnPure C Γ) = .ok out
-
-omit [FreshNames] in
-private theorem ctx_lift_at {β : Type} (f : ECtx → Except String β) (sc : ElabScope)
-    (st st' : ECtx × Nat) (memo memo' : CallMemo) (out : β)
-    (run : (do ElabM.lift (f (← ctx)) : ElabM β) sc st memo = .ok ((out, st'), memo')) :
-    st' = st ∧ memo' = memo ∧ f st.1 = .ok out := by
-  simp only [ctx, Bind.bind, Pure.pure, ReaderT.bind, StateT.bind, ReaderT.pure,
-    StateT.pure, MonadState.get, getThe, MonadStateOf.get, liftM, MonadLiftT.monadLift,
-    MonadLift.monadLift, StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure] at run
-  cases h : f st.1 <;> simp only [h] at run
-  · cases run
-  · cases run; exact ⟨rfl, rfl, rfl⟩
 
 /-- The actual function-value stage preserves both states and uses their initial context. -/
 theorem fn_at (sc : ElabScope) (s out : RawStmt)
