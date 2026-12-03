@@ -166,4 +166,78 @@ class LibuvDependency(unittest.TestCase):
             cfg['libuvArchive']['path']='/bad path/libuv.a'
             with self.assertRaisesRegex(ValueError,'path characters'):b.libuv_pc(out,cfg)
 
+class BuildLifecycle(unittest.TestCase):
+    def test_expired_budget_never_launches(self):
+        with patch.object(b.time, 'monotonic', return_value=2), patch.object(b.subprocess, 'Popen') as launch:
+            with self.assertRaises(b.subprocess.TimeoutExpired):
+                b.execute_build_commands([['unused']], {}, 1, None)
+            launch.assert_not_called()
+
+    def test_failure_and_timeout_kill_and_reap(self):
+        from unittest.mock import Mock
+        for status in (7, None):
+            child=Mock(pid=123);child.wait.return_value=status
+            clock=[0, 0] if status else [0, 2]
+            error=ValueError if status else b.subprocess.TimeoutExpired
+            with patch.object(b.time, 'monotonic', side_effect=clock), patch.object(b.subprocess, 'Popen', return_value=child), patch.object(b.os, 'killpg') as kill:
+                with self.assertRaises(error):
+                    b.execute_build_commands([['unused']], {}, 1, None)
+                kill.assert_called_once_with(123, b.signal.SIGKILL)
+                self.assertEqual(child.wait.call_args.args, ())
+                self.assertEqual(child.wait.call_args.kwargs, {})
+
+    def test_validation_holds_writer_lock(self):
+        from types import SimpleNamespace
+        class Checked(Exception): pass
+        with tempfile.TemporaryDirectory() as temp:
+            lock=Path(temp)/'writer.lock'
+            def check(output):
+                with lock.open('a') as other:
+                    with self.assertRaises(BlockingIOError):
+                        b.fcntl.flock(other, b.fcntl.LOCK_EX | b.fcntl.LOCK_NB)
+                raise Checked()
+            with patch.object(b, 'LOCK', lock), patch.object(b, 'verify_stage', side_effect=check):
+                with self.assertRaises(Checked):
+                    b.build(SimpleNamespace(output=Path(temp), timeout_seconds=1))
+
+    def test_dangling_stage_is_not_fresh(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);(root/'build').mkdir();(root/'build/stage1').symlink_to(root/'missing')
+            with patch.object(b, 'LOCK', root/'writer.lock'), patch.object(b, 'verify_stage', return_value=({}, 'a'*64)):
+                with self.assertRaisesRegex(ValueError, 'stage1 build directory exists'):
+                    b.build(SimpleNamespace(output=root, timeout_seconds=1))
+
+    def test_sigterm_reaps_real_child_and_restores_handler(self):
+        import os, signal, subprocess, sys, time
+        with tempfile.TemporaryDirectory() as temp:
+            pidfile=Path(temp)/'child.pid'
+            child_code=("import os,time;from pathlib import Path;p=Path("+repr(str(pidfile))+ ");t=p.with_suffix('.tmp');t.write_text(str(os.getpid()));t.replace(p);time.sleep(30)")
+            worker=("import importlib.util,os,time;from pathlib import Path;"
+                    "s=importlib.util.spec_from_file_location('builder',"+repr(str(ROOT/'build-u01-instrumented-lean.py'))+");"
+                    "b=importlib.util.module_from_spec(s);s.loader.exec_module(b);"
+                    "b.execute_build_commands("+repr([[sys.executable,'-c',child_code]])+",dict(os.environ),time.monotonic()+10,None)")
+            supervisor=subprocess.Popen([sys.executable, '-B', '-c', worker])
+            child_pid=None
+            try:
+                deadline=time.monotonic()+5
+                while not pidfile.exists() and time.monotonic()<deadline:
+                    time.sleep(0.01)
+                self.assertTrue(pidfile.exists(), 'child did not start')
+                child_pid=int(pidfile.read_text())
+                supervisor.send_signal(signal.SIGTERM)
+                self.assertEqual(supervisor.wait(timeout=5), 128+signal.SIGTERM)
+                with self.assertRaises(ProcessLookupError):os.kill(child_pid, 0)
+            finally:
+                if supervisor.poll() is None:
+                    supervisor.terminate()
+                    try:supervisor.wait(timeout=5)
+                    except subprocess.TimeoutExpired:supervisor.kill();supervisor.wait()
+                if child_pid:
+                    try:os.killpg(child_pid, signal.SIGKILL)
+                    except ProcessLookupError:pass
+            previous=signal.getsignal(signal.SIGTERM)
+            b.execute_build_commands([], {}, time.monotonic()+1, None)
+            self.assertEqual(signal.getsignal(signal.SIGTERM), previous)
+
 if __name__=='__main__':unittest.main()

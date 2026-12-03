@@ -348,41 +348,74 @@ def build_environment(config):
                 LEAN_BASH=config['tools']['bash']['path'])
 
 
-def build(args):
-    output = args.output.resolve(strict=True)
-    descriptor,sdk_id = verify_stage(output)
-    require(platform.system() == 'Linux' and platform.machine() in ('x86_64','aarch64'), 'native Linux required')
-    require(args.timeout_seconds > 0, 'explicit positive build timeout required')
-    require(not (output/'build/stage1').exists(), 'stage1 build directory exists; preserve it and stage a fresh build')
-    reject_build_overrides(os.environ)
-    cfg=descriptor['buildConfig']
-    for item in [*cfg['tools'].values(),cfg['bootstrapLean'],cfg['bootstrapLake'],cfg['cadical']]:
-        require(file_identity(Path(item['path'])) == item, 'build tool identity changed')
-    # Verify actual invocation paths, not just former symlink targets.
-    for executable, key in (('lean','bootstrapLean'),('lake','bootstrapLake'),('cadical','cadical')):
-        require(file_identity(Path(cfg['bootstrapSdk'])/'bin'/executable) == cfg[key], 'bootstrap invocation changed')
-    bootstrap=Path(cfg['bootstrapSdk'])
-    actual={str(p.relative_to(bootstrap)):digest_file(p) for p in sorted((bootstrap/'lib').rglob('*')) if p.is_file()}
-    require(actual == cfg['bootstrapLibraryInputs'], 'bootstrap library changed')
-    require(len(Path('/proc/swaps').read_text().splitlines()) == 1, 'swap must be disabled')
-    meminfo={line.split(':')[0]:int(line.split()[1]) for line in Path('/proc/meminfo').read_text().splitlines()}
-    require(meminfo['MemAvailable'] >= 14*1024*1024, 'need 12GiB cap plus 2GiB available OS headroom')
-    LOCK.parent.mkdir(parents=True,exist_ok=True)
-    with LOCK.open('a') as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        # No inherited user build machinery, shell startup, or observer config.
-        env=build_environment(cfg)
-        def limit(): resource.setrlimit(resource.RLIMIT_AS,(12*1024**3,12*1024**3))
-        deadline=time.monotonic()+args.timeout_seconds
-        for command in commands(output,descriptor,sdk_id):
-            child=subprocess.Popen(command,env=env,preexec_fn=limit,start_new_session=True)
+def execute_build_commands(build_commands, env, deadline, limit):
+    # A flag (rather than an exception in the handler) also covers a signal
+    # arriving between Popen returning and assignment of the child handle.
+    terminated = False
+    def terminate(signum, frame):
+        nonlocal terminated
+        terminated = True
+    previous = signal.signal(signal.SIGTERM, terminate)
+    try:
+        for command in build_commands:
+            if terminated:
+                raise SystemExit(128 + signal.SIGTERM)
+            if time.monotonic() >= deadline:
+                raise subprocess.TimeoutExpired(command, 0)
+            child = subprocess.Popen(command, env=env, preexec_fn=limit, start_new_session=True)
             try:
-                require(child.wait(timeout=max(0.01,deadline-time.monotonic())) == 0,'SDK build command failed')
+                while True:
+                    if terminated:
+                        raise SystemExit(128 + signal.SIGTERM)
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise subprocess.TimeoutExpired(command, 0)
+                    try:
+                        status = child.wait(timeout=min(remaining, 0.2))
+                    except subprocess.TimeoutExpired:
+                        continue
+                    require(status == 0, 'SDK build command failed')
+                    break
             except BaseException:
-                try: os.killpg(child.pid,signal.SIGKILL)
+                # Repeated SIGTERM only sets the flag, so it cannot interrupt
+                # process-group cleanup or release the writer lock prematurely.
+                try: os.killpg(child.pid, signal.SIGKILL)
                 except ProcessLookupError: pass
                 child.wait()
                 raise
+        if terminated:
+            raise SystemExit(128 + signal.SIGTERM)
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
+def build(args):
+    LOCK.parent.mkdir(parents=True, exist_ok=True)
+    with LOCK.open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        # Validate under the same lock held through execution, not before it.
+        output = args.output.resolve(strict=True)
+        descriptor,sdk_id = verify_stage(output)
+        require(platform.system() == 'Linux' and platform.machine() in ('x86_64','aarch64'), 'native Linux required')
+        require(args.timeout_seconds > 0, 'explicit positive build timeout required')
+        stage1 = output/'build/stage1'
+        require(not stage1.exists() and not stage1.is_symlink(), 'stage1 build directory exists; preserve it and stage a fresh build')
+        reject_build_overrides(os.environ)
+        cfg=descriptor['buildConfig']
+        for item in [*cfg['tools'].values(),cfg['bootstrapLean'],cfg['bootstrapLake'],cfg['cadical']]:
+            require(file_identity(Path(item['path'])) == item, 'build tool identity changed')
+        for executable, key in (('lean','bootstrapLean'),('lake','bootstrapLake'),('cadical','cadical')):
+            require(file_identity(Path(cfg['bootstrapSdk'])/'bin'/executable) == cfg[key], 'bootstrap invocation changed')
+        bootstrap=Path(cfg['bootstrapSdk'])
+        actual={str(p.relative_to(bootstrap)):digest_file(p) for p in sorted((bootstrap/'lib').rglob('*')) if p.is_file()}
+        require(actual == cfg['bootstrapLibraryInputs'], 'bootstrap library changed')
+        require(len(Path('/proc/swaps').read_text().splitlines()) == 1, 'swap must be disabled')
+        meminfo={line.split(':')[0]:int(line.split()[1]) for line in Path('/proc/meminfo').read_text().splitlines()}
+        require(meminfo['MemAvailable'] >= 14*1024*1024, 'need 12GiB cap plus 2GiB available OS headroom')
+        env=build_environment(cfg)
+        def limit(): resource.setrlimit(resource.RLIMIT_AS,(12*1024**3,12*1024**3))
+        deadline=time.monotonic()+args.timeout_seconds
+        execute_build_commands(commands(output,descriptor,sdk_id), env, deadline, limit)
     print(json.dumps({'status':'BUILT_REQUIRES_SYMBOL_RUNTIME_AND_BEHAVIOR_VALIDATION','sdkId':sdk_id,
                       'sdk':str(output/'build/stage1'),'descriptor':str(output/'descriptor.json')}))
 
