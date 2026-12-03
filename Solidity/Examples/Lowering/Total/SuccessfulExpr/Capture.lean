@@ -1488,4 +1488,42 @@ example : Typed.infer
 example : Typed.infer
     (S.at [("sp1", .array .storage (.int IntTy.u256) none), ("sp01", .array .storage .bool none)])
     (.assign .assign (.ident "sp1") (.ident "sp01")) = none := rfl
+/-- Actual scalar UDVT capture retains metadata and nominal inference;
+the same initializer refuses an underlying-integer declaration. -/
+theorem nominal_scalar_capture_actual (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    ∃ prog, captureExpr C (.name "f") { funs := [] }
+      ([("f", .val .uint 256 [("#kept", 3)])], 1) {} =
+        .ok (((prog, .name "se1"),
+          ([("se1", .val .uint 256 [("#kept", 3)]),
+            ("f", .val .uint 256 [("#kept", 3)])], 2)), {}) ∧
+    ErasedSpelling C nominalS (.named "uint") udvtSyntax ∧
+    RetainedContext
+      [("se1", .val .uint 256 [("#kept", 3)]),
+       ("f", .val .uint 256 [("#kept", 3)])]
+      [("se1", udvtTy), ("f", udvtTy)] ∧
+    (∃ sd, StmtD.inferSimple nominalS (k := .body) [("f", udvtTy)]
+      (.declVar (.varDecl udvtSyntax none "se1") (.some (.ident "f"))) =
+        some ⟨[("se1", udvtTy), ("f", udvtTy)], sd⟩) ∧
+    (∃ d, Typed.infer (nominalS.at [("se1", udvtTy), ("f", udvtTy)])
+      (.ident "se1") = some ⟨udvtTy, d⟩) ∧
+    StmtD.inferSimple nominalS (k := .body) [("f", udvtTy)]
+      (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
+        (.some (.ident "f"))) = none := by
+  obtain ⟨d, child⟩ := infer_capture nominalS [] "f" udvtTy
+    (Syn.ident "f").nodes.length
+  have shape :
+      scalarShape C [("f", .val .uint 256 [("#kept", 3)])] (.name "f") =
+        [("#kept", 3)] := rfl
+  refine ⟨[.of (ECtx.toNCtx [("f", .val .uint 256 [("#kept", 3)])])
+    (.declLocal .uint (.fresh "se" 1) (some (.simple (.local .here))))],
+    ?_, (udvtWitness .memory).spelling C, nonempty_udvt_context T R, ?_, ?_, ?_⟩
+  · simpa only [shape] using metadata_head_run .uint 256
+  · exact (udvtWitness .memory).infer_decl C [("f", udvtTy)] "se1"
+      none rfl child rfl rfl
+  · exact infer_capture nominalS [("f", udvtTy)] "se1" udvtTy
+      (Syn.ident "se1").nodes.length
+  · exact infer_declInit_conversion_refused nominalS [("f", udvtTy)] "se1"
+      rfl rfl child rfl
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
