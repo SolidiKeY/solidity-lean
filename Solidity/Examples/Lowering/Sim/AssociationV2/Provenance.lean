@@ -1,6 +1,7 @@
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Provenance
+import Solidity.Syntax.Elab.Stmt
 
-/-! Kernel controls for generic provenance laws and a finite compiled-cache control. -/
+/-! Kernel provenance consumers and finite compiled cache/caller controls. -/
 namespace Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
 
 open Solidity.Correctness.Lowering.Sim.AssociationV2.Provenance
@@ -230,5 +231,317 @@ private def compiledCacheProbe (C other : Contract) : Except String Bool := do
 /-- info: Except.ok true -/
 #guard_msgs in
 #eval compiledCacheProbe C0 { vars := [("different-contract", .prim .bool)] }
+
+/-- Finite production-path control. A miss computes and caches the callback's
+body; a later hit must bypass a failing callback. This observes compiled cache
+behavior, not a universal correctness theorem for its unsafe representation. -/
+private def compiledInlinedBodyProbe (C : Contract) : Except String Bool := do
+  let caller : ECtx := [("caller", .val .bool)]
+  let frame : ECtx := [("frame", .val .bool)]
+  let hitCaller : ECtx := [("hit-caller", .val .bool)]
+  let decl : FunDecl := { params := [], body := [] }
+  let scope := [("probe", decl)]
+  let key := calleeKey "inline-probe" false outer
+  let exactBody : SProg C → Bool := fun P => match P with
+    | [s] => s.Γ == [] && s.Γ' == [] && isRevertBody P
+    | _ => false
+  let good : ElabRec C := { (default : ElabRec C) with
+    elabStmtsP := fun raw sc st memo =>
+      if raw.isEmpty && st == (frame, 50) && sc.funs.map Prod.fst == scope.map Prod.fst &&
+          !sc.top && !sc.selfFrame && !sc.unchecked &&
+          sc.inlined == (50, 50) :: outer.inlined &&
+          memo.starts == callerMemo.starts && memo.bodies.isEmpty then
+        .ok (([.of [] .revert], (frame, 7)),
+          { memo with starts := ("callback", 3) :: memo.starts })
+      else .error "incorrect inline frame" }
+  let bad : ElabRec C := { (default : ElabRec C) with
+    elabStmtsP := fun _ => throw "cache callback reached" }
+  let run := fun rc f shared start =>
+    inlinedBody C rc f decl [] shared false false scope start caller frame
+  let ((body, afterMiss), memo) ← run good "inline-probe" true 50
+    outer (caller, 50) callerMemo
+  let ((cached, afterRead), readMemo) ← CallMemo.body? C key 50 outer afterMiss memo
+  let ((hit, afterHit), hitMemo) ← run bad "inline-probe" true 50
+    outer (hitCaller, 91) memo
+  let ((hitCached, afterHitRead), hitReadMemo) ←
+    CallMemo.body? C key 50 outer afterHit hitMemo
+  let cachedOK := fun value => match value with
+    | some (P, k) => exactBody P && k == 7
+    | none => false
+  let memoOK := fun (m : CallMemo) =>
+    m.starts == ("callback", 3) :: callerMemo.starts &&
+    m.bodies.map Prod.fst == [(key, 50)]
+  let fails := fun result => match result with
+    | .error e => e == "cache callback reached"
+    | .ok _ => false
+  pure (exactBody body && afterMiss == (caller, 7) && memoOK memo &&
+    cachedOK cached && afterRead == afterMiss && memoOK readMemo &&
+    exactBody hit && afterHit == (hitCaller, 7) && memoOK hitMemo &&
+    cachedOK hitCached && afterHitRead == afterHit && memoOK hitReadMemo &&
+    fails (run bad "inline-probe" true 51 outer (caller, 91) memo) &&
+    fails (run bad "other-inline-probe" true 50 outer (caller, 91) memo) &&
+    fails (run bad "inline-probe" false 50 outer (caller, 91) memo) &&
+    fails (run bad "inline-probe" true 50 outer (caller, 91) callerMemo))
+
+/-- info: Except.ok true -/
+#guard_msgs in
+#eval compiledInlinedBodyProbe C0
+
+private def linkedC : Contract :=
+  { C0 with
+    funs := [("f", {
+      params := []
+      body := [.decl (.named "uint") "temp" none, .call (.name "f") []] })] }
+private def linkedScope : ElabScope := { outer with funs := linkedC.funs }
+private def linkedCallbacks : ElabRec linkedC :=
+  { (default : ElabRec linkedC) with
+    elabStmtsP := fun _ _ st _ => .ok (([], (st.1, 2)), frameMemo) }
+private def linkedRun :=
+  elabCallRetWithTraceV2 linkedC linkedCallbacks "f" [] none
+    256 false false false false linkedScope ([], 50) callerMemo
+
+/- Executable recursive-wrapper success control: lowering consumes names, while the frame
+callback independently replaces the final caller counter with 2. -/
+#guard match linkedRun with
+  | .ok (((_, some e), st), _) =>
+      st.2 == 2 && decide (e.afterLower.1.2 > e.beforeLower.1.2)
+  | _ => false
+
+/-- Both caller APIs retain the actual lowering equation, and distinguish its
+captured counter from the final caller counter. -/
+example (out : CallResult linkedC) (event : FirstFrameEvent linkedC)
+    (final : ECtx × Nat) (memo : CallMemo)
+    (h : linkedRun = .ok (((out, some event), final), memo)) :
+    event.frameInput.afterLowerCounter = event.afterLower.1.2 ∧
+    calleeBody linkedC event.declaration event.«renaming» false
+      (false || linkedScope.selfFrame) event.calleeLocals
+      event.loweringScope event.beforeLower.1 event.beforeLower.2 =
+        .ok ((event.loweredRaw, event.afterLower.1), event.afterLower.2) := by
+  obtain ⟨entry, inside, entered, coreSt, coreMemo, _, hc, _⟩ :=
+    (elabCallRetWithTraceV2_eq_ok_iff linkedC linkedCallbacks "f" [] none
+      256 false false false false linkedScope ([], 50) final
+      callerMemo memo (out, some event)).mp h
+  have core := core_event_input_links linkedC linkedCallbacks "f" [] none
+    256 false false false false linkedScope inside coreSt entered coreMemo
+    out event hc
+  have wrapped := wrapper_event_input_links linkedC linkedCallbacks "f" [] none
+    256 false false false false linkedScope ([], 50) final callerMemo memo
+    out event h
+  exact ⟨wrapped.2.2.1, core.2.2.2⟩
+
+/-- Original wrapper success supplies the event witness; no event header or
+reader-link premise is provided by the caller. -/
+example (out : CallResult linkedC) (final : ECtx × Nat) (memo : CallMemo)
+    (h : elabCallRetWith linkedC linkedCallbacks "f" [] none
+      256 false false false false linkedScope ([], 50) callerMemo =
+        .ok ((out, final), memo)) :
+    ∃ observed,
+      elabCallRetWithTraceV2 linkedC linkedCallbacks "f" [] none
+        256 false false false false linkedScope ([], 50) callerMemo =
+          .ok (((out, observed), final), memo) ∧
+      ∀ event, observed = some event → event.frameInput.outer = linkedScope := by
+  obtain ⟨observed, traced, links⟩ := caller_event_input_links linkedC linkedCallbacks
+    "f" [] none 256 false false false false linkedScope ([], 50) final callerMemo memo out h
+  exact ⟨observed, traced, fun event he => (links event he).2.1.trans (links event he).1⟩
+
+private def selectedDecl : FunDecl :=
+  { params := [], body := [], payable := true }
+private def duplicateScope : ElabScope :=
+  { linkedScope with funs := [("padding", default), ("f", selectedDecl), ("f", default)] }
+private def duplicateRun :=
+  elabCallRetWithTraceV2 linkedC linkedCallbacks "f" [] none
+    256 false false false false duplicateScope ([], 50) callerMemo
+
+/- Finite compiled control: caller lookup selects the first duplicate at 1,
+while the contract lookup selects 0 and its declaration is different. -/
+#guard match duplicateRun with
+  | .ok (((_, some e), _), _) =>
+      e.callerIndex == 1 && e.contractIndex == 0 && e.declaration.payable
+  | _ => false
+
+/-- The selected declaration equation follows from the actual wrapper success,
+including the first duplicate index, without supplying any header premise. -/
+example (out : CallResult linkedC) (event : FirstFrameEvent linkedC)
+    (final : ECtx × Nat) (memo : CallMemo)
+    (h : duplicateRun = .ok (((out, some event), final), memo)) :
+    event.callerIndex = 1 ∧ event.contractIndex = 0 ∧
+      event.declaration = selectedDecl := by
+  obtain ⟨_, _, _, _, hi, hd, hc⟩ := wrapper_event_header_provenance linkedC
+    linkedCallbacks "f" [] none 256 false false false false duplicateScope
+    ([], 50) final callerMemo memo out event h
+  have index : event.callerIndex = 1 := Option.some.inj hi.symm
+  refine ⟨index, hc, ?_⟩
+  rw [index] at hd
+  exact Option.some.inj hd.symm
+
+private def reusedFrame : RecFrame :=
+  { name := "f", params := [], rets := [], depth := 4,
+    below := ⟨linkedC, [], fun _ => Prog.recBase⟩ }
+private def reusedScope : ElabScope := { linkedScope with recs := [reusedFrame] }
+private def rejectingCallbacks : ElabRec linkedC :=
+  { linkedCallbacks with elabStmtsP := fun _ => throw "unexpected fresh frame" }
+private def reusedRun :=
+  elabCallRetWithTraceV2 linkedC rejectingCallbacks "f" [] none
+    256 false false false false reusedScope ([], 50) callerMemo
+
+/- Finite compiled reuse control: a fresh callback would fail, yet reuse succeeds
+without an event and preserves this no-argument call's locals, counter and memo. -/
+#guard match reusedRun with
+  | .ok (((_, none), st), memo) =>
+      st.1.isEmpty && st.2 == 50 && decide (memo.starts = callerMemo.starts) && memo.bodies.isEmpty
+  | _ => false
+
+/-- Finite compiled control of the returned recursive call, including forcing
+its reused thunk. The first matching alias wins; a mismatched first frame must
+fail rather than falling back to an older frame with the same alias. -/
+private def compiledReusedBodyProbe : Except String Bool := do
+  let first : RecFrame := { reusedFrame with
+    below := ⟨linkedC, [], fun _ => .cons .revert .nil⟩ }
+  let older : RecFrame := { reusedFrame with depth := 9 }
+  let run := fun frames =>
+    elabCallRetWithTraceV2 linkedC rejectingCallbacks "f" [] none
+      256 false false false false { reusedScope with recs := frames }
+      ([], 50) callerMemo
+  let (((out, event), st), memo) ← run [first, older]
+  let bodyOK := match out.1 with
+    | [⟨_, _, .callRec alias depth _ _ thunk⟩] =>
+        alias == "f" && depth == 4 &&
+          (match thunk () with | .cons .revert .nil => true | _ => false)
+    | _ => false
+  let wrong : RecFrame := { first with
+    below := ⟨linkedC, [.val .bool], fun _ => Prog.recBase⟩ }
+  let failureOK := match run [wrong, older] with
+    | .error e => e == "internal: f's recursive frame has another context"
+    | .ok _ => false
+  pure (bodyOK && out.2.1.isNone && out.2.2.isEmpty && event.isNone &&
+    st == ([], 50) && memo.starts == callerMemo.starts && memo.bodies.isEmpty &&
+    failureOK)
+
+/-- info: Except.ok true -/
+#guard_msgs in
+#eval compiledReusedBodyProbe
+
+/-- Arbitrary successful reused calls cannot emit fresh events. This theorem
+makes no general state-preservation claim about argument preparation. -/
+example (out : CallResult linkedC) (observed : Option (FirstFrameEvent linkedC))
+    (final : ECtx × Nat) (memo : CallMemo)
+    (h : reusedRun = .ok (((out, observed), final), memo)) : observed = none := by
+  apply wrapper_reused_or_constructor_no_event linkedC rejectingCallbacks "f" [] none
+    256 false false false false reusedScope ([], 50) final callerMemo memo out observed h
+  exact Or.inr (by intro impossible; cases impossible)
+
+/-- Original caller success gives one witness carrying both provenance groups. -/
+example (out : CallResult linkedC) (final : ECtx × Nat) (memo : CallMemo)
+    (h : elabCallRetWith linkedC linkedCallbacks "f" [] none
+      256 false false false false duplicateScope ([], 50) callerMemo =
+        .ok ((out, final), memo)) :
+    ∃ observed,
+      elabCallRetWithTraceV2 linkedC linkedCallbacks "f" [] none
+        256 false false false false duplicateScope ([], 50) callerMemo =
+          .ok (((out, observed), final), memo) ∧
+      ∀ event, observed = some event →
+        event.frameInput.outer = duplicateScope ∧ event.callerIndex = 1 := by
+  obtain ⟨observed, traced, provenance⟩ := caller_event_provenance linkedC linkedCallbacks
+    "f" [] none 256 false false false false duplicateScope ([], 50) final callerMemo memo out h
+  refine ⟨observed, traced, ?_⟩
+  intro event he
+  obtain ⟨links, _, _, _, _, index, _⟩ := provenance event he
+  exact ⟨links.2.1.trans links.1, Option.some.inj index.symm⟩
+
+/-- Actual wrapper success links the checked thunk to the uninstrumented full tuple. -/
+example (out : CallResult linkedC) (event : FirstFrameEvent linkedC)
+    (final : ECtx × Nat) (memo : CallMemo)
+    (h : linkedRun = .ok (((out, some event), final), memo)) :
+    ∃ (Γ : NCtx) (ps : Ctx) (args : Args linkedC Γ.ctx ps)
+      (mret : Option (RefTy × Var × Bool)) (mrets : List (Var × LocalTy)) (call : SStmt linkedC),
+      AssembledFrame linkedCallbacks.elabStmtsP "f" Γ args call event ∧
+      args.separated Γ.names = true ∧
+      out = ([call], mret.map (fun (R, r, storage) => (Γ, R, r, storage)), mrets) := by
+  obtain ⟨Γ, ps, args, mr, mrs, call, checked, separated, result⟩ :=
+    wrapper_event_occurrence linkedC linkedCallbacks "f" [] none
+      256 false false false false linkedScope ([], 50) final callerMemo memo out event h
+  exact ⟨Γ, ps, args, mr, mrs, call, checked, separated, result⟩
+
+private def instrumentedScope : ElabScope :=
+  { linkedScope with retainFailureData := true, top := true }
+private def instrumentedRun :=
+  elabCallRetWithTraceV2 linkedC linkedCallbacks "f" [] none
+    256 false false false false instrumentedScope ([], 50) callerMemo
+
+/- Finite compiled control ensures the instrumentation-enabled fixture actually succeeds. -/
+#guard match instrumentedRun with
+  | .ok (((out, some _), _), _) => out.1.length == 1
+  | _ => false
+
+/-- The returned code retains withPanics instead of equating it to the original thunk. -/
+example (out : CallResult linkedC) (event : FirstFrameEvent linkedC)
+    (final : ECtx × Nat) (memo : CallMemo)
+    (h : instrumentedRun = .ok (((out, some event), final), memo)) :
+    ∃ (Γ : NCtx) (ps : Ctx) (args : Args linkedC Γ.ctx ps) (call : SStmt linkedC),
+      AssembledFrame linkedCallbacks.elabStmtsP "f" Γ args call event ∧
+      out.1 = [{ call with s := call.s.withPanics }] := by
+  obtain ⟨Γ, ps, args, mr, mrs, call, checked, _, result⟩ :=
+    wrapper_event_occurrence linkedC linkedCallbacks "f" [] none
+      256 false false false false instrumentedScope ([], 50) final callerMemo memo out event h
+  exact ⟨Γ, ps, args, call, checked, congrArg Prod.fst result⟩
+
+/-- One actual original-caller trace simultaneously supplies occurrence and lowering linkage. -/
+example (out : CallResult linkedC) (final : ECtx × Nat) (memo : CallMemo)
+    (h : elabCallRetWith linkedC linkedCallbacks "f" [] none
+      256 false false false false linkedScope ([], 50) callerMemo =
+        .ok ((out, final), memo)) :
+    ∃ observed,
+      elabCallRetWithTraceV2 linkedC linkedCallbacks "f" [] none
+        256 false false false false linkedScope ([], 50) callerMemo =
+          .ok (((out, observed), final), memo) ∧
+      ∀ event, observed = some event →
+        ReturnedFrame linkedScope linkedCallbacks.elabStmtsP "f" out event ∧
+        event.frameInput.outer = linkedScope := by
+  obtain ⟨observed, traced, both⟩ := caller_event_occurrence linkedC linkedCallbacks
+    "f" [] none 256 false false false false linkedScope ([], 50) final callerMemo memo out h
+  refine ⟨observed, traced, ?_⟩
+  intro event he
+  obtain ⟨occurrence, links, _⟩ := both event he
+  exact ⟨occurrence, links.2.1.trans links.1⟩
+
+/-- Finite public-path control for `uint temp; f();`, using the actual
+elaborator callbacks. Observed state and call shape agree with the traced run;
+this is not the missing universal public-name equation, nor thunk equality. -/
+private def publicFreshProbe : Except String Bool := do
+  let ((publicOut, publicState), publicMemo) ←
+    elabCallRet linkedC "f" [] none 256 false false false false
+      linkedScope ([], 50) callerMemo
+  let (((tracedOut, observed), tracedState), tracedMemo) ←
+    elabCallRetWithTraceV2 linkedC (elabRec linkedC ()) "f" [] none
+      256 false false false false linkedScope ([], 50) callerMemo
+  let some event := observed | throw "missing production fresh event"
+  let callShape := fun (out : CallResult linkedC) =>
+    out.2.1.isNone && out.2.2.isEmpty &&
+      (match out.1 with | [s] => s.Γ.isEmpty && s.Γ'.isEmpty | _ => false) &&
+      (match out.1 with
+      | [⟨_, _, .callRec alias depth args .none _⟩] =>
+          alias == "f" && depth == recDepth && args.names.isEmpty
+      | _ => false)
+  let memoOK := fun (memo : CallMemo) =>
+    memo.starts == callerMemo.starts && memo.bodies.isEmpty
+  let missingPublic := elabCallRet linkedC "missing" [] none
+    256 false false false false linkedScope ([], 50) callerMemo
+  let missingTraced := elabCallRetWithTraceV2 linkedC (elabRec linkedC ())
+    "missing" [] none 256 false false false false linkedScope ([], 50) callerMemo
+  let failureOK := match missingPublic, missingTraced with
+    | .error a, .error b =>
+        a == "missing is not a function declared before this one" && a == b
+    | _, _ => false
+  pure (callShape publicOut && callShape tracedOut && publicState == tracedState &&
+    publicState.1.isEmpty && publicState.2 == event.frameOutput.afterLocals.2 &&
+    memoOK publicMemo && memoOK tracedMemo &&
+    event.alias == "f" && event.callerIndex == 0 && event.contractIndex == 0 &&
+    !event.frameOutput.elaborated.isEmpty &&
+    event.frameInput.afterLowerCounter == event.afterLower.1.2 &&
+    decide (event.afterLower.1.2 > event.beforeLower.1.2) && failureOK)
+
+/-- info: Except.ok true -/
+#guard_msgs in
+#eval publicFreshProbe
 
 end Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
