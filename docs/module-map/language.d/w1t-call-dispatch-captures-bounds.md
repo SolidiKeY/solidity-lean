@@ -1,0 +1,2 @@
+| `Solidity/Correctness/Elab/CallDispatchCaptures.lean` | Actual successful dispatch capture traces, both schedules, rewritten names, weighted statement bounds and validated prefix consequences; rank and Call owners remain unchanged. |
+| `Solidity/Examples/ElabTotal/CallDispatchCaptures.lean` | Rooted source-order deferred storage alias/copy, ordinary and legacy capture controls, nonempty names and weighted bounds, and the separate empty memory-prefix path. |
