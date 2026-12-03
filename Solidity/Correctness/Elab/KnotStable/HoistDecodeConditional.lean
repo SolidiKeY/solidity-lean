@@ -859,4 +859,244 @@ theorem decodeHoistStructuralStep_trace (k : DecodeKnot C) (R : DecodeKnot C →
           (child _ st memo) (fun _ st memo => statements _ st memo)
       | exact decodeHoistOpAssign_trace C k R' S e _ _ _ hf sc st memo (fun _ => statements _ st memo)
 
+/-- Fuel induction supplies every structural child trace at its actual incoming state. -/
+theorem decodeHoistFuel_trace (k : DecodeKnot C)
+    (R : DecodeKnot C → (RawExpr → ElabM (SProg C × RawExpr)) → ElabRec C)
+    (S : DecodeKnot C → List RawStmt → ElabM (SProg C))
+    (F : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
+    (fuel : Nat) (e : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (fallback : ∀ e st memo, ∃ sites, DecodeTrace C k (fun K => F K e) sc st memo sites)
+    (statements : ∀ ss st memo, ∃ sites, DecodeTrace C k (fun K => S K ss) sc st memo sites) :
+    ∃ sites, DecodeTrace C k
+      (fun K => ElabHoist.hoistFuel C (R K) (S K) (F K) fuel e) sc st memo sites := by
+  induction fuel generalizing e st memo with
+  | zero => exact fallback e st memo
+  | succ n ih =>
+    by_cases hs : ElabHoist.structural e = true
+    · simp only [ElabHoist.hoistFuel, if_pos hs]
+      exact decodeHoistStructuralStep_trace C k
+        (fun K => R K (ElabHoist.hoistFuel C (R K) (S K) (F K) n))
+        (fun K => ElabHoist.hoistFuel C (R K) (S K) (F K) n)
+        S e hs sc st memo (fun a next nextMemo => ih a next nextMemo) statements
+    · simp only [ElabHoist.hoistFuel, if_neg hs]
+      exact fallback e st memo
+
+/-- Named structural closure uses the unchanged node fuel and checked named fallback. -/
+theorem decodeNamedStructural_trace (k : DecodeKnot C)
+    (R : DecodeKnot C → (RawExpr → ElabM (SProg C × RawExpr)) → ElabRec C)
+    (S : DecodeKnot C → List RawStmt → ElabM (SProg C))
+    (F : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
+    (e : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (fallback : ∀ e st memo, ∃ sites, DecodeTrace C k (fun K => F K e) sc st memo sites)
+    (statements : ∀ ss st memo, ∃ sites, DecodeTrace C k (fun K => S K ss) sc st memo sites) :
+    ∃ sites, DecodeTrace C k
+      (fun K => ElabHoist.namedStructural C (R K) (S K) (F K) e) sc st memo sites := by
+  exact decodeHoistFuel_trace C k R S
+    (fun K => ElabHoist.namedClosure C (R K (F K)) (F K)) e.nodes e sc st memo
+    (fun a next nextMemo => decodeNamedClosure_trace C k (fun K => R K (F K)) F
+      a sc next nextMemo (fun b => fallback b next nextMemo)) statements
+
+/-- The actual call-body hoister has a finite trace, with no remaining child premise. -/
+theorem decodeActualHoist_trace (k : DecodeKnot C)
+    (e : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C k (fun K => (callBodyRec C K).hoist e) sc st memo sites := by
+  change ∃ sites, DecodeTrace C k
+    (fun K => hoistWithCallbacks C (fun a => K (.hoist a)) (fun s => K (.stmt s))
+      (fun f args res w targets ctor resNew selfFrame =>
+        K (.callRet f args res w targets ctor resNew selfFrame)) e) sc st memo sites
+  unfold hoistWithCallbacks
+  apply decodeNamedStructural_trace
+  · intro a next nextMemo
+    exact ⟨_, .call (.hoist a) sc next nextMemo⟩
+  · intro ss next nextMemo
+    exact decodeStmts_trace C k sc ss next nextMemo
+
+/-- Actual structural hoisting agrees with the cut at exactly its reached recursive sites. -/
+theorem decodeActualHoist_cut_run
+    (μ : ElabV2.Call → ElabScope → α) (a : α) (k : DecodeKnot C) (e : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (hoist_site_lt : ∀ site,
+      DecodeReached k (fun K => (callBodyRec C K).hoist e) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) a) :
+    (callBodyRec C k).hoist e sc st memo =
+      (callBodyRec C (ElabV2.cut μ a k)).hoist e sc st memo := by
+  obtain ⟨sites, traced⟩ := decodeActualHoist_trace C k e sc st memo
+  exact traced.cut_run μ a (fun site reached => hoist_site_lt site ⟨sites, traced, reached⟩)
+
+/-- Memory conversion traces only the actual copy block, after transformed-path lookup. -/
+theorem decodeMemBytes_trace (k : DecodeKnot C) (e : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C k
+      (fun K => abiMemBytesWith C (fun s => K (.stmt s)) e) sc st memo sites := by
+  unfold abiMemBytesWith
+  repeat' first
+    | exact ⟨[], .constant _ _ _ _⟩
+    | exact decodeStmts_trace C k sc _ _ _
+    | apply DecodeTrace.bind_exists
+    | (intro v)
+    | (dsimp only)
+    | apply decodeIf_trace
+    | split
+
+/-- Dynamic byte decoding traces its unchanged generated block after fresh allocation. -/
+theorem decodeDynamicBytes_trace (k : DecodeKnot C) (T : String) (d : ByteSrc) (h n : Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C k
+      (fun K => abiDecodeBytesWith C (fun s => K (.stmt s)) T d h n) sc st memo sites := by
+  unfold abiDecodeBytesWith
+  repeat' first
+    | exact ⟨[], .constant _ _ _ _⟩
+    | exact decodeStmts_trace C k sc _ _ _
+    | apply DecodeTrace.bind_exists
+    | (intro v)
+    | (dsimp only)
+
+/-- Decoder type dispatch, with the aggregate continuation left as a producer. -/
+abbrev decodeAbiTyped (stmts : List RawStmt → ElabM (SProg C))
+    (bytes : String → ByteSrc → Nat → Nat → ElabM (SProg C × String))
+    (P Q : SProg C) (d : ByteSrc) (Te : RawExpr) (i n : Nat) (enough : RawStmt)
+    (fallback : ElabM (SProg C × RawExpr)) : ElabM (SProg C × RawExpr) := do
+  if let .name T := Te then
+    if dynBytesTy T then
+      let (R, x) ← bytes T d (32 * i) n
+      return (P ++ Q ++ R, .name x)
+    if let some ms := lookupBy T C.enums then
+      let w := toString (← freshCapture "se")
+      let x := toString (← freshCapture "se")
+      let some (reads, _) := abiDecodeAt "uint8" d w (.num (32 * i)) |
+        throw s!"abi.decode at {T}: internal: the enum's word"
+      let R ← stmts ([enough] ++ reads ++
+        [.require (.binop .lt (.name w) (.num ms.length)),
+         .decl (.named T) x (some (.call T [.name w]))])
+      return (P ++ Q ++ R, .name x)
+    if (valueKind? T).isSome then
+      let w := toString (← freshCapture "se")
+      let x := toString (← freshCapture "se")
+      let some (reads, v) := abiDecodeAt T d w (.num (32 * i)) |
+        throw s!"abi.decode at {T}: only value types are decoded"
+      let R ← stmts ([enough] ++ reads ++ [.decl (.named T) x (some v)])
+      return (P ++ Q ++ R, .name x)
+  fallback
+
+/-- Named byte, enum and value routes retain all refusals before their actual callbacks. -/
+theorem decodeAbiTyped_trace (k : DecodeKnot C)
+    (S : DecodeKnot C → List RawStmt → ElabM (SProg C))
+    (D : DecodeKnot C → String → ByteSrc → Nat → Nat → ElabM (SProg C × String))
+    (P Q : SProg C) (d : ByteSrc) (Te : RawExpr) (i n : Nat) (enough : RawStmt)
+    (F : DecodeKnot C → ElabM (SProg C × RawExpr))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (statement_trace : ∀ ss st memo, ∃ sites, DecodeTrace C k (fun K => S K ss) sc st memo sites)
+    (bytes_trace : ∀ T d h n st memo,
+      ∃ sites, DecodeTrace C k (fun K => D K T d h n) sc st memo sites)
+    (fallback_trace : ∀ st memo, ∃ sites, DecodeTrace C k F sc st memo sites) :
+    ∃ sites, DecodeTrace C k
+      (fun K => decodeAbiTyped C (S K) (D K) P Q d Te i n enough (F K)) sc st memo sites := by
+  unfold decodeAbiTyped
+  repeat' first
+    | exact ⟨[], .constant _ _ _ _⟩
+    | exact ⟨[], .bindError (.constant _ _ _ _) rfl⟩
+    | exact statement_trace _ _ _
+    | exact bytes_trace _ _ _ _ _ _
+    | exact fallback_trace _ _
+    | apply DecodeTrace.bind_exists
+    | (intro v)
+    | (dsimp only)
+    | apply decodeIf_trace
+    | split
+
+/-- Exact internal decoder traces at the four-argument producer boundary. -/
+theorem decodeAbiInternal_trace (k : DecodeKnot C)
+    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
+    (M : DecodeKnot C → RawExpr → ElabM (SProg C × String))
+    (S : DecodeKnot C → List RawStmt → ElabM (SProg C))
+    (D : DecodeKnot C → String → ByteSrc → Nat → Nat → ElabM (SProg C × String))
+    (b Te : RawExpr) (i n : Nat) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (hoist_trace : ∀ e st memo, ∃ sites, DecodeTrace C k (fun K => H K e) sc st memo sites)
+    (memory_trace : ∀ e st memo, ∃ sites, DecodeTrace C k (fun K => M K e) sc st memo sites)
+    (statement_trace : ∀ ss st memo, ∃ sites, DecodeTrace C k (fun K => S K ss) sc st memo sites)
+    (bytes_trace : ∀ T d h n st memo,
+      ∃ sites, DecodeTrace C k (fun K => D K T d h n) sc st memo sites) :
+    ∃ sites, DecodeTrace C k
+      (fun K => abiDecodeWith C (H K) (M K) (S K) (D K) abiDecodeName [b, Te, .num i, .num n]) sc st memo sites := by
+  unfold abiDecodeWith
+  simp -zeta only [show (abiDecodeName == "abi.decode") = false from rfl,
+    Bool.false_eq_true, if_false, pure_bind]
+  dsimp only
+  apply DecodeTrace.bind_exists
+  ·
+    repeat' first
+      | exact ⟨[], .constant _ _ _ _⟩
+      | exact ⟨[], .bindError (.constant _ _ _ _) rfl⟩
+      | exact hoist_trace _ _ _
+      | exact memory_trace _ _ _
+      | exact statement_trace _ _ _
+      | exact bytes_trace _ _ _ _ _ _
+      | apply DecodeTrace.bind_exists
+      | (intro v)
+      | (dsimp only)
+      | apply decodeIf_trace
+      | split
+  · rintro ⟨P, Q, d⟩ next nextMemo _
+    apply decodeAbiTyped_trace C k S D P Q d Te i n _ _ sc next nextMemo
+      statement_trace bytes_trace
+    intro current currentMemo
+    dsimp only
+    repeat' first
+      | exact ⟨[], .constant _ _ _ _⟩
+      | exact ⟨[], .bindError (.constant _ _ _ _) rfl⟩
+      | exact statement_trace _ _ _
+      | apply DecodeTrace.bind_exists
+      | (intro v)
+      | (dsimp only)
+      | apply decodeIf_trace
+      | split
+
+/-- Public transformation and malformed shapes preserve the same internal trace boundary. -/
+theorem decodeAbiProducer_trace (k : DecodeKnot C)
+    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
+    (M : DecodeKnot C → RawExpr → ElabM (SProg C × String))
+    (S : DecodeKnot C → List RawStmt → ElabM (SProg C))
+    (D : DecodeKnot C → String → ByteSrc → Nat → Nat → ElabM (SProg C × String))
+    (f : String) (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (hoist_trace : ∀ e st memo, ∃ sites, DecodeTrace C k (fun K => H K e) sc st memo sites)
+    (memory_trace : ∀ e st memo, ∃ sites, DecodeTrace C k (fun K => M K e) sc st memo sites)
+    (statement_trace : ∀ ss st memo, ∃ sites, DecodeTrace C k (fun K => S K ss) sc st memo sites)
+    (bytes_trace : ∀ T d h n st memo,
+      ∃ sites, DecodeTrace C k (fun K => D K T d h n) sc st memo sites) :
+    ∃ sites, DecodeTrace C k
+      (fun K => abiDecodeWith C (H K) (M K) (S K) (D K) f args) sc st memo sites := by
+  unfold abiDecodeWith
+  repeat' first
+    | exact ⟨[], .constant _ _ _ _⟩
+    | exact ⟨[], .bindError (.constant _ _ _ _) rfl⟩
+    | exact hoist_trace _ _ _
+    | exact decodeAbiInternal_trace C k H M S D _ _ _ _ sc _ _
+        hoist_trace memory_trace statement_trace bytes_trace
+    | apply DecodeTrace.bind_exists
+    | (intro v)
+    | (dsimp only)
+    | apply decodeIf_trace
+    | split
+
+/-- All public/internal decoder routes have concrete traces for the actual callback record. -/
+theorem hoistDecode_trace (k : DecodeKnot C) (f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C k (fun K => hoistDecode C K f args) sc st memo sites := by
+  apply decodeAbiProducer_trace
+  · exact fun e st memo => decodeActualHoist_trace C k e sc st memo
+  · exact fun e st memo => decodeMemBytes_trace C k e sc st memo
+  · exact fun ss st memo => decodeStmts_trace C k sc ss st memo
+  · exact fun T d h n st memo => decodeDynamicBytes_trace C k T d h n sc st memo
+
+/-- Exact decoder agreement follows only from strict decreases at its reached invocations. -/
+theorem hoistDecode_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (decoder_site_lt : ∀ site,
+      DecodeReached k (fun K => hoistDecode C K f args) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) a) :
+    hoistDecode C k f args sc st memo = hoistDecode C (ElabV2.cut μ a k) f args sc st memo := by
+  obtain ⟨sites, traced⟩ := hoistDecode_trace C k f args sc st memo
+  exact traced.cut_run μ a (fun site reached => decoder_site_lt site ⟨sites, traced, reached⟩)
+
 end Solidity.ElabAgree
