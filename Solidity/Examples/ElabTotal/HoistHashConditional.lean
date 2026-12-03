@@ -180,17 +180,33 @@ example : (callBodyRec C (ElabV2.cut (fun _ _ => (0 : Nat)) 1 k)).hoist
   simp only [hoistWithCallbacks, ElabHoist.namedStructural_named]
   change (if ((C.structFields "Pair").map (·.1)).isEmpty then throw _ else _ :
     ElabM (SProg C × RawExpr)) sc st memo = _
-  simp [hfields, ElabHoist.namedStructural_call, Semantics.lookupBy, RawExpr.hasIncDec, RawExpr.any]
+  simp only [hfields, List.isEmpty_cons, Bool.false_eq_true, ↓reduceIte, List.length_cons,
+      List.length_nil, Nat.zero_add, Nat.reduceAdd, BEq.rfl, List.all_cons, List.contains_eq_mem,
+      List.mem_cons, String.reduceEq, List.not_mem_nil, or_false, or_true, decide_true, or_self,
+      List.all_nil, Bool.and_self, RawExpr.hasIncDec, List.any_cons, RawExpr.any, Bool.or_self,
+      List.any_nil, Bool.and_false, List.zip_cons_cons, List.zip_nil_right, Semantics.lookupBy,
+      List.map_cons, Option.getD_some, List.map_nil, ElabHoist.namedStructural_call, pure_bind]
 /-- An empty cut still preserves effect-order refusal: no callback is reached. -/
 example : (callBodyRec C (ElabV2.cut (fun _ _ => (0 : Nat)) 0 k)).hoist
     (.named "Pair" ["b", "a"] [.incDec .preInc (.name "x"), .num 1]) sc st memo =
     .error "Pair({…}): an argument with an effect, out of the members' order" := by
-  rw [hashNamedHoist_cut_run C _ _ k sc st memo _ _ _ (by simp [hfields, RawExpr.hasIncDec, RawExpr.any])]
+  rw [hashNamedHoist_cut_run C _ _ k sc st memo _ _ _ (by simp only [hfields, List.isEmpty_cons,
+      List.length_cons, List.length_nil, Nat.zero_add, Nat.reduceAdd, BEq.rfl, List.all_cons,
+      List.contains_eq_mem, List.mem_cons, String.reduceEq, List.not_mem_nil, or_false, or_true,
+      decide_true, or_self, List.all_nil, Bool.and_self, RawExpr.hasIncDec, List.any_cons,
+      RawExpr.any, Bool.or_self, Bool.or_false, List.any_nil, Bool.and_true, bne_eq_false_iff_eq,
+      List.cons.injEq, and_true, and_self, false_implies, imp_self])]
   change hoistWithCallbacks C _ _ _ _ sc st memo = _
   simp only [hoistWithCallbacks, ElabHoist.namedStructural_named]
   change (if ((C.structFields "Pair").map (·.1)).isEmpty then throw _ else _ :
     ElabM (SProg C × RawExpr)) sc st memo = _
-  simp [hfields, RawExpr.hasIncDec, RawExpr.any]
+  simp only [hfields, List.isEmpty_cons, Bool.false_eq_true, ↓reduceIte, List.length_cons,
+      List.length_nil, Nat.zero_add, Nat.reduceAdd, BEq.rfl, List.all_cons, List.contains_eq_mem,
+      List.mem_cons, String.reduceEq, List.not_mem_nil, or_false, or_true, decide_true, or_self,
+      List.all_nil, Bool.and_self, RawExpr.hasIncDec, List.any_cons, RawExpr.any, Bool.or_self,
+      Bool.or_false, List.any_nil, Bool.and_true, bne_iff_ne, ne_eq, List.cons.injEq, and_true,
+      and_self, not_false_eq_true, List.zip_cons_cons, List.zip_nil_right, List.map_cons,
+      List.map_nil, pure_bind]
   rfl
 
 end Solidity.Examples.ElabTotal.HoistHashConditional

@@ -111,8 +111,7 @@ private theorem hashNamedInput_run (rc : ElabRec C)
   change _ = ((if ((C.structFields f).map (·.1)).isEmpty then throw _ else _ :
     ElabM (SProg C × RawExpr)) sc st memo)
   dsimp only [hashNamedInput]
-  (repeat' split) <;> simp_all only [Bool.not_eq_true, Bool.false_eq_true,
-    Bool.true_eq_false, pure_bind] <;> rfl
+  (repeat' split) <;> simp_all only [Bool.not_eq_true, pure_bind] <;> rfl
 
 private theorem runHashNamedPlan
     (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
