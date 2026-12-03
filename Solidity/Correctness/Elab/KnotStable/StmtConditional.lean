@@ -114,6 +114,18 @@ theorem sliceDecodePrefix_cut_agree_at (μ : Call → ElabScope → α) (level :
   intro P final fm ran
   rfl
 
+/-- The selected push arm reaches only the list and full state produced by its actual guards. -/
+theorem uncheckedPush_cut_agree_at (μ : Call → ElabScope → α) (level : α)
+    (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (op : BinOp) (b r : RawExpr)
+    (pushDecrease : ∀ ss mid mm, uncheckedPushList C op b r sc st memo = .ok ((ss, mid), mm) → ∀ t,
+      BlockSite C k sc mid mm ss t → WellFoundedRelation.rel (μ (.stmt t) sc) level) :
+    (uncheckedPushList C op b r >>= (callBodyRec C k).elabStmtsP) sc st memo =
+      (uncheckedPushList C op b r >>= (callBodyRec C (cut μ level k)).elabStmtsP) sc st memo := by
+  apply bind_agree_at sc st memo _ _ _ _ rfl
+  intro ss mid mm produced
+  exact block_cut_agree_at C μ level k sc mid mm ss (pushDecrease ss mid mm produced)
+
 /-- Short-circuit cuts retain guarded states; left agreement is an internal structural IH. -/
 theorem shortCircuit_cut_agree (μ : Call → ElabScope → α) (level : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
