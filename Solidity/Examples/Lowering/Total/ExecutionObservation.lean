@@ -885,4 +885,30 @@ theorem flagPrefixed_execute_no_success
     ⟨e.glob, e.frame, e.nps, e.placeholder, e.initial, e.plan, e.calldataKnown⟩
   exact flag_prefix_no_success base static guards n e.initial.1 (.nil, e.initial.2) [] out after
 
+/-- Actual static-write failure skips every annotated suffix, preserving the
+ordinary revert and complete state rather than reaching a later refusal. -/
+theorem flag_thenLegacy_result (e : SourceExecution flagSource)
+    (static : e.frame.static = true) {Δ}
+    (rest : LoopExhaustionReference.Items flagSource.env [] false .body [] Δ) :
+    LoopExhaustionReference.run e.glob e.frame 13 e.nps e.placeholder
+      (.thenLegacy flagSource.items rest) e.initial.1 (.nil, e.initial.2)
+      e.plan e.calldataKnown [] =
+        LoopExhaustionReference.inject (.error (.revert []), e.initial) :=
+  AnnotationInputProposal.thenLegacy_failure e.glob e.frame 12 e.nps e.placeholder
+    flagSource.items rest e.initial.1 (.nil, e.initial.2) e.initial e.plan e.calldataKnown []
+    (.revert []) (flag_static_result_all e static)
+
+/-- Effectful entry guards and arbitrary following annotations cannot make the
+static write succeed. Every incoming state, horizon and successful exit remains quantified. -/
+theorem flag_surrounded_no_success (e : SourceExecution flagSource)
+    (static : e.frame.static = true)
+    (guards : List (String × Source.RExpr flagSource.env [] .bool)) {Δ}
+    (rest : LoopExhaustionReference.Items flagSource.env [] false .body [] Δ) :
+    AnnotationInputProposal.NoSuccessfulRun e.glob e.frame e.nps e.placeholder
+      (AnnotationInputProposal.guardPrefix guards (.thenLegacy flagSource.items rest))
+      e.plan e.calldataKnown := by
+  apply AnnotationInputProposal.guardPrefix_no_success _ guards
+  apply AnnotationInputProposal.noSuccessfulRun_thenLegacy _ rest
+  exact flag_prefix_no_success e static []
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
