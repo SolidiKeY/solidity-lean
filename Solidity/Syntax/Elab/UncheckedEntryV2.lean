@@ -247,8 +247,7 @@ private theorem decl_initializer_place (Γ : NCtx) (p : PrimTy) (x : Var)
     (h : (SStmt.of Γ (.declLocal p x (some v))).place ns Δ = .ok r) :
     ∃ r', (SStmt.of Γ (.declLocal p x (some w))).place ns Δ = .ok r' ∧
       r'.1 = r.1 ∧ r'.2.outNames ns = r.2.outNames ns := by
-  unfold SStmt.place at h ⊢
-  split at h
+  unfold SStmt.place at h ⊢; split at h
   · rename_i hΓ
     rw [dif_pos hΓ]; rcases hΓ with ⟨hΔ, hns⟩; subst Δ; cases h; exact ⟨_, rfl, rfl, rfl⟩
   · rename_i hΓ
@@ -354,8 +353,7 @@ def wrappingSignedPower {C : Contract} {Γ : Ctx} (n : Nat) (a : Val C Γ .int) 
     | v => v
   signedWord n (.ternary (Val.powerNegative a b)
     (.binop .subW rfl rfl (.simple (.lit 0 (by decide))) power) power)
-
-/-- Wrap ring operands recursively; leave conversions and power helpers opaque. -/
+/-- Wrap source arithmetic; retain conversion shells and recognize signed-power scaffolding. -/
 private def rootValueWith {Γ : Ctx} (powers : Bool) (n : Nat) : {p : PrimTy} → Val C Γ p → Val C Γ p
   | _, .binop .add h hq a b => hq ▸ (wrappingValue n .add _ (rootValueWith powers n a) (rootValueWith powers n b)).getD (.binop .add h rfl a b)
   | _, .binop .sub h hq a b => hq ▸ (wrappingValue n .sub _ (rootValueWith powers n a) (rootValueWith powers n b)).getD (.binop .sub h rfl a b)
@@ -363,8 +361,9 @@ private def rootValueWith {Γ : Ctx} (powers : Bool) (n : Nat) : {p : PrimTy} �
   | _, .binop (p := .uint) .pow _ hq a b => hq ▸ lowWord n (.binop .powW rfl rfl (if powers then rootValueWith powers n a else a) (if powers then rootValueWith powers 256 b else b))
   | .int, .ternary (.ternary (.binop .and _ _ (.binop (p := .int) .lt _ _ a _)
       (.binop (p := .uint) .eqB _ _ (.binop (p := .uint) .mod _ _ b _) _)) _ _) _ _ => wrappingSignedPower n (if powers then rootValueWith powers n a else a) (if powers then rootValueWith powers 256 b else b)
+  | _, .unop op h hq a => if powers && (op matches .toInt | .toUint) then .unop op h hq (rootValueWith powers 256 a) else .unop op h hq a
+  | _, .binop op h hq a b => if powers && (op matches .mod | .addW | .subW) then .binop op h hq (rootValueWith powers 256 a) (rootValueWith powers 256 b) else .binop op h hq a b
   | _, v => v
-
 /-- Keep every statement and guard; change only a write or declaration's arithmetic value. -/
 private def mapAssignmentWith (powers : Bool) (n : Nat) : SStmt C → SStmt C
   | ⟨Γ, _, .declLocal p x (some v)⟩ => .of Γ (.declLocal p x (some (rootValueWith C powers n v)))
@@ -382,8 +381,7 @@ omit [FreshNames] in
 /-- The caller context and intrinsic output context are unchanged. -/
 theorem mapAssignment_context (n : Nat) (s : SStmt C) :
     (mapAssignment C n s).Γ = s.Γ ∧ (mapAssignment C n s).Γ' = s.Γ' := by
-  rcases s with ⟨Γ, Δ, stmt⟩
-  cases stmt <;> try exact ⟨rfl, rfl⟩
+  rcases s with ⟨Γ, Δ, stmt⟩; cases stmt <;> try exact ⟨rfl, rfl⟩
   case declLocal p x init => cases init <;> exact ⟨rfl, rfl⟩
   case assign l r => cases r <;> exact ⟨rfl, rfl⟩
   case assignMem l r => cases r <;> exact ⟨rfl, rfl⟩
@@ -399,7 +397,6 @@ theorem assignmentMapped_run (r : RawExpr) (action : ElabM (SProg C))
     (((assignmentMapped C r action).run sc).run st).run memo =
       (do let ((p, st'), memo') ← ((action.run sc).run st).run memo
           pure ((p.map (mapAssignment C (widthIn C st.1 r)), st'), memo')) := rfl
-
 private def entryStmt (s : RawStmt) : ElabM (SProg C) :=
   match s with
   | .assign (.name _) (r@(.binop op a b)) | .decl _ _ (some (r@(.binop op a b))) =>
@@ -408,6 +405,7 @@ private def entryStmt (s : RawStmt) : ElabM (SProg C) :=
     else do
       let pureTree := !r.any fun e => if e.constRat?.isSome then false else match e with
         | .name _ | .num _ => false
+        | .call f [_] => (castTy? f).isNone
         | .binop op .. => !(op matches .add | .sub | .mul | .pow)
         | _ => true
       if pureTree then
