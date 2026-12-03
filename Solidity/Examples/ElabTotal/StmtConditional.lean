@@ -143,4 +143,27 @@ example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat)
              pure (((out.1, P), final), fm)) = .error err
   rw [refused]; rfl
 
+/-- A successful slice prelude retains its opened view and the callback's complete final state. -/
+example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res C))
+    (sc : ElabScope) (st mid final : ECtx × Nat) (memo mm fm : CallMemo)
+    (view : RawExpr) (v : SliceView) (s : RawStmt) (P : SProg C)
+    (opened : sliceDecodeOpen view sc st memo = .ok (((v, [s]), mid), mm))
+    (decrease : μ (.stmt s) sc < level)
+    (ran : k (.stmt s) sc mid mm = .ok ((P, final), fm)) :
+    sliceDecodePrefix C (callBodyRec C (cut μ level k)) view sc st memo =
+      .ok (((v, P), final), fm) := by
+  have h := sliceDecodePrefix_cut_agree_at C μ level k sc st memo view (by
+    intro out next nm produced t reached
+    rw [opened] at produced
+    cases produced
+    cases reached with
+    | head => exact decrease
+    | tail _ rest => cases rest)
+  rw [← h]
+  change (do let ((out, next), nm) ← sliceDecodeOpen view sc st memo
+             let ((Q, q), m) ← elabStmtsPWith C (fun t => k (.stmt t)) out.2 sc next nm
+             pure (((out.1, Q), q), m)) = .ok (((v, P), final), fm)
+  simp [opened, elabStmtsPWith, Bind.bind, ReaderT.bind, StateT.bind, Except.bind, ran,
+    Pure.pure, ReaderT.pure, StateT.pure, Except.pure]
+
 end Solidity.Examples.ElabTotalStmtConditional
