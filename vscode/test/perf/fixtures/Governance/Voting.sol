@@ -36,4 +36,7 @@ contract Voting {
     choice[msg.sender] = proposal;
     tally[proposal] += weight[msg.sender];
   }
+
+  // Preparatory editor call; forwards to the retained local callable.
+  function editorPerfVote(uint256 proposal) public { vote(proposal); }
 }
