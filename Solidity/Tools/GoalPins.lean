@@ -27,8 +27,9 @@ private theorem blocksRev_eq (k : Nat) (data : List Nat) (acc : List (List Nat))
   (UInt32.ofNat a + UInt32.ofNat b).toNat
 @[macro_inline] private def not32Word (a : Nat) : Nat := (~~~UInt32.ofNat a).toNat
 @[noinline] private def rotr32Reference (a n : Nat) : Nat := rotr32 a n
+@[noinline] private def wordLimit : Nat := 2^32
 @[macro_inline] private def rotr32Word (a n : Nat) : Nat :=
-  if a < 2^32 ∧ n < 32 then
+  if a < wordLimit ∧ n < 32 then
     if n = 0 then a else
       ((UInt32.ofNat a >>> UInt32.ofNat n) |||
         (UInt32.ofNat a <<< UInt32.ofNat (32-n))).toNat
@@ -41,9 +42,10 @@ private theorem not32_eq_word : not32 = not32Word := by
   simp [not32, not32Word, mask32, UInt32.size]
 private theorem rotr32_eq_word : rotr32 = rotr32Word := by
   funext a n
+  unfold rotr32Word wordLimit
   by_cases h : a < 2^32 ∧ n < 32
   · by_cases hn : n = 0
-    · simp [rotr32Word, rotr32, h, hn]
+    · simp [rotr32, h, hn]
     · have hn32 : n < 2^32 := Nat.lt_trans h.2 (by decide)
       have hsub : 32-n < 32 := by omega
       have hr : a >>> n < 2^32 := Nat.lt_of_le_of_lt (Nat.shiftRight_le a n) h.1
@@ -51,10 +53,10 @@ private theorem rotr32_eq_word : rotr32 = rotr32Word := by
         apply UInt32.toNat_inj.mp
         simp only [UInt32.toNat_shiftRight, UInt32.toNat_ofNat',
           Nat.mod_eq_of_lt h.1, Nat.mod_eq_of_lt hn32, Nat.mod_eq_of_lt h.2, Nat.mod_eq_of_lt hr]
-      simp only [rotr32Word, if_pos h, if_neg hn]
+      simp only [if_pos h, if_neg hn]
       rw [shift, ← UInt32.ofNat_shiftLeft a (32-n) hsub, ← UInt32.ofNat_or]
       simp only [UInt32.toNat_ofNat', rotr32, if_neg hn, mask32, Nat.and_two_pow_sub_one_eq_mod]
-  · simp [rotr32Word, rotr32Reference, h]
+  · simp [rotr32Reference, h]
 end Solidity.Hashes
 
 
@@ -596,7 +598,7 @@ private structure QueryState (env : Environment) where
 private def rememberInference (env : Environment) (task : Task) :
     StateM (QueryState env) Unit := do
   let state ← get
-  if state.typeCount ≥ 4096 then return
+  if state.typeCount ≥ 16384 then return
   let key := close task.locals (erase task.expression)
   if (findInference env key (state.types.getD (hash key) [])).isSome then return
   let entry : InferEntry env := ⟨key, inferClosed env key, rfl⟩
@@ -1008,7 +1010,7 @@ private def find (env : Environment) (fuel : Nat) (task : Task) :
     else find env fuel task rest
 private def save (env : Environment) (fuel : Nat) (task : Task)
     (value : Counted env fuel task) (cache : Cache env) : Cache env :=
-  let base : Cache env := if cache.count < 4096 then cache else {}
+  let base : Cache env := if cache.count < 65536 then cache else {}
   let key := taskHash task
   ⟨base.entries.insert key (⟨fuel, task, value.val, value.property⟩ ::
     base.entries.getD key []), base.count + 1⟩
@@ -1140,7 +1142,7 @@ private abbrev Fed (env : Environment) (fuel : Nat) (task : Task)
     (push : α → Nat → α) (initial : α) :=
   { result : Except Error α // ∀ tree bs, derive env fuel task = .ok tree →
       EncodingV2.treeBytes tree = some bs → result = .ok (bs.foldl push initial) }
-private def feed (env : Environment) (push : α → Nat → α) :
+@[specialize] private def feed (env : Environment) (push : α → Nat → α) :
     (fuel : Nat) → (task : Task) → (initial : α) → StateM (State env) (Fed env fuel task push initial)
   | 0, task, initial => pure ⟨.error .resource, by
       intro tree bs hd hb
