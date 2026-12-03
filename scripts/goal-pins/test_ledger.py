@@ -43,6 +43,18 @@ class SyntaxTests(unittest.TestCase):
             with self.subTest(source=source), self.assertRaises((LedgerError, ValueError)):
                 parse_pins(source)
 
+    def test_only_lean_whitespace_separates_source_tokens(self):
+        for whitespace in ('\v', '\f', '\x1c', '\x85', '\xa0', '\u2003'):
+            with self.subTest(whitespace=repr(whitespace)):
+                with self.assertRaises(LedgerError):
+                    parse_pins(pin_source().replace('gp_bytes ', 'gp_bytes' + whitespace))
+                with self.assertRaises(LedgerError):
+                    parse_pins(whitespace)
+
+    def test_crlf_imports_and_pins(self):
+        source = 'import Solidity.Goals.Example\n' + pin_source()
+        self.assertIn(GOAL, parse_pins(source.replace('\n', '\r\n')))
+
     def test_manifest_strictness(self):
         cases = []
         def case(mutator):
@@ -158,6 +170,13 @@ class HistoryTests(unittest.TestCase):
         self.assertNotEqual(self.git('rev-parse', 'HEAD'), trusted)
         with self.assertRaises(LedgerError):
             check(self.repo, self.base, moved[0], LEDGER)
+
+    def test_non_lean_whitespace_in_committed_pin_is_rejected(self):
+        self.add_pin()
+        self.write(PIN_PATH, pin_source().replace('gp_bytes ', 'gp_bytes\v'))
+        self.commit('invalid lexical separator\n\nGoal-Change: H42')
+        with self.assertRaises(LedgerError):
+            self.run_check()
 
     def test_missing_duplicate_malformed_unrelated_trailer(self):
         for trailer in ('', 'Goal-Change: H42\nGoal-Change: H42', 'Goal-Change: H042',

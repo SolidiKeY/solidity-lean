@@ -36,9 +36,11 @@ class LedgerError(ValueError):
 # Deliberately bounded subset of Lean identifiers; unsupported syntax is rejected.
 NAME = r"[A-Za-z_][A-Za-z_0-9']*(?:\.[A-Za-z_][A-Za-z_0-9']*)*"
 NAT = r"[0-9]+"
-PIN = re.compile(r'#goal_pin\s+(' + NAME + r')\s+"([^"\\]*)"\s+gp_bytes\s+'
-                 r'(' + NAT + r'(?:\s+' + NAT + r')*)\s+end\s+gp_fuel\s+(' + NAT + r')')
-IMPORT = re.compile(r"import[ \t]+" + NAME + r"(?:[ \t]+" + NAME + r")*[ \t]*(?:\n|$)")
+# Lean 4.24 Char.isWhitespace; Python str.isspace()/regex \s accept more.
+SOURCE_WHITESPACE = " \t\r\n"
+PIN = re.compile(r'#goal_pin[ \t\r\n]+(' + NAME + r')[ \t\r\n]+"([^"\\]*)"[ \t\r\n]+gp_bytes[ \t\r\n]+'
+                 r'(' + NAT + r'(?:[ \t\r\n]+' + NAT + r')*)[ \t\r\n]+end[ \t\r\n]+gp_fuel[ \t\r\n]+(' + NAT + r')')
+IMPORT = re.compile(r"import[ \t]+" + NAME + r"(?:[ \t]+" + NAME + r")*[ \t]*(?:\r?\n|$)")
 
 
 @dataclass(frozen=True)
@@ -103,7 +105,7 @@ def parse_pins(source: str) -> dict[str, Pin]:
     pins = {}
     pos = 0
     while pos < len(text):
-        if text[pos].isspace():
+        if text[pos] in SOURCE_WHITESPACE:
             pos += 1
             continue
         match = IMPORT.match(text, pos)
@@ -111,7 +113,7 @@ def parse_pins(source: str) -> dict[str, Pin]:
             pos = match.end()
             continue
         match = PIN.match(text, pos)
-        if not match or (match.end() < len(text) and not text[match.end()].isspace()):
+        if not match or (match.end() < len(text) and text[match.end()] not in SOURCE_WHITESPACE):
             raise LedgerError(f"malformed or unsupported pin source at offset {pos}")
         goal, decision, numbers, _fuel = match.groups()
         pin = make_pin(goal, [int(n) for n in numbers.split()], decision)
