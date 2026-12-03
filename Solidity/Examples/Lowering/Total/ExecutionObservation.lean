@@ -1149,4 +1149,46 @@ theorem calldata_stuck_segmentPrefix (n : Nat) :
     cases impossible
   · rfl
 
+/-- The actual eventful refusal has stable semantic prefixes but distinct raw
+receipts at every greater horizon. Dropping the public horizon would therefore
+make the new snapshot reconstruction theorem false. -/
+theorem event_refusal_horizon_control (n : Nat) :
+    AnnotationInputProposal.execute eventThenRefusal eventInput 22 ≠
+      AnnotationInputProposal.execute eventThenRefusal eventInput (23 + n) ∧
+    AnnotationInputProposal.segmentPrefix
+        (AnnotationInputProposal.execute eventThenRefusal eventInput 22) =
+      AnnotationInputProposal.segmentPrefix
+        (AnnotationInputProposal.execute eventThenRefusal eventInput (23 + n)) := by
+  refine ⟨AnnotationInputProposal.execute_refused_ne_of_horizon_ne _ _ _ _ _
+    (event_refusal_prefix_control 22 (Nat.le_refl 22)).1 (by omega), ?_⟩
+  have stable := (event_refusal_prefix_stable (n + 1)).1.symm
+  simpa only [Nat.add_comm n 1, ← Nat.add_assoc] using stable
+
+/-- At the same horizon the completed call/answer/refusal prefix recovers every
+raw result field of any other actual execution, including the refusal fuel. -/
+theorem event_refusal_prefix_recovers (other : AnnotationInputProposal.Env eventThenRefusal)
+    (same : AnnotationInputProposal.segmentPrefix
+        (AnnotationInputProposal.execute eventThenRefusal eventInput 22) =
+      AnnotationInputProposal.segmentPrefix
+        (AnnotationInputProposal.execute eventThenRefusal other 22)) :
+    AnnotationInputProposal.execute eventThenRefusal eventInput 22 =
+      AnnotationInputProposal.execute eventThenRefusal other 22 := by
+  apply (AnnotationInputProposal.execute_segmentPrefix_eq_iff _ _ _ _ ?_).mp same
+  intro timeout
+  obtain ⟨receipt, refused⟩ := (event_refusal_prefix_control 22 (Nat.le_refl 22)).1
+  unfold LoopExhaustionReference.TimedOut at timeout
+  rw [refused] at timeout
+  cases timeout
+
+/-- Timeout is covered by the snapshot theorem itself: its full state is
+retained even though the completed-prefix terminal is absent. -/
+theorem event_timeout_snapshot_recovers (other : AnnotationInputProposal.Env eventThenRefusal)
+    (same : LoopExhaustionReference.snapshot
+        (AnnotationInputProposal.execute eventThenRefusal eventInput 0) =
+      LoopExhaustionReference.snapshot
+        (AnnotationInputProposal.execute eventThenRefusal other 0)) :
+    AnnotationInputProposal.execute eventThenRefusal other 0 =
+      AnnotationInputProposal.execute eventThenRefusal eventInput 0 :=
+  ((AnnotationInputProposal.execute_snapshot_eq_iff _ _ _ _).mp same).symm
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation
