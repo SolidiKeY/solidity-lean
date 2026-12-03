@@ -1054,16 +1054,18 @@ theorem event_prefix_control (n : Nat) (le : n ≤ 20) :
     (Source.ExecutionObservation.completedPrefix observation).final = some (eventInput.result 20) ∧
     (ExecutionObservation.source eventInput n).result.2.2.events <+:
       (Source.ExecutionObservation.completedPrefix observation).events := by
-  refine ⟨event_run_control.2, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
+  · rw [Source.ExecutionObservation.completedPrefix_events]
+    exact event_run_control.2
   · apply (Source.ExecutionObservation.completedPrefix_final_iff _ _).mpr
     refine ⟨?_, rfl⟩
     change (eventInput.result 20).1 ≠ .error .timeout
     rw [event_run_control.1]
     intro impossible
     cases impossible
-  · exact Source.ExecutionObservation.execute_events_mono eventInput.glob eventInput.frame n 20
+  · exact (Source.ExecutionObservation.completedPrefix_consistent eventInput.glob eventInput.frame
       eventInput.nps eventInput.placeholder eventSource.items eventInput.initial.1
-      (.nil, eventInput.initial.2) eventInput.plan eventInput.calldataKnown le
+      (.nil, eventInput.initial.2) eventInput.plan eventInput.calldataKnown n 20 le).1
 
 /-- Finite timeout retains the entire initial state in the lossless observation
 and all existing events in its prefix; it does not invent a terminal outcome. -/
