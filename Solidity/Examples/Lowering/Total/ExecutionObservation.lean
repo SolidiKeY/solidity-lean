@@ -840,4 +840,75 @@ theorem flag_annotation_failure_control (e : SourceExecution flagSource)
       (LoopExhaustionReference.guardRun_bool e.glob e.frame false e.plan e.calldataKnown e.initial)]
     exact ⟨_, rfl⟩
 
+/-- Every finite entry-guard prefix of the static storage write has no successful
+exit, for all incoming locals, complete states, paths and horizons. -/
+theorem flag_prefix_no_success (e : SourceExecution flagSource)
+    (static : e.frame.static = true)
+    (guards : List (String × Source.RExpr flagSource.env [] .bool)) :
+    AnnotationInputProposal.NoSuccessfulRun e.glob e.frame e.nps e.placeholder
+      (AnnotationInputProposal.guardPrefix guards (.legacy flagSource.items))
+      e.plan e.calldataKnown := by
+  apply AnnotationInputProposal.guardPrefix_no_success _ guards
+  intro n locals state path out after
+  rcases state with ⟨outer, st⟩
+  cases outer
+  change LoopExhaustionReference.inject
+    (({ e with initial := (locals, st) } : SourceExecution flagSource).result n) ≠ _
+  intro h
+  have forgotten := congrArg LoopExhaustionReference.forget h
+  rw [LoopExhaustionReference.forget_inject] at forgotten
+  exact flag_static_no_success { e with initial := (locals, st) } static n out after
+    (Option.some.inj forgotten)
+
+/-- The selected finite prefix is retained as annotation syntax, in list order. -/
+def flagPrefixed (guards : List (String × Source.RExpr flagSource.env [] .bool)) :
+    LoopExhaustionReference.Program :=
+  { LoopExhaustionReference.Program.ofSource flagSource with
+    items := AnnotationInputProposal.guardPrefix guards (.legacy flagSource.items) }
+
+/-- Entry annotations preserve this canonical Source program's exact erasure. -/
+theorem flagPrefixed_erase (guards : List (String × Source.RExpr flagSource.env [] .bool)) :
+    (flagPrefixed guards).erase = flagSource := by
+  change SourceProgram.mk _ _ _ _ _ _
+    (AnnotationInputProposal.guardPrefix guards (.legacy flagSource.items)).erase = _
+  rw [AnnotationInputProposal.guardPrefix_erase]
+  rfl
+
+/-- Actual execution of any finite entry prefix cannot turn the static write
+into success. Runtime inputs are unchanged, and no association is assumed. -/
+theorem flagPrefixed_execute_no_success
+    (guards : List (String × Source.RExpr flagSource.env [] .bool))
+    (e : SourceExecution (flagPrefixed guards).erase) (static : e.frame.static = true)
+    (n : Nat) (out) (after) :
+    LoopExhaustionReference.execute (flagPrefixed guards) e n ≠ (.ok out, after) := by
+  let base : SourceExecution flagSource :=
+    ⟨e.glob, e.frame, e.nps, e.placeholder, e.initial, e.plan, e.calldataKnown⟩
+  exact flag_prefix_no_success base static guards n e.initial.1 (.nil, e.initial.2) [] out after
+
+/-- Actual static-write failure skips every annotated suffix, preserving the
+ordinary revert and complete state rather than reaching a later refusal. -/
+theorem flag_thenLegacy_result (e : SourceExecution flagSource)
+    (static : e.frame.static = true) {Δ}
+    (rest : LoopExhaustionReference.Items flagSource.env [] false .body [] Δ) :
+    LoopExhaustionReference.run e.glob e.frame 13 e.nps e.placeholder
+      (.thenLegacy flagSource.items rest) e.initial.1 (.nil, e.initial.2)
+      e.plan e.calldataKnown [] =
+        LoopExhaustionReference.inject (.error (.revert []), e.initial) :=
+  AnnotationInputProposal.thenLegacy_failure e.glob e.frame 12 e.nps e.placeholder
+    flagSource.items rest e.initial.1 (.nil, e.initial.2) e.initial e.plan e.calldataKnown []
+    (.revert []) (flag_static_result_all e static)
+
+/-- Effectful entry guards and arbitrary following annotations cannot make the
+static write succeed. Every incoming state, horizon and successful exit remains quantified. -/
+theorem flag_surrounded_no_success (e : SourceExecution flagSource)
+    (static : e.frame.static = true)
+    (guards : List (String × Source.RExpr flagSource.env [] .bool)) {Δ}
+    (rest : LoopExhaustionReference.Items flagSource.env [] false .body [] Δ) :
+    AnnotationInputProposal.NoSuccessfulRun e.glob e.frame e.nps e.placeholder
+      (AnnotationInputProposal.guardPrefix guards (.thenLegacy flagSource.items rest))
+      e.plan e.calldataKnown := by
+  apply AnnotationInputProposal.guardPrefix_no_success _ guards
+  apply AnnotationInputProposal.noSuccessfulRun_thenLegacy _ rest
+  exact flag_prefix_no_success e static []
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation

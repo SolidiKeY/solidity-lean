@@ -105,7 +105,24 @@
     "dependencies": [],
     "issues": [
       "The local module names a Solkey path without an immutable Solkey revision; the verified current snapshot is a pinned candidate, not an authenticated missing original."
-    ]
+    ],
+    "positiveFunctionCall": {
+      "contract": "ERC20",
+      "function": "_mint",
+      "signature": "_mint(address,uint256)",
+      "call": {
+        "byteOffset": 3795,
+        "byteLength": 5,
+        "line": 86,
+        "character": 8
+      },
+      "definition": {
+        "byteOffset": 3321,
+        "byteLength": 5,
+        "line": 73,
+        "character": 13
+      }
+    }
   },
   {
     "input": "Solidity/Examples/Benchmark/EtherWallet.lean",
