@@ -149,6 +149,44 @@ example (sc : ElabScope) (before after : ECtx) (memo nextMemo : CallMemo)
       .ok (((raw, sc, ((before, 10), memo), ((after, 2), nextMemo)),
         (after, 2)), nextMemo) := rfl
 
+
+private def lowerSegment : ElabM (List RawStmt) := do
+  modify fun (Γ, _) => (Γ, 7)
+  pure []
+
+private def betweenSegment : ElabM Unit := do
+  set (([] : ECtx), 50)
+  modifyThe CallMemo fun _ => callerMemo
+
+private def checkedSegment :
+    ElabM ((Unit → Prog C0 [] []) × FirstFrameEvent C0) := do
+  let (raw, sc, before, after) ← observeCallLowering lowerSegment
+  let k := (← get).2
+  betweenSegment
+  let frameScope ← read
+  checkFirstFrameEvent callback
+    (fun n bt => { input 0 (fun _ => Prog.recBase) with
+      raw := raw, outer := frameScope, afterLowerCounter := k, depth := n, below := bt })
+    { params := [], body := [] } 0 0 [] sc before after
+
+/-- The state-changing segment actually succeeds, so its linkage control is
+not a vacuous implication from an impossible frame run. -/
+example : (match checkedSegment outer ([], 3) frameMemo with
+    | .ok _ => true | .error _ => false) = true := rfl
+
+/-- Assembly preparation replaces the caller counter and memo, while the
+checked input remains linked to the preceding lowering observation. -/
+example (thunk : Unit → Prog C0 [] []) (event : FirstFrameEvent C0)
+    (final : ECtx × Nat) (memo : CallMemo)
+    (h : checkedSegment outer ([], 3) frameMemo =
+      .ok (((thunk, event), final), memo)) :
+    event.frameInput.outer = outer ∧
+    event.frameInput.afterLowerCounter = event.afterLower.1.2 := by
+  obtain ⟨hs, ho, hk, _⟩ := observed_fresh_segment_links lowerSegment betweenSegment
+    callback (input 0 (fun _ => Prog.recBase)) { params := [], body := [] }
+    0 0 [] outer ([], 3) final frameMemo memo thunk event h
+  exact ⟨ho.trans hs, hk⟩
+
 private def isRevertBody {C : Contract} (P : SProg C) : Bool :=
   match P with
   | [⟨_, _, .revert⟩] => true
