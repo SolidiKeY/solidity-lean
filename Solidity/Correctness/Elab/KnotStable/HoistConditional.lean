@@ -1,6 +1,7 @@
 import Solidity.Correctness.Elab.CallBodyCut
 import Solidity.Correctness.Elab.HashCongruence
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
+import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
 
 /-! Cut agreement for callback-free Hoist entries and hash-helper refusals. -/
 namespace Solidity.ElabAgree.HoistConditional
@@ -223,5 +224,68 @@ theorem ecrecover_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff 
     [a,b,c,d] sc st memo builtin).trans
     ((hashEcrecover_cut_run C μ cutoff k sc st memo a b c d encode_lt bytes_lt result_lt).trans
       (hash_entry_run (C := C) k .ecrecover [a,b,c,d] sc st memo builtin).symm)
+
+/-- Both decoder names reach the unchanged decoder helper after the exact
+builtin-shadowing test, with no change to the incoming state or memo. -/
+theorem decode_entry_run (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (f : String) (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (decoder : f = "abi.decode" ∨ f = abiDecodeName)
+    (builtin : sc.funs.all (·.1 != f) = true) :
+    knotF C k (.hoist (.call f args)) sc st memo = hoistDecode C k f args sc st memo := by
+  change hoistWith C (callBodyRec C k) (.call f args) sc st memo =
+    abiDecodeWith C (callBodyRec C k).hoist (callBodyRec C k).abiMemBytes
+      (callBodyRec C k).elabStmtsP (callBodyRec C k).abiDecodeBytes f args sc st memo
+  generalize callBodyRec C k = rc
+  have read_at (F : ElabScope → ElabM (SProg C × RawExpr)) :
+      (read >>= F) sc st memo = F sc sc st memo := rfl
+  have hfold : (liftM (RawExpr.call f args).foldConst : ElabM RawExpr) = pure (.call f args) := rfl
+  have hp : f.startsWith "#bytesPrefix" = false := by rcases decoder with rfl | rfl <;> decide
+  have he : (f == "erc7201") = false := by rcases decoder with rfl | rfl <;> decide
+  have hh : isHashName f = false := by rcases decoder with rfl | rfl <;> decide
+  have hs : (f == "abi.encodeWithSelector" || f == "abi.encodeWithSignature" ||
+      f == "abi.encodeCall") = false := by rcases decoder with rfl | rfl <;> decide
+  have ha : (f == "abi.encode" || f == "abi.encodePacked" || f == "string.concat" ||
+      f == "bytes.concat") = false := by rcases decoder with rfl | rfl <;> decide
+  have hd : (f == "abi.decode" || f == abiDecodeName) = true := by
+    rcases decoder with rfl | rfl <;> decide
+  unfold hoistWith
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  rcases decoder with rfl | rfl
+  all_goals
+    change ((read >>= _) : ElabM (SProg C × RawExpr)) sc st memo = _
+    rw [read_at]
+    simp -zeta only [builtin, hp, he, hh, hs, ha, hd, Bool.true_and,
+      Bool.false_eq_true, if_false, if_true, bind_pure]
+    rfl
+
+/-- Public decoding uses only its actual generated ordinary call decrease;
+the tuple-type refusal reaches no callback. -/
+theorem publicDecode_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (b ty : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (builtin : sc.funs.all (·.1 != "abi.decode") = true)
+    (generated_lt : (ty matches .tuple _) = false → WellFoundedRelation.rel
+      (μ (.hoist (.call abiDecodeName [b, ty, .num 0, .num (decodeHeadWords C ty)])) sc) cutoff) :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist (.call "abi.decode" [b, ty])) sc st memo =
+      knotF C k (.hoist (.call "abi.decode" [b, ty])) sc st memo := by
+  exact (decode_entry_run (C := C) (ElabV2.cut μ cutoff k) "abi.decode" [b, ty]
+    sc st memo (Or.inl rfl) builtin).trans
+    ((hoistDecode_public_cut_agree C μ cutoff k sc b ty generated_lt st memo).symm.trans
+      (decode_entry_run (C := C) k "abi.decode" [b, ty] sc st memo (Or.inl rfl) builtin).symm)
+
+/-- Malformed public/internal decoder calls refuse before any callback. -/
+theorem decodeBadArity_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (f : String) (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (decoder : f = "abi.decode" ∨ f = abiDecodeName)
+    (builtin : sc.funs.all (·.1 != f) = true)
+    (public_shape : f = "abi.decode" → ∀ b ty, args ≠ [b, ty])
+    (internal_shape : f ≠ "abi.decode" → ∀ b ty i n, args ≠ [b, ty, .num i, .num n]) :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo =
+      knotF C k (.hoist (.call f args)) sc st memo := by
+  exact (decode_entry_run (C := C) (ElabV2.cut μ cutoff k) f args sc st memo decoder builtin).trans
+    ((hoistDecode_refusal_cut_agree C μ cutoff k sc f args public_shape internal_shape st memo).symm.trans
+      (decode_entry_run (C := C) k f args sc st memo decoder builtin).symm)
 
 end Solidity.ElabAgree.HoistConditional
