@@ -870,6 +870,631 @@ initialize pinExt : SimplePersistentEnvExtension CheckedPin (Array CheckedPin) �
     addEntryFn := Array.push
     addImportedFn := fun arrays => arrays.foldl (· ++ ·) #[] }
 
+namespace RawMemoProbe
+/-! PRIVATE UNCHECKED fragment. Insert INSIDE Solidity.GoalPins in the original
+module after sameExpr. This memoizes every recursive reify subexpression, not
+only raw's top-level requests. The count is an entry bound, not an RSS bound. -/
+private structure SyntaxEntry where
+  key : Expr
+  result : Option Solidity.Goals.GoalPinSpec.Canonical
+  proof : Solidity.Goals.GoalPinSpec.reify key = result
+private structure SyntaxCache where
+  entries : Std.HashMap UInt64 (List SyntaxEntry) := {}
+  count : Nat := 0
+private abbrev Canon := Solidity.Goals.GoalPinSpec.Canonical
+private abbrev RefCert (e : Expr) :=
+  { result : Option Canon // Solidity.Goals.GoalPinSpec.reify e = result }
+private def findSyntax (e : Expr) : List SyntaxEntry → Option (RefCert e)
+  | [] => none
+  | x :: xs => match sameExpr e x.key with
+    | none => findSyntax e xs
+    | some ⟨h⟩ => some ⟨x.result, by cases h; exact x.proof⟩
+private def saveSyntax (e : Expr) (v : RefCert e) (s : SyntaxCache) : SyntaxCache :=
+  if s.count < 1024 then
+    let key := hash e
+    ⟨s.entries.insert key (⟨e, v.val, v.property⟩ :: s.entries.getD key []), s.count + 1⟩
+  else s
+private def reifyDAG (e : Expr) : StateM SyntaxCache (RefCert e) := do
+  let cache ← get
+  if let some v := findSyntax e (cache.entries.getD (hash e) []) then return v
+  let compute : StateM SyntaxCache (RefCert e) := do
+    match he : e with
+    | .bvar i => pure ⟨some (.bvar i), by simp [Solidity.Goals.GoalPinSpec.reify]⟩
+    | .fvar _ | .mvar _ => pure ⟨none, by simp [Solidity.Goals.GoalPinSpec.reify]⟩
+    | .sort u => pure ⟨some (.sort u), by simp [Solidity.Goals.GoalPinSpec.reify]⟩
+    | .const n us => pure ⟨some (.const n us), by simp [Solidity.Goals.GoalPinSpec.reify]⟩
+    | .app f a => do
+      let x ← reifyDAG f
+      match hx : x.val with
+      | none => pure ⟨none, by simp [Solidity.Goals.GoalPinSpec.reify, x.property, hx, bind, Pure.pure] <;> rfl⟩
+      | some c =>
+        let y ← reifyDAG a
+        pure ⟨y.val.map (Solidity.Goals.GoalPinSpec.Canonical.app c), by
+          simp [Solidity.Goals.GoalPinSpec.reify, x.property, hx, y.property, bind, Pure.pure, Option.map_eq_bind, Function.comp_def] <;> rfl⟩
+    | .lam _ t b bi => do
+      let x ← reifyDAG t
+      match hx : x.val with
+      | none => pure ⟨none, by simp [Solidity.Goals.GoalPinSpec.reify, x.property, hx, bind, Pure.pure] <;> rfl⟩
+      | some c =>
+        let y ← reifyDAG b
+        pure ⟨y.val.map (fun d => Solidity.Goals.GoalPinSpec.Canonical.lam c d bi), by
+          simp [Solidity.Goals.GoalPinSpec.reify, x.property, hx, y.property, bind, Pure.pure, Option.map_eq_bind, Function.comp_def] <;> rfl⟩
+    | .forallE _ t b bi => do
+      let x ← reifyDAG t
+      match hx : x.val with
+      | none => pure ⟨none, by simp [Solidity.Goals.GoalPinSpec.reify, x.property, hx, bind, Pure.pure] <;> rfl⟩
+      | some c =>
+        let y ← reifyDAG b
+        pure ⟨y.val.map (fun d => Solidity.Goals.GoalPinSpec.Canonical.forallE c d bi), by
+          simp [Solidity.Goals.GoalPinSpec.reify, x.property, hx, y.property, bind, Pure.pure, Option.map_eq_bind, Function.comp_def] <;> rfl⟩
+    | .letE _ t value b nd => do
+      let x ← reifyDAG t
+      match hx : x.val with
+      | none => pure ⟨none, by simp [Solidity.Goals.GoalPinSpec.reify, x.property, hx, bind, Pure.pure] <;> rfl⟩
+      | some c =>
+        let y ← reifyDAG value
+        match hy : y.val with
+        | none => pure ⟨none, by simp [Solidity.Goals.GoalPinSpec.reify, x.property, hx, y.property, hy, bind, Pure.pure] <;> rfl⟩
+        | some d =>
+          let z ← reifyDAG b
+          pure ⟨z.val.map (fun f => Solidity.Goals.GoalPinSpec.Canonical.letE c d f nd), by
+            simp [Solidity.Goals.GoalPinSpec.reify, x.property, hx, y.property, hy, z.property, bind, Pure.pure, Option.map_eq_bind, Function.comp_def] <;> rfl⟩
+    | .lit (.natVal n) => pure ⟨some (.natLit n), by simp [Solidity.Goals.GoalPinSpec.reify]⟩
+    | .lit (.strVal s) => pure ⟨some (.strLit s), by simp [Solidity.Goals.GoalPinSpec.reify]⟩
+    | .mdata _ inner => do
+      let x ← reifyDAG inner
+      pure ⟨x.val, by simpa [he, Solidity.Goals.GoalPinSpec.reify] using x.property⟩
+    | .proj n i inner => do
+      let x ← reifyDAG inner
+      pure ⟨x.val.map (Solidity.Goals.GoalPinSpec.Canonical.proj n i), by
+        simp [Solidity.Goals.GoalPinSpec.reify, x.property, bind, Pure.pure, Option.map_eq_bind, Function.comp_def] <;> rfl⟩
+  let v ← compute
+  modify (saveSyntax e v)
+  return v
+termination_by structural e
+
+-- Pure snapshot oracle: collisions and unsupported sameExpr cases only miss.
+private def syntaxOracle (cache : SyntaxCache) (e : Expr) : RefCert e :=
+  match findSyntax e (cache.entries.getD (hash e) []) with
+  | some v => v
+  | none => ⟨Solidity.Goals.GoalPinSpec.reify e, rfl⟩
+
+private def rawUsing (oracle : Expr → Option Canon) (params : List Lean.Name)
+    (depth : Nat) (e : Expr) : Except Error Canon := do
+  if e.hasFVar then throw .freeVariable
+  if e.hasMVar then throw .metavariable
+  let some c := oracle e | throw (.definition .malformed)
+  if !universesValid params c then throw .invalidUniverse
+  if !c.sourceScoped params depth then throw .illScoped
+  pure c
+private theorem rawUsing_eq (oracle : Expr → Option Canon)
+    (correct : ∀ e, oracle e = Solidity.Goals.GoalPinSpec.reify e) :
+    rawUsing oracle = raw := by
+  have h : oracle = Solidity.Goals.GoalPinSpec.reify := funext correct
+  subst oracle
+  rfl
+private def rawOracle (cache : SyntaxCache) (params : List Lean.Name) (depth : Nat) (e : Expr) :
+    { result : Except Error Canon // result = raw params depth e } :=
+  ⟨rawUsing (fun e => (syntaxOracle cache e).val) params depth e,
+    congrFun (congrFun (congrFun
+      (rawUsing_eq _ (fun e => (syntaxOracle cache e).property.symm)) params) depth) e⟩
+
+/-! Certified actual-call wrappers. Raw failures stop before reification; list
+failures stop before later elements. No declaration is warmed speculatively. -/
+private def rawM (params : List Lean.Name) (depth : Nat) (e : Expr) :
+    StateM SyntaxCache { r : Except Error Canon // r = raw params depth e } := do
+  if hf : e.hasFVar then
+    return ⟨.error .freeVariable, by simp [raw, hf, bind, Except.bind] <;> rfl⟩
+  else if hm : e.hasMVar then
+    return ⟨.error .metavariable, by simp [raw, hf, hm, bind, Except.bind, Pure.pure, Except.pure] <;> rfl⟩
+  else
+    let canonResult ← reifyDAG e
+    match hs : canonResult.val with
+    | none =>
+      return ⟨.error (.definition .malformed), by simp [raw, hf, hm, canonResult.property, hs, bind, Except.bind, Pure.pure, Except.pure] <;> rfl⟩
+    | some c =>
+      let result : Except Error Canon := do
+        if !universesValid params c then throw .invalidUniverse
+        if !c.sourceScoped params depth then throw .illScoped
+        pure c
+      return ⟨result, by simp [raw, hf, hm, canonResult.property, hs, result, bind, Except.bind, Pure.pure, Except.pure] <;> rfl⟩
+
+private def labelM (t : Task) (tag : Nat) (names : List Lean.Name := [])
+    (numbers : List Nat := []) (records : List Canon := []) :
+    StateM SyntaxCache { r : Except Error Label // r = label t tag names numbers records } := do
+  let source ← rawM t.params t.locals.length (erase t.expression)
+  let result := source.val.map fun c =>
+    (⟨tag, t.params ++ names, t.params.length :: t.locals.length :: numbers, c :: records⟩ : Label)
+  return ⟨result, by
+    dsimp only [result]
+    rw [source.property]
+    cases h : raw t.params t.locals.length (erase t.expression) <;>
+      simp [label, h, bind, Except.bind, Except.map, bind, Except.bind, Pure.pure, Except.pure] <;> rfl⟩
+
+private def rawListM (params : List Lean.Name) (depth : Nat) : (es : List Expr) →
+    StateM SyntaxCache { r : Except Error (List Canon) // r = es.mapM (raw params depth) }
+  | [] => pure ⟨.ok [], rfl⟩
+  | e :: es => do
+    let x ← rawM params depth e
+    match hx : x.val with
+    | .error err =>
+      have he := x.property.symm.trans hx
+      return ⟨.error err, by simp [List.mapM_cons, he, bind, Except.bind, bind, Except.bind] <;> rfl⟩
+    | .ok c =>
+      let xs ← rawListM params depth es
+      have he := x.property.symm.trans hx
+      return ⟨xs.val.map (c :: ·), by
+        rw [xs.property]
+        simp [List.mapM_cons, he, bind, Except.bind, Except.map, bind, Except.bind, Pure.pure, Except.pure] <;> rfl⟩
+
+private def foldedM (t : Task) (ci : ConstantInfo) (args : List Task) :
+    StateM SyntaxCache { r : Except Error (Label × List Task) // r = folded t ci args } := do
+  let ty ← rawM ci.levelParams 0 ci.type
+  match ht : ty.val with
+  | .error err =>
+    have he := ty.property.symm.trans ht
+    return ⟨.error err, by simp [folded, he, bind, Except.bind, bind, Except.bind] <;> rfl⟩
+  | .ok source =>
+    let next := if t.active.contains ci.name then [] else [template t ci ci.type]
+    let lab ← labelM t 1 (ci.name :: ci.levelParams) [ci.levelParams.length] [source]
+    let result := lab.val.map fun l => (l, args ++ next)
+    have he := ty.property.symm.trans ht
+    return ⟨result, by
+      dsimp only [result]
+      rw [lab.property]
+      cases hl : label t 1 (ci.name :: ci.levelParams) [ci.levelParams.length] [source] <;>
+        simp [folded, he, hl, next, bind, Except.bind, Except.map, bind, Except.bind, Pure.pure, Except.pure] <;> rfl⟩
+
+private def signatureM (env : Environment) (t : Task) (owner : InductiveVal)
+    (levels : List Level) (args : List Expr) (n : Lean.Name) :
+    StateM SyntaxCache { r : Except Error Signature // r = signature env t owner levels args n } := do
+  match hc : env.toKernelEnv.find? n with
+  | none => return ⟨.error (.definition .missing), by simp [signature, hc] <;> rfl⟩
+  | some ci =>
+    if hu : ci.isUnsafe then
+      return ⟨.error (.definition .unsafeDefinition), by simp [signature, hc, hu, bind, Except.bind] <;> rfl⟩
+    else if hl : ci.levelParams.length != levels.length then
+      return ⟨.error .invalidUniverse, by simp [signature, hc, hu, hl, bind, Except.bind, Pure.pure, Except.pure] <;> rfl⟩
+    else
+      let source ← rawM ci.levelParams 0 ci.type
+      match hs : source.val with
+      | .error err =>
+        have he := source.property.symm.trans hs
+        return ⟨.error err, by simp [signature, hc, hu, hl, he, bind, Except.bind, bind, Except.bind, Pure.pure, Except.pure] <;> rfl⟩
+      | .ok sourceSyntax =>
+        let constructor := (fun x : ConstantInfo => x matches .ctorInfo _) ci
+        let count := if constructor then owner.numParams else owner.numParams + owner.numIndices
+        let instantiated := instantiateParameters
+          (ci.type.instantiateLevelParams ci.levelParams levels) (args.take count)
+        let indexArgs := (args.drop owner.numParams).take owner.numIndices
+        let indices ← rawListM t.params t.locals.length indexArgs
+        let result := indices.val.map fun indexValues =>
+          (⟨ci.levelParams, sourceSyntax, template t ci ci.type,
+            { t with expression := instantiated }, indexValues⟩ : Signature)
+        have he := source.property.symm.trans hs
+        return ⟨result, by
+          dsimp only [result]
+          rw [indices.property]
+          cases hi : indexArgs.mapM (raw t.params t.locals.length) <;>
+            simp [signature, hc, hu, hl, he, hi, constructor, count,
+              instantiated, indexArgs, bind, Except.bind, Except.map, bind, Except.bind, Pure.pure, Except.pure] <;> rfl⟩
+
+private abbrev Checked {α : Type} (spec : Except Error α) :=
+  StateM SyntaxCache { r : Except Error α // r = spec }
+private def checkedPure {α : Type} (spec : Except Error α) : Checked spec :=
+  pure ⟨spec, rfl⟩
+private def checkedBind {α β : Type} {spec : Except Error α} {next : α → Except Error β}
+    (first : Checked spec) (rest : ∀ a, Checked (next a)) : Checked (spec >>= next) := do
+  let a ← first
+  match ha : a.val with
+  | .error err =>
+    have he := a.property.symm.trans ha
+    return ⟨.error err, by simp [he, bind, Except.bind]⟩
+  | .ok value =>
+    let b ← rest value
+    have he := a.property.symm.trans ha
+    return ⟨b.val, by simpa [he, bind, Except.bind] using b.property⟩
+
+private def nonConstSpec (inferFn : Task → Except Error Expr) (t : Task) (e : Expr) :
+    Except Error (Label × List Task) := do
+  let children ← match e with
+    | .app f a => pure [child t f, child t a]
+    | .lam _ ty body bi | .forallE _ ty body bi =>
+      pure [child t ty, { t with locals := ⟨ty, bi⟩ :: t.locals, expression := body }]
+    | .letE _ ty value body _ =>
+      pure [child t ty, child t value, child t (body.instantiate1 value)]
+    | .proj _ _ target => do
+      let targetType ← inferFn (child t target)
+      let openType ← peel t.locals.length targetType
+      pure [child t target, child t openType]
+    | _ => pure []
+  return (← label t 0, children)
+private def nonConstM (inferFn : Task → Except Error Expr) (t : Task) (e : Expr) :
+    Checked (nonConstSpec inferFn t e) := by
+  cases e <;> dsimp only [nonConstSpec]
+  all_goals try (apply checkedBind (labelM t 0); intro lab; exact checkedPure _)
+  apply checkedBind (checkedPure _)
+  intro targetType
+  apply checkedBind (checkedPure _)
+  intro openType
+  apply checkedBind (labelM t 0)
+  intro lab
+  exact checkedPure _
+
+private def signatureListM (env : Environment) (t : Task) (owner : InductiveVal)
+    (levels : List Level) (args : List Expr) : (names : List Lean.Name) →
+    Checked (names.mapM (signature env t owner levels args))
+  | [] => pure ⟨.ok [], rfl⟩
+  | n :: ns => do
+    let x ← signatureM env t owner levels args n
+    match hx : x.val with
+    | .error err =>
+      have he := x.property.symm.trans hx
+      return ⟨.error err, by simp [List.mapM_cons, he, bind, Except.bind]⟩
+    | .ok v =>
+      let xs ← signatureListM env t owner levels args ns
+      have he := x.property.symm.trans hx
+      return ⟨xs.val.map (v :: ·), by
+        rw [xs.property]
+        simp [List.mapM_cons, he, bind, Except.bind, Except.map, Pure.pure, Except.pure]⟩
+
+private def constSpec (env : Environment) (t : Task) (e : Expr) (family : Bool)
+    (n : Lean.Name) (levels : List Level) : Except Error (Label × List Task) := do
+  let some ci := env.toKernelEnv.find? n | throw (.definition .missing)
+  if ci.levelParams.length != levels.length then throw .invalidUniverse
+  if ci.isUnsafe then throw (.definition .unsafeDefinition)
+  let args := argumentTasks t e
+  match ci with
+  | .defnInfo d =>
+    if family && (`Solidity).isPrefixOf n && (env.getProjectionFnInfo? n).isNone then
+      let dt ← raw d.levelParams 0 d.type
+      let dv ← raw d.levelParams 0 d.value
+      if t.active.contains n then
+        return (← label t 4 (n :: d.levelParams) [d.levelParams.length] [dt, dv], args)
+      let body := Expr.beta (d.value.instantiateLevelParams d.levelParams levels) e.getAppArgs
+      let next := { t with active := n :: t.active, expression := body }
+      return (← label t 2 (n :: d.levelParams) [d.levelParams.length] [dt, dv], args ++ [template next ci d.type, template next ci d.value, next])
+    else
+      return ← folded t ci args
+  | .inductInfo d =>
+    if family then
+      let dt ← raw d.levelParams 0 d.type
+      if t.active.contains n then
+        return (← label t 4 (n :: d.levelParams) [d.numParams, d.numIndices] [dt], args)
+      let (ctors, fields) ← signatureNames env d
+      let projections := fields.zipIdx.filterMap fun (name, i) => if i % 2 == 1 then some name else none
+      let names := ctors ++ projections
+      let next := { t with active := n :: t.active }
+      let sigs ← names.mapM (signature env next d levels e.getAppArgs.toList)
+      return (← label t 3 (n :: d.levelParams ++ d.all ++ ctors ++ fields ++ sigs.flatMap (·.params))
+        ([d.levelParams.length, d.all.length, ctors.length, fields.length,
+         d.numParams, d.numIndices] ++ sigs.map (·.params.length) ++
+          sigs.map (·.requestedIndices.length))
+        (dt :: sigs.map (·.source) ++ sigs.flatMap (·.requestedIndices)),
+        args ++ [template next ci d.type] ++ sigs.flatMap (fun s => [s.original, s.instantiated]))
+    else
+      return ← folded t ci args
+  | _ => return ← folded t ci args
+
+private def constM (env : Environment) (t : Task) (e : Expr) (family : Bool)
+    (n : Lean.Name) (levels : List Level) : Checked (constSpec env t e family n levels) := by
+  cases hc : env.toKernelEnv.find? n with
+  | none => simp only [constSpec, hc]; exact checkedPure _
+  | some ci =>
+    simp only [constSpec, hc]
+    split
+    · exact checkedPure _
+    · split
+      · exact checkedPure _
+      · cases ci <;> dsimp only [bind, Except.bind, Pure.pure, Except.pure]
+        all_goals try (apply checkedBind (foldedM _ _ _); intro result; exact checkedPure _)
+        case defnInfo d =>
+          split
+          · apply checkedBind (rawM _ _ _)
+            intro dt
+            apply checkedBind (rawM _ _ _)
+            intro dv
+            split
+            · apply checkedBind (labelM _ _ _ _ _)
+              intro lab
+              exact checkedPure _
+            · apply checkedBind (labelM _ _ _ _ _)
+              intro lab
+              exact checkedPure _
+          · apply checkedBind (foldedM _ _ _)
+            intro result
+            exact checkedPure _
+        case inductInfo d =>
+          split
+          · apply checkedBind (rawM _ _ _)
+            intro dt
+            split
+            · apply checkedBind (labelM _ _ _ _ _)
+              intro lab
+              exact checkedPure _
+            · apply checkedBind (checkedPure _)
+              intro signatures
+              apply checkedBind (signatureListM _ _ _ _ _ _)
+              intro sigs
+              apply checkedBind (labelM _ _ _ _ _)
+              intro lab
+              exact checkedPure _
+          · apply checkedBind (foldedM _ _ _)
+            intro result
+            exact checkedPure _
+
+private def stepSpec (inferFn : Task → Except Error Expr) (env : Environment)
+    (fuel : Nat) (t : Task) : Except Error (Label × List Task) := do
+  let e := erase t.expression
+  let _ ← raw t.params t.locals.length e
+  let ty ← inferFn t
+  let family ← propResult env fuel ty
+  if let .const n levels := e.getAppFn then
+    constSpec env t e family n levels
+  else nonConstSpec inferFn t e
+private theorem stepSpec_eq (inferFn : Task → Except Error Expr) (env : Environment)
+    (fuel : Nat) (t : Task) (correct : ∀ task, inferFn task = inferred env task) :
+    stepSpec inferFn env fuel t = step env fuel t := by
+  have h : inferFn = inferred env := funext correct
+  subst inferFn
+  rfl
+private def stepM (inferFn : Task → Except Error Expr) (env : Environment)
+    (fuel : Nat) (t : Task) : Checked (stepSpec inferFn env fuel t) := by
+  unfold stepSpec
+  apply checkedBind (rawM _ _ _)
+  intro rawSource
+  apply checkedBind (checkedPure _)
+  intro ty
+  apply checkedBind (checkedPure _)
+  intro family
+  cases (erase t.expression).getAppFn
+  all_goals first | exact constM _ _ _ _ _ _ | exact nonConstM _ _ _
+
+private structure MemoState (env : Environment) where
+  queries : QueryState env := {}
+  syntaxCache : SyntaxCache := {}
+private def memoStep (env : Environment) (fuel : Nat) (task : Task) :
+    StateM (MemoState env) { r : Except Error (Label × List Task) // step env fuel task = r } := do
+  let state ← get
+  let (rawResult, syntaxCache) := (rawM task.params task.locals.length (erase task.expression)).run state.syntaxCache
+  set { state with syntaxCache }
+  match hs : rawResult.val with
+  | .error err =>
+    have hr := rawResult.property.symm.trans hs
+    return ⟨.error err, by simp [step, hr, bind, Except.bind]⟩
+  | .ok _ =>
+    let (_, queries) := (rememberInference env task).run state.queries
+    let oracle := fun t => (inferenceOracle env queries.types t).val
+    let (result, syntaxCache) := (stepM oracle env fuel task).run syntaxCache
+    set (⟨queries, syntaxCache⟩ : MemoState env)
+    return ⟨result.val, (result.property.trans
+      (stepSpec_eq oracle env fuel task
+        (fun t => (inferenceOracle env queries.types t).property.symm))).symm⟩
+private def deriveSyntax (env : Environment) : (fuel : Nat) → (task : Task) →
+    StateM (MemoState env) (Certified env fuel task)
+  | 0, task => pure ⟨.error .resource, rfl⟩
+  | fuel + 1, task => do
+    let cache ← get
+    if let some value := lookup env (fuel + 1) task cache.queries.trees then
+      return value
+    let next ← memoStep env fuel task
+    let value ← match h : next.val with
+      | .error err =>
+        pure ⟨.error err, by
+          have hs := next.property.trans h
+          simp [derive, hs, bind, Except.bind]⟩
+      | .ok (lab, tasks) => do
+        have hs := next.property.trans h
+        let rec children (tasks : List Task) : StateM (MemoState env)
+            { output : Except Error (List Tree) //
+              collect (tasks.map (derive env fuel)) = output } := do
+          match tasks with
+          | [] => return ⟨.ok [], rfl⟩
+          | t :: ts =>
+            let a ← deriveSyntax env fuel t
+            match ha : a.val with
+            | .error err =>
+              return ⟨.error err, by simp [List.map_cons, a.property, ha, collect]⟩
+            | .ok tree =>
+              let b ← children ts
+              return ⟨b.val.map (tree :: ·), by
+                simp [List.map_cons, a.property, ha, collect, b.property]⟩
+        let output ← children tasks
+        let result := output.val.map (fun trees => Tree.node lab trees)
+        pure ⟨result, by
+          cases hc : output.val <;>
+            simp [derive, hs, output.property, result, bind, Except.bind, Except.map,
+              Pure.pure, Except.pure, hc]⟩
+    modify fun state => { state with queries := { state.queries with trees := save env (fuel + 1) task value state.queries.trees } }
+    return value
+
+
+private def recomputeSyntax (env : Environment) (fuel : Nat) (name : Lean.Name) : Except Error Tree := do
+  let (lab, task) ← root env name
+  let certified := ((deriveSyntax env fuel task).run {}).1
+  let body ← certified.val
+  pure (.node lab [body])
+private theorem recomputeSyntax_eq : recomputeSyntax = recompute := by
+  funext env fuel name
+  cases h : root env name with
+  | error err => simp [recomputeSyntax, recompute, h, bind, Except.bind]
+  | ok pair =>
+    rcases pair with ⟨lab, task⟩
+    have same : ((deriveSyntax env fuel task).run {}).1.val =
+        ((deriveMemo env fuel task).run {}).1.val :=
+      ((deriveSyntax env fuel task).run {}).1.property.symm.trans
+        ((deriveMemo env fuel task).run {}).1.property
+    simp [recomputeSyntax, recompute, h, bind, Except.bind, same]
+#print axioms recomputeSyntax_eq
+
+end RawMemoProbe
+
+namespace CompactPlan
+open Solidity.Goals.GoalPinSpecV2 Solidity.Goals.GoalPinSpec
+variable {α : Type}
+
+private inductive Plan where
+  | node (label : Label) (length : Nat) (children : List Plan)
+private def planLength : Plan → Nat | .node _ n _ => n
+private def forestLength : List Plan → Nat
+  | [] => 1
+  | p :: ps => 1 + (Encoding.number (planLength p)).length + planLength p + forestLength ps
+mutual
+  private def feedPlan (push : α → Nat → α) : Plan → α → α
+    | .node lab _ ps, s => match EncodingV2.labelBytes lab with
+      | none => s
+      | some bs => feedForest push ps (bs.foldl push ((Encoding.number bs.length).foldl push s))
+  private def feedForest (push : α → Nat → α) : List Plan → α → α
+    | [], s => push s 0
+    | p :: ps, s => feedForest push ps
+        (feedPlan push p ((Encoding.number (planLength p)).foldl push (push s 1)))
+end
+private structure Stream (α : Type) where
+  length : Nat
+  feed : α → α
+private def reify (push : α → Nat → α) (bs : List Nat) : Stream α :=
+  ⟨bs.length, fun s => bs.foldl push s⟩
+private def append (a b : Stream α) : Stream α :=
+  ⟨a.length + b.length, fun s => b.feed (a.feed s)⟩
+private def view (push : α → Nat → α) (p : Plan) : Stream α :=
+  ⟨planLength p, feedPlan push p⟩
+private def forestView (push : α → Nat → α) (ps : List Plan) : Stream α :=
+  ⟨forestLength ps, feedForest push ps⟩
+@[simp] private theorem reify_length (push : α → Nat → α) (bs : List Nat) :
+    (reify push bs).length = bs.length := rfl
+@[simp] private theorem view_length (push : α → Nat → α) (p : Plan) :
+    (view push p).length = planLength p := rfl
+@[simp] private theorem append_reify (push : α → Nat → α) (a b : List Nat) :
+    append (reify push a) (reify push b) = reify push (a ++ b) := by
+  simp [append, reify, List.foldl_append]
+private theorem view_node (push : α → Nat → α) (lab : Label) (ps : List Plan)
+    (bs : List Nat) (h : EncodingV2.labelBytes lab = some bs) :
+    view push (.node lab ((Encoding.number bs.length).length + bs.length + forestLength ps) ps) =
+      append (reify push (Encoding.number bs.length ++ bs)) (forestView push ps) := by
+  simp [view, forestView, append, reify, planLength, feedPlan, h,
+    List.foldl_append, List.length_append, Nat.add_assoc]
+private theorem forestView_cons (push : α → Nat → α) (p : Plan) (ps : List Plan) :
+    forestView push (p :: ps) = append (reify push ([1] ++ Encoding.number (planLength p)))
+      (append (view push p) (forestView push ps)) := by
+  simp [forestView, forestLength, view, append, reify, feedForest,
+    List.foldl_append, Nat.add_assoc] <;> omega
+mutual
+  private def buildTree : (t : Tree) → {out : Option Plan //
+      ∀ (α : Type) (push : α → Nat → α),
+        out.map (view push) = (EncodingV2.treeBytes t).map (reify push)}
+    | .node lab children =>
+      match h : EncodingV2.labelBytes lab with
+      | none => ⟨none, by intro α push; simp [EncodingV2.treeBytes, h]⟩
+      | some bs =>
+        let headLength := (Encoding.number bs.length).length + bs.length
+        let f := buildForest children
+        match hf : f.val with
+        | none => ⟨none, by
+            intro α push
+            have q := f.property α push
+            rw [hf] at q
+            have he := Option.map_eq_none_iff.mp q.symm
+            simp [EncodingV2.treeBytes, h, he]⟩
+        | some ps =>
+          let n := headLength + forestLength ps
+          ⟨some (.node lab n ps), by
+            intro α push
+            have q := f.property α push
+            rw [hf] at q
+            cases hb : EncodingV2.forestBytes children <;>
+              simp_all [EncodingV2.treeBytes, n, headLength,
+                view_node push lab ps bs h, List.append_assoc]⟩
+  private def buildForest : (ts : List Tree) → {out : Option (List Plan) //
+      ∀ (α : Type) (push : α → Nat → α),
+        out.map (forestView push) = (EncodingV2.forestBytes ts).map (reify push)}
+    | [] => ⟨some [], by intro α push; rfl⟩
+    | t :: ts =>
+      let a := buildTree t
+      match ha : a.val with
+      | none => ⟨none, by
+          intro α push
+          have q := a.property α push
+          rw [ha] at q
+          have ht := Option.map_eq_none_iff.mp q.symm
+          simp [EncodingV2.forestBytes, ht]⟩
+      | some p =>
+        let b := buildForest ts
+        match hb : b.val with
+        | none => ⟨none, by
+            intro α push
+            have q := b.property α push
+            rw [hb] at q
+            have ht := Option.map_eq_none_iff.mp q.symm
+            cases hh : EncodingV2.treeBytes t <;> simp [EncodingV2.forestBytes, hh, ht]⟩
+        | some ps => ⟨some (p :: ps), by
+            intro α push
+            have qa := a.property α push
+            have qb := b.property α push
+            rw [ha] at qa
+            rw [hb] at qb
+            cases ht : EncodingV2.treeBytes t with
+            | none => simp [ht] at qa
+            | some bs =>
+              have hn : planLength p = bs.length :=
+                congrArg Stream.length (Option.some.inj
+                  (qa.trans (congrArg (Option.map (reify push)) ht)))
+              cases hr : EncodingV2.forestBytes ts <;>
+                simp_all [EncodingV2.forestBytes, forestView_cons, List.append_assoc]⟩
+end
+private def framedView (push : α → Nat → α) (p : Plan) : Stream α :=
+  append (reify push [71, 80, 2, 0]) (view push p)
+private theorem encode_view (t : Tree) (push : α → Nat → α) :
+    (buildTree t).val.map (framedView push) = (EncodingV2.encode t).map (reify push) := by
+  have q := (buildTree t).property α push
+  cases hp : (buildTree t).val <;> cases ht : EncodingV2.treeBytes t <;>
+    simp_all [EncodingV2.encode, framedView]
+/-- Private diagnostic only: strict result argument is evaluated before the marker. -/
+@[noinline] private def phaseResultTrace {β : Type} (marker : String) (result : β) : β :=
+  dbgTrace marker (fun _ => result)
+private theorem phaseResultTrace_eq {β : Type} (marker : String) (result : β) :
+    phaseResultTrace marker result = result := rfl
+private def digestPlan (env : Lean.Environment) (fuel : Nat) (name : Lean.Name) :
+    Except Error (List Nat) := do
+  let tracedName := phaseResultTrace "gp-pins-phase recompute:begin" name
+  let tree ← phaseResultTrace "gp-pins-phase recompute:return" (RawMemoProbe.recomputeSyntax env fuel tracedName)
+  let some p := phaseResultTrace "gp-pins-phase plan:return" ((buildTree tree).val)
+    | throw .unsupported
+  let start := Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0
+  let afterPrefix := [71, 80, 2, 0].foldl Solidity.Hashes.ShaStream.push start
+  let fed := phaseResultTrace "gp-pins-phase feed:return"
+    (feedPlan Solidity.Hashes.ShaStream.push p afterPrefix)
+  pure (phaseResultTrace "gp-pins-phase finish:return"
+    (Solidity.Hashes.ShaStream.finish (4 + planLength p) fed))
+@[csimp] private theorem digest_eq_plan : Solidity.GoalPins.digest = digestPlan := by
+  funext env fuel name
+  cases hr : recompute env fuel name with
+  | error err => simp [RawMemoProbe.recomputeSyntax_eq, phaseResultTrace_eq, digest, digestPlan, hr, bind, Except.bind]
+  | ok tree =>
+    have q := encode_view tree Solidity.Hashes.ShaStream.push
+    cases hp : (buildTree tree).val with
+    | none =>
+      have he : EncodingV2.encode tree = none := by
+        simpa [hp] using q.symm
+      simp [RawMemoProbe.recomputeSyntax_eq, phaseResultTrace_eq, digest, digestPlan, hr, hp, he, bind, Except.bind]
+    | some p =>
+      cases he : EncodingV2.encode tree with
+      | none => simp [hp, he] at q
+      | some bs =>
+        have eq : framedView Solidity.Hashes.ShaStream.push p =
+            reify Solidity.Hashes.ShaStream.push bs := by simpa [hp, he] using q
+        have hn : 4 + planLength p = bs.length := congrArg Stream.length eq
+        have hs : feedPlan Solidity.Hashes.ShaStream.push p
+            ([71, 80, 2, 0].foldl Solidity.Hashes.ShaStream.push
+              (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)) =
+            bs.foldl Solidity.Hashes.ShaStream.push
+              (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) :=
+          congrFun (congrArg Stream.feed eq)
+            (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)
+        simp only [RawMemoProbe.recomputeSyntax_eq, phaseResultTrace_eq, digest, digestPlan, hr, hp, he, bind, Except.bind]
+        rw [hn, hs, Solidity.Hashes.ShaStream.finish_fold]
+#print axioms digest_eq_plan
+end CompactPlan
+
 /-- Print a digest for a registered goal, for preparing a reviewed pin. -/
 elab "#goal_pin_digest " id:ident " gp_fuel " fuel:num : command => do
   let name ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
