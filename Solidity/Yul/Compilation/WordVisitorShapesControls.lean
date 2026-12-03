@@ -74,7 +74,7 @@ theorem capacity_exact (height : Int) :
 theorem overflow_separate :
     run code ([dirty,0] ++ List.replicate 1020 0) =
       some (maxMinusOne :: ([dirty,0] ++ List.replicate 1020 0)) ∧
-    stackBound code 1022 = false := ⟨target_zero dirty _,by decide⟩
+    stackBound code 1022 = false := ⟨target_zero dirty _, Bool.eq_false_iff.mpr (mt (capacity_exact 1022).mp (by decide))⟩
 
 #guard (WordExpressions.compile 3 expression).isNone
 #guard compiled.lowered.code 14 == none

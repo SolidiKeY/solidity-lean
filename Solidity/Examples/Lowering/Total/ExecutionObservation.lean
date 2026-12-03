@@ -1044,4 +1044,109 @@ theorem nested_refusal_site (e : AnnotationInputProposal.Env (flagNested "entry"
   exact empty_true_false_result e.glob e.frame e.nps e.placeholder "entry"
     (.legacy flagSource.items) e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown
 
+open Source.SemanticsExamples in
+/-- The eventful call's complete terminal result and ordered call/answer are
+retained together; earlier timeout horizons expose prefixes of this same trace. -/
+theorem event_prefix_control (n : Nat) (le : n ≤ 20) :
+    let observation := ExecutionObservation.source eventInput 20
+    (Source.ExecutionObservation.completedPrefix observation).events =
+      [.call ext (word 0) (selOf "ping()") false, .answer (.success []) none] ∧
+    (Source.ExecutionObservation.completedPrefix observation).final = some (eventInput.result 20) ∧
+    (ExecutionObservation.source eventInput n).result.2.2.events <+:
+      (Source.ExecutionObservation.completedPrefix observation).events := by
+  refine ⟨?_, ?_, ?_⟩
+  · rw [Source.ExecutionObservation.completedPrefix_events]
+    exact event_run_control.2
+  · apply (Source.ExecutionObservation.completedPrefix_final_iff _ _).mpr
+    refine ⟨?_, rfl⟩
+    change (eventInput.result 20).1 ≠ .error .timeout
+    rw [event_run_control.1]
+    intro impossible
+    cases impossible
+  · exact (Source.ExecutionObservation.completedPrefix_consistent eventInput.glob eventInput.frame
+      eventInput.nps eventInput.placeholder eventSource.items eventInput.initial.1
+      (.nil, eventInput.initial.2) eventInput.plan eventInput.calldataKnown n 20 le).1
+
+/-- Finite timeout retains the entire initial state in the lossless observation
+and all existing events in its prefix; it does not invent a terminal outcome. -/
+theorem empty_timeout_prefix {E : Source.Env} (G : Source.Glob E) (F : Source.Fr)
+    (state : Source.St E) (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    let observation := Source.ExecutionObservation.execute G F 0 0 none
+      (Source.RItems.nil : Source.RItems E [] false .body [] []) .nil (.nil, state) plan known
+    observation.result = (.error .timeout, (.nil, state)) ∧
+    (Source.ExecutionObservation.completedPrefix observation).events = state.events ∧
+    (Source.ExecutionObservation.completedPrefix observation).final = none := by
+  refine ⟨rfl, rfl, ?_⟩
+  simp [Source.ExecutionObservation.completedPrefix, Source.ExecutionObservation.TimedOut,
+    Source.ExecutionObservation.execute, Source.ExecutionObservation.observe, Source.execItems]
+  rfl
+
+/-- The actual eventful call followed by a Source-side false annotation. -/
+def eventThenRefusal : AnnotationInputProposal.Input :=
+  { LoopExhaustionReference.Program.ofSource eventSource with
+    items := .thenLegacy eventSource.items (.assume "after-call" (.bool false) (.legacy .nil)) }
+
+open Source.SemanticsExamples in
+/-- Refusal retains the actual call/answer events. Every earlier annotated
+horizon has a prefix of that same trace, including finite timeout horizons. -/
+theorem event_refusal_prefix_control (n : Nat) (le : n ≤ 22) :
+    LoopExhaustionReference.Exhausted (AnnotationInputProposal.execute eventThenRefusal eventInput 22) ∧
+    (AnnotationInputProposal.execute eventThenRefusal eventInput 22).2.2.events =
+      [.call ext (word 0) (selOf "ping()") false, .answer (.success []) none] ∧
+    (AnnotationInputProposal.execute eventThenRefusal eventInput n).2.2.events <+:
+      (AnnotationInputProposal.execute eventThenRefusal eventInput 22).2.2.events := by
+  refine ⟨?_, rfl, AnnotationInputProposal.execute_events_mono eventThenRefusal eventInput n 22 le⟩
+  exact ⟨_, rfl⟩
+
+/-- The same annotated input at zero horizon times out; refusal is not inferred
+from a missing terminal observation or from the eventual event trace. -/
+theorem event_refusal_zero_timeout :
+    LoopExhaustionReference.TimedOut (AnnotationInputProposal.execute eventThenRefusal eventInput 0) ∧
+    ¬ LoopExhaustionReference.Exhausted (AnnotationInputProposal.execute eventThenRefusal eventInput 0) := by
+  refine ⟨rfl, ?_⟩
+  exact LoopExhaustionReference.source_failure_not_exhausted .timeout _
+
+open Source.SemanticsExamples in
+/-- After actual refusal, consistency retains the whole semantic prefix, not
+just its event list. The raw receipt may still carry a different horizon. -/
+theorem event_refusal_prefix_stable (n : Nat) :
+    let observed := fun m => AnnotationInputProposal.segmentPrefix
+      (AnnotationInputProposal.execute eventThenRefusal eventInput m)
+    observed (22 + n) = observed 22 ∧
+    (∃ receipt, (observed 22).final = some (.error (.inr receipt),
+      (AnnotationInputProposal.execute eventThenRefusal eventInput 22).2)) ∧
+    (observed (22 + n)).events =
+      [.call ext (word 0) (selOf "ping()") false, .answer (.success []) none] := by
+  dsimp only
+  obtain ⟨receipt, terminal⟩ := (AnnotationInputProposal.segmentPrefix_refusal_iff _).mpr
+    (event_refusal_prefix_control 22 (Nat.le_refl 22)).1
+  have stable := (AnnotationInputProposal.segmentPrefix_consistent eventThenRefusal eventInput
+    22 (22 + n) (by omega)).final_eq terminal
+  dsimp only at stable
+  refine ⟨stable, ⟨receipt, terminal⟩, ?_⟩
+  rw [stable, AnnotationInputProposal.segmentPrefix_events]
+  exact (event_refusal_prefix_control 22 (Nat.le_refl 22)).2.1
+
+/-- The same annotated execution's zero horizon has no terminal snapshot,
+because it actually times out, not because it is classified as divergence. -/
+theorem event_segmentPrefix_zero :
+    (AnnotationInputProposal.segmentPrefix
+      (AnnotationInputProposal.execute eventThenRefusal eventInput 0)).final = none :=
+  (AnnotationInputProposal.segmentPrefix_none_iff _).mpr event_refusal_zero_timeout.1
+
+open Source.SemanticsExamples in
+/-- Actual unknown-calldata stuck remains a full terminal ordinary snapshot;
+it is neither dropped like timeout nor relabeled as assumption refusal. -/
+theorem calldata_stuck_segmentPrefix (n : Nat) :
+    (AnnotationInputProposal.segmentPrefix (AnnotationInputProposal.execute
+      (LoopExhaustionReference.Program.ofSource calldataSource) calldataInput (n + 3))).final =
+      some (.error (.inl (.stuck "unsupported calldata observation")), (.nil, s0)) := by
+  apply (AnnotationInputProposal.segmentPrefix_final_iff _ _).mpr
+  unfold AnnotationInputProposal.execute
+  rw [LoopExhaustionReference.execute_ofSource, (calldata_knowledge_control n).1]
+  constructor
+  · intro impossible
+    cases impossible
+  · rfl
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation

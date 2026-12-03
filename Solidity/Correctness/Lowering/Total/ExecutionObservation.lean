@@ -932,4 +932,315 @@ theorem execute_refusal_annotation (a : Input) (e : Env a) (n : Nat)
   obtain ⟨trail, origin, site⟩ := trace.annotation
   simpa only [List.nil_append] using origin ▸ site
 
+/-- Actual guard approximation retains events and every completed guard result,
+for arbitrary runtime plans and calldata knowledge. -/
+theorem segment_guard_approx {E Γ} (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (guard : Source.RExpr E Γ .bool) (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    Source.Approx (LoopExhaustionReference.guardRun G F n guard plan known)
+      (LoopExhaustionReference.guardRun G F (n + 1) guard plan known) := by
+  unfold LoopExhaustionReference.guardRun
+  apply Source.Approx.bind
+  · cases plan with
+    | none => exact (Source.approxAtKnown G n).evalE known F guard
+    | some points =>
+      exact (Source.FailureExecution.PlannedApprox.approxAtKnown G (points := points) n).evalE
+        known F guard
+  · intro value
+    apply Source.Approx.refl
+    apply Source.Grow.bind (Source.getV_grow value)
+    intro value
+    cases value with
+    | bool b => exact Source.Grow.pure _
+    | memRef h addr => cases h
+    | storRef h path => cases h
+    | cdRef h off len => cases h
+
+/-- Every annotated segment execution preserves the initial event prefix,
+including ordinary failures, refusals, abrupt exits and finite timeout. -/
+theorem segment_events_grow {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr) (n nps : Nat)
+    (ph : Option (Source.Ph E)) (code : LoopExhaustionReference.Items E R M k Γ Δ)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) (path : List Nat) :
+    state.2.events <+:
+      (LoopExhaustionReference.run G F n nps ph code locals state plan known path).2.2.events := by
+  induction code generalizing n state path with
+  | legacy items =>
+    have growth : Source.Grow (Source.execItems G F n nps ph items locals plan known) := by
+      cases plan with
+      | none => exact ((Source.approxAtKnown G n).execItems known F nps ph items locals).1
+      | some points =>
+        exact ((Source.FailureExecution.PlannedApprox.approxAtKnown G (points := points) n).execItems
+          known F nps ph items locals).1
+    exact growth state
+  | assume label guard rest ih =>
+    cases n with
+    | zero => exact List.prefix_refl _
+    | succ n =>
+      have growth := (segment_guard_approx G F n guard plan known).1 (locals, state.2)
+      rcases eq : (LoopExhaustionReference.guardRun G F n guard plan known).run
+          (locals, state.2) with ⟨result, next, after⟩
+      rw [eq] at growth
+      cases result with
+      | error why =>
+        rw [LoopExhaustionReference.assume_failure G F n nps ph label guard rest locals state
+          plan known path why (next, after) eq]
+        exact growth
+      | ok value =>
+        cases value with
+        | false =>
+          rw [LoopExhaustionReference.assume_false G F n nps ph label guard rest locals state
+            plan known path (next, after) eq]
+          exact growth
+        | true =>
+          rw [LoopExhaustionReference.assume_true G F n nps ph label guard rest locals state
+            plan known path (next, after) eq]
+          exact growth.trans (ih n next (state.1, after) (path ++ [0]))
+  | thenLegacy first rest ih =>
+    cases n with
+    | zero => exact List.prefix_refl _
+    | succ n =>
+      have growth : Source.Grow (Source.execItems G F n nps ph first locals plan known) := by
+        cases plan with
+        | none => exact ((Source.approxAtKnown G n).execItems known F nps ph first locals).1
+        | some points =>
+          exact ((Source.FailureExecution.PlannedApprox.approxAtKnown G (points := points) n).execItems
+            known F nps ph first locals).1
+      have prior := growth state
+      rcases eq : (Source.execItems G F n nps ph first locals plan known).run state with ⟨result, after⟩
+      rw [eq] at prior
+      simp only [LoopExhaustionReference.run, eq]
+      cases result with
+      | error why => exact prior
+      | ok out =>
+        cases out with
+        | brk next | cont next | ret next => exact prior
+        | normal next =>
+          have tail := prior.trans (ih n next after (path ++ [1]))
+          rcases hr : LoopExhaustionReference.run G F n nps ph rest next after plan known
+              (path ++ [1]) with ⟨result, finalState⟩
+          rw [hr] at tail
+          cases result <;> simpa only [hr] using tail
+
+/-- The actual guard's events survive the enclosing annotation, including
+when its true branch continues with effectful code. -/
+theorem segment_assume_events {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr) (n nps : Nat)
+    (ph : Option (Source.Ph E)) (label : String) (guard : Source.RExpr E Γ .bool)
+    (rest : LoopExhaustionReference.Items E R M k Γ Δ) (locals : Source.Locals E.layout Γ)
+    (state : Source.Locals E.layout [] × Source.St E) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (path : List Nat) :
+    ((LoopExhaustionReference.guardRun G F n guard plan known).run (locals, state.2)).2.2.events <+:
+      (LoopExhaustionReference.run G F (n + 1) nps ph (.assume label guard rest)
+        locals state plan known path).2.2.events := by
+  rcases eq : (LoopExhaustionReference.guardRun G F n guard plan known).run
+      (locals, state.2) with ⟨result, next, after⟩
+  cases result with
+  | error why =>
+    rw [LoopExhaustionReference.assume_failure G F n nps ph label guard rest locals state
+      plan known path why (next, after) eq]
+    exact List.prefix_refl _
+  | ok value =>
+    cases value with
+    | false =>
+      rw [LoopExhaustionReference.assume_false G F n nps ph label guard rest locals state
+        plan known path (next, after) eq]
+      exact List.prefix_refl _
+    | true =>
+      rw [LoopExhaustionReference.assume_true G F n nps ph label guard rest locals state
+        plan known path (next, after) eq]
+      exact segment_events_grow G F n nps ph rest next (state.1, after) plan known (path ++ [0])
+
+/-- The actual legacy prefix's events survive every continuation result;
+restoring the output context never changes the event trace. -/
+theorem segment_legacy_events {E R M k Γ Θ Δ} (G : Source.Glob E) (F : Source.Fr) (n nps : Nat)
+    (ph : Option (Source.Ph E)) (first : Source.RItems E R M k Γ Θ)
+    (rest : LoopExhaustionReference.Items E R M k Θ Δ) (locals : Source.Locals E.layout Γ)
+    (state : Source.Locals E.layout [] × Source.St E) (plan : Source.FailureExecution.RuntimePlan)
+    (known : Bool) (path : List Nat) :
+    ((Source.execItems G F n nps ph first locals plan known).run state).2.2.events <+:
+      (LoopExhaustionReference.run G F (n + 1) nps ph (.thenLegacy first rest)
+        locals state plan known path).2.2.events := by
+  rcases eq : (Source.execItems G F n nps ph first locals plan known).run state with ⟨result, after⟩
+  simp only [LoopExhaustionReference.run, eq]
+  cases result with
+  | error why => exact List.prefix_refl _
+  | ok out =>
+    cases out with
+    | brk next | cont next | ret next => exact List.prefix_refl _
+    | normal next =>
+      have tail := segment_events_grow G F n nps ph rest next after plan known (path ++ [1])
+      rcases hr : LoopExhaustionReference.run G F n nps ph rest next after plan known
+          (path ++ [1]) with ⟨result, finalState⟩
+      rw [hr] at tail
+      cases result <;> simpa only [hr] using tail
+
+/-- One larger horizon extends the actual segment event trace. Refusal receipts
+may record different horizons; no equality of those receipts is assumed. -/
+theorem segment_events_step {E R M k Γ Δ} (G : Source.Glob E) (F : Source.Fr) (n nps : Nat)
+    (ph : Option (Source.Ph E)) (code : LoopExhaustionReference.Items E R M k Γ Δ)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) (path : List Nat) :
+    (LoopExhaustionReference.run G F n nps ph code locals state plan known path).2.2.events <+:
+      (LoopExhaustionReference.run G F (n + 1) nps ph code locals state plan known path).2.2.events := by
+  induction code generalizing n state path with
+  | legacy items =>
+    exact Source.ExecutionObservation.execute_events_mono G F n (n + 1) nps ph items locals
+      state plan known (Nat.le_succ n)
+  | assume label guard rest ih =>
+    cases n with
+    | zero => exact segment_events_grow G F 1 nps ph (.assume label guard rest) locals state plan known path
+    | succ n =>
+      rcases (segment_guard_approx G F n guard plan known).2.2 (locals, state.2) with low | same
+      · rcases eq : (LoopExhaustionReference.guardRun G F n guard plan known).run
+          (locals, state.2) with ⟨result, next, after⟩
+        rw [eq] at low
+        rcases low with ⟨timeout, events⟩
+        cases timeout
+        rw [LoopExhaustionReference.assume_failure G F n nps ph label guard rest locals state
+          plan known path .timeout (next, after) eq]
+        exact events.trans (segment_assume_events G F (n + 1) nps ph label guard rest locals state plan known path)
+      · rcases eq : (LoopExhaustionReference.guardRun G F n guard plan known).run
+          (locals, state.2) with ⟨result, next, after⟩
+        have eq' := same.symm.trans eq
+        cases result with
+        | error why =>
+          rw [LoopExhaustionReference.assume_failure G F n nps ph label guard rest locals state
+            plan known path why (next, after) eq,
+            LoopExhaustionReference.assume_failure G F (n + 1) nps ph label guard rest locals state
+            plan known path why (next, after) eq']
+          exact List.prefix_refl _
+        | ok value =>
+          cases value with
+          | false =>
+            rw [LoopExhaustionReference.assume_false G F n nps ph label guard rest locals state
+              plan known path (next, after) eq,
+              LoopExhaustionReference.assume_false G F (n + 1) nps ph label guard rest locals state
+              plan known path (next, after) eq']
+            exact List.prefix_refl _
+          | true =>
+            rw [LoopExhaustionReference.assume_true G F n nps ph label guard rest locals state
+              plan known path (next, after) eq,
+              LoopExhaustionReference.assume_true G F (n + 1) nps ph label guard rest locals state
+              plan known path (next, after) eq']
+            exact ih n next (state.1, after) (path ++ [0])
+  | thenLegacy first rest ih =>
+    cases n with
+    | zero => exact segment_events_grow G F 1 nps ph (.thenLegacy first rest) locals state plan known path
+    | succ n =>
+      have step : Source.Approx (Source.execItems G F n nps ph first locals plan known)
+          (Source.execItems G F (n + 1) nps ph first locals plan known) := by
+        cases plan with
+        | none => exact (Source.approxAtKnown G n).execItems known F nps ph first locals
+        | some points =>
+          exact (Source.FailureExecution.PlannedApprox.approxAtKnown G (points := points) n).execItems
+            known F nps ph first locals
+      rcases eq : (Source.execItems G F n nps ph first locals plan known).run state with ⟨result, after⟩
+      rcases step.2.2 state with low | same
+      · rw [eq] at low
+        rcases low with ⟨timeout, events⟩
+        cases timeout
+        simp only [LoopExhaustionReference.run, eq]
+        exact events.trans (segment_legacy_events G F (n + 1) nps ph first rest locals state plan known path)
+      · have eq' := same.symm.trans eq
+        simp only [LoopExhaustionReference.run, eq, eq']
+        cases result with
+        | error why => exact List.prefix_refl _
+        | ok out =>
+          cases out with
+          | brk next | cont next | ret next => exact List.prefix_refl _
+          | normal next =>
+            have tail := ih n next after (path ++ [1])
+            rcases ha : LoopExhaustionReference.run G F n nps ph rest next after plan known
+                (path ++ [1]) with ⟨ra, sa⟩
+            rcases hb : LoopExhaustionReference.run G F (n + 1) nps ph rest next after plan known
+                (path ++ [1]) with ⟨rb, sb⟩
+            rw [ha, hb] at tail
+            cases ra <;> cases rb <;> simpa only [ha, hb] using tail
+
+/-- Event monotonicity at the actual annotation-preserving Input/Env boundary,
+for every pair of horizons and every runtime input. -/
+theorem execute_events_mono (a : Input) (e : Env a) (n m : Nat) (le : n ≤ m) :
+    (execute a e n).2.2.events <+: (execute a e m).2.2.events := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le le
+  clear le
+  induction d with
+  | zero => exact List.prefix_refl _
+  | succ d ih =>
+    exact ih.trans (segment_events_step e.glob e.frame (n + d) e.nps e.placeholder a.items
+      e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown [])
+
+/-- The existing semantic snapshot retains ordinary results and complete states;
+refusal fuel/proof remain available in the separate raw execution result. -/
+abbrev SegmentSnapshot (E : Source.Env) (Γ Δ : Source.RCtx) :=
+  Except (Source.Halt ⊕ LoopExhaustionReference.RefusalState E) (Source.Out E.layout Γ Δ) ×
+    (Source.Locals E.layout [] × Source.St E)
+
+/-- Snapshot normalization preserves precisely the finite-timeout classification. -/
+theorem snapshot_timeout_iff {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ) :
+    (LoopExhaustionReference.snapshot r).1 = .error (.inl .timeout) ↔
+      LoopExhaustionReference.TimedOut r := by
+  rcases r with ⟨result, state⟩
+  cases result with
+  | ok out => simp [LoopExhaustionReference.snapshot, LoopExhaustionReference.TimedOut]
+  | error why => cases why <;> simp [LoopExhaustionReference.snapshot, LoopExhaustionReference.TimedOut]
+
+/-- Every actual event plus the complete non-timeout semantic snapshot. Raw
+results still retain timeout state and refusal fuel/proof; this auxiliary prefix
+is not itself a lossless raw-result encoding or a selected adapter policy. -/
+noncomputable def segmentPrefix {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ) :
+    Roadmap.Prefix Roadmap.Event (SegmentSnapshot E Γ Δ) := by
+  classical
+  let observed := LoopExhaustionReference.snapshot r
+  exact ⟨observed.2.2.events,
+    if observed.1 = .error (.inl .timeout) then none else some observed⟩
+
+/-- All actual ordered events survive, even when the horizon times out. -/
+theorem segmentPrefix_events {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ) :
+    (segmentPrefix r).events = r.2.2.events := rfl
+
+/-- An absent terminal means exactly this finite timeout, not divergence. -/
+theorem segmentPrefix_none_iff {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ) :
+    (segmentPrefix r).final = none ↔ LoopExhaustionReference.TimedOut r := by
+  classical
+  simp [segmentPrefix, snapshot_timeout_iff]
+
+/-- Every other outcome retains the entire semantic snapshot: ordinary failures,
+all successful exits and the complete fuel-independent refusal record. -/
+theorem segmentPrefix_final_iff {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ)
+    (observed : SegmentSnapshot E Γ Δ) :
+    (segmentPrefix r).final = some observed ↔
+      ¬ LoopExhaustionReference.TimedOut r ∧ LoopExhaustionReference.snapshot r = observed := by
+  classical
+  simp only [segmentPrefix]
+  split <;> simp_all [snapshot_timeout_iff]
+
+/-- Actual assumption refusal, and only refusal, supplies this terminal branch. -/
+theorem segmentPrefix_refusal_iff {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ) :
+    (∃ receipt, (segmentPrefix r).final = some (.error (.inr receipt), r.2)) ↔
+      LoopExhaustionReference.Exhausted r := by
+  classical
+  rcases r with ⟨result, state⟩
+  cases result with
+  | ok out => simp [segmentPrefix, LoopExhaustionReference.snapshot, LoopExhaustionReference.Exhausted]
+  | error why =>
+    cases why <;> simp [segmentPrefix, LoopExhaustionReference.snapshot, LoopExhaustionReference.Exhausted]
+
+/-- Equal semantic snapshots determine equal prefixes without equating raw
+refusal receipts, whose evaluator horizon and proof can differ. -/
+theorem segmentPrefix_eq_of_snapshot_eq {E Γ Δ} {a b : LoopExhaustionReference.Result E Γ Δ}
+    (same : LoopExhaustionReference.snapshot a = LoopExhaustionReference.snapshot b) :
+    segmentPrefix a = segmentPrefix b := by
+  unfold segmentPrefix
+  rw [same]
+
+/-- The actual annotated family is consistent under event-prefix extension and
+stable terminal snapshots, for every Input and every complete Env. -/
+theorem segmentPrefix_consistent (a : Input) (e : Env a) :
+    Roadmap.Prefixes.Consistent (fun n => segmentPrefix (execute a e n)) := by
+  intro n m le
+  refine ⟨execute_events_mono a e n m le, ?_⟩
+  rcases LoopExhaustionReference.run_below e.glob e.frame n m e.nps e.placeholder a.items
+      e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown [] le with timeout | same
+  · exact Or.inl ((segmentPrefix_none_iff _).mpr timeout)
+  · exact Or.inr (segmentPrefix_eq_of_snapshot_eq same.symm)
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal
