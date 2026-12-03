@@ -184,4 +184,40 @@ example (k : DecodeKnot C0) (args : List RawExpr) (sc : ElabScope) (st : ECtx ×
   decodeHoistArgs_trace C0 k (fun K e => K (.hoist e)) args sc st memo
     (fun e _ st memo => ⟨_, .call (.hoist e) sc st memo⟩)
 
+/-- Eager arguments have concrete traces without any child equality premise. -/
+example (k : DecodeKnot C0) (args : List RawExpr) (discard : Bool)
+    (expected : List (Option PrimTy)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C0 k
+      (fun K => eagerArgsWith C0 (fun e => K (.hoist e)) args discard expected) sc st memo sites :=
+  decodeEagerArgs_trace C0 k (fun K e => K (.hoist e)) args discard expected sc st memo
+    (fun e _ st memo => ⟨_, .call (.hoist e) sc st memo⟩)
+
+/-- An effectful compound-assignment target has an empty trace even with arbitrary knot fields. -/
+example (k : DecodeKnot C0) (R : DecodeKnot C0 → ElabRec C0)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    DecodeTrace C0 k
+      (fun K => hoistWith C0 (R K)
+        (.opAssign .add (.assign (.name "x") (.num 0)) (.num 1))) sc st memo [] := by
+  unfold hoistWith
+  have hfold : (liftM (RawExpr.opAssign .add (.assign (.name "x") (.num 0))
+      (.num 1)).foldConst : ElabM RawExpr) =
+      pure (.opAssign .add (.assign (.name "x") (.num 0)) (.num 1)) := rfl
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  split
+  · exact .bindError (.constant _ sc st memo) rfl
+  · rename_i h
+    exact False.elim (h (by simp [RawExpr.hasIncDec, RawExpr.any]))
+
+/-- A direct arm traces its real child; typed suffix failure needs no further callback. -/
+example (k : DecodeKnot C0) (R : DecodeKnot C0 → ElabRec C0)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C0 k
+      (fun K => hoistWith C0 {R K with hoist := fun e => K (.hoist e)}
+        (.field (.name "rows") "length")) sc st memo sites := by
+  apply decodeHoistDirect_trace C0 k R (fun K e => K (.hoist e))
+    _ (.field (.name "rows") "length") rfl trivial sc st memo
+  intro e next nextMemo
+  exact ⟨_, .call (.hoist e) sc next nextMemo⟩
+
 end Solidity.Examples.ElabTotal.HoistDecodeConditional
