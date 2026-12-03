@@ -191,8 +191,10 @@ def check(repo: Path, base: str, head: str, ledger: str) -> int:
         raise LedgerError("ledger and pin paths must differ")
     # The unchanged reader rejects shallow/grafted histories and disables replace
     # objects for all Git operations, including commit resolution and ancestry.
-    changes = pin_changes(repo, base, head)
+    # Freeze symbolic references once: trailer inspection and tree validation
+    # must describe the same immutable range even if a branch moves mid-check.
     before, after = commit_id(repo, base), commit_id(repo, head)
+    changes = pin_changes(repo, before, after)
     cache = {}
     validated = set()
 

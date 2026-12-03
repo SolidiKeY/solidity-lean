@@ -6,10 +6,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from ledger import LedgerError, check, parse_manifest, parse_pins
-from trailers import PIN_PATH, TrailerError
+from trailers import PIN_PATH, TrailerError, pin_changes
 
 LEDGER = "scripts/goal-pins/ledger.json"
 GOAL = "Solidity.Goals.example"
@@ -139,6 +140,24 @@ class HistoryTests(unittest.TestCase):
         self.git('merge', '-q', '--allow-unrelated-histories', '--no-ff', 'side',
                  '-m', 'merge\n\nGoal-Change: H42')
         self.assertEqual(self.run_check(), 2)
+
+    def test_symbolic_range_is_frozen_before_trailer_inspection(self):
+        trusted = self.add_pin()
+        moved = []
+
+        def move_head_after_inspection(repo, base, head):
+            changes = pin_changes(repo, base, head)
+            # A different publisher moves HEAD after the reader finishes. Its
+            # malformed tree is outside the range selected at check entry.
+            self.write(LEDGER, '{invalid later publication')
+            moved.append(self.commit('later publication'))
+            return changes
+
+        with patch('ledger.pin_changes', side_effect=move_head_after_inspection):
+            self.assertEqual(self.run_check(), 1)
+        self.assertNotEqual(self.git('rev-parse', 'HEAD'), trusted)
+        with self.assertRaises(LedgerError):
+            check(self.repo, self.base, moved[0], LEDGER)
 
     def test_missing_duplicate_malformed_unrelated_trailer(self):
         for trailer in ('', 'Goal-Change: H42\nGoal-Change: H42', 'Goal-Change: H042',
