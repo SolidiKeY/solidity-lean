@@ -288,4 +288,78 @@ example (out : CallResult linkedC) (final : ECtx × Nat) (memo : CallMemo)
     "f" [] none 256 false false false false linkedScope ([], 50) final callerMemo memo out h
   exact ⟨observed, traced, fun event he => (links event he).2.1.trans (links event he).1⟩
 
+private def selectedDecl : FunDecl :=
+  { params := [], body := [], payable := true }
+private def duplicateScope : ElabScope :=
+  { linkedScope with funs := [("padding", default), ("f", selectedDecl), ("f", default)] }
+private def duplicateRun :=
+  elabCallRetWithTraceV2 linkedC linkedCallbacks "f" [] none
+    256 false false false false duplicateScope ([], 50) callerMemo
+
+/- Finite compiled control: caller lookup selects the first duplicate at 1,
+while the contract lookup selects 0 and its declaration is different. -/
+#guard match duplicateRun with
+  | .ok (((_, some e), _), _) =>
+      e.callerIndex == 1 && e.contractIndex == 0 && e.declaration.payable
+  | _ => false
+
+/-- The selected declaration equation follows from the actual wrapper success,
+including the first duplicate index, without supplying any header premise. -/
+example (out : CallResult linkedC) (event : FirstFrameEvent linkedC)
+    (final : ECtx × Nat) (memo : CallMemo)
+    (h : duplicateRun = .ok (((out, some event), final), memo)) :
+    event.callerIndex = 1 ∧ event.contractIndex = 0 ∧
+      event.declaration = selectedDecl := by
+  obtain ⟨_, _, _, _, hi, hd, hc⟩ := wrapper_event_header_provenance linkedC
+    linkedCallbacks "f" [] none 256 false false false false duplicateScope
+    ([], 50) final callerMemo memo out event h
+  have index : event.callerIndex = 1 := Option.some.inj hi.symm
+  refine ⟨index, hc, ?_⟩
+  rw [index] at hd
+  exact Option.some.inj hd.symm
+
+private def reusedFrame : RecFrame :=
+  { name := "f", params := [], rets := [], depth := 4,
+    below := ⟨linkedC, [], fun _ => Prog.recBase⟩ }
+private def reusedScope : ElabScope := { linkedScope with recs := [reusedFrame] }
+private def rejectingCallbacks : ElabRec linkedC :=
+  { linkedCallbacks with elabStmtsP := fun _ => throw "unexpected fresh frame" }
+private def reusedRun :=
+  elabCallRetWithTraceV2 linkedC rejectingCallbacks "f" [] none
+    256 false false false false reusedScope ([], 50) callerMemo
+
+/- Finite compiled reuse control: a fresh callback would fail, yet reuse succeeds
+without an event and preserves this no-argument call's locals, counter and memo. -/
+#guard match reusedRun with
+  | .ok (((_, none), st), memo) =>
+      st.1.isEmpty && st.2 == 50 && decide (memo.starts = callerMemo.starts) && memo.bodies.isEmpty
+  | _ => false
+
+/-- Arbitrary successful reused calls cannot emit fresh events. This theorem
+makes no general state-preservation claim about argument preparation. -/
+example (out : CallResult linkedC) (observed : Option (FirstFrameEvent linkedC))
+    (final : ECtx × Nat) (memo : CallMemo)
+    (h : reusedRun = .ok (((out, observed), final), memo)) : observed = none := by
+  apply wrapper_reused_or_constructor_no_event linkedC rejectingCallbacks "f" [] none
+    256 false false false false reusedScope ([], 50) final callerMemo memo out observed h
+  exact Or.inr (by intro impossible; cases impossible)
+
+/-- Original caller success gives one witness carrying both provenance groups. -/
+example (out : CallResult linkedC) (final : ECtx × Nat) (memo : CallMemo)
+    (h : elabCallRetWith linkedC linkedCallbacks "f" [] none
+      256 false false false false duplicateScope ([], 50) callerMemo =
+        .ok ((out, final), memo)) :
+    ∃ observed,
+      elabCallRetWithTraceV2 linkedC linkedCallbacks "f" [] none
+        256 false false false false duplicateScope ([], 50) callerMemo =
+          .ok (((out, observed), final), memo) ∧
+      ∀ event, observed = some event →
+        event.frameInput.outer = duplicateScope ∧ event.callerIndex = 1 := by
+  obtain ⟨observed, traced, provenance⟩ := caller_event_provenance linkedC linkedCallbacks
+    "f" [] none 256 false false false false duplicateScope ([], 50) final callerMemo memo out h
+  refine ⟨observed, traced, ?_⟩
+  intro event he
+  obtain ⟨links, _, _, _, _, index, _⟩ := provenance event he
+  exact ⟨links.2.1.trans links.1, Option.some.inj index.symm⟩
+
 end Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
