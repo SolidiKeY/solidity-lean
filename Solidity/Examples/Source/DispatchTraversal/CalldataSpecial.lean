@@ -129,7 +129,8 @@ allocation-fuel boundary; it returns Source timeout with the full original state
 theorem allocation_timeout {E} (G : Glob E) (F : Fr) (n : Nat)
     (callbacks : DispatchCalls G) (path input) (d : Decl) (body : RBody E)
     (before : State E [])
-    (picked : G.pickFn F input = none) (getter : G.pickGetter F input = none)
+    (skipped : G.pickFn F input = none ∨ input.isEmpty = true)
+    (getter : G.pickGetter F input = none)
     (special : selectedSpecial (E := E) F input = some d)
     (payment : ¬ (F.value.val ≠ 0 && !d.specialPayable) = true)
     (found : G.prog.body d = some body)
@@ -138,16 +139,21 @@ theorem allocation_timeout {E} (G : Glob E) (F : Fr) (n : Nat)
     (DispatchStep.run G F n callbacks path input).run before =
       (.error (.source .timeout), before) := by
   simp only [selectedSpecial] at special
-  simp only [DispatchStep.run, picked, getter, special, payment, Bool.false_eq_true, ↓reduceIte,
-    pure_bind]
+  simp only [DispatchStep.run]
   split
-  · rename_i b lookup
-    have same := Option.some.inj (lookup.symm.trans found)
-    subst b
-    simp only [locals, List.cons_ne_nil, ↓reduceDIte]
-    rcases low with rfl | rfl <;> rfl
-  · rename_i missing
-    simp [found] at missing
+  · rename_i chosen picked nonempty
+    rcases skipped with absent | empty
+    · simp [picked] at absent
+    · simp [nonempty] at empty
+  · simp only [getter, special, payment, Bool.false_eq_true, ↓reduceIte, pure_bind]
+    split
+    · rename_i b lookup
+      have same := Option.some.inj (lookup.symm.trans found)
+      subst b
+      simp only [locals, List.cons_ne_nil, ↓reduceDIte]
+      rcases low with rfl | rfl <;> rfl
+    · rename_i missing
+      simp [found] at missing
 
 /-- Unsupported nonempty special locals fail before allocation or callbacks.
 This covers every unsupported shape, retaining the complete state and Source
@@ -155,7 +161,8 @@ failure rather than manufacturing an assumption-refusal receipt. -/
 theorem unsupported_locals {E} (G : Glob E) (F : Fr) (n : Nat)
     (callbacks : DispatchCalls G) (path input) (d : Decl) (body : RBody E)
     (before : State E [])
-    (picked : G.pickFn F input = none) (getter : G.pickGetter F input = none)
+    (skipped : G.pickFn F input = none ∨ input.isEmpty = true)
+    (getter : G.pickGetter F input = none)
     (special : selectedSpecial (E := E) F input = some d)
     (payment : ¬ (F.value.val ≠ 0 && !d.specialPayable) = true)
     (found : G.prog.body d = some body)
@@ -164,15 +171,20 @@ theorem unsupported_locals {E} (G : Glob E) (F : Fr) (n : Nat)
     (DispatchStep.run G F n callbacks path input).run before =
       (.error (.source (.stuck "fallback with this signature is not modelled")), before) := by
   simp only [selectedSpecial] at special
-  simp only [DispatchStep.run, picked, getter, special, payment, Bool.false_eq_true, ↓reduceIte,
-    pure_bind]
+  simp only [DispatchStep.run]
   split
-  · rename_i b lookup
-    have same := Option.some.inj (lookup.symm.trans found)
-    subst b
-    simp only [nonempty, unsupported, ↓reduceDIte]
-    rfl
-  · rename_i missing
-    simp [found] at missing
+  · rename_i chosen picked nonempty
+    rcases skipped with absent | empty
+    · simp [picked] at absent
+    · simp [nonempty] at empty
+  · simp only [getter, special, payment, Bool.false_eq_true, ↓reduceIte, pure_bind]
+    split
+    · rename_i b lookup
+      have same := Option.some.inj (lookup.symm.trans found)
+      subst b
+      simp only [nonempty, unsupported, ↓reduceDIte]
+      rfl
+    · rename_i missing
+      simp [found] at missing
 
 end Solidity.Examples.Source.DispatchTraversal.CalldataSpecial
