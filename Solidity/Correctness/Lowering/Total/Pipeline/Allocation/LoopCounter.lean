@@ -97,7 +97,7 @@ private theorem keep_guard [FreshNames] (kinds : List Abrupt) (cond : Option Raw
   split <;> exact keep_pure _
 
 set_option hygiene false in
-local macro "keep_step" : tactic => `(tactic|
+scoped macro "loop_counter_step" : tactic => `(tactic|
   first
     | with_reducible exact keep_get
     | with_reducible apply keep_set
@@ -118,22 +118,22 @@ local macro "keep_step" : tactic => `(tactic|
     | (intro a; rcases a with ⟨_, _⟩; dsimp only)
     | intro _)
 
-local macro "keep_steps" : tactic => `(tactic| repeat' keep_step)
-local macro "keep_tail" next:ident : tactic =>
-  `(tactic| repeat' first | with_reducible apply $next | keep_step)
+scoped macro "loop_counter_steps" : tactic => `(tactic| repeat' loop_counter_step)
+scoped macro "loop_counter_tail" next:ident : tactic =>
+  `(tactic| repeat' first | with_reducible apply $next | loop_counter_step)
 
 private theorem keep_listStep [FreshNames] {L : ListCalls} {S : StmtCalls}
     (hL : ∀ rs ss, Preserves (L rs ss)) (hS : ∀ rs s, Preserves (S rs s))
     (rs : Option (List String)) (ss : List RawStmt) :
     Preserves (LowerKernel.listStep L S rs ss) := by
-  cases ss <;> simp only [LowerKernel.listStep] <;> keep_steps
+  cases ss <;> simp only [LowerKernel.listStep] <;> loop_counter_steps
 
 private theorem keep_stmtStep [FreshNames] {L : ListCalls} {P : StmtCalls}
     (hL : ∀ rs ss, Preserves (L rs ss)) (hP : ∀ rs s, Preserves (P rs s))
     (rs : Option (List String)) (s : RawStmt) :
     Preserves (LowerKernel.stmtStep L P rs s) := by
   cases s <;> simp only [LowerKernel.stmtStep, stmtOutside, stmtInside,
-    bind_assoc, pure_bind, bind_pure] <;> keep_steps
+    bind_assoc, pure_bind, bind_pure] <;> loop_counter_steps
 
 private theorem keep_loopFinish [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
     (init upd : List RawStmt) (isDo : Bool) {x : LowerM (List RawStmt × List Abrupt)}
@@ -176,38 +176,38 @@ private theorem keep_loopFinish [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
           have keepPlain : ∀ y, Preserves (afterPlain y) := by
             intro y
             simp -zeta only [afterPlain]
-            keep_tail keepReturn
+            loop_counter_tail keepReturn
           clear_value afterPlain
-          keep_tail keepPlain
+          loop_counter_tail keepPlain
         clear_value afterState
         have keepResult : ∀ a y, Preserves (afterResult a y) := by
           intro a y
           simp -zeta only [afterResult]
-          keep_tail keepState
+          loop_counter_tail keepState
         clear_value afterResult
-        keep_tail keepResult
+        loop_counter_tail keepResult
       clear_value afterReturnHead
       have keepBreakHead : ∀ a b y, Preserves (afterBreakHead a b y) := by
         intro a b y
         simp -zeta only [afterBreakHead]
-        keep_tail keepReturnHead
+        loop_counter_tail keepReturnHead
       clear_value afterBreakHead
-      keep_tail keepBreakHead
+      loop_counter_tail keepBreakHead
     clear_value afterExitGuard
-    keep_tail keepExitGuard
+    loop_counter_tail keepExitGuard
   clear_value afterUpdate
   have keepContinue : ∀ a b c d y, Preserves (afterContinue a b c d y) := by
     intro a b c d y
     simp -zeta only [afterContinue]
-    keep_tail keepUpdate
+    loop_counter_tail keepUpdate
   clear_value afterContinue
   have keepFirst : ∀ a b c d y, Preserves (afterFirst a b c d y) := by
     intro a b c d y
     simp -zeta only [afterFirst]
-    keep_tail keepContinue
+    loop_counter_tail keepContinue
   clear_value afterFirst
   simp only [before, iter]
-  keep_tail keepFirst
+  loop_counter_tail keepFirst
 
 private theorem keep_loopStep [FreshNames] {L : ListCalls} {P : StmtCalls}
     (hL : ∀ rs ss, Preserves (L rs ss)) (hP : ∀ rs s, Preserves (P rs s))
