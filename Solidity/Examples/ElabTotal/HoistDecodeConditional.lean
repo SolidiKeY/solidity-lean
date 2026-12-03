@@ -184,4 +184,149 @@ example (k : DecodeKnot C0) (args : List RawExpr) (sc : ElabScope) (st : ECtx ×
   decodeHoistArgs_trace C0 k (fun K e => K (.hoist e)) args sc st memo
     (fun e _ st memo => ⟨_, .call (.hoist e) sc st memo⟩)
 
+/-- Eager arguments have concrete traces without any child equality premise. -/
+example (k : DecodeKnot C0) (args : List RawExpr) (discard : Bool)
+    (expected : List (Option PrimTy)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C0 k
+      (fun K => eagerArgsWith C0 (fun e => K (.hoist e)) args discard expected) sc st memo sites :=
+  decodeEagerArgs_trace C0 k (fun K e => K (.hoist e)) args discard expected sc st memo
+    (fun e _ st memo => ⟨_, .call (.hoist e) sc st memo⟩)
+
+/-- An effectful compound-assignment target has an empty trace even with arbitrary knot fields. -/
+example (k : DecodeKnot C0) (R : DecodeKnot C0 → ElabRec C0)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    DecodeTrace C0 k
+      (fun K => hoistWith C0 (R K)
+        (.opAssign .add (.assign (.name "x") (.num 0)) (.num 1))) sc st memo [] := by
+  unfold hoistWith
+  have hfold : (liftM (RawExpr.opAssign .add (.assign (.name "x") (.num 0))
+      (.num 1)).foldConst : ElabM RawExpr) =
+      pure (.opAssign .add (.assign (.name "x") (.num 0)) (.num 1)) := rfl
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  split
+  · exact .bindError (.constant _ sc st memo) rfl
+  · rename_i h
+    exact False.elim (h (by simp [RawExpr.hasIncDec, RawExpr.any]))
+
+/-- A direct arm traces its real child; typed suffix failure needs no further callback. -/
+example (k : DecodeKnot C0) (R : DecodeKnot C0 → ElabRec C0)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C0 k
+      (fun K => hoistWith C0 {R K with hoist := fun e => K (.hoist e)}
+        (.field (.name "rows") "length")) sc st memo sites := by
+  apply decodeHoistDirect_trace C0 k R (fun K e => K (.hoist e))
+    _ (.field (.name "rows") "length") rfl trivial sc st memo
+  intro e next nextMemo
+  exact ⟨_, .call (.hoist e) sc next nextMemo⟩
+
+/-- Both evaluation orders trace actual operands and intervening captures. -/
+example (C : Contract) [FreshNames] (k : DecodeKnot C) (op : BinOp) (a b : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C k
+      (fun K => hoistBinopWith C (fun e => K (.hoist e)) op a b) sc st memo sites :=
+  decodeHoistBinop_trace C k (fun K e => K (.hoist e)) op a b sc st memo
+    (fun st memo => ⟨_, .call (.hoist a) sc st memo⟩)
+    (fun st memo => ⟨_, .call (.hoist b) sc st memo⟩)
+
+/-- The assignment's generated block is traced after the captured RHS. -/
+example (k : DecodeKnot C0) (R : DecodeKnot C0 → ElabRec C0) (l r : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C0 k
+      (fun K => hoistWith C0 {R K with
+        hoist := (fun e => K (.hoist e))
+        elabStmtsP := elabStmtsPWith C0 (fun s => K (.stmt s))} (.assign l r)) sc st memo sites := by
+  apply decodeHoistAssign_trace C0 k R _ _ _ l r rfl sc st memo
+    ⟨_, .call (.hoist r) sc st memo⟩
+  intro value next nextMemo
+  exact decodeStmts_trace C0 k sc _ next nextMemo
+
+/-- Compound writes use the same concrete block trace, only when the target permits it. -/
+example (k : DecodeKnot C0) (R : DecodeKnot C0 → ElabRec C0) (op : BinOp) (l r : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C0 k
+      (fun K => hoistWith C0 {R K with
+        elabStmtsP := elabStmtsPWith C0 (fun s => K (.stmt s))} (.opAssign op l r)) sc st memo sites := by
+  apply decodeHoistOpAssign_trace C0 k R _ _ l r op rfl sc st memo
+  intro _
+  exact decodeStmts_trace C0 k sc _ st memo
+
+/-- Index checking traces the base and only the actually selected index path. -/
+example (k : DecodeKnot C0) (R : DecodeKnot C0 → ElabRec C0) (base index : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C0 k
+      (fun K => hoistWith C0 {R K with hoist := fun e => K (.hoist e)} (.index base index))
+      sc st memo sites := by
+  apply decodeHoistIndex_trace C0 k R _ _ base index rfl sc st memo
+    ⟨_, .call (.hoist base) sc st memo⟩
+  exact fun st memo => ⟨_, .call (.hoist index) sc st memo⟩
+
+/-- A tuple refusal agrees with an empty cut without any callback decrease. -/
+example (k : DecodeKnot C0) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (es : List RawExpr) :
+    hoistWith C0 (callBodyRec C0 k) (.tuple es) sc st memo =
+      hoistWith C0 (callBodyRec C0 (ElabV2.cut rank 0 k)) (.tuple es) sc st memo := by
+  apply (decodeHoistTerminal_trace C0 k (callBodyRec C0) _ (.tuple es) rfl trivial sc st memo).cut_run
+  intro site reached
+  simp at reached
+
+/-- A fractional constant fails before dispatch with no callback decrease. -/
+example (k : DecodeKnot C0) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hoistWith C0 (callBodyRec C0 k) (.binop .div (.num 1) (.num 2)) sc st memo =
+      hoistWith C0 (callBodyRec C0 (ElabV2.cut rank 0 k))
+        (.binop .div (.num 1) (.num 2)) sc st memo := by
+  apply (decodeHoistFoldError_trace C0 k (callBodyRec C0) _
+    "a non-integral rational constant" rfl sc st memo).cut_run
+  intro site reached
+  simp at reached
+
+/-- Modular tracing supplies concrete child traces for either contract schedule. -/
+example (C : Contract) [FreshNames] (k : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
+    (op : ModOp) (a b m : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C k
+      (fun K => hoistWith C {R K with
+        hoist := fun e => K (.hoist e)
+        hoistArgs := hoistArgsWith C (fun e => K (.hoist e))} (.modular op a b m)) sc st memo sites := by
+  apply decodeHoistModular_trace C k R _ _ a b m op rfl sc st memo
+  exact fun e st memo => ⟨_, .call (.hoist e) sc st memo⟩
+
+/-- Named requests use the checked reordered call; non-named inputs use direct fallback. -/
+example (k : DecodeKnot C0) (e : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C0 k
+      (fun K => ElabHoist.namedClosure C0 (callBodyRec C0 K) (fun e => K (.hoist e)) e)
+      sc st memo sites :=
+  decodeNamedClosure_trace C0 k (callBodyRec C0) (fun K e => K (.hoist e)) e sc st memo
+    (fun e => ⟨_, .call (.hoist e) sc st memo⟩)
+
+/- A zero modulus refuses before the empty cut can return its callback error. -/
+#guard match hoistWith C0 (callBodyRec C0 (ElabV2.cut rank 0 full))
+    (.modular .addmod (.name "a") (.name "b") (.num 0)) {funs := []} ([], 7) {} with
+  | .error "addmod: arithmetic modulo zero" => true
+  | _ => false
+
+/-- Every structural arm is covered with actual knot children and concrete block traces. -/
+example (k : DecodeKnot C0) (e : RawExpr) (hs : ElabHoist.structural e = true)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C0 k
+      (fun K => hoistWith C0 {callBodyRec C0 K with
+        hoist := fun e => K (.hoist e)
+        elabStmtsP := elabStmtsPWith C0 (fun s => K (.stmt s))
+        hoistArgs := hoistArgsWith C0 (fun e => K (.hoist e))
+        hoistBinop := hoistBinopWith C0 (fun e => K (.hoist e))} e) sc st memo sites := by
+  apply decodeHoistStructuralStep_trace C0 k (callBodyRec C0) _ _ e hs sc st memo
+  · exact fun e st memo => ⟨_, .call (.hoist e) sc st memo⟩
+  · exact fun ss st memo => decodeStmts_trace C0 k sc ss st memo
+
+private def typedProbe (_ : RawExpr) : ElabM (SProg C0 × RawExpr) := do
+  modify fun (_, q) => ([("temporary", .val .bool)], q + 20)
+  modifyThe CallMemo fun m => {m with starts := ("temporary", 99) :: m.starts}
+  pure ([], .num 2)
+
+/- Type probing restores context, fresh counter and memo before the generated block. -/
+#guard match decodeTernaryTyped C0 typedProbe (fun _ => pure []) [] (.bool true)
+    (.call "f" []) (.num 1) {funs := []} ([], 7) {starts := [("kept", 3)]} with
+  | .ok ((([], .name x), ([], 8)), memo) =>
+    x == toString (Var.fresh "se" 7) && memo.starts == [("kept", 3)]
+  | _ => false
+
 end Solidity.Examples.ElabTotal.HoistDecodeConditional
