@@ -307,6 +307,7 @@ composition, error propagation, argument order, and returned storage and heaps.
 | `Correctness/IntrinsicSession/Main.lean` | Binds the registered intrinsic-session goal to the existing `spec`, `view`, and `storage_session_laws` witness for each fixed parameter. |
 | `Syntax/Elab/CallFrameIntegrationV2.lean` | Traced call core and memo wrapper integrating lowering snapshots and checked recursive-frame events. |
 | `Examples/ElabTotal/CallFrameIntegrationV2.lean` | Fresh/reused recursive-frame and failure checks for traced call integration. |
+| `Correctness/IntrinsicSession/Storage/RunV2Bridge.lean` | Finite-turn logical observations with full-domain limit correspondence to the frozen logical loop; compiled callback dependencies remain separate. |
 The diagnostic generators `scripts/h62/item2/audit-v08-adapters/generate_mapped_census.py`
 and `scripts/h62/item2/audit-v08-adapters/generate_calldata_census.py` accept
 `--stream` to omit the global imported-constant sort. This still materializes

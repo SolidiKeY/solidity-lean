@@ -2266,6 +2266,7 @@ import Solidity.Correctness.IntrinsicSession.Storage.Control
 import Solidity.Correctness.IntrinsicSession.Storage.Frames
 import Solidity.Correctness.IntrinsicSession.Storage.Fuel
 import Solidity.Correctness.IntrinsicSession.Storage.Program
+import Solidity.Correctness.IntrinsicSession.Storage.RunV2Bridge
 import Solidity.Correctness.IntrinsicSession.Storage.Session
 import Solidity.Correctness.IntrinsicSession.View
 import Solidity.Correctness.Lowering.Checker.Contract
