@@ -119,5 +119,58 @@ private def binderTry : RawStmt := .tryCall (.num 0) "missing" [] [] [] reasonBi
       memo.starts == [("binder", 0), ("binder", 0), ("binder", 0)]
   | _ => false
 
+-- H6168: consumer proofs assume site equations; runtime guards check selected
+-- concrete site observations, adding no kernel assumptions.
+private def sites (k : DecodeKnot C0) (s : RawStmt)
+    (sc : ElabScope := {funs := [], top := true}) : List DecodeSite := match s with
+  | .tryCall e g as rs ok err code pnc other =>
+    (ElabAgree.StmtTryConditional.arm_receipt C0 k e g as rs ok err code pnc other sc ([], 5) {}).val
+  | _ => []
+#guard (sites (fun _ _ _ _ => .error "ignored") invalidAddress).isEmpty
+example (k : DecodeKnot C0) (empty : sites k invalidAddress = []) :
+    run k invalidAddress = run (ElabV2.cut rank 0 k) invalidAddress := by
+  apply ElabAgree.StmtTryConditional.tryCall_cut_run
+  intro site hs
+  change site ∈ sites k invalidAddress at hs
+  rw [empty] at hs
+  cases hs
+#guard match sites failFirst fourClauses with
+  | [s] => (match s.entry with | .stmt (.eval [.num 1]) => true | _ => false) &&
+      s.scope.top && s.state.1.isEmpty && s.state.2 == 5 && s.memo.starts.isEmpty
+  | _ => false
+example (first : sites failFirst fourClauses =
+    [⟨.stmt (.eval [.num 1]), {funs := [], top := true}, ([], 5), {}⟩]) :
+    run failFirst fourClauses = run (ElabV2.cut selective 1 failFirst) fourClauses := by
+  apply ElabAgree.StmtTryConditional.tryCall_cut_run
+  intro site hs
+  change site ∈ sites failFirst fourClauses at hs
+  rw [first] at hs
+  obtain rfl := List.mem_singleton.mp hs
+  exact Nat.zero_lt_succ 0
+#guard match sites rollback fourClauses selfScope with
+  | [attempt, a, b, c, d] =>
+    (match attempt.entry with | .callRet "missing" [] none 256 true false false true => true | _ => false) &&
+    [attempt.state.2, a.state.2, b.state.2, c.state.2, d.state.2] == [5, 5, 6, 7, 8] &&
+    [attempt.scope.top, a.scope.top, b.scope.top, c.scope.top, d.scope.top] ==
+      [true, true, false, true, false] &&
+    a.state.1.isEmpty && a.memo.starts.isEmpty &&
+    b.memo.starts == [("1", 1)] && c.memo.starts == [("2", 2), ("1", 1)] &&
+    d.memo.starts == [("3", 3), ("2", 2), ("1", 1)]
+  | _ => false
+private def failDecode : DecodeKnot C0 := fun i => match i with
+  | .stmt (.require _) => throw "decode failed"
+  | i => decodeHook i
+#guard match sites failDecode narrowTry {funs := [("f", narrowFunction)], top := true} with
+  | [attempt, check] =>
+    (match attempt.entry with | .callRet "f" [] none 256 true false false true => true | _ => false) &&
+    (match check.entry with
+      | .stmt (.require (.binop .le (.name "x") (.num 255))) => true | _ => false) &&
+    check.state.2 == 5 && check.memo.starts.isEmpty
+  | _ => false
+#guard (sites hook panicData).isEmpty
+#guard (sites binderHook binderTry).map (fun s => s.scope.top) ==
+  [false, false, false, false, false, false]
+
+#print axioms ElabAgree.StmtTryConditional.arm_receipt
 #print axioms ElabAgree.StmtTryConditional.tryCall_cut_run
 end Solidity.Examples.ElabTotal.StmtTryConditional

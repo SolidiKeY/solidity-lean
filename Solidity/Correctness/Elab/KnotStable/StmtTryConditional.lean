@@ -1,10 +1,8 @@
 import Solidity.Correctness.Elab.StmtClosureTry
 import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
-
-/-! Reached invocation traces for the production try/catch arm. -/
+/-! Fixed production receipts and conditional try/catch cutoff agreement. -/
 namespace Solidity.ElabAgree.StmtTryConditional
 open Semantics
-
 /-- Extend the published trace with exception recovery. A failed computation
 is recorded before its handler runs from the original state and memo. -/
 inductive Trace (C : Contract) (k : DecodeKnot C) :
@@ -37,15 +35,14 @@ inductive Trace (C : Contract) (k : DecodeKnot C) :
       (failed : F k sc st memo = .error err)
       (handler : Trace C k (fun K => G K err) sc st memo fs) :
       Trace C k (fun K => tryCatch (F K) (G K)) sc st memo (es ++ fs)
-
 /-- Bind construction covers both failure and successful continuation. -/
-theorem bind_trace {C : Contract} {k : DecodeKnot C}
+def bind_receipt {C : Contract} {k : DecodeKnot C}
     {β γ : Type} {F : DecodeKnot C → ElabM β}
     {G : DecodeKnot C → β → ElabM γ} {sc st memo}
-    (prior : ∃ es, Trace C k F sc st memo es)
+    (prior : { es // Trace C k F sc st memo es })
     (suffix : ∀ v next nextMemo, F k sc st memo = .ok ((v, next), nextMemo) →
-      ∃ fs, Trace C k (fun K => G K v) sc next nextMemo fs) :
-    ∃ sites, Trace C k (fun K => F K >>= G K) sc st memo sites := by
+      { fs // Trace C k (fun K => G K v) sc next nextMemo fs }) :
+    { sites // Trace C k (fun K => F K >>= G K) sc st memo sites } := by
   obtain ⟨es, hp⟩ := prior
   cases h : F k sc st memo with
   | error err => exact ⟨es, .bindError hp h⟩
@@ -53,15 +50,14 @@ theorem bind_trace {C : Contract} {k : DecodeKnot C}
     rcases result with ⟨⟨v, next⟩, nextMemo⟩
     obtain ⟨fs, hq⟩ := suffix v next nextMemo h
     exact ⟨es ++ fs, .bindOk hp h hq⟩
-
 /-- Recovery is traced only when the production attempt actually fails. -/
-theorem catch_trace {C : Contract} {k : DecodeKnot C}
+def catch_receipt {C : Contract} {k : DecodeKnot C}
     {β : Type} {F : DecodeKnot C → ElabM β}
     {G : DecodeKnot C → String → ElabM β} {sc st memo}
-    (prior : ∃ es, Trace C k F sc st memo es)
+    (prior : { es // Trace C k F sc st memo es })
     (handler : ∀ err, F k sc st memo = .error err →
-      ∃ fs, Trace C k (fun K => G K err) sc st memo fs) :
-    ∃ sites, Trace C k (fun K => tryCatch (F K) (G K)) sc st memo sites := by
+      { fs // Trace C k (fun K => G K err) sc st memo fs }) :
+    { sites // Trace C k (fun K => tryCatch (F K) (G K)) sc st memo sites } := by
   obtain ⟨es, hp⟩ := prior
   cases h : F k sc st memo with
   | error err =>
@@ -70,7 +66,6 @@ theorem catch_trace {C : Contract} {k : DecodeKnot C}
   | ok result =>
     rcases result with ⟨⟨v, next⟩, nextMemo⟩
     exact ⟨es, .catchOk hp h⟩
-
 /-- Cut agreement for the extended trace retains exact errors and both states. -/
 theorem Trace.cut_run {C : Contract} {k : DecodeKnot C}
     {β : Type} {F : DecodeKnot C → ElabM β} {sc st memo sites}
@@ -110,34 +105,41 @@ theorem Trace.cut_run {C : Contract} {k : DecodeKnot C}
 
 variable (C : Contract) [FreshNames]
 
-private theorem stmts_trace (k : DecodeKnot C) (ss : List RawStmt)
+private def stmts_receipt (k : DecodeKnot C) (ss : List RawStmt)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    ∃ sites, Trace C k (fun K => (callBodyRec C K).elabStmtsP ss) sc st memo sites := by
-  obtain ⟨sites, h⟩ := decodeStmts_trace C k sc ss st memo
-  exact ⟨sites, .base h⟩
+    { sites // Trace C k (fun K => elabStmtsPWith C (fun s => K (.stmt s)) ss) sc st memo sites } := by
+  cases ss with
+  | nil => exact ⟨[], .base (.constant (pure []) sc st memo)⟩
+  | cons s ss =>
+    apply bind_receipt ⟨_, .base (.call (.stmt s) sc st memo)⟩
+    intro P next nextMemo _
+    apply bind_receipt (stmts_receipt k ss sc next nextMemo)
+    intro Q last lastMemo _
+    exact ⟨[], .base (.constant (pure (P ++ Q)) sc last lastMemo)⟩
 
 omit [FreshNames] in
-private theorem reader_trace {β : Type} (k : DecodeKnot C)
+private def reader_receipt {β : Type} (k : DecodeKnot C)
     (F : DecodeKnot C → ElabM β) (f : ElabScope → ElabScope)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (h : ∃ sites, Trace C k F (f sc) st memo sites) :
-    ∃ sites, Trace C k (fun K => withReader f (F K)) sc st memo sites := by
+    (h : { sites // Trace C k F (f sc) st memo sites }) :
+    { sites // Trace C k (fun K => withReader f (F K)) sc st memo sites } := by
   obtain ⟨sites, h⟩ := h
   exact ⟨sites, .reader f h⟩
 
 omit [FreshNames] in
-private theorem pure_trace {β γ : Type} (k : DecodeKnot C)
+private def pure_receipt {β γ : Type} (k : DecodeKnot C)
     (v : β) (G : DecodeKnot C → β → ElabM γ) (sc st memo)
-    (h : ∃ sites, Trace C k (fun K => G K v) sc st memo sites) :
-    ∃ sites, Trace C k (fun K => pure v >>= G K) sc st memo sites := by
-  simpa only [pure_bind] using h
+    (h : { sites // Trace C k (fun K => G K v) sc st memo sites }) :
+    { sites // Trace C k (fun K => pure v >>= G K) sc st memo sites } := by
+  exact ⟨h.val, by simpa only [pure_bind] using h.property⟩
 
-/- The H6083 catch-support handoff supplied this production-walking strategy.
-Only constructors of Trace are used; no source or theorem from scratch is imported. -/
+/- H6168: walk production syntax to construct one transparent data receipt.
+Trace is only its soundness proof; no existential choice supplies site data. -/
+syntax "try_arm_receipt_step" : tactic
 open Lean Meta Elab Tactic in
-elab "try_arm_trace_step" : tactic => withMainContext do
+elab_rules : tactic | `(tactic| try_arm_receipt_step) => withMainContext do
   let t ← instantiateMVars (← (← getMainGoal).getType)
-  unless t.isAppOf ``Exists do throwError "expected trace existence"
+  unless t.isAppOf ``Subtype do throwError "expected production receipt"
   let body := t.appArg!.bindingBody!
   unless body.isAppOf ``Trace do throwError "expected Trace"
   lambdaTelescope body.getAppArgs[3]! fun args op => do
@@ -151,11 +153,12 @@ elab "try_arm_trace_step" : tactic => withMainContext do
     while op.isLet do
       let value := op.letValue!
       if value.isLambda && value.containsFVar args[0]!.fvarId! && op.letBody!.hasLooseBVar 0 then
-        -- Prove each production continuation once, before installing its local
-        -- trace hypothesis. Its eventual invocations still use actual run states.
+        -- Name each production continuation transparently, then prove its receipt
+        -- before installing it locally. Invocations still use actual run states.
         let closed ← mkLambdaFVars args value
-        let (v, g) ← (← (← getMainGoal).define op.letName! (← inferType closed) closed).intro1
-        let g ← retarget g (op.letBody!.instantiate1 (mkApp (mkFVar v) args[0]!))
+        let family ← mkAuxDefinition (← Term.mkAuxName `production_family) (← inferType closed) closed
+        let (v, g) ← (← (← getMainGoal).define op.letName! (← inferType closed) family).intro1
+        let g ← withTransparency .default <| retarget g (op.letBody!.instantiate1 (mkApp (mkFVar v) args[0]!))
         g.withContext do
           let sideType ← lambdaTelescope closed fun all _ => do
             let knot := all[0]!
@@ -166,12 +169,19 @@ elab "try_arm_trace_step" : tactic => withMainContext do
               let family ← mkLambdaFVars #[knot] (mkAppN (mkApp (mkFVar v) knot) params)
               let prop ← withLocalDeclD `sites (mkApp (mkConst ``List [0]) (mkConst ``DecodeSite)) fun sites => do
                 let tr ← mkAppM ``Trace #[body.getAppArgs[0]!, body.getAppArgs[1]!, family, sc, st, memo, sites]
-                mkAppM ``Exists #[← mkLambdaFVars #[sites] tr]
+                mkAppM ``Subtype #[← mkLambdaFVars #[sites] tr]
               mkForallFVars (params ++ #[sc, st, memo]) prop
           let side ← mkFreshExprSyntheticOpaqueMVar sideType
-          let (_, main) ← (← g.assert `production_trace sideType side).intro1
           let (_, proof) ← side.mvarId!.intros
-          replaceMainGoal [proof, main]
+          let saved ← getGoals
+          setGoals [proof]
+          evalTactic (← `(tactic| with_reducible repeat' first | try_arm_receipt_step | intro v))
+          unless (← getGoals).isEmpty do throwTacticEx `try_arm_receipt_step (← getMainGoal) "unfinished production continuation"
+          setGoals saved
+          let receipt ← mkAuxDefinition (← Term.mkAuxName `production_receipt)
+            sideType (← instantiateMVars side)
+          let (_, main) ← (← g.assert `production_trace sideType receipt).intro1
+          replaceMainGoal [main]
         return
       op := (op.letBody!.instantiate1 value).consumeMData.headBeta
     if !op.containsFVar args[0]!.fvarId! then
@@ -180,7 +190,7 @@ elab "try_arm_trace_step" : tactic => withMainContext do
       evalTactic (← `(tactic| exact ⟨_, .base (.call _ _ _ _)⟩))
     else if op.getAppFn.isFVar then
       for d in ← getLCtx do
-        if d.type.containsFVar op.getAppFn.fvarId! && d.type.getForallBody.isAppOf ``Exists then
+        if d.type.containsFVar op.getAppFn.fvarId! && d.type.getForallBody.isAppOf ``Subtype then
           let saved ← saveState
           try
             let gs ← (← getMainGoal).apply d.toExpr
@@ -194,26 +204,35 @@ elab "try_arm_trace_step" : tactic => withMainContext do
       replaceMainGoal [← retarget (← getMainGoal) (mkAppN value op.getAppArgs).headBeta]
     else if op.isAppOf ``ElabRec.elabStmtsP || op.isAppOf ``elabStmtsPWith then
       let h := mkIdent `h_stmts
-      evalTactic (← `(tactic| first | exact $h _ _ _ _ | exact stmts_trace _ _ _ _ _ _))
+      evalTactic (← `(tactic| first | exact $h _ _ _ _ | exact stmts_receipt _ _ _ _ _ _))
     else if op.isAppOf ``ElabRec.elabScope then
-      let helper := mkIdent `Solidity.ElabAgree.StmtTryConditional.scope_trace
+      let helper := mkIdent `Solidity.ElabAgree.StmtTryConditional.scope_receipt
       let h := mkIdent `h_scope
       evalTactic (← `(tactic| first | exact $h _ _ _ _ _ | exact $helper _ _ _ _ _ _ _))
     else if op.isAppOf ``ElabRec.trySelfBody then
-      let helper := mkIdent `Solidity.ElabAgree.StmtTryConditional.self_trace
+      let helper := mkIdent `Solidity.ElabAgree.StmtTryConditional.self_receipt
       let h := mkIdent `h_self
       evalTactic (← `(tactic| first | exact $h _ _ _ _ _ _ _ | exact $helper _ _ _ _ _ _ _ _))
+    else if op.getAppFn.constName?.any (fun n => n.getString!.startsWith "production_family") then
+      let some value ← unfoldDefinition? op (ignoreTransparency := true) | throwError "missing production family"
+      replaceMainGoal [← withTransparency .default <| retarget (← getMainGoal) value]
     else if op.isAppOf ``tryCatch then
-      evalTactic (← `(tactic| apply catch_trace))
+      evalTactic (← `(tactic| apply catch_receipt))
     else if op.isAppOf ``MonadWithReader.withReader then
-      evalTactic (← `(tactic| apply reader_trace))
+      evalTactic (← `(tactic| apply reader_receipt))
     else if op.isAppOf ``Bind.bind then
       let prior := op.getAppArgs[4]!
       if prior.isAppOf ``Pure.pure then
-        evalTactic (← `(tactic| apply pure_trace))
+        evalTactic (← `(tactic| apply pure_receipt))
       else if prior.getAppFn.constName?.any (fun n => n.toString.endsWith ".throw") then
         evalTactic (← `(tactic| exact ⟨[], .bindError (.base (.constant _ _ _ _)) rfl⟩))
-      else evalTactic (← `(tactic| apply bind_trace))
+      else
+        let F ← mkLambdaFVars args prior
+        let G ← mkLambdaFVars args op.getAppArgs[5]!
+        let app ← mkAppOptM ``bind_receipt #[some body.getAppArgs[0]!, some body.getAppArgs[1]!,
+          none, none, some F, some G, some body.getAppArgs[4]!,
+          some body.getAppArgs[5]!, some body.getAppArgs[6]!]
+        replaceMainGoal (← (← getMainGoal).apply app)
     else
       let family ← mkLambdaFVars args op
       let normalized := mkAppN body.getAppFn (body.getAppArgs.set! 3 family)
@@ -223,59 +242,62 @@ elab "try_arm_trace_step" : tactic => withMainContext do
       evalTactic (← `(tactic| split))
 
 /-- Scoped catches trace the changed reader and the production local restoration. -/
-theorem scope_trace (k : DecodeKnot C) (Γ : NCtx) (ss : List RawStmt)
+def scope_receipt (k : DecodeKnot C) (Γ : NCtx) (ss : List RawStmt)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    ∃ sites, Trace C k (fun K => (callBodyRec C K).elabScope Γ ss) sc st memo sites := by
-  change ∃ sites, Trace C k
-    (fun K => elabScopeWith C (elabBranchWith C (fun s => K (.stmt s))) Γ ss) sc st memo sites
+    { sites // Trace C k (fun K => (callBodyRec C K).elabScope Γ ss) sc st memo sites } := by
+  change { sites // Trace C k
+    (fun K => elabScopeWith C (elabBranchWith C (fun s => K (.stmt s))) Γ ss) sc st memo sites }
   unfold elabScopeWith elabBranchWith
-  repeat' first | try_arm_trace_step | intro v
+  with_reducible repeat' first | try_arm_receipt_step | intro v
 
 /-- Resolved self-call selection records even a failing call-return attempt,
 then follows the production recovery and shape checks. -/
-theorem self_trace (k : DecodeKnot C) (g : String) (Γ : NCtx)
+def self_receipt (k : DecodeKnot C) (g : String) (Γ : NCtx)
     (args : List (ExtArg C Γ.ctx)) (ρ : Ctx)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    ∃ sites, Trace C k
-      (fun K => (callBodyRec C K).trySelfBody g (Γ := Γ) args ρ) sc st memo sites := by
+    { sites // Trace C k
+      (fun K => (callBodyRec C K).trySelfBody g (Γ := Γ) args ρ) sc st memo sites } := by
   dsimp only [callBodyRec, elabRecWithProducers, elabRecWithCallbacks]
   unfold trySelfBodyWith
-  try_arm_trace_step
-  repeat' first | try_arm_trace_step | intro v
+  try_arm_receipt_step
+  with_reducible repeat' first | try_arm_receipt_step | intro v
 
-private theorem arm_generic_trace (R : DecodeKnot C → ElabRec C) (k : DecodeKnot C)
+private def arm_generic_receipt (R : DecodeKnot C → ElabRec C) (k : DecodeKnot C)
     (e : RawExpr) (g : String) (args : List RawExpr) (rets : List (RawTy × String))
     (ok err : List RawStmt) (code : Option String) (pnc other : List RawStmt)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (h_self : ∀ g (Γ : NCtx) as ρ sc st memo,
-      ∃ sites, Trace C k (fun K => (R K).trySelfBody g (Γ := Γ) as ρ) sc st memo sites)
+      { sites // Trace C k (fun K => (R K).trySelfBody g (Γ := Γ) as ρ) sc st memo sites })
     (h_scope : ∀ Γ ss sc st memo,
-      ∃ sites, Trace C k (fun K => (R K).elabScope Γ ss) sc st memo sites)
+      { sites // Trace C k (fun K => (R K).elabScope Γ ss) sc st memo sites })
     (h_stmts : ∀ ss sc st memo,
-      ∃ sites, Trace C k (fun K => (R K).elabStmtsP ss) sc st memo sites) :
-    ∃ sites, Trace C k (fun K => elabStmt1With C (R K)
-      (.tryCall e g args rets ok err code pnc other)) sc st memo sites := by
+      { sites // Trace C k (fun K => (R K).elabStmtsP ss) sc st memo sites }) :
+    { sites // Trace C k (fun K => elabStmt1With C (R K)
+      (.tryCall e g args rets ok err code pnc other)) sc st memo sites } := by
   unfold elabStmt1With
   dsimp -zeta only
-  repeat' first | try_arm_trace_step | intro v
+  with_reducible repeat' first | try_arm_receipt_step | intro v
 
 /-- The actual arm constructs a finite trace for every outcome. The success
 block includes precisely the generated decode checks; catches keep their
 binder alternatives, local restoration, fresh counter and memo transitions. -/
-theorem arm_trace (k : DecodeKnot C)
+def arm_receipt (k : DecodeKnot C)
     (e : RawExpr) (g : String) (args : List RawExpr) (rets : List (RawTy × String))
     (ok err : List RawStmt) (code : Option String) (pnc other : List RawStmt)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    ∃ sites, Trace C k (fun K => elabStmt1With C (callBodyRec C K)
-      (.tryCall e g args rets ok err code pnc other)) sc st memo sites := by
-  exact arm_generic_trace C (callBodyRec C) k e g args rets ok err code pnc other sc st memo
-    (self_trace C k) (scope_trace C k) (stmts_trace C k)
+    { sites // Trace C k (fun K => elabStmt1With C (callBodyRec C K)
+      (.tryCall e g args rets ok err code pnc other)) sc st memo sites } := by
+  exact arm_generic_receipt C (callBodyRec C) k e g args rets ok err code pnc other sc st memo
+    (self_receipt C k) (scope_receipt C k) (stmts_receipt C k)
 
-/-- Reached sites of this production arm, including a callback whose result is
-an error. No arbitrary generated prefix or success-only run is substituted. -/
+/-- Membership in the one transparent production receipt, never in an
+arbitrary existential trace. This predicate is specific to the try arm. -/
 def Reached (k : DecodeKnot C) (s : RawStmt) (sc : ElabScope)
     (st : ECtx × Nat) (memo : CallMemo) (site : DecodeSite) : Prop :=
-  ∃ sites, Trace C k (fun K => elabStmt1With C (callBodyRec C K) s) sc st memo sites ∧ site ∈ sites
+  match s with
+  | .tryCall e g args rets ok err code pnc other =>
+    site ∈ (arm_receipt C k e g args rets ok err code pnc other sc st memo).val
+  | _ => False
 
 /-- Reusable conditional agreement for the try arm of the complete callback
 record used by `knotF`. The parent supplies concrete rank decreases and composes
@@ -292,7 +314,7 @@ theorem tryCall_cut_run
     elabStmt1With C (callBodyRec C k) (.tryCall e g args rets ok err code pnc other) sc st memo =
       elabStmt1With C (callBodyRec C (ElabV2.cut μ level k))
         (.tryCall e g args rets ok err code pnc other) sc st memo := by
-  obtain ⟨sites, traced⟩ := arm_trace C k e g args rets ok err code pnc other sc st memo
-  exact traced.cut_run μ level (fun site hs => decreases site ⟨sites, traced, hs⟩)
+  exact (arm_receipt C k e g args rets ok err code pnc other sc st memo).property.cut_run
+    μ level decreases
 
 end Solidity.ElabAgree.StmtTryConditional
