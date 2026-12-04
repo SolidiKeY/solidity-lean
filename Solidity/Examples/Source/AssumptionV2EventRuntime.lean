@@ -107,4 +107,3 @@ end Solidity.Examples.Source.AssumptionV2EventRuntime
 
 /-- info: 'Solidity.Source.AssumptionV2.RuntimeEvent.dispatch' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.Source.AssumptionV2.RuntimeEvent.dispatch
-
