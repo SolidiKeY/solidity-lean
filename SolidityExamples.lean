@@ -618,6 +618,7 @@ import Solidity.Examples.SolkeyOpen.SolcTypes
 import Solidity.Examples.Source.AggregateTraversal
 import Solidity.Examples.Source.AssumptionV2EventApproximation
 import Solidity.Examples.Source.AssumptionV2EventCallbacks
+import Solidity.Examples.Source.AssumptionV2EventExpressions
 import Solidity.Examples.Source.AssumptionV2EventRuntime
 import Solidity.Examples.Source.DispatchTraversal
 import Solidity.Examples.Source.DispatchTraversal.CalldataSpecial
