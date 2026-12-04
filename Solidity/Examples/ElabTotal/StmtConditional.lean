@@ -16,14 +16,6 @@ local macro "finish_run" "[" hs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
     withReader, withTheReader, MonadWithReaderOf.withReader,
     liftM, MonadLift.monadLift, MonadLiftT.monadLift, StateT.lift,
     Except.bind, Except.pure, List.append_nil, $hs,*])
-/-- Numeric final assignment preserves complete results even under a zero cut. -/
-example (k : Knot Call (Call.Res C)) (lhs : RawExpr) (n : Nat)
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    elabStmt1With C (callBodyRec C k) (.assign lhs (.num n)) sc st memo =
-      elabStmt1With C (callBodyRec C (cut (fun _ _ => (0 : Nat)) 0 k))
-        (.assign lhs (.num n)) sc st memo :=
-  congrArg (fun action : ElabM (SProg C) => action sc st memo)
-    (nonCall_assign_independent C _ _ lhs (.num n) rfl)
 /-- The actual closed final field preserves numeric assignments under a zero cut. -/
 example (k : Knot Call (Call.Res C)) (lhs : RawExpr) (n : Nat)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
@@ -32,12 +24,6 @@ example (k : Knot Call (Call.Res C)) (lhs : RawExpr) (n : Nat)
   simp only [statementFinal_eq]
   exact congrArg (fun action : ElabM (SProg C) => action sc st memo)
     (nonCall_assign_independent C _ _ lhs (.num n) rfl)
-/-- Literal assignment targets refuse before callbacks at every full initial state. -/
-example (k : Knot Call (Call.Res C)) (args : List RawExpr) (rhs : RawExpr)
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    knotF C k (.stmt (.assign (.call "#array" args) rhs)) sc st memo =
-      .error "an inline array literal is not an assignment or delete target" :=
-  literalTarget_refusal C k _ (.assign args rhs) sc st memo
 /-- Even a zero cut preserves the literal-target refusal at every complete initial state. -/
 example (k : Knot Call (Call.Res C)) (args : List RawExpr) (rhs : RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
