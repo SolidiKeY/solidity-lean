@@ -332,6 +332,7 @@ import Solidity.Examples.ElabTotal.StmtClosureCongruence
 import Solidity.Examples.ElabTotal.StmtClosureFallback
 import Solidity.Examples.ElabTotal.StmtClosureTry
 import Solidity.Examples.ElabTotal.StmtCongruence
+import Solidity.Examples.ElabTotal.StmtLoopConditional
 import Solidity.Examples.ElabTotal.Stmts
 import Solidity.Examples.ElabTotal.Values
 import Solidity.Examples.ExactReduction
