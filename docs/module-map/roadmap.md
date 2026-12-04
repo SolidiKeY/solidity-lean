@@ -150,6 +150,7 @@
 | `Examples/Goals/YulAcceptedCompilesWithArtifact.lean` | The pinned `#roadmap_goal` check for `yulAcceptedCompilesWithArtifact` and its `YulArtifact` controls. |
 | `Examples/Goals/ProseRatioRuleSound.lean` | The pinned `#roadmap_goal` check for `proseRatioRuleSound` and its `ProseRatio` controls. |
 | `Goals.lean`, `Tools/Goal.lean`, `Examples/Goals.lean` | Roadmap `@[goal]` definitions, the attribute and `#roadmap`, and pinned output, respectively. |
+| `Tools/GoalPins/EncodingPlan.lean` | Exact graph transport across membership-equivalent active-name lists. |
 | `Goals/Pins.lean` | Explicit H503 statement digest rows, checked by the reference goal-pin elaborator. |
 | `Examples/Goals/Pins.lean` | Temporary-environment digest sensitivity, wrong-byte refusal and folded-data controls. |
 

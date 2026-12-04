@@ -1,4 +1,4 @@
-import Solidity.Goals.GoalPinsSpec
+import Solidity.Tools.GoalPins.EncodingPlan
 /-! Executable traversal of the goal-pin reference graph. -/
 
 namespace Solidity.Hashes
@@ -306,6 +306,45 @@ def derive (env : Environment) : Nat → Task → Except Error Tree
       let (label, tasks) ← step env fuel task
       let children ← collect (tasks.map (derive env fuel))
       pure (.node label children)
+open ActiveMembership in
+private theorem derive_eq_of_active_membership (env : Environment) :
+    ∀ fuel a b, TaskRel a b → derive env fuel a = derive env fuel b := by
+  intro fuel
+  induction fuel with
+  | zero => intro a b h; rfl
+  | succ fuel ih =>
+    intro a b h
+    have related := step_simulation env fuel h
+    cases ha : step env fuel a with
+    | error ea =>
+      cases hb : step env fuel b with
+      | error eb =>
+        have same : ea = eb := by simpa [ResultRel, ha, hb] using related
+        cases same
+        simp [derive, ha, hb, bind, Except.bind]
+      | ok pair => simp [ResultRel, ha, hb] at related
+    | ok pa =>
+      cases hb : step env fuel b with
+      | error eb => simp [ResultRel, ha, hb] at related
+      | ok pb =>
+        have payload : PayloadRel pa pb := by simpa [ResultRel, ha, hb] using related
+        rcases pa with ⟨la, as⟩
+        rcases pb with ⟨lb, bs⟩
+        rcases payload with ⟨labels, children⟩
+        have outputs := pointwise_map_eq children (derive env fuel) (derive env fuel)
+          (fun x y hxy => ih x y hxy)
+        cases labels
+        simp only [derive, ha, hb, bind, Except.bind, outputs]
+
+open ActiveMembership in
+private theorem count_eq_of_active_membership
+    (env : Environment) (fuel : Nat) (a b : Task) (h : TaskRel a b) :
+    (derive env fuel a).map (fun tree => (EncodingV2.treeBytes tree).map List.length) =
+      (derive env fuel b).map (fun tree => (EncodingV2.treeBytes tree).map List.length) :=
+  congrArg (fun result : Except Error Tree =>
+    result.map (fun tree => (EncodingV2.treeBytes tree).map List.length))
+    (derive_eq_of_active_membership env fuel a b h)
+
 theorem propResult_mono (env : Environment) (fuel : Nat) :
     ∀ larger ty result, fuel ≤ larger →
       propResult env fuel ty = .ok result → propResult env larger ty = .ok result := by
@@ -1040,23 +1079,37 @@ private structure Cache (env : Environment) where
   entries : Std.HashMap UInt64 (List (Entry env)) := {}
   count : Nat := 0
   previous : Std.HashMap UInt64 (List (Entry env)) := {}
+private def sameTaskModulo : (a b : Task) → Option (PLift (ActiveMembership.TaskRel a b))
+  | ⟨ps, ls, active, e⟩, ⟨qs, ms, running, f⟩ => do
+    if hp : ps = qs then
+      if ha : active ⊆ running ∧ running ⊆ active then
+        let ⟨hl⟩ ← sameLocals ls ms
+        let ⟨he⟩ ← sameExpr e f
+        pure ⟨⟨hp, hl, he, fun n => by
+          apply Bool.eq_iff_iff.mpr
+          simpa only [List.contains_iff] using
+            (show n ∈ active ↔ n ∈ running from ⟨fun h => ha.1 h, fun h => ha.2 h⟩)⟩⟩
+      else none
+    else none
+
 private def find (env : Environment) (fuel : Nat) (task : Task) :
     List (Entry env) → Option (Counted env fuel task)
   | [] => none
   | entry :: rest =>
     if hf : fuel = entry.fuel then
-      match sameTask task entry.task with
+      match sameTaskModulo task entry.task with
       | none => find env fuel task rest
-      | some ⟨ht⟩ => some ⟨entry.result, by cases hf; cases ht; exact entry.proof⟩
+      | some ⟨ht⟩ => some ⟨entry.result, by
+          cases hf
+          exact (count_eq_of_active_membership env entry.fuel task entry.task ht).trans entry.proof⟩
     else if hle : entry.fuel ≤ fuel then
       match hr : entry.result with
       | .ok (some n) =>
-        match sameTask task entry.task with
+        match sameTaskModulo task entry.task with
         | none => find env fuel task rest
         | some ⟨ht⟩ => some ⟨.ok (some n), by
             have hs := countSpec_mono env entry.fuel fuel entry.task n hle (entry.proof.trans hr)
-            cases ht
-            exact hs⟩
+            exact (count_eq_of_active_membership env fuel task entry.task ht).trans hs⟩
       | _ => find env fuel task rest
     else find env fuel task rest
 private def save (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
@@ -1109,7 +1162,7 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
   | 0, task => pure ⟨.error .resource, rfl⟩
   | fuel + 1, task => do
     let s ← get
-    let key := taskHash task
+    let key := taskHash { task with active := task.active.eraseDups.mergeSort Name.quickLt }
     if let some value := find env (fuel + 1) task
         (s.counts.entries.getD key []) then return value
     if let some value := find env (fuel + 1) task

@@ -4336,6 +4336,7 @@ import Solidity.Tools.GoalPins.Check
 import Solidity.Tools.GoalPins.Decode
 import Solidity.Tools.GoalPins.EncodeDerive
 import Solidity.Tools.GoalPins.EncodeTerms
+import Solidity.Tools.GoalPins.EncodingPlan
 import Solidity.Tools.GoalPins.Laws
 import Solidity.Tools.GoalPins.Sha256
 import Solidity.Tools.GoalPins.Split
