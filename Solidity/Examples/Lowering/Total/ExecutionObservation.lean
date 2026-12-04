@@ -1106,4 +1106,165 @@ theorem event_refusal_zero_timeout :
   refine ⟨rfl, ?_⟩
   exact LoopExhaustionReference.source_failure_not_exhausted .timeout _
 
+open Source.SemanticsExamples in
+/-- After actual refusal, consistency retains the whole semantic prefix, not
+just its event list. The raw receipt may still carry a different horizon. -/
+theorem event_refusal_prefix_stable (n : Nat) :
+    let observed := fun m => AnnotationInputProposal.segmentPrefix
+      (AnnotationInputProposal.execute eventThenRefusal eventInput m)
+    observed (22 + n) = observed 22 ∧
+    (∃ receipt, (observed 22).final = some (.error (.inr receipt),
+      (AnnotationInputProposal.execute eventThenRefusal eventInput 22).2)) ∧
+    (observed (22 + n)).events =
+      [.call ext (word 0) (selOf "ping()") false, .answer (.success []) none] := by
+  dsimp only
+  obtain ⟨receipt, terminal⟩ := (AnnotationInputProposal.segmentPrefix_refusal_iff _).mpr
+    (event_refusal_prefix_control 22 (Nat.le_refl 22)).1
+  have stable := (AnnotationInputProposal.segmentPrefix_consistent eventThenRefusal eventInput
+    22 (22 + n) (by omega)).final_eq terminal
+  dsimp only at stable
+  refine ⟨stable, ⟨receipt, terminal⟩, ?_⟩
+  rw [stable, AnnotationInputProposal.segmentPrefix_events]
+  exact (event_refusal_prefix_control 22 (Nat.le_refl 22)).2.1
+
+/-- The same annotated execution's zero horizon has no terminal snapshot,
+because it actually times out, not because it is classified as divergence. -/
+theorem event_segmentPrefix_zero :
+    (AnnotationInputProposal.segmentPrefix
+      (AnnotationInputProposal.execute eventThenRefusal eventInput 0)).final = none :=
+  (AnnotationInputProposal.segmentPrefix_none_iff _).mpr event_refusal_zero_timeout.1
+
+open Source.SemanticsExamples in
+/-- Actual unknown-calldata stuck remains a full terminal ordinary snapshot;
+it is neither dropped like timeout nor relabeled as assumption refusal. -/
+theorem calldata_stuck_segmentPrefix (n : Nat) :
+    (AnnotationInputProposal.segmentPrefix (AnnotationInputProposal.execute
+      (LoopExhaustionReference.Program.ofSource calldataSource) calldataInput (n + 3))).final =
+      some (.error (.inl (.stuck "unsupported calldata observation")), (.nil, s0)) := by
+  apply (AnnotationInputProposal.segmentPrefix_final_iff _ _).mpr
+  unfold AnnotationInputProposal.execute
+  rw [LoopExhaustionReference.execute_ofSource, (calldata_knowledge_control n).1]
+  constructor
+  · intro impossible
+    cases impossible
+  · rfl
+
+/-- The actual eventful refusal has stable semantic prefixes but distinct raw
+receipts at every greater horizon. Dropping the public horizon would therefore
+make the new snapshot reconstruction theorem false. -/
+theorem event_refusal_horizon_control (n : Nat) :
+    AnnotationInputProposal.execute eventThenRefusal eventInput 22 ≠
+      AnnotationInputProposal.execute eventThenRefusal eventInput (23 + n) ∧
+    AnnotationInputProposal.segmentPrefix
+        (AnnotationInputProposal.execute eventThenRefusal eventInput 22) =
+      AnnotationInputProposal.segmentPrefix
+        (AnnotationInputProposal.execute eventThenRefusal eventInput (23 + n)) := by
+  refine ⟨AnnotationInputProposal.execute_refused_ne_of_horizon_ne _ _ _ _ _
+    (event_refusal_prefix_control 22 (Nat.le_refl 22)).1 (by omega), ?_⟩
+  have stable := (event_refusal_prefix_stable (n + 1)).1.symm
+  simpa only [Nat.add_comm n 1, ← Nat.add_assoc] using stable
+
+/-- At the same horizon the completed call/answer/refusal prefix recovers every
+raw result field of any other actual execution, including the refusal fuel. -/
+theorem event_refusal_prefix_recovers (other : AnnotationInputProposal.Env eventThenRefusal)
+    (same : AnnotationInputProposal.segmentPrefix
+        (AnnotationInputProposal.execute eventThenRefusal eventInput 22) =
+      AnnotationInputProposal.segmentPrefix
+        (AnnotationInputProposal.execute eventThenRefusal other 22)) :
+    AnnotationInputProposal.execute eventThenRefusal eventInput 22 =
+      AnnotationInputProposal.execute eventThenRefusal other 22 := by
+  apply (AnnotationInputProposal.execute_segmentPrefix_eq_iff _ _ _ _ ?_).mp same
+  intro timeout
+  obtain ⟨receipt, refused⟩ := (event_refusal_prefix_control 22 (Nat.le_refl 22)).1
+  unfold LoopExhaustionReference.TimedOut at timeout
+  rw [refused] at timeout
+  cases timeout
+
+/-- Timeout is covered by the snapshot theorem itself: its full state is
+retained even though the completed-prefix terminal is absent. -/
+theorem event_timeout_snapshot_recovers (other : AnnotationInputProposal.Env eventThenRefusal)
+    (same : LoopExhaustionReference.snapshot
+        (AnnotationInputProposal.execute eventThenRefusal eventInput 0) =
+      LoopExhaustionReference.snapshot
+        (AnnotationInputProposal.execute eventThenRefusal other 0)) :
+    AnnotationInputProposal.execute eventThenRefusal other 0 =
+      AnnotationInputProposal.execute eventThenRefusal eventInput 0 :=
+  ((AnnotationInputProposal.execute_snapshot_eq_iff _ _ _ _).mp same).symm
+
+
+private def flagPrefixGuards : List (String × Source.RExpr flagSource.env [] .bool) :=
+  [("store", .assign (.state flagDecl (by rfl) rfl) (.conv (.bool true) (.inl rfl))),
+    ("refuse", .bool false)]
+
+/-- The recursive prefix retains the exact decoded body under syntactic erasure,
+even though its actual guards may mutate state or refuse execution. -/
+theorem flag_prefix_recursive_erasure :
+    (AnnotationInputProposal.recursiveGuardPrefix flagPrefixGuards flagSource.items).erase =
+      flagSource.items := AnnotationInputProposal.recursiveGuardPrefix_erase _ _
+
+private def flagPrefixSegment (static : Bool) (n : Nat) :=
+  let e := flagInput static
+  LoopExhaustionReference.run e.glob e.frame n e.nps e.placeholder
+    (AnnotationInputProposal.guardPrefix flagPrefixGuards
+      (.legacy (.nil : Source.RItems flagSource.env [] false .body [] [])))
+    e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown []
+
+open Source.AssumptionV2 in
+private def flagPrefixRecursive (static : Bool) (n : Nat) :=
+  let e := flagInput static
+  ((family e.glob (Program.legacy e.glob.prog) e.plan n).items e.frame e.calldataKnown [] []
+    e.nps none (AnnotationInputProposal.recursiveGuardPrefix flagPrefixGuards
+      (.nil : Source.RItems flagSource.env [] false .body [] [])) e.initial.1).run (.nil, e.initial.2)
+
+open Source.AssumptionV2 in
+private theorem flagPrefix_views (static : Bool) (n : Nat) :
+    (AM.forget (flagPrefixRecursive static n), (flagPrefixRecursive static n).2) =
+      (LoopExhaustionReference.forget (flagPrefixSegment static n), (flagPrefixSegment static n).2) :=
+  AnnotationInputProposal.guardPrefix_recursive_projection
+    (flagInput static).glob (flagInput static).frame n 0 none none true flagPrefixGuards
+    (.nil : Source.RItems flagSource.env [] false .body [] []) .nil
+    (.nil, (flagInput static).initial.2) [] [] [] [] []
+
+open Source.AssumptionV2 in
+/-- Refusal after an actual storage-mutating guard retains that mutation in the
+recursive result. Equality of forget projections alone could not establish it. -/
+theorem flag_prefix_recursive_refusal_state :
+    AM.forget (flagPrefixRecursive false 14) = none ∧
+      ((flagPrefixRecursive false 14).2.2.ex.world.accounts (flagInput false).frame.this).storage.read
+        flagDecl.path = some (.bool true) := by
+  have projection := congrArg Prod.fst (flagPrefix_views false 14)
+  have stateEq := congrArg Prod.snd (flagPrefix_views false 14)
+  constructor
+  · exact projection.trans (by rfl)
+  · change ((flagPrefixRecursive false 14).2.2.ex.world.accounts _).storage.read _ = _
+    rw [show (flagPrefixRecursive false 14).2 = (flagPrefixSegment false 14).2 from stateEq]
+    rfl
+
+open Source.AssumptionV2 in
+/-- Flipping only the actual static frame makes the first guard revert, rather
+than reaching the later false annotation, with the whole initial state kept. -/
+theorem flag_prefix_recursive_static_failure :
+    AM.forget (flagPrefixRecursive true 14) = some (.error (.revert []), (flagInput true).initial) :=
+  (congrArg Prod.fst (flagPrefix_views true 14)).trans (by rfl)
+
+open Source.AssumptionV2 in
+/-- Horizon zero remains ordinary timeout, including its complete initial state. -/
+theorem flag_prefix_recursive_timeout (static : Bool) :
+    AM.forget (flagPrefixRecursive static 0) = some (.error .timeout, (flagInput static).initial) :=
+  (congrArg Prod.fst (flagPrefix_views static 0)).trans (by rfl)
+
+open Source.AssumptionV2 in
+/-- Two accepted guards preserve the actual call/answer continuation and its
+complete ordinary result at the common horizon in both execution models. -/
+theorem event_prefix_recursive_success :
+    AM.forget (((family eventInput.glob (Program.legacy eventInput.glob.prog) eventInput.plan 22).items
+      eventInput.frame true [] [] 0 none
+      (AnnotationInputProposal.recursiveGuardPrefix [("one", .bool true), ("two", .bool true)]
+        eventSource.items) eventInput.initial.1).run (.nil, eventInput.initial.2)) =
+      some (eventInput.result 20) := by
+  have shared := AnnotationInputProposal.guardPrefix_recursive_projection eventInput.glob eventInput.frame
+    22 0 none none true [("one", .bool true), ("two", .bool true)] eventSource.items
+    eventInput.initial.1 (.nil, eventInput.initial.2) [] [] [] [] []
+  exact (congrArg Prod.fst shared).trans (by rfl)
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation

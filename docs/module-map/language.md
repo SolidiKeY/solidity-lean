@@ -242,6 +242,7 @@ commands; it never enters the core import graph.
 | `Syntax/Elab/MeasureV3/Foundation.lean` | Parameterized weighted expression maxima, scope-first body-entry decrease, and preprocessing bounds. |
 | `Syntax/Elab/MeasureV3/Narrow.lean` | Byte-to-narrow composition and additive own-expression bounds, including unchanged quantified invariants and declaring send targets. |
 | `Examples/ElabTotal/MeasureV3.lean` | Synthetic-edge boundary checks: actual block hoisting cannot return the counterexample’s source loop, and actual assignment hoisting cannot manufacture its revert statement. |
+| `Syntax/Elab/MeasureV3/Preprocessing.lean` | Composable weighted-height bounds for function and byte preprocessing, reexported by MeasureV3. |
 | `Correctness/Elab/KnotEdges.lean` | Actual knot block/leaf callback equations and the frozen lowering and assignment-expression directions; no global stability or measure claim. |
 | `Examples/ElabTotal/KnotEdges.lean` | Frozen MeasureV2 callback boundaries over all local/memo states, including the block's actual children, and headline axiom checks. |
 | `Examples/ElabTotal/Stmts.lean` | Checks of the block's two equations (`elabStmtsP_nil`, `elabStmtsP_cons`, now that `elabStmtsP` is the total `elabStmtsPWith` at the knot's `elabStmtP`): a two-statement block unfolded symbolically and through `runFrom`, and a concrete `uint x = 1; x = 2;` run agreeing with its statements run in turn. |
@@ -425,6 +426,10 @@ The comparisons retain the compiler's checks and refusal paths. Named constructi
 | `Examples/ElabTotal/HoistBranchCongruence.lean` | Guarded statement producers check the generated boolean and conditional bodies. |
 
 `hoistWith_shortCircuit_agree` exposes the left operand and the guarded assignment of the right operand. `hoistWith_conditional_agree` exposes the condition, both branch probes and the exact generated statement-list forms. The effectful reference path uses separate callbacks for the destination declaration and the branch copies. Both lemmas retain the successful condition or operand run at the generated sites. The Hoist stability proof still needs the actual V3 decrease at every reached callback.
+| `Correctness/Elab/KnotStable/HoistDecodeConditional.lean` | Conditional cut agreement for the unchanged ABI decoder producers. |
+| `Examples/ElabTotal/HoistDecodeConditional.lean` | Controls exercise actual decoder producers, with observable state and memo changes. |
+| `Correctness/Elab/KnotStable/HoistHashConditional.lean` | Conditional cut agreement for the hash pipeline. |
+| `Examples/ElabTotal/HoistHashConditional.lean` | Controls for conditional hash byte capture, including arbitrary incoming state and memo and the failure when its strict decrease is omitted. |
 | `Correctness/Elab/HoistPowerCongruence.lean` | Callback agreement for the unsigned power rewrite and its ordinary binary fallback. |
 | `Examples/ElabTotal/HoistPowerCongruence.lean` | A statement producer that refuses the wrong loop count checks the generated body. |
 
@@ -495,6 +500,8 @@ The Stmt stability proof can apply `elabStmt1ClosedWith_agree_of_sites` to an ou
 | `Examples/ElabTotal/NarrowBounds.lean` | Signed and unsigned producer checks, duplicated full-width division, nested named arguments, refusal boundaries, and intentionally opaque traversal forms. |
 | `Syntax/Elab/NarrowPreprocessingTraversal.lean` | Uniform weighted-height bounds for successful narrow node rewrites and the actual bottom-up `narrowPure` traversal. |
 | `Examples/ElabTotal/NarrowPreprocessingTraversal.lean` | The full-width signed-division expansion and its traversal as a call argument. |
+| `Correctness/Elab/CaptureAtoms.lean` | Capture atoms and successful `forceArg` / paired `eagerArgsWith` capture facts, independent of the statement knot. |
+| `Correctness/Elab/PowerBody.lean` | Guarded power body shape, exact loop count and height equation, and height bound from successful operand capture in either evaluation order. |
 | `Syntax/Elab/StatementPreprocessingControl.lean` | `bytesStmt` preserves nested statements, loop count, and callee-side control weight, including when its last pass inserts an implicit byte conversion. |
 | `Examples/ElabTotal/StatementPreprocessingControl.lean` | Fixed-byte assignment widening and the unchanged initializer and body of a `for` loop. |
 | `Correctness/Elab/StmtClosureFallback.lean` | Run-level agreement for the closed statement arm when neither direct slice rewrite applies, using the existing statement callback sites. |

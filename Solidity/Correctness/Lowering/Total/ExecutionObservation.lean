@@ -1168,4 +1168,283 @@ theorem execute_events_mono (a : Input) (e : Env a) (n m : Nat) (le : n ≤ m) :
     exact ih.trans (segment_events_step e.glob e.frame (n + d) e.nps e.placeholder a.items
       e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown [])
 
+/-- The existing semantic snapshot retains ordinary results and complete states;
+refusal fuel/proof remain available in the separate raw execution result. -/
+abbrev SegmentSnapshot (E : Source.Env) (Γ Δ : Source.RCtx) :=
+  Except (Source.Halt ⊕ LoopExhaustionReference.RefusalState E) (Source.Out E.layout Γ Δ) ×
+    (Source.Locals E.layout [] × Source.St E)
+
+/-- Snapshot normalization preserves precisely the finite-timeout classification. -/
+theorem snapshot_timeout_iff {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ) :
+    (LoopExhaustionReference.snapshot r).1 = .error (.inl .timeout) ↔
+      LoopExhaustionReference.TimedOut r := by
+  rcases r with ⟨result, state⟩
+  cases result with
+  | ok out => simp [LoopExhaustionReference.snapshot, LoopExhaustionReference.TimedOut]
+  | error why => cases why <;> simp [LoopExhaustionReference.snapshot, LoopExhaustionReference.TimedOut]
+
+/-- Every actual event plus the complete non-timeout semantic snapshot. Raw
+results still retain timeout state and refusal fuel/proof; this auxiliary prefix
+is not itself a lossless raw-result encoding or a selected adapter policy. -/
+noncomputable def segmentPrefix {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ) :
+    Roadmap.Prefix Roadmap.Event (SegmentSnapshot E Γ Δ) := by
+  classical
+  let observed := LoopExhaustionReference.snapshot r
+  exact ⟨observed.2.2.events,
+    if observed.1 = .error (.inl .timeout) then none else some observed⟩
+
+/-- All actual ordered events survive, even when the horizon times out. -/
+theorem segmentPrefix_events {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ) :
+    (segmentPrefix r).events = r.2.2.events := rfl
+
+/-- An absent terminal means exactly this finite timeout, not divergence. -/
+theorem segmentPrefix_none_iff {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ) :
+    (segmentPrefix r).final = none ↔ LoopExhaustionReference.TimedOut r := by
+  classical
+  simp [segmentPrefix, snapshot_timeout_iff]
+
+/-- Every other outcome retains the entire semantic snapshot: ordinary failures,
+all successful exits and the complete fuel-independent refusal record. -/
+theorem segmentPrefix_final_iff {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ)
+    (observed : SegmentSnapshot E Γ Δ) :
+    (segmentPrefix r).final = some observed ↔
+      ¬ LoopExhaustionReference.TimedOut r ∧ LoopExhaustionReference.snapshot r = observed := by
+  classical
+  simp only [segmentPrefix]
+  split <;> simp_all [snapshot_timeout_iff]
+
+/-- Actual assumption refusal, and only refusal, supplies this terminal branch. -/
+theorem segmentPrefix_refusal_iff {E Γ Δ} (r : LoopExhaustionReference.Result E Γ Δ) :
+    (∃ receipt, (segmentPrefix r).final = some (.error (.inr receipt), r.2)) ↔
+      LoopExhaustionReference.Exhausted r := by
+  classical
+  rcases r with ⟨result, state⟩
+  cases result with
+  | ok out => simp [segmentPrefix, LoopExhaustionReference.snapshot, LoopExhaustionReference.Exhausted]
+  | error why =>
+    cases why <;> simp [segmentPrefix, LoopExhaustionReference.snapshot, LoopExhaustionReference.Exhausted]
+
+/-- Equal semantic snapshots determine equal prefixes without equating raw
+refusal receipts, whose evaluator horizon and proof can differ. -/
+theorem segmentPrefix_eq_of_snapshot_eq {E Γ Δ} {a b : LoopExhaustionReference.Result E Γ Δ}
+    (same : LoopExhaustionReference.snapshot a = LoopExhaustionReference.snapshot b) :
+    segmentPrefix a = segmentPrefix b := by
+  unfold segmentPrefix
+  rw [same]
+
+/-- The actual annotated family is consistent under event-prefix extension and
+stable terminal snapshots, for every Input and every complete Env. -/
+theorem segmentPrefix_consistent (a : Input) (e : Env a) :
+    Roadmap.Prefixes.Consistent (fun n => segmentPrefix (execute a e n)) := by
+  intro n m le
+  refine ⟨execute_events_mono a e n m le, ?_⟩
+  rcases LoopExhaustionReference.run_below e.glob e.frame n m e.nps e.placeholder a.items
+      e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown [] le with timeout | same
+  · exact Or.inl ((segmentPrefix_none_iff _).mpr timeout)
+  · exact Or.inr (segmentPrefix_eq_of_snapshot_eq same.symm)
+
+/-- The actual public horizon and structural refusal path determine the guard
+fuel. This is derived from execution, for every runtime input and annotation. -/
+theorem execute_refusal_horizon (a : Input) (e : Env a) (n : Nat)
+    (receipt : LoopExhaustionReference.Refusal a.env)
+    (finalState : Source.Locals a.env.layout [] × Source.St a.env)
+    (refused : execute a e n = (.error (.refused receipt), finalState)) :
+    receipt.horizon + receipt.origin.path.length + 1 = n := by
+  obtain ⟨trail, origin, fuel⟩ :=
+    ((execute_refusal_iff_segmentTrace a e n receipt finalState).mp refused).path_fuel
+  simp only [List.nil_append] at origin
+  rw [origin]
+  exact fuel
+
+private theorem snapshot_eq_of_fuel {E Γ Δ} (n : Nat)
+    (a b : LoopExhaustionReference.Result E Γ Δ)
+    (fuelA : ∀ q state, a = (.error (.refused q), state) →
+      q.horizon + q.origin.path.length + 1 = n)
+    (fuelB : ∀ q state, b = (.error (.refused q), state) →
+      q.horizon + q.origin.path.length + 1 = n)
+    (same : LoopExhaustionReference.snapshot a = LoopExhaustionReference.snapshot b) : a = b := by
+  rcases a with ⟨a, sa⟩
+  rcases b with ⟨b, sb⟩
+  cases a with
+  | ok x =>
+    cases b with
+    | ok y => simpa only [LoopExhaustionReference.snapshot, Prod.mk.injEq, Except.ok.injEq] using same
+    | error why => cases why <;> cases same
+  | error why =>
+    cases why with
+    | source why =>
+      cases b with
+      | ok _ => cases same
+      | error other =>
+        cases other with
+        | source other =>
+          simpa only [LoopExhaustionReference.snapshot, Prod.mk.injEq,
+            Except.error.injEq, Sum.inl.injEq, LoopExhaustionReference.Halt.source.injEq] using same
+        | refused _ => cases same
+    | refused qa =>
+      cases b with
+      | ok _ => cases same
+      | error other =>
+        cases other with
+        | source _ => cases same
+        | refused qb =>
+          have fa := fuelA qa sa rfl
+          have fb := fuelB qb sb rfl
+          cases qa
+          cases qb
+          simp only [LoopExhaustionReference.snapshot, Prod.mk.injEq,
+            Except.error.injEq, Sum.inr.injEq] at same
+          obtain ⟨same, rfl⟩ := same
+          cases same
+          simp only at fa fb
+          have fuel : _ := Nat.add_right_cancel (Nat.add_right_cancel (fa.trans fb.symm))
+          cases fuel
+          rfl
+
+/-- At a fixed public horizon the semantic snapshot is lossless on actual
+executions, even for refusal receipts. No admission or matching premise is
+needed; equality at different horizons is deliberately not asserted. -/
+theorem execute_snapshot_eq_iff (a : Input) (e f : Env a) (n : Nat) :
+    LoopExhaustionReference.snapshot (execute a e n) =
+      LoopExhaustionReference.snapshot (execute a f n) ↔ execute a e n = execute a f n := by
+  constructor
+  · exact snapshot_eq_of_fuel n _ _ (execute_refusal_horizon a e n)
+      (execute_refusal_horizon a f n)
+  · exact congrArg LoopExhaustionReference.snapshot
+
+/-- A completed prefix at a fixed horizon recovers the complete actual result
+from another execution of the same annotated input. Finite timeout is excluded
+because the prefix intentionally omits its terminal state. -/
+theorem execute_segmentPrefix_eq_iff (a : Input) (e f : Env a) (n : Nat)
+    (done : ¬ LoopExhaustionReference.TimedOut (execute a e n)) :
+    segmentPrefix (execute a e n) = segmentPrefix (execute a f n) ↔
+      execute a e n = execute a f n := by
+  constructor
+  · intro same
+    have terminal := (segmentPrefix_final_iff _ _).mpr ⟨done, rfl⟩
+    rw [same] at terminal
+    exact (execute_snapshot_eq_iff a e f n).mp
+      ((segmentPrefix_final_iff _ _).mp terminal).2.symm
+  · exact congrArg segmentPrefix
+
+/-- Actual refusals at distinct public horizons cannot have identical raw
+receipts: the stored guard fuel is fixed by that horizon and the same path.
+Semantic snapshots may nevertheless be equal, as stability requires. -/
+theorem execute_refused_ne_of_horizon_ne (a : Input) (e f : Env a) (n m : Nat)
+    (refused : LoopExhaustionReference.Exhausted (execute a e n)) (different : n ≠ m) :
+    execute a e n ≠ execute a f m := by
+  intro same
+  obtain ⟨receipt, found⟩ := refused
+  have raw : execute a e n = (.error (.refused receipt), (execute a e n).2) :=
+    Prod.ext found rfl
+  have left := execute_refusal_horizon a e n receipt _ raw
+  have right := execute_refusal_horizon a f m receipt _ (same.symm.trans raw)
+  exact different (left.symm.trans right)
+
+open Source.AssumptionV2 in
+/-- The closed recursive family evaluates an actual guard exactly as the segment
+reference when every looked-up body retains its legacy annotation. No callback
+matching hypothesis is assumed. -/
+theorem recursive_guard_legacy {E Γ} (G : Source.Glob E) (F : Source.Fr) (n : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (path : List Nat) (calls : List Source.Decl) (guard : Source.RExpr E Γ .bool) :
+    ((family G (Program.legacy G.prog) plan n).blockCalls known).boolean F path calls guard =
+      AM.lift (LoopExhaustionReference.guardRun G F n guard plan known) := by
+  have expression := (family_legacy G (Program.legacy G.prog)
+    (Program.unannotated_legacy G.prog) plan n).expression F known path calls guard
+  simp only [BlockCalls.boolean, Family.blockCalls, expression,
+    LoopExhaustionReference.guardRun, AM.lift_bind]
+  have pure_eq (v : Source.Val E.layout .bool) :
+      (match v with | .bool b => (pure b : AM E Γ Bool)) =
+        AM.lift (match v with | .bool b => (pure b : Source.EM E Γ Bool)) := by
+    cases v with
+    | bool b => rfl
+    | memRef h _ => cases h
+    | storRef h _ => cases h
+    | cdRef h _ _ => cases h
+  apply congrArg (Bind.bind (AM.lift (Source.evalE G F n guard plan known)))
+  funext value
+  apply congrArg (Bind.bind (AM.lift (Source.getV value)))
+  funext value
+  exact pure_eq value
+
+/-- The corresponding ordered recursive item annotations. This construction
+retains every guard and uses the recursive interpreter's own path convention. -/
+def recursiveGuardPrefix {E R M k Γ Δ}
+    (guards : List (String × Source.RExpr E Γ .bool)) (rest : Source.RItems E R M k Γ Δ) :
+    Source.AssumptionV2.Items E R M k Γ Δ :=
+  guards.foldr (fun entry tail => .assume ⟨entry.1, entry.2⟩ tail) (.legacy rest)
+
+/-- Translation keeps the complete original Source syntax under erasure. -/
+theorem recursiveGuardPrefix_erase {E R M k Γ Δ}
+    (guards : List (String × Source.RExpr E Γ .bool)) (rest : Source.RItems E R M k Γ Δ) :
+    (recursiveGuardPrefix guards rest).erase = rest := by
+  induction guards with
+  | nil => rfl
+  | cons entry guards ih => exact ih
+
+open Source.AssumptionV2 in
+/-- Same-horizon interoperability on the shared prefix language preserves every
+ordinary result and the complete outer post-state, including refusal state.
+Refusal receipt identity and the different path conventions are not projected
+into this statement; their correspondence is a separate obligation. -/
+theorem guardPrefix_recursive_projection {E R M k Γ Δ} (G : Source.Glob E)
+    (F : Source.Fr) (n nps : Nat) (ph : Option (Source.Ph E))
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool)
+    (guards : List (String × Source.RExpr E Γ .bool)) (rest : Source.RItems E R M k Γ Δ)
+    (locals : Source.Locals E.layout Γ) (state : Source.Locals E.layout [] × Source.St E)
+    (recursivePath segmentPath bodyPath modsPath : List Nat) (calls : List Source.Decl) :
+    let recursive := ((family G (Program.legacy G.prog) plan n).items F known recursivePath calls nps
+      (ph.map (fun p => Continuation.ofSource p bodyPath modsPath calls))
+      (recursiveGuardPrefix guards rest) locals).run state
+    let segment := LoopExhaustionReference.run G F n nps ph
+      (guardPrefix guards (.legacy rest)) locals state plan known segmentPath
+    (AM.forget recursive, recursive.2) = (LoopExhaustionReference.forget segment, segment.2) := by
+  induction guards generalizing n locals state recursivePath segmentPath with
+  | nil =>
+    dsimp only [recursiveGuardPrefix, guardPrefix, List.foldr_nil]
+    rw [family_items_legacy_run]
+    cases h : (Source.execItems G F n nps ph rest locals plan known).run state with
+    | mk result after =>
+      cases result <;> simp only [LoopExhaustionReference.run, h, AM.inject, AM.forget,
+        LoopExhaustionReference.inject, LoopExhaustionReference.liftResult, LoopExhaustionReference.forget]
+  | cons entry guards ih =>
+    cases n with
+    | zero => rfl
+    | succ n =>
+      simp only [recursiveGuardPrefix, guardPrefix, List.foldr_cons, family, Family.successor,
+        ItemsStep.run, Family.itemsCalls]
+      simp only [AM.run_bind]
+      dsimp only [AM.sub, AM.check, ExceptT.run, ExceptT.mk, Site.guard]
+      simp only [recursive_guard_legacy]
+      dsimp only [AM.lift, ExceptT.mk, AM.inject]
+      cases observed : (LoopExhaustionReference.guardRun G F n entry.2 plan known).run
+        (locals, state.2) with
+      | mk result after =>
+        rcases after with ⟨next, finalState⟩
+        cases result with
+        | error why =>
+          have rule := LoopExhaustionReference.assume_failure G F n nps ph entry.1 entry.2
+            (guardPrefix guards (.legacy rest)) locals state plan known segmentPath why
+            (next, finalState) observed
+          dsimp only [guardPrefix] at rule
+          rw [rule]
+          rfl
+        | ok accepted =>
+          cases accepted with
+          | false =>
+            have rule := LoopExhaustionReference.assume_false G F n nps ph entry.1 entry.2
+              (guardPrefix guards (.legacy rest)) locals state plan known segmentPath
+              (next, finalState) observed
+            dsimp only [guardPrefix] at rule
+            rw [rule]
+            rfl
+          | true =>
+            have rule := LoopExhaustionReference.assume_true G F n nps ph entry.1 entry.2
+              (guardPrefix guards (.legacy rest)) locals state plan known segmentPath
+              (next, finalState) observed
+            dsimp only [guardPrefix] at rule
+            rw [rule]
+            exact ih n next (state.1, finalState) (recursivePath ++ [1]) (segmentPath ++ [0])
+
 end Solidity.Correctness.Lowering.Total.AnnotationInputProposal

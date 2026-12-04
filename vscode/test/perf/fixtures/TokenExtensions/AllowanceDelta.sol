@@ -36,3 +36,10 @@ contract AllowanceDelta {
     return true;
   }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract AllowanceDeltaEditorLiterals is AllowanceDelta {
+  function increaseOneForEditor(address spender) external returns (bool) {
+    return increaseAllowance(spender, 1);
+  }
+}

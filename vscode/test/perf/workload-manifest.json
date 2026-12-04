@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "corpusRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+  "fragments": [
+    {
+      "family": "Root",
+      "path": "workload-corpus/Root.json",
+      "sha256": "027105463fe4778d761acf97e164955fa16c6a6a12e60a71097411fb7ce7b459"
+    },
+    {
+      "family": "SolcVerify",
+      "path": "workload-corpus/SolcVerify.json",
+      "sha256": "21b2443f5c18a840c43db14070f271fc2842a4f045822909cb191d7a1a8ec3a1"
+    },
+    {
+      "family": "SolkeyMisc",
+      "path": "workload-corpus/SolkeyMisc.json",
+      "sha256": "6cc927f1c3ce368f1a7af624a7a273550c1ce6a80b09363477c028c64bbba800"
+    },
+    {
+      "family": "SolkeyOz",
+      "path": "workload-corpus/SolkeyOz.json",
+      "sha256": "2c6c047c4f87c89683a5008e7a241d2153f6b6f064bc1a5dce27c46a0ba31ccb"
+    },
+    {
+      "family": "Swc",
+      "path": "workload-corpus/Swc.json",
+      "sha256": "acb349ed7f92d142bca47bc3886a4b414b996cbf799a05626d38ac2ec863b466"
+    },
+    {
+      "family": "TokenExtensions",
+      "path": "workload-corpus/TokenExtensions.json",
+      "sha256": "899b4036db1c32008afc2be279ab13afece035e4ed25be92b587ba7340a2b257"
+    },
+    {
+      "family": "Tokens",
+      "path": "workload-corpus/Tokens.json",
+      "sha256": "e7d371094ce4114c5e5a810eb66c2a2a757440795e9c1250b86c0347f25bc84b"
+    }
+  ]
+}
