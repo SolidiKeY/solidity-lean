@@ -29,14 +29,10 @@ private theorem preflight {Γ : RCtx} {α : Type} (plan : FailureExecution.Runti
       (EventApprox.lift (Solidity.Source.Approx.refl (FailureExecution.check_grow _)))
       (fun _ => h)
 
-private theorem liftGrow {Γ : RCtx} {α : Type} {action : Solidity.Source.EM E Γ α}
-    (h : Solidity.Source.Grow action) : EventApprox (AM.lift action) (AM.lift action) :=
-  EventApprox.lift (Solidity.Source.Approx.refl h)
-
 local macro "runtime_fixed" : tactic => `(tactic| first
   | (with_reducible exact pure _)
   | (with_reducible exact halt _)
-  | (with_reducible apply liftGrow; exact FailureExecution.emit_plan_grow _ _)
+  | (with_reducible exact EventApprox.lift (Solidity.Source.Approx.refl (FailureExecution.emit_plan_grow _ _)))
   | (with_reducible apply liftConst
      const_go [instanceAt_const, mark_const, credit_const, debit_const, rollbackTo_const,
        readAt_const, decodeArgs_const]
