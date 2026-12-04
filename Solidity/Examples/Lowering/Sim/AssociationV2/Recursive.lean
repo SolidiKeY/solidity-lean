@@ -187,4 +187,14 @@ separately; caller success, association and Coverage remain open. -/
       decide (st = ([], 7)) && memo.starts == callerMemo.starts && memo.bodies.isEmpty
   | _ => false
 
+/-- A nonzero child counter replaces a different caller counter, while an
+arbitrary caller memo and locals survive. This is a helper-level kernel control. -/
+example (hk : Solidity.Goals.elabKernelTotal) (outer sc : ElabScope)
+    (locals : ECtx) (memo : CallMemo) :
+    let input := emptyChildInput modifiedC "f" outer modifiedC.funs true 3 7
+    checkFirstRecursiveFrame (elabRec modifiedC ()).elabStmtsP input sc (locals, 11) memo =
+      .ok (((recursiveFrameThunk (elabRec modifiedC ()).elabStmtsP input,
+        ⟨[], ([], 7), {}, ⟨[], Prog.nil⟩⟩), (locals, 7)), memo) :=
+  empty_child_checked hk modifiedC "f" outer sc modifiedC.funs true 3 7 (locals, 11) memo
+
 end Solidity.Examples.Lowering.Sim.AssociationV2.Recursive
