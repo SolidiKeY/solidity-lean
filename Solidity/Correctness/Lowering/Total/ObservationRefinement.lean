@@ -33,6 +33,13 @@ theorem prefix_le_of_forget {a b : Prefix Event Outcome} (ordinary : (forget a).
       cases b
       congr
 
+/-- Dropping an exhausted terminal preserves the finite-prefix order. -/
+theorem forget_preserves_prefix {a b : Prefix Event Outcome} (h : a.Le b) :
+    (forget a).Le (forget b) :=
+  ⟨h.1, h.2.elim
+    (fun noFinal => .inl (by simp [forget, noFinal]))
+    (fun same => .inr (congrArg forget same))⟩
+
 section
 
 variable {SE TE : Type} {SR : SE → Type} {TR : TE → Type}
@@ -84,6 +91,35 @@ def CoupledRefinement.ofExhaustion (legacy : PassCorrect sl.behaviour tl.behavio
         rw [targetProject, sourceProject]
         exact observed
   }
+  need_eq := fun _ _ => rfl
+
+/-- With exact projections, the rich certificate also proves the legacy
+refinement with the same environment abstraction and forward resource map. -/
+def CoupledRefinement.ofRich (abs : TE → SE)
+    (rich : Cert (comparison sl tl sr tr abs))
+    (sourceProject : ∀ e n, forget (sourcePrefix e n) = sl.observe e n (se e))
+    (targetProject : ∀ e n, forget (targetPrefix e n) = tl.observe e n (te e)) :
+    CoupledRefinement sl tl sr tr where
+  legacy := {
+    envAbs := abs
+    envSound := rich.envSound
+    envOnto := rich.envOnto
+    need := rich.need () trivial
+    need_ok := fun e n allowed ready =>
+      let ⟨admissible, forward, guard, observed⟩ :=
+        rich.need_ok () trivial e n allowed ready.1 ready.2.1 ready.2.2
+      ⟨⟨admissible, forward, guard⟩,
+        by simpa only [Policy.language, comparison, ObservationPolicy.behaviour,
+            sourceProject, targetProject] using
+          forget_preserves_prefix observed⟩
+    back := fun e n allowed admissible guard =>
+      (rich.back () trivial e n allowed admissible guard).imp fun m h =>
+        ⟨h.1, h.2.1,
+          by simpa only [Policy.language, comparison, ObservationPolicy.behaviour,
+            sourceProject, targetProject] using
+            forget_preserves_prefix h.2.2⟩
+  }
+  rich := rich
   need_eq := fun _ _ => rfl
 
 end

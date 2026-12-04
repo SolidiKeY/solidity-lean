@@ -1,0 +1,21 @@
+{
+  "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (int152) { int152 a = int152(-2854495385411919762116571938898990272765493248); int152 b = int152(0); unchecked { a /= int152(-1); } return a; } }",
+  "function": "run()",
+  "args": [],
+  "lean": {
+    "status": "observed",
+    "failed": true,
+    "returnData": "0x4e487b710000000000000000000000000000000000000000000000000000000000000011"
+  },
+  "reference": {
+    "status": "observed",
+    "failed": false,
+    "returnData": "0xffffffffffffffffffffffffff80000000000000000000000000000000000000"
+  },
+  "note": "Triage: our model wrong (outcome differs). Inside unchecked, signed compound division a /= b with a the type minimum and b = -1 fails in the model with Panic(0x11); solc 0.8.38 wraps and returns the minimum. The plain form a = a / b in unchecked agrees, as do checked /= (both Panic(0x11)) and unchecked *=, %=, +=, -=; observed at int8, int152 and int256, for the whole-body block and for a single unchecked statement. The initializer is the type minimum, so the operand type cannot be narrowed; fixed point: statement deletion, unchecked removal, narrower operand types and strictly smaller literal reductions; any mismatch cause",
+  "family": "arithmetic",
+  "variant": {
+    "viaIR": false,
+    "optimizer": false
+  }
+}
