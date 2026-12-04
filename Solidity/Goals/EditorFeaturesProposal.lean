@@ -92,19 +92,23 @@ structure Samples where
   raw : List Duration
   p50 : Duration
   p95 : Duration
+  reportedSamples : Nat
+  budgetMs : Nat
   deriving Repr
 
 /-- Decode each supplied raw/summary number without rounding. The run relation
 must still bind every supplied bit pattern to its actual recorded observation. -/
-def samplesFromBinary64 (raw : List UInt64) (p50 p95 : UInt64) : Samples :=
-  ⟨raw.map decodeBinary64, decodeBinary64 p50, decodeBinary64 p95⟩
+def samplesFromBinary64 (raw : List UInt64) (p50 p95 : UInt64)
+    (reportedSamples budgetMs : Nat) : Samples :=
+  ⟨raw.map decodeBinary64, decodeBinary64 p50, decodeBinary64 p95, reportedSamples, budgetMs⟩
 
 /-- Exact twenty-sample nearest-rank accounting, indices 9 and 18 (zero based).
 An empty/default sample cannot pass, since length and validity are checked.
-The summaries must match raw data exactly, including their ordering. -/
+Reported count and budget cannot be overridden; summaries must match raw data exactly. -/
 def checkSamples (f : Feature) (s : Samples) : Bool :=
   let sorted := s.raw.mergeSort durationLE
-  decide (s.raw.length = 20) && s.raw.all validDuration &&
+  decide (s.raw.length = 20) && decide (s.reportedSamples = s.raw.length) &&
+    decide (s.budgetMs = p95Limit f) && s.raw.all validDuration &&
     validDuration s.p50 && validDuration s.p95 &&
     sameDuration s.p50 (sorted[9]?.getD .nan) &&
     sameDuration s.p95 (sorted[18]?.getD .nan) &&
