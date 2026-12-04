@@ -101,6 +101,12 @@ private def slot : Syn .expr := .index (.ident "dst") (.some (.lit (.bool true))
 private def slotDest (τ σ : STy) : LVal (localCtx (.mapping .bool τ) σ) slot τ :=
   .indexMapping (.loc rfl rfl) (.bool true) rfl
 
+/-- `dst = src`: actual incompatible children have no conversion or copy route. -/
+example : Typed.inferN 2 (localCtx (.bytes .storage) .bool)
+    (.assign .assign (.ident "dst") (.ident "src")) = none :=
+  inferN_copy_unavailable (l := dest _ _) (d := source _ _) (n := 1)
+    rfl rfl rfl rfl
+
 /-- `dst[true] = src`: a mapping-selected storage place accepts a memory copy. -/
 example : Typed.inferN 3 (localCtx (.mapping .bool (.bytes .storage)) (.bytes .memory))
     (.assign .assign slot (.ident "src")) =
