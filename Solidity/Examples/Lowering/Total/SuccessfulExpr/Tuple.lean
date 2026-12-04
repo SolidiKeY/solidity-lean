@@ -83,6 +83,10 @@ example (bs : List Nat) : ∃ d,
 example : Calls.expr T R (.tuple []) = none := decode_empty_refused
 example (e : RawExpr) : Calls.expr T R (.tuple [e]) = none := decode_singleton_refused e
 
+-- Component decoding preserves refusal at both the head and a later slot.
+example : Calls.components T R [.tuple []] = none := rfl
+example : Calls.components T R [.bool true, .tuple []] = none := rfl
+
 variable (C : Contract) [FreshNames]
 -- Actual successful producer callbacks supply component spelling.
 example : ElabControlProof.Obs

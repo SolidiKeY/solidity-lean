@@ -52,8 +52,7 @@ theorem result_zero (a : Scalar.Word) : result a 0 = maxMinusOne :=
 
 theorem target_zero (a : Scalar.Word) (caller : Stack) :
     run code ([a,0] ++ caller) = some (maxMinusOne :: ([a,0] ++ caller)) :=
-  (target_run a 0 caller).trans
-    (congrArg (fun value : Scalar.Word => some (value :: ([a,0] ++ caller))) (result_zero a))
+  by simpa only [result_zero] using target_run a 0 caller
 
 theorem trace (h : Int) : heightTrace code h = [h,h+1,h+2,h+1,h+2,h+3,h+2,h+1,h+1] :=
   (show heightTrace code h = (heightTrace code 0).map (fun offset => offset+h) from by
