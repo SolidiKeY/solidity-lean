@@ -243,15 +243,26 @@ private theorem hashIndex_run (rc : ElabRec C) (base index : RawExpr) :
         let (Q, index) ← rc.hoist index
         pure (P ++ Pc ++ Q, .index base' index)
       else pure (P, .index base index)) := by
-  have hfold : (liftM (RawExpr.index base index).foldConst : ElabM RawExpr) =
-      pure (.index base index) := rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
+  change (do
+    let (P, e) ← rc.hoist base
+    if index.hasIncDec then
+      let ec ← ctx
+      let rebinds := index.any fun
+        | .assign target _ => storageMappingAlias? C ec target
+        | _ => false
+      let (Pc, e) ← if storageMappingAlias? C ec e && rebinds then forceArg C e
+        else captureExpr C e
+      let (Q, k) ← rc.hoist index
+      pure (P ++ Pc ++ Q, .index e k)
+    else if powerDataNeeded C (← read) (← ctx) index then
+      let (Pc, e) ← captureExpr C e
+      let (Q, k) ← rc.hoist index
+      pure (P ++ Pc ++ Q, .index e k)
+    else if index.hasIdxLen || index.hasCast || hasNarrow C (← ctx) index then
+      let (Q, k) ← rc.hoist index
+      pure (P ++ Q, .index e k)
+    else pure (P, .index e index) : ElabM (SProg C × RawExpr)) = _
   simp only [hashIndexPrefix, bind_assoc, pure_bind, hashBind_ite, ↓reduceIte, List.append_nil]
-  rfl
 
 /-- Exact operational equation used by the index cut proof and its controls. -/
 theorem hashIndexCalls_run
