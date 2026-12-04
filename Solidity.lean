@@ -2226,6 +2226,7 @@ import Solidity.Correctness.Elab.CallExternalDispatch
 import Solidity.Correctness.Elab.CallInternalDispatch
 import Solidity.Correctness.Elab.CallMemoryDispatch
 import Solidity.Correctness.Elab.CallValueCongruence
+import Solidity.Correctness.Elab.CaptureAtoms
 import Solidity.Correctness.Elab.Congruence
 import Solidity.Correctness.Elab.HashCongruence
 import Solidity.Correctness.Elab.HoistArithmeticCongruence
@@ -2251,6 +2252,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 import Solidity.Correctness.Elab.KnotV2
+import Solidity.Correctness.Elab.PowerBody
 import Solidity.Correctness.Elab.StmtClosureCongruence
 import Solidity.Correctness.Elab.StmtClosureFallback
 import Solidity.Correctness.Elab.StmtClosureTry
@@ -2320,6 +2322,7 @@ import Solidity.Correctness.Lowering.Sim.Match
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Occurrence
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Provenance
+import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Recursive
 import Solidity.Correctness.Lowering.Sim.Match.Cases
 import Solidity.Correctness.Lowering.Sim.Match.CasesV2
 import Solidity.Correctness.Lowering.Sim.Match.CompositionV2
@@ -2423,6 +2426,7 @@ import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.ObservationRefinement
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Correctness.Lowering.Total.PrefixProjection
@@ -4053,11 +4057,13 @@ import Solidity.Source.AssumptionV2.AggregateTraversal
 import Solidity.Source.AssumptionV2.DispatchTraversal
 import Solidity.Source.AssumptionV2.EventApproximation
 import Solidity.Source.AssumptionV2.EventApproximation.Callbacks
+import Solidity.Source.AssumptionV2.EventApproximation.Runtime
 import Solidity.Source.AssumptionV2.Execution
 import Solidity.Source.AssumptionV2.ExpressionTraversal
 import Solidity.Source.AssumptionV2.LoopTraversal
 import Solidity.Source.AssumptionV2.ModifierTraversal
 import Solidity.Source.AssumptionV2.Provenance
+import Solidity.Source.AssumptionV2.Reachability
 import Solidity.Source.AssumptionV2.Recursive
 import Solidity.Source.AssumptionV2.Stability
 import Solidity.Source.AssumptionV2.StatementTraversal
@@ -4262,6 +4268,7 @@ import Solidity.Syntax.Elab.MeasureV2
 import Solidity.Syntax.Elab.MeasureV3
 import Solidity.Syntax.Elab.MeasureV3.Foundation
 import Solidity.Syntax.Elab.MeasureV3.Narrow
+import Solidity.Syntax.Elab.MeasureV3.Preprocessing
 import Solidity.Syntax.Elab.NarrowBounds
 import Solidity.Syntax.Elab.NarrowPreprocessingHeight
 import Solidity.Syntax.Elab.NarrowPreprocessingTraversal
