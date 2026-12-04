@@ -1,5 +1,7 @@
 import Solidity.Source.AssumptionV2.EventApproximation.Horizon
 
+/-! Typed checks for conditional Source event approximation across horizons. -/
+
 namespace Solidity.Examples.Source.AssumptionV2EventHorizon
 open Solidity.Source Solidity.Source.AssumptionV2
 
