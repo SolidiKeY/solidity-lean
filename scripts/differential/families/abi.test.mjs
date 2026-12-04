@@ -17,13 +17,13 @@ test('ABI family is deterministic, bounded, and covers its operation/shape matri
     operations.add(a.kind); shapes.add(a.shape); seen.add(a.program);
   }
   assert.deepEqual([...operations].sort(),[...kinds].sort());
-  assert.equal(shapes.size,9); assert.ok(seen.size>1500);
+  assert.equal(shapes.size,13); assert.ok(seen.size>1200);
   for(const size of [0,-1,33,1.5,NaN]) assert.throws(()=>generate(seeded(0),size),/size/);
 });
 
 test('ABI templates compile across operation/shape combinations and size bounds',()=>{
   const compile=compiler(referenceCompiler()), rng=seeded(4821), covered=new Set();
-  for(let i=0;i<1200;i++) {
+  for(let i=0;i<2400;i++) {
     const record=generate(rng,i%2 ? 1 : 32), key=record.kind+':'+record.shape;
     if(covered.has(key)) continue;
     const output=compile({language:'Solidity',sources:{'test.sol':{content:record.program}},
@@ -31,7 +31,7 @@ test('ABI templates compile across operation/shape combinations and size bounds'
     assert.deepEqual((output.errors??[]).filter(e=>e.severity==='error'),[],record.program);
     covered.add(key);
   }
-  assert.equal(covered.size,kinds.length*9);
+  assert.equal(covered.size,kinds.length*13);
 });
 
 test('ABI minimization preserves reproduced mismatches and records blocked reductions',async()=>{

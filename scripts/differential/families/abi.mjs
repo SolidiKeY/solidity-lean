@@ -28,7 +28,7 @@ export function generate(rng, size) {
     {type:'address', value:`address(uint160(${uint(160)}))`},
     {type:`bytes${fixed}`, value:`bytes${fixed}(hex"${bytes(fixed)}")`}
   ]);
-  const kind = pick(kinds), shape = rng.int(9), declarations = [], setup = [];
+  const kind = pick(kinds), shape = rng.int(13), declarations = [], setup = [];
   let value;
   if (shape === 0) value = scalar();
   else if (shape === 1 || shape === 2) {
@@ -53,21 +53,36 @@ export function generate(rng, size) {
     setup.push(`uint256[][] memory xs = new uint256[][](2);`, 'xs[0] = new uint256[](0);',
       'xs[1] = new uint256[](1);', `xs[1][0] = uint256(${uint(256)});`);
     value = {type:'uint256[][]',value:'xs',reference:true};
-  } else {
+  } else if (shape === 8) {
     declarations.push('struct S { uint256 n; bytes data; }');
     setup.push('S[] memory xs = new S[](1);', `xs[0] = S(uint256(${uint(256)}), hex"${bytes(pick(lengths))}");`);
     value = {type:'S[]',value:'xs',reference:true};
   }
+  if (shape === 9) {
+    declarations.push('enum E { Zero, One, Two }');
+    value = {type:'E',value:pick(['E.Zero','E.One','E.Two'])};
+  }
+  if (shape === 10) {
+    declarations.push('type U is uint32;');
+    value = {type:'U',value:`U.wrap(uint32(${uint(32)}))`};
+  }
+  if (shape === 11) {
+    declarations.push('function token(uint8 x) external pure returns (uint8) { return x; }');
+    value = {type:'function(uint8) external pure returns (uint8)',value:'Generated(address(0)).token'};
+  }
+  if (shape === 12) value = {type:'Generated',value:`Generated(address(uint160(${uint(160)})))`};
   // Packed encoding forbids structs and nested/dynamic-element arrays in solc.
   if (kind === 'packed' && value.reference && !value.packed && !['bytes','string'].includes(value.type)) value = scalar();
   const location = value.reference ? ' memory' : '';
   setup.push(`${value.type}${location} v = ${value.value};`);
   const parameter = `${value.type}${location} x`;
+  // Solidity's decode type grammar has no external function type syntax.
+  const decodedType = shape === 11 ? 'bytes24' : value.type;
   let expression;
   if (kind === 'encode') expression = 'keccak256(abi.encode(v))';
   if (kind === 'packed') expression = 'keccak256(abi.encodePacked(v))';
   if (kind === 'decode') {
-    setup.push(`${value.type}${location} decoded = abi.decode(abi.encode(v), (${value.type}));`);
+    setup.push(`${decodedType}${location} decoded = abi.decode(abi.encode(v), (${decodedType}));`);
     expression = 'keccak256(abi.encode(decoded))';
   }
   if (kind === 'rawDecode') {
@@ -86,13 +101,14 @@ export function generate(rng, size) {
     expression = 'this.echo(v)';
   }
   if (kind === 'tuple') {
-    setup.push(`(${value.type}${location} decoded, uint256 tag) = abi.decode(abi.encode(v, uint256(${uint(256)})), (${value.type}, uint256));`);
+    setup.push(`(${decodedType}${location} decoded, uint256 tag) = abi.decode(abi.encode(v, uint256(${uint(256)})), (${decodedType}, uint256));`);
     expression = 'keccak256(abi.encode(decoded, tag))';
   }
   if (['selector','signature','call'].includes(kind)) {
     declarations.push(`function echo(${parameter}) external pure returns (uint256) { return uint256(keccak256(abi.encode(x))); }`);
     // Struct selectors need the canonical tuple signature, not the source name.
-    const signatureType = value.type.replace(/S/g, shape === 6 ? '(uint256,bytes,string)' : '(uint256,bytes)');
+    const signatureType = value.type.replace(/S/g, shape === 6 ? '(uint256,bytes,string)' : '(uint256,bytes)')
+      .replace(/^E$/, 'uint8').replace(/^U$/, 'uint32').replace(/^Generated$/, 'address').replace(/^function.*$/, 'function');
     expression = kind === 'selector' ? 'keccak256(abi.encodeWithSelector(this.echo.selector, v))' :
       kind === 'signature' ? `keccak256(abi.encodeWithSignature("echo(${signatureType})", v))` :
       'keccak256(abi.encodeCall(this.echo, (v)))';
