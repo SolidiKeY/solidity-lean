@@ -1,0 +1,1 @@
+| `Theory/GovernanceLeaves/Snapshots.lean` | Generic snapshot-index readback, observation restoration after clearing and restoring a slot, and exact payment debit against an unchanged ledger snapshot, including self-payment. |
