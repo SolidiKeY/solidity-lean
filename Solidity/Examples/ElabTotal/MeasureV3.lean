@@ -1,5 +1,6 @@
 import Solidity.Examples.ElabTotal.MeasureV2
 import Solidity.Syntax.Elab.MeasureV3
+import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 
 /-!
@@ -666,5 +667,129 @@ example :
 #check @ElabV3.fnPure_weighted_height_fresh
 #check @ElabV3.fnPure_statement_call_height_fresh
 #check @ElabV3.errorArgs_observed_height_fresh
+
+/-- The three local passes really succeed on this nested block. Its own
+expression list is empty, while its whole-statement height is positive; the
+composition bound therefore also covers the retained child blocks. -/
+example :
+    let s : RawStmt := .block [.block [.eval [.num 7]]]
+    s.mapExprsM (fnPure C0 []) = .ok s ∧
+      bytesStmt C0 [] s = .ok s ∧
+      s.mapExprsM (narrowPure C0 false []) = .ok s ∧
+      s.exprs = [] ∧ 0 < ElabV2.stmtHeight s ∧
+      ElabV2.stmtHeight s ≤ 2112 * ElabV2.stmtHeight s + 119 := by
+  dsimp only
+  refine ⟨rfl, rfl, rfl, rfl, ?_, ?_⟩
+  · decide
+  · exact ElabV3.fnStmt_bytes_narrow_stmtHeight C0 [] [] [] false
+      _ _ _ _ rfl rfl rfl
+
+/-- The two passes before loop lowering succeed on the documented `forT`.
+The existing actual-lowering equation supplies its output, rather than a
+hypothesis about a substituted callback. The composed decrease is still a
+local V2 fact, not the unfinished all-edge V3 result. -/
+example :
+    forT.mapExprsM (fnPure C0 []) = .ok forT ∧
+      bytesStmt C0 [] forT = .ok forT ∧
+      WellFoundedRelation.rel (ElabV2.rank C0 (.stmt blk) sc0)
+        (ElabV2.rank C0 (.stmt forT) sc0) := by
+  have hf : forT.mapExprsM (fnPure C0 []) = .ok forT := by
+    simp [forT, RawStmt.mapExprsM, RawLoopSpec.mapM]
+    rfl
+  have hb : bytesStmt C0 [] forT = .ok forT := by
+    simp [bytesStmt, forT, RawStmt.mapExprsM, RawLoopSpec.mapM]
+    rfl
+  refine ⟨hf, hb, ?_⟩
+  apply ElabV3.rank_lowered_after_fnStmt_bytes C0 [] [] forT forT forT
+    hf hb rfl none sc0 ([], 0) ([], 0) {} {} [blk] ?_ sc0 sc0 (.inl rfl) blk
+      (List.mem_cons_self)
+  change (((lowerLoops none [.forLoop {} [.eval []] none [] []]).run sc0).run
+    ([], 0)).run {} = .ok (([blk], ([], 0)), {})
+  rw [ElabAgree.lower_for_init_eval]
+  rfl
+
+
+/-- A nonzero weighting for power and slice-copy syntax loses its credit in
+successful raw-slice bounds. This checks an instance of the output theorem,
+not execution of a new slice input or decrease of its emitted prelude. -/
+example (t : String) (b i j : RawExpr) (v : SliceView) (pre : List RawStmt)
+    (h : inlineSliceOpen t (.call "#sliceRaw" [b, i, j]) = .ok (v, pre)) :
+    let w : ElabV3.ExprWeights :=
+      { atom := 0, unary := 0, binary := fun op => if op == .pow then 1 else 0,
+        ternary := 0, assignment := 0, compound := fun op => if op == .pow then 1 else 0,
+        call := fun f => if f == "#sliceCopy" then 1 else 0, named := 0, tuple := 0 }
+    ElabV3.exprPotential w (.binop .pow (.num 2) (.num 3)) = 1 ∧
+      ElabV3.exprPotential w (.call "#sliceCopy" []) = 1 ∧
+      ElabV3.exprPotential w v.off = 0 ∧ ElabV3.exprPotential w v.fin = 0 ∧
+      ElabV3.exprPotential w v.len = 0 := by
+  dsimp only
+  refine ⟨rfl, rfl, ?_⟩
+  exact ElabV3.inlineSliceOpen_raw_potential_zero _ rfl rfl rfl t b i j v pre h
+
+
+/-- The fixed-primitive-row branch includes its nested copy loop in the
+zero-expression-credit result. Fresh names, reached scope, state and memo are
+arbitrary. This remains a successful-run instance, not a strict rank decrease. -/
+example [FreshNames] (t : String) (b lo hi : RawExpr) (v : SliceView)
+    (pre : List RawStmt)
+    (hopen : inlineSliceOpen t (.call "#sliceRaw" [b, lo, hi]) = .ok (v, pre))
+    (p : PrimTy) (n : Nat) (ws : List (String × Nat)) (j r : String)
+    (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (copy : List RawStmt)
+    (hcopy : (((sliceElementCopy (.ref (.fixed (.prim p) n)) ws
+      (.index (.name v.base) (sliceAdd v.off (.name j)))
+      (.index (.name r) (.name j))).run sc).run st).run m = .ok ((copy, st'), m')) :
+    let w : ElabV3.ExprWeights :=
+      { atom := 0, unary := 0, binary := fun op => if op == .pow then 1 else 0,
+        ternary := 0, assignment := 0, compound := fun op => if op == .pow then 1 else 0,
+        call := fun f => if f == "#sliceCopy" then 1 else 0, named := 0, tuple := 0 }
+    ElabV3.exprPotential w (.binop .pow (.num 2) (.num 3)) = 1 ∧
+      ElabV3.exprPotentials w (copy.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) = 0 ∧
+      ElabV3.exprPotential w v.len = 0 := by
+  dsimp only
+  refine ⟨rfl, ?_⟩
+  exact ElabV3.raw_sliceElementCopy_potential_zero _ rfl rfl rfl rfl rfl
+    t b lo hi v pre hopen (.ref (.fixed (.prim p) n)) ws j r sc st st' m m' copy hcopy
+
+
+/-- With three units reserved for slice-copy syntax, every statement in the
+actual generated body has smaller local budget, for either opening form.
+This does not cover the prelude or instantiate a complete knot rank. -/
+example [FreshNames] (t : String) (view : RawExpr) (v : SliceView) (pre : List RawStmt)
+    (hopen : inlineSliceOpen t view = .ok (v, pre))
+    (T : RawTy) (L j r : String) (E : Ty) (ws : List (String × Nat))
+    (sc : ElabScope) (st st' : ECtx × Nat) (m m' : CallMemo) (copy : List RawStmt)
+    (hcopy : (((sliceElementCopy E ws (.index (.name v.base) (sliceAdd v.off (.name j)))
+      (.index (.name r) (.name j))).run sc).run st).run m = .ok ((copy, st'), m'))
+    (s : RawStmt) (hs : s ∈ ElabAgree.sliceCopyBody v T L j r copy) :
+    let w : ElabV3.ExprWeights :=
+      { atom := 0, unary := 0, binary := fun op => if op == .pow then 2 else 0,
+        ternary := 0, assignment := 0, compound := fun op => if op == .pow then 2 else 0,
+        call := fun f => if f == "#sliceCopy" then 3 else 0, named := 0, tuple := 0 }
+    ElabLoopMeasure.stmtCount s +
+      ElabV3.exprPotentials w (s.flatMapDeep RawStmt.exprs) <
+      ElabV3.exprPotential w (.call "#sliceCopy" [view]) := by
+  dsimp only
+  exact ElabV3.sliceCopyBody_member_budget_lt _ rfl rfl rfl rfl rfl (by decide)
+    t view v pre hopen T L j r E ws sc st st' m m' copy hcopy s hs
+
+/-- Binding the concrete bound `2 ** 3` adds no loop and retains at most its
+v2 expression potential, even with positive atom and unary weights. -/
+example (t base sfx : String) :
+    let pre := (ElabSliceOpen.bindBound t base sfx
+      (.binop .pow (.num 2) (.num 3)) #[]).2.toList
+    ElabLoopMeasure.listCount pre = 0 ∧
+      ElabV3.exprPotentials ElabV3.v2Weights
+        (pre.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) ≤ 2 := by
+  simpa [ElabLoopMeasure.listCount, ElabV3.exprPotentials, ElabV3.exprPotential,
+    ElabV3.v2Weights] using ElabV3.bindBound_prelude_budget ElabV3.v2Weights
+      t base sfx (.binop .pow (.num 2) (.num 3)) #[]
+
+/-- The actual checked-power overflow payload carries no potential when
+literal bytes and atoms have zero reserves; this does not bound its loop. -/
+example (w : ElabV3.ExprWeights) (ha : w.atom = 0) (hb : w.call bytesLitName = 0) :
+    ElabV3.exprPotential w (.bytesLit ((Semantics.encodePanic 0x11).map UInt8.toNat)) = 0 := by
+  have h := ElabV3.bytesLit_potential_le w ((Semantics.encodePanic 0x11).map UInt8.toNat)
+  simp only [ha, hb, Nat.zero_add] at h
+  omega
 
 end Solidity.Examples.ElabTotalMeasureV3
