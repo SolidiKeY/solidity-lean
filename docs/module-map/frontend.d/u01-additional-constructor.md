@@ -1,0 +1,2 @@
+| `Frontend/AdditionalConstructorInitializationV1.lean` | Typed snapshot, ghost update and combined extensional postcondition components for the separately approved U01 ERC20 initialization obligation; no source admission or ordinary skip override. |
+| `Examples/Frontend/AdditionalConstructorInitializationV1.lean` | Intrinsic snapshot controls for distinct and aliased strings, unset references and changed source heaps; not a replacement benchmark input or constructor proof. |

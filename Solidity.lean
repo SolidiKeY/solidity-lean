@@ -2752,6 +2752,7 @@ import Solidity.Evm.TryPanicSourceFrame
 import Solidity.Evm.TryPanicSourcePlan
 import Solidity.Finish.Assembly
 import Solidity.FreshNames
+import Solidity.Frontend.AdditionalConstructorInitializationV1
 import Solidity.Frontend.Admission.CanonicalReaderContract
 import Solidity.Frontend.Admission.DeclarationOccurrences
 import Solidity.Frontend.Admission.ElementaryFeatures
