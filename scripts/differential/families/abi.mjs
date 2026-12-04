@@ -7,7 +7,7 @@ export const kinds = Object.freeze(['encode', 'packed', 'decode', 'self',
   'tuple', 'rawDecode', 'selector', 'signature', 'call', 'event']);
 const lengths = [0, 1, 2, 31, 32, 33, 63, 64, 65];
 
-export function generate(rng, size, {externalReferences = false} = {}) {
+export function generate(rng, size) {
   if (!Number.isSafeInteger(size) || size < 1 || size > 32) throw Error('size must be 1..32');
   const pick = xs => xs[rng.int(xs.length)];
   const word = () => {
@@ -96,11 +96,11 @@ export function generate(rng, size, {externalReferences = false} = {}) {
     setup.push(`${target}${memory} decoded = abi.decode(hex"${raw}", (${target}));`);
     expression = 'keccak256(abi.encode(decoded))';
   }
-  if (kind === 'self' && value.reference && !externalReferences) {
+  if (kind === 'self' && value.reference) {
     // Pending ABI-FRAGMENT: production external frames currently accept values
     // only. Keep aggregate ABI traversal observable locally, then transmit its
     // digest through a real external scalar call. This does not claim coverage
-    // of external aggregate arguments; the opt-in below probes that prerequisite.
+    // of external aggregate arguments; those require the pending prerequisite.
     declarations.push('function echo(uint256 x) external pure returns (uint256) { return x; }');
     expression = 'this.echo(uint256(keccak256(abi.encode(v))))';
   } else if (kind === 'self') {
@@ -111,7 +111,7 @@ export function generate(rng, size, {externalReferences = false} = {}) {
     setup.push(`(${decodedType}${location} decoded, uint256 tag) = abi.decode(abi.encode(v, uint256(${uint(256)})), (${decodedType}, uint256));`);
     expression = 'keccak256(abi.encode(decoded, tag))';
   }
-  if (kind === 'call' && value.reference && !externalReferences) {
+  if (kind === 'call' && value.reference) {
     declarations.push('function echo(uint256 x) external pure returns (uint256) { return x; }');
     expression = 'keccak256(abi.encodeCall(this.echo, (uint256(keccak256(abi.encode(v))))))';
   } else if (['selector','signature','call'].includes(kind)) {
