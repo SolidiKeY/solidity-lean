@@ -196,6 +196,68 @@ class GateSubprocess(unittest.TestCase):
         rows = self.rows()
         self.assertTrue(any(r['kind'] == 'stage' and r['sampled_stage']['attempt'] == '2' and r['shell_status'] == '0' for r in rows))
 
+    def test_unreaped_interrupted_gate_stops_observer(self):
+        self.lake('import time\ntime.sleep(3)\n')
+        process = self.gate()
+        try:
+            path = self.logs / 'process-receipt.jsonl'
+            deadline = time.monotonic() + 3
+            while time.monotonic() < deadline:
+                if path.exists() and '"kind": "process"' in path.read_text():
+                    break
+                time.sleep(.02)
+            else:
+                self.fail('no incremental process evidence')
+            children = Path(f'/proc/{process.pid}/task/{process.pid}/children').read_text().split()
+            observers = []
+            for child in children:
+                try:
+                    if b'scripts/coord-tools/gate-process-receipt.py' in Path(f'/proc/{child}/cmdline').read_bytes().split(b'\0'):
+                        observers.append(receipt.stat_identity(Path(f'/proc/{child}/stat').read_text()))
+                except FileNotFoundError:
+                    pass
+            self.assertEqual(len(observers), 1)
+            observer = observers[0]
+            before = path.read_text()
+            process.send_signal(signal.SIGTERM)
+            # Do not poll/wait/communicate: all can reap Popen's gate child.
+            deadline = time.monotonic() + 2
+            state = None
+            while time.monotonic() < deadline:
+                state = receipt.stat_identity(Path(f'/proc/{process.pid}/stat').read_text())
+                if state['state'] == 'Z':
+                    break
+                time.sleep(.02)
+            self.assertEqual(state['state'], 'Z')
+            rows = self.rows()
+            self.assertEqual(rows[-1]['reason'], 'gate exited but remains unreaped')
+            self.assertEqual(rows[-1]['gate_state'], 'Z')
+            self.assertIsNone(rows[-1]['gate_exit_status'])
+            self.assertTrue(path.read_text().startswith(before))
+            self.assertEqual(receipt.stat_identity(Path(f'/proc/{process.pid}/stat').read_text())['state'], 'Z')
+            deadline = time.monotonic() + 2
+            while time.monotonic() < deadline:
+                try:
+                    observed = receipt.stat_identity(Path(f"/proc/{observer['pid']}/stat").read_text())
+                except FileNotFoundError:
+                    break
+                if receipt.key(observed) != receipt.key(observer) or observed['state'] in ('Z', 'X'):
+                    break
+                time.sleep(.02)
+            else:
+                self.fail('observer remains alive after gate became zombie')
+            size = path.stat().st_size
+            time.sleep(receipt.INTERVAL * 2)
+            self.assertEqual(path.stat().st_size, size)
+            self.assertIsNone(process.returncode)
+        finally:
+            # Reap only after observer completion assertions, even on failure.
+            try:
+                os.killpg(process.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            process.communicate(timeout=5)
+
     def test_interruption_preserves_incremental_evidence(self):
         self.lake('import time\ntime.sleep(1.5)\n')
         process = self.gate()

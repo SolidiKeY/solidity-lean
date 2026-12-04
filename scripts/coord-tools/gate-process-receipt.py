@@ -207,6 +207,11 @@ def run(pid, logs, expected_stat="", proc=Path('/proc'), cgroup_root=Path('/sys/
                 emit('observer-end', reason='gate disappeared or PID identity changed', errors=errors,
                      pending_stage_bytes=len(pending), gate_exit_status=None)
                 return
+            if current_root['state'] in ('Z', 'X'):
+                emit('observer-end', reason='gate exited but remains unreaped',
+                     gate_state=current_root['state'], pending_stage_bytes=len(pending),
+                     gate_exit_status=None)
+                return
             if done:
                 emit('observer-end', reason='gate-end event', pending_stage_bytes=len(pending))
                 return
