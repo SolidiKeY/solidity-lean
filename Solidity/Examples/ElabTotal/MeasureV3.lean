@@ -880,4 +880,16 @@ example : let w : ElabV3.ExprWeights :=
   · exact ElabV3.binary_operand_potential_nodes_lt _ _ _ _ _ (.inl rfl)
   · exact ElabV3.binary_operand_potential_nodes_lt _ _ _ _ _ (.inr rfl)
 
+/-- Duplicated arguments of a zero-reserve call still descend structurally,
+although scalar potential alone gives no strict decrease. -/
+example : let w : ElabV3.ExprWeights :=
+    { ElabV3.v2Weights with atom := 0, call := fun _ => 0 }
+    let a : RawExpr := .num 7
+    ¬ ElabV3.exprPotential w a < ElabV3.exprPotential w (.call "f" [a, a]) ∧
+    WellFoundedRelation.rel (ElabV3.exprPotential w a, a.nodes)
+      (ElabV3.exprPotential w (.call "f" [a, a]), (RawExpr.call "f" [a, a]).nodes) := by
+  dsimp only
+  refine ⟨by decide, ?_⟩
+  exact ElabV3.call_argument_potential_nodes_lt _ _ _ _ (by simp)
+
 end Solidity.Examples.ElabTotalMeasureV3

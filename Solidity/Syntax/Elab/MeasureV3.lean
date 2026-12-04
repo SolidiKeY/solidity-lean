@@ -451,4 +451,23 @@ theorem binary_operand_potential_nodes_lt (w : ExprWeights) (op : BinOp)
   · rw [hp]
     exact Prod.Lex.right _ hn
 
+/-- An original call argument decreases in potential followed by node count,
+including calls with zero reserve and duplicated arguments. This is a local
+syntax fact, not a bound for transformed arguments or reached callback states. -/
+theorem call_argument_potential_nodes_lt (w : ExprWeights) (f : String)
+    (args : List RawExpr) (child : RawExpr) (hchild : child ∈ args) :
+    WellFoundedRelation.rel (exprPotential w child, child.nodes)
+      (exprPotential w (.call f args), (RawExpr.call f args).nodes) := by
+  have ha := argument_le w hchild
+  have hn : child.nodes < (RawExpr.call f args).nodes := by
+    have hmem := RawExpr.nodes_lt_of_mem hchild
+    simp only [RawExpr.nodes]
+    omega
+  have hp : exprPotential w child ≤ exprPotential w (.call f args) := by
+    simp only [exprPotential]; omega
+  rcases Nat.lt_or_eq_of_le hp with hp | hp
+  · exact Prod.Lex.left _ _ hp
+  · rw [hp]
+    exact Prod.Lex.right _ hn
+
 end Solidity.ElabV3
