@@ -2226,6 +2226,7 @@ import Solidity.Correctness.Elab.CallExternalDispatch
 import Solidity.Correctness.Elab.CallInternalDispatch
 import Solidity.Correctness.Elab.CallMemoryDispatch
 import Solidity.Correctness.Elab.CallValueCongruence
+import Solidity.Correctness.Elab.CaptureAtoms
 import Solidity.Correctness.Elab.Congruence
 import Solidity.Correctness.Elab.HashCongruence
 import Solidity.Correctness.Elab.HoistArithmeticCongruence
@@ -2251,6 +2252,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 import Solidity.Correctness.Elab.KnotV2
+import Solidity.Correctness.Elab.PowerBody
 import Solidity.Correctness.Elab.StmtClosureCongruence
 import Solidity.Correctness.Elab.StmtClosureFallback
 import Solidity.Correctness.Elab.StmtClosureTry
@@ -4061,6 +4063,7 @@ import Solidity.Source.AssumptionV2.ExpressionTraversal
 import Solidity.Source.AssumptionV2.LoopTraversal
 import Solidity.Source.AssumptionV2.ModifierTraversal
 import Solidity.Source.AssumptionV2.Provenance
+import Solidity.Source.AssumptionV2.Reachability
 import Solidity.Source.AssumptionV2.Recursive
 import Solidity.Source.AssumptionV2.Stability
 import Solidity.Source.AssumptionV2.StatementTraversal
