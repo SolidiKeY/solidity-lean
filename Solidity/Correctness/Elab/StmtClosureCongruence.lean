@@ -558,7 +558,7 @@ private theorem entryErrorArgs_height (e : String) (args : List RawExpr) :
     by_cases arity : (d.params.length == args.length) = true
     · simp only [found, arity, if_true, pure_bind] at observed ⊢
       exact observed
-    · simp only [arity, if_false]
+    · simp only [arity]
       intro sc st memo out st' memo' run
       cases run
 
