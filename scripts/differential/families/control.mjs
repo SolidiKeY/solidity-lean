@@ -53,16 +53,20 @@ export function render(spec) {
  * incomplete shrinking fail the campaign and remain in its denominator.
  * node scripts/differential/families/control.mjs --fuzz SEED COUNT --family control --compiler /path/to/soljson.js --out /absolute/path
  */
+export async function controlOptions(args) {
+  const {fuzzOptions} = await import('../run.mjs');
+  const familyIndex = args.indexOf('--family');
+  if (familyIndex < 0 || args[familyIndex + 1] !== 'control') throw Error('expected --family control');
+  const parsed = [...args]; parsed[familyIndex + 1] = 'arithmetic';
+  return {...fuzzOptions(parsed), family:'control'};
+}
 export async function main(args) {
-  const {fuzzOptions, evaluateFuzzBatch, finding, validateExistingFinding} = await import('../run.mjs');
+  const {evaluateFuzzBatch, finding, validateExistingFinding} = await import('../run.mjs');
   const {seeded, minimize} = await import('../generate.mjs');
   const {compiler} = await import('../../evm-reference/generated.mjs');
   const {mkdirSync, appendFileSync, writeFileSync} = await import('node:fs');
   const {resolve} = await import('node:path');
-  const familyIndex = args.indexOf('--family');
-  if (familyIndex < 0 || args[familyIndex + 1] !== 'control') throw Error('expected --family control');
-  const parsed = [...args]; parsed[familyIndex + 1] = 'arithmetic';
-  const opts = {...fuzzOptions(parsed), family:'control'};
+  const opts = await controlOptions(args);
   const root = resolve(import.meta.dirname, '../../..');
   if (opts.out === root || opts.out.startsWith(root + '/')) throw Error('output must be outside checkout');
   mkdirSync(opts.out);

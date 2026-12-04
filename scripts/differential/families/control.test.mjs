@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generate, render} from './control.mjs';
+import {generate, render, controlOptions} from './control.mjs';
 import {seeded} from '../generate.mjs';
 import {minimize} from '../generate.mjs';
 test('control generation is deterministic, bounded and covers control forms', () => {
@@ -22,4 +22,12 @@ test('control renderer retains helpers and modifier under statement deletion', a
   assert.equal(reduced.record.statements.length,0);
   assert.match(reduced.record.program,/function probe/);
   assert.equal(reduced.record.modifier,record.modifier);
+});
+
+test('family-local CLI accepts control and rejects wrong or duplicate families', async () => {
+  const args=['--fuzz','1204','20000','--family','control','--compiler','/tmp/compiler.js','--out','/tmp/campaign'];
+  const opts=await controlOptions(args);
+  assert.equal(opts.family,'control'); assert.equal(opts.count,20000);
+  await assert.rejects(controlOptions(args.map(x => x === 'control' ? 'storage' : x)));
+  await assert.rejects(controlOptions([...args,'--family','control']));
 });
