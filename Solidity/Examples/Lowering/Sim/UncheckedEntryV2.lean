@@ -278,7 +278,6 @@ private def checkedCallee : FunDecl :=
 #guard (match execute true .uint 256 (2^256-1) 1
     [.assign (.name "z") (.call "f" [.name "a"])] [("f", checkedCallee)] with
   | .ok (some .revert) => true | _ => false)
-
 #guard [0,255].all fun a => succeeds (execute true .uint 256 a (2^256-1)
  [.assign (.name "z") (.binop .add (.call "uint256" [.binop .add (.call "uint8" [.name "a"]) (.num 1)]) (.binop .add (.name "b") (.num 1))), expectZ ((a+1)%256)] [] {} false none (some .checking))
 end Solidity.Examples.Lowering.Sim.UncheckedEntryV2

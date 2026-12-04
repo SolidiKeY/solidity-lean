@@ -384,8 +384,7 @@ theorem assignmentMapped_run (r : RawExpr) (action : ElabM (SProg C))
           pure ((p.map (mapAssignment C (widthIn C st.1 r)), st'), memo')) := rfl
 /-- Map a root while its branch-local widths are still available. -/
 private def mappedArm (emit : RawStmt → ElabM (SProg C)) (s : RawStmt) : ElabM (SProg C) := do
-  let r := match s with | .assign _ r | .decl _ _ (some r) => r | _ => .num 0
-  let n := widthIn C (← ctx) r
+  let n := widthIn C (← ctx) (match s with | .assign _ r | .decl _ _ (some r) => r | _ => .num 0)
   return (← emit s).map (mapAssignmentWith C true n)
 mutual
 private partial def mappedHoist (e : RawExpr) : ElabM (SProg C × RawExpr) :=
@@ -409,8 +408,7 @@ private def entryStmt (s : RawStmt) : ElabM (SProg C) :=
       let pureTree := !r.any fun e => if e.constRat?.isSome then false else match e with
         | .name _ | .num _ => false
         | .call f [_] => (castTy? f).isNone
-        | .binop .div .. => false
-        | .binop op .. => !(op matches .add | .sub | .mul | .pow | .mod)
+        | .binop op .. => !(op matches .add | .sub | .mul | .pow | .mod | .div)
         | _ => true
       if pureTree then mappedStmt C s
       else elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
