@@ -153,6 +153,21 @@ This checks the observable memo protocol, not compiled cache hit identity. -/
        | _ => false)
   | _ => false
 
+/- Re-entry must retain fresh indices allocated by the body even when its
+final counter exceeds the returning caller's counter. This complements the
+higher-caller case above and exercises the other arm of memo leave's maximum. -/
+#guard
+  let sc : ElabScope := { funs := sharedContract.funs }
+  match elabCallRetWithTraceV2 sharedContract sharedCallbacks "plain" [] none
+      256 false false false false sc ([], 7) memo with
+  | .ok (((_, none), _), m) =>
+      (match elabCallRetWithTraceV2 sharedContract sharedCallbacks "plain" [] none
+          256 false false false false sc ([], 8) m with
+       | .ok (((_, none), final), finalMemo) =>
+           decide (final = ([], 9)) && finalMemo.starts == m.starts
+       | _ => false)
+  | _ => false
+
 /- An occurrence consumer starts with an original wrapper execution, obtains an
 actual trace witness, decomposes its memo protocol, and transfers the resulting
 core execution back through erasure. No event header is supplied as a premise. -/
