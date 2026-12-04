@@ -1,0 +1,32 @@
+{
+ "Solidity/Examples/Source/AssumptionV2EventRuntime.lean:Solidity.Source.AssumptionV2.RuntimeEvent.address": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventRuntime.lean:Solidity.Source.AssumptionV2.RuntimeEvent.dispatch": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventRuntime.lean:Solidity.Source.AssumptionV2.RuntimeEvent.entry": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventRuntime.lean:Solidity.Source.AssumptionV2.RuntimeEvent.environment": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventRuntime.lean:Solidity.Source.AssumptionV2.RuntimeEvent.internal": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventRuntime.lean:Solidity.Source.AssumptionV2.RuntimeEvent.library": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
