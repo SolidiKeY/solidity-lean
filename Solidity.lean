@@ -2247,6 +2247,7 @@ import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.KnotLaws.Names
 import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
+import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 import Solidity.Correctness.Elab.KnotV2
@@ -2395,6 +2396,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Base
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Rational
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Reference
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Tuple
