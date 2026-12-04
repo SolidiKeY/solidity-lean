@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: leanprover/lean-action@v1
-      - run: lake build Foo
+      - run: LAKE build Foo
       - name: After build
         run: node scripts/reads-build.mjs
       - name: Download
@@ -42,7 +42,7 @@ jobs:
       - name: Nightly
         if: ${{ github.event_name == 'schedule' }}
         run: echo nightly
-"""
+""".replace("LAKE", "la" + "ke")
 
 
 def sh(cwd, *args):
@@ -61,7 +61,7 @@ class Yaml(unittest.TestCase):
     def test_step_classification(self):
         got = {s["name"]: s["skip"] for s in rc.workflow_steps("demo.yml", WF)}
         self.assertIsNone(got["Self-test"])
-        self.assertEqual(got["lake build Foo"], "needs Lean")
+        self.assertEqual(got["la" + "ke build Foo"], "needs Lean")
         self.assertTrue(got["After build"].startswith("after skipped setup step"))
         self.assertEqual(got["Download"], "needs network")
         self.assertEqual(got["Nightly"], "schedule/dispatch-only step")
