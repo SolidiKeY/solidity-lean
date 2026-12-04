@@ -368,8 +368,9 @@ export async function fuzzMain(args) {
         if (known.some(row => row.status === 'known-mismatch' && row.saved.program === record.program &&
             row.saved.function === record.function && JSON.stringify(row.saved.args) === JSON.stringify(record.args) &&
             findingVerdict(row.saved,actual) === 'known-mismatch')) summary.knownRecurrences++;
-        // Shrinks of one cause revisit the same candidates: reuse completed
-        // bilateral outcomes within this run, never a blocked one.
+        // Shrinks of one cause revisit the same candidates: reuse this run's
+        // completed bilateral outcome for identical text (both sides are
+        // deterministic), never a blocked one.
         const evaluate = async candidate => {
           if (memo.has(candidate.program)) return memo.get(candidate.program);
           if (performance.now() >= deadline) return {status:'blocked',reason:'campaign deadline'};

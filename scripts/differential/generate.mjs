@@ -37,12 +37,14 @@ export function literalReductions(value) {
 }
 
 /** Delta-debug statements, then literals, to a fixed point. Minimal means
- * 1-minimal under statement deletion, literalReductions and, when the family
- * supplies them, removal of the unchecked block and narrowing of the operand
- * type; not globally shortest or necessarily cause-preserving. Binary searches
+ * 1-minimal under statement deletion, removal of unchecked blocks (the body's
+ * and single statements'), literalReductions and, when the family supplies
+ * them, narrowing of the operand type; not globally shortest or necessarily cause-preserving. Binary searches
  * over shifts and cleared low bits only accelerate the literal descent: every
- * accepted program is a mismatch the oracle reproduced. The oracle must rerun
- * both sides; refusal, timeout and compile/import failure must never return
+ * accepted program is a mismatch the oracle reported for that exact text. The
+ * oracle must report an outcome of running both sides on the candidate (a
+ * deterministic runner may reuse its own completed outcome for identical
+ * text); refusal, timeout and compile/import failure must never return
  * mismatch. `options.narrowings(spec)` lists retyped specs, smallest first. */
 export async function minimize(record, evaluate, render, {narrowings} = {}) {
   let best = render(record), observation = await evaluate(best), attempts = 1;
@@ -105,6 +107,10 @@ export async function minimize(record, evaluate, render, {narrowings} = {}) {
       granularity = Math.min(length, granularity * 2);
     }
     if (best.unchecked && await accept(render({...best, unchecked:false}))) changed = true;
+    for (let i = 0; i < best.statements.length; i++) {
+      const inner = /^unchecked \{ (.*) \}$/.exec(best.statements[i]);
+      if (inner && await accept(render({...best, statements:best.statements.with(i, inner[1])}))) changed = true;
+    }
     for (const field of ['a', 'b'])
       if (await reduceLiteral(spec => spec[field], (spec, value) => render({...spec, [field]:value}))) changed = true;
     for (let i = 0; i < best.statements.length; i++) {
@@ -122,5 +128,5 @@ export async function minimize(record, evaluate, render, {narrowings} = {}) {
   } while (changed);
   return {record:best, observation, attempts, complete:unresolved === 0, unresolved,
     minimality:unresolved ? 'incomplete: unresolved reductions in final pass' :
-      'fixed point: statement deletion, unchecked removal, strictly smaller literal reductions and narrower operand types; any mismatch cause'};
+      `fixed point: statement deletion, unchecked removal${narrowings ? ', narrower operand types' : ''} and strictly smaller literal reductions; any mismatch cause`};
 }

@@ -215,3 +215,43 @@ test('narrowing retypes the operand casts only, smallest width first', () => {
   assert.deepEqual(first.statements, ['a = a << uint24(3);', 'a = uint8(int8(a));', 'a = (a == b) ? uint8(1) : uint8(0);', 'a = uint8(uint64(a));']);
   assert.match(render(second).program, /returns \(uint16\) \{ uint16 a = uint16\(1\);/);
 });
+
+test('arithmetic statements cover operand, assignment, shift, exponent, cast and scope forms', () => {
+  const statements = [...generate(1204, 4000)].flatMap(r => r.statements.map(s => [r, s]));
+  const some = (pattern, when = () => true) => assert.ok(statements.some(([r, s]) => when(r) && pattern.test(s)), String(pattern));
+  for (const pattern of [/^b = /, /^(\+\+|--)[ab];$/, /^[ab](\+\+|--);$/, /^a (\+|-|\*|\/|%|<<|>>|&|\||\^)= /,
+    /= b (-|\/|%) a;$/, /= a \* a;$/, /= u?int\d+\(-?\d+\) (\/|%) [ab];$/, /(<<|>>) uint256\(\d+\);$/,
+    /(<<|>>) uint8\(\d+\);$/, /\*\* uint8\([0-8]\);$/, /\? [ab] : [ab];$/, /\? u?int\d+\(1\) : u?int\d+\(0\);$/,
+    /= ~/, /= u?int\d+\(u?int\d+\(u?int\d+\(u?int\d+\(/]) some(pattern);
+  some(/(<<|>>) [ab];$/, r => !r.signed); some(/\*\* uint8\([ab]\);$/, r => !r.signed);
+  some(/(<<|>>) uint\d+\([ab]\);$/, r => r.signed); some(/\*\* uint8\(uint\d+\([ab]\)\);$/, r => r.signed);
+  some(/= -/, r => r.signed); some(/^unchecked \{ .* \}$/, r => !r.unchecked);
+  // Unsigned negation and nested unchecked blocks are compile errors.
+  assert.ok(!statements.some(([r, s]) => (!r.signed && /= -[ab(]|= -u?int/.test(s)) || (r.unchecked && s.startsWith('unchecked'))));
+  for (const edge of ['/ b', '% b']) assert.ok([...generate(1204, 4000)].some(r => r.b === '0' && r.statements.some(s => s.includes(edge))));
+});
+
+test('shrinking reduces each literal of a statement in place and unwraps single unchecked statements', async () => {
+  const record = render({family:'arithmetic', type:'int16', width:16, signed:true, unchecked:false, a:'5', b:'9',
+    statements:['unchecked { a = int16(uint16(uint8(int8(int16(-77))))) + int16(300); }', 'b = int16(40) << uint8(200);']});
+  const numbers = r => r.statements.flatMap(s => [...s.matchAll(/\((-?\d+)\)/g)].map(m => BigInt(m[1])));
+  const oracle = async r => { const n = numbers(r);
+    return {status:n.length === 4 && n[0] <= -64n && n[1] >= 256n && n[2] === 40n && n[3] >= 128n ? 'mismatch' : 'agree'}; };
+  const reduced = await minimize(record, oracle, render);
+  assert.deepEqual(reduced.record.statements, ['a = int16(uint16(uint8(int8(int16(-64))))) + int16(256);', 'b = int16(40) << uint8(128);']);
+  assert.equal(reduced.complete, true);
+  assert.doesNotMatch(reduced.minimality, /narrower/);
+  assert.match((await minimize(record, oracle, render, {narrowings})).minimality, /narrower operand types/);
+});
+test('a blocked candidate in an early pass does not taint a clean final pass', async () => {
+  let blocked = 0;
+  const result = await minimize(specimen(), async r => r.statements.length === 2 && !blocked++ ? {status:'blocked'} :
+    {status:r.statements.some(s => s.includes('<<')) ? 'mismatch' : 'agree'}, render);
+  assert.equal(blocked > 0, true); assert.equal(result.complete, true);
+});
+test('narrowing keeps constant shift and exponent operands and retypes local ones', () => {
+  const spec = render({family:'arithmetic', type:'int256', width:256, signed:true, unchecked:false, a:'1', b:'2',
+    statements:['a <<= uint256(5);', 'b = a >> uint256(uint256(b));', 'a = b ** uint8(3);', 'a = a << uint256(b);', 'a = int256(7) >> uint8(9);']});
+  assert.deepEqual(narrowings(spec)[0].statements,
+    ['a <<= uint256(5);', 'b = a >> uint8(uint8(b));', 'a = b ** uint8(3);', 'a = a << uint8(b);', 'a = int8(7) >> uint8(9);']);
+});
