@@ -1,0 +1,309 @@
+import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Provenance
+import Solidity.Correctness.Lowering.Sim.Match.AssociationV2
+import Solidity.Goals.ElabTotal
+
+/-! Recursive association composition for `Solidity.Goals.loweringBySimulation`.
+The public equations below use exactly the existing kernel obligation. Trace
+existence retains an optional event: it does not assert fresh-frame presence.
+Existential Coverage and the universal recursive TotalV2 obligation are distinct.
+-/
+namespace Solidity.Correctness.Lowering.Sim.AssociationV2.Recursive
+
+open Solidity.ElabCallTrace
+open Solidity.Goals.Shrink.Lowering
+
+/-- Actual body binding starts in the selected Source frame's full local
+context, including every parameter and return slot. No empty-context premise
+or independent body receipt replaces the producer's successful computation. -/
+theorem binding_frame {res : Source.Resolution} {d : Source.Decl}
+    {s : BindingOutput}
+    (h : Total.Version.CalleeBinding.fromResolution res d = some s) :
+    s.body.ps = s.frame.ps ∧ s.body.rs = s.frame.rs ∧
+      s.body.inModifier = s.frame.inModifier ∧
+      s.body.locals = Source.tysOf s.frame.locals := by
+  obtain ⟨_, _, _, hf, _, hb⟩ :=
+    Total.Version.CalleeBinding.fromResolution_bound h
+  have derived : Source.RBody.Derived s.source.res.env d s.body :=
+    Source.mem_of_map_val hb
+  obtain ⟨frame, after, hf', ⟨D, hps, hrs, hm, hl, _, _⟩, _⟩ := derived
+  have same : frame = s.frame := Option.some.inj (hf'.symm.trans hf)
+  subst frame
+  exact ⟨hps, hrs, hm, hl⟩
+
+/-- The selected producer fixes the complete original parameter/return context.
+This preserves slot order and does not infer caller placement or target names. -/
+theorem binding_named_context
+    {T : Total.Decode.Tables} {R : Total.CallSpellExt.Registry}
+    {settings : Source.Settings} {scope : String}
+    {leadingParts : Source.Syn (.list (.part false))}
+    {fs : List (Name × FunDecl)} {index : Nat} {alias : Name} {d : FunDecl}
+    {s : BindingOutput}
+    (h : Total.Version.CalleeBinding.fromFunctions T R settings scope leadingParts
+      fs index = some s) (hi : fs[index]? = some (alias, d)) :
+    s.body.inModifier = false ∧
+      s.body.locals = Source.tysOf
+        ((((d.params.map (fun p => some p.1) ++ d.rets.map (fun p => some p.1)).zip
+          (s.frame.ps ++ s.frame.rs)).map (fun (n, τ) => (n.getD "", τ))).reverse) := by
+  obtain ⟨_, _, _, _, _, hb⟩ :=
+    Total.Version.CalleeBinding.fromFunctions_bound h hi
+  obtain ⟨_, _, _, _, _, _, _, hn, hrn, _, _, _, hm⟩ :=
+    Total.Version.CalleeBinding.fromFunctions_frame h hi
+  have frame := binding_frame hb
+  refine ⟨frame.2.2.1.trans hm, ?_⟩
+  rw [frame.2.2.2, Source.Frame.locals, hn, hrn]
+
+/-- Recursive association binds the site's declaration in the contract itself.
+A different scope-selected declaration cannot be substituted to obtain Coverage. -/
+theorem recursive_declaration {b : Body} {u : Emitted} {alias : Name}
+    {d : FunDecl} {ρ : List (String × String)} {ctor selfFrame : Bool}
+    {Γf : ECtx} {funs : List (Name × FunDecl)} {k₀ : Nat}
+    {sc : ElabScope} {rf : RecFrame}
+    (site : b.site = .recursive d ρ ctor selfFrame Γf funs k₀ sc rf)
+    (h : CalleeAt b u alias) : Semantics.lookupBy alias u.C.funs = some d := by
+  obtain ⟨bindingSite, c, s, _, bound, _, _, _⟩ := h
+  have hc : c = ⟨d, ρ, ctor, selfFrame, Γf, funs, k₀⟩ := by
+    apply Option.some.inj
+    simpa only [request, site, siteCallee] using bound.callee.symm
+  subst c
+  exact bound.lookup
+
+namespace Candidate
+
+/-- A candidate with the same declaration in scope and contract. The recursive
+call is in an unreachable modifier tail; no execution of recursion is claimed. -/
+def returnModifier : ModApp :=
+  { name := "m", params := [], args := [],
+    body := [.ret none, .call (.name "f") [], .hole] }
+def modifiedDeclaration : FunDecl :=
+  { Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration with
+    mods := [returnModifier] }
+def modifiedC : Solidity.Contract :=
+  { vars := [], funs := [("f", modifiedDeclaration)] }
+def modifierParts : Source.Syn (.list (.part false)) :=
+  .cons (.modifier "m" .none false none (.some (.block
+    (.cons (.stmtItem (.returnStmt .none))
+      (.cons (.stmtItem (.simpleStmt (.exprStmt
+        (.call (.ident "f") (.positional .nil)))) )
+        (.cons (.stmtItem (.simpleStmt (.exprStmt (.ident "_")))) .nil)))))) .nil
+
+theorem modified_callees : modifiedDeclaration.callees = ["f"] := by
+  simp [FunDecl.callees, modifiedDeclaration, returnModifier,
+    Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration,
+    RawStmt.calleesList, RawStmt.flatMapDeep, RawStmt.exprs, RawExpr.callees]
+
+theorem modified_valueCallees : modifiedDeclaration.valueCallees modifiedC = [] := by
+  simp [FunDecl.valueCallees, modifiedC, modifiedDeclaration, returnModifier,
+    Solidity.Correctness.Lowering.Sim.AssociationV2.emptyDeclaration,
+    FunDecl.callees, RawStmt.calleesList, RawStmt.flatMapDeep, RawStmt.exprs,
+    RawExpr.callees]
+
+theorem classified : isRecursiveC modifiedC "f" = true := by
+  change (reachableBy (fun d => d.callees ++ d.valueCallees modifiedC)
+    [("f", modifiedDeclaration)] "f").contains "f" = true
+  simp only [reachableBy, Semantics.lookupBy, List.length_cons, List.length_nil,
+    ↓reduceIte, Option.map_some, Option.getD_some, apply_ite, modified_callees,
+    modified_valueCallees, List.append_nil]
+  rw [Std.Range.forIn_eq_forIn_range']
+  rfl
+
+private def sourceFunction : Source.Syn (.part false) :=
+  .function (.ident "f") .nil (some .internal) none
+    (.cons (.modInv ⟨"m", []⟩ (.some (.positional .nil))) .nil)
+    false none .nil (.some (.block .nil))
+private def sourceModifierNode : Source.Syn (.part false) :=
+  match modifierParts with
+  | .cons m _ => m
+  | .nil => .modifier "m" .none false none .none
+private def sourceParts : Source.Syn (.list (.part false)) :=
+  .cons sourceModifierNode (.cons sourceFunction .nil)
+private def sourceUnit : Source.Syn .unit :=
+  .unit (.cons (.contract false "C" .none .nil sourceParts) .nil)
+private def sourceDecl : Source.Decl := ⟨.function, "f", some "C", false, sourceFunction⟩
+private def modifierDecl : Source.Decl := ⟨.modifier, "m", some "C", false, sourceModifierNode⟩
+private def sourceEnv : Source.Env :=
+  ⟨[⟨.contract, "C", none, true, .contract false "C" .none .nil sourceParts⟩,
+    modifierDecl, sourceDecl]⟩
+private def sourceResolution : Source.Resolution :=
+  ⟨sourceUnit, sourceEnv, .legacy,
+    Source.Settings.coder { pipeline := .legacy } sourceUnit⟩
+private theorem source_resolve : Source.resolveUnit { pipeline := .legacy } sourceUnit =
+    sourceResolution := by
+  simp only [Source.resolveUnit, Source.Syn.env, Source.Syn.decls, sourceUnit,
+    Source.Syn.collect, sourceParts, sourceFunction, sourceModifierNode, modifierParts]
+  rfl
+private theorem source_bases : sourceEnv.bases "C" = [] := by
+  change (Source.inheritPaths (.nil : Source.Syn (.list .inherit))).map
+    (fun p => p.tail.getLast?.getD p.head) = []
+  rw [Source.inheritPaths]
+  · rfl
+  · intro c x xs hc hh; cases Source.Cat.list.inj hc; cases hh
+  · intro p a hc _; cases hc
+private theorem source_linearize : sourceEnv.linearize "C" = some ["C"] := by
+  change sourceEnv.linearizeF 4 "C" = some ["C"]
+  rw [Source.Env.linearizeF, source_bases]
+  rfl
+private def functionFrame := (sourceDecl.frame? sourceEnv).get (by rfl)
+private def modifierFrame := (modifierDecl.frame? sourceEnv).get (by rfl)
+private theorem function_infer :
+    (Source.ItemsD.infer (functionFrame.ctx sourceEnv sourceDecl.scope)
+      functionFrame.locals functionFrame.body).isSome = true := by rfl
+private theorem modifier_infer :
+    (Source.ItemsD.infer (modifierFrame.ctx sourceEnv modifierDecl.scope)
+      modifierFrame.locals modifierFrame.body).isSome = true := by rfl
+
+private theorem function_mods :
+    (Source.elabMods sourceEnv sourceDecl functionFrame sourceDecl.modInvs.invList).isSome =
+      true := by
+  have hm : sourceEnv.modifierAt (some "C") ⟨"m", []⟩ = some (modifierDecl, []) := by
+    simp only [Source.Env.modifierAt, Source.Env.lookupPath, Source.Env.lookup,
+      source_linearize]
+    rfl
+  have hi : sourceDecl.modInvs.invList = [(⟨"m", []⟩, .some (.positional .nil))] := by
+    rw [show sourceDecl.modInvs =
+      .cons (.modInv ⟨"m", []⟩ (.some (.positional .nil))) .nil from rfl,
+      Source.Syn.invList, Source.Syn.invList]
+  rw [hi, Source.elabMods, Source.elabMods]
+  dsimp only [Bind.bind, Option.bind]
+  split
+  next m ps he =>
+    have eq : (m, ps) = (modifierDecl, []) := Option.some.inj (he.symm.trans hm)
+    cases eq
+    rfl
+  next he =>
+    change sourceEnv.modifierAt (some "C") ⟨"m", []⟩ = none at he
+    rw [hm] at he; cases he
+private theorem modifier_body : (Source.elabBody sourceEnv modifierDecl).isSome = true :=
+  Solidity.Lowering.P9.InferenceCuts.body_some _ _ modifierFrame rfl modifier_infer
+    (by rw [show modifierDecl.modInvs = .nil from rfl, Source.Syn.invList])
+private theorem function_body : (Source.elabBody sourceEnv sourceDecl).isSome = true := by
+  have hf : sourceDecl.frame? sourceEnv = some functionFrame := rfl
+  have hi := function_infer
+  have hm := function_mods
+  unfold Source.elabBody
+  split
+  next he => rw [he] at hf; cases hf
+  next f he =>
+    have same : f = functionFrame := Option.some.inj (he.symm.trans hf)
+    subst f
+    split
+    next he => rw [he] at hi; cases hi
+    next after derivation he =>
+      split
+      next he => rw [he] at hm; cases hm
+      next mods hmods he => rfl
+private theorem source_elaborates : Source.elaborates sourceEnv = true := by
+  have hb : (Source.elabBaseArgs sourceEnv "C").isSome = true :=
+    Solidity.Lowering.P9.InferenceCuts.base_some _ _
+      (by rw [show sourceEnv.inheritOf "C" = .nil from rfl, Source.Syn.inheritList]) rfl
+  change ((true && ((Source.elabBody sourceEnv modifierDecl).isSome && ((Source.elabBody sourceEnv sourceDecl).isSome && true))) &&
+    true && ((Source.elabBaseArgs sourceEnv "C").isSome && true)) = true
+  rw [modifier_body, function_body, hb]
+  rfl
+
+/-- The actual binding producer succeeds on the same declaration used by the
+recursive caller candidate. This supplies binding, not caller/event success. -/
+theorem binding_exists : ∃ s : BindingOutput,
+    Total.Version.CalleeBinding.fromFunctions Total.Decode.tablesS []
+      { pipeline := .legacy } "C" modifierParts modifiedC.funs 0 = some s := by
+  unfold Total.Version.CalleeBinding.fromFunctions
+  rw [show Total.Decode.Callee.withFunctions Total.Decode.tablesS [] "C" modifierParts
+      modifiedC.funs = some sourceUnit by
+    simp only [Total.Decode.Callee.withFunctions, modifiedC, modifiedDeclaration,
+      emptyDeclaration, returnModifier, Total.Decode.Callee.functionParts,
+      Total.Decode.Callee.fromMetadata, Total.Decode.Callee.functionDecl,
+      Total.Decode.Callee.modifiers, Total.Decode.Calls.exprs,
+      Total.Decode.Callee.ordinaryVisibility, Total.Decode.Callee.signature,
+      Total.Decode.Tables.WithExpr.items, Total.Decode.Callee.ordinaryNode,
+      Option.bind_eq_bind, Option.bind_some, Option.pure_def,
+      Total.Decode.Callee.appendParts, modifierParts, sourceUnit, sourceParts,
+      sourceModifierNode, sourceFunction]
+    rfl]
+  simp only [Option.bind_eq_bind, Option.bind_some]
+  rw [source_resolve]
+  change ∃ s, Total.Version.CalleeBinding.fromResolution sourceResolution sourceDecl = some s
+  unfold Total.Version.CalleeBinding.fromResolution
+  simp only [Source.elaborate, show sourceResolution.env = sourceEnv from rfl,
+    source_elaborates, ↓reduceIte, Option.bind_eq_bind, Option.bind_some]
+  dsimp only [sourceResolution]
+  cases hb : Source.elabBody sourceEnv sourceDecl with
+  | none => have h := function_body; rw [hb] at h; cases h
+  | some body => exact ⟨_, rfl⟩
+
+/-- The actual binding supplies a Source body and Reads at every recursive site
+parameter. This constructs no caller success, emitted frame or association. -/
+theorem bound_body_exists (ρ : List (String × String)) (ctor selfFrame : Bool)
+    (Γf : ECtx) (funs : List (Name × FunDecl)) (k₀ : Nat)
+    (sc outer : ElabScope) (before : Solidity.Correctness.Lowering.Checker.Snapshot)
+    (rf : RecFrame) : ∃ (s : BindingOutput) (b : Body),
+    Total.Version.CalleeBinding.fromFunctions Total.Decode.tablesS []
+      { pipeline := .legacy } "C" modifierParts modifiedC.funs 0 = some s ∧
+    b.site = .recursive modifiedDeclaration ρ ctor selfFrame Γf funs k₀ outer rf ∧
+    b.input.raw = modifiedDeclaration.body ∧
+    b.input.returnSlots = some (returnSlots modifiedDeclaration ρ) ∧
+    b.input.scope = sc ∧ b.input.before = before ∧ b.ctx = [] ∧ Reads b (program s) := by
+  obtain ⟨s, hs⟩ := binding_exists
+  let b : Body :=
+    { E := s.source.res.env, returns := s.body.rs, modifier := s.body.inModifier,
+      control := .body, ctx := s.body.locals,
+      input := ⟨modifiedDeclaration.body, .block s.body.items,
+        some (returnSlots modifiedDeclaration ρ), sc, before⟩,
+      site := .recursive modifiedDeclaration ρ ctor selfFrame Γf funs k₀ outer rf }
+  refine ⟨s, b, hs, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
+  · change s.body.locals = []
+    rw [(binding_named_context hs
+      (show modifiedC.funs[0]? = some ("f", modifiedDeclaration) from rfl)).2]
+    rfl
+  · exact ⟨s.body.out, s.body.items, rfl, rfl⟩
+
+/-- Exact fresh-candidate lookup; no preparation, callback or event success is inferred. -/
+theorem selection (outer : ElabScope) :
+    let sc := { outer with funs := modifiedC.funs, recs := [] }
+    sc.funs.findIdx? (·.1 == "f") = some 0 ∧
+    sc.funs[0]? = some ("f", modifiedDeclaration) ∧
+    sc.recs.find? (·.name == "f") = none ∧
+    ∃ hi : 0 < sc.funs.length, (sc.funs[0]).1 = "f" ∧
+      ∀ j (hj : j < 0), (sc.funs[j]'(Nat.lt_trans hj hi)).1 ≠ "f" := by
+  refine ⟨rfl, rfl, rfl, ?_⟩
+  exact Provenance.declaration_selection _ _ _ rfl
+
+end Candidate
+
+variable (hk : Solidity.Goals.elabKernelTotal) (C : Solidity.Contract) [FreshNames]
+include hk
+
+/-- Extract the public call equation without replacing the kernel obligation
+by an assumed producer equation or dropping any call-header parameter. -/
+theorem public_call_eq (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (targets ctor fresh self : Bool) :
+    elabCallRet C f args res w targets ctor fresh self =
+      elabCallRetWith C (elabRec C ()) f args res w targets ctor fresh self := by
+  have hn := (hk.1 C).2.1
+  rcases hn with ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
+    _, _, _, _, _, _, _, _, _, h⟩
+  exact h f args res w targets ctor fresh self
+
+/-- Public erasure is an equality of complete computations, including errors
+and both mutable state layers. It does not choose or invent an event. -/
+theorem public_trace_erase (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (targets ctor fresh self : Bool) :
+    Prod.fst <$> elabCallRetWithTraceV2 C (elabRec C ())
+        f args res w targets ctor fresh self =
+      elabCallRet C f args res w targets ctor fresh self := by
+  rw [elabCallRetWithTraceV2_erase, public_call_eq hk]
+
+/-- The public successful computation and its traced counterpart have exactly
+the same result, local context, fresh counter and memo. -/
+theorem public_success_iff_trace (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (targets ctor fresh self : Bool)
+    (sc : ElabScope) (st finalSt : ECtx × Nat) (memo finalMemo : CallMemo)
+    (out : CallResult C) :
+    elabCallRet C f args res w targets ctor fresh self sc st memo =
+        .ok ((out, finalSt), finalMemo) ↔
+      ∃ event, elabCallRetWithTraceV2 C (elabRec C ())
+        f args res w targets ctor fresh self sc st memo =
+          .ok (((out, event), finalSt), finalMemo) := by
+  rw [public_call_eq hk]
+  exact elabCallRetWith_eq_ok_iff_traceV2 C (elabRec C ())
+    f args res w targets ctor fresh self sc st finalSt memo finalMemo out
+
+end Solidity.Correctness.Lowering.Sim.AssociationV2.Recursive
