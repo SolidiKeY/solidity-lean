@@ -98,8 +98,4 @@ def checkAccounting (r : AccountingRecord) : Bool :=
     r.rows.all (fun row => checkSamples row.1.2 row.2) &&
     below r.elapsed 120000
 
-/-- The sole proposition supplied by this partial component: accounting of data,
-not the proposed broad editorFeatures conjunction or production correctness. -/
-def SuppliedAccounting (r : AccountingRecord) : Prop := checkAccounting r = true
-
 end Solidity.Goals.EditorFeaturesProposal
