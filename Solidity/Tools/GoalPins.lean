@@ -306,6 +306,16 @@ def derive (env : Environment) : Nat → Task → Except Error Tree
       let (label, tasks) ← step env fuel task
       let children ← collect (tasks.map (derive env fuel))
       pure (.node label children)
+private def forgetTask (t : Task) : Task :=
+  match t.expression with
+  | .sort _ | .bvar _ | .lit _ => { t with active := [] }
+  | _ => t
+private theorem step_forget_active (env : Environment) (fuel : Nat) (t : Task) :
+    step env fuel (forgetTask t) = step env fuel t := by
+  cases t with | mk ps ls active e => cases e <;> rfl
+private theorem derive_forget_active (env : Environment) (fuel : Nat) (t : Task) :
+    derive env fuel (forgetTask t) = derive env fuel t := by
+  cases fuel <;> simp only [derive, step_forget_active]
 open ActiveMembership in
 private theorem derive_eq_of_active_membership (env : Environment) :
     ∀ fuel a b, TaskRel a b → derive env fuel a = derive env fuel b := by
@@ -338,12 +348,15 @@ private theorem derive_eq_of_active_membership (env : Environment) :
 
 open ActiveMembership in
 private theorem count_eq_of_active_membership
-    (env : Environment) (fuel : Nat) (a b : Task) (h : TaskRel a b) :
+    (env : Environment) (fuel : Nat) (a b : Task)
+    (h : TaskRel (forgetTask a) (forgetTask b)) :
     (derive env fuel a).map (fun tree => (EncodingV2.treeBytes tree).map List.length) =
       (derive env fuel b).map (fun tree => (EncodingV2.treeBytes tree).map List.length) :=
   congrArg (fun result : Except Error Tree =>
     result.map (fun tree => (EncodingV2.treeBytes tree).map List.length))
-    (derive_eq_of_active_membership env fuel a b h)
+    ((derive_forget_active env fuel a).symm.trans
+      ((derive_eq_of_active_membership env fuel (forgetTask a) (forgetTask b) h).trans
+        (derive_forget_active env fuel b)))
 
 theorem propResult_mono (env : Environment) (fuel : Nat) :
     ∀ larger ty result, fuel ≤ larger →
@@ -1102,7 +1115,7 @@ private def find (env : Environment) (fuel : Nat) (task : Task) :
   | [] => none
   | entry :: rest =>
     if hf : fuel = entry.fuel then
-      match sameTaskModulo task entry.task with
+      match sameTaskModulo (forgetTask task) (forgetTask entry.task) with
       | none => find env fuel task rest
       | some ⟨ht⟩ => some ⟨entry.result, by
           cases hf
@@ -1110,7 +1123,7 @@ private def find (env : Environment) (fuel : Nat) (task : Task) :
     else if hle : entry.fuel ≤ fuel then
       match hr : entry.result with
       | .ok (some n) =>
-        match sameTaskModulo task entry.task with
+        match sameTaskModulo (forgetTask task) (forgetTask entry.task) with
         | none => find env fuel task rest
         | some ⟨ht⟩ => some ⟨.ok (some n), by
             have hs := countSpec_mono env entry.fuel fuel entry.task n hle (entry.proof.trans hr)
@@ -1167,7 +1180,8 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
   | 0, task => pure ⟨.error .resource, rfl⟩
   | fuel + 1, task => do
     let s ← get
-    let key := taskHash { task with active := task.active.eraseDups.mergeSort Name.quickLt }
+    let cacheTask := forgetTask task
+    let key := taskHash { cacheTask with active := cacheTask.active.eraseDups.mergeSort Name.quickLt }
     if let some value := find env (fuel + 1) task
         (s.counts.entries.getD key []) then return value
     if let some value := find env (fuel + 1) task
@@ -1329,24 +1343,6 @@ private abbrev Fed (env : Environment) (fuel : Nat) (task : Task)
           have same : head = header := by simpa [hl] using hh.symm
           subst head
           simpa [he, start, List.foldl_append] using output.property trees tail hc ht⟩
-private theorem count_success (h : countSpec env fuel task = .ok (some n)) :
-    ∃ (tree : Tree) (bs : List Nat), derive env fuel task = .ok tree ∧
-      EncodingV2.treeBytes tree = some bs ∧ bs.length = n := by
-  cases hd : derive env fuel task with
-  | error err => simp [countSpec, hd, Except.map] at h
-  | ok tree =>
-    cases hb : EncodingV2.treeBytes tree with
-    | none => simp [countSpec, hd, hb, Except.map] at h
-    | some bs =>
-      have hn : bs.length = n := by simpa [countSpec, hd, hb, Except.map] using h
-      exact ⟨tree, bs, rfl, hb, hn⟩
-private theorem feed_of_count (value : Counted env fuel task)
-    (hc : value.val = .ok (some n)) (push : α → Nat → α) (initial : α) (s : State env) :
-    ∃ (tree : Tree) (bs : List Nat), derive env fuel task = .ok tree ∧
-      EncodingV2.treeBytes tree = some bs ∧ bs.length = n ∧
-      ((feed env push fuel task initial).run s).1.val = .ok (bs.foldl push initial) := by
-  obtain ⟨tree, bs, hd, hb, hn⟩ := count_success (value.property.trans hc)
-  exact ⟨tree, bs, hd, hb, hn, ((feed env push fuel task initial).run s).1.property tree bs hd hb⟩
 -- Root labels contain Canonicals too: return only lengths/state across body count.
 private def prepareRoot (env : Environment) (fuel : Nat) (name : Lean.Name) :
     Except Error (Nat × Nat × State env) := do
@@ -1396,13 +1392,7 @@ private theorem execute_eq : execute = digest := by
           let push := Solidity.Hashes.ShaStream.push
           let start := ([71, 80, 2, 0] ++ Encoding.number header.length ++ header ++
             [1] ++ Encoding.number body.length).foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)
-          have amount := counted_bytes ((count env fuel task).run {}).1 tree body hd hb
-          obtain ⟨encodedTree, encodedBytes, ht, he, hlen, hf⟩ :=
-            feed_of_count ((count env fuel task).run {}).1 amount push start s
-          have sameTree : encodedTree = tree := by simpa [hd] using ht.symm
-          subst encodedTree
-          have sameBytes : encodedBytes = body := by simpa [hb] using he.symm
-          subst encodedBytes
+          have hf := ((feed env push fuel task start).run s).1.property tree body hd hb
           let message := [71, 80, 2, 0] ++ Encoding.number header.length ++ header ++
             [1] ++ Encoding.number body.length ++ body ++ [0]
           have hn : message.length = 4 + ((Encoding.number header.length).length + header.length) +
