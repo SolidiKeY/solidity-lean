@@ -15,6 +15,10 @@ Commands that scripts/ci/checks-fast.sh at HEAD already runs (the lane gate and 
 HEAD is checked out in a temporary detached worktree (full history, so baselines that walk
 merge parents work). Steps of one job run in order in one shell environment per step;
 commands of different jobs/tests run in parallel (--jobs).
+Exact CPython X.Y.Z pins in actions/setup-python select an installed interpreter
+for subsequent workflow steps. No runtime is installed; an unavailable exact
+runtime fails the step and cannot be classified as a pre-existing failure.
+Other version forms retain the existing host-runtime behavior.
 
 Usage: run_changed.py --base REV --head REV [--repo DIR] [--timeout 120] [--jobs N]
                       [--list] [--include-covered] [--json] [--keep]
@@ -220,11 +224,19 @@ def workflow_steps(wf_path, text):
         lean_job = any(isinstance(s, dict) and "lean-action" in str(s.get("uses", "")) for s in job.get("steps") or [])
         needs = job.get("needs")
         setup_skipped = None
+        python_version, python_setup_error = None, None
         for k, st in enumerate(job.get("steps") or []):
             if not isinstance(st, dict):
                 continue
             if "run" not in st:
                 uses = str(st.get("uses", ""))
+                if uses.startswith("actions/setup-python@"):
+                    options = st.get("with") or {}
+                    version = str(options.get("python-version", ""))
+                    python_version = version if re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version) else None
+                    python_setup_error = None
+                    if python_version and (st.get("if") is not None or options.get("architecture") is not None):
+                        python_setup_error = "exact setup-python with condition or architecture is not supported locally"
                 if "download-artifact" in uses:
                     setup_skipped = "artifact download"
                 elif "lean-action" in uses and str((st.get("with") or {}).get("build", "true")).lower() != "false":
@@ -252,7 +264,8 @@ def workflow_steps(wf_path, text):
                 setup_skipped = name
             yield dict(kind="workflow", wf=wf_path, job=jname, idx=k, name=name, run=run,
                        env=dict(jenv, **(st.get("env") or {})), wd=st.get("working-directory"),
-                       skip=skip, lean_job=lean_job)
+                       skip=skip, lean_job=lean_job, python_version=python_version,
+                       python_setup_error=python_setup_error)
 
 
 def checks_fast_cmds(text):
@@ -383,29 +396,97 @@ def make_shims(root):
     return os.path.join(root, "bin"), home
 
 
-def run_cmd(cmd, wt, env, timeout, wd=None, shims=None):
+def python_candidates(version, env):
+    """Installed runtimes only; probe identity rather than trusting their names."""
+    names = ("python" + version, "python" + ".".join(version.split(".")[:2]), "python3", "python")
+    for directory in env.get("PATH", os.defpath).split(os.pathsep):
+        for name in names:
+            yield os.path.abspath(os.path.join(directory, name))
+    yield sys.executable
+    cache = env.get("RUNNER_TOOL_CACHE")
+    if cache:
+        root = os.path.join(cache, "Python", version)
+        if os.path.isdir(root):
+            for arch in sorted(os.listdir(root)):
+                for name in names:
+                    yield os.path.join(root, arch, "bin", name)
+
+
+def select_python(version, env, timeout=5):
+    deadline = time.monotonic() + timeout
+    expected = [int(n) for n in version.split(".")]
+    seen, observations = set(), []
+    for candidate in python_candidates(version, env):
+        identity = os.path.realpath(candidate)
+        if identity in seen or not os.path.isfile(candidate) or not os.access(candidate, os.X_OK):
+            continue
+        seen.add(identity)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        try:
+            probe = subprocess.run([candidate, "-I", "-c",
+                "import json,sys; print(json.dumps([sys.implementation.name,list(sys.version_info)]))"],
+                env=env, capture_output=True, text=True, timeout=remaining)
+            actual = json.loads(probe.stdout) if probe.returncode == 0 else None
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            actual = None
+        if actual == ["cpython", expected + ["final", 0]]:
+            return os.path.abspath(candidate)
+        observations.append(candidate + "=" + repr(actual))
+    detail = "; ".join(observations[:8]) or "no installed candidates"
+    raise SetupError("exact CPython " + version + " unavailable: " + detail)
+
+
+def run_cmd(cmd, wt, env, timeout, wd=None, shims=None, python_version=None, python_setup_error=None):
     t = time.time()
+    deadline = time.monotonic() + timeout
     e = dict(os.environ)
     e.update({k: expr_env(v, wt) for k, v in (env or {}).items()})
     e.update(CI="true", GITHUB_WORKSPACE=wt, PYTHONDONTWRITEBYTECODE="1")
     if shims:
         e["PATH"] = os.pathsep.join([shims[0]] + [d for d in e.get("PATH", "").split(os.pathsep) if ".elan" not in d])
         e["HOME"], e["ELAN_HOME"] = shims[1], os.path.join(shims[1], ".elan")
+    runtime_dir, runtime_note = None, ""
+    if python_version:
+        try:
+            if python_setup_error:
+                raise SetupError(python_setup_error)
+            executable = select_python(python_version, e, min(5, max(0, deadline - time.monotonic())))
+            runtime_dir = tempfile.TemporaryDirectory(prefix="run-changed-python-")
+            for name in ("python", "python3", "python" + ".".join(python_version.split(".")[:2])):
+                path = os.path.join(runtime_dir.name, name)
+                with open(path, "w") as f:
+                    f.write("#!/bin/sh\nexec " + shlex.quote(executable) + ' "$@"\n')
+                os.chmod(path, 0o755)
+            e["PATH"] = runtime_dir.name + os.pathsep + e.get("PATH", os.defpath)
+            runtime_note = "runtime: CPython %s via %s\n" % (python_version, executable)
+            if time.monotonic() >= deadline:
+                raise SetupError("exact Python selection exhausted the step timeout")
+        except (SetupError, OSError) as error:
+            if runtime_dir:
+                runtime_dir.cleanup()
+            return dict(status="fail", code=1, secs=round(time.time() - t, 1),
+                        tail="run_changed: Python setup failed: " + str(error), setup_failure=True)
     try:
         r = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", cmd],
                            cwd=os.path.join(wt, wd) if wd else wt, env=e, capture_output=True,
-                           text=True, errors="replace", timeout=timeout, start_new_session=True)
+                           text=True, errors="replace", timeout=max(0.001, deadline - time.monotonic()) if python_version else timeout,
+                           start_new_session=True)
         status, out = ("pass" if r.returncode == 0 else "fail"), (r.stdout + r.stderr)
         code = r.returncode
     except subprocess.TimeoutExpired as x:
         status, code = "timeout", None
         out = ((x.stdout or b"").decode(errors="replace") if isinstance(x.stdout, bytes) else (x.stdout or "")) + \
               ((x.stderr or b"").decode(errors="replace") if isinstance(x.stderr, bytes) else (x.stderr or ""))
+    finally:
+        if runtime_dir:
+            runtime_dir.cleanup()
     if BLOCKED in out:
         status = "needs-lean"
     elif status == "fail" and USAGE.search(out):
         status = "needs-args"  # a caller-driven script printed its usage: not a verdict
-    return dict(status=status, code=code, secs=round(time.time() - t, 1), tail="\n".join(out.strip().splitlines()[-15:]))
+    return dict(status=status, code=code, secs=round(time.time() - t, 1), tail=runtime_note + "\n".join(out.strip().splitlines()[-15:]))
 
 
 def main(argv=None):
@@ -460,12 +541,13 @@ def main(argv=None):
                 if i is not g[0] and any(x.get("status") in ("fail", "timeout") for x in g[:g.index(i)]):
                     i.update(status="not-run", tail="an earlier step of the job did not pass")
                     continue
-                i.update(run_cmd(i["cmd"], wt, i.get("env"), a.timeout, i.get("wd"), shims))
+                i.update(run_cmd(i["cmd"], wt, i.get("env"), a.timeout, i.get("wd"), shims,
+                                 i.get("python_version"), i.get("python_setup_error")))
         with cf.ThreadPoolExecutor(a.jobs) as ex:
             list(ex.map(run_group, groups.values()))
         # a failure that BASE shows too is not this change's: rerun failures at BASE when every
         # path the command names at HEAD also exists at BASE (else the failing code is new)
-        failed = [i for i in todo if i.get("status") in ("fail", "timeout")]
+        failed = [i for i in todo if i.get("status") in ("fail", "timeout") and not i.get("setup_failure")]
         if failed and not a.no_base_check:
             try:
                 bwt = tempfile.mkdtemp(prefix="run-changed-base-", dir=a.workdir)
@@ -476,9 +558,10 @@ def main(argv=None):
                     if any(not os.path.exists(os.path.join(bwt, t)) for t in paths):
                         i["base"] = "absent"
                         return
-                    r = run_cmd(i["cmd"], bwt, i.get("env"), a.timeout, i.get("wd"), shims)
+                    r = run_cmd(i["cmd"], bwt, i.get("env"), a.timeout, i.get("wd"), shims,
+                                i.get("python_version"), i.get("python_setup_error"))
                     i["base"] = r["status"]
-                    if r["status"] != "pass":
+                    if r["status"] != "pass" and not r.get("setup_failure"):
                         i["status"] = "pre-existing"
                 with cf.ThreadPoolExecutor(a.jobs) as ex:
                     list(ex.map(at_base, failed))
