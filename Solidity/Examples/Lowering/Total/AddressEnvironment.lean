@@ -1,0 +1,63 @@
+import Solidity.Correctness.Lowering.Total.Versions.AddressEnvironment
+
+namespace Solidity.Examples.Lowering.Total.AddressEnvironment
+open Solidity.Correctness.Lowering.Total
+open Version.AddressEnvironment
+
+/-- The checked msg.value loop request from H3765. -/
+def request : Request :=
+  ⟨{ vars := [] },
+    ⟨.ofPrefixes "se" "sp" "ie" "mv", none,
+      [.whileLoop {} (.bool false) [.decl (.named "uint") "loopResult"
+        (some (.call "address" [.env .msgValue]))]],
+      { funs := [] }, ⟨([], 0), {}⟩⟩, none⟩
+
+/-- Frozen decoding still refuses this exact request. -/
+theorem frozen_refuses : Decode.decode request = none := by
+  have h : (Decode.decode request).isNone = true := by decide +kernel
+  exact Option.isNone_iff_eq_none.mp h
+
+/-- The versioned decoder accepts the same request, without a new premise. -/
+theorem accepts : (decode request).isSome = true := by decide +kernel
+
+/-- Exact Source syntax: the address node remains inside the numeric projection. -/
+def sourceItems : Source.Syn (.list (.item .body)) :=
+  .cons (.stmtItem (.whileStmt (.lit (.bool false))
+    (.blockStmt (.block (.cons (.stmtItem
+      (.simpleStmt (.declVar (.varDecl (.elem Decode.uintElem) none "loopResult")
+        (.some (numeric (.member (.ident "msg") "value")))))) .nil))))) .nil
+
+/-- The inferred program is pinned by explicit Source syntax and context. -/
+def sourceOutcome : Option SourceProgram := do
+  let C : Source.Ctx :=
+    { env := (Source.Syn.unit (.cons (.contract false Decode.contractName .none .nil .nil)
+        .nil)).env, scope := some Decode.contractName, locals := [], rets := [] }
+  let ⟨L, d⟩ ← Source.ItemsD.infer C [] sourceItems
+  pure ⟨C.env, C.rets, C.inModifier, .body, [], Source.tysOf L, d.toR⟩
+
+/-- The exact request selects exactly that Source inference outcome. -/
+theorem exact_source : decode request = sourceOutcome := by
+  rw [fallback frozen_refuses]
+  rfl
+
+/-- High input bits are discarded, not assumed absent. -/
+theorem high_bits : ((addressValue ((2^160 : Nat) + 7)).val : Int) = 7 := by
+  rw [address_value]
+  decide
+
+#print axioms frozen_refuses
+#print axioms accepts
+#print axioms high_bits
+#print axioms exact_source
+#print axioms Version.AddressEnvironment.resolves
+#print axioms Version.AddressEnvironment.eval_resolved
+#print axioms Version.AddressEnvironment.eval_msg
+#print axioms Version.AddressEnvironment.eval_msg_numeric
+#print axioms Version.AddressEnvironment.capture_origin
+#print axioms Version.AddressEnvironment.typed
+#print axioms Version.AddressEnvironment.modulo
+#print axioms Version.AddressEnvironment.source_address
+#print axioms Version.AddressEnvironment.source_numeric
+#print axioms Version.AddressEnvironment.preserves
+
+end Solidity.Examples.Lowering.Total.AddressEnvironment
