@@ -1760,7 +1760,6 @@ decreasing_by
     | omega
     | (have := abiGenTupleWeight_mem _ _ (by assumption); omega)
 
-
 end
 
 /-- **`abi.encode` of nested types** (above; `abiEncode`, outside its
@@ -1824,6 +1823,7 @@ def abiEncodeNested? (abiKind : RawExpr → ElabM AbiKind)
     let some body ← Lean.Meta.unfoldDefinition? body | throwError "ABI layout arm did not unfold"
     Lean.Elab.Tactic.closeMainGoal `abiEncodeNested? body
 
+abbrev abiEncodeNested?.match_1 := @abiEncodeNestedWithLayout?.match_1
 /-- Default emission preserves the complete computation for every input and both states. -/
 theorem abiEncodeNestedWithLayout_default (abiKind : RawExpr → ElabM AbiKind)
     (abiMemBytes : RawExpr → ElabM (SProg C × String))
