@@ -492,25 +492,25 @@ def sameExpr : (a b : Expr) → Option (PLift (a = b))
   | .const a us, .const b vs => do
     if h : a = b then
       let ⟨k⟩ ← sameLevels us vs
-      pure ⟨by cases h; cases k; rfl⟩
+      pure ⟨congr (congrArg Expr.const h) k⟩
     else none
   | .app a b, .app c d => do
     let ⟨h⟩ ← sameExpr a c
     let ⟨k⟩ ← sameExpr b d
-    pure ⟨by cases h; cases k; rfl⟩
+    pure ⟨congr (congrArg Expr.app h) k⟩
   | .lam n t b i, .lam m u c j => do
     if hn : n = m then
       let ⟨ht⟩ ← sameExpr t u
       let ⟨hb⟩ ← sameExpr b c
       let ⟨hi⟩ ← sameBinder i j
-      pure ⟨by cases hn; cases ht; cases hb; cases hi; rfl⟩
+      pure ⟨congr (congr (congr (congrArg Expr.lam hn) ht) hb) hi⟩
     else none
   | .forallE n t b i, .forallE m u c j => do
     if hn : n = m then
       let ⟨ht⟩ ← sameExpr t u
       let ⟨hb⟩ ← sameExpr b c
       let ⟨hi⟩ ← sameBinder i j
-      pure ⟨by cases hn; cases ht; cases hb; cases hi; rfl⟩
+      pure ⟨congr (congr (congr (congrArg Expr.forallE hn) ht) hb) hi⟩
     else none
   | .letE n t v b d, .letE m u w c e => do
     if hn : n = m then
@@ -518,7 +518,7 @@ def sameExpr : (a b : Expr) → Option (PLift (a = b))
         let ⟨ht⟩ ← sameExpr t u
         let ⟨hv⟩ ← sameExpr v w
         let ⟨hb⟩ ← sameExpr b c
-        pure ⟨by cases hn; cases ht; cases hv; cases hb; cases hd; rfl⟩
+        pure ⟨congr (congr (congr (congr (congrArg Expr.letE hn) ht) hv) hb) hd⟩
       else none
     else none
   | .lit a, .lit b => do
@@ -528,7 +528,7 @@ def sameExpr : (a b : Expr) → Option (PLift (a = b))
     if hn : n = m then
       if hi : i = j then
         let ⟨h⟩ ← sameExpr a b
-        pure ⟨by cases hn; cases hi; cases h; rfl⟩
+        pure ⟨congr (congr (congrArg Expr.proj hn) hi) h⟩
       else none
     else none
   | _, _ => none
