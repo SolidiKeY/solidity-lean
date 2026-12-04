@@ -55,4 +55,24 @@ theorem pay_snapshot_debit (σ : State C Γ) (recipient : PrimTy.uint.Denote)
   · simp only [State.pay, if_pos self, Int.sub_zero]
   · simp only [State.pay, if_neg self, lookupBy_setBy_self, Option.getD_some]
 
+/-- Writing the same value at two mapping keys preserves both reads even
+when the keys alias. No distinct-key premise is required. -/
+theorem mapping_same_value_reads {L : Ty → Type} [ObsLoc L] {K : PrimTy} {V : Ty}
+    (before : Obs L) (mapping : L (.ref (.mapping K V)))
+    (first second : K.Denote) (value : TVal V) :
+    let firstRef := ObsLoc.app mapping (.key first .nil)
+    let secondRef := ObsLoc.app mapping (.key second .nil)
+    let after := (before.save firstRef value).save secondRef value
+    after.find firstRef = value ∧ after.find secondRef = value := by
+  dsimp only
+  constructor
+  · by_cases alias : second = first
+    · subst second
+      exact Obs.find_save_same _ _ _
+    · rw [Obs.find_save_frame _ _ _ _ (by
+        intro W tail
+        simp only [ObsLoc.app_app, ObsLoc.strip?_app_app,
+          Path.append_key, Path.append_nil, Path.strip?, if_neg alias])]
+      exact Obs.find_save_same _ _ _
+  · exact Obs.find_save_same _ _ _
 end Solidity.GovernanceLeaves
