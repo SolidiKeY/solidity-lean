@@ -69,9 +69,13 @@ example {Γ : Ctx} (σ : State EnglishAuction.EnglishAuction Γ)
   pay_snapshot_debit σ _ _ oldNet captured
 
 -- Existing full model proofs remain the authority for these three functions.
-#check EnglishAuction.spec_bid
-#check EnglishAuction.spec_withdraw
-#check EnglishAuction.spec_auctionEnd
+section AuctionSpecifications
+local instance : InContract := ⟨EnglishAuction.EnglishAuction⟩
+open scoped Scoped
+example : ⊢ spec!{ bid } := EnglishAuction.spec_bid
+example : ⊢ spec!{ withdraw } := EnglishAuction.spec_withdraw
+example : ⊢ spec!{ auctionEnd } := EnglishAuction.spec_auctionEnd
+end AuctionSpecifications
 
 section Retained
 open Lean Elab Tactic
@@ -80,8 +84,8 @@ open scoped Scoped
 attribute [local close_rw_s high] Decide.binopT_orB Decide.binopT_andB
 
 /-- Expose every residual after the existing prefix interpreter. Clear only
-unused formula scaffolding, then reuse the existing storage and Boolean laws. -/
-private def closeSnapshotLeaf : TacticM Unit := do
+unused formula scaffolding, without dropping any residual goal. -/
+private def exposeSnapshotLeaf : TacticM Unit := do
   evalTactic (← `(tactic| (sol_close_unwrap; intro σ)))
   let some (g, _, _) ← CloseJ.peel (← getMainGoal) {} #[] 0 | setGoals []; return
   let g ← g.withContext do
@@ -96,12 +100,59 @@ private def closeSnapshotLeaf : TacticM Unit := do
     let (next, _, _) ← CloseJ.introFront g
     residual := residual ++ next
   setGoals residual
+
+/-- The existing Boolean and storage normalization for a confirmation leaf. -/
+private def closeSnapshotLeaf : TacticM Unit := do
+  exposeSnapshotLeaf
   evalTactic (← `(tactic| all_goals try sol_close_enrich))
   evalTactic (← `(tactic| all_goals try sol_close_reads_all))
   evalTactic (← `(tactic| all_goals try sol_close_finish))
 
-/- The complete retained confirm obligation, with its original premises. -/
 sol_auto_theorem confirm_retained : ⊢ Multisig.confirm_obligation := by
   run_tac closeSnapshotLeaf
+/-- The complete retained confirmation obligation, with its original premises. -/
+add_decl_doc confirm_retained
+
+/-- A successful primitive write preserves a known read of the same value,
+including when the locations alias. Reuse the existing observation write law. -/
+private theorem write_preserves_same_read {C : Contract} {P : PrimTy}
+    {before after : Storage C} {written read : SRef C (.prim P)} {v : P.Denote}
+    (write : before.write written (.prim v) = some after)
+    (old : before.find read = some (.prim v)) :
+    ((after.find read).getD (.prim P.dflt)).view = v := by
+  have observed : before.obs.word (.ref read) = v := by
+    rw [word_eq_getD, old]
+    rfl
+  rw [← word_eq_getD, Storage.obs_write write, CloseS.copyTo_word_ite, observed]
+  simp only [CloseS.obs_word_prim_nil, ite_self]
+
+/-- Normalize only direct readbacks, successful writes and scalar index bounds.
+Leave landed-state and array-admission scaffolding out of this rewrite pass. -/
+private def normalizeSnapshotReads : TacticM Unit := do
+  let names ← withMainContext do
+    let mut names := #[]
+    for d in ← getLCtx do
+      let t := d.type
+      let direct := t.isAppOfArity ``Eq 3 &&
+        ((t.getArg! 1).isAppOf ``Storage.find || (t.getArg! 1).isAppOf ``Storage.write) &&
+        (t.getArg! 2).isAppOf ``Option.some
+      let range := (t.isAppOf ``LE.le || t.isAppOf ``LT.lt) &&
+        (t.find? (·.isAppOf ``Storage.find)).isSome
+      if direct || range then names := names.push d.userName
+    pure names
+  for n in names do
+    evalTactic (← `(tactic| try simp only [close_rw_s, close_rw_s_last, *] at $(mkIdent n):ident))
+
+sol_auto_theorem submit_retained : ⊢ Multisig.submit_obligation := by
+  run_tac exposeSnapshotLeaf
+  all_goals run_tac normalizeSnapshotReads
+  all_goals try (simp (config := { contextual := true }) only [close_rw_s, close_rw_s_last, *])
+  all_goals
+    apply Bool.eq_false_iff.mp
+    apply write_preserves_same_read
+    · assumption
+    · assumption
+/-- The complete retained fresh-ID initialization obligation, with its original premises. -/
+add_decl_doc submit_retained
 end Retained
 end Solidity.Examples.Benchmark.Governance.ModelLeaves

@@ -75,4 +75,14 @@ theorem mapping_same_value_reads {L : Ty → Type} [ObsLoc L] {K : PrimTy} {V : 
           Path.append_key, Path.append_nil, Path.strip?, if_neg alias])]
       exact Obs.find_save_same _ _ _
   · exact Obs.find_save_same _ _ _
+/-- The storage observation agrees with the existing defaulted primitive read. -/
+theorem word_eq_getD {C : Contract} {P : PrimTy}
+    (st : Storage C) (r : SRef C (.prim P)) :
+    st.obs.word (.ref r) = ((st.find r).getD (.prim P.dflt)).view := by
+  have h := congrArg (fun o : TVal (.prim P) => o.word .nil) (Storage.obs_find st r)
+  simp only [Obs.find_word, SLoc.app_ref, SRef.append_nil] at h
+  rw [h]
+  cases st.find r with
+  | none => rfl
+  | some v => cases v; rfl
 end Solidity.GovernanceLeaves
