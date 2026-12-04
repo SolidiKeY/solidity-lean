@@ -39,6 +39,35 @@ test('isolated empty catalog refuses every original without constraining the pub
   const d=discoverWorkloads(f.root,f.perf);assert.equal(d.rows.length,0);
   assert.throws(()=>selectWorkloads(d),e=>{assert.equal(e.code,'UNMET_WORKLOAD_PREREQUISITES');assert.deepEqual(e.missing,d.baseline.inputs.map(e=>({input:e.input,reason:'no preparatory workload'})));assert.equal(e.missing.length,153);return true;});
 });
+test('catalog versions, fragment authentication and duplicate families fail closed',t=>{
+  const f=fixture(t);fs.unlinkSync(f.source);publish(f,[]);
+  const catalogFile=path.join(f.perf,'workload-manifest.json');
+  const fragmentFile=path.join(f.perf,'workload-corpus/Test.json');
+  const catalog=JSON.parse(fs.readFileSync(catalogFile)),fragment=JSON.parse(fs.readFileSync(fragmentFile));
+  for(const [mutate,reason] of [
+    [c=>c.schemaVersion=2,/unknown catalog version/],
+    [c=>c.unreviewed=true,/catalog fields/],
+    [c=>c.fragments.push({...c.fragments[0]}),/duplicate family/],
+    [c=>c.fragments[0].sha256='0'.repeat(64),/fragment hash/],
+    [c=>c.fragments[0].path='../Test.json',/canonical fragment path/],
+  ]){
+    const changed=structuredClone(catalog);mutate(changed);
+    fs.writeFileSync(catalogFile,JSON.stringify(changed));
+    assert.throws(()=>discoverWorkloads(f.root,f.perf),reason);
+  }
+  for(const [mutate,reason] of [
+    [c=>c.schemaVersion=2,/unknown fragment version/],
+    [c=>c.unreviewed=true,/fragment fields/],
+    [c=>c.family='Other',/Other/],
+  ]){
+    const changed=structuredClone(fragment);mutate(changed);const bytes=JSON.stringify(changed);
+    fs.writeFileSync(fragmentFile,bytes);
+    const authenticated=structuredClone(catalog);authenticated.fragments[0].sha256=sha256(bytes);
+    fs.writeFileSync(catalogFile,JSON.stringify(authenticated));
+    assert.throws(()=>discoverWorkloads(f.root,f.perf),reason);
+  }
+  publish(f,[]);assert.equal(discoverWorkloads(f.root,f.perf).rows.length,0);
+});
 test('actual pinned compiler authenticates imported operation, scalar literal and immutable selection',async t=>{
   const f=fixture(t),r=await record(f),s=selection(f,r.row),bound=bindWorkload(s,r.index);
   assert.equal(bound.fn,r.fn);assert.equal(bound.call,r.call);assert.equal(bound.arguments[0].value,'7');assert.equal(bound.arguments[0].sourceName,'x');assert.equal(s.mode,'preparatory-workload');
@@ -69,6 +98,23 @@ test('compiler identities, overloads, UTF-8/UTF-16 spans, URI, dataflow and miss
   for(const field of ['initialBalance','initialLedger','monetaryOperand']){const bad=structuredClone(r.row);bad[field]='7';assert.throws(()=>selection(f,bad),/fields/);}
 });
 
+test('compiler-index fault injection refuses ignored and guard-only original operand links',async t=>{
+  const f=fixture(t),r=await record(f),s=selection(f,r.row);
+  const assignment=r.original.body.statements[0].expression,operand=assignment.rightHandSide;
+  const fixtureFile=path.join(f.perf,r.row.baseline.fixture),before=fs.readFileSync(fixtureFile);
+  bindWorkload(s,r.index);
+  // Synthetic index corruption exercises refusal branches, not compilation of
+  // alternate baseline sources or evidence of any original operation executing.
+  const declaration=operand.referencedDeclaration;
+  try{operand.referencedDeclaration=-1;assert.throws(()=>bindWorkload(s,r.index),/ignored or guard-only original argument/);}
+  finally{operand.referencedDeclaration=declaration;}
+  const nodeType=assignment.nodeType;
+  try{assignment.nodeType='IfStatement';assert.throws(()=>bindWorkload(s,r.index),/ignored or guard-only original argument/);}
+  finally{assignment.nodeType=nodeType;}
+  bindWorkload(s,r.index);
+  assert.deepEqual(fs.readFileSync(fixtureFile),before);
+  assert.equal(sha256(before),r.row.baseline.fixtureSha256);
+});
 test('real compiler scenarios refuse reassignment, guards, modifiers, padding and transformations',async t=>{
   const f=fixture(t),base=f.text;
   for(const body of ['x = 99; target.set(x);','if (false) target.set(x);','target.set(x + 1);','target.set(99);','target.set(x); scenario(x);','target.set(x++);']){
