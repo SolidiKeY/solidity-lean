@@ -167,7 +167,7 @@ def run(pid, logs, expected_stat="", proc=Path('/proc'), cgroup_root=Path('/sys/
                                          monotonic=time.monotonic(), sampled_stage=stage, **fields), ensure_ascii=True) + '\n')
             output.flush()
         head = read_field(logs / 'HEAD', errors)
-        emit('observer-start', gate_identity=root, boot_id=boot, candidate_head=head,
+        emit('observer-start', observer_pid=os.getpid(), gate_identity=root, boot_id=boot, candidate_head=head,
              errors=errors, stage_semantics='sampled_stage is current event context, not process origin; first_observed_stage is only first sighting context', sampling_seconds=INTERVAL, max_processes=MAX_PROCESSES,
              max_field_bytes=MAX_FIELD, limitations=[
                  'Processes entirely between samples may be missed; their number is unknown.',

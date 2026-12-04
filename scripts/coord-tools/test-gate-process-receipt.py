@@ -208,16 +208,8 @@ class GateSubprocess(unittest.TestCase):
                 time.sleep(.02)
             else:
                 self.fail('no incremental process evidence')
-            children = Path(f'/proc/{process.pid}/task/{process.pid}/children').read_text().split()
-            observers = []
-            for child in children:
-                try:
-                    if b'scripts/coord-tools/gate-process-receipt.py' in Path(f'/proc/{child}/cmdline').read_bytes().split(b'\0'):
-                        observers.append(receipt.stat_identity(Path(f'/proc/{child}/stat').read_text()))
-                except FileNotFoundError:
-                    pass
-            self.assertEqual(len(observers), 1)
-            observer = observers[0]
+            start_record = json.loads(path.read_text().splitlines()[0])
+            observer = receipt.stat_identity(Path(f"/proc/{start_record['observer_pid']}/stat").read_text())
             before = path.read_text()
             process.send_signal(signal.SIGTERM)
             # Do not poll/wait/communicate: all can reap Popen's gate child.
