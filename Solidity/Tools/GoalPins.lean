@@ -911,35 +911,57 @@ def errorLabel : Error → String
 namespace CountStreamV2
 open Solidity.Goals.GoalPinSpec
 /-! Count-first execution with no retained Tree/Plan/Label cache. -/
+private theorem utf8Size_eq (s : String) :
+    s.toUTF8.data.size = s.utf8ByteSize := String.size_toUTF8 s
+private def numberLength (n : Nat) : Nat := (toString n).utf8ByteSize + 1
+private theorem numberLength_eq (n : Nat) :
+    numberLength n = (Encoding.number n).length := by
+  simp [numberLength, Encoding.number, utf8Size_eq]
+private def bytesLength (s : String) : Nat :=
+  numberLength s.utf8ByteSize + s.utf8ByteSize
+private theorem bytesLength_eq (s : String) :
+    bytesLength s = (Encoding.bytes s).length := by
+  simp [bytesLength, Encoding.bytes, ← numberLength_eq, utf8Size_eq]
+private def nameLength : Lean.Name → Nat
+  | .anonymous => 1
+  | .str p s => 1 + nameLength p + bytesLength s
+  | .num p n => 1 + nameLength p + numberLength n
+private theorem nameLength_eq (n : Lean.Name) :
+    nameLength n = (Encoding.name n).length := by
+  induction n <;>
+    simp_all [nameLength, Encoding.name, bytesLength_eq, numberLength_eq,
+      List.length_append, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+
 private def headerLength (lab : Label) : Option Nat :=
   (EncodingV2.labelBytes lab).map fun bs => (Encoding.number bs.length).length + bs.length
 private def termLength (depth : Nat) : Canonical → Option Nat
-  | .bvar i => if i < depth then some (1 + (Encoding.number i).length) else none
+  | .bvar i => if i < depth then some (1 + (numberLength i)) else none
   | .sort u => (Encoding.level u).map (fun n => 1 + n.length)
-  | .const n us => (Encoding.levels us).map (fun bs => 1 + (Encoding.name n).length + bs.length)
+  | .const n us => (Encoding.levels us).map (fun bs => 1 + (nameLength n) + bs.length)
   | .app f a => do pure (1 + (← termLength depth f) + (← termLength depth a))
   | .lam t b _ => do pure (2 + (← termLength depth t) + (← termLength (depth+1) b))
   | .forallE t b _ => do pure (2 + (← termLength depth t) + (← termLength (depth+1) b))
   | .letE t v b _ => do
       pure (2 + (← termLength depth t) + (← termLength depth v) + (← termLength (depth+1) b))
-  | .natLit n => some (1 + (Encoding.number n).length)
-  | .strLit s => some (1 + (Encoding.bytes s).length)
+  | .natLit n => some (1 + (numberLength n))
+  | .strLit s => some (1 + (bytesLength s))
   | .proj n i e => (termLength depth e).map
-      (fun k => 1 + (Encoding.name n).length + (Encoding.number i).length + k)
+      (fun k => 1 + (nameLength n) + (numberLength i) + k)
   | .unfolded e spine b => do
       pure (1 + (← termLength depth e) + (← termLength depth spine) + (← termLength depth b))
 
 private theorem termLength_eq (e : Canonical) (depth : Nat) :
     termLength depth e = (Encoding.term depth e).map List.length := by
   induction e generalizing depth <;>
-    simp_all [termLength, Encoding.term, Function.comp_def, List.length_append, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm, Option.map_eq_bind, Option.bind_assoc]
+    simp_all [termLength, numberLength_eq, bytesLength_eq, nameLength_eq, Encoding.term,
+      Function.comp_def, List.length_append, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm, Option.map_eq_bind, Option.bind_assoc]
   all_goals split <;> simp_all [Nat.add_comm]
 
 private def framedLength (size : α → Option Nat) : List α → Option Nat
   | [] => some 1
   | a :: rest => do
       let n ← size a
-      pure (1 + (Encoding.number n).length + n + (← framedLength size rest))
+      pure (1 + (numberLength n) + n + (← framedLength size rest))
 
 private theorem framedLength_eq (encode : α → Option (List Nat))
     (size : α → Option Nat) (correct : ∀ a, size a = (encode a).map List.length)
@@ -948,13 +970,14 @@ private theorem framedLength_eq (encode : α → Option (List Nat))
   induction xs with
   | nil => rfl
   | cons a rest ih =>
-    simp [framedLength, EncodingV2.listOf, correct, ih, Function.comp_def, List.length_append, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm, Option.map_eq_bind, Option.bind_assoc]
+    simp [framedLength, numberLength_eq, EncodingV2.listOf, correct, ih,
+      Function.comp_def, List.length_append, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm, Option.map_eq_bind, Option.bind_assoc]
 
 private def labelLength (lab : Label) : Option Nat := do
-  let names ← framedLength (fun n => some (Encoding.name n).length) lab.names
-  let numbers ← framedLength (fun n => some (Encoding.number n).length) lab.numbers
+  let names ← framedLength (fun n => some (nameLength n)) lab.names
+  let numbers ← framedLength (fun n => some (numberLength n)) lab.numbers
   let terms ← framedLength (termLength ((lab.numbers[1]?).getD 0)) lab.rawSyntax
-  pure ((Encoding.number lab.tag).length + names + numbers + terms)
+  pure ((numberLength lab.tag) + names + numbers + terms)
 
 private theorem labelLength_eq (lab : Label) :
     labelLength lab = (EncodingV2.labelBytes lab).map List.length := by
@@ -964,15 +987,15 @@ private theorem labelLength_eq (lab : Label) :
     (fun n => some (Encoding.number n).length) (by intro n; rfl) lab.numbers
   have terms := framedLength_eq (Encoding.term ((lab.numbers[1]?).getD 0))
     (termLength ((lab.numbers[1]?).getD 0)) (fun e => termLength_eq e _) lab.rawSyntax
-  simp only [labelLength, names, numbers, terms]
+  simp only [labelLength, nameLength_eq, numberLength_eq, names, numbers, terms]
   simp [EncodingV2.labelBytes, Function.comp_def, List.length_append, Nat.add_assoc, Option.map_eq_bind, Option.bind_assoc]
 
 private def headerLengthFast (lab : Label) : Option Nat :=
-  (labelLength lab).map fun n => (Encoding.number n).length + n
+  (labelLength lab).map fun n => (numberLength n) + n
 private theorem headerLengthFast_eq (lab : Label) :
     headerLengthFast lab = (EncodingV2.labelBytes lab).map
       (fun bs => (Encoding.number bs.length).length + bs.length) := by
-  simp [headerLengthFast, labelLength_eq, Option.map_map, Function.comp_def]
+  simp [headerLengthFast, numberLength_eq, labelLength_eq, Option.map_map, Function.comp_def]
 
 @[csimp] private theorem headerLength_eq_fast : headerLength = headerLengthFast := by
   funext lab
@@ -981,7 +1004,7 @@ private def nodeLength (head forest : Option Nat) : Option Nat := do
   pure ((← head) + (← forest))
 private def consLength (head rest : Option Nat) : Option Nat := do
   let n ← head
-  pure (1 + (Encoding.number n).length + n + (← rest))
+  pure (1 + (numberLength n) + n + (← rest))
 private theorem node_length (lab : Label) (ts : List Tree) :
     (EncodingV2.treeBytes (.node lab ts)).map List.length =
       nodeLength (headerLength lab) ((EncodingV2.forestBytes ts).map List.length) := by
@@ -993,7 +1016,8 @@ private theorem forest_length (t : Tree) (ts : List Tree) :
       consLength ((EncodingV2.treeBytes t).map List.length)
         ((EncodingV2.forestBytes ts).map List.length) := by
   cases ht : EncodingV2.treeBytes t <;> cases hs : EncodingV2.forestBytes ts <;>
-    simp [EncodingV2.forestBytes, consLength, ht, hs, List.length_append, Nat.add_assoc] <;> omega
+    simp [EncodingV2.forestBytes, consLength, numberLength_eq, ht, hs,
+      List.length_append, Nat.add_assoc] <;> omega
 -- The reference expression occurs only in erased certificate/proof positions.
 private abbrev countSpec (env : Environment) (fuel : Nat) (task : Task) :=
   (derive env fuel task).map (fun tree => (EncodingV2.treeBytes tree).map List.length)
