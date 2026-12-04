@@ -3,6 +3,11 @@
   "corpusRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
   "fragments": [
     {
+      "family": "Inheritance",
+      "path": "workload-corpus/Inheritance.json",
+      "sha256": "278bbd4af1cefa94ea7f79f7f53cf3008aed4386fab226a0590241ef96f09e09"
+    },
+    {
       "family": "Root",
       "path": "workload-corpus/Root.json",
       "sha256": "027105463fe4778d761acf97e164955fa16c6a6a12e60a71097411fb7ce7b459"
