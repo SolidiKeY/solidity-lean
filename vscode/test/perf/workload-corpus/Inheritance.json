@@ -1,0 +1,396 @@
+{
+  "schemaVersion": 1,
+  "family": "Inheritance",
+  "workloads": [
+    {
+      "input": "Solidity/Examples/Benchmark/Inheritance/ConstructorArgs.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "d753d82847a219a4da51ae5d777b74324b0aa6e180898f1716aca9909e6849b0",
+        "fixture": "fixtures/Inheritance/ConstructorArgs.sol",
+        "fixtureSha256": "d040ca7a15c07c2cf7dca20dcd1dccefd271ac775ec3554c58016f011d6cea8c"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Inheritance/ConstructorArgsCaller.sol"
+        },
+        "sha256": "7b3f226582da51d6c1d1f456467c4df140c3d9a3a8fbd59d68218df1d78b31b6"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Inheritance/ConstructorArgs.sol"
+          },
+          "sha256": "d040ca7a15c07c2cf7dca20dcd1dccefd271ac775ec3554c58016f011d6cea8c",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Inheritance/ConstructorArgsCaller.sol"
+          },
+          "sha256": "7b3f226582da51d6c1d1f456467c4df140c3d9a3a8fbd59d68218df1d78b31b6",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "ConstructorArgsCaller",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Inheritance/ConstructorArgsCaller.sol"
+          },
+          "sha256": "7b3f226582da51d6c1d1f456467c4df140c3d9a3a8fbd59d68218df1d78b31b6",
+          "id": 14,
+          "src": "254:72:0",
+          "nameSrc": "263:8:0",
+          "range": {
+            "start": {
+              "line": 6,
+              "character": 4
+            },
+            "end": {
+              "line": 6,
+              "character": 76
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 6,
+              "character": 13
+            },
+            "end": {
+              "line": 6,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Inheritance/ConstructorArgsCaller.sol"
+          },
+          "sha256": "7b3f226582da51d6c1d1f456467c4df140c3d9a3a8fbd59d68218df1d78b31b6",
+          "id": 19,
+          "src": "355:11:0",
+          "nameSrc": "355:8:0",
+          "range": {
+            "start": {
+              "line": 7,
+              "character": 28
+            },
+            "end": {
+              "line": 7,
+              "character": 39
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 7,
+              "character": 28
+            },
+            "end": {
+              "line": 7,
+              "character": 36
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Derived",
+          "signature": "BaseBase_constructor(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Inheritance/ConstructorArgsCaller.sol"
+            },
+            "sha256": "7b3f226582da51d6c1d1f456467c4df140c3d9a3a8fbd59d68218df1d78b31b6",
+            "id": 11,
+            "src": "296:27:0",
+            "nameSrc": "296:20:0",
+            "range": {
+              "start": {
+                "line": 6,
+                "character": 46
+              },
+              "end": {
+                "line": 6,
+                "character": 73
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 6,
+                "character": 46
+              },
+              "end": {
+                "line": 6,
+                "character": 66
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Inheritance/ConstructorArgs.sol"
+            },
+            "sha256": "d040ca7a15c07c2cf7dca20dcd1dccefd271ac775ec3554c58016f011d6cea8c",
+            "id": 37,
+            "src": "344:62:1",
+            "nameSrc": "353:20:1",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 2
+              },
+              "end": {
+                "line": 10,
+                "character": 64
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 11
+              },
+              "end": {
+                "line": 10,
+                "character": 31
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Inheritance/ConstructorArgsCaller.sol"
+            },
+            "sha256": "7b3f226582da51d6c1d1f456467c4df140c3d9a3a8fbd59d68218df1d78b31b6",
+            "id": 6,
+            "src": "272:13:0",
+            "nameSrc": "280:5:0",
+            "range": {
+              "start": {
+                "line": 6,
+                "character": 22
+              },
+              "end": {
+                "line": 6,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 6,
+                "character": 30
+              },
+              "end": {
+                "line": 6,
+                "character": 35
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Inheritance/UsingFor.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "923eed31bdeb670579cc1468795eefd182fbbf6c923fe56136984c8c27150131",
+        "fixture": "fixtures/Inheritance/UsingFor.sol",
+        "fixtureSha256": "c103d633be5bea7192da73d645d7978e94b31093fb18e2df8e904cf5e07d568f"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Inheritance/UsingForCaller.sol"
+        },
+        "sha256": "e68d4f21ac9f238a7969594a203862eee789b01cd4ea5bee3d38725028fd2024"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Inheritance/UsingFor.sol"
+          },
+          "sha256": "c103d633be5bea7192da73d645d7978e94b31093fb18e2df8e904cf5e07d568f",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Inheritance/UsingForCaller.sol"
+          },
+          "sha256": "e68d4f21ac9f238a7969594a203862eee789b01cd4ea5bee3d38725028fd2024",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "UsingForCaller",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Inheritance/UsingForCaller.sol"
+          },
+          "sha256": "e68d4f21ac9f238a7969594a203862eee789b01cd4ea5bee3d38725028fd2024",
+          "id": 14,
+          "src": "234:60:0",
+          "nameSrc": "243:8:0",
+          "range": {
+            "start": {
+              "line": 6,
+              "character": 4
+            },
+            "end": {
+              "line": 6,
+              "character": 64
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 6,
+              "character": 13
+            },
+            "end": {
+              "line": 6,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Inheritance/UsingForCaller.sol"
+          },
+          "sha256": "e68d4f21ac9f238a7969594a203862eee789b01cd4ea5bee3d38725028fd2024",
+          "id": 19,
+          "src": "323:11:0",
+          "nameSrc": "323:8:0",
+          "range": {
+            "start": {
+              "line": 7,
+              "character": 28
+            },
+            "end": {
+              "line": 7,
+              "character": 39
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 7,
+              "character": 28
+            },
+            "end": {
+              "line": 7,
+              "character": 36
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "C",
+          "signature": "D_double(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Inheritance/UsingForCaller.sol"
+            },
+            "sha256": "e68d4f21ac9f238a7969594a203862eee789b01cd4ea5bee3d38725028fd2024",
+            "id": 11,
+            "src": "276:15:0",
+            "nameSrc": "276:8:0",
+            "range": {
+              "start": {
+                "line": 6,
+                "character": 46
+              },
+              "end": {
+                "line": 6,
+                "character": 61
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 6,
+                "character": 46
+              },
+              "end": {
+                "line": 6,
+                "character": 54
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Inheritance/UsingFor.sol"
+            },
+            "sha256": "c103d633be5bea7192da73d645d7978e94b31093fb18e2df8e904cf5e07d568f",
+            "id": 37,
+            "src": "321:71:1",
+            "nameSrc": "330:8:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 9,
+                "character": 73
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 19
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Inheritance/UsingForCaller.sol"
+            },
+            "sha256": "e68d4f21ac9f238a7969594a203862eee789b01cd4ea5bee3d38725028fd2024",
+            "id": 6,
+            "src": "252:13:0",
+            "nameSrc": "260:5:0",
+            "range": {
+              "start": {
+                "line": 6,
+                "character": 22
+              },
+              "end": {
+                "line": 6,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 6,
+                "character": 30
+              },
+              "end": {
+                "line": 6,
+                "character": 35
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    }
+  ]
+}
