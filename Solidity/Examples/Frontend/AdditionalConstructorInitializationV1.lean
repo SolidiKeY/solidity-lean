@@ -1,4 +1,5 @@
 import Solidity.Frontend.AdditionalConstructorInitializationV1
+import Solidity.Calculus.Logic
 
 /-! Snapshot controls only, not a port or admission of the frozen ERC20 input. -/
 namespace Solidity.Examples.Frontend.AdditionalConstructorInitializationV1
@@ -58,5 +59,27 @@ private def emptyName : State C Inputs :=
   let σ : State C [] := { State.init C with storage := saved }
   ((Tm.app2 .len (.app0 .storage) (.app0 (.root "name" layout.name))).eval σ).map
     (fun n => n.val)) == some 0
+
+
+-- The ghost update captures decimals and the original snapshot in the intended order.
+#guard ((ghostUpdate layout).applyV inputs |>.map
+  (fun p => (p.2 (.val .uint) .here).val)) == some 255
+#guard ((ghostUpdate layout).applyV inputs >>= fun p =>
+  inspect (p.2 .old (.there .here))) == some [2, 1, 65, 90]
+
+/-- The approved postcondition forces zero allowance for arbitrary uint256 keys,
+including values outside the address range. This is not a constructor theorem. -/
+example {B : Contract} {Γ : Ctx} (layout : Layout B) (σ : State B Γ)
+    (decimals : Idx Γ (.val .uint)) (before : Idx Γ .old)
+    (h : holds σ (postcondition layout decimals before))
+    (owner spender : PrimTy.uint.Denote) :
+    (Tm.app2 .find (.app0 .storage)
+      (.app2 (.at .map)
+        (.app2 (.at .map) (.app0 (.root "allowance" layout.allowance))
+          (.pvV (.there .here))) (.pvV .here)) :
+      Tm B (.val .uint :: .val .uint :: Γ) (.val .uint)).denote
+        ((σ.push (t := .val .uint) owner).push (t := .val .uint) spender) =
+      some ⟨0, rfl⟩ :=
+  h.2.2.2.2.2 owner spender
 
 end Solidity.Examples.Frontend.AdditionalConstructorInitializationV1
