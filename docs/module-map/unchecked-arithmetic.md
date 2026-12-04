@@ -296,6 +296,8 @@ correctness.
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Rational.lean` | Rational capture boundaries and actual Source initializer conversion checks. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture.lean` | Capture allocation and the actual Source declaration inference steps. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture.lean` | Producer and Source inference checks. |
+| `Correctness/Lowering/Total/Decode/CaptureReferenceIndex.lean` | Exact indexed-reference synthesis branches, parameterized by child synthesis. |
+| `Examples/Lowering/Total/CaptureReferenceIndex.lean` | Kernel-checked synthesis controls, not capture composition or external EVM tests. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Normalize.lean` | Successful folding spelling/inference and retained input annotations; actual named-function ordering at recursive fuel, declared/undeclared run equations, arbitrary-registry spelling and call inference; named-struct callback/positional inference and refusal boundaries. |
 | `Examples/Lowering/Total/SuccessfulExpr/Normalize.lean` | Rational folding and arbitrary-registry checks, kernel named-ordering and Source function/struct inference, refusal boundaries, hidden-wrap carrier fixture and checked-child versus wrapping-parent primitive checks. |
 | `Examples/Lowering/Total/SuccessfulExpr/Normalize/ShiftPower.lean` | Ordinary shift/power normalization fixtures with actual inference, full mode/state behavior and refusal boundaries. |
