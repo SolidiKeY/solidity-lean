@@ -2423,6 +2423,7 @@ import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.ObservationRefinement
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Correctness.Lowering.Total.PrefixProjection
