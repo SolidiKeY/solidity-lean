@@ -35,7 +35,8 @@ private def uniform (n : Int) : Samples := ⟨List.replicate 20 (ms n), ms n, ms
 /- IEEE binary64: strict threshold, adjacent representable number and signed zero. -/
 #guard below (decodeBinary64 0x4072bfffffffffff) 300 = true
 #guard below (decodeBinary64 0x4072c00000000000) 300 = false
-#guard sameDuration (decodeBinary64 0x8000000000000000) (ms 0) = true
+#guard sameDuration (decodeBinary64 0x8000000000000000) (ms 0) = false
+#guard below (decodeBinary64 0x8000000000000000) 300 = true
 #guard validDuration (decodeBinary64 1) = true -- smallest positive subnormal
 #guard validDuration (decodeBinary64 0x8000000000000001) = false
 #guard validDuration (decodeBinary64 0x7fefffffffffffff) = true -- maximum finite
@@ -45,6 +46,14 @@ private def uniform (n : Int) : Samples := ⟨List.replicate 20 (ms n), ms n, ms
     (List.replicate 20 0x4072bfffffffffff) 0x4072bfffffffffff 0x4072bfffffffffff) = true
 #guard checkSamples .hover (samplesFromBinary64
     (List.replicate 20 0x4072c00000000000) 0x4072c00000000000 0x4072c00000000000) = false
+
+/- Exact summary identity preserves signed zero, even though both compare as zero. -/
+#guard checkSamples .hover ⟨List.replicate 20 .negativeZero, .negativeZero, .negativeZero⟩ = true
+#guard checkSamples .hover ⟨List.replicate 20 .negativeZero, ms 0, ms 0⟩ = false
+#guard checkSamples .hover ⟨List.replicate 10 .negativeZero ++ List.replicate 10 (ms 0),
+    .negativeZero, ms 0⟩ = true
+#guard checkSamples .hover ⟨List.replicate 10 (ms 0) ++ List.replicate 10 .negativeZero,
+    ms 0, .negativeZero⟩ = true
 
 /- All original keys are distinct; a missing physical fixture cannot shrink this list. -/
 #guard originalInputs.length = 153

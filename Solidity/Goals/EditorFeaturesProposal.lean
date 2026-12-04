@@ -33,13 +33,13 @@ IEEE-754 decoding must preserve the exact value, not round to milliseconds.
 This representation does not establish a clock reading or endpoint provenance. -/
 inductive Duration where
   | finite (numerator : Int) (denominator : Nat)
-  | nan | positiveInfinity | negativeInfinity
+  | negativeZero | nan | positiveInfinity | negativeInfinity
   deriving DecidableEq, BEq, Repr
 
 /-- Exact IEEE-754 binary64 interpretation of supplied bits in milliseconds.
 Normal values use (2^52 + fraction) * 2^(exponent - 1075); subnormals use
-fraction * 2^(-1074). Both signed zeros denote zero. This defines a numeric
-interpretation, not a proof that supplied bits came from JavaScript or a clock. -/
+fraction * 2^(-1074). Negative zero is retained for strict summary identity.
+This interprets supplied bits; it does not prove JavaScript or clock provenance. -/
 def decodeBinary64 (bits : UInt64) : Duration :=
   let word := bits.toNat
   let negative := decide (2^63 ≤ word)
@@ -53,25 +53,36 @@ def decodeBinary64 (bits : UInt64) : Duration :=
     let mantissa := if exponent = 0 then fraction else 2^52 + fraction
     let numerator : Nat := mantissa * 2^(exponent - 1075)
     let denominator := 2^(if exponent = 0 then 1074 else 1075 - exponent)
-    .finite (if negative then -(numerator : Int) else (numerator : Int)) denominator
+    if negative && mantissa == 0 then .negativeZero else
+      .finite (if negative then -(numerator : Int) else (numerator : Int)) denominator
 
 /-- Finite nonnegative values only, with a nonzero denominator. -/
 def validDuration : Duration → Bool
   | .finite n d => decide (0 ≤ n ∧ 0 < d)
+  | .negativeZero => true
   | _ => false
 
 /-- Exact comparison, using cross multiplication rather than rounded division. -/
 def durationLE : Duration → Duration → Bool
   | .finite a b, .finite c d => decide (a * (d : Int) ≤ c * (b : Int))
+  | .negativeZero, .negativeZero => true
+  | .negativeZero, .finite c _ => decide (0 ≤ c)
+  | .finite a _, .negativeZero => decide (a ≤ 0)
   | _, _ => false
 
-/-- Equality of exact rational values; validity is checked separately. -/
-def sameDuration (a b : Duration) : Bool := durationLE a b && durationLE b a
+/-- Strict summary identity: Node assert.deepEqual distinguishes signed zeros.
+For other finite values, compare exact rational values; validity is separate. -/
+def sameDuration (a b : Duration) : Bool :=
+  match a, b with
+  | .negativeZero, .negativeZero => true
+  | .negativeZero, _ | _, .negativeZero => false
+  | _, _ => durationLE a b && durationLE b a
 
 /-- Strict bound, including validity; equality to the limit fails. -/
 def below (a : Duration) (limit : Nat) : Bool :=
   validDuration a && match a with
     | .finite n d => decide (n < (limit : Int) * (d : Int))
+    | .negativeZero => decide (0 < limit)
     | _ => false
 
 /-- Supplied raw samples and reported summaries. Warmup execution is not encoded
