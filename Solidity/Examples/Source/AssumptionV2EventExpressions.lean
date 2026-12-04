@@ -87,5 +87,5 @@ run_elab do
     let dependencies ← collectAxioms target
     unless dependencies.size == expected.length && dependencies.all expected.contains &&
         expected.all dependencies.contains do
-      throwError "unexpected exact axiom set for {target}: {dependencies}"
-  logInfo m!"event-expression axiom audit: {targets.length} exact standard-axiom sets"
+      throwError "unexpected exact dependency set for {target}: {dependencies}"
+  logInfo m!"event-expression dependency audit: {targets.length} exact standard dependency sets"
