@@ -82,6 +82,15 @@ class Transforms(unittest.TestCase):
             self.assertTrue((output/b.MIMALLOC_REL).is_dir())
             for p in b.HASHES:self.assertEqual((source/p).read_bytes(),originals[p])
             self.assertEqual((stock/'lib'/'input.a').read_text(),'bootstrap artifact')
+            self.assertFalse(b.generated_c_o2(descriptor['buildConfig']))
+            with patch.object(b,'dependency_identity',return_value={'commit':b.MIMALLOC_COMMIT}),patch.object(b,'verify_pristine',side_effect=lambda x:x),patch.object(b,'run',return_value=b.PIN),patch.object(b.subprocess,'run',side_effect=fake_run),patch.object(b.shutil,'which',side_effect=lambda name:str(tools/name)):
+                b.stage(SimpleNamespace(source=source,output=root/'o2-stage',observer=observer,bootstrap_sdk=stock,mimalloc_source=source,generated_c_o2=True))
+            optin=json.loads((root/'o2-stage/descriptor.json').read_bytes())
+            self.assertTrue(b.generated_c_o2(optin['buildConfig']))
+            self.assertNotEqual(b.digest(b.canonical(descriptor)),b.digest(b.canonical(optin)))
+            without_profile=dict(optin['buildConfig'])
+            for key in b.O2_FIELDS:without_profile.pop(key)
+            self.assertEqual(without_profile,descriptor['buildConfig'])
             with patch.object(b,'dependency_identity',return_value={'commit':b.MIMALLOC_COMMIT}),patch.object(b,'verify_pristine',side_effect=lambda x:x),self.assertRaisesRegex(ValueError,'must not exist'):
                 b.stage(SimpleNamespace(source=source,output=output,observer=observer,bootstrap_sdk=stock,mimalloc_source=source))
 
@@ -239,5 +248,162 @@ class BuildLifecycle(unittest.TestCase):
             previous=signal.getsignal(signal.SIGTERM)
             b.execute_build_commands([], {}, time.monotonic()+1, None)
             self.assertEqual(signal.getsignal(signal.SIGTERM), previous)
+
+class GeneratedCO2(unittest.TestCase):
+    def fixture(self, root):
+        import shlex
+        stage=root/'build/stage1';stage.mkdir(parents=True)
+        tools=root/'tools';tools.mkdir()
+        for name in ('cc','c++','lean'):(tools/name).write_text(name)
+        cfg={'generatedCOptimization':'O2','generatedCMakeOption':b.O2_CMAKE,'useLake':True,
+             'tools':{name:b.file_identity(tools/name) for name in ('cc','c++')},
+             'bootstrapLean':b.file_identity(tools/'lean')}
+        cache={'USE_LAKE':'ON','CCACHE':'OFF','CMAKE_BUILD_TYPE':'Release',
+               'CMAKE_C_COMPILER':str(tools/'cc'),'CMAKE_CXX_COMPILER':str(tools/'c++'),
+               'LEANC_CC':str(tools/'cc'),'CMAKE_C_FLAGS':'','CMAKE_CXX_FLAGS':'',
+               'CMAKE_C_FLAGS_RELEASE':'-O3 -DNDEBUG','CMAKE_CXX_FLAGS_RELEASE':'-O3 -DNDEBUG',
+               'LEAN_EXTRA_LAKEFILE_TOML':b.O2_CMAKE.split('=',1)[1]}
+        (stage/'CMakeCache.txt').write_text(''.join(k+':STRING='+v+'\n' for k,v in cache.items()))
+        targets=['Init','Std','Lean','Lake','LakeMain','Leanc']
+        package={'name':'lean4','bootstrap':True,'defaultTargets':targets,'moreLeancArgs':['-O2'],
+                 'buildDir':str(stage),'srcDir':str(root/'source/src'),'irDir':'lib/temp',
+                 'leanLibDir':'lib/lean','nativeLibDir':'lib/lean'}
+        toml=''.join(k+' = '+json.dumps(v)+'\n' for k,v in package.items())
+        toml+=''.join('\n[[lean_lib]]\nname = '+json.dumps(t)+'\n' for t in targets)
+        (stage/'lakefile.toml').write_text(toml)
+        for rel in ('kernel/CMakeFiles/kernel.dir/flags.make','runtime/CMakeFiles/leanrt.dir/flags.make',
+                    'runtime/CMakeFiles/leanrt_initial-exec.dir/flags.make'):
+            path=stage/rel;path.parent.mkdir(parents=True)
+            path.write_text('# compile CXX with '+str(tools/'c++')+'\nCXX_FLAGS = -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -O3 -DNDEBUG\n')
+        return cfg
+
+    def outputs(self, root, cfg):
+        import shlex
+        stage=root/'build/stage1';source=root/'source/src/Init.lean';source.parent.mkdir(parents=True)
+        source.write_text('-- source');generated=stage/'lib/temp/Init.c';generated.parent.mkdir(parents=True)
+        generated.write_text('// generated');obj=Path(str(generated)+'.o.export');obj.write_bytes(b'object')
+        (stage/'lib/temp/empty.c').write_bytes(b'')
+        olean=stage/'lib/lean/Init.olean';olean.parent.mkdir(parents=True);olean.write_bytes(b'olean')
+        cargs=[cfg['tools']['cc']['path'],'-c','-o',str(obj),str(generated),'-I',str(stage/'include'),
+               '-fstack-clash-protection','-fwrapv','-fPIC','-fvisibility=hidden','-Wno-unused-command-line-argument',
+               '-O3','-DNDEBUG','-O2','-DLEAN_EXPORTING']
+        leanargs=['LEAN_PATH='+str(stage/'lib/lean'),cfg['bootstrapLean']['path'],str(source),'-o',str(olean),'-c',str(generated)]
+        traces=[Path(str(obj)+'.trace'),olean.with_suffix('.trace')]
+        for path,args in zip(traces,(cargs,leanargs)):
+            path.write_text(json.dumps({'synthetic':False,'log':[{'message':'.> '+shlex.join(args)}]}))
+        return traces,cargs
+
+    def test_default_and_exact_profile_commands(self):
+        cfg={'bootstrapSdk':'/stock','cadical':{'path':'/stock/bin/cadical'},'tools':{n:{'path':'/tools/'+n} for n in ('cmake','make','cc','c++','pkg-config','bash')}}
+        before=b.commands(Path('/stage'),{'buildConfig':cfg},'a'*64)
+        self.assertFalse(b.generated_c_o2(cfg))
+        self.assertFalse(any('USE_LAKE' in arg or 'LEAN_EXTRA_LAKEFILE' in arg for arg in before[0]))
+        cfg.update(generatedCOptimization='O2',generatedCMakeOption=b.O2_CMAKE,useLake=True)
+        after=b.commands(Path('/stage'),{'buildConfig':cfg},'a'*64)
+        self.assertEqual(after[0],before[0]+['-DUSE_LAKE=ON',b.O2_CMAKE]);self.assertEqual(after[1],before[1])
+        for key in b.O2_FIELDS:
+            broken=dict(cfg);broken.pop(key)
+            with self.assertRaisesRegex(ValueError,'profile'):b.generated_c_o2(broken)
+        for key,value in [('generatedCOptimization','O3'),('generatedCMakeOption',b.O2_CMAKE+' '),('useLake',1)]:
+            with self.assertRaisesRegex(ValueError,'profile'):b.generated_c_o2(dict(cfg,**{key:value}))
+
+    def test_configuration_rejects_effective_overrides(self):
+        mutations=[('CMakeCache.txt','USE_LAKE:STRING=ON','USE_LAKE:STRING=OFF'),
+                   ('CMakeCache.txt','CMAKE_CXX_FLAGS_RELEASE:STRING=-O3','CMAKE_CXX_FLAGS_RELEASE:STRING=-O2'),
+                   ('CMakeCache.txt','LEANC_CC:STRING=','LEANC_CC:STRING=/wrong'),
+                   ('lakefile.toml','moreLeancArgs = ["-O2"]','moreLeancArgs = ["-O3"]'),
+                   ('lakefile.toml','name = "Init"','name = "Init"\nmoreLeancArgs = ["-O0"]'),
+                   ('lakefile.toml','name = "lean4"','name = "lean4"\nenableArtifactCache = true'),
+                   ('kernel/CMakeFiles/kernel.dir/flags.make','-O3','-O2')]
+        for rel,old,new in mutations:
+            with self.subTest(rel=rel,old=old),tempfile.TemporaryDirectory() as temp:
+                root=Path(temp);cfg=self.fixture(root)
+                b.validate_o2_configuration(root,cfg,before_build=True)
+                path=root/'build/stage1'/rel;text=path.read_text();self.assertIn(old,text);path.write_text(text.replace(old,new))
+                with self.assertRaises(ValueError):b.validate_o2_configuration(root,cfg,before_build=True)
+
+    def test_executed_traces_and_freshness(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);cfg=self.fixture(root);self.outputs(root,cfg)
+            with self.assertRaisesRegex(ValueError,'already populated'):b.validate_o2_configuration(root,cfg,before_build=True)
+            record=b.validate_o2_traces(root,cfg)
+            self.assertEqual(record['generatedCTraceCount'],1);self.assertEqual(record['leanTraceCount'],1)
+            self.assertEqual(len(record['traceIndexSha256']),64)
+            self.assertEqual(record['linkerHelper'],{'path':'lib/temp/empty.c','sha256':b.digest(b''),'byteLength':0})
+            (root/'tools/cc').write_text('changed')
+            with self.assertRaisesRegex(ValueError,'compiler changed'):b.validate_o2_traces(root,cfg)
+
+    def test_linker_helper_rejects_nonempty_missing_symlink_and_unknown(self):
+        for kind in ('nonempty','missing','symlink','unknown'):
+            with self.subTest(kind=kind),tempfile.TemporaryDirectory() as temp:
+                root=Path(temp);cfg=self.fixture(root);self.outputs(root,cfg)
+                helper=root/'build/stage1/lib/temp/empty.c'
+                if kind == 'nonempty':helper.write_bytes(b' ')
+                elif kind == 'missing':helper.unlink()
+                elif kind == 'symlink':
+                    helper.unlink();target=root/'empty-target';target.write_bytes(b'');helper.symlink_to(target)
+                else:(helper.parent/'other-empty.c').write_bytes(b'')
+                with self.assertRaisesRegex(ValueError,'helper|coverage differ'):b.validate_o2_traces(root,cfg)
+
+    def test_missing_compiled_member_is_not_complete(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);cfg=self.fixture(root);self.outputs(root,cfg)
+            (root/'build/stage1/lib/temp/Uncompiled.c').write_text('// missing output')
+            with self.assertRaisesRegex(ValueError,'coverage differ'):b.validate_o2_traces(root,cfg)
+
+    def test_trace_failures_do_not_accept_requested_flags(self):
+        mutations=[lambda r:r.update(synthetic=True),
+                   lambda r:r['log'].append({'message':'fetched artifact from cache'}),
+                   lambda r:r['log'].clear(),
+                   lambda r:r['log'][0].update(message=r['log'][0]['message'].replace('-O3 -DNDEBUG -O2','-O2 -DNDEBUG -O3')),
+                   lambda r:r['log'][0].update(message=r['log'][0]['message']+' -O0'),
+                   lambda r:r['log'][0].update(message=r['log'][0]['message'].replace('-fPIC','')),
+                   lambda r:r['log'][0].update(message=r['log'][0]['message'].replace('/tools/cc','/tools/other'))]
+        for mutate in mutations:
+            with self.subTest(mutation=mutate),tempfile.TemporaryDirectory() as temp:
+                root=Path(temp);cfg=self.fixture(root);traces,_=self.outputs(root,cfg)
+                record=json.loads(traces[0].read_text());mutate(record);traces[0].write_text(json.dumps(record))
+                with self.assertRaises(ValueError):b.validate_o2_traces(root,cfg)
+        for which in (0,1):
+            with tempfile.TemporaryDirectory() as temp:
+                root=Path(temp);cfg=self.fixture(root);traces,_=self.outputs(root,cfg);traces[which].unlink()
+                with self.assertRaises((ValueError,FileNotFoundError)):b.validate_o2_traces(root,cfg)
+
+    def test_validation_deadline_kills_stalled_reader(self):
+        import os,time
+        with tempfile.TemporaryDirectory() as temp:
+            pidfile=Path(temp)/'validator.pid'
+            def stall(index):
+                pidfile.write_text(str(os.getpid()))
+                time.sleep(20)
+            started=time.monotonic()
+            with self.assertRaises(b.subprocess.TimeoutExpired):
+                b.bounded_validation(stall,0,started+0.3,None,lambda:False)
+            self.assertLess(time.monotonic()-started,3)
+            self.assertTrue(pidfile.exists())
+            with self.assertRaises(ProcessLookupError):os.kill(int(pidfile.read_text()),0)
+
+    def test_validation_cancellation_kills_stalled_reader(self):
+        import os,time
+        with tempfile.TemporaryDirectory() as temp:
+            pidfile=Path(temp)/'validator.pid'
+            def stall(index):
+                pidfile.write_text(str(os.getpid()))
+                time.sleep(20)
+            with self.assertRaises(SystemExit) as result:
+                b.bounded_validation(stall,0,time.monotonic()+10,None,pidfile.exists)
+            self.assertEqual(result.exception.code,128+b.signal.SIGTERM)
+            with self.assertRaises(ProcessLookupError):os.kill(int(pidfile.read_text()),0)
+
+    def test_configuration_failure_prevents_build_command(self):
+        from unittest.mock import Mock
+        child=Mock(pid=123);child.wait.return_value=0
+        def refuse(index):
+            self.assertEqual(index,0)
+            raise ValueError('invalid configured profile')
+        with patch.object(b.time,'monotonic',return_value=0),patch.object(b.subprocess,'Popen',return_value=child) as launch:
+            with self.assertRaisesRegex(ValueError,'invalid configured profile'):
+                b.execute_build_commands([['configure'],['build']],{},10,None,refuse)
+            self.assertEqual(launch.call_count,1)
 
 if __name__=='__main__':unittest.main()
