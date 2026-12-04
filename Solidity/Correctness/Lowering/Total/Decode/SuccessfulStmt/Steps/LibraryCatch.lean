@@ -73,8 +73,11 @@ theorem inferN_libraryCatch
         have heq : tys = inferred := Option.some.inj (ht.symm.trans htypes)
         subst inferred
         simp only [same, dite_true, hok, hcatch, Option.map_some]
-      · simp_all
-    · simp_all
-  · simp_all
+      · rename_i hnone
+        exact Option.noConfusion (ht.symm.trans hnone)
+    · rename_i hnone
+      exact Option.noConfusion (hs.symm.trans hnone)
+  · rename_i excluded
+    exact False.elim (excluded d ho)
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt
