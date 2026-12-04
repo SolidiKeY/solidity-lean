@@ -151,7 +151,7 @@ example : ∃ s : Solidity.Correctness.Lowering.Sim.AssociationV2.BindingOutput,
   obtain ⟨s, hs⟩ := binding_exists
   refine ⟨s, hs, ?_⟩
   rw [(binding_named_context hs
-    (show modifiedC.funs[0]? = some ("f", modifiedDeclaration) from rfl)).2]
+    (selection { funs := modifiedC.funs }).2.1).2]
   rfl
 
 /-- Source Reads retains the caller snapshot and links the actual binding environment. -/
