@@ -102,9 +102,7 @@ def renderImportFingerprint (digest : String) : String :=
   importFingerprintHeader ++ "def importFingerprint : String := \"" ++ digest ++
     "\"\n\nend Solidity.Controls\n"
 
-end Solidity.Controls
-
-def main (args : List String) : IO Unit := do
+def runImportMetadata (args : List String) : IO Unit := do
   if args == ["--header"] then
     IO.print Solidity.Controls.importFingerprintHeader
     return
@@ -115,3 +113,5 @@ def main (args : List String) : IO Unit := do
   let snapshot ← Solidity.Controls.readImportSnapshot preview
   let digest ← Solidity.Controls.importSnapshotDigest snapshot
   IO.print (Solidity.Controls.renderImportFingerprint digest)
+
+end Solidity.Controls
