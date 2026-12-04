@@ -1,3 +1,5 @@
+import Lean.Elab.Term
+import Lean.Util.CollectAxioms
 import Solidity.Source.AssumptionV2.EventApproximation.Expressions
 import Solidity.Source.SemanticsExamples
 
@@ -63,70 +65,27 @@ theorem pair_prefix {first later : Family E0} (h : FamilyEventApprox first later
 
 end Solidity.Examples.Source.AssumptionV2EventExpressions
 
-/-- info: 'Solidity.Source.AssumptionV2.EventExpressions.expression' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Source.AssumptionV2.EventExpressions.expression
-
-/-- info: 'Solidity.Source.AssumptionV2.EventExpressions.pair' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Source.AssumptionV2.EventExpressions.pair
-
-/-- info: 'Solidity.Source.AssumptionV2.EventExpressions.args' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Source.AssumptionV2.EventExpressions.args
-
-/-- info: 'Solidity.Source.AssumptionV2.EventExpressions.converted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Source.AssumptionV2.EventExpressions.converted
-
-/-- info: 'Solidity.Source.AssumptionV2.EventExpressions.reversed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Source.AssumptionV2.EventExpressions.reversed
-
-/-- info: 'Solidity.Source.AssumptionV2.EventExpressions.location' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Source.AssumptionV2.EventExpressions.location
-
-/-- info: 'Solidity.Source.AssumptionV2.EventExpressions.builtin' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Source.AssumptionV2.EventExpressions.builtin
-
-/-- info: 'Solidity.Source.AssumptionV2.EventExpressions.pay' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Source.AssumptionV2.EventExpressions.pay
-
-/-- info: 'Solidity.Examples.Source.AssumptionV2EventExpressions.payment_timeout' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Examples.Source.AssumptionV2EventExpressions.payment_timeout
-
-/-- info: 'Solidity.Examples.Source.AssumptionV2EventExpressions.payment_answer' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Examples.Source.AssumptionV2EventExpressions.payment_answer
-
-/-- info: 'Solidity.Examples.Source.AssumptionV2EventExpressions.pair_legacy' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Examples.Source.AssumptionV2EventExpressions.pair_legacy
-
-/-- info: 'Solidity.Examples.Source.AssumptionV2EventExpressions.pair_viaIR' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Examples.Source.AssumptionV2EventExpressions.pair_viaIR
-
-/-- info: 'Solidity.Examples.Source.AssumptionV2EventExpressions.argument_refusal' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Examples.Source.AssumptionV2EventExpressions.argument_refusal
-
-/-- info: 'Solidity.Examples.Source.AssumptionV2EventExpressions.pair_prefix' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Examples.Source.AssumptionV2EventExpressions.pair_prefix
+-- Exact transitive audit: reject both additions and removals, not only nonstandard axioms.
+open Lean Elab Command in
+run_elab do
+  let targets := [``Solidity.Source.AssumptionV2.EventExpressions.expression,
+    ``Solidity.Source.AssumptionV2.EventExpressions.pair,
+    ``Solidity.Source.AssumptionV2.EventExpressions.args,
+    ``Solidity.Source.AssumptionV2.EventExpressions.converted,
+    ``Solidity.Source.AssumptionV2.EventExpressions.reversed,
+    ``Solidity.Source.AssumptionV2.EventExpressions.location,
+    ``Solidity.Source.AssumptionV2.EventExpressions.builtin,
+    ``Solidity.Source.AssumptionV2.EventExpressions.pay,
+    ``Solidity.Examples.Source.AssumptionV2EventExpressions.payment_timeout,
+    ``Solidity.Examples.Source.AssumptionV2EventExpressions.payment_answer,
+    ``Solidity.Examples.Source.AssumptionV2EventExpressions.pair_legacy,
+    ``Solidity.Examples.Source.AssumptionV2EventExpressions.pair_viaIR,
+    ``Solidity.Examples.Source.AssumptionV2EventExpressions.argument_refusal,
+    ``Solidity.Examples.Source.AssumptionV2EventExpressions.pair_prefix]
+  let expected := [``propext, ``Classical.choice, ``Quot.sound]
+  for target in targets do
+    let dependencies ← collectAxioms target
+    unless dependencies.size == expected.length && dependencies.all expected.contains &&
+        expected.all dependencies.contains do
+      throwError "unexpected exact axiom set for {target}: {dependencies}"
+  logInfo m!"event-expression axiom audit: {targets.length} exact standard-axiom sets"
