@@ -1,0 +1,92 @@
+{
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Examples.Source.AssumptionV2EventHorizon.bool_complete": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Examples.Source.AssumptionV2EventHorizon.compose": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Examples.Source.AssumptionV2EventHorizon.equal_horizons": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Examples.Source.AssumptionV2EventHorizon.finite_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Examples.Source.AssumptionV2EventHorizon.fixed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Examples.Source.AssumptionV2EventHorizon.refusal_run": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Examples.Source.AssumptionV2EventHorizon.separated": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Examples.Source.AssumptionV2EventHorizon.timeout_prefix": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Source.AssumptionV2.EventApprox.run_eq_of_not_timeout": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Source.AssumptionV2.EventApprox.trans": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Source.AssumptionV2.FamilyEventApprox.refl": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Source.AssumptionV2.FamilyEventApprox.trans": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Source.AssumptionV2.HorizonEventHypotheses.adjacent": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Source.AssumptionV2.HorizonEventHypotheses.events": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Source.AssumptionV2.HorizonEventHypotheses.grows": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Source.AssumptionV2.HorizonEventHypotheses.invocation": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Source.AssumptionV2.HorizonEventHypotheses.ordered": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventHorizon.lean:Solidity.Source.AssumptionV2.HorizonEventHypotheses.run_eq_of_not_timeout": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
