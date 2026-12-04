@@ -992,9 +992,14 @@ private def termLength (depth : Nat) : Canonical → Option Nat
 private theorem termLength_eq (e : Canonical) (depth : Nat) :
     termLength depth e = (Encoding.term depth e).map List.length := by
   induction e generalizing depth <;>
-    simp_all [termLength, numberLength_eq, bytesLength_eq, nameLength_eq, Encoding.term,
-      Function.comp_def, List.length_append, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm, Option.map_eq_bind, Option.bind_assoc]
-  all_goals split <;> simp_all [Nat.add_comm]
+    simp only [termLength, Encoding.term, numberLength_eq, bytesLength_eq,
+      nameLength_eq, *, Option.bind_eq_bind, Option.pure_def,
+      Option.map_eq_bind, Option.bind_assoc,
+      Option.bind_some, Function.comp_def,
+      List.length_append, List.length_cons, List.length_nil, Nat.zero_add]
+  all_goals split <;>
+    simp_all only [Option.bind_some, Option.bind_none,
+      List.length_append, List.length_cons, List.length_nil, Nat.zero_add]
 
 private def framedLength (size : α → Option Nat) : List α → Option Nat
   | [] => some 1
