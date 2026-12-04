@@ -1,5 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 
+/-! Production call-argument preparation traces and conditional cut agreement. -/
+
 namespace Solidity.ElabAgree.HoistArgumentTrace
 
 open Semantics
