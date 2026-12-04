@@ -1058,10 +1058,9 @@ private def find (env : Environment) (fuel : Nat) (task : Task) :
             exact hs⟩
       | _ => find env fuel task rest
     else find env fuel task rest
-private def save (env : Environment) (fuel : Nat) (task : Task)
+private def save (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
     (value : Counted env fuel task) (cache : Cache env) : Cache env :=
   let base : Cache env := if cache.count < 262144 then cache else {}
-  let key := taskHash task
   ⟨base.entries.insert key (⟨fuel, task, value.val, value.property⟩ ::
     base.entries.getD key []), base.count + 1⟩
 private structure State (env : Environment) where
@@ -1106,8 +1105,9 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
   | 0, task => pure ⟨.error .resource, rfl⟩
   | fuel + 1, task => do
     let s ← get
+    let key := taskHash task
     if let some value := find env (fuel + 1) task
-        (s.counts.entries.getD (taskHash task) []) then return value
+        (s.counts.entries.getD key []) then return value
     let (next, updated) := queryHeader env fuel task s
     set updated
     let value ← match hn : next.val with
@@ -1149,7 +1149,7 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
           cases hc : collect (tasks.map (derive env fuel)) <;>
             simp [countSpec, derive, hs, hc, Except.map, bind, Except.bind,
               Pure.pure, Except.pure, node_length, hhead]⟩
-    modify fun s => { s with counts := save env (fuel + 1) task value s.counts }
+    modify fun s => { s with counts := save env (fuel + 1) task key value s.counts }
     return value
 private theorem counted_bytes (value : Counted env fuel task) (tree : Tree) (bs : List Nat)
     (hd : derive env fuel task = .ok tree) (hb : EncodingV2.treeBytes tree = some bs) :
