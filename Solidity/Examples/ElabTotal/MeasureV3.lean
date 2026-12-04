@@ -792,4 +792,76 @@ example (w : ElabV3.ExprWeights) (ha : w.atom = 0) (hb : w.call bytesLitName = 0
   simp only [ha, hb, Nat.zero_add] at h
   omega
 
+/-- Negative literals are genuine capture atoms; their unary reserve cannot be
+silently dropped from the general captured-potential bound. -/
+example : ElabCaptureProof.CaptureAtom (.unop .neg (.num 7)) ∧
+    ElabV3.exprPotential ElabV3.v2Weights (.unop .neg (.num 7)) = 2 := by
+  constructor
+  · exact Or.inl rfl
+  · rfl
+
+/-- The guarded power body is inhabited, including its nonempty panic payload.
+This control uses a positive power reserve and zero generated-operation reserves. -/
+example (n : Nat) (r i : String) :
+    let ss := [
+      RawStmt.decl (.named (tyName .uint n)) r (some (.num 1)),
+      .ite (.binop .le (.num 2) (.num 1))
+        [.assign (.name r) (.ternary (.binop .eqB (.num 3) (.num 0)) (.num 1) (.num 2))]
+        [.ite (.binop .lt (.num 3) (.num 256)) []
+           [.revertRaw (.bytesLit ((Semantics.encodePanic 0x11).map UInt8.toNat))],
+         .decl (.named "uint") i (some (.num 0)),
+         .whileLoop {} (.binop .lt (.name i) (.num 3))
+           [.assign (.name r) (.binop .mul (.name r) (.num 2)),
+            .assign (.name i) (.binop .add (.name i) (.num 1))]]]
+    let w : ElabV3.ExprWeights :=
+      { atom := 0, unary := 0, binary := fun op => if op == .pow then 2 else 0,
+        ternary := 0, assignment := 0, compound := fun _ => 0,
+        call := fun _ => 0, named := 0, tuple := 0 }
+    ElabAgree.PowerBody (.num 2) (.num 3) ss ∧
+      ElabLoopMeasure.listCount ss +
+        ElabV3.exprPotentials w (ss.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) <
+        ElabV3.exprPotential w (.binop .pow (.num 2) (.num 3)) := by
+  dsimp only
+  constructor
+  · exact .intro n r i
+  · have body := ElabAgree.PowerBody.intro (a := .num 2) (b := .num 3) n r i
+    have count := body.loopCount
+    have pot := ElabV3.powerBody_potential_zero
+      { atom := 0, unary := 0, binary := fun op => if op == .pow then 2 else 0,
+        ternary := 0, assignment := 0, compound := fun _ => 0,
+        call := fun _ => 0, named := 0, tuple := 0 }
+      rfl rfl rfl rfl rfl rfl rfl rfl rfl
+      (.num 2) (.num 3) _ (Or.inl rfl) (Or.inl rfl) body
+    rw [count, pot]
+    decide
+
+/-- A concrete successful forceArg run on a negative literal exercises the
+production-run bound without an assumed success premise. -/
+example [FreshNames] (C : Contract) (w : ElabV3.ExprWeights)
+    (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
+    ElabV3.exprPotential w (.unop .neg (.num 7)) ≤
+      max w.unary (w.call bytesLitName) + w.atom := by
+  exact ElabV3.forceArg_potential_le w C (.unop .neg (.num 7)) .uint
+    sc st st m m ([], .unop .neg (.num 7)) rfl
+
+/-- The selected power reserve pays for the actual captured guarded body under
+both evaluation orders; successful capture and the exact body remain explicit. -/
+example [FreshNames] (C : Contract) (rc : ElabRec C) (sc : ElabScope)
+    (a b first last : RawExpr) (captured : SProg C × List RawExpr) (ss : List RawStmt)
+    (hout : ElabAgree.Out sc (eagerArgsWith C rc.hoist
+      (if C.evalOrder.binaryLeftToRight then [a, b] else [b, a]) false
+      [some .uint, some .uint]) captured)
+    (hpair : captured.2 = [first, last])
+    (hbody : let operands := if C.evalOrder.binaryLeftToRight then (first, last) else (last, first)
+      ElabAgree.PowerBody operands.1 operands.2 ss) :
+    let w : ElabV3.ExprWeights :=
+      { atom := 0, unary := 0, binary := fun op => if op == .pow then 2 else 0,
+        ternary := 0, assignment := 0, compound := fun _ => 0,
+        call := fun _ => 0, named := 0, tuple := 0 }
+    ElabLoopMeasure.listCount ss +
+      ElabV3.exprPotentials w (ss.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) <
+      ElabV3.exprPotential w (.binop .pow a b) := by
+  exact ElabV3.powerBody_budget_lt_of_capture _ rfl rfl rfl rfl rfl rfl rfl rfl rfl
+    (by decide) C rc sc a b captured first last ss hout hpair hbody
+
 end Solidity.Examples.ElabTotalMeasureV3
