@@ -349,46 +349,6 @@ private theorem runHashNamedPlan
   (repeat' split) <;> simp_all only [pure_bind, bind_assoc,
     ElabHoist.namedStructural_call] <;> rfl
 
-/-- The named closure exposes only its post-guard reordered fallback input. -/
-theorem hashNamedClosure_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
-    (F : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
-    (e : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (fallback_trace : ∀ a st memo, ∃ sites, DecodeTrace C k (fun K => F K a) sc st memo sites) :
-    ∃ sites, DecodeTrace C k (fun K => ElabHoist.namedClosure C (R K) (F K) e)
-      sc st memo sites := by
-  exact decodeNamedClosure_trace C k R F e sc st memo (fun a => fallback_trace a st memo)
-
-/-- Every structural production arm has a finite trace over its child producers. -/
-theorem hashStructural_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
-    (H : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
-    (S : DecodeKnot C → List RawStmt → ElabM (SProg C))
-    (e : RawExpr) (structural : ElabHoist.structural e = true)
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (child : ∀ a st memo, ∃ sites, DecodeTrace C k (fun K => H K a) sc st memo sites)
-    (statements : ∀ ss st memo, ∃ sites, DecodeTrace C k (fun K => S K ss) sc st memo sites) :
-    ∃ sites, DecodeTrace C k (fun K => hoistWith C
-      {R K with hoist := H K, elabStmtsP := S K, hoistArgs := hoistArgsWith C (H K), hoistBinop := hoistBinopWith C (H K)} e)
-      sc st memo sites := by
-  exact decodeHoistStructuralStep_trace C k R H S e structural sc st memo child statements
-
-/-- Fuel closes structural traversal without imposing a rank on structural children. -/
-theorem hashFuel_trace (k : DecodeKnot C)
-    (R : DecodeKnot C → (RawExpr → ElabM (SProg C × RawExpr)) → ElabRec C)
-    (S : DecodeKnot C → List RawStmt → ElabM (SProg C))
-    (F : DecodeKnot C → RawExpr → ElabM (SProg C × RawExpr))
-    (fuel : Nat) (e : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (fallback : ∀ a st memo, ∃ sites, DecodeTrace C k (fun K => F K a) sc st memo sites)
-    (statements : ∀ ss st memo, ∃ sites, DecodeTrace C k (fun K => S K ss) sc st memo sites) :
-    ∃ sites, DecodeTrace C k
-      (fun K => ElabHoist.hoistFuel C (R K) (S K) (F K) fuel e) sc st memo sites := by
-  exact decodeHoistFuel_trace C k R S F fuel e sc st memo fallback statements
-
-/-- The production structural/named closure has a trace for every input and complete state. -/
-theorem hashHoist_trace (k : DecodeKnot C) (e : RawExpr)
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    ∃ sites, DecodeTrace C k (fun K => (callBodyRec C K).hoist e) sc st memo sites := by
-  exact decodeActualHoist_trace C k e sc st memo
-
 /-- Exact production hoist agreement, with decreases only at sites reached in
 its full run. Structural and named closure are proved, not assumed stable. -/
 theorem hashHoist_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
