@@ -1,0 +1,2 @@
+| `Source/AssumptionV2/EventApproximation/Expressions.lean` | Actual expression, pair, args, converted, reversed, location, builtin and payment successor event approximations under the common typed callback hypothesis; preserves full non-timeout results, refusal receipts and event prefixes without control/runtime successor proofs. |
+| `Examples/Source/AssumptionV2EventExpressions.lean` | Closed-family payment timeout/answer, both event-bearing pair evaluation orders, exact callee refusal through arguments, exported prefix composition, and exact trusted-axiom checks. |
