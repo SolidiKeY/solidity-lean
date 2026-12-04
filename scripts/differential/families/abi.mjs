@@ -115,11 +115,11 @@ export function render(spec) {
  */
 export async function campaign(args) {
   const {resolve} = await import('node:path');
-  const {mkdirSync,writeFileSync,appendFileSync,existsSync,readFileSync} = await import('node:fs');
+  const {mkdirSync,writeFileSync,appendFileSync,existsSync,readFileSync,readdirSync,lstatSync,realpathSync} = await import('node:fs');
   const {createHash} = await import('node:crypto');
   const {seeded,minimize} = await import('../generate.mjs');
   const {compiler} = await import('../../evm-reference/generated.mjs');
-  const {evaluateFuzzBatch,finding,validateExistingFinding} = await import('../run.mjs');
+  const {evaluateFuzzBatch,finding,findingVerdict,validateExistingFinding} = await import('../run.mjs');
   if(args[0] !== '--fuzz' || !/^\d+$/.test(args[1]??'') || !/^\d+$/.test(args[2]??'')) throw Error('usage: --fuzz SEED COUNT --compiler PATH --out DIR [--size N]');
   const seed=Number(args[1]), count=Number(args[2]), opts={};
   if(!Number.isSafeInteger(count)||count<1) throw Error('count must be positive');
@@ -141,7 +141,20 @@ export async function campaign(args) {
     diff:sha(execFileSync('git',['diff','HEAD','--','scripts/differential'],{cwd:root})),
     family:sha(readFileSync(new URL(import.meta.url))),compiler:sha(readFileSync(opts['--compiler'])),
     node:process.version,lean:execFileSync('lean',['--version'],{encoding:'utf8'}).trim()});
-  const before=inputs(); writeFileSync(resolve(out,'inputs.json'),JSON.stringify(before)+'\n');
+  const originalInputs=inputs;
+  const treeHash=path=> {
+    const st=lstatSync(path);
+    if(st.isDirectory()) return sha(JSON.stringify(readdirSync(path).sort().map(name=>[name,treeHash(resolve(path,name))])));
+    return sha(readFileSync(path));
+  };
+  const identity=()=>({...originalInputs(),
+    runtime:treeHash(resolve(root,'scripts/evm-reference/node_modules')),
+    sources:Object.fromEntries(['scripts/differential/run.mjs','scripts/differential/generate.mjs',
+      'scripts/differential/families/arithmetic.mjs','scripts/evm-reference/generated.mjs',
+      'scripts/evm-reference/replay.mjs','scripts/solc-unit.mjs','lean-toolchain','lakefile.toml'].map(p=>[p,treeHash(resolve(root,p))])),
+    lake:execFileSync('lake',['--version'],{encoding:'utf8'}).trim(),
+    nodeExecutable:sha(readFileSync(realpathSync(process.execPath)))});
+  const before=identity(); writeFileSync(resolve(out,'inputs.json'),JSON.stringify(before)+'\n');
   const summary={requested:count,generated:0,bilateral:0,agree:0,mismatch:0,invalid:0,blocked:0,shrunk:0,unresolvedShrinks:0,findings:[],coverage:{}};
   const memo=new Map(), start=performance.now();
   const evaluate=async record=>{
@@ -150,6 +163,15 @@ export async function campaign(args) {
     if(['agree','mismatch'].includes(actual.status)) memo.set(record.program,actual);
     return actual;
   };
+  // Reproduce saved baselines before admitting a new campaign as successful.
+  const known=[];
+  const paths=execFileSync('git',['ls-tree','-r','--name-only','HEAD','--','scripts/differential/findings/'],{cwd:root,encoding:'utf8'}).trim().split('\n').filter(p=>/^scripts\/differential\/findings\/abi-.*\.json$/.test(p));
+  for(const path of paths) {
+    const saved=JSON.parse(execFileSync('git',['show',`HEAD:${path}`],{cwd:root,encoding:'utf8'}));
+    const actual=await evaluate(saved);
+    known.push({path,status:findingVerdict(saved,actual),actual});
+  }
+  writeFileSync(resolve(out,'replay.json'),JSON.stringify(known)+'\n');
   for(let index=0;index<count;) {
     const records=Array.from({length:Math.min(32,count-index)},(_,i)=>({seed,index:index+i,...generate(rng,size)}));
     const results=await evaluateFuzzBatch(records,compile,out);
@@ -182,10 +204,10 @@ export async function campaign(args) {
     writeFileSync(resolve(out,'progress.json'),JSON.stringify(summary)+'\n');
     console.log(JSON.stringify({generated:summary.generated,bilateral:summary.bilateral,mismatch:summary.mismatch,blocked:summary.blocked,seconds:summary.seconds}));
   }
-  const after=inputs(); writeFileSync(resolve(out,'inputs-after.json'),JSON.stringify(after)+'\n');
+  const after=identity(); writeFileSync(resolve(out,'inputs-after.json'),JSON.stringify(after)+'\n');
   if(JSON.stringify(before)!==JSON.stringify(after)) throw Error('campaign inputs changed');
-  writeFileSync(resolve(out,'report.json'),JSON.stringify({summary,boundary:'Executable observations, not a proof. Hashes do not establish collision freedom. Logs/topics and external reference-valued returns excluded.'})+'\n');
-  return summary.invalid||summary.blocked||summary.mismatch||summary.unresolvedShrinks ? 1:0;
+  writeFileSync(resolve(out,'report.json'),JSON.stringify({summary,known,boundary:'Executable observations, not a proof. Hashes do not establish collision freedom. Logs/topics and external reference-valued returns excluded.'})+'\n');
+  return summary.invalid||summary.blocked||summary.mismatch||summary.unresolvedShrinks||known.some(r=>['blocked','changed-mismatch'].includes(r.status)) ? 1:0;
 }
 
 if(process.argv[1]) {
