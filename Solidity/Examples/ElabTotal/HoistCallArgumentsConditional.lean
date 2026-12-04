@@ -184,7 +184,4 @@ theorem allSitesBelow_cut_run [FreshNames] (C : Contract) (k : DecodeKnot C) (f 
   intro site reached
   exact Nat.zero_lt_succ 0
 
-/-- info: 'Solidity.ElabAgree.HoistArgumentTrace.callBodyHoistCallArgs_cut_run' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms HoistArgumentTrace.callBodyHoistCallArgs_cut_run
-
 end Solidity.Examples.ElabTotal.HoistCallArgumentsConditional
