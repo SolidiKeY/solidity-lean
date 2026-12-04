@@ -27,11 +27,27 @@ def sourceItems : Source.Syn (.list (.item .body)) :=
       (.simpleStmt (.declVar (.varDecl (.elem Decode.uintElem) none "loopResult")
         (.some (numeric (.member (.ident "msg") "value")))))) .nil))))) .nil
 
+/-- The actual context used by the checked request's Source inference. -/
+def sourceContext : Source.Ctx :=
+  { env := (Source.Syn.unit (.cons (.contract false Decode.contractName .none .nil .nil)
+      .nil)).env, scope := some Decode.contractName, locals := [], rets := [] }
+
+/-- The request's builtin read is typed without a resolution premise. -/
+def typedMsg : Source.Typed sourceContext
+    (.member (.ident "msg") "value") (.int Source.IntTy.u256) :=
+  .magic rfl rfl rfl rfl
+
+/-- Actual initializer inference returns exactly the evaluated conversion derivation. -/
+theorem inferred_numeric : Source.Typed.infer sourceContext
+    (numeric (.member (.ident "msg") "value")) = some ⟨_, typed typedMsg⟩ := rfl
+
+/-- Inference and execution share the same resolved initializer. -/
+theorem inferred_resolved : (typed typedMsg).toR =
+    resolved (.magic .msg "value" rfl) := rfl
+
 /-- The inferred program is pinned by explicit Source syntax and context. -/
 def sourceOutcome : Option SourceProgram := do
-  let C : Source.Ctx :=
-    { env := (Source.Syn.unit (.cons (.contract false Decode.contractName .none .nil .nil)
-        .nil)).env, scope := some Decode.contractName, locals := [], rets := [] }
+  let C := sourceContext
   let ⟨L, d⟩ ← Source.ItemsD.infer C [] sourceItems
   pure ⟨C.env, C.rets, C.inModifier, .body, [], Source.tysOf L, d.toR⟩
 
@@ -45,6 +61,11 @@ theorem high_bits : ((addressValue ((2^160 : Nat) + 7)).val : Int) = 7 := by
   rw [address_value]
   decide
 
+#print axioms inferred_numeric
+#print axioms inferred_resolved
+#print axioms Version.AddressEnvironment.msg_association
+#print axioms Version.AddressEnvironment.address_value
+#print axioms Version.AddressEnvironment.origin
 #print axioms frozen_refuses
 #print axioms accepts
 #print axioms high_bits
