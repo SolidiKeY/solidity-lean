@@ -629,7 +629,14 @@ private def rememberInference (env : Environment) (task : Task) :
   if (findInference env key (state.types.getD (hash key) [])).isSome then return
   let entry : InferEntry env := ⟨key, inferClosed env key, rfl⟩
   modify fun state => ⟨state.trees, state.types.insert (hash key) (entry :: state.types.getD (hash key) []), state.typeCount + 1⟩
-private def stepWithInferenceCore (inferFn : Task → Except Error Expr) (env : Environment) (fuel : Nat) (t : Task) : Except Error (Label × List Task) := do
+private def foldedWithLabel
+    (mkLabel : Nat → List Lean.Name → List Nat → List Solidity.Goals.GoalPinSpec.Canonical → Except Error Label)
+    (t : Task) (ci : ConstantInfo) (args : List Task) : Except Error (Label × List Task) := do
+  let ty ← raw ci.levelParams 0 ci.type
+  let next := if t.active.contains ci.name then [] else [template t ci ci.type]
+  pure (← mkLabel 1 (ci.name :: ci.levelParams) [ci.levelParams.length] [ty], args ++ next)
+private def stepWithInferenceCore (inferFn : Task → Except Error Expr)
+    (mkLabel : Nat → List Lean.Name → List Nat → List Solidity.Goals.GoalPinSpec.Canonical → Except Error Label) (env : Environment) (fuel : Nat) (t : Task) : Except Error (Label × List Task) := do
   let e := erase t.expression
   let ty ← inferFn t
   let family ← propResult env fuel ty
@@ -644,31 +651,31 @@ private def stepWithInferenceCore (inferFn : Task → Except Error Expr) (env : 
         let dt ← raw d.levelParams 0 d.type
         let dv ← raw d.levelParams 0 d.value
         if t.active.contains n then
-          return (← label t 4 (n :: d.levelParams) [d.levelParams.length] [dt, dv], args)
+          return (← mkLabel 4 (n :: d.levelParams) [d.levelParams.length] [dt, dv], args)
         let body := Expr.beta (d.value.instantiateLevelParams d.levelParams levels) e.getAppArgs
         let next := { t with active := n :: t.active, expression := body }
-        return (← label t 2 (n :: d.levelParams) [d.levelParams.length] [dt, dv], args ++ [template next ci d.type, template next ci d.value, next])
+        return (← mkLabel 2 (n :: d.levelParams) [d.levelParams.length] [dt, dv], args ++ [template next ci d.type, template next ci d.value, next])
       else
-        return ← folded t ci args
+        return ← foldedWithLabel mkLabel t ci args
     | .inductInfo d =>
       if family then
         let dt ← raw d.levelParams 0 d.type
         if t.active.contains n then
-          return (← label t 4 (n :: d.levelParams) [d.numParams, d.numIndices] [dt], args)
+          return (← mkLabel 4 (n :: d.levelParams) [d.numParams, d.numIndices] [dt], args)
         let (ctors, fields) ← signatureNames env d
         let projections := fields.zipIdx.filterMap fun (name, i) => if i % 2 == 1 then some name else none
         let names := ctors ++ projections
         let next := { t with active := n :: t.active }
         let sigs ← names.mapM (signature env next d levels e.getAppArgs.toList)
-        return (← label t 3 (n :: d.levelParams ++ d.all ++ ctors ++ fields ++ sigs.flatMap (·.params))
+        return (← mkLabel 3 (n :: d.levelParams ++ d.all ++ ctors ++ fields ++ sigs.flatMap (·.params))
           ([d.levelParams.length, d.all.length, ctors.length, fields.length,
            d.numParams, d.numIndices] ++ sigs.map (·.params.length) ++
             sigs.map (·.requestedIndices.length))
           (dt :: sigs.map (·.source) ++ sigs.flatMap (·.requestedIndices)),
           args ++ [template next ci d.type] ++ sigs.flatMap (fun s => [s.original, s.instantiated]))
       else
-        return ← folded t ci args
-    | _ => return ← folded t ci args
+        return ← foldedWithLabel mkLabel t ci args
+    | _ => return ← foldedWithLabel mkLabel t ci args
   else
     let children ← match e with
       | .app f a => pure [child t f, child t a]
@@ -681,11 +688,11 @@ private def stepWithInferenceCore (inferFn : Task → Except Error Expr) (env : 
         let openType ← peel t.locals.length targetType
         pure [child t target, child t openType]
       | _ => pure []
-    return (← label t 0, children)
+    return (← mkLabel 0 [] [] [], children)
 private def stepWithInference (inferFn : Task → Except Error Expr) (env : Environment) (fuel : Nat)
     (t : Task) : Except Error (Label × List Task) := do
   let _ ← raw t.params t.locals.length (erase t.expression)
-  stepWithInferenceCore inferFn env fuel t
+  stepWithInferenceCore inferFn (fun tag names numbers extras => label t tag names numbers extras) env fuel t
 private theorem stepWithInference_eq (env : Environment) (fuel : Nat) (task : Task)
     (inferFn : Task → Except Error Expr) (correct : ∀ t, inferFn t = inferred env t) :
     stepWithInference inferFn env fuel task = step env fuel task := by
@@ -697,14 +704,21 @@ private def queryStep (env : Environment) (fuel : Nat) (task : Task) :
       { r : Except Error (Label × List Task) // step env fuel task = r } := do
   match hr : raw task.params task.locals.length (erase task.expression) with
   | .error _ => return ⟨step env fuel task, rfl⟩
-  | .ok _ =>
+  | .ok source =>
     rememberInference env task
     let state ← get
     let oracle := fun t => (inferenceOracle env state.types t).val
-    return ⟨stepWithInferenceCore oracle env fuel task, by
+    let mkLabel : Nat → List Lean.Name → List Nat → List Solidity.Goals.GoalPinSpec.Canonical → Except Error Label :=
+      fun tag names numbers extras => .ok ⟨tag, task.params ++ names,
+        task.params.length :: task.locals.length :: numbers, source :: extras⟩
+    return ⟨stepWithInferenceCore oracle mkLabel env fuel task, by
+      have hLabel : mkLabel = (fun tag names numbers extras => label task tag names numbers extras) := by
+        funext tag names numbers extras
+        simp [mkLabel, label, hr]
+        rfl
       have h := stepWithInference_eq env fuel task oracle
         (fun t => (inferenceOracle env state.types t).property.symm)
-      simpa only [stepWithInference, hr, bind, Except.bind] using h.symm⟩
+      simpa only [stepWithInference, hr, hLabel, bind, Except.bind] using h.symm⟩
 private def deriveQueries (env : Environment) : (fuel : Nat) → (task : Task) →
     StateM (QueryState env) (Certified env fuel task)
   | 0, task => pure ⟨.error .resource, rfl⟩
