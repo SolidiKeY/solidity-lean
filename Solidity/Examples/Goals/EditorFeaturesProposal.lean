@@ -142,4 +142,10 @@ private def reversedSamples : List Duration :=
 #guard checkAccounting
     ⟨List.replicate 1224 ((firstInput, .hover), uniform 1), ms 1⟩ = false
 
+/- H6498 design review controls to implement after concrete execution semantics:
+Accept a source-replayed current-owner response; refuse the same payload after
+edit, close/reopen, dependency change, cancellation or backend restart, including
+restoration; allow fresh new-version responses. Refuse missing warmup, substituted source,
+wrong timer endpoint, unexecuted operation and injected-to-native promotion.
+These are required semantic controls, not implemented tests or runtime evidence. -/
 end Solidity.Examples.Goals.EditorFeaturesProposal

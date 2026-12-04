@@ -310,4 +310,36 @@ def checkAccounting (r : AccountingRecord) : Bool :=
     r.rows.all (fun row => checkSamples row.1.2 row.2) &&
     below r.elapsed 120000
 
+/- H6498 semantics design draft; review required before a closed candidate.
+Proposed source anchor: 23ace465dcbd69c07f4f34f199bbaa5f32fa28c5.
+I must contain exact production/loader/dependency bytes and runtime identities;
+a Git hash alone does not interpret code; I is not supplied by this draft.
+State schema: heap, continuation/job queues, RPC byte buffers, compiler workers,
+open documents (URI, incarnation, version, bytes), dependency snapshots, pending
+requests (ID, owner, cancellation epoch), proof cache and visible evidence.
+Step schema: evaluate the fixed Node/ECMAScript program; external read/write,
+spawn/exit, clock and UI events carry input/output bytes and owning process IDs.
+Each rule must implement source semantics, not accept a caller transition or
+assertion-success bit. Project finite and infinite executions to editor events;
+functional refinement quantifies over all supported actions and environments,
+including required responses/progress; no hidden fairness or termination premise.
+F must translate every original row predicate from the complete parity contract;
+row-probes/index.cjs validates IDs/kinds/details, but its test verdicts are not F.
+The 491-row descriptor is a review anchor, not permission to freeze new premises.
+F must enumerate environment preconditions, failure, cancellation, unsupported
+behavior and nontermination; no hardware premise or silent removal of obligations.
+Ownership rule: publication must match the live URI/incarnation/version/bytes,
+declaration/span, dependency snapshot and request/backend generation. Edits,
+close/reopen, cancellation and restart retire authority; exact-byte restoration
+gets a new version; retain bounded workers and stale/display-only distinctions.
+Claim rule: never promote preparation/transport to original/verifier/EVM evidence.
+Retain baseline dispositions, closure/hash/span binding, direct declaration IDs,
+and refusals for unsupported imports/transformations/address UI/unknown ledger.
+Run extraction must replay the original compiler/LSP/view paths, prerequisites,
+one unrecorded warmup then twenty operations in each of all 153 x eight cells;
+use original timer endpoints and exact binary64 subtraction, then checkAccounting.
+Actual occurrence still requires independently captured execution/clock evidence:
+replay consistency, source hashes and existential traces alone cannot prove it.
+Source interpreter, complete F and capture-to-replay remain unimplemented; no opaque premises.
+No closed candidate or actual-run claim follows from this draft or its review. -/
 end Solidity.Goals.EditorFeaturesProposal
