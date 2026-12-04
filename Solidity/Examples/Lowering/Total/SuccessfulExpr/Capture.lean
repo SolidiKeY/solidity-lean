@@ -1,5 +1,7 @@
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Rational
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf
+import Solidity.Syntax.Elab.KnotV2
 
 /-! Producer and Source inference checks. These are model checks, not external
 EVM tests or a proof of producer completeness. Frozen-table refusal is not an
@@ -476,188 +478,6 @@ example (leaf : elabTyW C (.named "bool") = .ok (.bool, [])) :
     TypeSpelling (.array (.named "bool")) (.array (.elem .bool) .none) :=
   (boolArrayWitness .storage leaf).spelling C
 
-/-- `uint8 se1 = 255` reaches the actual rational initializer conversion. -/
-theorem rational_uint8_boundary : ∃ d, StmtD.inferSimple S (k := .body) []
-    (.declVar (.varDecl (.elem (.int false 8 (by decide))) none "se1")
-      (.some (.lit (.num (.dec 255 0 0))))) = some ⟨[("se1", .int IntTy.u8)], d⟩ := by
-  exact infer_rational_decl S [] "se1" IntTy.u8 (Q.ofInt 255) rfl (by decide)
-
-/-- `uint8 se1 = 256` exceeds the accepted range. -/
-example : StmtD.inferSimple S (k := .body) []
-    (.declVar (.varDecl (.elem (.int false 8 (by decide))) none "se1")
-      (.some (.lit (.num (.dec 256 0 0))))) = none :=
-  infer_rational_decl_refused S [] "se1" IntTy.u8 (Q.ofInt 256) rfl (by decide)
-
-/-- `uint8 se1 = 0.5` fails integrality despite lying between the bounds. -/
-example : StmtD.inferSimple S (k := .body) []
-    (.declVar (.varDecl (.elem (.int false 8 (by decide))) none "se1")
-      (.some (.lit (.num (.dec 5 1 0))))) = none :=
-  infer_rational_decl_refused S [] "se1" IntTy.u8 (NumLit.dec 5 1 0).value rfl (by decide)
-
-/-- `uint8 se1 = -1` fails the unsigned lower bound. -/
-example : StmtD.inferSimple S (k := .body) []
-    (.declVar (.varDecl (.elem (.int false 8 (by decide))) none "se1")
-      (.some (.unaryPrefix .neg (.lit (.num (.dec 1 0 0)))))) = none :=
-  infer_rational_decl_refused S [] "se1" IntTy.u8 (Q.ofInt (-1)) rfl (by decide)
-
-/-- An oversized literal still passes through capture and receives its exact
-rational Source type, but cannot initialize the uint256 capture type. -/
-theorem oversized_literal_passthrough (T : Tables)
-    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
-    captureExpr C (.num (2 ^ 256)) { funs := [] } ([], 1) {} =
-      .ok ((([], .num (2 ^ 256)), ([], 1)), {}) ∧
-    (∃ d : Typed S (num (2 ^ 256)) (.rational (Q.ofInt (2 ^ 256 : Nat))),
-      Typed.infer S (num (2 ^ 256)) = some ⟨_, d⟩) ∧
-    StmtD.inferSimple S (k := .body) []
-      (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
-        (.some (num (2 ^ 256)))) = none := by
-  have h := capture_num_source C (2 ^ 256) { funs := [] } [] 1 {} S [] T R
-  refine ⟨h.1, h.2.2, ?_⟩
-  exact infer_rational_decl_refused S [] "se1" IntTy.u256
-    (Q.ofInt (2 ^ 256 : Nat)) rfl (by decide)
-
-/-- A negative literal passes through capture with its rational type, while
-an unsigned declaration refuses it. No signed-range assumption limits passthrough. -/
-theorem negative_literal_passthrough (T : Tables)
-    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
-    captureExpr C (.unop .neg (.num 1)) { funs := [] } ([], 1) {} =
-      .ok ((([], .unop .neg (.num 1)), ([], 1)), {}) ∧
-    (∃ d : Typed S (.unaryPrefix .neg (num 1)) (.rational (Q.ofInt (-1))),
-      Typed.infer S (.unaryPrefix .neg (num 1)) = some ⟨_, d⟩) ∧
-    StmtD.inferSimple S (k := .body) []
-      (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
-        (.some (.unaryPrefix .neg (num 1)))) = none := by
-  have h := capture_neg_num_source C 1 { funs := [] } [] 1 {} S [] T R
-  exact ⟨h.1, h.2.2, infer_rational_decl_refused S [] "se1" IntTy.u256
-    (Q.ofInt (-1)) rfl (by decide)⟩
-
-private def rationalSum : RawExpr := .binop .add (.num 1) (.num 2)
-private def rationalSumSyntax : Syn .expr := .addSub .add (num 1) (num 2)
-
-private theorem rational_sum_synth : synth C (ECtx.toNCtx []) rationalSum =
-    .ok (.val .uint (.simple (.lit 3 rfl))) := by
-  simp only [rationalSum, synth]
-  rfl
-
-/-- `1 + 2` is captured rather than passed through: allocation preserves the
-exact uint256 width, empty metadata, fresh name, counter and memo. -/
-theorem rational_sum_run : captureExpr C rationalSum { funs := [] } ([], 1) {} =
-    .ok ((([.of (ECtx.toNCtx []) (.declLocal .uint (.fresh "se" 1)
-      (some (.simple (.lit 3 rfl))))], .name "se1"),
-      ([("se1", .val .uint 256 [])], 2)), {}) := by
-  simp only [captureExpr, synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind,
-    StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure,
-    StateT.pure, StateT.lift, Except.bind, Except.pure, liftM, monadLift,
-    MonadLift.monadLift, rational_sum_synth]
-  simp only [rationalSum, RawExpr.isLit, Bool.false_or, Bool.false_eq_true, if_false,
-    pure, bind, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure, StateT.get,
-    ElabM.lift, StateT.lift, Except.bind, Except.pure, synth]
-  rfl
-
-/-- `uint256 se1 = 1 + 2` connects the successful producer to actual rational
-child inference, conversion, declaration inference and the captured identifier. -/
-theorem rational_sum_correspondence (T : Tables)
-    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
-    Context [("se1", .val .uint 256 [])] [("se1", .int IntTy.u256)] ∧
-    (∃ sd, StmtD.inferSimple S (k := .body) []
-      (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
-        (.some rationalSumSyntax)) = some ⟨[("se1", .int IntTy.u256)], sd⟩) ∧
-    ∃ d, Typed.infer (S.at [("se1", .int IntTy.u256)]) (.ident "se1") =
-      some ⟨.int IntTy.u256, d⟩ := by
-  have ho := (captureExpr_success C rationalSum { funs := [] } [] 1 {} _ _ 2 {}
-    rational_sum_run).2.1
-  have hb := scalar_conversion_context_outcome C (.integer IntTy.u256) S []
-    (T := T) (R := R) (σ := .rational (Q.ofInt 3))
-    (d := .const rfl rfl rfl)
-    ⟨.binop (op := .add) rfl (.num 1) (.num 2) rfl, rfl⟩ rfl
-    (t := .val .uint (.simple (.lit 3 rfl))) rational_sum_synth rfl rfl rfl .nil ho
-  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, ctx, decl, ident⟩
-  · cases empty
-  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
-    rw [name] at ctx decl ident
-    exact ⟨ctx, decl, ident⟩
-
-private def halfSyntax : Syn .expr := .mulDivMod .div (num 1) (num 2)
-private def halfQ : Q := ⟨1, 2, by decide⟩
-
-/-- Fractional arithmetic is refused before allocation; Source retains its
-rational value, but also refuses conversion to the integer capture type. -/
-theorem fractional_capture_refused :
-    captureExpr C (.binop .div (.num 1) (.num 2)) { funs := [] } ([], 1) {} =
-      .error "a non-integral rational constant" ∧
-    (∃ d : Typed S halfSyntax (.rational halfQ),
-      Typed.infer S halfSyntax = some ⟨_, d⟩) ∧
-    StmtD.inferSimple S (k := .body) []
-      (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
-        (.some halfSyntax)) = none := by
-  refine ⟨?_, ⟨.const rfl rfl rfl, rfl⟩, ?_⟩
-  · simp only [captureExpr, synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind,
-      StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure,
-      StateT.pure, StateT.lift, Except.bind, Except.pure, liftM, monadLift,
-      MonadLift.monadLift, RawExpr.isLit, Bool.false_or, Bool.false_eq_true, if_false, synth]
-    rfl
-  · exact infer_rational_decl_refused S [] "se1" IntTy.u256 halfQ rfl (by decide)
-
-private def signed256 : IntTy := ⟨true, 256, by decide⟩
-
-private def rationalDifference : RawExpr := .binop .sub (.num 1) (.num 2)
-private def rationalDifferenceSyntax : Syn .expr := .addSub .sub (num 1) (num 2)
-
-private theorem rational_difference_synth : synth C (ECtx.toNCtx []) rationalDifference =
-    .ok (.val .int (.simple (.lit (-1) rfl))) := by
-  simp only [rationalDifference, synth]
-  rfl
-
-/-- `1 - 2` is captured rather than passed through: allocation preserves the
-exact int256 width, empty metadata, fresh name, counter and memo. -/
-theorem rational_difference_run : captureExpr C rationalDifference { funs := [] } ([], 1) {} =
-    .ok ((([.of (ECtx.toNCtx []) (.declLocal .int (.fresh "se" 1)
-      (some (.simple (.lit (-1) rfl))))], .name "se1"),
-      ([("se1", .val .int 256 [])], 2)), {}) := by
-  simp only [captureExpr, synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind,
-    StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure,
-    StateT.pure, StateT.lift, Except.bind, Except.pure, liftM, monadLift,
-    MonadLift.monadLift, rational_difference_synth]
-  simp only [rationalDifference, RawExpr.isLit, Bool.false_or, Bool.false_eq_true, if_false,
-    pure, bind, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure, StateT.get,
-    ElabM.lift, StateT.lift, Except.bind, Except.pure, synth]
-  rfl
-
-/-- `int256 se1 = 1 - 2` connects the successful producer to actual rational
-child inference, conversion, declaration inference and the captured identifier. -/
-theorem rational_difference_correspondence (T : Tables)
-    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
-    Context [("se1", .val .int 256 [])] [("se1", .int signed256)] ∧
-    (∃ sd, StmtD.inferSimple S (k := .body) []
-      (.declVar (.varDecl (.elem (.int true 256 (by decide))) none "se1")
-        (.some rationalDifferenceSyntax)) = some ⟨[("se1", .int signed256)], sd⟩) ∧
-    ∃ d, Typed.infer (S.at [("se1", .int signed256)]) (.ident "se1") =
-      some ⟨.int signed256, d⟩ := by
-  have ho := (captureExpr_success C rationalDifference { funs := [] } [] 1 {} _ _ 2 {}
-    rational_difference_run).2.1
-  have hb := scalar_conversion_context_outcome C (.integer signed256) S []
-    (T := T) (R := R) (σ := .rational (Q.ofInt (-1)))
-    (d := .const rfl rfl rfl)
-    ⟨.binop (op := .sub) rfl (.num 1) (.num 2) rfl, rfl⟩ rfl
-    (t := .val .int (.simple (.lit (-1) rfl))) rational_difference_synth rfl rfl rfl .nil ho
-  rcases hb with ⟨empty, _⟩ | ⟨x, hx, _, _, ctx, decl, ident⟩
-  · cases empty
-  · have name : toString x = "se1" := RawExpr.name.inj hx.symm
-    rw [name] at ctx decl ident
-    exact ⟨ctx, decl, ident⟩
-
-example (T : Tables) : (Typed.infer S rationalDifferenceSyntax).isSome = true := by
-  obtain ⟨s, spelling, result⟩ :=
-    (capture_rational_source C S T rationalDifference (an := -1) (ad := 1)
-      rfl rational_difference_run).2.2.2
-  have canonical : T.expr rationalDifference = some rationalDifferenceSyntax := rfl
-  cases Option.some.inj (spelling.symm.trans canonical)
-  rcases result with ⟨q, _, d, inferred⟩ | refused
-  · rw [inferred]; rfl
-  · have accepted : (Typed.infer S rationalDifferenceSyntax).isSome = true := rfl
-    rw [refused] at accepted
-    cases accepted
-
 /-- A uint8 local initializes a uint256 declaration through actual widening. -/
 example : ∃ d, StmtD.inferSimple S (k := .body) [("n", .int IntTy.u8)]
     (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
@@ -1132,52 +952,6 @@ theorem nominal_function_context (T : Tables)
   rw [shape] at ctx
   exact ctx
 
-/-- The generic theorem discharges actual producer and child obligations for `1 + 2`. -/
-example (T : Tables) : RationalDeclResult S [] "se1" IntTy.u256 rationalSumSyntax ∧
-    RetainedContext [("se1", .val .uint 256 [])] [("se1", .int IntTy.u256)] := by
-  obtain ⟨a, spelling, _, branch⟩ :=
-    (capture_rational_correspondence C S [] T rationalSum (an := 3) (ad := 1)
-      rfl rational_sum_run).2.2.2
-  have canonical : T.expr rationalSum = some rationalSumSyntax := rfl
-  cases Option.some.inj (spelling.symm.trans canonical)
-  rcases branch with ⟨impossible, _, _⟩ | ⟨signed, _, bindings, _, _, ctx, _, decl⟩
-  · cases impossible
-  · cases signed
-    · exact ⟨decl, ctx .nil⟩
-    · cases bindings
-
-/-- Signed fresh capture consumes the same general correspondence, without a child premise. -/
-example (T : Tables) : RationalDeclResult S [] "se1" signed256 rationalDifferenceSyntax ∧
-    RetainedContext [("se1", .val .int 256 [])] [("se1", .int signed256)] := by
-  obtain ⟨a, spelling, _, branch⟩ :=
-    (capture_rational_correspondence C S [] T rationalDifference (an := -1) (ad := 1)
-      rfl rational_difference_run).2.2.2
-  have canonical : T.expr rationalDifference = some rationalDifferenceSyntax := rfl
-  cases Option.some.inj (spelling.symm.trans canonical)
-  rcases branch with ⟨impossible, _, _⟩ | ⟨signed, _, bindings, _, _, ctx, _, decl⟩
-  · cases impossible
-  · cases signed
-    · cases bindings
-    · exact ⟨decl, ctx .nil⟩
-
--- Positive value does not imply unsigned synthesis: nested negation retains int256.
-#guard match result (.unop .neg (.unop .neg (.num 1))) [] with
-  | .ok (.name "se1", [("se1", .val .int 256 [])], 2) => true
-  | _ => false
--- The producer can capture this int256 expression while Source refuses its initializer.
-#guard match result (.unop .neg (.unop .neg (.num (2^255)))) [] with
-  | .ok (.name "se1", [("se1", .val .int 256 [])], 2) => true
-  | _ => false
-#guard (StmtD.inferSimple S (k := .body) []
-  (.declVar (.varDecl (.elem (.int true 256 (by decide))) none "se1")
-    (.some (.unaryPrefix .neg (.unaryPrefix .neg (num (2^255))))))).isNone
--- Bounded Source intermediates may refuse an expression whose final raw value is zero.
-#guard match result (.binop .sub (.binop .add (.num (2^4097)) (.num 0)) (.num (2^4097))) [] with
-  | .ok (.name "se1", [("se1", .val .uint 256 [])], 2) => true
-  | _ => false
-#guard (Typed.infer S (.addSub .sub (.addSub .add (num (2^4097)) (num 0)) (num (2^4097)))).isNone
-
-
 /-- Actual nonempty-metadata capture used by the Source/context consumers below. -/
 private theorem metadata_head_run (p : PrimTy) (bits : Nat) :
     captureExpr C (.name "f") { funs := [] } ([("f", .val p bits [("#kept", 3)])], 1) {} =
@@ -1249,5 +1023,301 @@ example (S : Source.Ctx) : ∃ sd, Source.StmtD.inferSimple S (k := .body) [("b"
       some ⟨[("se1", .bool), ("b", .bool)], sd⟩ := by
   obtain ⟨d, child⟩ := infer_capture S [] "b" .bool (Syn.ident "b").nodes.length
   exact ScalarKind.boolean.infer_decl_conversion S [("b", .bool)] "se1" child rfl
+
+-- Named references preserve duplicates and unprefixed rows that shapeUnder would drop.
+private def referenceHeadRows : List (String × Nat) := [("[]", 256), ("[]", 256), ("kept", 7)]
+#guard match result (.name "a") [("a", .alias (.array .uint) referenceHeadRows)] with
+  | .ok (.name "a", locals, 1) => locals == [("a", .alias (.array .uint) referenceHeadRows)]
+  | _ => false
+#guard match result (.name "a") [("a", .mem (.array .uint) referenceHeadRows)] with
+  | .ok (.name "a", locals, 1) => locals == [("a", .mem (.array .uint) referenceHeadRows)]
+  | _ => false
+example : synth C (ECtx.toNCtx [("a", .mem (.mapping .uint .uint) referenceHeadRows)])
+    (.name "a") = .error "a is a memory local of a type that holds a mapping" :=
+  synth_mem_cons_refused C "a" (.mapping .uint .uint) referenceHeadRows [] rfl
+
+-- A canonical fresh-name early return precedes memory-map refusal.
+#guard match result (.name "a") [("a", .mem (.mapping .uint .uint) referenceHeadRows)] with
+  | .error _ => true | .ok _ => false
+#guard match result (.name "mv0") [("mv0", .mem (.mapping .uint .uint) referenceHeadRows)] with
+  | .ok (.name "mv0", locals, 1) => locals == [("mv0", .mem (.mapping .uint .uint) referenceHeadRows)]
+  | _ => false
+#guard match (captureExpr C (.name "mv0")).runFrom
+  { funs := [], mutableFreshNames := ["mv0"] }
+  ([("mv0", .mem (.mapping .uint .uint) referenceHeadRows)], 1) with
+  | .error _ => true | .ok _ => false
+
+/-- The actual retained alias run supplies child inference; nominal identity stays in the context. -/
+example : RetainedContext [("a", .alias (.array .uint) referenceHeadRows)]
+    [("a", .array .storage udvtTy none)] ∧
+    ∃ d, Typed.infer (nominalS.at [("a", .array .storage udvtTy none)]) (.ident "a") =
+      some ⟨.array .storage udvtTy none, d⟩ := by
+  have input : RetainedContext [("a", .alias (.array .uint) referenceHeadRows)]
+      [("a", .array .storage udvtTy none)] :=
+    .cons _ (.storage C nominalS (.array (udvtWitness .storage)) (by decide)) .nil
+  have h := capture_alias_head_correspondence C nominalS [] "a" (.array .uint)
+    referenceHeadRows [] (.array .storage udvtTy none) input { funs := [] } 1 {}
+    ([], .name "a") [("a", .alias (.array .uint) referenceHeadRows)] 1 {}
+    (capture_alias_head C "a" (.array .uint) referenceHeadRows [] { funs := [] } 1 {})
+  exact h.2.2.2.2
+
+/-- The actual retained mem run supplies child inference; nominal identity stays in the context. -/
+example : RetainedContext [("a", .mem (.array .uint) referenceHeadRows)]
+    [("a", .array .calldata udvtTy none)] ∧
+    ∃ d, Typed.infer (nominalS.at [("a", .array .calldata udvtTy none)]) (.ident "a") =
+      some ⟨.array .calldata udvtTy none, d⟩ := by
+  have input : RetainedContext [("a", .mem (.array .uint) referenceHeadRows)]
+      [("a", .array .calldata udvtTy none)] :=
+    .cons _ (.memory C nominalS .calldata (Or.inr rfl) (.array (udvtWitness .calldata)) (by decide)) .nil
+  have h := capture_mem_head_correspondence C nominalS [] "a" (.array .uint)
+    referenceHeadRows [] (.array .calldata udvtTy none) input { funs := [] } 1 {} rfl
+    ([], .name "a") [("a", .mem (.array .uint) referenceHeadRows)] 1 {}
+    (capture_mem_head C "a" (.array .uint) referenceHeadRows [] { funs := [] } 1 {} rfl)
+  exact h.2.2.2.2
+
+
+example {out locals next memo}
+    (run : captureExpr C (.name "mv0") { funs := [] }
+      ([("mv0", .mem (.mapping .uint .uint) referenceHeadRows)], 1) {} =
+        .ok ((out, (locals, next)), memo)) :
+    out = ([], .name "mv0") ∧ locals = [("mv0", .mem (.mapping .uint .uint) referenceHeadRows)] ∧
+      next = 1 ∧ memo = {} :=
+  capture_mem_head_success C "mv0" (.mapping .uint .uint) referenceHeadRows [] { funs := [] } 1 {} run
+
+/-- The indexed storage producer, synthesis child, declaration and retained context
+are all discharged here; no successful child equation is an input. -/
+theorem nominal_storage_capture_actual (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    ∃ prog, captureExpr C (.index (.name "a") (.num 0)) { funs := [] }
+      ([("a", .alias (.array (.array .uint)) nominalRows)], 1) {} =
+        .ok (((prog, .name "sp1"),
+          ([("sp1", .alias (.array .uint) [("[]", 256), ("[]", 256)]),
+            ("a", .alias (.array (.array .uint)) nominalRows)], 2)), {}) ∧
+    RetainedContext [("sp1", .alias (.array .uint) [("[]", 256), ("[]", 256)]),
+      ("a", .alias (.array (.array .uint)) nominalRows)]
+      [("sp1", .array .storage udvtTy none), ("a", .array .storage (.array .storage udvtTy none) none)] ∧
+    (∃ sd, Source.StmtD.inferSimple nominalS (k := .body)
+      [("a", .array .storage (.array .storage udvtTy none) none)]
+      (.declVar (.varDecl (.array (.userType ⟨"W", []⟩) .none) (some .storage) "sp1")
+        (.some (.index (.ident "a") (.some (num 0))))) =
+      some ⟨[("sp1", .array .storage udvtTy none),
+        ("a", .array .storage (.array .storage udvtTy none) none)], sd⟩) ∧
+    ∃ d, Typed.infer (nominalS.at [("sp1", .array .storage udvtTy none),
+      ("a", .array .storage (.array .storage udvtTy none) none)]) (.ident "sp1") =
+        some ⟨.array .storage udvtTy none, d⟩ := by
+  refine ⟨[.of (ECtx.toNCtx [("a", .alias (.array (.array .uint)) nominalRows)])
+    (.declStorage (.array .uint) (.fresh "sp" 1)
+      (some (.path (.loc (.index (.arr .dyn) (.alias .here)
+        (.simple (.lit 0 (by decide))))))))], ?_, nominal_storage_context T R _
+    (synth_alias_index_zero C "a" (.array .uint) nominalRows []), ?_, ?_⟩
+  · have shape : exprShape C [("a", .alias (.array (.array .uint)) nominalRows)]
+        (.index (.name "a") (.num 0)) = [("[]", 256), ("[]", 256)] := by
+      simp [exprShape, placeShape, widthPath?, Semantics.lookupBy, nominal_shape_under]
+    rw [← shape]
+    simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift]
+    simp only [RawExpr.isLit, Bool.false_or, Bool.false_eq_true, if_false,
+      pure, bind, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+      StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure,
+      synth_alias_index_zero]
+    rfl
+  · obtain ⟨d, hd⟩ : ∃ d, Typed.infer
+        (nominalS.at [("a", .array .storage (.array .storage udvtTy none) none)])
+        (.index (.ident "a") (.some (num 0))) = some ⟨.array .storage udvtTy none, d⟩ := ⟨_, rfl⟩
+    exact (ErasedWitness.array (udvtWitness .storage)).infer_decl C _ "sp1"
+      (some .storage) rfl hd rfl (by decide)
+  · exact infer_capture nominalS _ "sp1" (.array .storage udvtTy none) (Syn.ident "sp1").nodes.length
+
+/-- The memory counterpart retains the original calldata Source location. -/
+theorem nominal_memory_capture_actual (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    ∃ prog, captureExpr C (.index (.name "a") (.num 0)) { funs := [] }
+      ([("a", .mem (.array (.array .uint)) nominalRows)], 1) {} =
+        .ok (((prog, .name "mv1"),
+          ([("mv1", .mem (.array .uint) [("[]", 256), ("[]", 256)]),
+            ("a", .mem (.array (.array .uint)) nominalRows)], 2)), {}) ∧
+    RetainedContext [("mv1", .mem (.array .uint) [("[]", 256), ("[]", 256)]),
+      ("a", .mem (.array (.array .uint)) nominalRows)]
+      [("mv1", .array .calldata udvtTy none), ("a", .array .calldata (.array .calldata udvtTy none) none)] ∧
+    (∃ sd, Source.StmtD.inferSimple nominalS (k := .body)
+      [("a", .array .calldata (.array .calldata udvtTy none) none)]
+      (.declVar (.varDecl (.array (.userType ⟨"W", []⟩) .none) (some .calldata) "mv1")
+        (.some (.index (.ident "a") (.some (num 0))))) =
+      some ⟨[("mv1", .array .calldata udvtTy none),
+        ("a", .array .calldata (.array .calldata udvtTy none) none)], sd⟩) ∧
+    ∃ d, Typed.infer (nominalS.at [("mv1", .array .calldata udvtTy none),
+      ("a", .array .calldata (.array .calldata udvtTy none) none)]) (.ident "mv1") =
+        some ⟨.array .calldata udvtTy none, d⟩ := by
+  refine ⟨[.of (ECtx.toNCtx [("a", .mem (.array (.array .uint)) nominalRows)])
+    (.declMem (.array .uint) (.fresh "mv" 1)
+      (some (.alias (.loc (.index .dyn (.var .here rfl)
+        (.simple (.lit 0 (by decide))))))) rfl rfl)], ?_, nominal_memory_context T R _
+    (synth_mem_index_zero C "a" (.array .uint) nominalRows [] rfl), ?_, ?_⟩
+  · have shape : exprShape C [("a", .mem (.array (.array .uint)) nominalRows)]
+        (.index (.name "a") (.num 0)) = [("[]", 256), ("[]", 256)] := by
+      simp [exprShape, placeShape, widthPath?, Semantics.lookupBy, nominal_shape_under]
+    rw [← shape]
+    simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift]
+    simp only [RawExpr.isLit, Bool.false_or, Bool.false_eq_true, if_false,
+      pure, bind, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+      StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure,
+      synth_mem_index_zero C "a" (.array .uint) nominalRows [] rfl]
+    rfl
+  · obtain ⟨d, hd⟩ : ∃ d, Typed.infer
+        (nominalS.at [("a", .array .calldata (.array .calldata udvtTy none) none)])
+        (.index (.ident "a") (.some (num 0))) = some ⟨.array .calldata udvtTy none, d⟩ := ⟨_, rfl⟩
+    exact (ErasedWitness.array (udvtWitness .calldata)).infer_decl C _ "mv1"
+      (some .calldata) rfl hd rfl (by decide)
+  · exact infer_capture nominalS _ "mv1" (.array .calldata udvtTy none) (Syn.ident "mv1").nodes.length
+
+-- A fresh declaration collision still refuses the indexed producer.
+#guard match result (.index (.name "sp1") (.num 0))
+    [("sp1", .alias (.array (.array .uint)) nominalRows)] with
+  | .error _ => true | .ok _ => false
+#guard match result (.index (.name "mv1") (.num 0))
+    [("mv1", .mem (.array (.array .uint)) nominalRows)] with
+  | .error _ => true | .ok _ => false
+
+/-- Canonical mapping bypass keeps its output and reads the supplied Source head.
+This does not assert a retained memory-mapping type relation. -/
+example (σ : STy) {out locals next memo}
+    (run : captureExpr C (.name "mv0") { funs := [] }
+      ([("mv0", .mem (.mapping .uint .uint) referenceHeadRows)], 1) {} =
+        .ok ((out, (locals, next)), memo)) :
+    out = ([], .name "mv0") ∧
+      ∃ d, Typed.infer (S.at [("mv0", σ)]) (.ident "mv0") = some ⟨σ, d⟩ := by
+  have h := capture_mem_head_success_correspondence C S [] "mv0" (.mapping .uint .uint)
+    referenceHeadRows [] σ { funs := [] } 1 {} run
+  exact ⟨h.1, h.2.2.2.2.1⟩
+
+/-- These controls execute the complete measured statement producer, including
+both shape checks, preprocessing, hoisting and final reference rebinding. -/
+private def referenceAssignment (x y : String) (left right : LocalTy) :
+    Except String (SProg C × ECtx × Nat) :=
+  (elabStmtPV2 (ElabV2.rank C) C (.assign (.name x) (.name y))).runFrom
+    { funs := [] } ([(x, left), (y, right)], 1)
+
+private def assignmentRows : List (String × Nat) := [("[]", 256), ("[]", 256)]
+
+private def referenceRebind {Γ Γ'} (s : Stmt C Γ Γ') : Option (Bool × Nat × Nat) :=
+  match s with
+  | .rebind dst (.path (.alias src)) => some (false, dst.toNat, src.toNat)
+  | .rebindMem dst (.alias (.var src _)) => some (true, dst.toNat, src.toNat)
+  | _ => none
+
+#guard match referenceAssignment "a" "b" (.alias (.array .uint) assignmentRows)
+    (.alias (.array .uint) assignmentRows) with
+  | .ok ([stmt], locals, next) =>
+    referenceRebind stmt.s == some (false, 0, 1) && next == 1 &&
+      locals == [("a", .alias (.array .uint) assignmentRows), ("b", .alias (.array .uint) assignmentRows)]
+  | _ => false
+#guard match referenceAssignment "a" "b" (.mem (.array .uint) assignmentRows)
+    (.mem (.array .uint) assignmentRows) with
+  | .ok ([stmt], locals, next) =>
+    referenceRebind stmt.s == some (true, 0, 1) && next == 1 &&
+      locals == [("a", .mem (.array .uint) assignmentRows), ("b", .mem (.array .uint) assignmentRows)]
+  | _ => false
+
+-- Lookup observations agree, but a conflicting duplicate still refuses assignment.
+example : RetainedRows (.array .uint) assignmentRows [("[]", 256), ("[]", 8)] := by decide
+#guard match referenceAssignment "a" "b" (.alias (.array .uint) assignmentRows)
+    (.alias (.array .uint) [("[]", 256), ("[]", 8)]) with
+  | .error _ => true | .ok _ => false
+#guard match referenceAssignment "a" "b" (.mem (.array .uint) assignmentRows)
+    (.mem (.array .uint) [("[]", 256), ("[]", 8)]) with
+  | .error _ => true | .ok _ => false
+
+private def assignmentV : Decl := ⟨.udvt, "V", none, true, .udvt "V" (.int false 256 (by decide))⟩
+private def assignmentS : Source.Ctx := { nominalS with env := ⟨[udvtDecl, assignmentV]⟩ }
+
+/-- Both distinct nominal interpretations have actual declaration witnesses in
+this environment, despite erasing to the same intrinsic array and rows. -/
+example : RetainedContext
+    [("a", .alias (.array .uint) assignmentRows), ("b", .alias (.array .uint) assignmentRows)]
+    [("a", .array .storage udvtTy none), ("b", .array .storage (.udvt ⟨none, "V"⟩) none)] := by
+  have w := ErasedWitness.udvt (C := C) (S := assignmentS) (loc := .storage)
+    ⟨"W", []⟩ "W" none true rfl .uint (.integer false 256 (by decide))
+    ((udvtWitness .storage).producer C)
+  have v := ErasedWitness.udvt (C := C) (S := assignmentS) (loc := .storage)
+    ⟨"V", []⟩ "V" none true rfl .uint (.integer false 256 (by decide))
+    ((udvtWitness .storage).producer C)
+  exact .cons _ (.storage C assignmentS (.array w) (by decide))
+    (.cons _ (.storage C assignmentS (.array v) (by decide)) .nil)
+
+example : ∃ d, Typed.infer
+    (assignmentS.at [("a", .array .storage udvtTy none), ("b", .array .storage udvtTy none)])
+    (.assign .assign (.ident "a") (.ident "b")) = some ⟨.array .storage udvtTy none, d⟩ := ⟨_, rfl⟩
+-- The same successful intrinsic assignment does not establish nominal conversion.
+example : Typed.infer
+    (assignmentS.at [("a", .array .storage udvtTy none),
+      ("b", .array .storage (.udvt ⟨none, "V"⟩) none)])
+    (.assign .assign (.ident "a") (.ident "b")) = none := rfl
+
+-- Distinct raw spellings can select the same intrinsic slot. No injectivity is assumed.
+#guard match referenceAssignment "sp1" "sp01" (.alias (.array .uint) assignmentRows)
+    (.alias (.array .bool) assignmentRows) with
+  | .ok ([stmt], _, next) =>
+    referenceRebind stmt.s == some (false, 0, 0) && next == 1
+  | _ => false
+example : Typed.infer
+    (S.at [("sp1", .array .storage (.int IntTy.u256) none), ("sp01", .array .storage .bool none)])
+    (.assign .assign (.ident "sp1") (.ident "sp01")) = none := rfl
+/-- Actual scalar UDVT capture retains metadata and nominal inference;
+the same initializer refuses an underlying-integer declaration. -/
+theorem nominal_scalar_capture_actual (T : Tables)
+    (R : Solidity.Correctness.Lowering.Total.CallSpellExt.Registry) :
+    ∃ prog, captureExpr C (.name "f") { funs := [] }
+      ([("f", .val .uint 256 [("#kept", 3)])], 1) {} =
+        .ok (((prog, .name "se1"),
+          ([("se1", .val .uint 256 [("#kept", 3)]),
+            ("f", .val .uint 256 [("#kept", 3)])], 2)), {}) ∧
+    ErasedSpelling C nominalS (.named "uint") udvtSyntax ∧
+    RetainedContext
+      [("se1", .val .uint 256 [("#kept", 3)]),
+       ("f", .val .uint 256 [("#kept", 3)])]
+      [("se1", udvtTy), ("f", udvtTy)] ∧
+    (∃ sd, StmtD.inferSimple nominalS (k := .body) [("f", udvtTy)]
+      (.declVar (.varDecl udvtSyntax none "se1") (.some (.ident "f"))) =
+        some ⟨[("se1", udvtTy), ("f", udvtTy)], sd⟩) ∧
+    (∃ d, Typed.infer (nominalS.at [("se1", udvtTy), ("f", udvtTy)])
+      (.ident "se1") = some ⟨udvtTy, d⟩) ∧
+    StmtD.inferSimple nominalS (k := .body) [("f", udvtTy)]
+      (.declVar (.varDecl (.elem (.int false 256 (by decide))) none "se1")
+        (.some (.ident "f"))) = none := by
+  obtain ⟨d, child⟩ := infer_capture nominalS [] "f" udvtTy
+    (Syn.ident "f").nodes.length
+  have shape :
+      scalarShape C [("f", .val .uint 256 [("#kept", 3)])] (.name "f") =
+        [("#kept", 3)] := rfl
+  refine ⟨[.of (ECtx.toNCtx [("f", .val .uint 256 [("#kept", 3)])])
+    (.declLocal .uint (.fresh "se" 1) (some (.simple (.local .here))))],
+    ?_, (udvtWitness .memory).spelling C, nonempty_udvt_context T R, ?_, ?_, ?_⟩
+  · simpa only [shape] using metadata_head_run .uint 256
+  · exact (udvtWitness .memory).infer_decl C [("f", udvtTy)] "se1"
+      none rfl child rfl rfl
+  · exact infer_capture nominalS [("f", udvtTy)] "se1" udvtTy
+      (Syn.ident "se1").nodes.length
+  · exact infer_declInit_conversion_refused nominalS [("f", udvtTy)] "se1"
+      rfl rfl child rfl
+
+/-- Actual scalar capture computes its output metadata for every retained row list. -/
+theorem scalar_rows_head_run (p : PrimTy) (bits : Nat) (rows : List (String × Nat)) :
+    captureExpr C (.name "f") { funs := [] } ([("f", .val p bits rows)], 1) {} =
+      .ok ((([.of (ECtx.toNCtx [("f", .val p bits rows)])
+        (.declLocal p (.fresh "se" 1) (some (.simple (.local .here))))], .name "se1"),
+        ([("se1", .val p bits (scalarShape C [("f", .val p bits rows)] (.name "f"))),
+          ("f", .val p bits rows)], 2)), {}) := by
+  simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get,
+    pure, liftM, monadLift, MonadLift.monadLift]
+  simp only [RawExpr.isLit, show Var.ofName "f" = .user "f" from rfl, Bool.false_or,
+    Bool.false_eq_true, if_false, pure, bind, ReaderT.bind, StateT.bind, ReaderT.pure,
+    StateT.pure, StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, synth_scalar_cons, TExpr.toVal?]
+  cases hf : (rawFnTyOfExpr? C [("f", .val p bits rows)] (.name "f")).orElse
+      (fun _ => fnTyOfExpr C [("f", .val p bits rows)] (.name "f")) <;>
+    cases hb : bytesOf? C [("f", .val p bits rows)] (.name "f") <;>
+    cases ha : markOf? C [("f", .val p bits rows)] "#address" (.name "f") <;>
+    cases he : markOf? C [("f", .val p bits rows)] "#enum" (.name "f") <;>
+    simp only [scalarShape, hf, hb, ha, he, List.forIn_cons, List.forIn_nil,
+      bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure, Except.bind,
+      Except.pure, SuccessfulExpr.captureAs_run] <;> rfl
 
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
