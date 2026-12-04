@@ -279,7 +279,7 @@ abbrev Cell := OriginalInput × Feature
 /-- All 153 original identities times all eight features in fixed mapping order.
 Neither a same-sized substitute corpus nor rehashed source has the required keys. -/
 def cells : List Cell :=
-  originalInputs.flatMap fun i => features.map fun f => (i, f)
+  List.flatMap (fun i => List.map (fun f => (i, f)) features) originalInputs
 
 /-- Supplied record, not evidence that a compiler, LSP, view or verifier ran. -/
 structure AccountingRecord where
