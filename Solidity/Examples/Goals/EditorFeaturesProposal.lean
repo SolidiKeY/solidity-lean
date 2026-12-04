@@ -1,0 +1,97 @@
+import Solidity.Goals.EditorFeaturesProposal
+
+/-! Structural controls only: no execution, latency measurements or approvals.
+Synthetic records below test the checker, never supply runtime evidence.
+These evaluated controls do not prove general checker soundness. -/
+
+namespace Solidity.Examples.Goals.EditorFeaturesProposal
+open Solidity.Goals.EditorFeaturesProposal
+
+private def ms (n : Int) : Duration := .finite n 1
+private def uniform (n : Int) : Samples := ⟨List.replicate 20 (ms n), ms n, ms n⟩
+
+/- All eight measurements remain represented. -/
+#guard features.length = 8
+
+/- Full denominator: 153 original positions, each with eight features. -/
+#guard cells.length = 1224
+
+/- Positive accounting control strictly inside both per-feature bounds. -/
+#guard features.all (fun f => checkSamples f (uniform 299)) = true
+
+/- Seven language/editor thresholds reject equality. -/
+#guard (features.filter (fun f => f != .verifyFunction)).all
+    (fun f => !checkSamples f (uniform 300)) = true
+
+/- Verify-function overhead has its own strict threshold. -/
+#guard checkSamples .verifyFunction (uniform 999) = true
+#guard checkSamples .verifyFunction (uniform 1000) = false
+
+/- Whole-run equality fails independently of any per-feature summary. -/
+#guard below (ms 119999) 120000 = true
+#guard below (ms 120000) 120000 = false
+
+/- Exact fractions just below the threshold pass without rounding. -/
+#guard below (.finite 599 2) 300 = true
+#guard below (.finite 600 2) 300 = false
+
+/- Neither 19 nor 21 samples can masquerade as the twenty-sample denominator. -/
+#guard checkSamples .hover ⟨List.replicate 19 (ms 1), ms 1, ms 1⟩ = false
+#guard checkSamples .hover ⟨List.replicate 21 (ms 1), ms 1, ms 1⟩ = false
+
+/- Nonfinite, negative and undefined rational values are refused. -/
+#guard ([.nan, .positiveInfinity, .negativeInfinity, ms (-1), .finite 0 0] :
+    List Duration).all (fun d => !validDuration d) = true
+
+/- One invalid raw sample is not hidden by otherwise finite summaries. -/
+#guard checkSamples .hover ⟨.nan :: List.replicate 19 (ms 1), ms 1, ms 1⟩ =
+    false
+
+/- Incorrect summaries cannot be substituted for the raw distribution. -/
+#guard checkSamples .hover ⟨List.replicate 20 (ms 1), ms 0, ms 1⟩ = false
+#guard checkSamples .hover ⟨List.replicate 20 (ms 1), ms 1, ms 0⟩ = false
+
+/- Nearest-rank p95 is the nineteenth value, not the maximum. -/
+#guard checkSamples .hover
+    ⟨List.replicate 19 (ms 1) ++ [ms 1000], ms 1, ms 1⟩ = true
+
+/- The nineteenth value at the threshold fails even with eighteen fast values. -/
+#guard checkSamples .hover
+    ⟨List.replicate 18 (ms 1) ++ [ms 300, ms 1000], ms 1, ms 300⟩ = false
+
+/- Exact rational equivalence is accepted, without changing the observation. -/
+#guard checkSamples .hover
+    ⟨List.replicate 20 (.finite 2 2), ms 1, ms 1⟩ = true
+
+/- Synthetic full accounting positive control; not an original-identity or
+execution witness, since finite positions carry neither source bytes nor events. -/
+#guard checkAccounting ⟨cells.map (fun c => (c, uniform 1)), ms 1⟩ = true
+
+/- Removing one required cell fails despite all remaining samples being valid. -/
+#guard checkAccounting ⟨cells.tail.map (fun c => (c, uniform 1)), ms 1⟩ = false
+
+/- The whole-run strict boundary is checked through the full-record entry point. -/
+#guard checkAccounting ⟨cells.map (fun c => (c, uniform 1)), ms 120000⟩ = false
+
+/- A surplus cell cannot pass an otherwise complete record. -/
+#guard checkAccounting
+    ⟨((0, .hover), uniform 1) :: cells.map (fun c => (c, uniform 1)), ms 1⟩ = false
+
+/- Sorting and both nearest-rank indices matter on nonuniform reversed input. -/
+private def reversedSamples : List Duration :=
+  ((List.range 20).reverse).map (fun n => ms (Int.ofNat n))
+#guard checkSamples .hover ⟨reversedSamples, ms 9, ms 18⟩ = true
+#guard checkSamples .hover ⟨reversedSamples, ms 10, ms 18⟩ = false
+#guard checkSamples .hover ⟨reversedSamples, ms 9, ms 19⟩ = false
+
+/- An empty run is not an acceptance witness. -/
+#guard checkAccounting ⟨[], ms 0⟩ = false
+
+/- A measured subset cannot replace the original full denominator. -/
+#guard checkAccounting ⟨[((0, .hover), uniform 1)], ms 1⟩ = false
+
+/- Duplicate cell records do not make a full run. -/
+#guard checkAccounting
+    ⟨List.replicate 1224 ((0, .hover), uniform 1), ms 1⟩ = false
+
+end Solidity.Examples.Goals.EditorFeaturesProposal
