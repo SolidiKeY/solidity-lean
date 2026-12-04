@@ -12,7 +12,7 @@ test('control generation is deterministic, bounded and covers control forms', ()
     assert.equal(record.function, 'run()');
     seen.push(...record.statements);
   }
-  for (const form of ['if (', 'for (', 'while (', 'do {', 'continue;', 'break;', 'helper(', 'require(', 'assert(', 'revert(', 'revert Control(', 'return a;', 'try this.probe'])
+  for (const form of ['if (', 'for (', 'while (', 'do {', 'continue;', 'break;', 'helper(', 'require(', 'assert(', 'revert(', 'revert Control(', 'return a + ticks;', 'try this.probe'])
     assert.ok(seen.some(s => s.includes(form)), form);
   for (const size of [0,33,1.5,NaN]) assert.throws(() => generate(a,size));
 });

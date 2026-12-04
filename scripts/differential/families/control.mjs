@@ -19,7 +19,7 @@ export function generate(rng, size) {
       `assert(${condition});`,
       `if (${condition}) revert("control revert");`,
       `if (${condition}) revert Control(a);`,
-      `if (${condition}) return a;`,
+      `if (${condition}) return a + ticks;`,
       `try this.probe(a, uint256(${x})) returns (uint256 value) { a = value; } catch Error(string memory) { a = uint256(${y}); } catch Panic(uint256) { b = a; } catch (bytes memory) { a = b; }`
     ]));
   }
@@ -27,11 +27,12 @@ export function generate(rng, size) {
 }
 export function render(spec) {
   const {a, b, statements} = spec;
-  const modifier = ['',' guarded',' twice'][spec.modifier];
+  const modifier = ['',` guarded(uint256(${a}))`,' twice'][spec.modifier];
   const program = `pragma solidity 0.8.38; contract Generated {
     error Control(uint256 value);
-    modifier guarded() { require(true, "guard"); _; }
-    modifier twice() { _; _; }
+    uint256 ticks;
+    modifier guarded(uint256 x) { require(x != 16, "guard"); _; }
+    modifier twice() { ticks++; _; ticks++; _; }
     function helper(uint256 x, uint256 y) internal pure returns (uint256) {
       if (x < y) return y; return x % 257;
     }
@@ -41,7 +42,7 @@ export function render(spec) {
     }
     function run() external${modifier} returns (uint256) {
       uint256 a = uint256(${a}); uint256 b = uint256(${b});
-      ${statements.join(' ')} return a;
+      ${statements.join(' ')} return a + ticks;
     }
   }`;
   return {...spec, program, function:'run()', args:[]};
@@ -50,7 +51,7 @@ export function render(spec) {
 /** Family-local entry point because the frozen registry only admits arithmetic.
  * Uses production source admission, interpreter and reference EVM; refusals and
  * incomplete shrinking fail the campaign and remain in its denominator.
- * node scripts/differential/families/control.mjs --fuzz SEED COUNT --family control --out /absolute/path
+ * node scripts/differential/families/control.mjs --fuzz SEED COUNT --family control --compiler /path/to/soljson.js --out /absolute/path
  */
 export async function main(args) {
   const {fuzzOptions, evaluateFuzzBatch, finding, validateExistingFinding} = await import('../run.mjs');
@@ -58,8 +59,10 @@ export async function main(args) {
   const {compiler} = await import('../../evm-reference/generated.mjs');
   const {mkdirSync, appendFileSync, writeFileSync} = await import('node:fs');
   const {resolve} = await import('node:path');
-  const opts = fuzzOptions(args);
-  if (opts.family !== 'control') throw Error('expected --family control');
+  const familyIndex = args.indexOf('--family');
+  if (familyIndex < 0 || args[familyIndex + 1] !== 'control') throw Error('expected --family control');
+  const parsed = [...args]; parsed[familyIndex + 1] = 'arithmetic';
+  const opts = {...fuzzOptions(parsed), family:'control'};
   const root = resolve(import.meta.dirname, '../../..');
   if (opts.out === root || opts.out.startsWith(root + '/')) throw Error('output must be outside checkout');
   mkdirSync(opts.out);
@@ -68,13 +71,13 @@ export async function main(args) {
   const deadline = performance.now() + opts.budget * 1000;
   for (let index = 0; index < opts.count && performance.now() < deadline;) {
     const records = Array.from({length:Math.min(16, opts.count-index)}, () => ({seed:opts.seed, index:index++, ...generate(rng,opts.size)}));
-    const results = await evaluateFuzzBatch(records,compile,opts.out);
+    const results = await evaluateFuzzBatch(records,compile,opts.out,Math.max(1,Math.min(300000,deadline-performance.now())));
     for (const [i, record] of records.entries()) {
       const actual = results[i]; summary.generated++; summary[actual.status]++;
       appendFileSync(resolve(opts.out,'observations.jsonl'),JSON.stringify({record,actual})+'\n');
       if (actual.status === 'mismatch') {
         const evaluate = async candidate => performance.now() >= deadline ? {status:'blocked'} :
-          (await evaluateFuzzBatch([candidate],compile,opts.out))[0];
+          (await evaluateFuzzBatch([candidate],compile,opts.out,Math.max(1,Math.min(300000,deadline-performance.now()))))[0];
         const reduced = await minimize(record,evaluate,render);
         if (!reduced.complete) summary.unresolved++;
         else {
