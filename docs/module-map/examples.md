@@ -184,7 +184,7 @@
 | `Examples/Benchmark/FixedPoint/FeeSplit.lean` | OpenZeppelin v4.9.6 `PaymentSplitter._pendingPayment` plus two-payee harness: pro-rata bound and parts summing to at most the amount unknown (quotient bounds, `a / d + b / d <= (a + b) / d`). |
 | `Examples/Benchmark/FixedPoint/BondingCurve.lean` | Ratimon linear curve `getPoolBalance` (PRB `UD60x18` ops in `uint256`), `buy` and added mirror `sell`: both proved. Buy/sell round trip unknown: equal `getPoolBalance` chains under different fresh names; `sol_close` hits `simp` recursion. |
 | `Theory/GovernanceLeaves/Snapshots.lean` | Generic snapshot-index readback, observation restoration after clearing and restoring a slot, and exact payment debit against an unchanged ledger snapshot, including self-payment. |
-| `Examples/Benchmark/Governance/ModelLeaves.lean` | Component checks at the unchanged governance model fields for indexed initialization, alias-safe Boolean writes, refund restoration and snapshot payment debit; whole-function obligations remain distinct. |
+| `Examples/Benchmark/Governance/ModelLeaves.lean` | Component checks at the unchanged governance model fields for indexed initialization, alias-safe Boolean writes, refund restoration and snapshot payment debit; and the exact retained Multisig confirm obligation. |
 | `Examples/Benchmark/Governance/Ownable.lean` | OpenZeppelin owner state machine; all four function specifications proved by `sol_prove`. |
 | `Examples/Benchmark/Governance/Pausable.lean` | OpenZeppelin pause state machine; all four function specifications proved by `sol_prove`. |
 | `Examples/Benchmark/Governance/Voting.lean` | Direct-vote Ballot variant: one vote and tally/frame effects; all three function specifications proved by `sol_prove`. |

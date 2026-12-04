@@ -1,3 +1,4 @@
+import Solidity.Calculus.ArrayProperty
 import Solidity.Examples.Benchmark.Governance.Multisig
 import Solidity.Examples.Benchmark.Governance.EnglishAuction
 import Solidity.Theory.GovernanceLeaves.Snapshots
@@ -71,4 +72,36 @@ example {Γ : Ctx} (σ : State EnglishAuction.EnglishAuction Γ)
 #check EnglishAuction.spec_bid
 #check EnglishAuction.spec_withdraw
 #check EnglishAuction.spec_auctionEnd
+
+section Retained
+open Lean Elab Tactic
+local instance : InContract := ⟨Multisig.Multisig⟩
+open scoped Scoped
+attribute [local close_rw_s high] Decide.binopT_orB Decide.binopT_andB
+
+/-- Expose every residual after the existing prefix interpreter. Clear only
+unused formula scaffolding, then reuse the existing storage and Boolean laws. -/
+private def closeSnapshotLeaf : TacticM Unit := do
+  evalTactic (← `(tactic| (sol_close_unwrap; intro σ)))
+  let some (g, _, _) ← CloseJ.peel (← getMainGoal) {} #[] 0 | setGoals []; return
+  let g ← g.withContext do
+    let mut obsolete := #[]
+    for d in ← getLCtx do
+      if (d.type.find? (·.isConstOf ``Solidity.Fml)).isSome then
+        obsolete := obsolete.push d.fvarId
+    g.tryClearMany obsolete
+  let gs ← CloseJ.runOn g (← `(tactic| sol_close_eval))
+  let mut residual := []
+  for g in gs do
+    let (next, _, _) ← CloseJ.introFront g
+    residual := residual ++ next
+  setGoals residual
+  evalTactic (← `(tactic| all_goals try sol_close_enrich))
+  evalTactic (← `(tactic| all_goals try sol_close_reads_all))
+  evalTactic (← `(tactic| all_goals try sol_close_finish))
+
+/- The complete retained confirm obligation, with its original premises. -/
+sol_auto_theorem confirm_retained : ⊢ Multisig.confirm_obligation := by
+  run_tac closeSnapshotLeaf
+end Retained
 end Solidity.Examples.Benchmark.Governance.ModelLeaves
