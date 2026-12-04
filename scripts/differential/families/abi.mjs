@@ -108,3 +108,89 @@ export function generate(rng, size) {
 export function render(spec) {
   return {...spec, program:`pragma solidity 0.8.38; contract Generated { ${spec.declarations.join(' ')} function run() external view returns (uint256) { ${spec.statements.join(' ')} return uint256(${spec.expression}); } }`, function:'run()', args:[]};
 }
+
+/** Lease-local campaign entry point until the framework registry admits ABI.
+ * Uses the production bilateral evaluator, never a JS model as the oracle.
+ * node scripts/differential/families/abi.mjs --fuzz SEED COUNT --compiler PATH --out DIR
+ */
+export async function campaign(args) {
+  const {resolve} = await import('node:path');
+  const {mkdirSync,writeFileSync,appendFileSync,existsSync,readFileSync} = await import('node:fs');
+  const {createHash} = await import('node:crypto');
+  const {seeded,minimize} = await import('../generate.mjs');
+  const {compiler} = await import('../../evm-reference/generated.mjs');
+  const {evaluateFuzzBatch,finding,validateExistingFinding} = await import('../run.mjs');
+  if(args[0] !== '--fuzz' || !/^\d+$/.test(args[1]??'') || !/^\d+$/.test(args[2]??'')) throw Error('usage: --fuzz SEED COUNT --compiler PATH --out DIR [--size N]');
+  const seed=Number(args[1]), count=Number(args[2]), opts={};
+  if(!Number.isSafeInteger(count)||count<1) throw Error('count must be positive');
+  const rng=seeded(seed);
+  for(let i=3;i<args.length;i+=2) {
+    if(!['--compiler','--out','--size'].includes(args[i]) || args[i+1]===undefined || Object.hasOwn(opts,args[i])) throw Error('unknown, duplicate or missing option');
+    opts[args[i]]=args[i+1];
+  }
+  if(!opts['--compiler']||!opts['--out']) throw Error('compiler and out required');
+  const size=Number(opts['--size']??3);
+  if(!Number.isSafeInteger(size)||size<1||size>32) throw Error('size must be 1..32');
+  const root=resolve(import.meta.dirname,'../../..'), out=resolve(opts['--out']);
+  if(out===root||out.startsWith(root+'/')) throw Error('observations must be outside checkout');
+  mkdirSync(out); // Refuse to overwrite any previous campaign.
+  const compile=compiler(resolve(opts['--compiler']));
+  const sha=b=>createHash('sha256').update(b).digest('hex');
+  const {execFileSync}=await import('node:child_process');
+  const inputs=()=>({head:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
+    diff:sha(execFileSync('git',['diff','HEAD','--','scripts/differential'],{cwd:root})),
+    family:sha(readFileSync(new URL(import.meta.url))),compiler:sha(readFileSync(opts['--compiler'])),
+    node:process.version,lean:execFileSync('lean',['--version'],{encoding:'utf8'}).trim()});
+  const before=inputs(); writeFileSync(resolve(out,'inputs.json'),JSON.stringify(before)+'\n');
+  const summary={requested:count,generated:0,bilateral:0,agree:0,mismatch:0,invalid:0,blocked:0,shrunk:0,unresolvedShrinks:0,findings:[],coverage:{}};
+  const memo=new Map(), start=performance.now();
+  const evaluate=async record=>{
+    if(memo.has(record.program)) return memo.get(record.program);
+    const [actual]=await evaluateFuzzBatch([record],compile,out);
+    if(['agree','mismatch'].includes(actual.status)) memo.set(record.program,actual);
+    return actual;
+  };
+  for(let index=0;index<count;) {
+    const records=Array.from({length:Math.min(32,count-index)},(_,i)=>({seed,index:index+i,...generate(rng,size)}));
+    const results=await evaluateFuzzBatch(records,compile,out);
+    for(const [i,record] of records.entries()) {
+      const actual=results[i]; summary.generated++; summary[actual.status]++;
+      if(['agree','mismatch'].includes(actual.status)) {summary.bilateral++;memo.set(record.program,actual);}
+      const key=record.kind+':'+record.shape;
+      summary.coverage[key]??={}; summary.coverage[key][actual.status]=(summary.coverage[key][actual.status]??0)+1;
+      appendFileSync(resolve(out,'observations.jsonl'),JSON.stringify({record,actual})+'\n');
+      if(actual.status==='mismatch') {
+        try {
+          const reduced=await minimize(record,evaluate,render);
+          appendFileSync(resolve(out,'shrinks.jsonl'),JSON.stringify(reduced)+'\n');
+          if(!reduced.complete) {summary.unresolvedShrinks++;continue;}
+          const fixture=finding(reduced.record,reduced.observation,reduced.minimality);
+          const path=resolve(root,'scripts/differential/findings',fixture.name);
+          mkdirSync(resolve(root,'scripts/differential/findings'),{recursive:true});
+          if(existsSync(path)) validateExistingFinding(path,fixture.data);
+          else writeFileSync(path,JSON.stringify(fixture.data,null,2)+'\n',{flag:'wx'});
+          summary.shrunk++;
+          if(!summary.findings.includes(fixture.name)) summary.findings.push(fixture.name);
+        } catch(error) {
+          summary.unresolvedShrinks++;
+          appendFileSync(resolve(out,'shrinks.jsonl'),JSON.stringify({index:record.index,error:String(error)})+'\n');
+        }
+      }
+    }
+    index+=records.length;
+    summary.seconds=(performance.now()-start)/1000;
+    writeFileSync(resolve(out,'progress.json'),JSON.stringify(summary)+'\n');
+    console.log(JSON.stringify({generated:summary.generated,bilateral:summary.bilateral,mismatch:summary.mismatch,blocked:summary.blocked,seconds:summary.seconds}));
+  }
+  const after=inputs(); writeFileSync(resolve(out,'inputs-after.json'),JSON.stringify(after)+'\n');
+  if(JSON.stringify(before)!==JSON.stringify(after)) throw Error('campaign inputs changed');
+  writeFileSync(resolve(out,'report.json'),JSON.stringify({summary,boundary:'Executable observations, not a proof. Hashes do not establish collision freedom. Logs/topics and external reference-valued returns excluded.'})+'\n');
+  return summary.invalid||summary.blocked||summary.mismatch||summary.unresolvedShrinks ? 1:0;
+}
+
+if(process.argv[1]) {
+  const {resolve}=await import('node:path');
+  const {fileURLToPath}=await import('node:url');
+  if(resolve(process.argv[1])===fileURLToPath(import.meta.url))
+    campaign(process.argv.slice(2)).then(code=>{process.exitCode=code;}).catch(error=>{console.error(error);process.exitCode=2;});
+}
