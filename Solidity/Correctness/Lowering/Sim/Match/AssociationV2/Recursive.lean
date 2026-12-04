@@ -229,6 +229,32 @@ theorem binding_exists : ∃ s : BindingOutput,
   | none => have h := function_body; rw [hb] at h; cases h
   | some body => exact ⟨_, rfl⟩
 
+/-- The actual binding supplies a Source body and Reads at every recursive site
+parameter. This constructs no caller success, emitted frame or association. -/
+theorem bound_body_exists (ρ : List (String × String)) (ctor selfFrame : Bool)
+    (Γf : ECtx) (funs : List (Name × FunDecl)) (k₀ : Nat)
+    (sc outer : ElabScope) (before : Solidity.Correctness.Lowering.Checker.Snapshot)
+    (rf : RecFrame) : ∃ (s : BindingOutput) (b : Body),
+    Total.Version.CalleeBinding.fromFunctions Total.Decode.tablesS []
+      { pipeline := .legacy } "C" modifierParts modifiedC.funs 0 = some s ∧
+    b.site = .recursive modifiedDeclaration ρ ctor selfFrame Γf funs k₀ outer rf ∧
+    b.input.raw = modifiedDeclaration.body ∧
+    b.input.returnSlots = some (returnSlots modifiedDeclaration ρ) ∧
+    b.input.scope = sc ∧ b.input.before = before ∧ b.ctx = [] ∧ Reads b (program s) := by
+  obtain ⟨s, hs⟩ := binding_exists
+  let b : Body :=
+    { E := s.source.res.env, returns := s.body.rs, modifier := s.body.inModifier,
+      control := .body, ctx := s.body.locals,
+      input := ⟨modifiedDeclaration.body, .block s.body.items,
+        some (returnSlots modifiedDeclaration ρ), sc, before⟩,
+      site := .recursive modifiedDeclaration ρ ctor selfFrame Γf funs k₀ outer rf }
+  refine ⟨s, b, hs, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
+  · change s.body.locals = []
+    rw [(binding_named_context hs
+      (show modifiedC.funs[0]? = some ("f", modifiedDeclaration) from rfl)).2]
+    rfl
+  · exact ⟨s.body.out, s.body.items, rfl, rfl⟩
+
 end Candidate
 
 variable (hk : Solidity.Goals.elabKernelTotal) (C : Solidity.Contract) [FreshNames]

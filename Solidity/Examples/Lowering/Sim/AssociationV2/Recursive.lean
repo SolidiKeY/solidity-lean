@@ -39,6 +39,24 @@ example (hk : Solidity.Goals.elabKernelTotal) (out : CallResult C)
   rw [empty_value_refusal hk] at success
   cases success
 
+/-- The published core erasure preserves the actual refusal, with arbitrary callback. -/
+example (rc : ElabRec C) :
+    (Prod.fst <$> elabCallRetCoreTraceV2 C rc callValueName [] none
+      256 true false false false) { funs := [] } ([], 0) {} =
+        .error "internal: a call through a value with no callee" := by
+  rw [elabCallRetCoreTraceV2_erase]
+  rfl
+
+/-- The core success equivalence excludes every result and complete final state. -/
+example (rc : ElabRec C) (out : CallResult C) (event : Option (FirstFrameEvent C))
+    (final : ECtx × Nat) (memo : CallMemo) :
+    elabCallRetCoreTraceV2 C rc callValueName [] none 256 true false false false
+      { funs := [] } ([], 0) {} ≠ .ok (((out, event), final), memo) := by
+  intro h
+  have success := (elabCallRetCore_eq_ok_iff_traceV2 C rc callValueName [] none
+    256 true false false false { funs := [] } ([], 0) final {} memo out).mpr ⟨event, h⟩
+  cases success
+
 /-- Actual ordinary binding supplies empty locals through its selected frame,
 not through a separately assumed body-context equation. -/
 example : ∃ s : Solidity.Correctness.Lowering.Sim.AssociationV2.BindingOutput,
@@ -136,8 +154,22 @@ example : ∃ s : Solidity.Correctness.Lowering.Sim.AssociationV2.BindingOutput,
     (show modifiedC.funs[0]? = some ("f", modifiedDeclaration) from rfl)).2]
   rfl
 
+/-- Source Reads retains the caller snapshot and links the actual binding environment. -/
+example (before : Solidity.Correctness.Lowering.Checker.Snapshot) :
+    ∃ (s : Solidity.Correctness.Lowering.Sim.AssociationV2.BindingOutput)
+      (b : Solidity.Goals.Shrink.Lowering.Body),
+      Solidity.Correctness.Lowering.Sim.Reads b
+        (Solidity.Correctness.Lowering.Sim.AssociationV2.program s) ∧
+      b.input.before = before ∧
+      (Solidity.Correctness.Lowering.Sim.AssociationV2.program s).env = b.E := by
+  obtain ⟨s, b, _, _, _, _, _, hb, _, hr⟩ := bound_body_exists [] false false []
+    modifiedC.funs 7 { funs := modifiedC.funs } { funs := modifiedC.funs } before
+    { name := "f", params := [], rets := [], depth := recDepth - 1,
+      below := ⟨modifiedC, [], fun _ => Prog.recBase⟩ }
+  exact ⟨s, b, hr, hb, hr.env⟩
+
 /- The guards below are executable observations. Binding existence is proved
-separately; caller success, Reads, association and Coverage remain open. -/
+separately; caller success, association and Coverage remain open. -/
 #guard isRecursiveC modifiedC "f"
 #guard match Solidity.Correctness.Lowering.Total.Version.CalleeBinding.fromFunctions
     Solidity.Correctness.Lowering.Total.Decode.tablesS []
