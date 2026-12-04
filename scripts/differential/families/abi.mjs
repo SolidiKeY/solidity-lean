@@ -134,6 +134,7 @@ export async function minimizeAbi(record, evaluate) {
           const replacement=hex ? `hex"${candidate.join('')}"` : JSON.stringify(candidate.join(''));
           const statements=best.statements.with(i,statement.slice(0,match.index)+replacement+statement.slice(match.index+match[0].length));
           const next=render({...best,statements}), actual=await evaluate(next); attempts++;
+          if(!['agree','mismatch','invalid','blocked'].includes(actual.status)) throw Error('unknown shrink oracle status');
           if(actual.status==='blocked') unresolved++;
           if(actual.status==='mismatch') {best=next;changed=true;break outer;}
         }
@@ -141,7 +142,9 @@ export async function minimizeAbi(record, evaluate) {
     }
     if(!changed) break;
   }
-  return {record:best,observation:await evaluate(best),attempts,complete:unresolved===0,unresolved,
+  const observation=await evaluate(best); attempts++;
+  if(observation.status!=='mismatch') unresolved++;
+  return {record:best,observation,attempts,complete:unresolved===0,unresolved,
     minimality:generic.minimality+'; fixed point also under empty/half/single-unit deletion of ABI byte and string statement literals'};
 }
 
