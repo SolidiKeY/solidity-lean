@@ -1,3 +1,4 @@
+import Solidity.Source.AssumptionV2.AggregateTraversal
 import Solidity.Source.AssumptionV2.ExpressionTraversal
 import Solidity.Source.AssumptionV2.DispatchTraversal
 import Solidity.Source.AssumptionV2.ModifierTraversal
@@ -176,20 +177,44 @@ example {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.Run
     modifiers_step G program plan n F known b decorated mods locals bodyPath modsPath calls before receipt refused
   exact ⟨child, selected, by omega, reached⟩
 
-/-- Additive completion of the original aggregate relation. Every edge retains
-its checked local execution/lookup/entry evidence, including dispatch. -/
-inductive CompleteEdge {E} (G : Glob E) (program : Program G.prog)
-    (plan : FailureExecution.RuntimePlan) : Config E → Config E → Prop where
-  | prior {parent child} : Edge G program plan parent child → CompleteEdge G program plan parent child
-  | expression {parent child} : ExpressionEdge G program plan parent child → CompleteEdge G program plan parent child
-  | dispatch {parent child} : DispatchEdge G program parent child → CompleteEdge G program plan parent child
+/-- The complete relation reuses the checked aggregate union. -/
+abbrev CompleteEdge {E} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) := AggregateEdge G program plan
+
+/-- Compatibility injection for the original partial aggregate relation. -/
+theorem CompleteEdge.prior {E G program plan} {parent child : Config E}
+    (edge : Edge G program plan parent child) : CompleteEdge G program plan parent child := by
+  cases edge <;> rename_i selected <;> first
+    | exact .items selected
+    | exact .pair selected
+    | exact .args selected
+    | exact .reversed selected
+    | exact .converted selected
+    | exact .builtin selected
+    | exact .pay selected
+    | exact .internal selected
+    | exact .library selected
+    | exact .entry selected
+    | exact .location selected
+    | exact .address selected
+    | exact .environment selected
+    | exact .loop selected
+    | exact .modifiers selected
+    | exact .statement selected
+
+theorem CompleteEdge.expression {E G program plan} {parent child : Config E}
+    (edge : ExpressionEdge G program plan parent child) : CompleteEdge G program plan parent child :=
+  AggregateEdge.expression edge
+
+theorem CompleteEdge.dispatch {E G program plan} {parent child : Config E}
+    (edge : DispatchEdge G program parent child) : CompleteEdge G program plan parent child :=
+  AggregateEdge.dispatch edge
 
 theorem CompleteEdge.fuel {E G program plan} {parent child : Config E}
     (edge : CompleteEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
-  cases edge with
-  | prior selected => exact selected.fuel
-  | expression selected => exact selected.fuel
-  | dispatch selected => exact selected.fuel
+  cases edge <;> rename_i selected <;> first
+    | exact selected.fuel
+    | exact selected.fuel.symm
 
 /-- Exhaustive actual-family extraction over all eighteen operations. There is
 no callback-stability, termination, continuation or admission hypothesis. -/
@@ -198,68 +223,9 @@ theorem decompose {E} (G : Glob E) (program : Program G.prog)
     (refused : root.Refused G program plan receipt) :
     Leaf G program plan root receipt ∨
       ∃ child, CompleteEdge G program plan root child ∧ child.Refused G program plan receipt := by
-  have positive := Config.refused_positive G program plan root receipt refused
-  rcases root with ⟨Γ, α, invocation, n, before⟩
-  cases n with
-  | zero => change 0 < 0 at positive; omega
-  | succ n =>
-    cases invocation with
-    | expression F known path calls e =>
-      obtain ⟨child, selected, _, reached⟩ := expression_origin G program plan n F known path calls e before receipt refused
-      exact .inr ⟨child, .expression selected, reached⟩
-    | pair F known path calls a b =>
-      obtain ⟨child, selected, reached⟩ := pair_origin G program plan n F known path calls a b before receipt refused
-      exact .inr ⟨child, .prior (.pair selected), reached⟩
-    | args F known path calls es =>
-      obtain ⟨child, selected, reached⟩ := args_origin G program plan n F known path calls es before receipt refused
-      exact .inr ⟨child, .prior (.args selected), reached⟩
-    | converted F known path calls es =>
-      obtain ⟨child, selected, reached⟩ := converted_origin G program plan n F known path calls es before receipt refused
-      exact .inr ⟨child, .prior (.converted selected), reached⟩
-    | reversed F known path calls es =>
-      obtain ⟨child, selected, reached⟩ := reversed_origin G program plan n F known path calls es before receipt refused
-      exact .inr ⟨child, .prior (.reversed selected), reached⟩
-    | location F known path calls loc =>
-      obtain ⟨child, selected, reached⟩ := location_origin G program plan n F known path calls loc before receipt refused
-      exact .inr ⟨child, .prior (.location selected), reached⟩
-    | builtin F known path calls b es ty =>
-      obtain ⟨child, selected, reached⟩ := builtin_origin G program plan n F known path calls b es ty before receipt refused
-      exact .inr ⟨child, .prior (.builtin selected), reached⟩
-    | pay F known path calls a value =>
-      obtain ⟨child, selected, reached⟩ := payment_origin G program plan n F known path calls a value before receipt refused
-      exact .inr ⟨child, .prior (.payment selected), reached⟩
-    | items F known path calls nps ph items locals =>
-      rcases items_origin G program plan n F known path calls nps ph items locals before receipt refused with leaf | ⟨child, selected, reached⟩
-      · exact .inl leaf
-      · exact .inr ⟨child, .prior (.items selected), reached⟩
-    | statement F known path calls nps ph stmt locals =>
-      rcases statement_origin G program plan n F known path calls nps ph stmt locals before receipt refused with leaf | ⟨child, selected, reached⟩
-      · exact .inl leaf
-      · exact .inr ⟨child, .prior (.statement selected), reached⟩
-    | loop F known path calls nps ph cond post body locals =>
-      obtain ⟨child, selected, reached⟩ := loop_origin G program plan n F known path calls nps ph cond post body locals before receipt refused
-      exact .inr ⟨child, .prior (.loop selected), reached⟩
-    | modifiers F known b decorated mods locals bodyPath modsPath calls =>
-      obtain ⟨child, selected, _, reached⟩ := modifiers_origin G program plan n F known b decorated mods locals bodyPath modsPath calls before receipt refused
-      exact .inr ⟨child, .prior (.modifier selected), reached⟩
-    | internal F known path calls d values rs =>
-      obtain ⟨child, selected, reached⟩ := internal_origin G program plan n F known path calls d values rs before receipt refused
-      exact .inr ⟨child, .prior (.internal selected), reached⟩
-    | library F path calls d values rs =>
-      obtain ⟨child, selected, reached⟩ := library_origin G program plan n F path calls d values rs before receipt refused
-      exact .inr ⟨child, .prior (.library selected), reached⟩
-    | address F path calls addr value input static =>
-      obtain ⟨child, selected, reached⟩ := address_call_origin G program plan n F path calls addr value input static before receipt refused
-      exact .inr ⟨child, .prior (.address selected), reached⟩
-    | entry path calls addr sender value input static contract depth saved =>
-      obtain ⟨child, selected, reached⟩ := entry_origin G program plan n path calls addr sender value input static contract depth saved before receipt refused
-      exact .inr ⟨child, .prior (.entry selected), reached⟩
-    | environment path calls depth static =>
-      obtain ⟨child, selected, reached⟩ := environment_origin G program plan n path calls depth static before receipt refused
-      exact .inr ⟨child, .prior (.environment selected), reached⟩
-    | dispatch F path calls input =>
-      obtain ⟨child, selected, reached⟩ := dispatch_origin G program plan n F path calls input before receipt refused
-      exact .inr ⟨child, .dispatch selected, reached⟩
+  rcases aggregate_oneStep G program plan root receipt refused with leaf | ⟨child, edge, _, refused⟩
+  · exact .inl leaf
+  · exact .inr ⟨child, edge, refused⟩
 
 /-- Every actual refusal has a finite concrete path to its actual typed guard
 creation, with the identical receipt and exact terminal post-state. All Source
