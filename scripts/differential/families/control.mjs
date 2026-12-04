@@ -1,0 +1,95 @@
+/** Bounded control-flow programs. Statements are closed over a/b, so deletion
+ * preserves scope during the framework's statement/literal minimization. */
+export function generate(rng, size) {
+  if (!Number.isSafeInteger(size) || size < 1 || size > 32) throw Error('size must be 1..32');
+  const n = () => rng.int(17), pick = xs => xs[rng.int(xs.length)];
+  const statements = [];
+  for (let k = 0; k < size; k++) {
+    const x = n(), y = n(), limit = 1 + rng.int(5);
+    const condition = `a ${pick(['<', '<=', '==', '!=', '>', '>='])} uint256(${x})`;
+    const step = `a = (a + uint256(${y})) % uint256(257);`;
+    const loopBody = `if (i == uint256(${rng.int(limit + 1)})) continue; if (a == uint256(${x})) break; ${step}`;
+    statements.push(pick([
+      `if (${condition}) { ${step} } else { b = a; }`,
+      `for (uint256 i = 0; i < uint256(${limit}); i++) { ${loopBody} }`,
+      `{ uint256 i = 0; while (i < uint256(${limit})) { i++; ${loopBody} } }`,
+      `{ uint256 i = 0; do { i++; ${loopBody} } while (i < uint256(${limit})); }`,
+      `a = helper(a, uint256(${x}));`,
+      `require(${condition}, "control require");`,
+      `assert(${condition});`,
+      `if (${condition}) revert("control revert");`,
+      `if (${condition}) revert Control(a);`,
+      `if (${condition}) return a;`,
+      `try this.probe(a, uint256(${x})) returns (uint256 value) { a = value; } catch Error(string memory) { a = uint256(${y}); } catch Panic(uint256) { b = a; } catch (bytes memory) { a = b; }`
+    ]));
+  }
+  return render({family:'control', a:String(n()), b:String(n()), modifier:rng.int(3), statements});
+}
+export function render(spec) {
+  const {a, b, statements} = spec;
+  const modifier = ['',' guarded',' twice'][spec.modifier];
+  const program = `pragma solidity 0.8.38; contract Generated {
+    error Control(uint256 value);
+    modifier guarded() { require(true, "guard"); _; }
+    modifier twice() { _; _; }
+    function helper(uint256 x, uint256 y) internal pure returns (uint256) {
+      if (x < y) return y; return x % 257;
+    }
+    function probe(uint256 x, uint256 y) external pure returns (uint256) {
+      if (x == y) revert Control(x);
+      require(x > y, "probe"); assert(x != 16); return x;
+    }
+    function run() external${modifier} returns (uint256) {
+      uint256 a = uint256(${a}); uint256 b = uint256(${b});
+      ${statements.join(' ')} return a;
+    }
+  }`;
+  return {...spec, program, function:'run()', args:[]};
+}
+
+/** Family-local entry point because the frozen registry only admits arithmetic.
+ * Uses production source admission, interpreter and reference EVM; refusals and
+ * incomplete shrinking fail the campaign and remain in its denominator.
+ * node scripts/differential/families/control.mjs --fuzz SEED COUNT --family control --out /absolute/path
+ */
+export async function main(args) {
+  const {fuzzOptions, evaluateFuzzBatch, finding, validateExistingFinding} = await import('../run.mjs');
+  const {seeded, minimize} = await import('../generate.mjs');
+  const {compiler} = await import('../../evm-reference/generated.mjs');
+  const {mkdirSync, appendFileSync, writeFileSync} = await import('node:fs');
+  const {resolve} = await import('node:path');
+  const opts = fuzzOptions(args);
+  if (opts.family !== 'control') throw Error('expected --family control');
+  const root = resolve(import.meta.dirname, '../../..');
+  if (opts.out === root || opts.out.startsWith(root + '/')) throw Error('output must be outside checkout');
+  mkdirSync(opts.out);
+  const compile = compiler(opts.compiler), rng = seeded(opts.seed);
+  const summary = {requested:opts.count, generated:0, agree:0, mismatch:0, invalid:0, blocked:0, unresolved:0, findings:[]};
+  const deadline = performance.now() + opts.budget * 1000;
+  for (let index = 0; index < opts.count && performance.now() < deadline;) {
+    const records = Array.from({length:Math.min(16, opts.count-index)}, () => ({seed:opts.seed, index:index++, ...generate(rng,opts.size)}));
+    const results = await evaluateFuzzBatch(records,compile,opts.out);
+    for (const [i, record] of records.entries()) {
+      const actual = results[i]; summary.generated++; summary[actual.status]++;
+      appendFileSync(resolve(opts.out,'observations.jsonl'),JSON.stringify({record,actual})+'\n');
+      if (actual.status === 'mismatch') {
+        const evaluate = async candidate => performance.now() >= deadline ? {status:'blocked'} :
+          (await evaluateFuzzBatch([candidate],compile,opts.out))[0];
+        const reduced = await minimize(record,evaluate,render);
+        if (!reduced.complete) summary.unresolved++;
+        else {
+          const fixture = finding(reduced.record,reduced.observation,reduced.minimality);
+          const path = resolve(import.meta.dirname,'../findings',fixture.name);
+          try { writeFileSync(path,JSON.stringify(fixture.data,null,2)+'\n',{flag:'wx'}); }
+          catch (error) { if (error.code !== 'EEXIST') throw error; validateExistingFinding(path,fixture.data); }
+          if (!summary.findings.includes(fixture.name)) summary.findings.push(fixture.name);
+        }
+      }
+    }
+    writeFileSync(resolve(opts.out,'report.json'),JSON.stringify(summary)+'\n');
+    console.log(JSON.stringify(summary));
+  }
+  return summary.generated !== summary.requested || summary.invalid || summary.blocked || summary.mismatch || summary.unresolved ? 1 : 0;
+}
+if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1])
+  main(process.argv.slice(2)).then(code => {process.exitCode=code;}).catch(error => {console.error(error);process.exitCode=2;});
