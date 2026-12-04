@@ -4061,6 +4061,7 @@ import Solidity.Source.AssumptionV2.ExpressionTraversal
 import Solidity.Source.AssumptionV2.LoopTraversal
 import Solidity.Source.AssumptionV2.ModifierTraversal
 import Solidity.Source.AssumptionV2.Provenance
+import Solidity.Source.AssumptionV2.Reachability
 import Solidity.Source.AssumptionV2.Recursive
 import Solidity.Source.AssumptionV2.Stability
 import Solidity.Source.AssumptionV2.StatementTraversal
