@@ -1214,9 +1214,13 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
                 have qa := a.property.trans ha
                 rw [← b.property]
                 clear b a ha
-                cases hd : derive env fuel t <;>
+                cases hd : derive env fuel t with
+                | error err => simp only [countSpec, hd, Except.map] at qa; cases qa
+                | ok tree =>
+                  have qn : (EncodingV2.treeBytes tree).map List.length = n :=
+                    Except.ok.inj (by simpa only [countSpec, hd, Except.map] using qa)
                   cases ht : collect (ts.map (derive env fuel)) <;>
-                  simp_all [countSpec, collect, Except.map, forest_length]⟩
+                    simp only [List.map_cons, collect, hd, ht, Except.map, forest_length, qn]⟩
         let output ← children tasks
         let result := output.val.map (nodeLength head)
         pure ⟨result, by
@@ -1335,7 +1339,7 @@ private abbrev Fed (env : Environment) (fuel : Nat) (task : Task)
                   have qr := rest.property tailTrees tail hr htail
                   have hlen : n = head.length := Option.some.inj (Except.ok.inj (ha.symm.trans qn))
                   have hafter : after = head.foldl push before := Except.ok.inj (hf.symm.trans qf)
-                  simpa [he, hafter, before, hlen, List.foldl_append] using qr⟩
+                  simpa only [he, hafter, before, hlen, List.foldl_append, List.foldl_cons, List.foldl_nil] using qr⟩
         let output ← children tasks start
         return ⟨output.val, by
           intro tree bs hd hb
