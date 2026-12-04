@@ -1,9 +1,14 @@
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
-
 namespace Solidity.Examples.ElabTotalStmtConditional
 open Semantics ElabV2 ElabAgree ElabAgree.StmtConditional
 variable (C : Contract) [FreshNames]
-
+/-- The closed production body retains the exact early literal-target refusal at every input state. -/
+example (k : Knot Call (Call.Res C)) (args : List RawExpr) (rhs : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    elabStmtPClosedWith C (callBodyRec C k) (.assign (.call "#array" args) rhs) sc st memo =
+      .error "an inline array literal is not an assignment or delete target" := by
+  rw [← statementEntry_eq]
+  exact literalTarget_refusal C k _ (.assign args rhs) sc st memo
 local macro "finish_run" "[" hs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
   `(tactic| simp only [elabBranchWith, sliceDecodePrefix, elabStmtsPWith,
     Bind.bind, ReaderT.bind, StateT.bind, Pure.pure, ReaderT.pure, StateT.pure,
@@ -105,7 +110,6 @@ example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res
     | tail _ impossible => cases impossible)
   rw [← h, knotF_unchecked C k, lowering]
   finish_run [ran]
-
 /-- A mismatched checked mode refuses before callbacks, even when the cut admits none. -/
 example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (ss : List RawStmt) (mode : sc.overflow = some .ignoring) :
@@ -115,7 +119,6 @@ example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo :
     (by intro allowed; simp [mode] at allowed)
   rw [← h, knotF_checked C k, mode]
   rfl
-
 /-- Admitted checked blocks wrap only at the outermost mode and preserve exact branch states. -/
 example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res C))
     (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo) (o : OFMode) (s : RawStmt) (P : SProg C)
@@ -138,7 +141,6 @@ example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res
   · have scopeEq : {sc with overflow := some o} = sc := by cases sc; cases mode; rfl
     rw [scopeEq] at branch
     simpa [mode] using branch
-
 /-- A refused slice opening reaches no prelude callback, even when the cut admits none. -/
 example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat)
     (memo : CallMemo) (view : RawExpr) (err : String)
@@ -149,7 +151,6 @@ example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat)
     (by intro out mid mm opened; rw [refused] at opened; cases opened)
   rw [← h]
   finish_run [refused]
-
 /-- A successful slice prelude retains its opened view and the callback's complete final state. -/
 example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res C))
     (sc : ElabScope) (st mid final : ECtx × Nat) (memo mm fm : CallMemo)
@@ -169,7 +170,6 @@ example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res
   rw [← h]
   have block : (callBodyRec C k).elabStmtsP = elabStmtsPWith C (fun t => k (.stmt t)) := rfl
   finish_run [opened, block, ran]
-
 /-- Preparation preserves a block and its complete state without executing its statements. -/
 example (k : Knot Call (Call.Res C)) (ss : List RawStmt)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :

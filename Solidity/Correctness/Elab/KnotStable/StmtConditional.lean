@@ -8,6 +8,9 @@ No decrease is requested for arbitrary `StmtPSite.hoistStmt` or `.decode` inputs
 namespace Solidity.ElabAgree.StmtConditional
 open Semantics ElabV2
 variable (C : Contract) [FreshNames]
+/-- The measured statement entry is exactly the production closed body. -/
+theorem statementEntry_eq (k : Knot Call (Call.Res C)) (s : RawStmt) :
+    knotF C k (.stmt s) = elabStmtPClosedWith C (callBodyRec C k) s := rfl
 /-- The production final field satisfies its closed direct-recursion equation. -/
 theorem statementFinal_eq (k : Knot Call (Call.Res C)) (s : RawStmt) :
     (callBodyRec C k).elabStmt1 s = elabStmt1With C (callBodyRec C k) s := by
@@ -253,7 +256,6 @@ theorem knotF_unchecked (j : Knot Call (Call.Res C)) (ss : List RawStmt)
               withReader (fun sc : ElabScope => {sc with unchecked := true})
                 (elabBranchWith C (fun t => j (.stmt t)) body)) sc st memo) = _
   cases uncheckStmts ss <;> rfl
-
 /-- Unchecked entry reaches only successfully lowered bodies at its production reader. -/
 theorem knotF_unchecked_cut_agree_at (μ : Call → ElabScope → α) (level : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
@@ -269,12 +271,10 @@ theorem knotF_unchecked_cut_agree_at (μ : Call → ElabScope → α) (level : �
   | ok body =>
     have h := knotF_block_cut_agree_at C μ level k {sc with unchecked := true} st memo body (uncheckedBodyDecrease body lowered)
     rw [knotF_block C k, knotF_block C (cut μ level k)] at h; exact h
-
 private theorem checked_entry (rc : ElabRec C) (o : OFMode) (ss : List RawStmt) (sc : ElabScope)
     (hh : rc.hoistStmt (.checked o ss) = pure ([], .checked o ss)) :
     Agree sc (elabStmtPWith C rc (.checked o ss)) (rc.elabStmt1 (.checked o ss)) := by
   scoped_prefix C at (.checked o ss) using hh
-
 /-- Checked entry preserves the production nesting refusal and outermost overflow wrapper. -/
 theorem knotF_checked (j : Knot Call (Call.Res C)) (o : OFMode) (ss : List RawStmt)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
@@ -290,7 +290,6 @@ theorem knotF_checked (j : Knot Call (Call.Res C)) (o : OFMode) (ss : List RawSt
   rw [checked_entry C _ o ss sc (by rfl)]
   cases sc
   cases ‹Option OFMode› <;> first | rfl | (cases ‹OFMode› <;> cases o <;> rfl)
-
 /-- Checked entry reaches its body only when the production nesting guard admits its mode. -/
 theorem knotF_checked_cut_agree_at (μ : Call → ElabScope → α) (level : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
@@ -315,5 +314,4 @@ theorem knotF_checked_cut_agree_at (μ : Call → ElabScope → α) (level : α)
       simpa only [scopeEq, beq_self_eq_true, ↓reduceIte] using branch (.inr mode)
     · have different : (prior == o) = false := by cases prior <;> cases o <;> simp_all
       simp only [different, Bool.false_eq_true, ↓reduceIte]
-
 end Solidity.ElabAgree.StmtConditional
