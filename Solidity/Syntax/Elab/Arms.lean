@@ -78,8 +78,10 @@ structure ElabRec where
     ElabM (SProg C)
   deriving Inhabited
 
-/-- `hoist`, outside its `mutual` block (`elabRec`). -/
-def hoistWith (rc : ElabRec C) : RawExpr → ElabM (SProg C × RawExpr) := fun s0 =>
+/-- Shared hoisting arm with explicit capture hooks; recursion stays in `rc`. -/
+def hoistWithCaptures
+    (narrow : RawExpr → ElabM (SProg C × RawExpr))
+    (cast : String → RawExpr → ElabM (SProg C × RawExpr)) (rc : ElabRec C) : RawExpr → ElabM (SProg C × RawExpr) := fun s0 =>
   let hoist := @ElabRec.hoist C rc
   let hoistBinop := @ElabRec.hoistBinop C rc
   let hoistArgs := @ElabRec.hoistArgs C rc
@@ -172,11 +174,11 @@ def hoistWith (rc : ElabRec C) : RawExpr → ElabM (SProg C × RawExpr) := fun s
       pure (P, .binop op a b)
     else
       let (P, e) ← hoistBinop op a b
-      let (Q, e) ← narrowCapture C e
+      let (Q, e) ← narrow e
       pure (P ++ Q, e)
   | .unop op a => do
     let (P, a) ← hoist a
-    let (Q, e) ← narrowCapture C (.unop op a)
+    let (Q, e) ← narrow (.unop op a)
     pure (P ++ Q, e)
   | .ternary c a b => do
     let (P, c) ← hoist c
@@ -542,7 +544,7 @@ def hoistWith (rc : ElabRec C) : RawExpr → ElabM (SProg C × RawExpr) := fun s
     if (castTy? f).isSome then
       let [a] := args | throw s!"a cast {f}(…) takes one argument"
       let (P, a) ← hoist a
-      let (Q, e) ← castCapture C f a
+      let (Q, e) ← cast f a
       return (P ++ Q, e)
     -- Legacy code generation allocates the struct, then evaluates and
     -- writes each field. IR evaluates every field (including implicit
@@ -671,6 +673,21 @@ def hoistWith (rc : ElabRec C) : RawExpr → ElabM (SProg C × RawExpr) := fun s
     let Q ← elabStmtsP [.opAssign op l r]
     pure (Q, l)
   | e => pure ([], e)
+
+/-- Specialize the shared arm at definition time so existing `unfold hoistWith`
+proofs retain the original body. The kernel checks the resulting ordinary term. -/
+def hoistWith (rc : ElabRec C) : RawExpr → ElabM (SProg C × RawExpr) := by
+  run_tac
+    let c := Lean.mkIdent `C
+    let r := Lean.mkIdent `rc
+    let body ← Lean.Elab.Tactic.elabTerm
+      (← `(hoistWithCaptures $c (narrowCapture $c) (castCapture $c) $r)) none
+    let some body ← Lean.Meta.unfoldDefinition? body | throwError "capture arm did not unfold"
+    Lean.Elab.Tactic.closeMainGoal `hoistWith body
+
+/-- Default hooks preserve the complete v1 computation, including both state layers. -/
+theorem hoistWithCaptures_default (rc : ElabRec C) :
+    hoistWithCaptures C (narrowCapture C) (castCapture C) rc = hoistWith C rc := rfl
 
 /-- `abiEncode`, outside its `mutual` block (`elabRec`). -/
 def abiEncodeWith (rc : ElabRec C) (std strs : Bool) (args : List RawExpr) (marks : List (Option AbiKind))

@@ -1760,7 +1760,6 @@ decreasing_by
     | omega
     | (have := abiGenTupleWeight_mem _ _ (by assumption); omega)
 
-
 end
 
 /-- **`abi.encode` of nested types** (above; `abiEncode`, outside its
@@ -1768,9 +1767,9 @@ end
 argument is flat, the flat encoder's.  An argument's type is its place's
 (`AbiTy.of`), a value's its kind (`abiKind`, or its mark), a literal byte
 string put in memory first. -/
-def abiEncodeNested? (abiKind : RawExpr → ElabM AbiKind)
+def abiEncodeNestedWithLayout? (abiKind : RawExpr → ElabM AbiKind)
     (abiMemBytes : RawExpr → ElabM (SProg C × String))
-    (elabStmtsP : List RawStmt → ElabM (SProg C))
+    (emit : List (AbiTy × RawExpr) → Nat → Nat → List RawStmt → ElabM (SProg C))
     (args : List RawExpr) (marks : List (Option AbiKind)) (sel : Option RawExpr) :
     ElabM (Option (SProg C × RawExpr)) := do
   let Γ ← ctx
@@ -1808,7 +1807,30 @@ def abiEncodeNested? (abiKind : RawExpr → ElabM AbiKind)
   let S : List RawStmt := sz ++ [.decl (.named "uint") tot (some (n.addN base)),
     .declMemory (.named "bytes") r (some (.newArr (.named "bytes") (.name tot))),
     .decl (.named "uint") p (some (.num base))] ++ selW ++ (← abiTupleWriteGen r ms p)
-  return some (P ++ (← elabStmtsP S), .name r)
+  return some (P ++ (← emit ms sz.length selW.length S), .name r)
+
+/-- Original endpoint specialized at definition time, retaining its unfolding body. -/
+def abiEncodeNested? (abiKind : RawExpr → ElabM AbiKind)
+    (abiMemBytes : RawExpr → ElabM (SProg C × String))
+    (elabStmtsP : List RawStmt → ElabM (SProg C))
+    (args : List RawExpr) (marks : List (Option AbiKind)) (sel : Option RawExpr) :
+    ElabM (Option (SProg C × RawExpr)) := by
+  run_tac
+    let xs := (#[`C, `abiKind, `abiMemBytes, `elabStmtsP, `args, `marks, `sel]).map Lean.mkIdent
+    let body ← Lean.Elab.Tactic.elabTerm (← `(abiEncodeNestedWithLayout?
+      $(xs[0]!) $(xs[1]!) $(xs[2]!) (fun _ _ _ ss => $(xs[3]!) ss)
+      $(xs[4]!) $(xs[5]!) $(xs[6]!))) none
+    let some body ← Lean.Meta.unfoldDefinition? body | throwError "ABI layout arm did not unfold"
+    Lean.Elab.Tactic.closeMainGoal `abiEncodeNested? body
+
+abbrev abiEncodeNested?.match_1 := @abiEncodeNestedWithLayout?.match_1
+/-- Default emission preserves the complete computation for every input and both states. -/
+theorem abiEncodeNestedWithLayout_default (abiKind : RawExpr → ElabM AbiKind)
+    (abiMemBytes : RawExpr → ElabM (SProg C × String))
+    (emit : List RawStmt → ElabM (SProg C))
+    (args : List RawExpr) (marks : List (Option AbiKind)) (sel : Option RawExpr) :
+    abiEncodeNestedWithLayout? C abiKind abiMemBytes (fun _ _ _ ss => emit ss) args marks sel =
+      abiEncodeNested? C abiKind abiMemBytes emit args marks sel := rfl
 
 /-- Check a byte interval before forming its end. The subtraction occurs
 only after the offset check, so hostile words cannot overflow the check. -/
