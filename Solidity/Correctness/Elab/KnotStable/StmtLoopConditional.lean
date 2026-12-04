@@ -79,6 +79,14 @@ structure LoopSelection (sc : ElabScope) (Γ : ECtx) (s : RawStmt) where
 
 attribute [local irreducible] RawStmt.mapExprsM bytesStmt lowerLoops
 
+/-- Source loops have no bytes-statement wrapper. Prove this once, before the
+three constructor consumers elaborate the production routing proof. -/
+private theorem bytesStmt_sourceLoop (Γ : ECtx) (s : RawStmt)
+    (hs : SourceLoop s) :
+    bytesStmt C Γ s = s.mapExprsM (bytesPure C Γ) := by
+  cases s <;> simp only [SourceLoop, Bool.false_eq_true] at hs
+  all_goals simp only [bytesStmt, bind_pure]
+
 local macro "selected_loop_proof" C:ident sc:ident st:ident memo:ident s:term:max
     receipt:ident : tactic => `(tactic| (
   rcases ($receipt:ident) with ⟨ordered, functions, selected, hs, ho, hf, hl, horder, hfun, hbytes⟩
@@ -93,9 +101,8 @@ local macro "selected_loop_proof" C:ident sc:ident st:ident memo:ident s:term:ma
   have cb : selected.control = functions.control := by
     have h := RawStmt.mapExprsM_control (bytesPure $C ($st).1) functions
     have mapBytes : bytesStmt $C ($st).1 functions =
-        functions.mapExprsM (bytesPure $C ($st).1) := by
-      cases functions <;> simp only [SourceLoop, Bool.false_eq_true] at hf
-      all_goals simp only [bytesStmt, bind_pure]
+        functions.mapExprsM (bytesPure $C ($st).1) :=
+      bytesStmt_sourceLoop $C ($st).1 functions hf
     rw [← mapBytes, hbytes] at h
     exact Except.ok.inj h
   have orderRun : ElabM.lift (($s).mapExprsM (RawExpr.orderNamed ($sc).funs)) $sc $st $memo =
@@ -104,6 +111,8 @@ local macro "selected_loop_proof" C:ident sc:ident st:ident memo:ident s:term:ma
       .ok ((functions, $st), $memo) := by rw [hfun]; rfl
   have bytesRun : ElabM.lift (bytesStmt $C ($st).1 functions) $sc $st $memo =
       .ok ((selected, $st), $memo) := by rw [hbytes]; rfl
+  dsimp only
+  clear hs ho hf hl horder hfun hbytes
   cases ordered <;> cases co
   all_goals cases functions <;> cases cf
   all_goals cases selected <;> cases cb
