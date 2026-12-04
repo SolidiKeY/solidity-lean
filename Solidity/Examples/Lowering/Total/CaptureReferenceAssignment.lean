@@ -119,4 +119,23 @@ example : Typed.inferN 3 (localCtx (.mapping .bool mapTy) mapTy)
   inferN_assign_refused (l := slotDest _ _) (d := source _ _) (n := 2)
     rfl rfl rfl rfl
 
+/-- `dst = src` cannot infer either child at zero recursive fuel. -/
+example : Typed.inferN 1 (localCtx (.bytes .storage) (.bytes .storage))
+    (.assign .assign (.ident "dst") (.ident "src")) = none :=
+  inferN_lval_none (n := 0) rfl
+
+/-- `dst = missing` retains source-child failure after a valid destination. -/
+example : Typed.inferN 2 (localCtx (.bytes .storage) (.bytes .storage))
+    (.assign .assign (.ident "dst") (.ident "missing")) = none :=
+  inferN_rhs_none (l := dest _ _) (n := 1) rfl rfl
+
+/-- With failed conversion but available copying, refusal is exactly local naming. -/
+example {τ σ : STy} {l : LVal Γ a τ} {d : Typed Γ b σ}
+    (hl : LVal.inferN n Γ a = some ⟨τ, l⟩)
+    (hr : Typed.inferN n Γ b = some ⟨σ, d⟩)
+    (hi : σ.implicit Γ.isBase Γ.mapFree τ = false) (hc : σ.copiesTo τ = true) :
+    Typed.inferN (n + 1) Γ (.assign .assign a b) = none ↔ Γ.namesLocal a = true := by
+  rw [inferN_none_iff hl hr]
+  simp [hi, hc]
+
 end Solidity.Examples.Lowering.Total.CaptureReferenceAssignment
