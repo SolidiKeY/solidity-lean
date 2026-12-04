@@ -24,21 +24,23 @@ def sourceItems : Source.Syn (.list (.item .body)) :=
       (.simpleStmt (.declVar (.varDecl (.elem Decode.uintElem) none "loopResult")
         (.some (numeric (.member (.ident "msg") "value")))))) .nil))))) .nil
 
-/-- The concrete context used by the inferred loop program. -/
+/-- The actual context used by the checked request's Source inference. -/
 def sourceContext : Source.Ctx :=
   { env := (Source.Syn.unit (.cons (.contract false Decode.contractName .none .nil .nil)
       .nil)).env, scope := some Decode.contractName, locals := [], rets := [] }
 
-/-- Inference of the actual initializer resolves to the expression whose Source
-execution is proved by `eval_msg_numeric`, including its retained address node. -/
-theorem inferred_numeric :
-    (Source.Typed.infer sourceContext
-      (numeric (.member (.ident "msg") "value"))).map
-        (fun ⟨τ, d⟩ =>
-          (⟨τ, d.toR⟩ : Σ τ, Source.RExpr sourceContext.env sourceContext.tys τ)) =
-      some (⟨.int u160, resolved (.magic .msg "value" rfl)⟩ :
-        Σ τ, Source.RExpr sourceContext.env sourceContext.tys τ) := by
-  rfl
+/-- The request's builtin read is typed without a resolution premise. -/
+def typedMsg : Source.Typed sourceContext
+    (.member (.ident "msg") "value") (.int Source.IntTy.u256) :=
+  .magic rfl rfl rfl rfl
+
+/-- Actual initializer inference returns exactly the evaluated conversion derivation. -/
+theorem inferred_numeric : Source.Typed.infer sourceContext
+    (numeric (.member (.ident "msg") "value")) = some ⟨_, typed typedMsg⟩ := rfl
+
+/-- Inference and execution share the same resolved initializer. -/
+theorem inferred_resolved : (typed typedMsg).toR =
+    resolved (.magic .msg "value" rfl) := rfl
 
 /-- The inferred program is pinned by explicit Source syntax and context. -/
 def sourceOutcome : Option SourceProgram := do
@@ -62,11 +64,15 @@ theorem high_bits : ((addressValue ((2^160 : Nat) + 7)).val : Int) = 7 := by
   rw [address_value]
   decide
 
+#print axioms inferred_numeric
+#print axioms inferred_resolved
+#print axioms Version.AddressEnvironment.msg_association
+#print axioms Version.AddressEnvironment.address_value
+#print axioms Version.AddressEnvironment.origin
 #print axioms frozen_refuses
 #print axioms accepts
 #print axioms high_bits
 #print axioms exact_source
-#print axioms inferred_numeric
 #print axioms Version.AddressEnvironment.expression
 #print axioms Version.AddressEnvironment.association
 #print axioms Version.AddressEnvironment.resolves

@@ -170,4 +170,22 @@ theorem eval_msg_numeric {E : Source.Env} {Γ : Source.RCtx}
         (AddressConversions.address_range (addressValue F.value.val)))), s) :=
   eval_resolved G F (fuel + 1) s s _ _ (msg_range F) (eval_msg G F fuel s)
 
+/-- Review interface: the decoded spelling evaluates to the observed address
+modulo 2^160 and retains address-origin metadata. This is a Source expression
+and metadata result, not a model execution or whole-loop simulation. -/
+theorem msg_association {E : Source.Env} {Γ : Source.RCtx}
+    (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (s : Source.EMState E Γ)
+    (C : Contract) (locals : ECtx) :
+    ∃ a : Roadmap.Address,
+      (Source.evalE G F (fuel + 4) (resolved (.magic .msg "value" rfl))).run s =
+        (.ok (.val (.int a.val (AddressConversions.address_range a))), s) ∧
+      (a.val : Int) = (F.value.val : Int) % ((2 ^ 160 : Nat) : Int) ∧
+      CallSpellExt.ExprX Decode.tablesA [spelling]
+        (.call "address" [.env .msgValue]) (numeric (.member (.ident "msg") "value")) ∧
+      Semantics.lookupBy "#address"
+        (Decode.SuccessfulExpr.Capture.scalarShape C locals
+          (.call "address" [.env .msgValue])) = some 20 :=
+  ⟨addressValue F.value.val, eval_msg_numeric G F fuel s,
+    address_value F.value.val, association, capture_origin C locals⟩
+
 end Solidity.Correctness.Lowering.Total.Version.AddressEnvironment
