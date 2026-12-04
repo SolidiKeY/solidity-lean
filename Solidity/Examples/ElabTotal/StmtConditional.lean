@@ -162,4 +162,9 @@ example (k : Knot Call (Call.Res C)) (ss : List RawStmt)
     (callBodyRec C k).hoistStmt (.block ss) sc st memo = .ok ((([], .block ss), st), memo) := by
   rw [statementPrepare_eq C k (.block ss)]
   rfl
+/-- A literal loop condition reaches checking without a captured prelude at every initial state. -/
+example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (callBodyRec C k).loopExpr [] .bool (.bool true) "condition" sc st memo =
+      checkIn C [] .bool (.bool true) sc st memo :=
+  loopExpr_restores C k [] .bool (.bool true) (.bool true) "condition" sc st st memo memo (by rfl)
 end Solidity.Examples.ElabTotalStmtConditional

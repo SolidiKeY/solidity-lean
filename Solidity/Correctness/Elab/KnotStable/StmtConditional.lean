@@ -314,4 +314,16 @@ theorem knotF_checked_cut_agree_at (μ : Call → ElabScope → α) (level : α)
       simpa only [scopeEq, beq_self_eq_true, ↓reduceIte] using branch (.inr mode)
     · have different : (prior == o) = false := by cases prior <;> cases o <;> simp_all
       simp only [different, Bool.false_eq_true, ↓reduceIte]
+/-- A loop expression restores its input context and counter, retaining the hoist's returned memo. -/
+theorem loopExpr_restores (k : Knot Call (Call.Res C)) (Γ : NCtx) (p : PrimTy)
+    (e result : RawExpr) (what : String) (sc : ElabScope) (st next : ECtx × Nat) (memo store : CallMemo)
+    (hoisted : (callBodyRec C k).hoist e sc st memo = .ok ((([], result), next), store)) :
+    (callBodyRec C k).loopExpr Γ p e what sc st memo = checkIn C Γ p e sc st store := by
+  change loopExprWith C (callBodyRec C k).hoist Γ p e what sc st memo = _
+  dsimp only [loopExprWith, Bind.bind, ReaderT.bind, StateT.bind, Except.bind,
+    get, MonadState.get, getThe, MonadStateOf.get, StateT.get,
+    set, MonadStateOf.set, StateT.set, liftM, monadLift, MonadLift.monadLift,
+    pure, Pure.pure, StateT.pure, Except.pure, ReaderT.pure]
+  rw [hoisted]
+  rfl
 end Solidity.ElabAgree.StmtConditional
