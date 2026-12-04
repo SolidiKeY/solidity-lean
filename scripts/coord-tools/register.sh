@@ -89,6 +89,29 @@ def certificate_project():
         ["git", "ls-files", "--", "Solidity/Controls/ImportClosure.lean"],
         capture_output=True, text=True, check=True).stdout.strip())
 
+def certificate_tempdir(prefix):
+    # Never make a temporary Lean module part of the checkout being audited.
+    project = pathlib.Path.cwd().resolve()
+    for base in dict.fromkeys([tempfile.gettempdir(), "/tmp", "/var/tmp"]):
+        base = pathlib.Path(base).resolve()
+        if base == project or project in base.parents: continue
+        try:
+            return tempfile.TemporaryDirectory(prefix=prefix, dir=base)
+        except OSError:
+            continue
+    raise ValueError("no temporary directory outside the checkout")
+
+def import_metadata(args):
+    # Compile the one authoritative reader without exporting a library `main`.
+    # A temporary source driver also works before ImportMetadata.olean exists.
+    with certificate_tempdir("register_import_metadata_") as directory:
+        driver = pathlib.Path(directory) / "RegisterImportMetadata.lean"
+        source = pathlib.Path("Solidity/Controls/ImportMetadata.lean").read_bytes()
+        driver.write_bytes(source + b"\ndef main (args : List String) : IO Unit :=\n"
+                           b"  Solidity.Controls.runImportMetadata args\n")
+        return subprocess.run(["lean", "--root=" + directory, "--run", str(driver), *args],
+                              capture_output=True, text=True)
+
 def prepare_fingerprint():
     if sys.argv[1:2] in (["--check"], ["--certificate-check"]): return None
     sparse = subprocess.run(["git", "config", "--bool", "core.sparseCheckout"],
@@ -96,8 +119,7 @@ def prepare_fingerprint():
     if sparse or not pathlib.Path("Solidity").is_dir() or not certificate_project(): return None
     path = pathlib.Path("Solidity/Controls/ImportFingerprint.lean")
     original = path.read_text() if path.exists() else None
-    result = subprocess.run(["lean", "--run", "Solidity/Controls/ImportMetadata.lean", "--header"],
-                            capture_output=True, text=True)
+    result = import_metadata(["--header"])
     if result.returncode: raise ValueError("canonical fingerprint header failed: " + result.stdout + result.stderr)
     header = result.stdout
     if original is None or not original.startswith(header) or any(
@@ -151,15 +173,13 @@ def main():
     outputs = {root: render(header, mods) for root, mods, header in gen}
     fingerprint = "Solidity/Controls/ImportFingerprint.lean"
     if (certificate_check or (not check and not sparse and certificate_project())) and any(r == "Solidity.lean" for r,_,_ in gen):
-        with tempfile.TemporaryDirectory(prefix="register-certificate-") as directory:
+        with certificate_tempdir("register-certificate-") as directory:
             if not check:
                 for root, content in outputs.items():
                     preview = pathlib.Path(directory) / root
                     preview.parent.mkdir(parents=True, exist_ok=True)
                     preview.write_text(content)
-            command = ["lean", "--run", "Solidity/Controls/ImportMetadata.lean"]
-            if not check: command.append(directory)
-            result = subprocess.run(command, capture_output=True, text=True)
+            result = import_metadata([directory] if not check else [])
             if result.returncode:
                 raise ValueError("complete import scan failed: " + result.stdout + result.stderr)
             outputs[fingerprint] = result.stdout

@@ -1,5 +1,7 @@
 import Solidity.Correctness.Lowering.Total.Contract
 import Solidity.Source.ExecutionObservation
+import Solidity.Source.AssumptionV2.Stability
+import Solidity.Source.AssumptionV2.AggregateTraversal
 
 /-! H4019 additive Source assumption reference for Solidity.Goals.lowerLoopsCorrect.
 Legacy programs embed at the same horizon with their complete results unchanged.
@@ -377,5 +379,111 @@ theorem eventually_exhausted_iff (p : Program) (e : SourceExecution p.erase) :
     exact ⟨N, by simpa using h 0⟩
   · rintro ⟨N, h⟩
     exact ⟨N, fun n => exhausted_mono p e (by omega) h⟩
+
+/-! Recursive integration is additive: the segment API above remains available
+for its existing consumers. This interface executes the complete Source family,
+including decorated callees and arbitrary retained modifier continuations. -/
+namespace Recursive
+
+open Source.AssumptionV2
+
+/-- The extra Source syntax required to identify an assumption origin. Erasure
+keeps the supplied program and execution input; no legacy input is excluded. -/
+structure Decoration (s : SourceProgram) (e : SourceExecution s) where
+  items : Source.AssumptionV2.Items s.env s.returns s.modifier s.control s.before s.after
+  items_erase : items.erase = s.items
+  program : Source.AssumptionV2.Program e.glob.prog
+  placeholder : Option (Continuation s.env)
+  placeholder_erase : placeholder.map Continuation.erase = e.placeholder
+
+/-- Every original placeholder embeds, including ones unrelated to lookup. -/
+def Decoration.legacy (s : SourceProgram) (e : SourceExecution s) : Decoration s e where
+  items := .legacy s.items
+  items_erase := rfl
+  program := .legacy e.glob.prog
+  placeholder := e.placeholder.map (fun p => Continuation.ofSource p [] [] [])
+  placeholder_erase := by cases e.placeholder <;> rfl
+
+/-- The root records the actual typed invocation and complete initial state.
+Traversal proves visits from this root. An arbitrary retained continuation may
+carry inherited paths/calls; these are context, not proof of earlier entries. -/
+def root {s : SourceProgram} {e : SourceExecution s} (d : Decoration s e) (n : Nat) :
+    Traversal.Config s.env :=
+  Traversal.Config.of n (.items e.frame e.calldataKnown [] [] e.nps d.placeholder
+    d.items e.initial.1) (.nil, e.initial.2)
+
+def execute {s : SourceProgram} {e : SourceExecution s} (d : Decoration s e) (n : Nat) :
+    Source.AssumptionV2.Result s.env [] (Source.Out s.env.layout s.before s.after) :=
+  (root d n).run e.glob d.program e.plan
+
+/-- Same horizon, every original input field, every success/failure and the
+complete observed post-state; arbitrary initial placeholders are included. -/
+theorem legacy_compatibility (s : SourceProgram) (e : SourceExecution s) (n : Nat) :
+    AM.forget (execute (Decoration.legacy s e) n) = some (e.result n) :=
+  family_items_legacy_forget e.glob e.frame n e.nps e.placeholder e.plan
+    e.calldataKnown [] [] [] [] s.items e.initial.1 (.nil, e.initial.2)
+
+def Exhausted {s : SourceProgram} {e : SourceExecution s} (d : Decoration s e) (n : Nat) : Prop :=
+  ∃ receipt, (execute d n).1 = .error (.refused receipt)
+
+def TimedOut {s : SourceProgram} {e : SourceExecution s} (d : Decoration s e) (n : Nat) : Prop :=
+  (execute d n).1 = .error (.source .timeout)
+
+/-- Exhaustion is precisely a reached creation leaf along actual typed Source
+invocations. The concrete edge union covers all 18 invocation families; each
+edge preserves this receipt and consumes exactly one unit of horizon. -/
+theorem exhausted_iff_trace {s : SourceProgram} {e : SourceExecution s}
+    (d : Decoration s e) (n : Nat) : Exhausted d n ↔
+    ∃ receipt terminal count, Traversal.Trace e.glob d.program e.plan
+      (Traversal.AggregateEdge e.glob d.program e.plan) receipt (root d n) terminal count := by
+  constructor
+  · rintro ⟨receipt, refused⟩
+    obtain ⟨terminal, count, trace⟩ :=
+      Traversal.aggregate_trace_complete e.glob d.program e.plan (root d n) receipt refused
+    exact ⟨receipt, terminal, count, trace⟩
+  · rintro ⟨receipt, terminal, count, trace⟩
+    exact ⟨receipt, trace.root_refused⟩
+
+/-- The reached receipt also certifies actual recursive false-guard evaluation,
+including guard mutations, runtime plan and calldata knowledge. -/
+theorem exhaustion_guard {s : SourceProgram} {e : SourceExecution s}
+    (d : Decoration s e) (n : Nat) (receipt : Source.AssumptionV2.Refusal s.env)
+    (refused : (execute d n).1 = .error (.refused receipt)) :
+    GuardWitness e.glob d.program e.plan receipt :=
+  family_items_guard_witness e.glob d.program e.plan n e.frame e.calldataKnown [] []
+    e.nps d.placeholder d.items e.initial.1 (.nil, e.initial.2) receipt refused
+
+/-- Only timeout can change as the horizon grows. The equality retains the
+entire result, receipt and post-state, not merely a terminal category. -/
+theorem execute_below {s : SourceProgram} {e : SourceExecution s}
+    (d : Decoration s e) {n m : Nat} (more : n ≤ m) :
+    TimedOut d n ∨ execute d n = execute d m :=
+  family_items_below e.glob d.program e.plan e.frame e.calldataKnown [] [] e.nps
+    d.placeholder d.items e.initial.1 more (.nil, e.initial.2)
+
+/-- The full compatibility projection drops exactly the new refusal case. -/
+theorem forget_none_iff_exhausted {s : SourceProgram} {e : SourceExecution s}
+    (d : Decoration s e) (n : Nat) : AM.forget (execute d n) = none ↔ Exhausted d n := by
+  unfold Exhausted AM.forget
+  cases h : (execute d n).1 with
+  | ok value => simp
+  | error why => cases why <;> simp
+
+/-- Every ordinary Source failure (including panic-encoded revert), as well as
+finite timeout, is disjoint from exhaustion. -/
+theorem source_failure_not_exhausted {s : SourceProgram} {e : SourceExecution s}
+    (d : Decoration s e) (n : Nat) (why : Source.Halt)
+    (failed : (execute d n).1 = .error (.source why)) : ¬ Exhausted d n := by
+  rintro ⟨receipt, refused⟩
+  rw [failed] at refused
+  cases refused
+
+/-- An unresolved family of finite timeouts cannot witness exhaustion. This
+makes no claim that evaluator noncompletion proves external EVM divergence. -/
+theorem all_timeout_not_exhausted {s : SourceProgram} {e : SourceExecution s}
+    (d : Decoration s e) (unresolved : ∀ n, TimedOut d n) (n : Nat) : ¬ Exhausted d n :=
+  source_failure_not_exhausted d n .timeout (unresolved n)
+
+end Recursive
 
 end Solidity.Correctness.Lowering.Total.LoopExhaustionReference

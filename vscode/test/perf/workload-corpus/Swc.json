@@ -1,0 +1,491 @@
+{
+  "schemaVersion": 1,
+  "family": "Swc",
+  "workloads": [
+    {
+      "input": "Solidity/Examples/Benchmark/Swc/IntegerOverflowMinimal.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "c47ca5aabd5d87ed6f0e76c20b40f549796e034805f6afca2ef3e29b8ef1098f",
+        "fixture": "fixtures/Swc/IntegerOverflowMinimal.sol",
+        "fixtureSha256": "fa1d5d65fa5b7605aa9a1a0f62cee08fcec333dcb400d6d5295cc52474ef88d9"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Swc/IntegerOverflowMinimalCaller.sol"
+        },
+        "sha256": "8b6f38e3a7694f627ac2659cd5c5e37918b5752aee1591fd483576d0c67eb5f6"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "Swc/IntegerOverflowMinimalCaller.sol"
+          },
+          "sha256": "8b6f38e3a7694f627ac2659cd5c5e37918b5752aee1591fd483576d0c67eb5f6",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Swc/IntegerOverflowMinimal.sol"
+          },
+          "sha256": "fa1d5d65fa5b7605aa9a1a0f62cee08fcec333dcb400d6d5295cc52474ef88d9",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "IntegerOverflowMinimalWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Swc/IntegerOverflowMinimalCaller.sol"
+          },
+          "sha256": "8b6f38e3a7694f627ac2659cd5c5e37918b5752aee1591fd483576d0c67eb5f6",
+          "id": 14,
+          "src": "354:69:0",
+          "nameSrc": "363:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Swc/IntegerOverflowMinimalCaller.sol"
+          },
+          "sha256": "8b6f38e3a7694f627ac2659cd5c5e37918b5752aee1591fd483576d0c67eb5f6",
+          "id": 19,
+          "src": "463:11:0",
+          "nameSrc": "463:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "IntegerOverflowMinimal",
+          "signature": "run(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Swc/IntegerOverflowMinimalCaller.sol"
+            },
+            "sha256": "8b6f38e3a7694f627ac2659cd5c5e37918b5752aee1591fd483576d0c67eb5f6",
+            "id": 11,
+            "src": "405:11:0",
+            "nameSrc": "405:3:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 19
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 11
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Swc/IntegerOverflowMinimal.sol"
+            },
+            "sha256": "fa1d5d65fa5b7605aa9a1a0f62cee08fcec333dcb400d6d5295cc52474ef88d9",
+            "id": 38,
+            "src": "399:74:1",
+            "nameSrc": "408:3:1",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 2
+              },
+              "end": {
+                "line": 12,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 11
+              },
+              "end": {
+                "line": 10,
+                "character": 14
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Swc/IntegerOverflowMinimalCaller.sol"
+            },
+            "sha256": "8b6f38e3a7694f627ac2659cd5c5e37918b5752aee1591fd483576d0c67eb5f6",
+            "id": 6,
+            "src": "372:14:0",
+            "nameSrc": "380:6:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 36
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 36
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Swc/IntegerOverflowMinimalFixed.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "ee8d1211800029050ed2bc03a6df5b3ef5cd349b8121692cb60fa2b43c00eeba",
+        "fixture": "fixtures/Swc/IntegerOverflowMinimalFixed.sol",
+        "fixtureSha256": "a53f307a9770f333a91057027f28dba7805b2461b4047193db7c6e090a584679"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Swc/IntegerOverflowMinimalFixedCaller.sol"
+        },
+        "sha256": "17665e0da340a0179bc0a69706e2feb850e76d0ff260f373b277fb04e24c4a95"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "Swc/IntegerOverflowMinimalFixedCaller.sol"
+          },
+          "sha256": "17665e0da340a0179bc0a69706e2feb850e76d0ff260f373b277fb04e24c4a95",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Swc/IntegerOverflowMinimalFixed.sol"
+          },
+          "sha256": "a53f307a9770f333a91057027f28dba7805b2461b4047193db7c6e090a584679",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "IntegerOverflowMinimalFixedWorkload",
+        "signature": "scenario(uint256,uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Swc/IntegerOverflowMinimalFixedCaller.sol"
+          },
+          "sha256": "17665e0da340a0179bc0a69706e2feb850e76d0ff260f373b277fb04e24c4a95",
+          "id": 17,
+          "src": "364:73:0",
+          "nameSrc": "373:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Swc/IntegerOverflowMinimalFixedCaller.sol"
+          },
+          "sha256": "17665e0da340a0179bc0a69706e2feb850e76d0ff260f373b277fb04e24c4a95",
+          "id": 23,
+          "src": "477:14:0",
+          "nameSrc": "477:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 22
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "IntegerOverflowMinimal",
+          "signature": "sub(uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Swc/IntegerOverflowMinimalFixedCaller.sol"
+            },
+            "sha256": "17665e0da340a0179bc0a69706e2feb850e76d0ff260f373b277fb04e24c4a95",
+            "id": 14,
+            "src": "421:9:0",
+            "nameSrc": "421:3:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 17
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 11
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Swc/IntegerOverflowMinimalFixed.sol"
+            },
+            "sha256": "a53f307a9770f333a91057027f28dba7805b2461b4047193db7c6e090a584679",
+            "id": 51,
+            "src": "343:111:1",
+            "nameSrc": "352:3:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 12,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Swc/IntegerOverflowMinimalFixedCaller.sol"
+            },
+            "sha256": "17665e0da340a0179bc0a69706e2feb850e76d0ff260f373b277fb04e24c4a95",
+            "id": 6,
+            "src": "382:9:0",
+            "nameSrc": "390:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "IntegerOverflowMinimal",
+          "signature": "sub(uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Swc/IntegerOverflowMinimalFixedCaller.sol"
+            },
+            "sha256": "17665e0da340a0179bc0a69706e2feb850e76d0ff260f373b277fb04e24c4a95",
+            "id": 14,
+            "src": "421:9:0",
+            "nameSrc": "421:3:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 17
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 11
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Swc/IntegerOverflowMinimalFixed.sol"
+            },
+            "sha256": "a53f307a9770f333a91057027f28dba7805b2461b4047193db7c6e090a584679",
+            "id": 51,
+            "src": "343:111:1",
+            "nameSrc": "352:3:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 12,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Swc/IntegerOverflowMinimalFixedCaller.sol"
+            },
+            "sha256": "17665e0da340a0179bc0a69706e2feb850e76d0ff260f373b277fb04e24c4a95",
+            "id": 8,
+            "src": "393:9:0",
+            "nameSrc": "401:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 33
+              },
+              "end": {
+                "line": 8,
+                "character": 42
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 41
+              },
+              "end": {
+                "line": 8,
+                "character": 42
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    }
+  ]
+}
