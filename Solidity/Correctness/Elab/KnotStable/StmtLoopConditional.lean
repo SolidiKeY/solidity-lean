@@ -117,16 +117,17 @@ local macro "selected_loop_proof" C:ident sc:ident st:ident memo:ident s:term:ma
   all_goals cases functions <;> cases cf
   all_goals cases selected <;> cases cb
   all_goals
-    unfold elabStmtPWith
-    conv => lhs; whnf
-    rw [orderRun]
-    conv => lhs; whnf
-    rw [functionRun]
-    conv => lhs; whnf
-    rw [bytesRun]
-    conv => lhs; whnf
-    cases hunc : ($sc).unchecked <;>
-      simp only [hunc, if_true, Bool.false_eq_true, if_false, pure_bind, bind_pure] <;> rfl
+    as_aux_lemma =>
+      unfold elabStmtPWith
+      conv => lhs; whnf
+      rw [orderRun]
+      conv => lhs; whnf
+      rw [functionRun]
+      conv => lhs; whnf
+      rw [bytesRun]
+      conv => lhs; whnf
+      cases hunc : ($sc).unchecked <;>
+        simp only [hunc, if_true, Bool.false_eq_true, if_false, pure_bind, bind_pure] <;> rfl
 ))
 
 private theorem sourceWhile_run (rc : ElabRec C)
