@@ -12,7 +12,7 @@
     "failed": true,
     "returnData": "0x4e487b710000000000000000000000000000000000000000000000000000000000000011"
   },
-  "note": "Untriaged semantic disagreement; fixed point: statement deletion and strictly smaller literal reductions; any mismatch cause",
+  "note": "Triage: our model wrong (revert payload only). Checked signed ** whose magnitude |a|^n reaches 2^256 fails in the model with empty revert data; solc 0.8.38 reverts with Panic(0x11). Solidity/Syntax/Numeric.lean magnitudePower uses unsigned pow, whose overflow is not classified as an arithmetic panic. Failure status agrees. First observation, shrunk by the earlier reducer; fixed point: statement deletion and strictly smaller literal reductions; any mismatch cause",
   "family": "arithmetic",
   "variant": {
     "viaIR": false,
