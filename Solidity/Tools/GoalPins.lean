@@ -415,22 +415,19 @@ theorem collect_mono (f g : Task → Except Error Tree)
       collect (tasks.map g) = .ok trees := by
   intro tasks
   induction tasks with
-  | nil =>
-    intro trees h
-    simpa [collect] using h
+  | nil => exact fun _ h => h
   | cons task tasks ih =>
     intro trees h
     cases hf : f task with
     | error err => simp [collect, hf] at h
     | ok tree =>
-      cases hr : collect (tasks.map f) with
-      | error err => simp [collect, hf, hr, Except.map] at h
-      | ok rest =>
-        have eq : tree :: rest = trees := by simpa [collect, hf, hr, Except.map] using h
-        subst trees
-        have hg := hm task tree hf
-        have hgRest := ih rest hr
-        simp [collect, hg, hgRest, Except.map]
+      have hg := hm task tree hf
+      simp only [List.map_cons, hf, hg, collect] at h ⊢
+      exact bind_success_mono
+        (x := collect (tasks.map f)) (y := collect (tasks.map g))
+        (f := fun rest => .ok (tree :: rest))
+        (g := fun rest => .ok (tree :: rest))
+        (fun rest hr => ih rest hr) (fun _ hx => hx) h
 theorem derive_mono (env : Environment) (fuel : Nat) :
     ∀ larger task tree, fuel ≤ larger → derive env fuel task = .ok tree →
       derive env larger task = .ok tree := by
@@ -444,21 +441,17 @@ theorem derive_mono (env : Environment) (fuel : Nat) :
     | zero => omega
     | succ larger =>
       have hleSmall : fuel ≤ larger := Nat.le_of_succ_le_succ hle
-      cases hs : step env fuel task with
-      | error err => simp [derive, hs, bind, Except.bind] at h
-      | ok pair =>
-        rcases pair with ⟨lab, tasks⟩
-        cases hc : collect (tasks.map (derive env fuel)) with
-        | error err => simp [derive, hs, hc, bind, Except.bind] at h
-        | ok trees =>
-          have eq : Tree.node lab trees = tree := by
-            simpa [derive, hs, hc, bind, Except.bind, Functor.map, Except.map,
-              Pure.pure, Except.pure] using h
-          subst tree
-          have hsLarge := step_mono env fuel larger task (lab, tasks) hleSmall hs
-          have hcLarge := collect_mono (derive env fuel) (derive env larger)
-            (fun task tree ht => ih larger task tree hleSmall ht) tasks trees hc
-          simp [derive, hsLarge, hcLarge, bind, Except.bind, Pure.pure, Except.pure]
+      simp only [derive] at h ⊢
+      refine bind_success_mono
+        (x := step env fuel task) (y := step env larger task)
+        (fun pair hs => step_mono env fuel larger task pair hleSmall hs) ?_ h
+      rintro ⟨lab, tasks⟩ h
+      exact bind_success_mono
+        (x := collect (tasks.map (derive env fuel)))
+        (y := collect (tasks.map (derive env larger)))
+        (fun trees hc => collect_mono (derive env fuel) (derive env larger)
+          (fun task tree ht => ih larger task tree hleSmall ht) tasks trees hc)
+        (fun _ hx => hx) h
 /-! The cache is only an optimization. Every entry carries a proof equating it to
 `derive`; a hash selects candidates, and `sameTask` must produce an equality proof
 before a result is reused. Unsupported equality cases merely miss the cache. -/
