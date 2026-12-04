@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Rebuild the test census; reject evidence, orphans and unjustified additions."""
 import argparse
+import fcntl
 import json
 from pathlib import Path
 import shutil
@@ -128,7 +129,11 @@ def main():
             self_test()
             return 0
         root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel").decode().strip())
-        return check(root, args.base)
+        lock_path = Path(git(root, "rev-parse", "--path-format=absolute", "--git-path",
+                             "tests-census-guard.lock").decode().strip())
+        with lock_path.open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            return check(root, args.base)
     except (OSError, ValueError, KeyError, TypeError, AssertionError, subprocess.CalledProcessError) as error:
         print("tests-census-guard: " + str(error), file=sys.stderr)
         return 1
