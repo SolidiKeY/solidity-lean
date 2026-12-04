@@ -9,7 +9,7 @@ open Solidity.Correctness.Lowering.Total.SemanticAdapter.DraftV3.RecursiveObserv
 open Solidity.Source.AssumptionV2
 
 /-- The false assumption is inside a recursively evaluated loop body. -/
-def loopItems (E : Source.Env) : Items E [] false .body [] [] :=
+def loopItems (E : Source.Env) : Source.AssumptionV2.Items E [] false .body [] [] :=
   .stmt (.whileLoop (.bool true) (.block (.assume ⟨"inside-loop", .bool false⟩ .nil))) .nil
 
 def loopSource (E : Source.Env) : SourceProgram :=
@@ -27,12 +27,13 @@ def decorate {E : Source.Env} (e : SourceExecution (loopSource E)) :
 
 theorem recursive_refusal {E : Source.Env} (e : SourceExecution (loopSource E)) :
     Recursive.Exhausted (decorate e) 10 := by
-  exact ⟨_, rfl⟩
+  rcases e with ⟨glob, frame, nps, placeholder, initial, plan, known⟩
+  cases known <;> exact ⟨_, rfl⟩
 
 /-- At the same complete input, zero is unresolved and ten actually refuses. -/
 theorem unresolved_then_exhausted {E : Source.Env} (e : SourceExecution (loopSource E)) :
-    prefix (Recursive.execute (decorate e) 0) = ⟨[], none⟩ ∧
-      (prefix (Recursive.execute (decorate e) 10)).final = some .exhausted :=
+    observeResult (Recursive.execute (decorate e) 0) = ⟨[], none⟩ ∧
+      (observeResult (Recursive.execute (decorate e) 10)).final = some .exhausted :=
   ⟨timeout_unresolved _ _ rfl, (terminal_exhausted_iff _ _).mpr (recursive_refusal e)⟩
 
 /-- The constructed policy has the same actual refusal observation. -/
@@ -43,7 +44,7 @@ theorem policy_refusal {E : Source.Env} (e : SourceExecution (loopSource E)) :
 
 /-- Legacy equality applies to these same arbitrary full executions as well. -/
 theorem legacy_same_horizon {E : Source.Env} (e : SourceExecution (loopSource E)) (n : Nat) :
-    forget (prefix (Recursive.execute (Recursive.Decoration.legacy _ e) n)) =
+    forget (observeResult (Recursive.execute (Recursive.Decoration.legacy _ e) n)) =
       (Observe.source (loopSource E)).observe e n e.result := legacy_projection _ e n
 
 end Solidity.Examples.Lowering.Total.RecursiveObservationRefinement
