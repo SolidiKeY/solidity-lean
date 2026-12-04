@@ -268,7 +268,11 @@ class GateSubprocess(unittest.TestCase):
             self.assertEqual(process.returncode, -signal.SIGTERM)
             rows = self.rows()
             self.assertTrue(path.read_text().startswith(before))
-            self.assertEqual(rows[-1]['reason'], 'gate disappeared or PID identity changed')
+            # Sampling can precede communicate()'s reap or follow it.
+            self.assertIn(rows[-1]['reason'], (
+                'gate exited but remains unreaped',
+                'gate disappeared or PID identity changed',
+            ))
             self.assertIsNone(rows[-1]['gate_exit_status'])
         finally:
             # Only this test's newly-created process group, never observer cleanup.
