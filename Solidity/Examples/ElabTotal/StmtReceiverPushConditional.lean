@@ -102,9 +102,12 @@ example [FreshNames] (μ : ElabV2.Call → ElabScope → Nat) (level : Nat)
     (h : ∀ site, DecodeReached k
       (fun K => receiverPush C K "getter" [] (.call "operand" [])) sc st memo site →
         μ site.entry site.scope < level) :
-    receiverPush C k "getter" [] (.call "operand" []) sc st memo =
-      receiverPush C (ElabV2.cut μ level k) "getter" [] (.call "operand" []) sc st memo :=
-  receiverPush_cut_run C μ level k "getter" [] (.call "operand" []) sc st memo h
+    elabStmt1With C (callBodyRec C k)
+        (.call (.field (.call "getter" []) "push") [.call "operand" []]) sc st memo =
+      elabStmt1With C (callBodyRec C (ElabV2.cut μ level k))
+        (.call (.field (.call "getter" []) "push") [.call "operand" []]) sc st memo := by
+  simpa only [receiverPush_dispatch] using
+    receiverPush_cut_run C μ level k "getter" [] (.call "operand" []) sc st memo h
 
 /-- A concrete successful callback implementation consumes the complete-run
 helper with a uniformly sufficient cutoff, for arbitrary initial state/memo. -/
