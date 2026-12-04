@@ -255,6 +255,17 @@ theorem bound_body_exists (ρ : List (String × String)) (ctor selfFrame : Bool)
     rfl
   · exact ⟨s.body.out, s.body.items, rfl, rfl⟩
 
+/-- Exact fresh-candidate lookup; no preparation, callback or event success is inferred. -/
+theorem selection (outer : ElabScope) :
+    let sc := { outer with funs := modifiedC.funs, recs := [] }
+    sc.funs.findIdx? (·.1 == "f") = some 0 ∧
+    sc.funs[0]? = some ("f", modifiedDeclaration) ∧
+    sc.recs.find? (·.name == "f") = none ∧
+    ∃ hi : 0 < sc.funs.length, (sc.funs[0]).1 = "f" ∧
+      ∀ j (hj : j < 0), (sc.funs[j]'(Nat.lt_trans hj hi)).1 ≠ "f" := by
+  refine ⟨rfl, rfl, rfl, ?_⟩
+  exact Provenance.declaration_selection _ _ _ rfl
+
 end Candidate
 
 variable (hk : Solidity.Goals.elabKernelTotal) (C : Solidity.Contract) [FreshNames]
