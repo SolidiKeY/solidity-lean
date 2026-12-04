@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.StmtClosureFallback
 import Solidity.Correctness.Elab.CallBodyCut
+import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
 
 /-! Reached loop continuations, with an arbitrary measure. No concrete rank or
 whole-entry stability is asserted here. -/
@@ -14,12 +15,8 @@ obligation uses exactly the context, fresh counter and memo returned by its
 head, and includes the callback that refuses. -/
 def LoopListBelow (μ : ElabV2.Call → ElabScope → α) (level : α)
     (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (sc : ElabScope) :
-    List RawStmt → (ECtx × Nat) → CallMemo → Prop
-  | [], _, _ => True
-  | s :: ss, st, memo =>
-    WellFoundedRelation.rel (μ (.stmt s) sc) level ∧
-      ∀ P st' memo', k (.stmt s) sc st memo = .ok ((P, st'), memo') →
-        LoopListBelow μ level k sc ss st' memo'
+    List RawStmt → (ECtx × Nat) → CallMemo → Prop :=
+  HoistEncodeConditional.StmtsBelow μ level k sc
 
 omit [FreshNames] in
 /-- The production list traversal has identical complete runs when just its
@@ -30,28 +27,7 @@ theorem loopList_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
     (h : LoopListBelow C μ level k sc ss st memo) :
     elabStmtsPWith C (fun s => ElabV2.cut μ level k (.stmt s)) ss sc st memo =
       elabStmtsPWith C (fun s => k (.stmt s)) ss sc st memo := by
-  induction ss generalizing st memo with
-  | nil => rfl
-  | cons s ss ih =>
-    have head : Agree sc (ElabV2.cut μ level k (.stmt s)) (k (.stmt s)) := by
-      intro st' memo'
-      simp only [ElabV2.cut, if_pos h.1]
-      rfl
-    change (do
-      let ((P, st'), m') ← ElabV2.cut μ level k (.stmt s) sc st memo
-      let ((Q, st''), m'') ← elabStmtsPWith C
-        (fun s => ElabV2.cut μ level k (.stmt s)) ss sc st' m'
-      pure ((P ++ Q, st''), m'')) = (do
-      let ((P, st'), m') ← k (.stmt s) sc st memo
-      let ((Q, st''), m'') ← elabStmtsPWith C (fun s => k (.stmt s)) ss sc st' m'
-      pure ((P ++ Q, st''), m''))
-    rw [head st memo]
-    cases hr : k (.stmt s) sc st memo with
-    | error err => rfl
-    | ok v =>
-      rcases v with ⟨⟨P, st'⟩, memo'⟩
-      dsimp only [bind, Except.bind]
-      rw [ih st' memo' (h.2 P st' memo' hr)]
+  exact HoistEncodeConditional.stmts_cut_run μ level k sc ss st memo h
 
 /-- Only successful lowering creates statement obligations. The exact
 lowering output and its complete intermediate state are retained. -/
