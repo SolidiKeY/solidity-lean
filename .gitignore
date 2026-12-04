@@ -27,3 +27,6 @@ scripts/__pycache__/
 
 # H44: full parity inventory is restored from its checksum-bound VM bundle.
 /tests/editor-parity/inventory/
+
+# Rebuilt at the checked-out revision by the census guard.
+/scripts/tests-inventory.json
