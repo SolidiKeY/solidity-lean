@@ -118,7 +118,7 @@ or design failure instead of weakening the domain or postcondition.
 ## Fixed declaration API
 
 Proposed new module:
-`Solidity/Frontend/AdditionalConstructorInitializationV1.lean`.
+Solidity/Frontend/AdditionalConstructorInitializationV1.lean.
 Proposed fixed command implementation signature:
 
 ```lean
@@ -154,7 +154,7 @@ The proposed public reconstruction route is explicit:
    same contract constant. Public `Fml.quote` and existing kernel-checked
    declaration machinery declare the formula.
 
-This route uses existing public APIs and needs no `Import.lean` or `Quote.lean`
+This route uses existing public APIs and needs no `Solidity/Frontend/Import.lean` or `Solidity/Syntax/Quote.lean`
 edit. Missing/failed constructor import must reject, without the importer's
 `getD` fallback. It uses `Problem.deployUpd` and the constructor-call program,
 not the separately guarded `Contract.deployT` endpoint.
@@ -242,8 +242,8 @@ phase accounting changes. Missing producer/telemetry support blocks acceptance.
 The new target and purpose-specific producer work require explicit approval;
 existing telemetry leases alone do not authorize this API expansion:
 
-- `Solidity/Frontend/AdditionalConstructorInitializationV1.lean` (new fixed recipe).
-- `Solidity/Examples/Frontend/AdditionalConstructorInitializationV1.lean` (new controls).
+- Solidity/Frontend/AdditionalConstructorInitializationV1.lean (new fixed recipe).
+- Solidity/Examples/Frontend/AdditionalConstructorInitializationV1.lean (new controls).
 - `docs/module-map/frontend.d/u01-additional-constructor.md` (new area row).
 - `Solidity/Frontend/Testing.lean` and `scripts/test-solidity.mjs` (separate certified report route).
 - `Solidity/Tools/FastMode/Engine.lean` (additive export and versioned dispatch).
