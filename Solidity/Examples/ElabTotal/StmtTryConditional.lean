@@ -108,9 +108,11 @@ private def binderHook : DecodeKnot C0 := fun i => match i with
     modifyThe CallMemo fun m => {m with starts := ("binder", 0) :: m.starts}
     pure []
   | i => hook i
-private def binderTry : RawStmt := .tryCall (.num 0) "missing" [] [] [] dataBinder
+private def reasonBinder : List RawStmt :=
+  [.declMemory (.named "string") "data" (some (.name "catch$reason")), .eval [.name "data"]]
+private def binderTry : RawStmt := .tryCall (.num 0) "missing" [] [] [] reasonBinder
   none dataBinder dataBinder
--- Error, Panic-without-code, and other data binders all use the scoped branch
+-- Error reason, Panic-without-code, and other data binders use the scoped branch
 -- producer and successfully convert the actual declaration into catchData.
 #guard match run binderHook binderTry with
   | .ok ((P, (Γ, n)), memo) => P.length == 1 && Γ.isEmpty && n == 5 &&
