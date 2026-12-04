@@ -3,7 +3,13 @@ export function generate(rng, size) {
   if (!Number.isSafeInteger(size) || size < 1 || size > 32) throw Error('size must be 1..32');
   const width = [8, 16, 32, 64, 128][rng.int(5)];
   const type = `uint${width}`;
-  const value = () => `${type}(${rng.int(256)})`;
+  const value = () => {
+    const max = (1n << BigInt(width)) - 1n;
+    let word = 0n;
+    for (let i = 0; i < width; i += 32) word = (word << 32n) | BigInt(rng.uint32());
+    const n = [0n, 1n, max, max - 1n, word & max][rng.int(5)];
+    return `${type}(${n})`;
+  };
   const key = () => `uint256(${rng.int(4)})`;
   const statements = [];
   for (let i = 0; i < size; i++) {
@@ -31,6 +37,8 @@ export function generate(rng, size) {
       () => `map[${k}] = ${v}; nested[${k}][${j}] = map[${k}];`
     ][rng.int(18)]());
   }
+  // A compound generated unit is one Solidity block statement.
+  for (let i = 0; i < statements.length; i++) statements[i] = `{ ${statements[i]} }`;
   return render({family:'storage', type, width, statements});
 }
 export function render(spec) {
@@ -69,7 +77,7 @@ export async function main(args) {
   const {fileURLToPath} = await import('node:url');
   const {mkdirSync, appendFileSync, writeFileSync, existsSync, readFileSync} = await import('node:fs');
   const {seeded, minimize} = await import('../generate.mjs');
-  const {evaluateFuzzBatch, finding} = await import('../run.mjs');
+  const {evaluateFuzzBatch, finding, validateExistingFinding} = await import('../run.mjs');
   const {compiler} = await import('../../evm-reference/generated.mjs');
   if (args[0] !== '--fuzz' || !/^\d+$/.test(args[1]) || !/^\d+$/.test(args[2])) throw Error('expected --fuzz SEED COUNT');
   const seed = Number(args[1]), count = Number(args[2]), opts = {};
@@ -84,6 +92,28 @@ export async function main(args) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..'), out = resolve(opts['--out']);
   if (out === root || out.startsWith(root + '/')) throw Error('observations must be outside checkout');
   mkdirSync(out); // Fresh output only; never overwrite a campaign.
+  const {execFileSync} = await import('node:child_process');
+  const {createHash} = await import('node:crypto');
+  const {readdirSync, lstatSync} = await import('node:fs');
+  const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+  const call = (cmd, argv) => execFileSync(cmd,argv,{cwd:root,encoding:'utf8'}).trim();
+  const identity = () => {
+    const files = {};
+    for (const path of call('git',['ls-files']).split('\n')) {
+      if (path.startsWith('scripts/differential/findings/')) continue;
+      files[path] = sha(readFileSync(resolve(root,path)));
+    }
+    const walk = path => {
+      if (lstatSync(path).isDirectory()) for (const name of readdirSync(path).sort()) walk(resolve(path,name));
+      else files[path] = sha(readFileSync(path));
+    };
+    walk(resolve(root,'scripts/evm-reference/node_modules'));
+    return {head:call('git',['rev-parse','HEAD']), files,
+      compiler:sha(readFileSync(resolve(opts['--compiler']))),
+      lean:call('lean',['--version']),lake:call('lake',['--version']),node:process.version};
+  };
+  const before = identity();
+  writeFileSync(resolve(out,'inputs-before.json'),JSON.stringify(before)+'\n');
   const compile = compiler(resolve(opts['--compiler']));
   const summary = {seed, requested:count, generated:0, agree:0, mismatch:0, blocked:0, invalid:0, findings:[]};
   const start = performance.now();
@@ -103,8 +133,7 @@ export async function main(args) {
         const dir = resolve(root,'scripts/differential/findings'); mkdirSync(dir,{recursive:true});
         const path = resolve(dir,fixture.name), text = JSON.stringify(fixture.data,null,2)+'\n';
         if (existsSync(path)) {
-          const old = JSON.parse(readFileSync(path,'utf8'));
-          if (JSON.stringify(old.lean) !== JSON.stringify(fixture.data.lean) || JSON.stringify(old.reference) !== JSON.stringify(fixture.data.reference)) throw Error('finding observation changed');
+          validateExistingFinding(path,fixture.data);
         } else writeFileSync(path,text,{flag:'wx'});
         if (!summary.findings.includes(fixture.name)) summary.findings.push(fixture.name);
       }
@@ -114,6 +143,9 @@ export async function main(args) {
     writeFileSync(resolve(out,'summary.json'),JSON.stringify(summary,null,2)+'\n');
     console.log(JSON.stringify(summary));
   }
+  const after = identity();
+  writeFileSync(resolve(out,'inputs-after.json'),JSON.stringify(after)+'\n');
+  if (JSON.stringify(before) !== JSON.stringify(after)) throw Error('execution inputs changed during campaign');
   return summary.blocked || summary.invalid ? 2 : summary.mismatch ? 1 : 0;
 }
 import {fileURLToPath} from 'node:url';
