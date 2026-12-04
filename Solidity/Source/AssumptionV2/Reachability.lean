@@ -181,35 +181,6 @@ example {E} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.Run
 abbrev CompleteEdge {E} (G : Glob E) (program : Program G.prog)
     (plan : FailureExecution.RuntimePlan) := AggregateEdge G program plan
 
-/-- Compatibility injection for the original partial aggregate relation. -/
-theorem CompleteEdge.prior {E G program plan} {parent child : Config E}
-    (edge : Edge G program plan parent child) : CompleteEdge G program plan parent child := by
-  cases edge <;> rename_i selected <;> first
-    | exact .items selected
-    | exact .pair selected
-    | exact .args selected
-    | exact .reversed selected
-    | exact .converted selected
-    | exact .builtin selected
-    | exact .pay selected
-    | exact .internal selected
-    | exact .library selected
-    | exact .entry selected
-    | exact .location selected
-    | exact .address selected
-    | exact .environment selected
-    | exact .loop selected
-    | exact .modifiers selected
-    | exact .statement selected
-
-theorem CompleteEdge.expression {E G program plan} {parent child : Config E}
-    (edge : ExpressionEdge G program plan parent child) : CompleteEdge G program plan parent child :=
-  AggregateEdge.expression edge
-
-theorem CompleteEdge.dispatch {E G program plan} {parent child : Config E}
-    (edge : DispatchEdge G program parent child) : CompleteEdge G program plan parent child :=
-  AggregateEdge.dispatch edge
-
 theorem CompleteEdge.fuel {E G program plan} {parent child : Config E}
     (edge : CompleteEdge G program plan parent child) : child.fuel + 1 = parent.fuel := by
   cases edge <;> rename_i selected <;> first
