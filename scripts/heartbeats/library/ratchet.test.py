@@ -42,7 +42,7 @@ class SerialBuildTests(unittest.TestCase):
         instrumented = iter(instrumented)
         plain = iter(plain)
         def lake(args, env):
-            self.assertEqual(args[-2], "build")
+            self.assertEqual(args, ["-f", str(self.directory / "lakefile.toml"), "build", args[-1]])
             self.assertEqual(env["HEARTBEATS_DIR"], str(self.directory / "records"))
             return self.invocation("instrumented", args[-1], next(instrumented))
         def call(args, **kwargs):
@@ -88,7 +88,32 @@ class SerialBuildTests(unittest.TestCase):
     def test_repeated_failed_module_uses_final_retry(self):
         self.assertEqual(self.run_build([(1, ["A"]), (1, ["A"]), (0, [])], [0, 5]), 5)
 
-    def test_records_accumulate_and_failed_records_are_removed(self):
+    def test_failed_record_removed_before_fallback_with_prior_records_retained(self):
+        records = self.directory / "records"
+        calls = 0
+        def lake(args, env):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                (records / "First.tsv").write_text("good")
+                return 0, []
+            if calls == 2:
+                (records / "Dependency.tsv").write_text("partial")
+                return 1, ["Dependency"]
+            self.assertFalse((records / "Dependency.tsv").exists())
+            self.assertEqual((records / "First.tsv").read_text(), "good")
+            return 0, []
+        def plain(args, **kwargs):
+            self.assertEqual(args, ["lake", "build", "Dependency"])
+            self.assertFalse((records / "Dependency.tsv").exists())
+            self.assertEqual((records / "First.tsv").read_text(), "good")
+            return 0
+        with mock.patch.object(ratchet, "lake", side_effect=lake), \
+             mock.patch.object(ratchet.subprocess, "call", side_effect=plain):
+            self.assertEqual(ratchet.build(self.directory, ["First", "Second"]), 0)
+        self.tools.kept.assert_called_once_with(["First"])
+
+    def test_records_accumulate_and_cache_identity_is_preserved(self):
         records = self.directory / "records"
         records.mkdir()
         (records / "Stale.tsv").write_text("stale")
