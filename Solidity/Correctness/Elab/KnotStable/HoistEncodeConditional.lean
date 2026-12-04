@@ -1,6 +1,7 @@
 import Solidity.Correctness.Elab.HoistEncodeCongruence
 import Solidity.Syntax.Elab.MeasureV2
 import Solidity.Syntax.Elab.Stmt
+import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 
 /-! Conditional cut agreement for the statement callbacks used by ABI encoding.
 The predicates retain the actual state and memo of every reached callback;
@@ -320,6 +321,259 @@ theorem nested_cut_run (args : List RawExpr) (marks : List (Option AbiKind))
       (elabStmtsPWith C (fun s => k (.stmt s))) args marks sel sc st memo := by
   rw [← run_nested, ← run_nested]
   exact cut_run _ μ level k sc st memo h_nestedStatements
+
+
+omit [FreshNames] in
+/-- Lifting an unchanged elaborator effect adds no callback requests. -/
+theorem run_lift (x : ElabM β) (f : RawStmt → ElabM (SProg C)) :
+    (liftM x : EncodingM C β).run f = x := rfl
+
+/-- Standard encoding tracks the nested attempt and its exact flat fallback. -/
+def standard (strs : Bool) (args : List RawExpr) (marks : List (Option AbiKind))
+    (sel : Option RawExpr) : EncodingM C (SProg C × RawExpr) := do
+  if let some r ← nested args marks sel then return r
+  let mut P : SProg C := []
+  let base : Nat := if sel.isSome then 4 else 0
+  let selW : Option String ← match sel with
+    | none => Pure.pure none
+    | some e => match e.litVal? with
+      | some v => Pure.pure (some ("#" ++ toString v.toNat))
+      | none => do
+        let w := toString (← freshCapture "se")
+        P := P ++ (← statements .selector [.decl (.named "uint") w (some e)])
+        Pure.pure (some w)
+  let mut parts : List (AbiKind × String × String × Option (List Nat) × RawExpr) := []
+  for (a, mark) in args.zip marks do
+    let k ← match mark with
+      | some k => Pure.pure k
+      | none => abiKind C a
+    if strs && k != .dyn then lift (throw "string.concat takes `string`s")
+    match k, a.bytesLit? with
+    | .dyn, some bs => parts := parts ++ [(k, "", "", some bs, a)]
+    | .dyn, none =>
+      let (Q, x) ← bytes .dynamicBytes a
+      let L := toString (← freshCapture "se")
+      let R ← statements .dynamicLength [.decl (.named "uint") L (some (.field (.name x) "length"))]
+      P := P ++ Q ++ R
+      parts := parts ++ [(k, x, L, none, a)]
+    | .arr _, _ =>
+      let L := toString (← freshCapture "se")
+      P := P ++ (← statements .arrayLength [.decl (.named "uint") L (some (.field a "length"))])
+      parts := parts ++ [(k, "", L, none, a)]
+    | .fixed .., _ => parts := parts ++ [(k, "", "", none, a)]
+    | .tuple _, _ =>
+      parts := parts ++ [(k, "", "", none, a)]
+    | _, _ =>
+      let Γn ← nctx
+      let lit : Option Nat := match a with
+        | .field b g => enumLit? C Γn b g
+        | _ => none
+      match lit.orElse fun _ => k.litWord? a with
+      | some v => parts := parts ++ [(k, "#" ++ toString v, "", none, a)]
+      | none =>
+        let w := toString (← freshCapture "se")
+        P := P ++ (← statements .scalarWord [.decl (.named "uint") w (some (k.word a))])
+        parts := parts ++ [(k, w, "", none, a)]
+  let r := toString (← freshCapture "mv")
+  let tot := toString (← freshCapture "se")
+  let head := (parts.map fun (k, _) => k.headWords).sum
+  let len (L : String) (lit : Option (List Nat)) : RawExpr :=
+    match lit with
+    | some bs => .num bs.length
+    | none => .name L
+  let pad : RawExpr → RawExpr
+    | .num m => .num ((m + 31) / 32 * 32)
+    | e => abiPad e
+  let words (L : String) : RawExpr := .binop .mul (.num 32) (.name L)
+  let total : RawExpr := parts.foldl (fun acc (k, _, L, lit, _) =>
+      match k with
+      | .dyn =>
+        .binop .add acc ((pad (len L lit)).addN 32)
+      | .arr _ => .binop .add acc ((words L).addN 32)
+      | .tuple _ => acc
+      | _ => acc)
+    (.num (base + 32 * head))
+  let mut S : List RawStmt := [.decl (.named "uint") tot (some total),
+    .declMemory (.named "bytes") r (some (.newArr (.named "bytes") (.name tot)))]
+  let o := toString (← freshCapture "se")
+  S := S ++ [.decl (.named "uint") o (some (.num (32 * head)))]
+  if let some w := selW then S := S ++ abiWrite r (.num 0) w 4
+  let atO (k : Nat) : RawExpr := (RawExpr.name o).addN (base + k)
+  let bytesAt (p : RawExpr) (x L : String) (lit : Option (List Nat)) : ElabM (List RawStmt) := do
+    match lit with
+    | some bs =>
+      Pure.pure (bs.zipIdx.filterMap fun (b, j) =>
+        if b == 0 then none else some (.assign (.index (.name r) (p.addN j)) (.num b)))
+    | none => Pure.pure (abiCopy r x (toString (← freshCapture "se")) L p)
+  let wordAt (p : RawExpr) (k : AbiKind) (e : RawExpr) : ElabM (List RawStmt) := do
+    let w := toString (← freshCapture "se")
+    Pure.pure (.decl (.named "uint") w (some (k.word e)) :: abiEncodeStaticE r p k (.name w))
+  let elemsAt (p : RawExpr) (k : AbiKind) (x : RawExpr) (L : String) : ElabM (List RawStmt) := do
+    let j := toString (← freshCapture "se")
+    let body ← wordAt (.binop .add p (words j)) k (.index x (.name j))
+    Pure.pure [.decl (.named "uint") j (some (.num 0)),
+      .whileLoop {} (.binop .lt (.name j) (.name L))
+        (body ++ [.assign (.name j) (.binop .add (.name j) (.num 1))])]
+  let mut hpos := 0
+  for (k, x, L, lit, a) in parts do
+    match k with
+    | .dyn =>
+      let lenW : List RawStmt := match lit with
+        | some bs => abiLitBytes r (atO 0) bs.length 32
+        | none => abiBytes r (atO 0) (.name L) 32
+      S := S ++ abiBytes r (.num (base + hpos)) (.name o) 32 ++ lenW ++
+        (← bytesAt (atO 32) x L lit) ++
+        [.assign (.name o) (.binop .add ((RawExpr.name o).addN 32) (pad (len L lit)))]
+    | .arr ek =>
+      S := S ++ abiBytes r (.num (base + hpos)) (.name o) 32 ++ abiBytes r (atO 0) (.name L) 32 ++
+        (← elemsAt (atO 32) ek a L) ++
+        [.assign (.name o) (.binop .add ((RawExpr.name o).addN 32) (words L))]
+    | .fixed ek n =>
+      for j in [0:n] do S := S ++ (← wordAt (.num (base + hpos + 32 * j)) ek (.index a (.num j)))
+    | .tuple s =>
+      for ((f, ek), j) in ((AbiKind.ofStruct s).getD []).zipIdx do
+        S := S ++ (← wordAt (.num (base + hpos + 32 * j)) ek (.field a f))
+    | _ => S := S ++ abiStatic r (base + hpos) k x
+    hpos := hpos + 32 * k.headWords
+  Pure.pure (P ++ (← statements .body S), .name r)
+
+
+attribute [local irreducible] abiMemBytesWith elabStmtsPWith abiKind nctx freshCapture
+
+/-- The tracked standard encoder is exactly the production encoder. -/
+theorem run_standard
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (strs : Bool) (args : List RawExpr) (marks : List (Option AbiKind))
+    (sel : Option RawExpr) :
+    (standard strs args marks sel).run (fun s => k (.stmt s)) =
+      abiEncodeWith C (callBodyRec C k) true strs args marks sel := by
+  have bind_step {β γ : Type} {x y : ElabM β} {f g : β → ElabM γ}
+      (hx : x = y) (hf : ∀ a, f a = g a) : (x >>= f) = (y >>= g) :=
+    (congrArg (fun x => x >>= f) hx).trans
+      (congrArg (fun g => y >>= g) (funext hf))
+  have loop_step {β γ : Type} (xs : List β) (init : γ)
+      {f g : β → γ → ElabM (ForInStep γ)} (h : ∀ a b, f a b = g a b) :
+      forIn xs init f = forIn xs init g :=
+    congrArg (fun f => forIn xs init f) (funext fun a => funext (h a))
+  have normalizeBind : @Bind.bind (EncodingM C) _ = @EncodingM.bind C := rfl
+  unfold standard abiEncodeWith
+  extract_lets P base parts len pad words hpos finish start B S K len' pad' finish' start'
+  have hB (a : RawExpr) : B a = abiMemBytesWith C (fun s => k (.stmt s)) a := rfl
+  have hS (ss : List RawStmt) : S ss = elabStmtsPWith C (fun s => k (.stmt s)) ss := rfl
+  have hf (P : SProg C) (selW : Option String) :
+      (finish P selW).run (fun s => k (.stmt s)) = finish' P selW := by
+    dsimp -zeta only [finish, finish']
+    simp -zeta only [normalizeBind, run_bind, run_forIn]
+    congr 1
+    · congr 1
+      funext a acc
+      rcases a with ⟨a, mark⟩
+      extract_lets P0 ps0 arg arg'
+      have ha : ∀ P ps kind,
+          (arg P ps kind).run (fun s => k (.stmt s)) = arg' P ps kind := by
+        intro P ps kind
+        dsimp -zeta only [arg, arg']
+        extract_lets body body'
+        have hb : ∀ P ps u,
+            (body P ps u).run (fun s => k (.stmt s)) = body' P ps u := by
+          intro P ps u
+          dsimp only [body, body']
+          repeat' first
+            | with_reducible rfl
+            | simp only [*, -bind_step, -loop_step, run_bind, run_lift, run_pure, run_statements, run_bytes,
+                B, S, pure_bind, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+            | split
+            | (with_reducible apply bind_congr; intro)
+        split <;> simp only [run_bind, run_pure, pure_bind, hb, lift]
+      cases mark <;> simp only [run_bind, run_lift, run_pure, pure_bind, ha, K]
+    · funext acc
+      repeat' first
+        | with_reducible rfl
+        | simp only [*, -bind_step, -loop_step, run_bind, run_lift, run_pure, run_forIn, run_statements,
+            S, pure_bind, ↓reduceIte, Std.Range.forIn_eq_forIn_range']
+        | split
+        | (intro)
+        | (with_reducible apply bind_step)
+        | (apply loop_step; intros)
+  have hs (u : PUnit) : (start u).run (fun s => k (.stmt s)) = start' u := by
+    dsimp only [start, start']
+    repeat' first
+      | with_reducible rfl
+      | simp only [*, -bind_step, -loop_step, run_bind, run_lift, run_pure, run_statements, S, pure_bind]
+      | split
+      | (with_reducible apply bind_congr; intro)
+  simp only [↓reduceIte, normalizeBind, run_bind, run_nested, B, S, K]
+  congr 1
+  funext out
+  cases out <;> simp only [run_bind, run_pure, pure_bind, hs]
+
+
+/-- A named production site decreases only at its reached requests, with the
+exact scope, local state and memo delivered by the successful prefix. -/
+def StandardBelow (μ : ElabV2.Call → ElabScope → α) (level : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (strs : Bool) (args : List RawExpr) (marks : List (Option AbiKind))
+    (sel : Option RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (site : Site) : Prop :=
+  ∀ s sc' st' memo',
+    (standard strs args marks sel).reaches (fun s => k (.stmt s))
+      sc st memo site s sc' st' memo' →
+    WellFoundedRelation.rel (μ (.stmt s) sc') level
+
+/-- Standard encoding keeps its complete result and final state over the cut.
+Each decrease premise names an actual production callback category. -/
+theorem standard_cut_run
+    (μ : ElabV2.Call → ElabScope → α) (level : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (strs : Bool) (args : List RawExpr) (marks : List (Option AbiKind))
+    (sel : Option RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (h_selector : StandardBelow μ level k strs args marks sel sc st memo .selector)
+    (h_nestedBytes : StandardBelow μ level k strs args marks sel sc st memo .nestedBytes)
+    (h_nestedBody : StandardBelow μ level k strs args marks sel sc st memo .nestedBody)
+    (h_dynamicBytes : StandardBelow μ level k strs args marks sel sc st memo .dynamicBytes)
+    (h_dynamicLength : StandardBelow μ level k strs args marks sel sc st memo .dynamicLength)
+    (h_arrayLength : StandardBelow μ level k strs args marks sel sc st memo .arrayLength)
+    (h_scalarWord : StandardBelow μ level k strs args marks sel sc st memo .scalarWord)
+    (h_body : StandardBelow μ level k strs args marks sel sc st memo .body) :
+    abiEncodeWith C (callBodyRec C (ElabV2.cut μ level k)) true strs args marks sel sc st memo =
+      abiEncodeWith C (callBodyRec C k) true strs args marks sel sc st memo := by
+  rw [← run_standard, ← run_standard]
+  apply cut_run
+  intro site
+  cases site with
+  | selector => exact h_selector
+  | nestedBytes => exact h_nestedBytes
+  | nestedBody => exact h_nestedBody
+  | dynamicBytes => exact h_dynamicBytes
+  | dynamicLength => exact h_dynamicLength
+  | arrayLength => exact h_arrayLength
+  | scalarWord => exact h_scalarWord
+  | body => exact h_body
+
+/-- Full encoding-family export for Hoist composition. Dispatch chooses the
+route; its owner discharges strict decreases at that route's reached requests.
+The packed/string route reuses its landed production proof. -/
+theorem abiEncode_cut_run
+    (μ : ElabV2.Call → ElabScope → α) (level : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (std strs : Bool) (args : List RawExpr) (marks : List (Option AbiKind))
+    (sel : Option RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (h_standardStatements : std = true →
+      ∀ site, StandardBelow μ level k strs args marks sel sc st memo site)
+    (h_packedStatements : std = false →
+      Packed.Below μ level k (Packed.encode C strs args marks sel) sc st memo) :
+    abiEncodeWith C (callBodyRec C (ElabV2.cut μ level k)) std strs args marks sel sc st memo =
+      abiEncodeWith C (callBodyRec C k) std strs args marks sel sc st memo := by
+  cases std with
+  | false =>
+    exact Packed.abiEncodePacked_cut_run C μ level k strs args marks sel sc st memo
+      (h_packedStatements rfl)
+  | true =>
+    exact standard_cut_run μ level k strs args marks sel sc st memo
+      (h_standardStatements rfl .selector) (h_standardStatements rfl .nestedBytes)
+      (h_standardStatements rfl .nestedBody) (h_standardStatements rfl .dynamicBytes)
+      (h_standardStatements rfl .dynamicLength) (h_standardStatements rfl .arrayLength)
+      (h_standardStatements rfl .scalarWord) (h_standardStatements rfl .body)
 
 end EncodingM
 end Solidity.ElabAgree.HoistEncodeConditional
