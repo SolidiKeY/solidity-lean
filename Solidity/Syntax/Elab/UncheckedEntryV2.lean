@@ -406,9 +406,9 @@ private def entryStmt (s : RawStmt) : ElabM (SProg C) :=
     if atomic && (op matches .addW | .subW | .mulW | .powW) then Solidity.elabStmtP C s
     else do
       let pureTree := !r.any fun e => if e.constRat?.isSome then false else match e with
-        | .name _ | .num _ => false
+        | .name _ | .num _ | .unop .neg _ | .unop .bnot _ | .unop .toInt _ | .unop .toUint _ => false
         | .call f [_] => (castTy? f).isNone
-        | .binop op .. => !(op matches .add | .sub | .mul | .pow | .mod | .div)
+        | .binop op .. => !op.isArith
         | _ => true
       if pureTree then mappedStmt C s
       else elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
