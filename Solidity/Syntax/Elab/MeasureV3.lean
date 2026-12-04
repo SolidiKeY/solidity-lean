@@ -435,4 +435,20 @@ theorem powerBody_budget_lt_of_capture [FreshNames] (w : ExprWeights)
     simp only [exprPotential]
     omega
 
+/-- Either original binary operand decreases in potential followed by node
+count, even when the operator reserve is zero. This local syntactic edge does
+not cover transformed callback inputs or instantiate the full knot rank. -/
+theorem binary_operand_potential_nodes_lt (w : ExprWeights) (op : BinOp)
+    (a b child : RawExpr) (hchild : child = a ∨ child = b) :
+    WellFoundedRelation.rel (exprPotential w child, child.nodes)
+      (exprPotential w (.binop op a b), (RawExpr.binop op a b).nodes) := by
+  have hp : exprPotential w child ≤ exprPotential w (.binop op a b) := by
+    rcases hchild with rfl | rfl <;> simp only [exprPotential] <;> omega
+  have hn : child.nodes < (RawExpr.binop op a b).nodes := by
+    rcases hchild with rfl | rfl <;> simp only [RawExpr.nodes] <;> omega
+  rcases Nat.lt_or_eq_of_le hp with hp | hp
+  · exact Prod.Lex.left _ _ hp
+  · rw [hp]
+    exact Prod.Lex.right _ hn
+
 end Solidity.ElabV3

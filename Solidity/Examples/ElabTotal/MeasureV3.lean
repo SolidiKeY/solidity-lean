@@ -864,4 +864,20 @@ example [FreshNames] (C : Contract) (rc : ElabRec C) (sc : ElabScope)
   exact ElabV3.powerBody_budget_lt_of_capture _ rfl rfl rfl rfl rfl rfl rfl rfl rfl
     (by decide) C rc sc a b captured first last ss hout hpair hbody
 
+/-- Zero addition credit makes scalar descent false, while the structural
+component still decreases for both operands. -/
+example : let w : ElabV3.ExprWeights :=
+    { ElabV3.v2Weights with atom := 0, binary := fun _ => 0 }
+    let a : RawExpr := .num 1
+    let b : RawExpr := .num 2
+    ¬ ElabV3.exprPotential w a < ElabV3.exprPotential w (.binop .add a b) ∧
+    WellFoundedRelation.rel (ElabV3.exprPotential w a, a.nodes)
+      (ElabV3.exprPotential w (.binop .add a b), (RawExpr.binop .add a b).nodes) ∧
+    WellFoundedRelation.rel (ElabV3.exprPotential w b, b.nodes)
+      (ElabV3.exprPotential w (.binop .add a b), (RawExpr.binop .add a b).nodes) := by
+  dsimp only
+  refine ⟨by decide, ?_, ?_⟩
+  · exact ElabV3.binary_operand_potential_nodes_lt _ _ _ _ _ (.inl rfl)
+  · exact ElabV3.binary_operand_potential_nodes_lt _ _ _ _ _ (.inr rfl)
+
 end Solidity.Examples.ElabTotalMeasureV3
