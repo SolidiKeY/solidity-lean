@@ -7,7 +7,8 @@ import Solidity.Lowering.V07.AddressConversions
 node: `uint160(address(uint160(msg.value)))`. Its uint160 result widens at a
 uint declaration. This is a model-address normalization, not literal Solidity
 acceptance of `address(msg.value)`. Frozen decode successes take precedence.
-Only msg.value is added; no full-domain, pipeline simulation, V2, or finish-line
+Only msg.value address conversions are newly recognized by spelling; no
+full-domain, pipeline simulation, V2, or finish-line
 claim is made. The registry uses a language conversion name, not a reserved
 internal name, and therefore does not claim Registry.WellFormed. -/
 namespace Solidity.Correctness.Lowering.Total.Version.AddressEnvironment
@@ -37,7 +38,7 @@ def spelling : CallSpellExt.CallSpelling where
     | _ => none
 
 /-- Keep the source block around a top-level while body: the shared unbrace
-helper otherwise lets a sole declaration escape its loop. This adapter does
+helper otherwise removes the block needed for a sole declaration. This adapter does
 not recursively repair nested loops; those remain an explicit coverage limit. -/
 def scopedLoop : RawStmt → RawStmt
   | .whileLoop spec c body => .whileLoop spec c [.block body]

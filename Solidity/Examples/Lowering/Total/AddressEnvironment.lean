@@ -49,6 +49,8 @@ theorem high_bits : ((addressValue ((2^160 : Nat) + 7)).val : Int) = 7 := by
 #print axioms accepts
 #print axioms high_bits
 #print axioms exact_source
+#print axioms Version.AddressEnvironment.expression
+#print axioms Version.AddressEnvironment.association
 #print axioms Version.AddressEnvironment.resolves
 #print axioms Version.AddressEnvironment.eval_resolved
 #print axioms Version.AddressEnvironment.eval_msg
