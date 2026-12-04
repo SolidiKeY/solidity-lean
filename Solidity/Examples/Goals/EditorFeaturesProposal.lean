@@ -8,12 +8,13 @@ namespace Solidity.Examples.Goals.EditorFeaturesProposal
 open Solidity.Goals.EditorFeaturesProposal
 
 private def ms (n : Int) : Duration := .finite n 1
+private def firstInput : OriginalInput := originalInputs.headD ⟨"", "", ""⟩
 private def uniform (n : Int) : Samples := ⟨List.replicate 20 (ms n), ms n, ms n⟩
 
 /- All eight measurements remain represented. -/
 #guard features.length = 8
 
-/- Full denominator: 153 original positions, each with eight features. -/
+/- Full denominator: 153 fixed original inputs, each with eight features. -/
 #guard cells.length = 1224
 
 /- Positive accounting control strictly inside both per-feature bounds. -/
@@ -30,6 +31,24 @@ private def uniform (n : Int) : Samples := ⟨List.replicate 20 (ms n), ms n, ms
 /- Whole-run equality fails independently of any per-feature summary. -/
 #guard below (ms 119999) 120000 = true
 #guard below (ms 120000) 120000 = false
+
+/- IEEE binary64: strict threshold, adjacent representable number and signed zero. -/
+#guard below (decodeBinary64 0x4072bfffffffffff) 300 = true
+#guard below (decodeBinary64 0x4072c00000000000) 300 = false
+#guard sameDuration (decodeBinary64 0x8000000000000000) (ms 0) = true
+#guard validDuration (decodeBinary64 1) = true -- smallest positive subnormal
+#guard validDuration (decodeBinary64 0x8000000000000001) = false
+#guard validDuration (decodeBinary64 0x7fefffffffffffff) = true -- maximum finite
+#guard ([0x7ff0000000000000, 0xfff0000000000000, 0x7ff8000000000001] :
+    List UInt64).all (fun bits => !validDuration (decodeBinary64 bits)) = true
+#guard checkSamples .hover (samplesFromBinary64
+    (List.replicate 20 0x4072bfffffffffff) 0x4072bfffffffffff 0x4072bfffffffffff) = true
+#guard checkSamples .hover (samplesFromBinary64
+    (List.replicate 20 0x4072c00000000000) 0x4072c00000000000 0x4072c00000000000) = false
+
+/- All original keys are distinct; a missing physical fixture cannot shrink this list. -/
+#guard originalInputs.length = 153
+#guard (originalInputs.map OriginalInput.key).eraseDups.length = 153
 
 /- Exact fractions just below the threshold pass without rounding. -/
 #guard below (.finite 599 2) 300 = true
@@ -63,8 +82,8 @@ private def uniform (n : Int) : Samples := ⟨List.replicate 20 (ms n), ms n, ms
 #guard checkSamples .hover
     ⟨List.replicate 20 (.finite 2 2), ms 1, ms 1⟩ = true
 
-/- Synthetic full accounting positive control; not an original-identity or
-execution witness, since finite positions carry neither source bytes nor events. -/
+/- Synthetic full accounting positive control; not an identity-authentication or
+execution witness: supplied identities carry neither source bytes nor events. -/
 #guard checkAccounting ⟨cells.map (fun c => (c, uniform 1)), ms 1⟩ = true
 
 /- Removing one required cell fails despite all remaining samples being valid. -/
@@ -75,7 +94,7 @@ execution witness, since finite positions carry neither source bytes nor events.
 
 /- A surplus cell cannot pass an otherwise complete record. -/
 #guard checkAccounting
-    ⟨((0, .hover), uniform 1) :: cells.map (fun c => (c, uniform 1)), ms 1⟩ = false
+    ⟨((firstInput, .hover), uniform 1) :: cells.map (fun c => (c, uniform 1)), ms 1⟩ = false
 
 /- Sorting and both nearest-rank indices matter on nonuniform reversed input. -/
 private def reversedSamples : List Duration :=
@@ -84,14 +103,25 @@ private def reversedSamples : List Duration :=
 #guard checkSamples .hover ⟨reversedSamples, ms 10, ms 18⟩ = false
 #guard checkSamples .hover ⟨reversedSamples, ms 9, ms 19⟩ = false
 
+/- A changed source digest or substituted key cannot pass a complete record. -/
+#guard checkAccounting
+    ⟨(({firstInput with sha256 := "00"}, .hover), uniform 1) ::
+      cells.tail.map (fun c => (c, uniform 1)), ms 1⟩ = false
+#guard checkAccounting
+    ⟨(({firstInput with key := "fixture-substitution.sol"}, .hover), uniform 1) ::
+      cells.tail.map (fun c => (c, uniform 1)), ms 1⟩ = false
+#guard checkAccounting
+    ⟨(({firstInput with revision := "another-revision"}, .hover), uniform 1) ::
+      cells.tail.map (fun c => (c, uniform 1)), ms 1⟩ = false
+
 /- An empty run is not an acceptance witness. -/
 #guard checkAccounting ⟨[], ms 0⟩ = false
 
 /- A measured subset cannot replace the original full denominator. -/
-#guard checkAccounting ⟨[((0, .hover), uniform 1)], ms 1⟩ = false
+#guard checkAccounting ⟨[((firstInput, .hover), uniform 1)], ms 1⟩ = false
 
 /- Duplicate cell records do not make a full run. -/
 #guard checkAccounting
-    ⟨List.replicate 1224 ((0, .hover), uniform 1), ms 1⟩ = false
+    ⟨List.replicate 1224 ((firstInput, .hover), uniform 1), ms 1⟩ = false
 
 end Solidity.Examples.Goals.EditorFeaturesProposal
