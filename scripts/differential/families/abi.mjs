@@ -4,7 +4,7 @@
  * admitted fragment. Event signature selectors are ordinary admitted data.
  */
 export const kinds = Object.freeze(['encode', 'packed', 'decode', 'self',
-  'tuple', 'selector', 'signature', 'call', 'event']);
+  'tuple', 'rawDecode', 'selector', 'signature', 'call', 'event']);
 const lengths = [0, 1, 2, 31, 32, 33, 63, 64, 65];
 
 export function generate(rng, size) {
@@ -68,6 +68,17 @@ export function generate(rng, size) {
   if (kind === 'packed') expression = 'keccak256(abi.encodePacked(v))';
   if (kind === 'decode') {
     setup.push(`${value.type}${location} decoded = abi.decode(abi.encode(v), (${value.type}));`);
+    expression = 'keccak256(abi.encode(decoded))';
+  }
+  if (kind === 'rawDecode') {
+    // Bounded hostile data: empty/truncated heads, bad bools/padding, and
+    // unaligned/overlapping dynamic offsets. Failures are real observations.
+    const raw = pick(['', '00'.repeat(31), '00'.repeat(31)+'02',
+      '00'.repeat(31)+'20', 'ff'.repeat(32), '00'.repeat(64),
+      '00'.repeat(31)+'21'+'00'.repeat(33)]);
+    const target = pick(['uint256', 'bool', 'bytes4', 'bytes', 'string', 'uint256[]']);
+    const memory = ['bytes','string','uint256[]'].includes(target) ? ' memory' : '';
+    setup.push(`${target}${memory} decoded = abi.decode(hex"${raw}", (${target}));`);
     expression = 'keccak256(abi.encode(decoded))';
   }
   if (kind === 'self') {

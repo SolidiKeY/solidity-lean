@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {generate,render,kinds} from './abi.mjs';
+import {seeded} from '../generate.mjs';
+import {compiler} from '../../evm-reference/generated.mjs';
+import {referenceCompiler} from '../../test-compiler.mjs';
+
+test('ABI family is deterministic, bounded, and covers its operation/shape matrix',()=>{
+  const left=seeded(1204), right=seeded(1204), operations=new Set(), shapes=new Set();
+  const seen=new Set();
+  for(let i=0;i<2000;i++) {
+    const a=generate(left,3), b=generate(right,3);
+    assert.deepEqual(a,b); assert.deepEqual(render(a),a);
+    assert.equal(a.family,'abi'); assert.equal(a.function,'run()'); assert.deepEqual(a.args,[]);
+    assert.match(a.program,/returns \(uint256\)/);
+    assert.doesNotMatch(a.program,/\b(assembly|gasleft|delegatecall|staticcall|emit)\b|msg\.(data|sig)/);
+    operations.add(a.kind); shapes.add(a.shape); seen.add(a.program);
+  }
+  assert.deepEqual([...operations].sort(),[...kinds].sort());
+  assert.equal(shapes.size,9); assert.ok(seen.size>1500);
+  for(const size of [0,-1,33,1.5,NaN]) assert.throws(()=>generate(seeded(0),size),/size/);
+});
+
+test('ABI templates compile across operation/shape combinations and size bounds',()=>{
+  const compile=compiler(referenceCompiler()), rng=seeded(4821), covered=new Set();
+  for(let i=0;i<1200;i++) {
+    const record=generate(rng,i%2 ? 1 : 32), key=record.kind+':'+record.shape;
+    if(covered.has(key)) continue;
+    const output=compile({language:'Solidity',sources:{'test.sol':{content:record.program}},
+      settings:{outputSelection:{'*':{'':['ast']}}}});
+    assert.deepEqual((output.errors??[]).filter(e=>e.severity==='error'),[],record.program);
+    covered.add(key);
+  }
+  assert.equal(covered.size,kinds.length*9);
+});
