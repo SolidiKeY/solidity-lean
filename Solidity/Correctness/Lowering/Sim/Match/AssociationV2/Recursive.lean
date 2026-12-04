@@ -268,6 +268,46 @@ theorem selection (outer : ElabScope) :
 
 end Candidate
 
+/-- Explicit empty child input; identifying it with actual caller lowering is
+still a separate obligation. All recursive scope and counter fields are retained. -/
+def emptyChildInput (C : Solidity.Contract) (alias : String) (outer : ElabScope)
+    (funs : List (Name × FunDecl)) (selfFrame : Bool) (start counter depth : Nat)
+    (below : Unit → Prog C [] []) : RecursiveFrameInput C [] :=
+  { alias, params := [], rets := [], raw := [], outer, funs, selfFrame,
+    locals := [], start, afterLowerCounter := counter, placementNames := [], depth, below }
+
+/-- Actual public callback and placement succeed for the empty child, including
+its cleared inner memo and exact final counter. This is not caller reachability. -/
+theorem empty_child_run (hk : Solidity.Goals.elabKernelTotal)
+    (C : Solidity.Contract) [FreshNames] (alias : String) (outer : ElabScope)
+    (funs : List (Name × FunDecl)) (selfFrame : Bool) (start counter depth : Nat)
+    (below : Unit → Prog C [] []) :
+    runRecursiveFrame (elabRec C ()).elabStmtsP
+      (emptyChildInput C alias outer funs selfFrame start counter depth below) =
+      .ok ⟨[], ([], counter), {}, ⟨[], Prog.nil⟩⟩ := by
+  apply (runRecursiveFrame_eq_ok_iff _ _ _).mpr
+  constructor
+  · change ((elabRec C ()).elabStmtsP []) _ ([], counter) {} = _
+    rw [(hk.1 C).1.1]
+    rfl
+  · rfl
+
+/-- The eager helper really checks the canonical child over `recBase`; caller
+locals and memo survive, while the counter comes from the child. No successful
+callback premise or claim that a public caller reaches this helper is needed. -/
+theorem empty_child_checked (hk : Solidity.Goals.elabKernelTotal)
+    (C : Solidity.Contract) [FreshNames] (alias : String) (outer sc : ElabScope)
+    (funs : List (Name × FunDecl)) (selfFrame : Bool) (start counter : Nat)
+    (locals : ECtx × Nat) (memo : CallMemo) :
+    let input := emptyChildInput C alias outer funs selfFrame start counter
+    checkFirstRecursiveFrame (elabRec C ()).elabStmtsP input sc locals memo =
+      .ok (((recursiveFrameThunk (elabRec C ()).elabStmtsP input,
+        ⟨[], ([], counter), {}, ⟨[], Prog.nil⟩⟩), (locals.1, counter)), memo) := by
+  dsimp only
+  apply (checkFirstRecursiveFrame_eq_ok_iff _ _ _ _ _ _ _ _ _).mpr
+  exact ⟨empty_child_run hk C alias outer funs selfFrame start counter
+    (recDepth - 1) (fun _ => Prog.recBase), rfl, rfl, rfl⟩
+
 variable (hk : Solidity.Goals.elabKernelTotal) (C : Solidity.Contract) [FreshNames]
 include hk
 
