@@ -1,4 +1,5 @@
-import Lean
+import Lean.Elab.Command
+import Lean.AddDecl
 import Std.Sync.Mutex
 
 /-! Opt-in U01 events, not admission or complete telemetry acceptance.
