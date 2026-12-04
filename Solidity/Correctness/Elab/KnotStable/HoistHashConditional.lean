@@ -381,28 +381,13 @@ theorem hashFuel_trace (k : DecodeKnot C)
     (statements : ∀ ss st memo, ∃ sites, DecodeTrace C k (fun K => S K ss) sc st memo sites) :
     ∃ sites, DecodeTrace C k
       (fun K => ElabHoist.hoistFuel C (R K) (S K) (F K) fuel e) sc st memo sites := by
-  induction fuel generalizing e st memo with
-  | zero => exact fallback e st memo
-  | succ n ih =>
-    simp only [ElabHoist.hoistFuel]
-    by_cases hs : ElabHoist.structural e = true
-    · simp only [hs, ↓reduceIte]
-      exact hashStructural_trace C k _ _ S e hs sc st memo ih statements
-    · simp only [hs]
-      exact fallback e st memo
+  exact decodeHoistFuel_trace C k R S F fuel e sc st memo fallback statements
 
 /-- The production structural/named closure has a trace for every input and complete state. -/
 theorem hashHoist_trace (k : DecodeKnot C) (e : RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     ∃ sites, DecodeTrace C k (fun K => (callBodyRec C K).hoist e) sc st memo sites := by
-  change ∃ sites, DecodeTrace C k (fun K => hoistWithCallbacks C _ _ _ e) sc st memo sites
-  unfold hoistWithCallbacks ElabHoist.namedStructural ElabHoist.hoistStructural
-  apply hashFuel_trace
-  · intro a current currentMemo
-    exact hashNamedClosure_trace C k _ _ a sc current currentMemo
-      (fun e st memo => ⟨[⟨.hoist e, sc, st, memo⟩], .call _ sc st memo⟩)
-  · intro ss current currentMemo
-    exact decodeStmts_trace C k sc ss current currentMemo
+  exact decodeActualHoist_trace C k e sc st memo
 
 /-- Exact production hoist agreement, with decreases only at sites reached in
 its full run. Structural and named closure are proved, not assumed stable. -/
@@ -413,9 +398,7 @@ theorem hashHoist_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
       WellFoundedRelation.rel (μ site.entry site.scope) level) :
     (callBodyRec C (ElabV2.cut μ level k)).hoist e sc st memo =
       (callBodyRec C k).hoist e sc st memo := by
-  obtain ⟨sites, trace⟩ := hashHoist_trace C k e sc st memo
-  exact (trace.cut_run μ level (fun site member =>
-    h_reached_decrease site ⟨sites, trace, member⟩)).symm
+  exact (decodeActualHoist_cut_run C μ level k e sc st memo h_reached_decrease).symm
 
 /-- The named structural arm requests only the reordered call, after all
 three guards pass. Its refusals need no decrease and retain the exact run. -/
