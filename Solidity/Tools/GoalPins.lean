@@ -380,29 +380,35 @@ theorem propResult_mono (env : Environment) (fuel : Nat) :
         all_goals try exact h
         case forallE name domain body info => exact ih larger body result hleSmall h
         case sort level => cases level <;> exact h
+private theorem bind_success_mono
+    {ε α β : Type} {x y : Except ε α}
+    {f g : α → Except ε β} {b : β}
+    (hx : ∀ a, x = .ok a → y = .ok a)
+    (hf : ∀ a, f a = .ok b → g a = .ok b)
+    (h : x.bind f = .ok b) : y.bind g = .ok b := by
+  cases x with
+  | error err => cases h
+  | ok a =>
+    have hy := hx a rfl
+    rw [hy]
+    exact hf a h
 theorem step_mono (env : Environment) (fuel larger : Nat) (task : Task)
     (result : Label × List Task) (hle : fuel ≤ larger)
     (h : step env fuel task = .ok result) : step env larger task = .ok result := by
   unfold step at h ⊢
-  dsimp only at h ⊢
-  generalize raw task.params task.locals.length (erase task.expression) = r at h ⊢
-  cases r with
-  | error err => cases h
-  | ok rawValue =>
-    dsimp only [bind, Except.bind] at h ⊢
-    generalize inferred env task = i at h ⊢
-    cases i with
-    | error err => cases h
-    | ok ty =>
-      dsimp only [bind, Except.bind] at h ⊢
-      cases hp : propResult env fuel ty with
-      | error err => rw [hp] at h; cases h
-      | ok family =>
-        have hpLarge : propResult env larger ty = .ok family :=
-          propResult_mono env fuel larger ty family hle hp
-        rw [hp] at h
-        rw [hpLarge]
-        exact h
+  refine bind_success_mono
+    (x := raw task.params task.locals.length (erase task.expression))
+    (y := raw task.params task.locals.length (erase task.expression))
+    (fun _ hx => hx) ?_ h
+  intro rawValue h
+  refine bind_success_mono
+    (x := inferred env task) (y := inferred env task)
+    (fun _ hx => hx) ?_ h
+  intro ty h
+  exact bind_success_mono
+    (x := propResult env fuel ty) (y := propResult env larger ty)
+    (fun family hp => propResult_mono env fuel larger ty family hle hp)
+    (fun _ hk => hk) h
 theorem collect_mono (f g : Task → Except Error Tree)
     (hm : ∀ task tree, f task = .ok tree → g task = .ok tree) :
     ∀ (tasks : List Task) (trees : List Tree), collect (tasks.map f) = .ok trees →
