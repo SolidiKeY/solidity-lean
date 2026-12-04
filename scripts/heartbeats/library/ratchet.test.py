@@ -18,6 +18,96 @@ ratchet = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ratchet)
 
 
+class SerialBuildTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.directory = Path(self.temp.name)
+        self.tools = mock.Mock(args=["-j1", "--plugin=fixture"])
+        self.tools.kept.return_value = {}
+        patch = mock.patch.object(ratchet, "Tools", return_value=self.tools)
+        self.plugin = patch.start()
+        self.addCleanup(patch.stop)
+        self.events = []
+        self.active = False
+
+    def invocation(self, kind, target, result):
+        self.assertFalse(self.active, "target subprocesses overlap")
+        self.active = True
+        self.events.append((kind, target))
+        self.active = False
+        return result
+
+    def run_build(self, instrumented, plain=(), targets=("First", "Second")):
+        instrumented = iter(instrumented)
+        plain = iter(plain)
+        def lake(args, env):
+            self.assertEqual(args[-2], "build")
+            self.assertEqual(env["HEARTBEATS_DIR"], str(self.directory / "records"))
+            return self.invocation("instrumented", args[-1], next(instrumented))
+        def call(args, **kwargs):
+            self.assertEqual(args[:2], ["lake", "build"])
+            self.assertEqual(len(args), 3)
+            return self.invocation("plain", args[-1], next(plain))
+        with mock.patch.object(ratchet, "lake", side_effect=lake), \
+             mock.patch.object(ratchet.subprocess, "call", side_effect=call):
+            return ratchet.build(self.directory, targets)
+
+    def test_multi_target_success_and_manifest(self):
+        self.assertEqual(self.run_build([(0, []), (0, [])]), 0)
+        self.assertEqual(self.events, [("instrumented", "First"), ("instrumented", "Second")])
+        self.assertEqual((self.directory / "targets").read_text(), "First\nSecond\n")
+
+    def test_plugin_initialization_failure_builds_every_target(self):
+        self.plugin.side_effect = OSError("plugin unavailable")
+        self.assertEqual(self.run_build([], [7, 0]), 7)
+        self.assertEqual(self.events, [("plain", "First"), ("plain", "Second")])
+        self.assertEqual((self.directory / "targets").read_text(), "First\nSecond\n")
+
+    def test_recognized_failed_module_fallback(self):
+        self.assertEqual(self.run_build([(1, ["Dependency"]), (0, []), (0, [])], [0]), 0)
+        self.assertEqual(self.events, [("instrumented", "First"), ("plain", "Dependency"),
+                                      ("instrumented", "First"), ("instrumented", "Second")])
+        self.assertEqual((self.directory / "plain").read_text(), "Dependency\n")
+
+    def test_unrecognized_failure_final_plain_retry(self):
+        self.assertEqual(self.run_build([(1, []), (0, [])], [0]), 0)
+        self.assertEqual(self.events, [("instrumented", "First"), ("plain", "First"),
+                                      ("instrumented", "Second")])
+
+    def test_retry_failure_not_masked_by_later_success(self):
+        self.assertEqual(self.run_build([(1, []), (0, [])], [9]), 9)
+        self.tools.kept.assert_not_called()
+
+    def test_failed_module_fallback_and_retry_failures(self):
+        self.assertEqual(self.run_build([(1, ["A", "B"]), (0, [])], [8, 0, 6]), 6)
+        self.assertEqual(self.events, [("instrumented", "First"), ("plain", "A"),
+                                      ("plain", "B"), ("plain", "First"),
+                                      ("instrumented", "Second")])
+
+    def test_repeated_failed_module_uses_final_retry(self):
+        self.assertEqual(self.run_build([(1, ["A"]), (1, ["A"]), (0, [])], [0, 5]), 5)
+
+    def test_records_accumulate_and_failed_records_are_removed(self):
+        records = self.directory / "records"
+        records.mkdir()
+        (records / "Stale.tsv").write_text("stale")
+        def lake(args, env):
+            target = args[-1]
+            self.assertFalse((records / "Stale.tsv").exists())
+            if target == "Second":
+                self.assertEqual((records / "First.tsv").read_text(), "first")
+            (records / f"{target}.tsv").write_text(target.lower())
+            return 0, []
+        kept = self.directory / "cached.tsv"
+        self.tools.kept.return_value = {"First": kept}
+        with mock.patch.object(ratchet, "lake", side_effect=lake):
+            self.assertEqual(ratchet.build(self.directory, ["First", "Second"]), 0)
+        self.tools.kept.assert_called_once_with(["First", "Second"])
+        self.assertEqual(kept.read_text(), "first")
+        self.assertEqual((records / "Second.tsv").read_text(), "second")
+
+
 class ProtectedHeartbeatTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
