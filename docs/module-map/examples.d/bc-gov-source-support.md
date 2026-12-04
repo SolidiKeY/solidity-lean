@@ -35,3 +35,47 @@ The target in `Goals/BenchmarkCorpus.lean` requires its own approved statement;
 this documentation fragment neither supplies nor weakens that statement.
 Project/review cards 2036/2045 remain open. No interface freeze, semantic change,
 new exclusion or discharge of any existing obligation follows from this map.
+
+#### Retained producer boundaries and approval dependencies
+
+The H1735 inventory identified above is the historical November 27 inventory,
+not a current lease or assignment record. H1735/H1944 registered prerequisites;
+H2529 released this documentation step. Its old pending `plan-edit` action and
+old governance lease must not be replayed as current instructions. H3307 assigns
+only this fragment; H6446 permits exact existing-generator output. No goal-module
+edit is assigned here. Registration alone supplies no coverage or completion
+credit for the original contracts.
+
+| Retained boundary | Existing producer paths requiring owner review | Required interface/approval boundary before implementation |
+| --- | --- | --- |
+| Original admission and termination/transfer | `Source/Resolve.lean`; `Syntax/Raw.lean`; `Syntax/Grammar.lean`; `Syntax/Scoped.lean`; `Syntax/Elab/Stmt.lean`; `Semantics/Run.lean` | Separate Source, syntax/elaboration, execution and corresponding calculus ownership must be made disjoint by the scheduler. Preserve the Source selfdestruct exclusion and H16/H22; review any proposed admission change and its complete termination/transfer observations before approval. A Yul outcome tag is insufficient. |
+| Original payloads, foreign interfaces and APIs | `Syntax/Grammar.lean`; `Syntax/Elab/Stmt.lean`; `Semantics/Run.lean`, with Source admission reviewed by its single writer | Review the complete payload path and actual callee association, including arbitrary calldata and inherited APIs. Existing typed ExtCall, empty-calldata value calls and active-contract function lookup are not proof of foreign-interface support. No replacement interface is approved. |
+| Snapshot/index/Boolean/payment model leaves | `Examples/Benchmark/Governance/Multisig.lean`; `Examples/Benchmark/Governance/EnglishAuction.lean`, with corresponding calculus/closer producers to be identified by their owners | Reuse existing generic interfaces and preserve full specifications, old-state snapshots, aliasing, recipient and failure-credit observations. The historical inventory identifies no exact disjoint calculus/closer file assignment; this map must not invent one. |
+
+These rows overlap deliberately as dependency references, not proposed concurrent
+write scopes. No current owner identity, child ID, published API or live
+implementation writer is inferred from historical metadata. The native scheduler
+must provide exact disjoint assignments and reviewed interface deliveries before
+implementation; factory/decide retains administrative responsibility. Semantic
+changes and exclusions still require explicit approval under H117. Frozen consumer
+prompts, goals, scopes and leases are unchanged.
+
+#### Retained model-obligation ledger
+
+All five obligations from the historical inventory remain intact. The status
+column describes the existing model declarations, not original-source execution,
+compiler correctness, assembled bytes or external EVM validation.
+
+| Obligation | Observation that must be preserved | Existing model declaration |
+| --- | --- | --- |
+| Multisig.submit | Fresh-ID mapping initialization at the old transaction count | `submit_obligation` remains UNKNOWN. |
+| Multisig.confirm | Old/new Boolean flag, owner disjunction and old count | `confirm_obligation` remains UNKNOWN. |
+| EnglishAuction.bid | Snapshot-dependent old-bidder refund key | `spec_bid` is already a theorem; the historical pending status is not current. |
+| EnglishAuction.withdraw | Payment/oldNet and failure-credit restoration | `spec_withdraw` is already a theorem; retain its full specification. |
+| EnglishAuction.auctionEnd | Symbolic recipient and oldNet | `spec_auctionEnd` is already a theorem; retain its full specification. |
+
+The complete original-source support verdict for every family above remains
+UNKNOWN. Neither these existing model theorems nor the historical count of
+accepted model declarations discharges complete-original admission and execution.
+Retain originals, their full import closure, explicit declarations and inherited
+or generated obligations; flattened or reduced fixtures cannot replace them.
