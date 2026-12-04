@@ -302,7 +302,7 @@ example (G : Glob environment) (program : Program lookupProgram) plan
 
 /-- The same inhabited lookup program fixes the extracted child's complete
 entry state and predecessor fuel, retaining the original receipt. -/
-example (G : Glob environment) (program : Program lookupProgram) plan
+theorem inhabited_named_refusal_child (G : Glob environment) (program : Program lookupProgram) plan
     (n path calls) (before : State environment []) receipt
     (refused : (Config.of (n+1) (.dispatch frame path calls
       (boolInput {G with prog := lookupProgram} declaration)) before).Refused
