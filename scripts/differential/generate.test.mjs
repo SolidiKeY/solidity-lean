@@ -59,13 +59,14 @@ test('shrinking revisits deletions made possible by literal reduction', async ()
 });
 test('literal reductions strictly decrease magnitude and preserve type tokens', () => {
   assert.deepEqual(literalReductions('0'), []);
-  assert.deepEqual(literalReductions('-1'), ['0']);
-  assert.deepEqual(literalReductions('-8'), ['0', '1', '-1', '-4']);
+  assert.deepEqual(literalReductions('-1'), ['0', '1']);
+  assert.deepEqual(literalReductions('-8'), ['0', '1', '-1', '-4', '8']);
+  assert.deepEqual(literalReductions('12'), ['0', '1', '-1', '6', '8']);
 });
 
 test('integer reductions strictly decrease magnitude and terminate at zero', () => {
   assert.deepEqual(literalReductions('0'), []);
-  assert.deepEqual(literalReductions('-8'), ['0', '1', '-1', '-4']);
+  assert.deepEqual(literalReductions('-8'), ['0', '1', '-1', '-4', '8']);
   assert.deepEqual(literalReductions('1'), ['0']);
 });
 test('reducer reaches a joint fixed point without accepting blocked candidates', async () => {
@@ -182,4 +183,35 @@ test('minimization rejects blocked candidates and can delete an entire body', as
   assert.equal(empty.record.a, '0');
   assert.equal(empty.record.b, '0');
   await assert.rejects(minimize(record, async () => ({status:'agree'}), render), /reproduced/);
+});
+
+import {narrowings} from './families/arithmetic.mjs';
+test('shrinking finds a power-of-two threshold, drops sign and unchecked, and narrows the type', async () => {
+  const record = render({family:'arithmetic', type:'int184', width:184, signed:true, unchecked:true,
+    a:'-628760231095862624931747039700223571999', b:'77',
+    statements:['a = a ** uint8(2);', 'a = int184(uint184(a));', 'a = (a < b) ? int184(1) : int184(0);']});
+  let calls = 0;
+  const oracle = async r => { calls++;
+    const m = BigInt(r.a) < 0n ? -BigInt(r.a) : BigInt(r.a);
+    if (m >= 1n << BigInt(r.width - 1)) return {status:'invalid'};
+    return {status:r.statements.some(s => s.includes('** uint8(2)')) && m >= 1n << 128n ? 'mismatch' : 'agree'}; };
+  const reduced = await minimize(record, oracle, render, {narrowings});
+  assert.equal(reduced.complete, true);
+  assert.equal(reduced.record.a, String(1n << 128n));
+  assert.equal(reduced.record.b, '0');
+  assert.equal(reduced.record.unchecked, false);
+  assert.equal(reduced.record.type, 'int136');
+  assert.deepEqual(reduced.record.statements, ['a = a ** uint8(2);']);
+  assert.equal(reduced.record.program, render(reduced.record).program);
+  assert.ok(calls < 120, `oracle calls: ${calls}`);
+  assert.deepEqual((await minimize(reduced.record, oracle, render, {narrowings})).record, reduced.record);
+});
+test('narrowing retypes the operand casts only, smallest width first', () => {
+  const spec = render({family:'arithmetic', type:'uint24', width:24, signed:false, unchecked:false, a:'1', b:'2',
+    statements:['a = a << uint24(3);', 'a = uint24(int24(a));', 'a = (a == b) ? uint24(1) : uint24(0);', 'a = uint24(uint64(a));']});
+  const [first, second, ...rest] = narrowings(spec);
+  assert.equal(rest.length, 0);
+  assert.equal(first.type, 'uint8'); assert.equal(second.width, 16);
+  assert.deepEqual(first.statements, ['a = a << uint24(3);', 'a = uint8(int8(a));', 'a = (a == b) ? uint8(1) : uint8(0);', 'a = uint8(uint64(a));']);
+  assert.match(render(second).program, /returns \(uint16\) \{ uint16 a = uint16\(1\);/);
 });

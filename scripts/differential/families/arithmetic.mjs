@@ -40,3 +40,14 @@ export function render(spec) {
   const program = `pragma solidity 0.8.38; contract Generated { function run() external pure returns (${type}) { ${type} a = ${type}(${a}); ${type} b = ${type}(${b}); ${unchecked ? `unchecked { ${body} }` : body} return a; } }`;
   return {...spec, program, function:'run()', args:[]};
 }
+/** Shrinking candidates: the same program over each narrower operand type,
+ * smallest first. Shift and exponent operand casts keep their own types; an
+ * initializer that no longer fits is rejected by solc, never by this module. */
+export function narrowings(spec) {
+  const own = new RegExp(`(?<!(?:<<|>>|\\*\\*) )\\b(u?int)${spec.width}\\b`, 'g');
+  const out = [];
+  for (let width = 8; width < spec.width; width += 8) out.push({...spec, width,
+    type:`${spec.signed ? 'int' : 'uint'}${width}`,
+    statements:spec.statements.map(s => s.replace(own, `$1${width}`))});
+  return out;
+}

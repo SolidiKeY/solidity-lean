@@ -27,18 +27,24 @@ export function* generate(seed, count, {family = 'arithmetic', size = 3} = {}) {
 
 /** Deterministic reductions over the family's structured program. Type widths
  * are not literals: only initializer values and explicit numeric expressions
- * are reduced. Each accepted step must strictly lower this finite measure. */
+ * are reduced. Each candidate is strictly smaller in the order (magnitude,
+ * negative): zero, units, half, lowest set bit cleared, then the sign dropped. */
+const abs = n => n < 0n ? -n : n;
 export function literalReductions(value) {
-  const n = BigInt(value), magnitude = n < 0n ? -n : n;
-  return [...new Set([0n, 1n, -1n, n / 2n])]
-    .filter(v => (v < 0n ? -v : v) < magnitude).map(String);
+  const n = BigInt(value), magnitude = abs(n), low = magnitude & -magnitude;
+  return [...new Set([0n, 1n, -1n, n / 2n, n < 0n ? n + low : n - low, magnitude])]
+    .filter(v => abs(v) < magnitude || (abs(v) === magnitude && v > n)).map(String);
 }
 
 /** Delta-debug statements, then literals, to a fixed point. Minimal means
- * 1-minimal under statement deletion and literalReductions, not globally
- * shortest or necessarily cause-preserving. The oracle must rerun both sides;
- * refusal, timeout and compile/import failure must never return mismatch. */
-export async function minimize(record, evaluate, render) {
+ * 1-minimal under statement deletion, literalReductions and, when the family
+ * supplies them, removal of the unchecked block and narrowing of the operand
+ * type; not globally shortest or necessarily cause-preserving. Binary searches
+ * over shifts and cleared low bits only accelerate the literal descent: every
+ * accepted program is a mismatch the oracle reproduced. The oracle must rerun
+ * both sides; refusal, timeout and compile/import failure must never return
+ * mismatch. `options.narrowings(spec)` lists retyped specs, smallest first. */
+export async function minimize(record, evaluate, render, {narrowings} = {}) {
   let best = render(record), observation = await evaluate(best), attempts = 1;
   let unresolved = 0;
   if (observation.status !== 'mismatch') throw Error('shrinking requires a reproduced mismatch');
@@ -50,6 +56,33 @@ export async function minimize(record, evaluate, render) {
     if (actual.status !== 'mismatch') return false;
     best = candidate; observation = actual; return true;
   }
+  /** `read(spec)` is the literal's text (undefined once it is gone);
+   * `write(spec, text)` is the re-rendered spec carrying the new literal. */
+  async function reduceLiteral(read, write) {
+    let any = false;
+    const start = read(best);
+    if (start === undefined) return false;
+    const negative = BigInt(start) < 0n;
+    for (const shape of [(m, k) => m >> k, (m, k) => (m >> k) << k]) {
+      const magnitude = abs(BigInt(read(best)));
+      let lo = 0, hi = magnitude.toString(2).length + 1;
+      while (magnitude > 3n && hi - lo > 1) {
+        const mid = (lo + hi) >> 1, value = shape(magnitude, BigInt(mid));
+        if (value === abs(BigInt(read(best)))) lo = mid;
+        else if (await accept(write(best, String(negative ? -value : value)))) { lo = mid; any = true; }
+        else hi = mid;
+      }
+    }
+    for (let stepped = true; stepped;) {
+      stepped = false;
+      for (const value of literalReductions(read(best)))
+        if (await accept(write(best, value))) { stepped = any = true; break; }
+    }
+    return any;
+  }
+  // Generated expression literals occur directly inside cast parentheses.
+  // Matching does not touch int8/uint256 type tokens or statement structure.
+  const literals = statement => [...statement.matchAll(/\((-?\d+)\)/g)];
   let changed;
   do {
     changed = false;
@@ -71,26 +104,23 @@ export async function minimize(record, evaluate, render) {
       if (granularity >= length) break;
       granularity = Math.min(length, granularity * 2);
     }
-    for (const field of ['a', 'b']) {
-      for (const value of literalReductions(best[field])) {
-        if (await accept(render({...best, [field]:value}))) { changed = true; break; }
-      }
-    }
+    if (best.unchecked && await accept(render({...best, unchecked:false}))) changed = true;
+    for (const field of ['a', 'b'])
+      if (await reduceLiteral(spec => spec[field], (spec, value) => render({...spec, [field]:value}))) changed = true;
     for (let i = 0; i < best.statements.length; i++) {
-      // Generated expression literals occur directly inside cast parentheses.
-      // Matching does not touch int8/uint256 type tokens or statement structure.
-      const matches = [...best.statements[i].matchAll(/\((-?\d+)\)/g)];
-      let reduced = false;
-      for (const match of matches) {
-        for (const value of literalReductions(match[1])) {
-          const statements = [...best.statements], s = statements[i];
+      for (let j = 0; j < literals(best.statements[i]).length; j++) {
+        const write = (spec, value) => {
+          const statements = [...spec.statements], s = statements[i], match = literals(s)[j];
           statements[i] = s.slice(0, match.index + 1) + value + s.slice(match.index + 1 + match[1].length);
-          if (await accept(render({...best, statements}))) { changed = reduced = true; break; }
-        }
-        if (reduced) break;
+          return render({...spec, statements});
+        };
+        if (await reduceLiteral(spec => literals(spec.statements[i] ?? '')[j]?.[1], write)) changed = true;
       }
     }
+    for (const candidate of narrowings ? narrowings(best) : [])
+      if (await accept(render(candidate))) { changed = true; break; }
   } while (changed);
   return {record:best, observation, attempts, complete:unresolved === 0, unresolved,
-    minimality:unresolved ? 'incomplete: unresolved reductions in final pass' :'fixed point: statement deletion and strictly smaller literal reductions; any mismatch cause'};
+    minimality:unresolved ? 'incomplete: unresolved reductions in final pass' :
+      'fixed point: statement deletion, unchecked removal, strictly smaller literal reductions and narrower operand types; any mismatch cause'};
 }
