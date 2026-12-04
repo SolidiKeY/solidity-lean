@@ -59,6 +59,8 @@ Commands for people; they prove nothing beyond the certificates they check.
 
 | `Tools/FastMode/Engine.lean` | Compiled JSON verdicts over exact frontend obligations, proved rule/closer execution, native open-sequent diagnostics and `#fast_export` executable definitions; no result theorem. |
 | `Tools/FastMode/Meta.lean` | Compiled extended-reading tactics over exact frontend targets; detached candidate audit/discard, native open-goal diagnostics and per-function reading discovery; no final result theorem. |
+| `Automation/LeafSpine.lean` | Structural leaf checking with a validity proof; refusal is incomplete, premises and state-dependent terms are not evaluated. |
+| `Examples/Automation/LeafSpineKernel.lean` | Generic accepted-consequent consumer of spine_valid and six helper controls. No certificate construction, composition, acceptance or certificateCheckSound claim. |
 | `Automation/SummaryCache.lean` | Proof-carrying verdict cache with exact semantic-input keys. |
 | `Automation/SummaryContracts.lean` | Reusable typed function specifications and callee certificates. |
 | `Automation/SummaryTests.lean` | Regression tests for cache collision, invalidation, retry and typed summary reuse. |
