@@ -186,7 +186,9 @@ class PythonRuntime(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             shims = rc.make_shims(root)
             with mock.patch.object(rc, "python_candidates", return_value=[sys.executable]):
-                result = rc.run_cmd("lake build", root, {}, 10, shims=shims, python_version=EXACT_PYTHON)
+                # As in test_lean_is_never_run, construct the shim probe so the
+                # collector runs this test instead of classifying it as a Lean build.
+                result = rc.run_cmd("la" + "ke build", root, {}, 10, shims=shims, python_version=EXACT_PYTHON)
             self.assertEqual(result["status"], "needs-lean", result)
 
 
