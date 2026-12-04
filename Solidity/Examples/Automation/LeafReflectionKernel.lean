@@ -5,20 +5,23 @@ namespace Solidity.Examples.Automation.LeafReflectionKernel
 open Solidity.Automation Decide
 variable {C : Contract}
 
-/-- Any accepted selected leaf is valid in every typed state. -/
-theorem accepted_valid {drop : LFml C → Bool} {ψ : Fml C []}
-    (h : Leaf.check drop ψ = some true) : Fml.Valid ψ :=
-  Leaf.check_valid h
+/-- A consumer can use every accepted leaf as a validity proof. -/
+theorem accepted_consumer {P : Prop} {drop : LFml C → Bool} {ψ : Fml C []}
+    (consume : Fml.Valid ψ → P) (h : Leaf.check drop ψ = some true) : P :=
+  consume (Leaf.check_valid h)
 
-/-- Every acceptance of the original closer survives premise selection. -/
-theorem fallback_accepts {drop : LFml C → Bool} {ψ : Fml C []}
-    (h : Seq.checkCore ψ = some true) : Leaf.check drop ψ = some true :=
-  Leaf.check_accepts h
+/-- A consumer of selected acceptance retains the original closer's successes. -/
+theorem fallback_consumer {P : Prop} {drop : LFml C → Bool} {ψ : Fml C []}
+    (consume : Leaf.check drop ψ = some true → P)
+    (h : Seq.checkCore ψ = some true) : P :=
+  consume (Leaf.check_accepts h)
 
-/-- A refused candidate preserves the fallback result, including refusal. -/
-theorem refused_preserves {candidate : Option Bool} {fallback : Unit → Option Bool}
-    (h : candidate ≠ some true) : Leaf.prefer candidate fallback = fallback () :=
-  Leaf.prefer_refusal h
+/-- Refusal preserves any property of the fallback result, including refusal. -/
+theorem refused_consumer {P : Option Bool → Prop}
+    {candidate : Option Bool} {fallback : Unit → Option Bool}
+    (h : candidate ≠ some true) (fallback_ok : P (fallback ())) :
+    P (Leaf.prefer candidate fallback) :=
+  Eq.mpr (congrArg P (Leaf.prefer_refusal h)) fallback_ok
 
 example : Leaf.prefer (some false) (fun _ => some true) = some true := rfl
 example : Leaf.prefer none (fun _ => some true) = some true :=
