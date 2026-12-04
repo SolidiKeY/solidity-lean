@@ -1333,14 +1333,14 @@ private abbrev Fed (env : Environment) (fuel : Nat) (task : Task)
                   have qn := counted_bytes amount tree head ht hh
                   have qf := child.property tree head ht hh
                   have qr := rest.property tailTrees tail hr htail
-                  have hlen : n = head.length := by simpa [ha] using qn
-                  have hafter : after = head.foldl push before := by simpa [hf] using qf
+                  have hlen : n = head.length := Option.some.inj (Except.ok.inj (ha.symm.trans qn))
+                  have hafter : after = head.foldl push before := Except.ok.inj (hf.symm.trans qf)
                   simpa [he, hafter, before, hlen, List.foldl_append] using qr⟩
         let output ← children tasks start
         return ⟨output.val, by
           intro tree bs hd hb
           obtain ⟨trees, head, tail, hc, hh, ht, he⟩ := node_success hs hd hb
-          have same : head = header := by simpa [hl] using hh.symm
+          have same : head = header := Option.some.inj (hh.symm.trans hl)
           subst head
           simpa [he, start, List.foldl_append] using output.property trees tail hc ht⟩
 -- Root labels contain Canonicals too: return only lengths/state across body count.
