@@ -107,12 +107,9 @@ theorem knotF_block_cut_agree_at (μ : Call → ElabScope → α) (level : α)
     knotF C k (.stmt (.block ss)) sc st memo =
       knotF C (cut μ level k) (.stmt (.block ss)) sc st memo := by
   rw [knotF_block C k ss sc st memo, knotF_block C (cut μ level k) ss sc st memo]
-  have blocks := block_cut_agree_at C μ level k {sc with top := false} st memo ss decrease
-  change (do let ((P, s), n) ← (callBodyRec C k).elabStmtsP ss {sc with top := false} st memo
-             pure ((P, (st.1, s.2)), n)) =
-    (do let ((P, s), n) ← (callBodyRec C (cut μ level k)).elabStmtsP ss {sc with top := false} st memo
-        pure ((P, (st.1, s.2)), n))
-  rw [blocks]
+  exact congrArg (fun result : Except String ((SProg C × (ECtx × Nat)) × CallMemo) =>
+    result.map fun ((P, state), store) => ((P, (st.1, state.2)), store))
+    (block_cut_agree_at C μ level k {sc with top := false} st memo ss decrease)
 /-- Slice preludes use only the opening output and the complete state it actually returns. -/
 theorem sliceDecodePrefix_cut_agree_at (μ : Call → ElabScope → α) (level : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
