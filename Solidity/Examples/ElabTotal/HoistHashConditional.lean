@@ -457,7 +457,7 @@ example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
   have hb : synthM C (.bool false) = (do
       let Γ ← nctx
       pure ⟨Γ, TExpr.val .bool (.simple (.bool false))⟩) := by
-    simp only [synthM, synth, pure_bind]
+    simp only [synthM, synth]
     rfl
   change (synthM C (.bool false) sc (st.1, st.2 + 3 + 5) memo >>= _) = _
   rw [hb]
