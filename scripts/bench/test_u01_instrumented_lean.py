@@ -251,7 +251,6 @@ class BuildLifecycle(unittest.TestCase):
 
 class GeneratedCO2(unittest.TestCase):
     def fixture(self, root):
-        import shlex
         stage=root/'build/stage1';stage.mkdir(parents=True)
         tools=root/'tools';tools.mkdir()
         for name in ('cc','c++','lean'):(tools/name).write_text(name)
