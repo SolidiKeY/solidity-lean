@@ -135,9 +135,9 @@ private def pure_receipt {β γ : Type} (k : DecodeKnot C)
 
 /- H6168: walk production syntax to construct one transparent data receipt.
 Trace is only its soundness proof; no existential choice supplies site data. -/
-syntax "try_arm_receipt_step" : tactic
+syntax (name := tryArmReceiptStep) "try_arm_receipt_step" : tactic
 open Lean Meta Elab Tactic in
-elab_rules : tactic | `(tactic| try_arm_receipt_step) => withMainContext do
+@[tactic tryArmReceiptStep] def evalTryArmReceiptStep : Tactic := fun _ => withMainContext do
   let t ← instantiateMVars (← (← getMainGoal).getType)
   unless t.isAppOf ``Subtype do throwError "expected production receipt"
   let body := t.appArg!.bindingBody!
