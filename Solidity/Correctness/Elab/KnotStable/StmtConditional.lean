@@ -3,11 +3,9 @@ import Solidity.Correctness.Elab.StmtClosureCongruence
 import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.StmtCongruence
 import Solidity.Correctness.Elab.AbiDecodeCongruence
-
 /-! Cut transport for actual preprocessing outputs, without stability or concrete ranks.
 No decrease is requested for arbitrary `StmtPSite.hoistStmt` or `.decode` inputs. -/
 namespace Solidity.ElabAgree.StmtConditional
-
 open Semantics ElabV2
 variable (C : Contract) [FreshNames]
 /-- The production final field satisfies its closed direct-recursion equation. -/
@@ -15,6 +13,12 @@ theorem statementFinal_eq (k : Knot Call (Call.Res C)) (s : RawStmt) :
     (callBodyRec C k).elabStmt1 s = elabStmt1With C (callBodyRec C k) s := by
   dsimp only [callBodyRec, elabRecWithCallbacks, elabRecWithProducers]
   conv => lhs; rw [elabStmt1ClosedWith_eq]
+/-- The production preparation field uses the same hoisting body as the callback record. -/
+theorem statementPrepare_eq (k : Knot Call (Call.Res C)) (s : RawStmt) :
+    (callBodyRec C k).hoistStmt s = hoistStmtWith C (callBodyRec C k) s := by
+  dsimp only [callBodyRec, elabRecWithProducers, elabRecWithCallbacks]
+  unfold hoistStmtWith
+  rfl
 /-- Final non-call assignments execute independently of every callback record field. -/
 theorem nonCall_assign_independent (rc rc' : ElabRec C) (lhs rhs : RawExpr)
     (notCall : (rhs matches .call ..) = false) :
@@ -36,7 +40,6 @@ theorem literalTarget_refusal (k : Knot Call (Call.Res C)) (s : RawStmt)
     knotF C k (.stmt s) sc st memo =
       .error "an inline array literal is not an assignment or delete target" := by
   cases target <;> rfl
-
 omit [FreshNames] in
 /-- Compose at the actual returned states, retaining success equations and exact refusals. -/
 theorem bind_agree_at {β γ : Type} (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
@@ -51,7 +54,6 @@ theorem bind_agree_at {β γ : Type} (sc : ElabScope) (st : ECtx × Nat) (memo :
   cases run : x sc st memo with
   | error err => rfl
   | ok v => rcases v with ⟨⟨a, mid⟩, mm⟩; exact continuation a mid mm run
-
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
 /-- Actual literal-target refusals agree without admitting any callback. -/
@@ -61,7 +63,6 @@ theorem literalTarget_cut_agree (μ : Call → ElabScope → α) (level : α)
     knotF C k (.stmt s) sc st memo = knotF C (cut μ level k) (.stmt s) sc st memo := by
   rw [literalTarget_refusal C k s target sc st memo,
     literalTarget_refusal C (cut μ level k) s target sc st memo]
-
 omit [FreshNames] in
 /-- A strict callback decrease removes its cut at every complete initial state. -/
 theorem callback_cut_agree (μ : Call → ElabScope → α) (a : α)
@@ -109,7 +110,6 @@ theorem knotF_block_cut_agree_at (μ : Call → ElabScope → α) (level : α)
     (do let ((P, s), n) ← (callBodyRec C (cut μ level k)).elabStmtsP ss {sc with top := false} st memo
         pure ((P, (st.1, s.2)), n))
   rw [blocks]
-
 /-- Slice preludes use only the opening output and the complete state it actually returns. -/
 theorem sliceDecodePrefix_cut_agree_at (μ : Call → ElabScope → α) (level : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
@@ -127,7 +127,6 @@ theorem sliceDecodePrefix_cut_agree_at (μ : Call → ElabScope → α) (level :
     (block_cut_agree_at C μ level k sc mid mm pre (slicePreludeDecrease (v, pre) mid mm opened))
   intro P final fm ran
   rfl
-
 /-- The selected push arm reaches only the list and full state produced by its actual guards. -/
 theorem uncheckedPush_cut_agree_at (μ : Call → ElabScope → α) (level : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
@@ -139,7 +138,6 @@ theorem uncheckedPush_cut_agree_at (μ : Call → ElabScope → α) (level : α)
   apply bind_agree_at sc st memo _ _ _ _ rfl
   intro ss mid mm produced
   exact block_cut_agree_at C μ level k sc mid mm ss (pushDecrease ss mid mm produced)
-
 /-- Short-circuit cuts retain guarded states; left agreement is an internal structural IH. -/
 theorem shortCircuit_cut_agree (μ : Call → ElabScope → α) (level : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
@@ -185,7 +183,6 @@ theorem shortCircuit_cut_agree (μ : Call → ElabScope → α) (level : α)
     apply bind_agree_at sc final fm _ _ _ _ (block_cut_agree_at C μ level k sc final fm _
       (shortCircuitStatementDecrease captured mid mm leftRun effects fresh final fm freshRun))
     intro Q next nm bodyRun; rfl
-
 /-- At one complete initial state, reached tuple callbacks retain capture/target runs. -/
 theorem tupleDecode_cut_agree_at (μ : Call → ElabScope → α) (a : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
@@ -231,7 +228,6 @@ theorem tupleDecode_cut_agree_at (μ : Call → ElabScope → α) (a : α)
   apply bind_agree_at sc mid mm _ _ _ _ rfl
   intro rest final fm produced
   exact block_cut_agree_at C μ a k sc final fm _ (tuplePayloadDecrease v mid mm captured rest final fm produced builtin)
-
 local macro "scoped_prefix " c:term " at " s:term " using " h:term : tactic =>
   `(tactic| (have hmap {m : Type → Type} [Monad m] (f : RawExpr → m RawExpr) :
                 RawStmt.mapExprsM f $s = pure $s := rfl
@@ -240,12 +236,10 @@ local macro "scoped_prefix " c:term " at " s:term " using " h:term : tactic =>
              intro st memo
              simp [hmap, hbytes, lift_pure, elabStmtPWith, RawStmt.exprs, ($h)]
              rfl))
-
 private theorem unchecked_entry (rc : ElabRec C) (ss : List RawStmt) (sc : ElabScope)
     (hh : rc.hoistStmt (.unchecked ss) = pure ([], .unchecked ss)) :
     Agree sc (elabStmtPWith C rc (.unchecked ss)) (rc.elabStmt1 (.unchecked ss)) := by
   scoped_prefix C at (.unchecked ss) using hh
-
 /-- The actual unchecked entry factors through successful lowering and its branch reader. -/
 theorem knotF_unchecked (j : Knot Call (Call.Res C)) (ss : List RawStmt)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :

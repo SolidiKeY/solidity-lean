@@ -170,4 +170,10 @@ example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res
   have block : (callBodyRec C k).elabStmtsP = elabStmtsPWith C (fun t => k (.stmt t)) := rfl
   finish_run [opened, block, ran]
 
+/-- Preparation preserves a block and its complete state without executing its statements. -/
+example (k : Knot Call (Call.Res C)) (ss : List RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (callBodyRec C k).hoistStmt (.block ss) sc st memo = .ok ((([], .block ss), st), memo) := by
+  rw [statementPrepare_eq C k (.block ss)]
+  rfl
 end Solidity.Examples.ElabTotalStmtConditional
