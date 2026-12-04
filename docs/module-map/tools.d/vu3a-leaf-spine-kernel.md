@@ -1,2 +1,2 @@
-|  | Checked structural leaf helper: accepted truth, literal-true Boolean equalities, conjunctions, implications with accepted conclusions and universal closures are valid. Refusal is incomplete and does not prove invalidity; premises and state-dependent terms are not evaluated. |
-|  | Generic accepted-consequent consumer of  and six helper controls. No certificate construction, composition, acceptance or  claim. |
+| `Automation/LeafSpine.lean` | Structural leaf checking with a validity proof; refusal is incomplete, premises and state-dependent terms are not evaluated. |
+| `Examples/Automation/LeafSpineKernel.lean` | Generic accepted-consequent consumer of spine_valid and six helper controls. No certificate construction, composition, acceptance or certificateCheckSound claim. |
