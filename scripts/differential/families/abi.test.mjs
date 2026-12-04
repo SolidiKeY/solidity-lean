@@ -33,3 +33,14 @@ test('ABI templates compile across operation/shape combinations and size bounds'
   }
   assert.equal(covered.size,kinds.length*9);
 });
+
+test('ABI minimization preserves reproduced mismatches and records blocked reductions',async()=>{
+  const {minimizeAbi}=await import('./abi.mjs');
+  const spec=render({family:'abi',declarations:[],statements:['bytes memory v = hex"aabbff";'],expression:'keccak256(v)'});
+  const evaluate=async r=>({status:/hex"[a-f0-9]*ff"/.test(r.program)?'mismatch':'invalid'});
+  const reduced=await minimizeAbi(spec,evaluate);
+  assert.equal(reduced.complete,true);
+  assert.deepEqual(reduced.record.statements,['bytes memory v = hex"ff";']);
+  const blocked=await minimizeAbi(reduced.record,async r=>({status:r.program===reduced.record.program?'mismatch':'blocked'}));
+  assert.equal(blocked.complete,false); assert.ok(blocked.unresolved>0);
+});

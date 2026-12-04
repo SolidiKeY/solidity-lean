@@ -109,6 +109,42 @@ export function render(spec) {
   return {...spec, program:`pragma solidity 0.8.38; contract Generated { ${spec.declarations.join(' ')} function run() external view returns (uint256) { ${spec.statements.join(' ')} return uint256(${spec.expression}); } }`, function:'run()', args:[]};
 }
 
+/** Reduce ABI payloads as well as the framework's statement/numeric grammar.
+ * A candidate counts only after bilateral reproduction; invalid and refused
+ * candidates remain outside the mismatch set. Fixed-byte widths stay intact.
+ */
+export async function minimizeAbi(record, evaluate) {
+  const {minimize}=await import('../generate.mjs');
+  let best=record, attempts=0, unresolved=0, generic;
+  for(;;) {
+    generic=await minimize(best,evaluate,render);
+    best=generic.record; attempts+=generic.attempts; unresolved=generic.unresolved;
+    let changed=false;
+    outer: for(let i=0;i<best.statements.length;i++) {
+      const statement=best.statements[i];
+      const matches=[...statement.matchAll(/hex"([0-9a-f]*)"|"((?:[^"\\]|\\.)*)"/g)];
+      for(const match of matches) {
+        const hex=match[1]!==undefined;
+        const value=hex ? match[1] : JSON.parse(match[0]);
+        const units=hex ? value.match(/../g)??[] : [...value];
+        const candidates=[[],units.slice(0,Math.floor(units.length/2))];
+        for(let j=0;j<units.length;j++) candidates.push(units.filter((_,k)=>j!==k));
+        for(const candidate of candidates) {
+          if(candidate.length>=units.length) continue;
+          const replacement=hex ? `hex"${candidate.join('')}"` : JSON.stringify(candidate.join(''));
+          const statements=best.statements.with(i,statement.slice(0,match.index)+replacement+statement.slice(match.index+match[0].length));
+          const next=render({...best,statements}), actual=await evaluate(next); attempts++;
+          if(actual.status==='blocked') unresolved++;
+          if(actual.status==='mismatch') {best=next;changed=true;break outer;}
+        }
+      }
+    }
+    if(!changed) break;
+  }
+  return {record:best,observation:await evaluate(best),attempts,complete:unresolved===0,unresolved,
+    minimality:generic.minimality+'; fixed point also under empty/half/single-unit deletion of ABI byte and string statement literals'};
+}
+
 /** Lease-local campaign entry point until the framework registry admits ABI.
  * Uses the production bilateral evaluator, never a JS model as the oracle.
  * node scripts/differential/families/abi.mjs --fuzz SEED COUNT --compiler PATH --out DIR
@@ -117,7 +153,7 @@ export async function campaign(args) {
   const {resolve} = await import('node:path');
   const {mkdirSync,writeFileSync,appendFileSync,existsSync,readFileSync,readdirSync,lstatSync,realpathSync} = await import('node:fs');
   const {createHash} = await import('node:crypto');
-  const {seeded,minimize} = await import('../generate.mjs');
+  const {seeded} = await import('../generate.mjs');
   const {compiler} = await import('../../evm-reference/generated.mjs');
   const {evaluateFuzzBatch,finding,findingVerdict,validateExistingFinding} = await import('../run.mjs');
   if(args[0] !== '--fuzz' || !/^\d+$/.test(args[1]??'') || !/^\d+$/.test(args[2]??'')) throw Error('usage: --fuzz SEED COUNT --compiler PATH --out DIR [--size N]');
@@ -183,7 +219,7 @@ export async function campaign(args) {
       appendFileSync(resolve(out,'observations.jsonl'),JSON.stringify({record,actual})+'\n');
       if(actual.status==='mismatch') {
         try {
-          const reduced=await minimize(record,evaluate,render);
+          const reduced=await minimizeAbi(record,evaluate);
           appendFileSync(resolve(out,'shrinks.jsonl'),JSON.stringify(reduced)+'\n');
           if(!reduced.complete) {summary.unresolvedShrinks++;continue;}
           const fixture=finding(reduced.record,reduced.observation,reduced.minimality);
