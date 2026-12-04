@@ -274,7 +274,7 @@ export function leanFuzzBatch(prepared, work, timeout = 300000) {
 }
 
 import {generate, minimize} from './generate.mjs';
-import {render as renderArithmetic} from './families/arithmetic.mjs';
+import {render as renderArithmetic, narrowings} from './families/arithmetic.mjs';
 
 export async function evaluateFuzzBatch(records, compile, work, timeout = 300000) {
   const results = new Array(records.length), prepared = [], indices = [];
@@ -353,7 +353,7 @@ export async function fuzzMain(args) {
   for (const row of known) console.log(JSON.stringify({finding:row.path,status:row.status}));
   const summary = {requested:opts.count,generated:0,bilateral:0,agree:0,mismatch:0,invalid:0,blocked:0,
     shrunk:0,unresolvedShrinks:0,knownRecurrences:0,findings:[],known,variant:variants[0]};
-  const iterator = generate(opts.seed,opts.count,{family:opts.family,size:opts.size});
+  const iterator = generate(opts.seed,opts.count,{family:opts.family,size:opts.size}), memo = new Map();
   while (summary.generated < opts.count && performance.now() < deadline) {
     const records = [];
     for (let i=0; i<16 && summary.generated+records.length<opts.count; i++) records.push(iterator.next().value);
@@ -368,12 +368,18 @@ export async function fuzzMain(args) {
         if (known.some(row => row.status === 'known-mismatch' && row.saved.program === record.program &&
             row.saved.function === record.function && JSON.stringify(row.saved.args) === JSON.stringify(record.args) &&
             findingVerdict(row.saved,actual) === 'known-mismatch')) summary.knownRecurrences++;
+        // Shrinks of one cause revisit the same candidates: reuse this run's
+        // completed bilateral outcome for identical text (both sides are
+        // deterministic), never a blocked one.
         const evaluate = async candidate => {
+          if (memo.has(candidate.program)) return memo.get(candidate.program);
           if (performance.now() >= deadline) return {status:'blocked',reason:'campaign deadline'};
-          return (await evaluateFuzzBatch([candidate],compile,opts.out,Math.max(1,Math.min(300000,deadline-performance.now()))))[0];
+          const [actual] = await evaluateFuzzBatch([candidate],compile,opts.out,Math.max(1,Math.min(300000,deadline-performance.now())));
+          if (actual.status !== 'blocked') memo.set(candidate.program,actual);
+          return actual;
         };
         try {
-          const reduced = await minimize(record,evaluate,renderArithmetic);
+          const reduced = await minimize(record,evaluate,renderArithmetic,{narrowings});
           appendFileSync(resolve(opts.out,'shrinks.jsonl'),JSON.stringify(reduced)+'\n');
           if (reduced.complete) {
             const fixture = finding(reduced.record,reduced.observation,reduced.minimality);
