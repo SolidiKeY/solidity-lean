@@ -209,27 +209,22 @@ def mapCapture (f : (Γ : NCtx) → (p : PrimTy) → Val C Γ.ctx p → Val C Γ
   | ⟨Γ, _, .declLocal p x (some v)⟩ :: rest =>
     .of Γ (.declLocal p x (some (f Γ p v))) :: (if keepSuffix then rest else [])
   | pre => pre
-
 theorem mapCapture_default (pre : SProg C) :
     mapCapture (fun _ _ v => v) true pre = pre := by
   rcases pre with _ | ⟨⟨Γ, Δ, stmt⟩, rest⟩ <;> try rfl
   cases stmt <;> try rfl
   case declLocal p x init => cases init <;> rfl
-
 /-- The action runs before the pure output transformation. -/
 def captureMapped (f : (Γ : NCtx) → (p : PrimTy) → Val C Γ.ctx p → Val C Γ.ctx p)
     (keepSuffix : Bool) (action : ElabM (SProg C × RawExpr)) : ElabM (SProg C × RawExpr) :=
   (fun (pre, e) => (mapCapture f keepSuffix pre, e)) <$> action
-
 theorem captureMapped_default (action : ElabM (SProg C × RawExpr)) :
     captureMapped (fun _ _ v => v) true action = action := by
   simp only [captureMapped, mapCapture_default, id_map']
-
 theorem captureMapped_raw (f : (Γ : NCtx) → (p : PrimTy) → Val C Γ.ctx p → Val C Γ.ctx p)
     (keepSuffix : Bool) (action : ElabM (SProg C × RawExpr)) :
     Prod.snd <$> captureMapped f keepSuffix action = Prod.snd <$> action := by
   simp only [captureMapped, Functor.map_map]
-
 /-- Exact computation through the reader and both mutable state layers. -/
 theorem captureMapped_run
     (f : (Γ : NCtx) → (p : PrimTy) → Val C Γ.ctx p → Val C Γ.ctx p)
@@ -240,7 +235,6 @@ theorem captureMapped_run
           pure (((mapCapture f keepSuffix pre, e), st'), memo')) := rfl
 section Placement
 variable [FreshNames]
-
 private theorem decl_initializer_place (Γ : NCtx) (p : PrimTy) (x : Var)
     (v w : Val C Γ.ctx p) (ns : List Var) (Δ : Ctx)
     (r : (Δ' : Ctx) × Stmt C Δ Δ')
@@ -279,16 +273,12 @@ theorem mapCapture_chain
   case declLocal p x init =>
     cases init <;> first | exact ⟨out.2, h⟩ | exact decl_initializer_chain _ _ _ _ _ _ _ _ _ h
 end Placement
-
 end CaptureMap
-
 section
 variable (C : Contract) [FreshNames]
-
 private def updateResult (target : RawExpr) (action : ElabM (SProg C)) : ElabM (SProg C) := do
   let p ← action
   return updateSuffix (widthIn C (← ctx) target) p
-
 private def updateArm (emit : RawStmt → ElabM (SProg C)) (s : RawStmt) : ElabM (SProg C) :=
   match s with
   | .opAssign op l _ =>
@@ -296,11 +286,9 @@ private def updateArm (emit : RawStmt → ElabM (SProg C)) (s : RawStmt) : ElabM
     else emit s
   | .incDec _ l | .assignIncDec _ _ l => updateResult C l (emit s)
   | _ => emit s
-
 /-- Preserve the complete checked computation, including callee/recursive scope resets. -/
 def inMode {α : Type} (unchecked checked : ElabM α) : ElabM α :=
   fun sc => if sc.unchecked then unchecked sc else checked sc
-
 private def callbacks
     (hoist : RawExpr → ElabM (SProg C × RawExpr))
     (stmt : RawStmt → ElabM (SProg C))
@@ -315,7 +303,6 @@ private def callbacks
   let base := elabRecWithProducers C (elabRecWithCallbacks C h s @c)
     (panicProducerWithCallbacks C s @c)
   { base with elabStmt1 := updateArm C base.elabStmt1 }
-
 local instance {α : Type} : Inhabited (ElabM α) := ⟨fun _ _ => .error ""⟩
 mutual
 private partial def hoistUnchecked (e : RawExpr) : ElabM (SProg C × RawExpr) := do
@@ -324,7 +311,6 @@ private partial def hoistUnchecked (e : RawExpr) : ElabM (SProg C × RawExpr) :=
   match e with
   | .incDec .. => pure (updateSuffix (widthIn C (← ctx) r) p, r)
   | _ => pure (p, r)
-
 private partial def stmtUnchecked (s : RawStmt) : ElabM (SProg C) :=
   match s with
   | .checked .checking _ =>
@@ -337,14 +323,12 @@ private partial def stmtUnchecked (s : RawStmt) : ElabM (SProg C) :=
       | s => Id.run (s.mapExprsM (pure ∘ signedWrapExpr C Γ))
     elabStmtPClosedWith C
       (callbacks C hoistUnchecked stmtUnchecked callUnchecked) s
-
 private partial def callUnchecked (f : String) (args : List RawExpr)
     (res : Option (Var × PrimTy)) (resW : Nat) (targets ctor resNew selfFrame : Bool) :
     ElabM (SProg C × Option (NCtx × RefTy × Var × Bool) × List (Var × LocalTy)) :=
   elabCallRetWith C (callbacks C hoistUnchecked stmtUnchecked callUnchecked)
     f args res resW targets ctor resNew selfFrame
 end
-
 /-- Retain signed power's unit-magnitude shortcut and unsigned exponent. -/
 def wrappingSignedPower {C : Contract} {Γ : Ctx} (n : Nat) (a : Val C Γ .int) (b : Val C Γ .uint) : Val C Γ .int :=
   let m := Val.signedMagnitude a
@@ -361,22 +345,23 @@ private def rootValueWith {Γ : Ctx} (powers : Bool) (n : Nat) : {p : PrimTy} �
   | _, .binop (p := .uint) .pow _ hq a b => hq ▸ lowWord n (.binop .powW rfl rfl (if powers then rootValueWith powers n a else a) (if powers then rootValueWith powers 256 b else b))
   | .int, .ternary (.ternary (.binop .and _ _ (.binop (p := .int) .lt _ _ a _)
       (.binop (p := .uint) .eqB _ _ (.binop (p := .uint) .mod _ _ b _) _)) _ _) _ _ => wrappingSignedPower n (if powers then rootValueWith powers n a else a) (if powers then rootValueWith powers 256 b else b)
-  | _, .unop op h hq a => if powers && (op matches .toInt | .toUint) then .unop op h hq (rootValueWith powers 256 a) else .unop op h hq a
-  | _, .binop op h hq a b => if powers && (op matches .mod | .div | .addW | .subW) then .binop op h hq (rootValueWith powers 256 a) (rootValueWith powers 256 b) else .binop op h hq a b
+  | _, .unop op h hq a => if powers then .unop op h hq (rootValueWith powers 256 a) else .unop op h hq a
+  | _, .binop op h hq a b => if powers then .binop op h hq (rootValueWith powers 256 a) (rootValueWith powers 256 b) else .binop op h hq a b
+  | _, .ternary c a b => if powers then .ternary (rootValueWith powers 256 c) (rootValueWith powers 256 a) (rootValueWith powers 256 b) else .ternary c a b
   | _, v => v
-/-- Keep every statement and guard; change only a write or declaration's arithmetic value. -/
+/-- Map writes and generated conditions; retain guard suffixes and branch structure. -/
 private def mapAssignmentWith (powers : Bool) (n : Nat) : SStmt C → SStmt C
   | ⟨Γ, _, .declLocal p x (some v)⟩ => .of Γ (.declLocal p x (some (rootValueWith C powers n v)))
   | ⟨Γ, _, .assignLocal i v⟩ => .of Γ (.assignLocal i (rootValueWith C powers n v))
   | ⟨Γ, _, .assign l (.val v)⟩ => .of Γ (.assign l (.val (rootValueWith C powers n v)))
   | ⟨Γ, _, .assignMem l (.val v)⟩ => .of Γ (.assignMem l (.val (rootValueWith C powers n v)))
+  | ⟨Γ, _, .ite c a b⟩ => .of Γ (.ite (if powers then rootValueWith C powers 256 c else c) a b)
   | s => s
 def mapAssignment (n : Nat) : SStmt C → SStmt C := mapAssignmentWith C false n
 /-- Signed power maps to its wrapping initializer without changing the declaration. -/
 theorem mapAssignment_signedPower {Γ : NCtx} (n : Nat) (x : Var) (a : Val C Γ.ctx .int) (b : Val C Γ.ctx .uint) :
     mapAssignment C n (.of Γ (.declLocal .int x (some (Val.checkedSignedPower a b)))) =
       .of Γ (.declLocal .int x (some (wrappingSignedPower n a b))) := rfl
-
 omit [FreshNames] in
 /-- The caller context and intrinsic output context are unchanged. -/
 theorem mapAssignment_context (n : Nat) (s : SStmt C) :
@@ -397,6 +382,24 @@ theorem assignmentMapped_run (r : RawExpr) (action : ElabM (SProg C))
     (((assignmentMapped C r action).run sc).run st).run memo =
       (do let ((p, st'), memo') ← ((action.run sc).run st).run memo
           pure ((p.map (mapAssignment C (widthIn C st.1 r)), st'), memo')) := rfl
+/-- Map a root while its branch-local widths are still available. -/
+private def mappedArm (emit : RawStmt → ElabM (SProg C)) (s : RawStmt) : ElabM (SProg C) := do
+  let r := match s with | .assign _ r | .decl _ _ (some r) => r | _ => .num 0
+  let n := widthIn C (← ctx) r
+  return (← emit s).map (mapAssignmentWith C true n)
+mutual
+private partial def mappedHoist (e : RawExpr) : ElabM (SProg C × RawExpr) :=
+  hoistWith C (elabRecWithCallbacks C mappedHoist mappedStmt (@Solidity.elabCallRet C _)) e
+private partial def mappedStmt (s : RawStmt) : ElabM (SProg C) := do
+  let rc := elabRecWithCallbacks C mappedHoist mappedStmt (@Solidity.elabCallRet C _)
+  let p ← elabStmtPClosedWith C {rc with elabStmt1 := mappedArm C rc.elabStmt1} s
+  let Γ ← ctx
+  let root := match s with | .decl _ x _ => some x | _ => none
+  return p.map fun stmt => match stmt with
+    | ⟨_, _, .declLocal _ x _⟩ => if root == some (toString x) then stmt
+      else mapAssignmentWith C true (widthIn C Γ (.name (toString x))) stmt
+    | _ => stmt
+end
 private def entryStmt (s : RawStmt) : ElabM (SProg C) :=
   match s with
   | .assign (.name _) (r@(.binop op a b)) | .decl _ _ (some (r@(.binop op a b))) =>
@@ -406,20 +409,10 @@ private def entryStmt (s : RawStmt) : ElabM (SProg C) :=
       let pureTree := !r.any fun e => if e.constRat?.isSome then false else match e with
         | .name _ | .num _ => false
         | .call f [_] => (castTy? f).isNone
-        | .binop .div _ b => b.litVal?.isNone
+        | .binop .div .. => false
         | .binop op .. => !(op matches .add | .sub | .mul | .pow | .mod)
         | _ => true
-      if pureTree then
-        let n := widthIn C (← ctx) r
-        let p ← Solidity.elabStmtP C s
-        let Δ ← ctx
-        return p.map fun stmt =>
-          let width := match stmt with
-            | ⟨_, _, .declLocal _ x _⟩ =>
-              if (s matches .decl ..) && stmt.Γ'.length == Δ.length then n
-              else widthIn C Δ (.name (toString x))
-            | _ => n
-          mapAssignmentWith C true width stmt
+      if pureTree then mappedStmt C s
       else elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
   | _ => elabStmtsPWith C (stmtUnchecked C) (prepareList [s])
 

@@ -120,7 +120,7 @@ private def nestedAssignment : RawStmt := .assign (.name "z") (.binop .mul arith
 #guard capturePair 256 [nestedAssignment]
 #guard [false, true].all fun v => match captureState v 8 [nestedAssignment] true "se1" with
   | .ok 1 => true | _ => false
-#guard [(RawExpr.name "b", 1), (.unop .neg (.num 1), 1), (.binop .div (.unop .neg (.num 2)) (.num 2), 1), (.call "int8" [.name "b"], 2), (.call "int8" [.binop .add (.name "a") (.name "b")], 3), (.binop .mod (.name "b") (.num 2), 1), (.binop .mod (.binop .mul (.name "a") (.name "a")) (.num 3), 2), (.binop .div (.name "b") (.num 2), 2), (.binop .div (.binop .mul (.name "a") (.name "a")) (.num 2), 3)].all fun (rhs, captures) =>
+#guard [(RawExpr.name "b", 1), (.unop .neg (.num 1), 1), (.binop .div (.unop .neg (.num 2)) (.num 2), 1), (.call "int8" [.name "b"], 2), (.call "int8" [.binop .add (.name "a") (.name "b")], 3), (.binop .mod (.name "b") (.num 2), 1), (.binop .mod (.binop .mul (.name "a") (.name "a")) (.num 3), 2), (.binop .div (.name "b") (.num 2), 2), (.binop .div (.name "b") (.name "a"), 4), (.binop .div (.binop .mul (.name "a") (.name "a")) (.num 2), 3)].all fun (rhs, captures) =>
   [false, true].all fun v => match captureState v 8
     [.assign (.name "z") (.binop .add (.binop .pow (.name "a") (.num 2)) rhs)] true s!"se{captures}" with
   | .ok n => n == captures | _ => false
@@ -154,7 +154,7 @@ theorem touch_then {C : Contract} {Γ : Ctx} {p q : PrimTy}
 -- Executable regressions traverse the actual lowering, elaboration and placement
 -- computations. They are intrinsic-run checks, not Source simulation or EVM claims.
 private def execute (unc : Bool) (p : PrimTy) (width : Nat) (av bv : Int) (body : List RawStmt)
-    (funs : List (Solidity.Name × FunDecl) := []) (order : EvalOrder := {}) (occupied := false) (targetWidth : Option Nat := none) :
+    (funs : List (Solidity.Name × FunDecl) := []) (order : EvalOrder := {}) (occupied := false) (targetWidth : Option Nat := none) (mode : Option OFMode := none) :
     Except String (Option THalt) :=
   letI : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
   do
@@ -169,7 +169,7 @@ private def execute (unc : Bool) (p : PrimTy) (width : Nat) (av bv : Int) (body 
       let lowered ← lowerLoops none body
       Solidity.UncheckedEntryV2.elabStmtsP C
         (if occupied then .decl (.named "int8") "se0" (some (.num 0)) :: lowered else lowered)
-    let emitted ← action.runFrom' { funs := funs, unchecked := unc } (locals, 0)
+    let emitted ← action.runFrom' { funs := funs, unchecked := unc, overflow := mode } (locals, 0)
     let ⟨_, code⟩ ← SProg.chain [.user "z", .user "a", .user "b"]
       [.val p, .val p, .val p] emitted
     let initial := (((State.init C).push (t := .val p) operandB).push
@@ -213,6 +213,14 @@ private def compound (op : BinOp) (expected : Int) : List RawStmt :=
 #guard (match execute true .uint 8 5 255 [.assign (.name "z") (.binop .mod (.name "a") (.binop .add (.name "b") (.num 1)))] with | .ok (some .revert) => true | _ => false)
 #guard [(8, -128), (256, -(2^255))].all fun (n, a) => succeeds (execute true .int n a 0 [.assign (.name "z") (.binop .div (.name "a") (.unop .neg (.num 1))), expectZ a])
 #guard (match execute true .int 8 5 0 [.assign (.name "z") (.binop .add (.binop .pow (.name "a") (.num 2)) (.binop .div (.name "b") (.num 0)))] with | .ok (some .revert) => true | _ => false)
+-- Variable divisors retain original captures, including wide conditional helpers.
+#guard [(8,16,64,4),(256,2,10,9),(256,-1,-(2^255),-(2^255)+1)].all fun (n,a,b,z) => succeeds (execute true .int n a b
+  [.assign (.name "z") (.binop .add (.binop .pow (.name "a") (.num 2)) (.binop .div (.name "b") (.name "a"))),expectZ z])
+#guard [8,256].all fun n => succeeds (execute true .int n 4 (2^(n-1)-1)
+  [.assign (.name "z") (.binop .add (.binop .pow (.name "a") (.num 2)) (.binop .div (.name "b") (.binop .add (.name "b") (.num 1)))),expectZ 16])
+#guard succeeds (execute true .int 256 (2^255-1) 0
+  [.assign (.name "z") (.binop .add (.binop .pow (.name "a") (.num 2)) (.binop .div (.name "b") (.binop .add (.name "a") (.num 1)))),expectZ 1])
+#guard (match execute true .int 8 0 1 [.assign (.name "z") (.binop .add (.binop .pow (.name "a") (.num 2)) (.binop .div (.name "b") (.name "a")))] with | .ok (some .revert) => true | _ => false)
 -- An aliased read distinguishes the two supported operand schedules.
 private def scheduled : RawStmt := .assign (.name "z")
   (.binop .add (.incDec .postInc (.name "a")) (.name "a"))
@@ -271,4 +279,6 @@ private def checkedCallee : FunDecl :=
     [.assign (.name "z") (.call "f" [.name "a"])] [("f", checkedCallee)] with
   | .ok (some .revert) => true | _ => false)
 
+#guard [0,255].all fun a => succeeds (execute true .uint 256 a (2^256-1)
+ [.assign (.name "z") (.binop .add (.call "uint256" [.binop .add (.call "uint8" [.name "a"]) (.num 1)]) (.binop .add (.name "b") (.num 1))), expectZ ((a+1)%256)] [] {} false none (some .checking))
 end Solidity.Examples.Lowering.Sim.UncheckedEntryV2
