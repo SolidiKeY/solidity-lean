@@ -153,4 +153,123 @@ private def reachesNestedBody (sel : Option RawExpr) : Bool :=
 #guard reachesNestedBody none
 #guard reachesNestedBody (some (.num 305419896))
 
+
+/-- The standard trace is the production encoder, including complete state. -/
+theorem standard_production [FreshNames]
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (strs : Bool) (args : List RawExpr) (marks : List (Option AbiKind))
+    (sel : Option RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (EncodingM.standard strs args marks sel).run (fun s => k (.stmt s)) sc st memo =
+      abiEncodeWith C (ElabAgree.callBodyRec C k) true strs args marks sel sc st memo := by
+  rw [EncodingM.run_standard]
+
+private def probeContract : Contract := { vars := [], enums := [("Color", ["red", "green"])] }
+
+/-- Fail at the first recursive request, distinguishing transformed captures
+from the generated body. No elaborated-program or external EVM claim is made. -/
+private def firstRequest : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res probeContract)
+  | .stmt (.decl _ _ (some (.name "selector"))) => throw "selector"
+  | .stmt (.decl _ _ (some (.unop .toUint (.name "signed")))) => throw "signed-word"
+  | .stmt (.decl _ _ (some (.ternary (.name "flag") (.num 1) (.num 0)))) => throw "bool-word"
+  | .stmt (.decl _ _ (some (.field (.name "array") "length"))) => throw "array-length"
+  | .stmt (.declMemory _ _ _) => throw "byte-capture"
+  | .stmt _ => throw "body"
+  | _ => throw "unexpected-entry"
+
+private def firstError (strs : Bool) (args : List RawExpr)
+    (marks : List (Option AbiKind)) (sel : Option RawExpr := none) : String :=
+  match abiEncodeWith probeContract (ElabAgree.callBodyRec probeContract firstRequest)
+      true strs args marks sel { funs := [] } ([], 5) {} with
+  | .error e => e
+  | .ok _ => "unexpected-success"
+
+-- Empty standard encoding falls through the nested attempt and still builds a body.
+#guard firstError false [] [] == "body"
+-- Literal selectors and enum/scalar literals skip captures; nonliterals do not.
+#guard firstError false [.num 7] [some (.uint 8)] (some (.num 3)) == "body"
+#guard firstError false [.num 7] [some (.uint 8)] (some (.name "selector")) == "selector"
+#guard firstError false [.field (.name "Color") "green"] [none] == "body"
+#guard firstError false [.name "signed"] [some (.int 32)] == "signed-word"
+#guard firstError false [.name "flag"] [some .bool] == "bool-word"
+-- Dynamic arrays capture their length; fixed arrays and standard tuples reach the body.
+#guard firstError false [.name "array"] [some (.arr (.uint 8))] == "array-length"
+#guard firstError false [.name "array"] [some (.fixed (.uint 8) 2)] == "body"
+#guard firstError false [.name "record"] [some (.tuple "Token")] == "body"
+#guard firstError false [.name "bytes"] [some .dyn] == "byte-capture"
+#guard firstError true [.num 7] [some (.uint 8)] == "string.concat takes `string`s"
+
+/-- Two successful captures mutate context, counter and memo. The following
+length request must see the materialized name and all those exact mutations. -/
+private def statefulCapture : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res probeContract)
+  | .stmt (.decl _ _ (some (.name "selector"))) => do
+    modify fun (Γ, n) => (("probe", .mem (.array (.prim .uint))) :: Γ, n + 7)
+    modifyThe CallMemo fun m => { m with starts := ("selector", 1) :: m.starts }
+    pure []
+  | .stmt (.declMemory _ x (some (.name "bytes"))) => do
+    let (Γ, n) ← get
+    if x != "mv13" || n != 14 || Γ.length != 1 then throw "bad-byte-state"
+    modify fun (Γ, n) => (Γ, n + 7)
+    modifyThe CallMemo fun m => { m with starts := ("bytes", 2) :: m.starts }
+    pure []
+  | .stmt (.decl _ L (some (.field (.name x) "length"))) => do
+    let (Γ, n) ← get
+    let m ← getThe CallMemo
+    if x == "mv13" && L == "se21" && n == 22 && Γ.length == 1 && m.starts.length == 3
+      then throw "length-after-captures" else throw "bad-length-state"
+  | _ => throw "unexpected-suffix"
+
+private def captureFailure (level : Nat) : String :=
+  match abiEncodeWith probeContract
+      (ElabAgree.callBodyRec probeContract (ElabV2.cut (fun _ _ => (0 : Nat)) level statefulCapture))
+      true false [.name "bytes"] [some .dyn] (some (.name "selector"))
+      { funs := [], top := false } ([], 5) { starts := [("seed", 4)] } with
+  | .error e => e
+  | .ok _ => "unexpected-success"
+
+-- The reached intermediate failure is preserved; a zero cut blocks the first callback.
+#guard captureFailure 1 == "length-after-captures"
+#guard captureFailure 0 == ""
+
+
+/-- The family export accepts a concrete strict measure, for every knot/state. -/
+theorem standard_constant_cut [FreshNames]
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (strs : Bool) (args : List RawExpr) (marks : List (Option AbiKind))
+    (sel : Option RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    abiEncodeWith C (ElabAgree.callBodyRec C (ElabV2.cut (fun _ _ => (0 : Nat)) 1 k))
+        true strs args marks sel sc st memo =
+      abiEncodeWith C (ElabAgree.callBodyRec C k) true strs args marks sel sc st memo := by
+  apply EncodingM.abiEncode_cut_run
+  · intro _ site s sc' st' memo' _
+    exact Nat.zero_lt_succ 0
+  · intro h
+    cases h
+
+private def tupleRequest : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res probeContract)
+  | .stmt (.decl _ _ (some (.field (.name "record") "value"))) => throw "tuple-word"
+  | .stmt _ => pure []
+  | _ => throw "unexpected-entry"
+
+-- A real Token member is generated and reached, beyond the initial body declarations.
+#guard match abiEncodeWith probeContract (ElabAgree.callBodyRec probeContract tupleRequest)
+    true false [.name "record"] [some (.tuple "Token")] none { funs := [] } ([], 0) {} with
+  | .error e => e == "tuple-word"
+  | _ => false
+
+private def successfulBody : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res probeContract)
+  | .stmt _ => do
+    if (← read).top then throw "wrong-scope"
+    modify fun (Γ, n) => (("step", .mem (.array (.prim .uint))) :: Γ, n + 7)
+    modifyThe CallMemo fun m => { m with starts := ("step", 42) :: m.starts }
+    pure []
+  | _ => throw "unexpected-entry"
+
+-- Success retains the generated result name and exact final counter/memo contents.
+#guard match abiEncodeWith probeContract (ElabAgree.callBodyRec probeContract successfulBody)
+    true false [] [] none { funs := [], top := false } ([], 5) { starts := [("seed", 4)] } with
+  | .ok (((P, .name r), (Γ, n)), m) =>
+    P.isEmpty && r == "mv5" && n == 29 && Γ.map Prod.fst == ["step", "step", "step"] &&
+      m.starts == [("step", 42), ("step", 42), ("step", 42), ("seed", 4)] && m.bodies.isEmpty
+  | _ => false
+
 end Solidity.Examples.ElabTotal.HoistEncodeConditional
