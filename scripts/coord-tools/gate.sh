@@ -18,14 +18,27 @@ if [ "$mode" = per-file ]; then
   done
 fi
 cd "$root" || exit 2
+# Side-channel only: commands retain their existing foreground execution and routes.
+# No traps and no process signalling: the observer exits on gate identity loss.
+: > "$logs/process-stages.nul"
+gate_process_pid=$BASHPID
+gate_process_stat=
+IFS= read -r gate_process_stat < "/proc/$gate_process_pid/stat" || :
+python3 -B scripts/coord-tools/gate-process-receipt.py "$gate_process_pid" "$logs" "$gate_process_stat" >"$logs/process-observer.log" 2>&1 < /dev/null &
+process_event() {
+  printf '%s\0' "$1" "${index:-0}" "${name:-}" "${attempt:-}" "$2" "${EPOCHREALTIME:-unknown}" "${cmd:-}" >> "$logs/process-stages.nul" || :
+}
 failed=0; index=0
 run_gate() {
   local name=$1; shift
-  index=$((index+1)); local log="$logs/$index.log" start end seconds status cmd
+  index=$((index+1)); local log="$logs/$index.log" start end seconds status cmd attempt=1 command_status
   printf -v cmd "%q " "$@"; start=$(date +%s)
+  process_event start ""
   if "$@" >"$log" 2>&1; then
+    process_event end 0
     status=PASS
   else
+    command_status=$?; process_event end "$command_status"
     status=FAIL
     # Retry only failed build steps with the observed shared-cache SIGBUS marker.
     case "$name" in
@@ -37,7 +50,12 @@ run_gate() {
             return 1
           fi
           echo "RETRY-SIGBUS $name" | tee -a "$log"
-          if "$@" >>"$log" 2>&1; then status=PASS; fi
+          attempt=2; process_event start ""
+          if "$@" >>"$log" 2>&1; then
+            process_event end 0; status=PASS
+          else
+            command_status=$?; process_event end "$command_status"
+          fi
         fi;;
     esac
     [ "$status" = PASS ] || failed=1
@@ -124,7 +142,7 @@ else
   fi
   # t2-controls-off-path: every *Controls module in exactly one root, moved ones unreachable.
   run_gate controls-roots python3 scripts/coord-tools/controls-classify.py --check
-  [ "$failed" -eq 0 ] || exit "$failed"
+  [ "$failed" -eq 0 ] || { process_event gate-end "$failed"; exit "$failed"; }
   [ "$heartbeats" != 1 ] || rm -rf "$logs/heartbeats"  # a reused GATE_LOGS: no old records
   run_gate build-touched build_touched
   # A factory task step's done test: its target is proved (GATE_TASK_GOAL, set for task lanes).
@@ -172,4 +190,5 @@ else
     run_gate automatic-strict node scripts/check-automatic.mjs --strict
   fi
 fi
+process_event gate-end "$failed"
 exit "$failed"
