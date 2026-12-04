@@ -362,7 +362,7 @@ private def rootValueWith {Γ : Ctx} (powers : Bool) (n : Nat) : {p : PrimTy} �
   | .int, .ternary (.ternary (.binop .and _ _ (.binop (p := .int) .lt _ _ a _)
       (.binop (p := .uint) .eqB _ _ (.binop (p := .uint) .mod _ _ b _) _)) _ _) _ _ => wrappingSignedPower n (if powers then rootValueWith powers n a else a) (if powers then rootValueWith powers 256 b else b)
   | _, .unop op h hq a => if powers && (op matches .toInt | .toUint) then .unop op h hq (rootValueWith powers 256 a) else .unop op h hq a
-  | _, .binop op h hq a b => if powers && (op matches .mod | .addW | .subW) then .binop op h hq (rootValueWith powers 256 a) (rootValueWith powers 256 b) else .binop op h hq a b
+  | _, .binop op h hq a b => if powers && (op matches .mod | .div | .addW | .subW) then .binop op h hq (rootValueWith powers 256 a) (rootValueWith powers 256 b) else .binop op h hq a b
   | _, v => v
 /-- Keep every statement and guard; change only a write or declaration's arithmetic value. -/
 private def mapAssignmentWith (powers : Bool) (n : Nat) : SStmt C → SStmt C
@@ -406,6 +406,7 @@ private def entryStmt (s : RawStmt) : ElabM (SProg C) :=
       let pureTree := !r.any fun e => if e.constRat?.isSome then false else match e with
         | .name _ | .num _ => false
         | .call f [_] => (castTy? f).isNone
+        | .binop .div _ b => b.litVal?.isNone
         | .binop op .. => !(op matches .add | .sub | .mul | .pow | .mod)
         | _ => true
       if pureTree then
@@ -463,7 +464,6 @@ def elabStmtP (s : RawStmt) : ElabM (SProg C) :=
 checked dispatch uses the original complete producer. -/
 def elabStmtsP (ss : List RawStmt) : ElabM (SProg C) :=
   inMode (elabStmtsPWith C (sourceEntry C) ss) (Solidity.elabStmtsP C ss)
-
 /-- Atomic explicit-word assignments retain the complete legacy action, including
 all captures, errors and both mutable state layers. No context or width premise. -/
 theorem elabStmtP_explicitWord (op : BinOp) (z a b : String)
