@@ -180,9 +180,10 @@ export async function campaign(args) {
   if(!Number.isSafeInteger(count)||count<1) throw Error('count must be positive');
   const rng=seeded(seed);
   for(let i=3;i<args.length;i+=2) {
-    if(!['--compiler','--out','--size'].includes(args[i]) || args[i+1]===undefined || Object.hasOwn(opts,args[i])) throw Error('unknown, duplicate or missing option');
+    if(!['--compiler','--out','--size','--family'].includes(args[i]) || args[i+1]===undefined || Object.hasOwn(opts,args[i])) throw Error('unknown, duplicate or missing option');
     opts[args[i]]=args[i+1];
   }
+  if(opts['--family']!==undefined && opts['--family']!=='abi') throw Error('unknown family');
   if(!opts['--compiler']||!opts['--out']) throw Error('compiler and out required');
   const size=Number(opts['--size']??3);
   if(!Number.isSafeInteger(size)||size<1||size>32) throw Error('size must be 1..32');
