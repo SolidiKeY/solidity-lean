@@ -494,4 +494,40 @@ theorem part_potential_nodes_lt (w : ExprWeights) (e child : RawExpr)
   · rw [hp]
     exact Prod.Lex.right _ hn
 
+/-- A member statement's source-loop and deep-expression budget is bounded
+by the whole list budget; no reserve or production-run assumptions are needed. -/
+theorem stmt_budget_le_list (w : ExprWeights) (ss : List RawStmt)
+    (s : RawStmt) (hs : s ∈ ss) :
+    ElabLoopMeasure.stmtCount s + exprPotentials w (s.flatMapDeep RawStmt.exprs) ≤
+      ElabLoopMeasure.listCount ss +
+        exprPotentials w (ss.flatMap (RawStmt.flatMapDeep RawStmt.exprs)) := by
+  have count := (ElabV2.mem_le hs).1
+  have exprs := potentials_le w (s.flatMapDeep RawStmt.exprs)
+    (exprPotentials w (ss.flatMap (RawStmt.flatMapDeep RawStmt.exprs)))
+    (fun e he => argument_le w (List.mem_flatMap.mpr ⟨s, hs, he⟩))
+  omega
+
+/-- Each statement of the exact generated power body inherits the strict local
+budget after the actual successful capture, in either evaluation order. This
+excludes capture preludes and does not instantiate the global knot rank. -/
+theorem powerBody_member_budget_lt_of_capture [FreshNames] (w : ExprWeights)
+    (ha : w.atom = 0) (hu : w.unary = 0) (hb : w.call bytesLitName = 0)
+    (hle : w.binary .le = 0) (heq : w.binary .eqB = 0)
+    (hlt : w.binary .lt = 0) (hmul : w.binary .mul = 0)
+    (hadd : w.binary .add = 0) (ht : w.ternary = 0) (reserve : 1 < w.binary .pow)
+    (C : Contract) (rc : ElabRec C) (sc : ElabScope) (a b : RawExpr)
+    (captured : SProg C × List RawExpr) (first last : RawExpr) (ss : List RawStmt)
+    (hout : ElabAgree.Out sc (eagerArgsWith C rc.hoist
+      (if C.evalOrder.binaryLeftToRight then [a, b] else [b, a]) false
+      [some .uint, some .uint]) captured)
+    (hpair : captured.2 = [first, last])
+    (hbody : let operands := if C.evalOrder.binaryLeftToRight then (first, last) else (last, first)
+      ElabAgree.PowerBody operands.1 operands.2 ss)
+    (s : RawStmt) (hs : s ∈ ss) :
+    ElabLoopMeasure.stmtCount s + exprPotentials w (s.flatMapDeep RawStmt.exprs) <
+      exprPotential w (.binop .pow a b) :=
+  Nat.lt_of_le_of_lt (stmt_budget_le_list w ss s hs)
+    (powerBody_budget_lt_of_capture w ha hu hb hle heq hlt hmul hadd ht reserve
+      C rc sc a b captured first last ss hout hpair hbody)
+
 end Solidity.ElabV3

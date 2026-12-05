@@ -904,4 +904,25 @@ example : let w : ElabV3.ExprWeights :=
   refine ⟨by decide, ?_⟩
   exact ElabV3.part_potential_nodes_lt _ _ _ (by simp [RawExpr.parts])
 
+/-- The selected power reserve also pays for each requested body statement;
+actual successful capture and membership remain explicit conditions. -/
+example [FreshNames] (C : Contract) (rc : ElabRec C) (sc : ElabScope)
+    (a b first last : RawExpr) (captured : SProg C × List RawExpr) (ss : List RawStmt)
+    (hout : ElabAgree.Out sc (eagerArgsWith C rc.hoist
+      (if C.evalOrder.binaryLeftToRight then [a, b] else [b, a]) false
+      [some .uint, some .uint]) captured)
+    (hpair : captured.2 = [first, last])
+    (hbody : let operands := if C.evalOrder.binaryLeftToRight then (first, last) else (last, first)
+      ElabAgree.PowerBody operands.1 operands.2 ss)
+    (s : RawStmt) (hs : s ∈ ss) :
+    let w : ElabV3.ExprWeights :=
+      { atom := 0, unary := 0, binary := fun op => if op == .pow then 2 else 0,
+        ternary := 0, assignment := 0, compound := fun _ => 0,
+        call := fun _ => 0, named := 0, tuple := 0 }
+    ElabLoopMeasure.stmtCount s +
+      ElabV3.exprPotentials w (s.flatMapDeep RawStmt.exprs) <
+      ElabV3.exprPotential w (.binop .pow a b) := by
+  exact ElabV3.powerBody_member_budget_lt_of_capture _ rfl rfl rfl rfl rfl rfl rfl rfl rfl
+    (by decide) C rc sc a b captured first last ss hout hpair hbody s hs
+
 end Solidity.Examples.ElabTotalMeasureV3
