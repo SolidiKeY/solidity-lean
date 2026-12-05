@@ -9,15 +9,11 @@ component reads a request's scope and its `unchecked`/`checked` statements
 into Source positions. The frozen decoder is unchanged and is recovered on
 every request it decodes (`decode_withExpr`, `decode_frozen`).
 
-A raw position is read in one of four modes (`Mode`). The frozen reading is
-tried first where it is faithful, so a supplied expression spelling keeps its
-own results; the mode's operator table applies to what it refuses.
-
-Left open, and refused rather than guessed (`none` is a coverage gap):
-* a statement that needs both a checked and a wrapping operator under an
-  unchecked caller scope (Source has no checked position inside `unchecked`);
-* `ignoringOverflow` (as scope mode or as a region): its guard assumes the
-  run away, which no Source statement does.
+A raw position is read in one of four modes (`Mode`); the frozen reading is
+tried first where it is faithful. Refused, not guessed (`none` is a gap):
+* checked and wrapping operators together under an unchecked caller scope
+  (Source has no checked position inside `unchecked`);
+* `ignoringOverflow`, whose guard assumes the run away as no Source statement does.
 That a `some` means what the model gives the same request is not shown here.
 -/
 namespace Solidity.Correctness.Lowering.Total.Decode.Checkedness
@@ -28,14 +24,11 @@ open Source (Syn SCtx)
 inductive Mode where
   /-- Checked scope, checked Source position: the frozen reading. -/
   | plain
-  /-- Inside a raw `unchecked { … }`: the model rewrites `+ - * **` to their
-  wrapping forms before elaborating, so every operator wraps. -/
+  /-- Inside a raw `unchecked`: the model rewrites `+ - * **` to wrap first. -/
   | wrap
-  /-- Unchecked caller scope, inside the Source `unchecked` block: operators
-  are read as written, so only the wrapping forms may appear. -/
+  /-- Unchecked scope, in its Source `unchecked` block: only wrapping forms. -/
   | scoped
-  /-- Unchecked caller scope, checked Source position: no wrapping form and
-  no signed-sensitive `-` or `/` (the scope makes those wrap). -/
+  /-- Unchecked scope, checked Source position: no wrapping form, `-` or `/`. -/
   | guarded
   deriving DecidableEq, Repr
 
@@ -55,14 +48,10 @@ def Mode.arith : Mode → BinOp → Option BinOp
 
 /-- Whether `++`/`--` may be spelled: checked in the model, so not inside the
 caller scope's `unchecked` block. -/
-def Mode.bumps : Mode → Bool
-  | .scoped => false
-  | _ => true
+def Mode.bumps (m : Mode) : Bool := m != .scoped
 
 /-- Whether unary `-` may be spelled at the mode's Source position. -/
-def Mode.negates : Mode → Bool
-  | .guarded => false
-  | _ => true
+def Mode.negates (m : Mode) : Bool := m != .guarded
 
 mutual
 /-- A raw expression with the mode's operator table applied at every node. -/
@@ -114,10 +103,9 @@ def Reading.frozen : Reading := ⟨spell, some, some⟩
 def Reading.ofMode (m : Mode) : Reading :=
   ⟨fun e => (norm m e).bind spell, head m, heads m⟩
 
-/-- Read a leaf in a mode. `plain` is the frozen reading. Inside a raw
-`unchecked`, where every operator wraps, the frozen reading is kept where it
-succeeds and the wrapping forms are read otherwise. Under an unchecked caller
-scope only the mode's table is faithful. -/
+/-- Read a leaf in a mode. Inside a raw `unchecked`, where every operator
+wraps, the frozen reading is kept where it succeeds and the wrapping forms are
+read otherwise. Under an unchecked caller scope only the mode's table is used. -/
 def Mode.read {α : Type} (m : Mode) (f : Reading → Option α) : Option α :=
   match m with
   | .plain => f (.frozen spell)
@@ -132,9 +120,7 @@ def region : (k : SCtx) → Syn (.list (.item ⟨k.loop, true⟩)) → Syn (.ite
 
 /-- Whether an explicit `checked { … }` region may stand at the mode's
 position: not inside a raw `unchecked`, where the model refuses it. -/
-def Mode.regions : Mode → Bool
-  | .wrap => false
-  | _ => true
+def Mode.regions (m : Mode) : Bool := m != .wrap
 
 mutual
 /-- Statements in a mode: the frozen traversal with its leaves read by
@@ -209,42 +195,14 @@ def decode (r : Request) : Option SourceProgram :=
 theorem read_plain {α : Type} (f : Reading → Option α) :
     Mode.plain.read spell f = f (.frozen spell) := rfl
 
-theorem read_wrap {α : Type} (f : Reading → Option α) :
-    Mode.wrap.read spell f = (f (.frozen spell)).or (f (.ofMode spell .wrap)) := rfl
-
-theorem read_scoped {α : Type} (f : Reading → Option α) :
-    Mode.scoped.read spell f = f (.ofMode spell .scoped) := rfl
-
-theorem read_guarded {α : Type} (f : Reading → Option α) :
-    Mode.guarded.read spell f = f (.ofMode spell .guarded) := rfl
-
-/-- A wrapping operator is the checked one inside the scope's `unchecked`
-block; the checked one is refused there, and conversely outside it. -/
-theorem arith_scoped :
-    Mode.scoped.arith .addW = some .add ∧ Mode.scoped.arith .add = none ∧
-    Mode.guarded.arith .add = some .add ∧ Mode.guarded.arith .addW = none ∧
-    Mode.wrap.arith .add = some .add ∧ Mode.wrap.arith .addW = some .add :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-theorem norm_binop (m : Mode) (op : BinOp) (a b : RawExpr) :
-    norm m (.binop op a b) = (do pure (.binop (← m.arith op) (← norm m a) (← norm m b))) := by
-  simp only [norm]
-
-/-- A raw `unchecked` block at a checked position is a Source `unchecked`
-block whose statements are read in `wrap` mode, whatever the outer mode. -/
-theorem items_unchecked (m : Mode) (l : Bool) (b rest : List RawStmt) :
-    items T spell m ⟨l, false⟩ (.unchecked b :: rest) = (do
-      pure (.cons (.uncheckedItem (.block (← items T spell .wrap ⟨l, true⟩ b)))
-        (← items T spell m ⟨l, false⟩ rest))) := by
-  simp only [items, region]
-
-/-- Where the position already wraps, it is a plain block: Source does not
-nest `unchecked`. -/
-theorem items_nested (m : Mode) (l : Bool) (b rest : List RawStmt) :
-    items T spell m ⟨l, true⟩ (.unchecked b :: rest) = (do
-      pure (.cons (.stmtItem (.blockStmt (.block (← items T spell .wrap ⟨l, true⟩ b))))
-        (← items T spell m ⟨l, true⟩ rest))) := by
-  simp only [items, region]
+/-- A raw `unchecked` block is read in `wrap` mode, whatever the outer mode:
+a Source `unchecked` block at a checked position, a plain block where the
+position already wraps (Source does not nest `unchecked`). -/
+theorem items_unchecked (m : Mode) (k : SCtx) (b rest : List RawStmt) :
+    items T spell m k (.unchecked b :: rest) = (do
+      pure (.cons (region k (← items T spell .wrap ⟨k.loop, true⟩ b))
+        (← items T spell m k rest))) := by
+  simp only [items]
 
 /-- An explicit checked region stays in its mode: it is never read in `wrap`
 mode, and inside a raw `unchecked` it is refused. -/
@@ -304,45 +262,51 @@ theorem simple_keeps {m : Mode} (hm : m.keeps = true) {s : RawStmt} {y : Syn .si
     (m.read spell fun R => (R.hd s).bind (Tables.WithExpr.simple T R.expr)) = some y :=
   read_keeps spell hm (f := fun R => (R.hd s).bind (Tables.WithExpr.simple T R.expr)) h
 
+/-- Split a successful chain of binds into its successful steps. -/
+local macro "unbind" f:ident "at" h:ident : tactic => `(tactic|
+  simp only [$f:ident, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+    Option.some.injEq, Option.map_eq_some_iff] at $h:ident)
+
 mutual
 /-- In a mode that tries the frozen reading first, every statement the frozen
 traversal spells is spelled the same. -/
-theorem stmt_keeps : (m : Mode) → m.keeps = true → (k : SCtx) → (s : RawStmt) →
-    (x : Syn (.stmt k)) → Tables.WithExpr.stmt T spell k s = some x → stmt T spell m k s = some x
-  | m, hm, k, .ite c thn [], x, h => by
-      simp only [Tables.WithExpr.stmt, Option.bind_eq_bind, Option.bind_eq_some_iff,
-        Option.pure_def, Option.some.injEq] at h
+theorem stmt_keeps : (k : SCtx) → (s : RawStmt) → ∀ (m : Mode), m.keeps = true →
+    ∀ x, Tables.WithExpr.stmt T spell k s = some x → stmt T spell m k s = some x
+  | k, .ite c thn [] => by
+      intro m hm x h
+      unbind Tables.WithExpr.stmt at h
       obtain ⟨c', hc, thn', ht, rfl⟩ := h
-      simp [stmt, expr_keeps spell hm hc, items_keeps m hm k thn thn' ht]
-  | m, hm, k, .ite c thn (e :: els), x, h => by
-      simp only [Tables.WithExpr.stmt, Option.bind_eq_bind, Option.bind_eq_some_iff,
-        Option.pure_def, Option.some.injEq] at h
+      simp [stmt, expr_keeps spell hm hc, items_keeps k thn m hm thn' ht]
+  | k, .ite c thn (e :: els) => by
+      intro m hm x h
+      unbind Tables.WithExpr.stmt at h
       obtain ⟨c', hc, thn', ht, els', he, rfl⟩ := h
-      simp [stmt, expr_keeps spell hm hc, items_keeps m hm k thn thn' ht,
-        items_keeps m hm k (e :: els) els' he]
-  | m, hm, k, .ret none, x, h => by simpa [Tables.WithExpr.stmt, stmt] using h
-  | m, hm, k, .ret (some e), x, h => by
-      simp only [Tables.WithExpr.stmt, Option.map_eq_some_iff] at h
+      simp [stmt, expr_keeps spell hm hc, items_keeps k thn m hm thn' ht,
+        items_keeps k (e :: els) m hm els' he]
+  | k, .ret none => by intro m hm x h; simpa [Tables.WithExpr.stmt, stmt] using h
+  | k, .ret (some e) => by
+      intro m hm x h
+      unbind Tables.WithExpr.stmt at h
       obtain ⟨e', he, rfl⟩ := h
       simp [stmt, expr_keeps spell hm he]
-  | m, hm, k, .block b, x, h => by
-      simp only [Tables.WithExpr.stmt, Option.map_eq_some_iff] at h
+  | k, .block b => by
+      intro m hm x h
+      unbind Tables.WithExpr.stmt at h
       obtain ⟨b', hb, rfl⟩ := h
-      simp [stmt, items_keeps m hm k b b' hb]
-  | m, hm, k, .whileLoop _ c b, x, h | m, hm, k, .loop _ c b, x, h => by
-      simp only [Tables.WithExpr.stmt, Option.bind_eq_bind, Option.bind_eq_some_iff,
-        Option.pure_def, Option.some.injEq] at h
+      simp [stmt, items_keeps k b m hm b' hb]
+  | k, .whileLoop _ c b | k, .loop _ c b => by
+      intro m hm x h
+      unbind Tables.WithExpr.stmt at h
       obtain ⟨c', hc, b', hb, rfl⟩ := h
-      simp [stmt, expr_keeps spell hm hc, items_keeps m hm _ b b' hb]
-  | m, hm, k, .doWhile _ b c, x, h => by
-      simp only [Tables.WithExpr.stmt, Option.bind_eq_bind, Option.bind_eq_some_iff,
-        Option.pure_def, Option.some.injEq] at h
+      simp [stmt, expr_keeps spell hm hc, items_keeps _ b m hm b' hb]
+  | k, .doWhile _ b c => by
+      intro m hm x h
+      unbind Tables.WithExpr.stmt at h
       obtain ⟨b', hb, c', hc, rfl⟩ := h
-      simp [stmt, expr_keeps spell hm hc, items_keeps m hm _ b b' hb]
-  | m, hm, k, .forLoop _ init c upd b, x, h => by
-      cases c <;>
-        simp only [Tables.WithExpr.stmt, Option.bind_eq_bind, Option.bind_eq_some_iff,
-          Option.pure_def, Option.some.injEq, Option.map_eq_some_iff] at h
+      simp [stmt, expr_keeps spell hm hc, items_keeps _ b m hm b' hb]
+  | k, .forLoop _ init c upd b => by
+      intro m hm x h
+      cases c <;> unbind Tables.WithExpr.stmt at h
       all_goals
         obtain ⟨i', hi, c', hc, u', hu, b', hb, rfl⟩ := h
         have hi := read_keeps spell hm
@@ -350,78 +314,59 @@ theorem stmt_keeps : (m : Mode) → m.keeps = true → (k : SCtx) → (s : RawSt
         have hu := read_keeps spell hm
           (f := fun R => (R.hds upd).bind (Tables.WithExpr.update R.expr)) hu
       · subst hc
-        simp [stmt, hi, hu, items_keeps m hm _ b b' hb]
+        simp [stmt, hi, hu, items_keeps _ b m hm b' hb]
       · obtain ⟨c'', hc, rfl⟩ := hc
-        simp [stmt, hi, hu, expr_keeps spell hm hc, items_keeps m hm _ b b' hb]
-  | m, hm, k, .brk, x, h | m, hm, k, .cont, x, h => by simpa [Tables.WithExpr.stmt, stmt] using h
-  | m, hm, k, .checked _ _, x, h => by simp [Tables.WithExpr.stmt, Tables.WithExpr.simple] at h
-  | m, hm, k, (.assign ..), x, h | m, hm, k, (.decl ..), x, h
-  | m, hm, k, (.declStorage ..), x, h | m, hm, k, (.declMemory ..), x, h
-  | m, hm, k, (.delete ..), x, h | m, hm, k, (.opAssign ..), x, h
-  | m, hm, k, (.incDec ..), x, h | m, hm, k, (.pushOpAssign ..), x, h
-  | m, hm, k, (.pushIncDec ..), x, h | m, hm, k, (.call ..), x, h
-  | m, hm, k, (.assignIncDec ..), x, h | m, hm, k, (.assignPush ..), x, h
-  | m, hm, k, (.declStoragePush ..), x, h | m, hm, k, (.declPush ..), x, h
-  | m, hm, k, (.require ..), x, h | m, hm, k, (.assert ..), x, h
-  | m, hm, k, .revert, x, h | m, hm, k, (.revertMsg ..), x, h
-  | m, hm, k, (.requireMsg ..), x, h | m, hm, k, (.revertReason ..), x, h
-  | m, hm, k, (.requireReason ..), x, h | m, hm, k, (.revertRaw ..), x, h
-  | m, hm, k, (.revertErr ..), x, h | m, hm, k, (.requireErr ..), x, h
-  | m, hm, k, .assumeFalse, x, h | m, hm, k, (.eval ..), x, h
-  | m, hm, k, (.unchecked ..), x, h | m, hm, k, (.tryCall ..), x, h
-  | m, hm, k, (.send ..), x, h | m, hm, k, (.tupleDecl ..), x, h
-  | m, hm, k, (.tupleAssign ..), x, h | m, hm, k, .hole, x, h => by
-      simp only [Tables.WithExpr.stmt, Option.map_eq_some_iff] at h
+        simp [stmt, hi, hu, expr_keeps spell hm hc, items_keeps _ b m hm b' hb]
+  | k, .brk | k, .cont => by intro m hm x h; simpa [Tables.WithExpr.stmt, stmt] using h
+  | k, .checked _ _ => by intro m hm x h; simp [Tables.WithExpr.stmt, Tables.WithExpr.simple] at h
+  | k, (.assign ..) | k, (.decl ..) | k, (.declStorage ..) | k, (.declMemory ..) | k, (.delete ..)
+  | k, (.opAssign ..) | k, (.incDec ..) | k, (.pushOpAssign ..) | k, (.pushIncDec ..)
+  | k, (.call ..) | k, (.assignIncDec ..) | k, (.assignPush ..) | k, (.declStoragePush ..)
+  | k, (.declPush ..) | k, (.require ..) | k, (.assert ..) | k, .revert | k, (.revertMsg ..)
+  | k, (.requireMsg ..) | k, (.revertReason ..) | k, (.requireReason ..) | k, (.revertRaw ..)
+  | k, (.revertErr ..) | k, (.requireErr ..) | k, .assumeFalse | k, (.eval ..) | k, (.unchecked ..)
+  | k, (.tryCall ..) | k, (.send ..) | k, (.tupleDecl ..) | k, (.tupleAssign ..) | k, .hole => by
+      intro m hm x h
+      unbind Tables.WithExpr.stmt at h
       obtain ⟨y, hy, rfl⟩ := h
       simp [stmt, simple_keeps T spell hm hy]
-theorem items_keeps : (m : Mode) → m.keeps = true → (k : SCtx) → (b : List RawStmt) →
-    (x : Syn (.list (.item k))) → Tables.WithExpr.items T spell k b = some x →
-    items T spell m k b = some x
-  | m, hm, k, [], x, h => by simpa [Tables.WithExpr.items, items] using h
-  | m, hm, k, .unchecked b :: rest, x, h => by
-      simp only [Tables.WithExpr.items, Option.bind_eq_bind, Option.bind_eq_some_iff,
-        Option.pure_def, Option.some.injEq] at h
+theorem items_keeps : (k : SCtx) → (b : List RawStmt) → ∀ (m : Mode), m.keeps = true →
+    ∀ x, Tables.WithExpr.items T spell k b = some x → items T spell m k b = some x
+  | k, [] => by intro m hm x h; simpa [Tables.WithExpr.items, items] using h
+  | k, .unchecked b :: rest => by
+      intro m hm x h
+      unbind Tables.WithExpr.items at h
       obtain ⟨b', hb, u, hu, rest', hr, rfl⟩ := h
       have hreg : u = region k b' := by
         rcases k with ⟨l, _ | _⟩ <;> simp_all [uncheckedItem, region]
-      simp [items, items_keeps .wrap rfl _ b b' hb, items_keeps m hm k rest rest' hr, hreg]
-  | m, hm, k, (.assign ..) :: rest, x, h | m, hm, k, (.decl ..) :: rest, x, h
-  | m, hm, k, (.declStorage ..) :: rest, x, h | m, hm, k, (.declMemory ..) :: rest, x, h
-  | m, hm, k, (.delete ..) :: rest, x, h | m, hm, k, (.opAssign ..) :: rest, x, h
-  | m, hm, k, (.incDec ..) :: rest, x, h | m, hm, k, (.pushOpAssign ..) :: rest, x, h
-  | m, hm, k, (.pushIncDec ..) :: rest, x, h | m, hm, k, (.call ..) :: rest, x, h
-  | m, hm, k, (.assignIncDec ..) :: rest, x, h | m, hm, k, (.assignPush ..) :: rest, x, h
-  | m, hm, k, (.declStoragePush ..) :: rest, x, h | m, hm, k, (.declPush ..) :: rest, x, h
-  | m, hm, k, (.ite ..) :: rest, x, h | m, hm, k, (.require ..) :: rest, x, h
-  | m, hm, k, (.assert ..) :: rest, x, h | m, hm, k, .revert :: rest, x, h
-  | m, hm, k, (.revertMsg ..) :: rest, x, h | m, hm, k, (.requireMsg ..) :: rest, x, h
-  | m, hm, k, (.revertReason ..) :: rest, x, h | m, hm, k, (.requireReason ..) :: rest, x, h
-  | m, hm, k, (.revertRaw ..) :: rest, x, h | m, hm, k, (.revertErr ..) :: rest, x, h
-  | m, hm, k, (.requireErr ..) :: rest, x, h | m, hm, k, .assumeFalse :: rest, x, h
-  | m, hm, k, (.ret ..) :: rest, x, h | m, hm, k, (.eval ..) :: rest, x, h
-  | m, hm, k, (.checked ..) :: rest, x, h | m, hm, k, (.tryCall ..) :: rest, x, h
-  | m, hm, k, (.send ..) :: rest, x, h | m, hm, k, (.tupleDecl ..) :: rest, x, h
-  | m, hm, k, (.tupleAssign ..) :: rest, x, h | m, hm, k, (.block ..) :: rest, x, h
-  | m, hm, k, (.whileLoop ..) :: rest, x, h | m, hm, k, (.forLoop ..) :: rest, x, h
-  | m, hm, k, (.doWhile ..) :: rest, x, h | m, hm, k, .brk :: rest, x, h
-  | m, hm, k, .cont :: rest, x, h | m, hm, k, (.loop ..) :: rest, x, h
-  | m, hm, k, .hole :: rest, x, h => by
-      simp only [Tables.WithExpr.items, Option.bind_eq_bind, Option.bind_eq_some_iff,
-        Option.pure_def, Option.some.injEq] at h
+      simp [items, items_keeps _ b .wrap rfl b' hb, items_keeps k rest m hm rest' hr, hreg]
+  | k, (.assign ..) :: rest | k, (.decl ..) :: rest | k, (.declStorage ..) :: rest
+  | k, (.declMemory ..) :: rest | k, (.delete ..) :: rest | k, (.opAssign ..) :: rest
+  | k, (.incDec ..) :: rest | k, (.pushOpAssign ..) :: rest | k, (.pushIncDec ..) :: rest
+  | k, (.call ..) :: rest | k, (.assignIncDec ..) :: rest | k, (.assignPush ..) :: rest
+  | k, (.declStoragePush ..) :: rest | k, (.declPush ..) :: rest | k, (.ite ..) :: rest
+  | k, (.require ..) :: rest | k, (.assert ..) :: rest | k, .revert :: rest
+  | k, (.revertMsg ..) :: rest | k, (.requireMsg ..) :: rest | k, (.revertReason ..) :: rest
+  | k, (.requireReason ..) :: rest | k, (.revertRaw ..) :: rest | k, (.revertErr ..) :: rest
+  | k, (.requireErr ..) :: rest | k, .assumeFalse :: rest | k, (.ret ..) :: rest
+  | k, (.eval ..) :: rest | k, (.checked ..) :: rest | k, (.tryCall ..) :: rest
+  | k, (.send ..) :: rest | k, (.tupleDecl ..) :: rest | k, (.tupleAssign ..) :: rest
+  | k, (.block ..) :: rest | k, (.whileLoop ..) :: rest | k, (.forLoop ..) :: rest
+  | k, (.doWhile ..) :: rest | k, .brk :: rest | k, .cont :: rest | k, (.loop ..) :: rest
+  | k, .hole :: rest => by
+      intro m hm x h
+      unbind Tables.WithExpr.items at h
       obtain ⟨s', hs, rest', hr, rfl⟩ := h
-      simp [items, stmt_keeps m hm k _ s' hs, items_keeps m hm k rest rest' hr]
+      simp [items, stmt_keeps k _ m hm s' hs, items_keeps k rest m hm rest' hr]
 end
-
-/-- The frozen request decoder is `finish` over the frozen traversal. -/
-theorem withExpr_finish (r : Request) : WithExpr.decode T spell r =
-    if plain r then finish T r (Tables.WithExpr.items T spell .body r.input.raw) else none := rfl
 
 /-- **Conservativity.** Every request the frozen decoder decodes, with any
 tables and any expression spelling, is decoded to the same program. -/
 theorem decode_withExpr {r : Request} {s : SourceProgram}
     (h : WithExpr.decode T spell r = some s) : decode T spell r = some s := by
   have hp := WithExpr.decode_guard T spell h
-  rw [withExpr_finish, if_pos hp] at h
+  change (if plain r then finish T r _ else none) = some s at h
+  rw [if_pos hp] at h
   simp only [plain, Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true,
     Option.isNone_iff_eq_none] at hp
   obtain ⟨⟨⟨hc, hr⟩, hu⟩, ho⟩ := hp
@@ -430,7 +375,7 @@ theorem decode_withExpr {r : Request} {s : SourceProgram}
   rw [decode, hb, if_pos (by simp [admitted, hc, hr])]
   cases hi : Tables.WithExpr.items T spell .body r.input.raw with
   | none => simp [finish, hi] at h
-  | some b => rw [items_keeps T spell .plain rfl _ _ b hi]; rwa [hi] at h
+  | some b => rw [items_keeps T spell _ _ .plain rfl b hi]; rwa [hi] at h
 
 /-- Every request the landed `Decode.decode` decodes is decoded to the same
 program at the landed tables. -/
@@ -438,5 +383,10 @@ theorem decode_frozen {r : Request} {s : SourceProgram} (h : Decode.decode r = s
     decode tables1 tables1.expr r = some s :=
   decode_withExpr tables1 tables1.expr
     (by rw [WithExpr.decode_original, decode_tables1]; exact h)
+
+theorem decode_eq_frozen {r : Request} (h : (Decode.decode r).isSome = true) :
+    decode tables1 tables1.expr r = Decode.decode r := by
+  obtain ⟨s, hs⟩ := Option.isSome_iff_exists.1 h
+  rw [hs, decode_frozen hs]
 
 end Solidity.Correctness.Lowering.Total.Decode.Checkedness
