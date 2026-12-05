@@ -8,13 +8,13 @@ An additive component beside the landed decoders, which are unchanged.
 * **Nested bodies.** The raw syntax has lost braces, and the landed traversal
   reads a one-statement body unbraced (`unbrace`). Source typing refuses an
   unbraced declaration as a loop body or a branch, so `while (c) { uint x = 1; }`
-  has no landed reading, at any depth, under any block or `unchecked` item.
+  has no landed reading (controls: nested, under a block and `unchecked`).
   `brace` keeps the block exactly there; `stmt`/`items` are the landed
   traversal with `brace`, equal on every typed landed spelling (`items_frozen`).
 * **Callers.** `caller` is `WithExpr.decode` over that traversal.
 * **Entered callee bodies.** `callee` reads the raw input as the body of the
-  entered declaration: its retained source header, its own parameter and return
-  lists as the Source frame, the version's unit as environment.
+  entered declaration: its header and own parameter and return lists as frame,
+  the version's unit as environment (`tables1` refuses a unit with functions).
 * `decode` selects by `Request.callee`; every request `Calls.decode`, hence the
   frozen `Decode.decode`, reads is read the same (`decode_calls`, `decode_frozen`).
 
@@ -292,7 +292,7 @@ def frame (R : CallSpellExt.Registry) (r : Request) (c : CalleeRequest) :
   pure (u.env, f)
 
 /-- The callee decoder: the frame's body, typed and resolved by Source in the
-frame's own context, as `Source.elabBody` types a declaration's body. -/
+frame's own context. That the frame is a declaration's of the unit is not shown. -/
 def callee (R : CallSpellExt.Registry) (r : Request) (c : CalleeRequest) :
     Option SourceProgram :=
   if bare r c then do
@@ -327,9 +327,9 @@ theorem decode_frames (R : CallSpellExt.Registry) (r : Request) (recs : List Rec
 
 /-- A callee's reading depends on its declaration, the contract, the raw body
 and the overflow scope only: not on the call site's renaming, frame context,
-function scope or start index, nor on the caller's return slots or
-`unchecked` flag (`Request.success` and `Request.elabScope` do not read the
-last two either). -/
+function scope or start index, nor on the caller's return slots (which
+`Request.success` does not pass to a callee) or `unchecked` flag (which
+`Request.elabScope` resets). That the frame context agrees is not checked. -/
 theorem decode_site (R : CallSpellExt.Registry) (r : Request) (c : CalleeRequest)
     (names : List (String × String)) (locals : ECtx) (scope : List (Name × FunDecl))
     (start : Nat) (slots : Option (List String)) (u : Bool) :

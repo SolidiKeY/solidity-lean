@@ -87,8 +87,8 @@ def calleeRequest (d : FunDecl) (ctor self : Bool) : Request :=
 example : (Recursive.decode unitTables []
     (calleeRequest { recursive with body := [loopOf'] } false false)).isSome = true := rfl
 
-example : (Recursive.frame unitTables [] (calleeRequest recursive false false)
-    ⟨recursive, [], false, false, [], [], 0⟩).isSome = true := rfl
+example : ((calleeRequest recursive false false).callee.bind
+    (Recursive.frame unitTables [] (calleeRequest recursive false false))).isSome = true := rfl
 
 /-- Every landed decoder refuses the same request. -/
 example : Calls.decode unitTables [] (calleeRequest recursive false false) = none := rfl
