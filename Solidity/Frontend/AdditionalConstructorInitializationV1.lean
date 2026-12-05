@@ -1,4 +1,6 @@
 import Solidity.Calculus.TermWk
+import Solidity.Calculus.Logic
+import Solidity.Calculus.RefInputs
 
 /-!
 Typed components of the additional ERC20 initialization obligation approved in
@@ -32,6 +34,59 @@ def snapshot (layout : Layout C) : Tm C Inputs .st :=
       (.app2 .copyMem (.app0 .memory) (.pvI (.there (.there .here)))))
     (.app0 (.root "symbol" layout.symbol))
     (.app2 .copyMem (.app0 .memory) (.pvI (.there .here)))
+
+private theorem writeRoot_total {T : Ty} (st : Storage C) (name : Name)
+    (root : C.rootType name = some T) (value : SVal T) :
+    ∃ result, st.write (SRef.ofRoot name root) value = some result := by
+  unfold Storage.write
+  split <;> exact ⟨_, rfl⟩
+
+private theorem copyInput_eval {Γ : Ctx} (σ : State C Γ)
+    (i : Idx Γ (.mem BytesRef)) (r : HRef σ.H BytesRef)
+    (hr : TEnv.get i σ.env = some r) :
+    (Tm.app2 .copyMem (.app0 .memory) (.pvI i)).eval σ =
+      some (MVal.copyMToSt σ.heap (T := .ref BytesRef) r) := by
+  simp only [Op0.eval, Op2.eval, Tm.eval, hr,
+    Option.bind_eq_bind, Option.map_some, Option.bind_some, State.memT, State.glob,
+    HRef.ofId?, r.get?, dite_true]
+
+/-- The approved ghost snapshot returns for every initialized input pair,
+including aliased strings; it needs no storage or decoder-range premise. -/
+theorem snapshot_total (layout : Layout C) (σ : State C Inputs)
+    (h : holds σ (Fml.refInputs C Inputs)) :
+    ∃ st, (snapshot layout).eval σ = some st := by
+  let U : Upd C Inputs Inputs :=
+    (Upd.nil.snoc (.local (.there (.there .here))
+      (.mref (.pvI (.there (.there .here)))))).snoc
+        (.local (.there .here) (.mref (.pvI (.there .here))))
+  change U.afterT .diamond σ (fun _ => True) at h
+  have hexh : U.exh σ = false := Upd.exh_of_pushFree rfl
+  have hglob : U.globT σ ≠ none := by
+    intro hf
+    simp only [Upd.afterT, hf, Modality.onHalt, hexh, Bool.false_eq_true,
+      or_self] at h
+  have hname : TEnv.get (.there (.there .here)) σ.env ≠ none := by
+    intro hn
+    apply hglob
+    simp only [U, Upd.globT, UpdElem.globT, Rhs.eval, Tm.eval, hn,
+      Option.map_none, Option.bind_none, Option.bind_some]
+  have hsymbol : TEnv.get (.there .here) σ.env ≠ none := by
+    intro hs
+    apply hglob
+    simp only [U, Upd.globT, UpdElem.globT, Rhs.eval, Tm.eval, hs,
+      Option.map_none, Option.bind_none, Option.bind_some,
+      Option.bind_eq_none_iff, implies_true]
+  obtain ⟨name, hn⟩ := Option.ne_none_iff_exists'.mp hname
+  obtain ⟨symbol, hs⟩ := Option.ne_none_iff_exists'.mp hsymbol
+  have cn := copyInput_eval σ (.there (.there .here)) name hn
+  have cs := copyInput_eval σ (.there .here) symbol hs
+  obtain ⟨first, hf⟩ := writeRoot_total (Storage.init C) "name" layout.name
+    (MVal.copyMToSt σ.heap (T := .ref BytesRef) name)
+  obtain ⟨last, hl⟩ := writeRoot_total first "symbol" layout.symbol
+    (MVal.copyMToSt σ.heap (T := .ref BytesRef) symbol)
+  refine ⟨last, ?_⟩
+  simp only [snapshot, Tm.eval_app3, cn, cs, Tm.eval_app0,
+    Op0.eval, Op3.eval, Option.bind_eq_bind, Option.bind_some, hf, hl]
 
 /-- Parallel right-hand sides read the original inputs, including decimals. -/
 def ghostUpdate (layout : Layout C) : Upd C Inputs Ghosts :=
