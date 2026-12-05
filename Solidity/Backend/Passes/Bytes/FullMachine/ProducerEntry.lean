@@ -7,18 +7,21 @@ import Solidity.Backend.Passes.Bytes.FullMachine.LocalInputStoreRead
 # Static Producer, actual assembly and the runtime entry state
 
 Unfrozen draft (bxa-fm-producer-entry-linkage) of the entry linkage for
-`Solidity.Goals.compilerTotal`'s full-machine model. A static `Producer` emits the
-fixed environment prologue followed by any static body selection. Its items go
-through the actual assembler, and the produced bytes are executed by the existing
-checked byte semantics from PC 0 up to the entry state the component modules use:
-`EnvironmentEntry.enter`, `EntryRelocation.memory`, `EnvironmentIsolation.entry`
-and the `160 + 32 * Evm.lvl 0 i` local coordinates of `NumericMemory.input_images`.
+`Solidity.Goals.compilerTotal`'s full-machine model. The Producer family
+`producer body` emits the fixed environment prologue followed by an arbitrary
+static body selection. Its items go through the actual assembler, and the
+produced bytes are executed by the existing checked byte semantics from PC 0 up
+to the entry state the component modules use: `EnvironmentEntry.enter`,
+`EntryRelocation.memory`, `EnvironmentIsolation.entry` and the
+`160 + 32 * Evm.lvl 0 i` local coordinates of `NumericMemory.input_images`.
 
-Every theorem ranges over all compilations `r` and their original
-`Compilation.Input`; no accepted-domain premise is added. The byte entry state
-still supplies the environment packet on the stack and the caller's frame words in
-memory, as in the component modules. The body selection, physical 256-bit fit of
-the frame, symbolic/heap cells and output linkage remain open obligations.
+The theorems hold for all compilations `r`; no accepted-domain premise is added.
+What is assumed of the raw byte entry state, not emitted: the environment packet
+`EnvironmentPacket.values source` on the stack, and for the frame theorems the
+intrinsic machine's numeric cells at byte 160 (`framed`). `Compilation.Input` is
+used only to relate those cells to the source locals. No theorem connects `body`
+to the compiled program; byte storage and frame are preserved but not related to
+the source; physical 256-bit fit, symbolic/heap cells and output linkage stay open.
 -/
 namespace Solidity.Backend.Passes.Bytes.FullMachine.V2.ProducerEntry
 open EnvironmentImageLossless (allKeys)
@@ -114,9 +117,10 @@ variable (body : Body) {C : Contract} {Γ Δ : Ctx} {F : Evm.Frag Γ}
   (r : Evm.Compiler.Compilation b F P) {base : Nat → Fin Evm.W}
   {source : Solidity.State C Γ} {machine : Evm.Machine}
 
-/-- The emitted program runs from PC 0 to the entry state, for every compilation
-and original Input. The intrinsic packet run fixes the words the bytes consume;
-the stack bound is the local capacity of five stores, not an acceptance premise. -/
+/-- The emitted program runs from PC 0 to the entry state, for every compilation.
+The byte stack is assumed to hold `EnvironmentPacket.values source`; separately,
+under the original Input, the intrinsic packet code computes those same words.
+The stack bound is the local capacity of five stores, not an acceptance premise. -/
 theorem entry (input : r.Input L frame base source machine) (s : State)
     (tail : Scalar.Stack) (capacity : tail.length + 6 ≤ 1024) :
     Evm.run (EnvironmentPacket.code allKeys) machine =
@@ -163,7 +167,30 @@ theorem entry_observes_iff (input : r.Input L frame base source machine) (s : St
   observesBytes_prefix_iff _ _ _ 10 (entry body height r input s tail capacity).2
     observation
 
-/-- The caller's frame placed at byte 160: the raw memory the entry state supplies. -/
+/-- The intrinsic machine's numeric cells relative to its base `b`; a symbolic
+cell reads as zero and is not claimed to be represented. -/
+def frameWords (b : Nat) (machine : Evm.Machine) : Nat → Fin Evm.W := fun cell =>
+  match LocalCoordinates.view b machine.mem cell with
+  | .val word => word
+  | .slot _ => Evm.wmod 0
+
+/-- Under the original Input every primitive local is a numeric cell of
+`frameWords` holding exactly the encoding of its source value. -/
+theorem frameWords_local (input : r.Input L frame base source machine)
+    {p : PrimTy} (i : Idx Γ (.val p)) :
+    LocalCoordinates.view b machine.mem (Evm.lvl 0 i) =
+      .val (frameWords b machine (Evm.lvl 0 i)) ∧
+    (Scalar.encodeValue p (source.env.get i)).toNat =
+      (frameWords b machine (Evm.lvl 0 i)).val := by
+  obtain ⟨word, represented, encoded⟩ := LocalCoordinates.input_word r input i
+  have selected : frameWords b machine (Evm.lvl 0 i) = word := by
+    simp only [frameWords, represented]
+  rw [selected, encoded, BitVec.toNat_ofNat,
+    Nat.mod_eq_of_lt (show word.val < 2 ^ 256 from word.isLt)]
+  exact ⟨represented, rfl⟩
+
+/-- A raw byte state whose memory holds the given frame words from byte 160.
+This memory is assumed of the entry state; no emitted code installs it. -/
 def framed (words : Nat → Fin Evm.W) (s : State) : State :=
   { s with data := ⟨s.data.stack, EntryRelocation.shift 160 (NumericMemory.bytes words)⟩ }
 
@@ -176,52 +203,61 @@ theorem entered_framed (source : Solidity.State C Γ) (words : Nat → Fin Evm.W
         { s with data := ⟨s.data.stack, NumericMemory.bytes words⟩ }).withControl
         ⟨(encode prologue).length, tail⟩ := rfl
 
-/-- The first local frame: Input determines frame words such that, once the
-emitted prologue has run over them, every primitive local of the entry context
-has its source value at its static coordinate, next to every environment image.
-The words are the intrinsic machine's own cells; symbolic cells are not claimed. -/
-theorem entry_frame (input : r.Input L frame base source machine) :
-    ∃ words : Nat → Fin Evm.W, ∀ (s : State) (tail : Scalar.Stack),
-      tail.length + 6 ≤ 1024 →
-      checkedAdvance 10 (producedBytes (producer body) b L frame height F P r)
-        (initial source (framed words s) tail) =
-        some (entered source (framed words s) tail, none) ∧
-      (∀ key : EnvKey,
-        Environment.readMemory (entered source (framed words s) tail).data.memory
-          (EnvironmentEntry.address key).toNat 32 =
-          Semantics.wordBytes (Scalar.encodeValue .uint (source.envVal key)).toNat) ∧
-      ∀ {p : PrimTy} (i : Idx Γ (.val p)),
-        LocalCoordinates.view b machine.mem (Evm.lvl 0 i) = .val (words (Evm.lvl 0 i)) ∧
-        Environment.readMemory (entered source (framed words s) tail).data.memory
-          (160 + 32 * Evm.lvl 0 i) 32 =
-          Semantics.wordBytes (Scalar.encodeValue p (source.env.get i)).toNat := by
-  obtain ⟨words, images⟩ := NumericMemory.input_images r input
-  refine ⟨words, fun s tail capacity => ⟨?_, ?_, fun i => images i⟩⟩
-  · exact (entry body height r input (framed words s) tail capacity).2
-  · exact entered_image source (framed words s) tail
+/-- The first local frame. If the raw entry memory holds the intrinsic machine's
+numeric cells at byte 160 (assumed, see `framed`), then after the emitted prologue
+has run from PC 0 every primitive local of the entry context has its source value
+at its static coordinate, next to every environment image. Symbolic cells are
+not claimed. -/
+theorem entry_frame (input : r.Input L frame base source machine) (s : State)
+    (tail : Scalar.Stack) (capacity : tail.length + 6 ≤ 1024) :
+    let raw := framed (frameWords b machine) s
+    checkedAdvance 10 (producedBytes (producer body) b L frame height F P r)
+      (initial source raw tail) = some (entered source raw tail, none) ∧
+    (∀ key : EnvKey,
+      Environment.readMemory (entered source raw tail).data.memory
+        (EnvironmentEntry.address key).toNat 32 =
+        Semantics.wordBytes (Scalar.encodeValue .uint (source.envVal key)).toNat) ∧
+    ∀ {p : PrimTy} (i : Idx Γ (.val p)),
+      Environment.readMemory (entered source raw tail).data.memory
+        (160 + 32 * Evm.lvl 0 i) 32 =
+        Semantics.wordBytes (Scalar.encodeValue p (source.env.get i)).toNat := by
+  refine ⟨(entry body height r input _ tail capacity).2, entered_image source _ tail,
+    fun i => ?_⟩
+  rw [(frameWords_local r input i).2]
+  exact NumericMemory.entry_read source (frameWords b machine) (Evm.lvl 0 i)
 
-/-- The linkage is usable by the body: when the selection starts with a static
-read of a primitive local's coordinate, the whole emitted program run from PC 0
-pushes that local's source value. The coordinate equation is the component's
-physical-fit obligation, not a restriction on accepted programs. -/
+/-- The linkage reaches the body: when the selection starts with a static read of
+a primitive local's coordinate, the intrinsic local read and the whole emitted
+program run from PC 0 over the machine's own frame cells push the same word, the
+encoding of that local's source value. `coordinate` fixes the pushed constant;
+that it fits 256 bits for every local is the open physical-fit obligation. -/
 theorem entry_local_read (input : r.Input L frame base source machine)
     {p : PrimTy} (i : Idx Γ (.val p)) (selected : Scalar.Word) (rest : Program)
     (select : body b L frame height F P r = WordRead.code selected ++ rest)
-    (coordinate : selected.toNat = 160 + 32 * Evm.lvl 0 i) :
-    ∃ words : Nat → Fin Evm.W, ∀ (s : State) (tail : Scalar.Stack),
-      tail.length + 6 ≤ 1024 →
-      checkedAdvance 12 (producedBytes (producer body) b L frame height F P r)
-        (initial source (framed words s) tail) =
-        some ((entered source (framed words s) tail).withControl
-          ⟨(encode prologue).length + 34,
-            Scalar.encodeValue p (source.env.get i) :: tail⟩, none) := by
-  obtain ⟨words, images⟩ := NumericMemory.input_images r input
-  refine ⟨words, fun s tail capacity => ?_⟩
-  apply entry_then body height r input (framed words s) tail capacity 2
-  rw [select, encode_append]
-  exact WordRead.placed (encode prologue) (encode rest)
-    (EnvironmentEntry.enter source (framed words s)) selected _ tail
-    (by rw [coordinate]; exact (images i).2) (by omega)
+    (coordinate : selected.toNat = 160 + 32 * Evm.lvl 0 i)
+    (s : State) (tail : Scalar.Stack) (capacity : tail.length + 6 ≤ 1024) :
+    let raw := framed (frameWords b machine) s
+    Evm.run (Evm.compileSimple b (Solidity.Simple.local (C := C) i)) machine =
+      .ok (machine.push (.val (frameWords b machine (Evm.lvl 0 i)))) 0 ∧
+    Scalar.encodeValue p (source.env.get i) =
+      BitVec.ofNat 256 (frameWords b machine (Evm.lvl 0 i)).val ∧
+    checkedAdvance 12 (producedBytes (producer body) b L frame height F P r)
+      (initial source raw tail) =
+      some ((entered source raw tail).withControl
+        ⟨(encode prologue).length + 34,
+          Scalar.encodeValue p (source.env.get i) :: tail⟩, none) := by
+  intro raw
+  obtain ⟨represented, numeric⟩ := frameWords_local r input i
+  refine ⟨?_, ?_, ?_⟩
+  · change Evm.Out.ok (machine.push (machine.mem (Evm.lvl b i))) 0 = _
+    rw [← LocalCoordinates.read b machine.mem i, represented]
+  · rw [← numeric, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  · apply entry_then body height r input raw tail capacity 2
+    rw [select, encode_append]
+    exact WordRead.placed (encode prologue) (encode rest)
+      (EnvironmentEntry.enter source raw) selected _ tail
+      (by rw [coordinate]; exact ((entry_frame body height r input s tail capacity).2.2 i))
+      (by omega)
 
 end Runtime
 
@@ -236,6 +272,7 @@ end Runtime
 #print axioms entry
 #print axioms entry_then
 #print axioms entry_observes_iff
+#print axioms frameWords_local
 #print axioms entered_framed
 #print axioms entry_frame
 #print axioms entry_local_read
