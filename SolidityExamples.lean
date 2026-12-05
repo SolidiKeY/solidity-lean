@@ -9,6 +9,7 @@ import Solidity.Examples.Backend.BytesFullMachine.FixedLayout
 import Solidity.Examples.Backend.BytesFullMachine.Intrinsic
 import Solidity.Examples.Backend.BytesFullMachine.LocalInputStoreRead
 import Solidity.Examples.Backend.BytesFullMachine.OverflowLoop
+import Solidity.Examples.Backend.BytesFullMachine.PhysicalFit
 import Solidity.Examples.Backend.BytesFullMachine.ReadFootprint
 import Solidity.Examples.Backend.BytesFullMachine.SourceErasure
 import Solidity.Examples.Backend.BytesFullMachine.StorageLoop
@@ -298,6 +299,7 @@ import Solidity.Examples.ElabTotal.Context
 import Solidity.Examples.ElabTotal.Guard
 import Solidity.Examples.ElabTotal.HashCongruence
 import Solidity.Examples.ElabTotal.HoistArgumentTrace
+import Solidity.Examples.ElabTotal.HoistArithmeticConditional
 import Solidity.Examples.ElabTotal.HoistArithmeticCongruence
 import Solidity.Examples.ElabTotal.HoistArrayCongruence
 import Solidity.Examples.ElabTotal.HoistArrayMeasure
@@ -332,6 +334,7 @@ import Solidity.Examples.ElabTotal.StatementPreprocessingControl
 import Solidity.Examples.ElabTotal.StmtClosureCongruence
 import Solidity.Examples.ElabTotal.StmtClosureFallback
 import Solidity.Examples.ElabTotal.StmtClosureTry
+import Solidity.Examples.ElabTotal.StmtConditional
 import Solidity.Examples.ElabTotal.StmtCongruence
 import Solidity.Examples.ElabTotal.Stmts
 import Solidity.Examples.ElabTotal.Values
@@ -471,7 +474,9 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagPipelineReceipt
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagStaticErasure
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
+import Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Examples.Lowering.Total.FullDomain
+import Solidity.Examples.Lowering.Total.FullDomainRecursive
 import Solidity.Examples.Lowering.Total.FunctionTypeDecode
 import Solidity.Examples.Lowering.Total.FunctionTypeFuelLaws
 import Solidity.Examples.Lowering.Total.FunctionTypeParserLaws
@@ -620,6 +625,7 @@ import Solidity.Examples.SolkeyOpen.SolcTypes
 import Solidity.Examples.Source.AggregateTraversal
 import Solidity.Examples.Source.AssumptionV2EventApproximation
 import Solidity.Examples.Source.AssumptionV2EventCallbacks
+import Solidity.Examples.Source.AssumptionV2EventControl
 import Solidity.Examples.Source.AssumptionV2EventExpressions
 import Solidity.Examples.Source.AssumptionV2EventRuntime
 import Solidity.Examples.Source.DispatchTraversal

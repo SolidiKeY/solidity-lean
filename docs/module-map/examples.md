@@ -226,6 +226,11 @@ do not establish whole-program acceptance or any compiler/EVM claim.
 
 The target in `Goals/BenchmarkCorpus.lean` requires its own approved statement;
 this documentation fragment neither supplies nor weakens that statement.
+The statement drafting brief (H7310) is full-original correctness for complete
+pinned contracts and import closures, faithful executable observations and every
+retained original specification. Unsupported behavior prevents closure; sound
+verdict reporting alone is insufficient. This brief is not a bound Lean statement
+or approval to change interfaces, semantics or exclusions.
 Project/review cards 2036/2045 remain open. No interface freeze, semantic change,
 new exclusion or discharge of any existing obligation follows from this map.
 
