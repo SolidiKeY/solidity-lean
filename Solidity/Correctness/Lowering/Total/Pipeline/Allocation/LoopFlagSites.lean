@@ -347,6 +347,36 @@ theorem loop_exit_return_outermost [FreshNames] (spec : RawLoopSpec) (c : RawExp
   simp only [guard]
   rfl
 
+/-- Loop exit, for a nested `while`/`for` (no update list) whose body's only abrupt
+    kind is `return`, with return flag `z` and no `brk`/`cnt` flag: the condition is
+    `!z && c`, no flag is declared here, `[ret]` propagates to the enclosing loop, and
+    the caller's flags come back with the nest's `ret` flag set to `z`. -/
+theorem loop_exit_return_nested [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init : List RawStmt) (bodyCall : LowerM (List RawStmt × List Abrupt)) (outer : LoopFlags)
+    (nested : outer.inLoop = true)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (body : List RawStmt) (z : String) (i : Bool) (st : ECtx × Nat) (memo' : CallMemo)
+    (runs : (((bodyCall.run (entry outer)).run sc).run (locals, counter)).run memo =
+      .ok ((((body, [Abrupt.ret]), { ret := some z, inLoop := i }), st), memo')) :
+    ((((LowerKernel.loopFinish spec c init [] false bodyCall).run outer).run sc).run
+      (locals, counter)).run memo =
+      .ok ((((if init.isEmpty then
+            RawStmt.loop (exitSpec spec [z] false) (.binop .and (.unop .not (.name z)) c) body
+          else RawStmt.block (init ++ [RawStmt.loop (exitSpec spec [z] false)
+            (.binop .and (.unop .not (.name z)) c) body]), [Abrupt.ret]),
+        { outer with ret := some z }), st), memo') := by
+  unfold LowerKernel.loopFinish
+  rw [run_bind_ok _ _ outer outer sc _ _ memo memo outer rfl,
+    run_bind_ok _ _ outer (entry outer) sc _ _ memo memo PUnit.unit rfl,
+    run_bind_ok _ _ _ _ sc _ _ memo _ _ runs]
+  have guard := notAny_singleton_condition .ret { ret := some z, inLoop := i } c sc
+    st.1 st.2 memo'
+  rw [flag_reuse .ret _ z sc st.1 st.2 memo' rfl] at guard
+  rcases spec with ⟨⟩
+  rcases outer with ⟨ob, oc, orr, oi⟩
+  cases nested
+  cases hi : init.isEmpty <;> simp [hi, exitSpec] <;> simp only [guard] <;> rfl
+
 /-- An outermost loop's body starts with no flag at all; a nested one keeps only
     the enclosing `ret` flag. -/
 theorem entry_flags (outer : LoopFlags) :
