@@ -79,3 +79,6 @@ UNKNOWN. Neither these existing model theorems nor the historical count of
 accepted model declarations discharges complete-original admission and execution.
 Retain originals, their full import closure, explicit declarations and inherited
 or generated obligations; flattened or reduced fixtures cannot replace them.
+
+| Module | Its examples |
+|---|---|
