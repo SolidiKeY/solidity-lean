@@ -344,4 +344,48 @@ example (spec : RawLoopSpec) (c : RawExpr) (step : RawStmt) (sc : ElabScope) (lo
     · rw [brk_site none _ rfl, flag_fresh .brk _ sc locals 6 memo rfl]
       rfl
 
+/-- `for (; c; step) { continue; }` at the outermost level from counter 2: `cnt2` is
+    reset each iteration and the update still runs after the continue. -/
+example (spec : RawLoopSpec) (c : RawExpr) (step : RawStmt) (sc : ElabScope) (locals : ECtx)
+    (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [step] false (lowerStmt none .cont >>= fun (s, ab) =>
+      pure ([s], ab))).run {}).run sc).run (locals, 2)).run memo =
+      .ok ((((RawStmt.loop (exitSpec spec [] false) c
+          [RawStmt.declBool "cnt2" false, RawStmt.setBool "cnt2" true, step], []),
+        ({} : LoopFlags)), (locals, 3)), memo) := by
+  rw [loop_exit_continue_update spec c [] [step] _ {} sc locals 2 memo
+    [RawStmt.setBool "cnt2" true] "cnt2" none true (locals, 3) memo]
+  · rfl
+  · rw [run_bind_ok _ _ _ _ sc _ _ memo memo (RawStmt.setBool "cnt2" true, [Abrupt.cnt])]
+    · rfl
+    · rw [cnt_site none _ rfl, flag_fresh .cnt _ sc locals 2 memo rfl]
+      rfl
+
+/-- An outermost loop whose body runs the actual `continue` and `break` sites in turn
+    (not through `lowerList`), from counter 4: they allocate `cnt4` and `brk5`; `cnt4` is reset each
+    iteration, `brk5` declared and guarding the condition. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] false (do
+      let (s₁, _) ← lowerStmt none .cont
+      let (s₂, _) ← lowerStmt none .brk
+      pure ([s₁, s₂], [Abrupt.brk, Abrupt.cnt]))).run {}).run sc).run (locals, 4)).run memo =
+      .ok ((((RawStmt.block [RawStmt.declBool "brk5" false,
+          RawStmt.loop (exitSpec spec ["brk5"] true) (.binop .and (.unop .not (.name "brk5")) c)
+            [RawStmt.declBool "cnt4" false, RawStmt.setBool "cnt4" true,
+              RawStmt.setBool "brk5" true]], []),
+        ({} : LoopFlags)), (locals, 6)), memo) := by
+  rw [loop_exit_break_continue spec c [] _ {} sc locals 4 memo
+    [RawStmt.setBool "cnt4" true, RawStmt.setBool "brk5" true] "brk5" "cnt4" none true
+    (locals, 6) memo]
+  · rfl
+  · rw [run_bind_ok _ _ _ { cnt := some "cnt4", inLoop := true } sc _ (locals, 5) memo memo
+      (RawStmt.setBool "cnt4" true, [Abrupt.cnt])]
+    · rw [run_bind_ok _ _ _ { brk := some "brk5", cnt := some "cnt4", inLoop := true } sc _
+        (locals, 6) memo memo (RawStmt.setBool "brk5" true, [Abrupt.brk])]
+      · rfl
+      · rw [brk_site none _ rfl, flag_fresh .brk _ sc locals 5 memo rfl]
+        rfl
+    · rw [cnt_site none _ rfl, flag_fresh .cnt _ sc locals 4 memo rfl]
+      rfl
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
