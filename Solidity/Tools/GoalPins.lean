@@ -1446,22 +1446,22 @@ initialize pinExt : SimplePersistentEnvExtension CheckedPin (Array CheckedPin) �
     addEntryFn := Array.push
     addImportedFn := fun arrays => arrays.foldl (· ++ ·) #[] }
 
-/-- Print a digest for a registered goal, for preparing a reviewed pin. -/
-elab "#goal_pin_digest " id:ident " gp_fuel " fuel:num : command => do
+private def registeredGoalEnvironment (id : TSyntax `ident) : CommandElabM (Lean.Name × Environment) := do
   let name ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
   let env ← getEnv
   unless (Solidity.Goal.goalExt.getState env).any (·.decl == name) do
     throwError "goal pin: {name} is not a registered goal"
+  pure (name, env)
+/-- Print a digest for a registered goal, for preparing a reviewed pin. -/
+elab "#goal_pin_digest " id:ident " gp_fuel " fuel:num : command => do
+  let (name, env) ← registeredGoalEnvironment id
   match digest env fuel.getNat name with
   | .error err => throwError "goal pin: recomputation failed for {name}: {errorLabel err}"
   | .ok bytes => logInfo m!"{name}: {bytes}"
 
 /-- Check one explicit goal/digest/decision triple against the current environment. -/
 elab "#goal_pin " id:ident decision:str " gp_bytes " bytes:num+ " end " " gp_fuel " budget:num : command => do
-  let name ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
-  let env ← getEnv
-  unless (Solidity.Goal.goalExt.getState env).any (·.decl == name) do
-    throwError "goal pin: {name} is not a registered goal"
+  let (name, env) ← registeredGoalEnvironment id
   let decisionId := decision.getString
   let some number := (String.mk (decisionId.toList.drop 1)).toNat?
     | throwError "goal pin: malformed decision identifier"
