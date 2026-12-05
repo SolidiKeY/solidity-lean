@@ -142,18 +142,18 @@
     ],
     "positiveFunctionCall": {
       "contract": "X",
-      "function": "A_constructor",
-      "signature": "A_constructor(uint256)",
+      "function": "f",
+      "signature": "f(uint256)",
       "call": {
-        "byteOffset": 845,
-        "byteLength": 13,
+        "byteOffset": 859,
+        "byteLength": 1,
         "line": 19,
-        "character": 19
+        "character": 33
       },
       "definition": {
-        "byteOffset": 298,
-        "byteLength": 13,
-        "line": 10,
+        "byteOffset": 584,
+        "byteLength": 1,
+        "line": 15,
         "character": 12
       }
     }
@@ -248,18 +248,18 @@
     ],
     "positiveFunctionCall": {
       "contract": "D",
-      "function": "C_constructor",
-      "signature": "C_constructor(uint256)",
+      "function": "f",
+      "signature": "f(uint256)",
       "call": {
-        "byteOffset": 800,
-        "byteLength": 13,
+        "byteOffset": 814,
+        "byteLength": 1,
         "line": 20,
-        "character": 22
+        "character": 36
       },
       "definition": {
-        "byteOffset": 385,
-        "byteLength": 13,
-        "line": 12,
+        "byteOffset": 535,
+        "byteLength": 1,
+        "line": 14,
         "character": 12
       }
     }
@@ -428,7 +428,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "923eed31bdeb670579cc1468795eefd182fbbf6c923fe56136984c8c27150131",
     "fixture": "fixtures/Inheritance/UsingFor.sol",
-    "fixtureSha256": "c103d633be5bea7192da73d645d7978e94b31093fb18e2df8e904cf5e07d568f",
+    "fixtureSha256": "68af07be0dd5264e62e4e9c2a21b0157c542b96664f61a239c887b3271189ee0",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -445,7 +445,8 @@
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
-      "C: Preserved 2 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+      "C: Preserved 2 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Subsequent source-backed editor preparation: appended CEditorLiterals with D_double(21); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -462,10 +463,10 @@
       "function": "D_double",
       "signature": "D_double(uint256)",
       "call": {
-        "byteOffset": 494,
+        "byteOffset": 697,
         "byteLength": 8,
-        "line": 12,
-        "character": 53
+        "line": 17,
+        "character": 72
       },
       "definition": {
         "byteOffset": 330,

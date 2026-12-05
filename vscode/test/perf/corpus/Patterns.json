@@ -164,7 +164,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "094d586afcf88ff4d71f0bdc70f350cccb2694927f5d3be884ada6a07eb1f4d7",
     "fixture": "fixtures/Patterns/RateLimiter.sol",
-    "fixtureSha256": "44ef1d15894516f18052ea7b7fca4444c1a92f85ceafb31dfa6669cf9907a2c0",
+    "fixtureSha256": "311cf5aa945dfc323d11d21f7861a2e1b3198cce5b829a112269c68fcbe59060",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -181,7 +181,8 @@
     "transformations": [
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
-      "RateLimiter: Preserved 5 Lean specification directives as Solidity line comments; no executable proof clauses inferred."
+      "RateLimiter: Preserved 5 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
+      "Subsequent source-backed editor preparation: appended RateLimiterEditorLiterals with withdraw(1); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -195,18 +196,18 @@
     ],
     "positiveFunctionCall": {
       "contract": "RateLimiter",
-      "function": "updatePeriod",
-      "signature": "updatePeriod()",
+      "function": "withdraw",
+      "signature": "withdraw(uint256)",
       "call": {
-        "byteOffset": 1431,
-        "byteLength": 12,
-        "line": 30,
-        "character": 5
+        "byteOffset": 1972,
+        "byteLength": 8,
+        "line": 42,
+        "character": 46
       },
       "definition": {
-        "byteOffset": 672,
-        "byteLength": 12,
-        "line": 19,
+        "byteOffset": 1396,
+        "byteLength": 8,
+        "line": 29,
         "character": 12
       }
     }
