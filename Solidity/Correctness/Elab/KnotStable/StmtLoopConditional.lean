@@ -99,7 +99,10 @@ private theorem sourceLoop_cases (s : RawStmt) (h : SourceLoop s) :
   case forLoop a i c u b => exact Or.inr (Or.inl ⟨a, i, c, u, b, rfl⟩)
   case doWhile a b c => exact Or.inr (Or.inr ⟨a, b, c, rfl⟩)
 
-local macro "selected_loop_proof" C:ident sc:ident st:ident memo:ident s:term:max
+-- Keep the macro command on its own line so the source reachability census
+-- sees the private helper references in its tactic quotation.
+local
+macro "selected_loop_proof" C:ident sc:ident st:ident memo:ident s:term:max
     receipt:ident : tactic => `(tactic| (
   rcases ($receipt:ident) with ⟨ordered, functions, selected, hs, ho, hf, hl, horder, hfun, hbytes⟩
   have co : ordered.control = ($s).control := by
