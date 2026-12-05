@@ -31,6 +31,14 @@ model proofs and registration do not establish full-original coverage. Keep
 source, intrinsic model, compiler endpoint, assembled bytes and external EVM
 claims distinct, retaining forward and backward PassCorrect obligations.
 
+In `Source/Resolve.lean`, `Env.resolve` recognizes builtin names without
+checking `Status`; namespace-level admission does not admit every member.
+The typed consumers in `Source/Infer.lean` also require admitted status,
+a member or call type, and applicable context guards. Observation-local
+status in `Frontend/Admission/RootObservations.lean` is separate from
+callee-closure certification. Name recognition and feature labels therefore
+do not establish whole-program acceptance or any compiler/EVM claim.
+
 The target in `Goals/BenchmarkCorpus.lean` requires its own approved statement;
 this documentation fragment neither supplies nor weakens that statement.
 Project/review cards 2036/2045 remain open. No interface freeze, semantic change,
