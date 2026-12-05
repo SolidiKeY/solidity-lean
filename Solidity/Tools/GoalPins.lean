@@ -1183,6 +1183,37 @@ private theorem header_success (h : (step env fuel task).map sized = .ok (head, 
       simpa [Except.map, hs, sized] using h
     cases he
     exact ⟨lab, rfl, rfl⟩
+private def countChildren (env : Environment) (fuel : Nat)
+    (recur : (t : Task) → StateM (State env) (Counted env fuel t))
+    (tasks : List Task) : StateM (State env)
+    { result : Except Error (Option Nat) //
+      (collect (tasks.map (derive env fuel))).map
+        (fun ts => (EncodingV2.forestBytes ts).map List.length) = result } := do
+  match tasks with
+  | [] => return ⟨.ok (some 1), rfl⟩
+  | t :: ts =>
+    let a ← recur t
+    match ha : a.val with
+    | .error err => return ⟨.error err, by
+        have qa := a.property.trans ha
+        cases hd : derive env fuel t <;>
+          simp_all [countSpec, collect, Except.map]⟩
+    | .ok n =>
+      -- Encoding none is not a derivation error: still visit all siblings.
+      let b ← countChildren env fuel recur ts
+      return ⟨b.val.map (consLength n), by
+        have qa := a.property.trans ha
+        rw [← b.property]
+        clear b a ha
+        cases hd : derive env fuel t with
+        | error err => simp only [countSpec, hd, Except.map] at qa; cases qa
+        | ok tree =>
+          have qn : (EncodingV2.treeBytes tree).map List.length = n :=
+            Except.ok.inj (by simpa only [countSpec, hd, Except.map] using qa)
+          cases ht : collect (ts.map (derive env fuel)) <;>
+            simp only [List.map_cons, collect, hd, ht, Except.map, forest_length, qn]⟩
+termination_by structural tasks
+
 private def count (env : Environment) : (fuel : Nat) → (task : Task) →
     StateM (State env) (Counted env fuel task)
   | 0, task => pure ⟨.error .resource, rfl⟩
@@ -1202,35 +1233,7 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
           simp [countSpec, derive, hs, Except.map, bind, Except.bind]⟩
       | .ok (head, tasks) => do
         -- Only the producer's optional Nat and tasks cross this boundary.
-        let rec children (tasks : List Task) : StateM (State env)
-            { result : Except Error (Option Nat) //
-              (collect (tasks.map (derive env fuel))).map
-                (fun ts => (EncodingV2.forestBytes ts).map List.length) = result } := do
-          match tasks with
-          | [] => return ⟨.ok (some 1), rfl⟩
-          | t :: ts =>
-            let a ← count env fuel t
-            match ha : a.val with
-            | .error err => return ⟨.error err, by
-                have qa := a.property.trans ha
-                cases hd : derive env fuel t <;>
-                  simp_all [countSpec, collect, Except.map]⟩
-            | .ok n =>
-              -- Encoding none is not a derivation error: still visit all siblings.
-              let b ← children ts
-              return ⟨b.val.map (consLength n), by
-                have qa := a.property.trans ha
-                rw [← b.property]
-                clear b a ha
-                cases hd : derive env fuel t with
-                | error err => simp only [countSpec, hd, Except.map] at qa; cases qa
-                | ok tree =>
-                  have qn : (EncodingV2.treeBytes tree).map List.length = n :=
-                    Except.ok.inj (by simpa only [countSpec, hd, Except.map] using qa)
-                  cases ht : collect (ts.map (derive env fuel)) <;>
-                    simp only [List.map_cons, collect, hd, ht, Except.map, forest_length, qn]⟩
-        decreasing_by all_goals decreasing_with omega
-        let output ← children tasks
+        let output ← countChildren env fuel (fun t => count env fuel t) tasks
         let result := output.val.map (nodeLength head)
         pure ⟨result, by
           obtain ⟨lab, hs, hhead⟩ := header_success (next.property.trans hn)
@@ -1242,7 +1245,7 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
               Pure.pure, Except.pure, node_length, hhead]⟩
     modify fun s => { s with counts := save env (fuel + 1) task key value s.counts }
     return value
-decreasing_by all_goals decreasing_with omega
+termination_by structural fuel _ => fuel
 private theorem counted_bytes (value : Counted env fuel task) (tree : Tree) (bs : List Nat)
     (hd : derive env fuel task = .ok tree) (hb : EncodingV2.treeBytes tree = some bs) :
     value.val = .ok (some bs.length) := by
