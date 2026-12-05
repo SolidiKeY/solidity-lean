@@ -28,9 +28,12 @@ the produced bytes if and only if `obs` matches the typed source result:
   whose final state M4 reads back as exactly the source state;
 * failure: a finite `REVERT` whose payload is exactly the source tag's bytes
   (`Failure.HaltObserves`: empty, `Panic(1)`, or the custom data);
-* divergence: source `diverge` matches only actual byte divergence
-  (`Diverges`), never an exhausted finite step budget;
-* source `exhausted`, a byte fault and a refused byte run match nothing.
+* divergence (decision H6970): source `diverge` matches actual byte divergence
+  (`Diverges`) or a byte fault, the distinct resource-exhaustion exit. A fault
+  matches no other source result, and an exhausted finite step budget is not
+  an observation at all, so exhaustion is never reported as success, as a
+  revert or as divergence;
+* source `exhausted` and a refused byte run match nothing.
 
 Both directions are the two halves of the `↔`. Since every byte run has
 exactly one observation (`observesBytes_exactly_one`), the claim also says
@@ -49,8 +52,9 @@ Known limits of this draft, for the review (none is hidden by a premise):
   byte state alone and must return the source state exactly, heap typing
   included. The intrinsic endpoint gives only a representation relation, so
   this clause may be too strong; a relation may have to replace it.
-* Divergence. The intrinsic machine faults where the source diverges. Real
-  byte divergence with no fault is a new obligation on the producer.
+* Divergence. Which of the two exits a diverging source takes is left open
+  (H6970); the record's `exitAgrees_diverge` keeps the crosswalk's signature,
+  so the fault case is stated beside M3, not through it.
 * `revertWith`. The intrinsic agreement under `Input` reaches only `revert`,
   `panic` and `diverge`; the custom-data clause is kept for exactness.
 * `select` is a field, so `produce_code` alone does not tie the bytes to
@@ -130,11 +134,13 @@ def Exact (K : Connections) {C : Contract} {Γ Δ : Ctx} (σ : Solidity.State C 
   | _, _ => False
 
 /-- A source result matches a byte observation: M3 accepts the pair (the only
-place the success output is constrained) and the pair is `Exact`. -/
+place the success output is constrained) and the pair is `Exact`; or the
+source diverges and the bytes fault (H6970). -/
 def Matches (K : Connections) {C : Contract} {Γ Δ : Ctx} (σ : Solidity.State C Γ)
     (entry : V2.State) (L frame height : Nat) (o : TRes (Solidity.Out C σ.H Δ))
     (obs : ByteObservation) : Prop :=
-  K.ExitAgrees σ L frame height o obs ∧ Exact K σ entry o obs
+  (K.ExitAgrees σ L frame height o obs ∧ Exact K σ entry o obs) ∨
+    (o = .error .diverge ∧ ∃ final, obs = .finite final .fault)
 
 /-- DRAFT statement of the bytes endpoint over the connections `K`; see the
 module docstring. Not a goal until reviewed. -/

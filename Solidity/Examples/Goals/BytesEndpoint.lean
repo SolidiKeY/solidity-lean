@@ -222,7 +222,7 @@ theorem exact_failure (halt : THalt) (finite : halt ≠ .diverge) (obs : ByteObs
     · exact ⟨final, payload, rfl, h⟩
     all_goals exact False.elim h
 
-/-- Divergence matches actual byte divergence and nothing else. -/
+/-- Without the fault disjunct, divergence matches only actual byte divergence. -/
 theorem exact_diverge_iff (obs : ByteObservation) :
     Exact K (Δ := Δ) σ entry (.error .diverge) obs ↔ obs = .diverges := by
   rcases obs with ⟨final, ⟨output | payload⟩ | _⟩ | _ | _
@@ -245,6 +245,36 @@ theorem exact_not_fault_or_refused (o : TRes (Solidity.Out C σ.H Δ)) (final : 
     ¬ Exact K σ entry o (.finite final .fault) ∧ ¬ Exact K σ entry o .refused := by
   rcases o with (_ | _ | _ | _ | _) | out <;> exact ⟨id, id⟩
 
+/-- H6970: a diverging source matches exactly real byte divergence or a byte fault. -/
+theorem matches_diverge_iff (L frame height : Nat) (obs : ByteObservation) :
+    Matches K (Δ := Δ) σ entry L frame height (.error .diverge) obs ↔
+      obs = .diverges ∨ ∃ final, obs = .finite final .fault := by
+  constructor
+  · rintro (⟨_, exact⟩ | ⟨_, fault⟩)
+    · exact .inl ((exact_diverge_iff K σ entry obs).mp exact)
+    · exact .inr fault
+  · rintro (rfl | fault)
+    · exact .inl ⟨(K.exitAgrees_diverge σ L frame height _).mpr rfl, trivial⟩
+    · exact .inr ⟨rfl, fault⟩
+
+/-- A byte fault matches a diverging source and no other result. -/
+theorem matches_fault_iff (L frame height : Nat) (o : TRes (Solidity.Out C σ.H Δ))
+    (final : V2.State) :
+    Matches K σ entry L frame height o (.finite final .fault) ↔ o = .error .diverge := by
+  constructor
+  · rintro (⟨_, exact⟩ | ⟨diverges, _⟩)
+    · exact absurd exact (exact_not_fault_or_refused K σ entry o final).1
+    · exact diverges
+  · rintro rfl
+    exact .inr ⟨rfl, final, rfl⟩
+
+/-- No source result matches a refused byte run. -/
+theorem matches_not_refused (L frame height : Nat) (o : TRes (Solidity.Out C σ.H Δ)) :
+    ¬ Matches K σ entry L frame height o .refused := by
+  rintro (⟨_, exact⟩ | ⟨_, final, fault⟩)
+  · exact (exact_not_fault_or_refused K σ entry o entry).2 exact
+  · cases fault
+
 /-- The draft at one accepted world: the produced bytes have exactly one
 observation, it matches the source result, and it is the only one that does. -/
 theorem statement_exactly_one (draft : Statement K) (P : Solidity.Prog C Γ Δ)
@@ -262,8 +292,7 @@ theorem statement_exactly_one (draft : Statement K) (P : Solidity.Prog C Γ Δ)
     (producedBytes K.produce b L frame height (Evm.Frag.init Γ) P r) entry
   exact ⟨obs, actual, (both obs).mp actual, fun other h => only other ((both other).mpr h)⟩
 
-/-- The draft excludes source exhaustion on its whole domain, and never reports
-a byte fault or refusal there. -/
+/-- The draft excludes source exhaustion on its whole domain. -/
 theorem statement_not_exhausted (draft : Statement K) (P : Solidity.Prog C Γ Δ)
     (ok : Solidity.Backend.AbiWorld.PublicCompilerTotal.ProgOk [] P)
     (b L frame height : Nat) (bound : L ≤ Evm.Lmax)
@@ -272,11 +301,13 @@ theorem statement_not_exhausted (draft : Statement K) (P : Solidity.Prog C Γ Δ
     (base : Nat → Fin Evm.W) (m : Evm.Machine) (input : r.Input L frame base σ m)
     (realized : K.Entry r L frame height base σ m entry) :
     P.run σ ≠ .error .exhausted := by
-  obtain ⟨obs, _, ⟨_, exact⟩, _⟩ := statement_exactly_one K σ entry draft P ok b L frame
+  obtain ⟨obs, _, matched, _⟩ := statement_exactly_one K σ entry draft P ok b L frame
     height bound r compiled base m input realized
   intro exhausted
-  rw [exhausted] at exact
-  exact exact_not_exhausted K σ entry obs exact
+  rw [exhausted] at matched
+  rcases matched with ⟨_, exact⟩ | ⟨diverges, _⟩
+  · exact exact_not_exhausted K σ entry obs exact
+  · cases diverges
 
 end Draft
 
@@ -285,6 +316,9 @@ end Draft
 #print axioms exact_diverge_iff
 #print axioms exact_not_exhausted
 #print axioms exact_not_fault_or_refused
+#print axioms matches_diverge_iff
+#print axioms matches_fault_iff
+#print axioms matches_not_refused
 #print axioms statement_exactly_one
 #print axioms statement_not_exhausted
 
