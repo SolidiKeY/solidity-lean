@@ -289,4 +289,32 @@ example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (mem
             [RawStmt.setBool "first9" false]], []), ({} : LoopFlags)), (locals, 10)), memo) :=
   loop_exit_do_quiet spec c [] _ {} sc locals 9 memo [] none true locals 9 memo rfl
 
+/-- The actual three-kind guard over held aliases reads them in solkey's order. -/
+example (c : RawExpr) (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((notAny [.brk, .cnt, .ret] (some c)).run
+      { brk := some "b", cnt := some "k", ret := some "r", inLoop := true }).run sc).run
+      (locals, counter)).run memo =
+      .ok (((.binop .and (.unop .not (.name "b")) (.binop .and (.unop .not (.name "k"))
+          (.binop .and (.unop .not (.name "r")) c)),
+        { brk := some "b", cnt := some "k", ret := some "r", inLoop := true }),
+        (locals, counter)), memo) :=
+  notAny_reuse [.brk, .cnt, .ret] _ (fun k => match k with | .brk => "b" | .cnt => "k" | .ret => "r")
+    (by intro k _; cases k <;> rfl) c sc locals counter memo
+
+/-- An outermost loop whose body (a stub here) ends able to break and return, holding
+    `brk4` and `ret5`: both are declared, both guard the condition, the return is
+    re-raised after the loop, and the caller's flags come back. -/
+example (spec : RawLoopSpec) (c : RawExpr) (b : List RawStmt) (sc : ElabScope) (locals : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] false (do
+      set ({ brk := some "brk4", ret := some "ret5", inLoop := true } : LoopFlags)
+      pure (b, [Abrupt.brk, Abrupt.ret]))).run {}).run sc).run (locals, counter)).run memo =
+      .ok ((((RawStmt.block [RawStmt.declBool "brk4" false, RawStmt.declBool "ret5" false,
+          RawStmt.loop (exitSpec spec ["brk4", "ret5"] true)
+            (.binop .and (.unop .not (.name "brk4")) (.binop .and (.unop .not (.name "ret5")) c)) b,
+          RawStmt.ite (.name "ret5") [.ret none] []], []), ({} : LoopFlags)),
+        (locals, counter)), memo) :=
+  loop_exit_break_return_outermost spec c [] _ {} rfl sc locals counter memo b "brk4" "ret5" true
+    _ _ rfl
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
