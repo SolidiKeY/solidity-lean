@@ -87,6 +87,18 @@ private theorem bytesStmt_sourceLoop (Γ : ECtx) (s : RawStmt)
   cases s <;> simp only [SourceLoop, Bool.false_eq_true] at hs
   all_goals simp only [bytesStmt, bind_pure]
 
+omit [FreshNames] in
+/-- Eliminate non-loop constructors once in a small goal, before entering
+an actual production-routing equality. -/
+private theorem sourceLoop_cases (s : RawStmt) (h : SourceLoop s) :
+    (∃ a c b, s = .whileLoop a c b) ∨
+    (∃ a i c u b, s = .forLoop a i c u b) ∨
+    (∃ a b c, s = .doWhile a b c) := by
+  cases s <;> simp only [SourceLoop, Bool.false_eq_true] at h
+  case whileLoop a c b => exact Or.inl ⟨a, c, b, rfl⟩
+  case forLoop a i c u b => exact Or.inr (Or.inl ⟨a, i, c, u, b, rfl⟩)
+  case doWhile a b c => exact Or.inr (Or.inr ⟨a, b, c, rfl⟩)
+
 local macro "selected_loop_proof" C:ident sc:ident st:ident memo:ident s:term:max
     receipt:ident : tactic => `(tactic| (
   rcases ($receipt:ident) with ⟨ordered, functions, selected, hs, ho, hf, hl, horder, hfun, hbytes⟩
@@ -112,10 +124,22 @@ local macro "selected_loop_proof" C:ident sc:ident st:ident memo:ident s:term:ma
   have bytesRun : ElabM.lift (bytesStmt $C ($st).1 functions) $sc $st $memo =
       .ok ((selected, $st), $memo) := by rw [hbytes]; rfl
   dsimp only
-  clear hs ho hf hl horder hfun hbytes
-  cases ordered <;> cases co
-  all_goals cases functions <;> cases cf
-  all_goals cases selected <;> cases cb
+  clear hs horder hfun hbytes
+  rcases sourceLoop_cases ordered ho with
+    ⟨_, _, _, hv⟩ | ⟨_, _, _, _, _, hv⟩ | ⟨_, _, _, hv⟩
+  all_goals subst ordered
+  all_goals cases co
+  all_goals
+    rcases sourceLoop_cases functions hf with
+      ⟨_, _, _, hv⟩ | ⟨_, _, _, _, _, hv⟩ | ⟨_, _, _, hv⟩
+  all_goals subst functions
+  all_goals cases cf
+  all_goals
+    rcases sourceLoop_cases selected hl with
+      ⟨_, _, _, hv⟩ | ⟨_, _, _, _, _, hv⟩ | ⟨_, _, _, hv⟩
+  all_goals subst selected
+  all_goals cases cb
+  all_goals try clear ho hf hl
   all_goals
     as_aux_lemma =>
       unfold elabStmtPWith
