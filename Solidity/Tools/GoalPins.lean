@@ -1026,8 +1026,11 @@ private theorem framedLength_eq (encode : α → Option (List Nat))
   induction xs with
   | nil => rfl
   | cons a rest ih =>
-    simp [framedLength, numberLength_eq, EncodingV2.listOf, correct, ih,
-      Function.comp_def, List.length_append, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm, Option.map_eq_bind, Option.bind_assoc]
+    rw [framedLength, correct a, ih, EncodingV2.listOf]
+    cases encode a <;> cases EncodingV2.listOf encode rest <;>
+      simp only [Option.bind_eq_bind, Option.bind_none, Option.bind_some,
+        Option.pure_def, Option.map_none, Option.map_some, numberLength_eq,
+        List.length_append, List.length_cons, List.length_nil, Nat.add_assoc, Nat.zero_add]
 
 private def labelLength (lab : Label) : Option Nat := do
   let names ← framedLength (fun n => some (nameLength n)) lab.names
@@ -1072,8 +1075,10 @@ private theorem forest_length (t : Tree) (ts : List Tree) :
       consLength ((EncodingV2.treeBytes t).map List.length)
         ((EncodingV2.forestBytes ts).map List.length) := by
   cases ht : EncodingV2.treeBytes t <;> cases hs : EncodingV2.forestBytes ts <;>
-    simp [EncodingV2.forestBytes, consLength, numberLength_eq, ht, hs,
-      List.length_append, Nat.add_assoc] <;> omega
+    simp only [EncodingV2.forestBytes, consLength, numberLength_eq, ht, hs,
+      Option.bind_eq_bind, Option.bind_none, Option.bind_some, Option.pure_def,
+      Option.map_none, Option.map_some, List.length_append, List.length_cons,
+      List.length_nil, Nat.add_assoc, Nat.zero_add]
 -- The reference expression occurs only in erased certificate/proof positions.
 private abbrev countSpec (env : Environment) (fuel : Nat) (task : Task) :=
   (derive env fuel task).map (fun tree => (EncodingV2.treeBytes tree).map List.length)
