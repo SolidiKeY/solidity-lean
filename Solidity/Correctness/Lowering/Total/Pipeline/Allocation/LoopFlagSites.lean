@@ -198,17 +198,24 @@ theorem cnt_outside [FreshNames] (rs : Option (List String)) (fl : LoopFlags)
 def entry (outer : LoopFlags) : LoopFlags :=
   { ret := if !outer.inLoop then none else outer.ret, inLoop := true }
 
-/-- Nested loops: the actual loop kernel runs its body from exactly `entry outer`
-    (observed through a body that refuses from that state). -/
+/-- Nested loops: the actual loop kernel reads the outer flags, sets `entry outer`,
+    and only then runs its body; everything after the body is some continuation `K`. -/
+theorem loopFinish_entry [FreshNames] (spec : RawLoopSpec) (c : RawExpr) (init upd : List RawStmt)
+    (isDo : Bool) (bodyCall : LowerM (List RawStmt × List Abrupt)) :
+    ∃ K : LoopFlags → List RawStmt × List Abrupt → LowerM (RawStmt × List Abrupt),
+      LowerKernel.loopFinish spec c init upd isDo bodyCall =
+        (do let o ← get; set (entry o); let r ← bodyCall; K o r) := ⟨_, rfl⟩
+
+/-- Consequence of `loopFinish_entry`: a body refusing from `entry outer` makes the
+    loop refuse with the same error (the body's start state is exactly `entry outer`
+    with the caller's elaborator state). -/
 theorem loop_entry [FreshNames] (spec : RawLoopSpec) (c : RawExpr) (init upd : List RawStmt)
     (isDo : Bool) (bodyCall : LowerM (List RawStmt × List Abrupt)) (outer : LoopFlags)
     (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) (err : String)
     (refuses : (((bodyCall.run (entry outer)).run sc).run (locals, counter)).run memo = .error err) :
     ((((LowerKernel.loopFinish spec c init upd isDo bodyCall).run outer).run sc).run
       (locals, counter)).run memo = .error err := by
-  obtain ⟨K, hK⟩ : ∃ K : LoopFlags → List RawStmt × List Abrupt → LowerM (RawStmt × List Abrupt),
-      LowerKernel.loopFinish spec c init upd isDo bodyCall =
-        (do let o ← get; set (entry o); let r ← bodyCall; K o r) := ⟨_, rfl⟩
+  obtain ⟨K, hK⟩ := loopFinish_entry spec c init upd isDo bodyCall
   rw [hK]
   simp only [StateT.run, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, set,
     StateT.set, pure] at refuses ⊢
@@ -239,8 +246,23 @@ theorem outside_run [FreshNames] {α : Type} (x : LowerM α) (fl : LoopFlags)
     rcases a with ⟨⟨⟨r, f⟩, st⟩, m⟩
     rfl
 
-/-- Every function body (callee) is lowered from empty flags, so no flag of the
-    caller is visible to it. -/
+/-- A `try` inside a loop (with no jump in it) lowers its clauses through
+    `LowerM.outside`, so `outside_run` applies at the actual site. -/
+theorem try_site [FreshNames] (rs : Option (List String)) (fl : LoopFlags)
+    (inside : fl.inLoop = true) (e : RawExpr) (g : String) (as : List RawExpr)
+    (rets : List (RawTy × String)) (ok err : List RawStmt) (code : Option String) (pnc other : List RawStmt)
+    (noJump : (RawStmt.tryCall e g as rets ok err code pnc other).hasJump = false) :
+    (lowerStmt rs (.tryCall e g as rets ok err code pnc other)).run fl =
+      (LowerM.outside (do
+        pure (RawStmt.tryCall e g as rets (← lowerList rs ok).1 (← lowerList rs err).1 code
+          (← lowerList rs pnc).1 (← lowerList rs other).1, ([] : List Abrupt)))).run fl := by
+  rw [LowerKernel.fixed.2.1]
+  rcases fl with ⟨b, cn, r, i⟩
+  cases inside
+  simp [LowerKernel.stmtStep, LowerKernel.stmtInside, noJump]
+
+/-- `lowerLoops` (the entry point function bodies are lowered through) starts its
+    lowering from empty flags; that every callee body goes through it is not stated here. -/
 theorem lowerLoops_empty [FreshNames] (rs : Option (List String)) (ss : List RawStmt) :
     lowerLoops rs ss = (lowerList rs ss).run' {} >>= fun r => pure r.1 :=
   LowerKernel.helpers_unchanged.1 rs ss
