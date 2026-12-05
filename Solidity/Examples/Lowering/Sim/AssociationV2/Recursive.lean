@@ -246,6 +246,14 @@ example (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
       .ok ((([], sc, ((locals, 11), memo), ((locals, 11), memo)), (locals, 11)), memo) :=
   candidate_observed sc (locals, 11) memo
 
+/-- No-return preparation succeeds in an arbitrary caller context without
+changing the nonzero counter or memo. -/
+example (Γ : NCtx) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    Solidity.Correctness.Lowering.Sim.AssociationV2.Occurrence.prepare
+      (C := modifiedC) "f" Γ .none none [] [] [] sc (locals, 11) memo =
+      .ok ((⟨[], Γ.ctx, .none, []⟩, (locals, 11)), memo) :=
+  candidate_prepared Γ sc (locals, 11) memo
+
 /-- The actual canonical maker emits an event and preserves the caller layers.
 This control still makes no public-caller reachability claim. -/
 example (hk : Solidity.Goals.elabKernelTotal) (sc : ElabScope)
