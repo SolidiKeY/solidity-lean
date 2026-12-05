@@ -77,7 +77,7 @@ structure LoopSelection (sc : ElabScope) (Γ : ECtx) (s : RawStmt) where
   functions_run : ordered.mapExprsM (fnPure C Γ) = .ok functions
   bytes_run : bytesStmt C Γ functions = .ok selected
 
-attribute [local irreducible] RawStmt.mapExprsM bytesStmt lowerLoops
+attribute [local irreducible] RawStmt.mapExprsM bytesStmt lowerLoops elabStmtPWith
 
 /-- Source loops have no bytes-statement wrapper. Prove this once, before the
 three constructor consumers elaborate the production routing proof. -/
