@@ -13,14 +13,22 @@ def initial : Solidity.State contract [] := Solidity.State.init contract
 def falsum : Val contract [] .bool := .simple (.bool false)
 def verum : Val contract [] .bool := .simple (.bool true)
 
-/-- A literal false `require`: every exit view is the empty revert at the entry. -/
+/-- A literal false `require`, from PC 0 with no premise on the condition word:
+every exit view is the empty revert at the entry. -/
 example (tail : Scalar.Stack) (s : V2.State) (capacity : tail.length + 2 ≤ 1024)
     (view : ExitView) :
-    ObservesExit (encode (CheckFragment.artifact false []).code)
-        (s.withControl ⟨0, 0 :: tail⟩) view ↔
-      view = .reverted [] (s.withControl ⟨0, 0 :: tail⟩) := by
-  rw [CheckFragment.exit_iff false falsum initial false rfl (fun _ => []) rfl 0
-    (by simp) tail s capacity view]
+    ObservesExit (encode (SymbolicCheck.artifact false false []).code)
+        (s.withControl ⟨0, tail⟩) view ↔ view = .reverted [] (s.withControl ⟨0, tail⟩) := by
+  rw [SymbolicCheck.exit_iff false false initial (fun _ => []) rfl tail s capacity view]
+  exact ⟨fun h => (Option.some.inj h).symm, fun h => h ▸ rfl⟩
+
+/-- A literal true `assert` from PC 0: the only view is empty success. -/
+example (tail : Scalar.Stack) (s : V2.State) (capacity : tail.length + 2 ≤ 1024)
+    (view : ExitView) :
+    ObservesExit (encode (SymbolicCheck.artifact true true []).code)
+        (s.withControl ⟨0, tail⟩) view ↔ view = .success []
+          (s.withControl ⟨SymbolicCheck.target true true [] + 1, tail⟩) := by
+  rw [SymbolicCheck.exit_iff true true initial (fun _ => []) rfl tail s capacity view]
   exact ⟨fun h => (Option.some.inj h).symm, fun h => h ▸ rfl⟩
 
 /-- Tag control: a failing `require` never shows the assert Panic(1) payload,
@@ -41,8 +49,8 @@ theorem wrong_tag_unobserved (assertion : Bool) (tail : Scalar.Stack) (s : V2.St
     exact absurd (((CheckFragment.input_length true).symm.trans
       (congrArg List.length payload)).trans (CheckFragment.input_length false)) (by decide)
 
-/-- Rollback control: a revert never exposes a state other than the entry, in
-particular not the reached state carrying the emitter's memory writes. -/
+/-- Rollback control (definitional for the view): no bytes ever show a revert
+view with a state other than the entry. -/
 theorem unrestored_unobserved (bytes : List UInt8) (entry restored : V2.State)
     (payload : List UInt8) (different : restored ≠ entry) :
     ¬ ObservesExit bytes entry (.reverted payload restored) :=
@@ -68,7 +76,7 @@ theorem exhausted_then_success (assertion : Bool) (word : Scalar.Word) (nonzero 
     ¬ ObservesExit (encode (CheckFragment.artifact assertion []).code)
       (s.withControl ⟨0, word :: tail⟩) .diverges :=
   ⟨⟨_, CheckFragment.entry assertion [] word tail s capacity⟩,
-    exhausted_not_diverges _ _ _ _
+    finite_not_diverges _ _ _ _
       ⟨4, CheckFragment.true_trace assertion word nonzero tail s capacity⟩⟩
 
 /-- The compiled `!true` condition: a closed program whose only exit view is
@@ -90,8 +98,8 @@ example (s : V2.State) (view : ExitView) :
   observesExit_fault_of_cause _ (.op .ADD) [] _ (by show 0 < _; decide) rfl rfl (by decide)
     (.inr (.inl (.inl (by show 0 < _; decide)))) view
 
-/-- Source divergence and exhaustion stay distinct results; neither prescribes
-a finite exit, so no byte view is claimed for either. -/
+/-- Source divergence and exhaustion are distinct constructors; neither
+prescribes an exit, so no byte view is claimed for either (boundary, not a link). -/
 example (entry : V2.State) :
     (Except.error THalt.diverge : TRes Unit) ≠ .error .exhausted ∧
     sourceExit (fun _ => []) (fun _ => entry) entry (.error .diverge : TRes Unit) = none ∧

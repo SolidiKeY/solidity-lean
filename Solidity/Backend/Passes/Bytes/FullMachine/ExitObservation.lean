@@ -1,3 +1,4 @@
+import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicCheckLiteral
 import Solidity.Backend.Passes.Bytes.FullMachine.NegatedCheck
 import Solidity.Backend.Passes.Bytes.FullMachine.CheckSuccess
 import Solidity.Backend.Passes.Bytes.FullMachine.ObservationPrefix
@@ -11,23 +12,31 @@ import Solidity.Backend.Passes.Bytes.FullMachine.CheckedDivergence
 Prerequisite for `Solidity.Goals.compilerTotal` (bxa-full-machine-model, H1606/H1611).
 `ExitView` is a projection of the unchanged `ByteObservation`: success keeps its
 output and reached state; a revert or fault keeps its payload and the ENTRY
-state (rollback), never the reached diagnostic state. An exhausted instruction
-budget is not a view. `sourceExit` is the exit the original typed result
-prescribes; its failure tag is the existing `Failure.inputOfResult`.
+state. Rollback is this projection's DEFINITION (the machine model has no
+transaction commit); the full-state theorems of the existing modules still
+describe the reached state. An exhausted budget is not a view. `sourceExit` is
+the exit the typed result prescribes, with the tag of `Failure.inputOfResult`;
+its success state `commit` is supplied by the byte side, not derived from a
+source/byte representation relation, which remains open.
 
 Coverage boundary (nothing is narrowed to obtain a proof):
 * `CheckFragment.exit_iff`, `CheckFragment.source_iff`: the static require/assert
   fragment with empty continuation; the entry word representing the evaluated
   source condition is an explicit premise, as in `CheckFragmentSource`.
 * `CheckFragment.false_exit_iff`: the failing arm with any continuation.
-* `NegatedCheck.exit_iff`: the compiled nonliteral condition, no such premise.
+* `SymbolicCheck.exit_iff`: the literal check from PC 0, both arms, no premise.
+* `NegatedCheck.exit_iff`: the one compiled condition `!true` (failing arm only).
 * `accepted_exit_iff`, `accepted_source_exit_iff`: the v1 scalar `Bytes.Accepted`
   stage against the intrinsic outcome, and against the source outcome when the
   accepted code is that of a `Compilation` under its original `Input`.
 Not covered: conditions whose evaluation halts, nonempty successful
-continuations, returned data, `revertWith` producers, source `diverge` and
-`exhausted` (`sourceExit` is `none` there; no byte view is claimed for them),
-and any compiled program outside the modules above.
+continuations, a SOURCE link for returned data or `revertWith` (their bytes are
+covered by `TerminalEmission` only), and any other compiled program. Exhaustion
+versus divergence is proved on the byte side only: source `diverge` and
+`exhausted` prescribe no exit (`sourceExit` is `none`) and no byte view is
+claimed for either. Success output/state agreement between a compiled source
+program and its bytes is not proved: `accepted_source_exit_iff` only excludes
+source failure.
 -/
 namespace Solidity.Backend.Passes.Bytes.FullMachine.V2
 
@@ -76,31 +85,19 @@ theorem observesExit_success_iff (bytes : List UInt8) (entry final : State)
     (output : List UInt8) : ObservesExit bytes entry (.success output final) ↔
       ObservesBytes bytes entry (.finite final (.completed (.success output))) := by
   constructor
-  · rintro ⟨observation, actual, same⟩
-    cases observation with
-    | finite t exit =>
-      cases exit with
-      | completed outcome => cases outcome <;> cases same; exact actual
-      | fault => cases same
-    | diverges => cases same
-    | refused => cases same
+  · rintro ⟨⟨t, ⟨_ | _⟩ | _⟩ | _ | _, actual, same⟩ <;> cases same
+    exact actual
   · exact fun actual => ⟨_, actual, rfl⟩
 
-/-- Rollback: a revert shows its exact payload and the entry state, whatever
-state the emitter reached; the reached state is existentially forgotten. -/
+/-- A revert view is the exact payload with the entry state, by definition of
+the projection, for whatever reached state the full observation retains. -/
 theorem observesExit_reverted_iff (bytes : List UInt8) (entry restored : State)
     (payload : List UInt8) : ObservesExit bytes entry (.reverted payload restored) ↔
       restored = entry ∧ ∃ reached,
         ObservesBytes bytes entry (.finite reached (.completed (.revert payload))) := by
   constructor
-  · rintro ⟨observation, actual, same⟩
-    cases observation with
-    | finite t exit =>
-      cases exit with
-      | completed outcome => cases outcome <;> cases same; exact ⟨rfl, t, actual⟩
-      | fault => cases same
-    | diverges => cases same
-    | refused => cases same
+  · rintro ⟨⟨t, ⟨_ | _⟩ | _⟩ | _ | _, actual, same⟩ <;> cases same
+    exact ⟨rfl, t, actual⟩
   · rintro ⟨rfl, reached, actual⟩
     exact ⟨_, actual, rfl⟩
 
@@ -109,14 +106,8 @@ theorem observesExit_fault_iff (bytes : List UInt8) (entry restored : State) :
     ObservesExit bytes entry (.fault restored) ↔
       restored = entry ∧ ∃ reached n, checkedAdvance n bytes entry = some (reached, some .fault) := by
   constructor
-  · rintro ⟨observation, actual, same⟩
-    cases observation with
-    | finite t exit =>
-      cases exit with
-      | completed outcome => cases outcome <;> cases same
-      | fault => cases same; exact ⟨rfl, t, actual⟩
-    | diverges => cases same
-    | refused => cases same
+  · rintro ⟨⟨t, ⟨_ | _⟩ | _⟩ | _ | _, actual, same⟩ <;> cases same
+    exact ⟨rfl, t, actual⟩
   · rintro ⟨rfl, reached, actual⟩
     exact ⟨.finite reached .fault, actual, rfl⟩
 
@@ -127,14 +118,8 @@ theorem observesExit_diverges_iff (bytes : List UInt8) (entry : State) :
       ∀ n t, advance n bytes entry = some (t, none) → t.data.stack.length ≤ 1024 := by
   rw [← diverges_iff_bounded_raw]
   constructor
-  · rintro ⟨observation, actual, same⟩
-    cases observation with
-    | finite t exit =>
-      cases exit with
-      | completed outcome => cases outcome <;> cases same
-      | fault => cases same
-    | diverges => exact actual
-    | refused => cases same
+  · rintro ⟨⟨t, ⟨_ | _⟩ | _⟩ | _ | _, actual, same⟩ <;> cases same
+    exact actual
   · exact fun actual => ⟨.diverges, actual, rfl⟩
 
 /-- Exhausting one budget decides no exit: the view is whatever the reached
@@ -152,9 +137,9 @@ theorem observesExit_of_exhausted (bytes : List UInt8) (entry reached : State) (
     exact ⟨observation,
       (observesBytes_prefix_iff bytes entry reached budget exhausted observation).mpr actual, same⟩
 
-/-- Exhaustion is not divergence: any finite exit refutes the diverging view,
-however many budgets were exhausted before it. -/
-theorem exhausted_not_diverges (bytes : List UInt8) (entry final : State) (exit : Exit)
+/-- A finite exit refutes the diverging view (uniqueness under the projection),
+so budgets exhausted before that exit were not divergence. -/
+theorem finite_not_diverges (bytes : List UInt8) (entry final : State) (exit : Exit)
     (finite : ObservesBytes bytes entry (.finite final exit)) :
     ¬ ObservesExit bytes entry .diverges := by
   rintro ⟨observation, actual, same⟩
@@ -179,9 +164,9 @@ theorem observesExit_fault_of_cause (code : List UInt8) (i : Instr) (rest : List
   have actual : ObservesExit code s (.fault s) := ⟨.finite s .fault, ⟨1, step⟩, rfl⟩
   exact ⟨fun h => observesExit_unique code s _ _ h actual, fun h => h ▸ actual⟩
 
-/-- The exit prescribed by the original typed result. `commit` represents a
-successful source output as a byte state; failures restore `entry`. Source
-divergence and exhaustion prescribe no finite exit and are not identified. -/
+/-- The exit prescribed by the original typed result. `commit` is the caller's
+byte state for a successful output (no representation relation is implied);
+failures restore `entry`. Source divergence and exhaustion prescribe no exit. -/
 def sourceExit {α : Type} (encodeReturn : α → List UInt8) (commit : α → State)
     (entry : State) : TRes α → Option ExitView
   | .ok a => some (.success (encodeReturn a) (commit a))
@@ -190,7 +175,7 @@ def sourceExit {α : Type} (encodeReturn : α → List UInt8) (commit : α → S
   | .error (.revertWith d) => some (.reverted d entry)
   | .error .diverge | .error .exhausted => none
 
-/-- Failure views carry exactly the existing source-derived tag and its bytes. -/
+/-- By construction, failure views carry the existing source tag and its bytes. -/
 theorem sourceExit_failure_tag {α : Type} (encodeReturn : α → List UInt8)
     (commit : α → State) (entry : State) (halt : THalt) :
     sourceExit encodeReturn commit entry (.error halt) =
@@ -227,7 +212,7 @@ theorem source_false (assertion : Bool) {C : Contract} {Γ : Ctx}
     exact Evm.Memory.Loops.source_cons_halt (P := .nil) stops
 
 /-- Failing arm, any continuation: every exit view is the source-prescribed one,
-with the exact payload and the entry state restored over the emitter's writes. -/
+with the exact payload (`commit` and `encodeReturn` are unused on this arm). -/
 theorem false_exit_iff (assertion : Bool) {C : Contract} {Γ : Ctx}
     (condition : Val C Γ .bool) (σ : Solidity.State C Γ)
     (evaluated : condition.evalT σ = .ok false)
@@ -265,8 +250,8 @@ theorem exit_iff (assertion : Bool) {C : Contract} {Γ : Ctx}
       source_true assertion condition σ evaluated]
     simp only [sourceExit, silent, exitView, Option.some.injEq]
 
-/-- The reverse reading: the byte exit view alone decides the exact source
-result, tag included, under the same premises as `exit_iff`. -/
+/-- The reverse reading, under the same premises as `exit_iff`: each exact
+source result, tag included, holds exactly when its byte exit view is observed. -/
 theorem source_iff (assertion : Bool) {C : Contract} {Γ : Ctx}
     (condition : Val C Γ .bool) (σ : Solidity.State C Γ) (value : Bool)
     (evaluated : condition.evalT σ = .ok value)
@@ -292,8 +277,30 @@ theorem source_iff (assertion : Bool) {C : Contract} {Γ : Ctx}
 
 end CheckFragment
 
-/-- The compiled nonliteral condition needs no representation premise: every
-exit view of the assembled bytes is the exit its original source prescribes. -/
+/-- Literal condition from PC 0, both arms, no representation premise: the
+condition word is produced by the artifact's own bytes. -/
+theorem SymbolicCheck.exit_iff (condition assertion : Bool) {C : Contract} {Γ : Ctx}
+    (σ : Solidity.State C Γ) (encodeReturn : Solidity.Out C σ.H Γ → List UInt8)
+    (silent : encodeReturn ⟨σ, List.prefix_refl _⟩ = [])
+    (tail : Scalar.Stack) (s : State) (capacity : tail.length + 2 ≤ 1024) (view : ExitView) :
+    ObservesExit (encode (SymbolicCheck.artifact condition assertion []).code)
+        (s.withControl ⟨0, tail⟩) view ↔
+      sourceExit encodeReturn
+        (fun _ => s.withControl ⟨SymbolicCheck.target condition assertion [] + 1, tail⟩)
+        (s.withControl ⟨0, tail⟩)
+        ((CheckFragment.source assertion (.simple (.bool condition))).run σ) = some view := by
+  cases condition with
+  | false =>
+    obtain ⟨_, _, all⟩ := SymbolicCheck.source_false_agrees assertion σ encodeReturn [] tail s capacity
+    rw [observesExit_of_all _ _ _ all, CheckFragment.source_false assertion _ σ rfl]
+    cases assertion <;> exact ⟨fun h => congrArg some h, fun h => Option.some.inj h⟩
+  | true =>
+    rw [observesExit_of_all _ _ _ (SymbolicCheck.true_observes_iff assertion tail s capacity),
+      CheckFragment.source_true assertion _ σ rfl]
+    simp only [sourceExit, silent, exitView, Option.some.injEq]
+
+/-- The one compiled nonliteral condition `!true` (always failing), any
+continuation: every exit view is the exit its original source prescribes. -/
 theorem NegatedCheck.exit_iff (assertion : Bool) {C : Contract} {Γ : Ctx}
     (σ : Solidity.State C Γ) (encodeReturn : Solidity.Out C σ.H Γ → List UInt8)
     (commit : Solidity.Out C σ.H Γ → State)
@@ -310,7 +317,7 @@ theorem NegatedCheck.exit_iff (assertion : Bool) {C : Contract} {Γ : Ctx}
   cases assertion <;> exact ⟨fun h => congrArg some h, fun h => Option.some.inj h⟩
 
 /-- Accepted scalar stage: the exit views are exactly intrinsic success with its
-output stack; the view decides the intrinsic result and conversely. -/
+output stack (`accepted_observes_iff` with totality, under the projection). -/
 theorem accepted_exit_iff {ir : List Evm.Instr} {n : Nat}
     (accepted : Bytes.Accepted ir n) (s : State) (input : Scalar.Stack)
     (height : input.length = n) (m : Evm.Machine)
@@ -327,9 +334,9 @@ theorem accepted_exit_iff {ir : List Evm.Instr} {n : Nat}
     exact ⟨_, (accepted_observes_iff accepted s input output height m stack).mp run, rfl⟩
 
 /-- Source, intrinsic and byte outcomes together, when accepted scalar code is
-the code of a compilation under its ORIGINAL `Input`: the byte exit is success
-exactly with a successful source result. Whether a given compilation's code is
-scalar-accepted is a premise here, not a claim. -/
+the code of a compilation under its ORIGINAL `Input`: the source result is then
+a success and never a failure. The source output `o` is NOT related to the byte
+output here, and no compilation is shown to satisfy these premises jointly. -/
 theorem accepted_source_exit_iff {C : Contract} {Γ Δ : Ctx} {F : Evm.Frag Γ}
     {P : Solidity.Prog C Γ Δ} {b L frame n : Nat}
     (r : Evm.Compiler.Compilation b F P) {base : Nat → Fin Evm.W}
@@ -359,13 +366,14 @@ theorem accepted_source_exit_iff {C : Contract} {Γ Δ : Ctx} {F : Evm.Frag Γ}
 #print axioms observesExit_fault_iff
 #print axioms observesExit_diverges_iff
 #print axioms observesExit_of_exhausted
-#print axioms exhausted_not_diverges
+#print axioms finite_not_diverges
 #print axioms observesExit_fault_of_cause
 #print axioms sourceExit_failure_tag
 #print axioms sourceExit_none_iff
 #print axioms CheckFragment.false_exit_iff
 #print axioms CheckFragment.exit_iff
 #print axioms CheckFragment.source_iff
+#print axioms SymbolicCheck.exit_iff
 #print axioms NegatedCheck.exit_iff
 #print axioms accepted_exit_iff
 #print axioms accepted_source_exit_iff
