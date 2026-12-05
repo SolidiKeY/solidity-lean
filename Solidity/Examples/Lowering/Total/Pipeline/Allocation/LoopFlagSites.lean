@@ -317,4 +317,31 @@ example (spec : RawLoopSpec) (c : RawExpr) (b : List RawStmt) (sc : ElabScope) (
   loop_exit_break_return_outermost spec c [] _ {} rfl sc locals counter memo b "brk4" "ret5" true
     _ _ rfl
 
+/-- The actual bare two-kind guard over held `brk`/`ret` aliases: `!b && !r`. -/
+example (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((notAny [.brk, .ret]).run { brk := some "b", ret := some "r", inLoop := true }).run
+      sc).run (locals, counter)).run memo =
+      .ok (((.binop .and (.unop .not (.name "b")) (.unop .not (.name "r")),
+        { brk := some "b", ret := some "r", inLoop := true }), (locals, counter)), memo) :=
+  notAny_reuse_bare [.brk, .ret] _ (fun k => match k with | .brk => "b" | .cnt => "k" | .ret => "r")
+    (by intro k mem; simp at mem; rcases mem with rfl | rfl <;> rfl) sc locals counter memo
+
+/-- `for (; c; step) { break; }` at the outermost level from counter 6: `brk6` is
+    declared, guards the condition, and guards the update. -/
+example (spec : RawLoopSpec) (c : RawExpr) (step : RawStmt) (sc : ElabScope) (locals : ECtx)
+    (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [step] false (lowerStmt none .brk >>= fun (s, ab) =>
+      pure ([s], ab))).run {}).run sc).run (locals, 6)).run memo =
+      .ok ((((RawStmt.block [RawStmt.declBool "brk6" false,
+          RawStmt.loop (exitSpec spec ["brk6"] true) (.binop .and (.unop .not (.name "brk6")) c)
+            [RawStmt.setBool "brk6" true, RawStmt.ite (.unop .not (.name "brk6")) [step] []]], []),
+        ({} : LoopFlags)), (locals, 7)), memo) := by
+  rw [loop_exit_break_update spec c [] [step] rfl _ {} sc locals 6 memo
+    [RawStmt.setBool "brk6" true] "brk6" none true (locals, 7) memo]
+  · rfl
+  · rw [run_bind_ok _ _ _ _ sc _ _ memo memo (RawStmt.setBool "brk6" true, [Abrupt.brk])]
+    · rfl
+    · rw [brk_site none _ rfl, flag_fresh .brk _ sc locals 6 memo rfl]
+      rfl
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
