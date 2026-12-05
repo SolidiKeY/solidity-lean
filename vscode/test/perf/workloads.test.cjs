@@ -368,3 +368,27 @@ test('unsupported value shapes refuse with the functional prerequisite code',asy
     assert.throws(()=>bindWorkload(selection(f,r.row),r.index),e=>reason.test(e.message)&&e.code==='UNMET_FUNCTIONAL_PREREQUISITES');
   }
 });
+// The catalog keeps rows the v1 contract cannot admit as recorded refusals
+// (H6812). Every published row either binds or refuses for its pinned reason.
+const recordedRefusals={
+  'SolkeyData/ArrayRemoveByShifting':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
+  'SolkeyData/ArrayRemoveByShiftingOpen':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
+  'SolkeyData/ArrayReplaceFromEnd':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
+  'SolkeyData/IterableMapping':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
+  'SolkeyData/Enum':'unsupported source type',
+  'SolkeyData/NestedMapping':'Address numeric encoding lacks a supported visible address label',
+  'SolkeyGames/SendEther':'unsupported address literal'};
+test('every published row binds or keeps its recorded refusal reason',async t=>{
+  const out=fs.mkdtempSync(path.join(os.tmpdir(),'editor-workload-rows-'));t.after(()=>fs.rmSync(out,{recursive:true,force:true}));
+  const {compileFixture}=await import('../../../scripts/solc-ast.mjs');
+  const d=discoverWorkloads(),refused={};
+  for(const selected of selectWorkloadsFor(d)){
+    const text=fs.readFileSync(selected.sourceFile,'utf8'),name=selected.input.slice('Solidity/Examples/Benchmark/'.length,-'.lean'.length);
+    const compiled=compileFixture({args:['--source',selected.sourceFile,'--out',path.join(out,'row.json'),'--no-wrapper','--project-root',repository],analysisOnly:true,quiet:true});
+    const index=language.index(text,compiled.rawAst,{asts:compiled.rawAsts,files:compiled.project.files,uri:pathToFileURL(selected.sourceFile).href});
+    try{assert.ok(bindWorkload(selected,index).arguments.length,name);}
+    catch(error){assert.equal(error.code,'UNMET_FUNCTIONAL_PREREQUISITES',name+': '+error.message);refused[name]=error.message;}
+  }
+  assert.deepEqual(refused,recordedRefusals);
+});
+function selectWorkloadsFor(d){return d.rows.map(r=>selectWorkloads(d,r.input)[0]);}
