@@ -176,7 +176,8 @@ export async function minimizeAbi(record, evaluate) {
 
 /** Family-local deployment adapter. The generic runner uses selfAddress=0;
  * that is not the environment of a deployed self-call. Supply the existing
- * replay context and check its address against every actual EVM deployment.
+ * replay context protocol and check its address against every actual EVM deployment.
+ * The protocol tag does not invoke the self-try structural admission helper.
  * No expected return value or call outcome comes from this adapter.
  */
 export async function evaluateBatch(records, compile, work, timeout = 300000) {
@@ -215,7 +216,8 @@ export async function evaluateBatch(records, compile, work, timeout = 300000) {
       {cwd:root,env:{...process.env,LEAN_NUM_THREADS:'1'},encoding:'utf8',timeout,maxBuffer:16*1024*1024});
     const rows=JSON.parse(readFileSync(output,'utf8'));
     if(!Array.isArray(rows)||rows.length!==prepared.length||rows.some((r,i)=>r.path!==String(i))) throw Error('incomplete ABI Lean batch');
-    lean=rows.map(leanFuzzObservation);
+    lean=rows.map(row=>row.selfAddress===SELF_TRY_ADDRESS ? leanFuzzObservation(row) :
+      {status:'blocked',reason:'Lean deployment context was not confirmed'});
   } catch(error) {lean=prepared.map(()=>({status:'blocked',reason:String(error)}));}
   finally {rmSync(dir,{recursive:true,force:true});}
   for(const [i,p] of prepared.entries()) {
