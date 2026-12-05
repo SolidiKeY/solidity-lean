@@ -382,4 +382,149 @@ theorem forIn_trace_v2 {C : Contract} {δ β : Type} (k : DecodeKnot C)
     cases step with
     | done b => exact ⟨[], .ofV1 (.constant (pure b) sc next nextMemo)⟩
     | yield b => exact ih b next nextMemo (fun y hy => body y (List.mem_cons.mpr (Or.inr hy)))
+/-- Loop expressions trace the actual hoister before restoring local state;
+refused hoists and effectful-prefix rejection retain their reached sites. -/
+theorem loopExpr_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (Γ : NCtx) (p : PrimTy) (e : RawExpr) (what : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => loopExprWith C (callBodyRec C K).hoist Γ p e what) sc st memo sites := by
+  unfold loopExprWith
+  apply DecodeTraceV2.bind_exists ⟨[], .ofV1 (.constant _ _ _ _)⟩
+  intro saved next nextMemo returned
+  obtain ⟨sites, traced⟩ := decodeActualHoist_trace C k e sc next nextMemo
+  apply DecodeTraceV2.bind_exists ⟨sites, .ofV1 traced⟩
+  intros
+  exact ⟨[], .ofV1 (.constant _ _ _ _)⟩
+
+/-- Quantified loop invariants retain each actual hoist in order, including
+nested bound-local scopes and the state restoration after a successful body. -/
+theorem loopQ_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (Γ : NCtx) (inv : RawInv) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => loopQWith C (loopExprWith C (callBodyRec C K).hoist) Γ inv)
+      sc st memo sites := by
+  induction inv generalizing Γ st memo with
+  | expr e =>
+    unfold loopQWith
+    apply DecodeTraceV2.bind_exists (loopExpr_trace_v2 C k Γ .bool e "invariant" sc st memo)
+    intros
+    exact ⟨[], .ofV1 (.constant _ _ _ _)⟩
+  | imp a b =>
+    unfold loopQWith
+    repeat' first
+      | trace2_constant
+      | apply loopExpr_trace_v2
+      | trace2_step
+      | (intro v)
+      | (dsimp only)
+  | all p x b ih =>
+    unfold loopQWith
+    repeat' first
+      | trace2_constant
+      | apply ih
+      | trace2_step
+      | (intro v)
+      | (dsimp only)
+private theorem traceIfV2 {C : Contract} {β : Type} (k : DecodeKnot C)
+    (p : Prop) [Decidable p] (F G : DecodeKnot C → ElabM β) (sc st memo)
+    (yes : p → ∃ sites, DecodeTraceV2 C k F sc st memo sites)
+    (no : ¬p → ∃ sites, DecodeTraceV2 C k G sc st memo sites) :
+    ∃ sites, DecodeTraceV2 C k (fun K => if p then F K else G K) sc st memo sites := by
+  by_cases hp : p
+  · simpa only [if_pos hp] using yes hp
+  · simpa only [if_neg hp] using no hp
+
+namespace TraceToolsV2
+open Lean Meta Elab Tactic
+/-- Inspect the visible helper before applying its trace theorem, so candidate
+loops are not normalized by speculative unification with a statement list. -/
+elab "trace2_stmts" : tactic => do
+  let g ← getMainGoal
+  g.withContext do
+    let t ← g.getType
+    unless t.isAppOfArity ``Exists 2 do throwError "not an existence goal"
+    let body := t.getAppArgs[1]!.bindingBody!
+    unless body.isAppOfArity ``DecodeTraceV2 8 do throwError "not a v2 trace"
+    let .lam _ _ producer _ := body.getAppArgs[3]!.consumeMData |
+      throwError "not a producer lambda"
+    let head := producer.consumeMData.getAppFn
+    if head.isConstOf ``ite then evalTactic (← `(tactic| apply traceIfV2))
+    else if head.isConstOf ``elabStmtsPWith then evalTactic (← `(tactic| apply stmts_trace_v2))
+    else throwError "not a guard or statement-list stage"
+end TraceToolsV2
+
+/-- Memory dispatch traces the actual declaration/capture block before its
+selected dispatch block; candidate discovery and validation are constant stages. -/
+theorem memoryDispatch_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (h : RawExpr) (ty : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k (fun K => fnMemoryDispatchWith C
+      (panicProducerWithCallbacks C (fun s => K (.stmt s))
+        (fun f args res w targets ctor resNew selfFrame =>
+          K (.callRet f args res w targets ctor resNew selfFrame))) h ty args) sc st memo sites := by
+  unfold fnMemoryDispatchWith
+  repeat' first
+    | trace2_constant
+    | trace2_stmts
+    | trace2_step
+    | (intro v)
+    | (dsimp only [panicProducerWithCallbacks])
+    | split
+namespace TraceToolsV2
+open Lean Meta Elab Tactic
+elab "trace2_memory" : tactic => do
+  let g ← getMainGoal
+  g.withContext do
+    let t ← g.getType
+    unless t.isAppOfArity ``Exists 2 do throwError "not an existence goal"
+    let body := t.getAppArgs[1]!.bindingBody!
+    unless body.isAppOfArity ``DecodeTraceV2 8 do throwError "not a v2 trace"
+    let .lam _ _ producer _ := body.getAppArgs[3]!.consumeMData |
+      throwError "not a producer lambda"
+    unless producer.consumeMData.getAppFn.isConstOf ``fnMemoryDispatchWith do
+      throwError "not a memory dispatch"
+    evalTactic (← `(tactic| apply memoryDispatch_trace_v2))
+end TraceToolsV2
+
+/-- Actual memory calls include both dynamic dispatch and direct call-return
+paths, preserving validation refusals before any later reference binding. -/
+theorem memCall_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (f : String) (args : List RawExpr) (R : RefTy)
+    (bind : (Γ : NCtx) → Var → (Ty.ref R).mapFree = true → Except String (SStmt C))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).elabMemCall f args R bind) sc st memo sites := by
+  change ∃ sites, DecodeTraceV2 C k (fun K => elabMemCallWith C
+    (panicProducerWithCallbacks C (fun s => K (.stmt s))
+      (fun f args res w targets ctor resNew selfFrame =>
+        K (.callRet f args res w targets ctor resNew selfFrame))) f args R bind)
+    sc st memo sites
+  unfold elabMemCallWith
+  repeat' first
+    | trace2_constant
+    | trace2_stmts
+    | trace2_memory
+    | trace2_step
+    | (intro v)
+    | (dsimp only [panicProducerWithCallbacks])
+    | split
+
+/-- Tuple dispatch constructs its candidate program without callbacks, then
+records the actual generated statement block in production order. -/
+theorem tupleDispatch_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (ts : List (Option RawExpr)) (h ty : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k (fun K => fnTupleDispatchWith C
+      (panicProducerWithCallbacks C (fun s => K (.stmt s))
+        (fun f args res w targets ctor resNew selfFrame =>
+          K (.callRet f args res w targets ctor resNew selfFrame))) ts h ty args) sc st memo sites := by
+  unfold fnTupleDispatchWith
+  repeat' first
+    | trace2_constant
+    | trace2_stmts
+    | trace2_step
+    | (intro v)
+    | (dsimp only [panicProducerWithCallbacks])
+    | split
 end Solidity.ElabAgree.StmtTraceExistence

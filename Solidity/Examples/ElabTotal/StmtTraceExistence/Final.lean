@@ -108,4 +108,33 @@ example :
   refine ⟨call_trace_v2 contract refusing "f" [] none 256 false scope ([], 0) {},
     storageCall_trace_v2 contract refusing "f" [] _ _ scope ([], 0) {},
     ctor_trace_v2 contract refusing [] scope ([], 0) {}, ?_, ?_, ?_⟩ <;> rfl
+
+/-- A successful loop hoist restores its caller's local state, including the
+counter, before checking the original expression. -/
+example (sc : ElabScope) (st : ECtx × Nat) (memo nextMemo : CallMemo) :
+    loopExprWith contract (fun e _ _ _ => .ok ((([], e), ([], 97)), nextMemo))
+      [] .bool (.bool true) "control" sc st memo =
+      checkIn contract [] .bool (.bool true) sc st nextMemo := by rfl
+
+/-- The actual unrestricted loop witnesses cover nested quantified invariants
+and implications, without assuming any callback success or trace premise. -/
+example (k : DecodeKnot contract) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 contract k
+      (fun K => loopQWith contract (loopExprWith contract (callBodyRec contract K).hoist) []
+        (.all .bool "x" (.imp (.bool true) (.bool false)))) sc st memo sites :=
+  loopQ_trace_v2 contract k [] _ sc st memo
+
+/-- Invalid memory signatures refuse before dispatching statements. -/
+example (k : DecodeKnot contract) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    fnMemoryDispatchWith contract
+      (panicProducerWithCallbacks contract (fun s => k (.stmt s))
+        (fun f args res w targets ctor resNew selfFrame =>
+          k (.callRet f args res w targets ctor resNew selfFrame))) (.name "f") "invalid" []
+      sc st memo = .error "memory dispatch needs an internal signature with one memory return" := by rfl
+
+#print axioms loopExpr_trace_v2
+#print axioms loopQ_trace_v2
+#print axioms memoryDispatch_trace_v2
+#print axioms memCall_trace_v2
+#print axioms tupleDispatch_trace_v2
 end Solidity.Examples.ElabTotal.StmtTraceExistence.Final
