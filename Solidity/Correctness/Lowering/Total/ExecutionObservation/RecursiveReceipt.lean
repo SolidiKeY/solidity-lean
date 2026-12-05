@@ -69,6 +69,13 @@ def origin {E} (config : Config E) : Origin := originOf config.invocation
 
 def calls {E} (config : Config E) : List Source.Decl := callsOf config.invocation
 
+/-- Exactly the internal call invocations, which enter a looked-up body. -/
+def internalOf {E Γ α} : Invocation E Γ α → Bool
+  | .internal .. => true
+  | _ => false
+
+def entersInternal {E} (config : Config E) : Bool := internalOf config.invocation
+
 /-- A statement configuration has one of the two statement origins. -/
 theorem statement_cases {E R M k Γ Δ} {n : Nat} {F : Source.Fr} {known : Bool} {path : List Nat}
     {chain : List Source.Decl} {nps : Nat} {ph : Option (Continuation E)}
@@ -240,6 +247,35 @@ theorem statement_edge {parent child : Config E} (kind : origin parent = .statem
   cases edge <;> rename_i selected <;> first
     | exact selected
     | (cases selected <;> first | cases kind | (rcases statement_cases kind with h | h <;> cases h))
+
+/-- An internal call configuration is left only through its entered body. -/
+theorem internal_edge {parent child : Config E} (kind : entersInternal parent = true)
+    (edge : AggregateEdge G program plan parent child) :
+    InternalEdge G program plan parent child := by
+  cases edge <;> rename_i selected <;> first
+    | exact selected
+    | (cases selected <;> cases kind)
+
+/-- Entering an internal callee reaches its modifier chain at predecessor fuel,
+in the checked callee frame, with the resolved declaration appended to the
+callback chain. The body lookup is the actual decorated program's. -/
+theorem internal_child {parent child : Config E}
+    (edge : InternalEdge G program plan parent child) :
+    origin child = .modifier ∧ child.fuel + 1 = parent.fuel ∧
+      ∃ entered, calls child = calls parent ++ [entered] := by
+  cases edge
+  exact ⟨rfl, rfl, _, rfl⟩
+
+/-- A modifier chain with no remaining modifier runs the decorated body items,
+at predecessor fuel, from the same state and with the same callback chain. -/
+theorem modifier_child {parent child : Config E}
+    (edge : ModifierEdge G program plan parent child) :
+    child.fuel + 1 = parent.fuel ∧
+      (origin child = .item ∨ origin child = .expression) := by
+  cases edge
+  · exact ⟨rfl, .inl rfl⟩
+  · exact ⟨rfl, .inr rfl⟩
+  · exact ⟨rfl, .inl rfl⟩
 
 /-- Every visited loop iteration hands the receipt to an actual loop child at
 its predecessor fuel; the loop itself is never the creating site. -/
