@@ -167,9 +167,12 @@ private theorem FlagBetween.mono [FreshNames] {floor stop stop' : Nat} {base : S
     FlagBetween floor stop' base name := by
   cases name with
   | none => trivial
-  | some name =>
-    obtain ⟨i, lo, hi, eq⟩ := h
-    exact ⟨i, lo, Nat.lt_of_lt_of_le hi le, eq⟩
+  | some _ => exact h.imp fun i hi => ⟨hi.1, Nat.lt_of_lt_of_le hi.2.1 le, hi.2.2⟩
+
+/-- Cached flag bounds survive further counter allocation. -/
+theorem CacheBetween.mono [FreshNames] {floor stop stop' : Nat} {fl : Solidity.LoopFlags}
+    (h : CacheBetween floor stop fl) (le : stop ≤ stop') : CacheBetween floor stop' fl :=
+  ⟨Nat.le_trans h.1 le, h.2.1.mono le, h.2.2.1.mono le, h.2.2.2.mono le⟩
 
 /-- A real abrupt-flag call preserves cached spelling/index bounds and returns an
 identity in the interval, whether the call allocates or reuses a flag. -/
@@ -183,24 +186,22 @@ theorem flag_cache_between [FreshNames] (floor counter : Nat) (k : Abrupt)
       ∃ i, floor ≤ i ∧ i < stop ∧
         name = FreshNames.name (match k with | .brk => "brk" | .cnt => "cnt" | .ret => "ret") i := by
   rcases fl with ⟨b, c, r, inside⟩
+  obtain ⟨growLo, growB, growC, growR⟩ := valid.mono (Nat.le_succ counter)
   rcases valid with ⟨lo, hb, hc, hr⟩
-  have growB := hb.mono (Nat.le_succ counter)
-  have growC := hc.mono (Nat.le_succ counter)
-  have growR := hr.mono (Nat.le_succ counter)
   have fresh (base : String) : FlagBetween floor (counter + 1) base
       (some (FreshNames.name base counter)) := ⟨counter, lo, Nat.lt_succ_self _, rfl⟩
   cases k with
   | brk =>
     cases b <;> cases run
-    · exact ⟨⟨Nat.le_trans lo (Nat.le_succ _), fresh "brk", growC, growR⟩, fresh "brk"⟩
+    · exact ⟨⟨growLo, fresh "brk", growC, growR⟩, fresh "brk"⟩
     · exact ⟨⟨lo, hb, hc, hr⟩, hb⟩
   | cnt =>
     cases c <;> cases run
-    · exact ⟨⟨Nat.le_trans lo (Nat.le_succ _), growB, fresh "cnt", growR⟩, fresh "cnt"⟩
+    · exact ⟨⟨growLo, growB, fresh "cnt", growR⟩, fresh "cnt"⟩
     · exact ⟨⟨lo, hb, hc, hr⟩, hc⟩
   | ret =>
     cases r <;> cases run
-    · exact ⟨⟨Nat.le_trans lo (Nat.le_succ _), growB, growC, fresh "ret"⟩, fresh "ret"⟩
+    · exact ⟨⟨growLo, growB, growC, fresh "ret"⟩, fresh "ret"⟩
     · exact ⟨⟨lo, hb, hc, hr⟩, hr⟩
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
