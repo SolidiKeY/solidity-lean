@@ -495,7 +495,8 @@ theorem legacy_environment {E} (G : Glob E) (plan : FailureExecution.RuntimePlan
   legacy_run G (Program.legacy G.prog) (Program.unannotated_legacy G.prog) plan n
     (.environment path calls depth static) True.intro before
 
-/-- Every original item list with every original placeholder is preserved. -/
+/-- Every original item list with every original placeholder is a legacy
+operation, so `legacy_run` and `legacy_not_refused` apply to it. -/
 theorem legacy_items {E R M k Γ Δ} (F : Fr) (known : Bool) (path bodyPath modsPath : List Nat)
     (calls : List Decl) (nps : Nat) (ph : Option (Solidity.Source.Ph E)) (s : RItems E R M k Γ Δ)
     (locals : Locals E.layout Γ) :
