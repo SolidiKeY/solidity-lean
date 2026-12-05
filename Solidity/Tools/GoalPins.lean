@@ -1220,7 +1220,7 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
   | fuel + 1, task => do
     let s ← get
     let cacheTask := forgetTask task
-    let key := taskHash { cacheTask with active := cacheTask.active.eraseDups.mergeSort Name.quickLt }
+    let key := taskHash { cacheTask with active := (cacheTask.active.mergeSort Name.quickLt).eraseReps }
     if let some value := find env (fuel + 1) task
         (s.counts.entries.getD key []) then return value
     if let some value := find env (fuel + 1) task
