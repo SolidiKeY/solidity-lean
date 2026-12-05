@@ -340,6 +340,7 @@ import Solidity.Examples.ElabTotal.StmtClosureTry
 import Solidity.Examples.ElabTotal.StmtConditional
 import Solidity.Examples.ElabTotal.StmtCongruence
 import Solidity.Examples.ElabTotal.StmtReceiverPushConditional
+import Solidity.Examples.ElabTotal.StmtTraceExistence.Final
 import Solidity.Examples.ElabTotal.Stmts
 import Solidity.Examples.ElabTotal.Values
 import Solidity.Examples.ExactReduction
@@ -480,6 +481,8 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagPipelineReceipt
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagStaticErasure
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
+import Solidity.Examples.Lowering.Total.ExecutionObservation.LegacySplice
+import Solidity.Examples.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Examples.Lowering.Total.FullDomain
