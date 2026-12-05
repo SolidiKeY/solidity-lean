@@ -850,4 +850,54 @@ theorem Expr.eval_abiEncode {Γ σs} (G : Glob E) (F : Fr) (n : Nat) (checked : 
   congr 1
   funext vs
   cases kind <;> cases vs <;> rfl
+/-- Payments retain two independent operand annotations; their helper is not evalPair. -/
+def Expr.payment {Γ} (send checked : Bool) (a : Expr E Γ (.address true))
+    (v : Expr E Γ (.int IntTy.u256)) : Expr E Γ (if send then .bool else .tuple []) :=
+  match send with
+  | true => ⟨.send a.term v.term, Mode.node checked (fun i => if i = 0 then a.mode else v.mode)⟩
+  | false => ⟨.transfer a.term v.term, Mode.node checked (fun i => if i = 0 then a.mode else v.mode)⟩
+/-- Both actual expression slots keep the full operand modes. -/
+theorem Expr.payment_children {Γ} (send checked : Bool) (a : Expr E Γ (.address true))
+    (v : Expr E Γ (.int IntTy.u256)) :
+    (Expr.payment send checked a v).at [0] = some ⟨.address true, a⟩ ∧
+      (Expr.payment send checked a v).at [1] = some ⟨.int IntTy.u256, v⟩ := by
+  cases send <;> exact ⟨rfl, rfl⟩
+/-- Immediate payment child equations retain recipient-before-amount order in both pipelines. -/
+theorem pay_children {Γ} (G : Glob E) (F : Fr) (n : Nat) (m : Mode)
+    (a : RExpr E Γ (.address true)) (v : RExpr E Γ (.int IntTy.u256))
+    (p : FailureExecution.RuntimePlan) (known : Bool)
+    (recipient : EM E Γ (RVal E.layout (.address true)))
+    (amount : EM E Γ (RVal E.layout (.int IntTy.u256)))
+    (ha : evalE G F n (m.child 0) a p known = recipient)
+    (hv : evalE G F n (m.child 1) v p known = amount) :
+    pay G F (n + 1) m a v p known = (do
+      let x ← match ← getV (← recipient) with | .address x => pure x
+      let w ← match ← getV (← amount) with | .int i _ => pure i
+      let (out, _) ← sub (L0 E) (callAddr (plan := p) G F n x
+        ⟨w.toNat % 2 ^ 256, Nat.mod_lt _ (by decide)⟩ [] false)
+      pure out) := by
+  unfold pay
+  rw [ha, hv]
+/-- Returned reverts become false for send, but transfer preserves their data.
+Failures outside the returned Outcome still propagate through the enclosing bind. -/
+theorem Expr.eval_payment {Γ} (G : Glob E) (F : Fr) (n : Nat) (send checked : Bool)
+    (a : Expr E Γ (.address true)) (v : Expr E Γ (.int IntTy.u256))
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.payment send checked a v).eval G F (n + 1) p known =
+      withLibraryCalldata known (if send then .bool else .tuple []) (do
+        let outcome ← pay G {F with checked := checked} n
+          (Mode.node checked (fun i => if i = 0 then a.mode else v.mode)) a.term v.term p known
+        match (motive := (send : Bool) → Outcome →
+          EM E Γ (RVal E.layout (if send then .bool else .tuple []))) send, outcome with
+        | false, .success _ => pure RVal.unit
+        | false, .revert data => halt (.revert data)
+        | true, .success _ => pure (.val (.bool true))
+        | true, .revert _ => pure (.val (.bool false))) := by
+  cases send <;> simp only [Expr.payment, Expr.eval, Expr.erase, evalE, Mode.node_root,
+    Bool.false_eq_true, ↓reduceIte]
+  all_goals
+    congr 1
+    congr 1
+    funext outcome
+    cases outcome <;> rfl
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr

@@ -742,4 +742,48 @@ example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source
     (abiEncoded T m).eval G F 2 = Source.EM.halt .timeout := by
   rw [abiEncoded_eq, Expr.eval_abiEncode]
   rfl
+/-- Registered payment syntax retains opaque raw data and the real amount conversion. -/
+private def paymentCtx : Source.Ctx := callCtx.push "recipient" (.address true)
+private def paymentEntry (send : Bool) : CallSpelling := ⟨"#pay", fun _ =>
+  some (.call (.member (.ident "recipient") (if send then "send" else "transfer"))
+    (.positional (.cons (Decode.num 1) .nil)))⟩
+private def paymentChosen (T : Decode.Tables) (send : Bool) (ma mv : Mode) :
+    Expr paymentCtx.env paymentCtx.tys (if send then .bool else .tuple []) :=
+  match send with
+  | false => ((Registered.inferSyntax T [paymentEntry false] paymentCtx "#pay" rawArgs 3 true).get
+      (by rw [Registered.inferSyntax_isSome]; rfl)).2.val.annotate
+      (Mode.node false (fun i => if i = 0 then ma else Mode.node true (fun _ => mv)))
+  | true => ((Registered.inferSyntax T [paymentEntry true] paymentCtx "#pay" rawArgs 3 true).get
+      (by rw [Registered.inferSyntax_isSome]; rfl)).2.val.annotate
+      (Mode.node false (fun i => if i = 0 then ma else Mode.node true (fun _ => mv)))
+private def paymentRecipient (ma : Mode) : Expr paymentCtx.env paymentCtx.tys (.address true) :=
+  ⟨.local .here, ma⟩
+private def paymentAmount (mv : Mode) : Expr paymentCtx.env paymentCtx.tys (.int Source.IntTy.u256) :=
+  (⟨.const (Source.Q.ofInt 1), mv⟩ : Expr _ _ _).convert true (.inl rfl)
+private theorem paymentChosen_eq (T : Decode.Tables) (send : Bool) (ma mv : Mode) :
+    paymentChosen T send ma mv = Expr.payment send false (paymentRecipient ma) (paymentAmount mv) := by
+  cases send <;> rfl
+/-- The selected result contains the actual receiver and converted amount, with independent modes. -/
+example (T : Decode.Tables) (send : Bool) (ma mv : Mode) :
+    (paymentChosen T send ma mv).at [0] = some ⟨.address true, paymentRecipient ma⟩ ∧
+      (paymentChosen T send ma mv).at [1] = some ⟨.int Source.IntTy.u256, paymentAmount mv⟩ := by
+  rw [paymentChosen_eq]
+  exact Expr.payment_children send false _ _
+/-- Both pipelines reach the depth refusal; send returns false while transfer reverts. -/
+example (T : Decode.Tables) (send : Bool) (ma mv : Mode) (G : Source.Glob paymentCtx.env)
+    (F : Source.Fr) (state : Source.St paymentCtx.env) (address : Solidity.Roadmap.Address) :
+    ((paymentChosen T send ma mv).eval G {F with depth := 1024} 5).run
+      (.cons (.address address) .nil, state) =
+      (Decode.SuccessfulExpr.Normalize.paymentResult (E := paymentCtx.env) (Δ := paymentCtx.tys)
+        send (.revert [])).run (.cons (.address address) .nil, state) := by
+  rw [paymentChosen_eq, Expr.eval_payment]
+  cases send <;> rfl
+/-- A failing recipient computation prevents amount evaluation and the call action. -/
+example {E Γ} (G : Source.Glob E) (F : Source.Fr) (n : Nat) (m : Mode)
+    (a : Source.RExpr E Γ (.address true)) (v : Source.RExpr E Γ (.int Source.IntTy.u256))
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) (failure : Source.Halt)
+    (ha : evalE G F n (m.child 0) a p known = Source.EM.halt failure) :
+    pay G F (n + 1) m a v p known = Source.EM.halt failure := by
+  rw [pay_children G F n m a v p known _ _ ha rfl]
+  rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
