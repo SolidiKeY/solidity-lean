@@ -7,26 +7,25 @@ import Solidity.Hash.CompilerCorrect.Prefix
 # Symbolic storage realized by the byte machine's word store (unfrozen draft)
 
 Part of the full-machine prerequisite of `Solidity.Goals.compilerTotal`. The
-byte machine's `WordStore` and its `storageStep` are related to the intrinsic
-machine's symbolic `Evm.WordStore` in two additive layers that reuse every
-existing declaration:
+byte machine's `WordStore`/`storageStep` against the intrinsic `Evm.WordStore`:
+`Tracks` is exact agreement with the word-addressed `HashContract.Numeric`
+store, with no premise; `Realizes` reads symbolic slots at their keccak-layout
+address `HashContract.address`, separated only by `CollisionFree`.
 
-* `Tracks`: the byte store against the word-addressed `HashContract.Numeric`
-  store. `SLOAD`/`SSTORE` and their underflow agree exactly, with no premise.
-* `Realizes`: the byte store against symbolic slots at their keccak-layout
-  address `HashContract.address`. Distinct slots are separated only by
-  `CollisionFree`, which repackages `HashContract.Ready`/`Premise`.
+`atom_tracks` keeps `Tracks` along every numeric atom, the only store change
+being the byte machine's own SSTORE. `compiled_covered` transports the proved
+`CompilerBridge` to every byte store tracking the numeric store, for every
+successful compilation; `accepted_covered` is the `compilerTotal` domain.
 
-`compiled_covered` composes both with the proved `CompilerBridge` for every
-successful compilation, and `accepted_covered` for the `compilerTotal` domain.
-
-Coverage boundary. This is the storage component and the numeric prefix
-machine, not a fetched byte trace: that produced bytes reach these steps with
-these keys is the composing step's obligation. Struct members are whole-word
-offsets as in the intrinsic model, which has no sub-word packing. Committed
-stores (`idealCommitted`, `numericCommitted`) are a draft rollback policy: the
-checked machine itself retains reached state on revert. `Realizes`, `Tracks`,
-`CollisionFree` and `Covered` are unfrozen pending consumer review.
+Coverage boundary. Covered: the storage component and the numeric prefix
+machine. Not covered: a fetched byte trace (`checkedAdvance` of produced bytes
+reaching these steps with these keys is the composing step's obligation);
+sub-word packed members (the intrinsic model has whole-word members only, at
+offsets, `member_key`); machine-level rollback (the checked machine retains
+reached state; `idealCommitted`/`numericCommitted` only state a draft policy,
+whose failure cases hold by definition). Typed reads assume a `ValueRep` view;
+`keccak_key` assumes the fixed hash is the actual Keccak-256. `Realizes`,
+`Tracks`, `CollisionFree` and `Covered` are unfrozen pending consumer review.
 -/
 namespace Solidity.Backend.Passes.Bytes.FullMachine.V2.SymbolicStorage
 
@@ -57,14 +56,6 @@ theorem environmentWord_key (v : Fin W) : environmentWord (key v) = cell v := by
 /-- Every word-addressed numeric cell is the byte store's cell at that key. -/
 def Tracks (store : Fin W → Fin W) (bytes : WordStore) : Prop :=
   ∀ a : Fin W, bytes a.val = cell (store a)
-
-/-- The byte store of a numeric store; keys past the word range hold zero. -/
-def image (store : Fin W → Fin W) : WordStore :=
-  fun a => cell (if h : a < W then store ⟨a, h⟩ else ⟨0, Evm.W_pos⟩)
-
-theorem image_tracks (store : Fin W → Fin W) : Tracks store (image store) := by
-  intro a
-  simp only [image, a.isLt, ↓reduceDIte]
 
 /-- A numeric SLOAD is the byte machine's SLOAD on the same stack and store. -/
 theorem sload_tracks (F : Roadmap.Fixed) (v : Numeric) (a : Fin W) (tail : List (Fin W))
@@ -102,8 +93,36 @@ theorem underflow_iff (F : Roadmap.Fixed) (v : Numeric) (bytes : WordStore) :
   rcases shape : v.stack with _ | ⟨a, _ | ⟨x, tail⟩⟩ <;>
     simp only [numericAtom, shape, storageStep, List.map_cons, List.map_nil, reduceCtorEq, and_self]
 
-/-- A refused storage instruction is a checked fault that keeps the whole
-pre-instruction state, so no partial store update is ever observed. -/
+/-- Every numeric atom keeps the byte store tracking: all but SSTORE leave the
+store alone, and SSTORE is the byte machine's own step on the same stack. -/
+theorem atom_tracks (F : Roadmap.Fixed) (i : Evm.Instr) (v final : Numeric) (skip : Nat)
+    (run : numericAtom F i v = .ok final skip) (bytes : WordStore)
+    (tracks : Tracks v.store bytes) :
+    Tracks final.store bytes ∨ ∃ next, storageStep (.op .SSTORE) (v.stack.map key) bytes =
+      some (final.stack.map key, next) ∧ Tracks final.store next := by
+  cases i with
+  | sstore =>
+    rcases shape : v.stack with _ | ⟨a, _ | ⟨x, tail⟩⟩
+    · simp only [numericAtom, shape, reduceCtorEq] at run
+    · simp only [numericAtom, shape, reduceCtorEq] at run
+    · obtain ⟨atom, step, kept⟩ := sstore_tracks F v a x tail shape bytes tracks
+      rw [run] at atom
+      rw [shape] at step
+      cases atom
+      exact Or.inr ⟨_, step, kept⟩
+  | _ =>
+    refine Or.inl ?_
+    unfold numericAtom at run
+    dsimp only at run
+    first
+    | (cases run; done)
+    | (cases run; exact tracks)
+    | (split at run <;> first | (cases run; exact tracks) | cases run)
+    | (generalize idealResult _ = r at run
+       cases r <;> first | (cases run; exact tracks) | cases run)
+
+/-- Operand underflow of a storage instruction is a checked fault with the
+pre-instruction state unchanged. This is not transaction rollback. -/
 theorem checked_refusal (code : List UInt8) (i : Instr) (s : State)
     (kind : component i = .storage) (cap : s.data.stack.length ≤ 1024)
     (refused : storageStep i s.data.stack s.storage = none) :
@@ -131,9 +150,9 @@ theorem tracks_realizes {F : Roadmap.Fixed} {slots : List Slot} {m : Machine} {v
     (tracks : Tracks v.store bytes) : Realizes F slots m.store bytes :=
   fun s member => (tracks _).trans (congrArg cell (represented.2.2.1 s member))
 
-/-- The existing premise at an arbitrary footprint: `Ready`'s layout bounds
-and `HashPremise` on the footprint's recursive preimages. Not a new premise:
-`HashContract.Ready` and `HashContract.Premise` give it at `locations`. -/
+/-- The existing premise generalised to an arbitrary footprint: `Ready`'s
+layout bounds and `HashPremise` on the footprint's recursive preimages. It
+asks nothing beyond `Ready` and `Premise`; the run instance is `of_run`. -/
 structure CollisionFree (F : Roadmap.Fixed) (queries : List Roadmap.Bytes)
     (slots : List Slot) : Prop where
   region : F.regionLen ≤ W
@@ -189,12 +208,13 @@ theorem read_after_write {F : Roadmap.Fixed} {queries : List Roadmap.Bytes}
     {slots : List Slot} (collisionFree : CollisionFree F queries slots)
     {ideal : Evm.WordStore} {bytes : WordStore} (realized : Realizes F slots ideal bytes)
     {s t : Slot} (hs : s ∈ slots) (ht : t ∈ slots) (x : Fin W) (tail : Scalar.Stack) :
-    (storageStep (.op .SSTORE) (key (address F s) :: key x :: tail) bytes).bind
-      (fun result => storageStep (.op .SLOAD) (key (address F t) :: result.1) result.2) =
-    (storageStep (.op .SSTORE) (key (address F s) :: key x :: tail) bytes).map
-      (fun result => (key (if t = s then x else ideal.cells t) :: tail, result.2)) := by
+    ∃ next, storageStep (.op .SSTORE) (key (address F s) :: key x :: tail) bytes =
+        some (tail, next) ∧
+      storageStep (.op .SLOAD) (key (address F t) :: tail) next =
+        some (key (if t = s then x else ideal.cells t) :: tail, next) := by
   obtain ⟨next, run, after⟩ := write_realized collisionFree realized hs x tail
-  rw [run, Option.bind_some, Option.map_some, read_realized after ht]
+  refine ⟨next, run, ?_⟩
+  rw [read_realized after ht]
   by_cases same : t = s
   · rw [same, if_pos rfl, Evm.WordStore.write_cells_same]
   · rw [if_neg same]
@@ -231,8 +251,8 @@ theorem member_key (F : Roadmap.Fixed) (s : Slot) (i : Nat) :
   rw [key_toNat, address_add, BitVec.toNat_add, key_toNat, BitVec.toNat_ofNat]
   simp only [wmod, W, Nat.add_mod_mod]
 
-/-- With the actual Keccak-256 as the fixed hash, the byte machine's own
-KECCAK256 over the ABI preimage in memory computes the layout hash. -/
+/-- If the fixed hash is the actual Keccak-256 and memory already holds the ABI
+preimage, the byte machine's own KECCAK256 computes the layout hash. -/
 theorem keccak_key (F : Roadmap.Fixed) (actual : F.evm.keccak = Roadmap.Evm.keccakWord)
     (p : Storage.Pre) (s : State) (offset length : Scalar.Word) (tail : Scalar.Stack)
     (shape : s.data.stack = offset :: length :: tail)
@@ -248,8 +268,6 @@ theorem keccak_key (F : Roadmap.Fixed) (actual : F.evm.keccak = Roadmap.Evm.kecc
     Environment.sliceStep, Environment.cryptoStep, environmentWord, lenU, Int.toNat_natCast,
     preimage, digest, ← environmentWord_key]
 
-/-! ## Typed source values through the existing representation -/
-
 /-- `Realizes` is the existing `Transport` of any slot-indexed view of the store. -/
 theorem realizes_transport (F : Roadmap.Fixed) (slots : List Slot) (ideal : Evm.WordStore)
     (bytes : WordStore) (view : Storage.Representation.Store)
@@ -263,7 +281,7 @@ theorem realizes_transport (F : Roadmap.Fixed) (slots : List Slot) (ideal : Evm.
   · intro transported s hs
     rw [address_val, transported _ (List.mem_map_of_mem hs), agree s hs]
 
-/-- A represented source scalar is what the byte machine loads at its slot. -/
+/-- Given a represented view, a source scalar is what SLOAD returns at its slot. -/
 theorem typed_read {F : Roadmap.Fixed} {slots : List Slot} {bytes : WordStore}
     {view : Storage.Representation.Store} {p : PrimTy} {x : p.Denote} {s : Slot}
     (transported : Storage.Representation.Transport W (hashPre F)
@@ -275,8 +293,6 @@ theorem typed_read {F : Roadmap.Fixed} {slots : List Slot} {bytes : WordStore}
   simp only [storageStep, key_toNat, address_val,
     transported _ (List.mem_map_of_mem member), Storage.Representation.scalar_read represented]
 
-/-! ## Rollback and every compiled program -/
-
 /-- Draft policy: the symbolic store a transaction commits; entry on failure. -/
 def idealCommitted (m : Machine) : Evm.Out → Evm.WordStore
   | .ok final _ => final.store
@@ -287,7 +303,8 @@ def numericCommitted (v : Numeric) : Result Numeric → Fin W → Fin W
   | .ok final _ => final.store
   | _ => v.store
 
-/-- Success commits the reached store; revert and fault roll back to entry. -/
+/-- Policy restatement: only success uses the bridge; the failure cases hold
+by definition of the committed stores. Machine rollback is not proved. -/
 theorem committed_realizes {F : Roadmap.Fixed} {slots : List Slot} {m : Machine}
     {v : Numeric} (entry : Represents F slots m v) {out : Evm.Out} {result : Result Numeric}
     (related : ResultRelated F slots (idealResult out) result) {bytes : WordStore}
@@ -316,10 +333,10 @@ theorem related_realizes {F : Roadmap.Fixed} {slots : List Slot} {a : Cursor Mac
     | exact fun _ tracks => tracks_realizes related.2 tracks
     | exact related
 
-/-- The storage realization of one compilation, at every original `Input`,
-every fixed hash, numeric world and observed footprint. Only the existing
-`Ready` and `Premise` are assumed. The final clause is about the lossless
-source/intrinsic observation and includes rollback. -/
+/-- One compilation, at every original `Input`, fixed hash, numeric world and
+observed footprint (empty `observed` says nothing), under only the existing
+`Ready` and `Premise`: every byte store tracking the numeric store realizes
+the symbolic store, at each prefix and at the committed-policy final store. -/
 def Covered {C : Contract} {Γ Δ : Ctx} {b : Nat} {frag : Evm.Frag Γ} {P : Solidity.Prog C Γ Δ}
     (r : Evm.Compiler.Compilation b frag P) : Prop :=
   ∀ (L frame : Nat) (base : Nat → Fin W) (σ : Solidity.State C Γ) (m : Machine),
@@ -327,7 +344,6 @@ def Covered {C : Contract} {Γ Δ : Ctx} {b : Nat} {frag : Evm.Frag Γ} {P : Sol
   ∀ (F : Roadmap.Fixed) (v : Numeric) (observed : List Slot),
     (∀ n, Ready producer F n r.code m v observed →
       Solidity.Goals.HashContract.Premise producer F n r.code m v observed →
-      CollisionFree F (queries producer F n r.code v) (locations producer n r.code m observed) ∧
       ∀ k, k ≤ n → CursorRealizes F observed
         (producer.ideal k r.code m) (producer.numeric F k r.code v)) ∧
     ((∀ n, Ready producer F n r.code m v observed ∧
@@ -343,8 +359,8 @@ theorem compiled_covered {C : Contract} {Γ Δ : Ctx} (b : Nat) (frag : Evm.Frag
   intro L frame base σ m input F v observed
   obtain ⟨finite, limit⟩ := (compiler_bridge b frag P r compiled L frame base σ m input).2
     F v observed
-  refine ⟨fun n ready premise => ⟨.of_run ready premise, fun k le =>
-    related_realizes ((finite n ready premise).1 k le)⟩, fun all => ?_⟩
+  refine ⟨fun n ready premise k le =>
+    related_realizes ((finite n ready premise).1 k le), fun all => ?_⟩
   obtain ⟨⟨result, reached, related⟩, _⟩ := limit all
   refine ⟨result, reached, fun bytes tracks => committed_realizes ?_ related tracks⟩
   exact represents_subset F _ observed
@@ -361,13 +377,16 @@ theorem accepted_covered (C : Contract) (Γ Δ : Ctx) (P : Solidity.Prog C Γ Δ
   obtain ⟨r, compiled, admitted⟩ := Backend.compiler_total C Γ Δ P accepted b L frame bound
   exact ⟨r, compiled, admitted, compiled_covered b _ P r compiled⟩
 
-#print axioms sstore_tracks
+#print axioms sload_tracks
 #print axioms underflow_iff
+#print axioms atom_tracks
 #print axioms checked_refusal
 #print axioms read_after_write
 #print axioms frame_realized
+#print axioms mapping_key
 #print axioms member_key
 #print axioms keccak_key
+#print axioms realizes_transport
 #print axioms typed_read
 #print axioms compiled_covered
 #print axioms accepted_covered
