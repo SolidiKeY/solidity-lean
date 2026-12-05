@@ -73,8 +73,7 @@ example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res
     cases reached with
     | head => exact decrease
     | tail run _ => simp [failed] at run)
-  rw [← h, knotF_block C k [s, t] sc st memo]
-  finish_run [failed]
+  rw [← h, knotF_block C k [s, t] sc st memo]; finish_run [failed]
 /-- Unchecked increment reaches wrapping arithmetic and restores locals, retaining counter/memo. -/
 example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res C))
     (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo) (x : String) (P : SProg C)
@@ -94,8 +93,7 @@ example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res
     cases reached with
     | head => exact decrease
     | tail _ impossible => cases impossible)
-  rw [← h, knotF_unchecked C k, lowering]
-  finish_run [ran]
+  rw [← h, knotF_unchecked C k, lowering]; finish_run [ran]
 /-- A mismatched checked mode refuses before callbacks, even when the cut admits none. -/
 example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (ss : List RawStmt) (mode : sc.overflow = some .ignoring) :
@@ -103,8 +101,7 @@ example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo :
       .error "`checked { … }` and `ignoringOverflow { … }` do not nest in each other" := by
   have h := knotF_checked_cut_agree_at C (fun _ _ => (0 : Nat)) 0 k sc st memo .checking ss
     (by intro allowed; simp [mode] at allowed)
-  rw [← h, knotF_checked C k, mode]
-  rfl
+  rw [← h, knotF_checked C k, mode]; rfl
 /-- Admitted checked blocks wrap only at the outermost mode and preserve exact branch states. -/
 example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res C))
     (sc : ElabScope) (st st' : ECtx × Nat) (memo memo' : CallMemo) (o : OFMode) (s : RawStmt) (P : SProg C)
@@ -156,12 +153,17 @@ example (μ : Call → ElabScope → Nat) (level : Nat) (k : Knot Call (Call.Res
   rw [← h]
   have block : (callBodyRec C k).elabStmtsP = elabStmtsPWith C (fun t => k (.stmt t)) := rfl
   finish_run [opened, block, ran]
+/-- A refused push-list producer reaches no statement callback, even under a zero cut. -/
+example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (op : BinOp) (b r : RawExpr) (err : String) (refused : uncheckedPushList C op b r sc st memo = .error err) :
+    (uncheckedPushList C op b r >>= (callBodyRec C (cut (fun _ _ => (0 : Nat)) 0 k)).elabStmtsP) sc st memo = .error err := by
+  rw [← uncheckedPush_cut_agree_at C (fun _ _ => (0 : Nat)) 0 k sc st memo op b r
+    (by intro ss mid mm produced; rw [refused] at produced; cases produced)]; finish_run [refused]
 /-- Preparation preserves a block and its complete state without executing its statements. -/
 example (k : Knot Call (Call.Res C)) (ss : List RawStmt)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     (callBodyRec C k).hoistStmt (.block ss) sc st memo = .ok ((([], .block ss), st), memo) := by
-  rw [statementPrepare_eq C k (.block ss)]
-  rfl
+  rw [statementPrepare_eq C k (.block ss)]; rfl
 /-- A literal loop condition reaches checking without a captured prelude at every initial state. -/
 example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     (callBodyRec C k).loopExpr [] .bool (.bool true) "condition" sc st memo =

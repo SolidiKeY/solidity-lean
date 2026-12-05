@@ -3,8 +3,8 @@ import Solidity.Correctness.Elab.StmtClosureCongruence
 import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.StmtCongruence
 import Solidity.Correctness.Elab.AbiDecodeCongruence
-/-! Cut transport for actual preprocessing outputs, without stability or concrete ranks.
-No decrease is requested for arbitrary `StmtPSite.hoistStmt` or `.decode` inputs. -/
+/-! Branch lemmas for statement cut transport, without stability or concrete ranks.
+Only block, unchecked, checked and literal-target entries are tied to `knotF` so far. -/
 namespace Solidity.ElabAgree.StmtConditional
 open Semantics ElabV2
 variable (C : Contract) [FreshNames]
@@ -127,7 +127,7 @@ theorem sliceDecodePrefix_cut_agree_at (μ : Call → ElabScope → α) (level :
     (block_cut_agree_at C μ level k sc mid mm pre (slicePreludeDecrease (v, pre) mid mm opened))
   intro P final fm ran
   rfl
-/-- The selected push arm reaches only the list and full state produced by its actual guards. -/
+/-- A block run after `uncheckedPushList` reaches only the list and full state it returns. -/
 theorem uncheckedPush_cut_agree_at (μ : Call → ElabScope → α) (level : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (op : BinOp) (b r : RawExpr)
@@ -138,7 +138,7 @@ theorem uncheckedPush_cut_agree_at (μ : Call → ElabScope → α) (level : α)
   apply bind_agree_at sc st memo _ _ _ _ rfl
   intro ss mid mm produced
   exact block_cut_agree_at C μ level k sc mid mm ss (pushDecrease ss mid mm produced)
-/-- Short-circuit cuts retain guarded states; left agreement is an internal structural IH. -/
+/-- Short-circuit cuts retain guarded states; left-operand agreement is a premise. -/
 theorem shortCircuit_cut_agree (μ : Call → ElabScope → α) (level : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (op : BinOp) (a b : RawExpr) (hshort : op.shortCircuits = true) :
@@ -183,7 +183,7 @@ theorem shortCircuit_cut_agree (μ : Call → ElabScope → α) (level : α)
     apply bind_agree_at sc final fm _ _ _ _ (block_cut_agree_at C μ level k sc final fm _
       (shortCircuitStatementDecrease captured mid mm leftRun effects fresh final fm freshRun))
     intro Q next nm bodyRun; rfl
-/-- At one complete initial state, reached tuple callbacks retain capture/target runs. -/
+/-- A tuple-decode-shaped bind (not yet linked to the production arm) at one complete state. -/
 theorem tupleDecode_cut_agree_at (μ : Call → ElabScope → α) (a : α)
     (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (s : RawStmt) (d : RawExpr) (ts : List RawExpr)
@@ -311,7 +311,7 @@ theorem knotF_checked_cut_agree_at (μ : Call → ElabScope → α) (level : α)
       simpa only [scopeEq, beq_self_eq_true, ↓reduceIte] using branch (.inr mode)
     · have different : (prior == o) = false := by cases prior <;> cases o <;> simp_all
       simp only [different, Bool.false_eq_true, ↓reduceIte]
-/-- A loop expression restores its input context and counter, retaining the hoist's returned memo. -/
+/-- With an empty hoisted prelude, a loop expression restores context and counter, keeping the memo. -/
 theorem loopExpr_restores (k : Knot Call (Call.Res C)) (Γ : NCtx) (p : PrimTy)
     (e result : RawExpr) (what : String) (sc : ElabScope) (st next : ECtx × Nat) (memo store : CallMemo)
     (hoisted : (callBodyRec C k).hoist e sc st memo = .ok ((([], result), next), store)) :
