@@ -5,9 +5,7 @@ import Solidity.Source.AssumptionV2.EventApproximation.Callbacks
 over the frozen `Simulation.Final` and both `Matches`. The closed recursive family's event-prefix
 monotonicity is the one named hypothesis `hEv : EventPrefixMonotone`; it is not proved here. -/
 namespace Solidity.Correctness.Lowering.Total.ExecutionObservation.StateBridge
-
 open Solidity.Source (panicData)
-
 /-- A Source terminal view: any ordinary result, or an assumption refusal, with its full state. -/
 inductive View (E : Source.Env) (Γ Δ : Source.RCtx) where
   | ordinary (result : Source.ExecutionObservation.Result E Γ Δ)
@@ -15,29 +13,24 @@ inductive View (E : Source.Env) (Γ Δ : Source.RCtx) where
 
 namespace View
 variable {E : Source.Env} {Γ Δ : Source.RCtx}
-
 /-- The complete retained state (with its ordered events), also on failure and refusal. -/
 def state : View E Γ Δ → Source.Locals E.layout [] × Source.St E
   | .ordinary result => result.2
   | .refused state => state
-
 /-- Finite timeout of this horizon only; not refusal and not divergence. -/
 def TimedOut : View E Γ Δ → Prop
   | .ordinary result => result.1 = .error .timeout
   | .refused _ => False
-
 /-- View of an actual annotated reference result, through its own `forget`. -/
 def ofSegment (r : LoopExhaustionReference.Result E Γ Δ) : View E Γ Δ :=
   match LoopExhaustionReference.forget r with
   | some found => .ordinary found
   | none => .refused r.2
-
 /-- View of an actual closed recursive result, through its own `forget`. -/
 def ofRecursive (r : Source.AssumptionV2.Result E [] (Source.Out E.layout Γ Δ)) : View E Γ Δ :=
   match Source.AssumptionV2.AM.forget r with
   | some found => .ordinary found
   | none => .refused r.2
-
 theorem ofSegment_state (r : LoopExhaustionReference.Result E Γ Δ) : (ofSegment r).state = r.2 := by
   rcases r with ⟨(why | receipt) | value, state⟩ <;> rfl
 theorem ofSegment_refused_iff (r : LoopExhaustionReference.Result E Γ Δ) :
@@ -52,25 +45,21 @@ theorem ofSegment_timedOut_iff (r : LoopExhaustionReference.Result E Γ Δ) :
     (ofSegment r).TimedOut ↔ LoopExhaustionReference.TimedOut r := by
   rcases r with ⟨(why | receipt) | value, state⟩ <;>
     simp [ofSegment, TimedOut, LoopExhaustionReference.forget, LoopExhaustionReference.TimedOut]
-
 /-- The view reads only the fuel-independent snapshot of a reference result. -/
 theorem ofSegment_eq_of_snapshot {a b : LoopExhaustionReference.Result E Γ Δ}
     (same : LoopExhaustionReference.snapshot a = LoopExhaustionReference.snapshot b) :
     ofSegment a = ofSegment b := by
   rcases a with ⟨(ha | qa) | va, sa⟩ <;> rcases b with ⟨(hb | qb) | vb, sb⟩ <;>
     first | (cases same; rfl) | (cases (congrArg Prod.snd same : sa = sb); rfl) | cases same
-
 end View
-
 section Correspondence
 variable {s : SourceProgram} {C : Contract} {Γ Δ : Ctx} {H : HTy}
 
 /-- **The complete correspondence of one matched run pair.** Success: final locals related
-through `m'` (or, on `return`, the entry locals restored at scope exit through the context
-extension) and final globals by `rel.glob` (storage, balances and heap agree as far as the
-caller's relation says). Failure: exactly the Source revert data, or a panic whose `code` the
-Source data encodes (the intrinsic halt has none). A finite timeout corresponds to divergence
-and a refusal to exhaustion only; a stuck run or escaping jump to nothing. -/
+through `m'` (on `return`, the entry locals restored at scope exit) and final globals by
+`rel.glob` (storage, balances, heap as far as the caller's relation says). Failure: the Source
+revert data, or a panic whose `code` the Source data encodes (the intrinsic halt has none).
+Finite timeout: divergence only; refusal: exhaustion only; stuck or escaping jump: nothing. -/
 inductive Corresponds (rel : Simulation.StateRelation s.env C)
     (m : Lowering.V07.ContextMap s.before Γ) (m' : Lowering.V07.ContextMap s.after Δ)
     (emb : Thin Γ Δ) (G : Source.Glob s.env) (F : Source.Fr) :
@@ -81,14 +70,11 @@ inductive Corresponds (rel : Simulation.StateRelation s.env C)
   | returned {locals state out} (hLocals : (m.wk emb).Related (rel.val out.st.H) locals out.st.env)
       (hGlob : rel.glob G F state.2 out.st.glob) :
       Corresponds rel m m' emb G F (.ordinary (.ok (.ret locals), state)) (.ok out)
-  | revert (data state) :
-      Corresponds rel m m' emb G F (.ordinary (.error (.revert data), state))
-        (.error (THalt.ofData data))
-  | panic (code state) :
-      Corresponds rel m m' emb G F (.ordinary (.error (.revert (panicData code)), state))
-        (.error .panic)
-  | timeout (state) :
-      Corresponds rel m m' emb G F (.ordinary (.error .timeout, state)) (.error .diverge)
+  | revert (data state) : Corresponds rel m m' emb G F
+      (.ordinary (.error (.revert data), state)) (.error (THalt.ofData data))
+  | panic (code state) : Corresponds rel m m' emb G F
+      (.ordinary (.error (.revert (panicData code)), state)) (.error .panic)
+  | timeout (state) : Corresponds rel m m' emb G F (.ordinary (.error .timeout, state)) (.error .diverge)
   | refusal (state) : Corresponds rel m m' emb G F (.refused state) (.error .exhausted)
 
 variable {rel : Simulation.StateRelation s.env C} {m : Lowering.V07.ContextMap s.before Γ}
@@ -126,7 +112,6 @@ theorem corresponds_exhausted_iff (v : View s.env s.before s.after) :
   rw [corresponds_iff_of_source]
   rcases v with ⟨(data | _ | _) | (_ | _ | _ | _), state⟩ | state
   all_goals (try cases data) <;> simp [THalt.ofData]
-
 /-- Finite timeout stays distinct: it corresponds exactly to target divergence. -/
 theorem Corresponds.timedOut_iff {v : View s.env s.before s.after} {tgt : TRes (Out C H Δ)}
     (corresponds : Corresponds rel m m' emb G F v tgt) : v.TimedOut ↔ tgt = .error .diverge := by
@@ -134,7 +119,6 @@ theorem Corresponds.timedOut_iff {v : View s.env s.before s.after} {tgt : TRes (
   | revert data => cases data <;> exact ⟨nofun, nofun⟩
   | timeout => exact ⟨fun _ => rfl, fun _ => rfl⟩
   | _ => exact ⟨nofun, nofun⟩
-
 /-- The frozen `Final` is exactly the correspondence of an ordinary result; nothing is weakened. -/
 theorem final_iff (result : SourceResult s) (tgt : TRes (Out C H Δ)) :
     Simulation.Final rel m m' emb G F result tgt ↔
@@ -143,7 +127,6 @@ theorem final_iff (result : SourceResult s) (tgt : TRes (Out C H Δ)) :
   rcases result with ⟨(data | _ | _) | (_ | _ | _ | _), state⟩ <;> rcases tgt with halt | out <;>
     try cases halt
   all_goals simp [Simulation.Final]
-
 /-- The lossless-observation `Matches` on the actual run pair, transported by `relation_iff`. -/
 theorem matches_run_iff {Γ₀ : Ctx} (p : Blk C Γ₀) (e : SourceExecution s) (t : State C Γ₀)
     (n : Nat) (m : Lowering.V07.ContextMap s.before Γ₀) (m' : Lowering.V07.ContextMap s.after p.1)
@@ -152,23 +135,19 @@ theorem matches_run_iff {Γ₀ : Ctx} (p : Blk C Γ₀) (e : SourceExecution s) 
       Corresponds rel m m' emb e.glob e.frame (.ordinary (e.result n)) (p.2.run t) :=
   (final_iff _ _).trans (relation_iff p e t n (fun result tgt =>
     Corresponds rel m m' emb e.glob e.frame (.ordinary result) tgt))
-
 /-- The Source state a run commits, by definition: its final state on success, the entry state
-otherwise (a failure rolls back to it; a refusal or unresolved horizon has committed nothing;
-no claim that a timeout rolls back). Not derived from the evaluator's `rollbackTo`: a control
-compares the two. The failure state, with its events, stays in `View.state`. -/
+otherwise (a failure rolls back to it; a refusal or timeout has committed nothing). Not derived
+from the evaluator's `rollbackTo`: a control compares the two. Failure states stay in `View.state`. -/
 def sourceCommitted (initial : Source.St s.env) : View s.env s.before s.after → Source.St s.env
   | .ordinary (.ok _, state) => state.2
   | _ => initial
-
 /-- The intrinsic commit: the final globals on success; a halt has no post-state. -/
 def targetCommitted (t : State C Γ) : TRes (Out C t.H Δ) → State C []
   | .ok out => out.st.glob
   | .error _ => t.glob
 
 /-- **Observed committed state.** From `rel.glob`-related entry globals, a corresponding pair
-commits `rel.glob`-related globals: the final ones on success (`Final`'s own clause), the entry
-ones otherwise (by the definition of the two commits: a halted target has no other state). -/
+commits related globals: the final ones on success, the entry ones otherwise (by definition). -/
 theorem Corresponds.committed {initial : Source.St s.env} {t : State C Γ}
     {v : View s.env s.before s.after} {tgt : TRes (Out C t.H Δ)}
     (hInitial : rel.glob G F initial t.glob) (corresponds : Corresponds rel m m' emb G F v tgt) :
@@ -177,11 +156,9 @@ theorem Corresponds.committed {initial : Source.St s.env} {t : State C Γ}
   | normal hLocals hGlob => exact hGlob
   | returned hLocals hGlob => exact hGlob
   | _ => exact hInitial
-
 open AnnotationInputProposal (execute) in
-/-- Through a literal-true annotation the view is the complete legacy result one horizon
-earlier (`true_legacy_result`), so both true-annotation matchings (`true_legacy_matches_iff`,
-`true_legacy_final_iff`) are the complete correspondence of the actual Source execution. -/
+/-- Through a literal-true annotation the view is the legacy result one horizon earlier, so
+both true-annotation matchings are the complete correspondence of the actual Source execution. -/
 theorem true_legacy_corresponds (spec : AnnotationInputProposal.Specification) (label : String)
     (e : SourceExecution s) (n : Nat) (tgt : TRes (Out C H Δ)) :
     let a := (LoopExhaustionReference.Program.ofSource s).assume label (.bool true)
@@ -193,20 +170,16 @@ theorem true_legacy_corresponds (spec : AnnotationInputProposal.Specification) (
       Corresponds rel m m' emb e.glob e.frame (.ordinary (e.result n)) tgt) :=
   ⟨by simp only [AnnotationInputProposal.true_legacy_result, View.ofSegment,
       LoopExhaustionReference.forget_inject],
-    (AnnotationInputProposal.true_legacy_matches_iff spec s label e n rel m m' emb tgt).trans
-      (final_iff _ _),
-    (AnnotationInputProposal.true_legacy_final_iff s label e n rel m m' emb tgt).trans
-      (final_iff _ _)⟩
+    (AnnotationInputProposal.true_legacy_matches_iff spec s label e n rel m m' emb tgt).trans (final_iff _ _),
+    (AnnotationInputProposal.true_legacy_final_iff s label e n rel m m' emb tgt).trans (final_iff _ _)⟩
 
 end Correspondence
-
 section Annotated
 open AnnotationInputProposal (Input Env execute)
 variable {C : Contract} {Γ Δ : Ctx} {H : HTy} (spec : AnnotationInputProposal.Specification)
   (a : Input) (rel : Simulation.StateRelation a.erase.env C)
   (m : Lowering.V07.ContextMap a.erase.before Γ) (m' : Lowering.V07.ContextMap a.erase.after Δ)
   (emb : Thin Γ Δ) (e : Env a) (n : Nat) (tgt : TRes (Out C H Δ))
-
 /-- The annotated H4176 `Matches` is exactly the correspondence of the actual annotated result,
 refusal against exhaustion included, for every annotated and runtime input. -/
 theorem annotated_matches_iff : AnnotationInputProposal.Matches spec a rel m m' emb e n tgt ↔
@@ -236,10 +209,9 @@ theorem annotated_matches_iff : AnnotationInputProposal.Matches spec a rel m m' 
         rw [(LoopExhaustionReference.forget_none_iff_exhausted _).mpr refused] at eq
         cases eq
 
-/-- **The terminal correspondence and the Source ordered trace across horizons.** The
-intrinsic observation carries no event trace, so the events are the Source's. Once a matched
-annotated run is resolved (not a finite timeout), every larger horizon has the same view, hence
-the same match and ordered trace, and every smaller horizon shows a prefix of that trace. -/
+/-- **The terminal correspondence and the Source ordered trace across horizons** (the
+intrinsic observation carries no trace). Once a matched annotated run is resolved (no timeout),
+every larger horizon has the same match and trace; every smaller one shows a prefix of it. -/
 theorem annotated_matches_stable
     (matched : AnnotationInputProposal.Matches spec a rel m m' emb e n tgt)
     (resolved : tgt ≠ .error .diverge) :
@@ -259,20 +231,17 @@ theorem annotated_matches_stable
   rw [states]
 
 end Annotated
-
 section Recursive
 open Source.AssumptionV2
 variable {s : SourceProgram} {C : Contract} {Γ Δ : Ctx} {H : HTy}
 
 /-- **`hEv`: closed-family ordered event-prefix monotonicity.** For each actual
-`Traversal.Invocation` of the closed recursive family, one more unit of horizon is an
-`EventApprox`: events only grow, a timeout may reveal more events, and every other result
-(success, failure, refusal with its receipt) is retained with its entire state. Stated once, as
-`FamilyEventApprox` of consecutive horizons; the parent supplies it. -/
+`Traversal.Invocation` of the closed family, one more unit of horizon is an `EventApprox`:
+events only grow, and every non-timeout result is retained with its entire state. Stated once,
+as `FamilyEventApprox` of consecutive horizons; the parent supplies it. -/
 def EventPrefixMonotone {E : Source.Env} (G : Source.Glob E) (program : Program G.prog)
     (plan : Source.FailureExecution.RuntimePlan) : Prop :=
   ∀ n, FamilyEventApprox (family G program plan n) (family G program plan (n + 1))
-
 /-- `hEv` across any two actual horizons of one invocation. -/
 theorem EventPrefixMonotone.le {E : Source.Env} {G : Source.Glob E} {program : Program G.prog}
     {plan : Source.FailureExecution.RuntimePlan} {Θ : Source.RCtx} {α : Type}
@@ -290,15 +259,13 @@ theorem EventPrefixMonotone.le {E : Source.Env} {G : Source.Glob E} {program : P
     · exact .inl ⟨timeout, tracePrefix.trans (next.events before)⟩
     · exact same ▸ next.step before
 
-/-- **The terminal correspondence and the Source ordered trace of the closed recursive
-family.** Under `hEv`, once the actual root invocation corresponds to the target at a resolved
-horizon, every larger horizon has the same complete result (also a refusal with its receipt),
-hence the same correspondence and trace; every smaller horizon shows a prefix of that trace. -/
+/-- **The same for the closed recursive family, under `hEv`.** Once the actual root invocation
+corresponds at a resolved horizon, every larger horizon has the same complete result (refusals
+too), hence correspondence and trace; every smaller horizon shows a prefix of that trace. -/
 theorem recursive_corresponds_stable {G : Source.Glob s.env} {program : Program G.prog}
     {plan : Source.FailureExecution.RuntimePlan} (hEv : EventPrefixMonotone G program plan)
-    (rel : Simulation.StateRelation s.env C)
-    (m : Lowering.V07.ContextMap s.before Γ) (m' : Lowering.V07.ContextMap s.after Δ)
-    (emb : Thin Γ Δ) (F : Source.Fr)
+    (rel : Simulation.StateRelation s.env C) (m : Lowering.V07.ContextMap s.before Γ)
+    (m' : Lowering.V07.ContextMap s.after Δ) (emb : Thin Γ Δ) (F : Source.Fr)
     (root : Traversal.Invocation s.env [] (Source.Out s.env.layout s.before s.after))
     (before : Source.AssumptionV2.State s.env []) (n : Nat) (tgt : TRes (Out C H Δ))
     (corresponds : Corresponds rel m m' emb G F
@@ -313,10 +280,8 @@ theorem recursive_corresponds_stable {G : Source.Glob s.env} {program : Program 
   · refine (resolved (corresponds.timedOut_iff.mp ?_)).elim
     rcases actual : (root.run G program plan n).run before with ⟨result, state⟩
     rw [actual] at timeout
-    cases timeout
-    rfl
+    cases timeout; rfl
   · exact ⟨same.symm, same ▸ corresponds⟩
-
 /-- The legacy root of the closed family is the actual Source execution at the same horizon. -/
 theorem recursive_legacy_view (e : SourceExecution s) (n : Nat)
     (path bodyPath modsPath : List Nat) (calls : List Source.Decl) :
@@ -330,5 +295,4 @@ theorem recursive_legacy_view (e : SourceExecution s) (n : Nat)
   rfl
 
 end Recursive
-
 end Solidity.Correctness.Lowering.Total.ExecutionObservation.StateBridge
