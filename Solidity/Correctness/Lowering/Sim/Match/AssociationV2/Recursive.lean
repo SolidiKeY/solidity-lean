@@ -413,6 +413,40 @@ theorem candidate_checked_event (hk : Solidity.Goals.elabKernelTotal) [FreshName
   rw [empty_child_checked hk modifiedC "f" sc sc modifiedC.funs false st.2 st.2 st memo]
   rfl
 
+/-- Actual candidate lowering and checking certify the same lazy thunk and
+input snapshots. This is maker-level provenance, not public-caller occurrence. -/
+theorem candidate_checked_provenance (hk : Solidity.Goals.elabKernelTotal) [FreshNames]
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    let input := emptyChildInput modifiedC "f" sc modifiedC.funs false st.2 st.2
+    let thunk := recursiveFrameThunk (elabRec modifiedC ()).elabStmtsP input
+    ∃ event, checkFirstFrameEvent (elabRec modifiedC ()).elabStmtsP input
+        modifiedDeclaration 0 0 [] sc (st, memo) (st, memo) sc st memo =
+      .ok (((thunk, event), st), memo) ∧
+      Provenance.CheckedFrameThunk (elabRec modifiedC ()).elabStmtsP [] thunk event ∧
+      event.loweringScope = sc ∧ event.frameInput.outer = event.loweringScope ∧
+      event.frameInput.afterLowerCounter = event.afterLower.1.2 ∧
+      calleeBody modifiedC modifiedDeclaration [] false false []
+        event.loweringScope event.beforeLower.1 event.beforeLower.2 =
+          .ok ((event.loweredRaw, event.afterLower.1), event.afterLower.2) := by
+  dsimp only
+  let input := emptyChildInput modifiedC "f" sc modifiedC.funs false st.2 st.2
+  obtain ⟨event, hframe, _⟩ := candidate_checked_event hk sc st memo
+  have links := Provenance.observed_maker_links
+    (calleeBody modifiedC modifiedDeclaration [] false false [])
+    (elabRec modifiedC ()).elabStmtsP (input 0 (fun _ => Prog.recBase))
+    modifiedDeclaration 0 0 [] sc sc (st, memo) (st, memo)
+    st st st st memo memo memo memo []
+    (recursiveFrameThunk (elabRec modifiedC ()).elabStmtsP input) event
+    (candidate_observed sc st memo) hframe
+  refine ⟨event, hframe, ?_, links⟩
+  obtain ⟨output, run, _, _, _, he⟩ := checkFirstFrameEvent_success
+    (elabRec modifiedC ()).elabStmtsP input modifiedDeclaration 0 0 []
+    sc (st, memo) (st, memo) sc st memo
+    (recursiveFrameThunk (elabRec modifiedC ()).elabStmtsP input) event st memo hframe
+  refine ⟨input, output, run, rfl, ?_, rfl⟩
+  rw [he]
+  rfl
+
 end Candidate
 
 variable (hk : Solidity.Goals.elabKernelTotal) (C : Solidity.Contract) [FreshNames]
@@ -452,5 +486,38 @@ theorem public_success_iff_trace (f : String) (args : List RawExpr)
   rw [public_call_eq hk]
   exact elabCallRetWith_eq_ok_iff_traceV2 C (elabRec C ())
     f args res w targets ctor fresh self sc st finalSt memo finalMemo out
+
+/-- Public success carries the published occurrence and provenance certificate
+for each present event, with the exact returned state. The optional event remains
+optional: this theorem does not prove a recursive caller witness. -/
+theorem public_success_iff_provenance (f : String) (args : List RawExpr)
+    (res : Option (Var × PrimTy)) (w : Nat) (targets ctor fresh self : Bool)
+    (sc : ElabScope) (st finalSt : ECtx × Nat) (memo finalMemo : CallMemo)
+    (out : CallResult C) :
+    elabCallRet C f args res w targets ctor fresh self sc st memo =
+        .ok ((out, finalSt), finalMemo) ↔
+      ∃ observed, elabCallRetWithTraceV2 C (elabRec C ())
+        f args res w targets ctor fresh self sc st memo =
+          .ok (((out, observed), finalSt), finalMemo) ∧
+        ∀ event, observed = some event →
+          Provenance.ReturnedFrame sc (elabRec C ()).elabStmtsP f out event ∧
+          (event.loweringScope = sc ∧ event.frameInput.outer = event.loweringScope ∧
+            event.frameInput.afterLowerCounter = event.afterLower.1.2 ∧
+            calleeBody C event.declaration event.«renaming» ctor (self || sc.selfFrame)
+              event.calleeLocals event.loweringScope event.beforeLower.1 event.beforeLower.2 =
+                .ok ((event.loweredRaw, event.afterLower.1), event.afterLower.2)) ∧
+          (ctor = false ∧ sc.recs.find? (·.name == f) = none ∧
+            isRecursiveC C f = true ∧ event.alias = f ∧
+            sc.funs.findIdx? (·.1 == f) = some event.callerIndex ∧
+            (sc.funs[event.callerIndex]?.map Prod.snd) = some event.declaration ∧
+            event.contractIndex = (C.funs.findIdx? (·.1 == f)).getD 0) := by
+  constructor
+  · intro h
+    rw [public_call_eq hk] at h
+    exact Provenance.caller_event_occurrence C (elabRec C ()) f args res w
+      targets ctor fresh self sc st finalSt memo finalMemo out h
+  · rintro ⟨observed, traced, _⟩
+    exact (public_success_iff_trace hk C f args res w targets ctor fresh self
+      sc st finalSt memo finalMemo out).mpr ⟨observed, traced⟩
 
 end Solidity.Correctness.Lowering.Sim.AssociationV2.Recursive

@@ -267,4 +267,37 @@ example (hk : Solidity.Goals.elabKernelTotal) (sc : ElabScope)
   obtain ⟨event, success, _⟩ := candidate_checked_event hk sc (locals, 11) memo
   exact ⟨event, success⟩
 
+/-- The nonzero-state maker certificate ties the checked thunk to the actual
+lowering snapshots, without assuming any maker or callback success. -/
+example (hk : Solidity.Goals.elabKernelTotal) (sc : ElabScope)
+    (locals : ECtx) (memo : CallMemo) :
+    let input := emptyChildInput modifiedC "f" sc modifiedC.funs false 11 11
+    ∃ event,
+      Solidity.Correctness.Lowering.Sim.AssociationV2.Provenance.CheckedFrameThunk
+        (elabRec modifiedC ()).elabStmtsP []
+        (recursiveFrameThunk (elabRec modifiedC ()).elabStmtsP input) event ∧
+      event.loweringScope = sc ∧ event.frameInput.outer = sc ∧
+      event.frameInput.afterLowerCounter = event.afterLower.1.2 := by
+  obtain ⟨event, _, checked, scope, outer, counter, _⟩ :=
+    candidate_checked_provenance hk sc (locals, 11) memo
+  exact ⟨event, checked, scope, outer.trans scope, counter⟩
+
+/-- Public constructor success cannot gain a fresh recursive event when lifted
+through the provenance equivalence. All caller states and flags remain arbitrary. -/
+example (hk : Solidity.Goals.elabKernelTotal) (contract : Solidity.Contract)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (w : Nat) (targets fresh self : Bool) (sc : ElabScope)
+    (st finalSt : ECtx × Nat) (memo finalMemo : CallMemo) (out : CallResult contract)
+    (h : elabCallRet contract f args res w targets true fresh self sc st memo =
+      .ok ((out, finalSt), finalMemo)) :
+    elabCallRetWithTraceV2 contract (elabRec contract ())
+      f args res w targets true fresh self sc st memo =
+        .ok (((out, none), finalSt), finalMemo) := by
+  obtain ⟨observed, traced, certified⟩ :=
+    (public_success_iff_provenance hk contract f args res w targets true fresh self
+      sc st finalSt memo finalMemo out).mp h
+  cases observed with
+  | none => exact traced
+  | some event => cases (certified event rfl).2.2.1
+
 end Solidity.Examples.Lowering.Sim.AssociationV2.Recursive
