@@ -1,0 +1,591 @@
+{
+ "schemaVersion": 1,
+ "family": "SolkeyBench",
+ "workloads": [
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyBench/AccessRestriction.lean",
+   "baseline": {
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "498c2f1fbcc33fff4e4397edefa81bc02366b8b42e5426498f68a6910728c60f",
+    "fixture": "fixtures/SolkeyBench/AccessRestriction.sol",
+    "fixtureSha256": "3cc0b3c58bd3f49e41c0095a14a81d26a2c40993ee34a06e86e07d0ec0eec050"
+   },
+   "workload": {
+    "source": {
+     "root": "workload",
+     "path": "SolkeyBench/AccessRestrictionCaller.sol"
+    },
+    "sha256": "d1c4a2941dc7ae234de9a928bf2e0039b749eb5f26b36daa74c1729257de3b1c"
+   },
+   "sources": [
+    {
+     "source": {
+      "root": "workload",
+      "path": "SolkeyBench/AccessRestrictionCaller.sol"
+     },
+     "sha256": "d1c4a2941dc7ae234de9a928bf2e0039b749eb5f26b36daa74c1729257de3b1c",
+     "role": "caller"
+    },
+    {
+     "source": {
+      "root": "baseline",
+      "path": "fixtures/SolkeyBench/AccessRestriction.sol"
+     },
+     "sha256": "3cc0b3c58bd3f49e41c0095a14a81d26a2c40993ee34a06e86e07d0ec0eec050",
+     "role": "unchanged-baseline"
+    }
+   ],
+   "scenario": {
+    "contract": "AccessRestrictionWorkload",
+    "signature": "scenario(address)",
+    "definition": {
+     "source": {
+      "root": "workload",
+      "path": "SolkeyBench/AccessRestrictionCaller.sol"
+     },
+     "sha256": "d1c4a2941dc7ae234de9a928bf2e0039b749eb5f26b36daa74c1729257de3b1c",
+     "id": 14,
+     "src": "348:81:0",
+     "nameSrc": "357:8:0",
+     "range": {
+      "start": {
+       "line": 8,
+       "character": 4
+      },
+      "end": {
+       "line": 10,
+       "character": 5
+      }
+     },
+     "nameRange": {
+      "start": {
+       "line": 8,
+       "character": 13
+      },
+      "end": {
+       "line": 8,
+       "character": 21
+      }
+     }
+    },
+    "call": {
+     "source": {
+      "root": "workload",
+      "path": "SolkeyBench/AccessRestrictionCaller.sol"
+     },
+     "sha256": "d1c4a2941dc7ae234de9a928bf2e0039b749eb5f26b36daa74c1729257de3b1c",
+     "id": 22,
+     "src": "469:20:0",
+     "nameSrc": "469:8:0",
+     "range": {
+      "start": {
+       "line": 13,
+       "character": 8
+      },
+      "end": {
+       "line": 13,
+       "character": 28
+      }
+     },
+     "nameRange": {
+      "start": {
+       "line": 13,
+       "character": 8
+      },
+      "end": {
+       "line": 13,
+       "character": 16
+      }
+     }
+    }
+   },
+   "originalCalleeRefs": [
+    {
+     "contract": "AccessRestriction",
+     "signature": "changeOwner(address)",
+     "call": {
+      "source": {
+       "root": "workload",
+       "path": "SolkeyBench/AccessRestrictionCaller.sol"
+      },
+      "sha256": "d1c4a2941dc7ae234de9a928bf2e0039b749eb5f26b36daa74c1729257de3b1c",
+      "id": 11,
+      "src": "401:21:0",
+      "nameSrc": "401:11:0",
+      "range": {
+       "start": {
+        "line": 9,
+        "character": 8
+       },
+       "end": {
+        "line": 9,
+        "character": 29
+       }
+      },
+      "nameRange": {
+       "start": {
+        "line": 9,
+        "character": 8
+       },
+       "end": {
+        "line": 9,
+        "character": 19
+       }
+      }
+     },
+     "definition": {
+      "source": {
+       "root": "baseline",
+       "path": "fixtures/SolkeyBench/AccessRestriction.sol"
+      },
+      "sha256": "3cc0b3c58bd3f49e41c0095a14a81d26a2c40993ee34a06e86e07d0ec0eec050",
+      "id": 65,
+      "src": "1297:113:1",
+      "nameSrc": "1306:11:1",
+      "range": {
+       "start": {
+        "line": 39,
+        "character": 4
+       },
+       "end": {
+        "line": 44,
+        "character": 5
+       }
+      },
+      "nameRange": {
+       "start": {
+        "line": 39,
+        "character": 13
+       },
+       "end": {
+        "line": 39,
+        "character": 24
+       }
+      }
+     },
+     "scenarioParameter": {
+      "source": {
+       "root": "workload",
+       "path": "SolkeyBench/AccessRestrictionCaller.sol"
+      },
+      "sha256": "d1c4a2941dc7ae234de9a928bf2e0039b749eb5f26b36daa74c1729257de3b1c",
+      "id": 6,
+      "src": "366:16:0",
+      "nameSrc": "374:8:0",
+      "range": {
+       "start": {
+        "line": 8,
+        "character": 22
+       },
+       "end": {
+        "line": 8,
+        "character": 38
+       }
+      },
+      "nameRange": {
+       "start": {
+        "line": 8,
+        "character": 30
+       },
+       "end": {
+        "line": 8,
+        "character": 38
+       }
+      }
+     },
+     "argumentIndex": 0
+    }
+   ]
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyBench/SendingEther.lean",
+   "baseline": {
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "c975cc91bbc26efcd76752967c637de27e8051848ce796ce735b24f663d39caf",
+    "fixture": "fixtures/SolkeyBench/SendingEther.sol",
+    "fixtureSha256": "e39e439c071148931f13e3e2e03017be917f29686ded942097f5a3780a2462c0"
+   },
+   "workload": {
+    "source": {
+     "root": "workload",
+     "path": "SolkeyBench/SendingEtherCaller.sol"
+    },
+    "sha256": "a923da1ed50770754d369ad3d824637176c860b757a9db68114ecfececaaabe2"
+   },
+   "sources": [
+    {
+     "source": {
+      "root": "workload",
+      "path": "SolkeyBench/SendingEtherCaller.sol"
+     },
+     "sha256": "a923da1ed50770754d369ad3d824637176c860b757a9db68114ecfececaaabe2",
+     "role": "caller"
+    },
+    {
+     "source": {
+      "root": "baseline",
+      "path": "fixtures/SolkeyBench/SendingEther.sol"
+     },
+     "sha256": "e39e439c071148931f13e3e2e03017be917f29686ded942097f5a3780a2462c0",
+     "role": "unchanged-baseline"
+    }
+   ],
+   "scenario": {
+    "contract": "SendEtherWorkload",
+    "signature": "scenario(address payable)",
+    "definition": {
+     "source": {
+      "root": "workload",
+      "path": "SolkeyBench/SendingEtherCaller.sol"
+     },
+     "sha256": "a923da1ed50770754d369ad3d824637176c860b757a9db68114ecfececaaabe2",
+     "id": 14,
+     "src": "335:81:0",
+     "nameSrc": "344:8:0",
+     "range": {
+      "start": {
+       "line": 8,
+       "character": 4
+      },
+      "end": {
+       "line": 10,
+       "character": 5
+      }
+     },
+     "nameRange": {
+      "start": {
+       "line": 8,
+       "character": 13
+      },
+      "end": {
+       "line": 8,
+       "character": 21
+      }
+     }
+    },
+    "call": {
+     "source": {
+      "root": "workload",
+      "path": "SolkeyBench/SendingEtherCaller.sol"
+     },
+     "sha256": "a923da1ed50770754d369ad3d824637176c860b757a9db68114ecfececaaabe2",
+     "id": 25,
+     "src": "456:29:0",
+     "nameSrc": "456:8:0",
+     "range": {
+      "start": {
+       "line": 13,
+       "character": 8
+      },
+      "end": {
+       "line": 13,
+       "character": 37
+      }
+     },
+     "nameRange": {
+      "start": {
+       "line": 13,
+       "character": 8
+      },
+      "end": {
+       "line": 13,
+       "character": 16
+      }
+     }
+    }
+   },
+   "originalCalleeRefs": [
+    {
+     "contract": "SendEther",
+     "signature": "sendViaTransfer(address payable)",
+     "call": {
+      "source": {
+       "root": "workload",
+       "path": "SolkeyBench/SendingEtherCaller.sol"
+      },
+      "sha256": "a923da1ed50770754d369ad3d824637176c860b757a9db68114ecfececaaabe2",
+      "id": 11,
+      "src": "390:19:0",
+      "nameSrc": "390:15:0",
+      "range": {
+       "start": {
+        "line": 9,
+        "character": 8
+       },
+       "end": {
+        "line": 9,
+        "character": 27
+       }
+      },
+      "nameRange": {
+       "start": {
+        "line": 9,
+        "character": 8
+       },
+       "end": {
+        "line": 9,
+        "character": 23
+       }
+      }
+     },
+     "definition": {
+      "source": {
+       "root": "baseline",
+       "path": "fixtures/SolkeyBench/SendingEther.sol"
+      },
+      "sha256": "e39e439c071148931f13e3e2e03017be917f29686ded942097f5a3780a2462c0",
+      "id": 54,
+      "src": "1208:170:1",
+      "nameSrc": "1217:15:1",
+      "range": {
+       "start": {
+        "line": 33,
+        "character": 4
+       },
+       "end": {
+        "line": 36,
+        "character": 5
+       }
+      },
+      "nameRange": {
+       "start": {
+        "line": 33,
+        "character": 13
+       },
+       "end": {
+        "line": 33,
+        "character": 28
+       }
+      }
+     },
+     "scenarioParameter": {
+      "source": {
+       "root": "workload",
+       "path": "SolkeyBench/SendingEtherCaller.sol"
+      },
+      "sha256": "a923da1ed50770754d369ad3d824637176c860b757a9db68114ecfececaaabe2",
+      "id": 6,
+      "src": "353:18:0",
+      "nameSrc": "369:2:0",
+      "range": {
+       "start": {
+        "line": 8,
+        "character": 22
+       },
+       "end": {
+        "line": 8,
+        "character": 40
+       }
+      },
+      "nameRange": {
+       "start": {
+        "line": 8,
+        "character": 38
+       },
+       "end": {
+        "line": 8,
+        "character": 40
+       }
+      }
+     },
+     "argumentIndex": 0
+    }
+   ]
+  },
+  {
+   "input": "Solidity/Examples/Benchmark/SolkeyBench/Todos.lean",
+   "baseline": {
+    "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+    "inputSha256": "b933ed26306745a7f2dc73677f11346d8b26f37a82fdf03277a42cdfe3ac5b69",
+    "fixture": "fixtures/SolkeyBench/Todos.sol",
+    "fixtureSha256": "78a0a160e93958213cc3ef05e2cd6926dbaebd08532e060987307c781aa26d45"
+   },
+   "workload": {
+    "source": {
+     "root": "workload",
+     "path": "SolkeyBench/TodosCaller.sol"
+    },
+    "sha256": "be9379263e6cd4c4b46146f1858bf0296727d0bf36d66634f8b8f294b7f2b375"
+   },
+   "sources": [
+    {
+     "source": {
+      "root": "workload",
+      "path": "SolkeyBench/TodosCaller.sol"
+     },
+     "sha256": "be9379263e6cd4c4b46146f1858bf0296727d0bf36d66634f8b8f294b7f2b375",
+     "role": "caller"
+    },
+    {
+     "source": {
+      "root": "baseline",
+      "path": "fixtures/SolkeyBench/Todos.sol"
+     },
+     "sha256": "78a0a160e93958213cc3ef05e2cd6926dbaebd08532e060987307c781aa26d45",
+     "role": "unchanged-baseline"
+    }
+   ],
+   "scenario": {
+    "contract": "TodosWorkload",
+    "signature": "scenario(uint256)",
+    "definition": {
+     "source": {
+      "root": "workload",
+      "path": "SolkeyBench/TodosCaller.sol"
+     },
+     "sha256": "be9379263e6cd4c4b46146f1858bf0296727d0bf36d66634f8b8f294b7f2b375",
+     "id": 14,
+     "src": "311:79:0",
+     "nameSrc": "320:8:0",
+     "range": {
+      "start": {
+       "line": 8,
+       "character": 4
+      },
+      "end": {
+       "line": 10,
+       "character": 5
+      }
+     },
+     "nameRange": {
+      "start": {
+       "line": 8,
+       "character": 13
+      },
+      "end": {
+       "line": 8,
+       "character": 21
+      }
+     }
+    },
+    "call": {
+     "source": {
+      "root": "workload",
+      "path": "SolkeyBench/TodosCaller.sol"
+     },
+     "sha256": "be9379263e6cd4c4b46146f1858bf0296727d0bf36d66634f8b8f294b7f2b375",
+     "id": 19,
+     "src": "430:11:0",
+     "nameSrc": "430:8:0",
+     "range": {
+      "start": {
+       "line": 13,
+       "character": 8
+      },
+      "end": {
+       "line": 13,
+       "character": 19
+      }
+     },
+     "nameRange": {
+      "start": {
+       "line": 13,
+       "character": 8
+      },
+      "end": {
+       "line": 13,
+       "character": 16
+      }
+     }
+    }
+   },
+   "originalCalleeRefs": [
+    {
+     "contract": "Todos",
+     "signature": "toggleCompleted(uint256)",
+     "call": {
+      "source": {
+       "root": "workload",
+       "path": "SolkeyBench/TodosCaller.sol"
+      },
+      "sha256": "be9379263e6cd4c4b46146f1858bf0296727d0bf36d66634f8b8f294b7f2b375",
+      "id": 11,
+      "src": "361:22:0",
+      "nameSrc": "361:15:0",
+      "range": {
+       "start": {
+        "line": 9,
+        "character": 8
+       },
+       "end": {
+        "line": 9,
+        "character": 30
+       }
+      },
+      "nameRange": {
+       "start": {
+        "line": 9,
+        "character": 8
+       },
+       "end": {
+        "line": 9,
+        "character": 23
+       }
+      }
+     },
+     "definition": {
+      "source": {
+       "root": "baseline",
+       "path": "fixtures/SolkeyBench/Todos.sol"
+      },
+      "sha256": "78a0a160e93958213cc3ef05e2cd6926dbaebd08532e060987307c781aa26d45",
+      "id": 100,
+      "src": "1229:140:1",
+      "nameSrc": "1238:15:1",
+      "range": {
+       "start": {
+        "line": 36,
+        "character": 4
+       },
+       "end": {
+        "line": 39,
+        "character": 5
+       }
+      },
+      "nameRange": {
+       "start": {
+        "line": 36,
+        "character": 13
+       },
+       "end": {
+        "line": 36,
+        "character": 28
+       }
+      }
+     },
+     "scenarioParameter": {
+      "source": {
+       "root": "workload",
+       "path": "SolkeyBench/TodosCaller.sol"
+      },
+      "sha256": "be9379263e6cd4c4b46146f1858bf0296727d0bf36d66634f8b8f294b7f2b375",
+      "id": 6,
+      "src": "329:13:0",
+      "nameSrc": "337:5:0",
+      "range": {
+       "start": {
+        "line": 8,
+        "character": 22
+       },
+       "end": {
+        "line": 8,
+        "character": 35
+       }
+      },
+      "nameRange": {
+       "start": {
+        "line": 8,
+        "character": 30
+       },
+       "end": {
+        "line": 8,
+        "character": 35
+       }
+      }
+     },
+     "argumentIndex": 0
+    }
+   ]
+  }
+ ]
+}
