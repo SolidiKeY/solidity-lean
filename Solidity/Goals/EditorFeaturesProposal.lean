@@ -1,5 +1,5 @@
 /-!
-Provisional semantics proposal P1; no goal binding or semantic approval.
+Provisional semantics proposal P1; selected design directions, no closed-candidate approval.
 Basis SHA256: 78c3006f0f320fe824d8a7806f69232d35843ea60ab5bd4b9e94b7f40a3ad25d.
 Retains executable accounting of 0e71c9fc19e8ddff0f5ec1cbeb6b7160735a0e5f.
 All 153 identities and exact binary64/signed-zero accounting remain; hashes are not equivalence.
@@ -23,14 +23,14 @@ and resolution rules. Identity includes Node/ECMAScript engine, compiler/backend
 executable bytes and process birth identities; hashes alone do not interpret code.
 State : Type contains heap/stack/continuations, jobs/microtasks, RPC byte buffers,
 compiler/solver workers, document/source/dependency snapshots, pending requests,
-proof cache and visible evidence. Effect : Type includes reads/writes, process
-spawn/exit, clock sampling and UI dispatch with exact bytes and process owners.
-step : State -> Effect -> State -> Prop evaluates fixedSource under fixedRuntime,
-never a supplied relation or assertion-success bit. initial : Input -> State;
+proof cache and visible evidence. Effect : Type includes explicitly bound host scheduling,
+reads/writes, spawn/exit, clocks and UI dispatch with exact bytes and process owners.
+extractIR : SourceBundle -> Except ExtractionError IR; initial : Input -> State;
+step : State -> Effect -> State -> Prop executes extracted IR under fixedRuntime.
 finiteRun : Input -> List Effect -> Prop; infiniteRun : Input -> (Nat -> Effect) -> Prop;
 maximal : Run -> Prop; observe : Run -> ObservationStream (finite OR infinite).
-OPEN proofs: source interpretation/refinement, complete host effects, initialization,
-step preservation and finite/infinite projection, without hidden fairness premises.
+OPEN proofs: forward AND backward source/IR refinement for every used construct,
+host-effect binding, initialization, step preservation and finite/infinite projection.
 CONTRACT (OPEN): fixedRows : List Row; meaning : Row -> ObservationStream -> Prop;
 progress : Row -> Input -> ObservationStream -> Prop; conforms : Prop.
 All exact IDs/kinds/details from vscode/parity/row-probes/index.cjs remain required:
@@ -64,12 +64,12 @@ OBSERVATION (OPEN): capture : CaptureInput -> IO CaptureResult;
 decode : CapturedBytes -> Except CaptureError RecordedEvents;
 bind : RecordedEvents -> Except BindingError SourceExecution;
 extract : SourceExecution -> Except PrerequisiteFailure AccountingRecord.
-Capture independently observes actual source/process/clock/event occurrence,
-including launch/exit, transport, compiler, view and backend ownership. Its producer
+External process/transport/clock tracing records actual events, with verified source/event
+reconstruction and explicit capture-loss refusal, including compiler/view/backend ownership. It
 cannot be replaced by a caller event list. Total decode rejects malformed, missing,
 reordered/duplicated/substituted observations. bind checks exact executing bytes,
 loader closure, runtime identity and event correspondence to source semantics.
-OPEN: capture architecture, fidelity, source binding, noninterference, completeness
+OPEN: concrete tracer/reconstruction definitions, fidelity, binding, noninterference/completeness
 and actual-occurrence evidence. Replay/hashes/signatures alone do not prove occurrence;
 external observations stay external evidence, never Lean axioms or proof oracles.
 extract preserves baseline dispositions, original bytes/membership/provenance,
@@ -92,12 +92,12 @@ Future closed candidate is fixed conforms AND ownership AND claim separation AND
 existence of an authentic full run satisfying full acceptance; all are concrete
 closed definitions, not caller success predicates or arbitrary transition witnesses.
 This checkpoint supplies neither that candidate nor its implementation/proofs.
-SEPARATE REVIEW CHOICES: R1 fixed ECMAScript/Node small-step interpretation versus
-verified extraction with forward AND backward source refinement; P1 explicit
-internal scheduling versus explicit host-scheduling effects (both retain maximal-run
-progress/starvation/nontermination without a fairness premise); O1 supervised source
-instrumentation versus external tracing with verified source/event reconstruction;
-both require capture-loss refusal, process/source/clock binding and external boundaries.
+DESIGN DECISIONS: H7311 selects executable IR extraction with verified forward AND
+backward source refinement for every used construct. H7313 selects explicit, bound
+host-scheduling effects consumed by Runtime, preserving finite/infinite runs, responses,
+refusals, starvation and nontermination without fairness premises. H7314 selects external
+process/transport/clock tracing with verified source/event reconstruction and capture-loss
+refusal. These design directions grant no implementation scope, premises or exclusions.
 Review must precede implementation or closed-candidate reliance. Canonical goal/pin
 remain read-only and Unstated; original full verification, measurements and final
 acceptance remain open. No original queue, constraint or predecessor is discharged.
