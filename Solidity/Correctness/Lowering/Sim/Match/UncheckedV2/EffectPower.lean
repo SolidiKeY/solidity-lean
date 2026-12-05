@@ -1,5 +1,8 @@
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.Arithmetic
 
+-- Check each proof before elaborating the next to bound retained proof-task memory.
+set_option Elab.async false
+
 /-! Effectful unchecked power. This semantic leaf does not select a producer
 or discharge the parent diagram's coverage and composition obligations. -/
 namespace Solidity.Correctness.Lowering.Sim.UncheckedV2.EffectPower
@@ -258,14 +261,16 @@ theorem simulates {E : Source.Env} {R : List Source.STy} {M : Bool}
       (src.1.set i (.int x hx)) (TEnv.set write vx tgt.env) :=
     m.related_write _ _ _ related i write writeMap
     (.int x hx) vx ⟨rfl, integer_related t x hx⟩
-  have baseRead := (integerFamily m src.1 tgt.env related t
-    (fun _ : Unit => a) (fun _ => input) (fun _ => baseMap)).read () x hx readA
+  have baseValue := (m.value_at _ _ _ related a input baseMap).2
+  rw [readA] at baseValue
+  have baseRead := integer_relation_target t x hx _ baseValue
   have selected : m.Related (fun τ u => diagramV3.valRel τ u)
       (readLocals G.pipeline src.1 i (.int x hx))
       (if G.pipeline = .legacy then tgt.env else TEnv.set write vx tgt.env) := by
     cases G.pipeline <;> first | exact related | exact wrote
-  have exponentRead := (integerFamily m _ _ selected (UnsignedNarrowing.ty bits valid)
-    (fun _ : Unit => b) (fun _ => exponent) (fun _ => exponentMap)).read () y hy readB
+  have exponentValue := (m.value_at _ _ _ selected b exponent exponentMap).2
+  rw [readB] at exponentValue
+  have exponentRead := integer_relation_target (UnsignedNarrowing.ty bits valid) y hy _ exponentValue
   have operandRun := operand_run G F src.2 tgt t bits valid write input exponent
     x y hx hy baseRead exponentRead
   have targetRun (n : Nat) : program.runF n tgt =

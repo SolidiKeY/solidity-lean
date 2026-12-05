@@ -1,5 +1,8 @@
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.EffectPower
 
+-- Check each proof before elaborating the next to bound retained proof-task memory.
+set_option Elab.async false
+
 namespace Solidity.Examples.Lowering.Sim.UncheckedEffectPower
 open Solidity.Correctness.Lowering.Sim
 open Solidity.Correctness.Lowering.Sim.UncheckedV2.EffectPower
