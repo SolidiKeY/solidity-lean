@@ -1,11 +1,9 @@
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
 import Solidity.Correctness.Lowering.Total.Decode.Callee.Units
 
-/-! Controls for the recursive full-domain decoding component: a recursive
-callee input, doubly nested loops whose innermost body is a lone declaration
-(directly, and under a block and an `unchecked` item), a frozen-success case,
-and the kept refusals. They check the decoder's readings only; no request here
-is claimed to succeed, and no coverage or semantic statement is made. -/
+/-! Controls for the recursive full-domain decoding component: doubly nested
+loops with a lone-declaration body, a frozen-success case, a recursive callee
+input, and the kept refusals. Readings only: no request is claimed to succeed. -/
 namespace Solidity.Examples.Lowering.Total.FullDomainRecursive
 
 open Solidity.Correctness.Lowering Solidity.Correctness.Lowering.Total
@@ -79,9 +77,7 @@ def calleeRequest (d : FunDecl) (ctor self : Bool) : Request :=
     some ⟨d, [("r", "r1"), ("n", "n1")], ctor, self,
       [("r1", .val .uint), ("n1", .val .uint)], [("f", recursive)], 0⟩⟩
 
--- The recursive body is decoded. Source's typing of the call `f(n)` does not
--- reduce in the kernel, so the whole reading is checked by evaluation; its frame,
--- and the reading of the same entry with the call left out, are checked by `rfl`.
+-- Source's typing of the call `f(n)` does not reduce in the kernel: checked by evaluation.
 #guard (Recursive.decode unitTables [] (calleeRequest recursive false false)).isSome
 
 example : (Recursive.decode unitTables []
@@ -93,13 +89,20 @@ example : ((calleeRequest recursive false false).callee.bind
 /-- Every landed decoder refuses the same request. -/
 example : Calls.decode unitTables [] (calleeRequest recursive false false) = none := rfl
 
-/-! ### Kept refusals -/
+/-! ### Kept refusals and laws -/
 
 example : Recursive.decode unitTables [] (calleeRequest recursive true false) = none := rfl
-example : Recursive.decode unitTables [] (calleeRequest recursive false true) = none := rfl
-example : Recursive.decode unitTables []
-    (calleeRequest { recursive with
-      mods := [{ name := "m", params := [], args := [], body := [.hole] }] } false false) =
-    none := rfl
+example {T : Tables} {R : CallSpellExt.Registry} {r : Request} {c : CalleeRequest}
+    (h : c.declaration.mods.isEmpty = false) : Recursive.callee T R r c = none :=
+  Recursive.callee_refused (by simp only [Recursive.bare, h, Bool.false_and])
+example (r : Request) : Recursive.decode unitTables [] { r with input.scope.recs := [] } =
+    Recursive.decode unitTables [] r := Recursive.decode_frames [] r [] r.input.scope.inlined
+example (r : Request) (c : CalleeRequest) :
+    Recursive.callee unitTables [] { r with input.returnSlots := some [] } c =
+      Recursive.callee unitTables [] r c :=
+  Recursive.decode_site [] r c c.names c.locals c.scope c.start (some []) r.input.scope.unchecked
+example {r : Request} {c : CalleeRequest} {E : Source.Env} {f : Source.Frame}
+    (h : Recursive.frame unitTables [] r c = some (E, f)) :
+    f.names = c.declaration.params.map (fun p => some p.1) := (Recursive.frame_faithful h).1
 
 end Solidity.Examples.Lowering.Total.FullDomainRecursive
