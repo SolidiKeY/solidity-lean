@@ -7,8 +7,10 @@ import Init.Data.Array.Find
 An additive replacement representation for `Syntax/Quote.lean`'s `QMemo`.
 Entries retain their bodies, recursive frame names, context expressions and
 quoted expressions. Insertion appends; lookup returns the oldest matching entry.
-The logical list operations and safe compiled array operations agree on the
-entire representation, for every body comparator (including collisions).
+The logical list operations and explicit safe compiled array operations agree
+on the entire representation, for every body comparator (including collisions).
+The array entrypoints are `lookupImpl`, `insertImpl`, `findImpl` and `addImpl`;
+there is no compiler override. A future versioned consumer chooses them explicitly.
 
 No existing quoter uses this representation yet. Body-comparison soundness,
 `Lean.Expr` comparison versus expression equality, cache validity for each
@@ -46,8 +48,7 @@ def lookupImpl (sameBody : Body → Body → Bool) (body : Body)
     (hs : List Lean.Name) (k : Lean.Expr) (q : QMemoV2 Body) : Option Lean.Expr :=
   q.entries.findSome? (matchEntry sameBody body hs k)
 
-/-- Logical lookup; compiled execution uses the array traversal. -/
-@[implemented_by lookupImpl]
+/-- Logical list lookup, retained as an executable reference. -/
 def lookup (sameBody : Body → Body → Bool) (body : Body)
     (hs : List Lean.Name) (k : Lean.Expr) (q : QMemoV2 Body) : Option Lean.Expr :=
   q.model.findSome? (matchEntry sameBody body hs k)
@@ -63,7 +64,6 @@ def insertImpl (entry : Entry Body) (q : QMemoV2 Body) : QMemoV2 Body :=
   ⟨q.entries.push entry⟩
 
 /-- Logical insertion appends, exactly as v1 does. -/
-@[implemented_by insertImpl]
 def insert (entry : Entry Body) (q : QMemoV2 Body) : QMemoV2 Body :=
   ⟨(q.model ++ [entry]).toArray⟩
 
@@ -96,6 +96,29 @@ def find {m : Type → Type} [Monad m] [MonadStateOf (QMemoV2 Body) m]
 def add {m : Type → Type} [Monad m] [MonadStateOf (QMemoV2 Body) m]
     (body : Body) (hs : List Lean.Name) (k e : Lean.Expr) : m Unit :=
   modifyThe (QMemoV2 Body) (insert (body, hs, k, e))
+
+/-- Explicit safe compiled stateful lookup; no hidden compiler substitution. -/
+def findImpl {m : Type → Type} [Monad m] [MonadStateOf (QMemoV2 Body) m]
+    (sameBody : Body → Body → Bool) (body : Body) (hs : List Lean.Name)
+    (k : Lean.Expr) : m (Option Lean.Expr) := do
+  pure (lookupImpl sameBody body hs k (← getThe (QMemoV2 Body)))
+
+/-- Explicit safe compiled stateful insertion. -/
+def addImpl {m : Type → Type} [Monad m] [MonadStateOf (QMemoV2 Body) m]
+    (body : Body) (hs : List Lean.Name) (k e : Lean.Expr) : m Unit :=
+  modifyThe (QMemoV2 Body) (insertImpl (body, hs, k, e))
+
+/-- Stateful lookup agreement for the entire polymorphic API, without monad laws. -/
+theorem find_eq_findImpl {m : Type → Type} [Monad m] [MonadStateOf (QMemoV2 Body) m]
+    (sameBody : Body → Body → Bool) (body : Body) (hs : List Lean.Name) (k : Lean.Expr) :
+    (find sameBody body hs k : m (Option Lean.Expr)) = findImpl sameBody body hs k := by
+  simp only [find, findImpl, lookup_eq_lookupImpl]
+
+/-- Stateful insertion agreement for any monad and state instance. -/
+theorem add_eq_addImpl {m : Type → Type} [Monad m] [MonadStateOf (QMemoV2 Body) m]
+    (body : Body) (hs : List Lean.Name) (k e : Lean.Expr) :
+    (add body hs k e : m Unit) = addImpl body hs k e := by
+  exact congrArg (modifyThe (QMemoV2 Body)) (funext (insert_eq_insertImpl (body, hs, k, e)))
 
 /-- The stateful read agrees with compiled lookup and leaves the state intact. -/
 theorem find_run (sameBody : Body → Body → Bool) (body : Body)
