@@ -3,6 +3,7 @@
 import Solidity.Examples.AliasConstraints
 import Solidity.Examples.AuditData.RegenerationSound
 import Solidity.Examples.AutoComplete
+import Solidity.Examples.Automation.LeafReflectionKernel
 import Solidity.Examples.Backend.BytesEndpointConsumer
 import Solidity.Examples.Backend.BytesFullMachine.DenseLocals
 import Solidity.Examples.Backend.BytesFullMachine.FixedLayout
@@ -10,6 +11,7 @@ import Solidity.Examples.Backend.BytesFullMachine.HeapRepresentation
 import Solidity.Examples.Backend.BytesFullMachine.Intrinsic
 import Solidity.Examples.Backend.BytesFullMachine.LocalInputStoreRead
 import Solidity.Examples.Backend.BytesFullMachine.OverflowLoop
+import Solidity.Examples.Backend.BytesFullMachine.PackedStorage
 import Solidity.Examples.Backend.BytesFullMachine.PhysicalFit
 import Solidity.Examples.Backend.BytesFullMachine.ReadFootprint
 import Solidity.Examples.Backend.BytesFullMachine.SourceErasure
@@ -306,6 +308,7 @@ import Solidity.Examples.ElabTotal.HoistArrayCongruence
 import Solidity.Examples.ElabTotal.HoistArrayMeasure
 import Solidity.Examples.ElabTotal.HoistBasicCongruence
 import Solidity.Examples.ElabTotal.HoistBranchCongruence
+import Solidity.Examples.ElabTotal.HoistCallResultConditional
 import Solidity.Examples.ElabTotal.HoistCongruence
 import Solidity.Examples.ElabTotal.HoistDecodeConditional
 import Solidity.Examples.ElabTotal.HoistEncodeConditional
@@ -478,6 +481,7 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagPipelineReceipt
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagStaticErasure
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
+import Solidity.Examples.Lowering.Total.ExecutionObservation.LegacySplice
 import Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Examples.Lowering.Total.FullDomain
@@ -495,6 +499,8 @@ import Solidity.Examples.Lowering.Total.Pipeline.Allocation
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopCounterExamples
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
+import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites.AbruptDo
+import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites.ReturnUpdate
 import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Examples.Lowering.Total.PrefixProjection
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
