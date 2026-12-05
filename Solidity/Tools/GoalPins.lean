@@ -34,6 +34,21 @@ private theorem blocksRev_eq (k : Nat) (data : List Nat) (acc : List (List Nat))
       ((UInt32.ofNat a >>> UInt32.ofNat n) |||
         (UInt32.ofNat a <<< UInt32.ofNat (32-n))).toNat
   else rotr32Reference a n
+@[macro_inline] private def rotr32UInt (a n : Nat) : UInt32 :=
+  if a < wordLimit ∧ n < 32 then
+    if n = 0 then UInt32.ofNat a else
+      (UInt32.ofNat a >>> UInt32.ofNat n) |||
+        (UInt32.ofNat a <<< UInt32.ofNat (32-n))
+  else UInt32.ofNat (rotr32Reference a n)
+private theorem rotr32UInt_eq (a n : Nat) :
+    rotr32UInt a n = UInt32.ofNat (rotr32Word a n) := by
+  unfold rotr32UInt rotr32Word
+  by_cases h : a < wordLimit ∧ n < 32
+  · simp only [if_pos h]
+    by_cases hn : n = 0
+    · simp only [if_pos hn]
+    · simp only [if_neg hn, UInt32.ofNat_toNat]
+  · simp only [if_neg h]
 private theorem add32_eq_word : add32 = add32Word := by
   funext a b
   simp [add32, add32Word, Nat.add_mod]
@@ -142,16 +157,16 @@ private def Work.toList (v : Work) : List Nat :=
   ⟨add32Word t1 t2, v.a, v.b, v.c, add32Word v.d t1, v.e, v.f, v.g⟩
 @[inline] private def roundWorkFast (w : Array Nat) (v : Work) (t : Nat) : Work :=
   let u := UInt32.ofNat
-  let s1 := u (rotr32Word v.e 6) ^^^ u (rotr32Word v.e 11) ^^^ u (rotr32Word v.e 25)
+  let s1 := rotr32UInt v.e 6 ^^^ rotr32UInt v.e 11 ^^^ rotr32UInt v.e 25
   let ch := (u v.e &&& u v.f) ^^^ (~~~(u v.e) &&& u v.g)
   let t1 := ((u v.hh + s1) + (ch + u (kArray.getD t 0))) + u (w.getD t 0)
-  let s0 := u (rotr32Word v.a 2) ^^^ u (rotr32Word v.a 13) ^^^ u (rotr32Word v.a 22)
+  let s0 := rotr32UInt v.a 2 ^^^ rotr32UInt v.a 13 ^^^ rotr32UInt v.a 22
   let maj := (u v.a &&& u v.b) ^^^ (u v.a &&& u v.c) ^^^ (u v.b &&& u v.c)
   let t2 := s0 + maj
   ⟨(t1 + t2).toNat, v.a, v.b, v.c, (u v.d + t1).toNat, v.e, v.f, v.g⟩
 @[csimp] private theorem roundWork_eq_fast : roundWork = roundWorkFast := by
   funext w v t
-  simp only [roundWork, roundWorkFast, add32Word, not32Word,
+  simp only [roundWork, roundWorkFast, rotr32UInt_eq, add32Word, not32Word,
     UInt32.ofNat_xor, UInt32.ofNat_and, UInt32.ofNat_toNat]
 private def roundList (w : Array Nat) (v : List Nat) (t : Nat) : List Nat :=
   (roundWork w (Work.ofList v) t).toList
