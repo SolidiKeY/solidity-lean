@@ -269,4 +269,24 @@ example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (cou
     · rw [ret_site [] _ rfl, flag_reuse .ret _ "ret1" sc locals counter memo rfl]
       rfl
 
+/-- `for (; c; i++) {}` nested in a loop holding `ret1`: the update runs unguarded
+    after the (empty) body and the outer flags come back. -/
+example (spec : RawLoopSpec) (c : RawExpr) (step : RawStmt) (sc : ElabScope) (locals : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [step] false (pure ([], []))).run
+      { ret := some "ret1", inLoop := true }).run sc).run (locals, counter)).run memo =
+      .ok ((((RawStmt.loop spec c [step], []), { ret := some "ret1", inLoop := true }),
+        (locals, counter)), memo) :=
+  loop_exit_quiet_update spec c [] [step] _ _ sc locals counter memo [] (some "ret1") true _ _ rfl
+
+/-- `do {} while (c);` at the outermost level from counter 9: `first9` is declared
+    true, cleared each iteration and or-ed into the condition. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] true (pure ([], []))).run {}).run sc).run
+      (locals, 9)).run memo =
+      .ok ((((RawStmt.block [RawStmt.declBool "first9" true,
+          RawStmt.loop (exitSpec spec ["first9"] false) (.binop .or (.name "first9") c)
+            [RawStmt.setBool "first9" false]], []), ({} : LoopFlags)), (locals, 10)), memo) :=
+  loop_exit_do_quiet spec c [] _ {} sc locals 9 memo [] none true locals 9 memo rfl
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites

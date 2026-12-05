@@ -377,6 +377,56 @@ theorem loop_exit_return_nested [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
   cases nested
   cases hi : init.isEmpty <;> simp [hi, exitSpec] <;> simp only [guard] <;> rfl
 
+/-- Loop exit, for a `for` loop with any update list whose body ends with no abrupt
+    kind and no `brk`/`cnt` flag: the update runs unguarded after the body, and the
+    caller's flags are restored, keeping only the nest's `ret` when nested. -/
+theorem loop_exit_quiet_update [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init upd : List RawStmt) (bodyCall : LowerM (List RawStmt × List Abrupt)) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (body : List RawStmt) (r : Option String) (i : Bool) (st : ECtx × Nat) (memo' : CallMemo)
+    (runs : (((bodyCall.run (entry outer)).run sc).run (locals, counter)).run memo =
+      .ok ((((body, []), { ret := r, inLoop := i }), st), memo')) :
+    ((((LowerKernel.loopFinish spec c init upd false bodyCall).run outer).run sc).run
+      (locals, counter)).run memo =
+      .ok ((((if init.isEmpty then RawStmt.loop spec c (body ++ upd)
+          else RawStmt.block (init ++ [RawStmt.loop spec c (body ++ upd)]), ([] : List Abrupt)),
+        { outer with ret := if !outer.inLoop then outer.ret else r }), st), memo') := by
+  unfold LowerKernel.loopFinish
+  rw [run_bind_ok _ _ outer outer sc _ _ memo memo outer rfl,
+    run_bind_ok _ _ outer (entry outer) sc _ _ memo memo PUnit.unit rfl,
+    run_bind_ok _ _ _ _ sc _ _ memo _ _ runs]
+  rcases spec with ⟨⟩
+  cases hu : upd.isEmpty
+  · cases hi : init.isEmpty <;> simp [hi] <;> rfl
+  · rw [List.isEmpty_iff.mp hu]
+    cases hi : init.isEmpty <;> simp [hi] <;> rfl
+
+/-- Loop exit, for a `do … while (c)` whose body ends with no abrupt kind and no
+    `brk`/`cnt` flag: the first-iteration flag `first<n>` is captured after the body at
+    the body's final counter `n`, declared true, cleared in each iteration and or-ed into
+    the condition; the caller's flags are restored, keeping only the nest's `ret`. -/
+theorem loop_exit_do_quiet [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init : List RawStmt) (bodyCall : LowerM (List RawStmt × List Abrupt)) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (body : List RawStmt) (r : Option String) (i : Bool) (locals' : ECtx) (n : Nat)
+    (memo' : CallMemo)
+    (runs : (((bodyCall.run (entry outer)).run sc).run (locals, counter)).run memo =
+      .ok ((((body, []), { ret := r, inLoop := i }), (locals', n)), memo')) :
+    ((((LowerKernel.loopFinish spec c init [] true bodyCall).run outer).run sc).run
+      (locals, counter)).run memo =
+      .ok ((((RawStmt.block (init ++ [RawStmt.declBool (FreshNames.name "first" n) true,
+          RawStmt.loop (exitSpec spec [FreshNames.name "first" n] false)
+            (.binop .or (.name (FreshNames.name "first" n)) c)
+            (RawStmt.setBool (FreshNames.name "first" n) false :: body)]), ([] : List Abrupt)),
+        { outer with ret := if !outer.inLoop then outer.ret else r }), (locals', n + 1)), memo') := by
+  unfold LowerKernel.loopFinish
+  rw [run_bind_ok _ _ outer outer sc _ _ memo memo outer rfl,
+    run_bind_ok _ _ outer (entry outer) sc _ _ memo memo PUnit.unit rfl,
+    run_bind_ok _ _ _ _ sc _ _ memo _ _ runs]
+  rcases spec with ⟨⟩
+  simp [exitSpec]
+  rfl
+
 /-- An outermost loop's body starts with no flag at all; a nested one keeps only
     the enclosing `ret` flag. -/
 theorem entry_flags (outer : LoopFlags) :
