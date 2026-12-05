@@ -28,5 +28,16 @@ theorem selfBody_trace_impossible :
   rw [refusing_result, advancing_result] at same
   cases same
 
+-- Executable production controls, not proofs of the complete final arm:
+-- its catchBinder? is partial, so these checks do not replace the theorem above.
+private def finalCounter (k : DecodeKnot contract) : Option Nat :=
+  match (callBodyRec contract k).elabStmt1
+      (.tryCall (.num 0) "f" [] [] [] [] none [] []) scope ([], 0) {} with
+  | .ok ((_, st), _) => some st.2
+  | .error _ => none
+
+#guard finalCounter refusing == some 0
+#guard finalCounter advancing == some 1
+
 #print axioms selfBody_trace_impossible
 end Solidity.Examples.ElabTotal.StmtTraceExistence.Final
