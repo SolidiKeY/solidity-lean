@@ -90,4 +90,21 @@ example (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo) :
 
 #print axioms valueCall_trace_v2
 #print axioms receiver_trace_v2
+
+/-- The three single-call production helpers all retain an actual callback
+refusal, before projection, storage binding or constructor-result processing. -/
+example :
+    (∃ es, DecodeTraceV2 contract refusing
+      (fun K => (callBodyRec contract K).elabCall "f" [] none 256 false) scope ([], 0) {} es) ∧
+    (∃ es, DecodeTraceV2 contract refusing (fun K => (callBodyRec contract K).elabStorageCall
+      "f" [] (.array (.prim .bool)) (fun _ _ => .error "unused")) scope ([], 0) {} es) ∧
+    (∃ es, DecodeTraceV2 contract refusing
+      (fun K => (callBodyRec contract K).elabCtor []) scope ([], 0) {} es) ∧
+    (callBodyRec contract refusing).elabCall "f" [] none 256 false scope ([], 0) {} = .error "bottom" ∧
+    (callBodyRec contract refusing).elabStorageCall "f" [] (.array (.prim .bool))
+      (fun _ _ => .error "unused") scope ([], 0) {} = .error "bottom" ∧
+    (callBodyRec contract refusing).elabCtor [] scope ([], 0) {} = .error "bottom" := by
+  refine ⟨call_trace_v2 contract refusing "f" [] none 256 false scope ([], 0) {},
+    storageCall_trace_v2 contract refusing "f" [] _ _ scope ([], 0) {},
+    ctor_trace_v2 contract refusing [] scope ([], 0) {}, ?_, ?_, ?_⟩ <;> rfl
 end Solidity.Examples.ElabTotal.StmtTraceExistence.Final
