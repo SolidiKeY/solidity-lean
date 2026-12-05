@@ -11,9 +11,11 @@ unit of horizon and returns the identical receipt. Conversely a refusal that
 the evaluator returns is never reported as a timeout, at that horizon or any
 larger one.
 
-The propagation of a child refusal to its parent is carried by the landed
-`RefusalPath`/`Trace` exports, which record the parent's own refusal at every
-visit; no separate edge-propagation law is claimed here. -/
+Scope of the converse: it is stated for refusals the evaluator returns at the
+observed configuration (first horizon, persistence, never a timeout). The
+landed `RefusalPath` records each parent's own refusal; no law deriving a
+parent's refusal from a refusing child alone is proved here. The segment link
+covers the canonical guard-prefix shape with legacy program bodies only. -/
 namespace Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceipt
 
 open Source.AssumptionV2 Source.AssumptionV2.Traversal
@@ -193,8 +195,7 @@ theorem descend {receipt : Refusal E} {count : Nat} {site terminal : Config E}
       | exact edge.fuel.symm
 
 /-- A loop-iteration configuration is left only through an actual loop edge
-or the loop statement's own edge: the condition, the selected body or the next
-iteration, each with its state. -/
+or the loop statement's own edge. The edge retains which child was selected. -/
 theorem loop_edge {parent child : Config E} (kind : origin parent = .loopIteration)
     (edge : AggregateEdge G program plan parent child) :
     LoopEdge G program plan parent child ∨ StatementEdge G program plan parent child := by
@@ -256,9 +257,9 @@ theorem internal_edge {parent child : Config E} (kind : entersInternal parent = 
     | exact selected
     | (cases selected <;> cases kind)
 
-/-- Entering an internal callee reaches its modifier chain at predecessor fuel,
-in the checked callee frame, with the resolved declaration appended to the
-callback chain. The body lookup is the actual decorated program's. -/
+/-- Entering an internal callee reaches a modifier configuration at predecessor
+fuel whose callback chain is the caller's chain with one declaration appended.
+The edge itself retains the lookup, frame and locals; they are not restated. -/
 theorem internal_child {parent child : Config E}
     (edge : InternalEdge G program plan parent child) :
     origin child = .modifier ∧ child.fuel + 1 = parent.fuel ∧
@@ -266,8 +267,8 @@ theorem internal_child {parent child : Config E}
   cases edge
   exact ⟨rfl, rfl, _, rfl⟩
 
-/-- A modifier chain with no remaining modifier runs the decorated body items,
-at predecessor fuel, from the same state and with the same callback chain. -/
+/-- Every modifier edge reaches, at predecessor fuel, either items (the body or
+a selected modifier body) or the expression evaluation of modifier arguments. -/
 theorem modifier_child {parent child : Config E}
     (edge : ModifierEdge G program plan parent child) :
     child.fuel + 1 = parent.fuel ∧
@@ -860,8 +861,7 @@ theorem prefix_execute_refusal_receipt (s : SourceProgram)
 
 /-- The converse at the boundary: a refusal of the recursive observation of a
 prefix input, under a continuation without annotations, is the segment
-observation's refusal at the same horizon, with a linked receipt. Neither
-observation reports the other's refusal as a timeout. -/
+observation's refusal at the same horizon, with a linked receipt. -/
 theorem prefix_execute_recursive_refusal (s : SourceProgram)
     (guards : List (String × Source.RExpr s.env s.before .bool))
     (e : Env (prefixInput s guards)) (ph : Option (Continuation s.env))

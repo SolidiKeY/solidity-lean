@@ -39,14 +39,15 @@ theorem loop_observed (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) 
     LoopExhaustionReference.Recursive.execute (loopDecoration G F state) 7 =
       (.error (.refused (loopReceipt G F state)), (.nil, state)) := rfl
 
-/-- The receipt records the state after the loop body's mutation, not the
-state the observation started from. -/
+/-- Read with `loop_observed`: the receipt records the state after the loop
+body's mutation, not the state the observation started from. -/
 theorem loop_mutated (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) :
     (loopInput G F state).initial.1 = .cons (.bool true) .nil ∧
       (loopReceipt G F state).before.1 = .cons (.bool false) .nil := ⟨rfl, rfl⟩
 
-/-- The receipt is the one of the reached creation site, at its actual
-predecessor fuel, with the complete inputs of the observation. -/
+/-- The receipt is the one of a reached creation site whose fuel and distance
+from the root add up to the observed horizon, with the receipt's own point and
+mutated state as the site's creation data. -/
 theorem loop_receipt (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) :
     ∃ count terminal fuel,
       RefusalPath G (Program.legacy G.prog) none (AggregateEdge G (Program.legacy G.prog) none)
@@ -175,8 +176,8 @@ theorem callee_chain (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) :
       (calleeReceipt G F state).point.calls = [FamilyExamples.calleeDecl] ∧
       (calleeReceipt G F state).point.frame = { F with checked := true } := ⟨rfl, rfl, rfl⟩
 
-/-- The receipt is created at fuel 2 by a site whose own callback chain is the
-receipt's, five evaluator steps below the observed root. -/
+/-- The receipt is created by a site whose own callback chain is the entered
+declaration; its fuel and distance from the root add up to the horizon. -/
 theorem callee_receipt (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) :
     ∃ count terminal fuel,
       RefusalPath (FamilyExamples.calleeGlob G) (FamilyExamples.calleeProgram G) none
@@ -205,9 +206,9 @@ theorem calleeSite_refused (G : Source.Glob E) (F : Source.Fr) (state : Source.S
     (calleeSite F state).Refused (FamilyExamples.calleeGlob G) (FamilyExamples.calleeProgram G)
       none (calleeReceipt G F state) := rfl
 
-/-- The call enters its body through the actual internal edge. Its child is the
-modifier chain at fuel 3 with the declaration appended to the callback chain;
-that modifier configuration hands the same receipt to its own child at fuel 2. -/
+/-- The call enters its body through the actual internal edge. Its child is a
+modifier configuration at fuel 3 with a one-declaration callback chain; that
+configuration hands the same receipt to its own child at fuel 2. -/
 theorem callee_entered (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) :
     ∃ entered body,
       InternalEdge (FamilyExamples.calleeGlob G) (FamilyExamples.calleeProgram G) none
@@ -285,9 +286,9 @@ def prefixEnv (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) :
   ⟨G, F, 0, none, (.cons (.bool false) .nil, state), none, true⟩
 
 /-- The segment observation's refusal has a linked recursive refusal with the
-same outer state. Both receipts hold the state mutated by the first guard and
-the state left by the refused one; their origin paths follow the two path
-conventions, and the recursive receipt is the one of a reached creation leaf. -/
+same outer state. The link relates the two receipts; their origin paths follow
+the two path conventions, the stored guard fuel is fixed by the horizon, and
+the recursive receipt is the one of a reached creation leaf. -/
 theorem prefix_linked (G : Source.Glob E) (F : Source.Fr) (state : Source.St E) :
     ∃ segment recursive after count terminal,
       AnnotationInputProposal.execute (prefixInput (prefixSource E) (prefixGuards E))
