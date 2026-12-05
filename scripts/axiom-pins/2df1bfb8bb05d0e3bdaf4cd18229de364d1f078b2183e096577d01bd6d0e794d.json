@@ -1,0 +1,57 @@
+{
+ "Solidity/Examples/Lowering/Total/ExecutionObservation/SourceRollbackAdequacy.lean:Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy.actual_events": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Lowering/Total/ExecutionObservation/SourceRollbackAdequacy.lean:Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy.allocation_reached": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Lowering/Total/ExecutionObservation/SourceRollbackAdequacy.lean:Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy.candidate_false": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Lowering/Total/ExecutionObservation/SourceRollbackAdequacy.lean:Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy.caught_allocation": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Lowering/Total/ExecutionObservation/SourceRollbackAdequacy.lean:Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy.completed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Lowering/Total/ExecutionObservation/SourceRollbackAdequacy.lean:Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy.instance_allocation_revert": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Lowering/Total/ExecutionObservation/SourceRollbackAdequacy.lean:Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy.library_allocation_revert": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Lowering/Total/ExecutionObservation/SourceRollbackAdequacy.lean:Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy.propagated_cut": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Lowering/Total/ExecutionObservation/SourceRollbackAdequacy.lean:Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy.refusal_control": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Lowering/Total/ExecutionObservation/SourceRollbackAdequacy.lean:Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy.returned_balance": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Lowering/Total/ExecutionObservation/SourceRollbackAdequacy.lean:Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy.timeout_control": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

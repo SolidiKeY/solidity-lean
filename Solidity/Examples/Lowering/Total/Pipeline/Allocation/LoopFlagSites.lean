@@ -388,4 +388,72 @@ example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (mem
     · rw [cnt_site none _ rfl, flag_fresh .cnt _ sc locals 4 memo rfl]
       rfl
 
+/-- A miss, a held arbitrary spelling, a duplicate, and another miss, in that order. -/
+example (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((notAny [.brk, .cnt, .brk, .ret]).run
+      { cnt := some alias, inLoop := true }).run sc).run (locals, 7)).run memo =
+      .ok (((RawExpr.andAll
+        [.unop .not (.name "brk7"), .unop .not (.name alias), .unop .not (.name "brk7")]
+        (.unop .not (.name "ret8")),
+        { brk := some "brk7", cnt := some alias, ret := some "ret8", inLoop := true }),
+        (locals, 9)), memo) := by
+  rw [notAny_ordered_bare]
+  simp only [orderedNames, selectStep, selected, base, install]
+  rfl
+
+/-- The conditioned guard keeps the same ordered names and fresh-counter change. -/
+example (alias : String) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((notAny [.brk, .cnt, .brk, .ret] (some c)).run
+      { cnt := some alias, inLoop := true }).run sc).run (locals, 7)).run memo =
+      .ok (((RawExpr.andAll
+        [.unop .not (.name "brk7"), .unop .not (.name alias),
+         .unop .not (.name "brk7"), .unop .not (.name "ret8")] c,
+        { brk := some "brk7", cnt := some alias, ret := some "ret8", inLoop := true }),
+        (locals, 9)), memo) := by
+  rw [notAny_ordered_condition]
+  simp only [orderedNames, selectStep, selected, base, install]
+  rfl
+
+/-- Neither empty guard allocates or changes any caller state. -/
+example [FreshNames] (fl : LoopFlags) (c : RawExpr) (sc : ElabScope)
+    (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((notAny []).run fl).run sc).run (locals, counter)).run memo =
+      .ok (((RawExpr.bool true, fl), (locals, counter)), memo) ∧
+    ((((notAny [] (some c)).run fl).run sc).run (locals, counter)).run memo =
+      .ok (((c, fl), (locals, counter)), memo) :=
+  ⟨notAny_ordered_bare [] fl sc locals counter memo,
+   notAny_ordered_condition [] fl c sc locals counter memo⟩
+
+/-- A protected held alias remains held; both fresh spellings and the duplicate
+have provenance above reservation, for emitted names and every final flag slot. -/
+example :
+    (∀ x ∈ ["brk9", "legacy-held", "brk9", "ret10"],
+      ReservedOrigin { cnt := some "legacy-held", inLoop := true } 9
+        ["brk007", "ret008", "legacy-held"] x) ∧
+    ∀ k x, selected k
+      { brk := some "brk9", cnt := some "legacy-held", ret := some "ret10", inLoop := true } = some x →
+      ReservedOrigin { cnt := some "legacy-held", inLoop := true } 9
+        ["brk007", "ret008", "legacy-held"] x := by
+  have invariant := orderedNames_reserved [.brk, .cnt, .brk, .ret]
+    { cnt := some "legacy-held", inLoop := true }
+    ["brk007", "ret008", "legacy-held"] 0 9 (by decide +kernel)
+  simp only [orderedNames, selectStep, selected, base, install] at invariant
+  exact invariant.2
+
+/-- The actual next return-flag visit follows a fresh break, a protected held
+continue alias, and a duplicate break: ret10 is fresh, counter 11, caller data intact. -/
+example (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((do let _ ← [Abrupt.brk, .cnt, .brk].mapM fun j =>
+                     do pure (RawExpr.unop .not (.name (← LoopFlags.flag j)))
+           LoopFlags.flag .ret : LowerM String).run
+      { cnt := some "legacy-held", inLoop := true }).run sc).run (locals, 9)).run memo =
+      .ok ((("ret10",
+        { brk := some "brk9", cnt := some "legacy-held", ret := some "ret10", inLoop := true }),
+        (locals, 11)), memo) ∧ "ret10" ∉ ["brk007", "ret008", "legacy-held"] := by
+  have law := guard_prefix_fresh [.brk, .cnt, .brk] .ret
+    { cnt := some "legacy-held", inLoop := true } sc locals 9 memo
+    ["brk007", "ret008", "legacy-held"] 0 (by decide +kernel)
+  simp only [orderedNames, selectStep, selected, base, install] at law
+  exact ⟨(law True.intro).1, (law True.intro).2.2.1⟩
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites

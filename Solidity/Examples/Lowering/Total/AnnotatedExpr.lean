@@ -914,4 +914,42 @@ example (T : Decode.Tables) (m : Mode) (G : Source.Glob internalCtx.env) (F : So
     (internalChosen T (Mode.node false (fun _ => m))).eval G F 2 = Source.EM.halt .timeout := by
   rw [internalChosen_eq, Expr.eval_internalCall]
   rfl
+private def newArraySize (large : Bool) : Nat := if large then 18446744073709551616 else 3
+private def newArrayEntry (large : Bool) : CallSpelling := ⟨"#new", fun _ => some
+  (.call (.new (.array (.elem .bool) .none)) (.positional (.cons (Decode.num (newArraySize large)) .nil)))⟩
+private def newArrayChosen (T : Decode.Tables) (large : Bool) (m : Mode) :
+    Expr callCtx.env callCtx.tys (.array .memory .bool none) := by
+  cases large
+  · exact ((Registered.inferSyntax T [newArrayEntry false] callCtx "#new" rawArgs 2 true).get (by rfl)).2.val.annotate m
+  · exact ((Registered.inferSyntax T [newArrayEntry true] callCtx "#new" rawArgs 2 true).get (by rfl)).2.val.annotate m
+private def newArrayLength (large : Bool) (m : Mode) :
+    Expr callCtx.env callCtx.tys (.rational (Source.Q.ofInt (newArraySize large))) :=
+  ⟨.const (Source.Q.ofInt (newArraySize large)), m⟩
+private theorem newArrayChosen_eq (T : Decode.Tables) (large : Bool) (m : Mode) :
+    newArrayChosen T large (Mode.node false (fun _ => m)) =
+      Expr.newArray false (by rfl) (newArrayLength large m) (by cases large <;> rfl) := by
+  cases large <;> rfl
+/-- Actual registered allocation has one evaluated length, with its complete independent mode. -/
+example (T : Decode.Tables) (large : Bool) (m : Mode) :
+    (newArrayChosen T large (Mode.node false (fun _ => m))).at [0] =
+      some ⟨_, newArrayLength large m⟩ := by
+  rw [newArrayChosen_eq]
+  exact Expr.newArray_length _ _ _ _
+/-- The inferred small allocation uses actual default initialization and heap allocation. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (newArrayChosen T false (Mode.node false (fun _ => m))).eval G F 2 p known =
+      (do pure (.val (← Source.allocRef (← Source.EM.lift (Source.newData (.array .memory .bool none) 3))))) := by
+  rw [newArrayChosen_eq, Expr.eval_newArray]
+  cases known <;> rfl
+/-- A successfully inferred length at the exact boundary retains allocation panic. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (newArrayChosen T true (Mode.node false (fun _ => m))).eval G F 2 =
+      Source.EM.lift (Source.panic .alloc) := by
+  rw [newArrayChosen_eq, Expr.eval_newArray]
+  rfl
+example (T : Decode.Tables) (large : Bool) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (newArrayChosen T large (Mode.node false (fun _ => m))).eval G F 1 = Source.EM.halt .timeout := by
+  rw [newArrayChosen_eq, Expr.eval_newArray]
+  rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
