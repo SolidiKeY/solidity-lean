@@ -43,13 +43,16 @@ export function generate(rng, size) {
 }
 export function render(spec) {
   const {type, statements} = spec;
-  // Adjacent small fields (and struct members) share physical slots in solc.
-  // Read every logical location independently through a scalar checksum.
+  // Observe both packed scalar/struct neighbours and every fixed-array cell.
+  // Mapping paths are limited to keys mentioned by this program plus fixed
+  // sentinels. Expanding sixteen unused nested cells bloats importer work
+  // without adding a generated storage operation.
   const reads = ['a', 'b', 'pair.x', 'pair.y', 'values.length'];
-  for (let i = 0; i < 4; i++) {
-    reads.push(`map[${i}]`, `fixedValues[${i}]`);
-    for (let j = 0; j < 4; j++) reads.push(`nested[${i}][${j}]`);
-  }
+  for (let i = 0; i < 4; i++) reads.push(`fixedValues[${i}]`);
+  const paths = new Set(['map[uint256(0)]', 'nested[uint256(0)][uint256(0)]']);
+  const keys = /\b(?:map\[uint256\(-?\d+\)\]|nested\[uint256\(-?\d+\)\]\[uint256\(-?\d+\)\])/g;
+  for (const statement of statements) for (const match of statement.matchAll(keys)) paths.add(match[0]);
+  reads.push(...paths);
   const observe = reads.map(x => `h = (h * 257) ^ uint256(${x});`).join(' ');
   const program = `pragma solidity 0.8.38; contract Generated {
     ${type} a; ${type} b;
@@ -118,7 +121,7 @@ export async function main(args) {
   const summary = {seed, requested:count, generated:0, agree:0, mismatch:0, blocked:0, invalid:0, findings:[]};
   const start = performance.now();
   for (let index = 0; index < count;) {
-    const records = Array.from({length:Math.min(16,count-index)}, (_,j) => ({seed,index:index+j,...generate(rng,size)}));
+    const records = Array.from({length:Math.min(64,count-index)}, (_,j) => ({seed,index:index+j,...generate(rng,size)}));
     const results = await evaluateFuzzBatch(records,compile,out);
     for (const [j,result] of results.entries()) {
       const record = records[j];

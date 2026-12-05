@@ -644,4 +644,274 @@ example : (Source.Q.mk (-1) 2 (by decide)).num * (1 * (-2)) =
 example : (Source.Q.ofInt 2).num * 2 = 4 * ((Source.Q.ofInt 2).den : Int) ∧
     Nat.gcd (Source.Q.ofInt 2).num.natAbs (Source.Q.ofInt 2).den = 1 :=
   bounded_cross (a := ⟨4, 2, by decide⟩) rfl rfl
+/-- A registration may generate ABI type syntax while retaining opaque original arguments. -/
+private def abiDecodeTypes : Source.Syn .expr := .elemType .bool (by decide)
+private def abiDecodeEntry (bs : List UInt8) : CallSpelling := ⟨"#decode", fun _ =>
+  some (.call (.member (.ident "abi") "decode")
+    (.positional (.cons (.lit (.hexStr bs)) (.cons abiDecodeTypes .nil))))⟩
+private def abiRegistered (T : Decode.Tables) (bs : List UInt8) :=
+  (Registered.inferSyntax T [abiDecodeEntry bs] callCtx "#decode" rawArgs 2 true).get
+    (by rw [Registered.inferSyntax_isSome]; rfl)
+private def abiChosen (T : Decode.Tables) (bs : List UInt8) (m : Mode) :
+    Expr callCtx.env callCtx.tys .bool :=
+  (abiRegistered T bs).2.val.annotate (Mode.node false (fun _ => m))
+/-- The selected derivation is exactly the data-only resolved constructor. -/
+private theorem abiChosen_eq (T : Decode.Tables) (bs : List UInt8) (m : Mode) :
+    abiChosen T bs m = Expr.abiDecode false
+      (⟨.str bs, m⟩ : Expr callCtx.env callCtx.tys (.stringLit bs))
+      (τs := [.bool]) rfl rfl := rfl
+/-- Static type syntax refuses value inference despite successful registered parent inference. -/
+example : Source.Typed.inferN 8 callCtx abiDecodeTypes = none := rfl
+example (bs : List UInt8) : Source.TypedArgs.inferN 8 callCtx
+    (.cons (.lit (.hexStr bs)) (.cons abiDecodeTypes .nil)) = none := rfl
+/-- The actual registered data child retains every suffix mode; metadata has no slot. -/
+example (T : Decode.Tables) (bs : List UInt8) (m : Mode) (suffix : List Nat) :
+    (abiChosen T bs m).at [0] = some ⟨.stringLit bs, ⟨.str bs, m⟩⟩ ∧
+    (abiChosen T bs m).at (1 :: suffix) = none := by
+  rw [abiChosen_eq]
+  exact ⟨Expr.abiDecode_data false _ rfl rfl,
+    Expr.abiDecode_no_type_child false _ rfl rfl suffix⟩
+private theorem abiChosen_eval (T : Decode.Tables) (bs : List UInt8) (m : Mode)
+    (G : Source.Glob callCtx.env) (F : Source.Fr) (n : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (abiChosen T bs m).eval G F (n + 2) plan known = Source.abiDecodeData bs [.bool] := by
+  rw [abiChosen_eq, Expr.eval_abiDecode]
+  cases known <;> rfl
+/-- The chosen registered derivation preserves the complete malformed-data revert. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (abiChosen T [] m).eval G F 2 plan known = Source.EM.halt (.revert []) := by
+  cases known <;> rfl
+/-- The same actual registered result decodes a complete Boolean word successfully. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (abiChosen T (List.replicate 31 0 ++ [1]) m).eval G F 3 plan known =
+      pure (.val (.bool true)) := by
+  have word : Source.wordAt (List.replicate 31 0 ++ [1]) 0 = 1 := by decide
+  have size : ¬ (List.replicate 31 (0 : UInt8) ++ [1]).length < 32 * ([.bool] : List Source.STy).length := by decide
+  rw [abiChosen_eval T _ m G F 1, Source.abiDecodeData, if_neg size]
+  simp only [Source.decodeArgs, Source.decodeArg, word, Source.decodeWord, Source.decodeElemWord]
+  rfl
+/-- Helper fuel remains observable before decoding; no additional type child is run. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (abiChosen T [] m).eval G F 1 = Source.EM.halt .timeout := rfl
+/-- The public kernel applies at arbitrary predecessor fuel and preserves child modes. -/
+example {E Γ σ} {τs : List Source.STy} (G : Source.Glob E) (F : Source.Fr) (n : Nat) (checked : Bool)
+    (data : Expr E Γ σ) (source : σ.decodeSrc = true)
+    (allowed : τs.all (Source.STy.decodable E) = true) :
+    (Expr.abiDecode checked data source allowed).eval G F (n + 1) =
+      Source.withLibraryCalldata true (Source.STy.ret τs) (do
+        let v ← data.eval G F n
+        Source.abiDecodeData (← Source.bytesOfRV {F with checked := checked} n v) τs) :=
+  Expr.eval_abiDecode G F n checked data source allowed none true
+/-- Registered encoding can generate value arguments from opaque raw provenance. -/
+private def abiEncodeEntry : CallSpelling := ⟨"#encode", fun _ =>
+  some (.call (.member (.ident "abi") "encodePacked")
+    (.positional (.cons (.lit (.bool true)) .nil)))⟩
+private def abiEncoded (T : Decode.Tables) (m : Mode) :
+    Expr callCtx.env callCtx.tys (.bytes .memory) :=
+  ((Registered.inferSyntax T [abiEncodeEntry] callCtx "#encode" rawArgs 3 true).get
+    (by rw [Registered.inferSyntax_isSome]; rfl)).2.val.annotate
+      (Mode.node false (fun _ => m))
+private theorem abiEncoded_eq (T : Decode.Tables) (m : Mode) :
+    abiEncoded T m = Expr.abiEncode false .encodePacked
+      (⟨.cons (.bool true) .nil, m⟩ : Decode.AnnotatedExpr.Args callCtx.env callCtx.tys [.bool]) := rfl
+/-- A namespace has no standalone value inference although the registered call succeeds. -/
+example : Source.Typed.inferN 8 callCtx (.ident "abi") = none := rfl
+/-- The real argument has its full suffix mode; the container is not an expression. -/
+example (T : Decode.Tables) (m : Mode) :
+    (abiEncoded T m).at [0,0] = some ⟨.bool, ⟨.bool true, m.child 0⟩⟩ ∧
+      (abiEncoded T m).at [0] = none := by
+  rw [abiEncoded_eq]
+  constructor <;> rw [Expr.abiEncode_at] <;> rfl
+/-- The registered helper query retains both the actual list and its complete mode. -/
+example (T : Decode.Tables) (m : Mode) :
+    (Term.expr (abiEncoded T m).term).at [0] = some (.args (.cons (.bool true) .nil)) ∧
+      (abiEncoded T m).mode.child 0 = m := by
+  rw [abiEncoded_eq]
+  exact Expr.abiEncode_args false .encodePacked _
+/-- The chosen registered derivation performs the actual memory allocation. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (abiEncoded T m).eval G F 3 plan known =
+      (do pure (.val (← Source.allocRef (Source.Data.bytes (l := .memory) [1])))) := by
+  rw [abiEncoded_eq, Expr.eval_abiEncode]
+  cases known <;> rfl
+/-- Encoding retains the list helper tick, including the empty tail's fuel check. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (abiEncoded T m).eval G F 2 = Source.EM.halt .timeout := by
+  rw [abiEncoded_eq, Expr.eval_abiEncode]
+  rfl
+/-- Registered payment syntax retains opaque raw data and the real amount conversion. -/
+private def paymentCtx : Source.Ctx := callCtx.push "recipient" (.address true)
+private def paymentEntry (send : Bool) : CallSpelling := ⟨"#pay", fun _ =>
+  some (.call (.member (.ident "recipient") (if send then "send" else "transfer"))
+    (.positional (.cons (Decode.num 1) .nil)))⟩
+private def paymentChosen (T : Decode.Tables) (send : Bool) (ma mv : Mode) :
+    Expr paymentCtx.env paymentCtx.tys (if send then .bool else .tuple []) :=
+  match send with
+  | false => ((Registered.inferSyntax T [paymentEntry false] paymentCtx "#pay" rawArgs 3 true).get
+      (by rw [Registered.inferSyntax_isSome]; rfl)).2.val.annotate
+      (Mode.node false (fun i => if i = 0 then ma else Mode.node true (fun _ => mv)))
+  | true => ((Registered.inferSyntax T [paymentEntry true] paymentCtx "#pay" rawArgs 3 true).get
+      (by rw [Registered.inferSyntax_isSome]; rfl)).2.val.annotate
+      (Mode.node false (fun i => if i = 0 then ma else Mode.node true (fun _ => mv)))
+private def paymentRecipient (ma : Mode) : Expr paymentCtx.env paymentCtx.tys (.address true) :=
+  ⟨.local .here, ma⟩
+private def paymentAmount (mv : Mode) : Expr paymentCtx.env paymentCtx.tys (.int Source.IntTy.u256) :=
+  (⟨.const (Source.Q.ofInt 1), mv⟩ : Expr _ _ _).convert true (.inl rfl)
+private theorem paymentChosen_eq (T : Decode.Tables) (send : Bool) (ma mv : Mode) :
+    paymentChosen T send ma mv = Expr.payment send false (paymentRecipient ma) (paymentAmount mv) := by
+  cases send <;> rfl
+/-- The selected result contains the actual receiver and converted amount, with independent modes. -/
+example (T : Decode.Tables) (send : Bool) (ma mv : Mode) :
+    (paymentChosen T send ma mv).at [0] = some ⟨.address true, paymentRecipient ma⟩ ∧
+      (paymentChosen T send ma mv).at [1] = some ⟨.int Source.IntTy.u256, paymentAmount mv⟩ := by
+  rw [paymentChosen_eq]
+  exact Expr.payment_children send false _ _
+/-- Both pipelines reach the depth refusal; send returns false while transfer reverts. -/
+example (T : Decode.Tables) (send : Bool) (ma mv : Mode) (G : Source.Glob paymentCtx.env)
+    (F : Source.Fr) (state : Source.St paymentCtx.env) (address : Solidity.Roadmap.Address) :
+    ((paymentChosen T send ma mv).eval G {F with depth := 1024} 5).run
+      (.cons (.address address) .nil, state) =
+      (Decode.SuccessfulExpr.Normalize.paymentResult (E := paymentCtx.env) (Δ := paymentCtx.tys)
+        send (.revert [])).run (.cons (.address address) .nil, state) := by
+  rw [paymentChosen_eq, Expr.eval_payment]
+  cases send <;> rfl
+/-- A failing recipient computation prevents amount evaluation and the call action. -/
+example {E Γ} (G : Source.Glob E) (F : Source.Fr) (n : Nat) (m : Mode)
+    (a : Source.RExpr E Γ (.address true)) (v : Source.RExpr E Γ (.int Source.IntTy.u256))
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) (failure : Source.Halt)
+    (ha : evalE G F n (m.child 0) a p known = Source.EM.halt failure) :
+    pay G F (n + 1) m a v p known = Source.EM.halt failure := by
+  rw [pay_children G F n m a v p known _ _ ha rfl]
+  rfl
+/-- Helper conversion preserves every full annotated expression query, even inside a wrapped child. -/
+example (path : List Nat) :
+    (builtinArgs.convert (List.replicate 3 (.int Source.IntTy.u256)) (by rfl)).at path = builtinArgs.at path :=
+  Decode.AnnotatedExpr.Args.convert_at _ _ _ _
+/-- The rational expression remains rational at its occurrence; conversion happens only in the helper. -/
+example {E Γ} (m : Mode) :
+    (Decode.AnnotatedExpr.ConvArgs.cons (τ := .int Source.IntTy.u256)
+      (⟨.const (Source.Q.ofInt 1), m⟩ : Expr E Γ (.rational (Source.Q.ofInt 1)))
+      (by rfl) .nil).at [0] = some ⟨_, ⟨.const (Source.Q.ofInt 1), m⟩⟩ :=
+  Decode.AnnotatedExpr.ConvArgs.cons_head _ _ _
+/-- The actual helper returns converted values, including the independently wrapping child. -/
+example (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (builtinArgs.convert (List.replicate 3 (.int Source.IntTy.u256)) (by rfl)).eval G F 6 none true =
+      pure (.cons (Source.intWrap Source.IntTy.u256 0) (.cons (Source.intWrap Source.IntTy.u256 1)
+        (.cons (Source.intWrap Source.IntTy.u256 3) .nil))) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+/-- Converting one rational child keeps the actual conversion and getV before the tail. -/
+example {E Γ} (G : Source.Glob E) (F : Source.Fr) (m : Mode) :
+    (Decode.AnnotatedExpr.ConvArgs.cons (τ := .int Source.IntTy.u256)
+      (⟨.const (Source.Q.ofInt 1), m⟩ : Expr E Γ (.rational (Source.Q.ofInt 1))) (by rfl) .nil).eval
+      G F 2 none true = pure (.cons (Source.intWrap Source.IntTy.u256 1) .nil) := by
+  rw [Decode.AnnotatedExpr.ConvArgs.eval_cons]
+  rfl
+/-- Empty converted helpers still time out at zero; inherited agreement adds no fuel. -/
+example {E Γ} (G : Source.Glob E) (F : Source.Fr) (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (Decode.AnnotatedExpr.ConvArgs.mk (Source.RConvArgs.nil : Source.RConvArgs E Γ [])
+      (fun _ => F.checked)).eval G F 0 p known = Source.EM.halt .timeout := by
+  rw [Decode.AnnotatedExpr.ConvArgs.eval_inherit]
+  rfl
+private def inlineEntry : CallSpelling := ⟨"#array", fun _ => some (.inlineArray (.lit (.bool true)) .nil)⟩
+private def inlineChosen (T : Decode.Tables) (m : Mode) :
+    Expr callCtx.env callCtx.tys (.array .memory .bool (some 1)) :=
+  ((Registered.inferSyntax T [inlineEntry] callCtx "#array" rawArgs 2 true).get
+    (by rfl)).2.val.annotate m
+private def inlineArgs (m : Mode) : Decode.AnnotatedExpr.ConvArgs callCtx.env callCtx.tys [.bool] :=
+  ⟨.cons (.bool true) (by rfl) .nil, m⟩
+private theorem inlineChosen_eq (T : Decode.Tables) (m : Mode) :
+    inlineChosen T (Mode.node false (fun _ => m)) = Expr.inlineArray false (inlineArgs m) (by rfl) := rfl
+/-- Actual chosen inference has a converted helper, with complete modes and no raw-argument typing. -/
+example (T : Decode.Tables) (m : Mode) :
+    (Term.expr (inlineChosen T (Mode.node false (fun _ => m))).term).at [0] =
+      some (.convArgs (inlineArgs m).term) ∧
+      (inlineChosen T (Mode.node false (fun _ => m))).mode.child 0 = m := by
+  rw [inlineChosen_eq]
+  exact Expr.inlineArray_args _ _ _
+example (T : Decode.Tables) (m : Mode) (path : List Nat) :
+    (inlineChosen T (Mode.node false (fun _ => m))).at (0 :: path) = (inlineArgs m).at path := by
+  rw [inlineChosen_eq]
+  exact Expr.inlineArray_at _ _ _ _
+/-- The registered result performs actual one-element memory allocation under either pipeline. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (inlineChosen T (Mode.node false (fun _ => m))).eval G F 3 p known =
+      (do pure (.val (← Source.allocRef (Source.inlineData (σ := .bool) (m := 1)
+        (.cons (.bool true) .nil : Source.Vals callCtx.env.layout [.bool]))))) := by
+  rw [inlineChosen_eq, Expr.eval_inlineArray]
+  cases known <;> rfl
+/-- The converted list's empty tail still needs positive helper fuel before allocation. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (inlineChosen T (Mode.node false (fun _ => m))).eval G F 2 = Source.EM.halt .timeout := by
+  rw [inlineChosen_eq, Expr.eval_inlineArray]
+  rfl
+private def structChosen (T : Decode.Tables) (m : Mode) :
+    Expr structCtx.env structCtx.tys (.struct .memory ⟨none, "S"⟩) :=
+  ((Registered.inferSyntax T [boolCallEntry "#S" "S"] structCtx "#S" [.bool true] 3 true).get
+    (by rfl)).2.val.annotate m
+private def structArgs (m : Mode) : Decode.AnnotatedExpr.ConvArgs structCtx.env structCtx.tys [.bool] :=
+  ⟨.cons (.bool true) (by rfl) .nil, m⟩
+private theorem structChosen_eq (T : Decode.Tables) (m : Mode) :
+    structChosen T (Mode.node false (fun _ => m)) = Expr.structNew false (by rfl) (structArgs m) := rfl
+/-- The selected struct derivation exposes its real converted helper and full annotation. -/
+example (T : Decode.Tables) (m : Mode) :
+    (Term.expr (structChosen T (Mode.node false (fun _ => m))).term).at [0] =
+      some (.convArgs (structArgs m).term) ∧
+      (structChosen T (Mode.node false (fun _ => m))).mode.child 0 = m := by
+  rw [structChosen_eq]
+  exact Expr.structNew_args _ _ _
+example (T : Decode.Tables) (m : Mode) (path : List Nat) :
+    (structChosen T (Mode.node false (fun _ => m))).at (0 :: path) = (structArgs m).at path := by
+  rw [structChosen_eq]
+  exact Expr.structNew_at _ _ _ _
+/-- Actual field validation produces the Boolean field before allocating the struct. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob structCtx.env) (F : Source.Fr)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (structChosen T (Mode.node false (fun _ => m))).eval G F 3 p known =
+      (do pure (.val (← Source.allocRef (Source.Data.struct (l := .memory) (d := ⟨none, "S"⟩)
+        (.cons (.val (.bool true)) .nil))))) := by
+  rw [structChosen_eq, Expr.eval_structNew]
+  cases known <;> rfl
+/-- Too little helper fuel prevents field validation and allocation. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob structCtx.env) (F : Source.Fr) :
+    (structChosen T (Mode.node false (fun _ => m))).eval G F 2 = Source.EM.halt .timeout := by
+  rw [structChosen_eq, Expr.eval_structNew]
+  rfl
+private def internalDecl : Source.Decl := (internalCtx.functions "f")[0]'(by decide)
+private def internalChosen (T : Decode.Tables) (m : Mode) : Expr internalCtx.env internalCtx.tys (.tuple []) :=
+  ((Registered.inferSyntax T [boolCallEntry "#f" "f"] internalCtx "#f" [.bool true] 3 true).get
+    (by rfl)).2.val.annotate m
+private def internalArgs (m : Mode) : Decode.AnnotatedExpr.ConvArgs internalCtx.env internalCtx.tys [.bool] :=
+  ⟨.cons (.bool true) (by rfl) .nil, m⟩
+private theorem internalChosen_eq (T : Decode.Tables) (m : Mode) :
+    internalChosen T (Mode.node false (fun _ => m)) =
+      Expr.internalCall (rs := []) false internalDecl (by rfl) (internalArgs m) := rfl
+/-- Actual selected overload inference retains the helper and all descendant modes. -/
+example (T : Decode.Tables) (m : Mode) :
+    (Term.expr (internalChosen T (Mode.node false (fun _ => m))).term).at [0] =
+      some (.convArgs (internalArgs m).term) ∧
+      (internalChosen T (Mode.node false (fun _ => m))).mode.child 0 = m := by
+  rw [internalChosen_eq]
+  exact Expr.internalCall_args _ _ _ _
+example (T : Decode.Tables) (m : Mode) (path : List Nat) :
+    (internalChosen T (Mode.node false (fun _ => m))).at (0 :: path) = (internalArgs m).at path := by
+  rw [internalChosen_eq]
+  exact Expr.internalCall_at _ _ _ _ _
+/-- The inferred call reaches the unchanged callee action with actual converted arguments. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob internalCtx.env) (F : Source.Fr)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (internalChosen T (Mode.node false (fun _ => m))).eval G F 3 p known = (do
+      let (r, _) ← Source.EM.sub (Source.L0 internalCtx.env)
+        (Source.callInternal G {F with checked := false} 2 internalDecl (.cons (.bool true) .nil) [] p known)
+      pure r) := by
+  rw [internalChosen_eq, Expr.eval_internalCall]
+  cases known <;> rfl
+/-- Insufficient argument-tail fuel prevents dynamic body lookup. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob internalCtx.env) (F : Source.Fr) :
+    (internalChosen T (Mode.node false (fun _ => m))).eval G F 2 = Source.EM.halt .timeout := by
+  rw [internalChosen_eq, Expr.eval_internalCall]
+  rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
