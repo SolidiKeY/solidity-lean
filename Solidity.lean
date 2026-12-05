@@ -4308,6 +4308,7 @@ import Solidity.Syntax.NumericV2
 import Solidity.Syntax.NumericV2Correct
 import Solidity.Syntax.PushSource
 import Solidity.Syntax.Quote
+import Solidity.Syntax.QuoteMemoV2
 import Solidity.Syntax.Raw
 import Solidity.Syntax.Scoped
 import Solidity.Syntax.Splice
