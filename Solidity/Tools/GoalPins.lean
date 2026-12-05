@@ -620,24 +620,30 @@ private def collectCertified [Monad m] (env : Environment) (fuel : Nat)
           (a.property.trans ha)).trans
           (congrArg (Except.map (tree :: ·)) b.property)⟩
 
-def deriveMemo (env : Environment) : (fuel : Nat) → (task : Task) →
-    StateM (Cache env) (Certified env fuel task)
+private def deriveCached {σ : Type} (env : Environment)
+    (readCache : σ → Cache env) (writeCache : Cache env → σ → σ)
+    (nextStep : (fuel : Nat) → (task : Task) → StateM σ
+      { r : Except Error (Label × List Task) // step env fuel task = r }) :
+    (fuel : Nat) → (task : Task) → StateM σ (Certified env fuel task)
   | 0, task => pure ⟨.error .resource, rfl⟩
   | fuel + 1, task => do
-    let cache ← get
-    if let some value := lookup env (fuel + 1) task cache then
-      return value
-    let value ← match h : step env fuel task with
-      | .error err =>
-        pure ⟨.error err, by rw [derive, h]; rfl⟩
+    let state ← get
+    if let some value := lookup env (fuel + 1) task (readCache state) then return value
+    let next ← nextStep fuel task
+    let value ← match h : next.val with
+      | .error err => pure ⟨.error err, by rw [derive, next.property.trans h]; rfl⟩
       | .ok (lab, tasks) => do
-        let output ← collectCertified env fuel (deriveMemo env fuel) tasks
+        let output ← collectCertified env fuel (deriveCached env readCache writeCache nextStep fuel) tasks
         let result := output.val.map (fun trees => Tree.node lab trees)
         pure ⟨result, by
-          rw [derive, h]
+          rw [derive, next.property.trans h]
           exact congrArg (Except.map (Tree.node lab)) output.property⟩
-    modify (save env (fuel + 1) task value)
+    modify fun state => writeCache (save env (fuel + 1) task value (readCache state)) state
     return value
+
+def deriveMemo (env : Environment) : (fuel : Nat) → (task : Task) →
+    StateM (Cache env) (Certified env fuel task) :=
+  deriveCached env id (fun cache _ => cache) (fun fuel task => pure ⟨step env fuel task, rfl⟩)
 
 /-- Inspect the actual goal declaration before traversing its statement. -/
 def recompute (env : Environment) (fuel : Nat) (name : Lean.Name) : Except Error Tree := do
@@ -773,27 +779,8 @@ private def queryStep (env : Environment) (fuel : Nat) (task : Task) :
         (fun t => (inferenceOracle env state.types t).property.symm)
       simpa only [stepWithInference, hr, hLabel, bind, Except.bind] using h.symm⟩
 private def deriveQueries (env : Environment) : (fuel : Nat) → (task : Task) →
-    StateM (QueryState env) (Certified env fuel task)
-  | 0, task => pure ⟨.error .resource, rfl⟩
-  | fuel + 1, task => do
-    let cache ← get
-    if let some value := lookup env (fuel + 1) task cache.trees then
-      return value
-    let next ← queryStep env fuel task
-    let value ← match h : next.val with
-      | .error err =>
-        pure ⟨.error err, by
-          have hs := next.property.trans h
-          rw [derive, hs]; rfl⟩
-      | .ok (lab, tasks) => do
-        have hs := next.property.trans h
-        let output ← collectCertified env fuel (deriveQueries env fuel) tasks
-        let result := output.val.map (fun trees => Tree.node lab trees)
-        pure ⟨result, by
-          rw [derive, hs]
-          exact congrArg (Except.map (Tree.node lab)) output.property⟩
-    modify fun state => { state with trees := save env (fuel + 1) task value state.trees }
-    return value
+    StateM (QueryState env) (Certified env fuel task) :=
+  deriveCached env (·.trees) (fun cache state => { state with trees := cache }) (queryStep env)
 
 
 private def recomputeQueries (env : Environment) (fuel : Nat) (name : Lean.Name) :
