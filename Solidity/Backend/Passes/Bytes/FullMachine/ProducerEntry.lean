@@ -261,6 +261,81 @@ theorem entry_local_read (input : r.Input L frame base source machine)
 
 end Runtime
 
+/-! ## Consumer drafts M1 and M2 (Q-FM1, unfrozen)
+
+Deviations from the proposal in `Examples/Backend/BytesEndpointConsumer.lean`:
+the code is the prologue followed by the selection; master selects only the
+scalar stage, so unselected code gets a fail-closed `INVALID` body and no
+agreement is claimed for it; the entry stack carries the five packet words above
+the `height` operands. Storage and non-primitive locals are not yet in `Entry`. -/
+
+/-- The existing scalar selection of `r.code`; anything else fails closed. -/
+def select : Body := fun _ _ _ _ _ _ r =>
+  (Selection.compileScalar r.code).getD [.op .INVALID]
+
+/-- M1: the concrete static Producer. -/
+def produce : Producer := producer select
+
+/-- M2: the raw byte state at PC 0 realizing an original Input: the environment
+packet above `height` operands, the machine's numeric cells at byte 160. -/
+def Entry {C : Contract} {Γ Δ : Ctx} {F : Evm.Frag Γ} {P : Solidity.Prog C Γ Δ}
+    {b : Nat} (r : Evm.Compiler.Compilation b F P) (L frame height : Nat)
+    (base : Nat → Fin Evm.W) (σ : Solidity.State C Γ) (m : Evm.Machine)
+    (s : State) : Prop :=
+  r.Input L frame base σ m ∧ ∃ (raw : State) (tail : Scalar.Stack),
+    tail.length = height ∧ s = initial σ (framed (frameWords b m) raw) tail
+
+section Consumer
+variable {C : Contract} {Γ Δ : Ctx} {F : Evm.Frag Γ} {P : Solidity.Prog C Γ Δ}
+  {b L frame : Nat} (height : Nat) (r : Evm.Compiler.Compilation b F P)
+  {base : Nat → Fin Evm.W} {σ : Solidity.State C Γ} {m : Evm.Machine}
+
+theorem produce_code : (produce b L frame height F P r).code =
+    prologue ++ select b L frame height F P r := code select b L frame height F P r
+
+theorem produce_assembly :
+    assemble 0 LabelExec.emptyLink (items select b L frame height F P r) =
+      some (produce b L frame height F P r) := assembly select b L frame height F P r
+
+/-- On the selected stage the body is exactly the existing selection of `r.code`. -/
+theorem select_scalar (program : Program)
+    (selected : Selection.compileScalar r.code = some program) :
+    select b L frame height F P r = program := by
+  rw [select, selected]
+  rfl
+
+/-- Every raw state and operand tail give an entry for the original Input. -/
+theorem entry_of_input (input : r.Input L frame base σ m) (raw : State)
+    (tail : Scalar.Stack) :
+    Entry r L frame tail.length base σ m (initial σ (framed (frameWords b m) raw) tail) :=
+  ⟨input, raw, tail, rfl, rfl⟩
+
+theorem entry_control {s : State} (entry : Entry r L frame height base σ m s) :
+    s.pc = 0 ∧ s.data.stack.length = 5 + height := by
+  obtain ⟨_, raw, tail, rfl, rfl⟩ := entry
+  refine ⟨rfl, ?_⟩
+  change (EnvironmentPacket.values σ allKeys ++ tail).length = _
+  rw [List.length_append, EnvironmentPacket.length]
+  rfl
+
+/-- The emitted program takes every entry to the body's entry state: PC 170,
+`height` operands, all environment and primitive-local images installed. -/
+theorem entry_run {s : State} (entry : Entry r L frame height base σ m s)
+    (capacity : height + 6 ≤ 1024) :
+    ∃ t : State, checkedAdvance 10 (producedBytes produce b L frame height F P r) s =
+        some (t, none) ∧ t.pc = 170 ∧ t.data.stack.length = height ∧
+      (∀ key : EnvKey, Environment.readMemory t.data.memory
+        (EnvironmentEntry.address key).toNat 32 =
+        Semantics.wordBytes (Scalar.encodeValue .uint (σ.envVal key)).toNat) ∧
+      ∀ {p : PrimTy} (i : Idx Γ (.val p)), Environment.readMemory t.data.memory
+        (160 + 32 * Evm.lvl 0 i) 32 =
+        Semantics.wordBytes (Scalar.encodeValue p (σ.env.get i)).toNat := by
+  obtain ⟨input, raw, tail, rfl, rfl⟩ := entry
+  obtain ⟨run, environment, locals⟩ := entry_frame select tail.length r input raw tail capacity
+  exact ⟨_, run, width, rfl, environment, locals⟩
+
+end Consumer
+
 #print axioms assembly
 #print axioms code
 #print axioms linkRefs
@@ -276,5 +351,11 @@ end Runtime
 #print axioms entered_framed
 #print axioms entry_frame
 #print axioms entry_local_read
+#print axioms produce_code
+#print axioms produce_assembly
+#print axioms select_scalar
+#print axioms entry_of_input
+#print axioms entry_control
+#print axioms entry_run
 
 end Solidity.Backend.Passes.Bytes.FullMachine.V2.ProducerEntry

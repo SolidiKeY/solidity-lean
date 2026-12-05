@@ -18,11 +18,6 @@ def empty : Body := fun _ _ _ _ _ _ _ => []
 /-- A static body reading the innermost local's coordinate, for any program. -/
 def readInner : Body := fun _ _ _ _ _ _ _ => WordRead.code 192
 
-/-- The prologue stores five words at 0, 32, 64, 96 and 128, in packet order. -/
-theorem prologue_code : prologue =
-    WordWrite.code 0 ++ WordWrite.code 32 ++ WordWrite.code 64 ++
-      WordWrite.code 96 ++ WordWrite.code 128 := rfl
-
 /-- The inhabited accepted compilation the checks below are instantiated at. -/
 theorem input_available (C : Contract) :
     ∃ (r : Evm.Compiler.Compilation 0 (Evm.Frag.init [.val .uint, .val .uint])
@@ -112,11 +107,30 @@ theorem read_inner_available (C : Contract) (s : V2.State) :
   obtain ⟨word, final, intrinsic, advanced, _, stack, _⟩ := read_inner r input s
   exact ⟨r, source, machine, word, final, compiled, input, intrinsic, advanced, stack⟩
 
-#print axioms prologue_code
+/-- M1/M2 are inhabited at a compilation the unchanged compiler returns: the
+concrete producer emits the prologue then the scalar selection of `r.code`, and
+an entry exists whose emitted run reaches PC 170 with the operands kept. -/
+theorem produce_available (C : Contract) (raw : V2.State) :
+    ∃ (r : Evm.Compiler.Compilation 0 (Evm.Frag.init [.val .uint, .val .uint])
+        (Solidity.Prog.nil (C := C)))
+      (source : Solidity.State C [.val .uint, .val .uint]) (machine : Evm.Machine)
+      (s t : V2.State),
+      Evm.Compiler.compile 0 (Evm.Frag.init _) .nil = some r ∧
+      (produce 0 1 0 2 _ _ r).code = prologue ∧
+      Entry r 1 0 2 (fun _ => ⟨0, Evm.W_pos⟩) source machine s ∧
+      checkedAdvance 10 (producedBytes produce 0 1 0 2 _ _ r) s = some (t, none) ∧
+      t.pc = 170 ∧ t.data.stack.length = 2 := by
+  obtain ⟨r, source, machine, compiled, input⟩ := input_available C
+  cases Option.some.inj compiled
+  have entry := entry_of_input _ input raw [7, 9]
+  obtain ⟨t, run, pc, stack, _⟩ := entry_run 2 _ entry (by decide)
+  exact ⟨_, source, machine, _, t, rfl, rfl, entry, run, pc, stack⟩
+
 #print axioms input_available
 #print axioms empty_emitted
 #print axioms empty_entry
 #print axioms read_inner
 #print axioms read_inner_available
+#print axioms produce_available
 
 end Solidity.Examples.Backend.BytesFullMachine.ProducerEntry
