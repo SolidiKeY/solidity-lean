@@ -29,31 +29,28 @@ def inUnchecked (raw : List RawStmt) : Option (Syn (.list (.item .body))) :=
 
 /-! ### An unchecked caller scope -/
 
-/-- An ordinary `+` is checked in the model under an unchecked scope (the
-scope's statements are read as written). It is read at a checked Source
-position, not wrapped; the frozen decoder refuses the scope. -/
-example : read uncheckedScope [bump .add] = items .body [bump .add] := rfl
-example : (decodeC (request uncheckedScope [bump .add])).isSome = true := rfl
-example : Decode.decode (request uncheckedScope [bump .add]) = none := rfl
-
-/-- A wrapping `+%` is the Source `+` inside one `unchecked` block. -/
+/-- A wrapping `+%` is the Source `+` inside one `unchecked` block around the
+whole body; the frozen decoder refuses the scope. -/
 example : read uncheckedScope [bump .addW] = inUnchecked [bump .add] :=
   (Checkedness.body_unchecked _ _ _ rfl (by decide)).trans rfl
 example : (decodeC (request uncheckedScope [bump .addW])).isSome = true := rfl
+example : Decode.decode (request uncheckedScope [bump .addW]) = none := rfl
 
-/-- Unary `-` is scope-sensitive (it wraps at a signed type): read inside the block. -/
+/-- Unary `-` and a scope-neutral statement are read inside the block too. -/
 example : read uncheckedScope [.assign (.name "x") (.unop .neg (.name "x"))] =
     inUnchecked [.assign (.name "x") (.unop .neg (.name "x"))] := rfl
 
-/-- Refused: a checked operator under a wrapping one has no Source position.
-A checked `++` (or `/=`) beside a wrapping statement is refused too, because
-the body is read whole at one position; `/=` alone is read checked. -/
+/-- Obstruction (H3765): an ordinary `+`, `++` or `/=` under an unchecked
+scope. Production never emits one (`uncheckStmts` rewrites the whole list);
+the model would read it as written, checked, and the block would wrap it. The
+two candidate Source bodies differ, and the request does not say which was
+written, so it is refused, alone or under a wrapping operator. -/
+example : read uncheckedScope [bump .add] = none := rfl
+example : read uncheckedScope [.incDec .preInc (.name "x")] = none := rfl
+example : read uncheckedScope [.opAssign .div (.name "x") (.num 2)] = none := rfl
 example : read uncheckedScope
     [.assign (.name "x") (.binop .addW (.binop .add (.name "x") (.num 1)) (.num 1))] = none := rfl
-example : read uncheckedScope [bump .addW, .incDec .preInc (.name "x")] = none := rfl
-example : read uncheckedScope [bump .addW, .opAssign .div (.name "x") (.num 2)] = none := rfl
-example : read uncheckedScope [.opAssign .div (.name "x") (.num 2)] =
-    items .body [.opAssign .div (.name "x") (.num 2)] := rfl
+example : inUnchecked [bump .add] ≠ items .body [bump .add] := fun h => by cases h
 
 /-! ### Regions -/
 
@@ -61,8 +58,7 @@ example : read uncheckedScope [.opAssign .div (.name "x") (.num 2)] =
 checked scope, and never wrapped under an unchecked one. -/
 example : read checkedScope [.checked .checking [bump .add]] =
     items .body [.block [bump .add]] := rfl
-example : read uncheckedScope [.checked .checking [bump .add]] =
-    items .body [.block [bump .add]] := rfl
+example : read uncheckedScope [.checked .checking [bump .add]] = none := rfl
 example : read uncheckedScope [.checked .checking [bump .addW]] =
     inUnchecked [.block [bump .add]] := rfl
 

@@ -9,10 +9,12 @@ component reads a request's scope and its `unchecked`/`checked` statements
 into Source positions. The frozen decoder is unchanged and is recovered on
 every request it decodes (`decode_withExpr`, `decode_frozen`).
 
-A raw position is read in one of four modes (`Mode`); the frozen reading is
-kept wherever it succeeds. Refused, not guessed (`none` is a gap):
-* checked and wrapping operators together under an unchecked caller scope:
-  the body is read whole, at one position (splitting it by statement is open);
+A raw position is read in one of three modes (`Mode`); the frozen reading is
+kept wherever it succeeds. An unchecked caller scope is one Source `unchecked`
+block around the whole body, as production unchecks a whole statement list.
+Refused, not guessed (`none` is a gap):
+* an operator the model checks (`+ - * ** ++ /=`) under an unchecked caller
+  scope: production never emits one there, and the block would wrap it;
 * `ignoringOverflow`, whose guard assumes the run away as no Source statement does.
 That a `some` means what the model gives the same request is not shown here
 (the frozen `unchecked { x /= y; }` wraps a signed quotient the model checks).
@@ -29,8 +31,6 @@ inductive Mode where
   | wrap
   /-- Unchecked scope, in its Source `unchecked` block: only wrapping forms. -/
   | scoped
-  /-- Unchecked scope, checked Source position: no wrapping form, `-` or `/`. -/
-  | guarded
   deriving DecidableEq, Repr
 
 /-- The checked operator a wrapping form is written as inside `unchecked`. -/
@@ -43,22 +43,15 @@ def Mode.arith : Mode → BinOp → Option BinOp
   | .wrap, op => some (unwrap op)
   | .scoped, .add | .scoped, .sub | .scoped, .mul | .scoped, .pow => none
   | .scoped, op => some (unwrap op)
-  | .guarded, .addW | .guarded, .subW | .guarded, .mulW | .guarded, .powW
-  | .guarded, .div => none
-  | .guarded, op => some op
 
 /-- Compound assignment: as `arith`, but `/=` is checked under every scope. -/
 def Mode.compound : Mode → BinOp → Option BinOp
   | .scoped, .div => none
-  | .guarded, .div => some .div
   | m, op => m.arith op
 
 /-- Whether `++`/`--` may be spelled: checked in the model, so not inside the
 caller scope's `unchecked` block. -/
 def Mode.bumps (m : Mode) : Bool := m != .scoped
-
-/-- Whether unary `-` may be spelled at the mode's Source position. -/
-def Mode.negates (m : Mode) : Bool := m != .guarded
 
 mutual
 /-- A raw expression with the mode's operator table applied at every node. -/
@@ -66,7 +59,6 @@ def norm (m : Mode) : RawExpr → Option RawExpr
   | .binop op a b => do pure (.binop (← m.arith op) (← norm m a) (← norm m b))
   | .opAssign op l r => do pure (.opAssign (← m.compound op) (← norm m l) (← norm m r))
   | .incDec op e => if m.bumps then (norm m e).map (.incDec op) else none
-  | .unop .neg a => if m.negates then (norm m a).map (.unop .neg) else none
   | .unop op a => (norm m a).map (.unop op)
   | .field e f => (norm m e).map (.field · f)
   | .index e k => do pure (.index (← norm m e) (← norm m k))
@@ -164,15 +156,12 @@ def items (m : Mode) (k : SCtx) : List RawStmt → Option (Syn (.list (.item k))
 end
 
 /-- **The body of a request under its scope.** A checked scope reads the
-statements as the frozen decoder does. An unchecked scope reads them at a
-checked position when nothing in them depends on the scope, and otherwise as
-one Source `unchecked` block. `ignoringOverflow` is not read. -/
+statements as the frozen decoder does; an unchecked scope is one Source
+`unchecked` block around the whole body. `ignoringOverflow` is not read. -/
 def body (sc : ElabScope) (raw : List RawStmt) : Option (Syn (.list (.item .body))) :=
   if sc.overflow = some .ignoring then none
   else if sc.unchecked then
-    (items T spell .guarded .body raw).or
-      ((items T spell .scoped ⟨false, true⟩ raw).map fun b =>
-        .cons (.uncheckedItem (.block b)) .nil)
+    (items T spell .scoped ⟨false, true⟩ raw).map fun b => .cons (.uncheckedItem (.block b)) .nil
   else items T spell .plain .body raw
 
 /-- The request guard without its two checkedness conjuncts. -/
@@ -208,13 +197,11 @@ theorem body_checked {sc : ElabScope} (raw : List RawStmt) (hu : sc.unchecked = 
     body T spell sc raw = items T spell .plain .body raw := by
   simp only [body, if_neg ho, hu, Bool.false_eq_true, if_false]
 
-/-- An unchecked caller scope: a checked position where nothing depends on
-the scope, else one Source `unchecked` block read as written. -/
+/-- An unchecked caller scope is one Source `unchecked` block read as written. -/
 theorem body_unchecked {sc : ElabScope} (raw : List RawStmt) (hu : sc.unchecked = true)
     (ho : sc.overflow ≠ some .ignoring) :
-    body T spell sc raw = (items T spell .guarded .body raw).or
-      ((items T spell .scoped ⟨false, true⟩ raw).map fun b =>
-        .cons (.uncheckedItem (.block b)) .nil) := by
+    body T spell sc raw = (items T spell .scoped ⟨false, true⟩ raw).map fun b =>
+      .cons (.uncheckedItem (.block b)) .nil := by
   simp only [body, if_neg ho, hu, if_true]
 
 theorem body_ignoring {sc : ElabScope} (raw : List RawStmt) (ho : sc.overflow = some .ignoring) :
