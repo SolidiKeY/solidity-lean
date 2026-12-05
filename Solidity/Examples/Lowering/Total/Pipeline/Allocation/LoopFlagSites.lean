@@ -191,4 +191,60 @@ example (spec : RawLoopSpec) (c : RawExpr) (s : RawStmt) (fl : LoopFlags)
   cases outside
   rfl
 
+/-- `while (c) { break; }` at the outermost level, from caller counter 3: the body's
+    break allocates `brk3`, which is declared before the loop and guards its condition;
+    the caller's flags come back. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] false (lowerStmt none .brk >>= fun (s, ab) =>
+      pure ([s], ab))).run {}).run sc).run (locals, 3)).run memo =
+      .ok ((((RawStmt.block [RawStmt.declBool "brk3" false,
+          RawStmt.loop (exitSpec spec ["brk3"] true)
+            (.binop .and (.unop .not (.name "brk3")) c) [RawStmt.setBool "brk3" true]], []),
+        ({} : LoopFlags)), (locals, 4)), memo) := by
+  rw [loop_exit_break spec c [] _ {} sc locals 3 memo [RawStmt.setBool "brk3" true] "brk3" none true
+    (locals, 4) memo]
+  · rfl
+  · rw [run_bind_ok _ _ _ _ sc _ _ memo memo (RawStmt.setBool "brk3" true, [Abrupt.brk])]
+    · rfl
+    · rw [brk_site none _ rfl, flag_fresh .brk _ sc locals 3 memo rfl]
+      rfl
+
+/-- `while (c) { continue; }` at the outermost level, from caller counter 2: the body's
+    continue allocates `cnt2`, reset at the start of each iteration; the condition is
+    unguarded and the caller's flags come back. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] false (lowerStmt none .cont >>= fun (s, ab) =>
+      pure ([s], ab))).run {}).run sc).run (locals, 2)).run memo =
+      .ok ((((RawStmt.loop (exitSpec spec [] false) c
+          [RawStmt.declBool "cnt2" false, RawStmt.setBool "cnt2" true], []),
+        ({} : LoopFlags)), (locals, 3)), memo) := by
+  rw [loop_exit_continue spec c [] _ {} sc locals 2 memo [RawStmt.setBool "cnt2" true] "cnt2" none
+    true (locals, 3) memo]
+  · rfl
+  · rw [run_bind_ok _ _ _ _ sc _ _ memo memo (RawStmt.setBool "cnt2" true, [Abrupt.cnt])]
+    · rfl
+    · rw [cnt_site none _ rfl, flag_fresh .cnt _ sc locals 2 memo rfl]
+      rfl
+
+/-- `while (c) { return; }` as a function's outermost loop, from caller counter 5: the
+    body's return allocates `ret5`, declared before the loop, guarding its condition and
+    checked after it; the caller's flags come back. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] false (lowerStmt (some []) (.ret none) >>=
+      fun (s, ab) => pure ([s], ab))).run {}).run sc).run (locals, 5)).run memo =
+      .ok ((((RawStmt.block [RawStmt.declBool "ret5" false,
+          RawStmt.loop (exitSpec spec ["ret5"] false)
+            (.binop .and (.unop .not (.name "ret5")) c)
+            [RawStmt.block [RawStmt.setBool "ret5" true]],
+          RawStmt.ite (.name "ret5") [.ret none] []], []),
+        ({} : LoopFlags)), (locals, 6)), memo) := by
+  rw [loop_exit_return_outermost spec c [] _ {} rfl sc locals 5 memo
+    [RawStmt.block [RawStmt.setBool "ret5" true]] "ret5" true (locals, 6) memo]
+  · rfl
+  · rw [run_bind_ok _ _ _ _ sc _ _ memo memo
+      (RawStmt.block [RawStmt.setBool "ret5" true], [Abrupt.ret])]
+    · rfl
+    · rw [ret_site [] _ rfl, flag_fresh .ret _ sc locals 5 memo rfl]
+      rfl
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
