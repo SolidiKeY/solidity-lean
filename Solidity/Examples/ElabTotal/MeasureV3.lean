@@ -892,4 +892,16 @@ example : let w : ElabV3.ExprWeights :=
   refine ⟨by decide, ?_⟩
   exact ElabV3.call_argument_potential_nodes_lt _ _ _ _ (by simp)
 
+/-- The generic part theorem includes named calls with zero named/call reserves. -/
+example : let w : ElabV3.ExprWeights :=
+    { ElabV3.v2Weights with atom := 0, named := 0, call := fun _ => 0 }
+    let a : RawExpr := .num 7
+    let e : RawExpr := .named "f" ["x"] [a]
+    ¬ ElabV3.exprPotential w a < ElabV3.exprPotential w e ∧
+    WellFoundedRelation.rel (ElabV3.exprPotential w a, a.nodes)
+      (ElabV3.exprPotential w e, e.nodes) := by
+  dsimp only
+  refine ⟨by decide, ?_⟩
+  exact ElabV3.part_potential_nodes_lt _ _ _ (by simp [RawExpr.parts])
+
 end Solidity.Examples.ElabTotalMeasureV3

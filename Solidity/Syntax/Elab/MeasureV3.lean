@@ -470,4 +470,28 @@ theorem call_argument_potential_nodes_lt (w : ExprWeights) (f : String)
   · rw [hp]
     exact Prod.Lex.right _ hn
 
+/-- Every immediate original syntax child has at most its parent's potential.
+Reserves may be zero; no transformed callback output is covered. -/
+theorem part_potential_le (w : ExprWeights) (e child : RawExpr)
+    (h : child ∈ e.parts) : exprPotential w child ≤ exprPotential w e := by
+  cases e <;> simp [RawExpr.parts] at h <;>
+    first
+    | (have := argument_le w h; simp only [exprPotential]; omega)
+    | (rcases h with rfl | rfl | rfl <;> simp only [exprPotential] <;> omega)
+    | (rcases h with rfl | rfl <;> simp only [exprPotential] <;> omega)
+    | (subst h; simp only [exprPotential]; omega)
+
+/-- Immediate original syntax children decrease lexicographically for arbitrary
+natural reserves. This does not assert decrease for rewritten recursive inputs. -/
+theorem part_potential_nodes_lt (w : ExprWeights) (e child : RawExpr)
+    (h : child ∈ e.parts) :
+    WellFoundedRelation.rel (exprPotential w child, child.nodes)
+      (exprPotential w e, e.nodes) := by
+  have hp := part_potential_le w e child h
+  have hn := RawExpr.measure_nodes.part e child h
+  rcases Nat.lt_or_eq_of_le hp with hp | hp
+  · exact Prod.Lex.left _ _ hp
+  · rw [hp]
+    exact Prod.Lex.right _ hn
+
 end Solidity.ElabV3
