@@ -42,8 +42,28 @@ Concrete controls (`#guard`s in `E`, finite runs of Lean's model):
 - Exact early refusals: missing function, arity, wrong reused-frame context
   (callback not run); checked-frame failure propagates unchanged.
 
-Gaps (no covering declaration here): runtime/cache validation and measurement
-stay with the parent; the finite controls do not prove production event
-occurrence, compiled-cache identity or external EVM behaviour; the public
-identification holds only under `hk`. Historical evidence for the original P3
-wording was not rechecked: UNVERIFIABLE.
+Obligation map, declaration by declaration (`S` only; all unconditional, any
+`rc : ElabRec C`, standard axioms `propext`, `Quot.sound`):
+
+| Declaration | Original obligation discharged |
+|---|---|
+| `elabCallRetCoreTraceV2_erase` | Core erasure over the whole computation: success, every failure, final `ECtx × Nat` and memo. |
+| `elabCallRetWithTraceV2_erase` | Wrapper erasure, same coverage, including `enter`/`leave`. |
+| `elabCallRetWithTraceV2_eq_ok_iff` | Traced wrapper success iff exact shared predicate's `CallMemo.enter`, traced core, `CallMemo.leave`. |
+| `elabCallRetCore_eq_ok_iff_traceV2` | Original core success iff traced success: same output and both final states. |
+| `elabCallRetWith_eq_ok_iff_traceV2` | Same for the memo wrapper. |
+| `elabCallRetWith_eq_ok_iff_traceV2_decomp` | Additive: original wrapper success iff `enter`, traced core with the same output, `leave` (both directions). |
+| `elabCallRetCoreTraceV2_integration_eq`, `elabCallRetWithTraceV2_integration_eq` | Exact bodies for occurrence and projection proofs. |
+
+Every failure path (same message, any start state) is the pointwise instance
+of the two `_erase` equalities, so no separate failure lemma is exported.
+"Locals restored" and "fresh counter" are discharged only as equality with the
+original final states; no separate restoration theorem is proved here.
+
+Gaps (open, not claimed): actual-event provenance beyond `P` (an event's
+presence on a given success is not asserted; it may be `none`); runtime/cache
+validation, compiled-cache identity and measurement stay with the parent; the
+finite controls do not prove production event occurrence or external EVM
+behaviour; the public identification holds only under `hk`; native and
+full-assignment acceptance stay with the parent. Historical evidence for the
+original P3 wording was not rechecked: UNVERIFIABLE (H151).
