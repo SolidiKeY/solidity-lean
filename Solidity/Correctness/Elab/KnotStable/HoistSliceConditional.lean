@@ -245,9 +245,10 @@ theorem sliceCopy_covered (k : DecodeKnot C) (sc : ElabScope) (st : ECtx × Nat)
       split
       all_goals first
         | contradiction
-        | (exfalso; simp_all; done)
+        | (injections; done)
         | (injections; subst_vars
            exact (‹∀ v : RawExpr, "#sliceCopy" = "#sliceCopy" → [view] = [v] → False› view rfl rfl).elim)
+        | (exfalso; simp_all; done)
         | (injections; subst_vars; dsimp only; exact Eq.refl _)]
   intro prelude body
   refine .bind (.const _) fun fresh st1 memo1 h1 => .bind (.const _) fun opened st2 memo2 h2 => ?_
