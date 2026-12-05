@@ -10,7 +10,6 @@ open Solidity.Source (panicData)
 inductive View (E : Source.Env) (Γ Δ : Source.RCtx) where
   | ordinary (result : Source.ExecutionObservation.Result E Γ Δ)
   | refused (state : Source.Locals E.layout [] × Source.St E)
-
 namespace View
 variable {E : Source.Env} {Γ Δ : Source.RCtx}
 /-- The complete retained state (with its ordered events), also on failure and refusal. -/
@@ -174,7 +173,6 @@ theorem true_legacy_corresponds (spec : AnnotationInputProposal.Specification) (
       LoopExhaustionReference.forget_inject],
     (AnnotationInputProposal.true_legacy_matches_iff spec s label e n rel m m' emb tgt).trans (final_iff _ _),
     (AnnotationInputProposal.true_legacy_final_iff s label e n rel m m' emb tgt).trans (final_iff _ _)⟩
-
 end Correspondence
 section Annotated
 open AnnotationInputProposal (Input Env execute)
