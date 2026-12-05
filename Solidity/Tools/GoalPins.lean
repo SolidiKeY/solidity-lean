@@ -1047,7 +1047,9 @@ private theorem labelLength_eq (lab : Label) :
   have terms := framedLength_eq (Encoding.term ((lab.numbers[1]?).getD 0))
     (termLength ((lab.numbers[1]?).getD 0)) (fun e => termLength_eq e _) lab.rawSyntax
   simp only [labelLength, nameLength_eq, numberLength_eq, names, numbers, terms]
-  simp [EncodingV2.labelBytes, Function.comp_def, List.length_append, Nat.add_assoc, Option.map_eq_bind, Option.bind_assoc]
+  simp only [EncodingV2.labelBytes, Option.bind_eq_bind, Option.pure_def,
+    Option.map_eq_bind, Option.bind_assoc, Option.bind_some, Function.comp_def,
+    List.length_append, Nat.add_assoc]
 
 private def headerLengthFast (lab : Label) : Option Nat :=
   (labelLength lab).map fun n => (numberLength n) + n
