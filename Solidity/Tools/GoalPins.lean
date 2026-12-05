@@ -1006,12 +1006,13 @@ private theorem termLength_eq (e : Canonical) (depth : Nat) :
   induction e generalizing depth <;>
     simp only [termLength, Encoding.term, numberLength_eq, bytesLength_eq,
       nameLength_eq, *, Option.bind_eq_bind, Option.pure_def,
-      Option.map_eq_bind, Option.bind_assoc,
-      Option.bind_some, Function.comp_def,
+      Option.bind_map, Option.map_bind, Option.map_map,
+      Option.map_some, Function.comp_def,
       List.length_append, List.length_cons, List.length_nil, Nat.zero_add]
-  all_goals split <;>
-    simp_all only [Option.bind_some, Option.bind_none,
+  case bvar =>
+    split <;> simp_all only [Option.map_some, Option.map_none,
       List.length_append, List.length_cons, List.length_nil, Nat.zero_add]
+  all_goals exact Option.map_eq_bind
 
 private def framedLength (size : α → Option Nat) : List α → Option Nat
   | [] => some 1
