@@ -78,4 +78,48 @@ example (C : Contract) (rc : ElabRec C) :
   rw [hfold]
   rfl
 
+
+/-- `left && right` delegates the whole folded short-circuit expression;
+no height bound on either operand callback is required. -/
+example (C : Contract) (H : RawExpr → ElabM (SProg C × RawExpr))
+    (h : ElabControlProof.Obs (H (.binop .and (.name "left") (.name "right")))
+      (fun out => ElabCallHeight.height out.2 ≤
+        ElabCallHeight.height (.binop .and (.name "left") (.name "right")))) :
+    ElabControlProof.Obs
+      (hoistTopWith C H (.binop .and (.name "left") (.name "right")))
+      (fun out => ElabCallHeight.height out.2 ≤
+        ElabCallHeight.height (.binop .and (.name "left") (.name "right"))) := by
+  apply ElabCallHeight.hoistTopWith_output_height C H
+  intro s hf
+  have he : (RawExpr.binop .and (.name "left") (.name "right")).foldConst =
+      .ok (.binop .and (.name "left") (.name "right")) := rfl
+  rw [he] at hf
+  cases hf
+  simp only [ElabCallHeight.TopHoistBounds, BinOp.shortCircuits]
+  exact ⟨fun _ => h, by intro impossible; cases impossible⟩
+
+/-- A short-circuit expression delegates the entire folded binary expression
+ to the primitive hoister, so its replacement need not be a binary expression. -/
+example (C : Contract) :
+    let input := RawExpr.binop .and (.name "left") (.name "right")
+    let H : RawExpr → ElabM (SProg C × RawExpr) := fun e =>
+      pure ([], match e with | .binop .and _ _ => .num 0 | _ => e)
+    hoistTopWith C H input = pure ([], .num 0) ∧
+      ElabControlProof.Obs (hoistTopWith C H input)
+        (fun out => ElabCallHeight.height out.2 ≤ ElabCallHeight.height input) := by
+  dsimp only
+  constructor
+  · rfl
+  · apply ElabCallHeight.hoistTopWith_output_height
+    intro s folded
+    have same : (RawExpr.binop .and (.name "left") (.name "right")).foldConst =
+        .ok (.binop .and (.name "left") (.name "right")) := rfl
+    rw [same] at folded
+    cases folded
+    simp only [ElabCallHeight.TopHoistBounds, BinOp.shortCircuits]
+    refine ⟨?_, by intro impossible; cases impossible⟩
+    intro _
+    apply ElabControlProof.obs_pure
+    exact ElabCallHeight.height_pos _
+
 end Solidity.Examples.ElabTotal.HoistArithmeticCongruence
