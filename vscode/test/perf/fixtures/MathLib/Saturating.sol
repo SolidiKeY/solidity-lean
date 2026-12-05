@@ -28,3 +28,8 @@ contract Saturating {
   // Preparatory editor call; forwards to the retained local callable.
   function editorPerfSaturatingAdd(uint256 a, uint256 b) public pure returns (uint256) { return saturatingAdd(a, b); }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract SaturatingEditorLiterals is Saturating {
+  function saturatingAddOneTwoForEditor() external pure returns (uint256) { return saturatingAdd(1, 2); }
+}
