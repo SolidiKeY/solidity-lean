@@ -984,4 +984,34 @@ example (T : Decode.Tables) (ma ms me : Mode) (G : Source.Glob sliceCtx.env) (F 
     (sliceChosen T ma ms me).eval G F 1 = Source.EM.halt .timeout := by
   rw [sliceChosen_eq, Expr.eval_slice]
   rfl
+private def tupleEntry : CallSpelling := ⟨"#tuple", fun _ => some
+  (.tuple (.some (.lit (.bool true))) (.cons (.some (.lit (.bool false))) .nil))⟩
+private def tupleChosen (T : Decode.Tables) (m : Mode) : Expr callCtx.env callCtx.tys (.tuple [.bool, .bool]) :=
+  ((Registered.inferSyntax T [tupleEntry] callCtx "#tuple" rawArgs 3 true).get (by rfl)).2.val.annotate m
+private def tupleArgs (m : Mode) : Decode.AnnotatedExpr.Args callCtx.env callCtx.tys [.bool, .bool] :=
+  ⟨.cons (.conv (.bool true) Source.mobile_conv) (.cons (.conv (.bool false) Source.mobile_conv) .nil), m⟩
+private theorem tupleChosen_eq (T : Decode.Tables) (m : Mode) :
+    tupleChosen T (Mode.node false (fun _ => m)) = Expr.tuple false (tupleArgs m) := rfl
+/-- Actual tuple inference retains its two real mobile conversions, not flattened raw slots. -/
+example (T : Decode.Tables) (m : Mode) :
+    (Term.expr (tupleChosen T (Mode.node false (fun _ => m))).term).at [0] = some (.args (tupleArgs m).term) ∧
+      (tupleChosen T (Mode.node false (fun _ => m))).mode.child 0 = m := by
+  rw [tupleChosen_eq]
+  exact Expr.tuple_args _ _
+example (T : Decode.Tables) (m : Mode) (path : List Nat) :
+    (tupleChosen T (Mode.node false (fun _ => m))).at (0 :: path) = (tupleArgs m).at path := by
+  rw [tupleChosen_eq]
+  exact Expr.tuple_at _ _ _
+/-- The selected term returns both actual converted values under either pipeline. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (tupleChosen T (Mode.node false (fun _ => m))).eval G F 5 p known =
+      pure (.tuple (.cons (.val (.bool true)) (.cons (.val (.bool false)) .nil))) := by
+  rw [tupleChosen_eq, Expr.eval_tuple]
+  cases known <;> rfl
+/-- The second real conversion needs its own predecessor expression tick. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (tupleChosen T (Mode.node false (fun _ => m))).eval G F 4 = Source.EM.halt .timeout := by
+  rw [tupleChosen_eq, Expr.eval_tuple]
+  rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

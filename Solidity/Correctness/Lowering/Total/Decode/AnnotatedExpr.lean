@@ -1069,4 +1069,18 @@ theorem Expr.eval_slice {Γ τ σ ρ} (G : Glob E) (F : Fr) (n : Nat) (checked t
   simp only [Expr.slice, Expr.eval, Expr.erase, evalE, Mode.node_root,
     Mode.child_node, ↓reduceIte, evalE_checked]
   rfl
+/-- Tuple construction keeps actual argument expressions and their complete helper mode. -/
+def Expr.tuple {Γ τs} (checked : Bool) (args : Args E Γ τs) : Expr E Γ (.tuple τs) :=
+  ⟨.tuple args.term, Mode.node checked (fun _ => args.mode)⟩
+theorem Expr.tuple_at {Γ τs} (checked : Bool) (args : Args E Γ τs) (path : List Nat) :
+    (Expr.tuple checked args).at (0 :: path) = args.at path := rfl
+theorem Expr.tuple_args {Γ τs} (checked : Bool) (args : Args E Γ τs) :
+    (Term.expr (Expr.tuple checked args).term).at [0] = some (.args args.term) ∧
+      (Expr.tuple checked args).mode.child 0 = args.mode := ⟨rfl, rfl⟩
+/-- Tuple arguments use forward helper order in both pipelines and retain the whole EM action. -/
+theorem Expr.eval_tuple {Γ τs} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (args : Args E Γ τs) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.tuple checked args).eval G F (n + 1) p known =
+      withLibraryCalldata known (.tuple τs) (do
+        pure (.tuple (← args.eval G {F with checked := checked} n p known false))) := rfl
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
