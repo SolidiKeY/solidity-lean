@@ -263,7 +263,7 @@ end Runtime
 
 /-! ## Consumer drafts M1 and M2 (Q-FM1, unfrozen)
 
-Deviations from the proposal in `Examples/Backend/BytesEndpointConsumer.lean`:
+Deviations from the proposal of lane bxa-endpoint-consumer-crosswalk:
 the code is the prologue followed by the selection; master selects only the
 scalar stage, so unselected code gets a fail-closed `INVALID` body and no
 agreement is claimed for it; the entry stack carries the five packet words above
