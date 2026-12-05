@@ -880,4 +880,38 @@ example (T : Decode.Tables) (m : Mode) (G : Source.Glob structCtx.env) (F : Sour
     (structChosen T (Mode.node false (fun _ => m))).eval G F 2 = Source.EM.halt .timeout := by
   rw [structChosen_eq, Expr.eval_structNew]
   rfl
+private def internalDecl : Source.Decl := (internalCtx.functions "f")[0]'(by decide)
+private def internalChosen (T : Decode.Tables) (m : Mode) : Expr internalCtx.env internalCtx.tys (.tuple []) :=
+  ((Registered.inferSyntax T [boolCallEntry "#f" "f"] internalCtx "#f" [.bool true] 3 true).get
+    (by rfl)).2.val.annotate m
+private def internalArgs (m : Mode) : Decode.AnnotatedExpr.ConvArgs internalCtx.env internalCtx.tys [.bool] :=
+  ⟨.cons (.bool true) (by rfl) .nil, m⟩
+private theorem internalChosen_eq (T : Decode.Tables) (m : Mode) :
+    internalChosen T (Mode.node false (fun _ => m)) =
+      Expr.internalCall (rs := []) false internalDecl (by rfl) (internalArgs m) := rfl
+/-- Actual selected overload inference retains the helper and all descendant modes. -/
+example (T : Decode.Tables) (m : Mode) :
+    (Term.expr (internalChosen T (Mode.node false (fun _ => m))).term).at [0] =
+      some (.convArgs (internalArgs m).term) ∧
+      (internalChosen T (Mode.node false (fun _ => m))).mode.child 0 = m := by
+  rw [internalChosen_eq]
+  exact Expr.internalCall_args _ _ _ _
+example (T : Decode.Tables) (m : Mode) (path : List Nat) :
+    (internalChosen T (Mode.node false (fun _ => m))).at (0 :: path) = (internalArgs m).at path := by
+  rw [internalChosen_eq]
+  exact Expr.internalCall_at _ _ _ _ _
+/-- The inferred call reaches the unchanged callee action with actual converted arguments. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob internalCtx.env) (F : Source.Fr)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (internalChosen T (Mode.node false (fun _ => m))).eval G F 3 p known = (do
+      let (r, _) ← Source.EM.sub (Source.L0 internalCtx.env)
+        (Source.callInternal G {F with checked := false} 2 internalDecl (.cons (.bool true) .nil) [] p known)
+      pure r) := by
+  rw [internalChosen_eq, Expr.eval_internalCall]
+  cases known <;> rfl
+/-- Insufficient argument-tail fuel prevents dynamic body lookup. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob internalCtx.env) (F : Source.Fr) :
+    (internalChosen T (Mode.node false (fun _ => m))).eval G F 2 = Source.EM.halt .timeout := by
+  rw [internalChosen_eq, Expr.eval_internalCall]
+  rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

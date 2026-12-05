@@ -1008,4 +1008,24 @@ theorem Expr.eval_structNew {Γ dn ps} (G : Glob E) (F : Fr) (n : Nat) (checked 
         let vs ← args.eval G {F with checked := checked} n p known
         let fs ← fieldsOf vs (E.layout.fields dn)
         pure (.val (← allocRef (Data.struct (l := .memory) (d := dn) fs)))) := rfl
+/-- Internal calls retain actual signature evidence and converted caller arguments. -/
+def Expr.internalCall {Γ ps rs} (checked : Bool) (d : Decl)
+    (signature : d.fnSig E = some (ps, rs)) (args : ConvArgs E Γ ps) : Expr E Γ (STy.ret rs) :=
+  ⟨.call d signature args.term, Mode.node checked (fun _ => args.mode)⟩
+theorem Expr.internalCall_at {Γ ps rs} (checked : Bool) (d : Decl)
+    (signature : d.fnSig E = some (ps, rs)) (args : ConvArgs E Γ ps) (path : List Nat) :
+    (Expr.internalCall checked d signature args).at (0 :: path) = args.at path := rfl
+theorem Expr.internalCall_args {Γ ps rs} (checked : Bool) (d : Decl)
+    (signature : d.fnSig E = some (ps, rs)) (args : ConvArgs E Γ ps) :
+    (Term.expr (Expr.internalCall checked d signature args).term).at [0] = some (.convArgs args.term) ∧
+      (Expr.internalCall checked d signature args).mode.child 0 = args.mode := ⟨rfl, rfl⟩
+/-- Called bodies remain delegated at the actual helper horizon under closed callee locals. -/
+theorem Expr.eval_internalCall {Γ ps rs} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool) (d : Decl)
+    (signature : d.fnSig E = some (ps, rs)) (args : ConvArgs E Γ ps)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.internalCall checked d signature args).eval G F (n + 1) p known =
+      withLibraryCalldata known (STy.ret rs) (do
+        let vs ← args.eval G {F with checked := checked} n p known
+        let (r, _) ← sub (L0 E) (Source.callInternal G {F with checked := checked} n d vs rs p known)
+        pure r) := rfl
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
