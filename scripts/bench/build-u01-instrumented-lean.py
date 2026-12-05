@@ -14,11 +14,12 @@ Use a pristine upstream checkout at PIN and matching stock SDK. Put CMake, make,
 cc and c++ explicitly on PATH. First run check --source PATH, then stage with
 --source PATH --output NEW_PATH --observer scripts/bench/native --bootstrap-sdk
 STOCK_PATH --mimalloc-source PINNED_MIMALLOC_PATH. inspect --output NEW_PATH verifies the staged descriptor and shows
-exact commands. Optional stage --generated-c-o2 binds the H6483 profile: only
-generated C gets a final -O2; C/C++ Release settings and compiler identities stay
+exact commands. Mutually exclusive stage --generated-c-o2 (H6483) and
+--generated-c-o0 (H6930) bind an opt-in profile: only generated C gets its final
+-O2 or -O0; C/C++ Release settings and compiler identities stay
 unchanged. Its configured TOML/CMake and complete executed compiler/Lean traces
 are checked; missing/fetched evidence rejects the build. Default behavior is unchanged.
-The O2 build has an independent private supervisor retaining the writer lock
+Each opt-in build has an independent private supervisor retaining the writer lock
 through controller-death/deadline cleanup, including validation. This assumes
 the supervisor itself survives; it cannot force an uninterruptible kernel task
 to exit. Cleanup retains the lock until children are reaped, and deadline failure
@@ -85,7 +86,9 @@ HASHES = {
 OBSERVER = ('u01_kernel_observer.cpp','u01_kernel_observer.h')
 LOCK = Path('/tmp/solidity-lean-feature-groups-20261025/writer.lock')
 O2_CMAKE = '-DLEAN_EXTRA_LAKEFILE_TOML=moreLeancArgs = ["-O2"]'
-O2_FIELDS = {'generatedCOptimization', 'generatedCMakeOption', 'useLake'}
+O0_CMAKE = '-DLEAN_EXTRA_LAKEFILE_TOML=moreLeancArgs = ["-O0"]'
+PROFILE_CMAKE = {'O2':O2_CMAKE, 'O0':O0_CMAKE}
+PROFILE_FIELDS = {'generatedCOptimization', 'generatedCMakeOption', 'useLake'}
 
 
 def require(ok, message):
@@ -250,14 +253,14 @@ def reject_build_overrides(environ):
             raise ValueError('unrecorded build override: '+key)
 
 
-def generated_c_o2(config):
-    present = O2_FIELDS.intersection(config)
+def generated_c_profile(config):
+    present = PROFILE_FIELDS.intersection(config)
     if not present:
-        return False
-    require(present == O2_FIELDS and config['generatedCOptimization'] == 'O2'
-            and config['generatedCMakeOption'] == O2_CMAKE and config['useLake'] is True,
-            'unknown or inconsistent generated-C profile')
-    return True
+        return None
+    require(present == PROFILE_FIELDS and config['generatedCOptimization'] in PROFILE_CMAKE
+            and config['generatedCMakeOption'] == PROFILE_CMAKE[config['generatedCOptimization']]
+            and config['useLake'] is True, 'unknown or inconsistent generated-C profile')
+    return config['generatedCOptimization']
 
 
 def cmake_cache(path):
@@ -273,8 +276,9 @@ def cmake_cache(path):
     return result
 
 
-def validate_o2_configuration(output, config, *, before_build):
-    require(generated_c_o2(config), 'O2 configuration requires its descriptor profile')
+def validate_generated_c_configuration(output, config, *, before_build):
+    profile = generated_c_profile(config)
+    require(profile is not None, 'generated-C configuration requires its descriptor profile')
     stage1 = output/'build/stage1'
     cache = cmake_cache(stage1/'CMakeCache.txt')
     expected = {'USE_LAKE':'ON', 'CCACHE':'OFF', 'CMAKE_BUILD_TYPE':'Release',
@@ -283,14 +287,14 @@ def validate_o2_configuration(output, config, *, before_build):
                 'LEANC_CC':config['tools']['cc']['path'],
                 'CMAKE_C_FLAGS':'', 'CMAKE_CXX_FLAGS':'',
                 'CMAKE_C_FLAGS_RELEASE':'-O3 -DNDEBUG', 'CMAKE_CXX_FLAGS_RELEASE':'-O3 -DNDEBUG',
-                'LEAN_EXTRA_LAKEFILE_TOML':O2_CMAKE.split('=', 1)[1]}
+                'LEAN_EXTRA_LAKEFILE_TOML':PROFILE_CMAKE[profile].split('=', 1)[1]}
     for key, value in expected.items():
-        require(cache.get(key) == value, 'configured O2 profile mismatch: '+key)
+        require(cache.get(key) == value, 'configured generated-C profile mismatch: '+key)
     package = tomllib.loads((stage1/'lakefile.toml').read_text())
     targets = ['Init', 'Std', 'Lean', 'Lake', 'LakeMain', 'Leanc']
     require(package.get('name') == 'lean4' and package.get('bootstrap') is True
             and package.get('defaultTargets') == targets
-            and package.get('moreLeancArgs') == ['-O2'], 'generated Lake package/profile mismatch')
+            and package.get('moreLeancArgs') == ['-'+profile], 'generated Lake package/profile mismatch')
     require(package.get('buildDir') == str(stage1) and package.get('srcDir') == str(output/'source/src')
             and package.get('irDir') == 'lib/temp' and package.get('leanLibDir') == 'lib/lean'
             and package.get('nativeLibDir') == 'lib/lean', 'generated Lake output/source paths changed')
@@ -348,8 +352,9 @@ def flag_value(args, flag):
     return args[args.index(flag)+1]
 
 
-def validate_o2_traces(output, config):
-    configuration = validate_o2_configuration(output, config, before_build=False)
+def validate_generated_c_traces(output, config):
+    configuration = validate_generated_c_configuration(output, config, before_build=False)
+    optimization = '-'+generated_c_profile(config)
     stage1 = output/'build/stage1'
     objects = sorted([*stage1.glob('lib/temp/**/*.c.o'), *stage1.glob('lib/temp/**/*.c.o.export')])
     oleans = sorted(stage1.glob('lib/lean/**/*.olean'))
@@ -375,8 +380,8 @@ def validate_o2_traces(output, config):
         trace = Path(str(obj)+'.trace')
         args = executed_trace(trace)
         require(args[0] == config['tools']['cc']['path'], 'generated-C compiler identity changed')
-        require('-DNDEBUG' in args and [a for a in args if a.startswith('-O')] == ['-O3', '-O2']
-                and args.index('-O3') < args.index('-DNDEBUG') < args.index('-O2'),
+        require('-DNDEBUG' in args and [a for a in args if a.startswith('-O')] == ['-O3', optimization]
+                and args.index('-O3') < args.index('-DNDEBUG') < args.index(optimization),
                 'generated-C effective optimization ordering changed')
         require({'-fstack-clash-protection', '-fwrapv', '-fPIC', '-fvisibility=hidden',
                  '-Wno-unused-command-line-argument', '-DNDEBUG'}.issubset(args), 'generated-C protection flags changed')
@@ -411,6 +416,11 @@ def validate_o2_traces(output, config):
 
 def stage(args):
     reject_build_overrides(os.environ)
+    o2 = getattr(args, 'generated_c_o2', False)
+    o0 = getattr(args, 'generated_c_o0', False)
+    require(type(o2) is bool and type(o0) is bool, 'generated-C profile flags must be Boolean')
+    require(not (o2 and o0), 'generated-C profiles are mutually exclusive')
+    profile = 'O2' if o2 else ('O0' if o0 else None)
     source = verify_pristine(args.source)
     mimalloc = dependency_identity(args.mimalloc_source)
     output = args.output.resolve()
@@ -433,11 +443,9 @@ def stage(args):
                   'builderSha256':digest(Path(__file__).read_bytes()),'originalSources':HASHES,'dependencies':{'mimalloc':mimalloc},
                   'patchedSources':{path:digest(data) for path,data in patches.items()},
                   'observerSources':{name:digest(data) for name,data in observer.items()},'buildConfig':config}
-    profile = getattr(args, 'generated_c_o2', False)
-    require(type(profile) is bool, 'generated-C profile flag must be Boolean')
-    if profile:
-        config.update(generatedCOptimization='O2', generatedCMakeOption=O2_CMAKE, useLake=True)
-    generated_c_o2(config)
+    if profile is not None:
+        config.update(generatedCOptimization=profile, generatedCMakeOption=PROFILE_CMAKE[profile], useLake=True)
+    generated_c_profile(config)
     libuv_source = getattr(args, 'libuv_source', None)
     if libuv_source is not None:
         descriptor['dependencies']['libuv'] = libuv_identity(libuv_source)
@@ -477,7 +485,7 @@ def verify_stage(output):
     require((output/'sdk-id').read_text().strip() == sdk_id, 'descriptor identity mismatch')
     require(set(descriptor['dependencies']) in ({'mimalloc'}, {'mimalloc','libuv'}), 'exact dependency set required')
     cfg = descriptor['buildConfig']
-    generated_c_o2(cfg)
+    generated_c_profile(cfg)
     if 'libuv' in descriptor['dependencies']:
         require(libuv_identity(output/LIBUV_REL) == descriptor['dependencies']['libuv'], 'libuv headers changed')
         require(file_identity(Path(cfg['libuvArchive']['path'])) == cfg['libuvArchive'], 'stock libuv archive changed')
@@ -511,7 +519,7 @@ def commands(output, descriptor, sdk_id):
     cfg = descriptor['buildConfig']
     # Direct stage1 configuration avoids root ExternalProject mutable tag fetches.
     # runtime/CMakeLists and config.h copy both require ../mimalloc/src/mimalloc.
-    profile = generated_c_o2(cfg)
+    profile = generated_c_profile(cfg)
     result = [
       [cfg['tools']['cmake']['path'],'-S',str(output/'source/src'),'-B',str(output/'build/stage1'),'-G','Unix Makefiles',
        '-DSTAGE=1','-DPREV_STAGE='+cfg['bootstrapSdk'],'-DUSE_MIMALLOC=ON','-DCCACHE=OFF',
@@ -552,20 +560,20 @@ def bounded_validation(callback, index, deadline, limit, cancelled):
     child = context.Process(target=validate)
     try:
         if cancelled(): raise SystemExit(128+signal.SIGTERM)
-        if time.monotonic() >= deadline: raise subprocess.TimeoutExpired('O2 validation', 0)
+        if time.monotonic() >= deadline: raise subprocess.TimeoutExpired('generated-C validation', 0)
         child.start()
         sender.close()
         while True:
             if cancelled(): raise SystemExit(128+signal.SIGTERM)
             remaining = deadline-time.monotonic()
-            if remaining <= 0: raise subprocess.TimeoutExpired('O2 validation', 0)
+            if remaining <= 0: raise subprocess.TimeoutExpired('generated-C validation', 0)
             child.join(timeout=min(remaining, 0.2))
             if not child.is_alive(): break
         if cancelled(): raise SystemExit(128+signal.SIGTERM)
-        if time.monotonic() >= deadline: raise subprocess.TimeoutExpired('O2 validation', 0)
-        require(child.exitcode == 0 and receiver.poll(), 'O2 validation worker failed')
+        if time.monotonic() >= deadline: raise subprocess.TimeoutExpired('generated-C validation', 0)
+        require(child.exitcode == 0 and receiver.poll(), 'generated-C validation worker failed')
         error = receiver.recv()
-        require(error is None, 'O2 validation failed: '+str(error))
+        require(error is None, 'generated-C validation failed: '+str(error))
     finally:
         if child.pid is not None:
             if child.is_alive(): child.kill()
@@ -634,7 +642,7 @@ def validation_config(config):
     # Full bootstrap library accounting remains descriptor-verified in build().
     # The reader needs only these identities; do not copy >1MiB of unrelated
     # bootstrapLibraryInputs into the lifetime-control pipe.
-    return {**{key:config[key] for key in O2_FIELDS},
+    return {**{key:config[key] for key in PROFILE_FIELDS},
             'tools':{key:config['tools'][key] for key in ('cc','c++')},
             'bootstrapLean':config['bootstrapLean']}
 
@@ -678,13 +686,13 @@ def private_supervisor(lock_fd, deadline):
         return False
     def check():
         if cancelled(): raise SystemExit(128+signal.SIGTERM)
-        if time.monotonic() >= deadline: raise subprocess.TimeoutExpired('O2 supervisor', 0)
+        if time.monotonic() >= deadline: raise subprocess.TimeoutExpired('generated-C supervisor', 0)
     # Read a bounded payload without buffered read-ahead or an unbounded readline.
     payload = bytearray()
     while True:
         if stopped: raise SystemExit(128+signal.SIGTERM)
         remaining = deadline-time.monotonic()
-        if remaining <= 0: raise subprocess.TimeoutExpired('O2 supervisor payload', 0)
+        if remaining <= 0: raise subprocess.TimeoutExpired('generated-C supervisor payload', 0)
         if not select.select([0], [], [], min(remaining, 0.1))[0]: continue
         byte = os.read(0, 1)
         require(byte, 'controller disappeared before supervisor payload')
@@ -712,9 +720,9 @@ def private_supervisor(lock_fd, deadline):
                 def validate(index):
                     output = Path(data['validation']['output'])
                     config = data['validation']['config']
-                    result = (validate_o2_configuration(output, config, before_build=True) if index == 0
-                              else validate_o2_traces(output, config))
-                    print(json.dumps({'status':'O2_CONFIG_VALIDATED' if index == 0 else 'O2_TRACES_VALIDATED', **result}), flush=True)
+                    result = (validate_generated_c_configuration(output, config, before_build=True) if index == 0
+                              else validate_generated_c_traces(output, config))
+                    print(json.dumps({'status':generated_c_profile(config)+('_CONFIG_VALIDATED' if index == 0 else '_TRACES_VALIDATED'), **result}), flush=True)
                 bounded_validation(validate, index, deadline, limit, cancelled)
             check()
     finally:
@@ -723,7 +731,7 @@ def private_supervisor(lock_fd, deadline):
 
 
 def execute_profile_commands(build_commands, env, deadline, lock_fd, validation):
-    require(time.monotonic() < deadline, 'O2 build budget exhausted before supervisor launch')
+    require(time.monotonic() < deadline, 'generated-C build budget exhausted before supervisor launch')
     if validation is not None:
         validation = {'output':validation['output'], 'config':validation_config(validation['config'])}
     payload = json.dumps({'commands':build_commands, 'environment':env, 'validation':validation}).encode()+b'\n'
@@ -744,7 +752,7 @@ def execute_profile_commands(build_commands, env, deadline, lock_fd, validation)
         sent = 0
         while sent < len(payload):
             if terminated: raise SystemExit(128+signal.SIGTERM)
-            require(time.monotonic() < deadline, 'O2 supervisor payload deadline exhausted')
+            require(time.monotonic() < deadline, 'generated-C supervisor payload deadline exhausted')
             if not select.select([], [child.stdin.fileno()], [], 0.1)[1]: continue
             try: sent += os.write(child.stdin.fileno(), payload[sent:sent+65536])
             except BlockingIOError: pass
@@ -755,8 +763,8 @@ def execute_profile_commands(build_commands, env, deadline, lock_fd, validation)
                 raise SystemExit(128+signal.SIGTERM)
             try: status = child.wait(timeout=0.1)
             except subprocess.TimeoutExpired: continue
-            require(status == 0, 'O2 private supervisor failed; build is incomplete')
-            require(time.monotonic() < deadline, 'O2 build/validation budget exhausted')
+            require(status == 0, 'generated-C private supervisor failed; build is incomplete')
+            require(time.monotonic() < deadline, 'generated-C build/validation budget exhausted')
             break
     finally:
         if child is not None:
@@ -780,10 +788,10 @@ def build(args):
         require(not stage1.exists() and not stage1.is_symlink(), 'stage1 build directory exists; preserve it and stage a fresh build')
         reject_build_overrides(os.environ)
         cfg=descriptor['buildConfig']
-        profile = generated_c_o2(cfg)
+        profile = generated_c_profile(cfg)
         if profile:
-            require(args.timeout_seconds == 3600, 'O2 profile requires the approved 3600-second build budget')
-            require(len(os.sched_getaffinity(0)) == 1, 'O2 profile requires one CPU affinity')
+            require(args.timeout_seconds == 3600, 'generated-C profile requires the approved 3600-second build budget')
+            require(len(os.sched_getaffinity(0)) == 1, 'generated-C profile requires one CPU affinity')
         for item in [*cfg['tools'].values(),cfg['bootstrapLean'],cfg['bootstrapLake'],cfg['cadical']]:
             require(file_identity(Path(item['path'])) == item, 'build tool identity changed')
         for executable, key in (('lean','bootstrapLean'),('lake','bootstrapLake'),('cadical','cadical')):
@@ -798,7 +806,7 @@ def build(args):
         def limit(): resource.setrlimit(resource.RLIMIT_AS,(12*1024**3,12*1024**3))
         deadline=time.monotonic()+args.timeout_seconds
         if profile:
-            print(json.dumps({'status':'O2_FRESH_BUILD_START', 'candidateStageInitiallyAbsent':True,
+            print(json.dumps({'status':profile+'_FRESH_BUILD_START', 'candidateStageInitiallyAbsent':True,
                               'childEnvironmentKeys':sorted(env), 'cpuAffinity':sorted(os.sched_getaffinity(0))}), flush=True)
             execute_profile_commands(commands(output,descriptor,sdk_id), env, deadline, lock.fileno(),
                                      {'output':str(output), 'config':cfg})
@@ -814,7 +822,9 @@ def main():
     check=sub.add_parser('check');check.add_argument('--source',type=Path,required=True)
     st=sub.add_parser('stage')
     for name in ('source','output','observer','bootstrap-sdk','mimalloc-source'):st.add_argument('--'+name,type=Path,required=True)
-    st.add_argument('--generated-c-o2', action='store_true', help='H6483 opt-in generated-C-only O2 profile; default remains unchanged')
+    profiles = st.add_mutually_exclusive_group()
+    profiles.add_argument('--generated-c-o2', action='store_true', help='H6483 opt-in generated-C-only O2 profile; default remains unchanged')
+    profiles.add_argument('--generated-c-o0', action='store_true', help='H6930 opt-in generated-C-only O0 profile; default remains unchanged')
     st.add_argument('--libuv-source',type=Path,help='optional pristine v1.48.0 headers paired with the hashed stock static archive')
     inspect=sub.add_parser('inspect');inspect.add_argument('--output',type=Path,required=True)
     b=sub.add_parser('build');b.add_argument('--output',type=Path,required=True);b.add_argument('--timeout-seconds',type=int,required=True)
