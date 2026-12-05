@@ -1,9 +1,14 @@
 import Solidity.Backend.Passes.Bytes.Stage
+import Solidity.Backend.Passes.Bytes.FullMachine.ObservationTotal
+import Solidity.Goals.BytesEndpoint
+import Solidity.Backend.CompilerTotal
 
 /-! Exact refusal controls for the existing scalar bytes stage. These preserve
 its branch order and do not claim full-endpoint coverage or specify source normal
 completion. In particular capacity refusal is not an intrinsic execution fault.
-The full bytes-endpoint declaration and its open roadmap guard remain separate. -/
+The goal `bytesEndpointCorrect` is pinned `unstated` below; section `Draft` checks
+what the unfrozen draft `Solidity.Goals.BytesEndpoint.Statement` says, for every
+connection record, without proving the draft for any. -/
 namespace Solidity.Examples.Goals.BytesEndpoint
 
 open Solidity.Backend Solidity.Backend.Selection Solidity.Backend.Passes.Bytes
@@ -174,5 +179,112 @@ example {ir : List Evm.Instr} {n : Nat} (accepted : Accepted ir n) :
 #print axioms legacy_height_iff
 #print axioms legacy_capacity_iff
 #print axioms legacy_unshaped_iff
+
+/-! ## Draft
+
+The goal stays unstated until the user approves the draft statement. -/
+
+/--
+info: unstated Solidity.Goals.bytesEndpointCorrect ← Solidity.Backend.bytes_endpoint_correct plan bxa-bytes-endpoint-goal
+-/
+#guard_msgs in
+#roadmap_goal Solidity.Goals.bytesEndpointCorrect
+
+section Draft
+
+open Solidity.Goals.BytesEndpoint
+open Solidity.Backend.Passes.Bytes.FullMachine Solidity.Backend.Passes.Bytes.FullMachine.V2
+
+variable (K : Connections) {C : Contract} {Γ Δ : Ctx} (σ : Solidity.State C Γ) (entry : V2.State)
+
+/-- Success: only a finite successful exit, whose final state reads back as the
+source state exactly. -/
+theorem exact_success (out : Solidity.Out C σ.H Δ) (obs : ByteObservation)
+    (h : Exact K σ entry (.ok out) obs) :
+    ∃ final output, obs = .finite final (.completed (.success output)) ∧
+      K.recover σ final = some out.st := by
+  rcases obs with ⟨final, ⟨output | payload⟩ | _⟩ | _ | _
+  · exact ⟨final, output, rfl, h⟩
+  all_goals exact h.elim
+
+/-- Failure and rollback: only a finite `REVERT` carrying exactly the source tag's
+payload, and the entry state the caller keeps reads back as the unchanged source. -/
+theorem exact_failure (halt : THalt) (finite : halt ≠ .diverge) (obs : ByteObservation)
+    (h : Exact K (Δ := Δ) σ entry (.error halt) obs) :
+    ∃ final payload, obs = .finite final (.completed (.revert payload)) ∧
+      Failure.HaltObserves halt (.revert payload) ∧ K.recover (Δ := Γ) σ entry = some σ := by
+  cases halt with
+  | diverge => exact absurd rfl finite
+  | _ =>
+    rcases obs with ⟨final, ⟨output | payload⟩ | _⟩ | _ | _
+    · exact False.elim h
+    · exact ⟨final, payload, rfl, h⟩
+    all_goals exact False.elim h
+
+/-- Divergence matches actual byte divergence and nothing else. -/
+theorem exact_diverge_iff (obs : ByteObservation) :
+    Exact K (Δ := Δ) σ entry (.error .diverge) obs ↔ obs = .diverges := by
+  rcases obs with ⟨final, ⟨output | payload⟩ | _⟩ | _ | _
+  · exact ⟨False.elim, fun h => (nomatch h)⟩
+  · exact ⟨fun h => (nomatch h.1), fun h => (nomatch h)⟩
+  · exact ⟨False.elim, fun h => (nomatch h)⟩
+  · exact ⟨fun _ => rfl, fun _ => trivial⟩
+  · exact ⟨False.elim, fun h => (nomatch h)⟩
+
+/-- Source exhaustion matches no observation: it is not divergence. -/
+theorem exact_not_exhausted (obs : ByteObservation) :
+    ¬ Exact K (Δ := Δ) σ entry (.error .exhausted) obs := by
+  rcases obs with ⟨final, ⟨output | payload⟩ | _⟩ | _ | _
+  · exact id
+  · exact fun h => (nomatch h.1)
+  all_goals exact id
+
+/-- No source result matches a byte fault or a refused byte run. -/
+theorem exact_not_fault_or_refused (o : TRes (Solidity.Out C σ.H Δ)) (final : V2.State) :
+    ¬ Exact K σ entry o (.finite final .fault) ∧ ¬ Exact K σ entry o .refused := by
+  rcases o with (_ | _ | _ | _ | _) | out <;> exact ⟨id, id⟩
+
+/-- The draft at one accepted world: the produced bytes have exactly one
+observation, it matches the source result, and it is the only one that does. -/
+theorem statement_exactly_one (draft : Statement K) (P : Solidity.Prog C Γ Δ)
+    (ok : Solidity.Backend.AbiWorld.PublicCompilerTotal.ProgOk [] P)
+    (b L frame height : Nat) (bound : L ≤ Evm.Lmax)
+    (r : Evm.Compiler.Compilation b (Evm.Frag.init Γ) P)
+    (compiled : Evm.Compiler.compile b (Evm.Frag.init Γ) P = some r)
+    (base : Nat → Fin Evm.W) (m : Evm.Machine) (input : r.Input L frame base σ m)
+    (realized : K.Entry r L frame height base σ m entry) :
+    ∃ obs, ObservesBytes (producedBytes K.produce b L frame height (Evm.Frag.init Γ) P r)
+        entry obs ∧ Matches K σ entry L frame height (P.run σ) obs ∧
+      ∀ other, Matches K σ entry L frame height (P.run σ) other → other = obs := by
+  have both := draft C Γ Δ P ok b L frame height bound r compiled base σ m entry input realized
+  obtain ⟨obs, actual, only⟩ := observesBytes_exactly_one
+    (producedBytes K.produce b L frame height (Evm.Frag.init Γ) P r) entry
+  exact ⟨obs, actual, (both obs).mp actual, fun other h => only other ((both other).mpr h)⟩
+
+/-- The draft excludes source exhaustion on its whole domain, and never reports
+a byte fault or refusal there. -/
+theorem statement_not_exhausted (draft : Statement K) (P : Solidity.Prog C Γ Δ)
+    (ok : Solidity.Backend.AbiWorld.PublicCompilerTotal.ProgOk [] P)
+    (b L frame height : Nat) (bound : L ≤ Evm.Lmax)
+    (r : Evm.Compiler.Compilation b (Evm.Frag.init Γ) P)
+    (compiled : Evm.Compiler.compile b (Evm.Frag.init Γ) P = some r)
+    (base : Nat → Fin Evm.W) (m : Evm.Machine) (input : r.Input L frame base σ m)
+    (realized : K.Entry r L frame height base σ m entry) :
+    P.run σ ≠ .error .exhausted := by
+  obtain ⟨obs, _, ⟨_, exact⟩, _⟩ := statement_exactly_one K σ entry draft P ok b L frame
+    height bound r compiled base m input realized
+  intro exhausted
+  rw [exhausted] at exact
+  exact exact_not_exhausted K σ entry obs exact
+
+end Draft
+
+#print axioms exact_success
+#print axioms exact_failure
+#print axioms exact_diverge_iff
+#print axioms exact_not_exhausted
+#print axioms exact_not_fault_or_refused
+#print axioms statement_exactly_one
+#print axioms statement_not_exhausted
 
 end Solidity.Examples.Goals.BytesEndpoint

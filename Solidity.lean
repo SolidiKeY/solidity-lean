@@ -3258,6 +3258,7 @@ import Solidity.Goals
 import Solidity.Goals.AuditData
 import Solidity.Goals.BenchmarkBudgetsMet
 import Solidity.Goals.BenchmarkCorpus
+import Solidity.Goals.BytesEndpoint
 import Solidity.Goals.CallSummarySound
 import Solidity.Goals.CertificateCheckSound
 import Solidity.Goals.CommentsAsCode
