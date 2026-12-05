@@ -384,4 +384,82 @@ theorem decodeV2_frozen {r : Request} {s : SourceProgram}
 
 end Decoders
 
+/-! The composable version leaves environment, binding and checkedness interpretation
+with the parent. Callbacks cannot replace bodies or programs. Declaration selection,
+raw traversal, Source inference and preservation of the original frames remain here.
+Completeness of the context adapters and semantic correspondence belong to composition. -/
+namespace Contextual
+
+abbrev Entry := Source.Ctx × SCtx × List (String × STy)
+
+/-- Executable context readers, with the original call/frame data available. -/
+structure Contexts where
+  entered : Request → CalleeRequest → Option Entry
+  recorded : Request → RecFrame → FunDecl → Option Entry
+
+/-- Read the actual body at the supplied context, including its nested loops. -/
+def body (T : Tables) (R : CallSpellExt.Registry) (entry : Entry)
+    (raw : List RawStmt) : Option SourceProgram := do
+  let (C, k, L) := entry
+  let b ← items T (Calls.expr T R) k raw
+  let ⟨L', d⟩ ← Source.ItemsD.infer C L b
+  pure ⟨C.env, C.rets, C.inModifier, k, Source.tysOf L, Source.tysOf L', d.toR⟩
+
+/-- Entered bodies have no recursion-specific guard on entry mode or metadata. -/
+def entered (T : Tables) (R : CallSpellExt.Registry) (X : Contexts)
+    (r : Request) (c : CalleeRequest) : Option SourceProgram := do
+  body T R (← X.entered r c) r.input.raw
+
+/-- Select the retained declaration in the effective scope, without synthetic flags. -/
+def recorded (T : Tables) (R : CallSpellExt.Registry) (X : Contexts)
+    (r : Request) (rf : RecFrame) : Option SourceProgram := do
+  let d ← Semantics.lookupBy rf.name (r.callee.map (·.scope) |>.getD r.input.scope.funs)
+  body T R (← X.recorded r rf d) d.body
+
+/-- Structural traversal preserves even frames whose reading fails. -/
+def frames (T : Tables) (R : CallSpellExt.Registry) (X : Contexts) (r : Request) :
+    List RecFrame → List (RecFrame × Option SourceProgram)
+  | [] => []
+  | rf :: rest => (rf, recorded T R X r rf) :: frames T R X r rest
+
+def decode (T : Tables) (R : CallSpellExt.Registry) (X : Contexts) (r : Request) :
+    Option SourceProgram × List (RecFrame × Option SourceProgram) :=
+  (match r.callee with
+   | none => caller T (Calls.expr T R) r
+   | some c => entered T R X r c,
+   frames T R X r r.input.scope.recs)
+
+theorem entered_body (T : Tables) (R : CallSpellExt.Registry) (X : Contexts)
+    (r : Request) (c : CalleeRequest) :
+    entered T R X r c = (X.entered r c).bind (fun e => body T R e r.input.raw) := rfl
+
+theorem recorded_body (T : Tables) (R : CallSpellExt.Registry) (X : Contexts)
+    (r : Request) (rf : RecFrame) : recorded T R X r rf =
+    (Semantics.lookupBy rf.name (r.callee.map (·.scope) |>.getD r.input.scope.funs)).bind
+      (fun d => (X.recorded r rf d).bind (fun e => body T R e d.body)) := rfl
+
+theorem frames_cons (T : Tables) (R : CallSpellExt.Registry) (X : Contexts)
+    (r : Request) (rf : RecFrame) (rest : List RecFrame) :
+    frames T R X r (rf :: rest) = (rf, recorded T R X r rf) :: frames T R X r rest := rfl
+
+theorem frames_original (T : Tables) (R : CallSpellExt.Registry) (X : Contexts)
+    (r : Request) (recs : List RecFrame) : (frames T R X r recs).map Prod.fst = recs := by
+  induction recs with
+  | nil => rfl
+  | cons rf rest ih => simp only [frames, List.map_cons, ih]
+
+/-- Frozen successes are preserved independently of both context adapters. -/
+theorem decode_frozen (X : Contexts) {r : Request} {s : SourceProgram}
+    (h : Decode.decode r = some s) : (decode tables1 [] X r).1 = some s := by
+  have hc : Calls.decode tables1 [] r = some s := by
+    rw [Calls.decode_empty, decode_tables1]; exact h
+  have hn : r.callee = none := by
+    have g := WithExpr.decode_guard tables1 _ hc
+    simp only [plain, Bool.and_eq_true, Option.isNone_iff_eq_none] at g
+    exact g.1.1.1
+  simp only [decode, hn]
+  exact caller_frozen hc
+
+end Contextual
+
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
