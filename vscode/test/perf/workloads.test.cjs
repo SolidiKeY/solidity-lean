@@ -342,3 +342,58 @@ test('Inheritance registration refuses either half alone, stale bytes and missin
   }
   publishInheritance(f,f.fragment);discoverWorkloads(f.root,f.perf);
 });
+test('uninvocable literal callers and branch-guarded original uses are refused',async t=>{
+  const f=fixture(t),base=f.text,run='function run() public { scenario(7); }';
+  for(const [from,to,reason] of [
+    [run,'function run() private { scenario(7); }',/externally callable parameterless/],
+    [run,'function run(uint) public { scenario(7); }',/externally callable parameterless/],
+    [run,'constructor() { scenario(7); }',/externally callable parameterless/],
+    [run+' }','} function run(Caller c) { c.scenario(7); }',/externally callable parameterless/],
+    [run+' }','} contract Other is Caller { function run() public { scenario(7); } }',/deployable scenario contract/],
+    ['contract Caller','abstract contract Caller',/deployable scenario contract/]]){
+    assert.ok(base.includes(from));f.text=base.replace(from,to);fs.writeFileSync(f.source,f.text);const r=await record(f);assert.throws(()=>bindWorkload(selection(f,r.row),r.index),reason);
+  }
+  // OZMath.ceilDiv uses its operands only under a branch or a conditional.
+  f.text='pragma solidity ^0.8.34; import "../../perf/fixtures/SolkeyOz/OZMath.sol"; contract Caller is OZMath { function scenario(uint a,uint b) public { ceilDiv(a,b); } function run() public { scenario(4,6); } }';fs.writeFileSync(f.source,f.text);
+  const guarded=await record(f,{originalInput:'Solidity/Examples/Benchmark/SolkeyOz/OZMath.lean',originalName:'ceilDiv',originalContract:'OZMath'});
+  assert.throws(()=>bindWorkload(selection(f,guarded.row),guarded.index),/ignored or guard-only original argument/);
+  // Relative roots resolve to the same authenticated closure.
+  f.text=base;fs.writeFileSync(f.source,f.text);const ok=await record(f);publish(f,[ok.row]);
+  const cwd=process.cwd();try{process.chdir(path.dirname(f.root));const name=path.basename(f.root);assert.equal(discoverWorkloads(name,path.join(name,'vscode/test/perf')).rows.length,1);}finally{process.chdir(cwd);}
+});
+test('unsupported value shapes refuse with the functional prerequisite code',async t=>{
+  const f=fixture(t),base=f.text;
+  for(const [from,to,reason] of [['scenario(uint x)','scenario(uint x, bytes32 y)',/unsupported source type/],['scenario(uint x)','scenario(uint x, address y)',/unsupported address conversion/]]){
+    f.text=base.replace(from,to).replace('scenario(7)',to.includes('bytes32')?'scenario(7, bytes32(0))':'scenario(7, msg.sender)');fs.writeFileSync(f.source,f.text);const r=await record(f);
+    assert.throws(()=>bindWorkload(selection(f,r.row),r.index),e=>reason.test(e.message)&&e.code==='UNMET_FUNCTIONAL_PREREQUISITES');
+  }
+});
+// The catalog keeps rows the v1 contract cannot admit as recorded refusals
+// (H6812). Every published row either binds or refuses for its pinned reason.
+const recordedRefusals={
+  Coin:'Unmet workload prerequisites: unknown ledger state (unsupported ambient account identity or monetary context)',
+  ERC20:'Unmet workload prerequisites: unknown ledger state (unsupported persistent state reference)',
+  EtherWallet:'Unmet workload prerequisites: unknown ledger state (monetary or external account operation transfer)',
+  Mapping:'Unmet workload prerequisites: unknown ledger state (unsupported persistent state reference)',
+  Purchase:'Unmet workload prerequisites: unknown ledger state (unsupported ambient account identity or monetary context)',
+  'SolkeyData/ArrayRemoveByShifting':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
+  'SolkeyData/ArrayRemoveByShiftingOpen':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
+  'SolkeyData/ArrayReplaceFromEnd':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
+  'SolkeyData/IterableMapping':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
+  'SolkeyData/Enum':'unsupported source type',
+  'SolkeyData/NestedMapping':'Address numeric encoding lacks a supported visible address label',
+  'SolkeyGames/SendEther':'unsupported address literal'};
+test('every published row binds or keeps its recorded refusal reason',async t=>{
+  const out=fs.mkdtempSync(path.join(os.tmpdir(),'editor-workload-rows-'));t.after(()=>fs.rmSync(out,{recursive:true,force:true}));
+  const {compileFixture}=await import('../../../scripts/solc-ast.mjs');
+  const d=discoverWorkloads(),refused={};
+  for(const selected of selectWorkloadsFor(d)){
+    const text=fs.readFileSync(selected.sourceFile,'utf8'),name=selected.input.slice('Solidity/Examples/Benchmark/'.length,-'.lean'.length);
+    const compiled=compileFixture({args:['--source',selected.sourceFile,'--out',path.join(out,'row.json'),'--no-wrapper','--project-root',repository],analysisOnly:true,quiet:true});
+    const index=language.index(text,compiled.rawAst,{asts:compiled.rawAsts,files:compiled.project.files,uri:pathToFileURL(selected.sourceFile).href});
+    try{assert.ok(bindWorkload(selected,index).arguments.length,name);}
+    catch(error){assert.equal(error.code,'UNMET_FUNCTIONAL_PREREQUISITES',name+': '+error.message);refused[name]=error.message;}
+  }
+  assert.deepEqual(refused,recordedRefusals);
+});
+function selectWorkloadsFor(d){return d.rows.map(r=>selectWorkloads(d,r.input)[0]);}

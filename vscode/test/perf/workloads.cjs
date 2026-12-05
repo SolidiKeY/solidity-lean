@@ -81,6 +81,7 @@ function checkRow(row,baseline,repository,family){
 // Each fragment: {schemaVersion:1, family, workloads:[record]} at
 // workload-corpus/<family>.json. Empty catalog intentionally grants no leases.
 function discoverWorkloads(repository=path.resolve(__dirname,'../../..'),perf=__dirname){
+  repository=path.resolve(repository);perf=path.resolve(perf);
   const baseline=corpus.loadManifest(perf),provenance=corpus.validate(baseline,repository,perf);
   assert.equal(baseline.inputs.length,153,'all original inputs required');
   const catalog=JSON.parse(fs.readFileSync(regular(perf,'workload-manifest.json'),'utf8'));
@@ -129,29 +130,36 @@ function resolveNode(index,reference,closure){
 // Conservative body-use check: a guard or identity return is not an operation.
 // This is structural source evidence, never proof that the operation executes.
 function meaningfulUse(index,node,fn){
+  // The innermost assignment/return/transfer decides; any enclosing branch or
+  // loop then refuses it, because a conditional use need not be reached.
+  let result=null;
   for(let p=index.parents.get(node);p&&p!==fn;p=index.parents.get(p)){
+    if(['IfStatement','Conditional','WhileStatement','ForStatement','DoWhileStatement','TryStatement'].includes(p.nodeType))return false;
+    if(result!==null)continue;
     if(p.nodeType==='Assignment'){
       let left=p.leftHandSide;while(left?.nodeType==='IndexAccess')left=left.baseExpression;
-      return contains(index,p.rightHandSide,node)&&index.declarations.get(left?.referencedDeclaration)?.stateVariable===true;
+      result=contains(index,p.rightHandSide,node)&&index.declarations.get(left?.referencedDeclaration)?.stateVariable===true;
     }
-    if(p.nodeType==='Return')return p.expression!==node&&['BinaryOperation','UnaryOperation'].includes(p.expression?.nodeType);
-    if(p.nodeType==='FunctionCall')return p.expression?.nodeType==='MemberAccess'&&['transfer','send'].includes(p.expression.memberName)&&p.arguments.some(a=>contains(index,a,node));
-    if(['IfStatement','Conditional','WhileStatement','ForStatement','DoWhileStatement'].includes(p.nodeType))return false;
+    else if(p.nodeType==='Return')result=p.expression!==node&&['BinaryOperation','UnaryOperation'].includes(p.expression?.nodeType);
+    else if(p.nodeType==='FunctionCall')result=p.expression?.nodeType==='MemberAccess'&&['transfer','send'].includes(p.expression.memberName)&&p.arguments.some(a=>contains(index,a,node));
   }
-  return false;
+  return result===true;
 }
+// Unsupported value shapes are prerequisites a family can act on, not harness
+// faults: report them with the same code as the other functional refusals.
+function unmet(ok,message){if(!ok)throw Object.assign(new Error(message),{code:'UNMET_FUNCTIONAL_PREREQUISITES'});}
 function literal(parameter,value){
   const sourceType=parameter.typeDescriptions?.typeString;
   if(sourceType==='address'||sourceType==='address payable'){
-    assert.ok(value?.nodeType==='FunctionCall'&&value.kind==='typeConversion'&&value.arguments?.length===1&&value.typeDescriptions?.typeString===sourceType,'unsupported address conversion');
-    const n=value.arguments[0];assert.ok(n.nodeType==='Literal'&&n.kind==='number'&&!n.subdenomination&&/^(0|[1-9][0-9]*)$/.test(n.value),'unsupported address literal');
+    unmet(value?.nodeType==='FunctionCall'&&value.kind==='typeConversion'&&value.arguments?.length===1&&value.typeDescriptions?.typeString===sourceType,'unsupported address conversion');
+    const n=value.arguments[0];unmet(n.nodeType==='Literal'&&n.kind==='number'&&!n.subdenomination&&/^(0|[1-9][0-9]*)$/.test(n.value),'unsupported address literal');
     assert.ok(BigInt(n.value)<(1n<<160n),'address bound');
     // Existing tree rows display the numeric value without its address encoding
     // label. Compiler binding alone cannot make that presentation truthful.
     throw Object.assign(new Error('Address numeric encoding lacks a supported visible address label'),{code:'UNMET_FUNCTIONAL_PREREQUISITES'});
   }
   if(sourceType==='bool'){assert.ok(value?.nodeType==='Literal'&&value.kind==='bool'&&['true','false'].includes(value.value),'boolean literal required');return {type:'bool',value:value.value==='true'};}
-  const m=/^(u?int)([0-9]+)$/.exec(sourceType??'');assert.ok(m,'unsupported source type');
+  const m=/^(u?int)([0-9]+)$/.exec(sourceType??'');unmet(m,'unsupported source type');
   const bits=Number(m[2]);assert.ok(bits>=8&&bits<=256&&bits%8===0,'integer width');
   let sign=1n,n=value;if(n?.nodeType==='UnaryOperation'&&n.operator==='-'&&m[1]==='int'){sign=-1n;n=n.subExpression;}
   assert.ok(n?.nodeType==='Literal'&&n.kind==='number'&&!n.subdenomination&&/^(0|[1-9][0-9]*)$/.test(n.value),'direct literal binding required');
@@ -248,6 +256,10 @@ function bindWorkload(selection,index){
   assert.ok(!contains(index,fn,call),'recursive scenario binding refused');
   const statement=index.parents.get(call),callerBody=index.parents.get(statement),caller=index.parents.get(callerBody);
   assert.ok(statement?.nodeType==='ExpressionStatement'&&statement.expression===call&&callerBody?.nodeType==='Block'&&caller?.nodeType==='FunctionDefinition'&&caller.body===callerBody&&callerBody.statements.length===1&&!caller.modifiers?.length,'literal binding requires a direct modifier-free caller statement');
+  // A literal caller nobody can invoke binds nothing: require an externally
+  // callable, parameterless function of the scenario's own deployable contract.
+  assert.ok(fn.kind==='function'&&caller.kind==='function'&&['public','external'].includes(caller.visibility)&&!caller.parameters.parameters.length,'literal caller must be an externally callable parameterless function');
+  assert.ok(index.parents.get(caller)===owner&&owner.nodeType==='ContractDefinition'&&owner.contractKind==='contract'&&!owner.abstract,'literal caller must belong to the deployable scenario contract');
   if(caller.stateMutability==='payable')refuseLedger(index,caller,row.input,'payable literal caller');
   if(caller.virtual||caller.overrides)refuseLedger(index,caller,row.input,'unsupported literal caller virtual or override dispatch');
   const params=fn.parameters.parameters;assert.ok(params.length,'literal-bound scenario parameters required');
