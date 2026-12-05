@@ -122,4 +122,49 @@ example (fl : LoopFlags) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
   rw [outside_run, flag_fresh .brk _ sc locals 4 memo rfl]
   rfl
 
+/-- `return true;` in a loop with one return slot: assign the slot, then set `ret5`. -/
+example (n : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((lowerStmt (some [n]) (.ret (some (.bool true)))).run { inLoop := true }).run sc).run
+      (locals, 5)).run memo =
+      .ok (((((RawStmt.block [.assign (.name n) (.bool true), RawStmt.setBool "ret5" true]), [Abrupt.ret]),
+        { ret := some "ret5", inLoop := true }), (locals, 6)), memo) := by
+  rw [ret_value_site [n] (.bool true) [.assign (.name n) (.bool true)] rfl _ rfl, flag_fresh .ret _ sc locals 5 memo rfl]
+  rfl
+
+/-- A `continue` outside every loop is refused. -/
+example (rs : Option (List String)) (sc : ElabScope) (locals : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    ((((lowerStmt rs .cont).run {}).run sc).run (locals, counter)).run memo =
+      .error "`continue` outside a loop" :=
+  cnt_outside rs _ rfl sc locals counter memo
+
+/-- A nested loop whose body refuses from its entry flags refuses with the same error. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] false (throw "body")).run
+      { ret := some "ret1", inLoop := true }).run sc).run (locals, counter)).run memo =
+      .error "body" :=
+  loop_entry spec c [] [] false _ _ sc locals counter memo "body" rfl
+
+/-- Inside a nest, the inner loop keeps the shared return flag and nothing else. -/
+example (b c : Option String) :
+    (entry { brk := b, cnt := c, ret := some "ret1", inLoop := true }).ret = some "ret1" :=
+  (entry_flags _).2.2.2
+
+/-- A `try` with empty clauses in a loop goes through `LowerM.outside`
+    (`hasJump` is a `partial def`, so its result stays a premise). -/
+example (rs : Option (List String)) (e : RawExpr) (g : String)
+    (noJump : (RawStmt.tryCall e g [] [] [] [] none [] []).hasJump = false) :
+    (lowerStmt rs (.tryCall e g [] [] [] [] none [] [])).run { inLoop := true } =
+      (LowerM.outside (do
+        pure (RawStmt.tryCall e g [] [] (← lowerList rs []).1 (← lowerList rs []).1 none
+          (← lowerList rs []).1 (← lowerList rs []).1, ([] : List Abrupt)))).run
+        { inLoop := true } :=
+  try_site rs _ rfl e g [] [] [] [] none [] [] noJump
+
+/-- `lowerLoops` begins from empty flags. -/
+example (ss : List RawStmt) :
+    lowerLoops none ss = (lowerList none ss).run' {} >>= fun r => pure r.1 :=
+  lowerLoops_empty none ss
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
