@@ -4060,6 +4060,7 @@ import Solidity.Source.AssumptionV2.AggregateTraversal
 import Solidity.Source.AssumptionV2.DispatchTraversal
 import Solidity.Source.AssumptionV2.EventApproximation
 import Solidity.Source.AssumptionV2.EventApproximation.Callbacks
+import Solidity.Source.AssumptionV2.EventApproximation.Control
 import Solidity.Source.AssumptionV2.EventApproximation.Expressions
 import Solidity.Source.AssumptionV2.EventApproximation.Runtime
 import Solidity.Source.AssumptionV2.Execution
