@@ -3,7 +3,11 @@ import Solidity.Source.Infer
 import Solidity.Semantics.Run
 import Solidity.Source.Value
 
-/-! A boundary control for rational capture initializer execution. -/
+/-! A counterexample to rational capture initializer execution agreement.
+Source constant conversion succeeds while the actual selected initializer reverts.
+H7430 authorizes counterexample delivery; the original universal execution
+obligation remains unresolved, without an added premise or nested-negation exclusion.
+-/
 namespace Solidity.Examples.Lowering.Total.CaptureRationalExecution
 open Source
 
