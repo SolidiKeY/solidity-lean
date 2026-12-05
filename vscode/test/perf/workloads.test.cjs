@@ -361,3 +361,10 @@ test('uninvocable literal callers and branch-guarded original uses are refused',
   f.text=base;fs.writeFileSync(f.source,f.text);const ok=await record(f);publish(f,[ok.row]);
   const cwd=process.cwd();try{process.chdir(path.dirname(f.root));const name=path.basename(f.root);assert.equal(discoverWorkloads(name,path.join(name,'vscode/test/perf')).rows.length,1);}finally{process.chdir(cwd);}
 });
+test('unsupported value shapes refuse with the functional prerequisite code',async t=>{
+  const f=fixture(t),base=f.text;
+  for(const [from,to,reason] of [['scenario(uint x)','scenario(uint x, bytes32 y)',/unsupported source type/],['scenario(uint x)','scenario(uint x, address y)',/unsupported address conversion/]]){
+    f.text=base.replace(from,to).replace('scenario(7)',to.includes('bytes32')?'scenario(7, bytes32(0))':'scenario(7, msg.sender)');fs.writeFileSync(f.source,f.text);const r=await record(f);
+    assert.throws(()=>bindWorkload(selection(f,r.row),r.index),e=>reason.test(e.message)&&e.code==='UNMET_FUNCTIONAL_PREREQUISITES');
+  }
+});

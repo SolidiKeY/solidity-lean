@@ -145,18 +145,21 @@ function meaningfulUse(index,node,fn){
   }
   return result===true;
 }
+// Unsupported value shapes are prerequisites a family can act on, not harness
+// faults: report them with the same code as the other functional refusals.
+function unmet(ok,message){if(!ok)throw Object.assign(new Error(message),{code:'UNMET_FUNCTIONAL_PREREQUISITES'});}
 function literal(parameter,value){
   const sourceType=parameter.typeDescriptions?.typeString;
   if(sourceType==='address'||sourceType==='address payable'){
-    assert.ok(value?.nodeType==='FunctionCall'&&value.kind==='typeConversion'&&value.arguments?.length===1&&value.typeDescriptions?.typeString===sourceType,'unsupported address conversion');
-    const n=value.arguments[0];assert.ok(n.nodeType==='Literal'&&n.kind==='number'&&!n.subdenomination&&/^(0|[1-9][0-9]*)$/.test(n.value),'unsupported address literal');
+    unmet(value?.nodeType==='FunctionCall'&&value.kind==='typeConversion'&&value.arguments?.length===1&&value.typeDescriptions?.typeString===sourceType,'unsupported address conversion');
+    const n=value.arguments[0];unmet(n.nodeType==='Literal'&&n.kind==='number'&&!n.subdenomination&&/^(0|[1-9][0-9]*)$/.test(n.value),'unsupported address literal');
     assert.ok(BigInt(n.value)<(1n<<160n),'address bound');
     // Existing tree rows display the numeric value without its address encoding
     // label. Compiler binding alone cannot make that presentation truthful.
     throw Object.assign(new Error('Address numeric encoding lacks a supported visible address label'),{code:'UNMET_FUNCTIONAL_PREREQUISITES'});
   }
   if(sourceType==='bool'){assert.ok(value?.nodeType==='Literal'&&value.kind==='bool'&&['true','false'].includes(value.value),'boolean literal required');return {type:'bool',value:value.value==='true'};}
-  const m=/^(u?int)([0-9]+)$/.exec(sourceType??'');assert.ok(m,'unsupported source type');
+  const m=/^(u?int)([0-9]+)$/.exec(sourceType??'');unmet(m,'unsupported source type');
   const bits=Number(m[2]);assert.ok(bits>=8&&bits<=256&&bits%8===0,'integer width');
   let sign=1n,n=value;if(n?.nodeType==='UnaryOperation'&&n.operator==='-'&&m[1]==='int'){sign=-1n;n=n.subExpression;}
   assert.ok(n?.nodeType==='Literal'&&n.kind==='number'&&!n.subdenomination&&/^(0|[1-9][0-9]*)$/.test(n.value),'direct literal binding required');
