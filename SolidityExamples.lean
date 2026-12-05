@@ -3,6 +3,7 @@
 import Solidity.Examples.AliasConstraints
 import Solidity.Examples.AuditData.RegenerationSound
 import Solidity.Examples.AutoComplete
+import Solidity.Examples.Backend.BytesEndpointConsumer
 import Solidity.Examples.Backend.BytesFullMachine.DenseLocals
 import Solidity.Examples.Backend.BytesFullMachine.FixedLayout
 import Solidity.Examples.Backend.BytesFullMachine.Intrinsic
@@ -304,6 +305,7 @@ import Solidity.Examples.ElabTotal.HoistBasicCongruence
 import Solidity.Examples.ElabTotal.HoistBranchCongruence
 import Solidity.Examples.ElabTotal.HoistCongruence
 import Solidity.Examples.ElabTotal.HoistDecodeConditional
+import Solidity.Examples.ElabTotal.HoistEncodeConditional
 import Solidity.Examples.ElabTotal.HoistEncodeCongruence
 import Solidity.Examples.ElabTotal.HoistEncodePackedConditional
 import Solidity.Examples.ElabTotal.HoistHashConditional
@@ -429,6 +431,7 @@ import Solidity.Examples.LinearDecision
 import Solidity.Examples.Lowering.Sim.AssociationV2
 import Solidity.Examples.Lowering.Sim.AssociationV2.Occurrence
 import Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
+import Solidity.Examples.Lowering.Sim.AssociationV2.Recursive
 import Solidity.Examples.Lowering.Sim.Cases
 import Solidity.Examples.Lowering.Sim.CasesV2
 import Solidity.Examples.Lowering.Sim.Coverage
@@ -466,6 +469,7 @@ import Solidity.Examples.Lowering.Total.EnumUseDecode
 import Solidity.Examples.Lowering.Total.ExecutionObservation
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagPipelineReceipt
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagStaticErasure
+import Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
 import Solidity.Examples.Lowering.Total.FullDomain
 import Solidity.Examples.Lowering.Total.FunctionTypeDecode
 import Solidity.Examples.Lowering.Total.FunctionTypeFuelLaws
@@ -479,6 +483,7 @@ import Solidity.Examples.Lowering.Total.ObservationRefinement
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopCounterExamples
+import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
 import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Examples.Lowering.Total.PrefixProjection
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
@@ -495,6 +500,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulContext
 import Solidity.Examples.Lowering.Total.SuccessfulExpr
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Assign
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Rational
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.RegisteredCalls
@@ -612,11 +618,14 @@ import Solidity.Examples.SolkeyOpen.SolcTypes
 import Solidity.Examples.Source.AggregateTraversal
 import Solidity.Examples.Source.AssumptionV2EventApproximation
 import Solidity.Examples.Source.AssumptionV2EventCallbacks
+import Solidity.Examples.Source.AssumptionV2EventExpressions
+import Solidity.Examples.Source.AssumptionV2EventRuntime
 import Solidity.Examples.Source.DispatchTraversal
 import Solidity.Examples.Source.DispatchTraversal.CalldataSpecial
 import Solidity.Examples.Source.DispatchTraversal.EmptySpecial
 import Solidity.Examples.Source.DispatchTraversal.Getter
 import Solidity.Examples.Source.DispatchTraversal.NamedAdmission
+import Solidity.Examples.Source.DispatchTraversal.NamedSelectedChild
 import Solidity.Examples.Source.ExpressionTraversal
 import Solidity.Examples.Source.LoopTraversal
 import Solidity.Examples.Source.ModifierTraversal
@@ -625,6 +634,7 @@ import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
+import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
 import Solidity.Examples.Summaries.CallChain
 import Solidity.Examples.Summaries.Library
