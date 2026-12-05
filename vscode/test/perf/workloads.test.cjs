@@ -280,7 +280,7 @@ test('compiler-derived owner-state refusal uses types, inheritance and ambient c
 
 // These tests require the retained family checkpoint and catalog to be composed.
 // A catalog-only checkout must fail, rather than silently skip admission checks.
-const inheritanceHash='278bbd4af1cefa94ea7f79f7f53cf3008aed4386fab226a0590241ef96f09e09';
+const inheritanceHash='bcb290c0893e0713de68870983a6eaa517b1410432d20c80fe6672de743654a8';
 function inheritanceFixture(t){
   const f=fixture(t);fs.rmSync(path.dirname(f.source),{recursive:true});
   fs.cpSync(path.join(repository,'vscode/test/editor-workloads'),path.join(f.root,'vscode/test/editor-workloads'),{recursive:true});
