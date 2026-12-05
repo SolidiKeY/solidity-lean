@@ -277,3 +277,68 @@ test('compiler-derived owner-state refusal uses types, inheritance and ambient c
   for(const source of cases){f.text=base+source;fs.writeFileSync(f.source,f.text);const r=await record(f);const target=r.index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='op');assert.throws(()=>assertLedgerIndependent(r.index,target,'compiler-derived state control'),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&/persistent|account identity/.test(e.missing[0].detail));}
   f.text=base+' contract ScalarParent { uint inheritedCount; } contract Effect is ScalarParent { int signedCount; bool flag; uint stored; function op(uint x) public { stored=x; } }';fs.writeFileSync(f.source,f.text);const r=await record(f);assertLedgerIndependent(r.index,r.index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='op'),'compiler-derived scalar positive control');
 });
+
+// These tests require the retained family checkpoint and catalog to be composed.
+// A catalog-only checkout must fail, rather than silently skip admission checks.
+const inheritanceHash='bcb290c0893e0713de68870983a6eaa517b1410432d20c80fe6672de743654a8';
+function inheritanceFixture(t){
+  const f=fixture(t);fs.rmSync(path.dirname(f.source),{recursive:true});
+  fs.cpSync(path.join(repository,'vscode/test/editor-workloads'),path.join(f.root,'vscode/test/editor-workloads'),{recursive:true});
+  f.fragmentFile=path.join(f.perf,'workload-corpus/Inheritance.json');
+  f.catalogFile=path.join(f.perf,'workload-manifest.json');
+  f.fragment=JSON.parse(fs.readFileSync(f.fragmentFile));
+  return f;
+}
+function publishInheritance(f,fragment){
+  const bytes=JSON.stringify(fragment);fs.writeFileSync(f.fragmentFile,bytes);
+  const catalog=JSON.parse(fs.readFileSync(f.catalogFile));catalog.fragments.find(r=>r.family==='Inheritance').sha256=sha256(bytes);
+  fs.writeFileSync(f.catalogFile,JSON.stringify(catalog));
+}
+test('retained Inheritance records bind exact compiler operations and parameter dataflow',async t=>{
+  const f=inheritanceFixture(t),d=discoverWorkloads(f.root,f.perf);
+  assert.deepEqual(d.catalog.fragments.find(r=>r.family==='Inheritance'),{family:'Inheritance',path:'workload-corpus/Inheritance.json',sha256:inheritanceHash});
+  assert.equal(sha256(fs.readFileSync(f.fragmentFile)),inheritanceHash);
+  assert.equal(d.baseline.inputs.length,153);
+  assert.deepEqual(f.fragment.workloads.map(r=>r.input),['ConstructorArgs','UsingFor'].map(n=>'Solidity/Examples/Benchmark/Inheritance/'+n+'.lean'));
+  const {compileFixture}=await import('../../../scripts/solc-ast.mjs');
+  for(const [i,row] of f.fragment.workloads.entries()){
+    const name=i===0?'ConstructorArgs':'UsingFor',signature=i===0?'BaseBase_constructor(uint256)':'D_double(uint256)';
+    const source=path.join(f.root,'vscode/test/editor-workloads',row.workload.source.path),text=fs.readFileSync(source,'utf8');
+    assert.deepEqual(row.sources.map(s=>s.source),[{root:'baseline',path:'fixtures/Inheritance/'+name+'.sol'},{root:'workload',path:'Inheritance/'+name+'Caller.sol'}]);
+    assert.equal(row.scenario.signature,'scenario(uint256)');assert.equal(row.originalCalleeRefs.length,1);
+    const link=row.originalCalleeRefs[0];assert.equal(link.signature,signature);assert.equal(link.contract,i===0?'Derived':'C');
+    assert.deepEqual([row.scenario.definition.id,row.scenario.call.id,link.call.id,link.definition.id,link.scenarioParameter.id],[14,19,11,37,6]);
+    assert.equal(link.definition.src,i===0?'344:62:1':'321:71:1');
+    const compiled=compileFixture({args:['--source',source,'--out',path.join(f.root,name+'.json'),'--no-wrapper','--project-root',f.root],analysisOnly:true,quiet:true});
+    const index=language.index(text,compiled.rawAst,{asts:compiled.rawAsts,files:compiled.project.files,uri:pathToFileURL(source).href});
+    const bound=bindWorkload(selectWorkloads(d,row.input)[0],index);
+    assert.equal(bound.arguments[0].value,'7');assert.equal(bound.arguments[0].sourceName,'value');
+    // Rehashing an edited fragment cannot authorize stale compiler identities/spans.
+    for(const mutate of [r=>r.originalCalleeRefs[0].definition.id++,r=>r.originalCalleeRefs[0].definition.src='0:1:1']){
+      const changed=structuredClone(f.fragment);mutate(changed.workloads[i]);publishInheritance(f,changed);
+      assert.throws(()=>bindWorkload(selectWorkloads(discoverWorkloads(f.root,f.perf),row.input)[0],index));
+    }
+    // A real, hash-valid but uncompiled dependency is still a closure substitution.
+    const changed=structuredClone(f.fragment),extra=d.baseline.inputs.find(r=>r.fixture==='fixtures/SimpleStorage.sol');
+    changed.workloads[i].sources.push({source:{root:'baseline',path:extra.fixture},sha256:extra.fixtureSha256,role:'unchanged-baseline'});
+    publishInheritance(f,changed);
+    assert.throws(()=>bindWorkload(selectWorkloads(discoverWorkloads(f.root,f.perf),row.input)[0],index),/compiler closure substitution/);
+    publishInheritance(f,f.fragment);
+  }
+});
+test('Inheritance registration refuses either half alone, stale bytes and missing declared imports',t=>{
+  const f=inheritanceFixture(t);discoverWorkloads(f.root,f.perf);
+  const family=path.join(f.root,'vscode/test/editor-workloads/Inheritance');
+  fs.renameSync(family,family+'-held');
+  assert.throws(()=>discoverWorkloads(f.root,f.perf));fs.renameSync(family+'-held',family);
+  const catalog=fs.readFileSync(f.catalogFile),without=JSON.parse(catalog);
+  without.fragments=without.fragments.filter(r=>r.family!=='Inheritance');fs.writeFileSync(f.catalogFile,JSON.stringify(without));
+  assert.throws(()=>discoverWorkloads(f.root,f.perf),/undeclared workload sources/);fs.writeFileSync(f.catalogFile,catalog);
+  const bytes=fs.readFileSync(f.fragmentFile);fs.appendFileSync(f.fragmentFile,' ');
+  assert.throws(()=>discoverWorkloads(f.root,f.perf),/fragment hash/);fs.writeFileSync(f.fragmentFile,bytes);
+  for(const row of f.fragment.workloads){
+    const changed=structuredClone(f.fragment);changed.workloads.find(r=>r.input===row.input).sources.shift();publishInheritance(f,changed);
+    assert.throws(()=>discoverWorkloads(f.root,f.perf),/undeclared import/);
+  }
+  publishInheritance(f,f.fragment);discoverWorkloads(f.root,f.perf);
+});
