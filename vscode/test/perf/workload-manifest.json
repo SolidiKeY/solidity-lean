@@ -3,6 +3,11 @@
   "corpusRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
   "fragments": [
     {
+      "family": "Inheritance",
+      "path": "workload-corpus/Inheritance.json",
+      "sha256": "bcb290c0893e0713de68870983a6eaa517b1410432d20c80fe6672de743654a8"
+    },
+    {
       "family": "Root",
       "path": "workload-corpus/Root.json",
       "sha256": "027105463fe4778d761acf97e164955fa16c6a6a12e60a71097411fb7ce7b459"
@@ -11,6 +16,16 @@
       "family": "SolcVerify",
       "path": "workload-corpus/SolcVerify.json",
       "sha256": "21b2443f5c18a840c43db14070f271fc2842a4f045822909cb191d7a1a8ec3a1"
+    },
+    {
+      "family": "SolkeyData",
+      "path": "workload-corpus/SolkeyData.json",
+      "sha256": "dfc871ba26a03cbd57b9f4a66e654d6ac1ff6ccab9480c762b5df3ed62325bb0"
+    },
+    {
+      "family": "SolkeyGames",
+      "path": "workload-corpus/SolkeyGames.json",
+      "sha256": "b51834f391490b55ed1b564102457a9dcc9b5bebaa1b858fac33e602fbd5c907"
     },
     {
       "family": "SolkeyMisc",
