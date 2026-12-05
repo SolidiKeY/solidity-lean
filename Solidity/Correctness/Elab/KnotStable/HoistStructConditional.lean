@@ -1,18 +1,15 @@
 import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
 import Solidity.Correctness.Elab.CallBodyCut
 
-/-! Conditional cut agreement for the struct-constructor literal arm of
-`hoistWith`. The measure, knot and cutoff stay arbitrary; neither `Stable`,
-the entry equality nor blanket callback agreement is assumed. -/
+/-! Conditional cut agreement for the struct-constructor literal arm of `hoistWith`, for an
+arbitrary measure, knot and cutoff; no `Stable` or blanket callback agreement is assumed. -/
 namespace Solidity.ElabAgree.HoistStructConditional
 open Semantics HoistEncodeConditional
 
 variable (C : Contract) [FreshNames]
 
-/-- The tests `hoistWith` makes on `f(args)` before its struct literal arm,
-at the reader scope `sc`. `special` excludes the seven reserved `#` names
-outright (production diverts most only at particular argument shapes; none
-names a struct); the other fields are spelled as production spells them. -/
+/-- The tests `hoistWith` makes on `f(args)` before its struct literal arm, as
+production spells them; `special` excludes the reserved `#` names outright. -/
 structure Arm (sc : ElabScope) (f : String) (args : List RawExpr) : Prop where
   special : f ∉ ["#bytesIndex", "#sliceIndex", "#sliceAt", "#sliceLength", "#sliceDecode",
     "#sliceCopy", "#array"]
@@ -31,17 +28,30 @@ structure Arm (sc : ElabScope) (f : String) (args : List RawExpr) : Prop where
   nonFunction : sc.funs.all (·.1 != f) = true
   fields : (C.structFields f).isEmpty = false
 
+/-- The capture base of a member: `se` for a value, `mv` for a reference. -/
+def captureBase : Ty → String
+  | .prim _ => "se"
+  | .ref _ => "mv"
+
+/-- The declaration a member's capture requests, at its actual `rawTyW` type. -/
+def captureDecl (structName : Name) (member : (Name × Ty) × RawExpr) (y : String) : RawStmt :=
+  match member.1.2 with
+  | .prim _ => .decl (rawTyW (structWidths structName) member.1.2 member.1.1) y (some member.2)
+  | .ref _ => .declMemory (rawTyW (structWidths structName) member.1.2 member.1.1) y (some member.2)
+
+/-- The final list: the struct's allocation, then one assignment per member. -/
+def finalStmts (f : String) (values : List RawExpr) (x : String) : List RawStmt :=
+  .declMemory (.named f) x none ::
+    ((C.structFields f).zip values).map fun member =>
+      .assign (.field (.name x) member.1.1) member.2
+
 /-- One member under `binaryLeftToRight`: a fresh `se` (value) or `mv`
 (reference) capture, declared at the member's `rawTyW` type by the callback. -/
 def fieldCapture (elabStmtsP : List RawStmt → ElabM (SProg C)) (structName : Name)
     (member : (Name × Ty) × RawExpr) (r : MProd (SProg C) (List RawExpr)) :
     ElabM (ForInStep (MProd (SProg C) (List RawExpr))) := do
-  let y := toString (← freshCapture (match member.1.2 with | .prim _ => "se" | .ref _ => "mv"))
-  let rawType := rawTyW (structWidths structName) member.1.2 member.1.1
-  let declaration := match member.1.2 with
-    | .prim _ => RawStmt.decl rawType y (some member.2)
-    | .ref _ => RawStmt.declMemory rawType y (some member.2)
-  let Q ← elabStmtsP [declaration]
+  let y := toString (← freshCapture (captureBase member.1.2))
+  let Q ← elabStmtsP [captureDecl structName member y]
   pure (.yield ⟨r.1 ++ Q, r.2 ++ [.name y]⟩)
 
 /-- The arm over an arbitrary statement callback, in production's order.
@@ -58,8 +68,7 @@ def structLiteral (elabStmtsP : List RawStmt → ElabM (SProg C)) (f : String)
       pure (r.1, r.2)
     else pure ([], args)
   let x := toString (← freshCapture "mv")
-  let Q ← elabStmtsP (.declMemory (.named f) x none ::
-    (flds.zip args).map fun member => .assign (.field (.name x) member.1.1) member.2)
+  let Q ← elabStmtsP (finalStmts C f args x)
   return (P ++ Q, .name x)
 
 private def SameAt {β : Type} (sc : ElabScope) (x y : ElabM β) : Prop := x sc = y sc
@@ -97,23 +106,6 @@ theorem hoistWith_structLiteral (rc : ElabRec C) (sc : ElabScope) (f : String)
 
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
-
-/-- The capture base of a member: `se` for a value, `mv` for a reference. -/
-def captureBase : Ty → String
-  | .prim _ => "se"
-  | .ref _ => "mv"
-
-/-- The declaration a member's capture requests, at its actual `rawTyW` type. -/
-def captureDecl (structName : Name) (member : (Name × Ty) × RawExpr) (y : String) : RawStmt :=
-  match member.1.2 with
-  | .prim _ => .decl (rawTyW (structWidths structName) member.1.2 member.1.1) y (some member.2)
-  | .ref _ => .declMemory (rawTyW (structWidths structName) member.1.2 member.1.1) y (some member.2)
-
-/-- The final list: the struct's allocation, then one assignment per member. -/
-def finalStmts (f : String) (values : List RawExpr) (x : String) : List RawStmt :=
-  .declMemory (.named f) x none ::
-    ((C.structFields f).zip values).map fun member =>
-      .assign (.field (.name x) member.1.1) member.2
 
 /-- Strict decreases of the final list, run after the fresh `mv` capture
 taken at the state `st`; a statement counts only once its predecessors succeed. -/
@@ -153,27 +145,6 @@ def Below (μ : ElabV2.Call → ElabScope → α) (level : α)
         ((C.structFields f).zip args) [] st memo) ∧
     (C.evalOrder.binaryLeftToRight = false → FinalBelow C μ level k sc f args st memo)
 
-omit [DecidableRel (WellFoundedRelation.rel (α := α))] in
-/-- Where every statement entry decreases at `sc`, the arm's reached
-entries do: `Below` asks nothing beyond the statements it names. -/
-theorem Below.of_stmt_decreases (μ : ElabV2.Call → ElabScope → α) (level : α)
-    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (sc : ElabScope) (f : String)
-    (args : List RawExpr) (st : ECtx × Nat) (memo : CallMemo)
-    (decreases : ∀ s, WellFoundedRelation.rel (μ (.stmt s) sc) level) :
-    Below C μ level k sc f args st memo := by
-  have stmts (ss : List RawStmt) : ∀ st memo, StmtsBelow μ level k sc ss st memo := by
-    induction ss with
-    | nil => exact fun _ _ => trivial
-    | cons s ss ih => exact fun _ _ => ⟨decreases s, fun _ st' memo' _ => ih st' memo'⟩
-  have fields (structName : Name) (members : List ((Name × Ty) × RawExpr)) :
-      ∀ values st memo, FieldsBelow C μ level k sc structName (FinalBelow C μ level k sc f)
-        members values st memo := by
-    induction members with
-    | nil => exact fun _ _ _ => stmts _ _ _
-    | cons member rest ih =>
-      exact fun _ _ _ => ⟨decreases _, fun _ st' memo' _ => ih _ st' memo'⟩
-  exact fun _ => ⟨fun _ structName _ => fields structName _ _ _ _, fun _ => stmts _ _ _⟩
-
 omit [FreshNames] in
 private theorem run_bind_congr {β γ : Type} (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (x y : ElabM β) (F G : β → ElabM γ) (hx : x sc st memo = y sc st memo)
@@ -185,9 +156,7 @@ private theorem run_bind_congr {β γ : Type} (sc : ElabScope) (st : ECtx × Nat
   rw [hx]
   cases hr : y sc st memo with
   | error err => rfl
-  | ok v =>
-    rcases v with ⟨⟨a, st'⟩, memo'⟩
-    exact hF a st' memo' hr
+  | ok v => exact hF v.1.1 v.1.2 v.2 hr
 
 omit [FreshNames] in
 private theorem run_bind_inv {β γ : Type} (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
@@ -197,10 +166,7 @@ private theorem run_bind_inv {β γ : Type} (sc : ElabScope) (st : ECtx × Nat) 
   change (do let ((a, s), n) ← x sc st memo; F a sc s n) = _ at h
   cases hr : x sc st memo with
   | error err => rw [hr] at h; cases h
-  | ok w =>
-    rcases w with ⟨⟨a, st'⟩, memo'⟩
-    rw [hr] at h
-    exact ⟨a, st', memo', rfl, h⟩
+  | ok w => rw [hr] at h; exact ⟨w.1.1, w.1.2, w.2, rfl, h⟩
 
 omit [FreshNames] in
 private theorem run_throw {β γ : Type} (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
@@ -226,11 +192,7 @@ private theorem forIn_run_congr {β σ : Type} (sc : ElabScope)
       ∀ r' st' memo', forIn l r body₂ sc st memo = .ok ((r', st'), memo') →
         Inv [] r' st' memo' := by
   induction l generalizing r st memo with
-  | nil =>
-    refine ⟨rfl, ?_⟩
-    intro r' st' memo' hr
-    cases hr
-    exact h
+  | nil => exact ⟨rfl, fun _ _ _ hr => by cases hr; exact h⟩
   | cons x rest ih =>
     obtain ⟨heq, hnext⟩ := step x rest r st memo h
     simp only [List.forIn_cons]
@@ -240,17 +202,9 @@ private theorem forIn_run_congr {β σ : Type} (sc : ElabScope)
       obtain ⟨r', rfl, hinv⟩ := hnext out st' memo' hr
       exact (ih r' st' memo' hinv).1
     · intro r' st'' memo'' hr
-      change (do let ((a, s), n) ← body₂ x r sc st memo
-                 (match a with
-                   | .done b => pure b
-                   | .yield b => forIn rest b body₂ : ElabM σ) sc s n) = _ at hr
-      cases hb : body₂ x r sc st memo with
-      | error err => rw [hb] at hr; cases hr
-      | ok v =>
-        rcases v with ⟨⟨out, st'⟩, memo'⟩
-        rw [hb] at hr
-        obtain ⟨r₁, rfl, hinv⟩ := hnext out st' memo' hb
-        exact (ih r₁ st' memo' hinv).2 r' st'' memo'' hr
+      obtain ⟨out, st', memo', hb, hr⟩ := run_bind_inv _ _ _ _ _ _ hr
+      obtain ⟨r₁, rfl, hinv⟩ := hnext out st' memo' hb
+      exact (ih r₁ st' memo' hinv).2 r' st'' memo'' hr
 
 /-- One member capture: the declaration callback agrees over the cut once
 its entry decreases, and a successful capture hands the next member the
@@ -332,39 +286,6 @@ theorem structLiteral_cut_run (μ : ElabV2.Call → ElabScope → α) (level : �
       exact final [] args st memo (legacy (Bool.not_eq_true _ ▸ hltr))
   · simp only [hlen, Bool.false_eq_true, ↓reduceIte]
     rw [run_throw, run_throw]
-
-/-- A member-count mismatch refuses before any fresh name or callback, with
-production's message, whatever the callback. -/
-theorem structLiteral_memberCount_refusal (elabStmtsP : List RawStmt → ElabM (SProg C))
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (f : String) (args : List RawExpr)
-    (mismatch : ((C.structFields f).length == args.length) = false) :
-    structLiteral C elabStmtsP f args sc st memo =
-      .error s!"{f} has {(C.structFields f).length} members, not {args.length}" := by
-  unfold structLiteral
-  simp only [mismatch, Bool.false_eq_true, ↓reduceIte]
-  exact run_throw sc st memo _ _
-
-/-- Under `binaryLeftToRight`, a name without a struct declaration refuses
-before any fresh name or callback. Inside the arm this has no run
-(`structName_of_fields`); it is the operational form's own refusal. -/
-theorem structLiteral_structName_refusal (elabStmtsP : List RawStmt → ElabM (SProg C))
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (f : String) (args : List RawExpr)
-    (count : ((C.structFields f).length == args.length) = true)
-    (ordered : C.evalOrder.binaryLeftToRight = true) (undeclared : C.structName? f = none) :
-    structLiteral C elabStmtsP f args sc st memo = .error s!"{f}: a struct declaration" := by
-  unfold structLiteral
-  simp only [count, ordered, undeclared, ↓reduceIte, pure_bind]
-  exact run_throw sc st memo _ _
-
-omit [FreshNames] in
-/-- A name with members names a struct, so inside the arm (`Arm.fields`)
-the `structName?` refusal has no run. -/
-theorem structName_of_fields (f : String) (fields : (C.structFields f).isEmpty = false) :
-    ∃ structName, C.structName? f = some structName := by
-  unfold Contract.structFields at fields
-  cases h : C.structName? f with
-  | none => rw [h] at fields; cases fields
-  | some structName => exact ⟨structName, rfl⟩
 
 /-- The `.hoist` entry of the knot's functional at a struct literal is the
 arm over the knot's own statement entry. -/
