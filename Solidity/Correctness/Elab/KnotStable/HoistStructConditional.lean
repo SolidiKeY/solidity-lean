@@ -9,8 +9,10 @@ open Semantics HoistEncodeConditional
 
 variable (C : Contract) [FreshNames]
 
-/-- The tests `hoistWith` makes on a folded `f(args)` before its struct
-literal arm, each as production spells it, at the reader scope `sc`. -/
+/-- The tests `hoistWith` makes on `f(args)` before its struct literal arm,
+at the reader scope `sc`. `special` excludes the seven reserved `#` names
+outright (production diverts most only at particular argument shapes; none
+names a struct); the other fields are spelled as production spells them. -/
 structure Arm (sc : ElabScope) (f : String) (args : List RawExpr) : Prop where
   special : f ∉ ["#bytesIndex", "#sliceIndex", "#sliceAt", "#sliceLength", "#sliceDecode",
     "#sliceCopy", "#array"]
@@ -343,7 +345,8 @@ theorem structLiteral_memberCount_refusal (elabStmtsP : List RawStmt → ElabM (
   exact run_throw sc st memo _ _
 
 /-- Under `binaryLeftToRight`, a name without a struct declaration refuses
-before any fresh name or callback. -/
+before any fresh name or callback. Inside the arm this has no run
+(`structName_of_fields`); it is the operational form's own refusal. -/
 theorem structLiteral_structName_refusal (elabStmtsP : List RawStmt → ElabM (SProg C))
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (f : String) (args : List RawExpr)
     (count : ((C.structFields f).length == args.length) = true)

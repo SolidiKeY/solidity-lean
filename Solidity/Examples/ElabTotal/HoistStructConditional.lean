@@ -54,7 +54,7 @@ include arm members
 /-- Source order: the value member is captured as `se`, the reference
 member as `mv` at the counter the first capture returned, each declared at
 its `rawTyW` type; then the struct's `mv` and one assignment per member,
-of the captured names. Exactly these five decreases are needed, and the
+of the captured names. These five decreases suffice, and the
 complete program, result name, state and memo survive the cut. -/
 example (ordered : C.evalOrder.binaryLeftToRight = true)
     (named : C.structName? f = some structName)
@@ -141,6 +141,23 @@ example (legacy : C.evalOrder.binaryLeftToRight = false)
       exact ⟨first_lt, fun Q s m h₄ => by
         obtain ⟨⟨rfl, rfl⟩, rfl⟩ := Except.ok.inj (first.symm.trans h₄)
         exact ⟨second_lt, fun _ _ _ _ => trivial⟩⟩⟩
+
+/-- A failing allocation keeps its own error: neither member assignment is
+reached, so neither is asked to decrease. -/
+example (legacy : C.evalOrder.binaryLeftToRight = false)
+    (allocation : k (.stmt (.declMemory (.named f) (toString (Var.fresh "mv" st.2)) none))
+      sc (st.1, st.2 + 1) memo = .error "allocation failed")
+    (allocation_lt : WellFoundedRelation.rel (μ (.stmt (.declMemory (.named f)
+      (toString (Var.fresh "mv" st.2)) none)) sc) level) :
+    knotF C (ElabV2.cut μ level k) (.hoist (.call f [a, b])) sc st memo =
+      .error "allocation failed" := by
+  rw [knotF_structLiteral_cut_run C μ level k sc st memo f [a, b] arm]
+  · rw [knotF_structLiteral C k sc f [a, b] arm]
+    struct_run [members, legacy, allocation]
+  · intro _
+    refine ⟨fun h => absurd legacy (by simp [h]), fun _ => ?_⟩
+    show HoistEncodeConditional.StmtsBelow μ level k sc (finalStmts C f _ _) _ _
+    exact ⟨allocation_lt, fun Q s m h₃ => by cases allocation.symm.trans h₃⟩
 
 /-- A failing reference member keeps its own error and stops the arm: the
 value capture's returned state reaches it, and neither the allocation nor an
