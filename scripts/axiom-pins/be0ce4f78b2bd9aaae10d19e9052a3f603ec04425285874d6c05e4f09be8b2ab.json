@@ -1,0 +1,37 @@
+{
+ "Solidity/Examples/Source/AssumptionV2EventSuccessor.lean:Solidity.Examples.Source.AssumptionV2EventSuccessor.assembled_send": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventSuccessor.lean:Solidity.Examples.Source.AssumptionV2EventSuccessor.assembled_step": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventSuccessor.lean:Solidity.Examples.Source.AssumptionV2EventSuccessor.landed_dispatch": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventSuccessor.lean:Solidity.Examples.Source.AssumptionV2EventSuccessor.landed_expression": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventSuccessor.lean:Solidity.Examples.Source.AssumptionV2EventSuccessor.send_runs": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventSuccessor.lean:Solidity.Source.AssumptionV2.EventSuccessor.family_step": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Source/AssumptionV2EventSuccessor.lean:Solidity.Source.AssumptionV2.EventSuccessor.successor": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
