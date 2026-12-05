@@ -247,4 +247,26 @@ example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (mem
     · rw [ret_site [] _ rfl, flag_fresh .ret _ sc locals 5 memo rfl]
       rfl
 
+/-- `while (c) { return; }` nested in a loop of the same function that already holds
+    `ret1` and `brk0`: the inner return reuses `ret1` (no counter advance), guards the
+    inner condition, propagates `[ret]`, and the outer flags come back unchanged. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] false (lowerStmt (some []) (.ret none) >>=
+      fun (s, ab) => pure ([s], ab))).run
+        { brk := some "brk0", ret := some "ret1", inLoop := true }).run sc).run
+        (locals, counter)).run memo =
+      .ok ((((RawStmt.loop (exitSpec spec ["ret1"] false)
+            (.binop .and (.unop .not (.name "ret1")) c)
+            [RawStmt.block [RawStmt.setBool "ret1" true]], [Abrupt.ret]),
+        { brk := some "brk0", ret := some "ret1", inLoop := true }), (locals, counter)), memo) := by
+  rw [loop_exit_return_nested spec c [] _ _ rfl sc locals counter memo
+    [RawStmt.block [RawStmt.setBool "ret1" true]] "ret1" true (locals, counter) memo]
+  · rfl
+  · rw [run_bind_ok _ _ _ _ sc _ _ memo memo
+      (RawStmt.block [RawStmt.setBool "ret1" true], [Abrupt.ret])]
+    · rfl
+    · rw [ret_site [] _ rfl, flag_reuse .ret _ "ret1" sc locals counter memo rfl]
+      rfl
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
