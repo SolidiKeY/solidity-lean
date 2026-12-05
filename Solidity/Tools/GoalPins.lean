@@ -1407,8 +1407,8 @@ private theorem execute_eq : execute = digest := by
         | some body =>
           let s := ((count env fuel task).run {}).2
           let push := Solidity.Hashes.ShaStream.push
-          let start := ([71, 80, 2, 0] ++ Encoding.number header.length ++ header ++
-            [1] ++ Encoding.number body.length).foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)
+          let start := (([71, 80, 2, 0] ++ Encoding.number header.length ++ header ++
+            [1] ++ Encoding.number body.length) : List Nat).foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)
           have hf := ((feed env push fuel task start).run s).1.property tree body hd hb
           let message := [71, 80, 2, 0] ++ Encoding.number header.length ++ header ++
             [1] ++ Encoding.number body.length ++ body ++ [0]
