@@ -78,24 +78,26 @@ example (k : DecodeKnot C) (f : String) (args : List RawExpr)
 
 /- Primitive return: the fresh name, the declared width, the counter and memo
 left by the callback, and the `declLocal` prefix after the prepared program. -/
-#guard match declaredCallResult C (ElabV2.cut rank 1 marker) "scalar" [] [.num 4] sc ([], 5)
+#guard match declaredCallResult C (ElabV2.cut rank 1 marker) "scalar"
+    [.of [] (.declLocal .bool (.fresh "ie" 0) none)] [.num 4] sc ([], 5)
     { starts := [("seed", 0)] } with
-  | .ok (((program, .name x), (Γ, counter)), memo) =>
-    x == "se5" && program.length == 1 && counter == 16 &&
+  | .ok ((([⟨_, _, .declLocal .bool _ none⟩, ⟨_, _, .declLocal .uint (.fresh "se" 5) none⟩],
+      .name x), (Γ, counter)), memo) =>
+    x == "se5" && counter == 16 &&
       Γ.map (·.1) == ["se5"] && memo.starts == [("scalar", 1), ("seed", 0)]
   | _ => false
 
 /- Storage-reference return: a fresh `sp` alias bound by `declStorage`. -/
 #guard match declaredCallResult C (ElabV2.cut rank 1 marker) "alias" [] [] sc ([], 5) {} with
-  | .ok (((program, .name x), (Γ, counter)), memo) =>
-    x == "sp5" && program.length == 1 && counter == 6 &&
+  | .ok ((([⟨_, _, .declStorage ..⟩], .name x), (Γ, counter)), memo) =>
+    x == "sp5" && counter == 6 &&
       Γ.map (·.1) == ["sp5"] && memo.starts == [("alias", 2)]
   | _ => false
 
 /- Memory-reference return: a fresh `mv` reference bound by `declMem`. -/
 #guard match declaredCallResult C (ElabV2.cut rank 1 marker) "copy" [] [] sc ([], 5) {} with
-  | .ok (((program, .name x), (Γ, counter)), _) =>
-    x == "mv5" && program.length == 1 && counter == 6 && Γ.map (·.1) == ["mv5"]
+  | .ok ((([⟨_, _, .declMem ..⟩], .name x), (Γ, counter)), memo) =>
+    x == "mv5" && counter == 6 && Γ.map (·.1) == ["mv5"] && memo.starts == []
   | _ => false
 
 /- The refusals, exactly, under the empty cut. -/
@@ -127,12 +129,34 @@ complete result as `declaredCall`, here with a literal argument. -/
   | .error msg, .error msg' => msg == msg' && msg == "missing is not a function declared before this one"
   | _, _ => false
 
-/-- info: 'Solidity.ElabAgree.HoistCallResult.declaredCall_cut_run' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in
-#print axioms declaredCall_cut_run
+/- The same for the storage, memory and refusing callees. -/
+#guard match knotF C marker (.hoist (.call "alias" [])) sc ([], 5) {},
+    declaredCall C marker "alias" [] sc ([], 5) {} with
+  | .ok ((([⟨_, _, .declStorage ..⟩], .name x), (Γ, 6)), memo),
+      .ok ((([⟨_, _, .declStorage ..⟩], .name y), (Δ, 6)), memo') =>
+    x == y && x == "sp5" && Γ.map (·.1) == Δ.map (·.1) && memo.starts == memo'.starts
+  | _, _ => false
+#guard match knotF C marker (.hoist (.call "copy" [])) sc ([], 5) {},
+    declaredCall C marker "copy" [] sc ([], 5) {} with
+  | .ok ((([⟨_, _, .declMem ..⟩], .name x), (Γ, 6)), _),
+      .ok ((([⟨_, _, .declMem ..⟩], .name y), (Δ, 6)), _) =>
+    x == y && x == "mv5" && Γ.map (·.1) == Δ.map (·.1)
+  | _, _ => false
+#guard ["silent", "pair"].all fun f =>
+  match knotF C marker (.hoist (.call f [])) sc ([], 5) {}, declaredCall C marker f [] sc ([], 5) {} with
+  | .error msg, .error msg' => msg == msg'
+  | _, _ => false
 
-/-- info: 'Solidity.ElabAgree.HoistCallResult.declaredCallResult_trace' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in
-#print axioms declaredCallResult_trace
+/-- The arm's trace composes a supplied argument trace: with every recorded
+site below the cutoff, the complete arm agrees. -/
+example (k : DecodeKnot C) (f : String) (args : List RawExpr)
+    (scope : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (ordinary : (f == callValueName) = false)
+    (arguments_trace : ∃ sites, DecodeTrace C k
+      (fun K => (callBodyRec C K).hoistCallArgs f args) scope st memo sites) :
+    declaredCall C k f args scope st memo =
+      declaredCall C (ElabV2.cut (fun _ _ => 0) 1 k) f args scope st memo := by
+  obtain ⟨sites, traced⟩ := declaredCall_trace C k f args scope st memo ordinary arguments_trace
+  exact traced.cut_run (fun _ _ => 0) 1 (fun _ _ => Nat.zero_lt_succ 0)
 
 end Solidity.Examples.ElabTotal.HoistCallResultConditional

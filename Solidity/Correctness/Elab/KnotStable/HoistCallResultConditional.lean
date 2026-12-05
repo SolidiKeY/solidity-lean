@@ -232,8 +232,8 @@ theorem bind_run_eq {β γ : Type} (x y : ElabM β) (F G : β → ElabM γ) (sc 
     exact rest v next nextMemo returned
 
 /-- The arm's trace, from the argument-preparation trace taken as a hypothesis
-(the shape of `hoistCallArgsWith_trace`); the result is traced only at the
-prepared arguments and complete state that preparation returned. -/
+(the trace shape the call-arguments helper is to export); the result is traced
+only at the prepared arguments and complete state that preparation returned. -/
 theorem declaredCall_trace (k : DecodeKnot C) (f : String) (args : List RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (ordinary : (f == callValueName) = false)
@@ -247,8 +247,8 @@ theorem declaredCall_trace (k : DecodeKnot C) (f : String) (args : List RawExpr)
   exact ⟨sites, traced⟩
 
 /-- Cut agreement of the declared-call arm from its argument preparation on.
-`arguments_cut_run` is the argument helper's conclusion
-(`callBodyHoistCallArgs_cut_run`); the result decreases are required only at
+`arguments_cut_run` is the conclusion the call-arguments helper is to export
+at this state; the result decreases are required only at
 an output that preparation actually returned. -/
 theorem declaredCall_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
     (k : DecodeKnot C) (f : String) (args : List RawExpr)
