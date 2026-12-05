@@ -914,4 +914,100 @@ example {E} (G : Glob E) (target sender : Address) :
     (St.init E) rfl rfl rfl rfl rfl, ?_⟩
   rfl
 
+/-- Finite traversal records actual refusal with one fixed receipt at every
+visited configuration. The edge relation is supplied by the aggregate assembly. -/
+inductive RefusalPath {E} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (edge : Config E → Config E → Prop)
+    (receipt : Refusal E) : Nat → Config E → Config E → Prop where
+  | nil (node : Config E) (refused : node.Refused G program plan receipt) :
+      RefusalPath G program plan edge receipt 0 node node
+  | cons {count parent child terminal}
+      (refused : parent.Refused G program plan receipt) (selected : edge parent child)
+      (rest : RefusalPath G program plan edge receipt count child terminal) :
+      RefusalPath G program plan edge receipt (count+1) parent terminal
+
+namespace RefusalPath
+variable {E} {G : Glob E} {program : Program G.prog} {plan}
+  {edge : Config E → Config E → Prop} {receipt : Refusal E}
+  {count : Nat} {root terminal : Config E}
+
+theorem root_refused (path : RefusalPath G program plan edge receipt count root terminal) :
+    root.Refused G program plan receipt := by
+  cases path with
+  | nil _ refused => exact refused
+  | cons refused _ _ => exact refused
+
+theorem terminal_refused (path : RefusalPath G program plan edge receipt count root terminal) :
+    terminal.Refused G program plan receipt := by
+  induction path with
+  | nil _ refused => exact refused
+  | cons _ _ _ ih => exact ih
+
+theorem fuel (step : ∀ {parent child}, edge parent child → child.fuel + 1 = parent.fuel)
+    (path : RefusalPath G program plan edge receipt count root terminal) :
+    count + terminal.fuel = root.fuel := by
+  induction path with
+  | nil => simp
+  | cons _ selected _ ih => have smaller := step selected; omega
+
+theorem length_lt (step : ∀ {parent child}, edge parent child → child.fuel + 1 = parent.fuel)
+    (path : RefusalPath G program plan edge receipt count root terminal) : count < root.fuel := by
+  have accounting := path.fuel step
+  have positive := Config.refused_positive G program plan terminal receipt path.terminal_refused
+  omega
+
+theorem append {more : Nat} {last : Config E}
+    (first : RefusalPath G program plan edge receipt count root terminal)
+    (later : RefusalPath G program plan edge receipt more terminal last) :
+    RefusalPath G program plan edge receipt (count + more) root last := by
+  induction first with
+  | nil => simpa using later
+  | cons refused selected _ ih =>
+    simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using RefusalPath.cons refused selected (ih later)
+
+end RefusalPath
+
+/-- Generic proof composition only: concrete Source completeness must discharge
+both hypotheses for every invocation. Neither is an admission condition on a
+program, and this lemma alone does not establish whole-family provenance. -/
+theorem finite_refusal_descent {E} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (edge : Config E → Config E → Prop)
+    (receipt : Refusal E)
+    (step : ∀ {parent child}, edge parent child → child.fuel + 1 = parent.fuel)
+    (decompose : ∀ root, root.Refused G program plan receipt →
+      Leaf G program plan root receipt ∨
+        ∃ child, edge root child ∧ child.Refused G program plan receipt)
+    (root : Config E) (refused : root.Refused G program plan receipt) :
+    ∃ count terminal, RefusalPath G program plan edge receipt count root terminal ∧
+      Leaf G program plan terminal receipt := by
+  have descend : ∀ n, ∀ node : Config E, node.fuel = n → node.Refused G program plan receipt →
+      ∃ count terminal, RefusalPath G program plan edge receipt count node terminal ∧
+        Leaf G program plan terminal receipt := by
+    intro n
+    induction n using Nat.strongRecOn with
+    | ind n ih =>
+      intro node same reached
+      rcases decompose node reached with leaf | ⟨child, selected, childRefused⟩
+      · exact ⟨0, node, .nil node reached, leaf⟩
+      · have smaller : child.fuel < n := by have accounting := step selected; omega
+        obtain ⟨count, terminal, rest, leaf⟩ := ih child.fuel smaller child rfl childRefused
+        exact ⟨count+1, terminal, .cons reached selected rest, leaf⟩
+  exact descend root.fuel root rfl refused
+
+/-- Actual assignment-to-assumption traversal uses the selected changed locals.
+This concrete one-edge consumer does not assume global decomposition. -/
+example {E} (G : Glob E) (F : Fr) (state : St E) :
+    let first : Stmt E [] false .body [.bool] [.bool] := .legacy (.expr (.assign (.local .here) (.bool false)))
+    let guard : Guard E [.bool] := ⟨"after-assignment", .local .here⟩
+    let rest : Items E [] false .body [.bool] [.bool] := .assume guard .nil
+    let child := Config.of 8 (.items F true [1] [] 0 none rest (.cons (.bool false) .nil)) (.nil, state)
+    let root := Config.of 9 (.items F true [] [] 0 none (.stmt first rest) (.cons (.bool true) .nil)) (.nil, state)
+    let receipt : Refusal E := ⟨[.bool], point G none F true 0 none [1] []
+      (.items guard (.nil : Items E [] false .body [.bool] [.bool])),
+      (.cons (.bool false) .nil, state), (.cons (.bool false) .nil, state)⟩
+    RefusalPath G (Program.legacy G.prog) none (ItemsEdge G (Program.legacy G.prog) none) receipt 1 root child ∧
+      Leaf G (Program.legacy G.prog) none child receipt := by
+  have selected := Examples.mutation_then_leaf G F state
+  exact ⟨.cons (by rfl) selected.1 (.nil _ selected.2.refused), selected.2⟩
+
 end Solidity.Source.AssumptionV2.Traversal

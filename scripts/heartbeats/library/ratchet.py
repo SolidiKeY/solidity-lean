@@ -133,7 +133,7 @@ def build(directory, targets):
         tools = Tools()
     except (OSError, subprocess.CalledProcessError, KeyError) as error:
         print(f"heartbeats: no plugin ({error}); plain build", file=sys.stderr)
-        return subprocess.call(["lake", "build", *targets], cwd=ROOT)
+        return plain_build(targets)
     extra = "".join(json.dumps(a) + ", " for a in tools.args)
     lakefile, count = re.subn(r"(?m)^weakLeanArgs = \[", lambda m: m.group(0) + extra, (ROOT / "lakefile.toml").read_text())
     if not count:
@@ -141,25 +141,42 @@ def build(directory, targets):
     (directory / "lakefile.toml").write_text(lakefile)
     env = {**os.environ, "HEARTBEATS_DIR": str(records)}
     plain = set()
-    while True:
-        status, failed = lake(["-f", str(directory / "lakefile.toml"), "build", *targets], env)
-        for module in failed:  # written before Lean failed
-            (records / f"{module}.tsv").unlink(missing_ok=True)
-        if status == 0 or not failed or set(failed) <= plain:
-            break
-        # A proof with a pinned maxHeartbeats can fail only with Elab.async=false:
-        # build what failed as the plain gate does, then go on with the rest.
-        plain.update(failed)
-        print(f"heartbeats: plain build of {' '.join(failed)}", flush=True)
-        if subprocess.call(["lake", "build", *failed], cwd=ROOT) != 0:
-            break
-    if status != 0:
-        status = subprocess.call(["lake", "build", *targets], cwd=ROOT)
+    status = 0
+    for target in targets:
+        while True:
+            current, failed = lake(["-f", str(directory / "lakefile.toml"), "build", target], env)
+            for module in failed:  # written before Lean failed
+                (records / f"{module}.tsv").unlink(missing_ok=True)
+            if current == 0 or not failed or set(failed) <= plain:
+                break
+            # A proof with a pinned maxHeartbeats can fail only with Elab.async=false:
+            # build what failed as the plain gate does, then go on with the rest.
+            plain.update(failed)
+            print(f"heartbeats: plain build of {' '.join(failed)}", flush=True)
+            fallback = plain_build(failed)
+            if fallback != 0:
+                current = fallback
+                break
+        if current != 0:
+            current = plain_build([target])
+        # A later target must not erase an unresolved earlier failure.
+        if status == 0:
+            status = current
     (directory / "plain").write_text("".join(m + "\n" for m in sorted(plain)))
     if status == 0:
         fresh = sorted(record.stem for record in records.glob("*.tsv"))
         for module, kept in tools.kept(fresh).items():
             keep(records / f"{module}.tsv", kept)
+    return status
+
+
+def plain_build(targets):
+    """Build every requested target serially, retaining the first failure."""
+    status = 0
+    for target in targets:
+        current = subprocess.call(["lake", "build", target], cwd=ROOT)
+        if status == 0:
+            status = current
     return status
 
 
