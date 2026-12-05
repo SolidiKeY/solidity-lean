@@ -4333,6 +4333,7 @@ import Solidity.Tools.FastMode.Meta
 import Solidity.Tools.Goal
 import Solidity.Tools.GoalPins
 import Solidity.Tools.GoalPins.Check
+import Solidity.Tools.GoalPins.Correct
 import Solidity.Tools.GoalPins.Decode
 import Solidity.Tools.GoalPins.EncodeDerive
 import Solidity.Tools.GoalPins.EncodeTerms
