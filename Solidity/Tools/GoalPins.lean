@@ -191,7 +191,7 @@ structure State where
 
 def start (h : List Nat) : State := ⟨h, [], 0⟩
 
-def push (s : State) (byte : Nat) : State :=
+@[inline] def push (s : State) (byte : Nat) : State :=
   if s.count = 63 then start (shaBlock s.h (byte :: s.pendingRev).reverse)
   else ⟨s.h, byte :: s.pendingRev, s.count + 1⟩
 
