@@ -1028,4 +1028,22 @@ theorem Expr.eval_internalCall {Γ ps rs} (G : Glob E) (F : Fr) (n : Nat) (check
         let vs ← args.eval G {F with checked := checked} n p known
         let (r, _) ← sub (L0 E) (Source.callInternal G {F with checked := checked} n d vs rs p known)
         pure r) := rfl
+/-- Dynamic allocation retains the actual length expression and original type guards. -/
+def Expr.newArray {Γ} {τ σ : STy} (checked : Bool) (newable : τ.newable = true)
+    (len : Expr E Γ σ) (index : σ.isIndex = true) : Expr E Γ τ :=
+  ⟨.newArray newable len.term index, Mode.node checked (fun _ => len.mode)⟩
+theorem Expr.newArray_length {Γ} {τ σ : STy} (checked : Bool) (newable : τ.newable = true)
+    (len : Expr E Γ σ) (index : σ.isIndex = true) :
+    (Expr.newArray checked newable len index).at [0] = some ⟨σ, len⟩ := rfl
+/-- Length conversion, the allocation bound, initialization and heap effects stay exact. -/
+theorem Expr.eval_newArray {Γ} {τ σ : STy} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (newable : τ.newable = true) (len : Expr E Γ σ) (index : σ.isIndex = true)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.newArray checked newable len index).eval G F (n + 1) p known =
+      withLibraryCalldata known τ (do
+        let k ← indexNat (← len.eval G F n p known)
+        if 2 ^ 64 ≤ k then lift (panic .alloc)
+        else pure (.val (← allocRef (← lift (newData τ k))))) := by
+  simp only [Expr.newArray, Expr.eval, Expr.erase, evalE, Mode.node_root,
+    Mode.child_node, evalE_checked]
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
