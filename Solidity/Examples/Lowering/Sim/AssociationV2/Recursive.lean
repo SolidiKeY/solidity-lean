@@ -233,4 +233,30 @@ private def memoryRefusal : String :=
   | .error err => err == memoryRefusal
   | .ok _ => false
 
+/-- The selected declaration remains syntactically recursive even though its
+leading modifier return removes the tail during actual lowering. -/
+example : modifiedDeclaration.callees = ["f"] ∧
+    calleeBody modifiedC modifiedDeclaration [] false false [] = pure [] :=
+  ⟨modified_callees, candidate_lowered⟩
+
+/-- Lowering retains an arbitrary caller context and memo at a nonzero counter. -/
+example (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    observeCallLowering
+      (calleeBody modifiedC modifiedDeclaration [] false false []) sc (locals, 11) memo =
+      .ok ((([], sc, ((locals, 11), memo), ((locals, 11), memo)), (locals, 11)), memo) :=
+  candidate_observed sc (locals, 11) memo
+
+/-- The actual canonical maker emits an event and preserves the caller layers.
+This control still makes no public-caller reachability claim. -/
+example (hk : Solidity.Goals.elabKernelTotal) (sc : ElabScope)
+    (locals : ECtx) (memo : CallMemo) :
+    let input := emptyChildInput modifiedC "f" sc modifiedC.funs false 11 11
+    ∃ event, checkFirstFrameEvent (elabRec modifiedC ()).elabStmtsP input
+        modifiedDeclaration 0 0 [] sc ((locals, 11), memo) ((locals, 11), memo)
+        sc (locals, 11) memo =
+      .ok (((recursiveFrameThunk (elabRec modifiedC ()).elabStmtsP input, event),
+        (locals, 11)), memo) := by
+  obtain ⟨event, success, _⟩ := candidate_checked_event hk sc (locals, 11) memo
+  exact ⟨event, success⟩
+
 end Solidity.Examples.Lowering.Sim.AssociationV2.Recursive

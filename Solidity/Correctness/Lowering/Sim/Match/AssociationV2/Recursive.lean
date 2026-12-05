@@ -266,6 +266,85 @@ theorem selection (outer : ElabScope) :
   refine ⟨rfl, rfl, rfl, ?_⟩
   exact Provenance.declaration_selection _ _ _ rfl
 
+section Lowering
+variable [FreshNames]
+
+private theorem modifier_rename :
+    renameStmts [] returnModifier.body = pure returnModifier.body := by
+  change renameStmts [] [.ret none, .call (.name "f") [], .hole] = _
+  rw [renameStmts_leaf [] _ (.ret none) rfl,
+    renameStmts_leaf [] _ (.call (.name "f") []) rfl,
+    renameStmts_leaf [] _ .hole rfl, renameStmts_nil]
+  rfl
+
+private theorem modifier_loops :
+    lowerLoops (some []) returnModifier.body = pure returnModifier.body := by
+  funext sc st memo
+  simp only [lowerLoops, returnModifier, lowerList.eq_def, lowerStmt.eq_def]
+  rfl
+
+private theorem modifier_wrap :
+    wrapMod modifiedC none returnModifier [] = pure [] := by
+  have hr : returnModifier.body.any RawStmt.hasReturn = true := by
+    change (RawStmt.hasReturn (.ret none) || _) = true
+    rw [RawStmt.hasReturn_ret_none]
+    rfl
+  change (do
+    let code ← renameStmts [] returnModifier.body
+    let code ← if code.any RawStmt.hasReturn then
+        ElabM.lift (lowerReturns [] (← lowerLoops (some []) code))
+      else pure code
+    pure (← ElabM.lift (code.mapM (RawStmt.fillHole [])))) = pure []
+  rw [modifier_rename]
+  simp only [pure_bind, hr, ↓reduceIte, modifier_loops]
+  rw [show lowerReturns [] returnModifier.body = pure [] from
+    lowerReturns_ret_none [] _]
+  rfl
+
+/-- The actual same-declaration candidate lowers successfully to an empty body.
+Equality of computations retains every caller scope, local state and memo;
+this does not yet assert a call or recursive event succeeds. -/
+theorem candidate_lowered :
+    calleeBody modifiedC modifiedDeclaration [] false false [] = pure [] := by
+  have loops : lowerLoops (some []) [] = pure [] := by
+    unfold lowerLoops
+    rw [lowerList.eq_def]
+    rfl
+  have liftNil : ElabM.lift (pure ([] : List RawStmt)) = pure [] := rfl
+  have wrapped : wrapMods modifiedC [] none [returnModifier] = pure [] := by
+    rw [wrapMods_cons, wrapMods_nil]
+    simpa only [pure_bind] using modifier_wrap
+  have mods :
+      modifiedDeclaration.mods.map
+        (fun m => { m with args := m.args.map (·.rename []) }) =
+      [returnModifier] := rfl
+  simp only [calleeBody,
+    show modifiedDeclaration.body = [] from rfl,
+    show modifiedDeclaration.rets = [] from rfl,
+    show modifiedC.evalOrder.modifierFrames = false from rfl,
+    List.map_nil, renameStmts_nil, pure_bind, loops, lowerReturns_nil,
+    liftNil, Bool.false_eq_true, ↓reduceIte, mods, wrapped,
+    List.nil_append, freshenBlocks_nil]
+  rfl
+
+/-- The actual lowering observer records the caller's full scope and both
+unchanged mutable layers; no successful lowering premise is assumed. -/
+theorem candidate_observed (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    observeCallLowering
+      (calleeBody modifiedC modifiedDeclaration [] false false []) sc st memo =
+      .ok ((([], sc, (st, memo), (st, memo)), st), memo) := by
+  rw [candidate_lowered]
+  rfl
+
+/-- Empty returns select the actual no-return assembly shape without a
+successful-preparation premise, retaining arbitrary caller state. -/
+theorem candidate_prepared (Γ : NCtx) (sc : ElabScope) (st : ECtx × Nat)
+    (memo : CallMemo) :
+    Occurrence.prepare (C := modifiedC) "f" Γ .none none [] [] [] sc st memo =
+      .ok ((⟨[], Γ.ctx, .none, []⟩, st), memo) := rfl
+
+end Lowering
+
 end Candidate
 
 /-- Explicit empty child input; identifying it with actual caller lowering is
@@ -307,6 +386,34 @@ theorem empty_child_checked (hk : Solidity.Goals.elabKernelTotal)
   apply (checkFirstRecursiveFrame_eq_ok_iff _ _ _ _ _ _ _ _ _).mpr
   exact ⟨empty_child_run hk C alias outer funs selfFrame start counter
     (recDepth - 1) (fun _ => Prog.recBase), rfl, rfl, rfl⟩
+
+namespace Candidate
+
+/-- The canonical maker actually checks this candidate's empty child and emits
+its event. Lowering snapshots are fixed by `candidate_observed`; reaching the
+maker from the public caller is still a separate obligation. -/
+theorem candidate_checked_event (hk : Solidity.Goals.elabKernelTotal) [FreshNames]
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    let input := emptyChildInput modifiedC "f" sc modifiedC.funs false st.2 st.2
+    ∃ event, checkFirstFrameEvent (elabRec modifiedC ()).elabStmtsP input
+        modifiedDeclaration 0 0 [] sc (st, memo) (st, memo) sc st memo =
+      .ok (((recursiveFrameThunk (elabRec modifiedC ()).elabStmtsP input, event), st), memo) ∧
+      event.alias = "f" ∧ event.declaration = modifiedDeclaration ∧
+      event.loweredRaw = [] ∧ event.parameterNames = [] ∧ event.returnNames = [] ∧
+      event.beforeLower = (st, memo) ∧ event.afterLower = (st, memo) := by
+  dsimp only
+  let input := emptyChildInput modifiedC "f" sc modifiedC.funs false st.2 st.2
+  refine ⟨FirstFrameEvent.ofFrame modifiedDeclaration 0 0 [] sc (st, memo) (st, memo)
+    (input (recDepth - 1) (fun _ => Prog.recBase))
+    ⟨[], ([], st.2), {}, ⟨[], Prog.nil⟩⟩, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  change Except.map (fun v => (((v.1.1.1,
+    FirstFrameEvent.ofFrame modifiedDeclaration 0 0 [] sc (st, memo) (st, memo)
+      (input (recDepth - 1) (fun _ => Prog.recBase)) v.1.1.2), v.1.2), v.2))
+    (checkFirstRecursiveFrame (elabRec modifiedC ()).elabStmtsP input sc st memo) = _
+  rw [empty_child_checked hk modifiedC "f" sc sc modifiedC.funs false st.2 st.2 st memo]
+  rfl
+
+end Candidate
 
 variable (hk : Solidity.Goals.elabKernelTotal) (C : Solidity.Contract) [FreshNames]
 include hk
