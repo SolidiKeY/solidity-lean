@@ -30,18 +30,19 @@ Events are exactly after.events from the completed evaluator result: rollback
 retains call/answer/credit/reentry/resource events, and completed transactions
 append their tx event. They are not equated to before.events or filtered.
 The reentry constructor records the exact branch of envLoop after its emitted
-reenter event, including its actual mark before credit. Its branch premises
-select the reached evaluator arm, not an admission restriction on the claim.
-Early rejected reentry is state-preserving; its enclosing envLoop continues.
+reenter event, including its actual mark before credit. Its selection/emission premises
+identify the reached evaluator branch, not an admission restriction. The
+actual depth/static/missing-instance rejection arms are included as well.
 Logs are a distinct state component, truncated by actual rollbackTo paths.
 -/
 namespace Solidity.Correctness.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 open Solidity.Source
 open Solidity.Roadmap (Address Word Bytes Outcome Request)
 
-/-- All three requested state dimensions, with pointwise storage and balances. -/
+/-- All three requested dimensions, including persistent and transient storage. -/
 def Restored {E : Env} (before after : St E) : Prop :=
-  (∀ a, (after.ex.world.accounts a).storage = (before.ex.world.accounts a).storage) ∧
+  ((∀ a, (after.ex.world.accounts a).storage = (before.ex.world.accounts a).storage) ∧
+    after.ex.transient = before.ex.transient) ∧
   (∀ a, (after.ex.world.accounts a).balance = (before.ex.world.accounts a).balance) ∧
   after.heap = before.heap
 
@@ -68,20 +69,21 @@ inductive CompletedFailure (E : Env) (before after : St E) : Prop where
         (result,(.nil,after))) (failed : OutcomeFails result) : CompletedFailure E before after
   | reentry (G : Glob E) (fuel depth : Nat) (parentStatic : Bool)
       (target sender : Address) (value : Word) (input : Bytes) (static : Bool)
-      (contract : String) (plan : FailureExecution.RuntimePlan) (parent : St E)
+      (plan : FailureExecution.RuntimePlan) (parent : St E)
       (selected : G.callee parent.events = .reenter target sender value input static)
       (emitted : (emitEvent (.reenter target sender value input static) plan).run
         (.nil,parent) = (.ok (),(.nil,before)))
-      (admitted : (depth ≥ 1024 || (parentStatic && value.val ≠ 0)) = false)
-      (registered : (instanceAt (Γ := []) G target).run (.nil,before) =
-        (.ok (some contract),(.nil,before)))
       (result : R Outcome)
       (run : ((do
-        let saved ← mark
-        credit target value
-        enterInstance G fuel target sender value input (static || parentStatic)
-          contract (depth + 1) saved plan) : EM E [] Outcome).run (.nil,before) =
-            (result,(.nil,after)))
+        if depth ≥ 1024 || (parentStatic && value.val ≠ 0) then pure (.revert [])
+        else match ← instanceAt G target with
+        | some contract => do
+          let saved ← mark
+          credit target value
+          enterInstance G fuel target sender value input (static || parentStatic)
+            contract (depth + 1) saved plan
+        | none => pure (.revert [])) : EM E [] Outcome).run (.nil,before) =
+          (result,(.nil,after)))
       (failed : OutcomeFails result) : CompletedFailure E before after
   | deploymentEvent (P : SrcProg E) (env : Solidity.Roadmap.SessionEnv)
       (target : Address) (fuel : Nat) (plan : FailureExecution.RuntimePlan) (result : R Outcome)
