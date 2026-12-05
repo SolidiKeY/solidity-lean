@@ -14,3 +14,8 @@ contract Average {
   // Preparatory editor call; forwards to the retained local callable.
   function editorPerfAverage(uint256 a, uint256 b) public pure returns (uint256) { return average(a, b); }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract AverageEditorLiterals is Average {
+  function averageOfTwoAndFourForEditor() external pure returns (uint256) { return average(2, 4); }
+}
