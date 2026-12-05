@@ -77,7 +77,7 @@ theorem classify (a : Input) (e : Env a) (n : Nat) :
 theorem OrdinaryAt.not_exhausted (h : OrdinaryAt a e n r) : ¬ ExhaustedAt a e n := by
   intro timeout
   unfold ExhaustedAt at timeout
-  rw [(ordinaryAt_iff.mp h).1] at timeout
+  rw [((ordinaryAt_iff).mp h).1] at timeout
   exact h.2 ((timedOut_inject_iff r).mp timeout)
 
 theorem RefusedAt.not_exhausted (h : RefusedAt a e n) : ¬ ExhaustedAt a e n := by
@@ -190,7 +190,7 @@ theorem actual_eq_some_iff {s : AnnotationInputProposal.SegmentSnapshot a.env a.
 /-- An ordinary terminal observation equals the actual run. -/
 theorem OrdinaryAt.actual_eq (h : OrdinaryAt a e n r) :
     actual a e = some (snapshot (inject r)) := by
-  rw [actual_of_done h.not_exhausted, (ordinaryAt_iff.mp h).1]
+  rw [actual_of_done h.not_exhausted, ((ordinaryAt_iff).mp h).1]
 
 /-- At every horizon: `r` is observed iff the horizon completed and the actual run is `r`. -/
 theorem ordinaryAt_iff_actual :
@@ -271,7 +271,7 @@ theorem ordinary_policy {n m : Nat} {r : SourceResult s}
     · have result : (source e k).result.1 = .error .timeout := (source_exhausted_iff e k).mpr timeout
       exact .inl (by simp only [result, Observe.sourceOutcome])
     · exact .inr (by
-        rw [((source_ordinary_iff e k r).mp (ordinaryAt_iff_actual.mpr ⟨done, h.actual_eq⟩)).1])
+        rw [((source_ordinary_iff e k r).mp ((ordinaryAt_iff_actual).mpr ⟨done, h.actual_eq⟩)).1])
   · rw [((source_ordinary_iff e m r).mp (h.stable more)).1]
 
 /-- The frozen Source policy observes nothing at an exhausted horizon. Not
