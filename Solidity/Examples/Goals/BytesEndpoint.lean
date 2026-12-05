@@ -198,7 +198,7 @@ open Solidity.Backend.Passes.Bytes.FullMachine Solidity.Backend.Passes.Bytes.Ful
 variable (K : Connections) {C : Contract} {Γ Δ : Ctx} (σ : Solidity.State C Γ) (entry : V2.State)
 
 /-- Success: only a finite successful exit, whose final state reads back as the
-source state exactly. -/
+source state exactly. The output is not constrained here (only by M3). -/
 theorem exact_success (out : Solidity.Out C σ.H Δ) (obs : ByteObservation)
     (h : Exact K σ entry (.ok out) obs) :
     ∃ final output, obs = .finite final (.completed (.success output)) ∧
@@ -207,8 +207,9 @@ theorem exact_success (out : Solidity.Out C σ.H Δ) (obs : ByteObservation)
   · exact ⟨final, output, rfl, h⟩
   all_goals exact h.elim
 
-/-- Failure and rollback: only a finite `REVERT` carrying exactly the source tag's
-payload, and the entry state the caller keeps reads back as the unchanged source. -/
+/-- Failure: only a finite `REVERT` carrying exactly the source tag's payload.
+The readback conjunct concerns the entry state only and already follows from
+`recover_entry`; the reached state is not constrained. -/
 theorem exact_failure (halt : THalt) (finite : halt ≠ .diverge) (obs : ByteObservation)
     (h : Exact K (Δ := Δ) σ entry (.error halt) obs) :
     ∃ final payload, obs = .finite final (.completed (.revert payload)) ∧

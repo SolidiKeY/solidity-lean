@@ -24,13 +24,10 @@ every `Input`.
 Claim: from such an entry the independent byte semantics observes `obs` on
 the produced bytes if and only if `obs` matches the typed source result:
 
-* success: a finite successful exit whose output M3 accepts for the source
-  outcome and whose final state M4 reads back as exactly the source state;
+* success: a finite successful exit that M3 accepts for the source outcome and
+  whose final state M4 reads back as exactly the source state;
 * failure: a finite `REVERT` whose payload is exactly the source tag's bytes
   (`Failure.HaltObserves`: empty, `Panic(1)`, or the custom data);
-* rollback: on failure the caller keeps the entry state, which reads back as
-  the unchanged source state. The byte model has no transaction commit, so
-  this is a statement about the entry state, not about the reached one;
 * divergence: source `diverge` matches only actual byte divergence
   (`Diverges`), never an exhausted finite step budget;
 * source `exhausted`, a byte fault and a refused byte run match nothing.
@@ -38,6 +35,26 @@ the produced bytes if and only if `obs` matches the typed source result:
 Both directions are the two halves of the `↔`. Since every byte run has
 exactly one observation (`observesBytes_exactly_one`), the claim also says
 that the source result is never `exhausted` on this domain.
+
+Known limits of this draft, for the review (none is hidden by a premise):
+
+* Output. A source outcome `Out` has no return value, so the success output
+  is fixed only by M3's `ExitAgrees`; no law of the record pins it. A
+  source-derived output encoder is still missing.
+* Rollback. The failure clause says only that the entry state reads back as
+  the source state, which already follows from `recover_entry`. The reached
+  byte state is unconstrained: the byte model has no transaction commit, so
+  rollback of reached storage is not stated.
+* Readback. `recover` is a function of the entry source state and the final
+  byte state alone and must return the source state exactly, heap typing
+  included. The intrinsic endpoint gives only a representation relation, so
+  this clause may be too strong; a relation may have to replace it.
+* Divergence. The intrinsic machine faults where the source diverges. Real
+  byte divergence with no fault is a new obligation on the producer.
+* `revertWith`. The intrinsic agreement under `Input` reaches only `revert`,
+  `panic` and `diverge`; the custom-data clause is kept for exactness.
+* `select` is a field, so `produce_code` alone does not tie the bytes to
+  `r.code`; the concrete M1 must.
 -/
 
 namespace Solidity.Goals
@@ -99,9 +116,10 @@ structure Connections where
     (m : Evm.Machine) (s : V2.State), Entry r L frame height base σ m s →
     recover (Δ := Γ) σ s = some σ
 
-/-- The part of the match that no connection can choose: exact failure tags
-and payloads, readback of the final state, rollback to the entry state, and
-divergence only for divergence. Every other pair is rejected. -/
+/-- The shape of the match that no connection can choose: which exit goes with
+which source result, exact failure tags and payloads, and divergence only for
+divergence. Readback uses M4; the success output is left to M3. Every other
+pair is rejected. -/
 def Exact (K : Connections) {C : Contract} {Γ Δ : Ctx} (σ : Solidity.State C Γ)
     (entry : V2.State) : TRes (Solidity.Out C σ.H Δ) → ByteObservation → Prop
   | .ok out, .finite final (.completed (.success _)) =>
@@ -111,8 +129,8 @@ def Exact (K : Connections) {C : Contract} {Γ Δ : Ctx} (σ : Solidity.State C 
   | .error .diverge, .diverges => True
   | _, _ => False
 
-/-- A source result matches a byte observation: M3 accepts the pair (this
-fixes the success output) and the pair is `Exact`. -/
+/-- A source result matches a byte observation: M3 accepts the pair (the only
+place the success output is constrained) and the pair is `Exact`. -/
 def Matches (K : Connections) {C : Contract} {Γ Δ : Ctx} (σ : Solidity.State C Γ)
     (entry : V2.State) (L frame height : Nat) (o : TRes (Solidity.Out C σ.H Δ))
     (obs : ByteObservation) : Prop :=
