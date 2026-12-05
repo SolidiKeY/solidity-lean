@@ -1487,7 +1487,7 @@ elab "#goal_pins_complete" : command => do
   let pinnedNames := pins.toList.map (·.goal)
   unless pinnedNames.eraseDups.length == pinnedNames.length do
     throwError "goal pin: duplicate entries in imported pin tables"
-  for name in names do
+  names.forM fun name => do
     unless pins.any (·.goal == name) do
       throwError "goal pin: missing required entry for {name}"
 
