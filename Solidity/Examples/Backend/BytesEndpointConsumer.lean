@@ -164,8 +164,9 @@ parts `bxa-fm-producer-entry-linkage` and `bxa-fm-exit-observation`); none is
 defined here. Names are placeholders.
 
 Owners (Q-FM1, H635): M1 and M2 go to `bxa-fm-producer-entry-linkage`
-(`FullMachine/ProducerEntry.lean`), M3 and M4 to `bxa-fm-exit-observation`
-(`FullMachine/ExitObservation.lean`), and the parent composes them. These
+(planned module `FullMachine.ProducerEntry`), M3 and M4 to `bxa-fm-exit-observation`
+(planned module
+`FullMachine.ExitObservation`), and the parent composes them. These
 signatures are a starting proposal only: no decision approves or fixes them
 (H117/H314). Each producer lane publishes an unfrozen draft and asks for
 review before freezing. -/
