@@ -131,4 +131,84 @@ theorem ordinary_inherited_static_incompatible
   rw [ordinary, success] at refuses
   cases refuses
 
+/-- Storage roots for `bool[]` copy controls, including a missing nested slot. -/
+private def copyContract : Contract :=
+  { vars := [("xs", .array (.prim .bool)), ("xss", .array (.array (.prim .bool)))] }
+
+/-- `xs = unsetMemory` fails while evaluating the actual memory source. -/
+theorem copy_memory_source_failure (σ : State copyContract []) :
+    let st := σ.push (t := .mem (.array (.prim .bool))) none
+    let p : MPath copyContract [.mem (.array (.prim .bool))] (.array (.prim .bool)) :=
+      .var .here rfl
+    p.mvalT st = .error .revert ∧
+      FrameExecution.assign .static (.root "xs" rfl) (.copyMem p) st = .error .revert :=
+  ⟨rfl, FrameExecution.assign_static_rhs_error _ _ _ .revert rfl⟩
+
+/-- `xs = unsetAlias` preserves failure of actual storage source resolution. -/
+theorem copy_storage_source_failure (σ : State copyContract []) :
+    let st := σ.push (t := .alias (.array (.prim .bool))) none
+    let p : SPath copyContract [.alias (.array (.prim .bool))] (.array (.prim .bool)) :=
+      .alias .here
+    p.resolveT st = .error .revert ∧
+      FrameExecution.assign .static (.root "xs" rfl) (.copy p rfl) st = .error .revert :=
+  ⟨rfl, FrameExecution.assign_static_rhs_error _ _ _ .revert rfl⟩
+
+/-- An alias to the absent `xss[0]` resolves, but its actual storage read fails. -/
+theorem copy_storage_missing_value :
+    let ref := (SRef.ofRoot (C := copyContract) "xss" rfl).index (.arr .dyn) (uintOfNat 0)
+    let st := (State.init copyContract).push (t := .alias (.array (.prim .bool))) (some ref)
+    let p : SPath copyContract [.alias (.array (.prim .bool))] (.array (.prim .bool)) :=
+      .alias .here
+    p.resolveT st = .ok ref ∧ st.storage.find ref = none ∧
+      FrameExecution.assign .static (.root "xs" rfl) (.copy p rfl) st = .error .revert := by
+  have missing : (State.init copyContract).storage.find
+      ((SRef.ofRoot "xss" rfl).index (.arr .dyn) (uintOfNat 0)) = none := by
+    apply Option.isNone_iff_eq_none.mp
+    decide +kernel
+  refine ⟨rfl, missing, ?_⟩
+  apply FrameExecution.assign_static_rhs_error _ _ _ .revert
+  change TRes.ofOpt ((State.init copyContract).storage.find
+    ((SRef.ofRoot "xss" rfl).index (.arr .dyn) (uintOfNat 0))) = .error .revert
+  rw [missing]
+  rfl
+
+/-- `unsetAlias[0] = xs` evaluates the storage source before destination failure. -/
+theorem copy_storage_destination_failure (σ : State copyContract []) :
+    let st := σ.push (t := .alias (.array (.array (.prim .bool)))) none
+    let l : Loc copyContract [.alias (.array (.array (.prim .bool)))] (.array (.prim .bool)) :=
+      .index (.arr .dyn) (.alias .here) (.simple (.lit 0 rfl))
+    let r : Src copyContract [.alias (.array (.array (.prim .bool)))] (.array (.prim .bool)) :=
+      .copy (.loc (.root "xs" rfl)) rfl
+    r.valueT st = .ok (σ.storage.get (f := "xs") rfl) ∧
+      l.resolveT st = .error .revert ∧
+      FrameExecution.assign .static l r st = .error .revert :=
+  ⟨rfl, rfl, FrameExecution.assign_static_location_error _ _ _ _ .revert rfl rfl⟩
+
+/-- Literal native `xs = xs` reaches static refusal, even for an unchanged value.
+This does not resolve the separately retained Source static self-copy obstruction. -/
+theorem copy_storage_reached_refusal (σ : State copyContract []) :
+    FrameExecution.assign .static (.root "xs" rfl)
+      (.copy (.loc (.root "xs" rfl)) rfl) σ = .error .revert :=
+  FrameExecution.assign_static_reached _ _ σ _ _ rfl rfl
+
+/-- A real memory reference evaluates successfully before the static refusal. -/
+theorem copy_memory_reached_refusal (σ : State copyContract [])
+    (ref : HRef σ.H (.array (.prim .bool))) :
+    let st := σ.push (t := .mem (.array (.prim .bool))) (some ref)
+    let p : MPath copyContract [.mem (.array (.prim .bool))] (.array (.prim .bool)) :=
+      .var .here rfl
+    (Src.copyMem p).valueT st = .ok (MVal.copyMToSt σ.heap ref) ∧
+      FrameExecution.assign .static (.root "xs" rfl) (.copyMem p) st = .error .revert :=
+  ⟨rfl, FrameExecution.assign_static_reached _ _ _ _ _ rfl rfl⟩
+
+/-- Ordinary `xs = memoryLocal` retains the complete native memory-copy result. -/
+theorem copy_memory_ordinary_complete (σ : State copyContract [])
+    (ref : Option (HRef σ.H (.array (.prim .bool)))) :
+    let st := σ.push (t := .mem (.array (.prim .bool))) ref
+    let p : MPath copyContract [.mem (.array (.prim .bool))] (.array (.prim .bool)) :=
+      .var .here rfl
+    FrameExecution.assign .call (.root "xs" rfl) (.copyMem p) st =
+      TRun.assignFromMem (.root "xs" rfl) p st :=
+  congrFun (FrameExecution.assign_copyMem_call _ _) _
+
 end Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
