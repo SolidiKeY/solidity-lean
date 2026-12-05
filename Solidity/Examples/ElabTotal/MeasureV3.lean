@@ -925,4 +925,17 @@ example [FreshNames] (C : Contract) (rc : ElabRec C) (sc : ElabScope)
   exact ElabV3.powerBody_member_budget_lt_of_capture _ rfl rfl rfl rfl rfl rfl rfl rfl rfl
     (by decide) C rc sc a b captured first last ss hout hpair hbody s hs
 
+/-- Unannotated forced capture really returns the negative literal unchanged;
+its nonzero unary reserve need not be discarded by the output bound. -/
+example [FreshNames] (C : Contract) (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
+    let w : ElabV3.ExprWeights := { ElabV3.v2Weights with atom := 0, unary := 7 }
+    let e : RawExpr := .unop .neg (.num 3)
+    (((forceArg C e none).run sc).run st).run m = .ok ((([], e), st), m) ∧
+      ElabV3.exprPotential w e ≤ ElabV3.exprPotential w e := by
+  dsimp only
+  refine ⟨rfl, ?_⟩
+  exact ElabV3.forceArg_potential_bound
+    { ElabV3.v2Weights with atom := 0, unary := 7 } rfl C (.unop .neg (.num 3)) none
+    sc st m ([], .unop .neg (.num 3)) st m rfl
+
 end Solidity.Examples.ElabTotalMeasureV3

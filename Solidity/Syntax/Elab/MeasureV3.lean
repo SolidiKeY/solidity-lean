@@ -530,4 +530,51 @@ theorem powerBody_member_budget_lt_of_capture [FreshNames] (w : ExprWeights)
     (powerBody_budget_lt_of_capture w ha hu hb hle heq hlt hmul hadd ht reserve
       C rc sc a b captured first last ss hout hpair hbody)
 
+/-- Ordinary capture preserves potential when names have zero reserve.
+This bounds its returned expression, not its emitted program. -/
+theorem captureExpr_potential_bound [FreshNames] (w : ExprWeights) (ha : w.atom = 0)
+    (C : Contract) (e : RawExpr) :
+    ElabControlProof.Obs (captureExpr C e) (fun out => exprPotential w out.2 ≤ exprPotential w e) := by
+  intro sc st m out st' m' h
+  rcases ElabCallArgsGood.captureExpr_shape C e sc st m out st' m' h with h | ⟨x, h⟩
+  · rw [h]; exact Nat.le_refl _
+  · rw [h]; simp only [exprPotential, ha]; exact Nat.zero_le _
+
+/-- Effect-aware capture preserves returned-expression potential at zero atom
+reserve, without constraining the later effects or operator reserves. -/
+theorem captureBefore_potential_bound [FreshNames] (w : ExprWeights) (ha : w.atom = 0)
+    (C : Contract) (e : RawExpr) (later : List RawExpr) :
+    ElabControlProof.Obs (captureBefore C e later)
+      (fun out => exprPotential w out.2 ≤ exprPotential w e) := by
+  intro sc st m out st' m' h
+  rcases ElabCallArgsGood.captureBefore_shape C e later sc st m out st' m' h with h | ⟨x, h⟩
+  · rw [h]; exact Nat.le_refl _
+  · rw [h]; simp only [exprPotential, ha]; exact Nat.zero_le _
+
+/-- Forced argument capture preserves returned-expression potential, including
+its unannotated fallback. Successful observations retain actual state and memo. -/
+theorem forceArg_potential_bound [FreshNames] (w : ExprWeights) (ha : w.atom = 0)
+    (C : Contract) (e : RawExpr) (expected : Option PrimTy) :
+    ElabControlProof.Obs (forceArg C e expected)
+      (fun out => exprPotential w out.2 ≤ exprPotential w e) := by
+  open ElabControlProof in
+    simp only [forceArg]
+    change Obs (if (e.isLit || e.bytesLit?.isSome || (e matches .bool _)) = true
+      then _ else _) _
+    by_cases he : (e.isLit || e.bytesLit?.isSome || (e matches .bool _)) = true
+    · rw [if_pos he]
+      apply obs_pure
+      exact Nat.le_refl _
+    · rw [if_neg he]
+      simp only [pure_bind]
+      apply obs_any
+      intro ⟨Γ, t⟩
+      cases t <;> try (rename_i T _; cases T)
+      all_goals
+        repeat' first
+        | exact captureExpr_potential_bound w ha C e
+        | (apply obs_pure; simp only [exprPotential, ha]; exact Nat.zero_le _)
+        | (with_reducible apply obs_any; intro value)
+        | split
+
 end Solidity.ElabV3
