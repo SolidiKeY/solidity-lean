@@ -3,6 +3,7 @@
 import Solidity.Examples.AliasConstraints
 import Solidity.Examples.AuditData.RegenerationSound
 import Solidity.Examples.AutoComplete
+import Solidity.Examples.Backend.BytesEndpointConsumer
 import Solidity.Examples.Backend.BytesFullMachine.DenseLocals
 import Solidity.Examples.Backend.BytesFullMachine.FixedLayout
 import Solidity.Examples.Backend.BytesFullMachine.Intrinsic
@@ -618,6 +619,7 @@ import Solidity.Examples.Source.AggregateTraversal
 import Solidity.Examples.Source.AssumptionV2EventApproximation
 import Solidity.Examples.Source.AssumptionV2EventCallbacks
 import Solidity.Examples.Source.AssumptionV2EventControl
+import Solidity.Examples.Source.AssumptionV2EventExpressions
 import Solidity.Examples.Source.AssumptionV2EventRuntime
 import Solidity.Examples.Source.DispatchTraversal
 import Solidity.Examples.Source.DispatchTraversal.CalldataSpecial
@@ -633,6 +635,7 @@ import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
+import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
 import Solidity.Examples.Summaries.CallChain
 import Solidity.Examples.Summaries.Library

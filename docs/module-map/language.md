@@ -242,6 +242,7 @@ commands; it never enters the core import graph.
 | `Syntax/Elab/MeasureV3/Foundation.lean` | Parameterized weighted expression maxima, scope-first body-entry decrease, and preprocessing bounds. |
 | `Syntax/Elab/MeasureV3/Narrow.lean` | Byte-to-narrow composition and additive own-expression bounds, including unchanged quantified invariants and declaring send targets. |
 | `Examples/ElabTotal/MeasureV3.lean` | Synthetic-edge boundary checks: actual block hoisting cannot return the counterexample’s source loop, and actual assignment hoisting cannot manufacture its revert statement. |
+| `Syntax/Elab/MeasureV3/Preprocessing.lean` | Composable weighted-height bounds for function and byte preprocessing, reexported by MeasureV3. |
 | `Correctness/Elab/KnotEdges.lean` | Actual knot block/leaf callback equations and the frozen lowering and assignment-expression directions; no global stability or measure claim. |
 | `Examples/ElabTotal/KnotEdges.lean` | Frozen MeasureV2 callback boundaries over all local/memo states, including the block's actual children, and headline axiom checks. |
 | `Examples/ElabTotal/Stmts.lean` | Checks of the block's two equations (`elabStmtsP_nil`, `elabStmtsP_cons`, now that `elabStmtsP` is the total `elabStmtsPWith` at the knot's `elabStmtP`): a two-statement block unfolded symbolically and through `runFrom`, and a concrete `uint x = 1; x = 2;` run agreeing with its statements run in turn. |
@@ -307,6 +308,92 @@ composition, error propagation, argument order, and returned storage and heaps.
 | `Correctness/IntrinsicSession/Main.lean` | Binds the registered intrinsic-session goal to the existing `spec`, `view`, and `storage_session_laws` witness for each fixed parameter. |
 | `Syntax/Elab/CallFrameIntegrationV2.lean` | Traced call core and memo wrapper integrating lowering snapshots and checked recursive-frame events. |
 | `Examples/ElabTotal/CallFrameIntegrationV2.lean` | Fresh/reused recursive-frame and failure checks for traced call integration. |
+
+Coverage of the traced-integration obligations (declaration level, on master
+source only; `S` = `Syntax/Elab/CallFrameIntegrationV2.lean`, `E` =
+`Examples/ElabTotal/CallFrameIntegrationV2.lean`, `P`/`R` =
+`Correctness/Lowering/Sim/Match/AssociationV2/{Provenance,Recursive}.lean`).
+This is an index for the parent's acceptance, not a P3 acceptance claim.
+
+Unconditional theorems (any callback record, no state premise):
+
+- Whole-computation erasure, failures and both final states: `S`
+  `elabCallRetCoreTraceV2_erase`, `elabCallRetWithTraceV2_erase` (equalities of
+  `ElabM` computations); restated as callback-parametric `example`s in `E`.
+- Original core/wrapper success iff traced success, same output and states:
+  `S` `elabCallRetCore_eq_ok_iff_traceV2`, `elabCallRetWith_eq_ok_iff_traceV2`
+  (event existential, possibly `none`).
+- Shared-call predicate, `CallMemo.enter`, `CallMemo.leave`: the `shared` let in
+  `S` `elabCallRetWithTraceV2`; decomposition `elabCallRetWithTraceV2_eq_ok_iff`;
+  exact bodies `elabCallRetCoreTraceV2_integration_eq`,
+  `elabCallRetWithTraceV2_integration_eq`; consumer chain is the last `example`
+  in `E`.
+- Actual-event provenance: `P` `core_event_input_links`,
+  `core_event_header_provenance`, `wrapper_event_input_links`,
+  `wrapper_event_header_provenance`, `wrapper_reused_or_constructor_no_event`,
+  `core_event_occurrence`, `wrapper_event_occurrence` (premise: a traced run, not
+  a supplied event header); `caller_event_input_links`, `caller_event_provenance`,
+  `caller_event_occurrence` start from an original `elabCallRetWith` success.
+
+Conditional exports (premise `hk : Solidity.Goals.elabKernelTotal`): `R`
+`public_call_eq`, `public_trace_erase`, `public_success_iff_trace` (public
+`elabCallRet` identified with `elabCallRetWith C (elabRec C ())`).
+
+Concrete controls (`#guard`s in `E`, finite runs of Lean's model):
+
+- First recursive entry: event fields, frame-local memo, counter escape.
+- Local restoration: callback replacing its context (`replacingCallbacks`).
+- Reused frame: no callback, no event, unchanged state; scalar fresh slots
+  consumed only on first entry.
+- Shared memo: first entry records the start; re-entry reuses it with both arms
+  of `leave`'s counter maximum (higher caller, higher body).
+- Exact early refusals: missing function, arity, wrong reused-frame context
+  (callback not run); checked-frame failure propagates unchanged.
+
+Gaps (no covering declaration here): runtime/cache validation and measurement
+stay with the parent; the finite controls do not prove production event
+occurrence, compiled-cache identity or external EVM behaviour; the public
+identification holds only under `hk`. Historical evidence for the original P3
+wording was not rechecked: UNVERIFIABLE.
+
+Traced-integration regression coverage (`ls3v-traced-regression-validation`;
+reconciles the rescued `ls3v-traced-regression-validation-rest` remainder with
+source already on master, landed at `6b9b0128d54d`; rescue head `9b41673e64ce`
+on `rescue/plan-ls3v-traced-regression-valid-1203-3/ls3v-traced-regression-validation-rest`
+is preserved, not merged). `E` =
+`Examples/ElabTotal/CallFrameIntegrationV2.lean`, `S` =
+`Syntax/Elab/CallFrameIntegrationV2.lean`; a check is named by the leading
+comment above it in `E`. Index only, not a P3 acceptance claim.
+
+Finite controls (`#guard`, concrete contracts, `FreshNames` prefixes `se/sp/ie/mv`):
+
+| Obligation | Covering check in `E` |
+|---|---|
+| First shared entry records the memo start; counter 7 → 9 | `#guard` under "First entry records the start…": `st.2 == 9 && m.starts == (key, 7) :: memo.starts`, no event |
+| Re-entry, caller counter dominates (20 restored) | same `#guard`, inner match: `final = ([], 20)`, `finalMemo.starts == m.starts` |
+| Re-entry, body counter dominates (start 7, re-entry 8, final `([], 9)`, starts unchanged) | `#guard` under "Re-entry must retain fresh indices…": `final = ([], 9)`, `finalMemo.starts == m.starts` |
+| Fresh recursive entry (event fields, frame-local memo, counter escape) | `#guard` under "A fresh recursive call retains…"; context replacement: `#guard` under "A callback may replace its local context…" |
+| Missing callee refused before frame construction | `#guard` on `"missing"`: `"missing is not a function declared before this one"` (core `elabCallRetCoreTraceV2`) |
+| Arity refusal | `#guard` on `[.num 1]`: `"f takes 0 arguments, not 1"` (core) |
+| Wrong reused-frame context refused before callback | `#guard` under "A reused frame with the wrong intrinsic context…" |
+| Checked-frame failure propagates | `#guard` under "Failure of the one eagerly checked frame…" (wrapper) |
+| Reused frame is a no-op (no callback, no event, state `([], 7)`, starts unchanged) | `#guard` under "A reused frame performs no callback…"; scalar: "The corresponding reused scalar frame…" (`st.2 == 7`) |
+| Parameter and return fresh names | `#guard` under "Scalar parameter and return slots…": `parameterNames == [Var.fresh "se" 7]`, `returnNames == [Var.fresh "se" 8]` |
+
+General theorems (any callback record, no state premise):
+
+| Obligation | Covering declaration |
+|---|---|
+| Erasure, wrapper | `S` `elabCallRetWithTraceV2_erase`; restated as the `example` under "The exported erasure applies…" in `E` |
+| Erasure, core | `S` `elabCallRetCoreTraceV2_erase`; `example` under "Whole-core erasure…" in `E` |
+| Symbolic transfer, original success → trace → enter/core/leave | last `example` in `E` (via `S` `elabCallRetWith_eq_ok_iff_traceV2`, `elabCallRetWithTraceV2_eq_ok_iff`, `elabCallRetCore_eq_ok_iff_traceV2`) |
+
+Gaps (reported to `ls3v-p3-association-v2-rest`): the missing-callee and arity
+refusals are checked on the core, not through the memo wrapper; the
+reused-frame no-op does not check `memo.bodies`; the body-dominates re-entry
+check does not assert the first exit counter is 9 (covered by the
+first-entry check); no finite control pins a refusal through
+`elabCallRetWith`'s erasure (the theorem covers it symbolically).
 The diagnostic generators `scripts/h62/item2/audit-v08-adapters/generate_mapped_census.py`
 and `scripts/h62/item2/audit-v08-adapters/generate_calldata_census.py` accept
 `--stream` to omit the global imported-constant sort. This still materializes
@@ -499,6 +586,8 @@ The Stmt stability proof can apply `elabStmt1ClosedWith_agree_of_sites` to an ou
 | `Examples/ElabTotal/NarrowBounds.lean` | Signed and unsigned producer checks, duplicated full-width division, nested named arguments, refusal boundaries, and intentionally opaque traversal forms. |
 | `Syntax/Elab/NarrowPreprocessingTraversal.lean` | Uniform weighted-height bounds for successful narrow node rewrites and the actual bottom-up `narrowPure` traversal. |
 | `Examples/ElabTotal/NarrowPreprocessingTraversal.lean` | The full-width signed-division expansion and its traversal as a call argument. |
+| `Correctness/Elab/CaptureAtoms.lean` | Capture atoms and successful `forceArg` / paired `eagerArgsWith` capture facts, independent of the statement knot. |
+| `Correctness/Elab/PowerBody.lean` | Guarded power body shape, exact loop count and height equation, and height bound from successful operand capture in either evaluation order. |
 | `Syntax/Elab/StatementPreprocessingControl.lean` | `bytesStmt` preserves nested statements, loop count, and callee-side control weight, including when its last pass inserts an implicit byte conversion. |
 | `Examples/ElabTotal/StatementPreprocessingControl.lean` | Fixed-byte assignment widening and the unchanged initializer and body of a `for` loop. |
 | `Correctness/Elab/StmtClosureFallback.lean` | Run-level agreement for the closed statement arm when neither direct slice rewrite applies, using the existing statement callback sites. |
