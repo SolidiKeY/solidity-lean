@@ -342,3 +342,22 @@ test('Inheritance registration refuses either half alone, stale bytes and missin
   }
   publishInheritance(f,f.fragment);discoverWorkloads(f.root,f.perf);
 });
+test('uninvocable literal callers and branch-guarded original uses are refused',async t=>{
+  const f=fixture(t),base=f.text,run='function run() public { scenario(7); }';
+  for(const [from,to,reason] of [
+    [run,'function run() private { scenario(7); }',/externally callable parameterless/],
+    [run,'function run(uint) public { scenario(7); }',/externally callable parameterless/],
+    [run,'constructor() { scenario(7); }',/externally callable parameterless/],
+    [run+' }','} function run(Caller c) { c.scenario(7); }',/externally callable parameterless/],
+    [run+' }','} contract Other is Caller { function run() public { scenario(7); } }',/deployable scenario contract/],
+    ['contract Caller','abstract contract Caller',/deployable scenario contract/]]){
+    assert.ok(base.includes(from));f.text=base.replace(from,to);fs.writeFileSync(f.source,f.text);const r=await record(f);assert.throws(()=>bindWorkload(selection(f,r.row),r.index),reason);
+  }
+  // OZMath.ceilDiv uses its operands only under a branch or a conditional.
+  f.text='pragma solidity ^0.8.34; import "../../perf/fixtures/SolkeyOz/OZMath.sol"; contract Caller is OZMath { function scenario(uint a,uint b) public { ceilDiv(a,b); } function run() public { scenario(4,6); } }';fs.writeFileSync(f.source,f.text);
+  const guarded=await record(f,{originalInput:'Solidity/Examples/Benchmark/SolkeyOz/OZMath.lean',originalName:'ceilDiv',originalContract:'OZMath'});
+  assert.throws(()=>bindWorkload(selection(f,guarded.row),guarded.index),/ignored or guard-only original argument/);
+  // Relative roots resolve to the same authenticated closure.
+  f.text=base;fs.writeFileSync(f.source,f.text);const ok=await record(f);publish(f,[ok.row]);
+  const cwd=process.cwd();try{process.chdir(path.dirname(f.root));const name=path.basename(f.root);assert.equal(discoverWorkloads(name,path.join(name,'vscode/test/perf')).rows.length,1);}finally{process.chdir(cwd);}
+});

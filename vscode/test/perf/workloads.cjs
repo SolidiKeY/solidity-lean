@@ -81,6 +81,7 @@ function checkRow(row,baseline,repository,family){
 // Each fragment: {schemaVersion:1, family, workloads:[record]} at
 // workload-corpus/<family>.json. Empty catalog intentionally grants no leases.
 function discoverWorkloads(repository=path.resolve(__dirname,'../../..'),perf=__dirname){
+  repository=path.resolve(repository);perf=path.resolve(perf);
   const baseline=corpus.loadManifest(perf),provenance=corpus.validate(baseline,repository,perf);
   assert.equal(baseline.inputs.length,153,'all original inputs required');
   const catalog=JSON.parse(fs.readFileSync(regular(perf,'workload-manifest.json'),'utf8'));
@@ -129,16 +130,20 @@ function resolveNode(index,reference,closure){
 // Conservative body-use check: a guard or identity return is not an operation.
 // This is structural source evidence, never proof that the operation executes.
 function meaningfulUse(index,node,fn){
+  // The innermost assignment/return/transfer decides; any enclosing branch or
+  // loop then refuses it, because a conditional use need not be reached.
+  let result=null;
   for(let p=index.parents.get(node);p&&p!==fn;p=index.parents.get(p)){
+    if(['IfStatement','Conditional','WhileStatement','ForStatement','DoWhileStatement','TryStatement'].includes(p.nodeType))return false;
+    if(result!==null)continue;
     if(p.nodeType==='Assignment'){
       let left=p.leftHandSide;while(left?.nodeType==='IndexAccess')left=left.baseExpression;
-      return contains(index,p.rightHandSide,node)&&index.declarations.get(left?.referencedDeclaration)?.stateVariable===true;
+      result=contains(index,p.rightHandSide,node)&&index.declarations.get(left?.referencedDeclaration)?.stateVariable===true;
     }
-    if(p.nodeType==='Return')return p.expression!==node&&['BinaryOperation','UnaryOperation'].includes(p.expression?.nodeType);
-    if(p.nodeType==='FunctionCall')return p.expression?.nodeType==='MemberAccess'&&['transfer','send'].includes(p.expression.memberName)&&p.arguments.some(a=>contains(index,a,node));
-    if(['IfStatement','Conditional','WhileStatement','ForStatement','DoWhileStatement'].includes(p.nodeType))return false;
+    else if(p.nodeType==='Return')result=p.expression!==node&&['BinaryOperation','UnaryOperation'].includes(p.expression?.nodeType);
+    else if(p.nodeType==='FunctionCall')result=p.expression?.nodeType==='MemberAccess'&&['transfer','send'].includes(p.expression.memberName)&&p.arguments.some(a=>contains(index,a,node));
   }
-  return false;
+  return result===true;
 }
 function literal(parameter,value){
   const sourceType=parameter.typeDescriptions?.typeString;
@@ -248,6 +253,10 @@ function bindWorkload(selection,index){
   assert.ok(!contains(index,fn,call),'recursive scenario binding refused');
   const statement=index.parents.get(call),callerBody=index.parents.get(statement),caller=index.parents.get(callerBody);
   assert.ok(statement?.nodeType==='ExpressionStatement'&&statement.expression===call&&callerBody?.nodeType==='Block'&&caller?.nodeType==='FunctionDefinition'&&caller.body===callerBody&&callerBody.statements.length===1&&!caller.modifiers?.length,'literal binding requires a direct modifier-free caller statement');
+  // A literal caller nobody can invoke binds nothing: require an externally
+  // callable, parameterless function of the scenario's own deployable contract.
+  assert.ok(fn.kind==='function'&&caller.kind==='function'&&['public','external'].includes(caller.visibility)&&!caller.parameters.parameters.length,'literal caller must be an externally callable parameterless function');
+  assert.ok(index.parents.get(caller)===owner&&owner.nodeType==='ContractDefinition'&&owner.contractKind==='contract'&&!owner.abstract,'literal caller must belong to the deployable scenario contract');
   if(caller.stateMutability==='payable')refuseLedger(index,caller,row.input,'payable literal caller');
   if(caller.virtual||caller.overrides)refuseLedger(index,caller,row.input,'unsupported literal caller virtual or override dispatch');
   const params=fn.parameters.parameters;assert.ok(params.length,'literal-bound scenario parameters required');
