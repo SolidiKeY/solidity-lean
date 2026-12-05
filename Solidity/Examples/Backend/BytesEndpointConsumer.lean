@@ -161,7 +161,14 @@ example (before after : List UInt8) (s : V2.State) (tail : Scalar.Stack)
 Connections the endpoint consumer needs and master lacks. Each is a proposed
 signature for the live producer counterpart (`bxa-full-machine-model-rest`,
 parts `bxa-fm-producer-entry-linkage` and `bxa-fm-exit-observation`); none is
-defined here. Names are placeholders. -/
+defined here. Names are placeholders.
+
+Owners (Q-FM1, H635): M1 and M2 go to `bxa-fm-producer-entry-linkage`
+(`FullMachine/ProducerEntry.lean`), M3 and M4 to `bxa-fm-exit-observation`
+(`FullMachine/ExitObservation.lean`), and the parent composes them. These
+signatures are a starting proposal only: no decision approves or fixes them
+(H117/H314). Each producer lane publishes an unfrozen draft and asks for
+review before freezing. -/
 /-! **M1 (producer-entry-linkage): a concrete producer.** Master has only the
 type `Producer`. Proposed:
 
