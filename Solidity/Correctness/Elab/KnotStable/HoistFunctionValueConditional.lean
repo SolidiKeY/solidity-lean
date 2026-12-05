@@ -310,7 +310,8 @@ theorem cut_elabCall (f : String) (args : List RawExpr) (res : Option (Var × Pr
 complete state. Each callback decreases only where it is reached: the `.push`
 base's own trace, the generated storage declaration after that base's actual
 output, the redirected declared call, and the scalar call at the state the
-callee is typed in (`Reached`). Memory dispatch agreement is a premise. -/
+callee is typed in (`Reached`). Memory dispatch agreement is a premise, asked
+only at that state and the callee's actual function type. -/
 theorem callValue_cut_run (args : List RawExpr) (entry : Entry C sc callValueName args)
     (base_lt : ∀ b, args = [.field b "push"] → ∀ site,
       DecodeReached k (fun K => (callBodyRec C K).hoist b) sc st memo site →
@@ -323,10 +324,11 @@ theorem callValue_cut_run (args : List RawExpr) (entry : Entry C sc callValueNam
         (toString (Var.fresh "sp" st1.2)) out.2)) sc) a)
     (redirect_lt : ∀ g rest, args = .name g :: rest → sc.funs.any (·.1 == g) = true →
       WellFoundedRelation.rel (μ (.hoist (.call g rest)) sc) a)
-    (memory_agree : ∀ h ty rest ps r ext, args = h :: rest →
-      fnParts? ty = some (ps, [r], ext) → fnMemRet C r = true →
-      Agree sc ((callBodyRec C k).fnMemoryDispatch h ty rest)
-        ((callBodyRec C (ElabV2.cut μ a k)).fnMemoryDispatch h ty rest))
+    (memory_agree : ∀ h rest st1 memo1 ty ps r ext, args = h :: rest →
+      Reached C (callBodyRec C k).hoist sc st memo h rest st1 memo1 →
+      fnTyOfExpr C st1.1 h = some ty → fnParts? ty = some (ps, [r], ext) → fnMemRet C r = true →
+      (callBodyRec C k).fnMemoryDispatch h ty rest sc st1 memo1 =
+        (callBodyRec C (ElabV2.cut μ a k)).fnMemoryDispatch h ty rest sc st1 memo1)
     (call_lt : ∀ h rest st1 memo1 ty ps r ext p n, args = h :: rest →
       Reached C (callBodyRec C k).hoist sc st memo h rest st1 memo1 →
       fnTyOfExpr C st1.1 h = some ty → fnParts? ty = some (ps, [r], ext) →
@@ -347,8 +349,7 @@ theorem callValue_cut_run (args : List RawExpr) (entry : Entry C sc callValueNam
     change hoistWithCallbacks C _ _ _ _ sc st memo = hoistWithCallbacks C _ _ _ _ sc st memo
     simp only [hoistWithCallbacks, ElabHoist.namedStructural_call]
     exact cut_entry C μ a k sc st memo _ (redirect_lt g rest hg hany)
-  · exact fun h rest st1 memo1 ty ps r ext hargs _ _ hp hm =>
-      memory_agree h ty rest ps r ext hargs hp hm st1 memo1
+  · exact memory_agree
   · exact fun h rest st1 memo1 ty ps r ext p n hargs hreach hty hp hm hc =>
       cut_elabCall C μ a k sc _ memo1 _ _ _ n
         (call_lt h rest st1 memo1 ty ps r ext p n hargs hreach hty hp hm hc)
@@ -361,8 +362,8 @@ theorem named_cut_run (f : String) (args : List RawExpr) (ty : String)
     (entry : Entry C sc f args) (not_callValue : (f == callValueName) = false)
     (undeclared : sc.funs.all (·.1 != f) = true) (typed : fnTyOf? C st.1 f = some ty)
     (memory_agree : ∀ ps r ext, fnParts? ty = some (ps, [r], ext) → fnMemRet C r = true →
-      Agree sc ((callBodyRec C k).fnMemoryDispatch (.name f) ty args)
-        ((callBodyRec C (ElabV2.cut μ a k)).fnMemoryDispatch (.name f) ty args))
+      (callBodyRec C k).fnMemoryDispatch (.name f) ty args sc st memo =
+        (callBodyRec C (ElabV2.cut μ a k)).fnMemoryDispatch (.name f) ty args sc st memo)
     (call_lt : ∀ ps r ext p n, fnParts? ty = some (ps, [r], ext) → fnMemRet C r = false →
       fnCompTy? C r = some (p, n) →
       WellFoundedRelation.rel (μ (.callRet f args
@@ -370,7 +371,7 @@ theorem named_cut_run (f : String) (args : List RawExpr) (ty : String)
     knotF C k (.hoist (.call f args)) sc st memo =
       knotF C (ElabV2.cut μ a k) (.hoist (.call f args)) sc st memo :=
   named_runEq C (callBodyRec C k) (callBodyRec C (ElabV2.cut μ a k)) sc st memo f args ty entry
-    not_callValue undeclared typed (fun ps r ext hp hm => memory_agree ps r ext hp hm st memo)
+    not_callValue undeclared typed memory_agree
     fun ps r ext p n hp hm hc => cut_elabCall C μ a k sc _ memo _ _ _ n (call_lt ps r ext p n hp hm hc)
 end Cut
 
