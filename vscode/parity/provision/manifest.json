@@ -18,17 +18,18 @@
  },
  "notes": [
   "Only run.cjs (with host.cjs inside the editor) needs these items; startup.cjs needs only Node and the checkout.",
-  "node, host-tools, resource-admission and backend-build are checked, never installed: they need root (for example swapoff) or a repository build under the writer lock.",
+  "node, installer-tools, run-commands, host-libraries, resource-admission and backend-build are checked, never installed: they need root (for example swapoff) or a repository build under the writer lock.",
   "The H44 bulk inventory restore of editor-parity.yml belongs to the inventory checks, not the paired run, and is not covered.",
   "The installer never calls sudo, apt or dpkg -i and writes only downloads/, items/<id>/, bin/, env.sh and npm-cache/ under the prefix.",
-  "The pinned Xvfb runs its keymap compiler from the compiled-in /usr/bin/xkbcomp even when extracted under the prefix; the census reports a host without it."
+  "The pinned Xvfb runs its keymap compiler from the compiled-in /usr/bin/xkbcomp even when extracted under the prefix; the census reports a host without it.",
+  "Without --probe-display the census does not start Xvfb; a prefix Xvfb counts as matched from its stamp, wrappers and /usr/bin/xkbcomp."
  ],
  "items": [
   {
    "id": "node",
    "required": true,
    "kind": "host",
-   "description": "Node.js running run.cjs; becomes solidityLean.nodePath for the local target",
+   "description": "Node.js running run.cjs; becomes solidityLean.nodePath for the local target; at least 22.15.0, whose zlib has the zstd decompressor the Lean archive install uses",
    "usedBy": [
     "run.cjs",
     "startup.cjs",
@@ -37,24 +38,66 @@
    "version": "22",
    "check": {
     "type": "node-major"
+   },
+   "minimum": "22.15.0"
+  },
+  {
+   "id": "run-commands",
+   "required": true,
+   "kind": "host",
+   "description": "Commands the run itself calls: git (run.cjs records commits), getopt and mktemp (xvfb-run)",
+   "usedBy": [
+    "run.cjs",
+    "xvfb-run"
+   ],
+   "commands": [
+    "git",
+    "getopt",
+    "mktemp"
+   ],
+   "check": {
+    "type": "commands"
    }
   },
   {
-   "id": "host-tools",
+   "id": "host-libraries",
    "required": true,
    "kind": "host",
-   "description": "Tools the installer and the reference-extension build call",
+   "description": "Shared libraries the extracted binaries load from the host and the installer does not supply: Electron (VS Code) needs NSS, GTK 3, GBM, ALSA and libxkbfile; .NET needs ICU and OpenSSL (dotnet-runtime-deps-8.0 is an empty metapackage)",
+   "usedBy": [
+    "VS Code",
+    "dotnet",
+    "Dafny"
+   ],
+   "libraries": [
+    "libnss3.so",
+    "libgtk-3.so.0",
+    "libgbm.so.1",
+    "libasound.so.2",
+    "libxkbfile.so.1",
+    "libicuuc.so",
+    "libssl.so.3",
+    "libgssapi_krb5.so.2"
+   ],
+   "check": {
+    "type": "libraries"
+   }
+  },
+  {
+   "id": "installer-tools",
+   "required": false,
+   "kind": "host",
+   "description": "Tools only provision.cjs calls; the paired run does not need them",
    "usedBy": [
     "provision.cjs"
    ],
    "commands": [
-    "git",
     "curl",
     "tar",
     "unzip",
     "dpkg-deb",
     "npm",
-    "gpgv"
+    "git"
    ],
    "check": {
     "type": "commands"
@@ -148,7 +191,8 @@
    ],
    "check": {
     "type": "dafny"
-   }
+   },
+   "versionString": "4.11.0+fcb2042d6d043a2634f0854338c08feeaaaf4ae2"
   },
   {
    "id": "dafny-source",
@@ -177,7 +221,7 @@
    ],
    "version": "8.0.427",
    "runtimeVersion": "8.0.33",
-   "integrity": "sha256 from the Packages index of packages.microsoft.com ubuntu/22.04 (InRelease signed by Microsoft key BC528686B50D79E339D3721CEB3E94ADBE1229CF, verified 2026-12-05)",
+   "integrity": "sha256 from the Packages index of packages.microsoft.com ubuntu/22.04 (InRelease signed by Microsoft key BC528686B50D79E339D3721CEB3E94ADBE1229CF, verified when the pin was made 2026-12-05); the installer itself checks only each file's sha256",
    "packages": [
     {
      "package": "dotnet-sdk-8.0",
@@ -306,7 +350,7 @@
     "xvfb-run -a node vscode/parity/run.cjs"
    ],
    "version": "2:21.1.12-1ubuntu1.9",
-   "integrity": "sha256 from the Ubuntu noble, noble-updates and noble-security Packages indices (InRelease verified with ubuntu-archive-keyring on 2026-12-05)",
+   "integrity": "sha256 from the Ubuntu noble, noble-updates and noble-security Packages indices (InRelease verified when the pin was made with ubuntu-archive-keyring on 2026-12-05); the installer itself checks only each file's sha256",
    "packages": [
     {
      "package": "xvfb",

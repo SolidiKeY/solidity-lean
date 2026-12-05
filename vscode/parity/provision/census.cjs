@@ -19,7 +19,14 @@ function gitHead(dir){
 function dpkgVersion(name){const r=L.run('dpkg-query',['-W','-f=${Status}\t${Version}',name]);if(r.status!==0)return null;const [state,version]=r.stdout.split('\t');return state.endsWith(' installed')?version:null;}
 
 const checks={
- 'node-major'(item){const major=process.version.slice(1).split('.')[0];return entry(item,major===item.version?MATCHED:PRESENT,{found:process.version,location:process.execPath});},
+ 'node-major'(item){const [major,minor,patch]=process.version.slice(1).split('.').map(Number),[a,b,c]=(item.minimum||item.version+'.0.0').split('.').map(Number);
+  const atLeast=minor>b||minor===b&&patch>=c;return entry(item,String(major)===item.version&&atLeast?MATCHED:PRESENT,{found:process.version,location:process.execPath,detail:atLeast?undefined:'older than '+item.minimum});},
+ libraries(item){
+  const r=L.run('ldconfig',['-p']);if(r.status!==0)return entry(item,MISSING,{detail:'ldconfig -p failed: '+(r.error||r.stderr)});
+  const names=new Set(r.stdout.split('\n').map(l=>l.trim().split(' ')[0]).filter(Boolean));
+  const has=lib=>names.has(lib)||[...names].some(n=>n.startsWith(lib+'.')),absent=item.libraries.filter(l=>!has(l));
+  return entry(item,absent.length?MISSING:PRESENT,{found:Object.fromEntries(item.libraries.map(l=>[l,has(l)])),detail:absent.length?'not in the linker cache: '+absent.join(', '):undefined});
+ },
  commands(item){const found=Object.fromEntries(item.commands.map(c=>[c,L.which(c)])),absent=item.commands.filter(c=>!found[c]);
   return entry(item,absent.length?MISSING:PRESENT,{found,detail:absent.length?'not on PATH: '+absent.join(', '):undefined});},
  'resource-admission'(item,context){
@@ -47,7 +54,7 @@ const checks={
  dafny(item,{p}){
   if(!L.isExecutable(p.dafny))return entry(item,MISSING,{location:p.dafny});
   const r=L.run(p.dafny,['--version']),z3=path.join(path.dirname(p.dafny),'z3/bin'),solvers=fs.existsSync(z3)?fs.readdirSync(z3).filter(f=>L.isExecutable(path.join(z3,f))):[];
-  const ok=r.status===0&&r.stdout.startsWith(item.version)&&solvers.length>0;
+  const ok=r.status===0&&r.stdout===(item.versionString??item.version)&&solvers.length>0;
   return entry(item,ok?MATCHED:PRESENT,{found:{version:r.stdout||null,z3:solvers},location:p.dafny,detail:r.status===0?undefined:(r.error||r.stderr).slice(0,500)});
  },
  dotnet(item,{p}){
@@ -100,13 +107,14 @@ async function census({prefix,manifest=L.loadManifest(),memoryReserveMiB,probe=f
  const p={...L.paths(prefix,manifest),prefix},items=[];
  for(const item of manifest.items){
   let result;try{result=checks[item.check.type](item,{p,memoryReserveMiB});}catch(error){result=entry(item,MISSING,{detail:'census error: '+error.message});}
+  if(item.id==='xvfb'&&!probe)result.note='display not started (use --probe-display)';
   if(probe&&item.id==='xvfb'&&result.status!==MISSING){result.probe=await probeDisplay(result,p);if(!result.probe.ok)result.status=PRESENT;}
   result.ok=result.status===MATCHED||(result.status===PRESENT&&!item.version&&!item.commit&&item.check.type!=='xvfb');
   items.push(result);
  }
- const failing=items.filter(i=>i.required&&!i.ok).map(i=>i.id);
+ const failing=items.filter(i=>i.required&&!i.ok).map(i=>i.id),backend=items.find(i=>i.id==='backend-build');
  return {schemaVersion:1,prefix,manifestSha256:L.sha256File(L.manifestPath),host:{platform:process.platform,arch:process.arch,node:process.version},items,failing,ok:failing.length===0,
-  launch:failing.length?null:`. ${p.env} && xvfb-run -a node vscode/parity/run.cjs --code "$PARITY_CODE" --dafny "$PARITY_DAFNY" --dafny-extension "$PARITY_DAFNY_EXTENSION" --dotnet "$PARITY_DOTNET" --output NEW_OUTPUT`};
+  backendBuilt:backend?.ok??null,launch:failing.length||!backend?.ok?null:`. ${p.env} && xvfb-run -a node vscode/parity/run.cjs --code "$PARITY_CODE" --dafny "$PARITY_DAFNY" --dafny-extension "$PARITY_DAFNY_EXTENSION" --dotnet "$PARITY_DOTNET" --output NEW_OUTPUT`};
 }
 
 function format(report){
@@ -119,7 +127,7 @@ function format(report){
   if(i.detail)lines.push(`       ${i.detail}`);
   if(i.probe)lines.push(`       display probe :${i.probe.display}: ${i.probe.ok?'ok':'FAIL'} ${i.probe.detail}`);
  }
- lines.push('',report.ok?'census: all required prerequisites present and version-matched':'census: missing or unmatched: '+report.failing.join(', '));
+ lines.push('',report.ok?'census: all required external prerequisites present and version-matched'+(report.backendBuilt?'':' (the local backend is not built yet, so no launch line)'):'census: missing or unmatched: '+report.failing.join(', '));
  if(report.launch)lines.push('launch: '+report.launch);
  return lines.join('\n');
 }
