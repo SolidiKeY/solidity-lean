@@ -40,6 +40,19 @@ theorem unaddressable_key : changed (2^256) = original (2^256) :=
 theorem payload_value : Backend.Passes.Bytes.FullMachine.PackedStorage.payload
     original slot middle ⟨0x1234, by decide⟩ = 0xaa1234dd := by decide
 
+/-- SLOAD alone preserves the complete original store and stack tail. -/
+theorem load_instruction : storageStep (.op .SLOAD) [17, 99] original =
+    some ([0xaabbccdd, 99], original) := by
+  have h := sload original slot [99]
+  simpa only [slots, original, encode_environmentWord, BitVec.ofFin_toFin] using h
+
+/-- SSTORE alone consumes address/value and installs exactly the packed update. -/
+theorem store_instruction : storageStep (.op .SSTORE) [17, 0xaa1234dd, 99] original =
+    some ([99], changed) := by
+  have h := sstore original slot middle ⟨0x1234, by decide⟩ [99]
+  rw [payload_value] at h
+  exact h
+
 /-- SSTORE then SLOAD preserves the tail and returns the patched entire word. -/
 theorem instructions :
     (storageStep (.op .SSTORE) [17, Backend.Passes.Bytes.FullMachine.PackedStorage.payload original slot middle ⟨0x1234, by decide⟩, 99]
