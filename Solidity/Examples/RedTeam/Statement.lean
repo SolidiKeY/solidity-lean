@@ -57,13 +57,17 @@ import Solidity.Examples.RedTeam.Typing.NarrowRootWrite
 /-! # Candidate statement for `Solidity.Goals.soundnessRedTeam` (draft, unfrozen)
 
 The plan goal `soundnessRedTeam` (`rt-soundness-red-team`) is still `Unstated`.  This module
-proposes one candidate, **corpus closure**, for review; it binds nothing and nothing imports it.
+proposes one candidate, **corpus closure**, for review; it binds nothing and no module imports it
+(only the generated root `SolidityExamples.lean`).
 
 **Candidate.** `RedTeamCorpusClosed` says: every catalogued red-team finding is closed by a named,
 kernel-checked regression, and the regression has exactly the expected outcome.  A finding is one
 corpus module; its `outcome` is the conjunction of the exact types of the named witness
 theorems (`type_of% @name`), so the statement changes whenever a witness changes its statement,
-and the proof `redTeamCorpusClosed` cites each witness by name.
+and the proof `redTeamCorpusClosed` cites each witness by name.  "Exact expected outcome" means
+the kernel part of the finding: where the contradicting side is a solc run, a Node test or a
+printed `#guard_msgs`, the witness is the model's half only, and `partialEvidence` names the module
+and where the rest of the evidence lives.
 
 **What it is not.** Corpus closure records that the regressions *hold*; most of them pin a
 defect (a proved obligation that a run contradicts, a model run that differs from solc).  It is
@@ -75,7 +79,7 @@ removes a defect must change the witness and therefore this statement.
 module).  `uncovered` lists the 13 modules it cannot cover yet, with the reason: their evidence is
 `#guard`/`#guard_msgs` evaluation or `run_elab` metaprogramming (an axiom query, a lint
 blind spot shown by an external Node test), which is checked when the module builds but is no
-proposition the kernel holds.  Covered modules with additional evaluation-only checks say so
+proposition the kernel holds.  Covered modules with additional evaluation-only or external evidence say so
 in `partialEvidence`.  `#red_team_census` (below) fails unless the two lists partition exactly
 the imported modules under `Solidity.Examples.RedTeam` and `Solidity.Counterexamples`. -/
 
@@ -93,8 +97,10 @@ inductive Family
 inductive Kind
   /-- A proved obligation or valid formula that a run, solc or the intended reading contradicts. -/
   | provedButWrong
-  /-- A model run (or model value) that differs from what solc 0.8 does. -/
+  /-- A model run, value or translation that differs from what solc 0.8 does. -/
   | runDiverges
+  /-- The elaborator accepts a program solc 0.8 rejects, and the model runs it. -/
+  | acceptsRejected
   /-- A goal or plan statement that is false, vacuous or weaker than its name. -/
   | statementDefect
   /-- A rule or annotation table that is inconsistent or unfaithful (`Counterexamples/`). -/
@@ -213,7 +219,7 @@ def catalogue : List Finding := [
   ⟨`Solidity.Examples.RedTeam.Frontend.NamedArgsViaIR, .frontend, .runDiverges,
     type_of% @Frontend.NamedArgsViaIR.model_returns_123 ∧
     type_of% @Frontend.NamedArgsViaIR.model_not_231⟩,
-  ⟨`Solidity.Examples.RedTeam.Frontend.QuotedInvariant, .frontend, .provedButWrong,
+  ⟨`Solidity.Examples.RedTeam.Frontend.QuotedInvariant, .frontend, .runDiverges,
     type_of% @Frontend.QuotedInvariant.literal_values_differ⟩,
   -- Statements
   ⟨`Solidity.Examples.RedTeam.Statements.BackendTotalZeroBound, .statements, .statementDefect,
@@ -237,17 +243,17 @@ def catalogue : List Finding := [
   ⟨`Solidity.Examples.RedTeam.Trust.ExternBoundary, .trust, .checkerGap,
     type_of% @Trust.ExternBoundary.kernel_zero⟩,
   -- Typing
-  ⟨`Solidity.Examples.RedTeam.Typing.AddressRange, .typing, .runDiverges,
+  ⟨`Solidity.Examples.RedTeam.Typing.AddressRange, .typing, .acceptsRejected,
     type_of% @Typing.AddressRange.wide_runs⟩,
-  ⟨`Solidity.Examples.RedTeam.Typing.BytesIntMix, .typing, .runDiverges,
+  ⟨`Solidity.Examples.RedTeam.Typing.BytesIntMix, .typing, .acceptsRejected,
     type_of% @Typing.BytesIntMix.mix_runs ∧ type_of% @Typing.BytesIntMix.add_reverts⟩,
-  ⟨`Solidity.Examples.RedTeam.Typing.ConstantWrite, .typing, .runDiverges,
+  ⟨`Solidity.Examples.RedTeam.Typing.ConstantWrite, .typing, .acceptsRejected,
     type_of% @Typing.ConstantWrite.run_ok⟩,
-  ⟨`Solidity.Examples.RedTeam.Typing.EnumConversions, .typing, .runDiverges,
+  ⟨`Solidity.Examples.RedTeam.Typing.EnumConversions, .typing, .acceptsRejected,
     type_of% @Typing.EnumConversions.mix_runs ∧ type_of% @Typing.EnumConversions.big_panics⟩,
-  ⟨`Solidity.Examples.RedTeam.Typing.Mutability, .typing, .runDiverges,
+  ⟨`Solidity.Examples.RedTeam.Typing.Mutability, .typing, .acceptsRejected,
     type_of% @Typing.Mutability.run_ok⟩,
-  ⟨`Solidity.Examples.RedTeam.Typing.NarrowRootWrite, .typing, .runDiverges,
+  ⟨`Solidity.Examples.RedTeam.Typing.NarrowRootWrite, .typing, .acceptsRejected,
     type_of% @Typing.NarrowRootWrite.wide_runs⟩]
 
 /-- **Candidate statement (corpus closure).** Every catalogued finding holds its exact
@@ -326,6 +332,8 @@ inductive Gap
   | evalOnly
   /-- The finding is shown by `run_elab` metaprogramming or an external Node test. -/
   | metaOnly
+  /-- The contradicting side is outside the repository's Lean: a solc run or a Node test. -/
+  | external
   /-- A shared helper of its family, not a finding. -/
   | helper
   deriving DecidableEq, Repr
@@ -350,13 +358,25 @@ def uncovered : List (Lean.Name × Family × Gap) := [
 candidate does not carry (the kernel conjunct is the part it does). -/
 def partialEvidence : List (Lean.Name × Gap) := [
   (`Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn, .evalOnly),
+  (`Solidity.Examples.RedTeam.Calculus.NotationAndPrecedence, .evalOnly),
+  (`Solidity.Examples.RedTeam.Calculus.NotationHiddenBinder, .evalOnly),
+  (`Solidity.Examples.RedTeam.Calculus.NotationInternalMsgValue, .evalOnly),
+  (`Solidity.Examples.RedTeam.Calculus.NotationUpdateBox, .evalOnly),
+  (`Solidity.Examples.RedTeam.Calculus.SpecOldBalance, .evalOnly),
+  (`Solidity.Examples.RedTeam.Calculus.SpecOverload, .evalOnly),
   (`Solidity.Examples.RedTeam.Frontend.AttachedCallLegacy, .evalOnly),
   (`Solidity.Examples.RedTeam.Frontend.ConstantWrapViaIR, .evalOnly),
-  (`Solidity.Examples.RedTeam.Frontend.ForcedBalanceInvariant, .evalOnly),
+  (`Solidity.Examples.RedTeam.Frontend.ForcedBalanceInvariant, .external),
   (`Solidity.Examples.RedTeam.Frontend.IndexedEmitLegacy, .evalOnly),
   (`Solidity.Examples.RedTeam.Frontend.NamedArgsViaIR, .evalOnly),
   (`Solidity.Examples.RedTeam.Frontend.QuotedInvariant, .evalOnly),
-  (`Solidity.Examples.RedTeam.Trust.ExternBoundary, .metaOnly)]
+  (`Solidity.Examples.RedTeam.Trust.ExternBoundary, .external),
+  (`Solidity.Examples.RedTeam.Typing.AddressRange, .external),
+  (`Solidity.Examples.RedTeam.Typing.BytesIntMix, .external),
+  (`Solidity.Examples.RedTeam.Typing.ConstantWrite, .external),
+  (`Solidity.Examples.RedTeam.Typing.EnumConversions, .external),
+  (`Solidity.Examples.RedTeam.Typing.Mutability, .external),
+  (`Solidity.Examples.RedTeam.Typing.NarrowRootWrite, .external)]
 
 /-- The modules of the covered findings. -/
 def catalogueModules : List Lean.Name := catalogue.map (·.module)
@@ -368,7 +388,7 @@ elab "#red_team_census" : command => do
   let corpus := env.header.moduleNames.filter fun m =>
     (`Solidity.Examples.RedTeam).isPrefixOf m && m != `Solidity.Examples.RedTeam.Statement ||
       (`Solidity.Counterexamples).isPrefixOf m
-  let covered ← ofExcept <| unsafe env.evalConst (List Lean.Name) (← getOptions) ``catalogueModules
+  let covered := catalogueModules
   let listed := covered ++ (uncovered.map (·.1))
   for m in corpus do
     unless listed.contains m do throwError "corpus module not classified: {m}"
@@ -382,9 +402,11 @@ elab "#red_team_census" : command => do
 /-- info: 42 covered, 13 uncovered, 55 modules -/
 #guard_msgs in #red_team_census
 
-/--
-info: 'Solidity.Examples.RedTeam.Statement.redTeamCorpusClosed' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in #print axioms redTeamCorpusClosed
+-- The standard-axiom audit: the candidate's proof depends on Lean's three logical axioms only.
+open Lean Elab Command in
+run_elab do
+  let dependencies ← collectAxioms ``redTeamCorpusClosed
+  unless dependencies.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
+    throwError "unexpected logical dependencies: {dependencies}"
 
 end Solidity.Examples.RedTeam.Statement
