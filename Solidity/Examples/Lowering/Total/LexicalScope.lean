@@ -33,7 +33,7 @@ theorem declaration_locals :
 /-- `{ bool inside = outside; }` discards only the inner binding at the boundary. -/
 theorem block_locals : (StmtD.infer C outer (braced (k := .body))).map (·.1) = some outer := by rfl
 
-/-- Every originally unbraced declaration control is refused. -/
+/-- Each originally unbraced declaration control form is refused. -/
 theorem unbraced_refused :
     StmtD.infer C outer (.ifStmt test decl .none : Syn (.stmt .body)) = none ∧
     StmtD.infer C outer (.ifStmt test braced (.some decl) : Syn (.stmt .body)) = none ∧
@@ -104,7 +104,8 @@ private def innerElse : Syn (.stmt .body) :=
   .ifStmt test (.ifStmt test (.returnStmt .none) (.some (.returnStmt .none))) .none
 
 /-- H3765: distinct branch associations have identical landed Source token yields.
-Both old Source trees typecheck and therefore must stay exact here. Thus this
+Both old Source trees typecheck and therefore must stay exact here. The frozen
+decoder itself produces the outer-else tree, whose tokens read as the inner-else one. Thus this
 repair cannot also establish a uniquely associated token roundtrip. More scope
 spelling/producer evidence belongs to the downstream full-domain obligation. -/
 theorem branch_association_obstruction :
@@ -113,8 +114,10 @@ theorem branch_association_obstruction :
     (StmtD.infer C outer outerElse).map (·.1) = some outer ∧
     (StmtD.infer C outer innerElse).map (·.1) = some outer ∧
     Decode.LexicalScope.stmt outerElse = outerElse ∧
-    Decode.LexicalScope.stmt innerElse = innerElse := by
-  refine ⟨?_, ?_, rfl, rfl, rfl, rfl⟩
+    Decode.LexicalScope.stmt innerElse = innerElse ∧
+    Decode.stmt .body (.ite (.name "outside") [.ite (.name "outside") [.ret none] []]
+      [.ret none]) = some outerElse := by
+  refine ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl⟩
   · intro h
     cases h
   · exact ⟨_, rfl, rfl⟩
@@ -221,5 +224,12 @@ theorem nested_idempotent (b : Syn (.list (.item .body)))
   simp only [Decode.LexicalScope.spellItems, Option.map_eq_some_iff] at h
   obtain ⟨a, _, rfl⟩ := h
   exact Decode.LexicalScope.items_idem a
+
+/-- The frozen spelling of the nested program violates the global scope guard; the
+repaired spelling satisfies it at every depth. -/
+theorem nested_guard :
+    (Decode.items .body rawNested).map Decode.LexicalScope.guarded = some false ∧
+    (Decode.LexicalScope.spellItems .body rawNested).map Decode.LexicalScope.guarded =
+      some true := ⟨rfl, rfl⟩
 
 end Solidity.Examples.Lowering.Total.LexicalScope

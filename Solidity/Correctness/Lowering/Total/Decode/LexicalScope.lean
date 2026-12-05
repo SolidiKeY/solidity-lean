@@ -122,6 +122,67 @@ theorem stmt_idem {k : SCtx} (s : Syn (.stmt k)) : stmt (stmt s) = stmt s := ret
 theorem items_idem {k : SCtx} (b : Syn (.list (.item k))) : items (items b) = items b :=
   retain_idem b
 
+/-- Inference's scope guard at every nesting depth: no `if` arm and no loop body below
+is a direct declaration. Statements outside the traversal carry no obligation. -/
+def guarded : {c : Source.Cat} → Syn c → Bool
+  | _, .blockStmt b => guarded b
+  | _, .block b => guarded b
+  | _, .stmtItem s => guarded s
+  | _, .uncheckedItem b => guarded b
+  | _, .cons a rest => guarded a && guarded rest
+  | _, .ifStmt _ s .none => !s.isDecl && guarded s
+  | _, .ifStmt _ s (.some t) => (!s.isDecl && guarded s) && (!t.isDecl && guarded t)
+  | _, .whileStmt _ s => !s.isDecl && guarded s
+  | _, .doWhile s _ => !s.isDecl && guarded s
+  | _, .forStmt _ _ _ s => !s.isDecl && guarded s
+  | _, _ => true
+termination_by structural _ s => s
+
+private theorem guarded_enclose {k : SCtx} {s : Syn (.stmt k)} (h : guarded s = true) :
+    (!(enclose s).isDecl && guarded (enclose s)) = true := by
+  rw [enclose_not_decl]
+  cases hd : s.isDecl with
+  | false => rw [enclose_of_not_decl _ hd, h]; rfl
+  | true =>
+      simp only [enclose, hd, ↓reduceIte]
+      change (!false && (guarded s && true)) = true
+      rw [h]; rfl
+
+private def GuardedArm : {c : Source.Cat} → Syn c → Prop
+  | _, .some t => guarded (retain t) = true
+  | _, _ => True
+
+private theorem guarded_retain_arm {c : Source.Cat} (s : Syn c) :
+    guarded (retain s) = true ∧ GuardedArm s := by
+  induction s with
+  | some t ih => exact ⟨rfl, ih.1⟩
+  | ifStmt c s t ihc ihs iht =>
+      cases t with
+      | none => exact ⟨by simp only [retain, guarded, guarded_enclose ihs.1], trivial⟩
+      | some t =>
+          have ht : guarded (retain t) = true := iht.2
+          exact ⟨by simp only [retain, guarded, guarded_enclose ihs.1, guarded_enclose ht,
+            Bool.and_self], trivial⟩
+  | whileStmt c s ihc ihs => exact ⟨by simp only [retain, guarded, guarded_enclose ihs.1], trivial⟩
+  | doWhile s c ihs ihc => exact ⟨by simp only [retain, guarded, guarded_enclose ihs.1], trivial⟩
+  | forStmt i c p s ihi ihc ihp ihs =>
+      exact ⟨by simp only [retain, guarded, guarded_enclose ihs.1], trivial⟩
+  | blockStmt b ih => exact ⟨by simp only [retain, guarded, ih.1], trivial⟩
+  | block b ih => exact ⟨by simp only [retain, guarded, ih.1], trivial⟩
+  | stmtItem s ih => exact ⟨by simp only [retain, guarded, ih.1], trivial⟩
+  | uncheckedItem b ih => exact ⟨by simp only [retain, guarded, ih.1], trivial⟩
+  | cons a rest iha ihr => exact ⟨by simp only [retain, guarded, iha.1, ihr.1, Bool.and_self], trivial⟩
+  | _ => exact ⟨rfl, trivial⟩
+
+/-- After the pass every `if` arm and loop body, at any depth under blocks and unchecked
+items, satisfies the scope guard. `try` and assembly are outside the traversal. -/
+theorem stmt_guarded {k : SCtx} (s : Syn (.stmt k)) : guarded (stmt s) = true :=
+  (guarded_retain_arm s).1
+
+/-- The block-level form of the global scope guard. -/
+theorem items_guarded {k : SCtx} (b : Syn (.list (.item k))) : guarded (items b) = true :=
+  (guarded_retain_arm b).1
+
 /-- The additive raw interface shares all of the landed statement spelling. -/
 def spellStmt (k : SCtx) (s : RawStmt) : Option (Syn (.stmt k)) :=
   (Decode.stmt k s).map stmt
