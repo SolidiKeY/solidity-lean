@@ -1220,6 +1220,7 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
                     Except.ok.inj (by simpa only [countSpec, hd, Except.map] using qa)
                   cases ht : collect (ts.map (derive env fuel)) <;>
                     simp only [List.map_cons, collect, hd, ht, Except.map, forest_length, qn]⟩
+        decreasing_by all_goals decreasing_with omega
         let output ← children tasks
         let result := output.val.map (nodeLength head)
         pure ⟨result, by
@@ -1232,6 +1233,7 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
               Pure.pure, Except.pure, node_length, hhead]⟩
     modify fun s => { s with counts := save env (fuel + 1) task key value s.counts }
     return value
+decreasing_by all_goals decreasing_with omega
 private theorem counted_bytes (value : Counted env fuel task) (tree : Tree) (bs : List Nat)
     (hd : derive env fuel task = .ok tree) (hb : EncodingV2.treeBytes tree = some bs) :
     value.val = .ok (some bs.length) := by
@@ -1339,6 +1341,7 @@ private abbrev Fed (env : Environment) (fuel : Nat) (task : Task)
                   have hlen : n = head.length := Option.some.inj (Except.ok.inj (ha.symm.trans qn))
                   have hafter : after = head.foldl push before := Except.ok.inj (hf.symm.trans qf)
                   simpa only [he, hafter, before, hlen, List.foldl_append, List.foldl_cons, List.foldl_nil] using qr⟩
+        decreasing_by all_goals decreasing_with omega
         let output ← children tasks start
         return ⟨output.val, by
           intro tree bs hd hb
@@ -1346,6 +1349,7 @@ private abbrev Fed (env : Environment) (fuel : Nat) (task : Task)
           have same : head = header := Option.some.inj (hh.symm.trans hl)
           subst head
           simpa [he, start, List.foldl_append] using output.property trees tail hc ht⟩
+decreasing_by all_goals decreasing_with omega
 -- Root labels contain Canonicals too: return only lengths/state across body count.
 private def prepareRoot (env : Environment) (fuel : Nat) (name : Lean.Name) :
     Except Error (Nat × Nat × State env) := do
