@@ -255,6 +255,41 @@ theorem loop_exit_quiet [FreshNames] (spec : RawLoopSpec) (c : RawExpr) (init : 
   rcases spec with ⟨⟩
   cases hi : init.isEmpty <;> simp [hi] <;> rfl
 
+/-- The loop spec the kernel emits when `heads` are the exit flags it reads. -/
+def exitSpec (spec : RawLoopSpec) (heads : List String) (brk : Bool) : RawLoopSpec :=
+  if spec.inv.isEmpty && spec.qinv.isEmpty then spec else
+    { spec with inv := spec.inv ++ heads.map fun f => .binop .or (.name f) (.unop .not (.name f)),
+                brk := spec.brk || brk }
+
+/-- Loop exit, for a `while`/`for` body (no update list) whose only abrupt kind is
+    `break`, with break flag `x` and no `cnt` flag: the kernel declares `x` false after
+    `init`, guards the condition by `!x`, and restores the caller's flags, keeping
+    only the nest's `ret` when nested. -/
+theorem loop_exit_break [FreshNames] (spec : RawLoopSpec) (c : RawExpr) (init : List RawStmt)
+    (bodyCall : LowerM (List RawStmt × List Abrupt)) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (body : List RawStmt) (x : String) (r : Option String) (i : Bool) (st : ECtx × Nat)
+    (memo' : CallMemo)
+    (runs : (((bodyCall.run (entry outer)).run sc).run (locals, counter)).run memo =
+      .ok ((((body, [Abrupt.brk]), { brk := some x, ret := r, inLoop := i }), st), memo')) :
+    ((((LowerKernel.loopFinish spec c init [] false bodyCall).run outer).run sc).run
+      (locals, counter)).run memo =
+      .ok ((((RawStmt.block (init ++ [RawStmt.declBool x false,
+          RawStmt.loop (exitSpec spec [x] true)
+            (.binop .and (.unop .not (.name x)) c) body]), ([] : List Abrupt)),
+        { outer with ret := if !outer.inLoop then outer.ret else r }), st), memo') := by
+  unfold LowerKernel.loopFinish
+  rw [run_bind_ok _ _ outer outer sc _ _ memo memo outer rfl,
+    run_bind_ok _ _ outer (entry outer) sc _ _ memo memo PUnit.unit rfl,
+    run_bind_ok _ _ _ _ sc _ _ memo _ _ runs]
+  have guard := notAny_singleton_condition .brk { brk := some x, ret := r, inLoop := i } c sc
+    st.1 st.2 memo'
+  rw [flag_reuse .brk _ x sc st.1 st.2 memo' rfl] at guard
+  rcases spec with ⟨⟩
+  simp [exitSpec]
+  simp only [guard]
+  rfl
+
 /-- An outermost loop's body starts with no flag at all; a nested one keeps only
     the enclosing `ret` flag. -/
 theorem entry_flags (outer : LoopFlags) :
