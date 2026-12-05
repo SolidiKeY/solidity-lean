@@ -477,7 +477,6 @@ import Solidity.Examples.Lowering.Total.FunctionTypeParserLaws
 import Solidity.Examples.Lowering.Total.FunctionTypeRefs
 import Solidity.Examples.Lowering.Total.FunctionTypeRoundTrip
 import Solidity.Examples.Lowering.Total.IntrinsicExhaustionSites
-import Solidity.Examples.Lowering.Total.LexicalScope
 import Solidity.Examples.Lowering.Total.LoopExhaustionReference
 import Solidity.Examples.Lowering.Total.MetadataRepresentation
 import Solidity.Examples.Lowering.Total.ObservationRefinement
