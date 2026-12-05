@@ -167,4 +167,28 @@ example (ss : List RawStmt) :
     lowerLoops none ss = (lowerList none ss).run' {} >>= fun r => pure r.1 :=
   lowerLoops_empty none ss
 
+/-- `while (c) {}` nested in a loop that holds `brk0` and `ret1`: the inner loop
+    is emitted bare and the outer loop's flags come back unchanged. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] false (pure ([], []))).run
+      { brk := some "brk0", ret := some "ret1", inLoop := true }).run sc).run
+      (locals, counter)).run memo =
+      .ok ((((RawStmt.loop spec c [], []),
+        { brk := some "brk0", ret := some "ret1", inLoop := true }), (locals, counter)), memo) :=
+  loop_exit_quiet spec c [] _ _ sc locals counter memo [] (some "ret1") true _ _ rfl
+
+/-- An outermost `for (init; c;) {}` keeps the caller's flags and wraps `init`. -/
+example (spec : RawLoopSpec) (c : RawExpr) (s : RawStmt) (fl : LoopFlags)
+    (outside : fl.inLoop = false) (sc : ElabScope) (locals : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [s] [] false (pure ([], []))).run fl).run sc).run
+      (locals, counter)).run memo =
+      .ok ((((RawStmt.block [s, RawStmt.loop spec c []], []), fl), (locals, counter)), memo) := by
+  rw [loop_exit_quiet spec c [s] _ fl sc locals counter memo [] none true _ _
+    (by simp [entry, outside]; rfl)]
+  rcases fl with ⟨b, cn, r, i⟩
+  cases outside
+  rfl
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
