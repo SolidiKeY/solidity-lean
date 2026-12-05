@@ -496,17 +496,20 @@ theorem legacy_environment {E} (G : Glob E) (plan : FailureExecution.RuntimePlan
   legacy_run G (Program.legacy G.prog) (Program.unannotated_legacy G.prog) plan n
     (.environment path calls depth static) True.intro before
 
-/-- Every original item list with every original placeholder is a legacy
-operation, so `legacy_run` and `legacy_not_refused` apply to it.
-`family_items_legacy_forget` states its run against the original placeholder. -/
-theorem legacy_items {E R M k Γ Δ} (F : Fr) (known : Bool) (path bodyPath modsPath : List Nat)
-    (calls : List Decl) (nps : Nat) (ph : Option (Solidity.Source.Ph E)) (s : RItems E R M k Γ Δ)
-    (locals : Locals E.layout Γ) :
-    Legacy (Invocation.items F known path calls nps
-      (ph.map (fun p => Continuation.ofSource p bodyPath modsPath calls)) (.legacy s) locals) :=
-  ⟨Continuation.unannotatedOption_ofSource ph bodyPath modsPath calls, Items.unannotated_legacy s⟩
-
 /-! ### Controls through the handoff -/
+
+/-- A legacy program run from the environment loop never refuses. -/
+example {E} (G : Glob E) (plan : FailureExecution.RuntimePlan) (n : Nat) (path : List Nat)
+    (calls : List Decl) (depth : Nat) (static : Bool) (before : State E []) (receipt : Refusal E) :
+    ¬ (Config.of n (.environment path calls depth static) before).Refused G (Program.legacy G.prog) plan
+      receipt := by
+  intro refused
+  have projected := legacy_environment G plan n path calls depth static before
+  have same : (((Invocation.environment path calls depth static).run G (Program.legacy G.prog) plan n).run
+    before).1 = .error (.refused receipt) := refused
+  unfold AM.forget at projected
+  rw [same] at projected
+  contradiction
 
 /-- Refusal reached only after loop-state mutation. The guard is true at loop
 entry. The handoff gives the first horizon and the path to the guard inside
@@ -544,7 +547,8 @@ example {E} (G : Glob E) (F : Fr) (state : St E) :
 /-- Refusal inside an entered callee. The caller expression holds no guard; the
 receipt names the resolved declaration and the checked callee frame. The same result
 holds at every horizon from eight on, the handoff path ends at the callee
-guard, and the only ordinary failure is the timeout of a smaller horizon. -/
+guard, the only ordinary failure is the timeout of a smaller horizon, no
+horizon completes and every refusing horizon returns this receipt. -/
 example {E} (G : Glob E) (F : Fr) (state : St E) :
     let call : Invocation E [] (RVal E.layout (.ret [])) :=
       .expression F true [] [] (.call FamilyExamples.calleeDecl (by rfl) .nil)
@@ -561,11 +565,14 @@ example {E} (G : Glob E) (F : Fr) (state : St E) :
         Leaf (FamilyExamples.calleeGlob G) (FamilyExamples.calleeProgram G) none terminal receipt) ∧
       (∀ m, 8 ≤ m → run m = (.error (.refused receipt), (.nil, state))) ∧
       (∀ m why, (run m).1 = .error (.source why) → why = .timeout ∧ m < 8) ∧
+      (∀ m value, (run m).1 ≠ .ok value) ∧
+      (∀ m other, (Config.of m call (.nil, state)).Refused (FamilyExamples.calleeGlob G)
+        (FamilyExamples.calleeProgram G) none other → other = receipt) ∧
       ¬ Diverges (FamilyExamples.calleeGlob G) (FamilyExamples.calleeProgram G) none call (.nil, state) := by
   intro call run next receipt
   have refused := FamilyExamples.callee_refusal G F state
   dsimp only at refused
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨first, count, terminal, le, visited, leaf, _⟩ :=
       refusal_handoff (FamilyExamples.calleeGlob G) (FamilyExamples.calleeProgram G) none call
         (.nil, state) 8 _ (congrArg Prod.fst refused)
@@ -577,6 +584,10 @@ example {E} (G : Glob E) (F : Fr) (state : St E) :
     · exact same.trans refused
   · exact refusal_not_ordinary (FamilyExamples.calleeGlob G) (FamilyExamples.calleeProgram G) none call
       (.nil, state) 8 _ (congrArg Prod.fst refused)
+  · exact refusal_not_completed (FamilyExamples.calleeGlob G) (FamilyExamples.calleeProgram G) none call
+      (.nil, state) 8 _ (congrArg Prod.fst refused)
+  · exact fun m other again => refusal_unique (FamilyExamples.calleeGlob G) (FamilyExamples.calleeProgram G)
+      none call (.nil, state) 8 m _ other (congrArg Prod.fst refused) again
   · exact refusal_not_divergent (FamilyExamples.calleeGlob G) (FamilyExamples.calleeProgram G) none call
       (.nil, state) 8 _ (congrArg Prod.fst refused)
 
