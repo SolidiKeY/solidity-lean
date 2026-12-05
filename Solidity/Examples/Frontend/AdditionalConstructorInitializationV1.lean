@@ -67,6 +67,16 @@ private def emptyName : State C Inputs :=
 #guard ((ghostUpdate layout).applyV inputs >>= fun p =>
   inspect (p.2 .old (.there .here))) == some [2, 1, 65, 90]
 
+/-- The approved ghost capture succeeds for every initialized input pair and
+leaves the global state unchanged; no constructor admission is asserted. -/
+example {B : Contract} (layout : Layout B) (σ : State B Inputs)
+    (h : holds σ (Fml.refInputs B Inputs)) :
+    ∃ locals, (ghostUpdate layout).applyV σ = some (σ.globG, locals) := by
+  obtain ⟨saved, hs⟩ := snapshot_total layout σ h
+  apply Upd.applyV_of_globT
+  simp only [ghostUpdate, Upd.globT, Rhs.eval, hs, Option.bind_some]
+  rfl
+
 /-- The approved postcondition forces zero allowance for arbitrary uint256 keys,
 including values outside the address range. This is not a constructor theorem. -/
 example {B : Contract} {Γ : Ctx} (layout : Layout B) (σ : State B Γ)
