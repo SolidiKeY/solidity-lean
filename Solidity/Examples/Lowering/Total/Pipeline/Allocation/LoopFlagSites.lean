@@ -247,4 +247,145 @@ example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (mem
     · rw [ret_site [] _ rfl, flag_fresh .ret _ sc locals 5 memo rfl]
       rfl
 
+/-- `while (c) { return; }` nested in a loop of the same function that already holds
+    `ret1` and `brk0`: the inner return reuses `ret1` (no counter advance), guards the
+    inner condition, propagates `[ret]`, and the outer flags come back unchanged. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] false (lowerStmt (some []) (.ret none) >>=
+      fun (s, ab) => pure ([s], ab))).run
+        { brk := some "brk0", ret := some "ret1", inLoop := true }).run sc).run
+        (locals, counter)).run memo =
+      .ok ((((RawStmt.loop (exitSpec spec ["ret1"] false)
+            (.binop .and (.unop .not (.name "ret1")) c)
+            [RawStmt.block [RawStmt.setBool "ret1" true]], [Abrupt.ret]),
+        { brk := some "brk0", ret := some "ret1", inLoop := true }), (locals, counter)), memo) := by
+  rw [loop_exit_return_nested spec c [] _ _ rfl sc locals counter memo
+    [RawStmt.block [RawStmt.setBool "ret1" true]] "ret1" true (locals, counter) memo]
+  · rfl
+  · rw [run_bind_ok _ _ _ _ sc _ _ memo memo
+      (RawStmt.block [RawStmt.setBool "ret1" true], [Abrupt.ret])]
+    · rfl
+    · rw [ret_site [] _ rfl, flag_reuse .ret _ "ret1" sc locals counter memo rfl]
+      rfl
+
+/-- `for (; c; i++) {}` nested in a loop holding `ret1`: the update runs unguarded
+    after the (empty) body and the outer flags come back. -/
+example (spec : RawLoopSpec) (c : RawExpr) (step : RawStmt) (sc : ElabScope) (locals : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [step] false (pure ([], []))).run
+      { ret := some "ret1", inLoop := true }).run sc).run (locals, counter)).run memo =
+      .ok ((((RawStmt.loop spec c [step], []), { ret := some "ret1", inLoop := true }),
+        (locals, counter)), memo) :=
+  loop_exit_quiet_update spec c [] [step] _ _ sc locals counter memo [] (some "ret1") true _ _ rfl
+
+/-- `do {} while (c);` at the outermost level from counter 9: `first9` is declared
+    true, cleared each iteration and or-ed into the condition. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] true (pure ([], []))).run {}).run sc).run
+      (locals, 9)).run memo =
+      .ok ((((RawStmt.block [RawStmt.declBool "first9" true,
+          RawStmt.loop (exitSpec spec ["first9"] false) (.binop .or (.name "first9") c)
+            [RawStmt.setBool "first9" false]], []), ({} : LoopFlags)), (locals, 10)), memo) :=
+  loop_exit_do_quiet spec c [] _ {} sc locals 9 memo [] none true locals 9 memo rfl
+
+/-- The actual three-kind guard over held aliases reads them in solkey's order. -/
+example (c : RawExpr) (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((notAny [.brk, .cnt, .ret] (some c)).run
+      { brk := some "b", cnt := some "k", ret := some "r", inLoop := true }).run sc).run
+      (locals, counter)).run memo =
+      .ok (((.binop .and (.unop .not (.name "b")) (.binop .and (.unop .not (.name "k"))
+          (.binop .and (.unop .not (.name "r")) c)),
+        { brk := some "b", cnt := some "k", ret := some "r", inLoop := true }),
+        (locals, counter)), memo) :=
+  notAny_reuse [.brk, .cnt, .ret] _ (fun k => match k with | .brk => "b" | .cnt => "k" | .ret => "r")
+    (by intro k _; cases k <;> rfl) c sc locals counter memo
+
+/-- An outermost loop whose body (a stub here) ends able to break and return, holding
+    `brk4` and `ret5`: both are declared, both guard the condition, the return is
+    re-raised after the loop, and the caller's flags come back. -/
+example (spec : RawLoopSpec) (c : RawExpr) (b : List RawStmt) (sc : ElabScope) (locals : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] false (do
+      set ({ brk := some "brk4", ret := some "ret5", inLoop := true } : LoopFlags)
+      pure (b, [Abrupt.brk, Abrupt.ret]))).run {}).run sc).run (locals, counter)).run memo =
+      .ok ((((RawStmt.block [RawStmt.declBool "brk4" false, RawStmt.declBool "ret5" false,
+          RawStmt.loop (exitSpec spec ["brk4", "ret5"] true)
+            (.binop .and (.unop .not (.name "brk4")) (.binop .and (.unop .not (.name "ret5")) c)) b,
+          RawStmt.ite (.name "ret5") [.ret none] []], []), ({} : LoopFlags)),
+        (locals, counter)), memo) :=
+  loop_exit_break_return_outermost spec c [] _ {} rfl sc locals counter memo b "brk4" "ret5" true
+    _ _ rfl
+
+/-- The actual bare two-kind guard over held `brk`/`ret` aliases: `!b && !r`. -/
+example (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((notAny [.brk, .ret]).run { brk := some "b", ret := some "r", inLoop := true }).run
+      sc).run (locals, counter)).run memo =
+      .ok (((.binop .and (.unop .not (.name "b")) (.unop .not (.name "r")),
+        { brk := some "b", ret := some "r", inLoop := true }), (locals, counter)), memo) :=
+  notAny_reuse_bare [.brk, .ret] _ (fun k => match k with | .brk => "b" | .cnt => "k" | .ret => "r")
+    (by intro k mem; simp at mem; rcases mem with rfl | rfl <;> rfl) sc locals counter memo
+
+/-- `for (; c; step) { break; }` at the outermost level from counter 6: `brk6` is
+    declared, guards the condition, and guards the update. -/
+example (spec : RawLoopSpec) (c : RawExpr) (step : RawStmt) (sc : ElabScope) (locals : ECtx)
+    (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [step] false (lowerStmt none .brk >>= fun (s, ab) =>
+      pure ([s], ab))).run {}).run sc).run (locals, 6)).run memo =
+      .ok ((((RawStmt.block [RawStmt.declBool "brk6" false,
+          RawStmt.loop (exitSpec spec ["brk6"] true) (.binop .and (.unop .not (.name "brk6")) c)
+            [RawStmt.setBool "brk6" true, RawStmt.ite (.unop .not (.name "brk6")) [step] []]], []),
+        ({} : LoopFlags)), (locals, 7)), memo) := by
+  rw [loop_exit_break_update spec c [] [step] rfl _ {} sc locals 6 memo
+    [RawStmt.setBool "brk6" true] "brk6" none true (locals, 7) memo]
+  · rfl
+  · rw [run_bind_ok _ _ _ _ sc _ _ memo memo (RawStmt.setBool "brk6" true, [Abrupt.brk])]
+    · rfl
+    · rw [brk_site none _ rfl, flag_fresh .brk _ sc locals 6 memo rfl]
+      rfl
+
+/-- `for (; c; step) { continue; }` at the outermost level from counter 2: `cnt2` is
+    reset each iteration and the update still runs after the continue. -/
+example (spec : RawLoopSpec) (c : RawExpr) (step : RawStmt) (sc : ElabScope) (locals : ECtx)
+    (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [step] false (lowerStmt none .cont >>= fun (s, ab) =>
+      pure ([s], ab))).run {}).run sc).run (locals, 2)).run memo =
+      .ok ((((RawStmt.loop (exitSpec spec [] false) c
+          [RawStmt.declBool "cnt2" false, RawStmt.setBool "cnt2" true, step], []),
+        ({} : LoopFlags)), (locals, 3)), memo) := by
+  rw [loop_exit_continue_update spec c [] [step] _ {} sc locals 2 memo
+    [RawStmt.setBool "cnt2" true] "cnt2" none true (locals, 3) memo]
+  · rfl
+  · rw [run_bind_ok _ _ _ _ sc _ _ memo memo (RawStmt.setBool "cnt2" true, [Abrupt.cnt])]
+    · rfl
+    · rw [cnt_site none _ rfl, flag_fresh .cnt _ sc locals 2 memo rfl]
+      rfl
+
+/-- An outermost loop whose body runs the actual `continue` and `break` sites in turn
+    (not through `lowerList`), from counter 4: they allocate `cnt4` and `brk5`; `cnt4` is reset each
+    iteration, `brk5` declared and guarding the condition. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] false (do
+      let (s₁, _) ← lowerStmt none .cont
+      let (s₂, _) ← lowerStmt none .brk
+      pure ([s₁, s₂], [Abrupt.brk, Abrupt.cnt]))).run {}).run sc).run (locals, 4)).run memo =
+      .ok ((((RawStmt.block [RawStmt.declBool "brk5" false,
+          RawStmt.loop (exitSpec spec ["brk5"] true) (.binop .and (.unop .not (.name "brk5")) c)
+            [RawStmt.declBool "cnt4" false, RawStmt.setBool "cnt4" true,
+              RawStmt.setBool "brk5" true]], []),
+        ({} : LoopFlags)), (locals, 6)), memo) := by
+  rw [loop_exit_break_continue spec c [] _ {} sc locals 4 memo
+    [RawStmt.setBool "cnt4" true, RawStmt.setBool "brk5" true] "brk5" "cnt4" none true
+    (locals, 6) memo]
+  · rfl
+  · rw [run_bind_ok _ _ _ { cnt := some "cnt4", inLoop := true } sc _ (locals, 5) memo memo
+      (RawStmt.setBool "cnt4" true, [Abrupt.cnt])]
+    · rw [run_bind_ok _ _ _ { brk := some "brk5", cnt := some "cnt4", inLoop := true } sc _
+        (locals, 6) memo memo (RawStmt.setBool "brk5" true, [Abrupt.brk])]
+      · rfl
+      · rw [brk_site none _ rfl, flag_fresh .brk _ sc locals 5 memo rfl]
+        rfl
+    · rw [cnt_site none _ rfl, flag_fresh .cnt _ sc locals 4 memo rfl]
+      rfl
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
