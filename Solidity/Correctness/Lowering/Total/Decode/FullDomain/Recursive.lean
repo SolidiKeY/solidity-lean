@@ -243,9 +243,8 @@ def bare (r : Request) (c : CalleeRequest) : Bool :=
   c.declaration.mods.isEmpty && !c.constructor && !c.selfFrame &&
     r.input.scope.overflow.isNone
 
-/-- The Source frame of an entered callee: the version's unit as environment,
-the declaration's retained header and its own parameter and return lists, and
-the request's raw input as the body. -/
+/-- Entered frame: versioned unit, retained declaration header/signature,
+and the request's raw body. -/
 def frame (R : CallSpellExt.Registry) (r : Request) (c : CalleeRequest) :
     Option (Source.Env × Source.Frame) := do
   let u ← T.unit r.contract
@@ -257,8 +256,7 @@ def frame (R : CallSpellExt.Registry) (r : Request) (c : CalleeRequest) :
     (Source.readsValue (some vis) (Callee.sourceMutability source.mutability)) false
   pure (u.env, f)
 
-/-- The callee decoder: the frame's body, typed and resolved by Source in the
-frame's own context. That the frame is a declaration's of the unit is not shown. -/
+/-- The frame's body typed in its own context; unit membership is not shown. -/
 def callee (R : CallSpellExt.Registry) (r : Request) (c : CalleeRequest) :
     Option SourceProgram :=
   if bare r c then do
@@ -300,9 +298,7 @@ theorem decode_site (R : CallSpellExt.Registry) (r : Request) (c : CalleeRequest
       { c with names := names, locals := locals, scope := scope, start := start } =
       callee T R r c := rfl
 
-/-- The frame is the declaration's: its parameter and return names in order,
-their table-corresponding slots, the request's raw input as body, and never a
-modifier frame. -/
+/-- Declared names, slot types, raw body, and non-modifier frame flag. -/
 theorem frame_faithful {R : CallSpellExt.Registry} {r : Request} {c : CalleeRequest}
     {E : Source.Env} {f : Source.Frame} (h : frame T R r c = some (E, f)) :
     f.names = c.declaration.params.map (fun p => some p.1) ∧

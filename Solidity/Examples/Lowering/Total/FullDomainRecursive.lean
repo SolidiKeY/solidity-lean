@@ -43,7 +43,9 @@ example : (Decode.decode frozen).isSome = true := rfl
 example : Recursive.decode tables1 [] frozen = Decode.decode frozen := by
   cases h : Decode.decode frozen with
   | none => exact absurd (show (Decode.decode frozen).isSome = true from rfl) (by simp [h])
-  | some s => exact Recursive.decode_frozen h
+  | some s =>
+    rw [← Recursive.decodeV2_program tables1 [] frozen]
+    exact Recursive.decodeV2_frozen h
 
 /-- `function f(uint n) internal returns (uint r) { while (r < n) r = f(n); }` -/
 def recursive : FunDecl :=
@@ -101,6 +103,9 @@ example {r : Request} {c : CalleeRequest} {E : Source.Env} {f : Source.Frame}
 example (r : Request) : ((Recursive.decodeV2 unitTables [] r).2).map Prod.fst =
     r.input.scope.recs := Recursive.recordedFrames_original _ _ _ _
 
+example (r : Request) (rf : RecFrame) : Recursive.recordedFrames unitTables [] r [rf] =
+    [(rf, Recursive.recordedFrame unitTables [] r rf)] :=
+  Recursive.recordedFrames_cons _ _ _ _ []
 #guard (Recursive.decodeV2 unitTables [] (calleeRequest recursive false false)).2.all
   (fun entry => entry.2.isSome)
 end Solidity.Examples.Lowering.Total.FullDomainRecursive
