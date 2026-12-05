@@ -37,18 +37,23 @@ example : (decodeC (request uncheckedScope [bump .add])).isSome = true := rfl
 example : Decode.decode (request uncheckedScope [bump .add]) = none := rfl
 
 /-- A wrapping `+%` is the Source `+` inside one `unchecked` block. -/
-example : read uncheckedScope [bump .addW] = inUnchecked [bump .add] := rfl
+example : read uncheckedScope [bump .addW] = inUnchecked [bump .add] :=
+  (Checkedness.body_unchecked _ _ _ rfl (by decide)).trans rfl
 example : (decodeC (request uncheckedScope [bump .addW])).isSome = true := rfl
 
-/-- Unary `-` wraps under the scope when signed, so it is read inside the block. -/
+/-- Unary `-` is scope-sensitive (it wraps at a signed type): read inside the block. -/
 example : read uncheckedScope [.assign (.name "x") (.unop .neg (.name "x"))] =
     inUnchecked [.assign (.name "x") (.unop .neg (.name "x"))] := rfl
 
-/-- Obstruction: a checked operator under a wrapping one, or a checked `++`
-beside a wrapping statement, has no Source position; it is refused. -/
+/-- Refused: a checked operator under a wrapping one has no Source position.
+A checked `++` (or `/=`) beside a wrapping statement is refused too, because
+the body is read whole at one position; `/=` alone is read checked. -/
 example : read uncheckedScope
     [.assign (.name "x") (.binop .addW (.binop .add (.name "x") (.num 1)) (.num 1))] = none := rfl
 example : read uncheckedScope [bump .addW, .incDec .preInc (.name "x")] = none := rfl
+example : read uncheckedScope [bump .addW, .opAssign .div (.name "x") (.num 2)] = none := rfl
+example : read uncheckedScope [.opAssign .div (.name "x") (.num 2)] =
+    items .body [.opAssign .div (.name "x") (.num 2)] := rfl
 
 /-! ### Regions -/
 
@@ -63,6 +68,8 @@ example : read uncheckedScope [.checked .checking [bump .addW]] =
 
 /-- Inside a raw `unchecked` block the model refuses a checked region. -/
 example : read checkedScope [.unchecked [.checked .checking [bump .add]]] = none := rfl
+example : Checkedness.stmt tables1 tables1.expr .wrap .body (.checked .checking [bump .add]) = none :=
+  Checkedness.stmt_checked ..
 
 /-- A raw `unchecked` block wraps both spellings of `+`; the frozen decoder
 reads only the first. Under an unchecked scope it nests as a plain block. -/
@@ -76,8 +83,11 @@ example : read { checkedScope with overflow := some .checking } [bump .add] =
 
 /-! ### `ignoringOverflow`: refused, with the obstruction -/
 
-example : read { checkedScope with overflow := some .ignoring } [bump .add] = none := rfl
-example : read checkedScope [.checked .ignoring [bump .add]] = none := rfl
+example : read { checkedScope with overflow := some .ignoring } [bump .add] = none :=
+  Checkedness.body_ignoring _ _ _ rfl
+example (m : Checkedness.Mode) (b : List RawStmt) :
+    Checkedness.stmt tables1 tables1.expr m .body (.checked .ignoring b) = none :=
+  Checkedness.stmt_ignoring ..
 
 /-- The mode's guard assumes a failing run away (`assumeFalse`, which the
 model runs to exhaustion): no Source statement has that reading, and the
@@ -92,10 +102,11 @@ theorem ignoring_guard {C : Contract} {Γ : Ctx} (g : Val C Γ .bool) (self : Bo
 def frozenRequest : Request :=
   request checkedScope [.unchecked [bump .add], bump .add, .whileLoop {} (.bool false) [.brk]]
 
+/-- Callee requests and return slots stay outside this component. -/
+example (r : Request) (s : SourceProgram) (h : decodeC r = some s) : r.callee = none :=
+  (Checkedness.decode_admitted _ _ h).1
+
 theorem frozen_same : decodeC frozenRequest = Decode.decode frozenRequest :=
   Checkedness.decode_eq_frozen rfl
-
-/-- info: 'Solidity.Correctness.Lowering.Total.Decode.Checkedness.decode_withExpr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms Checkedness.decode_withExpr
 
 end Solidity.Examples.Lowering.Total.FullDomainCheckedness

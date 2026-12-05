@@ -10,11 +10,12 @@ into Source positions. The frozen decoder is unchanged and is recovered on
 every request it decodes (`decode_withExpr`, `decode_frozen`).
 
 A raw position is read in one of four modes (`Mode`); the frozen reading is
-tried first where it is faithful. Refused, not guessed (`none` is a gap):
-* checked and wrapping operators together under an unchecked caller scope
-  (Source has no checked position inside `unchecked`);
+kept wherever it succeeds. Refused, not guessed (`none` is a gap):
+* checked and wrapping operators together under an unchecked caller scope:
+  the body is read whole, at one position (splitting it by statement is open);
 * `ignoringOverflow`, whose guard assumes the run away as no Source statement does.
-That a `some` means what the model gives the same request is not shown here.
+That a `some` means what the model gives the same request is not shown here
+(the frozen `unchecked { x /= y; }` wraps a signed quotient the model checks).
 -/
 namespace Solidity.Correctness.Lowering.Total.Decode.Checkedness
 
@@ -46,6 +47,12 @@ def Mode.arith : Mode → BinOp → Option BinOp
   | .guarded, .div => none
   | .guarded, op => some op
 
+/-- Compound assignment: as `arith`, but `/=` is checked under every scope. -/
+def Mode.compound : Mode → BinOp → Option BinOp
+  | .scoped, .div => none
+  | .guarded, .div => some .div
+  | m, op => m.arith op
+
 /-- Whether `++`/`--` may be spelled: checked in the model, so not inside the
 caller scope's `unchecked` block. -/
 def Mode.bumps (m : Mode) : Bool := m != .scoped
@@ -57,7 +64,7 @@ mutual
 /-- A raw expression with the mode's operator table applied at every node. -/
 def norm (m : Mode) : RawExpr → Option RawExpr
   | .binop op a b => do pure (.binop (← m.arith op) (← norm m a) (← norm m b))
-  | .opAssign op l r => do pure (.opAssign (← m.arith op) (← norm m l) (← norm m r))
+  | .opAssign op l r => do pure (.opAssign (← m.compound op) (← norm m l) (← norm m r))
   | .incDec op e => if m.bumps then (norm m e).map (.incDec op) else none
   | .unop .neg a => if m.negates then (norm m a).map (.unop .neg) else none
   | .unop op a => (norm m a).map (.unop op)
@@ -79,7 +86,7 @@ end
 
 /-- The statement head under a mode: a compound assignment's operator. -/
 def head (m : Mode) : RawStmt → Option RawStmt
-  | .opAssign op l r => (m.arith op).map (.opAssign · l r)
+  | .opAssign op l r => (m.compound op).map (.opAssign · l r)
   | s => some s
 
 /-- `head` on a `for` initializer or update, which has at most one statement. -/
@@ -87,8 +94,7 @@ def heads (m : Mode) : List RawStmt → Option (List RawStmt)
   | [s] => (head m s).map fun s => [s]
   | ss => some ss
 
-/-- How the leaves of a statement are read: its expressions, its head, and
-the statements of a `for` header. -/
+/-- How a statement's leaves are read: expressions, head, `for` header. -/
 structure Reading where
   expr : RawExpr → Option (Syn .expr)
   hd : RawStmt → Option RawStmt
@@ -103,17 +109,15 @@ def Reading.frozen : Reading := ⟨spell, some, some⟩
 def Reading.ofMode (m : Mode) : Reading :=
   ⟨fun e => (norm m e).bind spell, head m, heads m⟩
 
-/-- Read a leaf in a mode. Inside a raw `unchecked`, where every operator
-wraps, the frozen reading is kept where it succeeds and the wrapping forms are
-read otherwise. Under an unchecked caller scope only the mode's table is used. -/
+/-- Read a leaf in a mode. Inside a raw `unchecked` the frozen reading is kept
+where it succeeds; under an unchecked caller scope only the mode's table is used. -/
 def Mode.read {α : Type} (m : Mode) (f : Reading → Option α) : Option α :=
   match m with
   | .plain => f (.frozen spell)
   | .wrap => (f (.frozen spell)).or (f (.ofMode spell .wrap))
   | m => f (.ofMode spell m)
 
-/-- A raw `unchecked` block as an item: an `unchecked` block at a checked
-Source position, a plain block where the position already wraps. -/
+/-- A raw `unchecked` block as an item; a plain block where Source already wraps. -/
 def region : (k : SCtx) → Syn (.list (.item ⟨k.loop, true⟩)) → Syn (.item k)
   | ⟨_, false⟩, b => .uncheckedItem (.block b)
   | ⟨_, true⟩, b => .stmtItem (.blockStmt (.block b))
@@ -123,9 +127,8 @@ position: not inside a raw `unchecked`, where the model refuses it. -/
 def Mode.regions (m : Mode) : Bool := m != .wrap
 
 mutual
-/-- Statements in a mode: the frozen traversal with its leaves read by
-`Mode.read`, and a `checked { … }` region as a block of the same mode. An
-`ignoringOverflow` region is not read. -/
+/-- Statements in a mode: the frozen traversal with leaves read by `Mode.read`;
+a `checked` region is a block of the same mode, `ignoringOverflow` is not read. -/
 def stmt (m : Mode) (k : SCtx) : RawStmt → Option (Syn (.stmt k))
   | .ite c thn els => do
       let c ← m.read spell (·.expr c)
@@ -152,8 +155,7 @@ def stmt (m : Mode) (k : SCtx) : RawStmt → Option (Syn (.stmt k))
   | .brk => jump true k
   | .cont => jump false k
   | s => (m.read spell fun R => (R.hd s).bind (Tables.WithExpr.simple T R.expr)).map .simpleStmt
-/-- The items of a block in a mode. A raw `unchecked` block is read in `wrap`
-mode at a wrapping Source position (`region`). -/
+/-- Items in a mode; a raw `unchecked` block is read in `wrap` mode (`region`). -/
 def items (m : Mode) (k : SCtx) : List RawStmt → Option (Syn (.list (.item k)))
   | [] => some .nil
   | .unchecked b :: rest => do
@@ -176,8 +178,7 @@ def body (sc : ElabScope) (raw : List RawStmt) : Option (Syn (.list (.item .body
 /-- The request guard without its two checkedness conjuncts. -/
 def admitted (r : Request) : Bool := r.callee.isNone && r.input.returnSlots.isNone
 
-/-- Context and local decoding and Source inference over a chosen body, as in
-the frozen decoder. -/
+/-- Context, locals and Source inference over a body, as in the frozen decoder. -/
 def finish (r : Request) (b : Option (Syn (.list (.item .body)))) : Option SourceProgram := do
   let C ← T.context r
   let L ← T.locals r.input.before.locals.1
@@ -185,24 +186,11 @@ def finish (r : Request) (b : Option (Syn (.list (.item .body)))) : Option Sourc
   let ⟨L', d⟩ ← Source.ItemsD.infer C L b
   pure ⟨C.env, C.rets, C.inModifier, .body, Source.tysOf L, Source.tysOf L', d.toR⟩
 
-/-- **The checkedness component.** The frozen request decoder with the scope
-read by `body` instead of refused. -/
+/-- **The checkedness component**: the frozen decoder with the scope read by `body`. -/
 def decode (r : Request) : Option SourceProgram :=
   if admitted r then finish T r (body T spell r.input.scope r.input.raw) else none
 
 /-! ## Definitional laws -/
-
-theorem read_plain {α : Type} (f : Reading → Option α) :
-    Mode.plain.read spell f = f (.frozen spell) := rfl
-
-/-- A raw `unchecked` block is read in `wrap` mode, whatever the outer mode:
-a Source `unchecked` block at a checked position, a plain block where the
-position already wraps (Source does not nest `unchecked`). -/
-theorem items_unchecked (m : Mode) (k : SCtx) (b rest : List RawStmt) :
-    items T spell m k (.unchecked b :: rest) = (do
-      pure (.cons (region k (← items T spell .wrap ⟨k.loop, true⟩ b))
-        (← items T spell m k rest))) := by
-  simp only [items]
 
 /-- An explicit checked region stays in its mode: it is never read in `wrap`
 mode, and inside a raw `unchecked` it is refused. -/
