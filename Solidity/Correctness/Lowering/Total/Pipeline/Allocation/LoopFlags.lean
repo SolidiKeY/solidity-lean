@@ -74,27 +74,6 @@ theorem lowerWithReservedFlags_agrees [FreshNames] (extra : List String)
       (((lowerLoops returnSlots input).run scope).run (locals, start)).run memo := by
   rw [lowerWithReservedFlags_run, nextIndex_unchanged _ _ protectedBelow]
 
-/-- The first-iteration allocation site in the actual loop pass, for an
-empty body and any condition. This is a run
-receipt, not a separately recorded list of generated names. -/
-theorem doWhile_empty_run [FreshNames] (rs : Option (List String)) (c : RawExpr)
-    (scope : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
-    lowerLoops rs [.doWhile {} [] c] scope (locals, counter) memo =
-      .ok (([.block [RawStmt.declBool (toString (Var.fresh "first" counter)) true,
-        .loop {} (.binop .or (.name (toString (Var.fresh "first" counter))) c)
-          [RawStmt.setBool (toString (Var.fresh "first" counter)) false]]],
-        (locals, counter + 1)), memo) := by
-  have nil : lowerList rs [] = pure ([], []) := by rw [lowerList.eq_def]
-  unfold lowerLoops
-  rw [lowerList.eq_def]
-  dsimp only
-  rw [lowerStmt.eq_def]
-  dsimp only
-  rw [lowerLoop.eq_def]
-  dsimp only
-  simp only [nil]
-  rfl
-
 /-- The other actual allocation site: an absent abrupt flag is allocated
 at the incoming counter. All reader, local and memo data are retained. -/
 theorem abrupt_flag_allocates [FreshNames] (k : Abrupt) (fl : Solidity.LoopFlags)
@@ -152,6 +131,20 @@ theorem lowerList_from_derive [FreshNames] (rs : Option (List String)) (ss : Lis
     lowerList rs ss = (derive (LowerKernel.listMeasure ss + 1)).list rs ss :=
   ((derive_eq_production _).1 rs ss (Nat.lt_succ_self _)).symm
 
+/-- The first-iteration allocation site in the actual loop pass, for an
+empty body and any condition. This is a run
+receipt, not a separately recorded list of generated names. -/
+theorem doWhile_empty_run [FreshNames] (rs : Option (List String)) (c : RawExpr)
+    (scope : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    lowerLoops rs [.doWhile {} [] c] scope (locals, counter) memo =
+      .ok (([.block [RawStmt.declBool (toString (Var.fresh "first" counter)) true,
+        .loop {} (.binop .or (.name (toString (Var.fresh "first" counter))) c)
+          [RawStmt.setBool (toString (Var.fresh "first" counter)) false]]],
+        (locals, counter + 1)), memo) := by
+  unfold lowerLoops
+  rw [lowerList_from_derive]
+  rfl
+
 /-- A cached spelling has its specified base and an index in the interval. -/
 def FlagBetween [FreshNames] (floor stop : Nat) (base : String) : Option String → Prop
   | none => True
@@ -173,6 +166,12 @@ private theorem FlagBetween.mono [FreshNames] {floor stop stop' : Nat} {base : S
 theorem CacheBetween.mono [FreshNames] {floor stop stop' : Nat} {fl : Solidity.LoopFlags}
     (h : CacheBetween floor stop fl) (le : stop ≤ stop') : CacheBetween floor stop' fl :=
   ⟨Nat.le_trans h.1 le, h.2.1.mono le, h.2.2.1.mono le, h.2.2.2.mono le⟩
+
+/-- The actual loop-entry reset preserves bounds, including an enclosing return flag. -/
+theorem CacheBetween.loopEntry [FreshNames] {floor stop : Nat} {fl : Solidity.LoopFlags}
+    (h : CacheBetween floor stop fl) :
+    CacheBetween floor stop { ret := if !fl.inLoop then none else fl.ret, inLoop := true } :=
+  ⟨h.1, trivial, trivial, by split <;> first | trivial | exact h.2.2.2⟩
 
 /-- A real abrupt-flag call preserves cached spelling/index bounds and returns an
 identity in the interval, whether the call allocates or reuses a flag. -/
