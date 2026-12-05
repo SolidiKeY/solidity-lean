@@ -313,6 +313,64 @@ theorem inhabited_named_refusal_child (G : Glob environment) (program : Program 
       child.fuel + 1 = n+1 ∧ child.before = (L0 environment, before.2) := by
   exact NamedSelectedChild.bool_refusal_child {G with prog := lookupProgram} program plan n path calls before receipt rfl refused
 
+/-- Solidity `f(false)`: the actual selector-plus-word calldata is nonempty
+and exactly 36 bytes, for any glob. -/
+theorem bool_input_size {E} (G : Glob E) (d : Decl) :
+    (boolInput G d).length = 36 ∧ (boolInput G d).isEmpty = false := by
+  have size : (boolInput G d).length = 36 := by
+    simp only [boolInput, List.length_append, List.length_replicate, Glob.selector,
+      List.length_take, wordBytes_length]
+    rfl
+  refine ⟨size, List.isEmpty_eq_false_iff.mpr fun empty => ?_⟩
+  rw [empty] at size
+  contradiction
+
+/-- Solidity `f(false)` with the inhabited lookup program: the named
+`DispatchEdge` is constructed outright, with every gate (lookup, nonempty
+calldata, signature, payment, length) and decoding discharged from landed
+exports, so this branch edge is reachable rather than conditional. -/
+theorem inhabited_named_edge (G : Glob environment) (program : Program lookupProgram)
+    (n path calls) (before : State environment []) :
+    DispatchEdge {G with prog := lookupProgram} program
+      (Config.of (n+1) (.dispatch frame path calls
+        (boolInput {G with prog := lookupProgram} declaration)) before)
+      (Config.of n (.internal frame true (path ++ [0]) calls declaration
+        (.cons (.bool false) .nil) []) (L0 environment, before.2)) := by
+  obtain ⟨size, nonempty⟩ := bool_input_size {G with prog := lookupProgram} declaration
+  exact .named n frame path calls _ declaration [.bool] [] before before (.cons (.bool false) .nil)
+    (NamedSelectedChild.inhabited_decode G before).1 nonempty declaration_signature (by decide)
+    (by simp only [size, List.length_cons, List.length_nil]; omega)
+    (NamedSelectedChild.inhabited_decode G before).2
+
+/-- Solidity `f(false)`: an actual refusal of the inhabited dispatch is
+extracted through the named branch edge itself; the edge target is the exact
+selected child, which keeps the original receipt at predecessor fuel. -/
+theorem inhabited_named_refusal_edge (G : Glob environment) (program : Program lookupProgram) plan
+    (n path calls) (before : State environment []) receipt
+    (refused : (Config.of (n+1) (.dispatch frame path calls
+      (boolInput {G with prog := lookupProgram} declaration)) before).Refused
+        {G with prog := lookupProgram} program plan receipt) :
+    ∃ child, DispatchEdge {G with prog := lookupProgram} program
+        (Config.of (n+1) (.dispatch frame path calls
+          (boolInput {G with prog := lookupProgram} declaration)) before) child ∧
+      child = Config.of n (.internal frame true (path ++ [0]) calls declaration
+        (.cons (.bool false) .nil) []) (L0 environment, before.2) ∧
+      child.Refused {G with prog := lookupProgram} program plan receipt ∧
+      child.fuel + 1 = n+1 := by
+  obtain ⟨child, edge, childRefused⟩ := dispatch_origin {G with prog := lookupProgram}
+    program plan n frame path calls (boolInput {G with prog := lookupProgram} declaration)
+    before receipt refused
+  obtain ⟨ps, rs, values, middle, signature, decoded, selected⟩ :=
+    named_control {G with prog := lookupProgram} program n frame path calls
+      (boolInput {G with prog := lookupProgram} declaration) declaration before child
+      (NamedSelectedChild.inhabited_decode G before).1
+      (bool_input_size {G with prog := lookupProgram} declaration).2 edge
+  rw [declaration_signature] at signature
+  cases signature
+  rw [(NamedSelectedChild.inhabited_decode G before).2] at decoded
+  cases decoded
+  exact ⟨child, edge, selected, childRefused, edge.fuel⟩
+
 end NamedChecks
 
 end Solidity.Examples.Source.DispatchTraversal
