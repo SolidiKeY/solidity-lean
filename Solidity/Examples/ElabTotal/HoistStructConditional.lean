@@ -31,9 +31,9 @@ example : Arm (default : Contract) { funs := [] } "Pair" [.num 1, .num 2] := by
 
 /-- Runs the arm's operational form at the given facts. -/
 local macro "struct_run " "[" facts:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
-  `(tactic| simp only [structLiteral, fieldCapture, captureBase, captureDecl, finalStmts, elabStmtsPWith,
-      List.length_cons, List.length_nil, List.zip_cons_cons, List.zip_nil_right,
-      List.forIn_cons, List.forIn_nil, List.map_cons, List.map_nil, bind_run, fresh_run,
+  `(tactic| simp only [structLiteral, fieldCapture, captureBase, captureDecl, finalStmts,
+      elabStmtsPWith, List.length_cons, List.length_nil, List.zip_cons_cons, List.forIn_cons,
+      List.zip_nil_right, List.forIn_nil, List.map_cons, List.map_nil, bind_run, fresh_run,
       pure_run, BEq.rfl, ↓reduceIte, pure_bind, List.append_nil, List.nil_append,
       List.cons_append, Bool.false_eq_true, $facts,*])
 
