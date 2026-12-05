@@ -1,7 +1,7 @@
 import Solidity.Correctness.Lowering.Total.ExecutionObservation
 import Solidity.Source.AssumptionV2.EventApproximation.Callbacks
 
-/-! Complete terminal-state and ordered-event correspondence (eo-state-bridge).
+/-! Complete terminal-state correspondence and ordered Source events (eo-state-bridge).
 Additive: the frozen `Simulation.Final`, both `Matches` predicates and every
 goal are read, never edited. `Corresponds` spells out, constructor by
 constructor, what a matched Source and intrinsic run pair agree on; the
@@ -135,11 +135,13 @@ variable {s : SourceProgram} {C : Contract} {Γ Δ : Ctx} {H : HTy}
 names one terminal agreement and the complete observed state it carries:
 
 * `normal`: both complete; the final locals are related through `m'`, and the
-  final globals (storage, balances, ledger, heap: all of `rel.glob`) are related;
+  final globals are related by `rel.glob` (the relation is the caller's: storage,
+  balances and heap agree exactly as far as it says);
 * `returned`: both complete; the entry locals, restored at scope exit, are
   related through the block's context extension, and the globals are related;
 * `revert`: the target halts with exactly the Source revert data;
-* `panic`: the target panics and the Source data is the panic encoding of `code`;
+* `panic`: the target panics and the Source data is the panic encoding of `code`
+  (the intrinsic halt carries no code, so the code is read on the Source side);
 * `timeout`: this finite Source horizon is unresolved and the target diverges;
 * `refusal`: the Source assumption is refused and the target is exhausted.
 
@@ -561,9 +563,12 @@ end Annotated
 section Committed
 variable {s : SourceProgram} {C : Contract} {Γ Δ : Ctx}
 
-/-- The Source state a run commits: its complete final state on success, the
-entry state on every failure, refusal or unresolved horizon. The failure state
-itself, with its ordered events, stays in `View.state`. -/
+/-- The Source state a run commits, by definition: its complete final state on
+success, and the entry state otherwise. A failure rolls back to it; a refusal
+or an unresolved finite horizon has committed nothing yet (this is no claim
+that a timeout rolls back). The failure state itself, with its ordered events,
+stays in `View.state`. This definition is not derived from the evaluator's
+`rollbackTo`; the controls compare the two on an actual revert. -/
 def sourceCommitted (initial : Source.St s.env) : View s.env s.before s.after → Source.St s.env
   | .ordinary (.ok _, state) => state.2
   | .ordinary (.error _, _) => initial
@@ -582,9 +587,10 @@ theorem sourceCommitted_failure (initial : Source.St s.env) (why : Source.Halt)
 theorem targetCommitted_failure (t : State C Γ) (halt : THalt) :
     targetCommitted t (.error halt : TRes (Out C t.H Δ)) = t.glob := rfl
 
-/-- **Complete observed final state.** From related entry globals, a
-corresponding pair commits related globals: the related final storage, balances
-and heap on success, and the related entry state after rollback on failure. -/
+/-- **Observed committed state.** From `rel.glob`-related entry globals, a
+corresponding pair commits `rel.glob`-related globals: the final ones on
+success (this is `Final`'s own clause), the entry ones otherwise (by the
+definition of the two commits: the halted target has no other state). -/
 theorem Corresponds.committed {rel : Simulation.StateRelation s.env C}
     {m : Lowering.V07.ContextMap s.before Γ} {m' : Lowering.V07.ContextMap s.after Δ}
     {emb : Thin Γ Δ} {G : Source.Glob s.env} {F : Source.Fr} {initial : Source.St s.env}
@@ -633,7 +639,8 @@ theorem annotated_events_prefix (a : Input) (e : Env a) {n k : Nat} (le : n ≤ 
   simp only [View.events, View.ofSegment_state]
   exact AnnotationInputProposal.execute_events_mono a e n k le
 
-/-- **Terminal and ordered-event correspondence across horizons.** Once a
+/-- **The terminal correspondence and the Source ordered trace across horizons.**
+The intrinsic observation carries no event trace, so the events are the Source's. Once a
 matched annotated run is resolved (not a finite timeout), every larger horizon
 has the same complete view, hence the same match and the same ordered trace,
 and every smaller horizon shows a prefix of that trace. -/
@@ -761,7 +768,8 @@ open Source.AssumptionV2
 
 variable {s : SourceProgram} {C : Contract} {Γ Δ : Ctx} {H : HTy}
 
-/-- **Terminal and ordered-event correspondence of the closed recursive family.**
+/-- **The terminal correspondence and the Source ordered trace of the closed
+recursive family.** The events are the Source's (the target observes none).
 Under `hEv`, once the actual root invocation corresponds to the target at a
 resolved horizon, every larger horizon has the same complete result, hence the
 same correspondence and ordered trace, and every smaller horizon shows a prefix. -/

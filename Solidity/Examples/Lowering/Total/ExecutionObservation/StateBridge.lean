@@ -179,9 +179,9 @@ theorem panic_result :
 
 theorem panic_target : panicTarget.run entry = .error .panic := rfl
 
-/-- **Panic with code.** The pair corresponds on the panic; the code read
-back from the correspondence is the assertion code `0x01` and no other, and
-both sides commit the related entry state. -/
+/-- **Panic with code.** The pair corresponds on the panic; the intrinsic halt
+has no code, and the only code the Source result encodes is the assertion code
+`0x01`; both sides commit the related entry state. -/
 theorem panic_corresponds (m m' : Lowering.V07.ContextMap [] []) (emb : Thin [] []) :
     Corresponds (s := panicSource) storageRel m m' emb panicInput.glob panicInput.frame
       (.ordinary (panicInput.result 12)) (panicTarget.run entry) ∧
@@ -222,6 +222,15 @@ theorem panic_not_revert (m m' : Lowering.V07.ContextMap [] []) (emb : Thin [] [
   have length := congrArg List.length impossible
   rw [Source.panicData_length] at length
   cases length
+
+/-- Inherited from the frozen `Final`, not added here: the same Source panic
+also corresponds to a target reverting with exactly the panic bytes as data. -/
+theorem panic_as_data (m m' : Lowering.V07.ContextMap [] []) (emb : Thin [] []) :
+    Corresponds (s := panicSource) (H := entry.H) (Δ := []) storageRel m m' emb panicInput.glob
+      panicInput.frame (.ordinary (panicInput.result 12))
+      (.error (.revertWith (panicData .assert))) := by
+  rw [panic_result]
+  exact .revert (panicData .assert) _
 
 /-! ### Ordered events: multi-event success -/
 
