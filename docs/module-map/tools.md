@@ -41,6 +41,7 @@ Commands for people; they prove nothing beyond the certificates they check.
 | `Examples/GoalPins/EncodeTerms.lean` | Concrete checks for raw term and labelled tree encoding. |
 | `Tools/GoalPins/EncodeDerive.lean` | Derived goal-pin trees have encodable labels; `success_encodes` connects the root graph to encoding success. |
 | `Examples/GoalPins/EncodeDerive.lean` | Successful recomputation yields a successful digest via the root graph and encoding theorem. |
+| `Tools/GoalPins/Correct.lean` | Every goal-pin `Laws` field for `operations` except the stated `check_exact`, refuted by `GoalPinsUnsat.goalPinsCorrect_false`; the observed-snapshot form, and `laws_of_check_exact` (`Laws operations` from that one field). |
 | `Tools/GoalPins/Laws.lean` | Executable goal-pin operations bound to the fixed `readSnapshot` route. |
 | `LeanInventory/Sound.lean` | Soundness of the frozen finite abstract inventory contract, with a joint boundary-case witness; no extraction-completeness claim. |
 | `Examples/LeanInventory/Sound.lean` | Axiom pin, positive soundness and refusal checks for blanket consumers, own-controls cycles, unresolved gaps, and untargeted live gaps. |
