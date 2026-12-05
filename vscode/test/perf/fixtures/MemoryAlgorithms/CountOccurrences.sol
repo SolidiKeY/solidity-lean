@@ -19,3 +19,8 @@ contract CountOccurrences {
   // Preparatory editor call; forwards to the retained local callable.
   function editorPerfCount(uint[] memory xs, uint key) public pure returns (uint) { return count(xs, key); }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract CountOccurrencesEditorLiterals is CountOccurrences {
+  function countOnesForEditor(uint[] memory xs) external pure returns (uint) { return count(xs, 1); }
+}

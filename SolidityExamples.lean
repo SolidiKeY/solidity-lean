@@ -570,6 +570,7 @@ import Solidity.Examples.RedTeam.Source.GetterIndexRevert
 import Solidity.Examples.RedTeam.Source.IndexedEventOrder
 import Solidity.Examples.RedTeam.Source.Run
 import Solidity.Examples.RedTeam.Source.StructSignature
+import Solidity.Examples.RedTeam.Statement
 import Solidity.Examples.RedTeam.Statements.BackendTotalZeroBound
 import Solidity.Examples.RedTeam.Statements.GoalPinsUnsat
 import Solidity.Examples.RedTeam.Statements.InFragmentNames

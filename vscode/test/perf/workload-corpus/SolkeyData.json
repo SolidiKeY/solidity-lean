@@ -1,0 +1,1366 @@
+{
+  "schemaVersion": 1,
+  "family": "SolkeyData",
+  "workloads": [
+    {
+      "input": "Solidity/Examples/Benchmark/SolkeyData/ArrayRemoveByShifting.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "ee27bb2a7456855ab177252205c328690e49cca65a9c8eec72730a62bcd64a0f",
+        "fixture": "fixtures/SolkeyData/ArrayRemoveByShifting.sol",
+        "fixtureSha256": "30423e721a6cf8269692639f018172121138816f718650c345e967dd73da2af2"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "SolkeyData/ArrayRemoveByShiftingCaller.sol"
+        },
+        "sha256": "2c1266120bcd5acc4a90ef1763ee61f83f7106c45a4925ea1138a49369b08b8c"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/ArrayRemoveByShiftingCaller.sol"
+          },
+          "sha256": "2c1266120bcd5acc4a90ef1763ee61f83f7106c45a4925ea1138a49369b08b8c",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SolkeyData/ArrayRemoveByShifting.sol"
+          },
+          "sha256": "30423e721a6cf8269692639f018172121138816f718650c345e967dd73da2af2",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "ArrayRemoveByShiftingWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/ArrayRemoveByShiftingCaller.sol"
+          },
+          "sha256": "2c1266120bcd5acc4a90ef1763ee61f83f7106c45a4925ea1138a49369b08b8c",
+          "id": 14,
+          "src": "351:70:0",
+          "nameSrc": "360:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/ArrayRemoveByShiftingCaller.sol"
+          },
+          "sha256": "2c1266120bcd5acc4a90ef1763ee61f83f7106c45a4925ea1138a49369b08b8c",
+          "id": 19,
+          "src": "461:11:0",
+          "nameSrc": "461:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "ArrayRemoveByShifting",
+          "signature": "remove(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyData/ArrayRemoveByShiftingCaller.sol"
+            },
+            "sha256": "2c1266120bcd5acc4a90ef1763ee61f83f7106c45a4925ea1138a49369b08b8c",
+            "id": 11,
+            "src": "401:13:0",
+            "nameSrc": "401:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 21
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolkeyData/ArrayRemoveByShifting.sol"
+            },
+            "sha256": "30423e721a6cf8269692639f018172121138816f718650c345e967dd73da2af2",
+            "id": 72,
+            "src": "820:261:1",
+            "nameSrc": "829:6:1",
+            "range": {
+              "start": {
+                "line": 14,
+                "character": 4
+              },
+              "end": {
+                "line": 22,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 14,
+                "character": 13
+              },
+              "end": {
+                "line": 14,
+                "character": 19
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyData/ArrayRemoveByShiftingCaller.sol"
+            },
+            "sha256": "2c1266120bcd5acc4a90ef1763ee61f83f7106c45a4925ea1138a49369b08b8c",
+            "id": 6,
+            "src": "369:13:0",
+            "nameSrc": "377:5:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/SolkeyData/ArrayRemoveByShiftingOpen.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "c0c2474d209d07c080b523c4aca2f58d2eb8efe3579884964d7daf2d066da64e",
+        "fixture": "fixtures/SolkeyData/ArrayRemoveByShiftingOpen.sol",
+        "fixtureSha256": "e406e88ae477b523da8037d04d433d3fc28ffdfb5c5e564296f5889913995db5"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "SolkeyData/ArrayRemoveByShiftingOpenCaller.sol"
+        },
+        "sha256": "7e98e654a8d316b4f6b4ff654480420bb81b975e9189a7db55074770460bda21"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/ArrayRemoveByShiftingOpenCaller.sol"
+          },
+          "sha256": "7e98e654a8d316b4f6b4ff654480420bb81b975e9189a7db55074770460bda21",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SolkeyData/ArrayRemoveByShiftingOpen.sol"
+          },
+          "sha256": "e406e88ae477b523da8037d04d433d3fc28ffdfb5c5e564296f5889913995db5",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "ArrayRemoveByShiftingOpenWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/ArrayRemoveByShiftingOpenCaller.sol"
+          },
+          "sha256": "7e98e654a8d316b4f6b4ff654480420bb81b975e9189a7db55074770460bda21",
+          "id": 14,
+          "src": "359:70:0",
+          "nameSrc": "368:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/ArrayRemoveByShiftingOpenCaller.sol"
+          },
+          "sha256": "7e98e654a8d316b4f6b4ff654480420bb81b975e9189a7db55074770460bda21",
+          "id": 19,
+          "src": "469:11:0",
+          "nameSrc": "469:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "ArrayRemoveByShifting",
+          "signature": "remove(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyData/ArrayRemoveByShiftingOpenCaller.sol"
+            },
+            "sha256": "7e98e654a8d316b4f6b4ff654480420bb81b975e9189a7db55074770460bda21",
+            "id": 11,
+            "src": "409:13:0",
+            "nameSrc": "409:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 21
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolkeyData/ArrayRemoveByShiftingOpen.sol"
+            },
+            "sha256": "e406e88ae477b523da8037d04d433d3fc28ffdfb5c5e564296f5889913995db5",
+            "id": 72,
+            "src": "931:261:1",
+            "nameSrc": "940:6:1",
+            "range": {
+              "start": {
+                "line": 15,
+                "character": 4
+              },
+              "end": {
+                "line": 23,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 15,
+                "character": 13
+              },
+              "end": {
+                "line": 15,
+                "character": 19
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyData/ArrayRemoveByShiftingOpenCaller.sol"
+            },
+            "sha256": "7e98e654a8d316b4f6b4ff654480420bb81b975e9189a7db55074770460bda21",
+            "id": 6,
+            "src": "377:13:0",
+            "nameSrc": "385:5:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/SolkeyData/ArrayReplaceFromEnd.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "2cf8c10d4b64cb6013bba50c8af847c4b3c976076a0787391b0911f789979d23",
+        "fixture": "fixtures/SolkeyData/ArrayReplaceFromEnd.sol",
+        "fixtureSha256": "08630ae04977bb23ff3123748aaebc2ae563f64f20440d99fbbc3adb777d5fdd"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "SolkeyData/ArrayReplaceFromEndCaller.sol"
+        },
+        "sha256": "6c05b9f74aca30aefd64cdf6815b10b53d43799253e9580b2771e6d4b3cc2ada"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/ArrayReplaceFromEndCaller.sol"
+          },
+          "sha256": "6c05b9f74aca30aefd64cdf6815b10b53d43799253e9580b2771e6d4b3cc2ada",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SolkeyData/ArrayReplaceFromEnd.sol"
+          },
+          "sha256": "08630ae04977bb23ff3123748aaebc2ae563f64f20440d99fbbc3adb777d5fdd",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "ArrayReplaceFromEndWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/ArrayReplaceFromEndCaller.sol"
+          },
+          "sha256": "6c05b9f74aca30aefd64cdf6815b10b53d43799253e9580b2771e6d4b3cc2ada",
+          "id": 14,
+          "src": "345:70:0",
+          "nameSrc": "354:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/ArrayReplaceFromEndCaller.sol"
+          },
+          "sha256": "6c05b9f74aca30aefd64cdf6815b10b53d43799253e9580b2771e6d4b3cc2ada",
+          "id": 19,
+          "src": "455:11:0",
+          "nameSrc": "455:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "ArrayReplaceFromEnd",
+          "signature": "remove(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyData/ArrayReplaceFromEndCaller.sol"
+            },
+            "sha256": "6c05b9f74aca30aefd64cdf6815b10b53d43799253e9580b2771e6d4b3cc2ada",
+            "id": 11,
+            "src": "395:13:0",
+            "nameSrc": "395:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 21
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 14
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolkeyData/ArrayReplaceFromEnd.sol"
+            },
+            "sha256": "08630ae04977bb23ff3123748aaebc2ae563f64f20440d99fbbc3adb777d5fdd",
+            "id": 51,
+            "src": "694:106:1",
+            "nameSrc": "703:6:1",
+            "range": {
+              "start": {
+                "line": 12,
+                "character": 4
+              },
+              "end": {
+                "line": 15,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 12,
+                "character": 13
+              },
+              "end": {
+                "line": 12,
+                "character": 19
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyData/ArrayReplaceFromEndCaller.sol"
+            },
+            "sha256": "6c05b9f74aca30aefd64cdf6815b10b53d43799253e9580b2771e6d4b3cc2ada",
+            "id": 6,
+            "src": "363:13:0",
+            "nameSrc": "371:5:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/SolkeyData/Enum.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "49a15ebb95b7e0a37420ddb74170b875676e4d59b287d76b2314e012b73501fd",
+        "fixture": "fixtures/SolkeyData/Enum.sol",
+        "fixtureSha256": "1abc0d7058b6f36d3d989f92f4d109a7f74794dac663c420af1d806bf83a5122"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "SolkeyData/EnumCaller.sol"
+        },
+        "sha256": "b0452b0479bb1641d6a80ea94c8c50bc2a1ffa11ca216de9706387ecf2c676d7"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/EnumCaller.sol"
+          },
+          "sha256": "b0452b0479bb1641d6a80ea94c8c50bc2a1ffa11ca216de9706387ecf2c676d7",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SolkeyData/Enum.sol"
+          },
+          "sha256": "1abc0d7058b6f36d3d989f92f4d109a7f74794dac663c420af1d806bf83a5122",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "EnumWorkload",
+        "signature": "scenario(enum Enum.Status)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/EnumCaller.sol"
+          },
+          "sha256": "b0452b0479bb1641d6a80ea94c8c50bc2a1ffa11ca216de9706387ecf2c676d7",
+          "id": 15,
+          "src": "300:70:0",
+          "nameSrc": "309:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/EnumCaller.sol"
+          },
+          "sha256": "b0452b0479bb1641d6a80ea94c8c50bc2a1ffa11ca216de9706387ecf2c676d7",
+          "id": 21,
+          "src": "410:24:0",
+          "nameSrc": "410:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 32
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Enum",
+          "signature": "set(enum Enum.Status)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyData/EnumCaller.sol"
+            },
+            "sha256": "b0452b0479bb1641d6a80ea94c8c50bc2a1ffa11ca216de9706387ecf2c676d7",
+            "id": 12,
+            "src": "351:12:0",
+            "nameSrc": "351:3:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 20
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 11
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolkeyData/Enum.sol"
+            },
+            "sha256": "1abc0d7058b6f36d3d989f92f4d109a7f74794dac663c420af1d806bf83a5122",
+            "id": 58,
+            "src": "619:69:1",
+            "nameSrc": "628:3:1",
+            "range": {
+              "start": {
+                "line": 22,
+                "character": 4
+              },
+              "end": {
+                "line": 24,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 22,
+                "character": 13
+              },
+              "end": {
+                "line": 22,
+                "character": 16
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyData/EnumCaller.sol"
+            },
+            "sha256": "b0452b0479bb1641d6a80ea94c8c50bc2a1ffa11ca216de9706387ecf2c676d7",
+            "id": 7,
+            "src": "318:14:0",
+            "nameSrc": "325:7:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 36
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 29
+              },
+              "end": {
+                "line": 8,
+                "character": 36
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/SolkeyData/IterableMapping.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "4609bd311daf015a0eea251afa1b43b45c5df5dc628c3601446c198914731c1a",
+        "fixture": "fixtures/SolkeyData/IterableMapping.sol",
+        "fixtureSha256": "635553b780350821c13ff8f8bfc59701ef2a43a0d3c91201e85664f5e3489377"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "SolkeyData/IterableMappingCaller.sol"
+        },
+        "sha256": "462d0bd69da386753115bd35bc06a59d4cc53411014e8c6471756ea8cf467e9b"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/IterableMappingCaller.sol"
+          },
+          "sha256": "462d0bd69da386753115bd35bc06a59d4cc53411014e8c6471756ea8cf467e9b",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SolkeyData/IterableMapping.sol"
+          },
+          "sha256": "635553b780350821c13ff8f8bfc59701ef2a43a0d3c91201e85664f5e3489377",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "IterableMappingWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/IterableMappingCaller.sol"
+          },
+          "sha256": "462d0bd69da386753115bd35bc06a59d4cc53411014e8c6471756ea8cf467e9b",
+          "id": 14,
+          "src": "333:72:0",
+          "nameSrc": "342:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/IterableMappingCaller.sol"
+          },
+          "sha256": "462d0bd69da386753115bd35bc06a59d4cc53411014e8c6471756ea8cf467e9b",
+          "id": 19,
+          "src": "445:11:0",
+          "nameSrc": "445:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "IterableMapping",
+          "signature": "setInMapping(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyData/IterableMappingCaller.sol"
+            },
+            "sha256": "462d0bd69da386753115bd35bc06a59d4cc53411014e8c6471756ea8cf467e9b",
+            "id": 11,
+            "src": "381:17:0",
+            "nameSrc": "381:12:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 25
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 20
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolkeyData/IterableMapping.sol"
+            },
+            "sha256": "635553b780350821c13ff8f8bfc59701ef2a43a0d3c91201e85664f5e3489377",
+            "id": 106,
+            "src": "1905:331:1",
+            "nameSrc": "1914:12:1",
+            "range": {
+              "start": {
+                "line": 28,
+                "character": 4
+              },
+              "end": {
+                "line": 38,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 28,
+                "character": 13
+              },
+              "end": {
+                "line": 28,
+                "character": 25
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyData/IterableMappingCaller.sol"
+            },
+            "sha256": "462d0bd69da386753115bd35bc06a59d4cc53411014e8c6471756ea8cf467e9b",
+            "id": 6,
+            "src": "351:11:0",
+            "nameSrc": "359:3:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 33
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 33
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/SolkeyData/NestedMapping.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "3d873be9557edfb570054655ddff7354a32574edb374687d25d544c1636e2d6c",
+        "fixture": "fixtures/SolkeyData/NestedMapping.sol",
+        "fixtureSha256": "bdbf53566543dc78aedfde4c71591014cc36868b7c4bc16a53216a784eefb0dd"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "SolkeyData/NestedMappingCaller.sol"
+        },
+        "sha256": "8426ff62da9a2d9906e4fe5633e75de7313d26108bbd86c0d1466cdf5a9fc1f6"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/NestedMappingCaller.sol"
+          },
+          "sha256": "8426ff62da9a2d9906e4fe5633e75de7313d26108bbd86c0d1466cdf5a9fc1f6",
+          "role": "caller"
+        },
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/SolkeyData/NestedMapping.sol"
+          },
+          "sha256": "bdbf53566543dc78aedfde4c71591014cc36868b7c4bc16a53216a784eefb0dd",
+          "role": "unchanged-baseline"
+        }
+      ],
+      "scenario": {
+        "contract": "NestedMappingWorkload",
+        "signature": "scenario(address,uint256,bool)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/NestedMappingCaller.sol"
+          },
+          "sha256": "8426ff62da9a2d9906e4fe5633e75de7313d26108bbd86c0d1466cdf5a9fc1f6",
+          "id": 20,
+          "src": "327:112:0",
+          "nameSrc": "336:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "SolkeyData/NestedMappingCaller.sol"
+          },
+          "sha256": "8426ff62da9a2d9906e4fe5633e75de7313d26108bbd86c0d1466cdf5a9fc1f6",
+          "id": 30,
+          "src": "479:29:0",
+          "nameSrc": "479:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 37
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "NestedMapping",
+          "signature": "set(address,uint256,bool)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyData/NestedMappingCaller.sol"
+            },
+            "sha256": "8426ff62da9a2d9906e4fe5633e75de7313d26108bbd86c0d1466cdf5a9fc1f6",
+            "id": 17,
+            "src": "406:26:0",
+            "nameSrc": "406:3:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 34
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 11
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolkeyData/NestedMapping.sol"
+            },
+            "sha256": "bdbf53566543dc78aedfde4c71591014cc36868b7c4bc16a53216a784eefb0dd",
+            "id": 78,
+            "src": "771:101:1",
+            "nameSrc": "780:3:1",
+            "range": {
+              "start": {
+                "line": 16,
+                "character": 4
+              },
+              "end": {
+                "line": 18,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 16,
+                "character": 13
+              },
+              "end": {
+                "line": 16,
+                "character": 16
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyData/NestedMappingCaller.sol"
+            },
+            "sha256": "8426ff62da9a2d9906e4fe5633e75de7313d26108bbd86c0d1466cdf5a9fc1f6",
+            "id": 6,
+            "src": "345:15:0",
+            "nameSrc": "353:7:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 37
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 37
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "NestedMapping",
+          "signature": "set(address,uint256,bool)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyData/NestedMappingCaller.sol"
+            },
+            "sha256": "8426ff62da9a2d9906e4fe5633e75de7313d26108bbd86c0d1466cdf5a9fc1f6",
+            "id": 17,
+            "src": "406:26:0",
+            "nameSrc": "406:3:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 34
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 11
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolkeyData/NestedMapping.sol"
+            },
+            "sha256": "bdbf53566543dc78aedfde4c71591014cc36868b7c4bc16a53216a784eefb0dd",
+            "id": 78,
+            "src": "771:101:1",
+            "nameSrc": "780:3:1",
+            "range": {
+              "start": {
+                "line": 16,
+                "character": 4
+              },
+              "end": {
+                "line": 18,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 16,
+                "character": 13
+              },
+              "end": {
+                "line": 16,
+                "character": 16
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyData/NestedMappingCaller.sol"
+            },
+            "sha256": "8426ff62da9a2d9906e4fe5633e75de7313d26108bbd86c0d1466cdf5a9fc1f6",
+            "id": 8,
+            "src": "362:13:0",
+            "nameSrc": "370:5:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 39
+              },
+              "end": {
+                "line": 8,
+                "character": 52
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 47
+              },
+              "end": {
+                "line": 8,
+                "character": 52
+              }
+            }
+          },
+          "argumentIndex": 1
+        },
+        {
+          "contract": "NestedMapping",
+          "signature": "set(address,uint256,bool)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyData/NestedMappingCaller.sol"
+            },
+            "sha256": "8426ff62da9a2d9906e4fe5633e75de7313d26108bbd86c0d1466cdf5a9fc1f6",
+            "id": 17,
+            "src": "406:26:0",
+            "nameSrc": "406:3:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 34
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 11
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/SolkeyData/NestedMapping.sol"
+            },
+            "sha256": "bdbf53566543dc78aedfde4c71591014cc36868b7c4bc16a53216a784eefb0dd",
+            "id": 78,
+            "src": "771:101:1",
+            "nameSrc": "780:3:1",
+            "range": {
+              "start": {
+                "line": 16,
+                "character": 4
+              },
+              "end": {
+                "line": 18,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 16,
+                "character": 13
+              },
+              "end": {
+                "line": 16,
+                "character": 16
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "SolkeyData/NestedMappingCaller.sol"
+            },
+            "sha256": "8426ff62da9a2d9906e4fe5633e75de7313d26108bbd86c0d1466cdf5a9fc1f6",
+            "id": 10,
+            "src": "377:10:0",
+            "nameSrc": "382:5:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 54
+              },
+              "end": {
+                "line": 8,
+                "character": 64
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 59
+              },
+              "end": {
+                "line": 8,
+                "character": 64
+              }
+            }
+          },
+          "argumentIndex": 2
+        }
+      ]
+    }
+  ]
+}

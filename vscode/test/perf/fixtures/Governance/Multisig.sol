@@ -69,3 +69,10 @@ contract Multisig {
   // Preparatory editor call; forwards to the retained local callable.
   function editorPerfConfirm(uint256 id) public { confirm(id); }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract MultisigEditorLiterals is Multisig {
+  constructor(address first, address second, uint256 required)
+    Multisig(first, second, required) {}
+  function confirmFirstTransactionForEditor() external { confirm(0); }
+}

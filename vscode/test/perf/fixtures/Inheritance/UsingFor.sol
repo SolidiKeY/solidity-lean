@@ -11,3 +11,8 @@ contract C {
 // Lean specification: ensures \result == 2 * a;
   function f(uint a) public returns (uint) { return D_double(a); }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract CEditorLiterals is C {
+  function doubleTwentyOneForEditor() external returns (uint) { return D_double(21); }
+}

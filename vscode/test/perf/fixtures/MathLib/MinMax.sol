@@ -27,3 +27,8 @@ contract MinMax {
   // Preparatory editor call; forwards to the retained local callable.
   function editorPerfClamp(uint256 x, uint256 minValue, uint256 maxValue) public pure returns (uint256) { return clamp(x, minValue, maxValue); }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract MinMaxEditorLiterals is MinMax {
+  function clampFiveToOneThreeForEditor() external pure returns (uint256) { return clamp(5, 1, 3); }
+}

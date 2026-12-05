@@ -264,6 +264,65 @@ theorem narrowPure_height_of_wrap_fresh [FreshNames] (C : Contract) (unc : Bool)
     narrowPure_height_of_wrap_fresh C unc Γ wrap a b hb
   obtain ⟨num, name, bool, env, tuple, assign, opAssign⟩ := narrowPure_other C unc Γ
   cases e <;> simp only [RawExpr.nodes] at ih
+  all_goals
+    first
+    | rw [num] at h
+    | rw [name] at h
+    | rw [bool] at h
+    | rw [env] at h
+    | rw [tuple] at h
+    | rw [assign] at h
+    | rw [opAssign] at h
+    | rw [narrowPure_binop] at h
+    | rw [narrowPure_unop] at h
+    | rw [narrowPure_field] at h
+    | rw [narrowPure_index] at h
+    | rw [narrowPure_ternary] at h
+    | rw [narrowPure_incDec] at h
+    | rw [narrowPure_newArr] at h
+    | rw [narrowPure_call] at h
+    | rw [narrowPure_modular] at h
+    | rw [narrowPure_named] at h
+  case' index a b =>
+    have success : (do
+        pure (RawExpr.index (← narrowPure C unc Γ a) (← narrowPure C unc Γ b))) = .ok out := by
+      split at h
+      · split at h
+        · obtain ⟨_, _, h⟩ := bindOk h
+          exact h
+        · simpa only [pure_bind] using h
+      · simpa only [pure_bind] using h
+    clear h
+    have h := success
+  all_goals
+    repeat' first
+      | (obtain ⟨b, rb, h⟩ := bindOk h
+         have hb := ih _ (by omega) b rb)
+      | (obtain ⟨bs, hs, h⟩ := bindOk h
+         have hb := narrowListHeight _ _ _ hs (fun a ha => ih a (by
+           have := RawExpr.nodes_lt_of_mem ha
+           omega)))
+    first
+    | (have hw := wrap _ _ h
+       simp only [height] at hw ⊢
+       omega)
+    | (cases h
+       simp only [height]
+       omega)
+termination_by e.nodes
+decreasing_by assumption
+
+/-- A local ten-level bound for wrapping lifts to a uniform height bound
+for the actual bottom-up preprocessing traversal. -/
+theorem narrowPure_height_of_wrap (C : Contract) (unc : Bool) (Γ : ECtx)
+    (wrap : ∀ e out, narrowWrapNode C unc Γ e = .ok out → height out ≤ height e + 10)
+    (e out : RawExpr) (h : narrowPure C unc Γ e = .ok out) :
+    height out ≤ 11 * height e := by
+  have ih (a : RawExpr) (smaller : a.nodes < e.nodes) (b : RawExpr)
+      (hb : narrowPure C unc Γ a = .ok b) : height b ≤ 11 * height a :=
+    narrowPure_height_of_wrap C unc Γ wrap a b hb
+  obtain ⟨num, name, bool, env, tuple, assign, opAssign⟩ := narrowPure_other C unc Γ
+  cases e <;> simp only [RawExpr.nodes] at ih
   case num n => rw [num n] at h; cases h; omega
   case name x => rw [name x] at h; cases h; omega
   case bool b => rw [bool b] at h; cases h; omega
@@ -336,14 +395,6 @@ theorem narrowPure_height_of_wrap_fresh [FreshNames] (C : Contract) (unc : Bool)
     omega
 termination_by e.nodes
 decreasing_by assumption
-
-/-- A local ten-level bound for wrapping lifts to a uniform height bound
-for the actual bottom-up preprocessing traversal. -/
-theorem narrowPure_height_of_wrap (C : Contract) (unc : Bool) (Γ : ECtx)
-    (wrap : ∀ e out, narrowWrapNode C unc Γ e = .ok out → height out ≤ height e + 10)
-    (e out : RawExpr) (h : narrowPure C unc Γ e = .ok out) :
-    height out ≤ 11 * height e :=
-  narrowPure_height_of_wrap_fresh C unc Γ wrap e out h
 
 /-- The actual bottom-up narrow preprocessing has a uniform height bound. -/
 theorem narrowPure_height (C : Contract) (unc : Bool) (Γ : ECtx) (e out : RawExpr)

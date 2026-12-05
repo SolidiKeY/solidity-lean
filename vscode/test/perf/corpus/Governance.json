@@ -4,7 +4,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "2393387ecb2de354f7856b383b42c793f671158f2fbc7a64ca5098152186823c",
     "fixture": "fixtures/Governance/AccessControl.sol",
-    "fixtureSha256": "7e246b2040e2732d532c0f966447f25c5c436c9b0b15ea9fd353939c751755b1",
+    "fixtureSha256": "c298a85049f6d343a74cd60f47835151fa800dce4f6f7d52fd0bae871dfc421f",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -22,7 +22,8 @@
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "AccessControl: Preserved 9 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
-      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended AccessControlEditorLiterals with hasRole(0, account); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -39,10 +40,10 @@
       "function": "hasRole",
       "signature": "hasRole(uint256,address)",
       "call": {
-        "byteOffset": 2266,
+        "byteOffset": 2532,
         "byteLength": 7,
-        "line": 41,
-        "character": 97
+        "line": 47,
+        "character": 12
       },
       "definition": {
         "byteOffset": 591,
@@ -217,7 +218,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "64728da94ce6b92c186e2a0a46b223c9d2a1b1c4bd09dafa2df07842eaaaf0a4",
     "fixture": "fixtures/Governance/Multisig.sol",
-    "fixtureSha256": "0bf6f240a8809ff5cb62d334b42e3491c2b85d58d247918322564b6a14def2f4",
+    "fixtureSha256": "a0e19b0f70ebca89da70dcff723454aa80cefd2d4b74f02b9a924cf2cf617414",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -236,7 +237,8 @@
       "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "Multisig: Preserved 12 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
       "Multisig: Spelled 2 zero-address comparisons/assignments explicitly as address(0), retaining the zero address value.",
-      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended MultisigEditorLiterals with confirm(0); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -253,10 +255,10 @@
       "function": "confirm",
       "signature": "confirm(uint256)",
       "call": {
-        "byteOffset": 3587,
+        "byteOffset": 3894,
         "byteLength": 7,
-        "line": 70,
-        "character": 51
+        "line": 77,
+        "character": 58
       },
       "definition": {
         "byteOffset": 2283,
@@ -431,7 +433,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "49a18417f6b3c3f576e5a686b7529f140227e5bb9ea44f4dbf0be170065c3404",
     "fixture": "fixtures/Governance/Timelock.sol",
-    "fixtureSha256": "1653bfb3d1d083e5d09bda1f1bef3784548f880b14b298cc5e3bf8504b3ed2ab",
+    "fixtureSha256": "717b3c42b7eeda014a229fe779db0d788fb4b7001dde5be188161b390b04ca85",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -449,7 +451,8 @@
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "Timelock: Preserved 7 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
-      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended TimelockEditorLiterals with cancel(1); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -466,10 +469,10 @@
       "function": "cancel",
       "signature": "cancel(uint256)",
       "call": {
-        "byteOffset": 2140,
+        "byteOffset": 2385,
         "byteLength": 6,
-        "line": 49,
-        "character": 50
+        "line": 55,
+        "character": 53
       },
       "definition": {
         "byteOffset": 1363,
@@ -484,7 +487,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "23fd265ab067d1bdc99aee5a634259723a126691d13fd8a3360e2640033a1387",
     "fixture": "fixtures/Governance/Voting.sol",
-    "fixtureSha256": "8a50e37c0961f116a9b2afcfe85b3e9ba5cd5d200b674b4132ab6b4041999414",
+    "fixtureSha256": "0beaaa3c250149e36a2ba14cff3451348a8047a5f832afbda94023d377da4a65",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -502,7 +505,8 @@
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Initial reconstruction: retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "Voting: Preserved 5 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
-      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended VotingEditorLiterals with vote(0); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
@@ -519,10 +523,10 @@
       "function": "vote",
       "signature": "vote(uint256)",
       "call": {
-        "byteOffset": 1709,
+        "byteOffset": 1954,
         "byteLength": 4,
-        "line": 41,
-        "character": 54
+        "line": 47,
+        "character": 55
       },
       "definition": {
         "byteOffset": 1330,

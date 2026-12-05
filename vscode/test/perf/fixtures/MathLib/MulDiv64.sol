@@ -15,3 +15,8 @@ contract MulDiv64 {
   // Preparatory editor call; forwards to the retained local callable.
   function editorPerfMulDiv(uint64 x, uint64 y, uint64 denominator) public pure returns (uint64) { return mulDiv(x, y, denominator); }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract MulDiv64EditorLiterals is MulDiv64 {
+  function mulDivSixSevenByThreeForEditor() external pure returns (uint64) { return mulDiv(6, 7, 3); }
+}

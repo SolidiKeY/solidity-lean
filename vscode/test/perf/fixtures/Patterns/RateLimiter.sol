@@ -35,3 +35,9 @@ contract RateLimiter {
     payable(msg.sender).transfer(amount);
   }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract RateLimiterEditorLiterals is RateLimiter {
+  constructor(uint _period, uint _limit) RateLimiter(_period, _limit) {}
+  function withdrawOneForEditor() external { withdraw(1); }
+}

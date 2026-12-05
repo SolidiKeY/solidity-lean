@@ -25,3 +25,8 @@ contract PairSum {
   // Preparatory editor call; forwards to the retained local callable.
   function editorPerfHasPair(uint[] memory xs, uint t) public pure returns (bool) { return hasPair(xs, t); }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract PairSumEditorLiterals is PairSum {
+  function hasPairSummingToTenForEditor(uint[] memory xs) external pure returns (bool) { return hasPair(xs, 10); }
+}

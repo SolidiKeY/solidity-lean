@@ -26,3 +26,8 @@ contract Sqrt {
   // Preparatory editor call; forwards to the retained local callable.
   function editorPerfSqrt(uint y) public pure returns (uint) { return sqrt(y); }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract SqrtEditorLiterals is Sqrt {
+  function sqrtOfSixteenForEditor() external pure returns (uint) { return sqrt(16); }
+}

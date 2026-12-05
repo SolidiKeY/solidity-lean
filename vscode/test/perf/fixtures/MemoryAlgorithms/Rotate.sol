@@ -19,3 +19,10 @@ contract Rotate {
   // Preparatory editor call; forwards to the retained local callable.
   function editorPerfRotate(uint[] memory xs, uint k, uint[] memory r) public pure returns (uint[] memory) { rotate(xs, k, r); return r; }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract RotateEditorLiterals is Rotate {
+  function rotateByOneForEditor(uint[] memory xs, uint[] memory r) external pure returns (uint[] memory) {
+    rotate(xs, 1, r); return r;
+  }
+}

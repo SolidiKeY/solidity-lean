@@ -15,3 +15,8 @@ contract CeilDiv {
   // Preparatory editor call; forwards to the retained local callable.
   function editorPerfCeilDiv(uint256 a, uint256 b) public pure returns (uint256) { return ceilDiv(a, b); }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract CeilDivEditorLiterals is CeilDiv {
+  function ceilSevenByTwoForEditor() external pure returns (uint256) { return ceilDiv(7, 2); }
+}

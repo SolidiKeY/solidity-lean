@@ -277,3 +277,123 @@ test('compiler-derived owner-state refusal uses types, inheritance and ambient c
   for(const source of cases){f.text=base+source;fs.writeFileSync(f.source,f.text);const r=await record(f);const target=r.index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='op');assert.throws(()=>assertLedgerIndependent(r.index,target,'compiler-derived state control'),e=>e.code==='UNMET_FUNCTIONAL_PREREQUISITES'&&/persistent|account identity/.test(e.missing[0].detail));}
   f.text=base+' contract ScalarParent { uint inheritedCount; } contract Effect is ScalarParent { int signedCount; bool flag; uint stored; function op(uint x) public { stored=x; } }';fs.writeFileSync(f.source,f.text);const r=await record(f);assertLedgerIndependent(r.index,r.index.nodes.find(n=>n.nodeType==='FunctionDefinition'&&n.name==='op'),'compiler-derived scalar positive control');
 });
+
+// These tests require the retained family checkpoint and catalog to be composed.
+// A catalog-only checkout must fail, rather than silently skip admission checks.
+const inheritanceHash='bcb290c0893e0713de68870983a6eaa517b1410432d20c80fe6672de743654a8';
+function inheritanceFixture(t){
+  const f=fixture(t);fs.rmSync(path.dirname(f.source),{recursive:true});
+  fs.cpSync(path.join(repository,'vscode/test/editor-workloads'),path.join(f.root,'vscode/test/editor-workloads'),{recursive:true});
+  f.fragmentFile=path.join(f.perf,'workload-corpus/Inheritance.json');
+  f.catalogFile=path.join(f.perf,'workload-manifest.json');
+  f.fragment=JSON.parse(fs.readFileSync(f.fragmentFile));
+  return f;
+}
+function publishInheritance(f,fragment){
+  const bytes=JSON.stringify(fragment);fs.writeFileSync(f.fragmentFile,bytes);
+  const catalog=JSON.parse(fs.readFileSync(f.catalogFile));catalog.fragments.find(r=>r.family==='Inheritance').sha256=sha256(bytes);
+  fs.writeFileSync(f.catalogFile,JSON.stringify(catalog));
+}
+test('retained Inheritance records bind exact compiler operations and parameter dataflow',async t=>{
+  const f=inheritanceFixture(t),d=discoverWorkloads(f.root,f.perf);
+  assert.deepEqual(d.catalog.fragments.find(r=>r.family==='Inheritance'),{family:'Inheritance',path:'workload-corpus/Inheritance.json',sha256:inheritanceHash});
+  assert.equal(sha256(fs.readFileSync(f.fragmentFile)),inheritanceHash);
+  assert.equal(d.baseline.inputs.length,153);
+  assert.deepEqual(f.fragment.workloads.map(r=>r.input),['ConstructorArgs','UsingFor'].map(n=>'Solidity/Examples/Benchmark/Inheritance/'+n+'.lean'));
+  const {compileFixture}=await import('../../../scripts/solc-ast.mjs');
+  for(const [i,row] of f.fragment.workloads.entries()){
+    const name=i===0?'ConstructorArgs':'UsingFor',signature=i===0?'BaseBase_constructor(uint256)':'D_double(uint256)';
+    const source=path.join(f.root,'vscode/test/editor-workloads',row.workload.source.path),text=fs.readFileSync(source,'utf8');
+    assert.deepEqual(row.sources.map(s=>s.source),[{root:'baseline',path:'fixtures/Inheritance/'+name+'.sol'},{root:'workload',path:'Inheritance/'+name+'Caller.sol'}]);
+    assert.equal(row.scenario.signature,'scenario(uint256)');assert.equal(row.originalCalleeRefs.length,1);
+    const link=row.originalCalleeRefs[0];assert.equal(link.signature,signature);assert.equal(link.contract,i===0?'Derived':'C');
+    assert.deepEqual([row.scenario.definition.id,row.scenario.call.id,link.call.id,link.definition.id,link.scenarioParameter.id],[14,19,11,37,6]);
+    assert.equal(link.definition.src,i===0?'344:62:1':'321:71:1');
+    const compiled=compileFixture({args:['--source',source,'--out',path.join(f.root,name+'.json'),'--no-wrapper','--project-root',f.root],analysisOnly:true,quiet:true});
+    const index=language.index(text,compiled.rawAst,{asts:compiled.rawAsts,files:compiled.project.files,uri:pathToFileURL(source).href});
+    const bound=bindWorkload(selectWorkloads(d,row.input)[0],index);
+    assert.equal(bound.arguments[0].value,'7');assert.equal(bound.arguments[0].sourceName,'value');
+    // Rehashing an edited fragment cannot authorize stale compiler identities/spans.
+    for(const mutate of [r=>r.originalCalleeRefs[0].definition.id++,r=>r.originalCalleeRefs[0].definition.src='0:1:1']){
+      const changed=structuredClone(f.fragment);mutate(changed.workloads[i]);publishInheritance(f,changed);
+      assert.throws(()=>bindWorkload(selectWorkloads(discoverWorkloads(f.root,f.perf),row.input)[0],index));
+    }
+    // A real, hash-valid but uncompiled dependency is still a closure substitution.
+    const changed=structuredClone(f.fragment),extra=d.baseline.inputs.find(r=>r.fixture==='fixtures/SimpleStorage.sol');
+    changed.workloads[i].sources.push({source:{root:'baseline',path:extra.fixture},sha256:extra.fixtureSha256,role:'unchanged-baseline'});
+    publishInheritance(f,changed);
+    assert.throws(()=>bindWorkload(selectWorkloads(discoverWorkloads(f.root,f.perf),row.input)[0],index),/compiler closure substitution/);
+    publishInheritance(f,f.fragment);
+  }
+});
+test('Inheritance registration refuses either half alone, stale bytes and missing declared imports',t=>{
+  const f=inheritanceFixture(t);discoverWorkloads(f.root,f.perf);
+  const family=path.join(f.root,'vscode/test/editor-workloads/Inheritance');
+  fs.renameSync(family,family+'-held');
+  assert.throws(()=>discoverWorkloads(f.root,f.perf));fs.renameSync(family+'-held',family);
+  const catalog=fs.readFileSync(f.catalogFile),without=JSON.parse(catalog);
+  without.fragments=without.fragments.filter(r=>r.family!=='Inheritance');fs.writeFileSync(f.catalogFile,JSON.stringify(without));
+  assert.throws(()=>discoverWorkloads(f.root,f.perf),/undeclared workload sources/);fs.writeFileSync(f.catalogFile,catalog);
+  const bytes=fs.readFileSync(f.fragmentFile);fs.appendFileSync(f.fragmentFile,' ');
+  assert.throws(()=>discoverWorkloads(f.root,f.perf),/fragment hash/);fs.writeFileSync(f.fragmentFile,bytes);
+  for(const row of f.fragment.workloads){
+    const changed=structuredClone(f.fragment);changed.workloads.find(r=>r.input===row.input).sources.shift();publishInheritance(f,changed);
+    assert.throws(()=>discoverWorkloads(f.root,f.perf),/undeclared import/);
+  }
+  publishInheritance(f,f.fragment);discoverWorkloads(f.root,f.perf);
+});
+test('uninvocable literal callers and branch-guarded original uses are refused',async t=>{
+  const f=fixture(t),base=f.text,run='function run() public { scenario(7); }';
+  for(const [from,to,reason] of [
+    [run,'function run() private { scenario(7); }',/externally callable parameterless/],
+    [run,'function run(uint) public { scenario(7); }',/externally callable parameterless/],
+    [run,'constructor() { scenario(7); }',/externally callable parameterless/],
+    [run+' }','} function run(Caller c) { c.scenario(7); }',/externally callable parameterless/],
+    [run+' }','} contract Other is Caller { function run() public { scenario(7); } }',/deployable scenario contract/],
+    ['contract Caller','abstract contract Caller',/deployable scenario contract/]]){
+    assert.ok(base.includes(from));f.text=base.replace(from,to);fs.writeFileSync(f.source,f.text);const r=await record(f);assert.throws(()=>bindWorkload(selection(f,r.row),r.index),reason);
+  }
+  // OZMath.ceilDiv uses its operands only under a branch or a conditional.
+  f.text='pragma solidity ^0.8.34; import "../../perf/fixtures/SolkeyOz/OZMath.sol"; contract Caller is OZMath { function scenario(uint a,uint b) public { ceilDiv(a,b); } function run() public { scenario(4,6); } }';fs.writeFileSync(f.source,f.text);
+  const guarded=await record(f,{originalInput:'Solidity/Examples/Benchmark/SolkeyOz/OZMath.lean',originalName:'ceilDiv',originalContract:'OZMath'});
+  assert.throws(()=>bindWorkload(selection(f,guarded.row),guarded.index),/ignored or guard-only original argument/);
+  // Relative roots resolve to the same authenticated closure.
+  f.text=base;fs.writeFileSync(f.source,f.text);const ok=await record(f);publish(f,[ok.row]);
+  const cwd=process.cwd();try{process.chdir(path.dirname(f.root));const name=path.basename(f.root);assert.equal(discoverWorkloads(name,path.join(name,'vscode/test/perf')).rows.length,1);}finally{process.chdir(cwd);}
+});
+test('unsupported value shapes refuse with the functional prerequisite code',async t=>{
+  const f=fixture(t),base=f.text;
+  for(const [from,to,reason] of [['scenario(uint x)','scenario(uint x, bytes32 y)',/unsupported source type/],['scenario(uint x)','scenario(uint x, address y)',/unsupported address conversion/]]){
+    f.text=base.replace(from,to).replace('scenario(7)',to.includes('bytes32')?'scenario(7, bytes32(0))':'scenario(7, msg.sender)');fs.writeFileSync(f.source,f.text);const r=await record(f);
+    assert.throws(()=>bindWorkload(selection(f,r.row),r.index),e=>reason.test(e.message)&&e.code==='UNMET_FUNCTIONAL_PREREQUISITES');
+  }
+});
+// The catalog keeps rows the v1 contract cannot admit as recorded refusals
+// (H6812). Every published row either binds or refuses for its pinned reason.
+const recordedRefusals={
+  Coin:'Unmet workload prerequisites: unknown ledger state (unsupported ambient account identity or monetary context)',
+  ERC20:'Unmet workload prerequisites: unknown ledger state (unsupported persistent state reference)',
+  EtherWallet:'Unmet workload prerequisites: unknown ledger state (monetary or external account operation transfer)',
+  Mapping:'Unmet workload prerequisites: unknown ledger state (unsupported persistent state reference)',
+  Purchase:'Unmet workload prerequisites: unknown ledger state (unsupported ambient account identity or monetary context)',
+  'SolkeyData/ArrayRemoveByShifting':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
+  'SolkeyData/ArrayRemoveByShiftingOpen':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
+  'SolkeyData/ArrayReplaceFromEnd':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
+  'SolkeyData/IterableMapping':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
+  'SolkeyData/Enum':'unsupported source type',
+  'SolkeyData/NestedMapping':'Address numeric encoding lacks a supported visible address label',
+  'SolkeyGames/SendEther':'unsupported address literal'};
+test('every published row binds or keeps its recorded refusal reason',async t=>{
+  const out=fs.mkdtempSync(path.join(os.tmpdir(),'editor-workload-rows-'));t.after(()=>fs.rmSync(out,{recursive:true,force:true}));
+  const {compileFixture}=await import('../../../scripts/solc-ast.mjs');
+  const d=discoverWorkloads(),refused={};
+  for(const selected of selectWorkloadsFor(d)){
+    const text=fs.readFileSync(selected.sourceFile,'utf8'),name=selected.input.slice('Solidity/Examples/Benchmark/'.length,-'.lean'.length);
+    const compiled=compileFixture({args:['--source',selected.sourceFile,'--out',path.join(out,'row.json'),'--no-wrapper','--project-root',repository],analysisOnly:true,quiet:true});
+    const index=language.index(text,compiled.rawAst,{asts:compiled.rawAsts,files:compiled.project.files,uri:pathToFileURL(selected.sourceFile).href});
+    try{assert.ok(bindWorkload(selected,index).arguments.length,name);}
+    catch(error){assert.equal(error.code,'UNMET_FUNCTIONAL_PREREQUISITES',name+': '+error.message);refused[name]=error.message;}
+  }
+  assert.deepEqual(refused,recordedRefusals);
+});
+function selectWorkloadsFor(d){return d.rows.map(r=>selectWorkloads(d,r.input)[0]);}

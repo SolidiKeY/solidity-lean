@@ -25,3 +25,8 @@ contract Log2 {
   // Preparatory editor call; forwards to the retained local callable.
   function editorPerfLog2(uint256 value) public pure returns (uint256) { return log2(value); }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract Log2EditorLiterals is Log2 {
+  function log2OfEightForEditor() external pure returns (uint256) { return log2(8); }
+}

@@ -18,3 +18,8 @@ contract SignedAbs {
   // Preparatory editor call; forwards to the retained local callable.
   function editorPerfAbs(int256 n) public pure returns (uint256) { return abs(n); }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract SignedAbsEditorLiterals is SignedAbs {
+  function absOfMinusOneForEditor() external pure returns (uint256) { return abs(-1); }
+}

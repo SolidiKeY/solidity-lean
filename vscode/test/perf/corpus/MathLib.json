@@ -4,7 +4,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "b719c5b7432f2ca2e301a889f70ce13696b07c0e6e8420d617a8e6b3db2e2b06",
     "fixture": "fixtures/MathLib/Average.sol",
-    "fixtureSha256": "2d1c2758258a56b385f442121c9e01589af70a183657d004f2dd22c5eca01391",
+    "fixtureSha256": "a4c5064568417de05088f47cc0cc107da4cb7e4306f57a37a182aca511ecd9bd",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -27,7 +27,8 @@
       "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
       "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
       "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
-      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended AverageEditorLiterals with average(2, 4); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
@@ -48,10 +49,10 @@
       "function": "average",
       "signature": "average(uint256,uint256)",
       "call": {
-        "byteOffset": 822,
+        "byteOffset": 1051,
         "byteLength": 7,
-        "line": 15,
-        "character": 91
+        "line": 20,
+        "character": 84
       },
       "definition": {
         "byteOffset": 560,
@@ -66,7 +67,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "695ee2e24e3d7630c71b28173aaf77c496be4f86ea0a83d5a34d72140ccab18d",
     "fixture": "fixtures/MathLib/CeilDiv.sol",
-    "fixtureSha256": "9b9aac401c4aba14af3b6fb579cd22124acd1634ac71af967e445d250fae266e",
+    "fixtureSha256": "a580bf61bdac87864a28fdcfff98e2939feb5dfb47c7c6b07a782a981339ac9c",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -89,7 +90,8 @@
       "Preserved all 3 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
       "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
       "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
-      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended CeilDivEditorLiterals with ceilDiv(7, 2); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
@@ -110,10 +112,10 @@
       "function": "ceilDiv",
       "signature": "ceilDiv(uint256,uint256)",
       "call": {
-        "byteOffset": 810,
+        "byteOffset": 1034,
         "byteLength": 7,
-        "line": 16,
-        "character": 91
+        "line": 21,
+        "character": 79
       },
       "definition": {
         "byteOffset": 541,
@@ -128,7 +130,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "9da3d73c23f456bba8a4ea4450c3c756b9d4886d157c1da1e726e2241a356bcc",
     "fixture": "fixtures/MathLib/Log2.sol",
-    "fixtureSha256": "b5e0bffa2b9434589b97d4693d26616d57849fd716d109e1deb2cf10a0a28b44",
+    "fixtureSha256": "efa52fab5d5e6d58f0acf2d1f526f1d9ecc4cd4733189d1c70c1b36e82c501f8",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -151,7 +153,8 @@
       "Preserved all 2 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
       "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
       "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
-      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended Log2EditorLiterals with log2(8); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
@@ -172,10 +175,10 @@
       "function": "log2",
       "signature": "log2(uint256)",
       "call": {
-        "byteOffset": 1159,
+        "byteOffset": 1372,
         "byteLength": 4,
-        "line": 26,
-        "character": 81
+        "line": 31,
+        "character": 76
       },
       "definition": {
         "byteOffset": 436,
@@ -190,7 +193,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "3723571b42210f7bfdee5b095dbf80afc310a4e89337b38282166006cac0c608",
     "fixture": "fixtures/MathLib/MinMax.sol",
-    "fixtureSha256": "9d03a906ea7cb6b90967be53882c275873e3b5f2450458a1b5e3c36b34b83afb",
+    "fixtureSha256": "ae28dae854c593158cc1de280bd98a8df41d29a61daa6af277a7eb78ec562646",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -217,7 +220,8 @@
       "Preserved all 8 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
       "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
       "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
-      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended MinMaxEditorLiterals with clamp(5, 1, 3); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
@@ -238,10 +242,10 @@
       "function": "clamp",
       "signature": "clamp(uint256,uint256,uint256)",
       "call": {
-        "byteOffset": 1441,
+        "byteOffset": 1683,
         "byteLength": 5,
-        "line": 28,
-        "character": 114
+        "line": 33,
+        "character": 84
       },
       "definition": {
         "byteOffset": 1091,
@@ -256,7 +260,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "d70dca47db836bdcc0b56c08794825c0a0eebe413d9a2ba4abad6ee6010c4154",
     "fixture": "fixtures/MathLib/MulDiv64.sol",
-    "fixtureSha256": "c33ca74bee9564a5d04e052b403d00bfd524e639874605f9a15d4c908cbcc02c",
+    "fixtureSha256": "1aa3e6d5487e0acabb231fbad947335084e66f73b9f669b8d5d5d6e104d503fe",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -279,7 +283,8 @@
       "Preserved all 1 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
       "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
       "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
-      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended MulDiv64EditorLiterals with mulDiv(6, 7, 3); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
@@ -300,10 +305,10 @@
       "function": "mulDiv",
       "signature": "mulDiv(uint64,uint64,uint64)",
       "call": {
-        "byteOffset": 783,
+        "byteOffset": 1027,
         "byteLength": 6,
-        "line": 16,
-        "character": 107
+        "line": 21,
+        "character": 85
       },
       "definition": {
         "byteOffset": 401,
@@ -318,7 +323,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "4b6995cb90842f61c0751a2ba89752796f0ec24839cb12a8fe7790cff64ad439",
     "fixture": "fixtures/MathLib/Saturating.sol",
-    "fixtureSha256": "e2cb7ff5f78b9c08ee50cccc4825a11e61fb4916d4c82bbbbab4303eb361ec4a",
+    "fixtureSha256": "26307b2f13fe3dbc6fe5e9e0ca52fce58986eadb582b99c0790e4e3121609096",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -349,7 +354,8 @@
       "Preserved all 4 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
       "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
       "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
-      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended SaturatingEditorLiterals with saturatingAdd(1, 2); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
@@ -370,10 +376,10 @@
       "function": "saturatingAdd",
       "signature": "saturatingAdd(uint256,uint256)",
       "call": {
-        "byteOffset": 1452,
+        "byteOffset": 1693,
         "byteLength": 13,
-        "line": 29,
-        "character": 97
+        "line": 34,
+        "character": 84
       },
       "definition": {
         "byteOffset": 695,
@@ -388,7 +394,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "1173e57cdf6ddc42ba5d971c9c4da7f830a51b885f5be1d90198554fa602fdeb",
     "fixture": "fixtures/MathLib/SignedAbs.sol",
-    "fixtureSha256": "5b0026c4a237ed161d56116970dc3bb6ed58fb1e241a963f10d105288abed02c",
+    "fixtureSha256": "5043e53881833a065676b3728050f0674d3017f4430f635912d7ed72cb0c11b9",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -415,7 +421,8 @@
       "Preserved all 1 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
       "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
       "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
-      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended SignedAbsEditorLiterals with abs(-1); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
@@ -436,10 +443,10 @@
       "function": "abs",
       "signature": "abs(int256)",
       "call": {
-        "byteOffset": 718,
+        "byteOffset": 938,
         "byteLength": 3,
-        "line": 19,
-        "character": 75
+        "line": 24,
+        "character": 78
       },
       "definition": {
         "byteOffset": 339,
@@ -454,7 +461,7 @@
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "1e9d7de02a3d5b9901188e6d963004eb9eb5e63b2517dac5277681fe55839ea3",
     "fixture": "fixtures/MathLib/Sqrt.sol",
-    "fixtureSha256": "51e6261af38c07979049693d23e277e493ce6a07c57d0b2d8b6ffde30426eb08",
+    "fixtureSha256": "9bccad8d0f551c8c8b4245bc053e4e6ae76e84ee49706d1d7269c5bc4f0e491d",
     "kind": "reconstructed",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
@@ -477,7 +484,8 @@
       "Preserved all 1 requires/ensures/assignable DSL lines verbatim after a plain-comment prefix; they are documentation, not executable Solidity checks or proved specifications.",
       "Initial reconstruction: preserved local function bodies, storage declarations, parameter locations, visibility and existing loop annotation comments; no synthetic caller or helper function added.",
       "Lean proof declarations, NaturalSpec propositions and examples outside the contract block remain in the pinned input and are not executable Solidity.",
-      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome."
+      "Added a same-contract editorPerf forwarding function solely to supply a meaningful positive editor call; retained every existing callable body and outcome.",
+      "Subsequent source-backed editor preparation: appended SqrtEditorLiterals with sqrt(16); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "sourceCorrespondence": {
       "contractDefinitions": [
@@ -498,10 +506,10 @@
       "function": "sqrt",
       "signature": "sqrt(uint256)",
       "call": {
-        "byteOffset": 1044,
+        "byteOffset": 1252,
         "byteLength": 4,
-        "line": 27,
-        "character": 71
+        "line": 32,
+        "character": 75
       },
       "definition": {
         "byteOffset": 420,
