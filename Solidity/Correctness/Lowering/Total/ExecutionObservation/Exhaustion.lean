@@ -7,16 +7,27 @@ unchanged intrinsic run.
 
 Vocabulary, fixed here because the existing names overlap:
 
-* `ExhaustedAt a e n`: the horizon `n` ran out, the actual Source result is
-  `.error .timeout`. This is a fact about one finite horizon.
+* `ExhaustedAt a e n`: the horizon `n` ran out, the result of the annotated
+  executor is the Source timeout. This is a fact about one finite horizon. On
+  an unannotated program it is the timeout of the legacy Source observation
+  (`source_exhausted_iff`); an annotated program has no such reading through
+  its erasure, since a refusal can stop a run its erasure completes.
 * `RefusedAt a e n`: an assumption refusal (`LoopExhaustionReference.Exhausted`,
   whose name predates this module).
 * `OrdinaryAt a e n r`: the complete result `r`, with its state, and `r` is not
   a timeout. Success, revert, panic-encoded revert and stuck are all ordinary.
 * `Unresolved a e`: every horizon is exhausted. Nothing here calls that
   divergence of an EVM run, and a single `ExhaustedAt` never implies it.
-* `actual a e`: the horizon-independent complete run, `none` exactly when
-  unresolved.
+* `actual a e`: the horizon-independent run, `none` exactly when unresolved.
+  It is the fuel-independent `snapshot` of master: complete for ordinary
+  results; a refusal keeps its origin, guard and both states but not the fuel
+  and proof of the raw receipt, which differ between horizons.
+* Intrinsic `Exhausted` (last section) is a different notion: the halt
+  `THalt.exhausted` of the horizon-free run, reached by `assumeFalse` and by
+  resource limits. The intrinsic result has one tag for both, so it cannot be
+  separated from a refusal on that side. It is never related to `ExhaustedAt`
+  here, and no Source-to-target correspondence is claimed; the parent composes
+  the two sides.
 
 No premise restricts the program, plan, calldata, frame or state. The target
 `Solidity.Goals.lowerLoopsCorrect` stays Unstated; this module binds no goal. -/
@@ -47,14 +58,6 @@ theorem forget_eq_some_iff {E Γ Δ} (r : Result E Γ Δ)
       | refused receipt => cases h
   · rintro rfl
     exact LoopExhaustionReference.forget_inject x
-
-/-- Timeout is visible in the fuel-independent snapshot. -/
-theorem timedOut_iff_snapshot {E Γ Δ} (r : Result E Γ Δ) :
-    LoopExhaustionReference.TimedOut r ↔ (snapshot r).1 = .error (.inl .timeout) := by
-  rcases r with ⟨result, state⟩
-  cases result with
-  | ok value => simp [LoopExhaustionReference.TimedOut, snapshot]
-  | error why => cases why <;> simp [LoopExhaustionReference.TimedOut, snapshot]
 
 /-- The snapshot of an ordinary result determines the whole result. -/
 theorem eq_inject_of_snapshot {E Γ Δ} {r : Result E Γ Δ}
@@ -104,8 +107,10 @@ theorem ordinaryAt_iff :
     OrdinaryAt a e n r ↔ execute a e n = inject r ∧ r.1 ≠ .error .timeout :=
   and_congr_left fun _ => forget_eq_some_iff _ _
 
-/-- Exhaustion at a horizon is exactly the actual timeout result, with the
-timeout state kept: both directions, at every horizon. -/
+/-- The exhausted result written out: the Source timeout together with the
+timeout state, which stays in the observation. This only unfolds the
+definition; the correspondence with the actual run is `exhaustedAt_iff_actual`
+and `exhaustedAt_iff_prefix`. -/
 theorem exhaustedAt_iff_timeout :
     ExhaustedAt a e n ↔ execute a e n = inject (.error .timeout, (execute a e n).2) := by
   constructor
@@ -119,7 +124,9 @@ theorem exhaustedAt_iff_forget :
     ExhaustedAt a e n ↔ forget (execute a e n) = some (.error .timeout, (execute a e n).2) :=
   exhaustedAt_iff_timeout.trans (forget_eq_some_iff _ _).symm
 
-/-- Every horizon observes exactly one of the three. No horizon is left out. -/
+/-- Every horizon observes one of the three; no horizon is left out. They
+exclude one another by `OrdinaryAt.not_exhausted`, `RefusedAt.not_exhausted`
+and `OrdinaryAt.never_refused`. -/
 theorem classify (a : Input) (e : Env a) (n : Nat) :
     (∃ r, OrdinaryAt a e n r) ∨ ExhaustedAt a e n ∨ RefusedAt a e n := by
   rcases h : execute a e n with ⟨result, state⟩
@@ -179,9 +186,9 @@ theorem stable_of_done (le : n ≤ m) (done : ¬ ExhaustedAt a e n) :
 theorem ExhaustedAt.downward (le : n ≤ m) (h : ExhaustedAt a e m) : ExhaustedAt a e n := by
   rcases below a e le with timeout | same
   · exact timeout
-  · apply (timedOut_iff_snapshot _).mpr
+  · apply (AnnotationInputProposal.snapshot_timeout_iff _).mp
     rw [same]
-    exact (timedOut_iff_snapshot _).mp h
+    exact (AnnotationInputProposal.snapshot_timeout_iff _).mpr h
 
 /-- Exhaustion at `n` says precisely that no horizon up to `n` completed. -/
 theorem exhaustedAt_iff_prefix :
@@ -258,9 +265,9 @@ theorem done_iff_actual :
   refine ⟨actual_of_done, fun h timeout => ?_⟩
   obtain ⟨k, done, same⟩ := actual_eq_some h
   apply done
-  apply (timedOut_iff_snapshot _).mpr
+  apply (AnnotationInputProposal.snapshot_timeout_iff _).mp
   rw [same]
-  exact (timedOut_iff_snapshot _).mp timeout
+  exact (AnnotationInputProposal.snapshot_timeout_iff _).mpr timeout
 
 /-- At every horizon: exhaustion if and only if the observation is not yet the
 actual run. Whether a later horizon completes is left open, not denied. -/
@@ -284,7 +291,7 @@ theorem actual_eq_some_iff {s : Snapshot a} :
     rw [actual_of_done done, same]
 
 /-- An ordinary terminal observation equals the actual run. -/
-theorem OrdinaryAt.actual (h : OrdinaryAt a e n r) :
+theorem OrdinaryAt.actual_eq (h : OrdinaryAt a e n r) :
     actual a e = some (snapshot (inject r)) := by
   rw [actual_of_done h.not_exhausted, (ordinaryAt_iff.mp h).1]
 
@@ -292,7 +299,7 @@ theorem OrdinaryAt.actual (h : OrdinaryAt a e n r) :
 `n` exactly when `n` completed and the actual run is `r`. -/
 theorem ordinaryAt_iff_actual :
     OrdinaryAt a e n r ↔ ¬ ExhaustedAt a e n ∧ actual a e = some (snapshot (inject r)) := by
-  refine ⟨fun h => ⟨h.not_exhausted, h.actual⟩, fun ⟨done, run⟩ => ?_⟩
+  refine ⟨fun h => ⟨h.not_exhausted, h.actual_eq⟩, fun ⟨done, run⟩ => ?_⟩
   have same : execute a e n = inject r :=
     eq_inject_of_snapshot (Option.some.inj ((actual_of_done done).symm.trans run))
   refine ordinaryAt_iff.mpr ⟨same, fun timeout => done ?_⟩
@@ -309,11 +316,11 @@ theorem actual_ordinary_iff :
     obtain ⟨N, later⟩ := actual_eq_some_iff.mp h
     exact ⟨N, fun n le => ordinaryAt_iff_actual.mpr ⟨(later n le).1, h⟩⟩
   · rintro ⟨N, h⟩
-    exact (h N (Nat.le_refl N)).actual
+    exact (h N (Nat.le_refl N)).actual_eq
 
 /-- A refusal is also the actual run, with its origin and both states; it is
 neither an ordinary result nor unresolved. -/
-theorem RefusedAt.actual (h : RefusedAt a e n) :
+theorem RefusedAt.actual_refusal (h : RefusedAt a e n) :
     ∃ refusal state, actual a e = some (.error (.inr refusal), state) := by
   obtain ⟨receipt, refused⟩ := h
   refine ⟨⟨receipt.ctx, receipt.origin, receipt.guard, receipt.glob, receipt.frame,
@@ -323,9 +330,9 @@ theorem RefusedAt.actual (h : RefusedAt a e n) :
 
 theorem unresolved_iff_actual : Unresolved a e ↔ actual a e = none := actual_eq_none_iff.symm
 
-/-- One exhausted horizon leaves both cases open: the whole family may be
-unresolved, or a strictly larger horizon completes with the actual run.
-Exhaustion at a horizon is therefore not identified with either. -/
+/-- After an exhausted horizon the family is unresolved, or a strictly larger
+horizon completes with the actual run. This is a case split, true of every
+execution; that both cases occur is shown by the controls. -/
 theorem ExhaustedAt.later (h : ExhaustedAt a e n) :
     Unresolved a e ∨
       ∃ m, n < m ∧ ¬ ExhaustedAt a e m ∧ actual a e = some (snapshot (execute a e m)) := by
@@ -356,6 +363,13 @@ theorem source_exhausted_iff (n : Nat) :
     Source.ExecutionObservation.TimedOut (source e n) ↔
       ExhaustedAt (LoopExhaustionReference.Program.ofSource s) e n :=
   (timedOut_inject_iff (e.result n)).symm
+
+/-- On an unannotated program this module's unresolvedness is that of the
+lossless Source family. -/
+theorem source_unresolved_iff :
+    Source.ExecutionObservation.Unresolved (fun n => source e n) ↔
+      Unresolved (LoopExhaustionReference.Program.ofSource s) e :=
+  forall_congr' fun n => source_exhausted_iff e n
 
 /-- The lossless Source observation is ordinary exactly when it is the whole
 non-timeout result. -/
@@ -423,7 +437,7 @@ theorem ordinary_policy {n m : Nat} {r : SourceResult s}
       have result : (source e k).result.1 = .error .timeout := (source_exhausted_iff e k).mpr timeout
       simp only [result, Observe.sourceOutcome]
     · right
-      have same := ((source_ordinary_iff e k r).mp (ordinaryAt_iff_actual.mpr ⟨done, h.actual⟩)).1
+      have same := ((source_ordinary_iff e k r).mp (ordinaryAt_iff_actual.mpr ⟨done, h.actual_eq⟩)).1
       rw [same]
   · rw [((source_ordinary_iff e m r).mp (h.stable more)).1]
 
@@ -447,8 +461,10 @@ end Legacy
 /-! ## The intrinsic run
 
 The intrinsic run has no horizon: one result, observed at every bound. Its
-`exhausted` halt is a resource halt of that run and is kept apart from
-`diverge`, although the frozen target policy observes nothing for either. -/
+`exhausted` halt (`assumeFalse` or a resource limit, one tag for both) is kept
+apart from `diverge`, although the frozen target policy observes nothing for
+either. Every other result is observed by `target_policy` unchanged at every
+bound. -/
 
 section Target
 

@@ -1,6 +1,7 @@
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.Exhaustion
 import Solidity.Source.SemanticsExamples
 import Solidity.Source.SoundnessExamples
+import Solidity.Examples.Termination
 
 /-! Controls for the ordinary and exhaustion correspondence, on actual Source
 and intrinsic executions:
@@ -9,7 +10,8 @@ and intrinsic executions:
 * the same loop at a horizon that is exhausted although it later terminates;
 * a loop that is exhausted at every horizon, for every execution input;
 * an annotated program whose exhausted horizon is followed by a refusal;
-* the intrinsic exhaustion halt beside the frozen target policy.
+* the intrinsic exhaustion halt and an intrinsic diverging loop, which the
+  frozen target policy observes alike and the lossless observation separates.
 
 The exhausted horizons of the second and third controls satisfy the same
 `ExhaustedAt`; only the whole family tells them apart. -/
@@ -32,7 +34,7 @@ def loopSource : SourceProgram :=
 def loopInput : SourceExecution loopSource :=
   ⟨G0 .legacy, F0, 0, none, (.nil, s0), none, true⟩
 
-/-- The loop completes normally at horizon ten, with its final local. -/
+/-- The loop completes normally at horizon ten. -/
 theorem loop_normal : ∃ locals, (loopInput.result 10).1 = .ok (.normal locals) := ⟨_, rfl⟩
 
 /-- Horizon ten observes the complete actual result as ordinary. -/
@@ -52,7 +54,7 @@ theorem loop_actual :
     actual (Program.ofSource loopSource) loopInput =
       some (LoopExhaustionReference.snapshot
         (LoopExhaustionReference.inject (loopInput.result 10))) :=
-  loop_ordinary.actual
+  loop_ordinary.actual_eq
 
 /-- The terminating loop is refused at no horizon. -/
 theorem loop_never_refused (m : Nat) :
@@ -202,12 +204,14 @@ theorem refused_control :
 /-- The refusal, not a timeout, is the actual run. -/
 theorem refused_actual :
     ∃ refusal state, actual refusedProgram loopInput = some (.error (.inr refusal), state) :=
-  RefusedAt.actual refused_control.2.1
+  RefusedAt.actual_refusal refused_control.2.1
 
 /-! ## The intrinsic run -/
 
 /-- The intrinsic `assumeFalse` run is exhausted at every bound. It is not
-divergence, revert or panic, and the frozen target policy observes nothing. -/
+divergence, revert or panic, and the frozen target policy observes nothing.
+This halt is the intrinsic counterpart of a refusal, not of a Source horizon
+timeout. -/
 theorem target_control {C : Contract} {Γ : Ctx} (t : State C Γ) :
     let p : Blk C Γ := ⟨Γ, .cons .assumeFalse .nil⟩
     Solidity.ExecutionObservation.Exhausted (target p t) ∧
@@ -219,5 +223,27 @@ theorem target_control {C : Contract} {Γ : Ctx} (t : State C Γ) :
   have distinct := target_exhausted_distinct p t exhausted
   exact ⟨exhausted, distinct.1, distinct.2.1, distinct.2.2.1,
     target_exhausted_policy p t exhausted⟩
+
+open Solidity.Examples.Termination (Flags FlagCtx) in
+/-- The intrinsic `while (true) { }` diverges and is not exhausted; the frozen
+target policy observes nothing at any bound, exactly as for `target_control`. -/
+theorem target_diverging_control (t : State Flags FlagCtx) :
+    let p : Blk Flags FlagCtx :=
+      ⟨FlagCtx, .cons (.loop .auto (.simple (.bool true)) (.nil : Prog Flags FlagCtx FlagCtx)) .nil⟩
+    Solidity.ExecutionObservation.Diverges (target p t) ∧
+      ¬ Solidity.ExecutionObservation.Exhausted (target p t) ∧
+      ∀ n, (Observe.target p).observe t n (fun _ => p.2.run t) = Observe.silent none := by
+  intro p
+  have diverges : Solidity.ExecutionObservation.Diverges (target p t) := by
+    have loop := Solidity.Examples.Termination.scoped_spin_diverges t
+    show Prog.run t (.cons (.loop .auto (.simple (.bool true))
+      (.nil : Prog Flags FlagCtx FlagCtx)) (.nil : Prog Flags FlagCtx FlagCtx)) = .error .diverge
+    show TRun.seq (Stmt.runR (.loop .auto (.simple (.bool true))
+      (.nil : Prog Flags FlagCtx FlagCtx))) (Prog.runR (.nil : Prog Flags FlagCtx FlagCtx)) t = _
+    simp only [TRun.seq, Stmt.run] at loop ⊢
+    rw [loop]
+  exact ⟨diverges, fun exhausted =>
+    Solidity.ExecutionObservation.exhausted_not_diverges exhausted diverges,
+    target_diverges_policy p t diverges⟩
 
 end Solidity.Examples.Lowering.Total.ExecutionObservation.Exhaustion
