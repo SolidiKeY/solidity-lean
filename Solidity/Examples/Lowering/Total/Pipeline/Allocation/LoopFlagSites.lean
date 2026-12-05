@@ -74,4 +74,97 @@ example : FreshNames.parse "first00" ≠ some ("first", 1) ∧
   obtain ⟨_, spelling, parsed⟩ := first_disjoint ["first00"] 0 1 (by decide +kernel)
   exact ⟨parsed "first00" (by simp), spelling⟩
 
+/-- `while (…) { break; }`: the first `break` of a loop body allocates `brk7`
+    through the actual `lowerStmt` site, keeping the shared return flag. -/
+example (rs : Option (List String)) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((lowerStmt rs .brk).run { ret := some "ret003", inLoop := true }).run sc).run
+      (locals, 7)).run memo =
+      .ok (((((RawStmt.setBool "brk7" true), [Abrupt.brk]),
+        { brk := some "brk7", ret := some "ret003", inLoop := true }), (locals, 8)), memo) := by
+  rw [brk_site rs _ rfl, flag_fresh .brk _ sc locals 7 memo rfl]
+  rfl
+
+/-- A second `continue;` in the same body reuses the caller's alias at the actual site. -/
+example (rs : Option (List String)) (sc : ElabScope) (locals : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    ((((lowerStmt rs .cont).run { cnt := some "cnt-alias", inLoop := true }).run sc).run
+      (locals, counter)).run memo =
+      .ok (((((RawStmt.setBool "cnt-alias" true), [Abrupt.cnt]),
+        { cnt := some "cnt-alias", inLoop := true }), (locals, counter)), memo) := by
+  rw [cnt_site rs _ rfl, flag_reuse .cnt _ "cnt-alias" sc locals counter memo rfl]
+  rfl
+
+/-- `return;` inside a nested loop reuses the nest's shared return flag. -/
+example (slots : List String) (sc : ElabScope) (locals : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    ((((lowerStmt (some slots) (.ret none)).run
+      (entry { ret := some "ret002", inLoop := true })).run sc).run (locals, counter)).run memo =
+      .ok (((((RawStmt.block [RawStmt.setBool "ret002" true]), [Abrupt.ret]),
+        entry { ret := some "ret002", inLoop := true }), (locals, counter)), memo) := by
+  rw [ret_site slots _ rfl, flag_reuse .ret _ "ret002" sc locals counter memo rfl]
+  rfl
+
+/-- An outermost loop drops a stale return flag; its body allocates afresh. -/
+example (stale : String) :
+    entry { ret := some stale, brk := some "b", cnt := some "c" } = { inLoop := true } := rfl
+
+/-- A `break` outside every loop is refused, whatever flags the caller holds. -/
+example (rs : Option (List String)) (b : Option String) (sc : ElabScope) (locals : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    ((((lowerStmt rs .brk).run { brk := b }).run sc).run (locals, counter)).run memo =
+      .error "`break` outside a loop" :=
+  brk_outside rs _ rfl sc locals counter memo
+
+/-- A callee (`try` clause) sees no caller flag, and the caller's flags come back. -/
+example (fl : LoopFlags) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((LowerM.outside (LoopFlags.flag .brk)).run fl).run sc).run (locals, 4)).run memo =
+      .ok ((("brk4", fl), (locals, 5)), memo) := by
+  rw [outside_run, flag_fresh .brk _ sc locals 4 memo rfl]
+  rfl
+
+/-- `return true;` in a loop with one return slot: assign the slot, then set `ret5`. -/
+example (n : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((lowerStmt (some [n]) (.ret (some (.bool true)))).run { inLoop := true }).run sc).run
+      (locals, 5)).run memo =
+      .ok (((((RawStmt.block [.assign (.name n) (.bool true), RawStmt.setBool "ret5" true]), [Abrupt.ret]),
+        { ret := some "ret5", inLoop := true }), (locals, 6)), memo) := by
+  rw [ret_value_site [n] (.bool true) [.assign (.name n) (.bool true)] rfl _ rfl, flag_fresh .ret _ sc locals 5 memo rfl]
+  rfl
+
+/-- A `continue` outside every loop is refused. -/
+example (rs : Option (List String)) (sc : ElabScope) (locals : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    ((((lowerStmt rs .cont).run {}).run sc).run (locals, counter)).run memo =
+      .error "`continue` outside a loop" :=
+  cnt_outside rs _ rfl sc locals counter memo
+
+/-- A nested loop whose body refuses from its entry flags refuses with the same error. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] false (throw "body")).run
+      { ret := some "ret1", inLoop := true }).run sc).run (locals, counter)).run memo =
+      .error "body" :=
+  loop_entry spec c [] [] false _ _ sc locals counter memo "body" rfl
+
+/-- Inside a nest, the inner loop keeps the shared return flag and nothing else. -/
+example (b c : Option String) :
+    (entry { brk := b, cnt := c, ret := some "ret1", inLoop := true }).ret = some "ret1" :=
+  (entry_flags _).2.2.2
+
+/-- A `try` with empty clauses in a loop goes through `LowerM.outside`
+    (`hasJump` is a `partial def`, so its result stays a premise). -/
+example (rs : Option (List String)) (e : RawExpr) (g : String)
+    (noJump : (RawStmt.tryCall e g [] [] [] [] none [] []).hasJump = false) :
+    (lowerStmt rs (.tryCall e g [] [] [] [] none [] [])).run { inLoop := true } =
+      (LowerM.outside (do
+        pure (RawStmt.tryCall e g [] [] (← lowerList rs []).1 (← lowerList rs []).1 none
+          (← lowerList rs []).1 (← lowerList rs []).1, ([] : List Abrupt)))).run
+        { inLoop := true } :=
+  try_site rs _ rfl e g [] [] [] [] none [] [] noJump
+
+/-- `lowerLoops` begins from empty flags. -/
+example (ss : List RawStmt) :
+    lowerLoops none ss = (lowerList none ss).run' {} >>= fun r => pure r.1 :=
+  lowerLoops_empty none ss
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
