@@ -3,6 +3,7 @@
 import Solidity.Examples.AliasConstraints
 import Solidity.Examples.AuditData.RegenerationSound
 import Solidity.Examples.AutoComplete
+import Solidity.Examples.Automation.LeafReflectionKernel
 import Solidity.Examples.Backend.BytesEndpointConsumer
 import Solidity.Examples.Backend.BytesFullMachine.DenseLocals
 import Solidity.Examples.Backend.BytesFullMachine.FixedLayout
@@ -497,6 +498,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Allocation
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopCounterExamples
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
+import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites.AbruptDo
 import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Examples.Lowering.Total.PrefixProjection
 import Solidity.Examples.Lowering.Total.RawTypeAgreement

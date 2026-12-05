@@ -108,4 +108,46 @@ example (r : Request) (rf : RecFrame) : Recursive.recordedFrames unitTables [] r
   Recursive.recordedFrames_cons _ _ _ _ []
 #guard (Recursive.decodeV2 unitTables [] (calleeRequest recursive false false)).2.all
   (fun entry => entry.2.isSome)
+
+/-- Ordinary control contexts come from the landed frame builder. The parent
+supplies the other entry modes and checkedness contexts when composing decoders. -/
+def entryContext (r : Request) (c : CalleeRequest) : Option Recursive.Contextual.Entry := do
+  let (E, f) ← Recursive.frame unitTables [] r c
+  pure (f.ctx E (some contractName), .body, f.locals)
+
+def contexts : Recursive.Contextual.Contexts :=
+  ⟨entryContext, fun r _ d => entryContext { r with input.raw := d.body }
+    ⟨d, [], false, false, [], [], 0⟩⟩
+
+#guard (Recursive.Contextual.decode unitTables [] contexts
+  (calleeRequest recursive false false)).1.isSome
+#guard (Recursive.Contextual.decode unitTables [] contexts
+  (calleeRequest recursive false false)).2.all (fun e => e.2.isSome)
+example : (Recursive.Contextual.decode unitTables [] contexts
+    (calleeRequest { recursive with body := [loopOf'] } false false)).1.isSome = true := rfl
+example : (Recursive.Contextual.decode tables1 [] contexts nestedUnder).1.isSome = true := rfl
+example (X : Recursive.Contextual.Contexts) {r : Request} {s : SourceProgram}
+    (h : Decode.decode r = some s) : (Recursive.Contextual.decode tables1 [] X r).1 = some s :=
+  Recursive.Contextual.decode_frozen X h
+example (r : Request) (c : CalleeRequest) :
+    Recursive.Contextual.entered unitTables [] contexts r c =
+      (entryContext r c).bind (fun e => Recursive.Contextual.body unitTables [] e r.input.raw) :=
+  Recursive.Contextual.entered_body _ _ _ _ _
+example (r : Request) (rf : RecFrame) :
+    Recursive.Contextual.recorded unitTables [] contexts r rf =
+      (Semantics.lookupBy rf.name (r.callee.map (·.scope) |>.getD r.input.scope.funs)).bind
+        (fun d => (contexts.recorded r rf d).bind
+          (fun e => Recursive.Contextual.body unitTables [] e d.body)) :=
+  Recursive.Contextual.recorded_body _ _ _ _ _
+example (r : Request) (rf : RecFrame) :
+    Recursive.Contextual.frames unitTables [] contexts r [rf] =
+      [(rf, Recursive.Contextual.recorded unitTables [] contexts r rf)] :=
+  Recursive.Contextual.frames_cons _ _ _ _ _ []
+example (r : Request) :
+    ((Recursive.Contextual.decode unitTables [] contexts r).2).map Prod.fst = r.input.scope.recs :=
+  Recursive.Contextual.frames_original _ _ _ _ _
+example (C : Source.Ctx) (k : Source.SCtx) (L : List (String × Source.STy)) :
+    (Recursive.Contextual.body unitTables [] (C, k, L) []).map (·.control) = some k := rfl
+example (C : Source.Ctx) (L : List (String × Source.STy)) :
+    (Recursive.Contextual.body unitTables [] (C, ⟨true, true⟩, L) [.cont]).isSome = true := rfl
 end Solidity.Examples.Lowering.Total.FullDomainRecursive
