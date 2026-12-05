@@ -4,17 +4,78 @@ import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
 
 /-! Conditional cut agreement for the builtin `#bytesPrefix<n>` arm of
-`hoistWith`. The measure, knot, cutoff, width, argument, reader scope and
-initial state are arbitrary; no stability or blanket callback agreement is
-assumed. Each knot callback the arm reaches carries its own strict decrease,
-stated at the actual input, scope and state that the preceding stages produce.
-A refusal reaches no later callback and needs no decrease. -/
+`hoistWith`, over an arbitrary measure, knot, cutoff, scope and state, with no
+stability assumed: each reached callback needs its own strict decrease at the
+actual input and state; a refusal reaches none. -/
 namespace Solidity.ElabAgree.HoistBytesPrefix
 open Semantics
 
-variable (C : Contract) [FreshNames]
+variable (C : Contract)
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
+
+/-- `String.startsWith` by its characters; core's loop does not reduce. -/
+private theorem not_prefix (g : String)
+    (h : decide (g.data.take "#bytesPrefix".data.length = "#bytesPrefix".data) = false) :
+    g.startsWith "#bytesPrefix" = false :=
+  (Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk
+    g.data "#bytesPrefix".data).trans h
+
+private theorem prefix_ne {f g : String} (hf : f = g)
+    (hp : f.startsWith "#bytesPrefix" = true)
+    (hg : g.startsWith "#bytesPrefix" = false) : False := by
+  subst hf
+  rw [hp] at hg
+  cases hg
+
+private theorem read_run {β : Type} (g : ElabScope → ElabM β) (sc : ElabScope) :
+    ReaderT.run (read >>= g) sc = ReaderT.run (g sc) sc := rfl
+
+private theorem bytesLit_none (f : String) (args : List RawExpr)
+    (h_prefix : f.startsWith "#bytesPrefix" = true) :
+    (RawExpr.call f args).bytesLit? = none := by
+  simp only [RawExpr.bytesLit?]
+  split
+  · next h => exact (prefix_ne (beq_iff_eq.mp h) h_prefix (not_prefix _ (by decide))).elim
+  · rfl
+
+/-- Bind agreement at one actual state; the continuations are compared only at
+the actual successful result, with its complete state and memo. -/
+private theorem bind_run {β γ : Type} {x y : ElabM β} {f g : β → ElabM γ}
+    {sc : ElabScope} {st : ECtx × Nat} {memo : CallMemo}
+    (hx : x sc st memo = y sc st memo)
+    (hf : ∀ v st' memo', y sc st memo = .ok ((v, st'), memo') →
+      f v sc st' memo' = g v sc st' memo') :
+    (x >>= f) sc st memo = (y >>= g) sc st memo := by
+  change (do let ((v, st'), memo') ← x sc st memo; f v sc st' memo') =
+    (do let ((v, st'), memo') ← y sc st memo; g v sc st' memo')
+  rw [hx]
+  cases h : y sc st memo with
+  | error e => rfl
+  | ok r =>
+    rcases r with ⟨⟨v, st'⟩, memo'⟩
+    exact hf v st' memo' h
+
+private theorem ctx_bind {β : Type} (g : ECtx → ElabM β)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (ctx >>= g) sc st memo = g st.1 sc st memo := rfl
+
+private theorem fresh_bind {β : Type} (base : String) (g : Var → ElabM β)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (freshCapture base >>= g) sc st memo = g (Var.fresh base st.2) sc (st.1, st.2 + 1) memo :=
+  rfl
+
+private theorem throw_bind {β γ : Type} (err : String) (g : β → ElabM γ)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ((throw err : ElabM β) >>= g) sc st memo = .error err := rfl
+
+private theorem lift_bind {β γ : Type} (e : Except String β) (g : β → ElabM γ)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (ElabM.lift e >>= g) sc st memo =
+      (match e with | .ok v => g v sc st memo | .error err => .error err) := by
+  cases e <;> rfl
+
+variable [FreshNames]
 
 /-- The operand the arm hoists: `bytes(v)` is unwrapped to `v`. -/
 def operand (a : RawExpr) : RawExpr :=
@@ -39,40 +100,8 @@ def Accepted (f : String) (args : List RawExpr) (Γ : ECtx) (n : Nat) (a : RawEx
   (f.drop 12).toNat? = some n ∧ (0 < n && n ≤ 32) = true ∧ args = [a] ∧
     dynamicBytesExpr C Γ a = true
 
-omit [FreshNames] in
-/-- `String.startsWith` by its characters; core's loop does not reduce. -/
-private theorem not_prefix (g : String)
-    (h : decide (g.data.take "#bytesPrefix".data.length = "#bytesPrefix".data) = false) :
-    g.startsWith "#bytesPrefix" = false :=
-  (Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk
-    g.data "#bytesPrefix".data).trans h
-
-omit [FreshNames] in
-private theorem prefix_ne {f g : String} (hf : f = g)
-    (hp : f.startsWith "#bytesPrefix" = true)
-    (hg : g.startsWith "#bytesPrefix" = false) : False := by
-  subst hf
-  rw [hp] at hg
-  cases hg
-
-omit [FreshNames] in
-private theorem read_run {β : Type} (g : ElabScope → ElabM β) (sc : ElabScope) :
-    ReaderT.run (read >>= g) sc = ReaderT.run (g sc) sc := rfl
-
-omit [FreshNames] in
-private theorem bytesLit_none (f : String) (args : List RawExpr)
-    (h_prefix : f.startsWith "#bytesPrefix" = true) :
-    (RawExpr.call f args).bytesLit? = none := by
-  simp only [RawExpr.bytesLit?]
-  split
-  · next h => exact (prefix_ne (beq_iff_eq.mp h) h_prefix (not_prefix _ (by decide))).elim
-  · rfl
-
-/-- The `#bytesPrefix<n>` arm of `hoistWith`, over its three callbacks: the
-width parse and its range, the arity, the dynamic-bytes check, the `bytes(v)`
-unwrapping, the operand's hoist, `shapeCheck`, the byte capture, the fresh
-word, the generated block and the final `uintN` conversion's hoist. It is the
-production text; `hoistWith_bytesPrefix` proves it is the arm. -/
+/-- The `#bytesPrefix<n>` arm of `hoistWith` over its three callbacks, as in
+production (`hoistWith_bytesPrefix` proves it is the arm). -/
 def armRun (hoist : RawExpr → ElabM (SProg C × RawExpr))
     (abiMemBytes : RawExpr → ElabM (SProg C × String))
     (elabStmtsP : List RawStmt → ElabM (SProg C))
@@ -111,52 +140,8 @@ theorem hoistWith_bytesPrefix (rc : ElabRec C) (f : String) (args : List RawExpr
   obtain ⟨rfl, rfl⟩ := RawExpr.call.inj heq
   rw [bytesLit_none f args h_prefix]
   dsimp only
-  rw [read_run]
-  rw [h_builtin, h_prefix]
+  rw [read_run, h_builtin, h_prefix]
   rfl
-
-omit [FreshNames] in
-/-- Bind agreement at one actual state; the continuations are compared only at
-the actual successful result, with its complete state and memo. -/
-private theorem bind_run {β γ : Type} {x y : ElabM β} {f g : β → ElabM γ}
-    {sc : ElabScope} {st : ECtx × Nat} {memo : CallMemo}
-    (hx : x sc st memo = y sc st memo)
-    (hf : ∀ v st' memo', y sc st memo = .ok ((v, st'), memo') →
-      f v sc st' memo' = g v sc st' memo') :
-    (x >>= f) sc st memo = (y >>= g) sc st memo := by
-  change (do let ((v, st'), memo') ← x sc st memo; f v sc st' memo') =
-    (do let ((v, st'), memo') ← y sc st memo; g v sc st' memo')
-  rw [hx]
-  cases h : y sc st memo with
-  | error e => rfl
-  | ok r =>
-    rcases r with ⟨⟨v, st'⟩, memo'⟩
-    exact hf v st' memo' h
-
-omit [FreshNames] in
-private theorem ctx_bind {β : Type} (g : ECtx → ElabM β)
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    (ctx >>= g) sc st memo = g st.1 sc st memo := rfl
-
-omit [FreshNames] in
-private theorem fresh_bind {β : Type} (base : String) (g : Var → ElabM β)
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    (freshCapture base >>= g) sc st memo = g (Var.fresh base st.2) sc (st.1, st.2 + 1) memo :=
-  rfl
-
-omit [FreshNames] in
-private theorem throw_bind {β γ : Type} (err : String) (g : β → ElabM γ)
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    ((throw err : ElabM β) >>= g) sc st memo = .error err := rfl
-
-omit [FreshNames] in
-private theorem lift_bind {β γ : Type} (e : Except String β) (g : β → ElabM γ)
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    (ElabM.lift e >>= g) sc st memo =
-      (match e with
-        | .ok v => g v sc st memo
-        | .error err => .error err) := by
-  cases e <;> rfl
 
 /-- A reached call hoist is the knot's own entry, below the cut. -/
 theorem callHoist_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
@@ -272,9 +257,10 @@ structure StagesBelow (μ : ElabV2.Call → ElabScope → α) (level : α)
     WellFoundedRelation.rel (μ (.hoist (.call (tyName .uint (8 * n))
       [.name (toString (Var.fresh "se" stB.2))])) sc) level
 
-/-- The arm's agreement, once the operand's own hoist agrees at the actual
-initial state; every later callback agreement is derived from `StagesBelow`. -/
-private theorem cut_run_of_operand (μ : ElabV2.Call → ElabScope → α) (level : α)
+/-- The arm's agreement, once the operand's own hoist (a strict syntax child)
+agrees at the actual initial state, for composition with a structural
+induction; every later callback agreement is derived from `StagesBelow`. -/
+theorem bytesPrefixHoist_cut_run_of_operand (μ : ElabV2.Call → ElabScope → α) (level : α)
     (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (f : String) (args : List RawExpr)
@@ -320,29 +306,9 @@ theorem bytesPrefixHoist_cut_run (μ : ElabV2.Call → ElabScope → α) (level 
     (h_stages : StagesBelow C μ level k sc st memo f args) :
     hoistWith C (callBodyRec C (ElabV2.cut μ level k)) (.call f args) sc st memo =
       hoistWith C (callBodyRec C k) (.call f args) sc st memo :=
-  cut_run_of_operand C μ level k sc st memo f args h_prefix h_builtin
+  bytesPrefixHoist_cut_run_of_operand C μ level k sc st memo f args h_prefix h_builtin
     (fun n a acc => (decodeActualHoist_cut_run C μ level k (operand a) sc st memo
       (h_operand_decrease n a acc)).symm) h_stages
-
-/-- When the operand is itself a call, its hoist is one direct knot entry:
-its single strict decrease replaces the reached-site premise. -/
-theorem bytesPrefixHoist_callOperand_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
-    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (f : String) (args : List RawExpr)
-    (h_prefix : f.startsWith "#bytesPrefix" = true)
-    (h_builtin : sc.funs.all (·.1 != f) = true)
-    (h_operand_decrease : ∀ n a, Accepted C f args st.1 n a →
-      ∃ g as, operand a = .call g as ∧
-        WellFoundedRelation.rel (μ (.hoist (.call g as)) sc) level)
-    (h_stages : StagesBelow C μ level k sc st memo f args) :
-    hoistWith C (callBodyRec C (ElabV2.cut μ level k)) (.call f args) sc st memo =
-      hoistWith C (callBodyRec C k) (.call f args) sc st memo := by
-  apply cut_run_of_operand C μ level k sc st memo f args h_prefix h_builtin _ h_stages
-  intro n a acc
-  obtain ⟨g, as, hop, hlt⟩ := h_operand_decrease n a acc
-  rw [hop]
-  exact callHoist_cut_run C μ level k sc st memo g as hlt
 
 /-- A refused prefix (unparsed width, width outside `1..32`, other arity, or
 an argument that is not dynamic bytes) agrees with no decrease at all, even
@@ -356,7 +322,7 @@ theorem bytesPrefixHoist_refusal_cut_run (μ : ElabV2.Call → ElabScope → α)
     (h_refused : ∀ n a, ¬Accepted C f args st.1 n a) :
     hoistWith C (callBodyRec C (ElabV2.cut μ level k)) (.call f args) sc st memo =
       hoistWith C (callBodyRec C k) (.call f args) sc st memo :=
-  cut_run_of_operand C μ level k sc st memo f args h_prefix h_builtin
+  bytesPrefixHoist_cut_run_of_operand C μ level k sc st memo f args h_prefix h_builtin
     (fun n a acc => (h_refused n a acc).elim)
     ⟨fun n a acc => (h_refused n a acc).elim, fun n a acc => (h_refused n a acc).elim,
       fun n a acc => (h_refused n a acc).elim⟩
