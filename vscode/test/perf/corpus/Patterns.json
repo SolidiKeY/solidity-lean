@@ -182,7 +182,7 @@
       "Added Solidity 0.8.34 pragma and named contract envelope around each local Contract DSL definition.",
       "Retained all actual literal contract DSL definitions and their executable bodies; no synthetic caller added.",
       "RateLimiter: Preserved 5 Lean specification directives as Solidity line comments; no executable proof clauses inferred.",
-      "Subsequent source-backed editor preparation: appended RateLimiterEditorLiterals with withdraw(1); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions, specification comments and prior caller bytes remain unchanged. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
+      "Subsequent source-backed editor preparation: appended RateLimiterEditorLiterals with withdraw(1); scalar literal arguments are actual Solidity call operands for the retained functional adapter. Original definitions and specification comments remain unchanged; this fixture had no prior synthetic caller, and the earlier no-synthetic-caller description records the initial reconstruction. This preparatory caller does not establish a function-entry state, execution result, proof outcome or historical identity."
     ],
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
