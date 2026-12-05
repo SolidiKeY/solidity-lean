@@ -2249,6 +2249,7 @@ import Solidity.Correctness.Elab.KnotLaws.Names
 import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
+import Solidity.Correctness.Elab.KnotStable.HoistEncodeFlatConditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 import Solidity.Correctness.Elab.KnotV2
