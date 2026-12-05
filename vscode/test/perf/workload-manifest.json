@@ -10,7 +10,7 @@
     {
       "family": "Root",
       "path": "workload-corpus/Root.json",
-      "sha256": "027105463fe4778d761acf97e164955fa16c6a6a12e60a71097411fb7ce7b459"
+      "sha256": "8704191ddd69241746ea8aef3eca3857aae6e428833f8b88cfbe7edcbe930550"
     },
     {
       "family": "SolcVerify",
