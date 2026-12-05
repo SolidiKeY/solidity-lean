@@ -203,7 +203,7 @@
         "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
         "inputSha256": "923eed31bdeb670579cc1468795eefd182fbbf6c923fe56136984c8c27150131",
         "fixture": "fixtures/Inheritance/UsingFor.sol",
-        "fixtureSha256": "c103d633be5bea7192da73d645d7978e94b31093fb18e2df8e904cf5e07d568f"
+        "fixtureSha256": "68af07be0dd5264e62e4e9c2a21b0157c542b96664f61a239c887b3271189ee0"
       },
       "workload": {
         "source": {
@@ -218,7 +218,7 @@
             "root": "baseline",
             "path": "fixtures/Inheritance/UsingFor.sol"
           },
-          "sha256": "c103d633be5bea7192da73d645d7978e94b31093fb18e2df8e904cf5e07d568f",
+          "sha256": "68af07be0dd5264e62e4e9c2a21b0157c542b96664f61a239c887b3271189ee0",
           "role": "unchanged-baseline"
         },
         {
@@ -333,7 +333,7 @@
               "root": "baseline",
               "path": "fixtures/Inheritance/UsingFor.sol"
             },
-            "sha256": "c103d633be5bea7192da73d645d7978e94b31093fb18e2df8e904cf5e07d568f",
+            "sha256": "68af07be0dd5264e62e4e9c2a21b0157c542b96664f61a239c887b3271189ee0",
             "id": 37,
             "src": "321:71:1",
             "nameSrc": "330:8:1",
