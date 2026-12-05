@@ -1144,6 +1144,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.ObservationPrefix
 import Solidity.Backend.Passes.Bytes.FullMachine.ObservationTotal
 import Solidity.Backend.Passes.Bytes.FullMachine.OperandFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.Overlap
+import Solidity.Backend.Passes.Bytes.FullMachine.PackedStorage
 import Solidity.Backend.Passes.Bytes.FullMachine.PacketTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.PhysicalFit
 import Solidity.Backend.Passes.Bytes.FullMachine.Producer

@@ -509,6 +509,119 @@ theorem notAny_ordered_bare [FreshNames] (ks : List Abrupt) (fl : LoopFlags)
   rw [run_bind_ok _ _ fl final sc _ _ memo memo _ guards]
   cases (xs.map fun x => RawExpr.unop .not (.name x)).reverse <;> rfl
 
+/-- Installing a safe spelling preserves any predicate on all selected spellings. -/
+theorem install_invariant (P : String → Prop) (k : Abrupt) (fl : LoopFlags) (x : String)
+    (held : ∀ j y, selected j fl = some y → P y) (fresh : P x) :
+    ∀ j y, selected j (install k fl x) = some y → P y := by
+  intro j y h
+  cases k <;> cases j
+  · exact (Option.some.inj h) ▸ fresh
+  · exact held .cnt y h
+  · exact held .ret y h
+  · exact held .brk y h
+  · exact (Option.some.inj h) ▸ fresh
+  · exact held .ret y h
+  · exact held .brk y h
+  · exact held .cnt y h
+  · exact (Option.some.inj h) ▸ fresh
+
+/-- A visit preserves selected-name predicates and never moves the counter backward. -/
+theorem selectStep_invariant [FreshNames] (P : String → Prop) (k : Abrupt)
+    (fl : LoopFlags) (counter : Nat)
+    (held : ∀ j y, selected j fl = some y → P y)
+    (fresh : P (FreshNames.name (base k) counter)) :
+    let (x, next, n) := selectStep k fl counter
+    counter ≤ n ∧ P x ∧ ∀ j y, selected j next = some y → P y := by
+  unfold selectStep
+  cases choice : selected k fl with
+  | some x => exact ⟨Nat.le_refl _, held k x choice, held⟩
+  | none => exact ⟨Nat.le_succ _, fresh, install_invariant P k fl _ held fresh⟩
+
+/-- The ordered recursion preserves predicates on both emitted and held spellings.
+Freshness obligations are needed only at counters at or above the incoming one. -/
+theorem orderedNames_invariant [FreshNames] (ks : List Abrupt) (fl : LoopFlags)
+    (counter : Nat) (P : String → Prop)
+    (held : ∀ k x, selected k fl = some x → P x)
+    (fresh : ∀ k n, counter ≤ n → P (FreshNames.name (base k) n)) :
+    let (xs, final, n) := orderedNames ks fl counter
+    counter ≤ n ∧ (∀ x ∈ xs, P x) ∧ ∀ k x, selected k final = some x → P x := by
+  induction ks generalizing fl counter with
+  | nil => exact ⟨Nat.le_refl _, (fun _ member => nomatch member), held⟩
+  | cons k ks ih =>
+    rcases step : selectStep k fl counter with ⟨x, next, n⟩
+    rcases tail : orderedNames ks next n with ⟨xs, final, m⟩
+    have one := selectStep_invariant P k fl counter held (fresh k counter (Nat.le_refl _))
+    simp only [step] at one
+    have rest := ih next n one.2.2 (fun j i bound => fresh j i (Nat.le_trans one.1 bound))
+    simp only [tail] at rest
+    simp only [orderedNames, step, tail]
+    refine ⟨Nat.le_trans one.1 rest.1, ?_, rest.2.2⟩
+    intro y member
+    rcases List.mem_cons.mp member with rfl | member
+    · exact one.2.1
+    · exact rest.2.1 _ member
+
+/-- Every prefix of an ordered guard run retains the incoming counter floor. -/
+theorem orderedNames_counter [FreshNames] (ks : List Abrupt) (fl : LoopFlags) (counter : Nat) :
+    counter ≤ (orderedNames ks fl counter).2.2 := by
+  have invariant := orderedNames_invariant ks fl counter (fun _ => True)
+    (fun _ _ _ => True.intro) (fun _ _ _ => True.intro)
+  rcases result : orderedNames ks fl counter with ⟨xs, final, n⟩
+  simp only [result] at invariant ⊢
+  exact invariant.1
+
+/-- Held spellings retain their incoming provenance, without a canonicality or
+safety premise. Newly allocated spellings exclude protected strings and parsed aliases. -/
+def ReservedOrigin [FreshNames] (initial : LoopFlags) (lower : Nat)
+    (protectedNames : List String) (x : String) : Prop :=
+  (∃ k, selected k initial = some x) ∨
+    ∃ k n, lower ≤ n ∧ x = FreshNames.name (base k) n ∧
+      FreshNames.parse x = some (base k, n) ∧ x ∉ protectedNames ∧
+      ∀ spelling ∈ protectedNames, FreshNames.parse spelling ≠ some (base k, n)
+
+/-- Reservation propagates throughout the ordered recursion, including duplicates.
+A reused incoming spelling is identified as held, rather than asserted to be fresh. -/
+theorem orderedNames_reserved [FreshNames] (ks : List Abrupt) (fl : LoopFlags)
+    (names : List String) (start counter : Nat)
+    (reserved : ValuesV2.nextIndex names start ≤ counter) :
+    let (xs, final, n) := orderedNames ks fl counter
+    ValuesV2.nextIndex names start ≤ n ∧
+      (∀ x ∈ xs, ReservedOrigin fl counter names x) ∧
+      ∀ k x, selected k final = some x → ReservedOrigin fl counter names x := by
+  have invariant := orderedNames_invariant ks fl counter (ReservedOrigin fl counter names)
+    (fun k x held => Or.inl ⟨k, held⟩)
+    (fun k n bound => Or.inr ⟨k, n, bound, rfl,
+      fresh_disjoint k names start n (Nat.le_trans reserved bound)⟩)
+  rcases result : orderedNames ks fl counter with ⟨xs, final, n⟩
+  simp only [result] at invariant ⊢
+  exact ⟨Nat.le_trans reserved invariant.1, invariant.2⟩
+
+/-- An actual fresh flag visit after any actual guard prefix is above reservation.
+The equation retains all flags, locals and memo, not only the allocated spelling. -/
+theorem guard_prefix_fresh [FreshNames] (ks : List Abrupt) (k : Abrupt) (fl : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (names : List String) (start : Nat)
+    (reserved : ValuesV2.nextIndex names start ≤ counter) :
+    let (_, next, n) := orderedNames ks fl counter
+    selected k next = none →
+      ((((do let _ ← ks.mapM fun j => do pure (RawExpr.unop .not (.name (← LoopFlags.flag j)))
+             LoopFlags.flag k : LowerM String).run fl).run sc).run (locals, counter)).run memo =
+        .ok (((FreshNames.name (base k) n, install k next (FreshNames.name (base k) n)),
+          (locals, n + 1)), memo) ∧
+      FreshNames.parse (FreshNames.name (base k) n) = some (base k, n) ∧
+      FreshNames.name (base k) n ∉ names ∧
+      ∀ spelling ∈ names, FreshNames.parse spelling ≠ some (base k, n) := by
+  rcases result : orderedNames ks fl counter with ⟨xs, next, n⟩
+  intro miss
+  have floor := orderedNames_counter ks fl counter
+  simp only [result] at floor
+  have guardRun := guards_ordered ks fl sc locals counter memo
+  simp only [result] at guardRun
+  constructor
+  · rw [run_bind_ok _ _ fl next sc _ _ memo memo _ guardRun]
+    exact flag_fresh k next sc locals n memo miss
+  · exact fresh_disjoint k names start n (Nat.le_trans reserved floor)
+
 /-- The guards of a list of kinds whose flags are all held: each read is a reuse, so
     the state is unchanged and the guards are read in order. -/
 theorem guards_reuse [FreshNames] (ks : List Abrupt) (fl : LoopFlags) (nm : Abrupt → String)
