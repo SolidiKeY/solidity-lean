@@ -1,6 +1,5 @@
 import Solidity.Syntax.Elab.NarrowPreprocessingTraversal
 import Solidity.Syntax.Elab.NarrowBounds
-import Solidity.Syntax.Elab.MeasureV3.Foundation
 
 /-!
 # Narrow preprocessing: arbitrary fresh names versus the default results
@@ -13,7 +12,7 @@ exports in the default shapes (literal `10` and `11`) for every instance; at the
 default instance they coincide with the default results. The default-only
 node-count bound `ElabV3.narrowPure_height_of_wrap` (`22 * e.nodes`), which the
 MeasureV3 byte/narrow compositions use, gets its arbitrary-instance counterpart
-`narrowPure_nodes_height_any`. No existing declaration is changed.
+`narrowPure_nodes_height_any`, proved here without importing MeasureV3. No existing declaration is changed.
 -/
 
 namespace Solidity.ElabNarrowCompat
@@ -28,6 +27,67 @@ private theorem bindOk {α β : Type} {x : Except String α}
   cases x with
   | error err => cases h
   | ok a => exact ⟨a, rfl, h⟩
+
+private theorem costLe (f : String) : cost f ≤ 9 := by
+  unfold cost
+  split <;> first | decide | (split <;> decide)
+
+private theorem heightsLimit {α : Type} (F : α → Except String RawExpr)
+    (args : List α) (out : List RawExpr) (n : Nat)
+    (hf : ∀ a, a ∈ args → ∀ b, F a = .ok b → height b ≤ n)
+    (h : args.mapM F = .ok out) : heights out ≤ n := by
+  induction args generalizing out with
+  | nil => cases h; exact Nat.zero_le _
+  | cons a args ih =>
+    simp only [List.mapM_cons] at h
+    obtain ⟨b, hb, h⟩ := bindOk h
+    obtain ⟨bs, hs, h⟩ := bindOk h
+    cases h
+    have := hf a (List.mem_cons_self ..) b hb
+    have := ih bs (fun x hx y hy => hf x (List.mem_cons_of_mem _ hx) y hy) hs
+    simp only [heights]
+    omega
+
+private theorem heightsNodes (args : List RawExpr)
+    (h : ∀ a ∈ args, height a ≤ 12 * a.nodes) :
+    heights args ≤ 12 * RawExpr.nodesList args := by
+  induction args with
+  | nil => simp [heights, RawExpr.nodesList]
+  | cons a args ih =>
+    have ha := h a (List.mem_cons_self ..)
+    have hs := ih (fun x hx => h x (List.mem_cons_of_mem _ hx))
+    simp only [heights, RawExpr.nodesList]
+    omega
+
+/-- Static weighted height is at most twelve per source node. -/
+private theorem heightNodes (e : RawExpr) : height e ≤ 12 * e.nodes := by
+  have ih (a : RawExpr) (_ : a.nodes < e.nodes) := heightNodes a
+  have hs (args : List RawExpr) (ha : RawExpr.nodesList args < e.nodes) :
+      heights args ≤ 12 * RawExpr.nodesList args :=
+    heightsNodes args (fun a hm => ih a (by have := RawExpr.nodes_lt_of_mem hm; omega))
+  cases e <;> simp only [height, RawExpr.nodes] at *
+  all_goals try omega
+  case field a f | unop op a | incDec op a | newArr T a =>
+    have := ih a (by omega)
+    omega
+  case index a b | binop op a b | assign a b | opAssign op a b =>
+    have := ih a (by omega)
+    have := ih b (by omega)
+    omega
+  case ternary a b c | modular op a b c =>
+    have := ih a (by omega)
+    have := ih b (by omega)
+    have := ih c (by omega)
+    omega
+  case call f args | named f ns args =>
+    have := hs args (by omega)
+    have := costLe f
+    omega
+  case tuple args =>
+    have := hs args (by omega)
+    omega
+termination_by e.nodes
+decreasing_by assumption
 
 variable [FreshNames]
 
@@ -67,7 +127,7 @@ theorem narrowPure_nodes_height_any (C : Contract) (unc : Bool) (Γ : ECtx)
       | rw [assign] at h
       | rw [opAssign] at h
     cases h
-    apply Nat.le_trans (ElabV3.height_nodes _) ?_
+    apply Nat.le_trans (heightNodes _) ?_
     omega
   case binop op a b =>
     rw [narrowPure_binop] at h
@@ -107,13 +167,13 @@ theorem narrowPure_nodes_height_any (C : Contract) (unc : Bool) (Γ : ECtx)
   case call f args | named f ns args =>
     first | rw [narrowPure_call] at h | rw [narrowPure_named] at h
     obtain ⟨outs, hs, h⟩ := bindOk h
-    have hm := ElabV3.mapM_height_limit (narrowPure C unc Γ) args outs
+    have hm := heightsLimit (narrowPure C unc Γ) args outs
       (22 * RawExpr.nodesList args) (by
         intro a ha b hb
         have hn := RawExpr.nodes_lt_of_mem ha
         have hi := ih a (by omega) b hb
         omega) hs
-    have hc := ElabV3.call_cost_le f
+    have hc := costLe f
     cases h
     simp only [height, RawExpr.nodes]
     omega
