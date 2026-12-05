@@ -31,6 +31,15 @@ theorem Covered.cut_run {k : DecodeKnot C} {β : Type} {F : DecodeKnot C → Ela
   trace.cut_run μ a below
 
 omit [FreshNames] in
+/-- Coverage transfers along an implication between site predicates. -/
+theorem Covered.mono {k : DecodeKnot C} {β : Type} {F : DecodeKnot C → ElabM β}
+    {sc : ElabScope} {st : ECtx × Nat} {memo : CallMemo} {P Q : DecodeSite → Prop}
+    (h : Covered C k F sc st memo P) (imp : ∀ site, P site → Q site) :
+    Covered C k F sc st memo Q :=
+  let ⟨sites, trace, hp⟩ := h
+  ⟨sites, trace, fun site hs => imp site (hp site hs)⟩
+
+omit [FreshNames] in
 /-- A stage that ignores the knot reaches no callback. -/
 theorem Covered.const {k : DecodeKnot C} {β : Type} (op : ElabM β)
     {sc : ElabScope} {st : ECtx × Nat} {memo : CallMemo} {P : DecodeSite → Prop} :
@@ -280,7 +289,8 @@ def IndexHeld (k : DecodeKnot C) (sc : ElabScope) (kv : RawExpr) (Γ : ECtx) (q 
 
 /-- `#sliceIndex`: the index hoist; the declaration holding a returned index
 that is not read directly, with its fresh name; then, from the state `IndexHeld`
-names, the length hoist and, after the actual bounds guard, the addition. -/
+names, the length hoist and, after the actual bounds guard, the addition.
+No height bound on the hoisted index is supplied; that stays with the rank. -/
 theorem sliceIndex_covered (k : DecodeKnot C) (sc : ElabScope) (st : ECtx × Nat)
     (memo : CallMemo) (off len ix past : RawExpr) (P : DecodeSite → Prop)
     (index : Covered C k (fun K => (callBodyRec C K).hoist ix) sc st memo P)
@@ -329,7 +339,8 @@ theorem sliceIndex_covered (k : DecodeKnot C) (sc : ElabScope) (st : ECtx × Nat
   · cases impossible
 
 /-- `#bytesIndex`: the base hoist; the index hoist after the actual base
-capture; the shifted byte after the actual index capture and bounds guard. -/
+capture; the shifted byte after the actual index capture and bounds guard.
+No height bound on the captured operands is supplied; that stays with the rank. -/
 theorem bytesIndex_covered (k : DecodeKnot C) (sc : ElabScope) (st : ECtx × Nat)
     (memo : CallMemo) (b i : RawExpr) (n : Nat) (P : DecodeSite → Prop)
     (base : Covered C k (fun K => (callBodyRec C K).hoist b) sc st memo P)

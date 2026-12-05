@@ -55,8 +55,8 @@ declaration. -/
   | .ok ((_, (_, 4)), _) => true
   | _ => false
 
-/- A copy whose base is no calldata array keeps the production refusal under
-an empty cut: the generated block is never reached. -/
+/- A copy whose base does not resolve to a calldata array keeps its own
+refusal under an empty cut: the generated block is never reached. -/
 #guard match entry (ElabV2.cut rank 0 full) (.call "#sliceCopy" [.call "#sliceDesc" [.name "base", .num 0, .num 1]])
     {funs := []} ([], 0) {} with
   | .error msg => msg != ""
@@ -64,37 +64,25 @@ an empty cut: the generated block is never reached. -/
 
 variable (C : Contract) [FreshNames]
 
-/-- A view that does not open reaches no callback: every knot agrees with its
-cut at every measure and level, from every state. -/
+/-- A view that does not open reaches no callback in any of the four opening
+arms: every knot agrees with its cut at every measure and level, from every
+state, with only empty premises. -/
 example {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))]
     (μ : ElabV2.Call → ElabScope → α) (a : α) (k : DecodeKnot C)
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    hoistWith C (callBodyRec C k) (.call "#sliceLength" [.num 0]) sc st memo =
-      hoistWith C (callBodyRec C (ElabV2.cut μ a k)) (.call "#sliceLength" [.num 0]) sc st memo :=
-  (sliceLength_covered C k sc st memo (.num 0) _
-    (fun _ _ _ refused => nomatch refused) (fun _ _ _ refused => nomatch refused)).cut_run μ a
-
-/-- The same holds for the copy: neither its prelude nor its generated block
-is reached, so the empty premises suffice. -/
-example {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))]
-    (μ : ElabV2.Call → ElabScope → α) (a : α) (k : DecodeKnot C)
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    hoistWith C (callBodyRec C k) (.call "#sliceCopy" [.num 0]) sc st memo =
-      hoistWith C (callBodyRec C (ElabV2.cut μ a k)) (.call "#sliceCopy" [.num 0]) sc st memo :=
-  (sliceCopy_covered C k sc st memo (.num 0) _
-    (fun _ _ _ refused => nomatch refused) (fun _ _ _ _ refused => nomatch refused)).cut_run μ a
-
-/-- With every reached site below the level, the complete byte-index run agrees
-for arbitrary operands, knot and initial state. -/
-example (k : DecodeKnot C) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (b i : RawExpr) (n : Nat) :
-    hoistWith C (callBodyRec C k) (.call "#bytesIndex" [b, i, .num n]) sc st memo =
-      hoistWith C (callBodyRec C (ElabV2.cut (fun _ _ => (0 : Nat)) 1 k))
-        (.call "#bytesIndex" [b, i, .num n]) sc st memo :=
-  Covered.cut_run (fun _ _ => (0 : Nat)) 1
-    (bytesIndex_covered C k sc st memo b i n _ (.hoist b fun _ _ => Nat.zero_lt_succ 0)
-      fun _ _ _ _ _ _ _ _ => ⟨.hoist i fun _ _ => Nat.zero_lt_succ 0,
-        fun _ _ _ _ _ _ _ _ _ _ _ _ => .hoist _ fun _ _ => Nat.zero_lt_succ 0⟩)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (ix : RawExpr) (rest : List RawExpr) :
+    ∀ e ∈ [RawExpr.call "#sliceLength" [.num 0], .call "#sliceAt" [.num 0, ix],
+        .call "#sliceDecode" (.num 0 :: rest), .call "#sliceCopy" [.num 0]],
+      hoistWith C (callBodyRec C k) e sc st memo =
+        hoistWith C (callBodyRec C (ElabV2.cut μ a k)) e sc st memo := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+  exact ⟨(sliceLength_covered C k sc st memo (.num 0) _ (fun _ _ _ refused => nomatch refused)
+      fun _ _ _ refused => nomatch refused).cut_run μ a,
+    (sliceAt_covered C k sc st memo (.num 0) ix _ (fun _ _ _ refused => nomatch refused)
+      fun _ _ _ refused => nomatch refused).cut_run μ a,
+    (sliceDecode_covered C k sc st memo (.num 0) rest _ (fun _ _ _ refused => nomatch refused)
+      fun _ _ _ refused => nomatch refused).cut_run μ a,
+    (sliceCopy_covered C k sc st memo (.num 0) _ (fun _ _ _ refused => nomatch refused)
+      fun _ _ _ _ refused => nomatch refused).cut_run μ a⟩
 
 private def hoistsBelow (i : ElabV2.Call) (_ : ElabScope) : Nat :=
   match i with
@@ -119,5 +107,20 @@ example (k : DecodeKnot C) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
         exact Nat.zero_lt_succ 0)
       (fun _ _ _ _ run => nomatch failed.symm.trans run)
       (fun _ _ _ _ run => nomatch failed.symm.trans run))
+
+/-- A byte index whose base hoist fails needs no decrease for the index or
+the shifted byte; only the base hoist's own reached sites are below the level. -/
+example (k : DecodeKnot C) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (b i : RawExpr) (n : Nat) (err : String)
+    (failed : (callBodyRec C k).hoist b sc st memo = .error err)
+    (base_sites : ∀ site, DecodeReached k (fun K => (callBodyRec C K).hoist b) sc st memo site →
+      ∃ e, site.entry = .hoist e) :
+    hoistWith C (callBodyRec C k) (.call "#bytesIndex" [b, i, .num n]) sc st memo =
+      hoistWith C (callBodyRec C (ElabV2.cut hoistsBelow 1 k))
+        (.call "#bytesIndex" [b, i, .num n]) sc st memo :=
+  Covered.cut_run hoistsBelow 1
+    (bytesIndex_covered C k sc st memo b i n _
+      ((Covered.hoist b base_sites).mono fun site ⟨e, he⟩ => by rw [he]; exact Nat.zero_lt_succ 0)
+      (fun _ _ _ run => nomatch failed.symm.trans run))
 
 end Solidity.Examples.ElabTotal.HoistSliceConditional
