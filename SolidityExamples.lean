@@ -6,6 +6,7 @@ import Solidity.Examples.AutoComplete
 import Solidity.Examples.Backend.BytesEndpointConsumer
 import Solidity.Examples.Backend.BytesFullMachine.DenseLocals
 import Solidity.Examples.Backend.BytesFullMachine.FixedLayout
+import Solidity.Examples.Backend.BytesFullMachine.HeapRepresentation
 import Solidity.Examples.Backend.BytesFullMachine.Intrinsic
 import Solidity.Examples.Backend.BytesFullMachine.LocalInputStoreRead
 import Solidity.Examples.Backend.BytesFullMachine.OverflowLoop
