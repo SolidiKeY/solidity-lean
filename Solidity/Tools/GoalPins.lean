@@ -28,27 +28,19 @@ private theorem blocksRev_eq (k : Nat) (data : List Nat) (acc : List (List Nat))
 @[macro_inline] private def not32Word (a : Nat) : Nat := (~~~UInt32.ofNat a).toNat
 @[noinline] private def rotr32Reference (a n : Nat) : Nat := rotr32 a n
 @[noinline] private def wordLimit : Nat := 2^32
-@[macro_inline] private def rotr32Word (a n : Nat) : Nat :=
-  if a < wordLimit ∧ n < 32 then
-    if n = 0 then a else
-      ((UInt32.ofNat a >>> UInt32.ofNat n) |||
-        (UInt32.ofNat a <<< UInt32.ofNat (32-n))).toNat
-  else rotr32Reference a n
 @[macro_inline] private def rotr32UInt (a n : Nat) : UInt32 :=
   if a < wordLimit ∧ n < 32 then
     if n = 0 then UInt32.ofNat a else
       (UInt32.ofNat a >>> UInt32.ofNat n) |||
         (UInt32.ofNat a <<< UInt32.ofNat (32-n))
   else UInt32.ofNat (rotr32Reference a n)
+@[macro_inline] private def rotr32Word (a n : Nat) : Nat :=
+  if a < wordLimit ∧ n < 32 then (rotr32UInt a n).toNat else rotr32Reference a n
 private theorem rotr32UInt_eq (a n : Nat) :
     rotr32UInt a n = UInt32.ofNat (rotr32Word a n) := by
-  unfold rotr32UInt rotr32Word
   by_cases h : a < wordLimit ∧ n < 32
-  · simp only [if_pos h]
-    by_cases hn : n = 0
-    · simp only [if_pos hn]
-    · simp only [if_neg hn, UInt32.ofNat_toNat]
-  · simp only [if_neg h]
+  · simp only [rotr32Word, if_pos h, UInt32.ofNat_toNat]
+  · simp only [rotr32Word, rotr32UInt, if_neg h]
 private theorem add32_eq_word : add32 = add32Word := by
   funext a b
   simp [add32, add32Word, Nat.add_mod]
@@ -57,10 +49,10 @@ private theorem not32_eq_word : not32 = not32Word := by
   simp [not32, not32Word, mask32, UInt32.size]
 private theorem rotr32_eq_word : rotr32 = rotr32Word := by
   funext a n
-  unfold rotr32Word wordLimit
+  unfold rotr32Word rotr32UInt wordLimit
   by_cases h : a < 2^32 ∧ n < 32
   · by_cases hn : n = 0
-    · simp [rotr32, h, hn]
+    · simp [rotr32, h, hn, UInt32.toNat_ofNat', Nat.mod_eq_of_lt h.1]
     · have hn32 : n < 2^32 := Nat.lt_trans h.2 (by decide)
       have hsub : 32-n < 32 := by omega
       have hr : a >>> n < 2^32 := Nat.lt_of_le_of_lt (Nat.shiftRight_le a n) h.1
@@ -73,7 +65,6 @@ private theorem rotr32_eq_word : rotr32 = rotr32Word := by
       simp only [UInt32.toNat_ofNat', rotr32, if_neg hn, mask32, Nat.and_two_pow_sub_one_eq_mod]
   · simp [rotr32Reference, h]
 end Solidity.Hashes
-
 
 namespace Solidity.Hashes
 private theorem add32Word_apply (a b : Nat) : add32Word a b = add32 a b := congrFun (congrFun (Eq.symm add32_eq_word) a) b
@@ -88,23 +79,20 @@ private theorem getD_toList (w : Array Nat) (i : Nat) :
 private theorem getD_toArray (w : List Nat) (i : Nat) :
     w.toArray.getD i 0 = w.getD i 0 := by
   exact (getD_toList w.toArray i).symm
+@[macro_inline] private def scheduleWord (get : Nat → Nat) (t : Nat) : Nat :=
+  let i := t + 16
+  let x := get (i - 15)
+  let y := get (i - 2)
+  let s0 := rotr32Word x 7 ^^^ rotr32Word x 18 ^^^ (x >>> 3)
+  let s1 := rotr32Word y 17 ^^^ rotr32Word y 19 ^^^ (y >>> 10)
+  add32Word (add32Word (get (i - 16)) s0) (add32Word (get (i - 7)) s1)
 private def stepList (w : List Nat) (t : Nat) : List Nat :=
-  let i := t + 16
-    let x := w.getD (i - 15) 0
-    let y := w.getD (i - 2) 0
-    let s0 := rotr32Word x 7 ^^^ rotr32Word x 18 ^^^ (x >>> 3)
-    let s1 := rotr32Word y 17 ^^^ rotr32Word y 19 ^^^ (y >>> 10)
-    w ++ [add32Word (add32Word (w.getD (i - 16) 0) s0) (add32Word (w.getD (i - 7) 0) s1)]
+  w ++ [scheduleWord (fun i => w.getD i 0) t]
 @[macro_inline] private def stepArray (w : Array Nat) (t : Nat) : Array Nat :=
-  let i := t + 16
-    let x := w.getD (i - 15) 0
-    let y := w.getD (i - 2) 0
-    let s0 := rotr32Word x 7 ^^^ rotr32Word x 18 ^^^ (x >>> 3)
-    let s1 := rotr32Word y 17 ^^^ rotr32Word y 19 ^^^ (y >>> 10)
-    w.push (add32Word (add32Word (w.getD (i - 16) 0) s0) (add32Word (w.getD (i - 7) 0) s1))
+  w.push (scheduleWord (fun i => w.getD i 0) t)
 private theorem stepArray_toList (w : Array Nat) (t : Nat) :
     (stepArray w t).toList = stepList w.toList t := by
-  simp only [stepArray, stepList, Array.toList_push, getD_toList]
+  simp only [stepArray, stepList, scheduleWord, Array.toList_push, getD_toList]
 private def initialWords : Nat → List Nat → List Nat
   | 0, _ => []
   | n + 1, a :: b :: c :: d :: rest => ofBytes [a, b, c, d] :: initialWords n rest
@@ -127,7 +115,7 @@ private theorem scheduleArray_toList (blk : List Nat) :
     (List.foldl_hom Array.toList (g₁ := stepArray) (g₂ := stepList) (l := List.range 48)
       (init := ((List.range 16).map fun i => ofBytes ((blk.drop (4 * i)).take 4)).toArray)
       (fun w t => (stepArray_toList w t).symm)).symm
-  unfold stepList at hom
+  unfold stepList scheduleWord at hom
   simp only [add32Word_apply, rotr32Word_apply] at hom
   simpa only [List.toList_toArray] using hom
 private def kArray : Array Nat := shaK.toArray
@@ -196,7 +184,6 @@ private theorem blockWork_eq_fun : blockWork = shaBlock :=
   funext fun h => funext (blockWork_eq h)
 @[csimp] private theorem shaBlock_eq_work : shaBlock = blockWork := (Eq.symm blockWork_eq_fun)
 end Solidity.Hashes.ShaRounds
-
 
 namespace Solidity.Hashes.ShaStream
 
@@ -651,7 +638,6 @@ def deriveMemo (env : Environment) : (fuel : Nat) → (task : Task) →
           exact congrArg (Except.map (Tree.node lab)) output.property⟩
     modify (save env (fuel + 1) task value)
     return value
-
 
 /-- Inspect the actual goal declaration before traversing its statement. -/
 def recompute (env : Environment) (fuel : Nat) (name : Lean.Name) : Except Error Tree := do
@@ -1447,9 +1433,9 @@ private theorem execute_eq : execute = digest := by
           change Solidity.Hashes.ShaStream.push (body.foldl push start) 0 =
             message.foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) at hs
           rw [hs, ← hn, Solidity.Hashes.ShaStream.finish_fold]
-          simp [hl, hb, EncodingV2.encode,
+          simp only [hl, hb, EncodingV2.encode,
             EncodingV2.treeBytes, EncodingV2.forestBytes, message,
-            bind, Pure.pure, List.append_assoc]
+            bind, Pure.pure, Option.map, Option.bind, List.append_assoc]
 end CountStreamV2
 @[csimp] private theorem digest_eq_countStreamV2 : digest = CountStreamV2.execute :=
   Eq.symm CountStreamV2.execute_eq
