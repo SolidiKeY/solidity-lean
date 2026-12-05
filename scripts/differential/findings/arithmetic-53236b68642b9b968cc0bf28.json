@@ -1,0 +1,21 @@
+{
+  "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (int72) { int72 a = int72(18446744073709551616); int72 b = int72(0); a = a ** uint8(4); return a; } }",
+  "function": "run()",
+  "args": [],
+  "lean": {
+    "status": "observed",
+    "failed": true,
+    "returnData": "0x"
+  },
+  "reference": {
+    "status": "observed",
+    "failed": true,
+    "returnData": "0x4e487b710000000000000000000000000000000000000000000000000000000000000011"
+  },
+  "note": "Triage: our model wrong (revert payload only). Checked signed ** whose magnitude |a|^n reaches 2^256 fails in the model with empty revert data; solc 0.8.38 reverts with Panic(0x11). Solidity/Syntax/Numeric.lean magnitudePower uses unsigned pow, whose overflow is not classified as an arithmetic panic. Failure status agrees. Representative for exponent 4; fixed point: statement deletion, unchecked removal, strictly smaller literal reductions and narrower operand types; any mismatch cause",
+  "family": "arithmetic",
+  "variant": {
+    "viaIR": false,
+    "optimizer": false
+  }
+}
