@@ -88,6 +88,22 @@ theorem snapshot_total (layout : Layout C) (σ : State C Inputs)
   simp only [snapshot, Tm.eval_app3, cn, cs, Tm.eval_app0,
     Op0.eval, Op3.eval, Option.bind_eq_bind, Option.bind_some, hf, hl]
 
+private theorem stripBytes : {n : Nat} → (v : SVec (.prim .uint) n) → v.strip = v
+  | _, .nil => SVec.strip_nil
+  | _, .cons v rest => by
+    cases v; simp only [SVec.strip_cons, SVal.strip_prim, stripBytes rest]
+
+/-- Copying an input byte array onto its default root preserves the whole copy. -/
+theorem default_overlay_copy {H : HTy} (heap : Heap H) (r : HRef H BytesRef) :
+    (SVal.dflt (.ref BytesRef)).overlay
+      (MVal.copyMToSt heap (T := .ref BytesRef) r) =
+    MVal.copyMToSt heap (T := .ref BytesRef) r := by
+  rw [SVal.dflt_array]
+  simp only [MVal.copyMToSt, MVal.copyBelow, MVal.copyAt, MVal.copyRefAt]
+  rw [SVal.overlay_array]
+  simp only [SVec.toList_nil, SList.toList_nil, List.drop_nil,
+    List.map_nil, List.append_nil, SList.ofList, SVec.overlayOn_nil_left, stripBytes]
+
 /-- Parallel right-hand sides read the original inputs, including decimals. -/
 def ghostUpdate (layout : Layout C) : Upd C Inputs Ghosts :=
   .decl (.decl .nil (.fresh "u01InputStorage" 0) (.store (snapshot layout)))

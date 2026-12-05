@@ -77,6 +77,18 @@ example {B : Contract} (layout : Layout B) (σ : State B Inputs)
   simp only [ghostUpdate, Upd.globT, Rhs.eval, hs, Option.bind_some]
   rfl
 
+/-- A copied input reads back exactly after writing a default byte-array root. -/
+example {B : Contract} {H : HTy} (heap : Heap H) (r : HRef H BytesRef)
+    (name : Name) (root : B.rootType name = some (.ref BytesRef)) :
+    let copy := MVal.copyMToSt heap (T := .ref BytesRef) r
+    ((Storage.init B).write (SRef.ofRoot name root) copy).bind
+      (fun st => st.find (SRef.ofRoot name root)) = some copy := by
+  dsimp only
+  simp only [Storage.write, SVal.isPrim, Ty.isPrimitive, Bool.false_eq_true, if_false,
+    Storage.find, Storage.init, SRef.ofRoot, SVal.find_nil, SFields.dflt_get,
+    default_overlay_copy, Storage.save, SVal.save, Option.bind_eq_bind, Option.bind_some,
+    SFields.get_set_same]
+
 /-- The approved postcondition forces zero allowance for arbitrary uint256 keys,
 including values outside the address range. This is not a constructor theorem. -/
 example {B : Contract} {Γ : Ctx} (layout : Layout B) (σ : State B Γ)
