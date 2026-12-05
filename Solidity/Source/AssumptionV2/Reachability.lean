@@ -365,8 +365,9 @@ theorem refusal_unique {E Γ α} (G : Glob E) (program : Program G.prog)
 /-- The refusal handoff. A refusal of any operation has a first refusing
 horizon. At that horizon a finite path of actual typed child executions leads
 to the `assume` whose guard evaluated to false, and each visit returns the same
-receipt. The terminal visit is inside the loop iteration or the entered callee
-that evaluated the guard, with its own locals and global state. Smaller
+receipt. The terminal visit is the item or statement `assume` that evaluated
+the guard, with its own locals and global state; a guard in a loop body or a
+callee is reached through the loop and call edges of the path. Smaller
 horizons time out and larger ones keep the complete result and state. -/
 theorem refusal_handoff {E Γ α} (G : Glob E) (program : Program G.prog)
     (plan : FailureExecution.RuntimePlan) (invocation : Invocation E Γ α) (before : State E Γ)
@@ -496,7 +497,8 @@ theorem legacy_environment {E} (G : Glob E) (plan : FailureExecution.RuntimePlan
     (.environment path calls depth static) True.intro before
 
 /-- Every original item list with every original placeholder is a legacy
-operation, so `legacy_run` and `legacy_not_refused` apply to it. -/
+operation, so `legacy_run` and `legacy_not_refused` apply to it.
+`family_items_legacy_forget` states its run against the original placeholder. -/
 theorem legacy_items {E R M k Γ Δ} (F : Fr) (known : Bool) (path bodyPath modsPath : List Nat)
     (calls : List Decl) (nps : Nat) (ph : Option (Solidity.Source.Ph E)) (s : RItems E R M k Γ Δ)
     (locals : Locals E.layout Γ) :
@@ -541,7 +543,8 @@ example {E} (G : Glob E) (F : Fr) (state : St E) :
 
 /-- Refusal inside an entered callee. The caller expression holds no guard; the
 receipt names the resolved declaration and the checked callee frame. The same result
-holds at every horizon from eight on, and it is never an ordinary failure. -/
+holds at every horizon from eight on, the handoff path ends at the callee
+guard, and the only ordinary failure is the timeout of a smaller horizon. -/
 example {E} (G : Glob E) (F : Fr) (state : St E) :
     let call : Invocation E [] (RVal E.layout (.ret [])) :=
       .expression F true [] [] (.call FamilyExamples.calleeDecl (by rfl) .nil)
@@ -551,13 +554,22 @@ example {E} (G : Glob E) (F : Fr) (state : St E) :
     let receipt : Refusal E := ⟨[], ⟨.items (FamilyExamples.calleeGuard E) next, [1, 0, 0],
       [FamilyExamples.calleeDecl], FamilyExamples.calleeGlob G, { F with checked := true }, 0, none, none, true⟩,
       (.nil, state), (.nil, state)⟩;
+      (∃ first count terminal, first ≤ 8 ∧
+        RefusalPath (FamilyExamples.calleeGlob G) (FamilyExamples.calleeProgram G) none
+          (CompleteEdge (FamilyExamples.calleeGlob G) (FamilyExamples.calleeProgram G) none) receipt count
+          (Config.of first call (.nil, state)) terminal ∧
+        Leaf (FamilyExamples.calleeGlob G) (FamilyExamples.calleeProgram G) none terminal receipt) ∧
       (∀ m, 8 ≤ m → run m = (.error (.refused receipt), (.nil, state))) ∧
       (∀ m why, (run m).1 = .error (.source why) → why = .timeout ∧ m < 8) ∧
       ¬ Diverges (FamilyExamples.calleeGlob G) (FamilyExamples.calleeProgram G) none call (.nil, state) := by
   intro call run next receipt
   have refused := FamilyExamples.callee_refusal G F state
   dsimp only at refused
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · obtain ⟨first, count, terminal, le, visited, leaf, _⟩ :=
+      refusal_handoff (FamilyExamples.calleeGlob G) (FamilyExamples.calleeProgram G) none call
+        (.nil, state) 8 _ (congrArg Prod.fst refused)
+    exact ⟨first, count, terminal, le, visited, leaf⟩
   · intro m more
     rcases refusal_separate (FamilyExamples.calleeGlob G) (FamilyExamples.calleeProgram G) none call
         (.nil, state) 8 _ (congrArg Prod.fst refused) m with ⟨lt, _⟩ | same
