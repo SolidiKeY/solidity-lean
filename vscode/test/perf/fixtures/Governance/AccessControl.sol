@@ -40,3 +40,10 @@ contract AccessControl {
   // Preparatory editor call; forwards to the retained local callable.
   function editorPerfHasRole(uint256 role, address account) public view returns (bool) { return hasRole(role, account); }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract AccessControlEditorLiterals is AccessControl {
+  function hasDefaultAdminRoleForEditor(address account) external view returns (bool) {
+    return hasRole(0, account);
+  }
+}
