@@ -67,4 +67,11 @@ example : @narrowPure_nodes_height_any instFreshNames =
     fun C unc Γ => ElabV3.narrowPure_height_of_wrap C unc Γ
       (ElabCallHeight.narrowWrapNode_height C unc Γ) := rfl
 
+-- The arbitrary-name exports' overhead constant is the default ten, so
+-- `narrowWrapNode_height_le` and `narrowWrapNode_height_any` state the same bound.
+example (out : RawExpr)
+    (h : @narrowWrapNode C0 customNames true collisionCtx collision = .ok out) :
+    height out ≤ height collision + 10 :=
+  wrapOverhead_eq ▸ @narrowWrapNode_height_le customNames C0 true collisionCtx collision out h
+
 end Solidity.Examples.ElabTotal.NarrowPreprocessingCompat
