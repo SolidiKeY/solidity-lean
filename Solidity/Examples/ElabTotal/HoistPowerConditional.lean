@@ -53,7 +53,7 @@ private def firstOnly : ElabV2.Call → ElabScope → Nat
   | .stmt (.eval []), _ => 0
   | _, _ => 1
 
-/-- A failing first generated callback needs no decrease for the refused tail. -/
+/-- A failing first statement callback needs no decrease for the refused tail. -/
 example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     elabStmtsPWith C
       (fun s => ElabV2.cut firstOnly 1
@@ -70,6 +70,15 @@ example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     ElabV2.cut firstOnly 0
       (fun i => (throw "first failed" : ElabM (ElabV2.Call.Res C i)))
       (.stmt (.eval [])) sc st memo = .error "" := rfl
+
+/-- Neither operand schedule compares the second operand after a first failure. -/
+example (H K : RawExpr → ElabM (SProg C × RawExpr)) (first last : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (h : H first sc st memo = .error "stop")
+    (hk : K first sc st memo = .error "stop") :
+    EagerAt C H K sc first last st memo ∧ PairAt C H K sc first last st memo := by
+  constructor <;> exact ⟨h.trans hk.symm, by
+    intros P x st' memo' hx; rw [h] at hx; cases hx⟩
 
 private def advancing : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)
   | .stmt _ => do
