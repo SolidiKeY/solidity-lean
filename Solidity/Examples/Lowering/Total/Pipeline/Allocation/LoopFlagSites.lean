@@ -456,4 +456,32 @@ example (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
   simp only [orderedNames, selectStep, selected, base, install] at law
   exact ⟨(law True.intro).1, (law True.intro).2.2.1⟩
 
+/-- Direct actual continue and break calls (not through `lowerList`) followed by
+a for-update: its emitted guard omits the continue flag. Both fresh allocations
+retain caller data; this is a computation law, not dynamic reachability. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) (step : RawStmt) :
+    ((((LowerKernel.loopFinish spec c [] [step] false (do
+      let (s₁, _) ← lowerStmt none .cont
+      let (s₂, _) ← lowerStmt none .brk
+      pure ([s₁, s₂], [Abrupt.brk, Abrupt.cnt]))).run {}).run sc).run (locals, 4)).run memo =
+      .ok ((((RawStmt.block [RawStmt.declBool "brk5" false,
+          RawStmt.loop (exitSpec spec ["brk5"] true) (.binop .and (.unop .not (.name "brk5")) c)
+            [RawStmt.declBool "cnt4" false, RawStmt.setBool "cnt4" true,
+              RawStmt.setBool "brk5" true,
+              RawStmt.ite (.unop .not (.name "brk5")) [step] []]], []),
+        ({} : LoopFlags)), (locals, 6)), memo) := by
+  rw [loop_exit_break_continue_update spec c [] [step] rfl _ {} sc locals 4 memo
+    [RawStmt.setBool "cnt4" true, RawStmt.setBool "brk5" true] "brk5" "cnt4" none true
+    (locals, 6) memo]
+  · rfl
+  · rw [run_bind_ok _ _ _ { cnt := some "cnt4", inLoop := true } sc _ (locals, 5) memo memo
+      (RawStmt.setBool "cnt4" true, [Abrupt.cnt])]
+    · rw [run_bind_ok _ _ _ { brk := some "brk5", cnt := some "cnt4", inLoop := true } sc _
+        (locals, 6) memo memo (RawStmt.setBool "brk5" true, [Abrupt.brk])]
+      · rfl
+      · rw [brk_site none _ rfl, flag_fresh .brk _ sc locals 5 memo rfl]
+        rfl
+    · rw [cnt_site none _ rfl, flag_fresh .cnt _ sc locals 4 memo rfl]
+      rfl
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
