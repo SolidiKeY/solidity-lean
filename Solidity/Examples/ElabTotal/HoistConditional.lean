@@ -109,4 +109,9 @@ private def hook : DecodeKnot C := fun i => match i with
   | .error "keccak256 returns no value" => true
   | _ => false
 
+/-- The successful literal ERC-7201 route needs no callback, even at zero cut. -/
+example : run (ElabV2.cut rank 0 k) (.call "erc7201" [.call "#bytes" [.num 97]]) =
+    run k (.call "erc7201" [.call "#bytes" [.num 97]]) := by
+  exact erc7201Literal_entry_cut_run rank 0 k _ [97] sc st memo rfl rfl
+
 end Solidity.Examples.ElabTotal.HoistConditional

@@ -345,4 +345,29 @@ theorem structural_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff
   rw [structural_entry, structural_entry] at h
   cases e <;> first | exact h | exact (noncall _ _ rfl).elim
 
+/-- A literal ERC-7201 namespace folds before every recursive request, so even
+an empty cut preserves its complete entry result and both state layers. -/
+theorem erc7201Literal_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (bs : List Nat)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (builtin : sc.funs.all (·.1 != "erc7201") = true) (literal : e.bytesLit? = some bs) :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist (.call "erc7201" [e])) sc st memo =
+      knotF C k (.hoist (.call "erc7201" [e])) sc st memo := by
+  change hoistWith C (callBodyRec C (ElabV2.cut μ cutoff k)) (.call "erc7201" [e]) sc st memo =
+    hoistWith C (callBodyRec C k) (.call "erc7201" [e]) sc st memo
+  have read_at (F : ElabScope → ElabM (SProg C × RawExpr)) :
+      (read >>= F) sc st memo = F sc sc st memo := rfl
+  have fold : (liftM (RawExpr.call "erc7201" [e]).foldConst : ElabM RawExpr) =
+      pure (.call "erc7201" [e]) := rfl
+  unfold hoistWith
+  rw [fold]
+  simp -zeta only [pure_bind]
+  change ((read >>= _) : ElabM (SProg C × RawExpr)) sc st memo =
+    ((read >>= _) : ElabM (SProg C × RawExpr)) sc st memo
+  rw [read_at, read_at]
+  have hprefix : "erc7201".startsWith "#bytesPrefix" = false := by decide
+  have name : ("erc7201" == "erc7201") = true := rfl
+  simp -zeta only [builtin, hprefix, name, Bool.true_and, Bool.false_eq_true,
+    if_false, if_true, bind_pure, hoistERC7201With, literal]
+
 end Solidity.ElabAgree.HoistConditional
