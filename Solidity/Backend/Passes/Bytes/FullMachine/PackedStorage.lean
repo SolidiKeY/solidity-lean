@@ -109,6 +109,44 @@ theorem typed_write {D L} (cs : List (ScalarPath D L)) (c : ScalarPath D L)
   rw [slots_write]
   exact PackedCellUpdate.view cs c member separated s _ before value
 
+/-- Decode the word observed from an actual successful SLOAD. The result also
+identifies the unchanged stack tail and numeric store; no source model is coerced. -/
+theorem sload_typed {D L} (cs : List (ScalarPath D L)) (c : ScalarPath D L)
+    (member : c ∈ cs) (s : Source.Storage D L) (store : WordStore)
+    (before : finiteView cs s (slots store)) (tail rest : Scalar.Stack)
+    (word : Scalar.Word) (next : WordStore)
+    (ran : storageStep (.op .SLOAD) (BitVec.ofFin c.slot :: tail) store =
+      some (word :: rest, next)) :
+    rest = tail ∧ next = store ∧
+      canonicalScalarDecode c.codec (c.field.findWord word.toFin) = s.read c.path := by
+  rw [sload] at ran
+  have equal := Option.some.inj ran
+  have words := List.cons.inj (congrArg Prod.fst equal)
+  cases words.1
+  cases words.2
+  cases congrArg Prod.snd equal
+  exact ⟨rfl, rfl, by
+    simpa only [BitVec.toFin_ofFin] using finiteView_decode cs s (slots store) before c member⟩
+
+/-- Any successful packed SSTORE result transports the typed update and retains
+its entire unowned complement, as well as every other numeric key. -/
+theorem sstore_typed {D L} (cs : List (ScalarPath D L)) (c : ScalarPath D L)
+    (member : c ∈ cs) (separated : finiteSeparated cs) (s : Source.Storage D L)
+    (store : WordStore) (before : finiteView cs s (slots store))
+    (value : Source.Val D (L c.path)) (tail rest : Scalar.Stack) (next : WordStore)
+    (ran : storageStep (.op .SSTORE)
+      (BitVec.ofFin c.slot :: payload store c.slot c.field (c.codec.encode value) :: tail)
+      store = some (rest, next)) :
+    rest = tail ∧ finiteView cs (s.write c.path value) (slots next) ∧
+      packedMask cs (slots next) = packedMask cs (slots store) ∧
+      ∀ key, key ≠ c.slot.val → next key = store key := by
+  rw [sstore] at ran
+  cases Option.some.inj ran
+  refine ⟨rfl, typed_write cs c member separated s store before value, ?_, ?_⟩
+  · rw [slots_write]
+    exact PackedCellUpdate.complement cs c member value (slots store)
+  · exact other_word store c.slot c.field (c.codec.encode value)
+
 /-- Reencoding the updated typed store retains the original complete complement. -/
 theorem typed_reencode {D L} (cs : List (ScalarPath D L)) (c : ScalarPath D L)
     (member : c ∈ cs) (separated : finiteSeparated cs) (s : Source.Storage D L)
@@ -139,6 +177,8 @@ theorem source_write {E Γ} (F : Source.Fr) (s : Source.EMState E Γ)
 #print axioms other_field
 #print axioms other_word
 #print axioms outside_field
+#print axioms sload_typed
+#print axioms sstore_typed
 #print axioms typed_write
 #print axioms typed_reencode
 #print axioms source_write
