@@ -222,7 +222,9 @@ theorem knotF_conversion_cut_run_of_argument (μ : ElabV2.Call → ElabScope →
   exact conversion_cut_run_of_argument C μ level k sc st memo f args arm hsel h_argument
 
 /-- The argument hoist of a call argument is the knot's direct `.hoist`
-request, and survives the cut exactly when its strict decrease holds. -/
+request, and survives the cut when its strict decrease holds. A non-call
+argument recurses structurally; compose `conversion_cut_run_of_argument` with
+that argument's own agreement instead. -/
 theorem argument_call_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
     (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (g : String) (bs : List RawExpr)

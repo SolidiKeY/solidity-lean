@@ -49,6 +49,8 @@ private theorem selectUint16 (args : List RawExpr) (h : args = [fetch] ∨ args 
 #guard select C0 sc0 "uint8" [fetch] == some (.enum 1)
 -- a declared function named `address` shadows the builtin
 #guard select C0 {funs := [("address", default)]} "address" [fetch] == none
+-- a declared function does not shadow an enum: enum conversions are not builtin-gated
+#guard select C0 {funs := [("E", default)]} "E" [fetch] == some (.enum 2)
 -- earlier builtins, the bytes literal and dedicated patterns are not conversions
 #guard select C0 sc0 "keccak256" [fetch] == none
 #guard select C0 sc0 bytesLitName [.num 1] == none
