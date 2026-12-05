@@ -18,6 +18,11 @@ exact commands. Optional stage --generated-c-o2 binds the H6483 profile: only
 generated C gets a final -O2; C/C++ Release settings and compiler identities stay
 unchanged. Its configured TOML/CMake and complete executed compiler/Lean traces
 are checked; missing/fetched evidence rejects the build. Default behavior is unchanged.
+The O2 build has an independent private supervisor retaining the writer lock
+through controller-death/deadline cleanup, including validation. This assumes
+the supervisor itself survives; it cannot force an uninterruptible kernel task
+to exit. Cleanup retains the lock until children are reaped, and deadline failure
+never establishes a completed SDK. No extra build time is granted.
 build --output NEW_PATH --timeout-seconds LIMIT uses the approved
 build time limit; it does not select the resulting SDK for existing verifiers.
 
@@ -45,6 +50,7 @@ Neither OS exit nor valid sidecars establishes complete coverage. Stock SDK,
 selected sources, skip annotations, statements, verdicts and budgets are unchanged.
 """
 import argparse
+import ctypes
 import fcntl
 import hashlib
 import json
@@ -56,6 +62,8 @@ import resource
 import re
 import shutil
 import signal
+import select
+import sys
 import shlex
 import tomllib
 import subprocess
@@ -610,6 +618,155 @@ def execute_build_commands(build_commands, env, deadline, limit, after_command=N
         signal.signal(signal.SIGTERM, previous)
 
 
+def direct_children(pid):
+    # Some VM proc mounts expose empty task/children files. PPid is also
+    # available in stat; tolerate exits during the bounded per-process reads.
+    result = []
+    for path in Path('/proc').glob('[0-9]*/stat'):
+        try:
+            fields = path.read_text().rsplit(')', 1)[1].split()
+            if int(fields[1]) == pid: result.append(int(path.parent.name))
+        except (FileNotFoundError, ProcessLookupError, PermissionError): pass
+    return result
+
+
+def validation_config(config):
+    # Full bootstrap library accounting remains descriptor-verified in build().
+    # The reader needs only these identities; do not copy >1MiB of unrelated
+    # bootstrapLibraryInputs into the lifetime-control pipe.
+    return {**{key:config[key] for key in O2_FIELDS},
+            'tools':{key:config['tools'][key] for key in ('cc','c++')},
+            'bootstrapLean':config['bootstrapLean']}
+
+
+def supervisor_cleanup(child):
+    # The private Linux supervisor is a subreaper. Retain its inherited lock
+    # until the command group and all adopted descendants have been killed/reaped.
+    if child is not None:
+        try: os.killpg(child.pid, signal.SIGKILL)
+        except ProcessLookupError: pass
+        child.wait()
+    while True:
+        try:
+            while os.waitpid(-1, os.WNOHANG)[0]: pass
+        except ChildProcessError:
+            return
+        children = direct_children(os.getpid())
+        for pid in children:
+            try: os.kill(int(pid), signal.SIGKILL)
+            except ProcessLookupError: pass
+        time.sleep(0.01)
+
+
+def private_supervisor(lock_fd, deadline):
+    # Internal entry point, not an SDK/profile interface. stdin is the sole
+    # controller-owned lifetime pipe; command stdin is /dev/null, never this pipe.
+    os.fstat(lock_fd)
+    fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    libc = ctypes.CDLL(None, use_errno=True)
+    require(libc.prctl(36, 1, 0, 0, 0) == 0, 'cannot enable private supervisor subreaper')
+    stopped = False
+    def stop(signum, frame):
+        nonlocal stopped
+        stopped = True
+    signal.signal(signal.SIGTERM, stop)
+    def cancelled():
+        if stopped: return True
+        if select.select([0], [], [], 0)[0]:
+            require(os.read(0, 1) == b'', 'unexpected controller pipe data')
+            return True
+        return False
+    def check():
+        if cancelled(): raise SystemExit(128+signal.SIGTERM)
+        if time.monotonic() >= deadline: raise subprocess.TimeoutExpired('O2 supervisor', 0)
+    # Read a bounded payload without buffered read-ahead or an unbounded readline.
+    payload = bytearray()
+    while True:
+        if stopped: raise SystemExit(128+signal.SIGTERM)
+        remaining = deadline-time.monotonic()
+        if remaining <= 0: raise subprocess.TimeoutExpired('O2 supervisor payload', 0)
+        if not select.select([0], [], [], min(remaining, 0.1))[0]: continue
+        byte = os.read(0, 1)
+        require(byte, 'controller disappeared before supervisor payload')
+        if byte == b'\n': break
+        payload.extend(byte)
+        require(len(payload) <= 1024*1024, 'supervisor payload too large')
+    data = json.loads(payload)
+    def limit(): resource.setrlimit(resource.RLIMIT_AS,(12*1024**3,12*1024**3))
+    child = None
+    try:
+        for index, command in enumerate(data['commands']):
+            check()
+            child = subprocess.Popen(command, env=data['environment'], stdin=subprocess.DEVNULL,
+                                     preexec_fn=limit, start_new_session=True, close_fds=True)
+            while True:
+                check()
+                try: status = child.wait(timeout=min(deadline-time.monotonic(), 0.1))
+                except subprocess.TimeoutExpired: continue
+                check()
+                require(status == 0, 'SDK build command failed')
+                break
+            supervisor_cleanup(child)
+            child = None
+            if data.get('validation') is not None:
+                def validate(index):
+                    output = Path(data['validation']['output'])
+                    config = data['validation']['config']
+                    result = (validate_o2_configuration(output, config, before_build=True) if index == 0
+                              else validate_o2_traces(output, config))
+                    print(json.dumps({'status':'O2_CONFIG_VALIDATED' if index == 0 else 'O2_TRACES_VALIDATED', **result}), flush=True)
+                bounded_validation(validate, index, deadline, limit, cancelled)
+            check()
+    finally:
+        supervisor_cleanup(child)
+        os.close(lock_fd)
+
+
+def execute_profile_commands(build_commands, env, deadline, lock_fd, validation):
+    require(time.monotonic() < deadline, 'O2 build budget exhausted before supervisor launch')
+    if validation is not None:
+        validation = {'output':validation['output'], 'config':validation_config(validation['config'])}
+    payload = json.dumps({'commands':build_commands, 'environment':env, 'validation':validation}).encode()+b'\n'
+    require(len(payload) <= 1024*1024, 'supervisor payload too large')
+    terminated = False
+    def terminate(signum, frame):
+        nonlocal terminated
+        terminated = True
+    previous = signal.signal(signal.SIGTERM, terminate)
+    child = None
+    def limit(): resource.setrlimit(resource.RLIMIT_AS,(12*1024**3,12*1024**3))
+    try:
+        if terminated: raise SystemExit(128+signal.SIGTERM)
+        child = subprocess.Popen([sys.executable, '-B', str(Path(__file__).resolve()),
+                                  '_u01-supervisor', str(lock_fd), repr(deadline)],
+                                 stdin=subprocess.PIPE, pass_fds=(lock_fd,), start_new_session=True, preexec_fn=limit)
+        os.set_blocking(child.stdin.fileno(), False)
+        sent = 0
+        while sent < len(payload):
+            if terminated: raise SystemExit(128+signal.SIGTERM)
+            require(time.monotonic() < deadline, 'O2 supervisor payload deadline exhausted')
+            if not select.select([], [child.stdin.fileno()], [], 0.1)[1]: continue
+            try: sent += os.write(child.stdin.fileno(), payload[sent:sent+65536])
+            except BlockingIOError: pass
+        while True:
+            if terminated:
+                child.stdin.close()  # EOF orders cleanup; never kill the lock-owning guard first.
+                child.wait()
+                raise SystemExit(128+signal.SIGTERM)
+            try: status = child.wait(timeout=0.1)
+            except subprocess.TimeoutExpired: continue
+            require(status == 0, 'O2 private supervisor failed; build is incomplete')
+            require(time.monotonic() < deadline, 'O2 build/validation budget exhausted')
+            break
+    finally:
+        if child is not None:
+            try:
+                if not child.stdin.closed: child.stdin.close()
+            except BrokenPipeError: pass
+            child.wait()
+        signal.signal(signal.SIGTERM, previous)
+
+
 def build(args):
     LOCK.parent.mkdir(parents=True, exist_ok=True)
     with LOCK.open('a') as lock:
@@ -643,16 +800,8 @@ def build(args):
         if profile:
             print(json.dumps({'status':'O2_FRESH_BUILD_START', 'candidateStageInitiallyAbsent':True,
                               'childEnvironmentKeys':sorted(env), 'cpuAffinity':sorted(os.sched_getaffinity(0))}), flush=True)
-            def after_command(index):
-                require(time.monotonic() < deadline, 'O2 build/validation budget exhausted')
-                if index == 0:
-                    validation = validate_o2_configuration(output, cfg, before_build=True)
-                else:
-                    validation = validate_o2_traces(output, cfg)
-                require(time.monotonic() < deadline, 'O2 build/validation budget exhausted')
-                print(json.dumps({'status':'O2_CONFIG_VALIDATED' if index == 0 else 'O2_TRACES_VALIDATED',
-                                  **validation}), flush=True)
-            execute_build_commands(commands(output,descriptor,sdk_id), env, deadline, limit, after_command)
+            execute_profile_commands(commands(output,descriptor,sdk_id), env, deadline, lock.fileno(),
+                                     {'output':str(output), 'config':cfg})
         else:
             execute_build_commands(commands(output,descriptor,sdk_id), env, deadline, limit)
     print(json.dumps({'status':'BUILT_REQUIRES_SYMBOL_RUNTIME_AND_BEHAVIOR_VALIDATION','sdkId':sdk_id,
@@ -676,4 +825,7 @@ def main():
         descriptor,sdk_id=verify_stage(args.output);print(json.dumps({'sdkId':sdk_id,'commands':commands(args.output.resolve(),descriptor,sdk_id)}))
     else:build(args)
 
-if __name__=='__main__':main()
+if __name__=='__main__':
+    if len(sys.argv) == 4 and sys.argv[1] == '_u01-supervisor':
+        private_supervisor(int(sys.argv[2]), float(sys.argv[3]))
+    else: main()

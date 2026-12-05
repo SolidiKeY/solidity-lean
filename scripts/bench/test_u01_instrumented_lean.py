@@ -405,4 +405,135 @@ class GeneratedCO2(unittest.TestCase):
                 b.execute_build_commands([['configure'],['build']],{},10,None,refuse)
             self.assertEqual(launch.call_count,1)
 
+class IndependentSupervisor(unittest.TestCase):
+    def test_large_descriptor_projects_only_required_validation_inputs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            config=GeneratedCO2().fixture(Path(temp))
+            config['bootstrapLibraryInputs']={'large.a':'x'*(1100*1024)}
+            self.assertGreater(len(json.dumps(config)),1024*1024)
+            projected=b.validation_config(config)
+            self.assertEqual(set(projected),b.O2_FIELDS|{'tools','bootstrapLean'})
+            self.assertLess(len(json.dumps(projected)),4096)
+            b.validate_o2_configuration(Path(temp),projected,before_build=True)
+            GeneratedCO2().outputs(Path(temp),config)
+            self.assertEqual(b.validate_o2_traces(Path(temp),projected),b.validate_o2_traces(Path(temp),config))
+
+    def test_expired_budget_does_not_launch(self):
+        with patch.object(b.subprocess,'Popen') as launch:
+            with self.assertRaisesRegex(ValueError,'before supervisor launch'):
+                b.execute_profile_commands([['unused']],{},b.time.monotonic()-1,0,None)
+            launch.assert_not_called()
+
+    def test_normal_and_failed_command(self):
+        import sys,time,os
+        with tempfile.TemporaryDirectory() as temp:
+            with (Path(temp)/'lock').open('a') as lock:
+                b.fcntl.flock(lock,b.fcntl.LOCK_EX)
+                b.execute_profile_commands([[sys.executable,'-c','pass']],dict(os.environ),time.monotonic()+5,lock.fileno(),None)
+                with self.assertRaisesRegex(ValueError,'incomplete'):
+                    b.execute_profile_commands([[sys.executable,'-c','raise SystemExit(7)']],dict(os.environ),time.monotonic()+5,lock.fileno(),None)
+
+    def test_partial_payload_deadline_and_eof_never_launch(self):
+        import subprocess,sys,time
+        for close in (False,True):
+            with self.subTest(close=close),tempfile.TemporaryDirectory() as temp:
+                with (Path(temp)/'lock').open('a') as lock:
+                    b.fcntl.flock(lock,b.fcntl.LOCK_EX)
+                    guard=subprocess.Popen([sys.executable,'-B',str(ROOT/'build-u01-instrumented-lean.py'),
+                                            '_u01-supervisor',str(lock.fileno()),str(time.monotonic()+0.3)],
+                                           stdin=subprocess.PIPE,pass_fds=(lock.fileno(),),stderr=subprocess.DEVNULL)
+                    try:
+                        guard.stdin.write(b'{');guard.stdin.flush()
+                        if close:guard.stdin.close()
+                        self.assertNotEqual(guard.wait(timeout=3),0)
+                    finally:
+                        if not guard.stdin.closed:guard.stdin.close()
+                        if guard.poll() is None:guard.kill();guard.wait()
+
+    def test_controller_death_during_blocked_validation(self):
+        import os,signal,subprocess,sys,time
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);cfg=GeneratedCO2().fixture(root)
+            cache=root/'build/stage1/CMakeCache.txt';cache.unlink();os.mkfifo(cache)
+            lockpath=root/'lock'
+            controller=("import importlib.util,os,time;from pathlib import Path;"
+                        "s=importlib.util.spec_from_file_location('b',"+repr(str(ROOT/'build-u01-instrumented-lean.py'))+");"
+                        "b=importlib.util.module_from_spec(s);s.loader.exec_module(b);"
+                        "lock=Path("+repr(str(lockpath))+").open('a');b.fcntl.flock(lock,b.fcntl.LOCK_EX);"
+                        "b.execute_profile_commands("+repr([[sys.executable,'-c','pass']])+",dict(os.environ),time.monotonic()+10,lock.fileno(),"+repr({'output':str(root),'config':cfg})+")")
+            parent=subprocess.Popen([sys.executable,'-B','-c',controller],stderr=subprocess.DEVNULL)
+            guard=reader=None
+            children=b.direct_children
+            try:
+                until=time.monotonic()+5
+                while time.monotonic()<until:
+                    guards=children(parent.pid)
+                    if guards:
+                        guard=guards[0];readers=children(guard)
+                        if readers:
+                            # Reader has the Python supervisor command line;
+                            # the preceding short command has a separate argv.
+                            candidate=readers[0]
+                            if b'_u01-supervisor' in Path('/proc/'+str(candidate)+'/cmdline').read_bytes():
+                                reader=candidate;break
+                    time.sleep(0.01)
+                self.assertIsNotNone(reader)
+                parent.kill();parent.wait(timeout=3)
+                until=time.monotonic()+3
+                while Path('/proc/'+str(reader)).exists() and time.monotonic()<until:time.sleep(0.01)
+                with self.assertRaises(ProcessLookupError):os.kill(reader,0)
+                with lockpath.open('a') as probe:b.fcntl.flock(probe,b.fcntl.LOCK_EX|b.fcntl.LOCK_NB)
+            finally:
+                if parent.poll() is None:parent.kill();parent.wait()
+                for pid in (reader,guard):
+                    if pid:
+                        try:os.kill(pid,signal.SIGKILL)
+                        except ProcessLookupError:pass
+
+    def test_controller_death_cancel_and_deadline_reap_tree(self):
+        import os,signal,subprocess,sys,time
+        for mode in ('kill','cancel','deadline'):
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as temp:
+                root=Path(temp);lockpath=root/'lock';pidfile=root/'pids'
+                code=("import os,subprocess,sys,time,json;from pathlib import Path;"
+                      "g=subprocess.Popen([sys.executable,'-c','import time;time.sleep(30)']);"
+                      "p=Path("+repr(str(pidfile))+");q=p.with_suffix('.tmp');q.write_text(json.dumps([os.getppid(),os.getpid(),g.pid]));q.replace(p);time.sleep(30)")
+                controller=("import importlib.util,os,time;from pathlib import Path;"
+                            "s=importlib.util.spec_from_file_location('b',"+repr(str(ROOT/'build-u01-instrumented-lean.py'))+");"
+                            "b=importlib.util.module_from_spec(s);s.loader.exec_module(b);"
+                            "lock=Path("+repr(str(lockpath))+").open('a');b.fcntl.flock(lock,b.fcntl.LOCK_EX);"
+                            "b.execute_profile_commands("+repr([[sys.executable,'-c',code]])+",dict(os.environ),time.monotonic()+"+('0.8' if mode=='deadline' else '10')+",lock.fileno(),None)")
+                parent=subprocess.Popen([sys.executable,'-B','-c',controller],stderr=subprocess.DEVNULL)
+                pids=[]
+                try:
+                    until=time.monotonic()+5
+                    while not pidfile.exists() and time.monotonic()<until:time.sleep(0.01)
+                    self.assertTrue(pidfile.exists())
+                    pids=json.loads(pidfile.read_text());guard,child,grandchild=pids
+                    if mode=='kill':
+                        os.kill(guard,signal.SIGSTOP)
+                        parent.kill();parent.wait(timeout=3)
+                        # Controller is gone; the independent guard still owns
+                        # the same lock while its command tree awaits cleanup.
+                        with lockpath.open('a') as probe:
+                            with self.assertRaises(BlockingIOError):b.fcntl.flock(probe,b.fcntl.LOCK_EX|b.fcntl.LOCK_NB)
+                        os.kill(guard,signal.SIGCONT)
+                    elif mode=='cancel':parent.terminate()
+                    if mode!='kill':self.assertNotEqual(parent.wait(timeout=5),0)
+                    until=time.monotonic()+5
+                    while time.monotonic()<until:
+                        if not any(Path('/proc/'+str(pid)).exists() for pid in (child,grandchild)):break
+                        time.sleep(0.01)
+                    for pid in (child,grandchild):
+                        with self.assertRaises(ProcessLookupError):os.kill(pid,0)
+                    with lockpath.open('a') as probe:b.fcntl.flock(probe,b.fcntl.LOCK_EX|b.fcntl.LOCK_NB)
+                finally:
+                    if parent.poll() is None:parent.kill();parent.wait()
+                    if pids:
+                        try:os.kill(pids[0],signal.SIGCONT)
+                        except ProcessLookupError:pass
+                        for pid in pids:
+                            try:os.kill(pid,signal.SIGKILL)
+                            except ProcessLookupError:pass
+
 if __name__=='__main__':unittest.main()
