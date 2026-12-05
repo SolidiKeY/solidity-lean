@@ -4058,6 +4058,7 @@ import Solidity.Source.AssumptionV2.EventApproximation
 import Solidity.Source.AssumptionV2.EventApproximation.Callbacks
 import Solidity.Source.AssumptionV2.EventApproximation.Expressions
 import Solidity.Source.AssumptionV2.EventApproximation.Runtime
+import Solidity.Source.AssumptionV2.EventApproximation.Successor
 import Solidity.Source.AssumptionV2.Execution
 import Solidity.Source.AssumptionV2.ExpressionTraversal
 import Solidity.Source.AssumptionV2.LoopTraversal
