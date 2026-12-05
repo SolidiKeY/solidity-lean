@@ -1263,9 +1263,9 @@ private theorem node_success (hs : step env fuel task = .ok (lab, tasks))
   | error err => simp [derive, hs, hc, bind, Except.bind] at hd
   | ok children =>
     simp [derive, hs, hc, bind, Except.bind, Pure.pure, Except.pure] at hd; subst tree
-    cases hl : EncodingV2.labelBytes lab <;> cases ht : EncodingV2.forestBytes children <;>
-      simp only [EncodingV2.treeBytes, hl, ht, Option.bind_eq_bind, Option.bind, Option.pure_def] at hb <;> try contradiction
-    rename_i head tail; exact ⟨children, head, tail, rfl, rfl, ht, (Option.some.inj hb).symm⟩
+    simp only [EncodingV2.treeBytes, Option.bind_eq_bind, Option.pure_def, Option.bind_eq_some_iff, Option.some.injEq] at hb
+    rcases hb with ⟨head, hl, tail, ht, he⟩
+    exact ⟨children, head, tail, rfl, hl, ht, he.symm⟩
 private theorem forest_success
     (hd : collect ((t :: ts).map (derive env fuel)) = .ok trees)
     (hb : EncodingV2.forestBytes trees = some bs) :
@@ -1280,9 +1280,9 @@ private theorem forest_success
     | error err => simp [collect, ha, ht, Except.map] at hd
     | ok rest =>
       simp [collect, ha, ht, Except.map] at hd; subst trees
-      cases hh : EncodingV2.treeBytes tree <;> cases hr : EncodingV2.forestBytes rest <;>
-        simp only [EncodingV2.forestBytes, hh, hr, Option.bind_eq_bind, Option.bind, Option.pure_def] at hb <;> try contradiction
-      rename_i head tail; exact ⟨tree, rest, head, tail, rfl, rfl, hh, hr, (Option.some.inj hb).symm⟩
+      simp only [EncodingV2.forestBytes, Option.bind_eq_bind, Option.pure_def, Option.bind_eq_some_iff, Option.some.injEq] at hb
+      rcases hb with ⟨head, hh, tail, hr, he⟩
+      exact ⟨tree, rest, head, tail, rfl, rfl, hh, hr, he.symm⟩
 private abbrev Fed (env : Environment) (fuel : Nat) (task : Task)
     (push : α → Nat → α) (initial : α) :=
   { result : Except Error α // ∀ tree bs, derive env fuel task = .ok tree →
