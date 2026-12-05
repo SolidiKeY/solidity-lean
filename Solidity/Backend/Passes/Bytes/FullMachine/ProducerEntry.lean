@@ -26,7 +26,7 @@ open EnvironmentImageLossless (allKeys)
 /-- A static body selection: exactly the Producer's emission inputs, returning
 literal opcodes. No source state or runtime outcome is available to it. -/
 abbrev Body :=
-  ∀ {C : Contract} {Γ Δ : Ctx} (b L frame height : Nat)
+  ∀ {C : Contract} {Γ Δ : Ctx} (b _L _frame _height : Nat)
     (F : Evm.Frag Γ) (P : Solidity.Prog C Γ Δ),
     Evm.Compiler.Compilation b F P → Program
 
@@ -120,13 +120,13 @@ the stack bound is the local capacity of five stores, not an acceptance premise.
 theorem entry (input : r.Input L frame base source machine) (s : State)
     (tail : Scalar.Stack) (capacity : tail.length + 6 ≤ 1024) :
     Evm.run (EnvironmentPacket.code allKeys) machine =
-      .ok { machine with stack := Selection.irStack
-        (EnvironmentPacket.values source allKeys) ++ machine.stack } 0 ∧
+      .ok { machine with stack :=
+        Selection.irStack (EnvironmentPacket.values source allKeys) ++ machine.stack } 0 ∧
     checkedAdvance 10 (producedBytes (producer body) b L frame height F P r)
       (initial source s tail) = some (entered source s tail, none) := by
   have run := EnvironmentInitialize.initialized r input allKeys
     (allKeys.map EnvironmentEntry.address) [] (encode (body b L frame height F P r))
-    s tail rfl (by simpa only [allKeys, List.length_cons, List.length_nil] using capacity)
+    s tail rfl (by change 5 + tail.length + 1 ≤ 1024; omega)
   refine ⟨run.1, ?_⟩
   rw [bytes]
   have target : entered source s tail = WordSequence.result s
