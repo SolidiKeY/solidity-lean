@@ -962,4 +962,12 @@ example [FreshNames] (C : Contract) (sc : ElabScope) (st : ECtx × Nat) (m : Cal
     { ElabV3.v2Weights with atom := 0, unary := 7 } rfl C (.unop .not (.bool true))
     sc st m ([], .unop .not (.bool true)) st m rfl
 
+/-- The actual block edge needs a structural tie-breaker beyond the assembled budget. -/
+theorem block_budget_obstruction (w : ElabV3.ExprWeights) (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C0)) :
+    let μ := fun s : RawStmt => (sc0.callRank C0, ElabLoopMeasure.stmtCount s + ElabV3.exprPotentials w (s.flatMapDeep RawStmt.exprs))
+    ElabAgree.Agree sc0 (knotF C0 k (.stmt (.block [.eval []])))
+      (elabBranchWith C0 (fun s => k (.stmt s)) [.eval []]) ∧
+      ¬ WellFoundedRelation.rel (μ (.eval [])) (μ (.block [.eval []])) := by
+  refine ⟨ElabAgree.knotF_block C0 k [.eval []] sc0, ?_⟩
+  simp [RawStmt.flatMapDeep, RawStmt.exprs, ElabLoopMeasure.stmtCount, ElabLoopMeasure.listCount, ElabV3.exprPotentials]; decide
 end Solidity.Examples.ElabTotalMeasureV3
