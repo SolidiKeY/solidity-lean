@@ -26,20 +26,13 @@ def initializer : Solidity.Val C (ECtx.toNCtx []).ctx .int :=
   .unop .neg rfl rfl (.unop .neg rfl rfl
     (.simple (.lit (-(boundary : Int)) (by decide))))
 
-private theorem synthesized : synth C (ECtx.toNCtx []) tripleNeg =
-    .ok (.val .int initializer) := by
-  simp only [tripleNeg, synth]
-  rfl
-
 /-- Actual capture of `-(-(-(2**255)))` allocates this exact int256 initializer. -/
 theorem tripleNeg_capture : captureExpr C tripleNeg { funs := [] } ([], 1) {} =
     .ok ((([.of (ECtx.toNCtx []) (.declLocal .int (.fresh "se" 1)
       (some initializer))], .name "se1"),
       ([("se1", .val .int 256 [])], 2)), {}) := by
-  simp only [captureExpr, synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind,
-    StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure,
-    StateT.pure, StateT.lift, Except.bind, Except.pure, liftM, monadLift,
-    MonadLift.monadLift, synthesized]
+  simp only [captureExpr, synthM, nctx, ctx, bind, get, getThe,
+    MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift]
   simp only [tripleNeg, RawExpr.isLit, Bool.false_or, Bool.false_eq_true, if_false,
     pure, bind, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure, StateT.get,
     ElabM.lift, StateT.lift, Except.bind, Except.pure, synth]
