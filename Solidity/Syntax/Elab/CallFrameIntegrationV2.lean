@@ -497,34 +497,6 @@ theorem elabCallRetWith_eq_ok_iff_traceV2 (rc : ElabRec C) (f : String)
   rw [← elabCallRetWithTraceV2_erase C rc f args res w targets ctor fresh self]
   exact fst_map_eq_ok_iff _ sc st finalSt memo finalMemo out
 
-/-- Every failure of the original core is exactly a failure of the traced core
-with the same message, for any callback record. -/
-theorem elabCallRetCore_eq_error_iff_traceV2 (rc : ElabRec C) (f : String)
-    (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
-    (targets ctor fresh self : Bool) (sc : ElabScope) (st : ECtx × Nat)
-    (memo : CallMemo) (err : String) :
-    elabCallRetCore C rc f args res w targets ctor fresh self sc st memo = .error err ↔
-      elabCallRetCoreTraceV2 C rc f args res w targets ctor fresh self sc st memo =
-        .error err := by
-  rw [← elabCallRetCoreTraceV2_erase C rc f args res w targets ctor fresh self]
-  change Except.map _ _ = _ ↔ _
-  cases elabCallRetCoreTraceV2 C rc f args res w targets ctor fresh self sc st memo <;>
-    simp [Except.map]
-
-/-- Every failure of the original memo wrapper is exactly a failure of the
-traced wrapper with the same message, for any callback record. -/
-theorem elabCallRetWith_eq_error_iff_traceV2 (rc : ElabRec C) (f : String)
-    (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
-    (targets ctor fresh self : Bool) (sc : ElabScope) (st : ECtx × Nat)
-    (memo : CallMemo) (err : String) :
-    elabCallRetWith C rc f args res w targets ctor fresh self sc st memo = .error err ↔
-      elabCallRetWithTraceV2 C rc f args res w targets ctor fresh self sc st memo =
-        .error err := by
-  rw [← elabCallRetWithTraceV2_erase C rc f args res w targets ctor fresh self]
-  change Except.map _ _ = _ ↔ _
-  cases elabCallRetWithTraceV2 C rc f args res w targets ctor fresh self sc st memo <;>
-    simp [Except.map]
-
 /-- An original memo-wrapper success, in both directions, is the exact shared
 predicate's `CallMemo.enter`, an actual traced core run with the same output,
 and `CallMemo.leave` producing both final mutable layers. -/

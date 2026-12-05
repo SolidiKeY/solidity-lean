@@ -52,11 +52,11 @@ Obligation map, declaration by declaration (`S` only; all unconditional, any
 | `elabCallRetWithTraceV2_eq_ok_iff` | Traced wrapper success iff exact shared predicate's `CallMemo.enter`, traced core, `CallMemo.leave`. |
 | `elabCallRetCore_eq_ok_iff_traceV2` | Original core success iff traced success: same output and both final states. |
 | `elabCallRetWith_eq_ok_iff_traceV2` | Same for the memo wrapper. |
-| `elabCallRetCore_eq_error_iff_traceV2` | Additive: original core failure iff traced failure, same message. |
-| `elabCallRetWith_eq_error_iff_traceV2` | Additive: same for the wrapper. |
 | `elabCallRetWith_eq_ok_iff_traceV2_decomp` | Additive: original wrapper success iff `enter`, traced core with the same output, `leave` (both directions). |
 | `elabCallRetCoreTraceV2_integration_eq`, `elabCallRetWithTraceV2_integration_eq` | Exact bodies for occurrence and projection proofs. |
 
+Every failure path (same message, any start state) is the pointwise instance
+of the two `_erase` equalities, so no separate failure lemma is exported.
 "Locals restored" and "fresh counter" are discharged only as equality with the
 original final states; no separate restoration theorem is proved here.
 
