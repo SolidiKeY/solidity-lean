@@ -174,6 +174,71 @@ export async function minimizeAbi(record, evaluate) {
     minimality:generic.minimality+'; fixed point also under empty/half/single-unit deletion of ABI byte and string statement literals'};
 }
 
+/** Family-local deployment adapter. The generic runner uses selfAddress=0;
+ * that is not the environment of a deployed self-call. Supply the existing
+ * replay context and check its address against every actual EVM deployment.
+ * No expected return value or call outcome comes from this adapter.
+ */
+export async function evaluateBatch(records, compile, work, timeout = 300000) {
+  const {prepareFuzz,leanFuzzObservation,compareFuzz}=await import('../run.mjs');
+  const {SELF_TRY_ADDRESS}=await import('../../self-try-adapter.mjs');
+  const {machine,observation,creationObservation}=await import('../../evm-reference/replay.mjs');
+  const {mkdtempSync,writeFileSync,readFileSync,rmSync}=await import('node:fs');
+  const {resolve}=await import('node:path');
+  const {execFileSync}=await import('node:child_process');
+  const {createHash}=await import('node:crypto');
+  const sha=b=>createHash('sha256').update(b).digest('hex');
+  const root=resolve(import.meta.dirname,'../../..');
+  const results=new Array(records.length), prepared=[], indices=[];
+  for(const [i,record] of records.entries()) {
+    try {
+      if(record.family!=='abi'||record.function!=='run()'||!Array.isArray(record.args)||record.args.length) throw Error('unsupported ABI family entry');
+      const p=prepareFuzz(record,compile);
+      if(p.status!=='ready') results[i]=p;
+      else {prepared.push(p);indices.push(i);}
+    } catch(error) {results[i]={status:'blocked',reason:String(error)};}
+  }
+  if(!prepared.length) return results;
+  const dir=mkdtempSync(resolve(work,'abi-lean-'));
+  let lean;
+  try {
+    const jobs=prepared.map((p,i)=>{
+      const fixture=resolve(dir,i+'.json');writeFileSync(fixture,JSON.stringify(p.fixture));
+      return {path:String(i),fixture,contract:'Generated',pipeline:'legacy',requiresSelfContext:true,
+        hostContext:{kind:'direct-self-try',selfAddress:SELF_TRY_ADDRESS},
+        vectors:[{signature:'run()',args:[],failure:false,expected:['0'],revertBytes:[]}]};
+    });
+    const input=resolve(dir,'jobs.json'),output=resolve(dir,'results.json'),wrapper=resolve(dir,'Replay.lean');
+    writeFileSync(input,JSON.stringify(jobs));
+    writeFileSync(wrapper,`import Solidity.Tools.Upstream\n#upstream_batch ${JSON.stringify(input)} to ${JSON.stringify(output)}\n`);
+    execFileSync('lake',['env','lean','--tstack=131072','-j1',wrapper],
+      {cwd:root,env:{...process.env,LEAN_NUM_THREADS:'1'},encoding:'utf8',timeout,maxBuffer:16*1024*1024});
+    const rows=JSON.parse(readFileSync(output,'utf8'));
+    if(!Array.isArray(rows)||rows.length!==prepared.length||rows.some((r,i)=>r.path!==String(i))) throw Error('incomplete ABI Lean batch');
+    lean=rows.map(leanFuzzObservation);
+  } catch(error) {lean=prepared.map(()=>({status:'blocked',reason:String(error)}));}
+  finally {rmSync(dir,{recursive:true,force:true});}
+  for(const [i,p] of prepared.entries()) {
+    let reference;
+    try {
+      const vm=await machine(), bytes=hex=>Uint8Array.from(Buffer.from(hex,'hex'));
+      const deployment=await vm.call({data:bytes(p.artifact.bytecode.object)});
+      const created=creationObservation(deployment.result.execResult,'constructor',deployment.metrics);
+      const address=deployment.result.createdAddress;
+      if(created.failed||!address||BigInt(address.toString()).toString()!==SELF_TRY_ADDRESS) throw Error('ABI deployment context differs from EVM');
+      if(created.runtimeCodeSha256!==sha(bytes(p.artifact.deployedBytecode.object))) throw Error('deployed runtime hash differs');
+      const selector=p.artifact.methodIdentifiers['run()'];
+      if(!/^[a-f0-9]{8}$/.test(selector)) throw Error('missing run selector');
+      const run=await vm.call({to:address,data:bytes(selector)});
+      const actual=observation(run.result.execResult,'run()',run.metrics);
+      if((actual.failed&&actual.exception!=='revert')||(!actual.failed&&actual.values.length!==1)) throw Error('incomplete ABI EVM observation');
+      reference={status:'observed',failed:actual.failed,returnData:actual.returnData};
+    } catch(error) {reference={status:'blocked',reason:String(error)};}
+    results[indices[i]]=compareFuzz(lean[i],reference);
+  }
+  return results;
+}
+
 /** Lease-local campaign entry point until the framework registry admits ABI.
  * Uses the production bilateral evaluator, never a JS model as the oracle.
  * node scripts/differential/families/abi.mjs --fuzz SEED COUNT --compiler PATH --out DIR
@@ -184,7 +249,7 @@ export async function campaign(args) {
   const {createHash} = await import('node:crypto');
   const {seeded} = await import('../generate.mjs');
   const {compiler} = await import('../../evm-reference/generated.mjs');
-  const {evaluateFuzzBatch,finding,findingVerdict,validateExistingFinding} = await import('../run.mjs');
+  const {finding,findingVerdict,validateExistingFinding} = await import('../run.mjs');
   if(args[0] !== '--fuzz' || !/^\d+$/.test(args[1]??'') || !/^\d+$/.test(args[2]??'')) throw Error('usage: --fuzz SEED COUNT --compiler PATH --out DIR [--size N]');
   const seed=Number(args[1]), count=Number(args[2]), opts={};
   if(!Number.isSafeInteger(count)||count<1) throw Error('count must be positive');
@@ -217,7 +282,7 @@ export async function campaign(args) {
     runtime:treeHash(resolve(root,'scripts/evm-reference/node_modules')),
     sources:Object.fromEntries(['scripts/differential/run.mjs','scripts/differential/generate.mjs',
       'scripts/differential/families/arithmetic.mjs','scripts/evm-reference/generated.mjs',
-      'scripts/evm-reference/replay.mjs','scripts/solc-unit.mjs','lean-toolchain','lakefile.toml'].map(p=>[p,treeHash(resolve(root,p))])),
+      'scripts/evm-reference/replay.mjs','scripts/self-try-adapter.mjs','scripts/solc-unit.mjs','lean-toolchain','lakefile.toml'].map(p=>[p,treeHash(resolve(root,p))])),
     lake:execFileSync('lake',['--version'],{encoding:'utf8'}).trim(),
     nodeExecutable:sha(readFileSync(realpathSync(process.execPath)))});
   const before=identity(); writeFileSync(resolve(out,'inputs.json'),JSON.stringify(before)+'\n');
@@ -225,7 +290,7 @@ export async function campaign(args) {
   const memo=new Map(), start=performance.now();
   const evaluate=async record=>{
     if(memo.has(record.program)) return memo.get(record.program);
-    const [actual]=await evaluateFuzzBatch([record],compile,out);
+    const [actual]=await evaluateBatch([record],compile,out);
     if(['agree','mismatch'].includes(actual.status)) memo.set(record.program,actual);
     return actual;
   };
@@ -240,7 +305,7 @@ export async function campaign(args) {
   writeFileSync(resolve(out,'replay.json'),JSON.stringify(known)+'\n');
   for(let index=0;index<count;) {
     const records=Array.from({length:Math.min(32,count-index)},(_,i)=>({seed,index:index+i,...generate(rng,size)}));
-    const results=await evaluateFuzzBatch(records,compile,out);
+    const results=await evaluateBatch(records,compile,out);
     for(const [i,record] of records.entries()) {
       const actual=results[i]; summary.generated++; summary[actual.status]++;
       if(['agree','mismatch'].includes(actual.status)) {summary.bilateral++;memo.set(record.program,actual);}
