@@ -3,35 +3,28 @@ import Solidity.Correctness.Lowering.Total.Decode.Callee.Metadata
 /-!
 # Full-domain decoding: nested loop bodies and entered callee bodies
 
-An additive component beside the landed decoders (`Decode.decode`,
-`Tables.decode`, `WithExpr.decode`, `Calls.decode`), which are unchanged.
+An additive component beside the landed decoders, which are unchanged.
 
 * **Nested bodies.** The raw syntax has lost braces, and the landed traversal
   reads a one-statement body unbraced (`unbrace`). Source typing refuses an
-  unbraced declaration as a loop body or a branch, so the landed decoder has no
-  reading of `while (c) { uint x = 1; }`, at any depth and under any block or
-  `unchecked` item. `brace` keeps the block exactly there; `stmt`/`items` are
-  the landed traversal with `brace` for `unbrace`. On every typed landed
-  spelling they give the same syntax (`items_frozen`).
+  unbraced declaration as a loop body or a branch, so `while (c) { uint x = 1; }`
+  has no landed reading, at any depth, under any block or `unchecked` item.
+  `brace` keeps the block exactly there; `stmt`/`items` are the landed
+  traversal with `brace`, equal on every typed landed spelling (`items_frozen`).
 * **Callers.** `caller` is `WithExpr.decode` over that traversal.
-* **Entered callee bodies.** `callee` reads the request's raw input as the body
-  of the entered declaration: its retained source header, its own parameter and
-  return lists as the Source frame, the version's unit as environment.
-* `decode` selects by `Request.callee`. Every request `Calls.decode` reads,
-  hence every request the frozen `Decode.decode` reads, is read as the same
-  program (`decode_calls`, `decode_frozen`).
+* **Entered callee bodies.** `callee` reads the raw input as the body of the
+  entered declaration: its retained source header, its own parameter and return
+  lists as the Source frame, the version's unit as environment.
+* `decode` selects by `Request.callee`; every request `Calls.decode`, hence the
+  frozen `Decode.decode`, reads is read the same (`decode_calls`, `decode_frozen`).
 
-Recursive frames (`ElabScope.recs`), inlined ranges, and, for a callee, the
-caller's return slots, `unchecked` flag, renaming and frame context are not
-read: a recursive call is spelled as the call it is, and the frame comes from
-the declaration (`decode_frames`, `decode_site`).
-
-Gaps kept as refusals, never guessed: a `SourceProgram` holds one item list
-with no modifier invocation, constructor initializer or self-call frame, so a
-callee with any of them is refused (`callee_refused`); `checked` blocks, nested
-`unchecked`, overflow scopes and the unit's contents belong to the sibling
-components the parent composes. No coverage, admission or semantic claim is
-made here.
+Recursive frames, inlined ranges and, for a callee, the caller's return slots,
+`unchecked` flag, renaming and frame context are not read (`decode_frames`,
+`decode_site`). Refusals kept, never guessed: a `SourceProgram` is one item list
+with no modifier invocation, constructor initializer or self-call frame
+(`callee_refused`); `checked` blocks, nested `unchecked`, overflow scopes and
+the unit's contents belong to sibling components. No coverage, admission or
+semantic claim is made here.
 -/
 namespace Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
 
@@ -45,13 +38,6 @@ def brace {k : SCtx} (b : Syn (.list (.item k))) : Syn (.stmt k) :=
 theorem brace_unbrace {k : SCtx} {b : Syn (.list (.item k))}
     (h : (unbrace b).isDecl = false) : brace b = unbrace b := by
   simp only [brace, h, Bool.false_eq_true, if_false]
-
-/-- A braced reading is never a declaration. -/
-theorem brace_isDecl {k : SCtx} (b : Syn (.list (.item k))) : (brace b).isDecl = false := by
-  unfold brace
-  split
-  · rfl
-  · simpa only [Bool.not_eq_true] using ‹¬ (unbrace b).isDecl = true›
 
 section Traversal
 
@@ -95,10 +81,12 @@ end
 theorem items_of_unbrace {C : Source.Ctx} {k : SCtx} {L L₁ : List (String × STy)}
     {b : Syn (.list (.item k))} (d : StmtD C L (unbrace b) L₁) :
     ∃ L₂, Nonempty (ItemsD C L b L₂) := by
-  unfold unbrace at d
-  split at d
-  · exact ⟨_, ⟨.stmt d .nil⟩⟩
-  · cases d with | block D => exact ⟨_, ⟨D⟩⟩
+  cases b with
+  | nil => cases d with | block D => exact ⟨_, ⟨D⟩⟩
+  | cons i rest =>
+    cases i <;> cases rest <;> first
+      | exact ⟨_, ⟨.stmt d .nil⟩⟩
+      | (cases d with | block D => exact ⟨_, ⟨D⟩⟩)
 
 /-- The body step shared by every loop and branch: a typed landed body is read
 the same, given the same reading of its items. -/
@@ -159,16 +147,40 @@ theorem stmt_frozen {C : Source.Ctx} : (k : SCtx) → (s : RawStmt) → {out : S
       | doWhile hd ds _ =>
         have hb := brace_frozen T spell (fun D => items_frozen _ b hb D) hd ds
         simp only [stmt, hc, hb.1, hb.2, Option.bind_eq_bind, Option.pure_def, Option.bind_some]
-  | k, .forLoop _ init c upd b, out, L, L', h, d => by
+  | k, .forLoop _ init none upd b, out, L, L', h, d => by
       simp only [Tables.WithExpr.stmt, Option.bind_eq_bind, Option.pure_def,
         Option.bind_eq_some_iff, Option.some.injEq] at h
-      obtain ⟨init', hi, c', hc, upd', hu, b', hb, rfl⟩ := h
+      obtain ⟨init', hi, c', rfl, upd', hu, b', hb, rfl⟩ := h
+      cases d with
+      | forLoop _ _ hd ds | forInit _ _ _ hd ds =>
+        have hb := brace_frozen T spell (fun D => items_frozen _ b hb D) hd ds
+        simp only [stmt, hi, hu, hb.1, hb.2, Option.bind_eq_bind, Option.pure_def,
+          Option.bind_some]
+  | k, .forLoop _ init (some c) upd b, out, L, L', h, d => by
+      simp only [Tables.WithExpr.stmt, Option.bind_eq_bind, Option.pure_def,
+        Option.bind_eq_some_iff, Option.some.injEq, Option.map_eq_some_iff] at h
+      obtain ⟨init', hi, _, ⟨c', hc, rfl⟩, upd', hu, b', hb, rfl⟩ := h
       cases d with
       | forLoop _ _ hd ds | forInit _ _ _ hd ds =>
         have hb := brace_frozen T spell (fun D => items_frozen _ b hb D) hd ds
         simp only [stmt, hi, hc, hu, hb.1, hb.2, Option.bind_eq_bind, Option.pure_def,
-          Option.bind_some]
-  | _, (.assign ..), _, _, _, h, _ | _, (.decl ..), _, _, _, h, _ | _, (.declStorage ..), _, _, _, h, _ | _, (.declMemory ..), _, _, _, h, _ | _, (.delete ..), _, _, _, h, _ | _, (.opAssign ..), _, _, _, h, _ | _, (.incDec ..), _, _, _, h, _ | _, (.pushOpAssign ..), _, _, _, h, _ | _, (.pushIncDec ..), _, _, _, h, _ | _, (.call ..), _, _, _, h, _ | _, (.assignIncDec ..), _, _, _, h, _ | _, (.assignPush ..), _, _, _, h, _ | _, (.declStoragePush ..), _, _, _, h, _ | _, (.declPush ..), _, _, _, h, _ | _, (.require ..), _, _, _, h, _ | _, (.assert ..), _, _, _, h, _ | _, (.revertMsg ..), _, _, _, h, _ | _, (.requireMsg ..), _, _, _, h, _ | _, (.revertReason ..), _, _, _, h, _ | _, (.requireReason ..), _, _, _, h, _ | _, (.revertRaw ..), _, _, _, h, _ | _, (.revertErr ..), _, _, _, h, _ | _, (.requireErr ..), _, _, _, h, _ | _, (.eval ..), _, _, _, h, _ | _, (.unchecked ..), _, _, _, h, _ | _, (.checked ..), _, _, _, h, _ | _, (.tryCall ..), _, _, _, h, _ | _, (.send ..), _, _, _, h, _ | _, (.tupleDecl ..), _, _, _, h, _ | _, (.tupleAssign ..), _, _, _, h, _ | _, .revert, _, _, _, h, _ | _, .assumeFalse, _, _, _, h, _ | _, .hole, _, _, _, h, _ => by
+          Option.bind_some, Option.map_some]
+  | _, (.assign ..), _, _, _, h, _ | _, (.decl ..), _, _, _, h, _
+  | _, (.declStorage ..), _, _, _, h, _ | _, (.declMemory ..), _, _, _, h, _
+  | _, (.delete ..), _, _, _, h, _ | _, (.opAssign ..), _, _, _, h, _
+  | _, (.incDec ..), _, _, _, h, _ | _, (.pushOpAssign ..), _, _, _, h, _
+  | _, (.pushIncDec ..), _, _, _, h, _ | _, (.call ..), _, _, _, h, _
+  | _, (.assignIncDec ..), _, _, _, h, _ | _, (.assignPush ..), _, _, _, h, _
+  | _, (.declStoragePush ..), _, _, _, h, _ | _, (.declPush ..), _, _, _, h, _
+  | _, (.require ..), _, _, _, h, _ | _, (.assert ..), _, _, _, h, _
+  | _, (.revertMsg ..), _, _, _, h, _ | _, (.requireMsg ..), _, _, _, h, _
+  | _, (.revertReason ..), _, _, _, h, _ | _, (.requireReason ..), _, _, _, h, _
+  | _, (.revertRaw ..), _, _, _, h, _ | _, (.revertErr ..), _, _, _, h, _
+  | _, (.requireErr ..), _, _, _, h, _ | _, (.eval ..), _, _, _, h, _
+  | _, (.unchecked ..), _, _, _, h, _ | _, (.checked ..), _, _, _, h, _
+  | _, (.tryCall ..), _, _, _, h, _ | _, (.send ..), _, _, _, h, _
+  | _, (.tupleDecl ..), _, _, _, h, _ | _, (.tupleAssign ..), _, _, _, h, _
+  | _, .revert, _, _, _, h, _ | _, .assumeFalse, _, _, _, h, _ | _, .hole, _, _, _, h, _ => by
       simp only [Tables.WithExpr.stmt] at h
       simp only [stmt, h]
 /-- **Agreement of the traversal**, items. -/
@@ -182,11 +194,12 @@ theorem items_frozen {C : Source.Ctx} : (k : SCtx) → (b : List RawStmt) →
   | ⟨l, u⟩, .unchecked b :: rest, out, L, L', h, d => by
       simp only [Tables.WithExpr.items, Option.bind_eq_bind, Option.pure_def,
         Option.bind_eq_some_iff, Option.some.injEq] at h
-      obtain ⟨it, ⟨b', hb, hit⟩, rest', hr, rfl⟩ := h
+      obtain ⟨b', hb, it, hit, rest', hr, rfl⟩ := h
       cases u with
-      | true => cases hit
+      | true => simp only [uncheckedItem, reduceCtorEq] at hit
       | false =>
-        cases hit
+        simp only [uncheckedItem, Option.some.injEq] at hit
+        subst hit
         cases d with
         | unchecked Db Dr =>
           simp only [items, items_frozen _ b hb Db, items_frozen _ rest hr Dr, uncheckedItem,
@@ -247,8 +260,7 @@ section Decoders
 
 variable (T : Tables)
 
-/-- The caller decoder: `WithExpr.decode` over the brace-aware traversal, with
-the unchanged request guard, context, locals and Source inference. -/
+/-- `WithExpr.decode` over the brace-aware traversal; all else unchanged. -/
 def caller (spell : RawExpr → Option (Syn .expr)) (r : Request) : Option SourceProgram :=
   if plain r then do
     let C ← T.context r
@@ -289,8 +301,7 @@ def callee (R : CallSpellExt.Registry) (r : Request) (c : CalleeRequest) :
     pure ⟨E, f.rs, f.inModifier, .body, Source.tysOf f.locals, Source.tysOf L', d.toR⟩
   else none
 
-/-- **The component.** By the request: a caller input, or an entered callee
-body. -/
+/-- **The component.** A caller input, or an entered callee body. -/
 def decode (R : CallSpellExt.Registry) (r : Request) : Option SourceProgram :=
   match r.callee with
   | none => caller T (Calls.expr T R) r
@@ -302,18 +313,13 @@ theorem decode_caller {R : CallSpellExt.Registry} {r : Request} (h : r.callee = 
     decode T R r = caller T (Calls.expr T R) r := by
   simp only [decode, h]
 
-theorem decode_callee {R : CallSpellExt.Registry} {r : Request} {c : CalleeRequest}
-    (h : r.callee = some c) : decode T R r = callee T R r c := by
-  simp only [decode, h]
-
 /-- Checked refusal: a modifier, a constructor entry, a self-call frame or an
 overflow scope has no place in a `SourceProgram`, so it is not guessed. -/
 theorem callee_refused {R : CallSpellExt.Registry} {r : Request} {c : CalleeRequest}
     (h : bare r c = false) : callee T R r c = none := by
   simp only [callee, h, Bool.false_eq_true, if_false]
 
-/-- Recursive frames and inlined ranges are not read: the same raw input in
-the same contract is the same Source program at every unrolling depth. -/
+/-- Recursive frames and inlined ranges are not read, at any unrolling depth. -/
 theorem decode_frames (R : CallSpellExt.Registry) (r : Request) (recs : List RecFrame)
     (inlined : List (Nat × Nat)) :
     decode T R { r with input := { r.input with
@@ -327,8 +333,7 @@ last two either). -/
 theorem decode_site (R : CallSpellExt.Registry) (r : Request) (c : CalleeRequest)
     (names : List (String × String)) (locals : ECtx) (scope : List (Name × FunDecl))
     (start : Nat) (slots : Option (List String)) (u : Bool) :
-    callee T R { r with input := { r.input with returnSlots := slots,
-        scope := { r.input.scope with unchecked := u } } }
+    callee T R { r with input.returnSlots := slots, input.scope.unchecked := u }
       { c with names := names, locals := locals, scope := scope, start := start } =
       callee T R r c := rfl
 
@@ -351,8 +356,7 @@ theorem frame_faithful {R : CallSpellExt.Registry} {r : Request} {c : CalleeRequ
   cases hf.symm.trans hg
   exact ⟨pn, rn, pts, rts, fb ▸ hb, fm⟩
 
-/-- A caller request the landed traversal decodes is decoded to the same
-program. -/
+/-- A caller request the landed traversal decodes is decoded the same. -/
 theorem caller_frozen {spell : RawExpr → Option (Syn .expr)} {r : Request} {s : SourceProgram}
     (h : WithExpr.decode T spell r = some s) : caller T spell r = some s := by
   unfold WithExpr.decode at h
@@ -365,8 +369,7 @@ theorem caller_frozen {spell : RawExpr → Option (Syn .expr)} {r : Request} {s 
     exact hs
   · cases h
 
-/-- **Agreement.** Every request the registered-call decoder reads is read as
-the same program. -/
+/-- **Agreement.** A request the registered-call decoder reads is read the same. -/
 theorem decode_calls {R : CallSpellExt.Registry} {r : Request} {s : SourceProgram}
     (h : Calls.decode T R r = some s) : decode T R r = some s := by
   have none : r.callee = none := by

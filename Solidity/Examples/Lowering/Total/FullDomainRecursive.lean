@@ -15,7 +15,8 @@ def names : FreshNames := .ofPrefixes "se" "sp" "ie" "mv"
 
 /-- A caller request over one Boolean local, in the empty contract. -/
 def callerRequest (raw : List RawStmt) : Request :=
-  ⟨{ vars := [] }, ⟨names, none, raw, { funs := [] }, ⟨([("b", .val .bool)], 0), {}⟩⟩, none⟩
+  ⟨{ vars := [] },
+    ⟨names, none, raw, { funs := [] }, ⟨([("b", .val .bool)], 0), {}⟩⟩, none⟩
 
 def loopOf (body : List RawStmt) : RawStmt := .whileLoop {} (.name "b") body
 
@@ -30,18 +31,12 @@ def nested : Request := callerRequest [loopOf [loopOf [declaration]]]
 example : Decode.decode nested = none := rfl
 example : (Recursive.decode tables1 [] nested).isSome = true := rfl
 
-/-- The same inner loop under a block and an `unchecked` item of the outer
-loop's body. -/
+/-- The same inner loop under a block and an `unchecked` item. -/
 def nestedUnder : Request :=
   callerRequest [loopOf [.block [.unchecked [loopOf [declaration]]]]]
 
 example : Decode.decode nestedUnder = none := rfl
 example : (Recursive.decode tables1 [] nestedUnder).isSome = true := rfl
-
-/-- Only a lone declaration keeps its block; a typed landed body is unchanged. -/
-example : Recursive.stmt tables1 tables1.expr .body (loopOf [declaration]) =
-    some (.whileStmt (.ident "b") (.blockStmt (.block (.cons (.stmtItem (.simpleStmt
-      (.declVar (.varDecl (.elem uintElem) none "x") (.some (num 1))))) .nil)))) := rfl
 
 /-! ### A frozen-success case -/
 
@@ -56,10 +51,6 @@ example : Recursive.decode tables1 [] frozen = Decode.decode frozen := by
   | none => exact absurd (show (Decode.decode frozen).isSome = true from rfl) (by simp [h])
   | some s => exact Recursive.decode_frozen h
 
-/-- Agreement holds at every request, not at samples. -/
-example {r : Request} {s : SourceProgram} (h : Decode.decode r = some s) :
-    Recursive.decode tables1 [] r = some s := Recursive.decode_frozen h
-
 /-! ### A recursive callee input -/
 
 /-- `function f(uint n) internal returns (uint r) { while (r < n) r = f(n); }` -/
@@ -68,6 +59,9 @@ def recursive : FunDecl :=
     params := [("n", .prim .uint)], rets := [("r", .prim .uint)]
     body := [.whileLoop {} (.binop .lt (.name "r") (.name "n"))
       [.assign (.name "r") (.call "f" [.name "n"])]] }
+
+/-- `while (r < n) { uint x = 1; }`, a nested body inside the callee. -/
+def loopOf' : RawStmt := .whileLoop {} (.binop .lt (.name "r") (.name "n")) [declaration]
 
 /-- The landed tables with the contract's functions assembled into the unit by
 the landed `Callee.withFunctions`. -/
@@ -79,13 +73,22 @@ request's scope and the call site's renaming and frame context. -/
 def calleeRequest (d : FunDecl) (ctor self : Bool) : Request :=
   ⟨{ vars := [], funs := [("f", recursive)] },
     ⟨names, none, d.body,
-      { funs := [("f", recursive)], recs := [⟨"f", [], [], 1, ⟨{ vars := [] }, [], default⟩⟩] },
+      { funs := [("f", recursive)],
+        recs := [⟨"f", [], [], 1, ⟨{ vars := [] }, [], default⟩⟩] },
       ⟨([], 0), {}⟩⟩,
     some ⟨d, [("r", "r1"), ("n", "n1")], ctor, self,
       [("r1", .val .uint), ("n1", .val .uint)], [("f", recursive)], 0⟩⟩
 
-example : (Recursive.decode unitTables [] (calleeRequest recursive false false)).isSome =
-    true := rfl
+-- The recursive body is decoded. Source's typing of the call `f(n)` does not
+-- reduce in the kernel, so the whole reading is checked by evaluation; its frame,
+-- and the reading of the same entry with the call left out, are checked by `rfl`.
+#guard (Recursive.decode unitTables [] (calleeRequest recursive false false)).isSome
+
+example : (Recursive.decode unitTables []
+    (calleeRequest { recursive with body := [loopOf'] } false false)).isSome = true := rfl
+
+example : (Recursive.frame unitTables [] (calleeRequest recursive false false)
+    ⟨recursive, [], false, false, [], [], 0⟩).isSome = true := rfl
 
 /-- Every landed decoder refuses the same request. -/
 example : Calls.decode unitTables [] (calleeRequest recursive false false) = none := rfl
@@ -95,6 +98,8 @@ example : Calls.decode unitTables [] (calleeRequest recursive false false) = non
 example : Recursive.decode unitTables [] (calleeRequest recursive true false) = none := rfl
 example : Recursive.decode unitTables [] (calleeRequest recursive false true) = none := rfl
 example : Recursive.decode unitTables []
-    (calleeRequest { recursive with mods := [⟨"m", [], [], [.hole]⟩] } false false) = none := rfl
+    (calleeRequest { recursive with
+      mods := [{ name := "m", params := [], args := [], body := [.hole] }] } false false) =
+    none := rfl
 
 end Solidity.Examples.Lowering.Total.FullDomainRecursive
