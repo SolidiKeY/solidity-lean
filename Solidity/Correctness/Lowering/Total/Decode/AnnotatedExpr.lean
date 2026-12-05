@@ -815,4 +815,33 @@ theorem Expr.eval_abiDecode {Γ σ} {τs : List STy} (G : Glob E) (F : Fr) (n : 
         abiDecodeData (← bytesOfRV {F with checked := checked} n v) τs) := by
   simp only [Expr.eval, Expr.erase, Expr.abiDecode, evalE, Mode.node_root,
     Mode.child_node, evalE_checked]
+/-- ABI encoding contains an argument helper, not an evaluated namespace receiver. -/
+def Expr.abiEncode {Γ σs} (checked : Bool) (kind : AbiKind) (args : Args E Γ σs) :
+    Expr E Γ (.bytes .memory) :=
+  ⟨.abiEncode kind args.term, Mode.node checked (fun _ => args.mode)⟩
+/-- Every actual argument occurrence retains its complete annotation through the helper. -/
+theorem Expr.abiEncode_at {Γ σs} (checked : Bool) (kind : AbiKind) (args : Args E Γ σs)
+    (path : List Nat) : (Expr.abiEncode checked kind args).at (0 :: path) = args.at path := rfl
+/-- The helper itself is not a value-typed namespace receiver. -/
+theorem Expr.abiEncode_args {Γ σs} (checked : Bool) (kind : AbiKind) (args : Args E Γ σs) :
+    (Term.expr (Expr.abiEncode checked kind args).term).at [0] = some (.args args.term) ∧
+      (Expr.abiEncode checked kind args).mode.child 0 = args.mode := ⟨rfl, rfl⟩
+/-- All four kinds retain argument fuel, prefix conversion/hash and actual heap allocation. -/
+theorem Expr.eval_abiEncode {Γ σs} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (kind : AbiKind) (args : Args E Γ σs) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.abiEncode checked kind args).eval G F (n + 1) p known =
+      withLibraryCalldata known (.bytes .memory) (do
+        let frame := {F with checked := checked}
+        let vs ← args.eval G frame n p known false
+        let data ← match kind, vs with
+          | .encode, vs => encodeVals frame n false vs
+          | .encodePacked, vs => encodeVals frame n true vs
+          | .encodeWithSelector, .cons s vs => do
+            let sel := (← getV (← convRV frame n (.fixedBytes 4 (by decide)) s)).bytesOf
+            pure (sel ++ (← encodeVals frame n false vs))
+          | .encodeWithSignature, .cons s vs => do
+            let sig ← bytesOfRV frame n s
+            pure ((wordBytes (G.fixed.hash sig)).take 4 ++ (← encodeVals frame n false vs))
+          | _, _ => halt (.stuck "abi arguments")
+        return .val (← allocRef (Data.bytes (l := .memory) data))) := rfl
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
