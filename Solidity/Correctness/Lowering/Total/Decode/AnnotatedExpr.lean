@@ -968,4 +968,23 @@ theorem Expr.eval_payment {Γ} (G : Glob E) (F : Fr) (n : Nat) (send checked : B
     congr 1
     funext outcome
     cases outcome <;> rfl
+/-- Inline arrays contain actual converted arguments; allocation is not an expression child. -/
+def Expr.inlineArray {Γ σ n} (checked : Bool) (args : ConvArgs E Γ (List.replicate n σ))
+    (word : σ.oneWord = true) : Expr E Γ (.array .memory σ (some n)) :=
+  ⟨.inlineArray args.term word, Mode.node checked (fun _ => args.mode)⟩
+theorem Expr.inlineArray_at {Γ σ n} (checked : Bool) (args : ConvArgs E Γ (List.replicate n σ))
+    (word : σ.oneWord = true) (path : List Nat) :
+    (Expr.inlineArray checked args word).at (0 :: path) = args.at path := rfl
+theorem Expr.inlineArray_args {Γ σ n} (checked : Bool) (args : ConvArgs E Γ (List.replicate n σ))
+    (word : σ.oneWord = true) :
+    (Term.expr (Expr.inlineArray checked args word).term).at [0] = some (.convArgs args.term) ∧
+      (Expr.inlineArray checked args word).mode.child 0 = args.mode := ⟨rfl, rfl⟩
+/-- The parent consumes one tick before actual conversions and memory allocation. -/
+theorem Expr.eval_inlineArray {Γ σ len} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (args : ConvArgs E Γ (List.replicate len σ)) (word : σ.oneWord = true)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.inlineArray checked args word).eval G F (n + 1) p known =
+      withLibraryCalldata known (.array .memory σ (some len)) (do
+        let vs ← args.eval G {F with checked := checked} n p known
+        pure (.val (← allocRef (inlineData vs)))) := rfl
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr

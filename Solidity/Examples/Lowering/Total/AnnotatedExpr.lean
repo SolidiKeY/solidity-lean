@@ -815,4 +815,37 @@ example {E Γ} (G : Source.Glob E) (F : Source.Fr) (p : Source.FailureExecution.
       (fun _ => F.checked)).eval G F 0 p known = Source.EM.halt .timeout := by
   rw [Decode.AnnotatedExpr.ConvArgs.eval_inherit]
   rfl
+private def inlineEntry : CallSpelling := ⟨"#array", fun _ => some (.inlineArray (.lit (.bool true)) .nil)⟩
+private def inlineChosen (T : Decode.Tables) (m : Mode) :
+    Expr callCtx.env callCtx.tys (.array .memory .bool (some 1)) :=
+  ((Registered.inferSyntax T [inlineEntry] callCtx "#array" rawArgs 2 true).get
+    (by rfl)).2.val.annotate m
+private def inlineArgs (m : Mode) : Decode.AnnotatedExpr.ConvArgs callCtx.env callCtx.tys [.bool] :=
+  ⟨.cons (.bool true) (by rfl) .nil, m⟩
+private theorem inlineChosen_eq (T : Decode.Tables) (m : Mode) :
+    inlineChosen T (Mode.node false (fun _ => m)) = Expr.inlineArray false (inlineArgs m) (by rfl) := rfl
+/-- Actual chosen inference has a converted helper, with complete modes and no raw-argument typing. -/
+example (T : Decode.Tables) (m : Mode) :
+    (Term.expr (inlineChosen T (Mode.node false (fun _ => m))).term).at [0] =
+      some (.convArgs (inlineArgs m).term) ∧
+      (inlineChosen T (Mode.node false (fun _ => m))).mode.child 0 = m := by
+  rw [inlineChosen_eq]
+  exact Expr.inlineArray_args _ _ _
+example (T : Decode.Tables) (m : Mode) (path : List Nat) :
+    (inlineChosen T (Mode.node false (fun _ => m))).at (0 :: path) = (inlineArgs m).at path := by
+  rw [inlineChosen_eq]
+  exact Expr.inlineArray_at _ _ _ _
+/-- The registered result performs actual one-element memory allocation under either pipeline. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (inlineChosen T (Mode.node false (fun _ => m))).eval G F 3 p known =
+      (do pure (.val (← Source.allocRef (Source.inlineData (σ := .bool) (m := 1)
+        (.cons (.bool true) .nil : Source.Vals callCtx.env.layout [.bool]))))) := by
+  rw [inlineChosen_eq, Expr.eval_inlineArray]
+  cases known <;> rfl
+/-- The converted list's empty tail still needs positive helper fuel before allocation. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (inlineChosen T (Mode.node false (fun _ => m))).eval G F 2 = Source.EM.halt .timeout := by
+  rw [inlineChosen_eq, Expr.eval_inlineArray]
+  rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
