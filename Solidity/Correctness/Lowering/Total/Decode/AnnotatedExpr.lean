@@ -987,4 +987,25 @@ theorem Expr.eval_inlineArray {Γ σ len} (G : Glob E) (F : Fr) (n : Nat) (check
       withLibraryCalldata known (.array .memory σ (some len)) (do
         let vs ← args.eval G {F with checked := checked} n p known
         pure (.val (← allocRef (inlineData vs)))) := rfl
+/-- Struct construction retains actual field-fit evidence and converted argument modes. -/
+def Expr.structNew {Γ dn ps} (checked : Bool)
+    (fields : (E.structFields dn .memory).map (·.map Prod.snd) = some ps) (args : ConvArgs E Γ ps) :
+    Expr E Γ (.struct .memory dn) :=
+  ⟨.structNew fields args.term, Mode.node checked (fun _ => args.mode)⟩
+theorem Expr.structNew_at {Γ dn ps} (checked : Bool)
+    (fields : (E.structFields dn .memory).map (·.map Prod.snd) = some ps) (args : ConvArgs E Γ ps)
+    (path : List Nat) : (Expr.structNew checked fields args).at (0 :: path) = args.at path := rfl
+theorem Expr.structNew_args {Γ dn ps} (checked : Bool)
+    (fields : (E.structFields dn .memory).map (·.map Prod.snd) = some ps) (args : ConvArgs E Γ ps) :
+    (Term.expr (Expr.structNew checked fields args).term).at [0] = some (.convArgs args.term) ∧
+      (Expr.structNew checked fields args).mode.child 0 = args.mode := ⟨rfl, rfl⟩
+/-- Field validation and allocation remain actual EM actions after argument conversion. -/
+theorem Expr.eval_structNew {Γ dn ps} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (fields : (E.structFields dn .memory).map (·.map Prod.snd) = some ps) (args : ConvArgs E Γ ps)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.structNew checked fields args).eval G F (n + 1) p known =
+      withLibraryCalldata known (.struct .memory dn) (do
+        let vs ← args.eval G {F with checked := checked} n p known
+        let fs ← fieldsOf vs (E.layout.fields dn)
+        pure (.val (← allocRef (Data.struct (l := .memory) (d := dn) fs)))) := rfl
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr

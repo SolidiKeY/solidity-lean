@@ -848,4 +848,36 @@ example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source
     (inlineChosen T (Mode.node false (fun _ => m))).eval G F 2 = Source.EM.halt .timeout := by
   rw [inlineChosen_eq, Expr.eval_inlineArray]
   rfl
+private def structChosen (T : Decode.Tables) (m : Mode) :
+    Expr structCtx.env structCtx.tys (.struct .memory ⟨none, "S"⟩) :=
+  ((Registered.inferSyntax T [boolCallEntry "#S" "S"] structCtx "#S" [.bool true] 3 true).get
+    (by rfl)).2.val.annotate m
+private def structArgs (m : Mode) : Decode.AnnotatedExpr.ConvArgs structCtx.env structCtx.tys [.bool] :=
+  ⟨.cons (.bool true) (by rfl) .nil, m⟩
+private theorem structChosen_eq (T : Decode.Tables) (m : Mode) :
+    structChosen T (Mode.node false (fun _ => m)) = Expr.structNew false (by rfl) (structArgs m) := rfl
+/-- The selected struct derivation exposes its real converted helper and full annotation. -/
+example (T : Decode.Tables) (m : Mode) :
+    (Term.expr (structChosen T (Mode.node false (fun _ => m))).term).at [0] =
+      some (.convArgs (structArgs m).term) ∧
+      (structChosen T (Mode.node false (fun _ => m))).mode.child 0 = m := by
+  rw [structChosen_eq]
+  exact Expr.structNew_args _ _ _
+example (T : Decode.Tables) (m : Mode) (path : List Nat) :
+    (structChosen T (Mode.node false (fun _ => m))).at (0 :: path) = (structArgs m).at path := by
+  rw [structChosen_eq]
+  exact Expr.structNew_at _ _ _ _
+/-- Actual field validation produces the Boolean field before allocating the struct. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob structCtx.env) (F : Source.Fr)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (structChosen T (Mode.node false (fun _ => m))).eval G F 3 p known =
+      (do pure (.val (← Source.allocRef (Source.Data.struct (l := .memory) (d := ⟨none, "S"⟩)
+        (.cons (.val (.bool true)) .nil))))) := by
+  rw [structChosen_eq, Expr.eval_structNew]
+  cases known <;> rfl
+/-- Too little helper fuel prevents field validation and allocation. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob structCtx.env) (F : Source.Fr) :
+    (structChosen T (Mode.node false (fun _ => m))).eval G F 2 = Source.EM.halt .timeout := by
+  rw [structChosen_eq, Expr.eval_structNew]
+  rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
