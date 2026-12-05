@@ -1,16 +1,15 @@
 import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
 
 namespace Solidity.ElabAgree.HoistFunctionValue
 open Semantics
-variable (C : Contract) [FreshNames]
-
 /-- Two elaborations run alike from one complete state: same error or same
 output, context, fresh counter and memo. -/
 def RunEq {β : Type} (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (x y : ElabM β) : Prop :=
   x sc st memo = y sc st memo
 
 section
-variable {C} {β γ : Type} {sc : ElabScope} {st : ECtx × Nat} {memo : CallMemo}
+variable {β γ : Type} {sc : ElabScope} {st : ECtx × Nat} {memo : CallMemo}
 theorem RunEq.fold_bind {e : RawExpr} {f g : RawExpr → ElabM β} (he : e.foldConst = .ok e)
     (h : RunEq sc st memo (f e) (g e)) :
     RunEq sc st memo (liftM e.foldConst >>= f) (liftM e.foldConst >>= g) := by
@@ -23,7 +22,7 @@ theorem RunEq.read_bind {f g : ElabScope → ElabM β}
     (h : RunEq sc st memo (f sc) (g sc)) : RunEq sc st memo (read >>= f) (read >>= g) := h
 theorem RunEq.ctx_bind {f g : ECtx → ElabM β}
     (h : RunEq sc st memo (f st.1) (g st.1)) : RunEq sc st memo (ctx >>= f) (ctx >>= g) := h
-theorem RunEq.nctx_bind {f g : NCtx → ElabM β}
+theorem RunEq.nctx_bind [FreshNames] {f g : NCtx → ElabM β}
     (h : RunEq sc st memo (f st.1.toNCtx) (g st.1.toNCtx)) :
     RunEq sc st memo (nctx >>= f) (nctx >>= g) := h
 theorem RunEq.fresh_bind {base : String} {f g : Var → ElabM β}
@@ -54,15 +53,24 @@ theorem RunEq.bind {x y : ElabM β} {f g : β → ElabM γ} (hx : RunEq sc st me
   | ok v => exact hf v.1.1 v.1.2 v.2 he
 end
 
-inductive Special : String → List RawExpr → Prop
-  | bytesIndex (b i : RawExpr) (n : Nat) : Special "#bytesIndex" [b, i, .num n]
-  | sliceIndex (a b c d : RawExpr) : Special "#sliceIndex" [a, b, c, d]
-  | sliceAt (a b : RawExpr) : Special "#sliceAt" [a, b]
-  | sliceLength (a : RawExpr) : Special "#sliceLength" [a]
-  | sliceDecode (a : RawExpr) (rest : List RawExpr) : Special "#sliceDecode" (a :: rest)
-  | sliceCopy (a : RawExpr) : Special "#sliceCopy" [a]
-  | array (args : List RawExpr) : Special "#array" args
+variable (C : Contract) [FreshNames]
+variable {α : Type} [WellFoundedRelation α]
+  [DecidableRel (WellFoundedRelation.rel (α := α))]
 
+
+/-- The internal call shapes `hoistWith` matches before its general call arm. -/
+inductive Special (f : String) : List RawExpr → Prop
+  | bytesIndex (b i : RawExpr) (n : Nat) : f = "#bytesIndex" → Special f [b, i, .num n]
+  | sliceIndex (a b c d : RawExpr) : f = "#sliceIndex" → Special f [a, b, c, d]
+  | sliceAt (a b : RawExpr) : f = "#sliceAt" → Special f [a, b]
+  | sliceLength (a : RawExpr) : f = "#sliceLength" → Special f [a]
+  | sliceDecode (a : RawExpr) (rest : List RawExpr) : f = "#sliceDecode" → Special f (a :: rest)
+  | sliceCopy (a : RawExpr) : f = "#sliceCopy" → Special f [a]
+  | array (args : List RawExpr) : f = "#array" → Special f args
+
+/-- `f(args…)` reaches the function-value tests of `hoistWith`: no earlier
+branch of the call arm (internal shapes, byte literal, builtins, enum
+conversion, cast, struct literal) takes it at the scope `sc`. -/
 structure Entry (sc : ElabScope) (f : String) (args : List RawExpr) : Prop where
   generic : ¬ Special f args
   bytes : (RawExpr.call f args).bytesLit? = none
@@ -85,7 +93,12 @@ local macro "fv_prefix" entry:ident fact:ident : tactic => `(tactic| (
   all_goals try (rename_i heq; first
     | (injection heq; done)
     | (injection heq with hf ha; first
-      | exact fun entry => (entry.generic (by subst hf ha; constructor)).elim
+      | exact fun entry => (entry.generic (by
+          subst hf ha
+          first
+          | exact .bytesIndex _ _ _ rfl | exact .sliceIndex _ _ _ _ rfl | exact .sliceAt _ _ rfl
+          | exact .sliceLength _ rfl | exact .sliceDecode _ _ rfl | exact .sliceCopy _ rfl
+          | exact .array _ rfl)).elim
       | (subst hf ha)))
   all_goals try exact fun _ => rfl
   intro $entry:ident
@@ -163,7 +176,6 @@ def Reached (hoist : RawExpr → ElabM (SProg C × RawExpr)) (sc : ElabScope) (s
       ∀ R p, synth C st1.1.toNCtx out.2 ≠ .ok (.path (.ref (.array (.ref R))) p)) ∧
   ∀ g, h = .name g → sc.funs.any (·.1 == g) = false
 
-set_option profiler true in
 /-- State-sensitive congruence of the `#callValue` arm: two callback records
 agree on the call when they agree at each reached callback, at its state. -/
 theorem callValue_runEq (rc rd : ElabRec C) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
@@ -252,4 +264,114 @@ theorem callValue_runEq (rc rd : ElabRec C) (sc : ElabScope) (st : ECtx × Nat) 
       exact tail st memo (Or.inl ⟨rfl, rfl, fun _ _ hr => by cases hr⟩)
   · rename_i hfield
     exact tail st memo (Or.inl ⟨rfl, rfl, fun b hb _ => (hfield b hb).elim⟩)
+omit [FreshNames] in
+/-- `#callValue` reaches the function-value arm once no enum or struct of
+`C` carries its reserved name; every other earlier branch is closed. -/
+theorem Entry.callValue (sc : ElabScope) (args : List RawExpr)
+    (enums : lookupBy callValueName C.enums = none)
+    (struct : (sc.funs.all (·.1 != callValueName) &&
+      !(C.structFields callValueName).isEmpty) = false) :
+    Entry C sc callValueName args where
+  generic := fun h => by cases h <;> rename_i hf <;> exact absurd hf (by decide)
+  bytes := rfl
+  builtins := by
+    intro X hX
+    have : X = false := by revert X; decide
+    rw [this, Bool.and_false]
+  enums := enums
+  cast := by
+    have hu : callValueName.startsWith "uint" = false :=
+      Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk _ "uint".data
+    have hi : callValueName.startsWith "int" = false :=
+      Correctness.Lowering.Total.FunctionTypeParserLaws.Str.startsWith_mk _ "int".data
+    unfold castTy? narrowTy?
+    rw [hu, hi]
+    rfl
+  struct := struct
+
+section Cut
+variable (μ : ElabV2.Call → ElabScope → α) (a : α) (k : DecodeKnot C)
+  (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+
+omit [FreshNames] in
+/-- One reached entry below the cutoff runs alike under the cut, from every state. -/
+theorem cut_entry (i : ElabV2.Call) (lt : WellFoundedRelation.rel (μ i sc) a) :
+    RunEq sc st memo (k i) (ElabV2.cut μ a k i) := by
+  simp only [RunEq, ElabV2.cut, if_pos lt, ReaderT.run]
+
+/-- The scalar call callback of either arm, at its reached input. -/
+theorem cut_elabCall (f : String) (args : List RawExpr) (res : Option (Var × PrimTy)) (n : Nat)
+    (lt : WellFoundedRelation.rel (μ (.callRet f args res n false false true false) sc) a) :
+    RunEq sc st memo ((callBodyRec C k).elabCall f args res n true)
+      ((callBodyRec C (ElabV2.cut μ a k)).elabCall f args res n true) :=
+  RunEq.bind (cut_entry C μ a k sc st memo _ lt) fun _ _ _ _ => rfl
+
+/-- Conditional cut agreement of `hoist (#callValue(h, rest…))`, at one
+complete state. Each callback decreases only where it is reached: the `.push`
+base's own trace, the generated storage declaration after that base's actual
+output, the redirected declared call, and the scalar call at the state the
+callee is typed in (`Reached`). Memory dispatch agreement is a premise. -/
+theorem callValue_cut_run (args : List RawExpr) (entry : Entry C sc callValueName args)
+    (base_lt : ∀ b, args = [.field b "push"] → ∀ site,
+      DecodeReached k (fun K => (callBodyRec C K).hoist b) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) a)
+    (push_lt : ∀ b out st1 memo1 R p, args = [.field b "push"] →
+      (callBodyRec C k).hoist b sc st memo = .ok ((out, st1), memo1) →
+      synth C st1.1.toNCtx out.2 = .ok (.path (.ref (.array (.ref R))) p) →
+      WellFoundedRelation.rel (μ (.stmt (.declStoragePush
+        (rawTyW (placeShape C st1.1 (.index out.2 (.num 0))) (.ref R) "")
+        (toString (Var.fresh "sp" st1.2)) out.2)) sc) a)
+    (redirect_lt : ∀ g rest, args = .name g :: rest → sc.funs.any (·.1 == g) = true →
+      WellFoundedRelation.rel (μ (.hoist (.call g rest)) sc) a)
+    (memory_agree : ∀ h ty rest ps r ext, args = h :: rest →
+      fnParts? ty = some (ps, [r], ext) → fnMemRet C r = true →
+      Agree sc ((callBodyRec C k).fnMemoryDispatch h ty rest)
+        ((callBodyRec C (ElabV2.cut μ a k)).fnMemoryDispatch h ty rest))
+    (call_lt : ∀ h rest st1 memo1 ty ps r ext p n, args = h :: rest →
+      Reached C (callBodyRec C k).hoist sc st memo h rest st1 memo1 →
+      fnTyOfExpr C st1.1 h = some ty → fnParts? ty = some (ps, [r], ext) →
+      fnMemRet C r = false → fnCompTy? C r = some (p, n) →
+      WellFoundedRelation.rel (μ (.callRet callValueName (h :: rest)
+        (some (.fresh "se" st1.2, p)) n false false true false) sc) a) :
+    knotF C k (.hoist (.call callValueName args)) sc st memo =
+      knotF C (ElabV2.cut μ a k) (.hoist (.call callValueName args)) sc st memo := by
+  refine callValue_runEq C (callBodyRec C k) (callBodyRec C (ElabV2.cut μ a k)) sc st memo
+    callValueName args entry rfl ?_ ?_ ?_ ?_ ?_
+  · exact fun b hb => decodeActualHoist_cut_run C μ a k b sc st memo (base_lt b hb)
+  · intro b out st1 memo1 R p hb hrun hsyn
+    exact elabStmtsPWith_agree C (fun s => k (.stmt s))
+      (fun s => ElabV2.cut μ a k (.stmt s)) sc _ (fun s hs st' memo' => by
+      cases List.mem_singleton.mp hs
+      exact cut_entry C μ a k sc st' memo' _ (push_lt b out st1 memo1 R p hb hrun hsyn)) _ _
+  · intro g rest hg hany
+    change hoistWithCallbacks C _ _ _ _ sc st memo = hoistWithCallbacks C _ _ _ _ sc st memo
+    simp only [hoistWithCallbacks, ElabHoist.namedStructural_call]
+    exact cut_entry C μ a k sc st memo _ (redirect_lt g rest hg hany)
+  · exact fun h rest st1 memo1 ty ps r ext hargs _ _ hp hm =>
+      memory_agree h ty rest ps r ext hargs hp hm st1 memo1
+  · exact fun h rest st1 memo1 ty ps r ext p n hargs hreach hty hp hm hc =>
+      cut_elabCall C μ a k sc _ memo1 _ _ _ n
+        (call_lt h rest st1 memo1 ty ps r ext p n hargs hreach hty hp hm hc)
+
+/-- Conditional cut agreement of the named function-value arm `f(args…)`:
+no declared function is named `f` and `f` has the function type `ty` in the
+entry context. Only the scalar call, with its fresh result at the entry
+counter, must decrease; memory dispatch agreement is a premise. -/
+theorem named_cut_run (f : String) (args : List RawExpr) (ty : String)
+    (entry : Entry C sc f args) (not_callValue : (f == callValueName) = false)
+    (undeclared : sc.funs.all (·.1 != f) = true) (typed : fnTyOf? C st.1 f = some ty)
+    (memory_agree : ∀ ps r ext, fnParts? ty = some (ps, [r], ext) → fnMemRet C r = true →
+      Agree sc ((callBodyRec C k).fnMemoryDispatch (.name f) ty args)
+        ((callBodyRec C (ElabV2.cut μ a k)).fnMemoryDispatch (.name f) ty args))
+    (call_lt : ∀ ps r ext p n, fnParts? ty = some (ps, [r], ext) → fnMemRet C r = false →
+      fnCompTy? C r = some (p, n) →
+      WellFoundedRelation.rel (μ (.callRet f args
+        (some (.fresh "se" st.2, p)) n false false true false) sc) a) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ a k) (.hoist (.call f args)) sc st memo :=
+  named_runEq C (callBodyRec C k) (callBodyRec C (ElabV2.cut μ a k)) sc st memo f args ty entry
+    not_callValue undeclared typed (fun ps r ext hp hm => memory_agree ps r ext hp hm st memo)
+    fun ps r ext p n hp hm hc => cut_elabCall C μ a k sc _ memo _ _ _ n (call_lt ps r ext p n hp hm hc)
+end Cut
+
 end Solidity.ElabAgree.HoistFunctionValue
