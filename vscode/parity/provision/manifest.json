@@ -6,6 +6,23 @@
   "arch": "x64"
  },
  "defaultPrefix": "${PARITY_PREFIX:-${XDG_CACHE_HOME:-~/.cache}/solidity-lean-parity}",
+ "usage": [
+  "node vscode/parity/provision/census.cjs [--prefix DIR] [--memory-reserve-mib N] [--probe-display] [--json]   # read-only; exit 0 only when every required item is ready",
+  "node vscode/parity/provision/provision.cjs [--prefix DIR] [--only id,...] [--json]   # user-local installer, ends with the census",
+  ". \"$PREFIX/env.sh\" && xvfb-run -a node vscode/parity/run.cjs --code \"$PARITY_CODE\" --dafny \"$PARITY_DAFNY\" --dafny-extension \"$PARITY_DAFNY_EXTENSION\" --dotnet \"$PARITY_DOTNET\" --output NEW_OUTPUT"
+ ],
+ "statuses": {
+  "version-matched": "found and equal to its pin",
+  "present": "found but not equal to its pin; for an unpinned item, found or satisfied",
+  "missing": "not found"
+ },
+ "notes": [
+  "Only run.cjs (with host.cjs inside the editor) needs these items; startup.cjs needs only Node and the checkout.",
+  "node, host-tools, resource-admission and backend-build are checked, never installed: they need root (for example swapoff) or a repository build under the writer lock.",
+  "The H44 bulk inventory restore of editor-parity.yml belongs to the inventory checks, not the paired run, and is not covered.",
+  "The installer never calls sudo, apt or dpkg -i and writes only downloads/, items/<id>/, bin/, env.sh and npm-cache/ under the prefix.",
+  "The pinned Xvfb runs its keymap compiler from the compiled-in /usr/bin/xkbcomp even when extracted under the prefix; the census reports a host without it."
+ ],
  "items": [
   {
    "id": "node",
