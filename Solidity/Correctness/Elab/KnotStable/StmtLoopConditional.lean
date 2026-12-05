@@ -188,11 +188,11 @@ theorem elabStmtPWith_selected_loop (rc : ElabRec C)
     (receipt : LoopSelection C sc st.1 s) :
     elabStmtPWith C rc s sc st memo =
       (lowerLoops none [receipt.selected] >>= rc.elabStmtsP) sc st memo := by
-  have hs := receipt.source_loop
-  cases s <;> simp only [SourceLoop, Bool.false_eq_true] at hs
-  case whileLoop a c b => exact sourceWhile_run C rc sc st memo a c b receipt
-  case forLoop a i c u b => exact sourceFor_run C rc sc st memo a i u b c receipt
-  case doWhile a b c => exact sourceDo_run C rc sc st memo a b c receipt
+  rcases sourceLoop_cases s receipt.source_loop with
+    ⟨a, c, b, hs⟩ | ⟨a, i, c, u, b, hs⟩ | ⟨a, b, c, hs⟩
+  · subst s; exact sourceWhile_run C rc sc st memo a c b receipt
+  · subst s; exact sourceFor_run C rc sc st memo a i u b c receipt
+  · subst s; exact sourceDo_run C rc sc st memo a b c receipt
 
 /-- The actual closed knot statement arm on its selected loop route. The
 parent supplies preprocessing receipts and all reached decreases; non-loop
@@ -210,8 +210,9 @@ theorem knotF_selected_loop_cut_run (μ : ElabV2.Call → ElabScope → α) (lev
     rw [he] at hs
     cases hs
   have decode : slicedDecode? s = none := by
-    have hs := receipt.source_loop
-    cases s <;> simp_all only [SourceLoop, slicedDecode?, Bool.false_eq_true]
+    rcases sourceLoop_cases s receipt.source_loop with
+      ⟨_, _, _, hs⟩ | ⟨_, _, _, _, _, hs⟩ | ⟨_, _, _, hs⟩
+    all_goals subst s; rfl
   change elabStmtPClosedWith C (callBodyRec C (ElabV2.cut μ level k)) s sc st memo =
     elabStmtPClosedWith C (callBodyRec C k) s sc st memo
   rw [elabStmtPClosedWith_fallback C _ sc s base decode st memo,
