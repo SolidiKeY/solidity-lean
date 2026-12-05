@@ -791,4 +791,28 @@ theorem Expr.eval_delete {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool
         deleteLoc {F with checked := checked} n
           (← lhs.eval G {F with checked := checked} n p known)
         pure RVal.unit) := rfl
+/-- ABI type metadata has no runtime child; only the data expression is annotated. -/
+def Expr.abiDecode {Γ σ} {τs : List STy} (checked : Bool) (data : Expr E Γ σ)
+    (source : σ.decodeSrc = true) (allowed : τs.all (STy.decodable E) = true) :
+    Expr E Γ (STy.ret τs) :=
+  ⟨.abiDecode data.term source allowed, Mode.node checked (fun _ => data.mode)⟩
+/-- The complete data annotation survives at the sole expression slot. -/
+theorem Expr.abiDecode_data {Γ σ} {τs : List STy} (checked : Bool) (data : Expr E Γ σ)
+    (source : σ.decodeSrc = true) (allowed : τs.all (STy.decodable E) = true) :
+    (Expr.abiDecode checked data source allowed).at [0] = some ⟨σ, data⟩ := rfl
+/-- Static type-list syntax cannot be queried as a second runtime expression. -/
+theorem Expr.abiDecode_no_type_child {Γ σ} {τs : List STy} (checked : Bool) (data : Expr E Γ σ)
+    (source : σ.decodeSrc = true) (allowed : τs.all (STy.decodable E) = true)
+    (suffix : List Nat) :
+    (Expr.abiDecode checked data source allowed).at (1 :: suffix) = none := rfl
+/-- Decode retains actual byte extraction, predecessor fuel and all failure/state effects. -/
+theorem Expr.eval_abiDecode {Γ σ} {τs : List STy} (G : Glob E) (F : Fr) (n : Nat)
+    (checked : Bool) (data : Expr E Γ σ) (source : σ.decodeSrc = true)
+    (allowed : τs.all (STy.decodable E) = true) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.abiDecode checked data source allowed).eval G F (n + 1) p known =
+      withLibraryCalldata known (STy.ret τs) (do
+        let v ← data.eval G F n p known
+        abiDecodeData (← bytesOfRV {F with checked := checked} n v) τs) := by
+  simp only [Expr.eval, Expr.erase, Expr.abiDecode, evalE, Mode.node_root,
+    Mode.child_node, evalE_checked]
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
