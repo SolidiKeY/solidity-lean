@@ -1070,8 +1070,9 @@ private theorem node_length (lab : Label) (ts : List Tree) :
     (EncodingV2.treeBytes (.node lab ts)).map List.length =
       nodeLength (headerLength lab) ((EncodingV2.forestBytes ts).map List.length) := by
   cases hl : EncodingV2.labelBytes lab <;> cases ht : EncodingV2.forestBytes ts <;>
-    simp [EncodingV2.treeBytes, headerLength, nodeLength, hl, ht, List.length_append,
-      Nat.add_assoc]
+    simp only [EncodingV2.treeBytes, headerLength, nodeLength, hl, ht,
+      Option.bind_eq_bind, Option.bind_none, Option.bind_some, Option.pure_def,
+      Option.map_none, Option.map_some, List.length_append, Nat.add_assoc]
 private theorem forest_length (t : Tree) (ts : List Tree) :
     (EncodingV2.forestBytes (t :: ts)).map List.length =
       consLength ((EncodingV2.treeBytes t).map List.length)
