@@ -75,4 +75,19 @@ example (C : Contract) (k : DecodeKnot C) (s t : RawStmt)
 #print axioms trySelfBody_trace_v2
 #print axioms receiveSelfBody_trace_v2
 #print axioms selfBody_trace_impossible
+
+private def branchProbe : DecodeKnot contract
+  | .stmt s => fun sc st memo =>
+      if sc.top then .error "branch reader was not installed"
+      else .ok (([], ([], match s with | .revert => st.2 + 1 | _ => st.2 * 2)), memo)
+  | _ => fun _ _ _ => .error "unexpected callback"
+
+/-- Both statement callbacks see the branch reader; addition then multiplication
+records their order while their cleared local context is restored to the caller's. -/
+example (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo) :
+    elabBranchWith contract (fun s => branchProbe (.stmt s)) [.revert, .brk]
+      sc (Γ, n) memo = .ok (([], (Γ, (n + 1) * 2)), memo) := by rfl
+
+#print axioms valueCall_trace_v2
+#print axioms receiver_trace_v2
 end Solidity.Examples.ElabTotal.StmtTraceExistence.Final

@@ -247,4 +247,139 @@ theorem receiveSelfBody_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
     | (intro v)
     | (dsimp only)
     | split
+
+/-- Ordinary production calls retain the callback's exact return state and
+memo, including the refusal path before result projection. -/
+theorem call_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (f : String) (args : List RawExpr) (res : Option (Var × PrimTy))
+    (width : Nat) (resNew : Bool) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).elabCall f args res width resNew) sc st memo sites := by
+  change ∃ sites, DecodeTraceV2 C k (fun K => elabCallWith C
+    (panicProducerWithCallbacks C (fun s => K (.stmt s))
+      (fun f args res w targets ctor resNew selfFrame =>
+        K (.callRet f args res w targets ctor resNew selfFrame))) f args res width resNew)
+    sc st memo sites
+  unfold elabCallWith
+  repeat' first | trace2_constant | trace2_step | (intro v) | (dsimp only) | split
+
+/-- Storage-call validation and binding happen after the actual callback;
+all returned reference shapes, mismatches and callback refusals are covered. -/
+theorem storageCall_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (f : String) (args : List RawExpr) (R : RefTy)
+    (bind : (Γ : NCtx) → Var → Except String (SStmt C))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).elabStorageCall f args R bind) sc st memo sites := by
+  change ∃ sites, DecodeTraceV2 C k (fun K => elabStorageCallWith C
+    (panicProducerWithCallbacks C (fun s => K (.stmt s))
+      (fun f args res w targets ctor resNew selfFrame =>
+        K (.callRet f args res w targets ctor resNew selfFrame))) f args R bind)
+    sc st memo sites
+  unfold elabStorageCallWith
+  repeat' first | trace2_constant | trace2_step | (intro v) | (dsimp only) | split
+
+/-- Constructor traces retain the top-level refusal and, when reached, the
+production callback with its constructor and target flags. -/
+theorem ctor_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).elabCtor args) sc st memo sites := by
+  change ∃ sites, DecodeTraceV2 C k (fun K => elabCtorWith C
+    (panicProducerWithCallbacks C (fun s => K (.stmt s))
+      (fun f args res w targets ctor resNew selfFrame =>
+        K (.callRet f args res w targets ctor resNew selfFrame))) args) sc st memo sites
+  unfold elabCtorWith
+  repeat' first | trace2_constant | trace2_step | (intro v) | (dsimp only) | split
+
+/-- Statement lists reuse the existing ordered production trace. -/
+theorem stmts_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (ss : List RawStmt) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => elabStmtsPWith C (fun s => K (.stmt s)) ss) sc st memo sites := by
+  obtain ⟨sites, traced⟩ := decodeStmts_trace C k sc ss st memo
+  exact ⟨sites, .ofV1 traced⟩
+
+/-- Branch callbacks observe top=false; successful restoration retains the
+returned counter and memo while restoring the original local context. -/
+theorem branch_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (ss : List RawStmt) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => elabBranchWith C (fun s => K (.stmt s)) ss) sc st memo sites := by
+  unfold elabBranchWith
+  repeat' first
+    | trace2_constant
+    | apply stmts_trace_v2
+    | trace2_step
+    | (intro v)
+    | (dsimp only)
+    | split
+
+/-- Scope chaining consumes the actual branch output without another callback. -/
+theorem scope_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (Γ : NCtx) (ss : List RawStmt) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => elabScopeWith C (elabBranchWith C (fun s => K (.stmt s))) Γ ss)
+      sc st memo sites := by
+  unfold elabScopeWith
+  apply DecodeTraceV2.bind_exists (branch_trace_v2 C k ss sc st memo)
+  intros
+  exact ⟨[], .ofV1 (.constant _ _ _ _)⟩
+
+/-- The complete production value-call helper traces the caught self-receive
+attempt and all subsequently selected success, error, panic and other branches. -/
+theorem valueCall_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (Γ : NCtx) (ix : Idx Γ.ctx (.val .bool)) (okName e a : RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).elabValueCall Γ ix okName e a) sc st memo sites := by
+  change ∃ sites, DecodeTraceV2 C k (fun K => elabValueCallWith C
+    (panicProducerWithCallbacks C (fun s => K (.stmt s))
+      (fun f args res w targets ctor resNew selfFrame =>
+        K (.callRet f args res w targets ctor resNew selfFrame))) Γ ix okName e a)
+    sc st memo sites
+  unfold elabValueCallWith
+  repeat' first
+    | trace2_constant
+    | apply receiveSelfBody_trace_v2
+    | apply stmts_trace_v2
+    | apply scope_trace_v2
+    | trace2_step
+    | (intro v)
+    | (dsimp only [panicProducerWithCallbacks])
+    | split
+
+/-- Receiver operations are the original knot-independent operand elaborator;
+only the actually reached call-return callback contributes recursive sites. -/
+theorem receiver_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (f : String) (args : List RawExpr)
+    (op : (Γ : NCtx) → (E : Ty) → ElabM (ReceiverOp C Γ.ctx E))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).elabCallReceiver f args op) sc st memo sites := by
+  change ∃ sites, DecodeTraceV2 C k (fun K => elabCallReceiverWith C
+    (panicProducerWithCallbacks C (fun s => K (.stmt s))
+      (fun f args res w targets ctor resNew selfFrame =>
+        K (.callRet f args res w targets ctor resNew selfFrame))) f args op)
+    sc st memo sites
+  unfold elabCallReceiverWith
+  repeat' first | trace2_constant | trace2_step | (intro v) | (dsimp only) | split
+
+/-- Iteration records actual returns, stops at done or refusal, and threads
+successful state and memo into the next iteration without losing caught sites. -/
+theorem forIn_trace_v2 {C : Contract} {δ β : Type} (k : DecodeKnot C)
+    (xs : List δ) (initial : β) (F : DecodeKnot C → δ → β → ElabM (ForInStep β))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (body : ∀ x ∈ xs, ∀ b st memo,
+      ∃ sites, DecodeTraceV2 C k (fun K => F K x b) sc st memo sites) :
+    ∃ sites, DecodeTraceV2 C k (fun K => forIn xs initial (F K)) sc st memo sites := by
+  induction xs generalizing initial st memo with
+  | nil => exact ⟨[], .ofV1 (.constant (pure initial) sc st memo)⟩
+  | cons x xs ih =>
+    simp only [List.forIn_cons]
+    apply DecodeTraceV2.bind_exists (body x (by simp) initial st memo)
+    intro step next nextMemo returned
+    cases step with
+    | done b => exact ⟨[], .ofV1 (.constant (pure b) sc next nextMemo)⟩
+    | yield b => exact ih b next nextMemo (fun y hy => body y (List.mem_cons.mpr (Or.inr hy)))
 end Solidity.ElabAgree.StmtTraceExistence
