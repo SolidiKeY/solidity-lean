@@ -424,4 +424,36 @@ example [FreshNames] (fl : LoopFlags) (c : RawExpr) (sc : ElabScope)
   ⟨notAny_ordered_bare [] fl sc locals counter memo,
    notAny_ordered_condition [] fl c sc locals counter memo⟩
 
+/-- A protected held alias remains held; both fresh spellings and the duplicate
+have provenance above reservation, for emitted names and every final flag slot. -/
+example :
+    (∀ x ∈ ["brk9", "legacy-held", "brk9", "ret10"],
+      ReservedOrigin { cnt := some "legacy-held", inLoop := true } 9
+        ["brk007", "ret008", "legacy-held"] x) ∧
+    ∀ k x, selected k
+      { brk := some "brk9", cnt := some "legacy-held", ret := some "ret10", inLoop := true } = some x →
+      ReservedOrigin { cnt := some "legacy-held", inLoop := true } 9
+        ["brk007", "ret008", "legacy-held"] x := by
+  have invariant := orderedNames_reserved [.brk, .cnt, .brk, .ret]
+    { cnt := some "legacy-held", inLoop := true }
+    ["brk007", "ret008", "legacy-held"] 0 9 (by decide +kernel)
+  simp only [orderedNames, selectStep, selected, base, install] at invariant
+  exact invariant.2
+
+/-- The actual next return-flag visit follows a fresh break, a protected held
+continue alias, and a duplicate break: ret10 is fresh, counter 11, caller data intact. -/
+example (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((do let _ ← [Abrupt.brk, .cnt, .brk].mapM fun j =>
+                     do pure (RawExpr.unop .not (.name (← LoopFlags.flag j)))
+           LoopFlags.flag .ret : LowerM String).run
+      { cnt := some "legacy-held", inLoop := true }).run sc).run (locals, 9)).run memo =
+      .ok ((("ret10",
+        { brk := some "brk9", cnt := some "legacy-held", ret := some "ret10", inLoop := true }),
+        (locals, 11)), memo) ∧ "ret10" ∉ ["brk007", "ret008", "legacy-held"] := by
+  have law := guard_prefix_fresh [.brk, .cnt, .brk] .ret
+    { cnt := some "legacy-held", inLoop := true } sc locals 9 memo
+    ["brk007", "ret008", "legacy-held"] 0 (by decide +kernel)
+  simp only [orderedNames, selectStep, selected, base, install] at law
+  exact ⟨(law True.intro).1, (law True.intro).2.2.1⟩
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
