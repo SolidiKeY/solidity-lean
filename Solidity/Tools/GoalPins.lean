@@ -1395,19 +1395,19 @@ private theorem execute_eq : execute = digest := by
       simp [execute, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc, countSpec, hd,
         Except.map, bind, Except.bind]
     | ok tree =>
+      simp only [execute, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc,
+        countSpec, hd, Except.map, bind, Except.bind]
       cases hl : EncodingV2.labelBytes lab with
       | none =>
         cases hb : EncodingV2.treeBytes tree <;>
-          simp only [execute, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc, countSpec,
-            hd, hl, hb, headerLength, EncodingV2.encode, EncodingV2.treeBytes,
-            EncodingV2.forestBytes, Except.map, bind, Except.bind, Pure.pure, Except.pure,
+          simp only [hl, hb, headerLength, EncodingV2.encode, EncodingV2.treeBytes,
+            EncodingV2.forestBytes, bind, Pure.pure, Except.pure,
             Option.map, Option.bind] <;> rfl
       | some header =>
         cases hb : EncodingV2.treeBytes tree with
         | none =>
-          simp only [execute, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc, countSpec,
-            hd, hl, hb, EncodingV2.encode, EncodingV2.treeBytes,
-            EncodingV2.forestBytes, Except.map, bind, Except.bind, Pure.pure, Except.pure,
+          simp only [hl, hb, EncodingV2.encode, EncodingV2.treeBytes,
+            EncodingV2.forestBytes, bind, Pure.pure, Except.pure,
             Option.map, Option.bind] <;> rfl
         | some body =>
           let s := ((count env fuel task).run {}).2
@@ -1424,17 +1424,16 @@ private theorem execute_eq : execute = digest := by
           have hs : push (body.foldl push start) 0 = message.foldl push
               (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) := by
             simp only [message, start, List.foldl_append, List.foldl_cons, List.foldl_nil]
-          simp only [execute, prepareRoot, rootHeader, hr, bind, Except.bind]
-          simp only [sized, hc, countSpec, hd, Except.map, hb, headerLength, hl]
+          simp only [headerLength, hl]
           simp only [Option.map_some, Pure.pure, Except.pure]
           rw [hf]
           dsimp only
           change Solidity.Hashes.ShaStream.push (body.foldl push start) 0 =
             message.foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) at hs
           rw [hs, ← hn, Solidity.Hashes.ShaStream.finish_fold]
-          simp [digest, recompute, hr, hm, hd, hl, hb, EncodingV2.encode,
+          simp [hl, hb, EncodingV2.encode,
             EncodingV2.treeBytes, EncodingV2.forestBytes, message,
-            bind, Except.bind, Pure.pure, Except.pure, List.append_assoc]
+            bind, Pure.pure, List.append_assoc]
 end CountStreamV2
 @[csimp] private theorem digest_eq_countStreamV2 : digest = CountStreamV2.execute :=
   Eq.symm CountStreamV2.execute_eq
