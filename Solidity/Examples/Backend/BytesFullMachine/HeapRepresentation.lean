@@ -55,6 +55,11 @@ theorem store_image {live : Nat → Prop} {m : Machine} (s : Bytes.FullMachine.V
   exact ⟨t, run, realized target member w
     (by simp only [Evm.Memory.writeMachine, Evm.upd_same])⟩
 
+/-- Intrinsic stack changes never disturb the realization. -/
+theorem push_realizes {live : Nat → Prop} {m : Machine} {memory : Environment.Memory}
+    (h : Realizes live m memory) (word : Evm.Word) : Realizes live (m.push word) memory :=
+  h.mem_eq rfl
+
 /-- A later write through another cell keeps the earlier word, in order. -/
 theorem second_write_keeps_first {live : Nat → Prop} {m : Machine}
     {memory : Environment.Memory} (h : Realizes live m memory) (first second : Nat)
@@ -91,6 +96,7 @@ theorem log_program_refused (s : Bytes.FullMachine.V2.State) (tail : List UInt8)
 #print axioms allocator_cursor_image
 #print axioms zero_not_realizes
 #print axioms store_image
+#print axioms push_realizes
 #print axioms second_write_keeps_first
 #print axioms accepted_heap_image
 #print axioms log_program_refused
