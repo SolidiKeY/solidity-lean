@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Total/ExecutionObservation/StateBridge.lean` | `Corresponds`: complete terminal-state correspondence of a run pair, equivalent to `Simulation.Final` and both `Matches`; committed state; Source ordered events across horizons, the closed family under the named hypothesis `hEv : EventPrefixMonotone`. |
+| `Examples/Lowering/Total/ExecutionObservation/StateBridge.lean` | Controls on actual runs: storage write, revert with rollback, panic code, events before success, rollback and refusal, smaller-horizon timeout. |
