@@ -427,6 +427,71 @@ theorem loop_exit_do_quiet [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
   simp [exitSpec]
   rfl
 
+/-- The guards of a list of kinds whose flags are all held: each read is a reuse, so
+    the state is unchanged and the guards are read in order. -/
+theorem guards_reuse [FreshNames] (ks : List Abrupt) (fl : LoopFlags) (nm : Abrupt → String)
+    (held : ∀ k ∈ ks, selected k fl = some (nm k))
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((ks.mapM fun k => do pure (RawExpr.unop .not (.name (← LoopFlags.flag k)))).run fl).run
+      sc).run (locals, counter)).run memo =
+      .ok (((ks.map fun k => RawExpr.unop .not (.name (nm k)), fl), (locals, counter)), memo) := by
+  induction ks with
+  | nil => rfl
+  | cons k ks ih =>
+    rw [List.mapM_cons]
+    rw [run_bind_ok _ _ fl fl sc _ _ memo memo (RawExpr.unop .not (.name (nm k)))]
+    · rw [run_bind_ok _ _ fl fl sc _ _ memo memo (ks.map fun k => RawExpr.unop .not (.name (nm k)))
+        (ih fun k' mem => held k' (List.mem_cons_of_mem _ mem))]
+      rfl
+    · rw [run_bind_ok _ _ fl fl sc _ _ memo memo (nm k)
+        (flag_reuse k fl (nm k) sc locals counter memo (held k (List.mem_cons_self ..)))]
+      rfl
+
+/-- The actual multi-kind conditioned guard `!f₁ && … && !fₙ && c`, for kinds whose
+    flags are all held: no allocation, no state change. -/
+theorem notAny_reuse [FreshNames] (ks : List Abrupt) (fl : LoopFlags) (nm : Abrupt → String)
+    (held : ∀ k ∈ ks, selected k fl = some (nm k)) (c : RawExpr)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((notAny ks (some c)).run fl).run sc).run (locals, counter)).run memo =
+      .ok (((RawExpr.andAll (ks.map fun k => RawExpr.unop .not (.name (nm k))) c, fl),
+        (locals, counter)), memo) := by
+  unfold notAny
+  rw [run_bind_ok _ _ fl fl sc _ _ memo memo _ (guards_reuse ks fl nm held sc locals counter memo)]
+  rfl
+
+/-- Loop exit, for an outermost `while`/`for` (no update list) whose body may `break`
+    (flag `x`) and `return` (flag `z`), with no `cnt` flag: both flags are declared false
+    after `init`, the condition is `!x && !z && c`, then `if (z) return;`; the caller's
+    flags come back whole. -/
+theorem loop_exit_break_return_outermost [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init : List RawStmt) (bodyCall : LowerM (List RawStmt × List Abrupt)) (outer : LoopFlags)
+    (outermost : outer.inLoop = false)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (body : List RawStmt) (x z : String) (i : Bool) (st : ECtx × Nat) (memo' : CallMemo)
+    (runs : (((bodyCall.run (entry outer)).run sc).run (locals, counter)).run memo =
+      .ok ((((body, [Abrupt.brk, Abrupt.ret]), { brk := some x, ret := some z, inLoop := i }), st),
+        memo')) :
+    ((((LowerKernel.loopFinish spec c init [] false bodyCall).run outer).run sc).run
+      (locals, counter)).run memo =
+      .ok ((((RawStmt.block (init ++ [RawStmt.declBool x false, RawStmt.declBool z false,
+          RawStmt.loop (exitSpec spec [x, z] true)
+            (.binop .and (.unop .not (.name x)) (.binop .and (.unop .not (.name z)) c)) body,
+          RawStmt.ite (.name z) [.ret none] []]), ([] : List Abrupt)),
+        outer), st), memo') := by
+  unfold LowerKernel.loopFinish
+  rw [run_bind_ok _ _ outer outer sc _ _ memo memo outer rfl,
+    run_bind_ok _ _ outer (entry outer) sc _ _ memo memo PUnit.unit rfl,
+    run_bind_ok _ _ _ _ sc _ _ memo _ _ runs]
+  have guard := notAny_reuse [.brk, .ret] { brk := some x, ret := some z, inLoop := i }
+    (fun k => match k with | .brk => x | .cnt => "" | .ret => z)
+    (by intro k mem; cases k <;> simp_all [selected]) c sc st.1 st.2 memo'
+  rcases spec with ⟨⟩
+  rcases outer with ⟨ob, oc, orr, oi⟩
+  cases outermost
+  simp [exitSpec]
+  simp only [guard]
+  rfl
+
 /-- An outermost loop's body starts with no flag at all; a nested one keeps only
     the enclosing `ret` flag. -/
 theorem entry_flags (outer : LoopFlags) :
