@@ -1,7 +1,7 @@
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Recursive
 
 /-! Kernel-checked refusal controls for the public recursive trace bridge.
-An empty function-value call fails before the opaque calldata checker or frame callback.
+An empty function-value call fails before the calldata checker or frame callback.
 These controls establish no recursive Coverage or runtime/cache refinement.
 -/
 namespace Solidity.Examples.Lowering.Sim.AssociationV2.Recursive
@@ -196,5 +196,41 @@ example (hk : Solidity.Goals.elabKernelTotal) (outer sc : ElabScope)
       .ok (((recursiveFrameThunk (elabRec modifiedC ()).elabStmtsP input,
         ⟨[], ([], 7), {}, ⟨[], Prog.nil⟩⟩), (locals, 7)), memo) :=
   empty_child_checked hk modifiedC "f" outer sc modifiedC.funs true 3 7 (locals, 11) memo
+
+/-- The production checker export retains every environment parameter. -/
+example (funs : List (String × FunDecl)) (fuel : Nat)
+    (rets : List String) (fnValues : List (String × String)) :
+    calldataCheck funs fuel [] rets [] fnValues = .ok () :=
+  calldataCheck_empty_body funs fuel rets fnValues
+
+/-- The modifier's leading return is detected by the production traversal. -/
+example : RawStmt.hasReturn (.ret none) = true := RawStmt.hasReturn_ret_none
+
+/- Executable refusal control: no read-only names does not bypass the earlier
+slice refusal. This is a finite observation, not a general refusal theorem. -/
+#guard match calldataCheck [] 8 [] []
+    [.ret (some (.call sliceRefusedName []))] with
+  | .error err => err == "a calldata slice"
+  | .ok _ => false
+
+/- Finite checker controls distinguish fuel exhaustion from a checked child
+write. They do not prove caller reachability or general algorithm equivalence. -/
+private def memoryCallee : FunDecl :=
+  { params := [("p", .ref (.array (.prim .uint)))],
+    paramLocs := [("p", .memory)], body := [] }
+private def memoryCall : List RawStmt := [.call (.name "readOnly") [.name "xs"]]
+private def memoryRefusal : String :=
+  "readOnly: calldata passed to a `memory` parameter it writes: solc copies it, " ++
+    "the model would share it"
+
+#guard match calldataCheck [("readOnly", memoryCallee)] 0 ["xs"] [] memoryCall with
+  | .error err => err == memoryRefusal
+  | .ok _ => false
+#guard (calldataCheck [("readOnly", memoryCallee)] 1 ["xs"] [] memoryCall).isOk
+#guard match calldataCheck [("readOnly", { memoryCallee with
+    body := [.assign (.index (.name "p") (.num 0)) (.num 1)] })]
+    1 ["xs"] [] memoryCall with
+  | .error err => err == memoryRefusal
+  | .ok _ => false
 
 end Solidity.Examples.Lowering.Sim.AssociationV2.Recursive
