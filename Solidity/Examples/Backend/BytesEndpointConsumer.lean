@@ -194,7 +194,8 @@ theorem entry_control … (entry : Entry r L frame height base σ m s) :
 ```
 
 so that `height` and `frame` passed to the producer are the ones the entry
-state realizes (frame at least `b + r.requiredFrame`, as `Input` already asks). -/
+state realizes. `Input` bounds `frame` by `b +` the frame need for the memory
+variants but not for `.core`; the entry must state which `frame` it uses. -/
 
 /-! **M3 (exit-observation): source result to byte observation.** Master has
 `ByteObservation` and the lossless `SourceIntrinsic`, but no relation between
