@@ -786,4 +786,33 @@ example {E Γ} (G : Source.Glob E) (F : Source.Fr) (n : Nat) (m : Mode)
     pay G F (n + 1) m a v p known = Source.EM.halt failure := by
   rw [pay_children G F n m a v p known _ _ ha rfl]
   rfl
+/-- Helper conversion preserves every full annotated expression query, even inside a wrapped child. -/
+example (path : List Nat) :
+    (builtinArgs.convert (List.replicate 3 (.int Source.IntTy.u256)) (by rfl)).at path = builtinArgs.at path :=
+  Decode.AnnotatedExpr.Args.convert_at _ _ _ _
+/-- The rational expression remains rational at its occurrence; conversion happens only in the helper. -/
+example {E Γ} (m : Mode) :
+    (Decode.AnnotatedExpr.ConvArgs.cons (τ := .int Source.IntTy.u256)
+      (⟨.const (Source.Q.ofInt 1), m⟩ : Expr E Γ (.rational (Source.Q.ofInt 1)))
+      (by rfl) .nil).at [0] = some ⟨_, ⟨.const (Source.Q.ofInt 1), m⟩⟩ :=
+  Decode.AnnotatedExpr.ConvArgs.cons_head _ _ _
+/-- The actual helper returns converted values, including the independently wrapping child. -/
+example (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (builtinArgs.convert (List.replicate 3 (.int Source.IntTy.u256)) (by rfl)).eval G F 6 none true =
+      pure (.cons (Source.intWrap Source.IntTy.u256 0) (.cons (Source.intWrap Source.IntTy.u256 1)
+        (.cons (Source.intWrap Source.IntTy.u256 3) .nil))) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩; cases pipeline <;> rfl
+/-- Converting one rational child keeps the actual conversion and getV before the tail. -/
+example {E Γ} (G : Source.Glob E) (F : Source.Fr) (m : Mode) :
+    (Decode.AnnotatedExpr.ConvArgs.cons (τ := .int Source.IntTy.u256)
+      (⟨.const (Source.Q.ofInt 1), m⟩ : Expr E Γ (.rational (Source.Q.ofInt 1))) (by rfl) .nil).eval
+      G F 2 none true = pure (.cons (Source.intWrap Source.IntTy.u256 1) .nil) := by
+  rw [Decode.AnnotatedExpr.ConvArgs.eval_cons]
+  rfl
+/-- Empty converted helpers still time out at zero; inherited agreement adds no fuel. -/
+example {E Γ} (G : Source.Glob E) (F : Source.Fr) (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (Decode.AnnotatedExpr.ConvArgs.mk (Source.RConvArgs.nil : Source.RConvArgs E Γ [])
+      (fun _ => F.checked)).eval G F 0 p known = Source.EM.halt .timeout := by
+  rw [Decode.AnnotatedExpr.ConvArgs.eval_inherit]
+  rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

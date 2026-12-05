@@ -152,6 +152,60 @@ theorem Term.convert_occurrence {Γ σs ps τ} (args : RArgs E Γ σs)
           | zero => exact Term.convert_occurrence rest _ path e
           | succ i => rfl
 termination_by structural args
+/-- Converted arguments keep helper conversions separate from their expression children. -/
+structure ConvArgs (E : Source.Env) (Γ : Source.RCtx) (τs : List Source.STy) where
+  term : RConvArgs E Γ τs
+  mode : Mode
+def ConvArgs.nil {Γ} : ConvArgs E Γ [] := ⟨.nil, fun _ => true⟩
+def ConvArgs.cons {Γ σ τ τs} (a : Expr E Γ σ)
+    (implicit : σ.implicit E.isBase E.mapFree τ = true) (rest : ConvArgs E Γ τs) : ConvArgs E Γ (τ :: τs) :=
+  ⟨.cons a.term implicit rest.term, Mode.node false (fun i => if i = 0 then a.mode else rest.mode)⟩
+def ConvArgs.at {Γ τs} (args : ConvArgs E Γ τs) (path : List Nat) : Option (Σ τ, Expr E Γ τ) := do
+  match ← (Term.convArgs args.term).at path with
+  | .expr e => some ⟨_, ⟨e, args.mode.at path⟩⟩
+  | _ => none
+theorem ConvArgs.cons_head {Γ σ τ τs} (a : Expr E Γ σ)
+    (implicit : σ.implicit E.isBase E.mapFree τ = true) (rest : ConvArgs E Γ τs) :
+    (ConvArgs.cons a implicit rest).at [0] = some ⟨σ, a⟩ := rfl
+/-- Actual list conversion preserves the complete mode, including every expression suffix. -/
+def Args.convert {Γ σs} (args : Args E Γ σs) (ps : List STy)
+    (fit : argsFit E.isBase E.mapFree σs ps = true) : ConvArgs E Γ ps :=
+  ⟨args.term.convert ps fit, args.mode⟩
+theorem Args.convert_at {Γ σs} (args : Args E Γ σs) (ps : List STy)
+    (fit : argsFit E.isBase E.mapFree σs ps = true) (path : List Nat) :
+    (args.convert ps fit).at path = args.at path := by
+  have occurrence := fun {τ} (e : RExpr E Γ τ) => Term.convert_occurrence args.term fit path e
+  unfold ConvArgs.at Args.at Args.convert
+  cases hc : (Term.convArgs (args.term.convert ps fit)).at path with
+  | none =>
+    cases ha : (Term.args args.term).at path with
+    | none => rfl
+    | some t =>
+      cases t <;> simp_all
+      exact occurrence _ rfl HEq.rfl
+  | some t =>
+    cases t with
+    | expr e =>
+      have ha := (occurrence e).mp hc
+      simp [ha]
+    | args es =>
+      cases ha : (Term.args args.term).at path with
+      | none => rfl
+      | some t =>
+        cases t <;> simp_all
+        exact occurrence _ rfl HEq.rfl
+    | convArgs es =>
+      cases ha : (Term.args args.term).at path with
+      | none => rfl
+      | some t =>
+        cases t <;> simp_all
+        exact occurrence _ rfl HEq.rfl
+    | lval l =>
+      cases ha : (Term.args args.term).at path with
+      | none => rfl
+      | some t =>
+        cases t <;> simp_all
+        exact occurrence _ rfl HEq.rfl
 /-- Builtins embed the actual argument container, not a flat list of raw child paths. -/
 def Expr.builtin {Γ σs τ} (checked : Bool) (b : Builtin) (args : Args E Γ σs)
     (h : b.callTy E.isBase E.mapFree σs = some τ) : Expr E Γ τ :=
@@ -466,6 +520,20 @@ theorem Args.eval_inherit {Γ τs} (G : Glob E) (F : Fr) (n : Nat) (args : RArgs
   cases reverse
   · exact (agreement n).args G F args p known
   · exact (agreement n).rev G F args p known
+/-- Converted argument evaluation uses the original helper frame and horizon. -/
+def ConvArgs.eval {Γ τs} (args : ConvArgs E Γ τs) (G : Glob E) (F : Fr) (n : Nat)
+    (p : FailureExecution.RuntimePlan) (known : Bool) : EM E Γ (Vals E.layout τs) :=
+  evalConvArgs G F n args.mode args.term p known
+theorem ConvArgs.eval_cons {Γ σ τ τs} (G : Glob E) (F : Fr) (n : Nat) (a : Expr E Γ σ)
+    (implicit : σ.implicit E.isBase E.mapFree τ = true) (rest : ConvArgs E Γ τs)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (ConvArgs.cons a implicit rest).eval G F (n + 1) p known = (do
+      let v ← getV (← convRV F n τ (← a.eval G F n p known))
+      pure (.cons v (← rest.eval G F n p known))) := rfl
+theorem ConvArgs.eval_inherit {Γ τs} (G : Glob E) (F : Fr) (n : Nat) (args : RConvArgs E Γ τs)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (ConvArgs.mk args (fun _ => F.checked)).eval G F n p known =
+      Source.evalConvArgs G F n args p known := (agreement n).convArgs G F args p known
 /-- Preserve the builtin's own extra fuel layer, conversion/refusal behavior and pipeline order. -/
 theorem Expr.eval_builtin {Γ σs τ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
     (b : Builtin) (args : Args E Γ σs) (h : b.callTy E.isBase E.mapFree σs = some τ)
