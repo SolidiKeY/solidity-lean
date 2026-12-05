@@ -1392,15 +1392,17 @@ private theorem execute_eq : execute = digest := by
       cases hl : EncodingV2.labelBytes lab with
       | none =>
         cases hb : EncodingV2.treeBytes tree <;>
-          simp [execute, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc, countSpec,
+          simp only [execute, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc, countSpec,
             hd, hl, hb, headerLength, EncodingV2.encode, EncodingV2.treeBytes,
-            EncodingV2.forestBytes, Except.map, bind, Except.bind, Pure.pure, Except.pure] <;> rfl
+            EncodingV2.forestBytes, Except.map, bind, Except.bind, Pure.pure, Except.pure,
+            Option.map, Option.bind] <;> rfl
       | some header =>
         cases hb : EncodingV2.treeBytes tree with
         | none =>
-          simp [execute, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc, countSpec,
+          simp only [execute, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc, countSpec,
             hd, hl, hb, EncodingV2.encode, EncodingV2.treeBytes,
-            EncodingV2.forestBytes, Except.map, bind, Except.bind, Pure.pure, Except.pure] <;> rfl
+            EncodingV2.forestBytes, Except.map, bind, Except.bind, Pure.pure, Except.pure,
+            Option.map, Option.bind] <;> rfl
         | some body =>
           let s := ((count env fuel task).run {}).2
           let push := Solidity.Hashes.ShaStream.push
