@@ -191,4 +191,22 @@ example (spec : RawLoopSpec) (c : RawExpr) (s : RawStmt) (fl : LoopFlags)
   cases outside
   rfl
 
+/-- `while (c) { break; }` at the outermost level, from caller counter 3: the body's
+    break allocates `brk3`, which is declared before the loop and guards its condition;
+    the caller's flags come back. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] false (lowerStmt none .brk >>= fun (s, ab) =>
+      pure ([s], ab))).run {}).run sc).run (locals, 3)).run memo =
+      .ok ((((RawStmt.block [RawStmt.declBool "brk3" false,
+          RawStmt.loop (exitSpec spec ["brk3"] true)
+            (.binop .and (.unop .not (.name "brk3")) c) [RawStmt.setBool "brk3" true]], []),
+        ({} : LoopFlags)), (locals, 4)), memo) := by
+  rw [loop_exit_break spec c [] _ {} sc locals 3 memo [RawStmt.setBool "brk3" true] "brk3" none true
+    (locals, 4) memo]
+  · rfl
+  · rw [run_bind_ok _ _ _ _ sc _ _ memo memo (RawStmt.setBool "brk3" true, [Abrupt.brk])]
+    · rfl
+    · rw [brk_site none _ rfl, flag_fresh .brk _ sc locals 3 memo rfl]
+      rfl
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
