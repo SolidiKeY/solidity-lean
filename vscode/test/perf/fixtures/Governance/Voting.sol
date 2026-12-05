@@ -40,3 +40,9 @@ contract Voting {
   // Preparatory editor call; forwards to the retained local callable.
   function editorPerfVote(uint256 proposal) public { vote(proposal); }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract VotingEditorLiterals is Voting {
+  constructor(uint256 count) Voting(count) {}
+  function voteForFirstProposalForEditor() external { vote(0); }
+}
