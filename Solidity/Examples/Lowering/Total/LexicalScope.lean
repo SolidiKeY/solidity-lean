@@ -193,15 +193,42 @@ theorem empty_else_retained :
       some (.ifStmt test oldStmt .none) :=
   Decode.LexicalScope.empty_else_choice .body (.name "outside") [oldRaw] test oldItems rfl rfl
 
-/-- The general typing law scopes a declaration body of an actually typed loop: the
-guard's own derivation is reused and the loop still exposes only the outer locals. -/
-theorem while_declaration_typed :
+private theorem bodyDecl {k : SCtx} {L L' : List (String × STy)}
+    (d : StmtD C L (braced (k := k)) L') : ∃ L₂, Nonempty (StmtD C L (decl (k := k)) L₂) := by
+  cases d with
+  | block db => cases db with | stmt dd _ => exact ⟨_, ⟨dd⟩⟩
+
+open Decode.LexicalScope in
+/-- The general typing laws rebuild every control form over a declaration body from the
+guard, initializer and update derivations of actually inferred programs. -/
+theorem control_declarations_typed :
+    Nonempty (StmtD C outer (.whileStmt test (enclose decl) : Syn (.stmt .body)) outer) ∧
+    Nonempty (StmtD C outer (.doWhile (enclose decl) test : Syn (.stmt .body)) outer) ∧
+    Nonempty (StmtD C outer (.ifStmt test (enclose decl) .none : Syn (.stmt .body)) outer) ∧
     Nonempty (StmtD C outer
-      (.whileStmt test (Decode.LexicalScope.enclose decl) : Syn (.stmt .body)) outer) := by
-  obtain ⟨d, _⟩ : ∃ d, StmtD.inferN 1 C outer (decl (k := ⟨true, false⟩)) = some d := ⟨_, rfl⟩
-  obtain ⟨⟨_, o⟩, _⟩ : ∃ d, StmtD.infer C outer oldStmt = some d := ⟨_, rfl⟩
-  cases o with
-  | whileLoop dc _ _ => exact ⟨Decode.LexicalScope.whileDerivation dc d.2⟩
+      (.ifStmt test (enclose decl) (.some (enclose decl)) : Syn (.stmt .body)) outer) ∧
+    Nonempty (StmtD C outer
+      (.forStmt .none .none .none (enclose decl) : Syn (.stmt .body)) outer) ∧
+    Nonempty (StmtD C outer
+      (.forStmt init guard post (enclose decl) : Syn (.stmt .body)) outer) := by
+  obtain ⟨⟨_, w⟩, _⟩ : ∃ d, StmtD.infer C outer
+    (.whileStmt test braced : Syn (.stmt .body)) = some d := ⟨_, rfl⟩
+  obtain ⟨⟨_, f⟩, _⟩ : ∃ d, StmtD.infer C outer
+    (.forStmt .none .none .none braced : Syn (.stmt .body)) = some d := ⟨_, rfl⟩
+  obtain ⟨⟨_, g⟩, _⟩ : ∃ d, StmtD.infer C outer
+    (.forStmt init guard post braced : Syn (.stmt .body)) = some d := ⟨_, rfl⟩
+  obtain ⟨⟨_, i⟩, _⟩ : ∃ d, StmtD.infer C outer
+    (.ifStmt test braced .none : Syn (.stmt .body)) = some d := ⟨_, rfl⟩
+  cases w with | whileLoop dc _ ds =>
+  cases f with | forLoop fc fp _ fs =>
+  cases g with | forInit gi gc gp _ gs =>
+  cases i with | ifThen _ _ is =>
+  obtain ⟨_, ⟨dd⟩⟩ := bodyDecl ds
+  obtain ⟨_, ⟨fd⟩⟩ := bodyDecl fs
+  obtain ⟨_, ⟨gd⟩⟩ := bodyDecl gs
+  obtain ⟨_, ⟨id⟩⟩ := bodyDecl is
+  exact ⟨⟨whileDerivation dc dd⟩, ⟨doWhileDerivation dd dc⟩, ⟨ifThenDerivation dc id⟩,
+    ⟨ifElseDerivation dc id id⟩, ⟨forLoopDerivation fc fp fd⟩, ⟨forInitDerivation gi gc gp gd⟩⟩
 
 /-- The enclosed declaration's derivation ends in the outer locals, not in its own. -/
 theorem declaration_scope_locals : ∃ d : StmtInferred C outer (decl (k := .body)),
@@ -211,19 +238,21 @@ theorem declaration_scope_locals : ∃ d : StmtInferred C outer (decl (k := .bod
   cases hd
   rfl
 
-/-- A tuple declaration body is scoped by the same guard as a single declaration. -/
-theorem tuple_declaration_scoped (h : Nat) (d : Syn .varDecl) (ds : Syn (.list (.opt .varDecl)))
-    (e : Syn .expr) :
-    Decode.LexicalScope.enclose (k := .body) (.simpleStmt (.declTuple h d ds e)) =
-      .blockStmt (.block (.cons (.stmtItem (.simpleStmt (.declTuple h d ds e))) .nil)) := rfl
-
-/-- A second pass over the nested repaired program adds no further block. -/
-theorem nested_idempotent (b : Syn (.list (.item .body)))
+/-- A second pass over the nested repaired program adds no further block, and the
+program meets the scope guard at every depth. -/
+theorem nested_idempotent_guarded (b : Syn (.list (.item .body)))
     (h : Decode.LexicalScope.spellItems .body rawNested = some b) :
-    Decode.LexicalScope.items b = b := by
+    Decode.LexicalScope.items b = b ∧ Decode.LexicalScope.guarded b = true := by
   simp only [Decode.LexicalScope.spellItems, Option.map_eq_some_iff] at h
   obtain ⟨a, _, rfl⟩ := h
-  exact Decode.LexicalScope.items_idem a
+  exact ⟨Decode.LexicalScope.items_idem a, Decode.LexicalScope.items_guarded a⟩
+
+/-- The statement-level laws on a `for` whose `do`-`while` body declares. -/
+theorem for_do_idempotent_guarded :
+    let s : Syn (.stmt .body) := .forStmt init guard post (.doWhile decl test)
+    Decode.LexicalScope.stmt (Decode.LexicalScope.stmt s) = Decode.LexicalScope.stmt s ∧
+    Decode.LexicalScope.guarded (Decode.LexicalScope.stmt s) = true :=
+  ⟨Decode.LexicalScope.stmt_idem _, Decode.LexicalScope.stmt_guarded _⟩
 
 /-- The frozen spelling of the nested program violates the global scope guard; the
 repaired spelling satisfies it at every depth. -/
