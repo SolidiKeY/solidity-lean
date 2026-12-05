@@ -12,6 +12,9 @@ The logical list operations and explicit safe compiled array operations agree
 on the entire representation, for every body comparator (including collisions).
 The array entrypoints are `lookupImpl`, `insertImpl`, `findImpl` and `addImpl`;
 there is no compiler override. A future versioned consumer chooses them explicitly.
+Unlike v1, `Body` is fixed per memo. A consumer spanning indexed program types
+must retain the indices and body in a dependent package; choosing and comparing
+that package remains part of parent integration. This is not a drop-in API.
 
 No existing quoter uses this representation yet. Body-comparison soundness,
 `Lean.Expr` comparison versus expression equality, cache validity for each
@@ -64,7 +67,7 @@ theorem lookup_eq_lookupImpl (sameBody : Body → Body → Bool) (body : Body)
 def insertImpl (entry : Entry Body) (q : QMemoV2 Body) : QMemoV2 Body :=
   ⟨q.entries.push entry⟩
 
-/-- Logical insertion appends, exactly as v1 does. -/
+/-- Logical insertion appends, matching v1's compiled insertion order. -/
 def insert (entry : Entry Body) (q : QMemoV2 Body) : QMemoV2 Body :=
   ⟨(q.model ++ [entry]).toArray⟩
 
