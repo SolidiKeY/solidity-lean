@@ -8,6 +8,7 @@ import Solidity.AuditData.RegenerationSound
 import Solidity.Automation.H28.Chain
 import Solidity.Automation.H28.Context
 import Solidity.Automation.H28.Prove
+import Solidity.Automation.LeafReflection
 import Solidity.Automation.Summary.Run
 import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryCache
@@ -1143,6 +1144,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.ObservationPrefix
 import Solidity.Backend.Passes.Bytes.FullMachine.ObservationTotal
 import Solidity.Backend.Passes.Bytes.FullMachine.OperandFailure
 import Solidity.Backend.Passes.Bytes.FullMachine.Overlap
+import Solidity.Backend.Passes.Bytes.FullMachine.PackedStorage
 import Solidity.Backend.Passes.Bytes.FullMachine.PacketTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.PhysicalFit
 import Solidity.Backend.Passes.Bytes.FullMachine.Producer
@@ -2250,12 +2252,14 @@ import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.KnotLaws.Names
 import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
+import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
 import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Correctness.Elab.KnotStable.StmtReceiverPushConditional
+import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Final
 import Solidity.Correctness.Elab.KnotV2
 import Solidity.Correctness.Elab.PowerBody
 import Solidity.Correctness.Elab.StmtClosureCongruence
@@ -2418,6 +2422,8 @@ import Solidity.Correctness.Lowering.Total.EnumDecode
 import Solidity.Correctness.Lowering.Total.EnumUseDecode
 import Solidity.Correctness.Lowering.Total.ExecutionObservation
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.EmptyCallerInitial
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.LegacySplice
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Correctness.Lowering.Total.FunctionTypeDecode
@@ -2436,6 +2442,8 @@ import Solidity.Correctness.Lowering.Total.ObservationRefinement
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.AbruptDo
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.ReturnUpdate
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Correctness.Lowering.Total.PrefixProjection
