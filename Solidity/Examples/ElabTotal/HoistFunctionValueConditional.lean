@@ -44,11 +44,13 @@ advanced counter, and its context, counter and memo survive the cut. -/
 #guard error? (below 0 (.hoist (.call callValueName [.name "f"])) {funs := []} typed {}) == some ""
 /- A declared head redirects to the ordinary call entry, keeping its state. -/
 #guard match below 1 (.hoist (.call callValueName [.name "g", .num 1])) {funs := [("g", g)]} typed {} with
-  | .ok ((([], .name "redirected"), (_, 8)), _) => true
+  | .ok ((([], .name "redirected"), (Γ, 8)), memo) => Γ.length == 1 && memo.starts.isEmpty
   | _ => false
 /- The refusals reach no callback: exact errors survive an empty cut. -/
 #guard error? (below 0 (.hoist (.call callValueName [])) {funs := []} typed {}) ==
   error? (knotF C0 full (.hoist (.call callValueName [])) {funs := []} typed {})
+#guard error? (below 0 (.hoist (.call callValueName [.num 7])) {funs := []} typed {}) ==
+  error? (knotF C0 full (.hoist (.call callValueName [.num 7])) {funs := []} typed {})
 #guard (error? (below 0 (.hoist (.call callValueName [.num 7])) {funs := []} typed {})).any (· != "")
 
 variable {α : Type} [WellFoundedRelation α] [DecidableRel (WellFoundedRelation.rel (α := α))]
