@@ -40,4 +40,211 @@ theorem trace_error_success_agree {C : Contract} {k : DecodeKnot C}
             G other v sc next nextMemo)
       simpa only [← hp, returned, bind, Except.bind] using hg
   | reader f inner ih => exact ih
+
+/-- Additive trace interface: retain every v1 witness and additionally record
+caught refusals. An error handler starts in the original reader, state and memo. -/
+inductive DecodeTraceV2 (C : Contract) (k : DecodeKnot C) :
+    {β : Type} → (DecodeKnot C → ElabM β) →
+    ElabScope → (ECtx × Nat) → CallMemo → List DecodeSite → Prop
+  | ofV1 {β F sc st memo sites} (trace : @DecodeTrace C k β F sc st memo sites) :
+      DecodeTraceV2 C k F sc st memo sites
+  | bindError {β γ} {F : DecodeKnot C → ElabM β}
+      {G : DecodeKnot C → β → ElabM γ} {sc st memo es err}
+      (prior : DecodeTraceV2 C k F sc st memo es)
+      (failed : F k sc st memo = .error err) :
+      DecodeTraceV2 C k (fun K => F K >>= G K) sc st memo es
+  | bindOk {β γ} {F : DecodeKnot C → ElabM β}
+      {G : DecodeKnot C → β → ElabM γ} {sc st memo es v next nextMemo fs}
+      (prior : DecodeTraceV2 C k F sc st memo es)
+      (returned : F k sc st memo = .ok ((v, next), nextMemo))
+      (suffix : DecodeTraceV2 C k (fun K => G K v) sc next nextMemo fs) :
+      DecodeTraceV2 C k (fun K => F K >>= G K) sc st memo (es ++ fs)
+  | reader {β} {F : DecodeKnot C → ElabM β} {sc st memo es}
+      (f : ElabScope → ElabScope)
+      (inner : DecodeTraceV2 C k F (f sc) st memo es) :
+      DecodeTraceV2 C k (fun K => withReader f (F K)) sc st memo es
+  | catchOk {β} {F : DecodeKnot C → ElabM β}
+      {H : DecodeKnot C → String → ElabM β} {sc st memo es out}
+      (prior : DecodeTraceV2 C k F sc st memo es)
+      (returned : F k sc st memo = .ok out) :
+      DecodeTraceV2 C k (fun K => tryCatch (F K) (H K)) sc st memo es
+  | catchError {β} {F : DecodeKnot C → ElabM β}
+      {H : DecodeKnot C → String → ElabM β} {sc st memo es err fs}
+      (prior : DecodeTraceV2 C k F sc st memo es)
+      (failed : F k sc st memo = .error err)
+      (handler : DecodeTraceV2 C k (fun K => H K err) sc st memo fs) :
+      DecodeTraceV2 C k (fun K => tryCatch (F K) (H K)) sc st memo (es ++ fs)
+
+namespace DecodeTraceV2
+/-- The extension preserves the existing reached-site cut contract, including
+full successful outputs and refused prefixes. No condition is imposed on an
+unreached handler; a reached handler contributes its sites after the failed arm. -/
+theorem cut_run {C : Contract} {k : DecodeKnot C}
+    {β : Type} {F : DecodeKnot C → ElabM β} {sc st memo sites}
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (trace : DecodeTraceV2 C k F sc st memo sites)
+    (μ : Call → ElabScope → α) (a : α)
+    (site_lt : ∀ site ∈ sites, WellFoundedRelation.rel (μ site.entry site.scope) a) :
+    F k sc st memo = F (cut μ a k) sc st memo := by
+  revert site_lt
+  induction trace with
+  | ofV1 trace => exact trace.cut_run μ a
+  | @bindError β γ F G sc st memo es err prior failed ih =>
+      intro site_lt
+      have hp := ih site_lt
+      change (do let ((v, next), nextMemo) ← F k sc st memo
+                 G k v sc next nextMemo) =
+        (do let ((v, next), nextMemo) ← F (cut μ a k) sc st memo
+            G (cut μ a k) v sc next nextMemo)
+      simp only [← hp, failed, bind, Except.bind]
+  | @bindOk β γ F G sc st memo es v next nextMemo fs prior returned suffix ihPrefix ihSuffix =>
+      intro site_lt
+      have hp := ihPrefix (fun site hs => site_lt site (List.mem_append.mpr (Or.inl hs)))
+      have hq := ihSuffix (fun site hs => site_lt site (List.mem_append.mpr (Or.inr hs)))
+      change (do let ((v, next), nextMemo) ← F k sc st memo
+                 G k v sc next nextMemo) =
+        (do let ((v, next), nextMemo) ← F (cut μ a k) sc st memo
+            G (cut μ a k) v sc next nextMemo)
+      simpa only [← hp, returned, bind, Except.bind] using hq
+  | reader f inner ih => exact ih
+  | @catchOk β F H sc st memo es out prior returned ih =>
+      intro site_lt
+      have hp := ih site_lt
+      change Except.tryCatch (F k sc st memo) (fun err => H k err sc st memo) =
+        Except.tryCatch (F (cut μ a k) sc st memo) (fun err => H (cut μ a k) err sc st memo)
+      simp only [← hp, returned, Except.tryCatch]
+  | @catchError β F H sc st memo es err fs prior failed handler ihPrior ihHandler =>
+      intro site_lt
+      have hp := ihPrior (fun site hs => site_lt site (List.mem_append.mpr (Or.inl hs)))
+      have hh := ihHandler (fun site hs => site_lt site (List.mem_append.mpr (Or.inr hs)))
+      change Except.tryCatch (F k sc st memo) (fun err => H k err sc st memo) =
+        Except.tryCatch (F (cut μ a k) sc st memo) (fun err => H (cut μ a k) err sc st memo)
+      simpa only [← hp, failed, Except.tryCatch] using hh
+
+/-- Bind construction asks for a continuation only at an actual successful
+return, preserving its value, local state and memo without approximation. -/
+theorem bind_exists {C : Contract} {k : DecodeKnot C}
+    {β γ : Type} {F : DecodeKnot C → ElabM β}
+    {G : DecodeKnot C → β → ElabM γ} {sc st memo}
+    (prior : ∃ es, DecodeTraceV2 C k F sc st memo es)
+    (suffix : ∀ v next nextMemo, F k sc st memo = .ok ((v, next), nextMemo) →
+      ∃ fs, DecodeTraceV2 C k (fun K => G K v) sc next nextMemo fs) :
+    ∃ sites, DecodeTraceV2 C k (fun K => F K >>= G K) sc st memo sites := by
+  obtain ⟨es, hp⟩ := prior
+  cases h : F k sc st memo with
+  | error err => exact ⟨es, .bindError hp h⟩
+  | ok result =>
+      rcases result with ⟨⟨v, next⟩, nextMemo⟩
+      obtain ⟨fs, hq⟩ := suffix v next nextMemo h
+      exact ⟨es ++ fs, .bindOk hp h hq⟩
+
+/-- Catch construction records the failed arm before its handler, which runs
+at the original state and memo, not at a state discarded by the exception. -/
+theorem catch_exists {C : Contract} {k : DecodeKnot C}
+    {β : Type} {F : DecodeKnot C → ElabM β}
+    {H : DecodeKnot C → String → ElabM β} {sc st memo}
+    (prior : ∃ es, DecodeTraceV2 C k F sc st memo es)
+    (handler : ∀ err, F k sc st memo = .error err →
+      ∃ fs, DecodeTraceV2 C k (fun K => H K err) sc st memo fs) :
+    ∃ sites, DecodeTraceV2 C k (fun K => tryCatch (F K) (H K)) sc st memo sites := by
+  obtain ⟨es, hp⟩ := prior
+  cases h : F k sc st memo with
+  | ok out => exact ⟨es, .catchOk hp h⟩
+  | error err =>
+      obtain ⟨fs, hh⟩ := handler err h
+      exact ⟨es ++ fs, .catchError hp h hh⟩
+end DecodeTraceV2
+
+/-- Reachability for the additive interface includes callbacks in caught
+refusals and in the handlers actually selected by those refusals. -/
+def DecodeReachedV2 {C : Contract} {β : Type} (k : DecodeKnot C)
+    (F : DecodeKnot C → ElabM β) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (site : DecodeSite) : Prop := ∃ sites, DecodeTraceV2 C k F sc st memo sites ∧ site ∈ sites
+
+namespace TraceToolsV2
+open Lean Meta Elab Tactic
+/-- Close syntactically constant stages without normalizing an entire producer. -/
+elab "trace2_constant" : tactic => do
+  let g ← getMainGoal
+  g.withContext do
+    let t ← g.getType
+    unless t.isAppOfArity ``Exists 2 do throwError "not an existence goal"
+    let body := t.getAppArgs[1]!.bindingBody!
+    unless body.isAppOfArity ``DecodeTraceV2 8 do throwError "not a v2 trace"
+    let .lam _ _ producer _ := body.getAppArgs[3]!.consumeMData |
+      throwError "not a producer lambda"
+    if producer.hasLooseBVars then throwError "producer depends on knot"
+    evalTactic (← `(tactic| exact ⟨[], .ofV1 (.constant _ _ _ _)⟩))
+end TraceToolsV2
+open TraceToolsV2
+
+/-- Reader changes are recorded at each actual callback input. -/
+theorem reader_trace_v2 {C : Contract} {k : DecodeKnot C} {β : Type}
+    {F : DecodeKnot C → ElabM β} {sc st memo} (f : ElabScope → ElabScope)
+    (inner : ∃ sites, DecodeTraceV2 C k F (f sc) st memo sites) :
+    ∃ sites, DecodeTraceV2 C k (fun K => withReader f (F K)) sc st memo sites := by
+  obtain ⟨sites, traced⟩ := inner
+  exact ⟨sites, .reader f traced⟩
+
+namespace TraceToolsV2
+open Lean Meta Elab Tactic
+/-- Apply a rule only at its visible production form, avoiding speculative
+normalization of exception handlers and dependent receiver programs. -/
+elab "trace2_step" : tactic => do
+  let g ← getMainGoal
+  g.withContext do
+    let t ← g.getType
+    unless t.isAppOfArity ``Exists 2 do throwError "not an existence goal"
+    let body := t.getAppArgs[1]!.bindingBody!
+    unless body.isAppOfArity ``DecodeTraceV2 8 do throwError "not a v2 trace"
+    let .lam _ _ producer _ := body.getAppArgs[3]!.consumeMData |
+      throwError "not a producer lambda"
+    let head := producer.consumeMData.getAppFn
+    let name := if head.isConst then head.constName!.toString else ""
+    if head.isConstOf ``Bind.bind then
+      evalTactic (← `(tactic| apply DecodeTraceV2.bind_exists))
+    else if name.endsWith "tryCatch" || name.endsWith "tryCatchThe" then
+      evalTactic (← `(tactic| apply DecodeTraceV2.catch_exists))
+    else if name.endsWith "withReader" || name.endsWith "withTheReader" then
+      evalTactic (← `(tactic| apply reader_trace_v2))
+    else if head.isBVar || name.endsWith ".elabCallRet" then
+      evalTactic (← `(tactic| exact ⟨_, .ofV1 (.call _ _ _ _)⟩))
+    else throwError "not a bind, catch, reader or callback"
+end TraceToolsV2
+
+/-- The production try-self helper records its attempted callback even when
+that callback refuses and the unchanged helper recovers with none. -/
+theorem trySelfBody_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (f : String) (Γ : NCtx) (args : List (ExtArg C Γ.ctx)) (ρ : Ctx)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).trySelfBody f (Γ := Γ) args ρ) sc st memo sites := by
+  change ∃ sites, DecodeTraceV2 C k (fun K => trySelfBodyWith C
+    (panicProducerWithCallbacks C (fun s => K (.stmt s))
+      (fun f args res w targets ctor resNew selfFrame =>
+        K (.callRet f args res w targets ctor resNew selfFrame))) f args ρ) sc st memo sites
+  unfold trySelfBodyWith
+  repeat' first
+    | trace2_constant
+    | trace2_step
+    | (intro v)
+    | (dsimp only)
+    | split
+
+/-- Receive-self callbacks use the rewritten callee reader, while caught
+refusals restore the original state and memo before the none result. -/
+theorem receiveSelfBody_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (Γ : NCtx) (v : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k (fun K => receiveSelfBodyWith C
+      (panicProducerWithCallbacks C (fun s => K (.stmt s))
+        (fun f args res w targets ctor resNew selfFrame =>
+          K (.callRet f args res w targets ctor resNew selfFrame))) (Γ := Γ) v) sc st memo sites := by
+  unfold receiveSelfBodyWith
+  repeat' first
+    | trace2_constant
+    | trace2_step
+    | (intro v)
+    | (dsimp only)
+    | split
 end Solidity.ElabAgree.StmtTraceExistence

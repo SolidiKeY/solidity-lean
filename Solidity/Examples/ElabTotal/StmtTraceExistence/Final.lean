@@ -39,5 +39,40 @@ private def finalCounter (k : DecodeKnot contract) : Option Nat :=
 #guard finalCounter refusing == some 0
 #guard finalCounter advancing == some 1
 
+/-- The additive interface constructs a production witness for the same
+helper and refusing knot whose v1 trace was refuted above. -/
+example : ∃ sites, DecodeTraceV2 contract refusing producer scope ([], 0) {} sites :=
+  trySelfBody_trace_v2 contract refusing "f" [] [] [] scope ([], 0) {}
+
+/-- A successful caught arm preserves its full returned state and memo and
+has no handler callback in its trace. -/
+example (C : Contract) (k : DecodeKnot C) (s t : RawStmt)
+    (sc : ElabScope) (st next : ECtx × Nat) (memo nextMemo : CallMemo) (P : SProg C)
+    (returned : k (.stmt s) sc st memo = .ok ((P, next), nextMemo)) :
+    DecodeTraceV2 C k (fun K => tryCatch (K (.stmt s)) (fun _ => K (.stmt t)))
+      sc st memo [⟨.stmt s, sc, st, memo⟩] :=
+  .catchOk (.ofV1 (.call _ _ _ _)) returned
+
+/-- Failure after a reader change is retained in order; the handler sees the
+original reader, local state and memo, not the failed arm's modified inputs. -/
+example (C : Contract) (k : DecodeKnot C) (s t : RawStmt)
+    (sc : ElabScope) (st mid : ECtx × Nat) (memo midMemo : CallMemo)
+    (reader : ElabScope → ElabScope) (err : String)
+    (failed : k (.stmt s) (reader sc) mid midMemo = .error err) :
+    DecodeTraceV2 C k
+      (fun K => tryCatch
+        ((fun _ _ _ => Except.ok (((), mid), midMemo) : ElabM Unit) >>=
+          fun _ => withReader reader (K (.stmt s)))
+        (fun _ => K (.stmt t))) sc st memo
+      ([⟨.stmt s, reader sc, mid, midMemo⟩] ++ [⟨.stmt t, sc, st, memo⟩]) := by
+  apply DecodeTraceV2.catchError
+  · exact .bindOk (.ofV1 (.constant _ _ _ _)) rfl
+      (.reader reader (.ofV1 (.call _ _ _ _)))
+  · exact failed
+  · exact .ofV1 (.call _ _ _ _)
+
+#print axioms DecodeTraceV2.cut_run
+#print axioms trySelfBody_trace_v2
+#print axioms receiveSelfBody_trace_v2
 #print axioms selfBody_trace_impossible
 end Solidity.Examples.ElabTotal.StmtTraceExistence.Final
