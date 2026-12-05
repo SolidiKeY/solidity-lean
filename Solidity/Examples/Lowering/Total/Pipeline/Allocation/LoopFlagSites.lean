@@ -247,4 +247,46 @@ example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (mem
     · rw [ret_site [] _ rfl, flag_fresh .ret _ sc locals 5 memo rfl]
       rfl
 
+/-- `while (c) { return; }` nested in a loop of the same function that already holds
+    `ret1` and `brk0`: the inner return reuses `ret1` (no counter advance), guards the
+    inner condition, propagates `[ret]`, and the outer flags come back unchanged. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] false (lowerStmt (some []) (.ret none) >>=
+      fun (s, ab) => pure ([s], ab))).run
+        { brk := some "brk0", ret := some "ret1", inLoop := true }).run sc).run
+        (locals, counter)).run memo =
+      .ok ((((RawStmt.loop (exitSpec spec ["ret1"] false)
+            (.binop .and (.unop .not (.name "ret1")) c)
+            [RawStmt.block [RawStmt.setBool "ret1" true]], [Abrupt.ret]),
+        { brk := some "brk0", ret := some "ret1", inLoop := true }), (locals, counter)), memo) := by
+  rw [loop_exit_return_nested spec c [] _ _ rfl sc locals counter memo
+    [RawStmt.block [RawStmt.setBool "ret1" true]] "ret1" true (locals, counter) memo]
+  · rfl
+  · rw [run_bind_ok _ _ _ _ sc _ _ memo memo
+      (RawStmt.block [RawStmt.setBool "ret1" true], [Abrupt.ret])]
+    · rfl
+    · rw [ret_site [] _ rfl, flag_reuse .ret _ "ret1" sc locals counter memo rfl]
+      rfl
+
+/-- `for (; c; i++) {}` nested in a loop holding `ret1`: the update runs unguarded
+    after the (empty) body and the outer flags come back. -/
+example (spec : RawLoopSpec) (c : RawExpr) (step : RawStmt) (sc : ElabScope) (locals : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [step] false (pure ([], []))).run
+      { ret := some "ret1", inLoop := true }).run sc).run (locals, counter)).run memo =
+      .ok ((((RawStmt.loop spec c [step], []), { ret := some "ret1", inLoop := true }),
+        (locals, counter)), memo) :=
+  loop_exit_quiet_update spec c [] [step] _ _ sc locals counter memo [] (some "ret1") true _ _ rfl
+
+/-- `do {} while (c);` at the outermost level from counter 9: `first9` is declared
+    true, cleared each iteration and or-ed into the condition. -/
+example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] true (pure ([], []))).run {}).run sc).run
+      (locals, 9)).run memo =
+      .ok ((((RawStmt.block [RawStmt.declBool "first9" true,
+          RawStmt.loop (exitSpec spec ["first9"] false) (.binop .or (.name "first9") c)
+            [RawStmt.setBool "first9" false]], []), ({} : LoopFlags)), (locals, 10)), memo) :=
+  loop_exit_do_quiet spec c [] _ {} sc locals 9 memo [] none true locals 9 memo rfl
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
