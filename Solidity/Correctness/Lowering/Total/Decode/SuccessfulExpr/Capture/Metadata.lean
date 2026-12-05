@@ -247,7 +247,7 @@ theorem scalar_conditional_head_shape (C : Contract) [FreshNames]
     cases hb : Semantics.lookupBy "#bytes" rows <;>
     cases ha : Semantics.lookupBy "#address" rows <;>
     cases he : Semantics.lookupBy "#enum" rows <;>
-    simp [hf, hb, ha, he, Id.run, pure, Bind.bind, LocalTy.shape, guard, joinBytes]
+    simp [hf, hb, ha, he, Id.run, pure, Bind.bind, guard, joinBytes]
 
 /-- Actual conditional metadata preserves the selected kind/function queries,
 while string/hash markers are absent. This is not equality of all row consumers. -/
@@ -276,7 +276,7 @@ theorem scalar_conditional_head_observation (C : Contract) [FreshNames]
     cases hb : Semantics.lookupBy "#bytes" rows <;>
       cases ha : Semantics.lookupBy "#address" rows <;>
       cases he : Semantics.lookupBy "#enum" rows <;>
-      simp [rowObservation, hf, hb, ha, he, Semantics.lookupBy, sw, sb, sa, se, show fnRow? [] "" = none from rfl]
+      simp [rowObservation, Semantics.lookupBy, sw, sb, sa, se, show fnRow? [] "" = none from rfl]
   | some sig =>
     have fm : fnRow? [("#" ++ sig, 0)] "" = some sig := by
       simpa using FunctionTypeRoundTrip.fnRow?_marker "" (fnRow_root_valid hf) 0 []
@@ -284,7 +284,7 @@ theorem scalar_conditional_head_observation (C : Contract) [FreshNames]
     cases hb : Semantics.lookupBy "#bytes" rows <;>
       cases ha : Semantics.lookupBy "#address" rows <;>
       cases he : Semantics.lookupBy "#enum" rows <;>
-      simp [rowObservation, hf, hb, ha, he, Semantics.lookupBy, sw, sb, sa, se,
+      simp [rowObservation, Semantics.lookupBy, sw, sb, sa, se,
         String.ext_iff] <;> exact fm
 
 /-- Canonical primitive atom rows have neither dynamic-string nor hash markers.
