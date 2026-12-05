@@ -71,6 +71,8 @@
 | `Examples/Lowering/Total/FullDomainRecursive.lean` | Controls for the recursive decoding component: doubly nested loops with a lone-declaration body (also under a block and an `unchecked` item), a frozen-success case, a recursive callee input and the kept refusals. |
 | `Correctness/Lowering/Total/IntrinsicExhaustionSites` | Exact intrinsic exhaustion producer conditions and sequence, branch, call, finite-loop, receiver, and exact catch-data propagation. |
 | `Examples/Lowering/Total/IntrinsicExhaustionSites` | Delayed loop refusal, nonterminal zero horizon, and refused-prefix checks. |
+| `Correctness/Lowering/Total/ExecutionObservation/LegacySplice.lean` | The actual segment and recursive Source runs agree on completed legacy outcomes and complete post-state at their paired horizons. At timeout the starting run in each comparison retains an ordered Source event prefix. |
+| `Examples/Lowering/Total/ExecutionObservation/LegacySplice.lean` | Two real payments produce a strict event prefix when the recursive splice times out before the second answer; nonempty typed lists retain an abrupt return and complete state. |
 | `Correctness/Lowering/Total/Main.lean` | The loop contract composed with the production and family theorems: it is interpretation faithfulness and `Residual` (unproved); `production_correct` derives the consumer from `Residual` and `FullDomain`. |
 | `Correctness/Lowering/Total/Decode.lean` | The stage-1 raw-to-Source decoder `Decode.decode`: a chosen Source spelling of the raw input, then Source inference and resolution; every other input is a gap. |
 | `Correctness/Lowering/Total/Spells.lean` | The inductive spelling relation `Spells`; the decoder is sound for it and complete if Source inference is (`InferComplete`, unproved). |
