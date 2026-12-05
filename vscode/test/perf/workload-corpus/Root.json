@@ -3,6 +3,981 @@
   "family": "Root",
   "workloads": [
     {
+      "input": "Solidity/Examples/Benchmark/Coin.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "48bc816c31d78106f666456e2c5d2d2fa2411852169bb5aeab0ce09707627daf",
+        "fixture": "fixtures/Coin.sol",
+        "fixtureSha256": "372050e21ca490640f81f7ee9cbbc67747f7fbd40a76594571d70f1334ab1cba"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Root/Coin.sol"
+        },
+        "sha256": "842d2fd3b9730d2befeb83a69d2e2d0b34fc6363ee37406f13685b728bb6ed1f"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Coin.sol"
+          },
+          "sha256": "372050e21ca490640f81f7ee9cbbc67747f7fbd40a76594571d70f1334ab1cba",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Root/Coin.sol"
+          },
+          "sha256": "842d2fd3b9730d2befeb83a69d2e2d0b34fc6363ee37406f13685b728bb6ed1f",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "CoinWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Root/Coin.sol"
+          },
+          "sha256": "842d2fd3b9730d2befeb83a69d2e2d0b34fc6363ee37406f13685b728bb6ed1f",
+          "id": 21,
+          "src": "292:89:0",
+          "nameSrc": "301:8:0",
+          "range": {
+            "start": {
+              "line": 9,
+              "character": 4
+            },
+            "end": {
+              "line": 11,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 9,
+              "character": 13
+            },
+            "end": {
+              "line": 9,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Root/Coin.sol"
+          },
+          "sha256": "842d2fd3b9730d2befeb83a69d2e2d0b34fc6363ee37406f13685b728bb6ed1f",
+          "id": 26,
+          "src": "426:11:0",
+          "nameSrc": "426:8:0",
+          "range": {
+            "start": {
+              "line": 14,
+              "character": 8
+            },
+            "end": {
+              "line": 14,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 14,
+              "character": 8
+            },
+            "end": {
+              "line": 14,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Coin",
+          "signature": "mint(address,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Root/Coin.sol"
+            },
+            "sha256": "842d2fd3b9730d2befeb83a69d2e2d0b34fc6363ee37406f13685b728bb6ed1f",
+            "id": 18,
+            "src": "343:31:0",
+            "nameSrc": "350:4:0",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 8
+              },
+              "end": {
+                "line": 10,
+                "character": 39
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 15
+              },
+              "end": {
+                "line": 10,
+                "character": 19
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Coin.sol"
+            },
+            "sha256": "372050e21ca490640f81f7ee9cbbc67747f7fbd40a76594571d70f1334ab1cba",
+            "id": 70,
+            "src": "1184:136:1",
+            "nameSrc": "1193:4:1",
+            "range": {
+              "start": {
+                "line": 29,
+                "character": 4
+              },
+              "end": {
+                "line": 32,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 29,
+                "character": 13
+              },
+              "end": {
+                "line": 29,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Root/Coin.sol"
+            },
+            "sha256": "842d2fd3b9730d2befeb83a69d2e2d0b34fc6363ee37406f13685b728bb6ed1f",
+            "id": 7,
+            "src": "310:14:0",
+            "nameSrc": "318:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 22
+              },
+              "end": {
+                "line": 9,
+                "character": 36
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 30
+              },
+              "end": {
+                "line": 9,
+                "character": 36
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/ERC20.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "d5c27797cee4fd327475e45e7890af94a566a9b849c6f237f3900ed62741c808",
+        "fixture": "fixtures/ERC20.sol",
+        "fixtureSha256": "6d4f4e73e9a1b7bddf76fa017176955277516945eb0b763c0b3ecec0ac933318"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Root/ERC20.sol"
+        },
+        "sha256": "637ccfc5997a25ee021d35e81bf90960c7742fea540273ebf65d7f7a07ee9702"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/ERC20.sol"
+          },
+          "sha256": "6d4f4e73e9a1b7bddf76fa017176955277516945eb0b763c0b3ecec0ac933318",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Root/ERC20.sol"
+          },
+          "sha256": "637ccfc5997a25ee021d35e81bf90960c7742fea540273ebf65d7f7a07ee9702",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "ERC20Workload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Root/ERC20.sol"
+          },
+          "sha256": "637ccfc5997a25ee021d35e81bf90960c7742fea540273ebf65d7f7a07ee9702",
+          "id": 21,
+          "src": "295:89:0",
+          "nameSrc": "304:8:0",
+          "range": {
+            "start": {
+              "line": 9,
+              "character": 4
+            },
+            "end": {
+              "line": 11,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 9,
+              "character": 13
+            },
+            "end": {
+              "line": 9,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Root/ERC20.sol"
+          },
+          "sha256": "637ccfc5997a25ee021d35e81bf90960c7742fea540273ebf65d7f7a07ee9702",
+          "id": 26,
+          "src": "429:11:0",
+          "nameSrc": "429:8:0",
+          "range": {
+            "start": {
+              "line": 14,
+              "character": 8
+            },
+            "end": {
+              "line": 14,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 14,
+              "character": 8
+            },
+            "end": {
+              "line": 14,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "ERC20",
+          "signature": "mint(address,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Root/ERC20.sol"
+            },
+            "sha256": "637ccfc5997a25ee021d35e81bf90960c7742fea540273ebf65d7f7a07ee9702",
+            "id": 18,
+            "src": "346:31:0",
+            "nameSrc": "353:4:0",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 8
+              },
+              "end": {
+                "line": 10,
+                "character": 39
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 15
+              },
+              "end": {
+                "line": 10,
+                "character": 19
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/ERC20.sol"
+            },
+            "sha256": "6d4f4e73e9a1b7bddf76fa017176955277516945eb0b763c0b3ecec0ac933318",
+            "id": 259,
+            "src": "3734:85:1",
+            "nameSrc": "3743:4:1",
+            "range": {
+              "start": {
+                "line": 85,
+                "character": 4
+              },
+              "end": {
+                "line": 87,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 85,
+                "character": 13
+              },
+              "end": {
+                "line": 85,
+                "character": 17
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Root/ERC20.sol"
+            },
+            "sha256": "637ccfc5997a25ee021d35e81bf90960c7742fea540273ebf65d7f7a07ee9702",
+            "id": 7,
+            "src": "313:14:0",
+            "nameSrc": "321:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 22
+              },
+              "end": {
+                "line": 9,
+                "character": 36
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 30
+              },
+              "end": {
+                "line": 9,
+                "character": 36
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/EtherWallet.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "21e73b5a3c7f10301c69ae62eb43e97f15a640f944efc62a7aa0771afd28a803",
+        "fixture": "fixtures/EtherWallet.sol",
+        "fixtureSha256": "9c7ec49fed9f6f2ecb4aab221200dff797d87c78b78982075f9d21ad6171b6bd"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Root/EtherWallet.sol"
+        },
+        "sha256": "4ae80bd95e653cccab5394d8d738f5c4cf8f1e9b2a32fcb6f89b93fbc80573bf"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/EtherWallet.sol"
+          },
+          "sha256": "9c7ec49fed9f6f2ecb4aab221200dff797d87c78b78982075f9d21ad6171b6bd",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Root/EtherWallet.sol"
+          },
+          "sha256": "4ae80bd95e653cccab5394d8d738f5c4cf8f1e9b2a32fcb6f89b93fbc80573bf",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "EtherWalletWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Root/EtherWallet.sol"
+          },
+          "sha256": "4ae80bd95e653cccab5394d8d738f5c4cf8f1e9b2a32fcb6f89b93fbc80573bf",
+          "id": 17,
+          "src": "313:81:0",
+          "nameSrc": "322:8:0",
+          "range": {
+            "start": {
+              "line": 9,
+              "character": 4
+            },
+            "end": {
+              "line": 11,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 9,
+              "character": 13
+            },
+            "end": {
+              "line": 9,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Root/EtherWallet.sol"
+          },
+          "sha256": "4ae80bd95e653cccab5394d8d738f5c4cf8f1e9b2a32fcb6f89b93fbc80573bf",
+          "id": 22,
+          "src": "439:11:0",
+          "nameSrc": "439:8:0",
+          "range": {
+            "start": {
+              "line": 14,
+              "character": 8
+            },
+            "end": {
+              "line": 14,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 14,
+              "character": 8
+            },
+            "end": {
+              "line": 14,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "EtherWallet",
+          "signature": "withdraw(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Root/EtherWallet.sol"
+            },
+            "sha256": "4ae80bd95e653cccab5394d8d738f5c4cf8f1e9b2a32fcb6f89b93fbc80573bf",
+            "id": 14,
+            "src": "364:23:0",
+            "nameSrc": "371:8:0",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 8
+              },
+              "end": {
+                "line": 10,
+                "character": 31
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 15
+              },
+              "end": {
+                "line": 10,
+                "character": 23
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/EtherWallet.sol"
+            },
+            "sha256": "9c7ec49fed9f6f2ecb4aab221200dff797d87c78b78982075f9d21ad6171b6bd",
+            "id": 70,
+            "src": "752:136:1",
+            "nameSrc": "761:8:1",
+            "range": {
+              "start": {
+                "line": 19,
+                "character": 4
+              },
+              "end": {
+                "line": 22,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 19,
+                "character": 13
+              },
+              "end": {
+                "line": 19,
+                "character": 21
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Root/EtherWallet.sol"
+            },
+            "sha256": "4ae80bd95e653cccab5394d8d738f5c4cf8f1e9b2a32fcb6f89b93fbc80573bf",
+            "id": 7,
+            "src": "331:14:0",
+            "nameSrc": "339:6:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 22
+              },
+              "end": {
+                "line": 9,
+                "character": 36
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 30
+              },
+              "end": {
+                "line": 9,
+                "character": 36
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Mapping.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "412d45a9e2d9eb724c1a253dbe48e38d049944bdd66fb00f6056845855d036cc",
+        "fixture": "fixtures/Mapping.sol",
+        "fixtureSha256": "50e44af9167e83a199b1911f5bd44e786367e7815d4b9f0b815243304fb008c8"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Root/Mapping.sol"
+        },
+        "sha256": "37002a62031862e2a1a7a4df2c47bb5fcae8850494df4506d289617c614ae852"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Mapping.sol"
+          },
+          "sha256": "50e44af9167e83a199b1911f5bd44e786367e7815d4b9f0b815243304fb008c8",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Root/Mapping.sol"
+          },
+          "sha256": "37002a62031862e2a1a7a4df2c47bb5fcae8850494df4506d289617c614ae852",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "MappingWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Root/Mapping.sol"
+          },
+          "sha256": "37002a62031862e2a1a7a4df2c47bb5fcae8850494df4506d289617c614ae852",
+          "id": 21,
+          "src": "301:86:0",
+          "nameSrc": "310:8:0",
+          "range": {
+            "start": {
+              "line": 9,
+              "character": 4
+            },
+            "end": {
+              "line": 11,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 9,
+              "character": 13
+            },
+            "end": {
+              "line": 9,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Root/Mapping.sol"
+          },
+          "sha256": "37002a62031862e2a1a7a4df2c47bb5fcae8850494df4506d289617c614ae852",
+          "id": 26,
+          "src": "432:11:0",
+          "nameSrc": "432:8:0",
+          "range": {
+            "start": {
+              "line": 14,
+              "character": 8
+            },
+            "end": {
+              "line": 14,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 14,
+              "character": 8
+            },
+            "end": {
+              "line": 14,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Mapping",
+          "signature": "set(address,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Root/Mapping.sol"
+            },
+            "sha256": "37002a62031862e2a1a7a4df2c47bb5fcae8850494df4506d289617c614ae852",
+            "id": 18,
+            "src": "351:29:0",
+            "nameSrc": "358:3:0",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 8
+              },
+              "end": {
+                "line": 10,
+                "character": 37
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 15
+              },
+              "end": {
+                "line": 10,
+                "character": 18
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Mapping.sol"
+            },
+            "sha256": "50e44af9167e83a199b1911f5bd44e786367e7815d4b9f0b815243304fb008c8",
+            "id": 63,
+            "src": "760:125:1",
+            "nameSrc": "769:3:1",
+            "range": {
+              "start": {
+                "line": 18,
+                "character": 4
+              },
+              "end": {
+                "line": 21,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 18,
+                "character": 13
+              },
+              "end": {
+                "line": 18,
+                "character": 16
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Root/Mapping.sol"
+            },
+            "sha256": "37002a62031862e2a1a7a4df2c47bb5fcae8850494df4506d289617c614ae852",
+            "id": 7,
+            "src": "319:13:0",
+            "nameSrc": "327:5:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 22
+              },
+              "end": {
+                "line": 9,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 30
+              },
+              "end": {
+                "line": 9,
+                "character": 35
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Purchase.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "f26224ef9c98cc11f3766c28d4985c7acb2e2c9123a4eb79c97985e53604ef3b",
+        "fixture": "fixtures/Purchase.sol",
+        "fixtureSha256": "962e67a0c3fe245a35b494e7c8c36cfa9e7c2d37256e3ce0cf6ea322ed4765ae"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Root/Purchase.sol"
+        },
+        "sha256": "40fb2f069b1c489aaf1800debd47ec0d7ff3cad5fc2b98c18b5c037ed3b7d62b"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Purchase.sol"
+          },
+          "sha256": "962e67a0c3fe245a35b494e7c8c36cfa9e7c2d37256e3ce0cf6ea322ed4765ae",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Root/Purchase.sol"
+          },
+          "sha256": "40fb2f069b1c489aaf1800debd47ec0d7ff3cad5fc2b98c18b5c037ed3b7d62b",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "PurchaseWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Root/Purchase.sol"
+          },
+          "sha256": "40fb2f069b1c489aaf1800debd47ec0d7ff3cad5fc2b98c18b5c037ed3b7d62b",
+          "id": 16,
+          "src": "304:71:0",
+          "nameSrc": "313:8:0",
+          "range": {
+            "start": {
+              "line": 9,
+              "character": 4
+            },
+            "end": {
+              "line": 11,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 9,
+              "character": 13
+            },
+            "end": {
+              "line": 9,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Root/Purchase.sol"
+          },
+          "sha256": "40fb2f069b1c489aaf1800debd47ec0d7ff3cad5fc2b98c18b5c037ed3b7d62b",
+          "id": 21,
+          "src": "420:11:0",
+          "nameSrc": "420:8:0",
+          "range": {
+            "start": {
+              "line": 14,
+              "character": 8
+            },
+            "end": {
+              "line": 14,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 14,
+              "character": 8
+            },
+            "end": {
+              "line": 14,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Purchase",
+          "signature": "abort()",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Root/Purchase.sol"
+            },
+            "sha256": "40fb2f069b1c489aaf1800debd47ec0d7ff3cad5fc2b98c18b5c037ed3b7d62b",
+            "id": 13,
+            "src": "354:14:0",
+            "nameSrc": "361:5:0",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 8
+              },
+              "end": {
+                "line": 10,
+                "character": 22
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 15
+              },
+              "end": {
+                "line": 10,
+                "character": 20
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Purchase.sol"
+            },
+            "sha256": "962e67a0c3fe245a35b494e7c8c36cfa9e7c2d37256e3ce0cf6ea322ed4765ae",
+            "id": 146,
+            "src": "2494:340:1",
+            "nameSrc": "2503:5:1",
+            "range": {
+              "start": {
+                "line": 66,
+                "character": 4
+              },
+              "end": {
+                "line": 77,
+                "character": 5
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 66,
+                "character": 13
+              },
+              "end": {
+                "line": 66,
+                "character": 18
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Root/Purchase.sol"
+            },
+            "sha256": "40fb2f069b1c489aaf1800debd47ec0d7ff3cad5fc2b98c18b5c037ed3b7d62b",
+            "id": 7,
+            "src": "322:13:0",
+            "nameSrc": "330:5:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 22
+              },
+              "end": {
+                "line": 9,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 30
+              },
+              "end": {
+                "line": 9,
+                "character": 35
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
       "input": "Solidity/Examples/Benchmark/SimpleStorage.lean",
       "baseline": {
         "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",

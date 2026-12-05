@@ -152,6 +152,60 @@ theorem Term.convert_occurrence {Γ σs ps τ} (args : RArgs E Γ σs)
           | zero => exact Term.convert_occurrence rest _ path e
           | succ i => rfl
 termination_by structural args
+/-- Converted arguments keep helper conversions separate from their expression children. -/
+structure ConvArgs (E : Source.Env) (Γ : Source.RCtx) (τs : List Source.STy) where
+  term : RConvArgs E Γ τs
+  mode : Mode
+def ConvArgs.nil {Γ} : ConvArgs E Γ [] := ⟨.nil, fun _ => true⟩
+def ConvArgs.cons {Γ σ τ τs} (a : Expr E Γ σ)
+    (implicit : σ.implicit E.isBase E.mapFree τ = true) (rest : ConvArgs E Γ τs) : ConvArgs E Γ (τ :: τs) :=
+  ⟨.cons a.term implicit rest.term, Mode.node false (fun i => if i = 0 then a.mode else rest.mode)⟩
+def ConvArgs.at {Γ τs} (args : ConvArgs E Γ τs) (path : List Nat) : Option (Σ τ, Expr E Γ τ) := do
+  match ← (Term.convArgs args.term).at path with
+  | .expr e => some ⟨_, ⟨e, args.mode.at path⟩⟩
+  | _ => none
+theorem ConvArgs.cons_head {Γ σ τ τs} (a : Expr E Γ σ)
+    (implicit : σ.implicit E.isBase E.mapFree τ = true) (rest : ConvArgs E Γ τs) :
+    (ConvArgs.cons a implicit rest).at [0] = some ⟨σ, a⟩ := rfl
+/-- Actual list conversion preserves the complete mode, including every expression suffix. -/
+def Args.convert {Γ σs} (args : Args E Γ σs) (ps : List STy)
+    (fit : argsFit E.isBase E.mapFree σs ps = true) : ConvArgs E Γ ps :=
+  ⟨args.term.convert ps fit, args.mode⟩
+theorem Args.convert_at {Γ σs} (args : Args E Γ σs) (ps : List STy)
+    (fit : argsFit E.isBase E.mapFree σs ps = true) (path : List Nat) :
+    (args.convert ps fit).at path = args.at path := by
+  have occurrence := fun {τ} (e : RExpr E Γ τ) => Term.convert_occurrence args.term fit path e
+  unfold ConvArgs.at Args.at Args.convert
+  cases hc : (Term.convArgs (args.term.convert ps fit)).at path with
+  | none =>
+    cases ha : (Term.args args.term).at path with
+    | none => rfl
+    | some t =>
+      cases t <;> simp_all
+      exact occurrence _ rfl HEq.rfl
+  | some t =>
+    cases t with
+    | expr e =>
+      have ha := (occurrence e).mp hc
+      simp [ha]
+    | args es =>
+      cases ha : (Term.args args.term).at path with
+      | none => rfl
+      | some t =>
+        cases t <;> simp_all
+        exact occurrence _ rfl HEq.rfl
+    | convArgs es =>
+      cases ha : (Term.args args.term).at path with
+      | none => rfl
+      | some t =>
+        cases t <;> simp_all
+        exact occurrence _ rfl HEq.rfl
+    | lval l =>
+      cases ha : (Term.args args.term).at path with
+      | none => rfl
+      | some t =>
+        cases t <;> simp_all
+        exact occurrence _ rfl HEq.rfl
 /-- Builtins embed the actual argument container, not a flat list of raw child paths. -/
 def Expr.builtin {Γ σs τ} (checked : Bool) (b : Builtin) (args : Args E Γ σs)
     (h : b.callTy E.isBase E.mapFree σs = some τ) : Expr E Γ τ :=
@@ -466,6 +520,20 @@ theorem Args.eval_inherit {Γ τs} (G : Glob E) (F : Fr) (n : Nat) (args : RArgs
   cases reverse
   · exact (agreement n).args G F args p known
   · exact (agreement n).rev G F args p known
+/-- Converted argument evaluation uses the original helper frame and horizon. -/
+def ConvArgs.eval {Γ τs} (args : ConvArgs E Γ τs) (G : Glob E) (F : Fr) (n : Nat)
+    (p : FailureExecution.RuntimePlan) (known : Bool) : EM E Γ (Vals E.layout τs) :=
+  evalConvArgs G F n args.mode args.term p known
+theorem ConvArgs.eval_cons {Γ σ τ τs} (G : Glob E) (F : Fr) (n : Nat) (a : Expr E Γ σ)
+    (implicit : σ.implicit E.isBase E.mapFree τ = true) (rest : ConvArgs E Γ τs)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (ConvArgs.cons a implicit rest).eval G F (n + 1) p known = (do
+      let v ← getV (← convRV F n τ (← a.eval G F n p known))
+      pure (.cons v (← rest.eval G F n p known))) := rfl
+theorem ConvArgs.eval_inherit {Γ τs} (G : Glob E) (F : Fr) (n : Nat) (args : RConvArgs E Γ τs)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (ConvArgs.mk args (fun _ => F.checked)).eval G F n p known =
+      Source.evalConvArgs G F n args p known := (agreement n).convArgs G F args p known
 /-- Preserve the builtin's own extra fuel layer, conversion/refusal behavior and pipeline order. -/
 theorem Expr.eval_builtin {Γ σs τ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
     (b : Builtin) (args : Args E Γ σs) (h : b.callTy E.isBase E.mapFree σs = some τ)
@@ -850,4 +918,114 @@ theorem Expr.eval_abiEncode {Γ σs} (G : Glob E) (F : Fr) (n : Nat) (checked : 
   congr 1
   funext vs
   cases kind <;> cases vs <;> rfl
+/-- Payments retain two independent operand annotations; their helper is not evalPair. -/
+def Expr.payment {Γ} (send checked : Bool) (a : Expr E Γ (.address true))
+    (v : Expr E Γ (.int IntTy.u256)) : Expr E Γ (if send then .bool else .tuple []) :=
+  match send with
+  | true => ⟨.send a.term v.term, Mode.node checked (fun i => if i = 0 then a.mode else v.mode)⟩
+  | false => ⟨.transfer a.term v.term, Mode.node checked (fun i => if i = 0 then a.mode else v.mode)⟩
+/-- Both actual expression slots keep the full operand modes. -/
+theorem Expr.payment_children {Γ} (send checked : Bool) (a : Expr E Γ (.address true))
+    (v : Expr E Γ (.int IntTy.u256)) :
+    (Expr.payment send checked a v).at [0] = some ⟨.address true, a⟩ ∧
+      (Expr.payment send checked a v).at [1] = some ⟨.int IntTy.u256, v⟩ := by
+  cases send <;> exact ⟨rfl, rfl⟩
+/-- Immediate payment child equations retain recipient-before-amount order in both pipelines. -/
+theorem pay_children {Γ} (G : Glob E) (F : Fr) (n : Nat) (m : Mode)
+    (a : RExpr E Γ (.address true)) (v : RExpr E Γ (.int IntTy.u256))
+    (p : FailureExecution.RuntimePlan) (known : Bool)
+    (recipient : EM E Γ (RVal E.layout (.address true)))
+    (amount : EM E Γ (RVal E.layout (.int IntTy.u256)))
+    (ha : evalE G F n (m.child 0) a p known = recipient)
+    (hv : evalE G F n (m.child 1) v p known = amount) :
+    pay G F (n + 1) m a v p known = (do
+      let x ← match ← getV (← recipient) with | .address x => pure x
+      let w ← match ← getV (← amount) with | .int i _ => pure i
+      let (out, _) ← sub (L0 E) (callAddr (plan := p) G F n x
+        ⟨w.toNat % 2 ^ 256, Nat.mod_lt _ (by decide)⟩ [] false)
+      pure out) := by
+  unfold pay
+  rw [ha, hv]
+/-- Returned reverts become false for send, but transfer preserves their data.
+Failures outside the returned Outcome still propagate through the enclosing bind. -/
+theorem Expr.eval_payment {Γ} (G : Glob E) (F : Fr) (n : Nat) (send checked : Bool)
+    (a : Expr E Γ (.address true)) (v : Expr E Γ (.int IntTy.u256))
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.payment send checked a v).eval G F (n + 1) p known =
+      withLibraryCalldata known (if send then .bool else .tuple []) (do
+        let outcome ← pay G {F with checked := checked} n
+          (Mode.node checked (fun i => if i = 0 then a.mode else v.mode)) a.term v.term p known
+        match (motive := (send : Bool) → Outcome →
+          EM E Γ (RVal E.layout (if send then .bool else .tuple []))) send, outcome with
+        | false, .success _ => pure RVal.unit
+        | false, .revert data => halt (.revert data)
+        | true, .success _ => pure (.val (.bool true))
+        | true, .revert _ => pure (.val (.bool false))) := by
+  cases send <;> simp only [Expr.payment, Expr.eval, Expr.erase, evalE, Mode.node_root,
+    Bool.false_eq_true, ↓reduceIte]
+  all_goals
+    congr 1
+    congr 1
+    funext outcome
+    cases outcome <;> rfl
+/-- Inline arrays contain actual converted arguments; allocation is not an expression child. -/
+def Expr.inlineArray {Γ σ n} (checked : Bool) (args : ConvArgs E Γ (List.replicate n σ))
+    (word : σ.oneWord = true) : Expr E Γ (.array .memory σ (some n)) :=
+  ⟨.inlineArray args.term word, Mode.node checked (fun _ => args.mode)⟩
+theorem Expr.inlineArray_at {Γ σ n} (checked : Bool) (args : ConvArgs E Γ (List.replicate n σ))
+    (word : σ.oneWord = true) (path : List Nat) :
+    (Expr.inlineArray checked args word).at (0 :: path) = args.at path := rfl
+theorem Expr.inlineArray_args {Γ σ n} (checked : Bool) (args : ConvArgs E Γ (List.replicate n σ))
+    (word : σ.oneWord = true) :
+    (Term.expr (Expr.inlineArray checked args word).term).at [0] = some (.convArgs args.term) ∧
+      (Expr.inlineArray checked args word).mode.child 0 = args.mode := ⟨rfl, rfl⟩
+/-- The parent consumes one tick before actual conversions and memory allocation. -/
+theorem Expr.eval_inlineArray {Γ σ len} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (args : ConvArgs E Γ (List.replicate len σ)) (word : σ.oneWord = true)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.inlineArray checked args word).eval G F (n + 1) p known =
+      withLibraryCalldata known (.array .memory σ (some len)) (do
+        let vs ← args.eval G {F with checked := checked} n p known
+        pure (.val (← allocRef (inlineData vs)))) := rfl
+/-- Struct construction retains actual field-fit evidence and converted argument modes. -/
+def Expr.structNew {Γ dn ps} (checked : Bool)
+    (fields : (E.structFields dn .memory).map (·.map Prod.snd) = some ps) (args : ConvArgs E Γ ps) :
+    Expr E Γ (.struct .memory dn) :=
+  ⟨.structNew fields args.term, Mode.node checked (fun _ => args.mode)⟩
+theorem Expr.structNew_at {Γ dn ps} (checked : Bool)
+    (fields : (E.structFields dn .memory).map (·.map Prod.snd) = some ps) (args : ConvArgs E Γ ps)
+    (path : List Nat) : (Expr.structNew checked fields args).at (0 :: path) = args.at path := rfl
+theorem Expr.structNew_args {Γ dn ps} (checked : Bool)
+    (fields : (E.structFields dn .memory).map (·.map Prod.snd) = some ps) (args : ConvArgs E Γ ps) :
+    (Term.expr (Expr.structNew checked fields args).term).at [0] = some (.convArgs args.term) ∧
+      (Expr.structNew checked fields args).mode.child 0 = args.mode := ⟨rfl, rfl⟩
+/-- Field validation and allocation remain actual EM actions after argument conversion. -/
+theorem Expr.eval_structNew {Γ dn ps} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (fields : (E.structFields dn .memory).map (·.map Prod.snd) = some ps) (args : ConvArgs E Γ ps)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.structNew checked fields args).eval G F (n + 1) p known =
+      withLibraryCalldata known (.struct .memory dn) (do
+        let vs ← args.eval G {F with checked := checked} n p known
+        let fs ← fieldsOf vs (E.layout.fields dn)
+        pure (.val (← allocRef (Data.struct (l := .memory) (d := dn) fs)))) := rfl
+/-- Internal calls retain actual signature evidence and converted caller arguments. -/
+def Expr.internalCall {Γ ps rs} (checked : Bool) (d : Decl)
+    (signature : d.fnSig E = some (ps, rs)) (args : ConvArgs E Γ ps) : Expr E Γ (STy.ret rs) :=
+  ⟨.call d signature args.term, Mode.node checked (fun _ => args.mode)⟩
+theorem Expr.internalCall_at {Γ ps rs} (checked : Bool) (d : Decl)
+    (signature : d.fnSig E = some (ps, rs)) (args : ConvArgs E Γ ps) (path : List Nat) :
+    (Expr.internalCall checked d signature args).at (0 :: path) = args.at path := rfl
+theorem Expr.internalCall_args {Γ ps rs} (checked : Bool) (d : Decl)
+    (signature : d.fnSig E = some (ps, rs)) (args : ConvArgs E Γ ps) :
+    (Term.expr (Expr.internalCall checked d signature args).term).at [0] = some (.convArgs args.term) ∧
+      (Expr.internalCall checked d signature args).mode.child 0 = args.mode := ⟨rfl, rfl⟩
+/-- Called bodies remain delegated at the actual helper horizon under closed callee locals. -/
+theorem Expr.eval_internalCall {Γ ps rs} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool) (d : Decl)
+    (signature : d.fnSig E = some (ps, rs)) (args : ConvArgs E Γ ps)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.internalCall checked d signature args).eval G F (n + 1) p known =
+      withLibraryCalldata known (STy.ret rs) (do
+        let vs ← args.eval G {F with checked := checked} n p known
+        let (r, _) ← sub (L0 E) (Source.callInternal G {F with checked := checked} n d vs rs p known)
+        pure r) := rfl
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
