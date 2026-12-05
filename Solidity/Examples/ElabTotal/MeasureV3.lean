@@ -938,4 +938,28 @@ example [FreshNames] (C : Contract) (sc : ElabScope) (st : ECtx × Nat) (m : Cal
     { ElabV3.v2Weights with atom := 0, unary := 7 } rfl C (.unop .neg (.num 3)) none
     sc st m ([], .unop .neg (.num 3)) st m rfl
 
+/-- Identity operand hoisting supplies both output premises; the production
+binary preparer still performs its real capture policy in either evaluation order. -/
+example [FreshNames] (C : Contract) (w : ElabV3.ExprWeights) (hz : w.atom = 0) :
+    ElabControlProof.Obs
+      (hoistBinopWith C (fun e => pure ([], e)) .add (.num 2) (.num 3))
+      (fun out => ElabV3.exprPotential w out.2 ≤
+        ElabV3.exprPotential w (.binop .add (.num 2) (.num 3))) := by
+  apply ElabV3.binop_output_potential w hz C
+  · exact ElabControlProof.obs_pure (Nat.le_refl _)
+  · exact ElabControlProof.obs_pure (Nat.le_refl _)
+
+/-- Boolean negation bypasses narrow capture with state and memo unchanged;
+the successful execution retains its nonzero unary potential. -/
+example [FreshNames] (C : Contract) (sc : ElabScope) (st : ECtx × Nat) (m : CallMemo) :
+    let w : ElabV3.ExprWeights := { ElabV3.v2Weights with atom := 0, unary := 7 }
+    let e : RawExpr := .unop .not (.bool true)
+    (((narrowCapture C e).run sc).run st).run m = .ok ((([], e), st), m) ∧
+      ElabV3.exprPotential w e ≤ ElabV3.exprPotential w e := by
+  dsimp only
+  refine ⟨rfl, ?_⟩
+  exact ElabV3.narrowCapture_potential_bound
+    { ElabV3.v2Weights with atom := 0, unary := 7 } rfl C (.unop .not (.bool true))
+    sc st m ([], .unop .not (.bool true)) st m rfl
+
 end Solidity.Examples.ElabTotalMeasureV3

@@ -551,6 +551,20 @@ theorem captureBefore_potential_bound [FreshNames] (w : ExprWeights) (ha : w.ato
   · rw [h]; exact Nat.le_refl _
   · rw [h]; simp only [exprPotential, ha]; exact Nat.zero_le _
 
+open ElabControlProof in
+/-- Narrow capture preserves returned-expression potential at zero atom reserve.
+The successful observation keeps the actual scope, state and memo. -/
+theorem narrowCapture_potential_bound [FreshNames] (w : ExprWeights) (ha : w.atom = 0)
+    (C : Contract) (e : RawExpr) :
+    Obs (narrowCapture C e) (fun out => exprPotential w out.2 ≤ exprPotential w e) := by
+  unfold narrowCapture
+  repeat' first
+    | (apply obs_pure; exact Nat.le_refl _)
+    | (apply obs_pure; simp only [exprPotential, ha]; exact Nat.zero_le _)
+    | exact obs_throw
+    | (with_reducible apply obs_any; intro x)
+    | split
+
 /-- Forced argument capture preserves returned-expression potential, including
 its unannotated fallback. Successful observations retain actual state and memo. -/
 theorem forceArg_potential_bound [FreshNames] (w : ExprWeights) (ha : w.atom = 0)
@@ -576,5 +590,75 @@ theorem forceArg_potential_bound [FreshNames] (w : ExprWeights) (ha : w.atom = 0
         | (apply obs_pure; simp only [exprPotential, ha]; exact Nat.zero_le _)
         | (with_reducible apply obs_any; intro value)
         | split
+
+open ElabControlProof in
+/-- Operand preparation composes hoist-output nonincrease with actual capture.
+Only returned expressions are bounded; emitted programs remain separate. -/
+theorem pair_output_potentials [FreshNames] (w : ExprWeights) (hz : w.atom = 0)
+    (C : Contract)
+    (H : RawExpr → ElabM (SProg C × RawExpr)) (a b : RawExpr)
+    (ha : Obs (H a) (fun out => exprPotential w out.2 ≤ exprPotential w a))
+    (hb : Obs (H b) (fun out => exprPotential w out.2 ≤ exprPotential w b)) :
+    Obs (hoistPairWith C H a b)
+      (fun out => exprPotential w out.2.1 ≤ exprPotential w a ∧ exprPotential w out.2.2 ≤ exprPotential w b) := by
+  unfold hoistPairWith
+  refine obs_bind ha ?_
+  rintro ⟨P, first⟩ hfirst
+  apply obs_any
+  intro scope
+  apply obs_any
+  intro context
+  extract_lets powerData finish
+  have hf : ∀ out : SProg C × RawExpr, exprPotential w out.2 ≤ exprPotential w first →
+      Obs (finish out) (fun out => exprPotential w out.2.1 ≤ exprPotential w a ∧ exprPotential w out.2.2 ≤ exprPotential w b) := by
+    rintro ⟨Pc, held⟩ hheld
+    simp -zeta only [finish]
+    apply obs_any
+    intro context
+    extract_lets tail
+    have ht : ∀ out : SProg C × RawExpr, exprPotential w out.2 ≤ exprPotential w b →
+        Obs (tail out) (fun out => exprPotential w out.2.1 ≤ exprPotential w a ∧ exprPotential w out.2.2 ≤ exprPotential w b) := by
+      rintro ⟨Q, last⟩ hlast
+      apply obs_pure
+      exact ⟨Nat.le_trans hheld hfirst, hlast⟩
+    clear_value tail
+    split
+    · exact obs_bind hb ht
+    · exact obs_bind (obs_pure (Nat.le_refl _)) ht
+  clear_value finish
+  split
+  · exact obs_bind (captureExpr_potential_bound w hz C first) hf
+  · exact obs_bind (captureBefore_potential_bound w hz C first [b]) hf
+
+open ElabControlProof in
+/-- Binary preparation preserves potential under either evaluation order,
+assuming each operand hoist preserves its own returned-expression potential. -/
+theorem binop_output_potential [FreshNames] (w : ExprWeights) (hz : w.atom = 0)
+    (C : Contract)
+    (H : RawExpr → ElabM (SProg C × RawExpr)) (op : BinOp) (a b : RawExpr)
+    (ha : Obs (H a) (fun out => exprPotential w out.2 ≤ exprPotential w a))
+    (hb : Obs (H b) (fun out => exprPotential w out.2 ≤ exprPotential w b)) :
+    Obs (hoistBinopWith C H op a b)
+      (fun out => exprPotential w out.2 ≤ exprPotential w (.binop op a b)) := by
+  unfold hoistBinopWith
+  extract_lets ltr finish
+  split
+  · rename_i he
+    refine obs_bind (pair_output_potentials w hz C H a b ha hb) ?_
+    rintro ⟨P, first, last⟩ ⟨hf, hl⟩
+    simp only [finish, he, ↓reduceIte]
+    apply obs_pure
+    simp only at hf hl
+    simp only [exprPotential]
+    omega
+  · rename_i he
+    refine obs_bind (pair_output_potentials w hz C H b a hb ha) ?_
+    rintro ⟨P, first, last⟩ ⟨hf, hl⟩
+    simp only [finish, he]
+    apply obs_pure
+    simp only at hf hl
+    simp only [Bool.false_eq_true, ↓reduceIte, exprPotential]
+    omega
+
 
 end Solidity.ElabV3
