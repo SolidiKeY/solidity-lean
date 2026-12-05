@@ -388,4 +388,40 @@ example (spec : RawLoopSpec) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (mem
     · rw [cnt_site none _ rfl, flag_fresh .cnt _ sc locals 4 memo rfl]
       rfl
 
+/-- A miss, a held arbitrary spelling, a duplicate, and another miss, in that order. -/
+example (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((notAny [.brk, .cnt, .brk, .ret]).run
+      { cnt := some alias, inLoop := true }).run sc).run (locals, 7)).run memo =
+      .ok (((RawExpr.andAll
+        [.unop .not (.name "brk7"), .unop .not (.name alias), .unop .not (.name "brk7")]
+        (.unop .not (.name "ret8")),
+        { brk := some "brk7", cnt := some alias, ret := some "ret8", inLoop := true }),
+        (locals, 9)), memo) := by
+  rw [notAny_ordered_bare]
+  simp only [orderedNames, selectStep, selected, base, install]
+  rfl
+
+/-- The conditioned guard keeps the same ordered names and fresh-counter change. -/
+example (alias : String) (c : RawExpr) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((notAny [.brk, .cnt, .brk, .ret] (some c)).run
+      { cnt := some alias, inLoop := true }).run sc).run (locals, 7)).run memo =
+      .ok (((RawExpr.andAll
+        [.unop .not (.name "brk7"), .unop .not (.name alias),
+         .unop .not (.name "brk7"), .unop .not (.name "ret8")] c,
+        { brk := some "brk7", cnt := some alias, ret := some "ret8", inLoop := true }),
+        (locals, 9)), memo) := by
+  rw [notAny_ordered_condition]
+  simp only [orderedNames, selectStep, selected, base, install]
+  rfl
+
+/-- Neither empty guard allocates or changes any caller state. -/
+example [FreshNames] (fl : LoopFlags) (c : RawExpr) (sc : ElabScope)
+    (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((notAny []).run fl).run sc).run (locals, counter)).run memo =
+      .ok (((RawExpr.bool true, fl), (locals, counter)), memo) ∧
+    ((((notAny [] (some c)).run fl).run sc).run (locals, counter)).run memo =
+      .ok (((c, fl), (locals, counter)), memo) :=
+  ⟨notAny_ordered_bare [] fl sc locals counter memo,
+   notAny_ordered_condition [] fl c sc locals counter memo⟩
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites

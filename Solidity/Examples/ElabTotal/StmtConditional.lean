@@ -169,4 +169,7 @@ example (k : Knot Call (Call.Res C)) (sc : ElabScope) (st : ECtx × Nat) (memo :
     (callBodyRec C k).loopExpr [] .bool (.bool true) "condition" sc st memo =
       checkIn C [] .bool (.bool true) sc st memo :=
   loopExpr_restores C k [] .bool (.bool true) (.bool true) "condition" sc st st memo memo (by rfl)
+-- The successor lane consumes this exact H7210 intermediate interface.
+#check @ElabAgree.StmtConditional.knotF_stmt_cut_intermediate
+#print axioms ElabAgree.StmtConditional.knotF_stmt_cut_intermediate
 end Solidity.Examples.ElabTotalStmtConditional

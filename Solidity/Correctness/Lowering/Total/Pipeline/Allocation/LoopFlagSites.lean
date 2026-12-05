@@ -427,6 +427,88 @@ theorem loop_exit_do_quiet [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
   simp [exitSpec]
   rfl
 
+/-- Independent one-visit selection: reuse the supplied spelling or install a fresh one. -/
+def selectStep [FreshNames] (k : Abrupt) (fl : LoopFlags) (counter : Nat) :
+    String × LoopFlags × Nat :=
+  match selected k fl with
+  | some x => (x, fl, counter)
+  | none => let x := FreshNames.name (base k) counter
+            (x, install k fl x, counter + 1)
+
+/-- Left-to-right allocation, passing each visit's flags to the next visit. -/
+def orderedNames [FreshNames] : List Abrupt → LoopFlags → Nat → List String × LoopFlags × Nat
+  | [], fl, counter => ([], fl, counter)
+  | k :: ks, fl, counter =>
+    let (x, next, n) := selectStep k fl counter
+    let (xs, final, m) := orderedNames ks next n
+    (x :: xs, final, m)
+
+/-- The independent visit is exactly the production flag computation. -/
+theorem flag_selectStep [FreshNames] (k : Abrupt) (fl : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((LoopFlags.flag k).run fl).run sc).run (locals, counter)).run memo =
+      let (x, final, n) := selectStep k fl counter
+      .ok (((x, final), (locals, n)), memo) := by
+  rw [flag_run]
+  unfold selectStep
+  cases selected k fl <;> rfl
+
+/-- Ordered guards for every list, including mixed misses, reuses and duplicate visits. -/
+theorem guards_ordered [FreshNames] (ks : List Abrupt) (fl : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((ks.mapM fun k => do pure (RawExpr.unop .not (.name (← LoopFlags.flag k)))).run fl).run
+      sc).run (locals, counter)).run memo =
+      let (xs, final, n) := orderedNames ks fl counter
+      .ok (((xs.map fun x => RawExpr.unop .not (.name x), final), (locals, n)), memo) := by
+  induction ks generalizing fl counter with
+  | nil => rfl
+  | cons k ks ih =>
+    rcases step : selectStep k fl counter with ⟨x, next, n⟩
+    rcases tail : orderedNames ks next n with ⟨xs, final, m⟩
+    have flag := flag_selectStep k fl sc locals counter memo
+    simp only [step] at flag
+    have head :
+        ((((do pure (RawExpr.unop .not (.name (← LoopFlags.flag k))) : LowerM RawExpr).run
+          fl).run sc).run (locals, counter)).run memo =
+          .ok (((RawExpr.unop .not (.name x), next), (locals, n)), memo) := by
+      rw [run_bind_ok _ _ fl next sc _ _ memo memo x flag]
+      rfl
+    rw [List.mapM_cons, run_bind_ok _ _ fl next sc _ _ memo memo _ head]
+    have rest := ih next n
+    simp only [tail] at rest
+    rw [run_bind_ok _ _ next final sc _ _ memo memo _ rest]
+    simp only [orderedNames, step, tail, List.map_cons]
+    rfl
+
+/-- Actual conditioned notAny, with the exact ordered guards and complete final state. -/
+theorem notAny_ordered_condition [FreshNames] (ks : List Abrupt) (fl : LoopFlags)
+    (c : RawExpr) (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((notAny ks (some c)).run fl).run sc).run (locals, counter)).run memo =
+      let (xs, final, n) := orderedNames ks fl counter
+      .ok (((RawExpr.andAll (xs.map fun x => RawExpr.unop .not (.name x)) c, final),
+        (locals, n)), memo) := by
+  rcases result : orderedNames ks fl counter with ⟨xs, final, n⟩
+  have guards := guards_ordered ks fl sc locals counter memo
+  simp only [result] at guards ⊢
+  unfold notAny
+  rw [run_bind_ok _ _ fl final sc _ _ memo memo _ guards]
+  rfl
+
+/-- Actual bare notAny: the last guard is innermost and the empty list is true. -/
+theorem notAny_ordered_bare [FreshNames] (ks : List Abrupt) (fl : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((notAny ks).run fl).run sc).run (locals, counter)).run memo =
+      let (xs, final, n) := orderedNames ks fl counter
+      .ok (((match (xs.map fun x => RawExpr.unop .not (.name x)).reverse with
+        | g :: rest => RawExpr.andAll rest.reverse g
+        | [] => RawExpr.bool true, final), (locals, n)), memo) := by
+  rcases result : orderedNames ks fl counter with ⟨xs, final, n⟩
+  have guards := guards_ordered ks fl sc locals counter memo
+  simp only [result] at guards ⊢
+  unfold notAny
+  rw [run_bind_ok _ _ fl final sc _ _ memo memo _ guards]
+  cases (xs.map fun x => RawExpr.unop .not (.name x)).reverse <;> rfl
+
 /-- The guards of a list of kinds whose flags are all held: each read is a reuse, so
     the state is unchanged and the guards are read in order. -/
 theorem guards_reuse [FreshNames] (ks : List Abrupt) (fl : LoopFlags) (nm : Abrupt → String)
