@@ -61,9 +61,9 @@ theorem loop_exhausted :
       ∃ N, ∀ n, N ≤ n → ¬ ExhaustedAt loopProgram loopInput n ∧
         snapshot (AnnotationInputProposal.execute loopProgram loopInput n) = snapshot (inject (loopInput.result 10)) := by
   have timeout : ExhaustedAt loopProgram loopInput 9 := (source_exhausted_iff loopInput 9).mp rfl
-  exact ⟨exhaustedAt_iff_prefix.mp timeout, not_unresolved_of_done loop_ordinary.1.not_exhausted,
-    exhaustedAt_iff_actual.mp timeout, timeout.distinct.1, timeout.distinct.2.1,
-    exhausted_policy loopInput timeout, actual_eq_some_iff.mp loop_ordinary.1.actual_eq⟩
+  exact ⟨(exhaustedAt_iff_prefix).mp timeout, not_unresolved_of_done loop_ordinary.1.not_exhausted,
+    (exhaustedAt_iff_actual).mp timeout, timeout.distinct.1, timeout.distinct.2.1,
+    exhausted_policy loopInput timeout, (actual_eq_some_iff).mp loop_ordinary.1.actual_eq⟩
 
 /-- `while (true) true;` times out at every horizon, from every state and for
 every global, frame, plan and calldata knowledge. -/
@@ -127,7 +127,7 @@ theorem spin_unresolved (e : SourceExecution spinSource) :
         ¬ RefusedAt (.ofSource spinSource) e n ∧
         (Observe.source spinSource).observe e n e.result = Observe.silent none :=
   have all : Unresolved (.ofSource spinSource) e := (source_unresolved_iff e).mp (spin_result e)
-  ⟨all, actual_eq_none_iff.mpr all, fun n =>
+  ⟨all, (actual_eq_none_iff).mpr all, fun n =>
     ⟨all n, (all n).distinct.2.1, (all n).distinct.1, exhausted_policy e (all n)⟩⟩
 
 /-- `assume(false);` before the terminating loop. -/

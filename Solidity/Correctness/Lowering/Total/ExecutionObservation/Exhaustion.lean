@@ -164,7 +164,7 @@ theorem actual_eq_some {s : AnnotationInputProposal.SegmentSnapshot a.env a.befo
   intro absent
   have all : Unresolved a e := fun n => Classical.byContradiction fun done =>
     absent ⟨n, done, Option.some.inj ((actual_of_done done).symm.trans h)⟩
-  rw [actual_eq_none_iff.mpr all] at h
+  rw [(actual_eq_none_iff).mpr all] at h
   cases h
 
 /-- At every horizon: exhausted iff not the actual run. A later horizon may still complete. -/
@@ -198,7 +198,7 @@ theorem ordinaryAt_iff_actual :
   refine ⟨fun h => ⟨h.not_exhausted, h.actual_eq⟩, fun ⟨done, run⟩ => ?_⟩
   have same : execute a e n = inject r :=
     eq_inject_of_snapshot (Option.some.inj ((actual_of_done done).symm.trans run))
-  refine ordinaryAt_iff.mpr ⟨same, fun timeout => done ?_⟩
+  refine (ordinaryAt_iff).mpr ⟨same, fun timeout => done ?_⟩
   unfold ExhaustedAt
   rw [same]
   exact (timedOut_inject_iff r).mpr timeout
