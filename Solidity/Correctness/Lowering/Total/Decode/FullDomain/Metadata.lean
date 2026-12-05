@@ -14,31 +14,44 @@ recovered on every request it decodes (`decode_frozen`).
   with its initializer; the constructor; one declaration per `Contract.funs`
   entry under its retained source name, parameters and return slots.
 * **Calls** (`registry`): a raw call of a model alias (a key of `Contract.funs`,
-  first match) is the Source call of the entry's retained source name. Aliases
-  nested in its arguments are renamed first (`rename`). The same registry spells
-  the request body, every callee body, modifier argument and initializer. The
-  overload is then chosen by Source inference among the assembled declarations
-  of that name; that it is the alias's entry is `CalleeSelection.entry_selected`'s
-  obligation, not shown here.
+  first match) is the Source call of the entry's retained source name, when no
+  other entry retains that name. Aliases nested in its arguments are renamed
+  first (`rename`). The same registry spells the request body, every callee
+  body, modifier argument and initializer.
 * **Return slots** (`Slots.read`): none for a plain request; the caller's named
-  slot locals; for a callee request the frame of its own translated declaration
-  (return types by its width table, `msg.value` by its retained header).
+  slot locals, at their local types; for a callee request the frame of its own
+  translated declaration (return types by its width table, `msg.value` by its
+  retained header).
 
 Refused, not guessed (`none` is a gap, never an admission condition): an entry
-with no retained identity, a slot that is no local, every refusal of the landed
-components. `decode` keeps the frozen checked-scope guard; the parent composes
-`finish` with the checkedness, lexical-scope and address components (a callee
-body is read unrenamed here, so a renamed callee local fails inference).
+with no retained identity, an overloaded retained name, a slot that is no local,
+a callee request whose body is not its declaration's read as written (renamed
+locals, a self frame, modifiers, a constructor after initializers), every
+refusal of the landed components. `decode` keeps the frozen checked-scope
+guard; the parent composes `finish` with the checkedness, lexical-scope and
+address components.
 
-**Obstruction (H3765).** `Contract` records no constness. The front end folds a
-`constant` (and a literal-valued immutable) into its uses and keeps any other
-`immutable` as an ordinary root, so `vars`, `widths`, `transientRoots` and
-`inits` are the same for `uint immutable x` and `uint x`: `constness_unrecorded`.
-Every root is therefore written without constness (`unit_roots`), which is wrong
-Source for an immutable root assigned in the constructor only in that the
-declaration differs, and no request data can repair it. Proposed input delta:
-`Contract.constness : List (Name × Source.Constness)` for retained roots, plus
-the folded constants' declarations, recorded by the importer.
+Not read, and open for the parent: `ElabScope.funs` and `CalleeRequest.scope`
+(aliases are resolved in `Contract.funs` only), `CalleeRequest.start`, whether a
+callee's declaration is an entry of the contract, a declared narrow width of a
+caller's return slot, and shadowing of a retained name by a local.
+
+**Obstructions (H3765).**
+* *Overloads.* Source has no syntax that pins an overload: `f(x)` is resolved by
+  argument types among the declarations named `f`, which need not be the
+  alias's entry (control in the examples). So a retained name shared by two
+  entries is refused (`spell_overloaded`). Proposed delta: none to the input;
+  the parent can admit these by checking the resolved callee after inference
+  against `CalleeSelection.entry_selected`.
+* *Constness.* `Contract` has no constness field. By reading of the importer
+  (`Frontend/SolcJson/Contract.lean`; not a theorem here) a `constant` and a
+  literal-valued immutable are folded into their uses and any other `immutable`
+  is kept as an ordinary root. The root data a request retains is the view
+  `constness_unrecorded` shows blind to constness, so every root is written
+  without one (`unit_roots`): for an immutable root this is a declaration the
+  request cannot distinguish from the original, not a recovered one. Proposed
+  input delta: `Contract.constness : List (Name × Source.Constness)` for
+  retained roots, and the folded constants' declarations, recorded by the importer.
 
 That a `some` means what the model gives the same request is not shown here.
 -/
@@ -49,13 +62,21 @@ open Semantics (lookupBy)
 open CallSpellExt (Registry CallSpelling)
 open ReferenceStatePlacement (assemble)
 
-/-- The retained source name a raw callee name is written by: the first entry
-with that alias; a name that is no alias is kept (a builtin or internal
-spelling). An entry with no retained identity is a gap. -/
+/-- Whether exactly one function entry retains the source name `x`. -/
+def sole (C : Contract) (x : String) : Bool :=
+  (C.funs.filter fun e => e.2.sourceDecl.map (·.name) == some x).length == 1
+
+/-- The source name an entry is called by: its retained name, when no other
+entry retains it. No retained identity, or an overloaded name, is a gap. -/
+def retained (C : Contract) (d : FunDecl) : Option String :=
+  (d.sourceDecl.map (·.name)).filter (sole C)
+
+/-- The name a raw callee name is written by: the first entry with that alias;
+a name that is no alias is kept (a builtin or internal spelling). -/
 def callee (C : Contract) (f : String) : Option String :=
   match lookupBy f C.funs with
   | none => some f
-  | some d => d.sourceDecl.map (·.name)
+  | some d => retained C d
 
 mutual
 /-- A raw expression with every callee alias replaced by its retained name. -/
@@ -85,7 +106,7 @@ variable (T : Tables) (R : Registry)
 /-- The call spelling of one function entry: the Source call of its retained
 name on the renamed arguments, spelled by the base registry. -/
 def entry (C : Contract) (alias : Name) (d : FunDecl) : CallSpelling :=
-  ⟨alias, fun args => (d.sourceDecl.map (·.name)).bind fun x =>
+  ⟨alias, fun args => (retained C d).bind fun x =>
     ((renames C args).bind (Calls.exprs T R)).map fun as => .call (.ident x) (.positional as)⟩
 
 /-- **The metadata call registry**: the base registry (internal spellings keep
@@ -100,10 +121,17 @@ contract, each spelled with the metadata registry. -/
 def unit (C : Contract) : Except ReferenceStatePlacement.Error (Syn .unit) :=
   assemble T (registry T R C) C contractName C.funs
 
-/-- The Source declaration a callee request's body belongs to, by the
+/-- Whether a callee request's body is its declaration's, read as written: no
+renamed local, no self frame, no modifier, no initializer run before it. -/
+def direct (C : Contract) (c : CalleeRequest) : Bool :=
+  c.names.all (fun p => p.1 == p.2) && !c.selfFrame && c.declaration.mods.isEmpty &&
+    !(c.constructor && !C.inits.isEmpty)
+
+/-- The Source declaration a direct callee request's body belongs to, by the
 declaration's own retained metadata. -/
 def calleeDecl (C : Contract) (c : CalleeRequest) : Option Source.Decl :=
-  if c.constructor then
+  if !direct C c then none
+  else if c.constructor then
     (Constructor.constructorPart T (registry T R C) c.declaration).map
       (Constructor.ctorDecl contractName)
   else Callee.fromMetadata T (registry T R C) contractName c.declaration
@@ -169,18 +197,25 @@ theorem lookup_registry {C : Contract} {f : String} (hR : R.lookup f = none) :
 /-- **A metadata-selected call**: the Source call of the retained name. -/
 theorem spell_alias {C : Contract} {f : String} {d : FunDecl} {s : SourceFunction}
     (hR : R.lookup f = none) (hf : lookupBy f C.funs = some d) (hs : d.sourceDecl = some s)
-    (args : List RawExpr) :
+    (ho : sole C s.name = true) (args : List RawExpr) :
     spell T R C (.call f args) = ((renames C args).bind (Calls.exprs T R)).map fun as =>
       .call (.ident s.name) (.positional as) := by
   rw [spell, Calls.expr, lookup_registry T R hR, hf]
-  simp only [Option.map_some, entry, hs, Option.bind_some]
+  simp [entry, retained, hs, ho, Option.filter]
+
+/-- An alias whose retained name another entry shares is refused. -/
+theorem spell_overloaded {C : Contract} {f : String} {d : FunDecl} {s : SourceFunction}
+    (hR : R.lookup f = none) (hf : lookupBy f C.funs = some d) (hs : d.sourceDecl = some s)
+    (ho : sole C s.name = false) (args : List RawExpr) : spell T R C (.call f args) = none := by
+  rw [spell, Calls.expr, lookup_registry T R hR, hf]
+  simp [entry, retained, hs, ho, Option.filter]
 
 /-- An entry with no retained identity is refused, not spelled by its alias. -/
 theorem spell_unretained {C : Contract} {f : String} {d : FunDecl}
     (hR : R.lookup f = none) (hf : lookupBy f C.funs = some d) (hs : d.sourceDecl = none)
     (args : List RawExpr) : spell T R C (.call f args) = none := by
   rw [spell, Calls.expr, lookup_registry T R hR, hf]
-  simp [entry, hs]
+  simp [entry, retained, hs]
 
 /-- A name that is no alias is spelled as written. -/
 theorem spell_other {C : Contract} {f : String}
@@ -190,14 +225,10 @@ theorem spell_other {C : Contract} {f : String}
   rw [spell, Calls.expr, lookup_registry T R hR, hf]
   rfl
 
-theorem rename_call (C : Contract) (f : String) (args : List RawExpr) :
-    rename C (.call f args) =
-      (callee C f).bind fun g => (renames C args).map fun as => .call g as := by
-  rw [rename]; cases callee C f <;> cases renames C args <;> rfl
-
-/-- **Roots of the unit**: one state variable per root, in order, transient as
-`transientRoots` marks it, at `rootType`'s type (a reference in storage), no
-constness written; the initializers are the model's, on their roots. -/
+/-- **Roots of the unit** (the landed `assemble_roots` at the metadata unit):
+one state variable per root, in order, transient as `transientRoots` marks it,
+at `rootType`'s type (a reference in storage), written by `rootDecl` with no
+constness; the initializers are the model's, on their roots. -/
 theorem unit_roots {C : Contract} {u : Syn .unit} (h : unit T R C = .ok u) :
     Constructor.Ordered (ReferenceStateDecode.RootSlot (ReferenceStatePlacement.rootTyOf C)
         (ReferenceStatePlacement.trOf C) contractName) C.vars (u.env.stateVarsOf contractName) ∧
@@ -223,6 +254,11 @@ theorem slots_caller {r : Request} {xs : List String} (hc : r.callee = none)
     Slots.read T R r E L = (xs.mapM fun x => L.lookup x).map (⟨·, true⟩) := by
   simp [Slots.read, hc, hs]
 
+/-- A callee request that is not direct has no declaration here. -/
+theorem calleeDecl_indirect {C : Contract} {c : CalleeRequest} (h : direct C c = false) :
+    calleeDecl T R C c = none := by
+  simp [calleeDecl, h]
+
 /-- A callee's return slots are its declaration's, whatever slots the input names. -/
 theorem slots_callee {r : Request} {c : CalleeRequest} (hc : r.callee = some c)
     (E : Source.Env) (L : List (String × STy)) :
@@ -237,9 +273,10 @@ theorem decode_checked {r : Request} {s : SourceProgram} (h : decode T R r = som
   · assumption
   · cases h
 
-/-- **Obstruction**: the three constness spellings of a root are distinct
-Source declarations with one view (name, type, transient flag), which is all a
-request retains of a root. -/
+/-- The constness spellings of a root are distinct Source declarations with one
+`stateView` (name, type, transient flag). That this view is all a request
+retains of a root is the header's reading of `Contract`, not part of this
+statement. -/
 theorem constness_unrecorded (t : Syn .typeName) (tr : Bool) (x : Name) (init : Syn (.opt .expr)) :
     (∀ c, TransientDecode.stateView (.stateVar t none c none tr x init) = some (x, t, tr)) ∧
     ∀ c c', Syn.stateVar t none c none tr x init = .stateVar t none c' none tr x init → c = c' :=
