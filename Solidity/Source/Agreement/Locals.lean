@@ -33,12 +33,12 @@ def StateLocalsRel (E : Env) (C : Contract) (ps : List PrimTy)
     (ls : Locals E.layout (sourceContext ps)) (model : Solidity.State C (modelContext ps)) :
     Prop := LocalsRel E.layout C model.H ps ls model.env
 
-theorem stateLocalsRel_iff (E : Env) (C : Contract) (ps : List PrimTy)
+example (E : Env) (C : Contract) (ps : List PrimTy)
     (ls : Locals E.layout (sourceContext ps)) (model : Solidity.State C (modelContext ps)) :
     StateLocalsRel E C ps ls model ↔ LocalsRel E.layout C model.H ps ls model.env :=
   Iff.rfl
 
-theorem stateLocalsRel_nonlocal_irrel (E : Env) (C : Contract) (ps : List PrimTy)
+example (E : Env) (C : Contract) (ps : List PrimTy)
     (ls : Locals E.layout (sourceContext ps)) (model : Solidity.State C (modelContext ps))
     (storage : Solidity.Storage C) (heap : Solidity.Heap model.H) (net : Solidity.Ledger)
     (selfBalance : PrimTy.uint.Denote) (tx : Solidity.TTx) :
