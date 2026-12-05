@@ -92,14 +92,16 @@ private theorem stepArray_toList (w : Array Nat) (t : Nat) :
   simp only [stepArray, stepList, Array.toList_push, getD_toList]
 private def initialWords : Nat → List Nat → List Nat
   | 0, _ => []
+  | n + 1, a :: b :: c :: d :: rest => ofBytes [a, b, c, d] :: initialWords n rest
   | n + 1, blk => ofBytes (blk.take 4) :: initialWords n (blk.drop 4)
 private theorem initialWords_eq (n : Nat) (blk : List Nat) :
     initialWords n blk = (List.range n).map (fun i => ofBytes ((blk.drop (4 * i)).take 4)) := by
   induction n generalizing blk with
   | zero => rfl
   | succ n ih =>
+      rcases blk with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, rest⟩⟩⟩⟩ <;>
       simp [initialWords, List.range_succ_eq_map, List.map_map, ih,
-        Function.comp_def, List.drop_drop, Nat.mul_succ, Nat.add_comm]
+        Function.comp_def, Nat.mul_succ]
 private def scheduleArray (blk : List Nat) : Array Nat :=
   let w0 := initialWords 16 blk
   (List.range 48).foldl stepArray w0.toArray
@@ -175,9 +177,8 @@ private theorem blockWork_eq (h blk : List Nat) : blockWork h blk = shaBlock h b
   rw [← scheduleArray_toList blk, fold_work]
   unfold roundList roundWork Work.ofList Work.toList <;>
     simp only [kArray, getD_toList, getD_toArray, add32Word_apply, not32Word_apply, rotr32Word_apply]
-private theorem blockWork_eq_fun : blockWork = shaBlock := by
-  funext h blk
-  exact blockWork_eq h blk
+private theorem blockWork_eq_fun : blockWork = shaBlock :=
+  funext fun h => funext (blockWork_eq h)
 @[csimp] private theorem shaBlock_eq_work : shaBlock = blockWork := (Eq.symm blockWork_eq_fun)
 end Solidity.Hashes.ShaRounds
 
