@@ -644,4 +644,64 @@ example : (Source.Q.mk (-1) 2 (by decide)).num * (1 * (-2)) =
 example : (Source.Q.ofInt 2).num * 2 = 4 * ((Source.Q.ofInt 2).den : Int) ∧
     Nat.gcd (Source.Q.ofInt 2).num.natAbs (Source.Q.ofInt 2).den = 1 :=
   bounded_cross (a := ⟨4, 2, by decide⟩) rfl rfl
+/-- A registration may generate ABI type syntax while retaining opaque original arguments. -/
+private def abiDecodeTypes : Source.Syn .expr := .elemType .bool (by decide)
+private def abiDecodeEntry (bs : List UInt8) : CallSpelling := ⟨"#decode", fun _ =>
+  some (.call (.member (.ident "abi") "decode")
+    (.positional (.cons (.lit (.hexStr bs)) (.cons abiDecodeTypes .nil))))⟩
+private def abiRegistered (T : Decode.Tables) (bs : List UInt8) :=
+  (Registered.inferSyntax T [abiDecodeEntry bs] callCtx "#decode" rawArgs 2 true).get
+    (by rw [Registered.inferSyntax_isSome]; rfl)
+private def abiChosen (T : Decode.Tables) (bs : List UInt8) (m : Mode) :
+    Expr callCtx.env callCtx.tys .bool :=
+  (abiRegistered T bs).2.val.annotate (Mode.node false (fun _ => m))
+/-- The selected derivation is exactly the data-only resolved constructor. -/
+private theorem abiChosen_eq (T : Decode.Tables) (bs : List UInt8) (m : Mode) :
+    abiChosen T bs m = Expr.abiDecode false
+      (⟨.str bs, m⟩ : Expr callCtx.env callCtx.tys (.stringLit bs))
+      (τs := [.bool]) rfl rfl := rfl
+/-- Static type syntax refuses value inference despite successful registered parent inference. -/
+example : Source.Typed.inferN 8 callCtx abiDecodeTypes = none := rfl
+example (bs : List UInt8) : Source.TypedArgs.inferN 8 callCtx
+    (.cons (.lit (.hexStr bs)) (.cons abiDecodeTypes .nil)) = none := rfl
+/-- The actual registered data child retains every suffix mode; metadata has no slot. -/
+example (T : Decode.Tables) (bs : List UInt8) (m : Mode) (suffix : List Nat) :
+    (abiChosen T bs m).at [0] = some ⟨.stringLit bs, ⟨.str bs, m⟩⟩ ∧
+    (abiChosen T bs m).at (1 :: suffix) = none := by
+  rw [abiChosen_eq]
+  exact ⟨Expr.abiDecode_data false _ rfl rfl,
+    Expr.abiDecode_no_type_child false _ rfl rfl suffix⟩
+private theorem abiChosen_eval (T : Decode.Tables) (bs : List UInt8) (m : Mode)
+    (G : Source.Glob callCtx.env) (F : Source.Fr) (n : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (abiChosen T bs m).eval G F (n + 2) plan known = Source.abiDecodeData bs [.bool] := by
+  rw [abiChosen_eq, Expr.eval_abiDecode]
+  cases known <;> rfl
+/-- The chosen registered derivation preserves the complete malformed-data revert. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (abiChosen T [] m).eval G F 2 plan known = Source.EM.halt (.revert []) := by
+  cases known <;> rfl
+/-- The same actual registered result decodes a complete Boolean word successfully. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (abiChosen T (List.replicate 31 0 ++ [1]) m).eval G F 3 plan known =
+      pure (.val (.bool true)) := by
+  have word : Source.wordAt (List.replicate 31 0 ++ [1]) 0 = 1 := by decide
+  have size : ¬ (List.replicate 31 (0 : UInt8) ++ [1]).length < 32 * ([.bool] : List Source.STy).length := by decide
+  rw [abiChosen_eval T _ m G F 1, Source.abiDecodeData, if_neg size]
+  simp only [Source.decodeArgs, Source.decodeArg, word, Source.decodeWord, Source.decodeElemWord]
+  rfl
+/-- Helper fuel remains observable before decoding; no additional type child is run. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (abiChosen T [] m).eval G F 1 = Source.EM.halt .timeout := rfl
+/-- The public kernel applies at arbitrary predecessor fuel and preserves child modes. -/
+example {E Γ σ} {τs : List Source.STy} (G : Source.Glob E) (F : Source.Fr) (n : Nat) (checked : Bool)
+    (data : Expr E Γ σ) (source : σ.decodeSrc = true)
+    (allowed : τs.all (Source.STy.decodable E) = true) :
+    (Expr.abiDecode checked data source allowed).eval G F (n + 1) =
+      Source.withLibraryCalldata true (Source.STy.ret τs) (do
+        let v ← data.eval G F n
+        Source.abiDecodeData (← Source.bytesOfRV {F with checked := checked} n v) τs) :=
+  Expr.eval_abiDecode G F n checked data source allowed none true
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
