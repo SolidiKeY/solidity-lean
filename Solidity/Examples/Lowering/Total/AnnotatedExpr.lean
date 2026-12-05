@@ -704,4 +704,42 @@ example {E Γ σ} {τs : List Source.STy} (G : Source.Glob E) (F : Source.Fr) (n
         let v ← data.eval G F n
         Source.abiDecodeData (← Source.bytesOfRV {F with checked := checked} n v) τs) :=
   Expr.eval_abiDecode G F n checked data source allowed none true
+/-- Registered encoding can generate value arguments from opaque raw provenance. -/
+private def abiEncodeEntry : CallSpelling := ⟨"#encode", fun _ =>
+  some (.call (.member (.ident "abi") "encodePacked")
+    (.positional (.cons (.lit (.bool true)) .nil)))⟩
+private def abiEncoded (T : Decode.Tables) (m : Mode) :
+    Expr callCtx.env callCtx.tys (.bytes .memory) :=
+  ((Registered.inferSyntax T [abiEncodeEntry] callCtx "#encode" rawArgs 3 true).get
+    (by rw [Registered.inferSyntax_isSome]; rfl)).2.val.annotate
+      (Mode.node false (fun _ => m))
+private theorem abiEncoded_eq (T : Decode.Tables) (m : Mode) :
+    abiEncoded T m = Expr.abiEncode false .encodePacked
+      (⟨.cons (.bool true) .nil, m⟩ : Decode.AnnotatedExpr.Args callCtx.env callCtx.tys [.bool]) := rfl
+/-- A namespace has no standalone value inference although the registered call succeeds. -/
+example : Source.Typed.inferN 8 callCtx (.ident "abi") = none := rfl
+/-- The real argument has its full suffix mode; the container is not an expression. -/
+example (T : Decode.Tables) (m : Mode) :
+    (abiEncoded T m).at [0,0] = some ⟨.bool, ⟨.bool true, m.child 0⟩⟩ ∧
+      (abiEncoded T m).at [0] = none := by
+  rw [abiEncoded_eq]
+  constructor <;> rw [Expr.abiEncode_at] <;> rfl
+/-- The registered helper query retains both the actual list and its complete mode. -/
+example (T : Decode.Tables) (m : Mode) :
+    (Term.expr (abiEncoded T m).term).at [0] = some (.args (.cons (.bool true) .nil)) ∧
+      (abiEncoded T m).mode.child 0 = m := by
+  rw [abiEncoded_eq]
+  exact Expr.abiEncode_args false .encodePacked _
+/-- The chosen registered derivation performs the actual memory allocation. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (abiEncoded T m).eval G F 3 plan known =
+      (do pure (.val (← Source.allocRef (Source.Data.bytes (l := .memory) [1])))) := by
+  rw [abiEncoded_eq, Expr.eval_abiEncode]
+  cases known <;> rfl
+/-- Encoding retains the list helper tick, including the empty tail's fuel check. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (abiEncoded T m).eval G F 2 = Source.EM.halt .timeout := by
+  rw [abiEncoded_eq, Expr.eval_abiEncode]
+  rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
