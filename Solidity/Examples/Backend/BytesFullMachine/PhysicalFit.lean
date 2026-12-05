@@ -5,8 +5,8 @@ import Solidity.Backend.Passes.Bytes.FullMachine.PhysicalFit
 # Checks of the physical-fit layout facts and their coverage boundary
 
 A two-local context exercises fit, isolation, lifetime and the nonwrapping
-address. The boundary check instantiates `compiler_total` at an accepted empty
-program whose context violates `Fits`: acceptance does not imply fit, so
+address. The boundary check instantiates `compiler_total` at a compiled empty
+program whose context violates `Fits`: compilation does not imply fit, so
 `Fits` stays an explicit numeric condition and no accepted program is excluded.
 -/
 namespace Solidity.Examples.Backend.BytesFullMachine.PhysicalFit
@@ -17,19 +17,23 @@ open Backend.Passes.Bytes.FullMachine.V2.PhysicalFit
 /-- Outer `uint` local and inner `bool` local. -/
 abbrev two : Ctx := [.val .bool, .val .uint]
 
+/-- The innermost local, at cell 1. -/
 def inner : Idx two (.val .bool) := .here
+/-- The outermost local, at cell 0. -/
 def outer : Idx two (.val .uint) := .there .here
 
+/-- The assigned byte coordinates of the two locals and one environment word. -/
 theorem starts : (Owner.cell outer).start = 160 ∧ (Owner.cell inner).start = 192 ∧
     (Owner.environment .selfAddress : Owner two).start = 128 := ⟨rfl, rfl, rfl⟩
 
+/-- The small context satisfies the fit condition. -/
 theorem two_fits : Fits two := (by decide : 160 + 32 * 2 ≤ 2 ^ 256)
 
 /-- Every owner of the small context has a nonwrapping machine address. -/
 theorem addressed (owner : Owner two) :
     ∃ word : Backend.Scalar.Word, word.toNat = owner.start ∧
       ∀ j, j < 32 → (word + BitVec.ofNat 256 j).toNat = owner.start + j :=
-  address owner ((fits_iff two).mpr (Or.inr two_fits) owner)
+  address owner ((fits_iff two).mpr two_fits owner)
 
 /-- The two locals and the last environment word are pairwise disjoint. -/
 theorem isolated :
@@ -54,7 +58,7 @@ theorem lifetime (single : Idx [.val .uint] (.val .uint)) :
         (Owner.cell single).start ∧
       ((Owner.cell single).start + 32 ≤ (Owner.cell inner).start ∨
         (Owner.cell inner).start + 32 ≤ (Owner.cell single).start) := by
-  refine ⟨survives _ single, fresh_apart (.push .refl) single inner ?_⟩
+  refine ⟨survives _ single, extended_apart (.push .refl) single inner ?_⟩
   cases single with
   | here => decide
   | there i => cases i
@@ -62,7 +66,7 @@ theorem lifetime (single : Idx [.val .uint] (.val .uint)) :
 /-- A same-position pair is one owner, so `apart` rightly does not apply. -/
 theorem same_owner : (Owner.cell outer).Same (.cell outer) := rfl
 
-/-- Coverage boundary: an accepted, compiled, statically unrefused program whose
+/-- Coverage boundary: a `ProgOk`, compiled, statically unrefused program whose
 context violates `Fits`; its innermost local has no in-range byte coordinate. -/
 theorem accepted_not_fit (C : Contract) :
     let Γ : Ctx := List.replicate (2 ^ 251) (.val .uint)
@@ -75,14 +79,8 @@ theorem accepted_not_fit (C : Contract) :
   have unfit : ¬ Fits Γ := by
     simp only [Γ, Fits, List.length_replicate]
     omega
-  have inhabited : Γ ≠ [] := by
-    intro empty
-    have length := congrArg List.length empty
-    simp only [Γ, List.length_replicate, List.length_nil] at length
-    omega
   refine ⟨.nil, Backend.compiler_total C Γ Γ .nil .nil 0 1 0 (by decide), unfit, ?_⟩
-  intro all
-  exact ((fits_iff Γ).mp all).elim inhabited unfit
+  exact fun all => unfit ((fits_iff Γ).mp all)
 
 #print axioms starts
 #print axioms two_fits
