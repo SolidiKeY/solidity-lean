@@ -1,11 +1,35 @@
-import Lean.Elab.Term
-import Lean.Util.CollectAxioms
 import Solidity.Source.AssumptionV2.EventApproximation.Successor
-import Solidity.Source.SemanticsExamples
 
 namespace Solidity.Examples.Source.AssumptionV2EventSuccessor
-open Solidity.Source Solidity.Source.AssumptionV2 Solidity.Source.SemanticsExamples
+open Solidity.Source Solidity.Source.AssumptionV2
 open Solidity.Source.AssumptionV2.EventSuccessor
+
+/-! A minimal local program (no `SemanticsExamples` import, to keep the module's
+peak memory at its direct dependencies). -/
+
+def addr (n : Nat) (h : n < 2 ^ 160 := by decide) : Solidity.Roadmap.Address := ⟨n, h⟩
+def word (n : Nat) (h : n < 2 ^ 256 := by decide) : Solidity.Roadmap.Word := ⟨n, h⟩
+def s0 {E : Env} : St E := St.init E
+
+def fixed : Solidity.Roadmap.Fixed where
+  evm := { keccak := fun _ => 0, keccak_lt := fun _ => by decide,
+           precompile := fun _ _ => none, precompileGas := fun _ _ => 0 }
+  ledger := fun bal _ a => bal a
+  regionLen := 1
+  rootSlots := 1
+
+def E0 : Env := ⟨[]⟩
+
+def P0 : Solidity.Source.Program E0 where
+  body _ := none
+  consts _ := none
+  inits _ := []
+  ctor _ := none
+  ctorLocals _ := []
+  baseArgs _ := []
+  contracts := []
+
+def F0 : Fr := { this := addr 1, sender := addr 2, value := word 0, static := false, contract := "C" }
 
 abbrev Ctx : RCtx := [.address true, .address true, .int IntTy.u256]
 def locals : Locals E0.layout Ctx :=
@@ -16,7 +40,8 @@ def sendA : RExpr E0 Ctx .bool := .send (.local .here) amount
 def callA : Solidity.Roadmap.Event := .call (addr 9) (word 0) [] false
 def answer : Solidity.Roadmap.Event := .answer (.success []) none
 
-abbrev G : Glob E0 := G0 .viaIR
+abbrev G : Glob E0 :=
+  ⟨P0, .viaIR, fixed, fun _ => word 0, fun _ _ => false, fun _ => .answer (.success []), word 0⟩
 abbrev program : Program G.prog := Program.legacy P0
 
 def sendInvocation : Traversal.Invocation E0 Ctx (RVal E0.layout .bool) :=
@@ -75,20 +100,25 @@ theorem landed_dispatch (n : Nat) (input : Solidity.Roadmap.Bytes)
 
 end Solidity.Examples.Source.AssumptionV2EventSuccessor
 
--- Exact transitive audit: reject both additions and removals, not only nonstandard axioms.
-open Lean Elab Command in
-run_elab do
-  let targets := [``Solidity.Source.AssumptionV2.EventSuccessor.successor,
-    ``Solidity.Source.AssumptionV2.EventSuccessor.family_step,
-    ``Solidity.Examples.Source.AssumptionV2EventSuccessor.send_runs,
-    ``Solidity.Examples.Source.AssumptionV2EventSuccessor.assembled_step,
-    ``Solidity.Examples.Source.AssumptionV2EventSuccessor.assembled_send,
-    ``Solidity.Examples.Source.AssumptionV2EventSuccessor.landed_expression,
-    ``Solidity.Examples.Source.AssumptionV2EventSuccessor.landed_dispatch]
-  let expected := [``propext, ``Classical.choice, ``Quot.sound]
-  for target in targets do
-    let dependencies ← collectAxioms target
-    unless dependencies.size == expected.length && dependencies.all expected.contains &&
-        expected.all dependencies.contains do
-      throwError "unexpected exact dependency set for {target}: {dependencies}"
-  logInfo m!"event-successor dependency audit: {targets.length} exact standard dependency sets"
+-- Exact axiom audit: only the three standard axioms.
+
+/-- info: 'Solidity.Source.AssumptionV2.EventSuccessor.successor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Source.AssumptionV2.EventSuccessor.successor
+
+/-- info: 'Solidity.Source.AssumptionV2.EventSuccessor.family_step' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Source.AssumptionV2.EventSuccessor.family_step
+
+/-- info: 'Solidity.Examples.Source.AssumptionV2EventSuccessor.send_runs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.Source.AssumptionV2EventSuccessor.send_runs
+
+/-- info: 'Solidity.Examples.Source.AssumptionV2EventSuccessor.assembled_step' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.Source.AssumptionV2EventSuccessor.assembled_step
+
+/-- info: 'Solidity.Examples.Source.AssumptionV2EventSuccessor.assembled_send' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.Source.AssumptionV2EventSuccessor.assembled_send
+
+/-- info: 'Solidity.Examples.Source.AssumptionV2EventSuccessor.landed_expression' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.Source.AssumptionV2EventSuccessor.landed_expression
+
+/-- info: 'Solidity.Examples.Source.AssumptionV2EventSuccessor.landed_dispatch' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms Solidity.Examples.Source.AssumptionV2EventSuccessor.landed_dispatch
