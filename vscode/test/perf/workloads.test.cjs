@@ -371,6 +371,11 @@ test('unsupported value shapes refuse with the functional prerequisite code',asy
 // The catalog keeps rows the v1 contract cannot admit as recorded refusals
 // (H6812). Every published row either binds or refuses for its pinned reason.
 const recordedRefusals={
+  Coin:'Unmet workload prerequisites: unknown ledger state (unsupported ambient account identity or monetary context)',
+  ERC20:'Unmet workload prerequisites: unknown ledger state (unsupported persistent state reference)',
+  EtherWallet:'Unmet workload prerequisites: unknown ledger state (monetary or external account operation transfer)',
+  Mapping:'Unmet workload prerequisites: unknown ledger state (unsupported persistent state reference)',
+  Purchase:'Unmet workload prerequisites: unknown ledger state (unsupported ambient account identity or monetary context)',
   'SolkeyData/ArrayRemoveByShifting':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
   'SolkeyData/ArrayRemoveByShiftingOpen':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
   'SolkeyData/ArrayReplaceFromEnd':'Unmet workload prerequisites: unknown ledger state (unresolved or external call effects)',
