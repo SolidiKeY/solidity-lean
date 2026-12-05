@@ -352,7 +352,7 @@ theorem decode_frozen {r : Request} {s : SourceProgram} (h : Decode.decode r = s
 Constructor/self flags are false; correspondence to the recorded thunk is unproved. -/
 def recordedFrame (T : Tables) (R : CallSpellExt.Registry) (r : Request)
     (rf : RecFrame) : Option SourceProgram := do
-  let d ← lookupBy rf.name (r.callee.map (·.scope) |>.getD r.input.scope.funs)
+  let d ← Semantics.lookupBy rf.name (r.callee.map (·.scope) |>.getD r.input.scope.funs)
   callee T R { r with input.raw := d.body } ⟨d, [], false, false, [], [], 0⟩
 
 /-- Structural traversal retains every frame, including unreadable ones.
