@@ -140,4 +140,23 @@ example : StmtD.inferSimple ambiguous (k := .body) [("f", .contract ⟨none, "K"
     (.declVar (.varDecl (.userType ⟨"K", []⟩) none "se1") (.some (.ident "f"))) = none :=
   nominal_target_ambiguous ambiguous _ _ _ _ K K [] rfl
 
+private def conditionalRows : List (String × Nat) :=
+  [("#address", 20), ("#address", 9), ("#string", 1), ("#hash", 1)]
+private def conditionalInput : ECtx := [("f", .val .uint 256 conditionalRows)]
+private def conditionalExpr : RawExpr := .ternary (.bool true) (.name "f") (.name "f")
+
+/-- The selected address marker survives; unrelated rows and duplicates are not copied. -/
+example : scalarShape C conditionalInput conditionalExpr = addressRows := rfl
+
+-- Executable producer check, not a Source initializer-evaluation theorem.
+#guard match (captureExpr C conditionalExpr).runFrom { funs := [] } (conditionalInput, 1) with
+  | .ok ((_, .name "se1"), locals, 2) => locals ==
+      ("se1", .val .uint 256 addressRows) :: conditionalInput
+  | _ => false
+
+/-- Canonical marker absence must not be generalized to arbitrary retained bindings. -/
+example : RetainedBinding (.val .uint 256 [("#enum", 1), ("#string", 1), ("#hash", 1)])
+    (.enum ⟨none, "E"⟩) :=
+  .existing (.enumeration ⟨none, "E"⟩ _ rfl)
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Nominal
