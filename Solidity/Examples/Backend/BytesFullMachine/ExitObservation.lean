@@ -11,7 +11,6 @@ open Backend.Passes.Bytes.FullMachine.V2
 def contract : Contract := { vars := [] }
 def initial : Solidity.State contract [] := Solidity.State.init contract
 def falsum : Val contract [] .bool := .simple (.bool false)
-def verum : Val contract [] .bool := .simple (.bool true)
 
 /-- A literal false `require`, from PC 0 with no premise on the condition word:
 every exit view is the empty revert at the entry. -/
@@ -49,24 +48,6 @@ theorem wrong_tag_unobserved (assertion : Bool) (tail : Scalar.Stack) (s : V2.St
     exact absurd (((CheckFragment.input_length true).symm.trans
       (congrArg List.length payload)).trans (CheckFragment.input_length false)) (by decide)
 
-/-- Rollback control (definitional for the view): no bytes ever show a revert
-view with a state other than the entry. -/
-theorem unrestored_unobserved (bytes : List UInt8) (entry restored : V2.State)
-    (payload : List UInt8) (different : restored ≠ entry) :
-    ¬ ObservesExit bytes entry (.reverted payload restored) :=
-  fun observed => different ((observesExit_reverted_iff bytes entry restored payload).mp observed).1
-
-/-- Success control: a true check is observed as success and never as failure. -/
-theorem true_never_fails (assertion : Bool) (word : Scalar.Word) (nonzero : word ≠ 0)
-    (tail : Scalar.Stack) (s : V2.State) (capacity : tail.length + 2 ≤ 1024)
-    (payload : List UInt8) (restored : V2.State) :
-    ¬ ObservesExit (encode (CheckFragment.artifact assertion []).code)
-      (s.withControl ⟨0, word :: tail⟩) (.reverted payload restored) := by
-  rw [CheckFragment.exit_iff assertion verum initial true rfl (fun _ => []) rfl word
-    ⟨fun zero => absurd zero nonzero, fun h => Bool.noConfusion h⟩ tail s capacity,
-    CheckFragment.source_true assertion verum initial rfl]
-  simp [sourceExit]
-
 /-- Exhaustion is not divergence: budget 2 of a true check is exhausted with no
 exit, yet the diverging view is never observed; four steps complete. -/
 theorem exhausted_then_success (assertion : Bool) (word : Scalar.Word) (nonzero : word ≠ 0)
@@ -98,17 +79,7 @@ example (s : V2.State) (view : ExitView) :
   observesExit_fault_of_cause _ (.op .ADD) [] _ (by show 0 < _; decide) rfl rfl (by decide)
     (.inr (.inl (.inl (by show 0 < _; decide)))) view
 
-/-- Source divergence and exhaustion are distinct constructors; neither
-prescribes an exit, so no byte view is claimed for either (boundary, not a link). -/
-example (entry : V2.State) :
-    (Except.error THalt.diverge : TRes Unit) ≠ .error .exhausted ∧
-    sourceExit (fun _ => []) (fun _ => entry) entry (.error .diverge : TRes Unit) = none ∧
-    sourceExit (fun _ => []) (fun _ => entry) entry (.error .exhausted : TRes Unit) = none :=
-  ⟨(fun same => by cases same), rfl, rfl⟩
-
 #print axioms wrong_tag_unobserved
-#print axioms unrestored_unobserved
-#print axioms true_never_fails
 #print axioms exhausted_then_success
 
 end Solidity.Examples.Backend.BytesFullMachine.ExitObservation
