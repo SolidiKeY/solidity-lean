@@ -159,4 +159,19 @@ example : RetainedBinding (.val .uint 256 [("#enum", 1), ("#string", 1), ("#hash
     (.enum ⟨none, "E"⟩) :=
   .existing (.enumeration ⟨none, "E"⟩ _ rfl)
 
+example : RetainedRows .uint addressRows
+    (("", widthIn C conditionalInput conditionalExpr) ::
+      scalarShape C conditionalInput conditionalExpr) := by
+  intro key pos
+  have eq : key = "" := by simpa [metadataPositions] using pos
+  subst key
+  simp only [conditionalInput, conditionalExpr]
+  rw [scalar_conditional_head_width C "f" .uint 256 conditionalRows [] (.bool true),
+    scalar_conditional_head_observation C "f" .uint 256 conditionalRows [] (.bool true)]
+  rfl
+
+example : Semantics.lookupBy "#string" addressRows = none ∧
+    Semantics.lookupBy "#hash" addressRows = none :=
+  AtomModel.scalar_marker_absence AtomModel.address
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Nominal
