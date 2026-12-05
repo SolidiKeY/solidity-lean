@@ -90,6 +90,7 @@ example (sc : ElabScope) (Γ : ECtx) (n : Nat) (memo : CallMemo) :
 
 #print axioms valueCall_trace_v2
 #print axioms receiver_trace_v2
+#print axioms forIn_trace_v2
 
 /-- The three single-call production helpers all retain an actual callback
 refusal, before projection, storage binding or constructor-result processing. -/
