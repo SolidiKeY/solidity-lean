@@ -127,6 +127,7 @@ theorem cached_return_control :
   refine ⟨rfl, ?_⟩
   exact flag_cache_between 1 2 .ret { ret := some "ret1" } { ret := some "ret1" }
     scope caller caller {} {} "ret1" 2
-    ⟨by decide, trivial, trivial, ⟨1, by decide, by decide, rfl⟩⟩ rfl
+    (CacheBetween.loopEntry (fl := { ret := some "ret1", inLoop := true })
+      ⟨by decide, trivial, trivial, ⟨1, by decide, by decide, rfl⟩⟩) rfl
 
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases
