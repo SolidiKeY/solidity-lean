@@ -11,9 +11,12 @@ example (h : ∀ snapshot fuel manifest pins output, ObservedSnapshot snapshot �
     Laws Solidity.GoalPins.operations :=
   Solidity.GoalPins.laws_of_check_exact h
 
-/-- info: 'Solidity.GoalPins.laws_of_check_exact' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.GoalPins.laws_of_check_exact
-/-- info: 'Solidity.GoalPins.operations_check_exact_observed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.GoalPins.operations_check_exact_observed
+-- Reject any dependency outside Lean's three standard logical axioms.
+open Lean Elab Command in
+run_elab do
+  for target in [``Solidity.GoalPins.laws_of_check_exact,
+      ``Solidity.GoalPins.operations_check_exact_observed] do
+    let dependencies ← collectAxioms target
+    unless dependencies.all (fun name =>
+        [``propext, ``Classical.choice, ``Quot.sound].contains name) do
+      throwError "unexpected logical dependencies for {target}: {dependencies}"
