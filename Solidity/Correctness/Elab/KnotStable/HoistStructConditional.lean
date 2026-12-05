@@ -151,6 +151,27 @@ def Below (μ : ElabV2.Call → ElabScope → α) (level : α)
         ((C.structFields f).zip args) [] st memo) ∧
     (C.evalOrder.binaryLeftToRight = false → FinalBelow C μ level k sc f args st memo)
 
+omit [DecidableRel (WellFoundedRelation.rel (α := α))] in
+/-- Where every statement entry decreases at `sc`, the arm's reached
+entries do: `Below` asks nothing beyond the statements it names. -/
+theorem Below.of_stmt_decreases (μ : ElabV2.Call → ElabScope → α) (level : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (sc : ElabScope) (f : String)
+    (args : List RawExpr) (st : ECtx × Nat) (memo : CallMemo)
+    (decreases : ∀ s, WellFoundedRelation.rel (μ (.stmt s) sc) level) :
+    Below C μ level k sc f args st memo := by
+  have stmts (ss : List RawStmt) : ∀ st memo, StmtsBelow μ level k sc ss st memo := by
+    induction ss with
+    | nil => exact fun _ _ => trivial
+    | cons s ss ih => exact fun _ _ => ⟨decreases s, fun _ st' memo' _ => ih st' memo'⟩
+  have fields (structName : Name) (members : List ((Name × Ty) × RawExpr)) :
+      ∀ values st memo, FieldsBelow C μ level k sc structName (FinalBelow C μ level k sc f)
+        members values st memo := by
+    induction members with
+    | nil => exact fun _ _ _ => stmts _ _ _
+    | cons member rest ih =>
+      exact fun _ _ _ => ⟨decreases _, fun _ st' memo' _ => ih _ st' memo'⟩
+  exact fun _ => ⟨fun _ structName _ => fields structName _ _ _ _, fun _ => stmts _ _ _⟩
+
 omit [FreshNames] in
 private theorem run_bind_congr {β γ : Type} (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (x y : ElabM β) (F G : β → ElabM γ) (hx : x sc st memo = y sc st memo)
