@@ -1413,7 +1413,7 @@ private theorem execute_eq : execute = digest := by
               Nat.zero_add, Nat.add_assoc] <;> omega
           have hs : push (body.foldl push start) 0 = message.foldl push
               (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) := by
-            simp [message, start, List.foldl_append]
+            simp only [message, start, List.foldl_append, List.foldl_cons, List.foldl_nil]
           simp only [execute, prepareRoot, rootHeader, hr, bind, Except.bind]
           simp only [sized, hc, countSpec, hd, Except.map, hb, headerLength, hl]
           simp only [Option.map_some, Pure.pure, Except.pure]
