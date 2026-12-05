@@ -1,7 +1,8 @@
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
 
-/-! Exact local allocation sites in the existing raw loop lowerer.
-Recursive site attribution and typed/callee allocation are separate obligations. -/
+/-! Exact local allocation sites in the existing raw loop lowerer, their
+attribution to the actual `lowerStmt` jump sites, nested-loop entry flags and
+callee isolation. Loop-exit restoration and typed allocation are separate obligations. -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
 
 /-- The selected incoming spelling, including noncanonical spellings. -/
@@ -107,5 +108,141 @@ theorem first_disjoint [FreshNames] (names : List String) (start counter : Nat)
       FreshNames.name "first" counter ∉ names ∧
       ∀ spelling ∈ names, FreshNames.parse spelling ≠ some ("first", counter) := by
   exact LoopFlags.atOrAbove_safe names start counter "first" reserved (by simp)
+
+/-! Recursive site attribution: the actual `lowerStmt` jump sites, read through
+the kernel's fixed-point equations (`LowerKernel.fixed`), call exactly
+`LoopFlags.flag` with the incoming state. -/
+
+/-- Inside a loop, `break;` lowers to `brk = true;` at the flag `LoopFlags.flag .brk`
+    computes, with that same final state. -/
+theorem brk_site [FreshNames] (rs : Option (List String)) (fl : LoopFlags)
+    (inside : fl.inLoop = true) (sc : ElabScope) (locals : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    ((((lowerStmt rs .brk).run fl).run sc).run (locals, counter)).run memo =
+      (((((LoopFlags.flag .brk).run fl).run sc).run (locals, counter)).run memo).map
+        (fun (((x, flags), state), memo') =>
+          ((((RawStmt.setBool x true, [Abrupt.brk]), flags), state), memo')) := by
+  rw [LowerKernel.fixed.2.1]
+  rcases fl with ⟨b, cn, r, i⟩
+  cases inside
+  cases b <;> rfl
+
+/-- Inside a loop, `continue;` lowers to `cnt = true;` at the flag `LoopFlags.flag .cnt`
+    computes, with that same final state. -/
+theorem cnt_site [FreshNames] (rs : Option (List String)) (fl : LoopFlags)
+    (inside : fl.inLoop = true) (sc : ElabScope) (locals : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    ((((lowerStmt rs .cont).run fl).run sc).run (locals, counter)).run memo =
+      (((((LoopFlags.flag .cnt).run fl).run sc).run (locals, counter)).run memo).map
+        (fun (((x, flags), state), memo') =>
+          ((((RawStmt.setBool x true, [Abrupt.cnt]), flags), state), memo')) := by
+  rw [LowerKernel.fixed.2.1]
+  rcases fl with ⟨b, cn, r, i⟩
+  cases inside
+  cases cn <;> rfl
+
+/-- Inside a loop of a function body, `return;` lowers to `ret = true;` at the flag
+    `LoopFlags.flag .ret` computes, with that same final state. -/
+theorem ret_site [FreshNames] (slots : List String) (fl : LoopFlags)
+    (inside : fl.inLoop = true) (sc : ElabScope) (locals : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    ((((lowerStmt (some slots) (.ret none)).run fl).run sc).run (locals, counter)).run memo =
+      (((((LoopFlags.flag .ret).run fl).run sc).run (locals, counter)).run memo).map
+        (fun (((x, flags), state), memo') =>
+          ((((RawStmt.block [RawStmt.setBool x true], [Abrupt.ret]), flags), state), memo')) := by
+  rw [LowerKernel.fixed.2.1]
+  rcases fl with ⟨b, cn, r, i⟩
+  cases inside
+  cases r <;> rfl
+
+/-- A valued `return e;` in a loop first writes the return slots, then sets the
+    same `LoopFlags.flag .ret` flag, from the unchanged incoming state. -/
+theorem ret_value_site [FreshNames] (slots : List String) (e : RawExpr) (pre : List RawStmt)
+    (lowered : lowerReturn slots e = .ok pre) (fl : LoopFlags)
+    (inside : fl.inLoop = true) (sc : ElabScope) (locals : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    ((((lowerStmt (some slots) (.ret (some e))).run fl).run sc).run (locals, counter)).run memo =
+      (((((LoopFlags.flag .ret).run fl).run sc).run (locals, counter)).run memo).map
+        (fun (((x, flags), state), memo') =>
+          ((((RawStmt.block (pre ++ [RawStmt.setBool x true]), [Abrupt.ret]), flags), state),
+            memo')) := by
+  rw [LowerKernel.fixed.2.1]
+  rcases fl with ⟨b, cn, r, i⟩
+  cases inside
+  cases r <;> simp [LowerKernel.stmtStep, LowerKernel.stmtInside, lowered] <;> rfl
+
+/-- Outside every loop no flag is allocated: `break;` is refused before any state change. -/
+theorem brk_outside [FreshNames] (rs : Option (List String)) (fl : LoopFlags)
+    (outside : fl.inLoop = false) (sc : ElabScope) (locals : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    ((((lowerStmt rs .brk).run fl).run sc).run (locals, counter)).run memo =
+      .error "`break` outside a loop" := by
+  rw [LowerKernel.fixed.2.1]
+  rcases fl with ⟨b, cn, r, i⟩
+  cases outside
+  rfl
+
+/-- Outside every loop no flag is allocated: `continue;` is refused before any state change. -/
+theorem cnt_outside [FreshNames] (rs : Option (List String)) (fl : LoopFlags)
+    (outside : fl.inLoop = false) (sc : ElabScope) (locals : ECtx) (counter : Nat)
+    (memo : CallMemo) :
+    ((((lowerStmt rs .cont).run fl).run sc).run (locals, counter)).run memo =
+      .error "`continue` outside a loop" := by
+  rw [LowerKernel.fixed.2.1]
+  rcases fl with ⟨b, cn, r, i⟩
+  cases outside
+  rfl
+
+/-- The flags a loop's body starts from: fresh `brk`/`cnt` for this loop, and the
+    `ret` flag shared with the enclosing loop of the same nest (none at the outermost). -/
+def entry (outer : LoopFlags) : LoopFlags :=
+  { ret := if !outer.inLoop then none else outer.ret, inLoop := true }
+
+/-- Nested loops: the actual loop kernel runs its body from exactly `entry outer`
+    (observed through a body that refuses from that state). -/
+theorem loop_entry [FreshNames] (spec : RawLoopSpec) (c : RawExpr) (init upd : List RawStmt)
+    (isDo : Bool) (bodyCall : LowerM (List RawStmt × List Abrupt)) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) (err : String)
+    (refuses : (((bodyCall.run (entry outer)).run sc).run (locals, counter)).run memo = .error err) :
+    ((((LowerKernel.loopFinish spec c init upd isDo bodyCall).run outer).run sc).run
+      (locals, counter)).run memo = .error err := by
+  obtain ⟨K, hK⟩ : ∃ K : LoopFlags → List RawStmt × List Abrupt → LowerM (RawStmt × List Abrupt),
+      LowerKernel.loopFinish spec c init upd isDo bodyCall =
+        (do let o ← get; set (entry o); let r ← bodyCall; K o r) := ⟨_, rfl⟩
+  rw [hK]
+  simp only [StateT.run, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, set,
+    StateT.set, pure] at refuses ⊢
+  simp only [ReaderT.run, ReaderT.bind, ReaderT.pure] at refuses ⊢
+  simp only [pure_bind]
+  simp only [bind, StateT.bind]
+  simp only [refuses]
+  rfl
+
+/-- An outermost loop's body starts with no flag at all; a nested one keeps only
+    the enclosing `ret` flag. -/
+theorem entry_flags (outer : LoopFlags) :
+    (entry outer).brk = none ∧ (entry outer).cnt = none ∧ (entry outer).inLoop = true ∧
+      (entry outer).ret = (if outer.inLoop then outer.ret else none) := by
+  cases h : outer.inLoop <;> simp [entry, h]
+
+/-- Callees and `try` clauses: `LowerM.outside` runs its argument from empty flags and
+    restores the caller's flags exactly, keeping the elaborator state it produced. -/
+theorem outside_run [FreshNames] {α : Type} (x : LowerM α) (fl : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((LowerM.outside x).run fl).run sc).run (locals, counter)).run memo =
+      ((((x.run {}).run sc).run (locals, counter)).run memo).map
+        (fun (((r, _), state), memo') => (((r, fl), state), memo')) := by
+  show (x {} sc (locals, counter) memo).bind _ = Except.map _ (x {} sc (locals, counter) memo)
+  cases x {} sc (locals, counter) memo with
+  | error e => rfl
+  | ok a =>
+    rcases a with ⟨⟨⟨r, f⟩, st⟩, m⟩
+    rfl
+
+/-- Every function body (callee) is lowered from empty flags, so no flag of the
+    caller is visible to it. -/
+theorem lowerLoops_empty [FreshNames] (rs : Option (List String)) (ss : List RawStmt) :
+    lowerLoops rs ss = (lowerList rs ss).run' {} >>= fun r => pure r.1 :=
+  LowerKernel.helpers_unchanged.1 rs ss
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
