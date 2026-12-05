@@ -85,6 +85,10 @@ run_cmd withoutModifyingEnv do
     pure (mkIdent name)
   let collectCertified ← privateIdent `Solidity.GoalPins.collectCertified
   let queryState ← privateIdent `Solidity.GoalPins.QueryState
+  let queryTrees ← privateIdent `Solidity.GoalPins.QueryState.trees
+  let queryTypes ← privateIdent `Solidity.GoalPins.QueryState.types
+  let queryTypeCount ← privateIdent `Solidity.GoalPins.QueryState.typeCount
+  let queryMk ← privateIdent `Solidity.GoalPins.QueryState.mk
   let queryStep ← privateIdent `Solidity.GoalPins.queryStep
   let deriveQueries ← privateIdent `Solidity.GoalPins.deriveQueries
   let deriveCached ← privateIdent `Solidity.GoalPins.deriveCached
@@ -117,7 +121,7 @@ run_cmd withoutModifyingEnv do
     | 0, task => pure ⟨.error .resource, rfl⟩
     | fuel + 1, task => do
       let cache ← get
-      if let some value := Solidity.GoalPins.lookup env (fuel + 1) task cache.trees then
+      if let some value := Solidity.GoalPins.lookup env (fuel + 1) task (($queryTrees:ident) cache) then
         return value
       let next ← ($queryStep:ident) env fuel task
       let value ← match h : next.val with
@@ -132,7 +136,9 @@ run_cmd withoutModifyingEnv do
           pure ⟨result, by
             rw [Solidity.GoalPins.derive, hs]
             exact congrArg (Except.map (Solidity.Goals.GoalPinSpecV2.Tree.node lab)) output.property⟩
-      modify fun state => { state with trees := Solidity.GoalPins.save env (fuel + 1) task value state.trees }
+      modify fun state => ($queryMk:ident)
+        (Solidity.GoalPins.save env (fuel + 1) task value (($queryTrees:ident) state))
+        (($queryTypes:ident) state) (($queryTypeCount:ident) state)
       return value))
   elabCommand (← `(private theorem $memoStateEq:ident (env : Lean.Environment)
       (fuel : Nat) (task : Solidity.Goals.GoalPinSpecV2.Task) (state : Solidity.GoalPins.Cache env) :
@@ -145,7 +151,7 @@ run_cmd withoutModifyingEnv do
         funext task state
         exact ih task state
       simp only [$oldMemo:ident, Solidity.GoalPins.deriveMemo, $deriveCached:ident] at *
-      simp_all))
+      simp_all <;> rfl))
   elabCommand (← `(private theorem $queriesStateEq:ident (env : Lean.Environment)
       (fuel : Nat) (task : Solidity.Goals.GoalPinSpecV2.Task) (state : ($queryState:ident) env) :
       (($oldQueries:ident) env fuel task).run state = (($deriveQueries:ident) env fuel task).run state := by
@@ -156,4 +162,4 @@ run_cmd withoutModifyingEnv do
         funext task state
         exact ih task state
       simp only [$oldQueries:ident, $deriveQueries:ident, $deriveCached:ident] at *
-      simp_all))
+      simp_all <;> rfl))
