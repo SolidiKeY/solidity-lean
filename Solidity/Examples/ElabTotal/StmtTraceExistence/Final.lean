@@ -137,4 +137,23 @@ example (k : DecodeKnot contract) (sc : ElabScope) (st : ECtx × Nat) (memo : Ca
 #print axioms memoryDispatch_trace_v2
 #print axioms memCall_trace_v2
 #print axioms tupleDispatch_trace_v2
+
+/-- Empty arguments preserve both state layers even for a refusing knot. -/
+example (st : ECtx × Nat) (memo : CallMemo) :
+    (callBodyRec contract refusing).hoistCallArgs "f" [] scope st memo =
+      .ok ((([], []), st), memo) := by rfl
+
+/-- A tuple ternary reaches its generated conditional callback, and propagates
+that callback's refusal rather than elaborating either assignment branch. -/
+example :
+    (∃ sites, DecodeTraceV2 contract refusing
+      (fun K => (callBodyRec contract K).elabTuple []
+        (.ternary (.bool true) (.tuple []) (.tuple [])) false) scope ([], 0) {} sites) ∧
+    (callBodyRec contract refusing).elabTuple []
+      (.ternary (.bool true) (.tuple []) (.tuple [])) false scope ([], 0) {} = .error "bottom" := by
+  exact ⟨tuple_trace_v2 contract refusing [] _ false scope ([], 0) {}, rfl⟩
+
+#print axioms hoistArgs_trace_v2
+#print axioms hoistCallArgs_trace_v2
+#print axioms tuple_trace_v2
 end Solidity.Examples.ElabTotal.StmtTraceExistence.Final

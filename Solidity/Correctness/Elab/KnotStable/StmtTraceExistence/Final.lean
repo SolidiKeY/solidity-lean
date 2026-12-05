@@ -527,4 +527,94 @@ theorem tupleDispatch_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
     | (intro v)
     | (dsimp only [panicProducerWithCallbacks])
     | split
+/-- Argument-list hoisting reuses the actual hoister at each reached element. -/
+theorem hoistArgs_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => hoistArgsWith C (callBodyRec C K).hoist args) sc st memo sites := by
+  obtain ⟨sites, traced⟩ := decodeHoistArgs_trace C k (fun K => (callBodyRec C K).hoist)
+    args sc st memo (fun e _ state store => decodeActualHoist_trace C k e sc state store)
+  exact ⟨sites, .ofV1 traced⟩
+
+private theorem actualHoistV2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (e : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k (fun K => (callBodyRec C K).hoist e) sc st memo sites := by
+  obtain ⟨sites, traced⟩ := decodeActualHoist_trace C k e sc st memo
+  exact ⟨sites, .ofV1 traced⟩
+
+namespace TraceToolsV2
+open Lean Meta Elab Tactic
+/-- Dispatch hoist and traversal facts only at their visible production heads. -/
+elab "trace2_arguments" : tactic => do
+  let g ← getMainGoal
+  g.withContext do
+    let t ← g.getType
+    unless t.isAppOfArity ``Exists 2 do throwError "not an existence goal"
+    let body := t.getAppArgs[1]!.bindingBody!
+    unless body.isAppOfArity ``DecodeTraceV2 8 do throwError "not a v2 trace"
+    let .lam _ _ producer _ := body.getAppArgs[3]!.consumeMData |
+      throwError "not a producer lambda"
+    let head := producer.consumeMData.getAppFn
+    if head.isConstOf ``hoistArgsWith then evalTactic (← `(tactic| apply hoistArgs_trace_v2))
+    else if head.isConstOf ``ForIn.forIn then evalTactic (← `(tactic| apply forIn_trace_v2))
+    else if head.isProj || head.isConstOf ``ElabRec.hoist then
+      evalTactic (← `(tactic| apply actualHoistV2))
+    else throwError "not an argument stage"
+end TraceToolsV2
+
+/-- Actual call-argument preparation traces each hoist before its captures,
+then each deferred memory-copy block in order, preserving all early refusals. -/
+theorem hoistCallArgs_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (f : String) (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).hoistCallArgs f args) sc st memo sites := by
+  change ∃ sites, DecodeTraceV2 C k (fun K => hoistCallArgsWith C
+    (callBodyRec C K).hoist (fun s => K (.stmt s)) f args) sc st memo sites
+  unfold hoistCallArgsWith
+  repeat' first
+    | trace2_constant
+    | trace2_stmts
+    | trace2_arguments
+    | trace2_step
+    | (intro v)
+    | (dsimp only)
+    | split
+namespace TraceToolsV2
+open Lean Meta Elab Tactic
+elab "trace2_tuple" : tactic => do
+  let g ← getMainGoal
+  g.withContext do
+    let t ← g.getType
+    unless t.isAppOfArity ``Exists 2 do throwError "not an existence goal"
+    let body := t.getAppArgs[1]!.bindingBody!
+    unless body.isAppOfArity ``DecodeTraceV2 8 do throwError "not a v2 trace"
+    let .lam _ _ producer _ := body.getAppArgs[3]!.consumeMData |
+      throwError "not a producer lambda"
+    let head := producer.consumeMData.getAppFn
+    if head.isConstOf ``fnTupleDispatchWith then evalTactic (← `(tactic| apply tupleDispatch_trace_v2))
+    else if head.isProj || head.isConstOf ``ElabRec.hoistCallArgs then
+      evalTactic (← `(tactic| apply hoistCallArgs_trace_v2))
+    else throwError "not a tuple callback stage"
+end TraceToolsV2
+
+/-- Actual tuple elaboration traces argument preparation, call return and
+assignment blocks in production order, including dynamic and ternary paths. -/
+theorem tuple_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
+    (ts : List (Option RawExpr)) (rhs : RawExpr) (direct : Bool)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 C k
+      (fun K => (callBodyRec C K).elabTuple ts rhs direct) sc st memo sites := by
+  change ∃ sites, DecodeTraceV2 C k (fun K => elabTupleWith C (callBodyRec C K)
+    (panicProducerWithCallbacks C (fun s => K (.stmt s))
+      (fun f args res w targets ctor resNew selfFrame =>
+        K (.callRet f args res w targets ctor resNew selfFrame))) ts rhs direct) sc st memo sites
+  unfold elabTupleWith
+  repeat' first
+    | trace2_constant
+    | trace2_stmts
+    | trace2_tuple
+    | trace2_step
+    | (intro v)
+    | (dsimp only [panicProducerWithCallbacks])
+    | split
 end Solidity.ElabAgree.StmtTraceExistence
