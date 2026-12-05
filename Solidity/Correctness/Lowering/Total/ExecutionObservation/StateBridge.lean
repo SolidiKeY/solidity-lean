@@ -223,7 +223,7 @@ theorem annotated_matches_stable
   have stable : View.ofSegment (execute a e k) = View.ofSegment (execute a e n) := by
     rcases LoopExhaustionReference.run_below e.glob e.frame n k e.nps e.placeholder a.items
         e.initial.1 (.nil, e.initial.2) e.plan e.calldataKnown [] le with timeout | same
-    · exact (resolved (corresponds.timedOut_iff.mp ((View.ofSegment_timedOut_iff _).mpr timeout))).elim
+    · exact (resolved ((Corresponds.timedOut_iff corresponds).mp ((View.ofSegment_timedOut_iff _).mpr timeout))).elim
     · exact (View.ofSegment_eq_of_snapshot same).symm
   refine ⟨(annotated_matches_iff spec a rel m m' emb e k tgt).mpr (stable ▸ corresponds), ?_⟩
   have states := congrArg View.state stable
@@ -277,7 +277,7 @@ theorem recursive_corresponds_stable {G : Source.Glob s.env} {program : Program 
       ((root.run G program plan n).run before).2.2.events) := by
   refine ⟨fun k le => ?_, fun k le => (hEv.le le root).events before⟩
   rcases (hEv.le le root).step before with ⟨timeout, _⟩ | same
-  · refine (resolved (corresponds.timedOut_iff.mp ?_)).elim
+  · refine (resolved ((Corresponds.timedOut_iff corresponds).mp ?_)).elim
     rcases actual : (root.run G program plan n).run before with ⟨result, state⟩
     rw [actual] at timeout
     cases timeout; rfl
