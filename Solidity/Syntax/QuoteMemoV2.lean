@@ -1,4 +1,5 @@
 import Lean.Expr
+import Solidity.AST
 import Init.Data.Array.Find
 
 /-!
@@ -25,37 +26,37 @@ namespace Solidity
 /-- V2 retains typed bodies rather than casting them to pointer keys. -/
 structure QMemoV2 (Body : Type) where
   /-- Entries are stored in insertion order, including duplicates. -/
-  entries : Array (Body × List Lean.Name × Lean.Expr × Lean.Expr) := #[]
+  entries : Array (Body × List Name × Lean.Expr × Lean.Expr) := #[]
 
 namespace QMemoV2
 
 variable {Body : Type}
 
 /-- A retained body, frames, context term, and quoted result. -/
-abbrev Entry (Body : Type) := Body × List Lean.Name × Lean.Expr × Lean.Expr
+abbrev Entry (Body : Type) := Body × List Name × Lean.Expr × Lean.Expr
 
 /-- The complete logical representation, not merely a lookup observation. -/
 def model (q : QMemoV2 Body) : List (Entry Body) := q.entries.toList
 
 /-- Matching deliberately makes no body-identity or expression-equality claim. -/
 def matchEntry (sameBody : Body → Body → Bool) (body : Body)
-    (hs : List Lean.Name) (k : Lean.Expr) (entry : Entry Body) : Option Lean.Expr :=
+    (hs : List Name) (k : Lean.Expr) (entry : Entry Body) : Option Lean.Expr :=
   let (b, hs', k', e) := entry
   if sameBody b body && hs' == hs && k' == k then some e else none
 
 /-- Safe compiled lookup in insertion order. -/
 def lookupImpl (sameBody : Body → Body → Bool) (body : Body)
-    (hs : List Lean.Name) (k : Lean.Expr) (q : QMemoV2 Body) : Option Lean.Expr :=
+    (hs : List Name) (k : Lean.Expr) (q : QMemoV2 Body) : Option Lean.Expr :=
   q.entries.findSome? (matchEntry sameBody body hs k)
 
 /-- Logical list lookup, retained as an executable reference. -/
 def lookup (sameBody : Body → Body → Bool) (body : Body)
-    (hs : List Lean.Name) (k : Lean.Expr) (q : QMemoV2 Body) : Option Lean.Expr :=
+    (hs : List Name) (k : Lean.Expr) (q : QMemoV2 Body) : Option Lean.Expr :=
   q.model.findSome? (matchEntry sameBody body hs k)
 
 /-- Lookup agreement requires no assumption about the comparator. -/
 theorem lookup_eq_lookupImpl (sameBody : Body → Body → Bool) (body : Body)
-    (hs : List Lean.Name) (k : Lean.Expr) (q : QMemoV2 Body) :
+    (hs : List Name) (k : Lean.Expr) (q : QMemoV2 Body) :
     lookup sameBody body hs k q = lookupImpl sameBody body hs k q :=
   Array.findSome?_toList
 
@@ -79,7 +80,7 @@ theorem model_insert (entry : Entry Body) (q : QMemoV2 Body) :
 
 /-- A previous hit takes priority over a newly appended entry. -/
 theorem lookup_insert (sameBody : Body → Body → Bool) (body : Body)
-    (hs : List Lean.Name) (k : Lean.Expr) (entry : Entry Body) (q : QMemoV2 Body) :
+    (hs : List Name) (k : Lean.Expr) (entry : Entry Body) (q : QMemoV2 Body) :
     lookup sameBody body hs k (insert entry q) =
       (lookup sameBody body hs k q).or (matchEntry sameBody body hs k entry) := by
   simp only [lookup, model_insert, List.findSome?_append, List.findSome?_cons,
@@ -88,48 +89,48 @@ theorem lookup_insert (sameBody : Body → Body → Bool) (body : Body)
 
 /-- Stateful lookup preserves the memo; usable with a parent's versioned quoter. -/
 def find {m : Type → Type} [Monad m] [MonadStateOf (QMemoV2 Body) m]
-    (sameBody : Body → Body → Bool) (body : Body) (hs : List Lean.Name)
+    (sameBody : Body → Body → Bool) (body : Body) (hs : List Name)
     (k : Lean.Expr) : m (Option Lean.Expr) := do
   pure (lookup sameBody body hs k (← getThe (QMemoV2 Body)))
 
 /-- Stateful insertion retains the body's type and all key components. -/
 def add {m : Type → Type} [Monad m] [MonadStateOf (QMemoV2 Body) m]
-    (body : Body) (hs : List Lean.Name) (k e : Lean.Expr) : m Unit :=
+    (body : Body) (hs : List Name) (k e : Lean.Expr) : m Unit :=
   modifyThe (QMemoV2 Body) (insert (body, hs, k, e))
 
 /-- Explicit safe compiled stateful lookup; no hidden compiler substitution. -/
 def findImpl {m : Type → Type} [Monad m] [MonadStateOf (QMemoV2 Body) m]
-    (sameBody : Body → Body → Bool) (body : Body) (hs : List Lean.Name)
+    (sameBody : Body → Body → Bool) (body : Body) (hs : List Name)
     (k : Lean.Expr) : m (Option Lean.Expr) := do
   pure (lookupImpl sameBody body hs k (← getThe (QMemoV2 Body)))
 
 /-- Explicit safe compiled stateful insertion. -/
 def addImpl {m : Type → Type} [Monad m] [MonadStateOf (QMemoV2 Body) m]
-    (body : Body) (hs : List Lean.Name) (k e : Lean.Expr) : m Unit :=
+    (body : Body) (hs : List Name) (k e : Lean.Expr) : m Unit :=
   modifyThe (QMemoV2 Body) (insertImpl (body, hs, k, e))
 
 /-- Stateful lookup agreement for the entire polymorphic API, without monad laws. -/
 theorem find_eq_findImpl {m : Type → Type} [Monad m] [MonadStateOf (QMemoV2 Body) m]
-    (sameBody : Body → Body → Bool) (body : Body) (hs : List Lean.Name) (k : Lean.Expr) :
+    (sameBody : Body → Body → Bool) (body : Body) (hs : List Name) (k : Lean.Expr) :
     (find sameBody body hs k : m (Option Lean.Expr)) = findImpl sameBody body hs k := by
   simp only [find, findImpl, lookup_eq_lookupImpl]
 
 /-- Stateful insertion agreement for any monad and state instance. -/
 theorem add_eq_addImpl {m : Type → Type} [Monad m] [MonadStateOf (QMemoV2 Body) m]
-    (body : Body) (hs : List Lean.Name) (k e : Lean.Expr) :
+    (body : Body) (hs : List Name) (k e : Lean.Expr) :
     (add body hs k e : m Unit) = addImpl body hs k e := by
   exact congrArg (modifyThe (QMemoV2 Body)) (funext (insert_eq_insertImpl (body, hs, k, e)))
 
 /-- The stateful read agrees with compiled lookup and leaves the state intact. -/
 theorem find_run (sameBody : Body → Body → Bool) (body : Body)
-    (hs : List Lean.Name) (k : Lean.Expr) (q : QMemoV2 Body) :
+    (hs : List Name) (k : Lean.Expr) (q : QMemoV2 Body) :
     (find sameBody body hs k : StateM (QMemoV2 Body) (Option Lean.Expr)).run q =
       (lookupImpl sameBody body hs k q, q) := by
   change (lookup sameBody body hs k q, q) = _
   rw [lookup_eq_lookupImpl]
 
 /-- The stateful write agrees with the full compiled successor state. -/
-theorem add_run (body : Body) (hs : List Lean.Name) (k e : Lean.Expr)
+theorem add_run (body : Body) (hs : List Name) (k e : Lean.Expr)
     (q : QMemoV2 Body) :
     (add body hs k e : StateM (QMemoV2 Body) Unit).run q =
       ((), insertImpl (body, hs, k, e) q) := by

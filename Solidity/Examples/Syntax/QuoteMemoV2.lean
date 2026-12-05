@@ -8,7 +8,7 @@ namespace Solidity.Examples.Syntax.QuoteMemoV2
 open Solidity.QMemoV2
 
 /-- Agreement holds even when body comparison identifies every pair. -/
-example {Body : Type} (b : Body) (hs : List Lean.Name) (k : Lean.Expr)
+example {Body : Type} (b : Body) (hs : List Name) (k : Lean.Expr)
     (q : QMemoV2 Body) :
     lookup (fun _ _ => true) b hs k q = lookupImpl (fun _ _ => true) b hs k q :=
   lookup_eq_lookupImpl _ _ _ _ _
@@ -20,22 +20,22 @@ example {Body : Type} (entry : Entry Body) (q : QMemoV2 Body) :
 private def key : Lean.Expr := .const `context []
 private def first : Lean.Expr := .const `first []
 private def second : Lean.Expr := .const `second []
-private def frames : List Lean.Name := [`recursiveFrame]
+private def frames : List Name := ["recursiveFrame"]
 private def empty : QMemoV2 Nat := {}
 
 /-- Compiled checks pin all key components and oldest-hit semantics. -/
 private def checksWith
-    (read : (Nat → Nat → Bool) → Nat → List Lean.Name → Lean.Expr → QMemoV2 Nat → Option Lean.Expr)
+    (read : (Nat → Nat → Bool) → Nat → List Name → Lean.Expr → QMemoV2 Nat → Option Lean.Expr)
     (write : Entry Nat → QMemoV2 Nat → QMemoV2 Nat)
-    (readM : (Nat → Nat → Bool) → Nat → List Lean.Name → Lean.Expr → StateM (QMemoV2 Nat) (Option Lean.Expr))
-    (writeM : Nat → List Lean.Name → Lean.Expr → Lean.Expr → StateM (QMemoV2 Nat) Unit) : List Bool :=
+    (readM : (Nat → Nat → Bool) → Nat → List Name → Lean.Expr → StateM (QMemoV2 Nat) (Option Lean.Expr))
+    (writeM : Nat → List Name → Lean.Expr → Lean.Expr → StateM (QMemoV2 Nat) Unit) : List Bool :=
   let one := write (1, frames, key, first) empty
   let two := write (1, frames, key, second) one
   [ (read (· == ·) 1 frames key empty).isNone,
     read (· == ·) 1 frames key one == some first,
     (read (· == ·) 2 frames key one).isNone,
     (read (· == ·) 1 [] key one).isNone,
-    (read (· == ·) 1 [`otherFrame] key one).isNone,
+    (read (· == ·) 1 ["otherFrame"] key one).isNone,
     (read (· == ·) 1 frames (.const `otherContext []) one).isNone,
     read (· == ·) 1 frames key two == some first,
     read (fun _ _ => true) 999 frames key two == some first,
