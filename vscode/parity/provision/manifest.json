@@ -1,0 +1,403 @@
+{
+ "schemaVersion": 1,
+ "purpose": "External prerequisites of the paired native editor-parity run (vscode/parity/run.cjs with host.cjs, startup.cjs and .github/workflows/editor-parity.yml). Read by provision.cjs (installer) and census.cjs (read-only check).",
+ "platform": {
+  "os": "linux",
+  "arch": "x64"
+ },
+ "defaultPrefix": "${PARITY_PREFIX:-${XDG_CACHE_HOME:-~/.cache}/solidity-lean-parity}",
+ "items": [
+  {
+   "id": "node",
+   "required": true,
+   "kind": "host",
+   "description": "Node.js running run.cjs; becomes solidityLean.nodePath for the local target",
+   "usedBy": [
+    "run.cjs",
+    "startup.cjs",
+    ".github/workflows/editor-parity.yml (node-version 22)"
+   ],
+   "version": "22",
+   "check": {
+    "type": "node-major"
+   }
+  },
+  {
+   "id": "host-tools",
+   "required": true,
+   "kind": "host",
+   "description": "Tools the installer and the reference-extension build call",
+   "usedBy": [
+    "provision.cjs"
+   ],
+   "commands": [
+    "git",
+    "curl",
+    "tar",
+    "unzip",
+    "dpkg-deb",
+    "npm",
+    "gpgv"
+   ],
+   "check": {
+    "type": "commands"
+   }
+  },
+  {
+   "id": "resource-admission",
+   "required": true,
+   "kind": "host",
+   "description": "Native resource admission of run.cjs (resource-state.cjs): no swap and MemAvailable at least --memory-reserve-mib (default 12288 MiB; CI passes 2048). Not changeable without root; reported only.",
+   "usedBy": [
+    "run.cjs",
+    "resource-state.cjs"
+   ],
+   "check": {
+    "type": "resource-admission",
+    "defaultReserveMiB": 12288
+   }
+  },
+  {
+   "id": "vscode",
+   "required": true,
+   "kind": "archive",
+   "description": "Official VS Code build passed as --code",
+   "usedBy": [
+    "run.cjs --code"
+   ],
+   "version": "1.108.0",
+   "commit": "94e8ae2b28cb5cc932b86e1070569c4463565c37",
+   "url": "https://vscode.download.prss.microsoft.com/dbazure/download/stable/94e8ae2b28cb5cc932b86e1070569c4463565c37/code-stable-x64-1767881871.tar.gz",
+   "sha256": "db4c9d0df1c5872dc13710bd6c71b52538326c563dcf1c5cf35100a4e561df09",
+   "bytes": 163195533,
+   "integrity": "sha256 from the official update API, recorded in docs/dafny-provisioned-assets.json",
+   "archive": "tar.gz",
+   "executable": "VSCode-linux-x64/code",
+   "check": {
+    "type": "vscode"
+   }
+  },
+  {
+   "id": "dafny-extension",
+   "required": true,
+   "kind": "git",
+   "description": "Reference Dafny extension (ide-vscode 3.5.4), built with npm ci and npm run compile; passed as --dafny-extension",
+   "usedBy": [
+    "run.cjs --dafny-extension",
+    "discover.cjs",
+    "audit.cjs"
+   ],
+   "version": "3.5.4",
+   "repository": "https://github.com/dafny-lang/ide-vscode",
+   "commit": "1a329b121ef66f2c8be8ca2c28eda437040042eb",
+   "integrity": "git commit id",
+   "build": [
+    [
+     "npm",
+     "ci",
+     "--no-audit",
+     "--no-fund"
+    ],
+    [
+     "npm",
+     "run",
+     "compile"
+    ]
+   ],
+   "check": {
+    "type": "dafny-extension"
+   }
+  },
+  {
+   "id": "dafny",
+   "required": true,
+   "kind": "archive",
+   "description": "Dafny 4.11.0 executable with bundled Z3; passed as --dafny",
+   "usedBy": [
+    "run.cjs --dafny",
+    "lifecycle-trace.cjs",
+    "stdio.cjs"
+   ],
+   "version": "4.11.0",
+   "url": "https://github.com/dafny-lang/dafny/releases/download/v4.11.0/dafny-4.11.0-x64-ubuntu-22.04.zip",
+   "sha256": "a46a9ff7cdd720f7955854c78e95df13f4cfe6b80691b05f8654fe19e8267179",
+   "bytes": 65307946,
+   "integrity": "trust on first use: sha256 of the asset fetched from github.com on 2026-12-05; no independent digest was reachable",
+   "archive": "zip",
+   "executable": "dafny/dafny",
+   "executableGlobs": [
+    "dafny/dafny",
+    "dafny/z3/bin/*"
+   ],
+   "check": {
+    "type": "dafny"
+   }
+  },
+  {
+   "id": "dafny-source",
+   "required": false,
+   "kind": "git",
+   "description": "Dafny server source at the pinned revision; only discover.cjs/audit.cjs --check-source read it, run.cjs does not",
+   "usedBy": [
+    "discover.cjs --server",
+    "audit.cjs --server"
+   ],
+   "repository": "https://github.com/dafny-lang/dafny",
+   "commit": "fcb2042d6d043a2634f0854338c08feeaaaf4ae2",
+   "integrity": "git commit id",
+   "shallow": true,
+   "check": {
+    "type": "git-commit"
+   }
+  },
+  {
+   "id": "dotnet",
+   "required": true,
+   "kind": "debs",
+   "description": ".NET SDK 8.0.427 (runtime 8.0.33); passed as --dotnet. The Dafny extension checks it even for the self-contained Dafny binary, and the integrated terminal runs it",
+   "usedBy": [
+    "run.cjs --dotnet"
+   ],
+   "version": "8.0.427",
+   "runtimeVersion": "8.0.33",
+   "integrity": "sha256 from the Packages index of packages.microsoft.com ubuntu/22.04 (InRelease signed by Microsoft key BC528686B50D79E339D3721CEB3E94ADBE1229CF, verified 2026-12-05)",
+   "packages": [
+    {
+     "package": "dotnet-sdk-8.0",
+     "version": "8.0.427-1",
+     "url": "https://packages.microsoft.com/ubuntu/22.04/prod/pool/main/d/dotnet-sdk-8.0/dotnet-sdk-8.0_8.0.427-1_amd64.deb",
+     "sha256": "e130ed4e9390f93c52ee6ade2d45fbb90f0bb89ec67ee71b218e674ccdaef713",
+     "bytes": 102218342
+    },
+    {
+     "package": "dotnet-runtime-8.0",
+     "version": "8.0.33-1",
+     "url": "https://packages.microsoft.com/ubuntu/22.04/prod/pool/main/d/dotnet-runtime-8.0/dotnet-runtime-8.0_8.0.33-1_amd64.deb",
+     "sha256": "c92f72864b1f98941ff1eeecb400290bfa56a1bbf420c157e3be21cd5b62deb1",
+     "bytes": 23078206
+    },
+    {
+     "package": "dotnet-hostfxr-8.0",
+     "version": "8.0.33-1",
+     "url": "https://packages.microsoft.com/ubuntu/22.04/prod/pool/main/d/dotnet-hostfxr-8.0/dotnet-hostfxr-8.0_8.0.33-1_amd64.deb",
+     "sha256": "e54a7cd6ac5af36370c88134cdd28328eb2c86492b28c48e42eb41713a7c684e",
+     "bytes": 107874
+    },
+    {
+     "package": "dotnet-host",
+     "version": "8.0.33-1",
+     "url": "https://packages.microsoft.com/ubuntu/22.04/prod/pool/main/d/dotnet-host/dotnet-host_8.0.33-1_amd64.deb",
+     "sha256": "f85c96125ef5d019e07adc0662d5bf2b303e7a7832a31d7386ed8bb8cf03accb",
+     "bytes": 37762
+    },
+    {
+     "package": "dotnet-runtime-deps-8.0",
+     "version": "8.0.33-1",
+     "url": "https://packages.microsoft.com/ubuntu/22.04/prod/pool/main/d/dotnet-runtime-deps-8.0/dotnet-runtime-deps-8.0_8.0.33-1_amd64.deb",
+     "sha256": "2ac6534b8f1ac314d797185c54223375c0fcfe8305f1cd77f1e475f1fe460917",
+     "bytes": 2894
+    },
+    {
+     "package": "dotnet-targeting-pack-8.0",
+     "version": "8.0.33-1",
+     "url": "https://packages.microsoft.com/ubuntu/22.04/prod/pool/main/d/dotnet-targeting-pack-8.0/dotnet-targeting-pack-8.0_8.0.33-1_amd64.deb",
+     "sha256": "0d9bfe1f67057308336594aeff3f8a44aba9a4c6697f79b71887cb37059ce196",
+     "bytes": 2800070
+    },
+    {
+     "package": "dotnet-apphost-pack-8.0",
+     "version": "8.0.33-1",
+     "url": "https://packages.microsoft.com/ubuntu/22.04/prod/pool/main/d/dotnet-apphost-pack-8.0/dotnet-apphost-pack-8.0_8.0.33-1_amd64.deb",
+     "sha256": "1fedac885c8ae88a77f2ee90f86014e86b1a66c93f10fa44cb7bc3dcbd3ebc9e",
+     "bytes": 3524906
+    },
+    {
+     "package": "netstandard-targeting-pack-2.1",
+     "version": "2.1.0-1",
+     "url": "https://packages.microsoft.com/ubuntu/22.04/prod/pool/main/n/netstandard-targeting-pack-2.1/netstandard-targeting-pack-2.1_2.1.0-1_amd64.deb",
+     "sha256": "0f12001d1918f7ad2452d14d70bd396c82080b691407735213e90de637061f57",
+     "bytes": 1476016
+    },
+    {
+     "package": "aspnetcore-runtime-8.0",
+     "version": "8.0.33-1",
+     "url": "https://packages.microsoft.com/ubuntu/22.04/prod/pool/main/a/aspnetcore-runtime-8.0/aspnetcore-runtime-8.0_8.0.33-1_amd64.deb",
+     "sha256": "9bf29f4537270318abe8de6b0b7ebfbffd0d67c1cd2523cb5e4031cd52195fac",
+     "bytes": 8626952
+    },
+    {
+     "package": "aspnetcore-targeting-pack-8.0",
+     "version": "8.0.33-1",
+     "url": "https://packages.microsoft.com/ubuntu/22.04/prod/pool/main/a/aspnetcore-targeting-pack-8.0/aspnetcore-targeting-pack-8.0_8.0.33-1_amd64.deb",
+     "sha256": "4057f7830b5c49e14862d3498dc0d308868ce7e203f505ffb7594e8e6234e3aa",
+     "bytes": 2099570
+    }
+   ],
+   "executable": "usr/share/dotnet/dotnet",
+   "check": {
+    "type": "dotnet"
+   }
+  },
+  {
+   "id": "lean",
+   "required": true,
+   "kind": "archive",
+   "description": "Lean 4.24.0 and Lake (lean-toolchain); run.cjs records lean --version and the local backend runs lake env lean",
+   "usedBy": [
+    "run.cjs",
+    "vscode/src/lean-session.cjs"
+   ],
+   "version": "4.24.0",
+   "commit": "797c613eb9b6d4ec95db23e3e00af9ac6657f24b",
+   "url": "https://github.com/leanprover/lean4/releases/download/v4.24.0/lean-4.24.0-linux.tar.zst",
+   "sha256": "b14f5e5159219dd1a1956c3b806813319f5e94ccd5bdfd56f54520609a5bb5ec",
+   "bytes": 459625674,
+   "integrity": "trust on first use: sha256 of the asset fetched from github.com on 2026-12-05; an elan toolchain reporting the pinned commit is reused instead of downloading",
+   "archive": "tar.zst",
+   "executable": "lean-4.24.0-linux/bin/lean",
+   "elanToolchain": "leanprover--lean4---v4.24.0",
+   "check": {
+    "type": "lean"
+   }
+  },
+  {
+   "id": "solc",
+   "required": true,
+   "kind": "file",
+   "description": "SolKeY's pinned soljson 0.8.34 in a SOLKEY_ROOT layout (scripts/solc-ast.mjs reads SOLKEY_ROOT/keyext.solidity.core)",
+   "usedBy": [
+    "run.cjs (SOLKEY_ROOT)",
+    "scripts/solc-ast.mjs"
+   ],
+   "version": "0.8.34+commit.80d5c536",
+   "url": "https://raw.githubusercontent.com/ethereum/solc-bin/gh-pages/bin/soljson-v0.8.34+commit.80d5c536.js",
+   "sha256": "c8649f8d57f81b3244c7d2dd662efc0620d1ae296f623b347a2c616a6cfd11d8",
+   "integrity": "sha256 pinned by SolKeY build.gradle (ext.soljsonSha256)",
+   "file": "solkey/keyext.solidity.core/build/soljson/soljson-v0.8.34+commit.80d5c536.js",
+   "gradleSource": "tests/migration/solkey/keyext.solidity.core/build.gradle",
+   "gradleTarget": "solkey/keyext.solidity.core/build.gradle",
+   "check": {
+    "type": "solc"
+   }
+  },
+  {
+   "id": "xvfb",
+   "required": true,
+   "kind": "debs",
+   "description": "Headless X display: Xvfb, xvfb-run and xauth (docs: set DISPLAY or use xvfb-run -a). A system install of the pinned package versions is used as is; otherwise the pinned packages are extracted under the prefix",
+   "usedBy": [
+    "xvfb-run -a node vscode/parity/run.cjs"
+   ],
+   "version": "2:21.1.12-1ubuntu1.9",
+   "integrity": "sha256 from the Ubuntu noble, noble-updates and noble-security Packages indices (InRelease verified with ubuntu-archive-keyring on 2026-12-05)",
+   "packages": [
+    {
+     "package": "xvfb",
+     "version": "2:21.1.12-1ubuntu1.9",
+     "url": "http://archive.ubuntu.com/ubuntu/pool/universe/x/xorg-server/xvfb_21.1.12-1ubuntu1.9_amd64.deb",
+     "sha256": "2011271eabcc2eb460e99995c5ef26e46633e87d04f570e305b62f178f7b452c",
+     "bytes": 877038
+    },
+    {
+     "package": "xserver-common",
+     "version": "2:21.1.12-1ubuntu1.9",
+     "url": "http://archive.ubuntu.com/ubuntu/pool/main/x/xorg-server/xserver-common_21.1.12-1ubuntu1.9_all.deb",
+     "sha256": "ceeac76b9c94973c71e4e6566fa9ff5d3caae9716775d840810a4e1ad749a737",
+     "bytes": 35008
+    },
+    {
+     "package": "xauth",
+     "version": "1:1.1.2-1build1",
+     "url": "http://archive.ubuntu.com/ubuntu/pool/main/x/xauth/xauth_1.1.2-1build1_amd64.deb",
+     "sha256": "037e70571f39384e28c4ad0db07b44de11f0911ee6c02445560979b417012650",
+     "bytes": 25594
+    },
+    {
+     "package": "x11-xkb-utils",
+     "version": "7.7+8build2",
+     "url": "http://archive.ubuntu.com/ubuntu/pool/main/x/x11-xkb-utils/x11-xkb-utils_7.7+8build2_amd64.deb",
+     "sha256": "69df4191e165f8b89d067f6234fcce89a4923d27d1e66dd92e6d63d6da93cdb0",
+     "bytes": 170314
+    },
+    {
+     "package": "xkb-data",
+     "version": "2.41-2ubuntu1.1",
+     "url": "http://archive.ubuntu.com/ubuntu/pool/main/x/xkeyboard-config/xkb-data_2.41-2ubuntu1.1_all.deb",
+     "sha256": "e99f2a0b4c56cdf35dec489e56b6a8418826cab8ce6306ec6d0bd98e2cd0014a",
+     "bytes": 397328
+    },
+    {
+     "package": "libxfont2",
+     "version": "1:2.0.6-1+deb13u1build0.24.04.2",
+     "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxfont/libxfont2_2.0.6-1+deb13u1build0.24.04.2_amd64.deb",
+     "sha256": "e2ed49a20ccff6ffa52719a6cd118538e24c434d9035acd7fb736e7e4f8d6485",
+     "bytes": 93972
+    },
+    {
+     "package": "libfontenc1",
+     "version": "1:1.1.8-1build1",
+     "url": "http://archive.ubuntu.com/ubuntu/pool/main/libf/libfontenc/libfontenc1_1.1.8-1build1_amd64.deb",
+     "sha256": "0c5d57211cac9659e7f4c856f5e1922c4a522fe8bcf5776e9707b2811f965702",
+     "bytes": 13996
+    },
+    {
+     "package": "libxkbfile1",
+     "version": "1:1.1.0-1build4",
+     "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxkbfile/libxkbfile1_1.1.0-1build4_amd64.deb",
+     "sha256": "22ac5b7dca740e606261cebdfaf1a07738e92ad3d123570694374ddb4d5afea2",
+     "bytes": 70010
+    },
+    {
+     "package": "libpixman-1-0",
+     "version": "0.42.2-1build1",
+     "url": "http://archive.ubuntu.com/ubuntu/pool/main/p/pixman/libpixman-1-0_0.42.2-1build1_amd64.deb",
+     "sha256": "d9c2931c4c424615eeab9dd5ae08bfc608b84e803c1d3ccddf319270db213421",
+     "bytes": 279306
+    },
+    {
+     "package": "libunwind8",
+     "version": "1.6.2-3build1.1",
+     "url": "http://archive.ubuntu.com/ubuntu/pool/main/libu/libunwind/libunwind8_1.6.2-3build1.1_amd64.deb",
+     "sha256": "825cb8724bb6b3389587e30c03ab3381f56a2422cafe3b1945f37e055c65e942",
+     "bytes": 55254
+    },
+    {
+     "package": "libxau6",
+     "version": "1:1.0.9-1build6",
+     "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxau/libxau6_1.0.9-1build6_amd64.deb",
+     "sha256": "e40d29f1d1a62393bacaedebe0da3d9006084152a9f7e5e029293f08ce1c5c80",
+     "bytes": 7160
+    },
+    {
+     "package": "libxdmcp6",
+     "version": "1:1.1.3-0ubuntu6",
+     "url": "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxdmcp/libxdmcp6_1.1.3-0ubuntu6_amd64.deb",
+     "sha256": "bcd336fce11ce2a45f34d0f95e6980af22529f22147e8f98c156e5cee8ee42bb",
+     "bytes": 10254
+    }
+   ],
+   "systemCommands": [
+    "Xvfb",
+    "xvfb-run",
+    "xauth",
+    "xkbcomp"
+   ],
+   "check": {
+    "type": "xvfb"
+   }
+  },
+  {
+   "id": "backend-build",
+   "required": false,
+   "kind": "repository",
+   "description": "lake build Solidity.Frontend.Testing in the checkout (the local target's backend). Not provisioned: a repository build under the writer lock, not an external prerequisite",
+   "usedBy": [
+    "run.cjs local target"
+   ],
+   "check": {
+    "type": "backend-build",
+    "olean": ".lake/build/lib/lean/Solidity/Frontend/Testing.olean"
+   }
+  }
+ ]
+}
