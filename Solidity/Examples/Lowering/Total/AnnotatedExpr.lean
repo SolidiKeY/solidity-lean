@@ -715,7 +715,7 @@ private def abiEncoded (T : Decode.Tables) (m : Mode) :
       (Mode.node false (fun _ => m))
 private theorem abiEncoded_eq (T : Decode.Tables) (m : Mode) :
     abiEncoded T m = Expr.abiEncode false .encodePacked
-      (⟨.cons (.bool true) .nil, m⟩ : Args callCtx.env callCtx.tys [.bool]) := rfl
+      (⟨.cons (.bool true) .nil, m⟩ : Decode.AnnotatedExpr.Args callCtx.env callCtx.tys [.bool]) := rfl
 /-- A namespace has no standalone value inference although the registered call succeeds. -/
 example : Source.Typed.inferN 8 callCtx (.ident "abi") = none := rfl
 /-- The real argument has its full suffix mode; the container is not an expression. -/
@@ -723,7 +723,13 @@ example (T : Decode.Tables) (m : Mode) :
     (abiEncoded T m).at [0,0] = some ⟨.bool, ⟨.bool true, m.child 0⟩⟩ ∧
       (abiEncoded T m).at [0] = none := by
   rw [abiEncoded_eq]
-  exact ⟨rfl, rfl⟩
+  constructor <;> rw [Expr.abiEncode_at] <;> rfl
+/-- The registered helper query retains both the actual list and its complete mode. -/
+example (T : Decode.Tables) (m : Mode) :
+    (Term.expr (abiEncoded T m).term).at [0] = some (.args (.cons (.bool true) .nil)) ∧
+      (abiEncoded T m).mode.child 0 = m := by
+  rw [abiEncoded_eq]
+  exact Expr.abiEncode_args false .encodePacked _
 /-- The chosen registered derivation performs the actual memory allocation. -/
 example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr)
     (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
