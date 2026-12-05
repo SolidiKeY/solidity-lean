@@ -1,6 +1,5 @@
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Examples.Lowering.Total.ExecutionObservation
-
 /-! Controls for the state bridge: actual Source and intrinsic programs run from related entry
 states under one concrete relation (the storage word `x` agrees on both sides). -/
 namespace Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
@@ -39,12 +38,15 @@ def panicItems : RItems EB [] false .body [] [] :=
 def writeTarget : Prog xContract [] [] := .cons (writeX 1) .nil
 def revertTarget : Prog xContract [] [] := .cons (writeX 1) (.cons .revert .nil)
 def panicTarget : Prog xContract [] [] := .cons (.assert (.simple (.bool false))) .nil
-def idleTarget : Prog xContract [] [] := .nil
+/-- Inhabited local alignment: Source address 9 occupies an intrinsic uint local. -/
+def eventMap : Lowering.V07.ContextMap [.address false] [.val .uint] :=
+  .cons .empty (.address false) (.val .uint)
+def eventEntry : State xContract [.val .uint] := entry.push (PrimTy.ofLit .uint 9 (by decide))
+def idleTarget : Prog xContract [.val .uint] [.val .uint] := .nil
 abbrev pingTrace : List Roadmap.Event :=
   [.call ext (word 0) (selOf "ping()") false, .answer (.success []) none]
 variable (spec : AnnotationInputProposal.Specification) (m m' : Lowering.V07.ContextMap [] [])
-  (emb : Thin [] []) (n n' : Lowering.V07.ContextMap [.address false] [])
-
+  (emb : Thin [] [])
 /-- **Successful storage write** (`x = 1;` on both sides). The pair corresponds, matches at the
 lossless observations and through a true annotation, and both commit the written `x = 1`. -/
 theorem write_control :
@@ -63,7 +65,6 @@ theorem write_control :
     exact (corresponds_iff_of_source _ _).mpr ⟨_, rfl, (by intro τ i; cases i), (by rfl)⟩
   exact ⟨c, (matches_run_iff ⟨[], writeTarget⟩ (run writeItems) entry 12 m m' emb).mpr c,
     (true_legacy_corresponds spec "entry" (run writeItems) 12 _).2.1.mpr c, rfl, rfl⟩
-
 /-- **Revert with rollback** (`x = 1; revert();`). The pair corresponds on the data-free revert.
 The failure state still shows `x = 1`; the commit is the entry `x = 3`, as the evaluator's own
 `rollbackTo` the entry mark gives; the commits are related; no successful target corresponds. -/
@@ -87,7 +88,6 @@ theorem revert_control :
   refine ⟨c, rfl, rfl, rfl, c.committed (entry_related _ _), fun out bad => ?_⟩
   rw [shape] at bad
   rcases (corresponds_iff_of_source _ _).mp bad with h | ⟨h, _⟩ <;> cases h
-
 /-- **Panic with code** (`assert(false);`). The pair corresponds on the panic; the only code
 the Source data encodes is the assertion code `0x01`; the panic is not a data-free revert. -/
 theorem panic_control :
@@ -110,8 +110,8 @@ theorem panic_control :
 
 /-- **Multi-event success.** The actual eventful call corresponds to a completing target. -/
 theorem event_corresponds :
-    Corresponds (s := eventSource) storageRel n n' emb eventInput.glob eventInput.frame
-      (.ordinary (eventInput.result 20)) (idleTarget.run entry) := by
+    Corresponds (s := eventSource) storageRel eventMap eventMap .refl eventInput.glob eventInput.frame
+      (.ordinary (eventInput.result 20)) (idleTarget.run eventEntry) := by
   rw [show eventInput.result 20 = (.ok (.normal eventInput.initial.1), (eventInput.result 20).2) from rfl]
   exact (corresponds_iff_of_source _ _).mpr ⟨_, rfl, (by intro τ i; exact True.intro), (by rfl)⟩
 def eventTrue : AnnotationInputProposal.Input :=
@@ -120,16 +120,16 @@ def eventTrue : AnnotationInputProposal.Input :=
 events; every smaller horizon (finite timeouts included) shows a prefix of them. -/
 theorem event_control :
     (∀ k, 21 ≤ k →
-      AnnotationInputProposal.Matches spec eventTrue storageRel n n' emb eventInput k (idleTarget.run entry) ∧
+      AnnotationInputProposal.Matches spec eventTrue storageRel eventMap eventMap .refl eventInput k (idleTarget.run eventEntry) ∧
       (execute eventTrue eventInput k).2.2.events = pingTrace) ∧
     (∀ k, k ≤ 21 → (execute eventTrue eventInput k).2.2.events <+: pingTrace) := by
-  have legacy := true_legacy_corresponds (rel := storageRel) (m := n) (m' := n') (emb := emb)
-    spec "entry" eventInput 20 (idleTarget.run entry)
+  have legacy := true_legacy_corresponds (rel := storageRel) (m := eventMap) (m' := eventMap) (emb := .refl)
+    spec "entry" eventInput 20 (idleTarget.run eventEntry)
   have events : (execute eventTrue eventInput 21).2.2.events = pingTrace := by
     rw [← View.ofSegment_state]
     exact (congrArg (fun v => v.state.2.events) legacy.1).trans event_run_control.2
-  have stable := annotated_matches_stable spec eventTrue storageRel n n' emb eventInput 21 _
-    (legacy.2.1.mpr (event_corresponds emb n n')) (by intro bad; cases bad)
+  have stable := annotated_matches_stable spec eventTrue storageRel eventMap eventMap .refl eventInput 21 _
+    (legacy.2.1.mpr (event_corresponds)) (by intro bad; cases bad)
   exact ⟨fun k le => ⟨(stable.1 k le).1, (stable.1 k le).2.trans events⟩,
     fun k le => events ▸ stable.2 k le⟩
 /-- Source `I(target).ping(); revert();`. -/
@@ -143,8 +143,8 @@ def eventRevertInput : SourceExecution eventRevertSource :=
 /-- **An event before rollback.** The pair corresponds on the revert; the ordered call and
 answer made before the failure stay in the observed state, while the commit is the entry state. -/
 theorem event_revert_control :
-    Corresponds (s := eventRevertSource) storageRel n n' emb (GB answerOnly) FC
-      (.ordinary (eventRevertInput.result 22)) ((Prog.cons .revert .nil : Prog xContract [] []).run entry) ∧
+    Corresponds (s := eventRevertSource) storageRel eventMap eventMap .refl (GB answerOnly) FC
+      (.ordinary (eventRevertInput.result 22)) ((Prog.cons .revert .nil : Prog xContract [.val .uint] [.val .uint]).run eventEntry) ∧
     (View.ordinary (eventRevertInput.result 22) :
       View EB [.address false] [.address false]).state.2.events = pingTrace ∧
     sourceCommitted (s := eventRevertSource) sB (.ordinary (eventRevertInput.result 22)) = sB := by
@@ -154,18 +154,18 @@ theorem event_revert_control :
 /-- **An event before refusal, and the smaller-horizon timeout.** The annotated refusal matches
 target exhaustion from horizon 22 on, with the two events made before it; smaller horizons show
 prefixes. At horizon 0 the same input is a finite timeout and matches a diverging target only. -/
-theorem event_refusal_control (tgt : TRes (Out xContract entry.H [])) :
+theorem event_refusal_control (tgt : TRes (Out xContract eventEntry.H [.val .uint])) :
     (∀ k, 22 ≤ k →
-      AnnotationInputProposal.Matches spec eventThenRefusal storageRel n n' emb eventInput k
-        ((Prog.cons .assumeFalse .nil : Prog xContract [] []).run entry) ∧
+      AnnotationInputProposal.Matches spec eventThenRefusal storageRel eventMap eventMap .refl eventInput k
+        ((Prog.cons .assumeFalse .nil : Prog xContract [.val .uint] [.val .uint]).run eventEntry) ∧
       (execute eventThenRefusal eventInput k).2.2.events = pingTrace) ∧
     (∀ k, k ≤ 22 → (execute eventThenRefusal eventInput k).2.2.events <+: pingTrace) ∧
-    (AnnotationInputProposal.Matches spec eventThenRefusal storageRel n n' emb eventInput 0 tgt ↔
+    (AnnotationInputProposal.Matches spec eventThenRefusal storageRel eventMap eventMap .refl eventInput 0 tgt ↔
       tgt = .error .diverge) := by
   have control := event_refusal_prefix_control 22 (Nat.le_refl 22)
-  have stable := annotated_matches_stable spec eventThenRefusal storageRel n n' emb eventInput 22
-    (.error .exhausted : TRes (Out xContract entry.H []))
-    ((annotated_matches_iff spec eventThenRefusal storageRel n n' emb eventInput 22 _).mpr
+  have stable := annotated_matches_stable spec eventThenRefusal storageRel eventMap eventMap .refl eventInput 22
+    (.error .exhausted : TRes (Out xContract eventEntry.H [.val .uint]))
+    ((annotated_matches_iff spec eventThenRefusal storageRel eventMap eventMap .refl eventInput 22 _).mpr
       ((corresponds_exhausted_iff _).mpr ((View.ofSegment_refused_iff _).mpr control.1)))
     (by intro bad; cases bad)
   refine ⟨fun k le => ⟨(stable.1 k le).1, (stable.1 k le).2.trans control.2.1⟩,
@@ -185,16 +185,16 @@ theorem event_recursive_control
       (.legacy eventSource.items) eventInput.initial.1).run eventInput.glob
       (Program.legacy eventInput.glob.prog) eventInput.plan k).run (.nil, eventInput.initial.2)
     (∀ k, 20 ≤ k →
-      Corresponds (s := eventSource) storageRel n n' emb eventInput.glob eventInput.frame
-        (View.ofRecursive (run k)) (idleTarget.run entry) ∧
+      Corresponds (s := eventSource) storageRel eventMap eventMap .refl eventInput.glob eventInput.frame
+        (View.ofRecursive (run k)) (idleTarget.run eventEntry) ∧
       (View.ofRecursive (run k) : View EB [.address false] [.address false]).state.2.events =
         pingTrace) ∧
     (∀ k, k ≤ 20 → (run k).2.2.events <+: (run 20).2.2.events) := by
   intro run
   have view : View.ofRecursive (run 20) = .ordinary (eventInput.result 20) :=
     recursive_legacy_view (s := eventSource) eventInput 20 path bodyPath modsPath calls
-  have stable := recursive_corresponds_stable (s := eventSource) hEv storageRel n n' emb
-    eventInput.frame _ (.nil, eventInput.initial.2) 20 _ (view ▸ event_corresponds emb n n')
+  have stable := recursive_corresponds_stable (s := eventSource) hEv storageRel eventMap eventMap .refl
+    eventInput.frame _ (.nil, eventInput.initial.2) 20 _ (view ▸ event_corresponds)
     (by intro bad; cases bad)
   refine ⟨fun k le => ⟨(stable.1 k le).2, ?_⟩, stable.2⟩
   have same : run k = run 20 := (stable.1 k le).1
