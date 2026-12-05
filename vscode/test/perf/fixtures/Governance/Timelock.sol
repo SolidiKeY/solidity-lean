@@ -48,3 +48,9 @@ contract Timelock {
   // Preparatory editor call; forwards to the retained local callable.
   function editorPerfCancel(uint256 id) public { cancel(id); }
 }
+
+// Preparatory literal-call scenario; not a verifier result or historical source.
+contract TimelockEditorLiterals is Timelock {
+  constructor(uint256 delay) Timelock(delay) {}
+  function cancelOperationOneForEditor() external { cancel(1); }
+}
