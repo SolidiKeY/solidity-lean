@@ -109,7 +109,7 @@ example [FreshNames] (μ : ElabV2.Call → ElabScope → Nat) (level : Nat)
   simpa only [receiverPush_dispatch] using
     receiverPush_cut_run C μ level k "getter" [] (.call "operand" []) sc st memo h
 
-/-- A concrete successful callback implementation consumes the complete-run
+/-- A concrete callback implementation consumes the complete-run
 helper with a uniformly sufficient cutoff, for arbitrary initial state/memo. -/
 example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     receiverPush C (marker "prefix") "getter" [] (.call "operand" []) sc st memo =
