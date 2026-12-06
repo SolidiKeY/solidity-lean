@@ -1,0 +1,79 @@
+import Solidity.Correctness.Elab.KnotStable.HoistConditional
+import Solidity.Syntax.Elab.CallMeasure
+
+/-! The nonrecursive part of the production Hoist dispatch. This checkpoint
+ does not discharge the universal Hoist premise of `stableOfArms`: recursive
+ families still require the published rank and their reached-state decreases. -/
+namespace Solidity.ElabKnotLaws.Hoist
+
+open Semantics ElabAgree.HoistConditional
+
+/-- The selected production cases covered here, computed from the actual fold
+result, builtin-shadowing guard, hash selection and arity test. This is a case
+partition for assembly, not a restriction on the eventual universal theorem. -/
+def NonrecursiveDispatch (e : RawExpr) (sc : ElabScope) : Prop :=
+  match e.foldConst with
+  | .error _ => True
+  | .ok folded => match folded with
+    | .num .. | .name .. | .bool .. | .env .. | .tuple .. => True
+    | .call f args =>
+      sc.funs.all (·.1 != f) = true ∧ isHashName f = true ∧
+        (if f = "ecrecover" then args.length ≠ 4 else args.length ≠ 1)
+    | _ => False
+
+private theorem hashName_eq {f : String} {kind : HashKind}
+    (h : HashKind.ofName? f = some kind) : kind.toStr = f := by
+  unfold HashKind.ofName? at h
+  split at h <;> cases h <;> rfl
+
+/-- Assemble the selected nonrecursive production cases at the measured knot
+and its actual entry cutoff. Equality of `.run sc` retains every incoming
+context, locals, counter and memo, and the complete success or error result.
+No recursive callback or decrease premise is needed in these cases. -/
+theorem nonrecursive_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : NonrecursiveDispatch e sc) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  funext st memo
+  cases folded_to : e.foldConst with
+  | error err =>
+    exact foldError_cut_run μ (μ (.hoist e) sc) (knotWith μ C)
+      e sc st memo err folded_to
+  | ok folded =>
+    cases folded with
+    | num n =>
+      exact leaf_cut_run μ (μ (.hoist e) sc) (knotWith μ C)
+        e (.num n) sc st memo folded_to trivial
+    | name x =>
+      exact leaf_cut_run μ (μ (.hoist e) sc) (knotWith μ C)
+        e (.name x) sc st memo folded_to trivial
+    | bool b =>
+      exact leaf_cut_run μ (μ (.hoist e) sc) (knotWith μ C)
+        e (.bool b) sc st memo folded_to trivial
+    | env key =>
+      exact leaf_cut_run μ (μ (.hoist e) sc) (knotWith μ C)
+        e (.env key) sc st memo folded_to trivial
+    | tuple es =>
+      exact leaf_cut_run μ (μ (.hoist e) sc) (knotWith μ C)
+        e (.tuple es) sc st memo folded_to trivial
+    | call f args =>
+      simp only [NonrecursiveDispatch, folded_to] at selected
+      obtain ⟨builtin, hash, bad⟩ := selected
+      cases kind_eq : HashKind.ofName? f with
+      | none => simp only [isHashName, kind_eq, Option.isSome_none, Bool.false_eq_true] at hash
+      | some kind =>
+        have name_eq := hashName_eq kind_eq
+        have original : RawExpr.call f args = e := by
+          rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
+          · exact same
+          · cases lit
+        subst e
+        rw [← name_eq] at builtin bad ⊢
+        exact hashBadArity_entry_cut_run μ (μ (.hoist (.call kind.toStr args)) sc)
+          (knotWith μ C) kind args sc st memo builtin bad
+    | _ => simp only [NonrecursiveDispatch, folded_to] at selected
+
+end Solidity.ElabKnotLaws.Hoist
