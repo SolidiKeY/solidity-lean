@@ -309,6 +309,7 @@ import Solidity.Examples.ElabTotal.HoistArithmeticCongruence
 import Solidity.Examples.ElabTotal.HoistArrayCongruence
 import Solidity.Examples.ElabTotal.HoistArrayMeasure
 import Solidity.Examples.ElabTotal.HoistBasicCongruence
+import Solidity.Examples.ElabTotal.HoistBranchConditional
 import Solidity.Examples.ElabTotal.HoistBranchCongruence
 import Solidity.Examples.ElabTotal.HoistBytesPrefixConditional
 import Solidity.Examples.ElabTotal.HoistCallResultConditional
@@ -510,6 +511,7 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.En
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Expression
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Items
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Statement
+import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.StatementPrimitive
 import Solidity.Examples.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
@@ -536,6 +538,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Return
 import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
 import Solidity.Examples.Lowering.Total.PrefixProjection
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
+import Solidity.Examples.Lowering.Total.RecursiveObservationRefinement
 import Solidity.Examples.Lowering.Total.ReferenceDecode
 import Solidity.Examples.Lowering.Total.ReferenceStateDecode
 import Solidity.Examples.Lowering.Total.ReferenceStatePlacement

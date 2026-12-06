@@ -749,6 +749,107 @@ display sockets. V1, v2, the seven-failure full-run result, remaining optional,
 resource/platform/debug coverage and every original workflow, signer, tested-
 handoff and factory host acceptance obligation remain preserved and unfinished.
 
+## Frozen-v2 timezone package and environment-dependent coverage
+
+A separate owned venv copied the unchanged v2 executable (same SHA-256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`).
+It reported the same CPython 3.12.14 build, resolved its standard library and
+extensions from the frozen source build, and used only its own site-packages.
+Its prefix differs deliberately from the source build; this is a dependency
+coverage rehearsal, not workflow-resolution equivalence. No system package,
+source, assertion, v1/v2 executable or extension was changed.
+
+The pinned optional wheel was `tzdata-2026.6-py2.py3-none-any.whl`, SHA-256
+`0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec`,
+obtained from the URL in the public PyPI JSON metadata and checked against its
+SHA-256 before extraction. It reports IANA `2026f`. This is HTTPS metadata/byte
+integrity, not independent signer verification. Reproduce in fresh owned paths:
+
+```sh
+extra=/workspace/scratch/cpython-31214-r1206-2/zoneinfo-extra
+source=/workspace/scratch/cpython-31214-r1206-2/optional-build-final/Python-3.12.14
+test ! -e "$extra/venv" && test ! -L "$extra/venv"
+"$source/python" -I -m venv --copies --without-pip "$extra/venv"
+curl --fail --location --max-time 60 https://pypi.org/pypi/tzdata/2026.6/json \
+  -o "$extra/pypi.json"
+# Download the wheel URL from that JSON and verify the pinned digest above.
+# Leave this fresh venv package-free: the supervisor extracts only AFTER baseline.
+```
+
+The retained `run-zoneinfo.py` runs the following normal runner first without
+and then with the wheel; it records each command, XML, verbose log and exit.
+Never rerun its baseline against the retained, already populated venv; use a
+fresh owned directory and package-free venv.
+Retrieve it from the private checkpoint evidence or review an equivalent
+supervisor before reuse. This inner command is not a standalone guarded launch:
+
+```sh
+cd "$source"
+"$extra/venv/bin/python" -E -Wd -m test -j1 -v -u all,extralargefile \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" test_zoneinfo
+```
+
+Both launches used fresh short owned temporary paths and no core dumps. The
+supervisor checked 12 GiB available memory and free disk once before the pair;
+each launch then used 0.5-second memory polling,
+1,800-second outer deadline and owned-process-group SIGINT/30-second/SIGKILL
+cleanup. These sampled controls do not establish hard 16 GiB enforcement.
+Neither run timed out, was interrupted or triggered the guard. Without the
+package: exit 0 in 1.002 seconds, 187 cases, 26 skips, no failures/errors.
+With it: **exit 2** in 1.001 seconds, 187 cases, no skips/errors and **26 failure
+records**. Minimum sampled available memory was respectively 17,835,216,896 and
+17,818,484,736 bytes. All selected cases completed; no selected remainder exists.
+
+The 26 failures are subtest records across six methods: in each of the C and
+pure-Python implementations, `test_folds_and_gaps` has five records,
+`test_folds_from_utc` three, and `test_unambiguous` five. They concern only
+America/Santiago, Australia/Sydney and Europe/Dublin historical data. XML root
+counts record all 26, but XML contains no failure child nodes for these subtests;
+the verbose failure ledger is required. Do not equate 26 records with 26 failing
+methods or treat the former 26 skips as now passing.
+
+The unchanged tests explicitly compare the package against frozen `2020a` data.
+A same-interpreter `ZoneInfo.from_file` comparison of fixture and package bytes
+reproduced Santiago's 1889 offset difference (-16966 versus -16965 seconds),
+Dublin's 1880 difference (-1500 versus -1521 seconds), and Sydney's 1917 fold
+(AEST/+10 versus AEDT/+11 at 01:00, fold=1). Both implementations failed the same
+conditions. This supports a data-version mismatch; it does not waive failures,
+prove all timezone behavior, or justify replacing fixtures/package versions to
+obtain a pass. The complete failure inventory and comparison script are retained.
+
+A separate selection used the original v2 executable, without `-E`, with
+command-local `TZ=EST5EDT` and `PYTHONWARNDEFAULTENCODING=1`:
+
+```sh
+TZ=EST5EDT PYTHONWARNDEFAULTENCODING=1 ./python -Wd -X warn_default_encoding \
+  -m test -j1 -v -u all --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*TestBreakpoint.test_envar_*' \
+  --match '*TestSSLDebug.test_keylog_env' \
+  --match '*BasicSocketTests.test_cert_time_to_seconds_timezone' \
+  --match '*StrptimeTests.test_bad_timezone' \
+  --match '*TestPath.test_encoding_warnings' \
+  test_builtin test_ssl test_strptime test_zipfile
+```
+
+The same supervisor controls applied. The initial attempt using only parent
+`-X warn_default_encoding` exited 0 in 1.001 seconds with ten cases and one skip:
+the worker's ZIP encoding-warning condition was not enabled. The inherited
+environment flag then exercised all ten cases, no skips/failures/errors, exit 0
+in 1.508 seconds; minimum sampled available memory 17,797,189,632 bytes. The glob
+selected six breakpoint cases, not four; some overlap earlier successful cases.
+The selected SSL cases use contexts/timestamps without external connections.
+Both observations remain distinct; neither rewrites a full-suite result.
+
+Afterward, v1/v2 hashes, all 4,577 archive source files and thirteen v2 extension
+hashes still matched. Empty owned temporary directories were removed. Retain the
+venv, wheel and private scripts/logs until review; rollback, after checking for
+owned live processes, removes only this checkpoint's `zoneinfo-extra` directory.
+There is no global installation or shell configuration to undo. The new timezone
+failures, prior full-run failures, other skipped/optional coverage, complete
+successful suite, original tested handoff, signer limitations, H7503/H7505 exact
+workflow controls/equivalence and factory host rollout/16 GiB enforcement remain
+unfinished. All parent obligations and frozen predecessor evidence are preserved.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
