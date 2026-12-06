@@ -1,0 +1,1 @@
+| `Examples/Lowering/Sim/UncheckedV2/ProducerRing.lean` | Kernel checks of production-quoted unsigned and signed ring overflow and destination/operand aliases, retaining signed capture contexts; successful intrinsic observations, not a Source simulation or elaboration receipt. |
