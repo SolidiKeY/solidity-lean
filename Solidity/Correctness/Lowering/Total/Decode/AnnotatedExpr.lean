@@ -83,6 +83,17 @@ theorem Expr.at_after {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
         funext suffix; exact congrArg root.mode (List.append_assoc p q suffix)
       rw [modes]; rfl
     all_goals contradiction
+/-- An actual expression occurrence retains its entire mode suffix, not only its root flag. -/
+theorem Expr.mode_at_of_at {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    {path : List Nat} (occurrence : root.at path = some ⟨σ, child⟩) :
+    root.mode.at path = child.mode := by
+  unfold Expr.at at occurrence
+  cases h : (Term.expr root.term).at path with
+  | none => simp [h] at occurrence
+  | some t =>
+    cases t <;> simp only [h, Option.bind_some] at occurrence
+    case expr e => cases Option.some.inj occurrence; rfl
+    all_goals contradiction
 /-- A real inserted conversion keeps its own inherited mode and the complete child annotation. -/
 def Expr.convert {Γ σ τ} (checked : Bool) (a : Expr E Γ σ) (h : Conv E.isBase E.mapFree σ τ) : Expr E Γ τ :=
   ⟨.conv a.term h, Mode.node checked (fun _ => a.mode)⟩
