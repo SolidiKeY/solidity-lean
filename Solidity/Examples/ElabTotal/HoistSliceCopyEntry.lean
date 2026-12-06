@@ -104,8 +104,7 @@ private theorem uintDecl : elabDeclTy C0 (.named "uint") = .ok (.uint, 256) := b
   dsimp only
   rw [uintNarrow, uintBytes]
   dsimp only
-  rw [uintFn]
-  rw [elabTy]
+  rw [uintFn, elabTy]
   rfl
 
 -- Shared tactic script; each invocation produces its own kernel proof.
