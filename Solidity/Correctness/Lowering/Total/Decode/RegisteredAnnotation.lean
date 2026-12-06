@@ -131,6 +131,20 @@ def Placement.reannotate {e E Δ τ σ} {raw : Tree e}
   tree := link.tree
   origin := link.origin
   checked := link.checked
+/-- Install a complete child mode while retaining its exact raw provenance.
+The new root flag must agree with that provenance; descendant coherence remains separate. -/
+def Placement.replaceMode {e E Δ τ σ} {raw : Tree e}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (link : Placement raw root child) (m : AnnotatedExpr.Mode)
+    (checked : m [] = link.tree.checked) :
+    Placement raw (AnnotatedExpr.Expr.mk root.term (root.mode.replace link.path m))
+      (AnnotatedExpr.Expr.mk child.term m) where
+  toChildLink := link.toChildLink.replaceMode m
+  rawPath := link.rawPath
+  original := link.original
+  tree := link.tree
+  origin := link.origin
+  checked := checked
 /-- Retain an established non-root placement when only the typed parent flag changes.
 Raw provenance, both paths and the entire child annotation are preserved. -/
 def Placement.withRootMode {e E Δ τ σ} {raw : Tree e}

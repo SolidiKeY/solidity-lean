@@ -346,6 +346,23 @@ example (outside child : Mode) (path : List Nat) :
     (outside.replace ([1, 0] ++ path) child).at [1, 0] =
       (outside.at [1, 0]).replace path child :=
   Mode.replace_at_prefix outside [1, 0] path child
+/-- A new complete annotation is installed at the real subtraction under its conversion. -/
+private def replacedPlacement (T : Decode.Tables) (Γ : Source.Ctx) (descendants : Nat → Mode) :=
+  (checked_placement T Γ).replaceMode (Mode.node true descendants)
+    (by exact (Tree.checked_fromRaw true rawSubtraction).symm)
+example (T : Decode.Tables) (Γ : Source.Ctx) (descendants : Nat → Mode) :
+    (Expr.mk (annotated T Γ true).term ((mode true).replace [1, 0] (Mode.node true descendants))).at [1, 0] =
+      some ⟨.int Source.IntTy.u8, Expr.mk subtraction (Mode.node true descendants)⟩ :=
+  (replacedPlacement T Γ descendants).occurrence
+example (T : Decode.Tables) (Γ : Source.Ctx) (descendants : Nat → Mode) :
+    (replacedPlacement T Γ descendants).rawPath = [0, 1] ∧
+      (replacedPlacement T Γ descendants).tree = (checked_placement T Γ).tree := ⟨rfl, rfl⟩
+/-- The actual raw root guard rejects unchecked replacement for this ordinary subtraction. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (descendants : Nat → Mode) :
+    ¬ (Mode.node false descendants) [] = (checked_placement T Γ).tree.checked := by
+  change ¬ false = (Tree.fromRaw true rawSubtraction).checked
+  rw [Tree.checked_fromRaw]
+  decide
 /-- Local modes at a real assignment helper transport at its supplied frame and fuel. -/
 example {E Δ τ} (lhs : Source.RLVal E Δ τ) (rhs : Source.RExpr E Δ τ) (m m' : Mode)
     (agree : (Term.expr (.assign lhs rhs)).ModesAgree m m')
