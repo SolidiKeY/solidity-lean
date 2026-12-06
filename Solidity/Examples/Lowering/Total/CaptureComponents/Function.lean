@@ -38,7 +38,8 @@ theorem producer_accepts : elabTyW empty (.named (fnTyStr [] [] false)) =
 
 /-- The shadowed producer succeeds with enum metadata instead. -/
 theorem producer_shadowed : elabTyW shadow (.named (fnTyStr [] [] false)) =
-    .ok (.uint, enumRows) := by rfl
+    .ok (.uint, enumRows) :=
+  Decode.CaptureComponents.Function.enum_priority shadow _ rfl rfl
 
 /-- Component witnesses and Source acceptance do not imply the requested marker. -/
 theorem marker_refused : elabTyW shadow (.named (fnTyStr [] [] false)) ≠
