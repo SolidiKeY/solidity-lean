@@ -145,4 +145,91 @@ theorem supported_length_declaration : ∃ P,
     rw [uintBytes]
     rfl
 
+private def alloc : RawStmt := .declMemory (.array (.named "uint")) "mv3"
+  (some (.newArr (.array (.named "uint")) (.name "se1")))
+private def afterLength : ECtx := ("se1", .val .uint) :: source (.prim .uint)
+private theorem bytesAlloc (Γ : ECtx) : bytesStmt C0 Γ (.declMemory (.array (.named "uint")) "mv3"
+  (some (.newArr (.array (.named "uint")) (.name "se1")))) = .ok alloc := by
+  simp only [alloc, bytesStmt, RawStmt.mapExprsM, Option.mapM, bytesPure_newArr,
+    (bytesPure_other C0 Γ).2.1, pure, Except.pure, bind, Except.bind]
+  rfl
+private theorem uintArray : elabTyW C0 (.array (.named "uint")) =
+    .ok (.ref (.array (.prim .uint)), []) := by
+  simp only [elabTyW, valueRows?, uintNarrow]
+  rfl
+/-- The actual supported allocation callback succeeds with its resulting memory
+local, counter and memo. Full-entry success remains a separate obligation. -/
+theorem supported_allocation : ∃ P,
+    knotF C0 (unfoldKnot 2) (.stmt alloc) sc (afterLength, 4) {} =
+      .ok ((P, (("mv3", .mem (.array (.prim .uint))) :: afterLength, 4)), {}) := by
+  refine ⟨?_, ?_⟩
+  case refine_2 =>
+    conv => lhs; whnf
+    conv => pattern (RawStmt.mapExprsM _ _)
+            simp only [RawStmt.mapExprsM, Option.mapM, fnPure_newArr, (fnPure_other C0 _).2.1,
+              pure, Except.pure, bind, Except.bind]
+    conv => pattern (ElabM.lift _ _ _ _); whnf
+    simp only [pure_bind]
+    conv => lhs; whnf
+    rw [bytesAlloc]
+    conv => pattern (ElabM.lift _ _ _ _); whnf
+    conv => lhs; whnf
+    rw [uintArray]
+    conv => lhs; whnf
+    rw [shapeCheck]
+    rw [exprShape]
+    rw [uintArray]
+    conv => lhs; whnf
+    conv => pattern (forIn _ _ _); whnf
+    dsimp only
+    simp only [↓reduceIte]
+    rw [narrowWholeAt?, narrowBase?, narrowWholeUse?_newArr, narrowWholeUse?_name]
+    conv => lhs; whnf
+    conv => pattern (RawStmt.mapExprsM _ _)
+            simp only [alloc, RawStmt.mapExprsM, Option.mapM, narrowPure_newArr,
+              (narrowPure_other C0 _ _).2.1, pure, Except.pure, bind, Except.bind]
+    conv => pattern (ElabM.lift _ _ _ _); whnf
+    conv => lhs; whnf
+    rw [uintArray]
+    conv => lhs; whnf
+    rw [shapeCheck, exprShape, uintArray]
+    conv => lhs; whnf
+    conv => pattern (ElabRec.elabStmt1 _ _ _ _ _); whnf
+    rw [uintArray]
+    conv => lhs; whnf
+    simp only [Functor.map, Except.map]
+    conv => pattern (ElabM.lift _ _ _ _); whnf
+    conv => lhs; whnf
+    dsimp only
+    conv => lhs; whnf
+    simp only [elabNewTy, uintArray, Functor.map, Except.map]
+    simp only [bind, ReaderT.bind, StateT.bind, Except.bind]
+    conv => lhs; whnf
+    conv => pattern (ElabM.lift _ _ _ _); whnf
+    dsimp only
+    simp only [pure, ReaderT.pure, StateT.pure, Except.pure]
+    conv => lhs; whnf
+    simp only [RefTy.newArrOk, Ty.mapFree, Ty.defaultOkS]
+    conv => lhs; whnf
+    conv => lhs; whnf
+    dsimp only [Bool.and, ReaderT.pure, StateT.pure, Except.pure]
+    conv => lhs; whnf
+    dsimp only [pure, ReaderT.pure, StateT.pure, Except.pure]
+    simp only [↓reduceIte]
+    conv => lhs; whnf
+    dsimp only [ReaderT.bind, ReaderT.pure, StateT.bind, StateT.pure, bind, pure, Except.bind, Except.pure]
+    conv => lhs; whnf
+    conv => pattern (elabSize _ _ _ _ _); whnf
+    dsimp only [nctx, get, getThe, liftM, MonadLift.monadLift, MonadLiftT.monadLift,
+      MonadStateOf.get, ReaderT.bind, StateT.bind, bind, ReaderT.pure, StateT.pure,
+      pure, StateT.get, Except.bind, Except.pure]
+    conv => lhs; whnf
+    simp only [checkIn]
+    rw [check]
+    conv => lhs; whnf
+    rw [checkVia]
+    rw [synth]
+    conv => lhs; whnf
+    rfl
+    all_goals intros; contradiction
 end Solidity.Examples.ElabTotal.HoistSliceCopyEntry
