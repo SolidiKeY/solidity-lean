@@ -1124,6 +1124,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInput
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentIsolation
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentPacket
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentTransfer
+import Solidity.Backend.Passes.Bytes.FullMachine.ExitObservation
 import Solidity.Backend.Passes.Bytes.FullMachine.FirstLocal
 import Solidity.Backend.Passes.Bytes.FullMachine.HeapRepresentation
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
@@ -2257,6 +2258,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
+import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Correctness.Elab.KnotStable.StmtReceiverPushConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Final
@@ -4084,6 +4086,7 @@ import Solidity.Source.AssumptionV2.EventApproximation.Expressions
 import Solidity.Source.AssumptionV2.EventApproximation.Family
 import Solidity.Source.AssumptionV2.EventApproximation.Horizon
 import Solidity.Source.AssumptionV2.EventApproximation.Runtime
+import Solidity.Source.AssumptionV2.EventApproximation.Successor
 import Solidity.Source.AssumptionV2.Execution
 import Solidity.Source.AssumptionV2.ExpressionTraversal
 import Solidity.Source.AssumptionV2.LoopTraversal
@@ -4314,6 +4317,7 @@ import Solidity.Syntax.NumericV2
 import Solidity.Syntax.NumericV2Correct
 import Solidity.Syntax.PushSource
 import Solidity.Syntax.Quote
+import Solidity.Syntax.QuoteMemoV2
 import Solidity.Syntax.Raw
 import Solidity.Syntax.Scoped
 import Solidity.Syntax.Splice
