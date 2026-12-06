@@ -117,9 +117,11 @@ the census or establish that the real workflow rejects another patch release.
 
 The exact H6660/H7113 interpreter-resolution command is absent from the public
 workflows at base `bed8575d7e0d6d12bbdf2f031dd3757493d635ab`.
-The generic `3.12` pin in `prose-budget.yml` is insufficient. Factory question
-`PY31214-CMD` requests the unchanged public command and non-secret environment
-contract. Until supplied and exercised, unchanged-workflow equivalence is
+The generic `3.12` pin in `prose-budget.yml` is insufficient. Factory decision
+H7503 (`PY31214-CMD`, option B) confirms that this command is unavailable to
+this lane. The exact missing evidence is the unchanged command and its
+non-secret interpreter-resolution environment contract, plus its observed
+positive and different-patch behavior. Unchanged-workflow equivalence remains
 **unverified**. The diagnostic above must not be represented as that command.
 
 Before using this prerequisite, operators need all of the following evidence:
