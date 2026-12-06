@@ -34,8 +34,10 @@ theorem empty_production : @ProductionV2 productionNames emptyBody emptyEmitted 
     rw [elabStmtsP_nil]
     rfl
 
+/-- The emitted empty body `{}` remains accepted. -/
 theorem empty_accepted : Accepted emptyEmitted := .nil
 
+/-- The empty body `{}` is spelled under the retained checked scope. -/
 theorem empty_produced : produce (request emptyBody emptyEmitted) = some emptySource := by
   exact produce_eq_some_iff.mpr ⟨⟨rfl, rfl, rfl, rfl⟩, sourceContext, [], .nil, [], .nil,
     rfl, rfl, rfl, rfl, rfl⟩
@@ -54,6 +56,7 @@ example (b' : Body) (same : b'.SameInput emptyBody) :
 /-- Ignoring overflow and unchecked scopes remain explicit producer gaps. -/
 theorem ignoring_gap (r : Total.Request) (h : r.input.scope.overflow = some .ignoring) :
     produce r = none := by simp [produce, Policy, h]
+/-- An `unchecked { … }` caller is a gap for this checked producer. -/
 theorem unchecked_gap (r : Total.Request) (h : r.input.scope.unchecked = true) :
     produce r = none := by simp [produce, Policy, h]
 
@@ -81,16 +84,17 @@ private def arithmeticDerivation : Source.ItemsD sourceContext L arithmeticSynta
 private def arithmeticSource : Total.SourceProgram :=
   ⟨sourceContext.env, [], false, .body, Source.tysOf L, Source.tysOf L, arithmeticDerivation.toR⟩
 
-/-- Nonempty checked arithmetic is spelled from the original raw input. -/
+/-- `x = x + x;` is spelled from the original raw input in checked scope. -/
 theorem arithmetic_produced : produce (request arithmeticBody arithmeticEmitted) =
     some arithmeticSource := by
   exact produce_eq_some_iff.mpr ⟨⟨rfl, rfl, rfl, rfl⟩, sourceContext, L, arithmeticSyntax,
     L, arithmeticDerivation, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The arithmetic input's exact real lowering equation, not a surrogate pass. -/
+/-- The exact production lowering equation for `x = x + x;`. -/
 theorem arithmetic_lowered : Lowered arithmeticBody arithmeticEmitted :=
   ⟨rfl, Coverage.lowerAt_of_lowersTo ⟨4, rfl⟩⟩
 
+/-- The expected target for `x = x + x;` remains accepted. -/
 theorem arithmetic_accepted : Accepted arithmeticEmitted :=
   .cons (.assignLocal _ (.binop .add rfl rfl (.local _) (.local _))) .nil
 
