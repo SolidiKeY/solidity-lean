@@ -2259,6 +2259,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
+import Solidity.Correctness.Elab.KnotStable.HoistCallArgumentsConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
 import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional

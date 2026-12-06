@@ -374,4 +374,93 @@ example : (callBodyRec C (ElabV2.cut indexBaseOnly 1 (indexKnot C))).hoist
     show RawExpr.call "#bytes" [] = .bytesLit [] from rfl, indexBytesPrefix]
   rfl
 
+/-- This knot rejects an incorrect result type, member, or transformed input. -/
+private def unaryKnot (ty member : String) : DecodeKnot C
+  | .hoist (.call "payload" []) => pure ([], .num 7)
+  | .stmt (.declMemory (.named "bytes") _ (some (.num 7))) => pure []
+  | .stmt (.decl (.named t) _ (some (.field (.name _) m))) =>
+    if t == ty && m == member then pure [] else throw "wrong hash result"
+  | .hoist _ => throw "wrong payload"
+  | .stmt _ => throw "wrong declaration"
+  | .callRet .. => throw "unexpected call"
+
+private theorem unarySuccess (f ty member : String) (hf : f ≠ "ecrecover")
+    (ht : (if f == "ripemd160" then "bytes20" else "bytes32") = ty)
+    (hm : hashMember ((HashKind.ofName? f).getD .keccak) = member)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hashWithKnot C (ElabV2.cut (fun _ _ => (0 : Nat)) 1 (unaryKnot C ty member))
+      f [.call "payload" []] sc st memo =
+      .ok ((([], .name (toString (Var.fresh "se" (st.2 + 1)))), (st.1, st.2 + 2)), memo) := by
+  rw [hashUnary_cut_run C _ _ _ sc st memo f (.call "payload" []) hf
+    (by intros; exact Nat.zero_lt_succ 0) (by intros; exact Nat.zero_lt_succ 0)
+    (by intros; exact Nat.zero_lt_succ 0)]
+  have he : (f == "ecrecover") = false := by simpa only [beq_eq_false_iff_ne] using hf
+  simp only [hashWithKnot, hoistHashWith, he, Bool.false_eq_true, ↓reduceIte, pure_bind, ht, hm]
+  change (do
+    let R ← elabStmtsPWith C (fun s => unaryKnot C ty member (.stmt s))
+      [.decl (.named ty) (toString (Var.fresh "se" (st.2 + 1)))
+        (some (.field (.name (toString (Var.fresh "mv" st.2))) member))]
+    pure (R, RawExpr.name (toString (Var.fresh "se" (st.2 + 1)))))
+    sc (st.1, st.2 + 2) memo = _
+  simp only [elabStmtsPWith, unaryKnot, BEq.rfl, Bool.true_and, ↓reduceIte, pure_bind]
+  rfl
+
+/-- Each ordinary hash kind emits its exact member and result type. -/
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hashWithKnot C (ElabV2.cut (fun _ _ => (0 : Nat)) 1 (unaryKnot C "bytes32" "#keccak256"))
+      "keccak256" [.call "payload" []] sc st memo =
+      .ok ((([], .name (toString (Var.fresh "se" (st.2 + 1)))), (st.1, st.2 + 2)), memo) :=
+  unarySuccess C "keccak256" "bytes32" "#keccak256" (by decide) rfl rfl sc st memo
+
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hashWithKnot C (ElabV2.cut (fun _ _ => (0 : Nat)) 1 (unaryKnot C "bytes32" "#sha256"))
+      "sha256" [.call "payload" []] sc st memo =
+      .ok ((([], .name (toString (Var.fresh "se" (st.2 + 1)))), (st.1, st.2 + 2)), memo) :=
+  unarySuccess C "sha256" "bytes32" "#sha256" (by decide) rfl rfl sc st memo
+
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    hashWithKnot C (ElabV2.cut (fun _ _ => (0 : Nat)) 1 (unaryKnot C "bytes20" "#ripemd160"))
+      "ripemd160" [.call "payload" []] sc st memo =
+      .ok ((([], .name (toString (Var.fresh "se" (st.2 + 1)))), (st.1, st.2 + 2)), memo) :=
+  unarySuccess C "ripemd160" "bytes20" "#ripemd160" (by decide) rfl rfl sc st memo
+
+/-- A structural conditional stops at its failing condition, before either probe. -/
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (callBodyRec C (ElabV2.cut (fun _ _ => (0 : Nat)) 1 (statementKnot C))).hoist
+      (.ternary (.call "fail" []) (.call "left" []) (.call "right" [])) sc st memo =
+      .error "unexpected hoist" := by
+  rw [hashHoist_cut_run C _ _ _ _ sc st memo (by intros; exact Nat.zero_lt_succ 0)]
+  rfl
+
+/-- Probe effects must be undone before the generated declaration allocates its name. -/
+private def probeKnot : DecodeKnot C
+  | .hoist (.call "condition" []) => fun _ st memo =>
+    .ok ((([], .bool true), (st.1, st.2 + 3)), memo)
+  | .hoist (.call "payload" []) => fun _ st memo =>
+    .ok ((([], .bool false), (st.1, st.2 + 5)), memo)
+  | .stmt _ => pure []
+  | .hoist _ => throw "unselected branch"
+  | .callRet .. => throw "unexpected call"
+
+example (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    (callBodyRec C (ElabV2.cut (fun _ _ => (0 : Nat)) 1 (probeKnot C))).hoist
+      (.ternary (.call "condition" []) (.call "payload" []) (.call "unselected" [])) sc st memo =
+      .ok ((([], .name (toString (Var.fresh "se" (st.2 + 3)))), (st.1, st.2 + 3 + 1)), memo) := by
+  rw [hashHoist_cut_run C _ _ _ _ sc st memo (by intros; exact Nat.zero_lt_succ 0)]
+  change hoistWith C
+    {(callBodyRec C (probeKnot C)) with hoist := fun e => probeKnot C (.hoist e), elabStmtsP := fun _ => pure []}
+    (.ternary (.call "condition" []) (.call "payload" []) (.call "unselected" [])) sc st memo = _
+  change ((if (_ : Bool) then _ else _) : ElabM (SProg C × RawExpr))
+    sc (st.1, st.2 + 3) memo = _
+  simp only [RawExpr.hasCall, RawExpr.any, List.attach_nil, List.any_nil,
+    Bool.true_or, Bool.or_true, ↓reduceIte]
+  have hb : synthM C (.bool false) = (do
+      let Γ ← nctx
+      pure ⟨Γ, TExpr.val .bool (.simple (.bool false))⟩) := by
+    simp only [synthM, synth]
+    rfl
+  change (synthM C (.bool false) sc (st.1, st.2 + 3 + 5) memo >>= _) = _
+  rw [hb]
+  rfl
+
 end Solidity.Examples.ElabTotal.HoistHashConditional
