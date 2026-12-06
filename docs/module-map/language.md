@@ -418,6 +418,10 @@ reused-frame no-op does not check `memo.bodies`; the body-dominates re-entry
 check does not assert the first exit counter is 9 (covered by the
 first-entry check); no finite control pins a refusal through
 `elabCallRetWith`'s erasure (the theorem covers it symbolically).
+| Module | What it defines |
+|---|---|
+| `Syntax/QuoteMemoV2.lean` | Additive `QMemoV2 Body`: retained typed bodies, frames, context expressions and quoted results; list-model/explicit safe array-entrypoint agreement (no compiler override) for lookup, insertion and stateful operations in every monad, preserving append order and oldest matching entry. Body comparison is explicit and arbitrary; no consumer-correctness or expression-equality claim. V1 and both original consumers remain unchanged. The parent owns comparator soundness, cache validity, original consumer equality, other twin links and composition. |
+| `Examples/Syntax/QuoteMemoV2.lean` | Kernel-checked generic representation examples and compiled checks of empty/missing keys, body/frame/context mismatches, oldest duplicate, comparator collisions, retention and stateful operations. These are intrinsic memo checks, not EVM tests. |
 The diagnostic generators `scripts/h62/item2/audit-v08-adapters/generate_mapped_census.py`
 and `scripts/h62/item2/audit-v08-adapters/generate_calldata_census.py` accept
 `--stream` to omit the global imported-constant sort. This still materializes
