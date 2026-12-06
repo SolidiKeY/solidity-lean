@@ -1,0 +1,2 @@
+- `Solidity/Correctness/Lowering/Total/ExecutionObservation/SegmentEventHorizon.lean` proves that every segmented Source execution preserves its ordered events across horizons, including at a timeout, and retains the complete fuel-independent snapshot on completion or refusal.
+- `Solidity/Examples/Lowering/Total/ExecutionObservation/SegmentEventHorizon.lean` checks a strict event prefix through two actual sends and a stable subsequent false-guard refusal.

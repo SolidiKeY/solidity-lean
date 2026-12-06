@@ -427,6 +427,201 @@ theorem loop_exit_do_quiet [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
   simp [exitSpec]
   rfl
 
+/-- Independent one-visit selection: reuse the supplied spelling or install a fresh one. -/
+def selectStep [FreshNames] (k : Abrupt) (fl : LoopFlags) (counter : Nat) :
+    String × LoopFlags × Nat :=
+  match selected k fl with
+  | some x => (x, fl, counter)
+  | none => let x := FreshNames.name (base k) counter
+            (x, install k fl x, counter + 1)
+
+/-- Left-to-right allocation, passing each visit's flags to the next visit. -/
+def orderedNames [FreshNames] : List Abrupt → LoopFlags → Nat → List String × LoopFlags × Nat
+  | [], fl, counter => ([], fl, counter)
+  | k :: ks, fl, counter =>
+    let (x, next, n) := selectStep k fl counter
+    let (xs, final, m) := orderedNames ks next n
+    (x :: xs, final, m)
+
+/-- The independent visit is exactly the production flag computation. -/
+theorem flag_selectStep [FreshNames] (k : Abrupt) (fl : LoopFlags) (sc : ElabScope)
+    (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((LoopFlags.flag k).run fl).run sc).run (locals, counter)).run memo =
+      let (x, final, n) := selectStep k fl counter
+      .ok (((x, final), (locals, n)), memo) := by
+  rw [flag_run]
+  unfold selectStep
+  cases selected k fl <;> rfl
+
+/-- Ordered guards for every list, including mixed misses, reuses and duplicate visits. -/
+theorem guards_ordered [FreshNames] (ks : List Abrupt) (fl : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((ks.mapM fun k => do pure (RawExpr.unop .not (.name (← LoopFlags.flag k)))).run fl).run
+      sc).run (locals, counter)).run memo =
+      let (xs, final, n) := orderedNames ks fl counter
+      .ok (((xs.map fun x => RawExpr.unop .not (.name x), final), (locals, n)), memo) := by
+  induction ks generalizing fl counter with
+  | nil => rfl
+  | cons k ks ih =>
+    rcases step : selectStep k fl counter with ⟨x, next, n⟩
+    rcases tail : orderedNames ks next n with ⟨xs, final, m⟩
+    have flag := flag_selectStep k fl sc locals counter memo
+    simp only [step] at flag
+    have head :
+        ((((do pure (RawExpr.unop .not (.name (← LoopFlags.flag k))) : LowerM RawExpr).run
+          fl).run sc).run (locals, counter)).run memo =
+          .ok (((RawExpr.unop .not (.name x), next), (locals, n)), memo) := by
+      rw [run_bind_ok _ _ fl next sc _ _ memo memo x flag]
+      rfl
+    rw [List.mapM_cons, run_bind_ok _ _ fl next sc _ _ memo memo _ head]
+    have rest := ih next n
+    simp only [tail] at rest
+    rw [run_bind_ok _ _ next final sc _ _ memo memo _ rest]
+    simp only [orderedNames, step, tail, List.map_cons]
+    rfl
+
+/-- Actual conditioned notAny, with the exact ordered guards and complete final state. -/
+theorem notAny_ordered_condition [FreshNames] (ks : List Abrupt) (fl : LoopFlags)
+    (c : RawExpr) (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((notAny ks (some c)).run fl).run sc).run (locals, counter)).run memo =
+      let (xs, final, n) := orderedNames ks fl counter
+      .ok (((RawExpr.andAll (xs.map fun x => RawExpr.unop .not (.name x)) c, final),
+        (locals, n)), memo) := by
+  rcases result : orderedNames ks fl counter with ⟨xs, final, n⟩
+  have guards := guards_ordered ks fl sc locals counter memo
+  simp only [result] at guards ⊢
+  unfold notAny
+  rw [run_bind_ok _ _ fl final sc _ _ memo memo _ guards]
+  rfl
+
+/-- Actual bare notAny: the last guard is innermost and the empty list is true. -/
+theorem notAny_ordered_bare [FreshNames] (ks : List Abrupt) (fl : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((notAny ks).run fl).run sc).run (locals, counter)).run memo =
+      let (xs, final, n) := orderedNames ks fl counter
+      .ok (((match (xs.map fun x => RawExpr.unop .not (.name x)).reverse with
+        | g :: rest => RawExpr.andAll rest.reverse g
+        | [] => RawExpr.bool true, final), (locals, n)), memo) := by
+  rcases result : orderedNames ks fl counter with ⟨xs, final, n⟩
+  have guards := guards_ordered ks fl sc locals counter memo
+  simp only [result] at guards ⊢
+  unfold notAny
+  rw [run_bind_ok _ _ fl final sc _ _ memo memo _ guards]
+  cases (xs.map fun x => RawExpr.unop .not (.name x)).reverse <;> rfl
+
+/-- Installing a safe spelling preserves any predicate on all selected spellings. -/
+theorem install_invariant (P : String → Prop) (k : Abrupt) (fl : LoopFlags) (x : String)
+    (held : ∀ j y, selected j fl = some y → P y) (fresh : P x) :
+    ∀ j y, selected j (install k fl x) = some y → P y := by
+  intro j y h
+  cases k <;> cases j
+  · exact (Option.some.inj h) ▸ fresh
+  · exact held .cnt y h
+  · exact held .ret y h
+  · exact held .brk y h
+  · exact (Option.some.inj h) ▸ fresh
+  · exact held .ret y h
+  · exact held .brk y h
+  · exact held .cnt y h
+  · exact (Option.some.inj h) ▸ fresh
+
+/-- A visit preserves selected-name predicates and never moves the counter backward. -/
+theorem selectStep_invariant [FreshNames] (P : String → Prop) (k : Abrupt)
+    (fl : LoopFlags) (counter : Nat)
+    (held : ∀ j y, selected j fl = some y → P y)
+    (fresh : P (FreshNames.name (base k) counter)) :
+    let (x, next, n) := selectStep k fl counter
+    counter ≤ n ∧ P x ∧ ∀ j y, selected j next = some y → P y := by
+  unfold selectStep
+  cases choice : selected k fl with
+  | some x => exact ⟨Nat.le_refl _, held k x choice, held⟩
+  | none => exact ⟨Nat.le_succ _, fresh, install_invariant P k fl _ held fresh⟩
+
+/-- The ordered recursion preserves predicates on both emitted and held spellings.
+Freshness obligations are needed only at counters at or above the incoming one. -/
+theorem orderedNames_invariant [FreshNames] (ks : List Abrupt) (fl : LoopFlags)
+    (counter : Nat) (P : String → Prop)
+    (held : ∀ k x, selected k fl = some x → P x)
+    (fresh : ∀ k n, counter ≤ n → P (FreshNames.name (base k) n)) :
+    let (xs, final, n) := orderedNames ks fl counter
+    counter ≤ n ∧ (∀ x ∈ xs, P x) ∧ ∀ k x, selected k final = some x → P x := by
+  induction ks generalizing fl counter with
+  | nil => exact ⟨Nat.le_refl _, (fun _ member => nomatch member), held⟩
+  | cons k ks ih =>
+    rcases step : selectStep k fl counter with ⟨x, next, n⟩
+    rcases tail : orderedNames ks next n with ⟨xs, final, m⟩
+    have one := selectStep_invariant P k fl counter held (fresh k counter (Nat.le_refl _))
+    simp only [step] at one
+    have rest := ih next n one.2.2 (fun j i bound => fresh j i (Nat.le_trans one.1 bound))
+    simp only [tail] at rest
+    simp only [orderedNames, step, tail]
+    refine ⟨Nat.le_trans one.1 rest.1, ?_, rest.2.2⟩
+    intro y member
+    rcases List.mem_cons.mp member with rfl | member
+    · exact one.2.1
+    · exact rest.2.1 _ member
+
+/-- Every prefix of an ordered guard run retains the incoming counter floor. -/
+theorem orderedNames_counter [FreshNames] (ks : List Abrupt) (fl : LoopFlags) (counter : Nat) :
+    counter ≤ (orderedNames ks fl counter).2.2 := by
+  have invariant := orderedNames_invariant ks fl counter (fun _ => True)
+    (fun _ _ _ => True.intro) (fun _ _ _ => True.intro)
+  rcases result : orderedNames ks fl counter with ⟨xs, final, n⟩
+  simp only [result] at invariant ⊢
+  exact invariant.1
+
+/-- Held spellings retain their incoming provenance, without a canonicality or
+safety premise. Newly allocated spellings exclude protected strings and parsed aliases. -/
+def ReservedOrigin [FreshNames] (initial : LoopFlags) (lower : Nat)
+    (protectedNames : List String) (x : String) : Prop :=
+  (∃ k, selected k initial = some x) ∨
+    ∃ k n, lower ≤ n ∧ x = FreshNames.name (base k) n ∧
+      FreshNames.parse x = some (base k, n) ∧ x ∉ protectedNames ∧
+      ∀ spelling ∈ protectedNames, FreshNames.parse spelling ≠ some (base k, n)
+
+/-- Reservation propagates throughout the ordered recursion, including duplicates.
+A reused incoming spelling is identified as held, rather than asserted to be fresh. -/
+theorem orderedNames_reserved [FreshNames] (ks : List Abrupt) (fl : LoopFlags)
+    (names : List String) (start counter : Nat)
+    (reserved : ValuesV2.nextIndex names start ≤ counter) :
+    let (xs, final, n) := orderedNames ks fl counter
+    ValuesV2.nextIndex names start ≤ n ∧
+      (∀ x ∈ xs, ReservedOrigin fl counter names x) ∧
+      ∀ k x, selected k final = some x → ReservedOrigin fl counter names x := by
+  have invariant := orderedNames_invariant ks fl counter (ReservedOrigin fl counter names)
+    (fun k x held => Or.inl ⟨k, held⟩)
+    (fun k n bound => Or.inr ⟨k, n, bound, rfl,
+      fresh_disjoint k names start n (Nat.le_trans reserved bound)⟩)
+  rcases result : orderedNames ks fl counter with ⟨xs, final, n⟩
+  simp only [result] at invariant ⊢
+  exact ⟨Nat.le_trans reserved invariant.1, invariant.2⟩
+
+/-- An actual fresh flag visit after any actual guard prefix is above reservation.
+The equation retains all flags, locals and memo, not only the allocated spelling. -/
+theorem guard_prefix_fresh [FreshNames] (ks : List Abrupt) (k : Abrupt) (fl : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (names : List String) (start : Nat)
+    (reserved : ValuesV2.nextIndex names start ≤ counter) :
+    let (_, next, n) := orderedNames ks fl counter
+    selected k next = none →
+      ((((do let _ ← ks.mapM fun j => do pure (RawExpr.unop .not (.name (← LoopFlags.flag j)))
+             LoopFlags.flag k : LowerM String).run fl).run sc).run (locals, counter)).run memo =
+        .ok (((FreshNames.name (base k) n, install k next (FreshNames.name (base k) n)),
+          (locals, n + 1)), memo) ∧
+      FreshNames.parse (FreshNames.name (base k) n) = some (base k, n) ∧
+      FreshNames.name (base k) n ∉ names ∧
+      ∀ spelling ∈ names, FreshNames.parse spelling ≠ some (base k, n) := by
+  rcases result : orderedNames ks fl counter with ⟨xs, next, n⟩
+  intro miss
+  have floor := orderedNames_counter ks fl counter
+  simp only [result] at floor
+  have guardRun := guards_ordered ks fl sc locals counter memo
+  simp only [result] at guardRun
+  constructor
+  · rw [run_bind_ok _ _ fl next sc _ _ memo memo _ guardRun]
+    exact flag_fresh k next sc locals n memo miss
+  · exact fresh_disjoint k names start n (Nat.le_trans reserved floor)
+
 /-- The guards of a list of kinds whose flags are all held: each read is a reuse, so
     the state is unchanged and the guards are read in order. -/
 theorem guards_reuse [FreshNames] (ks : List Abrupt) (fl : LoopFlags) (nm : Abrupt → String)
@@ -491,6 +686,181 @@ theorem loop_exit_break_return_outermost [FreshNames] (spec : RawLoopSpec) (c : 
   simp [exitSpec]
   simp only [guard]
   rfl
+
+/-- The actual bare multi-kind guard over held flags: the last guard is innermost,
+    the others are conjoined before it in list order; `true` for no kinds. -/
+theorem notAny_reuse_bare [FreshNames] (ks : List Abrupt) (fl : LoopFlags) (nm : Abrupt → String)
+    (held : ∀ k ∈ ks, selected k fl = some (nm k))
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((notAny ks).run fl).run sc).run (locals, counter)).run memo =
+      .ok (((match (ks.map fun k => RawExpr.unop .not (.name (nm k))).reverse with
+          | g :: rest => RawExpr.andAll rest.reverse g
+          | [] => RawExpr.bool true, fl), (locals, counter)), memo) := by
+  unfold notAny
+  rw [run_bind_ok _ _ fl fl sc _ _ memo memo _ (guards_reuse ks fl nm held sc locals counter memo)]
+  cases (ks.map fun k => RawExpr.unop .not (.name (nm k))).reverse <;> rfl
+
+/-- Loop exit, for a `for` loop with a non-empty update list whose body's only abrupt
+    kind is `break` (flag `x`, no `cnt` flag): the update runs under `if (!x)`, the
+    condition is `!x && c`, `x` is declared after `init`, and the caller's flags are
+    restored, keeping only the nest's `ret` when nested. -/
+theorem loop_exit_break_update [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init upd : List RawStmt) (nonempty : upd.isEmpty = false)
+    (bodyCall : LowerM (List RawStmt × List Abrupt)) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (body : List RawStmt) (x : String) (r : Option String) (i : Bool) (st : ECtx × Nat)
+    (memo' : CallMemo)
+    (runs : (((bodyCall.run (entry outer)).run sc).run (locals, counter)).run memo =
+      .ok ((((body, [Abrupt.brk]), { brk := some x, ret := r, inLoop := i }), st), memo')) :
+    ((((LowerKernel.loopFinish spec c init upd false bodyCall).run outer).run sc).run
+      (locals, counter)).run memo =
+      .ok ((((RawStmt.block (init ++ [RawStmt.declBool x false,
+          RawStmt.loop (exitSpec spec [x] true)
+            (.binop .and (.unop .not (.name x)) c)
+            (body ++ [RawStmt.ite (.unop .not (.name x)) upd []])]), ([] : List Abrupt)),
+        { outer with ret := if !outer.inLoop then outer.ret else r }), st), memo') := by
+  unfold LowerKernel.loopFinish
+  rw [run_bind_ok _ _ outer outer sc _ _ memo memo outer rfl,
+    run_bind_ok _ _ outer (entry outer) sc _ _ memo memo PUnit.unit rfl,
+    run_bind_ok _ _ _ _ sc _ _ memo _ _ runs]
+  have bare := notAny_reuse_bare [.brk] { brk := some x, ret := r, inLoop := i } (fun _ => x)
+    (by intro k mem; simp at mem; subst mem; rfl) sc st.1 st.2 memo'
+  have guard := notAny_reuse [.brk] { brk := some x, ret := r, inLoop := i } (fun _ => x)
+    (by intro k mem; simp at mem; subst mem; rfl) c sc st.1 st.2 memo'
+  rcases spec with ⟨⟩
+  simp [exitSpec, nonempty]
+  simp only [bare, bind, Except.bind]
+  simp only [guard]
+  rfl
+
+/-- Loop exit, for a `for` loop with any update list whose body's only abrupt kind is
+    `continue` (flag `y`, no `brk` flag): each iteration starts with `bool y = false;`
+    and the update runs unguarded after the body, so `continue` still reaches it; the
+    caller's flags are restored, keeping only the nest's `ret` when nested. -/
+theorem loop_exit_continue_update [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init upd : List RawStmt) (bodyCall : LowerM (List RawStmt × List Abrupt)) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (body : List RawStmt) (y : String) (r : Option String) (i : Bool) (st : ECtx × Nat)
+    (memo' : CallMemo)
+    (runs : (((bodyCall.run (entry outer)).run sc).run (locals, counter)).run memo =
+      .ok ((((body, [Abrupt.cnt]), { cnt := some y, ret := r, inLoop := i }), st), memo')) :
+    ((((LowerKernel.loopFinish spec c init upd false bodyCall).run outer).run sc).run
+      (locals, counter)).run memo =
+      .ok ((((if init.isEmpty then
+            RawStmt.loop (exitSpec spec [] false) c (RawStmt.declBool y false :: (body ++ upd))
+          else RawStmt.block (init ++
+            [RawStmt.loop (exitSpec spec [] false) c (RawStmt.declBool y false :: (body ++ upd))]),
+          ([] : List Abrupt)),
+        { outer with ret := if !outer.inLoop then outer.ret else r }), st), memo') := by
+  unfold LowerKernel.loopFinish
+  rw [run_bind_ok _ _ outer outer sc _ _ memo memo outer rfl,
+    run_bind_ok _ _ outer (entry outer) sc _ _ memo memo PUnit.unit rfl,
+    run_bind_ok _ _ _ _ sc _ _ memo _ _ runs]
+  rcases spec with ⟨⟩
+  cases hu : upd.isEmpty
+  · cases hi : init.isEmpty <;> simp [hi, exitSpec] <;> rfl
+  · rw [List.isEmpty_iff.mp hu]
+    cases hi : init.isEmpty <;> simp [hi, exitSpec] <;> rfl
+
+/-- Loop exit, for a `while`/`for` body (no update list) that may `break` (flag `x`) and
+    `continue` (flag `y`): `y` is reset at the start of each iteration, `x` is declared
+    after `init` and guards the condition; the caller's flags are restored, keeping
+    only the nest's `ret` when nested. -/
+theorem loop_exit_break_continue [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init : List RawStmt) (bodyCall : LowerM (List RawStmt × List Abrupt)) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (body : List RawStmt) (x y : String) (r : Option String) (i : Bool) (st : ECtx × Nat)
+    (memo' : CallMemo)
+    (runs : (((bodyCall.run (entry outer)).run sc).run (locals, counter)).run memo =
+      .ok ((((body, [Abrupt.brk, Abrupt.cnt]),
+        { brk := some x, cnt := some y, ret := r, inLoop := i }), st), memo')) :
+    ((((LowerKernel.loopFinish spec c init [] false bodyCall).run outer).run sc).run
+      (locals, counter)).run memo =
+      .ok ((((RawStmt.block (init ++ [RawStmt.declBool x false,
+          RawStmt.loop (exitSpec spec [x] true)
+            (.binop .and (.unop .not (.name x)) c) (RawStmt.declBool y false :: body)]),
+          ([] : List Abrupt)),
+        { outer with ret := if !outer.inLoop then outer.ret else r }), st), memo') := by
+  unfold LowerKernel.loopFinish
+  rw [run_bind_ok _ _ outer outer sc _ _ memo memo outer rfl,
+    run_bind_ok _ _ outer (entry outer) sc _ _ memo memo PUnit.unit rfl,
+    run_bind_ok _ _ _ _ sc _ _ memo _ _ runs]
+  have guard := notAny_reuse [.brk] { brk := some x, cnt := some y, ret := r, inLoop := i }
+    (fun _ => x) (by intro k mem; simp at mem; subst mem; rfl) c sc st.1 st.2 memo'
+  rcases spec with ⟨⟩
+  simp [exitSpec]
+  simp only [guard]
+  rfl
+
+/-- A `for` body that may break and continue resets the continue flag each
+iteration, guards the nonempty update by the break flag, and retains the exact
+caller state and nested return spelling after restoring the outer flags. -/
+theorem loop_exit_break_continue_update [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init upd : List RawStmt) (nonempty : upd.isEmpty = false)
+    (bodyCall : LowerM (List RawStmt × List Abrupt)) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (body : List RawStmt) (x y : String) (r : Option String) (i : Bool) (st : ECtx × Nat)
+    (memo' : CallMemo)
+    (runs : (((bodyCall.run (entry outer)).run sc).run (locals, counter)).run memo =
+      .ok ((((body, [Abrupt.brk, Abrupt.cnt]),
+        { brk := some x, cnt := some y, ret := r, inLoop := i }), st), memo')) :
+    ((((LowerKernel.loopFinish spec c init upd false bodyCall).run outer).run sc).run
+      (locals, counter)).run memo =
+      .ok ((((RawStmt.block (init ++ [RawStmt.declBool x false,
+          RawStmt.loop (exitSpec spec [x] true)
+            (.binop .and (.unop .not (.name x)) c)
+            (RawStmt.declBool y false ::
+              (body ++ [RawStmt.ite (.unop .not (.name x)) upd []]))]), ([] : List Abrupt)),
+        { outer with ret := if !outer.inLoop then outer.ret else r }), st), memo') := by
+  unfold LowerKernel.loopFinish
+  rw [run_bind_ok _ _ outer outer sc _ _ memo memo outer rfl,
+    run_bind_ok _ _ outer (entry outer) sc _ _ memo memo PUnit.unit rfl,
+    run_bind_ok _ _ _ _ sc _ _ memo _ _ runs]
+  have bare := notAny_reuse_bare [.brk]
+    { brk := some x, cnt := some y, ret := r, inLoop := i } (fun _ => x)
+    (by intro k mem; simp at mem; subst mem; rfl) sc st.1 st.2 memo'
+  have guard := notAny_reuse [.brk]
+    { brk := some x, cnt := some y, ret := r, inLoop := i } (fun _ => x)
+    (by intro k mem; simp at mem; subst mem; rfl) c sc st.1 st.2 memo'
+  rcases spec with ⟨⟩
+  simp [exitSpec, nonempty]
+  simp only [bare, bind, Except.bind]
+  simp only [guard]
+  rfl
+
+/-- A return-only `for` with a nonempty update guards both the update and the
+condition by its held return spelling. Outermost loops declare and discharge it;
+nested loops propagate it. The complete final state is the body's actual state. -/
+theorem loop_exit_return_update [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init upd : List RawStmt) (nonempty : upd.isEmpty = false)
+    (bodyCall : LowerM (List RawStmt × List Abrupt)) (outer : LoopFlags)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo)
+    (body : List RawStmt) (z : String) (i : Bool) (st : ECtx × Nat) (memo' : CallMemo)
+    (runs : (((bodyCall.run (entry outer)).run sc).run (locals, counter)).run memo =
+      .ok ((((body, [Abrupt.ret]), { ret := some z, inLoop := i }), st), memo')) :
+    let w := RawStmt.loop (exitSpec spec [z] false)
+      (.binop .and (.unop .not (.name z)) c)
+      (body ++ [RawStmt.ite (.unop .not (.name z)) upd []])
+    ((((LowerKernel.loopFinish spec c init upd false bodyCall).run outer).run sc).run
+      (locals, counter)).run memo =
+      .ok ((((if outer.inLoop then
+          ((if init.isEmpty then w else RawStmt.block (init ++ [w])), [Abrupt.ret])
+        else (RawStmt.block (init ++ [RawStmt.declBool z false, w,
+          RawStmt.ite (.name z) [.ret none] []]), [])),
+        { outer with ret := if !outer.inLoop then outer.ret else some z }), st), memo') := by
+  dsimp only
+  unfold LowerKernel.loopFinish
+  rw [run_bind_ok _ _ outer outer sc _ _ memo memo outer rfl,
+    run_bind_ok _ _ outer (entry outer) sc _ _ memo memo PUnit.unit rfl,
+    run_bind_ok _ _ _ _ sc _ _ memo _ _ runs]
+  have bare := notAny_reuse_bare [.ret] { ret := some z, inLoop := i } (fun _ => z)
+    (by intro k mem; simp at mem; subst mem; rfl) sc st.1 st.2 memo'
+  have guard := notAny_reuse [.ret] { ret := some z, inLoop := i } (fun _ => z)
+    (by intro k mem; simp at mem; subst mem; rfl) c sc st.1 st.2 memo'
+  rcases spec with ⟨⟩
+  rcases outer with ⟨ob, oc, orr, oi⟩
+  cases oi <;> cases hi : init.isEmpty <;> simp [exitSpec, nonempty, hi] <;>
+    simp only [bare, bind, Except.bind] <;> simp only [guard] <;> rfl
 
 /-- An outermost loop's body starts with no flag at all; a nested one keeps only
     the enclosing `ret` flag. -/
