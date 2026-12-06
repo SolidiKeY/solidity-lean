@@ -2,8 +2,8 @@ import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Recursive
 
 /-! Concrete assembly for the same-declaration recursive candidate.
 The recursive call remains in an unreachable modifier tail. These declarations
-construct the checked frame, assembly and concrete Source association. Public
-caller reachability and recursive Coverage remain to be proved.
+derive the actual public caller, checked frame, complete provenance and concrete
+Source association/coverage under the existing kernel-totality obligation.
 -/
 namespace Solidity.Correctness.Lowering.Sim.AssociationV2.Recursive.CallerCoverage
 
@@ -151,7 +151,7 @@ theorem child_receipt (counter : Nat) (memo : CallMemo) :
 omit [FreshNames] in
 /-- Actual Source binding constructs the concrete association and accepted child.
 The returned input/site equations retain the obligations needed for Production
-and RecursiveOrigin; neither of those still-missing obligations is assumed. -/
+and RecursiveOrigin; neither obligation is assumed. -/
 theorem associated_child (counter : Nat) (memo : CallMemo) :
     ∃ (b : Body) (m : ContextMap b.ctx (child counter memo).Γ),
       b.site = .recursive modifiedDeclaration [] false false [] modifiedC.funs counter
@@ -208,5 +208,128 @@ theorem associated_child (counter : Nat) (memo : CallMemo) :
   refine ⟨b, m, hsite, hraw, hslots, hscope, hbefore, assoc, callee, .nil, ?_⟩
   simp only [Threaded, hsite]
   exact ⟨rfl, rfl, rfl⟩
+
+/-- The concrete fresh core returns the recursive call and its checked event. -/
+theorem core_run (hk : Solidity.Goals.elabKernelTotal) (counter : Nat) (memo : CallMemo) :
+    elabCallRetCoreTraceV2 modifiedC (elabRec modifiedC ()) "f" [] none
+      256 false false false false callerScope ([], counter) memo =
+      .ok (((([call [] callerScope ([], counter)], none, []),
+        some (event callerScope ([], counter) memo)), ([], counter)), memo) := by
+  rw [elabCallRetCoreTraceV2_integration_eq]
+  simp only [Bind.bind, ReaderT.bind, StateT.bind, ReaderT.read, MonadReader.read,
+    readThe, MonadReaderOf.read, Pure.pure, ReaderT.pure, StateT.pure,
+    Except.bind, Except.pure]
+  simp only [show ("f" == callValueName) = false from rfl,
+    show (modifiedC.funs.all (·.1 != "f")) = false from rfl,
+    Bool.not_false, Bool.true_and, Bool.false_eq_true,
+    ite_false, ite_true, pure_bind]
+  dsimp only [ReaderT.bind, ReaderT.pure, StateT.bind, StateT.pure, Except.bind,
+    Except.pure, callerScope]
+  simp only [classified, Bool.or_true, Bool.true_and, Bool.not_false,
+    Bool.false_eq_true, ite_false, ite_true, pure_bind]
+  simp only [show (modifiedC.funs.all (·.1 != "f")) = false from rfl,
+    Bool.false_eq_true, ite_false, selected_functions,
+    show modifiedC.funs.findIdx? (·.1 == "f") = some 0 from rfl,
+    show modifiedC.funs[0]? = some ("f", modifiedDeclaration) from rfl,
+    Option.map_some, Option.getD_some]
+  dsimp only [Bind.bind, Pure.pure, ReaderT.bind, ReaderT.pure, StateT.bind, StateT.pure,
+    Except.bind, Except.pure]
+  simp only [show modifiedDeclaration.calldataParams = [] from rfl,
+    show modifiedDeclaration.body = [] from rfl, calldataCheck_empty_body,
+    show modifiedDeclaration.params = [] from rfl,
+    show modifiedDeclaration.rets = [] from rfl,
+    ElabM.lift, StateT.lift, Bind.bind, Pure.pure, ReaderT.bind, ReaderT.pure,
+    StateT.bind, StateT.pure, Except.bind, Except.pure]
+  have hs : modifiedC.funs.take 0 ++ (modifiedC.funs.drop 0).filter
+      (fun entry => (recPartnersC modifiedC "f").contains entry.1) = modifiedC.funs := by
+    simpa only [show modifiedC.funs.findIdx? (·.1 == "f") = some 0 from rfl,
+      Option.getD_some] using selected_functions
+  rw [hs]
+  change (observeCallLowering (calleeBody modifiedC modifiedDeclaration [] false false [])
+    callerScope ([], counter) memo).bind _ = _
+  rw [candidate_observed]
+  dsimp only [Except.bind, Bind.bind, Pure.pure, ReaderT.bind, ReaderT.pure,
+    StateT.bind, StateT.pure, MonadState.get, MonadStateOf.get,
+    getThe, liftM, MonadLift.monadLift, MonadLiftT.monadLift, StateT.get, ECtx.toNCtx, NCtx.wkTo, NCtx.thinInto, NCtx.names, NCtx.ctx,
+    List.map, Args.wk, ElabM.lift, StateT.lift, Except.pure]
+  have ha := assembled hk [] callerScope ([], counter) memo
+  unfold maker input at ha
+  simp only [Bind.bind, ReaderT.bind, StateT.bind, ReaderT.read, MonadReader.read,
+    readThe, MonadReaderOf.read, Pure.pure, ReaderT.pure, StateT.pure, Except.bind,
+    Except.pure, Bool.false_or, List.nil_append, callerScope] at ha ⊢
+  rw [ha]
+  rfl
+/-- The wrapper preserves the concrete fresh run, including the entire memo. -/
+theorem traced_run (hk : Solidity.Goals.elabKernelTotal) (counter : Nat) (memo : CallMemo) :
+    elabCallRetWithTraceV2 modifiedC (elabRec modifiedC ()) "f" [] none
+      256 false false false false callerScope ([], counter) memo =
+      .ok (((([call [] callerScope ([], counter)], none, []),
+        some (event callerScope ([], counter) memo)), ([], counter)), memo) := by
+  rw [elabCallRetWithTraceV2_integration_eq]
+  simp only [classified, Bool.not_true, Bool.and_false, Bool.false_and]
+  change (elabCallRetCoreTraceV2 modifiedC (elabRec modifiedC ()) "f" [] none
+    256 false false false false callerScope ([], counter) memo).bind _ = _
+  rw [core_run hk]
+  rfl
+
+/-- Actual public success at the same scope and complete input snapshot. -/
+theorem public_run (hk : Solidity.Goals.elabKernelTotal) (counter : Nat) (memo : CallMemo) :
+    elabCallRet modifiedC "f" [] none 256 false false false false
+      callerScope ([], counter) memo =
+      .ok ((([call [] callerScope ([], counter)], none, []), ([], counter)), memo) :=
+  (public_success_iff_trace hk modifiedC "f" [] none 256 false false false false
+    callerScope ([], counter) ([], counter) memo memo _).mpr ⟨_, traced_run hk counter memo⟩
+/-- The actual returned call carries checked-thunk, lowering and header provenance. -/
+theorem caller_provenance (hk : Solidity.Goals.elabKernelTotal) (counter : Nat) (memo : CallMemo) :
+    let ev := event callerScope ([], counter) memo
+    Provenance.ReturnedFrame callerScope (elabRec modifiedC ()).elabStmtsP "f"
+      ([call [] callerScope ([], counter)], none, []) ev ∧
+    (ev.loweringScope = callerScope ∧ ev.frameInput.outer = ev.loweringScope ∧
+      ev.frameInput.afterLowerCounter = ev.afterLower.1.2 ∧
+      calleeBody modifiedC ev.declaration ev.«renaming» false (false || callerScope.selfFrame)
+        ev.calleeLocals ev.loweringScope ev.beforeLower.1 ev.beforeLower.2 =
+          .ok ((ev.loweredRaw, ev.afterLower.1), ev.afterLower.2)) ∧
+    (false = false ∧ callerScope.recs.find? (·.name == "f") = none ∧
+      isRecursiveC modifiedC "f" = true ∧ ev.alias = "f" ∧
+      callerScope.funs.findIdx? (·.1 == "f") = some ev.callerIndex ∧
+      (callerScope.funs[ev.callerIndex]?.map Prod.snd) = some ev.declaration ∧
+      ev.contractIndex = (modifiedC.funs.findIdx? (·.1 == "f")).getD 0) := by
+  have run := traced_run hk counter memo
+  exact ⟨Provenance.wrapper_event_occurrence _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ run,
+    Provenance.wrapper_event_input_links _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ run,
+    Provenance.wrapper_event_header_provenance _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ run⟩
+
+omit [FreshNames] in
+/-- The concrete recursive conjunct includes actual production and its same-input caller. -/
+theorem recursiveCoverage (hk : Solidity.Goals.elabKernelTotal) (counter : Nat) (memo : CallMemo) :
+    letI : FreshNames := productionNames
+    ∃ (b : Body) (m : ContextMap b.ctx (child counter memo).Γ),
+      AssocV2 b (child counter memo) m ∧ CalleeAt b (child counter memo) "f" ∧
+      Production b (child counter memo) ∧ Accepted (child counter memo) ∧
+      RecursiveOrigin b (child counter memo) "f" := by
+  letI : FreshNames := productionNames
+  obtain ⟨b, m, hsite, hraw, hslots, hscope, hbefore, assoc, callee, accepted, threaded⟩ :=
+    associated_child counter memo
+  have lowered : Lowered b (child counter memo) := by
+    simp only [Lowered, hsite]
+    refine ⟨hraw, hslots, ?_⟩
+    rw [hscope, hbefore]
+    change calleeBody modifiedC modifiedDeclaration [] false false []
+      callerScope ([], counter) memo = _
+    rw [candidate_lowered]
+    rfl
+  refine ⟨b, m, assoc, callee, ⟨lowered, child_receipt counter memo, threaded⟩, accepted, ?_⟩
+  simp only [RecursiveOrigin, hscope, hbefore]
+  refine ⟨modifiedDeclaration, 0, rfl, rfl, rfl, rfl, classified, rfl, rfl, rfl, ?_,
+    ⟨([], counter), memo⟩, _, public_run hk counter memo⟩
+  simpa only [child, selected_functions] using hsite
+
+omit [FreshNames] in
+/-- Both coverage conjuncts, under the exact existing kernel-totality obligation.
+This does not prove universal TotalV2 or final P3 acceptance. -/
+theorem coverage (hk : Solidity.Goals.elabKernelTotal) : Coverage := by
+  letI : FreshNames := productionNames
+  obtain ⟨b, m, assoc, callee, production, accepted, origin⟩ := recursiveCoverage hk 0 {}
+  exact ⟨ordinaryCoverage, b, child 0 {}, m, "f", assoc, callee, production, accepted, origin⟩
 
 end Solidity.Correctness.Lowering.Sim.AssociationV2.Recursive.CallerCoverage
