@@ -2428,6 +2428,7 @@ import Solidity.Correctness.Lowering.Total.Decode.CaptureComponents.Function
 import Solidity.Correctness.Lowering.Total.Decode.CaptureReferenceAssignment
 import Solidity.Correctness.Lowering.Total.Decode.Casts
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.BodyPaths
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Checkedness
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Concrete
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.ExpressionRoots
@@ -2514,6 +2515,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.AbruptDo
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Receipts
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.ReturnUpdate
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags
 import Solidity.Correctness.Lowering.Total.Pipeline.RefinementCore
