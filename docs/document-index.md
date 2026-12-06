@@ -210,6 +210,7 @@ and open obligations. Test proposals remain proposals until applied.
 - [docs/audits/itree-inspection.md](audits/itree-inspection.md)
 - [docs/audits/prior-art-lowering.md](audits/prior-art-lowering.md)
 - [docs/audits/proof-coverage.md](audits/proof-coverage.md)
+- [docs/audits/semantic-fidelity.md](audits/semantic-fidelity.md)
 - [docs/audits/size-duplicates.md](audits/size-duplicates.md)
 - [docs/audits/size-reduction.md](audits/size-reduction.md)
 - [docs/audits/size-test-vectors.md](audits/size-test-vectors.md)
