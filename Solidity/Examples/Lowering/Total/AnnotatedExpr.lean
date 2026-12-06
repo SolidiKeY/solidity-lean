@@ -1319,5 +1319,71 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
 /-- Rebasing recovers the complete original placement, not merely its root checked bit. -/
 example (T : Decode.Tables) (Γ : Source.Ctx) :
     rebased_placement T Γ = checked_placement T Γ := rfl
+/-- The selected call is the actual registered input already inferred above. -/
+private def selected_placement (T : Decode.Tables) (Γ : Source.Ctx) :
+    Placement (Tree.fromRaw true (.call "#nested" ((namedSelections ["x"] [raw] ["x"]).map Prod.snd)))
+      (annotated T Γ true) (Expr.mk subtraction ((mode true).at [1, 0])) where
+  path := [1, 0]
+  occurrence := resolved_subtraction_origin T Γ true
+  rawPath := [0, 1]
+  original := rawSubtraction
+  tree := Tree.fromRaw true rawSubtraction
+  origin := by
+    change (Tree.fromRaw true (.call "#nested" [raw])).at [0, 1] = _
+    rw [← (inferred T Γ).2.property.2]
+    exact raw_subtraction_origin T Γ
+  checked := (Tree.checked_fromRaw true rawSubtraction).symm
+/-- The actual first named origin transports the whole checked child placement. -/
+private def named_original_placement (T : Decode.Tables) (Γ : Source.Ctx) :=
+  (selected_placement T Γ).namedOriginal (j := 0) (i := 0) (key := "x") (suffix := [1]) rfl rfl rfl
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (named_original_placement T Γ).path = [1, 0] ∧
+      (named_original_placement T Γ).rawPath = [0, 1] := ⟨rfl, rfl⟩
+/-- The unchanged callback's actual name/effect guards admit this pre-recursion selection. -/
+example : namedStep [("#nested", { params := [("x", .prim .uint)], body := [] })]
+    (.named "#nested" ["x"] [raw]) = .ok (.call "#nested" [raw]) := rfl
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    match (selected_placement T Γ).namedSource (j := 0) (key := "x") (suffix := [1]) rfl rfl with
+    | .inl link => link.rawPath = [0, 1]
+    | .inr _ => False := rfl
+/-- The selected synthetic zero has its own literal tree, with no original named occurrence. -/
+private def defaultExpr {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    Expr E Δ (.rational (Source.Q.ofInt 0)) := ⟨.const (Source.Q.ofInt 0), fun _ => ambient⟩
+private def default_placement {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    Placement (Tree.fromRaw ambient (.call "f" ((namedSelections ["x"] [] ["x"]).map Prod.snd)))
+      (defaultExpr (E := E) (Δ := Δ) ambient) (defaultExpr ambient) where
+  path := []
+  occurrence := rfl
+  rawPath := [0]
+  original := .num 0
+  tree := Tree.fromRaw ambient (.num 0)
+  origin := Tree.fromRaw_at_child ambient (i := 0) rfl []
+  checked := (Tree.checked_fromRaw ambient (.num 0)).symm
+example {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    match (default_placement (E := E) (Δ := Δ) ambient).namedSource
+      (j := 0) (key := "x") (suffix := []) rfl rfl with
+    | .inl _ => False
+    | .inr link => link.rawPath = [] ∧ link.original = .num 0 := ⟨rfl, rfl⟩
+/-- Unchecking only the actual inferred parent keeps the nested checked subtraction. -/
+private def rootUnchecked (T : Decode.Tables) (Γ : Source.Ctx) :=
+  ((inferred T Γ).2.val.annotate (fun _ => true)).withRootMode false
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (rootUnchecked T Γ).mode.child 1 = (fun _ => true) :=
+  Expr.withRootMode_child _ false 1
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (rootUnchecked T Γ).at [1, 0] =
+      some ⟨.int Source.IntTy.u8, ⟨subtraction, fun _ => true⟩⟩ := by
+  unfold rootUnchecked
+  rw [Expr.withRootMode_at]
+  change (Expr.mk (inferred T Γ).2.val.typed.toR (fun _ => true)).at [1, 0] = _
+  rw [inferred_body]
+  rfl
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    (rootUnchecked T Γ).eval G F 8 = Source.EM.lift (Source.panic .arithmetic) := by
+  change (Expr.mk (inferred T Γ).2.val.typed.toR
+    (Mode.node false (fun _ _ => true))).eval G F 8 = _
+  rw [inferred_body]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
