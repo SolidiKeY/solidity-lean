@@ -224,4 +224,60 @@ example (args : List RawExpr) : run (cut k) (.call "abi.encode" args) =
 #guard packedObservation 1 "abi.encode" [.num 7, .bytesLit [65]]
 #guard !packedObservation 0 "abi.encode" [.num 7, .bytesLit [65]]
 
+/-- All selector routes instantiate reached decreases at arbitrary callback
+outputs, rather than assuming successful argument or encoder evaluation. -/
+example (f : String) (args : List RawExpr)
+    (route : f = "abi.encodeWithSelector" ∨ f = "abi.encodeWithSignature" ∨ f = "abi.encodeCall") :
+    run (cut k) (.call f args) = run k (.call f args) := by
+  apply selector_entry_cut_run rank 1 k f args sc st memo route rfl
+  · intros; exact Nat.zero_lt_succ 0
+  · intro P sel rest marks s m returned site statement scope store cache reached
+    exact Nat.zero_lt_succ 0
+
+#guard packedObservation 1 "abi.encodeWithSelector" [.num 305419896, .num 7]
+#guard packedObservation 1 "abi.encodeWithSignature" [.bytesLit [102, 40, 41], .num 7]
+#guard !packedObservation 0 "abi.encodeWithSelector" [.num 305419896, .num 7]
+
+-- Invalid selector arity refuses before traversing a receiver or any arguments.
+#guard match run (ElabV2.cut rank 0 packedHook) (.call "abi.encodeWithSelector" []) with
+  | .error "abi.encodeWithSelector: its selector or signature first" => true
+  | _ => false
+
+/-- The non-pure encodeCall receiver requests a recursive hoist before capture;
+its returned counter and memo must be retained by preparation. -/
+private def receiverHook : DecodeKnot C := fun i => match i with
+  | .hoist _ => do
+    modify fun (Γ, n) => (Γ, n + 11)
+    modifyThe CallMemo fun m => { m with starts := ("receiver", 1) :: m.starts }
+    pure ([], .num 42)
+  | _ => throw "unexpected receiver entry"
+
+private def receiverObservation (level : Nat) : Bool :=
+  match selectorReceiver (ElabV2.cut rank level receiverHook) "abi.encodeCall"
+      [.field (.call "probe" []) "f", .tuple []] sc st memo with
+  | .ok ((_, (_, n)), m) => n == 18 && m.starts == [("receiver", 1), ("seed", 3)]
+  | _ => false
+
+#guard receiverObservation 1
+#guard !receiverObservation 0
+-- Pure receivers and non-encodeCall routes do not execute that prefix.
+example : selectorReceiver (ElabV2.cut rank 0 receiverHook) "abi.encodeCall"
+    [.field (.name "this") "f", .tuple []] sc st memo = .ok (([], st), memo) := rfl
+example : selectorReceiver (ElabV2.cut rank 0 receiverHook) "abi.encodeWithSelector"
+    [.field (.call "probe" []) "f", .tuple []] sc st memo = .ok (([], st), memo) := rfl
+
+private def selectorContract : Contract :=
+  { vars := [], funs := [("f", { params := [], body := [] })] }
+private def selectorHook : DecodeKnot selectorContract := fun i => match i with
+  | .stmt _ => do
+    modifyThe CallMemo fun m => { m with starts := ("selector-body", 1) :: m.starts }
+    pure []
+  | _ => throw "unexpected selector request"
+
+-- A real external-member selection reaches encoding through the outer dispatcher.
+#guard match knotF selectorContract selectorHook
+    (.hoist (.call "abi.encodeCall" [.field (.name "this") "f", .tuple []])) sc st memo with
+  | .ok ((_, _), m) => m.starts.contains ("selector-body", 1) && m.starts.contains ("seed", 3)
+  | _ => false
+
 end Solidity.Examples.ElabTotal.HoistConditional
