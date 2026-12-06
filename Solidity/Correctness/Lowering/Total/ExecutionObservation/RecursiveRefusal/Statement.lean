@@ -242,4 +242,151 @@ theorem statement_for_loop_refusal_propagates {E R M l u Γ Δ Θ}
     apply statement_match_refused
     exact refused
 
+/-- A while condition propagates before selecting a body or an ordinary exit. -/
+theorem statement_while_condition_refusal_propagates {E R M l u Γ Δ}
+    (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls nps ph) (parent : Stmt E R M ⟨l,u⟩ Γ Γ)
+    (cond : RExpr E Γ .bool) (body : Stmt E R M ⟨true,u⟩ Γ Δ)
+    (shape : StatementWhile parent cond body) (locals : Locals E.layout Γ)
+    (before : State E []) (receipt : Refusal E)
+    (refused : (Config.of n (.expression F known (path ++ [0]) calls cond)
+      (locals, before.2)).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals)
+      before).Refused G program plan receipt := by
+  suffices actual : ((StatementStep.whileLoop ((family G program plan n).statementCalls known)
+      F nps ph path calls (lp := l) cond body locals).run before).1 = .error (.refused receipt) by
+    cases shape <;> exact actual
+  unfold StatementStep.whileLoop
+  apply statement_bind_refused
+  exact statement_sub_refused locals _ before receipt refused
+
+/-- The selected while body retains the actual condition evaluation and true read. -/
+theorem statement_while_body_refusal_propagates {E R M l u Γ Δ}
+    (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls nps ph) (parent : Stmt E R M ⟨l,u⟩ Γ Γ)
+    (cond : RExpr E Γ .bool) (body : Stmt E R M ⟨true,u⟩ Γ Δ)
+    (shape : StatementWhile parent cond body) (locals next : Locals E.layout Γ)
+    (value : RVal E.layout .bool) (before middle after : State E [])
+    (prior : (AM.sub locals ((family G program plan n).expression F known (path ++ [0]) calls cond)).run before =
+      (.ok (value, next), middle))
+    (read : (AM.lift (Solidity.Source.getV value)).run middle = (.ok (.bool true), after))
+    (receipt : Refusal E)
+    (refused : (Config.of n (.statement F known (path ++ [1]) calls nps ph body next)
+      after).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals)
+      before).Refused G program plan receipt := by
+  suffices actual : ((StatementStep.whileLoop ((family G program plan n).statementCalls known)
+      F nps ph path calls (lp := l) cond body locals).run before).1 = .error (.refused receipt) by
+    cases shape <;> exact actual
+  simp only [StatementStep.whileLoop, Family.statementCalls, Family.itemsCalls,
+    Family.blockCalls, AM.run_bind, prior, read]
+  exact statement_match_refused _ _ after receipt refused
+
+/-- Normal restoration and continue resume the same decorated while child,
+with the successful body state and the original identical refusal receipt. -/
+theorem statement_while_again_refusal_propagates {E R M l u Γ Δ}
+    (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls nps ph) (parent : Stmt E R M ⟨l,u⟩ Γ Γ)
+    (cond : RExpr E Γ .bool) (body : Stmt E R M ⟨true,u⟩ Γ Δ)
+    (shape : StatementWhile parent cond body) (locals next restored : Locals E.layout Γ)
+    (value : RVal E.layout .bool) (out : Out E.layout Γ Δ)
+    (before middle after afterBody : State E [])
+    (prior : (AM.sub locals ((family G program plan n).expression F known (path ++ [0]) calls cond)).run before =
+      (.ok (value, next), middle))
+    (read : (AM.lift (Solidity.Source.getV value)).run middle = (.ok (.bool true), after))
+    (bodyRun : ((family G program plan n).statement F known (path ++ [1]) calls nps ph body next).run after =
+      (.ok out, afterBody)) (resumed : StatementResume out restored) (receipt : Refusal E)
+    (refused : (Config.of n (.statement F known path calls nps ph
+      (.whileLoop (l := l) cond body) restored) afterBody).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals)
+      before).Refused G program plan receipt := by
+  suffices actual : ((StatementStep.whileLoop ((family G program plan n).statementCalls known)
+      F nps ph path calls (lp := l) cond body locals).run before).1 = .error (.refused receipt) by
+    cases shape <;> exact actual
+  simp only [StatementStep.whileLoop, Family.statementCalls, Family.itemsCalls,
+    Family.blockCalls, AM.run_bind, prior, read, bodyRun]
+  cases resumed with
+  | normal final restored restoration =>
+    have restoredRun : (AM.lift (Solidity.Source.EM.lift (final.restore Γ))).run afterBody =
+        (.ok restored, afterBody) := by rw [restoration]; rfl
+    simp only [AM.run_bind, restoredRun]
+    exact refused
+  | cont final => exact refused
+
+/-- A do/while body refuses before any restoration or condition evaluation. -/
+theorem statement_do_body_refusal_propagates {E R M l u Γ Δ}
+    (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls nps ph) (parent : Stmt E R M ⟨l,u⟩ Γ Γ)
+    (body : Stmt E R M ⟨true,u⟩ Γ Δ) (cond : RExpr E Γ .bool)
+    (shape : statementHead parent = .doWhile body cond) (locals : Locals E.layout Γ)
+    (before : State E []) (receipt : Refusal E)
+    (refused : (Config.of n (.statement F known (path ++ [0]) calls nps ph body locals)
+      before).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals)
+      before).Refused G program plan receipt := by
+  change ((StatementStep.run G F n nps ph plan known
+    ((family G program plan n).statementCalls known) path calls parent locals).run before).1 = _
+  rw [← statementHead_run G F n nps ph plan known _ path calls parent locals, shape]
+  simp only [StatementStep.run, StatementStep.doWhile, pure_bind]
+  exact statement_bind_refused _ _ before receipt refused
+
+/-- The do/while condition uses the successful body's restored or continued locals. -/
+theorem statement_do_condition_refusal_propagates {E R M l u Γ Δ}
+    (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls nps ph) (parent : Stmt E R M ⟨l,u⟩ Γ Γ)
+    (body : Stmt E R M ⟨true,u⟩ Γ Δ) (cond : RExpr E Γ .bool)
+    (shape : statementHead parent = .doWhile body cond) (locals restored : Locals E.layout Γ)
+    (out : Out E.layout Γ Δ) (before afterBody : State E [])
+    (bodyRun : ((family G program plan n).statement F known (path ++ [0]) calls nps ph body locals).run before =
+      (.ok out, afterBody)) (resumed : StatementResume out restored) (receipt : Refusal E)
+    (refused : (Config.of n (.expression F known (path ++ [1]) calls cond)
+      (restored, afterBody.2)).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals)
+      before).Refused G program plan receipt := by
+  change ((StatementStep.run G F n nps ph plan known
+    ((family G program plan n).statementCalls known) path calls parent locals).run before).1 = _
+  rw [← statementHead_run G F n nps ph plan known _ path calls parent locals, shape]
+  simp only [StatementStep.run, StatementStep.doWhile, Family.statementCalls, Family.itemsCalls,
+    Family.blockCalls, pure_bind, AM.run_bind, bodyRun]
+  cases resumed with
+  | normal final restored restoration =>
+    have restoredRun : (AM.lift (Solidity.Source.EM.lift (final.restore Γ))).run afterBody =
+        (.ok restored, afterBody) := by rw [restoration]; rfl
+    simp only [AM.run_bind, restoredRun]
+    exact statement_match_refused _ _ afterBody receipt (statement_sub_refused restored _ afterBody receipt refused)
+  | cont final =>
+    simp only [AM.run_bind]
+    exact statement_match_refused _ _ afterBody receipt (statement_sub_refused _ _ afterBody receipt refused)
+
+/-- Do/while recurrence retains the actual body, restoration, condition and true read. -/
+theorem statement_do_again_refusal_propagates {E R M l u Γ Δ}
+    (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
+    (n F known path calls nps ph) (parent : Stmt E R M ⟨l,u⟩ Γ Γ)
+    (body : Stmt E R M ⟨true,u⟩ Γ Δ) (cond : RExpr E Γ .bool)
+    (shape : statementHead parent = .doWhile body cond) (locals restored next : Locals E.layout Γ)
+    (value : RVal E.layout .bool) (out : Out E.layout Γ Δ) (before afterBody middle after : State E [])
+    (bodyRun : ((family G program plan n).statement F known (path ++ [0]) calls nps ph body locals).run before =
+      (.ok out, afterBody)) (resumed : StatementResume out restored)
+    (prior : (AM.sub restored ((family G program plan n).expression F known (path ++ [1]) calls cond)).run afterBody =
+      (.ok (value, next), middle))
+    (read : (AM.lift (Solidity.Source.getV value)).run middle = (.ok (.bool true), after)) (receipt : Refusal E)
+    (refused : (Config.of n (.statement F known path calls nps ph
+      (.doWhile (l := l) body cond) next) after).Refused G program plan receipt) :
+    (Config.of (n+1) (.statement F known path calls nps ph parent locals)
+      before).Refused G program plan receipt := by
+  change ((StatementStep.run G F n nps ph plan known
+    ((family G program plan n).statementCalls known) path calls parent locals).run before).1 = _
+  rw [← statementHead_run G F n nps ph plan known _ path calls parent locals, shape]
+  simp only [StatementStep.run, StatementStep.doWhile, Family.statementCalls, Family.itemsCalls,
+    Family.blockCalls, pure_bind, AM.run_bind, bodyRun]
+  cases resumed with
+  | normal final restored restoration =>
+    have restoredRun : (AM.lift (Solidity.Source.EM.lift (final.restore Γ))).run afterBody =
+        (.ok restored, afterBody) := by rw [restoration]; rfl
+    simp only [AM.run_bind, restoredRun, prior, read]
+    exact refused
+  | cont final =>
+    simp only [AM.run_bind, prior, read]
+    exact refused
+
 end Solidity.Source.AssumptionV2.Traversal
