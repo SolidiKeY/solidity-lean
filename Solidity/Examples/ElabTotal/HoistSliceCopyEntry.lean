@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
 
 /-! Kernel controls using the production knot bodies, with bounded unfolding
 only in this example module. No successful final-result hypothesis is supplied. -/
@@ -66,5 +67,82 @@ theorem reference_refusal :
   conv => lhs; whnf
   rw [synth]
   rfl
+
+private theorem bytesDecl (Γ : ECtx) (x : String) (n : Nat) :
+    bytesStmt C0 Γ (.decl (.named "uint") x (some (.num n))) =
+      .ok (.decl (.named "uint") x (some (.num n))) := by
+  simp only [bytesStmt, RawStmt.mapExprsM, Option.mapM, (bytesPure_other C0 Γ).1,
+    pure, Except.pure, bind, Except.bind]
+  rfl
+
+open Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
+private theorem uintNarrow : narrowTy? "uint" = none := by
+  unfold narrowTy?
+  rw [Str.startsWith_mk "uint".data "uint".data]
+  simp only [show decide ("uint".data.take "uint".data.length = "uint".data) = true from rfl, ↓reduceIte]
+  rw [Str.drop_mk "uint".data 4]
+  rfl
+private theorem uintBytes : bytesTy? "uint" = none := by
+  simp only [bytesTy?]
+  rfl
+private theorem uintFn : fnTy? "uint" = false := by
+  simp only [fnTy?]
+  rfl
+private theorem uintDecl : elabDeclTy C0 (.named "uint") = .ok (.uint, 256) := by
+  unfold elabDeclTy
+  dsimp only
+  rw [uintNarrow, uintBytes]
+  dsimp only
+  rw [uintFn]
+  rw [elabTy]
+  rfl
+
+/-- The first statement of the supported generated copy block succeeds with
+its actual context, counter and memo. This is a component control, not a
+full-entry success theorem. -/
+theorem supported_length_declaration : ∃ P,
+    knotF C0 (unfoldKnot 2) (.stmt (.decl (.named "uint") "se1" (some (.num 1)))) sc (source (.prim .uint), 4) {} =
+      .ok ((P, (("se1", .val .uint) :: source (.prim .uint), 4)), {}) := by
+  refine ⟨?_, ?_⟩
+  case refine_2 =>
+    conv => lhs; whnf
+    conv => pattern (RawStmt.mapExprsM _ _)
+            simp only [RawStmt.mapExprsM, Option.mapM, (fnPure_other C0 _).1,
+              pure, Except.pure, bind, Except.bind]
+    conv => pattern (ElabM.lift _ _ _ _); whnf
+    simp only [pure_bind]
+    conv => lhs; whnf
+    rw [bytesDecl]
+    conv => pattern (ElabM.lift _ _ _ _); whnf
+    conv => lhs; whnf
+    conv => pattern (forIn _ _ _); whnf
+    dsimp only
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [(narrowWholeUse?_other C0 _).1]
+    conv => lhs; whnf
+    conv => pattern (RawStmt.mapExprsM _ _)
+            simp only [RawStmt.mapExprsM, Option.mapM, (narrowPure_other C0 _ _).1,
+              pure, Except.pure, bind, Except.bind]
+    conv => pattern (ElabM.lift _ _ _ _); whnf
+    conv => lhs; whnf
+    conv => pattern (ElabRec.elabStmt1 _ _ _ _ _); whnf
+    conv => pattern (ElabM.lift _ _ _ _); whnf
+    conv => lhs; whnf
+    rw [uintDecl]
+    conv => lhs; whnf
+    conv => pattern (StateT.lift _ _); whnf
+    conv => lhs; whnf
+    dsimp only
+    simp only [pure, StateT.pure, Except.pure]
+    conv => lhs; whnf
+    simp only [nctx, bind, ReaderT.bind, StateT.bind, Except.bind]
+    conv => lhs; whnf
+    simp only [get, pure, ReaderT.pure, StateT.pure, Except.pure, Option.mapM, checkIn]
+    simp only [getThe, MonadStateOf.get]
+    simp only [liftM, MonadLift.monadLift, MonadLiftT.monadLift, StateT.get, pure, StateT.pure, Except.pure]
+    rw [check.eq_def]
+    conv => lhs; whnf
+    rw [uintBytes]
+    rfl
 
 end Solidity.Examples.ElabTotal.HoistSliceCopyEntry
