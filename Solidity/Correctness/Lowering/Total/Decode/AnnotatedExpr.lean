@@ -1095,4 +1095,19 @@ theorem Expr.eval_unary {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (op : Source.Pre
       let x ← getV (← a.eval G F n p known)
       pure (.val (← lift (unaryVal checked op x)))) := by
   simp only [Expr.unary, Expr.eval, Expr.erase, evalE, Mode.node_root, Mode.child_node, evalE_checked]
+/-- Explicit conversions retain their own Source guard and the operand's full annotation. -/
+def Expr.convertExplicit {Γ σ τ} (checked : Bool) (a : Expr E Γ σ)
+    (conversion : σ.explicit E.isBase E.mapFree τ = true) : Expr E Γ τ :=
+  ⟨.convExplicit a.term conversion, Mode.node checked (fun _ => a.mode)⟩
+theorem Expr.convertExplicit_child {Γ σ τ} (checked : Bool) (a : Expr E Γ σ)
+    (conversion : σ.explicit E.isBase E.mapFree τ = true) :
+    (Expr.convertExplicit checked a conversion).at [0] = some ⟨σ, a⟩ := rfl
+/-- The actual explicit converter keeps the parent frame and predecessor fuel. -/
+theorem Expr.eval_convertExplicit {Γ σ τ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (a : Expr E Γ σ) (conversion : σ.explicit E.isBase E.mapFree τ = true)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.convertExplicit checked a conversion).eval G F (n + 1) p known =
+      withLibraryCalldata known τ (do
+        convExplicitRV {F with checked := checked} n τ (← a.eval G F n p known)) := by
+  simp only [Expr.convertExplicit, Expr.eval, Expr.erase, evalE, Mode.node_root, Mode.child_node, evalE_checked]
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
