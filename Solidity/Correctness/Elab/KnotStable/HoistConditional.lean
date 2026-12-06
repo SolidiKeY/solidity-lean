@@ -76,11 +76,7 @@ theorem hashBadArity_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
 /-- The production bytes helper allocates unless a named expression already
 synthesizes to a memory path in the actual initial context. -/
 def BytesCaptureNeeded (C : Contract) (e : RawExpr) (Γ : ECtx) : Prop :=
-  match e with
-  | .name _ => match synth C Γ.toNCtx e with
-    | .ok (.mpath ..) => False
-    | _ => True
-  | _ => True
+  hashBytesNeedsCapture C e (Γ, 0)
 
 /-- Only the allocation branch needs a decrease, at its actual fresh name,
 reader scope and reached context/counter and memo. -/
@@ -93,36 +89,18 @@ theorem abiMemBytes_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
         (μ (.stmt (.declMemory (.named "bytes") (toString fresh) (some e))) sc) a) :
     (callBodyRec C (ElabV2.cut μ a k)).abiMemBytes e sc st memo =
       (callBodyRec C k).abiMemBytes e sc st memo := by
-  let alloc (stmt : RawStmt → ElabM (SProg C)) : ElabM (SProg C × String) := do
-    let x := toString (← freshCapture "mv")
-    pure (← elabStmtsPWith C stmt [.declMemory (.named "bytes") x (some e)], x)
-  have allocate (needed : BytesCaptureNeeded C e st.1) :
-      alloc (fun s => ElabV2.cut μ a k (.stmt s)) sc st memo =
-        alloc (fun s => k (.stmt s)) sc st memo := by
-    dsimp only [alloc]
-    apply bind_run _ _ _ _ _ _ _ rfl
-    intro fresh st' memo' hf
-    have hc : ElabV2.cut μ a k
-        (.stmt (.declMemory (.named "bytes") (toString fresh) (some e))) sc st' memo' =
-        k (.stmt (.declMemory (.named "bytes") (toString fresh) (some e))) sc st' memo' := by
-      simp only [ElabV2.cut, if_pos (below needed fresh st' memo' hf), ReaderT.run]
-    simp only [elabStmtsPWith, bind_assoc, pure_bind]
-    apply bind_run _ _ _ _ _ _ _ hc
-    intros
-    rfl
   change abiMemBytesWith C (fun s => ElabV2.cut μ a k (.stmt s)) e sc st memo =
     abiMemBytesWith C (fun s => k (.stmt s)) e sc st memo
-  cases e with
-  | name x =>
-    unfold abiMemBytesWith
-    simp only [pure_bind]
-    have read_at (F : NCtx → ElabM (SProg C × String)) :
-        (nctx >>= F) sc st memo = F st.1.toNCtx sc st memo := rfl
-    rw [read_at, read_at]
-    cases hs : synth C st.1.toNCtx (.name x) with
-    | error err => exact allocate (by simp [BytesCaptureNeeded, hs])
-    | ok t => cases t <;> first | rfl | exact allocate (by simp [BytesCaptureNeeded, hs])
-  | _ => exact allocate (by trivial)
+  apply hashBytes_cut_run
+  intro needed
+  have capture : BytesCaptureNeeded C e st.1 := by
+    cases e with
+    | name x =>
+      cases hs : synth C st.1.toNCtx (.name x) with
+      | error _ => simp only [BytesCaptureNeeded, hashBytesNeedsCapture, hs]
+      | ok t => cases t <;> simpa only [BytesCaptureNeeded, hashBytesNeedsCapture, hs] using needed
+    | _ => trivial
+  exact below capture (Var.fresh "mv" st.2) (st.1, st.2 + 1) memo rfl
 
 /-- The builtin hash arity refusal survives the outer Hoist dispatch. A user
 function with the same name is deliberately excluded by the actual scope guard. -/
