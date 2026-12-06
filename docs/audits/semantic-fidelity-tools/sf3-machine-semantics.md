@@ -46,7 +46,7 @@ were reused; no prior sample campaign is recast as a universal proof or rerun.
 - **S:** [solc v0.8.30 YulUtilFunctions.cpp](https://github.com/ethereum/solidity/blob/v0.8.30/libsolidity/codegen/YulUtilFunctions.cpp),
   particularly `storageArrayPushFunction`, `storageArrayPushZeroFunction`,
   and panic generation. Tag object: `73712a01b2de56d9ad91e3b6936f85c90cb7de36`.
-- **T:** [solc v0.8.30 transient-storage documentation](https://github.com/ethereum/solidity/blob/v0.8.30/docs/contracts.rst#transient-storage).
+- **T:** [solc v0.8.30 transient-storage documentation](https://github.com/ethereum/solidity/blob/v0.8.30/docs/contracts/transient-storage.rst).
   Transient state belongs to a distinct transaction-lifetime store; it is not
   persistent storage. E's transient-storage instructions supply the opcode rule.
 
@@ -57,8 +57,8 @@ the diagnostic witness from the older origin when that origin is known.
 
 | ID / severity | Commit; file:declaration; change or retained behavior | Outside rule and precise separating behavior | Small Solidity separator / existing witness |
 |---|---|---|---|
-| SF3-R1 / wrong-semantics | Witness `c1269fb963835787a05a99c770bd51052f211a4e`; `Solidity/Evm/Machine.lean:Instr.step` accepts arbitrary positive DUP/SWAP indices. `Solidity/Evm/Compile.lean:pushCode` emits DUP17 for a 16-word element. The compiler/simulation work is rooted in `3662fc62fdff1469eb21d5452bb21b9a8bcf3acd`; this is not evidence that the later witness commit introduced the defect. | E's opcode dispatch and Y admit DUP1–DUP16/SWAP1–SWAP16 only. The model executes a generated instruction list with no corresponding DUP17 byte opcode. The existing theorem is about that model, not executable EVM bytes. | `contract C { uint[16] one; uint[16][] rows; function f() external { rows.push(one); } }` Existing `Solidity/Examples/RedTeam/Evm/Dup17.lean:pushWide_frag`, `pushWide_dup17`, `pushWide_runs`. This separates model instruction acceptance from bytecode representability, not two observed return values. |
-| SF3-R2 / wrong-semantics | Witness `7c9c98bfacdc18851c53c8f798d189eb1ecc7258`; `Solidity/Evm/Machine.lean:Machine` has one store, and `Solidity/Evm/Repr.lean:ReprStore` represents all roots there. `compileProg` emits the same persistent SSTORE for transient and persistent roots. `ReprStore`'s all-root shape predates transient support; its current binder shape is attributed by blame to `dd3dd955a1`/`c4d69cc4f5`. Exact first transient-admission regression is **UNVERIFIABLE** from this focused history search. | E/T require TSTORE to affect a separate store; persistent slot 0 must be unchanged and the transient value disappears at transaction end. Changing representation so both roots occupy the one SSTORE bank makes the model theorem inadequate as a claim about real transient storage. | `contract C { uint transient t; function f() external returns (uint p) { t = 7; assembly { p := sload(0) } } }` On a fresh account solc/EVM returns 0; the existing witness proves the target store gets 7. The assembly observation illustrates the discrepancy; it is not claimed to be accepted by the same fragment. Reuse `Solidity/Examples/RedTeam/Backend/TransientSstore.lean:code_same`, `code_sstore`, `accepted`. |
+| SF3-R1 / wrong-semantics | Witness `c1269fb963835787a05a99c770bd51052f211a4e`; `Solidity/Evm/Machine.lean:Instr.step` accepts arbitrary positive DUP/SWAP indices. `Solidity/Evm/Compile.lean:pushCode` emits DUP17 for a 16-word element. The compiler/simulation work is rooted in `3662fc62fdff1469eb21d5452bb21b9a8bcf3acd`; this is not evidence that the later witness commit introduced the defect. | E's opcode dispatch admits DUP1–DUP16/SWAP1–SWAP16 only; Yul has no explicit DUP/SWAP statements. The model executes a generated instruction list with no corresponding DUP17 byte opcode. The existing theorem is about that model, not executable EVM bytes. | `contract C { uint[16] one; uint[16][] rows; function f() external { rows.push(one); } }` Existing `Solidity/Examples/RedTeam/Evm/Dup17.lean:pushWide_frag`, `pushWide_dup17`, `pushWide_runs`. This separates model instruction acceptance from bytecode representability, not two observed return values. |
+| SF3-R2 / wrong-semantics | Witness `7c9c98bfacdc18851c53c8f798d189eb1ecc7258`; `Solidity/Evm/Machine.lean:Machine` has one store, and `Solidity/Evm/Repr.lean:ReprStore` represents all roots there. `compileProg` emits the same persistent SSTORE for transient and persistent roots. `ReprStore`'s all-root shape predates transient support; its current binder shape is attributed by blame to `dd3dd955a12bee599d799cb77de6352754286271`/`c4d69cc4f54dc7ae75ec3344b2057438ec45d05b`. Exact first transient-admission regression is **UNVERIFIABLE** from this focused history search. | E/T require TSTORE to affect a separate store; persistent slot 0 must be unchanged and the transient value disappears at transaction end. Representing both roots in the one SSTORE bank makes the model theorem inadequate as a claim about real transient storage. | `contract C { uint transient t; function f() external returns (uint p) { t = 7; assembly { p := sload(0) } } }` On a fresh account solc/EVM returns 0; the existing witness proves the target store gets 7. The assembly observation illustrates the discrepancy; it is not claimed to be accepted by the same fragment. Reuse `Solidity/Examples/RedTeam/Backend/TransientSstore.lean:code_same`, `code_sstore`, `accepted`. |
 
 No new **vacuous-theorem** classification is made: neither row supplies a proof
 that the named theorem's premises are inconsistent. The separate prior
@@ -75,7 +75,7 @@ issue; it is reused as an adjacent catch-payload warning, not rediscovered here.
 | `Evm/MachineV2.lean:wordBytes`, `bytesWord`, `copyStep`, `callInStep` | Big-endian word serialization; RETURNDATACOPY checks natural `offset + length` against return buffer, even for zero length and offset beyond end; partial final writes preserve remaining bytes. Insufficient-balance CALLIN empties return buffer. Cell addressing and reply oracle remain explicit abstractions, not byte-addressed CALL equivalence. |
 | `Evm/MachineV3.lean:memoryByteV3`, `memoryWriteByteV3`, `memoryReadV3`, `byteWordV3`, `signextendWordV3`, `calldataReadV3`, `InstrV3.step` | E/Y: native memory uses byte addresses, big-endian reads, low-byte MSTORE8 and correct unaligned writes; BYTE at index >=32 is zero; SIGNEXTEND at >=32 is identity; calldata past end is zero-padded without wrapping the natural source offset; RETURN/REVERT select exact bytes and stop execution. Embedded V1 memory still uses cells, as explicitly documented. |
 | `Evm/Machine.lean:Lmax`; `Evm/Layout.lean:pushSlotCode` | S supplies `(u256(1) << 64)` as maxArrayLength for both storage-array push helper forms. The initial suspicion that 2^64 was a memory-only limit is rejected. Payload preservation is a separate boundary below. |
-| `Yul/Words.lean:Pure.eval`, `signed`, `signextend`, `powWord`, `clz` | Y/E arithmetic: wrapping, signed division/remainder, shift saturation, BYTE and SIGNEXTEND agree locally. ADDMOD/MULMOD use full intermediate precision before reduction; zero modulus gives zero. CLZ's numeric rule gives 256 at zero; fork availability is separate. |
+| `Yul/Words.lean:Pure.eval`, `signed`, `signextend`, `powWord`, `clz` | Y/E arithmetic: wrapping, signed division/remainder, shift saturation, BYTE and SIGNEXTEND agree locally. ADDMOD/MULMOD use full intermediate precision before reduction; zero modulus gives zero. CLZ is not covered by the pinned Cancun/v0.8.30 references; its external correspondence is **UNVERIFIABLE** here. |
 | `Yul/StatefulRun.lean:builtin`, `readWord`, `copyBytes`, `collect`, `run` | Y/E: byte memory, zero-padded calldata, exact return/revert bytes, return-data bounds, MCOPY reads the pre-operation source for overlap, reverted storage restored, arguments evaluate right to left. Unsupported instructions are refused rather than silently made successful. |
 | `Yul/World/{Raw,Adapters,Frames,CallBuiltin}.lean:returnWindow`, `callOutput`, `copyReturndata`, `callAdapter`, `callPreflight`, `childContext`, `freshChild`, `complete`, `calleeAddress` | E/Y: calls replace the parent return buffer, output memory copies only min(capacity, actual output length), fresh children have empty return data; child revert restores writes/logs while preserving parent prefix. Static status is inherited, nonzero-value CALL in a static frame is rejected; DELEGATECALL retains storage address, sender and value. Call address is low 160 bits. These are adapter rules conditional on the supplied WorldPort. |
 | `Yul/Views/WordMemory.lean`; `Views/TransientSlots.lean`; `World/TransientTargetPort.lean` | E/T: big-endian word memory; separate account-indexed transient bank, static-write restriction, rollback and transaction reset retained. Source revert and target staticWrite carriers remain distinct; no gas/error equivalence follows. |
@@ -100,8 +100,8 @@ remains the frozen base.
 | Commit | Semantics and proof relationship / assessment |
 |---|---|
 | `968d99c4c05ae7da01c5db8fdaded764e79b46d5` | Adds SAR alongside Scalar agreement proofs. Its signed floor/sign-fill behavior agrees with E; no compiler-driven semantic weakening identified. |
-| `25be8a5cd` and `44b97e345cec7367fc7746f508dee16a14f2efa4` | Introduce V2 return/revert bytes and then retain the ghost call journal on revert. The latter changes an observation carrier together with lemmas. Ghost execution history may survive as diagnostic data; actual world effects must roll back. No consumer proving committed effects survive was identified. External transaction adequacy remains UNVERIFIABLE. |
-| `9e12b1069705cfe4ecfa0f945d06ef24e1413a5c`, `45c68d639` | Add V3 for differential testing, then prove frozen-run preservation and clarify units. Native byte operations are independent; embeddings preserve the old abstract operations. This is not a proof that frozen calls or memory equal physical EVM execution. |
+| `25be8a5cd50a9dd42e0e237a17d94090019800df` and `44b97e345cec7367fc7746f508dee16a14f2efa4` | Introduce V2 return/revert bytes and then retain the ghost call journal on revert. The latter changes an observation carrier together with lemmas. Ghost execution history may survive as diagnostic data; actual world effects must roll back. No consumer proving committed effects survive was identified. External transaction adequacy remains UNVERIFIABLE. |
+| `9e12b1069705cfe4ecfa0f945d06ef24e1413a5c`, `45c68d639c48daa0549a5597881ed97696d57792` | Add V3 for differential testing, then prove frozen-run preservation and clarify units. Native byte operations are independent; embeddings preserve the old abstract operations. This is not a proof that frozen calls or memory equal physical EVM execution. |
 | `89bad2b29005bcc99f720369c3bc1bfdd114f1fd`, `f6bb2e9617afa77ed2aaa02cc22bb2b7d42d67b0`, `2ac3641e3391b59aab0043fe13e5fd538155631a` | Yul word/stateful runtime and later actual supplied CALLVALUE correction following df-yul. The correction moves toward Y/E, rather than redefining Solidity to fit generated code. |
 | `27edf5900b81fae1c5a485f2114c246c0585fc1b` | World adapters introduced with VY3/VY4 compilation work. Exactness lemmas retain external producer obligations. |
 | `c8bca091719dbc2591d5a02bcfc1b391e2d0e29a`, `6f4960473d09285a1d8d32f35d9f5d07b1c75ba0`, `d43d8b85a567c594091e1046f3c762c9dc0e5fd7` | Numeric storage, raw full-state composition, then checked fault/refusal/stack/STOP policy with proofs. Support is classified before execution; failure does not retry another evaluator. No source-result oracle found. |
@@ -157,11 +157,24 @@ remains the frozen base.
 
 ## Finder and skeptic disposition
 
-The finder pass separates concrete value-effect checks, prior witnesses and
-external adequacy obligations. The subsequent skeptic pass must retain the
-same distinctions: do not label a documented abstraction a new finding, do
-not call a theorem vacuous without inconsistent premises, and do not claim
-external execution from source inspection. In particular the 2^64 suspicion
+The finder passes separated concrete value effects, prior witnesses and
+external adequacy obligations. An independent read-only skeptic accepted the
+revised bounded review after three corrections: CLZ was marked UNVERIFIABLE
+under the pinned references; the DUP restriction was attributed to EVM
+dispatch, not Yul syntax; and the transient-store wording no longer implies
+an unverified historical change. The skeptic checked the call/return, rollback,
+transient and word rules and found no further substantiated mismatch. Neither
+review ran Lean or an external Solidity/EVM program. In particular the 2^64 suspicion
 was rejected against S, and truncated PUSH and ghost-journal retention were
 not promoted to compiler-hiding bugs. No Lean definition, statement or premise
 was changed to make any check pass.
+
+## Repeating this audit
+
+Run `python3 -B docs/audits/semantic-fidelity-tools/sf3-machine-semantics/review.py`
+to check the write scope, unchanged frozen semantic inputs and cited local
+commit identities. Add `--history` to reproduce the focused master pickaxe
+searches. This script checks review inputs, not semantic correctness; repeat
+the human comparison against E/Y/S/T and the finder/skeptic review when inputs
+change. Build output and handoff records are external evidence, not this
+document or a substitute for the required repository gates.
