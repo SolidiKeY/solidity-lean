@@ -286,8 +286,8 @@ export async function campaign(args) {
   if(!opts['--compiler']||!opts['--out']) throw Error('compiler and out required');
   const size=Number(opts['--size']??3);
   if(!Number.isSafeInteger(size)||size<1||size>32) throw Error('size must be 1..32');
-  const root=resolve(import.meta.dirname,'../../..'), out=resolve(opts['--out']);
-  if(out===root||out.startsWith(root+'/')) throw Error('observations must be outside checkout');
+  const {outputDirectory}=await import('./control.mjs');
+  const root=resolve(import.meta.dirname,'../../..'), out=outputDirectory(opts['--out'],root);
   mkdirSync(out); // Refuse to overwrite any previous campaign.
   const compile=compiler(resolve(opts['--compiler']));
   const sha=b=>createHash('sha256').update(b).digest('hex');
