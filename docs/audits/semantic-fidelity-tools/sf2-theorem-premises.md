@@ -483,7 +483,7 @@ contract SignedDivision {
 The repository's raw scope representation is not itself Solidity syntax: S5
 states the external behavior, not an asserted exact decoding of a complete
 Solidity source file into a scoped request. Existing
-`Solidity/Examples/Lowering/Total/FullDomainCheckedness.lean` controls pin the
+`Solidity/Examples/Lowering/Total/FullDomainCheckedness.lean` anonymous examples at lines 51–56 and 74–76 pin the
 operator/refusal equations; those equations do not prove execution agreement.
 The metadata narrowing likewise prevents a guessed Source association; no
 completed semantic theorem is strengthened by pretending these gaps are absent.
@@ -498,7 +498,7 @@ proposal at `6962842abef6d64a12241d933baf7148ddac1aec`.
 
 | V3 field | Exact logical scope |
 |---|---|
-| v1 / fullDomain / admission | Frozen V1 contract; FullDomain b; every request has `i.entry r ↔ r.Succeeds`. |
+| v1 / fullDomain / admission | Frozen V1 contract; `FullDomain b` means `∀ r, r.Succeeds → b.reference.entry r`; every request has `i.entry r ↔ r.Succeeds`. |
 | sourceExecutions / targetExecutions | Every Source execution is allowed by its legacy source policy; every target program/state is allowed by its legacy target policy. No admitted subset here. |
 | sourceResources / targetResources | Every execution and every natural horizon satisfies the respective legacy behaviour's Ready predicate. |
 | sourceProjection / targetProjection | At every execution/horizon, forgetting rich observation equals legacy observation of the identical actual result family (Source `e.result`, target constant `p.run`). |
@@ -509,7 +509,7 @@ proposal at `6962842abef6d64a12241d933baf7148ddac1aec`.
 
 | Annotation ProposedContract field | Exact logical scope |
 |---|---|
-| v1 / fullDomain / admission | Same frozen V1, FullDomain and entry iff successful pipeline obligations. |
+| v1 / fullDomain / admission | Same frozen V1, `∀ r, r.Succeeds → b.reference.entry r`, and `i.entry r ↔ r.Succeeds` obligations. |
 | associationErasure | Every ordinary association iff an associated annotation exists whose erasure is that Source program. |
 | productionCoverage | Every successful request has some associated annotation. |
 | decoderAssociation | On every successful request, decoder returns s iff some associated annotation erases to s. |
@@ -527,3 +527,19 @@ proposal at `6962842abef6d64a12241d933baf7148ddac1aec`.
 Neither table establishes an inhabitant. `RetainedObligations` still conjoins
 frozen V2 with the annotation proposal. A valid obligation ledger is not a
 completed ordinary-Solidity correctness proof.
+
+
+Additional clean delta checks: `CaptureComponents/Function.lean:function_producer`
+(`241ac2f69a33a601b80b8d6fb8052ad52870cc5e`, following
+`9eaf61be8ccafe3be12f51703bda42296c01f603`) retains the enum-shadowing branch in
+its conclusion; it does not exclude it with a semantic admission premise.
+Loop-counter and loop-flag additions classify successful producer equations,
+not execution validity. Neither the hoisting additions nor these producer laws
+supply the missing ordinary-Solidity lowering correctness theorem.
+
+The continuation's finder and subsequent independent skeptic both checked the
+new decoder inventories and historical attribution. The skeptic upheld SF2-S4
+only as a suspicious additive filter, and required the distinction between
+`b.reference.entry` and `i.entry` and precise anonymous-example anchors above.
+This review does not certify exhaustive historical provenance where the retained
+inventory explicitly says UNVERIFIABLE, nor replace fresh kernel axiom output.
