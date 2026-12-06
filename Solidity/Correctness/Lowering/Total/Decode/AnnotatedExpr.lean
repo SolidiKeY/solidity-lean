@@ -228,6 +228,12 @@ theorem Expr.builtin_head {Γ σ σs τ} (checked : Bool) (b : Builtin)
 structure ChildLink {Γ τ σ} (root : Expr E Γ τ) (child : Expr E Γ σ) where
   path : List Nat
   occurrence : root.at path = some ⟨σ, child⟩
+/-- Compose real typed occurrences without imposing any raw-syntax correspondence. -/
+def ChildLink.compose {Γ τ σ ρ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    {grandchild : Expr E Γ ρ} (outer : ChildLink root child) (inner : ChildLink child grandchild) :
+    ChildLink root grandchild where
+  path := outer.path ++ inner.path
+  occurrence := (Expr.at_after outer.occurrence inner.path).trans inner.occurrence
 mutual
 def evalE (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) : EM E Γ (RVal E.layout τ) :=
   match n with
