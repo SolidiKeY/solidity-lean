@@ -130,6 +130,47 @@ def Tree.produce {e} (t : Tree e) (producer : RawExpr → Except String RawExpr)
   match h : producer e with | .error msg => .error msg | .ok out => .ok ⟨out, ⟨(t, Tree.decorate m [] out), rfl⟩⟩
 theorem Tree.produce_result {e} (t : Tree e) (producer : RawExpr → Except String RawExpr) (m : List Nat → Bool) :
     (t.produce producer m).map Sigma.fst = producer e := by unfold Tree.produce; generalize h : producer e = result; cases result <;> rfl
+/-- Retain an unchanged producer receipt and derive the complete output annotation
+from its returned syntax. This does not equate original and output semantics. -/
+def Tree.produceSyntax {e} (t : Tree e) (producer : RawExpr → Except String RawExpr) (ambient : Bool) :
+    Except String (Σ out, { ts : Tree e × Tree out //
+      producer e = .ok out ∧ ts.2 = Tree.fromRaw ambient out }) :=
+  (t.produce producer (fun _ => ambient)).map fun ⟨out, ts⟩ =>
+    ⟨out, ⟨(ts.val.1, Tree.fromRaw ambient out), ts.property, rfl⟩⟩
+/-- Deriving output provenance adds no refusal or recursive child requirement. -/
+theorem Tree.produceSyntax_result {e} (t : Tree e) (producer : RawExpr → Except String RawExpr)
+    (ambient : Bool) : (t.produceSyntax producer ambient).map Sigma.fst = producer e := by
+  calc
+    _ = (t.produce producer (fun _ => ambient)).map Sigma.fst := by
+      unfold Tree.produceSyntax
+      generalize t.produce producer (fun _ => ambient) = result
+      cases result <;> rfl
+    _ = producer e := Tree.produce_result t producer _
+/-- Actual success preserves the entire original tree and constructs the entire output tree. -/
+theorem Tree.produceSyntax_ok {e out} (t : Tree e) (producer : RawExpr → Except String RawExpr)
+    (ambient : Bool) (success : producer e = .ok out) :
+    t.produceSyntax producer ambient = .ok ⟨out, ⟨(t, Tree.fromRaw ambient out), success, rfl⟩⟩ := by
+  have receipt : t.produce producer (fun _ => ambient) =
+      .ok ⟨out, ⟨(t, Tree.decorate (fun _ => ambient) [] out), success⟩⟩ := by
+    unfold Tree.produce
+    revert success
+    generalize producer e = result
+    intro success
+    cases success
+    rfl
+  unfold Tree.produceSyntax
+  rw [receipt]
+  rfl
+/-- Actual refusal preserves the producer's exact error before any output annotation exists. -/
+theorem Tree.produceSyntax_error {e msg} (t : Tree e) (producer : RawExpr → Except String RawExpr)
+    (ambient : Bool) (failure : producer e = .error msg) :
+    t.produceSyntax producer ambient = .error msg := by
+  have receipt : t.produce producer (fun _ => ambient) = .error msg := by
+    unfold Tree.produce
+    rw [failure]
+  unfold Tree.produceSyntax
+  rw [receipt]
+  rfl
 /-- Actual first-match origin used by named function ordering and named struct hoisting. -/
 def namedOrigin (key : String) (ns : List String) (args : List RawExpr) : Option Nat :=
   CalleeAliases.firstIndex key (ns.zip args)
