@@ -824,4 +824,56 @@ example (raw : List RawStmt) :
     bodyChild (.checked .checking) (.checked .ignoring raw) = none ∧
     bodyChild .forUpdate (.forLoop {} [] none [.revert] raw) = some [.revert] := ⟨rfl, rfl⟩
 
+/-- The currently implemented occurrence owners share one finite packet. -/
+abbrev Occurrence := LocalSite ⊕ RawTypeSite
+
+def marker (r : Request) : Occurrence → Option String
+  | .inl s => localMarker r s
+  | .inr s => rawMarker r s
+
+/-- Read exactly one packet entry for this occurrence. Even identical duplicates
+refuse; missing entries never invent annotations. This is not a Request filter. -/
+def readAt (i : Input Occurrence) (site : Occurrence) : Option (Part Mutability) := do
+  match i.entries.filter (fun e => decide (e.site = site)) with
+  | [e] =>
+      let text ← marker i.request site
+      if text = e.retainedText then readAnnotated text e.annotations else none
+  | _ => none
+
+/-- Exact packet selection, retained carrier and recursive attachment. No
+independent Source provenance or complete occurrence coverage is implied. -/
+theorem readAt_eq_some (i : Input Occurrence) (site : Occurrence) (t : Part Mutability) :
+    readAt i site = some t ↔ ∃ e,
+      i.entries.filter (fun e => decide (e.site = site)) = [e] ∧
+      marker i.request site = some e.retainedText ∧ Attached e t := by
+  cases hs : i.entries.filter (fun e => decide (e.site = site)) with
+  | nil => simp [readAt, hs]
+  | cons e rest =>
+    cases rest with
+    | cons next rest => simp [readAt, hs]
+    | nil =>
+      cases hm : marker i.request site with
+      | none => simp [readAt, hs, hm]
+      | some text =>
+        by_cases ht : text = e.retainedText
+        · subst text; simp [readAt, hs, hm, attachment_exact]
+        · simp [readAt, hs, hm, ht]
+
+/-- Successful lookup supplies an actual packet member at the queried site. -/
+theorem readAt_mem (i : Input Occurrence) (site : Occurrence) (t : Part Mutability)
+    (h : readAt i site = some t) : ∃ e ∈ i.entries, e.site = site ∧ Attached e t := by
+  obtain ⟨e, he, _, ha⟩ := (readAt_eq_some i site t).mp h
+  have hm : e ∈ i.entries.filter (fun e => decide (e.site = site)) := by simp [he]
+  have hm := List.mem_filter.mp hm
+  exact ⟨e, hm.1, of_decide_eq_true hm.2, ha⟩
+
+example (r : Request) (s : Occurrence) : readAt ⟨r, []⟩ s = none := by
+  cases h : readAt ⟨r, []⟩ s with
+  | none => rfl
+  | some t =>
+    obtain ⟨e, he, _⟩ := readAt_mem ⟨r, []⟩ s t h
+    simp at he
+example (r : Request) (e : Entry Occurrence) : readAt ⟨r, [e, e]⟩ e.site = none := by
+  simp [readAt]
+
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2
