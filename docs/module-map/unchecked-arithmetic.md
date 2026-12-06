@@ -403,6 +403,11 @@ The constructor producer's success domain is separate from the consumer's univer
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarIndexDeclaration.lean` | Scalar array capture connects its actual retained context to Source declaration guards. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ScalarIndexRows.lean` | Primitive array-index capture restores root width and preserves selected observations of arbitrary input rows. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/ScalarIndex.lean` | Actual scalar array reads retain first-match widths and exact capture metadata. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Lookup.lean` | Retained contexts transport first-match local lookup to actual Source identifier inference. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/TupleComponents.lean` | Tuple-component preparation with an explicit identity callback; no full-hoisting claim. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/TupleContext.lean` | Actual two-component preparation derives both Source tuples and the captured context. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/Lookup.lean` | Deeper retained locals preserve first-match Source inference and shadowing. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/TupleComponents.lean` | Concrete component capture and tuple inference, with explicit callback and refusal boundaries. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture.lean` | Capture allocation and the actual Source declaration inference steps. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture.lean` | Producer and Source inference checks. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Normalize.lean` | Successful folding spelling/inference and retained input annotations; actual named-function ordering at recursive fuel, declared/undeclared run equations, arbitrary-registry spelling and call inference; named-struct callback/positional inference and refusal boundaries. |
