@@ -265,4 +265,42 @@ theorem publicDecodeTuple_dispatch {C : Contract} [FreshNames]
             | _ => simp only [folded_to] at selected
     | _ => simp only [folded_to] at selected
 
+/-- The internal decoder refuses four arguments when the offset or length is
+not a numeric constructor. The selected production shape supplies the refusal;
+no callback observation or rank-decrease premise is needed. -/
+theorem internalDecodeMalformed_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f args) => sc.funs.all (·.1 != f) = true ∧ f = abiDecodeName ∧
+          match args with
+          | [_, _, .num _, .num _] => False
+          | [_, _, _, _] => True
+          | _ => False
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      simp only [folded_to] at selected
+      obtain ⟨builtin, name, malformed⟩ := selected
+      have original : RawExpr.call f args = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      subst f
+      funext st memo
+      apply decodeBadArity_entry_cut_run μ (μ (.hoist (.call abiDecodeName args)) sc)
+        (knotWith μ C) abiDecodeName args sc st memo (Or.inr rfl) builtin
+      · intro h
+        exact False.elim ((by decide : abiDecodeName ≠ "abi.decode") h)
+      · intro _ b ty i n shape
+        simp only [shape] at malformed
+    | _ => simp only [folded_to] at selected
+
 end Solidity.ElabKnotLaws.Hoist

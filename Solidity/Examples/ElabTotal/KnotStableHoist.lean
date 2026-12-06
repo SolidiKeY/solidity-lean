@@ -51,4 +51,30 @@ theorem publicDecode_tupleType (μ : ElabV2.Call → ElabScope → α) (sc : Ela
   change (true = true) ∧ ("abi.decode" = "abi.decode")
   exact ⟨rfl, rfl⟩
 
+/-- The actual internal decoder refuses a nonnumeric offset even with four
+arguments, preserving the complete run for an arbitrary published measure. -/
+theorem internalDecode_nonnumericOffset (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call abiDecodeName [.name "payload", .name "uint256", .name "offset", .num 1]
+    (knotF C
+      (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.internalDecodeMalformed_dispatch
+  change (true = true) ∧ (abiDecodeName = abiDecodeName) ∧ True
+  exact ⟨rfl, rfl, True.intro⟩
+
+/-- The actual internal decoder refuses a nonnumeric length even with four
+arguments, preserving the complete run for an arbitrary published measure. -/
+theorem internalDecode_nonnumericLength (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call abiDecodeName [.name "payload", .name "uint256", .num 0, .name "length"]
+    (knotF C
+      (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
+      (knotF C (knotWith μ C) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.internalDecodeMalformed_dispatch
+  change (true = true) ∧ (abiDecodeName = abiDecodeName) ∧ True
+  exact ⟨rfl, rfl, True.intro⟩
+
 end Solidity.Examples.ElabTotal.KnotStableHoist
