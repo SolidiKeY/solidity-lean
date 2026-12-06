@@ -265,6 +265,8 @@ commands; it never enters the core import graph.
 | `Examples/ElabTotal/Measure.lean` | Clause 2 of `elabKernelTotal` from the arms' guarded decrease (`elabKernelInduction_of_stable`); the unguarded cycle `elabStmtP → elabStmt1 → elabStmtsP` (`rel_cycle_forT_blk`; one decrease proved from `Stable`, two `#guard`ed). |
 | `Syntax/Elab/Guard.lean` | No output guard over the five fields: `hoistStmtWith` at `l = n;` is the record's `hoistAssign` (`hoistStmtWith_assign_num`), so a kept guard bounds nothing there (`ElabPreds.free_at_assign`); `stmtsArm_head_lt` under any guard; the shape at the knot's record (`OffFive`, `StableAt`). |
 | `Examples/ElabTotal/Guard.lean` | The guarded cycle `elabStmtP → elabStmt1 → hoist → elabStmtsP` at `x = 0;` (`no_guard_cycle`; one decrease proved, three `#guard`ed); clause 2 of `elabKernelTotal` from the arms' decrease at the knot's record (`elabKernelInduction_of_stableAt`). |
+| `Correctness/Elab/KnotStable/HoistConversionConditional.lean` | Conditional cut agreement for the one-argument conversion arms of `hoistWith`: `address(a)` (`addressCapture`), an enum conversion (`enumCapture`) and an integer cast (`castCapture`). |
+| `Examples/ElabTotal/HoistConversionConditional.lean` | Controls for the conversion arms of `hoistWith`: an address conversion, an enum conversion, an integer cast, arity refusals that reach no callback, the production branch priority, and the failure when the decrease is omitted. |
 | `Correctness/Elab/KnotStable/HoistCallResultConditional.lean` | State-sensitive cut agreement for the production ordinary-call result continuation. |
 | `Examples/ElabTotal/HoistCallResultConditional.lean` | Controls for primitive, storage, memory and refusing ordinary calls. |
 | `Correctness/Elab/KnotStable/HoistStructConditional.lean` | Conditional cut agreement for the struct-constructor literal arm of `hoistWith`, in both evaluation orders. |
@@ -512,6 +514,8 @@ The transfer takes rank stability and the two public equality proofs from the pr
 | `Examples/ElabTotal/CallBodyCut.lean` | Cold-memo declared-call controls retaining observable body callback state effects. |
 | `Solidity/Correctness/Elab/CallDispatchCaptures.lean` | Actual successful dispatch capture traces, both schedules, rewritten names, weighted statement bounds and validated prefix consequences; rank and Call owners remain unchanged. |
 | `Solidity/Examples/ElabTotal/CallDispatchCaptures.lean` | Rooted source-order deferred storage alias/copy, ordinary and legacy capture controls, nonempty names and weighted bounds, and the separate empty memory-prefix path. |
+| `Solidity/Correctness/Elab/KnotStable/CallDispatchConditional.lean` | Reached-site cut agreement for the memory, function-value, internal and external dispatch premises of `elabCallRetCore_agree`, at an arbitrary well-founded measure; decreases are required only after successful prefixes. |
+| `Solidity/Correctness/Elab/KnotStable/CallDispatchConditional/Checks.lean` | Check that `dispatch_premises_cut` feeds `elabCallRetCore_agree` unchanged. |
 | `Correctness/Elab/HoistArithmeticCongruence.lean` | Whole-run unary and ordinary binary agreement after exact source folding; binary coverage reuses power and short-circuit agreement. |
 | `Examples/ElabTotal/HoistArithmeticCongruence.lean` | Unary and ordinary binary callback isolation, plus the empty pure folded-numeral result. |
 
