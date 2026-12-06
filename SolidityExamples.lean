@@ -536,6 +536,7 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Examples.Lowering.Total.FullDomain
 import Solidity.Examples.Lowering.Total.FullDomain.BodyPaths
 import Solidity.Examples.Lowering.Total.FullDomain.LocalSites
+import Solidity.Examples.Lowering.Total.FullDomain.MarkerKeys
 import Solidity.Examples.Lowering.Total.FullDomain.MetadataOwners
 import Solidity.Examples.Lowering.Total.FullDomain.TypePaths
 import Solidity.Examples.Lowering.Total.FullDomainCheckedness
