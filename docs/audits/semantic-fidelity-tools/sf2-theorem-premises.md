@@ -29,7 +29,7 @@ The inventories below cover the seven finish-line components and the named draft
 - `Endpoint`: arbitrary Source globals/frame/fuel/placeholder count/optional placeholder, initial Source/target state and value relation R; requires related initial locals, Boolean reflection (`R v b → v = bool b`) and a related false literal at every heap type. Concludes existence of normal Source and successful target results, related final locals, unchanged target globals and an empty Source journal at the shape's horizon offset. Neither global storage correspondence nor physical gas is claimed.
 - `ReturnFamilyCorrect`: four shapes (while-return, do-return, return-flag, while-return-then), arbitrary typed contexts, context map, pair, extra data and fresh names. It directly selects the constructed target program, embedding and witness; `RetAccepts` is an equality predicate used separately for producer samples, not an additional premise of this theorem.
 - `RetEndpoint`: the same three relation premises as `Endpoint`; empty return-type list; Source result may be return or normal, distinguished by a Boolean target witness. It preserves locals/global facts at a fixed horizon offset.
-- Shape extras are arbitrary unreachable update/condition/tail syntax for the for-break/do-break/continue cases. Their freedom is justified by break/continue short-circuiting, not an assumption that an executed expression is correct. The small concrete producer witnesses are `Loops.Correct.whileBreak_actual` and the other `*_actual` declarations, not universal producer success.
+- Shape extras are arbitrary unreachable update/condition/tail syntax for the for-break/do-break/continue cases. Their freedom is justified by break/continue short-circuiting, not an assumption that an executed expression is correct. The small concrete producer witnesses are `Loops.Coverage.whileBreak_actual` and the other `*_actual` declarations, not universal producer success.
 
 `Solidity/Goals/Loops.lean:loweringKernelTotal` (introduced `e4aebfc31dbf39f73a9ac2da05379b7cbc8544b8`) universally quantifies `[FreshNames]`, then asserts the defining-equation fixpoint, existence of natural-number decreasing measures, and exact helper equations. These are conclusions, not semantic admission premises. `LoweringKernelContractive` assumes recursive functions agree below n to prove equality of one unfolding at n. The kernel contract explicitly preserves refusals and does not claim Solidity behavioral correctness.
 
@@ -210,7 +210,7 @@ In `Solidity/Correctness/Lowering/Total/SemanticAdapter.lean`, DraftV3 Policy ha
 
 Specification fixes source/target rich policies and independent Source-only exhausted predicate. Matches maps target exhaustion to this predicate; all other target results require its negation and frozen Final. SimulatesAt quantifies **all** Source executions, with only related-local/global premises, and eventual matching. Bound requires each decoded successful pipeline to have positional simulation plus coupled refinement whose environment abstraction relates every target state to its Source state.
 
-LowerLoopsCorrectContractV3Draft fields, without omissions: v1; fullDomain; admission iff Succeeds; sourceExecutions; targetExecutions; sourceResources; targetResources; sourceProjection; targetProjection; sourceExhaustion iff rich terminal exhaustion; targetExhaustion iff actual target exhaustion; initial (frozen InitialMatching); relation iff existential richer simulation; bound. There is no concrete inhabitant. It does not imply frozen V2.
+LowerLoopsCorrectContractV3Draft fields, without omissions: v1; fullDomain; admission iff Succeeds; sourceExecutions; targetExecutions; sourceResources; targetResources; sourceProjection; targetProjection; sourceExhaustion iff rich terminal exhaustion; targetExhaustion iff actual target exhaustion; initial (frozen InitialMatching); relation iff existential richer simulation; bound. No concrete inhabitant is supplied or proved here. It does not imply frozen V2.
 
 AnnotationInputProposal Specification fixes annotation rich-source policy, ordinary-source policy, rich-target policy, request/annotation association and annotation/target relation. Matches uses actual annotated execution; target exhaustion requires actual refusal Exhausted; otherwise not Exhausted, successful forgetting to ordinary result, and frozen Final. InitialMatching covers every Source execution of successful associated annotations, without Admitted. Bound retains positional simulation and coupled abstraction/state coherence.
 
@@ -227,7 +227,7 @@ Reuse `Solidity/Examples/Lowering/Total/LoopExhaustionReference.lean`: unknown_c
 
 ## Recursive representation and capacity predicates
 
-The following memory declarations were introduced together with their clauses in `3b03ac583aa9853bcb72edbf69ddd1afbad3d347`, unless an alternative commit is given. Paths below are in `Solidity/Backend/`; each premise is structural, not an external Solidity specification.
+The following memory declarations were introduced together with their clauses in `3b03ac583aa9853bcb72edbf69ddd1afbad3d347`, unless an alternative commit is given. Paths below are in `Solidity/Evm/`; each premise is structural, not an external Solidity specification.
 
 | Declaration | Clauses |
 |---|---|
@@ -256,7 +256,7 @@ MemoryLoopCompile.Room is universal `Demand cert σ amount → AllocationInput a
 
 Core subsidiary filters in `Solidity/Evm/Compile.lean`: leavesFit requires all static offsets<W; simpleIn excludes selfBalance; spathIn allows ok aliases, fragile only with free=false; locIn admits roots, fitting fields, uint mappings, indexed arrays only with free=false (fixed length<W), and valid index expressions. valIn recursively checks simple/read/operator/ternary/length forms, rejecting memory read/length, modular ops and hashes. opLocIn admits local/storage locations, rejects memory ones. argsIn admits scalar args only; CallRetIn admits no return or one scalar. bindFl classifies free paths ok, other readable paths fragile, otherwise refuses. pushIn and assignIn permit primitive/default or scalar operations and static storage copies with leavesFit and valid paths; memory/fixed-copy source constructors refused. Layout.staticF admits primitives, recursively static structs/fixed arrays, rejecting dynamic/mapping/out-of-fuel.
 
-Layout.binIn accepts arithmetic/comparisons on non-bool; equality on all intrinsic types; and/or on bool; pow/shl/wrapping arithmetic/pow on uint; shr and bitwise on non-bool. unIn permits typed not, int negation, uint bnot/toInt, int toUint. Intrinsic typing supplies operator type consistency.
+Layout.binInFrag accepts arithmetic/comparisons on non-bool; equality on all intrinsic types; and/or on bool; pow/shl/wrapping arithmetic/pow on uint; shr and bitwise on non-bool. unInFrag permits typed not, int negation, uint bnot/toInt, int toUint. Intrinsic typing supplies operator type consistency.
 
 History: core argsIn/locIn originate `bd81a5b92c8647fbd4e66913bea7fc618febdf7c`, renamed `73cccf05f4b61aed24e6fc07abbef75afc4e34cb`; leavesFit `ef53328262cd570ab1f607449f4168fa954cc49f`; storage/memory argument and storage-return refusals accompany syntax migration `1f02521bc4be2275f3cc659e3a17ad047dad48bf`; multiple-return refusal predates scoped compiler at `c7fba0a21d1ee4d9ba909e6f5d576bc0539c171f`; Layout relocation `97e59fde49362f4b8bb498f7828379187700d342`; signed SHR expands support at `a81abc5b957a01d0cf452b5b697f37be1dec4c35`, signed bitwise at `abf726ff80b52c1e4bfd6e95dcea64cef1ee2830`.
 
@@ -330,3 +330,111 @@ contract C {
 ## Outstanding verification
 
 Recursive memory certificate constructor filters, earliest restored/renamed declaration history and the remaining core representation predicates are still being checked. Complete external taclet equivalence, fresh kernel axiom output and actual solc execution are UNVERIFIABLE here; no pass is inferred from old source pins. Independent finder then skeptic review must assess the final text before completion.
+
+
+## Core representation expansion
+
+| Declaration | Exact clauses and history |
+|---|---|
+| `Solidity/Evm/Repr.lean:ReprV` | uint is numeric word with equal value, bool exact 0/1 word, int numeric word with signed interpretation. Initial `3662fc62fdff1469eb21d5452bb21b9a8bcf3acd`; signed representation repaired/added `47121e8b09ccacead2894a075783381c46844b4c`; typed migration `c4d69cc4f54dc7ae75ec3344b2057438ec45d05b`; Fin-word migration `ef53328262cd570ab1f607449f4168fa954cc49f`. Historical int=False is not the current predicate. |
+| ReprAt | primitive ReprV; every struct field recursively at its offset; dynamic head length k and k<L (also k<2^256), every live element at data slot; fixed elements inline; mapping requires recursive representation **only if key type is uint**. Nonuint mapping clause is locally vacuous, but compiler read filters restrict keys to uint. |
+| ReprAt history | initial `3662fc62fdff1469eb21d5452bb21b9a8bcf3acd`; strict k<L added `47121e8b09ccacead2894a075783381c46844b4c`; fixed arrays `544ebc65142f31b6c6d9273d8d1a68305ca92964`; typed form `c4d69cc4f54dc7ae75ec3344b2057438ec45d05b`; WordStore `dd3dd955a12bee599d799cb77de6352754286271`; finite keys `75aea29a811748cda654e3aab9703d8d19162836`. |
+| ReprStore | every declared root represented at rootSlot; no persistent/transient distinction; initial/typed/WordStore history as above. |
+| PathAt / PathSlot | root/field/uint mapping key; dynamic/fixed array indexing only with free flag false; fixed index<n. Starts at actual reference root. Plain restriction initial `3662fc62fdff1469eb21d5452bb21b9a8bcf3acd`, fixed/typed changes as above. |
+| SimL vals/aliases | scalar local ReprV at its level; every ok alias initialized with matching memory slot and PathSlot true. Level/fragment migration `8296576c1cebd370786af6f6ebdcf0ac016d3265`; typed SimL `585bfbada9525b8bb5996a6746f981a59e651aab`. |
+| SimL net/netSelf | away from self, net=initial−current balance; at self net=0; introduced current self handling `bd787d900574c12e0a042477b4b4dc7c8c57d7de`. |
+| SimL bound/fragile | L≤Lmax=2^64; fragile alias has actual reference/memory slot/PathSlot false and a live value found by findLive. Added `47121e8b09ccacead2894a075783381c46844b4c`. |
+| EnvSim | msgSender/msgValue/timestamp/selfAddress equal caller/callvalue/timestamp/self. Current file relocation `97e59fde49362f4b8bb498f7828379187700d342`; typed transaction `c4d69cc4f54dc7ae75ec3344b2057438ec45d05b`; explicit ranges absorbed by Fin fields `ef53328262cd570ab1f607449f4168fa954cc49f`. |
+| SimL funds/oracle | current selfBalance equals machine balance; for every typed address/amount source none/ok lookup acceptance equals machine accepts; added `b7d9be1cf824ac9c644b0b5afd2707f15f754a33`. |
+| Sim / Seen | Sim is SimL over glob and projected locals, no extra clause. Seen retains scalar/optional alias; memory/old/oldNet/kint become Unit. Exact earliest per-constructor projection provenance UNVERIFIABLE; relevant accesses are restricted by compiler filters. |
+
+Nonuint mapping and erased local categories are weak representation clauses, not evidence that an accepted read is wrong; that would require crossing the compiler filter. Fin-word migrations encode existing Solidity 256-bit range constraints. The strict maximal-length boundary has not been tested with solc and stronger behavioral conclusions are UNVERIFIABLE.
+
+## Additional decoder and assumption provenance
+
+The missing semantic-fidelity.md was also searched in origin/master and all locally reachable path history, without a result. Global all-history searches for CoverageObligations/SafeSpellings find only restore `28071b13443101e4dfa7b1d0b9758a41580102bc`; no earlier original can be established.
+
+Frozen stage-1 decoder chronology:
+
+- `7df20fca18a2e2004d59f8df253b0622c55c73de` introduces full-width primitive types, limited environment and statement forms, singleton for init/update, break/continue loop context, nested-unchecked refusal, and contract transientRoots/funs/enums/ctor exclusions.
+- `9c0719d3d6ff74fa35f6cef7043f3d35961d13d2` removes hole spelling and nonempty local metadata, adds empty widths/inits, introduces plain exclusions (callee/returns/unchecked/overflow), and removes attempted callee-return inference. These are explicit gaps, not a proof of complete coverage.
+- `40f2d619c31f332ff317e59e934340ebc1b85f6a` removes msg.sender spelling and requires nonstatic/checked in the state relation.
+- `f39572de6bcef2fcb08f6b5ff1f154de7069d54a` replaces decoder-result association with independent Spells, repairing a potential tautological association.
+- `505928b028d4f0e9d2c843dd3f9eaec9cde3d356` relocates Decode; later widened decoders are additive, not changes to this frozen file.
+
+Recursive Source assumptions in `Solidity/Source/AssumptionV2/`:
+
+| Declaration family | Restrictions / distinction / provenance |
+|---|---|
+| Syntax Guard/Stmt/Items | typed Boolean guard with label, may mutate/call/fail; legacy/assume plus blocks/branches/loops/try forms; Items legacy/assume/nil/stmt/unchecked. tryCall signature equation; tryLibrary additionally libraryBoundary=true, inherited Source typing. Introduced `d9ebb80e231d479460c5194398275d478499c291`; guard typing correction `bcfd89a33384af900e2f9b6d2c99be4b2e66bb84`. |
+| Body / Program / Continuation | exact erased-body equality; decorations only for actual successful body/ctor lookups; no replacement dispatch/signatures/initializers. Continuation retains original body/modifier/local/path/call data without new current-local/lookup equality exclusions. |
+| Execution.Point / Refusal | point records site/path/calls/glob/frame/placeholder/plan/knowledge; Refusal records context/point/before/after. Unlike the older segment Refusal, this data alone contains no false-evaluation proof or reachability proof. Introduced `826df25c623abe91621e041aeb04232aa34122e2`. |
+| AM.check / attempt / forget | supplied actual Boolean evaluation propagates errors, threads true effects, records false refusal; ordinary errors catchable, refusal propagates; forgetting preserves ordinary result/state and maps refusal only to none. |
+| Recursive.family | zero timeout; successor supplies all 18 execution operations including decorated calls; no static/checked/plan/knowledge filter. Introduced `ca3f6c996f56c65ebf24ffaae8cc843d4f492271`. |
+| Unannotated | legacy/nil True, assume False, conjunction over children, all actual body/ctor decorations unannotated, continuation body unannotated. Internal erasure-induction premise, not original Source admission. Introduced `826420c29e5bfeb717602b79cabb646025223838`. |
+| family_items_legacy / run / forget / not_refused | arbitrary original inputs, plan, knowledge and placeholders; internal cleanliness discharged by legacy construction. Preservation introduced `65ff7fc9ad3baf84f30e77ab5da96698210f26a0`. |
+| Provenance.GuardWitness | receipt global/plan equal G/plan and some actual recursive Boolean evaluation returns false with exact before/after. Not tautological; still separate from root reachability. Introduced `ce81b6640ea74c25440baf2bf93074a4bbf5fdd8`. |
+
+Recursive integration in LoopExhaustionReference (`b71d020132d02c69506c17a8e6e205b7585a0ab4`) requires exact items/placeholder erasure in Decoration. Legacy decoration exists for every original execution. legacy_compatibility is same-horizon complete result/post-state equality with no admission premise. Exhausted is actual refusal; exhausted_iff_trace ties it to a reached creation leaf through AggregateEdge; exhaustion_guard derives GuardWitness. execute_below assumes only n≤m and yields earlier timeout or exact stability. forget_none_iff_exhausted is exact; source_failure_not_exhausted assumes actual ordinary Source error and rules out refusal, including panic and timeout. These are additive annotation laws, not ordinary Solidity erasure correctness.
+
+
+## Recursive memory certificate filters
+
+All paths in this section are under `Solidity/Evm/`. CompiledProg records contain fragment/code/certificate indexed by the actual program; ProgFrag admits nil and sequential cons, threading output fragments. These are supported-syntax conditions, not execution-success premises.
+
+| Common certificate | All additional restrictions | Introduction |
+|---|---|---|
+| MemoryCompile.ValFrag | core valIn; primitive-memory-array read with recursively certified index; length; primitive struct field exact lookup; path PtrFrag; recursive binary/unary with both compiler operator filter and intrinsic accepts; ternary condition/both arms | `3b03ac583aa9853bcb72edbf69ddd1afbad3d347` |
+| MemoryPaths.PtrFrag | initialized-type memory local with intrinsic map-free witness or exact reference-field lookup and recursive pointer; no indexed path constructor | same |
+| MemoryRefArrayPaths.RefPtrFrag | local/field; dynamic reference-array index with recursive pointer/core valIn index | `3ddd8087a4a7c43ca6b2ea3a80a710b0b5ad0c60` |
+| MemoryObjectPaths.PtrFrag | local/field; dynamic/fixed reference-array index through intrinsic ArrTy and core valIn index | `70f13f6b2df96e2f3f40debdcce86c3dedd0b50d` |
+| MemoryObjectValues.ValFrag | core valIn; both array-kind reads with core index; recursive object pointer; exact primitive field; dynamic length; recursive accepted operator/conditional | same |
+| MemoryObjectStatements.SrcFrag | primitive ValFrag or reference PtrFrag only | same |
+| MemoryStructCopyCode.CopyLoads | exact root lookup, primitive field list, each exact field lookup and valIn copyMember, recursive tail | `3b03ac583aa9853bcb72edbf69ddd1afbad3d347` |
+
+### Finite Memory.StmtFrag
+
+Introduced `3b03ac583aa9853bcb72edbf69ddd1afbad3d347`. Every constructor family and filter:
+
+- primitive assignment/declaration requires ValFrag; default local declaration no extra predicate;
+- alias rebind/declaration uses memory local or PtrFrag and intrinsic map-free evidence;
+- primitive array allocate/reallocate requires 0<b and supported simple length; default array is zero-length allocation;
+- struct allocation/default deletion/field deletion requires defaultOkS, mapFree, 0<b, DefaultCode with finiteDefaultCells=some cost, root<cost, DefaultPlanSound;
+- primitive array field allocation requires exact field lookup, PtrFrag, 0<b, simple length;
+- storage-root struct copy declaration/rebind requires root lookup, map-free, 0<b, primitiveMembers and CopyLoads;
+- primitive array writes require recursive index/value certificates and pointer when a path; primitive field writes exact lookup/value/pointer; reference field writes exact lookup and both pointers;
+- element/field deletion delegates to certified delete-default assignment; array deletion to zero-length reallocation; array-field deletion also exact array field lookup, pointer, 0<b;
+- compound operations require hasCompoundAssign, numeric type, relevant field/array witness and certified expanded assignment; increments require numeric type and expanded compound certificate; captured increments also recvSimple, result ValFrag and increment certificate;
+- storage primitive write requires locIn false and ValFrag;
+- require needs ValFrag; revert none; block recursively certified with restricted output; conditional certifies condition and both arms, meets restricted fragments;
+- no other statement accepted by compileStmt.
+
+`582f355ca4c70467c61d3dd87abac27edc91d7a1` broadens primitive-only defaults to finite verified plans. DefaultPlanSound universally requires map-free type, StateRepr, StructAllocatorRepr, 0<b and cursor+cost<W, and concludes actual Heap.allocDefault representation, extended address map, allocator update, exact root and supplied code execution. It is certificate correctness, not a Source assumption.
+
+### Remaining nine branch certificates
+
+| Branch certificate | Complete additional syntax / proof filters | Introduction / changes |
+|---|---|---|
+| MemoryRefArrayCompile.ReferenceArrays.StmtFrag | pointer alias rebind; dynamic reference-array write with both RefPtrFrag and core index; dynamic primitive-array write with pointer/core value/index; no allocation | `3ddd8087a4a7c43ca6b2ea3a80a710b0b5ad0c60` |
+| MemoryObjectCompile.Objects.StmtFrag | alias rebind/declaration; dynamic/fixed writes with pointer/SrcFrag/core index; primitive field write with exact lookup/ValFrag; primitive local assignment/declaration; no block/branch/require/allocation | `70f13f6b2df96e2f3f40debdcce86c3dedd0b50d` |
+| MemoryObjectConstructionCompile.Construction.StmtFrag | old object certificate; empty dynamic-array default with default/map-free and 0<b; primitive allocate/reallocate with 0<b/simple length; nested dynamic allocation additionally newArrOk/mapFree; explicit zero-length newArrOk/0<b (declaration map-free); arbitrary reference default with default/map-free/0<b/DefaultBuilder; reference-array allocation with simple length/newArrOk/map-free/DefaultBuilder | `4d388f85a81d43d87bba56c233b938226c6a856a`; default extension `f93e1e981f0eeed1e51b132bea669f92d74955e9` |
+| MemoryLoopCompile.Loops.StmtCert | finite Memory certificate OR loop with ValFrag condition, finite ProgFrag body and output restricted fragment=input; no termination premise | `d1c8ba0ab1486c1905144dd10cbd8cceaba829f7` |
+| MemoryLoopScope.LoopScopes.StmtCert | base Loops certificate, recursive block or conditional with certified condition/both arms; loop bodies still finite grammar | `5b3446c835a362dbd12e40314849f763136df17d` |
+| MemoryCalls.Calls.Program / Statement | output fragment/code/need/cost/allocates; sound under StateRepr, b+need≤frame and AllocationInput gives GrowingResult for actual P.run and code run; zeroCost if not allocating. equivalent requires equality of runSt for all states; actual expansion supplies it. Compiler recurses block/conditional/sequence, tries finite first, supports call no/scalar/memory return only, rejects multiple/storage return; memory return requires defaultOkS/mapFree and expanded certificate; syntax-derived call height, no arbitrary limit; outer pushes=0 | `914181a17aeff5e252eb2d3a0ac5f03ac60d84df` |
+| MemoryStorageCopyCompile.StorageCopy.StmtFrag | original finite family with primitiveMembers default restriction (not later default plans); adds dynamic primitive-array memory→storage with PtrFrag/destination locIn false/dropFragile; primitive struct copy adds primitiveMembers/static/field-count<W | merge introduction seen with -m at `dbef6e39af97ec9d1ceceac79449adb834da1ef4`, then integration `71e3b6aa966ac58764414a74a0cb030ee38289c7`; exact merge-parent attribution UNVERIFIABLE |
+| MemoryFixedCompile.Fixed.StmtFrag | fixed primitive copy/copyMem pointer/destination filter/n<W; dynamic primitive copy pointer/destination/dropFragile; primitive struct pointer/destination/primitiveMembers/static/field-count<W; fixed→dynamic n<W; fixed→larger-fixed n≤k and k<W; require ValFrag/revert/block/conditional; no mutation/allocation | `1c1a1aaec70c49ac96e36d7a5751d8bb08629030` |
+| MemoryStorageConstructionCompile.CopyConstruction.StmtFrag | either Construction or Fixed statement, sequential composition; no further syntax filter | same |
+
+DefaultBuilder (introduced `f93e1e981f0eeed1e51b132bea669f92d74955e9`) supplies code, positive count and correctness under AllocatorRepr/cursor+count<W, proving actual allocation/allocator/root identity, unchanged lower positive cells and retained parent gaps. An arbitrary hand-built Calls.Program could choose impossible need/cost and make its sound field conditional on false; no evidence here shows Calls.compile generates such a certificate. No Source or SemanticAdapter parameter enters these branches. Index failure is covered by certificates rather than filtered out with a successful-bound premise. Full external validation of every supported memory operation is UNVERIFIABLE; this section inventories restrictions and their history.
+
+
+## Reused differential work
+
+The df1/df2 artifacts are `scripts/differential/` (tracked paths found with git ls-tree; ordinary rg file discovery skipped ignored paths). No campaign was rerun.
+
+- Existing arithmetic finding `arithmetic-4e92529160f1e59a9b05e27c.json`, commit `5e178346771f750093fd293dc19b49bda040558f`, records unchecked signed compound minimum/-1 division panicking in the model while solc 0.8.38 returns the minimum. Its triage distinguishes plain assignment division, checked compound division and other unchecked compound operations. The exact int152 program is retained there; it is an already known behavior discrepancy, not a new sf2 finding. The stage-1 unchecked exclusion does not establish that the registered compiler theorem ever covered this Source elaboration.
+- Existing signed-power payload findings (eight fixtures), commits `27f3c6f9ba9424e0fe9e8ed8989c8a9e94c07a13` and `7462c64149f2936da9b33c68abf96cd34bbd3b1f`, record empty model revert versus Panic(0x11) when checked signed magnitude power reaches 2^256. Representative fixture `arithmetic-eb1d3fa74d2b6510b86bb788.json` squares int136(2^128). The inspected core pow filter is uint-only; no new narrowing tied to these fixtures was established. Their current replay status is UNVERIFIABLE, and the general documented failure-collapse caveat does not count as a new finding by itself.
+- df2 control (`5f6f0be5bad39cfe7a9efe9b76106dac4bded473`) records identity and replays local findings; storage (`86246c49dd6138d265df311fe84cbf96d1e89b93`) reduces observation expansion; ABI (`7bbe761b45bd443ec7ee7495911e6fc3d33094f3`) requires bilateral deployment context. The runners distinguish invalid/blocked/refused cases from actual mismatch/agreement. These campaign admissions are not finish-line theorem hypotheses.
+- `docs/feature-work/h62-3-g52-differential.md` separately reports 320 real comparisons and explicitly unsupported reference-only observations; it does not certify full G52, gas, deployment or world correspondence. These are historical report claims, not fresh passes in this audit.
+
+External Solidity 0.8.30 control-structures documentation independently requires unchecked arithmetic wrapping and checked overflow panic. Stored solc 0.8.38 observations are reused as prior external-behavior evidence only; this audit does not infer Solidity meaning from the repository compiler/lowering agreeing with its interpreter.
