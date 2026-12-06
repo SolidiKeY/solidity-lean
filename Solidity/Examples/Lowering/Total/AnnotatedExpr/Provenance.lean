@@ -398,5 +398,32 @@ example (ambient : Bool) :
 /-- The original fractional child remains raw provenance only; no runtime child is fabricated. -/
 example (Γ : Source.Ctx) (ambient : Bool) :
     (foldRoot Γ ambient).at [0] = none := rfl
+/-- Whole fractional folding decorates the actual stateful result without any callback replay. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree foldRaw)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo =
+      .ok ((([], ⟨.num 2, (t, Tree.fromRaw ambient (.num 2))⟩), st), memo) := by
+  rw [Tree.hoistSyntax_run, Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
+  rfl
+/-- A fold refusal is retained before recursive callbacks and creates no output provenance. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (t : Tree (.binop .div (.num 1) (.num 2)))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo = .error "a non-integral rational constant" := by
+  rw [Tree.hoistSyntax_run, Decode.SuccessfulExpr.Normalize.foldConst_hoist_error C rc rfl]
+  rfl
+/-- A negative fold still runs its real child callback; decoration retains that refusal. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (t : Tree (.binop .sub (.num 1) (.num 3))) (msg : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (callback : rc.hoist (.num 2) sc st memo = .error msg) :
+    t.hoistSyntax C rc ambient sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_run, Decode.SuccessfulExpr.Normalize.foldConst_hoist_neg C rc (k := 2) rfl]
+  simp [bind, ReaderT.bind, StateT.bind, callback, Except.bind, Except.map]
+/-- Erasing the decoration recovers the actual callback-free folded action at all states. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree foldRaw) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; pure (program, out.1)) =
+      (pure ([], .num 2) : ElabM (SProg C × RawExpr)) := by
+  rw [Tree.hoistSyntax_result, Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
