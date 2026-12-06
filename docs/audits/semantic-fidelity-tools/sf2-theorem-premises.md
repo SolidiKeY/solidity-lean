@@ -1,6 +1,6 @@
 # Finish-line theorem premises and input filters
 
-Audit target: `203da071f130006167665108435788785007c44e`. This is a read-only semantic audit: no Lean, goal, plan, premise, semantics or registration changes. The explicit H7586 restriction takes precedence over the generic instruction to state `soundnessRedTeam`; that goal and `lowerLoopsCorrect` remain `Unstated`.
+Audit target: `967b1638b7713b210ade47dfda18375b050a3a26`. The inventory retained from `e684dc5dd42ebed6fea35a46e975dad1717d7d5e` originally covered `203da071f130006167665108435788785007c44e`; the continuation below covers the intervening additions without replacing that analysis. This is a read-only semantic audit: no Lean, goal, plan, premise, semantics or registration changes. The explicit H7586 restriction takes precedence over the generic instruction to state `soundnessRedTeam`; that goal and `lowerLoopsCorrect` remain `Unstated`.
 
 ## Method and evidence boundary
 
@@ -443,3 +443,87 @@ External Solidity 0.8.30 control-structures documentation independently requires
 ## Finder and skeptic adjudication
 
 The finder challenged paths, declaration names, inhabited-versus-uninhabited wording, missing differential reuse, the distinction between pointer typing and initialization, and storage writes versus heap mutation. Corrections are incorporated. The subsequent skeptic challenged the historical-repair claim, static-call separator, successful-run predicates and prior vacuity findings, and required exact file:decl anchors for reused witnesses; those anchors are now included. Neither review established a new current semantic mismatch. Neither review upgrades source inspection to fresh kernel output or external execution equivalence. Detailed review and validation records are kept outside the code branch.
+
+
+## Additive draft decoders at the assigned base
+
+These components do not replace the frozen decoder or bind the registered
+`lowerLoopsCorrect` goal. A refusal here is an unresolved coverage gap, not
+permission to restrict the eventual full-domain obligation. None of the six
+other finish-line component declarations changed between the retained audit's
+target and the assigned base. The new production/counter/hoisting lemmas do
+not change `SemanticAdapter`, `Observe.Admitted`, or `SourceExecution`.
+
+| Declaration | Hypotheses, filters and narrowing history |
+|---|---|
+| `Decode/FullDomain/Checkedness.lean:admitted`, `finish`, `decode` | `admitted` requires no callee and no return slots; `finish` requires successful table context/local decoding, body spelling and Source inference. Introduced `a9bd968cb26023d1ae323b611662ea044ae57d2e`. `body` refuses `overflow=some ignoring`; checked scope uses plain reading, unchecked scope splits at top-level checked regions. |
+| `Checkedness.Mode.arith`, `Mode.compound`, `Mode.bumps`, `norm` | Scoped mode rejects checked add/sub/mul/pow, compound div and increments/decrements. Guarded mode rejects wrapping add/sub/mul/pow, ordinary div and unary negation. Other nodes recursively normalize their children. Compound div refusal introduced `3c99bc905595260bd83b604b02de0b96c3173e57`; single unchecked Source block introduced `1eea1daae809d8f802e9db7d14c95966bb5690e7`; checked-region handling `bbc2b837074f0ca18272bd42ad8746a8722fb039`; guarded wrapping refusals `bf2a98e2f68a9ab104bcf16c3eb70e327961df21`. |
+| `Checkedness.Mode.read`, `stmt`, `items`, `segments` | Plain mode uses frozen reading. Wrap mode tries frozen reading first, then normalized wrapping reading. Scoped/guarded modes use normalization. Checked regions below an unchecked position are refused; top-level checked segments are read at a checked Source position. Both branch bodies and loop components must spell; break/continue retain loop-context check. Frozen-first acceptance is not a semantic correctness theorem. |
+| `Decode/FullDomain/Metadata.lean:retained`, `direct`, `Slots.read`, `finish`, `decode` | Introduction `5472bdc890d4af11548203515eff1a1499f9c87d`; narrowing `47aec996fe3dc5bd07b811d5c3c1664debcb55d5` refuses overloaded retained names and indirect callees. Metadata alias requires recorded source identity and a unique retained name. Direct callee requires all name pairs identical, no self frame, no modifiers, and no constructor with initializers. Caller return slots must be typed locals; callee declaration/frame must decode. Unit, locals, body and Source inference must succeed. `checkedScope` retains unchecked=false and overflow=none. |
+| `Metadata.registry`, `lookup_registry`, `spell_alias`, `spell_overloaded` | Base registry precedes contract entries. Metadata lookup lemmas assume base registry has no entry for the alias. Alias equations assume exact contract lookup, retained source declaration and uniqueness; the refusal equation assumes nonuniqueness instead. These select lookup cases, not Solidity execution outcomes. Callee scope/start, declaration membership and local name shadowing are not established by these lemmas. |
+| `Production.lean:derive_eq_production_below` and list/stmt/loop projections | Added `0ca01892bb1c996bb3589aa927a472dadd948729`: arbitrary `[FreshNames]`, depth, return slots and syntax; respective syntax measure must be below depth. Equality is of complete lowering computations, including refusal and every incoming flag/state. A larger depth exists for each finite measure; this is not a successful-input semantic exclusion. |
+
+### Additional suspicious filter
+
+| ID / severity / status | Commit and file:decl | Change or premise | Outside source and required behavior | Separating witness / skeptical assessment |
+|---|---|---|---|---|
+| SF2-S4 — suspicious; additive decoder gap tied to known arithmetic mismatch | `3c99bc905595260bd83b604b02de0b96c3173e57`; `Solidity/Correctness/Lowering/Total/Decode/FullDomain/Checkedness.lean:Mode.compound` | Adds scoped compound division refusal because the model checks `/=` even in an unchecked scope. Frozen-first wrap mode remains distinct and does not uniformly refuse raw unchecked blocks. | Solidity v0.8.30 [control structures](https://github.com/ethereum/solidity/blob/v0.8.30/docs/control-structures.rst), lines 557–566: `/=` wraps on overflow inside unchecked; division by zero still fails. | S5 below returns the signed minimum. Reuses the signed compound-division mismatch already reported by df1, rather than claiming another runtime discovery. The exclusion overlaps the bug, but no proof shows it excludes **exactly** all and only failing inputs. Adoption as a finish-line premise and current external replay are UNVERIFIABLE. |
+
+```solidity
+// S5: documentation-based separator; the assignment form matters.
+pragma solidity ^0.8.30;
+contract SignedDivision {
+    function f() external pure returns (int256 x) {
+        x = type(int256).min;
+        unchecked { x /= -1; }
+    }
+}
+```
+
+The repository's raw scope representation is not itself Solidity syntax: S5
+states the external behavior, not an asserted exact decoding of a complete
+Solidity source file into a scoped request. Existing
+`Solidity/Examples/Lowering/Total/FullDomainCheckedness.lean` controls pin the
+operator/refusal equations; those equations do not prove execution agreement.
+The metadata narrowing likewise prevents a guessed Source association; no
+completed semantic theorem is strengthened by pretending these gaps are absent.
+
+## SemanticAdapter clause formulas
+
+All paths here refer to `Solidity/Correctness/Lowering/Total/SemanticAdapter.lean`.
+The following expands the retained field-name inventory; these are universally
+quantified obligations on fixed parameters, not extra per-execution assumptions.
+V3 was introduced at `e27631077bb2d8576076fedda92b8ece3db7f592`, the annotation
+proposal at `6962842abef6d64a12241d933baf7148ddac1aec`.
+
+| V3 field | Exact logical scope |
+|---|---|
+| v1 / fullDomain / admission | Frozen V1 contract; FullDomain b; every request has `i.entry r ↔ r.Succeeds`. |
+| sourceExecutions / targetExecutions | Every Source execution is allowed by its legacy source policy; every target program/state is allowed by its legacy target policy. No admitted subset here. |
+| sourceResources / targetResources | Every execution and every natural horizon satisfies the respective legacy behaviour's Ready predicate. |
+| sourceProjection / targetProjection | At every execution/horizon, forgetting rich observation equals legacy observation of the identical actual result family (Source `e.result`, target constant `p.run`). |
+| sourceExhaustion / targetExhaustion | Rich final is `some exhausted` iff the independently supplied Source exhausted predicate holds; on target iff actual `p.run e = error exhausted`. |
+| initial | Frozen `Simulation.InitialMatching rel decode`, which still quantifies admitted Source executions; this is not the annotation proposal's all-execution variant. |
+| relation | For every source/program pair, `b.relates` iff there exist maps and embedding satisfying rich `SimulatesAt`. |
+| bound | Every decoded successful pipeline has positional simulation and coupled refinement; its legacy environment abstraction maps every target state to related Source locals/globals. |
+
+| Annotation ProposedContract field | Exact logical scope |
+|---|---|
+| v1 / fullDomain / admission | Same frozen V1, FullDomain and entry iff successful pipeline obligations. |
+| associationErasure | Every ordinary association iff an associated annotation exists whose erasure is that Source program. |
+| productionCoverage | Every successful request has some associated annotation. |
+| decoderAssociation | On every successful request, decoder returns s iff some associated annotation erases to s. |
+| legacySourceExecutions / legacySourceResources | All legacy Source executions allowed, and all their horizons Ready. |
+| sourceExecutions / sourceResources | All executions of every annotation allowed by `spec.ordinary`, and all horizons Ready. |
+| targetExecutions / targetResources | All target states allowed and all horizons Ready in `i.target`. |
+| legacyExecution | Forgetting actual execution of `Program.ofSource s` is `some (e.result n)` for every s/e/n. |
+| legacyPolicy | Observation of the legacy annotation by `spec.ordinary` equals legacy Source observation at each horizon. |
+| sourceProjection / targetProjection | Forget rich observations equals ordinary annotation / legacy target observations of the same actual execution families. |
+| sourceExhaustion / targetExhaustion | Rich terminal exhausted iff actual annotation refusal / actual target exhausted error, respectively. |
+| initial | Every successful request and **every** associated annotation has positional initial matching for **every** Source execution. |
+| relation | For each annotation/target, `spec.relates` iff some maps/embedding satisfy annotated `SimulatesAt`. |
+| bound | Every associated annotation and actual successful pipeline has positional simulation and coupled refinement with abstraction/local/global coherence for every target state. |
+
+Neither table establishes an inhabitant. `RetainedObligations` still conjoins
+frozen V2 with the annotation proposal. A valid obligation ledger is not a
+completed ordinary-Solidity correctness proof.
