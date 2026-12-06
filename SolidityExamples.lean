@@ -320,6 +320,7 @@ import Solidity.Examples.ElabTotal.HoistEncodeConditional
 import Solidity.Examples.ElabTotal.HoistEncodeCongruence
 import Solidity.Examples.ElabTotal.HoistEncodePackedConditional
 import Solidity.Examples.ElabTotal.HoistHashConditional
+import Solidity.Examples.ElabTotal.HoistPowerConditional
 import Solidity.Examples.ElabTotal.HoistPowerCongruence
 import Solidity.Examples.ElabTotal.HoistSliceCopyCongruence
 import Solidity.Examples.ElabTotal.HoistSliceIndexCongruence
