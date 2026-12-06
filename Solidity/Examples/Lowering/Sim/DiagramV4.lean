@@ -38,8 +38,7 @@ theorem constructor_control : ∃ b, b.SameInput ConstructorV4.constructorBody �
     Accepted ConstructorV4.constructorEmitted ∧
     ∃ m, diagramV4.Assoc b ConstructorV4.constructorEmitted m := by
   obtain ⟨b, same, m, ⟨w⟩⟩ := ConstructorV4.constructor_witness
-  exact ⟨b, same, w.receipt, ConstructorV4.constructor_accepted, m,
-    Sim.DiagramV4.of_constructor (Or.inr ⟨w⟩)⟩
+  exact Sim.DiagramV4.constructor_associated _ same w ConstructorV4.constructor_accepted
 
 /-- This constructor site also genuinely requires an additive branch. -/
 theorem constructor_not_old (b : Body) (same : b.SameInput ConstructorV4.constructorBody)

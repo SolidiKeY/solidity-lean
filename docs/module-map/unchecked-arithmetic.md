@@ -281,7 +281,9 @@ omit `Match`).
 Only `Assoc` changes from `diagramV3`. Fuel, value/global relations and the
 transactional `FrameRel` definition remain V3's. The exact constructor witness
 retains `CaptureAligned`, renamed slots, actual production and storage typing.
-There is no global alignment hypothesis. Frames still require `static = false`
+The constructor lift retains the supplied `SameInput` proof for the original
+input. Filling target-only captures proves matching, not execution agreement
+for arbitrary capture values. There is no global alignment hypothesis. Frames still require `static = false`
 and `checked = true`. `ProductionV2`, `Accepted` and `SameInput` are unchanged.
 
 This interface establishes association and total initial/frame matching, not

@@ -106,11 +106,12 @@ theorem checked_associated (b : Body) (u : Emitted) (loop : b.site = .loop)
   exact ⟨b', same, receipt, accepted, m, of_checked assoc⟩
 
 /-- A constructor witness retains its actual receipt, alignment and slot placement. -/
-theorem constructor_associated {b u m} (w : ConstructorV4.Witness b u m)
+theorem constructor_associated (original : Body) {b u m}
+    (same : b.SameInput original) (w : ConstructorV4.Witness b u m)
     (accepted : Accepted u) :
-    b.SameInput b ∧ @ProductionV2 productionNames b u ∧ Accepted u ∧
-      diagramV4.Assoc b u m :=
-  ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, w.receipt, accepted, of_constructor (Or.inr ⟨w⟩)⟩
+    ∃ b' : Body, b'.SameInput original ∧ @ProductionV2 productionNames b' u ∧
+      Accepted u ∧ ∃ m', diagramV4.Assoc b' u m' :=
+  ⟨b, same, w.receipt, accepted, m, of_constructor (Or.inr ⟨w⟩)⟩
 
 end DiagramV4
 end Solidity.Correctness.Lowering.Sim
