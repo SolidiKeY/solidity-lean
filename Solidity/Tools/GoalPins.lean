@@ -1134,7 +1134,10 @@ private def save (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
   let base : Cache env := if cache.count < 131072 then cache
     else { previous := cache.entries }
   { base with
-    entries := base.entries.insert key (⟨fuel, task, value.val, value.property⟩ ::
+    entries := base.entries.insert key (⟨fuel, forgetTask task, value.val, by
+      change (derive env fuel (forgetTask task)).map _ = value.val
+      rw [derive_forget_active]
+      exact value.property⟩ ::
       base.entries.getD key [])
     count := base.count + 1 }
 private structure State (env : Environment) where
