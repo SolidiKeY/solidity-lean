@@ -49,3 +49,25 @@ test('campaign output rejects symlink routes into the checkout', async () => {
       join(realpathSync(temp), 'checkout-logs'));
   } finally { rmSync(temp, {recursive:true, force:true}); }
 });
+
+
+test('scoped loop bounds remain shrinkable while a loop is retained', async () => {
+  const rng = seeded(1206001);
+  const loops = new Map();
+  for (let i=0; i<100 && loops.size<3; i++) {
+    for (const statement of generate(rng, 8).statements) {
+      const kind = statement.includes('for (') ? 'for' : statement.includes('do {') ? 'do' :
+        statement.includes('while (') ? 'while' : null;
+      if (kind) loops.set(kind, statement);
+    }
+  }
+  assert.equal(loops.size, 3);
+  for (const statement of loops.values()) {
+    const record = render({family:'control', a:'0', b:'0', modifier:0, statements:[statement]});
+    const reduced = await minimize(record, async candidate =>
+      ({status:candidate.statements.length ? 'mismatch' : 'agree'}), render);
+    assert.equal(reduced.complete, true);
+    assert.equal(reduced.record.statements.length, 1);
+    assert.match(reduced.record.statements[0], /uint256 bound = uint256\(0\)/);
+  }
+});
