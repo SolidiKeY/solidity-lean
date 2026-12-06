@@ -1278,6 +1278,54 @@ private abbrev Fed (env : Environment) (fuel : Nat) (task : Task)
     (push : α → Nat → α) (initial : α) :=
   { result : Except Error α // ∀ tree bs, derive env fuel task = .ok tree →
       EncodingV2.treeBytes tree = some bs → result = .ok (bs.foldl push initial) }
+@[specialize] private def feedChildren (env : Environment) (push : α → Nat → α)
+    (fuel : Nat) (recur : (t : Task) → (s : α) → StateM (State env) (Fed env fuel t push s))
+    (tasks : List Task) (s : α) : StateM (State env)
+    { result : Except Error α // ∀ trees bs,
+      collect (tasks.map (derive env fuel)) = .ok trees →
+      EncodingV2.forestBytes trees = some bs → result = .ok (bs.foldl push s) } := do
+  match tasks with
+  | [] => return ⟨.ok (push s 0), by
+      intro trees bs hd hb
+      simp [collect] at hd
+      subst trees
+      have he : [0] = bs := by simpa [EncodingV2.forestBytes] using hb
+      subst bs
+      rfl⟩
+  | t :: ts =>
+    let amount ← count env fuel t
+    match ha : amount.val with
+    | .error err => return ⟨.error err, by
+        intro trees bs hd hb
+        obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
+        have q := counted_bytes amount tree head ht hh
+        simp [ha] at q⟩
+    | .ok none => return ⟨.error .unsupported, by
+        intro trees bs hd hb
+        obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
+        have q := counted_bytes amount tree head ht hh
+        simp [ha] at q⟩
+    | .ok (some n) =>
+      let before := (Encoding.number n).foldl push (push s 1)
+      let child ← recur t before
+      match hf : child.val with
+      | .error err => return ⟨.error err, by
+          intro trees bs hd hb
+          obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
+          have q := child.property tree head ht hh
+          simp [hf] at q⟩
+      | .ok after =>
+        let rest ← feedChildren env push fuel recur ts after
+        return ⟨rest.val, by
+          intro trees bs hd hb
+          obtain ⟨tree, tailTrees, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
+          have qn := counted_bytes amount tree head ht hh
+          have qf := child.property tree head ht hh
+          have qr := rest.property tailTrees tail hr htail
+          have hlen : n = head.length := Option.some.inj (Except.ok.inj (ha.symm.trans qn))
+          have hafter : after = head.foldl push before := Except.ok.inj (hf.symm.trans qf)
+          simpa only [he, hafter, before, hlen, List.foldl_append, List.foldl_cons, List.foldl_nil] using qr⟩
+termination_by structural tasks
 @[specialize] private def feed (env : Environment) (push : α → Nat → α) :
     (fuel : Nat) → (task : Task) → (initial : α) → StateM (State env) (Fed env fuel task push initial)
   | 0, task, initial => pure ⟨.error .resource, by
@@ -1299,54 +1347,7 @@ private abbrev Fed (env : Environment) (fuel : Nat) (task : Task)
           simp [hl] at hh⟩
       | some header => do
         let start := (Encoding.number header.length ++ header).foldl push initial
-        let rec @[specialize] children (recur : (t : Task) → (s : α) → StateM (State env) (Fed env fuel t push s))
-            (tasks : List Task) (s : α) : StateM (State env)
-            { result : Except Error α // ∀ trees bs,
-              collect (tasks.map (derive env fuel)) = .ok trees →
-              EncodingV2.forestBytes trees = some bs → result = .ok (bs.foldl push s) } := do
-          match tasks with
-          | [] => return ⟨.ok (push s 0), by
-              intro trees bs hd hb
-              simp [collect] at hd
-              subst trees
-              have he : [0] = bs := by simpa [EncodingV2.forestBytes] using hb
-              subst bs
-              rfl⟩
-          | t :: ts =>
-            let amount ← count env fuel t
-            match ha : amount.val with
-            | .error err => return ⟨.error err, by
-                intro trees bs hd hb
-                obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
-                have q := counted_bytes amount tree head ht hh
-                simp [ha] at q⟩
-            | .ok none => return ⟨.error .unsupported, by
-                intro trees bs hd hb
-                obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
-                have q := counted_bytes amount tree head ht hh
-                simp [ha] at q⟩
-            | .ok (some n) =>
-              let before := (Encoding.number n).foldl push (push s 1)
-              let child ← recur t before
-              match hf : child.val with
-              | .error err => return ⟨.error err, by
-                  intro trees bs hd hb
-                  obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
-                  have q := child.property tree head ht hh
-                  simp [hf] at q⟩
-              | .ok after =>
-                let rest ← children recur ts after
-                return ⟨rest.val, by
-                  intro trees bs hd hb
-                  obtain ⟨tree, tailTrees, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
-                  have qn := counted_bytes amount tree head ht hh
-                  have qf := child.property tree head ht hh
-                  have qr := rest.property tailTrees tail hr htail
-                  have hlen : n = head.length := Option.some.inj (Except.ok.inj (ha.symm.trans qn))
-                  have hafter : after = head.foldl push before := Except.ok.inj (hf.symm.trans qf)
-                  simpa only [he, hafter, before, hlen, List.foldl_append, List.foldl_cons, List.foldl_nil] using qr⟩
-        termination_by structural tasks
-        let output ← children (fun t before => feed env push fuel t before) tasks start
+        let output ← feedChildren env push fuel (fun t before => feed env push fuel t before) tasks start
         return ⟨output.val, by
           intro tree bs hd hb
           obtain ⟨trees, head, tail, hc, hh, ht, he⟩ := node_success hs hd hb
