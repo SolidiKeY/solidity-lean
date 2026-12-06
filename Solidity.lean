@@ -2251,10 +2251,14 @@ import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.KnotLaws.Fix
 import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.KnotLaws.Names
+import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional
+import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
+import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
 import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
+import Solidity.Correctness.Elab.KnotStable.HoistERC7201Conditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
@@ -2471,6 +2475,7 @@ import Solidity.Correctness.Lowering.Total.StructUnitInference.Leading
 import Solidity.Correctness.Lowering.Total.Support
 import Solidity.Correctness.Lowering.Total.TransientDecode
 import Solidity.Correctness.Lowering.Total.Versions
+import Solidity.Correctness.Lowering.Total.Versions.AddressEnvironment
 import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding
 import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding.Frame
 import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding.Functions
@@ -4087,6 +4092,7 @@ import Solidity.Source.AssumptionV2.EventApproximation.Expressions
 import Solidity.Source.AssumptionV2.EventApproximation.Family
 import Solidity.Source.AssumptionV2.EventApproximation.Horizon
 import Solidity.Source.AssumptionV2.EventApproximation.Runtime
+import Solidity.Source.AssumptionV2.EventApproximation.Successor
 import Solidity.Source.AssumptionV2.Execution
 import Solidity.Source.AssumptionV2.ExpressionTraversal
 import Solidity.Source.AssumptionV2.LoopTraversal
