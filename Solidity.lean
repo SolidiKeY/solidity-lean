@@ -2256,6 +2256,7 @@ import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.Hoist
 import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
+import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
@@ -2454,6 +2455,7 @@ import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Environment
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Expression
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Statement
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.StatementPrimitive
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.StateBridge
@@ -2481,6 +2483,7 @@ import Solidity.Correctness.Lowering.Total.PrefixProjection
 import Solidity.Correctness.Lowering.Total.Production
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf
 import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Rows
+import Solidity.Correctness.Lowering.Total.RecursiveObservationRefinement
 import Solidity.Correctness.Lowering.Total.ReferenceDecode
 import Solidity.Correctness.Lowering.Total.ReferenceStateDecode
 import Solidity.Correctness.Lowering.Total.ReferenceStatePlacement
