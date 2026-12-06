@@ -190,6 +190,28 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (la rb : Nat → Mode) :
       (pairedPlacements T Γ la rb).2.rawPath = [0, 1] ∧
       (pairedPlacements T Γ la rb).1.tree = (leftCastPlacement T Γ).tree ∧
       (pairedPlacements T Γ la rb).2.tree = (checked_placement T Γ).tree := ⟨rfl, rfl, rfl, rfl⟩
+/-- A tuple's actual argument helper has no operational root flag; all expression flags stay checked. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
+    let root : Term Γ.env Γ.tys := .expr (.tuple (.cons (inferred T Γ).2.val.typed.toR .nil))
+    root.eval G F n (fun _ => true) p known reverse =
+      root.eval G F n (Mode.replace (fun _ => true) [0] (Mode.node false (fun _ _ => true)))
+        p known reverse := by
+  dsimp only
+  apply Term.eval_replace_modes (path := [0]) (found := rfl)
+  intro query τ e occurrence
+  cases query with
+  | nil => cases occurrence
+  | cons i suffix => rfl
+/-- The installed helper flag really differs, so this is not equality of complete mode functions. -/
+example : (Mode.replace (fun _ => true) [0] (Mode.node false (fun _ _ => true))) [0] = false := rfl
+/-- A reached subtraction's checked flag cannot be discarded by local occurrence agreement. -/
+example {E : Source.Env} {Δ : Source.RCtx} :
+    ¬ (Term.expr (subtraction (E := E) (Δ := Δ))).ModesAgree
+      ((mode true).at [1, 0]) ((mode false).at [1, 0]) := by
+  intro agree
+  have rootFlag := agree [] subtraction rfl
+  cases rootFlag
 /-- The selected wrapping subtree already supports its checked subtraction placement. -/
 private def relative_placement (T : Decode.Tables) (Γ : Source.Ctx) :
     Placement (Tree.fromRaw true raw) (annotated T Γ true)
