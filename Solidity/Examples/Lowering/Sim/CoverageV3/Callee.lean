@@ -30,4 +30,22 @@ example : ¬ ∃ b' : Body, b'.SameInput constructorBody ∧
 #print axioms constructor_no_sameInput
 #print axioms not_totalV2
 
+/-- The ordinary fixture retains accepted actual production with an empty
+function table; this is not a constructor-only obstruction. -/
+example (hk : Solidity.Goals.elabKernelTotal) :
+    ordinaryBody.site = .callee AssociationV2.emptyDeclaration [] false false [] [] 0 ∧
+      constructorEmitted.C.funs = [] ∧
+      @ProductionV2 productionNames ordinaryBody constructorEmitted ∧
+      Accepted constructorEmitted :=
+  ⟨rfl, rfl, ordinary_production hk, constructor_accepted⟩
+
+/-- No SameInput source repair provides the old binding's required table entry. -/
+example : ¬ ∃ b' : Body, b'.SameInput ordinaryBody ∧
+    ∃ m, diagramV3.Assoc b' constructorEmitted m := by
+  rintro ⟨b', same, m, assoc⟩
+  exact ordinary_no_sameInput b' same m assoc
+
+#print axioms ordinary_production
+#print axioms ordinary_no_sameInput
+
 end Solidity.Examples.Lowering.Sim.CoverageV3.Callee

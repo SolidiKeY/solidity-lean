@@ -114,4 +114,64 @@ theorem not_totalV2 (hk : Solidity.Goals.elabKernelTotal) :
     (constructor_production hk) constructor_accepted
   exact constructor_no_sameInput b' same m assoc
 
+/-- The frozen binding branch additionally requires membership in the emitted
+contract's function table, even though production runs the explicit site declaration. -/
+theorem empty_functions_unassociated (b : Body) (u : Emitted)
+    (d : FunDecl) (ρ : List (String × String)) (ctor selfFrame : Bool)
+    (Γf : ECtx) (funs : List (Name × FunDecl)) (k₀ : Nat)
+    (site : b.site = .callee d ρ ctor selfFrame Γf funs k₀)
+    (empty : u.C.funs = []) (m : ContextMap b.ctx u.Γ) :
+    ¬ diagramV3.Assoc b u m := by
+  intro assoc
+  rcases assoc with old | unchecked
+  · rcases old.2.2.2 with ⟨s, spells, _⟩ | ⟨alias, binding, c, s, _, bound, _⟩
+    · have plain := spells.1
+      simp only [Total.Decode.plain, request, site, siteCallee,
+        Option.isNone, Bool.false_and] at plain
+      cases plain
+    · obtain ⟨name, entry⟩ := bound.toBound.entry
+      change u.C.funs[binding.index]? = some (name, c.declaration) at entry
+      rw [empty] at entry
+      cases binding.index <;> cases entry
+  · rcases unchecked.2.2.2.2.2 with ⟨raw, s, _, spells, _⟩ | nil
+    · have plain := spells.1
+      simp only [Total.Decode.plain, UncheckedV2.wrapped, request, site,
+        siteCallee, Option.isNone, Bool.false_and] at plain
+      cases plain
+    · have callee := nil.1
+      simp only [request, site, siteCallee] at callee
+      cases callee
+
+/-- An ordinary explicit callee with genuine function metadata. Its declaration
+is not in the emitted contract's empty function table. -/
+def ordinaryBody : Body :=
+  { constructorBody with
+    site := .callee AssociationV2.emptyDeclaration [] false false [] [] 0 }
+
+/-- Ordinary callee production does not imply function-table membership.
+The constructor checkpoint supplies the already-derived public elaboration receipt;
+the actual empty lowering actions agree because there are no initializers or modifiers. -/
+theorem ordinary_production (hk : Solidity.Goals.elabKernelTotal) :
+    @ProductionV2 productionNames ordinaryBody constructorEmitted := by
+  letI : FreshNames := productionNames
+  have produced := constructor_production hk
+  have sameLowering :
+      calleeBody constructorEmitted.C AssociationV2.emptyDeclaration [] false false [] =
+        calleeBody constructorEmitted.C constructorDeclaration [] true false [] := by
+    simp only [calleeBody, AssociationV2.emptyDeclaration, constructorDeclaration,
+      constructorEmitted, List.map_nil, wrapMods_nil, pure_bind,
+      Bool.false_eq_true, ↓reduceIte]
+  refine ⟨⟨rfl, rfl, ?_⟩, produced.2⟩
+  change (((calleeBody constructorEmitted.C AssociationV2.emptyDeclaration
+    [] false false []).run _).run _).run _ = _
+  rw [sameLowering]
+  exact produced.1.2.2
+
+/-- SameInput preserves the ordinary site too: the old association cannot
+repair the missing table entry by choosing a different resolved source. -/
+theorem ordinary_no_sameInput (b' : Body) (same : b'.SameInput ordinaryBody)
+    (m : ContextMap b'.ctx constructorEmitted.Γ) :
+    ¬ diagramV3.Assoc b' constructorEmitted m :=
+  empty_functions_unassociated b' constructorEmitted _ _ _ _ _ _ _ same.1 rfl m
+
 end Solidity.Correctness.Lowering.Sim.CoverageV3.Callee
