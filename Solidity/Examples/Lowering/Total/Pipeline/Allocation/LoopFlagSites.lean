@@ -608,4 +608,29 @@ example (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
     sc locals 9 memo (locals, 10) memo ["brk008"] 0 (by decide) bodyRun
   simpa [orderedNames, selectStep, selected, base, install] using law.1
 
+/-- The public statement contract accepts an actual fresh continue site beside
+an arbitrary held return alias, retaining the caller state on every success. -/
+example [FreshNames] (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo)
+    (output : RawStmt) (ab : List Abrupt) (final : LoopFlags)
+    (after : ECtx × Nat) (memo' : CallMemo)
+    (runs : ((((lowerStmt none .cont).run { ret := some alias, inLoop := true }).run sc).run
+      (locals, 9)).run memo = .ok ((((output, ab), final), after), memo')) :
+    after.1 = locals ∧ 9 ≤ after.2 ∧ memo' = memo :=
+  Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter.lowerStmt_preserves_flags
+    none .cont output ab _ final sc (locals, 9) after memo memo' runs
+
+/-- The public loop contract retains the reservation floor across a production
+nested loop with a continue body and arbitrary noncanonical incoming aliases. -/
+example [FreshNames] (brkAlias cntAlias retAlias : String)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo)
+    (output : RawStmt) (ab : List Abrupt) (final : LoopFlags)
+    (after : ECtx × Nat) (memo' : CallMemo)
+    (runs : ((((lowerLoop none (.loop {} (.bool true) [.cont])).run
+      { brk := some brkAlias, cnt := some cntAlias, ret := some retAlias,
+        inLoop := true }).run sc).run (locals, 9)).run memo =
+      .ok ((((output, ab), final), after), memo')) :
+    after.1 = locals ∧ 9 ≤ after.2 ∧ memo' = memo :=
+  Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter.lowerLoop_preserves_flags
+    none (.loop {} (.bool true) [.cont]) output ab _ final sc (locals, 9) after memo memo' runs
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
