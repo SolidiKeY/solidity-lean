@@ -1117,4 +1117,17 @@ example (ambient : Bool) :
     ((Tree.fromRaw ambient (.call "f" ((namedSelections ["x"] [] ["x"]).map Prod.snd))).mode ambient).child 0 =
       (fun _ => ambient) := by
   exact named_selected_modes ambient "f" ["x"] [] ["x"] 0 "x" rfl
+/-- Old decoration can recover complete syntax provenance, even for opaque call payloads. -/
+example (ambient fallback : Bool) (f : String) (payload : List RawExpr) :
+    Tree.decorate ((Tree.fromRaw ambient (.call f payload)).mode fallback) [] (.call f payload) =
+      Tree.fromRaw ambient (.call f payload) := Tree.decorate_mode _ _
+/-- Reconstruction at an actual prefix preserves the complete selected subtree. -/
+example {e child : RawExpr} (t : Tree e) (subtree : Tree child) (path : List Nat) (fallback : Bool)
+    (found : t.at path = some ⟨child, subtree⟩) :
+    Tree.decorate (t.mode fallback) path child = subtree :=
+  Tree.decorate_of_mode subtree _ path fallback (Tree.mode_at fallback t subtree path found)
+/-- Missing-path defaults cannot alter any stored annotation during reconstruction. -/
+example {e : RawExpr} (t : Tree e) :
+    Tree.decorate (t.mode false) [] e = Tree.decorate (t.mode true) [] e := by
+  rw [Tree.decorate_mode, Tree.decorate_mode]
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
