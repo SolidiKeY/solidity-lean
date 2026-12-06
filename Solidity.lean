@@ -1149,6 +1149,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.PackedStorage
 import Solidity.Backend.Passes.Bytes.FullMachine.PacketTrace
 import Solidity.Backend.Passes.Bytes.FullMachine.PhysicalFit
 import Solidity.Backend.Passes.Bytes.FullMachine.Producer
+import Solidity.Backend.Passes.Bytes.FullMachine.ProducerEntry
 import Solidity.Backend.Passes.Bytes.FullMachine.RawFault
 import Solidity.Backend.Passes.Bytes.FullMachine.RawRun
 import Solidity.Backend.Passes.Bytes.FullMachine.ReadDependencies
