@@ -1,0 +1,2 @@
+| `Source/AssumptionV2/EventApproximation/Family.lean` | Closed induction over actual Source invocation horizons. Earlier timeouts preserve an ordered event prefix and every finite result, including refusal, preserves the complete run. |
+| `Examples/Source/AssumptionV2EventFamily.lean` | A real address call emits the call before timing out at one horizon and receives the answer at the next. Exact axiom guards cover the closed family theorems. |
