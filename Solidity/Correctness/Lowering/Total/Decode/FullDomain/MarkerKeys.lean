@@ -2,7 +2,8 @@ import Solidity.Correctness.Lowering.Total.Decode.FullDomain
 
 /-! Finite structural coverage of the existing marker lookup. Candidates are
 character prefixes, not a marker parser. Successful pairs retain the original
-lookup's prefix test, drop operation, and first-match behavior. -/
+lookup's prefix test, drop operation, and first-match behavior. This advances
+`Solidity.Goals.lowerLoopsCorrect` structurally; it does not close that goal. -/
 namespace Solidity.Correctness.Lowering.Total.Decode.FullDomain.MarkerKeys
 
 /-- All character prefixes of all rows, including the empty prefix. -/
@@ -37,13 +38,17 @@ theorem key_prefix {row key : String}
 /-- Every successful key is a candidate, without a supplied coverage premise. -/
 theorem successful_mem_candidates {rows : List (String × Nat)} {key text : String}
     (h : fnRow? rows key = some text) : key ∈ candidates rows := by
-  obtain ⟨row, hr, hm⟩ := List.exists_of_findSome?_eq_some h
+  obtain ⟨⟨row, width⟩, hr, hm⟩ := List.exists_of_findSome?_eq_some h
+  change (if row.startsWith (key ++ "#function(") then
+    some (row.drop (key.length + 1)) else none) = some text at hm
   split at hm
   next hp =>
     obtain ⟨hlen, htake⟩ := key_prefix hp
     apply List.mem_flatMap.mpr
-    refine ⟨row, hr, List.mem_map.mpr ?_⟩
-    refine ⟨key.data.length, List.mem_range.mpr (by omega), ?_⟩
+    refine ⟨(row, width), hr, List.mem_map.mpr ?_⟩
+    refine ⟨key.data.length, List.mem_range.mpr (by
+      change key.data.length < row.data.length + 1
+      omega), ?_⟩
     simp [htake]
   next => simp at hm
 
@@ -87,7 +92,7 @@ theorem localMarker_key_mem (r : Request) (site : LocalSite) (text : String)
       cases hr : entry.2.shape[site.row]? with
       | none => simp [ht, he, hr] at h
       | some row =>
-        simp only [ht, he, hr, Option.bind_some] at h
+        simp only [Option.bind_eq_bind, ht, he, hr, Option.bind_some] at h
         apply List.mem_flatMap.mpr
         refine ⟨site.owner, ?_, List.mem_flatMap.mpr ?_⟩
         · cases site.owner <;> simp
