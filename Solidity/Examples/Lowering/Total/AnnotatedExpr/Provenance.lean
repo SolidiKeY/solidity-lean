@@ -212,16 +212,31 @@ example : namedStep [("#nested", { params := [("x", .prim .uint), ("x", .prim .u
 /-- The selected synthetic zero has its own literal tree, with no original named occurrence. -/
 private def defaultExpr {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
     Expr E Δ (.rational (Source.Q.ofInt 0)) := ⟨.const (Source.Q.ofInt 0), fun _ => ambient⟩
-private def default_placement {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
-    Placement (Tree.fromRaw ambient (.call "f" ((namedSelections ["x"] [] ["x"]).map Prod.snd)))
+private def synthetic_placement {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    Placement (Tree.fromRaw ambient (.num 0))
       (defaultExpr (E := E) (Δ := Δ) ambient) (defaultExpr ambient) where
   path := []
   occurrence := rfl
-  rawPath := [0]
+  rawPath := []
   original := .num 0
   tree := Tree.fromRaw ambient (.num 0)
-  origin := Tree.fromRaw_at_child ambient (i := 0) rfl []
+  origin := rfl
   checked := (Tree.checked_fromRaw ambient (.num 0)).symm
+private def default_placement {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    Placement (Tree.fromRaw ambient (.call "f" ((namedSelections ["x"] [] ["x"]).map Prod.snd)))
+      (defaultExpr (E := E) (Δ := Δ) ambient) (defaultExpr ambient) :=
+  (synthetic_placement ambient).namedDefault (j := 0) (key := "x") rfl rfl
+/-- The selected default retains its whole synthetic tree and actual typed root. -/
+example {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    (default_placement (E := E) (Δ := Δ) ambient).rawPath = [0] ∧
+      (default_placement (E := E) (Δ := Δ) ambient).path = [] ∧
+      (default_placement (E := E) (Δ := Δ) ambient).tree = Tree.fromRaw ambient (.num 0) :=
+  ⟨rfl, rfl, rfl⟩
+/-- The actual callback admits a named default when no original value is zipped. -/
+example : namedStep [("f", { params := [("x", .prim .uint)], body := [] })]
+    (.named "f" ["x"] []) = .ok (.call "f" [.num 0]) := rfl
+/-- The default is not an occurrence in the empty original argument list. -/
+example : (Tree.fromRaw true (.named "f" ["x"] [])).at [0] = none := rfl
 example {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
     match (default_placement (E := E) (Δ := Δ) ambient).namedSource
       (j := 0) (key := "x") (suffix := []) rfl rfl with
@@ -344,5 +359,44 @@ example (ambient : Bool) :
     (Tree.fromRaw ambient (.unop .neg (.num 2))).at [0] =
       some ⟨.num 2, Tree.fromRaw ambient (.num 2)⟩ :=
   Tree.fromRaw_at_child ambient (i := 0) rfl []
+/-- A whole fractional fold has an actual chosen constant derivation before normalization. -/
+private def foldRaw : RawExpr := .binop .mul (.binop .div (.num 1) (.num 2)) (.num 4)
+private def foldSource : Source.Syn .expr :=
+  .mulDivMod .mul (.mulDivMod .div (Decode.num 1) (Decode.num 2)) (Decode.num 4)
+private def foldTyped (Γ : Source.Ctx) : Source.Typed Γ foldSource (.rational (Source.Q.ofInt 2)) :=
+  .const rfl rfl rfl
+private def foldInput (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Decode.SuccessfulExpr.Input T R C foldRaw foldSource :=
+  .binary rfl (.binary rfl (.existing (.num 1)) (.existing (.num 2))) (.existing (.num 4))
+private def foldRoot (Γ : Source.Ctx) (ambient : Bool) :
+    Expr Γ.env Γ.tys (.rational (Source.Q.ofInt 2)) :=
+  ⟨(foldTyped Γ).toR, (Tree.fromRaw ambient foldRaw).mode ambient⟩
+private def foldPlacement (Γ : Source.Ctx) (ambient : Bool) :
+    Placement (Tree.fromRaw ambient foldRaw) (foldRoot Γ ambient) (foldRoot Γ ambient) where
+  path := []
+  occurrence := rfl
+  rawPath := []
+  original := foldRaw
+  tree := Tree.fromRaw ambient foldRaw
+  origin := rfl
+  checked := rfl
+/-- The inferred output retains the original placement, not a fictional output raw subtree. -/
+example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) (ambient : Bool) :
+    ∃ t, ∃ folded : Source.Typed Γ t (.rational (Source.Q.ofInt 2)),
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.num 2) t) ∧
+      Source.Typed.inferN 1 Γ t = some ⟨.rational (Source.Q.ofInt 2), folded⟩ ∧
+      ∃ moved : Placement (Tree.fromRaw ambient foldRaw)
+          (Expr.mk folded.toR ((Tree.fromRaw ambient foldRaw).mode ambient)) (foldRoot Γ ambient),
+        moved.path = [] ∧ moved.rawPath = [] ∧
+        (⟨moved.original, moved.tree⟩ : Σ r, Tree r) = ⟨foldRaw, Tree.fromRaw ambient foldRaw⟩ :=
+  Placement.foldInput C 0 (foldInput C T R) rfl rfl _ _ (foldPlacement Γ ambient)
+/-- The same producer receipt separately constructs the genuinely different output provenance. -/
+example (ambient : Bool) :
+    (Tree.fromRaw ambient foldRaw).produceSyntax RawExpr.foldConst ambient =
+      .ok ⟨.num 2, ⟨(Tree.fromRaw ambient foldRaw, Tree.fromRaw ambient (.num 2)), rfl, rfl⟩⟩ :=
+  Tree.produceSyntax_ok (Tree.fromRaw ambient foldRaw) RawExpr.foldConst ambient rfl
+/-- The original fractional child remains raw provenance only; no runtime child is fabricated. -/
+example (Γ : Source.Ctx) (ambient : Bool) :
+    (foldRoot Γ ambient).at [0] = none := rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
