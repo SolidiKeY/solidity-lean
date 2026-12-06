@@ -749,6 +749,638 @@ display sockets. V1, v2, the seven-failure full-run result, remaining optional,
 resource/platform/debug coverage and every original workflow, signer, tested-
 handoff and factory host acceptance obligation remain preserved and unfinished.
 
+## Frozen-v2 timezone package and environment-dependent coverage
+
+A separate owned venv copied the unchanged v2 executable (same SHA-256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`).
+It reported the same CPython 3.12.14 build, resolved its standard library and
+extensions from the frozen source build, and used only its own site-packages.
+Its prefix differs deliberately from the source build; this is a dependency
+coverage rehearsal, not workflow-resolution equivalence. No system package,
+source, assertion, v1/v2 executable or extension was changed.
+
+The pinned optional wheel was `tzdata-2026.6-py2.py3-none-any.whl`, SHA-256
+`0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec`,
+obtained from the URL in the public PyPI JSON metadata and checked against its
+SHA-256 before extraction. It reports IANA `2026f`. This is HTTPS metadata/byte
+integrity, not independent signer verification. Reproduce in fresh owned paths:
+
+```sh
+extra=/workspace/scratch/cpython-31214-r1206-2/zoneinfo-extra
+source=/workspace/scratch/cpython-31214-r1206-2/optional-build-final/Python-3.12.14
+test ! -e "$extra/venv" && test ! -L "$extra/venv"
+"$source/python" -I -m venv --copies --without-pip "$extra/venv"
+curl --fail --location --max-time 60 https://pypi.org/pypi/tzdata/2026.6/json \
+  -o "$extra/pypi.json"
+# Download the wheel URL from that JSON and verify the pinned digest above.
+# Leave this fresh venv package-free: the supervisor extracts only AFTER baseline.
+```
+
+The retained `run-zoneinfo.py` runs the following normal runner first without
+and then with the wheel; it records each command, XML, verbose log and exit.
+Never rerun its baseline against the retained, already populated venv; use a
+fresh owned directory and package-free venv.
+Retrieve it from the private checkpoint evidence or review an equivalent
+supervisor before reuse. This inner command is not a standalone guarded launch:
+
+```sh
+cd "$source"
+"$extra/venv/bin/python" -E -Wd -m test -j1 -v -u all,extralargefile \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" test_zoneinfo
+```
+
+Both launches used fresh short owned temporary paths and no core dumps. The
+supervisor checked 12 GiB available memory and free disk once before the pair;
+each launch then used 0.5-second memory polling,
+1,800-second outer deadline and owned-process-group SIGINT/30-second/SIGKILL
+cleanup. These sampled controls do not establish hard 16 GiB enforcement.
+Neither run timed out, was interrupted or triggered the guard. Without the
+package: exit 0 in 1.002 seconds, 187 cases, 26 skips, no failures/errors.
+With it: **exit 2** in 1.001 seconds, 187 cases, no skips/errors and **26 failure
+records**. Minimum sampled available memory was respectively 17,835,216,896 and
+17,818,484,736 bytes. All selected cases completed; no selected remainder exists.
+
+The 26 failures are subtest records across six methods: in each of the C and
+pure-Python implementations, `test_folds_and_gaps` has five records,
+`test_folds_from_utc` three, and `test_unambiguous` five. They concern only
+America/Santiago, Australia/Sydney and Europe/Dublin historical data. XML root
+counts record all 26, but XML contains no failure child nodes for these subtests;
+the verbose failure ledger is required. Do not equate 26 records with 26 failing
+methods or treat the former 26 skips as now passing.
+
+The unchanged tests explicitly compare the package against frozen `2020a` data.
+A same-interpreter `ZoneInfo.from_file` comparison of fixture and package bytes
+reproduced Santiago's 1889 offset difference (-16966 versus -16965 seconds),
+Dublin's 1880 difference (-1500 versus -1521 seconds), and Sydney's 1917 fold
+(AEST/+10 versus AEDT/+11 at 01:00, fold=1). Both implementations failed the same
+conditions. This supports a data-version mismatch; it does not waive failures,
+prove all timezone behavior, or justify replacing fixtures/package versions to
+obtain a pass. The complete failure inventory and comparison script are retained.
+
+A separate selection used the original v2 executable, without `-E`, with
+command-local `TZ=EST5EDT` and `PYTHONWARNDEFAULTENCODING=1`:
+
+```sh
+TZ=EST5EDT PYTHONWARNDEFAULTENCODING=1 ./python -Wd -X warn_default_encoding \
+  -m test -j1 -v -u all --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*TestBreakpoint.test_envar_*' \
+  --match '*TestSSLDebug.test_keylog_env' \
+  --match '*BasicSocketTests.test_cert_time_to_seconds_timezone' \
+  --match '*StrptimeTests.test_bad_timezone' \
+  --match '*TestPath.test_encoding_warnings' \
+  test_builtin test_ssl test_strptime test_zipfile
+```
+
+The same supervisor controls applied. The initial attempt using only parent
+`-X warn_default_encoding` exited 0 in 1.001 seconds with ten cases and one skip:
+the worker's ZIP encoding-warning condition was not enabled. The inherited
+environment flag then exercised all ten cases, no skips/failures/errors, exit 0
+in 1.508 seconds; minimum sampled available memory 17,797,189,632 bytes. The glob
+selected six breakpoint cases, not four; some overlap earlier successful cases.
+The selected SSL cases use contexts/timestamps without external connections.
+Both observations remain distinct; neither rewrites a full-suite result.
+
+Afterward, v1/v2 hashes, all 4,577 archive source files and thirteen v2 extension
+hashes still matched. Empty owned temporary directories were removed. Retain the
+venv, wheel and private scripts/logs until review; rollback, after checking for
+owned live processes, removes only this checkpoint's `zoneinfo-extra` directory.
+There is no global installation or shell configuration to undo. The new timezone
+failures, prior full-run failures, other skipped/optional coverage, complete
+successful suite, original tested handoff, signer limitations, H7503/H7505 exact
+workflow controls/equivalence and factory host rollout/16 GiB enforcement remain
+unfinished. All parent obligations and frozen predecessor evidence are preserved.
+
+## Frozen-v2 locale coverage with isolated locale data
+
+This continuation used the unchanged v2 executable and test sources, adding only
+command-local locale resolution. The `locales_2.41-12+deb13u5_all.deb` source-data
+package (3,929,736 bytes, SHA-256
+`b80a4fa51108cf50410d28341bad4c95f43b776103a1f154317b610a4523a3c8`)
+was downloaded with the native `/usr/bin/apt-get` and the earlier owned APT
+configuration, checked against its authenticated index digest, then extracted
+with `dpkg-deb -x` into owned staging. No package scripts or system installation
+ran. The existing compiler was `localedef` from GLIBC `2.41-12+deb13u4`; the newer
+package supplies locale source data, not a replacement libc/runtime.
+
+An initial invocation incorrectly passed absolute compressed `.gz` charmaps to
+`localedef`, which parsed them as raw bytes and produced syntax errors. The shell
+exited 4; the original tool output was truncated and a complete original log is
+unavailable. No locale from that attempt was used. Corrected commands first
+decompressed the authenticated charmaps, then compiled into a fresh directory:
+
+```sh
+extra=/workspace/scratch/cpython-31214-r1206-2/locale-extra
+mkdir "$extra/charmaps" "$extra/compiled-corrected"
+gzip -dc "$extra/overlay/usr/share/i18n/charmaps/EUC-JP.gz" > "$extra/charmaps/EUC-JP"
+gzip -dc "$extra/overlay/usr/share/i18n/charmaps/ISO-8859-1.gz" > "$extra/charmaps/ISO-8859-1"
+I18NPATH="$extra/overlay/usr/share/i18n" /usr/bin/localedef --no-archive \
+  -i ja_JP -f "$extra/charmaps/EUC-JP" "$extra/compiled-corrected/ja_JP"
+I18NPATH="$extra/overlay/usr/share/i18n" /usr/bin/localedef --no-archive \
+  -i es_UY -f "$extra/charmaps/ISO-8859-1" "$extra/compiled-corrected/es_UY"
+```
+
+Both corrected compilations exited 0 (0.463/0.576 seconds). A further 33 exact
+names/encodings from the package's `SUPPORTED` list compiled serially without
+errors into `compiled-expanded`. Four encoding-qualified spellings then used
+matching definitions/charmaps in `compiled-qualified`: `fr_FR.ISO8859-15@euro`
+uses `fr_FR@euro`/ISO-8859-15; `ko_KR.eucKR` uses `ko_KR`/EUC-KR;
+`lzh_TW.UTF-8` and `bn_IN.UTF-8` use their corresponding UTF-8 definitions.
+No different encoding was aliased to satisfy a test. Exact commands, package
+metadata and all compiled-file hashes are retained privately.
+
+The retained `run-locales.py`, `run-expanded.py` and `run-qualified.py` use the
+same serial supervisor: 12 GiB available-memory/free-disk admission, 0.5-second
+memory polling, 1,800-second outer deadline, no core dumps, fresh short temporary
+paths and owned-process-group SIGINT/30-second/SIGKILL cleanup. Admission occurs
+once per supervisor invocation. The following is the inner final command, not
+a standalone guarded launch; retrieve the supervisor or review an equivalent:
+
+```sh
+cd /workspace/scratch/cpython-31214-r1206-2/optional-build-final/Python-3.12.14
+LOCPATH="$extra/compiled-qualified:/usr/lib/locale" LC_ALL=fr_FR.utf8 TZ=EST5EDT \
+  ./python -E -Wd -m test -j1 -v -u all --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$xml" test__locale test_strptime
+```
+
+Each normal-runner selection completed both groups, 62 cases, zero failures or
+errors, exit 0. The first two-locale run had 86 skipped subtests (1.001 seconds);
+the expanded run had 13 (1.001 seconds); the final run had six (1.003 seconds).
+Skips can exceed case counts because one case contains many locale subtests.
+The final six comprise `no_NO` and `sr_YU` in each of `test_alt_digits_nl_langinfo`
+and `test_era_nl_langinfo`, plus absent `ALT_DIGITS` for `ar_AE.UTF-8` and
+`bn_IN.UTF-8`. The two unsupported names were not invented or substituted.
+XML retains only one skip child per affected method; the verbose ledger is
+required to reconcile all subtest skips. No selected group remains unexecuted.
+
+Separately, with command-local `LC_ALL=fr_FR.utf8`, the same serial runner selected
+`--match '*BasicSocketTests.test_cert_time_to_seconds_locale' test_ssl`.
+It passed its one case without skips in 0.503 seconds, exit 0. This case converts
+certificate timestamps without an external connection. No run timed out, was
+interrupted or triggered the guard. Minimum sampled available memory across
+these runs was 17,518,419,968 bytes; this is not hard host memory enforcement.
+
+V1/v2 binaries, all 4,577 source files and thirteen v2 extension hashes remained
+unchanged. Empty owned temporary paths were removed; no owned interpreter was
+left running. Retain the package, locale trees and evidence until review.
+Rollback, after checking ownership/live processes, removes only this checkpoint's
+`locale-extra` staging; command-local `LOCPATH`, `LC_ALL` and `TZ` require no
+system rollback. Prior timezone/full-suite failures, these six skips and all
+other optional/debug/platform gaps, successful complete suite, original tested
+handoff, signer limitations, exact workflow controls/equivalence and factory
+host rollout/16 GiB enforcement remain unfinished. Parent obligations, budgets
+and predecessor evidence remain preserved.
+
+## Frozen-v2 terminal and UUID discovery coverage
+
+An owned controlling PTY exercised ten terminal-dependent cases on the unchanged
+v2 executable. The retained `run-pty.py` uses `pty.fork()`, sets the child terminal
+to 24 rows by 80 columns, and drains its master descriptor into a private log.
+The normal regression runner is serial `--single-process`, so tests inherit
+terminal descriptors rather than a worker's redirected streams. No test source,
+assertion or interpreter setting was patched to override a skip.
+
+The initial run included `--junit-xml`: exit 0 in 0.700 seconds, ten cases with
+four skips. CPython's normal JUnit path enables output capture in
+`test.libregrtest.single._run_suite`, replacing `sys.stdout` with a buffered
+stream. Thus three builtin input cases and one UTF-8 device-encoding case still
+reported non-terminal streams. The subsequent `run-plain-pty.py` omitted only
+the JUnit option, keeping the complete verbose PTY transcript. It exited 0 in
+1.239 seconds with **all ten cases passing, no skips/failures/errors** across
+five groups. This separate mode does not rewrite the earlier skipped run.
+
+Retrieve the retained supervisor or review an equivalent before reuse. This is
+its inner command, not a standalone resource/PTY setup:
+
+```sh
+./python -E -Wd -m test --single-process -v -u all --timeout=1200 \
+  --tempdir="$TMPDIR" \
+  --match '*PtyTests.test_input_tty*' \
+  --match '*OtherFileTests.testStdin' \
+  --match '*DeviceEncodingTests.test_device_encoding' \
+  --match '*TermsizeTests.test_does_not_crash' \
+  --match '*TermsizeTests.test_stty_match' \
+  --match '*TestGetTerminalSize.test_stty_match' \
+  --match '*UTF8ModeTests.test_device_encoding' \
+  test_builtin test_file test_os test_shutil test_utf8_mode
+```
+
+The command runs from the frozen v2 build directory with command-local
+`TERM=xterm-256color` and a fresh short `TMPDIR`. The supervisor disables core
+dumps, requires 12 GiB available memory/free disk before launch, samples memory
+with at most 0.5-second select waits, and enforces a 1,800-second outer deadline.
+Guard/deadline cleanup signals only its owned process group: SIGINT, then SIGKILL
+after 30 seconds; exceptional supervisor cleanup kills and reaps that group.
+No timeout, interruption or guard stop occurred. These are sampled VM controls,
+not hard 16 GiB host enforcement.
+
+Two additional UUID cases used an owned extraction of
+`net-tools_2.10-1.3_amd64.deb` (245,436 bytes, SHA-256
+`e136d38b98f14c2aa1e8fc1c6d2846de6be665a2abebf227fc31984e34d93139`).
+The native `/usr/bin/apt-get` downloaded the pinned version using the earlier
+owned APT configuration; bytes matched the authenticated index digest before
+`dpkg-deb -x`. No system package installation or interface configuration ran.
+Only the extracted `usr/sbin` was prepended to the test command's PATH:
+
+```sh
+PATH="$extra/overlay/usr/sbin:$PATH" ./python -E -Wd -m test -j1 -v -u all \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*test_ifconfig_getnode' test_uuid
+```
+
+Here `$extra` is the owned `terminal-extra` directory. The normal worker selected
+`TestInternalsWithExtModule.test_ifconfig_getnode` and its without-extension
+counterpart. Both passed without skips/failures/errors, exit 0 in 0.506 seconds.
+Upstream invokes `ifconfig` only to read interface listings; any discovered
+interface details remain private. Its retained `run-uuid.py` uses the same
+12 GiB admission/polling and owned-process cleanup policy. Minimum sampled
+available memory across the three runs was 17,780,011,008 bytes. All selected
+groups completed; there is no interrupted or unexecuted selected remainder.
+
+The v1/v2 hashes, 4,577 source files and thirteen v2 extension hashes remained
+unchanged. PTY descriptors/children were closed/reaped, empty owned temporary
+paths removed, and no owned interpreter remained running. Retain the package,
+extracted tool and evidence until review; rollback removes only `terminal-extra`
+after checking ownership/live processes. Command-local PATH/TERM require no
+system rollback. Prior full-suite/timezone failures, all other skipped or
+optional/debug/platform coverage, successful complete suite, original tested
+handoff, signer limitations, exact workflow controls/equivalence and factory
+host rollout/16 GiB enforcement remain open. Parent budgets, acceptance
+obligations and predecessor evidence are preserved.
+
+## Frozen-v2 NumPy pickle and C-shell activation coverage
+
+A fresh owned venv copied the unchanged v2 executable, SHA-256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`,
+using `-I -m venv --copies --without-pip`. It retained the same CPython 3.12.14
+build and source-tree standard library/extensions, with a separate prefix and
+site-packages. No system Python or package installation was changed.
+
+The pinned wheel was
+`numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl`,
+15,720,599 bytes, SHA-256
+`704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507`.
+The public PyPI JSON supplied its download URL and digest; bytes were verified
+before extracting safe relative wheel members into the owned venv. This is
+HTTPS metadata/byte integrity, not independent signer verification or a NumPy
+source-build claim. An actual import reported NumPy 2.5.5 from that venv, and
+private identity records include its extension and bundled-library hashes.
+
+The retained `run-numpy.py` first selected the six cases in a fresh package-free
+venv, then extracted the wheel and repeated the same selection. Do not replay
+its baseline using the retained, populated venv: create a fresh owned directory
+and package-free venv. The normal serial runner command was:
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  "$extra/venv/bin/python" -E -Wd -m test -j1 -v -u all,extralargefile \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*test_buffers_numpy' test_pickle test_pickletools
+```
+
+Here `$extra` is the owned `numpy-extra` directory, and the working directory is
+the frozen v2 source build. This inner command is not a standalone guarded
+launch: retrieve the retained supervisor or review an equivalent. Before the
+pair it requires 12 GiB available memory/free disk; each run uses 0.5-second
+memory polling, a fresh short temporary path, no core dumps, a 1,800-second
+outer deadline and owned-process-group SIGINT/30-second/SIGKILL cleanup.
+Command-local numerical-library thread limits are one.
+
+The baseline exited 0 in 1.001 seconds: six cases, all six skipped for absent
+NumPy. With the wheel, both groups completed all six cases without skips,
+failures or errors, exit 0 in 1.504 seconds. These are the five pickle classes
+`CDumpPickle_LoadPickle`, `CPicklerTests`, `DumpPickle_CLoadPickle`,
+`InMemoryPickleTests`, `PyPicklerTests`, plus pickletools' `OptimizedPickleTests`.
+Their unchanged assertions exercise small contiguous/non-contiguous arrays,
+in-band/out-of-band buffers, copy and zero-copy behavior. This is CPython's
+optional NumPy interoperability coverage, not NumPy's own regression suite.
+
+A separate missing-shell case used the authenticated Debian package
+`tcsh_6.24.13-2_amd64.deb`, 453,936 bytes, SHA-256
+`30234574fb7fa86cd25c28ae990f34b1109deccdbc78ccf477543dd48e79cb91`.
+The native `/usr/bin/apt-get` downloaded the pinned version through the earlier
+owned configuration; its digest matched the authenticated index before
+`dpkg-deb -x` into `$extra/overlay`. Only command-local PATH changed:
+
+```sh
+PATH="$extra/overlay/usr/bin:$PATH" ./python -E -Wd -m test -j1 -v -u all \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*BasicTest.test_special_chars_csh' test_venv
+```
+
+The retained `run-tcsh.py` applies the same admission/polling/cleanup policy to
+this normal serial selection on the original v2 executable. Its one case passed
+without skips/failures/errors, exit 0 in 1.002 seconds. The test creates and
+activates a temporary venv with shell-special characters, checks quoting and
+deactivates it; it does not install pip or change the system shell. No network
+operation occurs in the selected NumPy or shell test methods.
+
+All selected groups completed; no timeout, interruption or guard stop occurred.
+Minimum sampled available memory across these runs was 17,749,913,600 bytes.
+This is not hard 16 GiB enforcement. V1/v2 hashes, all 4,577 source files and
+thirteen v2 extension hashes remained unchanged. Empty owned temporary paths
+were removed and no owned interpreter/shell remained running. Retain the venv,
+wheel, extracted shell and evidence until review; rollback removes only this
+checkpoint's `numpy-extra` after ownership/live-process checks. Earlier failed
+full-suite/timezone results, remaining skips/optional/debug/platform coverage,
+successful complete suite, original tested handoff, signer limitations, exact
+workflow controls/equivalence and factory rollout/16 GiB enforcement remain open.
+All parent obligations, budgets and predecessor evidence are preserved.
+
+## Frozen-v2 property and fake-filesystem coverage
+
+A fresh owned, package-free venv copied the unchanged v2 executable (same
+SHA-256 `6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`)
+with `-I -m venv --copies --without-pip`. It uses the frozen source-tree library
+and extensions with separate site-packages. Four compatible pure-Python wheels
+were downloaded from public PyPI metadata URLs and verified before extraction:
+
+| Package / version | Wheel SHA-256 |
+|---|---|
+| Hypothesis 6.111.2 | `055e8228958e22178d6077e455fd86a72044d02dac130dbf9c8b31e161b9809c` |
+| attrs 26.1.0 | `c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309` |
+| sortedcontainers 2.4.0 | `a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0` |
+| pyfakefs 6.3.2 | `20b9889981459dde1fe1548b0e6c298a72c373951f9bd81a3c397ddda8591c55` |
+
+Hypothesis follows the frozen source's `Tools/requirements-hypothesis.txt` pin,
+not the latest version discovered during metadata lookup. Its required attrs
+and sortedcontainers dependencies satisfy metadata constraints; the
+`exceptiongroup` requirement applies only below Python 3.11. No optional extras
+were selected. Actual imports resolved all four packages from this venv and
+confirmed that neither Hypothesis nor pyfakefs fallback stubs remained active.
+This establishes metadata/byte integrity, not independent package signatures.
+
+The retained `run-properties.py` first runs a fresh package-free baseline, then
+extracts safe relative wheel members and repeats the identical selection. Never
+reuse its populated venv as a baseline. Its inner normal-runner command is:
+
+```sh
+CI=1 HYPOTHESIS_STORAGE_DIRECTORY="$extra/hypothesis-state" \
+  "$extra/venv/bin/python" -E -Wd -m test -j1 -v -u all,extralargefile \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*NextafterTests.*' \
+  --match '*InaccessibleSysPath.test_discovery' \
+  test_math_property test_importlib
+```
+
+Here `$extra` is owned `property-extra`; the working directory is the frozen v2
+build. Retrieve the retained supervisor or review an equivalent: this block is
+not a standalone guarded launch. Before the pair, it requires 12 GiB available
+memory/free disk. Each run disables core dumps, uses a fresh short temporary
+path, polls memory every 0.5 seconds, and has a 1,800-second outer deadline with
+owned-process-group SIGINT/30-second/SIGKILL cleanup.
+
+Command-local `CI=1` selects the source's existing CI behavior and avoids its
+non-CI GitHub artifact-database replay. It does not claim workflow equivalence.
+The unchanged helper loads `slow-is-ok`: `deadline=None`, health checks
+`too_slow` and `differing_executors` suppressed. Other observed settings remain
+`max_examples=100`, `derandomize=False`, and all six default phases. No example
+limit, strategy, assertion or exclusion was changed. The owned example-database
+location was configured, but no state directory was created in this successful
+run. Remote historical examples were not replayed; generated examples are
+stochastic, and the runner's case count is not an example count or exhaustive
+proof.
+
+The baseline completed both groups: three cases, all three skipped, exit 0 in
+1.004 seconds. With dependencies: **three cases passed, no skips/failures/errors**,
+exit 0 in 2.002 seconds. The math cases test `nextafter` repeated-step agreement
+and composition using their unchanged declared strategies. The import case
+uses pyfakefs to create an inaccessible fake directory and checks distribution
+discovery; it does not create `/access-denied` on the real filesystem. Separate
+serial workers isolate the two groups. No group remained unexecuted or was
+interrupted, and no timeout or guard stop occurred. Minimum sampled available
+memory was 17,693,036,544 bytes, not a hard host memory guarantee.
+
+V1/v2 hashes, all 4,577 source files and thirteen v2 extension hashes remained
+unchanged. Empty owned temporary paths were removed and no owned interpreter
+remained running. Retain the venv, wheels, metadata and private records until
+review; rollback removes only `property-extra` after ownership/live-process
+checks. No system packages or persistent environment settings need reverting.
+Earlier full-suite/timezone failures, other remaining coverage, successful
+complete suite, original tested handoff, signer limitations, exact workflow
+controls/equivalence and factory rollout/16 GiB enforcement remain open. Parent
+obligations, budgets and predecessor evidence are preserved.
+
+## Frozen-v2 optional ZIP complexity attempt
+
+A fresh owned venv copied the unchanged v2 executable and retained its source-
+tree library/extensions. Public PyPI metadata supplied the following pinned
+artifacts; each download matched its recorded SHA-256 before use:
+
+| Package / version | Artifact SHA-256 |
+|---|---|
+| big_O 0.11.0 (source tarball) | `e7eb227fac0cdd5a2349e00be26247175ae3e131c5141837d90096cb458db3db` |
+| NumPy 2.5.5 (same CPython 3.12 Linux wheel as above) | `704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507` |
+| pytest 9.2.0 | `07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588` |
+| iniconfig 2.3.1 | `9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7` |
+| packaging 26.4 | `81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2` |
+| pluggy 1.7.0 | `7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec` |
+| Pygments 2.21.0 | `2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9` |
+
+big_O's unmodified source was extracted with the data-safe tar filter and exposed
+through a `.pth` file only in this venv. Its setup script was inspected, not
+executed; it requires NumPy. Other packages came from compatible wheels, with
+pytest's applicable runtime dependencies above. No retry plugin or optional
+pytest extras were installed. Actual imports/version records are retained.
+This is metadata/byte integrity, not independent signatures or a reproducible
+NumPy build. No system package or interpreter installation changed.
+
+The retained `run-complexity.py` runs a package-free baseline, then adds the
+verified dependencies and source-path entry before the single enabled attempt.
+Never reuse the populated venv for a baseline. Its inner normal runner command is:
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  "$extra/venv/bin/python" -E -Wd -m test -j1 -v -u all,extralargefile \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  test.test_zipfile._path.test_complexity
+```
+
+Here `$extra` is owned `complexity-extra`; run from the frozen v2 build directory.
+Retrieve the supervisor or review an equivalent; this command alone does not
+supply its guards. Admission before the pair requires 12 GiB available memory
+and free disk. Each run has 0.5-second memory polling, a fresh short temporary
+path, no core dumps, a 1,800-second outer deadline and owned-process-group
+SIGINT/30-second/SIGKILL cleanup. Numerical-library thread settings are one.
+
+The baseline exited 0 in 0.501 seconds with the whole module skipped for missing
+`big_o`: **zero executed cases**, not five passing/skipped cases. With dependencies,
+the one enabled attempt exited **2** in 1.502 seconds: five cases, four passes,
+one failure, no skips/errors. `test_implied_dirs_performance` failed its unchanged
+`assert best <= big_o.complexities.Linear`; the regex, glob-depth, glob-width and
+combined-width/depth cases passed. No retry was performed based on the four
+`pytest.mark.flaky` annotations; these are metadata under this unittest runner.
+The original fit/model and raw times were not captured by that assertion and
+cannot be reconstructed from its traceback. The runner also reported changed
+`warnings.filters`; an isolated import probe reproduced NumPy's added filters.
+That warning and the failure remain recorded, not suppressed or reclassified.
+
+One separate diagnostic called the same implied-directory operation with
+`return_raw_data=True`, preserving bounds 1..1000 and big_O defaults of ten
+measurement points, one repeat and one timing. It took 0.146 seconds and selected
+`Linear`; raw points/times and residuals are retained. This was not a regression
+rerun or an assertion verdict and does not replace the failed attempt. Its
+prelaunch 12 GiB memory check and 1,200-second timeout/30-second kill grace were
+separate from the regression polling supervisor. The differing observation
+supports timing sensitivity, but does not establish why the original fit failed
+or prove an asymptotic bound. No sample count, threshold, strategy, source or
+assertion was changed to obtain a pass.
+
+All selected groups completed; no timeout, interruption or guard stop occurred.
+Minimum sampled available memory in the paired runs was 17,699,663,872 bytes.
+This is not hard 16 GiB enforcement. V1/v2 hashes, all 4,577 source files and
+thirteen v2 extension hashes remained unchanged; big_O source files also still
+matched the archive. Empty owned temporary paths were removed and no owned
+interpreter remained running. Retain the venv, source, artifacts and private
+logs until review; rollback removes only `complexity-extra` after ownership and
+live-process checks. The new complexity failure, previous full-suite/timezone
+failures, remaining coverage, successful complete suite, original tested
+handoff, signer limitations, exact workflow controls/equivalence and factory
+rollout/16 GiB enforcement remain open. Parent budgets, acceptance obligations
+and predecessor evidence remain preserved.
+
+## Encoding and local socket coverage on frozen v2
+
+This supplement retains the v2 executable SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`
+and `3.12.14 (main, Dec 6 2026, 10:10:12) [GCC 14.2.0]` identity.
+It uses the original source-tree executable, unchanged tests, and the previously
+prepared locale data. No package, interpreter, system locale or source is changed.
+
+From the v2 build directory, the supervised inner commands are:
+
+```sh
+LOCPATH="$qualified_locales:/usr/lib/locale" LC_ALL=fr_FR.utf8 PYTHONUTF8=1 \
+  ./python -Wd -bb -m test -j1 -v -u all,extralargefile \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$encoding_xml" \
+  --match '*SysModuleTest.test_ioencoding_nonascii' \
+  --match '*AssortedBytesTest.test_compare' \
+  --match '*LocaleCoercionTests.test_PYTHONCOERCECLOCALE_set_to_one' \
+  test_sys test_bytes test_c_locale_coercion
+LOCPATH="$qualified_locales:/usr/lib/locale" LC_ALL=fr_FR.utf8 PYTHONUTF8=1 \
+  ./python -E -Wd -m test --single-process -v -u all,extralargefile \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$socket_xml" \
+  --match '*TestUnixDomain.testStrAddr' \
+  --match '*TestUnixDomain.testBytesAddr' \
+  --match '*TestUnixDomain.testSurrogateescapeBind' \
+  --match '*TestUnixDomain.testUnencodableAddr' test_socket
+```
+
+`$qualified_locales` is the owned `locale-extra/compiled-qualified` directory
+from the locale supplement. Each invocation gets its own fresh short owned
+`$TMPDIR`; XML paths are private evidence destinations. The archived
+`run-encoding.py` supplies the unchanged 12 GiB available-memory/free-disk
+admission, 0.5-second memory polling, disabled core dumps, 1,800-second outer
+deadline and owned-process-group SIGINT/30-second/SIGKILL cleanup. Retrieve it
+or review an equivalent before executing; the inner commands alone do not
+supply those guards. No systemd scope or hard memory enforcement is claimed.
+
+The first invocation omits `-E` deliberately: inherited `PYTHONUTF8=1` makes
+filesystem and preferred encodings match for the non-ASCII subprocess test.
+`-bb` exercises bytes-warning coverage previously measured only on v1, while
+`fr_FR.utf8` satisfies the coercion test's non-C/non-coercion-target prerequisite.
+All three selected cases passed, no skips/errors/failures, exit 0 in 1.002 seconds.
+The second invocation keeps `-E` and uses the normal runner's single-process
+mode so its short temporary pathname is retained for AF_UNIX binds. All four
+selected local socket cases passed, no skips/errors/failures, exit 0 in 0.501
+seconds. These are local pathname operations, not network acceptance tests.
+
+All four selected groups completed; no timeout, interruption or guard stop
+occurred. Minimum sampled available memory was 17,715,785,728 bytes. Preservation
+checks passed for v1/v2 executable hashes, all 4,577 source files and thirteen
+v2 extension hashes. Empty owned temporary directories were removed. Retain
+private logs and supervisor in owned `encoding-extra` until review; rollback
+removes only that directory after checking ownership and live processes, and
+leaves the shared retained rehearsal and locale evidence intact.
+
+These seven selected passes supplement existing ledgers; they do not rewrite
+the full-suite failures/skips or establish a successful complete suite. The ZIP
+complexity failure, timezone-data mismatch, remaining optional/platform/debug
+coverage, original tested handoff, signer limitations, H7503/H7505 exact-command
+controls and resolution environment, workflow equivalence, actual-host rollout
+and factory 16 GiB enforcement remain open. All parent acceptance obligations,
+budgets and predecessor evidence remain preserved.
+
+## Full-size length and optional-module selections on frozen v2
+
+These runs retain the v2 executable SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`
+and `3.12.14 (main, Dec 6 2026, 10:10:12) [GCC 14.2.0]` identity,
+with unchanged source and assertions. They exercise selected `dry_run=False`
+cases omitted by the ordinary memory budget; `-M` is a test selection threshold,
+not an allocation limit or enforcement mechanism.
+
+From the frozen v2 build directory, the supervised inner commands are:
+
+```sh
+./python -E -Wd -m test -j1 -v -M 2.5G --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*ArrayTestCase.test_large_array' \
+  --match '*MiscTests.test_length_overflow' \
+  --match '*FileTests.test_large_read' test_ctypes test_xml_etree_c test_os
+./python -E -Wd -m test -j1 -v -M 4G --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*FunctionTests.test_func_return_too_large_blob' test_sqlite3
+./python -E -Wd -m test -j1 -v -M 4G --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*TclTest.test_huge_string_builtins' test_tcl
+./python -E -Wd -m test -j1 -v -M 4G --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*LargeValuesTestCase.test_bytes' \
+  --match '*LargeValuesTestCase.test_str' \
+  --match '*LargeValuesTestCase.test_bytearray' test_marshal
+```
+
+Each invocation uses a fresh short owned `$TMPDIR` and distinct private `$xml`.
+No `-u` resources are enabled; all completed selected cases nevertheless execute
+without resource skips. The private `length-extra/run-*.py` supervisors require
+12 GiB available memory and free disk at admission, poll available memory every
+0.5 seconds, disable core dumps and impose a 1,800-second outer deadline with
+owned-process-group SIGINT/30-second/SIGKILL cleanup. Retrieve them or review
+an equivalent before running; the inner commands alone do not supply guards.
+
+| Selection | Exit | Completed cases | Outcome | Seconds | Minimum sampled available bytes |
+|---|---:|---:|---|---:|---:|
+| ctypes / ElementTree / OS length cases | 0 | 3 | Passed, no skips/errors/failures | 7.009 | 15,574,458,368 |
+| SQLite callback large blob | 0 | 1 | Passed, no skips/errors/failures | 7.006 | 15,650,725,888 |
+| Tcl huge-string builtins | 130 | 0 | Interrupted by available-memory guard | 17.795 | 12,589,400,064 |
+| marshal bytes / str / bytearray | 0 | 3 | Passed, no skips/errors/failures | 9.018 | 15,700,344,832 |
+
+The ctypes case constructs a type with length `2**31`, not an instance of that
+size. ElementTree allocates `2**31+100` bytes and checks `OverflowError` from
+`parser.feed`. The OS case requests `INT_MAX+10` bytes from a four-byte file
+and checks the short result; it does not demonstrate a multi-gigabyte file read.
+SQLite 3.46.1 checks callback blobs of `2**31-1` and `2**31` bytes against
+`DataError`. Marshal checks individual `2**31`-length values against `ValueError`;
+these are full-size checks, not reduced dry runs.
+
+The Tcl decorator estimates exactly 4 GiB (`size=2**31`, `memuse=2`). Its actual
+run crossed the 12 GiB available-memory stop: the supervisor sent SIGINT, and
+the runner reported `INTERRUPTED`, zero completed cases and `test_tcl` omitted.
+No XML was produced for that interrupted group. Its assertions are not credited
+as passing, and it was not retried with weaker limits. The sample does not
+establish peak RSS, which Tcl operation was active, or hard memory enforcement.
+There was no timeout. The later marshal selection kept the same guard and
+completed; other near-limit or larger allocations were left unexecuted.
+
+In particular, full-size binascii/zlib checksum buffers above 4 GiB, hashlib
+large buffers with possible additional copies, the remaining Tcl cases, larger
+SQLite text/blob cases, and bz2/lzma full-size cases remain uncovered here.
+This is seven completed cases across five groups plus one interrupted group,
+not a completed or passing full suite. Existing full-suite, timezone-data and
+ZIP complexity failures remain unchanged.
+
+Post-run preservation checks passed for both executable hashes, all 4,577 v2
+source files and thirteen extension hashes. Empty owned temporary directories
+were removed, including the interrupted run's directory. Keep private logs,
+JSON, completed-run XML and supervisors in owned `length-extra` until review;
+rollback removes only that directory after ownership/live-process checks, and
+retains prior rehearsal artifacts. No source, installation or assertion changed.
+Successful complete-suite coverage, original tested handoff, artifact-integrity
+and signer limitations, H7503/H7505 exact-command controls and environment,
+workflow equivalence, actual-host rollout and factory 16 GiB enforcement remain
+open. No systemd scope or runtime PASS is claimed; parent budgets, acceptance
+obligations and predecessor evidence remain preserved.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias

@@ -33,6 +33,9 @@ def rootMode (ambient : Bool) : RawExpr → Bool
     | .addW | .subW | .mulW | .powW => false
     | _ => ambient
   | _ => ambient
+/-- Unchecked ambient mode makes every raw root unchecked, regardless of its tag. -/
+theorem rootMode_false (e : RawExpr) : rootMode false e = false := by
+  cases e <;> first | rfl | (simp only [rootMode]; split <;> rfl)
 /-- Total raw annotation, including opaque registered data, derived from actual wrapping tags. -/
 def Tree.fromRaw (ambient : Bool) (e : RawExpr) : Tree e :=
   .node e (rootMode ambient e) fun i => fromRaw ambient ((children e)[i])
@@ -43,6 +46,16 @@ theorem Tree.checked_fromRaw (ambient : Bool) (e : RawExpr) :
 /-- A wrapping parent's flag never replaces the inherited mode used to annotate its child. -/
 theorem Tree.child_fromRaw (ambient : Bool) (e : RawExpr) (i : Fin (children e).length) :
     (Tree.fromRaw ambient e).child i = Tree.fromRaw ambient ((children e)[i]) := by rw [Tree.fromRaw]; rfl
+/-- The entire syntax-derived unchecked tree is uniform, including opaque data.
+The arbitrary decoration prefix records no extra assumption about raw or typed paths. -/
+theorem Tree.fromRaw_false (e : RawExpr) (path : List Nat) :
+    Tree.fromRaw false e = Tree.decorate (fun _ => false) path e := by
+  rw [Tree.fromRaw, Tree.decorate, rootMode_false]
+  congr 1
+  funext i
+  exact Tree.fromRaw_false ((children e)[i]) (path ++ [i.val])
+termination_by sizeOf e
+decreasing_by exact RawExpr.measure_sizeOf.part _ _ (List.getElem_mem i.isLt)
 /-- Query original raw paths, including children hidden by registered spellings. -/
 def Tree.at {e} (t : Tree e) : List Nat → Option (Σ raw, Tree raw)
   | [] => some ⟨e, t⟩
@@ -240,6 +253,35 @@ theorem Tree.produceSyntax_error {e msg} (t : Tree e) (producer : RawExpr → Ex
   unfold Tree.produceSyntax
   rw [receipt]
   rfl
+/-- Sequential annotation agrees with annotating the actual composed producer.
+Only certificates are projected away; the complete original and final trees remain.
+The intermediate output is passed unchanged to the second producer. -/
+theorem Tree.produceSyntax_bind {e} (t : Tree e)
+    (first second : RawExpr → Except String RawExpr) (ambient : Bool) :
+    ((t.produceSyntax (fun raw => first raw >>= second) ambient).map
+      (fun ⟨out, ts⟩ => (⟨out, ts.val⟩ : Σ out, Tree e × Tree out))) = (do
+      let ⟨mid, before⟩ ← t.produceSyntax first ambient
+      let ⟨out, after⟩ ← before.val.2.produceSyntax second ambient
+      pure ⟨out, (before.val.1, after.val.2)⟩) := by
+  have casesFirst : (∃ mid, first e = .ok mid) ∨ (∃ msg, first e = .error msg) := by
+    cases h : first e with
+    | ok mid => exact .inl ⟨mid, rfl⟩
+    | error msg => exact .inr ⟨msg, rfl⟩
+  rcases casesFirst with ⟨mid, hfirst⟩ | ⟨msg, hfirst⟩
+  · have casesSecond : (∃ out, second mid = .ok out) ∨ (∃ msg, second mid = .error msg) := by
+      cases h : second mid with
+      | ok out => exact .inl ⟨out, rfl⟩
+      | error msg => exact .inr ⟨msg, rfl⟩
+    rcases casesSecond with ⟨out, hsecond⟩ | ⟨msg, hsecond⟩
+    · have composed : (first e >>= second) = .ok out := by rw [hfirst]; exact hsecond
+      rw [Tree.produceSyntax_ok t _ ambient composed, Tree.produceSyntax_ok t first ambient hfirst]
+      simp [Bind.bind, Except.bind, Except.map, Tree.produceSyntax_ok _ second ambient hsecond] <;> rfl
+    · have composed : (first e >>= second) = .error msg := by rw [hfirst]; exact hsecond
+      rw [Tree.produceSyntax_error t _ ambient composed, Tree.produceSyntax_ok t first ambient hfirst]
+      simp [Bind.bind, Except.bind, Except.map, Tree.produceSyntax_error _ second ambient hsecond]
+  · have composed : (first e >>= second) = .error msg := by rw [hfirst]; rfl
+    rw [Tree.produceSyntax_error t _ ambient composed, Tree.produceSyntax_error t first ambient hfirst]
+    rfl
 /-- Actual first-match origin used by named function ordering and named struct hoisting. -/
 def namedOrigin (key : String) (ns : List String) (args : List RawExpr) : Option Nat :=
   CalleeAliases.firstIndex key (ns.zip args)
@@ -446,6 +488,27 @@ structure Literal (T : Tables) (R : Registry) (Γ : Source.Ctx) (out : RawExpr) 
   spelling : ExprX T R out source
   inference : ∀ n, Typed.inferN (n + 1) Γ source = some ⟨.rational value, typed⟩
   resolved : typed.toR = .const value
+/-- Annotate the actual chosen literal using its complete syntax-derived output provenance.
+Raw descendants remain provenance only: the resolved constant has no expression children. -/
+def Literal.annotate {T R Γ out} (l : Literal T R Γ out) (ambient : Bool) :
+    AnnotatedExpr.Expr Γ.env Γ.tys (.rational l.value) :=
+  ⟨l.typed.toR, (Tree.fromRaw ambient out).mode ambient⟩
+/-- A folded output root has an actual placement without a pre-fold semantic assumption. -/
+def Literal.placement {T R Γ out} (l : Literal T R Γ out) (ambient : Bool) :
+    Placement (Tree.fromRaw ambient out) (l.annotate ambient) (l.annotate ambient) where
+  path := []
+  occurrence := rfl
+  rawPath := []
+  original := out
+  tree := Tree.fromRaw ambient out
+  origin := rfl
+  checked := rfl
+/-- Constant collapse does not fabricate runtime children for retained raw syntax. -/
+theorem Literal.annotate_no_child {T R Γ out} (l : Literal T R Γ out)
+    (ambient : Bool) (i : Nat) (path : List Nat) : (l.annotate ambient).at (i :: path) = none := by
+  simp only [Literal.annotate, AnnotatedExpr.Expr.at, l.resolved,
+    AnnotatedExpr.Term.at, AnnotatedExpr.Term.parts]
+  cases i <;> rfl
 /-- The actual literal branch has a complete Source-compatible constant computation. -/
 theorem Literal.eval {T R Γ out} (l : Literal T R Γ out) (m : AnnotatedExpr.Mode)
     (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
@@ -515,6 +578,22 @@ theorem Registered.inferSyntax_records (T : Tables) (R : Registry) (Γ : Source.
     · split
       · rfl
       · simp only [Option.map_some, Tree.decorate_mode]
+/-- Unchecked ambient inference preserves the entire legacy registered record,
+including raw provenance and the chosen derivation, after removing certificate wrappers. -/
+theorem Registered.inferSyntax_unchecked_records (T : Tables) (R : Registry) (Γ : Source.Ctx)
+    (f : String) (args : List RawExpr) (n : Nat) :
+    (Registered.inferSyntax T R Γ f args n false).map
+      (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f args τ)) =
+      (Registered.infer T R Γ f args n (fun _ => false)).map
+        (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T R Γ f args τ)) := by
+  unfold Registered.inferSyntax Registered.infer
+  split
+  · rfl
+  · split
+    · rfl
+    · split
+      · rfl
+      · simp only [Option.map_some, Tree.fromRaw_false (.call f args) []]
 /-- Syntax-derived provenance preserves the exact annotated projection of actual inference. -/
 theorem Registered.inferSyntax_annotate (T : Tables) (R : Registry) (Γ : Source.Ctx)
     (f : String) (args : List RawExpr) (n : Nat) (ambient : Bool) (m : AnnotatedExpr.Mode) :
