@@ -5,7 +5,7 @@ namespace Solidity.GoalPins.ActiveMembership
 open Lean Solidity.Goals.GoalPinSpecV2
 
 theorem erase_idem (e : Expr) : erase (erase e) = erase e := by
-  induction e <;> simp_all [erase]
+  induction e <;> simp only [erase, *]
 theorem step_erase (env : Environment) (fuel : Nat) (t : Task) :
     step env fuel { t with expression := erase t.expression } = step env fuel t := by
   cases t
