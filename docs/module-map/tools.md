@@ -61,6 +61,8 @@ Commands for people; they prove nothing beyond the certificates they check.
 
 | `Tools/FastMode/Engine.lean` | Compiled JSON verdicts over exact frontend obligations, proved rule/closer execution, native open-sequent diagnostics and `#fast_export` executable definitions; no result theorem. |
 | `Tools/FastMode/Meta.lean` | Compiled extended-reading tactics over exact frontend targets; detached candidate audit/discard, native open-goal diagnostics and per-function reading discovery; no final result theorem. |
+| `Solidity/Automation/LeafReflection.lean` | Checked premise selection with the original leaf closer as fallback; only `some true` establishes validity, while negative candidates and failed lowering do not refute the input. |
+| `Solidity/Examples/Automation/LeafReflectionKernel.lean` | Generic sound acceptance and fallback preservation consumers, plus the three candidate controls and two literal-true premise policies; no certificate composition or certificate soundness claim. |
 | `Automation/SummaryCache.lean` | Proof-carrying verdict cache with exact semantic-input keys. |
 | `Automation/SummaryContracts.lean` | Reusable typed function specifications and callee certificates. |
 | `Automation/SummaryTests.lean` | Regression tests for cache collision, invalidation, retry and typed summary reuse. |

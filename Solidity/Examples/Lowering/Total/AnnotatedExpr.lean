@@ -914,4 +914,161 @@ example (T : Decode.Tables) (m : Mode) (G : Source.Glob internalCtx.env) (F : So
     (internalChosen T (Mode.node false (fun _ => m))).eval G F 2 = Source.EM.halt .timeout := by
   rw [internalChosen_eq, Expr.eval_internalCall]
   rfl
+private def newArraySize (large : Bool) : Nat := if large then 18446744073709551616 else 3
+private def newArrayEntry (large : Bool) : CallSpelling := ⟨"#new", fun _ => some
+  (.call (.new (.array (.elem .bool) .none)) (.positional (.cons (Decode.num (newArraySize large)) .nil)))⟩
+private def newArrayChosen (T : Decode.Tables) (large : Bool) (m : Mode) :
+    Expr callCtx.env callCtx.tys (.array .memory .bool none) := by
+  cases large
+  · exact ((Registered.inferSyntax T [newArrayEntry false] callCtx "#new" rawArgs 2 true).get (by rfl)).2.val.annotate m
+  · exact ((Registered.inferSyntax T [newArrayEntry true] callCtx "#new" rawArgs 2 true).get (by rfl)).2.val.annotate m
+private def newArrayLength (large : Bool) (m : Mode) :
+    Expr callCtx.env callCtx.tys (.rational (Source.Q.ofInt (newArraySize large))) :=
+  ⟨.const (Source.Q.ofInt (newArraySize large)), m⟩
+private theorem newArrayChosen_eq (T : Decode.Tables) (large : Bool) (m : Mode) :
+    newArrayChosen T large (Mode.node false (fun _ => m)) =
+      Expr.newArray false (by rfl) (newArrayLength large m) (by cases large <;> rfl) := by
+  cases large <;> rfl
+/-- Actual registered allocation has one evaluated length, with its complete independent mode. -/
+example (T : Decode.Tables) (large : Bool) (m : Mode) :
+    (newArrayChosen T large (Mode.node false (fun _ => m))).at [0] =
+      some ⟨_, newArrayLength large m⟩ := by
+  rw [newArrayChosen_eq]
+  exact Expr.newArray_length _ _ _ _
+/-- The inferred small allocation uses actual default initialization and heap allocation. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (newArrayChosen T false (Mode.node false (fun _ => m))).eval G F 2 p known =
+      (do pure (.val (← Source.allocRef (← Source.EM.lift (Source.newData (.array .memory .bool none) 3))))) := by
+  rw [newArrayChosen_eq, Expr.eval_newArray]
+  cases known <;> rfl
+/-- A successfully inferred length at the exact boundary retains allocation panic. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (newArrayChosen T true (Mode.node false (fun _ => m))).eval G F 2 =
+      Source.EM.lift (Source.panic .alloc) := by
+  rw [newArrayChosen_eq, Expr.eval_newArray]
+  rfl
+example (T : Decode.Tables) (large : Bool) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (newArrayChosen T large (Mode.node false (fun _ => m))).eval G F 1 = Source.EM.halt .timeout := by
+  rw [newArrayChosen_eq, Expr.eval_newArray]
+  rfl
+private def sliceCtx : Source.Ctx := callCtx.push "data" (.bytes .calldata)
+private def sliceEntry : CallSpelling := ⟨"#slice", fun _ => some
+  (.slice (.ident "data") (.some (Decode.num 1)) (.some (Decode.num 3)))⟩
+private def sliceChosen (T : Decode.Tables) (ma ms me : Mode) : Expr sliceCtx.env sliceCtx.tys (.bytes .calldata) :=
+  ((Registered.inferSyntax T [sliceEntry] sliceCtx "#slice" rawArgs 2 true).get (by rfl)).2.val.annotate
+    (Mode.node false (fun i => if i = 0 then ma else if i = 1 then ms else me))
+private theorem sliceChosen_eq (T : Decode.Tables) (ma ms me : Mode) :
+    sliceChosen T ma ms me = Expr.slice false false ⟨.local .here, ma⟩ (by rfl)
+      ⟨.const (Source.Q.ofInt 1), ms⟩ (by rfl) ⟨.const (Source.Q.ofInt 3), me⟩ (by rfl) := rfl
+/-- Actual chosen inference preserves three independently annotated operands. -/
+example (T : Decode.Tables) (ma ms me : Mode) :
+    (sliceChosen T ma ms me).at [0] = some ⟨.bytes .calldata, ⟨.local .here, ma⟩⟩ ∧
+      (sliceChosen T ma ms me).at [1] = some ⟨.rational (Source.Q.ofInt 1), ⟨.const (Source.Q.ofInt 1), ms⟩⟩ ∧
+      (sliceChosen T ma ms me).at [2] = some ⟨.rational (Source.Q.ofInt 3), ⟨.const (Source.Q.ofInt 3), me⟩⟩ := by
+  rw [sliceChosen_eq]
+  exact Expr.slice_children _ _ _ _ _ _ _ _
+/-- A real calldata slice adjusts its offset and length without changing the machine state. -/
+example (T : Decode.Tables) (ma ms me : Mode) (G : Source.Glob sliceCtx.env) (F : Source.Fr) (state : Source.St sliceCtx.env) :
+    ((sliceChosen T ma ms me).eval G F 2).run (.cons (.cdRef rfl 10 4) .nil, state) =
+      (.ok (.val (.cdRef rfl 11 2)), (.cons (.cdRef rfl 10 4) .nil, state)) := by
+  rw [sliceChosen_eq, Expr.eval_slice]
+  rfl
+/-- An end beyond the original length retains the actual revert and complete state. -/
+example (T : Decode.Tables) (ma ms me : Mode) (G : Source.Glob sliceCtx.env) (F : Source.Fr) (state : Source.St sliceCtx.env) :
+    ((sliceChosen T ma ms me).eval G F 2).run (.cons (.cdRef rfl 10 2) .nil, state) =
+      (.error (.revert []), (.cons (.cdRef rfl 10 2) .nil, state)) := by
+  rw [sliceChosen_eq, Expr.eval_slice]
+  rfl
+example (T : Decode.Tables) (ma ms me : Mode) (G : Source.Glob sliceCtx.env) (F : Source.Fr) :
+    (sliceChosen T ma ms me).eval G F 1 = Source.EM.halt .timeout := by
+  rw [sliceChosen_eq, Expr.eval_slice]
+  rfl
+private def tupleEntry : CallSpelling := ⟨"#tuple", fun _ => some
+  (.tuple (.some (.lit (.bool true))) (.cons (.some (.lit (.bool false))) .nil))⟩
+private def tupleChosen (T : Decode.Tables) (m : Mode) : Expr callCtx.env callCtx.tys (.tuple [.bool, .bool]) :=
+  ((Registered.inferSyntax T [tupleEntry] callCtx "#tuple" rawArgs 3 true).get (by rfl)).2.val.annotate m
+private def tupleArgs (m : Mode) : Decode.AnnotatedExpr.Args callCtx.env callCtx.tys [.bool, .bool] :=
+  ⟨.cons (.conv (.bool true) Source.mobile_conv) (.cons (.conv (.bool false) Source.mobile_conv) .nil), m⟩
+private theorem tupleChosen_eq (T : Decode.Tables) (m : Mode) :
+    tupleChosen T (Mode.node false (fun _ => m)) = Expr.tuple false (tupleArgs m) := rfl
+/-- Actual tuple inference retains its two real mobile conversions, not flattened raw slots. -/
+example (T : Decode.Tables) (m : Mode) :
+    (Term.expr (tupleChosen T (Mode.node false (fun _ => m))).term).at [0] = some (.args (tupleArgs m).term) ∧
+      (tupleChosen T (Mode.node false (fun _ => m))).mode.child 0 = m := by
+  rw [tupleChosen_eq]
+  exact Expr.tuple_args _ _
+example (T : Decode.Tables) (m : Mode) (path : List Nat) :
+    (tupleChosen T (Mode.node false (fun _ => m))).at (0 :: path) = (tupleArgs m).at path := by
+  rw [tupleChosen_eq]
+  exact Expr.tuple_at _ _ _
+/-- The selected term returns both actual converted values under either pipeline. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (tupleChosen T (Mode.node false (fun _ => m))).eval G F 5 p known =
+      pure (.tuple (.cons (.val (.bool true)) (.cons (.val (.bool false)) .nil))) := by
+  rw [tupleChosen_eq, Expr.eval_tuple]
+  cases known <;> rfl
+/-- The second real conversion needs its own predecessor expression tick. -/
+example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (tupleChosen T (Mode.node false (fun _ => m))).eval G F 4 = Source.EM.halt .timeout := by
+  rw [tupleChosen_eq, Expr.eval_tuple]
+  rfl
+private def notEntry : CallSpelling := ⟨"#not", fun _ => some (.unaryPrefix .not (.lit (.bool true)))⟩
+private def notChosen (T : Decode.Tables) (checked : Bool) (m : Mode) : Expr callCtx.env callCtx.tys .bool :=
+  ((Registered.inferSyntax T [notEntry] callCtx "#not" rawArgs 2 true).get (by rfl)).2.val.annotate
+    (Mode.node checked (fun _ => m))
+private theorem notChosen_eq (T : Decode.Tables) (checked : Bool) (m : Mode) :
+    notChosen T checked m = Expr.unary .not checked ⟨.bool true, m⟩ := rfl
+/-- The actual chosen unary derivation retains the operand's full independent annotation. -/
+example (T : Decode.Tables) (checked : Bool) (m : Mode) :
+    (notChosen T checked m).at [0] = some ⟨.bool, ⟨.bool true, m⟩⟩ := by
+  rw [notChosen_eq]
+  exact Expr.unary_child _ _ _
+example (T : Decode.Tables) (checked : Bool) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (notChosen T checked m).eval G F 2 p known = pure (.val (.bool false)) := by
+  rw [notChosen_eq, Expr.eval_unary]
+  cases known <;> rfl
+example (T : Decode.Tables) (checked : Bool) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (notChosen T checked m).eval G F 1 = Source.EM.halt .timeout := by
+  rw [notChosen_eq, Expr.eval_unary]
+  rfl
+/-- Intrinsic arithmetic negation uses parent mode while the real conversion child stays checked. -/
+example {E Γ} (G : Source.Glob E) (F : Source.Fr) :
+    (Expr.unary .neg false (⟨byte false, fun _ => true⟩ : Expr E Γ (.int Source.IntTy.u8))).eval G F 3 =
+      pure (.val (Source.intWrap Source.IntTy.u8 255)) := by
+  rw [Expr.eval_unary]
+  rfl
+example {E Γ} (G : Source.Glob E) (F : Source.Fr) :
+    (Expr.unary .neg true (⟨byte false, fun _ => true⟩ : Expr E Γ (.int Source.IntTy.u8))).eval G F 3 =
+      Source.EM.lift (Source.panic .arithmetic) := by
+  rw [Expr.eval_unary]
+  rfl
+private def narrowCtx : Source.Ctx := callCtx.push "wide" (.int Source.IntTy.u256)
+private def narrowEntry : CallSpelling := ⟨"#narrow", fun _ => some
+  (.call (.elemType (.int false 8 (by decide)) (by decide)) (.positional (.cons (.ident "wide") .nil)))⟩
+private def narrowChosen (T : Decode.Tables) (checked : Bool) (m : Mode) :
+    Expr narrowCtx.env narrowCtx.tys (.int Source.IntTy.u8) :=
+  ((Registered.inferSyntax T [narrowEntry] narrowCtx "#narrow" rawArgs 2 true).get (by rfl)).2.val.annotate
+    (Mode.node checked (fun _ => m))
+private theorem narrowChosen_eq (T : Decode.Tables) (checked : Bool) (m : Mode) :
+    narrowChosen T checked m = Expr.convertExplicit checked ⟨.local .here, m⟩ (by rfl) := rfl
+/-- Actual selected conversion keeps the original uint256 operand and its complete mode. -/
+example (T : Decode.Tables) (checked : Bool) (m : Mode) :
+    (narrowChosen T checked m).at [0] = some ⟨.int Source.IntTy.u256, ⟨.local .here, m⟩⟩ := by
+  rw [narrowChosen_eq]
+  exact Expr.convertExplicit_child _ _ _
+/-- Explicit narrowing truncates under either checkedness, preserving all caller state. -/
+example (T : Decode.Tables) (checked : Bool) (m : Mode) (G : Source.Glob narrowCtx.env)
+    (F : Source.Fr) (state : Source.St narrowCtx.env) :
+    ((narrowChosen T checked m).eval G F 2).run (.cons (Source.intWrap Source.IntTy.u256 257) .nil, state) =
+      (.ok (.val (Source.intWrap Source.IntTy.u8 1)), (.cons (Source.intWrap Source.IntTy.u256 257) .nil, state)) := by
+  rw [narrowChosen_eq, Expr.eval_convertExplicit]
+  rfl
+/-- Insufficient operand fuel retains timeout before the explicit conversion action. -/
+example (T : Decode.Tables) (checked : Bool) (m : Mode) (G : Source.Glob narrowCtx.env) (F : Source.Fr) :
+    (narrowChosen T checked m).eval G F 1 = Source.EM.halt .timeout := by
+  rw [narrowChosen_eq, Expr.eval_convertExplicit]
+  rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
