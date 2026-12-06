@@ -2259,6 +2259,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
+import Solidity.Correctness.Elab.KnotStable.HoistCallArgumentsConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
 import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
@@ -2440,6 +2441,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Metadat
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Nominal
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Rational
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Reference
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UDVT
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Tuple
@@ -2453,6 +2455,7 @@ import Solidity.Correctness.Lowering.Total.EnumDecode
 import Solidity.Correctness.Lowering.Total.EnumUseDecode
 import Solidity.Correctness.Lowering.Total.ExecutionObservation
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.EmptyCallerInitial
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.Exhaustion
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.GuardPrefix
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.LegacySplice
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceipt

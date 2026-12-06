@@ -100,6 +100,31 @@ accepted model declarations discharges complete-original admission and execution
 Retain originals, their full import closure, explicit declarations and inherited
 or generated obligations; flattened or reduced fixtures cannot replace them.
 
+#### Model-leaf producer/consumer boundary
+
+The model-leaves delivery's candidate interfaces below are separate from the
+original model declarations in the ledger. They identify what a verified delivery
+can supply, not a claim that these modules are integrated or that their proofs
+have been rechecked here. Paths are relative to `Solidity/`.
+
+| Candidate producer | Exact consumer and retained boundary |
+| --- | --- |
+| Theory/GovernanceLeaves/Snapshots.lean: `GovernanceLeaves.find_saved_snapshot_index` | Given numeric equality of current/captured indices and a successful `Storage.save`, obtains `after.find` at the captured index. The Multisig confirmations initialization and auction old-bidder refund checks instantiate it; successful writes remain hypotheses. |
+| Same module: `mapping_same_value_reads` | Two observation-map writes of the same value preserve both reads, including aliased keys. The Multisig owner-flag component check adds no distinct-owner premise. This observation law alone is not the whole submit proof. |
+| Same module: `restore_snapshot_observations` | Given the old read and successful clear/restore saves, concludes `restored.obs = before.obs`. The auction refund-restoration check consumes it; it does not assert storage representation equality or arbitrary callback rollback. |
+| Same module: `pay_preserves_oldNet`, `pay_snapshot_debit` | Preserves the snapshot local; with `captured : σ.locV .oldNet snapshot = σ.net`, derives the exact recipient ledger debit, retaining the zero-debit self-payment branch. Withdraw and beneficiary-payment component checks instantiate it. Funding, recipient acceptance and callback success remain operational obligations. |
+| Same module: `word_eq_getD` | Relates a primitive storage observation to its existing defaulted read. The private model consumer `write_preserves_same_read` combines it with successful-write and old-read premises, including aliasing; it does not turn a defaulted read into evidence that a storage entry exists. |
+| Examples/Benchmark/Governance/ModelLeaves.lean: `ModelLeaves.submit_retained`, `ModelLeaves.confirm_retained` (under `Solidity.Examples.Benchmark.Governance`) | Candidate conclusions are exactly `⊢ Multisig.submit_obligation` and `⊢ Multisig.confirm_obligation`. These consumers must retain every original premise; neither replaces the obligation definitions nor supplies an original Solidity execution bridge. |
+| Same consumer module: auction specification examples | Consume `EnglishAuction.spec_bid`, `spec_withdraw` and `spec_auctionEnd` directly at `⊢ spec!{ bid }`, `⊢ spec!{ withdraw }` and `⊢ spec!{ auctionEnd }`. These are reuse of existing model proofs, not new full-original specifications. |
+
+Acceptance of this producer would discharge only the matching model proof
+components. Complete-original admission, arbitrary foreign payload/callee
+association, faithful state/log/return/failure observations, retained-specification
+transport and the forward/backward compiler and external-execution obligations
+still require their separate interfaces and proofs below. The generic observation
+and payment leaves do not construct those interfaces. No proposed full-original
+path is assigned to the model-leaves lane by this mapping.
+
 #### Reconciled admission, observation and theorem interfaces
 
 The sibling fragments `bc-gov-admission-review.md`,
@@ -295,6 +320,55 @@ unallocated proposals; existing modules are reuse references, not write grants.
 These laws expose what a concrete v2 signature must demand from producers and
 supply to consumers; they do not define new predicates, certify original
 executions, settle visibility semantics or authorize an interface freeze.
+
+#### Representation counterexamples required by the observation draft
+
+The following are algebraic checks on existing carriers, not new Lean exports,
+reachable governance executions, a counterexample to a proved theorem or a
+selection of new observation semantics. They make two producer obligations
+concrete without rebuilding the retained inventory or changing any source.
+
+For any `Roadmap.Event` value `e` and `Yul.World.Log` value `l`, let
+`u = [Observation.event e, Observation.log l]` and
+`v = [Observation.log l, Observation.event e]`. Unfolding the existing
+`interactionEvents` and `committedLogs` in `Yul/World/Observations.lean` gives:
+
+```text
+interactionEvents u = [e] = interactionEvents v
+committedLogs u     = [l] = committedLogs v
+u != v
+```
+
+The last inequality follows from the different head constructors
+(`event_ne_log`). Therefore even two separately ordered projection lists do not
+recover their joint interleaving. This does not refute proposal B: its required
+execution/frame/resource indices and synchronization must carry enough
+information to recover the full order. `WorldLogAt.events` is not a substitute
+for `WorldLogAt.observations`; a producer cannot discharge the latter merely by
+proving equality of the two projections. A reachable-domain reconstruction
+argument would have to prove losslessness for every allowed original execution,
+not assume away the executions it cannot reconstruct.
+
+For the pending frame journal `j = [Observation.log l, Observation.event e]`,
+the existing definition yields `rollbackTrace [] j = [Observation.event e]`.
+The nonempty list `j` is not a prefix of that singleton. Consequently, encoding
+these two journals directly as successive `Prefix.events` with `final = none`
+violates the first conjunct of `Roadmap.Prefix.Le`, irrespective of its terminal
+clause. This is a failure of that proposed encoding, not evidence that these
+journals are already prefixes of an implemented original observer. Receipt-log
+visibility, the actual frame boundary and resource-prefix correspondence must
+be supplied before the generic `Prefixes.Consistent` contract can be applied.
+Neither weakening `Prefix.Le` nor discarding required observations is authorized.
+
+Existing `Yul/World/WorldChecks.lean` exports `no_log_erasure`,
+`mixed_rollback_exact`, `mixed_negative`, `nested_trace_law_control`,
+`successful_prefix_law_control`, `committed_enclosing_law_control` and
+`window_trace_negative_controls`. Reuse these ordered trace controls rather
+than claim new governance coverage from them: their trace-transformer facts do
+not provide an actual reachable source/target invocation or an emit encoder.
+The actual-execution, full-state, prefix and specification laws above still
+require producer deliveries and independent review; neither example permits
+changing a frozen interface, adding a premise or closing an original verdict.
 
 | Module | Its examples |
 |---|---|
