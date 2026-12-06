@@ -1481,21 +1481,17 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
 example (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) (ambient : Bool) :
     ∃ l : Literal T R Γ (.unop .neg (.num 2)),
       Nonempty (Placement (Tree.fromRaw ambient (.unop .neg (.num 2)))
-        (l.annotate ambient) (l.annotate ambient)) ∧ (l.annotate ambient).at [0] = none := by
+        (l.annotate ambient) (l.annotate ambient)) ∧ (l.annotate ambient).at [0] = none ∧
+      ∀ G F n p known, (l.annotate ambient).eval G F (n + 1) p known = pure (.const l.value) := by
   have run : (RawExpr.binop .sub (.num 1) (.num 3)).foldConst = .ok (.unop .neg (.num 2)) := rfl
   rcases fold_literal (T := T) (R := R) (Γ := Γ) run with same | literal
   · cases same
   · obtain ⟨l⟩ := literal
-    exact ⟨l, ⟨l.placement ambient⟩, l.annotate_no_child ambient 0 []⟩
+    exact ⟨l, ⟨l.placement ambient⟩, l.annotate_no_child ambient 0 [], fun G F n p known => l.eval _ G F n p known⟩
 /-- Its raw numeric child exists only in provenance, not as a fabricated resolved child. -/
 example (ambient : Bool) :
     (Tree.fromRaw ambient (.unop .neg (.num 2))).at [0] =
       some ⟨.num 2, Tree.fromRaw ambient (.num 2)⟩ :=
   Tree.fromRaw_at_child ambient (i := 0) rfl []
-example {T R Γ out} (l : Literal T R Γ out) (ambient : Bool)
-    (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
-    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
-    (l.annotate ambient).eval G F (n + 1) p known = pure (.const l.value) :=
-  l.eval _ G F n p known
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
