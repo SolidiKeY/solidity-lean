@@ -134,6 +134,7 @@
 | `Solidity/Examples/Lowering/Total/ExecutionObservation/RecursiveRefusal/Environment.lean` | Environment refusal propagation and ordinary rejection controls. |
 | `Correctness/Lowering/Total/ExecutionObservation/RecursiveRefusal/Expression.lean` | Exact child-to-parent refusal propagation for every existing expression edge, retaining runtime plans, typed contexts, fuel, successful prefixes, branch selection and complete receipt snapshots. Named sole and assignment exports support composition. |
 | `Examples/Lowering/Total/ExecutionObservation/RecursiveRefusal/Expression.lean` | Kernel-reduced controls for both conditional selections and tuple/callee refusal, with a finite-timeout comparison and standard axiom audits. |
+| `Correctness/Lowering/Total/ExecutionObservation/GuardPrefix.lean` | Links guard-prefix refusals from the actual Source interpreters with typed receipts that preserve both states, the continuation, predecessor fuel, and the two paths. |
 | `Solidity/Examples/Lowering/Total/ExecutionObservation/RecursiveRefusal/Items.lean` | executed parent refusal after assignment, unchecked restoration and a mutating guard; the same sequence also has an exact finite-exhaustion control. These are Source-model claims, not external EVM tests or canonical lowering-goal acceptance. The refusal controls reuse the published `Solidity.Source.AssumptionV2.Traversal.items_refusal_propagates`; universal propagation remains with the recursive-refusal owner. |
 | Module | Role |
 | --- | --- |
@@ -358,6 +359,8 @@ correctness.
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Metadata.lean` | Actual scalar-head capture preserves retained metadata observations and derives Source declaration and identifier inference, without assuming output rows or child inference. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Reference.lean` | Named reference capture preserves arbitrary retained metadata and derives Source identifier inference. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Rational.lean` | Rational capture boundaries and actual Source initializer conversion checks. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Nominal.lean` | Nominal named-head capture preserves successful metadata mismatches and derives Source inference. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/Nominal.lean` | Actual contract/interface capture runs and nominal initializer refusal controls. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture.lean` | Capture allocation and the actual Source declaration inference steps. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture.lean` | Producer and Source inference checks. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Normalize.lean` | Successful folding spelling/inference and retained input annotations; actual named-function ordering at recursive fuel, declared/undeclared run equations, arbitrary-registry spelling and call inference; named-struct callback/positional inference and refusal boundaries. |
