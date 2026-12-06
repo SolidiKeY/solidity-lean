@@ -176,3 +176,47 @@ theorem recordedWithLexicalScopes_of_success (T : Tables) (R : CallSpellExt.Regi
   exact bodyWithLexicalScopes_of_success T R entry d.body read
 
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.Contextual
+
+/-! Persistent trust-regression checks for the published prerequisite laws.
+These guards deliberately fail if a new axiom enters either association
+obstruction or lexical preservation; the pipeline's lack of a kernel-totality
+axiom is checked transitively through `association_cannot_identify`.
+The expected messages below are checker inputs, not validation receipts. -/
+
+/-- info: 'Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.request_eq' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.request_eq
+
+/-- info: 'Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.association_cannot_identify' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.association_cannot_identify
+
+/-- info: 'Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.Contextual.enteredWithLexicalScopes_of_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.Contextual.enteredWithLexicalScopes_of_success
+
+/-- info: 'Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.Contextual.recordedWithLexicalScopes_of_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.Contextual.recordedWithLexicalScopes_of_success
+
+/-- info: 'Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.signature_typeName' does not depend on any axioms -/
+#guard_msgs in
+#print axioms Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.signature_typeName
+
+/-- info: 'Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.source_type' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.source_type
+
+/-- info: 'Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.annotated_erase' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.annotated_erase
