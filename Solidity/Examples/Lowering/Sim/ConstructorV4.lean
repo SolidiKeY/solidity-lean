@@ -53,7 +53,7 @@ theorem constructor_production : @ProductionV2 productionNames constructorBody c
   · change (((elabStmtsP constructorEmitted.C []).run _).run _).run _ = _
     rw [elabStmtsP_nil]; rfl
 
-example : Accepted constructorEmitted := .nil
+theorem constructor_accepted : Accepted constructorEmitted := .nil
 example : constructorEmitted.C.ctor = none ∧ constructorEmitted.C.funs = [] := ⟨rfl, rfl⟩
 
 /-- The frozen diagram's rejection is retained as a regression, not used to
@@ -94,7 +94,7 @@ example (_hk : Solidity.Goals.elabKernelTotal) :
 theorem not_totalV2 (_hk : Solidity.Goals.elabKernelTotal) : ¬ @Diagram.TotalV2 productionNames diagramV3 := by
   intro total
   obtain ⟨b, same, m, assoc⟩ := total constructorBody constructorEmitted
-    constructor_production (.nil)
+    constructor_production constructor_accepted
   exact constructor_no_sameInput b same m assoc
 
 def bindingSite : ConstructorV4.Site :=
@@ -216,6 +216,12 @@ example : CaptureAligned
     ((ContextMap.empty).wk (Thin.drop (t := .val .bool) (Thin.drop (t := .kint) Thin.refl))) :=
   ⟨[], ContextMap.empty, _, Aligned.nil, rfl⟩
 
+#print axioms produce_bound
+#print axioms Witness.lowered
+#print axioms Witness.checked
+#print axioms Witness.placement
+#print axioms frame_matching
+#print axioms not_totalV2
 #print axioms CaptureAligned.locals
 #print axioms produce_constructor
 #print axioms constructor_production
