@@ -142,7 +142,7 @@ theorem copy_memory_source_failure (σ : State copyContract []) :
       .var .here rfl
     p.mvalT st = .error .revert ∧
       FrameExecution.assign .static (.root "xs" rfl) (.copyMem p) st = .error .revert :=
-  ⟨rfl, FrameExecution.assign_static_rhs_error _ _ _ .revert rfl⟩
+  ⟨rfl, (FrameExecution.assign_copyMem_static _ _ _).trans rfl⟩
 
 /-- `xs = unsetAlias` preserves failure of actual storage source resolution. -/
 theorem copy_storage_source_failure (σ : State copyContract []) :
@@ -151,7 +151,7 @@ theorem copy_storage_source_failure (σ : State copyContract []) :
       .alias .here
     p.resolveT st = .error .revert ∧
       FrameExecution.assign .static (.root "xs" rfl) (.copy p rfl) st = .error .revert :=
-  ⟨rfl, FrameExecution.assign_static_rhs_error _ _ _ .revert rfl⟩
+  ⟨rfl, (FrameExecution.assign_copy_static _ _ _ _).trans rfl⟩
 
 /-- An alias to the absent `xss[0]` resolves, but its actual storage read fails. -/
 theorem copy_storage_missing_value :
