@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Total/ExecutionObservation/RecursiveRefusal/Statement.lean` | Exact statement child-refusal propagation through guards, blocks, selected branches, for entry and while/do resumption, retaining operational prefixes and typed receipt snapshots. |
+| `Examples/Lowering/Total/ExecutionObservation/RecursiveRefusal/Statement.lean` | False-branch state mutation, exact receipt, finite-exhaustion and normal while-resumption controls, with standard axiom audits of statement propagation exports. |

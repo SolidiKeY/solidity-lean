@@ -66,6 +66,16 @@ def Expr.at {Γ τ} (root : Expr E Γ τ) (path : List Nat) : Option (Σ σ, Exp
   match ← (Term.expr root.term).at path with
   | .expr e => some ⟨_, ⟨e, root.mode.at path⟩⟩
   | _ => none
+/-- Replace only the written expression root's flag, retaining the intrinsic term and
+all descendant modes. Dynamic initializer/callee delegation is still the evaluator's boundary. -/
+def Expr.withRootMode {Γ τ} (root : Expr E Γ τ) (checked : Bool) : Expr E Γ τ :=
+  ⟨root.term, Mode.node checked root.mode.child⟩
+/-- Complete helper and expression child modes survive independently of the new root flag. -/
+theorem Expr.withRootMode_child {Γ τ} (root : Expr E Γ τ) (checked : Bool) (i : Nat) :
+    (root.withRootMode checked).mode.child i = root.mode.child i := rfl
+/-- Every non-root expression query retains the exact indexed child and its full mode. -/
+theorem Expr.withRootMode_at {Γ τ} (root : Expr E Γ τ) (checked : Bool) (i : Nat) (path : List Nat) :
+    (root.withRootMode checked).at (i :: path) = root.at (i :: path) := rfl
 /-- A successful expression query composes through arbitrary helper/conversion paths.
 The successful prefix is essential: a helper endpoint is not itself an expression. -/
 theorem Expr.at_after {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
@@ -82,6 +92,17 @@ theorem Expr.at_after {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
       have modes : root.mode.at (p ++ q) = (root.mode.at p).at q := by
         funext suffix; exact congrArg root.mode (List.append_assoc p q suffix)
       rw [modes]; rfl
+    all_goals contradiction
+/-- An actual expression occurrence retains its entire mode suffix, not only its root flag. -/
+theorem Expr.mode_at_of_at {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    {path : List Nat} (occurrence : root.at path = some ⟨σ, child⟩) :
+    root.mode.at path = child.mode := by
+  unfold Expr.at at occurrence
+  cases h : (Term.expr root.term).at path with
+  | none => simp [h] at occurrence
+  | some t =>
+    cases t <;> simp only [h, Option.bind_some] at occurrence
+    case expr e => cases Option.some.inj occurrence; rfl
     all_goals contradiction
 /-- A real inserted conversion keeps its own inherited mode and the complete child annotation. -/
 def Expr.convert {Γ σ τ} (checked : Bool) (a : Expr E Γ σ) (h : Conv E.isBase E.mapFree σ τ) : Expr E Γ τ :=
@@ -217,6 +238,36 @@ theorem Expr.builtin_head {Γ σ σs τ} (checked : Bool) (b : Builtin)
 structure ChildLink {Γ τ σ} (root : Expr E Γ τ) (child : Expr E Γ σ) where
   path : List Nat
   occurrence : root.at path = some ⟨σ, child⟩
+/-- Compose real typed occurrences without imposing any raw-syntax correspondence. -/
+def ChildLink.compose {Γ τ σ ρ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    {grandchild : Expr E Γ ρ} (outer : ChildLink root child) (inner : ChildLink child grandchild) :
+    ChildLink root grandchild where
+  path := outer.path ++ inner.path
+  occurrence := (Expr.at_after outer.occurrence inner.path).trans inner.occurrence
+/-- Reannotate elsewhere while retaining the complete mode at this actual child.
+The premise is subtree equality, not merely equality of the child's root flag. -/
+def ChildLink.reannotate {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    (link : ChildLink root child) (m : Mode) (same : m.at link.path = child.mode) :
+    ChildLink (Expr.mk root.term m) child where
+  path := link.path
+  occurrence := by
+    have agree := same.trans (Expr.mode_at_of_at link.occurrence).symm
+    unfold Expr.at
+    dsimp only
+    rw [agree]
+    exact link.occurrence
+/-- Changing the parent flag retains an established non-root child in full.
+The nonempty-path guard is essential: a root query would return the changed annotation. -/
+def ChildLink.withRootMode {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    (link : ChildLink root child) (checked : Bool) (nonroot : link.path ≠ []) :
+    ChildLink (root.withRootMode checked) child where
+  path := link.path
+  occurrence := by
+    cases h : link.path with
+    | nil => exact False.elim (nonroot h)
+    | cons i path =>
+      rw [Expr.withRootMode_at]
+      simpa only [h] using link.occurrence
 mutual
 def evalE (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) : EM E Γ (RVal E.layout τ) :=
   match n with
@@ -695,6 +746,13 @@ theorem Term.ModesAgree.child {Γ} {root child : Term E Γ} {m m' : Mode}
     child.ModesAgree (m.child i) (m'.child i) := by
   intro path τ e occurrence
   exact h (i :: path) e (by simp only [Term.at, slot, Option.bind_some]; exact occurrence)
+/-- Agreement follows any actual query, including paths ending at helpers.
+No expression flag is required at the helper endpoint itself. -/
+theorem Term.ModesAgree.at {Γ} {root child : Term E Γ} {m m' : Mode}
+    (h : root.ModesAgree m m') (path : List Nat) (found : root.at path = some child) :
+    child.ModesAgree (m.at path) (m'.at path) := by
+  intro suffix τ e occurrence
+  exact h (path ++ suffix) e (by rw [Term.at_append, found]; exact occurrence)
 /-- The result type of a real expression/helper occurrence retains its intrinsic indices. -/
 def Term.Result {Γ} : Term E Γ → Type
   | .expr (τ := τ) _ => RVal E.layout τ
@@ -737,6 +795,14 @@ theorem Term.eval_congr_modes (n : Nat) : ∀ {Γ} (root : Term E Γ) (G : Glob 
       · exact evalArgsRev_congr_children G F n m m' es p known (children F)
     | convArgs es => exact evalConvArgs_congr_children G F n m m' es p known (children F)
     | lval l => exact evalLoc_congr_children G F n m m' l p known (children F)
+/-- A queried expression or helper retains its complete computation under occurrence-mode
+agreement. The caller supplies its real horizon and frame; path length is not fuel. -/
+theorem Term.eval_at_congr_modes {Γ} {root child : Term E Γ} {m m' : Mode}
+    (h : root.ModesAgree m m') (path : List Nat) (found : root.at path = some child)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known reverse : Bool) :
+    child.eval G F n (m.at path) p known reverse =
+      child.eval G F n (m'.at path) p known reverse :=
+  Term.eval_congr_modes n child G F _ _ p known reverse (h.at path found)
 /-- Map the actual inference result; retain its chosen derivation, including constant collapse. -/
 def inferN (n : Nat) (Γ : Source.Ctx) (s : Syn .expr) (m : Mode) : Option (Σ τ, Expr Γ.env Γ.tys τ) := (Typed.inferN n Γ s).map fun ⟨τ, d⟩ => ⟨τ, ⟨d.toR, m⟩⟩
 theorem inferN_isSome (n : Nat) (Γ : Source.Ctx) (s : Syn .expr) (m : Mode) : (inferN n Γ s m).isSome = (Typed.inferN n Γ s).isSome := Option.isSome_map
@@ -1046,4 +1112,83 @@ theorem Expr.eval_newArray {Γ} {τ σ : STy} (G : Glob E) (F : Fr) (n : Nat) (c
         else pure (.val (← allocRef (← lift (newData τ k))))) := by
   simp only [Expr.newArray, Expr.eval, Expr.erase, evalE, Mode.node_root,
     Mode.child_node, evalE_checked]
+/-- Slices retain all three real operands, even when the end is interpreted as the source length. -/
+def Expr.slice {Γ τ σ ρ} (checked toEnd : Bool) (a : Expr E Γ τ) (sliceable : τ.sliceable = true)
+    (start : Expr E Γ σ) (hs : σ.isIndex = true) (finish : Expr E Γ ρ) (he : ρ.isIndex = true) : Expr E Γ τ :=
+  ⟨.slice a.term sliceable start.term hs finish.term he toEnd,
+    Mode.node checked (fun i => if i = 0 then a.mode else if i = 1 then start.mode else finish.mode)⟩
+theorem Expr.slice_children {Γ τ σ ρ} (checked toEnd : Bool) (a : Expr E Γ τ) (sliceable : τ.sliceable = true)
+    (start : Expr E Γ σ) (hs : σ.isIndex = true) (finish : Expr E Γ ρ) (he : ρ.isIndex = true) :
+    (Expr.slice checked toEnd a sliceable start hs finish he).at [0] = some ⟨τ, a⟩ ∧
+      (Expr.slice checked toEnd a sliceable start hs finish he).at [1] = some ⟨σ, start⟩ ∧
+      (Expr.slice checked toEnd a sliceable start hs finish he).at [2] = some ⟨ρ, finish⟩ := ⟨rfl, rfl, rfl⟩
+/-- Both pipelines evaluate receiver, start and end in that order before the actual slice check. -/
+theorem Expr.eval_slice {Γ τ σ ρ} (G : Glob E) (F : Fr) (n : Nat) (checked toEnd : Bool)
+    (a : Expr E Γ τ) (sliceable : τ.sliceable = true) (start : Expr E Γ σ) (hs : σ.isIndex = true)
+    (finish : Expr E Γ ρ) (he : ρ.isIndex = true) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.slice checked toEnd a sliceable start hs finish he).eval G F (n + 1) p known =
+      withLibraryCalldata known τ (do
+        let av ← getV (← a.eval G F n p known)
+        let si ← indexNat (← start.eval G F n p known)
+        let ei ← indexNat (← finish.eval G F n p known)
+        pure (.val (← lift (sliceR av si ei toEnd)))) := by
+  simp only [Expr.slice, Expr.eval, Expr.erase, evalE, Mode.node_root,
+    Mode.child_node, ↓reduceIte, evalE_checked]
+  rfl
+/-- Tuple construction keeps actual argument expressions and their complete helper mode. -/
+def Expr.tuple {Γ τs} (checked : Bool) (args : Args E Γ τs) : Expr E Γ (.tuple τs) :=
+  ⟨.tuple args.term, Mode.node checked (fun _ => args.mode)⟩
+theorem Expr.tuple_at {Γ τs} (checked : Bool) (args : Args E Γ τs) (path : List Nat) :
+    (Expr.tuple checked args).at (0 :: path) = args.at path := rfl
+theorem Expr.tuple_args {Γ τs} (checked : Bool) (args : Args E Γ τs) :
+    (Term.expr (Expr.tuple checked args).term).at [0] = some (.args args.term) ∧
+      (Expr.tuple checked args).mode.child 0 = args.mode := ⟨rfl, rfl⟩
+/-- Tuple arguments use forward helper order in both pipelines and retain the whole EM action. -/
+theorem Expr.eval_tuple {Γ τs} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (args : Args E Γ τs) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.tuple checked args).eval G F (n + 1) p known =
+      withLibraryCalldata known (.tuple τs) (do
+        pure (.tuple (← args.eval G {F with checked := checked} n p known false))) := rfl
+/-- Unary operators select their own checkedness without changing the operand annotation. -/
+def Expr.unary {Γ τ} (op : Source.PrefixOp) (checked : Bool) (a : Expr E Γ τ) : Expr E Γ τ :=
+  ⟨.unary op a.term, Mode.node checked (fun _ => a.mode)⟩
+theorem Expr.unary_child {Γ τ} (op : Source.PrefixOp) (checked : Bool) (a : Expr E Γ τ) :
+    (Expr.unary op checked a).at [0] = some ⟨τ, a⟩ := rfl
+/-- The actual unary value operation follows operand evaluation and extraction at predecessor fuel. -/
+theorem Expr.eval_unary {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (op : Source.PrefixOp)
+    (checked : Bool) (a : Expr E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.unary op checked a).eval G F (n + 1) p known = withLibraryCalldata known τ (do
+      let x ← getV (← a.eval G F n p known)
+      pure (.val (← lift (unaryVal checked op x)))) := by
+  simp only [Expr.unary, Expr.eval, Expr.erase, evalE, Mode.node_root, Mode.child_node, evalE_checked]
+/-- Explicit conversions retain their own Source guard and the operand's full annotation. -/
+def Expr.convertExplicit {Γ σ τ} (checked : Bool) (a : Expr E Γ σ)
+    (conversion : σ.explicit E.isBase E.mapFree τ = true) : Expr E Γ τ :=
+  ⟨.convExplicit a.term conversion, Mode.node checked (fun _ => a.mode)⟩
+theorem Expr.convertExplicit_child {Γ σ τ} (checked : Bool) (a : Expr E Γ σ)
+    (conversion : σ.explicit E.isBase E.mapFree τ = true) :
+    (Expr.convertExplicit checked a conversion).at [0] = some ⟨σ, a⟩ := rfl
+/-- The actual explicit converter keeps the parent frame and predecessor fuel. -/
+theorem Expr.eval_convertExplicit {Γ σ τ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (a : Expr E Γ σ) (conversion : σ.explicit E.isBase E.mapFree τ = true)
+    (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.convertExplicit checked a conversion).eval G F (n + 1) p known =
+      withLibraryCalldata known τ (do
+        convExplicitRV {F with checked := checked} n τ (← a.eval G F n p known)) := by
+  simp only [Expr.convertExplicit, Expr.eval, Expr.erase, evalE, Mode.node_root, Mode.child_node, evalE_checked]
+/-- Length construction retains the actual result-type guard and complete receiver annotation. -/
+def Expr.length {Γ τ ρ} (checked : Bool) (a : Expr E Γ τ) (result : τ.lengthTy = some ρ) : Expr E Γ ρ :=
+  ⟨.length a.term result, Mode.node checked (fun _ => a.mode)⟩
+theorem Expr.length_child {Γ τ ρ} (checked : Bool) (a : Expr E Γ τ) (result : τ.lengthTy = some ρ) :
+    (Expr.length checked a result).at [0] = some ⟨τ, a⟩ := rfl
+/-- Actual length access retains the parent frame, result conversion and failure branches. -/
+theorem Expr.eval_length {Γ τ ρ} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool)
+    (a : Expr E Γ τ) (result : τ.lengthTy = some ρ) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.length checked a result).eval G F (n + 1) p known = withLibraryCalldata known ρ (do
+      let k ← lengthOf {F with checked := checked} (← getV (← a.eval G F n p known))
+      match (motive := (ty : STy) → EM E Γ (RVal E.layout ty)) ρ with
+      | .int t => pure (.val (intWrap t k))
+      | _ => halt (.stuck "length type")) := by
+  simp only [Expr.length, Expr.eval, Expr.erase, evalE, Mode.node_root, Mode.child_node, evalE_checked]
+  cases ρ <;> rfl
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
