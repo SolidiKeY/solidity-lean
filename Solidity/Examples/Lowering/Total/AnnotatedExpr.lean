@@ -1465,5 +1465,17 @@ example : Tree.fromRaw true originalCall ≠ Tree.decorate (fun _ => true) [] or
   dsimp only at flags
   rw [Tree.child_fromRaw, Tree.checked_fromRaw, Tree.child_decorate, Tree.checked_decorate] at flags
   contradiction
+/-- Opaque registered data needs no child typing; exact records agree at every horizon. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (n : Nat) :
+    (Registered.inferSyntax T [dataEntry] Γ "#data" rawArgs n false).map
+      (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T [dataEntry] Γ "#data" rawArgs τ)) =
+      (Registered.infer T [dataEntry] Γ "#data" rawArgs n (fun _ => false)).map
+        (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T [dataEntry] Γ "#data" rawArgs τ)) :=
+  Registered.inferSyntax_unchecked_records T [dataEntry] Γ "#data" rawArgs n
+/-- The zero horizon still refuses; record compatibility does not create inference success. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (Registered.inferSyntax T [dataEntry] Γ "#data" rawArgs 0 false).isSome = false := by
+  rw [Registered.inferSyntax_isSome]
+  rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
