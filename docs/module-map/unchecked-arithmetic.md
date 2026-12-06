@@ -323,6 +323,8 @@ correctness.
 | `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr.lean` | Full resolved-tree evaluation and occurrence queries; inherited Source agreement and conversion-aware local mode/evaluation construction. |
 | `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr/IndexedAccess.lean` | Intrinsic array, mapping and unrestricted byte-index assembly; exact child occurrences, independent modes and full predecessor-fuel evaluation equations. |
 | `Solidity/Examples/Lowering/Total/AnnotatedExpr/IndexedAccess.lean` | Actual successful accesses, array/byte bounds panic, byte refusal and computational mixed-mode controls with complete state preservation. |
+| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr/Projections.lean` | Additive member, payable and balance constructors over the published annotation carrier; exact child occurrences, independent modes and predecessor-fuel whole-action evaluation equations. |
+| `Solidity/Examples/Lowering/Total/AnnotatedExpr/Projections.lean` | Kernel controls for actual memory member access, calldata refusal, payable address/contract conversion and failure, predecessor fuel and state-dependent account/ledger balance lookup. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Assign.lean` | Tagged wrapping compound expansion, actual Source power and assignment inference steps, producer refusal and evaluation order. |
 | `Examples/Lowering/Total/SuccessfulExpr/Assign.lean` | Positive and refusal-boundary checks for wrapping assignments, power and effectful targets. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/RegisteredCalls.lean` | Registered-call decomposition and inference in the live Source context. |
