@@ -3,3 +3,5 @@
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Metadata.lean` | Actual scalar-head capture preserves retained metadata observations and derives Source declaration and identifier inference, without assuming output rows or child inference. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Reference.lean` | Named reference capture preserves arbitrary retained metadata and derives Source identifier inference. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Rational.lean` | Rational capture boundaries and actual Source initializer conversion checks. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Nominal.lean` | Nominal named-head capture preserves successful metadata mismatches and derives Source inference. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/Nominal.lean` | Actual contract/interface capture runs and nominal initializer refusal controls. |

@@ -628,14 +628,20 @@ The Stmt stability proof can apply `elabStmt1ClosedWith_agree_of_sites` to an ou
 | `Examples/ElabTotal/NarrowPreprocessingTraversal.lean` | The full-width signed-division expansion and its traversal as a call argument. |
 | `Correctness/Elab/CaptureAtoms.lean` | Capture atoms and successful `forceArg` / paired `eagerArgsWith` capture facts, independent of the statement knot. |
 | `Correctness/Elab/PowerBody.lean` | Guarded power body shape, exact loop count and height equation, and height bound from successful operand capture in either evaluation order. |
+| `Syntax/Elab/MeasureV3/SlicePrelude.lean` | Local append bounds for slice-bound declarations and guards. |
+| `Examples/ElabTotal/MeasureV3SlicePrelude.lean` | Production controls for local slice-bound declarations and guards. |
 | `Syntax/Elab/StatementPreprocessingControl.lean` | `bytesStmt` preserves nested statements, loop count, and callee-side control weight, including when its last pass inserts an implicit byte conversion. |
 | `Examples/ElabTotal/StatementPreprocessingControl.lean` | Fixed-byte assignment widening and the unchanged initializer and body of a `for` loop. |
 | `Correctness/Elab/StmtClosureFallback.lean` | Run-level agreement for the closed statement arm when neither direct slice rewrite applies, using the existing statement callback sites. |
 | `Examples/ElabTotal/StmtClosureFallback.lean` | Fallback checks for a block and a slice-decode call with no arguments, with the axiom inventory. |
 | `Correctness/Elab/KnotStable/StmtTraceExistence/Hoist.lean` | Production witnesses for the preparation half of statement elaboration. |
 | `Examples/ElabTotal/StmtTraceExistence/Hoist.lean` | Kernel-checked preparation controls; no claim about execution of generated EVM code. |
+| `Correctness/Elab/KnotStable/StmtLoopConditional.lean` | Reached loop continuations, with an arbitrary measure. |
+| `Examples/ElabTotal/StmtLoopConditional.lean` | Production loop controls with observable context, counter, memo and program outputs. |
 | `Correctness/Elab/KnotStable/StmtReceiverPushConditional.lean` | Reached-call cut agreement for the single-argument receiver-return push. |
 | `Examples/ElabTotal/StmtReceiverPushConditional.lean` | Model controls for receiver-return push; these do not execute external EVM code or establish the totality of the public partial elaborator. |
+| `Correctness/Elab/KnotStable/StmtTryConditional.lean` | Fixed production receipts and conditional try/catch cutoff agreement. |
+| `Examples/ElabTotal/StmtTryConditional.lean` | Production try/catch controls. |
 | `Goals/Panic.lean` | `runCarriesPanicCodes`: conjunction of `panicRunOutcomes`, `panicCodeProvenance` and `panicSourceAssociation` (plan w3b-panic-bind). |
 | `Correctness/Panic/Main.lean` | `Semantics.run_panic_codes` assembles the three component proofs; guarded axiom pin permits only `propext`, `Classical.choice` and `Quot.sound`. |
 | `Examples/Goals/Panic.lean` | Roadmap pin and example of `runCarriesPanicCodes` proved by `Semantics.run_panic_codes`. |
