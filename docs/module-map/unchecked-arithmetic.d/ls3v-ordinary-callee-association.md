@@ -166,5 +166,6 @@ Before interface adoption, obtain substantive review of this exact contract
 from `ls3v-additive-diagram-association-rest` and `ls3b-coverage-v3-callee`.
 Then implement and prove the exports and controls within 500 net Lean lines;
 run H6446 generators, per-file lean-verify, serial checkpoint/touched/full gates,
-standard axiom audit and independent read-only finder/skeptic review. Generated
-roots remain integration-owned under this task's explicit three-file lease.
+standard axiom audit and independent read-only finder/skeptic review. Under R12/H6446,
+generated roots and combined maps are regenerated and committed when needed;
+never hand-edit them. The semantic implementation remains in the assigned files.

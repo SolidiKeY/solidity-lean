@@ -443,8 +443,9 @@ Before interface adoption, obtain substantive review of this exact contract
 from `ls3v-additive-diagram-association-rest` and `ls3b-coverage-v3-callee`.
 Then implement and prove the exports and controls within 500 net Lean lines;
 run H6446 generators, per-file lean-verify, serial checkpoint/touched/full gates,
-standard axiom audit and independent read-only finder/skeptic review. Generated
-roots remain integration-owned under this task's explicit three-file lease.
+standard axiom audit and independent read-only finder/skeptic review. Under R12/H6446,
+generated roots and combined maps are regenerated and committed when needed;
+never hand-edit them. The semantic implementation remains in the assigned files.
 | `Examples/Lowering/Total/CalleeBinding.lean` | Checks of the request-level callee binding contract: exact frame renaming, proved parameter/return slots, first-match alias binding, ordinary and recursive endpoints, e2b producer instances well typed. |
 | `Correctness/Lowering/Sim/Match/AssociationV2/Provenance.lean` | Generic memo composition, fresh-frame computation evidence, lowering snapshot certification, first selection and reused-frame state/failure laws; compiled-cache and public occurrence obligations remain separate. |
 | `Examples/Lowering/Sim/AssociationV2/Provenance.lean` | First/repeated memo entry, shadowing, caller counters, fresh memo isolation, frame reuse and callback/placement failure checks. |
