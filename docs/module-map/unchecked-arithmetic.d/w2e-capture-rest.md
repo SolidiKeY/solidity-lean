@@ -5,3 +5,5 @@
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Rational.lean` | Rational capture boundaries and actual Source initializer conversion checks. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Nominal.lean` | Nominal named-head capture preserves successful metadata mismatches and derives Source inference. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Nominal.lean` | Actual contract/interface capture runs and nominal initializer refusal controls. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/UDVT.lean` | Scalar UDVT capture with actual Source inference, metadata classification and refusal boundaries. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/UDVT.lean` | Actual scalar UDVT capture and nominal refusal controls. |
