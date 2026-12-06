@@ -1385,5 +1385,34 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Sour
   rw [inferred_body]
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
   cases pipeline <;> rfl
+/-- Parent-only mode replacement preserves this actual descendant's exact provenance. -/
+private def recheckedPlacement (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :=
+  (checked_placement T Γ).withRootMode checked (by change [1, 0] ≠ []; decide)
+example (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :
+    (recheckedPlacement T Γ checked).path = [1, 0] ∧
+      (recheckedPlacement T Γ checked).rawPath = [0, 1] ∧
+      (recheckedPlacement T Γ checked).tree = (checked_placement T Γ).tree := ⟨rfl, rfl, rfl⟩
+example (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :
+    ((annotated T Γ true).withRootMode checked).at [1, 0] =
+      some ⟨.int Source.IntTy.u8, Expr.mk subtraction ((mode true).at [1, 0])⟩ :=
+  (recheckedPlacement T Γ checked).occurrence
+/-- Root links cannot meet the non-root precondition, even with valid root provenance. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) : ¬ (placed T Γ true).path ≠ [] := by
+  simp only [placed, ne_eq, not_true_eq_false, not_false_eq_true]
+/-- Arbitrary modes outside the reached subtree do not invalidate its local placement. -/
+private def retainedSubtractionMode (outside : Mode) : Mode
+  | 1 :: 0 :: suffix => (mode true).at [1, 0] suffix
+  | path => outside path
+private def retainedSubtractionPlacement (T : Decode.Tables) (Γ : Source.Ctx) (outside : Mode) :=
+  (checked_placement T Γ).reannotate (retainedSubtractionMode outside) rfl
+example (T : Decode.Tables) (Γ : Source.Ctx) (outside : Mode) :
+    (retainedSubtractionPlacement T Γ outside).path = [1, 0] ∧
+      (retainedSubtractionPlacement T Γ outside).rawPath = [0, 1] ∧
+      (retainedSubtractionPlacement T Γ outside).tree = (checked_placement T Γ).tree := ⟨rfl, rfl, rfl⟩
+example (T : Decode.Tables) (Γ : Source.Ctx) (outside : Mode) :
+    (Expr.mk (annotated T Γ true).term (retainedSubtractionMode outside)).at [1, 0] =
+      some ⟨.int Source.IntTy.u8, Expr.mk subtraction ((mode true).at [1, 0])⟩ :=
+  (retainedSubtractionPlacement T Γ outside).occurrence
+example (outside : Mode) : retainedSubtractionMode outside [0, 0] = outside [0, 0] := rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

@@ -105,6 +105,31 @@ structure Placement {e E Δ τ σ} (raw : Tree e) (root : AnnotatedExpr.Expr E �
   tree : Tree original
   origin : raw.at rawPath = some ⟨original, tree⟩
   checked : child.mode [] = tree.checked
+/-- Preserve exact raw provenance when a resolved reannotation keeps this child's whole mode.
+No agreement outside the selected child or whole-parent evaluator equality is asserted. -/
+def Placement.reannotate {e E Δ τ σ} {raw : Tree e}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (link : Placement raw root child) (m : AnnotatedExpr.Mode)
+    (same : m.at link.path = child.mode) :
+    Placement raw (AnnotatedExpr.Expr.mk root.term m) child where
+  toChildLink := link.toChildLink.reannotate m same
+  rawPath := link.rawPath
+  original := link.original
+  tree := link.tree
+  origin := link.origin
+  checked := link.checked
+/-- Retain an established non-root placement when only the typed parent flag changes.
+Raw provenance, both paths and the entire child annotation are preserved. -/
+def Placement.withRootMode {e E Δ τ σ} {raw : Tree e}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (link : Placement raw root child) (checked : Bool) (nonroot : link.path ≠ []) :
+    Placement raw (root.withRootMode checked) child where
+  toChildLink := link.toChildLink.withRootMode checked nonroot
+  rawPath := link.rawPath
+  original := link.original
+  tree := link.tree
+  origin := link.origin
+  checked := link.checked
 /-- A placed child's recorded raw and resolved paths have equal flags.
 This transports one actual placement; it does not assert placement of every descendant. -/
 theorem Placement.mode_eq {e E Δ τ σ} {raw : Tree e}
