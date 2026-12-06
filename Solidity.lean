@@ -2259,6 +2259,8 @@ import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Correctness.Elab.KnotStable.StmtReceiverPushConditional
+import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Final
+import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Hoist
 import Solidity.Correctness.Elab.KnotV2
 import Solidity.Correctness.Elab.PowerBody
 import Solidity.Correctness.Elab.StmtClosureCongruence
@@ -2422,6 +2424,7 @@ import Solidity.Correctness.Lowering.Total.EnumUseDecode
 import Solidity.Correctness.Lowering.Total.ExecutionObservation
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.EmptyCallerInitial
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.LegacySplice
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Correctness.Lowering.Total.FunctionTypeDecode

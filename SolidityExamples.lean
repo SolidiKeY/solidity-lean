@@ -340,6 +340,8 @@ import Solidity.Examples.ElabTotal.StmtClosureTry
 import Solidity.Examples.ElabTotal.StmtConditional
 import Solidity.Examples.ElabTotal.StmtCongruence
 import Solidity.Examples.ElabTotal.StmtReceiverPushConditional
+import Solidity.Examples.ElabTotal.StmtTraceExistence.Final
+import Solidity.Examples.ElabTotal.StmtTraceExistence.Hoist
 import Solidity.Examples.ElabTotal.Stmts
 import Solidity.Examples.ElabTotal.Values
 import Solidity.Examples.ExactReduction
@@ -472,6 +474,7 @@ import Solidity.Examples.Lowering.Total.CalleeBinding
 import Solidity.Examples.Lowering.Total.CalleeInference
 import Solidity.Examples.Lowering.Total.CalleeResolution
 import Solidity.Examples.Lowering.Total.CalleeSelection
+import Solidity.Examples.Lowering.Total.CaptureRationalExecution
 import Solidity.Examples.Lowering.Total.ConstructorDecode
 import Solidity.Examples.Lowering.Total.ConstructorPlacement
 import Solidity.Examples.Lowering.Total.EnumDecode
@@ -481,6 +484,7 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagPipelineReceipt
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagStaticErasure
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
 import Solidity.Examples.Lowering.Total.ExecutionObservation.LegacySplice
+import Solidity.Examples.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Examples.Lowering.Total.FullDomain
