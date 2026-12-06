@@ -60,6 +60,27 @@ theorem entered_internal_body_propagates {E : Env} (G : Glob E) (F : Fr) (state 
     (.nil : Vals E.layout []) [] _ _ _ .nil rfl rfl rfl)
   rfl
 
+/-- Successful argument conversion selects the entered internal call. Its
+refusal escapes through the expression; fuel one times out before entering it. -/
+theorem entered_call_expression_propagates {E : Env} (G : Glob E) (F : Fr) (state : St E) :
+    let source := FamilyExamples.calleeGlob G
+    let program := FamilyExamples.calleeProgram G
+    let declaration := source.dispatchFn F.contract FamilyExamples.calleeDecl
+    let invocation : Invocation E [] (RVal E.layout (.ret [])) :=
+      .expression F true [] [] (.call FamilyExamples.calleeDecl rfl .nil)
+    let receipt : Refusal E := ⟨[], ⟨.items (R := []) (M := false) (k := .body)
+      (FamilyExamples.calleeGuard E) .nil, [1, 0, 0], [declaration], source,
+      { F with checked := true }, 0, none, none, true⟩, (.nil, state), (.nil, state)⟩
+    (Config.of 8 invocation (.nil, state)).Refused source program none receipt ∧
+      (Config.of 1 invocation (.nil, state)).run source program none =
+        (.error (.source .timeout), (.nil, state)) := by
+  dsimp only
+  constructor
+  · apply ExpressionRefusal.propagates (.callCallee 7 F true [] [] FamilyExamples.calleeDecl
+      rfl .nil (.nil, state) (.nil, state) .nil (.inl rfl) rfl)
+    exact (entered_internal_body_propagates G F state).1
+  · rfl
+
 open Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation
 
 /-- The mutated loop has an actual edge-only path to its creating statement:
@@ -138,6 +159,8 @@ open Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.E
 #print axioms mutated_loop_body_propagates
 #print axioms mutated_loop_condition_timeout
 #print axioms entered_internal_body_propagates
+#print axioms ExpressionRefusal.propagates
+#print axioms entered_call_expression_propagates
 
 #print axioms pair_refusal_propagates
 #print axioms args_refusal_propagates
