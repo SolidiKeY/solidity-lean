@@ -33,6 +33,7 @@ set -eu
 work=$(mktemp -d "$HOME/cpython-31214-source.XXXXXX")
 prefix="$HOME/.local/opt/cpython-3.12.14"
 test ! -e "$prefix"
+test ! -L "$prefix"
 cd "$work"
 curl --fail --location --proto '=https' --tlsv1.2 \
   https://www.python.org/ftp/python/3.12.14/Python-3.12.14.tar.xz \
@@ -94,10 +95,13 @@ Run the same diagnostic under each prefix, keeping the version assertion fixed:
 probe="import platform,sys; print(platform.python_implementation(),platform.python_version()); print(sys.executable); print(sys.prefix); assert platform.python_implementation() == 'CPython' and sys.version_info[:3] == (3,12,14), 'expected exact CPython 3.12.14'"
 for patch in 14 13; do
   bin="$rehearsal/managed/cpython-3.12.$patch-linux-x86_64-gnu/bin"
-  PATH="$bin:/usr/bin:/bin" python3 -I -c "$probe"
-  status=$?
+  if PATH="$bin:/usr/bin:/bin" python3 -I -c "$probe"; then
+    status=0
+  else
+    status=$?
+  fi
   printf 'patch=%s exit=%s\n' "$patch" "$status"
-  # Run this loop without shell errexit: the negative control must fail.
+  case "$patch:$status" in 14:0|13:1) ;; *) exit 1 ;; esac
 done
 ```
 
