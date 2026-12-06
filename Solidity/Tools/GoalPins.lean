@@ -1134,13 +1134,13 @@ private def find (env : Environment) (fuel : Nat) (task : Task) :
     else find env fuel task rest
 private def save (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
     (value : Counted env fuel task) (cache : Cache env) : Cache env :=
+  let saved := forgetTask task
+  if !task.locals.isEmpty && (saved.expression.isBVar || saved.expression.isSort || saved.expression.isLit) then cache else
   let base : Cache env := if cache.count < 131072 then cache
     else { previous := cache.entries }
   { base with
-    entries := base.entries.insert key (⟨fuel, forgetTask task, value.val, by
-      change (derive env fuel (forgetTask task)).map _ = value.val
-      rw [derive_forget_active]
-      exact value.property⟩ ::
+    entries := base.entries.insert key (⟨fuel, saved, value.val, by
+      simpa only [saved, countSpec, derive_forget_active] using value.property⟩ ::
       base.entries.getD key [])
     count := base.count + 1 }
 private structure State (env : Environment) where
