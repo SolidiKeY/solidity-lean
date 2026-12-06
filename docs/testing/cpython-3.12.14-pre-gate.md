@@ -672,6 +672,83 @@ These are external CPython test observations, not Lean proof or runtime-gate
 acceptance. All parent obligations, `budget_root`, `recut_kept` and predecessor
 evidence remain preserved; missing historical evidence remains UNVERIFIABLE.
 
+## Additional Tix and debugger coverage with frozen v2
+
+This separate selection retains v2's executable SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`,
+all 4,577 archive source files and the thirteen inspected extension hashes.
+It does not replace the preceding full-run failures or skips.
+
+Nine packages were downloaded using the same isolated APT configuration and
+checked against authenticated package SHA256 metadata, then extracted into the
+new task-owned `coverage-extra/overlay`; no system packages were installed:
+
+```sh
+/usr/bin/apt-get download gdb=16.3-1 tix=8.4.3-14 libbabeltrace1=1.5.11-4+b2 libdebuginfod-common=0.192-4 libdebuginfod1t64=0.192-4 libdw1t64=0.192-4 libipt2=2.1.2-1 libsource-highlight-common=3.1.9-4.3 libsource-highlight4t64=3.1.9-4.3+b1
+```
+
+Run that command in a fresh owned archive directory with `APT_CONFIG` pointing
+to the previously described owned configuration. The private handoff retains
+package bytes, pins, hashes and the exact wrappers. GDB is Debian 16.3-1; its
+embedded Python reports 3.13.5. That embedded debugger runtime is distinct from
+the unchanged CPython 3.12.14 executable being tested.
+
+A command-local wrapper selects the extracted GDB data directory and adds only
+its owned library directory to `LD_LIBRARY_PATH`. Tix's packaged index names
+`/usr/lib`, so a separate owned `tix-loader/pkgIndex.tcl` contains:
+
+```tcl
+package ifneeded Tix 8.4.3 [list load /workspace/scratch/cpython-31214-r1206-2/coverage-extra/overlay/usr/lib/libTix8.4.3.so.1 Tix]
+```
+
+The original package index remains unchanged. `TCLLIBPATH` selects that loader;
+`TIX_LIBRARY` selects the extracted `usr/share/tcltk/tcl8.6/Tix8.4.3` scripts.
+These are explicit dependency-resolution settings, not a workflow environment.
+The normal runner's supervised inner command was:
+
+```sh
+./python -E -Wd -m test -j1 -v -u all,extralargefile --timeout=1200 --tempdir=/workspace/scratch/v2extra-h2dutwl4 --junit-xml="$out/regression.xml" test_tix test.test_gdb.test_backtrace test.test_gdb.test_cfunction test.test_gdb.test_cfunction_full test.test_gdb.test_misc test.test_gdb.test_pretty_print
+```
+
+This block is not a standalone guarded launch. Retrieve the retained
+`coverage-extra/run-selected.py` and checked overlay from the private handoff,
+then invoke `python3 "$out/run-selected.py"` with `out` naming that owned
+coverage directory, or review an equivalent supervisor. It creates a fresh
+short temporary path and authenticated owned Xvfb, requires 12 GiB available
+memory/free disk at launch, samples memory every 0.5 seconds and interrupts
+below 12 GiB or after 1,800 seconds, with a 30-second escalation grace.
+As before, polling is not a hard cap or continuous reserve guarantee.
+
+The selection exited 0 in 15.534 seconds: six group outcomes, 58 cases,
+34 skips, zero failures/errors, and no timeout/interruption/guard stop.
+Minimum sampled available memory was 17,669,849,088 bytes. Counts are:
+
+| Group | Cases / skips |
+|---|---:|
+| `test_tix` | 1 / 0 |
+| GDB `test_backtrace` | 5 / 5 |
+| GDB `test_cfunction`; `test_cfunction_full` | 6 / 6 each |
+| GDB `test_misc` | 13 / 11 |
+| GDB `test_pretty_print` | 27 / 6 |
+
+All 34 skip nodes reconcile with the XML and runner summary: 28 explicitly
+require a non-optimized Python build, and six report `' ?? ()' found in gdb
+output`. A same-v2 raw `id(42)` backtrace locates an unresolved frame in the
+host `libc.so.6`. Its installed revision is `2.41-12+deb13u4`, Build ID
+`5e5b51f4c39af9ac589408c1dc432ba390a273cc`; the authenticated index offers
+debug package `2.41-12+deb13u5`, not matching debug metadata for that revision.
+No runtime replacement, source change or assertion change was made. These
+34 cases remain untested; group-level OK does not close them. Tix's single
+availability case is now exercised, not a claim about all widget behavior.
+
+The supervisor removed its display authority and the empty owned temporary
+path was removed after the run. Retain the checked archives, overlay, scripts,
+logs and skip ledger until review. After checking for owned live processes,
+rollback removes only `coverage-extra`; never remove system libraries or shared
+display sockets. V1, v2, the seven-failure full-run result, remaining optional,
+resource/platform/debug coverage and every original workflow, signer, tested-
+handoff and factory host acceptance obligation remain preserved and unfinished.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
