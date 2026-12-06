@@ -10,6 +10,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistERC7201Conditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Hoist
+import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
 
 /-! Conditional cut agreement for Hoist leaves, hashes, byte capture, decoding and non-call entries. -/
 namespace Solidity.ElabAgree.HoistConditional
@@ -934,5 +935,68 @@ theorem dispatch_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff :
     · apply declared_entry_cut_run μ cutoff k f args sc st memo entry ordinary
         (fun h => (undeclared h).elim)
       simpa only [DispatchBelow, ordinary, Bool.false_eq_true, if_false, undeclared] using below
+
+/-- Exact conversion fallthrough supplies the remaining function-dispatch
+entry guards; dedicated shapes and earlier builtins retain their priority. -/
+theorem conversion_fallthrough_entry (sc : ElabScope) (f : String) (args : List RawExpr)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (selected : Conversion.select C sc f args = none)
+    (noStruct : (sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty) = false) :
+    HoistFunctionValue.Entry C sc f args := by
+  have address : (sc.funs.all (·.1 != f) && f == "address") = false := by
+    cases ht : (sc.funs.all (·.1 != f) && f == "address") with
+    | false => rfl
+    | true => simp [Conversion.select, generic, bytes, earlier, ht] at selected
+  have enums : lookupBy f C.enums = none := by
+    cases he : lookupBy f C.enums with
+    | none => rfl
+    | some ms => simp [Conversion.select, generic, bytes, earlier, address, he] at selected
+  have cast : castTy? f = none := by
+    cases hc : castTy? f with
+    | none => rfl
+    | some t => simp [Conversion.select, generic, bytes, earlier, address, enums, hc] at selected
+  refine ⟨?_, bytes, ?_, enums, cast, noStruct⟩
+  · intro special
+    cases special <;> subst f <;> simp [Conversion.dedicated] at generic
+  · intro X hX
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hX
+    rcases hX with hX | hX | hX | hX | hX | hX | hX <;> subst X
+    all_goals
+      cases hb : sc.funs.all (·.1 != f) <;> simp_all [Conversion.earlierBuiltin]
+
+/-- Only the selected conversion or function-dispatch route contributes
+actual-site decreases. Non-singleton conversions require no argument decrease. -/
+def ConversionDispatchBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  match Conversion.select C sc f args with
+  | some _ => ∀ a, args = [a] → ∀ site,
+      DecodeReached k (fun K => (callBodyRec C K).hoist a) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+  | none => DispatchBelow μ cutoff k f args sc st memo
+
+/-- Conversion and function dispatch agree at arbitrary complete entry states.
+Struct fallthrough is needed only if no conversion was selected. -/
+theorem conversionDispatch_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (noStruct : Conversion.select C sc f args = none →
+      (sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty) = false)
+    (below : ConversionDispatchBelow μ cutoff k f args sc st memo) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo := by
+  cases selected : Conversion.select C sc f args with
+  | some arm =>
+    exact (Conversion.conversion_cut_run C μ cutoff k sc st memo f args arm selected
+      (by simpa only [ConversionDispatchBelow, selected] using below)).symm
+  | none =>
+    exact dispatch_entry_cut_run μ cutoff k f args sc st memo
+      (conversion_fallthrough_entry sc f args generic bytes earlier selected (noStruct selected))
+      (by simpa only [ConversionDispatchBelow, selected] using below)
 
 end Solidity.ElabAgree.HoistConditional
