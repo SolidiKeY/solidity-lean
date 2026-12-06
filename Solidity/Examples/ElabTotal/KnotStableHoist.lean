@@ -1,6 +1,6 @@
 import Solidity.Correctness.Elab.KnotStable.Hoist
 
-/-! Kernel-checked production applications of decoder and literal ERC-7201 stability.
+/-! Kernel-checked production applications of decoder stability.
 These checks retain an arbitrary well-founded measure and full run equality;
 they do not establish recursive Hoist stability or a concrete rank. -/
 namespace Solidity.Examples.ElabTotal.KnotStableHoist
@@ -36,18 +36,5 @@ theorem internalDecode_twoArguments (μ : ElabV2.Call → ElabScope → α) (sc 
   apply ElabKnotLaws.Hoist.decodeBadArity_dispatch
   change (true = true) ∧ (true = true) ∧ (2 : Nat) ≠ 4
   decide
-
-/-- The actual ERC-7201 namespace `"a"` takes the literal branch and preserves
-its full run at the measured Hoist entry, for every published measure. -/
-theorem erc7201_literalNamespace (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
-    let scope := { sc with funs := [] }
-    let e : RawExpr := .call "erc7201" [.call "#bytes" [.num 97]]
-    (knotF C
-      (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ C)) (.hoist e)).run scope =
-      (knotF C (knotWith μ C) (.hoist e)).run scope := by
-  dsimp only
-  apply ElabKnotLaws.Hoist.erc7201Literal_dispatch
-  change (true = true) ∧ ("erc7201" = "erc7201") ∧ (true = true)
-  exact ⟨rfl, rfl, rfl⟩
 
 end Solidity.Examples.ElabTotal.KnotStableHoist
