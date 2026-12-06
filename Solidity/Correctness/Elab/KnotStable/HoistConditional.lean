@@ -2,6 +2,8 @@ import Solidity.Correctness.Elab.CallBodyCut
 import Solidity.Correctness.Elab.HashCongruence
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
+import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
+import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 
 /-! Conditional cut agreement for Hoist leaves, hashes, byte capture, decoding and non-call entries. -/
 namespace Solidity.ElabAgree.HoistConditional
@@ -347,5 +349,142 @@ theorem erc7201Literal_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cu
   have name : ("erc7201" == "erc7201") = true := rfl
   simp -zeta only [builtin, hprefix, name, Bool.true_and, Bool.false_eq_true,
     if_false, if_true, bind_pure, hoistERC7201With, literal]
+
+/-- The production bytes-mark stripping before encoder argument traversal. -/
+def encodeInputs (args : List RawExpr) : List RawExpr :=
+  args.map fun a => match a with
+    | .call g [x] => if (abiBytesMark? g).isSome then x else a
+    | _ => a
+
+/-- Literal bytes bypass traversal and are restored at their original positions. -/
+def encodeRestored (args args' : List RawExpr) : List RawExpr :=
+  (args.zip args').map fun (a, a') => if a.bytesLit?.isSome then a else a'
+
+/-- The exact packed/string continuation, including marks and transformed arguments. -/
+def packedEntry (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (f : String) (args : List RawExpr) : ElabM (SProg C × RawExpr) := do
+  let marks ← abiMarks C args
+  let inputs := encodeInputs args
+  let (P, args') ← (callBodyRec C k).hoistArgs
+    (inputs.map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a)
+  let (Q, e) ← abiEncodeWith C (callBodyRec C k) false (f == "string.concat")
+    (encodeRestored inputs args') marks none
+  return (P ++ Q, e)
+
+private theorem prefix_first_ne (s p : String)
+    (hp : 0 < p.endPos.byteIdx) (hne : s.get 0 ≠ p.get 0) :
+    s.startsWith p = false := by
+  simp only [String.startsWith, Substring.hasBeq, Substring.beq, String.substrEq]
+  run_tac
+    let info ← Lean.getConstInfo ``String.substrEq
+    let some body := info.value? | throwError "substring body unavailable"
+    let some loop := body.find? (fun e => match e with
+      | .const (.str _ "loop") _ => true
+      | _ => false) | throwError "substring loop unavailable"
+    Lean.Elab.Tactic.evalTactic (← `(tactic| unfold $(Lean.mkIdent loop.constName!)))
+  simp [Substring.take, String.toSubstring, Substring.bsize]
+  intro h _ _
+  exact ⟨h.symm ▸ hp, fun he => False.elim (hne he)⟩
+
+/-- Outer packed, string and byte concatenation select precisely this continuation. -/
+theorem packed_entry_run (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (f : String) (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (route : f = "abi.encodePacked" ∨ f = "string.concat" ∨ f = "bytes.concat")
+    (builtin : sc.funs.all (·.1 != f) = true) :
+    knotF C k (.hoist (.call f args)) sc st memo = packedEntry k f args sc st memo := by
+  change hoistWith C (callBodyRec C k) (.call f args) sc st memo = _
+  unfold packedEntry
+  change hoistWith C (callBodyRec C k) (.call f args) sc st memo =
+    (do let marks ← abiMarks C args
+        let (P, args') ← (callBodyRec C k).hoistArgs
+          ((encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a)
+        let (Q, e) ← (callBodyRec C k).abiEncode false (f == "string.concat")
+          (encodeRestored (encodeInputs args) args') marks none
+        return (P ++ Q, e)) sc st memo
+  generalize callBodyRec C k = rc
+  have read_at (F : ElabScope → ElabM (SProg C × RawExpr)) :
+      (read >>= F) sc st memo = F sc sc st memo := rfl
+  have hfold : (liftM (RawExpr.call f args).foldConst : ElabM RawExpr) = pure (.call f args) := rfl
+  have hp : f.startsWith "#bytesPrefix" = false := by
+    apply prefix_first_ne _ _ (by decide)
+    rcases route with rfl | rfl | rfl <;> decide
+  have he : (f == "erc7201") = false := by rcases route with rfl | rfl | rfl <;> decide
+  have hh : isHashName f = false := by rcases route with rfl | rfl | rfl <;> decide
+  have hs : (f == "abi.encodeWithSelector" || f == "abi.encodeWithSignature" ||
+      f == "abi.encodeCall") = false := by rcases route with rfl | rfl | rfl <;> decide
+  have ha : (f == "abi.encode" || f == "abi.encodePacked" || f == "string.concat" ||
+      f == "bytes.concat") = true := by rcases route with rfl | rfl | rfl <;> decide
+  have hn : (f == "abi.encode") = false := by rcases route with rfl | rfl | rfl <;> decide
+  unfold hoistWith
+  rw [hfold]
+  simp -zeta only [pure_bind]
+  rcases route with rfl | rfl | rfl
+  all_goals
+    change ((read >>= _) : ElabM (SProg C × RawExpr)) sc st memo = _
+    rw [read_at]
+    simp -zeta only [builtin, hp, he, hh, hs, ha, hn, Bool.true_and,
+      Bool.false_eq_true, if_false, if_true]
+    rfl
+
+/-- Packed/string entry agreement from traced argument requests and reached
+encoding statement decreases. The reached-site wrapper below constructs the production trace;
+this lower-level interface also accepts an explicit trace witness. -/
+theorem packed_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (f : String) (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (route : f = "abi.encodePacked" ∨ f = "string.concat" ∨ f = "bytes.concat")
+    (builtin : sc.funs.all (·.1 != f) = true)
+    (argument_sites : ∀ marks s m, abiMarks C args sc st memo = .ok ((marks, s), m) →
+      ∃ sites, DecodeTrace C k
+        (fun K => (callBodyRec C K).hoistArgs
+          ((encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a)) sc s m sites ∧
+        ∀ site ∈ sites, WellFoundedRelation.rel (μ site.entry site.scope) cutoff)
+    (encoding_sites : ∀ marks s m, abiMarks C args sc st memo = .ok ((marks, s), m) →
+      ∀ P args' s' m', (callBodyRec C k).hoistArgs
+        ((encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a) sc s m =
+          .ok (((P, args'), s'), m') →
+      Packed.Below μ cutoff k (Packed.encode C (f == "string.concat")
+        (encodeRestored (encodeInputs args) args') marks none) sc s' m') :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo =
+      knotF C k (.hoist (.call f args)) sc st memo := by
+  rw [packed_entry_run _ _ _ _ _ _ route builtin, packed_entry_run _ _ _ _ _ _ route builtin]
+  unfold packedEntry
+  apply bind_run sc st memo _ _ _ _ rfl
+  intro marks s m hm
+  obtain ⟨sites, trace, below⟩ := argument_sites marks s m hm
+  apply bind_run sc s m _ _ _ _ (trace.cut_run μ cutoff below).symm
+  intro ⟨P, args'⟩ s' m' ha
+  apply bind_run sc s' m' _ _ _ _
+    (Packed.abiEncodePacked_cut_run C μ cutoff k _ _ _ _ _ _ _
+      (encoding_sites marks s m hm P args' s' m' ha))
+  intros
+  rfl
+
+
+/-- The production argument evaluator supplies its trace. Only strict decreases
+at reached argument callbacks and reached encoder statements remain premises. -/
+theorem packed_entry_reached_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (f : String) (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (route : f = "abi.encodePacked" ∨ f = "string.concat" ∨ f = "bytes.concat")
+    (builtin : sc.funs.all (·.1 != f) = true)
+    (argument_lt : ∀ marks s m, abiMarks C args sc st memo = .ok ((marks, s), m) →
+      ∀ site, DecodeReached k
+        (fun K => (callBodyRec C K).hoistArgs
+          ((encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a))
+        sc s m site → WellFoundedRelation.rel (μ site.entry site.scope) cutoff)
+    (encoding_sites : ∀ marks s m, abiMarks C args sc st memo = .ok ((marks, s), m) →
+      ∀ P args' s' m', (callBodyRec C k).hoistArgs
+        ((encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a) sc s m =
+          .ok (((P, args'), s'), m') →
+      Packed.Below μ cutoff k (Packed.encode C (f == "string.concat")
+        (encodeRestored (encodeInputs args) args') marks none) sc s' m') :
+    knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo =
+      knotF C k (.hoist (.call f args)) sc st memo := by
+  apply packed_entry_cut_run μ cutoff k f args sc st memo route builtin _ encoding_sites
+  intro marks s m hm
+  obtain ⟨sites, trace⟩ := HoistArgumentTrace.callBodyHoistArgs_trace C k
+    ((encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a) sc s m
+  exact ⟨sites, trace, fun site hs => argument_lt marks s m hm site ⟨sites, trace, hs⟩⟩
 
 end Solidity.ElabAgree.HoistConditional

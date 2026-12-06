@@ -114,4 +114,52 @@ example : run (ElabV2.cut rank 0 k) (.call "erc7201" [.call "#bytes" [.num 97]])
     run k (.call "erc7201" [.call "#bytes" [.num 97]]) := by
   exact erc7201Literal_entry_cut_run rank 0 k _ [97] sc st memo rfl rfl
 
+/-- The selected constant measure decreases for every reached encoder statement. -/
+private theorem packed_below_one {β : Type} (p : Packed.Plan C β)
+    (scope : ElabScope) (store : ECtx × Nat) (cache : CallMemo) :
+    Packed.Below rank 1 k p scope store cache := by
+  induction p generalizing store cache with
+  | pure _ => trivial
+  | effect x next ih => intro a st' m' _; exact ih a st' m'
+  | stmt s next ih => exact ⟨Nat.zero_lt_succ 0, fun a st' m' _ => ih a st' m'⟩
+
+/-- All three outer routes compose argument and encoder decreases, for arbitrary
+inputs and callback behavior, retaining the nonempty initial memo. -/
+example (f : String) (args : List RawExpr)
+    (route : f = "abi.encodePacked" ∨ f = "string.concat" ∨ f = "bytes.concat") :
+    run (cut k) (.call f args) = run k (.call f args) := by
+  apply packed_entry_reached_cut_run rank 1 k f args sc st memo route rfl
+  · intros; exact Nat.zero_lt_succ 0
+  · intros; exact packed_below_one k _ _ _ _
+
+-- Fixed-byte marks are stripped before traversal; literal payloads are restored
+-- at their original positions rather than using their zero placeholders.
+#guard (encodeInputs [.call (abiBytesMark 2) [.num 7], .bytesLit [65]]).map RawExpr.toStr ==
+    ([.num 7, .bytesLit [65]] : List RawExpr).map RawExpr.toStr
+example : encodeRestored [.num 7, .bytesLit [65]] [.num 8, .num 0] =
+    [.num 8, .bytesLit [65]] := by rfl
+
+/-- A callback marker makes reached generated statements observable. -/
+private def packedHook : DecodeKnot C := fun i => match i with
+  | .stmt _ => do
+    modify fun (Γ, n) => (Γ, n + 7)
+    modifyThe CallMemo fun m => { m with starts := ("packed", 1) :: m.starts }
+    pure []
+  | _ => throw "unexpected recursive entry"
+
+private def packedObservation (level : Nat) (f : String) (args : List RawExpr) : Bool :=
+  match run (ElabV2.cut rank level packedHook) (.call f args) with
+  | .ok ((_, (_, n)), m) => n > 7 && m.starts.length > 1 && m.starts.contains ("seed", 3)
+  | _ => false
+
+-- These run the outer dispatcher, not only the encoding helper.
+#guard packedObservation 1 "abi.encodePacked" [.num 7, .bytesLit [65]]
+#guard packedObservation 1 "string.concat" [.bytesLit [65, 0]]
+#guard packedObservation 1 "bytes.concat" [.bytesLit [65]]
+#guard !packedObservation 0 "abi.encodePacked" [.num 7, .bytesLit [65]]
+-- Wrong string kinds refuse before an encoder callback, even with a zero cut.
+#guard match run (ElabV2.cut rank 0 packedHook) (.call "string.concat" [.num 7]) with
+  | .error "string.concat takes `string`s" => true
+  | _ => false
+
 end Solidity.Examples.ElabTotal.HoistConditional
