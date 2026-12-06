@@ -232,4 +232,31 @@ example {α : Type} [WellFoundedRelation α]
   · intro site impossible
     exact impossible.elim
 #print axioms elabStmt1_cut_selected_v2
+/-- A refused first block callback selects exactly its rewritten reader and
+input state/memo. The unreached second statement contributes no site. The
+same selected site decreases in the production scope-first rank, independently
+of the syntax potential; this is a scoped control, not root correspondence. -/
+theorem refused_block_selected {α : Type} [WellFoundedRelation α]
+    (p : Call → ElabScope → α) (s t : RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTraceV2 contract refusing
+      (fun K => (callBodyRec contract K).elabStmt1 (.block [s, t]))
+      {sc with top := true} st memo sites ∧
+      (∀ site ∈ sites, site = ⟨.stmt s, {sc with top := false}, st, memo⟩) ∧
+      ∀ site ∈ sites, WellFoundedRelation.rel
+        (ElabV3.weightedRank contract p site.entry site.scope)
+        (ElabV3.weightedRank contract p (.stmt (.block [s, t])) {sc with top := true}) := by
+  refine ⟨[⟨.stmt s, {sc with top := false}, st, memo⟩], ?_, ?_, ?_⟩
+  · simp only [StmtConditional.statementFinal_eq]
+    change DecodeTraceV2 contract refusing
+      (fun K => elabBranchWith contract (fun s => K (.stmt s)) [s, t]) _ _ _ _
+    unfold elabBranchWith
+    refine .bindOk (.ofV1 (.constant get _ _ _)) rfl ?_
+    exact .bindError (.reader _ (.bindError (.ofV1 (.call _ _ _ _)) rfl)) rfl
+  · intro site member
+    exact List.mem_singleton.mp member
+  · intro site member
+    rcases List.mem_singleton.mp member with rfl
+    exact Prod.Lex.left _ _ (ElabScope.callRank_top contract _ _ rfl rfl)
+#print axioms refused_block_selected
 end Solidity.Examples.ElabTotal.StmtTraceExistence.Final
