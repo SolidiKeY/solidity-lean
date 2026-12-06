@@ -618,6 +618,8 @@ The Stmt stability proof can apply `elabStmt1ClosedWith_agree_of_sites` to an ou
 | `Examples/ElabTotal/StatementPreprocessingControl.lean` | Fixed-byte assignment widening and the unchanged initializer and body of a `for` loop. |
 | `Correctness/Elab/StmtClosureFallback.lean` | Run-level agreement for the closed statement arm when neither direct slice rewrite applies, using the existing statement callback sites. |
 | `Examples/ElabTotal/StmtClosureFallback.lean` | Fallback checks for a block and a slice-decode call with no arguments, with the axiom inventory. |
+| `Correctness/Elab/KnotStable/StmtTraceExistence/Hoist.lean` | Production witnesses for the preparation half of statement elaboration. |
+| `Examples/ElabTotal/StmtTraceExistence/Hoist.lean` | Kernel-checked preparation controls; no claim about execution of generated EVM code. |
 | `Correctness/Elab/KnotStable/StmtReceiverPushConditional.lean` | Reached-call cut agreement for the single-argument receiver-return push. |
 | `Examples/ElabTotal/StmtReceiverPushConditional.lean` | Model controls for receiver-return push; these do not execute external EVM code or establish the totality of the public partial elaborator. |
 | `Goals/Panic.lean` | `runCarriesPanicCodes`: conjunction of `panicRunOutcomes`, `panicCodeProvenance` and `panicSourceAssociation` (plan w3b-panic-bind). |
