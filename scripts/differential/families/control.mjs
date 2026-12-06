@@ -14,9 +14,9 @@ export function generate(rng, size) {
     const loopBody = `if (i == uint256(${rng.int(limit + 1)})) continue; if (a == uint256(${x})) break; ${step}`;
     statements.push(pick([
       `if (${condition}) { ${step} } else { b = a; }`,
-      `for (uint256 i = 0; i < uint256(${limit}); i++) { ${loopBody} }`,
-      `{ uint256 i = 0; while (i < uint256(${limit})) { i++; ${loopBody} } }`,
-      `{ uint256 i = 0; do { i++; ${loopBody} } while (i < uint256(${limit})); }`,
+      `for (uint256 i = 0; i < ${limit}; i++) { ${loopBody} }`,
+      `{ uint256 i = 0; while (i < ${limit}) { i++; ${loopBody} } }`,
+      `{ uint256 i = 0; do { i++; ${loopBody} } while (i < ${limit}); }`,
       `a = helper(a, uint256(${x}));`,
       `require(${condition}, "control require");`,
       `assert(${condition});`,
