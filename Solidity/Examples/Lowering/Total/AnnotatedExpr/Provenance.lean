@@ -280,6 +280,116 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Sour
     (path := [0, 0, 0, 0]) (found := rfl)
   intro frame k fuel direction
   cases k <;> cases known <;> rfl
+private def wideningArgs (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :
+    Decode.AnnotatedExpr.Args Γ.env Γ.tys [.int Source.IntTy.u8] := Decode.AnnotatedExpr.Args.cons (annotated T Γ checked) Decode.AnnotatedExpr.Args.nil
+/-- Widening changes the helper result type, never the actual expression occurrence's type. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :
+    ((wideningArgs T Γ checked).convert [.int Source.IntTy.u256] (by rfl)).at [0] =
+      some ⟨.int Source.IntTy.u8, annotated T Γ checked⟩ := by
+  rw [Decode.AnnotatedExpr.Args.convert_at]
+  rfl
+/-- Original argument occurrence agreement transports through a real uint8-to-uint256 conversion. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known checked : Bool) :
+    let args := wideningArgs T Γ checked
+    (args.convert [.int Source.IntTy.u256] (by rfl)).eval G F n p known =
+      ((Decode.AnnotatedExpr.Args.mk args.term (Mode.node true args.mode.child)).convert [.int Source.IntTy.u256] (by rfl)).eval
+        G F n p known := by
+  dsimp only
+  apply Decode.AnnotatedExpr.Args.eval_convert_congr
+  intro path τ e found
+  cases path with
+  | nil => cases found
+  | cons i suffix => rfl
+/-- The actual original constant path transports its computed local equation through widening. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known checked : Bool) :
+    let args := wideningArgs T Γ checked
+    (args.convert [.int Source.IntTy.u256] (by rfl)).eval G F n p known =
+      ((Decode.AnnotatedExpr.Args.mk args.term (args.mode.replace [0, 0, 0, 0] (fun _ => false))).convert
+        [.int Source.IntTy.u256] (by rfl)).eval G F n p known := by
+  dsimp only
+  apply Decode.AnnotatedExpr.Args.eval_convert_replace _ _ (.const (Source.Q.ofInt 1)) [0, 0, 0, 0] rfl
+  intro frame k fuel
+  cases k <;> cases known <;> rfl
+/-- The real helper returns uint256 three under both pipelines, not an ordinary-argument RVal list. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    ((wideningArgs T Γ false).convert [.int Source.IntTy.u256] (by rfl)).eval G F 10 none true =
+      pure (.cons (Source.intWrap Source.IntTy.u256 3) .nil) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- A checked child's arithmetic failure remains ahead of helper conversion under both pipelines. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    ((wideningArgs T Γ true).convert [.int Source.IntTy.u256] (by rfl)).eval G F 10 none true =
+      Source.EM.lift (Source.panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- The converted helper retains timeout at zero rather than erasing its real fuel requirement. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    ((wideningArgs T Γ false).convert [.int Source.IntTy.u256] (by rfl)).eval G F 0 none true =
+      Source.EM.halt .timeout := rfl
+private def invalidBoolWord : List UInt8 := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]
+private def calldataBools : Source.STy := .array .calldata .bool none
+private def memoryBools : Source.STy := .array .memory .bool none
+private theorem invalidBoolValue : Source.beValue (Source.fitBytes 32 invalidBoolWord) = 2 := by decide
+private theorem invalidBoolDecode {E : Source.Env} (F : Source.Fr) :
+    Source.decodeWord E.layout (Source.cdWordAt {F with cd := invalidBoolWord} 0) .bool =
+      .error (.revert []) := by
+  change Source.decodeWord E.layout (Source.beValue (Source.fitBytes 32 invalidBoolWord)) .bool = _
+  rw [invalidBoolValue]
+  rfl
+private theorem invalidBoolConversion {E : Source.Env} {Δ : Source.RCtx} (F : Source.Fr) :
+    (Source.cdToMem {F with cd := invalidBoolWord} memoryBools 0 1 : Source.EM E Δ _) =
+      Source.EM.halt (.revert []) := by
+  simp only [Source.cdToMem, memoryBools]
+  simp only [Source.STy.loc?]
+  rw [show List.range 1 = [0] from rfl, List.mapM_cons, List.mapM_nil]
+  rw [Nat.mul_zero, Nat.zero_add, invalidBoolDecode (E := E) F]
+  rfl
+private def calldataArgs {E : Source.Env} (m : Mode) :
+    Decode.AnnotatedExpr.Args E [calldataBools] [calldataBools] :=
+  Decode.AnnotatedExpr.Args.cons ⟨.local .here, m⟩ Decode.AnnotatedExpr.Args.nil
+/-- The stateful read succeeds before conversion, retaining the exact calldata reference and state. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (m : Mode) (state : Source.St E) :
+    ((calldataArgs m).eval G {F with cd := invalidBoolWord} 2 none true false).run
+      (.cons (.cdRef rfl 0 1) .nil, state) =
+        (.ok (.cons (.val (.cdRef rfl 0 1)) .nil), (.cons (.cdRef rfl 0 1) .nil, state)) := rfl
+private theorem calldataArgs_run {E : Source.Env} (G : Source.Glob E) (F : Source.Fr)
+    (m : Mode) (state : Source.St E) :
+    (((calldataArgs m).convert [memoryBools] (by rfl)).eval G F 2 none true).run
+      (.cons (.cdRef rfl 0 1) .nil, state) =
+    ((do
+      let v ← Source.cdToMem F memoryBools 0 1
+      let x ← Source.getV v
+      pure (.cons x .nil)) : Source.EM E [calldataBools] (Source.Vals E.layout [memoryBools])).run
+        (.cons (.cdRef rfl 0 1) .nil, state) := rfl
+/-- Actual calldata-to-memory conversion rejects Boolean word two, before allocation or tail effects. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (m : Mode) (state : Source.St E) :
+    (((calldataArgs m).convert [memoryBools] (by rfl)).eval
+      G {F with cd := invalidBoolWord} 2 none true).run
+      (.cons (.cdRef rfl 0 1) .nil, state) =
+        (.error (.revert []), (.cons (.cdRef rfl 0 1) .nil, state)) := by
+  rw [calldataArgs_run G {F with cd := invalidBoolWord} m state]
+  rw [invalidBoolConversion F]
+  rfl
+/-- Changing only this real local child's mode preserves the complete converted action at every horizon. -/
+example {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (old fresh : Mode) (n : Nat)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    ((calldataArgs old).convert [memoryBools] (by rfl)).eval G F n p known =
+      ((Decode.AnnotatedExpr.Args.mk (calldataArgs (E := E) old).term
+        ((calldataArgs (E := E) old).mode.replace [0] fresh)).convert [memoryBools] (by rfl)).eval G F n p known := by
+  apply Decode.AnnotatedExpr.Args.eval_convert_replace _ _ (.local .here) [0] rfl
+  intro frame k fuel
+  cases k <;> cases known <;> rfl
+/-- The local-read specialization composes through a real explicit conversion without assuming its result. -/
+example {E : Source.Env} {Δ : Source.RCtx} (i : Source.Idx Δ (.int Source.IntTy.u8))
+    (G : Source.Glob E) (F : Source.Fr) (n : Nat) (old fresh : Mode)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    let root := Expr.convertExplicit true (Expr.mk (.local i) old)
+      (show (Source.STy.int Source.IntTy.u8).explicit E.isBase E.mapFree (.int Source.IntTy.u256) = true from rfl)
+    root.eval G F n p known = (Expr.mk root.term (root.mode.replace [0] fresh)).eval G F n p known := by
+  dsimp only
+  exact (⟨[0], rfl⟩ : ChildLink _ (Expr.mk (.local i) old)).eval_replace_local fresh G F n p known
 /-- The selected wrapping subtree already supports its checked subtraction placement. -/
 private def relative_placement (T : Decode.Tables) (Γ : Source.Ctx) :
     Placement (Tree.fromRaw true raw) (annotated T Γ true)
