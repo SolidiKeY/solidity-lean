@@ -543,13 +543,13 @@ def sameLocal : (a b : Local) → Option (PLift (a = b))
   | ⟨t, i⟩, ⟨u, j⟩ => do
     let ⟨ht⟩ ← sameExpr t u
     let ⟨hi⟩ ← sameBinder i j
-    pure ⟨by cases ht; cases hi; rfl⟩
+    pure ⟨congr (congrArg Local.mk ht) hi⟩
 def sameLocals : (a b : List Local) → Option (PLift (a = b))
   | [], [] => some ⟨rfl⟩
   | a :: as, b :: bs => do
     let ⟨ha⟩ ← sameLocal a b
     let ⟨ht⟩ ← sameLocals as bs
-    pure ⟨by cases ha; cases ht; rfl⟩
+    pure ⟨congr (congrArg List.cons ha) ht⟩
   | _, _ => none
 def sameTask : (a b : Task) → Option (PLift (a = b))
   | ⟨ps, ls, active, e⟩, ⟨qs, ms, running, f⟩ => do
@@ -557,7 +557,7 @@ def sameTask : (a b : Task) → Option (PLift (a = b))
       if ha : active = running then
         let ⟨hl⟩ ← sameLocals ls ms
         let ⟨he⟩ ← sameExpr e f
-        pure ⟨by cases hp; cases hl; cases ha; cases he; rfl⟩
+        pure ⟨congr (congr (congr (congrArg Task.mk hp) hl) ha) he⟩
       else none
     else none
 structure CacheEntry (env : Environment) where
