@@ -59,8 +59,9 @@ In `Examples/Benchmark/Governance/Multisig.lean`, the namespace exports
 of type `⊢ spec!{ entrypoint }`, and the unproved `submit_obligation :=
 spec!{ submit }`, `confirm_obligation := spec!{ confirm }`. The latter two remain
 UNKNOWN. These `spec!` exports are conditional box obligations with their
-range/location/memory/invariant/precondition and snapshot/payment setup
-(`Calculus/SurfaceSpec.lean`), not unconditional successful completion.
+range/layout/msg.value/invariant/requires premises and snapshot/payment setup
+(`Calculus/SurfaceSpec.lean`), not unconditional successful completion. Constructor obligations instead start
+from empty storage and assume neither layout nor invariant.
 Submission must initialize mappings at the old count for both owners;
 confirmation must retain the old/new Boolean flag, owner disjunction, aliases
 and old count. Execution proves the model's old/new executed flag and threshold,
@@ -77,11 +78,11 @@ supply original error/event observations or justify removing recipient guards.
 | Complete original family | Observation obligations still requiring a connection |
 | --- | --- |
 | MultiSigWallet | Arbitrary owner array and membership, transaction struct array and stored bytes, target/value/data association, confirmation/revocation and execution ordering, low-level success/failure and rollback (returndata is ignored; failure requires `tx failed`), receive/Deposit balance observations, getters and every original event. ExecuteTransaction follows the success check. The two-owner empty-calldata model is a control only. |
-| TimelockController | Complete inherited role checks and role administration, operation hashing (including calldata), single/batch target-value-payload correspondence, salt/predecessor/delay/readiness/done state, callback/reentry ordering, call failure/rollback, return/error bytes and all scheduling/execution/cancellation/role/delay events. Preserve per-index CallExecuted, post-call readiness recheck, self-only updateDelay and receiver/interface selectors. Explicit model IDs and owner-only transfers do not substitute. |
+| TimelockController | Complete inherited role checks and role administration, operation hashing (including calldata), single/batch target-value-payload correspondence, salt/predecessor/delay/readiness/done state, callback/reentry ordering, call failure/rollback, return/error bytes and all scheduling/execution/cancellation/role/delay events. Preserve per-index CallExecuted, post-call readiness recheck, self-only updateDelay and receiver/interface selectors. Low-level returndata is discarded; failure requires `TimelockController: underlying transaction reverted`. Explicit model IDs and owner-only transfers do not substitute. |
 | delegatedBallot | Delegation chains, cycle/self checks, delegated weights and already-voted branches, proposal-name storage, winning proposal/winner-name returns, authorization and revert observations; direct-voting model proofs do not discharge delegation. |
 | SimpleAuction (EnglishAuction model) | Original time/ended guards and custom-error selectors/arguments, old-bidder credit accumulation, withdrawal false/restoration and true/payment results, beneficiary transfer failure with rollback of ended, HighestBidIncreased/AuctionEnded logs and their ordering (AuctionEnded precedes transfer and must roll back on failure). Retain AuctionAlreadyEnded(), BidNotHighEnough(highestBid), AuctionNotYetEnded(), AuctionEndAlreadyCalled(). Model require branches and omitted events are not observational equivalence. |
 | DutchAuction | Original NFT ownership/approval/transfer interaction, price/refund and terminal effects; the existing selfdestruct exclusion is retained pending explicit approval. A substituted sold/winner state is not full-original credit. |
-| Ownable, Pausable, Ownable2Step, AccessControl, GovernorCounting | Complete inherited OpenZeppelin import closures, context/caller association, internal and generated APIs, errors, events and transitions, role/interface and Governor dependencies. Flattened fixtures and substituted context are insufficient. |
+| Ownable, Pausable, Ownable2Step, AccessControl, GovernorCounting | Complete inherited OpenZeppelin import closures, context/caller association, internal and generated APIs, errors, events and transitions, role/interface and Governor dependencies. Governor._execute passes returndata to Address.verifyCallResult (including revert bubbling), unlike multisig/timelock low-level data discard; preserve proposal execution state and log rollback. Flattened fixtures and substituted context are insufficient. |
 
 Every row retains the complete pinned original, metadata, import closure and
 all original specifications; no unlisted member is excluded. Proposed joins
