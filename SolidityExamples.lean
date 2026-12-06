@@ -318,6 +318,7 @@ import Solidity.Examples.ElabTotal.HoistHashConditional
 import Solidity.Examples.ElabTotal.HoistPowerCongruence
 import Solidity.Examples.ElabTotal.HoistSliceCopyCongruence
 import Solidity.Examples.ElabTotal.HoistSliceIndexCongruence
+import Solidity.Examples.ElabTotal.HoistStructConditional
 import Solidity.Examples.ElabTotal.HoistViewCongruence
 import Solidity.Examples.ElabTotal.HoistWriteCongruence
 import Solidity.Examples.ElabTotal.KernelAssembly
@@ -484,6 +485,7 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagPipelineReceipt
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagStaticErasure
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
 import Solidity.Examples.Lowering.Total.ExecutionObservation.LegacySplice
+import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveReceipt
 import Solidity.Examples.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
@@ -495,6 +497,7 @@ import Solidity.Examples.Lowering.Total.FunctionTypeParserLaws
 import Solidity.Examples.Lowering.Total.FunctionTypeRefs
 import Solidity.Examples.Lowering.Total.FunctionTypeRoundTrip
 import Solidity.Examples.Lowering.Total.IntrinsicExhaustionSites
+import Solidity.Examples.Lowering.Total.LexicalScope
 import Solidity.Examples.Lowering.Total.LoopExhaustionReference
 import Solidity.Examples.Lowering.Total.MetadataRepresentation
 import Solidity.Examples.Lowering.Total.ObservationRefinement
@@ -642,6 +645,8 @@ import Solidity.Examples.Source.AssumptionV2EventApproximation
 import Solidity.Examples.Source.AssumptionV2EventCallbacks
 import Solidity.Examples.Source.AssumptionV2EventControl
 import Solidity.Examples.Source.AssumptionV2EventExpressions
+import Solidity.Examples.Source.AssumptionV2EventFamily
+import Solidity.Examples.Source.AssumptionV2EventHorizon
 import Solidity.Examples.Source.AssumptionV2EventRuntime
 import Solidity.Examples.Source.DispatchTraversal
 import Solidity.Examples.Source.DispatchTraversal.CalldataSpecial
