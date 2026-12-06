@@ -220,4 +220,106 @@ theorem capture_scalar_head_retained (C : Contract) [FreshNames]
     exact .cons _ (retainedBinding_scalar_head C x k.prim k.bits rows locals binding)
       (.cons x binding prior)
 
+/-- Identical conditional branches rebuild selected scalar markers over an empty
+base shape; unrelated retained rows are not copied from the named local. -/
+theorem scalar_conditional_head_shape (C : Contract) [FreshNames]
+    (x : String) (p : PrimTy) (bits : Nat) (rows : List (String × Nat))
+    (locals : ECtx) (condition : RawExpr) :
+    scalarShape C ((x, .val p bits rows) :: locals)
+      (.ternary condition (.name x) (.name x)) =
+      (let fs := match fnRow? rows "" with
+        | some sig => [("#" ++ sig, 0)]
+        | none => []
+       let bs := match Semantics.lookupBy "#bytes" rows with
+        | some n => ("#bytes", n) :: fs
+        | none => fs
+       let ads := match Semantics.lookupBy "#address" rows with
+        | some n => ("#address", n) :: bs
+        | none => bs
+       match Semantics.lookupBy "#enum" rows with
+        | some n => ("#enum", n) :: ads
+        | none => ads) := by
+  simp only [scalarShape, widthPath?, exprShape, placeShape, rawFnTyOfExpr?_ternary,
+    fnTyOfExpr_ternary, rawFnTyOfExpr?_name, fnTyOfExpr_name, fnTyOf?, localFn?,
+    bytesOf?_ternary, bytesOf?_name, localBytes?, markOf?, localMark?,
+    Semantics.lookupBy, ↓reduceIte, LocalTy.shape]
+  cases hf : fnRow? rows "" <;>
+    cases hb : Semantics.lookupBy "#bytes" rows <;>
+    cases ha : Semantics.lookupBy "#address" rows <;>
+    cases he : Semantics.lookupBy "#enum" rows <;>
+    simp [hf, hb, ha, he, Id.run, pure, Bind.bind, guard, joinBytes]
+
+/-- Actual conditional metadata preserves the selected kind/function queries,
+while string/hash markers are absent. This is not equality of all row consumers. -/
+theorem scalar_conditional_head_observation (C : Contract) [FreshNames]
+    (x : String) (p : PrimTy) (bits : Nat) (rows : List (String × Nat))
+    (locals : ECtx) (condition : RawExpr) :
+    rowObservation (("", bits) :: scalarShape C ((x, .val p bits rows) :: locals)
+      (.ternary condition (.name x) (.name x))) "" =
+      (bits, [Semantics.lookupBy "#address" rows, Semantics.lookupBy "#bytes" rows,
+        Semantics.lookupBy "#enum" rows, none, none], fnRow? rows "") := by
+  have sw (n : Nat) (rs : List (String × Nat)) :
+      fnRow? (("", n) :: rs) "" = fnRow? rs "" :=
+    FunctionTypeRoundTrip.fnRow?_skip "" n rs rfl
+  have sb (n : Nat) (rs : List (String × Nat)) :
+      fnRow? (("#bytes", n) :: rs) "" = fnRow? rs "" :=
+    FunctionTypeRoundTrip.fnRow?_skip "" n rs rfl
+  have sa (n : Nat) (rs : List (String × Nat)) :
+      fnRow? (("#address", n) :: rs) "" = fnRow? rs "" :=
+    FunctionTypeRoundTrip.fnRow?_skip "" n rs rfl
+  have se (n : Nat) (rs : List (String × Nat)) :
+      fnRow? (("#enum", n) :: rs) "" = fnRow? rs "" :=
+    FunctionTypeRoundTrip.fnRow?_skip "" n rs rfl
+  rw [scalar_conditional_head_shape]
+  cases hf : fnRow? rows "" with
+  | none =>
+    cases hb : Semantics.lookupBy "#bytes" rows <;>
+      cases ha : Semantics.lookupBy "#address" rows <;>
+      cases he : Semantics.lookupBy "#enum" rows <;>
+      simp [rowObservation, Semantics.lookupBy, sw, sb, sa, se, show fnRow? [] "" = none from rfl]
+  | some sig =>
+    have fm : fnRow? [("#" ++ sig, 0)] "" = some sig := by
+      simpa using FunctionTypeRoundTrip.fnRow?_marker "" (fnRow_root_valid hf) 0 []
+    obtain ⟨tail, rfl⟩ := fnRow_root_prefix hf
+    cases hb : Semantics.lookupBy "#bytes" rows <;>
+      cases ha : Semantics.lookupBy "#address" rows <;>
+      cases he : Semantics.lookupBy "#enum" rows <;>
+      simp [rowObservation, Semantics.lookupBy, sw, sb, sa, se,
+        String.ext_iff] <;> exact fm
+
+/-- Canonical primitive atom rows have neither dynamic-string nor hash markers.
+Arbitrary retained scalar bindings may still contain such extra rows. -/
+theorem AtomModel.scalar_marker_absence {el : Source.Elem} {p : PrimTy}
+    {rows : List (String × Nat)} (shape : AtomModel el (.prim p) rows) :
+    Semantics.lookupBy "#string" rows = none ∧ Semantics.lookupBy "#hash" rows = none := by
+  cases shape with
+  | boolean => exact ⟨rfl, rfl⟩
+  | integer signed bits valid =>
+    by_cases h : bits = 256 <;> simp [h, Semantics.lookupBy]
+  | address => exact ⟨rfl, rfl⟩
+  | payable => exact ⟨rfl, rfl⟩
+  | fixedBytes n valid =>
+    by_cases h : n < 32 <;> simp [h, Semantics.lookupBy]
+
+/-- The actual width query joins the two identical local widths. -/
+theorem scalar_conditional_head_width (C : Contract) [FreshNames]
+    (x : String) (p : PrimTy) (bits : Nat) (rows : List (String × Nat))
+    (locals : ECtx) (condition : RawExpr) :
+    widthIn C ((x, .val p bits rows) :: locals)
+      (.ternary condition (.name x) (.name x)) = bits := by
+  have hx : Semantics.lookupBy x ((x, LocalTy.val p bits rows) :: locals) =
+      some (.val p bits rows) := by simp [Semantics.lookupBy]
+  have hi : intTyOf C ((x, .val p bits rows) :: locals) (.name x) = some (p, bits) := by
+    change (match Semantics.lookupBy x ((x, .val p bits rows) :: locals) with
+      | some (.val p n _) => some (p, n)
+      | some _ => some (.uint, 256)
+      | none => match C.rootType x with
+        | some (.prim p) => some (p, (Semantics.lookupBy x C.widths).getD 256)
+        | _ => some (.uint, 256)) = _
+    rw [hx]
+  change ((joinIT (intTyOf C ((x, .val p bits rows) :: locals) (.name x))
+    (intTyOf C ((x, .val p bits rows) :: locals) (.name x))).map (·.2)).getD 256 = bits
+  rw [hi]
+  exact Nat.max_self bits
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

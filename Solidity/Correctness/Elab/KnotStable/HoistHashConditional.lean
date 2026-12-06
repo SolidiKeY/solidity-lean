@@ -2,6 +2,7 @@ import Solidity.Correctness.Elab.HashCongruence
 import Solidity.Correctness.Elab.CallBodyCut
 import Solidity.Correctness.Elab.Total
 import Solidity.Correctness.Elab.HoistArithmeticCongruence
+import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
 
 /-! Conditional cut agreement for the hash pipeline. These helpers do not
 assert whole-entry stability or choose a concrete rank. -/
@@ -242,15 +243,26 @@ private theorem hashIndex_run (rc : ElabRec C) (base index : RawExpr) :
         let (Q, index) ← rc.hoist index
         pure (P ++ Pc ++ Q, .index base' index)
       else pure (P, .index base index)) := by
-  have hfold : (liftM (RawExpr.index base index).foldConst : ElabM RawExpr) =
-      pure (.index base index) := rfl
-  unfold hoistWith
-  extract_lets
-  rw [hfold]
-  simp -zeta only [pure_bind]
-  dsimp +zetaDelta only
+  change (do
+    let (P, e) ← rc.hoist base
+    if index.hasIncDec then
+      let ec ← ctx
+      let rebinds := index.any fun
+        | .assign target _ => storageMappingAlias? C ec target
+        | _ => false
+      let (Pc, e) ← if storageMappingAlias? C ec e && rebinds then forceArg C e
+        else captureExpr C e
+      let (Q, k) ← rc.hoist index
+      pure (P ++ Pc ++ Q, .index e k)
+    else if powerDataNeeded C (← read) (← ctx) index then
+      let (Pc, e) ← captureExpr C e
+      let (Q, k) ← rc.hoist index
+      pure (P ++ Pc ++ Q, .index e k)
+    else if index.hasIdxLen || index.hasCast || hasNarrow C (← ctx) index then
+      let (Q, k) ← rc.hoist index
+      pure (P ++ Q, .index e k)
+    else pure (P, .index e index) : ElabM (SProg C × RawExpr)) = _
   simp only [hashIndexPrefix, bind_assoc, pure_bind, hashBind_ite, ↓reduceIte, List.append_nil]
-  rfl
 
 /-- Exact operational equation used by the index cut proof and its controls. -/
 theorem hashIndexCalls_run
@@ -347,6 +359,17 @@ private theorem runHashNamedPlan
   simp only [hashNamedPlan, runHashPlan, hashNamedInput]
   (repeat' split) <;> simp_all only [pure_bind, bind_assoc,
     ElabHoist.namedStructural_call] <;> rfl
+
+/-- Exact production hoist agreement, with decreases only at sites reached in
+its full run. Structural and named closure are proved, not assumed stable. -/
+theorem hashHoist_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
+    (k : DecodeKnot C) (e : RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (h_reached_decrease : ∀ site,
+      DecodeReached k (fun K => (callBodyRec C K).hoist e) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) level) :
+    (callBodyRec C (ElabV2.cut μ level k)).hoist e sc st memo =
+      (callBodyRec C k).hoist e sc st memo := by
+  exact (decodeActualHoist_cut_run C μ level k e sc st memo h_reached_decrease).symm
 
 /-- The named structural arm requests only the reordered call, after all
 three guards pass. Its refusals need no decrease and retain the exact run. -/
@@ -445,6 +468,71 @@ abbrev hashWithKnot (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
     (f : String) (args : List RawExpr) : ElabM (SProg C × RawExpr) :=
   hoistHashWith C (callBodyRec C k).hoist (callBodyRec C k).abiMemBytes
     (callBodyRec C k).elabStmtsP f args
+
+/-- Unary hashes use the actual structural trace, subsequent bytes capture,
+and fresh result declaration. Refusals retain the complete run result. -/
+theorem hashUnary_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
+    (k : DecodeKnot C) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (f : String) (a : RawExpr) (hf : f ≠ "ecrecover")
+    (h_hoist_decrease : ∀ site,
+      DecodeReached k (fun K => (callBodyRec C K).hoist a) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) level)
+    (h_bytes_decrease : ∀ out stH memoH,
+      (callBodyRec C k).hoist a sc st memo = .ok ((out, stH), memoH) →
+      hashBytesNeedsCapture C out.2 stH →
+      WellFoundedRelation.rel (μ (.stmt (.declMemory (.named "bytes")
+        (toString (Var.fresh "mv" stH.2)) (some out.2))) sc) level)
+    (h_result_decrease : ∀ out stH memoH,
+      (callBodyRec C k).hoist a sc st memo = .ok ((out, stH), memoH) →
+      ∀ bytes stB memoB,
+      abiMemBytesWith C (fun s => k (.stmt s)) out.2 sc stH memoH =
+        .ok ((bytes, stB), memoB) →
+      WellFoundedRelation.rel (μ (.stmt (.decl
+        (.named (if f == "ripemd160" then "bytes20" else "bytes32"))
+        (toString (Var.fresh "se" stB.2))
+        (some (.field (.name bytes.2) (hashMember ((HashKind.ofName? f).getD .keccak)))))) sc) level) :
+    hashWithKnot C (ElabV2.cut μ level k) f [a] sc st memo =
+      hashWithKnot C k f [a] sc st memo := by
+  unfold hashWithKnot
+  have he : (f == "ecrecover") = false := by simpa only [beq_eq_false_iff_ne] using hf
+  simp only [hoistHashWith, he, Bool.false_eq_true, ↓reduceIte, pure_bind]
+  let pipeline (j : DecodeKnot C) :
+      Except String (((SProg C × RawExpr) × (ECtx × Nat)) × CallMemo) := (do
+    let ((out, stH), memoH) ← (callBodyRec C j).hoist a sc st memo
+    let ((bytes, stB), memoB) ← abiMemBytesWith C (fun s => j (.stmt s)) out.2 sc stH memoH
+    let ((R, stR), memoR) ← elabStmtsPWith C (fun s => j (.stmt s))
+      [.decl (.named (if f == "ripemd160" then "bytes20" else "bytes32"))
+        (toString (Var.fresh "se" stB.2))
+        (some (.field (.name bytes.2) (hashMember ((HashKind.ofName? f).getD .keccak))))]
+      sc (stB.1, stB.2 + 1) memoB
+    pure (((out.1 ++ bytes.1 ++ R, .name (toString (Var.fresh "se" stB.2))), stR), memoR))
+  change pipeline (ElabV2.cut μ level k) = pipeline k
+  dsimp only [pipeline]
+  rw [hashHoist_cut_run C μ level k a sc st memo h_hoist_decrease]
+  cases hh : (callBodyRec C k).hoist a sc st memo with
+  | error err => rfl
+  | ok v =>
+    rcases v with ⟨⟨out, stH⟩, memoH⟩
+    simp only [bind, Except.bind]
+    rw [hashBytes_cut_run C μ level k sc stH memoH out.2
+      (h_bytes_decrease out stH memoH hh)]
+    cases hb : abiMemBytesWith C (fun s => k (.stmt s)) out.2 sc stH memoH with
+    | error err => rfl
+    | ok v =>
+      rcases v with ⟨⟨bytes, stB⟩, memoB⟩
+      dsimp only
+      have hs := elabStmtsPWith_agree C
+        (fun s => ElabV2.cut μ level k (.stmt s)) (fun s => k (.stmt s)) sc
+        [.decl (.named (if f == "ripemd160" then "bytes20" else "bytes32"))
+          (toString (Var.fresh "se" stB.2))
+          (some (.field (.name bytes.2) (hashMember ((HashKind.ofName? f).getD .keccak))))]
+        (fun s hm st' memo' => by
+          simp only [List.mem_singleton] at hm
+          subst s
+          simp only [ElabV2.cut, if_pos (h_result_decrease out stH memoH hh
+            bytes stB memoB hb)]
+          rfl)
+      rw [hs (stB.1, stB.2 + 1) memoB]
 
 /-- Four-argument ecrecover: only the transformed ABI request, the reached
 byte capture and the reached result declaration must decrease. Each later
