@@ -1,5 +1,8 @@
 import Solidity.Correctness.Lowering.Sim.CoverageV3.Loop
 
+/-! Checks actual production, acceptance, caller placement and the fixed-diagram
+overflow-scope obstruction, with axiom reports for its proofs. -/
+
 namespace Solidity.Examples.Lowering.Sim.CoverageV3.Loop
 
 open Solidity.Goals.Shrink.Lowering

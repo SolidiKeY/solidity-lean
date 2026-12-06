@@ -200,6 +200,8 @@ correctness.
 | `Solidity/Examples/Lowering/Sim/CoverageControl.lean` | Concrete helper applications under explicit kernel totality, plus actual recursive-producer execution assertions with nonempty branches/body, preserved counters and seeded memo. Executable checks do not discharge kernel totality or coverage. |
 | `Solidity/Correctness/Lowering/Sim/Coverage/ThreadedV2.lean` | Additive caller-context threading contract, v1 projection and association bridge for `loweringBySimulation`. |
 | `Solidity/Examples/Lowering/Sim/Coverage/ThreadedV2.lean` | Existing standalone-loop vocabulary exercises the bridge with explicit threading and placement receipts. |
+| `Correctness/Lowering/Sim/CoverageV3/Loop.lean` | Standalone loop coverage obstruction The exact `Solidity.Goals.loweringBySimulationV3` coverage boundary admits an empty checked production with an explicit overflow policy. |
+| `Examples/Lowering/Sim/CoverageV3/Loop.lean` | Checks actual production, acceptance, caller placement and the fixed-diagram overflow-scope obstruction, with axiom reports for its proofs. |
 | `Correctness/Lowering/Sim/Coverage/Obstruction.lean` | Exact accepted empty production run under `elabKernelTotal` refuting frozen v1 diagram coverage: placement may use an unrelated context. |
 | `Correctness/Lowering/Sim/Coverage/ProductionV2.lean` | Additive caller-placed production and coverage vocabulary, preserving v1 receipts and unchanged acceptance. |
 | `Correctness/Lowering/Sim/Coverage/SpellingObstruction.lean` | Exact accepted, caller-placed empty run in an unchecked scope refuting coverage with the frozen spelling relation. |
