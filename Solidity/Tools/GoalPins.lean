@@ -655,7 +655,6 @@ def recompute (env : Environment) (fuel : Nat) (name : Lean.Name) : Except Error
   let certified := ((deriveMemo env fuel task).run {}).1
   let body ← certified.val
   pure (.node label [body])
-
 /-! Exact closed-input certificates let inference results be reused across active paths.
 The separate tree cache still checks the entire task and fuel. -/
 private def inferClosed (env : Environment) (e : Expr) : Except Error Expr :=
@@ -663,15 +662,15 @@ private def inferClosed (env : Environment) (e : Expr) : Except Error Expr :=
   | .ok ty => .ok ty
   | .error err => .error (kernelFailure .illTyped err)
 private structure InferEntry (env : Environment) where
-  key : Expr
+  key : List Local × Expr
   result : Except Error Expr
-  proof : inferClosed env key = result
+  proof : inferClosed env (close key.1 key.2) = result
 private abbrev InferCache (env : Environment) := Std.HashMap UInt64 (List (InferEntry env))
 private def findInference (env : Environment) (key : Expr) :
     List (InferEntry env) → Option { r : Except Error Expr // inferClosed env key = r }
   | [] => none
   | entry :: rest =>
-    match sameExpr key entry.key with
+    match sameExpr key (close entry.key.1 entry.key.2) with
     | none => findInference env key rest
     | some ⟨h⟩ => some ⟨entry.result, by cases h; exact entry.proof⟩
 private def inferenceOracle (env : Environment) (cache : InferCache env) (task : Task) :
@@ -688,9 +687,10 @@ private def rememberInference (env : Environment) (task : Task) :
     StateM (QueryState env) Unit := do
   let state ← get
   if state.typeCount ≥ 65536 ∨ (!task.locals.isEmpty && (let e := erase task.expression; e.isBVar || e.isSort || e.isLit)) then return
-  let key := close task.locals (erase task.expression)
+  let input := (task.locals, erase task.expression)
+  let key := close input.1 input.2
   if (findInference env key (state.types.getD (hash key) [])).isSome then return
-  let entry : InferEntry env := ⟨key, inferClosed env key, rfl⟩
+  let entry : InferEntry env := ⟨input, inferClosed env key, rfl⟩
   modify fun state => ⟨state.trees, state.types.insert (hash key) (entry :: state.types.getD (hash key) []), state.typeCount + 1⟩
 private def foldedWithLabel
     (mkLabel : Nat → List Lean.Name → List Nat → List Solidity.Goals.GoalPinSpec.Canonical → Except Error Label)
