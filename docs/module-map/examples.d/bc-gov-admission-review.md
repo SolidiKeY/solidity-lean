@@ -23,7 +23,7 @@ single certified source-to-model pipeline.
 | `Source/ExpressionTyping.lean`, `Typed.extCall`, `Typed.extCallValue`, `extOverloads`, `Decl.fnSig` | Contract receiver, typed arguments, exactly one public/external overload and a signature yield `STy.ret rs`. The value variant additionally requires implicit uint256 value and payable mutability, with exactly the single named value option. This is typing, not foreign callee-closure certification. |
 | `Syntax/Grammar.lean`, `expandStmt`; `Syntax/Raw.lean`, `RawStmt.send (T : Option RawTy) (x r a : RawExpr) (full : Bool)` | The special `(ok,) = r.call{value:a}("")` and Boolean-declaration forms produce send with full=true. Nonempty literal calldata is explicitly refused. The node has no payload field; bare discarded send is not read. |
 | `Syntax/Scoped.lean`, `Stmt.transfer (r a : Val C Γ .uint) : Stmt C Γ Γ`, `Stmt.send (pv : Idx Γ (.val .bool)) (r a : Val C Γ .uint) (full : Bool) : Stmt C Γ Γ` | Intrinsic payment operands are uint values, distinct from Source payable-address typing. `Syntax/Elab/Arms.lean` checks operands and the Boolean send destination. |
-| `Syntax/Elab/Stmt.lean`, `callValueWith`, `elabValueCallWith` | External member dispatch looks up the function in active `C.funs` and requires primitive returns; missing function refuses. Empty-calldata self-receive specialization creates a receive call with no arguments, otherwise full-gas send. Neither path establishes arbitrary original payload or foreign API association. |
+| `Syntax/Elab/Stmt.lean`, `callValueWith`, `elabValueCallWith` | External member dispatch looks up the function in active `C.funs` and requires primitive returns; missing function refuses. Empty-calldata self-receive specialization creates a receive call with no arguments, otherwise send with full=true (a model flag, not a physical-gas theorem). Neither path establishes arbitrary original payload or foreign API association. |
 
 `Syntax/Scoped.lean` already defines `ExtCall (C : Contract) (Γ : Ctx)` with
 `addr : Simple C Γ .uint`, `fn : Name`, `args : List (ExtArg C Γ)`,
@@ -34,13 +34,43 @@ Raw/scoped require, assert, revert and revert-data paths are not selfdestruct.
 `Stmt.assumeFalse` is explicitly non-source assumed-away execution and cannot
 replace original termination.
 
+`Source/ExpressionTyping.lean`, `Builtin.callTy` accepts require/assert of
+one Boolean, require of Boolean plus stringy reason, and revert of zero
+arguments or one stringy reason, returning `Option.some (.tuple [])`;
+other shapes fall through to none. In `Syntax/Raw.lean`, `RawStmt.require`
+and `RawStmt.assert` take `RawExpr`, `revert` has no argument and
+`ret (e : Option RawExpr)` is lowered away during function inlining.
+In `Syntax/Scoped.lean`, `Stmt.require`/`assert` take `Val C Γ .bool`
+and return `Stmt C Γ Γ`; `revert` has that result without an operand,
+while `revertData (d : List (RevPart C Γ))` carries encoded data.
+`Syntax/Elab/Arms.lean`'s assertion, literal-message and custom-error branches retain
+encoded panic/error data conditionally on selfFrame/retainFailureData;
+outside that context they can reduce to plain failure. The separate revertReason
+and revertRaw paths retain memory/literal byte data; this is not a blanket
+claim that every reason is erased. Existing data-bearing
+constructors therefore do not establish original error-observation preservation.
+`Semantics/Run.lean` defines `TRes α := Except THalt α`, with THalt cases
+revert, panic, diverge, exhausted and revertWith bytes. `THalt.data` returns
+bytes only for revertWith. Exhaustion, divergence, revert and successful
+return must not be relabelled as successful selfdestruct termination.
+
+`Semantics/Run.lean` also defines `TRun.transfer (r a : Val C Γ .uint) :
+TStep C Γ Γ` and `TRun.send (pv : Idx Γ (.val .bool)) (r a : Val C Γ .uint) :
+TStep C Γ Γ`. Both evaluate receiver then amount. `State.canPay` checks
+funding and the send-key entry of the transaction's external response table;
+transfer refusal reverts, while `sendT` leaves balance/net unchanged and
+sets the Boolean false. `ExtCall.keyT` constructs a typed receiver/name/argument
+key, not original calldata bytes. These executable model definitions do not
+prove physical gas, external-world response adequacy or original callback behavior.
+
 #### Unapproved producer requirements
 
-The prior-art lowering audit requires association with the actual successful
+The audit `docs/audits/prior-art-lowering.md` (actual-output association/F3) requires association with the actual successful
 producer output, including state/freshness and failure, rather than a selected
-intrinsic program. The frontend-interface audit separates declaration-table
-checks from authentic compiler execution and complete source resolution. The
-semantic-fidelity machine audit retains gas/depth, real callee reachability,
+intrinsic program. The audit `docs/audits/frontend-interfaces.md` (CallChecks and Faithful) separates declaration-table
+checks from authentic compiler execution and complete source resolution. The audit
+`docs/audits/semantic-fidelity-tools/sf3-machine-semantics.md` (Calls and
+Terminal snapshots/journals) retains gas/depth, real callee reachability,
 payment rollback and terminal-observation adequacy as external obligations.
 These audits supply review criteria, not laws for these governance originals.
 
@@ -52,6 +82,27 @@ original termination/continuation observations. Their inputs, observations,
 quantifiers and forward/backward PassCorrect obligations require owner review.
 No signature, premise, semantic choice or exclusion is selected or frozen here.
 Missing historical artifacts are **UNVERIFIABLE**, never reconstructed.
+
+Required signature questions for the parent/owners (both unapproved, no
+recommendation or current-lane implementation authorization):
+
+- **GOV-SIG-1** [Source/Infer Typed.extCall; Syntax/Elab/Stmt callValueWith;
+  H16/H22]: Which next-step review route establishes actual foreign-callee,
+  import-closure and arbitrary-payload association while preserving frozen
+  ExtCall and every original verdict UNKNOWN? **A:** commission owners to
+  propose an association law over existing producers, with no implementation
+  or semantic approval. **B:** defer that signature proposal and keep
+  complete-original admission blocked.
+- **GOV-SIG-2** [Syntax/Elab/Arms failure-data context; Semantics/Run THalt;
+  DutchAuction exclusion]: Which next-step review route establishes transfer
+  failure/rollback/callback and termination observations for complete originals?
+  **A:** commission the separately owned observation/theorem packets to propose
+  exact law inputs, outputs and forward/backward obligations, preserving the
+  selfdestruct exclusion and all original verdicts UNKNOWN. **B:** defer those
+  signature proposals and retain the original-observation gap.
+
+Neither option selects semantics, approves an exclusion/premise, or changes
+this lane's scope. These dependencies do not transfer the parent's ownership.
 
 | Module | Its examples |
 |---|---|
