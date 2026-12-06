@@ -3,8 +3,10 @@ import Solidity.Correctness.Elab.StmtClosureCongruence
 import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.StmtCongruence
 import Solidity.Correctness.Elab.AbiDecodeCongruence
-/-! Branch lemmas for statement cut transport, without stability or concrete ranks.
-Only block, unchecked, checked and literal-target entries are tied to `knotF` so far. -/
+import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
+/-! Statement cut transport from actual reached callbacks, without stability or concrete ranks.
+The general H7210 theorem is intermediate: trace existence for preparation and final
+execution remains the separate statement-trace-existence obligation. -/
 namespace Solidity.ElabAgree.StmtConditional
 open Semantics ElabV2
 variable (C : Contract) [FreshNames]
@@ -323,4 +325,169 @@ theorem loopExpr_restores (k : Knot Call (Call.Res C)) (Γ : NCtx) (p : PrimTy)
     pure, Pure.pure, StateT.pure, Except.pure, ReaderT.pure]
   rw [hoisted]
   rfl
+namespace TraceLets
+open Lean Meta Elab Tactic
+private def traceParts? (t : Expr) : Option (Array Expr) := do
+  guard (t.isAppOfArity ``Exists 2)
+  let p := t.getAppArgs[1]!
+  guard p.isLambda
+  let b := p.bindingBody!
+  guard (b.isAppOfArity ``DecodeTrace 8)
+  return b.getAppArgs
+private def inferTraceGoal (C k F sc st memo : Expr) : MetaM Expr := do
+  withLocalDeclD `sites (mkApp (mkConst ``List [.zero]) (mkConst ``DecodeSite)) fun sites => do
+    let body ← mkAppM ``DecodeTrace #[C, k, F, sc, st, memo, sites]
+    mkAppM ``Exists #[← mkLambdaFVars #[sites] body]
+private def traceGoal (C k β F sc st memo : Expr) : Expr :=
+  let sitesTy := mkApp (mkConst ``List [.zero]) (mkConst ``DecodeSite)
+  let body := mkAppN (mkConst ``DecodeTrace) #[C, k, β, F, sc, st, memo, .bvar 0]
+  mkApp2 (mkConst ``Exists [.succ .zero]) sitesTy (.lam `sites sitesTy body .default)
+/-- Constant stages are recognized syntactically, avoiding speculative normalization. -/
+elab "trace_constant" : tactic => do
+  let g ← getMainGoal
+  g.withContext do
+    let some a := traceParts? (← g.getType) | throwError "not a trace goal"
+    let .lam _ _ body _ := a[3]!.consumeMData | throwError "not a producer lambda"
+    if body.hasLooseBVars then throwError "producer depends on knot"
+    evalTactic (← `(tactic| exact ⟨[], .constant _ _ _ _⟩))
+/-- Try callback facts only at a record projection, never at an entire suffix. -/
+elab "trace_field " hs:ident+ : tactic => do
+  let g ← getMainGoal
+  g.withContext do
+    let some a := traceParts? (← g.getType) | throwError "not a trace goal"
+    let .lam _ _ body _ := a[3]!.consumeMData | throwError "not a producer lambda"
+    let head := body.consumeMData.getAppFn
+    unless head.isProj || head.isConst && head.constName!.toString.startsWith "Solidity.ElabRec." do
+      throwError "not a record callback"
+    for h in hs do
+      let saved ← saveState
+      try evalTactic (← `(tactic| exact $h _ _ _ _)); return
+      catch _ => saved.restore
+    throwError "no callback trace"
+/-- Invoke compositional rules only at their visible production constructor. -/
+elab "trace_step" : tactic => do
+  let g ← getMainGoal
+  g.withContext do
+    let some a := traceParts? (← g.getType) | throwError "not a trace goal"
+    let .lam _ _ body _ := a[3]!.consumeMData | throwError "not a producer lambda"
+    let head := body.consumeMData.getAppFn
+    if head.isConstOf ``Bind.bind then evalTactic (← `(tactic| apply DecodeTrace.bind_exists))
+    else if head.isConstOf ``ite then evalTactic (← `(tactic| apply decodeIf_trace))
+    else throwError "not a bind or guard"
+/-- Retain knot-dependent continuations instead of duplicating them at each guard. -/
+elab "trace_let" : tactic => liftMetaTactic fun g => g.withContext do
+  let some a := traceParts? (← g.getType) | throwError "not a trace goal"
+  let F := a[3]!.consumeMData
+  let .lam kn kt body bi := F | throwError "producer is not a lambda"
+  let .letE n ty value rest _ := body.consumeMData | throwError "no outer producer let"
+  let value := value.consumeMData
+  let rebuild (b : Expr) := Expr.lam kn kt b bi
+  if !value.hasLooseBVars then
+    let (x, g') ← (← g.define n ty value).intro1
+    let target ← g'.withContext do
+      pure <| traceGoal a[0]! a[1]! a[2]! (rebuild (rest.instantiate1 (mkFVar x))) a[4]! a[5]! a[6]!
+    return [← g'.replaceTargetDefEq target]
+  if !value.isLambda || ty.hasLooseBVars then
+    let target := traceGoal a[0]! a[1]! a[2]! (rebuild (rest.instantiate1 value)) a[4]! a[5]! a[6]!
+    return [← g.replaceTargetDefEq target]
+  let lifted := rebuild value
+  let (jp, g') ← (← g.define n (← mkArrow kt ty) lifted).intro1
+  g'.withContext do
+    let side ← forallBoundedTelescope ty (some value.getNumHeadLambdas) fun args _ => do
+      withLocalDeclD `state (← inferType a[5]!) fun state => do
+        withLocalDeclD `store (← inferType a[6]!) fun store => do
+          let producer ← withLocalDeclD kn kt fun K =>
+            mkLambdaFVars #[K] (mkAppN (mkApp (mkFVar jp) K) args)
+          mkForallFVars (args ++ #[state, store])
+            (← inferTraceGoal a[0]! a[1]! producer a[4]! state store)
+    let proof ← mkFreshExprSyntheticOpaqueMVar side
+    let (_, main) ← (← g'.assert `traceContinuation side proof).intro1
+    let target ← main.withContext do
+      pure <| traceGoal a[0]! a[1]! a[2]! (rebuild (rest.instantiate1 (mkApp (mkFVar jp) (.bvar 0))))
+        a[4]! a[5]! a[6]!
+    let main ← main.replaceTargetDefEq target
+    let (_, sideGoal) ← proof.mvarId!.intros
+    return [sideGoal, main]
+/-- Apply the trace fact for the shared continuation heading this producer. -/
+elab "trace_local" : tactic => liftMetaTactic fun g => g.withContext do
+  let some a := traceParts? (← g.getType) | throwError "not a trace goal"
+  let .lam kn kt body bi := a[3]!.consumeMData | throwError "not a producer lambda"
+  let head := body.consumeMData.getAppFn
+  unless head.isFVar do throwError "not a local continuation"
+  for d in ← getLCtx do
+    if let some b := traceParts? d.type.getForallBody then
+      if let .lam _ _ inner _ := b[3]!.consumeMData then
+        if inner.consumeMData.getAppFn == head then
+          return ← g.apply d.toExpr
+  let some value ← head.fvarId!.getValue? | throwError "no continuation trace"
+  let F' := Expr.lam kn kt (value.beta body.getAppArgs) bi
+  return [← g.replaceTargetDefEq (traceGoal a[0]! a[1]! a[2]! F' a[4]! a[5]! a[6]!)]
+/-- Split stored production discriminants while retaining their defining equation. -/
+elab "trace_cases" : tactic => liftMetaTactic fun g => g.withContext do
+  let some a := traceParts? (← g.getType) | throwError "not a trace goal"
+  let .lam _ _ body _ := a[3]!.consumeMData | throwError "not a producer lambda"
+  let some app ← matchMatcherApp? body.consumeMData | throwError "not a match"
+  for d in app.discrs do
+    if d.isFVar then
+      let saved ← saveState
+      try
+        let g ← if let some value ← d.fvarId!.getValue? then do
+          let g' ← g.assert `traceDiscriminant (← mkEq d value) (← mkEqRefl d)
+          pure (← g'.intro1).2
+        else pure g
+        return (← g.cases d.fvarId!).toList.map (·.mvarId)
+      catch _ => saved.restore
+  throwError "no stored discriminant"
+end TraceLets
+
+/-- Trace construction for the unchanged preprocessing arm. Each bind retains the
+actual successful output and full state; rejected guards have no suffix sites. -/
+private theorem stmtP_trace (k : DecodeKnot C) (R : DecodeKnot C → ElabRec C)
+    (hh : ∀ e sc st memo, ∃ sites, DecodeTrace C k (fun K => (R K).hoist e) sc st memo sites)
+    (hp : ∀ s sc st memo, ∃ sites, DecodeTrace C k (fun K => (R K).elabStmtP s) sc st memo sites)
+    (hb : ∀ ss sc st memo, ∃ sites, DecodeTrace C k (fun K => (R K).elabStmtsP ss) sc st memo sites)
+    (hs : ∀ s sc st memo, ∃ sites, DecodeTrace C k (fun K => (R K).hoistStmt s) sc st memo sites)
+    (hf : ∀ s sc st memo, ∃ sites, DecodeTrace C k (fun K => (R K).elabStmt1 s) sc st memo sites)
+    (s : RawStmt) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    ∃ sites, DecodeTrace C k (fun K => elabStmtPWith C (R K) s) sc st memo sites := by
+  unfold elabStmtPWith
+  repeat' first
+    | exact PUnit.unit
+    | trace_let
+    | trace_constant
+    | trace_local
+    | trace_field hh hp hb hs hf
+    | trace_step
+    | (intro v)
+    | (dsimp -zeta only)
+    | split
+    | trace_cases
+/-- H7210 intermediate interface only. The separate statement-trace-existence
+step must discharge both hypotheses before exporting the original headline.
+No trace-existence premise is added to that headline or to stability. -/
+theorem knotF_stmt_cut_intermediate (μ : Call → ElabScope → α) (level : α)
+    (k : Knot Call (Call.Res C)) (s : RawStmt)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (hoistStmtTrace : ∀ t scope state store, ∃ sites,
+      DecodeTrace C k (fun K => (callBodyRec C K).hoistStmt t) scope state store sites)
+    (elabStmt1Trace : ∀ t scope state store, ∃ sites,
+      DecodeTrace C k (fun K => (callBodyRec C K).elabStmt1 t) scope state store sites)
+    (reachedCallbackDecrease : ∀ site,
+      DecodeReached k (fun K => knotF C K (.stmt s)) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) level) :
+    knotF C k (.stmt s) sc st memo = knotF C (cut μ level k) (.stmt s) sc st memo := by
+  have inner (t : RawStmt) (scope : ElabScope) (state : ECtx × Nat) (store : CallMemo) :=
+    stmtP_trace C k (callBodyRec C)
+      (decodeActualHoist_trace C k)
+      (fun t sc st memo => ⟨_, .call (.stmt t) sc st memo⟩)
+      (fun ss sc st memo => decodeStmts_trace C k sc ss st memo)
+      hoistStmtTrace elabStmt1Trace t scope state store
+  have outer := stmtP_trace C k
+    (fun K => {callBodyRec C K with elabStmtP := elabStmtPWith C (callBodyRec C K)})
+    (decodeActualHoist_trace C k) inner
+    (fun ss sc st memo => decodeStmts_trace C k sc ss st memo)
+    hoistStmtTrace elabStmt1Trace s sc st memo
+  obtain ⟨sites, traced⟩ := outer
+  exact traced.cut_run μ level (fun site reached =>
+    reachedCallbackDecrease site ⟨sites, traced, reached⟩)
 end Solidity.ElabAgree.StmtConditional
