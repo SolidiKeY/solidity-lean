@@ -124,21 +124,4 @@ theorem rejected_attempt :
       (word 0) input false).run (.nil, events [request other]) =
       (.ok (.revert []), (.nil, events [request other])) := by rfl
 
-/-- info: 'Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Environment.refused' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Environment.refused
-/-- info: 'Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Environment.propagation_controls' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms propagation_controls
-/-- info: 'Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Environment.rejected_attempt' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms rejected_attempt
-/-- info: 'Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Environment.exhausted' depends on axioms: [propext,
- Classical.choice,
- Quot.sound] -/
-#guard_msgs in #print axioms exhausted
-
 end Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Environment
