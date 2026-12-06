@@ -1007,6 +1007,85 @@ handoff, signer limitations, exact workflow controls/equivalence and factory
 host rollout/16 GiB enforcement remain open. Parent budgets, acceptance
 obligations and predecessor evidence are preserved.
 
+## Frozen-v2 NumPy pickle and C-shell activation coverage
+
+A fresh owned venv copied the unchanged v2 executable, SHA-256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`,
+using `-I -m venv --copies --without-pip`. It retained the same CPython 3.12.14
+build and source-tree standard library/extensions, with a separate prefix and
+site-packages. No system Python or package installation was changed.
+
+The pinned wheel was
+`numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl`,
+15,720,599 bytes, SHA-256
+`704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507`.
+The public PyPI JSON supplied its download URL and digest; bytes were verified
+before extracting safe relative wheel members into the owned venv. This is
+HTTPS metadata/byte integrity, not independent signer verification or a NumPy
+source-build claim. An actual import reported NumPy 2.5.5 from that venv, and
+private identity records include its extension and bundled-library hashes.
+
+The retained `run-numpy.py` first selected the six cases in a fresh package-free
+venv, then extracted the wheel and repeated the same selection. Do not replay
+its baseline using the retained, populated venv: create a fresh owned directory
+and package-free venv. The normal serial runner command was:
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  "$extra/venv/bin/python" -E -Wd -m test -j1 -v -u all,extralargefile \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*test_buffers_numpy' test_pickle test_pickletools
+```
+
+Here `$extra` is the owned `numpy-extra` directory, and the working directory is
+the frozen v2 source build. This inner command is not a standalone guarded
+launch: retrieve the retained supervisor or review an equivalent. Before the
+pair it requires 12 GiB available memory/free disk; each run uses 0.5-second
+memory polling, a fresh short temporary path, no core dumps, a 1,800-second
+outer deadline and owned-process-group SIGINT/30-second/SIGKILL cleanup.
+Command-local numerical-library thread limits are one.
+
+The baseline exited 0 in 1.001 seconds: six cases, all six skipped for absent
+NumPy. With the wheel, both groups completed all six cases without skips,
+failures or errors, exit 0 in 1.504 seconds. These are the five pickle classes
+`CDumpPickle_LoadPickle`, `CPicklerTests`, `DumpPickle_CLoadPickle`,
+`InMemoryPickleTests`, `PyPicklerTests`, plus pickletools' `OptimizedPickleTests`.
+Their unchanged assertions exercise small contiguous/non-contiguous arrays,
+in-band/out-of-band buffers, copy and zero-copy behavior. This is CPython's
+optional NumPy interoperability coverage, not NumPy's own regression suite.
+
+A separate missing-shell case used the authenticated Debian package
+`tcsh_6.24.13-2_amd64.deb`, 453,936 bytes, SHA-256
+`30234574fb7fa86cd25c28ae990f34b1109deccdbc78ccf477543dd48e79cb91`.
+The native `/usr/bin/apt-get` downloaded the pinned version through the earlier
+owned configuration; its digest matched the authenticated index before
+`dpkg-deb -x` into `$extra/overlay`. Only command-local PATH changed:
+
+```sh
+PATH="$extra/overlay/usr/bin:$PATH" ./python -E -Wd -m test -j1 -v -u all \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*BasicTest.test_special_chars_csh' test_venv
+```
+
+The retained `run-tcsh.py` applies the same admission/polling/cleanup policy to
+this normal serial selection on the original v2 executable. Its one case passed
+without skips/failures/errors, exit 0 in 1.002 seconds. The test creates and
+activates a temporary venv with shell-special characters, checks quoting and
+deactivates it; it does not install pip or change the system shell. No network
+operation occurs in the selected NumPy or shell test methods.
+
+All selected groups completed; no timeout, interruption or guard stop occurred.
+Minimum sampled available memory across these runs was 17,749,913,600 bytes.
+This is not hard 16 GiB enforcement. V1/v2 hashes, all 4,577 source files and
+thirteen v2 extension hashes remained unchanged. Empty owned temporary paths
+were removed and no owned interpreter/shell remained running. Retain the venv,
+wheel, extracted shell and evidence until review; rollback removes only this
+checkpoint's `numpy-extra` after ownership/live-process checks. Earlier failed
+full-suite/timezone results, remaining skips/optional/debug/platform coverage,
+successful complete suite, original tested handoff, signer limitations, exact
+workflow controls/equivalence and factory rollout/16 GiB enforcement remain open.
+All parent obligations, budgets and predecessor evidence are preserved.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
