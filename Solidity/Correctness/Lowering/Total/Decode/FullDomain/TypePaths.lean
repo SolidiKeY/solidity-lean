@@ -41,7 +41,7 @@ theorem mem_namedTypePaths_iff (t : RawTy) (path : List TypeEdge) (text : String
   induction t generalizing path with
   | named name =>
     cases path with
-    | nil => simp [namedTypePaths, typeAt]
+    | nil => simp [namedTypePaths, typeAt, eq_comm]
     | cons edge tail => cases edge <;> simp [namedTypePaths, typeAt, typeChild]
   | array t ih =>
     cases path with
