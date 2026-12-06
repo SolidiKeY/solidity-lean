@@ -17,9 +17,12 @@ identifies CPython 3.12.14 as a source-only security release dated August 12,
 Direct cloud access returned HTTP 403 (`CONNECT tunnel failed`). Under
 H7543/H7547, the factory fetched and delivered the archive. Before extraction,
 this lane independently ran local `sha256sum` on the delivered bytes, checked
-the size, and checked a user-owned staging copy against the upstream digest:
+the size, and checked a user-owned staging copy against the upstream digest.
+Run the following blocks in the same fresh shell; `set -eu` stops before
+extraction or installation if an integrity check or guard fails:
 
 ```sh
+set -eu
 archive=/workspace/scratch/cpython-31214-source/Python-3.12.14.tar.xz
 printf '%s  %s\n' \
   5c8462af5790baf43a321a1559dbe0db06d1be4300fb85fb53c40060668e548a \
@@ -52,6 +55,7 @@ prefix=/workspace/scratch/cpython-31214-rehearsal/source-3.12.14
 test ! -e "$prefix"
 test ! -L "$prefix"
 test ! -e "$work/Python-3.12.14"
+test ! -L "$work/Python-3.12.14"
 tar -xf "$archive" -C "$work"
 cd "$work/Python-3.12.14"
 ./configure --prefix="$prefix" --with-ensurepip=no
