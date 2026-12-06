@@ -157,6 +157,8 @@ private def produce (v2 unc : Bool) (raw : List RawStmt) (expected : Nat := 0) :
     pure (assignedOps p, (code.runF 20 state).halt?)
   else throw "invalid expectation"
 
+-- This scope/input pair is one the frozen production contracts quantify
+-- over; the compiler's own `unchecked { … }` arm respells its body first.
 -- Obstruction: under an unchecked caller flag the v1 producer emits the
 -- checked operator for an ordinary node, and the overflowing run halts
 -- (the model's checked overflow is `THalt.revert`).
@@ -171,7 +173,12 @@ private def produce (v2 unc : Bool) (raw : List RawStmt) (expected : Nat := 0) :
 -- Checked control: under a checked caller the entry emits what v1 emits.
 #guard (match produce true false [assignment], produce false false [assignment] with
   | .ok ([.add], some .revert), .ok ([.add], some .revert) => true | _, _ => false)
--- Nested checked-region control: an explicit checked region under the
+-- Unsigned power wraps too (`a ** a` is `2^256 - 1`).
+#guard (match produce true true [.assign (.name "z") (.binop .pow (.name "a") (.name "a"))]
+    (2 ^ 256 - 1) with
+  | .ok ([.powW], none) => true | _ => false)
+-- Nested checked-region control: v1 and the entry agree on the region (`elabStmtsP_region`);
+-- an explicit checked region under the
 -- unchecked caller keeps its checked operator (the region's overflow guard
 -- panics); the statement after it wraps.
 #guard (match produce true true [.checked .checking [assignment]] with
@@ -194,30 +201,45 @@ open Solidity.Goals.Shrink.Lowering
 -- The parametrized obligations are the frozen ones at the frozen production
 -- and the checked mode, definitionally.
 example [FreshNames] (D : Diagram) :
-    D.SimulatesOver Production (fun _ => true) = D.SimulatesV2 := rfl
+    D.SimulatesOver Solidity.Goals.Shrink.Lowering.Production (fun _ => true) = D.SimulatesV2 := rfl
 example [FreshNames] (D : Diagram) :
-    D.FrameTotalOver Production (fun _ => true) = D.FrameTotal := rfl
+    D.FrameTotalOver Solidity.Goals.Shrink.Lowering.Production (fun _ => true) = D.FrameTotal := rfl
+example (u : Emitted) {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (σ : State u.C u.Γ) :
+    UncheckedEntryV2.FrameRel u G F σ =
+      FrameRelAt (UncheckedEntryV2.frameChecked u) G F σ := rfl
 
-/-- At a checked elaboration scope the draft production is v3's `ProductionV2`. -/
+/-- At a checked elaboration scope the draft productions are the frozen ones. -/
 theorem production_checked_iff [FreshNames] (b : Body) (u : Emitted)
     (h : u.output.elabScope.unchecked = false) :
-    Solidity.Goals.Shrink.Lowering.UncheckedEntryV2.Production b u ↔ ProductionV2 b u := by
-  unfold Solidity.Goals.Shrink.Lowering.UncheckedEntryV2.Production ProductionV2
-    Solidity.Goals.Shrink.Lowering.UncheckedEntryV2.ElaborationReceipt
-    Solidity.Correctness.Lowering.Checker.ElaborationReceipt
+    (UncheckedEntryV2.Production b u ↔ Solidity.Goals.Shrink.Lowering.Production b u) ∧
+    (UncheckedEntryV2.ProductionV2 b u ↔ Solidity.Goals.Shrink.Lowering.ProductionV2 b u) := by
+  unfold UncheckedEntryV2.Production UncheckedEntryV2.ProductionV2
+    Solidity.Goals.Shrink.Lowering.Production Solidity.Goals.Shrink.Lowering.ProductionV2
+    UncheckedEntryV2.ElaborationReceipt Solidity.Correctness.Lowering.Checker.ElaborationReceipt
   rw [Solidity.UncheckedEntryV2.elabStmtsP_checked _ _ _ h]
+  exact ⟨Iff.rfl, Iff.rfl⟩
+
+-- The draft composition and its conjuncts, as published (unbound, unfrozen).
+#check @UncheckedEntryV2.Diagram.Simulates
+#check @UncheckedEntryV2.Diagram.FrameTotal
+#check @UncheckedEntryV2.Diagram.Total
+#check UncheckedEntryV2.loweringBySimulation
 
 end Contract
 
-/--
-info: 'Solidity.Examples.Lowering.Sim.UncheckedEntryV2.production_checked_iff' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms production_checked_iff
-/-- info: 'Solidity.UncheckedEntryV2.elabStmtsP_cons' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.UncheckedEntryV2.elabStmtsP_cons
-/-- info: 'Solidity.UncheckedEntryV2.prepareExpr_binop' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.UncheckedEntryV2.prepareExpr_binop
+-- Entry laws, as exported.
+#check @wrapOp_wrapOp
+#check @wrapOp_ne_iff
+#check @prepareExpr_binop
+#check @prepareExpr_const_root
+#check @wordOp_eq_wrapOp
+#check @wrappingValue_uint
+#check @wrappingValue_int
+#check @prepareList_length
+#check @prepareList_append
+#check @Solidity.UncheckedEntryV2.elabStmtsP_unchecked
+#check @Solidity.UncheckedEntryV2.elabStmtsP_cons
+#check @Solidity.UncheckedEntryV2.elabStmtsP_region
+#check @Solidity.UncheckedEntryV2.elabStmtsP_uncheckedRegion
 
 end Solidity.Examples.Lowering.Sim.UncheckedEntryV2

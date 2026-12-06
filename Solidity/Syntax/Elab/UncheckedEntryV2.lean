@@ -200,7 +200,7 @@ private theorem prepareExpr_eq (e : RawExpr) :
 
 /-- **Each ordinary arithmetic node becomes its wrapping operator**, with both
 operands prepared in place: operand order and tree shape are unchanged. A
-rational constant tree is the only exception (`prepareExpr_const`). -/
+rational constant tree is the only exception (`prepareExpr_const_root`). -/
 theorem prepareExpr_binop (op : BinOp) (a b : RawExpr)
     (h : (RawExpr.binop op a b).constRat? = none) :
     prepareExpr (.binop op a b) = .binop (wrapOp op) (prepareExpr a) (prepareExpr b) := by
@@ -208,8 +208,7 @@ theorem prepareExpr_binop (op : BinOp) (a b : RawExpr)
   simp only [wrapNode, h, Option.isSome_none, Bool.false_eq_true, if_false]
   rfl
 
-/-- A rational constant keeps its root for the v1 fold and range check. Its
-operands are constants too, so no ordinary operator below it is rewritten. -/
+/-- A rational constant keeps its root operator for the v1 fold and range check. -/
 theorem prepareExpr_const_root (op : BinOp) (a b : RawExpr)
     (h : (RawExpr.binop op a b).constRat?.isSome = true) :
     prepareExpr (.binop op a b) = .binop op (prepareExpr a) (prepareExpr b) := by
@@ -217,7 +216,9 @@ theorem prepareExpr_const_root (op : BinOp) (a b : RawExpr)
   simp only [wrapNode, h, if_true]
   rfl
 
-/-- The typed meaning: at a word, the wrapping operator is `wordOp`'s node. -/
+/-- Helper fact: at a word, `wordOp`'s node is the wrapping operator's. That v1
+elaborates a raw wrapping node to this value is checked by regression only
+(v1's statement producer is opaque). `**` has no `wordOp` node. -/
 theorem wordOp_eq_wrapOp {C : Contract} {Γ : Ctx} (op : BinOp) (a b : Val C Γ .uint)
     (h : op = .add ∨ op = .sub ∨ op = .mul) :
     ∃ ht hr, wordOp op a b = some (.binop (wrapOp op) ht hr a b) := by
@@ -270,7 +271,14 @@ variable (C : Contract) [FreshNames]
 
 /-- **The v2 statement-list entry.** It reads the caller's mode, prepares the
 (already lowered) statements once, and runs the v1 producer on them. Lowering
-itself is v1's and runs before, unchanged. -/
+itself is v1's and runs before, unchanged.
+
+Limits of this increment. Only binary `+ - * **` nodes are respelled:
+compound updates (`x += e`, `x++`, `v = x++`, push arithmetic) keep v1's
+checked form (`updateStmt` is not wired in yet). A prepared input can be
+refused where v1 admitted the original (a signed loop condition). An explicit
+region is v1's as written, so `checked { … }` stays checked under the flag,
+unlike v1's `unchecked { checked { … } }`, which is refused. -/
 def elabStmtsP (ss : List RawStmt) : ElabM (SProg C) := do
   Solidity.elabStmtsP C (prepareEntry (← read).unchecked ss)
 
@@ -291,7 +299,7 @@ theorem elabStmtsP_unchecked (ss : List RawStmt) (sc : ElabScope) (h : sc.unchec
     (elabStmtsP C ss).run sc = (Solidity.elabStmtsP C (prepareList ss)).run sc := by
   rw [elabStmtsP_run, h]; rfl
 
-/-- **Evaluation order**: the entry elaborates the head statement, then the
+/-- **Elaboration order**: the entry elaborates the head statement, then the
 tail from the head's state, and concatenates, exactly as v1 sequences a list. -/
 theorem elabStmtsP_cons (s : RawStmt) (ss : List RawStmt) (sc : ElabScope) :
     (elabStmtsP C (s :: ss)).run sc = (do
@@ -310,12 +318,18 @@ theorem elabStmtsP_cons (s : RawStmt) (ss : List RawStmt) (sc : ElabScope) :
     simp only [prepareEntry, if_true, prepareList_cons s ss, ht, List.cons_append,
       List.nil_append, Solidity.elabStmtsP_cons, one]; rfl
 
-/-- An explicit region at the head is handed to v1 as written, in either mode. -/
+/-- A single explicit region is handed to v1 as written, in either mode. -/
 theorem elabStmtsP_region (o : OFMode) (b : List RawStmt) (sc : ElabScope) :
     (elabStmtsP C [.checked o b]).run sc = (Solidity.elabStmtsP C [.checked o b]).run sc := by
   rw [elabStmtsP_run]; cases sc.unchecked
   · rfl
   · simp only [prepareEntry, if_true, prepareList_checked]
+
+theorem elabStmtsP_uncheckedRegion (b : List RawStmt) (sc : ElabScope) :
+    (elabStmtsP C [.unchecked b]).run sc = (Solidity.elabStmtsP C [.unchecked b]).run sc := by
+  rw [elabStmtsP_run]; cases sc.unchecked
+  · rfl
+  · simp only [prepareEntry, if_true, prepareList_unchecked]
 
 end Entry
 
