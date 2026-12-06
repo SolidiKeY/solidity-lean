@@ -104,6 +104,27 @@ theorem default_overlay_copy {H : HTy} (heap : Heap H) (r : HRef H BytesRef) :
   simp only [SVec.toList_nil, SList.toList_nil, List.drop_nil,
     List.map_nil, List.append_nil, SList.ofList, SVec.overlayOn_nil_left, stripBytes]
 
+/-- Both complete input copies survive the sequential ghost writes, including aliasing. -/
+theorem copied_roots_readback {H : HTy} (layout : Layout C)
+    (heap : Heap H) (name symbol : HRef H BytesRef) :
+    let a := MVal.copyMToSt heap (T := .ref BytesRef) name
+    let b := MVal.copyMToSt heap (T := .ref BytesRef) symbol
+    (do
+      let first ← (Storage.init C).write (SRef.ofRoot "name" layout.name) a
+      let last ← first.write (SRef.ofRoot "symbol" layout.symbol) b
+      return (← last.find (SRef.ofRoot "name" layout.name),
+              ← last.find (SRef.ofRoot "symbol" layout.symbol))) = some (a, b) := by
+  dsimp only
+  have hn : ("name" : Name) ≠ "symbol" := by decide
+  have hs : ("symbol" : Name) ≠ "name" := by decide
+  simp only [Storage.write, SVal.isPrim, Ty.isPrimitive, Bool.false_eq_true, if_false,
+    Storage.find, Storage.init, SRef.ofRoot, SVal.find_nil, SFields.dflt_get,
+    default_overlay_copy, Storage.save, SVal.save, Option.bind_eq_bind,
+    Option.bind_some, SFields.get_set_same]
+  rw [SFields.get_set_ne _ layout.name layout.symbol hn, SFields.dflt_get,
+    default_overlay_copy, SFields.get_set_ne _ layout.symbol layout.name hs, SFields.get_set_same]
+  rfl
+
 /-- Parallel right-hand sides read the original inputs, including decimals. -/
 def ghostUpdate (layout : Layout C) : Upd C Inputs Ghosts :=
   .decl (.decl .nil (.fresh "u01InputStorage" 0) (.store (snapshot layout)))
