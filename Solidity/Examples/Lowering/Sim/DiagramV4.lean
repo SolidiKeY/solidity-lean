@@ -1,0 +1,105 @@
+import Solidity.Correctness.Lowering.Sim.Match.DiagramV4
+import Solidity.Examples.Lowering.Sim.CheckedOverflowV4
+import Solidity.Examples.Lowering.Sim.ConstructorV4
+import Solidity.Correctness.Lowering.Sim.CoverageV3.Loop
+
+namespace Solidity.Examples.Lowering.Sim.DiagramV4
+open Solidity.Correctness.Lowering
+open Solidity.Correctness.Lowering.Sim
+open Solidity.Goals.Shrink.Lowering
+open Solidity.Lowering.V07 (ContextMap)
+local instance : FreshNames := productionNames
+
+/-- Loop fixture 1a8107d954d3 retains its exact production input and output. -/
+theorem checked_site_identity :
+    CheckedOverflowV4.emptyBody = CoverageV3.Loop.overflowBody ∧
+    CheckedOverflowV4.emptyEmitted = CoverageV3.Loop.overflowEmitted := ⟨rfl, rfl⟩
+
+/-- Constructor fixture 579bd4adf3ad retains its exact production input/output. -/
+theorem constructor_site_identity :
+    ConstructorV4.constructorBody = CoverageV3.Callee.constructorBody ∧
+    ConstructorV4.constructorEmitted = CoverageV3.Callee.constructorEmitted := ⟨rfl, rfl⟩
+
+/-- The actual old unchecked production survives without changing its body. -/
+theorem old_control :
+    @ProductionV2 productionNames Coverage.uncheckedBody Coverage.uncheckedEmitted ∧
+    Accepted Coverage.uncheckedEmitted ∧
+    diagramV4.Assoc Coverage.uncheckedBody Coverage.uncheckedEmitted ContextMap.empty :=
+  ⟨UncheckedV2.unchecked_production, .nil,
+    Sim.DiagramV4.of_assocV3 UncheckedV2.unchecked_associated⟩
+
+/-- The actual checked loop has same-input association with its receipts intact. -/
+theorem checked_control : ∃ b, b.SameInput CheckedOverflowV4.emptyBody ∧
+    @ProductionV2 productionNames b CheckedOverflowV4.emptyEmitted ∧
+    Accepted CheckedOverflowV4.emptyEmitted ∧
+    ∃ m, diagramV4.Assoc b CheckedOverflowV4.emptyEmitted m := by
+  exact Sim.DiagramV4.checked_associated _ _ rfl CheckedOverflowV4.empty_production
+    CheckedOverflowV4.empty_accepted _ CheckedOverflowV4.empty_produced
+
+/-- This checked site genuinely requires an additive branch. -/
+theorem checked_not_old (b : Body) (same : b.SameInput CheckedOverflowV4.emptyBody)
+    (m : ContextMap b.ctx CheckedOverflowV4.emptyEmitted.Γ) :
+    ¬ diagramV3.Assoc b CheckedOverflowV4.emptyEmitted m :=
+  CoverageV3.Loop.overflow_unassociated b same m
+
+/-- The genuine constructor witness carries its actual production receipt. -/
+theorem constructor_control : ∃ b, b.SameInput ConstructorV4.constructorBody ∧
+    @ProductionV2 productionNames b ConstructorV4.constructorEmitted ∧
+    Accepted ConstructorV4.constructorEmitted ∧
+    ∃ m, diagramV4.Assoc b ConstructorV4.constructorEmitted m := by
+  obtain ⟨b, same, m, ⟨w⟩⟩ := ConstructorV4.constructor_witness
+  exact Sim.DiagramV4.constructor_associated _ same w ConstructorV4.constructor_accepted
+
+/-- This constructor site also genuinely requires an additive branch. -/
+theorem constructor_not_old (b : Body) (same : b.SameInput ConstructorV4.constructorBody)
+    (m : ContextMap b.ctx ConstructorV4.constructorEmitted.Γ) :
+    ¬ diagramV3.Assoc b ConstructorV4.constructorEmitted m :=
+  ConstructorV4.constructor_no_sameInput b same m
+
+/-- At the actual constructor site, exact elimination must return its witness. -/
+theorem constructor_branch {b : Body} (same : b.SameInput ConstructorV4.constructorBody)
+    {m : ContextMap b.ctx ConstructorV4.constructorEmitted.Γ}
+    (h : diagramV4.Assoc b ConstructorV4.constructorEmitted m) :
+    Nonempty (Sim.ConstructorV4.Witness b ConstructorV4.constructorEmitted m) := by
+  rcases Sim.DiagramV4.assoc_iff.mp h with old | checked | ctor
+  · exact False.elim (constructor_not_old b same m old)
+  · have loop := checked.1
+    rw [same.1] at loop
+    cases loop
+  · exact ctor
+
+/-- The actual checked-loop site cannot acquire a constructor branch. -/
+theorem checked_branch {b : Body} (same : b.SameInput CheckedOverflowV4.emptyBody)
+    {m : ContextMap b.ctx CheckedOverflowV4.emptyEmitted.Γ}
+    (h : diagramV4.Assoc b CheckedOverflowV4.emptyEmitted m) :
+    Sim.CheckedOverflowV4.AssocV4 b CheckedOverflowV4.emptyEmitted m :=
+  (Sim.DiagramV4.loop_iff same.1).mp h
+
+/-- The actual checked production matches every Source initial state. -/
+theorem checked_initial : ∃ b : Body, b.SameInput CheckedOverflowV4.emptyBody ∧
+    ∃ m : ContextMap b.ctx CheckedOverflowV4.emptyEmitted.Γ,
+      ∀ src : Source.EMState b.E b.ctx,
+        ∃ tgt : State CheckedOverflowV4.emptyEmitted.C CheckedOverflowV4.emptyEmitted.Γ,
+          m.Related (fun τ v => diagramV4.valRel τ v) src.1 tgt.env ∧
+            diagramV4.globRel src.2 tgt := by
+  obtain ⟨b, same, _, _, m, assoc⟩ := checked_control
+  exact ⟨b, same, m, Sim.DiagramV4.initial_matching b _ m assoc⟩
+
+/-- Restoring V3 association recovers the complete original diagram record. -/
+example : { diagramV4 with Assoc := diagramV3.Assoc } = diagramV3 := rfl
+
+/-- Frozen V3 fuel transport is definitionally unchanged. -/
+example : diagramV4.fuel = diagramV3.fuel := rfl
+/-- Frozen V3 value relation is definitionally unchanged. -/
+example : @diagramV4.valRel = @diagramV3.valRel := rfl
+/-- Frozen V3 global relation is definitionally unchanged. -/
+example : @diagramV4.globRel = @diagramV3.globRel := rfl
+/-- Exactly the original transactional frame-total contract is inhabited. -/
+example : diagramV4.FrameTotal := Sim.DiagramV4.frame_matching
+
+/-- Constructor association retains capture alignment, without an Aligned premise. -/
+example {b u m} (w : Sim.ConstructorV4.Witness b u m) :
+    Sim.ConstructorV4.CaptureAligned m :=
+  (Sim.DiagramV4.of_constructor (Or.inr ⟨w⟩)).captureAligned
+
+end Solidity.Examples.Lowering.Sim.DiagramV4
