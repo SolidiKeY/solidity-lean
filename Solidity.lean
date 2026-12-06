@@ -2425,6 +2425,7 @@ import Solidity.Correctness.Lowering.Total.EnumUseDecode
 import Solidity.Correctness.Lowering.Total.ExecutionObservation
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.EmptyCallerInitial
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.LegacySplice
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceipt
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.StateBridge
@@ -3305,6 +3306,7 @@ import Solidity.Goals.LoweringDiagramV2
 import Solidity.Goals.LoweringDiagramV3
 import Solidity.Goals.LoweringSession
 import Solidity.Goals.LoweringSim
+import Solidity.Goals.LoweringUncheckedEntryV2
 import Solidity.Goals.OffCriticalPath
 import Solidity.Goals.OpcodeEvalUniversal
 import Solidity.Goals.Optimized
@@ -4079,6 +4081,7 @@ import Solidity.Source.AssumptionV2.EventApproximation
 import Solidity.Source.AssumptionV2.EventApproximation.Callbacks
 import Solidity.Source.AssumptionV2.EventApproximation.Control
 import Solidity.Source.AssumptionV2.EventApproximation.Expressions
+import Solidity.Source.AssumptionV2.EventApproximation.Family
 import Solidity.Source.AssumptionV2.EventApproximation.Horizon
 import Solidity.Source.AssumptionV2.EventApproximation.Runtime
 import Solidity.Source.AssumptionV2.Execution
