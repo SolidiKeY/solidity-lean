@@ -17,10 +17,11 @@ theorem selected_functions :
   have hr : (reachableC modifiedC "f").contains "f" = true := classified
   have hp : (recPartnersC modifiedC "f").contains "f" = true :=
     List.contains_iff_mem.mpr (List.mem_filter.mpr ⟨List.contains_iff_mem.mp hr, hr⟩)
-  change (if (recPartnersC modifiedC "f").contains "f" then
-    [("f", modifiedDeclaration)] else []) = [("f", modifiedDeclaration)]
-  rw [hp]
-  rfl
+  simp only [show modifiedC.funs.findIdx? (·.1 == "f") = some 0 from rfl,
+    Option.getD_some, List.take_zero, List.drop_zero, List.nil_append]
+  change List.filter (fun entry => (recPartnersC modifiedC "f").contains entry.1)
+    [("f", modifiedDeclaration)] = [("f", modifiedDeclaration)]
+  simp only [List.filter_cons, hp, List.filter_nil, ↓reduceIte]
 
 variable [FreshNames]
 
@@ -61,10 +62,16 @@ theorem assembled (hk : Solidity.Goals.elabKernelTotal) (Γ : NCtx)
       (some (recDepth, maker sc st memo)) sc st memo =
         .ok (((call Γ sc st, some (event sc st memo)), st), memo) := by
   rw [Occurrence.assemble_run]
-  change Except.map _ (Except.map _ (Except.map _
-    (checkFirstRecursiveFrame (elabRec modifiedC ()).elabStmtsP
-      (emptyChildInput modifiedC "f" sc modifiedC.funs false st.2 st.2) sc st memo))) = _
-  rw [empty_child_checked hk]
+  rw [show Occurrence.prepare (C := modifiedC) "f" Γ .none none [] [] [] sc st memo =
+    .ok ((⟨[], Γ.ctx, .none, []⟩, st), memo) from rfl]
+  unfold Occurrence.dispatch maker checkFirstFrameEvent
+  simp only [Functor.map_map, map_bind]
+  dsimp only [Bind.bind, ReaderT.bind, StateT.bind, ReaderT.read, MonadReader.read,
+    readThe, MonadReaderOf.read, Pure.pure, ReaderT.pure, StateT.pure, Functor.map,
+    StateT.map, Except.bind, Except.pure, CallRet.names, Args.names, List.nil_append]
+  rw [show input [] [] sc st.2 =
+    emptyChildInput modifiedC "f" sc modifiedC.funs false st.2 st.2 from rfl,
+    empty_child_checked hk]
   rfl
 
 /-- Apply the existing occurrence theorem to the derived assembly run. This
