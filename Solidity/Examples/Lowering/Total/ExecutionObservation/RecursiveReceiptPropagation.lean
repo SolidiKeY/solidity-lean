@@ -1,0 +1,69 @@
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation
+
+namespace Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation
+
+open Solidity.Source Solidity.Source.AssumptionV2 Solidity.Source.AssumptionV2.Traversal
+
+/-- Condition mutation selects the refusing body; its post is not run. -/
+theorem mutated_loop_body_propagates {E : Env} (G : Glob E) (F : Fr) (state : St E) :
+    let cond : ROptBool E [.bool] := .some (.assign (.local .here) (.bool true))
+    let post : ROptExpr E [.bool] := .some (.assign (.local .here) (.bool false))
+    let guard : Guard E [.bool] := ⟨"selected-loop-body", .bool false⟩
+    let next : Stmt E [] false ⟨true, false⟩ [.bool] [.bool] := .legacy (.expr (.bool true))
+    let body : Stmt E [] false ⟨true, false⟩ [.bool] [.bool] := .assume guard next
+    let parent := Config.of 9 (.loop F true [] [] 0 none cond post body (.cons (.bool false) .nil)) (.nil, state)
+    let child := Config.of 8 (.statement F true [1] [] 0 none body (.cons (.bool true) .nil)) (.nil, state)
+    let snapshot : State E [.bool] := (.cons (.bool true) .nil, state)
+    let receipt : Refusal E := ⟨[.bool], point G none F true 0 none [1] [] (.statement guard next), snapshot, snapshot⟩
+    parent.Refused G (Program.legacy G.prog) none receipt ∧
+      child.Refused G (Program.legacy G.prog) none receipt := by
+  dsimp only
+  constructor
+  · apply loop_refusal_propagates (.body 8 F true [] [] 0 none _ _ _ _ _ _ _
+      (.present _ _ _ _ _ true rfl rfl))
+    rfl
+  · rfl
+
+/-- The selected decorated body refuses through the checked internal frame;
+ the same invocation at zero horizon has an ordinary finite timeout. -/
+theorem entered_internal_body_propagates {E : Env} (G : Glob E) (F : Fr) (state : St E) :
+    let source := FamilyExamples.calleeGlob G
+    let program := FamilyExamples.calleeProgram G
+    let declaration := source.dispatchFn F.contract FamilyExamples.calleeDecl
+    let frame := { F with checked := true }
+    let body := FamilyExamples.calleeBody E
+    let decorated := program.body declaration body rfl
+    let call : Invocation E [] (RVal E.layout (.ret [])) :=
+      .internal F true [1] [] FamilyExamples.calleeDecl (.nil : Vals E.layout []) []
+    let child := Config.of 6 (.modifiers frame true body decorated body.mods .nil [1, 0, 0]
+      [1, 0, 1] [declaration]) (.nil, state)
+    let receipt : Refusal E := ⟨[], ⟨.items (R := []) (M := false) (k := .body) (FamilyExamples.calleeGuard E) .nil, [1, 0, 0],
+      [declaration], source, frame, 0, none, none, true⟩, (.nil, state), (.nil, state)⟩
+    (Config.of 7 call (.nil, state)).Refused source program none receipt ∧
+      child.Refused source program none receipt ∧
+      ((call.run source program none 0).run (.nil, state)).1 = .error (.source .timeout) := by
+  dsimp only
+  refine ⟨?_, rfl, rfl⟩
+  apply internal_refusal_propagates (.body 6 F true [1] [] FamilyExamples.calleeDecl
+    (.nil : Vals E.layout []) [] _ _ _ .nil rfl rfl rfl)
+  rfl
+
+#print axioms loop_refusal_propagates
+#print axioms internal_refusal_propagates
+#print axioms mutated_loop_body_propagates
+#print axioms entered_internal_body_propagates
+
+#print axioms pair_refusal_propagates
+#print axioms args_refusal_propagates
+#print axioms reversed_refusal_propagates
+#print axioms converted_refusal_propagates
+#print axioms builtin_refusal_propagates
+#print axioms location_refusal_propagates
+#print axioms payment_refusal_propagates
+#print axioms entry_refusal_propagates
+#print axioms modifier_refusal_propagates
+#print axioms library_refusal_propagates
+#print axioms address_refusal_propagates
+#print axioms items_refusal_propagates
+
+end Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation

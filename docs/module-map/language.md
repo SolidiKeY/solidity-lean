@@ -428,6 +428,8 @@ first-entry check); no finite control pins a refusal through
 |---|---|
 | `Syntax/QuoteMemoV2.lean` | Additive `QMemoV2 Body`: retained typed bodies, frames, context expressions and quoted results; list-model/explicit safe array-entrypoint agreement (no compiler override) for lookup, insertion and stateful operations in every monad, preserving append order and oldest matching entry. Body comparison is explicit and arbitrary; no consumer-correctness or expression-equality claim. V1 and both original consumers remain unchanged. The parent owns comparator soundness, cache validity, original consumer equality, other twin links and composition. |
 | `Examples/Syntax/QuoteMemoV2.lean` | Kernel-checked generic representation examples and compiled checks of empty/missing keys, body/frame/context mismatches, oldest duplicate, comparator collisions, retention and stateful operations. These are intrinsic memo checks, not EVM tests. |
+| `Correctness/Elab/KnotStable/StmtTraceExistence/IntermediateV2.lean` | Cut agreement for the exact production statement from one selected V2 trace and strict decrease on that trace’s sites; parent correspondence, rank discharge and H7210 composition remain external. |
+| `Examples/ElabTotal/StmtTraceExistence/IntermediateV2.lean` | Kernel controls for production inline-array target refusal and reached self-call refusal recovery with the original snapshot; no external EVM execution claim. |
 The diagnostic generators `scripts/h62/item2/audit-v08-adapters/generate_mapped_census.py`
 and `scripts/h62/item2/audit-v08-adapters/generate_calldata_census.py` accept
 `--stream` to omit the global imported-constant sort. This still materializes
@@ -548,6 +550,8 @@ The comparisons retain the compiler's checks and refusal paths. Named constructi
 | `Examples/ElabTotal/HoistBranchCongruence.lean` | Guarded statement producers check the generated boolean and conditional bodies. |
 
 `hoistWith_shortCircuit_agree` exposes the left operand and the guarded assignment of the right operand. `hoistWith_conditional_agree` exposes the condition, both branch probes and the exact generated statement-list forms. The effectful reference path uses separate callbacks for the destination declaration and the branch copies. Both lemmas retain the successful condition or operand run at the generated sites. The Hoist stability proof still needs the actual V3 decrease at every reached callback.
+| `Correctness/Elab/KnotStable/HoistConditional.lean` | Conditional cut agreement for Hoist leaves, hashes, byte capture, decoding and non-call entries. |
+| `Examples/ElabTotal/HoistConditional.lean` | Hoist cut controls retain complete stores and distinguish reached callbacks from refusals. |
 | `Correctness/Elab/KnotStable/HoistDecodeConditional.lean` | Conditional cut agreement for the unchanged ABI decoder producers. |
 | `Examples/ElabTotal/HoistDecodeConditional.lean` | Controls exercise actual decoder producers, with observable state and memo changes. |
 | `Correctness/Elab/KnotStable/HoistHashConditional.lean` | Conditional cut agreement for the hash pipeline. |
@@ -628,8 +632,6 @@ The Stmt stability proof can apply `elabStmt1ClosedWith_agree_of_sites` to an ou
 | `Examples/ElabTotal/StatementPreprocessingControl.lean` | Fixed-byte assignment widening and the unchanged initializer and body of a `for` loop. |
 | `Correctness/Elab/StmtClosureFallback.lean` | Run-level agreement for the closed statement arm when neither direct slice rewrite applies, using the existing statement callback sites. |
 | `Examples/ElabTotal/StmtClosureFallback.lean` | Fallback checks for a block and a slice-decode call with no arguments, with the axiom inventory. |
-| `Correctness/Elab/KnotStable/StmtTraceExistence/IntermediateV2.lean` | Cut agreement for the exact production statement from one selected V2 trace and strict decrease on that trace’s sites; parent correspondence, rank discharge and H7210 composition remain external. |
-| `Examples/ElabTotal/StmtTraceExistence/IntermediateV2.lean` | Kernel controls for production inline-array target refusal and reached self-call refusal recovery with the original snapshot; no external EVM execution claim. |
 | `Correctness/Elab/KnotStable/StmtTraceExistence/Hoist.lean` | Production witnesses for the preparation half of statement elaboration. |
 | `Examples/ElabTotal/StmtTraceExistence/Hoist.lean` | Kernel-checked preparation controls; no claim about execution of generated EVM code. |
 | `Correctness/Elab/KnotStable/StmtReceiverPushConditional.lean` | Reached-call cut agreement for the single-argument receiver-return push. |
