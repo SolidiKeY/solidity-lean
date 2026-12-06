@@ -843,6 +843,16 @@ theorem Term.ModesAgree.replace {Γ} {root child : Term E Γ} (m subtree : Mode)
           simpa only [Mode.replace, Mode.node, if_pos rfl, Mode.child] using
             nextAgree suffix e reached
         · simp only [Mode.replace, Mode.node, if_neg same, Mode.child]
+/-- Actual helper conversion preserves precisely the expression occurrences that carry modes.
+No expression-level conversion node or flag at a helper endpoint is introduced. -/
+theorem Term.ModesAgree.convert_iff {Γ σs ps} (args : RArgs E Γ σs)
+    (fit : argsFit E.isBase E.mapFree σs ps = true) (m m' : Mode) :
+    (Term.convArgs (args.convert ps fit)).ModesAgree m m' ↔ (Term.args args).ModesAgree m m' := by
+  constructor
+  · intro agree path τ e found
+    exact agree path e ((Term.convert_occurrence args fit path e).mpr found)
+  · intro agree path τ e found
+    exact agree path e ((Term.convert_occurrence args fit path e).mp found)
 /-- The result type of a real expression/helper occurrence retains its intrinsic indices. -/
 def Term.Result {Γ} : Term E Γ → Type
   | .expr (τ := τ) _ => RVal E.layout τ
@@ -973,6 +983,31 @@ theorem ChildLink.eval_replace_const {Γ τ} {root : Expr E Γ τ} {q : Source.Q
   apply link.eval_replace m G F n p known
   intro frame k fuel
   cases k <;> cases known <;> rfl
+/-- Agreement on original argument expression occurrences preserves the converted helper action.
+The real conversion and value extraction still run under the unchanged caller frame. -/
+theorem Args.eval_convert_congr {Γ σs ps} (args : Args E Γ σs)
+    (fit : argsFit E.isBase E.mapFree σs ps = true) (m : Mode)
+    (agree : (Term.args args.term).ModesAgree args.mode m)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (args.convert ps fit).eval G F n p known =
+      ((Args.mk args.term m).convert ps fit).eval G F n p known :=
+  Term.eval_congr_modes n (.convArgs (args.term.convert ps fit)) G F _ _ p known false
+    ((Term.ModesAgree.convert_iff args.term fit args.mode m).mpr agree)
+/-- Transport a bounded child equation from its original argument path through actual argsFit
+conversion. The entire converted action, including conversions and failures, is retained. -/
+theorem Args.eval_convert_replace {Γ σs ps τ} (args : Args E Γ σs)
+    (fit : argsFit E.isBase E.mapFree σs ps = true) (child : RExpr E Γ τ)
+    (path : List Nat) (found : (Term.args args.term).at path = some (.expr child)) (m : Mode)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known : Bool)
+    (localAction : ∀ frame k, k ≤ n →
+      (Expr.mk child (args.mode.at path)).eval G frame k p known =
+        (Expr.mk child m).eval G frame k p known) :
+    (args.convert ps fit).eval G F n p known =
+      ((Args.mk args.term (args.mode.replace path m)).convert ps fit).eval G F n p known := by
+  apply Term.eval_replace_action args.mode m path ((Term.convert_occurrence args.term fit path child).mpr found)
+    G F n p known false
+  intro frame k fuel reverse
+  exact localAction frame k fuel
 /-- A queried expression or helper retains its complete computation under occurrence-mode
 agreement. The caller supplies its real horizon and frame; path length is not fuel. -/
 theorem Term.eval_at_congr_modes {Γ} {root child : Term E Γ} {m m' : Mode}
