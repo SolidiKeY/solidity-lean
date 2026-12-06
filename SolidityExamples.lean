@@ -503,6 +503,7 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
 import Solidity.Examples.Lowering.Total.ExecutionObservation.LegacySplice
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveReceipt
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation
+import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Environment
 import Solidity.Examples.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
