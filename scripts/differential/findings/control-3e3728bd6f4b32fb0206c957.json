@@ -12,7 +12,7 @@
     "failed": false,
     "returnData": "0x0000000000000000000000000000000000000000000000000000000000000000"
   },
-  "note": "Untriaged semantic disagreement; fixed point: statement deletion, unchecked removal and strictly smaller literal reductions; any mismatch cause",
+  "note": "Model-side adapter wrong: the generic runner used selfAddress=0 while the EVM deployed at a nonzero address. Fixed by the control-local matched deployment context; replay agrees. Original observation minimized to a fixed point under statement deletion, unchecked removal and strictly smaller literal reductions; any mismatch cause.",
   "family": "control",
   "variant": {
     "viaIR": false,

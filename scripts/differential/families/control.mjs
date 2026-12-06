@@ -102,7 +102,7 @@ export async function evaluateBatch(records, compile, work, timeout = 300000) {
     writeFileSync(input,JSON.stringify(jobs));
     writeFileSync(wrapper,`import Solidity.Tools.Upstream\n#upstream_batch ${JSON.stringify(input)} to ${JSON.stringify(output)}\n`);
     execFileSync('lake',['env','lean','--tstack=131072','-j1',wrapper],
-      {cwd:root,env:{...process.env,LEAN_NUM_THREADS:'1'},encoding:'utf8',timeout,maxBuffer:16*1024*1024});
+      {cwd:root,env:{...process.env,LEAN_NUM_THREADS:'1'},encoding:'utf8',timeout:Math.max(1,Math.floor(timeout)),maxBuffer:16*1024*1024});
     const rows=JSON.parse(readFileSync(output,'utf8'));
     if(!Array.isArray(rows)||rows.length!==prepared.length||rows.some((r,i)=>r.path!==String(i))) throw Error('incomplete control Lean batch');
     lean=rows.map(row=>row.selfAddress===SELF_TRY_ADDRESS ? leanFuzzObservation(row) :
