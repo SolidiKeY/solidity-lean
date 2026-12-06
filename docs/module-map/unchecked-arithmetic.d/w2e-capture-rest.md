@@ -9,3 +9,5 @@
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/UDVT.lean` | Actual scalar UDVT capture and nominal refusal controls. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Conditional.lean` | Conditional capture derives metadata transport and actual nominal child inference. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Conditional.lean` | Conditional allocation and distinct nominal identity refusal controls. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ArrayRows.lean` | Array-child metadata transport preserves first-match observations and root-width omission. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/Index.lean` | Actual nested-array capture and declaration refusal controls. |
