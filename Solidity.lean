@@ -2257,11 +2257,13 @@ import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
+import Solidity.Correctness.Elab.KnotStable.HoistConditional
 import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
 import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistERC7201Conditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
+import Solidity.Correctness.Elab.KnotStable.HoistFunctionValueConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 import Solidity.Correctness.Elab.KnotStable.HoistPowerConditional
 import Solidity.Correctness.Elab.KnotStable.HoistSliceConditional
@@ -2331,6 +2333,7 @@ import Solidity.Correctness.Lowering.Sim.Coverage.SpellingObstruction
 import Solidity.Correctness.Lowering.Sim.Coverage.ThreadedV2
 import Solidity.Correctness.Lowering.Sim.CoverageBranch
 import Solidity.Correctness.Lowering.Sim.CoverageControl
+import Solidity.Correctness.Lowering.Sim.CoverageV3.Loop
 import Solidity.Correctness.Lowering.Sim.Expr.Capture
 import Solidity.Correctness.Lowering.Sim.Expr.Frame
 import Solidity.Correctness.Lowering.Sim.Expr.Operand
@@ -2395,6 +2398,7 @@ import Solidity.Correctness.Lowering.Total.Coverage
 import Solidity.Correctness.Lowering.Total.Coverage.Checks
 import Solidity.Correctness.Lowering.Total.Decode
 import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
+import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr.IndexedAccess
 import Solidity.Correctness.Lowering.Total.Decode.BytesLiteral
 import Solidity.Correctness.Lowering.Total.Decode.BytesLiteral.Checked
 import Solidity.Correctness.Lowering.Total.Decode.BytesLiteral.Evaluation
@@ -2438,6 +2442,7 @@ import Solidity.Correctness.Lowering.Total.ExecutionObservation
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.EmptyCallerInitial
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.LegacySplice
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceipt
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.StateBridge

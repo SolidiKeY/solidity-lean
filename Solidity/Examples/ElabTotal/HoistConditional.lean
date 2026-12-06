@@ -1,0 +1,227 @@
+import Solidity.Correctness.Elab.KnotStable.HoistConditional
+
+/-! Hoist cut controls retain complete stores and distinguish reached callbacks
+from refusals. These check elaboration, not execution of emitted EVM code. -/
+namespace Solidity.Examples.ElabTotal.HoistConditional
+open Semantics ElabAgree ElabAgree.HoistConditional
+
+private def C : Contract := { vars := [] }
+private def sc : ElabScope := { funs := [], unchecked := true }
+private def st : ECtx × Nat := ([], 7)
+private def memo : CallMemo := { starts := [("seed", 3)] }
+private def rank (_ : ElabV2.Call) (_ : ElabScope) : Nat := 0
+private abbrev cut (k : DecodeKnot C) := ElabV2.cut rank 1 k
+private abbrev run (k : DecodeKnot C) (e : RawExpr) := knotF C k (.hoist e) sc st memo
+variable (k : DecodeKnot C)
+
+/-- Fractional constant refusal precedes every callback, even a zero cut. -/
+example : run (ElabV2.cut rank 0 k) (.binop .div (.num 1) (.num 2)) =
+    run k (.binop .div (.num 1) (.num 2)) := by
+  exact foldError_cut_run rank 0 k _ sc st memo "a non-integral rational constant" rfl
+
+/-- Folding changes the constructor from addition to a literal before Hoist. -/
+example : run (ElabV2.cut rank 0 k) (.binop .add (.num 2) (.num 3)) =
+    run k (.binop .add (.num 2) (.num 3)) := by
+  exact leaf_cut_run rank 0 k _ (.num 5) sc st memo rfl trivial
+
+/-- Tuple refusal also reaches no callback. -/
+example : run (ElabV2.cut rank 0 k) (.tuple [.num 1]) = run k (.tuple [.num 1]) := by
+  exact leaf_cut_run rank 0 k _ (.tuple [.num 1]) sc st memo rfl trivial
+
+/-- The selected builtin keccak arity refusal survives the outer dispatcher. -/
+example : run (ElabV2.cut rank 0 k) (.call "keccak256" []) =
+    run k (.call "keccak256" []) := by
+  exact keccakBadArity_entry_cut_run rank 0 k [] sc st memo rfl (by decide)
+
+/-- Ecrecover has a different arity guard from the three unary hashes. -/
+example : run (ElabV2.cut rank 0 k) (.call "ecrecover" [.num 1]) =
+    run k (.call "ecrecover" [.num 1]) := by
+  exact hashBadArity_entry_cut_run rank 0 k .ecrecover [.num 1] sc st memo rfl (by decide)
+
+/-- All three transformed ecrecover callback categories fit a strict cut. -/
+example : run (cut k) (.call "ecrecover" [.num 1, .num 2, .num 3, .num 4]) =
+    run k (.call "ecrecover" [.num 1, .num 2, .num 3, .num 4]) := by
+  apply ecrecover_entry_cut_run rank 1 k sc st memo _ _ _ _ rfl
+  all_goals intros; exact Nat.zero_lt_succ 0
+
+/-- Public decoding forwards the actual generated internal call. -/
+example : run (cut k) (.call "abi.decode" [.name "payload", .name "uint"]) =
+    run k (.call "abi.decode" [.name "payload", .name "uint"]) := by
+  apply publicDecode_entry_cut_run rank 1 k _ _ sc st memo rfl
+  intro _
+  exact Nat.zero_lt_succ 0
+
+/-- A malformed internal decoder bypasses all callbacks at a zero cut. -/
+example : run (ElabV2.cut rank 0 k) (.call abiDecodeName []) =
+    run k (.call abiDecodeName []) := by
+  apply decodeBadArity_entry_cut_run rank 0 k _ [] sc st memo (Or.inr rfl) rfl
+  all_goals intros; simp
+
+/-- Complete internal decoding retains its actual state-dependent trace. -/
+example : run (cut k) (.call abiDecodeName [.name "payload", .name "uint", .num 0, .num 1]) =
+    run k (.call abiDecodeName [.name "payload", .name "uint", .num 0, .num 1]) := by
+  apply decode_entry_cut_run rank 1 k _ _ sc st memo (Or.inr rfl) rfl
+  intros
+  exact Nat.zero_lt_succ 0
+
+/-- An assignment contains a live ordinary-call child, not merely a leaf. -/
+example : run (cut k) (.assign (.name "x") (.call "f" [])) =
+    run k (.assign (.name "x") (.call "f" [])) := by
+  apply structural_entry_cut_run rank 1 k _ sc st memo
+  · intros; simp
+  · intros; exact Nat.zero_lt_succ 0
+
+/-- Byte allocation compares the generated declaration at its fresh counter. -/
+example : (callBodyRec C (cut k)).abiMemBytes (.num 9) sc st memo =
+    (callBodyRec C k).abiMemBytes (.num 9) sc st memo := by
+  apply abiMemBytes_cut_run rank 1 k (.num 9) sc st memo
+  intros
+  exact Nat.zero_lt_succ 0
+
+private def hook : DecodeKnot C := fun i => match i with
+  | .stmt (.declMemory (.named "bytes") "mv7" (some (.num 9))) => do
+    unless (← get).2 == 8 && (← getThe CallMemo).starts == [("seed", 3)] do
+      throw "wrong reached store"
+    modify fun (Γ, n) => (("mv7", .mem (.array (.prim .uint))) :: Γ, n + 4)
+    modifyThe CallMemo fun m => { m with starts := ("allocated", 8) :: m.starts }
+    pure []
+  | _ => throw "unexpected callback"
+
+-- A successful declaration returns its changed context, counter and memo.
+#guard match (callBodyRec C (cut hook)).abiMemBytes (.num 9) sc st memo with
+  | .ok ((([], "mv7"), (Γ, 12)), m) =>
+    Γ == [("mv7", .mem (.array (.prim .uint)))] && m.starts == [("allocated", 8), ("seed", 3)]
+  | _ => false
+-- The same actual declaration cannot be skipped by a nondecreasing cut.
+#guard match (callBodyRec C (ElabV2.cut rank 0 hook)).abiMemBytes (.num 9) sc st memo with
+  | .error "" => true
+  | _ => false
+
+-- A named memory bytes value needs no callback, even at a zero cut.
+#guard match (callBodyRec C (ElabV2.cut rank 0 hook)).abiMemBytes (.name "saved")
+    sc ([("saved", .mem (.array (.prim .uint)))], 7) memo with
+  | .ok ((([], "saved"), (Γ, 7)), m) =>
+    Γ == [("saved", .mem (.array (.prim .uint)))] && m.starts == [("seed", 3)]
+  | _ => false
+-- A user declaration shadows the builtin: this is the ordinary return refusal.
+#guard match knotF C hook (.hoist (.call "keccak256" []))
+    { sc with funs := [("keccak256", { params := [], body := [] })] } st memo with
+  | .error "keccak256 returns no value" => true
+  | _ => false
+
+/-- The successful literal ERC-7201 route needs no callback, even at zero cut. -/
+example : run (ElabV2.cut rank 0 k) (.call "erc7201" [.call "#bytes" [.num 97]]) =
+    run k (.call "erc7201" [.call "#bytes" [.num 97]]) := by
+  exact erc7201Literal_entry_cut_run rank 0 k _ [97] sc st memo rfl rfl
+
+/-- The selected constant measure decreases for every reached encoder statement. -/
+private theorem packed_below_one {β : Type} (p : Packed.Plan C β)
+    (scope : ElabScope) (store : ECtx × Nat) (cache : CallMemo) :
+    Packed.Below rank 1 k p scope store cache := by
+  induction p generalizing store cache with
+  | pure _ => trivial
+  | effect x next ih => intro a st' m' _; exact ih a st' m'
+  | stmt s next ih => exact ⟨Nat.zero_lt_succ 0, fun a st' m' _ => ih a st' m'⟩
+
+/-- All three outer routes compose argument and encoder decreases, for arbitrary
+inputs and callback behavior, retaining the nonempty initial memo. -/
+example (f : String) (args : List RawExpr)
+    (route : f = "abi.encodePacked" ∨ f = "string.concat" ∨ f = "bytes.concat") :
+    run (cut k) (.call f args) = run k (.call f args) := by
+  apply packed_entry_reached_cut_run rank 1 k f args sc st memo route rfl
+  · intros; exact Nat.zero_lt_succ 0
+  · intros; exact packed_below_one k _ _ _ _
+
+-- Fixed-byte marks are stripped before traversal; literal payloads are restored
+-- at their original positions rather than using their zero placeholders.
+#guard (encodeInputs [.call (abiBytesMark 2) [.num 7], .bytesLit [65]]).map RawExpr.toStr ==
+    ([.num 7, .bytesLit [65]] : List RawExpr).map RawExpr.toStr
+example : encodeRestored [.num 7, .bytesLit [65]] [.num 8, .num 0] =
+    [.num 8, .bytesLit [65]] := by rfl
+
+/-- A callback marker makes reached generated statements observable. -/
+private def packedHook : DecodeKnot C := fun i => match i with
+  | .stmt _ => do
+    modify fun (Γ, n) => (Γ, n + 7)
+    modifyThe CallMemo fun m => { m with starts := ("packed", 1) :: m.starts }
+    pure []
+  | _ => throw "unexpected recursive entry"
+
+private def packedObservation (level : Nat) (f : String) (args : List RawExpr) : Bool :=
+  match run (ElabV2.cut rank level packedHook) (.call f args) with
+  | .ok ((_, (_, n)), m) => n > 7 && m.starts.length > 1 && m.starts.contains ("seed", 3)
+  | _ => false
+
+-- These run the outer dispatcher, not only the encoding helper.
+#guard packedObservation 1 "abi.encodePacked" [.num 7, .bytesLit [65]]
+#guard packedObservation 1 "string.concat" [.bytesLit [65, 0]]
+#guard packedObservation 1 "bytes.concat" [.bytesLit [65]]
+#guard !packedObservation 0 "abi.encodePacked" [.num 7, .bytesLit [65]]
+-- Wrong string kinds refuse before an encoder callback, even with a zero cut.
+#guard match run (ElabV2.cut rank 0 packedHook) (.call "string.concat" [.num 7]) with
+  | .error "string.concat takes `string`s" => true
+  | _ => false
+
+/-- Constant-zero sites strictly decrease below one along every successful
+statement prefix, regardless of the callback's complete returned store. -/
+private theorem dispatch_statements_one (ss : List RawStmt) (scope : ElabScope)
+    (store : ECtx × Nat) (cache : CallMemo) :
+    CallDispatchConditional.StatementsDecrease C rank 1 k scope ss store cache := by
+  induction ss generalizing store cache with
+  | nil => trivial
+  | cons s ss ih => exact ⟨Nat.zero_lt_succ 0, fun P st' m' _ => ih st' m'⟩
+
+private theorem dispatch_memory_one (h : RawExpr) (ty : String) (args : List RawExpr)
+    (scope : ElabScope) (store : ECtx × Nat) (cache : CallMemo) :
+    CallDispatchConditional.MemoryDecrease C rank 1 k scope h ty args store cache := by
+  intro d st1 m1 _
+  exact ⟨dispatch_statements_one k _ _ _ _, fun P st2 m2 _ => dispatch_statements_one k _ _ _ _⟩
+
+/-- The actual call-value arm, including storage-push and memory returns,
+composes strict decreases without any callback-agreement hypothesis. -/
+example (args : List RawExpr) :
+    run k (.call callValueName args) = run (cut k) (.call callValueName args) := by
+  apply functionValue_entry_cut_run rank 1 k sc st memo args
+    (HoistFunctionValue.Entry.callValue C sc args rfl (Bool.and_false _))
+  · intros; exact Nat.zero_lt_succ 0
+  · intros; exact Nat.zero_lt_succ 0
+  · intros; exact Nat.zero_lt_succ 0
+  · intros; exact dispatch_memory_one k _ _ _ _ _ _
+  · intros; exact Nat.zero_lt_succ 0
+
+/-- A named local function value uses its reached memory or scalar route.
+The entry/type premises preserve production selection and all refusals. -/
+example (f ty : String) (args : List RawExpr) (store : ECtx × Nat)
+    (entry : HoistFunctionValue.Entry C sc f args)
+    (other : (f == callValueName) = false) (typed : fnTyOf? C store.1 f = some ty) :
+    knotF C k (.hoist (.call f args)) sc store memo =
+      knotF C (cut k) (.hoist (.call f args)) sc store memo := by
+  apply namedFunctionValue_entry_cut_run rank 1 k sc store memo f args ty entry other rfl typed
+  · intros; exact dispatch_memory_one k _ _ _ _ _ _
+  · intros; exact Nat.zero_lt_succ 0
+
+/-- Nonliteral ERC-7201 forwards the exact synthesized masking expression;
+its reached structural requests suffice for complete outer-entry agreement. -/
+example : run (cut k) (.call "erc7201" [.name "namespace"]) =
+    run k (.call "erc7201" [.name "namespace"]) := by
+  apply erc7201_entry_cut_run rank 1 k _ sc st memo rfl
+  intros; exact Nat.zero_lt_succ 0
+
+/-- ERC-7201 arity refusal reaches no callback, even at a zero cut. -/
+example : run (ElabV2.cut rank 0 k) (.call "erc7201" []) = run k (.call "erc7201" []) := by
+  apply erc7201_entry_cut_run rank 0 k [] sc st memo rfl
+  intro a h; cases h
+
+/-- Plain ABI encoding composes argument traversal with all reached standard
+statement categories, including nested and dynamic routes selected by the input. -/
+example (args : List RawExpr) : run (cut k) (.call "abi.encode" args) =
+    run k (.call "abi.encode" args) := by
+  apply standardEncode_entry_cut_run rank 1 k args sc st memo rfl
+  · intros; exact Nat.zero_lt_succ 0
+  · intro marks s m hm P args' s' m' ha site statement scope store cache reached
+    exact Nat.zero_lt_succ 0
+
+#guard packedObservation 1 "abi.encode" [.num 7, .bytesLit [65]]
+#guard !packedObservation 0 "abi.encode" [.num 7, .bytesLit [65]]
+
+end Solidity.Examples.ElabTotal.HoistConditional
