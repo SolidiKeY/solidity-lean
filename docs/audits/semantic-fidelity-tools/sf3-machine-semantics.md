@@ -2,9 +2,8 @@
 
 Audit subject: `203da071f130006167665108435788785007c44e`. This is a read-only
 semantic audit, not a proof of Ethereum conformance. H7586 forbids changes to
-Lean semantics, the registered goal, premises and plans. R12 subsequently
-authorized exact generated outputs; the only additional output here is the
-generated documentation catalog entry, with no Lean or registration change. In particular,
+Lean files, the registered goal, premises, registration and plans. All audit
+changes stay under `docs/audits/semantic-fidelity-tools/`. In particular,
 `Solidity.Goals.soundnessRedTeam` remains `Unstated`; this document does not
 close that proposition.
 
@@ -173,11 +172,10 @@ was changed to make any check pass.
 
 ## Repeating this audit
 
-Run `python3 -B docs/audits/semantic-fidelity-tools/sf3-machine-semantics/review.py --generated-catalog`
+Run `python3 -B docs/audits/semantic-fidelity-tools/sf3-machine-semantics/review.py`
 to check the write scope, unchanged frozen semantic inputs and cited local
-commit identities. The `--generated-catalog` opt-in implements R12 and checks the catalog with
-its existing generator check; without it the guard retains the original
-strict two-path lease. Add `--history` to reproduce the focused master pickaxe
+commit identities. The guard enforces the strict two-path lease without
+exceptions for generated outputs. Add `--history` to reproduce the focused master pickaxe
 searches. This script checks review inputs, not semantic correctness; repeat
 the human comparison against E/Y/S/T and the finder/skeptic review when inputs
 change. Build output and handoff records are external evidence, not this
