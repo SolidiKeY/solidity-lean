@@ -2434,6 +2434,7 @@ import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Checkedness
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Concrete
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.ExpressionRoots
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.LocalSites
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MarkerKeys
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MetadataOwners
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Overflow
@@ -2477,6 +2478,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Fuel
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps.Abrupt
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps.ExternalCatch
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps.LibraryCatch
 import Solidity.Correctness.Lowering.Total.Decode.Tables
 import Solidity.Correctness.Lowering.Total.Decode.Widths
 import Solidity.Correctness.Lowering.Total.Decode.WithExpr
