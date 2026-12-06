@@ -1124,6 +1124,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentInput
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentIsolation
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentPacket
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentTransfer
+import Solidity.Backend.Passes.Bytes.FullMachine.ExitObservation
 import Solidity.Backend.Passes.Bytes.FullMachine.FirstLocal
 import Solidity.Backend.Passes.Bytes.FullMachine.HeapRepresentation
 import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
@@ -2470,6 +2471,7 @@ import Solidity.Correctness.Lowering.Total.StructUnitInference.Leading
 import Solidity.Correctness.Lowering.Total.Support
 import Solidity.Correctness.Lowering.Total.TransientDecode
 import Solidity.Correctness.Lowering.Total.Versions
+import Solidity.Correctness.Lowering.Total.Versions.AddressEnvironment
 import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding
 import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding.Frame
 import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding.Functions
@@ -4085,6 +4087,7 @@ import Solidity.Source.AssumptionV2.EventApproximation.Expressions
 import Solidity.Source.AssumptionV2.EventApproximation.Family
 import Solidity.Source.AssumptionV2.EventApproximation.Horizon
 import Solidity.Source.AssumptionV2.EventApproximation.Runtime
+import Solidity.Source.AssumptionV2.EventApproximation.Successor
 import Solidity.Source.AssumptionV2.Execution
 import Solidity.Source.AssumptionV2.ExpressionTraversal
 import Solidity.Source.AssumptionV2.LoopTraversal

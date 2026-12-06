@@ -6,6 +6,7 @@ import Solidity.Examples.AutoComplete
 import Solidity.Examples.Automation.LeafReflectionKernel
 import Solidity.Examples.Backend.BytesEndpointConsumer
 import Solidity.Examples.Backend.BytesFullMachine.DenseLocals
+import Solidity.Examples.Backend.BytesFullMachine.ExitObservation
 import Solidity.Examples.Backend.BytesFullMachine.FixedLayout
 import Solidity.Examples.Backend.BytesFullMachine.HeapRepresentation
 import Solidity.Examples.Backend.BytesFullMachine.Intrinsic
@@ -465,6 +466,7 @@ import Solidity.Examples.Lowering.Sim.StatementV2
 import Solidity.Examples.Lowering.Sim.Stmt
 import Solidity.Examples.Lowering.Sim.UncheckedEntryV2
 import Solidity.Examples.Lowering.Sim.UncheckedV2
+import Solidity.Examples.Lowering.Total.AddressEnvironment
 import Solidity.Examples.Lowering.Total.AnnotatedExpr
 import Solidity.Examples.Lowering.Total.ArgumentInference
 import Solidity.Examples.Lowering.Total.ArithmeticInference
@@ -648,6 +650,7 @@ import Solidity.Examples.Source.AssumptionV2EventExpressions
 import Solidity.Examples.Source.AssumptionV2EventFamily
 import Solidity.Examples.Source.AssumptionV2EventHorizon
 import Solidity.Examples.Source.AssumptionV2EventRuntime
+import Solidity.Examples.Source.AssumptionV2EventSuccessor
 import Solidity.Examples.Source.DispatchTraversal
 import Solidity.Examples.Source.DispatchTraversal.CalldataSpecial
 import Solidity.Examples.Source.DispatchTraversal.EmptySpecial
