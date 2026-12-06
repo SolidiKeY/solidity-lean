@@ -242,6 +242,15 @@ old governance lease must not be replayed as current instructions. The current
 lease covers only this fragment; no goal-module edit is assigned here.
 Registration alone supplies no coverage or completion credit for the originals.
 
+Prerequisite reconciliation uses the existing native route and reuses registrations
+for bounded, named Codex reviews/producers with exact disjoint scopes, including
+`Goals/BenchmarkCorpus.lean` (H7326). This does not extend this fragment's lease.
+Keep `benchmarkCorpus` Unstated and preserve its existing goal declaration and
+difficulty until the separate semantic/interface/exact-theorem review authorizes
+binding. A planner request or successful kick establishes neither allocation nor
+permission to implement or bind a statement. Reconciliation preserves the complete
+original obligations, UNKNOWN ledger and DutchAuction exclusion.
+
 | Retained boundary | Existing producer paths requiring owner review | Required interface/approval boundary before implementation |
 | --- | --- | --- |
 | Original admission and termination/transfer | `Source/Resolve.lean`; `Syntax/Raw.lean`; `Syntax/Grammar.lean`; `Syntax/Scoped.lean`; `Syntax/Elab/Stmt.lean`; `Semantics/Run.lean` | Separate Source, syntax/elaboration, execution and corresponding calculus ownership must be made disjoint by the scheduler. Preserve the Source selfdestruct exclusion and H16/H22; review any proposed admission change and its complete termination/transfer observations before approval. A Yul outcome tag is insufficient. |
