@@ -21,6 +21,7 @@ globs = [
   "Solidity.Hashes",
   "Solidity.Goals.GoalPinSpecBase",
   "Solidity.Goals.GoalPinsSpec",
+  "Solidity.Tools.GoalPins.EncodingPlan",
   "Solidity.Tools.GoalPins",
 ]
 precompileModules = true
