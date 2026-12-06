@@ -103,8 +103,9 @@ private theorem initialWords_eq (n : Nat) (blk : List Nat) :
   | zero => rfl
   | succ n ih =>
       rcases blk with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, rest⟩⟩⟩⟩ <;>
-      simp [initialWords, List.range_succ_eq_map, List.map_map, ih,
-        Function.comp_def, Nat.mul_succ]
+      simp only [initialWords, List.take_nil, List.drop_nil, ih, List.range_succ_eq_map,
+        List.map_cons, List.map_map, Function.comp_def, List.take_succ_cons, List.drop_succ_cons,
+        Nat.mul_zero, List.drop_zero, Nat.succ_eq_add_one, Nat.mul_succ, List.take_zero]
 private def scheduleArray (blk : List Nat) : Array Nat :=
   let w0 := initialWords 16 blk
   (List.range 48).foldl stepArray w0.toArray
@@ -874,12 +875,12 @@ theorem recompute_exact (env : Environment) (fuel : Nat) (name : Lean.Name)
     constructor
     · intro he
       refine ⟨derive env fuel task, derive_sound env fuel task, ?_⟩
-      simpa [recompute, h, memoEq, bind, Functor.map, Except.bind, Except.map,
+      simpa only [Except.map, recompute, bind, Except.bind, h, memoEq,
         Pure.pure, Except.pure] using he.symm
     · rintro ⟨body, hd, he⟩
       have eq := derive_complete env fuel hd
-      simpa [recompute, h, memoEq, eq, bind, Functor.map, Except.bind, Except.map,
-        Pure.pure, Except.pure] using he.symm
+      simpa only [recompute, bind, Except.bind, h, memoEq, eq, Pure.pure,
+        Except.pure, Except.map] using he.symm
 
 /-- The reference traversal has at most one result for fixed fuel. -/
 theorem graph_deterministic (env : Environment) (fuel : Nat) (name : Lean.Name)
@@ -969,8 +970,9 @@ private def nameLength : Lean.Name → Nat
 private theorem nameLength_eq (n : Lean.Name) :
     nameLength n = (Encoding.name n).length := by
   induction n <;>
-    simp_all [nameLength, Encoding.name, bytesLength_eq, numberLength_eq,
-      List.length_append, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+    simp_all only [nameLength, Encoding.name, List.length_cons, List.length_nil, Nat.zero_add,
+      bytesLength_eq, Nat.add_comm, Nat.add_left_comm, List.cons_append, List.nil_append,
+      List.length_append, numberLength_eq, Nat.add_assoc]
 
 private def headerLength (lab : Label) : Option Nat :=
   (EncodingV2.labelBytes lab).map fun bs => (Encoding.number bs.length).length + bs.length
@@ -1082,7 +1084,7 @@ private theorem countSpec_mono (env : Environment) (lower upper : Nat) (task : T
   | error err => simp [countSpec, hd, Except.map] at h
   | ok tree =>
     have hu := derive_mono env lower upper task tree hle hd
-    simpa [countSpec, hd, hu, Except.map] using h
+    simpa only [countSpec, Except.map, hu, Except.ok.injEq, Option.map_eq_some_iff, hd] using h
 private abbrev Counted (env : Environment) (fuel : Nat) (task : Task) :=
   { result : Except Error (Option Nat) // countSpec env fuel task = result }
 private structure Entry (env : Environment) where
@@ -1381,8 +1383,8 @@ private theorem execute_eq : execute = digest := by
     have hc := ((count env fuel task).run {}).1.property.symm
     cases hd : derive env fuel task with
     | error err =>
-      simp [execute, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc, countSpec, hd,
-        Except.map, bind, Except.bind]
+      simp only [execute, bind, Except.bind, prepareRoot, Except.map, sized, rootHeader, hr,
+        countSpec, hc, hd, digest, recompute, hm]
     | ok tree =>
       simp only [execute, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc,
         countSpec, hd, Except.map, bind, Except.bind]
