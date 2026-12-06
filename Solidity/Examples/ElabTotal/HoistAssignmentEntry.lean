@@ -141,6 +141,47 @@ example : knotF C (probe false "source" 6 2)
     MonadStateOf.get, MonadStateOf.modifyGet, StateT.get, StateT.modifyGet, StateT.set,
     ElabM.lift, StateT.lift, monadLift, MonadLift.monadLift, liftM]
 
+/-- The ordinary fixture consumes the scope-wide congruence export using
+only reached RHS and capture-selected singleton decreases. -/
+example (μ : ElabV2.Call → ElabScope → Nat)
+    (rhsBelow : ∀ st memo site,
+      DecodeReached (probe false "source" 6 2)
+        (fun K => (callBodyRec C K).hoist fetch) sc st memo site →
+      μ site.entry site.scope < μ (.hoist (.assign (.num 0) fetch)) sc)
+    (writeBelow : ∀ rhs ec captured,
+      Out sc ((callBodyRec C (probe false "source" 6 2)).hoist fetch) rhs →
+      Out sc ctx ec →
+      Out sc (if storageMappingAlias? C ec (.num 0) then forceArg C rhs.2
+        else captureExpr C rhs.2) captured →
+      μ (.stmt (.assign (.num 0) captured.2)) sc < μ (.hoist (.assign (.num 0) fetch)) sc) :
+    Agree sc (knotF C (probe false "source" 6 2) (.hoist (.assign (.num 0) fetch)))
+      (knotF C (ElabV2.cut μ (μ (.hoist (.assign (.num 0) fetch)) sc)
+        (probe false "source" 6 2)) (.hoist (.assign (.num 0) fetch))) :=
+  ElabAgree.HoistAssignmentEntry.knotF_assign_cut_agree C μ
+    (probe false "source" 6 2) sc (.num 0) fetch rhsBelow writeBelow
+
+/-- The alias fixture consumes the run export at its tested entry state.
+The write decrease is tied to the successful RHS and selected capture, with
+all intermediate contexts, counters and memo states kept in the premise. -/
+example (μ : ElabV2.Call → ElabScope → Nat)
+    (rhsBelow : ∀ site,
+      DecodeReached (probe true "sp6" 7 3)
+        (fun K => (callBodyRec C K).hoist fetch) sc (locals, 3) {} site →
+      μ site.entry site.scope < μ (.hoist (.assign (.name "dst") fetch)) sc)
+    (writeBelow : ∀ rhs st₁ memo₁ ec st₂ memo₂ captured st₃ memo₃,
+      (callBodyRec C (probe true "sp6" 7 3)).hoist fetch sc (locals, 3) {} =
+        .ok ((rhs, st₁), memo₁) →
+      ctx sc st₁ memo₁ = .ok ((ec, st₂), memo₂) →
+      (if storageMappingAlias? C ec (.name "dst") then forceArg C rhs.2
+        else captureExpr C rhs.2) sc st₂ memo₂ = .ok ((captured, st₃), memo₃) →
+      μ (.stmt (.assign (.name "dst") captured.2)) sc <
+        μ (.hoist (.assign (.name "dst") fetch)) sc) :
+    knotF C (ElabV2.cut μ (μ (.hoist (.assign (.name "dst") fetch)) sc)
+      (probe true "sp6" 7 3)) (.hoist (.assign (.name "dst") fetch)) sc (locals, 3) {} =
+      knotF C (probe true "sp6" 7 3) (.hoist (.assign (.name "dst") fetch)) sc (locals, 3) {} :=
+  ElabAgree.HoistAssignmentEntry.knotF_assign_cut_run C μ
+    (probe true "sp6" 7 3) sc (locals, 3) {} (.name "dst") fetch rhsBelow writeBelow
+
 /-- The selected assignment helper keeps the existing statement-height
 contract; no concrete rank or universal decrease is constructed here. -/
 example (H : RawExpr → ElabM (SProg C × RawExpr))
