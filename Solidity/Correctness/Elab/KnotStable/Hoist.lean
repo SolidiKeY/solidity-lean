@@ -2,6 +2,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistConditional
 import Solidity.Syntax.Elab.CallMeasure
 import Solidity.Correctness.Elab.HoistWriteCongruence
 import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
+import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
 
 /-! The nonrecursive part of the production Hoist dispatch. This checkpoint
  does not discharge the universal Hoist premise of `stableOfArms`: recursive
@@ -383,6 +384,57 @@ theorem leafBinary_dispatch {C : Contract} [FreshNames]
         hoistWith C (ElabAgree.callBodyRec C (knotWith μ C)) e sc st memo
       apply ElabAgree.hoistWith_ordinaryBinop_agree C _ _ sc e a b op folded_to ordinary eager
       exact ElabAgree.hoistBinopWith_agree C _ _ sc op a b (child a left) (child b right)
+    | _ => simp only [folded_to] at selected
+
+/-- Actual short-circuit dispatch with a leaf left operand and scalar right
+operand needs no generated statement callback: its reached effects test is false.
+Other short-circuit inputs remain obligations of the universal Hoist theorem. -/
+theorem leafShortCircuit_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.binop op a b) => op.shortCircuits = true ∧
+          (match a with
+            | .num .. | .name .. | .bool .. | .env .. | .tuple .. => True
+            | _ => False) ∧
+          (match b with
+            | .num .. | .name .. | .bool .. | .env .. => True
+            | _ => False)
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | binop op a b =>
+      simp only [folded_to] at selected
+      obtain ⟨short, left, right⟩ := selected
+      have original : RawExpr.binop op a b = e := by
+        rcases ElabHoist.foldConst_same_or_lit e (.binop op a b) folded_to with same | lit
+        · exact same
+        · cases lit
+      subst e
+      have child : ElabAgree.Agree sc
+          ((ElabAgree.callBodyRec C
+            (ElabV2.cut μ (μ (.hoist (.binop op a b)) sc) (knotWith μ C))).hoist a)
+          ((ElabAgree.callBodyRec C (knotWith μ C)).hoist a) := by
+        intro st memo
+        have leaf_run := leaf_cut_run μ (μ (.hoist (.binop op a b)) sc) (knotWith μ C)
+          a a sc st memo
+        cases a <;> try contradiction
+        case num n => simp only [ElabAgree.Arithmetic.closed_num_eq]
+        all_goals
+          simp only [structural_entry]
+          exact leaf_run rfl trivial
+      funext st memo
+      apply ElabAgree.HoistBranchConditional.shortCircuit_at C μ _ _ sc st memo op a b short child
+      intro captured st₁ memo₁ reached needed
+      cases b <;> try contradiction
+      all_goals
+        simp [RawExpr.hasCall, RawExpr.hasIncDec, RawExpr.any, hasNarrow,
+          checkedNarrow?, powerDataNeeded] at needed
     | _ => simp only [folded_to] at selected
 
 end Solidity.ElabKnotLaws.Hoist
