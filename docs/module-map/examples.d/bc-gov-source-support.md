@@ -223,9 +223,12 @@ approval follows from this reusable producer.
 #### Exact specification-compilation output required for transport
 
 `Calculus/SurfaceSpec.lean`'s `SpecPiecesContextV1 C name` records the selected
-intrinsic declaration equation, the actual post context, compiled ensures, and
+intrinsic declaration equation, a post context, compiled ensures, and
 `legacy` posts equal to `invariants ++ ensures ++ frame`. These are typed
 compilation facts, not an association with original Solidity bytes or clauses.
+The record alone does not authenticate every invariant/frame, premise, update
+or call component: use the actual `specPiecesWithContextV1` output equation,
+with the same freshness context, when consuming those components separately.
 `specPiecesWithContextV1` can refuse missing declarations, `skip`, unsupported
 reference returns and other invalid inputs; a refusal cannot remove an original
 obligation from the retained domain.
