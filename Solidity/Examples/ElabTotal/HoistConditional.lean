@@ -537,4 +537,188 @@ private def observedSlice : RawExpr :=
   | .error "" => true
   | _ => false
 
+
+/-- A refused copy opening cannot reach a generated block even at zero cut. -/
+example : run k (.call "#sliceCopy" [.num 0]) =
+    run (ElabV2.cut rank 0 k) (.call "#sliceCopy" [.num 0]) := by
+  apply slice_entry_cut_run rank 0 k "#sliceCopy" [.num 0] sc st memo
+  change SlicePreludeBelow rank 0 k (.num 0) sc st memo ∧
+    SliceCopyBodyBelow rank 0 k (.num 0) sc st memo
+  constructor
+  · exact fun _ _ _ refused => nomatch refused
+  · exact fun _ _ _ _ refused => nomatch refused
+
+/-- Copy dispatch retains arbitrary generated bodies and complete states;
+the admitting cut supplies inequalities only when those statements are reached. -/
+example (view : RawExpr) : run k (.call "#sliceCopy" [view]) =
+    run (cut k) (.call "#sliceCopy" [view]) := by
+  apply slice_entry_cut_run rank 1 k "#sliceCopy" [view] sc st memo
+  change SlicePreludeBelow rank 1 k view sc st memo ∧
+    SliceCopyBodyBelow rank 1 k view sc st memo
+  constructor
+  · unfold SlicePreludeBelow
+    intros; exact Nat.zero_lt_succ 0
+  · unfold SliceCopyBodyBelow
+    intros; exact Nat.zero_lt_succ 0
+
+/-- Slice-index dispatch needs no hypothesis on its unvisited fourth argument. -/
+example (off len ix past : RawExpr) : run k (.call "#sliceIndex" [off, len, ix, past]) =
+    run (cut k) (.call "#sliceIndex" [off, len, ix, past]) := by
+  apply slice_entry_cut_run rank 1 k "#sliceIndex" [off, len, ix, past] sc st memo
+  refine ⟨?_, ?_, ?_⟩
+  · intros; exact Nat.zero_lt_succ 0
+  · intros; exact Nat.zero_lt_succ 0
+  · intros; constructor <;> (intros; exact Nat.zero_lt_succ 0)
+
+/-- Byte-index dispatch follows both operand captures and its numeric width. -/
+example (b i : RawExpr) (n : Nat) : run k (.call "#bytesIndex" [b, i, .num n]) =
+    run (cut k) (.call "#bytesIndex" [b, i, .num n]) := by
+  apply slice_entry_cut_run rank 1 k "#bytesIndex" [b, i, .num n] sc st memo
+  refine ⟨?_, ?_⟩
+  · intros; exact Nat.zero_lt_succ 0
+  · intros; constructor <;> (intros; exact Nat.zero_lt_succ 0)
+
+/-- A malformed arity or nonliteral byte width is unselected, preserving the
+ordinary call/struct fallthrough rather than imposing another route's premise. -/
+example (b i : RawExpr) :
+    ¬ SliceEntryBelow rank 1 k "#sliceLength" [b, i] sc st memo ∧
+    ¬ SliceEntryBelow rank 1 k "#bytesIndex" [b, i, .name "width"] sc st memo := by
+  exact ⟨fun h => h, fun h => h⟩
+
+private def indexCaptureHook : DecodeKnot C := fun entry => match entry with
+  | .hoist (.call "heldIndex" []) => do
+    modify fun (Γ, n) => (Γ, n + 4)
+    modifyThe CallMemo fun m => {m with starts := ("index", 11) :: m.starts}
+    pure ([], .binop .add (.num 1) (.num 2))
+  | .stmt (.decl (.named "uint") x (some (.binop .add (.num 1) (.num 2)))) => do
+    let (_, n) ← get
+    let m ← getThe CallMemo
+    throw s!"held {x} at {n} memo {m.starts.length}"
+  | _ => throw "unexpected index request"
+private def indexOnly (entry : ElabV2.Call) (_ : ElabScope) : Nat :=
+  match entry with | .hoist _ => 0 | _ => 1
+
+-- The reached declaration uses the counter and memo returned by index
+-- hoisting. Removing just that statement's decrease changes the refusal.
+#guard match run indexCaptureHook
+    (.call "#sliceIndex" [.num 0, .num 9, .call "heldIndex" [], .call "unvisited" []]) with
+  | .error "held se11 at 12 memo 2" => true
+  | _ => false
+#guard match run (ElabV2.cut indexOnly 1 indexCaptureHook)
+    (.call "#sliceIndex" [.num 0, .num 9, .call "heldIndex" [], .call "unvisited" []]) with
+  | .error "" => true
+  | _ => false
+
+-- A direct literal index reaches no declaration or fourth-argument callback.
+#guard match run (ElabV2.cut rank 0 indexCaptureHook)
+    (.call "#sliceIndex" [.num 0, .num 9, .num 2, .call "unvisited" []]) with
+  | .ok (((P, .num 2), ([], 7)), m) => P.length == 1 && m.starts == [("seed", 3)]
+  | _ => false
+
+
+attribute [local irreducible] EarlyBuiltinBelow
+
+/-- An empty byte-prefix argument list refuses before every recursive site,
+so the selected builtin agrees even at an empty cut. -/
+example (f : String) (hprefix : f.startsWith "#bytesPrefix" = true) :
+    run k (.call f []) = run (ElabV2.cut rank 0 k) (.call f []) := by
+  have invalid (n : Nat) (a : RawExpr) : ¬ HoistBytesPrefix.Accepted C f [] st.1 n a := by
+    intro accepted
+    cases accepted.2.2.1
+  have below : BytesPrefixBelow rank 0 k f [] sc st memo :=
+    ⟨fun n a accepted => (invalid n a accepted).elim,
+      ⟨fun n a accepted => (invalid n a accepted).elim,
+        fun n a accepted => (invalid n a accepted).elim,
+        fun n a accepted => (invalid n a accepted).elim⟩⟩
+  apply earlyBuiltin_entry_cut_run rank 0 k f [] sc st memo
+  have builtin : sc.funs.all (·.1 != f) = true := rfl
+  simpa only [EarlyBuiltinBelow, builtin, hprefix, Bool.true_and, if_true] using below
+
+private theorem prefixStatementsBelow (ss : List RawStmt) (s : ECtx × Nat) (m : CallMemo) :
+    HoistEncodeConditional.StmtsBelow rank 1 k sc ss s m := by
+  induction ss generalizing s m with
+  | nil => trivial
+  | cons t ts ih => exact ⟨Nat.zero_lt_succ 0, fun _ s' m' _ => ih s' m'⟩
+
+private theorem prefixAdmitted (f : String) (args : List RawExpr) :
+    BytesPrefixBelow rank 1 k f args sc st memo :=
+  ⟨fun _ _ _ _ _ => Nat.zero_lt_succ 0,
+    ⟨fun _ _ _ _ _ _ _ _ _ => Nat.zero_lt_succ 0,
+      fun _ _ _ _ _ _ _ _ _ _ _ _ => prefixStatementsBelow k _ _ _,
+      fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => Nat.zero_lt_succ 0⟩⟩
+
+/-- The selected prefix/ERC route retains arbitrary arguments and complete
+states when each reached request is admitted by the cut. -/
+example (f : String) (args : List RawExpr)
+    (route : f.startsWith "#bytesPrefix" = true ∨ f = "erc7201") :
+    run k (.call f args) = run (cut k) (.call f args) := by
+  have builtin : sc.funs.all (·.1 != f) = true := rfl
+  apply earlyBuiltin_entry_cut_run rank 1 k f args sc st memo
+  rcases route with hprefix | name
+  · simpa only [EarlyBuiltinBelow, builtin, hprefix, Bool.true_and, if_true]
+      using prefixAdmitted k f args
+  · subst f
+    have noPrefix : "erc7201".startsWith "#bytesPrefix" = false := by decide
+    simp only [EarlyBuiltinBelow, builtin, noPrefix, Bool.true_and, Bool.false_eq_true, if_false,
+      show ("erc7201" == "erc7201") = true from rfl, if_true]
+    intros; exact Nat.zero_lt_succ 0
+
+/-- Shadowed names impose no early-builtin obligations: ordinary dispatch
+remains responsible for them, regardless of spelling or argument list. -/
+example (f : String) (args : List RawExpr) (scope : ElabScope)
+    (shadowed : scope.funs.all (·.1 != f) = false) :
+    ¬ EarlyBuiltinBelow rank 1 k f args scope st memo := by
+  simp only [EarlyBuiltinBelow, shadowed, Bool.false_and, Bool.false_eq_true, if_false, not_false_eq_true]
+
+#guard match run (ElabV2.cut rank 0 indexCaptureHook)
+    (.call "#bytesPrefix0" [.call "unvisited" []]) with
+  | .error "a fixed byte prefix needs one through 32 bytes" => true
+  | _ => false
+#guard match run (ElabV2.cut rank 0 indexCaptureHook) (.call "#bytesPrefix4" []) with
+  | .error "a fixed byte prefix takes one bytes argument" => true
+  | _ => false
+
+/-- Shared plain/packed obligations admit precisely the reached requests. -/
+private theorem encodingPayloadAdmitted (f : String) (args : List RawExpr) :
+    PlainEncodingBelow rank 1 k f args sc st memo := by
+  refine ⟨?_, ?_⟩
+  · intros; exact Nat.zero_lt_succ 0
+  · intro marks s m hm P args' s' m' ha
+    split
+    · intro site statement scope store cache reached
+      exact Nat.zero_lt_succ 0
+    · exact packed_below_one k _ _ _ _
+
+/-- Selector preparation and its successful encoder suffix retain their own
+reached states; a failed preparation introduces no suffix obligation. -/
+private theorem selectorAdmitted (f : String) (args : List RawExpr) :
+    (∀ site, DecodeReached k (fun K => selectorPreparation K f args) sc st memo site →
+      rank site.entry site.scope < 1) ∧
+    (∀ P sel rest marks s m,
+      selectorPreparation k f args sc st memo = .ok (((P, sel, rest, marks), s), m) →
+      ∀ site, HoistEncodeConditional.EncodingM.StandardBelow rank 1 k false
+        rest marks (some sel) sc s m site) := by
+  constructor
+  · intros; exact Nat.zero_lt_succ 0
+  · intro P sel rest marks s m returned site statement scope store cache reached
+    exact Nat.zero_lt_succ 0
+
+/-- The unified dispatcher covers every encoding name with arbitrary inputs
+and callback behavior, preserving the existing nonempty memo control. -/
+example (f : String) (args : List RawExpr)
+    (route : f = "abi.encodeWithSelector" ∨ f = "abi.encodeWithSignature" ∨
+      f = "abi.encodeCall" ∨ f = "abi.encode" ∨ f = "abi.encodePacked" ∨
+      f = "string.concat" ∨ f = "bytes.concat") :
+    run (cut k) (.call f args) = run k (.call f args) := by
+  rcases route with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals apply encoding_entry_cut_run rank 1 k _ args sc st memo
+  all_goals first | exact selectorAdmitted k _ args | exact encodingPayloadAdmitted k _ args
+
+/-- A shadowed encoding name is excluded, so no builtin decrease premise
+can replace the ordinary-call dispatch obligation. -/
+example (f : String) (args : List RawExpr) (scope : ElabScope)
+    (shadowed : scope.funs.all (·.1 != f) = false) :
+    ¬ EncodingEntryBelow rank 1 k f args scope st memo := by
+  simp only [EncodingEntryBelow, shadowed, Bool.false_eq_true, if_false, not_false_eq_true]
+
 end Solidity.Examples.ElabTotal.HoistConditional

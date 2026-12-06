@@ -160,6 +160,7 @@ open Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.E
 #print axioms mutated_loop_condition_timeout
 #print axioms entered_internal_body_propagates
 #print axioms ExpressionRefusal.propagates
+#print axioms dispatch_refusal_propagates
 #print axioms entered_call_expression_propagates
 
 #print axioms pair_refusal_propagates

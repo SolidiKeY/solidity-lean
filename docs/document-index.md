@@ -210,6 +210,7 @@ and open obligations. Test proposals remain proposals until applied.
 - [docs/audits/itree-inspection.md](audits/itree-inspection.md)
 - [docs/audits/prior-art-lowering.md](audits/prior-art-lowering.md)
 - [docs/audits/proof-coverage.md](audits/proof-coverage.md)
+- [docs/audits/semantic-fidelity-tools/README.md](audits/semantic-fidelity-tools/README.md)
 - [docs/audits/semantic-fidelity-tools/sf1-semantics-diffs.md](audits/semantic-fidelity-tools/sf1-semantics-diffs.md)
 - [docs/audits/semantic-fidelity-tools/sf2-theorem-premises.md](audits/semantic-fidelity-tools/sf2-theorem-premises.md)
 - [docs/audits/semantic-fidelity-tools/sf3-machine-semantics.md](audits/semantic-fidelity-tools/sf3-machine-semantics.md)
