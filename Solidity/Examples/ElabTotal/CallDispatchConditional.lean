@@ -111,6 +111,19 @@ private def ctx : ECtx × Nat := ([("h", .val .uint)], 7)
   | .ok ((_, _), m) => m.starts == [("call", 1)]
   | _ => false
 
+-- An indirect function value takes the generated capture-and-assignment branch.
+private def pointerCtx : ECtx × Nat :=
+  ([("fp", .val .uint 256 [("#function(uint)returns(uint)", 0)])], 3)
+private def pointerExpr : RawExpr := .ternary (.bool true) (.name "fp") (.name "fp")
+#guard match (rec sample hooks).callValue pointerExpr [.num 7]
+    (some (.user "out", .uint)) 17 true scope pointerCtx {} with
+  | .ok ((_, (_, 4)), m) => m.starts == [("stmt", 1), ("stmt", 1)]
+  | _ => false
+#guard match (rec sample clipped).callValue pointerExpr [.num 7]
+    (some (.user "out", .uint)) 17 true scope pointerCtx {} with
+  | .ok ((_, (_, 4)), m) => m.starts == [("stmt", 1), ("stmt", 1)]
+  | _ => false
+
 -- External dispatch runs its generated capture and selector statements.
 #guard match (rec sample hooks).fnDispatch "h" "function()external" [] none 256 false
     scope ctx {} with
@@ -175,6 +188,18 @@ example : (rec sample hooks).callValue (.name "g") [.num 7] none 17 true scope c
     rcases out with ⟨ss, Γ⟩
     exact allStatements {scope with top := false} ss st m
 
+example : (rec sample hooks).callValue pointerExpr [.num 7]
+      (some (.user "out", .uint)) 17 true scope pointerCtx {} =
+    (rec sample clipped).callValue pointerExpr [.num 7]
+      (some (.user "out", .uint)) 17 true scope pointerCtx {} := by
+  apply value_cut
+  intro out st m _
+  cases out with
+  | inl g => change 0 < 1; decide
+  | inr out =>
+    rcases out with ⟨ss, Γ⟩
+    exact allStatements {scope with top := false} ss st m
+
 example : (rec sample hooks).fnDispatch "h" "function()external" [] none 256 false scope ctx {} =
     (rec sample clipped).fnDispatch "h" "function()external" [] none 256 false scope ctx {} := by
   apply external_cut sample rank0 1 hooks scope "h" "function()external" [] [] [] none 256 false ctx {}
@@ -200,6 +225,56 @@ example : (rec sample hooks).fnMemoryDispatch (.num 0) "uint" [] scope ctx {} =
   change (Except.error "memory dispatch needs an internal signature with one memory return") =
     Except.ok ((d, st), m) at success
   cases success
+
+
+-- This second measure gives the actual parent call rank 1 and statements rank 0.
+private def parentRank : Call → ElabScope → Nat
+  | .stmt _, _ => 0
+  | _, _ => 1
+
+omit [FreshNames] in
+private theorem parentStatements (sc : ElabScope) (ss : List RawStmt)
+    (st : ECtx × Nat) (m : CallMemo) :
+    StatementsDecrease sample parentRank 1 hooks sc ss st m := by
+  induction ss generalizing st m with
+  | nil => trivial
+  | cons s ss ih =>
+    exact ⟨by change 0 < 1; decide, fun _ st' m' _ => ih st' m'⟩
+
+private theorem parentCandidates (sc : ElabScope) (Γ : NCtx) (tag : RawExpr)
+    (args : List RawExpr) (res : Option (Var × PrimTy))
+    (cs : List (String × Nat)) (arms : List (DispatchArm sample Γ.ctx))
+    (st : ECtx × Nat) (m : CallMemo) :
+    LoopGuard (candidateStep sample hooks Γ tag args res)
+      (fun cand _ => CandidateDecrease sample parentRank 1 sc Γ tag args res cand)
+      sc cs arms st m := by
+  induction cs generalizing arms st m with
+  | nil => trivial
+  | cons c cs ih =>
+    refine ⟨?_, fun arms' st' m' _ => ih arms' st' m'⟩
+    intro _ _ _ _
+    change 0 < 1
+    decide
+
+private theorem parentDecreases : DispatchDecreases sample parentRank
+    (parentRank (.callRet "h" [] none 256 false false false false) scope)
+    hooks scope "h" [] none 256 false := by
+  constructor
+  · intro h ty args _ st m d st' m' _
+    exact ⟨parentStatements scope _ st' m',
+      fun _ st'' m'' _ => parentStatements scope _ st'' m''⟩
+  · intro h args impossible
+    cases impossible
+  · intro ty ps rs _ st m cs pre tag args Γ st' m' _
+    refine ⟨parentStatements {scope with top := false} pre st' m', ?_⟩
+    intro _ st'' m'' _ Γ' st''' m''' _
+    exact parentCandidates {scope with top := false} Γ' tag args none cs [] st''' m'''
+  · intro ty ps rs _ st m pre disp Γ st' m' _
+    exact parentStatements {scope with top := false} (pre ++ disp) st' m'
+
+-- The aggregate export is instantiated at that parent call's actual measure.
+example := dispatch_premises_cut sample parentRank hooks scope "h" [] none 256
+  false false false false parentDecreases
 
 end Solidity.ElabAgree.CallDispatchConditional.Examples
 
