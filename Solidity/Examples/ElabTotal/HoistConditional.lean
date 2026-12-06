@@ -394,4 +394,50 @@ private def typedWorkStore : ECtx × Nat :=
       m.starts == [("result", 1), ("argument", 1), ("seed", 3)]
   | _ => false
 
+/-- The selected conversion alone needs its reached argument decreases;
+function dispatch obligations are used only on actual conversion fallthrough. -/
+example (f : String) (args : List RawExpr) (scope : ElabScope) (store : ECtx × Nat)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (scope.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (noStruct : Conversion.select C scope f args = none →
+      (scope.funs.all (·.1 != f) && !(C.structFields f).isEmpty) = false) :
+    knotF C k (.hoist (.call f args)) scope store memo =
+      knotF C (cut k) (.hoist (.call f args)) scope store memo := by
+  apply conversionDispatch_entry_cut_run rank 1 k f args scope store memo generic bytes earlier noStruct
+  unfold ConversionDispatchBelow
+  split
+  · intros; exact Nat.zero_lt_succ 0
+  · exact dispatch_below_one k f args scope store memo
+
+/-- Address arity refusal reaches no callback even at zero cut. No function
+route or hypothetical struct-fallthrough premise is needed. -/
+example : run k (.call "address" []) = run (ElabV2.cut rank 0 k) (.call "address" []) := by
+  apply conversionDispatch_entry_cut_run rank 0 k "address" [] sc st memo
+      (by decide) rfl (by decide)
+  · intro impossible
+    have selected : Conversion.select C sc "address" [] = some .address := rfl
+    rw [selected] at impossible
+    cases impossible
+  · change ∀ a, ([] : List RawExpr) = [a] → _
+    intro a impossible
+    cases impossible
+
+-- The exact malformed-arity refusal is preserved instead of a cut error.
+#guard match run (ElabV2.cut rank 0 failedArgument) (.call "address" []) with
+  | .error "an address conversion takes one argument" => true
+  | _ => false
+
+#guard (Conversion.select C workScope "work" [.call "probe" []]).isNone
+
+/-- A declared ordinary function takes the dispatch side of the combined
+selector, retaining the argument-prefix state and narrow return width. -/
+example (noneSelected : Conversion.select C workScope "work" [.call "probe" []] = none) :
+    knotF C workHook (.hoist (.call "work" [.call "probe" []])) workScope st memo =
+      knotF C (cut workHook) (.hoist (.call "work" [.call "probe" []])) workScope st memo := by
+  apply conversionDispatch_entry_cut_run rank 1 workHook "work" [.call "probe" []]
+      workScope st memo (by decide) rfl (by decide) (fun _ => by decide)
+  simpa only [ConversionDispatchBelow, noneSelected] using
+    dispatch_below_one workHook "work" [.call "probe" []] workScope st memo
+
 end Solidity.Examples.ElabTotal.HoistConditional
