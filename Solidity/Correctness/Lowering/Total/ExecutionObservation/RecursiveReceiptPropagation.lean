@@ -107,18 +107,10 @@ theorem pair_refusal_propagates {E : Env} {G : Glob E} {program : Program G.prog
     (refused : child.Refused G program plan receipt) :
     parent.Refused G program plan receipt := by
   unfold Config.Refused Config.run at refused ⊢
-  cases selected with
-  | legacyRight n F known path calls a b before pipeline
-  | viaIRLeft n F known path calls a b before pipeline =>
-    change ((ArgumentStep.pair G.pipeline ((family G program plan n).arguments F known calls)
-      path a b).run before).1 = _
-    simp only [ArgumentStep.pair, pipeline, Family.arguments]
-    exact bind_refuses_first _ _ _ _ refused
-  | legacyLeft n F known path calls a b before after value pipeline prior
-  | viaIRRight n F known path calls a b before after value pipeline prior =>
-    change ((ArgumentStep.pair G.pipeline ((family G program plan n).arguments F known calls)
-      path a b).run before).1 = _
-    simp only [ArgumentStep.pair, pipeline, Family.arguments, AM.run_bind, prior]
+  cases selected <;>
+    change ((ArgumentStep.pair G.pipeline ((family G program plan _).arguments _ _ _) _ _ _).run _).1 = _
+  all_goals
+    simp only [Config.of, ArgumentStep.pair, Family.arguments, AM.run_bind, *]
     exact match_refuses _ _ _ _ refused
 
 /-- Ordinary arguments propagate only along the actually visited head or tail. -/
@@ -128,16 +120,10 @@ theorem args_refusal_propagates {E : Env} {G : Glob E} {program : Program G.prog
     (refused : child.Refused G program plan receipt) :
     parent.Refused G program plan receipt := by
   unfold Config.Refused Config.run at refused ⊢
-  cases selected with
-  | head n F known path calls e rest before =>
-    change ((ArgumentStep.args ((family G program plan n).arguments F known calls)
-      path (.cons e rest)).run before).1 = _
-    simp only [ArgumentStep.args, Family.arguments]
-    exact bind_refuses_first _ _ _ _ refused
-  | tail n F known path calls e rest before after value prior =>
-    change ((ArgumentStep.args ((family G program plan n).arguments F known calls)
-      path (.cons e rest)).run before).1 = _
-    simp only [ArgumentStep.args, Family.arguments, AM.run_bind, prior]
+  cases selected <;>
+    change ((ArgumentStep.args ((family G program plan _).arguments _ _ _) _ _).run _).1 = _
+  all_goals
+    simp only [Config.of, ArgumentStep.args, Family.arguments, AM.run_bind, *]
     exact match_refuses _ _ _ _ refused
 
 /-- Reversed arguments preserve the successful tail prefix before visiting the head. -/
@@ -147,16 +133,10 @@ theorem reversed_refusal_propagates {E : Env} {G : Glob E} {program : Program G.
     (refused : child.Refused G program plan receipt) :
     parent.Refused G program plan receipt := by
   unfold Config.Refused Config.run at refused ⊢
-  cases selected with
-  | tail n F known path calls e rest before =>
-    change ((ArgumentStep.reversed ((family G program plan n).arguments F known calls)
-      path (.cons e rest)).run before).1 = _
-    simp only [ArgumentStep.reversed, Family.arguments]
-    exact bind_refuses_first _ _ _ _ refused
-  | head n F known path calls e rest before after value prior =>
-    change ((ArgumentStep.reversed ((family G program plan n).arguments F known calls)
-      path (.cons e rest)).run before).1 = _
-    simp only [ArgumentStep.reversed, Family.arguments, AM.run_bind, prior]
+  cases selected <;>
+    change ((ArgumentStep.reversed ((family G program plan _).arguments _ _ _) _ _).run _).1 = _
+  all_goals
+    simp only [Config.of, ArgumentStep.reversed, Family.arguments, AM.run_bind, *]
     exact match_refuses _ _ _ _ refused
 
 /-- A converted tail is visited only after both expression and conversion succeed. -/
@@ -166,16 +146,10 @@ theorem converted_refusal_propagates {E : Env} {G : Glob E} {program : Program G
     (refused : child.Refused G program plan receipt) :
     parent.Refused G program plan receipt := by
   unfold Config.Refused Config.run at refused ⊢
-  cases selected with
-  | head n F known path calls e compatible rest before =>
-    change ((ArgumentStep.converted F n ((family G program plan n).arguments F known calls)
-      path (.cons e compatible rest)).run before).1 = _
-    simp only [ArgumentStep.converted, Family.arguments]
-    exact bind_refuses_first _ _ _ _ refused
-  | tail n F known path calls e compatible rest before middle after value converted prior conversion =>
-    change ((ArgumentStep.converted F n ((family G program plan n).arguments F known calls)
-      path (.cons e compatible rest)).run before).1 = _
-    simp only [ArgumentStep.converted, Family.arguments, AM.run_bind, prior, conversion]
+  cases selected <;>
+    change ((ArgumentStep.converted _ _ ((family G program plan _).arguments _ _ _) _ _).run _).1 = _
+  all_goals
+    simp only [Config.of, ArgumentStep.converted, Family.arguments, AM.run_bind, *]
     exact match_refuses _ _ _ _ refused
 
 /-- Builtins return refusal from the argument traversal selected by their actual order. -/
@@ -185,13 +159,11 @@ theorem builtin_refusal_propagates {E : Env} {G : Glob E} {program : Program G.p
     (refused : child.Refused G program plan receipt) :
     parent.Refused G program plan receipt := by
   unfold Config.Refused Config.run at refused ⊢
-  cases selected with
-  | reversed n F known path calls b es ty before order
-  | forward n F known path calls b es ty before order =>
-    change ((BuiltinStep.run G F n ((family G program plan n).arguments F known calls)
-      path b es ty).run before).1 = _
-    simp only [BuiltinStep.run, order, ↓reduceIte, Family.arguments]
-    exact bind_refuses_first _ _ _ _ refused
+  cases selected <;>
+    change ((BuiltinStep.run G _ _ ((family G program plan _).arguments _ _ _) _ _ _ _).run _).1 = _
+  all_goals
+    simp only [Config.of, BuiltinStep.run, Family.arguments, Bool.false_eq_true, ↓reduceIte, AM.run_bind, *]
+    exact match_refuses _ _ _ _ refused
 
 /-- Location children propagate after the exact required projection prefix. -/
 theorem location_refusal_propagates {E : Env} {G : Glob E} {program : Program G.prog}
@@ -200,41 +172,10 @@ theorem location_refusal_propagates {E : Env} {G : Glob E} {program : Program G.
     (refused : child.Refused G program plan receipt) :
     parent.Refused G program plan receipt := by
   unfold Config.Refused Config.run at refused ⊢
-  cases selected with
-  | arrayBase n F known path calls a hl i hi before =>
-    change ((ArgumentStep.location F n ((family G program plan n).arguments F known calls)
-      path (.indexArray a hl i hi)).run before).1 = _
-    simp only [ArgumentStep.location, Family.arguments]
-    exact bind_refuses_first _ _ _ _ refused
-  | bytesBase n F known path calls a hl i hi before =>
-    change ((ArgumentStep.location F n ((family G program plan n).arguments F known calls)
-      path (.indexBytes a hl i hi)).run before).1 = _
-    simp only [ArgumentStep.location, Family.arguments]
-    exact bind_refuses_first _ _ _ _ refused
-  | memberBase n F known path calls a hl i field before =>
-    change ((ArgumentStep.location F n ((family G program plan n).arguments F known calls)
-      path (.member a hl i field)).run before).1 = _
-    simp only [ArgumentStep.location, Family.arguments]
-    exact bind_refuses_first _ _ _ _ refused
-  | mappingBase n F known path calls a key before =>
-    change ((ArgumentStep.location F n ((family G program plan n).arguments F known calls)
-      path (.indexMapping a key)).run before).1 = _
-    simp only [ArgumentStep.location, Family.arguments]
-    exact bind_refuses_first _ _ _ _ refused
-  | arrayIndex n F known path calls a hl i hi before middle after value av base projected =>
-    change ((ArgumentStep.location F n ((family G program plan n).arguments F known calls)
-      path (.indexArray a hl i hi)).run before).1 = _
-    simp only [ArgumentStep.location, Family.arguments, AM.run_bind, base, projected]
-    exact match_refuses _ _ _ _ refused
-  | bytesIndex n F known path calls a hl i hi before middle after value av base projected =>
-    change ((ArgumentStep.location F n ((family G program plan n).arguments F known calls)
-      path (.indexBytes a hl i hi)).run before).1 = _
-    simp only [ArgumentStep.location, Family.arguments, AM.run_bind, base, projected]
-    exact match_refuses _ _ _ _ refused
-  | mappingKey n F known path calls a key before middle after value storage base projected =>
-    change ((ArgumentStep.location F n ((family G program plan n).arguments F known calls)
-      path (.indexMapping a key)).run before).1 = _
-    simp only [ArgumentStep.location, Family.arguments, AM.run_bind, base, projected]
+  cases selected <;>
+    change ((ArgumentStep.location _ _ ((family G program plan _).arguments _ _ _) _ _).run _).1 = _
+  all_goals
+    simp only [Config.of, ArgumentStep.location, Family.arguments, AM.run_bind, *]
     exact match_refuses _ _ _ _ refused
 
 -- The matching Source normalization is private; this equality only reassociates its unchanged action.
@@ -419,5 +360,41 @@ theorem library_refusal_propagates {E : Env} {G : Glob E} {program : Program G.p
       apply match_refuses
       apply attempt_refuses
       exact frame_refuses _ _ frame refused
+
+/-- Actual address children propagate after the selected transfer or debit/event prefix. -/
+theorem address_refusal_propagates {E : Env} {G : Glob E} {program : Program G.prog}
+    {plan : FailureExecution.RuntimePlan} {parent child : Config E} {receipt : Refusal E}
+    (selected : AddressEdge G program plan parent child)
+    (refused : child.Refused G program plan receipt) :
+    parent.Refused G program plan receipt := by
+  unfold Config.Refused Config.run at refused ⊢
+  cases selected with
+  | «instance» n F path calls a value input static contract saved before checked looked marked entered preflight depth allowed lookup mark transfer =>
+    change ((AddressStep.run G F plan ((family G program plan n).addressCalls calls)
+      path a value input static).run before).1 = _
+    unfold AddressStep.run
+    apply preflight_refuses _ _ preflight
+    simp only [depth, allowed, Bool.false_eq_true, ↓reduceIte, pure_bind,
+      AM.run_bind, lookup, mark, Family.addressCalls]
+    have transported : ((addressTransfer F a value >>= fun ok =>
+        if !ok then pure (.revert []) else
+          (family G program plan n).entry (path ++ [0]) calls a F.this value input
+            (static || F.static) contract (F.depth+1) saved).run marked).1 = .error (.refused receipt) := by
+      simp only [AM.run_bind, transfer, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+      exact refused
+    by_cases same : a = F.this <;> simpa only [addressTransfer, same, ↓reduceIte] using transported
+  | environment n F path calls a value input static saved before checked looked marked debited entered preflight depth allowed lookup mark debit event =>
+    change ((AddressStep.run G F plan ((family G program plan n).addressCalls calls)
+      path a value input static).run before).1 = _
+    unfold AddressStep.run
+    apply preflight_refuses _ _ preflight
+    simp only [depth, allowed, Bool.false_eq_true, ↓reduceIte, pure_bind,
+      AM.run_bind, lookup, mark, Family.addressCalls]
+    rcases debit with ⟨zero, rfl⟩ | ⟨nonzero, debit⟩
+    · simp only [zero, ne_eq, not_true_eq_false, ↓reduceIte, AM.run_bind, event]
+      exact match_refuses _ _ _ _ refused
+    · simp only [if_pos nonzero, ↓reduceIte, AM.run_bind, debit, Bool.not_true,
+        Bool.false_eq_true, event]
+      exact match_refuses _ _ _ _ refused
 
 end Solidity.Source.AssumptionV2.Traversal
