@@ -1232,7 +1232,7 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
     let value ← match hn : next.val with
       | .error err => pure ⟨.error err, by
           have hs := header_error (next.property.trans hn)
-          simp [countSpec, derive, hs, Except.map, bind, Except.bind]⟩
+          simp only [countSpec, derive, hs, Except.map, bind, Except.bind]⟩
       | .ok (head, tasks) => do
         -- Only the producer's optional Nat and tasks cross this boundary.
         let output ← countChildren env fuel (fun t => count env fuel t) tasks
