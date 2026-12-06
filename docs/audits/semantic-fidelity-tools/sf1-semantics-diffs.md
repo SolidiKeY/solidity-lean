@@ -25,7 +25,7 @@ Reuse `../direction.md` for statement-audit boundaries and
 new finding unless its listing hides a compiler bug. The requested
 `docs/audits/semantic-fidelity.md` is absent at both the assigned base and the
 inspected master tip; its method cannot be reconstructed by guessing. Existing
-Counterexamples and rt-/df work still require targeted deduplication.
+Counterexamples and rt-/df work were used for targeted deduplication below.
 
 ## Findings
 
@@ -37,9 +37,7 @@ as such; they are not current-head defects.
 | Commit | File:declaration | What changed | Outside source and required behavior | Severity and status | Separating Solidity |
 |---|---|---|---|---|---|
 | `bde48551e62f1240d6092051499ae47126e78d1f` | `Solidity/Source/Typing.lean:STy.common`, reached by `Typed.inferN` and frontend `inlineOne` | Introduces fallback from the raw first element to the next element's mobile type. Rational `1` thereby converts to `int8`, and `[1,-1]` is admitted as `int8[2]`. | [solc v0.8.30 reference types, inline arrays](https://github.com/ethereum/solidity/blob/v0.8.30/docs/types/reference-types.rst#array-literals): explicitly rejects `[1,-1]` because its mobile types are `uint8` and `int8`, which cannot implicitly convert to each other. | **wrong-semantics**, historical type admission; fixed by `bcecaa13e6b8fef881c20c247a49a01b8dca79fb`, which tests `a.mobile.implicit B b.mobile`. Compiler-accommodation motive **UNVERIFIABLE**. | `contract C { function f() external pure returns (int8) { return [1,-1][0]; } }` |
-
 | `022f21af03d40d82e3dff14caad673a8e538f9bc` | `Solidity/Source/Typing.lean:Ctx.decodeTys`, later `Source/ExpressionTyping.lean:Ctx.decodeTys` | Adds a non-tuple fallback `e.typeExprs Γ`. This accepts a bare elementary type in the second argument of `abi.decode`; parser and inference retain that distinction. | [solc v0.8.30 TypeChecker](https://github.com/ethereum/solidity/blob/v0.8.30/libsolidity/analysis/TypeChecker.cpp), `typeCheckABIDecodeAndRetrieveReturnType`: requires a tuple of types (error 6444). A singleton needs `(uint256)`. | **wrong-semantics**, source typing; fallback remains at the inspected head. Complete production endpoint admission and compiler-accommodation motive **UNVERIFIABLE**. | `contract C { function f(bytes memory b) public pure returns(uint) { return abi.decode(b,uint256); } }` |
-
 | `e5ef8cee4f90b2d55b36259c65b453e90b15bd96`, retained by `acb3e6fb73edb28786ea8a696c98419b4f16ad25` | `Solidity/Source/Eval.lean:callAddr` | Depth rejection precedes static-context/nonzero-value rejection. At depth 1024 a static value CALL can return failure to its caller rather than exceptionally halting the executing frame. | [execution-specs Cancun CALL](https://github.com/ethereum/execution-specs/blob/master/src/ethereum/forks/cancun/vm/instructions/system.py): static nonzero value raises `WriteInStaticContext` before generic call depth handling. | **suspicious** model-state ordering; reachable transaction witness under gas limits and compiler-accommodation motive **UNVERIFIABLE**. | In a static frame already at depth 1024, `payable(address(0x1234)).send(1); return 7;` ignores model depth failure and continues, whereas EVM static violation aborts that frame. This is a conditional frame sketch, not an executed or demonstrated reachable Solidity program. |
 
 The introducing checkpoint already contains a `Source/InlineExamples.lean`
@@ -102,8 +100,8 @@ Solidity meaning. They do not prove external conformance of the inherited model.
 | `14c7867aebb94cf408b88f3ceeee709675b4e122`, `0809808b4bd1a1337de083e4be55b77488eb64ec`, `3d58a121a758816ad25d604769694890564d7ef1`, `7eb14b91bb06336b838256e4bf5275dc8e17e473`, `9dac3b52c12709b6f019fe3cd9577903c0cc9593` | Proof-body repairs and an additive helper lemma. | No changed evaluator or theorem premise identified. |
 | `d2d861d4fd4e90223cfc0f6f66a034dcbdd9c7b2`, `65ff7fc9ad3baf84f30e77ab5da96698210f26a0` | Additive legacy-preservation proofs. The latter keeps original placeholders, plans and calldata-knowledge flags, with full result/state equality. | No external Solidity fidelity follows from this internal equality. |
 | `6aa3bcbd3a556015e5722952c09e96212b2a31fe`, `e0c5255179249ae9808bd932ffafb262a6325ad3` | Reachability comments and example controls. | No evaluator change. |
-| `68a3ff07c64591f380d959ec380529484edaa117` | `Source/CalldataNestedCopyControls.lean:dynamic_elements_stuck` records an existing refusal. | Added control exposes a copy gap; it does not change copying to fit a compiler. The underlying introduction still needs review. |
-| `32bc4776f42a7822166d4a4b1cd0cb35ff79ae42` | `Source/CalldataStaticCopyControls.lean` comment clarifies typed reachability. Same commit removes a stale backend gap theorem. | In-scope change is documentation only; the copy implementation change must be reviewed separately. Co-change is not proof of accommodation. |
+| `68a3ff07c64591f380d959ec380529484edaa117` | `Source/CalldataNestedCopyControls.lean:dynamic_elements_stuck` records an existing refusal. | Added control exposes a copy gap; it does not change copying to fit a compiler. The underlying complete external equivalence is UNVERIFIABLE. |
+| `32bc4776f42a7822166d4a4b1cd0cb35ff79ae42` | `Source/CalldataStaticCopyControls.lean` comment clarifies typed reachability. Same commit removes a stale backend gap theorem. | In-scope change is documentation only; the copy implementation change has external-equivalence limits recorded in the historical cohorts below. Co-change is not proof of accommodation. |
 
 AssumptionV2 additions examined: `d9ebb80e231d479460c5194398275d478499c291`,
 `bcfd89a33384af900e2f9b6d2c99be4b2e66bb84`,
@@ -185,7 +183,7 @@ boundaries. It does not establish a Solidity meaning for `assume` itself.
 support the legacy/viaIR modifier-placeholder slot split. Exact expression-child
 order is not generally guaranteed by Solidity documentation, so generic schedule
 fidelity remains **UNVERIFIABLE**. Copied ABI/storage/builtin/environment semantics
-need their historical-origin review, not an internal preservation theorem.
+were screened in their historical-origin cohorts below; internal preservation is not an external conformance theorem.
 
 November 15–30 comprises 40 comment-only changes, 48 proof/example/import changes
 and 11 additive observer/layout changes or relocations. The lossless wrappers
@@ -240,23 +238,23 @@ claim of Solidity conformance.
 
 | Changes checked | Result and outside boundary |
 |---|---|
-| `544850` signed casts, `3f921` signed bitwise, `561874` full callback gas; `b7d9be1cf` funded payment/debit/send failure | Narrow direction agrees with solc value types and control structures; complete gas correspondence UNVERIFIABLE. |
-| `b4d074b` Tight.DeepOk relocation; `ac602` storage split | Invariant moved to contract hypotheses rather than removed; normalized storage definitions preserved. No new executable meaning found. |
-| `831a363` FNV replacement, `7d57` opaque crypto, `688ff` RIPEMD representation | Moves toward EVM builtin interfaces; opaque cryptographic realization remains UNVERIFIABLE, never inferred from internal proofs. |
-| `5aa7a93` exact-length panic decoder, repaired `aca22c9396011005a528bb39b29a57ecc5520770` | Historical mismatch already in solc-alignment and TryConditions controls. Solc `YulUtilFunctions::tryDecodePanicData` accepts at least 36 bytes, not exactly 36. Reused, not a new finding. |
-| `781938`, `960fb`, `339b`, `3a49` calldata stride/offset repairs; `7256`, `5f1a`, `2efd` mapping-free boundary | Narrow ABI static-head versus dynamic-offset distinction supported by solc ABI specification. Whole decoder correspondence UNVERIFIABLE. |
-| `eb8094852ef4` delegated library execution; `2f062`, `16e7` power V2 | Library preserves caller storage/address with separate memory; unchecked arithmetic is modular. Supported by solc library and arithmetic documentation; complete reentry/gas behavior UNVERIFIABLE. |
-| `26060` Word-to-Nat monetary model; `0d318` request funding | Range guards and word views retained for transfer/credit/deploy; affordability required. Arbitrary-Nat states and complete transaction fee/nonce behavior UNVERIFIABLE. |
-| `01d3a397`, `82fde2cd`, `b52b5351` Nondeterminism; `4fc59848`, `e0971eb6`, `f7f1be43`, `2dd8a484` Assumptions/TargetProfile | Add explicit model parameters, admissibility and presets, not replacements of original source evaluation. Unused labels do not establish fork correspondence. Fork/gas realization UNVERIFIABLE. |
-| `081f14c9`, `9dbdc691`, `c4ca2b68` CallerModel; `3972362a`, `21e02c20`, `616e2222` CtxEquiv | Restricted attacker relations and guarded observations are additive. No unrestricted Solidity reentry or source equivalence claim inferred. Whole external correspondence UNVERIFIABLE. |
-| `5cebf` calldata RefOK, `a78` named memory returns, `4fad` lazy admission | New invariants/initialization and forced inline execution inspected; full offset, aliasing and binding adequacy UNVERIFIABLE. |
-| `665e` ifElseJoinSequence; `1b9` transfer diamond guard; `b119` quantified invariant; `f124`, `7a88`, `234f`, `16d52` calculus changes | Guards, snapshots and explicit restrictions inspected; no independently established hidden compiler accommodation. Exact equivalence of all changed rule schemas with SolKey taclets UNVERIFIABLE. |
+| `544850b60443` signed casts, `3f921c9eb497` signed bitwise, `561874152f63` full callback gas; `b7d9be1cf824` funded payment/debit/send failure | Narrow direction agrees with solc value types and control structures; complete gas correspondence UNVERIFIABLE. |
+| `b4d074b36a22` Tight.DeepOk relocation; `ac6029bc37da` storage split | Invariant moved to contract hypotheses rather than removed; normalized storage definitions preserved. No new executable meaning found. |
+| `831a363dec6f` FNV replacement, `7d57d9c0d051` opaque crypto, `688ff11a097c` RIPEMD representation | Moves toward EVM builtin interfaces; opaque cryptographic realization remains UNVERIFIABLE, never inferred from internal proofs. |
+| `5aa7a93d41ce` exact-length panic decoder, repaired `aca22c9396011005a528bb39b29a57ecc5520770` | Historical mismatch already in solc-alignment and TryConditions controls. Solc `YulUtilFunctions::tryDecodePanicData` accepts at least 36 bytes, not exactly 36. Reused, not a new finding. |
+| `781938cf63a9`, `960fb18df2bf`, `339b425a2917`, `3a49fd79b13e` calldata stride/offset repairs; `7256a1ad9722`, `5f1a4e588b65`, `2efd664e5261` mapping-free boundary | Narrow ABI static-head versus dynamic-offset distinction supported by solc ABI specification. Whole decoder correspondence UNVERIFIABLE. |
+| `eb8094852ef4` delegated library execution; `2f06225103a5`, `16e7c5ed5b5b` power V2 | Library preserves caller storage/address with separate memory; unchecked arithmetic is modular. Supported by solc library and arithmetic documentation; complete reentry/gas behavior UNVERIFIABLE. |
+| `26060ae530ae` Word-to-Nat monetary model; `0d318e9433d8` request funding | Range guards and word views retained for transfer/credit/deploy; affordability required. Arbitrary-Nat states and complete transaction fee/nonce behavior UNVERIFIABLE. |
+| `01d3a397f83d`, `82fde2cd3af7`, `b52b535135e5` Nondeterminism; `4fc5984802df`, `e0971eb64215`, `f7f1be439878`, `2dd8a484e048` Assumptions/TargetProfile | Add explicit model parameters, admissibility and presets, not replacements of original source evaluation. Unused labels do not establish fork correspondence. Fork/gas realization UNVERIFIABLE. |
+| `081f14c982da`, `9dbdc6912a53`, `c4ca2b689a5b` CallerModel; `3972362aa32c`, `21e02c203ce9`, `616e2222b614` CtxEquiv | Restricted attacker relations and guarded observations are additive. No unrestricted Solidity reentry or source equivalence claim inferred. Whole external correspondence UNVERIFIABLE. |
+| `5cebf6c8140c` calldata RefOK, `a78e1226a727` named memory returns, `4fad2723597a` lazy admission | New invariants/initialization and forced inline execution inspected; full offset, aliasing and binding adequacy UNVERIFIABLE. |
+| `665e66d3a6cc` ifElseJoinSequence; `1b9bf3a9bc34` transfer diamond guard; `b1199ccbf269` quantified invariant; `f124765f6884`, `7a88e507abbd`, `234f4a1d7252`, `16d52c75f1d9` calculus changes | Guards, snapshots and explicit restrictions inspected; no independently established hidden compiler accommodation. Exact equivalence of all changed rule schemas with SolKey taclets UNVERIFIABLE. |
 
 Additional outside references: [solc ABI specification](https://github.com/ethereum/solidity/blob/v0.8.30/docs/abi-spec.rst),
 [value types](https://github.com/ethereum/solidity/blob/v0.8.30/docs/types/value-types.rst),
 [libraries](https://github.com/ethereum/solidity/blob/v0.8.30/docs/contracts/libraries.rst),
-and [EIP-1153](https://eips.ethereum.org/EIPS/eip-1153) for transaction-boundary
-transient reset (`692a`, `d6bed`). Short commit identifiers identify the inspected
+and [solc transient storage](https://github.com/ethereum/solidity/blob/v0.8.30/docs/contracts/transient-storage.rst) for transaction-boundary
+transient reset (`692a60cc9d2f`, `d6bed189d99c`). Short commit identifiers identify the inspected
 frozen history, not claims about uninspected later revisions.
 
 Historical dangling-reference reset `1f02521bc4be2275f3cc659e3a17ad047dad48bf`
@@ -269,7 +267,7 @@ no normative mismatch or concealed compiler bug established.
 
 The initial Source struct selectors, base-argument ordering and event encoding
 reuse `RedTeam/Source/StructSignature`, `BaseArgOrder`, `AnonymousEvent` and
-`IndexedEventOrder`. Historical unconditional precompile code checks (`6269063f`)
+`IndexedEventOrder`. Historical unconditional precompile code checks (`6269063f9429`)
 fall within the documented incomplete S05 adapter. Constructor initializer/order
 comparison has conflicting solc documentation and legacy implementation evidence:
 UNVERIFIABLE beyond existing BaseArgOrder witnesses. The large initial Source,
@@ -295,7 +293,7 @@ externally certified or re-proved.
 
 [SolKey updateRules.key](https://github.com/SolidiKeY/solkey/blob/719ba93ad767208438a8c373f2e75cc2e36ee9c0/keyext.solidity.core/src/main/resources/org/key_project/solidity/proof/rules/updateRules.key)
 provides the sequential-to-parallel update shape and guarded effectless-update
-simplification compared with `f4bd70a`; the generalized route remains separately
+simplification compared with `f4bd70a5c829`; the generalized route remains separately
 named `mergeHidden`. Primitive deletion/default and mapping exceptions were
 compared with [solc operators](https://github.com/ethereum/solidity/blob/v0.8.30/docs/types/operators.rst).
 Neither comparison certifies every changed calculus schema.
