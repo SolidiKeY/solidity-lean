@@ -1,6 +1,7 @@
 import Solidity.Source.AssumptionV2.LoopTraversal
 import Solidity.Source.AssumptionV2.Traversal
 import Solidity.Source.AssumptionV2.ModifierTraversal
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceipt
 
 /-! Child-to-parent propagation from selected evaluator edges and exact child refusal. -/
 namespace Solidity.Source.AssumptionV2.Traversal
@@ -428,3 +429,61 @@ theorem items_refusal_propagates {E : Env} {G : Glob E} {program : Program G.pro
        exact bind_refuses_first _ _ _ _ refused)
 
 end Solidity.Source.AssumptionV2.Traversal
+
+namespace Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation
+
+open Source Source.AssumptionV2 Source.AssumptionV2.Traversal
+
+/-- An edge-only path through actual selected predecessor-fuel children.
+Neither endpoint nor any intermediate configuration is assumed to refuse. -/
+def SelectedPath {E : Env} (G : Glob E) (program : Program G.prog)
+    (plan : FailureExecution.RuntimePlan) (root terminal : Config E) : Prop :=
+  root = terminal ∨ Relation.TransGen (AggregateEdge G program plan) root terminal
+
+namespace SelectedPath
+variable {E : Env} {G : Glob E} {program : Program G.prog}
+  {plan : FailureExecution.RuntimePlan} {root middle terminal : Config E}
+
+/-- A creation site may itself be the root. -/
+theorem refl (root : Config E) : SelectedPath G program plan root root := .inl rfl
+
+/-- One actual aggregate edge is an edge-only path. -/
+theorem single (edge : AggregateEdge G program plan root terminal) :
+    SelectedPath G program plan root terminal := .inr (.single edge)
+
+/-- Compose selected children without supplying any refusal results. -/
+theorem trans (first : SelectedPath G program plan root middle)
+    (later : SelectedPath G program plan middle terminal) :
+    SelectedPath G program plan root terminal := by
+  rcases first with rfl | first
+  · exact later
+  rcases later with rfl | later
+  · exact .inr first
+  exact .inr (first.trans later)
+
+/-- Every selected edge consumes exactly one horizon unit, including paths
+whose endpoints have different local contexts and result types. -/
+theorem fuel (path : SelectedPath G program plan root terminal) :
+    ∃ count, count + terminal.fuel = root.fuel := by
+  rcases path with rfl | path
+  · exact ⟨0, Nat.zero_add _⟩
+  induction path with
+  | single edge =>
+    have step := Reachability.CompleteEdge.fuel edge
+    exact ⟨1, by omega⟩
+  | tail _ edge ih =>
+    obtain ⟨count, accounting⟩ := ih
+    have step := Reachability.CompleteEdge.fuel edge
+    exact ⟨count + 1, by omega⟩
+
+/-- Exact fuel accounting to the supplied creation leaf, with no root-refusal
+premise. This accounting alone does not establish parent refusal propagation. -/
+theorem leaf_fuel (path : SelectedPath G program plan root terminal)
+    {receipt : Refusal E} (leaf : Leaf G program plan terminal receipt) :
+    ∃ count, count < root.fuel ∧ count + terminal.fuel = root.fuel := by
+  obtain ⟨fuel, positive, _⟩ := RecursiveReceipt.leaf_exact leaf
+  obtain ⟨count, accounting⟩ := path.fuel
+  exact ⟨count, by omega, accounting⟩
+
+end SelectedPath
+end Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation
