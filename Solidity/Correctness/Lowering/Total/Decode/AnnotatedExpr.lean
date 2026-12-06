@@ -746,6 +746,13 @@ theorem Term.ModesAgree.child {Γ} {root child : Term E Γ} {m m' : Mode}
     child.ModesAgree (m.child i) (m'.child i) := by
   intro path τ e occurrence
   exact h (i :: path) e (by simp only [Term.at, slot, Option.bind_some]; exact occurrence)
+/-- Agreement follows any actual query, including paths ending at helpers.
+No expression flag is required at the helper endpoint itself. -/
+theorem Term.ModesAgree.at {Γ} {root child : Term E Γ} {m m' : Mode}
+    (h : root.ModesAgree m m') (path : List Nat) (found : root.at path = some child) :
+    child.ModesAgree (m.at path) (m'.at path) := by
+  intro suffix τ e occurrence
+  exact h (path ++ suffix) e (by rw [Term.at_append, found]; exact occurrence)
 /-- The result type of a real expression/helper occurrence retains its intrinsic indices. -/
 def Term.Result {Γ} : Term E Γ → Type
   | .expr (τ := τ) _ => RVal E.layout τ
@@ -788,6 +795,14 @@ theorem Term.eval_congr_modes (n : Nat) : ∀ {Γ} (root : Term E Γ) (G : Glob 
       · exact evalArgsRev_congr_children G F n m m' es p known (children F)
     | convArgs es => exact evalConvArgs_congr_children G F n m m' es p known (children F)
     | lval l => exact evalLoc_congr_children G F n m m' l p known (children F)
+/-- A queried expression or helper retains its complete computation under occurrence-mode
+agreement. The caller supplies its real horizon and frame; path length is not fuel. -/
+theorem Term.eval_at_congr_modes {Γ} {root child : Term E Γ} {m m' : Mode}
+    (h : root.ModesAgree m m') (path : List Nat) (found : root.at path = some child)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known reverse : Bool) :
+    child.eval G F n (m.at path) p known reverse =
+      child.eval G F n (m'.at path) p known reverse :=
+  Term.eval_congr_modes n child G F _ _ p known reverse (h.at path found)
 /-- Map the actual inference result; retain its chosen derivation, including constant collapse. -/
 def inferN (n : Nat) (Γ : Source.Ctx) (s : Syn .expr) (m : Mode) : Option (Σ τ, Expr Γ.env Γ.tys τ) := (Typed.inferN n Γ s).map fun ⟨τ, d⟩ => ⟨τ, ⟨d.toR, m⟩⟩
 theorem inferN_isSome (n : Nat) (Γ : Source.Ctx) (s : Syn .expr) (m : Mode) : (inferN n Γ s m).isSome = (Typed.inferN n Γ s).isSome := Option.isSome_map
