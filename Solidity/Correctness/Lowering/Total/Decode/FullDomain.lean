@@ -254,26 +254,48 @@ def bodyWithLexicalScopes (T : Tables) (R : CallSpellExt.Registry) (entry : Entr
   let ⟨L', d⟩ ← Source.ItemsD.infer C L (LexicalScope.items b)
   pure ⟨C.env, C.rets, C.inModifier, k, Source.tysOf L, Source.tysOf L', d.toR⟩
 
-/-- The recursive reader already normalizes lexical bodies. Inserting the pass
-changes neither successes nor refusals, including inference failures. -/
-theorem bodyWithLexicalScopes_eq (T : Tables) (R : CallSpellExt.Registry)
-    (entry : Entry) (raw : List RawStmt) :
-    bodyWithLexicalScopes T R entry raw = body T R entry raw := by
-  rcases entry with ⟨C, k, L⟩
-  unfold bodyWithLexicalScopes body
-  cases h : Recursive.items T (Calls.expr T R) k raw with
-  | none => simp only [h, Option.bind_eq_bind, Option.bind_none]
-  | some b =>
-    simp only [h, Option.bind_eq_bind, Option.bind_some]
-    rw [Recursive.items_lexical_fixed T (Calls.expr T R) k raw h]
-
 /-- Keep the complete Source program, including both contexts and typed items. -/
 theorem bodyWithLexicalScopes_of_success (T : Tables) (R : CallSpellExt.Registry)
     (entry : Entry) (raw : List RawStmt) {p : SourceProgram}
     (h : body T R entry raw = some p) :
     bodyWithLexicalScopes T R entry raw = some p := by
-  rw [bodyWithLexicalScopes_eq]
-  exact h
+  rcases entry with ⟨C, k, L⟩
+  unfold body at h
+  unfold bodyWithLexicalScopes
+  cases hs : Recursive.items T (Calls.expr T R) k raw with
+  | none => simp [hs] at h
+  | some bodySyntax =>
+    cases hi : Source.ItemsD.infer C L bodySyntax with
+    | none => simp [hs, hi] at h
+    | some inferred =>
+      have keep : LexicalScope.items bodySyntax = bodySyntax := LexicalScope.items_fixed inferred.2
+      let emit (b : Source.Syn (.list (.item k))) : Option SourceProgram := do
+        let ⟨L', d⟩ ← Source.ItemsD.infer C L b
+        pure ⟨C.env, C.rets, C.inModifier, k, Source.tysOf L, Source.tysOf L', d.toR⟩
+      have original : emit bodySyntax = some p := by
+        simpa only [hs, Option.bind_eq_bind, Option.bind_some] using h
+      simp only [hs, Option.bind_eq_bind, Option.bind_some]
+      change emit (LexicalScope.items bodySyntax) = some p
+      exact (congrArg emit keep).trans original
+
+/-- The recursive reader already normalizes lexical bodies. Inserting the pass
+changes neither successes nor refusals, including inference failures. -/
+theorem bodyWithLexicalScopes_eq (T : Tables) (R : CallSpellExt.Registry)
+    (entry : Entry) (raw : List RawStmt) :
+    bodyWithLexicalScopes T R entry raw = body T R entry raw := by
+  cases hbody : body T R entry raw with
+  | some p => exact bodyWithLexicalScopes_of_success T R entry raw hbody
+  | none =>
+    rcases entry with ⟨C, k, L⟩
+    unfold bodyWithLexicalScopes
+    unfold body at hbody
+    cases h : Recursive.items T (Calls.expr T R) k raw with
+    | none => simp only [h, Option.bind_eq_bind, Option.bind_none]
+    | some b =>
+      have keep := Recursive.items_lexical_fixed T (Calls.expr T R) k raw h
+      simp only [h, Option.bind_eq_bind, Option.bind_some] at hbody ⊢
+      rw [keep]
+      exact hbody
 
 /-- Entered-body adapter: select the same context and read the actual request body. -/
 def enteredWithLexicalScopes (T : Tables) (R : CallSpellExt.Registry) (X : Contexts)
