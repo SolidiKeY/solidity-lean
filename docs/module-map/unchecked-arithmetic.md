@@ -134,6 +134,7 @@
 | `Solidity/Examples/Lowering/Total/ExecutionObservation/RecursiveRefusal/Environment.lean` | Environment refusal propagation and ordinary rejection controls. |
 | `Correctness/Lowering/Total/ExecutionObservation/RecursiveRefusal/Expression.lean` | Exact child-to-parent refusal propagation for every existing expression edge, retaining runtime plans, typed contexts, fuel, successful prefixes, branch selection and complete receipt snapshots. Named sole and assignment exports support composition. |
 | `Examples/Lowering/Total/ExecutionObservation/RecursiveRefusal/Expression.lean` | Kernel-reduced controls for both conditional selections and tuple/callee refusal, with a finite-timeout comparison and standard axiom audits. |
+| `Correctness/Lowering/Total/ExecutionObservation/GuardPrefix.lean` | Links guard-prefix refusals from the actual Source interpreters with typed receipts that preserve both states, the continuation, predecessor fuel, and the two paths. |
 | `Solidity/Examples/Lowering/Total/ExecutionObservation/RecursiveRefusal/Items.lean` | executed parent refusal after assignment, unchecked restoration and a mutating guard; the same sequence also has an exact finite-exhaustion control. These are Source-model claims, not external EVM tests or canonical lowering-goal acceptance. The refusal controls reuse the published `Solidity.Source.AssumptionV2.Traversal.items_refusal_propagates`; universal propagation remains with the recursive-refusal owner. |
 | Module | Role |
 | --- | --- |
