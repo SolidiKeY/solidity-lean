@@ -440,4 +440,47 @@ example (noneSelected : Conversion.select C workScope "work" [.call "probe" []] 
   simpa only [ConversionDispatchBelow, noneSelected] using
     dispatch_below_one workHook "work" [.call "probe" []] workScope st memo
 
+/-- The combined tail preserves every state component at exactly the selected
+route's reached-site inequalities, without an extra struct exclusion. -/
+example (f : String) (args : List RawExpr) (scope : ElabScope) (store : ECtx × Nat)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (scope.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (below : CallTailBelow rank 1 k f args scope store memo) :
+    knotF C k (.hoist (.call f args)) scope store memo =
+      knotF C (cut k) (.hoist (.call f args)) scope store memo :=
+  callTail_entry_cut_run rank 1 k f args scope store memo generic bytes earlier below
+
+private def reservedStruct (ltr : Bool) : Contract :=
+  { vars := [], structs := [("#sliceLength", "Pair")],
+    evalOrder := { binaryLeftToRight := ltr } }
+private def structHook (ltr : Bool) : DecodeKnot (reservedStruct ltr) := fun i => match i with
+  | .stmt _ => do
+    let (_, n) ← get
+    modify fun (Γ, n) => (("visited", .val .uint) :: Γ, n + 2)
+    modifyThe CallMemo fun m => { m with starts := ("statement", n) :: m.starts }
+    pure []
+  | _ => throw "unexpected struct callback"
+
+-- Two arguments do not match the one-argument #sliceLength builtin. The
+-- contract alias therefore reaches struct construction despite its reserved name.
+#guard Conversion.dedicated "#sliceLength" [.num 1, .num 2] == false
+#guard ((reservedStruct true).structFields "#sliceLength").length == 2
+private def structObservation (ltr : Bool) : Bool :=
+  match knotF (reservedStruct ltr) (ElabV2.cut rank 1 (structHook ltr))
+    (.hoist (.call "#sliceLength" [.num 1, .num 2])) sc st memo with
+  | .ok (((_, .name x), (Γ, n)), m) =>
+    x == (if ltr then "mv13" else "mv7") && n == (if ltr then 20 else 14) &&
+    Γ.length == (if ltr then 5 else 3) && m.starts.length == (if ltr then 6 else 4) &&
+    m.starts.getLast? == some ("seed", 3)
+  | _ => false
+#guard structObservation true
+#guard structObservation false
+
+-- A malformed struct arity still refuses before any callback at a zero cut.
+#guard match knotF (reservedStruct true) (ElabV2.cut rank 0 (structHook true))
+    (.hoist (.call "#sliceLength" [])) sc st memo with
+  | .error "#sliceLength has 2 members, not 0" => true
+  | _ => false
+
 end Solidity.Examples.ElabTotal.HoistConditional
