@@ -750,4 +750,48 @@ example (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
       rfl) rfl rfl rfl
   simpa [orderedNames, selectStep, selected, base, install, Abrupt.union] using law.1
 
+/-- The compiler lowers both branches: first allocates brk9, second reuses it. -/
+example (c : RawExpr) (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((lowerStmt none (.ite c [.brk] [.brk])).run
+      { ret := some alias, inLoop := true }).run sc).run (locals, 9)).run memo =
+      .ok ((((RawStmt.ite c [RawStmt.setBool "brk9" true] [RawStmt.setBool "brk9" true],
+        [Abrupt.brk]), { brk := some "brk9", ret := some alias, inLoop := true }),
+        (locals, 10)), memo) := by
+  have law := ite_reserved none c [.brk] [.brk]
+    [RawStmt.setBool "brk9" true] [RawStmt.setBool "brk9" true] [.brk] [.brk]
+    { ret := some alias, inLoop := true }
+    { brk := some "brk9", ret := some alias, inLoop := true }
+    { brk := some "brk9", ret := some alias, inLoop := true } sc
+    (locals, 9) (locals, 10) (locals, 10) memo memo memo ["brk008"] 0
+    (by change ValuesV2.nextIndex ["brk008"] 0 ≤ 9; decide)
+    (by
+      rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+      rfl)
+    (by
+      rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+      rfl)
+  simpa [Abrupt.union] using law.1
+
+/-- Both branches preserve an arbitrary pre-held spelling without allocation. -/
+example (c : RawExpr) (held alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((lowerStmt none (.ite c [.brk] [.brk])).run
+      { brk := some held, ret := some alias, inLoop := true }).run sc).run (locals, 9)).run memo =
+      .ok ((((RawStmt.ite c [RawStmt.setBool held true] [RawStmt.setBool held true],
+        [Abrupt.brk]), { brk := some held, ret := some alias, inLoop := true }),
+        (locals, 9)), memo) := by
+  have law := ite_reserved none c [.brk] [.brk]
+    [RawStmt.setBool held true] [RawStmt.setBool held true] [.brk] [.brk]
+    { brk := some held, ret := some alias, inLoop := true }
+    { brk := some held, ret := some alias, inLoop := true }
+    { brk := some held, ret := some alias, inLoop := true } sc
+    (locals, 9) (locals, 9) (locals, 9) memo memo memo ["brk008"] 0
+    (by change ValuesV2.nextIndex ["brk008"] 0 ≤ 9; decide)
+    (by
+      rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+      rfl)
+    (by
+      rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+      rfl)
+  simpa [Abrupt.union] using law.1
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites

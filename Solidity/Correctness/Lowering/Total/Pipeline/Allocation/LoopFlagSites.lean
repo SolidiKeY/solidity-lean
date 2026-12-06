@@ -703,6 +703,41 @@ theorem list_guard_reserved [FreshNames] (rs : Option (List String))
     have provenance := orderedNames_reserved ab next names start st2.2 floor
     simpa only [result] using provenance
 
+/-- Actual sequential branch calls retain the reserved floor at both boundaries. -/
+theorem ite_reserved [FreshNames] (rs : Option (List String)) (c : RawExpr)
+    (t e t' e' : List RawStmt) (a b : List Abrupt)
+    (fl mid final : LoopFlags) (sc : ElabScope)
+    (before st1 st2 : ECtx × Nat) (memo m1 m2 : CallMemo)
+    (names : List String) (start : Nat)
+    (reserved : ValuesV2.nextIndex names start ≤ before.2)
+    (thenRun : ((((lowerList rs t).run fl).run sc).run before).run memo =
+      .ok ((((t', a), mid), st1), m1))
+    (elseRun : ((((lowerList rs e).run mid).run sc).run st1).run m1 =
+      .ok ((((e', b), final), st2), m2)) :
+    ((((lowerStmt rs (.ite c t e)).run fl).run sc).run before).run memo =
+      .ok ((((RawStmt.ite c t' e', if fl.inLoop then Abrupt.union a b else []), final), st2), m2) ∧
+    st1.1 = before.1 ∧ st2.1 = before.1 ∧ m1 = memo ∧ m2 = memo ∧
+    ValuesV2.nextIndex names start ≤ st1.2 ∧
+    ValuesV2.nextIndex names start ≤ st2.2 := by
+  obtain ⟨ctx1, grow1, cache1⟩ := LoopCounter.lowerList_preserves_flags rs t t' a
+    fl mid sc before st1 memo m1 thenRun
+  obtain ⟨ctx2, grow2, cache2⟩ := LoopCounter.lowerList_preserves_flags rs e e' b
+    mid final sc st1 st2 m1 m2 elseRun
+  have site : ((((lowerStmt rs (.ite c t e)).run fl).run sc).run before).run memo =
+      ((((do let (x, ax) ← lowerList rs t
+             let (y, ay) ← lowerList rs e
+             pure (RawStmt.ite c x y, if fl.inLoop then Abrupt.union ax ay else []) : LowerM _).run fl).run sc).run before).run memo := by
+    rw [LowerKernel.fixed.2.1]
+    rcases fl with ⟨brk, cnt, ret, inLoop⟩
+    cases inLoop <;> simp only [LowerKernel.stmtStep, LowerKernel.stmtOutside,
+      LowerKernel.stmtInside, bind_assoc, pure_bind] <;> rfl
+  constructor
+  · rw [site, run_bind_ok _ _ fl mid sc before st1 memo m1 _ thenRun]
+    rw [run_bind_ok _ _ mid final sc st1 st2 m1 m2 _ elseRun]
+    rfl
+  · exact ⟨ctx1, ctx2.trans ctx1, cache1, cache2.trans cache1,
+      Nat.le_trans reserved grow1, Nat.le_trans reserved (Nat.le_trans grow1 grow2)⟩
+
 /-- The guards of a list of kinds whose flags are all held: each read is a reuse, so
     the state is unchanged and the guards are read in order. -/
 theorem guards_reuse [FreshNames] (ks : List Abrupt) (fl : LoopFlags) (nm : Abrupt → String)
