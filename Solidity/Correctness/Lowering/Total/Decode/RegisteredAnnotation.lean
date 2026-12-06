@@ -349,6 +349,23 @@ def Placement.namedSelected {ambient f ns args ps E Δ τ σ}
     rw [pathEq] at found
     exact (subtrees suffix).trans found
   checked := inner.checked
+/-- A missing zipped value selects the separate synthetic-zero provenance tree.
+The selected placement gains a declaration prefix, never a fictional original argument. -/
+def Placement.namedDefault {ambient f ns args ps E Δ τ σ}
+    {root : AnnotatedExpr.Expr E Δ τ} {child : AnnotatedExpr.Expr E Δ σ}
+    (inner : Placement (Tree.fromRaw ambient (.num 0)) root child)
+    {j : Nat} {key : String} (keyAt : ps[j]? = some key)
+    (missing : namedOrigin key ns args = none) :
+    Placement (Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))) root child where
+  toChildLink := inner.toChildLink
+  rawPath := j :: inner.rawPath
+  original := inner.original
+  tree := inner.tree
+  origin := by
+    have subtrees := named_selected_subtrees ambient f ns args ps j key keyAt
+    simp only [missing] at subtrees
+    exact (subtrees inner.rawPath).trans inner.origin
+  checked := inner.checked
 /-- Transport a selected child's placement back to its actual first-match named origin.
 This is pre-recursion selection only; a synthetic default has no original occurrence. -/
 def Placement.namedOriginal {ambient f ns args ps E Δ τ σ}
