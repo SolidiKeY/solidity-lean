@@ -864,6 +864,34 @@ BlindAuction is not its substitute. DutchAuction's IERC721.transferFrom identity
 is distinct from the Timelock ERC721 receiver API. Imported Strings/Math library
 bodies remain closure obligations without being misclassified as base contracts.
 
+#### Source horizon observations required by governance consumers
+
+`Correctness/Lowering/Total/ExecutionObservation/Exhaustion.lean` supplies a
+concrete producer for the resource distinction in the execution-observation row
+below. In its `ExecutionObservation.Exhaustion` namespace, `ExhaustedAt a e n`
+is timeout at one Source evaluation horizon; `RefusedAt` is assumption refusal,
+not that timeout. `OrdinaryAt` retains the whole non-timeout result and state,
+including success, revert, panic-encoded revert and stuck. `classify` and
+`ExhaustedAt.distinct` prevent conflating these outcomes.
+
+For the same `AnnotationInputProposal.Input` and `Env`, `OrdinaryAt.stable`
+and `OrdinaryAt.unique` relate completed horizons. `actual_eq_none_iff`
+identifies absent horizon-independent `actual` precisely with `Unresolved`
+(all horizons time out), not with a single exhausted run or a proved divergence.
+`ordinaryAt_iff_actual` requires the chosen horizon to have completed;
+`RefusedAt.actual_refusal` preserves refusal origin and states. A governance
+consumer must identify the actual admitted program/environment and preserve
+these distinctions when constructing its full observations; the laws do not
+supply that admission or the missing ordered foreign-call/log correspondence.
+
+The legacy `source_exhausted_iff` and `source_unresolved_iff` connect this
+vocabulary to the unannotated lossless Source executor. They do not connect it
+to intrinsic `THalt.exhausted` or prove Source-to-target correspondence.
+Neither these laws nor their use in a future governance consumer discharges
+`lowerLoopsCorrect`, either direction of the retained pass obligations, or the
+full-original termination/exclusion requirements. No new owner or interface
+approval follows from this reusable producer.
+
 #### Candidate disjoint delivery map (unallocated, unapproved)
 
 All paths below are relative to `Solidity/`. New candidate paths are design

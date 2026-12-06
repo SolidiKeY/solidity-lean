@@ -131,6 +131,31 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
     ((annotated T Γ true).convert false (.inr rfl)).mode.at [0, 1, 0] =
       (mode true).at [1, 0] :=
   Expr.mode_at_of_at (converted_placement T Γ).occurrence
+/-- Installation in the left cast preserves the right subtraction below a shared generated conversion. -/
+private def independentlyPlaced (T : Decode.Tables) (Γ : Source.Ctx) (other : Mode) :=
+  (converted_placement T Γ).replaceElsewhere [0] [0] [0] 0 1 other rfl (by decide)
+example (T : Decode.Tables) (Γ : Source.Ctx) (other : Mode) :
+    (independentlyPlaced T Γ other).path = [0, 1, 0] ∧
+      (independentlyPlaced T Γ other).rawPath = [0, 1] ∧
+      (independentlyPlaced T Γ other).tree = (converted_placement T Γ).tree := ⟨rfl, rfl, rfl⟩
+/-- The selected child keeps its entire annotation after the independent installation. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (other : Mode) :
+    (Expr.mk ((annotated T Γ true).convert false (.inr rfl)).term
+      (((annotated T Γ true).convert false (.inr rfl)).mode.replace [0, 0, 0] other)).at [0, 1, 0] =
+      some ⟨.int Source.IntTy.u8, Expr.mk subtraction ((mode true).at [1, 0])⟩ :=
+  (independentlyPlaced T Γ other).occurrence
+/-- The installation actually reaches the separate left cast, not a fictional sibling slot. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (other : Mode) :
+    (Expr.mk ((annotated T Γ true).convert false (.inr rfl)).term
+      (((annotated T Γ true).convert false (.inr rfl)).mode.replace [0, 0, 0] other)).at [0, 0, 0] =
+      some ⟨.int Source.IntTy.u8, Expr.mk (castByte false) other⟩ := by
+  have found : ((annotated T Γ true).convert false (.inr rfl)).at [0, 0, 0] =
+      some ⟨.int Source.IntTy.u8, Expr.mk (castByte false)
+        (((annotated T Γ true).convert false (.inr rfl)).mode.at [0, 0, 0])⟩ := by
+    change (Expr.mk (.conv (inferred T Γ).2.val.typed.toR (.inr rfl)) _).at _ = _
+    rw [inferred_body]
+    rfl
+  rw [Expr.at_reannotate found, Mode.replace_at]
 /-- The selected wrapping subtree already supports its checked subtraction placement. -/
 private def relative_placement (T : Decode.Tables) (Γ : Source.Ctx) :
     Placement (Tree.fromRaw true raw) (annotated T Γ true)
