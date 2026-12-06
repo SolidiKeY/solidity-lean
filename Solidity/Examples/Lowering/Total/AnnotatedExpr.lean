@@ -1298,5 +1298,26 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
     ((annotated T Γ true).convert false (.inr rfl)).mode.at [0, 1, 0] =
       (mode true).at [1, 0] :=
   Expr.mode_at_of_at (converted_placement T Γ).occurrence
+/-- The selected wrapping subtree already supports its checked subtraction placement. -/
+private def relative_placement (T : Decode.Tables) (Γ : Source.Ctx) :
+    Placement (Tree.fromRaw true raw) (annotated T Γ true)
+      (Expr.mk subtraction ((mode true).at [1, 0])) where
+  path := [1, 0]
+  occurrence := resolved_subtraction_origin T Γ true
+  rawPath := [1]
+  original := rawSubtraction
+  tree := Tree.fromRaw true rawSubtraction
+  origin := Tree.fromRaw_at_child true (i := 1) rfl []
+  checked := (Tree.checked_fromRaw true rawSubtraction).symm
+/-- The actual registered raw prefix adds no corresponding resolved node. -/
+private def rebased_placement (T : Decode.Tables) (Γ : Source.Ctx) :=
+  (relative_placement T Γ).rebaseRaw [0] (placed T Γ true).origin
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (rebased_placement T Γ).path = [1, 0] ∧
+      (rebased_placement T Γ).rawPath = [0, 1] :=
+  Placement.rebaseRaw_paths _ [0] (placed T Γ true).origin
+/-- Rebasing recovers the complete original placement, not merely its root checked bit. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    rebased_placement T Γ = checked_placement T Γ := rfl
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
