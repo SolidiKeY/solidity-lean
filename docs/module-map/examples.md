@@ -981,6 +981,55 @@ These laws expose what a concrete v2 signature must demand from producers and
 supply to consumers; they do not define new predicates, certify original
 executions, settle visibility semantics or authorize an interface freeze.
 
+#### Representation counterexamples required by the observation draft
+
+The following are algebraic checks on existing carriers, not new Lean exports,
+reachable governance executions, a counterexample to a proved theorem or a
+selection of new observation semantics. They make two producer obligations
+concrete without rebuilding the retained inventory or changing any source.
+
+For any `Roadmap.Event` value `e` and `Yul.World.Log` value `l`, let
+`u = [Observation.event e, Observation.log l]` and
+`v = [Observation.log l, Observation.event e]`. Unfolding the existing
+`interactionEvents` and `committedLogs` in `Yul/World/Observations.lean` gives:
+
+```text
+interactionEvents u = [e] = interactionEvents v
+committedLogs u     = [l] = committedLogs v
+u != v
+```
+
+The last inequality follows from the different head constructors
+(`event_ne_log`). Therefore even two separately ordered projection lists do not
+recover their joint interleaving. This does not refute proposal B: its required
+execution/frame/resource indices and synchronization must carry enough
+information to recover the full order. `WorldLogAt.events` is not a substitute
+for `WorldLogAt.observations`; a producer cannot discharge the latter merely by
+proving equality of the two projections. A reachable-domain reconstruction
+argument would have to prove losslessness for every allowed original execution,
+not assume away the executions it cannot reconstruct.
+
+For the pending frame journal `j = [Observation.log l, Observation.event e]`,
+the existing definition yields `rollbackTrace [] j = [Observation.event e]`.
+The nonempty list `j` is not a prefix of that singleton. Consequently, encoding
+these two journals directly as successive `Prefix.events` with `final = none`
+violates the first conjunct of `Roadmap.Prefix.Le`, irrespective of its terminal
+clause. This is a failure of that proposed encoding, not evidence that these
+journals are already prefixes of an implemented original observer. Receipt-log
+visibility, the actual frame boundary and resource-prefix correspondence must
+be supplied before the generic `Prefixes.Consistent` contract can be applied.
+Neither weakening `Prefix.Le` nor discarding required observations is authorized.
+
+Existing `Yul/World/WorldChecks.lean` exports `no_log_erasure`,
+`mixed_rollback_exact`, `mixed_negative`, `nested_trace_law_control`,
+`successful_prefix_law_control`, `committed_enclosing_law_control` and
+`window_trace_negative_controls`. Reuse these ordered trace controls rather
+than claim new governance coverage from them: their trace-transformer facts do
+not provide an actual reachable source/target invocation or an emit encoder.
+The actual-execution, full-state, prefix and specification laws above still
+require producer deliveries and independent review; neither example permits
+changing a frozen interface, adding a premise or closing an original verdict.
+
 | Module | Its examples |
 |---|---|
 | `Examples/Benchmark/Governance/Ownable.lean` | OpenZeppelin owner state machine; all four function specifications proved by `sol_prove`. |
