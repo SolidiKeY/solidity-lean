@@ -1346,4 +1346,15 @@ example [FreshNames] (mode : OFMode) (alias : String) (sc : ElabScope) (locals :
     (Nat.lt_succ_self _)]
   rfl
 
+/-- An actual fresh-or-reused flag visit followed by empty lowering cannot refuse. -/
+example [FreshNames] (k : Abrupt) (rs : Option (List String)) (fl : LoopFlags)
+    (sc : ElabScope) (before : ECtx × Nat) (memo : CallMemo) (why : String) :
+    ((((do let _ ← LoopFlags.flag k; lowerList rs []).run fl).run sc).run before).run
+      memo ≠ .error why := by
+  intro bad
+  rcases (run_bind_error_iff _ _ fl sc before memo why).mp bad with
+    failed | ⟨_, mid, st, m, _, failed⟩
+  · exact flag_ne_error k fl sc before memo why failed
+  · exact list_nil_ne_error rs mid sc st m why failed
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
