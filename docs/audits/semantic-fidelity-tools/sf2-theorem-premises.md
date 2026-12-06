@@ -14,9 +14,9 @@ Axioms boundary: Lean/Lake were absent from PATH; discovery found `/workspace/.s
 
 [Solidity 0.8.30 control structures](https://github.com/ethereum/solidity/blob/v0.8.30/docs/control-structures.rst): lines 13–16 give usual while/do/for/break/continue/return semantics; lines 525–566 require checked overflow by default, lexical unchecked wrapping, no inheritance by called functions, and division-by-zero checks even in unchecked blocks; lines 633–643 enumerate panic codes. A bounded source horizon is not Solidity gas and syntactic output acceptance alone is not source-to-bytecode correctness.
 
-## Inventory status
+## Inventory coverage
 
-The inventories below cover the seven finish-line components and the named draft boundaries. Recursive certificate/filter provenance and final independent reviews remain open; this is a partial checkpoint, not a completed exhaustive audit. UNVERIFIABLE means the specific claim is not established by this audit.
+The inventories below cover the seven finish-line components and the named draft boundaries. The recursive representation, memory-certificate and Source-assumption inventories appear below. Finder and then skeptic review have been completed; their corrections are incorporated. UNVERIFIABLE means the specific claim is not established by this audit.
 
 ## Loop family boundary
 
@@ -38,7 +38,7 @@ The inventories below cover the seven finish-line components and the named draft
 
 `Solidity/Backend/Payments/Headlines.lean:compiler_correct_v2` (introduced `a619cdce099b605a4bb92755e1cfe88dd94af1d1`) has exactly three hypotheses: `F ⊩ P ⊣ F'` (the equation `inFragP F P = some F'`), `Sim C L b F σ mc`, and `L + Prog.pushes P ≤ Lmax`. Contract, contexts, program, fragments, states, L and b are arbitrary implicit parameters. `Payments.compile_paid` has the same assumptions; `compile_success` additionally identifies a successful source run, and `compile_revert` identifies a target revert. These are case-elimination hypotheses. `compile_storage_paid` uses initialized states and requires `pushes P < Lmax`, `balance < W`, `balance = bal self`. There is no Source or SemanticAdapter parameter in this theorem chain.
 
-`Solidity/Evm/Sim.lean:SimL` underlying `Sim` requires storage representation, primitive-local representation, plain-alias path representation, ledger/balance relation away from self, self ledger entry zero, `L ≤ Lmax`, fragile aliases naming live bounded paths, environment agreement, source self-balance equal machine balance at self, and payment-oracle acceptance agreement. Typed SimL dates to `585bfbada9525b8bb5996a6746f981a59e651aab`; funds/oracle fields were added by `b7d9be1cf824ac9c644b0b5afd2707f15f754a33` (patch inspected). Fragile-field history reaches rename `73cccf05f4b61aed24e6fc07abbef75afc4e34cb`; original semantic introduction is UNVERIFIABLE pending earlier-path tracing. Consistent funding/oracle facts are not by themselves evidence of bug suppression.
+`Solidity/Evm/Sim.lean:SimL` underlying `Sim` requires storage representation, primitive-local representation, plain-alias path representation, ledger/balance relation away from self, self ledger entry zero, `L ≤ Lmax`, fragile aliases naming live bounded paths, environment agreement, source self-balance equal machine balance at self, and payment-oracle acceptance agreement. Typed SimL dates to `585bfbada9525b8bb5996a6746f981a59e651aab`; funds/oracle fields were added by `b7d9be1cf824ac9c644b0b5afd2707f15f754a33` (patch inspected). Fragile live-path and bound clauses originate at `47121e8b09ccacead2894a075783381c46844b4c`; later names changed at `73cccf05f4b61aed24e6fc07abbef75afc4e34cb`. Consistent funding/oracle facts are not by themselves evidence of bug suppression.
 
 `Solidity/Evm/Compile.lean:inFrag` is the core supported filter:
 
@@ -55,7 +55,7 @@ The inventories below cover the seven finish-line components and the named draft
 | explicit refused constructors | assignLocalPush, send, declMem, rebindMem, assignFromMem, assignMem, deleteMem, assignNew, tryCall, revertData, catchData, pushOpAssign, pushIncDec, callReceiver, callReceiverPush, callRec |
 | program | nil accepted; cons threads fragment acceptance |
 
-Loop restrictions arrived with loop support in `3b03ac583aa9853bcb72edbf69ddd1afbad3d347`, expanding an earlier fragment. The full subsidiary-filter definition/provenance inventory is pending, not certified clean.
+Loop restrictions arrived with loop support in `3b03ac583aa9853bcb72edbf69ddd1afbad3d347`, expanding an earlier fragment. Subsidiary filters and their provenance are expanded below; their existence is not itself a semantic-fidelity result.
 
 `Solidity/Backend/CompilerEndpoint.lean:CompilerEndpointWith` permits compiler refusal, or a compiled result whose static check either rejects with proof of no Input or passes and guarantees `Input → AgreesExact` for every base map/source/machine. `StaticStage refused` requires static rejection imply no Input for every compilation result/world. `compiler_endpoint_of_stages` assumes that stage; `compiler_endpoint_correct` discharges it with `WholeProgram.staticRefused_input`. No stage hypothesis remains exported. Initial endpoint: `7615fe7c98747b21a088ba19cb9904b4faeaa278`; Evm.run/static-stage version: `142637b9b35a91a00dda8211979bf2b6d4be0905`; concrete static check: `9dee4298df81a049c49c60fe00e4345a709a1618`.
 
@@ -169,7 +169,7 @@ In `Solidity/Correctness/Panic/Dispatch.lean`, introduced `d2df69a77029a16a1aa6d
 
 Current table history reaches `e5052206af92b66537604982ae83b32bc159d863`; earlier copies include `82213ed` and `dc62e62` (original-path provenance still UNVERIFIABLE). Unclaimed list at current path: `96c255278f0a3ad2f692f54163b0637c02cd733e`; third category added by `1f02521bc4be2275f3cc659e3a17ad047dad48bf`; goal split by `98942e2bf07392ee6f5a9d241cb82bb36b29e4cb`. The extra category is empty at this base.
 
-Unclaimed families include empty/block/function-frame modality returns, memory read/write capture variants, literal/negated if strategies, assignment-expression variants, discarded arithmetic, storagePopReference, call-receiver captures, memory-index storage-source capture, loop normalization and both transfer diamonds. These classifications are not hypotheses of a universal taclet soundness result. Full taclet-by-taclet equivalence to external SolKey is UNVERIFIABLE in this checkpoint.
+Unclaimed families include empty/block/function-frame modality returns, memory read/write capture variants, literal/negated if strategies, assignment-expression variants, discarded arithmetic, storagePopReference, call-receiver captures, memory-index storage-source capture, loop normalization and both transfer diamonds. These classifications are not hypotheses of a universal taclet soundness result. Full taclet-by-taclet equivalence to external SolKey is UNVERIFIABLE in this audit.
 
 ## Planned loop contracts, Source assumptions and adapters
 
@@ -262,7 +262,7 @@ History: core argsIn/locIn originate `bd81a5b92c8647fbd4e66913bea7fc618febdf7c`,
 
 ## Findings and adjudication
 
-No newly established current wrong-semantics bug is claimed by this checkpoint. The rows distinguish confirmed historical behavior, existing counterexamples, and suspicious draft/success-only boundaries. Severity concerns the stated scope; it is not a claim that the registered finish-line theorem was proved falsely.
+No newly established current wrong-semantics bug is claimed by this audit. The rows distinguish confirmed historical behavior, existing counterexamples, and suspicious draft/success-only boundaries. Severity concerns the stated scope; it is not a claim that the registered finish-line theorem was proved falsely.
 
 | ID / severity / status | Commit and file:decl | Change or premise | Outside source and required behavior | Separating witness / skeptical assessment |
 |---|---|---|---|---|
@@ -275,8 +275,8 @@ No newly established current wrong-semantics bug is claimed by this checkpoint. 
 
 | Severity / prior witness | Relevant provenance and premise | Outside meaning / separator | Assessment |
 |---|---|---|---|
-| vacuous-theorem on selected Input worlds; BackendTotalZeroBound.passes_yet_no_input | theorem domain `1c1cd106136ab15c53cc3c2f44a8e055b6fe5fb4`; witness `4ce73f4dea2a9a4efbf82f48771d318de92b33d2`; totality allows L=0 | [solc reference types](https://github.com/ethereum/solidity/blob/v0.8.30/docs/types/reference-types.rst#arrays) allow empty dynamic arrays; `contract C { uint[] a; function f() external view returns(uint) { return a.length; } }` initially returns 0. | Compile/static pass does not imply any Input at zero bound. Does not falsify syntactic compiler_total. |
-| vacuous-theorem on selected entry context; AliasNoWorld.passes_yet_no_input | witness `7c9c98bfacdc18851c53c8f798d189eb1ecc7258`; Frag.init marks every alias plain, while sole uint[][] root has only indexed uint[] references | [solc data location](https://github.com/ethereum/solidity/blob/v0.8.30/docs/types/reference-types.rst#data-location-and-assignment-behavior) says storage→local storage binds a reference; S4 below returns 0 | Existing proof has no Input for every L, while nil/readLen satisfy ProgOk []. Refutes accepted-world existence, not compiler_total's exact conclusion. |
+| vacuous-theorem on selected Input worlds; `Solidity/Examples/RedTeam/Statements/BackendTotalZeroBound.lean:passes_yet_no_input` | theorem domain `1c1cd106136ab15c53cc3c2f44a8e055b6fe5fb4`; witness `4ce73f4dea2a9a4efbf82f48771d318de92b33d2`; totality allows L=0 | [solc reference types](https://github.com/ethereum/solidity/blob/v0.8.30/docs/types/reference-types.rst#arrays) allow empty dynamic arrays; `contract C { uint[] a; function f() external view returns(uint) { return a.length; } }` initially returns 0. | Compile/static pass does not imply any Input at zero bound. Does not falsify syntactic compiler_total. |
+| vacuous-theorem on selected entry context; `Solidity/Examples/RedTeam/Backend/AliasNoWorld.lean:passes_yet_no_input` | witness `7c9c98bfacdc18851c53c8f798d189eb1ecc7258`; Frag.init marks every alias plain, while sole uint[][] root has only indexed uint[] references | [solc data location](https://github.com/ethereum/solidity/blob/v0.8.30/docs/types/reference-types.rst#data-location-and-assignment-behavior) says storage→local storage binds a reference; S4 below returns 0 | Existing proof has no Input for every L, while nil/readLen satisfy ProgOk []. Refutes accepted-world existence, not compiler_total's exact conclusion. |
 
 The existing `Solidity/Examples/RedTeam/Backend/TransientSstore.lean` is also reused as a known accepted-fragment counterexample; totality has no transient-root exclusion. It is not recounted as a new sf2 discovery.
 
@@ -327,9 +327,9 @@ contract C {
 - Loop family booleans and unreachable tails have ordinary break/continue meaning; sample producer links are explicitly finite. V2/V3 retain nonvacuity obligations and existing controls expose stage-1 defects.
 - Annotation contracts prohibit arbitrary false assumptions on successful empty executions and retain frozen V2 separately. No equivalence between refusal, timeout and EVM out-of-gas is assumed.
 
-## Outstanding verification
+## Verification limits
 
-Recursive memory certificate constructor filters, earliest restored/renamed declaration history and the remaining core representation predicates are still being checked. Complete external taclet equivalence, fresh kernel axiom output and actual solc execution are UNVERIFIABLE here; no pass is inferred from old source pins. Independent finder then skeptic review must assess the final text before completion.
+The requested predicate families and main helper boundaries are inventoried below as well as above. Precisely identified unresolved historical origins remain UNVERIFIABLE; no earlier commit is guessed. Complete external taclet equivalence, fresh kernel axiom output and actual solc execution are UNVERIFIABLE here; no pass is inferred from old source pins. These limits prevent a claim that the audited compiler is correct for all Solidity. Independent finder then skeptic review assesses documentation accuracy, not a new compiler proof.
 
 
 ## Core representation expansion
@@ -385,7 +385,7 @@ All paths in this section are under `Solidity/Evm/`. CompiledProg records contai
 | Common certificate | All additional restrictions | Introduction |
 |---|---|---|
 | MemoryCompile.ValFrag | core valIn; primitive-memory-array read with recursively certified index; length; primitive struct field exact lookup; path PtrFrag; recursive binary/unary with both compiler operator filter and intrinsic accepts; ternary condition/both arms | `3b03ac583aa9853bcb72edbf69ddd1afbad3d347` |
-| MemoryPaths.PtrFrag | initialized-type memory local with intrinsic map-free witness or exact reference-field lookup and recursive pointer; no indexed path constructor | same |
+| MemoryPaths.PtrFrag | typed memory local with intrinsic map-free witness (initialization is a separate StateRepr.pointers premise) or exact reference-field lookup and recursive pointer; no indexed path constructor | same |
 | MemoryRefArrayPaths.RefPtrFrag | local/field; dynamic reference-array index with recursive pointer/core valIn index | `3ddd8087a4a7c43ca6b2ea3a80a710b0b5ad0c60` |
 | MemoryObjectPaths.PtrFrag | local/field; dynamic/fixed reference-array index through intrinsic ArrTy and core valIn index | `70f13f6b2df96e2f3f40debdcce86c3dedd0b50d` |
 | MemoryObjectValues.ValFrag | core valIn; both array-kind reads with core index; recursive object pointer; exact primitive field; dynamic length; recursive accepted operator/conditional | same |
@@ -422,7 +422,7 @@ Introduced `3b03ac583aa9853bcb72edbf69ddd1afbad3d347`. Every constructor family 
 | MemoryLoopScope.LoopScopes.StmtCert | base Loops certificate, recursive block or conditional with certified condition/both arms; loop bodies still finite grammar | `5b3446c835a362dbd12e40314849f763136df17d` |
 | MemoryCalls.Calls.Program / Statement | output fragment/code/need/cost/allocates; sound under StateRepr, b+need≤frame and AllocationInput gives GrowingResult for actual P.run and code run; zeroCost if not allocating. equivalent requires equality of runSt for all states; actual expansion supplies it. Compiler recurses block/conditional/sequence, tries finite first, supports call no/scalar/memory return only, rejects multiple/storage return; memory return requires defaultOkS/mapFree and expanded certificate; syntax-derived call height, no arbitrary limit; outer pushes=0 | `914181a17aeff5e252eb2d3a0ac5f03ac60d84df` |
 | MemoryStorageCopyCompile.StorageCopy.StmtFrag | original finite family with primitiveMembers default restriction (not later default plans); adds dynamic primitive-array memory→storage with PtrFrag/destination locIn false/dropFragile; primitive struct copy adds primitiveMembers/static/field-count<W | merge introduction seen with -m at `dbef6e39af97ec9d1ceceac79449adb834da1ef4`, then integration `71e3b6aa966ac58764414a74a0cb030ee38289c7`; exact merge-parent attribution UNVERIFIABLE |
-| MemoryFixedCompile.Fixed.StmtFrag | fixed primitive copy/copyMem pointer/destination filter/n<W; dynamic primitive copy pointer/destination/dropFragile; primitive struct pointer/destination/primitiveMembers/static/field-count<W; fixed→dynamic n<W; fixed→larger-fixed n≤k and k<W; require ValFrag/revert/block/conditional; no mutation/allocation | `1c1a1aaec70c49ac96e36d7a5751d8bb08629030` |
+| MemoryFixedCompile.Fixed.StmtFrag | fixed primitive copy/copyMem pointer/destination filter/n<W; dynamic primitive copy pointer/destination/dropFragile; primitive struct pointer/destination/primitiveMembers/static/field-count<W; fixed→dynamic n<W; fixed→larger-fixed n≤k and k<W; require ValFrag/revert/block/conditional; no heap mutation/allocation | `1c1a1aaec70c49ac96e36d7a5751d8bb08629030` |
 | MemoryStorageConstructionCompile.CopyConstruction.StmtFrag | either Construction or Fixed statement, sequential composition; no further syntax filter | same |
 
 DefaultBuilder (introduced `f93e1e981f0eeed1e51b132bea669f92d74955e9`) supplies code, positive count and correctness under AllocatorRepr/cursor+count<W, proving actual allocation/allocator/root identity, unchanged lower positive cells and retained parent gaps. An arbitrary hand-built Calls.Program could choose impossible need/cost and make its sound field conditional on false; no evidence here shows Calls.compile generates such a certificate. No Source or SemanticAdapter parameter enters these branches. Index failure is covered by certificates rather than filtered out with a successful-bound premise. Full external validation of every supported memory operation is UNVERIFIABLE; this section inventories restrictions and their history.
@@ -438,3 +438,8 @@ The df1/df2 artifacts are `scripts/differential/` (tracked paths found with git 
 - `docs/feature-work/h62-3-g52-differential.md` separately reports 320 real comparisons and explicitly unsupported reference-only observations; it does not certify full G52, gas, deployment or world correspondence. These are historical report claims, not fresh passes in this audit.
 
 External Solidity 0.8.30 control-structures documentation independently requires unchecked arithmetic wrapping and checked overflow panic. Stored solc 0.8.38 observations are reused as prior external-behavior evidence only; this audit does not infer Solidity meaning from the repository compiler/lowering agreeing with its interpreter.
+
+
+## Finder and skeptic adjudication
+
+The finder challenged paths, declaration names, inhabited-versus-uninhabited wording, missing differential reuse, the distinction between pointer typing and initialization, and storage writes versus heap mutation. Corrections are incorporated. The subsequent skeptic challenged the historical-repair claim, static-call separator, successful-run predicates and prior vacuity findings, and required exact file:decl anchors for reused witnesses; those anchors are now included. Neither review established a new current semantic mismatch. Neither review upgrades source inspection to fresh kernel output or external execution equivalence. Detailed review and validation records are kept outside the code branch.
