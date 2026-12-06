@@ -1,0 +1,381 @@
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
+import Solidity.Correctness.Lowering.Total.Decode.LexicalScope
+import Solidity.Correctness.Lowering.Total.FunctionTypeDecode
+import Solidity.Correctness.Lowering.Total.ExecutionObservation
+
+/-!
+# Full-domain decoding: lexical composition and retained-type obstruction
+
+H3765 review prerequisite for `Solidity.Goals.lowerLoopsCorrect`. This module
+preserves contextual recursive successes under lexical normalization and checks
+a collision in retained signatures before choosing a concrete association.
+It does not yet supply the full-domain decoder.
+
+The two independently typed Source inputs below differ in function mutability.
+Their retained function marker and their entire empty-body Requests coincide;
+both actual pipelines succeed. No decoder can recover both original readings
+of this projection. This does not assert that the still-unfixed H3765
+association relates both readings, nor prove a complete frontend-to-Request
+translation theorem. A model-relative canonical reading remains a review
+choice, not a proof of recovery of an independently supplied Source input.
+
+Proposed semantic input delta: retain the mutability annotation at every
+function-type node (including nested parameter/return types) alongside its
+existing `FunctionTypeDecode.Part.erase` signature. The association must check
+that this independently supplied tree projects to the Request's retained
+marker. This delta preserves both original mutabilities under this projection.
+Keep the existing Request and all successful direct inputs; do not resolve the
+collision by a producer-origin premise or a restriction of `Request.Succeeds`.
+The general representation and its association require H3765
+review; no frozen statement or goal is changed here.
+-/
+namespace Solidity.Correctness.Lowering.Total.Decode.FullDomain
+
+namespace FunctionMutability
+
+open FunctionTypeDecode
+
+/-- The same zero-argument function signature with independently supplied mutability. -/
+def signature (m : Source.Mutability) : Part Ann :=
+  .fn false ⟨some m, false⟩ .nil .nil
+
+/-- The actual retained local representation: uint carrier plus function marker. -/
+def before (m : Source.Mutability) : Checker.Snapshot :=
+  ⟨([("f", .val .uint 256 [("#" ++ (signature m).spell, 0)])], 0), {}⟩
+
+/-- An empty direct input retaining that local, with no producer-success premise. -/
+def request (m : Source.Mutability) : Request :=
+  ⟨{ vars := [] }, ⟨.ofPrefixes "se" "sp" "ie" "mv", none, [],
+    { funs := [] }, before m⟩, none⟩
+
+/-- The landed type decoder reads the independent signature without choosing mutability. -/
+theorem signature_typeName (refs : Refs) (m : Source.Mutability) :
+    (signature m).typeName refs = some (.fnType .nil none (some m) .nil) := rfl
+
+/-- Source's type reading retains the information the marker erases. -/
+theorem source_type (E : Source.Env) (m : Source.Mutability) :
+    (Source.Syn.fnType .nil none (some m) .nil).ty E none .memory =
+      some (.fn false [] [] (some m)) := rfl
+
+/-- An independently typed Source body over the original function-typed local. -/
+def source (E : Source.Env) (m : Source.Mutability) : SourceProgram :=
+  ⟨E, [], false, .body, [.fn false [] [] (some m)],
+    [.fn false [] [] (some m)], .nil⟩
+
+/-- The annotation input is supplied before decoding, not chosen from its output. -/
+def annotated (E : Source.Env) (m : Source.Mutability) : LoopExhaustionReference.Program :=
+  .ofSource (source E m)
+
+theorem annotated_erase (E : Source.Env) (m : Source.Mutability) :
+    (annotated E m).erase = source E m := rfl
+
+/-- Equality is of complete Requests, including contract, locals, counter and memo. -/
+theorem request_eq : request .pure = request .view := rfl
+
+theorem source_ne (E : Source.Env) : source E .pure ≠ source E .view := by
+  intro h
+  have contexts := congrArg SourceProgram.before h
+  cases contexts
+
+/-- Actual lowering, intrinsic elaboration and placement; no kernel-totality axiom. -/
+theorem pipeline (m : Source.Mutability) :
+    (request m).pipeline ⟨[], before m⟩ (before m) []
+      ⟨(request m).context.ctx, .nil⟩ :=
+  AnnotationInputProposal.empty_caller_pipeline (request m) rfl rfl
+
+theorem succeeds (m : Source.Mutability) : (request m).Succeeds :=
+  ⟨_, _, _, _, pipeline m⟩
+
+/-- No function of the retained Request can recover both original erased readings. -/
+theorem no_exact_recovery (E : Source.Env) (decode : Request → Option SourceProgram) :
+    ¬ (decode (request .pure) = some (annotated E .pure).erase ∧
+       decode (request .view) = some (annotated E .view).erase) := by
+  intro h
+  exact source_ne E (Option.some.inj (h.1.symm.trans h.2))
+
+/-- The exact decoder-association law cannot associate both distinct readings
+with this successful Request. This constrains a reviewed association; it does
+not presume what that association is. -/
+theorem association_cannot_identify (E : Source.Env)
+    (associated : Request → LoopExhaustionReference.Program → Prop)
+    (decode : Request → Option SourceProgram)
+    (law : ∀ r s, r.Succeeds →
+      (decode r = some s ↔ ∃ a, associated r a ∧ a.erase = s)) :
+    ¬ (associated (request .pure) (annotated E .pure) ∧
+       associated (request .view) (annotated E .view)) := by
+  intro h
+  apply no_exact_recovery E decode
+  exact ⟨(law _ _ (succeeds .pure)).mpr ⟨_, h.1, rfl⟩,
+    (law _ _ (succeeds .view)).mpr ⟨_, h.2, rfl⟩⟩
+
+end FunctionMutability
+end Solidity.Correctness.Lowering.Total.Decode.FullDomain
+
+namespace Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
+
+open Source (Syn SCtx)
+
+private theorem unbrace_lexical_fixed {k : SCtx} {b : Syn (.list (.item k))}
+    (h : LexicalScope.items b = b) : LexicalScope.stmt (unbrace b) = unbrace b := by
+  cases b with
+  | nil => rfl
+  | cons i rest =>
+    cases i <;> cases rest
+    · change Syn.cons (.stmtItem (LexicalScope.stmt _)) .nil = _ at h
+      injection h with _ hs _
+      exact Syn.stmtItem.inj hs
+    all_goals
+      change Syn.blockStmt (.block (LexicalScope.items _)) = _
+      rw [h]
+      rfl
+
+private theorem brace_lexical_fixed {k : SCtx} {b : Syn (.list (.item k))}
+    (h : LexicalScope.items b = b) :
+    LexicalScope.enclose (LexicalScope.stmt (brace b)) = brace b := by
+  unfold brace
+  split
+  · change Syn.blockStmt (.block (LexicalScope.items b)) = _
+    rw [h]
+  · rw [unbrace_lexical_fixed h]
+    apply LexicalScope.enclose_of_not_decl
+    simpa using ‹¬ (unbrace b).isDecl = true›
+
+private theorem items_cons_eq (T : Tables) (spell : RawExpr → Option (Syn .expr))
+    (k : SCtx) (s : RawStmt) (rest : List RawStmt)
+    (h : ∀ b, s ≠ .unchecked b) :
+    items T spell k (s :: rest) = (do
+      pure (.cons (.stmtItem (← stmt T spell k s)) (← items T spell k rest))) := by
+  cases s <;> first | rfl | exact False.elim (h _ rfl)
+
+mutual
+/-- The recursive traversal already retains every lexical control-body scope,
+independently of whether Source inference succeeds. -/
+theorem stmt_lexical_fixed (T : Tables) (spell : RawExpr → Option (Syn .expr))
+    (k : SCtx) (s : RawStmt) {out : Syn (.stmt k)}
+    (h : stmt T spell k s = some out) : LexicalScope.stmt out = out := by
+  cases s with
+  | ite c thn els =>
+    cases els with
+    | nil =>
+      simp only [stmt, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+        Option.some.injEq] at h
+      obtain ⟨c', _, b, hb, rfl⟩ := h
+      change Syn.ifStmt c' (LexicalScope.enclose (LexicalScope.stmt (brace b))) .none = _
+      rw [brace_lexical_fixed (items_lexical_fixed T spell k thn hb)]
+    | cons e els =>
+      simp only [stmt, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+        Option.some.injEq] at h
+      obtain ⟨c', _, b, hb, b', hb', rfl⟩ := h
+      change Syn.ifStmt c' (LexicalScope.enclose (LexicalScope.stmt (brace b)))
+        (.some (LexicalScope.enclose (LexicalScope.stmt (brace b')))) = _
+      rw [brace_lexical_fixed (items_lexical_fixed T spell k thn hb),
+        brace_lexical_fixed (items_lexical_fixed T spell k (e :: els) hb')]
+  | block raw =>
+    simp only [stmt, Option.map_eq_some_iff] at h
+    obtain ⟨b, hb, rfl⟩ := h
+    change Syn.blockStmt (.block (LexicalScope.items b)) = _
+    rw [items_lexical_fixed T spell k raw hb]
+  | whileLoop spec c raw | loop spec c raw =>
+    simp only [stmt, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.some.injEq] at h
+    obtain ⟨c', _, b, hb, rfl⟩ := h
+    change Syn.whileStmt c' (LexicalScope.enclose (LexicalScope.stmt (brace b))) = _
+    rw [brace_lexical_fixed (items_lexical_fixed T spell _ raw hb)]
+  | doWhile spec raw c =>
+    simp only [stmt, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.some.injEq] at h
+    obtain ⟨b, hb, c', _, rfl⟩ := h
+    change Syn.doWhile (LexicalScope.enclose (LexicalScope.stmt (brace b))) c' = _
+    rw [brace_lexical_fixed (items_lexical_fixed T spell _ raw hb)]
+  | forLoop spec init c upd raw =>
+    cases c <;> simp only [stmt, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.some.injEq] at h
+    all_goals
+      obtain ⟨i, _, c', _, u, _, b, hb, rfl⟩ := h
+      change Syn.forStmt i c' u (LexicalScope.enclose (LexicalScope.stmt (brace b))) = _
+      rw [brace_lexical_fixed (items_lexical_fixed T spell _ raw hb)]
+  | ret e =>
+    cases e with
+    | none => cases h; rfl
+    | some e =>
+      simp only [stmt, Option.map_eq_some_iff] at h
+      obtain ⟨_, _, rfl⟩ := h
+      rfl
+  | brk | cont =>
+    rcases k with ⟨l, u⟩
+    cases l <;> simp [stmt, jump] at h
+    all_goals subst out; rfl
+  | _ =>
+    simp only [stmt, Option.map_eq_some_iff] at h
+    obtain ⟨_, _, rfl⟩ := h
+    rfl
+termination_by sizeOf s
+
+/-- Lexical normalization fixes all recursively read items, even if they fail
+inference; this does not assert that every raw input can be read. -/
+theorem items_lexical_fixed (T : Tables) (spell : RawExpr → Option (Syn .expr))
+    (k : SCtx) (raw : List RawStmt) {out : Syn (.list (.item k))}
+    (h : items T spell k raw = some out) : LexicalScope.items out = out := by
+  cases raw with
+  | nil => cases h; rfl
+  | cons s rest =>
+    by_cases hu : ∃ b, s = .unchecked b
+    · obtain ⟨b, rfl⟩ := hu
+      simp only [items, Option.bind_eq_bind, Option.bind_eq_some_iff,
+        Option.pure_def, Option.some.injEq] at h
+      obtain ⟨b', hb, it, hit, rest', hr, rfl⟩ := h
+      rcases k with ⟨l, u⟩
+      cases u with
+      | true => simp [uncheckedItem] at hit
+      | false =>
+        simp only [uncheckedItem, Option.some.injEq] at hit
+        subst it
+        change Syn.cons (.uncheckedItem (.block (LexicalScope.items b')))
+          (LexicalScope.items rest') = _
+        rw [items_lexical_fixed T spell _ b hb, items_lexical_fixed T spell _ rest hr]
+    · rw [items_cons_eq T spell k s rest (by simpa using hu)] at h
+      simp only [Option.bind_eq_bind, Option.bind_eq_some_iff,
+        Option.pure_def, Option.some.injEq] at h
+      obtain ⟨s', hs, rest', hr, rfl⟩ := h
+      change Syn.cons (.stmtItem (LexicalScope.stmt s')) (LexicalScope.items rest') = _
+      rw [stmt_lexical_fixed T spell _ _ hs, items_lexical_fixed T spell _ rest hr]
+termination_by sizeOf raw
+end
+
+end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
+
+namespace Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.Contextual
+
+/-- Apply the lexical pass to the recursive spelling in the same context. -/
+def bodyWithLexicalScopes (T : Tables) (R : CallSpellExt.Registry) (entry : Entry)
+    (raw : List RawStmt) : Option SourceProgram := do
+  let (C, k, L) := entry
+  let b ← Recursive.items T (Calls.expr T R) k raw
+  let ⟨L', d⟩ ← Source.ItemsD.infer C L (LexicalScope.items b)
+  pure ⟨C.env, C.rets, C.inModifier, k, Source.tysOf L, Source.tysOf L', d.toR⟩
+
+/-- Keep the complete Source program, including both contexts and typed items. -/
+theorem bodyWithLexicalScopes_of_success (T : Tables) (R : CallSpellExt.Registry)
+    (entry : Entry) (raw : List RawStmt) {p : SourceProgram}
+    (h : body T R entry raw = some p) :
+    bodyWithLexicalScopes T R entry raw = some p := by
+  rcases entry with ⟨C, k, L⟩
+  unfold body at h
+  unfold bodyWithLexicalScopes
+  cases hs : Recursive.items T (Calls.expr T R) k raw with
+  | none => simp [hs] at h
+  | some bodySyntax =>
+    cases hi : Source.ItemsD.infer C L bodySyntax with
+    | none => simp [hs, hi] at h
+    | some inferred =>
+      have keep : LexicalScope.items bodySyntax = bodySyntax := LexicalScope.items_fixed inferred.2
+      let emit (b : Source.Syn (.list (.item k))) : Option SourceProgram := do
+        let ⟨L', d⟩ ← Source.ItemsD.infer C L b
+        pure ⟨C.env, C.rets, C.inModifier, k, Source.tysOf L, Source.tysOf L', d.toR⟩
+      have original : emit bodySyntax = some p := by
+        simpa only [hs, Option.bind_eq_bind, Option.bind_some] using h
+      simp only [hs, Option.bind_eq_bind, Option.bind_some]
+      change emit (LexicalScope.items bodySyntax) = some p
+      exact (congrArg emit keep).trans original
+
+/-- The recursive reader already normalizes lexical bodies. Inserting the pass
+changes neither successes nor refusals, including inference failures. -/
+theorem bodyWithLexicalScopes_eq (T : Tables) (R : CallSpellExt.Registry)
+    (entry : Entry) (raw : List RawStmt) :
+    bodyWithLexicalScopes T R entry raw = body T R entry raw := by
+  cases hbody : body T R entry raw with
+  | some p => exact bodyWithLexicalScopes_of_success T R entry raw hbody
+  | none =>
+    rcases entry with ⟨C, k, L⟩
+    unfold bodyWithLexicalScopes
+    unfold body at hbody
+    cases h : Recursive.items T (Calls.expr T R) k raw with
+    | none => simp only [h, Option.bind_eq_bind, Option.bind_none]
+    | some b =>
+      have keep := Recursive.items_lexical_fixed T (Calls.expr T R) k raw h
+      simp only [h, Option.bind_eq_bind, Option.bind_some] at hbody ⊢
+      rw [keep]
+      exact hbody
+
+/-- Entered-body adapter: select the same context and read the actual request body. -/
+def enteredWithLexicalScopes (T : Tables) (R : CallSpellExt.Registry) (X : Contexts)
+    (r : Request) (c : CalleeRequest) : Option SourceProgram :=
+  (X.entered r c).bind fun e => bodyWithLexicalScopes T R e r.input.raw
+
+/-- The context choice and raw entered body remain exact even on refusal. -/
+theorem enteredWithLexicalScopes_eq (T : Tables) (R : CallSpellExt.Registry)
+    (X : Contexts) (r : Request) (c : CalleeRequest) :
+    enteredWithLexicalScopes T R X r c = entered T R X r c := by
+  simp only [enteredWithLexicalScopes, entered_body, bodyWithLexicalScopes_eq]
+
+/-- Lexical normalization preserves every successful entered-body reading. -/
+theorem enteredWithLexicalScopes_of_success (T : Tables) (R : CallSpellExt.Registry)
+    (X : Contexts) (r : Request) (c : CalleeRequest) {p : SourceProgram}
+    (h : entered T R X r c = some p) : enteredWithLexicalScopes T R X r c = some p := by
+  rw [enteredWithLexicalScopes_eq]
+  exact h
+
+/-- Recorded-body adapter: retain the effective scope, declaration and context. -/
+def recordedWithLexicalScopes (T : Tables) (R : CallSpellExt.Registry) (X : Contexts)
+    (r : Request) (rf : RecFrame) : Option SourceProgram :=
+  (Semantics.lookupBy rf.name (r.callee.map (·.scope) |>.getD r.input.scope.funs)).bind
+    fun d => (X.recorded r rf d).bind fun e => bodyWithLexicalScopes T R e d.body
+
+/-- Both declaration selection and contextual reading retain all refusals. -/
+theorem recordedWithLexicalScopes_eq (T : Tables) (R : CallSpellExt.Registry)
+    (X : Contexts) (r : Request) (rf : RecFrame) :
+    recordedWithLexicalScopes T R X r rf = recorded T R X r rf := by
+  simp only [recordedWithLexicalScopes, recorded_body, bodyWithLexicalScopes_eq]
+
+/-- This preserves a successful body read, not correspondence to the intrinsic thunk. -/
+theorem recordedWithLexicalScopes_of_success (T : Tables) (R : CallSpellExt.Registry)
+    (X : Contexts) (r : Request) (rf : RecFrame) {p : SourceProgram}
+    (h : recorded T R X r rf = some p) : recordedWithLexicalScopes T R X r rf = some p := by
+  rw [recordedWithLexicalScopes_eq]
+  exact h
+
+end Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.Contextual
+
+/-! Persistent trust-regression checks for the published prerequisite laws.
+These guards deliberately fail if a new axiom enters either association
+obstruction or lexical preservation; the pipeline's lack of a kernel-totality
+axiom is checked transitively through `association_cannot_identify`.
+The expected messages below are checker inputs, not validation receipts. -/
+
+/-- info: 'Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.request_eq' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.request_eq
+
+/-- info: 'Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.association_cannot_identify' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.association_cannot_identify
+
+/-- info: 'Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.Contextual.enteredWithLexicalScopes_of_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.Contextual.enteredWithLexicalScopes_of_success
+
+/-- info: 'Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.Contextual.recordedWithLexicalScopes_of_success' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive.Contextual.recordedWithLexicalScopes_of_success
+
+/-- info: 'Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.signature_typeName' does not depend on any axioms -/
+#guard_msgs in
+#print axioms Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.signature_typeName
+
+/-- info: 'Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.source_type' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.source_type
+
+/-- info: 'Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.annotated_erase' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.annotated_erase
