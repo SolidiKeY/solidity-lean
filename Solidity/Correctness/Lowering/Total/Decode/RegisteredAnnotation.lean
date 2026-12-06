@@ -488,6 +488,27 @@ structure Literal (T : Tables) (R : Registry) (Γ : Source.Ctx) (out : RawExpr) 
   spelling : ExprX T R out source
   inference : ∀ n, Typed.inferN (n + 1) Γ source = some ⟨.rational value, typed⟩
   resolved : typed.toR = .const value
+/-- Annotate the actual chosen literal using its complete syntax-derived output provenance.
+Raw descendants remain provenance only: the resolved constant has no expression children. -/
+def Literal.annotate {T R Γ out} (l : Literal T R Γ out) (ambient : Bool) :
+    AnnotatedExpr.Expr Γ.env Γ.tys (.rational l.value) :=
+  ⟨l.typed.toR, (Tree.fromRaw ambient out).mode ambient⟩
+/-- A folded output root has an actual placement without a pre-fold semantic assumption. -/
+def Literal.placement {T R Γ out} (l : Literal T R Γ out) (ambient : Bool) :
+    Placement (Tree.fromRaw ambient out) (l.annotate ambient) (l.annotate ambient) where
+  path := []
+  occurrence := rfl
+  rawPath := []
+  original := out
+  tree := Tree.fromRaw ambient out
+  origin := rfl
+  checked := rfl
+/-- Constant collapse does not fabricate runtime children for retained raw syntax. -/
+theorem Literal.annotate_no_child {T R Γ out} (l : Literal T R Γ out)
+    (ambient : Bool) (i : Nat) (path : List Nat) : (l.annotate ambient).at (i :: path) = none := by
+  simp only [Literal.annotate, AnnotatedExpr.Expr.at, l.resolved,
+    AnnotatedExpr.Term.at, AnnotatedExpr.Term.parts]
+  cases i <;> rfl
 /-- The actual literal branch has a complete Source-compatible constant computation. -/
 theorem Literal.eval {T R Γ out} (l : Literal T R Γ out) (m : AnnotatedExpr.Mode)
     (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
