@@ -1071,4 +1071,50 @@ example (T : Decode.Tables) (checked : Bool) (m : Mode) (G : Source.Glob narrowC
     (narrowChosen T checked m).eval G F 1 = Source.EM.halt .timeout := by
   rw [narrowChosen_eq, Expr.eval_convertExplicit]
   rfl
+private def lengthEntry : CallSpelling := ⟨"#length", fun _ => some (.member (.ident "data") "length")⟩
+private def lengthChosen (T : Decode.Tables) (checked : Bool) (m : Mode) :
+    Expr sliceCtx.env sliceCtx.tys (.int Source.IntTy.u256) :=
+  ((Registered.inferSyntax T [lengthEntry] sliceCtx "#length" rawArgs 2 true).get (by rfl)).2.val.annotate
+    (Mode.node checked (fun _ => m))
+private theorem lengthChosen_eq (T : Decode.Tables) (checked : Bool) (m : Mode) :
+    lengthChosen T checked m = Expr.length checked ⟨.local .here, m⟩ (by rfl) := rfl
+/-- Actual chosen length inference retains the original calldata receiver and every mode suffix. -/
+example (T : Decode.Tables) (checked : Bool) (m : Mode) :
+    (lengthChosen T checked m).at [0] = some ⟨.bytes .calldata, ⟨.local .here, m⟩⟩ := by
+  rw [lengthChosen_eq]
+  exact Expr.length_child _ _ _
+/-- The actual calldata length returns uint256 while preserving caller locals and complete state. -/
+example (T : Decode.Tables) (checked : Bool) (m : Mode) (G : Source.Glob sliceCtx.env)
+    (F : Source.Fr) (state : Source.St sliceCtx.env) (off len : Nat) :
+    ((lengthChosen T checked m).eval G F 2).run (.cons (.cdRef rfl off len) .nil, state) =
+      (.ok (.val (Source.intWrap Source.IntTy.u256 len)), (.cons (.cdRef rfl off len) .nil, state)) := by
+  rw [lengthChosen_eq, Expr.eval_length]
+  rfl
+/-- Receiver timeout occurs before any length access. -/
+example (T : Decode.Tables) (checked : Bool) (m : Mode) (G : Source.Glob sliceCtx.env) (F : Source.Fr) :
+    (lengthChosen T checked m).eval G F 1 = Source.EM.halt .timeout := by
+  rw [lengthChosen_eq, Expr.eval_length]
+  rfl
+/-- Deriving a mode from actual provenance preserves all suffixes through a successful raw prefix. -/
+example {e child : RawExpr} (t : Tree e) (subtree : Tree child) (path : List Nat) (fallback : Bool)
+    (found : t.at path = some ⟨child, subtree⟩) :
+    (t.mode fallback).at path = subtree.mode fallback := Tree.mode_at _ _ _ _ found
+/-- A wrapping root does not replace the ordinary descendant's original ambient mode. -/
+example : (Tree.fromRaw true (.binop .addW (.binop .add (.num 1) (.num 2)) (.num 3))).mode true [] = false ∧
+    (Tree.fromRaw true (.binop .addW (.binop .add (.num 1) (.num 2)) (.num 3))).mode true [0] = true := by
+  constructor
+  · rw [Tree.mode_root, Tree.checked_fromRaw]; rfl
+  · simp [Tree.mode, Tree.at, children, RawExpr.parts, Tree.child_fromRaw, Tree.checked_fromRaw, rootMode]
+/-- Repeated declaration selections derive the same entire mode subtree from the first zipped origin. -/
+example (ambient : Bool) (j : Nat) (position : (["x", "x"] : List String)[j]? = some "x") :
+    ((Tree.fromRaw ambient (.call "f" ((namedSelections ["x", "x"]
+      [.binop .addW (.num 1) (.num 2), .num 9] ["x", "x"]).map Prod.snd))).mode ambient).child j =
+      ((Tree.fromRaw ambient (.named "f" ["x", "x"]
+        [.binop .addW (.num 1) (.num 2), .num 9])).mode ambient).child 0 := by
+  exact named_selected_modes ambient "f" _ _ _ j "x" position
+/-- A valid declared name missing from the zipped values gets a fully constant synthetic mode. -/
+example (ambient : Bool) :
+    ((Tree.fromRaw ambient (.call "f" ((namedSelections ["x"] [] ["x"]).map Prod.snd))).mode ambient).child 0 =
+      (fun _ => ambient) := by
+  exact named_selected_modes ambient "f" ["x"] [] ["x"] 0 "x" rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

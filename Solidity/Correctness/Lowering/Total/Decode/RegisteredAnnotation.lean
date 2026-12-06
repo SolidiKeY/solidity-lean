@@ -63,6 +63,18 @@ theorem Tree.fromRaw_at_child {raw child : RawExpr} (ambient : Bool)
   obtain ⟨hi, he⟩ := List.getElem?_eq_some_iff.mp slot
   rw [Tree.at, dif_pos hi, Tree.child_fromRaw]
   exact congrArg (fun raw => (Tree.fromRaw ambient raw).at suffix) he
+/-- Extract checkedness from actual provenance queries; nonexistent paths use an explicit fallback. -/
+def Tree.mode {e} (fallback : Bool) (t : Tree e) : AnnotatedExpr.Mode := fun path =>
+  ((t.at path).map (fun child => child.2.checked)).getD fallback
+/-- A successful prefix transports the complete derived mode, including absent suffixes. -/
+theorem Tree.mode_at {e child} (fallback : Bool) (t : Tree e) (subtree : Tree child) (path : List Nat)
+    (found : t.at path = some ⟨child, subtree⟩) :
+    (t.mode fallback).at path = subtree.mode fallback := by
+  funext suffix
+  simp only [AnnotatedExpr.Mode.at, Tree.mode, Tree.at_append, found]
+  rfl
+/-- Actual roots use their stored annotation rather than the fallback. -/
+theorem Tree.mode_root {e} (fallback : Bool) (t : Tree e) : t.mode fallback [] = t.checked := rfl
 /-- A local placement certifies real raw and typed occurrences and their root mode.
 Repeated origins, generated typed nodes, and erased raw nodes require no bijection.
 Compose still supplies the actual child producer, context and inference equations. -/
@@ -153,6 +165,32 @@ def namedMode (m : AnnotatedExpr.Mode) (synthetic : Bool) (origin : Option Nat) 
 /-- Named selection preserves the mode at every descendant of the selected original. -/
 theorem namedMode_some (m : AnnotatedExpr.Mode) (b : Bool) (i : Nat) (path : List Nat) :
     namedMode m b (some i) path = m (i :: path) := rfl
+/-- Syntax-derived named modes are constructed from the actual selected raw subtrees.
+This covers every suffix and synthetic default, before recursive callbacks run. -/
+theorem named_selected_modes (ambient : Bool) (f : String) (ns : List String) (args : List RawExpr)
+    (ps : List String) (j : Nat) (key : String) (keyAt : ps[j]? = some key) :
+    ((Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).mode ambient).child j =
+      namedMode ((Tree.fromRaw ambient (.named f ns args)).mode ambient) ambient (namedOrigin key ns args) := by
+  have subtrees := named_selected_subtrees ambient f ns args ps j key keyAt
+  cases origin : namedOrigin key ns args with
+  | some i =>
+    simp only [origin] at subtrees
+    funext suffix
+    exact congrArg (fun query : Option (Σ raw, Tree raw) =>
+      (query.map (fun child => child.2.checked)).getD ambient) (subtrees suffix)
+  | none =>
+    simp only [origin] at subtrees
+    funext suffix
+    change ((Tree.fromRaw ambient (.call f ((namedSelections ns args ps).map Prod.snd))).mode ambient) (j :: suffix) = ambient
+    unfold Tree.mode
+    rw [subtrees suffix]
+    cases suffix with
+    | nil =>
+      change (Tree.fromRaw ambient (.num 0)).checked = ambient
+      exact Tree.checked_fromRaw ambient (.num 0)
+    | cons i suffix =>
+      simp only [Tree.at, children, RawExpr.parts, List.length_nil, Nat.not_lt_zero, ↓reduceDIte,
+        Option.map_none, Option.getD_none]
 /-- Reuse the producer callback exposed by Normalize; no second guard implementation. -/
 def namedStep (funs : List (Name × FunDecl)) : RawExpr → Except String RawExpr :=
   SuccessfulExpr.Normalize.orderNamedStep funs
