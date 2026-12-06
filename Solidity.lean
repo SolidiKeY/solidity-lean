@@ -2449,6 +2449,7 @@ import Solidity.Correctness.Lowering.Total.EnumDecode
 import Solidity.Correctness.Lowering.Total.EnumUseDecode
 import Solidity.Correctness.Lowering.Total.ExecutionObservation
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.EmptyCallerInitial
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.GuardPrefix
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.LegacySplice
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceipt
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation
