@@ -30,7 +30,18 @@ private def resultState (out : Outcome) : St E0 :=
   { s0 with events := [.call ext (word 0) input false, .answer out none] }
 
 /-- `probe(1, unchecked(uint8(255) + 1))`: the nested second argument keeps its annotation. -/
-theorem nested_argument : (call false false).at [2, 1, 0] = some ⟨u8, byte false⟩ := rfl
+theorem nested_argument : (call false false).at [2, 1, 0] = some ⟨u8, byte false⟩ := by
+  rw [call, Expr.externalCall_at]
+  rfl
+/-- The exported child equations retain the actual receiver and wrapped-value annotations. -/
+theorem children : (call false false).at [0] = some ⟨.contract ⟨none, "I"⟩, receiver⟩ ∧
+    (call false false).at [1] = some ⟨uint, amount false⟩ :=
+  Expr.externalCall_children true receiver decl signature (amount false) (args false)
+/-- The exported helper equation preserves the real converted arguments and their full mode. -/
+theorem argument_helper :
+    (Term.expr (call false false).term).at [2] = some (.convArgs (args false).term) ∧
+    (call false false).mode.child 2 = (args false).mode :=
+  Expr.externalCall_args true receiver decl signature (amount false) (args false)
 /-- The second argument's checked literal survives below the wrapping binary. -/
 theorem nested_literal : (call false false).at [2, 1, 0, 1] = some ⟨u8, one⟩ := rfl
 /-- Mixed parent, value, argument and literal modes are genuinely independent. -/
@@ -52,6 +63,7 @@ private def voidCall : Expr E0 Ctx (.tuple []) :=
 theorem success (pipeline : Pipeline) :
     (voidCall.eval (glob pipeline (.success [])) F0 12).run (locals, s0) =
       (.ok RVal.unit, (locals, resultState (.success []))) := by
+  rw [voidCall, Expr.eval_externalCall]
   cases pipeline <;> (apply Prod.ext <;> rfl)
 /-- The nonempty return route also decodes seven after the actual mixed-mode external call. -/
 theorem uint_success (pipeline : Pipeline) :
@@ -83,7 +95,9 @@ theorem short_return :
 /-- No fuel executes no child or event. -/
 theorem zero_fuel :
     ((call false false).eval (glob .viaIR (.success [])) F0 0).run (locals, s0) =
-      (.error .timeout, (locals, s0)) := rfl
+      (.error .timeout, (locals, s0)) := by
+  rw [call, Expr.eval_externalCall_zero]
+  rfl
 /-- The deepest nested converted argument just fits at seven ticks in both pipelines. -/
 theorem fuel_boundary_success (pipeline : Pipeline) :
     (voidCall.eval (glob pipeline (.success [])) F0 7).run (locals, s0) =
