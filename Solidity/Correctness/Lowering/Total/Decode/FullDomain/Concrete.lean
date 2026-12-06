@@ -1328,7 +1328,7 @@ theorem candidate_withAmbient (i : ReferenceLocation.Packet.Input) (u : Bool)
   rfl
 
 /-- Nondefault flags select this same candidate for every request and packet.
-This preserves the old decoder's refusal; it is not an admission criterion. -/
+The legacy branch refuses these flags; this is not an admission criterion. -/
 theorem decode_withAmbient (i : ReferenceLocation.Packet.Input) (u : Bool)
     (mode : Option OFMode) (h : u = true ∨ mode ≠ none) :
     decode (withAmbient i u mode) = candidate i := by
