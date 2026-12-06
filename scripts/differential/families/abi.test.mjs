@@ -15,8 +15,8 @@ test('ABI family is deterministic, bounded, and covers its operation/shape matri
     assert.match(a.program,/returns \(uint256\)/);
     assert.doesNotMatch(a.program,/\b(assembly|gasleft|delegatecall|staticcall)\b|msg\.(data|sig)/);
     if(a.kind === 'event') {
-      assert.match(a.program,/emit Seen\(v, eventTag\([012]\)\);/);
-      assert.match(a.program,/abi\.encode\(Seen\.selector, v, eventCount\)/);
+      assert.match(a.program,/emit Observed\(keccak256\(abi\.encode\(v\)\), eventTag\([012]\)\);/);
+      assert.match(a.program,/abi\.encode\(Seen\.selector, v, observedEventCount\)/);
       assert.match(a.program,/require\(tag != 0, "event argument"\)/);
       assert.match(a.program,/function run\(\) external returns/);
     }

@@ -127,10 +127,14 @@ export function generate(rng, size) {
     declarations.push(`event Seen(${value.type} indexed value, uint256 tag);`);
     // Logs remain unobserved, but admitted emit arguments must execute and
     // propagate reverts. Observe the helper's state effect in the return digest.
-    declarations.push('uint256 eventCount;',
+    declarations.push('event Observed(bytes32 indexed digest, uint256 tag);', 'uint256 eventCount;',
       'function eventTag(uint256 tag) internal returns (uint256) { require(tag != 0, "event argument"); eventCount += 1; return tag; }');
-    setup.push(`emit Seen(v, eventTag(${rng.int(3)}));`);
-    expression = 'keccak256(abi.encode(Seen.selector, v, eventCount))';
+    // Whole narrow/reference arguments to emit are not all admitted by the
+    // frontend. Traverse their ABI locally, then emit a scalar digest. This
+    // covers argument effects, not aggregate event arguments or log topics.
+    setup.push(`emit Observed(keccak256(abi.encode(v)), eventTag(${rng.int(3)}));`,
+      'uint256 observedEventCount = eventCount;');
+    expression = 'keccak256(abi.encode(Seen.selector, v, observedEventCount))';
   }
   return render({family:'abi',kind,shape, declarations, statements:setup, expression});
 }
@@ -234,7 +238,7 @@ export async function evaluateBatch(records, compile, work, timeout = 300000) {
     const rows=JSON.parse(readFileSync(output,'utf8'));
     if(!Array.isArray(rows)||rows.length!==prepared.length||rows.some((r,i)=>r.path!==String(i))) throw Error('incomplete ABI Lean batch');
     lean=rows.map(row=>row.selfAddress===SELF_TRY_ADDRESS ? leanFuzzObservation(row) :
-      {status:'blocked',reason:'Lean deployment context was not confirmed'});
+      {status:'blocked',reason:'Lean deployment context was not confirmed: '+JSON.stringify(row).slice(0,8192)});
   } catch(error) {
     const reason=[String(error),error.stdout,error.stderr].filter(Boolean).join('\n').slice(0,8192);
     lean=prepared.map(()=>({status:'blocked',reason}));
