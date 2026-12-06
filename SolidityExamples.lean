@@ -528,6 +528,7 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequ
 import Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Examples.Lowering.Total.FullDomain
 import Solidity.Examples.Lowering.Total.FullDomainCheckedness
+import Solidity.Examples.Lowering.Total.FullDomainExpressionRoots
 import Solidity.Examples.Lowering.Total.FullDomainMetadata
 import Solidity.Examples.Lowering.Total.FullDomainRecursive
 import Solidity.Examples.Lowering.Total.FunctionTypeDecode
