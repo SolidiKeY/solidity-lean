@@ -794,4 +794,47 @@ example (c : RawExpr) (held alias : String) (sc : ElabScope) (locals : ECtx) (me
       rfl)
   simpa [Abrupt.union] using law.1
 
+/-- A real successful conditional supplies both actual child receipts and counter bounds. -/
+example (c : RawExpr) (alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ∃ t' e' a b mid st m,
+      ((((lowerList none [.brk]).run { ret := some alias, inLoop := true }).run sc).run
+        (locals, 9)).run memo = .ok ((((t', a), mid), st), m) ∧
+      ((((lowerList none [.brk]).run mid).run sc).run st).run m =
+        .ok ((((e', b), { brk := some "brk9", ret := some alias, inLoop := true }),
+          (locals, 10)), memo) ∧
+      st.1 = locals ∧ m = memo ∧ 9 ≤ st.2 ∧ st.2 ≤ 10 := by
+  obtain ⟨t', e', a, b, mid, st, m, ht, he, ho, ha, ctx1, ctx2, cache1, cache2,
+      grow1, grow2, floor1, floor2⟩ :=
+    ite_success_reserved none c [.brk] [.brk]
+      (.ite c [RawStmt.setBool "brk9" true] [RawStmt.setBool "brk9" true]) [.brk]
+      { ret := some alias, inLoop := true }
+      { brk := some "brk9", ret := some alias, inLoop := true } sc
+      (locals, 9) (locals, 10) memo memo ["brk008"] 0
+      (by change ValuesV2.nextIndex ["brk008"] 0 ≤ 9; decide)
+      (by
+        rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+        rfl)
+  exact ⟨t', e', a, b, mid, st, m, ht, he, ctx1, cache1, grow1, grow2⟩
+
+/-- Outside-loop extraction preserves aliases and forces an unchanged branch counter. -/
+example (c : RawExpr) (held alias : String) (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ∃ t' e' a b mid st m,
+      ((((lowerList none [RawStmt.setBool "z" true]).run
+        { brk := some held, ret := some alias }).run sc).run (locals, 9)).run memo =
+        .ok ((((t', a), mid), st), m) ∧
+      ((((lowerList none []).run mid).run sc).run st).run m =
+        .ok ((((e', b), { brk := some held, ret := some alias }), (locals, 9)), memo) ∧
+      st.2 = 9 ∧ st.1 = locals ∧ m = memo := by
+  obtain ⟨t', e', a, b, mid, st, m, ht, he, ho, ha, ctx1, ctx2, cache1, cache2,
+      grow1, grow2, floor1, floor2⟩ :=
+    ite_success_reserved none c [RawStmt.setBool "z" true] []
+      (.ite c [RawStmt.setBool "z" true] []) []
+      { brk := some held, ret := some alias } { brk := some held, ret := some alias } sc
+      (locals, 9) (locals, 9) memo memo ["brk008"] 0
+      (by change ValuesV2.nextIndex ["brk008"] 0 ≤ 9; decide)
+      (by
+        rw [← Solidity.Correctness.Lowering.Total.derive_stmt_eq_lowerStmt _ none _ (Nat.lt_succ_self _)]
+        rfl)
+  exact ⟨t', e', a, b, mid, st, m, ht, he, Nat.le_antisymm grow2 grow1, ctx1, cache1⟩
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
