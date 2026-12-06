@@ -179,6 +179,18 @@ export async function minimizeAbi(record, evaluate) {
     minimality:generic.minimality+'; fixed point also under empty/half/single-unit deletion of ABI byte and string statement literals'};
 }
 
+/** Return/revert-only ABI observation. FeatureInfo admits emit argument effects
+ * for properties that do not observe logs. Call only after full EVM execution;
+ * this projection does not adapt generic replay or claim log/topic agreement.
+ */
+export async function observeAbiReturn(exec, metrics) {
+  const {observation}=await import('../../evm-reference/replay.mjs');
+  const actual=observation({...exec,logs:[]},'run()',metrics);
+  if((actual.failed&&actual.exception!=='revert')||(!actual.failed&&actual.values.length!==1))
+    throw Error('incomplete ABI EVM observation');
+  return {status:'observed',failed:actual.failed,returnData:actual.returnData};
+}
+
 /** Family-local deployment adapter. The generic runner uses selfAddress=0;
  * that is not the environment of a deployed self-call. Supply the existing
  * replay context protocol and check its address against every actual EVM deployment.
@@ -188,7 +200,7 @@ export async function minimizeAbi(record, evaluate) {
 export async function evaluateBatch(records, compile, work, timeout = 300000) {
   const {prepareFuzz,leanFuzzObservation,compareFuzz}=await import('../run.mjs');
   const {SELF_TRY_ADDRESS}=await import('../../self-try-adapter.mjs');
-  const {machine,observation,creationObservation}=await import('../../evm-reference/replay.mjs');
+  const {machine,creationObservation}=await import('../../evm-reference/replay.mjs');
   const {mkdtempSync,writeFileSync,readFileSync,rmSync}=await import('node:fs');
   const {resolve}=await import('node:path');
   const {execFileSync}=await import('node:child_process');
@@ -223,7 +235,10 @@ export async function evaluateBatch(records, compile, work, timeout = 300000) {
     if(!Array.isArray(rows)||rows.length!==prepared.length||rows.some((r,i)=>r.path!==String(i))) throw Error('incomplete ABI Lean batch');
     lean=rows.map(row=>row.selfAddress===SELF_TRY_ADDRESS ? leanFuzzObservation(row) :
       {status:'blocked',reason:'Lean deployment context was not confirmed'});
-  } catch(error) {lean=prepared.map(()=>({status:'blocked',reason:String(error)}));}
+  } catch(error) {
+    const reason=[String(error),error.stdout,error.stderr].filter(Boolean).join('\n').slice(0,8192);
+    lean=prepared.map(()=>({status:'blocked',reason}));
+  }
   finally {rmSync(dir,{recursive:true,force:true});}
   for(const [i,p] of prepared.entries()) {
     let reference;
@@ -237,9 +252,7 @@ export async function evaluateBatch(records, compile, work, timeout = 300000) {
       const selector=p.artifact.methodIdentifiers['run()'];
       if(!/^[a-f0-9]{8}$/.test(selector)) throw Error('missing run selector');
       const run=await vm.call({to:address,data:bytes(selector)});
-      const actual=observation(run.result.execResult,'run()',run.metrics);
-      if((actual.failed&&actual.exception!=='revert')||(!actual.failed&&actual.values.length!==1)) throw Error('incomplete ABI EVM observation');
-      reference={status:'observed',failed:actual.failed,returnData:actual.returnData};
+      reference=await observeAbiReturn(run.result.execResult,run.metrics);
     } catch(error) {reference={status:'blocked',reason:String(error)};}
     results[indices[i]]=compareFuzz(lean[i],reference);
   }

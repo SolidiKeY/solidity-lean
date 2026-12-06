@@ -50,3 +50,19 @@ test('ABI minimization preserves reproduced mismatches and records blocked reduc
   const blocked=await minimizeAbi(reduced.record,async r=>({status:r.program===reduced.record.program?'mismatch':'blocked'}));
   assert.equal(blocked.complete,false); assert.ok(blocked.unresolved>0);
 });
+
+
+test('ABI return projection preserves payloads and refuses unsupported failures',async()=>{
+  const {observeAbiReturn}=await import('./abi.mjs');
+  const logs=[['opaque event log']], bytes=new Uint8Array(32); bytes[31]=7;
+  const exec={returnValue:bytes,executionGasUsed:1n,logs};
+  assert.deepEqual(await observeAbiReturn(exec,{}),
+    {status:'observed',failed:false,returnData:'0x'+'00'.repeat(31)+'07'});
+  assert.equal(exec.logs,logs);
+  assert.deepEqual(await observeAbiReturn({...exec,returnValue:Uint8Array.of(0xab,0xcd),exceptionError:{error:'revert'}},{}),
+    {status:'observed',failed:true,returnData:'0xabcd'});
+  for(const error of ['out of gas','stack overflow','unknown failure'])
+    await assert.rejects(observeAbiReturn({...exec,exceptionError:{error}},{}),/incomplete ABI|unadapted EVM/);
+  await assert.rejects(observeAbiReturn({...exec,returnValue:new Uint8Array(0)},{}),/incomplete ABI/);
+  await assert.rejects(observeAbiReturn({...exec,returnValue:Uint8Array.of(1)},{}),/non-word ABI/);
+});
