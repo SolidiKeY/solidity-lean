@@ -178,8 +178,10 @@ was changed to make any check pass.
 ## Repeating this audit
 
 Run `python3 -B docs/audits/semantic-fidelity-tools/sf3-machine-semantics/review.py --generated-catalog`
-to check the write scope, unchanged frozen semantic inputs and cited local
-commit identities. Without the opt-in the guard enforces the strict two-path
+to check committed, staged, unstaged and untracked non-ignored paths against
+the write scope, unchanged frozen semantic inputs and cited local commit
+identities. Renames check both paths. These checks also run under Python
+optimization (`-O`); ignored local build artifacts are outside this scope check. Without the opt-in the guard enforces the strict two-path
 lease. The opt-in permits only the factory-requested catalog path and also
 requires the navigation generator check to pass. Add `--history` to reproduce the focused master pickaxe
 searches. This script checks review inputs, not semantic correctness; repeat
