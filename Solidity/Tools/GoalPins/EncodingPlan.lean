@@ -414,3 +414,30 @@ theorem step_simulation (env : Environment) (fuel : Nat) {a b : Task}
           | recInfo d => simpa only [bind_pure] using folded_simulation h (.recInfo d) (task_arguments h (erase b.expression))
 
 end Solidity.GoalPins.ActiveMembership
+
+namespace Solidity.GoalPins.Erasure
+open Lean Solidity.Goals.GoalPinSpecV2
+
+private def eraseShared : Expr → Expr
+  | e@(.app f a) => e.updateApp! (eraseShared f) (eraseShared a)
+  | e@(.lam .anonymous t b bi) => e.updateLambda! bi (eraseShared t) (eraseShared b)
+  | .lam _ t b bi => .lam .anonymous (eraseShared t) (eraseShared b) bi
+  | e@(.forallE .anonymous t b bi) => e.updateForall! bi (eraseShared t) (eraseShared b)
+  | .forallE _ t b bi => .forallE .anonymous (eraseShared t) (eraseShared b) bi
+  | e@(.letE .anonymous t v b nd) => e.updateLet! (eraseShared t) (eraseShared v) (eraseShared b) nd
+  | .letE _ t v b nd => .letE .anonymous (eraseShared t) (eraseShared v) (eraseShared b) nd
+  | .mdata _ e => eraseShared e
+  | e@(.proj _ _ b) => e.updateProj! (eraseShared b)
+  | e => e
+
+private theorem eraseShared_eq (e : Expr) : eraseShared e = erase e := by
+  induction e <;>
+    simp_all only [eraseShared, erase, Expr.updateApp!, Expr.updateProj!, mkApp, mkProj]
+  all_goals cases ‹Lean.Name› <;>
+    simp_all only [eraseShared, Expr.updateLambda!, Expr.updateForall!,
+      Expr.updateLet!, mkLambda, mkForall]
+
+@[csimp] private theorem erase_eq_shared : erase = eraseShared :=
+  funext (fun e => (eraseShared_eq e).symm)
+
+end Solidity.GoalPins.Erasure
