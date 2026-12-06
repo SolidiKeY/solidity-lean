@@ -17,6 +17,21 @@ private def sc : ElabScope := { funs := [] }
 private def source (E : Ty) : ECtx := [("input", .mem (.array E))]
 private def rank (_ : ElabV2.Call) (_ : ElabScope) : Nat := 0
 
+-- Normalize only the shared reader/state plumbing of actual callback runs.
+local macro "control_state" : tactic => `(tactic|
+  dsimp only [nctx, ctx, get, getThe, liftM, MonadLift.monadLift, MonadLiftT.monadLift,
+    MonadStateOf.get, ReaderT.bind, StateT.bind, bind, ReaderT.pure, StateT.pure,
+    pure, StateT.get, Except.bind, Except.pure, read, readThe, MonadReaderOf.read,
+    ReaderT.read, set, MonadStateOf.set, StateT.set])
+
+-- Expose the same private production helper by checked definitional equality.
+local macro "expose_assignment" : tactic => `(tactic|
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    let type ← Lean.Meta.deltaExpand (← goal.getType)
+      (fun n => n.toString.endsWith ".hoistAssignPartsWith")
+    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type])
+
 /-- The actual supported primitive element producer emits the source-to-target
 assignment used by the copy block, preserving its incoming state and memo. -/
 theorem supported_element_copy :
@@ -82,12 +97,8 @@ private theorem uintNarrow : narrowTy? "uint" = none := by
   simp only [show decide ("uint".data.take "uint".data.length = "uint".data) = true from rfl, ↓reduceIte]
   rw [Str.drop_mk "uint".data 4]
   rfl
-private theorem uintBytes : bytesTy? "uint" = none := by
-  simp only [bytesTy?]
-  rfl
-private theorem uintFn : fnTy? "uint" = false := by
-  simp only [fnTy?]
-  rfl
+private theorem uintBytes : bytesTy? "uint" = none := rfl
+private theorem uintFn : fnTy? "uint" = false := rfl
 private theorem uintDecl : elabDeclTy C0 (.named "uint") = .ok (.uint, 256) := by
   unfold elabDeclTy
   dsimp only
@@ -215,18 +226,15 @@ theorem supported_allocation : ∃ P,
     conv => lhs; whnf
     simp only [RefTy.newArrOk, Ty.mapFree, Ty.defaultOkS]
     conv => lhs; whnf
-    conv => lhs; whnf
     dsimp only [Bool.and, ReaderT.pure, StateT.pure, Except.pure]
     conv => lhs; whnf
-    dsimp only [pure, ReaderT.pure, StateT.pure, Except.pure]
+    control_state
     simp only [↓reduceIte]
     conv => lhs; whnf
-    dsimp only [ReaderT.bind, ReaderT.pure, StateT.bind, StateT.pure, bind, pure, Except.bind, Except.pure]
+    control_state
     conv => lhs; whnf
     conv => pattern (elabSize _ _ _ _ _); whnf
-    dsimp only [nctx, get, getThe, liftM, MonadLift.monadLift, MonadLiftT.monadLift,
-      MonadStateOf.get, ReaderT.bind, StateT.bind, bind, ReaderT.pure, StateT.pure,
-      pure, StateT.get, Except.bind, Except.pure]
+    control_state
     conv => lhs; whnf
     simp only [checkIn]
     rw [check]
@@ -246,9 +254,12 @@ theorem supported_index_declaration : ∃ P,
 
 private def afterIndex : ECtx := ("se2", .val .uint) :: afterAllocation
 
+private theorem synthSe2 : synth C0 afterIndex.toNCtx (.name "se2") =
+    .ok (.val .uint (.simple (.local .here))) := by
+  rw [synth]; rfl
 private theorem checkSe2 : check C0 afterIndex.toNCtx .uint (.name "se2") =
     .ok (.simple (.local .here)) := by
-  rw [check, checkVia, synth]
+  rw [check, checkVia, synthSe2]
   rfl
   all_goals intros; contradiction
 private theorem bytesCopy : bytesStmt C0 afterIndex
@@ -273,10 +284,7 @@ private theorem hoistIndexWith (rc : ElabRec C0) (x : String)
   simp -zeta only [pure_bind, hx]
   rw [show (RawExpr.name "se2").hasIncDec = false from by simp [RawExpr.hasIncDec, RawExpr.any]]
   simp -zeta only [Bool.false_eq_true, if_false]
-  dsimp only [ctx, read, readThe, MonadReaderOf.read, ReaderT.read, get, getThe,
-    liftM, MonadLift.monadLift, MonadLiftT.monadLift, MonadStateOf.get,
-    ReaderT.bind, StateT.bind, bind, ReaderT.pure, StateT.pure, pure,
-    StateT.get, Except.bind, Except.pure]
+  control_state
   simp -zeta only [powerDataNeeded, RawExpr.any, RawExpr.hasIdxLen, RawExpr.hasCast,
     hasNarrow, checkedNarrow?, Bool.false_or, Option.isSome_none,
     Bool.false_eq_true, if_false]
@@ -302,17 +310,15 @@ private theorem synthSourceIndex : synth C0 afterIndex.toNCtx (.index (.name "in
     .ok (.mpath (.prim .uint) (.loc (.index .dyn
       (.var (.there (.there (.there .here))) rfl) (.simple (.local .here))))) := by
   rw [synth, synthInput]
-  dsimp only [bind, Except.bind]
+  control_state
   rw [checkSe2]
-  rfl
 private theorem synthTargetIndex (i : RawExpr) (v : Val C0 afterIndex.toNCtx.ctx .uint)
     (hi : check C0 afterIndex.toNCtx .uint i = .ok v) :
     synth C0 afterIndex.toNCtx (.index (.name "mv3") i) =
       .ok (.mpath (.prim .uint) (.loc (.index .dyn (.var (.there .here) rfl) v))) := by
   rw [synth, synthMv]
-  dsimp only [bind, Except.bind]
+  control_state
   rw [hi]
-  rfl
 private theorem checkZero : check C0 afterIndex.toNCtx .uint (.num 0) =
     .ok (.simple (.lit 0 (by decide))) := by
   rw [check]
@@ -352,19 +358,13 @@ theorem supported_copy_assignment :
   conv => pattern (ElabM.lift _ _ _ _); whnf
   conv => lhs; whnf
   conv => pattern (ElabRec.hoistStmt _ _ _ _ _); whnf
-  run_tac do
-    let goal ← Lean.Elab.Tactic.getMainGoal
-    let type ← Lean.Meta.deltaExpand (← goal.getType)
-      (fun n => n.toString.endsWith ".hoistAssignPartsWith")
-    Lean.Elab.Tactic.replaceMainGoal [← goal.replaceTargetDefEq type]
+  expose_assignment
   conv => lhs; whnf
   dsimp only
   simp -zeta only [Bool.false_eq_true, if_false]
-  dsimp only [bind, ReaderT.bind, StateT.bind, Except.bind]
+  control_state
   rw [hoistIndex]
-  dsimp only [nctx, ctx, get, getThe, liftM, MonadLift.monadLift, MonadLiftT.monadLift,
-    MonadStateOf.get, ReaderT.bind, StateT.bind, bind, ReaderT.pure, StateT.pure,
-    pure, StateT.get, Except.bind, Except.pure]
+  control_state
   rw [synthSourceIndex]
   dsimp only
   conv => pattern (synth _ _ _)
@@ -374,26 +374,127 @@ theorem supported_copy_assignment :
   rw [show (RawExpr.index (.name "mv3") (.name "se2")).hasIncDec = false from
     by simp [RawExpr.hasIncDec, RawExpr.any]]
   simp -zeta only [Bool.false_eq_true, if_false]
-  dsimp only [bind, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
-    pure, Except.bind, Except.pure]
+  control_state
   rw [hoistIndex]
   dsimp only
   rw [show widthPath? C0 afterIndex (.index (.name "mv3") (.name "se2")) =
     some ([], "[]", .prim .uint) from rfl]
   dsimp only [Option.any]
   simp -zeta only [Bool.false_eq_true, if_false]
-  dsimp only [bind, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
-    pure, Except.bind, Except.pure]
+  control_state
   conv => pattern (ElabRec.elabStmt1 _ _ _ _ _); whnf
   simp only [synthM]
-  dsimp only [nctx, ctx, get, getThe, liftM, MonadLift.monadLift, MonadLiftT.monadLift,
-    MonadStateOf.get, ReaderT.bind, StateT.bind, bind, ReaderT.pure, StateT.pure,
-    pure, StateT.get, Except.bind, Except.pure]
+  control_state
   rw [synthTargetIndex _ _ checkSe2]
   conv => pattern (ElabM.lift _ _ _ _); whnf
   dsimp only
   simp only [checkIn]
   rw [check, checkVia, synthSourceIndex]
+  rfl
+  all_goals intros; contradiction
+private def incExpr : RawExpr := .binop .add (.name "se2") (.num 1)
+private def incStmt : RawStmt := .assign (.name "se2") incExpr
+private theorem bytesInc : bytesStmt C0 afterIndex (.assign (.name "se2") (.binop .add (.name "se2") (.num 1))) = .ok incStmt := by
+  simp only [incStmt, incExpr, bytesStmt, RawStmt.mapExprsM, bytesPure_binop,
+    (bytesPure_other C0 afterIndex).2.1, (bytesPure_other C0 afterIndex).1,
+    pure, Except.pure, bind, Except.bind]
+  rfl
+private theorem narrowInc : narrowWholeUse? C0 afterIndex (.binop .add (.name "se2") (.num 1)) = none := by
+  simp only [incExpr, narrowWholeUse?_binop, narrowWholeUse?_name, (narrowWholeUse?_other C0 afterIndex).1]
+  rfl
+private theorem incTy : intTyOf C0 afterIndex (.binop .add (.name "se2") (.num 1)) = some (.uint, 256) := rfl
+private theorem incPure : narrowPure C0 false afterIndex (.binop .add (.name "se2") (.num 1)) = .ok incExpr := by
+  rw [narrowPure_binop]
+  simp only [(narrowPure_other C0 _ _).1, (narrowPure_other C0 _ _).2.1,
+    pure, Except.pure, bind, Except.bind]
+  unfold narrowWrapNode
+  rw [incTy]
+  rfl
+private theorem hoistTopIncWith (H : RawExpr → ElabM (SProg C0 × RawExpr))
+    (h1 : H (.num 1) = pure ([], .num 1)) :
+    hoistTopWith C0 H (.binop .add (.name "se2") (.num 1))
+      {sc with top := false} (afterIndex, 4) {} =
+      .ok ((([], incExpr), (afterIndex, 4)), {}) := by
+  conv => lhs; whnf
+  conv => pattern (hoistPairWith _ _ _ _ _ _ _); whnf
+  rw [h1]
+  control_state
+  simp -zeta only [powerDataNeeded, RawExpr.any, RawExpr.hasIncDec, RawExpr.hasIdxLen, RawExpr.hasCast,
+    hasNarrow, checkedNarrow?, Bool.false_or, Bool.false_and, Option.isSome_none,
+    Bool.false_eq_true, if_false]
+  simp -zeta only [Bool.and_false, Bool.false_eq_true, if_false, captureBefore,
+    List.any_cons, List.any_nil, RawExpr.hasIncDec, RawExpr.any]
+  rfl
+private def incWrite : Stmt C0 afterIndex.toNCtx.ctx afterIndex.toNCtx.ctx :=
+  .assignLocal .here (.binop .add rfl rfl (.simple (.local .here)) (.simple (.lit 1 (by decide))))
+/-- The actual copy-loop increment preserves the exact locals, counter and memo. -/
+theorem supported_increment_assignment :
+  knotF C0 (unfoldKnot 0) (.stmt incStmt) {sc with top := false} (afterIndex, 4) {} =
+    .ok (([.of afterIndex.toNCtx incWrite], (afterIndex, 4)), {}) := by
+  conv => lhs; whnf
+  conv => pattern (RawStmt.mapExprsM _ _)
+          simp only [RawStmt.mapExprsM, fnPure_binop, (fnPure_other C0 _).1,
+            (fnPure_other C0 _).2.1, pure, Except.pure, bind, Except.bind]
+  conv => pattern (ElabM.lift _ _ _ _); whnf
+  conv => lhs; whnf
+  rw [bytesInc]
+  conv => pattern (ElabM.lift _ _ _ _); whnf
+  conv => lhs; whnf
+  conv => pattern (forIn _ _ _); whnf
+  dsimp only
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  rw [show narrowWholeUse? C0 afterIndex (.name "se2") = none from by rw [narrowWholeUse?_name]; rfl]
+  conv => lhs; whnf
+  conv => pattern (List.forIn'.loop _ _ _ _ _); whnf
+  dsimp only
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  dsimp only [incExpr]
+  rw [narrowInc]
+  conv => lhs; whnf
+  dsimp only
+  conv => pattern (RawStmt.mapExprsM _ _)
+          simp only [incStmt, incExpr, sc, RawStmt.mapExprsM, incPure,
+            (narrowPure_other C0 _ _).2.1, pure, Except.pure, bind, Except.bind]
+  conv => pattern (ElabM.lift _ _ _ _); whnf
+  conv => lhs; whnf
+  conv => pattern (ElabRec.hoistStmt _ _ _ _ _); whnf
+  expose_assignment
+  dsimp only
+  simp -zeta only [if_true]
+  control_state
+  rw [hoistTopIncWith _ (hoistWithCallbacks_num C0 (unfoldKnot 0) 1)]
+  control_state
+  conv => pattern (synth _ _ _)
+          change synth C0 afterIndex.toNCtx (.name "se2")
+  rw [synthSe2]
+  dsimp only
+  rw [show (RawExpr.name "se2").hasIncDec = false from by simp [RawExpr.hasIncDec, RawExpr.any]]
+  simp -zeta only [Bool.false_eq_true, if_false, hoistWithCallbacks_name]
+  control_state
+  rw [show widthPath? C0 afterIndex (.name "se2") = none from rfl]
+  dsimp only [Option.any]
+  simp -zeta only [Bool.false_eq_true, if_false]
+  control_state
+  conv => pattern (ElabRec.elabStmt1 _ _ _ _ _); whnf
+  simp only [synthM]
+  control_state
+  rw [synthSe2]
+  conv => pattern (ElabM.lift _ _ _ _); whnf
+  dsimp only
+  simp only [checkIn]
+  rw [check]
+  simp only [RawExpr.constRat?, RawExpr.isLit, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+    bind, Option.bind]
+  rw [checkVia, synth]
+  simp only [RawExpr.constRat?, RawExpr.isLit, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+    bind, Option.bind]
+  rw [synthSe2]
+  dsimp only [bind, Except.bind, TExpr.toVal?]
+  simp only [pure, Except.pure, show (PrimTy.uint == PrimTy.int) = false from rfl,
+    Bool.false_and, Bool.false_eq_true, if_false, BinOp.accepts, BinOp.ret,
+    PrimTy.isNumeric, BinOp.isArith]
+  rw [checkSe2, show check C0 afterIndex.toNCtx .uint (.num 1) =
+    .ok (.simple (.lit 1 (by decide))) from by rw [check]; rfl]
   rfl
   all_goals intros; contradiction
 end Solidity.Examples.ElabTotal.HoistSliceCopyEntry
