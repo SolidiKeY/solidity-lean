@@ -1095,4 +1095,26 @@ example (T : Decode.Tables) (checked : Bool) (m : Mode) (G : Source.Glob sliceCt
     (lengthChosen T checked m).eval G F 1 = Source.EM.halt .timeout := by
   rw [lengthChosen_eq, Expr.eval_length]
   rfl
+/-- Deriving a mode from actual provenance preserves all suffixes through a successful raw prefix. -/
+example {e child : RawExpr} (t : Tree e) (subtree : Tree child) (path : List Nat) (fallback : Bool)
+    (found : t.at path = some ⟨child, subtree⟩) :
+    (t.mode fallback).at path = subtree.mode fallback := Tree.mode_at _ _ _ _ found
+/-- A wrapping root does not replace the ordinary descendant's original ambient mode. -/
+example : (Tree.fromRaw true (.binop .addW (.binop .add (.num 1) (.num 2)) (.num 3))).mode true [] = false ∧
+    (Tree.fromRaw true (.binop .addW (.binop .add (.num 1) (.num 2)) (.num 3))).mode true [0] = true := by
+  constructor
+  · rw [Tree.mode_root, Tree.checked_fromRaw]; rfl
+  · simp [Tree.mode, Tree.at, children, RawExpr.parts, Tree.child_fromRaw, Tree.checked_fromRaw, rootMode]
+/-- Repeated declaration selections derive the same entire mode subtree from the first zipped origin. -/
+example (ambient : Bool) (j : Nat) (position : (["x", "x"] : List String)[j]? = some "x") :
+    ((Tree.fromRaw ambient (.call "f" ((namedSelections ["x", "x"]
+      [.binop .addW (.num 1) (.num 2), .num 9] ["x", "x"]).map Prod.snd))).mode ambient).child j =
+      ((Tree.fromRaw ambient (.named "f" ["x", "x"]
+        [.binop .addW (.num 1) (.num 2), .num 9])).mode ambient).child 0 := by
+  exact named_selected_modes ambient "f" _ _ _ j "x" position
+/-- A valid declared name missing from the zipped values gets a fully constant synthetic mode. -/
+example (ambient : Bool) :
+    ((Tree.fromRaw ambient (.call "f" ((namedSelections ["x"] [] ["x"]).map Prod.snd))).mode ambient).child 0 =
+      (fun _ => ambient) := by
+  exact named_selected_modes ambient "f" ["x"] [] ["x"] 0 "x" rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
