@@ -1314,4 +1314,36 @@ example (cntAlias retAlias : String) (names : List String) (start : Nat)
     cases bad
   · exact receipt
 
+/-- A block propagates refusal after its body has visited a fresh break prefix. -/
+example [FreshNames] (cntAlias retAlias : String) (sc : ElabScope) (locals : ECtx)
+    (memo : CallMemo) :
+    ((((lowerStmt none (.block [.block [.brk], .ret none])).run
+      { cnt := some cntAlias, ret := some retAlias, inLoop := true }).run sc).run
+        (locals, 9)).run memo = .error "`return` outside a function's body" := by
+  apply (block_error_iff _ _ _ sc (locals, 9) memo _).mpr
+  rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _
+    (Nat.lt_succ_self _)]
+  rfl
+
+/-- An unchecked wrapper outside a loop does not make held break flags usable. -/
+example [FreshNames] (alias : String) (sc : ElabScope) (locals : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    ((((lowerStmt none (.unchecked [.brk])).run { brk := some alias }).run sc).run
+      (locals, counter)).run memo = .error "`break` outside a loop" := by
+  apply (unchecked_error_iff _ _ _ sc (locals, counter) memo _).mpr
+  rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _
+    (Nat.lt_succ_self _)]
+  rfl
+
+/-- Checked wrappers retain their body's actual refusal for every arithmetic mode. -/
+example [FreshNames] (mode : OFMode) (alias : String) (sc : ElabScope) (locals : ECtx)
+    (counter : Nat) (memo : CallMemo) :
+    ((((lowerStmt none (.checked mode [.ret none])).run
+      { ret := some alias, inLoop := true }).run sc).run (locals, counter)).run memo =
+        .error "`return` outside a function's body" := by
+  apply (checked_error_iff mode _ _ _ sc (locals, counter) memo _).mpr
+  rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _
+    (Nat.lt_succ_self _)]
+  rfl
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites

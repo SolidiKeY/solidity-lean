@@ -522,4 +522,67 @@ theorem ite_error_prefix_reserved [FreshNames] (rs : Option (List String)) (c : 
     exact Or.inr ⟨lowered, kinds, mid, st, m, child, ctx, cache, grow,
       Nat.le_trans reserved grow, finish⟩
 
+/-- Actual block refusal is exactly its body's refusal, in either incoming mode. -/
+theorem block_error_iff [FreshNames] (rs : Option (List String))
+    (body : List RawStmt) (fl : LoopFlags) (sc : ElabScope) (before : ECtx × Nat)
+    (memo : CallMemo) (why : String) :
+    ((((lowerStmt rs (.block body)).run fl).run sc).run before).run memo = .error why ↔
+    ((((lowerList rs body).run fl).run sc).run before).run memo = .error why := by
+  rw [LowerKernel.fixed.2.1]
+  rcases fl with ⟨brk, cnt, ret, inside⟩
+  cases inside <;> simp only [LowerKernel.stmtStep, LowerKernel.stmtOutside,
+    LowerKernel.stmtInside, bind_assoc, pure_bind]
+  · exact run_bind_pure_error_iff (lowerList rs body) (fun (b, _) => (RawStmt.block b, []))
+      { brk := brk, cnt := cnt, ret := ret } sc before memo why
+  · exact run_bind_pure_error_iff (lowerList rs body) (fun (b, a) => (RawStmt.block b, a))
+      { brk := brk, cnt := cnt, ret := ret, inLoop := true } sc before memo why
+
+/-- Actual unchecked refusal is exactly its body's refusal, in either incoming mode. -/
+theorem unchecked_error_iff [FreshNames] (rs : Option (List String))
+    (body : List RawStmt) (fl : LoopFlags) (sc : ElabScope) (before : ECtx × Nat)
+    (memo : CallMemo) (why : String) :
+    ((((lowerStmt rs (.unchecked body)).run fl).run sc).run before).run memo = .error why ↔
+    ((((lowerList rs body).run fl).run sc).run before).run memo = .error why := by
+  rw [LowerKernel.fixed.2.1]
+  rcases fl with ⟨brk, cnt, ret, inside⟩
+  cases inside <;> simp only [LowerKernel.stmtStep, LowerKernel.stmtOutside,
+    LowerKernel.stmtInside, bind_assoc, pure_bind]
+  · exact run_bind_pure_error_iff (lowerList rs body) (fun (b, _) => (RawStmt.unchecked b, []))
+      { brk := brk, cnt := cnt, ret := ret } sc before memo why
+  · exact run_bind_pure_error_iff (lowerList rs body) (fun (b, a) => (RawStmt.unchecked b, a))
+      { brk := brk, cnt := cnt, ret := ret, inLoop := true } sc before memo why
+
+/-- Actual checked refusal is exactly its body's refusal, in either incoming mode. -/
+theorem checked_error_iff [FreshNames] (mode : OFMode) (rs : Option (List String))
+    (body : List RawStmt) (fl : LoopFlags) (sc : ElabScope) (before : ECtx × Nat)
+    (memo : CallMemo) (why : String) :
+    ((((lowerStmt rs (.checked mode body)).run fl).run sc).run before).run memo = .error why ↔
+    ((((lowerList rs body).run fl).run sc).run before).run memo = .error why := by
+  rw [LowerKernel.fixed.2.1]
+  rcases fl with ⟨brk, cnt, ret, inside⟩
+  cases inside <;> simp only [LowerKernel.stmtStep, LowerKernel.stmtOutside,
+    LowerKernel.stmtInside, bind_assoc, pure_bind]
+  · exact run_bind_pure_error_iff (lowerList rs body) (fun (b, _) => (RawStmt.checked mode b, []))
+      { brk := brk, cnt := cnt, ret := ret } sc before memo why
+  · exact run_bind_pure_error_iff (lowerList rs body) (fun (b, a) => (RawStmt.checked mode b, a))
+      { brk := brk, cnt := cnt, ret := ret, inLoop := true } sc before memo why
+
+/-- The empty actual list has no refusing prefix, for any incoming world. -/
+theorem list_nil_ne_error [FreshNames] (rs : Option (List String)) (fl : LoopFlags)
+    (sc : ElabScope) (before : ECtx × Nat) (memo : CallMemo) (why : String) :
+    ((((lowerList rs []).run fl).run sc).run before).run memo ≠ .error why := by
+  rw [LowerKernel.fixed.1]
+  intro bad
+  change Except.ok ((((([] : List RawStmt), ([] : List Abrupt)), fl), before), memo) =
+    Except.error why at bad
+  cases bad
+
+/-- Neither actual reuse nor fresh flag allocation introduces a raw refusal. -/
+theorem flag_ne_error [FreshNames] (k : Abrupt) (fl : LoopFlags) (sc : ElabScope)
+    (before : ECtx × Nat) (memo : CallMemo) (why : String) :
+    ((((LoopFlags.flag k).run fl).run sc).run before).run memo ≠ .error why := by
+  rcases before with ⟨locals, counter⟩
+  rw [flag_run]
+  cases selected k fl <;> simp
+
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
