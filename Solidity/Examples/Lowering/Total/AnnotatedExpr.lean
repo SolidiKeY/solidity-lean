@@ -1282,5 +1282,21 @@ theorem unchecked_not_placed (T : Decode.Tables) (Γ : Source.Ctx) :
   contradiction
 example (T : Decode.Tables) (Γ : Source.Ctx) :
     (checked_placement T Γ).path = [1, 0] ∧ (checked_placement T Γ).rawPath = [0, 1] := ⟨rfl, rfl⟩
+/-- A generated conversion needs a typed link, not an invented raw origin. -/
+private def converted_placement (T : Decode.Tables) (Γ : Source.Ctx) :
+    Placement (inferred T Γ).2.val.provenance ((annotated T Γ true).convert false (.inr rfl))
+      (Expr.mk subtraction ((mode true).at [1, 0])) :=
+  Placement.lift ⟨[0], Expr.convert_child false (annotated T Γ true) (.inr rfl)⟩
+    (checked_placement T Γ)
+/-- The extra typed conversion leaves the raw child origin unchanged. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (converted_placement T Γ).path = [0, 1, 0] ∧
+      (converted_placement T Γ).rawPath = [0, 1] :=
+  Placement.lift_paths _ (checked_placement T Γ)
+/-- Every checked child suffix survives beneath the new unchecked conversion. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    ((annotated T Γ true).convert false (.inr rfl)).mode.at [0, 1, 0] =
+      (mode true).at [1, 0] :=
+  Expr.mode_at_of_at (converted_placement T Γ).occurrence
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
