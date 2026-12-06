@@ -1071,4 +1071,216 @@ example (T : Decode.Tables) (checked : Bool) (m : Mode) (G : Source.Glob narrowC
     (narrowChosen T checked m).eval G F 1 = Source.EM.halt .timeout := by
   rw [narrowChosen_eq, Expr.eval_convertExplicit]
   rfl
+private def lengthEntry : CallSpelling := ⟨"#length", fun _ => some (.member (.ident "data") "length")⟩
+private def lengthChosen (T : Decode.Tables) (checked : Bool) (m : Mode) :
+    Expr sliceCtx.env sliceCtx.tys (.int Source.IntTy.u256) :=
+  ((Registered.inferSyntax T [lengthEntry] sliceCtx "#length" rawArgs 2 true).get (by rfl)).2.val.annotate
+    (Mode.node checked (fun _ => m))
+private theorem lengthChosen_eq (T : Decode.Tables) (checked : Bool) (m : Mode) :
+    lengthChosen T checked m = Expr.length checked ⟨.local .here, m⟩ (by rfl) := rfl
+/-- Actual chosen length inference retains the original calldata receiver and every mode suffix. -/
+example (T : Decode.Tables) (checked : Bool) (m : Mode) :
+    (lengthChosen T checked m).at [0] = some ⟨.bytes .calldata, ⟨.local .here, m⟩⟩ := by
+  rw [lengthChosen_eq]
+  exact Expr.length_child _ _ _
+/-- The actual calldata length returns uint256 while preserving caller locals and complete state. -/
+example (T : Decode.Tables) (checked : Bool) (m : Mode) (G : Source.Glob sliceCtx.env)
+    (F : Source.Fr) (state : Source.St sliceCtx.env) (off len : Nat) :
+    ((lengthChosen T checked m).eval G F 2).run (.cons (.cdRef rfl off len) .nil, state) =
+      (.ok (.val (Source.intWrap Source.IntTy.u256 len)), (.cons (.cdRef rfl off len) .nil, state)) := by
+  rw [lengthChosen_eq, Expr.eval_length]
+  rfl
+/-- Receiver timeout occurs before any length access. -/
+example (T : Decode.Tables) (checked : Bool) (m : Mode) (G : Source.Glob sliceCtx.env) (F : Source.Fr) :
+    (lengthChosen T checked m).eval G F 1 = Source.EM.halt .timeout := by
+  rw [lengthChosen_eq, Expr.eval_length]
+  rfl
+/-- Deriving a mode from actual provenance preserves all suffixes through a successful raw prefix. -/
+example {e child : RawExpr} (t : Tree e) (subtree : Tree child) (path : List Nat) (fallback : Bool)
+    (found : t.at path = some ⟨child, subtree⟩) :
+    (t.mode fallback).at path = subtree.mode fallback := Tree.mode_at _ _ _ _ found
+/-- A wrapping root does not replace the ordinary descendant's original ambient mode. -/
+example : (Tree.fromRaw true (.binop .addW (.binop .add (.num 1) (.num 2)) (.num 3))).mode true [] = false ∧
+    (Tree.fromRaw true (.binop .addW (.binop .add (.num 1) (.num 2)) (.num 3))).mode true [0] = true := by
+  constructor
+  · rw [Tree.mode_root, Tree.checked_fromRaw]; rfl
+  · simp [Tree.mode, Tree.at, children, RawExpr.parts, Tree.child_fromRaw, Tree.checked_fromRaw, rootMode]
+/-- Repeated declaration selections derive the same entire mode subtree from the first zipped origin. -/
+example (ambient : Bool) (j : Nat) (position : (["x", "x"] : List String)[j]? = some "x") :
+    ((Tree.fromRaw ambient (.call "f" ((namedSelections ["x", "x"]
+      [.binop .addW (.num 1) (.num 2), .num 9] ["x", "x"]).map Prod.snd))).mode ambient).child j =
+      ((Tree.fromRaw ambient (.named "f" ["x", "x"]
+        [.binop .addW (.num 1) (.num 2), .num 9])).mode ambient).child 0 := by
+  exact named_selected_modes ambient "f" _ _ _ j "x" position
+/-- A valid declared name missing from the zipped values gets a fully constant synthetic mode. -/
+example (ambient : Bool) :
+    ((Tree.fromRaw ambient (.call "f" ((namedSelections ["x"] [] ["x"]).map Prod.snd))).mode ambient).child 0 =
+      (fun _ => ambient) := by
+  exact named_selected_modes ambient "f" ["x"] [] ["x"] 0 "x" rfl
+/-- Old decoration can recover complete syntax provenance, even for opaque call payloads. -/
+example (ambient fallback : Bool) (f : String) (payload : List RawExpr) :
+    Tree.decorate ((Tree.fromRaw ambient (.call f payload)).mode fallback) [] (.call f payload) =
+      Tree.fromRaw ambient (.call f payload) := Tree.decorate_mode _ _
+/-- Reconstruction at an actual prefix preserves the complete selected subtree. -/
+example {e child : RawExpr} (t : Tree e) (subtree : Tree child) (path : List Nat) (fallback : Bool)
+    (found : t.at path = some ⟨child, subtree⟩) :
+    Tree.decorate (t.mode fallback) path child = subtree :=
+  Tree.decorate_of_mode subtree _ path fallback (Tree.mode_at fallback t subtree path found)
+/-- Missing-path defaults cannot alter any stored annotation during reconstruction. -/
+example {e : RawExpr} (t : Tree e) :
+    Tree.decorate (t.mode false) [] e = Tree.decorate (t.mode true) [] e := by
+  rw [Tree.decorate_mode, Tree.decorate_mode]
+/-- The legacy API now constructs the whole syntax-derived record for ignored raw payloads. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (fallback : Bool) :
+    (Registered.infer T [dataEntry] Γ "#data" rawArgs 1
+      ((Tree.fromRaw true (.call "#data" rawArgs)).mode fallback)).map
+      (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T [dataEntry] Γ "#data" rawArgs τ)) =
+      some ⟨.bool, { registered T Γ with provenance := Tree.fromRaw true (.call "#data" rawArgs) }⟩ := by
+  rw [← Registered.inferSyntax_records T [dataEntry] Γ "#data" rawArgs 1 true fallback]
+  rfl
+/-- The compatibility bridge retains zero-fuel refusal, not only successful records. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (fallback : Bool) :
+    (Registered.infer T [dataEntry] Γ "#data" rawArgs 0
+      ((Tree.fromRaw true (.call "#data" rawArgs)).mode fallback)).map
+      (fun ⟨τ, r⟩ => (⟨τ, r.val⟩ : Σ τ, Registered T [dataEntry] Γ "#data" rawArgs τ)) = none := by
+  rw [← Registered.inferSyntax_records T [dataEntry] Γ "#data" rawArgs 0 true fallback]
+  rfl
+/-- Whole fractional folding retains original provenance and derives the literal output tree. -/
+example (t : Tree fractional) (ambient : Bool) :
+    (t.produceSyntax RawExpr.foldConst ambient).map
+      (fun ⟨out, ts⟩ => (ts.val.1, (⟨out, ts.val.2⟩ : Σ out, Tree out))) =
+      .ok (t, ⟨.num 2, Tree.fromRaw ambient (.num 2)⟩) := by
+  rw [Tree.produceSyntax_ok t RawExpr.foldConst ambient (out := .num 2) (by rfl)]
+  rfl
+/-- The nonintegral child still refuses alone; provenance construction does not admit it. -/
+example (t : Tree (.binop .div (.num 1) (.num 2))) (ambient : Bool) :
+    t.produceSyntax RawExpr.foldConst ambient = .error "a non-integral rational constant" :=
+  Tree.produceSyntax_error t _ _ rfl
+/-- Division by zero retains the actual unchanged output and the entire original tree. -/
+example (t : Tree (.binop .div (.num 1) (.num 0))) (ambient : Bool) :
+    (t.produceSyntax RawExpr.foldConst ambient).map
+      (fun ⟨out, ts⟩ => (ts.val.1, (⟨out, ts.val.2⟩ : Σ out, Tree out))) =
+      .ok (t, ⟨.binop .div (.num 1) (.num 0), Tree.fromRaw ambient (.binop .div (.num 1) (.num 0))⟩) := by
+  rw [Tree.produceSyntax_ok t RawExpr.foldConst ambient (out := .binop .div (.num 1) (.num 0)) rfl]
+  rfl
+/-- The projection also retains actual named ordering with repeated selected origins. -/
+example (ambient : Bool) (t : Tree (.named "f" ["a", "a"] [.num 7])) :
+    (t.produceSyntax (RawExpr.orderNamed [("f", { params := [("a", .prim .uint), ("a", .prim .uint)], body := [] })]) ambient).map
+      Sigma.fst = .ok (.call "f" [.num 7, .num 7]) := by
+  rw [Tree.produceSyntax_result]
+  rfl
+namespace ModeControl
+
+private def u8 (n : Nat) : Source.Syn .expr :=
+  .call (.elemType (.int false 8 (by decide)) (by decide)) (.positional (.cons (Decode.num n) .nil))
+private def rawByte (n : Nat) : RawExpr := .call "uint8" [.num n]
+private def rawSubtraction : RawExpr := .binop .sub (rawByte 1) (rawByte 255)
+private def raw : RawExpr := .binop .addW (rawByte 1) rawSubtraction
+private def entry : CallSpelling := ⟨"#nested", fun
+  | [.binop .addW (.call "uint8" [.num outer])
+      (.binop .sub (.call "uint8" [.num left]) (.call "uint8" [.num right]))] =>
+      some (.addSub .add (u8 outer) (.addSub .sub (u8 left) (u8 right)))
+  | _ => none⟩
+private def originalCall : RawExpr := .call "#nested" [raw]
+private def inferred (T : Decode.Tables) (Γ : Source.Ctx) :=
+  (Registered.inferSyntax T [entry] Γ "#nested" [raw] 5 true).get (by rfl)
+private def mode (innerChecked : Bool) : Mode
+  | [] => false
+  | [1, 0] => innerChecked
+  | _ => true
+private def annotated (T : Decode.Tables) (Γ : Source.Ctx) (innerChecked : Bool) :
+    Expr Γ.env Γ.tys (.int Source.IntTy.u8) := (inferred T Γ).2.val.annotate (mode innerChecked)
+private def castByte {E : Source.Env} {Δ : Source.RCtx} (b : Bool) :
+    Source.RExpr E Δ (.int Source.IntTy.u8) :=
+  if b then .convExplicit (.const (Source.Q.ofInt 255)) (by rfl)
+  else .convExplicit (.const (Source.Q.ofInt 1)) (by rfl)
+private def arg {E : Source.Env} {Δ : Source.RCtx} (b : Bool) :
+    Source.RExpr E Δ (.int Source.IntTy.u8) := .conv (castByte b) (.inr rfl)
+private def subtraction {E : Source.Env} {Δ : Source.RCtx} :
+    Source.RExpr E Δ (.int Source.IntTy.u8) := .binary .sub (arg false) (arg true)
+private def body {E : Source.Env} {Δ : Source.RCtx} :
+    Source.RExpr E Δ (.int Source.IntTy.u8) :=
+  .binary .add (arg false) (.conv subtraction (.inr rfl))
+private theorem inferred_body (T : Decode.Tables) (Γ : Source.Ctx) :
+    (inferred T Γ).2.val.typed.toR = body := rfl
+/-- The selected raw origin and root check accept both descendant mode assignments. -/
+def placed (T : Decode.Tables) (Γ : Source.Ctx) (innerChecked : Bool) :
+    Placement (inferred T Γ).2.val.provenance (annotated T Γ innerChecked)
+      (annotated T Γ innerChecked) where
+  path := []
+  occurrence := rfl
+  rawPath := [0]
+  original := raw
+  tree := Tree.fromRaw true raw
+  origin := by
+    rw [(inferred T Γ).2.property.2]
+    exact Tree.fromRaw_at_child (raw := originalCall) (child := raw) true (i := 0) rfl []
+  checked := by
+    change false = (Tree.fromRaw true raw).checked
+    exact (Tree.checked_fromRaw true raw).symm
+/-- The selected original subtraction is actually present under the registered call. -/
+theorem raw_subtraction_origin (T : Decode.Tables) (Γ : Source.Ctx) :
+    (inferred T Γ).2.val.provenance.at [0, 1] =
+      some ⟨rawSubtraction, Tree.fromRaw true rawSubtraction⟩ := by
+  calc
+    (inferred T Γ).2.val.provenance.at [0, 1] = (Tree.fromRaw true originalCall).at [0, 1] :=
+      congrArg (fun tree => tree.at [0, 1]) (inferred T Γ).2.property.2
+    _ = (Tree.fromRaw true raw).at [1] :=
+      Tree.fromRaw_at_child true (i := 0) rfl [1]
+    _ = some ⟨rawSubtraction, Tree.fromRaw true rawSubtraction⟩ :=
+      Tree.fromRaw_at_child true (i := 1) rfl []
+/-- The inserted conversion makes the resolved child path longer than its direct typed slot. -/
+theorem resolved_subtraction_origin (T : Decode.Tables) (Γ : Source.Ctx) (innerChecked : Bool) :
+    (annotated T Γ innerChecked).at [1, 0] =
+      some ⟨.int Source.IntTy.u8, ⟨subtraction, (mode innerChecked).at [1, 0]⟩⟩ := by
+  change (Expr.mk (inferred T Γ).2.val.typed.toR (mode innerChecked)).at [1, 0] = _
+  rw [inferred_body] <;> rfl
+/-- The checked annotation agrees at this reached child; the unchecked option does not. -/
+theorem actual_descendant_mode (T : Decode.Tables) (Γ : Source.Ctx) :
+    (((inferred T Γ).2.val.provenance.at [0, 1]).map fun child => child.2.checked) = some true ∧
+      (annotated T Γ true).mode [1, 0] = true ∧ (annotated T Γ false).mode [1, 0] = false := by
+  simp only [raw_subtraction_origin, Option.map_some]
+  exact ⟨congrArg some (Tree.checked_fromRaw true rawSubtraction), rfl, rfl⟩
+/-- Checking the real nested subtraction propagates the arithmetic panic. -/
+theorem checked_subtraction (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    (annotated T Γ true).eval G F 8 = Source.EM.lift (Source.panic .arithmetic) := by
+  change (Expr.mk (inferred T Γ).2.val.typed.toR (mode true)).eval G F 8 = _
+  rw [inferred_body]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- With the same placement and an unchecked subtraction, the value is three. -/
+theorem unchecked_subtraction (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    (annotated T Γ false).eval G F 8 = pure (.val (Source.intWrap Source.IntTy.u8 3)) := by
+  change (Expr.mk (inferred T Γ).2.val.typed.toR (mode false)).eval G F 8 = _
+  rw [inferred_body]
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- Actual checkedness at the reached subtraction constructs its local child placement. -/
+def checked_placement (T : Decode.Tables) (Γ : Source.Ctx) :
+    Placement (inferred T Γ).2.val.provenance (annotated T Γ true)
+      (Expr.mk subtraction ((mode true).at [1, 0])) where
+  path := [1, 0]
+  occurrence := resolved_subtraction_origin T Γ true
+  rawPath := [0, 1]
+  original := rawSubtraction
+  tree := Tree.fromRaw true rawSubtraction
+  origin := raw_subtraction_origin T Γ
+  checked := by
+    change true = (Tree.fromRaw true rawSubtraction).checked
+    exact (Tree.checked_fromRaw true rawSubtraction).symm
+/-- The unchecked child cannot be placed at these actual raw and resolved occurrences. -/
+theorem unchecked_not_placed (T : Decode.Tables) (Γ : Source.Ctx) :
+    ¬ ∃ link : Placement (inferred T Γ).2.val.provenance (annotated T Γ false)
+        (Expr.mk subtraction ((mode false).at [1, 0])),
+      link.path = [1, 0] ∧ link.rawPath = [0, 1] := by
+  rintro ⟨link, typedPath, rawPath⟩
+  have mismatch := link.mode_eq true
+  rw [typedPath, rawPath] at mismatch
+  simp only [Tree.mode, raw_subtraction_origin, Option.map_some, Option.getD_some,
+    Tree.checked_fromRaw] at mismatch
+  change false = true at mismatch
+  contradiction
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (checked_placement T Γ).path = [1, 0] ∧ (checked_placement T Γ).rawPath = [0, 1] := ⟨rfl, rfl⟩
+end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

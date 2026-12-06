@@ -1,0 +1,2 @@
+| `Solidity/Correctness/Lowering/Total/Decode/AnnotatedExpr/Projections.lean` | Additive member, payable and balance constructors over the published annotation carrier; exact child occurrences, independent modes and predecessor-fuel whole-action evaluation equations. |
+| `Solidity/Examples/Lowering/Total/AnnotatedExpr/Projections.lean` | Kernel controls for actual memory member access, calldata refusal, payable address/contract conversion and failure, predecessor fuel and state-dependent account/ledger balance lookup. |
