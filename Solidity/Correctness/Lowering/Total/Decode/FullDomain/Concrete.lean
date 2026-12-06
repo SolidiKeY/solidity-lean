@@ -1,4 +1,7 @@
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain
+import Solidity.Correctness.Lowering.Total.Decode.Self
+import Solidity.Correctness.Lowering.Total.Versions.AddressEnvironment
+import Solidity.Frontend.Checked.Check
 
 /-! Concrete composition begins with positional annotated local reading.
 H8005/H8006 authorize this companion; full coverage and association remain open. -/
@@ -1171,5 +1174,132 @@ example (E : Source.Env) (scope : Option String) (i : Input)
     simp [read, hl, hi, memory, hp, hu]
 
 end LocatedFrames
+
+namespace Fixed
+
+/-- Opaque reference spelling must not introduce a function-type constructor
+outside the retained Part tree's annotation stream. This syntax check follows
+array elements and mapping values; it is not nominal-layout provenance. -/
+def referenceShape : Source.Syn .typeName → Bool
+  | .fnType .. => false
+  | .array t _ | .mapping _ _ t _ => referenceShape t
+  | _ => true
+
+/-- Parse exactly the retained UTF-8 bytes with the landed checked grammar.
+Failure is a decoder gap, never a restriction on Request.Succeeds. Function
+annotations belong to the independently supplied packet, not this opaque reader. -/
+def reference (text : String) : Option (Source.Syn .typeName) := do
+  let t ← (Frontend.Checked.parseType text.toUTF8.data.toList).toOption
+  if referenceShape t then some t else none
+
+theorem reference_eq_some (text : String) (t : Source.Syn .typeName) :
+    reference text = some t ↔
+      Frontend.Checked.parseType text.toUTF8.data.toList = .ok t ∧ referenceShape t = true := by
+  simp [reference, Option.bind_eq_some_iff, StorageReading.except_some]
+
+/-- The selected spelling derives the tokens of the exact retained byte input;
+this is grammar evidence, not original Source or model-type association. -/
+theorem reference_derives (text : String) (t : Source.Syn .typeName)
+    (h : reference text = some t) :
+    ∃ ps, Frontend.Checked.lex text.toUTF8.data.toList = .ok ps ∧
+      t.Derives (Frontend.Checked.tokensOf ps) ∧ t.prec = true :=
+  Frontend.Checked.parseType_derives ((reference_eq_some text t).mp h).1
+
+/-- Located components supply their location separately through Part.loc. -/
+def refs : Refs := ⟨reference, reference⟩
+
+/-- One fixed executable choice of tables, call spelling and reference reader.
+Environment correspondence, registry well-formedness, independent association
+and full successful-domain coverage remain unproved. -/
+def candidate (i : ReferenceLocation.Packet.Input) : Option SourceProgram :=
+  LocatedFrames.body Decode.tablesT [Version.AddressEnvironment.spelling] refs i
+
+/-- Fixed partial decoder: every landed address-version success wins exactly.
+Only its refusal reaches the new actual-frame reader on the same input. The
+legacy branch retains its own scoped-loop policy; it is not rewritten here. -/
+def decode (i : ReferenceLocation.Packet.Input) : Option SourceProgram :=
+  match Version.AddressEnvironment.decode i.base.request with
+  | some p => some p
+  | none => candidate i
+
+theorem preserves (i : ReferenceLocation.Packet.Input) (p : SourceProgram)
+    (h : Version.AddressEnvironment.decode i.base.request = some p) :
+    decode i = some p := by simp only [decode, h]
+
+/-- The original frozen decoder's complete Source program is unchanged. -/
+theorem preserves_frozen (i : ReferenceLocation.Packet.Input) (p : SourceProgram)
+    (h : Decode.decode i.base.request = some p) : decode i = some p :=
+  preserves i p (Version.AddressEnvironment.preserves h)
+
+/-- Even arbitrary extra packet data cannot displace a frozen primitive program. -/
+example (packet : List ReferenceLocation.Packet.Entry) :
+    let r : Request := ⟨{ vars := [] }, ⟨.ofPrefixes "se" "sp" "ie" "mv", none, [],
+      { funs := [] }, ⟨([( "b", .val .bool 256 [])], 0), {}⟩⟩, none⟩
+    let i : ReferenceLocation.Packet.Input := ⟨unresolved WithMetadata.Occurrence r, packet⟩
+    ∃ p, decode i = some p ∧ p.before = [.bool] ∧ p.after = [.bool] := by
+  dsimp only
+  exact ⟨_, preserves_frozen _ _ rfl, rfl, rfl⟩
+
+/-- Both branches consume this same Request; no unrelated fallback input is supplied. -/
+theorem decode_eq_some (i : ReferenceLocation.Packet.Input) (p : SourceProgram) :
+    decode i = some p ↔ Version.AddressEnvironment.decode i.base.request = some p ∨
+      (Version.AddressEnvironment.decode i.base.request = none ∧ candidate i = some p) := by
+  cases h : Version.AddressEnvironment.decode i.base.request <;> simp [decode, h]
+
+/-- The new branch retains the exact entry, original raw statements and fixed registry.
+This equation deliberately does not assert an independent Source association. -/
+theorem new_branch (i : ReferenceLocation.Packet.Input) (p : SourceProgram)
+    (old : Version.AddressEnvironment.decode i.base.request = none)
+    (h : decode i = some p) :
+    ∃ e, LocatedFrames.entry Decode.tablesT [Version.AddressEnvironment.spelling] refs i = some e ∧
+      Recursive.Contextual.body Decode.tablesT
+        (Decode.Metadata.registry Decode.tablesT [Version.AddressEnvironment.spelling] i.base.request.contract)
+        e i.base.request.input.raw = some p := by
+  have hc : candidate i = some p := by
+    rcases (decode_eq_some i p).mp h with hp | ⟨_, hp⟩
+    · rw [old] at hp; cases hp
+    · exact hp
+  exact Option.bind_eq_some_iff.mp hc
+
+/-- A retained compound reference leaf is actually parsed and checked. -/
+private theorem reference_array : (reference "bool[]").isSome = true := by
+  change (if referenceShape (.array (.elem .bool) .none) then
+    some (.array (.elem .bool) .none : Source.Syn .typeName) else none).isSome = true
+  simp [referenceShape]
+
+/-- Opaque syntax cannot smuggle an unrecorded function annotation into the type tree. -/
+example : reference "function() external view" = none := by
+  change (if referenceShape (.fnType .nil (some .external) (some .view) .nil) then
+    some (.fnType .nil (some .external) (some .view) .nil : Source.Syn .typeName) else none) = none
+  simp [referenceShape]
+
+/-- UTF-8, not the lossy byte truncation of individual Unicode code points. -/
+example : "é".toUTF8.data.toList = [195, 169] := by rfl
+
+/-- Fixed decoding reaches the actual located calldata program without parameters. -/
+example : ∃ p, decode (ReferenceLocation.Packet.control .calldata) = some p ∧
+    p.before = [.array .calldata .bool none] ∧ p.after = [.array .calldata .bool none] := by
+  exact ⟨_, rfl, rfl, rfl⟩
+
+/-- On the fixed new branch, the actual empty input remains the selected raw body. -/
+example (p : SourceProgram)
+    (h : decode (ReferenceLocation.Packet.control .calldata) = some p) :
+    ∃ e, LocatedFrames.entry Decode.tablesT [Version.AddressEnvironment.spelling] refs
+        (ReferenceLocation.Packet.control .calldata) = some e ∧
+      Recursive.Contextual.body Decode.tablesT
+        (Decode.Metadata.registry Decode.tablesT [Version.AddressEnvironment.spelling] { vars := [] }) e [] = some p :=
+  new_branch _ p rfl h
+
+/-- Parsed references retain the checked grammar evidence even before type inference. -/
+example : ∃ t ps, reference "bool[]" = some t ∧
+    Frontend.Checked.lex "bool[]".toUTF8.data.toList = .ok ps ∧
+    t.Derives (Frontend.Checked.tokensOf ps) ∧ t.prec = true := by
+  cases h : reference "bool[]" with
+  | none => have ha := reference_array; simp [h] at ha
+  | some t =>
+    obtain ⟨ps, hl, hd, hp⟩ := reference_derives _ _ h
+    exact ⟨t, ps, rfl, hl, hd, hp⟩
+
+end Fixed
 
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2
