@@ -2432,6 +2432,7 @@ import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Concrete
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.ExpressionRoots
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.LocalSites
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Metadata
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MetadataOwners
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.TypePaths
 import Solidity.Correctness.Lowering.Total.Decode.LexicalScope
@@ -2447,6 +2448,10 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ArrayRows
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Base
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Conditional
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedContext
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedDeclaration
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedIndex
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedSource
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.IndexedDeclaration
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryDeclaration
@@ -2484,6 +2489,7 @@ import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SegmentEventHorizon
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Correctness.Lowering.Total.ExecutionObservation.StateBridge
+import Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
 import Solidity.Correctness.Lowering.Total.FunctionTypeDecode
 import Solidity.Correctness.Lowering.Total.FunctionTypeFuelLaws
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws

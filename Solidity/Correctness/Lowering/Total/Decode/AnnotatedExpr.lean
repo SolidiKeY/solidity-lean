@@ -815,6 +815,34 @@ theorem Term.ModesAgree.at {Γ} {root child : Term E Γ} {m m' : Mode}
     child.ModesAgree (m.at path) (m'.at path) := by
   intro suffix τ e occurrence
   exact h (path ++ suffix) e (by rw [Term.at_append, found]; exact occurrence)
+/-- Local occurrence agreement suffices for replacing one actual subtree's mode.
+Helper-root and nonexistent flags need not agree; every reached expression still must. -/
+theorem Term.ModesAgree.replace {Γ} {root child : Term E Γ} (m subtree : Mode)
+    (path : List Nat) (found : root.at path = some child)
+    (agree : child.ModesAgree (m.at path) subtree) :
+    root.ModesAgree m (m.replace path subtree) := by
+  induction path generalizing root m with
+  | nil =>
+    cases found
+    simpa only [Mode.at, List.nil_append, Mode.replace] using agree
+  | cons i path ih =>
+    cases slot : root.parts[i]? with
+    | none => simp [Term.at, slot] at found
+    | some next =>
+      have nextFound : next.at path = some child := by simpa [Term.at, slot] using found
+      have nextAgree := ih (m.child i) nextFound (by
+        simpa only [Mode.at, Mode.child, List.cons_append] using agree)
+      intro query τ e occurrence
+      cases query with
+      | nil => rfl
+      | cons j suffix =>
+        by_cases same : j = i
+        · subst j
+          have reached : next.at suffix = some (.expr e) := by
+            simpa [Term.at, slot] using occurrence
+          simpa only [Mode.replace, Mode.node, if_pos rfl, Mode.child] using
+            nextAgree suffix e reached
+        · simp only [Mode.replace, Mode.node, if_neg same, Mode.child]
 /-- The result type of a real expression/helper occurrence retains its intrinsic indices. -/
 def Term.Result {Γ} : Term E Γ → Type
   | .expr (τ := τ) _ => RVal E.layout τ
@@ -857,6 +885,14 @@ theorem Term.eval_congr_modes (n : Nat) : ∀ {Γ} (root : Term E Γ) (G : Glob 
       · exact evalArgsRev_congr_children G F n m m' es p known (children F)
     | convArgs es => exact evalConvArgs_congr_children G F n m m' es p known (children F)
     | lval l => exact evalLoc_congr_children G F n m m' l p known (children F)
+/-- Installing locally agreeing flags preserves the entire parent action at its real horizon.
+This covers expression, argument and lvalue helpers without changing delegated frames. -/
+theorem Term.eval_replace_modes {Γ} {root child : Term E Γ} (m subtree : Mode)
+    (path : List Nat) (found : root.at path = some child)
+    (agree : child.ModesAgree (m.at path) subtree)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known reverse : Bool) :
+    root.eval G F n m p known reverse = root.eval G F n (m.replace path subtree) p known reverse :=
+  Term.eval_congr_modes n root G F _ _ p known reverse (Term.ModesAgree.replace m subtree path found agree)
 /-- A queried expression or helper retains its complete computation under occurrence-mode
 agreement. The caller supplies its real horizon and frame; path length is not fuel. -/
 theorem Term.eval_at_congr_modes {Γ} {root child : Term E Γ} {m m' : Mode}

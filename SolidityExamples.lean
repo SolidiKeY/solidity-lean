@@ -534,6 +534,7 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequ
 import Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Examples.Lowering.Total.FullDomain
 import Solidity.Examples.Lowering.Total.FullDomain.LocalSites
+import Solidity.Examples.Lowering.Total.FullDomain.MetadataOwners
 import Solidity.Examples.Lowering.Total.FullDomain.TypePaths
 import Solidity.Examples.Lowering.Total.FullDomainCheckedness
 import Solidity.Examples.Lowering.Total.FullDomainExpressionRoots
@@ -573,6 +574,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Assign
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Conditional
+import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Fixed
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Index
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.IndexedDeclaration
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.MemoryIndex
