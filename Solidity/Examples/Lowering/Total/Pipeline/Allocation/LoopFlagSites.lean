@@ -633,4 +633,50 @@ example [FreshNames] (brkAlias cntAlias retAlias : String)
   Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter.lowerLoop_preserves_flags
     none (.loop {} (.bool true) [.cont]) output ab _ final sc (locals, 9) after memo memo' runs
 
+/-- Synthetic body contract: continue visits are filtered, repeated missing
+break visits allocate brk7 once, and held aliases are not canonicalized. -/
+example (spec : RawLoopSpec) (c : RawExpr) (pre : RawStmt) (body : List RawStmt)
+    (cntAlias retAlias : String) (oldB oldC oldR : Option String)
+    (sc : ElabScope) (locals : ECtx) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [pre] [] false (do
+      set ({ cnt := some cntAlias, ret := some retAlias, inLoop := true } : LoopFlags)
+      pure (body, [Abrupt.cnt, .brk, .cnt, .brk]))).run
+      { brk := oldB, cnt := oldC, ret := oldR }).run sc).run (locals, 7)).run memo =
+      .ok ((((RawStmt.block [pre, RawStmt.declBool "brk7" false,
+          RawStmt.loop (exitSpec spec ["brk7"] true)
+            (RawExpr.andAll [.unop .not (.name "brk7"), .unop .not (.name "brk7")] c)
+            (RawStmt.declBool cntAlias false :: body)], []),
+        { brk := oldB, cnt := oldC, ret := oldR }), (locals, 8)), memo) := by
+  have law := loop_exit_no_return_no_update spec c [pre] (do
+      set ({ cnt := some cntAlias, ret := some retAlias, inLoop := true } : LoopFlags)
+      pure (body, [Abrupt.cnt, .brk, .cnt, .brk]))
+    { brk := oldB, cnt := oldC, ret := oldR } sc locals 7 memo
+    body [.cnt, .brk, .cnt, .brk] (by simp)
+    { cnt := some cntAlias, ret := some retAlias, inLoop := true } (locals, 7) memo rfl
+  simpa [orderedNames, selectStep, selected, base, install] using law
+
+/-- Synthetic body contract with empty exits: production still declares a held
+break slot and resets a held continue slot, then propagates the nested return
+alias without a return guard, declaration or epilogue. -/
+example [FreshNames] (spec : RawLoopSpec) (c : RawExpr) (body : List RawStmt)
+    (brkAlias cntAlias retAlias : String) (oldB oldC oldR : Option String)
+    (sc : ElabScope) (locals : ECtx) (counter : Nat) (memo : CallMemo) :
+    ((((LowerKernel.loopFinish spec c [] [] false (do
+      set ({ brk := some brkAlias, cnt := some cntAlias, ret := some retAlias, inLoop := true } : LoopFlags)
+      pure (body, [Abrupt.cnt, .cnt]))).run
+      { brk := oldB, cnt := oldC, ret := oldR, inLoop := true }).run sc).run
+      (locals, counter)).run memo =
+      .ok ((((RawStmt.block [RawStmt.declBool brkAlias false,
+          RawStmt.loop (exitSpec spec [] false) c (RawStmt.declBool cntAlias false :: body)], []),
+        { brk := oldB, cnt := oldC, ret := some retAlias, inLoop := true }),
+        (locals, counter)), memo) := by
+  have law := loop_exit_no_return_no_update spec c [] (do
+      set ({ brk := some brkAlias, cnt := some cntAlias, ret := some retAlias, inLoop := true } : LoopFlags)
+      pure (body, [Abrupt.cnt, .cnt]))
+    { brk := oldB, cnt := oldC, ret := oldR, inLoop := true } sc locals counter memo
+    body [.cnt, .cnt] (by simp)
+    { brk := some brkAlias, cnt := some cntAlias, ret := some retAlias, inLoop := true }
+    (locals, counter) memo rfl
+  simpa [orderedNames, selectStep, selected, base, install] using law
+
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites
