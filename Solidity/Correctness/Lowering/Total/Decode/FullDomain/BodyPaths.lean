@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain
+import Solidity.Syntax.Elab.MeasureV2
 
 /-!
 Finite positional coverage of the published raw-body lookup. This is structural
