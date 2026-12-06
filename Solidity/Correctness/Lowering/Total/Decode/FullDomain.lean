@@ -1,6 +1,7 @@
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
 import Solidity.Correctness.Lowering.Total.Decode.LexicalScope
 import Solidity.Correctness.Lowering.Total.FunctionTypeDecode
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip
 import Solidity.Correctness.Lowering.Total.ExecutionObservation
 
 /-!
@@ -379,3 +380,261 @@ The expected messages below are checker inputs, not validation receipts. -/
  Quot.sound] -/
 #guard_msgs in
 #print axioms Solidity.Correctness.Lowering.Total.Decode.FullDomain.FunctionMutability.annotated_erase
+
+/-! ## Additive v2 mutability packets
+
+H7883 authorizes the finite positional representation alongside frozen v1.
+These exact local laws advance `Solidity.Goals.lowerLoopsCorrect`; they do not
+supply full-domain decoding or independent Source provenance. Missing packet
+entries are unresolved information, distinct from an explicit `none` annotation.
+-/
+namespace Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2
+open FunctionTypeDecode
+
+mutual
+def partAnnotations {α : Type} : Part α → List α
+  | .elem _ | .named _ | .located _ _ => []
+  | .fn _ a ps rs => a :: (partsAnnotations ps ++ partsAnnotations rs)
+def partsAnnotations {α : Type} : Parts α → List α
+  | .nil => []
+  | .cons t ts => partAnnotations t ++ partsAnnotations ts
+end
+
+mutual
+def attachPart {α : Type} : Part Unit → List α → Option (Part α × List α)
+  | .elem e, as => some (.elem e, as)
+  | .named n, as => some (.named n, as)
+  | .located b l, as => some (.located b l, as)
+  | .fn _ _ _ _, [] => none
+  | .fn ext _ ps rs, a :: as => do
+      let (ps', as') ← attachParts ps as
+      let (rs', rest) ← attachParts rs as'
+      pure (.fn ext a ps' rs', rest)
+def attachParts {α : Type} : Parts Unit → List α → Option (Parts α × List α)
+  | .nil, as => some (.nil, as)
+  | .cons t ts, as => do
+      let (t', as') ← attachPart t as
+      let (ts', rest) ← attachParts ts as'
+      pure (.cons t' ts', rest)
+end
+
+mutual
+theorem attachPart_erase {α : Type} (t : Part α) (rest : List α) :
+    attachPart t.erase (partAnnotations t ++ rest) = some (t, rest) := by
+  cases t with
+  | elem e => rfl
+  | named n => rfl
+  | located b l => rfl
+  | fn ext a ps rs =>
+    simp [Part.erase, partAnnotations, attachPart, List.append_assoc,
+      attachParts_erase ps (partsAnnotations rs ++ rest), attachParts_erase rs rest]
+theorem attachParts_erase {α : Type} (ts : Parts α) (rest : List α) :
+    attachParts ts.erase (partsAnnotations ts ++ rest) = some (ts, rest) := by
+  cases ts with
+  | nil => rfl
+  | cons t ts =>
+    simp [Parts.erase, partsAnnotations, attachParts, List.append_assoc,
+      attachPart_erase t (partsAnnotations ts ++ rest), attachParts_erase ts rest]
+end
+
+mutual
+theorem attachPart_data {α : Type} (t : Part Unit) {as rest : List α} {out : Part α}
+    (h : attachPart t as = some (out, rest)) :
+    out.erase = t ∧ partAnnotations out ++ rest = as := by
+  cases t with
+  | elem e => cases h; exact ⟨rfl, rfl⟩
+  | named n => cases h; exact ⟨rfl, rfl⟩
+  | located b l => cases h; exact ⟨rfl, rfl⟩
+  | fn ext u ps rs =>
+    cases u
+    cases as with
+    | nil => simp [attachPart] at h
+    | cons a as =>
+      simp only [attachPart, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+      obtain ⟨⟨ps', as'⟩, hp, ⟨⟨rs', remaining⟩, hr, hOut⟩⟩ := h
+      cases hOut
+      obtain ⟨ep, ap⟩ := attachParts_data ps hp
+      obtain ⟨er, ar⟩ := attachParts_data rs hr
+      exact ⟨by simp [Part.erase, ep, er],
+        by simp [partAnnotations, List.append_assoc, ar, ap]⟩
+theorem attachParts_data {α : Type} (ts : Parts Unit) {as rest : List α} {out : Parts α}
+    (h : attachParts ts as = some (out, rest)) :
+    out.erase = ts ∧ partsAnnotations out ++ rest = as := by
+  cases ts with
+  | nil => cases h; exact ⟨rfl, rfl⟩
+  | cons t ts =>
+    simp only [attachParts, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨⟨t', as'⟩, ht, ⟨⟨ts', remaining⟩, hts, hOut⟩⟩ := h
+    cases hOut
+    obtain ⟨et, at'⟩ := attachPart_data t ht
+    obtain ⟨ets, ats⟩ := attachParts_data ts hts
+    exact ⟨by simp [Parts.erase, et, ets],
+      by simp [partsAnnotations, List.append_assoc, ats, at']⟩
+end
+
+def attachExact {α : Type} (shape : Part Unit) (as : List α) : Option (Part α) := do
+  let (t, rest) ← attachPart shape as
+  match rest with
+  | [] => some t
+  | _ :: _ => none
+
+theorem attachExact_eq_some {α : Type} {shape : Part Unit} {as : List α} {t : Part α} :
+    attachExact shape as = some t ↔ t.erase = shape ∧ partAnnotations t = as := by
+  constructor
+  · intro h
+    obtain ⟨⟨out, rest⟩, hAttach, hRest⟩ := Option.bind_eq_some_iff.mp h
+    cases rest with
+    | nil => cases hRest; simpa using attachPart_data shape hAttach
+    | cons a rest => cases hRest
+  · rintro ⟨hShape, hAnn⟩
+    have h : attachPart shape as = some (t, []) := by
+      rw [← hShape, ← hAnn]
+      simpa using attachPart_erase t []
+    simp [attachExact, h]
+
+def readAnnotated {α : Type} (marker : String) (as : List α) : Option (Part α) :=
+  (readSig marker).bind fun shape => attachExact shape as
+
+theorem readAnnotated_eq_some {α : Type} {marker : String} {as : List α} {t : Part α} :
+    readAnnotated marker as = some t ↔
+      readSig marker = some t.erase ∧ partAnnotations t = as := by
+  constructor
+  · intro h
+    obtain ⟨shape, hShape, decoded⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨erased, recorded⟩ := attachExact_eq_some.mp decoded
+    exact ⟨by simpa only [erased] using hShape, recorded⟩
+  · rintro ⟨hShape, recorded⟩
+    exact Option.bind_eq_some_iff.mpr ⟨_, hShape, attachExact_eq_some.mpr ⟨rfl, recorded⟩⟩
+
+theorem readAnnotated_fn_roundtrip {α : Type} {ext : Bool} {a : α} {ps rs : Parts α}
+    (canon : (Part.fn ext a ps rs).Canon) :
+    readAnnotated (Part.fn ext a ps rs).spell (partAnnotations (Part.fn ext a ps rs)) =
+      some (Part.fn ext a ps rs) :=
+  readAnnotated_eq_some.mpr ⟨FunctionTypeRoundTrip.readSig_roundtrip canon, rfl⟩
+
+/-! The packet separates data retention from occurrence validation. The site
+parameter allows successive concrete readers without changing the frozen Request.
+No complete occurrence enumerator or independent Source association is claimed. -/
+abbrev Mutability := Option Source.Mutability
+
+structure Entry (Site : Type) where
+  site : Site
+  /-- Observed text is retained verbatim; it is not reconstructed by Part.spell. -/
+  retainedText : String
+  /-- Root first, then recursive parameters, then recursive returns. -/
+  annotations : List Mutability
+
+structure Input (Site : Type) where
+  request : Request
+  entries : List (Entry Site)
+
+/-- A packet with no annotations is unresolved, not a claim of absent mutability. -/
+def unresolved (Site : Type) (r : Request) : Input Site := ⟨r, []⟩
+
+def project {Site : Type} (i : Input Site) : Request := i.request
+
+/-- Data-only retention is unconditional, even for requests whose markers refuse. -/
+theorem project_unresolved (Site : Type) (r : Request) : project (unresolved Site r) = r := rfl
+
+/-- This is projection of the old success predicate, not Source-association coverage. -/
+theorem success_unresolved (Site : Type) (r : Request) :
+    (project (unresolved Site r)).Succeeds ↔ r.Succeeds := Iff.rfl
+
+/-- Local attachment remains separate from Input inhabitance and full coverage. -/
+def Attached {Site : Type} (e : Entry Site) (t : Part Mutability) : Prop :=
+  readSig e.retainedText = some t.erase ∧ partAnnotations t = e.annotations
+
+theorem attachment_exact {Site : Type} (e : Entry Site) (t : Part Mutability) :
+    readAnnotated e.retainedText e.annotations = some t ↔ Attached e t :=
+  readAnnotated_eq_some
+
+
+/-- Disjoint positional owners, even when caller and callee use equal names. -/
+inductive LocalOwner where
+  | caller
+  | callee
+  deriving DecidableEq
+
+/-- A local slot, shape-row index and key. Equal names or marker strings never
+identify different occurrences. Full-table first-match agreement is separate. -/
+structure LocalSite where
+  owner : LocalOwner
+  slot : Nat
+  row : Nat
+  key : String
+  deriving DecidableEq
+
+/-- Read the original local table without selecting the active context. -/
+def localTable (r : Request) : LocalOwner → Option ECtx
+  | .caller => some r.input.before.locals.1
+  | .callee => r.callee.map (·.locals)
+
+/-- Preserve the exact landed `fnRow?` substring, including noncanonical text. -/
+def localMarker (r : Request) (s : LocalSite) : Option String := do
+  let locals ← localTable r s.owner
+  let (_, ty) ← locals[s.slot]?
+  let row ← ty.shape[s.row]?
+  fnRow? [row] s.key
+
+/-- A packet entry cannot substitute its retained text for the Request carrier.
+A refusal here is not an exclusion of the Request from the successful domain. -/
+def readLocal (i : Input LocalSite) (e : Entry LocalSite) : Option (Part Mutability) := do
+  let marker ← localMarker i.request e.site
+  if marker = e.retainedText then readAnnotated marker e.annotations else none
+
+/-- Exact carrier agreement and recursive attachment are both necessary and
+sufficient for this local reader. Membership, uniqueness and global coverage of
+packet entries, and independently sourced annotations, remain separate duties. -/
+theorem readLocal_eq_some (i : Input LocalSite) (e : Entry LocalSite)
+    (t : Part Mutability) :
+    readLocal i e = some t ↔
+      localMarker i.request e.site = some e.retainedText ∧ Attached e t := by
+  unfold readLocal
+  cases hm : localMarker i.request e.site with
+  | none => simp
+  | some marker =>
+    by_cases he : marker = e.retainedText
+    · subst marker
+      simp [attachment_exact]
+    · simp [he]
+
+/-- An annotation packet extends the collision input without choosing a different
+Request or rewriting its marker. -/
+private def collisionInput (m : Source.Mutability) : Input LocalSite :=
+  ⟨FunctionMutability.request .pure,
+    [⟨⟨.caller, 0, 0, ""⟩, (FunctionMutability.signature .pure).spell, [some m]⟩]⟩
+
+example : project (collisionInput .pure) = project (collisionInput .view) := rfl
+example : (project (collisionInput .view)).Succeeds := FunctionMutability.succeeds .pure
+example : localMarker (project (collisionInput .pure)) ⟨.callee, 0, 0, ""⟩ = none := rfl
+example : readLocal (collisionInput .view)
+    ⟨⟨.caller, 0, 0, ""⟩, (FunctionMutability.signature .pure).spell, [some .view]⟩ =
+      some (.fn false (some .view) .nil .nil) := by
+  apply (readLocal_eq_some _ _ _).mpr
+  constructor
+  · change fnRow? [("#" ++ (FunctionMutability.signature .pure).spell, 0)] "" = _
+    exact FunctionTypeRoundTrip.fnRow?_marker ""
+      (FunctionTypeParserLaws.fnTy?_fnTyStr _ _ false) 0 []
+  · have h := readAnnotated_fn_roundtrip (α := Mutability) (ext := false)
+      (a := some Source.Mutability.view) (ps := .nil) (rs := .nil) (by decide)
+    exact (attachment_exact _ _).mp h
+
+/-- An empty packet retains the successful collision request; it does not
+supply the missing mutability information. -/
+example :
+    project (unresolved LocalSite (FunctionMutability.request .pure)) =
+      FunctionMutability.request .pure ∧
+    (project (unresolved LocalSite (FunctionMutability.request .pure))).Succeeds :=
+  ⟨project_unresolved LocalSite _,
+    (success_unresolved LocalSite _).mpr (FunctionMutability.succeeds .pure)⟩
+
+example (r : Request) (c : CalleeRequest) (h : r.callee = some c)
+    (slot row : Nat) (key : String) :
+    localMarker r ⟨.callee, slot, row, key⟩ = (do
+      let (_, ty) ← c.locals[slot]?
+      let selected ← ty.shape[row]?
+      fnRow? [selected] key) := by
+  simp only [localMarker, localTable, h, Option.map_some, Option.bind_eq_bind, Option.bind_some]
+
+
+end Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2
