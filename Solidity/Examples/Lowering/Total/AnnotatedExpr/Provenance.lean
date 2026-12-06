@@ -278,11 +278,11 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :
 example (T : Decode.Tables) (Γ : Source.Ctx) : ¬ (placed T Γ true).path ≠ [] := by
   simp only [placed, ne_eq, not_true_eq_false, not_false_eq_true]
 /-- Arbitrary modes outside the reached subtree do not invalidate its local placement. -/
-private def retainedSubtractionMode (outside : Mode) : Mode
-  | 1 :: 0 :: suffix => (mode true).at [1, 0] suffix
-  | path => outside path
+private def retainedSubtractionMode (outside : Mode) : Mode :=
+  outside.replace [1, 0] ((mode true).at [1, 0])
 private def retainedSubtractionPlacement (T : Decode.Tables) (Γ : Source.Ctx) (outside : Mode) :=
-  (checked_placement T Γ).reannotate (retainedSubtractionMode outside) rfl
+  (checked_placement T Γ).reannotate (retainedSubtractionMode outside)
+    (Mode.replace_at outside [1, 0] ((mode true).at [1, 0]))
 example (T : Decode.Tables) (Γ : Source.Ctx) (outside : Mode) :
     (retainedSubtractionPlacement T Γ outside).path = [1, 0] ∧
       (retainedSubtractionPlacement T Γ outside).rawPath = [0, 1] ∧
@@ -291,7 +291,30 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (outside : Mode) :
     (Expr.mk (annotated T Γ true).term (retainedSubtractionMode outside)).at [1, 0] =
       some ⟨.int Source.IntTy.u8, Expr.mk subtraction ((mode true).at [1, 0])⟩ :=
   (retainedSubtractionPlacement T Γ outside).occurrence
-example (outside : Mode) : retainedSubtractionMode outside [0, 0] = outside [0, 0] := rfl
+example (outside : Mode) : retainedSubtractionMode outside [0, 0] = outside [0, 0] :=
+  congrFun (Mode.replace_child_ne outside 1 0 [0] ((mode true).at [1, 0]) (by decide)) [0]
+/-- Installation through the generated conversion path leaves the parent flag unchanged. -/
+example (outside : Mode) : retainedSubtractionMode outside [] = outside [] :=
+  Mode.replace_root outside 1 [0] ((mode true).at [1, 0])
+/-- Even absent suffix flags belong to the supplied complete child mode. -/
+example (outside : Mode) (suffix : List Nat) :
+    retainedSubtractionMode outside ([1, 0] ++ suffix) = (mode true).at [1, 0] suffix :=
+  congrFun (Mode.replace_at outside [1, 0] ((mode true).at [1, 0])) suffix
+private theorem installedChecked : retainedSubtractionMode (mode false) = mode true := by
+  funext path
+  match path with
+  | [] => rfl
+  | 0 :: rest => rfl
+  | [1] => rfl
+  | 1 :: 0 :: rest => rfl
+  | 1 :: (j + 1) :: rest => rfl
+  | (i + 2) :: rest => rfl
+/-- Installing the checked child changes the actual unchecked result into its arithmetic panic. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    (Expr.mk (annotated T Γ false).term (retainedSubtractionMode (mode false))).eval G F 8 =
+      Source.EM.lift (Source.panic .arithmetic) := by
+  rw [installedChecked]
+  exact checked_subtraction T Γ G F
 /-- Local modes at a real assignment helper transport at its supplied frame and fuel. -/
 example {E Δ τ} (lhs : Source.RLVal E Δ τ) (rhs : Source.RExpr E Δ τ) (m m' : Mode)
     (agree : (Term.expr (.assign lhs rhs)).ModesAgree m m')
