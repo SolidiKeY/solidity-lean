@@ -1381,6 +1381,77 @@ workflow equivalence, actual-host rollout and factory 16 GiB enforcement remain
 open. No systemd scope or runtime PASS is claimed; parent budgets, acceptance
 obligations and predecessor evidence remain preserved.
 
+## Bounded full-size `test_bigmem` coverage on frozen v2
+
+This supplement retains executable SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`
+and `3.12.14 (main, Dec 6 2026, 10:10:12) [GCC 14.2.0]`, with unchanged
+source/assertions. Earlier full-size bigmem observations belonged to v1; these
+are separate v2 observations, not substitutions for either full-suite ledger.
+
+From the v2 build directory, the supervised inner commands are:
+
+```sh
+./python -E -Wd -m test -j1 -v -M 2.5G --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$xml" test_bigmem
+./python -E -Wd -m test -j1 -v -M 3.1G --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*BytearrayTest.test_concat' --match '*BytearrayTest.test_repeat' \
+  --match '*BytesTest.test_concat' --match '*BytesTest.test_repeat' \
+  --match '*StrTest.test_concat' --match '*StrTest.test_repeat' test_bigmem
+```
+
+Each invocation has its own short owned `$TMPDIR` and private XML destination.
+The archived `bigmem-v2-extra/run-bigmem.py` and `run-concat-repeat.py` supply
+12 GiB available-memory/free-disk admission, 0.5-second memory polling, disabled
+core dumps, a 1,800-second outer deadline and owned-process-group
+SIGINT/30-second/SIGKILL cleanup. Retrieve them or review an equivalent first;
+the inner commands alone do not supply guards. No `-u` resources are enabled.
+
+The first run exited 0 in 122.900 seconds: **165 reported cases, 23 passes and
+142 memory skips**, no failures/errors. The enabled methods ran at their declared
+sizes: `bigmemtest` skips methods whose `size * memuse` exceeds the selected
+budget; it does not reduce their sizes to fit. Without `-M`, eligible default
+dry runs instead receive size 5147. The 23 passes are `center`, `ljust`, `lstrip`,
+`rjust`, `rstrip`, `strip`, `zfill` in each of BytearrayTest, BytesTest and
+StrTest, plus `hash` in BytesTest and StrTest. Inherited methods in different
+classes are distinct cases. Minimum sampled available memory was
+15,001,800,704 bytes; no guard stop, timeout or interruption occurred.
+
+Six skips were the three classes' `concat` and `repeat` methods. Their unchanged
+decorators require `(1 GiB + 2) * 3`, slightly above exactly 3 GiB. Source review
+found one original value and one doubled result, without another payload-sized
+copy in these paths. The second run selected only those six with `-M 3.1G`,
+keeping the same guard: six passes, no skips/errors/failures, exit 0 in 26.573
+seconds. Minimum sampled available memory was 14,474,559,488 bytes. These are
+observed passes, not a proof of peak allocation or hard memory containment.
+No other case was enabled by that selection.
+
+Together these runs provide **29 distinct full-size passing cases out of 165**;
+136 remain unexecuted at full size in this v2 supplement. The initial 142 skips
+remain in their original ledger, with the six later passes separately linked.
+Their recorded rounded minimum-memory reasons and counts were:
+`3.0G:6`, `4.0G:80`, `4.2G:6`, `4.3G:2`, `4.8G:1`, `7.2G:1`, `8.0G:1`,
+`9.0G:1`, `10.0G:1`, `12.0G:3`, `16.0G:13`, `18.0G:5`, `20.0G:2`,
+`24.0G:5`, `28.0G:3`, `30.0G:2`, `32.0G:2`, `36.0G:3`, `48.0G:4`,
+`53.3G:1`. The private per-case ledger preserves exact names and skip text.
+Rounded messages do not establish that a matching numeric budget will enable
+a case. After the preceding Tcl guard interruption, cases requiring 4 GiB or
+more remain deferred; that interruption was neither retried nor reclassified.
+
+Both group invocations completed, and their empty owned temporary paths were
+removed. Post-run checks preserved both executable hashes, all 4,577 source
+files and thirteen v2 extension hashes. Retain supervisors, logs, XML and
+accounting in owned `bigmem-v2-extra` until review; rollback removes only that
+directory after ownership/live-process checks, preserving prior artifacts.
+The original full-suite, timezone-data and ZIP complexity failures, residual
+optional/platform/debug/memory coverage, successful complete suite, original
+tested handoff, artifact-integrity/signer limitations, H7503/H7505 exact-command
+controls and environment, workflow equivalence, actual-host rollout and factory
+16 GiB enforcement remain open. No systemd scope, hard enforcement or runtime
+PASS is claimed. Parent budgets, acceptance obligations and predecessors remain
+preserved.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
