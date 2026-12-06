@@ -280,6 +280,54 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Sour
     (path := [0, 0, 0, 0]) (found := rfl)
   intro frame k fuel direction
   cases k <;> cases known <;> rfl
+private def wideningArgs (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :
+    Decode.AnnotatedExpr.Args Γ.env Γ.tys [.int Source.IntTy.u8] := Decode.AnnotatedExpr.Args.cons (annotated T Γ checked) Decode.AnnotatedExpr.Args.nil
+/-- Widening changes the helper result type, never the actual expression occurrence's type. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :
+    ((wideningArgs T Γ checked).convert [.int Source.IntTy.u256] (by rfl)).at [0] =
+      some ⟨.int Source.IntTy.u8, annotated T Γ checked⟩ := by
+  rw [Decode.AnnotatedExpr.Args.convert_at]
+  rfl
+/-- Original argument occurrence agreement transports through a real uint8-to-uint256 conversion. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known checked : Bool) :
+    let args := wideningArgs T Γ checked
+    (args.convert [.int Source.IntTy.u256] (by rfl)).eval G F n p known =
+      ((Decode.AnnotatedExpr.Args.mk args.term (Mode.node true args.mode.child)).convert [.int Source.IntTy.u256] (by rfl)).eval
+        G F n p known := by
+  dsimp only
+  apply Decode.AnnotatedExpr.Args.eval_convert_congr
+  intro path τ e found
+  cases path with
+  | nil => cases found
+  | cons i suffix => rfl
+/-- The actual original constant path transports its computed local equation through widening. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr)
+    (n : Nat) (p : Source.FailureExecution.RuntimePlan) (known checked : Bool) :
+    let args := wideningArgs T Γ checked
+    (args.convert [.int Source.IntTy.u256] (by rfl)).eval G F n p known =
+      ((Decode.AnnotatedExpr.Args.mk args.term (args.mode.replace [0, 0, 0, 0] (fun _ => false))).convert
+        [.int Source.IntTy.u256] (by rfl)).eval G F n p known := by
+  dsimp only
+  apply Decode.AnnotatedExpr.Args.eval_convert_replace _ _ (.const (Source.Q.ofInt 1)) [0, 0, 0, 0] rfl
+  intro frame k fuel
+  cases k <;> cases known <;> rfl
+/-- The real helper returns uint256 three under both pipelines, not an ordinary-argument RVal list. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    ((wideningArgs T Γ false).convert [.int Source.IntTy.u256] (by rfl)).eval G F 10 none true =
+      pure (.cons (Source.intWrap Source.IntTy.u256 3) .nil) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- A checked child's arithmetic failure remains ahead of helper conversion under both pipelines. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    ((wideningArgs T Γ true).convert [.int Source.IntTy.u256] (by rfl)).eval G F 10 none true =
+      Source.EM.lift (Source.panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- The converted helper retains timeout at zero rather than erasing its real fuel requirement. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    ((wideningArgs T Γ false).convert [.int Source.IntTy.u256] (by rfl)).eval G F 0 none true =
+      Source.EM.halt .timeout := rfl
 /-- The selected wrapping subtree already supports its checked subtraction placement. -/
 private def relative_placement (T : Decode.Tables) (Γ : Source.Ctx) :
     Placement (Tree.fromRaw true raw) (annotated T Γ true)
