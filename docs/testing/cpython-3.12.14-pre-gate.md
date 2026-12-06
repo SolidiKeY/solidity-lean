@@ -186,7 +186,7 @@ host's 16 GiB/no-swap enforcement remains untested. Neither the per-group
 | --- | --- |
 | `test_robotparser` | Three assertions failed in `test_basic`, `test_can_fetch`, and `test_read_404`; both tested HTTP endpoints returned 403 in follow-up probes. |
 | `test_site` | `test_license_exists_at_url` errored on a CONNECT tunnel 403 for the Python license URL. |
-| `test_urllib` | Two host-control/header-injection tests failed because the expected `InvalidURL` was not raised. These remain unresolved. |
+| `test_urllib` | Two host-control/header-injection tests failed because the expected `InvalidURL` was not raised; the guarded comparison below demonstrates proxy-environment influence without replacing this failure. |
 | `test_urllib2` | Four `test_redirect_encoding` subtests and `test_redirect_no_path` failed: mocked requests used absolute URLs where relative request targets were expected. |
 | `test_urllib2net` | Eight errors from HTTP 403 responses. |
 | `test_urllibnet` | Ten HTTP 403 errors and `test_getcode` failed with `403 != 404`. |
@@ -211,30 +211,59 @@ the inherited network environment confirmed GET 403 for
 `https://www.python.org/psf/license/`. These are observed response failures;
 network restrictions were not bypassed or changed.
 
-A separate diagnostic removed only environment keys whose names end in
-`_proxy` (case-insensitive) in a child process, then used the same executable:
+A focused comparison used four unchanged test methods: the two host-validation
+methods from `test_urllib` and the two redirect methods from `test_urllib2`.
+Fresh child processes differed only in retaining or clearing environment keys
+ending in `_proxy` (case-insensitive). Additional guards rejected any DNS or
+socket connection attempt before it could occur. The exact diagnostic script,
+saved as a fresh task-owned `proxy-comparison.py`, was:
 
-```sh
-./python -E - <<'PYTHON'
-import os, sys
-names = sorted(name for name in os.environ if name.lower().endswith('_proxy'))
-print('Removed proxy variable names for fully mocked tests only:', names, flush=True)
-for name in names:
-    del os.environ[name]
-os.execv(sys.executable, [
-    sys.executable, '-E', '-Wd', '-m', 'unittest', '-v',
-    'test.test_urllib2.HandlerTests.test_redirect_encoding',
-    'test.test_urllib2.HandlerTests.test_redirect_no_path',
-])
-PYTHON
+```python
+import json, os, sys, unittest
+from contextlib import ExitStack
+from unittest import mock
+mode=sys.argv[1]
+assert mode in ('inherited','cleared')
+if mode=='cleared':
+    for name in list(os.environ):
+        if name.lower().endswith('_proxy'):
+            del os.environ[name]
+targets=('socket.create_connection','socket.socket.connect','socket.socket.connect_ex','socket.getaddrinfo')
+with ExitStack() as stack:
+    guards={name:stack.enter_context(mock.patch(name,side_effect=AssertionError('unexpected network operation'))) for name in targets}
+    suite=unittest.defaultTestLoader.loadTestsFromNames([
+        'test.test_urllib.urlopen_HttpTests.test_url_host_with_control_char_rejected',
+        'test.test_urllib.urlopen_HttpTests.test_url_host_with_newline_header_injection_rejected',
+        'test.test_urllib2.HandlerTests.test_redirect_encoding',
+        'test.test_urllib2.HandlerTests.test_redirect_no_path',
+    ])
+    result=unittest.TextTestRunner(verbosity=2).run(suite)
+    calls={name:guard.call_count for name,guard in guards.items()}
+print(json.dumps({'mode':mode,'tests':result.testsRun,'failures':len(result.failures),'errors':len(result.errors),'guard_calls':calls},sort_keys=True),flush=True)
+sys.exit(0 if result.wasSuccessful() and not any(calls.values()) else 1)
 ```
 
-Both methods use fully mocked HTTP transports. They passed with assertions
-unchanged, supporting proxy-environment influence on these two mocked tests.
-This was not a passing rerun of either complete group or the suite. The two
-`test_urllib` host-validation cases were not included: their HTTPS branches do
-not fully mock the transport. Their failed result remains unresolved. No source,
-assertion, expected response, or interpreter identity was changed to obtain a pass.
+The observed invocations used the same build-tree executable:
+
+```sh
+for variant in inherited cleared; do
+  if ./python -E -Wd \
+    /workspace/scratch/cpython-31214-r1206-2/guarded-diagnostic-evidence/proxy-comparison.py \
+    "$variant"; then status=0; else status=$?; fi
+  printf '%s exit=%s\n' "$variant" "$status"
+done
+```
+
+The inherited variant exited 1 with seven failure records across four methods;
+the cleared variant exited 0 with all four methods passing. Every network guard
+had zero calls in both variants. This supports proxy-environment influence on
+the local mocked/host-validation failures without allowing direct external
+connections. Test sources and assertions were unchanged, and the extra guards
+made unexpected networking an error. This diagnostic is **not** a passing rerun
+of either complete group or the suite: all six primary groups remain failed in
+the inherited environment. The earlier two fully mocked redirect methods also
+passed independently with proxy variables cleared; neither diagnostic replaces
+the normal-runner results or establishes workflow equivalence.
 
 ### Skipped and unavailable coverage
 
