@@ -102,20 +102,33 @@ or generated obligations; flattened or reduced fixtures cannot replace them.
 
 #### Model-leaf producer/consumer boundary
 
-The model-leaves delivery's candidate interfaces below are separate from the
-original model declarations in the ledger. They identify what a verified delivery
-can supply, not a claim that these modules are integrated or that their proofs
-have been rechecked here. Paths are relative to `Solidity/`.
+The model-leaves delivery declares the interfaces below separately from the
+original model declarations in the ledger. These are delivered source declarations,
+not an assertion that the modules are integrated or that their proofs have been
+rechecked here. Paths are relative to `Solidity/`.
 
-| Candidate producer | Exact consumer and retained boundary |
+| Delivered producer declaration | Exact consumer and retained boundary |
 | --- | --- |
 | Theory/GovernanceLeaves/Snapshots.lean: `GovernanceLeaves.find_saved_snapshot_index` | Given numeric equality of current/captured indices and a successful `Storage.save`, obtains `after.find` at the captured index. The Multisig confirmations initialization and auction old-bidder refund checks instantiate it; successful writes remain hypotheses. |
 | Same module: `mapping_same_value_reads` | Two observation-map writes of the same value preserve both reads, including aliased keys. The Multisig owner-flag component check adds no distinct-owner premise. This observation law alone is not the whole submit proof. |
 | Same module: `restore_snapshot_observations` | Given the old read and successful clear/restore saves, concludes `restored.obs = before.obs`. The auction refund-restoration check consumes it; it does not assert storage representation equality or arbitrary callback rollback. |
 | Same module: `pay_preserves_oldNet`, `pay_snapshot_debit` | Preserves the snapshot local; with `captured : σ.locV .oldNet snapshot = σ.net`, derives the exact recipient ledger debit, retaining the zero-debit self-payment branch. Withdraw and beneficiary-payment component checks instantiate it. Funding, recipient acceptance and callback success remain operational obligations. |
 | Same module: `word_eq_getD` | Relates a primitive storage observation to its existing defaulted read. The private model consumer `write_preserves_same_read` combines it with successful-write and old-read premises, including aliasing; it does not turn a defaulted read into evidence that a storage entry exists. |
-| Examples/Benchmark/Governance/ModelLeaves.lean: `ModelLeaves.submit_retained`, `ModelLeaves.confirm_retained` (under `Solidity.Examples.Benchmark.Governance`) | Candidate conclusions are exactly `⊢ Multisig.submit_obligation` and `⊢ Multisig.confirm_obligation`. These consumers must retain every original premise; neither replaces the obligation definitions nor supplies an original Solidity execution bridge. |
+| Examples/Benchmark/Governance/ModelLeaves.lean: `ModelLeaves.submit_retained`, `ModelLeaves.confirm_retained` (under `Solidity.Examples.Benchmark.Governance`) | Declared conclusions are exactly `⊢ Multisig.submit_obligation` and `⊢ Multisig.confirm_obligation`. These consumers must retain every original premise; neither replaces the obligation definitions nor supplies an original Solidity execution bridge. |
 | Same consumer module: auction specification examples | Consume `EnglishAuction.spec_bid`, `spec_withdraw` and `spec_auctionEnd` directly at `⊢ spec!{ bid }`, `⊢ spec!{ withdraw }` and `⊢ spec!{ auctionEnd }`. These are reuse of existing model proofs, not new full-original specifications. |
+
+The reusable whole-obligation endpoints are the two `ModelLeaves` declarations,
+not the private tactic helpers. `confirm_retained` invokes `closeSnapshotLeaf`,
+which exposes the residuals and invokes the existing enrichment/read/finish
+closers. `submit_retained` exposes residuals, normalizes direct reads, successful
+writes and scalar index bounds, then uses the private
+`write_preserves_same_read` with its two explicit premises. That helper consumes
+`word_eq_getD`, `Storage.obs_write` and `CloseS.copyTo_word_ite`; it is not a new
+public generic transport interface. The six component examples and three auction
+specification examples are unnamed checks, not separately named proof exports.
+A downstream consumer should use the exact retained public conclusions while
+preserving their imported model definitions, rather than assuming that the six
+generic leaves alone establish a whole function or importing private tactics.
 
 Acceptance of this producer would discharge only the matching model proof
 components. Complete-original admission, arbitrary foreign payload/callee
