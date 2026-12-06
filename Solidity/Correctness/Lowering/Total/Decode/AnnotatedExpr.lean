@@ -66,6 +66,16 @@ def Expr.at {Γ τ} (root : Expr E Γ τ) (path : List Nat) : Option (Σ σ, Exp
   match ← (Term.expr root.term).at path with
   | .expr e => some ⟨_, ⟨e, root.mode.at path⟩⟩
   | _ => none
+/-- Replace only the written expression root's flag, retaining the intrinsic term and
+all descendant modes. Dynamic initializer/callee delegation is still the evaluator's boundary. -/
+def Expr.withRootMode {Γ τ} (root : Expr E Γ τ) (checked : Bool) : Expr E Γ τ :=
+  ⟨root.term, Mode.node checked root.mode.child⟩
+/-- Complete helper and expression child modes survive independently of the new root flag. -/
+theorem Expr.withRootMode_child {Γ τ} (root : Expr E Γ τ) (checked : Bool) (i : Nat) :
+    (root.withRootMode checked).mode.child i = root.mode.child i := rfl
+/-- Every non-root expression query retains the exact indexed child and its full mode. -/
+theorem Expr.withRootMode_at {Γ τ} (root : Expr E Γ τ) (checked : Bool) (i : Nat) (path : List Nat) :
+    (root.withRootMode checked).at (i :: path) = root.at (i :: path) := rfl
 /-- A successful expression query composes through arbitrary helper/conversion paths.
 The successful prefix is essential: a helper endpoint is not itself an expression. -/
 theorem Expr.at_after {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
@@ -234,6 +244,30 @@ def ChildLink.compose {Γ τ σ ρ} {root : Expr E Γ τ} {child : Expr E Γ σ}
     ChildLink root grandchild where
   path := outer.path ++ inner.path
   occurrence := (Expr.at_after outer.occurrence inner.path).trans inner.occurrence
+/-- Reannotate elsewhere while retaining the complete mode at this actual child.
+The premise is subtree equality, not merely equality of the child's root flag. -/
+def ChildLink.reannotate {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    (link : ChildLink root child) (m : Mode) (same : m.at link.path = child.mode) :
+    ChildLink (Expr.mk root.term m) child where
+  path := link.path
+  occurrence := by
+    have agree := same.trans (Expr.mode_at_of_at link.occurrence).symm
+    unfold Expr.at
+    dsimp only
+    rw [agree]
+    exact link.occurrence
+/-- Changing the parent flag retains an established non-root child in full.
+The nonempty-path guard is essential: a root query would return the changed annotation. -/
+def ChildLink.withRootMode {Γ τ σ} {root : Expr E Γ τ} {child : Expr E Γ σ}
+    (link : ChildLink root child) (checked : Bool) (nonroot : link.path ≠ []) :
+    ChildLink (root.withRootMode checked) child where
+  path := link.path
+  occurrence := by
+    cases h : link.path with
+    | nil => exact False.elim (nonroot h)
+    | cons i path =>
+      rw [Expr.withRootMode_at]
+      simpa only [h] using link.occurrence
 mutual
 def evalE (G : Glob E) (F : Fr) (n : Nat) (m : Mode) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ) (plan : FailureExecution.RuntimePlan := none) (calldataKnown : Bool := true) : EM E Γ (RVal E.layout τ) :=
   match n with
@@ -712,6 +746,13 @@ theorem Term.ModesAgree.child {Γ} {root child : Term E Γ} {m m' : Mode}
     child.ModesAgree (m.child i) (m'.child i) := by
   intro path τ e occurrence
   exact h (i :: path) e (by simp only [Term.at, slot, Option.bind_some]; exact occurrence)
+/-- Agreement follows any actual query, including paths ending at helpers.
+No expression flag is required at the helper endpoint itself. -/
+theorem Term.ModesAgree.at {Γ} {root child : Term E Γ} {m m' : Mode}
+    (h : root.ModesAgree m m') (path : List Nat) (found : root.at path = some child) :
+    child.ModesAgree (m.at path) (m'.at path) := by
+  intro suffix τ e occurrence
+  exact h (path ++ suffix) e (by rw [Term.at_append, found]; exact occurrence)
 /-- The result type of a real expression/helper occurrence retains its intrinsic indices. -/
 def Term.Result {Γ} : Term E Γ → Type
   | .expr (τ := τ) _ => RVal E.layout τ
@@ -754,6 +795,14 @@ theorem Term.eval_congr_modes (n : Nat) : ∀ {Γ} (root : Term E Γ) (G : Glob 
       · exact evalArgsRev_congr_children G F n m m' es p known (children F)
     | convArgs es => exact evalConvArgs_congr_children G F n m m' es p known (children F)
     | lval l => exact evalLoc_congr_children G F n m m' l p known (children F)
+/-- A queried expression or helper retains its complete computation under occurrence-mode
+agreement. The caller supplies its real horizon and frame; path length is not fuel. -/
+theorem Term.eval_at_congr_modes {Γ} {root child : Term E Γ} {m m' : Mode}
+    (h : root.ModesAgree m m') (path : List Nat) (found : root.at path = some child)
+    (G : Glob E) (F : Fr) (n : Nat) (p : FailureExecution.RuntimePlan) (known reverse : Bool) :
+    child.eval G F n (m.at path) p known reverse =
+      child.eval G F n (m'.at path) p known reverse :=
+  Term.eval_congr_modes n child G F _ _ p known reverse (h.at path found)
 /-- Map the actual inference result; retain its chosen derivation, including constant collapse. -/
 def inferN (n : Nat) (Γ : Source.Ctx) (s : Syn .expr) (m : Mode) : Option (Σ τ, Expr Γ.env Γ.tys τ) := (Typed.inferN n Γ s).map fun ⟨τ, d⟩ => ⟨τ, ⟨d.toR, m⟩⟩
 theorem inferN_isSome (n : Nat) (Γ : Source.Ctx) (s : Syn .expr) (m : Mode) : (inferN n Γ s m).isSome = (Typed.inferN n Γ s).isSome := Option.isSome_map

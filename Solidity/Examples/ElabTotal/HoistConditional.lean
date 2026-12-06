@@ -440,4 +440,101 @@ example (noneSelected : Conversion.select C workScope "work" [.call "probe" []] 
   simpa only [ConversionDispatchBelow, noneSelected] using
     dispatch_below_one workHook "work" [.call "probe" []] workScope st memo
 
+/-- The combined tail preserves every state component at exactly the selected
+route's reached-site inequalities, without an extra struct exclusion. -/
+example (f : String) (args : List RawExpr) (scope : ElabScope) (store : ECtx × Nat)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (scope.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (below : CallTailBelow rank 1 k f args scope store memo) :
+    knotF C k (.hoist (.call f args)) scope store memo =
+      knotF C (cut k) (.hoist (.call f args)) scope store memo :=
+  callTail_entry_cut_run rank 1 k f args scope store memo generic bytes earlier below
+
+private def reservedStruct (ltr : Bool) : Contract :=
+  { vars := [], structs := [("#sliceLength", "Pair")],
+    evalOrder := { binaryLeftToRight := ltr } }
+private def structHook (ltr : Bool) : DecodeKnot (reservedStruct ltr) := fun i => match i with
+  | .stmt _ => do
+    let (_, n) ← get
+    modify fun (Γ, n) => (("visited", .val .uint) :: Γ, n + 2)
+    modifyThe CallMemo fun m => { m with starts := ("statement", n) :: m.starts }
+    pure []
+  | _ => throw "unexpected struct callback"
+
+-- Two arguments do not match the one-argument #sliceLength builtin. The
+-- contract alias therefore reaches struct construction despite its reserved name.
+#guard Conversion.dedicated "#sliceLength" [.num 1, .num 2] == false
+#guard ((reservedStruct true).structFields "#sliceLength").length == 2
+private def structObservation (ltr : Bool) : Bool :=
+  match knotF (reservedStruct ltr) (ElabV2.cut rank 1 (structHook ltr))
+    (.hoist (.call "#sliceLength" [.num 1, .num 2])) sc st memo with
+  | .ok (((_, .name x), (Γ, n)), m) =>
+    x == (if ltr then "mv13" else "mv7") && n == (if ltr then 20 else 14) &&
+    Γ.length == (if ltr then 5 else 3) && m.starts.length == (if ltr then 6 else 4) &&
+    m.starts.getLast? == some ("seed", 3)
+  | _ => false
+#guard structObservation true
+#guard structObservation false
+
+-- A malformed struct arity still refuses before any callback at a zero cut.
+#guard match knotF (reservedStruct true) (ElabV2.cut rank 0 (structHook true))
+    (.hoist (.call "#sliceLength" [])) sc st memo with
+  | .error "#sliceLength has 2 members, not 0" => true
+  | _ => false
+
+
+/-- A refused opening needs no decrease, even at level zero, and leaves
+arbitrary trailing decode arguments and element indices unvisited. -/
+example (ix : RawExpr) (rest : List RawExpr) :
+    run k (.call "#sliceLength" [.num 0]) =
+      run (ElabV2.cut rank 0 k) (.call "#sliceLength" [.num 0]) ∧
+    run k (.call "#sliceAt" [.num 0, ix]) =
+      run (ElabV2.cut rank 0 k) (.call "#sliceAt" [.num 0, ix]) ∧
+    run k (.call "#sliceDecode" (.num 0 :: rest)) =
+      run (ElabV2.cut rank 0 k) (.call "#sliceDecode" (.num 0 :: rest)) := by
+  have prelude : SlicePreludeBelow rank 0 k (.num 0) sc st memo :=
+    fun _ _ _ refused => nomatch refused
+  have resume (next : SliceView → RawExpr) :
+      SliceResumeBelow rank 0 k (.num 0) next sc st memo :=
+    fun _ _ _ refused => nomatch refused
+  exact ⟨sliceLength_entry_cut_run rank 0 k _ sc st memo prelude (resume _),
+    sliceAt_entry_cut_run rank 0 k _ ix sc st memo prelude (resume _),
+    sliceDecode_entry_cut_run rank 0 k _ rest sc st memo prelude (resume _)⟩
+
+/-- The selected transformed length, subscript and decoder all preserve the
+complete seeded initial state under a cut admitting every reached request. -/
+example (view ix : RawExpr) (rest : List RawExpr) :
+    run k (.call "#sliceLength" [view]) = run (cut k) (.call "#sliceLength" [view]) ∧
+    run k (.call "#sliceAt" [view, ix]) = run (cut k) (.call "#sliceAt" [view, ix]) ∧
+    run k (.call "#sliceDecode" (view :: rest)) =
+      run (cut k) (.call "#sliceDecode" (view :: rest)) := by
+  have prelude : SlicePreludeBelow rank 1 k view sc st memo :=
+    fun _ _ _ _ _ _ _ _ => Nat.zero_lt_succ 0
+  have resume (next : SliceView → RawExpr) : SliceResumeBelow rank 1 k view next sc st memo :=
+    fun _ _ _ _ _ _ => Nat.zero_lt_succ 0
+  exact ⟨sliceLength_entry_cut_run rank 1 k _ sc st memo prelude (resume _),
+    sliceAt_entry_cut_run rank 1 k _ ix sc st memo prelude (resume _),
+    sliceDecode_entry_cut_run rank 1 k _ rest sc st memo prelude (resume _)⟩
+
+
+private def sliceLengthHook : DecodeKnot C := fun entry => match entry with
+  | .hoist (.call "observedLength" []) => do
+    modify fun (Γ, n) => (("lengthResult", .val .uint) :: Γ, n + 4)
+    modifyThe CallMemo fun m => {m with starts := ("lengthResult", 11) :: m.starts}
+    pure ([], .num 9)
+  | _ => throw "unexpected slice callback"
+
+-- The opening allocates one name before the transformed child updates both
+-- stores. The seed memo survives, and removing its decrease changes the run.
+private def observedSlice : RawExpr :=
+  .call "#sliceDesc" [.name "source", .num 2, .call "observedLength" []]
+#guard match run (cut sliceLengthHook) (.call "#sliceLength" [observedSlice]) with
+  | .ok ((([], .binop .sub (.num 9) (.num 2)), ([("lengthResult", .val .uint)], 12)), m) =>
+    m.starts == [("lengthResult", 11), ("seed", 3)]
+  | _ => false
+#guard match run (ElabV2.cut rank 0 sliceLengthHook) (.call "#sliceLength" [observedSlice]) with
+  | .error "" => true
+  | _ => false
+
 end Solidity.Examples.ElabTotal.HoistConditional
