@@ -383,6 +383,12 @@ The constructor producer's success domain is separate from the consumer's univer
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Conditional.lean` | Conditional allocation and distinct nominal identity refusal controls. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/ArrayRows.lean` | Array-child metadata transport preserves first-match observations and root-width omission. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Index.lean` | Actual nested-array capture and declaration refusal controls. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/IndexedDeclaration.lean` | Exhaustive target resolution and declaration guards for actual array-head indexing. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/MemoryContext.lean` | Memory and calldata context transport derived from actual nested-array capture. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/MemoryDeclaration.lean` | Composed memory capture, retained contexts, identifier inference and declaration guards. |
+| `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/MemoryIndex.lean` | Exact memory-array capture transitions, including mapping and freshness refusals. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/IndexedDeclaration.lean` | Array-index declarations exercise target resolution and both Source refusal guards. |
+| `Examples/Lowering/Total/SuccessfulExpr/Capture/MemoryIndex.lean` | Actual nested memory-array capture, duplicate rows and Source location controls. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture.lean` | Capture allocation and the actual Source declaration inference steps. |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture.lean` | Producer and Source inference checks. |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Normalize.lean` | Successful folding spelling/inference and retained input annotations; actual named-function ordering at recursive fuel, declared/undeclared run equations, arbitrary-registry spelling and call inference; named-struct callback/positional inference and refusal boundaries. |
