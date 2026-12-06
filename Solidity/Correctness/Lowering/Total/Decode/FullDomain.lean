@@ -501,16 +501,17 @@ theorem readAnnotated_eq_some {α : Type} {marker : String} {as : List α} {t : 
   constructor
   · intro h
     obtain ⟨shape, hShape, decoded⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨erased, recorded⟩ := attachExact_eq_some.mp decoded
+    obtain ⟨erased, recorded⟩ := (attachExact_eq_some (shape := shape)).mp decoded
     exact ⟨by simpa only [erased] using hShape, recorded⟩
   · rintro ⟨hShape, recorded⟩
-    exact Option.bind_eq_some_iff.mpr ⟨_, hShape, attachExact_eq_some.mpr ⟨rfl, recorded⟩⟩
+    exact Option.bind_eq_some_iff.mpr ⟨_, hShape, (attachExact_eq_some (shape := t.erase)).mpr ⟨rfl, recorded⟩⟩
 
 theorem readAnnotated_fn_roundtrip {α : Type} {ext : Bool} {a : α} {ps rs : Parts α}
     (canon : (Part.fn ext a ps rs).Canon) :
     readAnnotated (Part.fn ext a ps rs).spell (partAnnotations (Part.fn ext a ps rs)) =
       some (Part.fn ext a ps rs) :=
-  readAnnotated_eq_some.mpr ⟨FunctionTypeRoundTrip.readSig_roundtrip canon, rfl⟩
+  (readAnnotated_eq_some (t := Part.fn ext a ps rs)).mpr
+    ⟨FunctionTypeRoundTrip.readSig_roundtrip canon, rfl⟩
 
 /-! The packet separates data retention from occurrence validation. The site
 parameter allows successive concrete readers without changing the frozen Request.
