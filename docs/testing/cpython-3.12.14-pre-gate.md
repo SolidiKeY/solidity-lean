@@ -302,6 +302,83 @@ before deleting its containing staging tree, and retain private logs/XML and
 their checksums. The rollback rules below still apply; never remove the
 pre-existing cloud interpreter or system libraries.
 
+## Additional coverage of the frozen source-tree build (v1)
+
+These separate runs use the same `a75f59e16eb3f3817185ee0681ddea4c88935cc0f487bc434ea5a7080d39ebe6`
+executable and unchanged source/assertions as the preceding regression rehearsal.
+They supplement, rather than replace, its six failed groups and original skip
+accounting. The preceding statement about no `-M` run describes that primary
+run; the following later selections exercise some full-size cases.
+
+| Selection | Exit | Cases reported | Skipped | Elapsed seconds |
+|---|---:|---:|---:|---:|
+| `test_zipfile64`, explicitly enable `extralargefile` | 0 | 4 | 0 | 174.431 |
+| `test_builtin`, omit interpreter `-E` | 0 | 130 | 3 | 1.229 |
+| `test_bytes`, interpreter `-bb` | 0 | 292 | 5 | 2.252 |
+| `test_bigmem`, `-M 2.5G` | 0 | 165 | 142 | 116.245 |
+| `test_bigmem`, `-M 4G` | 0 | 165 | 79 | 599.082 |
+| `test_ioctl`, `-j1` inside an owned PTY | 0 | 0 | whole group | 0.257 |
+| `test_ioctl`, `--single-process` inside an owned PTY | 0 | 5 | 0 | 0.147 |
+
+Case totals include skips and overlapping reruns; do not sum them as distinct
+coverage. None of these runs timed out or was interrupted. The zero-case ioctl
+run still could not open `/dev/tty`; only the single-process run exercised its
+five cases. Omitting `-E` exercised four previously skipped `test_envar_*`
+breakpoint cases; `-bb` exercised the previously skipped BytesWarning comparison.
+The remaining skips retain their upstream conditions.
+
+To reproduce, use a fresh owned output/temporary directory and the retained v1
+source root. Disable core dumps, export `TMPDIR` to that directory, require at
+least 12 GiB free disk before the large-file selection, and run sequentially:
+
+```sh
+cd /workspace/scratch/cpython-31214-source/Python-3.12.14
+out=/workspace/scratch/cpython-31214-r1206-2/additional-coverage
+# Prepare a fresh owned out/tmp; do not overwrite preserved evidence.
+export TMPDIR="$out/tmp"
+ulimit -c 0
+timeout --signal=INT --kill-after=30s 1500s ./python -E -Wd -m test -j1 -v -u all,extralargefile --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$out/zip64.xml" test_zipfile64
+timeout --signal=INT --kill-after=30s 1500s ./python -Wd -m test -j1 -v -u all --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$out/builtin.xml" test_builtin
+timeout --signal=INT --kill-after=30s 1500s ./python -E -bb -m test -j1 -v -u all --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$out/bytes.xml" test_bytes
+# Inside a newly allocated task-owned controlling PTY:
+timeout --foreground --signal=INT --kill-after=30s 1500s ./python -E -Wd -m test --single-process -v -u all --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$out/ioctl-single.xml" test_ioctl
+```
+
+Each big-memory run used the normal argv below, replacing `BUDGET` with
+`2.5G` and then `4G` and using distinct XML outputs. This is the command
+captured by the supervisor, not a standalone reproduction command:
+
+```sh
+./python -E -Wd -m test -j1 -v -u all -M BUDGET --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$out/bigmem-BUDGET.xml" test_bigmem
+```
+
+A private supervisor started only that command in a new process session,
+required `MemAvailable >= 12 GiB` before launch, sampled it every 0.5 seconds,
+and would send SIGINT to its owned process group on lower availability or a
+1,500-second deadline, followed by SIGKILL after 30 seconds if still running.
+The retained supervisor invocations were:
+
+```sh
+python3 "$out/bigmem-watch.py" --min-available-gib 12 --deadline-seconds 1500
+python3 "$out/bigmem-watch-4g.py" --min-available-gib 12 --deadline-seconds 1500
+```
+
+Retrieve those scripts from the private evidence handoff (or implement and
+review an equivalent guard) before repeating this memory-intensive selection.
+Neither stop condition fired. Minimum sampled available memory was
+15,483,535,360 bytes for `2.5G` and 12,981,882,880 bytes for `4G`.
+This polling guard is not a hard memory cap or continuous headroom guarantee;
+`-M` selects tests by upstream memory estimates. No larger selection was run.
+The 79 skips in the `4G` selection and other unexecuted high-memory cases remain
+open, as do all unresolved optional modules and the successful full-suite
+obligation. These selections establish no workflow or actual-host acceptance.
+
+Retain logs, XML, command records, memory samples and checksums outside the
+public branch. After verifying no owned rehearsal processes remain, remove only
+this task's temporary files; preserve the frozen build and delivered archive
+for the independently identified additive v2 rehearsal. No v1 file or statement
+is replaced by that authorized separate build.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
