@@ -1,4 +1,5 @@
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.LexicalScope
 import Solidity.Correctness.Lowering.Total.FunctionTypeDecode
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip
@@ -875,5 +876,334 @@ example (r : Request) (s : Occurrence) : readAt ⟨r, []⟩ s = none := by
     simp at he
 example (r : Request) (e : Entry Occurrence) : readAt ⟨r, [e, e]⟩ e.site = none := by
   simp [readAt]
+
+namespace Metadata
+
+/-- Recorded contracts are selected from retained frames, never by function name.
+This says nothing about correspondence of the intrinsic thunk to a declaration. -/
+inductive ContractOwner where
+  | root
+  | recorded (index : Nat)
+  deriving DecidableEq
+
+def contract (r : Request) : ContractOwner → Option Contract
+  | .root => some r.contract
+  | .recorded i => (r.input.scope.recs[i]?).map (·.below.ctr)
+
+/-- Equal names in different owners or list positions remain distinct. -/
+inductive DeclarationOwner where
+  | function (owner : ContractOwner) (index : Nat)
+  | ctor (owner : ContractOwner)
+  | error (owner : ContractOwner) (index : Nat)
+  | callerScope (index : Nat)
+  | entered
+  | calleeScope (index : Nat)
+  deriving DecidableEq
+
+def declaration (r : Request) : DeclarationOwner → Option FunDecl
+  | .function o i => (contract r o).bind fun c => (c.funs[i]?).map (·.2)
+  | .ctor o => (contract r o).bind (·.ctor)
+  | .error o i => (contract r o).bind fun c => (c.errors[i]?).map (·.2)
+  | .callerScope i => (r.input.scope.funs[i]?).map (·.2)
+  | .entered => r.callee.map (·.declaration)
+  | .calleeScope i => r.callee.bind fun c => (c.scope[i]?).map (·.2)
+
+def modifier (r : Request) (o : DeclarationOwner) (i : Nat) : Option ModApp :=
+  (declaration r o).bind fun d => d.mods[i]?
+
+inductive WidthsOwner where
+  | contract (owner : ContractOwner)
+  | declaration (owner : DeclarationOwner)
+  | modifier (owner : DeclarationOwner) (index : Nat)
+  | structFields (owner : ContractOwner) (index : Nat)
+  deriving DecidableEq
+
+/-- Struct metadata uses the retained table identity, not its written alias.
+Fallback and reference-derived struct routes remain separate coverage work. -/
+def widths (r : Request) : WidthsOwner → Option (List (String × Nat))
+  | .contract o => (contract r o).map (·.widths)
+  | .declaration o => (declaration r o).map (·.widths)
+  | .modifier o i => (modifier r o i).map (·.widths)
+  | .structFields o i => do
+      let c ← contract r o
+      let (_, table) ← c.structs[i]?
+      pure (Semantics.structWidths table)
+
+inductive BodyOwner where
+  | declaration (owner : DeclarationOwner)
+  | modifier (owner : DeclarationOwner) (index : Nat)
+  deriving DecidableEq
+
+def body (r : Request) : BodyOwner → Option (List RawStmt)
+  | .declaration o => (declaration r o).map (·.body)
+  | .modifier o i => (modifier r o i).map (·.body)
+
+/-- These are directly retained expression containers. Exhaustive syntax-level
+expression roots belong to the separate ExpressionRoots lane. -/
+inductive ExpressionOwner where
+  | selfValue
+  | initializer (owner : ContractOwner) (index : Nat)
+  | modifierArgument (owner : DeclarationOwner) (modifierIndex argumentIndex : Nat)
+  deriving DecidableEq
+
+def expression (r : Request) : ExpressionOwner → Option RawExpr
+  | .selfValue => some r.input.scope.selfValue
+  | .initializer o i => (contract r o).bind fun c => (c.inits[i]?).map (·.2)
+  | .modifierArgument o m i => (modifier r o m).bind fun d => d.args[i]?
+
+inductive Site where
+  | widths (owner : WidthsOwner) (row : Nat) (key : String)
+  | body (owner : BodyOwner) (site : RawTypeSite)
+  | allocation (owner : ExpressionOwner) (operands : List Nat) (typePath : List TypeEdge)
+  deriving DecidableEq
+
+private def typeText (t : RawTy) (path : List TypeEdge) : Option String := do
+  match ← typeAt t path with
+  | .named text => some text
+  | _ => none
+
+/-- Exact selected carrier text; no synthetic declaration, frame or thunk reading.
+Opaque memo payloads and intrinsic recursive frame slots are not decoded here. -/
+def marker (r : Request) : Site → Option String
+  | .widths o row key => do
+      let ws ← widths r o
+      let selected ← ws[row]?
+      fnRow? [selected] key
+  | .body o site => do
+      let raw ← body r o
+      let b ← bodyAt raw site.body
+      let stmt ← b[site.statement]?
+      typeText (← declaredType site.carrier stmt) site.typePath
+  | .allocation o operands path => do
+      let root ← expression r o
+      match ← exprAt root operands with
+      | .newArr t _ => typeText t path
+      | _ => none
+
+end Metadata
+
+namespace Packet
+
+/-- Shared finite packet lookup; concrete readers fix `resolve` independently.
+The parameter is not a producer-success assumption or a Source-program choice. -/
+def read {S : Type} [DecidableEq S] (resolve : Request → S → Option String)
+    (i : Input S) (site : S) : Option (Part Mutability) := do
+  match i.entries.filter (fun e => decide (e.site = site)) with
+  | [e] =>
+      let text ← resolve i.request site
+      if text = e.retainedText then readAnnotated text e.annotations else none
+  | _ => none
+
+theorem read_eq_some {S : Type} [DecidableEq S] (resolve : Request → S → Option String)
+    (i : Input S) (site : S) (t : Part Mutability) :
+    read resolve i site = some t ↔ ∃ e,
+      i.entries.filter (fun e => decide (e.site = site)) = [e] ∧
+      resolve i.request site = some e.retainedText ∧ Attached e t := by
+  cases hs : i.entries.filter (fun e => decide (e.site = site)) with
+  | nil => simp [read, hs]
+  | cons e rest =>
+    cases rest with
+    | cons next rest => simp [read, hs]
+    | nil =>
+      cases hm : resolve i.request site with
+      | none => simp [read, hs, hm]
+      | some text =>
+        by_cases ht : text = e.retainedText
+        · subst text; simp [read, hs, hm, attachment_exact]
+        · simp [read, hs, hm, ht]
+
+/-- Changing only site labels retains all packet data and the exact Request. -/
+def mapSites {S T : Type} (f : S → T) (i : Input S) : Input T :=
+  ⟨i.request, i.entries.map fun e => ⟨f e.site, e.retainedText, e.annotations⟩⟩
+
+/-- An injective extension with the same carrier reading preserves every result,
+including missing entries, duplicates, malformed markers and parser refusals. -/
+theorem read_mapSites {S T : Type} [DecidableEq S] [DecidableEq T]
+    (f : S → T) (injective : Function.Injective f)
+    (a : Request → S → Option String) (b : Request → T → Option String)
+    (agree : ∀ r s, b r (f s) = a r s) (i : Input S) (site : S) :
+    read b (mapSites f i) (f site) = read a i site := by
+  have eqSite (e : Entry S) : decide (f e.site = f site) = decide (e.site = site) :=
+    by simp only [injective.eq_iff]
+  simp only [read, mapSites, List.filter_map, Function.comp_def, eqSite]
+  cases hs : i.entries.filter (fun e => decide (e.site = site)) with
+  | nil => simp
+  | cons e rest =>
+    cases rest with
+    | nil => simp [agree]
+    | cons next rest => simp
+
+end Packet
+
+namespace WithMetadata
+
+/-- Additive owner extension: the previous occurrence type and reader are intact. -/
+abbrev Occurrence := V2.Occurrence ⊕ Metadata.Site
+
+def marker (r : Request) : Occurrence → Option String
+  | .inl s => V2.marker r s
+  | .inr s => Metadata.marker r s
+
+def readAt (i : Input Occurrence) (site : Occurrence) : Option (Part Mutability) :=
+  Packet.read marker i site
+
+def lift (i : Input V2.Occurrence) : Input Occurrence := Packet.mapSites Sum.inl i
+
+/-- Exact old results survive the extension, not only successful parses. -/
+theorem readAt_lift (i : Input V2.Occurrence) (site : V2.Occurrence) :
+    readAt (lift i) (.inl site) = V2.readAt i site := by
+  calc
+    readAt (lift i) (.inl site) = Packet.read V2.marker i site :=
+      Packet.read_mapSites Sum.inl (fun _ _ h => Sum.inl.inj h) V2.marker marker
+        (fun _ _ => rfl) i site
+    _ = V2.readAt i site := by
+      cases hs : i.entries.filter (fun e => decide (e.site = site)) with
+      | nil => simp [Packet.read, V2.readAt, hs]
+      | cons e rest => cases rest <;> simp [Packet.read, V2.readAt, hs]
+
+/-- Singleton selection is checked against the actual selected metadata carrier. -/
+theorem readAt_eq_some (i : Input Occurrence) (site : Occurrence) (t : Part Mutability) :
+    readAt i site = some t ↔ ∃ e,
+      i.entries.filter (fun e => decide (e.site = site)) = [e] ∧
+      marker i.request site = some e.retainedText ∧ Attached e t :=
+  Packet.read_eq_some marker i site t
+
+/-- Metadata extension never changes the original Request or its success predicate. -/
+example (i : Input V2.Occurrence) : (lift i).request = i.request ∧
+    (lift i).request.Succeeds = i.request.Succeeds := ⟨rfl, rfl⟩
+
+example (r : Request) (e : Entry V2.Occurrence) :
+    readAt (lift ⟨r, [e, e]⟩) (.inl e.site) = none := by
+  rw [readAt_lift]
+  simp [V2.readAt]
+
+end WithMetadata
+
+namespace Metadata
+
+private def fixtureDeclaration (text : String) : FunDecl :=
+  { params := []
+    body := [.decl (.named text) "f" none]
+    widths := [("#" ++ text, 0)]
+    mods := [{
+      name := "m"
+      params := []
+      widths := [("#" ++ text, 0)]
+      args := [.newArr (.array (.named text)) (.num 1)]
+      body := [.declMemory (.array (.named text)) "f" none] }] }
+
+private def fixture (a b : String) : Request :=
+  let r := FunctionMutability.request .pure
+  let recordedContract : Contract := { vars := [], widths := [("#" ++ b, 7)] }
+  { r with
+    contract := { r.contract with
+      funs := [("same", fixtureDeclaration a)]
+      structs := [("Alias", "Packed")]
+      inits := [("same", .newArr (.named b) (.num 1))] }
+    input := { r.input with scope := { r.input.scope with
+      funs := [("same", fixtureDeclaration b), ("same", fixtureDeclaration a)]
+      selfValue := .newArr (.named b) (.num 1)
+      recs := [⟨"same", [], [], 0, ⟨recordedContract, [], fun _ => Prog.recBase⟩⟩] } }
+    callee := some ⟨fixtureDeclaration b, [], false, false, [],
+      [("same", fixtureDeclaration a)], 0⟩ }
+
+/-- Same names in different retained owners and positions do not redirect selection. -/
+example (a b : String) :
+    declaration (fixture a b) (.function .root 0) = some (fixtureDeclaration a) ∧
+    declaration (fixture a b) (.callerScope 0) = some (fixtureDeclaration b) ∧
+    declaration (fixture a b) (.callerScope 1) = some (fixtureDeclaration a) ∧
+    declaration (fixture a b) .entered = some (fixtureDeclaration b) ∧
+    declaration (fixture a b) (.calleeScope 0) = some (fixtureDeclaration a) :=
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+example (a b : String) (hb : fnTy? b = true) :
+    marker (fixture a b) (.widths (.declaration (.callerScope 0)) 0 "") = some b := by
+  simp only [marker, widths, declaration, fixture, fixtureDeclaration,
+    Option.bind_eq_bind, Option.bind_some, Option.map_some, List.getElem?_cons_zero]
+  exact FunctionTypeRoundTrip.fnRow?_marker "" hb 0 []
+
+/-- Recorded contracts and struct identities are retained; no thunk decompilation. -/
+example (a b : String) :
+    widths (fixture a b) (.contract (.recorded 0)) = some [("#" ++ b, 7)] ∧
+    widths (fixture a b) (.structFields .root 0) = some (Semantics.structWidths "Packed") ∧
+    declaration (fixture a b) (.callerScope 2) = none := ⟨rfl, rfl, rfl⟩
+
+example (a b : String) :
+    marker (fixture a b) (.allocation (.initializer .root 0) [] []) = some b ∧
+    marker (fixture a b) (.allocation .selfValue [] []) = some b ∧
+    marker (fixture a b) (.allocation (.modifierArgument (.callerScope 0) 0 0) [] [.array]) =
+      some b ∧
+    marker (fixture a b) (.allocation (.modifierArgument (.callerScope 0) 0 1) [] []) = none :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
+/-- The selected modifier body supplies the text before independent annotation
+attachment. This is not a claim that the fixture satisfies Request.Succeeds. -/
+example (m : Mutability) (a : String) :
+    let text := (Part.fn false m .nil .nil).spell
+    let site : WithMetadata.Occurrence :=
+      .inr (.body (.modifier (.callerScope 0) 0) ⟨[], 0, .memory, [.array]⟩)
+    WithMetadata.readAt ⟨fixture a text, [⟨site, text, [m]⟩]⟩ site =
+      some (.fn false m .nil .nil) := by
+  dsimp only
+  apply (WithMetadata.readAt_eq_some _ _ _).mpr
+  refine ⟨⟨.inr (.body (.modifier (.callerScope 0) 0)
+    ⟨[], 0, .memory, [.array]⟩), (Part.fn false m .nil .nil).spell, [m]⟩, ?_, ?_, ?_⟩
+  · simp
+  · rfl
+  · exact (attachment_exact _ _).mp (readAnnotated_fn_roundtrip
+      (α := Mutability) (ext := false) (a := m) (ps := .nil) (rs := .nil)
+      ⟨True.intro, True.intro⟩)
+
+end Metadata
+
+namespace ActualContext
+
+/-- H7965: read the actual body locals separately from declaration-derived return
+metadata. Existing component refusals remain coverage gaps; this reader does not
+assert declaration-frame coherence, annotation association or overflow policy. -/
+def entry (T : Tables) (R : CallSpellExt.Registry) (r : Request) :
+    Option Recursive.Contextual.Entry := do
+  let u ← (Decode.Metadata.unit T R r.contract).toOption
+  let L ← T.locals (Decode.Metadata.ctxLocals r)
+  let s ← Decode.Metadata.Slots.read T R r u.env L
+  let C : Source.Ctx :=
+    { env := u.env, scope := some contractName, locals := [],
+      rets := s.rets, msgValue := s.msgValue }
+  pure (C, .body, L)
+
+/-- Selecting an entered request reads its actual local table, not a frame
+reconstructed from its declaration. -/
+theorem entered_locals (r : Request) (c : CalleeRequest) (h : r.callee = some c) :
+    Decode.Metadata.ctxLocals r = c.locals := by
+  simp only [Decode.Metadata.ctxLocals, h, Option.map_some, Option.getD_some]
+
+/-- The recursive reader consumes the request's original body at this context. -/
+def body (T : Tables) (R : CallSpellExt.Registry) (r : Request) : Option SourceProgram :=
+  (entry T R r).bind fun e => Recursive.Contextual.body T
+    (Decode.Metadata.registry T R r.contract) e r.input.raw
+
+/-- Factoring context selection does not change any metadata-finish result. -/
+theorem body_eq_finish (T : Tables) (R : CallSpellExt.Registry) (r : Request) :
+    body T R r = Decode.Metadata.finish T R r
+      (Recursive.items T (Decode.Metadata.spell T R r.contract) .body r.input.raw) := by
+  simp only [body, entry, Recursive.Contextual.body, Decode.Metadata.finish,
+    Decode.Metadata.spell, Option.bind_eq_bind, Option.bind_assoc, Option.pure_def, Option.bind_some]
+
+/-- The typed local list is selected independently of the declaration's slots. -/
+example (T : Tables) (r : Request) (c : CalleeRequest) (h : r.callee = some c) :
+    T.locals (Decode.Metadata.ctxLocals r) = T.locals c.locals := by
+  rw [entered_locals r c h]
+
+/-- A requested return slot absent from an empty actual caller frame still
+refuses, irrespective of how the contract unit is read. -/
+example (T : Tables) (R : CallSpellExt.Registry) (r : Request) (x : String)
+    (hc : r.callee = none) (hl : r.input.before.locals.1 = [])
+    (hr : r.input.returnSlots = some [x]) : body T R r = none := by
+  rw [body_eq_finish]
+  cases hu : (Decode.Metadata.unit T R r.contract).toOption <;>
+    simp [Decode.Metadata.finish, hu, Decode.Metadata.ctxLocals, hc, hl,
+      Tables.locals, Decode.Metadata.Slots.read, hr]
+
+end ActualContext
 
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2
