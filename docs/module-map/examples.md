@@ -915,6 +915,19 @@ exclusion. Preserve the frozen roadmap source/EVM separation, pin and resource
 contracts; selecting a different fork or making EVM tests define source validity
 is not an unresolved choice delegated to this fragment.
 
+`Yul/World/Observations.lean` already supplies the additive YQ6 carrier:
+`Log` records emitter, 0–4 ordered topics and data; `Observation` retains an
+old event or a full log. `emit_yul_agree`, `ObservationAgreement` and the
+`rollbackTrace` laws are reuse candidates, not missing definitions.
+`rollback_events` retains interactions; `rollback_logs` keeps the supplied
+caller prefix and removes failed-suffix logs, with nested/enclosing laws.
+The adapter still owes the **actual** frame-entry prefix/suffix association.
+`ObservationAgreement` is conditional on its supplied relation; it does not
+construct total actual-execution correspondence or the missing governance
+state, resource-prefix and both-direction pass/specification transport.
+Neither proposal below authorizes a duplicate event/log carrier or restates
+these existing laws for individual contracts.
+
 The remaining design choice is how to carry the additional required observation
 proofs beside the unchanged roadmap interfaces. Both alternatives below are
 unapproved proposals for cards 2036/2045, not new Lean signatures or predicates.
@@ -926,9 +939,12 @@ unapproved proposals for cards 2036/2045, not new Lean signatures or predicates.
 
 Both routes require concrete owner-reviewed observation types, actual
 execution associations and proofs for receipt-log topics/data/order and the
-correct frame/transaction commit and rollback boundaries. A log emitted before
-a failed transfer must not appear as a committed receipt log; retaining an
-internal execution witness does not make that attempt a committed event.
+correct frame/transaction commit and rollback boundaries. Logs in a reverted
+frame or transaction do not survive into its committed receipt. For example,
+original SimpleAuction.auctionEnd's AuctionEnded log rolls back when its
+uncaught transfer fails. Logs in a surviving caller frame are not erased merely
+because a child call failed. Retaining an internal execution witness does not
+make a reverted log a committed event.
 Neither route may define an observer just to equate outputs, encode logs as
 fictitious calls, choose a favorable external response table, narrow the
 original execution domain or assume away callbacks, resource failures, aliases
