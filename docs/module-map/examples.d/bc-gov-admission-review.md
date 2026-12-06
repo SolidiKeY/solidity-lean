@@ -92,7 +92,7 @@ TStep C Γ Γ` and `TRun.send (pv : Idx Γ (.val .bool)) (r a : Val C Γ .uint) 
 TStep C Γ Γ`. Both evaluate receiver then amount. `State.canPay` checks
 funding and the send-key entry of the transaction's external response table
 (absent entry or an ok response accepts when funded);
-transfer refusal reverts, while `sendT` leaves balance/net unchanged and
+transfer refusal reverts, while `sendT` on refusal leaves balance/net unchanged and
 sets the Boolean false. `ExtCall.keyT` constructs a typed receiver/name/argument
 key, not original calldata bytes. These executable model definitions do not
 prove physical gas, external-world response adequacy or original callback behavior.
