@@ -199,6 +199,11 @@ theorem associated : ∃ b, b.SameInput constructorBody ∧
   obtain ⟨b, same, m, witness⟩ := constructor_witness
   exact ⟨b, same, m, Or.inr witness⟩
 
+/-- The additive constructor branch preserves loop association exactly. -/
+example {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
+    (hl : b.site = .loop) : AssocV4 b u m ↔ UncheckedV2.AssocV3 b u m :=
+  loop_iff hl
+
 -- Executable controls use the full constructor producer, retaining parameters/body.
 def parameterConstructor : FunDecl :=
   { sourceDecl := some { callable := .constructor },
