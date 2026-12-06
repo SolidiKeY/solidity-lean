@@ -224,4 +224,317 @@ example (args : List RawExpr) : run (cut k) (.call "abi.encode" args) =
 #guard packedObservation 1 "abi.encode" [.num 7, .bytesLit [65]]
 #guard !packedObservation 0 "abi.encode" [.num 7, .bytesLit [65]]
 
+/-- All selector routes instantiate reached decreases at arbitrary callback
+outputs, rather than assuming successful argument or encoder evaluation. -/
+example (f : String) (args : List RawExpr)
+    (route : f = "abi.encodeWithSelector" ∨ f = "abi.encodeWithSignature" ∨ f = "abi.encodeCall") :
+    run (cut k) (.call f args) = run k (.call f args) := by
+  apply selector_entry_cut_run rank 1 k f args sc st memo route rfl
+  · intros; exact Nat.zero_lt_succ 0
+  · intro P sel rest marks s m returned site statement scope store cache reached
+    exact Nat.zero_lt_succ 0
+
+#guard packedObservation 1 "abi.encodeWithSelector" [.num 305419896, .num 7]
+#guard packedObservation 1 "abi.encodeWithSignature" [.bytesLit [102, 40, 41], .num 7]
+#guard !packedObservation 0 "abi.encodeWithSelector" [.num 305419896, .num 7]
+
+-- Invalid selector arity refuses before traversing a receiver or any arguments.
+#guard match run (ElabV2.cut rank 0 packedHook) (.call "abi.encodeWithSelector" []) with
+  | .error "abi.encodeWithSelector: its selector or signature first" => true
+  | _ => false
+
+/-- The non-pure encodeCall receiver requests a recursive hoist before capture;
+its returned counter and memo must be retained by preparation. -/
+private def receiverHook : DecodeKnot C := fun i => match i with
+  | .hoist _ => do
+    modify fun (Γ, n) => (Γ, n + 11)
+    modifyThe CallMemo fun m => { m with starts := ("receiver", 1) :: m.starts }
+    pure ([], .num 42)
+  | _ => throw "unexpected receiver entry"
+
+private def receiverObservation (level : Nat) : Bool :=
+  match selectorReceiver (ElabV2.cut rank level receiverHook) "abi.encodeCall"
+      [.field (.call "probe" []) "f", .tuple []] sc st memo with
+  | .ok ((_, (_, n)), m) => n == 18 && m.starts == [("receiver", 1), ("seed", 3)]
+  | _ => false
+
+#guard receiverObservation 1
+#guard !receiverObservation 0
+-- Pure receivers and non-encodeCall routes do not execute that prefix.
+example : selectorReceiver (ElabV2.cut rank 0 receiverHook) "abi.encodeCall"
+    [.field (.name "this") "f", .tuple []] sc st memo = .ok (([], st), memo) := rfl
+example : selectorReceiver (ElabV2.cut rank 0 receiverHook) "abi.encodeWithSelector"
+    [.field (.call "probe" []) "f", .tuple []] sc st memo = .ok (([], st), memo) := rfl
+
+private def selectorContract : Contract :=
+  { vars := [], funs := [("f", { params := [], body := [] })] }
+private def selectorHook : DecodeKnot selectorContract := fun i => match i with
+  | .stmt _ => do
+    modifyThe CallMemo fun m => { m with starts := ("selector-body", 1) :: m.starts }
+    pure []
+  | _ => throw "unexpected selector request"
+
+-- A real external-member selection reaches encoding through the outer dispatcher.
+#guard match knotF selectorContract selectorHook
+    (.hoist (.call "abi.encodeCall" [.field (.name "this") "f", .tuple []])) sc st memo with
+  | .ok ((_, _), m) => m.starts.contains ("selector-body", 1) && m.starts.contains ("seed", 3)
+  | _ => false
+
+/-- The selected ordinary-call arm needs no equality premise for reference-aware
+argument preparation or its result continuation, even with arbitrary callback outputs. -/
+example (f : String) (args : List RawExpr) (scope : ElabScope) (store : ECtx × Nat)
+    (entry : HoistFunctionValue.Entry C scope f args)
+    (ordinary : (f == callValueName) = false)
+    (untyped : scope.funs.all (·.1 != f) = true → fnTyOf? C store.1 f = none) :
+    knotF C k (.hoist (.call f args)) scope store memo =
+      knotF C (cut k) (.hoist (.call f args)) scope store memo := by
+  apply declared_entry_cut_run rank 1 k f args scope store memo entry ordinary untyped
+  intros; exact Nat.zero_lt_succ 0
+
+private def workScope : ElabScope := { sc with funs := [
+  ("work", {
+    params := [("x", .prim .uint)]
+    rets := [("r", .prim .uint)]
+    widths := [("r", 16)]
+    body := [] })] }
+
+/-- The actual argument callback changes the counter used by the later result
+allocation. The result hook rejects a stale fresh name or unprepared argument. -/
+private def workHook : DecodeKnot C := fun i => match i with
+  | .hoist (.call "probe" []) => do
+    modify fun (Γ, n) => (Γ, n + 11)
+    modifyThe CallMemo fun m => { m with starts := ("argument", 1) :: m.starts }
+    pure ([], .num 4)
+  | .callRet "work" [.num 4] (some (x, .uint)) 16 false false true false => do
+    unless x == .fresh "se" 18 do throw "stale result name"
+    modify fun (Γ, n) => (Γ, n + 3)
+    modifyThe CallMemo fun m => { m with starts := ("result", 1) :: m.starts }
+    pure ([], none, [])
+  | _ => throw "unexpected ordinary callback"
+
+private def workObservation (level : Nat) : Bool :=
+  match knotF C (ElabV2.cut rank level workHook)
+    (.hoist (.call "work" [.call "probe" []])) workScope st memo with
+  | .ok (((_, .name x), (Γ, n)), m) =>
+    x == "se18" && n == 22 && Γ.map (·.1) == ["se18"] &&
+      m.starts == [("result", 1), ("argument", 1), ("seed", 3)]
+  | _ => false
+#guard workObservation 1
+#guard !workObservation 0
+
+private def failedArgument : DecodeKnot C := fun i => match i with
+  | .hoist (.call "probe" []) => throw "argument refused"
+  | _ => throw "unreached suffix invoked"
+
+-- Argument failure precedes both declared-call result handling and lookup refusal.
+#guard match knotF C failedArgument (.hoist (.call "work" [.call "probe" []])) workScope st memo with
+  | .error "argument refused" => true
+  | _ => false
+#guard match run failedArgument (.call "missing" [.call "probe" []]) with
+  | .error "argument refused" => true
+  | _ => false
+#guard match run (ElabV2.cut rank 0 failedArgument) (.call "missing" []) with
+  | .error "missing is not a function declared before this one" => true
+  | _ => false
+
+/-- The selected dispatch route can be discharged without assumptions about
+unselected routes, for arbitrary argument results, stores and callback behavior. -/
+private theorem dispatch_below_one (f : String) (args : List RawExpr)
+    (scope : ElabScope) (store : ECtx × Nat) (cache : CallMemo) :
+    DispatchBelow rank 1 k f args scope store cache := by
+  unfold DispatchBelow
+  split
+  · constructor
+    · intros; exact Nat.zero_lt_succ 0
+    · intros; exact Nat.zero_lt_succ 0
+    · intros; exact Nat.zero_lt_succ 0
+    · intros; exact dispatch_memory_one k _ _ _ _ _ _
+    · intros; exact Nat.zero_lt_succ 0
+  · split
+    · split
+      · constructor
+        · intros; exact dispatch_memory_one k _ _ _ _ _ _
+        · intros; exact Nat.zero_lt_succ 0
+      · intros; exact Nat.zero_lt_succ 0
+    · intros; exact Nat.zero_lt_succ 0
+
+/-- One theorem now selects indirect, named-value and declared-function calls
+while retaining the complete original scope and both state layers. -/
+example (f : String) (args : List RawExpr) (scope : ElabScope) (store : ECtx × Nat)
+    (entry : HoistFunctionValue.Entry C scope f args) :
+    knotF C k (.hoist (.call f args)) scope store memo =
+      knotF C (cut k) (.hoist (.call f args)) scope store memo :=
+  dispatch_entry_cut_run rank 1 k f args scope store memo entry
+    (dispatch_below_one k f args scope store memo)
+
+/-- A rejected named-function type has no callback obligation at a zero cut,
+and does not acquire obligations from the ordinary or indirect routes. -/
+example (f ty : String) (args : List RawExpr) (scope : ElabScope) (store : ECtx × Nat)
+    (entry : HoistFunctionValue.Entry C scope f args)
+    (ordinary : (f == callValueName) = false)
+    (undeclared : scope.funs.all (·.1 != f) = true)
+    (typed : fnTyOf? C store.1 f = some ty) (unparsed : fnParts? ty = none) :
+    knotF C k (.hoist (.call f args)) scope store memo =
+      knotF C (ElabV2.cut rank 0 k) (.hoist (.call f args)) scope store memo := by
+  apply dispatch_entry_cut_run rank 0 k f args scope store memo entry
+  simp only [DispatchBelow, ordinary, Bool.false_eq_true, if_false, undeclared, if_true, typed]
+  constructor
+  · intro ps r ext parts _; rw [unparsed] at parts; cases parts
+  · intro ps r ext p n parts _ _; rw [unparsed] at parts; cases parts
+
+private def typedWorkStore : ECtx × Nat :=
+  ([("work", .val .uint 256 [("#function()returns(uint)", 0)])], 7)
+#guard (fnTyOf? C typedWorkStore.1 "work").isSome
+-- A declaration shadows that local function type. The ordinary hook accepts
+-- width16, whereas the named-value route would request width256.
+#guard match knotF C workHook (.hoist (.call "work" [.call "probe" []]))
+    workScope typedWorkStore memo with
+  | .ok (((_, .name x), (Γ, n)), m) => x == "se18" && n == 22 &&
+      Γ.map (·.1) == ["se18", "work"] &&
+      m.starts == [("result", 1), ("argument", 1), ("seed", 3)]
+  | _ => false
+
+/-- The selected conversion alone needs its reached argument decreases;
+function dispatch obligations are used only on actual conversion fallthrough. -/
+example (f : String) (args : List RawExpr) (scope : ElabScope) (store : ECtx × Nat)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (scope.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (noStruct : Conversion.select C scope f args = none →
+      (scope.funs.all (·.1 != f) && !(C.structFields f).isEmpty) = false) :
+    knotF C k (.hoist (.call f args)) scope store memo =
+      knotF C (cut k) (.hoist (.call f args)) scope store memo := by
+  apply conversionDispatch_entry_cut_run rank 1 k f args scope store memo generic bytes earlier noStruct
+  unfold ConversionDispatchBelow
+  split
+  · intros; exact Nat.zero_lt_succ 0
+  · exact dispatch_below_one k f args scope store memo
+
+/-- Address arity refusal reaches no callback even at zero cut. No function
+route or hypothetical struct-fallthrough premise is needed. -/
+example : run k (.call "address" []) = run (ElabV2.cut rank 0 k) (.call "address" []) := by
+  apply conversionDispatch_entry_cut_run rank 0 k "address" [] sc st memo
+      (by decide) rfl (by decide)
+  · intro impossible
+    have selected : Conversion.select C sc "address" [] = some .address := rfl
+    rw [selected] at impossible
+    cases impossible
+  · change ∀ a, ([] : List RawExpr) = [a] → _
+    intro a impossible
+    cases impossible
+
+-- The exact malformed-arity refusal is preserved instead of a cut error.
+#guard match run (ElabV2.cut rank 0 failedArgument) (.call "address" []) with
+  | .error "an address conversion takes one argument" => true
+  | _ => false
+
+#guard (Conversion.select C workScope "work" [.call "probe" []]).isNone
+
+/-- A declared ordinary function takes the dispatch side of the combined
+selector, retaining the argument-prefix state and narrow return width. -/
+example (noneSelected : Conversion.select C workScope "work" [.call "probe" []] = none) :
+    knotF C workHook (.hoist (.call "work" [.call "probe" []])) workScope st memo =
+      knotF C (cut workHook) (.hoist (.call "work" [.call "probe" []])) workScope st memo := by
+  apply conversionDispatch_entry_cut_run rank 1 workHook "work" [.call "probe" []]
+      workScope st memo (by decide) rfl (by decide) (fun _ => by decide)
+  simpa only [ConversionDispatchBelow, noneSelected] using
+    dispatch_below_one workHook "work" [.call "probe" []] workScope st memo
+
+/-- The combined tail preserves every state component at exactly the selected
+route's reached-site inequalities, without an extra struct exclusion. -/
+example (f : String) (args : List RawExpr) (scope : ElabScope) (store : ECtx × Nat)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (scope.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (below : CallTailBelow rank 1 k f args scope store memo) :
+    knotF C k (.hoist (.call f args)) scope store memo =
+      knotF C (cut k) (.hoist (.call f args)) scope store memo :=
+  callTail_entry_cut_run rank 1 k f args scope store memo generic bytes earlier below
+
+private def reservedStruct (ltr : Bool) : Contract :=
+  { vars := [], structs := [("#sliceLength", "Pair")],
+    evalOrder := { binaryLeftToRight := ltr } }
+private def structHook (ltr : Bool) : DecodeKnot (reservedStruct ltr) := fun i => match i with
+  | .stmt _ => do
+    let (_, n) ← get
+    modify fun (Γ, n) => (("visited", .val .uint) :: Γ, n + 2)
+    modifyThe CallMemo fun m => { m with starts := ("statement", n) :: m.starts }
+    pure []
+  | _ => throw "unexpected struct callback"
+
+-- Two arguments do not match the one-argument #sliceLength builtin. The
+-- contract alias therefore reaches struct construction despite its reserved name.
+#guard Conversion.dedicated "#sliceLength" [.num 1, .num 2] == false
+#guard ((reservedStruct true).structFields "#sliceLength").length == 2
+private def structObservation (ltr : Bool) : Bool :=
+  match knotF (reservedStruct ltr) (ElabV2.cut rank 1 (structHook ltr))
+    (.hoist (.call "#sliceLength" [.num 1, .num 2])) sc st memo with
+  | .ok (((_, .name x), (Γ, n)), m) =>
+    x == (if ltr then "mv13" else "mv7") && n == (if ltr then 20 else 14) &&
+    Γ.length == (if ltr then 5 else 3) && m.starts.length == (if ltr then 6 else 4) &&
+    m.starts.getLast? == some ("seed", 3)
+  | _ => false
+#guard structObservation true
+#guard structObservation false
+
+-- A malformed struct arity still refuses before any callback at a zero cut.
+#guard match knotF (reservedStruct true) (ElabV2.cut rank 0 (structHook true))
+    (.hoist (.call "#sliceLength" [])) sc st memo with
+  | .error "#sliceLength has 2 members, not 0" => true
+  | _ => false
+
+
+/-- A refused opening needs no decrease, even at level zero, and leaves
+arbitrary trailing decode arguments and element indices unvisited. -/
+example (ix : RawExpr) (rest : List RawExpr) :
+    run k (.call "#sliceLength" [.num 0]) =
+      run (ElabV2.cut rank 0 k) (.call "#sliceLength" [.num 0]) ∧
+    run k (.call "#sliceAt" [.num 0, ix]) =
+      run (ElabV2.cut rank 0 k) (.call "#sliceAt" [.num 0, ix]) ∧
+    run k (.call "#sliceDecode" (.num 0 :: rest)) =
+      run (ElabV2.cut rank 0 k) (.call "#sliceDecode" (.num 0 :: rest)) := by
+  have prelude : SlicePreludeBelow rank 0 k (.num 0) sc st memo :=
+    fun _ _ _ refused => nomatch refused
+  have resume (next : SliceView → RawExpr) :
+      SliceResumeBelow rank 0 k (.num 0) next sc st memo :=
+    fun _ _ _ refused => nomatch refused
+  exact ⟨sliceLength_entry_cut_run rank 0 k _ sc st memo prelude (resume _),
+    sliceAt_entry_cut_run rank 0 k _ ix sc st memo prelude (resume _),
+    sliceDecode_entry_cut_run rank 0 k _ rest sc st memo prelude (resume _)⟩
+
+/-- The selected transformed length, subscript and decoder all preserve the
+complete seeded initial state under a cut admitting every reached request. -/
+example (view ix : RawExpr) (rest : List RawExpr) :
+    run k (.call "#sliceLength" [view]) = run (cut k) (.call "#sliceLength" [view]) ∧
+    run k (.call "#sliceAt" [view, ix]) = run (cut k) (.call "#sliceAt" [view, ix]) ∧
+    run k (.call "#sliceDecode" (view :: rest)) =
+      run (cut k) (.call "#sliceDecode" (view :: rest)) := by
+  have prelude : SlicePreludeBelow rank 1 k view sc st memo :=
+    fun _ _ _ _ _ _ _ _ => Nat.zero_lt_succ 0
+  have resume (next : SliceView → RawExpr) : SliceResumeBelow rank 1 k view next sc st memo :=
+    fun _ _ _ _ _ _ => Nat.zero_lt_succ 0
+  exact ⟨sliceLength_entry_cut_run rank 1 k _ sc st memo prelude (resume _),
+    sliceAt_entry_cut_run rank 1 k _ ix sc st memo prelude (resume _),
+    sliceDecode_entry_cut_run rank 1 k _ rest sc st memo prelude (resume _)⟩
+
+
+private def sliceLengthHook : DecodeKnot C := fun entry => match entry with
+  | .hoist (.call "observedLength" []) => do
+    modify fun (Γ, n) => (("lengthResult", .val .uint) :: Γ, n + 4)
+    modifyThe CallMemo fun m => {m with starts := ("lengthResult", 11) :: m.starts}
+    pure ([], .num 9)
+  | _ => throw "unexpected slice callback"
+
+-- The opening allocates one name before the transformed child updates both
+-- stores. The seed memo survives, and removing its decrease changes the run.
+private def observedSlice : RawExpr :=
+  .call "#sliceDesc" [.name "source", .num 2, .call "observedLength" []]
+#guard match run (cut sliceLengthHook) (.call "#sliceLength" [observedSlice]) with
+  | .ok ((([], .binop .sub (.num 9) (.num 2)), ([("lengthResult", .val .uint)], 12)), m) =>
+    m.starts == [("lengthResult", 11), ("seed", 3)]
+  | _ => false
+#guard match run (ElabV2.cut rank 0 sliceLengthHook) (.call "#sliceLength" [observedSlice]) with
+  | .error "" => true
+  | _ => false
+
 end Solidity.Examples.ElabTotal.HoistConditional
