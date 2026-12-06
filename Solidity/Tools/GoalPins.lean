@@ -1416,8 +1416,7 @@ private theorem execute_eq : execute = digest := by
           have hs : push (body.foldl push start) 0 = message.foldl push
               (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) := by
             simp only [message, start, List.foldl_append, List.foldl_cons, List.foldl_nil]
-          simp only [headerLength, hl]
-          simp only [Option.map_some, Pure.pure, Except.pure]
+          simp only [headerLength, hl, Option.map_some, Pure.pure, Except.pure]
           rw [hf]
           dsimp only
           change Solidity.Hashes.ShaStream.push (body.foldl push start) 0 =
