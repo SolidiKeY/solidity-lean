@@ -61,8 +61,14 @@ single certified source-to-model pipeline.
 `Syntax/Scoped.lean` already defines `ExtCall (C : Contract) (Γ : Ctx)` with
 `addr : Simple C Γ .uint`, `fn : Name`, `args : List (ExtArg C Γ)`,
 `mode : CallMode`, and `invocation : InvocationId`. Its existence is not an
-original payload producer law; the documented mode/invocation fields are not
-yet read by semantics/rules. No replacement or extension is authorized here.
+original payload producer law. The frozen oracle key ignores mode/invocation
+(`StaticInvocation.inheritCall_key` in `Semantics/StaticInvocation.lean`),
+but additive consumers already read them: `StaticInvocation.inheritCall`
+propagates static mode, and `ExecS.static_tryOk_of_storage_frame` in
+`Calculus/StaticInvocation.lean` requires mode and invocation-site hypotheses.
+These conditional intrinsic frame/transport declarations do not authenticate
+an original call site or establish payload/ABI association. No replacement
+or extension is authorized here.
 Raw/scoped require, assert, revert and revert-data paths are not selfdestruct.
 `Stmt.assumeFalse` is explicitly non-source assumed-away execution and cannot
 replace original termination.
