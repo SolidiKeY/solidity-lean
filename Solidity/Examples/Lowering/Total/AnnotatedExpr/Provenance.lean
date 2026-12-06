@@ -315,6 +315,37 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (G : Source.Glob Γ.env) (F : Sour
       Source.EM.lift (Source.panic .arithmetic) := by
   rw [installedChecked]
   exact checked_subtraction T Γ G F
+/-- Two actual cast children below the subtraction's conversion prefix receive independent modes. -/
+private def installedCastModes (outside left right : Mode) : Mode :=
+  (outside.replace [1, 0, 0, 0] left).replace [1, 0, 1, 0] right
+private theorem installedCastModes_left (outside left right : Mode) :
+    (installedCastModes outside left right).at [1, 0, 0, 0] = left := by
+  change ((outside.replace [1, 0, 0, 0] left).replace ([1, 0] ++ 1 :: [0]) right).at
+    ([1, 0] ++ 0 :: [0]) = left
+  rw [Mode.replace_at_diverge _ [1, 0] [0] [0] 1 0 right (by decide)]
+  exact Mode.replace_at outside [1, 0, 0, 0] left
+example (T : Decode.Tables) (Γ : Source.Ctx) (outside left right : Mode) :
+    (Expr.mk (annotated T Γ true).term (installedCastModes outside left right)).at [1, 0, 0, 0] =
+      some ⟨.int Source.IntTy.u8, Expr.mk (castByte false) left⟩ := by
+  change (Expr.mk (inferred T Γ).2.val.typed.toR (installedCastModes outside left right)).at _ = _
+  rw [inferred_body]
+  change (some ⟨_, Expr.mk (castByte false) ((installedCastModes outside left right).at [1, 0, 0, 0])⟩ :
+    Option (Σ σ, Expr Γ.env Γ.tys σ)) = _
+  rw [installedCastModes_left]
+example (T : Decode.Tables) (Γ : Source.Ctx) (outside left right : Mode) :
+    (Expr.mk (annotated T Γ true).term (installedCastModes outside left right)).at [1, 0, 1, 0] =
+      some ⟨.int Source.IntTy.u8, Expr.mk (castByte true) right⟩ := by
+  change (Expr.mk (inferred T Γ).2.val.typed.toR (installedCastModes outside left right)).at _ = _
+  rw [inferred_body]
+  change (some ⟨_, Expr.mk (castByte true)
+    (((outside.replace [1, 0, 0, 0] left).replace [1, 0, 1, 0] right).at [1, 0, 1, 0])⟩ :
+    Option (Σ σ, Expr Γ.env Γ.tys σ)) = _
+  rw [Mode.replace_at]
+/-- The shared conversion prefix exposes the exact local replacement, including unused suffixes. -/
+example (outside child : Mode) (path : List Nat) :
+    (outside.replace ([1, 0] ++ path) child).at [1, 0] =
+      (outside.at [1, 0]).replace path child :=
+  Mode.replace_at_prefix outside [1, 0] path child
 /-- Local modes at a real assignment helper transport at its supplied frame and fuel. -/
 example {E Δ τ} (lhs : Source.RLVal E Δ τ) (rhs : Source.RExpr E Δ τ) (m m' : Mode)
     (agree : (Term.expr (.assign lhs rhs)).ModesAgree m m')
