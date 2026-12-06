@@ -1816,6 +1816,63 @@ handoff, H7503/H7505 exact-command/environment controls, workflow equivalence,
 actual-host rollout and factory 16 GiB enforcement remain open. No parent budget,
 source assertion or existing-prefix refusal changes.
 
+## Explicit datetime timezone-resource coverage on frozen v2
+
+The regression runner excludes `tzdata` from `-u all`. Therefore the earlier
+full run's `-u all,extralargefile` did not construct `ZoneInfoCompleteTest`'s
+per-zone cases, even though its `test_datetime` group completed. Installing a
+`tzdata` wheel for the separate `test_zoneinfo` module does not fill this gap.
+
+This supplement used the unchanged test's `/usr/share/zoneinfo` root read-only.
+Its `tzdata.zi` identified version **2026b** and `zone.tab` listed **418 zones**.
+The private before/after manifest records size and SHA256 for both metadata files
+and every referenced zone file; all remained identical. No timezone file was
+installed, rewritten or substituted. This is measured system-data identity,
+not independent signer verification or a claim that the data matches the
+separate 2020a fixture used by `test_zoneinfo`.
+
+From the frozen v2 build, the normal runner command was:
+
+```sh
+"$v2/python" -E -Wd -m test -j1 -v -u tzdata --timeout=1200 \
+  --tempdir="$TMPDIR" --junit-xml="$extra/tzdata.xml" \
+  --match '*ZoneInfoTest[[]*' test_datetime
+```
+
+Here `$extra` is the owned `tzresource-extra` directory. Launch its archived
+supervisor with `flock "$writer_lock" python3 "$extra/run-tzdata.py"` from
+`/workspace`. The quoted filter uses `[[]` to match the literal opening bracket
+in dynamically generated class names. It selects only the previously disabled
+per-zone tests, not the already exercised ordinary datetime cases.
+
+The run exited 0 in **51.699 seconds** with **2,508 passes**, no skips, failures
+or errors. The XML's unique case IDs exactly match 418 zones times three methods
+(`test_folds`, `test_gaps`, `test_system_transitions`) times two implementations
+(`Pure` and `Fast`): 1,254 cases each. No generated case was left unexecuted in
+this selection. The tests retain their source-defined transition ranges and
+platform conditions; in particular, system-transition checks stop at year 2037.
+A pass does not imply exhaustive validation of every historical/future instant.
+
+The same CPython 3.12.14 v2 executable retained SHA256
+`6fab864e86b0e384261b110e53b7454ecd24be58642ddbc6119e53db3b0e2302`.
+Post-run checks preserved both frozen binaries, all 4,577 source files and
+thirteen v2 extension hashes. Serial execution and the original 12 GiB
+available-memory/free-disk admission, 0.5-second polling, disabled core dumps,
+1,800-second outer deadline and owned-process cleanup remained unchanged.
+Minimum sampled available memory was **17,476,489,216 bytes**; no timeout,
+interruption or guard stop occurred. The empty owned temporary directory was
+removed and the refused compiled prefix remained empty.
+
+Retain `tzresource-extra` and its private receipts until review; rollback removes
+only this owned directory after ownership/live-process checks. System timezone
+data needs no rollback because it was only read. These additional passes do not
+waive the earlier `test_zoneinfo` data-assertion failures, installed-path failures,
+other regression failures or Tcl interruption. Remaining optional/platform/memory
+coverage, successful complete-suite validation, original tested handoff,
+artifact-integrity/signer limitations, H7503/H7505 exact-command/environment
+controls, workflow equivalence, actual-host rollout and factory 16 GiB enforcement
+remain open. Parent budgets, assertions and prefix guards are unchanged.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
