@@ -307,6 +307,7 @@ import Solidity.Examples.ElabTotal.HashCongruence
 import Solidity.Examples.ElabTotal.HoistArgumentTrace
 import Solidity.Examples.ElabTotal.HoistArithmeticConditional
 import Solidity.Examples.ElabTotal.HoistArithmeticCongruence
+import Solidity.Examples.ElabTotal.HoistArrayConditional
 import Solidity.Examples.ElabTotal.HoistArrayCongruence
 import Solidity.Examples.ElabTotal.HoistArrayMeasure
 import Solidity.Examples.ElabTotal.HoistBasicCongruence
@@ -330,6 +331,7 @@ import Solidity.Examples.ElabTotal.HoistPowerConditional
 import Solidity.Examples.ElabTotal.HoistPowerCongruence
 import Solidity.Examples.ElabTotal.HoistSliceConditional
 import Solidity.Examples.ElabTotal.HoistSliceCopyCongruence
+import Solidity.Examples.ElabTotal.HoistSliceCopyEntry
 import Solidity.Examples.ElabTotal.HoistSliceIndexCongruence
 import Solidity.Examples.ElabTotal.HoistSliceIndexEntry
 import Solidity.Examples.ElabTotal.HoistStructConditional
@@ -466,6 +468,7 @@ import Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
 import Solidity.Examples.Lowering.Sim.AssociationV2.Recursive
 import Solidity.Examples.Lowering.Sim.Cases
 import Solidity.Examples.Lowering.Sim.CasesV2
+import Solidity.Examples.Lowering.Sim.CheckedOverflowV4
 import Solidity.Examples.Lowering.Sim.Coverage
 import Solidity.Examples.Lowering.Sim.Coverage.ThreadedV2
 import Solidity.Examples.Lowering.Sim.CoverageBranch
