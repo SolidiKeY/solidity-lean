@@ -282,6 +282,32 @@ theorem Tree.produceSyntax_bind {e} (t : Tree e)
   · have composed : (first e >>= second) = .error msg := by rw [hfirst]; rfl
     rw [Tree.produceSyntax_error t _ ambient composed, Tree.produceSyntax_error t first ambient hfirst]
     rfl
+/-- Annotate the actual stateful hoist result without replaying callbacks or changing
+its emitted program. Original and returned raw provenance remain separate. -/
+def Tree.hoistSyntax {e} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) : ElabM (SProg C × (Σ out, Tree e × Tree out)) := do
+  let (program, out) ← hoistWith C rc e
+  pure (program, ⟨out, (t, Tree.fromRaw ambient out)⟩)
+/-- The complete actual run retains scope, final context/counter, memo and every failure.
+Only the returned raw expression gains provenance; no parent semantic premise is supplied. -/
+theorem Tree.hoistSyntax_run {e} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo =
+      (hoistWith C rc e sc st memo).map (fun (((program, out), st'), memo') =>
+        (((program, ⟨out, (t, Tree.fromRaw ambient out)⟩), st'), memo')) := by
+  change (hoistWith C rc e sc st memo >>= fun (((program, out), st'), memo') =>
+    .ok (((program, (⟨out, (t, Tree.fromRaw ambient out)⟩ : Σ out, Tree e × Tree out)), st'), memo')) = _
+  cases hoistWith C rc e sc st memo <;> rfl
+/-- Erasing only the provenance recovers the complete original elaborator action. -/
+theorem Tree.hoistSyntax_result {e} (t : Tree e) (C : Contract) [FreshNames] (rc : ElabRec C)
+    (ambient : Bool) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; pure (program, out.1)) =
+      hoistWith C rc e := by
+  funext sc st memo
+  change (t.hoistSyntax C rc ambient sc st memo >>= fun (((program, out), st'), memo') =>
+    .ok (((program, out.1), st'), memo')) = _
+  rw [Tree.hoistSyntax_run]
+  cases hoistWith C rc e sc st memo <;> rfl
 /-- Actual first-match origin used by named function ordering and named struct hoisting. -/
 def namedOrigin (key : String) (ns : List String) (args : List RawExpr) : Option Nat :=
   CalleeAliases.firstIndex key (ns.zip args)
