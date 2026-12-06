@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.CallBodyCut
 import Solidity.Correctness.Elab.Total
+import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 
 /-! Conditional cut agreement for the one-argument conversion arms of
 `hoistWith`: `address(a)` (`addressCapture`), an enum conversion
@@ -221,10 +222,40 @@ theorem knotF_conversion_cut_run_of_argument (μ : ElabV2.Call → ElabScope →
   rw [knotF_hoist_call, knotF_hoist_call]
   exact conversion_cut_run_of_argument C μ level k sc st memo f args arm hsel h_argument
 
+/-- The argument's own hoist, for an arbitrary argument, survives the cut
+when every knot request it actually reaches from this scope, state and memo
+strictly decreases. The production evaluator constructs the trace itself
+(`HoistArgumentTrace.callBodyHoist_trace`); unreached requests carry nothing. -/
+theorem argument_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (a : RawExpr)
+    (h_argument_decrease : ∀ site, DecodeReached k (fun K => (callBodyRec C K).hoist a)
+      sc st memo site → WellFoundedRelation.rel (μ site.entry site.scope) level) :
+    (callBodyRec C (ElabV2.cut μ level k)).hoist a sc st memo =
+      (callBodyRec C k).hoist a sc st memo := by
+  obtain ⟨sites, traced⟩ := HoistArgumentTrace.callBodyHoist_trace C k a sc st memo
+  exact (traced.cut_run μ level
+    (fun site reached => h_argument_decrease site ⟨sites, traced, reached⟩)).symm
+
+/-- A selected conversion of an arbitrary argument, reached from the knot's
+own `.hoist` request. The only premise is the strict decrease of each request
+the argument's hoist actually reaches; refusals reach none, and the capture
+reaches none. Errors, programs, fresh names, context, counter and memo agree. -/
+theorem conversion_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
+    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (f : String) (args : List RawExpr) (arm : Arm)
+    (hsel : select C sc f args = some arm)
+    (h_argument_decrease : ∀ a, args = [a] → ∀ site,
+      DecodeReached k (fun K => (callBodyRec C K).hoist a) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) level) :
+    knotF C (ElabV2.cut μ level k) (.hoist (.call f args)) sc st memo =
+      knotF C k (.hoist (.call f args)) sc st memo :=
+  knotF_conversion_cut_run_of_argument C μ level k sc st memo f args arm hsel
+    (fun a ha => argument_cut_run C μ level k sc st memo a (h_argument_decrease a ha))
+
 /-- The argument hoist of a call argument is the knot's direct `.hoist`
-request, and survives the cut when its strict decrease holds. A non-call
-argument recurses structurally; compose `conversion_cut_run_of_argument` with
-that argument's own agreement instead. -/
+request, and survives the cut when its one strict decrease holds. -/
 theorem argument_call_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
     (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) (g : String) (bs : List RawExpr)

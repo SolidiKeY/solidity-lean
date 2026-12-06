@@ -1,5 +1,13 @@
 {
+ "Solidity/Examples/ElabTotal/HoistConversionConditional.lean:Solidity.ElabAgree.Conversion.argument_cut_run": [
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/ElabTotal/HoistConversionConditional.lean:Solidity.ElabAgree.Conversion.conversion_call_cut_run": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/ElabTotal/HoistConversionConditional.lean:Solidity.ElabAgree.Conversion.conversion_cut_run": [
   "Quot.sound",
   "propext"
  ],

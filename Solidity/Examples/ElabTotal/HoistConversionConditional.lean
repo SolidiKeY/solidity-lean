@@ -107,6 +107,28 @@ example (st : ECtx × Nat) (memo : CallMemo) :
   conversion_call_cut_run C0 rank 1 fetchKnot sc0 st memo "uint16" "fetch" [] .cast
     (selectUint16 _ (by simp [fetch])) (Nat.zero_lt_succ 0)
 
+/-- A structural argument, `address(fetch() + 1)`: its hoist recurses through
+the binary operator; only the requests it actually reaches must decrease. -/
+example (st : ECtx × Nat) (memo : CallMemo) :
+    knotF C0 (ElabV2.cut rank 1 fetchKnot)
+      (.hoist (.call "address" [.binop .add fetch (.num 1)])) sc0 st memo =
+      knotF C0 fetchKnot (.hoist (.call "address" [.binop .add fetch (.num 1)])) sc0 st memo :=
+  conversion_cut_run C0 rank 1 fetchKnot sc0 st memo "address" _ .address
+    (by decide) (fun _ _ _ _ => Nat.zero_lt_succ 0)
+
+/- The structural argument reaches `fetch` through the operator under the cut,
+and the capture runs at the counter it produced. -/
+#guard match knotF C0 (ElabV2.cut rank 1 fetchKnot)
+    (.hoist (.call "address" [.binop .add fetch (.num 1)])) sc0 ([], 3) {} with
+  | .ok ((_, (_, q)), memo) => q ≥ 7 && memo.starts.head? == some ("fetched", 1)
+  | _ => false
+
+/- Omitting the decrease refuses the structural argument's reached request too. -/
+#guard match knotF C0 (ElabV2.cut rank 0 fetchKnot)
+    (.hoist (.call "address" [.binop .add fetch (.num 1)])) sc0 ([], 3) {} with
+  | .error "" => true
+  | _ => false
+
 /-- An arity refusal is its exact error under the empty cut: the callback,
 which would fail, is not reached, and no decrease is supplied. -/
 example (st : ECtx × Nat) (memo : CallMemo) :
@@ -144,5 +166,13 @@ example (st : ECtx × Nat) (memo : CallMemo) :
 /-- info: 'Solidity.ElabAgree.Conversion.conversion_refusal_cut_run' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms Solidity.ElabAgree.Conversion.conversion_refusal_cut_run
+
+/-- info: 'Solidity.ElabAgree.Conversion.conversion_cut_run' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.ElabAgree.Conversion.conversion_cut_run
+
+/-- info: 'Solidity.ElabAgree.Conversion.argument_cut_run' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Solidity.ElabAgree.Conversion.argument_cut_run
 
 end Solidity.Examples.ElabTotal.HoistConversionConditional
