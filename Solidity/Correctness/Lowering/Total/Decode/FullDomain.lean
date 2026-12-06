@@ -1206,4 +1206,148 @@ example (T : Tables) (R : CallSpellExt.Registry) (r : Request) (x : String)
 
 end ActualContext
 
+namespace TypeReading
+
+/-! Consume the packet's annotations using the landed function-type reader.
+Omitting the optional internal keyword is a canonical type spelling, not recovery
+of the original spelling. Reference resolution, annotation legality and independent
+Source provenance remain separate obligations; no Request admission is added. -/
+mutual
+def annotate : Part Mutability → Part Ann
+  | .elem e => .elem e
+  | .named n => .named n
+  | .located b l => .located b l
+  | .fn ext m ps rs => .fn ext ⟨m, false⟩ (annotateParts ps) (annotateParts rs)
+def annotateParts : Parts Mutability → Parts Ann
+  | .nil => .nil
+  | .cons t ts => .cons (annotate t) (annotateParts ts)
+end
+
+mutual
+theorem annotate_erase (t : Part Mutability) : (annotate t).erase = t.erase := by
+  cases t with
+  | elem e => rfl
+  | named n => rfl
+  | located b l => rfl
+  | fn ext m ps rs => simp [annotate, Part.erase, annotateParts_erase ps, annotateParts_erase rs]
+theorem annotateParts_erase (ts : Parts Mutability) : (annotateParts ts).erase = ts.erase := by
+  cases ts with
+  | nil => rfl
+  | cons t ts => simp [annotateParts, Parts.erase, annotate_erase t, annotateParts_erase ts]
+end
+
+mutual
+theorem annotate_stream (t : Part Mutability) :
+    (partAnnotations (annotate t)).map Ann.mutability = partAnnotations t := by
+  cases t with
+  | elem e => rfl
+  | named n => rfl
+  | located b l => rfl
+  | fn ext m ps rs =>
+    simp [annotate, partAnnotations, annotateParts_stream ps, annotateParts_stream rs]
+theorem annotateParts_stream (ts : Parts Mutability) :
+    (partsAnnotations (annotateParts ts)).map Ann.mutability = partsAnnotations ts := by
+  cases ts with
+  | nil => rfl
+  | cons t ts =>
+    simp [annotateParts, partsAnnotations, annotate_stream t, annotateParts_stream ts]
+end
+
+/-- Retain the checked annotated tree alongside its Source spelling. Reference
+reading may refuse even after exact packet attachment succeeds. -/
+def read (refs : Refs) (i : Input WithMetadata.Occurrence) (site : WithMetadata.Occurrence) :
+    Option (Part Mutability × Source.Syn .typeName) := do
+  let t ← WithMetadata.readAt i site
+  let spelling ← (annotate t).typeName refs
+  pure (t, spelling)
+
+/-- Exact success retains both the selected packet tree and its type reading. -/
+theorem read_eq_some (refs : Refs) (i : Input WithMetadata.Occurrence)
+    (site : WithMetadata.Occurrence) (t : Part Mutability) (spelling : Source.Syn .typeName) :
+    read refs i site = some (t, spelling) ↔
+      WithMetadata.readAt i site = some t ∧ (annotate t).typeName refs = some spelling := by
+  simp [read, Option.bind_eq_some_iff]
+
+/-- This conditional component law reuses the landed typing proof. It is not a
+coverage premise or proof of independently associated Source provenance. -/
+theorem read_tys {E : Source.Env} {scope : Option String} {refs : Refs} {ρ : RefTys}
+    (typed : RefsTyped E scope refs ρ) (i : Input WithMetadata.Occurrence)
+    (site : WithMetadata.Occurrence) (t : Part Mutability) (spelling : Source.Syn .typeName)
+    (τ : Source.STy) (h : read refs i site = some (t, spelling))
+    (ht : (annotate t).sty ρ = some τ) :
+    spelling.tys E scope ((annotate t).loc.getD .memory) = some [τ] :=
+  Part.typeName_tys typed (annotate t) ((read_eq_some refs i site t spelling).mp h).2 ht
+
+/-- No additional mutability annotation is introduced or lost by the Source spelling stage. -/
+theorem read_attachment (refs : Refs) (i : Input WithMetadata.Occurrence)
+    (site : WithMetadata.Occurrence) (t : Part Mutability) (spelling : Source.Syn .typeName)
+    (h : read refs i site = some (t, spelling)) :
+    ∃ e, i.entries.filter (fun e => decide (e.site = site)) = [e] ∧
+      WithMetadata.marker i.request site = some e.retainedText ∧
+      readSig e.retainedText = some (annotate t).erase ∧
+      (partAnnotations (annotate t)).map Ann.mutability = e.annotations := by
+  obtain ⟨e, he, hm, hs, ha⟩ :=
+    (WithMetadata.readAt_eq_some i site t).mp ((read_eq_some refs i site t spelling).mp h).1
+  exact ⟨e, he, hm, by simpa only [annotate_erase] using hs,
+    (annotate_stream t).trans ha⟩
+
+private def nested (p r : Source.Mutability) : Part Mutability :=
+  .fn false (some .view) (.cons (.fn true (some p) .nil .nil) .nil)
+    (.cons (.fn false (some r) .nil .nil) .nil)
+
+/-- Parameter and return annotations stay distinct at nested function nodes. -/
+example (ρ : RefTys) : (annotate (nested .pure .payable)).sty ρ =
+    some (.fn false [.fn true [] [] (some .pure)] [.fn false [] [] (some .payable)]
+      (some .view)) := rfl
+
+/-- The selected packet and the Source spelling share the exact marker shape. -/
+example (refs : Refs) (i : Input WithMetadata.Occurrence) (s : WithMetadata.Occurrence)
+    (spelling : Source.Syn .typeName)
+    (h : read refs i s = some (nested .pure .payable, spelling)) :
+    ∃ e : Entry WithMetadata.Occurrence, WithMetadata.marker i.request s = some e.retainedText ∧
+      e.annotations = [some .view, some .pure, some .payable] := by
+  obtain ⟨e, _, hm, _, ha⟩ := read_attachment refs i s _ spelling h
+  exact ⟨e, hm, ha.symm⟩
+
+example {E : Source.Env} {scope : Option String} {refs : Refs} {ρ : RefTys}
+    (typed : RefsTyped E scope refs ρ) (i : Input WithMetadata.Occurrence)
+    (s : WithMetadata.Occurrence) (spelling : Source.Syn .typeName)
+    (h : read refs i s = some (nested .pure .payable, spelling)) :
+    spelling.tys E scope .memory = some
+      [.fn false [.fn true [] [] (some .pure)] [.fn false [] [] (some .payable)]
+        (some .view)] := read_tys typed i s _ spelling _ h rfl
+
+/-- An empty packet still refuses before any reference reading is attempted. -/
+example (refs : Refs) (r : Request) (s : WithMetadata.Occurrence) :
+    read refs ⟨r, []⟩ s = none := rfl
+
+/-- Actual positional packet-to-spelling success; this checks extraction, not
+annotation legality or success of the fixture as a compiler Request. -/
+example (refs : Refs) :
+    let t := nested .pure .payable
+    let site : WithMetadata.Occurrence :=
+      .inr (.widths (.declaration (.callerScope 0)) 0 "")
+    read refs ⟨Metadata.fixture "" t.spell, [⟨site, t.spell, partAnnotations t⟩]⟩ site =
+      some (t, .fnType
+        (.cons (.param (.fnType .nil (some .external) (some .pure) .nil) none none) .nil)
+        none (some .view)
+        (.cons (.param (.fnType .nil none (some .payable) .nil) none none) .nil)) := by
+  dsimp only
+  apply (read_eq_some _ _ _ _ _).mpr
+  constructor
+  · apply (WithMetadata.readAt_eq_some _ _ _).mpr
+    refine ⟨⟨.inr (.widths (.declaration (.callerScope 0)) 0 ""),
+      (nested .pure .payable).spell, partAnnotations (nested .pure .payable)⟩, ?_, ?_, ?_⟩
+    · simp
+    · simp only [WithMetadata.marker, Metadata.marker, Metadata.widths,
+        Metadata.declaration, Metadata.fixture, Metadata.fixtureDeclaration,
+        Option.bind_eq_bind, Option.bind_some, Option.map_some, List.getElem?_cons_zero]
+      exact FunctionTypeRoundTrip.fnRow?_marker ""
+        (FunctionTypeParserLaws.fnTy?_fnTyStr _ _ false) 0 []
+    · exact (attachment_exact _ _).mp (readAnnotated_fn_roundtrip
+        (by decide : (nested .pure .payable).Canon))
+  · rfl
+
+end TypeReading
+
 end Solidity.Correctness.Lowering.Total.Decode.FullDomain.V2
