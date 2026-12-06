@@ -12,6 +12,7 @@ import Solidity.Goals.DifferentialAgreement
 import Solidity.Goals.DocHistoryPurged
 import Solidity.Goals.DocLintClean
 import Solidity.Goals.EditorFeatures
+import Solidity.Goals.EditorFeaturesProposal
 import Solidity.Goals.ElabTotal
 import Solidity.Goals.Endpoint
 import Solidity.Goals.FastModeAgrees
@@ -31,6 +32,7 @@ import Solidity.Goals.LoweringDiagramV2
 import Solidity.Goals.LoweringDiagramV3
 import Solidity.Goals.LoweringSession
 import Solidity.Goals.LoweringSim
+import Solidity.Goals.LoweringUncheckedEntryV2
 import Solidity.Goals.OffCriticalPath
 import Solidity.Goals.OpcodeEvalUniversal
 import Solidity.Goals.Optimized
@@ -39,6 +41,7 @@ import Solidity.Goals.PanicProvenance
 import Solidity.Goals.PanicRun
 import Solidity.Goals.PanicSource
 import Solidity.Goals.Pins
+import Solidity.Goals.Pins.Stable
 import Solidity.Goals.Plan
 import Solidity.Goals.Playground
 import Solidity.Goals.ProseCalibrated
