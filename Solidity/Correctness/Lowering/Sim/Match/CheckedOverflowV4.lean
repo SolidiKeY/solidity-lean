@@ -1,0 +1,174 @@
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
+import Solidity.Goals.LoweringDiagramV3
+
+/-! Checked-overflow spelling at actual loop production sites.
+The producer reads the original request, including its scope. It admits only
+`some .checking`, never `ignoring`, and uses the existing raw-item spelling
+and Source typing. This is additive association, not universal loop coverage
+or an execution simulation for `loweringBySimulationV3`. -/
+namespace Solidity.Correctness.Lowering.Sim.CheckedOverflowV4
+
+open Solidity.Goals.Shrink.Lowering
+open Solidity.Lowering.V07 (ContextMap)
+
+local instance : FreshNames := productionNames
+
+/-- The exact supported caller policy; no request field is rewritten. -/
+def Policy (r : Total.Request) : Prop :=
+  r.callee = none ∧ r.input.returnSlots = none ∧
+    r.input.scope.unchecked = false ∧ r.input.scope.overflow = some .checking
+
+instance (r : Total.Request) : Decidable (Policy r) := by
+  unfold Policy
+  cases r.callee <;> simp only [reduceCtorEq, false_and, true_and] <;> infer_instance
+
+/-- Fixed checked producer. Failure identifies a producer gap, not an exclusion
+from the consumer's universal `Site.loop` obligation. -/
+def produce (r : Total.Request) : Option Total.SourceProgram :=
+  if Policy r then do
+    let C ← Total.Decode.context r
+    let L ← Total.Decode.locals r.input.before.locals.1
+    let raw ← Total.Decode.items .body r.input.raw
+    let ⟨L', d⟩ ← Source.ItemsD.infer C L raw
+    pure ⟨C.env, C.rets, C.inModifier, .body, Source.tysOf L, Source.tysOf L', d.toR⟩
+  else none
+
+/-- Typed spelling of the actual raw items under the retained checked policy.
+The fixed canonical context and locals prevent arbitrary Source relations. -/
+def Spelling (r : Total.Request) (s : Total.SourceProgram) : Prop :=
+  Policy r ∧ ∃ (C : Source.Ctx) (L : List (String × Source.STy))
+    (raw : Source.Syn (.list (.item .body))) (L' : List (String × Source.STy))
+    (d : Source.ItemsD C L raw L'),
+    Total.Decode.context r = some C ∧
+    Total.Decode.locals r.input.before.locals.1 = some L ∧
+    Total.Spells.Items .body r.input.raw raw ∧
+    s = ⟨C.env, C.rets, C.inModifier, .body, Source.tysOf L, Source.tysOf L', d.toR⟩
+
+/-- Exact stage receipts. Their failure is the producer gap: checked policy,
+canonical unit/context, caller locals, raw spelling, or Source inference.
+These are not restrictions on the consumer's universal loop obligation. -/
+theorem produce_eq_some_iff {r s} : produce r = some s ↔
+    Policy r ∧ ∃ (C : Source.Ctx) (L : List (String × Source.STy))
+      (raw : Source.Syn (.list (.item .body))) (L' : List (String × Source.STy))
+      (d : Source.ItemsD C L raw L'),
+      Total.Decode.context r = some C ∧
+      Total.Decode.locals r.input.before.locals.1 = some L ∧
+      Total.Decode.items .body r.input.raw = some raw ∧
+      Source.ItemsD.infer C L raw = some ⟨L', d⟩ ∧
+      s = ⟨C.env, C.rets, C.inModifier, .body, Source.tysOf L, Source.tysOf L', d.toR⟩ := by
+  unfold produce
+  split
+  · rename_i policy
+    simp only [Option.bind_eq_bind, Option.pure_def, Option.bind_eq_some_iff,
+      Option.some.injEq, policy, true_and]
+    constructor
+    · rintro ⟨C, hC, L, hL, raw, hr, ⟨L', d⟩, hd, rfl⟩
+      exact ⟨C, L, raw, L', d, hC, hL, hr, hd, rfl⟩
+    · rintro ⟨C, L, raw, L', d, hC, hL, hr, hd, rfl⟩
+      exact ⟨C, hC, L, hL, raw, hr, ⟨L', d⟩, hd, rfl⟩
+  · rename_i policy
+    simp only [reduceCtorEq, policy, false_and]
+
+/-- Producer success supplies spelling; spelling is never a producer premise. -/
+theorem produce_spelling {r s} (h : produce r = some s) : Spelling r s := by
+  unfold produce at h
+  split at h
+  · rename_i policy
+    simp only [Option.bind_eq_bind, Option.pure_def, Option.bind_eq_some_iff,
+      Option.some.injEq] at h
+    obtain ⟨C, hC, L, hL, raw, hr, ⟨L', d⟩, _, rfl⟩ := h
+    exact ⟨policy, C, L, raw, L', d, hC, hL, Total.Spells.items_spellsT _ _ _ (by rw [Total.Decode.items_tables1]; exact hr), rfl⟩
+  · cases h
+
+/-- Read exactly the produced items as a block, including empty input. -/
+def Reads (b : Body) (s : Total.SourceProgram) : Prop :=
+  ∃ (Δ : Source.RCtx)
+    (items : Source.RItems b.E b.returns b.modifier b.control b.ctx Δ),
+    b.input.resolved = .block items ∧ s = ⟨_, _, _, _, _, _, items⟩
+
+/-- Preserve every old association; add only actual checked producer output,
+with exact reading, matching placement, alignment and storage typing. -/
+def AssocV4 (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ) : Prop :=
+  UncheckedV2.AssocV3 b u m ∨
+    (b.site = .loop ∧ u.Γ = (request b u).context.ctx ∧
+      u.output.names = (request b u).context.names ∧ Aligned m ∧ StorageTyped b.E u.C ∧
+      ∃ s, produce (request b u) = some s ∧ Spelling (request b u) s ∧ Reads b s)
+
+theorem AssocV4.aligned {b u m} (h : AssocV4 b u m) : Aligned m := by
+  rcases h with old | new
+  · exact old.aligned
+  · exact new.2.2.2.1
+
+theorem AssocV4.storageTyped {b u m} (h : AssocV4 b u m) : StorageTyped b.E u.C := by
+  rcases h with old | new
+  · exact old.storageTyped
+  · exact new.2.2.2.2.1
+
+/-- Canonical checked spelling supplies total local alignment independently
+of the lowerer's execution. -/
+theorem Spelling.aligned {r s} (h : Spelling r s) :
+    ∃ m : ContextMap s.before r.context.ctx, Aligned m := by
+  obtain ⟨policy, C, L, raw, L', d, _, hL, _, rfl⟩ := h
+  obtain ⟨contract, input, callee⟩ := r
+  have none : callee = none := policy.1
+  subst none
+  obtain ⟨ps, hs, hm⟩ := Total.Simulation.locals_primitive _ _ hL
+  have key : ∀ {srcΓ : Source.RCtx} {Γ : Ctx},
+      srcΓ = Source.Agreement.sourceContext ps → Γ = Source.Agreement.modelContext ps →
+      ∃ m : ContextMap srcΓ Γ, Aligned m := by
+    intro srcΓ Γ e e'
+    subst e e'
+    exact ⟨Total.Simulation.primitiveMap ps, aligned_primitiveMap ps⟩
+  exact key hs (hm input.names)
+
+/-- Canonical unit spelling retains the storage type of every model cell. -/
+theorem Spelling.storageTyped {r s} (h : Spelling r s) : StorageTyped s.env r.contract := by
+  obtain ⟨_, C, L, raw, L', d, hC, _, _, rfl⟩ := h
+  simp only [Total.Decode.context, Option.map_eq_some_iff] at hC
+  obtain ⟨un, hu, rfl⟩ := hC
+  have hu' := hu
+  unfold Total.Decode.unit at hu'
+  split at hu'
+  · simp only [Option.map_eq_some_iff] at hu'
+    obtain ⟨parts, hparts, _⟩ := hu'
+    intro x T mem
+    obtain ⟨p, rfl⟩ := Total.Simulation.stateVars_prim _ _ hparts x T mem
+    exact ⟨p, rfl, Total.Decode.unit_cellTy hu
+      (Total.Simulation.lookup_of_mem _ r.contract.vars_nodup x _ mem)⟩
+  · cases hu'
+
+/-- Successful fixed production gives an associated Source body on precisely
+the same input. Actual lowering, elaboration, threading and acceptance remain
+in the conclusion. No Source spelling or inference-completeness oracle is assumed. -/
+theorem associated (b : Body) (u : Emitted) (loop : b.site = .loop)
+    (lowered : Lowered b u) (receipt : Checker.ElaborationReceipt u.output)
+    (threaded : ThreadedV2 b u) (accepted : Accepted u)
+    (s : Total.SourceProgram) (produced : produce (request b u) = some s) :
+    ∃ b' : Body, b'.SameInput b ∧
+      @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m, AssocV4 b' u m := by
+  let b' : Body :=
+    { E := s.env, returns := s.returns, modifier := s.modifier, control := s.control,
+      ctx := s.before, input :=
+        { raw := b.input.raw, resolved := .block s.items, returnSlots := b.input.returnSlots,
+          scope := b.input.scope, before := b.input.before }, site := b.site }
+  have spelled := produce_spelling produced
+  obtain ⟨m, aligned⟩ := spelled.aligned
+  have placed : u.Γ = (request b u).context.ctx := by
+    simpa only [ThreadedV2, loop, request, siteCallee, Total.Request.context,
+      Option.map_none, Option.getD_none] using threaded.2.1
+  have names : u.output.names = (request b u).context.names := by
+    simpa only [ThreadedV2, loop, request, siteCallee, Total.Request.context,
+      Option.map_none, Option.getD_none] using threaded.2.2
+  have transport : ∀ Γ, Γ = (request b u).context.ctx →
+      ∃ m : ContextMap b'.ctx Γ, Aligned m := by
+    intro Γ eq
+    subst Γ
+    exact ⟨m, aligned⟩
+  obtain ⟨m', aligned'⟩ := transport u.Γ placed
+  refine ⟨b', ⟨rfl, rfl, rfl, rfl, rfl⟩, ⟨lowered, receipt, threaded⟩,
+    accepted, m', Or.inr ?_⟩
+  exact ⟨loop, placed, names, aligned', spelled.storageTyped, s, produced, spelled,
+    s.after, s.items, rfl, rfl⟩
+
+end Solidity.Correctness.Lowering.Sim.CheckedOverflowV4
