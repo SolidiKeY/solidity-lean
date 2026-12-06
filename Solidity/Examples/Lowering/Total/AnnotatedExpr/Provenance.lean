@@ -212,16 +212,31 @@ example : namedStep [("#nested", { params := [("x", .prim .uint), ("x", .prim .u
 /-- The selected synthetic zero has its own literal tree, with no original named occurrence. -/
 private def defaultExpr {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
     Expr E Δ (.rational (Source.Q.ofInt 0)) := ⟨.const (Source.Q.ofInt 0), fun _ => ambient⟩
-private def default_placement {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
-    Placement (Tree.fromRaw ambient (.call "f" ((namedSelections ["x"] [] ["x"]).map Prod.snd)))
+private def synthetic_placement {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    Placement (Tree.fromRaw ambient (.num 0))
       (defaultExpr (E := E) (Δ := Δ) ambient) (defaultExpr ambient) where
   path := []
   occurrence := rfl
-  rawPath := [0]
+  rawPath := []
   original := .num 0
   tree := Tree.fromRaw ambient (.num 0)
-  origin := Tree.fromRaw_at_child ambient (i := 0) rfl []
+  origin := rfl
   checked := (Tree.checked_fromRaw ambient (.num 0)).symm
+private def default_placement {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    Placement (Tree.fromRaw ambient (.call "f" ((namedSelections ["x"] [] ["x"]).map Prod.snd)))
+      (defaultExpr (E := E) (Δ := Δ) ambient) (defaultExpr ambient) :=
+  (synthetic_placement ambient).namedDefault (j := 0) (key := "x") rfl rfl
+/-- The selected default retains its whole synthetic tree and actual typed root. -/
+example {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
+    (default_placement (E := E) (Δ := Δ) ambient).rawPath = [0] ∧
+      (default_placement (E := E) (Δ := Δ) ambient).path = [] ∧
+      (default_placement (E := E) (Δ := Δ) ambient).tree = Tree.fromRaw ambient (.num 0) :=
+  ⟨rfl, rfl, rfl⟩
+/-- The actual callback admits a named default when no original value is zipped. -/
+example : namedStep [("f", { params := [("x", .prim .uint)], body := [] })]
+    (.named "f" ["x"] []) = .ok (.call "f" [.num 0]) := rfl
+/-- The default is not an occurrence in the empty original argument list. -/
+example : (Tree.fromRaw true (.named "f" ["x"] [])).at [0] = none := rfl
 example {E : Source.Env} {Δ : Source.RCtx} (ambient : Bool) :
     match (default_placement (E := E) (Δ := Δ) ambient).namedSource
       (j := 0) (key := "x") (suffix := []) rfl rfl with
