@@ -280,4 +280,61 @@ private def selectorHook : DecodeKnot selectorContract := fun i => match i with
   | .ok ((_, _), m) => m.starts.contains ("selector-body", 1) && m.starts.contains ("seed", 3)
   | _ => false
 
+/-- The selected ordinary-call arm needs no equality premise for reference-aware
+argument preparation or its result continuation, even with arbitrary callback outputs. -/
+example (f : String) (args : List RawExpr) (scope : ElabScope) (store : ECtx × Nat)
+    (entry : HoistFunctionValue.Entry C scope f args)
+    (ordinary : (f == callValueName) = false)
+    (untyped : scope.funs.all (·.1 != f) = true → fnTyOf? C store.1 f = none) :
+    knotF C k (.hoist (.call f args)) scope store memo =
+      knotF C (cut k) (.hoist (.call f args)) scope store memo := by
+  apply declared_entry_cut_run rank 1 k f args scope store memo entry ordinary untyped
+  intros; exact Nat.zero_lt_succ 0
+
+private def workScope : ElabScope := { sc with funs := [
+  ("work", {
+    params := [("x", .prim .uint)]
+    rets := [("r", .prim .uint)]
+    widths := [("r", 16)]
+    body := [] })] }
+
+/-- The actual argument callback changes the counter used by the later result
+allocation. The result hook rejects a stale fresh name or unprepared argument. -/
+private def workHook : DecodeKnot C := fun i => match i with
+  | .hoist (.call "probe" []) => do
+    modify fun (Γ, n) => (Γ, n + 11)
+    modifyThe CallMemo fun m => { m with starts := ("argument", 1) :: m.starts }
+    pure ([], .num 4)
+  | .callRet "work" [.num 4] (some (x, .uint)) 16 false false true false => do
+    unless x == .fresh "se" 18 do throw "stale result name"
+    modify fun (Γ, n) => (Γ, n + 3)
+    modifyThe CallMemo fun m => { m with starts := ("result", 1) :: m.starts }
+    pure ([], none, [])
+  | _ => throw "unexpected ordinary callback"
+
+private def workObservation (level : Nat) : Bool :=
+  match knotF C (ElabV2.cut rank level workHook)
+    (.hoist (.call "work" [.call "probe" []])) workScope st memo with
+  | .ok (((_, .name x), (Γ, n)), m) =>
+    x == "se18" && n == 22 && Γ.map (·.1) == ["se18"] &&
+      m.starts == [("result", 1), ("argument", 1), ("seed", 3)]
+  | _ => false
+#guard workObservation 1
+#guard !workObservation 0
+
+private def failedArgument : DecodeKnot C := fun i => match i with
+  | .hoist (.call "probe" []) => throw "argument refused"
+  | _ => throw "unreached suffix invoked"
+
+-- Argument failure precedes both declared-call result handling and lookup refusal.
+#guard match knotF C failedArgument (.hoist (.call "work" [.call "probe" []])) workScope st memo with
+  | .error "argument refused" => true
+  | _ => false
+#guard match run failedArgument (.call "missing" [.call "probe" []]) with
+  | .error "argument refused" => true
+  | _ => false
+#guard match run (ElabV2.cut rank 0 failedArgument) (.call "missing" []) with
+  | .error "missing is not a function declared before this one" => true
+  | _ => false
+
 end Solidity.Examples.ElabTotal.HoistConditional
