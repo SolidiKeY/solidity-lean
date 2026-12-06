@@ -30,6 +30,8 @@
 | `Bridge/SolidityBridge/RoadmapV15/P10/PublishedShifts.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
 | `Bridge/SolidityBridge/RoadmapV15/P10/PublishedShiftsControls.lean` | Bounded v15-evm-agreement checkpoint; typed scope and retained obligations are stated in the module. |
 | `Examples/Goals/BytesEndpoint.lean` | Exact legacy scalar-stage acceptance/refusal classifications, selected assembly provenance and unchanged selected-code fault premises; not full-endpoint acceptance or a normal-completion contract. |
+| `Backend/Passes/Bytes/FullMachine/PackedStorage.lean` | Packed members at the numeric storage instruction boundary Proposal for semantic-owner/consumer review. |
+| `Examples/Backend/BytesFullMachine/PackedStorage.lean` | Kernel controls for packed storage: nonzero offset, both residual regions, neighboring fields, other words and the actual SSTORE/SLOAD stack protocol. |
 | `Examples/Backend/BytesFullMachine/FixedLayout.lean` | Default-local acceptance and intrinsic write at arbitrary frame base; refutes a universal word-bounded fixed `32*b` layout without asserting byte agreement. |
 | `Backend/Passes/Bytes/FullMachine/Intrinsic.lean`, `Backend/Passes/Bytes/FullMachine/SourceIntrinsic.lean` | Intrinsic: Existing intrinsic compiler outcome projections: fault iff source divergence and zero pending skip on success; no byte-entry or byte-execution claim. SourceIntrinsic: H2944 lossless pairing of existing typed source and intrinsic results, with exact equality and unchanged conditional intrinsic compatibility; no byte-entry premise or full agreement claim. |
 | `Examples/Backend/BytesFullMachine/Intrinsic.lean` | Negative intrinsic outcome controls: source divergence cannot have intrinsic success, and success cannot retain a positive pending skip. |
@@ -150,6 +152,8 @@
 | `Examples/Goals/YulAcceptedCompilesWithArtifact.lean` | The pinned `#roadmap_goal` check for `yulAcceptedCompilesWithArtifact` and its `YulArtifact` controls. |
 | `Examples/Goals/ProseRatioRuleSound.lean` | The pinned `#roadmap_goal` check for `proseRatioRuleSound` and its `ProseRatio` controls. |
 | `Goals.lean`, `Tools/Goal.lean`, `Examples/Goals.lean` | Roadmap `@[goal]` definitions, the attribute and `#roadmap`, and pinned output, respectively. |
+| `Goals/Pins/Stable.lean` | Unchanged H503 statement pins outside the import-fingerprint dependency graph. |
+| `Tools/GoalPins/EncodingPlan.lean` | Exact graph transport across membership-equivalent active-name lists. |
 | `Goals/Pins.lean` | Explicit H503 statement digest rows, checked by the reference goal-pin elaborator. |
 | `Examples/Goals/Pins.lean` | Temporary-environment digest sensitivity, wrong-byte refusal and folded-data controls. |
 
