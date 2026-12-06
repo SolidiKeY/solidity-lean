@@ -162,4 +162,42 @@ private def packedObservation (level : Nat) (f : String) (args : List RawExpr) :
   | .error "string.concat takes `string`s" => true
   | _ => false
 
+/-- Constant-zero sites strictly decrease below one along every successful
+statement prefix, regardless of the callback's complete returned store. -/
+private theorem dispatch_statements_one (ss : List RawStmt) (scope : ElabScope)
+    (store : ECtx × Nat) (cache : CallMemo) :
+    CallDispatchConditional.StatementsDecrease C rank 1 k scope ss store cache := by
+  induction ss generalizing store cache with
+  | nil => trivial
+  | cons s ss ih => exact ⟨Nat.zero_lt_succ 0, fun P st' m' _ => ih st' m'⟩
+
+private theorem dispatch_memory_one (h : RawExpr) (ty : String) (args : List RawExpr)
+    (scope : ElabScope) (store : ECtx × Nat) (cache : CallMemo) :
+    CallDispatchConditional.MemoryDecrease C rank 1 k scope h ty args store cache := by
+  intro d st1 m1 _
+  exact ⟨dispatch_statements_one k _ _ _ _, fun P st2 m2 _ => dispatch_statements_one k _ _ _ _⟩
+
+/-- The actual call-value arm, including storage-push and memory returns,
+composes strict decreases without any callback-agreement hypothesis. -/
+example (args : List RawExpr) :
+    run k (.call callValueName args) = run (cut k) (.call callValueName args) := by
+  apply functionValue_entry_cut_run rank 1 k sc st memo args
+    (HoistFunctionValue.Entry.callValue C sc args rfl (Bool.and_false _))
+  · intros; exact Nat.zero_lt_succ 0
+  · intros; exact Nat.zero_lt_succ 0
+  · intros; exact Nat.zero_lt_succ 0
+  · intros; exact dispatch_memory_one k _ _ _ _ _ _
+  · intros; exact Nat.zero_lt_succ 0
+
+/-- A named local function value uses its reached memory or scalar route.
+The entry/type premises preserve production selection and all refusals. -/
+example (f ty : String) (args : List RawExpr) (store : ECtx × Nat)
+    (entry : HoistFunctionValue.Entry C sc f args)
+    (other : (f == callValueName) = false) (typed : fnTyOf? C store.1 f = some ty) :
+    knotF C k (.hoist (.call f args)) sc store memo =
+      knotF C (cut k) (.hoist (.call f args)) sc store memo := by
+  apply namedFunctionValue_entry_cut_run rank 1 k sc store memo f args ty entry other rfl typed
+  · intros; exact dispatch_memory_one k _ _ _ _ _ _
+  · intros; exact Nat.zero_lt_succ 0
+
 end Solidity.Examples.ElabTotal.HoistConditional

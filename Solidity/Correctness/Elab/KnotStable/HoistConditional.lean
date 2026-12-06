@@ -4,6 +4,8 @@ import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
+import Solidity.Correctness.Elab.KnotStable.HoistFunctionValueConditional
+import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional
 
 /-! Conditional cut agreement for Hoist leaves, hashes, byte capture, decoding and non-call entries. -/
 namespace Solidity.ElabAgree.HoistConditional
@@ -486,5 +488,62 @@ theorem packed_entry_reached_cut_run (μ : ElabV2.Call → ElabScope → α) (cu
   obtain ⟨sites, trace⟩ := HoistArgumentTrace.callBodyHoistArgs_trace C k
     ((encodeInputs args).map fun (a : RawExpr) => if a.bytesLit?.isSome then .num 0 else a) sc s m
   exact ⟨sites, trace, fun site hs => argument_lt marks s m hm site ⟨sites, trace, hs⟩⟩
+
+section FunctionValue
+open HoistFunctionValue
+variable (μ : ElabV2.Call → ElabScope → α) (a : α) (k : DecodeKnot C)
+  (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+
+/-- Function-value calls compose reached structural, scalar and memory-dispatch
+strict decreases, including the optional storage-push prelude. -/
+theorem functionValue_entry_cut_run (args : List RawExpr) (entry : Entry C sc callValueName args)
+    (base_lt : ∀ b, args = [.field b "push"] → ∀ site,
+      DecodeReached k (fun K => (callBodyRec C K).hoist b) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) a)
+    (push_lt : ∀ b out st1 memo1 R p, args = [.field b "push"] →
+      (callBodyRec C k).hoist b sc st memo = .ok ((out, st1), memo1) →
+      synth C st1.1.toNCtx out.2 = .ok (.path (.ref (.array (.ref R))) p) →
+      WellFoundedRelation.rel (μ (.stmt (.declStoragePush
+        (rawTyW (placeShape C st1.1 (.index out.2 (.num 0))) (.ref R) "")
+        (toString (Var.fresh "sp" st1.2)) out.2)) sc) a)
+    (redirect_lt : ∀ g rest, args = .name g :: rest → sc.funs.any (·.1 == g) = true →
+      WellFoundedRelation.rel (μ (.hoist (.call g rest)) sc) a)
+    (memory_lt : ∀ h rest st1 memo1 ty ps r ext, args = h :: rest →
+      Reached C (callBodyRec C k).hoist sc st memo h rest st1 memo1 →
+      fnTyOfExpr C st1.1 h = some ty → fnParts? ty = some (ps, [r], ext) → fnMemRet C r = true →
+      CallDispatchConditional.MemoryDecrease C μ a k sc h ty rest st1 memo1)
+    (call_lt : ∀ h rest st1 memo1 ty ps r ext p n, args = h :: rest →
+      Reached C (callBodyRec C k).hoist sc st memo h rest st1 memo1 →
+      fnTyOfExpr C st1.1 h = some ty → fnParts? ty = some (ps, [r], ext) →
+      fnMemRet C r = false → fnCompTy? C r = some (p, n) →
+      WellFoundedRelation.rel (μ (.callRet callValueName (h :: rest)
+        (some (.fresh "se" st1.2, p)) n false false true false) sc) a) :
+    knotF C k (.hoist (.call callValueName args)) sc st memo =
+      knotF C (ElabV2.cut μ a k) (.hoist (.call callValueName args)) sc st memo := by
+  apply HoistFunctionValue.callValue_cut_run C μ a k sc st memo args entry
+    base_lt push_lt redirect_lt _ call_lt
+  intro h rest st1 memo1 ty ps r ext hargs reached typed parts mem
+  exact CallDispatchConditional.memory_cut C μ a k sc h ty rest st1 memo1
+    (memory_lt h rest st1 memo1 ty ps r ext hargs reached typed parts mem)
+
+/-- Named function values use memory-dispatch decreases only after their actual
+function-type and memory-return guards, with the original complete entry state. -/
+theorem namedFunctionValue_entry_cut_run (f : String) (args : List RawExpr) (ty : String)
+    (entry : Entry C sc f args) (not_callValue : (f == callValueName) = false)
+    (undeclared : sc.funs.all (·.1 != f) = true) (typed : fnTyOf? C st.1 f = some ty)
+    (memory_lt : ∀ ps r ext, fnParts? ty = some (ps, [r], ext) → fnMemRet C r = true →
+      CallDispatchConditional.MemoryDecrease C μ a k sc (.name f) ty args st memo)
+    (call_lt : ∀ ps r ext p n, fnParts? ty = some (ps, [r], ext) → fnMemRet C r = false →
+      fnCompTy? C r = some (p, n) →
+      WellFoundedRelation.rel (μ (.callRet f args
+        (some (.fresh "se" st.2, p)) n false false true false) sc) a) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ a k) (.hoist (.call f args)) sc st memo := by
+  apply HoistFunctionValue.named_cut_run C μ a k sc st memo f args ty entry
+    not_callValue undeclared typed _ call_lt
+  intro ps r ext parts mem
+  exact CallDispatchConditional.memory_cut C μ a k sc (.name f) ty args st memo
+    (memory_lt ps r ext parts mem)
+end FunctionValue
 
 end Solidity.ElabAgree.HoistConditional
