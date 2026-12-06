@@ -13,7 +13,10 @@ BASE = "203da071f130006167665108435788785007c44e"
 REPORT = "docs/audits/semantic-fidelity-tools/sf3-machine-semantics.md"
 LEASE = "docs/audits/semantic-fidelity-tools/sf3-machine-semantics/"
 SCOPE = ["Solidity/Evm", "Solidity/Yul",
-         "Solidity/Backend/Passes/Bytes/FullMachine", "docs/solc-alignment.md"]
+         "Solidity/Backend/Passes/Bytes/FullMachine", "docs/solc-alignment.md",
+         "Solidity/Backend/Scalar/Slice.lean", "Solidity/Backend/LabelExec",
+         "Solidity/Backend/Environment", "Solidity/Backend/Failure/Slice.lean",
+         "Solidity/Backend/Creation/Execution.lean", "Solidity/Backend/Jumpdest.lean"]
 SEARCHES = [
     ("sarWord", "Solidity/Evm/Machine.lean"),
     ("def Lmax", "Solidity/Evm/Machine.lean"),
@@ -42,6 +45,7 @@ def main():
     drift = git("diff", "--name-only", BASE, "--", *SCOPE)
     assert not drift, "Frozen semantic inputs changed; repeat review: " + drift
     git("diff", "--check")
+    git("diff", "--check", "origin/master...HEAD")
     text = (ROOT / REPORT).read_text()
     commits = set(re.findall(r"`([0-9a-f]{40})`", text))
     # The solc tag object is an external identity, not a local repository commit.
