@@ -11,6 +11,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Hoist
 import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
+import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
 import Solidity.Correctness.Elab.KnotStable.HoistSliceConditional
 import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 
@@ -1325,5 +1326,63 @@ theorem slice_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α
   · exact sliceDecode_entry_cut_run μ cutoff k _ _ sc st memo below.1 below.2
   · exact sliceCopy_entry_cut_run μ cutoff k _ sc st memo below.1 below.2
   · exact below.elim
+
+
+/-- Byte-prefix decreases use the actually unwrapped operand and the landed
+capture/body/conversion obligations, each guarded by its successful prefix. -/
+structure BytesPrefixBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop where
+  operand : ∀ n a, HoistBytesPrefix.Accepted C f args st.1 n a → ∀ site,
+    DecodeReached k (fun K => (callBodyRec C K).hoist (HoistBytesPrefix.operand a))
+      sc st memo site → WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+  stages : HoistBytesPrefix.StagesBelow C μ cutoff k sc st memo f args
+
+/-- The selected byte-prefix entry preserves every refusal and the complete
+run; callback agreement follows from the actual-site strict inequalities. -/
+theorem bytesPrefix_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (hprefix : f.startsWith "#bytesPrefix" = true)
+    (builtin : sc.funs.all (·.1 != f) = true)
+    (below : BytesPrefixBelow μ cutoff k f args sc st memo) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo :=
+  (HoistBytesPrefix.bytesPrefixHoist_cut_run C μ cutoff k sc st memo f args
+    hprefix builtin below.operand below.stages).symm
+
+/-- The first two generic builtin routes select only their own obligations.
+Shadowed names and later routes are unselected, retaining ordinary dispatch. -/
+def EarlyBuiltinBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  if sc.funs.all (·.1 != f) && f.startsWith "#bytesPrefix" then
+    BytesPrefixBelow μ cutoff k f args sc st memo
+  else if sc.funs.all (·.1 != f) && (f == "erc7201") then
+    ∀ a, args = [a] → a.bytesLit? = none → ∀ site,
+      DecodeReached k (fun K => (callBodyRec C K).hoist (erc7201Synth a))
+        sc st memo site → WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+  else False
+
+/-- Compose bytes-prefix and ERC-7201 in production order, without imposing
+any callback condition belonging to an unselected or shadowed builtin. -/
+theorem earlyBuiltin_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (below : EarlyBuiltinBelow μ cutoff k f args sc st memo) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo := by
+  unfold EarlyBuiltinBelow at below
+  split at below
+  · rename_i selected
+    simp only [Bool.and_eq_true] at selected
+    exact bytesPrefix_entry_cut_run μ cutoff k f args sc st memo selected.2 selected.1 below
+  · split at below
+    · rename_i selected
+      simp only [Bool.and_eq_true] at selected
+      have name : f = "erc7201" := beq_iff_eq.mp selected.2
+      subst f
+      exact (erc7201_entry_cut_run μ cutoff k args sc st memo selected.1 below).symm
+    · exact below.elim
 
 end Solidity.ElabAgree.HoistConditional
