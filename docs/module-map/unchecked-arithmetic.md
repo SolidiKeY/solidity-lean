@@ -261,6 +261,43 @@ correctness.
 | `Correctness/Lowering/Sim/Match/UncheckedV2.lean` | Additive V2 association with explicit unchecked spelling and empty-block normalization; exact H3333 fixture association, total initial matching, frame-total matching, and the `Sim.diagramV3` interface. |
 | `Examples/Lowering/Sim/UncheckedV2.lean` | Checks the exact unchecked fixture, V2 embedding, frame matching and theorem axioms. |
 | `Correctness/Lowering/Sim/Match/UncheckedV2/Arithmetic.lean` | Add/sub/mul assignment simulation in explicit unchecked Source blocks, all integer widths/signs, with actual emitted runF, full mapped locals, globals, FrameRel, forward/stability/backward clauses; arbitrary producer selection and other arithmetic forms remain separate. |
+# Additive lowering diagram V4
+
+Target: `Solidity.Goals.loweringBySimulationV3`, unchanged in
+`Solidity/Goals/LoweringDiagramV3.lean`.
+
+| Module | Interface |
+| --- | --- |
+| `Correctness/Lowering/Sim/Match/DiagramV4.lean` | `Solidity.Correctness.Lowering.Sim.diagramV4`; `Assoc`, `assoc_iff`, `of_assocV3`, `of_checked`, `of_constructor`, `Assoc.captureAligned`, `Assoc.storageTyped`, `loop_iff`, `initial_matching`, `frame_matching`, `checked_associated`, `constructor_associated` in namespace `Solidity.Correctness.Lowering.Sim.DiagramV4` (except `diagramV4`) |
+| `Examples/Lowering/Sim/DiagramV4.lean` | Old, checked-loop and constructor production controls |
+
+The immutable declaration identity is the fully qualified name paired with the
+Git commit containing this module. Consumers must pin that commit when reviewing
+or retargeting. The two imported producer modules are read-only:
+`Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4` and
+`Solidity.Correctness.Lowering.Sim.Match.ConstructorV4` (their public namespaces
+omit `Match`).
+
+Only `Assoc` changes from `diagramV3`. Fuel, value/global relations and the
+transactional `FrameRel` definition remain V3's. The exact constructor witness
+retains `CaptureAligned`, renamed slots, actual production and storage typing.
+There is no global alignment hypothesis. Frames still require `static = false`
+and `checked = true`. `ProductionV2`, `Accepted` and `SameInput` are unchanged.
+
+This interface establishes association and total initial/frame matching, not
+execution simulation or universal coverage. Remaining obligations include both
+forward and backward `SimulatesV2`, universal accepted-input `TotalV2` (including
+all loop/callee/recursive arguments and existing `hk` uses), `CallerBound`, and
+`SessionLift`. Producer success is conditional: the checked producer still needs
+canonical decoding and inference success; constructors need the exact resolver
+binding witness. The parent tasks retain their accepted-input proofs, reviews
+and full validation. `ls3b-coverage-v3` waits on both parents and this diagram.
+
+Owner and coverage-consumer semantic review are required before any consumer is
+retargeted. No consumer is retargeted here; frozen V3 remains unchanged. This
+module does not authorize assuming the registered goal, producer success,
+simulation, or coverage. Historical site evidence not available locally is
+UNVERIFIABLE and does not replace current kernel checks.
 | Module | Responsibility |
 | --- | --- |
 | `Correctness/Lowering/Sim/Match/CheckedOverflowV4.lean` | Fixed producer for actual raw loop items at `some .checking`; typed spelling, exact stage receipts, additive association, alignment and storage typing, preserving real production and caller placement. Structural empty-input primitive-family producer completeness and same-input association derive success without a spelling/success premise. Producer gaps are policy mismatch, canonical context/unit, locals, raw spelling and Source inference failure; universal loop coverage and execution simulation remain consumer obligations. |
