@@ -930,6 +930,83 @@ handoff, signer limitations, exact workflow controls/equivalence and factory
 host rollout/16 GiB enforcement remain unfinished. Parent obligations, budgets
 and predecessor evidence remain preserved.
 
+## Frozen-v2 terminal and UUID discovery coverage
+
+An owned controlling PTY exercised ten terminal-dependent cases on the unchanged
+v2 executable. The retained `run-pty.py` uses `pty.fork()`, sets the child terminal
+to 24 rows by 80 columns, and drains its master descriptor into a private log.
+The normal regression runner is serial `--single-process`, so tests inherit
+terminal descriptors rather than a worker's redirected streams. No test source,
+assertion or interpreter setting was patched to override a skip.
+
+The initial run included `--junit-xml`: exit 0 in 0.700 seconds, ten cases with
+four skips. CPython's normal JUnit path enables output capture in
+`test.libregrtest.single._run_suite`, replacing `sys.stdout` with a buffered
+stream. Thus three builtin input cases and one UTF-8 device-encoding case still
+reported non-terminal streams. The subsequent `run-plain-pty.py` omitted only
+the JUnit option, keeping the complete verbose PTY transcript. It exited 0 in
+1.239 seconds with **all ten cases passing, no skips/failures/errors** across
+five groups. This separate mode does not rewrite the earlier skipped run.
+
+Retrieve the retained supervisor or review an equivalent before reuse. This is
+its inner command, not a standalone resource/PTY setup:
+
+```sh
+./python -E -Wd -m test --single-process -v -u all --timeout=1200 \
+  --tempdir="$TMPDIR" \
+  --match '*PtyTests.test_input_tty*' \
+  --match '*OtherFileTests.testStdin' \
+  --match '*DeviceEncodingTests.test_device_encoding' \
+  --match '*TermsizeTests.test_does_not_crash' \
+  --match '*TermsizeTests.test_stty_match' \
+  --match '*TestGetTerminalSize.test_stty_match' \
+  --match '*UTF8ModeTests.test_device_encoding' \
+  test_builtin test_file test_os test_shutil test_utf8_mode
+```
+
+The command runs from the frozen v2 build directory with command-local
+`TERM=xterm-256color` and a fresh short `TMPDIR`. The supervisor disables core
+dumps, requires 12 GiB available memory/free disk before launch, samples memory
+with at most 0.5-second select waits, and enforces a 1,800-second outer deadline.
+Guard/deadline cleanup signals only its owned process group: SIGINT, then SIGKILL
+after 30 seconds; exceptional supervisor cleanup kills and reaps that group.
+No timeout, interruption or guard stop occurred. These are sampled VM controls,
+not hard 16 GiB host enforcement.
+
+Two additional UUID cases used an owned extraction of
+`net-tools_2.10-1.3_amd64.deb` (245,436 bytes, SHA-256
+`e136d38b98f14c2aa1e8fc1c6d2846de6be665a2abebf227fc31984e34d93139`).
+The native `/usr/bin/apt-get` downloaded the pinned version using the earlier
+owned APT configuration; bytes matched the authenticated index digest before
+`dpkg-deb -x`. No system package installation or interface configuration ran.
+Only the extracted `usr/sbin` was prepended to the test command's PATH:
+
+```sh
+PATH="$extra/overlay/usr/sbin:$PATH" ./python -E -Wd -m test -j1 -v -u all \
+  --timeout=1200 --tempdir="$TMPDIR" --junit-xml="$xml" \
+  --match '*test_ifconfig_getnode' test_uuid
+```
+
+Here `$extra` is the owned `terminal-extra` directory. The normal worker selected
+`TestInternalsWithExtModule.test_ifconfig_getnode` and its without-extension
+counterpart. Both passed without skips/failures/errors, exit 0 in 0.506 seconds.
+Upstream invokes `ifconfig` only to read interface listings; any discovered
+interface details remain private. Its retained `run-uuid.py` uses the same
+12 GiB admission/polling and owned-process cleanup policy. Minimum sampled
+available memory across the three runs was 17,780,011,008 bytes. All selected
+groups completed; there is no interrupted or unexecuted selected remainder.
+
+The v1/v2 hashes, 4,577 source files and thirteen v2 extension hashes remained
+unchanged. PTY descriptors/children were closed/reaped, empty owned temporary
+paths removed, and no owned interpreter remained running. Retain the package,
+extracted tool and evidence until review; rollback removes only `terminal-extra`
+after checking ownership/live processes. Command-local PATH/TERM require no
+system rollback. Prior full-suite/timezone failures, all other skipped or
+optional/debug/platform coverage, successful complete suite, original tested
+handoff, signer limitations, exact workflow controls/equivalence and factory
+host rollout/16 GiB enforcement remain open. Parent budgets, acceptance
+obligations and predecessor evidence are preserved.
+
 ## Exact local resolution and actual-patch negative control
 
 `altinstall` supplies `python3.12`. For this diagnostic only, a private alias
