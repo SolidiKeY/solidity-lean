@@ -1014,4 +1014,35 @@ example (T : Decode.Tables) (m : Mode) (G : Source.Glob callCtx.env) (F : Source
     (tupleChosen T (Mode.node false (fun _ => m))).eval G F 4 = Source.EM.halt .timeout := by
   rw [tupleChosen_eq, Expr.eval_tuple]
   rfl
+private def notEntry : CallSpelling := ⟨"#not", fun _ => some (.unaryPrefix .not (.lit (.bool true)))⟩
+private def notChosen (T : Decode.Tables) (checked : Bool) (m : Mode) : Expr callCtx.env callCtx.tys .bool :=
+  ((Registered.inferSyntax T [notEntry] callCtx "#not" rawArgs 2 true).get (by rfl)).2.val.annotate
+    (Mode.node checked (fun _ => m))
+private theorem notChosen_eq (T : Decode.Tables) (checked : Bool) (m : Mode) :
+    notChosen T checked m = Expr.unary .not checked ⟨.bool true, m⟩ := rfl
+/-- The actual chosen unary derivation retains the operand's full independent annotation. -/
+example (T : Decode.Tables) (checked : Bool) (m : Mode) :
+    (notChosen T checked m).at [0] = some ⟨.bool, ⟨.bool true, m⟩⟩ := by
+  rw [notChosen_eq]
+  exact Expr.unary_child _ _ _
+example (T : Decode.Tables) (checked : Bool) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr)
+    (p : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (notChosen T checked m).eval G F 2 p known = pure (.val (.bool false)) := by
+  rw [notChosen_eq, Expr.eval_unary]
+  cases known <;> rfl
+example (T : Decode.Tables) (checked : Bool) (m : Mode) (G : Source.Glob callCtx.env) (F : Source.Fr) :
+    (notChosen T checked m).eval G F 1 = Source.EM.halt .timeout := by
+  rw [notChosen_eq, Expr.eval_unary]
+  rfl
+/-- Intrinsic arithmetic negation uses parent mode while the real conversion child stays checked. -/
+example {E Γ} (G : Source.Glob E) (F : Source.Fr) :
+    (Expr.unary .neg false (⟨byte false, fun _ => true⟩ : Expr E Γ (.int Source.IntTy.u8))).eval G F 3 =
+      pure (.val (Source.intWrap Source.IntTy.u8 255)) := by
+  rw [Expr.eval_unary]
+  rfl
+example {E Γ} (G : Source.Glob E) (F : Source.Fr) :
+    (Expr.unary .neg true (⟨byte false, fun _ => true⟩ : Expr E Γ (.int Source.IntTy.u8))).eval G F 3 =
+      Source.EM.lift (Source.panic .arithmetic) := by
+  rw [Expr.eval_unary]
+  rfl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

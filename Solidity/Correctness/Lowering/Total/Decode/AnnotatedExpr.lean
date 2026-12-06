@@ -1083,4 +1083,16 @@ theorem Expr.eval_tuple {Γ τs} (G : Glob E) (F : Fr) (n : Nat) (checked : Bool
     (Expr.tuple checked args).eval G F (n + 1) p known =
       withLibraryCalldata known (.tuple τs) (do
         pure (.tuple (← args.eval G {F with checked := checked} n p known false))) := rfl
+/-- Unary operators select their own checkedness without changing the operand annotation. -/
+def Expr.unary {Γ τ} (op : Source.PrefixOp) (checked : Bool) (a : Expr E Γ τ) : Expr E Γ τ :=
+  ⟨.unary op a.term, Mode.node checked (fun _ => a.mode)⟩
+theorem Expr.unary_child {Γ τ} (op : Source.PrefixOp) (checked : Bool) (a : Expr E Γ τ) :
+    (Expr.unary op checked a).at [0] = some ⟨τ, a⟩ := rfl
+/-- The actual unary value operation follows operand evaluation and extraction at predecessor fuel. -/
+theorem Expr.eval_unary {Γ τ} (G : Glob E) (F : Fr) (n : Nat) (op : Source.PrefixOp)
+    (checked : Bool) (a : Expr E Γ τ) (p : FailureExecution.RuntimePlan) (known : Bool) :
+    (Expr.unary op checked a).eval G F (n + 1) p known = withLibraryCalldata known τ (do
+      let x ← getV (← a.eval G F n p known)
+      pure (.val (← lift (unaryVal checked op x)))) := by
+  simp only [Expr.unary, Expr.eval, Expr.erase, evalE, Mode.node_root, Mode.child_node, evalE_checked]
 end Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
