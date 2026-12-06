@@ -1,5 +1,6 @@
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
 import Solidity.Goals.LoweringDiagramV3
+import Solidity.Correctness.Lowering.Sim.Coverage.BooleanStmtInference
 
 /-! Checked-overflow spelling at actual loop production sites.
 The producer reads the original request, including its scope. It admits only
@@ -232,6 +233,69 @@ nor Source spelling is a premise; all actual production receipts are retained.
 This component does not assert universal empty-input or loop coverage. -/
 theorem EmptyPrimitiveInput.associated {b : Body} {u : Emitted}
     (loop : b.site = .loop) (h : EmptyPrimitiveInput (request b u))
+    (production : @ProductionV2 productionNames b u) (accepted : Accepted u) :
+    ∃ b' : Body, b'.SameInput b ∧
+      @ProductionV2 productionNames b' u ∧ Accepted u ∧
+      ∃ m, AssocV4 b' u m := by
+  obtain ⟨s, produced⟩ := h.produced
+  exact CheckedOverflowV4.associated b u loop production.1 production.2.1
+    production.2.2 accepted s produced
+
+/-- The existing Boolean sequence grammar under explicit checked policy.
+Only structural fields and first-binding lookup are premises; spelling,
+inference and producer success are conclusions. This is a component family,
+not an exclusion from the original accepted-input obligation. -/
+def BooleanSequenceInput (r : Total.Request) : Prop :=
+  Policy r ∧ r.contract.transientRoots = [] ∧ r.contract.funs = [] ∧
+  r.contract.enums = [] ∧ r.contract.ctor = none ∧
+  r.contract.widths = [] ∧ r.contract.inits = [] ∧
+  (∃ ps : List (Name × PrimTy),
+    r.contract.vars = ps.map (fun (x, p) => (x, .prim p))) ∧
+  ∃ (ps : List (String × PrimTy)) (names : List String),
+    r.input.before.locals.1 = ps.map (fun (x, p) => (x, .val p 256 [])) ∧
+    Coverage.BooleanDomain.Stmts names false r.input.raw ∧
+    ∀ x ∈ names, (ps.find? (fun q => q.1 == x)).map Prod.snd = some .bool
+
+/-- Every prior empty primitive input belongs to the sequence family. -/
+theorem EmptyPrimitiveInput.booleanSequence {r} (h : EmptyPrimitiveInput r) :
+    BooleanSequenceInput r := by
+  obtain ⟨policy, raw, transient, funs, enums, ctor, widths, inits, state,
+    ⟨ps, locals⟩⟩ := h
+  refine ⟨policy, transient, funs, enums, ctor, widths, inits, state,
+    ps, [], locals, ?_, ?_⟩
+  · rw [raw]
+    exact .nil
+  · simp
+
+/-- Existing Boolean inference proves actual fixed-producer success for finite
+sequences of arbitrary length and nesting, without altering the request. -/
+theorem BooleanSequenceInput.produced {r} (h : BooleanSequenceInput r) :
+    ∃ s, produce r = some s := by
+  obtain ⟨policy, transient, funs, enums, ctor, widths, inits,
+    ⟨state, vars⟩, ps, names, locals, grammar, first⟩ := h
+  obtain ⟨parts, hparts⟩ := primitive_state_decoded state
+  have context : ∃ C, Total.Decode.context r = some C := by
+    simp only [Total.Decode.context, Total.Decode.unit, transient, funs, enums,
+      ctor, widths, inits, List.isEmpty_nil, Bool.true_and, Option.isNone_none,
+      ite_true, vars, hparts]
+    exact ⟨_, rfl⟩
+  obtain ⟨C, hC⟩ := context
+  let L := ps.map (fun (x, p) => (x, Source.Agreement.sourceTy p))
+  obtain ⟨rawSource, spelled, inferred, _⟩ :=
+    Coverage.BooleanDomain.Stmts.inferred_at (C := C) (L := L)
+      (Coverage.BooleanDomain.primitive_bound_names rfl first) grammar
+  obtain ⟨d, hd⟩ := inferred (rawSource.nodes.length + 1) (by omega)
+  refine ⟨_, produce_eq_some_iff.mpr ⟨policy, C, L, rawSource, L, d,
+    hC, ?_, Total.Spells.Items.decode spelled, ?_, rfl⟩⟩
+  · rw [locals]
+    exact primitive_locals_decoded ps
+  · exact hd
+
+/-- Bind the sequence producer to actual accepted loop production, preserving
+all original receipts and input fields. This does not claim that every grammar
+member produces an accepted target or establish execution simulation. -/
+theorem BooleanSequenceInput.associated {b : Body} {u : Emitted}
+    (loop : b.site = .loop) (h : BooleanSequenceInput (request b u))
     (production : @ProductionV2 productionNames b u) (accepted : Accepted u) :
     ∃ b' : Body, b'.SameInput b ∧
       @ProductionV2 productionNames b' u ∧ Accepted u ∧
