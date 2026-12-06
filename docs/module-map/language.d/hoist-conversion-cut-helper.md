@@ -1,0 +1,2 @@
+| `Correctness/Elab/KnotStable/HoistConversionConditional.lean` | Conditional cut agreement for the one-argument conversion arms of `hoistWith`: `address(a)` (`addressCapture`), an enum conversion (`enumCapture`) and an integer cast (`castCapture`). |
+| `Examples/ElabTotal/HoistConversionConditional.lean` | Controls for the conversion arms of `hoistWith`: an address conversion, an enum conversion, an integer cast, arity refusals that reach no callback, the production branch priority, and the failure when the decrease is omitted. |
