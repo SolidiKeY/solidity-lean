@@ -1,6 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
 import Solidity.Syntax.Elab.CallMeasure
 import Solidity.Correctness.Elab.HoistWriteCongruence
+import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
 
 /-! The nonrecursive part of the production Hoist dispatch. This checkpoint
  does not discharge the universal Hoist premise of `stableOfArms`: recursive
@@ -111,6 +112,35 @@ theorem opAssign_refusal_dispatch {C : Contract} [FreshNames]
         (ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist (.opAssign op l r)) sc) (knotWith μ C)))
         (ElabAgree.callBodyRec C (knotWith μ C)) sc op l r
         (fun pure_target => by simp only [selected, Bool.true_eq_false] at pure_target) st memo
+    | _ => simp only [folded_to] at selected
+
+/-- A unary arm with an actual folded numeric operand uses the closed
+structural numeric producer. This includes negative constants produced by
+folding a different source constructor, without a recursive cut obligation. -/
+theorem numericUnary_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.unop _ (.num _)) => True
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | unop op a =>
+      cases a with
+      | num n =>
+        funext st memo
+        change hoistWith C
+          (ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C))) e sc st memo =
+          hoistWith C (ElabAgree.callBodyRec C (knotWith μ C)) e sc st memo
+        exact ElabAgree.hoistWith_unop_agree C _ _ sc e (.num n) op folded_to
+          (by rw [ElabAgree.Arithmetic.closed_num_eq, ElabAgree.Arithmetic.closed_num_eq]
+              exact ElabAgree.agree_refl _ _) st memo
+      | _ => simp only [folded_to] at selected
     | _ => simp only [folded_to] at selected
 
 end Solidity.ElabKnotLaws.Hoist
