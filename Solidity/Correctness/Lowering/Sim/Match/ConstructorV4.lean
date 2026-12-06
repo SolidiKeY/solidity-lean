@@ -3,35 +3,28 @@ import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding.Resolved
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV2
 import Solidity.Goals.LoweringDiagramV3
-
 /-!
-Constructor binding uses the constructor resolver on the assembled original
-contract, never the ordinary-function extractor. Success is a producer domain,
-not a restriction of the consumer's universal `Site.callee` obligation.
+Constructor binding uses the real constructor resolver. Producer success does
+not restrict the consumer's universal `Site.callee` obligation.
 -/
 namespace Solidity.Correctness.Lowering.Sim.ConstructorV4
-
 open Solidity.Goals.Shrink.Lowering
 open Solidity.Lowering.V07 (ContextMap)
 open Total.Version
 open Total.Decode
-
 structure Site where
   tables : Total.Decode.Tables
   registry : Total.CallSpellExt.Registry
   settings : Source.Settings
   scope : String
-
-/-- Assemble the actual site declaration, ambient state declarations and function table,
-then select the constructor through Source's real contract resolver. Site.d is
-independent of C.ctor; no constructor-table membership is required. -/
+/-- Resolve the explicit site constructor with ambient state/functions;
+Site.d is independent of C.ctor membership. -/
 def produce (site : Site) (C : Solidity.Contract) (d : FunDecl) : Option CalleeBinding.Output := do
   let parts ← Constructor.declarationParts site.tables site.registry { C with ctor := some d }
   let unit ← Total.Decode.Callee.withFunctions site.tables site.registry site.scope parts C.funs
   let res := Source.resolveUnit site.settings unit
   let declaration ← res.env.ctorDecl site.scope
   CalleeBinding.fromResolution res declaration
-
 private theorem elaborate_ctor {res : Source.Resolution} {source : Source.Elaborated}
     {scope : String} {d : Source.Decl} {body : Source.RBody source.res.env}
     (h : Source.elaborate res = some source)
@@ -45,7 +38,6 @@ private theorem elaborate_ctor {res : Source.Resolution} {source : Source.Elabor
     rw [hd]
     exact hb
   · cases h
-
 /-- Every success retains its actual unit, resolver answer and body binding. -/
 theorem produce_bound {site : Site} {C : Solidity.Contract} {d : FunDecl} {s : CalleeBinding.Output}
     (h : produce site C d = some s) :
@@ -68,9 +60,7 @@ theorem produce_bound {site : Site} {C : Solidity.Contract} {d : FunDecl} {s : C
   · rw [hr]
     exact List.mem_of_find?_eq_some hd
   · exact elaborate_ctor helab (by rw [hr]; exact hd) hbody
-
-/-- Successful production identifies the *model constructor* and its complete
-header/body translation, with all parameter slots in declaration order. -/
+/-- Retain the model constructor's full header/body and ordered parameter slots. -/
 theorem produce_constructor {site : Site} {C : Solidity.Contract} {s : CalleeBinding.Output}
     {d : FunDecl} (h : produce site C d = some s) :
     ∃ node source pay ps ms body,
@@ -103,17 +93,13 @@ theorem produce_constructor {site : Site} {C : Solidity.Contract} {s : CalleeBin
   subst frame
   exact ⟨node, source, pay, ps, ms, body, hn, same, hs, hpay, hrets, hps, hms,
     hb, hnode, hnms, hrn, hslots, hrs, hfb, hv, hm⟩
-
-/-- Header slots may be embedded in the full callee frame. Target-only
-captures are retained, with no restriction on their number or types. -/
+/-- Embed header slots while retaining every typed target-only capture. -/
 def CaptureAligned {srcΓ : Source.RCtx} {Γ : Ctx} (m : ContextMap srcΓ Γ) : Prop :=
   ∃ (Δ : Ctx) (base : ContextMap srcΓ Δ) (thin : Thin Δ Γ),
     Aligned base ∧ m = base.wk thin
-
 theorem captureAligned_of_aligned {srcΓ : Source.RCtx} {Γ : Ctx}
     {m : ContextMap srcΓ Γ} (h : Aligned m) : CaptureAligned m :=
   ⟨Γ, m, .refl, h, (ContextMap.wk_identity m).symm⟩
-
 private def defaultLocal (C : Solidity.Contract) (H : HTy) : (t : LTy) → t.TDenote C H
   | .val p => PrimTy.dflt p
   | .alias _ => none
@@ -124,7 +110,6 @@ private def defaultLocal (C : Solidity.Contract) (H : HTy) : (t : LTy) → t.TDe
 private def defaultEnv (C : Solidity.Contract) (H : HTy) : (Γ : Ctx) → TEnv C H Γ
   | [] => ()
   | t :: Γ => (defaultLocal C H t, defaultEnv C H Γ)
-
 /-- Captures do not obstruct total initial matching of every Source state. -/
 theorem CaptureAligned.locals {srcΓ : Source.RCtx} {Γ : Ctx} {m : ContextMap srcΓ Γ}
     (a : CaptureAligned m) (D : Source.Layout) (C : Solidity.Contract) (H : HTy)
@@ -138,10 +123,17 @@ theorem CaptureAligned.locals {srcΓ : Source.RCtx} {Γ : Ctx} {m : ContextMap s
     (TEnv.get ((base.slot i).2.wk thin) (TEnv.put thin env _))
   rw [TEnv.get_put]
   exact related i
-
-/-- A constructor witness retains the actual production receipt, full caller
-input, renaming (including captures), typed state and caller placement.
-No bound on parameter count or capture count occurs here. -/
+/-- Each Source frame slot is read at the first target local selected by the
+actual production renaming, including its type and position. -/
+def RenamedSlots {srcΓ : Source.RCtx} {Γ : Ctx} (m : ContextMap srcΓ Γ)
+    (c : Total.CalleeRequest) (f : Source.Frame) : Prop :=
+  ∀ {τ} (i : Source.Idx srcΓ τ), ∃ x,
+    f.locals[i.toNat]? = some (x, τ) ∧
+    (@NCtx.idx productionNames (@ECtx.toNCtx productionNames c.locals)
+      (@Var.ofName productionNames ((Semantics.lookupBy x c.names).getD x))
+      (m.slot i).1).map Idx.toNat = .ok (m.slot i).2.toNat
+/-- Retain actual production, caller placement, typed state and renamed slots,
+with no bound on parameter or capture count. -/
 structure Witness (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ) where
   site : Site
   callee : Total.CalleeRequest
@@ -152,14 +144,12 @@ structure Witness (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ) where
   receipt : @ProductionV2 productionNames b u
   reads : Reads b (AssociationV2.program binding)
   aligned : CaptureAligned m
+  slots : RenamedSlots m callee binding.frame
   typed : StorageTyped b.E u.C
-
 /-- Additive association: the existing branch is retained verbatim. -/
 def AssocV4 (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ) : Prop :=
   UncheckedV2.AssocV3 b u m ∨ Nonempty (Witness b u m)
-
-/-- The witness's exact lowering receipt is at the constructor endpoint;
-there is no independently supplied successful ordinary run. -/
+/-- The actual lowering receipt is at the constructor endpoint. -/
 theorem Witness.lowered {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
     (w : Witness b u m) :
     b.input.raw = w.callee.declaration.body ∧
@@ -178,7 +168,6 @@ theorem Witness.lowered {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
   have h := (CalleeBinding.success_callee w.selected).mp success
   rw [w.constructor] at h
   exact h
-
 /-- The actual elaborator scope at either callee endpoint is checked. -/
 theorem Witness.checked {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
     (w : Witness b u m) : u.output.elabScope.unchecked = false := by
@@ -189,9 +178,7 @@ theorem Witness.checked {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
     cases selected
   · rw [thread.2.2]; rfl
   · rw [thread.2.2]; rfl
-
-/-- The receipt keeps the complete callee frame (not merely the parameter count)
-and the production name supply's placement in the caller. -/
+/-- Retain the complete callee frame and production name placement. -/
 theorem Witness.placement {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
     (w : Witness b u m) :
     u.Γ = (@ECtx.toNCtx productionNames w.callee.locals).ctx ∧
@@ -206,11 +193,9 @@ theorem Witness.placement {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
     simpa only [hs] using placement
   · rw [← selected]
     simpa only [hs] using placement
-
 /-- The extension preserves the old association without altering a frozen definition. -/
 theorem of_assocV3 {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
     (h : UncheckedV2.AssocV3 b u m) : AssocV4 b u m := Or.inl h
-
 /-- Constructor witnesses do not fabricate loop coverage. -/
 theorem loop_iff {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
     (hl : b.site = .loop) : AssocV4 b u m ↔ UncheckedV2.AssocV3 b u m := by
@@ -223,9 +208,7 @@ theorem loop_iff {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
       simp only [hl, siteCallee] at h
       cases h
   · exact of_assocV3
-
-/-- All Source states and transactional frames have matching typed model states;
-no extra premise on the initial Source state is introduced. -/
+/-- Every Source state/frame has a typed match, without an extra state premise. -/
 theorem frame_matching {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
     (h : AssocV4 b u m) (G : Source.Glob b.E) (F : Source.Fr)
     (static : F.static = false) (checked : F.checked = true) (src : Source.EMState b.E b.ctx) :
@@ -246,5 +229,4 @@ theorem frame_matching {b : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
     globRel_frame typed src.2 env G F static checked
   cases same
   exact ⟨_, related, glob, frame⟩
-
 end Solidity.Correctness.Lowering.Sim.ConstructorV4

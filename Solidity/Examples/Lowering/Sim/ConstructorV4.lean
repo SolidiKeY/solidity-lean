@@ -1,10 +1,7 @@
 import Solidity.Correctness.Lowering.Sim.Match.ConstructorV4
-
-/-! H7536's genuine constructor fixture (579bd4adf3ad), with its empty
-ambient constructor/function tables, plus actual constructor-binding controls.
-Kernel proofs and executable producer checks are distinguished below. -/
+/-! H7536's genuine constructor fixture (579bd4adf3ad) with empty ambient
+tables. Kernel proofs and executable producer checks are distinguished below. -/
 namespace Solidity.Examples.Lowering.Sim.ConstructorV4
-
 open Solidity.Correctness.Lowering
 open Solidity.Correctness.Lowering.Sim
 open Solidity.Correctness.Lowering.Sim.ConstructorV4
@@ -12,7 +9,6 @@ open Solidity.Goals.Shrink.Lowering
 open Solidity.Lowering.V07 (ContextMap)
 open Solidity.Correctness.Lowering.Total.Version
 open Solidity.Correctness.Lowering.Total.Decode
-
 -- These three definitions preserve the H7536 production input verbatim.
 def constructorDeclaration : FunDecl :=
   { sourceDecl := some { callable := .constructor }, params := [], body := [] }
@@ -28,7 +24,6 @@ def constructorEmitted : Emitted where
       elabScope := calleeScope { funs := [] } [] false 0 0,
       beforeElab := ⟨([], 0), {}⟩, afterElab := ⟨([], 0), {}⟩,
       elaborated := [], names := [], program := ⟨[], .nil⟩ }
-
 /-- Genuine constructor production; no decoding or binding premise is assumed. -/
 theorem constructor_production : @ProductionV2 productionNames constructorBody constructorEmitted := by
   letI : FreshNames := productionNames
@@ -56,8 +51,7 @@ theorem constructor_production : @ProductionV2 productionNames constructorBody c
 theorem constructor_accepted : Accepted constructorEmitted := .nil
 example : constructorEmitted.C.ctor = none ∧ constructorEmitted.C.funs = [] := ⟨rfl, rfl⟩
 
-/-- The frozen diagram's rejection is retained as a regression, not used to
-construct the new binding or prove new coverage by contradiction. -/
+/-- Frozen-diagram rejection is a regression, never the new binding's proof. -/
 theorem constructor_unassociated (b : Body) (u : Emitted)
     (d : FunDecl) (ρ : List (String × String)) (selfFrame : Bool)
     (Γf : ECtx) (funs : List (Name × FunDecl)) (k₀ : Nat)
@@ -147,8 +141,7 @@ private theorem elaborates : Source.elaborates env = true := by
     true && ((Source.elabBaseArgs env "C").isSome && true)) = true
   rw [body_some, bases]; rfl
 
-/-- Kernel witness: the real constructor resolver and binding producer succeed
-on the exact H7536 model declaration, despite C.ctor = none. -/
+/-- The real constructor producer binds H7536 despite C.ctor = none. -/
 theorem binding_exists : ∃ s, produce bindingSite constructorEmitted.C constructorDeclaration = some s := by
   unfold produce
   rw [show Constructor.declarationParts bindingSite.tables bindingSite.registry
@@ -196,12 +189,11 @@ theorem associated : ∃ b, b.SameInput constructorBody ∧
   refine ⟨bindingSite, ⟨constructorDeclaration, [], true, false, [], [], 0⟩,
     ⟨source, declaration, f, ⟨ps, rs, inModifier, [], after, items, mods⟩⟩,
     rfl, rfl, hs, ?_, ⟨after, items, rfl, rfl⟩,
-    captureAligned_of_aligned Aligned.nil, ?_⟩
+    captureAligned_of_aligned Aligned.nil, (by intro τ i; cases i), ?_⟩
   · exact constructor_production
   · intro x T mem; cases mem
 
--- Executable controls: nonempty parameters and original body spelling are
--- exercised through the complete producer, not an ordinary binding extractor.
+-- Executable controls use the full constructor producer, retaining parameters/body.
 def parameterConstructor : FunDecl :=
   { sourceDecl := some { callable := .constructor },
     params := [("seed", .prim .uint), ("enabled", .prim .bool)],
@@ -210,12 +202,38 @@ def parameterContract : Solidity.Contract := { vars := [("x", .prim .uint)] }
 #guard (produce bindingSite parameterContract parameterConstructor).isSome
 #guard (produce bindingSite constructorEmitted.C constructorDeclaration).isSome
 
-/-- Two target-only captures remain in the full context; the source header is
-empty. This uses the same thinning API as nonempty parameter maps. -/
+/-- Retain two differently typed captures with the existing thinning API. -/
 example : CaptureAligned
     ((ContextMap.empty).wk (Thin.drop (t := .val .bool) (Thin.drop (t := .kint) Thin.refl))) :=
   ⟨[], ContextMap.empty, _, Aligned.nil, rfl⟩
 
+-- Executable real producer check, followed by kernel slot-selection controls.
+private def slotConstructor : FunDecl :=
+  { sourceDecl := some { callable := .constructor }, params := [("seed", .prim .bool)], body := [] }
+private def slotFrame : Source.Frame := ⟨[some "seed"], [.bool], [], [], .nil, false, false⟩
+private def slotCallee : Total.CalleeRequest :=
+  ⟨slotConstructor, [("seed", "actual")], true, false,
+    [("capture", .val .bool), ("actual", .val .bool)], [], 0⟩
+private def parameterMap := ContextMap.empty.cons .bool (.val .bool)
+private def actualMap := parameterMap.wk (Thin.drop (t := .val .bool) Thin.refl)
+private def captureMap := parameterMap.wk (Thin.keep (Thin.drop (t := .val .bool) Thin.refl))
+#guard ((produce bindingSite { vars := [] } slotConstructor).map (fun s => s.frame.locals)) ==
+  some slotFrame.locals
+theorem parameter_slot_binding : CaptureAligned actualMap ∧ RenamedSlots actualMap slotCallee slotFrame := by
+  refine ⟨⟨_, parameterMap, _, .cons _ _ .nil (liftable_prim .bool), rfl⟩, ?_⟩
+  intro τ i
+  cases i with
+  | here => exact ⟨"seed", rfl, rfl⟩
+  | there i => cases i
+theorem capture_slot_rejected : ¬ RenamedSlots captureMap slotCallee slotFrame := by
+  intro h
+  obtain ⟨x, hx, bad⟩ := h (Source.Idx.here (Γ := []))
+  have name : x = "seed" := (Prod.mk.inj (Option.some.inj hx)).1.symm
+  subst x
+  cases bad
+
+#print axioms parameter_slot_binding
+#print axioms capture_slot_rejected
 #print axioms produce_bound
 #print axioms Witness.lowered
 #print axioms Witness.checked
