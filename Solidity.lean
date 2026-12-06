@@ -2400,6 +2400,7 @@ import Solidity.Correctness.Lowering.Total.Coverage
 import Solidity.Correctness.Lowering.Total.Coverage.Checks
 import Solidity.Correctness.Lowering.Total.Decode
 import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr
+import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr.ExternalCall
 import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr.IndexedAccess
 import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr.Projections
 import Solidity.Correctness.Lowering.Total.Decode.BytesLiteral
@@ -2413,6 +2414,7 @@ import Solidity.Correctness.Lowering.Total.Decode.Callee.Units
 import Solidity.Correctness.Lowering.Total.Decode.Calls
 import Solidity.Correctness.Lowering.Total.Decode.CaptureComponents.Function
 import Solidity.Correctness.Lowering.Total.Decode.Casts
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Checkedness
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive

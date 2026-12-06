@@ -8,6 +8,8 @@ import Solidity.Correctness.Elab.KnotStable.HoistFunctionValueConditional
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional
 import Solidity.Correctness.Elab.KnotStable.HoistERC7201Conditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
+import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
+import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Hoist
 
 /-! Conditional cut agreement for Hoist leaves, hashes, byte capture, decoding and non-call entries. -/
 namespace Solidity.ElabAgree.HoistConditional
@@ -786,5 +788,151 @@ theorem selector_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff :
   · apply HoistEncodeConditional.EncodingM.standard_cut_run
     all_goals exact encoding_lt P sel rest marks s m returned _
   · intros; rfl
+
+open HoistFunctionValue in
+/-- The selected ordinary-call arm agrees at the complete initial state when
+only its reached argument and result callbacks strictly decrease. -/
+theorem declared_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (entry : Entry C sc f args) (ordinary : (f == callValueName) = false)
+    (untyped : sc.funs.all (·.1 != f) = true → fnTyOf? C st.1 f = none)
+    (ordinary_sites_lt : ∀ site,
+      DecodeReached k (fun K => HoistCallResult.declaredCall C K f args) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) cutoff) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo := by
+  have arguments := StmtTraceExistence.hoistCallArgs_trace C k f args sc st memo
+  obtain ⟨sites, traced⟩ := HoistCallResult.declaredCall_trace C k f args sc st memo ordinary arguments
+  have tail := traced.cut_run μ cutoff (fun site member => ordinary_sites_lt site ⟨sites, traced, member⟩)
+  change RunEq sc st memo (hoistWith C (callBodyRec C k) (.call f args))
+    (hoistWith C (callBodyRec C (ElabV2.cut μ cutoff k)) (.call f args))
+  unfold hoistWith
+  extract_lets
+  refine RunEq.fold_bind rfl ?_
+  revert entry
+  split
+  all_goals try (rename_i heq; injection heq; done)
+  all_goals try
+    (rename_i heq; injection heq with hf ha; subst f args
+     exact fun entry => (entry.generic (by first
+       | exact .bytesIndex _ _ _ rfl | exact .sliceIndex _ _ _ _ rfl
+       | exact .sliceAt _ _ rfl | exact .sliceLength _ rfl
+       | exact .sliceDecode _ _ rfl | exact .sliceCopy _ rfl
+       | exact .array _ rfl)).elim)
+  all_goals try exact fun _ => rfl
+  rename_i g as _ _ _ _ _ _ _ heq
+  injection heq with hf ha
+  subst f args
+  intro entry
+  have hb := entry.builtins
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at hb
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hb
+  have hcast : (castTy? g).isSome = false := congrArg Option.isSome entry.cast
+  iterate 14
+    try extract_lets -underBinder
+    try with_reducible_and_instances apply RunEq.pure_bind
+    try (with_reducible_and_instances apply RunEq.read_bind; extract_lets -underBinder)
+    first
+    | with_reducible refine RunEq.cond_false (by first
+        | exact h1 | exact h2 | exact h3 | exact h4 | exact h5 | exact h6 | exact h7
+        | exact entry.struct | exact hcast | exact ordinary) ?_
+    | simp -zeta only [entry.bytes, entry.enums]
+    | skip
+    try dsimp +zetaDelta -zeta only
+  apply RunEq.cond
+  · intro hfuns
+    with_reducible_and_instances apply RunEq.ctx_bind
+    simp -zeta only [untyped hfuns]
+    exact tail
+  · intro _
+    exact tail
+
+/-- The actual callbacks of the indirect function-value arm, including its
+optional storage-push prelude and named-function redirect. -/
+structure CallValueBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop where
+  base : ∀ b, args = [.field b "push"] → ∀ site,
+    DecodeReached k (fun K => (callBodyRec C K).hoist b) sc st memo site →
+    WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+  push : ∀ b out s m R p, args = [.field b "push"] →
+    (callBodyRec C k).hoist b sc st memo = .ok ((out, s), m) →
+    synth C s.1.toNCtx out.2 = .ok (.path (.ref (.array (.ref R))) p) →
+    WellFoundedRelation.rel (μ (.stmt (.declStoragePush
+      (rawTyW (placeShape C s.1 (.index out.2 (.num 0))) (.ref R) "")
+      (toString (Var.fresh "sp" s.2)) out.2)) sc) cutoff
+  redirect : ∀ g rest, args = .name g :: rest → sc.funs.any (·.1 == g) = true →
+    WellFoundedRelation.rel (μ (.hoist (.call g rest)) sc) cutoff
+  memory : ∀ h rest s m ty ps r ext, args = h :: rest →
+    HoistFunctionValue.Reached C (callBodyRec C k).hoist sc st memo h rest s m →
+    fnTyOfExpr C s.1 h = some ty → fnParts? ty = some (ps, [r], ext) → fnMemRet C r = true →
+    CallDispatchConditional.MemoryDecrease C μ cutoff k sc h ty rest s m
+  scalar : ∀ h rest s m ty ps r ext p n, args = h :: rest →
+    HoistFunctionValue.Reached C (callBodyRec C k).hoist sc st memo h rest s m →
+    fnTyOfExpr C s.1 h = some ty → fnParts? ty = some (ps, [r], ext) →
+    fnMemRet C r = false → fnCompTy? C r = some (p, n) →
+    WellFoundedRelation.rel (μ (.callRet callValueName (h :: rest)
+      (some (.fresh "se" s.2, p)) n false false true false) sc) cutoff
+
+/-- A named function value demands only the result route selected by its
+actual parsed type. A rejected type contributes no callback inequality. -/
+structure NamedValueBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f ty : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop where
+  memory : ∀ ps r ext, fnParts? ty = some (ps, [r], ext) → fnMemRet C r = true →
+    CallDispatchConditional.MemoryDecrease C μ cutoff k sc (.name f) ty args st memo
+  scalar : ∀ ps r ext p n, fnParts? ty = some (ps, [r], ext) → fnMemRet C r = false →
+    fnCompTy? C r = some (p, n) → WellFoundedRelation.rel
+      (μ (.callRet f args (some (.fresh "se" st.2, p)) n false false true false) sc) cutoff
+
+/-- Decreases for precisely the function-call route selected by production.
+Declared functions shadow local function-value typing; no unused route is
+required to decrease. Earlier conversion/struct/builtin guards belong to Entry. -/
+def DispatchBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  if f == callValueName then CallValueBelow μ cutoff k args sc st memo
+  else if sc.funs.all (·.1 != f) then
+    match fnTyOf? C st.1 f with
+    | some ty => NamedValueBelow μ cutoff k f ty args sc st memo
+    | none => ∀ site, DecodeReached k
+        (fun K => HoistCallResult.declaredCall C K f args) sc st memo site →
+        WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+  else ∀ site, DecodeReached k
+      (fun K => HoistCallResult.declaredCall C K f args) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+
+/-- Complete function-dispatch agreement after the earlier production arms
+have fallen through, with arbitrary knots, measures, scope and both state layers. -/
+theorem dispatch_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) (entry : HoistFunctionValue.Entry C sc f args)
+    (below : DispatchBelow μ cutoff k f args sc st memo) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo := by
+  by_cases indirect : (f == callValueName) = true
+  · have name : f = callValueName := by simpa only [beq_iff_eq] using indirect
+    subst f
+    have h : CallValueBelow μ cutoff k args sc st memo := by
+      simpa only [DispatchBelow, indirect, if_true] using below
+    exact functionValue_entry_cut_run μ cutoff k sc st memo args entry
+      h.base h.push h.redirect h.memory h.scalar
+  · have ordinary : (f == callValueName) = false := Bool.eq_false_iff.mpr indirect
+    by_cases undeclared : sc.funs.all (·.1 != f) = true
+    · cases typed : fnTyOf? C st.1 f with
+      | none =>
+        apply declared_entry_cut_run μ cutoff k f args sc st memo entry ordinary (fun _ => typed)
+        simpa only [DispatchBelow, ordinary, Bool.false_eq_true, if_false, undeclared, if_true, typed]
+          using below
+      | some ty =>
+        have h : NamedValueBelow μ cutoff k f ty args sc st memo := by
+          simpa only [DispatchBelow, ordinary, Bool.false_eq_true, if_false, undeclared, if_true, typed]
+            using below
+        exact namedFunctionValue_entry_cut_run μ cutoff k sc st memo f args ty entry ordinary
+          undeclared typed h.memory h.scalar
+    · apply declared_entry_cut_run μ cutoff k f args sc st memo entry ordinary
+        (fun h => (undeclared h).elim)
+      simpa only [DispatchBelow, ordinary, Bool.false_eq_true, if_false, undeclared] using below
 
 end Solidity.ElabAgree.HoistConditional
