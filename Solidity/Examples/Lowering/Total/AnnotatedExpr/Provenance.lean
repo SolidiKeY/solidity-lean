@@ -359,5 +359,71 @@ example (ambient : Bool) :
     (Tree.fromRaw ambient (.unop .neg (.num 2))).at [0] =
       some ⟨.num 2, Tree.fromRaw ambient (.num 2)⟩ :=
   Tree.fromRaw_at_child ambient (i := 0) rfl []
+/-- A whole fractional fold has an actual chosen constant derivation before normalization. -/
+private def foldRaw : RawExpr := .binop .mul (.binop .div (.num 1) (.num 2)) (.num 4)
+private def foldSource : Source.Syn .expr :=
+  .mulDivMod .mul (.mulDivMod .div (Decode.num 1) (Decode.num 2)) (Decode.num 4)
+private def foldTyped (Γ : Source.Ctx) : Source.Typed Γ foldSource (.rational (Source.Q.ofInt 2)) :=
+  .const rfl rfl rfl
+private def foldInput (C : Contract) (T : Decode.Tables) (R : Registry) :
+    Decode.SuccessfulExpr.Input T R C foldRaw foldSource :=
+  .binary rfl (.binary rfl (.existing (.num 1)) (.existing (.num 2))) (.existing (.num 4))
+private def foldRoot (Γ : Source.Ctx) (ambient : Bool) :
+    Expr Γ.env Γ.tys (.rational (Source.Q.ofInt 2)) :=
+  ⟨(foldTyped Γ).toR, (Tree.fromRaw ambient foldRaw).mode ambient⟩
+private def foldPlacement (Γ : Source.Ctx) (ambient : Bool) :
+    Placement (Tree.fromRaw ambient foldRaw) (foldRoot Γ ambient) (foldRoot Γ ambient) where
+  path := []
+  occurrence := rfl
+  rawPath := []
+  original := foldRaw
+  tree := Tree.fromRaw ambient foldRaw
+  origin := rfl
+  checked := rfl
+/-- The inferred output retains the original placement, not a fictional output raw subtree. -/
+example (C : Contract) (T : Decode.Tables) (R : Registry) (Γ : Source.Ctx) (ambient : Bool) :
+    ∃ t, ∃ folded : Source.Typed Γ t (.rational (Source.Q.ofInt 2)),
+      Nonempty (Decode.SuccessfulExpr.Input T R C (.num 2) t) ∧
+      Source.Typed.inferN 1 Γ t = some ⟨.rational (Source.Q.ofInt 2), folded⟩ ∧
+      ∃ moved : Placement (Tree.fromRaw ambient foldRaw)
+          (Expr.mk folded.toR ((Tree.fromRaw ambient foldRaw).mode ambient)) (foldRoot Γ ambient),
+        moved.path = [] ∧ moved.rawPath = [] ∧
+        (⟨moved.original, moved.tree⟩ : Σ r, Tree r) = ⟨foldRaw, Tree.fromRaw ambient foldRaw⟩ :=
+  Placement.foldInput C 0 (foldInput C T R) rfl rfl _ _ (foldPlacement Γ ambient)
+/-- The same producer receipt separately constructs the genuinely different output provenance. -/
+example (ambient : Bool) :
+    (Tree.fromRaw ambient foldRaw).produceSyntax RawExpr.foldConst ambient =
+      .ok ⟨.num 2, ⟨(Tree.fromRaw ambient foldRaw, Tree.fromRaw ambient (.num 2)), rfl, rfl⟩⟩ :=
+  Tree.produceSyntax_ok (Tree.fromRaw ambient foldRaw) RawExpr.foldConst ambient rfl
+/-- The original fractional child remains raw provenance only; no runtime child is fabricated. -/
+example (Γ : Source.Ctx) (ambient : Bool) :
+    (foldRoot Γ ambient).at [0] = none := rfl
+/-- Whole fractional folding decorates the actual stateful result without any callback replay. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree foldRaw)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo =
+      .ok ((([], ⟨.num 2, (t, Tree.fromRaw ambient (.num 2))⟩), st), memo) := by
+  rw [Tree.hoistSyntax_run, Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
+  rfl
+/-- A fold refusal is retained before recursive callbacks and creates no output provenance. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (t : Tree (.binop .div (.num 1) (.num 2)))
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
+    t.hoistSyntax C rc ambient sc st memo = .error "a non-integral rational constant" := by
+  rw [Tree.hoistSyntax_run, Decode.SuccessfulExpr.Normalize.foldConst_hoist_error C rc rfl]
+  rfl
+/-- A negative fold still runs its real child callback; decoration retains that refusal. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool)
+    (t : Tree (.binop .sub (.num 1) (.num 3))) (msg : String)
+    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (callback : rc.hoist (.num 2) sc st memo = .error msg) :
+    t.hoistSyntax C rc ambient sc st memo = .error msg := by
+  rw [Tree.hoistSyntax_run, Decode.SuccessfulExpr.Normalize.foldConst_hoist_neg C rc (k := 2) rfl]
+  simp [bind, ReaderT.bind, StateT.bind, callback, Except.bind, Except.map]
+/-- Erasing the decoration recovers the actual callback-free folded action at all states. -/
+example (C : Contract) [FreshNames] (rc : ElabRec C) (ambient : Bool) (t : Tree foldRaw) :
+    (do let (program, out) ← t.hoistSyntax C rc ambient; pure (program, out.1)) =
+      (pure ([], .num 2) : ElabM (SProg C × RawExpr)) := by
+  rw [Tree.hoistSyntax_result, Decode.SuccessfulExpr.Normalize.foldConst_hoist_num C rc (k := 2) rfl]
 end ModeControl
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
