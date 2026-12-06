@@ -10,6 +10,8 @@ import Solidity.Correctness.Elab.KnotStable.HoistERC7201Conditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Hoist
+import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
+import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
 
 /-! Conditional cut agreement for Hoist leaves, hashes, byte capture, decoding and non-call entries. -/
 namespace Solidity.ElabAgree.HoistConditional
@@ -847,5 +849,269 @@ theorem declared_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff :
     exact tail
   · intro _
     exact tail
+
+/-- The actual callbacks of the indirect function-value arm, including its
+optional storage-push prelude and named-function redirect. -/
+structure CallValueBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop where
+  base : ∀ b, args = [.field b "push"] → ∀ site,
+    DecodeReached k (fun K => (callBodyRec C K).hoist b) sc st memo site →
+    WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+  push : ∀ b out s m R p, args = [.field b "push"] →
+    (callBodyRec C k).hoist b sc st memo = .ok ((out, s), m) →
+    synth C s.1.toNCtx out.2 = .ok (.path (.ref (.array (.ref R))) p) →
+    WellFoundedRelation.rel (μ (.stmt (.declStoragePush
+      (rawTyW (placeShape C s.1 (.index out.2 (.num 0))) (.ref R) "")
+      (toString (Var.fresh "sp" s.2)) out.2)) sc) cutoff
+  redirect : ∀ g rest, args = .name g :: rest → sc.funs.any (·.1 == g) = true →
+    WellFoundedRelation.rel (μ (.hoist (.call g rest)) sc) cutoff
+  memory : ∀ h rest s m ty ps r ext, args = h :: rest →
+    HoistFunctionValue.Reached C (callBodyRec C k).hoist sc st memo h rest s m →
+    fnTyOfExpr C s.1 h = some ty → fnParts? ty = some (ps, [r], ext) → fnMemRet C r = true →
+    CallDispatchConditional.MemoryDecrease C μ cutoff k sc h ty rest s m
+  scalar : ∀ h rest s m ty ps r ext p n, args = h :: rest →
+    HoistFunctionValue.Reached C (callBodyRec C k).hoist sc st memo h rest s m →
+    fnTyOfExpr C s.1 h = some ty → fnParts? ty = some (ps, [r], ext) →
+    fnMemRet C r = false → fnCompTy? C r = some (p, n) →
+    WellFoundedRelation.rel (μ (.callRet callValueName (h :: rest)
+      (some (.fresh "se" s.2, p)) n false false true false) sc) cutoff
+
+/-- A named function value demands only the result route selected by its
+actual parsed type. A rejected type contributes no callback inequality. -/
+structure NamedValueBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f ty : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop where
+  memory : ∀ ps r ext, fnParts? ty = some (ps, [r], ext) → fnMemRet C r = true →
+    CallDispatchConditional.MemoryDecrease C μ cutoff k sc (.name f) ty args st memo
+  scalar : ∀ ps r ext p n, fnParts? ty = some (ps, [r], ext) → fnMemRet C r = false →
+    fnCompTy? C r = some (p, n) → WellFoundedRelation.rel
+      (μ (.callRet f args (some (.fresh "se" st.2, p)) n false false true false) sc) cutoff
+
+/-- Decreases for precisely the function-call route selected by production.
+Declared functions shadow local function-value typing; no unused route is
+required to decrease. Earlier conversion/struct/builtin guards belong to Entry. -/
+def DispatchBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  if f == callValueName then CallValueBelow μ cutoff k args sc st memo
+  else if sc.funs.all (·.1 != f) then
+    match fnTyOf? C st.1 f with
+    | some ty => NamedValueBelow μ cutoff k f ty args sc st memo
+    | none => ∀ site, DecodeReached k
+        (fun K => HoistCallResult.declaredCall C K f args) sc st memo site →
+        WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+  else ∀ site, DecodeReached k
+      (fun K => HoistCallResult.declaredCall C K f args) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+
+/-- Complete function-dispatch agreement after the earlier production arms
+have fallen through, with arbitrary knots, measures, scope and both state layers. -/
+theorem dispatch_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) (entry : HoistFunctionValue.Entry C sc f args)
+    (below : DispatchBelow μ cutoff k f args sc st memo) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo := by
+  by_cases indirect : (f == callValueName) = true
+  · have name : f = callValueName := by simpa only [beq_iff_eq] using indirect
+    subst f
+    have h : CallValueBelow μ cutoff k args sc st memo := by
+      simpa only [DispatchBelow, indirect, if_true] using below
+    exact functionValue_entry_cut_run μ cutoff k sc st memo args entry
+      h.base h.push h.redirect h.memory h.scalar
+  · have ordinary : (f == callValueName) = false := Bool.eq_false_iff.mpr indirect
+    by_cases undeclared : sc.funs.all (·.1 != f) = true
+    · cases typed : fnTyOf? C st.1 f with
+      | none =>
+        apply declared_entry_cut_run μ cutoff k f args sc st memo entry ordinary (fun _ => typed)
+        simpa only [DispatchBelow, ordinary, Bool.false_eq_true, if_false, undeclared, if_true, typed]
+          using below
+      | some ty =>
+        have h : NamedValueBelow μ cutoff k f ty args sc st memo := by
+          simpa only [DispatchBelow, ordinary, Bool.false_eq_true, if_false, undeclared, if_true, typed]
+            using below
+        exact namedFunctionValue_entry_cut_run μ cutoff k sc st memo f args ty entry ordinary
+          undeclared typed h.memory h.scalar
+    · apply declared_entry_cut_run μ cutoff k f args sc st memo entry ordinary
+        (fun h => (undeclared h).elim)
+      simpa only [DispatchBelow, ordinary, Bool.false_eq_true, if_false, undeclared] using below
+
+/-- Exact conversion fallthrough supplies the remaining function-dispatch
+entry guards; dedicated shapes and earlier builtins retain their priority. -/
+theorem conversion_fallthrough_entry (sc : ElabScope) (f : String) (args : List RawExpr)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (selected : Conversion.select C sc f args = none)
+    (noStruct : (sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty) = false) :
+    HoistFunctionValue.Entry C sc f args := by
+  have address : (sc.funs.all (·.1 != f) && f == "address") = false := by
+    cases ht : (sc.funs.all (·.1 != f) && f == "address") with
+    | false => rfl
+    | true => simp [Conversion.select, generic, bytes, earlier, ht] at selected
+  have enums : lookupBy f C.enums = none := by
+    cases he : lookupBy f C.enums with
+    | none => rfl
+    | some ms => simp [Conversion.select, generic, bytes, earlier, address, he] at selected
+  have cast : castTy? f = none := by
+    cases hc : castTy? f with
+    | none => rfl
+    | some t => simp [Conversion.select, generic, bytes, earlier, address, enums, hc] at selected
+  refine ⟨?_, bytes, ?_, enums, cast, noStruct⟩
+  · intro special
+    cases special <;> subst f <;> simp [Conversion.dedicated] at generic
+  · intro X hX
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hX
+    rcases hX with hX | hX | hX | hX | hX | hX | hX <;> subst X
+    all_goals
+      cases hb : sc.funs.all (·.1 != f) <;> simp_all [Conversion.earlierBuiltin]
+
+/-- Only the selected conversion or function-dispatch route contributes
+actual-site decreases. Non-singleton conversions require no argument decrease. -/
+def ConversionDispatchBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  match Conversion.select C sc f args with
+  | some _ => ∀ a, args = [a] → ∀ site,
+      DecodeReached k (fun K => (callBodyRec C K).hoist a) sc st memo site →
+      WellFoundedRelation.rel (μ site.entry site.scope) cutoff
+  | none => DispatchBelow μ cutoff k f args sc st memo
+
+/-- Conversion and function dispatch agree at arbitrary complete entry states.
+Struct fallthrough is needed only if no conversion was selected. -/
+theorem conversionDispatch_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (noStruct : Conversion.select C sc f args = none →
+      (sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty) = false)
+    (below : ConversionDispatchBelow μ cutoff k f args sc st memo) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo := by
+  cases selected : Conversion.select C sc f args with
+  | some arm =>
+    exact (Conversion.conversion_cut_run C μ cutoff k sc st memo f args arm selected
+      (by simpa only [ConversionDispatchBelow, selected] using below)).symm
+  | none =>
+    exact dispatch_entry_cut_run μ cutoff k f args sc st memo
+      (conversion_fallthrough_entry sc f args generic bytes earlier selected (noStruct selected))
+      (by simpa only [ConversionDispatchBelow, selected] using below)
+
+/-- Exact-shape routing to the existing struct implementation. Reserved
+internal names are allowed when their dedicated argument shape does not match. -/
+theorem struct_entry_run (rc : ElabRec C) (sc : ElabScope) (f : String) (args : List RawExpr)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (selected : Conversion.select C sc f args = none)
+    (hstruct : (sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty) = true) :
+    hoistWith C rc (.call f args) sc =
+      HoistStructConditional.structLiteral C rc.elabStmtsP f args sc := by
+  have hs := hstruct
+  simp only [Bool.and_eq_true, Bool.not_eq_true] at hs
+  obtain ⟨hfun, hfields⟩ := hs
+  have address : (sc.funs.all (·.1 != f) && f == "address") = false := by
+    cases ht : (sc.funs.all (·.1 != f) && f == "address") with
+    | false => rfl
+    | true => simp [Conversion.select, generic, bytes, earlier, ht] at selected
+  have enums : lookupBy f C.enums = none := by
+    cases he : lookupBy f C.enums with
+    | none => rfl
+    | some ms => simp [Conversion.select, generic, bytes, earlier, address, he] at selected
+  have cast : castTy? f = none := by
+    cases hc : castTy? f with
+    | none => rfl
+    | some t => simp [Conversion.select, generic, bytes, earlier, address, enums, hc] at selected
+  have prior : f.startsWith "#bytesPrefix" = false ∧ (f == "erc7201") = false ∧
+      isHashName f = false ∧
+      (f == "abi.encodeWithSelector" || f == "abi.encodeWithSignature" || f == "abi.encodeCall") = false ∧
+      (f == "abi.encode" || f == "abi.encodePacked" || f == "string.concat" || f == "bytes.concat") = false ∧
+      (f == "abi.decode" || f == abiDecodeName) = false ∧ (f == "address") = false := by
+    simp_all [Conversion.earlierBuiltin, Bool.or_eq_false_iff]
+    exact address hfun
+  obtain ⟨hprefix, herc, hhash, hsel, henc, hdec, haddr⟩ := prior
+  have hfold : (liftM (RawExpr.call f args).foldConst : ElabM RawExpr) =
+      pure (.call f args) := rfl
+  funext st memo
+  change HoistFunctionValue.RunEq sc st memo (hoistWith C rc (.call f args))
+    (HoistStructConditional.structLiteral C rc.elabStmtsP f args)
+  unfold hoistWith
+  rw [hfold, pure_bind]
+  dsimp +zetaDelta only
+  split
+  all_goals try (rename_i heq; cases heq; first | done | (simp [Conversion.dedicated] at generic; done))
+  all_goals try (exfalso; rename_i h _ _ _; exact h f args rfl)
+  rename_i heq
+  cases heq
+  rw [bytes]
+  dsimp only
+  simp -zeta only [hprefix, herc, hhash, hsel, henc, hdec, haddr, enums, cast, hfields,
+    Option.isSome_none, Bool.and_false, Bool.false_eq_true, ↓reduceIte, Bool.and_true,
+    Bool.not_false, pure_bind]
+  change ((read : ElabM ElabScope) >>= _) sc st memo = _
+  have readLeft (F : ElabScope → ElabM (SProg C × RawExpr)) :
+      ((read : ElabM ElabScope) >>= F) sc st memo = F sc sc st memo := rfl
+  simp -zeta only [readLeft, hfun, ↓reduceIte]
+  rfl
+
+/-- Struct agreement uses only the existing reached generated-statement
+inequalities, with exact production routing and complete initial state. -/
+theorem struct_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (selected : Conversion.select C sc f args = none)
+    (hstruct : (sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty) = true)
+    (below : HoistStructConditional.Below C μ cutoff k sc f args st memo) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo := by
+  change hoistWith C (callBodyRec C k) (.call f args) sc st memo =
+    hoistWith C (callBodyRec C (ElabV2.cut μ cutoff k)) (.call f args) sc st memo
+  rw [struct_entry_run _ _ _ _ generic bytes earlier selected hstruct,
+    struct_entry_run _ _ _ _ generic bytes earlier selected hstruct]
+  exact (HoistStructConditional.structLiteral_cut_run C μ cutoff k sc st memo f args below).symm
+
+/-- The selected tail of a generic call: conversion, then struct construction,
+then function dispatch. Each branch retains its own actual reached decreases. -/
+def CallTailBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+  match Conversion.select C sc f args with
+  | some _ => ConversionDispatchBelow μ cutoff k f args sc st memo
+  | none => if sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty then
+      HoistStructConditional.Below C μ cutoff k sc f args st memo
+    else DispatchBelow μ cutoff k f args sc st memo
+
+/-- The entire conversion/struct/function tail agrees after the earlier
+production shapes, byte literal and builtin routes have fallen through. -/
+theorem callTail_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
+    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
+    (st : ECtx × Nat) (memo : CallMemo)
+    (generic : Conversion.dedicated f args = false)
+    (bytes : (RawExpr.call f args).bytesLit? = none)
+    (earlier : (sc.funs.all (·.1 != f) && Conversion.earlierBuiltin f) = false)
+    (below : CallTailBelow μ cutoff k f args sc st memo) :
+    knotF C k (.hoist (.call f args)) sc st memo =
+      knotF C (ElabV2.cut μ cutoff k) (.hoist (.call f args)) sc st memo := by
+  cases selected : Conversion.select C sc f args with
+  | some arm =>
+    apply conversionDispatch_entry_cut_run μ cutoff k f args sc st memo generic bytes earlier
+    · intro impossible; rw [selected] at impossible; cases impossible
+    · simpa only [CallTailBelow, selected] using below
+  | none =>
+    cases hs : (sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty) with
+    | true =>
+      exact struct_entry_cut_run μ cutoff k f args sc st memo generic bytes earlier selected hs
+        (by simpa only [CallTailBelow, selected, hs, if_true] using below)
+    | false =>
+      apply conversionDispatch_entry_cut_run μ cutoff k f args sc st memo generic bytes earlier
+        (fun _ => hs)
+      simpa only [CallTailBelow, ConversionDispatchBelow, selected, hs,
+        Bool.false_eq_true, if_false] using below
 
 end Solidity.ElabAgree.HoistConditional
